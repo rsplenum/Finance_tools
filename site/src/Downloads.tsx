@@ -117,7 +117,7 @@ export function Downloads({ pre, doc: made, name: named, quiet, cards, level }: 
     })}
   </ul></div></>;
   return <>{top}<div ref={files} data-flow-report class="mt-3 flex flex-wrap gap-2">
-    {KINDS.map(([kind, label]) => <button key={kind} type="button" data-testid={id(`download-${kind}`)} class={kind === 'pdf' && !quiet && !shut ? FILLED : BUTTON}
+    {KINDS.map(([kind, label]) => <button key={kind} type="button" data-testid={id(`download-${kind}`)} data-main={(kind === 'pdf' && !quiet && !shut) || undefined} class={kind === 'pdf' && !quiet && !shut ? FILLED : BUTTON}
       onClick={take(kind)}><span>{shut && <span aria-hidden="true">🔒 </span>}{label}</span></button>)}
     <button type="button" data-testid={id('print')} class={BUTTON} onClick={take('print')}><span>{shut && <span aria-hidden="true">🔒 </span>}Print</span></button>
   </div></>;

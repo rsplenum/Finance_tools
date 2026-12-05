@@ -23,7 +23,7 @@ import { inputOf, limitOf, preview as reportPreview, reportScenariosOf, type Rep
 import { reportExample } from '../site/src/report/example';
 import { SC, Scenarios, lineOf } from '../site/src/worked/Scenarios';
 import { WhatIf } from '../site/src/report/CheckPage';
-import { Tiles } from '../site/src/dscr/Worked';
+import { testsOf } from '../site/src/dscr/answer';
 import { statementDoc } from '../site/src/dscr/document';
 import { h as el } from 'preact';
 import { renderToString } from 'preact-render-to-string';
@@ -823,10 +823,10 @@ describe('O22\'s review of 7ad23e5 (30-11-2026)', () => {
     expect(li).toContain('Misses the benchmark');
   });
 
-  it('the Professional headline says the average without 2031-32 under the whole one', () => {
-    const html = renderToString(el(Tiles, { p: preview(s), c: { s, mine: [] } }));
-    expect(html).toContain('data-testid="dscr-average-without"');
-    expect(html.slice(html.indexOf('dscr-average-without'))).toMatch(/^[^]*?1\.44 without <span[^>]*>2031-32<\/span>/);
+  it('the lender’s tests say the average without 2031-32 as its own row, under the whole one (ANSWER2a: rows, not tiles)', () => {
+    const rows = testsOf(preview(s));
+    expect(rows.map((r) => r.id)).toEqual(['minimum', 'average', 'average-without']);
+    expect(rows[2]).toMatchObject({ label: 'The average without 2031-32, a part year', yours: '1.44' });
   });
 
   it('W3: every line that misses carries the ✕, a line missing only the average or interest cover too', () => {

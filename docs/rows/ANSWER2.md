@@ -83,7 +83,53 @@ Two MUSTs, both fixed and checked again at 390 and 1440 px:
 - If the SEC handbook matters to him: `www.sec.gov` needs allowing for this environment, or he can send the PDF.
 - Lesson set aside, as in ANSWER1: figures change where they stand on the page, not in the sheet that rides the keyboard (`smooth-flow` item 7).
 
+## ANSWER2a, built (04-12-2026): the DSCR's answer on the site, for Rahul's word
+
+Rahul's answer to "what is furthest from done": "we need to go back to first principles and start building from there and if we are stuck somewhere or not getting what we expect we identify and address the limiting factors whether it's tech stack or our rules we have imposed on ourself or whatever it is." Read as: no further vision paper; derive the page from first principles, build it for real, and where something resists, name the limit and remove it.
+
+**The first principles** (six lines, a draft for his word, at the top of `docs/DESIGN.md`): the reader came with a question; the answer follows from the facts, each beside the answer and changed where it stands; one truth, told once, by the one who knows; the form follows the kind of reading; the paper is the product, shown as it is; nothing before it is true, nothing assumed in silence.
+
+**Built**, on `/dscr/`, Simple and Professional alike:
+- One story object, `site/src/dscr/answer.ts` (`storyOf`): the four questions and their answers as data, every sentence from `STORY` in `words.ts`, every figure the engine's. Tested in `tests/dscr-answer.test.ts`; the "why" figure and the EMI are each worked a second time there.
+- The four blocks as shared parts, `site/src/worked/answer/parts.tsx` (`Asked`, `Columns`, `Key`, `Facts`, `Tests`, `Paper`, `Pin`), listed with their one meaning in `docs/DESIGN.md` and as a row of `docs/twins.json`.
+- **Can my business carry this loan?** Yes, Not as asked, No or Not yet, and one sentence. **Why?** One sentence from the engine's break point, a column a year, the lowest year's own rupees as the key, the EMI and the loan's interest, the lender's tests as rows from the engine's `ok`. **What would make it work?** (short) the ready plans, the most it carries, the shortest repayment. **How much room is there?** (carries). **What do I hand the lender?** The statement itself, open, as a sheet; what was filled in as its numbered notes, each with its reason; the three files, made on the page.
+- A state the proposal missed: Professional with no benchmark set. The ratios are told ("How do the years stand?"), no verdict is.
+- From the review's carried list: pass or fail and the ratios are the engine's; "filled in for you" is the engine's list; the files are made on the page; year labels do not touch (13 cases at 320, 390 and 1440 px, none touching, none spilling); a figure missing holds the answer back and names what is missing; after "Use this" the answer takes the focus and is said again.
+
+**Dropped from the page, and why**: the year-by-year wheel and its bridge cards (the columns and the statement say it); the tiles of ratios (now the tests' rows); the month-by-month schedule (it is in the files); the folds over the working and the paper (the paper is open); rows that do not change in a plan's card; the sentence on what sets the largest loan (the tests' rows show which test fails).
+
+**Limits met, and what was done**:
+1. *The story was put together in the page, twice* (Simple and Professional each built their own sentences and tiles). Now one story object and one set of blocks; a mode differs in how it asks.
+2. *The site check pinned the old markup*, and a part that is gone costs it 96 seconds with no word of where it stands. The checks that pinned layout were rewritten to what a reader must find (a figure, a year, a pass); `SITE_CHECK_LOG=1` now prints each finding as it happens. Three of its findings were real and were fixed on the page: the EMI and the loan's interest had gone out with the schedule; a filled-in line had lost its reason (Rahul's NEW4); "Pro forma" and "Projected" had lost their place over their years (FLOW1).
+3. *The reading before the first edit*: `docs/MAP.md` is 3,312 lines and `docs/TWINS.md` 1,094; the session re-read about 170k tokens at each step and compacted four times. Not fixed here; named for Rahul.
+4. *The tech stack*: not a limit for this page. Astro, Preact and the engine in the browser did all of it.
+5. *Our own rule of measuring by length*: with the paper open the page is long on a phone (390 px: about 6,600 px when it carries, 7,200 when short; Professional 7,200 and 8,300 with its form; the live page's plain case is about 5.1 screens). Each filled-in line shows its reason, which is a fifth of that. Nothing is behind a tap. For Rahul's eye.
+
+**Walked** at 390 and 1440 px, light and dark: carries, falls short, a loss, a figure missing, seven, ten and fifteen years, crores, thousands, no benchmark, half-filled; both modes.
+
+## ANSWER2a, second pass (05-12-2026): the proposal as it is (UX-14)
+
+Rahul, on the first preview: "What am I looking at? Across the desk? Or something new", then "I want it done the same way as in the screenshots or the artifact". The first pass had set the proposal's four questions in the site's older look and left the older blocks under them. This pass makes the Simple answer the proposal's page; same PR (#382).
+
+**What the page is now** (Simple, 390 and 1440 px, light and dark): the proposal's inks and paper (`body:has([data-across])` in `site/src/global.css`), Figtree for words and Anek for figures; the answer as one sentence; the years with the lender's line and a key for the lowest year; the tests as YES and NO; the ways as a sentence each with one button (`Plans`, `Using`); your figures a row each on a marigold rule (`Rows`); the paper as one sheet with its shadow, a row a year on a phone (`Tall`, from `tallOf`), numbered notes, and the files as buttons inside the sheet, the PDF filled. The bank's harder tests and the loan taken other ways wait closed under the rows. The case cards, the "use the largest amount" button and the "next: the paper" button are gone from Simple. Professional keeps its form and takes the same inks and parts.
+
+**Kept apart from the proposal, and why**
+- ~~A figure is tapped, not typed on its row~~ Rahul, 05-12-2026: "raise it" (UX-15.1, D-UX-416). A plain figure or a pick is typed or picked on its row, eight at most, the proposal's count; the site check counts 8 on the Simple report. The rows whose question is more than a box (loans running, repaid over, drawn and repaid, the books) still open the one sheet. In light the rule is a darker marigold (#c08200), since a field's edge must stand 3:1; in dark it is the proposal's.
+- "Lowest year" and "benchmark", Rahul's own earlier words, where the proposal says "tightest" and "lender's mark".
+- The total column is headed "Total", as the files head it.
+- Three more rows (working-capital interest, depreciation, loans running): they are the borrower's own answers.
+- The names for the paper are fields above the buttons, inside the sheet.
+- The side column on a desk does not stick: it can be taller than the screen.
+
+**The check** follows the page: the plans' and "Now using" words, the sheet on a phone as a row a year, the closed fold opened by the stepping proxy (`scripts/stepped.mjs`), the paper on the page in place of the "next" button. The case card (`CaseCard`) is deleted; `docs/twins.json` points at `Rows`.
+
 ## Left
 
-1. **ANSWER2a (L)**, in this order. First the vision, carried further and shown to Rahul before any build: start from his answer on what is furthest from done; if he has not said, the session reads where the draft is thin (it speaks only of the answer, never of the form that leads to it or the paper that leaves it; its test has no real borrower yet; it names no look) and proposes, on the published page, never in words alone. Then the build: the four question blocks as shared parts in `site/src/worked/` (read `docs/TWINS.md` first), the DSCR's answer onto them in Simple and Professional, the paper's chart to match (`doc/chart.ts`). The heading sentences come from the engine's words (`words.ts`), never a template in the page.
-2. Then the other tools' answers, one row each.
+1. **ANSWER2b (M)**: what ANSWER2a did not reach. The paper's chart to match the page's columns (`site/src/doc/chart.ts`; use lender-documents). The answer's own break point in `engine/`, worked twice (the room is the lowest year's only; the average can give way sooner). A true minus sign in the ratio labels, the case card and the statement. In Professional on a phone, a blank gap of about 220 px between the form and the answer, and a gap under "Scenarios". In Professional on a desk the answer rides beside the form in a pane that scrolls inside itself (as before); with the fuller "why", the tests sit under the pane's fold. Print, and "a fix used and taken back", walked again by eye.
+2. Then the other tools' answers onto the same parts, one row each (estimate, project report, CMA, eligibility, projections, schedule), only after Rahul says the DSCR's is better.
+
+## ANSWER2a, the end (05-12-2026, #382, on Rahul's "Merge when green")
+
+- **Merged:** the DSCR's answer as "Across the desk" on the real page, in Simple and Professional, with every figure the engine's; a plain figure or a pick is typed or picked on its row, eight at most (UX-15.1, D-UX-416).
+- **Carried:** ANSWER2b (Left, 1), then the other tools' answers (Left, 2).
+- **For Rahul:** nothing waits on him. The six first principles in `docs/DESIGN.md` are still a draft, for his word whenever he reads them.

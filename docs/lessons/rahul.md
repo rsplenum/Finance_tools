@@ -153,6 +153,14 @@ UX-6.4, UX-8.1, then UX-10 with reboot.studio recorded whole: "what refinement c
 
 On the Moradabad case Rahul moved four sliders a little each (sales, price, fixed costs, the loan) and met every benchmark but one; the engine's own suggestion, one lever at a time, wanted the price up by about half. *"It behoves us to think that the engine could not figure it out, turns out those sliders were a real value add."* A tool that lets the owner try is worth as much as one that answers; and a suggestion should search moves together, not one at a time (SIM1a, SIM4, SIM5).
 
+## A proposal Rahul approved is built as it is, and set beside itself before he sees it (05-12-2026)
+
+Rahul called the proposal "Across the desk" better (UX-13). ANSWER2a then took its four questions and set them in the site's older look, with the older blocks left under them. Rahul, on the preview: *"What am I looking at? Across the desk? Or something new you have created... I want it done the same way as in the screenshots or the artifact you gave. The fonts and colors and shadows, everything as in the artifact."* (UX-14). What he approves is the thing he saw, its look included, not its ideas in ours. The second pass photographed the site and the proposal at the same widths, light and dark, and worked until they matched; that pairing is what the first pass lacked. Where a line that does not bend stops a part of the proposal (typing on a row would have put five fields on the report), keep the look, hold the line and tell him in one line: found here only at the site check, and better listed before building. Applies whenever a proposal, a mock-up or an artifact Rahul has seen becomes a page.
+
 ## The one lesson under all of these
 
 Ten times every check passed and Rahul rejected the result (the home page's look, the trailers, the Hollywood hacker, the film that looked like slides, the mind bender, FILM1's slideshow, HERO2's fan). Passing checks is not the result. The result is what Rahul, and then a real borrower, sees and can do.
+
+## Say which version this is, in Rahul's count, and what he can see of it (05-12-2026)
+
+After four rounds on the answer page Rahul wrote: *"We have lost the plot. Or I am confused... I couldn't find any difference between your third and your fourth version at all... What was the output of that first principles approach?"* (UX-15). The rounds had been named by row ids (ANSWER1, ANSWER2, ANSWER2a), and the fourth changed what is under the page while the page kept the older look, so there was nothing to see and nothing said about that. When a design goes round more than once: open each handover with one line in his own count ("this is your third version, now on the real page"), and say plainly when a round changed nothing he can see, with what it did produce. Applies to any work shown a second time.

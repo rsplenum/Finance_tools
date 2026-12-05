@@ -61,12 +61,14 @@ export function lineOf(v: ScenarioView, own: boolean, labels: (b: LeverBad[]) =>
   };
 }
 
-export function Scenarios({ list, view, onChange, head = 'h2' }: {
+export function Scenarios({ list, view, onChange, head = 'h2', quiet }: {
   list: ScenarioText[];
   /** The tool's reading of a list of scenarios: the case as typed and each one; undefined until the case has a verdict. */
   view: (list: ScenarioText[]) => ScenariosView | undefined;
   onChange: (next: ScenarioText[]) => void;
   head?: 'h2' | 'h3';
+  /** Beside a page's one main button (the answer's next step): the way in is a quiet one. */
+  quiet?: boolean;
 }) {
   const v = useMemo(() => view(list), [list, view]);
   const [open, setOpen] = useState<ScenarioText>();
@@ -123,7 +125,7 @@ export function Scenarios({ list, view, onChange, head = 'h2' }: {
       {v.rows.map(card)}
     </div>}
     {list.length < SCENARIOS_MOST
-      ? <button type="button" data-testid="scenario-add" class={`${MAIN} mt-4`} onClick={() => setOpen(newScenario(list))}>{SC.add}</button>
+      ? <button type="button" data-testid="scenario-add" class={quiet ? `${QUIET} -ml-3` : `${MAIN} mt-4`} onClick={() => setOpen(newScenario(list))}>{SC.add}</button>
       : <p class="mt-4 text-sm text-ink-muted">{SC.full}</p>}
     {open && <Edit key={open.id} sc={open} list={list} view={view} v={v} onClose={(kept) => {
       setOpen(undefined);

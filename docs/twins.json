@@ -2,6 +2,61 @@
   "about": "When a fix lands on one place, read its part's row here and fix every place on it before calling the point done (`take-a-review`, step 4). A place is a screen, a mode or a paper where the part shows; its file is where the fix goes. The DSCR page is `dscr/Worked.tsx` (Simple, and the frame of Expert); Expert's steps, the statement table, the schedule and the downloads come from `dscr/Calculator.tsx`, which holds no page of its own since the old DSCR board was deleted (TWIN2). Before a session's first edit to a tool's page, the hook names the parts that tool is not on yet, each with its file: build a new block on its part, never a copy (Rahul, 28-11-2026). The engine's shared maths has rows here too (`\"scan\": \"engine\"`, looked for in engine/): the loan factor, the schedule, tax, the year's label, months, lakh, growth, and the search and paisa rounding that have no shared part yet; before a session's first edit to engine code, the hook names what the engine already has (Rahul, 28-11-2026: \"reusing the deterministic engine … not creating separate engine for every module\"). The rules each tool's loan maths must follow keep their own table: `loan-cash-model`, \"Carry it across\"; this map links to it and never copies it. Rahul's list of parts was examples, not the set (CLAUDE.md 16): add a part when a review raises something that repeats.",
   "parts": [
     {
+      "id": "answer-blocks",
+      "name": "The answer's four blocks",
+      "what": "The answer as the borrower's four questions, each a heading that is the question and its answer: can it carry the loan, why, what would make it work or how much room, what to hand the lender (ANSWER2a).",
+      "raised": [
+        "UX-11",
+        "UX-12",
+        "UX-13"
+      ],
+      "merge": "One set of parts (`worked/answer/parts.tsx`) and one story object a tool (`dscr/answer.ts`), read by both modes. The DSCR is the first tool on them; the estimate, the project report, the CMA, the eligibility, the projections and the schedule follow, one row each (`docs/rows/ANSWER2.md`).",
+      "signatures": [
+        "answer/parts",
+        "\\bSTORY\\b",
+        "\\bStatementSheet\\b",
+        "ans-sheet"
+      ],
+      "places": [
+        {
+          "file": "site/src/worked/answer/parts.tsx",
+          "kind": "part",
+          "where": "the part: `Asked`, `Columns`, `Key`, `Facts`, `Tests`, `Plans`, `Using`, `Rows`, `Paper`, `Tall`, `Pin`, `toBlock`"
+        },
+        {
+          "file": "site/src/global.css",
+          "kind": "part",
+          "where": "the part's look: the `.ans` classes"
+        },
+        {
+          "file": "site/src/dscr/answer.ts",
+          "kind": "shared",
+          "where": "DSCR: the story the blocks set down (`storyOf`), every sentence and row from the engine's preview"
+        },
+        {
+          "file": "site/src/dscr/words.ts",
+          "kind": "shared",
+          "where": "DSCR: the questions and their sentences (`STORY`)"
+        },
+        {
+          "file": "site/src/dscr/Worked.tsx",
+          "kind": "shared",
+          "where": "DSCR, both modes: the four blocks in order"
+        },
+        {
+          "file": "site/src/dscr/Calculator.tsx",
+          "kind": "shared",
+          "where": "DSCR: the statement as the paper sheet",
+          "at": "StatementSheet"
+        },
+        {
+          "file": "site/src/dscr/worked.ts",
+          "kind": "shared",
+          "where": "DSCR: the sheet on a phone, a row a year (`tallOf`), in the story's words"
+        }
+      ]
+    },
+    {
       "id": "verdict",
       "name": "The verdict",
       "what": "One line that says met or missed, said once, before anything else.",
@@ -121,7 +176,9 @@
         "Ways that work",
         "Use this",
         "<Options\\b",
-        "\\boptionsOf\\b"
+        "\\boptionsOf\\b",
+        "<Plans\\b",
+        "function Plans\\b"
       ],
       "places": [
         {
@@ -138,8 +195,8 @@
         {
           "file": "site/src/dscr/Worked.tsx",
           "kind": "shared",
-          "where": "DSCR, both modes: the ways, on the part",
-          "at": "Options"
+          "where": "DSCR, both modes: the ways, a sentence each, on the part",
+          "at": "Plans"
         },
         {
           "file": "site/src/dscr/worked.ts",
@@ -181,6 +238,11 @@
           "file": "site/src/projections/words.ts",
           "kind": "copy",
           "where": "projections: its own list of changes (Make it work, Use this, Undo), each priced by engine/projections-fix.ts; TWIN2 takes it onto the part"
+        },
+        {
+          "file": "site/src/worked/answer/parts.tsx",
+          "kind": "part",
+          "where": "the ways as sentences, each with its one button (`Plans`), and the one in use (`Using`)"
         }
       ]
     },
@@ -198,7 +260,7 @@
         "D-9 3",
         "F-1 7"
       ],
-      "merge": "The year cards and their wheel are one part (`YearByYear`, TWIN3) on the DSCR, the project report and the CMA. The papers still lay out their own year by year as a table, which is the paper's form, not a copy to merge.",
+      "merge": "The year cards and their wheel are one part (`YearByYear`, TWIN3) on the DSCR, the project report and the CMA. The papers still lay out their own year by year as a table, which is the paper's form, not a copy to merge. The DSCR's answer draws its years as `Columns` (`worked/answer/parts.tsx`, ANSWER2a) and its statement as one sheet (`StatementSheet`); the project report and the CMA keep `YearChart` and the year cards until their answers move onto the blocks, one row each.",
       "signatures": [
         "\\bYearChart\\b",
         "\\bYearCard\\b",
@@ -222,14 +284,19 @@
           "where": "the part: the year cards, their wheel and their words"
         },
         {
-          "file": "site/src/dscr/Worked.tsx",
+          "file": "site/src/worked/answer/parts.tsx",
+          "kind": "copy",
+          "where": "the answer's columns (ANSWER2a): a column a year, the DSCR's answer in both modes; reads the chart's `YearRow`"
+        },
+        {
+          "file": "site/src/dscr/answer.ts",
           "kind": "shared",
-          "where": "DSCR, both modes: the chart"
+          "where": "DSCR: the years the answer's columns draw, from the chart's `YearRow`"
         },
         {
           "file": "site/src/dscr/Calculator.tsx",
           "kind": "shared",
-          "where": "DSCR, both modes: the statement's year cards",
+          "where": "the year cards (`StatementTable`), no longer on the DSCR page since ANSWER2a; the page shows `StatementSheet`",
           "at": "StatementTable"
         },
         {
@@ -362,11 +429,6 @@
           "file": "site/src/dscr/Schedule.tsx",
           "kind": "part",
           "where": "the part on screen, DSCR and project report"
-        },
-        {
-          "file": "site/src/dscr/Worked.tsx",
-          "kind": "shared",
-          "where": "DSCR, both modes"
         },
         {
           "file": "site/src/dscr/Calculator.tsx",
@@ -591,12 +653,7 @@
         {
           "file": "site/src/dscr/Worked.tsx",
           "kind": "shared",
-          "where": "DSCR: the link under How to start; the band on the questions and the report"
-        },
-        {
-          "file": "site/src/dscr/Case.tsx",
-          "kind": "shared",
-          "where": "DSCR: a hint under each figure of the case"
+          "where": "DSCR: the link under How to start; the band on the questions and the report; a hint under each figure's row"
         },
         {
           "file": "site/src/report/Report.tsx",
@@ -840,11 +897,6 @@
           "kind": "copy",
           "where": "DSCR Expert: the loan step",
           "at": "Loan"
-        },
-        {
-          "file": "site/src/dscr/Case.tsx",
-          "kind": "copy",
-          "where": "DSCR: the case card's loan line"
         },
         {
           "file": "site/src/dscr/Pictures.tsx",
@@ -1116,6 +1168,11 @@
           "file": "site/src/worked/Flow.tsx",
           "kind": "shared",
           "where": "the two ways, as the flow names them"
+        },
+        {
+          "file": "site/src/global.css",
+          "kind": "shared",
+          "where": "DSCR: what the answer sets differently in Simple (`data-mode` on the report)"
         }
       ],
       "skip": [
@@ -1190,6 +1247,11 @@
           "file": "site/src/cma/Front.tsx",
           "kind": "shared",
           "where": "CMA: its place and the switch on every question"
+        },
+        {
+          "file": "site/src/global.css",
+          "kind": "shared",
+          "where": "DSCR: the download as the sheet's one filled button"
         }
       ]
     },
@@ -1202,14 +1264,14 @@
         "PR-5 2",
         "PR-5 11"
       ],
-      "merge": "The DSCR's `CaseCard` and the project report's `Companion` become the Fold.tsx summary the CMA and the estimate use.",
+      "merge": "The DSCR's `Rows` and the project report's `Companion` become the Fold.tsx summary the CMA and the estimate use.",
       "signatures": [
         "\\bAnswersRail\\b",
         "\\bAnswersColumn\\b",
         "\\bEditAnswers\\b",
         "\\bAnswersOpen\\b",
         "\\bCompanion\\b",
-        "\\bCaseCard\\b"
+        "\\bFactRow\\b"
       ],
       "places": [
         {
@@ -1233,10 +1295,10 @@
           "where": "estimate: the plan"
         },
         {
-          "file": "site/src/dscr/Case.tsx",
+          "file": "site/src/worked/answer/parts.tsx",
           "kind": "copy",
-          "where": "DSCR: the case card",
-          "at": "CaseCard"
+          "where": "DSCR Simple: your figures, a row each on its rule",
+          "at": "Rows"
         },
         {
           "file": "site/src/dscr/Worked.tsx",
@@ -1390,9 +1452,9 @@
           "where": "DSCR, both modes"
         },
         {
-          "file": "site/src/dscr/Case.tsx",
-          "kind": "copy",
-          "where": "DSCR: the case card"
+          "file": "site/src/worked/answer/parts.tsx",
+          "kind": "part",
+          "where": "the answer's blocks: the question and its answer as one heading (`Asked`)"
         },
         {
           "file": "site/src/dscr/LoanAsk.tsx",
@@ -1595,6 +1657,11 @@
           "file": "site/src/dscr/Worked.tsx",
           "kind": "copy",
           "where": "DSCR, both modes"
+        },
+        {
+          "file": "site/src/worked/answer/parts.tsx",
+          "kind": "copy",
+          "where": "the answer's blocks: the scroll to the answer after a fix, still under reduced motion"
         },
         {
           "file": "site/src/dscr/LoanAsk.tsx",
@@ -2164,6 +2231,11 @@
           "where": "DSCR, both modes"
         },
         {
+          "file": "site/src/worked/answer/parts.tsx",
+          "kind": "copy",
+          "where": "the answer's blocks: focus lands on the answer after a fix is used or taken back (`toBlock`)"
+        },
+        {
           "file": "site/src/dscr/Calculator.tsx",
           "kind": "shared",
           "where": "DSCR Expert"
@@ -2300,6 +2372,11 @@
           "where": "the worked example’s amount bars (the CMA’s limit and borrowing), through keepYears"
         },
         {
+          "file": "site/src/worked/answer/parts.tsx",
+          "kind": "shared",
+          "where": "the answer’s blocks: a heading’s answer, the key’s title, a test’s label and a fact, through keepYears and yearsIn"
+        },
+        {
           "file": "site/src/worked/RatioYears.tsx",
           "kind": "shared",
           "where": "the ratio years’ \"from 2026-27\" (projections, report, CMA), through keepYears; their column heads \"26-27\" on a phone, the full year from 640 px"
@@ -2362,7 +2439,12 @@
         {
           "file": "site/src/dscr/Worked.tsx",
           "kind": "shared",
-          "where": "the DSCR in Simple mode: a fact changed in place, through keypad"
+          "where": "the DSCR in Simple mode: a fact changed in place, and a figure typed on its own row (UX-15), through keypad"
+        },
+        {
+          "file": "site/src/worked/answer/parts.tsx",
+          "kind": "shared",
+          "where": "a figure typed on its row of the answer (Rows): the keypad its page hands it, from keypad"
         },
         {
           "file": "site/src/report/CheckPage.tsx",
@@ -2614,12 +2696,6 @@
           "where": "DSCR paper"
         },
         {
-          "file": "site/src/dscr/Worked.tsx",
-          "kind": "shared",
-          "where": "DSCR, both modes: how far it reaches (the break points), the same tiles as the paper's breakFigures, both from reachItems in the page model (DSCR8e)",
-          "at": "Reach"
-        },
-        {
           "file": "site/src/report/Report.tsx",
           "kind": "copy",
           "where": "project report, both modes"
@@ -2635,6 +2711,16 @@
           "kind": "shared",
           "where": "the scenarios: each a bar on the level scale beside the case as typed",
           "at": "Scenarios"
+        },
+        {
+          "file": "site/src/dscr/answer.ts",
+          "kind": "shared",
+          "where": "DSCR: the answer's why and room sentences, from the engine's break points"
+        },
+        {
+          "file": "site/src/dscr/Worked.tsx",
+          "kind": "shared",
+          "where": "DSCR: the room said once, as the answer to the third question and under the profit's row"
         }
       ]
     },

@@ -6,42 +6,43 @@
  * the report. Closed below: the working; Professional mode, which lists what we assumed and holds every setting; the
  * paper. Figures: the engine only, by way of `worked.ts` and `model.ts`.
  */
+import type { ComponentChildren } from 'preact';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { isoDate } from '../download';
 import { SHARED, beyond, plain } from '../words';
-import { Folded, focusBox, goTo, keepYears, keypad, Tick } from '../fields';
+import { focusBox, goTo, keepYears, keypad, Tick } from '../fields';
 import { Ask, type AskQuestion, type Still } from '../worked/Ask';
 import { Taking } from '../worked/Still';
 import { useWorkedKept, over } from '../worked/kept';
-import { YearChart, type YearRow } from '../worked/YearChart';
-import { Fold, MAIN, openFold, QUIET, Reading } from '../worked/parts';
-import { Answer, CaseCard, Rupee } from './Case';
+import { MAIN, QUIET, Reading } from '../worked/parts';
+import { Asked, Columns, Facts, Key, Paper, Pin, Plans, Rows, Tall, Tests, toBlock, Using, type FactRow } from '../worked/answer/parts';
+import { storyOf } from './answer';
+import { Answer, Rupee } from './Case';
 import { Sheet } from '../worked/Sheet';
 import { Scenarios } from '../worked/Scenarios';
 import type { ScenarioText } from '../worked/scenarios';
-import { changedInPlace, DownloadSection, InPlace, LenderLines, needLinks, PastTable, Professionals, Schedule, StatementTable, type Update } from './Calculator';
+import { changedInPlace, DownloadSection, InPlace, LenderLines, needLinks, PastTable, Professionals, StatementSheet, type Update } from './Calculator';
 import DEFAULTS_FILE from '../../../engine/data/defaults.json';
 import { inr } from '../../../engine/util';
-import { ASSUMED_SET, BORROWER_CHOICES, frontDoor, scenariosOf, latestChoices, reachItems, statusText, withInstalments, type AssumedLine, type Preview, type State, type TargetRow } from './model';
+import { ASSUMED_SET, BORROWER_CHOICES, frontDoor, scenariosOf, latestChoices, statusText, withInstalments, type AssumedLine, type Preview, type State } from './model';
 import {
-  applyOption, barsOf, pastBarsOf, blankCase, cardsOf, changedFacts, unanswered, unansweredNeeds, withoutExample, FACTS, factProblem, factsOf, factText,
+  applyOption, blankCase, cardsOf, changedFacts, unanswered, unansweredNeeds, withoutExample, FACTS, factProblem, factsOf, factText,
   AUDITED_WALK, askedBy, GIVES, interestProblem, markOf, money, NEW_BUSINESS, NONE_FACTS, optionsFor, previewOf, profitParts, readingOf, walkOf, withMine, writeAhead, writeBooks,
   writeFact, writeLoans, writeRepayment, writeSizing, writeYears,
-  type Case, type FactId, type OptionCard,
+  tallOf, type Case, type FactId, type OptionCard,
 } from './worked';
 import { amountOf, runOf, yearsOf } from './model';
 import { AskHelp } from './AskHelp';
 import { AheadAsk, BooksAsk, LoansAsk, RepayAsk, SizeAsk, YearsAsk } from './LoanAsk';
 import { Limits, Room } from './Pictures';
-import { N, W } from './words';
-import { ExampleBand, ExampleLink, ExampleScope, caseIn, entryOf, libraryOf, useExample } from '../LoadExample';
+import { N, STORY, W } from './words';
+import { ExampleBand, ExampleHint, ExampleLink, ExampleScope, caseIn, entryOf, libraryOf, useExample } from '../LoadExample';
 import { DSCR_EXAMPLES } from './examples';
 
 /** The cases to load (UX-8.5): Asha Traders first, then each kind of loan and borrower (examples.ts). */
 const LIB = libraryOf(DSCR_EXAMPLES);
 import { ClientBand, ClientLink, useClientFor } from '../clients/ForClient';
 import { flagged } from '../account/local';
-import { Ways, type WayPart } from '../MakeItWork';
 import { ModeSwitch } from '../worked/ModeSwitch';
 import { FlowMark, may, type Flow } from '../worked/Flow';
 
@@ -120,7 +121,7 @@ export function DscrWorked() {
   const [resume, setResume] = useState(false);
   const [mode, setMode] = useState<Mode>('simple');
   const [past, setPast] = useState<Case[]>([]), last = useRef(0);
-  const [used, setUsed] = useState<{ title: string }>();
+  const [used, setUsed] = useState<{ title: string; was?: { amount: string; term: string } }>();
   const [cleared, setCleared] = useState<Case>();
   const [open, setOpen] = useState<FactId>();
   // Professional mode, from the start: every fact the borrower's and empty, the stated assumptions kept.
@@ -209,7 +210,7 @@ export function DscrWorked() {
     else if (view.i > 0) setView({ ...view, i: view.i - 1 });
     else { land.current = view.from === 'report' ? 'kept' : undefined; setView(view.from === 'report' ? { at: 'report' } : { at: 'intro' }); }
   };
-  const use = (o: OptionCard, least?: boolean) => { changed.current = true; remember(c); setUsed({ title: least && o.least ? `${o.title}, ${o.least.term}` : o.title }); setC(applyOption(c, least && o.least ? o.least : o)); };
+  const use = (o: OptionCard, least?: boolean) => { changed.current = true; remember(c); const said = (id: FactId) => factsOf(c).find((x) => x.id === id)?.text ?? ''; setUsed({ title: least && o.least ? `${o.title}, ${o.least.term}` : o.title, was: { amount: said('amount'), term: said('years') } }); setC(applyOption(c, least && o.least ? o.least : o)); };
   const startOver = () => { setCleared(c); setPast([]); setUsed(undefined); setC(blankCase(thisMonth())); setView({ at: 'intro' }); };
   const empty = (): Case => ({ s: frontDoor(thisMonth()), mine: [...FACTS] });
   const isEmpty = c.mine.length === FACTS.length && JSON.stringify(c.s) === JSON.stringify(empty().s);
@@ -359,83 +360,136 @@ export function DscrWorked() {
   const left = unanswered(c), pencil = left.length > 0, pro = mode === 'pro';
   const mark = pencil ? markOf(c) : undefined;
   const levelN = Number(target.minimum);
-  const levels = (p.marks ?? []).map((m) => ({
-    key: m.fy, label: m.fy, n: m.n, text: m.dscr, below: m.counted && !m.meets, note: !m.counted ? N.years.part : undefined,
-    spoken: `${m.fy}: DSCR ${m.dscr}${m.counted && !m.meets ? `, ${N.years.below} ${target.minimum}` : ''}`,
-  }));
-  // A year is named only when it falls below the benchmark (the owner, 22-11-2026: "only the year which fails to cover").
-  const lowFails = p.verdict?.rows?.some((x) => x.id === 'minimum' && !x.ok) === true;
-  // The year by year only once every fact is in (Rahul, 21-11-2026, point 1: "it is of course not correct until all
-  // information is obtained from the user"): in Simple, never while a question is unanswered; in Professional, where every figure is in sight, on the form's last step.
-  // Waiting means a figure cannot be worked out yet; a missing target alone leaves the figures right and the verdict open.
+  // The picture and all that rests on every fact wait for them (Rahul, 21-11-2026, point 1: "it is of course not correct
+  // until all information is obtained from the user"): in Simple, never while a question is unanswered; in Professional,
+  // where every figure is in sight, on the form's last step. Waiting means a figure cannot be worked out yet; a missing
+  // benchmark alone leaves the figures right and the verdict open.
   const waiting = r.state === 'wait' && !p.blocked && !p.average, whole = !waiting && !p.blocked && (pro || !pencil);
-  const proLast = proAt.i >= proAt.n - 1;
-  // One picture of the years (point 5): each year's cash and dues on one scale with its DSCR at the row's end.
-  const markOfYear = new Map((p.marks ?? []).map((m) => [m.fy, m]));
-  // The past years first, in the same bars (DSCR7, point 3): each marked pro forma with its actual beside; then the years
-  // ahead, marked projected once past years stand above them.
-  const pastRows: YearRow[] = pastBarsOf(p).map((b) => {
-    const below = b.meets === false, note = [W.yearKind.proForma, b.actual && `${W.yearKind.actual} ${b.actual}`].filter(Boolean).join(' · ');
-    return { key: `past-${b.fy}`, label: b.fy, cash: b.cash, due: b.service, cashText: b.cashText, dueText: b.serviceText, ratio: b.ratio, below,
-      note: b.actual ? `(${b.actual})` : undefined, group: W.yearGroup.past,
-      spoken: `${b.fy}, ${note}: ${N.chart.cash} ₹${b.cashText} lakh, ${N.chart.service} ₹${b.serviceText} lakh, DSCR ${b.ratio}${below ? `, ${N.years.below} ${target.minimum}` : ''}` };
-  });
+  const proLast = proAt.i >= proAt.n - 1, shown = whole && (!pro || proLast);
+  // The answer's story (ANSWER2a, D-UX-415): one object, the same in both modes. Everything below only sets it down:
+  // no sentence, pass or fail, or order is decided here (`answer.ts`).
+  const story = storyOf(p, r, options, target.minimum), S = STORY;
   const run = runOf(c.s, yearsOf(c.s));
-  const years: YearRow[] = [...pastRows, ...barsOf(p).map((b) => {
-    const m = markOfYear.get(b.fy), below = !!m && m.counted && !m.meets;
-    return { key: b.fy, label: b.fy, cash: b.cash, due: b.service, cashText: b.cashText, dueText: b.serviceText, ratio: m?.dscr, below, part: !!b.part,
-      note: b.part || undefined, ...(pastRows.length ? { group: W.yearGroup.ahead } : {}),
-      spoken: `${b.fy}${pastRows.length ? `, ${W.yearKind.projected}` : ''}${b.part ? `, ${b.part}` : ''}: ${N.chart.cash} ₹${b.cashText} lakh, ${N.chart.service} ₹${b.serviceText} lakh${m ? `, DSCR ${m.dscr}` : ''}${below ? `, ${N.years.below} ${target.minimum}` : ''}` };
-  })];
-  const barsShown = whole && years.length > 0, partLine = years.some((y) => y.part) ? N.years.partLine : undefined;
-  // Every figure changes where it is shown (point 10): a tap opens its question under the sentence; the answer moves as you go.
+  // Every figure changes where it is shown (point 10): a tap opens its question; the answer moves as you go.
   // On the audited walk a base figure opens the books, the growth the year ahead (REV7): they are never asked alone there.
+  // A figure typed or picked on its own row (UX-15, D-UX-416): the same checks and the same write as the one sheet's.
+  const setRow = (rid: string, v: string): string | undefined => {
+    const id = rid as FactId, problem = factProblem(id, v) ?? (id === 'interest' ? interestProblem(c, v) : undefined);
+    if (problem) return problem;
+    setFact((x) => {
+      const kept = id !== 'profit' ? x.parts : x.parts && amountOf(profitParts(x.parts).text ?? '') === amountOf(v) ? x.parts : undefined;
+      return { s: writeFact(x.s, id, v), mine: withMine(x.mine, GIVES[id] ?? [id]), ...(kept ? { parts: kept } : {}) };
+    });
+    return undefined;
+  };
   const tap = (id: string) => { const q = askedBy(c.s, id as FactId); setOpen((o) => (o === q ? undefined : q)); };
   const setFact = (write: (x: Case) => Case) => { remember(c); setC(write); setUsed(undefined); setOpen(undefined); };
   const editor = open && <InlineFact key={open} c={c} id={open} now={now} onWrite={setFact} onClose={() => setOpen(undefined)} />;
-  // The answer drawn (point 2): who, a few words, the one figure large and its bar; the sentence stays for a screen reader.
-  const told = r.hero ? <div data-testid="reading" data-answer tabIndex={-1} data-state={r.state} data-pencil={pencil ? '' : undefined}>
-    <p data-testid="reading-text" role="status" class="sr-only">{r.text}</p>
-    <Answer hero={r.hero} open={open} onTap={tap} bar={!(p.one && p.one.limits.length > 1)} />
-  </div> : <Reading text={r.text} state={r.state} pencil={pencil} />;
+  const toPaper = () => toBlock('paper');
   const next = pencil ? { kind: 'ask', label: N.report.yours, go: () => ask(Math.max(0, walkOf(c.s).findIndex((id) => !c.mine.includes(id))), 'report') }
-    : { kind: 'paper', label: N.report.paper, go: () => openFold('paper') };
+    : { kind: 'paper', label: N.report.paper, go: toPaper };
+  const amountTo = (n: number) => change((x) => ({ ...x, loan: { ...x.loan, amount: inr(n) } }));
+  // A fix used or taken back moves the answer, which may be screens away: the answer takes the focus and comes into view,
+  // and its status line says the new sentence (the review of #381: focus dropped to the page, nothing announced).
+  const useFix = (o: OptionCard, least?: boolean) => { use(o, least); toBlock('answer'); };
+  const takeBack = () => { undo(); toBlock('answer'); };
 
-  // If things go worse: the bank's own tests, right after the years (point 8, 22-11-2026), never part of the verdict.
-  const lenderShown = (head: 'h2' | 'h3') => p.lender && <section aria-label={W.worse} class={head === 'h2' ? 'mt-14 sm:mt-20' : 'mt-8'}>
-    <LenderLines v={p.lender} edit={{ s: c.s, update }} head={head} level={Number.isFinite(levelN) ? { n: levelN, text: target.minimum } : undefined} />
-  </section>;
-  // Scenarios (SUBS4): the loan taken other ways beside the case as typed, right after the bank's tests, in both modes.
-  const scenariosShown = (head: 'h2' | 'h3') => <Scenarios list={c.s.scenarios ?? []} view={scView} head={head} onChange={(l) => change((x) => ({ ...x, scenarios: l }))} />;
-  // The answer, the same in both modes: the reading, the figures a lender reads first and the two pictures.
-  const answerShown = waiting ? <Needs c={c} p={p} go={toNeed} /> : <>
-    {r.state === 'wait' && !p.blocked ? <Needs c={c} p={p} go={toNeed} /> : told}
-    <Tiles p={p} c={c} />
-    <Limits p={p} onAmount={(n) => change((x) => ({ ...x, loan: { ...x.loan, amount: inr(n) } }))} />
-    {proLast && barsShown && <div class="mt-6"><h3 class="text-base font-semibold text-ink">{N.years.title}</h3><div class="mt-3"><YearChart level={levelN} levelText={target.minimum} names={N.chart.names} belowLine={N.years.belowLine(levels.filter((r) => r.below).length, levels.length, target.minimum)} partLine={partLine} rows={years} /></div></div>}
-    {proLast && !waiting && !p.blocked && <Reach p={p} head="h3" />}
-    {proLast && !waiting && !p.blocked && lenderShown('h3')}
-    {proLast && !waiting && !p.blocked && scenariosShown('h3')}
-  </>;
-  // Room to move: with the ways that work when it falls short; under the next step, for the borrower's own figures, when it carries.
-  const room = <Room p={p} longer={options.some((o) => o.id === 'longer')}
+  const roomOf = (part?: 'amount' | 'repay') => <Room part={part} p={p} longer={options.some((o) => o.id === 'longer')}
     at={(n) => { const q = previewOf({ ...c.s, loan: withInstalments(c.s.loan, String(n)) }); return q.blocked ? undefined : { lowest: q.lowest, meets: q.verdict?.meets === true }; }}
-    onAmount={(n) => change((x) => ({ ...x, loan: { ...x.loan, amount: inr(n) } }))}
-    onFewest={(n) => change((x) => ({ ...x, loan: withInstalments(x.loan, String(n)) }))} />;
-  // What to do next: the ways that work when it falls short, then the one next step.
-  const nextStep = (facts: boolean) => <>
-    {options.length > 0 && <Options options={options} onUse={use} />}
-    {options.length === 0 && (r.state === 'short' || r.state === 'cannot') && <p class="mb-4 text-base text-ink-muted">{N.options.none}</p>}
-    {(r.state === 'short' || r.state === 'cannot') && room}
-    {used && <p role="status" data-testid="used" class="mb-4 flex flex-wrap items-center gap-x-2 text-base text-ink">{N.options.used(used.title)}
-      <button type="button" data-testid="undo" class={QUIET} onClick={undo}>{N.options.undo}</button></p>}
-    {facts && <CaseCard c={c} open={open} onTap={tap} />}
-    {/* The way to the report only once the figures stand (FLOW2, ledger UX-9.2: "Get the report" stood over an empty form). */}
-    {(next.kind !== 'paper' || may.report(flow)) && <div class="mt-5"><button type="button" data-testid="next" data-next={next.kind} data-flow-report={next.kind === 'paper' ? '' : undefined} class={MAIN} onClick={next.go}>{next.label}</button></div>}
-    {r.state === 'carries' && (own || pro) && <div class="mt-10">{room}</div>}
-  </>;
+    onAmount={amountTo} onFewest={(n) => change((x) => ({ ...x, loan: withInstalments(x.loan, String(n)) }))} />;
+  // 1. Can my business carry this loan? The one word, the one sentence; what is still needed in its place while it waits.
+  const needs = r.state === 'wait' && !p.blocked;
+  const can = <Asked id="answer" testid="reading" first q={story.can.q} word={story.can.word} a={needs ? undefined : story.can.a} state={r.state} pencil={pencil} spoken={r.text}>
+    {needs && <Needs c={c} p={p} go={toNeed} />}
+    {used && <Using text={used.was ? S.fix.using(used.title, used.was.amount, used.was.term) : N.options.used(used.title)} back={S.fix.back} onBack={takeBack} />}
+    {!waiting && <Limits p={p} onAmount={amountTo} />}
+    {pro && story.state === 'carries' && whole && own && roomOf('amount')}
+  </Asked>;
 
-  return <ExampleScope c={caseIn(LIB, ex.id)} on={ex.on}><div data-testid="report" data-mode={mode} data-example={ex.on || undefined} class="pb-6">
+  // 2. Why, or why not: one sentence, the years as one picture, the lowest year's own figures as its key, the tests as rows.
+  const w = story.why, k = w?.key;
+  const why = w && whole && <Asked id="why" testid="years-band" q={w.q} a={w.a}>
+    {w.years.length > 0 && <Columns rows={w.years} low={w.low} level={w.level} label={S.why.picture(w.years.length)} />}
+    {k && <Key title={S.why.key(k.fy)} rows={[
+      { kind: 'cash', label: S.why.names.cash, value: rupees(k.cash) }, { kind: 'due', label: S.why.names.due, value: rupees(k.due) },
+      ...(k.gap ? [{ kind: k.gap.short ? 'gap' as const : 'mark' as const, label: (k.gap.short ? S.why.names.short : S.why.names.above)(w.levelText), value: k.gap.text, bad: k.gap.short }]
+        : w.levelText.trim() ? [{ kind: 'mark' as const, label: S.why.names.mark(w.levelText) }] : [])]} />}
+    {pro && w.loan && <Facts title={S.why.loan.title} rows={w.loan} tid={(id) => `dscr-${id}`} />}
+    <div class="ans-note space-y-1">
+      {w.notes.map((n) => <p key={n} data-testid={n === w.notes[0] ? undefined : 'part-line'}>{keepYears(n)}</p>)}
+      {pro && run && <p data-testid="years-run">{W.start.run(run.past[0] ?? run.drawn, run.drawn, run.repay, run.holiday)}</p>}
+      {w.years.some((y) => y.key.startsWith('past-')) && <p>{W.kindLead}</p>}
+      {p.past?.reconcile && <p data-testid="years-reconcile" class="text-ink">{p.past.reconcile}</p>}
+    </div>
+    <Tests caption={story.open ? S.why.ratiosCaption : S.why.tests.caption} head={S.why.tests} yes={S.why.tests.yes} no={S.why.tests.no} rows={w.tests}
+      tid={(id) => ({ minimum: 'dscr-lowest', average: 'dscr-average', 'average-without': 'dscr-average-without' })[id]} />
+  </Asked>;
+
+  // Room to move, worked by the engine for the line you drag: with the plans when it falls short, with the room when it carries.
+
+  // 3. What would make it work? The ready plans, each one line and one "Use this"; or what it would take; said only when short.
+  const fix = story.fix && <Asked id="fix" q={story.fix.q} a={story.fix.a}>
+    <Plans plans={story.fix.plans} use={N.options.use} onUse={(id, least) => { const o = options.find((x) => x.id === id); if (o) useFix(o, least); }} />
+    {pro && roomOf('amount')}
+    {/* The shortest repayment that works, only where no plan above already offers a longer term. */}
+    {pro && !options.some((o) => o.id === 'longer') && roomOf('repay')}
+  </Asked>;
+
+  // 3, when it carries: how much room there is; either way the borrower's own figures, each changed where it stands
+  // (Simple; in Professional the form beside the answer is those figures). Then the bank's other tests and the loan
+  // taken other ways, each closed until asked for.
+  const others = whole && (!pro || proLast) && <>
+    {p.lender && <section aria-label={W.worse} class="mt-8"><LenderLines v={p.lender} edit={{ s: c.s, update }} head="h3" level={Number.isFinite(levelN) ? { n: levelN, text: target.minimum } : undefined} /></section>}
+    <Scenarios list={c.s.scenarios ?? []} view={scView} head="h3" quiet onChange={(l) => change((x) => ({ ...x, scenarios: l }))} />
+  </>;
+  // In Simple they wait under the figures, closed, saying what they add (UX-14: the page says each thing once).
+  const more = others && (pro ? others : <details data-testid="more-tests" class="ans-fold"><summary>{S.room.more}</summary>{others}</details>);
+  // Your figures, a row each (UX-14): each on its rule. A plain figure or a pick the borrower gave is typed or picked
+  // where it stands (UX-15, D-UX-416: Rahul, "raise it"; eight at most, the proposal's count); the rest open the one sheet.
+  const b = p.reach?.breaks, loanRow = whole ? w?.loan : undefined;
+  const noteOf: Partial<Record<FactId, { note: ComponentChildren; bad?: boolean }>> = {
+    ...(loanRow ? { amount: { note: <>{loanRow[0].label} <span data-testid="dscr-instalment">{loanRow[0].value}</span>; <span data-testid="dscr-total-interest">{loanRow[1].value}</span> {S.room.interest}</> } } : {}),
+    ...(whole && story.state === 'carries' && p.fewest ? { years: { note: <span data-testid="dscr-fewest-line">{p.fewest.text}</span> } } : {}),
+    ...(whole && run ? { repayment: { note: <span data-testid="years-run">{W.start.run(run.past[0] ?? run.drawn, run.drawn, run.repay, run.holiday)}</span> } } : {}),
+    ...(whole && story.fix?.kind === 'plans' && b?.pbdit?.way === 'rise' ? { profit: { note: S.room.profit(b.fy, b.pbdit.by, b.pbdit.pct) } } : {}),
+  };
+  const rows: FactRow[] = pro ? [] : factsOf(c).slice().sort((x, y) => ROW_ORDER.indexOf(x.id) - ROW_ORDER.indexOf(y.id)).map((fa) => {
+    const q = questionOf(c, fa.id), raw = q.value || (q.choices ? '' : factText(c.s, fa.id)), n = q.unit === '₹' ? amountOf(raw) : undefined;
+    const own = askedBy(c.s, fa.id) === fa.id && fa.kind === 'ink' && !!raw.trim();
+    const as = own && q.choices ? 'pick' : own && TYPED.has(fa.id) ? 'type' : 'tap';
+    // Under it, what the story says of it; in the worked example, where the figure comes from in the borrower's papers (EXAMPLE1).
+    const said = noteOf[fa.id];
+    return { id: fa.id, label: S.room.label[fa.id] ?? fa.label, as, text: fa.text, kind: fa.kind, value: n !== undefined ? inr(n) : raw, unit: q.unit, keys: keypad(q.unit, 'decimal'),
+      ...(q.choices ? { choices: q.choices } : {}), ...(said?.bad ? { bad: true } : {}),
+      note: <>{said?.note}<ExampleHint id={fa.id} class="" /></> };
+  });
+  const roomy = story.room?.q === S.room.q;
+  const figures = pro
+    ? (roomy && shown ? <Asked id="room" testid="dscr-reach" q={story.room!.q} a={story.room!.a}><div class="mt-4">{roomOf('repay')}</div></Asked> : undefined)
+    : <Asked id="room" testid={roomy && whole ? 'dscr-reach' : 'room'} q={whole && story.room ? story.room.q : S.room.yours} a={whole && story.room ? story.room.a : undefined}>
+      <Rows rows={rows} label={S.room.rows} onSet={setRow} onTap={tap} />
+    </Asked>;
+  // The one next step: the question still open, or the paper (FLOW2, ledger UX-9.2: only once the figures stand).
+  const step = (next.kind !== 'paper' || (pro && may.report(flow))) && <div class="mt-8"><button type="button" data-testid="next" data-next={next.kind} data-flow-report={next.kind === 'paper' ? '' : undefined} class={MAIN} onClick={next.go}>{next.label}</button></div>;
+
+  const tail = <>{more}{step}</>;
+  const COLS = 'lg:grid lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-x-[4.5rem]';
+
+  // 4. What do I hand the lender? The statement itself, on its sheet, as the lender reads it; what was filled in as its
+  // notes, from the engine's own list; the three files made here, on this page (FLOW2, UX-9.4: all of it waits for the figures).
+  const told = new Map(factsOf(c).map((x) => [x.id, x.text])), sayable = (['borrower', 'amount', 'rate', 'years', 'repayment'] as FactId[]).every((id) => c.mine.includes(id) && told.get(id));
+  const paperSub = sayable ? S.paper.sub(told.get('borrower')!, told.get('amount')!, told.get('rate')!, told.get('years')!, told.get('repayment')!) : undefined;
+  const paper = <Asked id="paper" q={story.paper.q} a={may.working(flow) ? story.paper.a : undefined} class="ans-wide">
+    {!may.working(flow) ? <p class="ans-note"><span data-testid="doc-wait">{SHARED.wait}</span></p> : <div data-flow-working>
+      <Paper title={S.paper.sheet} sub={paperSub}>
+        <Working p={p} s={c.s} />
+        {p.assumed.length > 0 && <Filled p={p} onChange={toPro} edit={{ s: c.s, update }} pro={pro} />}
+        <div class="ans-take"><DownloadSection s={c.s} p={p} update={update} asked={unansweredNeeds(c)} bare /></div>
+      </Paper>
+    </div>}
+  </Asked>;
+
+  return <ExampleScope c={caseIn(LIB, ex.id)} on={ex.on}><div data-testid="report" data-across data-mode={mode} data-example={ex.on || undefined} class="pb-6">
     <FlowMark f={flow} />
     {ex.on ? <ExampleBand key="example" onClear={ex.clear} lib={LIB} onLoad={ex.load} /> : <ClientBand key="client" f={cf} />}
     <div key="top" class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
@@ -449,6 +503,7 @@ export function DscrWorked() {
         : <button type="button" data-testid="back-start" class={QUIET} onClick={() => setView({ at: 'intro' })}>{N.ask.back}</button>}
     </nav>
     {mark && <p key="mark" data-testid="mark" class="mt-2 text-base text-ink-muted"><span class="mr-1.5 inline-flex items-center rounded-full bg-warn-tint px-2 py-0.5 text-sm font-semibold text-warn">{N.provisional}</span>{' '}{mark}</p>}
+    <Pin watch="answer-h" state={r.state} word={story.can.word} a={needs ? r.text : story.can.a} />
     {pro
       // Professional: every field, filled in, beside the answer it moves (on a phone, the DSCR stays in view as you type).
       ? <div key="pro" class="mt-4 lg:mt-6 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-x-12">
@@ -465,52 +520,26 @@ export function DscrWorked() {
                 {isEmpty && emptied && <button type="button" data-testid="dscr-clear-undo" class={`${QUIET} -ml-1`} onClick={() => { setC(emptied); setEmptied(undefined); }}>{N.blank.undo}</button>}</p>}
             </>}
             end={<a href="#pro-result" data-testid="pro-see" class={`${MAIN} lg:hidden`}>{waiting ? N.pro.seeLeft : N.pro.see}</a>} />
-          {p.assumed.length > 0 && may.working(flow) && <details data-testid="why-all" data-flow-working class="mt-8">
-            <summary class="inline-flex min-h-11 cursor-pointer items-center text-base font-medium text-link underline underline-offset-4">{N.pro.whyAll} ({p.assumed.length})</summary>
-            <Assumed p={p} onChange={toPro} edit={{ s: c.s, update }} />
-          </details>}
         </section>
-        <div id="pro-result" data-under-bar class="mt-12 scroll-mt-14 [--under-gap:1rem] lg:sticky lg:mt-0 lg:max-h-[calc(100svh-var(--bar-h,4.25rem)-2rem)] lg:self-start lg:overflow-y-auto lg:pr-1">
-          {answerShown}
-          <div class="mt-6 flex flex-col">{nextStep(false)}</div>
+        <div id="pro-result" data-under-bar class="ans-side mt-12 scroll-mt-14 [--under-gap:1rem] lg:sticky lg:mt-0 lg:max-h-[calc(100svh-var(--bar-h,4.25rem)-2rem)] lg:self-start lg:overflow-y-auto lg:pr-1">
+          {can}{why}{fix}{figures}{tail}
         </div>
       </div>
-      // Simple (DSCR-D): two bands. On the page, the reading and the two figures a lender reads first, large, beside the next
-      // step; then a band of the ink desk (dark mode only, UX-6.2), year by year, the page's twin of page 1 of the paper; then what we filled in.
+      // Simple: the answer and why on the left, what would change it on the right, both in sight on a desk; one column
+      // on a phone, in the order the questions come.
       : <div key="simple" class="mt-6 sm:mt-10">
-        <div class="lg:grid lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:gap-x-16">
-          <div>
-            {waiting ? <Needs c={c} p={p} go={toNeed} /> : <>
-              {told}
-              <Figures p={p} c={c} />
-              <Limits p={p} onAmount={(n) => change((x) => ({ ...x, loan: { ...x.loan, amount: inr(n) } }))} />
-            </>}
-          </div>
-          <section id="front-door" aria-label="Your answers" class="mt-10 flex flex-col lg:mt-1">{nextStep(true)}</section>
+        <div class={COLS}>
+          <div class="min-w-0">{can}{why}</div>
+          <div class="ans-side min-w-0">{fix}<section id="front-door" aria-label="Your answers">{figures}{tail}</section></div>
         </div>
-        {barsShown && <section data-testid="years-band" aria-labelledby="years-title" class="band-desk mt-14 py-12 sm:mt-20 sm:py-16">
-          <h2 id="years-title" data-settle data-whole class="text-section text-ink">{N.years.band}</h2>
-          {run && <p data-testid="years-run" class="mt-3 max-w-3xl text-base text-ink-muted">{W.start.run(run.past[0] ?? run.drawn, run.drawn, run.repay, run.holiday)}</p>}
-          {pastRows.length > 0 && <p class="mt-2 max-w-3xl text-sm text-ink-muted">{W.kindLead}</p>}
-          {p.past?.reconcile && <p data-testid="years-reconcile" class="mt-2 max-w-3xl text-sm text-ink">{p.past.reconcile}</p>}
-          <div class="mt-8 max-w-3xl sm:mt-10"><YearChart level={levelN} levelText={target.minimum} names={N.chart.names} belowLine={N.years.belowLine(levels.filter((r) => r.below).length, levels.length, target.minimum)} partLine={partLine} rows={years} /></div>
-        </section>}
-        {whole && <Reach p={p} head="h2" />}
-        {whole && lenderShown('h2')}
-        {whole && scenariosShown('h2')}
-        {may.working(flow) && <div data-flow-working><Filled p={p} onChange={toPro} edit={{ s: c.s, update }} /></div>}
       </div>}
-
+    {paper}
     {editor}
-    {/* How it adds up and the report wait for the figures (FLOW2, ledger UX-9.4): before them, one line saying what comes. */}
-    {!may.working(flow) ? <Folded key="folds-wait" id="download" title={N.folds.paper}><span data-testid="doc-wait">{SHARED.wait}</span></Folded> : <div key="folds" data-flow-working class="mt-12">
-      <Fold id="working" title={N.folds.working}><Working s={c.s} p={p} toPro={toPro} /></Fold>
-      <Fold id="paper" title={N.folds.paper} class="border-b">
-        <DownloadSection s={c.s} p={p} update={update} asked={unansweredNeeds(c)} bare />
-      </Fold>
-    </div>}
   </div></ExampleScope>;
 }
+
+/** A statement's figure as rupees, a loss with a true minus sign before the ₹. */
+const rupees = (t: string) => (t.startsWith('-') ? `−₹${t.slice(1)}` : `₹${t}`);
 
 const KEPT = 'Your answers stay on this device, in this browser only.';
 /** The kept line, true for a device signed in to an account (SUBS7): a client's projects then travel, sealed. Read after the page wakes, so the server's page and the first paint agree. */
@@ -525,104 +554,6 @@ function readBack(c: Case, id: FactId, t: string): string | undefined {
   if (factProblem(id, t) || !t.trim()) return undefined;
   const text = factsOf({ s: writeFact(c.s, id, t), mine: [...c.mine, id] }).find((f) => f.id === id)?.text;
   return text && text.replace(/[\s,%]/g, '') !== t.replace(/[\s,%]/g, '') ? text : undefined;
-}
-
-/** The figures a lender reads first, each against the level they look for: the engine's own words and figures; each a
- * "—" until every figure is understood (UX8, D-UX-106). */
-/**
- * How far from the benchmark (DSCR8 C1; D-12 points 3, 4, 35): the paper's page 1 strip, on the page in both modes. The
- * lowest year's headroom in rupees and how far PBDIT, the rate and the tax rate may move before it reaches the benchmark,
- * one at a time, and after a holiday what is repaid against what was drawn. Every figure the engine's, already in words
- * (`p.reach`, `breaksView`); the words the paper's (`W.reach`, `breakFigures` in document.ts).
- */
-function Reach({ p, head }: { p: Preview; head: 'h2' | 'h3' }) {
-  const b = p.reach?.breaks, l = p.reach?.loan, R = W.reach;
-  if (p.blocked || (!b && !l)) return null;
-  const items = b ? reachItems(b) : [];
-  const H = head;
-  return <section data-testid="dscr-reach" aria-label={R.title} class={head === 'h2' ? 'mt-14 sm:mt-20' : 'mt-8'}>
-    <H class={head === 'h2' ? 'text-section text-ink' : 'font-semibold text-ink'}>{b ? R.title : R.loanLabel}</H>
-    {items.length > 0 && <dl class={`${head === 'h2' ? `mt-6 ${items.length > 4 ? 'sm:grid-cols-3 lg:grid-cols-5 lg:max-w-5xl' : 'sm:grid-cols-4'}` : 'mt-3'} grid max-w-3xl grid-cols-2 gap-2`}>
-      {items.map((x, i) => <div key={x.id} data-testid={`reach-${x.id}`} class={`rounded-card bg-surface px-3.5 py-3${items.length % 2 && i === items.length - 1 ? (head === 'h2' ? ' col-span-2 sm:col-span-1' : ' col-span-2') : ''}`}>
-        <dt class="text-sm text-ink-muted">{keepYears(x.label)}</dt>
-        <dd><span class={`block text-xl leading-tight font-semibold tabular-nums ${x.bad ? 'text-bad' : 'text-ink'}`}>{x.value}</span>
-          <span class="text-sm text-ink-muted">{keepYears(x.note)}</span></dd></div>)}
-    </dl>}
-    {l && <p data-testid="reach-loan" class={`mt-3 max-w-xl text-base text-ink`}>{b && <span class="font-medium">{R.loanLabel}: </span>}{keepYears(R.loan(l.drawn, l.repay, l.added))}</p>}
-  </section>;
-}
-
-export function Tiles({ p, c }: { p: Preview; c: Case }) {
-  if (p.blocked) return null;
-  const t = c.s.target, emi = /^EMI (.+) a month$/.exec(p.loanLine?.instalment ?? '');
-  const fails = !!p.lowestYear && p.verdict?.rows?.some((x) => x.id === 'minimum' && !x.ok) === true;
-  // The average the verdict is judged on, said under the whole one as Simple's Figures say it (D-POL-25; O22's walk of 7ad23e5).
-  const w = p.verdict?.rows?.find((x) => x.id === 'average')?.without;
-  const tile = 'rounded-card bg-surface px-3.5 py-3';
-  return <dl data-testid="tiles" class="mt-5 grid grid-cols-2 gap-2">
-    <div class={tile}><dt class="text-sm text-ink-muted">{N.tiles.average}</dt>
-      <dd><span data-testid="dscr-average" class="block text-[1.75rem] leading-tight font-semibold text-ink tabular-nums">{p.average ?? '—'}</span>
-        {t.average.trim() && <span class="text-sm text-ink-muted">{N.tiles.against(t.average)}</span>}
-        {w && <span data-testid="dscr-average-without" class="block text-sm text-ink-muted"><span class="sr-only">; </span>{keepYears(N.tiles.without(w.text, w.fy))}</span>}</dd></div>
-    <div class={tile}><dt class="text-sm text-ink-muted">{N.tiles.lowest}</dt>
-      <dd><span data-testid="dscr-lowest" class="block text-[1.75rem] leading-tight font-semibold text-ink tabular-nums">{p.lowest ?? '—'}</span>
-        <span class="text-sm text-ink-muted">{fails && <span data-testid="dscr-lowest-year" class="whitespace-nowrap">{N.tiles.inYear(p.lowestYear!)}</span>}
-          {t.minimum.trim() && <>{fails ? ' · ' : ''}{N.tiles.against(t.minimum)}</>}</span></dd></div>
-    {c.s.source === 'plan' && <>
-      <div class={tile}><dt class="text-sm text-ink-muted">{emi ? N.tiles.emi : 'Each instalment'}</dt>
-        <dd data-testid="dscr-instalment" class={`font-semibold text-ink tabular-nums ${emi || !p.loanLine ? 'text-xl' : 'text-base'}`}>{emi ? emi[1] : p.loanLine?.instalment ?? '—'}</dd></div>
-      <div class={tile}><dt class="text-sm text-ink-muted">{N.tiles.interest}</dt>
-        <dd data-testid="dscr-total-interest" class="text-xl font-semibold text-ink tabular-nums">{p.loanLine?.totalInterest ?? '—'}</dd></div>
-    </>}
-  </dl>;
-}
-
-/** Simple mode's answer (DSCR-D): the two figures a lender reads first, large, each against the level banks look for, and
- * a marigold tick drawn under one the engine says clears its level (`verdict.rows`, `ok`); the instalment and the interest
- * in a line under them. Each a "—" until every figure is understood (UX8, D-UX-106); each drops into place whole and at full strength (D-UX-295). */
-function Figures({ p, c }: { p: Preview; c: Case }) {
-  if (p.blocked) return null;
-  const t = c.s.target, emi = /^EMI (.+) a month$/.exec(p.loanLine?.instalment ?? '');
-  const ok = (id: TargetRow['id']) => p.verdict?.rows?.some((r) => r.id === id && r.ok) === true;
-  const fails = !!p.lowestYear && p.verdict?.rows?.some((x) => x.id === 'minimum' && !x.ok) === true;
-  const w = p.verdict?.rows?.find((x) => x.id === 'average')?.without;
-  const big = (id: string, text: string | undefined, met: boolean) => <span class="relative mt-1 inline-block pb-3">
-    <span data-testid={id} class="figure block text-hero text-ink">{text ?? '—'}</span>
-    {met && text && <span data-tick aria-hidden="true" class="absolute inset-x-0 bottom-0 h-1.5 origin-left rounded-full bg-marigold" />}
-  </span>;
-  const small = 'border-t border-line pt-4';
-  return <dl data-testid="tiles" class="mt-8 grid grid-cols-2 gap-x-6 gap-y-8 sm:gap-x-12">
-    <div data-settle data-whole style={{ '--i': 0 }}><dt class="text-base text-ink-muted">{N.tiles.average}</dt>
-      <dd>{big('dscr-average', p.average, ok('average'))}
-        {t.average.trim() && <span class="mt-1 block text-base text-ink-muted">{N.tiles.against(t.average)}</span>}
-        {w && <span data-testid="dscr-average-without" class="mt-1 block text-sm text-ink-muted"><span class="sr-only">; </span>{keepYears(N.tiles.without(w.text, w.fy))}</span>}</dd></div>
-    <div data-settle data-whole style={{ '--i': 1 }}><dt class="text-base text-ink-muted">{N.tiles.lowest}</dt>
-      <dd>{big('dscr-lowest', p.lowest, ok('minimum'))}
-        <span class="mt-1 block text-base text-ink-muted">{fails && <span data-testid="dscr-lowest-year" class="whitespace-nowrap">{N.tiles.inYear(p.lowestYear!)}</span>}
-          {t.minimum.trim() && <>{fails ? ' · ' : ''}<span class="whitespace-nowrap">{N.tiles.against(t.minimum)}</span></>}</span></dd></div>
-    {c.s.source === 'plan' && <>
-      <div class={small}><dt class="text-sm text-ink-muted">{emi ? N.tiles.emi : 'Each instalment'}</dt>
-        <dd data-testid="dscr-instalment" class={`figure mt-1 break-words text-ink ${emi || !p.loanLine ? 'text-xl sm:text-2xl' : 'text-base'}`}>{emi ? emi[1] : p.loanLine?.instalment ?? '—'}</dd></div>
-      <div class={small}><dt class="text-sm text-ink-muted">{N.tiles.interest}</dt>
-        <dd data-testid="dscr-total-interest" class="figure mt-1 text-xl break-words text-ink sm:text-2xl">{p.loanLine?.totalInterest ?? '—'}</dd></div>
-    </>}
-  </dl>;
-}
-
-/** The test ids of a way's card on the DSCR, as the site check reads them. */
-const OPTION_TID = (part: WayPart, id: string) =>
-  ({ card: `option-${id}`, use: `use-${id}`, least: `least-${id}`, 'use-least': `use-${id}-least` } as Partial<Record<WayPart, string>>)[part];
-
-/** The engine's whole options that work (D-UX-346), on Make it work's card (TWIN2): was → becomes, each used in one tap,
- * the fewest whole years with the shortest that works beside them (D-POL-24). */
-function Options({ options, onUse }: { options: OptionCard[]; onUse: (o: OptionCard, least?: boolean) => void }) {
-  const ways = options.map((o) => ({ id: o.id, title: o.title, rows: o.rows, ...(o.more ? { notes: [o.more] } : {}),
-    ...(o.least ? { least: { line: o.least.line, use: N.options.useLeast(o.least.term) } } : {}), o }));
-  return <div data-testid="options" class="mb-6">
-    <h2 class="font-heading text-xl font-semibold text-ink">{N.options.title}</h2>
-    <p class="mt-1 text-base text-ink-muted">{N.options.lead}</p>
-    <Ways class="mt-3" h="h3" ways={ways} tid={OPTION_TID} use={N.options.use} onUse={(w) => onUse(w.o)} onLeast={(w) => onUse(w.o, true)} />
-  </div>;
 }
 
 /**
@@ -652,17 +583,26 @@ function Needs({ c, p, go }: { c: Case; p: Preview; go: (to: string) => void }) 
   </div>;
 }
 
-function Working({ s, p, toPro }: { s: State; p: Preview; toPro: (where?: string) => void }) {
+/** The figures shown in full as typed, and the order the rows come in: the business, then the loan, then who and when. */
+const TYPED = new Set<FactId>(['profit', 'growth', 'interest', 'depreciation', 'amount', 'rate']);
+const ROW_ORDER: FactId[] = ['profit', 'books', 'growth', 'ahead', 'interest', 'depreciation', 'emis', 'amount', 'rate', 'years', 'repayment', 'borrower', 'fy', 'sizing'];
+
+function Working({ s, p }: { s: State; p: Preview }) {
+  // On a phone the statement is a row a year; on a desk every line against every year. Both are the engine's figures.
+  const tall = p.statement ? tallOf(p.statement, p.partYears) : undefined, T = STORY.paper.tall;
+  const below = new Set((p.marks ?? []).filter((m) => m.counted && !m.meets).map((m) => m.fy)), avg = (p.verdict?.rows ?? []).find((x) => x.id === 'average');
   return <div>
-    <p data-testid="dscr-status" data-result={p.blocked ? 'blocked' : p.needs.length ? 'provisional' : 'ready'} class="mb-1 text-base text-ink">{statusText(p)}</p>
+    <p data-testid="dscr-status" data-result={p.blocked ? 'blocked' : p.needs.length ? 'provisional' : 'ready'} class="ans-status mb-1 text-base text-ink">{statusText(p)}</p>
     {p.needs.length > 0 && <ul data-testid="dscr-needs" aria-label={N.todo.label} class="mb-3 flex flex-wrap gap-2">{needLinks(s, p).map((l) => <li key={l.full} title={l.full} class={`${EMPTY} text-sm`}>{l.text}</li>)}</ul>}
     {p.blocked && <p data-testid="dscr-blocked" role="alert" class="text-bad">{p.blocked}</p>}
-    <StatementTable st={p.statement} parts={p.partYears} past={p.past} />
+    {tall && <Tall unit={tall.unit} tight={tall.tight} cols={tall.cols} all={T.all} total={tall.total && { ...tall.total, bad: avg?.ok === false }}
+      rows={tall.rows.map((y) => ({ ...y, low: y.fy === p.lowestYear, bad: below.has(y.fy) }))} />}
+    <div class={tall ? 'ans-wide-only' : undefined}><StatementSheet st={p.statement} parts={p.partYears} past={p.past} low={p.lowestYear} below={below} /></div>
+    {tall && <p class="ans-foot ans-tall-only">{tall.rows.some((y) => y.part) ? `${STORY.paper.part} ` : ''}{T.foot}</p>}
     <PastTable p={p} />
     {p.beforeStart && <p data-testid="dscr-before-start" class="mt-2 text-sm text-ink-muted">{p.beforeStart}</p>}
     {p.notCounted && <p data-testid="dscr-not-counted" class="mt-2 text-sm text-ink-muted">{p.notCounted}</p>}
     {p.notes.length > 0 && <ul data-testid="dscr-notes" class="mt-2 space-y-0.5 text-sm text-warn">{p.notes.map((n) => <li key={n}>{n}</li>)}</ul>}
-    {p.schedule && <Schedule sch={p.schedule} />}
   </div>;
 }
 
@@ -741,13 +681,13 @@ function Assumed({ p, onChange, edit }: { p: Preview; onChange: (where?: string)
 }
 
 /** Simple mode says what it filled in from the answers (Rahul, 12-11-2026), and the way to change it. */
-function Filled({ p, onChange, edit }: { p: Preview; onChange: (where?: string) => void; edit: { s: State; update: Update } }) {
+function Filled({ p, onChange, edit, pro }: { p: Preview; onChange: (where?: string) => void; edit: { s: State; update: Update }; pro?: boolean }) {
   if (!p.assumed.length) return null;
-  return <section data-testid="filled" aria-labelledby="filled-title" class="mt-8">
-    <h2 id="filled-title" class="font-heading text-lg font-semibold text-ink">{N.filled.title}</h2>
-    <p class="mt-1 text-base text-ink-muted">{N.filled.lead(p.assumed.length)}</p>
-    <div class="mt-5"><Assumed p={p} onChange={onChange} edit={edit} /></div>
-    <button type="button" data-testid="to-pro" onClick={() => onChange()} class={QUIET}>{N.filled.change}</button>
+  return <section data-testid="filled" aria-labelledby="filled-title" >
+    <h4 id="filled-title">{STORY.paper.notes}</h4>
+    <p class="ans-sub">{N.filled.tap}</p>
+    <div><Assumed p={p} onChange={onChange} edit={edit} /></div>
+    {!pro && <button type="button" data-testid="to-pro" onClick={() => onChange()} class={QUIET}>{N.filled.change}</button>}
   </section>;
 }
 

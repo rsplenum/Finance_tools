@@ -276,7 +276,8 @@ const answerAll = async (page, given, stop) => {
   await page.getByTestId('report').waitFor();
 };
 const facts = (page, [profit, growth, amount, rate, years]) => answerAll(page, { borrower: 'firm', profit, growth, amount, rate, years });
-const fold = async (page, id) => { const d = page.locator(`#${id}`); if (!(await d.evaluate((x) => x.open))) await d.locator(':scope > summary').click(); };
+// A fold opened; where the page has no such fold (the DSCR's paper and working stand open, ANSWER2a), nothing to do.
+const fold = async (page, id) => { const d = page.locator(`details#${id}`); if (!(await d.count())) return; if (!(await d.evaluate((x) => x.open))) await d.locator(':scope > summary').click(); };
 // The planning estimate's six questions (scripts/site-check.mjs: a 2BHK of 1,000 sq ft in Pune); the last, the level, left out when `level` is false.
 // NEW4: the page opens on its door; Professional holds the six as boxes.
 const sixQuestions = async (page, level = true) => {
@@ -406,7 +407,7 @@ export const STATES = {
       await fold(page, 'paper');
       await leave(page, 'field=Borrower’s name', 'Asha Traders');
       await leave(page, 'field=Lender', 'A bank');
-      await page.locator('#paper').scrollIntoViewIfNeeded();
+      await page.getByTestId('paper').scrollIntoViewIfNeeded();
     },
   },
   // CMA data (UX1): fictional case K (tests/cma.test.ts), put back as a saved draft.
