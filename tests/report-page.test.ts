@@ -87,15 +87,16 @@ describe('the project report page', () => {
     expect([row(p, 'sales', 'Pieces sold')?.values[0], row(p, 'sales', 'Total sales')?.values.slice(0, 2)]).toEqual(['4,500', ['14,40,000', '67,20,000']]);
     expect(row(p, 'pl', 'Months of sales')?.values).toEqual(['3', '12', '12', '12', '12']);
     expect(row(p, 'pl', 'Use of the capacity')?.values).toEqual(['60%', '70%', '80%', '80%', '80%']);
-    expect(row(p, 'cf', 'Cash at the end of the year')?.values[0]).toBe('83,271');
+    expect(row(p, 'cf', 'Cash at the end of the year')?.values[0]).toBe('83,272'); // cast (row CAST): 83,271.x rounded alone
   });
   it('PMEGP asks its three facts; cash running out names its first year and the amount, and keeps the document provisional', () => {
     expect(preview({ ...P, category: undefined, area: undefined, activity: undefined }).needs.length).toBe(3);
     const t = { ...P, fixed: '25 L' }, q = preview(t);
     // The first year under nil read off the cash row: the first value with a minus (D-UX-247). Each year is ₹40,479
     // above the figures before D-UX-350: the interest before the first sales, now in the project's cost, comes from the promoters.
-    expect(row(q, 'cf', 'Cash at the end of the year')?.values).toEqual(['-2,41,729', '-15,10,780', '-25,82,604', '-36,72,856', '-48,67,334']);
-    expect(q.short).toBe('Cash runs out in 2026-27: ₹48,67,334 short at its lowest, in 2030-31. The promoters would need that much more, or the costs or loans be changed, to keep it at nil or above.');
+    expect(row(q, 'cf', 'Cash at the end of the year')?.values).toEqual(['-2,41,728', '-15,10,780', '-25,82,603', '-36,72,856', '-48,67,333']); // cast (row CAST): each a rupee from rounded alone at most
+    // The shortfall said in words is the cash row's lowest printed figure, so the two never differ by a rupee.
+    expect(q.short).toBe('Cash runs out in 2026-27: ₹48,67,333 short at its lowest, in 2030-31. The promoters would need that much more, or the costs or loans be changed, to keep it at nil or above.');
     expect(q.runsOut).toBe('2026-27');
     // A result, not a question (OR11's O1): out of the count, into the verdict; the file stays provisional (D-UX-49).
     expect(statusText(q)).toBe('All questions answered');
@@ -164,7 +165,7 @@ describe('the project report to download', () => {
     expect(await formulaParts(bytes)).toEqual([]); // the engine's figures as numbers, never a formula (D-DOC-21)
     expect(book.map((x) => x.sheet)).toEqual(doc.parts.map((x) => x.name));
     const pat = book.find((x) => x.sheet === 'Annex A')!.data.find((r) => r[0] === 'Profit after tax')?.filter((c) => c !== null);
-    expect((pat?.[1] as number).toFixed(2)).toBe('1154406.67');
+    expect(pat?.[1]).toBe(1154407); // the figure as printed, cast to the rupee (row CAST): the engine's 11,54,406.67
     const { lines: word, messages } = await docxLines(docxOf(doc, MADE));
     expect(messages).toEqual([]);
     expect(word.some((l) => l.startsWith('Total assets | 55,81,804'))).toBe(true);
@@ -655,7 +656,7 @@ describe('check and confirm (OR8)', () => {
     const p = preview(P), g = lines(P), table = (id: string) => p.view!.tables.find((t) => t.id === id)!.rows.map((r) => `${r.label}: ₹${r.values[0]}`);
     expect(g.business).toEqual(['Who the borrower is: Partnership firm or LLP', 'A government scheme: PMEGP', 'What backs the loan: The project’s own assets only']);
     expect(g.cost).toEqual(table('cost'));
-    expect(g.cost.at(-1)).toBe('Total cost of the project: ₹30,63,903');
+    expect(g.cost.at(-1)).toBe('Total cost of the project: ₹30,63,904'); // the sum of the lines as printed (row CAST)
     expect(g.finance).toEqual(table('finance'));
     expect(g.loan).toEqual(['Interest rate: 10% a year', 'Loan period: 4 years 6 months in all: a holiday of 6 months, then 4 years of instalments', 'How it is repaid: Equal principal every month']);
     expect(g.sales).toEqual(['Roasted chana: 2,500 pieces a month at full running, at ₹200 a piece', 'Roasted peanuts: 1,500 pieces a month at full running, at ₹200 a piece',

@@ -2468,9 +2468,9 @@ if (touched('/project-report/')) {
 // preliminary 50,000; 24 L sanctioned at 10% from October 2026, six months' moratorium, 48 monthly instalments; two
 // lines, roasted chana 2,500 a month and roasted peanuts 1,500 a month, both at ₹200; sales three months after the
 // loan; general category, a village, manufacturing. The margin money is 25% of PMEGP's cost of 31,23,424.66,
-// ₹7,80,856; cash at the end of 2026-27 is 83,271 (tests/report.test.ts by hand, the part first year by D-UX-350).
+// ₹7,80,856; cash at the end of 2026-27 is 83,272 as cast (row CAST; 83,271.x by hand in tests/report.test.ts, the part first year by D-UX-350).
 // With fixed costs of 25 L, the engine's cash (checked by report-check.ts's own route) goes lowest in 2030-31,
-// 48,67,334 short (tests/report-page.test.ts).
+// 48,67,333 short (tests/report-page.test.ts).
 if (touched('/project-report/')) {
   const { ctx, page, v } = await open('/project-report/?paper=open', { scheme: 'dark' });
   await await page.getByTestId('mode-expert').click();
@@ -2497,7 +2497,7 @@ if (touched('/project-report/')) {
   await confirmReport(page, v, 'the PMEGP report');
   await page.getByTestId('rep-cf').evaluate((t) => t.closest('details').open = true);
   const cash = await page.getByTestId('rep-cf').locator('tr', { has: page.locator('th', { hasText: 'Cash at the end of the year' }) }).first().locator('td').allTextContents();
-  if (cash[0] !== '83,271') v(`the PMEGP report's cash at the end of 2026-27 shows ${cash[0]}, want 83,271`);
+  if (cash[0] !== '83,272') v(`the PMEGP report's cash at the end of 2026-27 shows ${cash[0]}, want 83,272`);
   await page.getByTestId('rep-sales').evaluate((t) => t.closest('details').open = true);
   const total = await page.getByTestId('rep-sales').locator('tr', { has: page.locator('th', { hasText: 'Total sales' }) }).first().locator('td').allTextContents();
   if (total[0] !== '14,40,000') v(`the PMEGP report's sales by product total ${total[0]} in 2026-27, want 14,40,000`);
@@ -2506,7 +2506,7 @@ if (touched('/project-report/')) {
   await leave(page, 'field=Fixed costs in a full first year', '25 L');
   // Cash running out names its first year, the amount at its lowest (OR11a2, D-UX-247); a result, said by the verdict,
   // never a question left (OR11a); the document stays provisional.
-  await expectFigures(page, v, 'rep-short', '… 2026-27 … 48,67,334 … short … 2030-31 …', 'cash running out');
+  await expectFigures(page, v, 'rep-short', '… 2026-27 … 48,67,333 … short … 2030-31 …', 'cash running out');
   await expectFigures(page, v, 'rep-misses-work', '… short … 2026-27 …', 'OR11a2: the first year cash runs out in the verdict');
   await expectFigures(page, v, 'rep-status', '3', 'the report with cash running out');
   await expectFigures(page, v, 'rep-misses', '… misses …', 'the DSCR below the level');

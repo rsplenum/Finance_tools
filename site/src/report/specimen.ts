@@ -12,6 +12,7 @@ import { projectReport } from '../../../engine/report';
 import { TRADES } from '../../../engine/report-trades';
 import { reportExample } from './example';
 import { EMPTY, assumptionsOf, inputOf, viewOf, type ReportState } from './model';
+import { castReport } from '../../../engine/cast';
 
 export type SpecimenId = 'snacks' | 'boxes' | 'laundry';
 /** The day the specimen is made: fixed, so the specimen reads the same on every build. */
@@ -52,7 +53,7 @@ type StoryFile = Omit<ReportStory, 'name' | 'address' | 'specimen' | 'assumed' |
 export function specimenInput(id: SpecimenId, s: ReportState = SPECIMEN_STATES[id]): ComposeInput {
   const x = inputOf(s), r = projectReport(x);
   if ('needs' in r || 'blocked' in r) throw new Error(`The ${id} specimen does not work out: ${JSON.stringify(r)}`);
-  const tables = viewOf(r, x).tables, statements: Partial<Record<StatementId, StatementTable>> = {};
+  const tables = viewOf(castReport(r), x, r).tables, statements: Partial<Record<StatementId, StatementTable>> = {};
   for (const t of tables) if ((STATEMENTS as string[]).includes(t.id)) statements[t.id as StatementId] = { title: t.title, first: t.first, columns: t.columns, rows: t.rows.map((w) => ({ label: w.label, values: w.values, kind: w.kind })) };
   const told = (STORIES.stories as unknown as Record<SpecimenId, StoryFile>)[id];
   const story: ReportStory = {

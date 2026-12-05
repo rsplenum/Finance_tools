@@ -26,9 +26,13 @@ import { inputOf, preview } from '../site/src/report/model';
 import { allNeeds, paperDoc } from '../site/src/report/document';
 import { exampleSellFrom, reportExample } from '../site/src/report/example';
 import { projectReport, type Report } from '../engine/report';
+import { within } from '../engine/cast';
 
 const rs = (n: number) => Math.round(n).toLocaleString('en-IN');
 const cell = (p: ReturnType<typeof preview>, table: string, label: string, at = 0) => p.view!.tables.find((t) => t.id === table)!.rows.find((r) => r.label === label)!.values[at];
+/** A printed figure against the hand-worked one: the paper prints it cast (row CAST, `engine/cast.ts`), its parts adding to
+ * its total, so it stands within `within` rupees of the figure rounded alone; a ratio as printed. */
+const castNear = (printed: string[], hand: (number | string)[]) => printed.map((c, j) => (typeof hand[j] === 'string' ? c === hand[j] : Math.abs(Number(c.replace(/,/g, '')) - (hand[j] as number)) <= within) || `${c} against ${hand[j]}`);
 
 describe('the project report’s worked example', () => {
   beforeEach(() => { vi.useFakeTimers(); });
@@ -59,8 +63,8 @@ describe('the project report’s worked example', () => {
     expect(limit).toBeCloseTo((22.5 * sales - 7.5 * variable) / 365, 6);
     // The engine's tables say the same.
     expect([cell(p, 'pl', 'Sales'), cell(p, 'pl', 'Profit before interest, depreciation and tax'), cell(p, 'dscr', 'Debt service (B)'), cell(p, 'pl', 'Less: interest on the term loan'),
-      cell(p, 'wc', 'Limit applied for'), cell(p, 'pl', 'Profit before tax'), cell(p, 'pl', 'Less: tax'), cell(p, 'dscr', 'Cash available (A)'), cell(p, 'dscr', 'DSCR (A ÷ B)')])
-      .toEqual([rs(sales), rs(ebitda), rs(emi * 12), rs(interest), rs(limit), rs(pbt), rs(tax), rs(cash), dscr.toFixed(2)]);
+      cell(p, 'wc', 'Limit applied for'), cell(p, 'pl', 'Profit before tax'), cell(p, 'pl', 'Less: tax'), cell(p, 'dscr', 'Cash available (A)'), cell(p, 'dscr', 'DSCR (A ÷ B)')].map((c, j, all) => castNear(all, [sales, ebitda, emi * 12, interest, limit, pbt, tax, cash, dscr.toFixed(2)])[j]))
+      .toEqual(Array(9).fill(true));
     expect(p.view!.key.slice(0, 3).map((k) => `${k.label}: ${k.value}`)).toEqual(['Cost of the project: ₹29,63,403', 'Average DSCR: 2.90', 'Lowest DSCR: 2.31']);
     expect(p.view!.key.slice(3).map((k) => k.label)).toEqual(['The project’s return (IRR)', 'The promoters’ return (IRR)']);
   });

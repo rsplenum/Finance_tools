@@ -43,9 +43,9 @@ const raised = (p: Paper, id: QuestionId) => ask(p).filter((q) => q.id === id);
 const withPart = (costs: Partial<Record<CostId, number>>, months = 4, extra: Partial<PaperYear> = {}) => made({ years: [year('2030-31', months, { ...PART, ...costs }, {}, extra), year('2031-32', 12, FULL), year('2032-33', 12, FULL)] });
 
 describe('the examiner\'s questions, each on a made-up paper that must raise it and one that must not', () => {
-  it('a plain paper raises nothing; eight questions as section 12 numbers them, then four from the readers (SIM22b, READ)', () => {
+  it('a plain paper raises nothing; eight questions as section 12 numbers them, four from the readers (SIM22b, READ), then casting (CAST)', () => {
     expect(ask(made())).toEqual([]);
-    expect(QUESTIONS.map((q) => q.n)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+    expect(QUESTIONS.map((q) => q.n)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]);
   });
 
   it('1. what binds: a suggestion set in a part year, or asking many times what every full year needs', () => {
@@ -206,6 +206,18 @@ describe('the examiner\'s questions, each on a made-up paper that must raise it 
     expect(raised(apart(6 * L, 'Add: depreciation in the books | 3,00,000\nLess: depreciation the tax allows | 6,00,000'), 'bridge')).toEqual([]);
     expect(raised(apart(3 * L + 1), 'bridge')).toEqual([]);
     expect(raised({ ...apart(6 * L), from: 'ours' }, 'bridge')).toEqual([]);
+  });
+  it('13. a printed table whose parts miss their total, as a lender casts it', () => {
+    // The tinsmith's profit, by hand: sales ₹1,20,00,000 less variable ₹72,00,000 less fixed ₹12,00,000 is ₹36,00,000;
+    // printed ₹36,00,001, a rupee from its parts.
+    const pl = (pbdit: string, pbdit2 = '36,00,000') => made({ text: ['4. Profit and loss', 'Particulars | 2031-32 | 2032-33', 'Sales | 1,20,00,000 | 1,20,00,000',
+      'Less: variable costs | 72,00,000 | 72,00,000', 'Less: fixed costs | 12,00,000 | 12,00,000', `Profit before interest, depreciation and tax | ${pbdit} | ${pbdit2}`].join('\n') });
+    expect(raised(pl('36,00,001'), 'casting').map((q) => [q.what, q.year])).toEqual([['4. Profit and loss: Profit before interest, depreciation and tax in 2031-32 prints 36,00,001; its printed parts make 36,00,000.', '2031-32']]);
+    // Two misses in one table: asked once, the rest counted.
+    expect(raised(pl('36,00,001', '35,99,999'), 'casting').map((q) => q.what)).toEqual([expect.stringMatching(/\(and 1 more in this table\)\.$/)]);
+    // Quiet: the parts add up; or a paper the engine wrote itself.
+    expect(raised(pl('36,00,000'), 'casting')).toEqual([]);
+    expect(raised({ ...pl('36,00,001'), from: 'ours' }, 'casting')).toEqual([]);
   });
 });
 
