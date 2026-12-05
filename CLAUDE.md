@@ -4,13 +4,12 @@ Rahul is the owner: every "the owner" in this repo means Rahul (D-TECH-98). We a
 
 ## The lines that do not bend: money, law, privacy
 
-12. Numbers come only from the deterministic engine (`engine/`, pure TypeScript, no DOM). Never let an AI compute amounts, ratios, eligibility or prices shown to users. AI may draft narrative text from the user's own inputs, marked as a draft, and read figures from the borrower's own documents, each shown with its page and line, cross-checked by the engine and confirmed by the borrower before it counts (D-UX-44).
+12. Numbers come only from the deterministic engine (`engine/`, pure TypeScript, no DOM). Never let an AI compute amounts, ratios, eligibility or prices shown to users. AI may draft narrative text from the user's own inputs, marked as a draft, and read figures from the borrower's own documents (page and line), words or drawn plan (D-UX-417), cross-checked by the engine and confirmed by the borrower before it counts (D-UX-44).
 13. Rules, benchmarks and rates live only in dated data files under `engine/data/`, each value with its source and date; lender-specific values are marked unverified until confirmed.
 14. Never default a missing fact: show what is needed and keep the result provisional; a figure may show from the first fact, marked with what it leaves out (D-UX-358). Only exceptions: the stated assumptions in `engine/data/defaults.json` and `engine/data/architect.json`, each shown with its reason (D-UX-08, D-UX-18, D-UX-32).
 15. Test money against worked figures from outside the model: Rahul's own fictional cases, or public worked examples with their source. Every quoted figure has an independent second computation. Never anything from Rahul's office or employer, not even anonymised (D-BIZ-02).
 17. A page's default path asks only the inputs Rahul listed for it: a ceiling on questions, never on ambition (the DSCR: Rahul's seven, depreciation an optional eighth, D-UX-10). The rest is a stated assumption or sits under one closed "More options". The site check counts the fields; only Rahul raises the count (D-UX-12).
 19. No bank-internal material, circulars or customer data in this repo. Sample data anonymised; secrets only in environment settings; no PAN or GSTIN in the repo or on the site (D-BIZ-07).
-20. Legal condition (D-BIZ-01): market across India on the internet, but never sell directly to the customers of Rahul's employer bank: no pages, campaigns or outreach aimed at them, and none of that bank's material.
 21. The estimate works "as an architect would", but never calls the tool, a page or a document an architect: the Architects Act 1972, s. 37 (D-UX-18).
 24. TypeScript only, never Python, even in the scratchpad, save fontTools for fonts; a hook stops it (D-TECH-120).
 

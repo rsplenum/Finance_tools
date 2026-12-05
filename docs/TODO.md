@@ -10,11 +10,14 @@ How a row runs (KEEP1, 05-12-2026): `npm run preflight -- <files>` before the fi
 |---|---|---|---|
 | DRAW2 | The DSCR page asks a proprietor's drawings, under More options (D-POL-54) | S, high, Opus | `docs/rows/SIM.md` DRAW's "Built" and row DRAW2; money-maths-checks, loan-cash-model |
 | FIND1 | **The shortcomings report**: one command runs thousands of ordinary, edge and extreme businesses through every tool (the proving ground, `npm run prove`) and every page (`npm run journeys`), the examiner reads the results (`engine/prove/examine.ts`), and one ranked list comes out under three heads: what we ask (collection), what we work out (processing), what we show (presentation). Each finding has a case to repeat it; each real one becomes a row here | M, high, Opus | `docs/PROVE.md`, D-TECH-133; brief-first, money-maths-checks |
+| DRAW3 | The CMA and the projections take drawings out too: one rule (D-POL-56) | S, high, Opus | `docs/rows/SIM.md` DRAW; money-maths-checks, loan-cash-model |
+| ELIG9 | The pension loan: the ninth loan in eligibility (D-POL-55) | S to M, high, Opus | `docs/rows/ELIG2.md` "The pension loan", D-POL-55; money-maths-checks, loan-cash-model |
+| LOGS1 | A year of sign-in and security logs with the IP, sealed; privacy page and terms say so (D-BIZ-44) | S, high, Opus | `docs/rows/SUBS1.md` SUBS7, D-BIZ-44 |
 | CAST2 | The DSCR and CMA papers add up as printed; the report's sentences read the cast | S to M, high, Opus | `docs/rows/SIM.md` CAST's "Built" and row CAST2; money-maths-checks |
 | CONV1 | A subsidy lowers the cost that tax depreciates (report and DSCR) | S, high, Opus | `docs/CONVENTIONS.md` "The fix rows"; money-maths-checks, loan-cash-model |
 | CONV3 | The working-capital limit and its interest grow with the business | M, high, Opus | same |
 | CONV4 | Tax above ₹1 crore: the surcharge, or plain words that it is left out | S, high, Opus | same |
-| CONV2 | One definition of each ratio in the report and the CMA (waits on question 4 below) | M, high, Opus | same |
+| CONV2 | One definition of each ratio in the report and the CMA; interest cover after depreciation (D-POL-57) | M, high, Opus | same |
 | PROVE1 | A tax holiday that ends before the first sale: a plain reason on its field and two cures | S, high, Opus | `docs/rows/SIM.md` SIM21, `docs/PROVE.md`; money-maths-checks, loan-cash-model |
 | PROVE2 | "Two computations disagree" at 36% and 360 months, and on huge loans | M, high, Opus | same |
 | PROVE3 | Eligibility says "no income to count", not "waits for income" | S, high, Opus | same |
@@ -49,25 +52,32 @@ How a row runs (KEEP1, 05-12-2026): `npm run preflight -- <files>` before the fi
 
 HERO2b (the home moved on, HOME1). PRO2's client list and branding (built in SUBS6; only bank formats remain, inside CMA4). DSCR8f's one tax function (done in LAW1) and the report's pre-sale interest (done in SIM1p). TAX1's projections other income (done). The drawings question (D-POL-52, built in DRAW). HERO3 (PR #303, red since 28-11): close it unless Rahul wants it. The old launch and Monday items in `docs/OWNER.md` (the site is live).
 
-## Questions only Rahul can answer
+## Rahul's answers, 05-12-2026 (all fifteen questions)
 
-Each row above that waits on one says so. Until Rahul answers, the work goes round it.
+Each is a line in `docs/DECISIONS.md`; the rows that waited on them go ahead.
+1. Logs: one year of sign-in and security logs, with the IP address, sealed; the privacy page says so; the terms get an accounts clause (D-BIZ-44). New row **LOGS1**, S.
+2. The pension loan: guaranteed pension only; exit age, tenure and rate asked; room after tax, EMIs and the take-home (40% below ₹15 lakh a year, ₹50,000 a month above, or his own) (D-POL-55). New row **ELIG9**, S to M.
+3. Drawings come out in every tool (D-POL-56): DRAW2, and the CMA and projections in **DRAW3**, S.
+4. Interest cover after depreciation; prices and costs both flat, 5% cost rise as a stress (D-POL-57): CONV2 goes ahead.
+5. Moving up a report level costs the difference, within 30 days (D-BIZ-45): with SUBS8.
+6. The simulator: the answer free, the depth paid (D-BIZ-46).
+7. AI may read draft answers from his words and a home plan; one tap confirms a year (D-UX-417): NEED11, HOUSE4 go ahead.
+8. "Ask your business" runs the engine (D-UX-418): SIM19 goes ahead.
+9. Question ceilings: start 8, expand 10, modernise 6, buy 10, franchise or new site 8, add a line 8 (D-UX-419).
+10. Credit reports masked and never stored; uploads only, a yes each (D-BIZ-47).
+11. Sole proprietor first; SUBS8 with test keys now; free Cloudflare caps until met (D-BIZ-48).
+12. Reading and drafting on, under a monthly cap (D-TECH-136).
+13. Rahul arranges a CA's hour on the 12 points; no testers or golden case for now.
+14. The tax, company-law and RBI sites already open from here; KVIC's and NABARD's do not answer, so Rahul sends those model reports.
+15. No employer bank: rule 20 lifted; banks' public CMA formats allowed; Vastu as an off-by-default switch; AdSense after the guide pages; no trademark for now (D-BIZ-49).
 
-1. **A lawyer**: must we keep a year of logs under the DPDP rules, and must a security log keep the IP address? Do the terms of use need an accounts clause? (law)
-2. **The pension loan**: who qualifies, the end age, the tenure, the EMI share and the cap. (lending levels only you can give)
-3. **D-POL-54**: the DSCR of a proprietor after drawings, as built; and the CMA and projections the same way, for one rule? (money)
-4. **Interest cover** before or after depreciation (CONV2), and **prices flat while costs grow**, or both flat in today's rupees (CONVENTIONS Q6, Q8). (money)
-5. **Moving up a report level**: pay the difference or the full price? (money)
-6. **What is free and what is paid** in the simulator, against what the server costs. (money)
-7. **Reading figures from a user's own words or a drawn home plan**, and the borrower confirming a whole year in one tap (D-UX-44 widened). (the line on AI and figures)
-8. **"Ask your business"** (SIM19): may a question typed in words become an engine query? (the same line)
-9. **Each need's default questions** (NEED, rule 17: only you set the count).
-10. **A credit report on a phone**: is masking enough? **Bank statements and GST into the simulator**: how, and the consent (SIM12). (privacy)
-11. **Accounts and charges**: the entity, GST and Razorpay before SUBS8; raise the account caps on paid Cloudflare? (money, law)
-12. **The AI key and its billing** (switches on reading and drafting). (money)
-13. **Your people**: a CA's hour on the 12 points, five usability testers, an outside CA or lender to work one golden case. (your people)
-14. **Sources to send** (their sites are blocked here): Schedules II and III, the IT Rules depreciation table, the Nayak circular, the 2025 Act's sections and surcharge table, KVIC and NABARD model reports, PMEGP 2026-27. (to-do)
-15. **The name and the brand**: trademark filing; Vastu as a choice on homes; each bank's own format on the papers (D-BIZ-01); the AdSense account. (name, law)
+## Rahul's to-dos
+
+- Create an Anthropic API key with a spend limit (about ₹2,000 a month) and add it in Cloudflare as the Worker `finance-tools-api`'s secret `ANTHROPIC_API_KEY`.
+- Book a CA's hour on the 12 points (`docs/CONVENTIONS.md`).
+- Send the KVIC and NABARD model project report PDFs (SEO3).
+- Razorpay account on your name as sole proprietor, when ready to charge (SUBS8 goes live).
+- Apply for AdSense once the guide pages are live (SEO2).
 
 ## Settled by recommendation (Rahul accepted these on 05-12-2026: "for others I accept your reasonable recommendations")
 
