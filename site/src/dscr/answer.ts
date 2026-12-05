@@ -29,14 +29,24 @@ export interface Story {
     /** The new loan's instalment and its interest in all, the engine's texts (`loanLine`); absent when the dues are typed. */
     loan?: { id: 'instalment' | 'total-interest'; label: string; value: string }[];
   };
-  /** When it falls short: the ready plans, the profit it would take, or nothing the loan alone can do. */
-  fix?: Told & { kind: 'plans' | 'profit' | 'none' };
+  /** When it falls short: the ready plans, each a sentence, the profit it would take, or nothing the loan alone can do. */
+  fix?: Told & { kind: 'plans' | 'profit' | 'none'; plans: PlanLine[] };
   /** The borrower's own figures, each changed where it stands: how much room when it carries, what else when it does not. */
   room?: Told;
   paper: Told;
 }
 
+/** A ready plan as the page says it: one sentence of what changes, from the plan's own lines, and what it costs. */
+export interface PlanLine { id: string; title: string; line: string; more?: string; least?: { line: string; use: string } }
+
 const S = STORY;
+
+function planOf(o: OptionCard): PlanLine {
+  const row = (label: string) => o.rows.find((x) => x.label === label), changed = (label: string) => (row(label)?.was ? row(label)!.now : undefined);
+  return { id: o.id, title: o.title, ...(o.more ? { more: o.more } : {}),
+    line: S.fix.line({ loan: changed('The loan'), over: changed('Repay over'), own: changed('Your own money'), each: row('Each instalment')?.now }),
+    ...(o.least ? { least: { line: o.least.line, use: N.options.useLeast(o.least.term) } } : {}) };
+}
 
 /** The years as one picture: the audited years as if the loan had run, then the years ahead, each with the engine's ratio. */
 export function yearsOf(p: Preview, bench: string): YearRow[] {
@@ -103,10 +113,10 @@ function whyOf(p: Preview, r: Reading, bench: string): Story['why'] {
 
 function fixOf(p: Preview, r: Reading, options: OptionCard[]): Story['fix'] {
   if (r.state !== 'short' && r.state !== 'cannot') return undefined;
-  if (options.length) return { kind: 'plans', q: S.fix.q, a: options.length === 1 ? S.fix.one : S.fix.some(options.length) };
+  if (options.length) return { kind: 'plans', q: S.fix.q, a: options.length === 1 ? S.fix.one : S.fix.some(options.length), plans: options.map(planOf) };
   const b = p.reach?.breaks;
-  if (b?.pbdit?.way === 'rise') return { kind: 'profit', q: S.fix.takes, a: S.fix.profit(b.fy, b.pbdit.by, b.pbdit.pct) };
-  return { kind: 'none', q: S.fix.q, a: S.fix.none };
+  if (b?.pbdit?.way === 'rise') return { kind: 'profit', q: S.fix.takes, a: S.fix.profit(b.fy, b.pbdit.by, b.pbdit.pct), plans: [] };
+  return { kind: 'none', q: S.fix.q, a: S.fix.none, plans: [] };
 }
 
 function roomOf(p: Preview, r: Reading): Story['room'] {
@@ -124,8 +134,7 @@ export function storyOf(p: Preview, r: Reading, options: OptionCard[], bench: st
   const h = r.hero, asked = h ? money(h.asked) : '';
   const open = openOf(p);
   const a = open ? S.can.open : !h ? (r.state === 'cannot' ? S.can.cannot : r.text)
-    : r.state === 'short' ? S.can.short(lakhCrore(h.most ?? 0), asked)
-      : h.most && h.most > h.asked ? S.can.carriesMore(lakhCrore(h.most), asked) : S.can.carries(asked);
+    : h.tail === N.hero.asked ? S.can.carries(h.who, asked) : S.can.said(h.who, h.lead, h.figure, h.tail);
   const why = whyOf(p, r, bench), fix = fixOf(p, r, options), room = roomOf(p, r);
   return {
     state: r.state, ...(open ? { open } : {}), can: { q: S.can.q, word: S.can.word[r.state], a },

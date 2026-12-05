@@ -6,6 +6,7 @@
  * the report. Closed below: the working; Professional mode, which lists what we assumed and holds every setting; the
  * paper. Figures: the engine only, by way of `worked.ts` and `model.ts`.
  */
+import type { ComponentChildren } from 'preact';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { isoDate } from '../download';
 import { SHARED, beyond, plain } from '../words';
@@ -14,9 +15,9 @@ import { Ask, type AskQuestion, type Still } from '../worked/Ask';
 import { Taking } from '../worked/Still';
 import { useWorkedKept, over } from '../worked/kept';
 import { MAIN, QUIET, Reading } from '../worked/parts';
-import { Asked, Columns, Facts, Key, Paper, Pin, Tests, toBlock } from '../worked/answer/parts';
+import { Asked, Columns, Facts, Key, Paper, Pin, Plans, Rows, Tall, Tests, toBlock, Using, type FactRow } from '../worked/answer/parts';
 import { storyOf } from './answer';
-import { Answer, CaseCard, Rupee } from './Case';
+import { Answer, Rupee } from './Case';
 import { Sheet } from '../worked/Sheet';
 import { Scenarios } from '../worked/Scenarios';
 import type { ScenarioText } from '../worked/scenarios';
@@ -28,21 +29,20 @@ import {
   applyOption, blankCase, cardsOf, changedFacts, unanswered, unansweredNeeds, withoutExample, FACTS, factProblem, factsOf, factText,
   AUDITED_WALK, askedBy, GIVES, interestProblem, markOf, money, NEW_BUSINESS, NONE_FACTS, optionsFor, previewOf, profitParts, readingOf, walkOf, withMine, writeAhead, writeBooks,
   writeFact, writeLoans, writeRepayment, writeSizing, writeYears,
-  type Case, type FactId, type OptionCard,
+  tallOf, type Case, type FactId, type OptionCard,
 } from './worked';
 import { amountOf, runOf, yearsOf } from './model';
 import { AskHelp } from './AskHelp';
 import { AheadAsk, BooksAsk, LoansAsk, RepayAsk, SizeAsk, YearsAsk } from './LoanAsk';
 import { Limits, Room } from './Pictures';
 import { N, STORY, W } from './words';
-import { ExampleBand, ExampleLink, ExampleScope, caseIn, entryOf, libraryOf, useExample } from '../LoadExample';
+import { ExampleBand, ExampleHint, ExampleLink, ExampleScope, caseIn, entryOf, libraryOf, useExample } from '../LoadExample';
 import { DSCR_EXAMPLES } from './examples';
 
 /** The cases to load (UX-8.5): Asha Traders first, then each kind of loan and borrower (examples.ts). */
 const LIB = libraryOf(DSCR_EXAMPLES);
 import { ClientBand, ClientLink, useClientFor } from '../clients/ForClient';
 import { flagged } from '../account/local';
-import { Ways, type WayPart } from '../MakeItWork';
 import { ModeSwitch } from '../worked/ModeSwitch';
 import { FlowMark, may, type Flow } from '../worked/Flow';
 
@@ -121,7 +121,7 @@ export function DscrWorked() {
   const [resume, setResume] = useState(false);
   const [mode, setMode] = useState<Mode>('simple');
   const [past, setPast] = useState<Case[]>([]), last = useRef(0);
-  const [used, setUsed] = useState<{ title: string }>();
+  const [used, setUsed] = useState<{ title: string; was?: { amount: string; term: string } }>();
   const [cleared, setCleared] = useState<Case>();
   const [open, setOpen] = useState<FactId>();
   // Professional mode, from the start: every fact the borrower's and empty, the stated assumptions kept.
@@ -210,7 +210,7 @@ export function DscrWorked() {
     else if (view.i > 0) setView({ ...view, i: view.i - 1 });
     else { land.current = view.from === 'report' ? 'kept' : undefined; setView(view.from === 'report' ? { at: 'report' } : { at: 'intro' }); }
   };
-  const use = (o: OptionCard, least?: boolean) => { changed.current = true; remember(c); setUsed({ title: least && o.least ? `${o.title}, ${o.least.term}` : o.title }); setC(applyOption(c, least && o.least ? o.least : o)); };
+  const use = (o: OptionCard, least?: boolean) => { changed.current = true; remember(c); const said = (id: FactId) => factsOf(c).find((x) => x.id === id)?.text ?? ''; setUsed({ title: least && o.least ? `${o.title}, ${o.least.term}` : o.title, was: { amount: said('amount'), term: said('years') } }); setC(applyOption(c, least && o.least ? o.least : o)); };
   const startOver = () => { setCleared(c); setPast([]); setUsed(undefined); setC(blankCase(thisMonth())); setView({ at: 'intro' }); };
   const empty = (): Case => ({ s: frontDoor(thisMonth()), mine: [...FACTS] });
   const isEmpty = c.mine.length === FACTS.length && JSON.stringify(c.s) === JSON.stringify(empty().s);
@@ -391,10 +391,9 @@ export function DscrWorked() {
   const needs = r.state === 'wait' && !p.blocked;
   const can = <Asked id="answer" testid="reading" first q={story.can.q} word={story.can.word} a={needs ? undefined : story.can.a} state={r.state} pencil={pencil} spoken={r.text}>
     {needs && <Needs c={c} p={p} go={toNeed} />}
-    {used && <p role="status" data-testid="used" class="mt-3 flex flex-wrap items-center gap-x-2 text-base text-ink">{N.options.used(used.title)}
-      <button type="button" data-testid="undo" class={QUIET} onClick={takeBack}>{S.fix.back}</button></p>}
+    {used && <Using text={used.was ? S.fix.using(used.title, used.was.amount, used.was.term) : N.options.used(used.title)} back={S.fix.back} onBack={takeBack} />}
     {!waiting && <Limits p={p} onAmount={amountTo} />}
-    {story.state === 'carries' && whole && own && roomOf('amount')}
+    {pro && story.state === 'carries' && whole && own && roomOf('amount')}
   </Asked>;
 
   // 2. Why, or why not: one sentence, the years as one picture, the lowest year's own figures as its key, the tests as rows.
@@ -405,10 +404,10 @@ export function DscrWorked() {
       { kind: 'cash', label: S.why.names.cash, value: rupees(k.cash) }, { kind: 'due', label: S.why.names.due, value: rupees(k.due) },
       ...(k.gap ? [{ kind: k.gap.short ? 'gap' as const : 'mark' as const, label: (k.gap.short ? S.why.names.short : S.why.names.above)(w.levelText), value: k.gap.text, bad: k.gap.short }]
         : w.levelText.trim() ? [{ kind: 'mark' as const, label: S.why.names.mark(w.levelText) }] : [])]} />}
-    {w.loan && <Facts title={S.why.loan.title} rows={w.loan} tid={(id) => `dscr-${id}`} />}
+    {pro && w.loan && <Facts title={S.why.loan.title} rows={w.loan} tid={(id) => `dscr-${id}`} />}
     <div class="ans-note space-y-1">
       {w.notes.map((n) => <p key={n} data-testid={n === w.notes[0] ? undefined : 'part-line'}>{keepYears(n)}</p>)}
-      {run && <p data-testid="years-run">{W.start.run(run.past[0] ?? run.drawn, run.drawn, run.repay, run.holiday)}</p>}
+      {pro && run && <p data-testid="years-run">{W.start.run(run.past[0] ?? run.drawn, run.drawn, run.repay, run.holiday)}</p>}
       {w.years.some((y) => y.key.startsWith('past-')) && <p>{W.kindLead}</p>}
       {p.past?.reconcile && <p data-testid="years-reconcile" class="text-ink">{p.past.reconcile}</p>}
     </div>
@@ -420,45 +419,66 @@ export function DscrWorked() {
 
   // 3. What would make it work? The ready plans, each one line and one "Use this"; or what it would take; said only when short.
   const fix = story.fix && <Asked id="fix" q={story.fix.q} a={story.fix.a}>
-    {options.length > 0 && <Options options={options} onUse={useFix} />}
-    {roomOf('amount')}
+    <Plans plans={story.fix.plans} use={N.options.use} onUse={(id, least) => { const o = options.find((x) => x.id === id); if (o) useFix(o, least); }} />
+    {pro && roomOf('amount')}
     {/* The shortest repayment that works, only where no plan above already offers a longer term. */}
-    {!options.some((o) => o.id === 'longer') && roomOf('repay')}
+    {pro && !options.some((o) => o.id === 'longer') && roomOf('repay')}
   </Asked>;
 
   // 3, when it carries: how much room there is; either way the borrower's own figures, each changed where it stands
   // (Simple; in Professional the form beside the answer is those figures). Then the bank's other tests and the loan
   // taken other ways, each closed until asked for.
-  const more = whole && (!pro || proLast) && <>
+  const others = whole && (!pro || proLast) && <>
     {p.lender && <section aria-label={W.worse} class="mt-8"><LenderLines v={p.lender} edit={{ s: c.s, update }} head="h3" level={Number.isFinite(levelN) ? { n: levelN, text: target.minimum } : undefined} /></section>}
     <Scenarios list={c.s.scenarios ?? []} view={scView} head="h3" quiet onChange={(l) => change((x) => ({ ...x, scenarios: l }))} />
   </>;
+  // In Simple they wait under the figures, closed, saying what they add (UX-14: the page says each thing once).
+  const more = others && (pro ? others : <details data-testid="more-tests" class="ans-fold"><summary>{S.room.more}</summary>{others}</details>);
+  // Your figures, a row each (UX-14): each on its rule, tapped to change it in the one sheet (smooth-flow 7; the
+  // report asks no field of its own, rule 17). A plain figure the borrower typed shows in full, as they typed it.
+  const b = p.reach?.breaks, loanRow = whole ? w?.loan : undefined;
+  const noteOf: Partial<Record<FactId, { note: ComponentChildren; bad?: boolean }>> = {
+    ...(loanRow ? { amount: { note: <>{loanRow[0].label} <span data-testid="dscr-instalment">{loanRow[0].value}</span>; <span data-testid="dscr-total-interest">{loanRow[1].value}</span> {S.room.interest}</> } } : {}),
+    ...(whole && story.state === 'carries' && p.fewest ? { years: { note: <span data-testid="dscr-fewest-line">{p.fewest.text}</span> } } : {}),
+    ...(whole && run ? { repayment: { note: <span data-testid="years-run">{W.start.run(run.past[0] ?? run.drawn, run.drawn, run.repay, run.holiday)}</span> } } : {}),
+    ...(whole && story.fix?.kind === 'plans' && b?.pbdit?.way === 'rise' ? { profit: { note: S.room.profit(b.fy, b.pbdit.by, b.pbdit.pct) } } : {}),
+  };
+  const rows: FactRow[] = pro ? [] : factsOf(c).slice().sort((x, y) => ROW_ORDER.indexOf(x.id) - ROW_ORDER.indexOf(y.id)).map((fa) => {
+    const q = questionOf(c, fa.id), raw = q.value || (q.choices ? '' : factText(c.s, fa.id)), n = q.unit === '₹' ? amountOf(raw) : undefined;
+    const own = askedBy(c.s, fa.id) === fa.id && fa.kind === 'ink' && !!raw.trim();
+    const full = own && TYPED.has(fa.id) ? `${q.unit === '₹' ? '₹ ' : ''}${n !== undefined ? inr(n) : raw}${q.unit && q.unit !== '₹' ? ` ${q.unit}` : ''}` : fa.text;
+    // Under it, what the story says of it; in the worked example, where the figure comes from in the borrower's papers (EXAMPLE1).
+    const said = noteOf[fa.id];
+    return { id: fa.id, label: S.room.label[fa.id] ?? fa.label, text: full, kind: fa.kind, ...(full !== fa.text ? { fig: true } : {}), ...(said?.bad ? { bad: true } : {}),
+      note: <>{said?.note}<ExampleHint id={fa.id} class="" /></> };
+  });
   const roomy = story.room?.q === S.room.q;
   const figures = pro
     ? (roomy && shown ? <Asked id="room" testid="dscr-reach" q={story.room!.q} a={story.room!.a}><div class="mt-4">{roomOf('repay')}</div></Asked> : undefined)
     : <Asked id="room" testid={roomy && whole ? 'dscr-reach' : 'room'} q={whole && story.room ? story.room.q : S.room.yours} a={whole && story.room ? story.room.a : undefined}>
-      <div class="mt-4"><CaseCard c={c} open={open} onTap={tap} /></div>
-      {roomy && whole && own && <div class="mt-6">{roomOf('repay')}</div>}
+      <Rows rows={rows} label={S.room.rows} onTap={tap} />
     </Asked>;
   // The one next step: the question still open, or the paper (FLOW2, ledger UX-9.2: only once the figures stand).
-  const step = (next.kind !== 'paper' || may.report(flow)) && <div class="mt-8"><button type="button" data-testid="next" data-next={next.kind} data-flow-report={next.kind === 'paper' ? '' : undefined} class={MAIN} onClick={next.go}>{next.label}</button></div>;
+  const step = (next.kind !== 'paper' || (pro && may.report(flow))) && <div class="mt-8"><button type="button" data-testid="next" data-next={next.kind} data-flow-report={next.kind === 'paper' ? '' : undefined} class={MAIN} onClick={next.go}>{next.label}</button></div>;
 
   const tail = <>{more}{step}</>;
-  const COLS = 'lg:grid lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-x-16';
+  const COLS = 'lg:grid lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-x-[4.5rem]';
 
   // 4. What do I hand the lender? The statement itself, on its sheet, as the lender reads it; what was filled in as its
   // notes, from the engine's own list; the three files made here, on this page (FLOW2, UX-9.4: all of it waits for the figures).
+  const told = new Map(factsOf(c).map((x) => [x.id, x.text])), sayable = (['borrower', 'amount', 'rate', 'years', 'repayment'] as FactId[]).every((id) => c.mine.includes(id) && told.get(id));
+  const paperSub = sayable ? S.paper.sub(told.get('borrower')!, told.get('amount')!, told.get('rate')!, told.get('years')!, told.get('repayment')!) : undefined;
   const paper = <Asked id="paper" q={story.paper.q} a={may.working(flow) ? story.paper.a : undefined} class="ans-wide">
     {!may.working(flow) ? <p class="ans-note"><span data-testid="doc-wait">{SHARED.wait}</span></p> : <div data-flow-working>
-      <Paper title={S.paper.sheet}>
+      <Paper title={S.paper.sheet} sub={paperSub}>
         <Working p={p} s={c.s} />
         {p.assumed.length > 0 && <Filled p={p} onChange={toPro} edit={{ s: c.s, update }} pro={pro} />}
+        <div class="ans-take"><DownloadSection s={c.s} p={p} update={update} asked={unansweredNeeds(c)} bare /></div>
       </Paper>
-      <div class="mt-8 max-w-3xl"><DownloadSection s={c.s} p={p} update={update} asked={unansweredNeeds(c)} bare /></div>
     </div>}
   </Asked>;
 
-  return <ExampleScope c={caseIn(LIB, ex.id)} on={ex.on}><div data-testid="report" data-mode={mode} data-example={ex.on || undefined} class="pb-6">
+  return <ExampleScope c={caseIn(LIB, ex.id)} on={ex.on}><div data-testid="report" data-across data-mode={mode} data-example={ex.on || undefined} class="pb-6">
     <FlowMark f={flow} />
     {ex.on ? <ExampleBand key="example" onClear={ex.clear} lib={LIB} onLoad={ex.load} /> : <ClientBand key="client" f={cf} />}
     <div key="top" class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
@@ -499,12 +519,8 @@ export function DscrWorked() {
       : <div key="simple" class="mt-6 sm:mt-10">
         <div class={COLS}>
           <div class="min-w-0">{can}{why}</div>
-          {fix ? <div class="ans-side min-w-0">{fix}</div> : <section id="front-door" aria-label="Your answers" class="ans-side min-w-0">{figures}{tail}</section>}
+          <div class="ans-side min-w-0">{fix}<section id="front-door" aria-label="Your answers">{figures}{tail}</section></div>
         </div>
-        {fix && <div class={COLS}>
-          <section id="front-door" aria-label="Your answers" class="min-w-0">{figures}</section>
-          <div class="ans-tail min-w-0">{tail}</div>
-        </div>}
       </div>}
     {paper}
     {editor}
@@ -527,20 +543,6 @@ function readBack(c: Case, id: FactId, t: string): string | undefined {
   if (factProblem(id, t) || !t.trim()) return undefined;
   const text = factsOf({ s: writeFact(c.s, id, t), mine: [...c.mine, id] }).find((f) => f.id === id)?.text;
   return text && text.replace(/[\s,%]/g, '') !== t.replace(/[\s,%]/g, '') ? text : undefined;
-}
-
-/** The test ids of a way's card on the DSCR, as the site check reads them. */
-const OPTION_TID = (part: WayPart, id: string) =>
-  ({ card: `option-${id}`, use: `use-${id}`, least: `least-${id}`, 'use-least': `use-${id}-least` } as Partial<Record<WayPart, string>>)[part];
-
-/** The engine's whole options that work (D-UX-346), on Make it work's card (TWIN2): was → becomes, each used in one tap,
- * the fewest whole years with the shortest that works beside them (D-POL-24). */
-function Options({ options, onUse }: { options: OptionCard[]; onUse: (o: OptionCard, least?: boolean) => void }) {
-  const ways = options.map((o) => ({ id: o.id, title: o.title, rows: o.rows.filter((x) => x.was), ...(o.more ? { notes: [o.more] } : {}),
-    ...(o.least ? { least: { line: o.least.line, use: N.options.useLeast(o.least.term) } } : {}), o }));
-  return <div data-testid="options" class="mt-4">
-    <Ways h="h3" ways={ways} tid={OPTION_TID} use={N.options.use} onUse={(w) => onUse(w.o)} onLeast={(w) => onUse(w.o, true)} />
-  </div>;
 }
 
 /**
@@ -570,12 +572,22 @@ function Needs({ c, p, go }: { c: Case; p: Preview; go: (to: string) => void }) 
   </div>;
 }
 
+/** The figures shown in full as typed, and the order the rows come in: the business, then the loan, then who and when. */
+const TYPED = new Set<FactId>(['profit', 'growth', 'interest', 'depreciation', 'amount', 'rate']);
+const ROW_ORDER: FactId[] = ['profit', 'books', 'growth', 'ahead', 'interest', 'depreciation', 'emis', 'amount', 'rate', 'years', 'repayment', 'borrower', 'fy', 'sizing'];
+
 function Working({ s, p }: { s: State; p: Preview }) {
+  // On a phone the statement is a row a year; on a desk every line against every year. Both are the engine's figures.
+  const tall = p.statement ? tallOf(p.statement, p.partYears) : undefined, T = STORY.paper.tall;
+  const below = new Set((p.marks ?? []).filter((m) => m.counted && !m.meets).map((m) => m.fy)), avg = (p.verdict?.rows ?? []).find((x) => x.id === 'average');
   return <div>
-    <p data-testid="dscr-status" data-result={p.blocked ? 'blocked' : p.needs.length ? 'provisional' : 'ready'} class="mb-1 text-base text-ink">{statusText(p)}</p>
+    <p data-testid="dscr-status" data-result={p.blocked ? 'blocked' : p.needs.length ? 'provisional' : 'ready'} class="ans-status mb-1 text-base text-ink">{statusText(p)}</p>
     {p.needs.length > 0 && <ul data-testid="dscr-needs" aria-label={N.todo.label} class="mb-3 flex flex-wrap gap-2">{needLinks(s, p).map((l) => <li key={l.full} title={l.full} class={`${EMPTY} text-sm`}>{l.text}</li>)}</ul>}
     {p.blocked && <p data-testid="dscr-blocked" role="alert" class="text-bad">{p.blocked}</p>}
-    <StatementSheet st={p.statement} parts={p.partYears} past={p.past} />
+    {tall && <Tall unit={tall.unit} tight={tall.tight} cols={tall.cols} all={T.all} total={tall.total && { ...tall.total, bad: avg?.ok === false }}
+      rows={tall.rows.map((y) => ({ ...y, low: y.fy === p.lowestYear, bad: below.has(y.fy) }))} />}
+    <div class={tall ? 'ans-wide-only' : undefined}><StatementSheet st={p.statement} parts={p.partYears} past={p.past} low={p.lowestYear} below={below} /></div>
+    {tall && <p class="ans-foot ans-tall-only">{tall.rows.some((y) => y.part) ? `${STORY.paper.part} ` : ''}{T.foot}</p>}
     <PastTable p={p} />
     {p.beforeStart && <p data-testid="dscr-before-start" class="mt-2 text-sm text-ink-muted">{p.beforeStart}</p>}
     {p.notCounted && <p data-testid="dscr-not-counted" class="mt-2 text-sm text-ink-muted">{p.notCounted}</p>}
@@ -660,10 +672,10 @@ function Assumed({ p, onChange, edit }: { p: Preview; onChange: (where?: string)
 /** Simple mode says what it filled in from the answers (Rahul, 12-11-2026), and the way to change it. */
 function Filled({ p, onChange, edit, pro }: { p: Preview; onChange: (where?: string) => void; edit: { s: State; update: Update }; pro?: boolean }) {
   if (!p.assumed.length) return null;
-  return <section data-testid="filled" aria-labelledby="filled-title" class="mt-8">
-    <h3 id="filled-title" class="font-heading text-lg font-semibold text-ink">{STORY.paper.notes}</h3>
-    <p class="mt-1 text-base text-ink-muted">{N.filled.lead(p.assumed.length)}</p>
-    <div class="mt-5"><Assumed p={p} onChange={onChange} edit={edit} /></div>
+  return <section data-testid="filled" aria-labelledby="filled-title" >
+    <h4 id="filled-title">{STORY.paper.notes}</h4>
+    <p class="ans-sub">{N.filled.tap}</p>
+    <div><Assumed p={p} onChange={onChange} edit={edit} /></div>
     {!pro && <button type="button" data-testid="to-pro" onClick={() => onChange()} class={QUIET}>{N.filled.change}</button>}
   </section>;
 }

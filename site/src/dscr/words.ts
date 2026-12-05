@@ -370,7 +370,7 @@ export const N = {
       oneDraw: ['How the loan is drawn', 'Whole, in the month first drawn'],
       method: ['How the bank works it out', 'The usual way for a term loan'],
     } as Record<string, [string, string?]>,
-    change1: 'Change',
+    change1: 'Change', tap: 'Tap a line to see why, or to change it.',
     /** Changed in place, under its line (Rahul, 21-11-2026): done, or put back as it was set. */
     done: 'Done', back: 'Put it back', mine: 'Changed by you',
   },
@@ -646,9 +646,9 @@ export const STORY = {
   can: {
     q: 'Can my business carry this loan?',
     word: { carries: 'Yes.', short: 'Not as asked.', cannot: 'No.', wait: 'Not yet.' },
-    carries: (asked: string) => `It can carry the ${asked} you asked for.`,
-    carriesMore: (most: string, asked: string) => `It can carry up to ${most}; you asked for ${asked}.`,
-    short: (most: string, asked: string) => `It can carry ${most} of the ${asked} you asked for.`,
+    carries: (who: string, asked: string) => `${who} can carry the ${asked} you asked for.`,
+    // The reading's own parts, as one sentence: who, what it can carry, the figure, and how that sits with what was asked.
+    said: (who: string, lead: string, figure: string, tail?: string) => `${who} ${lead} ${figure}${tail ? `${/^of /i.test(tail) ? '' : ','} ${tail.charAt(0).toLowerCase()}${tail.slice(1).replace(/\.$/, '')}` : ''}.`,
     cannot: 'As it stands, it cannot carry this loan.',
     /** No benchmark is set (Professional mode): the ratios stand, the verdict waits for one. */
     open: 'There is no benchmark to hold it against yet.',
@@ -685,6 +685,10 @@ export const STORY = {
     profit: (fy: string, by: string, pct?: string) => `More profit. In ${fy}, the lowest year, ${by} more${pct ? ` (${pct})` : ''} brings that year alone to the benchmark.`,
     none: 'No change to the loan alone makes it work. Change a figure below; the answer follows.',
     back: 'Go back to that',
+    using: (title: string, amount: string, term: string) => `Now using “${title}”. You asked for ${amount} over ${term}.`,
+    // A plan as one sentence, from the plan's own lines: what changes, then each instalment.
+    line: (x: { loan?: string; over?: string; own?: string; each?: string }) =>
+      `${[x.loan && `a loan of ${x.loan}`, x.over && `over ${x.over}`, x.own && `${x.own} of your own`].filter(Boolean).join(', ')}${x.each ? `; ${x.each}` : ''}.`.replace(/^; /, ''),
   },
   room: {
     q: 'How much room is there?',
@@ -694,6 +698,13 @@ export const STORY = {
     average: 'The average over the loan has its own benchmark.',
     else: 'What else could I change?', any: 'Any figure here; the answer follows.',
     yours: 'Your figures so far',
+    rows: 'Your figures, each changed where it stands',
+    // A row's name reads with its figure to the right; the rest keep the question's own name.
+    label: { growth: 'Sales grow each year by', amount: 'The loan', rate: 'Interest a year', years: 'Repaid over', repayment: 'Drawn and repaid', borrower: 'The borrower is' } as Partial<Record<string, string>>,
+    profit: (fy: string, by: string, pct?: string) => `The lowest year, ${fy}, needs ${by} more profit${pct ? ` (${pct})` : ''} to reach the benchmark.`,
+    more: 'The bank’s harder tests, and this loan taken other ways',
+    // Under the loan's row: what leaves each time and what the loan costs in all, the engine's two texts.
+    interest: 'interest in all.',
   },
   paper: {
     q: 'What do I hand the lender?',
@@ -701,8 +712,15 @@ export const STORY = {
     short: 'This statement. It shows the shortfall as plainly as this page does.',
     wait: 'This statement, once the figures are in.',
     open: 'This statement. It gives the ratios; no benchmark is set to hold them against.',
-    notes: 'Filled in for you',
-    sheet: 'The statement, as the lender reads it',
+    notes: 'Filled in for you, each the usual way',
+    sheet: 'Statement of debt service cover (DSCR)',
+    sub: (who: string, amount: string, rate: string, term: string, how: string) => `${who}. A term loan of ${amount} at ${rate} a year, repaid over ${term}, ${how.replace(/\.$/, '')}.`,
+    tall: {
+      unit: (u: string) => `In ${u}`, all: 'Total',
+      cols: { pbdit: { head: 'Profit' }, tax: { head: 'Tax' }, available: { head: 'Cash', small: 'A' }, service: { head: 'Loan', small: 'takes, B' }, dscr: { head: 'DSCR', small: 'A ÷ B' } },
+      foot: 'The whole statement, line by line and to the rupee, is in the files below.',
+    },
+    wide: 'In rupees', part: '* A part year.',
     // The name of the statement's table where it scrolls sideways on a phone: a keyboard can reach it, a reader hears what it is.
     table: (past: boolean) => (past ? 'The past years, side by side' : 'The years ahead, side by side'),
   },

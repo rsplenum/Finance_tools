@@ -85,19 +85,19 @@ export function Key(p: { title: string; rows: { kind: 'cash' | 'due' | 'mark' | 
   return <div data-testid="years-key" class="ans-key">
     <p id="years-key-t" class="ans-key-t">{keepYears(p.title)}</p>
     <dl aria-labelledby="years-key-t" class="contents">{p.rows.map((r) => <div key={r.kind} class="contents">
-      <dt class="flex items-center gap-2"><span aria-hidden="true" class={`ans-sw ans-sw-${r.kind}`} />{r.label}</dt>
-      <dd class={`text-right tabular-nums ${r.bad ? 'font-semibold text-bad' : ''}`}>{r.value ?? ''}</dd>
+      <dt class="contents"><span aria-hidden="true" class={`ans-sw ans-sw-${r.kind}`} /><span>{r.label}</span></dt>
+      <dd class={`ans-fig ${r.bad ? 'text-bad' : ''}`}>{r.value ?? ''}</dd>
     </div>)}</dl>
   </div>;
 }
 
 /** A few figures that belong beside the picture, a quiet line each: the name, then the engine's figure. */
 export function Facts(p: { title: string; rows: { id: string; label: string; value: string }[]; tid?: (id: string) => string }) {
-  return <div data-testid="facts" class="ans-key">
+  return <div data-testid="facts" class="ans-key ans-key-2">
     <p id="facts-t" class="ans-key-t">{p.title}</p>
     <dl aria-labelledby="facts-t" class="contents">{p.rows.map((r) => <div key={r.id} class="contents">
       <dt>{r.label}</dt>
-      <dd data-testid={p.tid?.(r.id) ?? r.id} class="text-right tabular-nums">{keepYears(r.value)}</dd>
+      <dd data-testid={p.tid?.(r.id) ?? r.id} class="ans-fig">{keepYears(r.value)}</dd>
     </div>)}</dl>
   </div>;
 }
@@ -112,19 +112,76 @@ export function Tests(p: {
   const judged = p.rows.some((r) => r.ok !== undefined);
   return <table data-testid="tests" class="ans-tests">
     <caption>{p.caption}</caption>
-    <thead><tr><th scope="col">{p.head.what}</th>{judged && <th scope="col">{p.head.bench}</th>}<th scope="col">{p.head.yours}</th>{judged && <th scope="col">{p.head.passes}</th>}</tr></thead>
+    <thead><tr><th scope="col">{p.head.what}</th>{judged && <th scope="col">{p.head.bench}</th>}<th scope="col">{p.head.yours}</th>{judged && <th scope="col"><span class="sr-only">{p.head.passes}</span></th>}</tr></thead>
     <tbody>{p.rows.map((r) => <tr key={r.id} data-testid={`test-${r.id}`} data-ok={r.ok === undefined ? undefined : r.ok ? 'yes' : 'no'}>
       <th scope="row">{keepYears(r.label)}</th>
-      {judged && <td class="tabular-nums">{r.bench}</td>}
-      <td data-testid={p.tid?.(r.id)} class={`figure tabular-nums ${r.ok === false ? 'text-bad' : ''}`}>{r.yours}</td>
+      {judged && <td class="ans-fig">{r.bench}</td>}
+      <td data-testid={p.tid?.(r.id)} class={`ans-fig ${r.ok === false ? 'text-bad' : ''}`}>{r.yours}</td>
       {judged && <td class={`ans-yn ${r.ok === false ? 'text-bad' : ''}`}>{r.ok ? p.yes : p.no}</td>}
     </tr>)}</tbody>
   </table>;
 }
 
-/** The paper, shown as paper: the statement the lender reads, as it is, on a sheet. */
-export function Paper(p: { title: string; children: ComponentChildren }) {
-  return <div data-testid="paper-sheet" role="group" aria-label={p.title} class="ans-sheet">{p.children}</div>;
+/** A fix in use, said where the answer is: what is in use now, what was asked, and the one way back. */
+export function Using(p: { text: string; back: string; onBack: () => void }) {
+  return <p role="status" data-testid="used" class="ans-using"><span>{p.text}</span>
+    <button type="button" data-testid="undo" class="ans-link" onClick={p.onBack}>{p.back}</button></p>;
+}
+
+/** The ready plans: each a sentence, what it costs under it, and one button; the only filled button when it is the only plan. */
+export interface Plan { id: string; title: string; line: string; more?: string; least?: { line: string; use: string } }
+export function Plans(p: { plans: Plan[]; use: string; onUse: (id: string, least?: boolean) => void }) {
+  if (!p.plans.length) return null;
+  return <ul data-testid="options" class="ans-plans">{p.plans.map((o) => <li key={o.id} data-testid={`option-${o.id}`}>
+    <span><b>{o.title}:</b> {keepYears(o.line)}</span>
+    <span class="ans-more">{o.more && keepYears(o.more)}{o.least && <>{o.more ? ' ' : ''}<span data-testid={`least-${o.id}`}>{keepYears(o.least.line)}</span>{' '}
+      <button type="button" data-testid={`use-${o.id}-least`} class="ans-link" onClick={() => p.onUse(o.id, true)}>{o.least.use}</button></>}</span>
+    <button type="button" data-testid={`use-${o.id}`} data-quiet={p.plans.length > 1 || undefined} class="ans-btn" onClick={() => p.onUse(o.id)}>{p.use}<span class="sr-only">: {o.title}</span></button>
+  </li>)}</ul>;
+}
+
+/**
+ * One of the borrower's own figures, on its row: the figure on its rule, tapped to change it in the tool's one sheet
+ * (the report asks no field of its own: rule 17). Under it, what the tool's story says of it.
+ */
+export interface FactRow { id: string; label: string; text: string; kind?: string; fig?: boolean; note?: ComponentChildren; bad?: boolean }
+interface RowsProps { rows: FactRow[]; label: string; onTap: (id: string) => void }
+function Row({ r, p }: { r: FactRow; p: RowsProps }) {
+  const id = `row-${r.id}`;
+  return <div data-testid={id}>
+    <span id={`${id}-l`} class="ans-lab-t">{r.label}</span>
+    <span class="ans-val"><button type="button" data-fact={r.id} data-kind={r.kind} data-fig={r.fig ? '' : undefined} aria-labelledby={`${id}-l ${id}-v`} onClick={() => p.onTap(r.id)}><span id={`${id}-v`}>{keepYears(r.text)}</span></button></span>
+    <p data-bad={r.bad ? '' : undefined} class="ans-row-note">{r.note}</p>
+  </div>;
+}
+/** The borrower's own figures, a row each, each changed where it stands; the answer above follows. */
+export function Rows(p: RowsProps) {
+  return <div data-testid="rows" role="group" aria-label={p.label} class="ans-facts">{p.rows.map((r) => <Row key={r.id} r={r} p={p} />)}</div>;
+}
+
+/** The paper, shown as paper: the statement the lender reads, as it is, on a sheet, under its own title. */
+export function Paper(p: { title: string; sub?: string; children: ComponentChildren }) {
+  return <div data-testid="paper-sheet" role="group" aria-labelledby="paper-sheet-t" class="ans-sheet">
+    <h3 id="paper-sheet-t" class="ans-sheet-t">{p.title}</h3>
+    {p.sub && <p data-testid="paper-sub" class="ans-sub">{keepYears(p.sub)}</p>}
+    {p.children}
+  </div>;
+}
+
+/** The statement on a narrow sheet: a row a year and the few columns a lender reads first, in one stated unit. */
+export function Tall(p: {
+  unit: string; tight?: boolean; cols: { id: string; head: string; small?: string }[]; all: string;
+  rows: { fy: string; part?: boolean; counted?: boolean; cells: string[]; ratio: string; low?: boolean; bad?: boolean }[];
+  total?: { cells: string[]; ratio: string; bad?: boolean };
+}) {
+  return <table data-testid="statement-tall" data-tight={p.tight || undefined} class="st st-tall ans-tall-only">
+    <thead><tr><th scope="col">{p.unit}</th>{p.cols.map((c) => <th key={c.id} scope="col">{c.head}{c.small && <small>{c.small}</small>}</th>)}</tr></thead>
+    <tbody>
+      {p.rows.map((y) => <tr key={y.fy} data-kind={y.counted === false ? 'memo' : undefined}><th scope="row">{y.fy}{y.part ? '*' : ''}</th>
+        {y.cells.map((v, i) => <td key={i}>{v}</td>)}<td data-low={y.low || undefined} data-bad={y.bad || undefined}>{y.ratio}</td></tr>)}
+      {p.total && <tr data-tot=""><th scope="row">{p.all}</th>{p.total.cells.map((v, i) => <td key={i}>{v}</td>)}<td data-bad={p.total.bad || undefined}>{p.total.ratio}</td></tr>}
+    </tbody>
+  </table>;
 }
 
 /**

@@ -22,7 +22,7 @@ function gap(c: Case, fy: string): number {
 describe('the example carries: ₹12 lakh at 12% over 5 years on ₹6 lakh a year', () => {
   const { p, s } = tell(example);
   it('says yes, the most it carries beside what was asked', () => {
-    expect(s.can).toEqual({ q: 'Can my business carry this loan?', word: 'Yes.', a: 'It can carry up to about ₹13.69 lakh; you asked for ₹12 lakh.' });
+    expect(s.can).toEqual({ q: 'Can my business carry this loan?', word: 'Yes.', a: 'Your business can carry up to about ₹13.69 lakh, more than the ₹12 lakh you asked for.' });
   });
   it('why: the lowest year’s cash above the benchmark, the engine’s figure and this file’s the same', () => {
     expect(gap(example, '2027-28')).toBe(71873); // 4,72,273 − 1.25 × 3,20,320
@@ -65,11 +65,15 @@ describe('it falls short: ₹4,50,000 a year, no growth; ₹12 lakh at 12% over 
   const short: Case = { s: door('60'), mine: [] }, { p, s } = tell(short);
   it('says not as asked, why not in rupees, and the plans by their count', () => {
     expect(s.can.word).toBe('Not as asked.');
-    expect(s.can.a).toBe('It can carry about ₹9.11 lakh of the ₹12 lakh you asked for.');
+    expect(s.can.a).toBe('Your business can carry about ₹9.11 lakh of the ₹12 lakh you asked for.');
     expect(gap(short, '2030-31')).toBe(-79164); // 3,21,236 − 1.25 × 3,20,320
     expect(s.why!.a).toBe('In the lowest year, 2030-31, the cash is ₹79,164 short of the lender’s benchmark.');
     expect(s.why!.q).toBe('Why not?');
-    expect(s.fix).toEqual({ kind: 'plans', q: 'What would make it work?', a: 'Any of these three.' });
+    expect(s.fix).toMatchObject({ kind: 'plans', q: 'What would make it work?', a: 'Any of these three.' });
+    // Each plan is one sentence of the plan's own lines (the engine's texts), never a figure worked here.
+    const options = optionsFor(short.s, p);
+    expect(s.fix!.plans.map((x) => x.id)).toEqual(options.map((o) => o.id));
+    for (const x of s.fix!.plans) expect(x.line).toContain(options.find((o) => o.id === x.id)!.rows.find((r) => r.label === 'Each instalment')!.now);
     expect(s.room).toEqual({ q: 'What else could I change?', a: 'Any figure here; the answer follows.' });
   });
   it('a year is marked below only where the engine says so; a part year never', () => {

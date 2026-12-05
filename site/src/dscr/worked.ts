@@ -14,11 +14,11 @@ import { parseMonth } from '../../../engine/parse';
 import {
   amountOf, BORROWER_CHOICES, changeLoan, estimateFy, frontDoor, growthOf, latestChoices, monthShort, numberOf, pastYearsOf, pctText, preview, runningOf, tenureText, tidyAmount, withBorrower,
   withFrontNeeds, withYears, yearsOf, yearsText,
-  type Preview, type RunningTermsText, type State,
+  type Preview, type RunningTermsText, type State, type StatementView,
 } from './model';
 import { optionsOf, setupOf, termOf, termWords, writeTerms, type Least } from './rounds';
 import type { LinkTerms } from '../../../engine/dscr-linked';
-import { N, W } from './words';
+import { N, STORY, W } from './words';
 import { AMOUNT_RANGE, RATE_RANGE, TENURE_RANGE } from '../worked/scenarios';
 
 /**
@@ -653,4 +653,32 @@ export { estimateFy };
 export function interestProblem(c: Case, t: string): string | undefined {
   const all = c.parts ? amountOf(c.parts[1] ?? '') : undefined, wc = amountOf(t);
   return all !== undefined && wc !== undefined && wc > all ? N.ask.interestMore(money(all)) : undefined;
+}
+
+// ---- The statement on a phone: a row a year (UX-14) ----
+
+/** The statement turned for a narrow sheet: a row a year, the few columns a lender reads first, in one stated unit. */
+export interface TallView {
+  unit: string; tight: boolean; cols: { id: string; head: string; small?: string }[];
+  rows: { fy: string; part: boolean; counted: boolean; cells: string[]; ratio: string }[];
+  total?: { cells: string[]; ratio: string };
+}
+/**
+ * Every cell is the engine's own number (`Line.n`, `Line.total.n`), set in crore, lakh or rupees by the size of the
+ * largest; the ratios are the statement's own texts. Nothing is worked here. Absent while a line carries no numbers.
+ */
+export function tallOf(st: StatementView, parts: Record<string, string> = {}): TallView | undefined {
+  const line = (id: string) => st.lines.find((l) => l.id === id);
+  const dscr = line('dscr'), picked = (['pbdit', 'tax', 'available', 'service'] as const).map((id) => ({ id, l: line(id) })).filter((x) => x.l?.n);
+  if (!dscr || !picked.some((x) => x.id === 'available') || !picked.some((x) => x.id === 'service')) return undefined;
+  const big = Math.max(0, ...picked.flatMap((x) => (x.l!.n ?? []).map((v) => Math.abs(v ?? 0))));
+  const [unit, by] = big >= 1e9 ? ['₹ crore', 1e7] : big >= 1e5 ? ['₹ lakh', 1e5] : ['rupees', 1];
+  const sc = (v?: number) => (v === undefined ? '' : by === 1 ? inr(v) : (v / by).toFixed(2));
+  const T = STORY.paper.tall;
+  return {
+    unit: T.unit(unit), tight: by === 1,
+    cols: [...picked.map((x) => ({ id: x.id, ...T.cols[x.id] })), { id: 'dscr', ...T.cols.dscr }],
+    rows: st.years.map((fy, i) => ({ fy, part: !!parts[fy], counted: st.counted[i] !== false, cells: picked.map((x) => sc(x.l!.n![i])), ratio: dscr.values[i] ?? '' })),
+    ...(st.total ? { total: { cells: picked.map((x) => sc(x.l!.total?.n)), ratio: dscr.total?.text ?? '' } } : {}),
+  };
 }

@@ -807,10 +807,10 @@ if (touched('/dscr/')) {
 
   // The sum is drawn the same on every screen, without a sideways scroll either way.
   await layout(page, v, 'case A filled, a schedule year open, 390 px');
-  // ANSWER2a: the statement is the paper itself, one sheet on every screen, every year and the total, open; a phone scrolls it
-  // sideways inside the sheet, the page never.
+  // ANSWER2a: the statement is the paper itself, one sheet on every screen, every year and the total, open; on a phone the
+  // sheet turns, a row a year (UX-14), and nothing scrolls sideways.
   const statement = page.getByTestId('dscr-statement');
-  if (!(await statement.isVisible())) v('390 px: the statement is not shown as the sheet');
+  if (!(await page.getByTestId('statement-tall').isVisible())) v('390 px: the statement is not shown as the sheet');
   if (await page.locator('[data-testid="year-wheel"], [data-testid^="card-"]').count()) v('390 px: the statement is drawn twice, as cards and as the sheet');
   await page.setViewportSize({ width: 1024, height: 900 });
   if (!(await statement.isVisible())) v('1024 px: the statement is not shown as the sheet');
@@ -1207,7 +1207,7 @@ if (touched('/dscr/')) {
   if (facts > 12) v(`the report's sentence has ${facts} facts, over Rahul's 12 (CLAUDE.md rule 17)`);
   await ceiling(page, v, 0, 'the report', '[data-testid="report"]');
   if (await page.getByTestId('mark').count()) v('every question answered: the Provisional mark still shows');
-  if (await page.getByTestId('next').getAttribute('data-next') !== 'paper') v('every question answered: the next step is not the paper');
+  if (!(await page.getByTestId('paper-sheet').isVisible())) v('every question answered: the paper is not on the page');
   await expectFigures(page, v, 'dscr-instalment', '88,848.79', 'the textbook EMI');
   await expectFigures(page, v, 'dscr-total-interest', '66,185', 'the textbook EMI');
   await openFold(page, 'working');
@@ -1569,16 +1569,16 @@ if (touched('/dscr/')) {
   await answerAll(page, CASE_S);
   await expectFigures(page, v, 'reading', `${FIG.sLakh}lakh 12lakh …`, 'case S');
   for (const id of ['longer', 'own', 'mix']) if (!(await page.getByTestId(`option-${id}`).isVisible())) v(`case S: no option ${id} under the reading`);
-  await expectFigures(page, v, 'option-longer', `5 8 … ${FIG.sLonger} …`, 'case S, repay over longer'); // a row that does not change is not said (ANSWER2a)
+  await expectFigures(page, v, 'option-longer', `8 ${FIG.sLonger} …`, 'case S, repay over longer'); // the plan is one sentence: what changes, then each instalment (UX-14)
   await expectFigures(page, v, 'least-longer', `${nums(FIG.sLeast)} ${FIG.sLeastEmi} ${FIG.sLeastSaved}`, 'case S, the shortest that works beside it');
   await layout(page, v, 'case S, the ways that work, dark, 375 px');
   await page.getByTestId('use-longer-least').click();
-  await expectText(page, v, 'used', new RegExp(`^Used: Repay over longer, ${FIG.sLeast}\\.`), 'case S, the shortest used');
+  await expectText(page, v, 'used', new RegExp(`^Now using “Repay over longer, ${FIG.sLeast}”\\.`), 'case S, the shortest used');
   await expectFigures(page, v, 'dscr-instalment', FIG.sLeastEmi, 'case S, the shortest used');
   await page.getByTestId('undo').click();
   await page.getByTestId('use-longer').click();
-  await expectText(page, v, 'used', /^Used: Repay over longer\./, 'case S, repay over longer used');
-  if (await page.getByTestId('next').getAttribute('data-next') !== 'paper') v('case S: once it works the next step is not the paper');
+  await expectText(page, v, 'used', /^Now using “Repay over longer”\./, 'case S, repay over longer used');
+  if (!(await page.getByTestId('paper-sheet').isVisible())) v('case S: once it works the paper is not on the page');
   await expectFigures(page, v, 'dscr-instalment', FIG.sLonger, 'case S, repay over longer used');
   if (await page.getByTestId('reading').getAttribute('data-state') !== 'carries') v('case S, repay over longer used: the reading does not say it carries the loan');
   await page.getByTestId('undo').click();
@@ -1634,7 +1634,7 @@ if (touched('/dscr/')) {
   held = await keys();
   if (held.dscr) v('Start over left the kept answers behind');
   await page.getByTestId('clear-undo').click();
-  await expectFigures(page, v, page.locator('[data-fact="amount"]'), '15lakh', 'Undo after Start over');
+  await expectFigures(page, v, page.locator('[data-fact="amount"]'), '15,00,000', 'Undo after Start over');
   await ctx.close();
 }
 
@@ -3421,7 +3421,6 @@ if (touched('/dscr/')) {
   const { ctx, page, v } = await open('/dscr/', { scheme: 'light', events });
   await answerAll(page, { ...CASE_S, rate: '12.25' });
   await page.locator('[data-testid="options"] button[data-testid^="use-"]').first().click({ timeout: 3000 }).catch(() => v('UD1: case S offers no way that works'));
-  await page.getByTestId('next').click();
   await page.getByTestId('mode-pro').click();
   await openFold(page, 'paper');
   for (const kind of ['pdf', 'xlsx']) {
@@ -3441,7 +3440,7 @@ if (touched('/dscr/')) {
   const batches = events.map((b) => { try { return JSON.parse(b); } catch { return b; } });
   for (const b of batches) { const r = check(b); if (!r.ok) v(`UD1: a batch the Worker would refuse (${r.why}): ${String(JSON.stringify(b)).slice(0, 120)}`); }
   const steps = batches.flatMap((b) => b.ev ?? []).map((e) => (e.f ? `${e.e} ${e.f}` : e.e));
-  for (const want of ['open', 'tap start', 'tap ask-choice-firm', 'field ask-profit', 'field ask-amount', 'tap ask-next', 'result dscr-status-ready', 'tap next',
+  for (const want of ['open', 'tap start', 'tap ask-choice-firm', 'field ask-profit', 'field ask-amount', 'tap ask-next', 'result dscr-status-ready',
     'tap mode-pro', 'download pdf', 'download xlsx', 'error fact-rate']) if (!steps.includes(want)) v(`UD1: no "${want}" in the batches (seen: ${steps.join(', ').slice(-300)})`);
   if (!steps.some((x) => /^tap use-/.test(x))) v(`UD1: using a way that works is not a step (seen: ${steps.join(', ').slice(-300)})`);
   if (!steps.at(-1)?.startsWith('leave error-')) v(`UD1: leaving does not name the last step, an error (seen: ${steps.at(-1)})`);

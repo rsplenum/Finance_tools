@@ -974,6 +974,18 @@ body[data-look='new'] { --logo-2: oklch(0.56 0.2 27); }
 @media (prefers-reduced-motion: reduce) { .tools-row .tools-go, .tool-link .tool-chip { transition: none; } }
 
 
+/* ---- Across the desk (UX-14, Rahul, 05-12-2026: "the fonts and colors and shadows, everything as in the artifact") ----
+ * The answer page wears the proposal's own inks and paper (docs/design-reference/answer2/page.html). In light they are
+ * the site's already; in dark they are the proposal's, set on the whole page so its bar and foot agree with it.
+ * Marigold has one job here: what is yours to change. */
+body:has([data-across]) { --yours: #f5a700; --yours-edge: color-mix(in oklch, var(--yours) 45%, var(--ink)); }
+.dark body[data-look='new']:has([data-across]) {
+  --canvas: oklch(0.185 0.035 268); --ink: oklch(0.95 0.012 268); --ink-muted: oklch(0.76 0.03 268); --line: oklch(0.36 0.035 268);
+  --surface: oklch(0.235 0.04 268); --field: oklch(0.235 0.04 268); --bad: oklch(0.81 0.117 19.6); --link: oklch(0.82 0.09 268); --yours: #f7b92b;
+}
+body:has([data-across]) [data-sky] { display: none; }
+[data-across] ::selection { background: var(--yours); color: oklch(0.255 0.06 268); }
+
 /* ---- The answer as question blocks (ANSWER2a, D-UX-415; site/src/worked/answer/parts.tsx) ----
  * One block a question: the question in muted ink, its answer in full ink, one rule above. Flat paper and rules, one
  * red with one job (short of the benchmark), figures in the figure face. Nothing here is a card. */
@@ -981,7 +993,7 @@ body[data-look='new'] { --logo-2: oklch(0.56 0.2 27); }
 .ans[data-ask='first'] { margin-top: 0; padding-top: 0; border-top: 0; }
 .ans-qa { font-family: var(--font-heading); font-weight: 500; letter-spacing: -0.012em; text-wrap: balance; font-size: clamp(1.3rem, 0.9vw + 1.1rem, 1.7rem); line-height: 1.2; color: var(--ink); }
 .ans-q { color: var(--ink-muted); }
-.ans-a b { font-weight: 500; }
+.ans-a b { font-weight: 500; font-stretch: 122%; }
 .ans[data-ask='first'] .ans-qa { font-size: clamp(1.85rem, 3.1vw + 1.1rem, 3.35rem); line-height: 1.1; }
 .ans[data-ask='first'] .ans-q { display: block; font-size: 0.62em; line-height: 1.25; margin-bottom: 0.5em; letter-spacing: 0; }
 .ans[data-ask='first'] .ans-a b { display: block; font-size: 1.7em; line-height: 0.95; margin-bottom: 0.14em; letter-spacing: -0.02em; }
@@ -1019,13 +1031,17 @@ body[data-look='new'] { --logo-2: oklch(0.56 0.2 27); }
 }
 @media (prefers-reduced-motion: reduce) { .ans-plot i { transition: none; } }
 
-.ans-key { margin-top: 0.9rem; font-size: 0.875rem; display: grid; grid-template-columns: 1fr auto; gap: 0.25rem 0.75rem; align-items: center; max-width: 30rem; color: var(--ink); }
+.ans-key { margin-top: 0.9rem; font-size: 0.875rem; display: grid; grid-template-columns: auto 1fr auto; gap: 0.25rem 0.6rem; align-items: center; max-width: 30rem; color: var(--ink); }
+.ans-key-2 { grid-template-columns: 1fr auto; }
 .ans-key-t { grid-column: 1 / -1; font-weight: 600; font-size: 0.9375rem; }
+.ans-key dd { text-align: right; }
+.ans-key-2 dd { white-space: normal; }
 .ans-sw { display: inline-block; flex: none; width: 0.9rem; height: 0.9rem; border: 1px solid var(--ink); background: var(--surface); }
 .ans-sw-due { background: var(--ink); }
 .ans-sw-mark { height: 0; border: 0; border-top: 2px solid var(--ink); }
 .ans-sw-gap { background: repeating-linear-gradient(-45deg, var(--bad) 0 2px, transparent 2px 6px); border-color: var(--bad); }
-.ans-note { margin-top: 0.75rem; max-width: 34rem; font-size: 0.875rem; color: var(--ink-muted); }
+.ans-note { margin-top: 0.8rem; max-width: 62ch; font-size: 0.875rem; color: var(--ink-muted); }
+.ans-fig { font-family: var(--font-heading); font-weight: 500; font-stretch: 100%; font-variant-numeric: tabular-nums lining-nums; white-space: nowrap; }
 
 .ans-tests { width: 100%; max-width: 34rem; margin-top: 1.6rem; border-collapse: collapse; font-size: 0.9375rem; color: var(--ink); }
 .ans-tests caption { text-align: left; font-weight: 600; padding-bottom: 0.45rem; }
@@ -1037,21 +1053,108 @@ body[data-look='new'] { --logo-2: oklch(0.56 0.2 27); }
 .ans-tests .ans-yn { font-weight: 700; letter-spacing: 0.02em; width: 3.2rem; }
 .ans-tests tbody tr:last-child > * { border-bottom: 1px solid var(--ink); }
 
-.ans-sheet { --sheet: var(--canvas); margin-top: 1.25rem; padding: 1.1rem 1rem 1.25rem; border: 1px solid var(--line); background: var(--sheet);
+/* The ready plans: a sentence each and one button. */
+.ans-plans { margin: 1.1rem 0 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
+.ans-plans > li { display: grid; grid-template-columns: 1fr auto; gap: 0.1rem 1rem; align-items: center; padding: 0.8rem 0; border-bottom: 1px solid var(--line); color: var(--ink); }
+.ans-plans b { font-weight: 600; }
+.ans-plans .ans-more { grid-column: 1; color: var(--ink-muted); font-size: 0.875rem; }
+.ans-plans .ans-btn { grid-column: 2; grid-row: 1 / span 2; }
+.ans-btn { background: var(--ink); color: var(--canvas); border: 1px solid var(--ink); border-radius: 6px; padding: 0.55rem 0.95rem; font-weight: 600; cursor: pointer; min-height: 2.75rem; text-decoration: none;
+  display: inline-flex; align-items: center; justify-content: center; text-align: center; transition: transform 0.12s cubic-bezier(0.16, 1, 0.3, 1); }
+.ans-btn:active { transform: translateY(1px); }
+.ans-btn[data-quiet] { background: transparent; color: var(--ink); }
+.ans-link { background: none; border: 0; padding: 0; min-height: 1.5rem; color: var(--link); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em; cursor: pointer; }
+.ans-using { margin-top: 1.4rem; padding: 0.7rem 0.85rem; background: var(--surface); border-radius: 6px; display: flex; flex-wrap: wrap; gap: 0.2rem 0.9rem; justify-content: space-between; color: var(--ink); }
+
+/* Your figures: each changes where it stands, on a marigold rule; under it, what the engine says of it. */
+.ans-facts { margin-top: 1.1rem; border-top: 1px solid var(--line); color: var(--ink); }
+.ans-facts > div { display: grid; grid-template-columns: 1fr auto; gap: 0 0.75rem; align-items: baseline; padding: 0.6rem 0; border-bottom: 1px solid var(--line); }
+.ans-facts label, .ans-facts .ans-lab-t { font-weight: 500; }
+.ans-facts .ans-hint { font-weight: 400; color: var(--ink-muted); }
+.ans-facts .ans-val { white-space: nowrap; text-align: right; }
+.ans-facts .ans-row-note { grid-column: 1 / -1; color: var(--ink-muted); font-size: 0.875rem; }
+.ans-facts .ans-row-note:empty { display: none; }
+.ans-facts .ans-row-note[data-bad] { color: var(--bad); }
+.ans-facts .ans-val button { background: none; border: 0; border-bottom: 2px solid var(--yours); border-radius: 0; padding: 0.1rem 0.1rem 0.05rem; text-align: right; color: var(--ink);
+  font-family: var(--font-heading); font-weight: 500; font-stretch: 100%; font-size: 1.0625rem; line-height: 1.5; font-variant-numeric: tabular-nums lining-nums; max-width: 15rem; cursor: pointer; white-space: normal; }
+/* An answer in words reads as words; a figure the borrower typed, as a figure. */
+.ans-facts .ans-val button:not([data-fig]) { font-family: var(--font-display); font-weight: 400; font-size: 1rem; }
+.ans-facts .ans-val button { position: relative; }
+.ans-facts .ans-val button::after { content: ''; position: absolute; inset: -0.55rem -0.25rem; }
+.ans-facts .ans-val button[data-kind='open'], .ans-facts .ans-val button[data-kind='assumed'] { color: var(--ink-muted); }
+.ans-facts .ans-val button:focus-visible { background: color-mix(in oklch, var(--yours) 16%, transparent); }
+
+/* The paper: what the lender is handed, shown as the sheet it is. */
+.ans-sheet { --sheet: var(--canvas); margin-top: 1.25rem; padding: 1.1rem 0.8rem 1.25rem; border: 1px solid var(--line); background: var(--sheet); color: var(--ink);
   box-shadow: 0 10px 30px -18px color-mix(in oklch, var(--ink) 55%, transparent), 0 2px 4px -2px color-mix(in oklch, var(--ink) 25%, transparent); }
-.dark .ans-sheet { --sheet: var(--surface); box-shadow: none; }
+.dark .ans-sheet { --sheet: var(--surface); }
 @media (min-width: 62rem) { .ans-sheet { padding: 1.75rem 2rem 2rem; } }
-/* The statement on the sheet: every year in rupees. A phone scrolls it sideways in its box, the line's name staying put. */
-.ans-sheet table { font-variant-numeric: tabular-nums; }
-.ans-sheet tbody th[scope='row'], .ans-sheet thead th:first-child { position: sticky; left: 0; z-index: 1; background: var(--sheet); }
-@media (max-width: 47.99rem) { .ans-sheet tbody th[scope='row'] { min-width: 8.5rem; max-width: 9.5rem; } .ans-sheet td, .ans-sheet thead th { white-space: nowrap; } .ans-sheet thead th span { white-space: normal; } }
-/* What was filled in, as the sheet's numbered notes: one line each; a tap opens the reason, the source and Change. */
-.ans-sheet .terms { max-width: 52rem; gap: 0; }
-@media (max-width: 47.99rem) { .ans-sheet .terms-line { font-size: 0.875rem; } }
+.ans-sheet h3.ans-sheet-t { font: 500 1.25rem/1.2 var(--font-heading); letter-spacing: 0; color: var(--ink); }
+.ans-sub { color: var(--ink-muted); font-size: 0.875rem; margin-top: 0.25rem; max-width: 70ch; }
+.ans-foot { color: var(--ink-muted); font-size: 0.8125rem; margin-top: 0.7rem; max-width: 80ch; }
+.ans-sheet h4.ans-sheet-h, .ans-sheet #filled-title { font: 600 0.9375rem/1.3 var(--font-display); margin: 1.4rem 0 0; color: var(--ink); }
+/* The statement's tables. A phone reads a row a year, in lakh; a desk the whole statement in rupees, its years side by side. */
+.ans-sheet .st { width: 100%; border-collapse: collapse; margin-top: 0.9rem; font-size: 0.875rem; line-height: 1.3; }
+.ans-sheet .st thead th span:not(.sr-only) { white-space: normal; width: 6.5rem; margin-left: auto; }
+.ans-sheet .st tr { border: 0; background: none; }
+.ans-sheet .st th, .ans-sheet .st td { padding: 0.36rem 0 0.36rem 0.6rem; text-align: right; white-space: nowrap; border-top: 1px solid var(--line); color: var(--ink); background: none; }
+.ans-sheet .st td { font-family: var(--font-heading); font-weight: 500; font-stretch: 100%; font-variant-numeric: tabular-nums lining-nums; font-size: 0.9375rem; }
+.ans-sheet .st tbody th, .ans-sheet .st thead th:first-child { text-align: left; padding-left: 0; font-weight: 400; white-space: normal; }
+.ans-sheet .st thead th { font-weight: 600; border-top: 2px solid var(--ink); vertical-align: bottom; }
+.ans-sheet .st thead th small, .ans-sheet .st thead th span { display: block; font-weight: 400; color: var(--ink-muted); font-size: 0.75rem; }
+.ans-sheet .st thead th span.sr-only { display: inline; }
+.ans-sheet .st tr[data-kind='total'] > * { border-top: 1px solid var(--ink); }
+.ans-sheet .st tr[data-kind='total'] > th { font-weight: 400; }
+.ans-sheet .st tr[data-kind='ratio'] > * { border-top: 1px solid var(--ink); border-bottom: 2px solid var(--ink); }
+.ans-sheet .st tr[data-kind='ratio'] > th { font-weight: 600; }
+.ans-sheet .st tr[data-kind='memo'] > * { color: var(--ink-muted); }
+.ans-sheet .st tr[data-kind='memo'] > th { padding-left: 1rem; }
+.ans-sheet .st .st-all { border-left: 1px solid var(--line); }
+.ans-sheet .st td[data-low] { box-shadow: inset 0 -0.42em 0 color-mix(in oklch, var(--ink) 14%, transparent); }
+.ans-sheet .st td[data-bad] { color: var(--bad); }
+.ans-sheet .st-tall tbody th { white-space: nowrap; }
+.ans-sheet .st-tall th, .ans-sheet .st-tall td { padding-left: 0.4rem; }
+.ans-sheet .st-tall[data-tight] td, .ans-sheet .st-tall[data-tight] tbody th { font-size: 0.78rem; }
+.ans-sheet .st-tall[data-tight] th, .ans-sheet .st-tall[data-tight] td { padding-left: 0.3rem; }
+.ans-sheet .st-tall tr[data-tot] > * { border-top: 1px solid var(--ink); border-bottom: 2px solid var(--ink); }
+.ans-wide-only { display: none; }
+@media (min-width: 62rem) { .ans-wide-only { display: revert; } .ans-tall-only { display: none; } }
+/* A desk with many years scrolls the statement sideways in its box, the line's name staying put. */
+.ans-sheet .st:not(.st-tall) tbody th, .ans-sheet .st:not(.st-tall) thead th:first-child { position: sticky; left: 0; z-index: 1; background: var(--sheet); min-width: 9rem; }
+/* What was filled in, as the sheet's numbered notes: what, as taken, and why, in one line of thought; a tap opens the
+   whole reason, the source and Change. */
+.ans-sheet .terms { display: block; max-width: none; margin-top: 0.5rem; font-size: 0.875rem; }
 .ans-sheet .terms > section:first-child { counter-reset: note; }
 .ans-sheet .terms-head { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.ans-sheet .terms-what::before { counter-increment: note; content: counter(note) '. '; color: var(--ink-muted); font-variant-numeric: tabular-nums; }
-.ans-sheet .terms-line { min-height: 2.75rem; padding: 0.5rem 0; }
+.ans-sheet .terms-row { border: 0; }
+.ans-sheet .terms-line { display: block; min-height: 0; padding: 0.225rem 0 0.225rem 1.4rem; position: relative; font-size: 0.875rem; }
+.ans-sheet .terms-line::before { counter-increment: note; content: counter(note); position: absolute; left: 0; color: var(--ink-muted); font-variant-numeric: tabular-nums; }
+.ans-sheet .terms-what { color: var(--ink); font-weight: 600; }
+.ans-sheet .terms-what::after { content: ':'; }
+.ans-sheet .terms-value { font-weight: 400; }
+.ans-sheet .terms-value::after { content: '.'; }
+.ans-sheet .terms-reason { font-size: inherit; }
+.ans-sheet .assumed-chev { display: none; }
+.ans-sheet .terms-why { margin-left: 1.4rem; padding-right: 0; }
+.ans-sheet .terms-edit { margin-left: 1.4rem; border-radius: 6px; box-shadow: inset 3px 0 0 var(--yours); }
+/* The files, as the sheet's own buttons, under the notes; the names the paper carries, typed on a rule like every figure. */
+.ans-take { margin-top: 1.5rem; padding-top: 0.4rem; border-top: 1px solid var(--line); }
+.ans-take input { background: none; border: 0; border-bottom: 2px solid var(--yours-edge); border-radius: 0; box-shadow: none; padding-left: 0.1rem; padding-right: 0.1rem; height: 2.75rem; min-height: 0; }
+.ans-take input:focus-visible { background: color-mix(in oklch, var(--yours) 16%, transparent); }
+.ans-take input[aria-invalid='true'] { border-bottom-color: var(--bad); }
+.ans-take #doc-more > summary { background: none; padding: 0; border-radius: 0; font-weight: 400; text-decoration: underline; text-underline-offset: 0.18em; }
+/* Said once: with every question answered, the sheet's notes are the count; the line stays for a screen reader. */
+[data-across][data-mode='simple'] .ans-status[data-result='ready'] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.ans-sheet .terms-reason::before { content: ' '; }
+/* A question that does not fit beside its answer stands over it, never broken mid-line. */
+.ans:not([data-ask='first']) .ans-q, .ans:not([data-ask='first']) .ans-a { display: inline-block; }
+[data-across][data-mode='simple'] .ans-note > p { display: inline; }
+[data-across][data-mode='simple'] .ans-note > p::after { content: ' '; }
+.ans-take [data-flow-report] { margin-top: 1.25rem; display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.ans-take [data-flow-report] > button { background: transparent; color: var(--ink); border: 1px solid var(--ink); border-radius: 6px; padding: 0.55rem 0.95rem; font-size: 1rem; font-weight: 600; min-height: 2.75rem; }
+.ans-take [data-flow-report] > button:hover { background: color-mix(in oklch, var(--ink) 8%, transparent); }
+.ans-take [data-flow-report] > button[data-main] { background: var(--ink); color: var(--canvas); }
+.ans-take [data-flow-report] > button:active { transform: translateY(1px); }
 
 .ans-pin { position: fixed; left: 0; right: 0; z-index: 20; background: var(--canvas); border-bottom: 1px solid var(--ink); padding: 0.5rem 1rem; font-size: 0.9375rem; line-height: 1.3; color: var(--ink);
   transform: translateY(-110%); visibility: hidden; transition: transform 0.25s ease-out, visibility 0s 0.25s, top 0.25s ease-out; }
@@ -1062,7 +1165,15 @@ body[data-look='new'] { --logo-2: oklch(0.56 0.2 27); }
 @media (prefers-reduced-motion: reduce) { .ans-pin { transition: none; } }
 @media print { .ans-pin { display: none; } }
 /* A block that leads a column beside another: its rule lines up with the first block's top, with no gap above it. */
-@media (min-width: 64rem) { .ans-side > .ans:first-child { margin-top: 0.6rem; } }
+@media (min-width: 64rem) { .ans-side > .ans:first-child, .ans-side > section:first-child > .ans:first-child { margin-top: 0; padding-top: 0; border-top: 0; } }
+/* The answer page has the reference's own measure: 76rem of page between its gutters. */
+@media (min-width: 64rem) { [data-tool]:has([data-across]) { max-width: 80rem; } }
 .ans-wide { margin-top: 3.5rem; }
 @media (min-width: 64rem) { .ans-tail { margin-top: 2.75rem; padding-top: 0.25rem; border-top: 1px solid var(--ink); } }
 .ans { scroll-margin-top: calc(var(--bar-h, 4.25rem) + 3rem); }
+/* The lender's own Yes or No, in capitals; what waits closed under the figures. */
+.ans-tests .ans-yn { text-transform: uppercase; }
+.ans-fold { margin-top: 1.1rem; color: var(--ink); }
+.ans-fold > summary { min-height: 2.75rem; display: inline-flex; align-items: center; color: var(--link); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em; cursor: pointer; list-style: none; }
+.ans-fold > summary::-webkit-details-marker { display: none; }
+.ans-fold[open] > summary { color: var(--ink); text-decoration: none; font-weight: 600; }

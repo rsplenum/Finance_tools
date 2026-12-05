@@ -25,6 +25,13 @@ Every point of every review, one line each, so none is lost and none need be sai
 
 ## Every tool
 
+**UX-14 (05-12-2026), Rahul in chat on ANSWER2a's preview of `/dscr/` (#382), with three screenshots of the proposal "Across the desk". Two points. Row ANSWER2 (`docs/rows/ANSWER2.md`). **Again**: UX-13.1 ("Yes it's better", of the proposal), brief-first ("first show me"). Why it came back: ANSWER2a took the proposal's four questions and set them in the site's older look, with the older blocks left under them, so the page was neither the proposal he approved nor a new one.**
+
+| # | Point | Answered | Skill |
+|---|---|---|---|
+| UX-14.1 | "What am I looking at ? Across the desk ? Or something new you have created." | **Done (05-12-2026)**: said plainly in chat: neither; a mix, the proposal's questions in the site's older look, 6,009 px tall on a phone against the proposal's 3,368 | brief-first |
+| UX-14.2 | "If we are using across the desk, the i want it done the same way as in the screenshots or the artifact you gave. The fonts and colors and shadows, everything as in the artifact." | **Built, for Rahul to see (05-12-2026)**: the Simple answer on `/dscr/` is the proposal's page: its inks and paper in light and dark, the wide "Yes.", the key with the lender's line, YES and NO, the plans as lines, each figure on a marigold rule, the sheet with its shadow, the table a row a year on a phone, the numbered notes, the files as buttons inside the sheet with the PDF filled. The older blocks under it are gone from Simple. Kept apart from the proposal, each for a reason (`docs/rows/ANSWER2.md`, "ANSWER2a, second pass"): a figure is tapped and changed in the one sheet, never typed on its row (typing there puts five fields on the report, over the count of 0, which is Rahul's to raise: rule 17); "lowest year" and "benchmark" as Rahul's earlier words. Reached: Professional has the same inks, key, plans, tests and sheet beside its form. Open: the other tools' answers (ANSWER2b) | show-dont-tell, smooth-flow |
+
 **UX-13 (04-12-2026), Rahul in chat on ANSWER2's proposal (https://claude.ai/artifact/6vx6NHJwbBbeKJ3kJbsxzw). Three points. Row ANSWER2 (`docs/rows/ANSWER2.md`).**
 
 | # | Point | Answered | Skill |

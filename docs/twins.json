@@ -21,7 +21,7 @@
         {
           "file": "site/src/worked/answer/parts.tsx",
           "kind": "part",
-          "where": "the part: `Asked`, `Columns`, `Key`, `Tests`, `Paper`, `Pin`, `toBlock`"
+          "where": "the part: `Asked`, `Columns`, `Key`, `Facts`, `Tests`, `Plans`, `Using`, `Rows`, `Paper`, `Tall`, `Pin`, `toBlock`"
         },
         {
           "file": "site/src/global.css",
@@ -48,6 +48,11 @@
           "kind": "shared",
           "where": "DSCR: the statement as the paper sheet",
           "at": "StatementSheet"
+        },
+        {
+          "file": "site/src/dscr/worked.ts",
+          "kind": "shared",
+          "where": "DSCR: the sheet on a phone, a row a year (`tallOf`), in the story's words"
         }
       ]
     },
@@ -171,7 +176,9 @@
         "Ways that work",
         "Use this",
         "<Options\\b",
-        "\\boptionsOf\\b"
+        "\\boptionsOf\\b",
+        "<Plans\\b",
+        "function Plans\\b"
       ],
       "places": [
         {
@@ -188,8 +195,8 @@
         {
           "file": "site/src/dscr/Worked.tsx",
           "kind": "shared",
-          "where": "DSCR, both modes: the ways, on the part",
-          "at": "Options"
+          "where": "DSCR, both modes: the ways, a sentence each, on the part",
+          "at": "Plans"
         },
         {
           "file": "site/src/dscr/worked.ts",
@@ -231,6 +238,11 @@
           "file": "site/src/projections/words.ts",
           "kind": "copy",
           "where": "projections: its own list of changes (Make it work, Use this, Undo), each priced by engine/projections-fix.ts; TWIN2 takes it onto the part"
+        },
+        {
+          "file": "site/src/worked/answer/parts.tsx",
+          "kind": "part",
+          "where": "the ways as sentences, each with its one button (`Plans`), and the one in use (`Using`)"
         }
       ]
     },
@@ -641,12 +653,7 @@
         {
           "file": "site/src/dscr/Worked.tsx",
           "kind": "shared",
-          "where": "DSCR: the link under How to start; the band on the questions and the report"
-        },
-        {
-          "file": "site/src/dscr/Case.tsx",
-          "kind": "shared",
-          "where": "DSCR: a hint under each figure of the case"
+          "where": "DSCR: the link under How to start; the band on the questions and the report; a hint under each figure's row"
         },
         {
           "file": "site/src/report/Report.tsx",
@@ -890,11 +897,6 @@
           "kind": "copy",
           "where": "DSCR Expert: the loan step",
           "at": "Loan"
-        },
-        {
-          "file": "site/src/dscr/Case.tsx",
-          "kind": "copy",
-          "where": "DSCR: the case card's loan line"
         },
         {
           "file": "site/src/dscr/Pictures.tsx",
@@ -1166,6 +1168,11 @@
           "file": "site/src/worked/Flow.tsx",
           "kind": "shared",
           "where": "the two ways, as the flow names them"
+        },
+        {
+          "file": "site/src/global.css",
+          "kind": "shared",
+          "where": "DSCR: what the answer sets differently in Simple (`data-mode` on the report)"
         }
       ],
       "skip": [
@@ -1240,6 +1247,11 @@
           "file": "site/src/cma/Front.tsx",
           "kind": "shared",
           "where": "CMA: its place and the switch on every question"
+        },
+        {
+          "file": "site/src/global.css",
+          "kind": "shared",
+          "where": "DSCR: the download as the sheet's one filled button"
         }
       ]
     },
@@ -1252,14 +1264,14 @@
         "PR-5 2",
         "PR-5 11"
       ],
-      "merge": "The DSCR's `CaseCard` and the project report's `Companion` become the Fold.tsx summary the CMA and the estimate use.",
+      "merge": "The DSCR's `Rows` and the project report's `Companion` become the Fold.tsx summary the CMA and the estimate use.",
       "signatures": [
         "\\bAnswersRail\\b",
         "\\bAnswersColumn\\b",
         "\\bEditAnswers\\b",
         "\\bAnswersOpen\\b",
         "\\bCompanion\\b",
-        "\\bCaseCard\\b"
+        "\\bFactRow\\b"
       ],
       "places": [
         {
@@ -1283,10 +1295,10 @@
           "where": "estimate: the plan"
         },
         {
-          "file": "site/src/dscr/Case.tsx",
+          "file": "site/src/worked/answer/parts.tsx",
           "kind": "copy",
-          "where": "DSCR: the case card",
-          "at": "CaseCard"
+          "where": "DSCR Simple: your figures, a row each on its rule",
+          "at": "Rows"
         },
         {
           "file": "site/src/dscr/Worked.tsx",
@@ -1443,11 +1455,6 @@
           "file": "site/src/worked/answer/parts.tsx",
           "kind": "part",
           "where": "the answer's blocks: the question and its answer as one heading (`Asked`)"
-        },
-        {
-          "file": "site/src/dscr/Case.tsx",
-          "kind": "copy",
-          "where": "DSCR: the case card"
         },
         {
           "file": "site/src/dscr/LoanAsk.tsx",
@@ -2704,6 +2711,11 @@
           "file": "site/src/dscr/answer.ts",
           "kind": "shared",
           "where": "DSCR: the answer's why and room sentences, from the engine's break points"
+        },
+        {
+          "file": "site/src/dscr/Worked.tsx",
+          "kind": "shared",
+          "where": "DSCR: the room said once, as the answer to the third question and under the profit's row"
         }
       ]
     },

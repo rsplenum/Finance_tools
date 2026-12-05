@@ -107,6 +107,22 @@ Rahul's answer to "what is furthest from done": "we need to go back to first pri
 
 **Walked** at 390 and 1440 px, light and dark: carries, falls short, a loss, a figure missing, seven, ten and fifteen years, crores, thousands, no benchmark, half-filled; both modes.
 
+## ANSWER2a, second pass (05-12-2026): the proposal as it is (UX-14)
+
+Rahul, on the first preview: "What am I looking at? Across the desk? Or something new", then "I want it done the same way as in the screenshots or the artifact". The first pass had set the proposal's four questions in the site's older look and left the older blocks under them. This pass makes the Simple answer the proposal's page; same PR (#382).
+
+**What the page is now** (Simple, 390 and 1440 px, light and dark): the proposal's inks and paper (`body:has([data-across])` in `site/src/global.css`), Figtree for words and Anek for figures; the answer as one sentence; the years with the lender's line and a key for the lowest year; the tests as YES and NO; the ways as a sentence each with one button (`Plans`, `Using`); your figures a row each on a marigold rule (`Rows`); the paper as one sheet with its shadow, a row a year on a phone (`Tall`, from `tallOf`), numbered notes, and the files as buttons inside the sheet, the PDF filled. The bank's harder tests and the loan taken other ways wait closed under the rows. The case cards, the "use the largest amount" button and the "next: the paper" button are gone from Simple. Professional keeps its form and takes the same inks and parts.
+
+**Kept apart from the proposal, and why**
+- A figure is tapped and changed in the one sheet, not typed on its row: typing there puts five fields on the report, and the report's count is 0 (rule 17; only Rahul raises it). The row looks the same.
+- "Lowest year" and "benchmark", Rahul's own earlier words, where the proposal says "tightest" and "lender's mark".
+- The total column is headed "Total", as the files head it.
+- Three more rows (working-capital interest, depreciation, loans running): they are the borrower's own answers.
+- The names for the paper are fields above the buttons, inside the sheet.
+- The side column on a desk does not stick: it can be taller than the screen.
+
+**The check** follows the page: the plans' and "Now using" words, the sheet on a phone as a row a year, the closed fold opened by the stepping proxy (`scripts/stepped.mjs`), the paper on the page in place of the "next" button. The case card (`CaseCard`) is deleted; `docs/twins.json` points at `Rows`.
+
 ## Left
 
 1. **ANSWER2b (M)**: what ANSWER2a did not reach. The paper's chart to match the page's columns (`site/src/doc/chart.ts`; use lender-documents). The answer's own break point in `engine/`, worked twice (the room is the lowest year's only; the average can give way sooner). A true minus sign in the ratio labels, the case card and the statement. In Professional on a phone, a blank gap of about 220 px between the form and the answer, and a gap under "Scenarios". In Professional on a desk the answer rides beside the form in a pane that scrolls inside itself (as before); with the fuller "why", the tests sit under the pane's fold. Print, and "a fix used and taken back", walked again by eye.

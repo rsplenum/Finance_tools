@@ -1180,44 +1180,45 @@ export function StatementTable({ st: whole, parts = {}, past }: { st?: Statement
  * The statement as the lender reads it (ANSWER2a): every line against every year and the total, in rupees, the past
  * years' sheet first. The answer's last block sets it down as the paper itself; a phone scrolls it sideways in its box.
  */
-export function StatementSheet({ st: whole, parts = {}, past }: { st?: StatementView; parts?: Record<string, string>; past?: PastView }) {
+export function StatementSheet({ st: whole, parts = {}, past, low, below }: { st?: StatementView; parts?: Record<string, string>; past?: PastView; low?: string; below?: Set<string> }) {
   const proj = whole ? { ...whole, lines: onScreen(whole).lines } : undefined, pst = past?.statement ? { ...past.statement, lines: onScreen(past.statement).lines } : undefined;
   if (!proj && !pst) return null;
   const nil = [...new Set([...(whole ? onScreen(whole).nil : []), ...(past?.statement ? onScreen(past.statement).nil : [])])];
   return <div data-testid="dscr-grid">
     {pst && <Grid st={pst} parts={past?.parts ?? {}} pre="past-" pf={past?.proForma} />}
-    {proj && <Grid st={proj} parts={parts} pre="" />}
+    {proj && <Grid st={proj} parts={parts} pre="" low={low} below={below} />}
     {nil.length > 0 && <p data-testid="dscr-nil" class={`mt-3 ${HINT}`}>{yearsIn(W.nil(nil))}</p>}
   </div>;
 }
 
 /** One sheet's years side by side; the past years' sheet ends with its pro forma lines. */
-function Grid({ st, parts, pre, pf }: { st: StatementView; parts: Record<string, string>; pre: string; pf?: ProFormaView }) {
+function Grid({ st, parts, pre, pf, low, below }: { st: StatementView; parts: Record<string, string>; pre: string; pf?: ProFormaView; low?: string; below?: Set<string> }) {
   const extra = pf ? [{ label: W.proForma.added, v: (fy: string) => (pf.years[fy] ? pf.yearly : ''), id: 'proforma-added' },
     { label: W.proForma.with, v: (fy: string) => pf.years[fy]?.serviceWith ?? '', id: 'proforma-service' },
     { label: W.proForma.dscr, v: (fy: string) => pf.years[fy]?.proForma ?? '', id: 'proforma-dscr', ratio: true }] : [];
   return <div tabIndex={0} role="region" aria-label={STORY.paper.table(!!pre)} class="mt-2 overflow-x-auto">
-    <table data-testid={`${pre}dscr-statement`} class="w-full border-collapse text-sm">
+    <table data-testid={`${pre}dscr-statement`} class="st w-full border-collapse text-sm">
       <thead>
         <tr class="border-b border-line">
-          <th scope="col" class="py-2 pr-3 text-left font-medium text-ink-muted"><span class="sr-only">Line</span>{pre && <span class="text-ink">{W.yearKind.actual} · {W.yearKind.proForma}</span>}</th>
+          <th scope="col" class="py-2 pr-3 text-left font-medium text-ink-muted">{pre ? <><span class="sr-only">Line</span><span class="text-ink">{W.yearKind.actual} · {W.yearKind.proForma}</span></> : STORY.paper.wide}</th>
           {st.years.map((fy, i) => <th key={fy} scope="col" class="px-2 py-2 text-right align-bottom font-medium text-ink-muted">
             {fy}{!st.counted[i] && <span class={`block text-xs font-normal ${MUTED}`}>not counted</span>}
             {parts[fy] && <span data-testid={`${pre}part-${fy}`} class={`block text-xs font-normal ${MUTED}`}>{parts[fy]}</span>}
           </th>)}
-          {st.total && <th scope="col" class="px-2 py-2 text-right align-bottom font-semibold text-ink">
+          {st.total && <th scope="col" class="st-all px-2 py-2 text-right align-bottom font-semibold text-ink">
             Total{st.total.sub && <span class={`block text-xs font-normal ${MUTED}`}>{st.total.sub}</span>}
           </th>}
         </tr>
       </thead>
       <tbody>
-        {st.lines.map((l, j) => <tr key={j} class={`border-b border-line ${l.kind && l.kind !== 'memo' ? 'border-t border-t-ink/25' : ''} ${keyLine(l) ? 'bg-ink/4' : ''}`}>
+        {st.lines.map((l, j) => <tr key={j} data-kind={l.kind} class={`border-b border-line ${l.kind && l.kind !== 'memo' ? 'border-t border-t-ink/25' : ''} ${keyLine(l) ? 'bg-ink/4' : ''}`}>
             <th scope="row" class={`py-1.5 pr-3 text-left font-normal ${l.kind === 'memo' ? 'pl-4' : 'pl-1'} ${lineClass(l.kind)}`}>{l.label}</th>
             {l.values.map((v, i) => <td key={i} data-testid={l.id ? `${pre}${l.id}-${st.years[i]}` : undefined}
+              data-low={l.id === 'dscr' && low === st.years[i] || undefined} data-bad={l.id === 'dscr' && below?.has(st.years[i]) || undefined}
               class={`px-2 py-1.5 text-right tabular-nums ${!st.counted[i] && l.kind === 'ratio' ? `font-semibold ${MUTED}` : lineClass(l.kind)}`}>{v}</td>)}
-            {st.total && <td data-testid={l.id ? `${pre}${l.id}-total` : undefined} class={`px-2 py-1.5 text-right font-semibold tabular-nums ${lineClass(l.kind)}`}>{l.total?.text ?? ''}</td>}
+            {st.total && <td data-testid={l.id ? `${pre}${l.id}-total` : undefined} class={`st-all px-2 py-1.5 text-right font-semibold tabular-nums ${lineClass(l.kind)}`}>{l.total?.text ?? ''}</td>}
           </tr>)}
-        {extra.map((x) => <tr key={x.id} class={`border-b border-line ${x.ratio ? 'bg-ink/4' : ''}`}>
+        {extra.map((x) => <tr key={x.id} data-kind={x.ratio ? 'ratio' : undefined} class={`border-b border-line ${x.ratio ? 'bg-ink/4' : ''}`}>
           <th scope="row" class={`py-1.5 pr-3 pl-1 text-left ${x.ratio ? 'font-semibold text-ink' : 'font-normal text-ink'}`}>{x.label}</th>
           {st.years.map((fy) => <td key={fy} data-testid={`${x.id}-${fy}`} class={`px-2 py-1.5 text-right tabular-nums ${x.ratio ? 'font-semibold text-ink' : ''}`}>{x.v(fy)}</td>)}
         </tr>)}
