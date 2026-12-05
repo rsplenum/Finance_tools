@@ -52,7 +52,7 @@ export function addedInterestLaw(years: AddedYear[], whole: boolean): Breach[] {
   for (const y of years) {
     if (y.added < -0.005 || y.released < -0.005) out.push({ rule: 'T2', fy: y.fy, text: `added ${f2(y.added)}, repaid ${f2(y.released)}: below nil` });
     added += y.added; released += y.released;
-    if (released > added + 0.01) out.push({ rule: 'T2', fy: y.fy, text: `added interest deducted to date ${f2(released)}, more than the ${f2(added)} added` });
+    if (released > added + 0.01 + 1e-9 * added) out.push({ rule: 'T2', fy: y.fy, text: `added interest deducted to date ${f2(released)}, more than the ${f2(added)} added` });
   }
   if (whole && !near(added, released)) out.push({ rule: 'T3', text: `over the loan ${f2(added)} of interest added and ${f2(released)} deducted` });
   return out;

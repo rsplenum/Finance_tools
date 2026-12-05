@@ -284,6 +284,7 @@ export function reportNeeds(x: ReportInput): string[] {
   const expansion = x.salesBy === 'expansion';
   if (x.salesBy === 'typed') {
     if (!isNum(x.sales)) needs.push('Sales in a full first year');
+    else if (!(x.sales > 0)) needs.push('Sales in a full first year, above 0');
     if (!isNum(x.salesGrowthPct)) needs.push('Sales: growth a year (%)');
   }
   if (expansion) {
@@ -507,8 +508,10 @@ export function projectReport(x: ReportInput): Report | Needs | Blocked {
   // money, since nothing is sold yet; an expansion's business, from what it already earns (D-POL-13).
   const earnings = expansion ? interestBeforeStart - interestAdded : 0;
   const subsidy = scheme ? scheme.subsidy : x.subsidy ?? 0, unsecured = x.unsecured ?? 0, termLoan = loan.amount as number;
-  const promoter = projectCost - termLoan - interestAdded - earnings - subsidy - unsecured;
-  if (promoter < -0.005) return { needs: ['The term loan, subsidy and unsecured loans come to more than the cost of the project'] };
+  const brought = projectCost - termLoan - interestAdded - earnings - subsidy - unsecured;
+  if (brought < -0.005) return { needs: ['The term loan, subsidy and unsecured loans come to more than the cost of the project'] };
+  // A loan of the whole cost leaves a crumb of arithmetic (−3e-10), never money below nil (SIM21).
+  const promoter = Math.max(0, brought);
   // The capital: the promoters' share of the project, an expansion's own earnings put into it, and the money the promoters
   // keep in the business as cash (OR11d).
   const kept = x.cashAtStart ?? 0, capital = promoter + earnings + kept;

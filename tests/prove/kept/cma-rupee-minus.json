@@ -1,0 +1,37 @@
+{
+ "id": "cma-rupee-minus",
+ "found": "2205 of the first 5718 businesses",
+ "kind": "breaks",
+ "tool": "cma",
+ "check": "the CMA: a sentence holding \"₹-\" at flags[].text",
+ "world": {
+  "seed": 140,
+  "who": "company",
+  "year": 2026,
+  "style": "emi",
+  "holidayInterest": "paid",
+  "eligLoan": "home",
+  "facts": {
+   "cost": 5000000,
+   "plantPct": 60,
+   "loanPct": 70,
+   "loans": 1,
+   "ratePct": 10.5,
+   "holiday": 6,
+   "instalments": 72,
+   "salesTimes": 2.5,
+   "marginPct": 30,
+   "fixedPct": 12,
+   "growthPct": -30,
+   "monthsToStart": 3,
+   "stockDays": 30,
+   "debtorDays": 30,
+   "creditorDays": 20,
+   "wcPct": 10,
+   "runningPct": 0,
+   "startMonth": 7,
+   "ownerAge": 40
+  }
+ },
+ "mended": "A true minus before the rupee sign, never \"₹-\" (`rsText`, `engine/cma.ts`)"
+}

@@ -61,7 +61,7 @@ export function reportCheck(x: ReportCheckIn): ReportCheckYear[] {
     const netWorth = x.promoter + x.subsidy + profits, termLoan = debt.get(fy) ?? 0, left = prelim * Math.max(0, 1 - (k + 1) / n);
     const cash = netWorth + x.unsecured + termLoan + x.limit + creditors - netBlock - left - stock - debtors;
     const fixedAll = x.fixed[k] + depreciation + (k < n ? prelim / n : 0) + x.tlInterest[k] + x.wcInterest[k] + (x.fee?.[k] ?? 0), ratio = 1 - x.variablePct / 100;
-    return { sales, depreciation, taxDepreciation, netBlock, stock, debtors, creditors, netWorth, termLoan, cash, ...(ratio > 0 ? { bepSales: fixedAll / ratio } : {}) };
+    return { sales, depreciation, taxDepreciation, netBlock, stock, debtors, creditors, netWorth, termLoan, cash, ...(ratio > 0 && sales > 0 ? { bepSales: fixedAll / ratio } : {}) };
   });
 }
 
