@@ -2,6 +2,24 @@
 
 The row: `docs/HANDOFF.md` (roll-up by the next session that may edit it). Written 26-11-2026, night. Size M.
 
+## State, 05-12-2026: the film is stale and its recipe no longer runs (FILM2b remakes it)
+
+- **The figures moved.** `tests/report-example.test.ts` now holds the example's average DSCR at **2.90** and the first
+  year's cash at **10,60,358** against 4,58,936; `site/public/film/report.mp4` and `site/src/films/report.json` still say
+  2.91 and ₹10.62 lakh. Home does not play it (no `report.jpg`, so `filmFor('report')` is empty): **do not wire it as
+  it is.**
+- **The recipe stopped.** video-studio `videos/project-report/film.mjs` reads `tests/report-door.test.ts`, which is gone,
+  and films a five-question door the page no longer has: `/project-report/` now opens on Simple (21 questions),
+  Professional and "Load a worked example" (D-UX-413, D-UX-414).
+- **FILM2b, the remake:** on `scripts/film-rig.mjs` (as FILM3 and FILM6), never a copy; the example's figures put on the
+  map (`docs/twins.json`, a WORK line each in `tests/map.test.ts`) and read with `say`, so the film cannot fall behind
+  the engine again. The rig needs one addition for it: the report's view is a modal `dialog.peek`, drawn in the top
+  layer, so the camera's layers and the film's own band, glow and touch must reach it (the old recipe did this with
+  `__raise`, popovers raised after the dialog opens). The walk is Rahul's to pick: which door the film takes.
+- The site's films reviewed by the studio's new check (video-studio `node studio.mjs review`, D-TECH-134's change): all
+  four (dscr, estimate, schedule, report) hold a still title for about 3 s at the start, and the schedule's and the
+  report's hold still past 2.5 s six to eight times (frames at each end of a hold about 54 dB apart: still to the eye).
+
 **What it is.** An 81 s film of the live project report at `/project-report/`, made the way FILM1c (`site/public/film/dscr.mp4`) was: one Playwright run at 30 fps, every frame stepped by the clock, a camera over the real page, one plain line at a time in the band, a figure in gold only once the box holds it. Silent. 1080 × 1350.
 
 **Files.** `site/public/film/report.mp4`, `report.webm` and `site/src/films/report.json` (same shape as `site/src/home/film.json`: seconds, size, every line with its second). No page uses them yet: wiring the card is the home's row, not this one.
