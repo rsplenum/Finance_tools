@@ -1,0 +1,33 @@
+{
+  "date": "2026-12-05",
+  "reviewBy": "2027-12-05",
+  "source": "Ours (SIM22, D-TECH-133, docs/rows/SIM.md section 12). Each threshold is set from the made-up papers in tests/prove/questions.test.ts, one that must raise its question and one that must not; never tuned until today's papers pass.",
+  "sure": "illustrative",
+  "binds": {
+    "manyTimes": 3,
+    "why": "A suggestion asks a move at least three times what the hungriest full year needs to meet the same test: something other than a full year set it."
+  },
+  "months": {
+    "overBy": 1,
+    "overShare": 1.5,
+    "why": "In a part year, a cost counted, against the first full year after it, for more than one month past the months of sales and for more than half as many months again."
+  },
+  "books": {
+    "belowMonths": 6,
+    "taxMonths": 6,
+    "near": 0.9,
+    "why": "A part first year of fewer than six months of sales (under 180 days) whose books' depreciation counts as much as nine tenths of six months or more: the tax's half a year, in the books' profit."
+  },
+  "screen": {
+    "near": 0.005,
+    "why": "A suggestion starts from a figure more than half a per cent from the one the paper shows for the same thing."
+  },
+  "decided": [
+    { "q": "kinds", "test": "dscrAverage", "year": "first", "rule": "judged", "id": "D-POL-30", "why": "The average DSCR counts the first part year." },
+    { "q": "kinds", "test": "dscrLowest", "year": "first", "rule": "judged", "id": "D-POL-30", "why": "The lowest year is read over the same years as the average." },
+    { "q": "kinds", "test": "interestCover", "year": "first", "rule": "shown", "id": "D-POL-47", "why": "Interest cover is judged from the first full year of sales; the part year is shown and sets nothing." },
+    { "q": "kinds", "test": "dscrAverage", "year": "last", "rule": "both", "id": "D-POL-25", "why": "The average is met with and without the loan's last part year." },
+    { "q": "kinds", "test": "dscrLowest", "year": "last", "rule": "judged", "id": "D-POL-25", "why": "Only the average is tested both ways; the lowest year reads every year." },
+    { "q": "months", "cost": "preliminary", "id": "D-POL-47", "why": "The preliminary expenses and the guarantee fee before the first sale keep their five-year spread: a fifth from the first year of sales, a part year too (s.35D)." }
+  ]
+}

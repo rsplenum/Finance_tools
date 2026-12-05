@@ -503,6 +503,49 @@ Section 12. After SIM21, on its worlds. Order: `Paper` and `npm run paper` (one 
 
 **Traps:** a question that needs the engine's answer to judge the engine proves nothing: each is a relation, or names two figures side by side. A threshold tuned until today's papers pass hides the next fault: set it from the made-up papers. The reader given the code, or our notes, repeats our reasoning: the paper alone. A reader's figure is never used (rule 12). A question already decided is not put to Rahul again without a new reason (gate (a)); with one, it is, once. Budget: the eight and the first pack; new questions become rows.
 
+**Built (05-12-2026).**
+
+**What was built:**
+- **The paper.** `engine/prove/paper.ts` holds the paper: one text of the project report's whole answer, its years, tests and suggestions, and the page's lines under it. `npm run paper -- <case> [--pack]` prints it (`scripts/paper.mjs`, `tests/prove/paper.run.test.ts`).
+- **The eight questions.** They are in `engine/prove/questions.ts`. Their levels and the decisions that quiet them are in `engine/data/prove/examine.json`. Each question has a made-up paper that raises it and one that does not (`tests/prove/questions.test.ts`).
+- **The proving report.** `npm run prove` asks the questions of every business. Its report has a new part, "Questions".
+- **The reader.** The brief and the three gates are in `docs/READER.md`. The first pack is `docs/packs/moradabad-before-sim1p.txt`.
+
+**Not carried, as planned.** The DSCR, the CMA, the projections and the eligibility papers come in a later row. Only the project report's paper is built.
+
+**Proof, part one: it holds.** The kept paper from commit 1c1644a (`tests/prove/papers/moradabad-before-sim1p.json`) raises questions 1, 2, 4 and 5, and 6 as well. Nobody tells it where to look. Today's Moradabad paper raises none.
+
+**A note on the old price.** The old paper's price is ₹37,250: 25,000 × 1.49, on the engine's 0.1% grid. Rahul's slider paper read ₹37,234.34. Both price a year of three months of sales.
+
+**Question 2's rule.** In a part year, the new loan's interest is counted in months by its own schedule, back from the year's end. It is not compared with the next full year's interest: a loan repaid fast pays far less interest a month the next year, so that comparison would count too many months.
+
+**The first run** (1,00,000 businesses, 1,717 s on four cores):
+- Question 1 was raised by 787 businesses. Its least case is seed 640, a business with no money of its own (term loan 100% of the cost). Its sales suggestion is set by outside liabilities ÷ tangible net worth in 2026-27, a year of six months of sales.
+- D-POL-47 frees only interest cover from a part year. Whether a part year's balance-sheet ratio may set a suggestion is a rule nobody has made, and it goes to Rahul.
+- The other seven questions were raised by none.
+- Questions 4, 7 and 8 read what a page and its download hold: a figure as printed, the sliders, and who made each figure. A made-up business has none of these. So in the run, question 4 reads only the engine's own schedule against the facts given, and questions 7 and 8 are asked only of a borrower's paper, through `npm run paper`.
+
+**Proof, part two: the reader, half held.** ChatGPT read the pack (Rahul, 05-12-2026; kept whole in `docs/readings/chatgpt-moradabad-before-sim1p.md`):
+- **The price.** ChatGPT raised it only in its closing, as a commercial doubt: can the business sell at ₹37,250? It never traced the price to its cause, interest cover in 2027-28, a year of three months of sales. So part one carries the engine, as the row said it would.
+- **Unprompted, it found SIM1p's other half.** Its question 5 says interest before sales belongs in the assets' cost (AS 16), not in five years' write-off: D-POL-47 point 3. Its question 1 asks to reconcile the schedule's interest with the profit's.
+
+Before ChatGPT, four blind readers read the same pack, with nothing else: two Opus, one Sonnet and one Fable. That is our own maker's models, not another maker's, and the project's CLAUDE.md was in their context.
+- **The price.** All four asked about it first, and each tied it to 2027-28's three months of sales and its interest cover.
+- **The gates.** Their other questions went through the three gates (worked again by a judge per reader, from the paper's figures; not yet by a second hand). The ones that held:
+  - (a) The current ratio leaves out the term-loan instalments due within 12 months. Three readers found it: already CONV2 (`docs/CONVENTIONS.md` row 40).
+  - (b) A working-capital limit of ₹50 L against a gap of ₹21 L, with idle cash every year. All four readers found it. A rule: CONVENTIONS rows 33 to 35 leave it open.
+  - (c) Drawings nil for ten years. All four found it: CONVENTIONS Q7, already with Rahul. Beside it, a small bug: D-POL-08's assumption that the profit is the proprietor's only income is never printed on the report's paper.
+  - (d) A price held flat while fixed costs grow 5%: CONVENTIONS Q6, already with Rahul.
+  - (e) The project's IRR counts working-capital borrowing beyond the need as the project's own inflow. `engine/worth.ts` `own()` is not floored at nil. With it floored, the judges get 9.17% against 10.39% printed. A bug against D-POL-17; two judges confirm, one did not.
+- **What did not hold or was already settled.** The collateral (D-UX-52, 53), materials at 60% of sales (D-UX-204), the project cost's parts (D-UX-14), and interest cover's basis (D-POL-47).
+
+
+**Row SIM22b:**
+- Mend (e), and print (c)'s only-income assumption on the paper, each worked again first (gate 2, by our own hand).
+- Code each question that held (the ratchet, `docs/READER.md`).
+- Take ChatGPT's ten questions (`docs/readings/chatgpt-moradabad-before-sim1p.md`) through the gates.
+- Ask Rahul the two rules, once each: may a part year's balance-sheet ratio set a suggestion (question 1's 787), and should a working-capital limit far above the assessed gap be flagged (b)?
+
 ### SIM1a: the Moradabad case flown
 
 **Rahul opens:** the project report's check page on the Moradabad case. One verdict, "Not viable", with its cause in one sentence and its nearest line; under it the cash month by month as a plain film he can play (bars, the tightest month marked; SIM14 replaces it with the instrument); "Get the report anyway". The ratios, what-if, scenarios, loan sliders and schedule are closed.

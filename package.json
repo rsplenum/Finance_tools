@@ -14,6 +14,7 @@
     "check:site": "node scripts/site-check.mjs",
     "sim": "vitest run tests/dscr.sim.test.ts --silent=false",
     "prove": "node scripts/prove.mjs",
+    "paper": "node scripts/paper.mjs",
     "rules-doc": "node scripts/rules-doc.mjs",
     "twins": "node scripts/twins.mjs",
     "map:take": "MAP_TAKE=1 vitest run tests/map.test.ts",

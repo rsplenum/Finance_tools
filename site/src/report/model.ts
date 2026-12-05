@@ -765,8 +765,8 @@ export interface ReportPreview {
 
 /** An instalment due before the first sale (SIM1p point 5): a holiday typed that ends before sales start (12 months from a
  * December draw, the first sale in the January after) puts instalments in months with no sales. Said, with the cash that
- * pays them; never mended silently, as the holiday is the lender's term. */
-const beforeSaleOf = (r: Report) => {
+ * pays them; never mended silently, as the holiday is the lender's term. The proving ground's examiner reads it too (SIM22). */
+export const beforeSaleOf = (r: Report) => {
   const due = r.debt.months.filter((m) => m.instalment && m.month < r.start), first = due[0];
   return first ? { beforeSale: `Your first instalment, ₹${rupees(first.paid)} in ${monthText(first.month)}, falls before your first sale in ${monthText(r.start)}: the holiday ends before sales start${due.length > 1 ? `, and ${due.length - 1} more ${due.length > 2 ? 'fall' : 'falls'} before it too` : ''}. ${first.fy}'s cash pays ${due.length > 1 ? 'them' : 'it'}, and the cash check counts ${due.length > 1 ? 'them' : 'it'}; a holiday to the month of the first sale moves ${due.length > 1 ? 'them' : 'it'} after.` } : {};
 };

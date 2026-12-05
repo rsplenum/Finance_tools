@@ -3387,6 +3387,18 @@
           "where": "eligibility: amounts to the paisa"
         },
         {
+          "file": "engine/prove/paper.ts",
+          "kind": "shared",
+          "where": "the examiner's paper: a suggestion's small figures (SIM22)",
+          "at": "round2"
+        },
+        {
+          "file": "engine/prove/questions.ts",
+          "kind": "shared",
+          "where": "the examiner's questions: a small figure in a question's words (SIM22)",
+          "at": "round2"
+        },
+        {
           "file": "engine/read.ts",
           "kind": "shared",
           "where": "figures read from a statement",
