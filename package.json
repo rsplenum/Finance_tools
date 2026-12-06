@@ -34,7 +34,8 @@
     "look": "node scripts/look-report.mjs",
     "walk": "node scripts/walk.mjs",
     "journeys": "node scripts/journeys.mjs",
-    "test:docs": "vitest run tests/no-bank-name.test.ts tests/map.test.ts tests/docs-only.test.ts"
+    "test:docs": "vitest run tests/no-bank-name.test.ts tests/map.test.ts tests/docs-only.test.ts",
+    "cases": "node scripts/cases.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.133.0",

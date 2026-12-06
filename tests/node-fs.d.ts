@@ -11,7 +11,7 @@ declare module 'node:fs' {
 }
 /** Home's films (site/src/home/films.ts, tests/home-films.test.ts). */
 declare module 'node:os' { export function tmpdir(): string; }
-declare module 'node:path' { export function join(...parts: string[]): string; }
+declare module 'node:path' { export function join(...parts: string[]): string; export function dirname(path: string): string; export function relative(from: string, to: string): string; }
 /** The environment, read by tests/map.test.ts (MAP_TAKE). */
 declare const process: { env: Record<string, string | undefined>; cwd(): string };
 declare module 'node:child_process' { export function execSync(command: string, options: { encoding: 'utf8' }): string; }

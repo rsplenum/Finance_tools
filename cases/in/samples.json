@@ -1,0 +1,309 @@
+{
+  "cases": [
+    {
+      "tool": "eligibility",
+      "id": "sample-eligibility",
+      "title": "A pension loan on a guaranteed pension of ₹60,000 a month",
+      "aim": "The plain case: 40% of the gross pension kept, the rest over the 10 years asked",
+      "input": {
+        "loan": "pension",
+        "today": "2026-12-06",
+        "anyRunning": false,
+        "ratePct": 10,
+        "years": 10,
+        "applicants": [
+          {
+            "dob": "1964-06-01",
+            "exitAge": 75,
+            "incomes": [
+              {
+                "kind": "pension",
+                "verifiable": true,
+                "continuous": true,
+                "amount": 60000
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "outcome": "answer",
+        "readings": {
+          "loan": 2724000,
+          "emi": 35998
+        },
+        "working": "Kept: 40% of ₹60,000 = ₹24,000 (gross under ₹15 lakh a year); room ₹36,000 a month. At 10%, r = 10/1200, a(120) = (1 − (1+r)^−120) ÷ r = 75.671163. 36,000 × 75.671163 = 27,24,161.88, rounded down to the thousand: ₹27,24,000. (tests/eligibility.test.ts, ELIG9.) The EMI on it: 27,24,000 ÷ 75.671163 = 35,997.9, rounded up to the rupee: ₹35,998."
+      }
+    },
+    {
+      "tool": "schedule",
+      "id": "sample-schedule",
+      "title": "₹10 lakh at 10% over 10 years, EMI",
+      "aim": "The plain EMI and its rounding up to the rupee",
+      "input": {
+        "amount": 1000000,
+        "ratePct": 10,
+        "tenureMonths": 120,
+        "holidayMonths": 0,
+        "every": 1,
+        "kind": "emi"
+      },
+      "expect": {
+        "outcome": "answer",
+        "readings": {
+          "first": 13216
+        },
+        "working": "EMI = P·r(1+r)^n ÷ ((1+r)^n − 1), P = 10,00,000, r = 10/1200, n = 120: (1+r)^120 = 2.707041; 10,00,000 × 0.0083333 × 2.707041 ÷ 1.707041 = 13,215.07; a lender rounds up to the rupee: ₹13,216."
+      }
+    },
+    {
+      "tool": "dscr",
+      "id": "sample-dscr",
+      "title": "A manufacturing company's new term loan",
+      "aim": "The usual business of the proving ground",
+      "input": {
+        "proj": [
+          {
+            "fy": "2026-27",
+            "pbdit": 2250000,
+            "assetIncome": 0,
+            "depreciation": 300000,
+            "nonCash": 0,
+            "interestOther": 137500,
+            "leaseRentals": 0,
+            "otherLoansInterest": 0,
+            "otherLoansPrincipal": 0,
+            "existingEmis": 0,
+            "taxBy": "company"
+          },
+          {
+            "fy": "2027-28",
+            "pbdit": 2475000,
+            "assetIncome": 0,
+            "depreciation": 300000,
+            "nonCash": 0,
+            "interestOther": 137500,
+            "leaseRentals": 0,
+            "otherLoansInterest": 0,
+            "otherLoansPrincipal": 0,
+            "existingEmis": 0,
+            "taxBy": "company"
+          },
+          {
+            "fy": "2028-29",
+            "pbdit": 2720250,
+            "assetIncome": 0,
+            "depreciation": 300000,
+            "nonCash": 0,
+            "interestOther": 137500,
+            "leaseRentals": 0,
+            "otherLoansInterest": 0,
+            "otherLoansPrincipal": 0,
+            "existingEmis": 0,
+            "taxBy": "company"
+          },
+          {
+            "fy": "2029-30",
+            "pbdit": 2987483,
+            "assetIncome": 0,
+            "depreciation": 300000,
+            "nonCash": 0,
+            "interestOther": 137500,
+            "leaseRentals": 0,
+            "otherLoansInterest": 0,
+            "otherLoansPrincipal": 0,
+            "existingEmis": 0,
+            "taxBy": "company"
+          },
+          {
+            "fy": "2030-31",
+            "pbdit": 3278574,
+            "assetIncome": 0,
+            "depreciation": 300000,
+            "nonCash": 0,
+            "interestOther": 137500,
+            "leaseRentals": 0,
+            "otherLoansInterest": 0,
+            "otherLoansPrincipal": 0,
+            "existingEmis": 0,
+            "taxBy": "company"
+          },
+          {
+            "fy": "2031-32",
+            "pbdit": 3595558,
+            "assetIncome": 0,
+            "depreciation": 300000,
+            "nonCash": 0,
+            "interestOther": 137500,
+            "leaseRentals": 0,
+            "otherLoansInterest": 0,
+            "otherLoansPrincipal": 0,
+            "existingEmis": 0,
+            "taxBy": "company"
+          },
+          {
+            "fy": "2032-33",
+            "pbdit": 3940635,
+            "assetIncome": 0,
+            "depreciation": 300000,
+            "nonCash": 0,
+            "interestOther": 137500,
+            "leaseRentals": 0,
+            "otherLoansInterest": 0,
+            "otherLoansPrincipal": 0,
+            "existingEmis": 0,
+            "taxBy": "company"
+          }
+        ],
+        "loan": {
+          "amount": 3500000,
+          "ratePct": 10.5,
+          "disbursed": "2026-07",
+          "moratoriumMonths": 6,
+          "instalments": 72,
+          "frequency": "monthly",
+          "style": "emi"
+        },
+        "def": "common",
+        "target": {
+          "average": 1.5,
+          "minimum": 1.25
+        }
+      }
+    },
+    {
+      "tool": "report",
+      "id": "sample-report",
+      "title": "A new unit's project report",
+      "aim": "The usual business of the proving ground",
+      "input": {
+        "taxBy": "company",
+        "cost": {
+          "building": 1400000,
+          "machinery": 3000000,
+          "furniture": 400000,
+          "preliminary": 200000
+        },
+        "loan": {
+          "amount": 3500000,
+          "ratePct": 10.5,
+          "disbursed": "2026-07",
+          "moratoriumMonths": 6,
+          "instalments": 72,
+          "frequency": "monthly",
+          "style": "emi"
+        },
+        "salesBy": "typed",
+        "sales": 12500000,
+        "salesGrowthPct": 8,
+        "monthsToStart": 3,
+        "variablePct": 70,
+        "fixedCosts": 1500000,
+        "fixedGrowthPct": 5,
+        "days": {
+          "stock": 30,
+          "debtors": 30,
+          "creditors": 20
+        },
+        "wcLimit": 1250000,
+        "wcRatePct": 11
+      }
+    },
+    {
+      "tool": "cma",
+      "id": "sample-cma",
+      "title": "A running business's CMA",
+      "aim": "The usual business of the proving ground",
+      "input": {
+        "startYear": 2026,
+        "existingLimit": 0,
+        "figures": {
+          "a3": {
+            "sales": 12500000,
+            "otherIncome": 0,
+            "materials": 7000000,
+            "otherDirect": 1750000,
+            "employees": 900000,
+            "sga": 600000,
+            "depreciation": 300000,
+            "wcInterest": 137500,
+            "tlInterest": 367500,
+            "tax": 361250,
+            "drawings": 0,
+            "capital": 869177,
+            "reserves": 0,
+            "promoterLoans": 0,
+            "termLoans": 3500000,
+            "tlDue12": 583333,
+            "bankWc": 1250000,
+            "creditors": 383562,
+            "otherCl": 0,
+            "netBlock": 4400000,
+            "nonCurrent": 0,
+            "stock": 575342,
+            "debtors": 1027397,
+            "cash": 0,
+            "otherCa": 0
+          }
+        },
+        "taxBy": "company",
+        "estSales": 13500000
+      }
+    },
+    {
+      "tool": "projections",
+      "id": "sample-projections",
+      "title": "A cash-credit renewal",
+      "aim": "The usual business of the proving ground",
+      "input": {
+        "startYear": 2026,
+        "audited": true,
+        "past": {
+          "last": {
+            "sales": 12500000,
+            "otherIncome": 0,
+            "materials": 7000000,
+            "otherDirect": 1750000,
+            "employees": 900000,
+            "sga": 600000,
+            "depreciation": 300000,
+            "wcInterest": 137500,
+            "tlInterest": 367500,
+            "tax": 361250,
+            "drawings": 0,
+            "capital": 869177,
+            "reserves": 0,
+            "promoterLoans": 0,
+            "termLoans": 3500000,
+            "tlDue12": 583333,
+            "bankWc": 1250000,
+            "creditors": 383562,
+            "otherCl": 0,
+            "netBlock": 4400000,
+            "nonCurrent": 0,
+            "stock": 575342,
+            "debtors": 1027397,
+            "cash": 0,
+            "otherCa": 0
+          }
+        },
+        "growthPct": 8,
+        "borrower": "company"
+      }
+    },
+    {
+      "tool": "estimate",
+      "id": "sample-estimate",
+      "title": "A 2,000 sq ft house on two floors in Pune",
+      "aim": "The plain build",
+      "input": {
+        "kind": "build",
+        "floors": 2,
+        "city": "pune",
+        "area": 2000,
+        "bhk": "3",
+        "level": 1
+      }
+    }
+  ]
+}
