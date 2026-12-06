@@ -75,28 +75,28 @@
       "kind": "refuses",
       "tool": "projections",
       "check": "the projections asks for: The term loans’ rate under More options: the books show nil interest on what was owed, so no rate can be read from them",
-      "row": "FIND4",
+      "row": "FIND3",
       "why": "an interest-free term loan: the projections ask for a rate the loan does not have"
     },
     {
       "kind": "refuses",
       "tool": "projections",
       "check": "the projections asks for: The cash-credit rate under More options: the books show no bank borrowing to read it from",
-      "row": "FIND4",
+      "row": "FIND3",
       "why": "no bank borrowing: the projections ask for a cash-credit rate before any limit is projected"
     },
     {
       "kind": "refuses",
       "tool": "projections",
       "check": "the projections asks for: The cash-credit rate under More options: the books show nil interest on the bank borrowing, so no rate can be read from them",
-      "row": "FIND4",
+      "row": "FIND3",
       "why": "the same, with a limit too small to show interest"
     },
     {
       "kind": "asks",
       "tool": "report",
       "check": "1. What binds: the test and the year that set each suggestion",
-      "row": "FIND5",
+      "row": "FIND2",
       "why": "a sales target doubled to mend the DSCR of a part first year (6 months of sales)"
     },
     {
