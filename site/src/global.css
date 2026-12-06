@@ -1278,7 +1278,7 @@ body:has([data-across]) [data-sky] { display: none; }
 .ans-why { display: grid; gap: 2.25rem; margin-top: 1.6rem; }
 .ans-why > div { container-type: inline-size; min-width: 0; }
 @media (min-width: 62rem) { .ans-why { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 3.5rem; } }
-.ans-h3, .ans-weigh-t { font-family: var(--font-heading); font-weight: 600; font-size: 1.375rem; line-height: 1.2; letter-spacing: -0.01em; color: var(--ink); margin: 0; }
+.ans-h3, .ans-weigh-t { font-family: var(--font-heading); font-weight: 600; font-size: 1.125rem; line-height: 1.2; letter-spacing: -0.01em; color: var(--ink); margin: 0; }
 .ans-h3 + p { margin: 0.25rem 0 0; font-size: 0.9375rem; color: var(--ink-muted); }
 .ans-weigh { margin: 0; }
 .ans-weigh-box { position: relative; display: grid; gap: 0.9rem; margin-top: 1rem; padding-bottom: 0.2rem; }
