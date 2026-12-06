@@ -4,7 +4,7 @@
  * of bars, and tables whose rows continue on the next page with their header, and whose columns split into further
  * tables when there are too many for the width. Pure: drawing operators in memory, no DOM.
  */
-import { limitScale, noteOf, type Block, type Chart, type Cover, type Doc, type Drawing, type Limits, type Part, type Row, type Table, type Test } from './doc';
+import { limitScale, noteOf, type Block, type Chart, type Cover, type Doc, type Drawing, type Limits, type Part, type Row, type Table, type Test, type TierDrawing, tierScale } from './doc';
 import { levelShare } from '../worked/level-scale';
 import { glyphs, textWidth, wrap, type Font } from './face';
 
@@ -246,6 +246,9 @@ function block(L: Layout, b: Block, next: Block | undefined, entries: string[]) 
       return;
     case 'drawing':
       drawing(L, b, entries);
+      return;
+    case 'tiers':
+      tierDrawing(L, b.tiers);
       return;
     case 'chart':
       if (b.chart.kind === 'level') levelChart(L, b.chart);
@@ -622,6 +625,53 @@ function limits(L: Layout, l: Limits) {
     L.y -= 14;
   }
   L.y -= 4;
+}
+
+// ---- A tiered repayment drawn (UX-19.7) ----
+
+/**
+ * The tiers as blocks side by side on one scale from nought (doc.ts `TierDrawing`): width the instalments, height the EMI;
+ * a set tier filled navy, a worked one outlined; the surplus a marigold dashed line across its block. The EMI is written
+ * on each block's top, the tier and its instalments under it; a key under the drawing.
+ */
+function tierDrawing(L: Layout, d: TierDrawing) {
+  const H = 112, above = 15, below = 26, key = 18, gap = 1.5, sc = tierScale(d), n = d.rows.length;
+  L.y -= 10;
+  L.room(21 + above + H + below + key);
+  L.text(LEFT, L.y - 11, d.title, 'B', 11);
+  L.y -= 21;
+  const base = L.y - above - H;
+  d.rows.forEach((r, i) => {
+    const b = sc.blocks[i], x = LEFT + b.from * WIDTH + (i ? gap : 0), w = b.width * WIDTH - (i ? gap : 0) - (i < n - 1 ? gap : 0);
+    const h = Math.max(1, sc.height(r.emi) * H), mid = x + w / 2;
+    if (r.set) L.ops.push(`q ${NAVY} ${num(x)} ${num(base)} ${num(w)} ${num(h)} re f Q`);
+    else L.ops.push(`q 0.95 0.96 0.97 rg ${NAVY_LINE} 1.2 w ${num(x + 0.6)} ${num(base + 0.6)} ${num(Math.max(0.1, w - 1.2))} ${num(Math.max(0.1, h - 1.2))} re B Q`);
+    const fit = (t: string, font: 'B' | 'R', size: number) => (textWidth(t, font, size) <= w + 2 * gap ? size : Math.max(6, size * (w + 2 * gap) / textWidth(t, font, size)));
+    const emiSize = fit(r.emiText, 'B', 9.5);
+    // Over the block's top, or over the surplus line where that runs just above it, so the line never strikes the figure.
+    const sh = r.surplus === undefined ? 0 : sc.height(r.surplus) * H, lift = sh > h && sh - h < 14 ? sh : h;
+    L.text(mid - textWidth(r.emiText, 'B', emiSize) / 2, base + lift + 4, r.emiText, 'B', emiSize);
+    if (r.surplus !== undefined) {
+      const sy = base + sc.height(r.surplus) * H;
+      L.ops.push(`q ${MARIGOLD} 1.6 w [3 2] 0 d ${num(x)} ${num(sy)} m ${num(x + w)} ${num(sy)} l S Q`);
+    }
+    const ls = fit(r.label, 'B', 8.5), cs = fit(r.countText, 'R', 8);
+    L.text(mid - textWidth(r.label, 'B', ls) / 2, base - 11, r.label, 'B', ls);
+    L.text(mid - textWidth(r.countText, 'R', cs) / 2, base - 21, r.countText, 'R', cs, MUTED);
+  });
+  L.rule(LEFT, LEFT + WIDTH, base, 0.6, 0.35);
+  // The key: a filled swatch, an outlined one, a dashed line, each with its words.
+  let x = LEFT;
+  const ky = base - below - 9;
+  L.ops.push(`q ${NAVY} ${num(x)} ${num(ky - 1)} 9 8 re f Q`); x += 13;
+  L.text(x, ky, d.keys.set, 'R', 8, MUTED); x += textWidth(d.keys.set, 'R', 8) + 16;
+  L.ops.push(`q 0.95 0.96 0.97 rg ${NAVY_LINE} 1 w ${num(x + 0.5)} ${num(ky - 0.5)} 8 7 re B Q`); x += 13;
+  L.text(x, ky, d.keys.worked, 'R', 8, MUTED); x += textWidth(d.keys.worked, 'R', 8) + 16;
+  if (d.rows.some((r) => r.surplus !== undefined)) {
+    L.ops.push(`q ${MARIGOLD} 1.6 w [3 2] 0 d ${num(x)} ${num(ky + 3)} m ${num(x + 14)} ${num(ky + 3)} l S Q`); x += 18;
+    L.text(x, ky, d.keys.surplus, 'R', 8, MUTED);
+  }
+  L.y = base - below - key;
 }
 
 

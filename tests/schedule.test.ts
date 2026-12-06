@@ -54,6 +54,83 @@ describe('every kind against its worked case (exact, to the paisa)', () => {
     expect(r2(s.rows.find((x) => x.instalment === 25)!.paid)).toBe(47266.27);
     expect(r2(s.interest)).toBe(227195.22);
   });
+});
+
+/**
+ * Tiers set by the surplus (UX-19.2). The case, model-worked: ₹20,00,000 at 9% a year, 120 monthly instalments, no holiday;
+ * tiers of 36, 36 and 48 instalments, the most each can give to the EMI (its surplus) ₹18,000, ₹25,000 and ₹32,000.
+ * Worked apart from the engine by a separate TypeScript script, from the plan alone: each block of level instalments an
+ * annuity, a(m) = (1 − 1.0075^−m) ÷ 0.0075, discounted to the start by 1.0075^−(instalments before it); then a plain month
+ * by month balance with each month's interest to the nearest rupee and the last instalment taking what is left.
+ * - First tier set at ₹15,000: k = (20,00,000 − 15,000 × PV₁) ÷ (25,000 × PV₂ + 32,000 × PV₃) = 1.13071; tier 2
+ *   28,267.76 and tier 3 36,182.74 exact; rounded up, 28,268 and ⌈28,268 × 32,000 ÷ 25,000⌉ = 36,184; interest 12,94,392,
+ *   the last instalment 36,096; exact interest 12,94,410.97. Above the surplus by 3,268 and 4,184.
+ *   At the whole surplus (15,000, 25,000, 32,000) the balance left: 20,00,000 × 1.0075¹²⁰ − Σ payment × 1.0075^(120 − j)
+ *   = 4,33,085.74 exact, 4,33,083 month by month rounded. The largest loan they repay: 15,000 × PV₁ + 25,000 × PV₂ +
+ *   32,000 × PV₃ = 18,23,328.17 (18,23,328 to the rupee).
+ * - The same at ₹15,00,000: k = 0.76079; 19,020 and 24,346, interest 8,93,262, the last 24,280: within the surplus.
+ * - Last tier set at ₹30,000: k = 1.11078; 19,995 and ⌈19,995 × 25,000 ÷ 18,000⌉ = 27,771; interest 11,59,428, the last
+ *   29,852; above by 1,995 and 2,771; at the whole surplus 3,16,855 left (3,16,865.11 exact), the largest 18,70,738.90.
+ * - Every tier but the last set, 15,000 and 25,000: the last 39,529.21 exact, 39,530 rounded, interest 13,37,392, the
+ *   last 39,482, above 32,000 by 7,530; the payments at the surplus are case one's, so the same 4,33,083 and 18,23,328.
+ * - Tier 1 at ₹50,000 alone repays 15,72,340.26: a ₹15,00,000 loan leaves the others nothing to share.
+ */
+describe('tiers set by the surplus (UX-19.2)', () => {
+  const T: Plan = { amount: 2000000, ratePct: 9, tenureMonths: 120, holidayMonths: 0, every: 1, kind: 'tiered', exact: false };
+  const tiers = (a?: number, b?: number, c?: number) => [{ count: 36, instalment: a, surplus: 18000 }, { count: 36, instalment: b, surplus: 25000 }, { count: 48, instalment: c, surplus: 32000 }];
+  const emis = (s: Schedule) => s.tiers!.map((t) => t.instalment);
+  const overs = (s: Schedule) => s.tiers!.map((t) => t.over);
+  it('the first set: the others the same share of their surplus, above it, and what the surplus repays', () => {
+    const s = run({ ...T, tierSet: 'first', tiers: tiers(15000) });
+    expect(emis(s)).toEqual([15000, 28268, 36184]);
+    expect(s.tiers!.map((t) => t.set)).toEqual([true, false, false]);
+    expect(s.interest).toBe(1294392);
+    expect(s.last).toBe(36096);
+    expect(overs(s)).toEqual([undefined, 3268, 4184]);
+    expect(s.shortfall).toEqual({ left: 433083, largest: 1823328 });
+  });
+  it('exact, to the paisa', () => {
+    const s = run({ ...T, exact: true, tierSet: 'first', tiers: tiers(15000) });
+    expect(emis(s).map(r2)).toEqual([15000, 28267.76, 36182.74]);
+    expect(r2(s.interest)).toBe(1294410.97);
+    expect(r2(s.shortfall!.left)).toBe(433085.74);
+    expect(s.shortfall!.largest).toBeCloseTo(1823328.17, 1);
+  });
+  it('within the surplus: no shortfall, each worked tier the same share', () => {
+    const s = run({ ...T, amount: 1500000, tierSet: 'first', tiers: tiers(15000) });
+    expect(emis(s)).toEqual([15000, 19020, 24346]);
+    expect(s.interest).toBe(893262);
+    expect(s.last).toBe(24280);
+    expect(overs(s)).toEqual([undefined, undefined, undefined]);
+    expect(s.shortfall).toBeUndefined();
+  });
+  it('the last set', () => {
+    const s = run({ ...T, tierSet: 'last', tiers: tiers(undefined, undefined, 30000) });
+    expect(emis(s)).toEqual([19995, 27771, 30000]);
+    expect(s.interest).toBe(1159428);
+    expect(s.last).toBe(29852);
+    expect(overs(s)).toEqual([1995, 2771, undefined]);
+    expect(s.shortfall!.left).toBe(316855);
+    expect(s.shortfall!.largest).toBe(1870738);
+  });
+  it('every tier but the last set: the surplus only checks', () => {
+    const s = run({ ...T, tierSet: 'every', tiers: tiers(15000, 25000) });
+    expect(emis(s)).toEqual([15000, 25000, 39530]);
+    expect(s.interest).toBe(1337392);
+    expect(s.last).toBe(39482);
+    expect(overs(s)).toEqual([undefined, undefined, 7530]);
+    expect(s.shortfall).toEqual({ left: 433083, largest: 1823328 });
+  });
+  it('asks what it needs, never takes a surplus as nil', () => {
+    expect(repaymentSchedule({ ...T, tierSet: 'none' as never, tiers: tiers(15000) })).toEqual({ needs: ['tierSet'] });
+    expect(repaymentSchedule({ ...T, tierSet: 'first', tiers: [{ count: 36, instalment: 15000 }, { count: 36 }, { count: 48, surplus: 32000 }] })).toEqual({ needs: ['tierSurplus'] });
+    expect(repaymentSchedule({ ...T, tierSet: 'last', tiers: tiers(15000) })).toEqual({ needs: ['tierAmount'] });
+    expect(repaymentSchedule({ ...T, tierSet: 'every', tiers: [{ count: 36, instalment: 15000, surplus: 0 }, { count: 36, instalment: 25000 }, { count: 48 }] })).toEqual({ needs: ['tierSurplus'] });
+    expect(repaymentSchedule({ ...T, amount: 1500000, tierSet: 'first', tiers: tiers(50000) })).toEqual({ needs: ['tierOver'] });
+  });
+});
+
+describe('every kind against its worked case, continued', () => {
   it('staggered: 20%, 30%, 50% a year, quarterly at 12%: ₹2,31,000 interest', () => {
     // 3% of (10 + 9.5 + 9 + 8.5) + (8 + 7.25 + 6.5 + 5.75) + (5 + 3.75 + 2.5 + 1.25) lakh = 3% of 77 lakh.
     const s = run({ ...L10, tenureMonths: 36, every: 3, kind: 'staggered', shares: [20, 30, 50] });
@@ -207,5 +284,23 @@ describe('every kind holds to its second computation over random plans', () => {
       if (!isSchedule(s)) throw new Error(`${JSON.stringify(p)} needs ${s.needs}`);
       expect([JSON.stringify(p), checkSchedule(p, s)]).toEqual([JSON.stringify(p), []]);
     }
+  });
+  it('300 tiered plans set by the surplus, their shortfall too', () => {
+    let seen = 0;
+    for (let t = 0; t < 300; t++) {
+      const every = pick([1, 1, 3, 6] as const), T = 2 + Math.floor(rnd() * 3), H = pick([0, 0, 3, 6]);
+      const counts = Array.from({ length: T }, () => 1 + Math.floor(rnd() * 24)), n = counts.reduce((a, x) => a + x, 0);
+      const amount = Math.round(100000 + rnd() * 9900000), ratePct = pick([0, 7.5, 9.25, 12, 18]), set = pick(['every', 'first', 'last'] as const);
+      const emi = (amount * (ratePct ? (ratePct * every) / 1200 / (1 - Math.pow(1 + (ratePct * every) / 1200, -n)) : 1 / n));
+      const p: Plan = { amount, ratePct, every, tenureMonths: H + n * every, holidayMonths: H, kind: 'tiered', exact: rnd() < 0.5, tierSet: set,
+        ...(H ? { holidayInterest: pick(['paid', 'added'] as const) } : {}),
+        tiers: counts.map((count, i) => ({ count, surplus: Math.round(emi * (0.6 + rnd() * 0.9)),
+          ...((set === 'every' ? i < T - 1 : set === 'first' ? i === 0 : i === T - 1) ? { instalment: Math.round(emi * (0.3 + rnd() * 0.6)) } : {}) })) };
+      const s = repaymentSchedule(p);
+      if (!isSchedule(s)) { expect(s.needs).toEqual(['tierOver']); continue; }
+      if (s.shortfall) seen++;
+      expect([JSON.stringify(p), checkSchedule(p, s)]).toEqual([JSON.stringify(p), []]);
+    }
+    expect(seen).toBeGreaterThan(20);
   });
 });

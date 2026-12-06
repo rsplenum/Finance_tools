@@ -4,7 +4,7 @@
  * header and footer on every page with its number, and each part from a new page. Word letters are not limited to
  * Latin. A stored zip (zip.ts); no library. Pure: bytes in memory, no DOM.
  */
-import { plainOf, type Block, type Chart, type Cover, type Doc, type Row, type Table } from './doc';
+import { plainOf, tierScale, type Block, type Chart, type Cover, type Doc, type Row, type Table, type TierDrawing } from './doc';
 import { WIDTH, measure, sectionPages } from './layout';
 import { CHART_REL, CHART_TYPE, CHART_URI, chartSize, chartXml, emu, tightLine } from './chart';
 import { zip } from './zip';
@@ -127,6 +127,52 @@ function chart(c: Chart, k: number): string {
     + '</wp:inline></w:drawing></w:r></w:p>' + (tight ? para(run(tight, { size: 16, color: MUTED }), { after: 120 }) : spacer(120));
 }
 
+/**
+ * The tiers drawn to scale in Word (UX-19.7), as the PDF draws them: a table whose columns are as wide as each tier's
+ * instalments (a thin empty column between) and whose rows are the bands between the EMIs and surpluses, each exactly as
+ * tall as its share of the tallest; a set tier's cells filled navy, a worked one's outlined, the surplus a dashed amber
+ * edge. The EMIs head the columns, the tiers and their instalments sit under the base line, and the key follows.
+ */
+function tierTable(d: TierDrawing): string {
+  const H = 2000, GAP = 50, MIN = tw(46), n = d.rows.length, sc = tierScale(d), at = (v: number) => Math.round(sc.height(v) * H);
+  const room = TEXT_W - GAP * (n - 1), raw = d.rows.map((r, i) => sc.blocks[i].width * room), small = raw.map((w) => w < MIN);
+  const left = room - MIN * small.filter(Boolean).length, rest = raw.reduce((a, w, i) => a + (small[i] ? 0 : w), 0) || 1;
+  const widths = raw.map((w, i) => Math.round(small[i] ? MIN : (w * left) / rest));
+  const cols = widths.flatMap((w, i) => (i ? [GAP, w] : [w]));
+  const emi = d.rows.map((r) => at(r.emi)), sur = d.rows.map((r) => (r.surplus === undefined ? undefined : at(r.surplus)));
+  const levels = [...new Set([H, ...emi, ...sur.filter((x): x is number => x !== undefined), 0])].sort((a, b) => b - a);
+  const tiny = '<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="20" w:lineRule="exact"/><w:rPr><w:sz w:val="2"/><w:szCs w:val="2"/></w:rPr></w:pPr></w:p>';
+  const centred = (runs: string) => `<w:p><w:pPr><w:keepNext/><w:spacing w:before="0" w:after="0"/><w:jc w:val="center"/></w:pPr>${runs}</w:p>`;
+  const side = (s: string, spec: string) => `<w:${s} ${spec}/>`;
+  const tc = (width: number, content: string, edges: { top?: string; left?: string; bottom?: string; right?: string }, fill?: string) => {
+    const b = (['top', 'left', 'bottom', 'right'] as const).filter((k) => edges[k]).map((k) => side(k, edges[k] as string)).join('');
+    return `<w:tc><w:tcPr><w:tcW w:w="${width}" w:type="dxa"/>${b ? `<w:tcBorders>${b}</w:tcBorders>` : ''}${fill ? `<w:shd w:val="clear" w:color="auto" w:fill="${fill}"/>` : ''}<w:vAlign w:val="bottom"/></w:tcPr>${content}</w:tc>`;
+  };
+  const tr = (cells: string, h?: number) => `<w:tr><w:trPr><w:cantSplit/>${h ? `<w:trHeight w:val="${h}" w:hRule="exact"/>` : ''}</w:trPr>${cells}</w:tr>`;
+  const line = `w:val="single" w:sz="12" w:space="0" w:color="${NAVY}"`, base = `w:val="single" w:sz="8" w:space="0" w:color="${NAVY}"`;
+  const dash = 'w:val="dashed" w:sz="12" w:space="0" w:color="D99E33"';
+  const row = (each: (i: number) => string, gap: () => string, h?: number) => tr(d.rows.map((_, i) => (i ? gap() : '') + each(i)).join(''), h);
+  const out: string[] = [row((i) => tc(widths[i], centred(run(d.rows[i].emiText, { bold: true, size: 16 })), {}), () => tc(GAP, tiny, {}))];
+  levels.slice(0, -1).forEach((hi, k) => {
+    const lo = levels[k + 1], last = lo === 0;
+    out.push(row((i) => {
+      const r = d.rows[i], inside = hi <= emi[i], edges: { top?: string; left?: string; bottom?: string; right?: string } = {};
+      if (sur[i] === hi) edges.top = dash;
+      else if (emi[i] === hi) edges.top = line;
+      if (inside && !r.set) { edges.left = line; edges.right = line; }
+      if (last) edges.bottom = base;
+      return tc(widths[i], tiny, edges, inside ? (r.set ? NAVY : 'F3F4F6') : undefined);
+    }, () => tc(GAP, tiny, last ? { bottom: base } : {}), hi - lo));
+  });
+  out.push(row((i) => tc(widths[i], centred(run(d.rows[i].label, { bold: true, size: 16 })) + centred(run(d.rows[i].countText, { size: 15, color: MUTED })), {}), () => tc(GAP, tiny, {})));
+  const tbl = `<w:tbl><w:tblPr><w:tblW w:w="${cols.reduce((a, x) => a + x, 0)}" w:type="dxa"/><w:tblLayout w:type="fixed"/>`
+    + '<w:tblCellMar><w:left w:w="0" w:type="dxa"/><w:right w:w="0" w:type="dxa"/></w:tblCellMar></w:tblPr>'
+    + `<w:tblGrid>${cols.map((x) => `<w:gridCol w:w="${x}"/>`).join('')}</w:tblGrid>${out.join('')}</w:tbl>`;
+  const key = run('■ ', { color: NAVY }) + run(`${d.keys.set}     `, { size: 16, color: MUTED }) + run('□ ', { color: NAVY }) + run(`${d.keys.worked}`, { size: 16, color: MUTED })
+    + (sur.some((x) => x !== undefined) ? run('     - - - ', { bold: true, color: 'D99E33' }) + run(d.keys.surplus, { size: 16, color: MUTED }) : '');
+  return para(run(d.title, { bold: true, size: 22 }), { keepNext: true, before: 200, after: 80 }) + tbl + para(key, { before: 80, after: 160 });
+}
+
 /** One block; `newPage` for the first block of every part after the first; `entries`, the contents' lines; `charts`, the charts so far. */
 function block(b: Block, newPage: boolean, entries: [string, number][], charts: Chart[]): string {
   switch (b.kind) {
@@ -174,6 +220,8 @@ function block(b: Block, newPage: boolean, entries: [string, number][], charts: 
         + figuresTable(b.table) + spacer(80);
     case 'chart':
       return chart(b.chart, charts.push(b.chart) - 1);
+    case 'tiers':
+      return tierTable(b.tiers);
     case 'signature':
       // Kept together on one page, with room to sign above "Authorised signatory".
       return b.lines.map((l, i) => para(run(l), { keepNext: i < b.lines.length - 1, before: i === 0 ? 480 : i === 2 ? 480 : 120, after: 0 })).join('');
