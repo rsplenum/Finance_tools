@@ -488,7 +488,9 @@ export const openHow = () => { const d = document.getElementById('how'); if (d i
 /** The answer bar (D-UX-84) under 1024 px, from load on every tool (UX8, review finding 13); from 1024 px the answer panel
  * stands beside the questions, so the bar keeps only its words for a screen reader, and its arrow goes. */
 export const BAR = 'sticky bottom-0 z-10 -mx-4 mt-10 flex items-center gap-2 border-t border-line bg-canvas px-4 sm:-mx-8 sm:px-8 lg:sr-only';
-export const BAR_ARROW = 'inline-flex size-11 shrink-0 items-center justify-center rounded-full text-ink hover:bg-surface lg:hidden';
+/** The bar from 1024 px while the answer is out of view: fixed to the window's foot, so it never changes the page's height. */
+export const BAR_OUT = 'lg:fixed lg:inset-x-0 lg:bottom-0 lg:z-30 lg:mx-0 lg:mt-0 lg:px-14';
+export const BAR_ARROW ='inline-flex size-11 shrink-0 items-center justify-center rounded-full text-ink hover:bg-surface lg:hidden';
 
 /** Where the answer is from what is in view (UX9, UX8's critic): the bar's arrow points to it, and from 1024 px the bar
  * shows while the answer panel is out of view (the forms and the CMA's full-width years under it), its words alone while
@@ -520,7 +522,9 @@ export function useAnswerPlace(id: string) {
  * ready (`onSee`) it folds the questions too, the one way to the answer from anywhere in them. */
 export function AnswerBar(p: { to: string; testid: string; text: string; onSee?: () => void }) {
   const place = useAnswerPlace(p.to), out = place !== 'in';
-  return <div class={`${out ? BAR.replace(' lg:sr-only', '') : BAR} lg:col-span-2`}>
+  // From 1024 px the bar shows over the window's foot, out of the page's flow (UX-20.14): in the flow, showing it made the
+  // questions taller, which pinned the answer again, which hid it, every scroll event at the page's end: the page flickered.
+  return <div class={`${out ? `${BAR.replace(' lg:sr-only', '')} ${BAR_OUT}` : BAR} lg:col-span-2`}>
     <p data-testid={p.testid} data-answer-echo aria-live="polite" class="flex-1 py-2 text-sm font-medium text-ink">{p.text}</p>
     <a href={`#${p.to}`} data-testid={`${p.testid}-see`} aria-label={SEE} onClick={seeOr(p.onSee)} class={`${BAR_ARROW} ${out ? '' : 'pointer-events-none opacity-0 focus-visible:opacity-100'}`}><span aria-hidden="true">{place === 'above' ? '↑' : '↓'}</span></a>
   </div>;

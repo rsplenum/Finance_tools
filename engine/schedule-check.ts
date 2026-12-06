@@ -4,7 +4,7 @@
  * schedule keeps (all paid and prepaid = the loan + all interest; the balance ends at nothing). Rounded figures are held
  * to the exact ones within what rounding can move. Pure, no DOM.
  */
-import { count, isSchedule, rateAt, repaymentSchedule, type Plan, type Run, type Schedule, type Tier } from './schedule';
+import { count, isSchedule, rateAt, repaymentSchedule, tierBasis, tierTyped, type Plan, type Run, type Schedule, type Tier } from './schedule';
 
 /** a(m): the present value of 1 a period for m periods at q (closed form). */
 const ann = (q: number, m: number) => (q === 0 ? m : (1 - Math.pow(1 + q, -m)) / q);
@@ -17,8 +17,9 @@ const ann = (q: number, m: number) => (q === 0 ? m : (1 - Math.pow(1 + q, -m)) /
  */
 export function tierBlocks(p: Plan, base: number, q: number) {
   const tiers = p.tiers as Tier[], T = tiers.length, set = p.tierSet ?? 'every', v = 1 / (1 + q), N = tiers.reduce((a, x) => a + x.count, 0);
-  const isSet = (i: number) => (set === 'first' ? i === 0 : set === 'last' ? i === T - 1 : i !== T - 1);
-  const per = (i: number) => (set === 'every' ? 1 : (tiers[i].surplus as number));
+  // Which tiers are set, and what a worked one follows, are the plan's reading (engine/schedule.ts), not its maths.
+  const isSet = (i: number) => tierTyped(set, i, T, tiers[i]);
+  const per = (i: number) => tierBasis(p, i);
   let c = 0;
   const pvOne = tiers.map((x) => { const f = Math.pow(v, c) * ann(q, x.count); c += x.count; return f; });
   const E = (p.endLump ?? 0) * Math.pow(v, N);
@@ -132,9 +133,9 @@ function checkTiers(p: Plan, s: Schedule, c: ReturnType<typeof closedForm>): str
   // Rounding up: the level by a rupee, then each worked tier its weight × that rupee and a rupee more; interest rounded to
   // the rupee moves the balance the instalments repay by up to half a rupee a month, grown at the rate.
   const room = (w: number) => (p.exact ? 1e-4 : 2 + w * 2 + (s.rows.length * 0.5 * Math.pow(1 + q, n)) / Math.max(1, n));
-  const ref = tiers.find((_, i) => !tierBlocks(p, c.base, q).isSet(i))?.surplus;
+  const ref = tiers.findIndex((_, i) => !tierBlocks(p, c.base, q).isSet(i));
   lines.forEach((t, i) => {
-    const w = ref && (p.tierSet ?? 'every') !== 'every' ? (tiers[i].surplus as number) / ref : 1;
+    const w = ref >= 0 ? tierBasis(p, i) / tierBasis(p, ref) : 1;
     if (!near(t.instalment, emis[i], t.set ? 1e-9 : room(w))) out.push(`tier ${i + 1}'s EMI ${t.instalment} differs from its closed form ${emis[i]}`);
     const s0 = tiers[i].surplus;
     if (s0 !== undefined) {
@@ -159,4 +160,17 @@ function checkTiers(p: Plan, s: Schedule, c: ReturnType<typeof closedForm>): str
     if (!near(f.largest, largest, bigRoom)) out.push(`the largest loan the surplus repays, ${f.largest}, differs from its closed form ${largest}`);
   }
   return out;
+}
+
+/**
+ * The largest loan a tiered plan's payments repay (`tierLargest`, UX-20.13), worked a second way: the payments' present
+ * value at the rate, brought back through the holiday (interest added grows the base). Empty when it agrees.
+ */
+export function checkLargest(p: Plan, amount: number, pay: number[]): string[] {
+  if (!(amount > 0)) return [];
+  const c = closedForm(p), q = ((p.ratePct as number) * (p.every as number)) / 1200;
+  const largest = tierBlocks(p, c.base, q).pv(pay) / (c.base / amount);
+  // Interest rounded to the rupee each month moves what the payments repay by up to half a rupee a month.
+  const room = p.exact ? 0.02 + largest * 1e-9 : 2 + (p.tenureMonths as number) * 0.5;
+  return near(amount, largest, room) ? [] : [`the largest loan the tiers repay, ${amount}, differs from its closed form ${largest}`];
 }

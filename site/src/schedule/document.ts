@@ -39,7 +39,7 @@ export function scheduleDoc(a: Answer | undefined, today: string): Doc | undefin
   if (!a || a.blocked.length) return undefined;
   const { s, plan } = a, exact = Boolean(plan.exact), every = EVERY_WORD[plan.every as 1];
   const facts: [string, string][] = [
-    ['Loan', `₹${inr(plan.amount as number)}`], ['Rate of interest', `${plan.ratePct}% a year`],
+    ['Loan', `₹${inr(plan.amount as number)}${a.largest !== undefined ? ', the largest the tiers repay' : ''}`], ['Rate of interest', `${plan.ratePct}% a year`],
     ['Whole tenure', `${plan.tenureMonths} months, the holiday inside it`],
     ['Holiday', plan.holidayMonths ? `${plan.holidayMonths} months, its interest ${plan.holidayInterest === 'added' ? 'added to the loan' : 'paid each month'}` : 'None'],
     ['How repaid', `${KIND_WORDS[a.kind].label}, an instalment every ${every}${plan.interestMonthly && every !== 'month' && !isLevel(a.kind) ? ', interest paid every month' : ''}`],
