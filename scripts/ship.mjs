@@ -70,7 +70,7 @@ export function ship({ cwd = ROOT, message, failed = false, site = false, verify
   const git = gitIn(cwd);
   const branch = git('rev-parse', '--abbrev-ref', 'HEAD').stdout.trim();
   if (!branch || branch === 'HEAD') return { code: 1, out: 'ship: not on a branch; check out the row\'s branch first' };
-  if (/^(main|master)$/.test(branch)) return { code: 1, out: `ship: never from ${branch}; make the row's branch first (Rahul says "merge")` };
+  if (/^(main|master)$/.test(branch)) return { code: 1, out: `ship: never from ${branch}; make the row's branch first (the PR merges when CI is green, D-TECH-137)` };
 
   const v = verify();
   const said = lines(`${v.stdout}${v.stderr}`.replace(/\x1b\[[0-9;]*m/g, ''));
