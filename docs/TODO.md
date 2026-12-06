@@ -8,7 +8,6 @@ How a row runs (KEEP1, 05-12-2026): `npm run preflight -- <files>` before the fi
 
 | Row | What Rahul gets | Size, effort, model | Plan file; skills |
 |---|---|---|---|
-| DRAW3 | The CMA and the projections take drawings out too: one rule (D-POL-56) | S, high, Opus | `docs/rows/SIM.md` DRAW; money-maths-checks, loan-cash-model |
 | ELIG9 | The pension loan: the ninth loan in eligibility (D-POL-55); and eligibility says "no income to count", not "waits for income" (was PROVE3; same files, D-TECH-138) | M, high, Opus | `docs/rows/ELIG2.md` "The pension loan", D-POL-55; `docs/rows/SIM.md` SIM21 point 3; money-maths-checks, loan-cash-model |
 | LOGS1 | A year of sign-in and security logs with the IP, sealed; privacy page and terms say so (D-BIZ-44) | S, high, Opus | `docs/rows/SUBS1.md` SUBS7, D-BIZ-44 |
 | CAST2 | The DSCR and CMA papers add up as printed; the report's sentences read the cast | S to M, high, Opus | `docs/rows/SIM.md` CAST's "Built" and row CAST2; money-maths-checks |
@@ -55,7 +54,7 @@ HERO2b (the home moved on, HOME1). PRO2's client list and branding (built in SUB
 Each is a line in `docs/DECISIONS.md`; the rows that waited on them go ahead.
 1. Logs: one year of sign-in and security logs, with the IP address, sealed; the privacy page says so; the terms get an accounts clause (D-BIZ-44). New row **LOGS1**, S.
 2. The pension loan: guaranteed pension only; exit age, tenure and rate asked; room after tax, EMIs and the take-home (40% below ₹15 lakh a year, ₹50,000 a month above, or his own) (D-POL-55). New row **ELIG9**, S to M.
-3. Drawings come out in every tool (D-POL-56): DRAW2 done (05-12-2026), and the CMA and projections in **DRAW3**, S.
+3. Drawings come out in every tool (D-POL-56): DRAW2 done (05-12-2026), and the CMA and projections in DRAW3 (06-12-2026): every borrower's drawings or dividend come out (D-POL-59, Rahul to confirm).
 4. Interest cover after depreciation; prices and costs both flat, 5% cost rise as a stress (D-POL-57): CONV2 goes ahead.
 5. Moving up a report level costs the difference, within 30 days (D-BIZ-45): with SUBS8.
 6. The simulator: the answer free, the depth paid (D-BIZ-46).

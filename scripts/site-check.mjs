@@ -3138,18 +3138,18 @@ if (touched('/cma/')) {
     const got = await page.getByTestId('cma-form3').locator('tr', { has: page.locator('th', { hasText: label }) }).first().locator('td').allTextContents();
     if (got.at(-1) !== '2,96,80,000') v(`the CMA Form III "${label}" ends ${JSON.stringify(got.at(-1))}, want 2,96,80,000`);
   }
-  // TWIN3: the DSCR year by year is the strip the DSCR and the report draw. It opens on the projection, 54 ÷ 9 = 6.00
+  // TWIN3: the DSCR year by year is the strip the DSCR and the report draw. It opens on the projection, (54 − 26) ÷ 9 = 3.11 (DRAW3: after the drawings)
   // (tests/cma.test.ts by hand); each tile carries its year's DSCR, and 2023-24, with no year before it, is left out.
   const dscrTiles = await page.locator('[data-testid="cma-dscr-year-wheel"] [data-key]').evaluateAll((xs) => xs.map((x) => `${x.dataset.key} ${x.querySelector('.figure')?.textContent}`));
-  if (dscrTiles.join() !== 'a2 3.91,a3 4.69,est 5.65,proj 6.00') v(`case K's DSCR tiles read ${JSON.stringify(dscrTiles)}, want a2 3.91, a3 4.69, est 5.65, proj 6.00`);
+  if (dscrTiles.join() !== 'a2 2.24,a3 2.58,est 2.90,proj 3.11') v(`case K's DSCR tiles read ${JSON.stringify(dscrTiles)}, want a2 2.24, a3 2.58, est 2.90, proj 3.11`);
   if (!(await page.getByTestId('cma-dscr-card-proj').isVisible())) v('case K\'s DSCR year by year does not open on the projection');
   await page.getByTestId('cma-dscr-year-est').click();
-  await expectFigures(page, v, page.getByTestId('cma-dscr-card-est').locator('[data-line="dscr"]'), '5.65', 'case K\'s DSCR in 2026-27, on its card');
+  await expectFigures(page, v, page.getByTestId('cma-dscr-card-est').locator('[data-line="dscr"]'), '2.90', 'case K\'s DSCR in 2026-27, on its card');
   await expectFigures(page, v, page.getByTestId('cma-dscr-card-est').locator('dd[data-line="service"]'), '8,00,000', 'case K\'s debt service in 2026-27: 2 L of interest and the 6 L due a year before');
   // MV4 (D-UX-56): case K is fresh and meets every level in its worse year; the room is how far its sales can fall.
   const misses = await page.locator('[data-testid^="cma-check-"]', { hasText: 'Misses:' }).count();
   if (misses || await page.getByTestId('cma-misses').count()) v(`the CMA example misses ${misses} of the default benchmark ratios, want none`);
-  await expectFigures(page, v, 'cma-check-dscrAverage', '… meets … 5.84 … 2026-27 … 2027-28 …', 'case K\'s average DSCR');
+  await expectFigures(page, v, 'cma-check-dscrAverage', '… meets … 3.01 … 2026-27 … 2027-28 …', 'case K\'s average DSCR');
   // RATIOS fix 4: the ratios block leads with the seven read against a level, its other nine under one closed fold; the
   // audited years stand for the trend, muted and not judged, so the count names the first year read (2026-27).
   await expectFigures(page, v, 'cma-ratio-years-count', 'meets 2026-27', 'RATIOS: case K\'s ratios, every one met from the first year read');
@@ -3288,7 +3288,7 @@ if (touched('/cma/')) {
 }
 
 // Make it viable on the CMA (MV4, D-UX-56): fictional case M worked by hand in tests/cma-plan.test.ts, a fresh limit with
-// no collateral. It misses five levels; the plan counts the promoters' loans, raises 2027-28's sales 5.2% to 2,52,48,000
+// no collateral. It misses six levels (DRAW3: both DSCRs after drawings); the plan counts the promoters' loans, raises 2027-28's sales 11.2% to 2,66,88,000
 // and asks collateral of 3,11,112, still short on the current ratio; with the promoters' most at 10 L it brings 5,45,455
 // of capital instead of the collateral and meets every level. "Use this plan" writes the cells; Undo puts them back.
 if (touched('/cma/')) {
@@ -3305,11 +3305,11 @@ if (touched('/cma/')) {
   await page.locator('field=A fresh or enhanced limit…').check();
   await page.locator('#cma-more').evaluate((d) => d.open = true);
   await leave(page, 'field=Collateral’s market value (0 if none)', '0');
-  await expectFigures(page, v, 'cma-misses', '… misses … 5 … 8 …', 'case M fresh');
+  await expectFigures(page, v, 'cma-misses', '… misses … 6 … 8 …', 'case M fresh');
   await expectFigures(page, v, 'cma-short-currentRatio', '… short … 5,60,000 …', 'case M\'s current ratio');
   // RC-2: the red verdict leads to its way forward, Make it viable, opened with its plan at the top.
   await page.getByTestId('cma-to-viable').click();
-  await expectFigures(page, v, 'cma-plan-steps', '… 2,52,48,000 … 2027-28 … 2,40,00,000 … 5.2% … 3,11,112 …', 'case M\'s plan');
+  await expectFigures(page, v, 'cma-plan-steps', '… 2,66,88,000 … 2027-28 … 2,40,00,000 … 11.2% … 3,11,112 …', 'case M\'s plan');
   await expectFigures(page, v, 'cma-plan-verdict', 'misses', 'case M\'s plan without the promoters\' most');
   if (await page.getByTestId('cma-plan-use').count()) v('RC-2: a plan that still misses offers "Use this plan"');
   await leave(page, 'field=The most the promoters can bring as capital, if known', '10 L');
@@ -3317,7 +3317,7 @@ if (touched('/cma/')) {
   await expectFigures(page, v, 'cma-plan-verdict', 'meets', 'case M\'s plan with 10 L from the promoters');
   await layout(page, v, 'case M\'s plan, 390 px');
   await page.getByTestId('cma-plan-use').click();
-  await expectValue(page, v, 'field=Net sales (without GST), 2027-28', '2,52,48,000', 'case M\'s plan used');
+  await expectValue(page, v, 'field=Net sales (without GST), 2027-28', '2,66,88,000', 'case M\'s plan used');
   await expectValue(page, v, 'field=Capital, 2026-27', '25,45,455', 'case M\'s plan used');
   const marked = await page.locator('[data-changed="plan"]').count();
   if (!marked) v('the plan used marks no cell it changed');

@@ -198,7 +198,9 @@ function yearOf<I extends string, K extends string>(id: I, fy: string, kind: K, 
   const pbt = opPbt + f.otherIncome, netProfit = pbt - f.tax, t = totals(f, quasi);
   // The principal repaid: the year before's due within 12 months, or the figure a projection's schedule repaid (PROJ1b).
   const principal = before ? e.repaid ?? before.tlDue12 : undefined;
-  const available = netProfit + f.depreciation + f.tlInterest, service = principal !== undefined ? f.tlInterest + principal : undefined;
+  // DRAW3 (D-POL-56): the drawings or dividend typed leave the business, so they cannot repay the loan: the cash available
+  // is the net profit less them, with the depreciation and the term-loan interest added back; never the profit or the tax.
+  const available = netProfit - f.drawings + f.depreciation + f.tlInterest, service = principal !== undefined ? f.tlInterest + principal : undefined;
   const security = f.netBlock + f.stock + f.debtors + rsv, secured = f.termLoans + f.bankWc;
   // The year as a lender reads it (RATIOS): each ratio is worked once, in engine/ratio-set.ts. Interest cover on profit
   // before interest, depreciation and tax, as on the CMA's forms (D-UX-56); the days on the cost of sales, sales and

@@ -38,7 +38,9 @@ export function cmaCheck(years: F[], quasi: boolean, daysInYear: number, needPct
     const nwc = netWorth + termLiabilities - f.netBlock - f.nonCurrent;
     const cos = f.materials + f.otherDirect + f.depreciation, before = years[k - 1];
     const need = (f.sales * needPct) / 100, margin = (f.sales * marginPct) / 100;
-    const available = netProfit + f.depreciation + f.tlInterest, secured = outside - f.creditors - f.otherCl - (f.promoterLoans - promoterIn);
+    // The cash for the loan another way: the profit before interest, depreciation and tax, with the other income, less the
+    // working-capital interest, the tax and the drawings or dividend (DRAW3, D-POL-56), never adding anything back.
+    const available = pbdit + f.otherIncome - f.wcInterest - f.tax - f.drawings, secured = outside - f.creditors - f.otherCl - (f.promoterLoans - promoterIn);
     const security = assets - f.nonCurrent - f.cash - f.otherCa + rsv;
     // The tangible net worth: the owners' funds less any intangibles given; the principal: the year before's due, or the repaid given.
     const tnw = netWorth - (e.intangibles ?? 0), principal = before ? (e.repaid ?? before.tlDue12) : undefined;

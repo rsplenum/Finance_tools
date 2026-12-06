@@ -214,7 +214,8 @@ export function viewOf(r: Cma, quasi: boolean, s?: Pick<CmaState, 'loanCase' | '
     ],
   };
   // The DSCR year by year (TWIN3), the engine's figures as its sum adds up: cash available (A) is the net profit with the
-  // depreciation and the term-loan interest added back; debt service (B) the same interest and the principal, the year
+  // depreciation and the term-loan interest added back, less the drawings or dividend (DRAW3, D-POL-56: a line only
+  // when a year has them); debt service (B) the same interest and the principal, the year
   // before's term-loan instalments due within 12 months. The first year given has no year before, so it is left out.
   const owed = ys.filter((y) => y.dscr !== undefined), d = rowsOf<CmaYear>(owed);
   const dscr: DscrView | undefined = owed.length ? {
@@ -222,6 +223,8 @@ export function viewOf(r: Cma, quasi: boolean, s?: Pick<CmaState, 'loanCase' | '
     keys: owed.map((y) => ({ key: y.id, fy: y.fy, kind: y.kind })),
     rows: [
       d.line(W.dscr.profit, (y) => y.netProfit), d.line(W.dscr.depreciation, (y) => y.f.depreciation), d.line(W.dscr.interestBack, (y) => y.f.tlInterest),
+      // DRAW3 (D-POL-56): as on the project report, the drawings come out after the add-backs; a "Less" line holds the rupees.
+      ...(owed.some((y) => y.f.drawings !== 0) ? [d.line(W.dscr.drawings, (y) => y.f.drawings)] : []),
       { ...d.line(W.dscr.available, (y) => y.available, 'total'), id: 'available' },
       d.line(W.dscr.principal, (y) => y.principal as number), d.line(W.dscr.interest, (y) => y.f.tlInterest),
       { ...d.line(W.dscr.service, (y) => y.service as number, 'total'), id: 'service' },

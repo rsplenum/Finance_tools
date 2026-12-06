@@ -27,7 +27,7 @@ export const W = {
   dscr: {
     title: 'Debt service coverage ratio (DSCR), year by year',
     sub: 'The first year given is left out: no balance sheet before it shows what fell due in it.',
-    profit: 'Net profit', depreciation: 'Add: depreciation', interestBack: 'Add: interest on term loans',
+    profit: 'Net profit', drawings: 'Less: drawings or dividend', depreciation: 'Add: depreciation', interestBack: 'Add: interest on term loans',
     available: 'Cash available (A)',
     principal: 'Principal: the instalments due within 12 months a year before',
     interest: 'Interest on term loans', service: 'Debt service (B)', ratio: 'DSCR (A ÷ B)',
