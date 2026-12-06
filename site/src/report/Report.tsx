@@ -266,16 +266,23 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
   const ownBlank = { ...EMPTY, mode: own.mode };
   // Only the borrower's own case is kept: nothing done in the example is written to the draft.
   useKept('report', own, setOwn, ownBlank, true, withoutPencil);
+  // The first screen was hidden before the first paint when answers are kept (project-report.astro), so it never shows for a
+  // moment before the page they lead to (Rahul, 06-12-2026); once the kept answers are read, it shows whenever it is asked for.
+  useEffect(() => { document.documentElement.removeAttribute('data-kept-report'); }, []);
   // For a client (SUBS2): the name, trade, place and who runs it, from the card, over the borrower's own case.
   const cf = useClientFor<ReportState>('report', own, setOwn, () => import('../clients/map-report').then((m) => m.toReport), () => ownBlank);
   const toMode = (m: Mode) => { if (!ex.on) saveMode(m); update((x) => withMode(x, m)); };
   // The first screen (UX-2.1): Simple or Professional before any question, as the DSCR, the estimate and the CMA open;
   // passed once a way is picked, the example is loaded or the borrower's own answers are kept on the device.
   const [started, setStarted] = useState(false);
+  // Back from the first question or the first step (Rahul, 06-12-2026: Simple had a way back to this choice, Professional
+  // none): the first screen again, the answers kept; picking a way carries on with them.
+  const [home, setHome] = useState(false);
+  useEffect(() => setHome(false), [own]);
   // Simple asks one question a screen (UX1c-report, ledger UX-3.1): the walk's place, while it is on; Professional keeps
   // its form, a step of boxes at a time.
   const [walking, setWalking] = useState<number>();
-  const enter = (m: Mode) => { toMode(m); if (m === 'simple') { setWalking(0); return; } setStarted(true); focusNext('#step-business-h'); };
+  const enter = (m: Mode) => { setHome(false); toMode(m); if (m === 'simple') { setWalking(0); return; } setStarted(true); focusNext('#step-business-h'); };
   // A box only expert mode has: switch to it, then focus the box.
   // Opens the step a box is in before the focus goes to it (set once the steps are drawn, below).
   const into = useRef<(el: Element) => void>(() => {});
@@ -389,7 +396,9 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
     if (to) into.current(to);
   };
   // The first screen (UX-2.1): Simple or Professional before any question, while nothing is kept or loaded.
-  const door = !ex.on && !started && !c.typed && !c.undoable;
+  const door = !ex.on && (home || (!started && !c.typed && !c.undoable));
+  const toDoor = (from: 'simple' | 'pro') => { setWalking(undefined); setHome(true);
+    afterDraw(() => { scrollTo({ top: 0 }); document.querySelector<HTMLElement>(`[data-testid="rep-door-${from}"]`)?.focus({ preventScroll: true }); }); };
   // The step last open comes back with the answers saved on this device.
   useEffect(() => { const t = savedStep(); if (t) flip(t, false); }, []);
   // The paper: the document the PDF is written from (document.ts), a draft until the figures are checked.
@@ -470,7 +479,7 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
     // The last answer leads to the answer itself, on the check, the write-up a step back (`docs/DESIGN.md`, the three moments).
     const done = () => { setWalking(undefined); setStarted(true); go('check'); };
     const next = () => (at < list.length - 1 ? setWalking(at + 1) : done());
-    const back = () => { if (at > 0) { setWalking(at - 1); return; } setWalking(undefined); };
+    const back = () => { if (at > 0) { setWalking(at - 1); return; } toDoor('simple'); };
     const answerIt = (t: string) => { const k = keptOf(w, t); if (w.set && k !== w.value.trim()) update((x) => w.set!(x, k)); next(); };
     const toStepOf = (id: StepId) => { const k = list.findIndex((x) => x.step === id); if (k >= 0) setWalking(k); else { setWalking(undefined); setStarted(true); go(id); } };
     const rows = answerRows(s);
@@ -543,7 +552,12 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
       </div>
     </section>;
   }
-  return <>{children}<ExampleScope c={caseIn(LIB, ex.id)} on={ex.on}>
+  // Back at the top left, where Simple's questions have it (Rahul, 06-12-2026: Simple had a way back to the first screen,
+  // Professional none): a step back, and from the first step the first screen, the answers kept.
+  const topBack = !ex.on && <button type="button" data-testid="rep-back-top" class="-mt-3 -mb-3 -ml-3 inline-flex min-h-11 items-center gap-1 rounded-full px-3 text-base font-medium text-link hover:bg-ink/6"
+    onClick={() => (back ? go(back[0]) : toDoor(simple ? 'simple' : 'pro'))}>
+    <svg aria-hidden="true" viewBox="0 0 16 16" class="size-4" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M10 3L5 8l5 5" /></svg>Back</button>;
+  return <>{topBack}{children}<ExampleScope c={caseIn(LIB, ex.id)} on={ex.on}>
   <div ref={root} data-builder data-at={step} class="builder" onClickCapture={linked}>
     <div class="builder-ask">
       {/* The two ways in, at the top of every step as in the other tools (UX-2.1), never after the questions. */}

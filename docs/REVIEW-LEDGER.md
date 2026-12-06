@@ -25,6 +25,13 @@ Every point of every review, one line each, so none is lost and none need be sai
 
 ## Every tool
 
+**UX-18 (06-12-2026), Rahul in chat with a phone recording: two points, fixed in place, no rows (Rahul: "Fix these two only. Don't create rows for them").**
+
+| # | Point | Answered | Skill |
+|---|---|---|---|
+| UX-18.1 | "As soon as you open the project report, it displays you the simple and professional choice and then immediately changes the screen"; and "in the simple mode, there is a back button … to take you back to the simple and professional choice screen … in the professional mode there is no back button" | Done: the first screen was drawn on the server, then the kept answers were read and the page swapped; a line in `project-report.astro` now reads the kept draft before the first paint and hides the first screen until `Report.tsx` has read them (0 frames of it at 390 and 1440 px). Professional now has Back at the top left, where Simple's questions have it, on every step: a step back, and from the first step the first screen; the answers stay and picking a way carries on with them. Not a choice made before: the first step simply had no step before it. The first take put this Back in the bar at the foot, beside Next; Rahul's second recording ("Nothing is fixed") looked for it at the top left, where Simple has it, so it moved there. Reaches: only the report has this first screen (the DSCR, estimate and CMA open on their own first questions) | flow |
+| UX-18.2 | Home, desktop only: hovering the headline, "the transition of text from light to dark … is in discrete time. It should be in continuous time" | Done: the words already eased over 0.6 s, but the pointed phrase's line flipped marigold to ink in one frame and the other phrases' objects greyed in one frame. The line is now a registered colour that eases, the objects' grey eases on their room, and leaving a phrase waits 120 ms so passing to the next one never flashes every phrase back (`home.css`, `clock.ts`). Both headlines (hero and night) share it | flow |
+
 **UX-17 (05-12-2026), Rahul in chat, on UX-16's answer (#384): one point. Row HOME1, "Rahul's review 7". **Again**: UX-16 (the same two recordings). Why it came back: UX-16 compared the two part by part (rows, labels, the opened tile) and never measured them for size. Measured now, both recordings 1536 px wide: the reference's sentence is about 40 px in a column 860 px wide (56% of the screen), its objects twice the words' height; ours was about 88 px across 1420 px (92%), the tiles edge to edge.**
 
 | # | Point | Answered | Skill |

@@ -199,9 +199,12 @@ export function openTiles() {
     for (const t of document.querySelectorAll<HTMLElement>('[data-tile]')) t.toggleAttribute('data-lift', !!id && t.dataset.tile === id);
   };
 
+  // Leaving a phrase waits a moment (Rahul, 06-12-2026): a phrase that wraps has a gap between its lines, and the pointer
+  // crossing it, or passing straight to the next phrase, must not drop every phrase back to full ink and dim them again.
+  let off = 0;
   for (const ph of document.querySelectorAll<HTMLElement>('[data-hl] .hl-ph')) {
-    ph.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') lift(ph); });
-    ph.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') lift(null); });
+    ph.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') { clearTimeout(off); lift(ph); } });
+    ph.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') { clearTimeout(off); off = window.setTimeout(() => lift(null), 120); } });
   }
   for (const a of document.querySelectorAll<HTMLAnchorElement>('[data-hl] a[data-to]')) {
     a.addEventListener('click', (e) => {
