@@ -11,6 +11,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/ho
 import { Ask, type AskQuestion, type Still } from '../worked/Ask';
 import { Taking } from '../worked/Still';
 import { FactLine, MAIN, QUIET, Reading, type FactShown } from '../worked/parts';
+import { chars } from '../worked/answer/Headline';
 import { Sheet } from '../worked/Sheet';
 import { goTo, useKept } from '../fields';
 import { Drawn } from './Drawn';
@@ -248,12 +249,13 @@ function Report({ s, v, p, ask, change, toPro }: {
   return <div class="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] lg:gap-x-16">
     <div class="min-w-0">
       <div class="mt-6">
-        <Reading state="carries" pencil={false} text={<>{`${E.reading(what(s, v.level), '')[0]}`}<span data-testid="reading-total" class="whitespace-nowrap">{v.headline}</span></>}
+        {/* In the DSCR's headline type (UX-19.4): the question muted, the work in words, the total its large word. */}
+        <Reading q={E.asked} state="carries" pencil={false} text={<>{`${E.reading(what(s, v.level), '')[0]}`}<b data-testid="reading-total" style={chars(v.headline)}>{v.headline}</b></>}
           banker={E.perSqft(v.perSqft, v.perName.toLowerCase())} />
         <p data-testid="est-rates" class="mt-1 text-sm text-ink-muted">{v.ratesLine}</p>
       </div>
       {/* The five levels, open: each total on one scale, a tap switches the level here, Undo in the bar above (E-3 point 3). */}
-      <div data-testid="est-levels" class="mt-6 max-w-xl"><LevelColumns strip={v.strip} pick={(l) => change(withLevel(s, l))} />
+      <div data-testid="est-levels" class="mt-6 max-w-xl lg:max-w-none"><LevelColumns strip={v.strip} pick={(l) => change(withLevel(s, l))} />
         <p class="mt-1 text-sm text-ink-muted">{E.levels}</p></div>
       {/* Each part in its craft, its bar in its material, and beside it its five levels on its own scale (E-3 points 2 and 4). */}
       <figure data-testid="est-picture" class="mt-10">

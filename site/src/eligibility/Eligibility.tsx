@@ -11,7 +11,7 @@ import { todayIso } from '../../../engine/review';
 import { ELIG_DATA, PENSION_KEEP, PENSION_LOAN, PENSION_TAX, RUNNING_END, TIERS, LRD_SHARE, RETIRE_SHARE, OLD_PENSION, LAST_PAY, atRate, fyLabel, questions, waysFor, wayRows, type CountedLine, type EligInput, type Eligibility, type Question, type Step, type Way, type WayFact, type WayId } from '../../../engine/eligibility';
 import { checkAtRate, checkedEligibility } from '../../../engine/eligibility-check';
 import { readBack } from '../amount';
-import { AnswerBar, AssumedList, BUTTON, LINK_BUTTON, SourceNote, StartLine, afterDraw, useKept, useStart, type AssumedRow } from '../fields';
+import { AnswerBar, AssumedList, BUTTON, LINK_BUTTON, SourceNote, StartLine, afterDraw, useKept, useStart, yearsIn, type AssumedRow } from '../fields';
 import { AnswersRail, type AnswerGroup } from '../Fold';
 import { Downloads } from '../Downloads';
 import { ExampleBand, ExampleLink, ExampleScope, caseIn, useExample, type ExampleLibrary } from '../LoadExample';
@@ -21,6 +21,7 @@ import { questionsLeft } from '../verdict';
 import { Ask, type AskQuestion, type AskWords } from '../worked/Ask';
 import { StepsLeft, nowLine } from '../worked/Still';
 import { QUIET } from '../worked/parts';
+import { Headline, chars } from '../worked/answer/Headline';
 import { AmountBars } from '../worked/Example';
 import { D, applicantsOf, boxText, dateWords, flowOf, key, readAnswer, pctWords, removable, removeBullet, removeLine, removeLoan, shown, stepName, type Def } from './ask';
 import { eligibilityDoc } from './document';
@@ -282,8 +283,9 @@ export function EligibilityTool() {
       ? { id, what: 'The EMI’s share of the rent', value: `${e.lease!.sharePct}% of the net rent`, reason: 'The usual share when the lender has not said its own.', why: LRD_SHARE.why, own: 'Lender practice, not a regulation.', to: 'elig-flow', go: (ev: Event) => { ev.preventDefault(); openQ('leaseShare'); } }
       : { id, what: 'The year of the profit', value: fyLabel(e.profitYear!), reason: 'A running loan’s interest is added back for the last financial year ended.', own: 'Our reading, until you say another year.', to: 'elig-flow', go: (ev: Event) => { ev.preventDefault(); openQ('profitYear'); } });
     return <>
-      <p class="text-sm text-ink-muted">{e.provisional && <span data-testid="elig-provisional" class="mr-2 rounded-full bg-warn-tint px-2 py-0.5 font-medium text-warn">Provisional</span>}The largest {loan}</p>
-      <p data-testid="elig-largest" class="mt-1 text-hero leading-none text-ink tabular-nums">{rs(main.largest)}</p>
+      {/* In the DSCR's headline type (UX-19.4): what it is, muted, then the loan as the large word. */}
+      <Headline level={3} q={<>{e.provisional && <span data-testid="elig-provisional" class="mr-2 rounded-full bg-warn-tint px-2 py-0.5 text-[0.8em] font-medium text-warn">Provisional</span>}The largest {loan}</>}>
+        <b data-testid="elig-largest" class="tabular-nums" style={chars(rs(main.largest))}>{rs(main.largest)}</b></Headline>
       <p data-testid="elig-largest-line" class="mt-3 text-ink-muted text-pretty">{lakhCrore(main.largest)} · {mainRow ? rowName(mainRow) : WAY_NAME[main.id]}, EMI {emiWords(main)} · {span(main.instalments)} at {input.ratePct}%{e.hold ? `, after ${span(e.hold)} to possession` : ''}</p>
       {e.provisional && <><p class="mt-3 text-sm text-ink-muted">It leaves out:</p>{chips}</>}
 
@@ -432,7 +434,7 @@ export function EligibilityTool() {
             <thead><tr class="text-left text-ink-muted"><th class="py-1 font-normal">Income</th><th class="py-1 text-right font-normal">Counted a month</th></tr></thead>
             <tbody>{e.lines.map((l, k) => <tr key={k} class="border-t border-line align-top"><td class="py-1.5 pr-3">
               {many > 1 && <span class="text-ink-muted">Applicant {l.who}: </span>}{l.label}, {rs(l.amount)} {PER[l.period]}
-              <span class="block text-ink-muted text-pretty">{lineWhy(l, booksYear(input))}</span></td><td class="py-1.5 text-right tabular-nums">{rs(l.counted)}</td></tr>)}</tbody>
+              <span class="block text-ink-muted text-pretty">{yearsIn(lineWhy(l, booksYear(input)))}</span></td><td class="py-1.5 text-right tabular-nums">{rs(l.counted)}</td></tr>)}</tbody>
           </table>
           <ol data-testid="elig-working" class="mt-5 list-decimal space-y-2 pl-5 text-sm text-pretty">{working(input, e, loan).map((t, k) => <li key={k}>{t}</li>)}</ol>
           <SourceNote what="Where these norms come from" reviewBy={ELIG_DATA.reviewBy}>{ELIG_DATA.status} Source: {ELIG_DATA.source}, as of {ELIG_DATA.date.split('-').reverse().join('-')}.</SourceNote>

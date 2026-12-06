@@ -17,6 +17,7 @@ import { autofill, afterDraw, answerRule, BAR_ARROW, BUTTON, Choice, Counter, do
 import { Drawn } from './Drawn';
 import { CraftBar, LevelMini } from './Craft';
 import { W } from './words';
+import { Headline, chars } from '../worked/answer/Headline';
 import { plain, SHARED, beyond } from '../words';
 import { AnswersColumn, foldGrid, SeeAnswer, useFold, type AnswerGroup } from '../Fold';
 import { boxSaid } from '../ids';
@@ -247,7 +248,8 @@ function Answer({ v, toLevel }: { v: PlanView; toLevel: (l: Level) => void }) {
     {/* The answer in words and its figure, marked for the load measure (docs/archive/LOAD-MEASURE.md, count 8). As precise as the
         estimate (UX8, review finding 5): rounded here, to the rupee in the bill and the documents, as the page says. */}
     <div data-answer class={answerRule(true)}>
-      <p data-testid="pl-total" data-result={'ready'} class={`figure text-section ${INK}`}>{v.headline}</p>
+      {/* In the DSCR's headline type (UX-19.4): the question muted, the total its large word. */}
+      <Headline q={W.asked}><b data-testid="pl-total" data-result={'ready'} style={chars(v.headline)}>{v.headline}</b></Headline>
       {v.rangeBar ? <Range r={v.rangeBar} /> : v.range.text && <p data-testid="pl-range" class={`mt-1 text-sm ${INK}`}>{v.range.text}</p>}
       <p class={`mt-1 ${MUTED}`}><span data-testid="pl-per-sqft" class="whitespace-nowrap tabular-nums">₹{v.perSqft}</span> a sq ft of {v.perName.toLowerCase()}</p>
       <p data-testid="pl-exact" class={`mt-1 text-sm ${MUTED}`}>{W.exact} <span class="whitespace-nowrap tabular-nums">₹{v.total}</span></p>

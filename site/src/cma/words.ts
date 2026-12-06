@@ -3,6 +3,8 @@
 export const W = {
   kind: 'Forms for a working-capital limit',
   title: 'CMA data',
+  // The verdict's question, above its word in the DSCR's headline type (UX-19.4).
+  asked: 'Does this CMA work for the bank?',
   lead: 'The CMA forms from five years’ accounts.',
   existing: 'Limit you have today, from all banks',
   existingHint: '0 if none.',

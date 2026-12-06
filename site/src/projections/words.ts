@@ -5,6 +5,8 @@ export const P = {
   title: 'Projections for your cash-credit renewal',
   lead: 'Last year’s books and one growth rate: this year’s estimate and three years ahead, every ratio against its benchmark, and the limit.',
   books: 'Your books',
+  // The verdict's question, above its word in the DSCR's headline type (UX-19.4).
+  asked: 'Do these projections work for the bank?',
   auditedQ: 'Are last year’s books audited?',
   audited: [
     { value: 'yes' as const, label: 'Audited', hint: 'Type last year’s audited books.' },

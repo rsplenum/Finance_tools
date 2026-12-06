@@ -178,8 +178,10 @@ function StageBar({ st }: { st: NonNullable<DrawnView['stages']> }) {
 /** One more thing assumed, as a line of the block: what, its value, and its small picture under them. */
 function Tile({ r, testid, children, class: cls }: { r: AssumedRow; testid: string; children?: ComponentChildren; class?: string }) {
   return <section data-testid={testid} class={`min-w-0 px-3 py-3 sm:px-4 ${cls ?? ''}`}>
-    <h3 class="text-sm font-medium text-ink-muted">{r.what}</h3>
-    <p class="font-medium text-ink">{r.value}</p>
+    {/* Named as the panels beside it are, the value under its name in a smaller line (UX-19.4: a heading never smaller
+        than the line it heads; it was 14 px over 16). */}
+    <h3 class="font-heading text-base font-semibold text-ink">{r.what}</h3>
+    <p class="text-sm text-ink">{r.value}</p>
     {children && <div class="mt-2">{children}</div>}
   </section>;
 }

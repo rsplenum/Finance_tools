@@ -31,6 +31,7 @@ import { REPORT_EXAMPLES } from './examples';
 /** The cases to load (UX-8.5): Meera Foods first, then a project in each sector (examples.ts). */
 const LIB = libraryOf(REPORT_EXAMPLES);
 import { SHARED } from '../words';
+import { Headline, WordTick } from '../worked/answer/Headline';
 import { AmountBars } from '../worked/Example';
 import { RatioYears } from '../worked/RatioYears';
 import { SideBySide, Y, YearByYear, type YearItem } from '../worked/YearByYear';
@@ -1055,18 +1056,20 @@ function Answer({ s, p, cv, update, used, counts, undo, keep, answer, toBox, ok,
       {/* The answer as paper (Rahul, 15-11-2026): the largest loan, then the verdict in a word with the why below, then
           what to keep ready. One tone a meaning, never green under a miss. */}
       <div class="paper shadow-paper rounded-card p-4 sm:p-6 lg:p-5">
-        {cv && <Carries c={cv} ready={false} add={() => update((x) => ({ ...x, loan: { ...x.loan, holidayInterest: 'added' } }))} />}
+        {/* In the DSCR's headline type (UX-19.4): the question muted, the verdict its large word (the tick alone marks
+            "Works", Rahul, 16-11-2026), the largest loan the sentence; its bar under it. "Scroll to find out" only under a
+            miss: it leads to the reasons, then Make it work. The word alone is the verdict the answer bar looks for: the
+            whole headline, sentence and all, kept it "in view" too long and faded the bar's own verdict out under a reader. */}
+        {verdict && <Headline q={W.asked} level={3} testid={`${p.misses ? 'rep-misses' : 'rep-verdict'}-work`} state={verdict.work.startsWith('Does not') ? 'short' : 'carries'}
+          attrs={{ 'data-answer': true }}>
+          <b data-verdict-head class={verdict.work.startsWith('Does not') ? 'text-bad' : undefined}>{verdict.work === 'Works' && <WordTick />}{verdict.work}</b>
+          {cv && <><span class="sr-only">. </span><span data-testid="rep-carry-line">{cv.line}</span></>}
+        </Headline>}
+        {verdict && figures && p.checks && verdict.work.startsWith('Does not') && <a href="#benchmarks" data-testid="rep-to-ratios" class="mt-1 inline-block py-0.5 text-sm text-link underline underline-offset-4">Scroll to find out<span aria-hidden="true"> ↓</span></a>}
+        {cv && <Carries c={cv} ready={false} said={!!verdict} add={() => update((x) => ({ ...x, loan: { ...x.loan, holidayInterest: 'added' } }))} />}
         {/* The project's worth beside the largest loan (NPV1): its value at the loan's rate and its return, then the
             promoters' own return; the table is in the pages, 6.5. */}
         {figures && (p.worthTiles ? <WorthTiles w={p.worthTiles} /> : p.worth && <p data-testid="rep-worth" class={`-mt-2 mb-4 text-sm ${MUTED}`}>{p.worth}</p>)}
-        {/* The tick alone marks it (Rahul, 16-11-2026: the tick and the rule beside "Works" said it twice). "Scroll to find
-            out" only under a miss: it leads to the reasons, then Make it work. */}
-        {verdict && <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          <h3 data-testid={`${p.misses ? 'rep-misses' : 'rep-verdict'}-work`} data-answer data-verdict-head
-            class={`flex items-center gap-2 text-title ${verdict.work.startsWith('Does not') ? 'text-bad' : 'text-ink'}`}>
-            {verdict.work === 'Works' && <Tick />}{verdict.work}</h3>
-          {figures && p.checks && verdict.work.startsWith('Does not') && <a href="#benchmarks" data-testid="rep-to-ratios" class="text-sm text-link underline underline-offset-4">Scroll to find out<span aria-hidden="true"> ↓</span></a>}
-        </div>}
         {cv?.keepReady && <p data-testid="rep-carry-ready" class="mt-2 font-medium text-warn">{cv.keepReady}</p>}
         {ask && <a href="#make-it-work" data-testid="rep-to-work" class={`mt-3 inline-flex items-center ${FILLED}`} onClick={toWork}>{W.toWork}</a>}
         {(!figures || p.needs.length > 0 || own.length > 0) && <Counter id="rep-status" result={result} text={v ? docStatus(s, p) : statusText(p)} rule={!verdict} answer={!verdict}
@@ -1101,9 +1104,11 @@ function WorthTiles({ w }: { w: NonNullable<ReportPreview['worthTiles']> }) {
 /** What the business can carry, first (CAP1, docs/CAPACITY-FIRST.md §4 rule 1): the figure beside the loan asked, one bar
  * (the loan carried in ink, the gap to the loan asked dashed, the asked a line, as the ratios' bars) and the tightest
  * year. What closes the gap is "Make it work", said once there (CHECK1). */
-function Carries({ c, add, ready = true }: { c: CarryView; add: () => void; ready?: boolean }) {
-  return <div data-testid="rep-carry" class="mb-4">
-    <p data-testid="rep-carry-line" class="text-title text-ink">{c.line}</p>
+function Carries({ c, add, ready = true, said = false }: { c: CarryView; add: () => void; ready?: boolean;
+  /** Its line is already the verdict's sentence, in the headline above (UX-19.4): the bar and the why alone here. */
+  said?: boolean }) {
+  return <div data-testid="rep-carry" class={said ? 'mt-3 mb-4' : 'mb-4'}>
+    {!said && <p data-testid="rep-carry-line" class="text-title text-ink">{c.line}</p>}
     <div aria-hidden="true" class="relative mt-2 h-3 rounded-full bg-surface">
       <div class="h-3 rounded-full bg-ink-muted" style={{ width: `${c.share}%` }} />
       {c.gap && <div class="absolute inset-y-0 rounded-full border-2 border-dashed border-ink-muted" style={{ left: `${c.share}%`, width: `${c.asked - c.share}%` }} />}
@@ -1184,7 +1189,7 @@ function Tune({ s, p, base, ways, update, use, toBenchmarks }: {
   const cards = (by: 'borrower' | 'lender', title: string) => {
     const cs = plan && b ? plan.cards.filter((c) => c.by === by) : [];
     return cs.length > 0 && b && <>
-      <h4 class="mt-3 text-sm font-medium text-ink">{title}</h4>
+      <h4 class="mt-4 text-base font-semibold text-ink">{title}</h4>
       <ul class="mt-1 space-y-2">{cs.map((c) => <PlanLever key={c.id} id={c.id} head={c.head} m={b.moves[c.id]} value={lv[c.id]} set={(n) => move(c.id, n)} />)}</ul>
     </>;
   };

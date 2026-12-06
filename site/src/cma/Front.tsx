@@ -380,16 +380,16 @@ function Report({ s, update, left: why, pencil, p, noToday, books, way, rules, g
   const leaves = way === 'none' ? F.firstLeavesNone : !gaps ? F.firstLeaves : said ? F.firstGaps(said.years, said.what) : off ? F.firstOff(off) : F.firstLeaves;
   return <div class="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] lg:gap-x-16">
     <div class="mt-6" aria-live="polite">
-      {v && last && books ? <Reading state={above ? 'wait' : last.n > 0 ? 'carries' : 'cannot'} pencil={left > 0}
+      {v && last && books ? <Reading q={F.asked} state={above ? 'wait' : last.n > 0 ? 'carries' : 'cannot'} pencil={left > 0}
         text={above ? (last.n > 0 ? F.readingAbove(last.text, fy, above) : F.readingAboveNil(fy, above)) : last.n > 0 ? F.reading(last.text, fy) : F.readingNil(fy)} banker={F.banker}>
         {left > 0 && <p data-testid="cma-pencil" class={`${HINT} mt-3`}>{F.pencil(left)}</p>}
         {above && <p data-testid="cma-above" class={`${HINT} mt-1`}>{F.above}</p>}
-        <div class="mt-6 max-w-xl"><AmountBars unit={F.sampleNote} rows={v.limits.filter((l) => !(noToday && l.key === 'today')).map((l) => ({ ...l, testid: `cma-front-${l.key}` }))} /></div>
+        <div class="mt-6 max-w-xl lg:max-w-none"><AmountBars unit={F.sampleNote} rows={v.limits.filter((l) => !(noToday && l.key === 'today')).map((l) => ({ ...l, testid: `cma-front-${l.key}` }))} /></div>
       </Reading>
-      : one ? <Reading state="wait" pencil text={one.aboveLine ? F.firstAbove(rs(one.limit), rs(one.need)) : F.firstReading(rs(one.limit))} banker={F.firstBanker(rs(one.need), rs(one.margin))}>
+      : one ? <Reading q={F.asked} state="wait" pencil text={one.aboveLine ? F.firstAbove(rs(one.limit), rs(one.need)) : F.firstReading(rs(one.limit))} banker={F.firstBanker(rs(one.need), rs(one.margin))}>
         <p data-testid="cma-first-leaves" class={`${HINT} mt-3`}>{leaves}</p>
         {one.aboveLine && <p data-testid="cma-above" class={`${HINT} mt-1`}>{F.above}</p>}
-        <div class="mt-6 max-w-xl"><AmountBars unit={F.sampleNote} rows={[
+        <div class="mt-6 max-w-xl lg:max-w-none"><AmountBars unit={F.sampleNote} rows={[
           { key: 'need', label: 'Working capital needed, 25% of sales', n: one.need, text: rs(one.need) },
           { key: 'margin', label: 'Yours, 5% of sales', n: one.margin, text: rs(one.margin) },
           { key: 'limit', label: 'The bank’s, the rest', n: one.limit, text: rs(one.limit), main: true },
