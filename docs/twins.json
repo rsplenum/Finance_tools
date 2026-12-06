@@ -3036,6 +3036,12 @@
           "file": "engine/projections.ts",
           "kind": "shared",
           "where": "projections: a term loan by its schedule, under More options"
+        },
+        {
+          "file": "engine/cases/run.ts",
+          "kind": "shared",
+          "where": "ChatGPT's schedule cases, run through the part (CASES1)",
+          "at": "runSchedule"
         }
       ],
       "skip": [
@@ -3469,6 +3475,12 @@
           "file": "engine/prove/find.ts",
           "kind": "shared",
           "where": "the shortcomings report: a finding's score to two places"
+        },
+        {
+          "file": "engine/cases/run.ts",
+          "kind": "shared",
+          "where": "a case's difference from the engine, to the paisa (CASES1)",
+          "at": "r2"
         }
       ],
       "skip": [

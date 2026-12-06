@@ -1,0 +1,43 @@
+name: cases
+# CASES1 (UX-20.19): ChatGPT's cases through the engine. Drop a .json of cases under cases/in/ (the shape is in
+# cases/PROMPT.md) on any branch, or run this by hand from the Actions tab; each file's answers are written to
+# cases/out/<file>.md and committed back to the same branch, kept as a download, and summed up on the run's page.
+# The sheets are the product, never a gate: this job is green whatever the cases find, red only when it cannot run.
+on:
+  push:
+    paths: ['cases/in/**']
+  workflow_dispatch:
+    inputs:
+      folder: { description: 'The folder of cases', default: 'cases/in', required: false }
+concurrency:
+  group: cases-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  run:
+    name: run the cases
+    runs-on: ubuntu-24.04
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version-file: .node-version, cache: npm }
+      - run: npm ci
+      - name: run every case
+        env:
+          CASES_SUMMARY: ${{ runner.temp }}/summary.md
+          CASES_LINK: ${{ github.server_url }}/${{ github.repository }}/blob/${{ github.ref_name }}/cases/out/
+        run: |
+          node scripts/cases.mjs "${{ inputs.folder || 'cases/in' }}" cases/out
+          cat "$CASES_SUMMARY" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with: { name: cases-out, path: cases/out, retention-days: 30 }
+      - name: commit the sheets back to the branch
+        # A protected branch refuses the push: the download and the summary above still hold every sheet.
+        continue-on-error: true
+        run: |
+          git config user.name 'cases-runner'
+          git config user.email 'cases-runner@users.noreply.github.com'
+          git add cases/out
+          if git diff --cached --quiet; then echo 'No sheet changed.'; exit 0; fi
+          git commit -m 'cases: the engine'"'"'s answers (cases/out)'
+          git push origin "HEAD:${{ github.ref_name }}"
