@@ -51,7 +51,7 @@ function laid(c: Client, I: EligInput, who?: string): { I: EligInput; gone: Inco
   // Only what the books hold: a blank depreciation or tax is left for the eligibility to ask, never 0 (CLAUDE.md 14); the
   // year before comes too when its books give its profit, for the eligibility to average when the profit rose. The books'
   // tax is the ITR's (ELIG6c); the ITR's gross total income, and whether the profit came in each of the last three years,
-  // are the borrower's to say: the books hold neither.
+  // are the borrower's to say: the books hold neither; so are its two ticks, verifiable and continuous (ELIG10).
   const line: IncomeLine = { kind: 'business', amount: l.pbt, ...(l.depreciation !== undefined ? { depreciation: l.depreciation } : {}),
     ...(p.pbt !== undefined ? { hasPrior: true, prior: { profit: p.pbt, ...(p.depreciation !== undefined ? { depreciation: p.depreciation } : {}), ...(p.tax !== undefined ? { tax: p.tax } : {}) } } : {}) };
   const u = under(I, ['business'], []);

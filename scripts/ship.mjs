@@ -1,5 +1,7 @@
 /**
  * `npm run ship -- "<message>"` (SHIP1): the end of every change in one command, never left to memory (CLAUDE.md 18).
+ *   0. Writes the maps afresh (`npm run twins`, `npm run rules-doc`), so a map CI checks is never stale: CI-1 (Rahul,
+ *      06-12-2026, "wasting time"): two red runs in a week were maps the change had moved and nobody rewrote.
  *   1. `npm run verify -- --quick`: the instant checks first, and a check that passed on the same files is skipped and
  *      named (D-TECH-118); on a failure it stops and prints only the failing lines. `npm run ship -- --failed "<message>"`
  *      reruns only what failed (verify's `--failed`).
@@ -65,13 +67,15 @@ export function pushWithRetries(cwd, branch, { push = (b) => gitIn(cwd)('push', 
 export const parseArgs = (args) => ({ failed: args.includes('--failed'), site: args.includes('--site'), message: args.filter((a) => a !== '--failed' && a !== '--site').join(' ') });
 
 /** The whole ship; gives back { code, out } for the caller to print. `verify` stands in for the checks. */
-export function ship({ cwd = ROOT, message, failed = false, site = false, verify = () => spawnSync('npm', ['run', '-s', 'verify', '--', '--quick', ...(failed ? ['--failed'] : []), ...(site ? [] : ['--no-site'])], { cwd, encoding: 'utf8', maxBuffer: 1 << 28 }), push, wait } = {}) {
+const REGEN = (cwd) => { for (const s of ['twins', 'rules-doc']) spawnSync('npm', ['run', '-s', s], { cwd, encoding: 'utf8', maxBuffer: 64 << 20 }); };
+export function ship({ cwd = ROOT, regen = cwd === ROOT ? REGEN : () => {}, message, failed = false, site = false, verify = () => spawnSync('npm', ['run', '-s', 'verify', '--', '--quick', ...(failed ? ['--failed'] : []), ...(site ? [] : ['--no-site'])], { cwd, encoding: 'utf8', maxBuffer: 1 << 28 }), push, wait } = {}) {
   if (!message?.trim()) return { code: 2, out: 'ship: give the commit message whole: npm run ship -- "<message>"' };
   const git = gitIn(cwd);
   const branch = git('rev-parse', '--abbrev-ref', 'HEAD').stdout.trim();
   if (!branch || branch === 'HEAD') return { code: 1, out: 'ship: not on a branch; check out the row\'s branch first' };
   if (/^(main|master)$/.test(branch)) return { code: 1, out: `ship: never from ${branch}; make the row's branch first (the PR merges when CI is green, D-TECH-137)` };
 
+  regen(cwd);
   const v = verify();
   const said = lines(`${v.stdout}${v.stderr}`.replace(/\x1b\[[0-9;]*m/g, ''));
   if (v.status !== 0) {

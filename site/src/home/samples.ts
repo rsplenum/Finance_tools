@@ -58,7 +58,7 @@ export const SAMPLE_CMA_CASE = { ...CMA_FIXED, doc: { ...CMA_FIXED.doc, lender: 
  *  EMIs, a 5% step-up asked and ₹2 crore wanted, a ready flat of ₹5 crore at a 20% margin (the income sets the loan): 15
  *  years on both incomes, then 10 on the younger's, so tiers lead. */
 export const SAMPLE_ELIGIBILITY_CASE: EligInput = { loan: 'home', purpose: 'ready', letting: false, asset: { value: 50000000, marginPct: 20 }, applicants: [
-  { age: 50, incomes: [{ kind: 'business', amount: 1200000, depreciation: 0, all3: true }], itr: { tax: 0 } }, { age: 60, incomes: [{ kind: 'profession', amount: 900000, depreciation: 0, all3: true }], itr: { tax: 0 } }],
+  { age: 50, incomes: [{ kind: 'business', verifiable: true, continuous: true, amount: 1200000, depreciation: 0, all3: true }], itr: { tax: 0 } }, { age: 60, incomes: [{ kind: 'profession', verifiable: true, continuous: true, amount: 900000, depreciation: 0, all3: true }], itr: { tax: 0 } }],
   running: 0, ratePct: 8.5, wanted: 20000000, stepPct: 5 };
 
 /** The schedule's own worked example, the one its page puts back (schedule/model.ts): ₹25 lakh at 10.5% over 84 months,

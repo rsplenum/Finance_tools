@@ -41,7 +41,8 @@ export type { LoanInterest, RunningLoan, TermsFault } from './eligibility-facts'
 export { PROFIT_YEAR, RUNNING_INTEREST, DATES, ageOn, lastFyEnd, fyLabel, monthsTo } from './eligibility-facts';
 
 export type IncomeKind = 'salary' | 'director' | 'business' | 'profession' | 'share' | 'remuneration' | 'capital' | 'commission'
-  | 'exempt' | 'pension' | 'oldPension' | 'farm' | 'interest' | 'rent' | 'future' | 'other' | 'cash' | 'lease' | 'addback';
+  | 'exempt' | 'pension' | 'oldPension' | 'farm' | 'interest' | 'rent' | 'future' | 'other' | 'cash' | 'lease' | 'addback'
+  | 'variable' | 'bonus' | 'dividend' | 'brokerage' | 'presumptive';
 export type LoanKind = 'home' | 'mortgage' | 'property' | 'lrd' | 'vehicle' | 'personal' | 'consumer' | 'pension' | 'nce';
 export type Profile = 'salaried' | 'business' | 'professional';
 export type PurposeId = 'under-construction' | 'ready' | 'resale' | 'plot-build' | 'build' | 'plot' | 'improve' | 'takeover';
@@ -114,6 +115,24 @@ const INDIVIDUAL = borrowerOf(PENSION_TAX.borrower) as Borrower;
 export const TAKE_HOME = DATA.takeHome;
 export const SALARY = DATA.salary;
 export const PROFIT = DATA.profit as typeof DATA.profit & { kinds: IncomeKind[] };
+/** Income under section 44AD (ELIG10): a profit, its depreciation deemed allowed, never struck after a loan's interest. */
+export const PRESUMPTIVE = PROFIT.presumptive.kinds as IncomeKind[];
+/** The income streams (ELIG10, UX-20.16 to 18): the kinds in groups, as the streams card offers them, and the kinds that
+ * take no ticks (cash never counts; interest added back and future rent are the engine's own lines; a lease's rent). */
+export const STREAMS = DATA.streams as Omit<typeof DATA.streams, 'groups' | 'tickless'> & { groups: { id: string; label: string; kinds: IncomeKind[] }[]; tickless: IncomeKind[] };
+export const ticksFor = (k: IncomeKind) => !STREAMS.tickless.includes(k);
+/** A stream as ticked (ELIG10): true when ticked both verifiable and continuous; false when either is not; undefined while
+ * either is unanswered. Kinds without ticks are true. */
+export function tickedOf(l: IncomeLine): boolean | undefined {
+  if (!ticksFor(l.kind)) return true;
+  if (l.verifiable === undefined || l.continuous === undefined) return undefined;
+  return l.verifiable && l.continuous;
+}
+/** Interest earned less interest paid, a year (ELIG10); undefined while the interest paid is not given. */
+export function netInterest(l: IncomeLine): number | undefined {
+  if (!ok(l.amount)) return undefined;
+  return ok(l.paid) && l.paid >= 0 ? Math.max(0, l.amount - l.paid) : undefined;
+}
 export const FUTURE_RENT = DATA.futureRent;
 export const EXIT = DATA.exit;
 export const TIERS = DATA.tiers;
@@ -185,10 +204,21 @@ export interface IncomeLine {
   /** Rent (ELIG6b): the income tax paid on it, a year, asked under More options; blank: its share of the tax on the total
    * income today. */
   rentTax?: number;
+  /** ELIG10 (UX-20.18): the two ticks, verifiable (left to the user's judgement) and continuous (each of the last three years
+   * and going on; for an ITR income, it stands for `all3`). Only a stream ticked both counts. */
+  verifiable?: boolean; continuous?: boolean;
+  /** ELIG10 (UX-20.17): the age the stream lasts to; blank: the exit age (75). A salary's, its variable pay's and bonus's is
+   * the applicant's retirement age. */
+  exitAge?: number;
+  /** Interest earned (ELIG10): the interest paid on money borrowed, a year (0 when none); counted net. */
+  paid?: number;
 }
 export interface Applicant {
-  /** Salaried, business or professional: sets the incomes offered (ELIG2). */
+  /** Salaried, business or professional: sets the incomes offered (ELIG2); before ELIG10, which asks the streams instead. */
   profile?: Profile;
+  /** ELIG10 (UX-20.17): the applicant's name and what they do (a designation, a trade), for the paper; optional, kept on the
+   * device. */
+  name?: string; does?: string;
   /** The date of birth, 'YYYY-MM-DD' (ELIG2, EL-4): the age and the exit month are worked from it and today. */
   dob?: string;
   /** Age today, whole years (before ELIG2; a date of birth rules when given). */
@@ -291,7 +321,7 @@ export const BULLET_WAYS = DATA.bullets.ways as WayId[];
 export type Missing = 'income' | 'loan' | 'age' | 'retire' | 'rate' | 'running' | 'taxes' | 'home' | 'build' | 'ends'
   | 'purpose' | 'forWhom' | 'value' | 'plot' | 'margin' | 'leaseRent' | 'leaseTaxes' | 'leaseLeft' | 'price' | 'months' | 'card' | 'fee'
   | 'deductions' | 'variable' | 'bonus' | 'depreciation' | 'itr' | 'all3' | 'prior' | 'loans' | 'part' | 'terms' | 'let' | 'letValue' | 'commute'
-  | 'pensionBy' | 'bullets' | 'exitAge' | 'years';
+  | 'pensionBy' | 'bullets' | 'exitAge' | 'years' | 'ticks' | 'interestPaid';
 
 /** A salary counted after tax (EL-1): the gross a month less its deductions, plus the variable pay, plus last year's
  * bonus a month when it came in each of the last three years; `net` once the deductions are typed. */
@@ -330,7 +360,8 @@ export interface CountedLine {
   /** The first and last month it counts; `to` once the applicant's age (and retirement age) is known. */
   from: number; to?: number; exitAge?: number;
   /** Why a line counts nothing (yet): a fact missing, or interest added back to a profit that does not count. */
-  out?: 'taxes' | 'home' | 'notHome' | 'cash' | 'build' | 'deductions' | 'itr' | 'all3' | 'not3' | 'profit' | 'retire' | 'commute' | 'pensionBy';
+  out?: 'taxes' | 'home' | 'notHome' | 'cash' | 'build' | 'deductions' | 'itr' | 'all3' | 'not3' | 'profit' | 'retire' | 'commute' | 'pensionBy'
+    | 'ticks' | 'unticked' | 'interestPaid';
   /** A salary's parts, a profit's parts, the running loan whose interest is added back, the old scheme's pension's parts. */
   salary?: SalaryParts; profit?: ProfitParts; loan?: number; pension?: PensionParts; rent?: RentParts;
   /** An income from the last ITR other than a profit (ELIG6c): its share of the ITR's tax. */
@@ -586,7 +617,9 @@ export function salaryParts(l: IncomeLine, need: (m: Missing) => void = () => {}
  * Rahul's rule: "if yes then Bank will Average", and "if net profit has declined in latest year then only latest year". */
 export function profitParts(l: IncomeLine, need: (m: Missing) => void = () => {}, a?: Applicant): ProfitParts {
   const p: ProfitParts = { profit: l.amount ?? 0 };
-  if (ok(l.depreciation) && l.depreciation >= 0) p.depreciation = l.depreciation; else need('depreciation');
+  // Section 44AD (ELIG10): depreciation is deemed allowed in the income declared, so none is asked or added.
+  if (PRESUMPTIVE.includes(l.kind)) p.depreciation = 0;
+  else if (ok(l.depreciation) && l.depreciation >= 0) p.depreciation = l.depreciation; else need('depreciation');
   // ELIG6c (D-POL-40): the tax is the profit's share of the last ITR's, by its part of the gross total income.
   const s = a ? itrShareOf(a, Math.max(0, p.profit)) : undefined;
   if (s) p.tax = s.share; else need('itr');
@@ -597,8 +630,8 @@ export function profitParts(l: IncomeLine, need: (m: Missing) => void = () => {}
     const q = l.prior ?? {};
     const priorTax = !ok(q.profit) || !(ok(q.tax) && q.tax >= 0) ? undefined : yearShare(q.tax, q.total, Math.max(0, q.profit));
     if (priorTax === undefined) { need('prior'); return p; }
-    if (!(ok(q.depreciation) && q.depreciation >= 0)) need('prior');
-    const dep = ok(q.depreciation) && q.depreciation >= 0 ? q.depreciation : undefined;
+    const dep = PRESUMPTIVE.includes(l.kind) ? 0 : ok(q.depreciation) && q.depreciation >= 0 ? q.depreciation : undefined;
+    if (dep === undefined) need('prior');
     p.prior = { profit: q.profit as number, depreciation: dep, tax: priorTax, cash: (q.profit as number) + (dep ?? 0) - priorTax };
     p.rose = p.profit >= (q.profit as number);
     if (p.rose) p.year = (p.cash + p.prior.cash) / 2;
@@ -610,10 +643,12 @@ export function profitParts(l: IncomeLine, need: (m: Missing) => void = () => {}
  * income a year; exempt and farm income none (no tax on them). */
 export function itrPart(l: IncomeLine): number {
   if (!ok(l.amount) || l.amount <= 0 || !fromItr(l.kind) || ITR.untaxed.includes(l.kind)) return 0;
+  if (l.kind === 'interest') return netInterest(l) ?? 0;
   return PROFIT.kinds.includes(l.kind) ? l.amount : monthly(l.amount, incomeRule(l.kind).period) * 12;
 }
-/** The incomes an applicant's last ITR holds that count: those in each of the last three years, by their parts. */
-export const itrCounted = (a: Applicant) => a.incomes.reduce((s, l) => s + (l.all3 === true ? itrPart(l) : 0), 0);
+/** The incomes an applicant's last ITR holds that count: those ticked verifiable and continuous (ELIG10; continuous stands
+ * for each of the last three years), by their parts. */
+export const itrCounted = (a: Applicant) => a.incomes.reduce((s, l) => s + (tickedOf(l) === true ? itrPart(l) : 0), 0);
 /** A year's ITR tax shared to a part of its income: the tax × the part ÷ the gross total income (the larger of it and
  * `least`, so the parts never bear more than the whole tax); nil tax, nil share; undefined while the tax, or with a tax
  * the total, is not given. */
@@ -636,7 +671,7 @@ export function itrShareOf(a: Applicant, part: number): ItrShare | undefined {
 /** The applicant's age is known: a date of birth that reads (with today's date), or the age typed. */
 const knowsAge = (a: Applicant, today?: string) => (a.dob ? monthOf(a.dob) !== undefined && monthOf(today) !== undefined : ok(a.age));
 /** The applicant's business or profession, whose books may charge a running loan's interest. */
-const booksOf = (a: Applicant) => a.profile === 'business' || a.profile === 'professional' || a.incomes.some((l) => PROFIT.kinds.includes(l.kind));
+const booksOf = (a: Applicant) => a.profile === 'business' || a.profile === 'professional' || a.incomes.some((l) => PROFIT.kinds.includes(l.kind) && !PRESUMPTIVE.includes(l.kind));
 
 /** The facts by date and by terms (ELIG2) turned into what the months need: a possession month into months; the letting
  * answer into future rent on the first applicant's card; the running loans into the EMIs taken off (the applicants' part)
@@ -731,8 +766,14 @@ export function countLines(i: EligInput, missing: Missing[] = []): CountedLine[]
       const need = (x: Missing) => { if (!missing.includes(x)) missing.push(x); };
       // ELIG6c (D-POL-40): an income from the last ITR counts only when it came in each of the last three years; asked,
       // never assumed; No is said and counts nothing.
-      if (fromItr(l.kind) && l.all3 === undefined) { line.out = 'all3'; need('all3'); }
-      else if (fromItr(l.kind) && l.all3 === false) line.out = 'not3';
+      // ELIG10 (UX-20.18): only a stream ticked verifiable and continuous counts; the ticks are asked, never assumed. For an
+      // income from the last ITR, continuous stands for each of the last three years (ELIG6c).
+      const ticked = tickedOf(l);
+      if (ticked === undefined) { line.out = 'ticks'; need('ticks'); }
+      else if (!ticked) line.out = 'unticked';
+      else if (l.kind === 'interest' && netInterest(l) === undefined) { line.out = 'interestPaid'; need('interestPaid'); }
+      else if (l.kind === 'variable') line.counted = (((m * SALARY.variablePct) / 100) * COUNTED.verifiablePct) / 100;
+      else if (l.kind === 'bonus') line.counted = (m * COUNTED.verifiablePct) / 100;
       else if (l.kind === 'salary') {
         // A salary after tax: its deductions are asked, never taken as nil.
         const s = (line.salary = salaryParts(l, need));
@@ -743,8 +784,8 @@ export function countLines(i: EligInput, missing: Missing[] = []): CountedLine[]
         if (p.year === undefined) line.out = 'itr';
         else line.counted = ((Math.max(0, p.year) / 12) * COUNTED.verifiablePct) / 100;
       } else if (l.kind === 'addback') {
-        // Interest added back counts only beside a profit that counts.
-        if (out.some((o) => o.who === w + 1 && PROFIT.kinds.includes(o.kind) && o.counted > 0)) line.counted = (m * COUNTED.verifiablePct) / 100;
+        // Interest added back counts only beside a profit that counts, struck after the interest (never one under 44AD).
+        if (out.some((o) => o.who === w + 1 && PROFIT.kinds.includes(o.kind) && !PRESUMPTIVE.includes(o.kind) && o.counted > 0)) line.counted = (m * COUNTED.verifiablePct) / 100;
         else line.out = 'profit';
         line.loan = l.loan;
       } else if (r.counts === 'afterRetire') {
@@ -763,9 +804,9 @@ export function countLines(i: EligInput, missing: Missing[] = []): CountedLine[]
         }
       } else if (r.counts === 'full' && fromItr(l.kind)) {
         // From the last ITR: less its share of that ITR's tax.
-        const s = itrShareOf(a, itrPart(l));
+        const s = itrShareOf(a, itrPart(l)), net = l.kind === 'interest' ? (netInterest(l) as number) / 12 : m;
         if (!s) { line.out = 'itr'; need('itr'); }
-        else { line.itr = s; line.counted = (Math.max(0, m - s.share / 12) * COUNTED.verifiablePct) / 100; }
+        else { line.itr = s; line.counted = (Math.max(0, net - s.share / 12) * COUNTED.verifiablePct) / 100; }
       } else if (r.counts === 'full') line.counted = (m * COUNTED.verifiablePct) / 100;
       else if (r.counts === 'none') { line.counted = (m * COUNTED.cashPct) / 100; line.out = 'cash'; }
       else if (r.counts === 'rent') {
@@ -778,9 +819,10 @@ export function countLines(i: EligInput, missing: Missing[] = []): CountedLine[]
         else if (!ok(hold)) { line.out = 'build'; }
         else { line.counted = (m * FUTURE_RENT.countedPct) / 100; line.from = hold + 1; }
       }
-      // To the applicant's exit: 75 for a business or a profession, the retirement age entered for a salary; from a date of
-      // birth, through the month the applicant turns that age (DATA.dates).
-      const exitAge = r.exit === 'retire' ? a.retireAge : EXIT.self.age;
+      // To the applicant's exit: the retirement age entered for a salary, its variable pay and bonus; for any other stream
+      // the age it lasts to (ELIG10), at most 75, and 75 when blank; from a date of birth, through the month the applicant
+      // turns that age (DATA.dates).
+      const exitAge = exitOf(a, l);
       const to = !ok(exitAge) ? undefined : a.dob ? monthsToExit(a.dob, exitAge, i.today) : ok(a.age) ? Math.max(0, (exitAge - a.age) * 12) : undefined;
       if (ok(exitAge) && to !== undefined) { line.exitAge = exitAge; line.to = to; }
       out.push(line);
@@ -789,6 +831,12 @@ export function countLines(i: EligInput, missing: Missing[] = []): CountedLine[]
   return out;
 }
 
+/** The age a stream lasts to (ELIG10, UX-20.17): the retirement age for a salary, its variable pay and bonus; else the age
+ * given, at most the exit age (75), and the exit age when blank. */
+export function exitOf(a: Applicant, l: IncomeLine): number | undefined {
+  if (incomeRule(l.kind).exit === 'retire') return a.retireAge;
+  return ok(l.exitAge) && l.exitAge > 0 ? Math.min(l.exitAge, EXIT.self.age) : EXIT.self.age;
+}
 /** The month an applicant retires, from the loan's start: the last month the salary counts (through the month they turn
  * the retirement age); undefined while the age or the retirement age is not known. */
 export function retireMonth(a: Applicant, today?: string): number | undefined {
@@ -857,7 +905,8 @@ export function taxableToday(a: Applicant): number {
     if (!ok(l.amount) || l.amount <= 0 || l.kind === 'addback') continue;
     const r = incomeRule(l.kind), y = monthly(l.amount, r.period) * 12;
     if (l.kind === 'salary') pay += y + (l.hasVariable && ok(l.variable) && l.variable > 0 ? l.variable * 12 : 0) + (l.hasBonus && ok(l.bonus?.amount) && (l.bonus!.amount as number) > 0 ? (l.bonus!.amount as number) : 0);
-    else if (l.kind === 'pension' || l.kind === 'director') pay += y;
+    else if (l.kind === 'pension' || l.kind === 'director' || l.kind === 'variable' || l.kind === 'bonus') pay += y;
+    else if (l.kind === 'interest') rest += netInterest(l) ?? 0;
     else if (PROFIT.kinds.includes(l.kind)) rest += l.amount;
     else if (r.counts === 'rent') { if (ok(l.taxes) && l.taxes >= 0) rest += rentTaxable(y, l.taxes); }
     else if (r.counts === 'full' && l.kind !== 'exempt' && l.kind !== 'farm') rest += y;
@@ -1345,7 +1394,7 @@ export function eligibility(input: EligInput): Eligibility {
   const add = (m: Missing) => { if (!missing.includes(m)) missing.push(m); };
   // By the user's path (questions()): the loan, the applicants, their running loans, the home, the property, the new loan.
   const order: Missing[] = ['loan', 'purpose', 'forWhom', 'build', 'leaseRent', 'leaseTaxes', 'leaseLeft', 'price', 'months', 'card', 'fee', 'income',
-    'age', 'exitAge', 'retire', 'pensionBy', 'commute', 'deductions', 'variable', 'bonus', 'depreciation', 'all3', 'itr', 'prior', 'taxes', 'running', 'loans', 'part', 'terms', 'ends', 'let', 'home',
+    'age', 'exitAge', 'retire', 'ticks', 'pensionBy', 'commute', 'deductions', 'variable', 'bonus', 'depreciation', 'all3', 'interestPaid', 'itr', 'prior', 'taxes', 'running', 'loans', 'part', 'terms', 'ends', 'let', 'home',
     'letValue', 'value', 'plot', 'margin', 'rate', 'years', 'bullets'];
   const done = (o: Eligibility) => { o.missing.sort((a, b) => order.indexOf(a) - order.indexOf(b)); o.provisional = o.missing.length > 0; return o; };
   const lrd = i.loan === 'lrd', pensionLoan = i.loan === 'pension', rule = i.loan ? loanRule(i.loan) : undefined;
@@ -1611,7 +1660,8 @@ export type QuestionId = 'loan' | 'forWhom' | 'purpose' | 'ready' | 'interest'
   | 'profit' | 'depreciation' | 'all3' | 'itrTax' | 'itrTotal' | 'hasPrior' | 'priorProfit' | 'priorDepreciation' | 'priorTax' | 'priorTotal' | 'hasMore' | 'hasOther' | 'amount' | 'taxes'
   | 'anyRunning' | 'loanEmi' | 'loanEnds' | 'loanWho' | 'loanPays' | 'loanPart' | 'loanInBooks' | 'loanAmount' | 'loanBalance' | 'loanOpened' | 'profitYear'
   | 'letting' | 'home' | 'letValue' | 'value' | 'plot' | 'margin' | 'years' | 'wanted' | 'stepPct' | 'downPct' | 'balloonPct' | 'lump' | 'retirePct' | 'benefits' | 'commute' | 'commutePct' | 'rentTax' | 'repay'
-  | 'pensionBy' | 'pensionTaxPct' | 'anyBullets' | 'bulletAmount' | 'bulletAt' | 'bulletMonth' | 'pension' | 'exitAge' | 'takeHome';
+  | 'pensionBy' | 'pensionTaxPct' | 'anyBullets' | 'bulletAmount' | 'bulletAt' | 'bulletMonth' | 'pension' | 'exitAge' | 'takeHome'
+  | 'name' | 'does' | 'streams' | 'interestPaid';
 export interface Question {
   id: QuestionId; step: StepId;
   /** The applicant (1 is the first), the income line (its place in their incomes) and its kind, or the running loan. */
@@ -1790,86 +1840,83 @@ export function offersRepay(i: EligInput): boolean {
   } catch { return false; }
 }
 
-/** One applicant's card (the map's step 4): the date of birth, the kind of income, the exit that kind sets; then the income
- * after tax; an applicant at or past the exit is said at once and asked nothing more. */
+/** One applicant's card (the map's step 4; ELIG10, UX-20.16 to 18, Rahul 06-12-2026): the date of birth, the name and what
+ * they do (both optional), then every income stream they have, each with the age it lasts to and two ticks, verifiable and
+ * continuous; then each stream ticked both, its figures in turn. An applicant whose streams have all ended is said at once
+ * and asked nothing more. */
 function applicantSteps(i: EligInput, w: number, step: (id: StepId, who?: number) => Step, ask: (s: Step, id: QuestionId, answered: boolean, more?: Partial<Question>) => void) {
   const a: Applicant = i.applicants[w - 1] ?? { incomes: [] };
   const s = step('applicant', w);
   const amt = (n?: number) => ok(n) && n >= 0, pos = (n?: number) => ok(n) && n > 0;
   ask(s, 'dob', knowsAge(a, i.today));
-  ask(s, 'profile', Boolean(a.profile));
-  if (!a.profile) return;
-  const main = profileRule(a.profile).main, salaried = incomeRule(main).exit === 'retire';
-  if (salaried) ask(s, 'retireAge', ok(a.retireAge) && a.retireAge > 0);
-  const exitAge = salaried ? a.retireAge : EXIT.self.age;
-  const left = !ok(exitAge) ? undefined : a.dob ? (knowsAge(a, i.today) ? monthsToExit(a.dob, exitAge, i.today) : undefined) : ok(a.age) ? Math.max(0, (exitAge - a.age) * 12) : undefined;
-  if (left === 0) { s.past = true; return; }
+  ask(s, 'name', Boolean(a.name?.trim()), { optional: true });
+  ask(s, 'does', Boolean(a.does?.trim()), { optional: true });
+  ask(s, 'streams', streamsAnswered(a));
+  if (!streamsAnswered(a)) return;
+  // Every stream ticked both has ended (each through the month the applicant turns the age it lasts to): nothing to count.
+  const live = a.incomes.filter((l) => ticksFor(l.kind) && tickedOf(l) === true);
+  const left = (l: IncomeLine) => { const e = exitOf(a, l); return !ok(e) || !knowsAge(a, i.today) ? undefined : a.dob ? monthsToExit(a.dob, e, i.today) : Math.max(0, (e - (a.age as number)) * 12); };
+  if (live.length && live.every((l) => left(l) === 0)) { s.past = true; return; }
   // The last ITR's tax; its gross total income once the tax is above nil (ELIG6c, D-POL-40).
   const itrTaxes = () => { ask(s, 'itrTax', amt(a.itr?.tax)); if (pos(a.itr?.tax)) ask(s, 'itrTotal', pos(a.itr?.total)); };
-  const lineOf = (kind: IncomeKind) => { const k = a.incomes.findIndex((l) => l.kind === kind); return k >= 0 ? k : undefined; };
-  const salary = (k: number | undefined) => {
-    const l = k !== undefined ? a.incomes[k] : undefined, q = { line: k, kind: 'salary' as IncomeKind };
-    ask(s, 'gross', pos(l?.amount), q); ask(s, 'deductions', amt(l?.deductions), q);
-    ask(s, 'hasVariable', l?.hasVariable !== undefined, q);
-    if (l?.hasVariable) ask(s, 'variable', amt(l.variable), q);
-    ask(s, 'hasBonus', l?.hasBonus !== undefined, q);
-    if (l?.hasBonus) { ask(s, 'bonusAll3', l.bonus?.all3 !== undefined, q); if (l.bonus?.all3) ask(s, 'bonus', amt(l.bonus.amount), q); }
-  };
-  if (main === 'salary') salary(lineOf('salary'));
-  else {
-    const k = lineOf(main), l = k !== undefined ? a.incomes[k] : undefined, q = { line: k, kind: main };
-    // A partner's or a director's own income stands in for a business of their own (SUBS2b): that business's profit is
-    // then asked but optional (a nil or a loss typed answers it), and its depreciation, tax and year before only once a
-    // profit above nil is typed.
-    const instead = profileRule(a.profile).standIn?.kinds ?? [];
-    if (!pos(l?.amount) && a.incomes.some((x) => instead.includes(x.kind) && pos(x.amount))) ask(s, 'profit', ok(l?.amount), { ...q, optional: true });
-    else if (ok(l?.amount) && l.amount <= 0) {
+  a.incomes.forEach((l, k) => {
+    const q = { line: k, kind: l.kind };
+    if (l.kind === 'addback' || l.kind === 'future' || l.kind === 'lease') return;
+    // Cash never counts: its figure is asked only to be said, never needed.
+    if (l.kind === 'cash') { ask(s, 'amount', pos(l.amount), { ...q, optional: true }); return; }
+    if (tickedOf(l) !== true) return;
+    if (l.kind === 'salary') {
+      ask(s, 'gross', pos(l.amount), q); ask(s, 'deductions', amt(l.deductions), q);
+      // Variable pay and a bonus are streams of their own (ELIG10); a salary typed before them still asks them here.
+      if (l.hasVariable !== false) { ask(s, 'hasVariable', l.hasVariable !== undefined, q); if (l.hasVariable) ask(s, 'variable', amt(l.variable), q); }
+      if (l.hasBonus !== false) {
+        ask(s, 'hasBonus', l.hasBonus !== undefined, q);
+        if (l.hasBonus) { ask(s, 'bonusAll3', l.bonus?.all3 !== undefined, q); if (l.bonus?.all3) ask(s, 'bonus', amt(l.bonus.amount), q); }
+      }
+    } else if (PROFIT.kinds.includes(l.kind)) {
       // PROVE3: a nil or a loss typed answers it: there is no profit to count, so its depreciation, ITR and year before are not asked.
-      ask(s, 'profit', true, q);
+      if (ok(l.amount) && l.amount <= 0) { ask(s, 'profit', true, q); return; }
+      ask(s, 'profit', pos(l.amount), q);
+      // Section 44AD: depreciation is deemed allowed in the income declared, never asked.
+      if (!PRESUMPTIVE.includes(l.kind)) ask(s, 'depreciation', amt(l.depreciation), q);
+      // EL-11: the profit's year's ITR tax right after it, the one tax every income from that ITR shares.
+      if (pos(l.amount) && itrCounted(a) > 0 && !s.questions.some((x) => x.id === 'itrTax')) itrTaxes();
+      ask(s, 'hasPrior', l.hasPrior !== undefined, { ...q, optional: true });
+      if (l.hasPrior) {
+        ask(s, 'priorProfit', ok(l.prior?.profit), q);
+        if (!PRESUMPTIVE.includes(l.kind)) ask(s, 'priorDepreciation', amt(l.prior?.depreciation), q);
+        ask(s, 'priorTax', amt(l.prior?.tax), q); if (pos(l.prior?.tax)) ask(s, 'priorTotal', pos(l.prior?.total), q);
+      }
+    } else if (l.kind === 'oldPension') {
+      // A guaranteed pension (Rahul, 03-12-2026): typed as the pension a month or as the last basic pay + DA, asked first;
+      // whether part is commuted (ELIG6, D-POL-37); its tax in % if known (blank: the slabs, said at the question).
+      ask(s, 'pensionBy', Boolean(l.pensionBy), q);
+      ask(s, 'amount', pos(l.amount), q);
+      if (pos(l.amount)) {
+        ask(s, 'commute', l.commute !== undefined, q);
+        if (l.commute) ask(s, 'commutePct', commuteOf(l) !== undefined, q);
+        ask(s, 'pensionTaxPct', taxPctOf(l) !== undefined, { ...q, optional: true });
+      }
     } else {
-      ask(s, 'profit', pos(l?.amount), q); ask(s, 'depreciation', amt(l?.depreciation), q); ask(s, 'all3', l?.all3 !== undefined, q);
-      // EL-11 (Rahul, 01-12-2026: "Tax in itr fy2025-26 not asked?"): the profit's year's ITR tax right after it, as the
-      // year before asks its own; the one tax every income from that ITR shares, so it is not asked again below.
-      if (l?.all3 === true && itrCounted(a) > 0) itrTaxes();
-      ask(s, 'hasPrior', l?.hasPrior !== undefined, { ...q, optional: true });
-      if (l?.hasPrior) { ask(s, 'priorProfit', ok(l.prior?.profit), q); ask(s, 'priorDepreciation', amt(l.prior?.depreciation), q); ask(s, 'priorTax', amt(l.prior?.tax), q); if (pos(l.prior?.tax)) ask(s, 'priorTotal', pos(l.prior?.total), q); }
-    }
-  }
-  const more = MORE[a.profile];
-  if (more) {
-    ask(s, 'hasMore', a.hasMore !== undefined, { optional: true });
-    if (a.hasMore) a.incomes.forEach((l, k) => {
-      if (!more.includes(l.kind)) return;
-      if (l.kind === 'salary') { if (!s.questions.some((x) => x.id === 'retireAge')) ask(s, 'retireAge', ok(a.retireAge) && a.retireAge > 0); salary(k); }
-      else { ask(s, 'amount', pos(l.amount), { line: k, kind: l.kind }); if (fromItr(l.kind)) ask(s, 'all3', l.all3 !== undefined, { line: k, kind: l.kind }); }
-    });
-  }
-  ask(s, 'hasOther', a.hasOther !== undefined, { optional: true });
-  if (a.hasOther) {
-    const kinds = otherKinds(a.profile);
-    a.incomes.forEach((l, k) => {
-      if (!kinds.includes(l.kind)) return;
-      // A guaranteed pension (Rahul, 03-12-2026): typed as the pension a month or as the last basic pay + DA, asked first.
-      if (l.kind === 'oldPension') ask(s, 'pensionBy', Boolean(l.pensionBy), { line: k, kind: l.kind });
-      ask(s, 'amount', pos(l.amount), { line: k, kind: l.kind });
-      // ELIG6c: an income from the last ITR, in each of the last three years? Rent let now is not asked (Rahul).
-      if (fromItr(l.kind)) ask(s, 'all3', l.all3 !== undefined, { line: k, kind: l.kind });
+      ask(s, 'amount', pos(l.amount), q);
+      // Interest earned less interest paid on money borrowed (ELIG10): the interest paid asked, 0 when none.
+      if (l.kind === 'interest') ask(s, 'interestPaid', amt(l.paid), q);
       if (incomeRule(l.kind).counts === 'rent') {
-        ask(s, 'taxes', amt(l.taxes), { line: k, kind: l.kind });
+        ask(s, 'taxes', amt(l.taxes), q);
         // ELIG6b: the tax paid on it, under More options; skipped, its share of the tax on the total income.
-        ask(s, 'rentTax', amt(l.rentTax), { line: k, kind: l.kind, optional: true });
+        ask(s, 'rentTax', amt(l.rentTax), { ...q, optional: true });
       }
-      // The old scheme's pension (ELIG6, D-POL-37): will part of it be commuted, and what share.
-      if (l.kind === 'oldPension' && pos(l.amount)) {
-        ask(s, 'commute', l.commute !== undefined, { line: k, kind: l.kind });
-        if (l.commute) ask(s, 'commutePct', commuteOf(l) !== undefined, { line: k, kind: l.kind });
-        // Its tax in % of it, if known; skipped, the rate the slabs give is said at the question (`assumedPensionTaxPct`).
-        ask(s, 'pensionTaxPct', taxPctOf(l) !== undefined, { line: k, kind: l.kind, optional: true });
-      }
-    });
-  }
-  // ELIG6c (D-POL-40): the last ITR's tax, once an income from it counts, if the profit's questions have not asked it.
-  if (itrCounted(a) > 0 && !s.questions.some((x) => x.id === 'itrTax')) {
-    itrTaxes();
-  }
+    }
+  });
+  // ELIG6c (D-POL-40): the last ITR's tax, once an income from it counts, if a profit's questions have not asked it.
+  if (itrCounted(a) > 0 && !s.questions.some((x) => x.id === 'itrTax')) itrTaxes();
+}
+
+/** The streams question is answered (ELIG10): at least one stream picked, each with its two ticks, and the retirement age when
+ * a salary (its variable pay, its bonus) or a guaranteed pension after retirement is among them. */
+export function streamsAnswered(a: Applicant): boolean {
+  const picked = a.incomes.filter((l) => l.kind !== 'addback' && l.kind !== 'future' && l.kind !== 'lease');
+  if (!picked.length || picked.some((l) => tickedOf(l) === undefined)) return false;
+  const retires = picked.some((l) => incomeRule(l.kind).exit === 'retire' || l.kind === 'oldPension');
+  return !retires || (ok(a.retireAge) && a.retireAge > 0);
 }
