@@ -679,6 +679,9 @@ export const STORY = {
     under: 'Under each year: its cash for every ₹1 the loan takes. Banks call it the DSCR.',
     names: { cash: 'Cash for the loan', due: 'What the loan takes', mark: (t: string) => `The benchmark, ${t}`, above: (t: string) => `Above the benchmark of ${t}`, short: (t: string) => `Short of the benchmark of ${t}` },
     key: (fy: string) => `The lowest year, ${fy}`,
+    // One year weighed (Demo B): the year tapped in the strip, and the strip itself.
+    one: (fy: string, past: boolean) => (past ? `${fy}, pro forma` : fy),
+    every: 'Every year', tap: 'Cash for every ₹1 the loan takes. Tap a year to weigh it.',
     picture: (n: number) => `The ${n} years, each year’s cash against what the loan takes`,
     tests: {
       caption: 'The lender’s tests', what: 'Cash for every ₹1 the loan takes', bench: 'Lenders look for', yours: 'Yours', passes: 'Passes', yes: 'Yes', no: 'No',
@@ -705,6 +708,8 @@ export const STORY = {
       `The lowest year, ${fy}, holds the benchmark until profit is ${by} lower${pct ? ` (${pct})` : ''}${points ? `, or interest ${points} higher` : ''}.`,
     beyond: (fy: string, points: string) => `The lowest year, ${fy}, holds the benchmark even with interest ${points} higher.`,
     average: 'The average over the loan has its own benchmark.',
+    // The room as one figure set large (Demo B): how far profit can fall before the lowest year misses the benchmark.
+    tile: (fy: string, by: string, points?: string) => `Profit can fall this far, ${by}, before ${fy} misses the benchmark${points ? `; or interest can rise ${points}` : ''}.`,
     else: 'What else could I change?', any: 'Any figure here; the answer follows.',
     yours: 'Your figures so far',
     rows: 'Your figures, each changed where it stands',
@@ -722,6 +727,9 @@ export const STORY = {
     wait: 'This statement, once the figures are in.',
     open: 'This statement. It gives the ratios; no benchmark is set to hold them against.',
     notes: 'Filled in for you, each the usual way',
+    // The paper's two folds (Demo B): the working and the assumptions, each closed, each saying what it holds.
+    working: 'How it is worked out', workingSub: (n: number) => `${n} years, line by line`,
+    filled: 'What we filled in', filledSub: (n: number) => `${n} ${n === 1 ? 'assumption' : 'assumptions'}, each the usual way`,
     sheet: 'Statement of debt service cover (DSCR)',
     sub: (who: string, amount: string, rate: string, term: string, how: string) => `${who}. A term loan of ${amount} at ${rate} a year, repaid over ${term}, ${how.replace(/\.$/, '')}.`,
     tall: {
@@ -734,4 +742,10 @@ export const STORY = {
     table: (past: boolean) => (past ? 'The past years, side by side' : 'The years ahead, side by side'),
   },
   pin: 'The answer',
+  // The case as one sentence on the desk (Demo B).
+  case: {
+    title: 'Your case', label: 'Your case: each figure changes where it stands',
+    filled: (n: number) => `And ${n} ${n === 1 ? 'thing' : 'things'} we filled in, each the usual way`,
+    hints: 'Where each figure comes from',
+  },
 };

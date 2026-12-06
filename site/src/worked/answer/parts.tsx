@@ -230,3 +230,86 @@ export function Pin(p: { watch: string; state: State; word: string; a: string })
     <p><b class={p.state === 'short' || p.state === 'cannot' ? 'text-bad' : undefined}>{p.word}</b> {keepYears(p.a)}</p>
   </div>;
 }
+
+/**
+ * The case as one sentence (UX-19.5, Demo B, Rahul's pick of 06-12-2026: "less text hidden under text"): the borrower's
+ * own figures in the words that join them, each figure typed, picked or tapped where it stands (D-UX-416), on the ink
+ * desk. What the tool's story says of a figure goes under the sentence, a short line each, never under every figure.
+ */
+export interface CaseFact extends FactRow { before?: string; after?: string }
+function Fig({ r, p }: { r: CaseFact; p: { onSet: (id: string, text: string) => string | undefined; onTap: (id: string) => void } }) {
+  const [t, setT] = useState<string>(), [bad, setBad] = useState<string>();
+  const box = `fact-${r.id}`, shown = t ?? r.value ?? '';
+  const take = () => {
+    if (t === undefined || t.trim() === (r.value ?? '').trim()) { setT(undefined); setBad(undefined); return; }
+    const problem = p.onSet(r.id, t);
+    if (problem) setBad(problem); else { setT(undefined); setBad(undefined); }
+  };
+  if (r.as === 'type') return <span class="ans-fig-in">{r.unit === '₹' && '₹'}<input id={box} data-fact={r.id} type="text" inputMode={r.keys} autocomplete="off" value={shown}
+    aria-label={r.label} aria-invalid={bad ? 'true' : undefined} aria-describedby={bad ? `${box}-bad` : undefined} style={{ width: `${Math.max(2, shown.length) + 0.4}ch` }}
+    onInput={(e) => { setT((e.currentTarget as HTMLInputElement).value); setBad(undefined); }} onBlur={take}
+    onKeyDown={(e) => { if (e.key === 'Enter') take(); else if (e.key === 'Escape') { setT(undefined); setBad(undefined); } }} />{r.unit && r.unit !== '₹' && r.unit !== 'years' ? r.unit : ''}
+    {bad && <span id={`${box}-bad`} role="alert" class="ans-case-bad">{bad}</span>}</span>;
+  if (r.as === 'pick') return <span class="ans-fig-in ans-fig-pick"><select id={box} data-fact={r.id} value={r.value} aria-label={r.label} onChange={(e) => p.onSet(r.id, (e.currentTarget as HTMLSelectElement).value)}>
+    {r.choices?.map((ch) => <option key={ch.value} value={ch.value}>{ch.label}</option>)}</select></span>;
+  return <button type="button" data-fact={r.id} data-kind={r.kind} class="ans-fig-tap" aria-label={`${r.label}: ${r.text}`} onClick={() => p.onTap(r.id)}>{keepYears(r.text)}</button>;
+}
+export function CaseLine(p: {
+  title: string; label: string; facts: CaseFact[]; children?: ComponentChildren;
+  onSet: (id: string, text: string) => string | undefined; onTap: (id: string) => void;
+}) {
+  return <div data-testid="case" class="ans-case">
+    <p class="ans-case-k">{p.title}</p>
+    <p data-testid="rows" role="group" aria-label={p.label} class="ans-case-s">{p.facts.map((r, i) => <span key={r.id} data-testid={`row-${r.id}`} data-as={r.as}>
+      {i === 0 ? (r.before ?? '').replace(/^[\s,;.]+/, '') : r.before}<Fig r={r} p={p} />{r.after}</span>)}</p>
+    {p.children}
+  </div>;
+}
+
+/**
+ * One year weighed (Demo B): the cash for the loan and what the loan takes as two bars on one scale, the lender's
+ * benchmark a mark across both (benchmark × what it takes), the room past the mark hatched, or the gap short of it red.
+ * The scale is every year's, so a year tapped below changes the picture and never the scale.
+ */
+export function Weigh(p: { row: YearRow; top: number; level?: number; title: string; cash: { label: string; value: string }; due: { label: string; value: string };
+  gap?: { label: string; value: string; short: boolean }; mark?: string }) {
+  const f = (n: number) => `${(Math.min(1, Math.max(0, n) / p.top) * 100).toFixed(2)}%`, r = p.row;
+  const need = p.level !== undefined && Number.isFinite(p.level) && r.due > 0 ? p.level * r.due : undefined;
+  return <figure data-testid="weigh" class="ans-weigh" data-bad={r.below || undefined}>
+    <figcaption class="ans-weigh-t">{keepYears(p.title)}</figcaption>
+    <div class="ans-weigh-box" aria-hidden="true">
+      <div class="ans-lane"><span>{p.cash.label}</span><i class="ans-bar ans-bar-cash" style={{ width: f(r.cash) }}>
+        {need !== undefined && r.cash > need && <i class="ans-bar-room" style={{ left: `${(need / r.cash * 100).toFixed(2)}%` }} />}</i>
+        {need !== undefined && r.cash < need && <i class="ans-bar-gap" style={{ left: f(r.cash), width: `calc(${f(need)} - ${f(r.cash)})` }} />}</div>
+      <div class="ans-lane"><span>{p.due.label}</span><i class="ans-bar ans-bar-due" style={{ width: f(r.due) }} /></div>
+      {need !== undefined && <i class="ans-weigh-mark" style={{ left: f(need) }} />}
+    </div>
+    <dl data-testid="years-key" class="ans-weigh-key">
+      <div><dt><span aria-hidden="true" class="ans-sw ans-sw-cash" />{p.cash.label}</dt><dd class="ans-fig">{p.cash.value}</dd></div>
+      <div><dt><span aria-hidden="true" class="ans-sw ans-sw-due" />{p.due.label}</dt><dd class="ans-fig">{p.due.value}</dd></div>
+      {p.gap ? <div><dt><span aria-hidden="true" class={`ans-sw ans-sw-${p.gap.short ? 'gap' : 'room'}`} />{p.gap.label}</dt><dd class={`ans-fig ${p.gap.short ? 'text-bad' : ''}`}>{p.gap.value}</dd></div>
+        : p.mark ? <div><dt><span aria-hidden="true" class="ans-sw ans-sw-mark" />{p.mark}</dt><dd /></div> : null}
+    </dl>
+  </figure>;
+}
+
+/** Every year as a cell: its ratio and its year, the lowest outlined, part and past years quieter; a tap weighs that year above. */
+export function YearStrip(p: { rows: YearRow[]; low?: string; at: string; label: string; onPick: (key: string) => void }) {
+  const n = p.rows.length;
+  return <ol data-testid="years-chart" aria-label={p.label} class="ans-strip" style={{ '--n': n }}>
+    {p.rows.map((r, i) => <li key={r.key} data-testid={`yearbar-${r.key}`} aria-label={r.spoken} title={r.spoken}
+      data-low={r.label === p.low && !r.key.startsWith('past-') || undefined} data-bad={r.below || undefined} data-part={r.part || undefined} data-past={r.key.startsWith('past-') || undefined}>
+      {r.group && r.group !== p.rows[i - 1]?.group && <span aria-hidden="true" data-testid="yeargroup" class="ans-group"
+        data-one={spanOf(p.rows, i) === 1 || undefined} style={{ '--span': spanOf(p.rows, i) }}>{r.group.split(':')[0]}</span>}
+      <button type="button" aria-pressed={r.key === p.at} onClick={() => p.onPick(r.key)}>
+        <span class="figure ans-n">{r.below && <span class="sr-only">below </span>}{r.ratio ?? '–'}</span>
+        <span class="ans-fy">{brief(r.label)}</span><span class="sr-only">, {r.spoken}</span>
+      </button>
+    </li>)}
+  </ol>;
+}
+
+/** How far it holds, as one figure set large and the line that says what it is (Demo B's tile). */
+export function Tile(p: { big: string; line: string; testid?: string }) {
+  return <p data-testid={p.testid ?? 'tile'} class="ans-tile"><b class="figure">{p.big}</b><span>{keepYears(p.line)}</span></p>;
+}

@@ -273,7 +273,7 @@ function Download({ s, p, update }: { s: ProjState; p: ProjPreview; update: Upda
   if (!ready) return <Folded id="download" title={P.download}><span data-testid="proj-doc-wait">{p.blocked ? 'No document while the two computations disagree.' : P.docWait}</span></Folded>;
   return <Section id="download" title={P.download}>
     <p class={`mt-2 ${HINT}`}>{SHARED.files}</p>
-    <div class="mt-4 grid gap-4 sm:grid-cols-2">{field('name', P.name)}{field('lender', P.lender, SHARED.lender)}{field('preparedBy', P.preparedBy, SHARED.preparedBy)}</div>
+    <div class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{field('name', P.name)}{field('lender', P.lender, SHARED.lender)}{field('preparedBy', P.preparedBy, SHARED.preparedBy)}</div>
     <div class="mt-5">
       <p data-testid="proj-doc-status" class={`${STATE} ${own.length ? 'text-warn' : 'text-ink'}`}>{!own.length && <Tick />}{docStatus(s, p)}</p>
       {own.length > 0 && <ul data-testid="proj-doc-needs" class="mt-1 list-disc space-y-0.5 pl-5 text-sm text-ink-muted">{own.map((n) => {

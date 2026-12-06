@@ -474,7 +474,7 @@ const toPro = async (page) => {
 };
 /** A closed line opened by a tap on its summary, unless it is open already. */
 const openFold = async (page, id) => {
-  // ANSWER2a: the DSCR's working and paper are open blocks now; a fold is opened only where a page still has one.
+  // UX-19.5 (Demo B): the DSCR's working and what it filled in are closed folds again, each named with what it holds.
   const d = page.locator(`details#${id}`);
   if (await d.count() && !(await d.evaluate((x) => x.open))) await d.locator(':scope > summary').click();
 };
@@ -829,6 +829,7 @@ if (touched('/dscr/')) {
   // ANSWER2a: the statement is the paper itself, one sheet on every screen, every year and the total, open; on a phone the
   // sheet turns, a row a year (UX-14), and nothing scrolls sideways.
   const statement = page.getByTestId('dscr-statement');
+  await openFold(page, 'working');
   if (!(await page.getByTestId('statement-tall').isVisible())) v('390 px: the statement is not shown as the sheet');
   if (await page.locator('[data-testid="year-wheel"], [data-testid^="card-"]').count()) v('390 px: the statement is drawn twice, as cards and as the sheet');
   await page.setViewportSize({ width: 1024, height: 900 });
@@ -1238,6 +1239,7 @@ if (touched('/dscr/')) {
   if (await page.getByTestId('dscr-marks').count()) v('the years are marked against the target twice, in the chart and in the working');
   if (await page.locator('#more-options').count()) v('Professional mode opened by itself');
   // Simple mode says what it filled in, under the answer, each with its reason and a way to its field.
+  await openFold(page, 'filled-fold');
   if (!(await page.getByTestId('filled').isVisible())) v('Simple mode does not say what it filled in');
   await expectFigures(page, v, page.getByTestId('assumed-target').locator('summary'), '1.50 1.25', 'the target among the assumptions');
   if (!(await page.getByTestId('assumed-target-reason').isVisible())) v('NEW4 review: Simple\'s filled-in line has no reason under it');
@@ -1490,7 +1492,7 @@ for (const [w, h] of [[390, 844], [1440, 900]]) {
   const boxes = await page.locator('[data-testid="years-band"] [data-testid="yeargroup"]').evaluateAll((els) => els.map((e) => { const r = document.createRange(); r.selectNodeContents(e); const b = r.getBoundingClientRect(); return [b.left, b.right, b.top]; }));
   for (let k = 1; k < boxes.length; k++) if (boxes[k][2] === boxes[k - 1][2] && boxes[k][0] < boxes[k - 1][1] + 2) v(`the year groups' words touch: ${groups.join(' | ')}`);
   // The header sits over the first of its years (ANSWER2a): a year's own text is read without it.
-  const shown = await page.locator('[data-testid="years-band"] [data-testid^="yearbar-"]').evaluateAll((els) => els.map((e) => { const c = e.cloneNode(true); c.querySelector('[data-testid="yeargroup"]')?.remove(); return c.textContent ?? ''; }));
+  const shown = await page.locator('[data-testid="years-band"] [data-testid^="yearbar-"]').evaluateAll((els) => els.map((e) => { const c = e.cloneNode(true); c.querySelectorAll('[data-testid="yeargroup"], .sr-only').forEach((x) => x.remove()); return c.textContent ?? ''; }));
   if (shown.some((r) => /pro forma|projected/i.test(r))) v('FLOW1 point 4: a year\'s row still says "pro forma" or "projected"');
   // Point 5: the years named, never "your figures start in".
   await expectText(page, v, 'years-run', /^Your DSCR runs from FY 2023-24, from your books\. The loan is drawn in FY 2026-27; repayment starts in FY 2027-28 after a 12-month holiday/, 'point 5');
@@ -1498,6 +1500,7 @@ for (const [w, h] of [[390, 844], [1440, 900]]) {
   // Point 6: the running loans in the books against those entered, said once.
   await expectText(page, v, 'years-reconcile', /^Your books for FY 2025-26 show ₹5,50,000 paid on term loans \(interest ₹1,50,000, principal ₹4,00,000\)\. No running loan is entered/, 'point 6');
   // Point 2: every Change under "We filled in the rest" opens in place, and Simple stays Simple.
+  await openFold(page, 'filled-fold');
   const links = await page.locator('[data-testid^="assumed-"] .terms-why a').count();
   if (links) v(`point 2: ${links} of "We filled in the rest" change somewhere else, not in place`);
   const first = page.locator('[data-testid="dscr-assumed"] [data-testid^="change-"]').first(), id = (await first.getAttribute('data-testid'))?.slice(7);
@@ -1569,6 +1572,7 @@ if (touched('/dscr/')) {
   if (!(await inSight('[data-testid="pro-strip"]'))) v('Professional, 375 px: the DSCR is not in sight in the bar at the foot');
   // Change in place in Professional too (PAPER1e, point 4): the benchmark's Change opens its box under the line, focused
   // and in sight, and the answer above moves as it is typed; Done closes it.
+  await openFold(page, 'filled-fold');
   await page.getByTestId('assumed-target').locator('summary').click();
   await page.getByTestId('change-target').click();
   await page.waitForFunction(() => document.activeElement?.closest('[data-testid="in-place-target"]'), null, { timeout: 4000 })
@@ -1579,6 +1583,7 @@ if (touched('/dscr/')) {
   await page.getByTestId('done-target').click();
   await page.getByTestId('mode-simple').click();
   if (await page.locator('#more-options').count()) v('Simple mode still shows every field');
+  await openFold(page, 'filled-fold');
   if (!(await page.getByTestId('filled').isVisible())) v('Simple mode does not say what it filled in');
   await ctx.close();
 }

@@ -55,7 +55,9 @@ describe('the example carries: ₹12 lakh at 12% over 5 years on ₹6 lakh a yea
     for (const t of testsOf(p).filter((x) => !x.id.endsWith('-without'))) expect(t.ok).toBe(p.verdict!.rows!.find((x) => x.id === t.id)!.ok);
   });
   it('room is said of the lowest year, and the average has its own benchmark; nothing to fix', () => {
-    expect(s.room).toEqual({ q: 'How much room is there?', a: 'The lowest year, 2027-28, holds the benchmark until profit is ₹1,04,467 lower (16.6%), or interest 11.45 points higher. The average over the loan has its own benchmark.' });
+    expect(s.room).toEqual({ q: 'How much room is there?', a: 'The lowest year, 2027-28, holds the benchmark until profit is ₹1,04,467 lower (16.6%), or interest 11.45 points higher. The average over the loan has its own benchmark.',
+      // Demo B's tile says the same figures, set large: the share and the rupees agree with the sentence above.
+      tile: { big: '16.6%', line: 'Profit can fall this far, ₹1,04,467, before 2027-28 misses the benchmark; or interest can rise 11.45 points.' } });
     expect(s.fix).toBeUndefined();
     expect(s.paper.a).toBe(STORY.paper.carries);
   });

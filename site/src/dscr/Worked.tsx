@@ -15,7 +15,7 @@ import { Ask, type AskQuestion, type Still } from '../worked/Ask';
 import { Taking } from '../worked/Still';
 import { useWorkedKept, over } from '../worked/kept';
 import { MAIN, QUIET, Reading } from '../worked/parts';
-import { Asked, Columns, Facts, Key, Paper, Pin, Plans, Rows, Tall, Tests, toBlock, Using, type FactRow } from '../worked/answer/parts';
+import { Asked, CaseLine, Facts, Paper, Pin, Plans, Tall, Tests, Tile, toBlock, Using, Weigh, YearStrip, type CaseFact } from '../worked/answer/parts';
 import { storyOf } from './answer';
 import { Answer, Rupee } from './Case';
 import { Sheet } from '../worked/Sheet';
@@ -124,6 +124,8 @@ export function DscrWorked() {
   const [used, setUsed] = useState<{ title: string; was?: { amount: string; term: string } }>();
   const [cleared, setCleared] = useState<Case>();
   const [open, setOpen] = useState<FactId>();
+  // The year weighed (Demo B): the lowest until another is tapped in the strip.
+  const [yr, setYr] = useState<string>();
   // Professional mode, from the start: every fact the borrower's and empty, the stated assumptions kept.
   const [emptied, setEmptied] = useState<Case>();
   // The worked example (EXAMPLE1): loaded on a tap, a case of its own the page reads and changes while it is loaded; the
@@ -406,23 +408,42 @@ export function DscrWorked() {
     {pro && story.state === 'carries' && whole && own && roomOf('amount')}
   </Asked>;
 
-  // 2. Why, or why not: one sentence, the years as one picture, the lowest year's own figures as its key, the tests as rows.
+  // 2. Why, or why not (Demo B, UX-19.5): one sentence; one year weighed, the lowest until another is tapped; how far it
+  // holds as one figure; every year as a strip of cells; the tests. The years' notes are the year's own, said when it is weighed.
   const w = story.why, k = w?.key;
+  const atYear = w && (w.years.find((y) => y.key === yr) ?? w.years.find((y) => y.label === w.low && !y.key.startsWith('past-')) ?? w.years[w.years.length - 1]);
+  const top = w ? Math.max(1, ...w.years.map((y) => Math.max(y.cash, y.due, w.level !== undefined ? w.level * y.due : 0))) * 1.04 : 1;
+  const lineAt = (fy: string, id: string) => { const i = p.statement?.years.indexOf(fy) ?? -1; return i >= 0 ? p.statement!.lines.find((l) => l.id === id)?.values[i] : undefined; };
+  const pastYear = !!atYear?.key.startsWith('past-'), lowAt = !!atYear && !pastYear && atYear.label === w?.low;
+  const figAt = (id: 'available' | 'service', lakh: string) => { const t = atYear && !pastYear ? lineAt(atYear.label, id) : undefined; return t ? rupees(t) : `₹${lakh} lakh`; };
+  const yearNote = atYear && w?.notes.find((n) => n.startsWith(`${atYear.label}:`));
+  const tile = story.room?.tile;
   const why = w && whole && <Asked id="why" testid="years-band" q={w.q} a={w.a}>
-    {w.years.length > 0 && <Columns rows={w.years} low={w.low} level={w.level} label={S.why.picture(w.years.length)} />}
-    {k && <Key title={S.why.key(k.fy)} rows={[
-      { kind: 'cash', label: S.why.names.cash, value: rupees(k.cash) }, { kind: 'due', label: S.why.names.due, value: rupees(k.due) },
-      ...(k.gap ? [{ kind: k.gap.short ? 'gap' as const : 'mark' as const, label: (k.gap.short ? S.why.names.short : S.why.names.above)(w.levelText), value: k.gap.text, bad: k.gap.short }]
-        : w.levelText.trim() ? [{ kind: 'mark' as const, label: S.why.names.mark(w.levelText) }] : [])]} />}
-    {pro && w.loan && <Facts title={S.why.loan.title} rows={w.loan} tid={(id) => `dscr-${id}`} />}
-    <div class="ans-note space-y-1">
-      {w.notes.map((n) => <p key={n} data-testid={n === w.notes[0] ? undefined : 'part-line'}>{keepYears(n)}</p>)}
-      {pro && run && <p data-testid="years-run">{W.start.run(run.past[0] ?? run.drawn, run.drawn, run.repay, run.holiday)}</p>}
-      {w.years.some((y) => y.key.startsWith('past-')) && <p>{W.kindLead}</p>}
-      {p.past?.reconcile && <p data-testid="years-reconcile" class="text-ink">{p.past.reconcile}</p>}
+    <div class="ans-why">
+      <div class="min-w-0">
+        {atYear && <Weigh row={atYear} top={top} level={w.level} title={lowAt ? S.why.key(atYear.label) : S.why.one(atYear.label, pastYear)}
+          cash={{ label: S.why.names.cash, value: figAt('available', atYear.cashText) }} due={{ label: S.why.names.due, value: figAt('service', atYear.dueText) }}
+          gap={lowAt && k?.gap ? { label: (k.gap.short ? S.why.names.short : S.why.names.above)(w.levelText), value: k.gap.text, short: k.gap.short } : undefined}
+          mark={w.levelText.trim() ? S.why.names.mark(w.levelText) : undefined} />}
+        {!pro && tile && <Tile testid="dscr-reach" big={tile.big} line={tile.line} />}
+        {!pro && !tile && story.room?.q === S.room.q && <p data-testid="dscr-reach" class="ans-note text-ink">{keepYears(story.room.a)}</p>}
+      </div>
+      <div class="min-w-0">
+        <h3 class="ans-h3">{S.why.every}</h3>
+        <p class="ans-note mt-1">{S.why.tap}</p>
+        {w.years.length > 0 && atYear && <YearStrip rows={w.years} low={w.low} at={atYear.key} label={S.why.picture(w.years.length)} onPick={setYr} />}
+        <div class="ans-note space-y-1">
+          {yearNote && <p data-testid="part-line">{keepYears(yearNote)}</p>}
+          {w.notes.slice(1).filter((n) => !/^\d{4}-\d\d: /.test(n)).map((n) => <p key={n}>{keepYears(n)}</p>)}
+          {pastYear && <p>{W.kindLead}</p>}
+          {pro && run && <p data-testid="years-run">{W.start.run(run.past[0] ?? run.drawn, run.drawn, run.repay, run.holiday)}</p>}
+          {p.past?.reconcile && <p data-testid="years-reconcile" class="text-ink">{p.past.reconcile}</p>}
+        </div>
+        <Tests caption={story.open ? S.why.ratiosCaption : S.why.tests.caption} head={S.why.tests} yes={S.why.tests.yes} no={S.why.tests.no} rows={w.tests}
+          tid={(id) => ({ minimum: 'dscr-lowest', average: 'dscr-average', 'average-without': 'dscr-average-without' })[id]} />
+      </div>
     </div>
-    <Tests caption={story.open ? S.why.ratiosCaption : S.why.tests.caption} head={S.why.tests} yes={S.why.tests.yes} no={S.why.tests.no} rows={w.tests}
-      tid={(id) => ({ minimum: 'dscr-lowest', average: 'dscr-average', 'average-without': 'dscr-average-without' })[id]} />
+    {pro && w.loan && <Facts title={S.why.loan.title} rows={w.loan} tid={(id) => `dscr-${id}`} />}
   </Asked>;
 
   // Room to move, worked by the engine for the line you drag: with the plans when it falls short, with the room when it carries.
@@ -453,27 +474,29 @@ export function DscrWorked() {
     ...(whole && run ? { repayment: { note: <span data-testid="years-run">{W.start.run(run.past[0] ?? run.drawn, run.drawn, run.repay, run.holiday)}</span> } } : {}),
     ...(whole && story.fix?.kind === 'plans' && b?.pbdit?.way === 'rise' ? { profit: { note: S.room.profit(b.fy, b.pbdit.by, b.pbdit.pct) } } : {}),
   };
-  const rows: FactRow[] = pro ? [] : factsOf(c).slice().sort((x, y) => ROW_ORDER.indexOf(x.id) - ROW_ORDER.indexOf(y.id)).map((fa) => {
+  // The case as one sentence on the desk (Demo B): the figures in the engine's own words (`factsOf`), each typed, picked
+  // or tapped where it stands; what the story says of a figure under it, a short line each; in the worked example, where
+  // each figure comes from in the borrower's papers (EXAMPLE1).
+  const facts: CaseFact[] = pro ? [] : factsOf(c).map((fa) => {
     const q = questionOf(c, fa.id), raw = q.value || (q.choices ? '' : factText(c.s, fa.id)), n = q.unit === '₹' ? amountOf(raw) : undefined;
     const own = askedBy(c.s, fa.id) === fa.id && fa.kind === 'ink' && !!raw.trim();
-    const as = own && q.choices ? 'pick' : own && TYPED.has(fa.id) ? 'type' : 'tap';
-    // Under it, what the story says of it; in the worked example, where the figure comes from in the borrower's papers (EXAMPLE1).
-    const said = noteOf[fa.id];
+    // A figure is typed in the sentence only while the sentence shows it as a figure ("no depreciation" is tapped).
+    const as = own && q.choices ? 'pick' : own && TYPED.has(fa.id) && /\d/.test(fa.text) ? 'type' : 'tap';
     return { id: fa.id, label: S.room.label[fa.id] ?? fa.label, as, text: fa.text, kind: fa.kind, value: n !== undefined ? inr(n) : raw, unit: q.unit, keys: keypad(q.unit, 'decimal'),
-      ...(q.choices ? { choices: q.choices } : {}), ...(said?.bad ? { bad: true } : {}),
-      note: <>{said?.note}<ExampleHint id={fa.id} class="" /></> };
+      ...(q.choices ? { choices: q.choices } : {}), before: fa.before, after: fa.after };
   });
-  const roomy = story.room?.q === S.room.q;
+  const filledTo = () => { const d = document.getElementById('filled-fold') as HTMLDetailsElement | null; if (!d) return; d.open = true; d.scrollIntoView({ block: 'start' }); d.querySelector('summary')?.focus({ preventScroll: true }); };
   const figures = pro
-    ? (roomy && shown ? <Asked id="room" testid="dscr-reach" q={story.room!.q} a={story.room!.a}><div class="mt-4">{roomOf('repay')}</div></Asked> : undefined)
-    : <Asked id="room" testid={roomy && whole ? 'dscr-reach' : 'room'} q={whole && story.room ? story.room.q : S.room.yours} a={whole && story.room ? story.room.a : undefined}>
-      <Rows rows={rows} label={S.room.rows} onSet={setRow} onTap={tap} />
-    </Asked>;
+    ? (story.room?.q === S.room.q && shown ? <Asked id="room" testid="dscr-reach" q={story.room!.q} a={story.room!.a}><div class="mt-4">{roomOf('repay')}</div></Asked> : undefined)
+    : <CaseLine title={S.case.title} label={S.case.label} facts={facts} onSet={setRow} onTap={tap}>
+      {(Object.keys(noteOf) as FactId[]).length > 0 && <ul class="ans-case-notes">{ROW_ORDER.filter((id) => noteOf[id]).map((id) => <li key={id}>{noteOf[id]!.note}</li>)}</ul>}
+      {ex.on && <div class="ans-case-hints"><p>{S.case.hints}</p><ul>{facts.map((r) => <li key={r.id}><b>{r.label}</b><ExampleHint id={r.id} class="" /></li>)}</ul></div>}
+      {p.assumed.length > 0 && may.working(flow) && <button type="button" data-testid="to-filled" class="ans-case-more" onClick={filledTo}>{S.case.filled(p.assumed.length)}</button>}
+    </CaseLine>;
   // The one next step: the question still open, or the paper (FLOW2, ledger UX-9.2: only once the figures stand).
   const step = (next.kind !== 'paper' || (pro && may.report(flow))) && <div class="mt-8"><button type="button" data-testid="next" data-next={next.kind} data-flow-report={next.kind === 'paper' ? '' : undefined} class={MAIN} onClick={next.go}>{next.label}</button></div>;
 
   const tail = <>{more}{step}</>;
-  const COLS = 'lg:grid lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-x-[4.5rem]';
 
   // 4. What do I hand the lender? The statement itself, on its sheet, as the lender reads it; what was filled in as its
   // notes, from the engine's own list; the three files made here, on this page (FLOW2, UX-9.4: all of it waits for the figures).
@@ -482,8 +505,11 @@ export function DscrWorked() {
   const paper = <Asked id="paper" q={story.paper.q} a={may.working(flow) ? story.paper.a : undefined} class="ans-wide">
     {!may.working(flow) ? <p class="ans-note"><span data-testid="doc-wait">{SHARED.wait}</span></p> : <div data-flow-working>
       <Paper title={S.paper.sheet} sub={paperSub}>
-        <Working p={p} s={c.s} />
-        {p.assumed.length > 0 && <Filled p={p} onChange={toPro} edit={{ s: c.s, update }} pro={pro} />}
+        {/* Demo B: the working and the assumptions each a closed fold saying what it holds; the files open below them. */}
+        <details id="working" class="ans-fold2"><summary><span>{S.paper.working}<small>{S.paper.workingSub(p.statement?.years.length ?? 0)}</small></span></summary>
+          <Working p={p} s={c.s} /></details>
+        {p.assumed.length > 0 && <details id="filled-fold" class="ans-fold2"><summary><span>{S.paper.filled}<small>{S.paper.filledSub(p.assumed.length)}</small></span></summary>
+          <Filled p={p} onChange={toPro} edit={{ s: c.s, update }} pro={pro} /></details>}
         <div class="ans-take"><DownloadSection s={c.s} p={p} update={update} asked={unansweredNeeds(c)} bare /></div>
       </Paper>
     </div>}
@@ -525,13 +551,12 @@ export function DscrWorked() {
           {can}{why}{fix}{figures}{tail}
         </div>
       </div>
-      // Simple: the answer and why on the left, what would change it on the right, both in sight on a desk; one column
-      // on a phone, in the order the questions come.
-      : <div key="simple" class="mt-6 sm:mt-10">
-        <div class={COLS}>
-          <div class="min-w-0">{can}{why}</div>
-          <div class="ans-side min-w-0">{fix}<section id="front-door" aria-label="Your answers">{figures}{tail}</section></div>
-        </div>
+      // Simple (Demo B, UX-19.5): the answer lands first, under the title and the switch (DSCR7 point 7), then the case
+      // as one sentence whose figures change where they stand, what would make it work, why. The bands fill a desk's width.
+      : <div key="simple" class="mt-5 sm:mt-7">
+        {can}
+        <section id="front-door" aria-label="Your answers" class="mt-8 sm:mt-10">{figures}</section>
+        {fix}{why}{tail}
       </div>}
     {paper}
     {editor}
@@ -683,8 +708,7 @@ function Assumed({ p, onChange, edit }: { p: Preview; onChange: (where?: string)
 /** Simple mode says what it filled in from the answers (Rahul, 12-11-2026), and the way to change it. */
 function Filled({ p, onChange, edit, pro }: { p: Preview; onChange: (where?: string) => void; edit: { s: State; update: Update }; pro?: boolean }) {
   if (!p.assumed.length) return null;
-  return <section data-testid="filled" aria-labelledby="filled-title" >
-    <h4 id="filled-title">{STORY.paper.notes}</h4>
+  return <section data-testid="filled" aria-label={STORY.paper.notes}>
     <p class="ans-sub">{N.filled.tap}</p>
     <div><Assumed p={p} onChange={onChange} edit={edit} /></div>
     {!pro && <button type="button" data-testid="to-pro" onClick={() => onChange()} class={QUIET}>{N.filled.change}</button>}

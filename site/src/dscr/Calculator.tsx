@@ -1052,7 +1052,7 @@ export function DownloadSection({ s, p: page, update, asked = [], bare }: { s: S
     <p class={`mt-2 ${HINT}`}>{SHARED.files}</p>
     {ready
       ? <div class="mt-5">
-        <div class="grid gap-4 sm:grid-cols-2">
+        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {field('borrower', W.borrowerName, W.borrowerLike)}
           {field('lender', W.lender, SHARED.lender)}
           {field('preparedBy', W.preparedBy, SHARED.preparedBy)}

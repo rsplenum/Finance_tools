@@ -459,7 +459,7 @@ function Download({ s, p, update, ahead, way }: { s: CmaState; p: CmaPreview; up
     ? 'No document while the two computations disagree.' : SHARED.wait}</span></Folded>;
   return <Section id="download" title="Download the CMA data">
     <p class={`mt-2 ${HINT}`}>{SHARED.files}</p>
-    <div class="mt-4 grid gap-4 sm:grid-cols-2">
+    <div class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {field('name', W.name)}
       {field('lender', W.lender, SHARED.lender)}
       {field('preparedBy', W.preparedBy, SHARED.preparedBy)}
