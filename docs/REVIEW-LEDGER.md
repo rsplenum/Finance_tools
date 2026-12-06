@@ -25,7 +25,7 @@ Every point of every review, one line each, so none is lost and none need be sai
 
 ## Every tool
 
-**UX-19 (06-12-2026), Rahul in chat with five phone screenshots: six points, in two sessions, no row (Rahul: "Don't create a row for this. Do all of this in 2 sessions only").**
+**UX-19 (06-12-2026), Rahul in chat with five phone screenshots: six points (a seventh in session 2), in two sessions, no row (Rahul: "Don't create a row for this. Do all of this in 2 sessions only").**
 
 | # | Point | Answered | Skill |
 |---|---|---|---|
@@ -35,6 +35,7 @@ Every point of every review, one line each, so none is lost and none need be sai
 | UX-19.4 | "The font used on the DSCR verdict … replicate that only the font styling to all the modules … somewhere I have seen the headings have smaller font sizes than the subheadings" | **Open, session 2**: the DSCR answer's headline style onto every tool's verdict (project report, eligibility, schedule, CMA, estimate, projections); a sweep for a heading smaller than the line under it | show-dont-tell |
 | UX-19.5 | DSCR page: "the most verbose of text hidden under text … first principles … pictures and graphics and text, judicious use … reducing cognitive load"; "show me a couple of demos" | **Open, session 2**: two demos to choose from first, then the chosen one built | show-dont-tell, brief-first |
 | UX-19.6 | Seen on the screenshot, not said: the DSCR chart's group word ("Pro forma: the books …") ran into "Projected" | Done, session 1: the group label shows its short word across its own years only (`spanOf` in `site/src/worked/answer/parts.tsx`, `.ans-group` in `global.css`); the site check fails two group words that touch | show-dont-tell |
+| UX-19.7 | Session 2, added: "add a graphics explainer of the chosen tiered EMI structure on page 1 of repayment schedule pdf" | **Open, session 2**: with UX-19.2, a drawing of the tiers (each tier's months and EMI, set or worked out) on the schedule paper's page 1 | show-dont-tell, lender-documents |
 
 **UX-18 (06-12-2026), Rahul in chat with a phone recording: two points, fixed in place, no rows (Rahul: "Fix these two only. Don't create rows for them").**
 
