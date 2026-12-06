@@ -12,8 +12,10 @@ import { Downloads } from '../Downloads';
 import { AnswerBar, BUTTON, Choice, HINT, LABEL, MoreOptions, SelectField, StartLine, TextField, useKept, useStart } from '../fields';
 import { parseAmount } from '../../../engine/parse';
 import { inr } from '../../../engine/util';
-import { isSchedule, repaymentSchedule, KINDS, TIERS_MOST, type Kind, type Need, type Plan } from '../../../engine/schedule';
-import { answerOf, blank, EVERY_OPTIONS, KIND_WORDS, monthsOf, needWords, type Facts, type Pair } from './model';
+import { isSchedule, repaymentSchedule, KINDS, TIER_SETS, TIERS_MOST, tierTyped, type Kind, type Need, type Plan } from '../../../engine/schedule';
+import { answerOf, blank, EVERY_OPTIONS, KIND_WORDS, monthsOf, needWords, TIER_SET_WORDS, tierDrawingOf, type Answer, type Facts, type Pair, type TierPair } from './model';
+import { Asked } from '../worked/answer/parts';
+import { TierBlocks } from '../worked/TierBlocks';
 import { fileName, scheduleDoc } from './document';
 
 /** Each way of repaying drawn from the engine on one stock loan, so its shape is seen before it is chosen: bars only, no figure. */
@@ -56,6 +58,69 @@ function Pairs({ id, rows, set, count, amount, last }: { id: string; rows: Pair[
   </div>;
 }
 
+/** Each set-by choice's line: which EMIs are typed, and what the surplus does then. */
+const TIER_SET_HINTS = {
+  every: 'Type each tier’s EMI; the last is worked out. A surplus, if typed, is only checked.',
+  first: 'Type the first tier’s EMI; each other tier’s follows its own surplus.',
+  last: 'Type the last tier’s EMI; each other tier’s follows its own surplus.',
+} as const;
+
+/**
+ * The tiers (UX-19.2): whose EMI is set, then each tier's instalments, its surplus (the most it can give to the EMI) and
+ * its EMI, typed where it is set, else the engine's worked figure once there is one.
+ */
+function Tiers({ f, put, a }: { f: Facts; put: (p: Partial<Facts>) => void; a: ReturnType<typeof answerOf> }) {
+  const set = f.tierSet || undefined, rows = f.tiers, n = rows.length;
+  const putRow = (k: number, p: Partial<TierPair>) => put({ tiers: rows.map((r, j) => (j === k ? { ...r, ...p } : r)) });
+  const worked = !('needs' in a) && !a.blocked.length ? a.tiers?.rows : undefined;
+  return <fieldset class="mt-6 min-w-0"><legend class={LABEL}>The tiers</legend>
+    <Choice name="fld-tierSet" legend="Set the EMI of" value={set} onChange={(v) => put({ tierSet: v })}
+      options={TIER_SETS.map((v) => ({ value: v, label: TIER_SET_WORDS[v], hint: TIER_SET_HINTS[v] }))} />
+    <p class={`${HINT} mt-4`}>Surplus: the most the tier’s income leaves for the EMI.{set === 'every' ? ' Optional here.' : ''}</p>
+    {rows.map((r, k) => {
+      const typed = set ? tierTyped(set, k, n) : k < n - 1, w = worked?.[k];
+      return <div key={k} data-testid="tier-row" class="mt-4 border-t border-edge pt-3">
+        <p class="text-sm font-medium text-ink">Tier {k + 1}</p>
+        <div class="mt-1 grid grid-cols-3 gap-3">
+          <TextField id={`fld-tier-${k}-count`} label={<>Instalments<span class="sr-only"> in tier {k + 1}</span></>} value={r.count} onCommit={(t) => putRow(k, { count: t })} inputMode="numeric" />
+          <TextField id={`fld-tier-${k}-surplus`} label={<>Surplus<span class="sr-only"> in tier {k + 1}</span></>} value={r.surplus ?? ''} onCommit={(t) => putRow(k, { surplus: t })} inputMode="decimal" unit="₹" said={say(r.surplus ?? '')} />
+          {typed
+            ? <TextField id={`fld-tier-${k}-amount`} label={<>EMI<span class="sr-only"> of tier {k + 1}</span></>} value={r.amount} onCommit={(t) => putRow(k, { amount: t })} inputMode="decimal" unit="₹" said={say(r.amount)} />
+            : <div class="grid grid-rows-subgrid row-span-3 content-start gap-0"><p class={`${LABEL} self-end`}>EMI</p>
+              <p data-testid={`tier-${k}-worked`} class="mt-1 flex min-h-11 items-center text-ink">{w ? <span class="tabular-nums">{w.emi}</span> : <span class="text-ink-muted">Worked out</span>}</p>
+              {w && <p class={HINT}>Worked out</p>}</div>}
+        </div>
+      </div>;
+    })}
+    <div class="mt-4 flex gap-4">
+      {n < TIERS_MOST && <button type="button" class={BUTTON} onClick={() => put({ tiers: [...rows, { count: '', amount: '', surplus: '' }] })}>Add a tier</button>}
+      {n > 2 && <button type="button" class={BUTTON} onClick={() => put({ tiers: rows.slice(0, -1) })}>Remove the last</button>}
+    </div>
+  </fieldset>;
+}
+
+/** Each tier's EMI on the page (UX-19.2, UX-19.7): the verdict, the tiers drawn to scale, each tier's row, what the surplus cannot repay. */
+function TierAnswer({ a }: { a: Answer }) {
+  const t = a.tiers;
+  if (!t) return null;
+  const anySurplus = t.rows.some((r) => r.surplus);
+  return <Asked id="schedule-tiers" q="Each tier’s EMI" a={t.say} state={t.short ? 'short' : undefined}>
+    <div class="mt-5"><TierBlocks d={tierDrawingOf(t)} heading={false} /></div>
+    <div class="mt-4 overflow-x-auto"><table data-testid="tier-table" class="w-full text-sm tabular-nums">
+      <thead><tr class="border-b border-ink text-left text-ink-muted"><th class="py-2 pr-3 font-medium">Tier</th><th class="py-2 pr-3 font-medium">Instalments</th>
+        <th class="py-2 pr-3 text-right font-medium">EMI</th>{anySurplus && <th class="py-2 pr-3 text-right font-medium">Surplus</th>}{anySurplus && <th class="py-2 text-right font-medium">Above it</th>}</tr></thead>
+      <tbody>{t.rows.map((r) => <tr key={r.tier} class="border-b border-edge">
+        <td class="py-2 pr-3 text-ink">{r.label}</td><td class="py-2 pr-3 text-ink-muted">{r.from} to {r.to}</td>
+        <td class="py-2 pr-3 text-right text-ink"><span class="font-semibold">{r.emi}</span><span class="block text-xs text-ink-muted">{r.set ? 'set' : 'worked out'}</span></td>
+        {anySurplus && <td class="py-2 pr-3 text-right text-ink">{r.surplus ?? ''}</td>}
+        {anySurplus && <td class={`py-2 text-right ${r.over ? 'text-bad' : 'text-ink-muted'}`}>{r.over ?? '–'}</td>}
+      </tr>)}</tbody>
+    </table></div>
+    {t.shortfall && <p data-testid="schedule-shortfall" class="mt-4 text-sm text-ink">{t.shortfall}</p>}
+    <p class={`${HINT} mt-3`}>{t.rounding}</p>
+  </Asked>;
+}
+
 export function RepaySchedule() {
   const [f, setF] = useState<Facts>(blank);
   useKept('schedule', f, setF, blank());
@@ -81,8 +146,7 @@ export function RepaySchedule() {
         {kind === 'step' && <div class="mt-6"><TextField id="fld-step" label="Step each year" value={f.step} onCommit={(t) => put({ step: t })} inputMode="text" unit="%" hint="Like 10; −5 for a falling instalment." /></div>}
         {kind === 'balloon' && <div class="mt-6"><TextField id="fld-balloon" label="Balloon with the last instalment" value={f.balloon} onCommit={(t) => put({ balloon: t })} inputMode="decimal" unit="₹" said={say(f.balloon)} /></div>}
         {kind === 'staggered' && <div class="mt-6"><TextField id="fld-shares" label="Each year’s share of the loan" value={f.shares} onCommit={(t) => put({ shares: t })} unit="%" hint="In order, adding up to 100: like 10, 20, 30, 40." /></div>}
-        {kind === 'tiered' && <fieldset class="mt-6"><legend class={LABEL}>The tiers</legend>
-          <Pairs id="tier" rows={f.tiers} set={(t) => put({ tiers: t })} count="Instalments in tier" amount="Each instalment" last="The last tier’s instalment is worked out." /></fieldset>}
+        {kind === 'tiered' && <Tiers f={f} put={put} a={a} />}
         {kind === 'negotiated' && <fieldset class="mt-6"><legend class={LABEL}>The agreed principal</legend>
           <Pairs id="run" rows={f.runs} set={(t) => put({ runs: t })} count="Instalments in run" amount="Principal each" last="The last run repays the rest, equally." /></fieldset>}
         <div class="mt-6"><TextField id="fld-start" type="month" label="Month the loan is drawn (optional)" value={f.start} onCommit={(t) => put({ start: t })} hint="Names the months and the financial years; without it, Month 1, Year 1." /></div>
@@ -119,14 +183,12 @@ export function RepaySchedule() {
         {'needs' in a ? <Needs needs={a.needs} plan={a.plan} /> : a.blocked.length ? (
           <p data-testid="schedule-blocked" class="rounded-card bg-surface p-4 text-ink">The schedule is withheld: worked a second way, it did not agree ({a.blocked[0]}). Please tell us the figures you typed.</p>
         ) : <>
-          <div data-testid="schedule-hero">
-            <p class="text-sm font-medium text-ink-muted">{a.hero.label}</p>
-            <p class="mt-1 flex flex-wrap items-baseline gap-x-3"><span class="figure text-hero text-ink tabular-nums">{a.hero.figure}</span><span class="text-lg text-ink-muted">{a.hero.per}</span></p>
-          </div>
+          <Asked id="schedule-hero" testid="schedule-hero" first q={a.hero.label} word={a.hero.figure} a={a.hero.per} />
           {a.vsEmi && <p data-testid="schedule-vs-emi" class="mt-3 text-sm text-ink">{a.vsEmi.text}</p>}
           {a.saves && <p data-testid="schedule-saves" class="mt-2 text-sm text-ink">{a.saves}</p>}
           {a.notes.map((t) => <p key={t} class="mt-2 text-sm text-ink">{t}</p>)}
-          <div class={a.vsEmi || a.saves || a.notes.length ? 'mt-6' : ''}><Schedule sch={a.view} /></div>
+          <TierAnswer a={a} />
+          <div class={a.vsEmi || a.saves || a.notes.length || a.tiers ? 'mt-6' : ''}><Schedule sch={a.view} /></div>
           <div id="download" class="mt-10">
             <Downloads pre="schedule" cards doc={(today) => scheduleDoc(a, today)} name={(k) => fileName(a, k)} />
           </div>

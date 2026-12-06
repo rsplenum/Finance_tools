@@ -9,9 +9,28 @@ import { count, isSchedule, rateAt, repaymentSchedule, type Plan, type Run, type
 /** a(m): the present value of 1 a period for m periods at q (closed form). */
 const ann = (q: number, m: number) => (q === 0 ? m : (1 - Math.pow(1 + q, -m)) / q);
 
+/**
+ * A tiered plan's tiers as blocks (UX-19.2), read from the plan alone: which are set (every one but the last, the first
+ * or the last), and the worked ones' EMIs as k × surplus, k (the share of the surplus) solved from the blocks' present
+ * values: Σ set EMI × v^c × a(q, n) + k × Σ surplus × v^c × a(q, n) + the lump at the end × v^N = the base. With only the
+ * last tier worked, k is its EMI. `pv(pay)`: the present value of each tier paying `pay`, and the lump.
+ */
+export function tierBlocks(p: Plan, base: number, q: number) {
+  const tiers = p.tiers as Tier[], T = tiers.length, set = p.tierSet ?? 'every', v = 1 / (1 + q), N = tiers.reduce((a, x) => a + x.count, 0);
+  const isSet = (i: number) => (set === 'first' ? i === 0 : set === 'last' ? i === T - 1 : i !== T - 1);
+  const per = (i: number) => (set === 'every' ? 1 : (tiers[i].surplus as number));
+  let c = 0;
+  const pvOne = tiers.map((x) => { const f = Math.pow(v, c) * ann(q, x.count); c += x.count; return f; });
+  const E = (p.endLump ?? 0) * Math.pow(v, N);
+  const fixed = tiers.reduce((a, x, i) => a + (isSet(i) ? (x.instalment as number) * pvOne[i] : 0), 0);
+  const weights = tiers.reduce((a, _, i) => a + (isSet(i) ? 0 : per(i) * pvOne[i]), 0);
+  const k = (base - fixed - E) / weights;
+  return { k, isSet, emis: tiers.map((x, i) => (isSet(i) ? (x.instalment as number) : k * per(i))), pv: (pay: number[]) => pay.reduce((a, e, i) => a + e * pvOne[i], 0) + E };
+}
+
 /** Closed forms for a plan with no prepayment and no rate change, exact: the base, the level kinds' first instalment, and
- * the interest over the whole loan. */
-export function closedForm(p: Plan): { base: number; first?: number; interest: number } {
+ * the interest over the whole loan; for a tiered plan, its k and each tier's EMI. */
+export function closedForm(p: Plan): { base: number; first?: number; interest: number; tierK?: number; tierEmis?: number[] } {
   const r = (p.ratePct as number) / 1200, H = p.holidayMonths as number, every = p.every as number, n = count(p), q = r * every;
   const amount = p.amount as number, added = p.holidayInterest === 'added';
   // Each draw a_j from month k_j bears interest for H − k_j + 1 holiday months: compounded when added, simple when paid or
@@ -37,11 +56,11 @@ export function closedForm(p: Plan): { base: number; first?: number; interest: n
       return { base, first: L, interest: holiday + paid + E - base };
     }
     case 'tiered': {
-      const t = p.tiers as Tier[];
-      let pv = 0, c = 0, paid = 0;
-      t.slice(0, -1).forEach((x) => { pv += (x.instalment as number) * Math.pow(v, c) * ann(q, x.count); paid += (x.instalment as number) * x.count; c += x.count; });
-      const lastN = t[t.length - 1].count, L = (base - pv - E * Math.pow(v, n)) / (Math.pow(v, c) * ann(q, lastN));
-      return { base, first: (t[0].instalment as number), interest: holiday + paid + L * lastN + E - base };
+      // Each tier a block of level instalments: a set tier's at its EMI, a worked tier's at k × its surplus (or k alone when
+      // only the last is worked); k from the blocks' present values, an annuity each, discounted to the loan's start.
+      const { k, emis } = tierBlocks(p, base, q);
+      const paid = emis.reduce((a, e, i) => a + e * (p.tiers as Tier[])[i].count, 0);
+      return { base, first: emis[0], interest: holiday + paid + E - base, tierK: k, tierEmis: emis };
     }
     case 'equal-principal': return { base, interest: holiday + (q * base * (n + 1)) / 2 };
     case 'bullet': return { base, interest: holiday + q * base * n };
@@ -96,6 +115,48 @@ export function checkSchedule(p: Plan, s: Schedule): string[] {
       const room = (s.rows.length * 0.5 + n * n * q + 1) * Math.pow(1 + (p.ratePct as number) / 1200, s.rows.length);
       if (!near(s.interest, exact.interest, room)) out.push(`the rounded interest ${s.interest} is too far from the exact ${exact.interest}`);
     }
+    if (p.kind === 'tiered') out.push(...checkTiers(p, s, c));
+  }
+  return out;
+}
+
+/**
+ * A tiered loan's tiers and shortfall held to the closed forms (UX-19.2): each tier's EMI to its block's (the set one as
+ * typed, a worked one k × its surplus, within the rupees rounding up can add), each "above its surplus" to the closed
+ * form's, and the shortfall's balance left and largest loan to a future value and a present value of the blocks.
+ */
+function checkTiers(p: Plan, s: Schedule, c: ReturnType<typeof closedForm>): string[] {
+  const out: string[] = [], tiers = p.tiers as Tier[], lines = s.tiers ?? [], emis = c.tierEmis as number[];
+  if (lines.length !== tiers.length) return ['the tiers are not all worked'];
+  const q = ((p.ratePct as number) * (p.every as number)) / 1200, n = s.planned;
+  // Rounding up: the level by a rupee, then each worked tier its weight × that rupee and a rupee more; interest rounded to
+  // the rupee moves the balance the instalments repay by up to half a rupee a month, grown at the rate.
+  const room = (w: number) => (p.exact ? 1e-4 : 2 + w * 2 + (s.rows.length * 0.5 * Math.pow(1 + q, n)) / Math.max(1, n));
+  const ref = tiers.find((_, i) => !tierBlocks(p, c.base, q).isSet(i))?.surplus;
+  lines.forEach((t, i) => {
+    const w = ref && (p.tierSet ?? 'every') !== 'every' ? (tiers[i].surplus as number) / ref : 1;
+    if (!near(t.instalment, emis[i], t.set ? 1e-9 : room(w))) out.push(`tier ${i + 1}'s EMI ${t.instalment} differs from its closed form ${emis[i]}`);
+    const s0 = tiers[i].surplus;
+    if (s0 !== undefined) {
+      const over = emis[i] - s0;
+      if (t.over === undefined && over > room(w)) out.push(`tier ${i + 1} is above its surplus by its closed form, not by the schedule`);
+      if (t.over !== undefined && over < -room(w)) out.push(`tier ${i + 1} is above its surplus by the schedule, not by its closed form`);
+    }
+  });
+  const f = s.shortfall;
+  if (!f) return out;
+  const blocks = tierBlocks(p, c.base, q), pay = lines.map((t, i) => (blocks.isSet(i) ? emis[i] : (tiers[i].surplus as number)));
+  // The balance left: the base grown to the end, less each payment grown from its instalment to the end, less the lump.
+  let j = 0, grown = 0;
+  tiers.forEach((x, i) => { for (let m = 0; m < x.count; m++) { j++; grown += pay[i] * Math.pow(1 + q, n - j); } });
+  const left = Math.max(0, c.base * Math.pow(1 + q, n) - grown - (p.endLump ?? 0));
+  const leftRoom = p.exact ? Math.max(1e-4, left * 1e-9) : (s.rows.length * 0.5 + 1) * Math.pow(1 + q, n);
+  if (!near(f.left, left, leftRoom)) out.push(`the balance the surplus leaves, ${f.left}, differs from its closed form ${left}`);
+  if (f.largest !== undefined) {
+    // The largest loan: the payments' present value, brought back through the holiday (interest added grows the base).
+    const perRupee = c.base / (p.amount as number), largest = blocks.pv(pay) / perRupee;
+    const bigRoom = p.exact ? 0.02 + largest * 1e-9 : 2 + (p.holidayMonths ?? 0) * 0.5 * Math.pow(1 + (p.ratePct as number) / 1200, p.holidayMonths ?? 0) + room(1);
+    if (!near(f.largest, largest, bigRoom)) out.push(`the largest loan the surplus repays, ${f.largest}, differs from its closed form ${largest}`);
   }
   return out;
 }

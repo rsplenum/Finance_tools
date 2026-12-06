@@ -11,7 +11,8 @@
     "Rounding as a lender does it (unless the figures are asked exact): each month's interest to the nearest rupee, a level instalment and an equal principal up to the next rupee; a staggered year's or a negotiated run's principal to the nearest rupee of the balance planned, so each year or run repays its own share; the last instalment takes what is left, so the loan ends at exactly nothing.",
     "A rate change from an instalment applies to the interest of that instalment's period and after; the instalment is worked again so the loan still ends when it was to end: on the tenure's last instalment, or on the nearer one a prepayment that kept the instalment brought it to.",
     "A part-prepayment is paid with an instalment and lowers the balance after it: the borrower then keeps the instalment and finishes sooner, or keeps the end and pays a smaller instalment.",
-    "A stepped instalment rises (or falls) by its step at each new year of repayment: after every 12 months of instalments."
+    "A stepped instalment rises (or falls) by its step at each new year of repayment: after every 12 months of instalments.",
+    "Tiers with the first or the last tier's EMI set: each other tier’s EMI is the same share of its own surplus (the most it can give to the EMI), the share such that the loan ends at nothing; the first of them is rounded up to the next rupee, and each after it is that EMI times its surplus over the first one's, rounded up again. A tier whose EMI comes out above its surplus is said, with the balance its whole surplus would leave and the largest loan it repays."
   ],
   "rounding": { "interest": "nearest", "instalment": "up" },
   "tiersMost": 4,

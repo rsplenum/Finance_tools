@@ -76,6 +76,26 @@ export function limitScale(l: Limits) {
 }
 
 /**
+ * A tiered repayment drawn (UX-19.7): a block a tier side by side, its width the tier's instalments and its height its EMI,
+ * on one scale from nought; a set tier filled, a worked one outlined; its surplus, where given, a line across its block.
+ * The EMI is written on each block and its instalments in it. `emi` and `surplus` are the engine's, the texts as the page
+ * shows them. The PDF and the Word copy draw it; the Excel copy has the tiers' rows beside it on page 1.
+ */
+export interface TierDrawing {
+  title: string;
+  /** The key under it: what filled, outlined and the line mean. */
+  keys: { set: string; worked: string; surplus: string };
+  rows: { label: string; count: number; countText: string; emi: number; emiText: string; set: boolean; surplus?: number; surplusText?: string }[];
+}
+/** The drawing's scale, for the PDF, the Word copy and the page alike: each block's start and width as shares of the
+ * whole, and a height as a share of the tallest EMI or surplus. */
+export function tierScale(d: TierDrawing) {
+  const all = d.rows.reduce((a, r) => a + r.count, 0) || 1, top = Math.max(1, ...d.rows.flatMap((r) => [r.emi, r.surplus ?? 0]));
+  let c = 0;
+  return { top, height: (v: number) => Math.max(0, v) / top, blocks: d.rows.map((r) => { const from = c / all; c += r.count; return { from, width: r.count / all }; }) };
+}
+
+/**
  * A picture of words laid out (PAPER2b, after SPEC4's chapters 3 to 5 and Annex B), drawn in the PDF only. Its words are
  * the table's that `plain` holds, every one: the PDF falls back to `plain` where the picture would not fit a page.
  */
@@ -130,6 +150,7 @@ export type Block =
   | { kind: 'limits'; limits: Limits; drawn?: boolean }
   /** A picture of words drawn in the PDF; the Word and Excel copies and the page's paper print `plain` (its title and table). */
   | { kind: 'drawing'; drawing: Drawing; plain: Block[] }
+  | { kind: 'tiers'; tiers: TierDrawing }
   | { kind: 'signature'; lines: string[] };
 
 /** A part is a sheet in the Excel copy, and starts a new page in the PDF and the Word copy: the three files read alike. */
@@ -205,6 +226,7 @@ export function docText(d: Doc): string {
     else if (b.kind === 'limits') out.push(b.limits.title, b.limits.unit, ...b.limits.rows.map((r) => `${r.label}: ${r.text}${r.sets && b.limits.rows.length > 1 ? ` (${b.limits.setsName})` : ''}`), b.limits.marker?.text ?? '');
     else if (b.kind === 'box') out.push(b.title, ...b.items);
     else if (b.kind === 'drawing') out.push(...drawingText(b.drawing));
+    else if (b.kind === 'tiers') out.push(b.tiers.title, ...b.tiers.rows.map((r) => `${r.label}: ${r.emiText}, ${r.countText}${r.surplusText ? `, surplus ${r.surplusText}` : ''}`), `${b.tiers.keys.set} | ${b.tiers.keys.worked} | ${b.tiers.keys.surplus}`);
     else if (b.kind === 'table') out.push(b.table.unit ?? '', b.table.columns.map((c) => c.label + (c.sub ? ` (${c.sub})` : '')).join(' | '), ...b.table.rows.map(cells));
     else out.push(...b.lines);
   }

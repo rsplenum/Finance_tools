@@ -30,8 +30,21 @@ export const LEVEL_KINDS: Kind[] = ['emi', 'step', 'tiered', 'balloon'];
 export const isLevel = (k: Kind) => LEVEL_KINDS.includes(k);
 export const TIERS_MOST = DATA.tiersMost;
 
-/** A tier: this many instalments of this amount; the last tier has none, it is worked out to repay the loan. */
-export interface Tier { count: number; instalment?: number }
+/**
+ * A tier: this many instalments; its instalment (EMI) when it is set, none when it is worked out; and `surplus`, the most
+ * an instalment the borrower can give to the EMI in that tier (UX-19.2, Rahul, 06-12-2026), which the worked tiers share
+ * in proportion and every tier is checked against.
+ */
+export interface Tier { count: number; instalment?: number; surplus?: number }
+/**
+ * Which tiers' EMIs are set (UX-19.2): `every` tier but the last, the last worked out to repay the loan (as before, the
+ * default for callers that do not say); the `first` only, or the `last` only, each other tier's EMI then worked out as one
+ * share of its own surplus (EMI = k × surplus, one k for all the worked tiers), k such that the loan ends at nothing.
+ */
+export type TierSet = 'every' | 'first' | 'last';
+export const TIER_SETS: TierSet[] = ['every', 'first', 'last'];
+/** Whether tier `t` of `n` has its EMI set (typed), under `set`. */
+export const tierTyped = (set: TierSet | undefined, t: number, n: number) => ((set ?? 'every') === 'every' ? t < n - 1 : set === 'first' ? t === 0 : t === n - 1);
 /** A run of a negotiated repayment: this many instalments, each repaying this principal; the last run has none. */
 export interface Run { count: number; principal?: number }
 /** A part-prepayment, paid with instalment `at`: then the instalment is kept and the loan ends sooner, or the end kept. */
@@ -63,6 +76,8 @@ export interface Plan {
   /** `step`: the yearly rise in %, negative for a fall. */
   stepPct?: number;
   tiers?: Tier[];
+  /** `tiered`: which tiers' EMIs are set; absent, every tier's but the last. */
+  tierSet?: TierSet;
   /** `staggered`: each repayment year's share of the loan, in %, adding to 100. */
   shares?: number[];
   /** `balloon`: the amount paid on top of the last instalment. */
@@ -82,7 +97,7 @@ export interface Plan {
 /** A fact the schedule waits for, or a fact that cannot stand as typed. */
 export type Need =
   | 'amount' | 'rate' | 'tenure' | 'holiday' | 'holidayInterest' | 'every' | 'kind' | 'fit'
-  | 'step' | 'tiers' | 'tierCount' | 'tierAmount' | 'shares' | 'sharesSum' | 'balloon' | 'runs' | 'runCount' | 'runPrincipal' | 'runsOver'
+  | 'step' | 'tiers' | 'tierSet' | 'tierCount' | 'tierAmount' | 'tierSurplus' | 'tierOver' | 'shares' | 'sharesSum' | 'balloon' | 'runs' | 'runCount' | 'runPrincipal' | 'runsOver'
   | 'prepay' | 'rates' | 'draws' | 'endLump';
 
 export interface Row {
@@ -121,7 +136,36 @@ export interface Schedule {
   /** Months whose instalment pays less than the month's interest, so the balance grows (a low first tier or step). */
   grows: number[];
   byFy: boolean;
+  /** A tiered loan's tiers as worked (UX-19.2): each one's EMI, set or worked out, against its surplus. */
+  tiers?: TierLine[];
+  /** When a worked tier's EMI is above its surplus: what the surplus cannot repay (UX-19.2). */
+  shortfall?: Shortfall;
 }
+
+/** A tier of a tiered loan as worked out. */
+export interface TierLine {
+  /** From 1. */
+  tier: number;
+  /** Its instalments, from the loan's instalment `from` to `to`; `count` of them (none paid when the loan ended before it). */
+  from: number; to: number; count: number;
+  /** Its EMI: the instalment due at its first, typed or worked out (a rate change may move it later; the loan's last
+   * instalment takes what is left, so it may differ by a few rupees). */
+  instalment: number;
+  /** Typed by the borrower; else worked out. */
+  set: boolean;
+  surplus?: number;
+  /** The share of its surplus its EMI takes (a worked tier's k when the EMIs follow the surplus). */
+  share?: number;
+  /** How far its largest instalment due is above its surplus (the loan's settling last instalment aside), when it is. */
+  over?: number;
+}
+/**
+ * What the surplus cannot repay, when a worked tier's EMI comes out above its surplus: `left`, the balance still owed after
+ * the last instalment if every worked tier paid its whole surplus (the set tiers their set EMI); `largest`, the largest loan
+ * those payments repay at this rate and tenure (none worked with a lump at the end). Worked only when no prepayment or
+ * rate change moves the loan midway.
+ */
+export interface Shortfall { left: number; largest?: number }
 export type Result = { needs: Need[] } | Schedule;
 export const isSchedule = (r: Result): r is Schedule => !('needs' in r);
 
@@ -151,10 +195,17 @@ export function needsOf(p: Plan): Need[] {
   const base = p.amount as number;
   if (p.kind === 'step' && (!ok(p.stepPct) || p.stepPct <= -100 || p.stepPct > 100)) out.push('step');
   if (p.kind === 'tiered') {
-    const t = p.tiers ?? [];
+    const t = p.tiers ?? [], set = p.tierSet ?? 'every';
+    const known = TIER_SETS.includes(set);
+    if (!known) out.push('tierSet');
     if (t.length < 2 || t.length > Math.max(TIERS_MOST, p.tiersMost ?? 0)) out.push('tiers');
     else if (t.some((x) => !whole(x.count) || x.count < 1) || t.reduce((a, x) => a + x.count, 0) !== n) out.push('tierCount');
-    else if (t.slice(0, -1).some((x) => !ok(x.instalment) || (x.instalment as number) <= 0)) out.push('tierAmount');
+    else if (known) {
+      if (t.some((x, i) => tierTyped(set, i, t.length) && (!ok(x.instalment) || (x.instalment as number) <= 0))) out.push('tierAmount');
+      // The surplus: needed for every worked tier when the EMIs follow it (first or last set), else only checked; one
+      // typed is never nil or less (rule 14: a missing surplus is asked, never taken as nil).
+      if (t.some((x, i) => (x.surplus !== undefined && (!ok(x.surplus) || x.surplus <= 0)) || (set !== 'every' && !tierTyped(set, i, t.length) && x.surplus === undefined))) out.push('tierSurplus');
+    }
   }
   if (p.kind === 'staggered') {
     const s = p.shares ?? [];
@@ -200,14 +251,30 @@ export function rateAt(p: Plan, j: number): number {
 export function shapeOf(p: Plan, j: number): { fixed?: number; weight: number } {
   if (p.kind === 'step') return { weight: Math.pow(1 + (p.stepPct as number) / 100, Math.floor((j - 1) / perYear(p.every as Every))) };
   if (p.kind === 'tiered') {
-    let upTo = 0;
-    const tiers = p.tiers as Tier[];
-    for (let t = 0; t < tiers.length; t++) {
-      upTo += tiers[t].count;
-      if (j <= upTo) return t < tiers.length - 1 ? { fixed: tiers[t].instalment as number, weight: 0 } : { weight: 1 };
-    }
+    const t = tierOf(p, j), tiers = p.tiers as Tier[];
+    return tierTyped(p.tierSet, t, tiers.length) ? { fixed: tiers[t].instalment as number, weight: 0 } : { weight: tierWeight(p, t) };
   }
   return { weight: 1 };
+}
+
+/** The tier (from 0) instalment `j` falls in. */
+export function tierOf(p: Plan, j: number): number {
+  const tiers = p.tiers as Tier[];
+  let upTo = 0;
+  for (let t = 0; t < tiers.length; t++) { upTo += tiers[t].count; if (j <= upTo) return t; }
+  return tiers.length - 1;
+}
+
+/**
+ * A worked tier's weight: 1 when only the last tier is worked; else its surplus over the first worked tier's, so the level
+ * is the first worked tier's EMI (rounded up to the rupee, as every level is) and each other worked tier's EMI is that
+ * times its weight, rounded up again: each worked tier the same share of its own surplus.
+ */
+export function tierWeight(p: Plan, t: number): number {
+  const tiers = p.tiers as Tier[], set = p.tierSet ?? 'every';
+  if (set === 'every') return 1;
+  const ref = tiers.find((_, i) => !tierTyped(set, i, tiers.length)) as Tier;
+  return (tiers[t].surplus as number) / (ref.surplus as number);
 }
 
 /**
@@ -260,6 +327,14 @@ const monthName = (p: Plan, k: number) => {
 
 /** The schedule, or the facts it waits for. */
 export function repaymentSchedule(p: Plan): Result {
+  return work(p, true);
+}
+
+/**
+ * The schedule; `deep` also works a tiered loan's shortfall (two more kinds of run, never deep themselves); `pay`, each
+ * tier's instalment fixed as given (the shortfall's run at full surplus), in place of the set and worked EMIs.
+ */
+function work(p: Plan, deep: boolean, pay?: number[]): Result {
   const needs = needsOf(p);
   if (needs.length) return { needs };
   // Rounding as the lender does (engine/data/schedule.json), or none.
@@ -299,16 +374,27 @@ export function repaymentSchedule(p: Plan): Result {
   // brings it nearer; a later rate change works the instalment again to that end, never back to the tenure's (REPAY1 review).
   let lvl = 0, scale = 1, end = n;
   const solve = (j: number) => {
-    if (level) lvl = roundUp(levelFrom(p, balance, j, end, (rateAt(p, j) * every) / 1200));
+    if (level && !pay) lvl = roundUp(levelFrom(p, balance, j, end, (rateAt(p, j) * every) / 1200));
   };
   solve(1);
+  // Set only the first or the last tier, and the set EMI alone repays the loan: nothing is left for the others to share.
+  if (p.kind === 'tiered' && !pay && (p.tierSet ?? 'every') !== 'every' && !(lvl > 0)) return { needs: ['tierOver'] };
+  /** A level kind's instalment due at `j`, before the last instalment settles. */
+  const dueAt = (j: number) => {
+    if (pay) return pay[tierOf(p, j)];
+    const s = shapeOf(p, j);
+    return s.fixed ?? roundUp(lvl * s.weight);
+  };
+  const dues: number[] = [];
+  /** What the loan's last instalment had to take above its due: the balance its due left (none when the loan ends sooner). */
+  let endGap = 0;
   /** The instalment by which the kept level repays `balance`, from instalment `j` at today's rate, worked exact. */
   const endFrom = (j: number) => {
     const q = (rateAt(p, j) * every) / 1200;
     let b = balance;
     for (let t = j; t <= n; t++) {
       const s = shapeOf(p, t);
-      b = b * (1 + q) - (s.fixed ?? lvl * s.weight) - lumpAt(p, t, n);
+      b = b * (1 + q) - (pay ? pay[tierOf(p, t)] : s.fixed ?? lvl * s.weight) - lumpAt(p, t, n);
       if (b <= 1e-6) return t;
     }
     return n;
@@ -336,9 +422,10 @@ export function repaymentSchedule(p: Plan): Result {
         const last = j === end;
         let principal: number;
         if (level) {
-          const s = shapeOf(p, j);
-          const due = s.fixed ?? roundUp(lvl * s.weight);
+          const due = dueAt(j);
+          dues[j] = due;
           principal = due - accrued + lumpAt(p, j, n);
+          if (last) endGap = balance - principal;
         } else principal = plannedPrincipal(j);
         if (last || principal >= balance) principal = balance;
         if (principal < 0) grows.push(k);
@@ -389,12 +476,57 @@ export function repaymentSchedule(p: Plan): Result {
     else stretches.push({ from: r.instalment as number, to: r.instalment as number, amount: r.paid });
   }
   const sum = (f: (r: Row) => number) => rows.reduce((a, r) => a + f(r), 0);
-  return {
+  const tiers = p.kind === 'tiered' && !pay ? tierLines(p, dues, paidCount, lvl, roundUp) : undefined;
+  const out: Schedule = {
     rows, years, count: paidCount, planned: n, base,
     interest: sum((r) => r.interest), added: sum((r) => r.added ?? 0), paid: sum((r) => r.paid), prepaid: sum((r) => r.prepaid ?? 0),
     first: amounts[0] ?? 0, last: amounts[amounts.length - 1] ?? 0, largest: Math.max(0, ...amounts),
-    stretches, grows, byFy: Boolean(p.start),
+    stretches, grows, byFy: Boolean(p.start), ...(tiers ? { tiers } : {}),
   };
+  if (pay) (out as Schedule & { endGap?: number }).endGap = endGap;
+  // Worked only when nothing moves the loan midway, so its closed forms can work it again (engine/schedule-check.ts).
+  const plain = !(p.prepay ?? []).length && !(p.rates ?? []).length && paidCount === n;
+  if (deep && plain && tiers?.some((t) => !t.set && t.over)) out.shortfall = shortfallOf(p, tiers);
+  return out;
+}
+
+/** Each tier as worked: its EMI (the due at its first instalment, or as planned when the loan ended before it), set or
+ * worked out, and its largest due above its surplus. */
+function tierLines(p: Plan, dues: number[], paid: number, lvl: number, roundUp: (x: number) => number): TierLine[] {
+  const tiers = p.tiers as Tier[], set = p.tierSet ?? 'every', cent = p.exact ? 0.005 : 0.5;
+  let from = 1;
+  return tiers.map((t, i) => {
+    const to = from + t.count - 1, typed = tierTyped(set, i, tiers.length);
+    const own = dues.slice(from, Math.min(to, paid) + 1).filter((x) => x !== undefined);
+    const instalment = own[0] ?? Math.max(0, typed ? (t.instalment as number) : roundUp(lvl * tierWeight(p, i)));
+    const most = Math.max(instalment, ...own), over = t.surplus !== undefined && most - t.surplus >= cent ? most - t.surplus : undefined;
+    const line: TierLine = { tier: i + 1, from, to, count: t.count, instalment, set: typed,
+      ...(t.surplus !== undefined ? { surplus: t.surplus, share: instalment / t.surplus } : {}), ...(over !== undefined ? { over } : {}) };
+    from = to + 1;
+    return line;
+  });
+}
+
+/**
+ * The shortfall: the loan run again with every worked tier at its whole surplus and the set tiers at their set EMI, its
+ * balance after the last instalment; and the largest loan those payments repay, the amount found by halving (to the rupee,
+ * or the paisa when exact) at which no worked tier's EMI is above its surplus. Worked again by closed forms in
+ * engine/schedule-check.ts.
+ */
+function shortfallOf(p: Plan, tiers: TierLine[]): Shortfall {
+  const pay = tiers.map((t) => (t.set ? t.instalment : (t.surplus as number)));
+  const full = work(p, false, pay) as Schedule & { endGap?: number };
+  const left = Math.max(0, full.endGap ?? 0);
+  if (p.endLump) return { left };
+  const unit = p.exact ? 0.01 : 1, over = (amount: number) => {
+    const r = work({ ...p, amount }, false);
+    if (!isSchedule(r)) return false; // the set EMI alone repays it: within the surplus
+    // Exact: any part of a paisa above counts, so the loan found is the last paisa within (the page shows over from half a paisa).
+    return (r.tiers as TierLine[]).some((t) => !t.set && (p.exact ? t.instalment - (t.surplus as number) > 1e-7 : t.over !== undefined));
+  };
+  let lo = 0, hi = p.amount as number;
+  while (hi - lo > unit) { const mid = Math.round((lo + hi) / 2 / unit) * unit; if (mid <= lo || mid >= hi) break; if (over(mid)) hi = mid; else lo = mid; }
+  return { left, largest: lo };
 }
 
 /** The same loan repaid by an EMI (no prepayment or rate change), to set the kind chosen against: its total interest. */
