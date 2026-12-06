@@ -98,7 +98,7 @@ A row with two words is counted by its first.
 | # | Convention | What the engine does | What the source says | Word |
 |---|---|---|---|---|
 | 62 | Current liabilities | Bank borrowing, creditors, term loans due within 12 months, the rest | RBI-20: "Current assets divided by current liabilities". Schedule III not opened | Right in form; the list not sure (CA-10) |
-| 63 | The DSCR | (net profit + depreciation + term-loan interest) ÷ (term-loan interest + last year's due within 12 months) | RBI-20: "current portion of long term debt" | Right |
+| 63 | The DSCR | (net profit − drawings or dividend + depreciation + term-loan interest) ÷ (term-loan interest + last year's due within 12 months) | RBI-20: "current portion of long term debt" | Right |
 | 64 | Promoters' loans | Debt, unless marked as the owners' funds | The lender's call | A choice, said: flagged, never refused |
 | 65 | Reserves | One figure; a revaluation reserve is not set apart, so it sits in tangible net worth | RBI-20: "tangible net worth" (no list) | A choice, ask (Q10) |
 | 66 | Interest cover | Profit before interest, depreciation and tax ÷ interest; other income left out | None (row 41) | A choice, ask (Q8) |

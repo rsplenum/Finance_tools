@@ -3138,18 +3138,18 @@ if (touched('/cma/')) {
     const got = await page.getByTestId('cma-form3').locator('tr', { has: page.locator('th', { hasText: label }) }).first().locator('td').allTextContents();
     if (got.at(-1) !== '2,96,80,000') v(`the CMA Form III "${label}" ends ${JSON.stringify(got.at(-1))}, want 2,96,80,000`);
   }
-  // TWIN3: the DSCR year by year is the strip the DSCR and the report draw. It opens on the projection, 54 ÷ 9 = 6.00
+  // TWIN3: the DSCR year by year is the strip the DSCR and the report draw. It opens on the projection, (54 − 26) ÷ 9 = 3.11 (DRAW3: after the drawings)
   // (tests/cma.test.ts by hand); each tile carries its year's DSCR, and 2023-24, with no year before it, is left out.
   const dscrTiles = await page.locator('[data-testid="cma-dscr-year-wheel"] [data-key]').evaluateAll((xs) => xs.map((x) => `${x.dataset.key} ${x.querySelector('.figure')?.textContent}`));
-  if (dscrTiles.join() !== 'a2 3.91,a3 4.69,est 5.65,proj 6.00') v(`case K's DSCR tiles read ${JSON.stringify(dscrTiles)}, want a2 3.91, a3 4.69, est 5.65, proj 6.00`);
+  if (dscrTiles.join() !== 'a2 2.24,a3 2.58,est 2.90,proj 3.11') v(`case K's DSCR tiles read ${JSON.stringify(dscrTiles)}, want a2 2.24, a3 2.58, est 2.90, proj 3.11`);
   if (!(await page.getByTestId('cma-dscr-card-proj').isVisible())) v('case K\'s DSCR year by year does not open on the projection');
   await page.getByTestId('cma-dscr-year-est').click();
-  await expectFigures(page, v, page.getByTestId('cma-dscr-card-est').locator('[data-line="dscr"]'), '5.65', 'case K\'s DSCR in 2026-27, on its card');
+  await expectFigures(page, v, page.getByTestId('cma-dscr-card-est').locator('[data-line="dscr"]'), '2.90', 'case K\'s DSCR in 2026-27, on its card');
   await expectFigures(page, v, page.getByTestId('cma-dscr-card-est').locator('dd[data-line="service"]'), '8,00,000', 'case K\'s debt service in 2026-27: 2 L of interest and the 6 L due a year before');
   // MV4 (D-UX-56): case K is fresh and meets every level in its worse year; the room is how far its sales can fall.
   const misses = await page.locator('[data-testid^="cma-check-"]', { hasText: 'Misses:' }).count();
   if (misses || await page.getByTestId('cma-misses').count()) v(`the CMA example misses ${misses} of the default benchmark ratios, want none`);
-  await expectFigures(page, v, 'cma-check-dscrAverage', '… meets … 5.84 … 2026-27 … 2027-28 …', 'case K\'s average DSCR');
+  await expectFigures(page, v, 'cma-check-dscrAverage', '… meets … 3.01 … 2026-27 … 2027-28 …', 'case K\'s average DSCR');
   // RATIOS fix 4: the ratios block leads with the seven read against a level, its other nine under one closed fold; the
   // audited years stand for the trend, muted and not judged, so the count names the first year read (2026-27).
   await expectFigures(page, v, 'cma-ratio-years-count', 'meets 2026-27', 'RATIOS: case K\'s ratios, every one met from the first year read');
