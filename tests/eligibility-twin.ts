@@ -324,7 +324,7 @@ function pickedYears(l: TwinIncome): TwinIncome {
 }
 
 /** One income line a month as a lender counts it, or undefined while a fact it needs is not typed. */
-function counted(l0: TwinIncome, home: string | undefined, hold: number, retires?: number, retireAge?: number, all: TwinIncome[] = [l], itr: TwinItr = {}): { month: Q; from: number; to?: number; lump?: bigint; then?: { month: Q; from: number } } | undefined {
+function counted(l0: TwinIncome, home: string | undefined, hold: number, retires?: number, retireAge?: number, all: TwinIncome[] = [l0], itr: TwinItr = {}): { month: Q; from: number; to?: number; lump?: bigint; then?: { month: Q; from: number } } | undefined {
   const l = pickedYears(l0);
   const rule = incomeOf(l.kind);
   if (!rule || !ok(l.amount)) return undefined;

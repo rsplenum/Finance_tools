@@ -306,7 +306,9 @@ export function lineWhy(l: CountedLine, books?: number): string {
     : l.out === 'profit' ? 'Counts nothing: the profit it is added back to counts nothing.' : l.out === 'retire' ? 'Give the retirement age for it to count.'
     : l.out === 'commute' ? 'Say whether part of it will be commuted for it to count.' : l.pension ? pensionWords(l.pension, l.restored?.from) : l.rent ? rentWords(l.rent) : l.itr ? itrWords(l.itr, l.why) : l.profit ? profitWords(l.profit, l.why, books) : `${l.why}.`;
   const when = l.counted > 0 ? (l.to !== undefined ? ` Months ${l.from} to ${l.to}${l.exitAge ? `, to age ${l.exitAge}` : ''}.` : l.from > 1 ? ` From month ${l.from}, after possession.` : '') : '';
-  return why + when;
+  // ELIG11: an income a year other than a profit says which years it counts on (a profit says it in its own words).
+  const yrs = !l.profit && l.years ? ` ${yearsNote(l).slice(2)}.` : '';
+  return why + yrs + when;
 }
 
 /** An income from the last ITR in words (ELIG6c, D-POL-40): its share of that ITR's tax, by its part of the gross total

@@ -803,6 +803,11 @@
           "where": "estimate Simple: Fit my budget"
         },
         {
+         "file": "site/src/eligibility/Eligibility.tsx",
+         "kind": "shared",
+         "where": "eligibility at the end, on a phone: a chip of the answers opens its question in the answers sheet (UX-22, ELIG11)"
+        },
+        {
           "file": "site/src/worked/Sheet.tsx",
           "kind": "part",
           "where": "the part: its head (grip, title, close) pinned at the top while the boxes scroll, so the close button stays on screen; the title wraps a long word; the marigold edge down its side (D-UX-405, Rahul kept it)"
