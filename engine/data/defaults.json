@@ -316,6 +316,18 @@
       "decided": "Rahul, 01-12-2026 (D-POL-38): \"we are already taking only 60% of future rental so that covers taxes on rent income\""
     },
     {
+      "id": "pensionKeep",
+      "page": "eligibility",
+      "what": "The take-home on a pension loan",
+      "value": null,
+      "shown": "40% of the pension up to ₹15 lakh a year, ₹50,000 a month above",
+      "why": "A pension loan leaves the pensioner a take-home out of the gross pension: 40% of it when the pension is up to ₹15 lakh a year, ₹50,000 a month above. Your own take-home, typed, stands instead",
+      "brief": "our take-home",
+      "reason": "Rahul's rule for every eligibility, worked on the gross pension for the pension loan",
+      "basis": "Rahul, 05-12-2026 (D-POL-55): \"less the mandatory take-home: 40% of gross monthly income when the yearly income is below ₹15 lakh, ₹50,000 a month above it; the user may type his own take-home or pick one of ours\"",
+      "decided": "Rahul, 05-12-2026 (D-POL-55)"
+    },
+    {
       "id": "profitYear",
       "page": "eligibility",
       "what": "The year of the profit figures, for the interest added back",

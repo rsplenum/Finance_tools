@@ -42,7 +42,7 @@ export { PROFIT_YEAR, RUNNING_INTEREST, DATES, ageOn, lastFyEnd, fyLabel, months
 
 export type IncomeKind = 'salary' | 'director' | 'business' | 'profession' | 'share' | 'remuneration' | 'capital' | 'commission'
   | 'exempt' | 'pension' | 'oldPension' | 'farm' | 'interest' | 'rent' | 'future' | 'other' | 'cash' | 'lease' | 'addback';
-export type LoanKind = 'home' | 'mortgage' | 'property' | 'lrd' | 'vehicle' | 'personal' | 'consumer' | 'nce';
+export type LoanKind = 'home' | 'mortgage' | 'property' | 'lrd' | 'vehicle' | 'personal' | 'consumer' | 'pension' | 'nce';
 export type Profile = 'salaried' | 'business' | 'professional';
 export type PurposeId = 'under-construction' | 'ready' | 'resale' | 'plot-build' | 'build' | 'plot' | 'improve' | 'takeover';
 export type Counts = 'full' | 'rent' | 'future' | 'none' | 'lease' | 'afterRetire';
@@ -53,13 +53,16 @@ export type WayFact = 'stepPct' | 'downPct' | 'balloonPct' | 'lump';
 
 export interface IncomeRule { id: IncomeKind; label: string; period: 'month' | 'year' | 'value'; counts: Counts; exit: 'retire' | 'self' | 'none'; hint: string; why: string }
 export interface LoanRule {
-  id: LoanKind; label: string; group: 'property' | 'other'; say: string; maxYears: number; why: string;
+  /** The longest tenure; none for the pension loan, whose tenure is asked and bounded by the exit age asked (D-POL-55). */
+  id: LoanKind; label: string; group: 'property' | 'other'; say: string; maxYears?: number; why: string;
   /** What the margin is taken on: the purpose's cost (a home loan), the property's value, or the price. */
   cost?: 'purpose' | 'value' | 'price';
   /** Asks whether the loan is for the applicants' own needs or a business's. */
   forWhom?: boolean;
   /** Repaid from a lease's rent. */
   lease?: boolean;
+  /** Repaid from a guaranteed pension (D-POL-55): the pension only, its exit age and tenure asked. */
+  pension?: boolean;
   ways: WayId[];
 }
 export interface PurposeRule { id: PurposeId; label: string; cost: 'value' | 'plot-build'; costLabel: string; build?: 'possession' | 'finish'; ltv?: boolean }
@@ -118,6 +121,10 @@ export const COUNTED = DATA.counted;
 export const RENT = DATA.rent;
 export const MORATORIUM = DATA.moratorium;
 export const APPLICANTS_MOST = DATA.applicantsMost;
+/** The pension loan (D-POL-55): the guaranteed pension only, the take-home on the gross pension, the exit age asked. */
+export const PENSION_LOAN = DATA.pensionLoan;
+/** Our take-home on a pension loan when the borrower types none (D-POL-55). */
+export const PENSION_KEEP = DEFAULTS.assumptions.find((a) => a.id === 'pensionKeep') as { id: string; what: string; shown: string; brief: string; why: string; reason: string };
 export const ROUND_TO = DATA.round.to;
 export const ELIG_DATA = { date: DATA.date, reviewBy: DATA.reviewBy, source: DATA.source, status: DATA.status };
 
@@ -188,6 +195,8 @@ export interface Applicant {
   age?: number;
   /** The employer's retirement age, asked when the applicant has a salary. */
   retireAge?: number;
+  /** A pension loan (D-POL-55): the age the loan must end by, asked (most often 75). */
+  exitAge?: number;
   /** The questions' gates: a professional's salary or commission as well; any other income. */
   hasMore?: boolean; hasOther?: boolean;
   incomes: IncomeLine[];
@@ -237,7 +246,9 @@ export interface EligInput {
   /** Of the running EMIs, those that end, each with the EMIs left (More options); the rest run through the loan. */
   ends?: RunningEnd[];
   ratePct?: number;
-  /** The tenure wanted, whole years, the time to possession inside it; blank takes the longest allowed. */
+  /** A pension loan (D-POL-55): the borrower's own take-home a month; blank, ours on the gross pension (`pensionKeep`). */
+  takeHome?: number;
+  /** The tenure wanted, whole years, the time to possession inside it; blank takes the longest allowed (a pension loan asks it). */
   years?: number;
   wanted?: number;
   home?: Home;
@@ -280,7 +291,7 @@ export const BULLET_WAYS = DATA.bullets.ways as WayId[];
 export type Missing = 'income' | 'loan' | 'age' | 'retire' | 'rate' | 'running' | 'taxes' | 'home' | 'build' | 'ends'
   | 'purpose' | 'forWhom' | 'value' | 'plot' | 'margin' | 'leaseRent' | 'leaseTaxes' | 'leaseLeft' | 'price' | 'months' | 'card' | 'fee'
   | 'deductions' | 'variable' | 'bonus' | 'depreciation' | 'itr' | 'all3' | 'prior' | 'loans' | 'part' | 'terms' | 'let' | 'letValue' | 'commute'
-  | 'pensionBy' | 'bullets';
+  | 'pensionBy' | 'bullets' | 'exitAge' | 'years';
 
 /** A salary counted after tax (EL-1): the gross a month less its deductions, plus the variable pay, plus last year's
  * bonus a month when it came in each of the last three years; `net` once the deductions are typed. */
@@ -459,6 +470,11 @@ export interface Eligibility {
   noTenure?: boolean;
   /** Every income given is one a lender never counts (cash, or future rent while the applicants live away from their home). */
   nothingCounts?: boolean;
+  /** No income to count (PROVE3): every income typed is nil or a loss, so nothing is missing and no loan is carried. */
+  noIncome?: boolean;
+  /** A pension loan (D-POL-55): the gross pension a month, the tax on it a month (at the rate typed, else the slabs), the
+   * take-home (the borrower's own, else ours on the gross), and the exit age. */
+  pension?: { gross: number; tax: number; taxPct?: number; ratePct: number; keep: number; own: boolean; exitAge?: number };
   /** The first month an instalment falls, as one bar: kept, running EMIs, the main way's instalment, and what is left. */
   split?: { keep: number; running: number; emi: number; left: number };
   /** A business's mortgage or loan against property: sized by the DSCR, on its page. */
@@ -471,7 +487,7 @@ export interface Eligibility {
   /** A way the loan allows that waits for its own fact. */
   needs: Partial<Record<WayId, WayFact>>;
   /** Stated assumptions taken (rule 14's exception): Rahul's 85% of the net rent; the year of the profit figures. */
-  assumed: ('lrdShare' | 'profitYear' | 'retireShare' | 'lastPay' | 'pensionTax' | 'runningEnd')[];
+  assumed: ('lrdShare' | 'profitYear' | 'retireShare' | 'lastPay' | 'pensionTax' | 'runningEnd' | 'pensionKeep')[];
   /** The bullets as read (ELIG7), those that count in no way with their reason. */
   bullets?: BulletAt[];
   /** Each applicant's age today (from the date of birth when given). */
@@ -519,9 +535,34 @@ export function leaseShare(i: EligInput): { pct: number; assumed: boolean } {
 /** What the applicants keep out of the income counted a month: the take-home share, or for lease rental discounting the
  * rent the EMI may not take. */
 export function keepFor(i: EligInput): (income: number) => number {
+  if (i.loan === 'pension') {
+    // D-POL-55: the take-home on the gross pension (or the borrower's own), whatever its tax; none once it stops counting.
+    const k = pensionKeep(i).keep;
+    return (g: number) => (g > 0 ? k : 0);
+  }
   if (i.loan !== 'lrd') return keepOf;
   const share = leaseShare(i).pct;
   return (g: number) => g * (1 - share / 100);
+}
+
+/** A pension loan's pension (D-POL-55): the first applicant's guaranteed pension a month, as typed; undefined while blank. */
+export function pensionGross(i: EligInput): number | undefined {
+  const l = i.applicants[0]?.incomes.find((x) => x.kind === 'pension');
+  return l && ok(l.amount) && l.amount > 0 ? l.amount : undefined;
+}
+/** A pension loan's take-home a month (D-POL-55): the borrower's own when typed, else ours on the gross pension (`keepOf`). */
+export function pensionKeep(i: EligInput): { keep: number; own: boolean } {
+  if (ok(i.takeHome) && i.takeHome >= 0) return { keep: i.takeHome, own: true };
+  return { keep: keepOf(pensionGross(i) ?? 0), own: false };
+}
+/** The least gross pension a month that leaves `need` for EMIs on a pension loan: after its tax (the rate typed, else the
+ * slabs) and the take-home. Found by halving: the room rises with the pension (the tax and ours take less than all of a rise). */
+export function pensionFor(need: number, taxPct?: number, own?: number): number {
+  if (need <= 0) return 0;
+  const room = (g: number) => g - pensionTaxAt(g, taxPct) / 12 - (own ?? keepOf(g));
+  let hi = Math.max(1, need) * 4;
+  while (room(hi) < need) hi *= 2;
+  return least(0, hi, (g) => room(g) >= need) ?? hi;
 }
 
 /** A salary after tax (EL-1): never with the deductions taken as nil; the variable pay and the bonus counted once their
@@ -663,6 +704,18 @@ export function countLines(i: EligInput, missing: Missing[] = []): CountedLine[]
     if (!ok(l.taxes) || l.taxes < 0) line.out = 'taxes';
     else line.counted = Math.max(0, l.rent - l.taxes / 12);
     if (ok(l.monthsLeft) && l.monthsLeft > 0) line.to = Math.floor(l.monthsLeft);
+    return [line];
+  }
+  if (i.loan === 'pension') {
+    // D-POL-55: the guaranteed pension only, the first applicant's, less its tax (the rate typed, else the slabs), to the
+    // exit age asked; no other income counts.
+    const a = i.applicants[0], l = a?.incomes.find((x) => x.kind === 'pension');
+    if (!a || !l || !ok(l.amount) || l.amount <= 0) return [];
+    const m = l.amount, taxPct = taxPctOf(l), tax = pensionTaxAt(m, taxPct);
+    const line: CountedLine = { who: 1, kind: 'pension', label: 'Guaranteed pension', amount: m, period: 'month', monthly: m, counted: Math.max(0, m - tax / 12), why: PENSION_LOAN.income, from: 1,
+      pension: { by: 'pension', pay: m, gross: m, ...(taxPct !== undefined ? { taxPct } : {}), ratePct: (tax / (m * 12)) * 100, commutePct: 0, commuted: 0, lump: 0, paid: m, tax, net: m - tax / 12 } };
+    const to = !ok(a.exitAge) ? undefined : a.dob ? monthsToExit(a.dob, a.exitAge, i.today) : ok(a.age) ? Math.max(0, (a.exitAge - a.age) * 12) : undefined;
+    if (ok(a.exitAge) && to !== undefined) { line.exitAge = a.exitAge; line.to = to; }
     return [line];
   }
   const hold = holdOf(i);
@@ -1239,7 +1292,7 @@ function bulletsFor(list?: BulletAt[]): Bullets | undefined {
   return { mids: on.filter((b) => b.at !== 'end').map((b) => ({ k: b.k, m: b.month as number, B: b.amount })), end: ends.reduce((x, b) => x + b.B, 0), ends };
 }
 
-const monthsOk = (n?: number): n is number => ok(n) && Number.isInteger(n) && n >= 1 && n <= loanRule('nce').maxYears * 12;
+const monthsOk = (n?: number): n is number => ok(n) && Number.isInteger(n) && n >= 1 && n <= (loanRule('nce').maxYears ?? 0) * 12;
 
 /** A no-cost EMI: the EMI is the price over the months; the loan is what those EMIs repay at the rate; the seller's
  * discount is the price less that loan, the interest; on a credit card each month's interest bears GST; with the fee, what
@@ -1289,10 +1342,11 @@ export function eligibility(input: EligInput): Eligibility {
   const add = (m: Missing) => { if (!missing.includes(m)) missing.push(m); };
   // By the user's path (questions()): the loan, the applicants, their running loans, the home, the property, the new loan.
   const order: Missing[] = ['loan', 'purpose', 'forWhom', 'build', 'leaseRent', 'leaseTaxes', 'leaseLeft', 'price', 'months', 'card', 'fee', 'income',
-    'age', 'retire', 'pensionBy', 'commute', 'deductions', 'variable', 'bonus', 'depreciation', 'all3', 'itr', 'prior', 'taxes', 'running', 'loans', 'part', 'terms', 'ends', 'let', 'home',
-    'letValue', 'value', 'plot', 'margin', 'rate', 'bullets'];
+    'age', 'exitAge', 'retire', 'pensionBy', 'commute', 'deductions', 'variable', 'bonus', 'depreciation', 'all3', 'itr', 'prior', 'taxes', 'running', 'loans', 'part', 'terms', 'ends', 'let', 'home',
+    'letValue', 'value', 'plot', 'margin', 'rate', 'years', 'bullets'];
   const done = (o: Eligibility) => { o.missing.sort((a, b) => order.indexOf(a) - order.indexOf(b)); o.provisional = o.missing.length > 0; return o; };
-  const lrd = i.loan === 'lrd', rule = i.loan ? loanRule(i.loan) : undefined;
+  const lrd = i.loan === 'lrd', pensionLoan = i.loan === 'pension', rule = i.loan ? loanRule(i.loan) : undefined;
+  let noIncome = false;
   const base = (hold = 0): Eligibility => ({ lines: [], hold, stretches: [], ways: {}, missing, provisional: true, needs: {}, assumed: [] });
 
   // A no-cost EMI asks no income: it says what the EMI really costs.
@@ -1327,8 +1381,19 @@ export function eligibility(input: EligInput): Eligibility {
     if (!ok(l.rent) || l.rent <= 0) add('leaseRent');
     if (!ok(l.taxes) || l.taxes < 0) add('leaseTaxes');
     if (!ok(l.monthsLeft) || l.monthsLeft <= 0) add('leaseLeft');
-  } else {
+  } else if (pensionLoan) {
+    // D-POL-55: the pension, the date of birth, the exit age, the running EMIs, the tenure (asked, no longest of its own).
+    const a = i.applicants[0];
     if (!lines.length) add('income');
+    if (!a || !knowsAge(a, i.today)) add('age');
+    if (!a || !(ok(a.exitAge) && a.exitAge > 0)) add('exitAge');
+    if (i.running === undefined) add('running');
+    if (!(ok(i.years) && i.years > 0)) add('years');
+  } else {
+    // PROVE3: an income typed as nil or a loss is not missing: there is no income to count, said as such.
+    const typed = i.applicants.some((a) => a.incomes.some((l) => l.kind !== 'addback' && ok(l.amount)));
+    if (!lines.length && !typed) add('income');
+    if (!lines.length && typed) noIncome = true;
     if (i.applicants.some((a) => a.incomes.some((l) => ok(l.amount) && l.amount > 0) && !knowsAge(a, i.today))) add('age');
     if (i.applicants.some((a) => a.incomes.some((l) => ok(l.amount) && l.amount > 0 && incomeRule(l.kind).exit === 'retire') && !ok(a.retireAge))) add('retire');
     if (i.running === undefined) add('running');
@@ -1344,8 +1409,9 @@ export function eligibility(input: EligInput): Eligibility {
   if (i.ratePct === undefined) add('rate');
   const M = ok(hold) ? hold : 0;
   // Bullets (ELIG7): read once the months to possession are known; with any that count, the ways are one EMI and the tiers.
-  const bAt = lrd ? undefined : bulletsAt(i, M, add), bl = bulletsFor(bAt);
+  const bAt = lrd || pensionLoan ? undefined : bulletsAt(i, M, add), bl = bulletsFor(bAt);
   const out: Eligibility = { ...base(M), lines, ...(bAt ? { bullets: bAt } : {}) };
+  if (noIncome) out.noIncome = true;
   if (!lrd) out.ages = i.applicants.map((a) => (a.dob ? ageOn(a.dob, i.today) : ok(a.age) ? a.age : undefined));
   if (prep.loans) { out.loans = prep.loans; out.profitYear = prep.profitYear; }
   if (prep.assumedYear) out.assumed.push('profitYear');
@@ -1364,8 +1430,9 @@ export function eligibility(input: EligInput): Eligibility {
 
   // The longest the loan may run: by the loan, the tenure asked, and the last month any income counts (for lease rental
   // discounting, the lease's months left).
-  const byLoan = rule ? rule.maxYears * 12 : undefined;
+  // A pension loan has no longest of its own: the tenure asked, bounded by the exit age asked (D-POL-55).
   const asked = ok(i.years) && i.years > 0 ? i.years * 12 : undefined;
+  const byLoan = rule?.maxYears !== undefined ? rule.maxYears * 12 : rule?.pension ? asked : undefined;
   const ends_ = lines.filter((l) => l.counted > 0).map((l) => l.to);
   const byExit = ends_.length && ends_.every((x) => x !== undefined) ? Math.max(...(ends_ as number[])) : undefined;
   // Before the loan or the ages are known, the room of the first month still shows.
@@ -1397,6 +1464,15 @@ export function eligibility(input: EligInput): Eligibility {
   // Today's pay stands for the last only when the pension is worked from the pay; the slabs only when no rate is typed.
   if (pensions.some((l) => l.pension?.by === 'pay')) out.assumed.push('lastPay');
   if (pensions.some((l) => l.pension && l.pension.taxPct === undefined)) out.assumed.push('pensionTax');
+  // A pension loan (D-POL-55): the pension, its tax and the take-home said; ours and the slabs are stated assumptions.
+  const pl = pensionLoan ? lines[0]?.pension : undefined;
+  if (pensionLoan && pl) {
+    const k = pensionKeep(i);
+    if (pl.taxPct === undefined) out.assumed.push('pensionTax');
+    if (!k.own) out.assumed.push('pensionKeep');
+    out.pension = { gross: pl.gross, tax: pl.tax / 12, ...(pl.taxPct !== undefined ? { taxPct: pl.taxPct } : {}), ratePct: pl.ratePct, keep: k.keep, own: k.own,
+      ...(lines[0].exitAge !== undefined ? { exitAge: lines[0].exitAge } : {}) };
+  }
   const raw = rawWays(L, r, interest, f, allowed, ret, bl);
   const rate: number = i.ratePct;
   const fit = (id: WayId, x: Raw): Way | undefined => {
@@ -1490,9 +1566,12 @@ export function eligibility(input: EligInput): Eligibility {
       for (let k = M + 1; k <= T; k++) { const x = L.at(k); if (x.room < low.room) low = x; }
       const main = out.main ? out.ways[out.main]! : undefined;
       const need = emi + low.running;
-      const incomeNeeded = Math.ceil((lrd ? need / (leaseShare(i).pct / 100) : incomeFor(need)) - 1e-9);
+      // A pension loan: the gross pension a month that would carry it, after its tax and the take-home (D-POL-55).
+      const k = pensionLoan ? pensionKeep(i) : undefined;
+      const incomeNeeded = Math.ceil((lrd ? need / (leaseShare(i).pct / 100) : pl && k ? pensionFor(need, pl.taxPct, k.own ? k.keep : undefined) : incomeFor(need)) - 1e-9);
+      const against = pl ? pl.gross : low.income;
       out.wanted = { amount: i.wanted, fits: Boolean(main && i.wanted <= main.largest), emi, months: T, need, incomeNeeded, ...(bl ? { bullets: pvb * hol } : {}),
-        more: Math.max(0, Math.ceil(incomeNeeded - low.income - 1e-9)), income: low.income, running: low.running,
+        more: Math.max(0, Math.ceil(incomeNeeded - against - 1e-9)), income: against, running: low.running,
         ...(cap && i.wanted > cap.amount ? { overCap: true } : {}) };
     }
   }
@@ -1527,7 +1606,7 @@ export type QuestionId = 'loan' | 'forWhom' | 'purpose' | 'ready' | 'interest'
   | 'profit' | 'depreciation' | 'all3' | 'itrTax' | 'itrTotal' | 'hasPrior' | 'priorProfit' | 'priorDepreciation' | 'priorTax' | 'priorTotal' | 'hasMore' | 'hasOther' | 'amount' | 'taxes'
   | 'anyRunning' | 'loanEmi' | 'loanEnds' | 'loanWho' | 'loanPays' | 'loanPart' | 'loanInBooks' | 'loanAmount' | 'loanBalance' | 'loanOpened' | 'profitYear'
   | 'letting' | 'home' | 'letValue' | 'value' | 'plot' | 'margin' | 'years' | 'wanted' | 'stepPct' | 'downPct' | 'balloonPct' | 'lump' | 'retirePct' | 'benefits' | 'commute' | 'commutePct' | 'rentTax' | 'repay'
-  | 'pensionBy' | 'pensionTaxPct' | 'anyBullets' | 'bulletAmount' | 'bulletAt' | 'bulletMonth';
+  | 'pensionBy' | 'pensionTaxPct' | 'anyBullets' | 'bulletAmount' | 'bulletAt' | 'bulletMonth' | 'pension' | 'exitAge' | 'takeHome';
 export interface Question {
   id: QuestionId; step: StepId;
   /** The applicant (1 is the first), the income line (its place in their incomes) and its kind, or the running loan. */
@@ -1583,11 +1662,22 @@ export function questions(i: EligInput): Step[] {
     const s = step('lease'), l = i.lease ?? {};
     ask(s, 'leaseRent', pos(l.rent)); ask(s, 'leaseTaxes', amt(l.taxes)); ask(s, 'leaseLeft', pos(l.monthsLeft)); ask(s, 'leaseShare', pos(l.sharePct), { optional: true });
   } else {
-    const sw = step('who');
-    ask(sw, 'joint', i.joint !== undefined);
-    if (i.joint === undefined) return finish();
-    const n = i.joint ? Math.max(2, i.applicants.length) : 1;
-    for (let w = 1; w <= n; w++) applicantSteps(i, w, step, ask);
+    let n = 1;
+    if (i.loan === 'pension') {
+      // D-POL-55: the pensioner alone; the pension, its tax (blank: the slabs), the date of birth and the exit age asked.
+      const s = step('applicant', 1), a = i.applicants[0], k = a ? a.incomes.findIndex((l) => l.kind === 'pension') : -1, l = k >= 0 ? a!.incomes[k] : undefined;
+      const q = { line: Math.max(0, k), kind: 'pension' as IncomeKind };
+      ask(s, 'dob', Boolean(a && knowsAge(a, i.today)));
+      ask(s, 'pension', Boolean(l && pos(l.amount)), q);
+      ask(s, 'pensionTaxPct', Boolean(l && taxPctOf(l) !== undefined), { ...q, optional: true });
+      ask(s, 'exitAge', Boolean(a && pos(a.exitAge)));
+    } else {
+      const sw = step('who');
+      ask(sw, 'joint', i.joint !== undefined);
+      if (i.joint === undefined) return finish();
+      n = i.joint ? Math.max(2, i.applicants.length) : 1;
+      for (let w = 1; w <= n; w++) applicantSteps(i, w, step, ask);
+    }
     const sr = step('running');
     ask(sr, 'anyRunning', i.anyRunning !== undefined);
     if (i.anyRunning) {
@@ -1626,12 +1716,14 @@ export function questions(i: EligInput): Step[] {
   }
   const sn = step('newLoan');
   ask(sn, 'rate', amt(i.ratePct));
-  ask(sn, 'years', pos(i.years), { optional: true });
+  // A pension loan asks its tenure (it has no longest of its own) and takes the borrower's own take-home, if any (D-POL-55).
+  ask(sn, 'years', pos(i.years), i.loan === 'pension' ? {} : { optional: true });
+  if (i.loan === 'pension') ask(sn, 'takeHome', amt(i.takeHome), { optional: true });
   ask(sn, 'wanted', pos(i.wanted), { optional: true });
   const sx = step('ways'), f = factsOf(i);
   // Bullets (ELIG7; Rahul, 03-12-2026), for every applicant: asked first; each one's amount and when, once asked for. With
   // bullets the ways are one EMI and the tiers, so the other ways' facts and the retire way's are not asked.
-  const bullets = i.loan !== 'lrd';
+  const bullets = i.loan !== 'lrd' && i.loan !== 'pension';
   if (bullets) {
     ask(sx, 'anyBullets', i.anyBullets !== undefined, { optional: true });
     if (i.anyBullets) (i.bullets?.length ? i.bullets : [{}]).forEach((b, k) => {
@@ -1726,7 +1818,10 @@ function applicantSteps(i: EligInput, w: number, step: (id: StepId, who?: number
     // profit above nil is typed.
     const instead = profileRule(a.profile).standIn?.kinds ?? [];
     if (!pos(l?.amount) && a.incomes.some((x) => instead.includes(x.kind) && pos(x.amount))) ask(s, 'profit', ok(l?.amount), { ...q, optional: true });
-    else {
+    else if (ok(l?.amount) && l.amount <= 0) {
+      // PROVE3: a nil or a loss typed answers it: there is no profit to count, so its depreciation, ITR and year before are not asked.
+      ask(s, 'profit', true, q);
+    } else {
       ask(s, 'profit', pos(l?.amount), q); ask(s, 'depreciation', amt(l?.depreciation), q); ask(s, 'all3', l?.all3 !== undefined, q);
       // EL-11 (Rahul, 01-12-2026: "Tax in itr fy2025-26 not asked?"): the profit's year's ITR tax right after it, as the
       // year before asks its own; the one tax every income from that ITR shares, so it is not asked again below.

@@ -99,7 +99,7 @@ interface Norms {
   pensionTax: { borrower: string };
   rentTax: { borrower: string; houseDeductionPct: number };
   incomes: { id: string; period: 'month' | 'year' | 'value'; counts: 'full' | 'rent' | 'future' | 'lease' | 'none' | 'afterRetire'; exit: 'retire' | 'self' | 'none' }[];
-  loans: { id: string; maxYears: number; cost?: 'purpose' | 'value' | 'price'; forWhom?: boolean; lease?: boolean; ways: string[] }[];
+  loans: { id: string; maxYears?: number; pension?: boolean; cost?: 'purpose' | 'value' | 'price'; forWhom?: boolean; lease?: boolean; ways: string[] }[];
   purposes: { id: string; cost: 'value' | 'plot-build'; build?: string; ltv?: boolean }[];
   profiles: { id: string; main: string; own: string[] }[];
   common: string[];
@@ -131,12 +131,14 @@ export interface TwinIncome {
   /** A guaranteed pension (03-12-2026): given as the pension a month or as the basic pay + DA; its tax rate when typed. */
   pensionBy?: 'pension' | 'pay'; pensionTaxPct?: number;
 }
-export interface TwinApplicant { profile?: string; dob?: string; age?: number; retireAge?: number; incomes: TwinIncome[]; itr?: TwinItr }
+export interface TwinApplicant { profile?: string; dob?: string; age?: number; retireAge?: number; exitAge?: number; incomes: TwinIncome[]; itr?: TwinItr }
 /** The last ITR's tax and gross total income (ELIG6c). */
 export interface TwinItr { tax?: number; total?: number }
 export interface TwinRunning { emi?: number; ends?: string; pays?: 'all' | 'part'; part?: number; who?: number; inBooks?: boolean; amount?: number; balance?: number; opened?: string }
 export interface TwinInput {
   loan: string; purpose?: string; forWhom?: string; today?: string; joint?: boolean; applicants: TwinApplicant[];
+  /** A pension loan (D-POL-55): the borrower's own take-home a month; blank, the rule's on the gross pension. */
+  takeHome?: number;
   asset?: { value?: number; plot?: number; marginPct?: number };
   lease?: { rent?: number; taxes?: number; monthsLeft?: number; sharePct?: number };
   noCost?: { price?: number; months?: number; card?: boolean; fee?: number };
@@ -419,6 +421,15 @@ function factsOf(c: TwinInput): Facts {
   }
 
   const lines: Line[] = [];
+  if (c.loan === 'pension') {
+    // D-POL-55: the first applicant's guaranteed pension only, after its tax (the rate typed, else the slabs), to the exit age asked.
+    const a = c.applicants[0], l = a?.incomes.find((x) => x.kind === 'pension');
+    if (a && l && ok(l.amount) && l.amount > 0) {
+      const m = num(l.amount), tp = ok(l.pensionTaxPct) && l.pensionTaxPct >= 0 && l.pensionTaxPct < 100 ? l.pensionTaxPct : undefined;
+      lines.push({ who: 1, kind: 'pension', month: maxQ(ZERO, tp !== undefined ? mul(m, sub(ONE, pct(tp))) : afterTax(m)), from: 1, to: exitMonths(a, a.exitAge, c.today) });
+    }
+    return { lines, run, ends, hold, buildOk, interest, loans };
+  }
   apps.forEach((a, w) => {
     let profits = false;
     for (const l of a.incomes) {
@@ -449,6 +460,12 @@ function keepFor(c: TwinInput): (g: Q) => Q {
     return (g) => mul(g, div(sub(rat(100), share), rat(100)));
   }
   const edge = div(num(N.takeHome.upToYear), rat(12));
+  if (c.loan === 'pension') {
+    // D-POL-55: the borrower's own, else the rule on the gross pension (not the pension after tax); none once it stops.
+    const l = c.applicants[0]?.incomes.find((x) => x.kind === 'pension'), gross = l && ok(l.amount) && l.amount > 0 ? num(l.amount) : ZERO;
+    const k = ok(c.takeHome) && c.takeHome >= 0 ? num(c.takeHome) : cmp(gross, edge) <= 0 ? mul(gross, pct(N.takeHome.pct)) : num(N.takeHome.aboveMonth);
+    return (g) => (g.n > 0n ? k : ZERO);
+  }
   return (g) => (cmp(g, edge) <= 0 ? mul(g, pct(N.takeHome.pct)) : num(N.takeHome.aboveMonth));
 }
 
@@ -840,7 +857,9 @@ export function twin(c: TwinInput): TwinResult {
   if (!lines.length) return { ...out, why: 'no income counts' };
   if (lines.some((l) => l.to === undefined)) return { ...out, why: 'an end not known' };
   const asked = ok(c.years) && c.years > 0 ? c.years * 12 : Infinity;
-  const H = Math.min(rule.maxYears * 12, asked, Math.max(...lines.map((l) => l.to as number)));
+  // A pension loan has no longest of its own: its tenure is asked (D-POL-55).
+  if (rule.maxYears === undefined && asked === Infinity) return { ...out, why: 'no tenure asked' };
+  const H = Math.min((rule.maxYears ?? Infinity) * 12, asked, Math.max(...lines.map((l) => l.to as number)));
   out.horizon = H;
   // The room, month by month.
   const income: Q[] = [ZERO], run: Q[] = [ZERO], room: Q[] = [ZERO];
@@ -1021,6 +1040,19 @@ export function sweepCases(count = 120, seed = 20261128): TwinInput[] {
       cases.push({ loan: 'nce', applicants: [], ratePct, noCost: { price, months, card, fee } });
       continue;
     }
+    if (loan === 'pension') {
+      // D-POL-55: a pensioner aged 58 to 80 by the date of birth, the exit age 70 to 80, the tenure 1 to 20 years; the tax
+      // typed or the slabs, the take-home typed or ours; a running loan that ends, sometimes.
+      const y = 1946 + R.range(0, 23), amount = R.range(15000, 400000);
+      const l: TwinIncome = { kind: 'pension', amount, pensionBy: 'pension' };
+      if (k % 3 === 0) l.pensionTaxPct = R.choice([0, 5, 10, 20, 30]);
+      const c: TwinInput = { loan, today: TODAY, ratePct: rate, years: R.range(1, 21),
+        applicants: [{ dob: `${y}-${two(R.range(1, 13))}-${two(R.range(1, 29))}`, exitAge: R.choice([70, 75, 75, 80]), incomes: [l] }] };
+      if (k % 4 === 1) c.takeHome = R.range(10000, 120000);
+      if (k % 2) { c.anyRunning = true; c.loans = [{ emi: R.range(2000, 60000), ends: `${2027 + R.range(0, 6)}-${two(R.range(1, 13))}`, pays: 'all' }]; } else c.anyRunning = false;
+      cases.push(c);
+      continue;
+    }
     if (loan === 'lrd') {
       const rent = R.range(50000, 800000), taxes = R.range(0, 400000), monthsLeft = R.range(24, 200);
       const value = R.range(20000000, 300000000), marginPct = R.choice([25, 35, 40, 50]);
@@ -1119,7 +1151,7 @@ export function sweepCases(count = 120, seed = 20261128): TwinInput[] {
       c.running = R.range(0, 60000);
       c.ends = c.running && k % 3 === 0 ? [{ emi: Math.floor(c.running / 2), monthsLeft: R.range(1, 60) }] : [];
     } else c.running = 0;
-    if (R.random() < 0.3) c.years = R.range(1, rule.maxYears + 1);
+    if (R.random() < 0.3) c.years = R.range(1, (rule.maxYears ?? 30) + 1);
     if (rule.ways.includes('step') && k % 3 === 0) c.stepPct = R.choice([3, 5, 8]);
     if (rule.ways.includes('down') && k % 3 === 1) c.downPct = R.choice([2, 5]);
     if (rule.ways.includes('balloon')) c.balloonPct = R.choice([10, 20, 30]);

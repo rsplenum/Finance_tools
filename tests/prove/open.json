@@ -101,13 +101,6 @@
     },
     {
       "kind": "refuses",
-      "tool": "eligibility",
-      "check": "the eligibility waits for: income",
-      "row": "PROVE3",
-      "why": "a business with no income to count is told the eligibility waits for income"
-    },
-    {
-      "kind": "refuses",
       "tool": "report",
       "check": "the report withholds: The two computations disagree on FY, so no figures are shown. Please report this.",
       "row": "PROVE2",

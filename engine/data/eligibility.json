@@ -72,6 +72,21 @@
     "why": "Up to ₹15 lakh a year of income, the applicants keep 40% of it; above, they keep ₹50,000 a month. EMIs, running and new, may use the rest. Non-residents are treated the same.",
     "nonResident": "the same"
   },
+  "pensionLoan": {
+    "sure": "illustrative",
+    "what": "The pension loan (D-POL-55): the eligible amount from the room the guaranteed pension leaves, over the months to the exit age",
+    "income": "The guaranteed pension only, a month, before tax; no other income counts",
+    "room": "The pension less its tax, less the running EMIs, less the take-home",
+    "keepOn": "gross",
+    "keep": "The take-home is worked on the gross pension by the take-home rule (40% of it up to ₹15 lakh a year, ₹50,000 a month above), or is the borrower's own, when typed",
+    "exit": "Asked: the age the loan must end by; most often 75. No default: it is the lender's term",
+    "tenure": "Asked: no longest tenure of its own; the exit age bounds it",
+    "entry": "Any age after retirement",
+    "toRead": "Any RBI guideline on the exit age, to be read and cited (D-POL-55). 06-12-2026: a search found none; the lenders set it in their own schemes (two banks' published pension loan pages, as search summaries give them, end by 78: leads, not read). So it stays asked, never assumed",
+    "why": "Not an appraisal: the pension is guaranteed, so the loan is what its room repays before the exit age (Rahul: \"There is really nothing holding us back in pension loan. You are not appraising the loan.\")",
+    "source": "Rahul, 05-12-2026 (D-POL-55)",
+    "date": "2026-12-05"
+  },
   "exit": {
     "what": "The oldest an applicant may be when their income stops counting for the loan",
     "self": { "age": 75, "why": "Income from a business or a profession counts to age 75" },
@@ -211,6 +226,7 @@
     { "id": "lrd", "label": "Lease rental discounting", "group": "property", "say": "Against the rent a let property earns", "maxYears": 12, "cost": "value", "lease": true, "ways": ["emi", "principal", "step"], "why": "Lease rental discounting runs up to 12 years, and never past the lease" },
     { "id": "vehicle", "label": "Vehicle loan", "group": "other", "say": "A car, a two-wheeler or a commercial vehicle", "maxYears": 7, "cost": "price", "ways": ["emi", "tiered", "ends", "principal", "step", "down", "balloon"], "why": "Vehicle loans run up to 7 years" },
     { "id": "personal", "label": "Personal loan", "group": "other", "say": "For any need, with no security", "maxYears": 5, "ways": ["emi", "tiered", "ends", "step", "down"], "why": "Personal loans run up to 5 years" },
+    { "id": "pension", "label": "Pension loan", "group": "other", "say": "Against a guaranteed pension, at any age after retirement", "pension": true, "ways": ["emi", "ends"], "why": "A pension loan runs for the tenure you ask, never past the exit age you give (D-POL-55)" },
     { "id": "consumer", "label": "Consumer loan", "group": "other", "say": "A phone, a TV or an appliance", "maxYears": 2, "cost": "price", "ways": ["emi"], "why": "Consumer loans run up to 2 years" },
     { "id": "nce", "label": "No-cost EMI", "group": "other", "say": "What a no-cost EMI really costs", "maxYears": 2, "ways": [], "why": "No-cost EMIs run up to 2 years" }
   ],

@@ -6,7 +6,7 @@
 import { parseAmount, parseDate, parseMonth } from '../../../engine/parse';
 import { rs } from '../../../engine/util';
 import {
-  BULLETS, COMMUTATION, LOANS, assumedPensionTaxPct, incomeRule as ruleOf, LRD_SHARE, RETIRE_SHARE, MORE, PROFILES, PURPOSES, TIERS, fyLabel, incomeRule, incomesFor, lastFyEnd, otherKinds, purposeRule, wayRows,
+  BULLETS, COMMUTATION, LOANS, PENSION_KEEP, assumedPensionTaxPct, pensionKeep, incomeRule as ruleOf, LRD_SHARE, RETIRE_SHARE, MORE, PROFILES, PURPOSES, TIERS, fyLabel, incomeRule, incomesFor, lastFyEnd, otherKinds, purposeRule, wayRows,
   type Applicant, type EligInput, type IncomeKind, type IncomeLine, type Question, type Step,
 } from '../../../engine/eligibility';
 import type { RunningLoan } from '../../../engine/eligibility-facts';
@@ -100,7 +100,7 @@ export function D(q: Question, I: EligInput, today: string): Def {
   const before = books === undefined ? 'The year before' : fy(books - 1);
   let x: { get: () => unknown; set: (v: unknown) => void };
   switch (q.id) {
-    case 'loan': return choice('Which loan?', 'Loan', LOANS.map((l) => ({ v: l.id, label: l.label, hint: `Up to ${l.maxYears} years` })), () => I.loan, (v) => { I.loan = v as EligInput['loan']; }, undefined, true);
+    case 'loan': return choice('Which loan?', 'Loan', LOANS.map((l) => ({ v: l.id, label: l.label, hint: l.maxYears ? `Up to ${l.maxYears} years` : l.say })), () => I.loan, (v) => { I.loan = v as EligInput['loan']; }, undefined, true);
     case 'forWhom': return choice('For your own needs, or for a business?', 'For', [{ v: 'own', label: 'My own needs' }, { v: 'business', label: 'A business', hint: 'Sized by what it earns against what it repays' }],
       () => I.forWhom, (v) => { I.forWhom = v as EligInput['forWhom']; }, undefined, true);
     case 'purpose': return choice('What is the home loan for?', 'For', PURPOSES.map((p) => ({ v: p.id, label: p.label })), () => I.purpose, (v) => { I.purpose = v as EligInput['purpose']; }, undefined, true);
@@ -229,7 +229,17 @@ export function D(q: Question, I: EligInput, today: string): Def {
     }
     case 'plot': return money('The plot’s price', 'Plot’s price', () => I.asset?.plot, (v) => { I.asset = { ...I.asset, plot: v as number }; });
     case 'margin': return num('The margin you pay yourselves', 'Your margin', () => I.asset?.marginPct, (v) => { I.asset = { ...I.asset, marginPct: v as number }; }, '%', 'The share of the cost you pay; the lender lends the rest');
-    case 'years': return { ...num('The tenure you want', 'Tenure', () => I.years, (v) => { I.years = v as number; }, 'years'), skip: 'The longest allowed' };
+    case 'years': if (I.loan === 'pension') return num('The tenure you want', 'Tenure', () => I.years, (v) => { I.years = v as number; }, 'years', 'Never past the age the loan must end by');
+      return { ...num('The tenure you want', 'Tenure', () => I.years, (v) => { I.years = v as number; }, 'years'), skip: 'The longest allowed' };
+    // The pension loan (D-POL-55): the guaranteed pension only, the age the loan must end by, and the take-home.
+    case 'pension': return money('Your pension before tax', 'Pension', () => lineOf(I, q).amount,
+      (v) => { const l = lineOf(I, q); l.amount = v as number; l.pensionBy = 'pension'; }, 'a month', 'The guaranteed pension credited; no other income counts');
+    case 'exitAge': return num('The age the loan must end by', 'Loan ends by age', () => a!.exitAge, (v) => { a!.exitAge = v as number; }, 'years', 'As the lender says: most often 75');
+    case 'takeHome': {
+      const k = pensionKeep({ ...I, takeHome: undefined });
+      return { ...money('What you keep each month to live on', 'Kept to live on', () => I.takeHome, (v) => { I.takeHome = v as number; }, 'a month', `The EMIs take what is left. Not sure? We keep ${PENSION_KEEP.shown}`),
+        skip: k.keep > 0 ? `Ours: ${rs(k.keep)} a month` : `Ours: ${PENSION_KEEP.shown}` };
+    }
     case 'wanted': return { ...money('The loan you have in mind', 'Loan in mind', () => I.wanted, (v) => { I.wanted = v as number; }), skip: 'None in mind' };
     case 'stepPct': return { ...num('Step-up: the EMI’s rise a year', 'Step-up a year', () => I.stepPct, (v) => { I.stepPct = v as number; }, '%', 'The income is taken to rise as much'), skip: 'Leave this way out' };
     case 'downPct': return { ...num('Step-down: the EMI’s fall a year', 'Step-down a year', () => I.downPct, (v) => { I.downPct = v as number; }, '%'), skip: 'Leave this way out' };

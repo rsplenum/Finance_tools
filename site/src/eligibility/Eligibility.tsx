@@ -8,7 +8,7 @@
 import { useMemo, useState } from 'preact/hooks';
 import { lakhCrore, rs } from '../../../engine/util';
 import { todayIso } from '../../../engine/review';
-import { ELIG_DATA, PENSION_TAX, RUNNING_END, TIERS, LRD_SHARE, RETIRE_SHARE, OLD_PENSION, LAST_PAY, atRate, fyLabel, questions, waysFor, wayRows, type CountedLine, type EligInput, type Eligibility, type Question, type Step, type Way, type WayFact, type WayId } from '../../../engine/eligibility';
+import { ELIG_DATA, PENSION_KEEP, PENSION_LOAN, PENSION_TAX, RUNNING_END, TIERS, LRD_SHARE, RETIRE_SHARE, OLD_PENSION, LAST_PAY, atRate, fyLabel, questions, waysFor, wayRows, type CountedLine, type EligInput, type Eligibility, type Question, type Step, type Way, type WayFact, type WayId } from '../../../engine/eligibility';
 import { checkAtRate, checkedEligibility } from '../../../engine/eligibility-check';
 import { readBack } from '../amount';
 import { AnswerBar, AssumedList, BUTTON, LINK_BUTTON, SourceNote, StartLine, afterDraw, useKept, useStart, type AssumedRow } from '../fields';
@@ -25,7 +25,7 @@ import { AmountBars } from '../worked/Example';
 import { D, applicantsOf, boxText, dateWords, flowOf, key, readAnswer, pctWords, removable, removeBullet, removeLine, removeLoan, shown, stepName, type Def } from './ask';
 import { eligibilityDoc } from './document';
 import { WayList, WayMap, WayPicture, emiWords, mapLine, rowName } from './Ways';
-import { MISSING, NOTHING_LINE, PER, booksYear, commuteNote, itrNote, profitNote, rentNote, W, WAY_HOW, WAY_NAME, lineWhy, loanName, noRoomLine, noTenureLine, pct, span, whose, working, endsLine, bulletNotes, repayPlan } from './words';
+import { MISSING, NO_INCOME_LINE, NOTHING_LINE, PER, booksYear, commuteNote, itrNote, profitNote, rentNote, W, WAY_HOW, WAY_NAME, lineWhy, loanName, noRoomLine, noTenureLine, pct, span, whose, working, endsLine, bulletNotes, repayPlan } from './words';
 
 type In = Omit<EligInput, 'today'> & { today?: string };
 interface S { I: In; skipped: string[] }
@@ -245,8 +245,8 @@ export function EligibilityTool() {
     if (input.loan === 'nce') return noCost(e);
     if (!main) return <div data-testid="elig-notyet">
       <p class="text-sm text-ink-muted">The answer</p>
-      <p data-testid={e.noRoom ? 'elig-noroom' : e.noTenure ? 'elig-notenure' : e.nothingCounts ? 'elig-nothing' : undefined} class="mt-2 text-ink text-pretty">
-        {e.noRoom ? noRoomLine(e) : e.noTenure ? noTenureLine(e) : e.nothingCounts ? NOTHING_LINE : 'It shows once an income, its facts and the rate are in. Still to give:'}</p>
+      <p data-testid={e.noRoom ? 'elig-noroom' : e.noTenure ? 'elig-notenure' : e.nothingCounts ? 'elig-nothing' : e.noIncome ? 'elig-noincome' : undefined} class="mt-2 text-ink text-pretty">
+        {e.noRoom ? noRoomLine(e) : e.noTenure ? noTenureLine(e) : e.nothingCounts ? NOTHING_LINE : e.noIncome ? NO_INCOME_LINE : 'It shows once an income, its facts and the rate are in. Still to give:'}</p>
       {chips}
       {e.lines.length > 0 && <><h3 class={`mt-7 ${H3}`}>What counts so far</h3>{counts(e.horizon?.months ?? 360)}</>}
     </div>;
@@ -275,7 +275,9 @@ export function EligibilityTool() {
       : id === 'runningEnd'
       ? { id, what: 'A running loan’s end, not given', value: RUNNING_END.brief, reason: 'Its EMI comes off the room every month, so it errs low; the tiers as it ends are not available.', why: RUNNING_END.why, own: 'Our rule.', to: 'elig-flow', go: (ev: Event) => { ev.preventDefault(); const q = F.all.find((z) => z.id === 'loanEnds' && !z.answered); if (q) openRow(key(q)); } }
       : id === 'pensionTax'
-      ? { id, what: 'The tax on the pension', value: taxWords(e) ?? 'taxed alone, new regime', reason: 'As salary, less the standard deduction, at an individual’s slabs, as the only income taxed: future rent counts at 60%, which allows for its own tax.', why: PENSION_TAX_WHY, own: 'Our rule.', to: 'elig-flow', go: (ev: Event) => { ev.preventDefault(); const q = F.all.find((z) => z.id === 'pensionTaxPct') ?? F.all.find((z) => z.id === 'commute'); if (q) openRow(key(q)); } }
+      ? { id, what: 'The tax on the pension', value: taxWords(e) ?? 'taxed alone, new regime', reason: input.loan === 'pension' ? 'As salary, less the standard deduction, at an individual’s slabs, as the only income taxed.' : 'As salary, less the standard deduction, at an individual’s slabs, as the only income taxed: future rent counts at 60%, which allows for its own tax.', why: PENSION_TAX_WHY, own: 'Our rule.', to: 'elig-flow', go: (ev: Event) => { ev.preventDefault(); const q = F.all.find((z) => z.id === 'pensionTaxPct') ?? F.all.find((z) => z.id === 'commute'); if (q) openRow(key(q)); } }
+      : id === 'pensionKeep'
+      ? { id, what: 'What you keep to live on', value: `${rs(e.pension?.keep ?? 0)} a month`, reason: PENSION_KEEP.shown, why: PENSION_LOAN.keep, own: 'Rahul’s rule for the pension loan (D-POL-55).', to: 'elig-flow', go: (ev: Event) => { ev.preventDefault(); openQ('takeHome'); } }
       : id === 'lrdShare'
       ? { id, what: 'The EMI’s share of the rent', value: `${e.lease!.sharePct}% of the net rent`, reason: 'The usual share when the lender has not said its own.', why: LRD_SHARE.why, own: 'Lender practice, not a regulation.', to: 'elig-flow', go: (ev: Event) => { ev.preventDefault(); openQ('leaseShare'); } }
       : { id, what: 'The year of the profit', value: fyLabel(e.profitYear!), reason: 'A running loan’s interest is added back for the last financial year ended.', own: 'Our reading, until you say another year.', to: 'elig-flow', go: (ev: Event) => { ev.preventDefault(); openQ('profitYear'); } });
