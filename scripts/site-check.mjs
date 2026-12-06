@@ -2979,9 +2979,9 @@ if (touched('/project-report/')) {
   const names = await page.locator('[data-steps] button').allTextContents();
   if (await shown() !== 'business' || (await page.locator('[data-builder]').getAttribute('data-at')) !== 'business') v(`BUILD1: the page opens on ${await shown()}, want the business alone`);
   if (await page.getByTestId('rep-back').count()) v('BUILD1: Back shows on the first step');
-  // UX-18.1 (Rahul, 06-12-2026): Back on the first step leads to the first screen, as Simple's first question does; a way
+  // UX-18.1 (Rahul, 06-12-2026): Back at the top left, as Simple's questions have it, leads from the first step to the first screen; a way
   // picked there carries on.
-  await page.getByTestId('rep-back-door').click();
+  await page.getByTestId('rep-back-top').click();
   if (!(await page.getByTestId('rep-door').count())) v('UX-18.1: Back on the first step does not lead to the first screen');
   await throughDoor(page);
   await leave(page, 'field=Business’s name', 'Meera Foods');
