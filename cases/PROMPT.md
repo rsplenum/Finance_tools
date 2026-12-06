@@ -176,9 +176,13 @@ interface IncomeLine {
   hasBonus?: boolean; bonus?: { all3?: boolean; amount?: number };
   /** A business or a profession, a year: the depreciation (its tax is its share of the last ITR's, ELIG6c). */
   depreciation?: number;
-  /** The year before, to average when the profit rose: given or not, and its profit, depreciation, and that year's ITR:
-   * its tax and its gross total income (the profit bears the tax by its part of it). */
-  hasPrior?: boolean; prior?: { profit?: number; depreciation?: number; tax?: number; total?: number };
+  /** ELIG11 (UX-22.7, Rahul 06-12-2026): the two years before the latest, for a profit (`hasPrior`, `hasPrior2`: given or
+   * not; each year's profit, depreciation, and that year's ITR: its tax and its gross total income, the profit bearing the
+   * tax by its part of it) and for any other income a year (`amount`, that year's figure, before tax). */
+  hasPrior?: boolean; prior?: PriorYear; hasPrior2?: boolean; prior2?: PriorYear;
+  /** ELIG11: what the borrower counts once an earlier year is given: the latest year, the two years' average or the three
+   * years'; asked, never assumed. */
+  basis?: Basis;
   /** An income from the last ITR (ELIG6c, D-POL-40): did it come in each of the last three years? No: not counted. */
   all3?: boolean;
   /** Interest added back: the running loan it is worked from (its place in `loans`). */
@@ -204,6 +208,10 @@ interface IncomeLine {
 type IncomeKind = 'salary' | 'director' | 'business' | 'profession' | 'share' | 'remuneration' | 'capital' | 'commission'
   | 'exempt' | 'pension' | 'oldPension' | 'farm' | 'interest' | 'rent' | 'future' | 'other' | 'cash' | 'lease' | 'addback'
   | 'variable' | 'bonus' | 'dividend' | 'brokerage' | 'presumptive';
+
+interface PriorYear { profit?: number; depreciation?: number; tax?: number; total?: number; amount?: number }
+
+type Basis = 'latest' | 'avg2' | 'avg3';
 
 interface RunningLoan {
   /** The applicant who pays it (1 is the first); its interest is added back to their profit. */

@@ -259,11 +259,23 @@ describe('ELIG2 twin: the engine against the twin, on the named cases and the ha
     const sal = figures({ loan: 'home', ...READY, applicants: [{ profile: 'salaried', age: 40, retireAge: 60, incomes: [{ kind: 'salary', verifiable: true, continuous: true, amount: 100000, deductions: 10000, hasVariable: true, variable: 5000, hasBonus: true, bonus: { all3: true, amount: 120000 } }] }], running: 0, ratePct: 8.5 });
     expect([qToNumber(sal.t.rooms[0].income), sal.room(0), sal.t.rooms[0].to]).toEqual([105000, 63000, 240]);
     expect([sal.way('emi')?.worth, sal.way('principal')?.worth]).toEqual([7259542.91, 5600000]);
-    const biz = (latest: [number, number, number], prior: [number, number, number]) => figures({ loan: 'home', ...READY, applicants: [{ profile: 'business', age: 40, incomes: [{ kind: 'business', verifiable: true, continuous: true, amount: latest[0], depreciation: latest[1], all3: true,
-      hasPrior: true, prior: { profit: prior[0], depreciation: prior[1], tax: prior[2], total: prior[0] } }], itr: { tax: latest[2], total: latest[0] } }], running: 0, ratePct: 8.5 });
-    const rose = biz([1200000, 100000, 200000], [1000000, 100000, 150000]), fell = biz([1000000, 100000, 150000], [1200000, 100000, 200000]);
+    // ELIG11: the borrower's pick, made as the earlier rule would (rose: the average; fell: the latest).
+    const biz = (latest: [number, number, number], prior: [number, number, number], basis: 'latest' | 'avg2' | 'avg3', prior2?: [number, number, number]) => figures({ loan: 'home', ...READY, applicants: [{ profile: 'business', age: 40, incomes: [{ kind: 'business', verifiable: true, continuous: true, amount: latest[0], depreciation: latest[1], all3: true,
+      hasPrior: true, prior: { profit: prior[0], depreciation: prior[1], tax: prior[2], total: prior[0] }, basis,
+      ...(prior2 ? { hasPrior2: true, prior2: { profit: prior2[0], depreciation: prior2[1], tax: prior2[2], total: prior2[0] } } : {}) }], itr: { tax: latest[2], total: latest[0] } }], running: 0, ratePct: 8.5 });
+    const rose = biz([1200000, 100000, 200000], [1000000, 100000, 150000], 'avg2'), fell = biz([1000000, 100000, 150000], [1200000, 100000, 200000], 'latest');
     expect([Math.round(qToNumber(rose.t.rooms[0].income) * 100) / 100, rose.room(0), rose.way('emi')?.worth, rose.way('principal')?.worth]).toEqual([85416.67, 51250, 6665249.22, 5197183.1]);
     expect([fell.room(0), fell.way('emi')?.worth, fell.way('principal')?.worth]).toEqual([47500, 6177548.06, 4816901.41]);
+    // ELIG11 (UX-22.7): three years. Model-worked by hand: 11,00,000; 9,50,000; and 8,00,000 + 1,00,000 − 1,00,000 =
+    // 8,00,000; the average 28,50,000 ÷ 3 = 9,50,000 a year, 79,166.67 a month: the latest year's of `fell`, so its room too.
+    const three = biz([1200000, 100000, 200000], [1000000, 100000, 150000], 'avg3', [800000, 100000, 100000]);
+    expect([Math.round(qToNumber(three.t.rooms[0].income) * 100) / 100, Math.round(three.room(0) * 100) / 100]).toEqual([79166.67, 47500]);
+  });
+  it('ELIG11: a partner’s remuneration over three years, the pick bearing the latest ITR’s tax by its part', () => {
+    const rem = (basis: 'latest' | 'avg2' | 'avg3') => figures({ loan: 'home', ...READY, applicants: [{ profile: 'business', age: 45, incomes: [{ kind: 'remuneration', verifiable: true, continuous: true, amount: 900000, prior: { amount: 720000 }, prior2: { amount: 600000 }, basis }],
+      itr: { tax: 90000, total: 900000 } }], running: 0, ratePct: 8.5 });
+    // Model-worked by hand: 10% tax; 8,10,000, 7,29,000 and 6,66,000 a year counted.
+    expect((['latest', 'avg2', 'avg3'] as const).map((b) => Math.round(qToNumber(rem(b).t.rooms[0].income) * 100) / 100)).toEqual([67500, 60750, 55500]);
   });
 
   it('the asset’s limit, binding and not: RBI’s bands, an improvement, a plot and a building', () => {

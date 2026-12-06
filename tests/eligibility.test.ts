@@ -365,9 +365,11 @@ describe('ELIG2: the facts by date and terms, the asset’s limit and every loan
     expect([sal.check.notes, sal.counted, sal.keep, sal.room]).toEqual([[], 105000, 42000, 63000]);
     expect(sal.ways.emi!.largest).toBe(7259000);
     near(sal.ways.principal?.largest, 5600000);
-    const biz = (latest: [number, number, number], prior: [number, number, number]) => checkedEligibility({ loan: 'home', ...READY, applicants: [{ age: 40, incomes: [{ kind: 'business', verifiable: true, continuous: true, amount: latest[0], depreciation: latest[1], all3: true,
-      hasPrior: true, prior: { profit: prior[0], depreciation: prior[1], tax: prior[2], total: prior[0] } }], itr: { tax: latest[2], total: latest[0] } }], running: 0, ratePct: 8.5 });
-    const rose = biz([1200000, 100000, 200000], [1000000, 100000, 150000]), fell = biz([1000000, 100000, 150000], [1200000, 100000, 200000]);
+    // ELIG11: the borrower's pick replaced Rahul's earlier rule; picked as that rule would (rose: the average; fell: the latest),
+    // the figures stand.
+    const biz = (latest: [number, number, number], prior: [number, number, number], basis: 'latest' | 'avg2') => checkedEligibility({ loan: 'home', ...READY, applicants: [{ age: 40, incomes: [{ kind: 'business', verifiable: true, continuous: true, amount: latest[0], depreciation: latest[1], all3: true,
+      hasPrior: true, prior: { profit: prior[0], depreciation: prior[1], tax: prior[2], total: prior[0] }, hasPrior2: false, basis }], itr: { tax: latest[2], total: latest[0] } }], running: 0, ratePct: 8.5 });
+    const rose = biz([1200000, 100000, 200000], [1000000, 100000, 150000], 'avg2'), fell = biz([1000000, 100000, 150000], [1200000, 100000, 200000], 'latest');
     expect(rose.lines[0].counted).toBeCloseTo(1025000 / 12, 6);
     expect(fell.lines[0].counted).toBeCloseTo(950000 / 12, 6);
     expect([rose.ways.emi!.largest, fell.ways.emi!.largest]).toEqual([6665000, 6177000]);
@@ -464,16 +466,24 @@ describe('ELIG2: the facts by date and terms, the asset’s limit and every loan
       .toBe('dob name? does? streams gross deductions amount? amount?');
     expect(q({ age: 40, retireAge: 60, incomes: [{ kind: 'salary', verifiable: true, continuous: false }] })).toBe('dob name? does? streams');
     expect(q({ age: 40, incomes: [{ kind: 'business', ...T, amount: 1, hasPrior: true }] }))
-      .toBe('dob name? does? streams profit depreciation? itrTax? hasPrior priorProfit? priorDepreciation? priorTax?');
+      .toBe('dob name? does? streams profit depreciation? itrTax? hasPrior priorProfit? priorDepreciation? priorTax? hasPrior2? basis?');
     // Section 44AD: no depreciation asked, the year's nor the year before's.
     expect(q({ age: 40, incomes: [{ kind: 'presumptive', ...T, amount: 1, hasPrior: true }] }))
-      .toBe('dob name? does? streams profit itrTax? hasPrior priorProfit? priorTax?');
+      .toBe('dob name? does? streams profit itrTax? hasPrior priorProfit? priorTax? hasPrior2? basis?');
     // EL-11: the profit's year's ITR tax comes right after it, as the year before asks its own, and once only.
     expect(q({ age: 40, incomes: [{ kind: 'business', ...T, amount: 1, depreciation: 0, hasPrior: true, prior: { profit: 1, depreciation: 0, tax: 0 } }], itr: { tax: 5 } }))
-      .toBe('dob name? does? streams profit depreciation itrTax itrTotal? hasPrior priorProfit priorDepreciation priorTax');
+      .toBe('dob name? does? streams profit depreciation itrTax itrTotal? hasPrior priorProfit priorDepreciation priorTax hasPrior2? basis?');
+    // ELIG11 (UX-22.7): the year before that too, then the pick, the three years' only once that year is in.
+    expect(q({ age: 40, incomes: [{ kind: 'presumptive', ...T, amount: 1, hasPrior: true, prior: { profit: 1, tax: 0 }, hasPrior2: true, basis: 'avg3' }], itr: { tax: 0 } }))
+      .toBe('dob name? does? streams profit itrTax hasPrior priorProfit priorTax hasPrior2 prior2Profit? prior2Tax? basis');
+    // Any other income a year: its two years before, each optional; the pick once one is in. A month's income asks none.
+    expect(q({ age: 40, incomes: [{ kind: 'remuneration', ...T, amount: 1 }] })).toBe('dob name? does? streams amount priorAmount? itrTax?');
+    expect(q({ age: 40, incomes: [{ kind: 'remuneration', ...T, amount: 1, prior: { amount: 1 } }], itr: { tax: 0 } })).toBe('dob name? does? streams amount priorAmount prior2Amount? basis? itrTax');
+    expect(q({ age: 40, incomes: [{ kind: 'remuneration', ...T, amount: 1, prior: { amount: 1 }, basis: 'avg3' }], itr: { tax: 0 } })).toBe('dob name? does? streams amount priorAmount prior2Amount? basis? itrTax');
+    expect(q({ age: 40, incomes: [{ kind: 'rent', ...T, amount: 1, taxes: 0 }] }).includes('prior')).toBe(false);
     // Interest earned less interest paid; cash asked only to be said.
-    expect(q({ age: 40, incomes: [{ kind: 'interest', ...T, amount: 1 }, { kind: 'cash' }] })).toBe('dob name? does? streams amount interestPaid? amount?');
-    expect(q({ age: 40, incomes: [{ kind: 'interest', ...T, amount: 1, paid: 0 }] })).toBe('dob name? does? streams amount interestPaid itrTax?');
+    expect(q({ age: 40, incomes: [{ kind: 'interest', ...T, amount: 1 }, { kind: 'cash' }] })).toBe('dob name? does? streams amount interestPaid? priorAmount? amount?');
+    expect(q({ age: 40, incomes: [{ kind: 'interest', ...T, amount: 1, paid: 0 }] })).toBe('dob name? does? streams amount interestPaid priorAmount? itrTax?');
     expect(one({ age: 75, incomes: [{ kind: 'business', ...T }] }).past).toBe(true);
     expect(q({ age: 75, incomes: [{ kind: 'business', ...T }] })).toBe('dob name? does? streams');
     // A stream that lasts to an age given: past it, it has ended.
@@ -808,21 +818,46 @@ describe('ELIG6c: incomes from the last ITR, each in all three years, after its 
   // EL-12 (Rahul, 01-12-2026, his own fictional case): the profit rose, the engine averaged, the words never said so.
   // By hand: FY 2025-26, 10,24,408 + 25,792 − 0 = 10,50,200; FY 2024-25, 4,48,063 + 28,697 − 0 = 4,76,760;
   // average (10,50,200 + 4,76,760) ÷ 2 = 7,63,480 a year, 63,623.33 a month. Again: (14,72,471 + 54,489) ÷ 24 = 63,623.33.
-  it('EL-12: a profit that rose is averaged, and the words say so with both years', async () => {
+  it('ELIG11 (UX-22.7): a profit over three years, the borrower picking the latest, two years’ or three years’ average, the words saying each year', async () => {
     const { lineWhy, profitNote } = await import('../site/src/eligibility/words');
-    const biz = (amount: number, priorProfit: number) => ({ loan: 'home', ...READY, running: 0, ratePct: 7.35, profitYear: 2026, applicants: [{ age: 41, profile: 'business',
-      incomes: [{ kind: 'business', verifiable: true, continuous: true, amount, depreciation: 25792, all3: true, hasPrior: true, prior: { profit: priorProfit, depreciation: 28697, tax: 0 } }],
+    const biz = (basis?: 'latest' | 'avg2' | 'avg3') => ({ loan: 'home', ...READY, running: 0, ratePct: 7.35, profitYear: 2026, applicants: [{ age: 41, profile: 'business',
+      incomes: [{ kind: 'business', verifiable: true, continuous: true, amount: 1024408, depreciation: 25792, all3: true, hasPrior: true, prior: { profit: 448063, depreciation: 28697, tax: 0 },
+        hasPrior2: true, prior2: { profit: 600000, depreciation: 30000, tax: 0 }, ...(basis ? { basis } : {}) }],
       itr: { tax: 0 } }] }) as EligInput;
-    const up = checkedEligibility(biz(1024408, 448063)).lines.find((l) => l.kind === 'business')!;
-    expect(up.counted).toBeCloseTo(1526960 / 24, 6);
-    expect(up.counted).toBeCloseTo(63623.3333, 3);
-    expect(lineWhy(up, 2026)).toContain('The profit rose, so a lender takes the two years’ average: FY 2025-26, ₹10,24,408 profit + ₹25,792 depreciation, no tax in the ITR = ₹10,50,200; FY 2024-25, ₹4,48,063 profit + ₹28,697 depreciation, no tax in the ITR = ₹4,76,760; the average ₹7,63,480 a year.');
-    expect(profitNote(up)).toBe('. The two years’ average, as the profit rose');
-    // Fell: the years swapped, the latest alone: 4,48,063 + 25,792 = 4,73,855 a year, 39,487.92 a month.
-    const down = checkedEligibility(biz(448063, 1024408)).lines.find((l) => l.kind === 'business')!;
-    expect(down.counted).toBeCloseTo(473855 / 12, 6);
-    expect(lineWhy(down, 2026)).toContain('The profit fell, so a lender takes the latest year alone: FY 2025-26, ₹4,48,063 profit + ₹25,792 depreciation, no tax in the ITR = ₹4,73,855 a year');
-    expect(profitNote(down)).toBe('. The latest year alone, as the profit fell');
+    // Model-worked by hand, no tax in any ITR: FY 2025-26 10,24,408 + 25,792 = 10,50,200; FY 2024-25 4,48,063 + 28,697 =
+    // 4,76,760; FY 2023-24 6,00,000 + 30,000 = 6,30,000. Two years: 15,26,960 ÷ 2 = 7,63,480; three: 21,56,960 ÷ 3 =
+    // 7,18,986.67 a year.
+    const at = (b?: 'latest' | 'avg2' | 'avg3') => { const e = checkedEligibility(biz(b)); return { e, l: e.lines.find((l) => l.kind === 'business')! }; };
+    expect(at('latest').l.counted).toBeCloseTo(1050200 / 12, 6);
+    expect(at('avg2').l.counted).toBeCloseTo(1526960 / 24, 6);
+    const three = at('avg3');
+    expect([three.e.check.notes, three.e.missing]).toEqual([[], []]);
+    expect(three.l.counted).toBeCloseTo(2156960 / 36, 6);
+    expect(three.l.profit?.options).toEqual({ latest: 1050200, avg2: 763480, avg3: 2156960 / 3 });
+    expect(lineWhy(three.l, 2026)).toContain('FY 2025-26, ₹10,24,408 profit + ₹25,792 depreciation, no tax in the ITR = ₹10,50,200; FY 2024-25, ₹4,48,063 profit + ₹28,697 depreciation, no tax in the ITR = ₹4,76,760; FY 2023-24, ₹6,00,000 profit + ₹30,000 depreciation, no tax in the ITR = ₹6,30,000. Counted: the three years’ average, ₹7,18,987 a year.');
+    expect(profitNote(three.l)).toBe('. The three years’ average');
+    // The pick is asked, never assumed: until it is made the latest year shows, marked as wanting the pick.
+    const none = at();
+    expect(none.e.missing).toEqual(['basis']);
+    expect(none.l.counted).toBeCloseTo(1050200 / 12, 6);
+    expect(profitNote(none.l)).toBe('. The latest year until you pick');
+  });
+  it('ELIG11 (UX-22.7): a partner’s remuneration over three years, the average bearing the latest ITR’s tax by its part', () => {
+    const rem = (basis?: 'latest' | 'avg2' | 'avg3', y2?: number) => checkedEligibility({ loan: 'home', ...READY, running: 0, ratePct: 8.5, applicants: [{ age: 45,
+      incomes: [{ kind: 'remuneration', verifiable: true, continuous: true, amount: 900000, prior: { amount: 720000 }, ...(y2 !== undefined ? { prior2: { amount: y2 } } : {}), ...(basis ? { basis } : {}) }],
+      itr: { tax: 90000, total: 900000 } }] });
+    // Model-worked by hand: the ITR's tax is 10% of its income. Latest 9,00,000 − 90,000 = 8,10,000 a year; two years
+    // (9,00,000 + 7,20,000) ÷ 2 = 8,10,000 − 81,000 = 7,29,000; three with 6,00,000: 22,20,000 ÷ 3 = 7,40,000 − 74,000 =
+    // 6,66,000 a year, 55,500 a month.
+    expect(rem('latest', 600000).counted).toBeCloseTo(810000 / 12, 6);
+    expect(rem('avg2', 600000).counted).toBeCloseTo(729000 / 12, 6);
+    const three = rem('avg3', 600000);
+    expect([three.check.notes, three.missing, three.counted]).toEqual([[], [], 55500]);
+    expect(three.lines[0].years).toEqual({ options: { latest: 900000, avg2: 810000, avg3: 740000 }, year: 740000, basis: 'avg3' });
+    expect(three.lines[0].itr?.share).toBeCloseTo(74000, 6);
+    // Three years picked without the third year: the latest stands, the year wanted.
+    expect(rem('avg3').missing).toEqual(['prior']);
+    expect(rem().missing).toEqual(['basis']);
   });
   it('the tick is asked, never assumed; nil tax asks no total; a total typed below the incomes counted is raised to them', async () => {
     const { questions } = await import('../engine/eligibility');

@@ -134,7 +134,7 @@ export const WAY_IDS = N.ways.map((w) => w.id);
 export interface TwinIncome {
   kind: string; amount?: number; taxes?: number; deductions?: number; hasVariable?: boolean; variable?: number;
   hasBonus?: boolean; bonus?: { all3?: boolean; amount?: number }; depreciation?: number; all3?: boolean;
-  hasPrior?: boolean; prior?: { profit?: number; depreciation?: number; tax?: number; total?: number };
+  hasPrior?: boolean; prior?: TwinYear; hasPrior2?: boolean; prior2?: TwinYear; basis?: 'latest' | 'avg2' | 'avg3';
   commute?: boolean; commutePct?: number; rentTax?: number;
   /** A guaranteed pension (03-12-2026): given as the pension a month or as the basic pay + DA; its tax rate when typed. */
   pensionBy?: 'pension' | 'pay'; pensionTaxPct?: number;
@@ -309,8 +309,23 @@ function shareQ(tax: number | undefined, total: number | undefined, part: Q, oth
 }
 const counted3 = (all: TwinIncome[]) => all.reduce((s, x) => (ticked(x) === true ? add(s, itrPartQ(x)) : s), ZERO);
 
+/** ELIG11: an earlier year (a profit's with its own ITR; any other income's amount). */
+export interface TwinYear { profit?: number; depreciation?: number; tax?: number; total?: number; amount?: number }
+/** ELIG11 (UX-22.7): an income a year other than a profit counts the borrower's pick of its years, as exact fractions; the
+ * latest while no earlier year is given or the pick, or a year it needs, is wanted. */
+function pickedYears(l: TwinIncome): TwinIncome {
+  const rule = incomeOf(l.kind);
+  if (!rule || rule.period !== 'year' || l.kind === 'cash' || l.kind === 'addback' || isProfit(l.kind) || !ok(l.amount)) return l;
+  const y1 = l.prior?.amount, y2 = l.prior2?.amount;
+  if (!ok(y1) || y1 < 0) return l;
+  if (l.basis === 'avg2') return { ...l, amount: qToNumber(div(add(num(l.amount), num(y1)), rat(2))) };
+  if (l.basis === 'avg3' && ok(y2) && y2 >= 0) return { ...l, amount: qToNumber(div(add(add(num(l.amount), num(y1)), num(y2)), rat(3))) };
+  return l;
+}
+
 /** One income line a month as a lender counts it, or undefined while a fact it needs is not typed. */
-function counted(l: TwinIncome, home: string | undefined, hold: number, retires?: number, retireAge?: number, all: TwinIncome[] = [l], itr: TwinItr = {}): { month: Q; from: number; to?: number; lump?: bigint; then?: { month: Q; from: number } } | undefined {
+function counted(l0: TwinIncome, home: string | undefined, hold: number, retires?: number, retireAge?: number, all: TwinIncome[] = [l], itr: TwinItr = {}): { month: Q; from: number; to?: number; lump?: bigint; then?: { month: Q; from: number } } | undefined {
+  const l = pickedYears(l0);
   const rule = incomeOf(l.kind);
   if (!rule || !ok(l.amount)) return undefined;
   const t = ticked(l);
@@ -334,13 +349,17 @@ function counted(l: TwinIncome, home: string | undefined, hold: number, retires?
     if (!tax) return undefined;
     const dep = !isDeemed(l.kind) && ok(l.depreciation) && l.depreciation >= 0 ? num(l.depreciation) : ZERO;
     let year = sub(add(A, dep), tax);
-    const q = l.prior ?? {};
-    const qTax = ok(q.profit) && ok(q.tax) && q.tax >= 0 ? shareQ(q.tax, q.total, maxQ(ZERO, num(q.profit)), ZERO) : undefined;
-    // Rahul: the net profit rose, the two years' average; it fell in the latest year, the latest alone.
-    if (l.hasPrior && ok(q.profit) && qTax && l.amount >= q.profit) {
-      const before = sub(add(num(q.profit), !isDeemed(l.kind) && ok(q.depreciation) && q.depreciation >= 0 ? num(q.depreciation) : ZERO), qTax);
-      year = div(add(year, before), rat(2));
-    }
+    // ELIG11 (Rahul, 06-12-2026): the borrower picks the latest year, two years' average or three years'; each earlier year
+    // is its profit + depreciation − its share of its own ITR's tax.
+    const yearOf = (q: TwinYear = {}): Q | undefined => {
+      const qTax = ok(q.profit) && ok(q.tax) && q.tax >= 0 ? shareQ(q.tax, q.total, maxQ(ZERO, num(q.profit)), ZERO) : undefined;
+      if (!qTax || !ok(q.profit)) return undefined;
+      if (!isDeemed(l.kind) && !(ok(q.depreciation) && q.depreciation >= 0)) return undefined;
+      return sub(add(num(q.profit), isDeemed(l.kind) ? ZERO : num(q.depreciation as number)), qTax);
+    };
+    const b1 = l.hasPrior ? yearOf(l.prior) : undefined, b2 = l.hasPrior && l.hasPrior2 ? yearOf(l.prior2) : undefined;
+    if (l.basis === 'avg2' && b1) year = div(add(year, b1), rat(2));
+    else if (l.basis === 'avg3' && b1 && b2) year = div(add(add(year, b1), b2), rat(3));
     return { month: mul(div(maxQ(ZERO, year), rat(12)), full), from: 1 };
   }
   if (rule.counts === 'full' && inItr(l.kind)) {
