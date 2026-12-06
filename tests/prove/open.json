@@ -1,5 +1,5 @@
 {
-  "note": "What the proving ground has found and nobody has mended yet. A break, a disagreement or a jump not listed here fails the short run (tests/prove/prove.sim.test.ts). Each names its row in docs/rows/SIM.md, SIM21.",
+  "note": "Where each finding of the proving ground and the journeys stands (docs/PROVE.md, docs/FINDINGS.md): the row in docs/TODO.md that will mend it, or \"right\" when a person judged the tool right to give it. A break, a disagreement or a jump not listed here fails the short run (tests/prove/prove.sim.test.ts). A page finding's kind is \"page:<rule>\" and its check \"<way> <screen>: <note>\", ending in … to match the start.",
   "open": [
     {
       "kind": "breaks",
@@ -56,6 +56,132 @@
       "check": "what would mend it: a level is missed and no change is offered",
       "row": "PROVE5",
       "why": "a verdict with nothing the user can do about it"
+    },
+    {
+      "kind": "refuses",
+      "tool": "report",
+      "check": "the report asks for: Figures for FY: an instalment falls due then",
+      "row": "FIND2",
+      "why": "an ordinary business whose first instalment falls before its first sale (11 months to build, a 6-month holiday) is asked for that year's figures instead of having it projected"
+    },
+    {
+      "kind": "refuses",
+      "tool": "report",
+      "check": "the report asks for: Materials and other variable costs, as a share of sales (%), below #",
+      "row": "FIND3",
+      "why": "a business that loses on every sale is refused at the field; it should get the verdict in plain words"
+    },
+    {
+      "kind": "refuses",
+      "tool": "projections",
+      "check": "the projections asks for: The term loans’ rate under More options: the books show nil interest on what was owed, so no rate can be read from them",
+      "row": "FIND4",
+      "why": "an interest-free term loan: the projections ask for a rate the loan does not have"
+    },
+    {
+      "kind": "refuses",
+      "tool": "projections",
+      "check": "the projections asks for: The cash-credit rate under More options: the books show no bank borrowing to read it from",
+      "row": "FIND4",
+      "why": "no bank borrowing: the projections ask for a cash-credit rate before any limit is projected"
+    },
+    {
+      "kind": "refuses",
+      "tool": "projections",
+      "check": "the projections asks for: The cash-credit rate under More options: the books show nil interest on the bank borrowing, so no rate can be read from them",
+      "row": "FIND4",
+      "why": "the same, with a limit too small to show interest"
+    },
+    {
+      "kind": "asks",
+      "tool": "report",
+      "check": "1. What binds: the test and the year that set each suggestion",
+      "row": "FIND5",
+      "why": "a sales target doubled to mend the DSCR of a part first year (6 months of sales)"
+    },
+    {
+      "kind": "refuses",
+      "tool": "eligibility",
+      "check": "the eligibility waits for: income",
+      "row": "PROVE3",
+      "why": "a business with no income to count is told the eligibility waits for income"
+    },
+    {
+      "kind": "refuses",
+      "tool": "report",
+      "check": "the report withholds: The two computations disagree on FY, so no figures are shown. Please report this.",
+      "row": "PROVE2",
+      "why": "36% over 360 months with a holiday"
+    },
+    {
+      "kind": "refuses",
+      "tool": "dscr",
+      "check": "the DSCR withholds: The two computations disagree on FY, so no figures are shown. Please report this.",
+      "row": "PROVE2",
+      "why": "the same business on the DSCR"
+    },
+    {
+      "kind": "refuses",
+      "tool": "report",
+      "check": "the report withholds: The two computations disagree on the repayment schedule in FY, so no figures are shown. Please report this.",
+      "row": "PROVE2",
+      "why": "36% over 360 months on ₹28.7 crore"
+    },
+    {
+      "kind": "refuses",
+      "tool": "dscr",
+      "check": "the DSCR withholds: The two computations disagree on the loan schedule in FY, so no figures are shown. Please report this.",
+      "row": "PROVE2",
+      "why": "36% over 360 months on ₹2,077 crore"
+    },
+    {
+      "kind": "refuses",
+      "tool": "dscr",
+      "check": "the largest loan withholds: The two computations disagree on FY, so no figures are shown. Please report this.",
+      "row": "PROVE2",
+      "why": "the largest loan of a business with no sales and the holiday's interest added"
+    },
+    {
+      "kind": "asks",
+      "tool": "report",
+      "check": "9. The project's return counts only the project's money",
+      "row": "PROVE2",
+      "why": "₹2 on ₹21 lakh crore crore in 2060-61: a tolerance that takes no account of size"
+    },
+    {
+      "kind": "refuses",
+      "tool": "report",
+      "check": "the report asks for: Months from the loan to the first sales: sales would start after the loan is repaid",
+      "row": "right",
+      "why": "a loan repaid in full before the first sale has no sales to repay it from; the field says so in plain words"
+    },
+    {
+      "kind": "refuses",
+      "tool": "report",
+      "check": "the report asks for: The term loan: its repayment, # years at most with the holiday",
+      "row": "right",
+      "why": "a 30-year holiday and 30 years of instalments is past any lender's term; the field names the most"
+    },
+    {
+      "kind": "refuses",
+      "tool": "dscr",
+      "check": "the DSCR asks for: Number of instalments, # years at most with the holiday",
+      "row": "right",
+      "why": "the same, on the DSCR"
+    },
+    {
+      "kind": "refuses",
+      "tool": "dscr",
+      "check": "the DSCR asks for: New term loan #: number of instalments, # years at most with the holiday",
+      "row": "right",
+      "why": "the same, for each of several loans"
+    },
+    {
+      "kind": "page:switch",
+      "tool": "dscr",
+      "check": "simple answer: on arriving, the switch is out of view or under the top bar…",
+      "row": "FIND6",
+      "why": "Back from changing an answer on the DSCR, at 1440 px, lands with the switch under the top bar"
     }
   ]
 }

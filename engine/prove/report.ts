@@ -11,7 +11,7 @@ import type { Finding, Study } from './study';
 import { QUESTIONS } from './questions';
 
 export interface Kept { id: string; found: string; kind: FindingKind; tool: string; check: string; world: World; mended: string }
-export interface Open { kind: FindingKind; tool: string; check: string; row: string; why: string }
+export interface Open { kind: FindingKind | `page:${string}`; tool: string; check: string; row: string; why: string }
 export interface ReportInput { study: Study; date: string; ends: number; hunted: number; kept: Kept[]; open: Open[] }
 
 const n = (v: number) => v.toLocaleString('en-IN');

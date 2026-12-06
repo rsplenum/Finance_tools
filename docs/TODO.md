@@ -8,7 +8,6 @@ How a row runs (KEEP1, 05-12-2026): `npm run preflight -- <files>` before the fi
 
 | Row | What Rahul gets | Size, effort, model | Plan file; skills |
 |---|---|---|---|
-| FIND1 | **The shortcomings report**: one command runs thousands of ordinary, edge and extreme businesses through every tool (the proving ground, `npm run prove`) and every page (`npm run journeys`), the examiner reads the results (`engine/prove/examine.ts`), and one ranked list comes out under three heads: what we ask (collection), what we work out (processing), what we show (presentation). Each finding has a case to repeat it; each real one becomes a row here | M, high, Opus | `docs/PROVE.md`, D-TECH-133; brief-first, money-maths-checks |
 | DRAW3 | The CMA and the projections take drawings out too: one rule (D-POL-56) | S, high, Opus | `docs/rows/SIM.md` DRAW; money-maths-checks, loan-cash-model |
 | ELIG9 | The pension loan: the ninth loan in eligibility (D-POL-55) | S to M, high, Opus | `docs/rows/ELIG2.md` "The pension loan", D-POL-55; money-maths-checks, loan-cash-model |
 | LOGS1 | A year of sign-in and security logs with the IP, sealed; privacy page and terms say so (D-BIZ-44) | S, high, Opus | `docs/rows/SUBS1.md` SUBS7, D-BIZ-44 |
@@ -22,6 +21,11 @@ How a row runs (KEEP1, 05-12-2026): `npm run preflight -- <files>` before the fi
 | PROVE3 | Eligibility says "no income to count", not "waits for income" | S, high, Opus | same |
 | PROVE4 | Speed: the DSCR's largest loan (14 s at worst) and the report's (4 to 5 s) | M, high, Opus | same |
 | PROVE5 | One line on odd answers (a 40-year holiday, a limit twice the sales): flagged, never refused | S, high, Opus | same |
+| FIND2 | An instalment before the first sale: the report projects that year (no sales, the instalment from the promoters' money) instead of asking for its figures; 576 of 20,000 ordinary businesses turned away (`npm run find -- again F4b64`) | M, high, Opus | `docs/FINDINGS.md`, D-POL-47 (2); money-maths-checks, loan-cash-model |
+| FIND3 | A business that loses on every sale (costs that move with sales above the sales) gets the verdict in plain words, not a refusal at the field (F5fa2); PROVE3 is the eligibility's side | S, high, Opus | `docs/FINDINGS.md`; money-maths-checks |
+| FIND4 | The projections ask a term-loan rate of an interest-free loan and a cash-credit rate before any limit is projected: ask only what the years ahead use (Fdb34, Fa87f, F2a97) | S, high, Opus | `docs/FINDINGS.md`; money-maths-checks, loan-cash-model |
+| FIND5 | A suggestion set by a part first year: the report doubled a sales target to mend the DSCR of 6 months of sales (Fbde0); say so and offer the cure that fits (the holiday, the start). If the cure changes D-POL-47, Rahul first | M, high, Opus | `docs/FINDINGS.md`, D-POL-47, D-POL-30; money-maths-checks, loan-cash-model |
+| FIND6 | The DSCR at 1440 px: Back from changing an answer lands with Simple \| Professional under the top bar (Fed8a, `npm run journeys -- dscr pro 1440 seed=10`) | S, medium, Opus | `docs/FINDINGS.md`; smooth-flow |
 | SIM0b | `npm run walk` for the DSCR, estimate, CMA, projections and eligibility | S, high, Opus | `docs/rows/SIM.md` SIM0 |
 | SIM1a | The Moradabad case flown month by month; a failing project told once, with its cause | L, high, Fable | `docs/rows/SIM.md`; brief-first, money-maths-checks, loan-cash-model |
 | READ | ChatGPT's next reading through the three gates, whenever Rahul brings one | S, high, Opus | `docs/READER.md`; money-maths-checks |
