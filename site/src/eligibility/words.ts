@@ -33,7 +33,8 @@ export const MISSING: Record<Missing, string> = {
   all3: 'Whether each income from the ITR came in each of the last three FYs',
   ticks: 'For each income: is it verifiable, and is it continuous',
   interestPaid: 'The interest paid on money borrowed a year (0 if none)',
-  prior: 'The FY before’s profit, depreciation, and the tax and gross total income in its ITR',
+  prior: 'The earlier years’ figures: a profit’s, with the tax and gross total income in each year’s ITR',
+  basis: 'For each income with earlier years: the latest year, or two or three years’ average',
   taxes: 'The municipal taxes on a property let out (0 if none)',
   running: 'Whether any loan is running',
   loans: 'Each running loan’s EMI, last EMI and who pays it',
@@ -305,7 +306,9 @@ export function lineWhy(l: CountedLine, books?: number): string {
     : l.out === 'profit' ? 'Counts nothing: the profit it is added back to counts nothing.' : l.out === 'retire' ? 'Give the retirement age for it to count.'
     : l.out === 'commute' ? 'Say whether part of it will be commuted for it to count.' : l.pension ? pensionWords(l.pension, l.restored?.from) : l.rent ? rentWords(l.rent) : l.itr ? itrWords(l.itr, l.why) : l.profit ? profitWords(l.profit, l.why, books) : `${l.why}.`;
   const when = l.counted > 0 ? (l.to !== undefined ? ` Months ${l.from} to ${l.to}${l.exitAge ? `, to age ${l.exitAge}` : ''}.` : l.from > 1 ? ` From month ${l.from}, after possession.` : '') : '';
-  return why + when;
+  // ELIG11: an income a year other than a profit says which years it counts on (a profit says it in its own words).
+  const yrs = !l.profit && l.years ? ` ${yearsNote(l).slice(2)}.` : '';
+  return why + yrs + when;
 }
 
 /** An income from the last ITR in words (ELIG6c, D-POL-40): its share of that ITR's tax, by its part of the gross total
@@ -315,8 +318,7 @@ export function itrWords(s: ItrShare, why: string): string {
   return `${why}, less ${rs(Math.round(s.share))} a year, its share of the ${rs(Math.round(s.tax))} tax in your last ITR: ${rs(Math.round(s.part))} of the ${rs(Math.round(s.total))} income in it.`;
 }
 /** A profit in words (EL-1, ELIG6c, EL-12): each year's profit, depreciation and tax as the engine worked them, and,
- * with the year before, Rahul's rule said out: the two years' average when the profit rose, the latest year alone when it
- * fell. Every figure the engine's (ProfitParts); `books` the FY the latest figures are for. */
+ * with the years before, the borrower's pick said out (ELIG11). Every figure the engine's (ProfitParts); `books` the FY the latest figures are for. */
 export function profitWords(p: ProfitParts, why: string, books?: number): string {
   if (p.tax === undefined || p.cash === undefined) return `${why}.`;
   const now = books !== undefined ? `FY ${fyLabel(books)}` : 'The last year', was = books !== undefined ? `FY ${fyLabel(books - 1)}` : 'the year before';
@@ -325,14 +327,22 @@ export function profitWords(p: ProfitParts, why: string, books?: number): string
   const latest = one(p.profit, p.depreciation, p.tax, p.cash, true);
   if (!p.prior) return `${why}. ${now}: ${latest} a year.`;
   const before = one(p.prior.profit, p.prior.depreciation, p.prior.tax, p.prior.cash, false);
-  return p.rose
-    ? `${why}. The profit rose, so a lender takes the two years’ average: ${now}, ${latest}; ${was}, ${before}; the average ${rs(Math.round(p.year ?? p.cash))} a year.`
-    : `${why}. The profit fell, so a lender takes the latest year alone: ${now}, ${latest} a year; ${was}, ${before}.`;
+  const was2 = books !== undefined ? `FY ${fyLabel(books - 2)}` : 'the year before that';
+  const before2 = p.prior2 ? `; ${was2}, ${one(p.prior2.profit, p.prior2.depreciation, p.prior2.tax, p.prior2.cash, false)}` : '';
+  // ELIG11: the borrower's pick of the years, said with each year's figures.
+  const pick = p.basis === 'avg3' ? `the three years’ average, ${rs(Math.round(p.year ?? p.cash))} a year` : p.basis === 'avg2' ? `the two years’ average, ${rs(Math.round(p.year ?? p.cash))} a year` : p.basis === 'latest' ? 'the latest year alone' : 'the latest year until you pick';
+  return `${why}. ${now}, ${latest}; ${was}, ${before}${before2}. Counted: ${pick}.`;
+}
+/** An income a year with its earlier years (ELIG11): the pick counted, in a few words. */
+export function yearsNote(l: CountedLine): string {
+  const y = l.years;
+  return !y ? '' : y.basis === 'avg3' ? '. The three years’ average' : y.basis === 'avg2' ? '. The two years’ average' : y.basis === 'latest' ? '. The latest year alone' : '. The latest year until you pick';
 }
 /** Under the bar of a profit (EL-12): which years it counts, when the year before was given. */
 export function profitNote(l: CountedLine): string {
   const p = l.profit;
-  return !p?.prior || p.cash === undefined ? '' : p.rose ? '. The two years’ average, as the profit rose' : '. The latest year alone, as the profit fell';
+  if (!p?.prior || p.cash === undefined) return yearsNote(l);
+  return p.basis === 'avg3' ? '. The three years’ average' : p.basis === 'avg2' ? '. The two years’ average' : p.basis === 'latest' ? '. The latest year alone' : '. The latest year until you pick';
 }
 /** Under the bar of an income from the last ITR (ELIG6c): its share of that ITR's tax a year. */
 export function itrNote(l: CountedLine): string {

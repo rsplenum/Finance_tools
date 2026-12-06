@@ -164,20 +164,29 @@ function again(i: EligInput): Again {
           // Section 44AD: depreciation deemed allowed in the income, so none added.
           const sec44AD = l.kind === 'presumptive';
           const latest = l.amount + (!sec44AD && ok(l.depreciation) && l.depreciation >= 0 ? l.depreciation : 0) - tax;
-          const q = l.prior;
+          // ELIG11: each earlier year's profit + depreciation − its own ITR's tax; the borrower's pick of the years summed and
+          // divided (the latest while the pick, or a year it needs, is wanted).
+          const yearAgain = (q: typeof l.prior) => {
+            if (!q || !ok(q.profit) || !(ok(q.tax) && q.tax >= 0)) return undefined;
+            if (!sec44AD && !(ok(q.depreciation) && q.depreciation >= 0)) return undefined;
+            const t = itrTaxAgain(a, q.profit > 0 ? q.profit : 0, q.tax, q.total, false);
+            return t === undefined ? undefined : q.profit + (sec44AD ? 0 : (q.depreciation as number)) - t;
+          };
+          const b1 = l.hasPrior ? yearAgain(l.prior) : undefined, b2 = l.hasPrior && l.hasPrior2 ? yearAgain(l.prior2) : undefined;
           let use = latest;
-          const qTax = l.hasPrior && q && ok(q.profit) && ok(q.tax) && q.tax >= 0 ? itrTaxAgain(a, q.profit > 0 ? q.profit : 0, q.tax, q.total, false) : undefined;
-          if (l.hasPrior && q && ok(q.profit) && qTax !== undefined) {
-            const before = q.profit + (!sec44AD && ok(q.depreciation) && q.depreciation >= 0 ? q.depreciation : 0) - qTax;
-            // Rahul's rule: risen, the two years' mean; fallen, the latest alone.
-            use = l.amount >= q.profit ? (latest + before) / 2 : latest;
-          }
+          if (l.basis === 'avg2' && b1 !== undefined) use = [latest, b1].reduce((x, y) => x + y, 0) / 2;
+          if (l.basis === 'avg3' && b1 !== undefined && b2 !== undefined) use = [latest, b1, b2].reduce((x, y) => x + y, 0) / 3;
           year = Math.max(0, use) * pct;
           // Interest is added back only to a profit struck after it, never to one under section 44AD.
           if (!sec44AD) profitYear[w] += year;
         }
       } else {
-        const a12 = l.kind === 'interest' ? (netAgain(l) as number) : r.period === 'month' ? l.amount * 12 : l.amount;
+        // ELIG11: an income a year counts the borrower's pick of its years, summed and divided; the latest without one.
+        const ys = [l.amount, l.prior?.amount, l.prior2?.amount];
+        const nYears = r.period !== 'year' || l.kind === 'cash' || !(ok(ys[1]) && ys[1] >= 0) ? 1 : l.basis === 'avg2' ? 2 : l.basis === 'avg3' && ok(ys[2]) && ys[2] >= 0 ? 3 : 1;
+        const yearAmt = ys.slice(0, nYears).reduce((x: number, y) => x + (y as number), 0) / nYears;
+        const L = { ...l, amount: yearAmt };
+        const a12 = l.kind === 'interest' ? (netAgain(L) as number) : r.period === 'month' ? l.amount * 12 : yearAmt;
         if (l.kind === 'variable') year = ((a12 * SALARY.variablePct) / 100) * pct;
         else if (r.counts === 'full' && ITR.kinds.includes(l.kind)) {
           const tax = ITR.untaxed.includes(l.kind) ? 0 : itrTaxAgain(a, a12);

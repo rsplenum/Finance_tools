@@ -12,7 +12,7 @@ import { ELIG_DATA, PENSION_KEEP, PENSION_LOAN, PENSION_TAX, RUNNING_END, TIERS,
 import { checkAtRate, checkedEligibility } from '../../../engine/eligibility-check';
 import { readBack } from '../amount';
 import { AnswerBar, AssumedList, BUTTON, LINK_BUTTON, SourceNote, StartLine, afterDraw, useKept, useStart, yearsIn, type AssumedRow } from '../fields';
-import { AnswersRail, type AnswerGroup } from '../Fold';
+import { AnswersRail, AnswersSheet, useWide, type AnswerGroup } from '../Fold';
 import { Downloads } from '../Downloads';
 import { ExampleBand, ExampleLink, ExampleScope, caseIn, useExample, type ExampleLibrary } from '../LoadExample';
 import { ClientBand, ClientLink, useClientFor } from '../clients/ForClient';
@@ -107,7 +107,7 @@ export function EligibilityTool() {
   // The answers read from a copy: a question's reading may lay out the place its answer goes.
   const look = useMemo(() => structuredClone(input), [input]);
   const def = (q: Question) => D(q, look, input.today!);
-  const F = flowOf(steps, s.skipped, editing);
+  const F = flowOf(steps, s.skipped, editing), wide = useWide();
   const many = applicantsOf(input), loan = loanName(input.loan);
 
   const commit = (q: Question, v: unknown, skip: boolean) => {
@@ -119,7 +119,7 @@ export function EligibilityTool() {
     });
     setEditing(undefined);
     // A change in place hands the focus back to its line; the flow's answer moves it on to the next card.
-    if (was) { setTake(false); afterDraw(() => document.querySelector<HTMLElement>(`[data-testid="elig-row"][data-row="${CSS.escape(k)}"]`)?.focus({ preventScroll: true })); }
+    if (was) { setTake(false); afterDraw(() => focusRow(k)); }
     else {
       setTake(true);
       // The last card answered leaves no card to take the focus: it lands on the answer (WCAG 2.4.3, RC1).
@@ -132,6 +132,8 @@ export function EligibilityTool() {
     }
   };
   const openRow = (k: string) => { setEditing(k); setTake(true); };
+  /** The focus back on the answer that opened a question: its chip or its line, whichever shows. */
+  const focusRow = (k: string) => [...document.querySelectorAll<HTMLElement>(`[data-row="${CSS.escape(k)}"]`)].find((x) => x.offsetParent !== null)?.focus({ preventScroll: true });
   /** Back from a card in the flow: the answer before it opens in its place, to change. */
   const before = (q: Question) => { const k = key(q), at = F.all.findIndex((z) => key(z) === k); return F.all.slice(0, Math.max(at, 0)).reverse().find((z) => z.answered || s.skipped.includes(key(z))); };
   const remove = (q: Question) => {
@@ -158,7 +160,7 @@ export function EligibilityTool() {
     };
     const words: AskWords = { next: 'Next', done: 'Done', last: 'Next', back: editingIt ? 'Keep it as it was' : 'Back', none: d.skip ? `Skip: ${d.skip}` : 'Skip', step: () => { const st = steps.find((z) => z.questions.some((y) => key(y) === k)); return st ? stepName(st, many) : ''; }, reads: (t) => t };
     const empty = (t: string) => !t.trim() && !!d.skip;
-    const onBack = editingIt ? () => { setEditing(undefined); setTake(false); afterDraw(() => document.querySelector<HTMLElement>(`[data-testid="elig-row"][data-row="${CSS.escape(k)}"]`)?.focus({ preventScroll: true })); }
+    const onBack = editingIt ? () => { setEditing(undefined); setTake(false); afterDraw(() => focusRow(k)); }
       : prev ? () => openRow(key(prev)) : undefined;
     // The streams (ELIG10): every income picked on one card, each with its ticks and the age it lasts to.
     if (d.type === 'streams') {
@@ -170,7 +172,7 @@ export function EligibilityTool() {
     return <Ask key={k} inline top take={take} q={aq} at={1} of={2} words={words} single={editingIt}
       problem={(t) => (empty(t) ? undefined : readAnswer(d, t, input.today!).problem)}
       reads={(t) => {
-        if (d.type === 'money') return readBack(t) || undefined;
+        if (d.type === 'money') return readAnswer(d, t, input.today!).v === 0 ? undefined : readBack(t) || undefined;
         if (d.type === 'date' || d.type === 'month') { const v = readAnswer(d, t, input.today!).v; return typeof v === 'string' ? dateWords(v) : undefined; }
         return undefined;
       }}
@@ -218,7 +220,13 @@ export function EligibilityTool() {
   const left = steps.filter((st) => !stepDone(st));
   const open = F.all.filter((q) => !q.answered && !s.skipped.includes(key(q)));
   const gatePending = open.some((q) => def(q).gate);
-  const done = F.all.length - open.length, asking = !editing && !!F.cur;
+  // UX-22 (Rahul's pages 4 and 5): while questions are left, the card keeps its place and the answers ride above it as a
+  // strip of chips, a tap reopening that question in the card's place; once all are in, the questions give way to the
+  // answers, each changed in place (a sheet on a phone), the verdict beside them on a desktop and under them on a phone.
+  const done = F.all.length - open.length, walk = open.length > 0 && !!F.cur, asking = walk;
+  // A chip names its answer, and whose it is where there are two or more applicants.
+  const chipRows = groups.flatMap((g) => { const who = many > 1 ? /^Applicant \d+/.exec(g.title)?.[0] : undefined; return g.rows.map(([k, v, id, kind]) => ({ k: who ? `${who}: ${k}` : k, v, id: id!, kind })); });
+  const feet = groups.flatMap((g) => (g.foot ? [<span key={g.title}>{g.foot}</span>] : []));
 
   // The answer.
   const main = e?.main ? e.ways[e.main] : undefined;
@@ -421,18 +429,29 @@ export function EligibilityTool() {
       {/* The still screen (ELIG8): the question card first, where it stays; the answers under it, the newest first, so
           an answer never pushes the card down; the steps left one line with a bar that fills, never chips that rewrap. */}
       <div id="elig-flow" data-testid="elig-flow" class={`min-w-0 scroll-mt-24 ${asking ? 'lg:min-h-[calc(100svh-var(--bar-h,4.25rem))]' : ''}`}>
-        {asking && <>
+        {walk && <>
+          {chipRows.length > 0 && <Chips rows={chipRows} open={editing} onRow={openRow} class="mb-4 lg:hidden" />}
           <StepsLeft pre="elig" title={gatePending ? 'Steps left' : questionsLeft(open.length)} done={done} left={open.length}
             now={left.length > 0 ? nowLine(stepName(left[0], many), left.length - 1, 'step') : undefined} />
-          <div class="mt-4">{card(F.cur!, false)}</div>
+          <div class="mt-4">{card(F.cur!, !!F.editing)}</div>
+          {feet.length > 0 && <div data-testid="elig-feet" class="mt-3 flex flex-wrap gap-x-5">{feet}</div>}
         </>}
-        {groups.length > 0 && <div class={asking ? 'mt-8' : ''}><AnswersRail pre="elig" class="text-base" groups={asking ? [...groups].reverse() : groups} onRow={openRow} open={editing} cue="Tap an answer to change it."
-          openNode={F.editing && card(F.editing, true)} /></div>}
+        {!walk && groups.length > 0 && <>
+          {/* A phone: the answers as one card of chips above the verdict, a tap opening its question in a sheet. */}
+          <Chips rows={chipRows} open={editing} onRow={openRow} wrap few={6} class="lg:hidden" />
+          {feet.length > 0 && <div class="mt-2 flex flex-wrap gap-x-5 lg:hidden">{feet}</div>}
+          <div class="hidden lg:block"><AnswersRail pre="elig" class="text-base" groups={groups} onRow={openRow} open={editing} cue="Tap an answer to change it; the answer beside follows."
+            openNode={wide && F.editing && card(F.editing, true)} /></div>
+          {!wide && <AnswersSheet pre="elig" open={!!F.editing} onClose={() => { const k = editing; setEditing(undefined); setTake(false); if (k) afterDraw(() => focusRow(k)); }}>
+            {F.editing && <div class="mt-3">{card(F.editing, true)}</div>}
+          </AnswersSheet>}
+        </>}
         {bar && <AnswerBar to="elig-answer" testid="elig-bar" text={bar} />}
       </div>
 
       {/* On a desktop the answer stays in view beside the questions, with its own scroll (ELIG8, the still screen). */}
       <div data-under-bar class="min-w-0 [--under-gap:1rem] lg:sticky lg:max-h-[calc(100svh-var(--bar-h,4.25rem)-2rem)] lg:self-start lg:overflow-y-auto lg:pr-1">
+        {walk && chipRows.length > 0 && <Chips rows={chipRows} open={editing} onRow={openRow} wrap newest few={6} class="mb-4 hidden lg:block" />}
         <section id="elig-answer" data-testid="elig-answer" class="scroll-mt-24 rounded-panel bg-surface p-5 sm:p-7">
           <h2 id="elig-answer-head" tabIndex={-1} class="sr-only">The answer</h2>
           {/* RC-6: only the answer's one line is spoken as it changes, never the whole section on each keystroke. */}
@@ -458,4 +477,25 @@ export function EligibilityTool() {
       </div>
     </div>
   </ExampleScope>;
+}
+
+/** The answers given, as chips: what each is and what was said, a tap reopening it. Newest first while the questions run,
+ * so the one just given is always the first in view; one line that scrolls sideways on a phone, or a wrapped card. */
+function Chips({ rows, open, onRow, wrap, newest = !wrap, few, class: cls = '' }: { rows: { k: string; v: string; id: string; kind?: string }[]; open?: string; onRow: (id: string) => void; wrap?: boolean; newest?: boolean; few?: number; class?: string }) {
+  // `few`: a card that shows that many and opens to the rest, so the verdict under or beside it stays near the top.
+  const [all, setAll] = useState(false);
+  const order = newest ? [...rows].reverse() : rows, cut = few !== undefined && !all && order.length > few + 1;
+  const list = cut ? order.slice(0, few) : order;
+  return <nav data-testid="elig-chips" aria-label="Your answers" class={cls}>
+    <p class="text-sm text-ink-muted">Your answers: tap one to change it</p>
+    <ul class={`mt-1.5 flex gap-2 ${wrap ? 'flex-wrap' : '-mx-4 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:-mx-8 sm:px-8'}`}>
+      {list.map((r) => <li key={r.id} class="shrink-0">
+        <button type="button" data-testid="elig-chip" data-row={r.id} data-kind={r.kind} aria-pressed={r.id === open}
+          onClick={() => onRow(r.id)}
+          class="min-h-11 max-w-[18rem] rounded-2xl border border-edge bg-field px-3.5 py-2 text-left text-sm hover:bg-ink/6 focus-visible:outline-2 focus-visible:outline-focus aria-pressed:border-accent">
+          <span class="text-ink-muted">{yearsIn(r.k)}</span> <span class="font-medium tabular-nums text-ink">{r.v}</span>
+        </button></li>)}
+      {cut && <li><button type="button" data-testid="elig-chips-all" class={`min-h-11 ${LINK_BUTTON}`} onClick={() => setAll(true)}>All {order.length} answers</button></li>}
+    </ul>
+  </nav>;
 }

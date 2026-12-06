@@ -3804,10 +3804,15 @@ if (touched('/eligibility/')) {
     return Object.entries(n).filter(([, c]) => c > 2).map(([k, c]) => `"${k}" ${c} times`);
   }));
   if (repeats.length) v(`a list on the eligibility repeats a button or link: ${repeats.join('; ')}`);
-  // An answer changes in place: its line opens its question where it is, and the strip of steps left stays gone.
-  await page.locator('[data-testid="elig-row"][data-row^="rate|"]').click();
-  if (!(await page.getByTestId('elig-rail').getByTestId('ask').count())) v('tapping the rate\'s line does not open its question in place');
-  await page.getByTestId('elig-rail').getByTestId('ask-back').click();
+  // An answer changes in place (UX-22): on a phone its chip opens its question in a sheet over the answer, and the strip
+  // of steps left stays gone.
+  // The card shows the first six and opens to the rest (All N answers), so the verdict stays near the top.
+  if (await page.locator('[data-testid="elig-chip"]:visible').count() > 7) v('the answers card at the end shows more than six chips before "All answers"');
+  await page.getByTestId('elig-chips-all').click();
+  await page.locator('[data-testid="elig-chip"][data-row^="rate|"]').click();
+  if (!(await page.getByTestId('elig-sheet').getByTestId('ask').count())) v('tapping the rate\'s chip does not open its question in a sheet');
+  if (await page.getByTestId('elig-left').count()) v('the steps left come back while an answer is changed at the end');
+  await page.getByTestId('elig-sheet').getByTestId('ask-back').click();
   // The paper, read back: each tier's months and EMI, PDF, Excel and Word alike (lender-documents).
   const save = saver(page, v);
   const pdf = await save('elig-download-pdf');
