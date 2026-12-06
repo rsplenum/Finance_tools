@@ -393,7 +393,31 @@ describe('who the borrower is, loans already running and the new asset (P1e)', (
     expect(line(p, 'dscr')).toEqual(['1.32', '1.00', '1.22', '2.94']);
     expect([p.average, p.lowest, p.lowestYear]).toEqual(['1.41', '1.00', '2027-28']);
     // The assumed rate gives way to the proprietor's own assumption: the new regime, the business's profit the only income.
-    expect(p.assumed.map((a) => a.id)).toEqual(['method', 'target', 'proprietorTax', 'margin', 'asset', 'depreciation', 'otherLoans', 'nonCash', 'promoters', 'loanPurpose', 'oneDraw']);
+    expect(p.assumed.map((a) => a.id)).toEqual(['method', 'target', 'proprietorTax', 'margin', 'asset', 'depreciation', 'otherLoans', 'nonCash', 'promoters', 'loanPurpose', 'oneDraw', 'drawings']);
+  });
+  it('DRAW2: a proprietor\'s drawings come off the cash for the loan, never the tax: the DSCR falls from 1.41 to 0.93', () => {
+    // Case A′ for a proprietor taking 15,000 a month: 1,80,000 a year, every year (the whole year counts, D-POL-05). Tax
+    // stays nil (drawings never touch the profit). Cash 4,50,000, 5,00,000, 5,55,000, 6,15,500 less 1,80,000 = 2,70,000,
+    // 3,20,000, 3,75,000, 4,35,500 against 3,41,000, 5,02,000, 4,54,000, 2,09,000: 0.79 (0.79179), 0.64 (0.63745),
+    // 0.83 (0.82599), 2.08 (2.08373); average 14,00,500 / 15,06,000 = 0.93 (0.92995). Worked again by hand, outside the engine.
+    const s = { ...withBorrower(A2, 'proprietor'), drawings: '15,000' };
+    const p = preview(s);
+    expect(line(p, 'tax')).toEqual(['0', '0', '0', '0']);
+    expect(line(p, 'drawings')).toEqual(['1,80,000', '1,80,000', '1,80,000', '1,80,000']);
+    expect(p.statement?.lines.find((l) => l.id === 'drawings')?.label).toBe('Less: the owner’s drawings');
+    expect(line(p, 'available')).toEqual(['2,70,000', '3,20,000', '3,75,000', '4,35,500']);
+    expect(line(p, 'dscr')).toEqual(['0.79', '0.64', '0.83', '2.08']);
+    expect([p.average, p.lowest, p.lowestYear]).toEqual(['0.93', '0.64', '2027-28']);
+    // Typed, they are held flat, said as such; none typed, none is taken out, said as such; a nought typed is the owner's own.
+    expect(p.assumed.map((a) => a.id)).toContain('drawingsFlat');
+    expect(p.assumed.map((a) => a.id)).not.toContain('drawings');
+    const nought = preview({ ...s, drawings: '0' });
+    expect([nought.average, line(nought, 'drawings'), nought.assumed.some((a) => a.id.startsWith('drawings'))]).toEqual(['1.41', undefined, false]);
+    // Not understood: asked again, never taken as none (rule 14).
+    expect(preview({ ...s, drawings: 'lots' }).needs.some((n) => n.startsWith('What you take from the business a month'))).toBe(true);
+    // A firm or a company has no drawings here: what was typed is not counted (its partners' are asked apart).
+    const firm = preview({ ...withBorrower(A2, 'firm'), drawings: '15,000' });
+    expect([line(firm, 'drawings'), firm.assumed.some((a) => a.id.startsWith('drawings'))]).toEqual([undefined, false]);
   });
   it('the borrower says which EMIs to give', () => {
     expect([emisAsk(A2), ...BORROWER_CHOICES.map((b) => emisAsk(withBorrower(A2, b.id)))]).toEqual([

@@ -218,6 +218,28 @@
       "decided": "Rahul's word for TAX1, 27-11-2026 (D-POL-28)"
     },
     {
+      "id": "drawings",
+      "page": "dscr",
+      "what": "A proprietor’s drawings",
+      "value": 0,
+      "shown": "None taken out: the whole profit after tax counts as cash for the loan",
+      "why": "A proprietor lives on what the business makes, and money taken home cannot repay a loan; it comes off the cash available on its own line, never off the profit or the tax. None is taken unless you type it under More options",
+      "brief": "None taken out",
+      "reason": "Most proprietors take some money home to live on, which lowers the cash for the loan; type it if you do.",
+      "decided": "Rahul, D-POL-52 (asked of the user) and D-POL-54 (out of cash, never the profit); DRAW2, 05-12-2026"
+    },
+    {
+      "id": "drawingsFlat",
+      "page": "dscr",
+      "what": "A proprietor’s drawings",
+      "value": "flat",
+      "shown": "The month’s figure you typed, twelve months in every year, the first year’s too; out of the cash for the loan, never a cost or a saving of tax",
+      "why": "No rise is assumed, as on the project report (report.json drawingsFlat, DRAW): what an owner takes may grow with prices and the family, and more taken lowers the cash and the DSCR in the later years; type the figure you expect to need. The whole of a part first year counts, as its income does (D-POL-05)",
+      "brief": "Flat, as typed",
+      "reason": "Kept flat: if you will take more later, those years’ DSCR is lower.",
+      "decided": "Claude for DRAW2 (05-12-2026), the report’s drawingsFlat carried to the DSCR"
+    },
+    {
       "id": "taxedAsBooked",
       "page": "report, cma, projections, dscr",
       "what": "The profit the tax sees",

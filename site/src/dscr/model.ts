@@ -9,7 +9,7 @@ import { ALL_ANSWERED, questionsLeft, verdictWords, workWords } from '../verdict
 import DEFAULTS from '../../../engine/data/defaults.json';
 import DSCR from '../../../engine/data/dscr.json';
 import {
-  BENCHMARKS, COMPONENTS, LOAN_LABELS, OPTIONS, PLAN_AVAILABLE, PLAN_SERVICE, PRESETS, PROJECTION_LABELS, amortization, componentsOf, dscrStatement, fyRange,
+  BENCHMARKS, COMPONENTS, DRAWINGS, LOAN_LABELS, drawingsOfYear, OPTIONS, PLAN_AVAILABLE, PLAN_SERVICE, PRESETS, PROJECTION_LABELS, amortization, componentsOf, dscrStatement, fyRange,
   isFy, limitText, loanTimeline, maxLoanAmount, PAST_LABELS, PAST_MOST, pastStatement, planStatement, shortestRepayment, shortfall, targetNeeds,
   type Amortization, type PastYear, type Component, type Definition, type Limit, type LoanInput, type ProfitTotals, type ProfitYear, type ProjectionYear, type Statement,
   type Target, type YearFigures, type Plan, type DebtSplit, BUSINESS_LOSS_YEARS, lossesBeforeNeeds, coverageYear,
@@ -140,6 +140,9 @@ export interface State {
   /** T13 (LAW1b), under More options, for a firm taxed by who it is: its partners' pay and interest a year, and the rate
    * the deed pays (`site/src/Partners.tsx`). Absent or blank: within the limits (engine/data/defaults.json `taxedAsBooked`). */
   partners?: PartnersText;
+  /** DRAW2 (D-POL-54), under More options, for a proprietor on the plan: what the owner takes from the business a month to
+   * live on ('0' for none). Absent or blank: none is taken out (engine/data/defaults.json `drawings`). */
+  drawings?: string;
   /** SUBS4: up to four scenarios, each a few of these answers changed (the loan's amount, rate and tenure, the profit), worked
    * beside the case as typed (`site/src/worked/Scenarios.tsx`). Levers, never a copy: change the case and they move with it. */
   scenarios?: ScenarioText[];
@@ -425,6 +428,17 @@ export const taxByOf = (s: Pick<State, 'borrower' | 'companyRegime'>) => {
 };
 /** A firm's partners' pay and interest (T13, LAW1b), the same each year, when the tax is worked out for a firm: else none. */
 export const partnersOfState = (s: State, taxBy?: string) => (taxBy === 'firm' ? partnersIn(s.partners) : undefined);
+/** DRAW2 (D-POL-54): a proprietor's drawings a year on the plan, the same each year (`drawingsFlat`); undefined when none
+ * is typed or the borrower is not a proprietor, NaN when what is typed is not understood (asked again, never taken as nil). */
+export function drawingsOfState(s: State): number | undefined {
+  if (s.source !== 'plan' || s.borrower !== 'proprietor' || !s.drawings?.trim()) return undefined;
+  const m = amountOf(s.drawings);
+  return m === undefined || m < 0 ? NaN : drawingsOfYear(m);
+}
+/** A proprietor's drawings typed but not understood: asked again (rule 14). */
+export const drawingsNeeds = (s: State): string[] => (Number.isNaN(drawingsOfState(s)) ? [W.drawings.need] : []);
+/** The drawings as the engine takes them: a line only when some are taken. */
+const drawingsIn = (s: State) => { const d = drawingsOfState(s); return d !== undefined && d > 0 ? { drawings: d } : {}; };
 
 /** Asked when the tax is to be worked out by who the borrower is, and that is not yet answered. */
 export const BORROWER_NEED = 'Who the borrower is: it sets the tax';
@@ -718,7 +732,7 @@ const WHERE: Record<string, string> = {
   method: 'method', target: 'target', tax: 'row-taxPct', proprietorTax: 'row-taxPct', companyTax: 'row-taxPct', margin: 'row-pbdit', asset: 'row-assetIncome',
   depreciation: 'row-depreciation', interest: 'row-interestOther', interestNone: 'row-interestOther', otherLoans: 'row-otherLoans', nonCash: 'row-nonCash',
   start: 'start-question', loanStart: 'fld-disbursed', promoters: 'check-promoters', pastSplit: 'past', runningEmi: 'row-otherLoans', aheadEstimate: 'row-pbdit',
-  loanPurpose: 'fld-loan-purpose', oneDraw: 'fld-draws',
+  loanPurpose: 'fld-loan-purpose', oneDraw: 'fld-draws', drawings: 'fld-dscr-drawings', drawingsFlat: 'fld-dscr-drawings',
 };
 
 const assumedLine = (id: string): AssumedLine => {
@@ -775,7 +789,7 @@ export const pctText = (x: number) => `${x < 0 ? '−' : ''}${Number(Math.abs(x)
 export interface Line {
   /** `memo`: a line beside the sum, not in it: the loss brought forward, set off and carried on (TAX1). */
   label: string; values: string[]; n?: (number | undefined)[]; kind?: 'head' | 'total' | 'ratio' | 'memo';
-  id?: 'pbdit' | 'asset' | 'pbt' | 'taxProfit' | 'added' | 'tax' | 'available' | 'emis' | 'service' | 'dscr' | 'lossBrought' | 'lossSetOff' | 'taxable' | 'lossLapsed' | 'lossCarried';
+  id?: 'pbdit' | 'asset' | 'pbt' | 'taxProfit' | 'added' | 'tax' | 'available' | 'emis' | 'service' | 'dscr' | 'lossBrought' | 'lossSetOff' | 'taxable' | 'lossLapsed' | 'lossCarried' | 'drawings';
   total?: { text: string; n: number };
 }
 /**
@@ -1051,7 +1065,8 @@ function statementView(st: Statement, t: Target, def: Definition, parts: YearFig
   const amounts = (n: (number | undefined)[], total?: number) => ({ values: n.map((x) => inr(x)), n, ...sum(total) });
   // Existing EMIs, interest added to a loan and the new asset's income are lines only where they are not nil in every year.
   const some = (c: Component) => parts.some((y) => (y[c] ?? 0) !== 0), lines: Line[] = [];
-  const available = [...componentsOf(def).available, ...(profit ? PLAN_AVAILABLE.filter(some) : [])];
+  // DRAW2: a proprietor's drawings, the last line of the cash available, said as taken off (the engine holds them negative).
+  const available = [...componentsOf(def).available, ...(profit ? PLAN_AVAILABLE.filter(some) : []), ...(profit && some(DRAWINGS) ? [DRAWINGS] : [])];
   const service = [...componentsOf(def).service, ...(profit ? PLAN_SERVICE.filter(some) : [])];
   // From the loan terms, the term loans are named: the new term loan(s), and loans already running only where they have
   // interest or instalments in some year (point 2).
@@ -1101,8 +1116,12 @@ function statementView(st: Statement, t: Target, def: Definition, parts: YearFig
     );
   }
   const figure = (c: Component) => amounts(parts.map((y) => y[c]), sums?.figures[c]);
+  const taken = (n?: number) => (n === undefined ? undefined : -n);
   lines.push({ label: 'Cash available for debt service', values: [], kind: 'head' });
-  available.forEach((c, i) => lines.push(...(i && termLines(c, 'Add: ').length ? termLines(c, 'Add: ') : [{ label: (x => (i ? `Add: ${lower(x)}` : x))(c === 'interestAdded' ? ow.part : COMPONENTS[c]), ...figure(c), ...(c === 'interestAdded' ? { id: 'added' as const } : {}) }])));
+  available.forEach((c, i) => lines.push(...(c === DRAWINGS
+    // Its own label already says "Less", its figures as taken off, so the sum and the bridge read it as a bite.
+    ? [{ label: COMPONENTS[c], ...amounts(parts.map((y) => taken(y[c])), taken(sums?.figures[c])), id: 'drawings' as const }]
+    : i && termLines(c, 'Add: ').length ? termLines(c, 'Add: ') : [{ label: (x => (i ? `Add: ${lower(x)}` : x))(c === 'interestAdded' ? ow.part : COMPONENTS[c]), ...figure(c), ...(c === 'interestAdded' ? { id: 'added' as const } : {}) }])));
   lines.push(
     { label: 'Cash available (A)', ...amounts(st.rows.map((r) => r.available), sums?.available), kind: 'total', id: 'available' },
     { label: 'Debt service', values: [], kind: 'head' },
@@ -1293,8 +1312,8 @@ export function preview(state: State, opt: { profitPct?: number; light?: boolean
   // Losses carried in (TAX1) ride on the first year, as the engine reads them (lossesBeforeOf).
   const before = lossesBeforeIn(s), partners = partnersOfState(s, taxBy);
   // A scenario's profit lever (SUBS4) moves every year's profit before interest, depreciation and tax; the rest is worked again.
-  const proj = profitMoved(y.years.map((fy, i) => ({ fy, ...figures(i), ...(taxBy ? { taxBy } : {}), ...(partners ? { partners } : {}), ...(i === 0 && before ? { lossesBefore: before } : {}) }) as ProjectionYear), opt.profitPct ?? 0);
-  const r = planStatement(proj, loan, def, y.start), pageNeeds = runningPageNeeds(s);
+  const proj = profitMoved(y.years.map((fy, i) => ({ fy, ...figures(i), ...(taxBy ? { taxBy } : {}), ...(partners ? { partners } : {}), ...drawingsIn(s), ...(i === 0 && before ? { lossesBefore: before } : {}) }) as ProjectionYear), opt.profitPct ?? 0);
+  const r = planStatement(proj, loan, def, y.start), pageNeeds = [...runningPageNeeds(s), ...drawingsNeeds(s)];
   // A first year with interest only may come before the operations the figures describe: which year the figures start in
   // decides what the first year's figure means: it is asked, unless the loan's first year is assumed (D-UX-08).
   if (y.startNeeded) p.needs.push(`The first year of your figures: ${y.startChoices.join(' or ')}`);
@@ -1312,6 +1331,10 @@ export function preview(state: State, opt: { profitPct?: number; light?: boolean
     if (r.losses) p.assumed.push(assumedLine('losses'));
     if (s.losses?.count === 'no' && r.profit.some((x) => x.pbt < 0)) p.lossesNo = true;
     if (!before && !ruledOut(s).has('lossesBefore') && r.profit.some((x) => x.tax > 0)) p.assumed.push(assumedLine('lossesBefore'));
+    // DRAW2 (D-POL-54): a proprietor's drawings, none taken out until typed; any typed held flat.
+    // A nought typed is the owner's own answer, not an assumption.
+    const drawn = drawingsOfState(s);
+    if (s.borrower === 'proprietor' && (drawn === undefined || drawn > 0)) p.assumed.push(assumedLine(drawn === undefined ? 'drawings' : 'drawingsFlat'));
     // T6, T13 (LAW1b): the profit the tax sees, while the tax is worked out for the borrower and some year pays it; for a
     // firm, said with its partners' add-back once they are given, and changed in their boxes.
     if (taxBy && r.profit.some((x) => x.tax > 0)) {
@@ -1436,7 +1459,7 @@ function projFor(s: State, years: string[]): ProjectionYear[] | undefined {
   if (vals.some((v) => v.needs.length || v.blocked)) return undefined;
   const tax = rows.find((r) => r.key === 'taxPct'), taxBy = tax && modeOf(s, tax) === 'borrower' ? taxByOf(s) : undefined;
   const partners = partnersOfState(s, taxBy);
-  return years.map((fy, i) => ({ fy, ...Object.fromEntries(rows.map((r, k) => [r.key, vals[k].values[i]])), ...(taxBy ? { taxBy } : {}), ...(partners ? { partners } : {}) }) as ProjectionYear);
+  return years.map((fy, i) => ({ fy, ...Object.fromEntries(rows.map((r, k) => [r.key, vals[k].values[i]])), ...(taxBy ? { taxBy } : {}), ...(partners ? { partners } : {}), ...drawingsIn(s) }) as ProjectionYear);
 }
 
 /** The case "Make it viable" works on: the projections through the last year a 180-month term could reach (only the
