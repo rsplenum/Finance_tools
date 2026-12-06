@@ -8,7 +8,7 @@ import { cpus, tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 const n = Number(process.argv[2] ?? 100000), from = Number(process.argv[3] ?? 0);
-const shards = Math.max(1, Math.min(8, cpus().length)), dir = join(tmpdir(), `prove-${process.pid}`);
+const shards = Math.max(1, Math.min(8, cpus().length)), dir = process.env.PROVE_DIR ?? join(tmpdir(), `prove-${process.pid}`);
 rmSync(dir, { recursive: true, force: true }); mkdirSync(dir, { recursive: true });
 const run = (env) => new Promise((done, fail) => {
   const p = spawn('npx', ['vitest', 'run', 'tests/prove/long.test.ts'], { env: { ...process.env, PROVE_N: String(n), PROVE_FROM: String(from), PROVE_SHARDS: String(shards), PROVE_DIR: dir, ...env }, stdio: ['ignore', 'ignore', 'inherit'] });
