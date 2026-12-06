@@ -2742,19 +2742,20 @@ if (touched('/project-report/')) {
   await ctx.close();
 }
 
-// Home (HOME1, Rahul's demo 7a): the headline is the menu, its phrases linking the report, the DSCR, projections and the
-// eligibility, the night band's the CMA, the schedule and the report; seven tiles, each its tool's sample answer, each
+// Home (HOME1, Rahul's demo 7a; HOME3): the headline names the report, the DSCR, projections and the eligibility, the
+// night band's the CMA, the schedule and the report, as plain words in full ink with no link (UX-20.2); seven tiles, each its tool's sample answer, each
 // opening in place with one link to its tool and a close button outside any link; the closing band's sentence alone; the
 // footer with no tool links (UX-7.3); no link opens a tool with a case (H-1 point 15). Rahul's cut line is gone (02-12-2026).
 if (touched('/')) {
   const { ctx, page, v } = await open('/', { scheme: 'light' });
   const TOOLS = { report: '/project-report/', dscr: '/dscr/', cma: '/cma/', estimate: '/estimate/', projections: '/projections/', eligibility: '/eligibility/', schedule: '/repayment-schedule/' };
   const order = Object.keys(TOOLS);
-  const phrases = (which) => page.locator(`[data-hl="${which}"] a[data-to]`).evaluateAll((els) => els.map((a) => [a.dataset.to, a.getAttribute('href')]));
+  const phrases = (which) => page.locator(`[data-hl="${which}"] [data-to]`).evaluateAll((els) => els.map((a) => [a.dataset.to, a.closest('a')?.getAttribute('href') ?? null]));
   for (const [which, want] of [['hero', ['report', 'dscr', 'projections', 'eligibility']], ['night', ['cma', 'schedule', 'report']]]) {
     const got = await phrases(which);
-    if (got.map(([id]) => id).join() !== want.join()) v(`home's ${which} headline links ${got.map(([id]) => id).join(', ') || 'nothing'}; want ${want.join(', ')}`);
-    for (const [id, href] of got) if (href !== TOOLS[id]) v(`home's ${which} phrase for ${id} links ${href}; want ${TOOLS[id]}`);
+    if (got.map(([id]) => id).join() !== want.join()) v(`home's ${which} headline names ${got.map(([id]) => id).join(', ') || 'nothing'}; want ${want.join(', ')}`);
+    for (const [id, href] of got) if (href) v(`home's ${which} phrase for ${id} links ${href}; want plain words, no link (HOME3, UX-20.2)`);
+    if (await page.locator(`[data-hl="${which}"] a`).count()) v(`home's ${which} headline holds a link; want plain words (HOME3, UX-20.2)`);
   }
   if (!(await page.locator('h1[data-hl="hero"]').count())) v('home\'s headline is not its h1');
   // The marks follow the scroll (Rahul's review 1, UX-4.1): nothing plays on landing, so at scroll 0 every --p is 0; the
@@ -2764,19 +2765,24 @@ if (touched('/')) {
   await page.waitForTimeout(600);
   const at0 = await marks();
   if (at0.some((x) => Number(x) !== 0)) v(`at scroll 0 home's headlines stand at --p ${at0.join(', ')}; want 0, nothing played on landing (UX-4.1)`);
-  // Reading light (Rahul's review 3, UX-6.1): on landing the opening clause stands in ink and the words not yet reached
-  // pale. Each tool phrase ends on its tool's own object, tied to its last word (UX-6.4, reopened 02-12-2026: room opens
+  // No reading light (HOME3, UX-20.2, which took back UX-6.1's): every word stands in full ink, at scroll 0 and when
+  // pointed at, and pointing at a phrase dims nothing. Each tool phrase ends on its tool's own object, tied to its last word (UX-6.4, reopened 02-12-2026: room opens
   // in the line with the reading head and the object lands in it; UX-10: each a different thing, never one shape in
   // seven colours). Rooms the head has not reached stand shut.
   const light = await page.locator('[data-hl="hero"] .w').evaluateAll((els) => els.map((e) => Number(getComputedStyle(e).opacity)));
-  if (!(light[0] > 0.99 && light.at(-1) < 0.75)) v(`at scroll 0 the headline's first word stands at ${light[0]} and its last at ${light.at(-1)}; want the first in ink, the last pale (UX-6.1)`);
-  const icons = await page.locator('[data-hl] a[data-to]').evaluateAll((els) => els.map((a) => !!a.querySelector('.whitespace-nowrap > .w + .hl-room > svg.hl-obj > *')));
+  if (light.some((x) => x < 0.99)) v(`at scroll 0 a word of home's headline stands at opacity ${Math.min(...light)}; want every word in full ink (HOME3, UX-20.2)`);
+  await page.locator('[data-hl="hero"] [data-to="dscr"]').hover();
+  await page.waitForTimeout(400);
+  const lit = await page.locator('[data-hl] .w').evaluateAll((els) => els.map((e) => [Number(getComputedStyle(e).opacity), getComputedStyle(e).color]));
+  if (lit.some(([o]) => o < 0.99) || new Set(lit.map(([, c]) => c)).size > 2) v('pointing at a phrase of home\'s headline changes how its words look; want nothing to change (HOME3, UX-20.2)');
+  await page.mouse.move(2, 400);
+  const icons = await page.locator('[data-hl] [data-to]').evaluateAll((els) => els.map((a) => !!a.querySelector('.whitespace-nowrap > .w + .hl-room > svg.hl-obj > *')));
   if (icons.some((x) => !x)) v("a phrase in home's headlines lacks its tool's object, tied to its last word (UX-6.4)");
   const shapes = await page.locator('[data-hl="hero"] .hl-obj, [data-hl="night"] .hl-room:not([data-obj="report"]) .hl-obj').evaluateAll((els) => els.map((e) => e.innerHTML.replace(/(hero|night)-/g, '')));
   if (new Set(shapes).size !== shapes.length) v("two tools in home's headlines wear the same object; each is its own thing (UX-10)");
   const rooms = () => page.locator('[data-hl] .hl-room').evaluateAll((els) => els.map((r) => {
     const t = r.querySelector('.hl-obj'), cs = getComputedStyle(t), fs = parseFloat(getComputedStyle(r).fontSize);
-    return { to: r.closest('a').dataset.to, hl: r.closest('[data-hl]').dataset.hl, open: r.getBoundingClientRect().width / fs, in: r.hasAttribute('data-in'), shown: Number(cs.opacity) };
+    return { to: r.closest('[data-to]').dataset.to, hl: r.closest('[data-hl]').dataset.hl, open: r.getBoundingClientRect().width / fs, in: r.hasAttribute('data-in'), shown: Number(cs.opacity) };
   }));
   const shut = (await rooms()).filter((r) => r.hl === 'night' || r.to !== 'report');
   for (const r of shut) if (r.open > 0.02 || r.in) v(`at scroll 0 the ${r.hl} headline's ${r.to} object stands ${r.in ? 'in' : ''} with its room ${r.open.toFixed(2)} em open; want it shut till the reading head reaches it (UX-6.4)`);
@@ -2802,6 +2808,26 @@ if (touched('/')) {
   // The name and the tools menu, one part on every page (UX-4.2, UX-4.4): "ganit" in the second colour in the top bar and
   // the footer; the menu lists the seven in the tiles' order, each with its chip.
   if ((await page.locator('header [data-logo] .logo-g, footer [data-logo] .logo-g').count()) < 2) v('the name lacks "ganit" in its second colour in the top bar or the footer (UX-4.2)');
+  // The name's turn (HOME3, UX-20.3): "ganit" never moves, अर्थ fills Artha's width (within 3%) with its mark above whole
+  // inside the box, and pointing at the name holds the word on show, never turns it.
+  const name = () => page.locator('header [data-logo]').evaluate((a) => {
+    const r = (s) => a.querySelector(s).getBoundingClientRect(), box = r('.logo-a');
+    return { g: r('.logo-g').left, en: r('[lang="en"]').width, hi: r('[lang="hi"]').width, top: r('[lang="hi"]').top - box.top, hiOn: a.hasAttribute('data-hi') };
+  });
+  await page.evaluate(() => document.fonts.ready);
+  const n0 = await name();
+  await page.evaluate(() => document.querySelectorAll('[data-logo]').forEach((a) => a.toggleAttribute('data-hi')));
+  await page.waitForTimeout(800);
+  const n1 = await name();
+  await page.evaluate(() => document.querySelectorAll('[data-logo]').forEach((a) => a.toggleAttribute('data-hi')));
+  await page.waitForTimeout(800);
+  if (Math.abs(n1.g - n0.g) > 0.5) v(`"ganit" moves ${(n1.g - n0.g).toFixed(1)} px as the name turns; want it still (HOME3, UX-20.3)`);
+  if (Math.abs(n0.hi / n0.en - 1) > 0.03) v(`अर्थ is ${Math.round((n0.hi / n0.en) * 100)}% of Artha's width; want it to fill Artha's space (HOME3, UX-20.3)`);
+  if ((n0.hiOn ? n0 : n1).top < 0) v('अर्थ stands above its box, its mark cut; want it whole (HOME3)');
+  await page.locator('header [data-logo]').hover();
+  await page.waitForTimeout(900);
+  if ((await name()).hiOn !== n0.hiOn) v('pointing at the name turns it; want it held on the word on show (HOME3, UX-20.3)');
+  await page.mouse.move(2, 400);
   const menu = await page.locator('[data-testid="menu"] a').evaluateAll((els) => els.map((a) => (a.querySelector('.tool-chip svg') ? '' : '!') + a.getAttribute('href')));
   if (menu.join() !== order.map((id) => TOOLS[id]).join()) v(`the tools menu lists ${menu.join(', ')}; want the seven in the tiles' order, each with its chip (UX-4.4)`);
   const body = (await page.locator('main').innerText()).replace(/\s+/g, ' ');
@@ -2821,8 +2847,8 @@ if (touched('/')) {
   if (await page.locator('a[href*="?case="]').count()) v('a link on home opens a tool with a case; each opens empty (H-1 point 15)');
   // A tile opens in place: it stays where it is, marked open, and its panel shows under its row (Rahul's review 6,
   // UX-16.4: no hole, no lone tile), all seven with their drawing and no video (UX-16.5); focus goes in; one link, to
-  // its tool; the close button sits in no link; Escape closes it and focus comes back to the tile. A phrase opens its tile the same way.
-  for (const [how, click, id] of [['tile', 'a[data-tile="cma"]', 'cma'], ['phrase', '[data-hl="hero"] a[data-to="dscr"]', 'dscr']]) {
+  // its tool; the close button sits in no link; Escape closes it and focus comes back to the tile.
+  for (const [how, click, id] of [['tile', 'a[data-tile="cma"]', 'cma']]) {
     await page.locator(click).click();
     const panel = page.locator(`[data-panel="${id}"]`);
     await panel.waitFor({ state: 'visible', timeout: 3000 }).catch(() => v(`a click on home's ${id} ${how} does not open it in place`));
@@ -2850,7 +2876,7 @@ if (touched('/')) {
   if (p.some((x) => x !== '1')) v(`under reduced motion home's headlines stand at --p ${p.join(', ')}; want 1, the marks whole`);
   const fp = await page.locator('[data-f]').evaluateAll((els) => els.map((e) => getComputedStyle(e).getPropertyValue('--fp').trim() || '1'));
   if (fp.some((x) => x !== '1')) v(`under reduced motion a film on home stands at --fp ${fp.find((x) => x !== '1')}; want its last frame`);
-  const still = await page.locator('[data-hl] .hl-room').evaluateAll((els) => els.map((r) => { const t = getComputedStyle(r.querySelector('.hl-obj')); return [r.closest('a').dataset.to, r.getBoundingClientRect().width > 0.5 * parseFloat(getComputedStyle(r).fontSize) && Number(t.opacity) === 1 && t.transform === 'none']; }));
+  const still = await page.locator('[data-hl] .hl-room').evaluateAll((els) => els.map((r) => { const t = getComputedStyle(r.querySelector('.hl-obj')); return [r.closest('[data-to]').dataset.to, r.getBoundingClientRect().width > 0.5 * parseFloat(getComputedStyle(r).fontSize) && Number(t.opacity) === 1 && t.transform === 'none']; }));
   for (const [to, ok] of still) if (!ok) v(`under reduced motion home's ${to} object is not whole and still in its room (UX-6.4)`);
   await ctx.close();
 }

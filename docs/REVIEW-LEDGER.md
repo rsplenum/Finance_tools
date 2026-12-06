@@ -25,6 +25,19 @@ Every point of every review, one line each, so none is lost and none need be sai
 
 ## Every tool
 
+**UX-21 (06-12-2026), Rahul in chat with HOME3: two notebook pages headed "Loan eligibility", every point on the repayment schedule's tiers (SCHED2's sliders, presets and optional loan amount; the eligibility asks no loan amount and has no sliders). Done in HOME3's session, no row (Rahul: "do them in this session, don't add row for them").**
+
+| # | Point, in Rahul's words | Answered | Skill |
+|---|---|---|---|
+| UX-21.1 | "When I don't fill the loan amount, it should say in simple language that leaving loan amount empty will cause tiered repayment to optimise for max loan." Follows UX-20.13 | See the commit's line in this table once done | show-dont-tell |
+| UX-21.2 | "The 'or let the surplus set them, for' should be available even after the user has chosen the 'Set EMI' option." | (as above) | smooth-flow |
+| UX-21.3 | "The bullet payment option is available in all types of repayment." **Again** in kind: ELIG7 ("bullet repayment as a general option that can be used in every repayment") | (as above) | loan-cash-model, smooth-flow |
+| UX-21.4 | "I can change the sliders but I should be able to change the loan amount and see the effect immediately. At that point in work flow: entering the loan amount should adjust the EMI in tiers (automatically) and changing the sliders should adjust the loan amount automatically." | (as above) | smooth-flow, money-maths-checks |
+| UX-21.5 | "The right panel should display maximum loan amount in tiered repayment regardless, along with the applied loan amount." | (as above) | show-dont-tell |
+| UX-21.6 | "The UI/UX should be such that there should not be any going/scrolling up and down to change things and see the answer. Think about it." **Again** in kind: smooth-flow 11 ("a slider's result rides with the slider") | (as above) | smooth-flow |
+| UX-21.7 | "The largest loan or first tier EMI is displayed in large font and just below it is mentioned 'so and so amount less interest than an EMI'. Increase the font size of this line, it is so tiny. The font sizes should be readable: it is not a footnote, rather it is important information." | (as above) | show-dont-tell |
+| UX-21.8 | "Try to display information in a more effective communication manner." **Again**: O2 | (as above) | show-dont-tell |
+
 **UX-20 (06-12-2026), Rahul in chat: six notebook pages ("Corrections", 06-12-2026, points 1 to 11; "On loan eligibility"; the tiered repayment schedule) and three screen recordings (antigravity.google's background; the repayment schedule flickering; the home's logo and hero text flickering). Rahul: "take my handwritten notes very seriously. dont skip anything". Rows: ELIG10 and SCHED2 first (Rahul: "first do the loan eligibility and repayment schedules"), then HOME3, CASES1, MODE1, KIT1, REPORT9, EST9 (`docs/TODO.md`).**
 
 | # | Point, in Rahul's words | Answered | Skill |

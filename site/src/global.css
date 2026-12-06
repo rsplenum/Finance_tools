@@ -853,7 +853,7 @@ summary.tune-row::after { content: ''; flex: none; width: 0.5rem; height: 0.5rem
 .caret { position: absolute; z-index: 30; width: 2px; border-radius: 1px; pointer-events: none; opacity: 0.9;
   background: linear-gradient(to bottom, var(--spark-1), var(--marigold) 55%, var(--margin)); }
 /* The sky (sky.ts) is drawn behind everything and never printed. */
-@media print { [data-sky] { display: none; } }
+@media print { [data-sky], [data-field] { display: none; } }
 .caret.caret-rest { animation: caret-blink 1.2s steps(1, end) forwards; }
 @keyframes caret-blink { 0%, 50% { opacity: 0.8; } 25%, 75%, 100% { opacity: 0; } }
 @media print { ::highlight(unwritten) { color: inherit; } .js [data-type] { -webkit-text-fill-color: currentcolor !important; } .caret { display: none; } }
@@ -907,22 +907,28 @@ summary.tune-row::after { content: ''; flex: none; width: 0.5rem; height: 0.5rem
 @media (prefers-reduced-motion: reduce) { [data-halo]::before { transition: none; } }
 @media print { [data-halo]::before { display: none; } }
 
-/* The name in the top bar (HOME1, Base.astro, logo.ts): "Artha" turns to अर्थ and back on its own clock or as the reader points; "ganit" stays. The Devanagari is Anek Devanagari (OFL), the same family as Anek, cut to these four letters. */
+/* The name in the top bar (HOME1, Base.astro, logo.ts): "Artha" turns to अर्थ and back on its own clock; "ganit" stays,
+   still. The Devanagari is Anek Devanagari (OFL), the same family as Anek, cut to these four letters at its widest
+   (wdth 125, weight 500), so अर्थ fills Artha's width at a size close to it (HOME3, UX-20.3). Cut with fontTools from
+   npm @fontsource-variable/anek-devanagari 5.3.1's devanagari-standard file:
+     python -m fontTools.varLib.instancer <file> wght=500 wdth=125 -o inst.ttf
+     python -m fontTools.subset inst.ttf --unicodes=U+0905,U+0925,U+0930,U+094D --layout-features='*' --flavor=woff2 --no-hinting */
 @font-face {
   font-family: 'Anek Artha'; font-style: normal; font-weight: 500; font-display: swap;
   src: url('/fonts/anek-artha.woff2') format('woff2'); unicode-range: U+0905, U+0925, U+0930, U+094D;
 }
-/* It clips only above and below, where the words slide in and out: a word a hair wider than its measured box (a font
-   drawn a little differently, a resize, CI at 1024 px, UX-5) shows whole rather than cut at its side. */
-.logo-a { position: relative; display: inline-grid; overflow-x: visible; overflow-y: clip; vertical-align: bottom; width: var(--lw, auto); }
-/* The box slides to the new word's width only while the word turns (`data-turn`, logo.ts): a resize that changes the
-   name's size takes the new width at once, so the box never cuts a letter while it catches up (CI, #365). */
-[data-logo][data-turn] .logo-a { transition: width 0.6s cubic-bezier(0.16, 1, 0.3, 1); }
+/* The box is as wide as the wider word, and both words are always in it (the one away hidden), so it never changes width as
+   the word turns and "ganit" never moves (HOME3). अर्थ is scaled (`--hs`, logo.ts) to Artha's width, on Artha's baseline;
+   its line is held to Artha's so the bar's height does not change. The box clips above and below, where the words slide in
+   and out, with room (`--lc`) for अर्थ's mark above its line. */
+.logo-a { --lc: 0.35em; position: relative; display: inline-grid; align-items: baseline; overflow-x: visible; overflow-y: clip;
+  vertical-align: bottom; padding-block: var(--lc); margin-block: calc(var(--lc) * -1); }
 .logo-a > span { grid-area: 1 / 1; justify-self: start; white-space: nowrap; transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1), visibility 0s 0.6s; }
 /* The box clips the word that slides out, and once it is out it is hidden, so it is never half-faded text a reader (or the
    contrast check) meets. */
-.logo-a > [lang='hi'] { font-family: 'Anek Artha', var(--font-heading); transform: translateY(100%); visibility: hidden; }
-[data-logo][data-hi] .logo-a > [lang='en'] { transform: translateY(-100%); visibility: hidden; }
+.logo-a > [lang='hi'] { font-family: 'Anek Artha', var(--font-heading); font-size: calc(var(--hs, 1.27) * 1em);
+  line-height: calc(1em / var(--hs, 1.27)); transform: translateY(calc(100% + var(--lc) * 2)); visibility: hidden; }
+[data-logo][data-hi] .logo-a > [lang='en'] { transform: translateY(calc(-100% - var(--lc) * 2)); visibility: hidden; }
 [data-logo][data-hi] .logo-a > [lang='hi'] { transform: none; visibility: visible; transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1), visibility 0s; }
 [data-logo]:not([data-hi]) .logo-a > [lang='en'] { transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1), visibility 0s; }
 
@@ -943,7 +949,6 @@ body[data-look='new'] {
   --t-ring: oklch(0.255 0.065 270);
   --t-green: oklch(0.43 0.09 162); --t-mint: oklch(0.9 0.09 158);
   --t-sky: oklch(0.58 0.13 238); --t-amber: oklch(0.7 0.155 64);
-  --hl-dim: oklch(0.78 0.02 268);
 }
 /* At night the ink tile and the paper tile step above the page, each with a fine edge; the others keep their colour, a little lower. */
 .dark body[data-look='new'] {
@@ -952,7 +957,6 @@ body[data-look='new'] {
   --t-butter: oklch(0.86 0.08 88); --t-link: oklch(0.86 0.08 268);
   --t-green: oklch(0.44 0.085 162); --t-mint: oklch(0.88 0.085 158);
   --t-sky: oklch(0.56 0.12 238); --t-amber: oklch(0.68 0.145 64);
-  --hl-dim: oklch(0.46 0.05 268);
 }
 .dark body[data-look='new'] [data-look-t='paper'] { color: var(--ink); --tc: var(--ink); }
 .dark body[data-look='new'] [data-look-t='mist'] { color: var(--ink); --tc: var(--ink); }
