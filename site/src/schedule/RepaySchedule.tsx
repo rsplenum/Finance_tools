@@ -13,7 +13,7 @@ import { AnswerBar, BUTTON, Choice, HINT, LABEL, MoreOptions, SelectField, Start
 import { parseAmount } from '../../../engine/parse';
 import { inr } from '../../../engine/util';
 import { isSchedule, repaymentSchedule, KINDS, TIER_SETS, TIERS_MOST, tierTyped, type Kind, type Need, type Plan } from '../../../engine/schedule';
-import { answerOf, blank, EVERY_OPTIONS, KIND_WORDS, monthsOf, needWords, TIER_SET_WORDS, tierDrawingOf, type Answer, type Facts, type Pair, type TierPair } from './model';
+import { answerOf, blank, EVERY_OPTIONS, holdTier, KIND_WORDS, monthsOf, needWords, PRESET_WORDS, presetFacts, surplusesIn, TIER_SET_WORDS, tierDrawingOf, type Answer, type Facts, type Pair, type Preset, type TierPair } from './model';
 import { Asked } from '../worked/answer/parts';
 import { TierBlocks } from '../worked/TierBlocks';
 import { Outline } from '../worked/Outline';
@@ -64,7 +64,20 @@ const TIER_SET_HINTS = {
   every: 'Type each tier’s EMI; the last is worked out. A surplus, if typed, is only checked.',
   first: 'Type the first tier’s EMI; each other tier’s follows its own surplus.',
   last: 'Type the last tier’s EMI; each other tier’s follows its own surplus.',
+  own: 'Type or slide the EMI of any tiers; those left empty share the rest by their surplus.',
 } as const;
+const PRESETS: Preset[] = ['largest', 'firstLow', 'leastInterest'];
+
+/** A tier's EMI on a slider up to its surplus (UX-20.13): moving it sets that tier, the engine works the rest live. */
+function TierSlider({ k, max, value, onPick }: { k: number; max: number; value: number; onPick: (v: number) => void }) {
+  const step = max >= 20000 ? 100 : max >= 2000 ? 10 : 1;
+  return <label class="mt-2 flex items-center gap-3">
+    <span class="sr-only">EMI of tier {k + 1}, up to its surplus</span>
+    <input type="range" data-testid={`tier-${k}-slider`} class="h-11 min-w-0 flex-1 accent-marigold" min={step} max={max} step={step}
+      value={Math.min(max, Math.max(step, value))} onInput={(e) => onPick(Number(e.currentTarget.value))} />
+    <span class={`${HINT} shrink-0 tabular-nums`}>up to ₹{inr(max)}</span>
+  </label>;
+}
 
 /**
  * The tiers (UX-19.2): whose EMI is set, then each tier's instalments, its surplus (the most it can give to the EMI) and
@@ -72,25 +85,50 @@ const TIER_SET_HINTS = {
  */
 function Tiers({ f, put, a }: { f: Facts; put: (p: Partial<Facts>) => void; a: ReturnType<typeof answerOf> }) {
   const set = f.tierSet || undefined, rows = f.tiers, n = rows.length;
-  const putRow = (k: number, p: Partial<TierPair>) => put({ tiers: rows.map((r, j) => (j === k ? { ...r, ...p } : r)) });
-  const worked = !('needs' in a) && !a.blocked.length ? a.tiers?.rows : undefined;
+  const [aim, setAim] = useState<Preset | undefined>(), [note, setNote] = useState('');
+  const putRow = (k: number, p: Partial<TierPair>) => { setAim(undefined); put({ tiers: rows.map((r, j) => (j === k ? { ...r, ...p } : r)) }); };
+  const ok = !('needs' in a) && !a.blocked.length ? a : undefined, worked = ok?.tiers?.rows;
+  const ready = surplusesIn(f);
+  const pick = (x: Preset) => {
+    const p = presetFacts(f, x);
+    if (!p) { setNote(`${PRESET_WORDS[x].label}: not possible for this loan; the surpluses cannot repay it.`); return; }
+    setNote(''); setAim(x); put(p);
+  };
   return <fieldset class="mt-6 min-w-0"><legend class={LABEL}>The tiers</legend>
-    <Choice name="fld-tierSet" legend="Set the EMI of" value={set} onChange={(v) => put({ tierSet: v })}
+    <Choice name="fld-tierSet" legend="Set the EMI of" value={set} onChange={(v) => { setAim(undefined); put({ tierSet: v }); }}
       options={TIER_SETS.map((v) => ({ value: v, label: TIER_SET_WORDS[v], hint: TIER_SET_HINTS[v] }))} />
+    <div data-testid="tier-presets" class="mt-5" role="group" aria-labelledby="tier-presets-h">
+      <p id="tier-presets-h" class="text-sm font-medium text-ink">Or let the surplus set them, for</p>
+      <div class="mt-2 grid gap-2 sm:grid-cols-3">
+        {PRESETS.map((x) => {
+          const off = !ready || (x !== 'largest' && !f.amount.trim());
+          return <button key={x} type="button" data-testid={`preset-${x}`} disabled={off} aria-pressed={aim === x} onClick={() => pick(x)}
+            class={`min-h-11 rounded-card border px-3 py-2 text-left text-sm disabled:opacity-50 ${aim === x ? 'border-ink bg-ink/6' : 'border-edge hover:border-ink'}`}>
+            <span class="block font-medium text-ink">{PRESET_WORDS[x].label}</span>
+            <span class={`block ${HINT}`}>{PRESET_WORDS[x].hint}</span></button>;
+        })}
+      </div>
+      <p class={`${HINT} mt-2`}>{!ready ? 'Type every tier’s instalments and surplus first.' : !f.amount.trim() ? 'The lowest first EMI and the least interest need the loan amount.' : 'Each tier’s EMI can then be moved on its slider.'}</p>
+      {note && <p data-testid="preset-note" class="mt-2 text-sm text-bad">{note}</p>}
+    </div>
     <p class={`${HINT} mt-4`}>Surplus: the most the tier’s income leaves for the EMI.{set === 'every' ? ' Optional here.' : ''}</p>
     {rows.map((r, k) => {
-      const typed = set ? tierTyped(set, k, n) : k < n - 1, w = worked?.[k];
+      const own = set === 'own', typed = own ? true : set ? tierTyped(set, k, n) : k < n - 1, w = worked?.[k];
+      const surplus = (r.surplus ?? '').trim() ? parseAmount(r.surplus as string) : undefined;
+      const now = (r.amount.trim() ? parseAmount(r.amount) : undefined) ?? ok?.s.tiers?.[k]?.instalment ?? surplus ?? 0;
       return <div key={k} data-testid="tier-row" class="mt-4 border-t border-edge pt-3">
         <p class="text-sm font-medium text-ink">Tier {k + 1}</p>
         <div class="mt-1 grid grid-cols-3 gap-3">
           <TextField id={`fld-tier-${k}-count`} label={<>Instalments<span class="sr-only"> in tier {k + 1}</span></>} value={r.count} onCommit={(t) => putRow(k, { count: t })} inputMode="numeric" />
           <TextField id={`fld-tier-${k}-surplus`} label={<>Surplus<span class="sr-only"> in tier {k + 1}</span></>} value={r.surplus ?? ''} onCommit={(t) => putRow(k, { surplus: t })} inputMode="decimal" unit="₹" said={say(r.surplus ?? '')} />
           {typed
-            ? <TextField id={`fld-tier-${k}-amount`} label={<>EMI<span class="sr-only"> of tier {k + 1}</span></>} value={r.amount} onCommit={(t) => putRow(k, { amount: t })} inputMode="decimal" unit="₹" said={say(r.amount)} />
+            ? <TextField id={`fld-tier-${k}-amount`} label={<>EMI<span class="sr-only"> of tier {k + 1}</span></>} value={r.amount} onCommit={(t) => putRow(k, { amount: t })} inputMode="decimal" unit="₹"
+              said={r.amount.trim() || !own ? say(r.amount) : w ? `Worked out: ${w.emi}` : 'Empty: worked out'} />
             : <div class="grid grid-rows-subgrid row-span-3 content-start gap-0"><p class={`${LABEL} self-end`}>EMI</p>
               <p data-testid={`tier-${k}-worked`} class="mt-1 flex min-h-11 items-center text-ink">{w ? <span class="tabular-nums">{w.emi}</span> : <span class="text-ink-muted">Worked out</span>}</p>
               {w && <p class={HINT}>Worked out</p>}</div>}
         </div>
+        {surplus !== undefined && Number.isFinite(surplus) && surplus > 0 && <TierSlider k={k} max={surplus} value={now} onPick={(v) => { setAim(undefined); put(holdTier(f, k, v)); }} />}
       </div>;
     })}
     <div class="mt-4 flex gap-4">
@@ -135,7 +173,8 @@ export function RepaySchedule() {
     <StartLine c={c} />
     <div class="mt-6 grid gap-x-12 lg:grid-cols-[minmax(0,32rem)_minmax(0,1fr)]">
       <form onSubmit={(e) => e.preventDefault()} class="min-w-0">
-        <TextField id="fld-amount" label="Loan amount" value={f.amount} onCommit={(t) => put({ amount: t })} inputMode="decimal" unit="₹" said={say(f.amount)} hint="Like 25 L or 1.2 Cr." />
+        <TextField id="fld-amount" label={kind === 'tiered' ? 'Loan amount (optional)' : 'Loan amount'} value={f.amount} onCommit={(t) => put({ amount: t })} inputMode="decimal" unit="₹" said={say(f.amount)}
+          hint={kind === 'tiered' ? 'Like 25 L. Leave it empty and each tier’s surplus sizes the largest loan it repays.' : 'Like 25 L or 1.2 Cr.'} />
         <div class="mt-6"><TextField id="fld-rate" label="Rate of interest, a year" value={f.rate} onCommit={(t) => put({ rate: t })} inputMode="decimal" unit="%" /></div>
         <div class="mt-6"><TextField id="fld-tenure" label="Whole tenure, the holiday inside it" value={f.tenure} onCommit={(t) => put({ tenure: t })} said={months(f.tenure)} hint="In months, or like 7 years." /></div>
         <div class="mt-6"><TextField id="fld-holiday" label="Holiday before the first instalment" value={f.holiday} onCommit={(t) => put({ holiday: t })} said={months(f.holiday)} hint="Months; 0 for none." inputMode="numeric" /></div>

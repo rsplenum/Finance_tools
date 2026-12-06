@@ -19,6 +19,7 @@
  */
 import DATA from './data/schedule.json';
 import { fyOf, monthAfter } from './loan';
+import { leastWhole } from './util';
 
 export type Kind = 'emi' | 'equal-principal' | 'step' | 'tiered' | 'staggered' | 'balloon' | 'bullet' | 'negotiated';
 export const KINDS: Kind[] = ['emi', 'equal-principal', 'step', 'tiered', 'staggered', 'balloon', 'bullet', 'negotiated'];
@@ -41,10 +42,24 @@ export interface Tier { count: number; instalment?: number; surplus?: number }
  * default for callers that do not say); the `first` only, or the `last` only, each other tier's EMI then worked out as one
  * share of its own surplus (EMI = k × surplus, one k for all the worked tiers), k such that the loan ends at nothing.
  */
-export type TierSet = 'every' | 'first' | 'last';
-export const TIER_SETS: TierSet[] = ['every', 'first', 'last'];
-/** Whether tier `t` of `n` has its EMI set (typed), under `set`. */
-export const tierTyped = (set: TierSet | undefined, t: number, n: number) => ((set ?? 'every') === 'every' ? t < n - 1 : set === 'first' ? t === 0 : t === n - 1);
+export type TierSet = 'every' | 'first' | 'last' | 'own';
+export const TIER_SETS: TierSet[] = ['every', 'first', 'last', 'own'];
+/**
+ * Whether tier `t` of `n` has its EMI set (typed), under `set`. `own` (UX-20.13, Rahul, 06-12-2026: "set any tier
+ * manually ... even after you have worked it out"): each tier with an EMI given is set, each without is worked out.
+ */
+export const tierTyped = (set: TierSet | undefined, t: number, n: number, tier?: Tier) =>
+  set === 'own' ? tier?.instalment !== undefined : (set ?? 'every') === 'every' ? t < n - 1 : set === 'first' ? t === 0 : t === n - 1;
+/**
+ * What a worked tier's EMI is in proportion to: its surplus when two or more tiers are worked out under `first`, `last` or
+ * `own`; else 1 (the last tier alone under `every`, or one tier alone worked out under `own`).
+ */
+export function tierBasis(p: Plan, t: number): number {
+  const tiers = p.tiers as Tier[], set = p.tierSet ?? 'every';
+  if (set === 'every') return 1;
+  if (set === 'own' && tiers.filter((x, i) => !tierTyped(set, i, tiers.length, x)).length < 2) return 1;
+  return tiers[t].surplus as number;
+}
 /** A run of a negotiated repayment: this many instalments, each repaying this principal; the last run has none. */
 export interface Run { count: number; principal?: number }
 /** A part-prepayment, paid with instalment `at`: then the instalment is kept and the loan ends sooner, or the end kept. */
@@ -97,7 +112,7 @@ export interface Plan {
 /** A fact the schedule waits for, or a fact that cannot stand as typed. */
 export type Need =
   | 'amount' | 'rate' | 'tenure' | 'holiday' | 'holidayInterest' | 'every' | 'kind' | 'fit'
-  | 'step' | 'tiers' | 'tierSet' | 'tierCount' | 'tierAmount' | 'tierSurplus' | 'tierOver' | 'shares' | 'sharesSum' | 'balloon' | 'runs' | 'runCount' | 'runPrincipal' | 'runsOver'
+  | 'step' | 'tiers' | 'tierSet' | 'tierCount' | 'tierAmount' | 'tierSurplus' | 'tierOver' | 'tierFree' | 'shares' | 'sharesSum' | 'balloon' | 'runs' | 'runCount' | 'runPrincipal' | 'runsOver'
   | 'prepay' | 'rates' | 'draws' | 'endLump';
 
 export interface Row {
@@ -201,10 +216,14 @@ export function needsOf(p: Plan): Need[] {
     if (t.length < 2 || t.length > Math.max(TIERS_MOST, p.tiersMost ?? 0)) out.push('tiers');
     else if (t.some((x) => !whole(x.count) || x.count < 1) || t.reduce((a, x) => a + x.count, 0) !== n) out.push('tierCount');
     else if (known) {
-      if (t.some((x, i) => tierTyped(set, i, t.length) && (!ok(x.instalment) || (x.instalment as number) <= 0))) out.push('tierAmount');
-      // The surplus: needed for every worked tier when the EMIs follow it (first or last set), else only checked; one
-      // typed is never nil or less (rule 14: a missing surplus is asked, never taken as nil).
-      if (t.some((x, i) => (x.surplus !== undefined && (!ok(x.surplus) || x.surplus <= 0)) || (set !== 'every' && !tierTyped(set, i, t.length) && x.surplus === undefined))) out.push('tierSurplus');
+      if (t.some((x, i) => tierTyped(set, i, t.length, x) && (!ok(x.instalment) || (x.instalment as number) <= 0))) out.push('tierAmount');
+      // Own: one tier at least is left to be worked out, or nothing makes the loan end at nil.
+      const free = t.filter((x, i) => !tierTyped(set, i, t.length, x)).length;
+      if (set === 'own' && free === 0) out.push('tierFree');
+      // The surplus: needed for every worked tier when the EMIs follow it (two or more worked under first, last or own),
+      // else only checked; one typed is never nil or less (rule 14: a missing surplus is asked, never taken as nil).
+      const follows = set === 'first' || set === 'last' || (set === 'own' && free > 1);
+      if (t.some((x, i) => (x.surplus !== undefined && (!ok(x.surplus) || x.surplus <= 0)) || (follows && !tierTyped(set, i, t.length, x) && x.surplus === undefined))) out.push('tierSurplus');
     }
   }
   if (p.kind === 'staggered') {
@@ -252,7 +271,7 @@ export function shapeOf(p: Plan, j: number): { fixed?: number; weight: number } 
   if (p.kind === 'step') return { weight: Math.pow(1 + (p.stepPct as number) / 100, Math.floor((j - 1) / perYear(p.every as Every))) };
   if (p.kind === 'tiered') {
     const t = tierOf(p, j), tiers = p.tiers as Tier[];
-    return tierTyped(p.tierSet, t, tiers.length) ? { fixed: tiers[t].instalment as number, weight: 0 } : { weight: tierWeight(p, t) };
+    return tierTyped(p.tierSet, t, tiers.length, tiers[t]) ? { fixed: tiers[t].instalment as number, weight: 0 } : { weight: tierWeight(p, t) };
   }
   return { weight: 1 };
 }
@@ -272,9 +291,8 @@ export function tierOf(p: Plan, j: number): number {
  */
 export function tierWeight(p: Plan, t: number): number {
   const tiers = p.tiers as Tier[], set = p.tierSet ?? 'every';
-  if (set === 'every') return 1;
-  const ref = tiers.find((_, i) => !tierTyped(set, i, tiers.length)) as Tier;
-  return (tiers[t].surplus as number) / (ref.surplus as number);
+  const ref = tiers.findIndex((x, i) => !tierTyped(set, i, tiers.length, x));
+  return tierBasis(p, t) / tierBasis(p, ref);
 }
 
 /**
@@ -496,7 +514,7 @@ function tierLines(p: Plan, dues: number[], paid: number, lvl: number, roundUp: 
   const tiers = p.tiers as Tier[], set = p.tierSet ?? 'every', cent = p.exact ? 0.005 : 0.5;
   let from = 1;
   return tiers.map((t, i) => {
-    const to = from + t.count - 1, typed = tierTyped(set, i, tiers.length);
+    const to = from + t.count - 1, typed = tierTyped(set, i, tiers.length, t);
     const own = dues.slice(from, Math.min(to, paid) + 1).filter((x) => x !== undefined);
     const instalment = own[0] ?? Math.max(0, typed ? (t.instalment as number) : roundUp(lvl * tierWeight(p, i)));
     const most = Math.max(instalment, ...own), over = t.surplus !== undefined && most - t.surplus >= cent ? most - t.surplus : undefined;
@@ -527,6 +545,59 @@ function shortfallOf(p: Plan, tiers: TierLine[]): Shortfall {
   let lo = 0, hi = p.amount as number;
   while (hi - lo > unit) { const mid = Math.round((lo + hi) / 2 / unit) * unit; if (mid <= lo || mid >= hi) break; if (over(mid)) hi = mid; else lo = mid; }
   return { left, largest: lo };
+}
+
+/**
+ * The largest loan a tiered plan's tiers repay (UX-20.13, Rahul, 06-12-2026: "given the surplus income in 2, 3 or 4 tiers,
+ * the maximum loan amount for a given ROI"; the loan amount then left empty): each tier set pays its set EMI, each other
+ * its whole surplus; the most, to the rupee (the paisa when exact), whose balance those payments clear by the last
+ * instalment. Worked again by present values in engine/schedule-check.ts (`checkLargest`). The plan it returns is that
+ * loan with the same payments held, the last unset tier (else the last tier) left to be worked out, so it ends at nil;
+ * `pay`, each tier's payment.
+ */
+export function tierLargest(p: Plan): { amount: number; plan: Plan; pay: number[] } | { needs: Need[] } {
+  const tiers = p.tiers ?? [], set = p.tierSet && TIER_SETS.includes(p.tierSet) ? p.tierSet : undefined;
+  const typed = (x: Tier, i: number) => (set ? tierTyped(set, i, tiers.length, x) : false);
+  const pay = tiers.map((x, i) => (typed(x, i) ? x.instalment : x.surplus) as number);
+  const free = tiers.map((x, i) => i).filter((i) => !typed(tiers[i], i)), last = free.length ? free[free.length - 1] : tiers.length - 1;
+  const held = tiers.map((x, i) => (i === last ? { count: x.count, ...(x.surplus !== undefined ? { surplus: x.surplus } : {}) } : { ...x, instalment: pay[i] }));
+  const most = pay.reduce((a, e, i) => a + (e > 0 ? e : 0) * (tiers[i]?.count ?? 0), 0);
+  const plan = (amount: number): Plan => ({ ...p, amount, tierSet: 'own', tiers: held });
+  const first = needsOf(plan(Math.max(1, most))).filter((x) => x !== 'amount');
+  if (first.length) return { needs: first.includes('tierAmount') && pay.some((e, i) => !typed(tiers[i], i) && e === undefined) ? ['tierSurplus'] : first };
+  if (pay.some((e) => !(e > 0))) return { needs: ['tierSurplus'] };
+  const unit = p.exact ? 0.01 : 1, units = Math.ceil(most / unit) + 1;
+  // Over: the tier worked out comes to more than its payment, as the page judges it (its EMI rounded as the lender rounds).
+  // Nil is never over; more than the payments add up to always is. The set EMIs alone repaying it is not over.
+  const over = (u: number) => {
+    const r = work(plan(u * unit), false);
+    return isSchedule(r) && (r.tiers as TierLine[])[last].instalment - pay[last] > 1e-7;
+  };
+  const amount = (leastWhole(0, units, over) - 1) * unit;
+  return { amount, plan: plan(amount), pay };
+}
+
+/** A preset for the tiers (UX-20.13): the lowest first tier's EMI, or the least interest, for the loan asked. */
+export type TierAim = 'firstLow' | 'leastInterest';
+/**
+ * The tiers worked for an aim, from each tier's surplus (needed for every tier): `firstLow` holds the later tiers at their
+ * whole surplus, latest first, and works out the earlier ones, so the first tier pays as little as the loan allows;
+ * `leastInterest` holds the earlier tiers at their whole surplus, earliest first, and works out the later ones, so the
+ * loan is repaid as early as the surplus allows. As many tiers are held as leave something for the ones worked out; the
+ * plan returned is `own`, each held tier's EMI its surplus.
+ */
+export function tierAim(p: Plan, aim: TierAim): Plan | { needs: Need[] } {
+  const tiers = p.tiers ?? [], n = tiers.length;
+  if (tiers.some((x) => !(ok(x.surplus) && (x.surplus as number) > 0))) return { needs: ['tierSurplus'] };
+  const held = (pin: (i: number) => boolean): Plan => ({ ...p, tierSet: 'own', tiers: tiers.map((x, i) => (pin(i) ? { count: x.count, surplus: x.surplus, instalment: x.surplus } : { count: x.count, surplus: x.surplus })) });
+  // firstLow: hold tiers m.. (m from 1 up); leastInterest: hold tiers ..m-1 (m from n-1 down); none held at the end.
+  const tries = Array.from({ length: n }, (_, k) => (aim === 'firstLow' ? held((i) => i >= k + 1) : held((i) => i < n - 1 - k)));
+  for (const q of tries) {
+    const r = work(q, false);
+    if (isSchedule(r)) return q;
+    if (!r.needs.includes('tierOver')) return r;
+  }
+  return tries[tries.length - 1];
 }
 
 /** The same loan repaid by an EMI (no prepayment or rate change), to set the kind chosen against: its total interest. */

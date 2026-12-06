@@ -4,8 +4,8 @@
  * engine's, only formatted (rule 12).
  */
 import { parseAmount } from '../../../engine/parse';
-import { compared, count, isSchedule, isLevel, repaymentSchedule, repaymentYears, TIERS_MOST, type Every, type Kind, tierTyped, type Need, type Plan, type Schedule, type TierLine, type TierSet } from '../../../engine/schedule';
-import { checkSchedule } from '../../../engine/schedule-check';
+import { compared, count, isSchedule, isLevel, repaymentSchedule, repaymentYears, tierAim, tierLargest, TIERS_MOST, type Every, type Kind, type TierAim, tierTyped, type Need, type Plan, type Schedule, type TierLine, type TierSet } from '../../../engine/schedule';
+import { checkLargest, checkSchedule } from '../../../engine/schedule-check';
 import { inr, rs } from '../../../engine/util';
 import { monthShort, type ScheduleMark, type ScheduleView } from '../worked/schedule';
 import type { TierDrawing } from '../doc/doc';
@@ -55,7 +55,7 @@ export function planOf(f: Facts): Plan {
     ...(kind === 'step' ? { stepPct: num(f.step) } : {}),
     ...(kind === 'balloon' ? { balloon: money(f.balloon) } : {}),
     ...(kind === 'staggered' ? { shares: f.shares.split(/[,;\s]+/).filter(Boolean).map((x) => num(x) as number) } : {}),
-    ...(kind === 'tiered' ? { tierSet, tiers: n(f.tiers).map((t, i, a) => ({ count: num(t.count) as number, ...(tierTyped(tierSet, i, a.length) ? { instalment: money(t.amount) } : {}),
+    ...(kind === 'tiered' ? { tierSet, tiers: n(f.tiers).map((t, i, a) => ({ count: num(t.count) as number, ...((tierSet === 'own' ? t.amount.trim() : tierTyped(tierSet, i, a.length)) ? { instalment: money(t.amount) } : {}),
       ...((t.surplus ?? '').trim() ? { surplus: money(t.surplus as string) } : {}) })) } : {}),
     ...(kind === 'negotiated' ? { runs: n(f.runs).map((t, i, a) => ({ count: num(t.count) as number, ...(i < a.length - 1 ? { principal: money(t.amount) } : {}) })) } : {}),
     prepay: f.prepay.filter((x) => x.at.trim() || x.amount.trim()).map((x) => ({ at: num(x.at) as number, amount: money(x.amount) as number, then: x.then })),
@@ -87,6 +87,7 @@ export const NEED_WORDS: Record<Need, [string, string]> = {
   step: ['The yearly step, in %', 'fld-step'], tiers: [`Two to ${TIERS_MOST} tiers`, 'fld-tier-0-count'],
   tierCount: ['Tiers whose instalments add up to all the instalments', 'fld-tier-0-count'], tierAmount: ['The EMI of each tier you set', 'fld-tier-0-amount'],
   tierSet: ['Which tiers’ EMI you set', 'fld-tierSet'], tierSurplus: ['The surplus of each tier worked out, more than nil', 'fld-tier-0-surplus'],
+  tierFree: ['One tier left empty, to be worked out', 'fld-tier-0-amount'],
   tierOver: ['A set EMI that leaves something for the other tiers: alone, it repays the whole loan', 'fld-tier-0-amount'],
   shares: ['A share for each year of repayment', 'fld-shares'], sharesSum: ['Shares that add up to 100%', 'fld-shares'],
   balloon: ['The balloon, less than the loan', 'fld-balloon'], runs: ['The agreed principal', 'fld-run-0-count'],
@@ -99,7 +100,7 @@ export const NEED_WORDS: Record<Need, [string, string]> = {
 
 /** A need's words with the count it asks to meet, when the plan has it: "Tiers whose instalments add up to all 78". */
 export function needWords(n: Need, p: Plan): [string, string] {
-  const [t, to] = NEED_WORDS[n];
+  const [t, to] = n === 'amount' && p.kind === 'tiered' ? ['The loan amount, or each tier’s surplus for the largest loan', 'fld-amount'] : NEED_WORDS[n];
   // A tier's need points at its own box: the set EMI's (the last tier's when only the last is set), the first surplus wanting.
   const tiers = p.tiers ?? [], set = p.tierSet;
   if ((n === 'tierAmount' || n === 'tierOver') && set === 'last' && tiers.length) return [t, `fld-tier-${tiers.length - 1}-amount`];
@@ -137,6 +138,8 @@ export interface Answer {
   blocked: string[];
   /** Tiered: every tier's EMI, set or worked out, against its surplus, and what the surplus cannot repay (UX-19.2). */
   tiers?: Tiers;
+  /** Tiered with the loan amount left empty: the largest loan the tiers repay (UX-20.13), the engine's. */
+  largest?: number;
 }
 
 /** A tier as said: its EMI and its surplus as shown, the engine's figures beside them in `n`. */
@@ -187,7 +190,34 @@ export function tiersOf(s: Schedule, plan: Plan, everyWord: string): Tiers | und
 }
 
 /** Which tiers' EMI the borrower sets, as the choice offers it and the paper says it. */
-export const TIER_SET_WORDS: Record<TierSet, string> = { every: 'Every tier but the last', first: 'The first tier only', last: 'The last tier only' };
+export const TIER_SET_WORDS: Record<TierSet, string> = { every: 'Every tier but the last', first: 'The first tier only', last: 'The last tier only', own: 'Any tiers you choose' };
+
+/** The tier presets (UX-20.13), as offered: the largest loan clears the loan amount, so the tiers' surplus sizes it. */
+export type Preset = 'largest' | TierAim;
+export const PRESET_WORDS: Record<Preset, { label: string; hint: string }> = {
+  largest: { label: 'The largest loan', hint: 'Every tier pays its whole surplus' },
+  firstLow: { label: 'The lowest first EMI', hint: 'The later tiers pay their whole surplus' },
+  leastInterest: { label: 'The least interest', hint: 'The earlier tiers pay their whole surplus' },
+};
+/** Every tier typed with its instalments and a surplus: what a preset or a slider needs. */
+export const surplusesIn = (f: Facts) => f.tiers.every((t) => monthsOf(t.count) !== undefined && (t.surplus ?? '').trim() && (money(t.surplus as string) ?? 0) > 0);
+/** The facts a preset leaves: every tier held as the engine works it for the aim (`tierAim`), or, for the largest loan, the
+ * loan amount and every EMI left empty. Undefined when the plan cannot be worked for it yet. */
+export function presetFacts(f: Facts, aim: Preset): Partial<Facts> | undefined {
+  const clear = f.tiers.map((t) => ({ ...t, amount: '' }));
+  if (aim === 'largest') return { amount: '', tierSet: 'own', tiers: clear };
+  const q = tierAim(planOf({ ...f, tierSet: 'own', tiers: clear }), aim);
+  if ('needs' in q) return undefined;
+  return { tierSet: 'own', tiers: f.tiers.map((t, i) => ({ ...t, amount: q.tiers?.[i]?.instalment !== undefined ? inr(q.tiers[i].instalment as number) : '' })) };
+}
+/** Tier `k` held at `emi` (a slider, UX-20.13): the tiers set so far stay set; one at least is left to be worked out
+ * (the last, or the first when the last is the one moved). */
+export function holdTier(f: Facts, k: number, emi: number): Partial<Facts> {
+  const set = (f.tierSet || 'every') as TierSet, n = f.tiers.length;
+  const held = f.tiers.map((t, i) => (i === k ? true : set === 'own' ? Boolean(t.amount.trim()) : tierTyped(set, i, n)));
+  if (held.every(Boolean)) held[k === n - 1 ? 0 : n - 1] = false;
+  return { tierSet: 'own', tiers: f.tiers.map((t, i) => ({ ...t, amount: i === k ? inr(emi) : held[i] ? t.amount : '' })) };
+}
 
 /** The tiers drawn to scale (UX-19.7), for the page and every copy of the paper alike: the engine's figures, as said. */
 export function tierDrawingOf(t: Tiers): TierDrawing {
@@ -204,14 +234,21 @@ export const monthLabel = (s: Schedule, k: number) => {
 };
 
 export function answerOf(f: Facts): Answer | { needs: Need[]; plan: Plan } {
-  const plan = planOf(f), s = repaymentSchedule(plan);
+  let plan = planOf(f), largest: number | undefined, more: string[] = [];
+  // Tiered with the loan amount left empty (UX-20.13): the largest loan the tiers repay, each at its surplus or set EMI.
+  if (plan.kind === 'tiered' && plan.amount === undefined) {
+    const own = repaymentSchedule(plan), others = isSchedule(own) ? [] : own.needs.filter((x) => x !== 'amount' && x !== 'tierSet' && x !== 'tierSurplus' && x !== 'tierAmount' && x !== 'tierFree');
+    const r = others.length ? undefined : tierLargest(plan);
+    if (r && 'amount' in r && r.amount > 0) { largest = r.amount; more = checkLargest(r.plan, r.amount, r.pay); plan = { ...r.plan, exact: plan.exact }; }
+  }
+  const s = repaymentSchedule(plan);
   if (!isSchedule(s)) return { needs: s.needs, plan };
-  const blocked = checkSchedule(plan, s), exact = Boolean(plan.exact), kind = plan.kind as Kind, every = EVERY_WORD[plan.every as Every];
+  const blocked = [...more, ...checkSchedule(plan, s)], exact = Boolean(plan.exact), kind = plan.kind as Kind, every = EVERY_WORD[plan.every as Every];
   const st = s.stretches, many = (n: number) => (n === 1 ? `1 ${every}` : `${n} ${every === 'half year' ? 'half years' : `${every}s`}`);
   const instalments = st.length <= 4
     ? st.map((x, i) => `${shown(x.amount, exact)}${i === 0 ? ` a ${every}` : ''}${x.to > x.from || i === 0 ? ` for ${many(x.to - x.from + 1)}` : ''}`).join(', then ')
     : `${shown(s.first, exact)} at first, ${s.last < s.first ? 'falling' : 'changing'} to ${shown(s.last, exact)} at the last; the largest ${shown(s.largest, exact)}`;
-  const hero = { label: kind === 'emi' ? 'The EMI' : kind === 'tiered' ? 'The first tier’s EMI' : st.length === 1 ? 'The instalment' : 'The first instalment', figure: shown(st[0]?.amount ?? s.first, exact), per: `a ${every}${st[0] ? ` for ${many(st[0].to - st[0].from + 1)}` : ''}` };
+  const hero = largest !== undefined ? { label: 'The largest loan', figure: shown(largest, exact), per: 'that the tiers repay at the EMIs below' } : { label: kind === 'emi' ? 'The EMI' : kind === 'tiered' ? 'The first tier’s EMI' : st.length === 1 ? 'The instalment' : 'The first instalment', figure: shown(st[0]?.amount ?? s.first, exact), per: `a ${every}${st[0] ? ` for ${many(st[0].to - st[0].from + 1)}` : ''}` };
   const notes: string[] = [];
   if (s.count < s.planned) notes.push(`The loan is repaid after ${s.count} instalments, ${s.planned - s.count} before the tenure’s end.`);
   if (s.grows.length) notes.push(`In ${s.grows.length === 1 ? monthLabel(s, s.grows[0]) : `${s.grows.length} instalments from ${monthLabel(s, s.grows[0])}`}, the instalment is less than the interest, so the balance grows.`);
@@ -227,7 +264,7 @@ export function answerOf(f: Facts): Answer | { needs: Need[]; plan: Plan } {
   const saves = c.prepaySaves !== undefined && c.prepaySaves >= 0.5
     ? `The prepayment${(plan.prepay?.length ?? 0) > 1 ? 's save' : ' saves'} ${shown(c.prepaySaves, exact)} of interest.` : undefined;
   const tiers = kind === 'tiered' ? tiersOf(s, plan, every) : undefined;
-  return { s, plan, every, kind, instalments, hero, ...(tiers ? { tiers } : {}), ...(vsEmi ? { vsEmi } : {}), ...(saves ? { saves } : {}), notes, view: viewOf(s, plan, instalments), blocked };
+  return { s, plan, every, kind, instalments, hero, ...(largest !== undefined ? { largest } : {}), ...(tiers ? { tiers } : {}), ...(vsEmi ? { vsEmi } : {}), ...(saves ? { saves } : {}), notes, view: viewOf(s, plan, instalments), blocked };
 }
 
 /** The schedule as the loan's life picture takes it (site/src/dscr/Schedule.tsx, shared with the DSCR and the report). */

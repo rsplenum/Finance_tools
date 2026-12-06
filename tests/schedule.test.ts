@@ -6,8 +6,8 @@
  */
 import { describe, expect, it } from 'vitest';
 import { months, type LoanTerms } from '../engine/loan';
-import { againstEmi, compared, isSchedule, repaymentSchedule, type Kind, type Plan, type Schedule } from '../engine/schedule';
-import { checkSchedule } from '../engine/schedule-check';
+import { againstEmi, compared, isSchedule, repaymentSchedule, tierAim, tierLargest, type Kind, type Plan, type Schedule } from '../engine/schedule';
+import { checkLargest, checkSchedule } from '../engine/schedule-check';
 
 const r2 = (x: number) => Math.round(x * 100) / 100;
 const run = (p: Plan): Schedule => {
@@ -127,6 +127,61 @@ describe('tiers set by the surplus (UX-19.2)', () => {
     expect(repaymentSchedule({ ...T, tierSet: 'last', tiers: tiers(15000) })).toEqual({ needs: ['tierAmount'] });
     expect(repaymentSchedule({ ...T, tierSet: 'every', tiers: [{ count: 36, instalment: 15000, surplus: 0 }, { count: 36, instalment: 25000 }, { count: 48 }] })).toEqual({ needs: ['tierSurplus'] });
     expect(repaymentSchedule({ ...T, amount: 1500000, tierSet: 'first', tiers: tiers(50000) })).toEqual({ needs: ['tierOver'] });
+  });
+});
+
+/**
+ * Tiers your way (UX-20.13, Rahul, 06-12-2026): any tier held, the largest loan the tiers repay, and two presets. Worked
+ * apart from the engine by a separate TypeScript script from the plan alone, with the annuities of the case above
+ * (PV₁ = a(36), PV₂ = a(36) × 1.0075^−36, PV₃ = a(48) × 1.0075^−72 at 0.75% a month):
+ * - The largest loan at every tier's whole surplus: 18,000 × PV₁ + 25,000 × PV₂ + 32,000 × PV₃ = 19,17,668.59, so
+ *   ₹19,17,668 to the rupee; with the first tier set at 15,000, the case above's 18,23,328.17, so ₹18,23,328.
+ * - A small case, two tiers of 12 monthly instalments at 12% a year, surpluses 10,000 and 20,000: 10,000 × a(12) +
+ *   20,000 × a(12) × 1.01^−12 = 3,12,316.97 (and the same summed month by month), so ₹3,12,316.
+ *   For ₹2,50,000 the lowest first EMI: (2,50,000 − 20,000 × a(12) × 1.01^−12) ÷ a(12) = 4,463.20, up to ₹4,464; the
+ *   least interest: (2,50,000 − 10,000 × a(12)) ÷ (a(12) × 1.01^−12) = 13,761.0, up to ₹13,762.
+ * - At ₹15,00,000 on the three tiers: the lowest first EMI (15,00,000 − 25,000 × PV₂ − 32,000 × PV₃) ÷ PV₁ = 4,718.25,
+ *   up to ₹4,719; the least interest, tier 3 (15,00,000 − 18,000 × PV₁ − 25,000 × PV₂) ÷ PV₃ = 14,200.24, up to ₹14,201.
+ */
+describe('tiers your way (UX-20.13)', () => {
+  const T: Plan = { ratePct: 9, tenureMonths: 120, holidayMonths: 0, every: 1, kind: 'tiered', exact: false,
+    tiers: [{ count: 36, surplus: 18000 }, { count: 36, surplus: 25000 }, { count: 48, surplus: 32000 }] };
+  const S: Plan = { ratePct: 12, tenureMonths: 24, holidayMonths: 0, every: 1, kind: 'tiered', exact: false, tiers: [{ count: 12, surplus: 10000 }, { count: 12, surplus: 20000 }] };
+  const emis = (p: Plan) => run(p).tiers!.map((t) => t.instalment);
+  const largest = (p: Plan) => {
+    const r = tierLargest(p);
+    if (!('amount' in r)) throw new Error(`needs ${r.needs}`);
+    expect(checkLargest(r.plan, r.amount, r.pay)).toEqual([]);
+    const s = run(r.plan);
+    expect(s.tiers!.every((t) => t.over === undefined)).toBe(true);
+    return r.amount;
+  };
+  it('the largest loan the tiers repay, the loan left empty', () => {
+    expect(largest(T)).toBe(1917668);
+    expect(largest({ ...T, tierSet: 'first', tiers: T.tiers!.map((t, i) => (i === 0 ? { ...t, instalment: 15000 } : t)) })).toBe(1823328);
+    expect(largest(S)).toBe(312316);
+    expect(largest({ ...S, exact: true })).toBeCloseTo(312316.97, 1);
+  });
+  it('the lowest first EMI and the least interest', () => {
+    const at = (p: Plan, aim: 'firstLow' | 'leastInterest') => { const q = tierAim(p, aim); if ('needs' in q) throw new Error(`needs ${q.needs}`); return emis(q); };
+    expect(at({ ...S, amount: 250000 }, 'firstLow')).toEqual([4464, 20000]);
+    expect(at({ ...S, amount: 250000 }, 'leastInterest')).toEqual([10000, 13762]);
+    expect(at({ ...T, amount: 1500000 }, 'firstLow')).toEqual([4719, 25000, 32000]);
+    expect(at({ ...T, amount: 1500000 }, 'leastInterest')).toEqual([18000, 25000, 14201]);
+    // A loan so small the first tier's whole surplus repays it before the third: the third is never held at its surplus alone.
+    const small = tierAim({ ...T, amount: 300000 }, 'leastInterest') as Plan;
+    expect(run(small).tiers!.every((t) => t.instalment > 0)).toBe(true);
+    expect(run(tierAim({ ...T, amount: 1500000 }, 'leastInterest') as Plan).interest).toBeLessThan(run(tierAim({ ...T, amount: 1500000 }, 'firstLow') as Plan).interest);
+  });
+  it('any tier held, the rest worked out; one at least left to work', () => {
+    const own = (a?: number, b?: number, c?: number): Plan => ({ ...T, amount: 2000000, tierSet: 'own', tiers: T.tiers!.map((t, i) => ({ ...t, ...([a, b, c][i] !== undefined ? { instalment: [a, b, c][i] } : {}) })) });
+    expect(emis(own(15000))).toEqual(emis({ ...own(15000), tierSet: 'first' }));
+    expect(emis(own(15000, 25000))).toEqual(emis({ ...own(15000, 25000), tierSet: 'every' }));
+    expect(emis(own(undefined, 25000))[1]).toBe(25000);
+    expect(repaymentSchedule(own(15000, 25000, 32000))).toEqual({ needs: ['tierFree'] });
+    expect(repaymentSchedule({ ...own(15000), tiers: [{ count: 36, instalment: 15000 }, { count: 36 }, { count: 48, surplus: 32000 }] })).toEqual({ needs: ['tierSurplus'] });
+    // One tier alone worked out needs no surplus: it takes what is left.
+    expect(isSchedule(repaymentSchedule({ ...own(15000, 25000), tiers: [{ count: 36, instalment: 15000 }, { count: 36, instalment: 25000 }, { count: 48 }] }))).toBe(true);
   });
 });
 
@@ -285,22 +340,27 @@ describe('every kind holds to its second computation over random plans', () => {
       expect([JSON.stringify(p), checkSchedule(p, s)]).toEqual([JSON.stringify(p), []]);
     }
   });
-  it('300 tiered plans set by the surplus, their shortfall too', () => {
-    let seen = 0;
+  it('300 tiered plans set by the surplus, their shortfall and the largest loan too', () => {
+    let seen = 0, biggest = 0;
     for (let t = 0; t < 300; t++) {
       const every = pick([1, 1, 3, 6] as const), T = 2 + Math.floor(rnd() * 3), H = pick([0, 0, 3, 6]);
       const counts = Array.from({ length: T }, () => 1 + Math.floor(rnd() * 24)), n = counts.reduce((a, x) => a + x, 0);
-      const amount = Math.round(100000 + rnd() * 9900000), ratePct = pick([0, 7.5, 9.25, 12, 18]), set = pick(['every', 'first', 'last'] as const);
+      const amount = Math.round(100000 + rnd() * 9900000), ratePct = pick([0, 7.5, 9.25, 12, 18]), set = pick(['every', 'first', 'last', 'own'] as const), held = counts.map(() => rnd() < 0.4);
+      if (set === 'own' && held.every(Boolean)) held[T - 1] = false;
       const emi = (amount * (ratePct ? (ratePct * every) / 1200 / (1 - Math.pow(1 + (ratePct * every) / 1200, -n)) : 1 / n));
       const p: Plan = { amount, ratePct, every, tenureMonths: H + n * every, holidayMonths: H, kind: 'tiered', exact: rnd() < 0.5, tierSet: set,
         ...(H ? { holidayInterest: pick(['paid', 'added'] as const) } : {}),
         tiers: counts.map((count, i) => ({ count, surplus: Math.round(emi * (0.6 + rnd() * 0.9)),
-          ...((set === 'every' ? i < T - 1 : set === 'first' ? i === 0 : i === T - 1) ? { instalment: Math.round(emi * (0.3 + rnd() * 0.6)) } : {}) })) };
+          ...((set === 'every' ? i < T - 1 : set === 'first' ? i === 0 : set === 'last' ? i === T - 1 : held[i]) ? { instalment: Math.round(emi * (0.3 + rnd() * 0.6)) } : {}) })) };
       const s = repaymentSchedule(p);
+      // The largest loan these tiers repay, the loan left empty, holds to its present value whatever the plan.
+      const big = tierLargest({ ...p, amount: undefined });
+      if ('amount' in big) { biggest++; expect([JSON.stringify(p), checkLargest(big.plan, big.amount, big.pay)]).toEqual([JSON.stringify(p), []]); }
       if (!isSchedule(s)) { expect(s.needs).toEqual(['tierOver']); continue; }
       if (s.shortfall) seen++;
       expect([JSON.stringify(p), checkSchedule(p, s)]).toEqual([JSON.stringify(p), []]);
     }
     expect(seen).toBeGreaterThan(20);
+    expect(biggest).toBeGreaterThan(200);
   });
 });
