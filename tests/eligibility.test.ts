@@ -95,6 +95,17 @@
  *   repaid then; the rest at 53,995.22 a month, rounded up ₹53,996, inside ₹54,000. Tiers carry ₹80,07,000; the one EMI
  *   ₹60,21,000. With benefits of only ₹20 lakh the balance at retirement is held to ₹40 lakh and the way carries
  *   1,10,000 × 35.475113 + 0.748718 × 40,00,000 = 68,97,134.26, under the tiers, so tiers lead.
+ * ELIG9, the pension loan (Rahul, D-POL-55; today 06-12-2026, 10%, r = 10/1200, a(120) = 75.671163, a(150) = 85.440886):
+ *   PL, born 01-06-1964, a guaranteed pension of ₹60,000 a month before tax, the loan to end by 75 (June 2039, 150 months
+ *   on), 10 years asked. ₹7,20,000 a year: under the rebate's ₹12 lakh after the ₹75,000 standard deduction, so no tax.
+ *   Ours kept on the gross: 40% (₹7.2 lakh a year, under ₹15 lakh), ₹24,000; room ₹36,000. 36,000 × a(120) =
+ *   27,24,161.88 → ₹27,24,000. 20 years asked: the exit holds it to 150 months, 36,000 × a(150) = 30,75,871.88 → ₹30,75,000.
+ *   Own take-home ₹30,000: room ₹30,000, 30,000 × a(120) = 22,70,134.90 → ₹22,70,000. ₹40 lakh wanted: EMI ₹52,861 (the
+ *   ceiling of 40,00,000 ÷ a(120)); the gross g with 60% of g ≥ 52,861 is ₹88,101.67 (₹10.57 lakh a year, still no tax),
+ *   ₹88,102 rounded up, ₹28,102 more. A running EMI of ₹8,000 to May 2029 (29 months, January 2027 to May 2029): one EMI
+ *   28,000 × a(120) = 21,18,792.57 → ₹21,18,000; stepping up when it ends 28,000 × a(120) + 8,000 × (a(120) − a(29)) =
+ *   25,18,822.40 → ₹25,18,000. PLT, a pension of ₹1,60,000 taxed at 20% as typed: ₹19.2 lakh a year, over ₹15 lakh, so
+ *   ₹50,000 kept; after tax ₹1,28,000, room ₹78,000, 78,000 × a(120) = 59,02,350.74 → ₹59,02,000.
  */
 import { describe, expect, it } from 'vitest';
 import { TAKE_HOME, TIERS, eligibility, wayRows, type EligInput } from '../engine/eligibility';
@@ -914,5 +925,68 @@ describe('ELIG8: each way to repay one row, against one EMI', () => {
     const e = checkedEligibility({ ...T3, repay: 'principal' });
     expect([e.check.notes, e.main, e.chosen]).toEqual([[], 'principal', true]);
     expect(docText(eligibilityDoc({ ...T3, repay: 'principal' }, e, '2026-11-27')!)).toContain('Equal principal (the answer, as picked)');
+  });
+});
+
+describe('ELIG9: the pension loan, on the guaranteed pension only (Rahul, D-POL-55)', () => {
+  const PL: EligInput = { loan: 'pension', today: '2026-12-06', anyRunning: false, ratePct: 10, years: 10,
+    applicants: [{ dob: '1964-06-01', exitAge: 75, incomes: [{ kind: 'pension', amount: 60000 }] }] };
+  const largest = (i: EligInput) => { const e = checkedEligibility(i); expect(e.check.notes).toEqual([]); return e.ways[e.main!]!.largest; };
+  it('PL: 40% of the gross pension kept, the rest over the tenure asked', () => {
+    const e = checkedEligibility(PL);
+    expect([e.missing, e.check.notes, e.main, e.ways.emi!.largest, e.horizon?.months, e.horizon?.byExit]).toEqual([[], [], 'emi', 2724000, 120, 150]);
+    expect(e.pension).toEqual({ gross: 60000, tax: 0, ratePct: 0, keep: 24000, own: false, exitAge: 75 });
+    expect(e.assumed).toEqual(['pensionTax', 'pensionKeep']);
+  });
+  it('the exit age caps the tenure; the borrower’s own take-home stands in for ours', () => {
+    expect(largest({ ...PL, years: 20 })).toBe(3075000);
+    const own = checkedEligibility({ ...PL, takeHome: 30000 });
+    expect([own.ways.emi!.largest, own.pension?.own, own.assumed.includes('pensionKeep')]).toEqual([2270000, true, false]);
+  });
+  it('a loan wanted: the least gross pension that carries it', () => {
+    const w = checkedEligibility({ ...PL, wanted: 4000000 }).wanted!;
+    expect([w.emi, w.incomeNeeded, w.more, w.income]).toEqual([52861, 88102, 28102, 60000]);
+  });
+  it('a running loan: one EMI against the room left, or stepping up when it ends', () => {
+    const e = checkedEligibility({ ...PL, anyRunning: true, loans: [{ emi: 8000, ends: '2029-05', pays: 'all' }] });
+    expect([e.check.notes, e.ways.emi!.largest, e.ways.ends!.largest]).toEqual([[], 2118000, 2518000]);
+  });
+  it('PLT: a tax rate typed, over ₹15 lakh a year, ₹50,000 kept', () => {
+    expect(largest({ ...PL, applicants: [{ dob: '1964-06-01', exitAge: 75, incomes: [{ kind: 'pension', amount: 160000, pensionTaxPct: 20 }] }] })).toBe(5902000);
+  });
+  it('asks the pension, the date of birth, the exit age, the rate and the tenure; nothing defaulted', async () => {
+    const { questions } = await import('../engine/eligibility');
+    const map = (i: EligInput) => questions(i).map((s) => `${s.id}: ${s.questions.map((q) => q.id + (q.answered ? '' : '?')).join(' ')}`);
+    expect(map(PL)).toEqual(['loan: loan', 'applicant: dob pension pensionTaxPct? exitAge', 'running: anyRunning', 'newLoan: rate years takeHome? wanted?']);
+    const blank: EligInput = { loan: 'pension', applicants: [{ incomes: [] }] };
+    expect(eligibility(blank).missing).toEqual(['income', 'age', 'exitAge', 'running', 'rate', 'years']);
+    const past = checkedEligibility({ ...PL, applicants: [{ dob: '1950-01-01', exitAge: 75, incomes: [{ kind: 'pension', amount: 60000 }] }] });
+    expect(Object.keys(past.ways)).toEqual([]);
+  });
+  it('the paper says what is kept and why', async () => {
+    const { eligibilityDoc } = await import('../site/src/eligibility/document');
+    const { docText } = await import('../site/src/doc/doc');
+    const t = docText(eligibilityDoc(PL, checkedEligibility(PL), '2026-12-06')!);
+    expect(t).toContain('You keep 40% of the pension before tax');
+    expect(t).toContain('₹24,000 a month');
+  });
+});
+
+describe('PROVE3: an income typed nil or a loss gives "no income to count", never a wait', () => {
+  const LOSS: EligInput = { loan: 'personal', today: '2026-12-06', joint: false, running: 0, ratePct: 11,
+    applicants: [{ age: 40, profile: 'business', incomes: [{ kind: 'business', amount: -200000 }] }] };
+  it('no income to count, nothing missing, and the loss answers the profit', async () => {
+    const e = eligibility(LOSS);
+    expect([e.noIncome, e.missing, Object.keys(e.ways)]).toEqual([true, [], []]);
+    const { questions } = await import('../engine/eligibility');
+    expect(questions(LOSS).find((s) => s.id === 'applicant')!.questions.map((q) => q.id + (q.answered ? '' : '?')).join(' ')).toBe('dob profile profit hasOther?');
+    expect(eligibility({ ...LOSS, applicants: [{ age: 40, profile: 'business', incomes: [{ kind: 'business', amount: 0 }] }] }).noIncome).toBe(true);
+    expect(eligibility({ ...LOSS, applicants: [{ age: 40, profile: 'business', incomes: [] }] }).noIncome).toBeUndefined();
+  });
+  it('the line says it, with what would change it; no paper of no answer', async () => {
+    const { eligibilityDoc } = await import('../site/src/eligibility/document');
+    const { NO_INCOME_LINE } = await import('../site/src/eligibility/words');
+    expect(NO_INCOME_LINE).toMatch(/^No income to count: .* would change it\.$/);
+    expect(eligibilityDoc(LOSS, eligibility(LOSS), '2026-12-06')).toBeUndefined();
   });
 });

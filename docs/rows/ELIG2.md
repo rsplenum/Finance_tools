@@ -198,7 +198,7 @@ Listed as found, each with its fix; filled while walking the page.
 
 ## For Rahul
 
-- **The pension loan (EL-7, point 3):** your levels, to go in `engine/data/eligibility.json` with your words as the source: who may take it (any pensioner, or a family pension too), the age it must end by, the longest tenure, the share of the pension the EMI may take, and any cap (such as a number of months' pension). Nothing is assumed until you give them.
+- **The pension loan (EL-7, point 3): answered 05-12-2026 (D-POL-55), built in ELIG9 (06-12-2026).** Was: your levels, to go in `engine/data/eligibility.json` with your words as the source: who may take it (any pensioner, or a family pension too), the age it must end by, the longest tenure, the share of the pension the EMI may take, and any cap (such as a number of months' pension). Nothing is assumed until you give them.
 - **Reading the ITR, the computation and the credit report (EL-7, point 5):** the reader sends the papers' lines to the AI to point at figures. I would mask the PAN, account numbers and names on the phone before any line leaves it, and keep nothing after the answer. Your call: is that enough, or should the credit report be read only on the phone?
 - Two places where the twin and the engine part, each pinned in `tests/eligibility-twin.test.ts` until you decide:
   1. **A month of no room before the EMI starts.** Salary ₹30,000, running EMIs ₹25,000 for 12 more months, possession in 24 months with the interest added, 8.5%: the room is below nil for the first 12 months, when nothing of the new loan is paid. The engine refuses the loan; the twin, asking nothing of those months, gives one EMI ₹16,78,000 and equal principal ₹12,97,000 over 240 months. My pick: keep the engine's refusal (it errs low, and a lender sees today's EMIs above the income), unless you say the months before the first EMI do not count.
@@ -311,9 +311,11 @@ Two older slips found by the sweep and fixed: rent's tax share counted interest 
 
 **ELIG6e (Rahul, 01-12-2026, review EL-13, D-POL-42), built:** one EMI, two, three or four tiers, each its loan, what it adds and its interest, picked at Ways to repay or by a tap on the answer; the running loan’s tiers among them, on the paper only when picked; under the answers, Add an applicant, Add another income, Add another running loan.
 
-### The pension loan, the ninth (EL-7 point 3)
+### The pension loan, the ninth (EL-7 point 3): built in ELIG9 (06-12-2026, D-POL-55)
 
-Waits on Rahul's levels (For Rahul, above; rule 13). Also asked there: the ways to repay (one EMI only, or tiers and the rest), and whether a co-borrower may join. Nothing is built on a guess.
+The guaranteed pension of one pensioner, before tax; its tax at the rate typed, else as salary at the slabs (`pensionTax`); the take-home on the gross pension, the borrower's own or ours, 40% up to ₹15 lakh a year and ₹50,000 a month above (`pensionKeep`, `engine/data/defaults.json`); the running EMIs; the age the loan must end by and the tenure, both asked, the shorter binding; one EMI, or a step up when a running loan ends. Worked again in `engine/eligibility-check.ts` and by the twin (`tests/eligibility-twin.ts`, pension cases in the sweep); case PL in `tests/eligibility.test.ts`; the site check walks it. Chosen without Rahul's word, each his to overrule: one pensioner, no co-borrower; the take-home on the gross pension (D-POL-55's words), where other loans keep on the income counted; no tiers, retirement or bullet ways. No RBI rule on the exit age was found (06-12-2026): the lenders set it (two banks' published pages say 78 in search summaries, not read), so it is asked.
+
+Same row (was PROVE3, F5465): an income typed nil or a loss now gives "No income to count", with what would change it, never "waits for income"; a nil or a loss answers the profit, so nothing more is asked of it (`noIncome`).
 
 ### Said on every row: the sweep (EL-7 point 2, 28-11-2026)
 

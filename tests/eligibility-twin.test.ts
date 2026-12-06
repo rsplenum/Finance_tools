@@ -328,7 +328,7 @@ describe('ELIG2 twin: the 120-case sweep, every loan, profile and way', () => {
   const cases = sweepCases();
   it('makes 120 cases, every loan among them', () => {
     expect(cases.length).toBe(120);
-    expect(new Set(cases.map((c) => c.loan)).size).toBe(8);
+    expect(new Set(cases.map((c) => c.loan)).size).toBe(9);
   });
   it('the engine matches the twin on every case', () => {
     const bad: string[] = [];

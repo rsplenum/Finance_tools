@@ -3756,6 +3756,22 @@ if (touched('/eligibility/')) {
   await ctx.close();
 }
 
+// The pension loan (ELIG9, D-POL-55), case PL of tests/eligibility.test.ts: born 62 years before the fixed day, a pension
+// of 60,000 a month before tax (under the rebate, so no tax), the loan to end by 75, 10% over 10 years: 40% of the gross
+// kept, 24,000; room 36,000; 36,000 × a(120) at 10/1200 = 27,24,161.88 → 27,24,000. Rahul's questions for it: the loan,
+// the date of birth, the pension, the age the loan ends by, the running EMIs, the rate and the tenure; the tax rate, the
+// take-home and the loan wanted may be skipped: ten at most (rule 17).
+if (touched('/eligibility/')) {
+  const { ctx, page, v } = await open('/eligibility/', { scheme: 'light' });
+  const now = new Date(FIXED_AT), born = `01-${String(now.getMonth() + 1).padStart(2, '0')}-${now.getFullYear() - 62}`;
+  await walkEligibility(page, { loan: 'pension', dob: born, pension: '60000', pensionTaxPct: null, exitAge: '75', anyRunning: 'false', rate: '10', years: '10', takeHome: null, wanted: null },
+    { unknown: (step) => v(`the pension loan asks "${step}", a question the walk does not know`) });
+  const asked = await page.getByTestId('elig-row').count();
+  if (asked > 10) v(`the pension loan asks ${asked} questions on its default path, over Rahul's 10 (CLAUDE.md rule 17, D-POL-55)`);
+  await expectFigures(page, v, 'elig-largest', '27,24,000', 'case PL, the pension loan');
+  await ctx.close();
+}
+
 // The design team's measured checks (docs/DESIGN.md): every page at 360 and 1280 px, light and dark, 320 px, reduced motion.
 const design = await designChecks({ browser, BASE, pages, violations });
 // F-1 point 1: no word on a tool page shows in part, in any state, at any width from 360 to 1440 px.

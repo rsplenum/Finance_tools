@@ -22,6 +22,8 @@ export const MISSING: Record<Missing, string> = {
   fee: 'The processing fee (0 if none)',
   income: 'An income',
   age: 'Each applicant’s date of birth',
+  exitAge: 'The age the loan must end by',
+  years: 'The tenure you want',
   retire: 'The retirement age, for a salary',
   deductions: 'The deductions from the salary a month (0 if none)',
   variable: 'The variable pay a month',
@@ -122,6 +124,7 @@ export const KEEP_RULE = `All the applicants together keep ${TAKE_HOME.pct}% of 
 export function horizonWhy(e: Eligibility, loan: string): string {
   const h = e.horizon!;
   if (h.sets === 'asked') return 'the tenure you asked for';
+  if (h.sets === 'exit' && e.pension) return `the age the loan must end by, ${e.pension.exitAge}`;
   if (h.sets === 'exit') return `the last month any income counts: the youngest applicant’s exit at ${EXIT.self.age}, or the retirement age for a salary`;
   return `the longest a ${loan} runs`;
 }
@@ -143,6 +146,14 @@ export const noTenureLine = (e: Eligibility) =>
   e.hold > 0
     ? `Every income stops counting before possession, ${span(e.hold)} away, so no instalment can fall while it counts.`
     : 'Every income given has already reached the age at which it stops counting, so no tenure is left.';
+
+/** No income to count (PROVE3): every income typed is nil or a loss; said as such, with what would change it. */
+export const NO_INCOME_LINE = 'No income to count: every income given is nil or a loss, so it carries no loan. A year of profit, another applicant with an income, or another income that bank entries, Form 26AS or an agreement prove would change it.';
+
+/** A pension loan's take-home in words (D-POL-55): the borrower's own, or ours on the gross pension. Figures the engine's. */
+export const pensionKeepWords = (p: NonNullable<Eligibility['pension']>) => p.own
+  ? `You keep ${rs(p.keep)} a month, as you gave; the running EMIs and the new one may use the rest of the pension after its tax.`
+  : `You keep ${TAKE_HOME.pct}% of the pension before tax, up to ${lakhCrore(TAKE_HOME.upToYear, { about: false })} a year of it, and ${rs(TAKE_HOME.aboveMonth)} a month above that: ${rs(p.keep)} a month; the running EMIs and the new one may use the rest after its tax.`;
 
 /** Nothing counts: only cash income, or future rent while the applicants live away from their own home. */
 export const NOTHING_LINE = 'A lender counts none of the income given: cash income never counts, as no record proves it, and future rent counts only when you live in a home you own. Add an income that bank entries, Form 26AS or an agreement prove.';
@@ -228,7 +239,7 @@ export function endsLine(e: Eligibility): string | undefined {
 
 /** Every working line, the page's and the paper's alike: each figure the engine's, worded. */
 export function working(i: EligInput, e: Eligibility, loan: string): string[] {
-  const out: string[] = [KEEP_RULE];
+  const out: string[] = [e.pension ? pensionKeepWords(e.pension) : KEEP_RULE];
   const one = e.ways.emi, tiers = e.ways.tiered, eq = e.ways.principal, step = e.ways.step, main = e.main ? e.ways[e.main] : undefined;
   if (e.room !== undefined) out.push(`In the first month of repayment: ${rs(e.counted)} counted, less ${rs(e.keep)} kept, less ${e.running === undefined ? 'running EMIs (not given yet)' : `${rs(e.running)} of running EMIs`}: ${rs(e.room)} of room.`);
   if (e.horizon) out.push(`The loan may run ${span(e.horizon.months)}: ${horizonWhy(e, loan)}.`);
@@ -255,7 +266,7 @@ export function working(i: EligInput, e: Eligibility, loan: string): string[] {
   if (en) out.push(en);
   if (e.wanted) {
     const w = e.wanted;
-    out.push(`The loan you want, ${rs(w.amount)}, over ${w.months - e.hold} months at ${i.ratePct}%: an EMI of ${rs(w.emi)}${w.fits ? `, inside the ${rs(main!.largest)} the income carries` : `. With the running EMIs of the month with the least to spare, ${rs(w.running)}, the EMIs come to ${rs(w.need)}; the least income that leaves that after what is kept is ${rs(w.incomeNeeded)} a month, ${rs(w.more)} more than the ${rs(w.income)} counted then`}.`);
+    out.push(`The loan you want, ${rs(w.amount)}, over ${w.months - e.hold} months at ${i.ratePct}%: an EMI of ${rs(w.emi)}${w.fits ? `, inside the ${rs(main!.largest)} the income carries` : `. With the running EMIs of the month with the least to spare, ${rs(w.running)}, the EMIs come to ${rs(w.need)}; ${e.pension ? `the least pension before tax that leaves that after its tax and what is kept is ${rs(w.incomeNeeded)} a month, ${rs(w.more)} more than your ${rs(w.income)}` : `the least income that leaves that after what is kept is ${rs(w.incomeNeeded)} a month, ${rs(w.more)} more than the ${rs(w.income)} counted then`}`}.`);
   }
   return out;
 }
@@ -264,7 +275,7 @@ export function working(i: EligInput, e: Eligibility, loan: string): string[] {
 /** The old scheme's pension in words (ELIG6): the share of the pay, the part commuted and its lump sum, the tax, and when
  * the commuted part comes back. Every figure the engine's (PensionParts). */
 export function pensionWords(p: NonNullable<CountedLine['pension']>, back?: number): string {
-  const head = `${OLD_PENSION.sharePct}% of ${rs(p.pay)} is ${rs(p.gross)} a month`;
+  const head = p.by === 'pay' ? `${OLD_PENSION.sharePct}% of ${rs(p.pay)} is ${rs(p.gross)} a month` : `${rs(p.gross)} a month before tax`;
   const cut = p.commutePct > 0
     ? `; ${p.commutePct}% of it, ${rs(p.commuted)}, commuted${p.factor !== undefined ? ` for a lump sum of ${rs(p.lump)} (${rs(p.commuted)} × 12 × ${p.factor}, the factor at age ${p.ageNext})` : `: its lump sum is left out, the age outside the table of factors, so the loan errs low`}, leaving ${rs(p.paid)}`
     : '; none commuted';

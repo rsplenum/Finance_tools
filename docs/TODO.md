@@ -8,7 +8,6 @@ How a row runs (KEEP1, 05-12-2026): `npm run preflight -- <files>` before the fi
 
 | Row | What Rahul gets | Size, effort, model | Plan file; skills |
 |---|---|---|---|
-| ELIG9 | The pension loan: the ninth loan in eligibility (D-POL-55); and eligibility says "no income to count", not "waits for income" (was PROVE3; same files, D-TECH-138) | M, high, Opus | `docs/rows/ELIG2.md` "The pension loan", D-POL-55; `docs/rows/SIM.md` SIM21 point 3; money-maths-checks, loan-cash-model |
 | LOGS1 | A year of sign-in and security logs with the IP, sealed; privacy page and terms say so (D-BIZ-44) | S, high, Opus | `docs/rows/SUBS1.md` SUBS7, D-BIZ-44 |
 | CAST2 | The DSCR and CMA papers add up as printed; the report's sentences read the cast | S to M, high, Opus | `docs/rows/SIM.md` CAST's "Built" and row CAST2; money-maths-checks |
 | CONV1 | A subsidy lowers the cost that tax depreciates (report and DSCR); and tax above ₹1 crore: the surcharge, or plain words that it is left out (was CONV4; same files, D-TECH-138) | M, high, Opus | `docs/CONVENTIONS.md` "The fix rows", CONV1 and CONV4; money-maths-checks, loan-cash-model |
@@ -18,7 +17,7 @@ How a row runs (KEEP1, 05-12-2026): `npm run preflight -- <files>` before the fi
 | PROVE2 | "Two computations disagree" at 36% and 360 months, and on huge loans | M, high, Opus | same |
 | PROVE4 | Speed: the DSCR's largest loan (14 s at worst) and the report's (4 to 5 s) | M, high, Opus | same |
 | FIND2 | The part first year, in two parts. (1) An instalment before the first sale: the report projects that year (no sales, the instalment from the promoters' money) instead of asking for its figures; 576 of 20,000 ordinary businesses turned away (F4b64, `npm run find -- again F4b64`). (2) A part first year's DSCR sets no suggestion (D-POL-58): the report doubled a sales target to mend the DSCR of 6 months of sales (Fbde0); the suggestion comes from the first full year, and the cure that fits (the holiday, the start) is offered | L, high, Opus | `docs/FINDINGS.md`, D-POL-47, D-POL-30, D-POL-49, D-POL-58; money-maths-checks, loan-cash-model |
-| FIND3 | Stop asking the wrong thing. (1) A business that loses on every sale (costs that move with sales above the sales) gets the verdict in plain words, not a refusal at the field (F5fa2); PROVE3 is the eligibility's side. (2) The projections ask only what the years ahead use: no term-loan rate of an interest-free loan, no cash-credit rate before any limit is projected (Fdb34, Fa87f, F2a97) | M, high, Opus | `docs/FINDINGS.md`; money-maths-checks, loan-cash-model |
+| FIND3 | Stop asking the wrong thing. (1) A business that loses on every sale (costs that move with sales above the sales) gets the verdict in plain words, not a refusal at the field (F5fa2); PROVE3, the eligibility's side, done in ELIG9. (2) The projections ask only what the years ahead use: no term-loan rate of an interest-free loan, no cash-credit rate before any limit is projected (Fdb34, Fa87f, F2a97) | M, high, Opus | `docs/FINDINGS.md`; money-maths-checks, loan-cash-model |
 | FIND6 | The DSCR at 1440 px: Back from changing an answer lands with Simple \| Professional under the top bar (Fed8a, `npm run journeys -- dscr pro 1440 seed=10`) | S, medium, Opus | `docs/FINDINGS.md`; smooth-flow |
 | SIM0b | `npm run walk` for the DSCR, estimate, CMA, projections and eligibility | S, high, Opus | `docs/rows/SIM.md` SIM0 |
 | SIM1a | The Moradabad case flown month by month; a failing project told once, with its cause | L, high, Fable | `docs/rows/SIM.md`; brief-first, money-maths-checks, loan-cash-model |
@@ -53,7 +52,7 @@ HERO2b (the home moved on, HOME1). PRO2's client list and branding (built in SUB
 
 Each is a line in `docs/DECISIONS.md`; the rows that waited on them go ahead.
 1. Logs: one year of sign-in and security logs, with the IP address, sealed; the privacy page says so; the terms get an accounts clause (D-BIZ-44). New row **LOGS1**, S.
-2. The pension loan: guaranteed pension only; exit age, tenure and rate asked; room after tax, EMIs and the take-home (40% below ₹15 lakh a year, ₹50,000 a month above, or his own) (D-POL-55). New row **ELIG9**, S to M.
+2. The pension loan: guaranteed pension only; exit age, tenure and rate asked; room after tax, EMIs and the take-home (40% below ₹15 lakh a year, ₹50,000 a month above, or his own) (D-POL-55). Built in ELIG9 (06-12-2026); one pensioner, the take-home on the gross pension, one EMI or a step up when a running loan ends: Rahul to overrule if not. No RBI rule on the exit age found: lenders set it (two banks' published pages say 78), so it is asked.
 3. Drawings come out in every tool (D-POL-56): DRAW2 done (05-12-2026), and the CMA and projections in DRAW3 (06-12-2026): every borrower's drawings or dividend come out (D-POL-59, Rahul to confirm).
 4. Interest cover after depreciation; prices and costs both flat, 5% cost rise as a stress (D-POL-57): CONV2 goes ahead.
 5. Moving up a report level costs the difference, within 30 days (D-BIZ-45): with SUBS8.

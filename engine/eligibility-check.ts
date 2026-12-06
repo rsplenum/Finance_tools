@@ -239,6 +239,24 @@ function again(i: EligInput): Again {
 }
 
 /** The room in month t, worked from the inputs by the year: income a year, the floor on it, the running EMIs then. */
+/** A pension loan's pension a month, again: the first applicant's line of that kind, as typed. */
+function pensionAgain(i: EligInput): number {
+  const l = i.applicants[0]?.incomes.find((x) => x.kind === 'pension');
+  return l && ok(l.amount) && l.amount > 0 ? l.amount : 0;
+}
+/** Its tax a year, again: the rate typed (0 to under 100%), else the slabs step by step. */
+function pensionTaxYearAgain(i: EligInput, year: number): number {
+  const l = i.applicants[0]?.incomes.find((x) => x.kind === 'pension');
+  const rate = l && ok(l.pensionTaxPct) && l.pensionTaxPct >= 0 && l.pensionTaxPct < 100 ? l.pensionTaxPct / 100 : undefined;
+  return rate !== undefined ? year * rate : slabTaxAgain(year);
+}
+/** The take-home a month on a gross pension, again (D-POL-55): the borrower's own when typed, else the share up to the
+ * yearly limit and the flat sum above it. */
+function keepOnGrossAgain(i: EligInput, g: number): number {
+  if (ok(i.takeHome) && i.takeHome >= 0) return i.takeHome;
+  return g * 12 <= TAKE_HOME.upToYear ? (g * TAKE_HOME.pct) / 100 : TAKE_HOME.aboveMonth;
+}
+
 export function roomByYear(i: EligInput, t: number, grow = 1): { income: number; keep: number; running: number; room: number } {
   // Lease rental discounting: the rent a year less the taxes, to the lease's end; the EMI takes its share, nothing else.
   if (i.loan === 'lrd') {
@@ -247,6 +265,17 @@ export function roomByYear(i: EligInput, t: number, grow = 1): { income: number;
     const share = ok(l.sharePct) && l.sharePct > 0 && l.sharePct <= 100 ? l.sharePct : LRD_SHARE.value;
     const keep = (year / 12) * (100 - share) / 100;
     return { income: year / 12, keep, running: 0, room: year / 12 - keep };
+  }
+  // A pension loan (D-POL-55), again: the first applicant's pension only, its tax a year (the rate typed, else the slabs
+  // step by step), the take-home on the gross pension (the borrower's own, else the share or the flat sum), the running EMIs.
+  if (i.loan === 'pension') {
+    // To the exit age asked: by the month of birth, else the age in whole years; past it, nothing counts.
+    const p = i.applicants[0], b = p?.dob ? ym(p.dob) : undefined, now = i.today ? ym(i.today) : undefined;
+    const last = !p || !ok(p.exitAge) ? Infinity : b && now ? Math.max(0, (b[0] + p.exitAge - now[0]) * 12 + (b[1] - now[1])) : ok(p.age) ? Math.max(0, (p.exitAge - p.age) * 12) : Infinity;
+    const g = t <= last ? pensionAgain(i) : 0, net = ((g * 12 - pensionTaxYearAgain(i, g * 12)) / 12) * grow;
+    const keep = g > 0 ? keepOnGrossAgain(i, g) : 0;
+    const running = again(i).running.reduce((s, x) => s + (x.until === undefined || t <= x.until ? x.emi : 0), 0);
+    return { income: net, keep, running, room: net - keep - running };
   }
   const A = again(i);
   const year = A.incomes.reduce((s, x) => s + (t >= x.from && t <= x.to ? x.year : 0), 0) * grow;
@@ -443,8 +472,10 @@ export function checkEligibility(i: EligInput, e: Eligibility = eligibility(i)):
     const share = e.lease?.sharePct;
     for (let k = 0; k < 200; k++) {
       const mid = (lo + hi) / 2;
-      const keep = i.loan === 'lrd' ? (mid * (100 - (share as number))) / 100 : mid * 12 <= TAKE_HOME.upToYear ? (mid * TAKE_HOME.pct) / 100 : TAKE_HOME.aboveMonth;
-      if (mid - keep >= need) hi = mid; else lo = mid;
+      const keep = i.loan === 'lrd' ? (mid * (100 - (share as number))) / 100 : i.loan === 'pension' ? keepOnGrossAgain(i, mid) : mid * 12 <= TAKE_HOME.upToYear ? (mid * TAKE_HOME.pct) / 100 : TAKE_HOME.aboveMonth;
+      // A pension loan's gross pension needed: after its tax too (D-POL-55).
+      const net = i.loan === 'pension' ? mid - pensionTaxYearAgain(i, mid * 12) / 12 : mid;
+      if (net - keep >= need) hi = mid; else lo = mid;
     }
     near(w.incomeNeeded, Math.ceil(hi - 1e-6), 'income needed', 0);
     const main = e.main ? e.ways[e.main] : undefined;
