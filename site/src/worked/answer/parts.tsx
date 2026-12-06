@@ -53,6 +53,9 @@ const perRow = (n: number, cap: number) => Math.ceil(n / Math.ceil(n / cap));
  * the cash stops short of the line. Under each column, the year's ratio and the year. Past ten years the columns wrap
  * into rows on a phone, so labels never touch; the scale stays one.
  */
+/** How many years in a row from `i` share its group. */
+const spanOf = (rows: YearRow[], i: number) => { let k = i; while (k + 1 < rows.length && rows[k + 1].group === rows[i].group) k++; return k - i + 1; };
+
 export function Columns(p: { rows: YearRow[]; low?: string; level?: number; label: string }) {
   const lv = p.level !== undefined && Number.isFinite(p.level) ? p.level : undefined;
   const top = Math.max(1, ...p.rows.map((r) => Math.max(r.cash, r.due, lv !== undefined ? lv * r.due : 0))) * 1.04;
@@ -63,8 +66,10 @@ export function Columns(p: { rows: YearRow[]; low?: string; level?: number; labe
       const need = lv !== undefined && r.due > 0 ? lv * r.due : undefined, gap = need !== undefined && r.below ? Math.max(0, f(need) - f(r.cash)) : 0;
       return <li key={r.key} data-testid={`yearbar-${r.key}`} aria-label={r.spoken} title={r.spoken}
         data-low={r.label === p.low && !r.key.startsWith('past-') || undefined} data-bad={r.below || undefined} data-part={r.part || undefined} data-past={r.key.startsWith('past-') || undefined}>
-        {/* "Pro forma" and "Projected" once each, over the first of their years (FLOW1 point 4); the spoken label keeps them. */}
-        {r.group && r.group !== p.rows[i - 1]?.group && <span aria-hidden="true" data-testid="yeargroup" class="ans-group">{r.group}</span>}
+        {/* "Pro forma" and "Projected" once each, a bracket over their own years (FLOW1 point 4; Rahul, 06-12-2026: the long
+            label ran over the next group's). The short word here; the caption under the chart says the rest. */}
+        {r.group && r.group !== p.rows[i - 1]?.group && <span aria-hidden="true" data-testid="yeargroup" class="ans-group"
+          data-one={spanOf(p.rows, i) === 1 || undefined} style={{ '--span': spanOf(p.rows, i) }}>{r.group.split(':')[0]}</span>}
         <div aria-hidden="true" class="ans-plot">
           <i class="ans-cash" style={{ height: pct(f(r.cash)) }} />
           <i class="ans-due" style={{ height: pct(f(r.due)) }} />

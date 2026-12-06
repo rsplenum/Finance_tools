@@ -442,6 +442,9 @@ export interface Eligibility {
   hold: number;
   /** The longest the loan may run, months: by the loan, by the tenure asked, and by the last exit. */
   horizon?: { months: number; byLoan: number; asked?: number; byExit?: number; sets: 'loan' | 'asked' | 'exit' | 'lease' };
+  /** The longest tenure the loan could run, months, whatever is asked: by the loan and by the last exit. The tenure question
+   * names it, and a blank tenure takes it, the pension loan's too (Rahul, 06-12-2026). */
+  longest?: number;
   stretches: Stretch[];
   ways: Partial<Record<WayId, Way>>;
   /** The way the answer leads with: tiers when they add the share in the data (10%) or more, else one EMI. */
@@ -1388,7 +1391,6 @@ export function eligibility(input: EligInput): Eligibility {
     if (!a || !knowsAge(a, i.today)) add('age');
     if (!a || !(ok(a.exitAge) && a.exitAge > 0)) add('exitAge');
     if (i.running === undefined) add('running');
-    if (!(ok(i.years) && i.years > 0)) add('years');
   } else {
     // PROVE3: an income typed as nil or a loss is not missing: there is no income to count, said as such.
     const typed = i.applicants.some((a) => a.incomes.some((l) => l.kind !== 'addback' && ok(l.amount)));
@@ -1430,11 +1432,14 @@ export function eligibility(input: EligInput): Eligibility {
 
   // The longest the loan may run: by the loan, the tenure asked, and the last month any income counts (for lease rental
   // discounting, the lease's months left).
-  // A pension loan has no longest of its own: the tenure asked, bounded by the exit age asked (D-POL-55).
+  // A pension loan has no longest of its own: the tenure asked, bounded by the exit age asked (D-POL-55); left blank, the
+  // exit age alone bounds it (Rahul, 06-12-2026: "must suggest maximum if nothing entered").
   const asked = ok(i.years) && i.years > 0 ? i.years * 12 : undefined;
-  const byLoan = rule?.maxYears !== undefined ? rule.maxYears * 12 : rule?.pension ? asked : undefined;
   const ends_ = lines.filter((l) => l.counted > 0).map((l) => l.to);
   const byExit = ends_.length && ends_.every((x) => x !== undefined) ? Math.max(...(ends_ as number[])) : undefined;
+  const byLoan = rule?.maxYears !== undefined ? rule.maxYears * 12 : rule?.pension ? asked ?? byExit : undefined;
+  const longest = Math.min(...[rule?.maxYears !== undefined ? rule.maxYears * 12 : undefined, byExit].filter(ok));
+  if (Number.isFinite(longest)) out.longest = longest;
   // Before the loan or the ages are known, the room of the first month still shows.
   const H = Math.min(...[byLoan, asked, byExit].filter(ok), 12 * 100);
   const L = layout(i, lines, Math.max(H, M + 1), M);
@@ -1442,7 +1447,7 @@ export function eligibility(input: EligInput): Eligibility {
   Object.assign(out, { counted: s0.income, keep: s0.keep, running: lrd ? 0 : i.running, room: s0.room });
   if (s0.income > 0 && s0.room <= 0) out.noRoom = true;
   if (byLoan !== undefined && byExit !== undefined) {
-    const sets = asked !== undefined && asked <= Math.min(byLoan, byExit) ? 'asked' : byExit < byLoan ? (lrd ? 'lease' : 'exit') : 'loan';
+    const sets = asked !== undefined && asked <= Math.min(byLoan, byExit) ? 'asked' : byExit < byLoan || (rule?.pension && asked === undefined) ? (lrd ? 'lease' : 'exit') : 'loan';
     out.horizon = { months: H, byLoan, asked, byExit, sets };
     if (H <= M) out.noTenure = true;
   }
@@ -1716,8 +1721,8 @@ export function questions(i: EligInput): Step[] {
   }
   const sn = step('newLoan');
   ask(sn, 'rate', amt(i.ratePct));
-  // A pension loan asks its tenure (it has no longest of its own) and takes the borrower's own take-home, if any (D-POL-55).
-  ask(sn, 'years', pos(i.years), i.loan === 'pension' ? {} : { optional: true });
+  // The tenure, optional for every loan: blank takes the longest (Rahul, 06-12-2026); the pension's take-home too (D-POL-55).
+  ask(sn, 'years', pos(i.years), { optional: true });
   if (i.loan === 'pension') ask(sn, 'takeHome', amt(i.takeHome), { optional: true });
   ask(sn, 'wanted', pos(i.wanted), { optional: true });
   const sx = step('ways'), f = factsOf(i);

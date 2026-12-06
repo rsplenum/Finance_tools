@@ -959,9 +959,16 @@ describe('ELIG9: the pension loan, on the guaranteed pension only (Rahul, D-POL-
     const map = (i: EligInput) => questions(i).map((s) => `${s.id}: ${s.questions.map((q) => q.id + (q.answered ? '' : '?')).join(' ')}`);
     expect(map(PL)).toEqual(['loan: loan', 'applicant: dob pension pensionTaxPct? exitAge', 'running: anyRunning', 'newLoan: rate years takeHome? wanted?']);
     const blank: EligInput = { loan: 'pension', applicants: [{ incomes: [] }] };
-    expect(eligibility(blank).missing).toEqual(['income', 'age', 'exitAge', 'running', 'rate', 'years']);
+    expect(eligibility(blank).missing).toEqual(['income', 'age', 'exitAge', 'running', 'rate']);
     const past = checkedEligibility({ ...PL, applicants: [{ dob: '1950-01-01', exitAge: 75, incomes: [{ kind: 'pension', amount: 60000 }] }] });
     expect(Object.keys(past.ways)).toEqual([]);
+  });
+  it('a blank tenure takes the longest, to the exit age (Rahul, 06-12-2026)', () => {
+    // By hand: born June 1964, the loan ends by 75, so by May 2039; from December 2026, 12 years 6 months: 150 months.
+    const e = checkedEligibility({ ...PL, years: undefined });
+    expect([e.longest, e.horizon?.months, e.horizon?.sets, e.missing]).toEqual([150, 150, 'exit', []]);
+    // Longer than the 12 years asked, so it carries more.
+    expect(e.ways[e.main!]!.largest).toBeGreaterThan(largest({ ...PL, years: 12 }));
   });
   it('the paper says what is kept and why', async () => {
     const { eligibilityDoc } = await import('../site/src/eligibility/document');

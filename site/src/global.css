@@ -1002,11 +1002,17 @@ body:has([data-across]) [data-sky] { display: none; }
 .ans[data-ask='first'][data-state='wait'] .ans-a b { font-size: 2.1em; }
 
 .ans-years-box { container-type: inline-size; margin-top: 1.4rem; }
-.ans-years { display: grid; grid-template-columns: repeat(var(--per), minmax(0, 1fr)); column-gap: clamp(4px, 1.6cqw, 18px); row-gap: 1.25rem; list-style: none; margin: 0; padding: 0; }
+.ans-years { --gap: clamp(4px, 1.6cqw, 18px); display: grid; grid-template-columns: repeat(var(--per), minmax(0, 1fr)); column-gap: var(--gap); row-gap: 1.25rem; list-style: none; margin: 0; padding: 0; }
 @container (min-width: 36rem) { .ans-years { grid-template-columns: repeat(var(--wide), minmax(0, 1fr)); } .ans-plot { height: 12rem; } }
 .ans-years > li { position: relative; }
-.ans-years:has(.ans-group) > li { padding-top: 1.35rem; }
-.ans-group { position: absolute; top: 0; left: 0; font-size: 0.75rem; line-height: 1rem; color: var(--ink-muted); white-space: nowrap; }
+.ans-years:has(.ans-group) > li { padding-top: 1.6rem; }
+/* A group's word over its own years, a rule across them, never running into the next group's (Rahul, 06-12-2026). */
+.ans-group { position: absolute; top: 0; left: 0; z-index: 1; width: calc(var(--span, 1) * 100% + (var(--span, 1) - 1) * var(--gap)); padding-bottom: 0.2rem;
+  border-bottom: 1px solid var(--line, color-mix(in oklch, var(--ink) 25%, transparent)); font-size: 0.75rem; line-height: 1rem; color: var(--ink-muted);
+  white-space: nowrap; }
+/* A group of one year: its word may take two short lines over its one column. */
+.ans-group[data-one] { white-space: normal; line-height: 0.9rem; }
+.ans-years:has(.ans-group[data-one]) > li { padding-top: 2.3rem; }
 .ans-plot { position: relative; height: 9.5rem; }
 .ans-plot i { position: absolute; left: 0; right: 0; bottom: 0; display: block; transition: height 0.45s cubic-bezier(0.22, 1, 0.36, 1), bottom 0.45s cubic-bezier(0.22, 1, 0.36, 1); }
 .ans-cash { background: var(--surface); border: 1px solid var(--ink); border-bottom: 0; }

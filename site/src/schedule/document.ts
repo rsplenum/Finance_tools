@@ -1,11 +1,11 @@
 /**
  * The repayment schedule on paper (REPAY1): PDF for the lender, Excel for the accountant, Word to edit, all from one Doc
- * (site/src/doc). The page's picture first (the loan year by year, `scheduleChart`), then the facts, a row a year and
- * every instalment, then how it is worked. Every figure is the engine's (engine/schedule.ts), only formatted here.
+ * (site/src/doc). Page 1 is the whole answer at a glance (Rahul, 06-12-2026): the key figures, each run of instalments
+ * (every tier's), the loan against its interest drawn once, and the facts; the schedule itself from page 2, tables
+ * alone, no bars; then how it is worked. Every figure is the engine's (engine/schedule.ts), only formatted here.
  */
 import type { Block, Cell, Doc, Row } from '../doc/doc';
 import { SITE_NAME } from '../site';
-import { scheduleChart } from '../worked/schedule';
 import DATA from '../../../engine/data/schedule.json';
 import { inr } from '../../../engine/util';
 import { isLevel } from '../../../engine/schedule';
@@ -44,8 +44,6 @@ export function scheduleDoc(a: Answer | undefined, today: string): Doc | undefin
     ['Holiday', plan.holidayMonths ? `${plan.holidayMonths} months, its interest ${plan.holidayInterest === 'added' ? 'added to the loan' : 'paid each month'}` : 'None'],
     ['How repaid', `${KIND_WORDS[a.kind].label}, an instalment every ${every}${plan.interestMonthly && every !== 'month' && !isLevel(a.kind) ? ', interest paid every month' : ''}`],
     ...termsOf(plan),
-    ['Instalments', a.instalments],
-    ['Interest over the loan', `₹${inr(s.interest, exact ? 2 : 0)}`],
     ...(plan.start ? [['First month of interest', monthLabel(s, 1)] as [string, string]] : []),
     ...(a.vsEmi ? [['Against an EMI', a.vsEmi.text] as [string, string]] : []),
     ...(a.saves ? [['Prepayments', a.saves] as [string, string]] : []),
@@ -58,10 +56,28 @@ export function scheduleDoc(a: Answer | undefined, today: string): Doc | undefin
     { text: '' }, ...(s.prepaid ? [amount(s.prepaid, exact)] : []), amount(s.interest, exact), { text: '' }] });
   const months: Row[] = s.rows.map((r) => ({ cells: [{ text: monthLabel(s, r.k).replace(/^Month (\d+)$/, '$1') }, { text: r.instalment ? String(r.instalment) : r.k <= (plan.holidayMonths ?? 0) ? 'Holiday' : '' },
     amount(r.opening, exact), amount(r.interest, exact), amount(r.principal, exact), amount(r.paid, exact), ...(s.prepaid ? [amount(r.prepaid ?? 0, exact)] : []), amount(r.closing, exact)] }));
+  const money = (n: number) => `₹${inr(n, exact ? 2 : 0)}`, every1 = every === 'half year' ? 'half years' : `${every}s`;
+  const lastK = [...s.rows].reverse().find((r) => r.instalment)?.k ?? s.rows.length;
+  // Page 1: the answer first, as the page's hero says it; each run of equal instalments on its own line, so every
+  // tier's or step's amount reads at a glance (Rahul, 06-12-2026: "the second, third, fourth tier EMI should show").
+  const runs: Row[] = s.stretches.map((x) => ({ cells: [{ text: x.from === x.to ? `${x.from}` : `${x.from} to ${x.to}` },
+    { text: String(x.to - x.from + 1), figure: { value: x.to - x.from + 1, kind: 'count', decimals: 0 } }, amount(x.amount, exact)] }));
   const blocks: Block[] = [
+    { kind: 'title', text: 'Repayment schedule', sub: `${rupee(plan.amount)} at ${plan.ratePct}% a year, ${a.kind === 'emi' ? 'by EMI' : KIND_WORDS[a.kind].label.toLowerCase()}, over ${plan.tenureMonths} months` },
+    { kind: 'figures', items: [
+      { label: a.hero.label, value: a.hero.figure, note: a.hero.per },
+      { label: 'Interest over the loan', value: money(s.interest) },
+      { label: s.prepaid ? 'Paid in instalments' : 'Paid in all', value: money(s.paid), note: s.prepaid ? `and ${money(s.prepaid)} prepaid` : 'the loan and its interest' },
+      plan.start ? { label: 'Last instalment', value: monthLabel(s, lastK), note: `${s.count} ${s.count === 1 ? every : every1} of repaying` }
+        : { label: 'Repaid over', value: `${s.count} ${s.count === 1 ? every : every1}`, ...(plan.holidayMonths ? { note: `after a ${plan.holidayMonths}-month holiday` } : {}) },
+    ] },
+    ...(s.stretches.length > 1 && s.stretches.length <= 12
+      ? [{ kind: 'heading', text: 'The instalments' } as Block, { kind: 'table', table: { unit: 'Rupees', columns: [{ label: 'Instalment', wrap: 1 }, { label: 'How many' }, { label: 'Each' }], rows: runs } } as Block]
+      : [{ kind: 'text', text: `The instalments: ${a.instalments}.` } as Block]),
+    { kind: 'limits', drawn: true, limits: { title: 'The loan against the interest it costs', unit: 'Rupees', setsName: '',
+      rows: [{ label: 'The loan', value: plan.amount as number, text: rupee(plan.amount) }, { label: 'Interest', value: s.interest, text: money(s.interest) }] } },
     { kind: 'heading', text: 'The loan' }, { kind: 'facts', lines: [facts.slice(0, 2), ...facts.slice(2).map((f) => [f])] },
-    ...a.notes.map((t): Block => ({ kind: 'text', text: t })),
-    { kind: 'chart', chart: scheduleChart(a.view) },
+    ...a.notes.map((t): Block => ({ kind: 'text', text: t, small: true })),
   ];
   return {
     title: 'Repayment schedule', header: `Repayment schedule · ${KIND_WORDS[a.kind].label}`, mark: 'Illustrative',
@@ -69,7 +85,7 @@ export function scheduleDoc(a: Answer | undefined, today: string): Doc | undefin
     creator: SITE_NAME,
     parts: [
       { name: 'Schedule', section: '1. The loan and its life', blocks },
-      { name: 'By year', section: '2. Year by year', flow: true, blocks: [{ kind: 'heading', text: 'Year by year' }, { kind: 'table', table: {
+      { name: 'By year', section: '2. Year by year', blocks: [{ kind: 'heading', text: 'Year by year' }, { kind: 'table', table: {
         unit: 'Rupees', columns: [{ label: 'Year', wrap: 1 }, { label: 'Instalments' }, { label: 'Repaid' }, ...(s.prepaid ? [{ label: 'Prepaid' }] : []), { label: 'Interest' }, { label: 'Balance at the end' }], rows: years } }] },
       { name: 'By month', section: '3. Every month', blocks: [{ kind: 'heading', text: 'Every month' }, { kind: 'table', table: {
         unit: 'Rupees', size: 'small', freeze: 1, rows: months,

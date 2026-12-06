@@ -1486,6 +1486,9 @@ for (const [w, h] of [[390, 844], [1440, 900]]) {
   // FLOW1 point 4: "pro forma" and "projected" said once each, above their years, never in every row (the spoken label keeps them).
   const groups = await page.locator('[data-testid="years-band"] [data-testid="yeargroup"]').allInnerTexts();
   if (groups.length !== 2 || !/^Pro forma/.test(groups[0]) || groups[1] !== 'Projected') v(`FLOW1 point 4: the year by year's headers read ${groups.join(' | ') || 'none'}`);
+  // Rahul, 06-12-2026: "Pro forma" ran into "Projected"; each word stays over its own years, never touching the next.
+  const boxes = await page.locator('[data-testid="years-band"] [data-testid="yeargroup"]').evaluateAll((els) => els.map((e) => { const r = document.createRange(); r.selectNodeContents(e); const b = r.getBoundingClientRect(); return [b.left, b.right, b.top]; }));
+  for (let k = 1; k < boxes.length; k++) if (boxes[k][2] === boxes[k - 1][2] && boxes[k][0] < boxes[k - 1][1] + 2) v(`the year groups' words touch: ${groups.join(' | ')}`);
   // The header sits over the first of its years (ANSWER2a): a year's own text is read without it.
   const shown = await page.locator('[data-testid="years-band"] [data-testid^="yearbar-"]').evaluateAll((els) => els.map((e) => { const c = e.cloneNode(true); c.querySelector('[data-testid="yeargroup"]')?.remove(); return c.textContent ?? ''; }));
   if (shown.some((r) => /pro forma|projected/i.test(r))) v('FLOW1 point 4: a year\'s row still says "pro forma" or "projected"');
