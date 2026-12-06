@@ -12,8 +12,9 @@ import {
 import type { RunningLoan } from '../../../engine/eligibility-facts';
 import { checkedEligibility } from '../../../engine/eligibility-check';
 import { PER, REPAY_COUNT, WAY_NAME } from './words';
+import { picked, streamsWords, type StreamsValue } from './Streams';
 
-export type Kind = 'money' | 'num' | 'choice' | 'date' | 'month';
+export type Kind = 'money' | 'num' | 'choice' | 'date' | 'month' | 'text' | 'streams';
 export interface Option { v: unknown; label: string; hint?: string }
 export interface Def {
   /** The question, as the card asks it. */
@@ -176,8 +177,20 @@ export function D(q: Question, I: EligInput, today: string): Def {
         if (by === 'pension') return money('The pension a month after retirement', 'Pension a month', x.get, x.set, 'a month', 'As the pension order or the rules give it; counted after its tax from the month after retirement');
         if (by === 'pay') return money('Basic pay + DA a month today', 'Basic pay + DA', x.get, x.set, 'a month', 'As the salary slip shows: the pension is taken as half of it, from the month after retirement');
       }
-      return money(r.label, r.label, x.get, x.set, PER[r.period], r.hint);
+      // Cash never counts: its figure is asked only to be said (ELIG10), so it can be left out.
+      const m = money(r.label, r.label, x.get, x.set, PER[r.period], r.hint);
+      return q.optional ? { ...m, skip: 'Not said' } : m;
     }
+    // ELIG10 (UX-20.16 to 18): the name and what the applicant does, both for the paper and both optional; then the streams.
+    case 'name': return { label: 'The applicant’s name', short: 'Name', type: 'text', get: () => a!.name, set: (v) => { a!.name = v as string | undefined; }, hint: 'For the paper only; never sent anywhere', skip: 'Leave it out' };
+    case 'does': return { label: 'What does the applicant do?', short: 'Does', type: 'text', get: () => a!.does, set: (v) => { a!.does = v as string | undefined; }, hint: 'In a few words: runs a hardware shop, a doctor in practice', skip: 'Leave it out' };
+    case 'streams': return {
+      label: 'Which incomes does the applicant have?', short: 'Incomes', type: 'streams', hint: 'Pick every one: a salary, a business, commission, rent and the rest',
+      get: () => (a!.incomes.some(picked) ? { incomes: a!.incomes, retireAge: a!.retireAge } : undefined),
+      set: (v) => { const x = v as StreamsValue | undefined; if (!x) return; a!.incomes = x.incomes; a!.retireAge = x.retireAge; },
+      fold: (v) => streamsWords(v as StreamsValue),
+    };
+    case 'interestPaid': x = line('paid'); return money('Interest paid on money borrowed', 'Interest paid', x.get, x.set, 'a year', '0 if none: the interest counts less what is paid');
     case 'pensionBy': x = line('pensionBy'); return choice('The pension after retirement: what do you know?', 'Pension given as',
       [{ v: 'pension', label: 'The pension a month' }, { v: 'pay', label: 'The basic pay + DA', hint: 'The pension is taken as half of it' }], x.get, x.set, 'A guaranteed pension, such as the old pension scheme', true);
     case 'pensionTaxPct': {
@@ -285,6 +298,7 @@ export function shown(d: Def, v: unknown, per = true): string {
   if (d.type === 'choice') return d.options?.find((o) => o.v === v)?.label ?? String(v);
   if (d.type === 'money') return `${rs(v as number)}${per && d.per ? ` ${d.per}` : ''}`;
   if (d.type === 'date' || d.type === 'month') return dateWords(v as string);
+  if (d.type === 'text' || !d.unit) return String(v);
   return `${v}${d.unit === '%' || d.unit === '% a year' ? d.unit : ` ${d.unit}`}`;
 }
 
@@ -302,6 +316,7 @@ export function boxText(d: Def, v: unknown): string {
 export function readAnswer(d: Def, t: string, today: string): { v?: unknown; problem?: string } {
   const s = t.trim();
   if (d.type === 'choice') { const o = d.options?.find((x) => String(x.v) === s); return o ? { v: o.v } : { problem: 'Pick one' }; }
+  if (d.type === 'text' || d.type === 'streams') return s ? { v: s.slice(0, 80) } : { problem: 'Type a few words' };
   if (d.type === 'money') {
     const v = parseAmount(s);
     return v === undefined || !Number.isFinite(v) || v < 0 ? { problem: 'Type the figure in rupees, such as 50,000' } : { v: Math.round(v) };
@@ -318,27 +333,22 @@ export function readAnswer(d: Def, t: string, today: string): { v?: unknown; pro
   return { v };
 }
 
-/** An income the applicant added (another income, or the professional's salary or commission as well), which a card
- * can remove: never the profile's own income. */
+/** An income stream the applicant picked (ELIG10), which its card can remove; never the engine's own lines. */
 export function removable(I: EligInput, q: Question): boolean {
   const a = q.who ? I.applicants[q.who - 1] : undefined, l = a && q.line !== undefined ? a.incomes[q.line] : undefined;
-  return !!(a?.profile && l && (otherKinds(a.profile).includes(l.kind) || (MORE[a.profile] ?? []).includes(l.kind)));
+  return !!(l && picked(l));
 }
 
 /** Removes an income added by mistake (Rahul, 01-12-2026: "I accidently added pension income as second income then I had
- * no option to delete it"): its answers and skips go with it, the later lines' skips move up one, and with none of its
- * kind left the question that added it is asked again. Returns the skips to keep. */
+ * no option to delete it"): its answers and skips go with it, and the later lines' skips move up one. With no stream left,
+ * the streams question is asked again. Returns the skips to keep. */
 export function removeLine(I: EligInput, skipped: string[], who: number, line: number): string[] {
-  const a = I.applicants[who - 1], kind = a.incomes[line]?.kind;
-  if (!a?.profile || !kind) return skipped;
+  const a = I.applicants[who - 1], kind = a?.incomes[line]?.kind;
+  if (!a || !kind) return skipped;
   a.incomes.splice(line, 1);
-  const more = MORE[a.profile] ?? [], reset: string[] = [];
-  if (more.includes(kind) && !a.incomes.some((l) => more.includes(l.kind))) { a.hasMore = undefined; reset.push('hasMore'); }
-  if (otherKinds(a.profile).includes(kind) && !a.incomes.some((l) => otherKinds(a.profile!).includes(l.kind))) { a.hasOther = undefined; reset.push('hasOther'); }
   return skipped.flatMap((k) => {
     const [id, w, l, n] = k.split('|');
     if (Number(w) !== who) return [k];
-    if (reset.includes(id)) return [];
     if (l === '' || !/^\d+$/.test(l)) return [k];
     const at = Number(l);
     return at === line ? [] : at > line ? [[id, w, at - 1, n].join('|')] : [k];

@@ -451,9 +451,12 @@ async function expectValue(page, v, sel, want, step) {
   for (let i = 0; got !== want && i < 30; i++) { await page.waitForTimeout(100); got = await page.inputValue(sel); }
   if (got !== want) v(`${step}: ${sel} holds "${got}", want "${want}"`);
 }
-/** Q1: each download, timed from the tap to the file on a slow phone (the CPU four times slower, as a low-cost Android);
- * past SLOW_MS it fails. Returns the file's name and bytes. */
+/** Q1: each download, timed from the tap to the file on a slow phone (the CPU four times slower, as a low-cost Android).
+ * Past SLOW_MS, the aim, it warns; past FAIL_MS it fails. CI-1 (Rahul, 06-12-2026: "wasting time because of 50 ms"): a
+ * shared CI machine swings a tap by 100 ms or more, so 1,550 ms is noise, while a real slowdown (a library pulled in
+ * whole, a font embedded twice) costs seconds and still fails. Returns the file's name and bytes. */
 const SLOW_MS = 1500;
+const FAIL_MS = 2000;
 const timings = [];
 const saver = (page, v) => async (id) => {
   // The tap alone is timed: a button on another step (BUILD1, scripts/stepped.mjs) is reached first, as the person's own
@@ -474,7 +477,8 @@ const saver = (page, v) => async (id) => {
   let [file, ms] = await tap();
   if (ms > SLOW_MS) { const again = await tap(); if (again[1] < ms) [file, ms] = again; }
   timings.push([id, ms]);
-  if (ms > SLOW_MS) v(`${id} took ${ms} ms on a slow phone, over ${SLOW_MS} (Q1)`);
+  if (ms > FAIL_MS) v(`${id} took ${ms} ms on a slow phone, over ${FAIL_MS} (Q1)`);
+  else if (ms > SLOW_MS) console.log(`${process.env.CI ? '::warning::' : 'WARN '}${id} took ${ms} ms on a slow phone, over the aim of ${SLOW_MS} (Q1); fails past ${FAIL_MS}`);
   const path = await file.path();
   return { name: file.suggestedFilename(), bytes: path ? await readFile(path) : Buffer.alloc(0) };
 };
@@ -3817,7 +3821,7 @@ await browser.close();
 server.close();
 if (PART !== undefined) {
   console.log(RESULT + JSON.stringify({ violations, design: design.lines, looks: clips.looks, asks: asks.pages, weight: forbidden.weight ?? 0,
-    timed: timings.length, slowest: Math.max(0, ...timings.map((t) => t[1])), cap: SLOW_MS }));
+    timed: timings.length, slowest: Math.max(0, ...timings.map((t) => t[1])), cap: FAIL_MS }));
   process.exit(0);
 }
 await report(violations);
@@ -3825,7 +3829,7 @@ const left = SHARD ? null : endRun({ before: lastRun, checked: pages, all: built
 console.log(`site check: ${pages.length} pages at 390 px, light and dark: ${violations.length} violations${SHARD ? ` (part ${SHARD.join(' of ')}: ${pages.join(' ')}; ${Math.round((Date.now() - T0) / 1000)} s)` : quick ? ` (${flags.join(' ')}: ${pages.join(' ')}; the full check before a PR)` : ''}`);
 if (left) console.log(`--failed next opens ${left.pages === 'all' ? `every page (${left.why})` : left.pages.join(' ')}`);
 console.log(`design checks: ${design.lines} findings; words whole in ${clips.looks} looks at ${CLIP_WIDTHS.join(', ')} px; questions as each page loads: ${asks.pages} pages within scripts/load-baseline.json; ${forbidden.weight ? `home weighs ${forbidden.weight} KB as it loads` : 'no motion check (home not touched)'}`);
-console.log(`downloads on a slow phone (CPU ×4): ${timings.length} timed, slowest ${Math.max(0, ...timings.map((t) => t[1]))} ms (cap ${SLOW_MS} ms)`);
+console.log(`downloads on a slow phone (CPU ×4): ${timings.length} timed, slowest ${Math.max(0, ...timings.map((t) => t[1]))} ms (aim ${SLOW_MS} ms, fails past ${FAIL_MS} ms)`);
 for (const x of violations) console.log(`  - ${x}`);
 // In CI each violation is also an annotation, readable where the job's log is not (UX4).
 if (process.env.GITHUB_ACTIONS) for (const x of violations) console.log(`::error title=site check::${String(x).replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A')}`);

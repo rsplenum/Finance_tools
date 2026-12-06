@@ -365,8 +365,10 @@ export async function projectionsP(page, put, { books = async () => {}, growth =
  * day; null skips an optional question. */
 export const eligR1 = (at = FIXED_AT) => {
   const now = new Date(at), born = (n) => `01-${String(now.getMonth() + 1).padStart(2, '0')}-${now.getFullYear() - n}`;
-  return { loan: 'home', purpose: 'ready', joint: '2', 'dob|1': born(50), 'dob|2': born(60), 'profile|1': 'business', 'profile|2': 'professional',
-    'profit|1': '1200000', 'profit|2': '900000', depreciation: '0', all3: 'true', itrTax: '0', hasPrior: 'false', hasMore: 'none', hasOther: 'none', anyRunning: 'false', anyBullets: 'false',
+  return { loan: 'home', purpose: 'ready', joint: '2', 'dob|1': born(50), 'dob|2': born(60), name: null, does: null,
+    // ELIG10: each applicant's streams, picked and ticked verifiable and continuous on one card.
+    'streams|1': { streams: [{ kind: 'business', v: true, c: true }] }, 'streams|2': { streams: [{ kind: 'profession', v: true, c: true }] },
+    'profit|1': '1200000', 'profit|2': '900000', depreciation: '0', itrTax: '0', hasPrior: 'false', anyRunning: 'false', anyBullets: 'false',
     letting: 'false', value: '50000000', margin: '20', rate: '8.5', years: null, wanted: '20000000', stepPct: '5', downPct: null, balloonPct: null, lump: null, repay: null };
 };
 /** Answers the eligibility's cards one at a time from `answers`; `stop` ends the walk after that many cards. Calls
@@ -378,6 +380,18 @@ export async function walkEligibility(page, answers, { stop = 40, unknown = () =
     const a = answers[`${id}|${who}`] ?? answers[id];
     if (a === undefined) { unknown(step); break; }
     if (a === null) await card.getByTestId('ask-none').click();
+    else if (typeof a === 'object') {
+      // The streams card (ELIG10): pick each stream, tick what holds, give an age it lasts to and the retirement age.
+      for (const x of a.streams) await card.getByTestId(`stream-${x.kind}`).click();
+      for (const x of a.streams) {
+        const row = card.locator(`[data-testid="stream-row"][data-kind="${x.kind}"]`);
+        if (x.v) await row.getByTestId('stream-verifiable').check();
+        if (x.c) await row.getByTestId('stream-continuous').check();
+        if (x.age) await row.getByTestId('stream-age').fill(String(x.age));
+      }
+      if (a.retire) await card.getByTestId('stream-retire').fill(String(a.retire));
+      await card.getByTestId('ask-next').click();
+    }
     else if (await card.getByTestId(`ask-choice-${a}`).count()) await card.getByTestId(`ask-choice-${a}`).click();
     else { await card.getByTestId('ask-field').fill(a); await card.getByTestId('ask-next').click(); }
     await page.waitForFunction((s) => document.querySelector('[data-testid="elig-flow"] [data-testid="ask"]')?.getAttribute('data-step') !== s, step, { timeout: 3000 }).catch(() => {});

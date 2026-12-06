@@ -16,15 +16,15 @@ const TODAY = '2026-12-03';
 const rahul = (interest: 'paid' | 'added', more: Partial<EligInput> = {}): EligInput => ({
   loan: 'home', purpose: 'under-construction', today: TODAY, joint: false,
   applicants: [{ dob: '1970-05-11', profile: 'salaried', retireAge: 65, hasOther: true,
-    incomes: [{ kind: 'salary', amount: 255000, deductions: 65000, hasVariable: false, hasBonus: false },
-      { kind: 'oldPension', pensionBy: 'pension', amount: 180000, commute: false }] }],
+    incomes: [{ kind: 'salary', verifiable: true, continuous: true, amount: 255000, deductions: 65000, hasVariable: false, hasBonus: false },
+      { kind: 'oldPension', verifiable: true, continuous: true, pensionBy: 'pension', amount: 180000, commute: false }] }],
   anyRunning: true, loans: [{ emi: 27400, pays: 'all' }], letting: false,
   build: { months: 12, interest }, asset: { value: 22900000, marginPct: 20 }, ratePct: 8,
   anyBullets: true, bullets: [{ amount: 4000000, at: 'retire' }], ...more,
 } as EligInput);
 
-const sal = (dob: string, amount: number, retireAge = 60) => ({ dob, profile: 'salaried' as const, retireAge, hasOther: false, incomes: [{ kind: 'salary' as const, amount, deductions: 0, hasVariable: false, hasBonus: false }] });
-const biz = (dob: string, amount: number) => ({ dob, profile: 'business' as const, hasOther: false, incomes: [{ kind: 'business' as const, amount, depreciation: 0, all3: true, hasPrior: false }], itr: { tax: 0 } });
+const sal = (dob: string, amount: number, retireAge = 60) => ({ dob, profile: 'salaried' as const, retireAge, hasOther: false, incomes: [{ kind: 'salary' as const, verifiable: true, continuous: true, amount, deductions: 0, hasVariable: false, hasBonus: false }] });
+const biz = (dob: string, amount: number) => ({ dob, profile: 'business' as const, hasOther: false, incomes: [{ kind: 'business' as const, verifiable: true, continuous: true, amount, depreciation: 0, all3: true, hasPrior: false }], itr: { tax: 0 } });
 const mk = (o: Partial<EligInput>): EligInput => ({ loan: 'home', purpose: 'ready', today: TODAY, joint: false, anyRunning: false, letting: false, asset: { value: 90000000, marginPct: 20 }, ratePct: 8.5, applicants: [], ...o } as EligInput);
 
 describe('Rahul’s case, 03-12-2026: ₹40 lakh at retirement, a pension of ₹1,80,000 after', () => {
@@ -162,18 +162,18 @@ describe('a running loan’s end, skipped', () => {
 describe('a guaranteed pension, given either way, its tax rate typed', () => {
   it('the basic pay + DA of ₹3,60,000 gives the same pension as ₹1,80,000 typed', () => {
     const a = eligibility(rahul('paid'));
-    const b = eligibility(rahul('paid', { applicants: [{ ...rahul('paid').applicants[0], incomes: [rahul('paid').applicants[0].incomes[0], { kind: 'oldPension', pensionBy: 'pay', amount: 360000, commute: false }] }] }));
+    const b = eligibility(rahul('paid', { applicants: [{ ...rahul('paid').applicants[0], incomes: [rahul('paid').applicants[0].incomes[0], { kind: 'oldPension', verifiable: true, continuous: true, pensionBy: 'pay', amount: 360000, commute: false }] }] }));
     expect(b.lines.find((l) => l.pension)?.pension?.net).toBe(160825);
     expect(b.ways.emi!.largest).toBe(a.ways.emi!.largest);
     expect(b.assumed).toContain('lastPay');
   });
   it('a tax rate typed, 10%: ₹1,62,000 a month counted, no rate assumed', () => {
-    const e = eligibility(rahul('paid', { applicants: [{ ...rahul('paid').applicants[0], incomes: [rahul('paid').applicants[0].incomes[0], { kind: 'oldPension', pensionBy: 'pension', amount: 180000, commute: false, pensionTaxPct: 10 }] }] }));
+    const e = eligibility(rahul('paid', { applicants: [{ ...rahul('paid').applicants[0], incomes: [rahul('paid').applicants[0].incomes[0], { kind: 'oldPension', verifiable: true, continuous: true, pensionBy: 'pension', amount: 180000, commute: false, pensionTaxPct: 10 }] }] }));
     expect(e.lines.find((l) => l.pension)?.pension?.net).toBe(162000);
     expect(e.assumed).not.toContain('pensionTax');
   });
   it('how it is given, asked before the amount; unanswered, the pension waits, named', () => {
-    const i = rahul('paid', { applicants: [{ ...rahul('paid').applicants[0], incomes: [rahul('paid').applicants[0].incomes[0], { kind: 'oldPension', amount: 180000, commute: false }] }] });
+    const i = rahul('paid', { applicants: [{ ...rahul('paid').applicants[0], incomes: [rahul('paid').applicants[0].incomes[0], { kind: 'oldPension', verifiable: true, continuous: true, amount: 180000, commute: false }] }] });
     const ids = questions(i).find((s) => s.id === 'applicant')!.questions.map((q) => q.id);
     expect(ids.indexOf('pensionBy')).toBeGreaterThan(-1);
     expect(ids.indexOf('pensionBy')).toBeLessThan(ids.lastIndexOf('amount'));

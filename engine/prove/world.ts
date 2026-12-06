@@ -154,7 +154,7 @@ export function inputsOf(w: World): Inputs {
   const proj2: ProjInput = { startYear: w.year, audited: true, past: { last: b }, growthPct: f.growthPct, borrower: w.who };
   const elig: EligInput = {
     loan: w.eligLoan, purpose: 'ready', forWhom: 'own', letting: false, asset: { value: m.cost, marginPct: 20 },
-    applicants: [{ age: f.ownerAge, incomes: [{ kind: 'business', amount: pbt, depreciation: m.depreciation, all3: true }], itr: { tax: 0 } }],
+    applicants: [{ age: f.ownerAge, incomes: [{ kind: 'business', verifiable: true, continuous: true, amount: pbt, depreciation: m.depreciation, all3: true }], itr: { tax: 0 } }],
     running: 0, ratePct: f.ratePct, wanted: m.loan, today: SPACE.today,
   } as EligInput;
   return { report, dscr: { proj, loan, def: DEF, target: TARGET }, books: b, cma, estSales, proj: proj2, elig };

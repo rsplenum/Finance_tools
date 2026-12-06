@@ -2439,6 +2439,11 @@
           "at": "keypad"
         },
         {
+          "file": "site/src/eligibility/Streams.tsx",
+          "kind": "shared",
+          "where": "the eligibility's streams card (ELIG10): the age a stream lasts to and the retirement age, whole years on the number pad, through keypad"
+        },
+        {
           "file": "site/src/worked/Ask.tsx",
           "kind": "shared",
           "where": "the worked questions (DSCR, CMA, estimate, eligibility): the box and the parts, through keypad; a typed date or month on the number pad, its dashes put in as typed (dateMask, EL-10)"

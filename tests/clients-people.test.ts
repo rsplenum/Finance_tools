@@ -29,9 +29,10 @@ const FIVE: Person[] = [
   person('zoya', 'Zoya Khan', {}),
 ];
 const FIRM: Client = { ...EXAMPLE_CLIENT, borrower: 'firm', people: FIVE };
-// The card brings the figures; whether each came in all three years, and the last ITR's tax, are the borrower's to say
-// (ELIG6c, D-POL-40), never the card's. Here each did and the tax was nil, so each income counts as the card gives it.
-const said = (I: EligInput): EligInput => ({ ...I, applicants: I.applicants.map((a) => ({ ...a, itr: { tax: 0 }, incomes: a.incomes.map((l) => ({ ...l, all3: true })) })) });
+// The card brings the figures; the two ticks, verifiable and continuous (ELIG10; continuous stands for each of the last three
+// years, ELIG6c), and the last ITR's tax, are the borrower's to say, never the card's. Here each is ticked both and the tax
+// was nil, so each income counts as the card gives it.
+const said = (I: EligInput): EligInput => ({ ...I, applicants: I.applicants.map((a) => ({ ...a, itr: { tax: 0 }, incomes: a.incomes.map((l) => ({ ...l, verifiable: true, continuous: true })) })) });
 const counted = (I: EligInput) => countLines(said(I)).reduce((s, l) => s + l.counted, 0);
 
 describe('five partners, each brought over on their own', () => {
@@ -196,30 +197,30 @@ describe('no person’s income typed', () => {
   });
 });
 
-describe('the eligibility asks only what is left for a partner or a director', () => {
+describe('the eligibility asks only the streams picked (ELIG10, superseding SUBS2b)', () => {
   const one = (a: object) => questions({ loan: 'personal', joint: false, applicants: [{ incomes: [], ...a }] } as EligInput).find((s) => s.id === 'applicant')!;
-  it('with their own income from the business, a business of their own is optional, and nothing else of it is asked', () => {
-    const s = one({ age: 40, profile: 'business', hasOther: true, incomes: [{ kind: 'share', amount: 6 * L }] });
-    const ids = s.questions.map((q) => q.id);
-    expect(ids).toContain('profit');
-    expect(s.questions.find((q) => q.id === 'profit')!.optional).toBe(true);
-    for (const x of ['depreciation', 'hasPrior']) expect(ids).not.toContain(x);
+  const tick = { verifiable: true, continuous: true };
+  it('a partner with a share of profit alone: no business of their own is asked', () => {
+    const ids = one({ age: 40, incomes: [{ kind: 'share', amount: 6 * L, ...tick }] }).questions.map((q) => q.id);
+    for (const x of ['profit', 'depreciation', 'hasPrior']) expect(ids).not.toContain(x);
+    expect(ids).toEqual(expect.arrayContaining(['streams', 'amount', 'itrTax']));
   });
-  it('a share of a loss alone changes nothing: the business is asked as before', () => {
-    const s = one({ age: 40, profile: 'business', hasOther: true, incomes: [{ kind: 'share', amount: -1 * L }] });
-    expect(s.questions.find((q) => q.id === 'profit')!.optional).toBeFalsy();
+  it('the card brings no ticks: the streams question waits for them, and nothing after it is asked', () => {
+    const s = one({ age: 40, incomes: [{ kind: 'share', amount: 6 * L }] });
+    expect(s.questions.find((q) => q.id === 'streams')!.answered).toBe(false);
+    expect(s.questions.map((q) => q.id)).not.toContain('amount');
   });
   it('a business of their own typed as nil, or a loss, answers the question; nothing more of it is asked', () => {
     for (const amount of [0, -2 * L]) {
-      const s = one({ age: 40, profile: 'business', hasOther: true, incomes: [{ kind: 'business', amount }, { kind: 'share', amount: 6 * L }] });
-      const ids = s.questions.map((q) => q.id), q = s.questions.find((x) => x.id === 'profit')!;
-      expect(q).toMatchObject({ optional: true, answered: true });
+      const s = one({ age: 40, incomes: [{ kind: 'business', amount, ...tick }, { kind: 'share', amount: 6 * L, ...tick }] });
+      const ids = s.questions.map((q) => q.id);
+      expect(s.questions.find((x) => x.id === 'profit')).toMatchObject({ answered: true });
       for (const x of ['depreciation', 'hasPrior']) expect(ids).not.toContain(x);
     }
   });
   it('a business of their own typed as well is asked in full', () => {
-    const s = one({ age: 40, profile: 'business', hasOther: true, incomes: [{ kind: 'business', amount: 3 * L }, { kind: 'share', amount: 6 * L }] });
-    expect(s.questions.map((q) => q.id)).toEqual(expect.arrayContaining(['profit', 'depreciation', 'all3', 'hasPrior']));
+    const s = one({ age: 40, incomes: [{ kind: 'business', amount: 3 * L, ...tick }, { kind: 'share', amount: 6 * L, ...tick }] });
+    expect(s.questions.map((q) => q.id)).toEqual(expect.arrayContaining(['profit', 'depreciation', 'itrTax', 'hasPrior']));
   });
 });
 

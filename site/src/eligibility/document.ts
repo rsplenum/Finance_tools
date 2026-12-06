@@ -97,6 +97,9 @@ export function eligibilityDoc(i: EligInput, e: Eligibility, today: string): Doc
   ] };
   const income: Part = { name: 'Income', flow: true, blocks: [
     { kind: 'heading', text: 'The income, and how much of each a lender counts' },
+    // ELIG10: who each applicant is, as they said it (both optional), and the rule the ticks keep.
+    ...i.applicants.flatMap((a, k) => { const who = [a.name?.trim(), a.does?.trim()].filter(Boolean).join(', '); return who ? [{ kind: 'text' as const, text: `${many > 1 ? `Applicant ${k + 1}` : 'The applicant'}: ${who}.` }] : []; }),
+    { kind: 'text', small: true, text: 'Each income was ticked verifiable (a document proves it) and continuous (it came in each of the last three years and goes on), or not; only one ticked both counts.' },
     { kind: 'table', table: { columns: [...(many > 1 ? [{ label: 'Applicant' }] : []), { label: 'Income', wrap: 26 }, { label: 'As given' }, { label: 'A month' }, { label: 'Counted a month' }, { label: 'Why', wrap: 40 }],
       rows: e.lines.map((l) => ({ cells: [...(many > 1 ? [{ text: String(l.who) }] : []), { text: l.label }, { text: `${rs(l.amount)} ${PER[l.period]}`, figure: { value: l.amount, kind: 'amount' as const, decimals: 0 } },
         money(l.monthly), money(l.counted), { text: lineWhy(l, booksYear(i)) }] })) } },

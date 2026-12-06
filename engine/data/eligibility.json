@@ -43,7 +43,8 @@
     "sure": "illustrative",
     "what": "A business's or a profession's profit counted, after tax",
     "why": "Net profit before tax, plus depreciation (a cost no one is paid), less the year's tax; when the net profit rose, the two years' average; when it fell in the latest year, the latest year alone",
-    "kinds": ["business", "profession"],
+    "kinds": ["business", "profession", "presumptive"],
+    "presumptive": { "sure": "review", "kinds": ["presumptive"], "why": "Depreciation is deemed allowed in income under section 44AD, and the income is a share of the turnover, never struck after a loan's interest: no depreciation asked, no interest added back", "source": "Income-tax Act 1961, s.44AD(1) and (2); to confirm against the Income-tax Act 2025" },
     "source": "Rahul's notes, 28-11-2026 (EL-1 points 7 and 8): \"Business income — Net profit, depreciation, Taxes\"; \"Is Net profit in continuous increasing trend; if yes then Bank will Average; you can enter the figures for last two years now or continue with one latest year figures\"; \"If net profit has declined in latest year then only latest year\""
   },
   "runningInterest": {
@@ -160,7 +161,10 @@
       "pension",
       "farm",
       "interest",
-      "other"
+      "other",
+      "dividend",
+      "brokerage",
+      "presumptive"
     ],
     "untaxed": [
       "exempt",
@@ -198,21 +202,95 @@
     "sure": "illustrative",
     "source": "Rahul, 28-11-2026 (review EL-7, point 4): \"Tier can be as many as 4\""
   },
+  "streams": {
+    "sure": "illustrative",
+    "what": "The income streams an applicant may have, in groups; each with the age it lasts to and two ticks, verifiable and continuous",
+    "groups": [
+      {
+        "id": "job",
+        "label": "From a job",
+        "kinds": [
+          "salary",
+          "variable",
+          "bonus",
+          "pension",
+          "oldPension"
+        ]
+      },
+      {
+        "id": "business",
+        "label": "Business or profession",
+        "kinds": [
+          "business",
+          "presumptive",
+          "profession",
+          "commission",
+          "brokerage"
+        ]
+      },
+      {
+        "id": "firm",
+        "label": "From a firm or a company",
+        "kinds": [
+          "share",
+          "remuneration",
+          "capital",
+          "exempt",
+          "director",
+          "dividend"
+        ]
+      },
+      {
+        "id": "own",
+        "label": "From what you own",
+        "kinds": [
+          "rent",
+          "interest",
+          "farm"
+        ]
+      },
+      {
+        "id": "other",
+        "label": "Other",
+        "kinds": [
+          "other",
+          "cash"
+        ]
+      }
+    ],
+    "verifiable": "A document proves it: the slip, the return, Form 26AS, bank entries or an agreement; left to the user's judgement",
+    "continuous": "It came in each of the last three years and goes on; for an income from the ITR this is the three years asked before",
+    "counts": "Only a stream ticked both counts; one ticked one or neither is shown and counts nothing",
+    "tickless": [
+      "cash",
+      "addback",
+      "future",
+      "lease"
+    ],
+    "lastsTo": "Each stream counts through the month the applicant turns the age it lasts to: a salary, its variable pay and bonus to the retirement age; any other to the age given, at most the exit age (75), and to it when left blank",
+    "source": "Rahul, 06-12-2026 (UX-20.16 to 18, ELIG10): \"The first question after date of birth should be what income streams the applicant has. We have seen a businessman drawing salary and remuneration and commission income and brokerage income and net profit under 44AD etc.\"; \"every income stream with its end date: we calculate with exit age and DOB\"; \"We are looking for income streams (verifiable & continuous). Whether the income is verifiable or not we leave it to the judgement of the user. But we do ask: verifiable, continuous.\"",
+    "date": "2026-12-06"
+  },
   "incomes": [
     { "id": "salary", "label": "Salary", "period": "month", "counts": "full", "exit": "retire", "hint": "Gross salary a month, before tax, as the salary slip shows", "why": "A salary counts in full when the salary slip, bank entries and Form 26AS show it" },
+    { "id": "variable", "label": "Variable pay", "period": "month", "counts": "full", "exit": "retire", "hint": "Variable pay a month on average, as the salary slips show", "why": "Variable pay counts at the share in salary.variablePct, to the retirement age, when the slips show it" },
+    { "id": "bonus", "label": "Annual bonus", "period": "year", "counts": "full", "exit": "retire", "hint": "Last year's bonus, as credited after its tax", "why": "An annual bonus counts a twelfth a month, to the retirement age, when it came in each of the last three years" },
     { "id": "director", "label": "Director's salary", "period": "year", "counts": "full", "exit": "self", "hint": "Gross a year, before tax, from Form 16 or 26AS", "why": "A director's salary counts in full when Form 16 or 26AS shows it" },
+    { "id": "dividend", "label": "Dividend", "period": "year", "counts": "full", "exit": "self", "hint": "Dividends a year, as Form 26AS or the return shows them", "why": "Dividends count in full when Form 26AS or the return shows them" },
     { "id": "business", "label": "Business", "period": "year", "counts": "full", "exit": "self", "hint": "Net profit before tax a year, from the last return; depreciation and the tax beside it", "why": "Business profit counts in full when the return and bank entries show it" },
+    { "id": "presumptive", "label": "Business under section 44AD", "period": "year", "counts": "full", "exit": "self", "hint": "The income declared under section 44AD a year, from the last return; its tax beside it", "why": "Income declared under section 44AD counts as a business profit; depreciation is deemed allowed in it, so none is asked or added (Income-tax Act 1961, s.44AD(2))" },
     { "id": "addback", "label": "Interest on running loans, added back", "period": "year", "counts": "full", "exit": "self", "hint": "Last year's interest on the running loans the books charged, worked from their terms", "why": "The profit was struck after this interest and the EMIs come off in full, so it is added back (D-POL-31)" },
     { "id": "profession", "label": "Profession (doctor, advocate, CA and others)", "period": "year", "counts": "full", "exit": "self", "hint": "Net professional income before tax a year, from the last return, depreciation and the tax beside it; a salary as well goes on its own line", "why": "Professional income counts in full when the return and Form 26AS show it" },
     { "id": "share", "label": "Partner's share of profit", "period": "year", "counts": "full", "exit": "self", "hint": "Your share of the firm's profit a year, from the return", "why": "A partner's share counts in full when the firm's return and bank entries show it" },
     { "id": "remuneration", "label": "Partner's remuneration", "period": "year", "counts": "full", "exit": "self", "hint": "Remuneration from the firm a year, from the return", "why": "A partner's remuneration counts in full when the firm's return and bank entries show it" },
     { "id": "capital", "label": "Interest on capital (partner)", "period": "year", "counts": "full", "exit": "self", "hint": "Interest the firm pays on your capital a year, from the return", "why": "Interest on capital counts in full when the firm's return shows it" },
     { "id": "commission", "label": "Commission", "period": "year", "counts": "full", "exit": "self", "hint": "Commission a year, as Form 26AS shows it", "why": "Commission counts in full when Form 26AS or bank entries show it" },
+    { "id": "brokerage", "label": "Brokerage", "period": "year", "counts": "full", "exit": "self", "hint": "Brokerage a year, as Form 26AS or the return shows it", "why": "Brokerage counts in full when Form 26AS or the return shows it" },
     { "id": "exempt", "label": "Exempt profit", "period": "year", "counts": "full", "exit": "self", "hint": "Profit exempt from tax a year, as the return shows it", "why": "Exempt profit counts in full when the return and bank entries show it" },
     { "id": "pension", "label": "Pension", "period": "month", "counts": "full", "exit": "self", "hint": "Pension credited a month", "why": "A pension counts in full when bank entries show it" },
     { "id": "oldPension", "label": "Guaranteed pension after retirement", "period": "month", "counts": "afterRetire", "exit": "self", "hint": "The pension a month, or the basic pay + DA a month today as the salary slip shows (the pension is then half of it): counted after its tax from the month after retirement", "why": "A guaranteed pension (the old pension scheme, or one like it) is paid for life from the month after retirement; it counts after its tax" },
     { "id": "farm", "label": "Farm income", "period": "year", "counts": "full", "exit": "self", "hint": "A year's farm income, as the return and bank entries show it", "why": "Farm income counts in full when the return and bank entries show it" },
-    { "id": "interest", "label": "Interest and dividends", "period": "year", "counts": "full", "exit": "self", "hint": "A year's interest and dividends, from Form 26AS", "why": "Interest and dividends count in full when Form 26AS shows them" },
+    { "id": "interest", "label": "Interest earned, less interest paid", "period": "year", "counts": "full", "exit": "self", "hint": "Interest earned a year, from Form 26AS; the interest paid on money borrowed is asked next", "why": "Interest counts net: the interest earned less the interest paid on money borrowed, as Form 26AS and the return show them" },
     { "id": "rent", "label": "Rent", "period": "month", "counts": "rent", "exit": "self", "hint": "Rent received a month, on a rent agreement", "why": "Rent counts less the municipal taxes paid on the property and its income tax" },
     { "id": "future", "label": "Future rent from the property being bought", "period": "value", "counts": "future", "exit": "self", "hint": "The property's market value today", "why": "60% of a yearly rent of 4% of the market value, when an applicant owns the home the applicants live in" },
     { "id": "other", "label": "Other income that can be proved", "period": "year", "counts": "full", "exit": "self", "hint": "A year's income, proved by bank entries, Form 26AS or an agreement", "why": "Any income counts in full when bank entries, Form 26AS or an agreement prove it" },

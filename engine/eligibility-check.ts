@@ -14,7 +14,7 @@
  * year it costs by discounting what is paid.
  */
 import { borrowerOf, taxSteps, STANDARD_DEDUCTION, type Borrower } from './tax';
-import { ROUND_TO, TAKE_HOME, TIERS, EXIT, FUTURE_RENT, COUNTED, SALARY, PROFIT, RBI_LTV, LRD_SHARE, NO_COST, OLD_PENSION, RETIRE_SHARE, COMMUTATION, PENSION_TAX, RENT_TAX, ITR, BULLET_WAYS as BULLET_WAYS_AGAIN, incomeRule, loanRule, purposeRule, type EligInput, type Eligibility, type WayId, type AtRate, eligibility } from './eligibility';
+import { ROUND_TO, TAKE_HOME, TIERS, EXIT, FUTURE_RENT, COUNTED, SALARY, PROFIT, RBI_LTV, LRD_SHARE, NO_COST, OLD_PENSION, RETIRE_SHARE, COMMUTATION, PENSION_TAX, RENT_TAX, ITR, STREAMS, BULLET_WAYS as BULLET_WAYS_AGAIN, incomeRule, loanRule, purposeRule, type EligInput, type Eligibility, type WayId, type AtRate, eligibility } from './eligibility';
 
 export interface EligCheck { ok: boolean; notes: string[] }
 
@@ -93,6 +93,10 @@ function rentTaxAgain(all: EligInput['applicants'][number]['incomes'], l: EligIn
  * the gross total income typed and the parts in each of the last three years, each part read again from the inputs (a
  * profit as typed, another income a year, exempt and farm none); undefined while the tax, or with a tax the total, is
  * missing. */
+/** ELIG10, read again: a stream counts when it takes no ticks, or is ticked both verifiable and continuous. */
+const tickedAgain = (l: EligInput['applicants'][number]['incomes'][number]) => STREAMS.tickless.includes(l.kind) || (l.verifiable === true && l.continuous === true);
+/** Interest earned less interest paid, a year; undefined while the interest paid is not given. */
+const netAgain = (l: EligInput['applicants'][number]['incomes'][number]) => (ok(l.amount) && ok(l.paid) && l.paid >= 0 ? (l.amount > l.paid ? l.amount - l.paid : 0) : undefined);
 function itrTaxAgain(a: EligInput['applicants'][number], part: number, tax = a.itr?.tax, total = a.itr?.total, others = true): number | undefined {
   if (!(part > 0)) return 0;
   if (!ok(tax) || tax < 0) return undefined;
@@ -102,8 +106,8 @@ function itrTaxAgain(a: EligInput['applicants'][number], part: number, tax = a.i
   if (others) {
     sum = 0;
     for (const x of a.incomes) {
-      if (x.all3 !== true || !ok(x.amount) || x.amount <= 0 || !ITR.kinds.includes(x.kind) || ITR.untaxed.includes(x.kind)) continue;
-      sum += PROFIT.kinds.includes(x.kind) ? x.amount : incomeRule(x.kind).period === 'month' ? x.amount * 12 : x.amount;
+      if (!tickedAgain(x) || !ok(x.amount) || x.amount <= 0 || !ITR.kinds.includes(x.kind) || ITR.untaxed.includes(x.kind)) continue;
+      sum += x.kind === 'interest' ? netAgain(x) ?? 0 : PROFIT.kinds.includes(x.kind) ? x.amount : incomeRule(x.kind).period === 'month' ? x.amount * 12 : x.amount;
     }
     if (sum < part) sum = part;
   }
@@ -140,10 +144,13 @@ function again(i: EligInput): Again {
       if (!ok(l.amount) || l.amount <= 0 || l.kind === 'lease' || l.kind === 'addback') continue;
       if (l.kind === 'future' && i.letting !== undefined) continue;
       const r = incomeRule(l.kind);
-      const to = lastOf(a, r.exit === 'retire' ? a.retireAge : EXIT.self.age);
+      // ELIG10: a salary, its variable pay and bonus to the retirement age; any other stream to the age it lasts to, never
+      // past 75, and 75 when blank.
+      const to = lastOf(a, r.exit === 'retire' ? a.retireAge : ok(l.exitAge) && l.exitAge > 0 && l.exitAge < EXIT.self.age ? l.exitAge : EXIT.self.age);
       let year = 0, from = 1;
-      // ELIG6c: an income from the last ITR counts only when it came in each of the last three years.
-      if (ITR.kinds.includes(l.kind) && l.all3 !== true) continue;
+      // ELIG10 (ELIG6c before it): only a stream ticked verifiable and continuous counts; continuous stands for the three years.
+      if (!tickedAgain(l)) continue;
+      if (l.kind === 'interest' && netAgain(l) === undefined) continue;
       if (l.kind === 'salary') {
         // A salary a year: the gross less the deductions, with the variable pay, twelve times; the bonus once.
         if (ok(l.deductions) && l.deductions >= 0) {
@@ -154,21 +161,25 @@ function again(i: EligInput): Again {
       } else if (PROFIT.kinds.includes(l.kind)) {
         const tax = itrTaxAgain(a, l.amount);
         if (tax !== undefined) {
-          const latest = l.amount + (ok(l.depreciation) && l.depreciation >= 0 ? l.depreciation : 0) - tax;
+          // Section 44AD: depreciation deemed allowed in the income, so none added.
+          const sec44AD = l.kind === 'presumptive';
+          const latest = l.amount + (!sec44AD && ok(l.depreciation) && l.depreciation >= 0 ? l.depreciation : 0) - tax;
           const q = l.prior;
           let use = latest;
           const qTax = l.hasPrior && q && ok(q.profit) && ok(q.tax) && q.tax >= 0 ? itrTaxAgain(a, q.profit > 0 ? q.profit : 0, q.tax, q.total, false) : undefined;
           if (l.hasPrior && q && ok(q.profit) && qTax !== undefined) {
-            const before = q.profit + (ok(q.depreciation) && q.depreciation >= 0 ? q.depreciation : 0) - qTax;
+            const before = q.profit + (!sec44AD && ok(q.depreciation) && q.depreciation >= 0 ? q.depreciation : 0) - qTax;
             // Rahul's rule: risen, the two years' mean; fallen, the latest alone.
             use = l.amount >= q.profit ? (latest + before) / 2 : latest;
           }
           year = Math.max(0, use) * pct;
-          profitYear[w] += year;
+          // Interest is added back only to a profit struck after it, never to one under section 44AD.
+          if (!sec44AD) profitYear[w] += year;
         }
       } else {
-        const a12 = r.period === 'month' ? l.amount * 12 : l.amount;
-        if (r.counts === 'full' && ITR.kinds.includes(l.kind)) {
+        const a12 = l.kind === 'interest' ? (netAgain(l) as number) : r.period === 'month' ? l.amount * 12 : l.amount;
+        if (l.kind === 'variable') year = ((a12 * SALARY.variablePct) / 100) * pct;
+        else if (r.counts === 'full' && ITR.kinds.includes(l.kind)) {
           const tax = ITR.untaxed.includes(l.kind) ? 0 : itrTaxAgain(a, a12);
           if (tax !== undefined) year = Math.max(0, a12 - tax) * pct;
         } else if (r.counts === 'full') year = a12 * pct;
@@ -212,7 +223,7 @@ function again(i: EligInput): Again {
       const left = l.ends ? apart(i.today, l.ends) : undefined;
       if (left === undefined || left > 0) running.push({ emi: l.emi * part, until: left });
       const who = many ? l.who : 1, a = ok(who) ? i.applicants[who - 1] : undefined;
-      const books = a && (a.profile === 'business' || a.profile === 'professional' || a.incomes.some((x) => PROFIT.kinds.includes(x.kind)));
+      const books = a && (a.profile === 'business' || a.profile === 'professional' || a.incomes.some((x) => PROFIT.kinds.includes(x.kind) && x.kind !== 'presumptive'));
       if (!a || !books || !l.inBooks || fyEnd === undefined) return;
       const x = interestAgain(l, i.today, fyEnd);
       interest[k] = x;

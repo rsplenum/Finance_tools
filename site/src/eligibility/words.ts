@@ -31,6 +31,8 @@ export const MISSING: Record<Missing, string> = {
   depreciation: 'The last FY’s depreciation (0 if none)',
   itr: 'The tax in the last ITR, and its gross total income',
   all3: 'Whether each income from the ITR came in each of the last three FYs',
+  ticks: 'For each income: is it verifiable, and is it continuous',
+  interestPaid: 'The interest paid on money borrowed a year (0 if none)',
   prior: 'The FY before’s profit, depreciation, and the tax and gross total income in its ITR',
   taxes: 'The municipal taxes on a property let out (0 if none)',
   running: 'Whether any loan is running',
@@ -298,6 +300,8 @@ export function lineWhy(l: CountedLine, books?: number): string {
     : l.out === 'notHome' ? 'Does not count: you do not own the home you live in.' : l.out === 'build' ? 'Give the month of possession for it to count.'
     : l.out === 'deductions' ? 'Give the deductions from the salary for it to count.' : l.out === 'itr' ? 'Give the tax in the last ITR for it to count.' : l.out === 'all3' ? 'Say whether it came in each of the last three years for it to count.'
     : l.out === 'not3' ? 'Does not count: not in each of the last three years.'
+    : l.out === 'ticks' ? 'Say whether it is verifiable and continuous for it to count.' : l.out === 'unticked' ? 'Does not count: not ticked both verifiable and continuous.'
+    : l.out === 'interestPaid' ? 'Give the interest paid on money borrowed for it to count.'
     : l.out === 'profit' ? 'Counts nothing: the profit it is added back to counts nothing.' : l.out === 'retire' ? 'Give the retirement age for it to count.'
     : l.out === 'commute' ? 'Say whether part of it will be commuted for it to count.' : l.pension ? pensionWords(l.pension, l.restored?.from) : l.rent ? rentWords(l.rent) : l.itr ? itrWords(l.itr, l.why) : l.profit ? profitWords(l.profit, l.why, books) : `${l.why}.`;
   const when = l.counted > 0 ? (l.to !== undefined ? ` Months ${l.from} to ${l.to}${l.exitAge ? `, to age ${l.exitAge}` : ''}.` : l.from > 1 ? ` From month ${l.from}, after possession.` : '') : '';
