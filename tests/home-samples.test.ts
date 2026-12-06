@@ -93,7 +93,9 @@ describe('the sample papers', () => {
     const L = 25_00_000, r = 0.105 / 12, g = (1 + r) ** 78, emi = (L * r * g) / (g - 1);
     expect([(L * r).toFixed(2), emi.toFixed(4), Math.ceil(emi)]).toEqual(['21875.00', '44358.1022', 44359]);
     const all = (await read('schedule')).join('\n');
-    expect(all).toContain('₹44,359 a month for 77 months, then ₹44,255');
+    // Page 1 (UX-19.3): each run of instalments a row, the 78th settling the rupees.
+    expect(all).toMatch(/^1 to 77 77 44,359$/m);
+    expect(all).toMatch(/^78 1 44,255$/m);
     expect(all).toMatch(/^1 Holiday 25,00,000 21,875 0 21,875 25,00,000$/m);
     // The interest over the loan from what is paid: the holiday's 6 × 21,875, then 77 × 44,359 + 44,255 less the loan.
     const interest = 6 * 21_875 + 77 * 44_359 + 44_255 - L;

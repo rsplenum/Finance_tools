@@ -25,6 +25,17 @@ Every point of every review, one line each, so none is lost and none need be sai
 
 ## Every tool
 
+**UX-19 (06-12-2026), Rahul in chat with five phone screenshots: six points, in two sessions, no row (Rahul: "Don't create a row for this. Do all of this in 2 sessions only").**
+
+| # | Point | Answered | Skill |
+|---|---|---|---|
+| UX-19.1 | Eligibility, "the tenure you want. Must suggest maximum if nothing entered" | Done, session 1: the engine works the longest tenure (`longest` in `engine/eligibility.ts`: the loan's most years against the exit age); the question's hint and its skip say it; a blank pension tenure takes it, no longer asked as missing (`tests/eligibility.test.ts`, 150 months by hand) | smooth-flow |
+| UX-19.2 | Schedule, tiered: ask the most surplus each tier can give to the EMI; set every tier, or the first, or the last, the rest worked out; "the second tier, third tier, fourth tier EMI should show. It was nowhere to be seen" | Part, session 1: every run of instalments, each tier's amount, is now a row on the paper's page 1. **Open, session 2**: the surplus per tier, the three ways to set them (the worked tiers taking the same share of their surplus), each tier's EMI beside its row on the page | loan-cash-model, smooth-flow |
+| UX-19.3 | "On the PDF, remove those bars. We don't need them on the PDF for repayment schedule"; then "I meant no bars in the repayment schedule only … The first page should have all the information in an intuitive and effective manner" | Done, session 1: the schedule tool's paper has no bars; page 1 is the whole answer (the instalment, the interest, paid in all, when it ends; each run of instalments; the loan against its interest drawn once; the facts), the tables from page 2. The DSCR's and project report's schedule pictures stay, as Rahul said "only" | show-dont-tell, lender-documents |
+| UX-19.4 | "The font used on the DSCR verdict … replicate that only the font styling to all the modules … somewhere I have seen the headings have smaller font sizes than the subheadings" | **Open, session 2**: the DSCR answer's headline style onto every tool's verdict (project report, eligibility, schedule, CMA, estimate, projections); a sweep for a heading smaller than the line under it | show-dont-tell |
+| UX-19.5 | DSCR page: "the most verbose of text hidden under text … first principles … pictures and graphics and text, judicious use … reducing cognitive load"; "show me a couple of demos" | **Open, session 2**: two demos to choose from first, then the chosen one built | show-dont-tell, brief-first |
+| UX-19.6 | Seen on the screenshot, not said: the DSCR chart's group word ("Pro forma: the books …") ran into "Projected" | Done, session 1: the group label shows its short word across its own years only (`spanOf` in `site/src/worked/answer/parts.tsx`, `.ans-group` in `global.css`); the site check fails two group words that touch | show-dont-tell |
+
 **UX-18 (06-12-2026), Rahul in chat with a phone recording: two points, fixed in place, no rows (Rahul: "Fix these two only. Don't create rows for them").**
 
 | # | Point | Answered | Skill |

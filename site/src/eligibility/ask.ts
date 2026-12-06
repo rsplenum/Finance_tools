@@ -229,8 +229,15 @@ export function D(q: Question, I: EligInput, today: string): Def {
     }
     case 'plot': return money('The plot’s price', 'Plot’s price', () => I.asset?.plot, (v) => { I.asset = { ...I.asset, plot: v as number }; });
     case 'margin': return num('The margin you pay yourselves', 'Your margin', () => I.asset?.marginPct, (v) => { I.asset = { ...I.asset, marginPct: v as number }; }, '%', 'The share of the cost you pay; the lender lends the rest');
-    case 'years': if (I.loan === 'pension') return num('The tenure you want', 'Tenure', () => I.years, (v) => { I.years = v as number; }, 'years', 'Never past the age the loan must end by');
-      return { ...num('The tenure you want', 'Tenure', () => I.years, (v) => { I.years = v as number; }, 'years'), skip: 'The longest allowed' };
+    // Rahul, 06-12-2026: "must suggest maximum if nothing entered": the longest the engine allows, named, and taken when skipped.
+    case 'years': {
+      const m = checkedEligibility({ ...I, years: undefined, repay: undefined }).longest;
+      const most = m ? `${Math.floor(m / 12)} years${m % 12 ? ` ${m % 12} month${m % 12 === 1 ? '' : 's'}` : ''}` : undefined;
+      const by = I.loan === 'pension' ? ', to the age the loan must end by' : '';
+      return { ...num('The tenure you want', 'Tenure', () => I.years, (v) => { I.years = v as number; }, 'years',
+        most ? `The longest: ${most}${by}. Leave it blank to take it` : I.loan === 'pension' ? 'Never past the age the loan must end by' : undefined),
+        skip: most ? `The longest, ${most}` : 'The longest allowed' };
+    }
     // The pension loan (D-POL-55): the guaranteed pension only, the age the loan must end by, and the take-home.
     case 'pension': return money('Your pension before tax', 'Pension', () => lineOf(I, q).amount,
       (v) => { const l = lineOf(I, q); l.amount = v as number; l.pensionBy = 'pension'; }, 'a month', 'The guaranteed pension credited; no other income counts');

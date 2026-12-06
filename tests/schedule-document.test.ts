@@ -20,6 +20,11 @@ describe('the repayment schedule paper', () => {
     expect(text).toMatch(/^12 \| 12 \| 87,967 \| 880 \| 87,967 \| 88,847 \| 0$/m);
     expect(text).not.toMatch(/^Month \d/m);
     expect(text).toContain('Every month');
+    // Page 1 (Rahul, 06-12-2026): each run of equal instalments on its own row, the last one settling the rupees.
+    const first = scheduleDoc(a, '2026-11-26')!.parts[0].blocks;
+    expect(first.some((b) => b.kind === 'chart')).toBe(false);
+    expect(text).toMatch(/^1 to 11 \| 11 \| 88,849$/m);
+    expect(text).toMatch(/^12 \| 1 \| 88,847$/m);
   });
   it('lays every fact of the loan on the paper, none run off the page (FILM6, 27-11-2026)', () => {
     const a = answerOf({ ...facts, tenure: '18', holiday: '6', holidayInterest: 'added', kind: 'equal-principal' });
