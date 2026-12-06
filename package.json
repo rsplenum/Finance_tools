@@ -33,7 +33,8 @@
     "load": "node scripts/load-measure.mjs",
     "look": "node scripts/look-report.mjs",
     "walk": "node scripts/walk.mjs",
-    "journeys": "node scripts/journeys.mjs"
+    "journeys": "node scripts/journeys.mjs",
+    "test:docs": "vitest run tests/no-bank-name.test.ts tests/map.test.ts tests/docs-only.test.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.133.0",

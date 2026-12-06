@@ -11,9 +11,48 @@ concurrency:
 # building the site itself (13 s, less than waiting for a build job and its artifact); the last job, `check`, is the one
 # status branch protection and the merge rule read: green only when every part passed and the parts together opened
 # every built page exactly once.
+# D-TECH-138 (Rahul, 06-12-2026): a pull request that changes only notes (scripts/docs-only.mjs) skips the tests and the site
+# check and runs the docs' own checks instead, in about a minute; `check` still turns green or red. Every push to main
+# runs everything, and docs-sweep.yml runs the docs' checks on main once a day.
 jobs:
+  scope:
+    name: what changed
+    runs-on: ubuntu-24.04
+    permissions: { contents: read, pull-requests: read }
+    outputs:
+      docs_only: ${{ steps.scope.outputs.docs_only }}
+    steps:
+      - uses: actions/checkout@v5
+        with: { sparse-checkout: scripts, sparse-checkout-cone-mode: true }
+      - id: scope
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          if [ "${{ github.event_name }}" = pull_request ]; then
+            gh api --paginate "repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/files?per_page=100" --jq '.[].filename' > changed.txt
+            node scripts/docs-only.mjs < changed.txt | tee -a "$GITHUB_OUTPUT"
+          else
+            echo docs_only=false | tee -a "$GITHUB_OUTPUT"
+          fi
+
+  docs:
+    name: docs only (privacy sweep, ids, maps)
+    needs: scope
+    if: needs.scope.outputs.docs_only == 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version-file: .node-version, cache: npm }
+      - run: npm ci
+      - run: node scripts/doc-ids.mjs
+      - run: npm run test:docs
+      - run: npm run rules-doc -- --check
+      - run: npm run twins -- --check
+
   tests:
     name: tests, types, maps, build
+    needs: scope
+    if: needs.scope.outputs.docs_only != 'true'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
@@ -31,6 +70,8 @@ jobs:
 
   site:
     name: site check ${{ matrix.part }}
+    needs: scope
+    if: needs.scope.outputs.docs_only != 'true'
     runs-on: ubuntu-24.04
     strategy:
       # Every part runs to its end, so one run names every page that fails.
@@ -65,31 +106,35 @@ jobs:
           retention-days: 3
 
   check:
-    needs: [tests, site]
+    needs: [scope, docs, tests, site]
     # Runs whatever the parts did, so a part that failed, was cancelled or was skipped turns this red, never skipped.
     if: always()
     runs-on: ubuntu-24.04
     steps:
       - name: every part passed
         run: |
-          echo "tests: ${{ needs.tests.result }}; site check parts: ${{ needs.site.result }}"
-          test "${{ needs.tests.result }}" = success && test "${{ needs.site.result }}" = success
+          echo "docs only: ${{ needs.scope.outputs.docs_only }}; docs: ${{ needs.docs.result }}; tests: ${{ needs.tests.result }}; site check parts: ${{ needs.site.result }}"
+          if [ "${{ needs.scope.outputs.docs_only }}" = true ]; then
+            test "${{ needs.docs.result }}" = success
+          else
+            test "${{ needs.tests.result }}" = success && test "${{ needs.site.result }}" = success
+          fi
       # KEEP1: the steps below run after a red part too, so the pages that passed are kept for the fix's run.
       - uses: actions/checkout@v5
-        if: always()
+        if: always() && needs.scope.outputs.docs_only != 'true'
         with: { sparse-checkout: scripts, sparse-checkout-cone-mode: true }
       - uses: actions/setup-node@v5
-        if: always()
+        if: always() && needs.scope.outputs.docs_only != 'true'
         with: { node-version-file: .node-version }
       - uses: actions/download-artifact@v5
-        if: always()
+        if: always() && needs.scope.outputs.docs_only != 'true'
         with:
           pattern: site-check-part-*
           path: site-check-parts
           merge-multiple: true
       # A re-run part writes its own file (-a<attempt>) beside the earlier attempt's: the latest of each part counts.
       - name: the parts together opened every built page once
-        if: always()
+        if: always() && needs.scope.outputs.docs_only != 'true'
         run: node scripts/site-pages.mjs --shards-cover site-check-parts --memory site-pass.json
       # KEEP1: the pages that passed, for the next run of this branch (and of every branch, from main); saved red or green.
       - uses: actions/cache/save@v4

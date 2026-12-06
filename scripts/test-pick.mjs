@@ -26,6 +26,7 @@ export const READERS = {
   'scripts/twins.mjs': ANY, // figureQuotes sweeps the repo for every quote of a figure (map.test.ts)
   'scripts/figures.mjs': (f) => f === 'docs/twins.json',
   'tests/map.test.ts': (f) => f === 'docs/twins.json', // MAP_TAKE writes the map back
+  'scripts/docs-only.mjs': () => false, // reads the changed paths from stdin, never a file (D-TECH-138)
   'tests/drafts.test.ts': (f) => f === 'tests/fixtures/drafts.json',
   'tests/eligibility-twin.test.ts': (f) => f === 'tests/eligibility-twin.ts',
   'tests/report-compose.test.ts': (f) => f === 'engine/report-compose.ts',
