@@ -11,5 +11,5 @@ Every row left and every question that waits on Rahul are in `docs/TODO.md`, in 
 
 ## End of every session
 1. `docs/TODO.md`: tick off the row, add any new row or question for Rahul; this file's state line. A trap into `docs/GOTCHAS.md`, a lesson into its skill (the `lessons` skill), Rahul's own decision into `docs/DECISIONS.md`.
-2. One `npm run ship -- "<message>"`: quick checks, commit, push. It leaves the site check to CI, which keeps the pages that passed (KEEP1). Then the draft PR, ready when CI is green; Rahul says "merge".
-3. Tell Rahul in a few plain lines what he can open, and the next row.
+2. One `npm run ship -- "<message>"`: quick checks, commit, push. It leaves the site check to CI, which keeps the pages that passed (KEEP1). Then the draft PR; when CI is green with no conflict, mark it ready and merge it (D-TECH-137).
+3. Tell Rahul in a few plain lines what is live, then start the next row in a fresh session (`docs/LANES.md` step 8) and stop.
