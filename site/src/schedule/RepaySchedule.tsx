@@ -2,7 +2,8 @@
  * The repayment schedule (REPAY1, D-BIZ-32): any loan, any way of repaying it, month by month. The default path asks
  * eight facts (CLAUDE.md 17): the loan, the rate, the whole tenure with the holiday inside it, the holiday, whether its
  * interest is paid or added (asked only with a holiday), how often, how it is repaid and the month drawn (optional).
- * Each way of repaying asks its own one fact under it; prepayments, rate changes and the rest sit in More options.
+ * Each way of repaying asks its own one fact under it; lump sums (bullet payments) can be added to any of them (UX-21.3);
+ * rate changes and the rest sit in More options.
  * Nothing shows before it is true: until the facts are in, a count and chips of what is left. Figures: the engine's
  * (engine/schedule.ts), each worked a second time (engine/schedule-check.ts) and withheld if the two disagree.
  */
@@ -13,7 +14,8 @@ import { AnswerBar, BUTTON, Choice, HINT, LABEL, MoreOptions, SelectField, Start
 import { parseAmount } from '../../../engine/parse';
 import { inr } from '../../../engine/util';
 import { isSchedule, repaymentSchedule, KINDS, TIER_SETS, TIERS_MOST, tierTyped, type Kind, type Need, type Plan } from '../../../engine/schedule';
-import { answerOf, blank, EVERY_OPTIONS, holdTier, KIND_WORDS, monthsOf, needWords, PRESET_WORDS, presetFacts, surplusesIn, TIER_SET_WORDS, tierDrawingOf, type Answer, type Facts, type Pair, type Preset, type TierPair } from './model';
+import { Sheet } from '../worked/Sheet';
+import { amountTyped, answerOf, blank, EVERY_OPTIONS, KIND_WORDS, shown, slideTier, monthsOf, needWords, PRESET_WORDS, presetFacts, surplusesIn, TIER_SET_WORDS, tierDrawingOf, type Answer, type Facts, type Pair, type Preset, type TierPair } from './model';
 import { Asked } from '../worked/answer/parts';
 import { TierBlocks } from '../worked/TierBlocks';
 import { Outline } from '../worked/Outline';
@@ -83,35 +85,44 @@ function TierSlider({ k, max, value, onPick }: { k: number; max: number; value: 
  * The tiers (UX-19.2): whose EMI is set, then each tier's instalments, its surplus (the most it can give to the EMI) and
  * its EMI, typed where it is set, else the engine's worked figure once there is one.
  */
-function Tiers({ f, put, a }: { f: Facts; put: (p: Partial<Facts>) => void; a: ReturnType<typeof answerOf> }) {
-  const set = f.tierSet || undefined, rows = f.tiers, n = rows.length;
-  const [aim, setAim] = useState<Preset | undefined>(), [note, setNote] = useState('');
-  const putRow = (k: number, p: Partial<TierPair>) => { setAim(undefined); put({ tiers: rows.map((r, j) => (j === k ? { ...r, ...p } : r)) }); };
+function Tiers({ f, put, a, onLoan }: { f: Facts; put: (p: Partial<Facts>) => void; a: ReturnType<typeof answerOf>; onLoan: () => void }) {
+  const set = f.tierSet || undefined, rows = f.tiers, n = rows.length, aim = f.aim || undefined;
+  const [note, setNote] = useState('');
+  const putRow = (k: number, p: Partial<TierPair>) => put({ aim: '', tiers: rows.map((r, j) => (j === k ? { ...r, ...p } : r)) });
   const ok = !('needs' in a) && !a.blocked.length ? a : undefined, worked = ok?.tiers?.rows;
-  const ready = surplusesIn(f);
+  const ready = surplusesIn(f), emis = rows.map((_, k) => ok?.s.tiers?.[k]?.instalment);
+  // Every preset stays on offer whichever way the EMIs are set (UX-21.2); one that cannot work yet says what it needs and
+  // takes the reader to it, never greyed out.
   const pick = (x: Preset) => {
+    if (!ready) {
+      const k = rows.findIndex((r) => !(r.count.trim() && (r.surplus ?? '').trim()));
+      setNote('Type each tier’s instalments and surplus first: the surplus sets the EMIs.');
+      document.getElementById(`fld-tier-${Math.max(0, k)}-${rows[Math.max(0, k)]?.count.trim() ? 'surplus' : 'count'}`)?.focus();
+      return;
+    }
+    if (x !== 'largest' && !f.amount.trim()) { setNote(`${PRESET_WORDS[x].label} needs the loan amount; left empty, the tiers are set for the largest loan.`); document.getElementById('fld-amount')?.focus(); return; }
     const p = presetFacts(f, x);
     if (!p) { setNote(`${PRESET_WORDS[x].label}: not possible for this loan; the surpluses cannot repay it.`); return; }
-    setNote(''); setAim(x); put(p);
+    setNote(''); put(p);
   };
   return <fieldset class="mt-6 min-w-0"><legend class={LABEL}>The tiers</legend>
-    <Choice name="fld-tierSet" legend="Set the EMI of" value={set} onChange={(v) => { setAim(undefined); put({ tierSet: v }); }}
+    <Choice name="fld-tierSet" legend="Set the EMI of" value={set} onChange={(v) => put({ aim: '', tierSet: v })}
       options={TIER_SETS.map((v) => ({ value: v, label: TIER_SET_WORDS[v], hint: TIER_SET_HINTS[v] }))} />
     <div data-testid="tier-presets" class="mt-5" role="group" aria-labelledby="tier-presets-h">
       <p id="tier-presets-h" class="text-sm font-medium text-ink">Or let the surplus set them, for</p>
       <div class="mt-2 grid gap-2 sm:grid-cols-3">
         {PRESETS.map((x) => {
-          const off = !ready || (x !== 'largest' && !f.amount.trim());
-          return <button key={x} type="button" data-testid={`preset-${x}`} disabled={off} aria-pressed={aim === x} onClick={() => pick(x)}
-            class={`min-h-11 rounded-card border px-3 py-2 text-left text-sm disabled:opacity-50 ${aim === x ? 'border-ink bg-ink/6' : 'border-edge hover:border-ink'}`}>
+          return <button key={x} type="button" data-testid={`preset-${x}`} aria-pressed={aim === x} onClick={() => pick(x)}
+            class={`min-h-11 rounded-card border px-3 py-2 text-left text-sm ${aim === x ? 'border-ink bg-ink/6' : 'border-edge hover:border-ink'}`}>
             <span class="block font-medium text-ink">{PRESET_WORDS[x].label}</span>
             <span class={`block ${HINT}`}>{PRESET_WORDS[x].hint}</span></button>;
         })}
       </div>
-      <p class={`${HINT} mt-2`}>{!ready ? 'Type every tier’s instalments and surplus first.' : !f.amount.trim() ? 'The lowest first EMI and the least interest need the loan amount.' : 'Each tier’s EMI can then be moved on its slider.'}</p>
+      <p class={`${HINT} mt-2`}>{!ready ? 'Each needs every tier’s instalments and surplus.' : 'Then move any tier’s EMI on its slider: the loan follows. Type a loan amount and the EMIs follow.'}</p>
       {note && <p data-testid="preset-note" class="mt-2 text-sm text-bad">{note}</p>}
     </div>
     <p class={`${HINT} mt-4`}>Surplus: the most the tier’s income leaves for the EMI.{set === 'every' ? ' Optional here.' : ''}</p>
+    {ok && <LiveStrip a={ok} onLoan={onLoan} />}
     {rows.map((r, k) => {
       const own = set === 'own', typed = own ? true : set ? tierTyped(set, k, n) : k < n - 1, w = worked?.[k];
       const surplus = (r.surplus ?? '').trim() ? parseAmount(r.surplus as string) : undefined;
@@ -128,7 +139,7 @@ function Tiers({ f, put, a }: { f: Facts; put: (p: Partial<Facts>) => void; a: R
               <p data-testid={`tier-${k}-worked`} class="mt-1 flex min-h-11 items-center text-ink">{w ? <span class="tabular-nums">{w.emi}</span> : <span class="text-ink-muted">Worked out</span>}</p>
               {w && <p class={HINT}>Worked out</p>}</div>}
         </div>
-        {surplus !== undefined && Number.isFinite(surplus) && surplus > 0 && <TierSlider k={k} max={surplus} value={now} onPick={(v) => { setAim(undefined); put(holdTier(f, k, v)); }} />}
+        {surplus !== undefined && Number.isFinite(surplus) && surplus > 0 && <TierSlider k={k} max={surplus} value={now} onPick={(v) => put(slideTier(f, k, v, emis))} />}
       </div>;
     })}
     <div class="mt-4 flex gap-4">
@@ -136,6 +147,52 @@ function Tiers({ f, put, a }: { f: Facts; put: (p: Partial<Facts>) => void; a: R
       {n > 2 && <button type="button" class={BUTTON} onClick={() => put({ tiers: rows.slice(0, -1) })}>Remove the last</button>}
     </div>
   </fieldset>;
+}
+
+/**
+ * The tiers' answer beside the sliders (Rahul, UX-21.6: "there should not be any going/scrolling up & down to change thing
+ * & see the answer"): held under the page's header while the tiers are worked, the loan (a tap changes it in place), the
+ * most the surplus repays and the interest against an EMI. Every figure the engine's; the bar only draws two of them.
+ */
+function LiveStrip({ a, onLoan }: { a: Answer; onLoan: () => void }) {
+  const exact = Boolean(a.plan.exact), loan = a.plan.amount as number, most = a.most;
+  return <div data-testid="tier-live" class="sticky top-18 z-10 -mx-4 mt-4 bg-canvas px-4 pt-3 pb-1 sm:mx-0 sm:px-0">
+    <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+      <span class="text-sm text-ink-muted">The loan</span>
+      <button type="button" data-testid="tier-live-loan" onClick={onLoan} class="min-h-11 text-2xl font-semibold tabular-nums text-ink underline decoration-edge decoration-2 underline-offset-4 hover:decoration-ink">{shown(loan, exact)}</button>
+      {most !== undefined && <span class="text-base text-ink">of <span class="font-semibold tabular-nums">{shown(most, exact)}</span> at most</span>}
+    </div>
+    {most !== undefined && <Bar part={loan} whole={most} />}
+    {a.vsEmi && <p class="mt-2 text-base text-ink">Interest <span class="font-semibold tabular-nums">{shown(a.s.interest, exact)}</span>{vsShort(a)}</p>}
+  </div>;
+}
+/** "· ₹x less than an EMI" from the engine's difference, or nothing. */
+const vsShort = (a: Answer) => { const e = a.s.interest - (a.vsEmi?.interest ?? a.s.interest); return Math.abs(e) < 0.5 ? ', the same as an EMI' : `, ${shown(Math.abs(e), Boolean(a.plan.exact))} ${e < 0 ? 'less' : 'more'} than an EMI`; };
+/** A part of a whole as a bar: drawn only, the figures said beside it. */
+function Bar({ part, whole, tone = 'bg-ink' }: { part: number; whole: number; tone?: string }) {
+  const w = whole > 0 ? Math.max(0, Math.min(100, (part / whole) * 100)) : 0;
+  return <div aria-hidden="true" class="mt-2 h-2 w-full overflow-hidden rounded-full bg-ink/8"><div class={`h-full rounded-full ${tone}`} style={{ width: `${w}%` }} /></div>;
+}
+/**
+ * Under the answer's figure (Rahul, UX-21.5, 21.7, 21.8: "it is not a footnote, rather it is important information"): the
+ * loan against the most the surplus repays, and the interest against an EMI on the same loan, each as two bars to one
+ * scale with its figures, said in the answer's own size.
+ */
+function Against({ a }: { a: Answer }) {
+  const exact = Boolean(a.plan.exact), loan = a.plan.amount as number, most = a.most, emi = a.vsEmi?.interest;
+  const rows = (xs: [string, number, string][]) => { const top = Math.max(...xs.map((x) => x[1])); return xs.map(([t, v, tone]) => <div key={t} class="mt-3">
+    <div class="flex items-baseline justify-between gap-3 text-base"><span class="text-ink">{t}</span><span class="font-semibold tabular-nums text-ink">{shown(v, exact)}</span></div>
+    <Bar part={v} whole={top} tone={tone} /></div>); };
+  return <>
+    {a.largest !== undefined && <p data-testid="schedule-largest-why" class="mt-3 text-lg text-ink">The loan amount is left empty, so the tiers are set for the largest loan their surplus repays.</p>}
+    {most !== undefined && a.largest === undefined && <div data-testid="schedule-most" class="mt-5">
+      {rows([['This loan', loan, 'bg-ink'], ['The most the surplus repays', most, 'bg-marigold']])}</div>}
+    {a.vsEmi && <div class="mt-5">
+      <p data-testid="schedule-vs-emi" class="text-lg font-medium text-ink">{a.vsEmi.text}</p>
+      {emi !== undefined && rows([[`Interest, ${KIND_WORDS[a.kind].label.toLowerCase()}`, a.s.interest, 'bg-ink'], ['Interest, an EMI', emi, 'bg-ink-muted']])}
+    </div>}
+    {a.saves && <p data-testid="schedule-saves" class="mt-4 text-lg font-medium text-ink">{a.saves}</p>}
+  </>;
 }
 
 /** Each tier's EMI on the page (UX-19.2, UX-19.7): the verdict, the tiers drawn to scale, each tier's row, what the surplus cannot repay. */
@@ -166,6 +223,7 @@ export function RepaySchedule() {
   const c = useStart('schedule', f, setF, blank);
   const put = (p: Partial<Facts>) => setF((x) => ({ ...x, ...p }));
   const a = useMemo(() => answerOf(f), [f]);
+  const [loanSheet, setLoanSheet] = useState(false);
   const holiday = monthsOf(f.holiday) ?? 0, kind = f.kind || undefined;
   const principalKind = kind && ['equal-principal', 'staggered', 'bullet', 'negotiated'].includes(kind);
 
@@ -173,8 +231,8 @@ export function RepaySchedule() {
     <StartLine c={c} />
     <div class="mt-6 grid gap-x-12 lg:grid-cols-[minmax(0,32rem)_minmax(0,1fr)]">
       <form onSubmit={(e) => e.preventDefault()} class="min-w-0">
-        <TextField id="fld-amount" label={kind === 'tiered' ? 'Loan amount (optional)' : 'Loan amount'} value={f.amount} onCommit={(t) => put({ amount: t })} inputMode="decimal" unit="₹" said={say(f.amount)}
-          hint={kind === 'tiered' ? 'Like 25 L. Leave it empty and each tier’s surplus sizes the largest loan it repays.' : 'Like 25 L or 1.2 Cr.'} />
+        <TextField id="fld-amount" label={kind === 'tiered' ? 'Loan amount (optional)' : 'Loan amount'} value={f.amount} onCommit={(t) => put(amountTyped(f, t))} inputMode="decimal" unit="₹" said={say(f.amount)}
+          hint={kind === 'tiered' ? 'Like 25 L. Leave it empty and the tiers are set for the largest loan their surplus repays.' : 'Like 25 L or 1.2 Cr.'} />
         <div class="mt-6"><TextField id="fld-rate" label="Rate of interest, a year" value={f.rate} onCommit={(t) => put({ rate: t })} inputMode="decimal" unit="%" /></div>
         <div class="mt-6"><TextField id="fld-tenure" label="Whole tenure, the holiday inside it" value={f.tenure} onCommit={(t) => put({ tenure: t })} said={months(f.tenure)} hint="In months, or like 7 years." /></div>
         <div class="mt-6"><TextField id="fld-holiday" label="Holiday before the first instalment" value={f.holiday} onCommit={(t) => put({ holiday: t })} said={months(f.holiday)} hint="Months; 0 for none." inputMode="numeric" /></div>
@@ -186,23 +244,29 @@ export function RepaySchedule() {
         {kind === 'step' && <div class="mt-6"><TextField id="fld-step" label="Step each year" value={f.step} onCommit={(t) => put({ step: t })} inputMode="text" unit="%" hint="Like 10; −5 for a falling instalment." /></div>}
         {kind === 'balloon' && <div class="mt-6"><TextField id="fld-balloon" label="Balloon with the last instalment" value={f.balloon} onCommit={(t) => put({ balloon: t })} inputMode="decimal" unit="₹" said={say(f.balloon)} /></div>}
         {kind === 'staggered' && <div class="mt-6"><TextField id="fld-shares" label="Each year’s share of the loan" value={f.shares} onCommit={(t) => put({ shares: t })} unit="%" hint="In order, adding up to 100: like 10, 20, 30, 40." /></div>}
-        {kind === 'tiered' && <Tiers f={f} put={put} a={a} />}
+        {kind === 'tiered' && <Tiers f={f} put={put} a={a} onLoan={() => setLoanSheet(true)} />}
+        {loanSheet && <Sheet title="The loan amount" testid="loan-sheet" onClose={() => setLoanSheet(false)}>
+          <TextField id="sheet-amount" label="Loan amount" value={f.amount} onCommit={(t) => put(amountTyped(f, t))} inputMode="decimal" unit="₹" said={say(f.amount)}
+            hint="Leave it empty for the largest loan their surplus repays." />
+          <button type="button" class={`${BUTTON} mt-4`} onClick={() => setLoanSheet(false)}>Done</button>
+        </Sheet>}
         {kind === 'negotiated' && <fieldset class="mt-6"><legend class={LABEL}>The agreed principal</legend>
           <Pairs id="run" rows={f.runs} set={(t) => put({ runs: t })} count="Instalments in run" amount="Principal each" last="The last run repays the rest, equally." /></fieldset>}
+        <fieldset data-testid="lumps" class="mt-6 min-w-0"><legend class={LABEL}>Lump sums along the way (bullet payments)</legend>
+          <p class={HINT}>With any way of repaying: a lump paid with an instalment, then a shorter loan or a smaller instalment.</p>
+          {f.prepay.map((x, k) => <div key={k} class="mt-3 grid grid-cols-2 gap-3">
+            <TextField id={`fld-prepay-${k}-at`} label="With instalment" value={x.at} inputMode="numeric" onCommit={(t) => put({ prepay: f.prepay.map((y, j) => (j === k ? { ...y, at: t } : y)) })} />
+            <TextField id={`fld-prepay-${k}-amount`} label="Amount" value={x.amount} inputMode="decimal" unit="₹" said={say(x.amount)} onCommit={(t) => put({ prepay: f.prepay.map((y, j) => (j === k ? { ...y, amount: t } : y)) })} />
+            <div class="col-span-2"><SelectField id={`fld-prepay-${k}-then`} label="Then" value={x.then} onChange={(v) => put({ prepay: f.prepay.map((y, j) => (j === k ? { ...y, then: v as 'sooner' | 'smaller' } : y)) })}
+              options={[{ value: 'sooner', label: 'Keep the instalment, finish sooner' }, { value: 'smaller', label: 'Keep the end, a smaller instalment' }]} /></div>
+          </div>)}
+          <button type="button" class={`${BUTTON} mt-3`} onClick={() => put({ prepay: [...f.prepay, { at: '', amount: '', then: 'sooner' }] })}>Add a lump sum</button>
+        </fieldset>
         <div class="mt-6"><TextField id="fld-start" type="month" label="Month the loan is drawn (optional)" value={f.start} onCommit={(t) => put({ start: t })} hint="Names the months and the financial years; without it, Month 1, Year 1." /></div>
 
-        <MoreOptions what="prepayments, rate changes, figures to the paisa">
+        <MoreOptions what="rate changes, figures to the paisa">
           {principalKind && Number(f.every) > 1 && <label class="mt-2 flex items-start gap-3"><input type="checkbox" class="mt-1 size-5" checked={f.interestMonthly} onChange={(e) => put({ interestMonthly: e.currentTarget.checked })} />
             <span>Interest paid every month, the principal every {EVERY_OPTIONS.find((o) => o.value === f.every)?.label.slice(6).toLowerCase()}</span></label>}
-          <fieldset class="mt-6"><legend class={LABEL}>Part-prepayments</legend>
-            {f.prepay.map((x, k) => <div key={k} class="mt-3 grid grid-cols-2 gap-3">
-              <TextField id={`fld-prepay-${k}-at`} label="With instalment" value={x.at} inputMode="numeric" onCommit={(t) => put({ prepay: f.prepay.map((y, j) => (j === k ? { ...y, at: t } : y)) })} />
-              <TextField id={`fld-prepay-${k}-amount`} label="Amount" value={x.amount} inputMode="decimal" unit="₹" said={say(x.amount)} onCommit={(t) => put({ prepay: f.prepay.map((y, j) => (j === k ? { ...y, amount: t } : y)) })} />
-              <div class="col-span-2"><SelectField id={`fld-prepay-${k}-then`} label="Then" value={x.then} onChange={(v) => put({ prepay: f.prepay.map((y, j) => (j === k ? { ...y, then: v as 'sooner' | 'smaller' } : y)) })}
-                options={[{ value: 'sooner', label: 'Keep the instalment, finish sooner' }, { value: 'smaller', label: 'Keep the end, a smaller instalment' }]} /></div>
-            </div>)}
-            <button type="button" class={`${BUTTON} mt-3`} onClick={() => put({ prepay: [...f.prepay, { at: '', amount: '', then: 'sooner' }] })}>Add a prepayment</button>
-          </fieldset>
           <fieldset class="mt-6"><legend class={LABEL}>Rate changes</legend>
             {f.rates.map((x, k) => <div key={k} class="mt-3 grid grid-cols-2 gap-3">
               <TextField id={`fld-rate-${k}-at`} label="From instalment" value={x.at} inputMode="numeric" onCommit={(t) => put({ rates: f.rates.map((y, j) => (j === k ? { ...y, at: t } : y)) })} />
@@ -225,9 +289,8 @@ export function RepaySchedule() {
           <p data-testid="schedule-blocked" class="rounded-card bg-surface p-4 text-ink">The schedule is withheld: worked a second way, it did not agree ({a.blocked[0]}). Please tell us the figures you typed.</p>
         ) : <>
           <Asked id="schedule-hero" testid="schedule-hero" first q={a.hero.label} word={a.hero.figure} a={a.hero.per} />
-          {a.vsEmi && <p data-testid="schedule-vs-emi" class="mt-3 text-sm text-ink">{a.vsEmi.text}</p>}
-          {a.saves && <p data-testid="schedule-saves" class="mt-2 text-sm text-ink">{a.saves}</p>}
-          {a.notes.map((t) => <p key={t} class="mt-2 text-sm text-ink">{t}</p>)}
+          <Against a={a} />
+          {a.notes.map((t) => <p key={t} class="mt-3 text-base text-ink">{t}</p>)}
           <TierAnswer a={a} />
           <div class={a.vsEmi || a.saves || a.notes.length || a.tiers ? 'mt-6' : ''}><Schedule sch={a.view} /></div>
           <div id="download" class="mt-10">
@@ -244,7 +307,8 @@ export function RepaySchedule() {
 function barText(a: ReturnType<typeof answerOf>): string {
   if ('needs' in a) return `${a.needs.length === 1 ? '1 fact left' : `${a.needs.length} facts left`} for the schedule`;
   if (a.blocked.length) return 'The schedule is withheld: worked a second way, it did not agree.';
-  return `${a.hero.label}: ${a.hero.figure} ${a.hero.per} · interest in all ₹${a.view.interest}`;
+  const most = a.most !== undefined && a.largest === undefined ? ` · the most the surplus repays ${shown(a.most, Boolean(a.plan.exact))}` : '';
+  return `${a.hero.label}: ${a.hero.figure} ${a.hero.per}${most} · interest in all ₹${a.view.interest}${a.vsEmi ? vsShort(a) : ''}`;
 }
 
 function Needs({ needs, plan }: { needs: Need[]; plan: Plan }) {

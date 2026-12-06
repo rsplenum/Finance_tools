@@ -19,6 +19,8 @@ export interface Facts {
   step: string; balloon: string; shares: string; tiers: TierPair[]; runs: Pair[];
   /** Which tiers' EMIs are typed (UX-19.2): every one but the last, the first only or the last only; asked, never assumed. */
   tierSet?: '' | TierSet;
+  /** The preset the tiers were last set for (UX-20.13), kept so a new loan amount works them again for it (UX-21.4). */
+  aim?: '' | Preset;
   interestMonthly: boolean; exact: boolean;
   prepay: { at: string; amount: string; then: 'sooner' | 'smaller' }[];
   rates: { at: string; rate: string }[];
@@ -95,7 +97,7 @@ export const NEED_WORDS: Record<Need, [string, string]> = {
   runsOver: ['Agreed principal no more than the loan', 'fld-run-0-amount'],
   draws: ['Each later draw’s month, inside the holiday, and its share, the shares under 100%', 'fld-holiday'],
   endLump: ['A lump at the end, less than the loan, on an instalment that stays level', 'fld-kind'],
-  prepay: ['Each prepayment’s instalment and amount, before the last instalment', 'fld-prepay-0-at'], rates: ['Each new rate’s instalment and rate', 'fld-rate-0-at'],
+  prepay: ['Each lump sum’s instalment and amount, before the last instalment', 'fld-prepay-0-at'], rates: ['Each new rate’s instalment and rate', 'fld-rate-0-at'],
 };
 
 /** A need's words with the count it asks to meet, when the plan has it: "Tiers whose instalments add up to all 78". */
@@ -140,6 +142,8 @@ export interface Answer {
   tiers?: Tiers;
   /** Tiered with the loan amount left empty: the largest loan the tiers repay (UX-20.13), the engine's. */
   largest?: number;
+  /** Tiered, every surplus typed: the most the surplus repays, every tier at its whole surplus, whatever is set (UX-21.5). */
+  most?: number;
 }
 
 /** A tier as said: its EMI and its surplus as shown, the engine's figures beside them in `n`. */
@@ -205,10 +209,47 @@ export const surplusesIn = (f: Facts) => f.tiers.every((t) => monthsOf(t.count) 
  * loan amount and every EMI left empty. Undefined when the plan cannot be worked for it yet. */
 export function presetFacts(f: Facts, aim: Preset): Partial<Facts> | undefined {
   const clear = f.tiers.map((t) => ({ ...t, amount: '' }));
-  if (aim === 'largest') return { amount: '', tierSet: 'own', tiers: clear };
+  if (aim === 'largest') return { amount: '', aim, tierSet: 'own', tiers: clear };
   const q = tierAim(planOf({ ...f, tierSet: 'own', tiers: clear }), aim);
   if ('needs' in q) return undefined;
-  return { tierSet: 'own', tiers: f.tiers.map((t, i) => ({ ...t, amount: q.tiers?.[i]?.instalment !== undefined ? inr(q.tiers[i].instalment as number) : '' })) };
+  return { aim, tierSet: 'own', tiers: f.tiers.map((t, i) => ({ ...t, amount: q.tiers?.[i]?.instalment !== undefined ? inr(q.tiers[i].instalment as number) : '' })) };
+}
+/** The most the tiers' surplus repays (UX-21.5): every tier at its whole surplus, whatever EMIs are set; the engine's
+ * `tierLargest`, worked a second way (`checkLargest`). Undefined until every tier's surplus and the loan's terms are in. */
+export function mostOf(f: Facts): { amount: number; blocked: string[] } | undefined {
+  if (f.kind !== 'tiered' || !surplusesIn(f)) return undefined;
+  const r = tierLargest(planOf({ ...f, amount: '', tierSet: 'own', tiers: f.tiers.map((t) => ({ ...t, amount: '' })) }));
+  if (!('amount' in r) || !(r.amount > 0)) return undefined;
+  return { amount: r.amount, blocked: checkLargest(r.plan, r.amount, r.pay) };
+}
+/** A figure written back into a box: to the rupee, or to the paisa when the figures are asked exact. */
+const typed = (n: number, exact: boolean) => (exact ? inr(n, Math.abs(n - Math.round(n)) < 0.005 ? 0 : 2) : inr(n));
+/**
+ * A tier's slider moved (Rahul, UX-21.4: "changing the sliders should adjust the loan amount automatically"): tier `k` at
+ * `emi`, every other tier at its EMI as worked now (`now`), and the loan amount becomes the largest those EMIs repay (the
+ * engine's `tierLargest`). One tier is left to be worked out, the last, or the first when the last is moved; for that
+ * loan it comes to its EMI or a rupee under. Without the tiers' EMIs worked yet, the tier is held and the loan stands.
+ */
+export function slideTier(f: Facts, k: number, emi: number, now: (number | undefined)[]): Partial<Facts> {
+  const n = f.tiers.length, j = k === n - 1 ? 0 : n - 1, pay = f.tiers.map((_, i) => (i === k ? emi : now[i]));
+  if (pay.some((x) => !(x !== undefined && x > 0))) return { aim: '', ...holdTier(f, k, emi) };
+  const w = (i: number) => typed(pay[i] as number, f.exact);
+  // The tier left to be worked out pays at most its EMI now: given as its surplus here, for the search only.
+  const r = tierLargest(planOf({ ...f, amount: '', tierSet: 'own', tiers: f.tiers.map((t, i) => ({ ...t, amount: i === j ? '' : w(i), surplus: i === j ? w(i) : t.surplus })) }));
+  if (!('amount' in r) || !(r.amount > 0)) return { aim: '', ...holdTier(f, k, emi) };
+  return { amount: typed(r.amount, f.exact), aim: '', tierSet: 'own', tiers: f.tiers.map((t, i) => ({ ...t, amount: i === j ? '' : w(i) })) };
+}
+/**
+ * The loan amount typed (Rahul, UX-21.4: "entering the loan amount should adjust the EMI in tiers automatically"): on tiers
+ * held by a preset or a slider, the tiers are worked again for it: the preset chosen kept, else each tier's EMI shared by
+ * its surplus; left empty, the tiers go back to the largest loan (UX-21.1). EMIs set by hand (every, first, last) stand.
+ */
+export function amountTyped(f: Facts, t: string): Partial<Facts> {
+  if (f.kind !== 'tiered' || f.tierSet !== 'own' || !surplusesIn(f) || t.trim() === f.amount.trim()) return { amount: t };
+  const clear = f.tiers.map((x) => ({ ...x, amount: '' }));
+  if (!t.trim()) return { amount: '', aim: 'largest', tiers: clear };
+  if (f.aim === 'firstLow' || f.aim === 'leastInterest') { const p = presetFacts({ ...f, amount: t }, f.aim); if (p) return { amount: t, ...p }; }
+  return { amount: t, aim: '', tiers: clear };
 }
 /** Tier `k` held at `emi` (a slider, UX-20.13): the tiers set so far stay set; one at least is left to be worked out
  * (the last, or the first when the last is the one moved). */
@@ -243,7 +284,8 @@ export function answerOf(f: Facts): Answer | { needs: Need[]; plan: Plan } {
   }
   const s = repaymentSchedule(plan);
   if (!isSchedule(s)) return { needs: s.needs, plan };
-  const blocked = [...more, ...checkSchedule(plan, s)], exact = Boolean(plan.exact), kind = plan.kind as Kind, every = EVERY_WORD[plan.every as Every];
+  const m = mostOf(f);
+  const blocked = [...more, ...(m?.blocked ?? []), ...checkSchedule(plan, s)], exact = Boolean(plan.exact), kind = plan.kind as Kind, every = EVERY_WORD[plan.every as Every];
   const st = s.stretches, many = (n: number) => (n === 1 ? `1 ${every}` : `${n} ${every === 'half year' ? 'half years' : `${every}s`}`);
   const instalments = st.length <= 4
     ? st.map((x, i) => `${shown(x.amount, exact)}${i === 0 ? ` a ${every}` : ''}${x.to > x.from || i === 0 ? ` for ${many(x.to - x.from + 1)}` : ''}`).join(', then ')
@@ -255,16 +297,16 @@ export function answerOf(f: Facts): Answer | { needs: Need[]; plan: Plan } {
   if (s.added) notes.push(`The holiday’s interest, ${shown(s.added, exact)}, is added to the loan: the instalments repay ${shown(s.base, exact)}.`);
   if (plan.interestMonthly && !isLevel(kind) && (plan.every as number) > 1) notes.push('Interest is paid every month; the principal falls with each instalment.');
   // Against an EMI and without the prepayments: the engine's differences (engine/schedule.ts `compared`), only said here.
-  const c = compared(plan, s), e = c.emi, changes = plan.prepay?.length || plan.rates?.length ? ', with the same prepayments and rate changes' : '';
+  const c = compared(plan, s), e = c.emi, changes = plan.prepay?.length || plan.rates?.length ? ', with the same lump sums and rate changes' : '';
   const vsEmi = e && {
     interest: e.interest,
     text: Math.abs(e.more) < 0.5 ? `The same interest as an EMI on this loan${changes}.`
       : `${shown(Math.abs(e.more), exact)} ${e.more < 0 ? 'less' : 'more'} interest than an EMI on this loan${changes} (${shown(e.interest, exact)}).`,
   };
   const saves = c.prepaySaves !== undefined && c.prepaySaves >= 0.5
-    ? `The prepayment${(plan.prepay?.length ?? 0) > 1 ? 's save' : ' saves'} ${shown(c.prepaySaves, exact)} of interest.` : undefined;
+    ? `The lump sum${(plan.prepay?.length ?? 0) > 1 ? 's save' : ' saves'} ${shown(c.prepaySaves, exact)} of interest.` : undefined;
   const tiers = kind === 'tiered' ? tiersOf(s, plan, every) : undefined;
-  return { s, plan, every, kind, instalments, hero, ...(largest !== undefined ? { largest } : {}), ...(tiers ? { tiers } : {}), ...(vsEmi ? { vsEmi } : {}), ...(saves ? { saves } : {}), notes, view: viewOf(s, plan, instalments), blocked };
+  return { s, plan, every, kind, instalments, hero, ...(largest !== undefined ? { largest } : {}), ...(m ? { most: m.amount } : {}), ...(tiers ? { tiers } : {}), ...(vsEmi ? { vsEmi } : {}), ...(saves ? { saves } : {}), notes, view: viewOf(s, plan, instalments), blocked };
 }
 
 /** The schedule as the loan's life picture takes it (site/src/dscr/Schedule.tsx, shared with the DSCR and the report). */

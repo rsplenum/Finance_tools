@@ -26,7 +26,7 @@ function termsOf(plan: Answer['plan']): [string, string][] {
   if (plan.kind === 'staggered') out.push(['Each year’s share of the loan', (plan.shares ?? []).map((x) => `${x}%`).join(', ')]);
   if (plan.kind === 'tiered') out.push(['Tiers', `EMI set for ${TIER_SET_WORDS[plan.tierSet ?? 'every'].toLowerCase()}: ${(plan.tiers ?? []).map((t) => `${t.count} ${t.instalment === undefined ? 'worked out' : `at ${rupee(t.instalment)}`}${t.surplus === undefined ? '' : `, surplus ${rupee(t.surplus)}`}`).join('; then ')}`]);
   if (plan.kind === 'negotiated') out.push(['Agreed principal', (plan.runs ?? []).map((t) => (t.principal === undefined ? `${t.count} repaying the rest` : `${t.count} of ${rupee(t.principal)}`)).join(', then ')]);
-  for (const x of plan.prepay ?? []) out.push(['Part-prepayment', `${rupee(x.amount)} with instalment ${x.at}, then ${x.then === 'sooner' ? 'the instalment kept, finishing sooner' : 'the end kept, a smaller instalment'}`]);
+  for (const x of plan.prepay ?? []) out.push(['Lump sum', `${rupee(x.amount)} with instalment ${x.at}, then ${x.then === 'sooner' ? 'the instalment kept, finishing sooner' : 'the end kept, a smaller instalment'}`]);
   for (const x of plan.rates ?? []) out.push(['Rate change', `${x.ratePct}% a year from instalment ${x.at}`]);
   return out;
 }
