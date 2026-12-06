@@ -189,19 +189,20 @@ describe('carried to the project report', () => {
 
 /*
  * A6 in the CMA (case K, tests/cma.test.ts), by hand in lakh. Each year the cash available with both interests added back
- * is the profit before interest, depreciation and tax with the other income, less the tax; the debt service is both
+ * is the profit before interest, depreciation and tax with the other income, less the tax and the drawings or dividend
+ * (DRAW3, D-POL-56: 15, 18, 22 and 26); the debt service is both
  * interests and the principal (the year before's due within 12 months):
- *   2024-25: PBDIT 42 + 6 = 48, + 2 − 8.8 = 41.2; service 6 + 3 + 6 = 15; 2.746667 (term loans alone 3.9111).
- *   2025-26: 47 + 7 + 3 − 10.1 = 46.9; 7 + 2.5 + 6 = 15.5; 3.025806.
- *   2026-27: 54 + 8 + 3 − 11.8 = 53.2; 8 + 2 + 6 = 16; 3.325.
- *   2027-28: 65 + 9 + 3 − 14 = 63; 9 + 3 + 6 = 18; 3.5.
+ *   2024-25: PBDIT 42 + 6 = 48, + 2 − 8.8 − 15 = 26.2; service 6 + 3 + 6 = 15; 1.746667 (term loans alone 2.2444).
+ *   2025-26: 47 + 7 + 3 − 10.1 − 18 = 28.9; 7 + 2.5 + 6 = 15.5; 1.864516.
+ *   2026-27: 54 + 8 + 3 − 11.8 − 22 = 31.2; 8 + 2 + 6 = 16; 1.95.
+ *   2027-28: 65 + 9 + 3 − 14 − 26 = 37; 9 + 3 + 6 = 18; 2.055556.
  * The first year has no service, so no DSCR either way; a year with no working-capital interest has none over all borrowings.
  */
 describe('DSCR8a2 A6 in the CMA: the DSCR over all borrowings', () => {
   const K = cma(CASE_K) as Cma;
   it('works each year as by hand, beside the term-loan DSCR', () => {
     expect(K.years[0].dscrAll).toBeUndefined();
-    for (const [i, [a, b]] of [[41.2, 15], [46.9, 15.5], [53.2, 16], [63, 18]].entries()) {
+    for (const [i, [a, b]] of [[26.2, 15], [28.9, 15.5], [31.2, 16], [37, 18]].entries()) {
       expect(K.years[i + 1].dscrAll).toBeCloseTo(a / b, 9);
       expect(K.years[i + 1].dscrAll as number).toBeLessThan(K.years[i + 1].dscr as number);
     }

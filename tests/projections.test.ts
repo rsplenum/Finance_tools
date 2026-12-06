@@ -21,8 +21,8 @@ import { CASE_P, CASE_Q, P_LAST, Q_BEFORE, Q_LAST } from './proj-cases';
  * limit it leads to still covers. Cash is what balances, then checked through the funds flow. The ratios by their
  * textbook parts: current ratio CA ÷ CL (CL with the term loans due within 12 months); TOL/TNW (CL + term loans − due +
  * promoters' loans) ÷ (capital + reserves − intangibles); interest cover (sales − materials − other direct − employees −
- * SGA) ÷ all interest; DSCR (profit after tax + depreciation + term-loan interest) ÷ (term-loan interest + the principal
- * repaid); FACR net block ÷ term loans.
+ * SGA) ÷ all interest; DSCR (profit after tax − drawings + depreciation + term-loan interest) ÷ (term-loan interest + the
+ * principal repaid; DRAW3, D-POL-56); FACR net block ÷ term loans.
  *
  * Case P: a proprietor with audited books for 2025-26 and sales of 2 crore; it expects 2.16 crore this year (8%) and
  * gives 10% a year after. By hand, 2026-27: sales 2,16,00,000; materials 1,40,40,000; other direct 21,60,000; employees
@@ -46,10 +46,10 @@ const P_FIG: Record<AheadId, Partial<Record<HeadId, number>> & { pbt: number; np
   p3: { sales: 28749600, depreciation: 313204, netBlock: 1774821, tlInterest: 100000, wcInterest: 316667, tax: 523989, drawings: 1788823, reserves: 3508770, termLoans: 800000, tlDue12: 400000, bankWc: 3153451, cash: 112504, pbt: 3079451, np: 2555462 },
 };
 const P_RATIO: Record<AheadId, { cr: number; tolTnw: number; de: number; ic: number; dscr: number; facr: number; limit: number; nwc: number }> = {
-  est: { cr: 1.312433, tolTnw: 2.94996, de: 0.703328, ic: 4.926316, dscr: 3.789265, facr: 1.445, limit: 3304197, nwc: 2095803 },
-  p1: { cr: 1.403537, tolTnw: 2.359661, de: 0.476536, ic: 5.980784, dscr: 4.400348, facr: 1.535313, limit: 3229086, nwc: 2710914 },
-  p2: { cr: 1.480698, tolTnw: 1.951277, de: 0.30645, ic: 7.379058, dscr: 5.106543, facr: 1.740021, limit: 3179894, nwc: 3354106 },
-  p3: { cr: 1.553286, tolTnw: 1.635311, de: 0.179685, ic: 8.969868, dscr: 5.937332, facr: 2.218526, limit: 3153451, nwc: 4033949 },
+  est: { cr: 1.312433, tolTnw: 2.94996, de: 0.703328, ic: 4.926316, dscr: 1.960973, facr: 1.445, limit: 3304197, nwc: 2095803 },
+  p1: { cr: 1.403537, tolTnw: 2.359661, de: 0.476536, ic: 5.980784, dscr: 2.060536, facr: 1.535313, limit: 3229086, nwc: 2710914 },
+  p2: { cr: 1.480698, tolTnw: 1.951277, de: 0.30645, ic: 7.379058, dscr: 2.191096, facr: 1.740021, limit: 3179894, nwc: 3354106 },
+  p3: { cr: 1.553286, tolTnw: 1.635311, de: 0.179685, ic: 8.969868, dscr: 2.359686, facr: 2.218526, limit: 3153451, nwc: 4033949 },
 };
 
 /*
@@ -265,8 +265,9 @@ describe('projections: the term loans by their schedule (More options)', () => {
   });
 
   it('counts the principal repaid in the debt service, and says where it differs from the books’ due', () => {
-    // 2026-27: (16,30,151 + 5,10,000 + 2,28,689) ÷ (2,28,689 + 2,51,311) = 4.898231.
-    expect(yearOf(p, 'est').dscr).toBeCloseTo(4.898231, 5);
+    // 2026-27: PBT 17,82,000 + 2,20,000 − 2,28,689 = 17,73,311, tax 1,60,849, profit 16,12,462, drawings 11,28,723:
+    // (16,12,462 − 11,28,723 + 5,10,000 + 2,28,689) ÷ (2,28,689 + 2,51,311) = 12,22,428 ÷ 4,80,000 = 2.546725.
+    expect(yearOf(p, 'est').dscr).toBeCloseTo(2.546725, 5);
     expect(p.flags.map((f) => f.id)).toEqual(['tl-due']);
     expect(p.flags[0].text).toBe('2026-27: the instalment repays ₹2,51,311 of the term loans, where last year’s books show ₹4,00,000 due within 12 months');
   });
