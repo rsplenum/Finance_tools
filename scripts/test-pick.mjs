@@ -31,6 +31,7 @@ export const READERS = {
   'tests/eligibility-twin.test.ts': (f) => f === 'tests/eligibility-twin.ts',
   'tests/report-compose.test.ts': (f) => f === 'engine/report-compose.ts',
   'tests/sure.test.ts': under('engine/data/'),
+  'tests/json-keys.test.ts': (f) => f.endsWith('.json') && ['engine/data/', 'site/src/', 'docs/', 'tests/prove/', 'tests/fixtures/'].some((d) => f.startsWith(d)), // a key twice (DUP1)
   'tests/verdict.test.ts': under('site/src/'),
   'tests/keypad.test.ts': under('site/src/'), // every .tsx's inputMode and hints (RC-1)
   'tests/privacy.test.ts': under('site/', 'worker/', 'engine/'),
@@ -108,7 +109,7 @@ function selfTest() {
   const check = (name, got, want) => cases.push({ name, ok: JSON.stringify(got) === JSON.stringify(want), got });
   const here = () => true;
   check('a data file: vitest finds the tests that import it; sure.test reads every data file; privacy reads engine/',
-    testsFor(['engine/data/defaults.json'], { exists: here }).related, ['engine/data/defaults.json', 'scripts/twins.mjs', 'tests/no-bank-name.test.ts', 'tests/privacy.test.ts', 'tests/sure.test.ts']);
+    testsFor(['engine/data/defaults.json'], { exists: here }).related, ['engine/data/defaults.json', 'scripts/twins.mjs', 'tests/json-keys.test.ts', 'tests/no-bank-name.test.ts', 'tests/privacy.test.ts', 'tests/sure.test.ts']);
   check('a test changed: that test, and the two that read every file',
     testsFor(['tests/dscr.test.ts'], { exists: here }).related, ['scripts/twins.mjs', 'tests/dscr.test.ts', 'tests/no-bank-name.test.ts']);
   check('a note only: no import reaches it, but the bank-name and figure sweeps read it',
