@@ -79,12 +79,13 @@ export function WayPicture({ r, rows, plan }: { r: WayRow; rows: WayRow[]; plan:
         <span class={`absolute bottom-1 whitespace-nowrap rounded bg-marigold px-1 text-sm font-medium tabular-nums text-ink ${at > 0.7 ? 'right-1' : 'left-1'}`}>{lakh(b.amount)}</span></span>; })}
     </div>
     <Axis months={months} />
-    {r.vs && <dl data-testid="elig-picture-vs" class="mt-4 grid grid-cols-3 gap-2 text-sm">
+    {r.vs && <div class="mt-4 text-sm"><dl data-testid="elig-picture-vs" class="grid grid-cols-3 gap-2">
       {([['Loan', r.vs.loan, lakh], ['Interest', r.vs.interest, lakh], ['Years', r.vs.months, (n: number) => span(Math.abs(n))]] as const).map(([k, v, f]) =>
         <div key={k} class="rounded-card bg-ink/5 px-3 py-2"><dt class="text-ink-muted">{k}</dt>
           <dd class="font-semibold tabular-nums text-ink">{Math.abs(v) < (k === 'Years' ? 1 : 1000) ? 'Same' : `${v > 0 ? '+' : '−'}${f(v)}`}</dd></div>)}
-      <p class="col-span-3 text-ink-muted">Against one EMI.</p>
-    </dl>}
+    </dl>
+      {/* Its note sits under the list, not in it: a dl holds only its pairs (axe: definition-list). */}
+      <p class="mt-2 text-ink-muted">Against one EMI.</p></div>}
     {/* What you pay and when, in plain words (EL-15): the same plan as the paper's, from `repayPlan`. */}
     <ol data-testid="elig-tiers" class="mt-4 grid text-sm">
       {plan.map((p, k) => <li key={k} data-kind={p.kind} class={`grid grid-cols-[1fr_auto] gap-x-3 py-1.5 ${k ? 'border-t border-line' : ''}`}>

@@ -2,6 +2,8 @@
 // figure take it as an argument; the figure is always the engine's.
 export const F = {
   question: 'How much working-capital limit can your business get?',
+  // The reading's question, above it in the DSCR's headline type (UX-19.4).
+  asked: 'How much can a bank lend?',
   // CMA2 (Rahul's review C-1, point 2): two ways in, as the DSCR and the estimate (D-UX-360).
   lead: 'A few questions give the limit a bank may lend. The CMA data a lender asks for, Forms I to VI, follows from the same answers.',
   simple: 'Simple',

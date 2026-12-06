@@ -1016,6 +1016,17 @@ body:has([data-across]) [data-sky] { display: none; }
 .ans[data-ask='first'][data-state='short'] .ans-a b, .ans[data-ask='first'][data-state='wait'] .ans-a b { font-size: 1.32em; }
 .ans[data-ask='first'][data-state='wait'] .ans-a { font-size: 0.62em; line-height: 1.3; }
 .ans[data-ask='first'][data-state='wait'] .ans-a b { font-size: 2.1em; }
+/* Every other tool's answer in this same type (UX-19.4, worked/answer/Headline.tsx). Sized to its own column, not the
+ * window: 8.2% of the column is the DSCR's size on a phone and in its 1440 px column alike, so a side panel holds it
+ * whole and a wide column is filled, never a phone's line hugging the left (Rahul, 06-12-2026). */
+.ans-fit { container-type: inline-size; }
+.ans.ans-fit[data-ask='first'] .ans-qa { font-size: clamp(1.5rem, 8.2cqi, 3.35rem); }
+/* Short of it, the sentence names every miss and can run to a paragraph: set as the DSCR sets a provisional answer, the
+ * sentence at the question's size, the word as large as the DSCR's own "short" word. */
+.ans.ans-fit[data-ask='first'][data-state='short'] .ans-a { font-size: 0.62em; line-height: 1.3; }
+.ans.ans-fit[data-ask='first'][data-state='short'] .ans-a b { font-size: 2.1em; line-height: 1; margin-bottom: 0.2em; }
+/* A figure as the word (`chars` in Headline.tsx) stays on one line inside its column, however many digits. */
+.ans.ans-fit[data-ask='first'] .ans-a b[style*='--chars'] { font-size: min(1.7em, 100cqi / (var(--chars, 1) * 0.66)); white-space: nowrap; }
 
 .ans-years-box { container-type: inline-size; margin-top: 1.4rem; }
 .ans-years { --gap: clamp(4px, 1.6cqw, 18px); display: grid; grid-template-columns: repeat(var(--per), minmax(0, 1fr)); column-gap: var(--gap); row-gap: 1.25rem; list-style: none; margin: 0; padding: 0; }

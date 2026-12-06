@@ -211,7 +211,7 @@ function Result({ s, p, update }: { s: ProjState; p: ProjPreview; update: Update
   return <div class="lg:col-start-2 lg:row-start-1"><section id="result" aria-labelledby="result-h" data-under-bar class="answer-panel mt-10 [--under-gap:1rem] lg:sticky lg:mt-4">
     <h2 id="result-h" tabIndex={-1} class="sr-only">{P.result}</h2>
     <div class="paper shadow-paper rounded-card p-4 sm:p-6">
-      {ready && v && <Verdict id={v.misses || v.gap.length ? 'proj-misses' : 'proj-verdict'} work={workWords(v.misses, v.checks.filter((k) => k.verdict === 'wait').length, v.cashRunsOut)}
+      {ready && v && <Verdict q={P.asked} id={v.misses || v.gap.length ? 'proj-misses' : 'proj-verdict'} work={workWords(v.misses, v.checks.filter((k) => k.verdict === 'wait').length, v.cashRunsOut)}
         rule={answerRule(!p.needs.length)} text={v.verdict} />}
       {!ready && <Counter id="proj-status" result={p.blocked ? 'blocked' : p.needs.length ? 'provisional' : 'ready'} text={statusText(p)} rule answer
         go={p.needs.length ? { ...needGo(p.needs[0], s), what: p.needs[0] } : undefined}>

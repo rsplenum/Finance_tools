@@ -5,6 +5,7 @@
  */
 import type { ComponentChildren } from 'preact';
 import { afterDraw, keepYears } from '../fields';
+import { Headline } from './answer/Headline';
 
 /** Ink once the borrower typed or confirmed it; pencil while it is the example's or a stated assumption (§3). */
 export type FactKind = 'ink' | 'example' | 'assumed';
@@ -15,9 +16,13 @@ export interface FactShown { id: string; kind: FactKind; text: string; spoken: s
  * The sentence says the state in words; no tinted side rule repeats it (a coloured stripe reads as decoration, not news).
  * `state` and `pencil` stay on the element for checks.
  */
-export function Reading(p: { text: ComponentChildren; banker?: string; state: 'carries' | 'short' | 'cannot' | 'wait'; pencil: boolean; children?: ComponentChildren }) {
+export function Reading(p: { text: ComponentChildren; banker?: string; state: 'carries' | 'short' | 'cannot' | 'wait'; pencil: boolean; children?: ComponentChildren;
+  /** The question it answers: given, the reading is set in the DSCR's headline type (UX-19.4), a <b> in `text` its large word. */
+  q?: string }) {
+  const said = typeof p.text === 'string' ? keepYears(p.text) : p.text;
   return <div data-testid="reading" data-answer data-state={p.state} data-pencil={p.pencil ? '' : undefined}>
-    <p data-testid="reading-text" role="status" class="font-display text-[1.5rem] leading-[1.2] font-semibold tracking-[-0.01em] text-ink text-balance sm:text-[2rem]">{typeof p.text === 'string' ? keepYears(p.text) : p.text}</p>
+    {p.q ? <Headline q={p.q} state={p.state === 'wait' ? undefined : p.state}><span data-testid="reading-text" role="status">{said}</span></Headline>
+    : <p data-testid="reading-text" role="status" class="font-display text-[1.5rem] leading-[1.2] font-semibold tracking-[-0.01em] text-ink text-balance sm:text-[2rem]">{said}</p>}
     {p.banker && <p data-testid="reading-banker" class="mt-2 text-base text-ink-muted text-pretty">{p.banker}</p>}
     {p.children}
   </div>;

@@ -307,8 +307,27 @@ function audit() {
     if (was && n > was + 1) skipped.push(`h${was} to h${n}: "${h.textContent.trim().replace(/\s+/g, ' ').slice(0, 40)}"`);
     was = n;
   }
+  // A heading smaller than the line right under it (UX-19.4, Rahul, 06-12-2026: "the headings have smaller font sizes than
+  // the subheadings"): its largest text against the first text of the next block shown, among its siblings or, when it is
+  // the last, its wrapper's (two levels up). A bare figure under its label (the DSCR's "Not yet" over the count "5") is the
+  // answer shown large, not a subheading, and passes.
+  const smallHeads = [];
+  const seen = (e) => e.checkVisibility() && !e.closest('[aria-hidden="true"]') && getComputedStyle(e).clipPath !== 'inset(50%)' && e.getBoundingClientRect().width > 1;
+  const texts = (root) => { const out = [], w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); for (let t; (t = w.nextNode());) if (t.data.trim() && seen(t.parentElement)) out.push(t.parentElement); return out; };
+  const px = (e) => parseFloat(getComputedStyle(e).fontSize);
+  for (const h of document.querySelectorAll('h1, h2, h3, h4, [role="heading"]')) {
+    if (!seen(h)) continue;
+    const own = texts(h);
+    if (!own.length) continue;
+    let at = h, next;
+    for (let up = 0; up < 3 && !next && at && at !== document.body; up++, at = at.parentElement) {
+      for (let s = at.nextElementSibling; s && !next; s = s.nextElementSibling) if (seen(s) && texts(s).length) next = texts(s)[0];
+    }
+    const big = Math.max(...own.map(px));
+    if (next && px(next) > big + 0.5 && !/^[₹\d\s.,%×+−-]+$/.test(next.textContent.trim())) smallHeads.push(`"${h.textContent.trim().replace(/\s+/g, ' ').slice(0, 40)}" ${big} px over "${next.textContent.trim().slice(0, 30)}" ${px(next)} px`);
+  }
   return {
-    brokenYears, skipped,
+    brokenYears, skipped, smallHeads,
     wide: de.scrollWidth > de.clientWidth ? `${de.scrollWidth} px wide at ${de.clientWidth} px` : '',
     title: document.title.trim(),
     description: document.querySelector('meta[name="description"]')?.getAttribute('content')?.trim() ?? '',
@@ -332,6 +351,7 @@ for (const path of pages) {
     for (const t of f.joined) v(`words run together: ${t}`);
     for (const t of f.brokenYears) v(`a year broken at its hyphen: ${t}`);
     for (const t of f.skipped) v(`a heading skips a level: ${t}`);
+    for (const t of f.smallHeads) v(`a heading smaller than the line under it: ${t}`);
     if ((await isDark()) !== (scheme === 'dark')) v('page does not follow the system theme');
     await ctx.close();
   }
@@ -736,6 +756,7 @@ async function layout(page, v, step) {
   for (const t of f.joined) v(`${step}: words run together: ${t}`);
   for (const t of f.brokenYears) v(`${step}: a year broken at its hyphen: ${t}`);
   for (const t of f.skipped) v(`${step}: a heading skips a level: ${t}`);
+  for (const t of f.smallHeads) v(`${step}: a heading smaller than the line under it: ${t}`);
 }
 
 if (touched('/dscr/')) {
@@ -3723,6 +3744,7 @@ if (touched('/eligibility/')) {
   const asked = await page.getByTestId('elig-row').evaluateAll((r) => r.filter((x) => x.dataset.kind === 'asked' || /^(years|wanted)\|/.test(x.dataset.row ?? '')).length);
   if (asked > 22) v(`the eligibility asks case R1 ${asked} questions on its default path, over Rahul's 22 (CLAUDE.md rule 17)`);
   await expectFigures(page, v, 'elig-largest', '1,40,52,000', 'case R1');
+  await layout(page, v, 'case R1\'s answer, 390 px'); // UX-19.4: the answer's headline over the lines under it, among the rest
   // RC-2: R1 wants 2 Cr, more than any way carries: the answer lists what could carry it, each opening its question.
   await expectText(page, v, 'elig-gap', /^What could carry the ₹2,00,00,000/, 'RC-2: case R1 short of the loan wanted');
   if (!(await page.getByTestId('elig-gap-wanted').count())) v('RC-2: the gap offers no smaller loan');

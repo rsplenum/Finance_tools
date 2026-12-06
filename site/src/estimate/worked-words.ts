@@ -1,6 +1,8 @@
 // The new estimate page's words (NEW4, docs/WORKED-PAGE.md §4), in one place. Never "architect" on a screen (rule 21).
 export const E = {
   title: 'What will the work cost?',
+  // The reading's question, above it in the DSCR's headline type (UX-19.4).
+  asked: 'What will it cost?',
   lead: 'A new house, a renovation or interiors: every room, item and rate worked out, at the level you choose.',
   simple: 'Simple',
   modes: 'How to see it',

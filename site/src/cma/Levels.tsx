@@ -58,14 +58,14 @@ function Viable({ s, misses, update, use }: { s: CmaState; misses: boolean; upda
   const group = (by: 'borrower' | 'lender', title: string) => {
     const ls = v?.lines.filter((l) => l.by === by) ?? [];
     return ls.length > 0 && <>
-      <h4 class="mt-3 text-sm font-medium text-ink">{title}</h4>
+      <h4 class="mt-4 text-base font-semibold text-ink">{title}</h4>
       <ul class="mt-1 space-y-2">{ls.map((l) => <Lever key={l.id} l={l} pre="cma" />)}</ul>
     </>;
   };
   const cards = (by: 'borrower' | 'lender', title: string) => {
     const cs = plan && b ? plan.cards.filter((c) => c.by === by) : [];
     return cs.length > 0 && b && <>
-      <h4 class="mt-3 text-sm font-medium text-ink">{title}</h4>
+      <h4 class="mt-4 text-base font-semibold text-ink">{title}</h4>
       <ul class="mt-1 space-y-2">{cs.map((c) => <PlanLever key={c.id} id={c.id} head={c.head} m={b.moves[c.id]} value={lv[c.id]} set={(n) => move(c.id, n)}
         pre="cma" toggle={c.toggle} alone={v?.lines.find((l) => l.id === ALONE[c.id])}
         // The fewest months beside the whole years, while the slider stands where the plan put it (D-POL-24).

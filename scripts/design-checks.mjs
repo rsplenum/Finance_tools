@@ -174,6 +174,10 @@ export async function measure(page, { phone, keys = true } = {}) {
     for (const el of stuck) el.style.setProperty('position', 'relative', 'important');
     scrollTo({ top: 0, behavior: 'instant' });
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    // And at rest, as `settled` judges words (UX-19.4): the scroll to the top can bring the report's verdict into view, and
+    // the answer bar then fades its own verdict out; axe read it mid-fade, at 0.8 opacity, as text too faint.
+    await Promise.race([new Promise((r) => setTimeout(r, 3000)),
+      Promise.all(document.getAnimations().filter((a) => a.effect?.getComputedTiming().endTime !== Infinity).map((a) => a.finished.catch(() => {})))]);
     const found = (await window.axe.run(document, {
       runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] }, resultTypes: ['violations'],
     })).violations.map((x) => `${x.id} (${x.impact}, ${x.nodes.length}): ${x.nodes[0]?.target.join(' ')}`);
