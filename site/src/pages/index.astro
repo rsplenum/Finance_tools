@@ -2,7 +2,7 @@
 /**
  * The home (HOME1, docs/rows/HOME1.md; Rahul's demo 7a in docs/design-reference/home1/Home Review.dc.html, built "as you
  * recommend", 02-12-2026). It replaces HOME4's wave, fan, typed statement and side-swapping rows.
- * - The headline is the menu (home/Headline.astro): Rahul's sentence, each tool a phrase that links to it and ends on a
+ * - The headline (home/Headline.astro): Rahul's sentence, each tool a phrase in plain words (no link, HOME3) that ends on a
  *   small object acting its answer (home/objects.ts, UX-10), read and rewound by the scroll, at the scroll's own pace. The line under it is gone (UX-7.2): the closing sentence says
  *   the same three things, better.
  * - Seven tiles (home/Tiles.astro): each a small film of its sample and one big figure, the engine's answer for that
@@ -10,6 +10,7 @@
  *   and one link to the tool; the tile stays in place and its panel opens under its row (UX-16.4).
  * - A band to close: Rahul's closing sentence, its phrases the menu again. Its seven buttons are gone (UX-7.3): the tiles
  *   just above and the Tools menu already list them.
+ * - Behind it all, home's own ground (home/field.ts, HOME3): ledger paper whose dots turn to a ring of ticks round the reader.
  * One clock moves it all, only while the reader does (home/clock.ts). Without scripts or under reduced motion the page
  * stands finished on every last frame; scripts/forbidden-checks.mjs holds what a page must never do.
  */
@@ -40,4 +41,4 @@ const H2 = 'text-[clamp(2.5rem,2.192rem+1.262vw,3rem)] leading-[1.06] tracking-[
     </div>
   </section>
 </Base>
-<script>import { homeClock, openTiles } from '../home/clock'; openTiles(); homeClock();</script>
+<script>import { homeClock, openTiles } from '../home/clock'; import { field } from '../home/field'; field(); openTiles(); homeClock();</script>

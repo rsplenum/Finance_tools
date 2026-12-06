@@ -13,7 +13,7 @@
  *   screen (0 as it comes in at the foot, 1 by the middle), back and forth with the scroll. On a desktop it plays over
  *   2.6 s while pointed at, and an open tile's from the top when it opens; both then rest at 1, the last frame.
  * Under reduced motion Base.astro leaves out the `js` mark: nothing here runs, and every value stays at 1 (home.css).
- * Also here: pointing at a phrase lifts its tile, and a phrase or a tile opens its tile in place (`openTiles`).
+ * Also here: a tile opens in place (`openTiles`).
  */
 const clamp = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
 const FILM_MS = 2600;
@@ -115,8 +115,8 @@ export function homeClock() {
   wake();
 }
 
-/** Pointing at a phrase dims the others and lifts its tile; a phrase or a closed tile opens the tile in place, the whole
- *  width, and its close button (or Escape) closes it, focus going back where it came from. */
+/** A closed tile opens in place, the whole width, and its close button (or Escape) closes it, focus going back where it
+ *  came from. The headlines' phrases are plain text (HOME3, UX-20.2): pointing at one changes nothing. */
 export function openTiles() {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const tile = (id: string) => document.querySelector<HTMLElement>(`[data-tile="${id}"]`);
@@ -157,7 +157,6 @@ export function openTiles() {
   };
   const show = (id: string | null, from: HTMLElement | null, then?: () => HTMLElement | null) => {
     if (id === open) return;
-    lift(null);
     let to: HTMLElement | null = null;
     swap(() => {
       if (open) { panel(open)!.hidden = true; tile(open)!.setAttribute('aria-expanded', 'false'); }
@@ -188,31 +187,6 @@ export function openTiles() {
     });
   };
 
-  // Lifting: the hovered phrase's tile rises, the other phrases dim (7a's hov7).
-  const lift = (ph: HTMLElement | null) => {
-    for (const hl of document.querySelectorAll<HTMLElement>('[data-hl]')) {
-      const mine = !!ph && hl.contains(ph);
-      hl.toggleAttribute('data-hover', mine);
-      for (const x of hl.querySelectorAll('.hl-ph')) x.toggleAttribute('data-on', mine && x === ph);
-    }
-    const id = ph?.dataset.to;
-    for (const t of document.querySelectorAll<HTMLElement>('[data-tile]')) t.toggleAttribute('data-lift', !!id && t.dataset.tile === id);
-  };
-
-  // Leaving a phrase waits a moment (Rahul, 06-12-2026): a phrase that wraps has a gap between its lines, and the pointer
-  // crossing it, or passing straight to the next phrase, must not drop every phrase back to full ink and dim them again.
-  let off = 0;
-  for (const ph of document.querySelectorAll<HTMLElement>('[data-hl] .hl-ph')) {
-    ph.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') { clearTimeout(off); lift(ph); } });
-    ph.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') { clearTimeout(off); off = window.setTimeout(() => lift(null), 120); } });
-  }
-  for (const a of document.querySelectorAll<HTMLAnchorElement>('[data-hl] a[data-to]')) {
-    a.addEventListener('click', (e) => {
-      if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
-      e.preventDefault();
-      show(a.dataset.to!, a);
-    });
-  }
   for (const t of document.querySelectorAll<HTMLAnchorElement>('a[data-tile]')) {
     // With script a tile is a button that opens in place; its one link to the tool is inside the open tile.
     t.setAttribute('role', 'button');

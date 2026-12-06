@@ -838,6 +838,11 @@
           "file": "site/src/worked/Scenarios.tsx",
           "kind": "shared",
           "where": "every tool's scenarios: a scenario's levers"
+        },
+        {
+          "file": "site/src/schedule/RepaySchedule.tsx",
+          "kind": "shared",
+          "where": "repayment schedule: the loan amount, tapped in the tiers’ live strip, changes in one sheet"
         }
       ]
     },
@@ -1839,6 +1844,12 @@
           "where": "every tool: If things go worse and the scenarios, a bar a case on the level scale",
           "at": "Cases"
         }
+      ],
+      "skip": [
+        {
+          "file": "site/src/schedule/RepaySchedule.tsx",
+          "why": "its bars are a part of a whole (this loan against the most, interest against an EMI), not a ratio against a benchmark"
+        }
       ]
     },
     {
@@ -2341,6 +2352,11 @@
           "file": "site/src/home/clock.ts",
           "kind": "copy",
           "where": "home: a tile opens in place, focus goes in and back, Escape closes"
+        },
+        {
+          "file": "site/src/schedule/RepaySchedule.tsx",
+          "kind": "copy",
+          "where": "repayment schedule: a preset tapped before its facts are in hands the focus to the first missing box; only after that tap"
         }
       ]
     },
