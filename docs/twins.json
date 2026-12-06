@@ -3430,6 +3430,11 @@
           "file": "engine/prove/report.ts",
           "kind": "shared",
           "where": "the proving ground: a fact in a least case's words"
+        },
+        {
+          "file": "engine/prove/find.ts",
+          "kind": "shared",
+          "where": "the shortcomings report: a finding's score to two places"
         }
       ],
       "skip": [
