@@ -1271,7 +1271,8 @@
         "\\bEditAnswers\\b",
         "\\bAnswersOpen\\b",
         "\\bCompanion\\b",
-        "\\bFactRow\\b"
+        "\\bFactRow\\b",
+        "\\bCaseFact\\b"
       ],
       "places": [
         {
@@ -1303,7 +1304,7 @@
         {
           "file": "site/src/dscr/Worked.tsx",
           "kind": "copy",
-          "where": "DSCR, both modes"
+          "where": "DSCR: Simple's case as one sentence (CaseLine, Demo B), Professional's rows"
         },
         {
           "file": "site/src/report/Companion.tsx",
