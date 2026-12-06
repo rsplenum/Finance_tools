@@ -193,11 +193,14 @@ export function SelectField(p: { id: string; label: ComponentChildren; value: st
 export interface Option<T extends string> { value: T; label: string; hint?: ComponentChildren }
 
 /** One choice from a few, as cards; `name` is the field id, each card fld-<name>-<value>. */
+/** Two across from 28rem of its own box, and an odd last card the width of both, never one alone beside a hole (BAL1). */
+export const ONE_LEFT_SPANS = '@md:grid-cols-2 @md:[&>:last-child:nth-child(odd)]:col-span-2';
+
 export function Choice<T extends string>(p: { name: string; legend: string; options: Option<T>[]; value?: T; onChange: (v: T) => void; columns?: boolean }) {
   return <fieldset id={p.name} class="mt-6 min-w-0">
     <legend class={LABEL}>{p.legend}</legend>
     {/* Two columns by its own width, not the window's, so it stacks in a narrow rail (UXR5). */}
-    <div class="mt-2 @container"><div class={`grid gap-2 ${p.columns ? '@md:grid-cols-2' : ''}`}>
+    <div class="mt-2 @container"><div class={`grid gap-2 ${p.columns ? ONE_LEFT_SPANS : ''}`}>
       {p.options.map((o) => <label key={o.value} for={`${p.name}-${o.value}`}
         class="flex cursor-pointer items-start gap-3 rounded-card border border-edge bg-field p-3 has-checked:border-accent has-checked:bg-accent/10 new:border-0 new:bg-surface new:has-checked:bg-surface new:has-checked:outline-2 new:has-checked:outline-ink">
         <input type="radio" id={`${p.name}-${o.value}`} name={p.name} value={o.value} checked={p.value === o.value}

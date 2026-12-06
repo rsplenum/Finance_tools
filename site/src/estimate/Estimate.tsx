@@ -27,7 +27,7 @@ export function EstimateCalculator() {
   const q = useMemo(() => quoteView(s), [s]);
   return <div>
     <FromBill s={s} update={update} />
-    <Choice name="fld-kind" legend="What is the estimate for?" options={KIND_CHOICES} value={s.kind}
+    <Choice name="fld-kind" legend="What is the estimate for?" options={KIND_CHOICES} columns value={s.kind}
       onChange={(kind) => update((x) => ({ ...x, kind, items: x.items.map((it) => ({ ...it, head: headsOf(kind).some((h) => h.id === it.head) ? it.head : '' })) }))} />
     {s.kind && <>
       <Section id="building" title="The building">
@@ -40,11 +40,11 @@ export function EstimateCalculator() {
       <Section id="rates" title="Rates, GST and contingency">
         <TextField id="fld-basis" class="mt-4" label="Where the rates come from" hint="Lenders ask for it. Like “Contractor’s quotation of 25-09-2026” or “PWD schedule of rates 2025-26”."
           value={s.basis} onCommit={(basis) => update((x) => ({ ...x, basis }))} />
-        <Choice name="fld-gst" legend="GST" value={s.gst} onChange={(gst) => update((x) => ({ ...x, gst }))}
+        <Choice name="fld-gst" legend="GST" columns value={s.gst} onChange={(gst) => update((x) => ({ ...x, gst }))}
           options={[{ value: 'included', label: 'The rates include GST' }, { value: 'add', label: 'Add GST to the rates' }]} />
         {s.gst === 'add' && <TextField id="fld-gstPct" class="mt-3 max-w-xs" label="GST rate (%)" inputMode="decimal" value={s.gstPct} placeholder="like 18"
           invalid={bad(s.gstPct, plainOf)} onCommit={(gstPct) => update((x) => ({ ...x, gstPct }))} />}
-        <Choice name="fld-contingency" legend="Contingency, for unforeseen work" value={s.contingency} onChange={(contingency) => update((x) => ({ ...x, contingency }))}
+        <Choice name="fld-contingency" legend="Contingency, for unforeseen work" columns value={s.contingency} onChange={(contingency) => update((x) => ({ ...x, contingency }))}
           options={[{ value: 'none', label: 'None' }, { value: 'add', label: 'Add a percentage' }]} />
         {s.contingency === 'add' && <TextField id="fld-contingencyPct" class="mt-3 max-w-xs" label="Contingency (%)" inputMode="decimal" value={s.contingencyPct}
           placeholder="like 3" invalid={bad(s.contingencyPct, plainOf)} onCommit={(contingencyPct) => update((x) => ({ ...x, contingencyPct }))} />}
@@ -69,7 +69,7 @@ function Items({ s, update, p, q }: { s: EstimateState; update: Update; p: Estim
             {s.items.length > 1 && <button type="button" data-testid={`remove-item-${n}`} class={BUTTON}
               onClick={() => update((x) => ({ ...x, items: x.items.filter((_, k) => k !== i) }))}>Remove</button>}
           </div>
-          <div class="mt-2 grid gap-3 sm:grid-cols-2">
+          <div class="mt-2 grid gap-3 items-start sm:grid-cols-2">
             <SelectField id={`fld-item-${n}-head`} label="Head" value={it.head} placeholder="Choose a head" options={heads.map((h) => ({ value: h.id, label: h.label }))}
               onChange={(h) => update((x) => withHead(x, i, h))} />
             <TextField id={`fld-item-${n}-description`} label="What it is" value={it.description} placeholder={head ? `like ${head.example}` : undefined}
