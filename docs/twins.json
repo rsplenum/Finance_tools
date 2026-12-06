@@ -3796,6 +3796,35 @@
           "where": "home: the object each headline phrase ends on, a different thing a tool, drawn from its tile's sample (UX-10)"
         }
       ]
+    },
+    {
+      "id": "answer-outline",
+      "name": "The answer's outline, before any figure",
+      "what": "A faint, figure-free sketch of the answer in its place beside the questions while nothing is worked out (BAL1, UX-19.8): on a desk the half beside the questions is never empty, and never shows an example figure (EMPTY1).",
+      "raised": [
+        "UX-19.8"
+      ],
+      "signatures": [
+        "worked/Outline'",
+        "shape: 'years'"
+      ],
+      "places": [
+        {
+          "file": "site/src/worked/Outline.tsx",
+          "kind": "part",
+          "where": "the outline: a bar a year, or the largest loan and its bars"
+        },
+        {
+          "file": "site/src/schedule/RepaySchedule.tsx",
+          "kind": "shared",
+          "where": "schedule: under the facts left"
+        },
+        {
+          "file": "site/src/eligibility/Eligibility.tsx",
+          "kind": "shared",
+          "where": "eligibility: the empty answer card"
+        }
+      ]
     }
   ],
   "figures": {

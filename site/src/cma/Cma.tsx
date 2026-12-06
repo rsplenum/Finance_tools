@@ -126,13 +126,15 @@ export function CmaCalculator(o: { s?: CmaState; setS?: (s: CmaState | ((x: CmaS
     <SeeAnswer pre="cma" onSee={ready && !f.fold ? f.see : undefined} />
     {!o.inside && <ReadStatement s={s} update={update} />}
   </div>;
-  return <div class={foldGrid(f, 'lg:grid lg:grid-cols-tool-grid lg:gap-x-10')}>
+  return <div class={foldGrid(f, 'lg:grid lg:grid-cols-tool-grid lg:grid-rows-[auto_1fr_auto_auto] lg:gap-x-10')}>
     <AnswersColumn f={f} pre="cma" groups={() => railOf(s)} rows={2} unfolded={top} start={o.inside ? undefined : <StartLine c={c}>
       <a href="#read" data-testid="cma-to-read" class={LINK_BUTTON} onClick={goTo('read')}>Read your audited statement</a></StartLine>}>{top}{figures}</AnswersColumn>
     <Result s={s} p={p} update={update} use={use} used={used} undo={undo} keep={() => setUsed([])} fold={f.fold} />
-    {f.fold ? null : <div class="lg:col-span-2 lg:row-start-2">{figures}</div>}
-    <div class={f.fold ? 'lg:col-start-2 lg:row-start-2' : 'lg:col-span-2 lg:row-start-3'}>
-    {p.view && <Forms p={p} wide={f.wide} />}
+    {/* BAL1: unfolded, how the gap is met and what to look at sit beside the long answer, never an empty half under the limit. */}
+    {!f.fold && p.view && <div class="lg:col-start-1 lg:row-start-2 lg:self-start"><Lead v={p.view} /></div>}
+    {f.fold ? null : <div class="lg:col-span-2 lg:row-start-3">{figures}</div>}
+    <div class={f.fold ? 'lg:col-start-2 lg:row-start-2' : 'lg:col-span-2 lg:row-start-4'}>
+    {p.view && <Forms p={p} wide={f.wide} lead={f.fold} />}
     <How><p>{SHARED.twice}</p><p>{W.bars}</p><Ledger inside id="assumed" testid="cma-assumed" rows={assumptionsFor(o.way).map((a) => {
       // The rows changed under More options open it at their box.
       const box = ({ quasi: 'fld-cma-quasi', years: 'fld-cma-year', tnw: 'fld-cma-intangibles-a3' } as Record<string, string>)[a.id];
@@ -332,7 +334,7 @@ function Result({ s, p, update, use, used, undo, keep, fold }: { s: CmaState; p:
   // RC-4: the gap the red verdict is about, in rupees: the bank borrowing planned above the limit by the turnover method,
   // the engine’s own figure (`Cma.over`, rule 12), never worked out on the page.
   const lim = v?.limits.find((l) => l.key === 'limit'), plan = v?.limits.find((l) => l.key === 'proposed'), gap = lim && plan ? v?.over : undefined;
-  return <div class="lg:col-start-2 lg:row-start-1"><section id="result" aria-labelledby="result-h" class={fold ? 'mt-4' : 'answer-panel mt-10 lg:mt-4'}>
+  return <div class={fold ? 'lg:col-start-2 lg:row-start-1' : 'lg:col-start-2 lg:row-start-1 lg:row-span-2'}><section id="result" aria-labelledby="result-h" class={fold ? 'mt-4' : 'answer-panel mt-10 lg:mt-4'}>
     <h2 id="result-h" tabIndex={-1} class="sr-only">The CMA data</h2>
     <div class="paper shadow-paper rounded-card p-4 sm:p-6">
       {lv?.checks && <Verdict q={W.asked} id={lv.misses ? 'cma-misses' : 'cma-verdict'} work={workWords(count('misses'), lv.waiting ?? 0)} rule={answerRule(!p.needs.length)}
@@ -426,16 +428,23 @@ export function Funding({ years, pct }: { years: FundingYear[]; pct: number }) {
   </figure>;
 }
 
-/** The forms under the answer, full width from 1024 px: what to look at, then Forms I to VI and the ratios. */
-function Forms({ p, wide }: { p: CmaPreview; wide: boolean }) {
-  const v = p.view;
-  if (!v) return null;
-  return <section id="cma-forms" aria-label="Forms I to VI">
+/** How the working-capital gap is met, then what to look at: under the answer when folded, beside it when not (BAL1). */
+function Lead({ v }: { v: NonNullable<CmaPreview['view']> }) {
+  return <>
     <Funding years={v.funding} pct={v.marginPct} />
     {v.flags.length > 0 && <div class="mt-8">
       <h3 class="text-title text-ink">To look at</h3>
       <ul data-testid="cma-flags" class="mt-1 max-w-prose list-disc space-y-0.5 pl-5 text-sm text-ink-muted">{v.flags.map((f) => <li key={f}>{f}</li>)}</ul>
     </div>}
+  </>;
+}
+
+/** The forms under the answer, full width from 1024 px: Forms I to VI and the ratios, after the lead when it is not beside the answer. */
+function Forms({ p, wide, lead }: { p: CmaPreview; wide: boolean; lead: boolean }) {
+  const v = p.view;
+  if (!v) return null;
+  return <section id="cma-forms" aria-label="Forms I to VI">
+    {lead && <Lead v={v} />}
     <RatioYears rows={v.ratios} id="cma-ratio-years" wait={v.ratiosWait} testid="cma-ratio-years" title="Every ratio, year by year"
       lede="How the business stands each year, audited and ahead: what it owes against what it owns, what it earns and how fast its money turns." />
     {v.tables.map((t) => <FormTable key={t.id} t={t} wide={wide} />)}

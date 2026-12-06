@@ -16,6 +16,7 @@ import { isSchedule, repaymentSchedule, KINDS, TIER_SETS, TIERS_MOST, tierTyped,
 import { answerOf, blank, EVERY_OPTIONS, KIND_WORDS, monthsOf, needWords, TIER_SET_WORDS, tierDrawingOf, type Answer, type Facts, type Pair, type TierPair } from './model';
 import { Asked } from '../worked/answer/parts';
 import { TierBlocks } from '../worked/TierBlocks';
+import { Outline } from '../worked/Outline';
 import { fileName, scheduleDoc } from './document';
 
 /** Each way of repaying drawn from the engine on one stock loan, so its shape is seen before it is chosen: bars only, no figure. */
@@ -132,7 +133,7 @@ export function RepaySchedule() {
 
   return <div>
     <StartLine c={c} />
-    <div class="mt-6 grid gap-x-12 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
+    <div class="mt-6 grid gap-x-12 lg:grid-cols-[minmax(0,32rem)_minmax(0,1fr)]">
       <form onSubmit={(e) => e.preventDefault()} class="min-w-0">
         <TextField id="fld-amount" label="Loan amount" value={f.amount} onCommit={(t) => put({ amount: t })} inputMode="decimal" unit="₹" said={say(f.amount)} hint="Like 25 L or 1.2 Cr." />
         <div class="mt-6"><TextField id="fld-rate" label="Rate of interest, a year" value={f.rate} onCommit={(t) => put({ rate: t })} inputMode="decimal" unit="%" /></div>
@@ -177,7 +178,8 @@ export function RepaySchedule() {
         <AnswerBar to="answer" testid="schedule-bar" text={barText(a)} />
       </form>
 
-      <section id="answer" aria-labelledby="answer-h" class="mt-10 min-w-0 lg:mt-0">
+      {/* BAL1: while facts are missing, what is left and the outline of the schedule ride beside the questions. */}
+      <section id="answer" aria-labelledby="answer-h" class={`mt-10 min-w-0 lg:mt-0 ${'needs' in a ? 'lg:sticky lg:top-24 lg:self-start' : ''}`}>
         {/* RC-10: the schedule's own h3s sit under this, never straight under the page title. */}
         <h2 id="answer-h" class="sr-only">The answer</h2>
         {'needs' in a ? <Needs needs={a.needs} plan={a.plan} /> : a.blocked.length ? (
@@ -213,5 +215,6 @@ function Needs({ needs, plan }: { needs: Need[]; plan: Plan }) {
       {needs.map((n) => { const [t, to] = needWords(n, plan); return <li key={n}>
         <a href={`#${to}`} class="inline-flex min-h-11 items-center rounded-full bg-ink/6 px-4 text-sm text-ink hover:bg-ink/12">{t}</a></li>; })}
     </ul>
+    <Outline shape="years" says="A bar a year: what is left of the loan, what is repaid and the interest, with every instalment a tap away." />
   </div>;
 }

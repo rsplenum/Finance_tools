@@ -8,7 +8,6 @@ How a row runs (KEEP1, 05-12-2026): `npm run preflight -- <files>` before the fi
 
 | Row | What Rahul gets | Size, effort, model | Plan file; skills |
 |---|---|---|---|
-| BAL1 | Every tool's pages balanced on a desk: walk each page at 1440 px (DSCR, project report, eligibility, schedule, CMA, projections, estimate, home), fill any lopsided column, lone field or empty half, the same fix at 390 px (UX-19.8's open part, D-8) | M, high, Opus | `docs/REVIEW-LEDGER.md` UX-19.8; show-dont-tell, take-a-review |
 | LOGS1 | A year of sign-in and security logs with the IP, sealed; privacy page and terms say so (D-BIZ-44) | S, high, Opus | `docs/rows/SUBS1.md` SUBS7, D-BIZ-44 |
 | CAST2 | The DSCR and CMA papers add up as printed; the report's sentences read the cast | S to M, high, Opus | `docs/rows/SIM.md` CAST's "Built" and row CAST2; money-maths-checks |
 | CONV1 | A subsidy lowers the cost that tax depreciates (report and DSCR); and tax above ₹1 crore: the surcharge, or plain words that it is left out (was CONV4; same files, D-TECH-138) | M, high, Opus | `docs/CONVENTIONS.md` "The fix rows", CONV1 and CONV4; money-maths-checks, loan-cash-model |

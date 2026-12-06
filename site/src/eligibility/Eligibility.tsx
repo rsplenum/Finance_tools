@@ -22,6 +22,7 @@ import { Ask, type AskQuestion, type AskWords } from '../worked/Ask';
 import { StepsLeft, nowLine } from '../worked/Still';
 import { QUIET } from '../worked/parts';
 import { Headline, chars } from '../worked/answer/Headline';
+import { Outline } from '../worked/Outline';
 import { AmountBars } from '../worked/Example';
 import { D, applicantsOf, boxText, dateWords, flowOf, key, readAnswer, pctWords, removable, removeBullet, removeLine, removeLoan, shown, stepName, type Def } from './ask';
 import { eligibilityDoc } from './document';
@@ -237,7 +238,7 @@ export function EligibilityTool() {
   const answer = (() => {
     if (!input.loan) return <div data-testid="elig-empty"><p class="text-sm text-ink-muted">The answer</p>
       <p class="mt-2 font-display text-xl text-ink text-balance">Pick a loan: the answer draws itself here as you go.</p>
-      <p class="mt-2 text-ink-muted text-pretty">The largest loan and what holds it, the room for the EMI tier by tier, and each way to repay.</p></div>;
+      <Outline shape="limit" says="The largest loan and what holds it, the room for the EMI tier by tier, and each way to repay." /></div>;
     if (!e) return <p class="text-ink-muted">Keep going: the answer shows once there is enough.</p>;
     if (!e.check.ok) return <p data-testid="elig-withheld" class="text-bad text-pretty">The figures did not agree when worked out twice, so the loan is not shown.</p>;
     if (e.dscr) return <div data-testid="elig-dscr"><p class="text-sm text-ink-muted">A business’s loan</p>

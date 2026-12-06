@@ -229,7 +229,7 @@ export function Ask(p: {
     {q.hint && <p id={hintId} class="mt-1.5 text-base text-ink-muted">{q.hint}</p>}
     {p.body ? <div class="mt-4">{p.body(label)}</div> : <>
     {q.choices
-      ? <><div role="radiogroup" aria-labelledby={qId} aria-describedby={q.hint ? hintId : undefined} class={`mt-4 grid gap-2 ${p.inline && q.choices.length > 3 ? 'sm:grid-cols-2' : ''}`}>
+      ? <><div role="radiogroup" aria-labelledby={qId} aria-describedby={q.hint ? hintId : undefined} class={`mt-4 grid gap-2 ${p.inline && q.choices.length > 3 ? 'sm:grid-cols-2 sm:[&>:last-child:nth-child(odd)]:col-span-2' : ''}`}>
         {q.choices.map((c, i) => <button key={c.value} ref={i === 0 ? first : undefined} type="button" role="radio" aria-checked={text === c.value}
           data-testid={`ask-choice-${c.value}`} onClick={() => { setText(c.value); go(c.value); }}
           class={`min-h-14 rounded-control border px-4 py-2 text-left text-lg ${text === c.value ? 'border-ink bg-ink font-semibold text-canvas' : 'border-edge bg-field text-ink hover:bg-ink/6'}`}>{c.label}

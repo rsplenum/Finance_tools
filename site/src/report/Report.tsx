@@ -682,11 +682,14 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
         {(simple ? by === 'typed' : by !== 'worked' && by !== 'none') && amount('fld-wcLimit', 'Working-capital limit you will ask for', s.wcLimit, (x, wcLimit) => ({ ...x, wcLimit }))}
         {!simple && <>
           {!out.has('wcRate') && percent('fld-wcRate', 'Its interest rate (% a year)', s.wcRate, (x, wcRate) => ({ ...x, wcRate }), '%')}
-          {(['stock', 'debtors', 'creditors'] as const).map((k) => <Fragment key={k}>
-            {percent(`fld-days-${k}`, `Days of ${k}`, s.days[k], (x, t) => ({ ...x, days: { ...x.days, [k]: t } }), 'days', EMPTY.days[k])}
-          </Fragment>)}
         </>}
       </div>
+      {/* BAL1: the three days side by side, never two and one alone under them. */}
+      {!simple && <div class="mt-4 grid gap-4 @md:grid-cols-3">
+        {(['stock', 'debtors', 'creditors'] as const).map((k) => <Fragment key={k}>
+          {percent(`fld-days-${k}`, `Days of ${k}`, s.days[k], (x, t) => ({ ...x, days: { ...x.days, [k]: t } }), 'days', EMPTY.days[k])}
+        </Fragment>)}
+      </div>}
       {/* SIM22e: under a limit typed, what the days would support, drawn once; the sentence is read aloud and printed on the paper. */}
       {beside && wbars && <div data-testid="rep-beside" class="mt-4 max-w-md">
         <p class="sr-only">{beside}</p>
