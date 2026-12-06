@@ -7,7 +7,7 @@
  */
 import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { afterDraw, BUTTON, FILLED, opensAnswers } from './fields';
+import { afterDraw, BUTTON, FILLED, opensAnswers, yearsIn } from './fields';
 
 /** A group of answers: its title, a note said once for its rows (the unit they share, ELIG3), and each row's label and
  * value, with the id a tap on it opens (`AnswersRail`'s `onRow`). */
@@ -113,7 +113,7 @@ export function AnswersRail({ pre, groups, onChange, onRow, open, openNode, cue,
   onRow?: (id: string) => void; open?: string; openNode?: ComponentChildren; cue?: string; title?: string; class?: string;
 }) {
   return <nav data-testid={`${pre}-rail`} aria-labelledby={`${pre}-rail-h`} class={cls}>
-    <h2 id={`${pre}-rail-h`} class="text-xs font-medium tracking-wide text-ink-muted uppercase">{title}</h2>
+    <h2 id={`${pre}-rail-h`} class="text-sm font-medium tracking-wide text-ink-muted uppercase">{title}</h2>
     {cue && <p data-testid={`${pre}-rail-cue`} class="mt-0.5 text-sm text-ink-muted">{cue}</p>}
     {groups.map((g) => {
       // A group of one line is that line, under the group's name: never a heading and its own line saying it again (EL-7 point 2).
@@ -124,11 +124,11 @@ export function AnswersRail({ pre, groups, onChange, onRow, open, openNode, cue,
         {id !== undefined && id === open && openNode ? <div class="mx-2 my-2">{openNode}</div>
           : <button type="button" data-testid={`${pre}-row`} data-row={id} data-kind={kind} disabled={id === undefined} onClick={() => id !== undefined && onRow(id)}
             class="grid min-h-11 w-full grid-cols-[minmax(0,2fr)_minmax(0,3fr)] items-baseline gap-x-4 rounded-control px-2 py-1.5 text-left enabled:hover:bg-ink/6 focus-visible:outline-2 focus-visible:outline-focus">
-            <span class="text-ink-muted">{k}<span class="sr-only">: </span></span>
+            <span class="text-ink-muted">{yearsIn(k)}<span class="sr-only">: </span></span>
             <span class="font-medium tabular-nums text-ink">{v}</span>
           </button>}
       </li>)}</ul>
-      : <dl class={one ? '' : 'mt-1'}>{rows.map(([k, v]) => <div key={k} class="mt-1"><dt class="text-ink-muted">{k}</dt><dd class="font-medium tabular-nums text-ink">{v}</dd></div>)}</dl>}
+      : <dl class={one ? '' : 'mt-1'}>{rows.map(([k, v]) => <div key={k} class="mt-1"><dt class="text-ink-muted">{yearsIn(k)}</dt><dd class="font-medium tabular-nums text-ink">{v}</dd></div>)}</dl>}
       {g.foot && <div class="mt-1">{g.foot}</div>}
     </div>;
     })}
@@ -145,7 +145,7 @@ export function AnswersOpen({ pre, onDone, children }: { pre: string; onDone: ()
   useLayoutEffect(() => { if (!box.current?.contains(document.activeElement)) done.current?.focus(); }, []);
   return <div ref={box} data-testid={`${pre}-rail-open`}>
     <div class="flex items-center justify-between gap-2">
-      <h2 class="text-xs font-medium tracking-wide text-ink-muted uppercase">Your answers</h2>
+      <h2 class="text-sm font-medium tracking-wide text-ink-muted uppercase">Your answers</h2>
       <button ref={done} type="button" data-testid={`${pre}-rail-done`} class={FILLED} onClick={() => {
         onDone(); afterDraw(() => document.querySelector<HTMLElement>(`[data-testid="${pre}-rail-change"]`)?.focus());
       }}>Done</button>

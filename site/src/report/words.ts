@@ -75,6 +75,8 @@ export function wordsSections(w?: ReportWords): [string, string][] {
 export const W = {
   kind: 'A report for a new term loan',
   title: 'Project report',
+  // The verdict's question, above its word in the DSCR's headline type (UX-19.4).
+  asked: 'Does this project work for the bank?',
   lead: 'The report a lender asks for with a new term loan. Keep your costs and expected sales at hand.',
   /** The first screen's two ways in (UX-2.1), as the DSCR, the estimate and the CMA word theirs. */
   /** The first screen (UX1c-report): the question it answers, as the DSCR and the CMA open on theirs, and what follows from it. */

@@ -53,6 +53,12 @@
           "file": "site/src/dscr/worked.ts",
           "kind": "shared",
           "where": "DSCR: the sheet on a phone, a row a year (`tallOf`), in the story's words"
+        },
+        {
+          "file": "site/src/schedule/RepaySchedule.tsx",
+          "kind": "shared",
+          "where": "Schedule: the question and its answer through `Asked`, in the DSCR's headline style (UX-19.4)",
+          "at": "Asked"
         }
       ]
     },
@@ -1271,7 +1277,8 @@
         "\\bEditAnswers\\b",
         "\\bAnswersOpen\\b",
         "\\bCompanion\\b",
-        "\\bFactRow\\b"
+        "\\bFactRow\\b",
+        "\\bCaseFact\\b"
       ],
       "places": [
         {
@@ -1303,7 +1310,7 @@
         {
           "file": "site/src/dscr/Worked.tsx",
           "kind": "copy",
-          "where": "DSCR, both modes"
+          "where": "DSCR: Simple's case as one sentence (CaseLine, Demo B), Professional's rows"
         },
         {
           "file": "site/src/report/Companion.tsx",
@@ -3296,6 +3303,12 @@
           "kind": "shared",
           "where": "eligibility: the rate a no-cost EMI really costs, to the last digit (no tolerance)",
           "at": "noCostOf"
+        },
+        {
+          "file": "engine/schedule.ts",
+          "kind": "copy",
+          "where": "Schedule, tiered: the largest loan the worked tiers' surpluses repay, halved on whole rupees or paise (UX-19.2)",
+          "at": "shortfallOf"
         }
       ],
       "skip": [

@@ -6,6 +6,7 @@
  */
 import type { ComponentChildren } from 'preact';
 import { questionsLeft } from '../verdict';
+import { Headline } from './answer/Headline';
 
 /** "Now: Profit, then 8 more questions": the step in hand by its short name and how many follow it. */
 export const nowLine = (now: string, more: number, unit = 'question') =>
@@ -34,9 +35,11 @@ export function Taking({ pre, head = 'The answer', waits, needs, go, children }:
 }) {
   const chip = 'inline-flex min-h-9 items-center rounded-full border border-ink/40 px-3 text-sm text-ink';
   return <section data-testid={`${pre}-taking`} aria-labelledby={`${pre}-taking-h`} class="rounded-panel bg-surface p-5 sm:p-7">
-    <h2 id={`${pre}-taking-h`} class="text-sm text-ink-muted">{head}</h2>
+    {/* What it still waits for is the head's answer, in the answers' headline type (UX-19.4): the head was 14 px over an
+        18 px line. A tool's own answer handed in as children keeps the quiet head over it. */}
+    {children !== undefined && children !== null ? <h2 id={`${pre}-taking-h`} class="text-sm text-ink-muted">{head}</h2>
+      : <Headline q={head} id={`${pre}-taking-h`}>{waits}</Headline>}
     {children ?? <>
-      {waits && <p class="mt-3 text-lg text-ink text-pretty">{waits}</p>}
       {needs && needs.length > 0 && <ul aria-label="Still to give" class="mt-4 flex flex-wrap gap-2">{needs.map((n) => <li key={n.label}>{go && n.id
         ? <button type="button" data-testid={`${pre}-taking-need`} class={`${chip} hover:bg-ink/6`} onClick={() => go(n.id!)}>{n.label}</button>
         : <span class={chip}>{n.label}</span>}</li>)}</ul>}

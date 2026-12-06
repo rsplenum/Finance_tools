@@ -9,7 +9,7 @@ import { SITE_NAME } from '../site';
 import DATA from '../../../engine/data/schedule.json';
 import { inr } from '../../../engine/util';
 import { isLevel } from '../../../engine/schedule';
-import { EVERY_WORD, KIND_WORDS, monthLabel, type Answer } from './model';
+import { EVERY_WORD, KIND_WORDS, TIER_SET_WORDS, monthLabel, tierDrawingOf, type Answer } from './model';
 
 const dmy = (iso: string) => iso.split('-').reverse().join('-');
 const amount = (n: number, exact: boolean): Cell => {
@@ -24,7 +24,7 @@ function termsOf(plan: Answer['plan']): [string, string][] {
   if (plan.kind === 'step') out.push(['Step each year', `${plan.stepPct}%`]);
   if (plan.kind === 'balloon') out.push(['Balloon with the last instalment', rupee(plan.balloon)]);
   if (plan.kind === 'staggered') out.push(['Each year’s share of the loan', (plan.shares ?? []).map((x) => `${x}%`).join(', ')]);
-  if (plan.kind === 'tiered') out.push(['Tiers', (plan.tiers ?? []).map((t) => (t.instalment === undefined ? `${t.count} worked out` : `${t.count} of ${rupee(t.instalment)}`)).join(', then ')]);
+  if (plan.kind === 'tiered') out.push(['Tiers', `EMI set for ${TIER_SET_WORDS[plan.tierSet ?? 'every'].toLowerCase()}: ${(plan.tiers ?? []).map((t) => `${t.count} ${t.instalment === undefined ? 'worked out' : `at ${rupee(t.instalment)}`}${t.surplus === undefined ? '' : `, surplus ${rupee(t.surplus)}`}`).join('; then ')}`]);
   if (plan.kind === 'negotiated') out.push(['Agreed principal', (plan.runs ?? []).map((t) => (t.principal === undefined ? `${t.count} repaying the rest` : `${t.count} of ${rupee(t.principal)}`)).join(', then ')]);
   for (const x of plan.prepay ?? []) out.push(['Part-prepayment', `${rupee(x.amount)} with instalment ${x.at}, then ${x.then === 'sooner' ? 'the instalment kept, finishing sooner' : 'the end kept, a smaller instalment'}`]);
   for (const x of plan.rates ?? []) out.push(['Rate change', `${x.ratePct}% a year from instalment ${x.at}`]);
@@ -62,6 +62,22 @@ export function scheduleDoc(a: Answer | undefined, today: string): Doc | undefin
   // tier's or step's amount reads at a glance (Rahul, 06-12-2026: "the second, third, fourth tier EMI should show").
   const runs: Row[] = s.stretches.map((x) => ({ cells: [{ text: x.from === x.to ? `${x.from}` : `${x.from} to ${x.to}` },
     { text: String(x.to - x.from + 1), figure: { value: x.to - x.from + 1, kind: 'count', decimals: 0 } }, amount(x.amount, exact)] }));
+  // Tiered (UX-19.2, UX-19.7): the tiers drawn to scale, then each tier's EMI as a row beside its surplus, the verdict and
+  // what the surplus cannot repay; the runs table only where a prepayment or a rate change moves the instalments within a tier.
+  const t = a.tiers, moved = Boolean(plan.prepay?.length || plan.rates?.length), surplus = Boolean(t?.rows.some((x) => x.surplus));
+  const tierRows: Row[] = (t?.rows ?? []).map((x) => ({ cells: [{ text: x.label }, { text: x.from === x.to ? `${x.from}` : `${x.from} to ${x.to}` },
+    { text: String(x.count), figure: { value: x.count, kind: 'count', decimals: 0 } }, amount(x.n.emi, exact), { text: x.set ? 'Set' : 'Worked out' },
+    ...(surplus ? [x.n.surplus === undefined ? { text: '' } : amount(x.n.surplus, exact), x.n.over === undefined ? { text: '' } : amount(x.n.over, exact)] : [])] }));
+  const tierBlocks: Block[] = t ? [
+    { kind: 'tiers', tiers: tierDrawingOf(t) },
+    { kind: 'table', table: { unit: 'Rupees', rows: tierRows, columns: [{ label: 'Tier', wrap: 1 }, { label: 'Instalments', wrap: 1 }, { label: 'How many' }, { label: 'EMI' },
+      { label: 'How', wrap: 1 }, ...(surplus ? [{ label: 'Surplus' }, { label: 'Above the surplus' }] : [])] } },
+    ...(t.say ? [{ kind: 'text', text: t.say } as Block] : []), ...(t.shortfall ? [{ kind: 'text', text: t.shortfall } as Block] : []),
+    { kind: 'text', text: t.rounding, small: true },
+  ] : [];
+  const runsBlocks: Block[] = s.stretches.length > 1 && s.stretches.length <= 12
+    ? [{ kind: 'heading', text: 'The instalments' }, { kind: 'table', table: { unit: 'Rupees', columns: [{ label: 'Instalment', wrap: 1 }, { label: 'How many' }, { label: 'Each' }], rows: runs } }]
+    : [{ kind: 'text', text: `The instalments: ${a.instalments}.` }];
   const blocks: Block[] = [
     { kind: 'title', text: 'Repayment schedule', sub: `${rupee(plan.amount)} at ${plan.ratePct}% a year, ${a.kind === 'emi' ? 'by EMI' : KIND_WORDS[a.kind].label.toLowerCase()}, over ${plan.tenureMonths} months` },
     { kind: 'figures', items: [
@@ -71,9 +87,7 @@ export function scheduleDoc(a: Answer | undefined, today: string): Doc | undefin
       plan.start ? { label: 'Last instalment', value: monthLabel(s, lastK), note: `${s.count} ${s.count === 1 ? every : every1} of repaying` }
         : { label: 'Repaid over', value: `${s.count} ${s.count === 1 ? every : every1}`, ...(plan.holidayMonths ? { note: `after a ${plan.holidayMonths}-month holiday` } : {}) },
     ] },
-    ...(s.stretches.length > 1 && s.stretches.length <= 12
-      ? [{ kind: 'heading', text: 'The instalments' } as Block, { kind: 'table', table: { unit: 'Rupees', columns: [{ label: 'Instalment', wrap: 1 }, { label: 'How many' }, { label: 'Each' }], rows: runs } } as Block]
-      : [{ kind: 'text', text: `The instalments: ${a.instalments}.` } as Block]),
+    ...tierBlocks, ...(t && !moved ? [] : runsBlocks),
     { kind: 'limits', drawn: true, limits: { title: 'The loan against the interest it costs', unit: 'Rupees', setsName: '',
       rows: [{ label: 'The loan', value: plan.amount as number, text: rupee(plan.amount) }, { label: 'Interest', value: s.interest, text: money(s.interest) }] } },
     { kind: 'heading', text: 'The loan' }, { kind: 'facts', lines: [facts.slice(0, 2), ...facts.slice(2).map((f) => [f])] },

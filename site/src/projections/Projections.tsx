@@ -211,7 +211,7 @@ function Result({ s, p, update }: { s: ProjState; p: ProjPreview; update: Update
   return <div class="lg:col-start-2 lg:row-start-1"><section id="result" aria-labelledby="result-h" data-under-bar class="answer-panel mt-10 [--under-gap:1rem] lg:sticky lg:mt-4">
     <h2 id="result-h" tabIndex={-1} class="sr-only">{P.result}</h2>
     <div class="paper shadow-paper rounded-card p-4 sm:p-6">
-      {ready && v && <Verdict id={v.misses || v.gap.length ? 'proj-misses' : 'proj-verdict'} work={workWords(v.misses, v.checks.filter((k) => k.verdict === 'wait').length, v.cashRunsOut)}
+      {ready && v && <Verdict q={P.asked} id={v.misses || v.gap.length ? 'proj-misses' : 'proj-verdict'} work={workWords(v.misses, v.checks.filter((k) => k.verdict === 'wait').length, v.cashRunsOut)}
         rule={answerRule(!p.needs.length)} text={v.verdict} />}
       {!ready && <Counter id="proj-status" result={p.blocked ? 'blocked' : p.needs.length ? 'provisional' : 'ready'} text={statusText(p)} rule answer
         go={p.needs.length ? { ...needGo(p.needs[0], s), what: p.needs[0] } : undefined}>
@@ -273,7 +273,7 @@ function Download({ s, p, update }: { s: ProjState; p: ProjPreview; update: Upda
   if (!ready) return <Folded id="download" title={P.download}><span data-testid="proj-doc-wait">{p.blocked ? 'No document while the two computations disagree.' : P.docWait}</span></Folded>;
   return <Section id="download" title={P.download}>
     <p class={`mt-2 ${HINT}`}>{SHARED.files}</p>
-    <div class="mt-4 grid gap-4 sm:grid-cols-2">{field('name', P.name)}{field('lender', P.lender, SHARED.lender)}{field('preparedBy', P.preparedBy, SHARED.preparedBy)}</div>
+    <div class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{field('name', P.name)}{field('lender', P.lender, SHARED.lender)}{field('preparedBy', P.preparedBy, SHARED.preparedBy)}</div>
     <div class="mt-5">
       <p data-testid="proj-doc-status" class={`${STATE} ${own.length ? 'text-warn' : 'text-ink'}`}>{!own.length && <Tick />}{docStatus(s, p)}</p>
       {own.length > 0 && <ul data-testid="proj-doc-needs" class="mt-1 list-disc space-y-0.5 pl-5 text-sm text-ink-muted">{own.map((n) => {

@@ -276,7 +276,7 @@ describe('invariants over random fictional units', () => {
       expect(b).toBeLessThanOrEqual(a);
     }
     expect(n).toBeGreaterThan(12);
-  });
+  }, 30000); // a search per rate: ~3 s alone, past the 5 s default when CI runs every file at once (as the two above)
 
   it('a longer term never carries less, where no later year has less cash for the loan', () => {
     // A longer loan reaches later years; where those are weaker (costs rising faster than sales) it can carry less, so

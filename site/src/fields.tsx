@@ -6,6 +6,7 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { overdueNote, todayIso } from '../../engine/review';
 import { inAppBrowser, intentUrl } from './in-app';
+import { Headline, WordTick } from './worked/answer/Headline';
 
 // The shared parts' classes, in the tokens of docs/DESIGN.md. A field is 44 px tall and its edge 3:1 (WCAG 1.4.11); the
 // focus ring comes from global.css.
@@ -229,11 +230,12 @@ export function Claim({ text }: { text: string }) {
 
 /** The verdict as the paper's heading (OR3, the owner's O8 and O15): its plain head, "Works" or "Does not work yet: 1 ratio
  * short", and under it the detail in the model's words, which keeps the tool's own test id. A tick only beside "Works". */
-export function Verdict(p: { id: string; work: string; text: string; rule: string }) {
+export function Verdict(p: { id: string; work: string; text: string; rule: string; q: string }) {
   const ok = p.work === 'Works', bad = p.work.startsWith('Does not');
-  return <h3 data-testid={`${p.id}-work`} data-answer class={`text-title ${bad ? 'text-bad' : 'text-ink'} ${p.rule}`}>
-    <span class="flex items-center gap-2">{ok && <Tick />}{p.work}</span><span class="sr-only">. </span>
-    <span data-testid={p.id} class="mt-1 block font-display text-base font-normal text-ink first-letter:uppercase">{p.text}</span></h3>;
+  // In the DSCR's headline type (UX-19.4): the question muted, the verdict the large word, the detail the sentence.
+  return <div class={p.rule}><Headline q={p.q} level={3} testid={`${p.id}-work`} state={bad ? 'short' : 'carries'} attrs={{ 'data-answer': true }}>
+    <b class={bad ? 'text-bad' : undefined}>{ok && <WordTick />}{p.work}</b><span class="sr-only">. </span>
+    <span data-testid={p.id} class="inline-block first-letter:uppercase">{p.text}</span></Headline></div>;
 }
 
 // While a tool's answers are folded away (OR9, UXR5), the one way to open them, so a link to an answer lands on it.

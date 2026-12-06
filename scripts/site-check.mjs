@@ -307,8 +307,27 @@ function audit() {
     if (was && n > was + 1) skipped.push(`h${was} to h${n}: "${h.textContent.trim().replace(/\s+/g, ' ').slice(0, 40)}"`);
     was = n;
   }
+  // A heading smaller than the line right under it (UX-19.4, Rahul, 06-12-2026: "the headings have smaller font sizes than
+  // the subheadings"): its largest text against the first text of the next block shown, among its siblings or, when it is
+  // the last, its wrapper's (two levels up). A bare figure under its label (the DSCR's "Not yet" over the count "5") is the
+  // answer shown large, not a subheading, and passes.
+  const smallHeads = [];
+  const seen = (e) => e.checkVisibility() && !e.closest('[aria-hidden="true"]') && getComputedStyle(e).clipPath !== 'inset(50%)' && e.getBoundingClientRect().width > 1;
+  const texts = (root) => { const out = [], w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); for (let t; (t = w.nextNode());) if (t.data.trim() && seen(t.parentElement)) out.push(t.parentElement); return out; };
+  const px = (e) => parseFloat(getComputedStyle(e).fontSize);
+  for (const h of document.querySelectorAll('h1, h2, h3, h4, [role="heading"]')) {
+    if (!seen(h)) continue;
+    const own = texts(h);
+    if (!own.length) continue;
+    let at = h, next;
+    for (let up = 0; up < 3 && !next && at && at !== document.body; up++, at = at.parentElement) {
+      for (let s = at.nextElementSibling; s && !next; s = s.nextElementSibling) if (seen(s) && texts(s).length) next = texts(s)[0];
+    }
+    const big = Math.max(...own.map(px));
+    if (next && px(next) > big + 0.5 && !/^[₹\d\s.,%×+−-]+$/.test(next.textContent.trim())) smallHeads.push(`"${h.textContent.trim().replace(/\s+/g, ' ').slice(0, 40)}" ${big} px over "${next.textContent.trim().slice(0, 30)}" ${px(next)} px`);
+  }
   return {
-    brokenYears, skipped,
+    brokenYears, skipped, smallHeads,
     wide: de.scrollWidth > de.clientWidth ? `${de.scrollWidth} px wide at ${de.clientWidth} px` : '',
     title: document.title.trim(),
     description: document.querySelector('meta[name="description"]')?.getAttribute('content')?.trim() ?? '',
@@ -332,6 +351,7 @@ for (const path of pages) {
     for (const t of f.joined) v(`words run together: ${t}`);
     for (const t of f.brokenYears) v(`a year broken at its hyphen: ${t}`);
     for (const t of f.skipped) v(`a heading skips a level: ${t}`);
+    for (const t of f.smallHeads) v(`a heading smaller than the line under it: ${t}`);
     if ((await isDark()) !== (scheme === 'dark')) v('page does not follow the system theme');
     await ctx.close();
   }
@@ -474,7 +494,7 @@ const toPro = async (page) => {
 };
 /** A closed line opened by a tap on its summary, unless it is open already. */
 const openFold = async (page, id) => {
-  // ANSWER2a: the DSCR's working and paper are open blocks now; a fold is opened only where a page still has one.
+  // UX-19.5 (Demo B): the DSCR's working and what it filled in are closed folds again, each named with what it holds.
   const d = page.locator(`details#${id}`);
   if (await d.count() && !(await d.evaluate((x) => x.open))) await d.locator(':scope > summary').click();
 };
@@ -736,6 +756,7 @@ async function layout(page, v, step) {
   for (const t of f.joined) v(`${step}: words run together: ${t}`);
   for (const t of f.brokenYears) v(`${step}: a year broken at its hyphen: ${t}`);
   for (const t of f.skipped) v(`${step}: a heading skips a level: ${t}`);
+  for (const t of f.smallHeads) v(`${step}: a heading smaller than the line under it: ${t}`);
 }
 
 if (touched('/dscr/')) {
@@ -829,6 +850,7 @@ if (touched('/dscr/')) {
   // ANSWER2a: the statement is the paper itself, one sheet on every screen, every year and the total, open; on a phone the
   // sheet turns, a row a year (UX-14), and nothing scrolls sideways.
   const statement = page.getByTestId('dscr-statement');
+  await openFold(page, 'working');
   if (!(await page.getByTestId('statement-tall').isVisible())) v('390 px: the statement is not shown as the sheet');
   if (await page.locator('[data-testid="year-wheel"], [data-testid^="card-"]').count()) v('390 px: the statement is drawn twice, as cards and as the sheet');
   await page.setViewportSize({ width: 1024, height: 900 });
@@ -1238,6 +1260,7 @@ if (touched('/dscr/')) {
   if (await page.getByTestId('dscr-marks').count()) v('the years are marked against the target twice, in the chart and in the working');
   if (await page.locator('#more-options').count()) v('Professional mode opened by itself');
   // Simple mode says what it filled in, under the answer, each with its reason and a way to its field.
+  await openFold(page, 'filled-fold');
   if (!(await page.getByTestId('filled').isVisible())) v('Simple mode does not say what it filled in');
   await expectFigures(page, v, page.getByTestId('assumed-target').locator('summary'), '1.50 1.25', 'the target among the assumptions');
   if (!(await page.getByTestId('assumed-target-reason').isVisible())) v('NEW4 review: Simple\'s filled-in line has no reason under it');
@@ -1490,7 +1513,7 @@ for (const [w, h] of [[390, 844], [1440, 900]]) {
   const boxes = await page.locator('[data-testid="years-band"] [data-testid="yeargroup"]').evaluateAll((els) => els.map((e) => { const r = document.createRange(); r.selectNodeContents(e); const b = r.getBoundingClientRect(); return [b.left, b.right, b.top]; }));
   for (let k = 1; k < boxes.length; k++) if (boxes[k][2] === boxes[k - 1][2] && boxes[k][0] < boxes[k - 1][1] + 2) v(`the year groups' words touch: ${groups.join(' | ')}`);
   // The header sits over the first of its years (ANSWER2a): a year's own text is read without it.
-  const shown = await page.locator('[data-testid="years-band"] [data-testid^="yearbar-"]').evaluateAll((els) => els.map((e) => { const c = e.cloneNode(true); c.querySelector('[data-testid="yeargroup"]')?.remove(); return c.textContent ?? ''; }));
+  const shown = await page.locator('[data-testid="years-band"] [data-testid^="yearbar-"]').evaluateAll((els) => els.map((e) => { const c = e.cloneNode(true); c.querySelectorAll('[data-testid="yeargroup"], .sr-only').forEach((x) => x.remove()); return c.textContent ?? ''; }));
   if (shown.some((r) => /pro forma|projected/i.test(r))) v('FLOW1 point 4: a year\'s row still says "pro forma" or "projected"');
   // Point 5: the years named, never "your figures start in".
   await expectText(page, v, 'years-run', /^Your DSCR runs from FY 2023-24, from your books\. The loan is drawn in FY 2026-27; repayment starts in FY 2027-28 after a 12-month holiday/, 'point 5');
@@ -1498,6 +1521,7 @@ for (const [w, h] of [[390, 844], [1440, 900]]) {
   // Point 6: the running loans in the books against those entered, said once.
   await expectText(page, v, 'years-reconcile', /^Your books for FY 2025-26 show ₹5,50,000 paid on term loans \(interest ₹1,50,000, principal ₹4,00,000\)\. No running loan is entered/, 'point 6');
   // Point 2: every Change under "We filled in the rest" opens in place, and Simple stays Simple.
+  await openFold(page, 'filled-fold');
   const links = await page.locator('[data-testid^="assumed-"] .terms-why a').count();
   if (links) v(`point 2: ${links} of "We filled in the rest" change somewhere else, not in place`);
   const first = page.locator('[data-testid="dscr-assumed"] [data-testid^="change-"]').first(), id = (await first.getAttribute('data-testid'))?.slice(7);
@@ -1569,6 +1593,7 @@ if (touched('/dscr/')) {
   if (!(await inSight('[data-testid="pro-strip"]'))) v('Professional, 375 px: the DSCR is not in sight in the bar at the foot');
   // Change in place in Professional too (PAPER1e, point 4): the benchmark's Change opens its box under the line, focused
   // and in sight, and the answer above moves as it is typed; Done closes it.
+  await openFold(page, 'filled-fold');
   await page.getByTestId('assumed-target').locator('summary').click();
   await page.getByTestId('change-target').click();
   await page.waitForFunction(() => document.activeElement?.closest('[data-testid="in-place-target"]'), null, { timeout: 4000 })
@@ -1579,6 +1604,7 @@ if (touched('/dscr/')) {
   await page.getByTestId('done-target').click();
   await page.getByTestId('mode-simple').click();
   if (await page.locator('#more-options').count()) v('Simple mode still shows every field');
+  await openFold(page, 'filled-fold');
   if (!(await page.getByTestId('filled').isVisible())) v('Simple mode does not say what it filled in');
   await ctx.close();
 }
@@ -3718,6 +3744,7 @@ if (touched('/eligibility/')) {
   const asked = await page.getByTestId('elig-row').evaluateAll((r) => r.filter((x) => x.dataset.kind === 'asked' || /^(years|wanted)\|/.test(x.dataset.row ?? '')).length);
   if (asked > 22) v(`the eligibility asks case R1 ${asked} questions on its default path, over Rahul's 22 (CLAUDE.md rule 17)`);
   await expectFigures(page, v, 'elig-largest', '1,40,52,000', 'case R1');
+  await layout(page, v, 'case R1\'s answer, 390 px'); // UX-19.4: the answer's headline over the lines under it, among the rest
   // RC-2: R1 wants 2 Cr, more than any way carries: the answer lists what could carry it, each opening its question.
   await expectText(page, v, 'elig-gap', /^What could carry the ₹2,00,00,000/, 'RC-2: case R1 short of the loan wanted');
   if (!(await page.getByTestId('elig-gap-wanted').count())) v('RC-2: the gap offers no smaller loan');

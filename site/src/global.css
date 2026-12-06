@@ -439,6 +439,22 @@ html:has([data-header][data-away]:not(:focus-within)) [data-under-bar] { top: va
 .sheet-limit-bar b { position: absolute; top: -0.3em; bottom: -0.3em; width: 2px; background-color: var(--marigold); }
 .sheet-limit-bar u { position: absolute; top: -1px; bottom: -1px; right: 0.6em; width: 0.3em; transform: skewX(-20deg); background-color: var(--paper, #fff); }
 .sheet-limit-figure { font-variant-numeric: tabular-nums; }
+/* The tiers drawn to scale (TierBlocks.tsx, UX-19.7): width the instalments, height the EMI, the surplus a dashed line. */
+.tiers { --tier-line: color-mix(in oklab, var(--marigold) 78%, black); margin: 0; }
+.tiers-plot { display: flex; gap: 3px; margin-top: 0.6em; padding-top: 1.7em; }
+.tiers-col { flex: 1 1 0; min-width: 4.8em; display: flex; flex-direction: column; }
+.tiers-area { position: relative; height: 7.5em; border-bottom: 1.5px solid var(--ink); }
+.tiers-block { position: absolute; inset: auto 0 0 0; border: 1.5px solid var(--ink); border-bottom: 0; background: color-mix(in oklab, var(--ink) 5%, transparent); }
+.tiers-block[data-set] { background: var(--ink); }
+.tiers-emi { position: absolute; left: 0; right: 0; padding-bottom: 0.2em; text-align: center; font-weight: 600; font-size: 0.95em; font-variant-numeric: tabular-nums; color: var(--ink); white-space: nowrap; z-index: 1; text-shadow: 0 0 3px var(--paper, var(--canvas)), 0 0 3px var(--paper, var(--canvas)); }
+.tiers-surplus { position: absolute; left: 0; right: 0; height: 0; border-top: 2px dashed var(--tier-line); }
+.tiers-label { margin-top: 0.35em; text-align: center; font-size: 0.85em; line-height: 1.3; color: var(--ink-muted); }
+.tiers-label b { display: block; color: var(--ink); font-weight: 600; }
+.tiers-key { display: flex; flex-wrap: wrap; gap: 0.3em 1.2em; margin-top: 0.4em; font-size: 0.85em; color: var(--ink-muted); }
+.tiers-key span { display: inline-flex; align-items: center; gap: 0.4em; }
+.tiers-swatch { display: inline-block; width: 0.9em; height: 0.9em; border: 1.5px solid var(--ink); background: color-mix(in oklab, var(--ink) 5%, transparent); }
+.tiers-swatch[data-set] { background: var(--ink); }
+.tiers-swatch-line { display: inline-block; width: 1.4em; border-top: 2px dashed var(--tier-line); }
 .sheet-box { margin-top: 1.2em; border: 1px solid var(--ink-muted); border-radius: 0.3em; padding: 0.9em 1.1em; }
 .sheet-box-title { font-weight: 600; }
 .sheet-table-box { margin-top: 1em; }
@@ -1000,6 +1016,17 @@ body:has([data-across]) [data-sky] { display: none; }
 .ans[data-ask='first'][data-state='short'] .ans-a b, .ans[data-ask='first'][data-state='wait'] .ans-a b { font-size: 1.32em; }
 .ans[data-ask='first'][data-state='wait'] .ans-a { font-size: 0.62em; line-height: 1.3; }
 .ans[data-ask='first'][data-state='wait'] .ans-a b { font-size: 2.1em; }
+/* Every other tool's answer in this same type (UX-19.4, worked/answer/Headline.tsx). Sized to its own column, not the
+ * window: 8.2% of the column is the DSCR's size on a phone and in its 1440 px column alike, so a side panel holds it
+ * whole and a wide column is filled, never a phone's line hugging the left (Rahul, 06-12-2026). */
+.ans-fit { container-type: inline-size; }
+.ans.ans-fit[data-ask='first'] .ans-qa { font-size: clamp(1.5rem, 8.2cqi, 3.35rem); }
+/* Short of it, the sentence names every miss and can run to a paragraph: set as the DSCR sets a provisional answer, the
+ * sentence at the question's size, the word as large as the DSCR's own "short" word. */
+.ans.ans-fit[data-ask='first'][data-state='short'] .ans-a { font-size: 0.62em; line-height: 1.3; }
+.ans.ans-fit[data-ask='first'][data-state='short'] .ans-a b { font-size: 2.1em; line-height: 1; margin-bottom: 0.2em; }
+/* A figure as the word (`chars` in Headline.tsx) stays on one line inside its column, however many digits. */
+.ans.ans-fit[data-ask='first'] .ans-a b[style*='--chars'] { font-size: min(1.7em, 100cqi / (var(--chars, 1) * 0.66)); white-space: nowrap; }
 
 .ans-years-box { container-type: inline-size; margin-top: 1.4rem; }
 .ans-years { --gap: clamp(4px, 1.6cqw, 18px); display: grid; grid-template-columns: repeat(var(--per), minmax(0, 1fr)); column-gap: var(--gap); row-gap: 1.25rem; list-style: none; margin: 0; padding: 0; }
@@ -1195,3 +1222,113 @@ body:has([data-across]) [data-sky] { display: none; }
 .ans-fold > summary { min-height: 2.75rem; display: inline-flex; align-items: center; color: var(--link); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em; cursor: pointer; list-style: none; }
 .ans-fold > summary::-webkit-details-marker { display: none; }
 .ans-fold[open] > summary { color: var(--ink); text-decoration: none; font-weight: 600; }
+
+/* ---- The calmer answer (Demo B, UX-19.5, Rahul, 06-12-2026: "less text hidden under text, pictures only where they cut effort") ----
+ * The case in one sentence whose figures change where they stand, on a band across the page; under the verdict one
+ * year weighed (cash against what the loan takes, the lender's mark across both) beside every year as a cell. The band
+ * is the page's light surface in light mode (UX-6.2: no navy in light) and the ink desk in dark. Marigold: yours to change. */
+.ans-case { --gap-x: max(5vw, 16px); position: relative; padding: 1.4rem 0 1.6rem; background: var(--surface); color: var(--ink);
+  box-shadow: 0 0 0 100vmax var(--surface); clip-path: inset(0 -100vmax); }
+.dark body[data-look='new'] .ans-case { --surface: var(--desk); --ink: var(--on-desk); --ink-muted: var(--on-desk-muted); --canvas: var(--desk); --line: oklch(0.4 0.05 270);
+  --focus: var(--marigold); background: var(--desk); box-shadow: 0 0 0 100vmax var(--desk); }
+.ans-case-k { margin: 0 0 0.5rem; color: var(--ink-muted); font-size: 0.9375rem; }
+.ans-case-s { margin: 0; max-width: 46ch; font-size: clamp(1.25rem, 0.95rem + 1.2vw, 1.6875rem); line-height: 1.6; text-wrap: pretty; color: var(--ink); }
+.ans-fig-in { white-space: nowrap; }
+.ans-case-s input, .ans-case-s select, .ans-fig-tap { font: inherit; font-size: inherit; color: inherit; background: none; border: 0; border-radius: 0; box-shadow: none;
+  border-bottom: 2.5px solid var(--yours-edge); padding: 0 0.08em; margin: 0; height: auto; min-height: 0; line-height: 1.25; cursor: pointer; }
+/* A field in the sentence is 44 px tall for a thumb (WCAG 2.5.5), its room above the figure and drawn back out of the
+ * line by an equal negative margin, so the sentence keeps its own spacing and the rule sits under the figure. */
+.ans-case-s input, .ans-case-s select { --lift: max(0px, calc(2.75rem - 1.25em - 3.5px)); padding-top: var(--lift); padding-bottom: 2px; margin-top: calc(-1 * var(--lift)); vertical-align: baseline; }
+.ans-case-s input { font-family: var(--font-heading); font-weight: 500; font-stretch: 100%; font-variant-numeric: tabular-nums lining-nums; caret-color: var(--yours-edge);
+  cursor: text; min-width: 2.75rem; max-width: 14ch; text-align: center; }
+.ans-case-s select { appearance: none; field-sizing: content; padding-right: 0.85em; max-width: 100%;
+  background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-size: 0.28em 0.28em; background-repeat: no-repeat; background-position: calc(100% - 0.36em) 55%, calc(100% - 0.08em) 55%; }
+.ans-case-s select option { color: initial; background: initial; }
+.ans-fig-tap { display: inline; text-align: left; white-space: normal; }
+.ans-fig-tap[data-kind='open'], .ans-fig-tap[data-kind='assumed'] { color: var(--ink-muted); }
+.ans-case-s input:hover, .ans-case-s select:hover, .ans-fig-tap:hover,
+.ans-case-s input:focus-visible, .ans-case-s select:focus-visible, .ans-fig-tap:focus-visible { background-color: color-mix(in oklch, var(--yours) 22%, transparent); }
+.ans-case-s input[aria-invalid='true'] { border-bottom-color: var(--bad); }
+.ans-case-bad { display: block; white-space: normal; font-size: 0.875rem; line-height: 1.35; color: var(--bad); margin: 0.2rem 0 0.4rem; }
+.ans-case-notes { list-style: none; margin: 1rem 0 0; padding: 0; display: grid; gap: 0.3rem; max-width: 70ch; font-size: 0.9375rem; color: var(--ink-muted); }
+.ans-case-notes li::before { content: ''; display: inline-block; width: 0.45rem; height: 0.45rem; margin: 0 0.55rem 0.1rem 0; border-radius: 50%; background: var(--yours-edge); }
+.ans-case-hints { margin-top: 1rem; font-size: 0.875rem; color: var(--ink-muted); max-width: 80ch; }
+.ans-case-hints > p { font-weight: 600; color: var(--ink); margin: 0 0 0.3rem; }
+.ans-case-hints ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.25rem 1.5rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); }
+.ans-case-hints b { font-weight: 600; color: var(--ink); margin-right: 0.35rem; }
+.ans-case-more { display: inline-flex; align-items: center; min-height: 2.75rem; margin-top: 0.4rem; padding: 0; background: none; border: 0; color: var(--ink-muted); font: inherit; font-size: 0.9375rem;
+  text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; cursor: pointer; text-align: left; }
+.ans-case-more:hover { color: var(--ink); }
+/* On a desk the band uses its width (UX-19.8, Rahul: "the desktop UI is always lopsided"): the sentence on the left, what
+ * it works out to (the EMI, the shortest term, the years) in a column on the right, where each figure comes from under both. */
+@media (min-width: 62rem) {
+  .ans-case { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); column-gap: 3.5rem; align-items: start; padding-block: 1.9rem 2rem; }
+  .ans-case > * { grid-column: 1; }
+  .ans-case-k { grid-column: 1 / -1; }
+  .ans-case-s { grid-row: 2 / span 2; max-width: none; }
+  .ans-case > .ans-case-notes { grid-column: 2; grid-row: 2; margin-top: 0.45rem; padding-left: 1.4rem; border-left: 2px solid var(--yours-edge); gap: 0.6rem; }
+  .ans-case-notes li::before { display: none; }
+  .ans-case > .ans-case-more { grid-column: 2; grid-row: 3; margin-left: 1.4rem; }
+  .ans-case > .ans-case-hints { grid-column: 1 / -1; max-width: none; margin-top: 1.6rem; padding-top: 1.1rem; border-top: 1px solid var(--line); }
+  .ans-case-hints ul { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.6rem 2.5rem; }
+}
+
+/* Why: one year weighed on the left, every year and the tests on the right; one column on a phone. */
+.ans-why { display: grid; gap: 2.25rem; margin-top: 1.6rem; }
+.ans-why > div { container-type: inline-size; min-width: 0; }
+@media (min-width: 62rem) { .ans-why { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 3.5rem; } }
+.ans-h3, .ans-weigh-t { font-family: var(--font-heading); font-weight: 600; font-size: 1.125rem; line-height: 1.2; letter-spacing: -0.01em; color: var(--ink); margin: 0; }
+.ans-h3 + p { margin: 0.25rem 0 0; font-size: 0.9375rem; color: var(--ink-muted); }
+.ans-weigh { margin: 0; }
+.ans-weigh-box { position: relative; display: grid; gap: 0.9rem; margin-top: 1rem; padding-bottom: 0.2rem; }
+.ans-lane { position: relative; display: grid; gap: 0.3rem; }
+.ans-lane > span { font-size: 0.875rem; color: var(--ink-muted); }
+.ans-bar { position: relative; display: block; height: 2.5rem; border-radius: 4px; min-width: 2px; overflow: hidden; }
+.ans-bar-cash { background: var(--ink); }
+.ans-bar-due { background: color-mix(in oklch, var(--ink) 24%, var(--canvas)); }
+.ans-bar-room { position: absolute; top: 0; bottom: 0; right: 0; background: repeating-linear-gradient(135deg, color-mix(in oklch, var(--yours) 85%, transparent) 0 5px, transparent 5px 10px); }
+.ans-bar-gap { position: absolute; bottom: 0; height: 2.5rem; border-radius: 0 4px 4px 0; border: 1.5px solid var(--bad); border-left: 0;
+  background: repeating-linear-gradient(-45deg, var(--bad) 0 2px, transparent 2px 6px); }
+.ans-weigh-mark { position: absolute; top: 1.2rem; bottom: -0.25rem; width: 0; border-left: 3px solid var(--yours-edge); margin-left: -1.5px; }
+.ans-weigh[data-bad] .ans-weigh-mark { border-left-color: var(--bad); }
+.ans-weigh-key { display: grid; gap: 0.15rem; margin: 1.1rem 0 0; font-size: 0.9375rem; color: var(--ink); }
+.ans-weigh-key > div { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding: 0.35rem 0; border-bottom: 1px solid var(--line); }
+.ans-weigh-key dt { display: flex; align-items: center; gap: 0.6rem; }
+.ans-weigh-key dd { margin: 0; white-space: nowrap; }
+.ans-weigh-key .ans-sw-cash { background: var(--ink); }
+.ans-weigh-key .ans-sw-due { background: color-mix(in oklch, var(--ink) 24%, var(--canvas)); border-color: transparent; }
+.ans-sw-room { background: repeating-linear-gradient(135deg, var(--yours) 0 3px, transparent 3px 6px); border-color: var(--yours-edge); }
+.ans-weigh-key .ans-sw-mark { height: 0.9rem; width: 0; border: 0; border-left: 3px solid var(--yours-edge); margin: 0 0.45rem; }
+.ans-tile { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1rem; align-items: center; margin: 1.5rem 0 0; padding: 1rem 1.15rem; border-radius: 12px;
+  background: var(--surface); color: var(--ink); font-size: 0.9375rem; line-height: 1.4; }
+.ans-tile b { font-family: var(--font-heading); font-weight: 600; font-size: 2.5rem; line-height: 1; letter-spacing: -0.02em; }
+
+/* Every year as a cell: the lowest ringed in marigold, the one weighed filled with ink, part and past years quieter. */
+.ans-strip { --gap: 4px; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: var(--gap); list-style: none; margin: 0.9rem 0 0; padding: 0; }
+.ans-strip > li { position: relative; display: flex; flex-direction: column; justify-content: flex-end; }
+.ans-strip:has(.ans-group) > li { padding-top: 1.6rem; }
+.ans-strip:has(.ans-group[data-one]) > li { padding-top: 2.3rem; }
+.ans-strip button { width: 100%; min-height: 3.5rem; padding: 0.5rem 0.1rem; border: 0; border-radius: 8px; background: var(--surface); color: var(--ink); cursor: pointer; text-align: center;
+  font: inherit; line-height: 1.2; transition: background-color 0.15s ease; }
+.ans-strip .ans-n { display: block; font-family: var(--font-heading); font-weight: 600; font-size: 1.0625rem; font-variant-numeric: tabular-nums lining-nums; }
+.ans-strip .ans-fy { display: block; font-size: 0.75rem; color: var(--ink-muted); }
+.ans-strip [data-low] > button { outline: 2px solid var(--yours-edge); outline-offset: -2px; background: color-mix(in oklch, var(--yours) 20%, var(--surface)); }
+.ans-strip [data-bad] .ans-n { color: var(--bad); }
+.ans-strip [data-part] .ans-n, .ans-strip [data-past] .ans-n { color: var(--ink-muted); font-weight: 500; }
+.ans-strip button[aria-pressed='true'] { background: var(--ink); color: var(--canvas); }
+.ans-strip button[aria-pressed='true'] .ans-n, .ans-strip button[aria-pressed='true'] .ans-fy { color: var(--canvas); }
+.ans-strip button:hover:not([aria-pressed='true']) { background: color-mix(in oklch, var(--ink) 10%, var(--surface)); }
+@container (max-width: 30rem) { .ans-strip .ans-n { font-size: 0.875rem; } .ans-strip .ans-fy { font-size: 0.6875rem; letter-spacing: -0.01em; } .ans-strip { --gap: 3px; } }
+
+/* The statement and the filled-in figures, each one closed fold with what it holds beside its name. */
+.ans-fold2 { border-top: 1px solid var(--line); }
+.ans-fold2:last-of-type { border-bottom: 1px solid var(--line); }
+.ans-fold2 > summary { list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem 0; cursor: pointer; min-height: 2.75rem; }
+.ans-fold2 > summary::-webkit-details-marker { display: none; }
+.ans-fold2 > summary > span { font-family: var(--font-heading); font-weight: 600; font-size: 1.375rem; line-height: 1.2; color: var(--ink); }
+.ans-fold2 > summary small { display: block; margin-top: 0.15rem; font-family: var(--font-display); font-weight: 400; font-size: 0.9375rem; color: var(--ink-muted); }
+.ans-fold2 > summary::after { content: '+'; flex: none; font-size: 1.6rem; line-height: 1; color: var(--ink-muted); }
+.ans-fold2[open] > summary::after { content: '–'; }
+.ans-fold2[open] { padding-bottom: 1.25rem; }
+@supports (field-sizing: content) { .ans-case-s input { field-sizing: content; width: auto !important; } }

@@ -32,7 +32,7 @@ export interface Story {
   /** When it falls short: the ready plans, each a sentence, the profit it would take, or nothing the loan alone can do. */
   fix?: Told & { kind: 'plans' | 'profit' | 'none'; plans: PlanLine[] };
   /** The borrower's own figures, each changed where it stands: how much room when it carries, what else when it does not. */
-  room?: Told;
+  room?: Told & { tile?: { big: string; line: string } };
   paper: Told;
 }
 
@@ -124,7 +124,8 @@ function roomOf(p: Preview, r: Reading): Story['room'] {
   const b = p.reach?.breaks;
   if (r.state !== 'carries' || !b || b.short) return { q: S.room.else, a: S.room.any };
   const points = b.rate && 'points' in b.rate ? b.rate.points : undefined, more = (p.verdict?.rows ?? []).some((x) => x.id === 'average') ? ` ${S.room.average}` : '';
-  if (b.pbdit?.way === 'fall') return { q: S.room.q, a: S.room.holds(b.fy, b.pbdit.by, b.pbdit.pct, points) + more };
+  if (b.pbdit?.way === 'fall') return { q: S.room.q, a: S.room.holds(b.fy, b.pbdit.by, b.pbdit.pct, points) + more,
+    ...(b.pbdit.pct ? { tile: { big: b.pbdit.pct, line: S.room.tile(b.fy, b.pbdit.by, points) } } : {}) };
   if (b.rate && 'beyond' in b.rate) return { q: S.room.q, a: S.room.beyond(b.fy, b.rate.beyond) + more };
   return { q: S.room.else, a: S.room.any };
 }
