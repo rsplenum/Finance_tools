@@ -223,7 +223,7 @@ export function D(q: Question, I: EligInput, today: string): Def {
     }
     // Bullets (ELIG7; Rahul, 03-12-2026): for every applicant, one or more lump sums on top of the EMIs.
     case 'anyBullets': return { ...choice('Will you repay part in lump sums, on top of the EMIs?', 'Bullet repayments', yn, () => I.anyBullets,
-      (v) => { I.anyBullets = v as boolean; if (v && !I.bullets?.length) I.bullets = [{}]; if (!v) I.bullets = []; }, 'At retirement, in a month or with the last EMI; the EMI is reset on the balance after each', true), skip: 'No lump sums' };
+      (v) => { I.anyBullets = v as boolean; if (v && !I.bullets?.length) I.bullets = [{}]; if (!v) I.bullets = []; }, 'At retirement, in a month or with the last EMI, with any way of repaying; each lowers what the EMIs repay', true), skip: 'No lump sums' };
     case 'bulletAmount': { const k = (q.bullet ?? 0) + 1; return money(`Lump sum ${k}: how much?`, `Lump sum ${k}`, () => bulletOf(I, q).amount, (v) => { bulletOf(I, q).amount = v as number; }, undefined, 'A sum you will have then: savings, retirement benefits, a sale'); }
     case 'bulletAt': {
       const k = (q.bullet ?? 0) + 1, b = () => bulletOf(I, q);

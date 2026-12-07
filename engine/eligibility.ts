@@ -32,7 +32,7 @@
  */
 import DATA from './data/eligibility.json';
 import DEFAULTS from './data/defaults.json';
-import { isSchedule, repaymentSchedule, type Plan, type Schedule } from './schedule';
+import { isSchedule, repaymentSchedule, tierAim, type Plan, type Schedule, type TierAim } from './schedule';
 import { annuityFactor } from './loan';
 import { borrowerOf, taxOn, STANDARD_DEDUCTION, type Borrower } from './tax';
 import { least, round2 } from './util';
@@ -441,6 +441,11 @@ export interface Tier extends Stretch {
   value?: number;
 }
 
+/** The loan wanted in tiers for an aim (UX-22.10): each tier's months (of the loan), EMI and room, and the interest. */
+export interface WantedTiers { tiers: { from: number; to: number; emi: number; room: number }[]; interest: number; first: number;
+  /** Its interest less one EMI's on the same loan (below 0: less). */
+  vsEmi: number }
+
 /** A count of tiers (1 is one EMI) and what it carries: the loan, the interest over it, the first and last EMI. */
 /** `more`: what a count of tiers carries over one EMI, when one EMI is a way here. */
 export interface TierCount { count: number; largest: number; interest: number; first: number; last: number; instalments: number; more?: number }
@@ -529,7 +534,13 @@ export interface Eligibility {
   chosen?: boolean;
   wanted?: { amount: number; fits: boolean; emi: number; months: number; need: number; incomeNeeded: number; more: number; income: number; running: number; overCap?: boolean;
     /** With bullets (ELIG7): what the bullets in its months are worth at the loan's start; the EMI repays the rest. */
-    bullets?: number };
+    bullets?: number;
+    /** One EMI's interest on the loan wanted, over its months. */
+    interest: number;
+    /** The loan wanted in the tiered way's tiers (UX-22.10, the schedule's presets UX-20.13), when it fits them and no lump
+     * sum is planned: `firstLow` the first tier as low as the loan allows, `leastInterest` repaid as early as the room
+     * allows; each tier's EMI at most its room (the schedule's `tierAim`). */
+    aims?: Partial<Record<TierAim, WantedTiers>> };
   missing: Missing[];
   provisional: boolean;
   noRoom?: boolean;
@@ -1082,6 +1093,10 @@ function rawWays(L: Layout, r: number, interest: 'paid' | 'added' | undefined, f
   // Bullets (ELIG7): in a way whose last EMI falls in month T, each sum is worth B × v^(m − M) at the loan's start (its month m,
   // or T with the last EMI); one after T is not in that way. The loan is what the EMIs and the bullets repay.
   const pvb = (T: number) => (!bl ? 0 : bl.mids.reduce((x, b) => x + (b.m <= T ? b.B * Math.pow(v, b.m - M) : 0), 0) + bl.end * Math.pow(v, T - M));
+  // In a way ending in month T (ELIG12): the sums before it, by month, and the sum with its last instalment.
+  const midsTo = (T: number) => (!bl ? [] : bl.mids.filter((b) => b.m < T));
+  const endAt = (T: number) => (!bl ? 0 : bl.end + bl.mids.filter((b) => b.m === T).reduce((x, b) => x + b.B, 0));
+  const withB = (b: number) => (bl ? { pvb: b * hol } : {});
   // Interest paid till possession must fit each month's room then: L × r ≤ room.
   let paidCap = Infinity;
   if (M > 0 && interest === 'paid') for (let t = 1; t <= M; t++) paidCap = Math.min(paidCap, r > 0 ? Math.max(0, L.roomAt(t)) / r : Infinity);
@@ -1158,33 +1173,48 @@ function rawWays(L: Layout, r: number, interest: 'paid' | 'added' | undefined, f
     for (let t = M + 1; t <= ret.R; t++) e1 = Math.min(e1, room[t]);
     if (e1 > 0) {
       best = { L: 0, T: 0, free: 0 };
+      const atR = !bl ? 0 : bl.mids.filter((b) => b.m === ret.R).reduce((x, b) => x + b.B, 0);
       for (let T = ret.R + 1, low = Infinity; T <= H; T++) {
         low = Math.min(low, room[T]);
         if (low <= 0) break;
-        let B = (low * annuityFactor(r, T - ret.R) + ret.lump) / (1 - ret.p), by = false;
-        if (ret.benefits !== undefined && B * ret.p > ret.benefits) { B = ret.benefits / ret.p; by = true; }
+        // Bullets (ELIG12): those after retirement repay part of what is left then, those before it or with it part of the
+        // loan before the share; B is the balance at retirement after its own bullets, the share p of it repaid then.
+        const after = !bl ? 0 : midsTo(T).filter((b) => b.m > ret.R).reduce((x, b) => x + b.B * Math.pow(v, b.m - ret.R), 0) + endAt(T) * Math.pow(v, T - ret.R);
+        let B = (low * annuityFactor(r, T - ret.R) + ret.lump + after) / (1 - ret.p), by = false;
+        // A bullet at retirement is most likely from the same benefits: the two are held within them together (errs low).
+        if (ret.benefits !== undefined && B * ret.p + atR > ret.benefits) { B = Math.max(0, ret.benefits - atR) / ret.p; by = true; }
         // Held by the benefits, the lump sum alone may clear what is left: nothing for EMI₂ to repay is no way.
-        if (B * (1 - ret.p) <= ret.lump) continue;
-        const free = (e1 * annuityFactor(r, n1) + Math.pow(v, n1) * B) * hol, x = cap(free);
-        if (x > best.L - 1e-6) best = { L: x, T, free, low: e1, low2: low, R: ret.R, byBenefits: by };
+        if (B * (1 - ret.p) - after <= ret.lump) continue;
+        const before = midsTo(T).filter((b) => b.m <= ret.R).reduce((x, b) => x + b.B * Math.pow(v, b.m - M), 0);
+        const free = (e1 * annuityFactor(r, n1) + Math.pow(v, n1) * B + before) * hol, x = cap(free);
+        if (x > best.L - 1e-6) best = { L: x, T, free, low: e1, low2: low, R: ret.R, byBenefits: by, ...withB(before + Math.pow(v, n1) * B) };
       }
       if (best.L > 0) out.retire = best;
     }
   }
 
   // Equal principal: instalment j (month M + j) is B/n × (1 + r(n − j + 1)), the largest at each stretch's start.
+  // With bullets (ELIG12): a sum E with the last instalment is not shared, so each instalment repays (B − E)/n and the
+  // interest on E too; a sum Bᵢ paid with instalment Jᵢ lowers each later principal by Bᵢ/(n − Jᵢ) (the principal left,
+  // shared again over the instalments left): instalment j is (1 + r(n − j + 1)) × [(B − E)/n − Σ Bᵢ/(n − Jᵢ), Jᵢ < j] + r E.
+  // Each within its room: B ≤ E + n × [(room − r E)/(1 + r(n − j + 1)) + Σ Bᵢ/(n − Jᵢ)]. A tenure whose sums would
+  // repay more than the instalments leave is no way.
   if (on('principal')) {
     best = { L: 0, T: 0, free: 0 };
     for (let T = M + 1; T <= H; T++) {
-      const n = T - M;
+      const n = T - M, E = endAt(T), mids = midsTo(T).map((b) => ({ J: b.m - M, B: b.B }));
+      const cut = (j: number) => mids.reduce((x, b) => x + (b.J < j ? b.B / (n - b.J) : 0), 0);
       let B = Infinity;
       for (let t = M + 1; t <= T; t++) {
-        if (room[t] <= 0) { B = 0; break; }
-        if (t === M + 1 || room[t] !== room[t - 1]) B = Math.min(B, (room[t] * n) / (1 + r * (n - (t - M) + 1)));
+        const j = t - M;
+        if (room[t] - r * E <= 0) { B = 0; break; }
+        if (t === M + 1 || room[t] !== room[t - 1] || mids.some((b) => b.J === j - 1)) B = Math.min(B, E + n * ((room[t] - r * E) / (1 + r * (n - j + 1)) + cut(j)));
       }
-      if (B <= 0) break;
+      if (B <= 0) { if (E > 0) continue; break; }
+      if (bl && (B - E) / n - cut(n + 1) <= 1e-9) continue;
+      const b = mids.reduce((x, m) => x + m.B * Math.pow(v, m.J), 0) + E * Math.pow(v, n);
       const x = cap(B * hol);
-      if (x > best.L - 1e-6) best = { L: x, T, free: B * hol };
+      if (x > best.L - 1e-6) best = { L: x, T, free: B * hol, ...withB(b) };
     }
     if (best.L > 0) out.principal = best;
   }
@@ -1199,8 +1229,9 @@ function rawWays(L: Layout, r: number, interest: 'paid' | 'added' | undefined, f
       e0 = Math.min(e0, (up ? L.roomAt(T, g) : room[T]) / g);
       if (e0 <= 0) break;
       sum += g * Math.pow(v, j);
-      const x = cap(e0 * sum * hol);
-      if (x > b.L - 1e-6) b = { L: x, T, free: e0 * sum * hol };
+      // With bullets (ELIG12), their worth on top: the level is worked with them, the same before and after each.
+      const pb = pvb(T), x = cap((e0 * sum + pb) * hol);
+      if (x > b.L - 1e-6) b = { L: x, T, free: (e0 * sum + pb) * hol, ...withB(pb) };
     }
     if (b.L > 0) out[id] = b;
   };
@@ -1214,20 +1245,31 @@ function rawWays(L: Layout, r: number, interest: 'paid' | 'added' | undefined, f
     for (let T = M + 1, low = Infinity; T <= H; T++) {
       low = Math.min(low, room[T]);
       if (low <= 0) break;
-      const n = T - M, free = (low * annuityFactor(r, n) * hol) / (1 - b * Math.pow(v, n) * hol), x = cap(free);
-      if (x > best.L - 1e-6) best = { L: x, T, free, low };
+      // With bullets (ELIG12), their worth on top of the EMIs': L = (EMI × a(n) + their worth) × h ÷ (1 − b × vⁿ × h).
+      const n = T - M, pb = pvb(T), free = ((low * annuityFactor(r, n) + pb) * hol) / (1 - b * Math.pow(v, n) * hol), x = cap(free);
+      if (x > best.L - 1e-6) best = { L: x, T, free, low, ...withB(free - (low * annuityFactor(r, n) * hol) / (1 - b * Math.pow(v, n) * hol)) };
     }
     if (best.L > 0) out.balloon = best;
   }
 
   // Interest only over the tenure, the loan repaid at the end from the sum the applicants will have: the month's interest
   // within the least room, and the loan within that sum.
+  // With bullets (ELIG12): each sum before the end repays part of the loan in its month, so the interest after it is on
+  // less (B − ΣBᵢ, Bᵢ before month t, within room t ÷ r); the sums with the end add to the sum repaid then.
   if (on('bullet') && f.lump !== undefined && H > M) {
-    let low = Infinity;
-    for (let t = M + 1; t <= H; t++) low = Math.min(low, room[t]);
+    const mids = midsTo(H), E = endAt(H);
+    let low = Infinity, top = Infinity;
+    for (let t = M + 1; t <= H; t++) {
+      low = Math.min(low, room[t]);
+      top = Math.min(top, (r > 0 ? room[t] / r : Infinity) + mids.reduce((x, b) => x + (b.m < t ? b.B : 0), 0));
+    }
     if (low > 0) {
-      const free = Math.min(r > 0 ? low / r : Infinity, f.lump) * hol;
-      out.bullet = { L: cap(free), T: H, free, low };
+      const most = mids.reduce((x, b) => x + b.B, 0) + f.lump + E, B = Math.min(top, most);
+      // The sums before the end must leave something for the end to repay.
+      if (!bl || B - mids.reduce((x, b) => x + b.B, 0) > 0) {
+        const free = B * hol;
+        out.bullet = { L: cap(free), T: H, free, low, ...withB(mids.reduce((x, b) => x + b.B * Math.pow(v, b.m - M), 0) + E * Math.pow(v, H - M)) };
+      }
     }
   }
   return out;
@@ -1240,6 +1282,9 @@ function fitWay(id: WayId, raw: Raw, L: Layout, ratePct: number, interest: 'paid
   const M = L.hold, T = raw.T;
   // Held to the limit, or to the interest paid till possession, a tier's EMI is scaled down as much as the loan.
   const k = scaleOf(raw, target);
+  // The bullets in this way (ELIG7, ELIG12): before its last month, each a prepayment; in it, paid with the last instalment
+  // (interest only: on top of the sum repaid at the end, never a lump of the schedule's).
+  const mids = (bl?.mids ?? []).filter((b) => b.m < T), end = bl ? bl.end + bl.mids.filter((b) => b.m === T).reduce((x, b) => x + b.B, 0) : 0;
   const plan = (amount: number): Plan => {
     const p: Plan = { amount, ratePct, tenureMonths: T, holidayMonths: M, every: 1, kind: 'emi', ...(M > 0 ? { holidayInterest: interest } : {}) };
     if (id === 'principal') p.kind = 'equal-principal';
@@ -1253,23 +1298,21 @@ function fitWay(id: WayId, raw: Raw, L: Layout, ratePct: number, interest: 'paid
     }
     if (id === 'retire' && raw.R !== undefined && ret) {
       // EMI₁ to retirement, held to the limit as a tier is; the level after it is worked out on the balance left.
-      const n1 = raw.R - M;
       p.kind = 'tiered';
-      p.tiers = [{ count: n1, instalment: Math.floor((raw.low as number) * k) }, { count: T - raw.R }];
-      const s0 = repaymentSchedule(p);
-      const at = isSchedule(s0) ? s0.rows.find((row) => row.instalment === n1) : undefined;
-      if (at && at.closing > 0) p.prepay = [{ at: n1, amount: Math.min(at.closing, Math.round(at.closing * ret.p) + ret.lump), then: 'smaller' }];
+      p.tiers = [{ count: raw.R - M, instalment: Math.floor((raw.low as number) * k) }, { count: T - raw.R }];
     }
     if (bl) {
       // Bullets (ELIG7): one before the last month is a prepayment, the EMI worked again on the balance after it; the
       // EMIs before the last one in the last tier are held at the room (a tier of their own), as the loan was sized on them.
-      // A bullet in the last month is paid with the last EMI, the level worked with it.
-      const mids = bl.mids.filter((b) => b.m < T), end = bl.end + bl.mids.filter((b) => b.m === T).reduce((x, b) => x + b.B, 0);
-      if (end > 0) p.endLump = end;
+      // A bullet in the last month is paid with the last EMI, the level worked with it. Every other way (ELIG12) plans its
+      // sums from the first instalment: a level stays the same before and after each (step-up, step-down, a balloon, the
+      // EMI after retirement); equal principal and interest only share again the principal left.
+      if (end > 0 && id !== 'bullet') p.endLump = end;
+      if (id === 'step' || id === 'down' || id === 'balloon' || id === 'retire') p.planned = true;
       if (mids.length) {
         const last = Math.max(...mids.map((b) => b.m));
         if (id === 'emi') { p.kind = 'tiered'; p.tiers = [{ count: last - M, instalment: Math.floor((raw.low as number) * k) }, { count: T - last }]; }
-        else if (p.kind === 'tiered' && raw.cuts) {
+        else if ((id === 'tiered' || id === 'ends') && raw.cuts) {
           const c = raw.cuts[raw.cuts.length - 1];
           if (last >= c.from && last < c.to) p.tiers = [...(p.tiers ?? []).slice(0, -1), { count: last - c.from + 1, instalment: Math.floor(c.emi * k) }, { count: c.to - last }];
         }
@@ -1278,6 +1321,12 @@ function fitWay(id: WayId, raw: Raw, L: Layout, ratePct: number, interest: 'paid
         for (const b of mids) at.set(b.m - M, (at.get(b.m - M) ?? 0) + b.B);
         p.prepay = [...at].map(([j, amount]) => ({ at: j, amount, then: 'smaller' as const }));
       }
+    }
+    if (id === 'retire' && raw.R !== undefined && ret) {
+      // The share of the balance at retirement, after the bullets then, repaid from the benefits with the lump sum.
+      const n1 = raw.R - M, s0 = repaymentSchedule(p);
+      const at = isSchedule(s0) ? s0.rows.find((row) => row.instalment === n1) : undefined;
+      if (at && at.closing > 0) p.prepay = [...(p.prepay ?? []), { at: n1, amount: Math.min(at.closing, Math.round(at.closing * ret.p) + ret.lump), then: 'smaller' }];
     }
     return p;
   };
@@ -1290,11 +1339,11 @@ function fitWay(id: WayId, raw: Raw, L: Layout, ratePct: number, interest: 'paid
   const fits = (s: Schedule, p: Plan) => {
     const lastK = s.rows[s.rows.length - 1]?.k;
     return s.rows.every((row) => {
-      const asks = id === 'bullet' ? row.paid - row.principal : id === 'balloon' && row.k === lastK ? row.paid - (p.balloon as number)
-        : p.endLump && row.instalment === T - M ? row.paid - p.endLump : row.paid;
-      return asks <= roomFor(row.k) + 1e-9 && (id !== 'bullet' || row.principal <= (f.lump as number) + 1e-9)
+      const asks = id === 'bullet' ? row.paid - row.principal
+        : row.paid - (id === 'balloon' && row.k === lastK ? (p.balloon as number) : 0) - (p.endLump && row.instalment === T - M ? p.endLump : 0);
+      return asks <= roomFor(row.k) + 1e-9 && (id !== 'bullet' || row.principal <= (f.lump as number) + end + 1e-9)
         && (id !== 'retire' || ret?.benefits === undefined || (row.prepaid ?? 0) - ret.lump <= ret.benefits + 1e-9);
-    }) && (id !== 'retire' || (p.prepay ?? []).length === 1);
+    }) && (id !== 'retire' || (p.prepay ?? []).length === new Set(mids.map((b) => b.m)).size + 1);
   };
   const top = Math.floor(Math.min(raw.L, target ?? Infinity) / ROUND_TO + 1e-9) * ROUND_TO;
   let amount = top, tries = 0;
@@ -1341,10 +1390,12 @@ function wayOf(id: WayId, largest: number, s: Schedule, p: Plan, L: Layout, raw:
   if (hol < 1) w.atPossession = (target ?? raw.free) / hol;
   if (target === undefined && raw.L < raw.free - 1e-6) w.paidCap = raw.L;
   if (id === 'balloon') w.balloon = p.balloon;
-  if (id === 'bullet') w.lump = s.rows[s.rows.length - 1]?.principal;
+  // The sum repaid at the end, apart from the bullets paid then (said on their own, ELIG12).
+  if (id === 'bullet') w.lump = (s.rows[s.rows.length - 1]?.principal ?? 0) - (bl ? bl.end + bl.mids.filter((b) => b.m === raw.T).reduce((x, b) => x + b.B, 0) : 0);
   if (id === 'retire' && raw.R !== undefined && ret) {
     const n1 = raw.R - M, at = s.rows.find((row) => row.instalment === n1), next = s.rows.find((row) => row.instalment === n1 + 1);
-    const prepaid = at?.prepaid ?? 0;
+    // The share alone: the bullets paid with the same instalment are said as bullets (ELIG12).
+    const prepaid = (at?.prepaid ?? 0) - (bl?.mids ?? []).filter((b) => b.m === raw.R).reduce((x, b) => x + b.B, 0);
     w.room = raw.low;
     w.retire = { month: raw.R, balance: (at?.closing ?? 0) + prepaid, sharePct: ret.p * 100, prepaid, before: at?.paid ?? 0, after: next?.paid ?? 0, byBenefits: Boolean(raw.byBenefits),
       fromBenefits: prepaid - ret.lump, lump: ret.lump };
@@ -1354,7 +1405,9 @@ function wayOf(id: WayId, largest: number, s: Schedule, p: Plan, L: Layout, raw:
     const T = raw.T, list = [...bl.mids.map((b) => ({ k: b.k, m: b.m, B: b.B })), ...bl.ends.map((b) => ({ k: b.k, m: T, B: b.B }))].filter((b) => b.m <= T);
     w.bullets = list.sort((a, b) => a.m - b.m || a.k - b.k).map((b) => {
       const row = s.rows.find((x) => x.k === b.m), next = s.rows.find((x) => x.k === b.m + 1 && x.instalment), atEnd = b.m === T;
-      return { k: b.k, month: b.m, amount: b.B, before: (row?.paid ?? 0) - (atEnd ? (p.endLump ?? 0) : 0), ...(next && !atEnd ? { after: next.paid } : {}),
+      // What the income pays that month: in the last, less the sums paid with it (a balloon too); interest only, the interest.
+      const own = !row ? 0 : atEnd && id === 'bullet' ? row.paid - row.principal : row.paid - (atEnd ? (p.endLump ?? 0) + (id === 'balloon' ? (p.balloon ?? 0) : 0) : 0);
+      return { k: b.k, month: b.m, amount: b.B, before: own, ...(next && !atEnd ? { after: next.paid } : {}),
         value: b.B * Math.pow(1 + r, -(b.m - M)) * hol, atEnd };
     });
     const up = s.rows.find((x) => x.instalment && x.principal < 0);
@@ -1643,7 +1696,7 @@ export function eligibility(input: EligInput): Eligibility {
   // Part repaid at retirement leads when it carries more than the way that would lead: it is the lender's structure for a
   // pension under the old scheme (Rahul, 01-12-2026); when it adds nothing it is not a way of its own, as tiers.
   const rw = out.ways.retire;
-  if (rw && (!out.main || rw.largest > out.ways[out.main]!.largest)) out.main = 'retire';
+  if (rw && rw.largest > Math.max(out.ways.emi?.largest ?? 0, out.ways.tiered?.largest ?? 0)) out.main = 'retire';
   else if (rw) delete out.ways.retire;
   // The borrower's pick leads over both rules (ELIG8): any way there is.
   if (picked && out.ways[picked]) { out.main = picked; out.chosen = true; }
@@ -1676,7 +1729,23 @@ export function eligibility(input: EligInput): Eligibility {
       const against = pl ? pl.gross : low.income;
       out.wanted = { amount: i.wanted, fits: Boolean(main && i.wanted <= main.largest), emi, months: T, need, incomeNeeded, ...(bl ? { bullets: pvb * hol } : {}),
         more: Math.max(0, Math.ceil(incomeNeeded - against - 1e-9)), income: against, running: low.running,
-        ...(cap && i.wanted > cap.amount ? { overCap: true } : {}) };
+        interest: s.interest, ...(cap && i.wanted > cap.amount ? { overCap: true } : {}) };
+      // The tiers for the loan wanted (UX-22.10, as the schedule's presets): each tier's room its surplus, the schedule's
+      // `tierAim` holding the later tiers at their room for the lowest first EMI, the earlier ones for the least interest.
+      const tw = out.ways.tiered;
+      if (!bl && tw && tw.tiers.length > 1 && i.wanted <= tw.largest) {
+        const base: Plan = { amount: i.wanted, ratePct: i.ratePct, tenureMonths: tw.months, holidayMonths: M, every: 1, kind: 'tiered', ...(M > 0 ? { holidayInterest: interest } : {}),
+          tiers: tw.tiers.map((t) => ({ count: t.to - t.from + 1, surplus: Math.floor(t.room) })) };
+        const aims: Partial<Record<TierAim, WantedTiers>> = {};
+        for (const aim of ['firstLow', 'leastInterest'] as TierAim[]) {
+          const q = tierAim(base, aim), x = 'needs' in q ? undefined : repaymentSchedule(q);
+          if (!x || !isSchedule(x) || !x.tiers || x.shortfall) continue;
+          // The last instalment takes what is left, a few rupees over its EMI at times: never over its tier's room.
+          if (x.rows.some((row) => row.k > M && row.paid > Math.floor(tw.tiers.find((t) => row.k >= t.from && row.k <= t.to)?.room ?? Infinity))) continue;
+          aims[aim] = { tiers: x.tiers.map((t, j) => ({ from: t.from + M, to: t.to + M, emi: t.instalment, room: Math.floor(tw.tiers[j].room) })), interest: x.interest, first: x.first, vsEmi: x.interest - s.interest };
+        }
+        if (aims.firstLow || aims.leastInterest) out.wanted.aims = aims;
+      }
     }
   }
   return done(out);

@@ -402,3 +402,11 @@ export function mapLine(rows: WayRow[]): string {
   return [...groups].map(([b, xs]) => `${b} gives a larger loan for less interest than ${and(xs)}`).join('; ') + '.';
 }
 
+
+/** The loan wanted in tiers (UX-22.10): the schedule's presets in the eligibility's words. */
+export const AIM_WORDS: Record<'firstLow' | 'leastInterest', { label: string; hint: string }> = {
+  firstLow: { label: 'The lowest first EMI', hint: 'The later tiers pay all the room your income leaves them' },
+  leastInterest: { label: 'The least interest', hint: 'The earlier tiers pay all their room, so it is repaid sooner' },
+};
+/** "₹x less interest than one EMI", from the engine's difference. */
+export const vsEmiWords = (d: number, months: number) => (Math.abs(d) < 1 ? 'The same interest as one EMI' : `${rs(Math.abs(d))} ${d < 0 ? 'less' : 'more'} interest than one EMI over ${span(months)}`);

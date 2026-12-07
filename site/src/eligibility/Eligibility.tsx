@@ -27,7 +27,7 @@ import { AmountBars } from '../worked/Example';
 import { D, applicantsOf, boxText, dateWords, flowOf, key, readAnswer, pctWords, removable, removeBullet, removeLine, removeLoan, shown, stepName, type Def } from './ask';
 import { eligibilityDoc } from './document';
 import { Streams, type StreamsValue } from './Streams';
-import { WayList, WayMap, WayPicture, emiWords, mapLine, rowName } from './Ways';
+import { WantedTiersCards, WayList, WayMap, WayPicture, emiWords, mapLine, rowName } from './Ways';
 import { MISSING, NO_INCOME_LINE, NOTHING_LINE, PER, booksYear, commuteNote, itrNote, profitNote, rentNote, W, WAY_HOW, WAY_NAME, lineWhy, loanName, noRoomLine, noTenureLine, pct, span, whose, working, endsLine, bulletNotes, repayPlan } from './words';
 
 type In = Omit<EligInput, 'today'> & { today?: string };
@@ -321,6 +321,8 @@ export function EligibilityTool() {
         <p class="text-sm font-medium text-ink">What could carry the {rs(e.wanted!.amount)}</p>
         <ul class="mt-2 flex flex-wrap gap-2">{gap.map((g) => <li key={g.id}><button type="button" data-testid={`elig-gap-${g.id}`} class={BUTTON} onClick={g.go}>{g.label}</button></li>)}</ul>
       </div>}
+      {/* The loan wanted in the tiers, the schedule's presets (UX-22.10): the lowest first EMI and the least interest. */}
+      {e.wanted?.fits && e.wanted.aims && <WantedTiersCards amount={e.wanted.amount} aims={e.wanted.aims} months={e.wanted.months} h3={H3} />}
 
 
       {/* A with B's cost line (ELIG8, EL-14): one list, a tap makes the way the answer; the headline, the picture and the

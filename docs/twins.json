@@ -803,9 +803,9 @@
           "where": "estimate Simple: Fit my budget"
         },
         {
-         "file": "site/src/eligibility/Eligibility.tsx",
-         "kind": "shared",
-         "where": "eligibility at the end, on a phone: a chip of the answers opens its question in the answers sheet (UX-22, ELIG11)"
+          "file": "site/src/eligibility/Eligibility.tsx",
+          "kind": "shared",
+          "where": "eligibility at the end, on a phone: a chip of the answers opens its question in the answers sheet (UX-22, ELIG11)"
         },
         {
           "file": "site/src/worked/Sheet.tsx",
@@ -1589,6 +1589,11 @@
           "kind": "copy",
           "where": "every tool: the example library's group names (an h3 each)",
           "at": "<h[23]\\b"
+        },
+        {
+          "file": "site/src/eligibility/Ways.tsx",
+          "kind": "copy",
+          "where": "the eligibility: the loan wanted in the tiers (UX-22.10), its heading in the page's H3 class"
         }
       ]
     },
@@ -1854,6 +1859,10 @@
         {
           "file": "site/src/schedule/RepaySchedule.tsx",
           "why": "its bars are a part of a whole (this loan against the most, interest against an EMI), not a ratio against a benchmark"
+        },
+        {
+          "file": "site/src/eligibility/Ways.tsx",
+          "why": "its bars are a part of a whole (a tier's EMI against its room, a way against one EMI), not a ratio against a benchmark"
         }
       ]
     },
@@ -3530,6 +3539,12 @@
           "file": "engine/projections.ts",
           "kind": "shared",
           "where": "projections: each year's factor on last year's books"
+        }
+      ],
+      "skip": [
+        {
+          "file": "engine/eligibility-check.ts",
+          "why": "a loan's balance grown a month at its rate in the check's walks, not a figure growing year by year"
         }
       ]
     },

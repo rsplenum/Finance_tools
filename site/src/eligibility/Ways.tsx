@@ -9,8 +9,8 @@
  * Every figure is the engine's (`wayRows` in `engine/eligibility.ts`); the page only draws and words them (CLAUDE.md 12).
  */
 import { lakhCrore, rs } from '../../../engine/util';
-import type { Way, WayRow } from '../../../engine/eligibility';
-import { WAY_HOW, bulletShort, costLine, emiWords, mapLine, rowName, span, type PlanStep } from './words';
+import type { Way, WayRow, WantedTiers } from '../../../engine/eligibility';
+import { AIM_WORDS, WAY_HOW, bulletShort, costLine, emiWords, mapLine, rowName, span, vsEmiWords, type PlanStep } from './words';
 export { costLine, emiWords, mapLine, rowName };
 const lakh = (n: number) => lakhCrore(Math.abs(n), { about: false });
 
@@ -61,7 +61,7 @@ function Axis({ months }: { months: number }) {
 
 /** C: the answer's way, large. */
 export function WayPicture({ r, rows, plan }: { r: WayRow; rows: WayRow[]; plan: PlanStep[] }) {
-  const { months, top } = scaleOf(rows), w = r.way;
+  const { months, top } = scaleOf(rows), w = r.way, one = rows.find((x) => x.id === 'emi');
   return <div data-testid="elig-picture">
     <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-sm text-ink-muted">
       <span class="inline-flex items-center gap-1.5"><span aria-hidden="true" class="size-2.5 rounded-sm bg-ink/85" />Your EMI</span>
@@ -79,13 +79,12 @@ export function WayPicture({ r, rows, plan }: { r: WayRow; rows: WayRow[]; plan:
         <span class={`absolute bottom-1 whitespace-nowrap rounded bg-marigold px-1 text-sm font-medium tabular-nums text-ink ${at > 0.7 ? 'right-1' : 'left-1'}`}>{lakh(b.amount)}</span></span>; })}
     </div>
     <Axis months={months} />
-    {r.vs && <div class="mt-4 text-sm"><dl data-testid="elig-picture-vs" class="grid grid-cols-3 gap-2">
-      {([['Loan', r.vs.loan, lakh], ['Interest', r.vs.interest, lakh], ['Years', r.vs.months, (n: number) => span(Math.abs(n))]] as const).map(([k, v, f]) =>
-        <div key={k} class="rounded-card bg-ink/5 px-3 py-2"><dt class="text-ink-muted">{k}</dt>
-          <dd class="font-semibold tabular-nums text-ink">{Math.abs(v) < (k === 'Years' ? 1 : 1000) ? 'Same' : `${v > 0 ? '+' : '−'}${f(v)}`}</dd></div>)}
-    </dl>
-      {/* Its note sits under the list, not in it: a dl holds only its pairs (axe: definition-list). */}
-      <p class="mt-2 text-ink-muted">Against one EMI.</p></div>}
+    {/* Against one EMI (UX-21.7, 21.8, carried by UX-22.10): the loan and the interest each as two bars to one scale, the
+        engine's figures said beside them in the answer's own size, never a footnote. */}
+    {r.vs && one && <div data-testid="elig-picture-vs" class="mt-5">
+      <p class="text-lg font-medium text-ink text-pretty">{costLine(r)}{Math.abs(r.vs.months) >= 1 ? `, ${span(Math.abs(r.vs.months))} ${r.vs.months > 0 ? 'longer' : 'shorter'}` : ''}.</p>
+      <Pairs pairs={[['Loan', w.largest, one.way.largest], ['Interest', w.interest, one.way.interest]]} name={rowName(r).replace(' by exit age', '')} />
+    </div>}
     {/* What you pay and when, in plain words (EL-15): the same plan as the paper's, from `repayPlan`. */}
     <ol data-testid="elig-tiers" class="mt-4 grid text-sm">
       {plan.map((p, k) => <li key={k} data-kind={p.kind} class={`grid grid-cols-[1fr_auto] gap-x-3 py-1.5 ${k ? 'border-t border-line' : ''}`}>
@@ -94,6 +93,40 @@ export function WayPicture({ r, rows, plan }: { r: WayRow; rows: WayRow[]; plan:
         <span class="col-span-2 text-ink-muted text-pretty">{p.note}</span></li>)}
     </ol>
   </div>;
+}
+
+/** A part of a whole as a bar: drawn only, its figures said beside it. */
+function Bar({ part, whole, tone = 'bg-ink' }: { part: number; whole: number; tone?: string }) {
+  const at = whole > 0 ? Math.max(0, Math.min(100, (part / whole) * 100)) : 0;
+  return <div aria-hidden="true" class="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-ink/8"><div class={`h-full rounded-full ${tone}`} style={{ width: `${at}%` }} /></div>;
+}
+
+/** Each pair a figure of this way and of one EMI, two bars to the pair's own scale. */
+function Pairs({ pairs, name }: { pairs: [string, number, number][]; name: string }) {
+  return <dl class="mt-2 grid gap-x-6 sm:grid-cols-2">{pairs.map(([k, a, b]) => { const top = Math.max(a, b); return <div key={k} class="mt-3">
+    <dt class="text-base font-medium text-ink">{k}</dt>
+    <dd class="mt-1 text-base"><span class="flex items-baseline justify-between gap-3"><span class="text-ink">{name}</span><span class="font-semibold tabular-nums text-ink">{rs(a)}</span></span><Bar part={a} whole={top} />
+      <span class="mt-2 flex items-baseline justify-between gap-3"><span class="text-ink-muted">One EMI</span><span class="tabular-nums text-ink">{rs(b)}</span></span><Bar part={b} whole={top} tone="bg-ink-muted" /></dd></div>; })}</dl>;
+}
+
+/** The loan wanted in the tiers (UX-22.10, the schedule's presets UX-20.13): the lowest first EMI and the least interest
+ * side by side, each tier's EMI against the room it has as a bar, the interest against one EMI's in large type. */
+export function WantedTiersCards({ amount, aims, months, h3 }: { amount: number; aims: Partial<Record<'firstLow' | 'leastInterest', WantedTiers>>; months: number; h3: string }) {
+  const ids = (['firstLow', 'leastInterest'] as const).filter((id) => aims[id]);
+  return <section data-testid="elig-wanted-tiers" class="mt-7" aria-labelledby="elig-wanted-tiers-h">
+    <h3 id="elig-wanted-tiers-h" class={h3}>The {rs(amount)} you want, in tiers</h3>
+    <p class="mt-1 text-ink-muted text-pretty">Each tier’s EMI within the room your income leaves it, drawn against that room.</p>
+    <ul class="mt-4 grid gap-4 sm:grid-cols-2">{ids.map((id) => { const x = aims[id]!; return <li key={id} data-aim={id} class="rounded-card border border-edge px-4 py-3">
+      <p class="font-medium text-ink">{AIM_WORDS[id].label}</p>
+      <p class="text-sm text-ink-muted text-pretty">{AIM_WORDS[id].hint}.</p>
+      <p class="mt-3 text-lg text-ink">First EMI <b data-testid="elig-aim-first" class="tabular-nums">{rs(x.first)}</b></p>
+      <ol class="mt-1 grid">{x.tiers.map((t) => <li key={t.from} class="mt-2 text-sm">
+        <span class="flex items-baseline justify-between gap-2"><span class="whitespace-nowrap text-ink-muted">Months {t.from} to {t.to}</span><b class="whitespace-nowrap font-semibold tabular-nums text-ink">{rs(t.emi)}</b></span>
+        <Bar part={t.emi} whole={t.room} /><span class="mt-0.5 block text-right tabular-nums text-ink-muted">of {rs(t.room)}</span></li>)}</ol>
+      <p class="mt-3 text-lg text-ink">Interest <b data-testid="elig-aim-interest" class="tabular-nums">{rs(x.interest)}</b></p>
+      <p class="text-lg font-medium text-ink text-pretty">{vsEmiWords(x.vsEmi, months)}</p>
+    </li>; })}</ul>
+  </section>;
 }
 
 /** A with B's cost line: one list of every way, a tap makes it the answer. */
