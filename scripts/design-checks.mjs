@@ -412,7 +412,7 @@ export async function walkEligibility(page, answers, { stop = 40, unknown = () =
 }
 export const STATES = {
   // The DSCR (MODE4): one form in five heads from the first paint, the who head in hand; no first screen and no walk of
-  // questions one a screen (deleted on purpose). `start` and `choice` are both the form as it opens, on its first choice.
+  // questions one a screen (deleted on purpose). `start` is the form as it opens; `choice` its first choice in hand.
   '/dscr/': {
     start: async () => {},
     // A figure typed in its box and not yet taken: the profit, after the who head's two choices.
@@ -420,7 +420,8 @@ export const STATES = {
     // The audited walk (REV7): the latest year's lines with the base worked under them, then the year ahead.
     books: async (page) => { await dscrBooks(page); },
     ahead: async (page) => { await dscrBooks(page); await page.getByTestId('dscr-save-books').click(); await page.getByTestId('ahead-estimate').click(); await page.getByTestId('ahead-estimate-in').fill('16.5 L'); },
-    choice: async () => {},
+    // The first choice in hand, as a keyboard reader reaches it (the old walk's first question screen, deleted on purpose).
+    choice: async (page) => { await page.focus('#fld-fd-borrower-proprietor'); },
     error: async (page) => { await page.check('#fld-fd-borrower-firm'); await page.check('#fld-fd-fy-new'); await page.fill('#fld-fd-profit', 'seventy'); await page.press('#fld-fd-profit', 'Tab'); },
     // Fictional case S (tests/dscr-worked.test.ts): short of the target, the ways that work under the reading.
     plan: async (page) => facts(page, ['4.5 L', '0', '12 L', '12', '5']),

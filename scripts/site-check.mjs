@@ -436,16 +436,23 @@ async function expectFigures(page, v, what, want, step) {
  */
 // A slider asks no fact (D-UX-381, Rahul, 22-11-2026): dragging it only previews a figure, and its "Use" writes a fact
 // already asked, so `input[type="range"]` is not counted.
-const asked = (page, scope = 'main') => page.locator(scope).first().evaluate((root) => {
-  const els = [...root.querySelectorAll('input:not([type="hidden"]):not([type="range"]), select, textarea')].filter((e) => !e.closest('#more-options, #download, #words, #benchmarks, #read'));
+// `skip` names containers whose fields are not questions of this count (MODE4: the DSCR's fold of profit parts, another way
+// to type the one profit, counted closed; Professional's own boxes, `[data-pro]`, counted apart from Simple's).
+const OUTSIDE = '#more-options, #download, #words, #benchmarks, #read';
+const asked = (page, scope = 'main', skip) => page.locator(scope).first().evaluate((root, out) => {
+  const els = [...root.querySelectorAll('input:not([type="hidden"]):not([type="range"]), select, textarea')].filter((e) => !e.closest(out));
   return new Set(els.map((e) => (e.type === 'radio' ? `radio:${e.name || e.closest('fieldset')?.textContent}` : e))).size;
-});
+}, skip ? `${OUTSIDE}, ${skip}` : OUTSIDE);
 const REPORT_ROWS = 8;
-async function ceiling(page, v, max, what, scope) {
-  const n = await asked(page, scope);
+// MODE4 (07-12-2026): the boxes Professional adds to the DSCR's form, each a stated assumption shown (rule 14): the tax
+// rate's way, the partners' pay, interest and rate, the profit's, depreciation's, working-capital interest's, the asset's
+// income's and the non-cash costs' ways, a year's loss, the two targets, the bank's method and the promoters' loans.
+const PRO_BOXES = 14;
+async function ceiling(page, v, max, what, scope, skip) {
+  const n = await asked(page, scope, skip);
   if (n <= max) return;
-  const which = await page.locator(scope ?? 'main').first().evaluate((root) => [...root.querySelectorAll('input:not([type="hidden"]):not([type="range"]), select, textarea')]
-    .filter((e) => !e.closest('#more-options, #download, #words, #benchmarks, #read')).map((e) => e.id || e.getAttribute('data-testid') || e.getAttribute('aria-label') || e.type).join(', '));
+  const which = await page.locator(scope ?? 'main').first().evaluate((root, out) => [...root.querySelectorAll('input:not([type="hidden"]):not([type="range"]), select, textarea')]
+    .filter((e) => !e.closest(out)).map((e) => e.id || e.getAttribute('data-testid') || e.getAttribute('aria-label') || e.type).join(', '), skip ? `${OUTSIDE}, ${skip}` : OUTSIDE);
   v(`${what} asks ${n} fields, over Rahul's ${max} (CLAUDE.md rule 17): ${which}`);
 }
 /** The same for what a field holds. */
@@ -1153,7 +1160,10 @@ if (touched('/dscr/')) {
   // Empty on opening (EMPTY1, Rahul, 26-11-2026): no example to see, no figure, nothing kept. MODE4: the reading's card
   // is there from the first paint, saying what it still needs, with no figure in it.
   if (await page.locator('[data-testid="see-example"], [data-testid="dscr-intro-example"]').count()) v('the DSCR opens with an example');
-  if (await page.getByTestId('dscr-average').count() || /\d/.test(await page.getByTestId('reading').textContent().catch(() => '') ?? '')) v('the DSCR shows a figure before anything is answered');
+  // The count of what is still needed is not a figure of the answer (Rahul, 21-11-2026, point 2: "the count, large"):
+  // read apart from the card's other words.
+  const bare = await page.getByTestId('reading').evaluate((e) => { const c = e.cloneNode(true); c.querySelector('[data-testid="todo-count"]')?.remove(); return c.textContent; }).catch(() => '');
+  if (await page.getByTestId('dscr-average').count() || /\d/.test(bare ?? '')) v(`the DSCR shows a figure before anything is answered: ${JSON.stringify((bare ?? '').replace(/\s+/g, ' ').trim().slice(0, 160))}`);
   await answer(page, 'borrower', 'firm');
   // A new business, no audited accounts (REV7): this year's estimate from its plan, in parts or as one figure.
   await answer(page, 'fy', 'new');
@@ -1179,8 +1189,9 @@ if (touched('/dscr/')) {
   // Rahul, 05-12-2026: "raise it" (UX-15, D-UX-416): the borrower's own figures are typed or picked on their rows, eight
   // at most, the proposal's count: six figures (profit, growth, working-capital interest, depreciation, loan, rate) and
   // two picks (who borrows, the year of the accounts). Each is an answer already given; the report asks nothing new.
-  // MODE4: the report holds the form now; counted over it as it stands (rule 17: only Rahul raises the count).
-  await ceiling(page, v, REPORT_ROWS, 'the report', '[data-testid="report"]');
+  // MODE4: the report holds the form now; counted over it as it stands (rule 17: only Rahul raises the count), a choice
+  // once whatever its options and the profit's parts folded closed, as the project report's count takes its form.
+  await ceiling(page, v, REPORT_ROWS, 'the report', '[data-testid="report"]', '[data-testid="dscr-parts"]:not([open])');
   if (await page.getByTestId('mark').count()) v('every question answered: the Provisional mark still shows');
   if (!(await page.getByTestId('paper-sheet').isVisible())) v('every question answered: the paper is not on the page');
   await expectFigures(page, v, 'dscr-instalment', '88,848.79', 'the textbook EMI');
@@ -1503,7 +1514,14 @@ if (touched('/dscr/')) {
   // a firm, new, and None for the rest.
   for (const [id, x] of [['borrower', 'firm'], ['fy', 'new'], ['amount', '12 L'], ['rate', '12'], ['years', '3.5 6 paid'], ['repayment', 'quarterly 2026-04'], ['profit', '5 L'], ['growth', '10'], ['interest', ''], ['depreciation', ''], ['emis', '']]) await answer(page, id, x);
   await expectValue(page, v, '#fld-targetAverage', '1.50', 'Professional: the target filled in');
-  await ceiling(page, v, 0, 'the report in Professional mode', '[data-testid="report"]');
+  // MODE4: Professional is the same form with its own boxes added, each in a slot marked Assumed or Yours (`[data-pro]`):
+  // outside them it asks no more than Simple (Rahul's ceiling); its own boxes are counted against their own baseline.
+  await ceiling(page, v, REPORT_ROWS, 'the report in Professional mode, outside its own boxes', '[data-testid="report"]', '[data-pro], [data-testid="dscr-parts"]:not([open])');
+  {
+    const own = await page.locator('[data-testid="report"] [data-pro]').evaluateAll((es) => new Set(es.flatMap((e) => [...e.querySelectorAll('input:not([type="hidden"]):not([type="range"]), select, textarea')]
+      .map((x) => (x.type === 'radio' ? `radio:${x.name}` : x.id || x.type)))).size);
+    if (own > PRO_BOXES) v(`the report in Professional mode adds ${own} boxes of its own, over its baseline of ${PRO_BOXES} (CLAUDE.md rule 17)`);
+  }
   await layout(page, v, 'Professional mode, 375 px');
   // The fields under named heads (NEW1e, Rahul: "grouped in to sensible and reasonable tabs and guided", never a scroll
   // across; MODE4: the five heads of site/src/dscr/heads.ts on the rail): one shown at a time; Next names the next head,
