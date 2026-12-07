@@ -764,37 +764,36 @@ async function layout(page, v, step) {
 if (touched('/dscr/')) {
   const { ctx, page, v } = await open('/dscr/', { scheme: 'light' });
   await fromBlank(page);
-  // The page opens with the assumptions answered (D-UX-08): the start questions chosen, the loan asked at once, the target
-  // filled in, and the preview listing what it assumes.
-  if (!(await page.isChecked('#fld-source-plan')) || !(await page.isChecked('#fld-method-common'))) v('the start questions are not answered from the assumptions');
-  await page.locator('#fld-loanAmount').waitFor({ timeout: 3000 }).catch(() => v('the loan is not asked at once'));
+  // The form opens with the assumptions in their boxes (D-UX-08): the method chosen, the loan asked at once, the target
+  // filled in. (The old first question, figures from a plan or one's own, went with the Start screen in MODE4.)
+  if (!(await page.isChecked('#fld-method-common'))) v('the method is not answered from the assumptions');
+  await page.locator('#fld-fd-amount').waitFor({ state: 'attached', timeout: 3000 }).catch(() => v('the loan is not asked at once'));
   await expectValue(page, v, '#fld-targetAverage', '1.50', 'the assumed target');
   // An empty form shows no working, no "what we filled in" and no report yet (FLOW2, ledger UX-9.4): one line says what comes.
   if (await page.locator('[data-flow-working], [data-flow-report]').count()) v('the empty Professional form shows its working or its report before any answer (FLOW2)');
   await page.getByTestId('doc-wait').waitFor({ timeout: 3000 }).catch(() => v('the empty Professional form does not say when the report comes (FLOW2)'));
 
-  // The loan amount field, kept from P0: read back in figures and words while typing; long words wrap.
-  const field = page.locator('#fld-loanAmount');
+  // The loan amount's box, kept from P0: read back in figures and words once typed; long words wrap.
   for (const [typed, want] of [['70 L', '₹70,00,000 (Rupees Seventy Lakh Only)'], ['1.2 Cr', '₹1,20,00,000 (Rupees One Crore Twenty Lakh Only)'], ['seventy', 'Not understood. Type 70 L, 1.2 Cr or 70,00,000.']]) {
-    await field.fill(typed);
-    await expectText(page, v, 'amount-read', want, `typed "${typed}"`);
+    await leave(page, '#fld-fd-amount', typed);
+    await expectText(page, v, 'fld-fd-amount-said', want, `typed "${typed}"`);
   }
-  await field.fill('9,99,99,99,99,99,999');
+  await leave(page, '#fld-fd-amount', '9,99,99,99,99,99,999');
   await layout(page, v, 'a long amount');
 
   // One answer for how the loan is repaid (an EMI is monthly), listed once while it is missing.
-  await page.locator('#fld-repayment-emi').waitFor({ timeout: 3000 }).catch(() => v('how the loan is repaid is not asked'));
+  await page.getByTestId('repay-how-emi').waitFor({ state: 'attached', timeout: 3000 }).catch(() => v('how the loan is repaid is not asked'));
   if (await page.locator('#fld-frequency-quarterly, #fld-style-emi').count()) v('how the loan is repaid is asked as two questions');
   // The front door takes the loan as repaid by EMI (P1f): cleared, it is listed once as needed.
-  if (!(await page.isChecked('#fld-repayment-emi'))) v('the front door does not take the loan as repaid by EMI');
+  if (await page.getByTestId('repay-how-emi').getAttribute('aria-checked') !== 'true') v('the front door does not take the loan as repaid by EMI');
   const repaid = await page.getByTestId('dscr-needs').locator('li').allTextContents();
   if (repaid.some((n) => /repaid|How often|Instalment type/.test(n))) v(`how the loan is repaid is asked though the front door answers it: ${JSON.stringify(repaid)}`);
 
   await enterCaseA(page);
   // The target listed among the assumptions, with its two levels: once the figures stand (FLOW2).
   await expectFigures(page, v, page.getByTestId('assumed-target').locator('summary, p').first(), '1.50 1.25', 'the assumptions listed');
-  await expectFigures(page, v, 'loan-dates', '2026 2029 2026-27 2029-30', 'case A');
-  await expectFigures(page, v, 'loan-level', '1,00,000', 'case A');
+  // The loan's dates, read under its years (the old Loan section's line, MODE4).
+  await expectFigures(page, v, 'years-read', '2026 2029 2026-27 2029-30', 'case A');
   await expectValue(page, v, '#fld-depreciation-2027-28', '1,30,000', '1.3 L read back once the field is left');
   // With the assumed target removed: the figures show, and the preview stays provisional and says what is still needed.
   await leave(page, '#fld-targetAverage', '');
@@ -822,8 +821,9 @@ if (touched('/dscr/')) {
   // The month-by-month schedule is in the files, no longer on the page (ANSWER2, dropped; the engine's tests hold its figures).
   if (await page.locator('[data-testid^="schedule-20"]').count()) v('the schedule is on the answer page again: it is in the files (ANSWER2)');
 
-  // The common examples as the target: what limits the result, and the loan that meets it.
-  await page.getByTestId('use-examples').click();
+  // The common examples as the target, put back from the target's own box (MODE4: "Put it back" in place of the old
+  // "Use the examples"): what limits the result, and the loan that meets it.
+  await page.getByTestId('dscr-target-reset').click();
   // Assumptions still hold for the method, the target, and the new asset, loans already running
   // and other non-cash charges as answered by the assumptions (tax, profit and depreciation were typed).
   // Working-capital interest chosen as Same every year is a choice since DSCR row C (the assumption grows it with sales): one fewer.
@@ -866,10 +866,10 @@ if (touched('/dscr/')) {
     const use = document.querySelector('[data-testid="use-amount"]');
     if (!use) return ok('(no Use button)');
     use.click();
-    setTimeout(() => ok(document.querySelector('#fld-loanAmount').value));
+    setTimeout(() => ok(document.querySelector('#fld-fd-amount').value));
   }));
   if (filled !== FIG.aLargest) v(`"Use ₹${FIG.aLargest}" shows "${filled}" in the loan amount until the next paint`);
-  await expectFigures(page, v, 'amount-read', FIG.aLargest, 'after taking the largest loan');
+  await expectFigures(page, v, 'fld-fd-amount-said', FIG.aLargest, 'after taking the largest loan');
   await expectFigures(page, v, 'dscr-average', '1.77', 'after taking the largest loan');
   await expectFigures(page, v, 'dscr-average-without', '1.50', 'after taking the largest loan');
   await expectFigures(page, v, 'dscr-lowest', '1.42', 'after taking the largest loan');
@@ -894,16 +894,16 @@ if (touched('/dscr/')) {
   if ((await page.getByTestId('todo-count').first().textContent())?.trim() !== '1') v('a figure not understood: the count of boxes left is not 1');
 
   // Who the borrower is sets the tax for every year in one tap.
-  await page.check('#fld-borrowerType-company');
+  await page.check('#fld-fd-borrower-company');
   await expectFigures(page, v, 'tax-by', '25.168%', "the company's tax");
   if (await page.locator('#fld-taxPct-2026-27').count()) v('a tax rate is still asked after saying who the borrower is');
-  // Empty the form in one tap: the assumptions and nothing typed, as the old page opened, with an undo (UXR5b, S16).
-  await page.getByTestId('dscr-clear').click();
-  await expectValue(page, v, '#fld-loanAmount', '', 'Clear all empties the loan');
-  if (!(await page.isChecked('#fld-source-plan'))) v('Clear all did not go back to the assumptions');
-  await expectValue(page, v, '#fld-targetAverage', '1.50', 'Clear all restores the assumed target');
-  await page.getByTestId('dscr-clear-undo').click();
-  if (!(await page.isChecked('#fld-borrowerType-company'))) v('Undo did not bring back what Clear all took (S16)');
+  // Empty the form in one tap: the assumptions and nothing typed, as the page opens, with an undo (UXR5b, S16).
+  await page.getByTestId('clear').click();
+  await expectValue(page, v, '#fld-fd-amount', '', 'Start over empties the loan');
+  if (!(await page.isChecked('#fld-method-common'))) v('Start over did not go back to the assumptions');
+  await expectValue(page, v, '#fld-targetAverage', '1.50', 'Start over restores the assumed target');
+  await page.getByTestId('clear-undo').click();
+  if (!(await page.isChecked('#fld-fd-borrower-company'))) v('Undo did not bring back what Start over took (S16)');
   await ctx.close();
 }
 
@@ -911,8 +911,8 @@ if (touched('/dscr/')) {
 if (touched('/dscr/')) {
   const { ctx, page, v } = await open('/dscr/', { scheme: 'dark' });
   await fromBlank(page);
+  // The target stays the assumed examples (MODE4: the old "Use the examples" is the box as it opens).
   await enterCaseA(page);
-  await page.getByTestId('use-examples').click();
   await expectFigures(page, v, 'dscr-average', '1.45', 'case A, dark');
   await layout(page, v, 'case A filled, dark, 390 px');
   await page.setViewportSize({ width: 1024, height: 900 });
@@ -925,27 +925,8 @@ if (touched('/dscr/')) {
 if (touched('/dscr/')) {
   const { ctx, page, v } = await open('/dscr/', { scheme: 'light' });
   await fromBlank(page);
-  await page.check('#fld-source-plan');
-  await page.check('#fld-method-common');
-  await leave(page, '#fld-loanAmount', '12 L');
-  await leave(page, '#fld-ratePct', '12');
-  await leave(page, '#fld-disbursed', '2026-10');
-  await page.check('#fld-repayment-quarterly');
-  await leave(page, '#fld-moratoriumMonths', '6');
-  await leave(page, '#fld-tenure', '42');
-  await page.check('#fld-pbdit-years');
-  await page.check('#fld-depreciation-years');
-  const later = ['2027-28', '2028-29', '2029-30'], pbdit = ['7,50,000', '8,00,000', '8,00,000'], dep = ['1,30,000', '1,10,000', '1,00,000'];
-  for (const [i, fy] of later.entries()) {
-    await leave(page, `#fld-pbdit-${fy}`, pbdit[i]);
-    await leave(page, `#fld-depreciation-${fy}`, dep[i]);
-  }
-  await page.check('#fld-nonCash-none');
-  await page.check('#fld-interestOther-same');
-  await leave(page, '#fld-interestOther-2026-27', '50000');
-  await page.check('#fld-otherLoansInterest-none');
-  await leave(page, '#fld-taxPct-2026-27', '25%');
-  await page.getByTestId('use-examples').click();
+  // Case A drawn in October, only the later years' figures typed; the target the assumed examples.
+  await enterCaseA(page, { drawn: '2026-10', years: ['2027-28', '2028-29', '2029-30'], pbdit: ['7,50,000', '8,00,000', '8,00,000'], depreciation: ['1,30,000', '1,10,000', '1,00,000'] });
   // 6 months of interest at 1% of 12,00,000 = 72,000 in 2026-27. The figures start there as assumed, so its profit and
   // depreciation are asked (only the later years were typed).
   await expectFigures(page, v, 'todo-count', '2', 'a first year with interest only');
