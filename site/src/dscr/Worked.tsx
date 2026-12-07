@@ -8,6 +8,7 @@
  */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { isoDate } from '../download';
+import { readBack as amountRead } from '../amount';
 import { SHARED, beyond, plain } from '../words';
 import { afterDraw, BUTTON, Choice, FILLED, focusBox, goTo, HINT, keepYears, LABEL, TextField, Tick } from '../fields';
 import { useWorkedKept, over } from '../worked/kept';
@@ -371,7 +372,7 @@ export function DscrWorked() {
     const bd = bad[id], value = bd?.t ?? q.value;
     return <div key={id} data-fact={id} class="mt-6">
       <TextField id={`fld-fd-${id}`} label={q.question} hint={hint} unit={q.unit} inputMode="decimal" value={value} tidy={q.unit === '₹' ? tidyAmount : undefined}
-        said={bd?.problem ?? (value ? readBack(c, id, value) : mine && q.none ? N.ask.none : undefined)} invalid={!!bd} onCommit={(t) => setFact(id, t)} />
+        said={id === 'amount' && value.trim() ? amountRead(value) : bd?.problem ?? (value ? readBack(c, id, value) : mine && q.none ? N.ask.none : undefined)} invalid={!!bd} onCommit={(t) => setFact(id, t)} />
       {q.none && !(mine && !value) && <button type="button" data-testid={`dscr-none-${id}`} class={`${QUIET} -ml-3`} onClick={() => setFact(id, '', true)}>{N.ask.none}</button>}
       {id === 'profit' && <ProfitParts key={`parts-${gen}`} given={c.parts} onUse={fromParts} />}
       {help(id)}
@@ -470,7 +471,7 @@ function Kept() {
 function readBack(c: Case, id: FactId, t: string): string | undefined {
   if (factProblem(id, t) || !t.trim()) return undefined;
   const text = factsOf({ s: writeFact(c.s, id, t), mine: [...c.mine, id] }).find((f) => f.id === id)?.text;
-  return text && text.replace(/[\s,%]/g, '') !== t.replace(/[\s,%]/g, '') ? text : undefined;
+  return text && text.replace(/[\s,%]/g, '') !== t.replace(/[\s,%]/g, '') ? N.ask.reads(text) : undefined;
 }
 
 /**
