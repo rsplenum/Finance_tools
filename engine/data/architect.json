@@ -56,6 +56,221 @@
       "why": "Interiors fit out and furnish a flat whose floors, bathrooms, doors and services are already done; those sections start off and can be switched on. The furniture and soft furnishings are movable, so they are shown apart from the fixed works (the owner, D-UX-19)."
     }
   },
+  "extents": {
+    "date": "2026-12-07",
+    "src": "own",
+    "why": "How much of the work is done, beside how good its materials are (Rahul, ledger UX-26.2): each tier switches sections on or off, and the engine prices the estimate with them. Our own grouping, where no source gives one; the third tier of each kind is the kind’s own list, so an estimate opens on it.",
+    "build": [
+      {
+        "id": "shell",
+        "name": "Shell",
+        "means": "The structure, the terrace, the outside walls, the stairs and the water; nothing finished inside",
+        "on": [
+          "structure",
+          "waterproofing",
+          "exterior",
+          "lift",
+          "water"
+        ]
+      },
+      {
+        "id": "services",
+        "name": "Shell and services",
+        "means": "The shell with its doors, windows, wiring, plumbing and the works round the plot, ready for the finishes",
+        "on": [
+          "structure",
+          "waterproofing",
+          "exterior",
+          "lift",
+          "water",
+          "doors",
+          "electrical",
+          "plumbing",
+          "outside"
+        ]
+      },
+      {
+        "id": "finished",
+        "name": "Ready to live",
+        "means": "Every floor, wall, ceiling, bathroom and the kitchen finished",
+        "on": [
+          "structure",
+          "waterproofing",
+          "exterior",
+          "lift",
+          "flooring",
+          "walls",
+          "ceiling",
+          "bathrooms",
+          "kitchen",
+          "doors",
+          "electrical",
+          "plumbing",
+          "outside",
+          "water"
+        ]
+      },
+      {
+        "id": "fitted",
+        "name": "Fully fitted",
+        "means": "Ready to live, with wardrobes, appliances, smart controls, furniture and soft furnishings",
+        "on": [
+          "structure",
+          "civil",
+          "waterproofing",
+          "exterior",
+          "lift",
+          "flooring",
+          "walls",
+          "ceiling",
+          "bathrooms",
+          "kitchen",
+          "wardrobes",
+          "doors",
+          "electrical",
+          "plumbing",
+          "outside",
+          "water",
+          "appliances",
+          "smart",
+          "furniture",
+          "furnishings"
+        ]
+      }
+    ],
+    "renovate": [
+      {
+        "id": "refresh",
+        "name": "Refresh",
+        "means": "Repairs and fresh paint",
+        "on": [
+          "civil",
+          "walls"
+        ]
+      },
+      {
+        "id": "wet",
+        "name": "Kitchen and baths",
+        "means": "The refresh, with the kitchen, the bathrooms, their waterproofing, plumbing and wiring renewed",
+        "on": [
+          "civil",
+          "waterproofing",
+          "walls",
+          "bathrooms",
+          "kitchen",
+          "plumbing",
+          "electrical"
+        ]
+      },
+      {
+        "id": "full",
+        "name": "Full renovation",
+        "means": "Every finish and service renewed: floors, walls, ceilings, bathrooms, kitchen, doors and windows, wiring and plumbing",
+        "on": [
+          "civil",
+          "waterproofing",
+          "flooring",
+          "walls",
+          "ceiling",
+          "bathrooms",
+          "kitchen",
+          "doors",
+          "electrical",
+          "plumbing"
+        ]
+      },
+      {
+        "id": "fitted",
+        "name": "Full and furnished",
+        "means": "The full renovation, with wardrobes, appliances, smart controls, furniture and soft furnishings",
+        "on": [
+          "civil",
+          "waterproofing",
+          "flooring",
+          "walls",
+          "ceiling",
+          "bathrooms",
+          "kitchen",
+          "doors",
+          "electrical",
+          "plumbing",
+          "wardrobes",
+          "appliances",
+          "smart",
+          "furniture",
+          "furnishings"
+        ]
+      }
+    ],
+    "interiors": [
+      {
+        "id": "essentials",
+        "name": "Essentials",
+        "means": "The kitchen, wardrobes, wiring and lights, and paint",
+        "on": [
+          "civil",
+          "walls",
+          "kitchen",
+          "wardrobes",
+          "electrical"
+        ]
+      },
+      {
+        "id": "fitted",
+        "name": "Fitted",
+        "means": "The essentials, with false ceilings, appliances and smart controls",
+        "on": [
+          "civil",
+          "walls",
+          "ceiling",
+          "kitchen",
+          "wardrobes",
+          "electrical",
+          "appliances",
+          "smart"
+        ]
+      },
+      {
+        "id": "furnished",
+        "name": "Furnished",
+        "means": "Fitted, with furniture and soft furnishings",
+        "on": [
+          "civil",
+          "walls",
+          "ceiling",
+          "kitchen",
+          "wardrobes",
+          "electrical",
+          "appliances",
+          "smart",
+          "furniture",
+          "furnishings"
+        ]
+      },
+      {
+        "id": "whole",
+        "name": "With new finishes",
+        "means": "Furnished, with the floors, bathrooms, doors and windows and the plumbing redone too",
+        "on": [
+          "civil",
+          "walls",
+          "ceiling",
+          "kitchen",
+          "wardrobes",
+          "electrical",
+          "appliances",
+          "smart",
+          "furniture",
+          "furnishings",
+          "waterproofing",
+          "flooring",
+          "bathrooms",
+          "doors",
+          "plumbing"
+        ]
+      }
+    ]
+  },
   "parts": {
     "kitchen": {
       "label": "Kitchen", "name": "Just the kitchen", "rooms": ["kitchen"],

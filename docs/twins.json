@@ -1103,7 +1103,7 @@
         {
           "file": "site/src/estimate/Worked.tsx",
           "kind": "shared",
-          "where": "estimate: the door, Simple and the switch to Professional (shared)"
+          "where": "estimate: one form in four heads, Simple and Professional two views of it, the switch at its top (MODE4b)"
         },
         {
           "file": "site/src/dscr/Worked.tsx",
@@ -1194,6 +1194,11 @@
           "file": "site/src/fields.tsx",
           "kind": "shared",
           "where": "every box: the Professional accent, the Assumed and Yours tags and Put it back on a box filled with the engine’s value (`pro`, MODE3)"
+        },
+        {
+          "file": "site/src/estimate/PlanEstimate.tsx",
+          "kind": "shared",
+          "where": "estimate Professional: the plot, the sewer and how much work as assumed slots (ProSlot) in their heads"
         }
       ],
       "skip": [
@@ -1627,11 +1632,6 @@
       ],
       "places": [
         {
-          "file": "site/src/estimate/Worked.tsx",
-          "kind": "shared",
-          "where": "estimate: the door"
-        },
-        {
           "file": "site/src/look.ts",
           "kind": "part",
           "where": "every page: what moves and when"
@@ -2017,11 +2017,6 @@
           "where": "CMA, the page’s words for what is still needed (NEW3)"
         },
         {
-          "file": "site/src/estimate/worked-words.ts",
-          "kind": "copy",
-          "where": "estimate, Simple: the reading with a fact missing"
-        },
-        {
           "file": "site/src/projections/Projections.tsx",
           "kind": "shared",
           "where": "projections: the count and chips while not ready"
@@ -2041,6 +2036,11 @@
           "kind": "part",
           "where": "the still screen: the questions left over the card, and beside it what the answer waits on as chips, each a tap to its question",
           "at": "StepsLeft, Taking"
+        },
+        {
+          "file": "site/src/estimate/Worked.tsx",
+          "kind": "shared",
+          "where": "estimate: the count and chips of answers left over the form, each opening its head (MODE4b)"
         }
       ]
     },
@@ -2092,11 +2092,6 @@
           "file": "site/src/cma/Cma.tsx",
           "kind": "shared",
           "where": "CMA"
-        },
-        {
-          "file": "site/src/estimate/PlanEstimate.tsx",
-          "kind": "shared",
-          "where": "estimate: the plan"
         },
         {
           "file": "site/src/estimate/Estimate.tsx",
@@ -2835,11 +2830,6 @@
       ],
       "places": [
         {
-          "file": "site/src/estimate/worked-words.ts",
-          "kind": "copy",
-          "where": "estimate Simple: the area read back"
-        },
-        {
           "file": "site/src/AmountField.tsx",
           "kind": "part",
           "where": "the part"
@@ -2929,12 +2919,7 @@
         {
           "file": "site/src/estimate/Worked.tsx",
           "kind": "shared",
-          "where": "estimate Simple: the report's fold, drawn (Drawn)"
-        },
-        {
-          "file": "site/src/estimate/PlanEstimate.tsx",
-          "kind": "shared",
-          "where": "estimate Professional, drawn (Drawn), its height, plot and sewer changed under their drawings"
+          "where": "estimate, both modes: the rooms head, drawn (Drawn); the height, plot and sewer changed in the home head (MODE4b)"
         },
         {
           "file": "site/src/cma/Cma.tsx",
@@ -2946,11 +2931,6 @@
           "kind": "copy",
           "where": "DSCR, both modes: what we filled in, changed in place",
           "at": "Assumed"
-        },
-        {
-          "file": "site/src/estimate/worked-words.ts",
-          "kind": "copy",
-          "where": "estimate Simple: the words"
         },
         {
           "file": "site/src/cma/front-words.ts",

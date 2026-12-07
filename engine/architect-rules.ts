@@ -126,3 +126,20 @@ export function architectNeeds(input: ArchitectInput): string[] {
 export const wordName = (w: SizeWord) => R.sizes.words.find((x) => x.id === w)?.name ?? '';
 
 export const levelName = (n: number) => LEVEL_NAMES[n - 1] ?? '';
+
+/** Whether a section shows for a kind of work, before any part (the lift only for a house of its floors). */
+const shownFor = (id: string, kind: WorkKind, floors?: number | null) => {
+  const s = R.sections.find((x) => x.id === id);
+  return !!s && (!s.kinds || s.kinds.includes(kind)) && (!s.floors || (floors ?? 0) >= s.floors);
+};
+/** A tier of how much work (ledger UX-26.2): its id, name, what it takes in, and the sections it switches on. */
+export interface ExtentRule { id: string; name: string; means: string; on: string[] }
+/** The tiers of how much work for a kind; none for one part of a renovation, which is its own extent. */
+export function extentsOf(kind?: WorkKind, part?: Part | null): ExtentRule[] {
+  if (!kind || part) return [];
+  return R.extents[kind === 'extend' ? 'build' : kind];
+}
+/** A tier as the sections record the estimate reads: every section shown for the kind, on or off. */
+export function extentSections(kind: WorkKind, tier: ExtentRule, floors?: number | null): Record<string, boolean> {
+  return Object.fromEntries(SECTIONS.filter((s) => shownFor(s.id, kind, floors)).map((s) => [s.id, tier.on.includes(s.id)]));
+}

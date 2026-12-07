@@ -625,7 +625,10 @@ async function touchCheck(page, v, t, step) {
   await touch('touchEnd'); await page.waitForTimeout(300);
   if ((await top()) === y0) v(`NEW4 review 9, ${step}: a swipe over a room does not scroll the page`);
   if ((await spot('kitchen')) !== was) v(`NEW4 review 9, ${step}: a swipe over a room moves the room`);
-  await page.evaluate((y) => window.scrollTo(0, y), y0); await page.waitForTimeout(200);
+  // A swipe's fling can coast a few pixels after the page is put back (MODE4b): wait for it to stop, and measure the
+  // hold from where the page stands when the finger goes down.
+  const still = async () => { let was = -1; for (let i = 0; i < 40; i++) { const y = await top(); if (y === was) return y; was = y; await page.waitForTimeout(50); } return was; };
+  await still(); await page.evaluate((y) => window.scrollTo(0, y), y0); const y1 = await still();
   [fx, fy] = await mid('kitchen');
   await touch('touchStart', [fx, fy]); await page.waitForTimeout(260);
   for (let i = 1; i <= 10; i++) { await touch('touchMove', [fx - 6 * i, fy + 3 * i]); await page.waitForTimeout(20); }
@@ -633,7 +636,7 @@ async function touchCheck(page, v, t, step) {
   if (!(await board.getByTestId(/-lifted$/).count()) || !(await board.getByTestId(/-land$/).count())) v(`NEW4 review 9, ${step}: a held room does not lift and show where it lands`);
   await expectText(page, v, page.getByTestId(`${t}-plan-hint`), /^Drop it (here|to swap with .+): (every planning rule holds|a rule is broken|\d+ rules are broken)\.$/, `NEW4 review 9, ${step}: what dropping the room does, said while it is held`);
   await touch('touchEnd'); await page.waitForTimeout(300);
-  if ((await top()) !== y0) v(`NEW4 review 9, ${step}: the page moves while a room is dragged`);
+  if ((await top()) !== y1) v(`NEW4 review 9, ${step}: the page moves while a room is dragged`);
   if ((await spot('kitchen')) === was) v(`NEW4 review 9, ${step}: a held and dragged room does not move`);
   await cdp.detach();
 }
@@ -667,6 +670,8 @@ async function drawnCheck(page, v, t, rooms, step, total) {
   if (t === 'est-drawn') {
     const [again] = await Promise.all([page.waitForEvent('popup'), page.evaluate(() => { window.open(location.href); })]);
     await again.waitForLoadState('networkidle');
+    // MODE4b: the visit after opens on the form's first head; the plan is the rooms head's.
+    await again.getByTestId('est-head-rooms').click().catch(() => {});
     const plain = again.getByTestId(`${t}-plan-plain`);
     await plain.waitFor({ timeout: 15000 }).catch(() => {});
     if ((await plain.getAttribute('aria-pressed').catch(() => null)) !== 'true') v(`NEW4 review 8, ${step}: Plain is not kept between visits`);
@@ -1748,36 +1753,37 @@ if (touched('/dscr/')) {
   await blank.ctx.close();
 }
 
-// The planning estimate (E1, E3, A3, A8, V1): six questions and no other field, then the answer first; a line for every
-// section, ten on for a renovation and ten for interiors with Furniture and Soft furnishings (D-UX-19); a slider and what
-// it changed, the strip, Compare, the rooms (a size and a level of one's own) and the item drawer; the downloads read
-// back. A 2BHK of 1,000 sq ft in Pune at Basic, worked by hand in tests/architect.test.ts and tests/library.test.ts: the
-// living room's floor is 303.03 sq ft of tiles at ₹111.65 = ₹33,833.
-// NEW4: the Simple way in. The door asks nothing; six questions one a screen; the reading, where the money goes, and Fit
-// my budget's whole options, one taken and undone. A 2 BHK flat of 1,000 sq ft in Pune renovated at Premium is ₹18,30,111
-// and at Basic ₹8,40,271 (tests/budget.test.ts, each worked a second way by architectCheck). The review of 27-11-2026: an
-// edit on Professional is undone from the bar's Undo; a new house chosen from the answers asks its floors next.
+// The planning estimate (MODE4b, ledger UX-26): one form in four heads (the work, the home, the finish, the rooms), Simple
+// and Professional two views of it; six questions and no other field in either view (Professional's own boxes, each
+// section's switch and each room's size, counted apart), the verdict beside the form from the sixth answer. A 2 BHK flat of
+// 1,000 sq ft in Pune renovated at Premium is ₹18,30,111 and at Basic ₹8,40,271 (tests/budget.test.ts, each worked a
+// second way by architectCheck); at Basic the living room's floor is 303.03 sq ft of tiles at ₹111.65 = ₹33,833 (worked by
+// hand in tests/architect.test.ts and tests/library.test.ts).
+const EST_PRO = '.pro-slot, [data-pro], [data-testid="pl-bar"], #pl-rooms';
+const estAnswer = async (page, { work, home, floors, city = 'pune', area, bhk, level }) => {
+  await page.getByTestId('est-head-work').click();
+  await page.check(`#fld-work-${work}`); await page.selectOption('#fld-city', city);
+  await page.getByTestId('est-next').click();
+  if (floors) await page.check(`#fld-floors-${floors}`); else await page.check(`#fld-home-${home}`);
+  await leave(page, '#fld-carpet', area); await page.check(`#fld-bhk-${bhk}`);
+  await page.getByTestId('est-next').click();
+  await page.check(`#fld-level-${level}`);
+  await page.getByTestId('reading-total').waitFor();
+};
 if (touched('/estimate/')) {
   const { ctx, page, v } = await open('/estimate/', { scheme: 'light' });
-  const shown = await page.locator('main').evaluate((m) => [...m.querySelectorAll('input, select, textarea')].filter((e) => e.checkVisibility() && !e.closest('#typed-path')).length);
-  if (shown) v(`NEW4: the estimate's door shows ${shown} fields; it opens empty, asking nothing`);
-  await page.getByTestId('start').click();
-  const pick = async (x) => { await page.getByTestId(`ask-choice-${x}`).click(); };
-  await pick('renovate'); await pick('flat'); await pick('pune');
-  await page.getByTestId('ask-field').fill('1,000'); await page.getByTestId('ask-next').click();
-  await pick('2'); await pick('3');
-  await expectText(page, v, 'reading-total', '₹18.3 lakh', 'NEW4: the Simple reading of the Pune flat at Premium');
-  if (await page.locator('[data-testid="est-picture"] li').count() < 5) v('NEW4: the picture does not show where the money goes, section by section');
-  await layout(page, v, 'NEW4: the estimate\'s Simple reading, 390 px');
-  // Rahul's review of NEW4 (27-11-2026): the five levels compared in Simple too; never a code, a file name or "architect"
-  // on screen. Point 3, "the current form of text magma is just going to drive people away": what we assumed is drawn,
-  // the rooms as a plan to scale with the estimate's doors, windows and points, the height as a cut, a picture or a few
-  // words for the rest, all in one block (review of 27-11-2026: no "Why, and the sources" tap, no islands).
-  if (!(await page.locator('#est-compare').count())) v('NEW4 review: Simple does not compare the five levels, section by section');
-  // EST3 (E-3 points 3 and 4): what we assumed and the download are open sections, the five levels open and switching in
-  // place, and each part beside its five levels on its own scale, its picked level in ink.
-  if (await page.getByTestId('est-levels').getByRole('button').count() !== 5) v('EST3: Simple does not show the five levels open, to switch in place');
-  if (await page.locator('[data-testid="est-picture"] [data-testid="level-mini"]').count() < 5) v('EST3: the parts do not show their five levels beside them');
+  if (await page.getByTestId('reading-total').count()) v('MODE4b: the estimate shows a figure before its six answers');
+  const chips = await page.locator('[data-testid^="est-need-"]').count();
+  if (chips !== 6) v(`MODE4b: the empty form names ${chips} answers still needed, want 6`);
+  await ceiling(page, v, 7, 'the estimate in Simple', '#six-questions', EST_PRO);   // six questions; the size is a box and its unit
+  await estAnswer(page, { work: 'renovate', home: 'flat', area: '1,000', bhk: '2', level: '3' });
+  await expectText(page, v, 'reading-total', '₹18.3 lakh', 'MODE4b: the Simple verdict on the Pune flat at Premium');
+  // UX-26.1 and .2: the verdict is the cost, how much work and how good, each a column to take.
+  if (await page.getByTestId('est-levels').getByRole('button').count() !== 5) v('MODE4b: the verdict does not show the five levels to take');
+  const tiers = page.getByTestId('est-extent').getByRole('button');
+  if (await tiers.count() !== 4 || (await tiers.nth(2).getAttribute('aria-pressed')) !== 'true') v('UX-26.2: the verdict does not show the four tiers of work, the third taken');
+  await layout(page, v, 'MODE4b: the estimate\'s Simple verdict, 390 px');
+  await page.getByTestId('est-head-rooms').click();
   await drawnCheck(page, v, 'est-drawn', /^2 bedrooms, living and dining, kitchen, 2 bathrooms, balcony/, 'Simple, 390 px', 'reading-total');
   const said = await page.locator('main').innerText();
   const code = said.match(/.{0,40}(\(D-[A-Z]+-\d|\b[\w/-]+\.(?:md|json)\b|architect).{0,40}/i);
@@ -1790,44 +1796,34 @@ if (touched('/estimate/')) {
   await page.getByTestId('budget-take-level').click();
   await expectText(page, v, 'reading-total', '₹18.3 lakh', 'NEW4: a way undone');
   await page.keyboard.press('Escape');
-  await page.getByTestId('to-pro').click();
-  await expectText(page, v, 'pl-total', '₹18.3 lakh', 'NEW4: Professional on the same answers');
+  await page.getByTestId('mode-pro').click();
+  await expectText(page, v, 'reading-total', '₹18.3 lakh', 'MODE4b: Professional on the same answers');
   if (!(await page.locator('h1#est-title').isVisible())) v('NEW4: Professional has no heading');
   await page.getByTestId('pl-strip-1').click();
-  await expectText(page, v, 'pl-total', '₹8.4 lakh', 'NEW4: Basic picked on Professional');
+  await expectText(page, v, 'reading-total', '₹8.4 lakh', 'NEW4: Basic picked on Professional');
   await page.getByTestId('undo').click();
-  await expectText(page, v, 'pl-total', '₹18.3 lakh', 'NEW4: an edit on Professional undone from the bar');
-  await page.getByTestId('mode-report').click();
-  await page.locator('[data-fact="work"]').click();
-  await pick('build');
-  if (!(await page.getByTestId('ask-choice-2').isVisible())) v('NEW4: a new house chosen from the answers does not ask its floors next');
-  else { await pick('2'); await page.getByTestId('reading-total').waitFor(); }
+  await expectText(page, v, 'reading-total', '₹18.3 lakh', 'NEW4: an edit on Professional undone');
+  await page.getByTestId('mode-simple').click();
+  await page.getByTestId('est-head-work').click();
+  await page.check('#fld-work-build');
+  await page.getByTestId('est-next').click();
+  if (!(await page.locator('#fld-floors-2').isVisible()) || await page.locator('#fld-home-flat').count()) v('NEW4: a new house chosen does not ask its floors in place of flat or house');
+  else { await page.check('#fld-floors-2'); await page.getByTestId('reading-total').waitFor(); }
   await ctx.close();
 }
 for (const scheme of touched('/estimate/') ? ['light', 'dark'] : []) {
   const { ctx, page, v } = await open('/estimate/', { scheme });
   if (await page.locator('#typed-path').evaluate((d) => d.open)) v('the typed quotation is open on load');
-  await proDoor(page);   // NEW4: the door, then every room, item and rate
-  await ceiling(page, v, 7, 'the estimate', '#six-questions');   // six questions; the size is a box and its unit
-  await page.check('field=Repair or renovate…');
-  await page.check('#fld-home-flat');
-  await page.selectOption('field=Which city?', 'pune');
-  await leave(page, '#fld-carpet', '1,000');
-  await page.check('field=2 BHK');
-  // The questions fold into one line as the sixth is answered, so the last is clicked rather than checked.
-  await page.click('field=Basic…');
-  await expectFigures(page, v, 'pl-summary', '1,000 2', 'the answers folded');
-  // The headline as precise as the estimate, the exact total beside it for the bill and the documents (UX8, D-UX-106).
-  const head = ((await page.getByTestId('pl-total').textContent()) ?? '').trim();
+  await page.getByTestId('mode-pro').click();   // NEW4: every room, item and rate
+  await ceiling(page, v, 7, 'the estimate in Professional', '#six-questions', EST_PRO);
+  await estAnswer(page, { work: 'renovate', home: 'flat', area: '1,000', bhk: '2', level: '1' });
+  // The headline as precise as the estimate, the exact total beside it on the strip for the bill and the documents (UX8, D-UX-106).
+  const head = ((await page.getByTestId('reading-total').textContent()) ?? '').trim();
   if (!/^₹[\d,]+\.\d (lakh|crore)$/.test(head)) v(`the estimate's headline reads "${head}"`);
-  const exact = /₹\d[\d,]*\d/.exec((await page.getByTestId('pl-exact').textContent()) ?? '')?.[0] ?? '';
-  if (!exact) v('the exact total is not beside the headline');
-  await expectText(page, v, 'pl-sticky-total', head, 'the total in the bar at the bottom');
-  // L1: the level's range by its choices, as a bar under the total with its words.
-  await expectText(page, v, 'pl-range', /^At Basic: the cheapest choice in each item to the dearest; \d+ of the \d+ items offer one\.$/, 'the level\'s range under the total');
   const strip = (await page.getByTestId('pl-strip-1').textContent()) ?? '';
-  if (!strip.includes(exact) || (await page.getByTestId('pl-strip-1').getAttribute('aria-pressed')) !== 'true')
-    v('the strip does not mark Basic at the total');
+  const exact = /\((₹[\d,]+)\)/.exec(strip)?.[1] ?? '';
+  if (!exact || (await page.getByTestId('pl-strip-1').getAttribute('aria-pressed')) !== 'true') v(`the strip does not mark Basic at its exact total: "${strip}"`);
+  await expectText(page, v, page.getByTestId('pl-extent-pro'), /^Assumed/, 'UX-26.2: how much work, as assumed, in Professional\'s finish');
   await tap(page, 'pl-card-flooring');
   if (await page.getByTestId('pl-brand-notice-flooring').count()) v('the brand notice shows with the floors\' items, though none names a brand until a drawer opens (D-BIZ-05)');
   const living = page.getByTestId('pl-line-living:floor:floor-skirting');
@@ -1838,12 +1834,10 @@ for (const scheme of touched('/estimate/') ? ['light', 'dark'] : []) {
   await expectFigures(page, v, page.getByTestId('pl-choices-1').locator('p').first(), '5', 'the choices at the line\'s level first');
   await layout(page, v, `the estimate with the drawer open, 390 px, ${scheme}`);
   if (scheme === 'dark') { await ctx.close(); continue; }
-  await expectText(page, v, page.getByTestId('pl-assumed').locator(':scope > summary'), 'What the estimate assumes, drawn', 'the assumptions behind one line');
-  await tap(page, 'pl-assumed');
-  await drawnCheck(page, v, 'pl-drawn', /^2 bedrooms, living and dining, kitchen, 2 bathrooms, balcony/, 'Professional, 390 px', 'pl-total');
-  await expectText(page, v, 'pl-rates', /^A planning estimate: rates as reported on \d\d-\d\d-\d{4} for Pune; \d+ of the \d+ rates checked against their source$/, 'the rates as reported, in one line by the total');
+  await expectText(page, v, 'pl-rates', /^A planning estimate: rates as reported on \d\d-\d\d-\d{4} for Pune; \d+ of the \d+ rates checked against their source$/, 'the rates as reported, in one line');
 
-  // The downloads, at the package as answered.
+  // The downloads, at the package as answered, reached from the form's last Next.
+  await page.getByTestId('to-download').click();
   await expectFigures(page, v, 'pl-doc-status', '2', 'the planning estimate before its facts');
   await page.getByTestId('pl-doc-needs').getByRole('link', { name: 'The property’s address' }).click();
   await page.waitForFunction(() => document.activeElement?.id === 'fld-pl-property', null, { timeout: 3000 }).catch(() => v('the planning estimate\'s "The property’s address" does not land on its box'));
@@ -1856,14 +1850,16 @@ for (const scheme of touched('/estimate/') ? ['light', 'dark'] : []) {
   const pdfText = (await pdfPages(pdf.bytes).catch((e) => [`(not read: ${e.message})`]));
   const figure = exact.replace('₹', '');
   if (!pdfText[0].includes('Estimate of cost of renovation') || !pdfText[0].split('\n').includes(`Total estimated cost ${figure}`)
-    || !pdfText.some((x) => x.includes('Annex 1. Detailed estimate')) || !pdfText.some((x) => x.includes('Annex 2. What the estimate assumes')) || !pdfText.join('\n').includes('303.03'))
-    v('the planning estimate PDF does not read back its title, total, annexes and the living room floor');
+    || !pdfText.some((x) => x.includes('Annex 1. Detailed estimate')) || !pdfText.join('\n').includes('303.03'))
+    v('the planning estimate PDF does not read back its title, total, annex and the living room floor');
+  // UX-26.4: the paper says each line once, without its level or a brand no one chose.
+  if (pdfText.length > 4) v(`the planning estimate PDF of a 2 BHK flat runs to ${pdfText.length} pages, over four (UX-26.4)`);
   const book = await workbook((await save('pl-download-xlsx')).bytes).catch((e) => v(`the planning estimate's Excel copy is not read: ${e.message}`)) ?? [];
   const floor = book[1]?.data.find((r) => typeof r[0] === 'string' && r[0].includes('Living and dining: Double-charge vitrified tiles'))?.filter((c) => c !== null);
-  if (book.map((x) => x.sheet).join('|') !== 'Estimate|Detailed estimate|Assumptions' || JSON.stringify(floor?.slice(1)) !== JSON.stringify(['Basic', 303.03, 'sq ft', 111.65, 33833.3]))
+  if (book.map((x) => x.sheet).join('|') !== 'Estimate|Detailed estimate|Assumptions' || JSON.stringify(floor?.slice(1)) !== JSON.stringify([303.03, 'sq ft', 111.65, 33833.3]))
     v(`the planning estimate's Excel copy holds ${JSON.stringify(book.map((x) => x.sheet))} and the floor ${JSON.stringify(floor)}`);
   const word = await docxLines((await save('pl-download-docx')).bytes).catch((e) => ({ lines: [], messages: [{ message: e.message }] }));
-  if (word.messages.length || !word.lines.includes(`Total estimated cost | ${figure}`) || !word.lines.some((l) => l.endsWith('| Basic | 303.03 | sq ft | 111.65 | 33,833')))
+  if (word.messages.length || !word.lines.includes(`Total estimated cost | ${figure}`) || !word.lines.some((l) => l.endsWith('| 303.03 | sq ft | 111.65 | 33,833')))
     v(`the planning estimate's Word copy reads back ${JSON.stringify(word.lines.slice(0, 4))} ${JSON.stringify(word.messages).slice(0, 120)}`);
   // E4a: the bill of quantities, its floor tiles one line whose quantity is the detailed estimate's lines of that tile added up.
   const billPdf = await save('pl-bill-pdf');
@@ -1872,19 +1868,20 @@ for (const scheme of touched('/estimate/') ? ['light', 'dark'] : []) {
     v(`the bill of quantities PDF, "${billPdf.name}", does not read back its columns and top line, or shows a rate or the total`);
   const billBook = await workbook((await save('pl-bill-xlsx')).bytes).catch((e) => v(`the bill's Excel copy is not read: ${e.message}`)) ?? [];
   const tiles = billBook[0]?.data.filter((r) => typeof r[1] === 'string' && r[1].startsWith('Double-charge vitrified tiles') && String(r[2]).startsWith('Living and dining')) ?? [];
-  const added = Math.round((book[1]?.data ?? []).filter((r) => typeof r[0] === 'string' && r[0].includes(': Double-charge vitrified tiles')).reduce((t, r) => t + Math.round(r[2] * 100), 0)) / 100;
+  const added = Math.round((book[1]?.data ?? []).filter((r) => typeof r[0] === 'string' && r[0].includes(': Double-charge vitrified tiles')).reduce((t, r) => t + Math.round(r[1] * 100), 0)) / 100;
   if (billBook.map((x) => x.sheet).join('|') !== 'Bill of quantities' || tiles.length !== 1 || tiles[0][3] !== added || tiles[0][5] !== null)
     v(`the bill's Excel copy holds ${JSON.stringify(billBook.map((x) => x.sheet))}, its floor tiles ${JSON.stringify(tiles)} (want one line of ${added}, the rate blank)`);
   const billWord = await docxLines((await save('pl-bill-docx')).bytes).catch((e) => ({ lines: [], messages: [{ message: e.message }] }));
   if (billWord.messages.length || !billWord.lines.some((l) => l.startsWith('No. | Item and specification | Where | Quantity | Unit | Rate | Amount | Make offered')))
     v(`the bill's Word copy reads back ${JSON.stringify(billWord.lines.slice(0, 4))} ${JSON.stringify(billWord.messages).slice(0, 120)}`);
-  // D-BIZ-03: the brand notice, word for word, in each download that names a brand.
+  // D-BIZ-03, D-BIZ-05: the brand notice, word for word, in each download that names a brand, and in none that does not.
+  // The estimate names no brand until one is chosen (UX-26.4: the brands are the bill's); the bill names the makes it offers.
   const noticed = {
-    'the planning estimate PDF': pdfText.join('\n').replace(/\s+/g, ' ').includes(NOTICE), "the planning estimate's Excel copy": book.some((x) => x.data.some((r) => r.includes(NOTICE))),
-    "the planning estimate's Word copy": word.lines.includes(NOTICE), 'the bill PDF': billText.includes(SHORT) && !billText.includes(NOTICE),
+    'the planning estimate PDF': !pdfText.join('\n').replace(/\s+/g, ' ').includes(NOTICE), "the planning estimate's Excel copy": !book.some((x) => x.data.some((r) => r.includes(NOTICE))),
+    "the planning estimate's Word copy": !word.lines.includes(NOTICE), 'the bill PDF': billText.includes(SHORT) && !billText.includes(NOTICE),
     "the bill's Excel copy": billBook.some((x) => x.data.some((r) => r.includes(SHORT))) && !billBook.some((x) => x.data.some((r) => r.includes(NOTICE))), "the bill's Word copy": billWord.lines.includes(SHORT) && !billWord.lines.includes(NOTICE),
   };
-  for (const [what, ok] of Object.entries(noticed)) if (!ok) v(`${what} does not hold the brand notice of docs/TRADEMARKS.md, rule 4, word for word`);
+  for (const [what, ok] of Object.entries(noticed)) if (!ok) v(`${what} does not hold the brand notice of docs/TRADEMARKS.md, rule 4, word for word, only where a brand is named`);
   // E4b: the bill taken into the typed path, a card for each of its lines, every one left out until a rate is typed. The
   // floor tiles' band at Basic in Pune, worked again in python from the library's files: the lowest low end is vinyl
   // sheet's ₹50.35 and the highest high end Kota stone's ₹164.78 a sq ft; ₹210 is (210 − 164.78) ÷ 164.78 = 27%
@@ -1913,42 +1910,40 @@ for (const scheme of touched('/estimate/') ? ['light', 'dark'] : []) {
   await page.selectOption(`#fld-item-${door}-unit`, 'nos');
   await leave(page, `#fld-item-${door}-rate`, '30,000');
   await expectFigures(page, v, `item-${door}-check`, '5,830.85 32,323.42', 'the door picked and compared');
-  await expectFigures(page, v, 'pl-summary', '1,000 2', 'the six answers after the bill is taken in');
+  if ((await page.inputValue('#fld-carpet')) !== '1,000' || !(await page.isChecked('#fld-bhk-2'))) v('the six answers changed when the bill was taken in');
   await layout(page, v, 'the quotation against the library, 390 px');
 
-  // An item of one's own makes the section Mixed; a brand chip names it; the slider moves the whole section again.
+  // An item of one's own makes the section Mixed; the slider moves the whole section again; What changed at the form's foot.
+  await page.getByTestId('est-head-finish').click();
   await page.getByTestId('pl-choices-1').locator('label', { hasText: 'Kota stone' }).click();
   await expectFigures(page, v, 'pl-level-flooring', '1', 'an item of one\'s own');
   const slider = page.locator('#fld-slider-flooring');
   await slider.focus();
-  await page.keyboard.press('ArrowRight');
-  await page.keyboard.press('ArrowRight');
-  await page.keyboard.press('ArrowRight');
+  for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowRight');
   await expectText(page, v, 'pl-level-flooring', 'Luxury', 'the slider moved three stops');
   await expectText(page, v, page.getByTestId('pl-over-flooring'), /^₹[\d,]+ more than Basic$/, 'the change from the package');
-  await expectText(page, v, 'pl-what-changed', /^Flooring to Luxury: ₹[\d,]+ more · /, 'what the slider changed, in the bar at the bottom');
+  await expectText(page, v, 'pl-what-changed', /^Flooring to Luxury: ₹[\d,]+ more · /, 'what the slider changed, at the foot of the form');
   await page.getByTestId('pl-strip-3').click();
   await expectText(page, v, 'pl-level-flooring', 'Premium', 'the strip switches the package and every slider with it');
   if ((await page.getByTestId('pl-strip-3').getAttribute('aria-pressed')) !== 'true') v('the strip does not mark the package chosen on it');
   await expectText(page, v, 'pl-what-changed', /^Every section to Premium: ₹[\d,]+ more/, 'what the new package changed');
-  // UX4 (review finding 3): a new package can be undone from the bar, and the level already chosen does nothing.
+  // UX4 (review finding 3): a new package is undone beside what it changed, and the level already chosen does nothing.
   await page.getByTestId('pl-strip-3').click();
-  if (!(await page.getByTestId('pl-level-undo').isVisible())) v('tapping the level already chosen took away the Undo of the last package');
-  await page.getByTestId('pl-level-undo').click();
+  if (!(await page.getByTestId('pl-change-undo').isVisible())) v('tapping the level already chosen took away the Undo of the last package');
+  await page.getByTestId('pl-change-undo').click();
   await expectText(page, v, 'pl-level-flooring', 'Luxury', 'Undo puts back the package and the slider as they were');
   if ((await page.getByTestId('pl-strip-1').getAttribute('aria-pressed')) !== 'true') v('Undo does not put back the package on the strip');
-  if (await page.getByTestId('pl-level-undo').count()) v('Undo stays after the package is put back');
   await page.getByTestId('pl-strip-3').click();
-  // Compare (A8): closed under the strip; each section on and the total at the five levels, the package's level marked.
+  // Compare (A8): closed in the finish; each section on and the total at the five levels, the package's level marked.
   if (await page.getByTestId('pl-compare').evaluate((d) => d.open)) v('Compare is open on load');
   await page.getByTestId('pl-compare').locator(':scope > summary').click();
   const compared = await page.locator('[data-testid^="pl-compare-"] td').count(), marked = await page.locator('[data-testid="pl-compare-total"] td[aria-label$="your level"]').count();
   if (compared < 40 || marked !== 1 || !((await page.locator('[data-testid="pl-compare-total"] td').nth(2).getAttribute('aria-label')) ?? '').startsWith('Total, Premium: ₹'))
     v(`Compare shows ${compared} amounts with ${marked} total marked`);
   await layout(page, v, 'Compare open, 390 px');
-  // The rooms (A8): closed until opened; a size of one's own in feet, and a bathroom at its own level (A4).
-  if (await page.getByTestId('pl-rooms').evaluate((d) => d.open)) v('the rooms are open on load');
-  await page.getByTestId('pl-rooms').locator(':scope > summary').click();
+  // The rooms (A8), Professional's under the plan in the rooms head: a size of one's own in feet, and a bathroom at its own level (A4).
+  await page.getByTestId('est-head-rooms').click();
+  await page.getByTestId('pl-rooms').waitFor();
   // R1: the bar of shares and four size buttons on each room. A word moves the room's share along its range, the other
   // rooms share what is left, and What changed names the knock-on; the arrow keys move along the buttons.
   await expectFigures(page, v, 'pl-share-living', '… 28% …', 'the living room\'s share of the carpet area');
@@ -1998,53 +1993,50 @@ for (const scheme of touched('/estimate/') ? ['light', 'dark'] : []) {
   await expectText(page, v, 'pl-what-changed', /^The balcony put back: ₹[\d,]+ more/, 'the balcony put back');
   await page.getByTestId('pl-room-add-bedroom').click();
   await expectFigures(page, v, 'pl-what-changed', '… 3 …', 'a bedroom added');
-  await expectFigures(page, v, 'pl-summary', '… 3 …', 'the bedrooms answer follows the rooms');
+  if (!(await page.isChecked('#fld-bhk-3'))) v('the bedrooms answer does not follow the rooms');
   await page.getByTestId('pl-room-out-bedroom-3').click();
   await expectFigures(page, v, 'pl-what-changed', '… 3 … 2 …', 'a bedroom taken out');
   await layout(page, v, 'the rooms by buttons, 390 px');
-  // One part on its own (D-UX-276): a chip under the four kinds, the same question; the kitchen's eight sections with
-  // six on, its one room, its cost a sq ft of its own floor; painting's two sections; still six questions.
-  await page.getByTestId('pl-edit').click(); await page.waitForSelector('dialog[open]');
-  await page.check('field=Kitchen');
-  await ceiling(page, v, 7, 'the estimate with one part chosen', '#six-questions');
-  if (await page.isChecked('field=Repair or renovate…')) v('with a part chosen, Repair or renovate stays chosen');
-  await page.getByTestId('pl-sheet-done').click();
-  await expectFigures(page, v, 'pl-summary', '… 1,000 … 2 …', 'the kitchen alone');
-  await expectText(page, v, page.getByTestId('pl-per-sqft').locator('..'), /a sq ft of the kitchen’s floor$/, 'the kitchen\'s cost a sq ft');
-  await expectText(page, v, page.getByTestId('pl-rooms').locator(':scope > summary'), 'The kitchen: size it, give it its own level', 'the kitchen\'s one room');
+  // One part on its own (D-UX-276): a chip under the four kinds, the same question; the kitchen's one room, its cost a sq
+  // ft of its own floor; painting alone; still six questions. The work is changed on its head, as a reader would.
+  await page.getByTestId('est-head-work').click();
+  await page.check('#fld-work-kitchen');
+  await ceiling(page, v, 7, 'the estimate with one part chosen', '#six-questions', EST_PRO);
+  if (await page.isChecked('#fld-work-renovate')) v('with a part chosen, Repair or renovate stays chosen');
+  await expectText(page, v, 'est-verdict', /a sq ft of the kitchen’s floor/, 'the kitchen\'s cost a sq ft');
+  if (await page.locator('[data-testid="pl-rooms"] li[data-testid^="pl-room-"]').count() !== 1) v('the kitchen alone does not show its one room');
   await layout(page, v, 'the kitchen alone, 390 px');
-  await page.getByTestId('pl-edit').click(); await page.waitForSelector('dialog[open]');
-  await page.check('field=Painting');
-  await page.getByTestId('pl-sheet-done').click();
-  await expectText(page, v, 'pl-summary', /^Just painting · /, 'painting alone');
+  await page.check('#fld-work-paint');
+  await expectText(page, v, 'est-verdict', /repainting/i, 'painting alone');
   // Interiors: ten sections on, with Appliances, Smart home, Furniture and Soft furnishings, the movable items apart (D-UX-19).
-  await page.getByTestId('pl-edit').click(); await page.waitForSelector('dialog[open]');
-  await page.check('field=Interiors…');
-  await page.getByTestId('pl-sheet-done').click();
+  await page.check('#fld-work-interiors');
   const onI = await page.locator('[data-testid^="pl-card-"] input[role="switch"]:checked').count();
   const movable = await Promise.all(['appliances', 'smart', 'furniture', 'furnishings'].map((x) => page.isChecked(`#fld-on-${x}`)));
   if (onI !== 10 || movable.includes(false)) v(`interiors show ${onI} sections on, Appliances, Smart home, Furniture and Soft furnishings ${movable.join('/')}`);
   await expectText(page, v, 'pl-split', /^Fixed works ₹[\d,]+ · Movable items ₹[\d,]+ · Equipment ₹[\d,]+$/, 'the movable items apart');
   await layout(page, v, 'the estimate as interiors, 390 px');
-  // A new house (A3, D-UX-23): the second question asks the floors and the area is the built-up area, still six
-  // questions; eighteen sections with thirteen on (E5: Outside works and Water), the structure the same at every level;
-  // the PDF titled for construction, with its stages.
-  await page.getByTestId('pl-edit').click(); await page.waitForSelector('dialog[open]');
-  await page.check('field=Build a new house…');
-  await ceiling(page, v, 7, 'the estimate for a new house', '#six-questions');
+  // A new house (A3, D-UX-23): the home head asks the floors and the area is the built-up area, still six questions; the
+  // structure the same at every level; the PDF titled for construction, with its stages.
+  await page.check('#fld-work-build');
+  await page.getByTestId('est-next').click();
+  await ceiling(page, v, 7, 'the estimate for a new house', '#six-questions', EST_PRO);
   if ((await page.locator('#fld-floors-2').count()) !== 1 || (await page.locator('#fld-home-flat').count())) v('a new house does not ask its floors in place of flat or house');
   await page.check('#fld-floors-2');
   await leave(page, '#fld-carpet', '2,000');
-  await page.check('field=3 BHK');
-  await page.getByTestId('pl-sheet-done').click();
-  await expectFigures(page, v, 'pl-summary', '… 1 … 2,000 … 3 …', 'a new house, folded');
-  if (!((await page.getByTestId('pl-card-structure').textContent()) ?? '').includes('The same at every level')) v('the structure is not the same at every level');
-  if (!((await page.locator('#pl-result').textContent()) ?? '').includes('a sq ft of built-up area')) v('a new house\'s cost a sq ft is not of the built-up area');
+  await page.check('#fld-bhk-3');
+  await page.getByTestId('reading-total').waitFor();
+  await expectText(page, v, 'est-verdict', /a sq ft of built-up area/, 'a new house\'s cost a sq ft of the built-up area');
+  // UX-26.2: a new house's four tiers, from the shell to fitted, the third its own list.
+  const tiersB = await page.getByTestId('est-extent').getByRole('button').allTextContents();
+  if (tiersB.length !== 4) v(`UX-26.2: a new house shows ${tiersB.length} tiers of work, want 4`);
   const pdfB = await pdfPages((await save('pl-download-pdf')).bytes).catch((e) => [`(not read: ${e.message})`]);
   if (!pdfB[0].includes('Estimate of cost of construction') || !pdfB[0].includes('Built-up area 2,000 sq ft')) v(`a new house's PDF reads "${pdfB[0].slice(0, 160)}"`);
   if (!pdfB.join(' ').includes('Stages of construction')) v('a new house\'s PDF has no stages');
-  // E5: the stages for a construction loan, closed under the strip, adding up to the total; the plot changed in the
-  // assumptions, and the sewer in place of the septic tank, each read in What changed.
+  if (pdfB.length > 6) v(`a new house's PDF runs to ${pdfB.length} pages, over six (UX-26.4)`);
+  // E5: the stages for a construction loan, closed in the finish, adding up to the total; the plot and the sewer on the
+  // home head, each read in What changed.
+  await page.getByTestId('est-head-finish').click();
+  if (!((await page.getByTestId('pl-card-structure').textContent()) ?? '').includes('The same at every level')) v('the structure is not the same at every level');
   if (await page.getByTestId('pl-stages').evaluate((d) => d.open)) v('the stages are open on load');
   await page.getByTestId('pl-stages').locator(':scope > summary').click();
   // A stage's name, amount, share and share by its end, as drawn beside its bar (O2).
@@ -2052,63 +2044,55 @@ for (const scheme of touched('/estimate/') ? ['light', 'dark'] : []) {
   const slab2 = await cells('pl-stage-slab-2'), last = await cells('pl-stage-outside');
   if (!slab2[0].startsWith('First floor roof slab') || !/^[\d,]+$/.test(slab2[1]) || !/^\d+\.\d%$/.test(slab2[2]) || !/^\d+\.\d%$/.test(slab2[3])) v(`the second slab's stage reads ${slab2.join(' | ')}`);
   if (!last[0].startsWith('Outside works and water') || last[3] !== '100.0%') v(`the last stage reads ${last.join(' | ')} (want the outside works and water, 100.0% by then)`);
-  await tap(page, 'pl-assumed');
-  await page.getByTestId('pl-plot-change').click();
-  await leave(page, 'field=Plot length, ft', '40');
-  await leave(page, 'field=Plot width, ft', '30');
+  await page.getByTestId('est-head-home').click();
+  await leave(page, '#fld-plot-l', '40');
+  await leave(page, '#fld-plot-b', '30');
   await expectFigures(page, v, 'pl-what-changed', '… 40 … 30 …', 'what the plot changed');
-  await expectFigures(page, v, 'pl-drawn-plot-facts', '40 30 1,200 …', 'the plot of your own, over its drawing');
-  if (!(await page.getByTestId('pl-drawn-plot-sketch').getAttribute('aria-label'))?.includes('40 ft by 30 ft, your size')) v('the plot of your own is not drawn at its sides');
-  await page.check('field=The city\'s sewer reaches my plot');
+  await page.check('#fld-sewer');
   // The septic tank's 84,680 out (tests/architect.test.ts); Pune's own sewer charge is still to be found, so it is said.
   await expectFigures(page, v, 'pl-what-changed', '… 84,680 …', 'what the sewer changed');
+  await page.getByTestId('est-head-rooms').click();
+  await expectFigures(page, v, 'est-drawn-plot-facts', '40 30 1,200 …', 'the plot of your own, over its drawing');
+  if (!(await page.getByTestId('est-drawn-plot-sketch').getAttribute('aria-label'))?.includes('40 ft by 30 ft, your size')) v('the plot of your own is not drawn at its sides');
   await layout(page, v, 'the estimate as a new house, 390 px');
-  // E5b: a floor added on the house: the second question asks the floors being added, still six questions; seventeen
-  // sections with twelve on (no outside works); the PDF titled for an extension, its stages from the old terrace taken
-  // up to the overhead tank; no plot and no sewer to change.
-  await page.getByTestId('pl-edit').click(); await page.waitForSelector('dialog[open]');
-  await page.check('field=Add a floor or rooms…');
-  await ceiling(page, v, 7, 'the estimate for an extension', '#six-questions');
+  // E5b: a floor added on the house: the home head asks the floors being added, still six questions; the PDF titled for an
+  // extension, its stages from the old terrace taken up to the overhead tank; no plot and no sewer to change.
+  await page.getByTestId('est-head-work').click();
+  await page.check('#fld-work-extend');
+  await page.getByTestId('est-next').click();
+  await ceiling(page, v, 7, 'the estimate for an extension', '#six-questions', EST_PRO);
   if ((await page.locator('#fld-floors-1').count()) !== 1 || (await page.locator('#fld-floors-3').count())) v('an extension does not offer one floor and no third');
   await page.check('#fld-floors-1');
   await leave(page, '#fld-carpet', '1,000');
-  await page.check('field=2 BHK');
-  await page.getByTestId('pl-sheet-done').click();
-  await expectFigures(page, v, 'pl-summary', '… 1,000 … 2 …', 'an extension, folded');
+  await page.check('#fld-bhk-2');
+  await page.getByTestId('reading-total').waitFor();
   const pdfX = await pdfPages((await save('pl-download-pdf')).bytes).catch((e) => [`(not read: ${e.message})`]);
   if (!pdfX[0].includes('Estimate of cost of an extension') || !pdfX.join(' ').includes('Stages of construction')) v(`an extension's PDF reads "${pdfX[0].slice(0, 160)}"`);
+  if (await page.locator('#fld-sewer').count() || await page.locator('#fld-plot-l').count()) v('an extension offers the sewer or the plot');
+  await page.getByTestId('est-head-finish').click();
+  if (!(await page.getByTestId('pl-stages').evaluate((d) => d.open))) await page.getByTestId('pl-stages').locator(':scope > summary').click();
   const stagesX = await page.locator('[data-testid^="pl-stage-"]').count(), firstX = await cells('pl-stage-terrace'), lastX = await cells('pl-stage-water');
   if (stagesX !== 5 || !firstX[0]?.startsWith('Old terrace taken up') || !lastX[0]?.startsWith('Overhead tank') || lastX[3] !== '100.0%') v(`an extension shows ${stagesX} stages (want 5), the first ${firstX.join(' | ')}, the last ${lastX.join(' | ')}`);
-  if (await page.locator('field=The city\'s sewer reaches my plot').count() || await page.getByTestId('pl-plot-change').count()) v('an extension offers the sewer or the plot');
   await layout(page, v, 'the estimate as an extension, 390 px');
   await ctx.close();
 }
 
-// V1 (D-UX-32), T1 (D-UX-34): with the answer only the flags that can change the decision show, and no field but the
-// document's own facts; a line's and a section's Why? says whether its sources are as reported or verified.
+// V1 (D-UX-32), T1 (D-UX-34): with the answer only the flags that can change the decision show; a line's and a section's
+// Why? says whether its sources are as reported or verified.
 if (touched('/estimate/')) {
   const cases = [
-    ['a 2 BHK flat\'s interiors', async (page) => {
-      await page.check('field=Interiors…'); await page.check('#fld-home-flat');
-      await page.selectOption('field=Which city?', 'pune'); await leave(page, '#fld-carpet', '1,000');
-      await page.check('field=2 BHK'); await page.click('field=Standard…');
-    }, 1, { cards: ['wardrobes', 'walls'], line: 'pl-why-bedroom-1:wardrobe:wardrobe', section: ['pl-why-section-walls', 'Save here'] }],
-    ['a new G+1 house at Luxury', async (page) => {
-      await page.check('field=Build a new house…'); await page.check('#fld-floors-2');
-      await page.selectOption('field=Which city?', 'pune'); await leave(page, '#fld-carpet', '2,000');
-      await page.check('field=3 BHK'); await page.click('field=Luxury…');
-    }, 0, { cards: ['structure'], line: 'pl-why-flat:steel:struct:steel', own: true, section: ['pl-why-section-structure', 'Spend here'] }],
+    ['a 2 BHK flat\'s interiors', { work: 'interiors', home: 'flat', area: '1,000', bhk: '2', level: '2' },
+      1, { cards: ['wardrobes', 'walls'], line: 'pl-why-bedroom-1:wardrobe:wardrobe', section: ['pl-why-section-walls', 'Save here'] }],
+    ['a new G+1 house at Luxury', { work: 'build', floors: '2', area: '2,000', bhk: '3', level: '4' },
+      0, { cards: ['structure'], line: 'pl-why-flat:steel:struct:steel', own: true, section: ['pl-why-section-structure', 'Spend here'] }],
   ];
-  for (const [label, answer, flags, why] of cases) {
+  for (const [label, answers, flags, why] of cases) {
     const { ctx, page, v } = await open('/estimate/', { scheme: 'light' });
-    await proDoor(page);
-    await answer(page);
-    await expectText(page, v, 'pl-total', /^₹[\d,]+\.\d+ (lakh|crore)$/, label);
-    await expectText(page, v, 'pl-range', /^At (Standard|Luxury)( as a package)?: the cheapest choice in each item to the dearest; /, `${label}: the level's range`);
+    await page.getByTestId('mode-pro').click();
+    await estAnswer(page, answers);
+    await expectText(page, v, 'reading-total', /^₹[\d,]+\.\d+ (lakh|crore)$/, label);
     const shown = await page.locator('[data-testid="pl-flags"] li').count();
     if (shown !== flags) v(`${label}: ${shown} flags with the answer (want ${flags})`);
-    const fields = await page.locator('main').evaluate((m) => [...m.querySelectorAll('input, select, textarea')].filter((e) => e.checkVisibility() && !e.closest('#pl-download')).length);
-    if (fields) v(`${label}: ${fields} fields shown with the answer besides the document's facts`);
     for (const c of why.cards) await tap(page, `pl-card-${c}`);
     const reported = `Sources: .+${why.own ? '; and our own rule' : ''}\\. (Needs review: as reported, not yet confirmed at its page|Verified at (its page|their pages))\\.$`;
     for (const id of [why.line, why.section[0]]) {
@@ -3071,7 +3055,7 @@ for (const path of ['/dscr/', '/project-report/', '/estimate/', '/cma/'].filter(
   if (await page.locator('[data-testid$="-example"], [data-testid$="intro-example"], [data-testid="home-case"]').count()) v('EMPTY1: an example still shows on opening');
   await ctx.close();
 }
-for (const [path, draft, id, want, step] of [['/estimate/', 'estimateHome', 'pl-summary', /· Pune · 1,000 sq ft · 2 BHK · Standard$/, 'the Pune flat'],
+for (const [path, draft, id, want, step] of [['/estimate/', 'estimateHome', 'est-verdict', /A Standard renovation: about ₹[\d.]+ lakh/, 'the Pune flat'],
   ['/project-report/', 'reportHome', 'rep-answer-bar', /^Does not work yet: [^·]+$/, 'case R at 70 lakh of sales, every question answered'], ['/cma/', 'cmaHome', 'cma-status', 'All questions answered', 'case W']]
   .filter(([path]) => touched('/') || touched(path))) {
   const { ctx, page, v } = await open(path, { scheme: 'light', draft });
@@ -3261,16 +3245,15 @@ if (touched('/project-report/')) {
   if (await page.locator('[data-testid^="rep-door"], [data-testid="ask"]').count()) v('UX-24.1: Clear all leads to a first screen');
   await ctx.close();
 }
-// UXR5 (LOOP1d, D-UX-234): the estimate's answers folded from 1024 px to a rail in two groups, which opens in place.
+// MODE4b (UX-26.1): on a desktop the estimate's verdict stands beside its form, in sight as the heads are walked.
 if (touched('/estimate/')) {
   const { ctx, page, v } = await open('/estimate/', { scheme: 'light', draft: 'estimateHome' });
   await page.setViewportSize({ width: 1280, height: 900 });
-  await page.getByTestId('mode-pro').click();
-  await expectText(page, v, 'pl-rail', /^Your answersThe workWhat the work is.*Pune.*The homeBedrooms|The home.*Bedrooms.*Level/, 'UXR5, the estimate\'s rail at 1280 px');
-  await page.getByTestId('pl-rail-change').click();
-  await page.locator('[data-testid="pl-rail-open"] #six-questions').waitFor({ timeout: 5000 }).catch(() => v('UXR5: the estimate\'s rail does not open to its questions'));
-  await layout(page, v, 'the estimate\'s answers open in the rail, 1280 px');
-  await page.getByTestId('pl-rail-done').click();
+  const form = await page.locator('#six-questions').boundingBox(), verdict = await page.getByTestId('est-verdict').boundingBox();
+  if (!form || !verdict || verdict.x < form.x + form.width) v('MODE4b: at 1280 px the estimate\'s verdict does not stand beside its form');
+  await page.getByTestId('est-head-finish').click();
+  if (!(await page.getByTestId('reading-total').isVisible())) v('MODE4b: at 1280 px the total leaves sight as a head opens');
+  await layout(page, v, 'the estimate\'s form and verdict, 1280 px');
   await ctx.close();
 }
 // UXR5 (LOOP1d, D-UX-233): case W all answered, "See the answer" folds the CMA's questions: on a phone to "Edit answers"
@@ -3754,13 +3737,7 @@ if (touched('/dscr/')) {
 if (touched('/estimate/')) {
   const UA = 'Mozilla/5.0 (Linux; Android 13; SM-A145F; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/129.0.0.0 Mobile Safari/537.36 WhatsApp/2.24.21.80';
   const { ctx, page, v } = await open('/estimate/', { userAgent: UA });
-  await proDoor(page);
-  await page.check('field=Repair or renovate…');
-  await page.check('#fld-home-flat');
-  await page.selectOption('field=Which city?', 'pune');
-  await leave(page, '#fld-carpet', '1,000');
-  await page.check('field=2 BHK');
-  await page.click('field=Basic…');
+  await estAnswer(page, { work: 'renovate', home: 'flat', area: '1,000', bhk: '2', level: '1' });
   const href = await page.getByTestId('pl-in-app').locator('a').getAttribute('href', { timeout: 3000 }).catch(() => null);
   if (href !== 'intent://' + new URL(BASE).host + '/estimate/#Intent;scheme=http;end') v(`Q1: in WhatsApp the downloads' way out reads ${href}`);
   await ctx.close();
@@ -3781,7 +3758,7 @@ const stored = (page) => page.evaluate(() => ({ s: Object.keys(sessionStorage).m
 const KEPT = [
   { path: '/cma/', key: 'cma', clear: ['pl-clear'], device: true, fill: async (page) => { await toPro(page); const boxes = page.locator('#more-options input[type="text"]:visible'); for (let i = 0; i < 4; i++) { await boxes.nth(i).fill('5'); await boxes.nth(i).press('Tab'); } } }, // CMA2: Start over, in the bar
   { path: '/project-report/', key: 'report', clear: ['rep-clear'], device: true },
-  { path: '/estimate/', key: 'plan', device: true, fill: async (page) => { await proDoor(page); await page.check('field=Repair or renovate…'); await page.check('#fld-home-flat'); await page.selectOption('field=Which city?', 'pune'); } },
+  { path: '/estimate/', key: 'plan', device: true, fill: async (page) => { await page.check('#fld-work-renovate'); await page.selectOption('#fld-city', 'pune'); } }, // MODE4b: the form's first head
 ];
 for (const t of KEPT.filter((t) => touched(t.path))) {
   const { ctx, page, v } = await open(t.path);
@@ -3831,7 +3808,7 @@ for (const t of KEPT.filter((t) => touched(t.path))) {
 const SAME = [['/cma/', 'cma', 'cma-', 'cmaK'], ['/project-report/', 'rep', 'rep-', 'reportExample'], ['/estimate/', 'pl', 'pl-', 'estimateHome']];
 // The answers are in: a box holds a value, or the estimate's summary (its answers fold once complete) or its reading names the city.
 const anyTyped = (page) => page.evaluate(() => [...document.querySelectorAll('main input:not([type=radio]):not([type=checkbox]):not([type=range]), main textarea')].some((x) => x.value.trim())
-  || /Pune/.test(document.querySelector('[data-testid="pl-summary"]')?.textContent ?? '')
+  || [...document.querySelectorAll('main select')].some((x) => x.value) // MODE4b: the estimate's city
   || /Pune/.test(document.querySelector('[data-testid="report"]')?.textContent ?? '')); // NEW4: Undo of Start over opens the reading
 for (const [path, pre, dl, draft] of SAME.filter(([p]) => touched(p))) for (const width of [390, 1280]) {
   const { ctx, page, v } = await open(path, { draft });

@@ -201,9 +201,9 @@ describe('a new house on the page (D-UX-23)', () => {
     for (const want of ['Estimate of cost of construction', 'Work: Build a new house, G+1, 3 BHK', 'Built-up area: 2,000 sq ft (185.81 sq m)', `Cost per sq ft: ₹${p.view!.perSqft} of built-up area`])
       expect(lines, want).toContain(want);
     // 0.4 bags a sq ft × 2,121.0940 sq ft (the built-up area and the stair cabin) = 848.44 bags × ₹372.60 = 3,16,128.74 (architect.test.ts).
-    expect(lines.find((l) => l.includes('Whole house: OPC 53-grade cement'))).toMatch(/\| All \| 848\.44 \| bag \| 372\.60 \| 3,16,129$/);
+    expect(lines.find((l) => l.includes('OPC 53-grade cement'))).toMatch(/^1\.2 OPC 53-grade cement, 50 kg \| 848\.44 \| bag \| 372\.60 \| 3,16,129$/);
     const at = lines.indexOf('Annex 3. What the estimate assumes');
-    expect(lines.slice(at + 1).map((l) => l.split(':')[0])).toEqual(['The house', 'Floor to floor', 'The plot', 'Structure', 'Outside works', 'Water', 'Stages', 'Rooms', 'Bathrooms', 'Ceiling height', 'Doors and windows', 'Electrical points']);
+    expect(lines.slice(at + 1).map((l) => l.split(':')[0])).toEqual(['The house', 'Floor to floor', 'The plot', 'Structure', 'Outside works', 'Water', 'Stages', 'Rooms', 'Ceiling height', 'Doors and windows', 'Electrical points']);
   });
   it('E5: the stages on the page, each with its share and the share by its end, adding up to the total; in the document as Annex 2, pointed to from page 1', () => {
     const v = view(HOUSE), st = v.stages!;
@@ -218,7 +218,9 @@ describe('a new house on the page (D-UX-23)', () => {
     const annex = lines.indexOf('Annex 2. Stages of construction');
     expect(annex).toBeGreaterThan(lines.indexOf('Annex 1. Detailed estimate'));
     expect(lines.indexOf('Foundation and plinth | ' + st[0].amount + ' | ' + st[0].share + ' | ' + st[0].upTo)).toBeGreaterThan(annex);
-    expect(lines).toContain(`${st[0].name}: ${st[0].what}.`);
+    // UX-26.4: one line on what the stages are for; what each covers stays on the page.
+    expect(lines).toContain('For planning the loan’s payments; not a lender’s own schedule.');
+    expect(lines).not.toContain(`${st[0].name}: ${st[0].what}.`);
     expect(view(FLAT).stages).toBeUndefined();
   });
   it('E5: the plot typed in ft, in the page\'s unit; one side alone or out of range is not passed on, and says why; back to the planned plot', () => {
@@ -268,7 +270,7 @@ describe('E5b on the page: a floor added on a house', () => {
     const lines = docText(planDoc(EXT, planPreview(EXT), TODAY)!).split('\n');
     for (const want of ['Estimate of cost of an extension', 'The stages of construction, for an extension loan\'s payments, are in Annex 2.', 'Annex 2. Stages of construction'])
       expect(lines, want).toContain(want);
-    expect(lines.some((l) => l.startsWith('For planning an extension loan\'s payments: the old terrace taken up first'))).toBe(true);
+    expect(lines).toContain('For planning the loan’s payments; not a lender’s own schedule.');
   });
 });
 
@@ -288,16 +290,17 @@ describe('the planning estimate to download', () => {
     expect(planDocStatus(s, p)).toBe('All questions answered');
     expect(planFileName(s, p, 'pdf')).toBe('Planning estimate - Asha Rao.pdf');
   });
-  it('Annex 1: every line under its section, with its level, quantity, unit, rate and amount; the living room\'s floor as worked by hand', () => {
+  it('Annex 1: every line under its section, one line each with its quantity, unit, rate and amount (UX-26.4); the living room\'s floor as worked by hand', () => {
     const floor = lines.find((l) => l.includes('Living and dining: Double-charge vitrified tiles'))!;
-    expect(floor).toMatch(/\| Basic \| 303\.03 \| sq ft \| 111\.65 \| 33,833$/);
-    expect(floor).toContain('Kajaria, Somany, Johnson, Nitco, Orientbell or equivalent');
+    expect(floor).toMatch(/\| 303\.03 \| sq ft \| 111\.65 \| 33,833$/);
+    // The specification and the brands are the bill of quantities'; the level is page 1's, said again only where a line differs.
+    for (const x of ['Kajaria', 'or equivalent', '| Basic |', 'Whole flat:']) expect(floor + docText(doc)).not.toContain(x);
     expect(lines.filter((l) => /^\d+\.\d+ /.test(l)).length).toBe(p.view!.sections.reduce((t, x) => t + x.lines.length, 0));
   });
   it('Annex 2: what the estimate assumes, one line each, with no reasons and no sources (owner, 03-10-2026)', () => {
     const at = lines.indexOf('Annex 2. What the estimate assumes');
     expect(at).toBeGreaterThan(0);
-    expect(lines.slice(at + 1).map((l) => l.split(':')[0])).toEqual(['Rooms', 'Bathrooms', 'Ceiling height', 'Doors and windows', 'Electrical points']);
+    expect(lines.slice(at + 1).map((l) => l.split(':')[0])).toEqual(['Rooms', 'Ceiling height', 'Doors and windows', 'Electrical points']);
     expect(lines).toContain('Ceiling height: 2.90 m');
     // NEW4 point 4: the rooms as a buyer counts them, then each room's size; never one number of "rooms".
     expect(lines.find((l) => l.startsWith('Rooms:'))).toMatch(/^Rooms: \d bedrooms?, living and dining, kitchen, \d bathrooms?(, balcony)?\. \S/);
@@ -324,17 +327,21 @@ describe('the planning estimate to download', () => {
     expect(book.map((x) => x.sheet)).toEqual(['Estimate', 'Detailed estimate', 'Assumptions']);
     expect(book[0].data.find((r) => r[0] === 'Total estimated cost')?.filter((c) => c !== null)).toEqual(['Total estimated cost', p.view!.n.total]);
     const row = book[1].data.find((r) => typeof r[0] === 'string' && r[0].includes('Living and dining: Double-charge vitrified tiles'))?.filter((c) => c !== null);
-    expect(row?.slice(1)).toEqual(['Basic', 303.03, 'sq ft', 111.65, 33833.3]);
+    expect(row?.slice(1)).toEqual([303.03, 'sq ft', 111.65, 33833.3]);
     const { lines: word, messages } = await docxLines(docxOf(doc, MADE));
     expect(messages).toEqual([]);
     expect(word).toContain(`Total estimated cost | ${p.view!.total}`);
   });
-  it('the brand notice word for word in Annex 1, where the brands show, and in each copy (D-BIZ-03)', async () => {
-    expect(doc.parts[1].blocks).toContainEqual({ kind: 'text', text: BRAND_NOTICE });
-    expect(doc.parts.filter((x) => x.blocks.some((b) => b.kind === 'text' && b.text === BRAND_NOTICE)).map((x) => x.name)).toEqual(['Detailed estimate']);
-    expect((await pdfPages(pdfOf(doc, MADE))).join('\n').replace(/\s+/g, ' ')).toContain(BRAND_NOTICE);
-    expect((await workbook(xlsxOf(doc, MADE))).some((x) => x.data.some((r) => r.includes(BRAND_NOTICE)))).toBe(true);
-    expect((await docxLines(docxOf(doc, MADE))).lines).toContain(BRAND_NOTICE);
+  it('no brand named, no brand notice; a brand chosen is named on its line, with the notice word for word in Annex 1 and in each copy (D-BIZ-03, D-BIZ-05)', async () => {
+    expect(docText(doc)).not.toContain(BRAND_NOTICE);
+    const line = p.view!.sections.flatMap((x) => x.lines).find((l) => l.item.startsWith('Double-charge vitrified tiles') && l.room === 'Living and dining')!;
+    const t: PlanState = { ...s, brands: { [line.key]: 'Kajaria' } }, d = planDoc(t, planPreview(t), TODAY)!;
+    expect(docText(d).split('\n').find((l) => l.includes('Living and dining: Double-charge vitrified tiles'))).toContain(', Kajaria |');
+    expect(d.parts[1].blocks).toContainEqual({ kind: 'text', text: BRAND_NOTICE });
+    expect(d.parts.filter((x) => x.blocks.some((b) => b.kind === 'text' && b.text === BRAND_NOTICE)).map((x) => x.name)).toEqual(['Detailed estimate']);
+    expect((await pdfPages(pdfOf(d, MADE))).join('\n').replace(/\s+/g, ' ')).toContain(BRAND_NOTICE);
+    expect((await workbook(xlsxOf(d, MADE))).some((x) => x.data.some((r) => r.includes(BRAND_NOTICE)))).toBe(true);
+    expect((await docxLines(docxOf(d, MADE))).lines).toContain(BRAND_NOTICE);
   });
   it('provisional while the owner\'s name is missing, and said on every page', async () => {
     const t = { ...s, doc: { ...s.doc, owner: '' } }, d = planDoc(t, planPreview(t), TODAY)!;
