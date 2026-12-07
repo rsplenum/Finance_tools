@@ -25,6 +25,15 @@ Every point of every review, one line each, so none is lost and none need be sai
 
 ## Every tool
 
+**UX-26 (07-12-2026), Rahul in chat, starting MODE4b:** "In this session it self redesign the verdict page of estimate and remove every unnecessary information. Also we have levels like basic, standard etc. which are price wise, but we should also have estimates based on how extensive the work to be done is, also create tiers for it. We have improved the 2d plan but it is hidden behind layers of menu. The estimate pdf should be made much less verbose. All this to be done in this session itself."
+
+| # | Point, in Rahul’s words | Answered | Skill |
+|---|---|---|---|
+| UX-26.1 | "Redesign the verdict page of estimate and remove every unnecessary information" **Again**: UX-19.4 (the verdict’s type), UX-23 (two flows) | Done, MODE4b: the verdict is the cost (a headline and a sq ft), how much work and how good as two rows of columns to take (₹ lakh said once), the flags, one Download and Fit my budget; the range, the picture of parts and the rail of changes went from the verdict (the parts stay in Professional's finish head, what changed at the form's foot) | show-dont-tell |
+| UX-26.2 | "Levels like basic, standard etc. which are price wise, but we should also have estimates based on how extensive the work to be done is, also create tiers for it" | Done, MODE4b: four tiers of how much work for each kind (`engine/data/architect.json` `extents`; `tests/extent.test.ts` checks each tier is the sum of its sections, a second route), on the verdict beside the levels; Professional says it is assumed (D-UX-422) | show-dont-tell, money-maths-checks |
+| UX-26.3 | "We have improved the 2d plan but it is hidden behind layers of menu" | Done, MODE4b: the plan is the form's fourth head, Rooms, one tap from the rail in both modes, drawn as soon as the six answers are in | show-dont-tell, home-plan |
+| UX-26.4 | "The estimate pdf should be made much less verbose" | Done, MODE4b: one line an item in Annex 1 (no specification, brand list or level column; those are in the bill of quantities), the short annexes run on under the one before: a house 6 pages (was 11), a flat 4 (was 8) (D-DOC-35) | lender-documents |
+
 **UX-25 (07-12-2026), Rahul in chat with MODE4: a notebook page headed "Loan eligibility" ("I recall having seen that") and a 40-second phone video of the repayment schedule on MODE4's preview (360 months, a 36-month holiday, 7.80%, Tiered, "Any tiers you choose", tier 1 120 instalments at a ₹1,00,000 surplus, tier 2 240 at ₹50,000, the loan left empty, the presets tried; the page ends on "1 fact left" and no answer). "I need clarification."** The page is UX-21.1 to 21.5 again, word for word. Walked on this branch's build at 390 and 1440 px: all five work. Why the video showed none: its tiers (120 + 240 = 360) miss the 324 instalments left after the holiday, and the page said "The loan amount, or each tier's surplus for the largest loan" instead of naming the tiers; the holiday's interest was also unanswered. With 120 + 204, every point shows.
 
 | # | Point, in Rahul's words | Answered | Skill |

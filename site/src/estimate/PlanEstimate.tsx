@@ -14,7 +14,7 @@ import { questionsLeft } from '../verdict';
 import { Fragment } from 'preact';
 import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { autofill, afterDraw, answerRule, BAR_ARROW, BUTTON, Choice, Counter, docLink, FILLED, Folded, goTo, HINT, How, LABEL, Section, SelectField, SourceNote, STATE, TextField, Tick, SEE, seeOr, useAnswerPlace, InAppNote, useKept, KeptLine, useStart, StartLine, LINK_BUTTON, type AssumedRow } from '../fields';
-import { Drawn } from './Drawn';
+import { ProSlot } from '../worked/Assumed';
 import { CraftBar, LevelMini } from './Craft';
 import { W } from './words';
 import { Headline, chars } from '../worked/answer/Headline';
@@ -65,7 +65,7 @@ const SHARE_COLOR: Record<string, string> = {
 };
 
 /** The typed quotation, the estimate's More options at the foot of the page (its own island): opened, and its first box in focus (UXR1's P12). */
-function toTyped(e: Event) {
+export function toTyped(e: Event) {
   const d = document.getElementById('typed-path') as HTMLDetailsElement | null;
   if (!d) return;
   e.preventDefault();
@@ -74,118 +74,18 @@ function toTyped(e: Event) {
   d.scrollIntoView();
 }
 
-/** Alone it keeps its own answers; under the Simple page (NEW4, `Worked.tsx`) it is Professional, on the page's answers. */
-export function PlanEstimate({ state, onState }: { state?: PlanState; onState?: (f: (s: PlanState) => PlanState) => void }) {
-  const [own, setOwn] = useState<PlanState>(EMPTY_PLAN);
-  const s = state ?? own, mine = !onState;
-  const setS = (x: PlanState | ((s: PlanState) => PlanState)) => (onState ? onState(typeof x === 'function' ? x : () => x) : setOwn(x));
-  // Only its own answers are kept: under the Simple page, that page keeps the owner's, and never a worked example (EXAMPLE1).
-  useKept('plan', own, setOwn, EMPTY_PLAN);
-  const example = !!useExampleOn();
-  const c = useStart('pl', s, setS, () => EMPTY_PLAN, () => setUndo(null));
-  const update: Update = (f) => setS(f);
-  const work = useWork(), p = useMemo(() => previewOf(s, work), [s, work]);
-  const place = useAnswerPlace('pl-result');
-  // A worked example is never offered to the typed quotation as the owner's plan.
-  if (!example) sharePlan(s, { first: p.needs.map(askedIn).find(Boolean), left: p.needs.length });
-  // The six answers fold the first time the estimate works out (A8), and the answer takes the focus: from 1024 px to the
-  // rail beside it, on a phone to "Edit answers" and its one line (OR9, LOOP1d); "See the answer" folds them again.
-  const v = p.view, f = useFold(!!v && !p.blocked, 'pl-result-h'), first = useRef(false), born = useRef(true);
-  // Opened with the estimate already standing (from Simple's answer, by the switch): folded, and the reader stays at the
-  // page's top, by its title and the switch (FLOW2; the journeys met it 171 px down).
-  useLayoutEffect(() => { if (v && !p.blocked && !first.current) { first.current = true; if (born.current) f.keep(); else f.see(); } born.current = false; }, [v, p.blocked]);
-  // A new package resets every section, item, brand and room level, so the tap can be undone from the bar (principle 8;
-  // review finding 3); the level already chosen does nothing.
-  const [undo, setUndo] = useState<{ before: PlanState; after: PlanState } | null>(null);
-  const toLevel = (level: Level) => {
-    if (level === s.level) return;
-    const after = withLevel(s, level);
-    setUndo(p.view ? { before: s, after } : null);
-    setS(after);
-  };
-  const undone = () => {
-    if (!undo) return;
-    setS(undo.before); setUndo(null);
-    // The Undo button goes, so the focus moves to the level chosen again (docs/DESIGN.md, Focus).
-    afterDraw(() => document.querySelector<HTMLElement>('[data-testid^="pl-strip-"][aria-pressed="true"]')?.focus());
-  };
-  const questions = <>
-    <Questions s={s} update={update} p={p} toLevel={toLevel} see={v && !p.blocked && !f.fold ? f.see : undefined} />
-    {p.blocked && <p data-testid="pl-blocked" role="alert" class={`mt-4 ${answerRule(true)} py-2 text-sm text-ink`}>{p.blocked}</p>}
-  </>;
-  // Under the Simple page its bar holds Start over and Undo, so Professional draws no Clear all of its own (NEW4 review).
-  const typedLink = <a href="#typed-path" data-testid="pl-to-typed" class={LINK_BUTTON} onClick={toTyped}>Have a contractor’s quotation?</a>;
-  // From 1024 px the questions and the sections stand left and the answer panel right (UX8, D-UX-106); folded, the rail
-  // stands left and the answer and the sections take the rest. One tree folded or not (GOTCHAS, folding).
-  return <div class={foldGrid(f, 'lg:grid lg:grid-cols-tool lg:gap-x-12')}>
-    <AnswersColumn f={f} pre="pl" groups={() => (v ? railOf(s, v) : [])} summary={v?.summary} rows={3} start={<>{!f.fold && <KeptLine />}{mine ? <StartLine c={c}>{typedLink}</StartLine>
-      : <div class="mt-2 flex flex-wrap items-center gap-x-5 text-sm">{typedLink}</div>}</>}
-      unfolded={questions}>{questions}</AnswersColumn>
-    {/* The answer as paper, there from load as its outline, and the one sheet with a shadow (docs/archive/DESIGN-SITE.md, tool pages). */}
-    <div class={f.fold ? 'lg:col-start-2 lg:row-start-1' : 'lg:col-start-2 lg:row-start-1 lg:row-end-3'}><section id="pl-result" aria-labelledby="pl-result-h" class={f.fold ? 'mt-4' : 'answer-panel mt-6 lg:mt-4'}>
-      <h2 id="pl-result-h" tabIndex={-1} class="sr-only text-section">The estimate</h2>
-      <div class="paper shadow-paper rounded-card p-3 sm:p-6">{v ? <Answer v={v} toLevel={toLevel} /> : <Outline p={p} />}</div>
-    </section></div>
-    {v && <div class={f.fold ? 'lg:col-start-2 lg:row-start-2' : 'lg:col-start-1 lg:row-start-2'}>
-      <Sections s={s} v={v} update={update} />
-      <Checks s={s} v={v} update={update} />
-      <Rooms s={s} v={v} update={update} />
-    </div>}
-    <div class={f.fold ? 'lg:col-start-2 lg:row-start-3' : 'lg:col-span-2 lg:row-start-3'}>
-      {v ? <PlanDownload s={s} p={p} update={update} />
-        : <Folded id="pl-download" title="Download the planning estimate">{SHARED.wait}</Folded>}
-    </div>
-    {/* The answer bar (D-UX-84), from load as on every tool (UX8, review finding 13): text read out as it changes, one 44 px
-        arrow to the answer; solid, no blur (principle 10). From 1024 px only what changed stays in sight, for its Undo. */}
-    <div data-testid="pl-sticky" class={`sticky bottom-0 z-10 -mx-4 mt-10 border-t border-line bg-canvas px-4 sm:-mx-8 sm:px-8 lg:col-span-2 ${v?.change ? 'lg:pb-2' : 'lg:sr-only'}`}>
-      {/* What changed (A8): one line after a change, said aloud as it comes; a new package can be undone beside it. */}
-      {v && <div class="flex items-center gap-2">
-        <p data-testid="pl-what-changed" aria-live="polite" class={`min-w-0 flex-1 pt-2 line-clamp-2 text-sm empty:hidden ${INK}`}>{v.change && <>
-          <span class="font-medium">{v.change.text}</span>{v.change.items && <span class={MUTED}> · {v.change.items}</span>}
-        </>}</p>
-        {undo && s === undo.after && v.change && <button type="button" data-testid="pl-level-undo" class={`mt-2 shrink-0 ${BUTTON}`} onClick={undone}>Undo</button>}
-      </div>}
-      <div class="flex items-center gap-2 lg:sr-only">
-        <p data-answer-echo aria-live="polite" class={`flex-1 py-2 text-sm font-medium ${INK}`}>{v
-          ? <>Total <span data-testid="pl-sticky-total" class="whitespace-nowrap tabular-nums">{v.headline}</span></> : stillText(p)}</p>
-        <a href="#pl-result" data-testid="pl-sticky-see" aria-label={SEE} onClick={seeOr(v && !p.blocked && !f.fold ? f.see : undefined)} class={`${BAR_ARROW} ${place === 'in' ? 'pointer-events-none opacity-0 focus-visible:opacity-100' : ''}`}><span aria-hidden="true">{place === 'above' ? '↑' : '↓'}</span></a>
-      </div>
-    </div>
-  </div>;
-}
-
-/** The six answers as the rail shows them, in the words the estimate reads them back in (LOOP1d). */
-const railOf = (s: PlanState, v: PlanView): AnswerGroup[] => [
-  { title: 'The work', rows: [['What the work is', v.kind], [builds(s.kind) ? 'Floors' : 'Flat or house', v.home], ['City', v.city]] },
-  { title: 'The home', rows: [[v.areaName, v.area], ['Bedrooms', v.bhk], ['Level', v.level]] },
-];
-
 /** The question each of the engine's needs is answered in, by its first words (engine/architect.ts). */
 const ASKED: [string, string][] = [['What the work', 'fld-work'], ['How many floors', 'fld-floors'], ['Flat or house', 'fld-home'], ['Which city', 'fld-city'],
   ['The built-up', 'fld-carpet'], ['The carpet', 'fld-carpet'], ['How many bedrooms', 'fld-bhk'], ['Which level', 'fld-level']];
-const askedIn = (need: string) => ASKED.find(([w]) => need.startsWith(w))?.[1];
-const stillText = (p: PlanPreview) => (p.blocked ? 'No figures' : p.working ? WORKING : questionsLeft(p.needs.length));
+export const askedIn = (need: string) => ASKED.find(([w]) => need.startsWith(w))?.[1];
 
-/** Before the six answers, the estimate's outline (UX8, review finding 2): never 0 and never a row of dashes (RC-5), but
- * where the total will be, in words, a link to the first question; then one counter opening to a link to each one left. */
-function Outline({ p }: { p: PlanPreview }) {
-  const first = p.needs.map(askedIn).find(Boolean), say = 'The total and its cost a sq ft show here once the questions are answered';
-  return <>
-    <p data-testid="pl-outline" class={`text-lg font-medium ${MUTED}`}>{first ? <a href={`#${first}`} onClick={goTo(first)} class="text-link underline underline-offset-4">{say}</a> : say}.</p>
-    <Counter id="pl-status" result={p.blocked ? 'blocked' : 'provisional'} text={stillText(p)} rule answer class="mt-2">
-      {p.needs.length > 0 && <ul data-testid="pl-needs" class="mt-1 list-disc space-y-0.5 pl-5 text-sm text-ink-muted">{p.needs.map((n) => {
-        const to = askedIn(n);
-        return <li key={n}>{to ? <a href={`#${to}`} onClick={goTo(to)} class="inline-flex min-h-6 items-center text-link">{n}</a> : n}</li>;
-      })}</ul>}
-    </Counter>
-  </>;
-}
+/** The six questions' ids, in the order the engine needs them. */
+export type AskId = 'work' | 'floors' | 'home' | 'city' | 'area' | 'bhk' | 'level';
 
-/** The six questions (A3): each in a block of its own, counted by the site check. */
-function Questions({ s, update, p, toLevel, see }: { s: PlanState; update: Update; p: PlanPreview; toLevel: (l: Level) => void; see?: () => void }) {
-  const badArea = plainOf(s.area) === null;
-  return <div id="six-questions">
-    <div data-question>
+/** One of the six questions as its box on the form (A3, MODE4b): the same box in both views, under its head. */
+export function Question({ id, s, update, toLevel }: { id: AskId; s: PlanState; update: Update; toLevel: (l: Level) => void }) {
+  switch (id) {
+    case 'work': return <div data-question>
       <Choice name="fld-work" legend="What is the work?" options={WORK_CHOICES} value={s.part ? undefined : s.kind} columns onChange={(k) => update((x) => withKind(x, k))} />
       {/* One part of a renovation on its own, a quiet row under the four kinds: the same question, so one name (D-UX-276). */}
       <fieldset id="fld-part" class="mt-3 min-w-0">
@@ -197,71 +97,40 @@ function Questions({ s, update, p, toLevel, see }: { s: PlanState; update: Updat
           </label>)}
         </div>
       </fieldset>
-    </div>
-    <div data-question>
-      {builds(s.kind)
-        ? <Choice name="fld-floors" legend={floorsQuestion(s.kind).legend} options={floorsQuestion(s.kind).options} value={s.floors ? String(s.floors) : undefined} columns onChange={(f) => update((x) => ({ ...x, floors: Number(f) }))} />
-        : <Choice name="fld-home" legend="Flat or house?" options={HOME_CHOICES} value={s.home} columns onChange={(home) => update((x) => ({ ...x, home }))} />}
-    </div>
-    <div data-question>
-      <SelectField id="fld-city" class="mt-6" label="Which city?" value={s.city ?? ''} placeholder="Choose a city" options={CITY_CHOICES}
-        onChange={(city) => update((x) => ({ ...x, city: city || undefined }))} />
-    </div>
-    <div data-question class="mt-6">
-      <label for="fld-carpet" class={LABEL}>How big? {areaLabel(s.kind)}</label>
-      <div class="mt-1 flex flex-wrap items-start gap-3">
-        <TextField id="fld-carpet" class="w-40 [&>label]:sr-only" label={builds(s.kind) ? 'Built-up area' : 'Carpet area'} inputMode="decimal" value={s.area} placeholder={s.kind === 'build' ? 'like 2000' : s.kind === 'extend' ? 'like 1000' : 'like 850'}
-          invalid={badArea} said={badArea ? (tooBig(s.area) ? AREA_BIG : 'Not understood. Type a number, like 850.') : undefined} onCommit={(area) => update((x) => ({ ...x, area }))} />
-        <fieldset class="mt-2 flex gap-2">
-          <legend class="sr-only">Unit of the area</legend>
-          {(['sqft', 'sqm'] as AreaUnit[]).map((u) => <label key={u} for={`fld-carpetUnit-${u}`} class={CHIP}>
-            <input type="radio" id={`fld-carpetUnit-${u}`} name="fld-carpetUnit" checked={s.unit === u} onChange={() => update((x) => withUnit(x, u))} class={RADIO} />
-            {u === 'sqft' ? 'sq ft' : 'sq m'}
-          </label>)}
-        </fieldset>
-      </div>
-    </div>
-    <div data-question>
-      <fieldset id="fld-bhk" class="mt-6 min-w-0">
-        <legend class={LABEL}>How many bedrooms?</legend>
-        <div class="mt-2 flex flex-wrap gap-2">
-          {BHK_CHOICES.map((b) => <label key={b.value} for={`fld-bhk-${b.value}`} class={CHIP}>
-            <input type="radio" id={`fld-bhk-${b.value}`} name="fld-bhk" checked={s.bhk === b.value} onChange={() => update((x) => withBhk(x, b.value as Bhk))} class={RADIO} />
-            {b.label}
-          </label>)}
+    </div>;
+    case 'floors': return <div data-question><Choice name="fld-floors" legend={floorsQuestion(s.kind).legend} options={floorsQuestion(s.kind).options} value={s.floors ? String(s.floors) : undefined} columns onChange={(f) => update((x) => ({ ...x, floors: Number(f) }))} /></div>;
+    case 'home': return <div data-question><Choice name="fld-home" legend="Flat or house?" options={HOME_CHOICES} value={s.home} columns onChange={(home) => update((x) => ({ ...x, home }))} /></div>;
+    case 'city': return <div data-question class="mt-6"><SelectField id="fld-city" label="Which city?" value={s.city ?? ''} placeholder="Choose a city" options={CITY_CHOICES}
+      onChange={(city) => update((x) => ({ ...x, city: city || undefined }))} /></div>;
+    case 'area': {
+      const badArea = plainOf(s.area) === null;
+      return <div data-question class="mt-6">
+        <label for="fld-carpet" class={LABEL}>How big? {areaLabel(s.kind)}</label>
+        <div class="mt-1 flex flex-wrap items-start gap-3">
+          <TextField id="fld-carpet" class="w-40 [&>label]:sr-only" label={builds(s.kind) ? 'Built-up area' : 'Carpet area'} inputMode="decimal" value={s.area} placeholder={s.kind === 'build' ? 'like 2000' : s.kind === 'extend' ? 'like 1000' : 'like 850'}
+            invalid={badArea} said={badArea ? (tooBig(s.area) ? AREA_BIG : 'Not understood. Type a number, like 850.') : undefined} onCommit={(area) => update((x) => ({ ...x, area }))} />
+          <fieldset class="mt-2 flex gap-2">
+            <legend class="sr-only">Unit of the area</legend>
+            {(['sqft', 'sqm'] as AreaUnit[]).map((u) => <label key={u} for={`fld-carpetUnit-${u}`} class={CHIP}>
+              <input type="radio" id={`fld-carpetUnit-${u}`} name="fld-carpetUnit" checked={s.unit === u} onChange={() => update((x) => withUnit(x, u))} class={RADIO} />
+              {u === 'sqft' ? 'sq ft' : 'sq m'}
+            </label>)}
+          </fieldset>
         </div>
-      </fieldset>
-    </div>
-    <div data-question>
-      <Choice name="fld-level" legend="Which level?" options={LEVEL_CHOICES} value={s.level ? String(s.level) : undefined} columns
-        onChange={(l) => toLevel(Number(l) as Level)} />
-    </div>
-    <SeeAnswer pre="pl" onSee={see} />
-    {p.needs.length === 6 && <p class={`mt-4 ${HINT}`}>{W.wait}</p>}
-  </div>;
-}
-
-/** The answer (A8, V1, L1): the total rounded and the level's range as a bar, the cost a sq ft, the exact total and the
- * rates' line, the five levels, Compare and a new house's stages. */
-function Answer({ v, toLevel }: { v: PlanView; toLevel: (l: Level) => void }) {
-  return <>
-    {/* The answer in words and its figure, marked for the load measure (docs/archive/LOAD-MEASURE.md, count 8). As precise as the
-        estimate (UX8, review finding 5): rounded here, to the rupee in the bill and the documents, as the page says. */}
-    <div data-answer class={answerRule(true)}>
-      {/* In the DSCR's headline type (UX-19.4): the question muted, the total its large word. */}
-      <Headline q={W.asked}><b data-testid="pl-total" data-result={'ready'} style={chars(v.headline)}>{v.headline}</b></Headline>
-      {v.rangeBar ? <Range r={v.rangeBar} /> : v.range.text && <p data-testid="pl-range" class={`mt-1 text-sm ${INK}`}>{v.range.text}</p>}
-      <p class={`mt-1 ${MUTED}`}><span data-testid="pl-per-sqft" class="whitespace-nowrap tabular-nums">₹{v.perSqft}</span> a sq ft of {v.perName.toLowerCase()}</p>
-      <p data-testid="pl-exact" class={`mt-1 text-sm ${MUTED}`}>{W.exact} <span class="whitespace-nowrap tabular-nums">₹{v.total}</span></p>
-    </div>
-    <p data-testid="pl-mark" class={`mt-2 flex items-start gap-1.5 text-sm ${MUTED}`}><Tick />{W.mark}</p>
-    {/* Edged, never filled: the chosen level takes an edge in ink (UX7: the accent is for links alone) (principle 6; F4 asks a filled control to be a pill).
-        The five totals read as a chart's labels: 12 px on a phone, where "Standard" at 14 px overflows its fifth of 360 px. */}
-    <LevelColumns strip={v.strip} pick={toLevel} />
-    <p class={`mt-1 text-sm ${MUTED}`}>{W.levels}</p>
-    <Compare v={v} />
-    {v.stages && <Stages v={v} />}
-  </>;
+      </div>;
+    }
+    case 'bhk': return <div data-question class="mt-6"><fieldset id="fld-bhk" class="min-w-0">
+      <legend class={LABEL}>How many bedrooms?</legend>
+      <div class="mt-2 flex flex-wrap gap-2">
+        {BHK_CHOICES.map((b) => <label key={b.value} for={`fld-bhk-${b.value}`} class={CHIP}>
+          <input type="radio" id={`fld-bhk-${b.value}`} name="fld-bhk" checked={s.bhk === b.value} onChange={() => update((x) => withBhk(x, b.value as Bhk))} class={RADIO} />
+          {b.label}
+        </label>)}
+      </div>
+    </fieldset></div>;
+    case 'level': return <div data-question><Choice name="fld-level" legend="Which level?" options={LEVEL_CHOICES} value={s.level ? String(s.level) : undefined} columns
+      onChange={(l) => toLevel(Number(l) as Level)} /></div>;
+  }
 }
 
 /** The five levels as columns (O2: a run of five totals became a picture): each its total's height on one scale, the
@@ -282,17 +151,23 @@ export function LevelColumns({ strip, pick }: { strip: PlanView['strip']; pick: 
     </div>;
 }
 
-/** The level's range as a bar (UX8, review finding 5): its ends rounded as the headline, the total a mark on it. A band
- * with a tick, square-ended, never a track with a round knob, which reads as a slider to drag (RC-5). */
-function Range({ r }: { r: NonNullable<PlanView['rangeBar']> }) {
-  return <figure class="mt-3">
-    <div aria-hidden="true" class="relative h-4">
-      <span class="absolute inset-x-0 top-1/2 h-2.5 -translate-y-1/2 rounded-xs bg-ink/15" />
-      {r.at !== undefined && <span class="absolute inset-y-0 w-0.75 -translate-x-1/2 bg-ink" style={{ left: `${r.at.toFixed(1)}%` }} />}
-    </div>
-    <p class={`mt-1 flex justify-between gap-3 text-sm tabular-nums ${INK}`}><span>{r.low}</span><span>{r.high}</span></p>
-    <figcaption data-testid="pl-range" class={`text-sm ${MUTED}`}>{r.text}</figcaption>
-  </figure>;
+
+/**
+ * How much work, beside how good (ledger UX-26.2): each tier of the kind as a column, its total's height on one scale with
+ * the five levels' columns, the tier taken in ink; each column is the button that takes the tier. None for one part of a
+ * renovation, which is its own extent.
+ */
+export function ExtentColumns({ tiers, pick }: { tiers: PlanView['extent']; pick: (id: string) => void }) {
+  const top = Math.max(1, ...tiers.map((x) => x.n));
+  return <div role="group" aria-label="The total for each extent of work; choose one to take it" class="-mx-1 mt-2 grid gap-0.5 sm:mx-0 sm:gap-1" style={{ gridTemplateColumns: `repeat(${tiers.length}, minmax(0, 1fr))` }}>
+    {tiers.map((x) => <button key={x.id} type="button" data-testid={`pl-extent-${x.id}`} aria-pressed={x.current} title={x.means} onClick={() => pick(x.id)}
+      class={`min-h-11 min-w-0 rounded-control px-0 pb-1 text-center ${x.current ? 'border-2 border-ink pt-1' : 'border border-edge pt-1.25'}`}>
+      <span aria-hidden="true" class="flex h-12 items-end justify-center">
+        <span class={`w-1/2 rounded-t-sm ${x.current ? 'bg-ink' : 'bg-ink/20'}`} style={{ height: `${Math.max(3, (x.n / top) * 100).toFixed(1)}%` }} /></span>
+      <span class={`mt-1 block text-xs leading-tight sm:text-sm ${x.current ? 'font-semibold' : ''} ${INK}`}>{x.name}</span>
+      <span class={`block text-xs leading-tight tabular-nums sm:text-sm ${MUTED}`}>{x.total}<span class="sr-only"> (₹{x.full}): {x.means}</span></span>
+    </button>)}
+  </div>;
 }
 
 /** A chevron for a line that opens, turned down when open; drawn, so it adds no word to the page. */
@@ -305,7 +180,7 @@ const CHEVRON = <svg aria-hidden="true" viewBox="0 0 20 20" class="size-4 shrink
  * off last, so a slider moves no line. A tap opens the section: its switch, its slider and its items, each with Change
  * for its drawer. The items, and the section's Why? (T1), are drawn only while the section is open.
  */
-function Sections({ s, v, update }: { s: PlanState; v: PlanView; update: Update }) {
+export function Sections({ s, v, update }: { s: PlanState; v: PlanView; update: Update }) {
   const [opened, setOpened] = useState<Record<string, boolean>>({});
   const [open, setOpen] = useState<string | null>(null);
   // The open drawer, and its other levels opened or closed by a tap: the brand notice follows what they show (D-BIZ-05).
@@ -535,7 +410,7 @@ export function CompareTable({ v, id, summary = 'Every figure at every level, as
       </details>;
 }
 
-function Compare({ v }: { v: PlanView }) {
+export function Compare({ v }: { v: PlanView }) {
   return <details data-testid="pl-compare" class="mt-3">
     <summary class={SUMMARY}>{W.compare}</summary>
     <CompareBody v={v} />
@@ -549,7 +424,7 @@ const lakhOf = (cells: CompareCell[], n: number) => cells.find((c) => c.n === n)
  * one scale of the whole, the stages before it pale and its own in ink, so the bars climb to the total; its amount, its
  * share and the share by its end beside it, and what it covers.
  */
-function Stages({ v }: { v: PlanView }) {
+export function Stages({ v }: { v: PlanView }) {
   const st = v.stages ?? [];
   let before = 0;
   return <details data-testid="pl-stages" class="mt-2">
@@ -601,30 +476,21 @@ function Shares({ v }: { v: PlanView }) {
  * attached to a bedroom; each room's size by four buttons (Compact, Medium, Above medium, Spacious) or typed, and its own
  * level. Closed until opened: not on the default path.
  */
-/** The rooms' one line: what can be done to them, a part's own in its words (D-UX-276). */
-const roomsLine = (s: PlanState, v: PlanView) => {
-  const n = v.rooms.length;
-  if (s.part === 'kitchen') return n === 1 ? 'The kitchen: size it, give it its own level' : `${n} rooms: size each, give one its own level`;
-  if (s.part === 'bathrooms') return n === 1 ? '1 bathroom: add one, size it, give it its own level' : `${n} bathrooms: add or take out one, size each, give one its own level`;
-  return `${n} rooms: add or take out a room, size each, give one its own level`;
-};
 /** How the rooms are sized, in a sentence: the whole home's share of the carpet area, or a part's own rooms only (FLOW1). */
 const roomsLead = (s: PlanState) => s.part === 'kitchen'
   ? 'The kitchen is sized as in a home of your carpet area and bedrooms. Pick a size for it, or type its own.'
   : s.part === 'bathrooms'
     ? 'Each bathroom is sized as in a home of your carpet area and bedrooms. Pick a size for one, or type its own.'
     : 'The rooms share the carpet area: a room made larger takes its extra from the others, and a size you type moves no other room. To make them all larger, change the area.';
-function Rooms({ s, v, update }: { s: PlanState; v: PlanView; update: Update }) {
+export function Rooms({ s, v, update }: { s: PlanState; v: PlanView; update: Update }) {
   const unit = sideUnit(s.unit);
   const levels = [{ value: '', label: 'As the sections' }, ...LEVEL_CHOICES.map((l) => ({ value: l.value, label: l.label }))];
   // Each field is named by its room for a screen reader; on screen the room's name is the heading above.
   const named = (r: RoomView, what: string) => <><span class="sr-only">{r.name}, </span>{what}</>;
   const side = (r: RoomView, which: 'l' | 'b') => <TextField id={`fld-room-${r.id}-${which}`} class="w-24" label={named(r, `${which === 'l' ? 'Length' : 'Breadth'}, ${unit}`)} inputMode="decimal"
     value={r[which]} placeholder={r.planned[which]} invalid={!!r.bad} onCommit={(t) => update((x) => withRoomSide(x, r.id, which, t, r.name))} />;
-  return <Section id="pl-rooms" title="Rooms">
-    <details data-testid="pl-rooms" class="mt-2">
-      <summary class={SUMMARY}>{roomsLine(s, v)}</summary>
-      <p class={`mt-3 text-sm ${MUTED}`}>{roomsLead(s)}</p>
+  return <div id="pl-rooms" data-testid="pl-rooms">
+      <p class={`text-sm ${MUTED}`}>{roomsLead(s)}</p>
       {v.shares.length > 0 && <Shares v={v} />}
       {v.roomsNote && <p data-testid="pl-rooms-note" class="mt-3 text-sm text-warn">{v.roomsNote}</p>}
       <ul class="mt-2 divide-y divide-line">
@@ -672,8 +538,7 @@ function Rooms({ s, v, update }: { s: PlanState; v: PlanView; update: Update }) 
         {v.add.balcony && <button type="button" data-testid="pl-room-add-balcony" class={BUTTON} onClick={() => update((x) => withBalcony(x, true))}>+ Balcony</button>}
         {v.add.extras.map((x) => <button key={x.kind} type="button" data-testid={`pl-room-add-${x.kind}`} class={BUTTON} onClick={() => update((y) => withExtra(y, x.kind, true))}>+ {x.name}</button>)}
       </div>}
-    </details>
-  </Section>;
+  </div>;
 }
 
 /**
@@ -686,55 +551,44 @@ export const assumedRows = (v: PlanView): AssumedRow[] => v.assumed.map((a, i) =
   sources: a.sources.map((x) => ({ what: x.what, ...(x.url ? { url: x.url } : {}) })),
 }));
 
-function Assumed({ s, v, update }: { s: PlanState; v: PlanView; update: Update }) {
-  const [height, setHeight] = useState(false), [plotOpen, setPlot] = useState(false);
-  const bad = heightOf(s.height) === null, unit = sideUnit(s.unit), plot = v.plot;
+/**
+ * Professional's boxes under The home (MODE4b): the ceiling height from the first answer, and a new house's plot and sewer,
+ * each a real box holding the estimate's assumption until typed over, then "Yours" with "Put it back". The plot waits for
+ * the outline it is drawn round (the area and the floors): nothing missing is defaulted. Each is drawn in The rooms' plan.
+ */
+export function HomeBoxes({ s, v, update, why }: { s: PlanState; v?: PlanView; update: Update; why: (what: string) => string | undefined }) {
+  const bad = heightOf(s.height) === null, unit = sideUnit(s.unit), plot = v?.plot;
   const plotSide = (which: 'l' | 'b') => plot && <TextField id={`fld-plot-${which}`} class="w-28" label={`Plot ${which === 'l' ? 'length' : 'width'}, ${unit}`} inputMode="decimal"
     value={plot[which]} placeholder={plot.planned[which]} invalid={!!plot.bad} onCommit={(t) => update((x) => withPlotSide(x, which, t))} />;
-  // Each box changes its drawing where it stands (smooth-flow 6): the height under the cut, the plot and the sewer under theirs.
-  const act = {
-    height: !height && <button type="button" data-testid="pl-height-change" aria-label="Change: Ceiling height" class={LINK} onClick={() => setHeight(true)}>Change</button>,
-    plot: plot && !plotOpen && !plot.own && !plot.bad && <button type="button" data-testid="pl-plot-change" aria-label="Change: The plot" class={LINK} onClick={() => setPlot(true)}>Change</button>,
-  };
-  const extra = {
-    height: <>
-      {height && <TextField id="fld-height" class="mt-3 max-w-xs" label="Ceiling height, in metres" inputMode="decimal" value={s.height}
-        byDefault={String(RULE_HEIGHT)} keepBlank invalid={bad} said={bad ? `Not understood. Type a height from 2 to 6 metres, like 3. Until then the estimate uses ${RULE_HEIGHT} m.` : undefined} onCommit={(t) => update((x) => ({ ...x, height: t }))} />}
-      {s.kind === 'build' && <label for="fld-sewer" class="mt-3 flex min-h-6 items-center gap-2 text-sm text-ink">
+  return <>
+    <div class="mt-8 max-w-xs"><TextField id="fld-height" pro label="Ceiling height, in metres" inputMode="decimal" value={s.height} byDefault={String(RULE_HEIGHT)} keepBlank invalid={bad}
+      hint={why('Ceiling height')} said={bad ? `Not understood. Type a height from 2 to 6 metres, like 3. Until then the estimate uses ${RULE_HEIGHT} m.` : undefined} onCommit={(t) => update((x) => ({ ...x, height: t }))} /></div>
+    {s.kind === 'build' && plot && <div class="mt-8"><ProSlot id="pl-plot" mine={plot.own} reason={why('The plot')} onBack={() => update(withPlotReset)}>
+      <h3 class="text-base font-semibold text-ink">The plot</h3>
+      <div class="mt-2 flex flex-wrap items-end gap-x-3 gap-y-2">{plotSide('l')}{plotSide('b')}</div>
+      {plot.bad && <p data-testid="pl-plot-bad" class="mt-1 text-sm text-bad">{plot.bad} Until then the planned plot is used.</p>}
+    </ProSlot></div>}
+    {s.kind === 'build' && <div class="mt-8"><ProSlot id="pl-sewer" mine={s.sewer} reason={why('Water')} onBack={() => update((x) => withSewer(x, false))}>
+      <label for="fld-sewer" class="flex min-h-6 items-center gap-2 text-base text-ink">
         <input type="checkbox" id="fld-sewer" checked={s.sewer} onChange={(e) => update((x) => withSewer(x, (e.currentTarget as HTMLInputElement).checked))} class="h-4 w-4 accent-ink" />
         The city's sewer reaches my plot
-      </label>}
-    </>,
-    plot: plot && <>
-      {(plotOpen || plot.own || plot.bad) && <div class="mt-3 flex flex-wrap items-end gap-x-3 gap-y-2">
-        {plotSide('l')}{plotSide('b')}
-        {plot.own && <button type="button" data-testid="pl-plot-reset" class={BUTTON} onClick={() => update(withPlotReset)}>Planned plot</button>}
-      </div>}
-      {plot.bad && <p data-testid="pl-plot-bad" class="mt-1 text-sm text-bad">{plot.bad} Until then the planned plot is used.</p>}
-    </>,
-  };
-  return <details id="pl-assumed" data-testid="pl-assumed" class="mt-2">
-    <summary class={SUMMARY}>{W.assumes}, drawn</summary>
-    <div class="mt-2"><Drawn v={v.drawn} rows={assumedRows(v)} testid="pl-drawn" part={v.partWhat} act={act} extra={extra} /></div>
-  </details>;
+      </label>
+    </ProSlot></div>}
+  </>;
 }
 
-/**
- * What to check (V1): the flags that can change the decision, largest first, with the answer; one tap away, each with its
- * count, the other things to check and what the estimate assumes.
- */
-function Checks({ s, v, update }: { s: PlanState; v: PlanView; update: Update }) {
-  return <Section id="pl-checks" title="To check">
-    {v.flags.length > 0 && <ul data-testid="pl-flags" class="mt-2 list-disc space-y-1 rounded-control border-l-4 border-ink-muted bg-surface py-3 pr-3 pl-8 text-sm text-ink">
-      {v.flags.map((f) => <li key={f}>{f}</li>)}
-    </ul>}
-    {v.notes.length > 0 && <details data-testid="pl-notes" class="mt-2">
-      <summary class={SUMMARY}>Other things to check ({v.notes.length})</summary>
-      <ul class={`mt-2 list-disc space-y-1 pl-5 text-sm ${INK}`}>{v.notes.map((f) => <li key={f}>{f}</li>)}</ul>
-    </details>}
-    <How class="mt-4"><p>{SHARED.twice}</p><p data-testid="pl-rates">{v.ratesLine}</p>
-      <Assumed s={s} v={v} update={update} /></How>
-  </Section>;
+/** What can change the decision (V1), largest first: the verdict's one list to check; the rest are Professional's. */
+export function Flags({ v }: { v: PlanView }) {
+  return v.flags.length > 0 ? <ul data-testid="pl-flags" class="mt-4 list-disc space-y-1 rounded-control border-l-4 border-ink-muted bg-surface py-3 pr-3 pl-8 text-sm text-ink">
+    {v.flags.map((f) => <li key={f}>{f}</li>)}
+  </ul> : null;
+}
+/** The other things to check, Professional's, under The finish. */
+export function Notes({ v }: { v: PlanView }) {
+  return v.notes.length > 0 ? <details data-testid="pl-notes" class="mt-6">
+    <summary class={SUMMARY}>Other things to check ({v.notes.length})</summary>
+    <ul class={`mt-2 list-disc space-y-1 pl-5 text-sm ${INK}`}>{v.notes.map((f) => <li key={f}>{f}</li>)}</ul>
+  </details> : null;
 }
 
 /** The document's own facts, asked once, then the planning estimate as a PDF, an Excel copy and a Word copy. */

@@ -6,7 +6,7 @@
  */
 import { ALL_ANSWERED, questionsLeft } from '../verdict';
 import {
-  BATHS, BHKS, CITIES, EXTRAS, FLOORS, FLOORS_ADDED, LEVELS, PLOT_SIDE, R, ROOM_SIDE, SIZE_WORDS, bathsOf, bedroomsOf, WORK_KINDS, PARTS, architectNeeds, builds, lifted, wordName,
+  BATHS, BHKS, CITIES, EXTRAS, FLOORS, FLOORS_ADDED, LEVELS, PLOT_SIDE, R, ROOM_SIDE, SIZE_WORDS, bathsOf, bedroomsOf, WORK_KINDS, PARTS, architectNeeds, builds, lifted, wordName, extentsOf, extentSections,
 } from '../../../engine/architect-rules';
 import type { ArchitectInput, Bhk, ExtraKind, Level, Part, SizeWord, WorkKind } from '../../../engine/architect';
 import { parseAmount } from '../../../engine/parse';
@@ -193,6 +193,12 @@ export const withPart = (s: PlanState, part: Part): PlanState => ({ ...s, kind: 
 /** A new package, from question 6 or the strip: every section and room at that level again. */
 export const withLevel = (s: PlanState, level: Level): PlanState =>
   noted(s, { ...s, level, sliders: {}, items: {}, brands: {}, roomLevels: {} }, `Every section to ${LEVEL_NAMES[level - 1]}`);
+/** How much work (ledger UX-26.2): a tier switches the sections as it says; the level, the rooms and the items stay. */
+export function withExtent(s: PlanState, id: string): PlanState {
+  const kind = s.kind as WorkKind, tier = extentsOf(kind, s.part).find((t) => t.id === id);
+  if (!tier) return s;
+  return noted(s, { ...s, sections: extentSections(kind, tier, builds(kind) ? s.floors ?? null : null) }, tier.name);
+}
 /** A section's slider moved: its lines all follow it, so the items chosen in it are set aside (A4). */
 export function withSlider(s: PlanState, section: string, level: Level, keysIn: string[]): PlanState {
   const items = { ...s.items }, brands = { ...s.brands };

@@ -17,7 +17,7 @@
  */
 import {
   R, LEVELS, SECTIONS, WORK_KINDS, PARTS, partOf, CITIES, SIZE_WORDS, BHKS, FLOORS, FLOORS_ADDED, builds, ROOM_SIDE, EXTRAS, BATHS, PLOT_SIDE, cityFactor, wordOf, sizeAt, bedroomsOf, bathsOf, houseOf, architectNeeds, wordName, levelName,
-  LEVEL_NAMES, WORD_AT, isNum, steelFor,
+  LEVEL_NAMES, WORD_AT, isNum, steelFor, extentsOf, extentSections, type ExtentRule,
 } from './architect-rules';
 import { CFT_PER_CUM, choices, ENTRIES, FAMILIES, FT_PER_M, LIBRARY_DATE, LIBRARY_STATUS, ladder, per, price, SQFT_PER_SQM, type Entry, type Family, type ItemKind, type Unit } from './library';
 import { inr, round2 as r2 } from './util';
@@ -25,6 +25,7 @@ import { architectCheck, checkRate, type ArchitectCheck } from './architect-chec
 import type { Blocked, Needs } from './dscr';
 
 // The rules the questions need, apart so the page can ask before the library loads (UXR7).
+export { extentsOf, extentSections, type ExtentRule } from './architect-rules';
 export {
   R, LEVELS, SECTIONS, WORK_KINDS, PARTS, partOf, CITIES, SIZE_WORDS, BHKS, FLOORS, FLOORS_ADDED, builds, ROOM_SIDE, EXTRAS, BATHS, PLOT_SIDE, cityFactor, wordOf, sizeAt, bedroomsOf, bathsOf, houseOf, architectNeeds, wordName, levelName,
 } from './architect-rules';
@@ -59,6 +60,8 @@ export interface Rules {
   /** The sections a budget may leave for later (NEW4's fit my budget): bought once the work is done, never built in. */
   later: { ids: string[]; date: string } & Sourced;
   kinds: Record<WorkKind, { label: string; on: string[]; why: string }>;
+  /** How much of the work, beside how good (ledger UX-26.2): tiers of sections on, a list a kind; an extension takes a new house’s. */
+  extents: { date: string; src: string; why: string } & Record<'build' | 'renovate' | 'interiors', ExtentRule[]>;
   /** One part renovated on its own: the kinds of room it takes (null, every room), its sections on, and the whole home's
    * families it keeps, each measured over its rooms (D-UX-276). */
   parts: Record<Part, { label: string; name: string; rooms: RoomKind[] | null; on: string[]; shown?: string[]; whole: string[]; why: string;
@@ -440,6 +443,32 @@ export function levelRuns(input: ArchitectInput, check: typeof architectCheck = 
 export function strip(input: ArchitectInput, check: typeof architectCheck = architectCheck): number[] | Needs | Blocked {
   const runs = levelRuns(input, check);
   return 'totals' in runs ? runs.totals : runs;
+}
+
+/** The sections on for an input, as the estimate reads them (the kind’s own list, or the user’s switches over it). */
+function sectionsOn(input: ArchitectInput): string[] {
+  const kind = input.kind as WorkKind, part = partOf(input), floors = builds(kind) ? input.floors ?? null : null;
+  const base = (part ? R.parts[part] : R.kinds[kind]).on;
+  return SECTIONS.filter((s) => sectionFor(s.id, kind, part, floors) && (input.sections?.[s.id] ?? base.includes(s.id))).map((s) => s.id);
+}
+/** The tier whose sections are the input’s, or null when the user’s own switches match none. */
+export function extentAt(input: ArchitectInput): string | null {
+  const kind = input.kind as WorkKind, floors = builds(kind) ? input.floors ?? null : null, on = sectionsOn(input).join(',');
+  return extentsOf(kind, partOf(input)).find((t) => Object.entries(extentSections(kind, t, floors)).filter(([, v]) => v).map(([k]) => k).join(',') === on)?.id ?? null;
+}
+export interface ExtentRuns { tiers: { id: string; name: string; means: string; total: number }[]; at: string | null }
+/**
+ * The estimate at each tier of how much work (ledger UX-26.2): the sections switched as the tier says, every other choice
+ * the user made kept (the level, the sliders, the rooms, the items). Each run is worked twice, as every estimate is.
+ */
+export function extentRuns(input: ArchitectInput, check: typeof architectCheck = architectCheck): ExtentRuns | Needs | Blocked {
+  const kind = input.kind as WorkKind, floors = builds(kind) ? input.floors ?? null : null, tiers: ExtentRuns['tiers'] = [];
+  for (const t of extentsOf(kind, partOf(input))) {
+    const e = architect({ ...input, sections: extentSections(kind, t, floors) }, check);
+    if (!('total' in e)) return e;
+    tiers.push({ id: t.id, name: t.name, means: t.means, total: e.total });
+  }
+  return { tiers, at: tiers.length ? extentAt(input) : null };
 }
 
 interface Ctx {
@@ -958,15 +987,46 @@ function assumptions(ctx: Ctx, bhk: Bhk, cityName: string, factor: number | null
       why: `${p.why}${addedWhy}${words} ${R.shares.passage.why} ${R.shares.walls.why}${own}`, src: [...new Set([...p.src, ...added.flatMap((x) => x.src), ...R.shares.passage.src, ...(words ? R.sizes.src : [])])] },
     // The number of bathrooms, wherever the work reaches one: not for the kitchen on its own.
     ...(baths ? [{ what: 'Bathrooms', brief: `${baths}${ctx.input.baths ? ', as you chose' : ''}`, shown: `${baths}${ctx.input.baths ? ', as you chose' : ''}`, reason: ctx.input.baths ? 'As you chose.' : REASON.baths, why: R.bathrooms.why, src: R.bathrooms.src }] : []),
-    { what: 'Ceiling height', brief: `${f2(ctx.H)} m`, shown: `${f2(ctx.H)} m`, reason: ctx.input.heightM !== undefined ? 'As you gave it.' : REASON.height, why: R.height.why, src: R.height.src },
-    { what: 'Sections', brief: `${nOn} on${off ? `, ${off} off` : ''}`, shown: on, reason: ctx.part ? REASON.parts[ctx.part] : REASON.kinds[ctx.kind], why: ctx.part ? R.parts[ctx.part].why : R.kinds[ctx.kind].why, src: ['own'] },
-    { what: 'City', brief: factor === null ? `${cityName}: rates as they are` : `${cityName}: labour × ${factor.toFixed(3)}`, shown: factor === null ? `${cityName}: no city figure, so the rates are used as they are` : `${cityName}: labour and fitted rates × ${factor.toFixed(3)}`, reason: factor === null ? REASON.noCity : REASON.city, why: R.cities.why, src: R.cities.src },
-    { what: 'Rates', brief: `As reported, ${LIBRARY_DATE.split('-').reverse().join('-')}`, shown: `As reported on ${LIBRARY_DATE.split('-').reverse().join('-')}, the middle of each range`, reason: REASON.rates, why: LIBRARY_STATUS, src: [] },
-    mine ? partOpenings(rs, mine.openings) : { what: 'Doors and windows', brief: 'The Code’s sizes', shown: `Main door 1000 mm, bedroom doors 900 mm, bathroom doors 750 mm${added.map((x) => `, ${x.kind === 'utility' ? 'the utility\'s opening' : `the ${x.name.toLowerCase()}'s door`} ${R.openings[x.kind].w} mm`).join('')}, all 2100 mm high; 4 × 4 ft windows, at least a tenth of each room's floor`, reason: REASON.openings, why: `${R.openings.windowShare.why}`, src: [...new Set([...R.openings.main.src, ...added.flatMap((x) => R.openings[x.kind].src), ...R.openings.windowShare.src])] },
+    heightRow(ctx.H, ctx.input.heightM !== undefined),
+    sectionsRow(nOn, off, on, ctx.kind, ctx.part),
+    cityRow(cityName, factor),
+    ratesRow(),
+    mine ? partOpenings(rs, mine.openings) : openingsRow(added),
     // Only where the work reaches the wiring: painting on its own does not.
-    ...(!sectionFor('electrical', ctx.kind, ctx.part) ? [] : mine ? [partPoints(rs, mine.points)]
-      : [{ what: 'Electrical points', brief: 'By the room', shown: 'By the room: a 2BHK about 40, a 3BHK about 50', reason: REASON.points, why: R.points.why, src: R.points.src }]),
+    ...(!sectionFor('electrical', ctx.kind, ctx.part) ? [] : mine ? [partPoints(rs, mine.points)] : [pointsRow()]),
   ];
+}
+
+/** The rows that need no room and no area: one builder each, read by the whole estimate and by what is assumed so far. */
+const heightRow = (H: number, given: boolean): Assumption => ({ what: 'Ceiling height', brief: `${f2(H)} m`, shown: `${f2(H)} m`, reason: given ? 'As you gave it.' : REASON.height, why: R.height.why, src: R.height.src });
+const sectionsRow = (nOn: number, off: number, on: string, kind: WorkKind, part: Part | null): Assumption => ({ what: 'Sections', brief: `${nOn} on${off ? `, ${off} off` : ''}`, shown: on, reason: part ? REASON.parts[part] : REASON.kinds[kind], why: part ? R.parts[part].why : R.kinds[kind].why, src: ['own'] });
+const cityRow = (cityName: string, factor: number | null): Assumption => ({ what: 'City', brief: factor === null ? `${cityName}: rates as they are` : `${cityName}: labour × ${factor.toFixed(3)}`, shown: factor === null ? `${cityName}: no city figure, so the rates are used as they are` : `${cityName}: labour and fitted rates × ${factor.toFixed(3)}`, reason: factor === null ? REASON.noCity : REASON.city, why: R.cities.why, src: R.cities.src });
+const ratesRow = (): Assumption => ({ what: 'Rates', brief: `As reported, ${LIBRARY_DATE.split('-').reverse().join('-')}`, shown: `As reported on ${LIBRARY_DATE.split('-').reverse().join('-')}, the middle of each range`, reason: REASON.rates, why: LIBRARY_STATUS, src: [] });
+const openingsRow = (added: { kind: ExtraKind; name: string }[]): Assumption => ({ what: 'Doors and windows', brief: 'The Code’s sizes', shown: `Main door 1000 mm, bedroom doors 900 mm, bathroom doors 750 mm${added.map((x) => `, ${x.kind === 'utility' ? 'the utility\'s opening' : `the ${x.name.toLowerCase()}'s door`} ${R.openings[x.kind].w} mm`).join('')}, all 2100 mm high; 4 × 4 ft windows, at least a tenth of each room's floor`, reason: REASON.openings, why: `${R.openings.windowShare.why}`, src: [...new Set([...R.openings.main.src, ...added.flatMap((x) => R.openings[x.kind].src), ...R.openings.windowShare.src])] });
+const pointsRow = (): Assumption => ({ what: 'Electrical points', brief: 'By the room', shown: 'By the room: a 2BHK about 40, a 3BHK about 50', reason: REASON.points, why: R.points.why, src: R.points.src });
+
+/**
+ * What the estimate assumes so far (MODE4b, mended: before, the engine gave no assumption until all six answers were in).
+ * Whole once the estimate works out; before that, each row that needs no missing fact, in the same words as the whole
+ * estimate's: the ceiling height and the rates from the start, the sections and the openings once the work is known, the
+ * city's factor once the city is. A row that needs the area, the bedrooms or the floors (the rooms, the plot, the water)
+ * waits for them: nothing missing is defaulted (CLAUDE.md 14).
+ */
+export function assumedSoFar(input: Partial<ArchitectInput>): Assumption[] {
+  const e = input.kind ? architect(input as ArchitectInput) : null;
+  if (e && 'total' in e) return e.assumptions;
+  const out: Assumption[] = [heightRow(input.heightM ?? R.height.m, input.heightM !== undefined)];
+  const kind = input.kind, part = kind ? partOf(input as ArchitectInput) : null;
+  if (kind) {
+    const all = new Set(sectionsOn(input as ArchitectInput)), floors = builds(kind) ? input.floors ?? null : null;
+    const can = R.sections.filter((s) => sectionFor(s.id, kind, part, floors)), on = can.filter((s) => all.has(s.id));
+    out.push(sectionsRow(on.length, can.length - on.length, on.map((s) => s.name).join(', '), kind, part));
+  }
+  if (input.city) { const f = cityFactor(input.city); out.push(cityRow(R.cities.list.find((c) => c.id === input.city)?.name ?? 'Other', f)); }
+  out.push(ratesRow());
+  if (kind && !(part && R.parts[part].rooms)) out.push(openingsRow([]));
+  if (kind && sectionFor('electrical', kind, part) && !(part && R.parts[part].rooms)) out.push(pointsRow());
+  return out;
 }
 
 /** The kitchen's or the bathrooms' own doors and windows (FLOW1): the openings of those rooms only, from the data. */

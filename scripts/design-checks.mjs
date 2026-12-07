@@ -291,15 +291,15 @@ const facts = (page, [profit, growth, amount, rate, years]) => answerAll(page, {
 // A fold opened; where the page has no such fold (the DSCR's paper and working stand open, ANSWER2a), nothing to do.
 const fold = async (page, id) => { const d = page.locator(`details#${id}`); if (!(await d.count())) return; if (!(await d.evaluate((x) => x.open))) await d.locator(':scope > summary').click(); };
 // The planning estimate's six questions (scripts/site-check.mjs: a 2BHK of 1,000 sq ft in Pune); the last, the level, left out when `level` is false.
-// NEW4: the page opens on its door; Professional holds the six as boxes.
-const sixQuestions = async (page, level = true) => {
-  await proDoor(page);
-  await page.check('field=Repair or renovate…');
-  await page.check('#fld-home-flat');
-  await page.selectOption('field=Which city?', 'pune');
+// MODE4b: one form in four heads, walked by Next as a reader does; Professional shows the same form with its own boxes.
+const estHome = async (page) => { await page.check('#fld-work-renovate'); await page.selectOption('#fld-city', 'pune'); await page.getByTestId('est-next').click(); await page.check('#fld-home-flat'); };
+const sixQuestions = async (page, level = true, pro = true, at = '1') => {
+  if (pro) await page.getByTestId('mode-pro').click();
+  await estHome(page);
   await leave(page, '#fld-carpet', '1,000');
-  await page.check('field=2 BHK');
-  if (level) await page.click('field=Basic…');
+  await page.check('#fld-bhk-2');
+  await page.getByTestId('est-next').click();
+  if (level) { await page.check(`#fld-level-${at}`); await page.getByTestId('reading-total').waitFor(); }
 };
 // Case R on the default path, simple mode (REP3, D-UX-112): building 10 L, plant 20 L, a 20 L loan at 10% over 5 years,
 // 15,000 boxes a month at ₹100, variable costs 65%, fixed costs 1 L a month, the limit worked out, nothing behind the
@@ -479,18 +479,12 @@ export const STATES = {
   // The planning estimate first, then the typed quotation, its second path (UX1).
   '/estimate/': {
     empty: async () => {},
-    partly: async (page) => { await proDoor(page); await page.check('field=Repair or renovate…'); await page.check('#fld-home-flat'); },
+    partly: async (page) => { await estHome(page); },
     provisional: async (page) => sixQuestions(page, false),
-    error: async (page) => { await proDoor(page); await page.check('field=Repair or renovate…'); await page.check('#fld-home-flat'); await leave(page, '#fld-carpet', 'seventy'); },
+    error: async (page) => { await estHome(page); await leave(page, '#fld-carpet', 'seventy'); },
     result: async (page) => sixQuestions(page),
-    // NEW4: the Simple way, its six one a screen, then the reading and where the money goes.
-    simple: async (page) => {
-      await page.getByTestId('start').click();
-      for (const x of ['renovate', 'flat', 'pune']) await page.getByTestId(`ask-choice-${x}`).click();
-      await page.getByTestId('ask-field').fill('1,000'); await page.getByTestId('ask-next').click();
-      for (const x of ['2', '3']) await page.getByTestId(`ask-choice-${x}`).click();
-      await page.getByTestId('reading-total').waitFor();
-    },
+    // MODE4b: Simple's form, its six answered, and the verdict beside it.
+    simple: async (page) => sixQuestions(page, true, false, '3'),
     // A section opened and a line's drawer with its choices: the controls beside the figure they change.
     plan: async (page) => {
       await sixQuestions(page);
@@ -499,6 +493,7 @@ export const STATES = {
     },
     download: async (page) => {
       await sixQuestions(page);
+      await page.getByTestId('to-download').click();
       await leave(page, 'field=Owner’s name', 'Asha Rao');
       await leave(page, '#fld-pl-property', 'Flat 4, Example Towers, Pune');
       await page.locator('#fld-pl-property').scrollIntoViewIfNeeded();

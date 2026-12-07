@@ -9,8 +9,8 @@
  * this file, with the library and the working, loads after the questions (plan-work.ts, UXR7).
  */
 import {
-  BATHS, CITIES, EXTRAS, FLOORS, FLOORS_ADDED, PARTS, R, billOf, WORK_KINDS, architect, changeOf, choicesFor, levelName, levelRuns, overPackage, planRooms,
-  type ArchitectEstimate, type ArchitectInput, type Bhk, type Change, type Choice, type ExtraKind, type House, type Level, type LevelRuns, type Line, type Part, type RoomKind, type SizeWord, type Stage, type WorkKind,
+  BATHS, CITIES, EXTRAS, FLOORS, FLOORS_ADDED, PARTS, R, billOf, WORK_KINDS, architect, assumedSoFar, changeOf, choicesFor, levelName, levelRuns, extentRuns, overPackage, planRooms,
+  type ArchitectEstimate, type ArchitectInput, type Bhk, type Change, type Choice, type ExtraKind, type House, type Level, type LevelRuns, type ExtentRuns, type Line, type Part, type RoomKind, type SizeWord, type Stage, type WorkKind,
 } from '../../../engine/architect';
 import { overdueNote, todayIso } from '../../../engine/review';
 import { CLASSES, FT_PER_M, LIBRARY_DATE, LIBRARY_REVIEW_BY, NOTES, PER, SOURCE, SPEND_SAVE, SQFT_PER_SQM, namesBrand, type ItemKind, type Note, type Unit } from '../../../engine/library';
@@ -86,6 +86,8 @@ export interface SectionView {
   /** A line's item names a brand, so the brand notice goes with its items (D-BIZ-05); an open drawer's brands: `drawerBrands`. */
   brands: boolean;
 }
+/** A tier of how much work (ledger UX-26.2): its total with the user's other choices kept. */
+export interface ExtentView { id: string; name: string; means: string; total: string; full: string; n: number; current: boolean }
 export interface StripView { level: Level; name: string; total: string; full: string; n: number; current: boolean }
 export interface BarView { id: string; name: string; amount: string; n: number; width: number }
 /** An assumption (NEW4): its value in brief and its reason in one sentence, read at a glance; the whole of both and the
@@ -127,7 +129,7 @@ export interface PlanView {
   total: string; perSqft: string; words: string; n: { total: number; perSqft: number };
   /** The total as the headline shows it, rounded (UX8): `roundRupees`. */
   headline: string;
-  strip: StripView[]; bar: BarView[]; sections: SectionView[];
+  strip: StripView[]; /** How much work, a tier each; none for one part of a renovation. */ extent: ExtentView[]; bar: BarView[]; sections: SectionView[];
   rooms: RoomView[]; roomsNote?: string; compare: CompareView; change?: ChangeView;
   /** The bar of shares: each room's, the passage's and the inside walls' share of the carpet area (R1). */
   shares: ShareView[];
@@ -157,29 +159,33 @@ export interface PlanView {
 }
 export interface BillView { no: number; name: string; lines: { no: string; item: string; where: string; qty: string; unit: string; n: { qty: number } }[] }
 /** `working`: every answer is in and the working is still loading (plan-work.ts). */
-export interface PlanPreview { needs: string[]; blocked?: string; view?: PlanView; working?: true }
+/** Before the six answers: what is assumed so far, each row the whole estimate’s own words (MODE4b). */
+export interface EarlyView { what: string; brief: string; reason: string }
+export interface PlanPreview { needs: string[]; blocked?: string; view?: PlanView; working?: true; early?: EarlyView[] }
 
 /** The estimate so far: what is still needed, or the estimate in words. */
 export function planPreview(state: PlanState): PlanPreview {
   // FLOW1: the page, the model and the papers read the case as its early choices leave it.
   const s = fitted(state), needs = planNeeds(s);
-  if (needs.length) return { needs };
+  if (needs.length) return { needs, early: assumedSoFar(inputOf(s)).map((a) => ({ what: a.what, brief: a.brief, reason: a.reason })) };
   const input = inputOf(s), e = architect(input);
   if (!('total' in e)) return stopped(e);
   const runs = levelRuns(input);
   if (isStop(runs)) return stopped(runs);
+  const ext = extentRuns(input);
+  if (isStop(ext)) return stopped(ext);
   const over = overPackage(input);
   if (isStop(over)) return stopped(over);
   // What the last change did, while the estimate is still the one it made; a change from no estimate says nothing.
   const c = s.change && same(s.change.after, input) ? changeOf(s.change.before, s.change.after) : undefined;
   if (c && 'blocked' in c) return stopped(c);
-  return { needs: [], view: viewOf(s, e, runs, over, c && 'by' in c ? { what: (s.change as Made).what, ...c } : undefined) };
+  return { needs: [], view: viewOf(s, e, runs, ext, over, c && 'by' in c ? { what: (s.change as Made).what, ...c } : undefined) };
 }
 type Stop = { needs: string[] } | { blocked: string };
 const isStop = (x: object): x is Stop => Array.isArray((x as { needs?: unknown }).needs) || typeof (x as { blocked?: unknown }).blocked === 'string';
 const stopped = (x: Stop): PlanPreview => ('blocked' in x ? { needs: [], blocked: x.blocked } : { needs: x.needs });
 
-function viewOf(s: PlanState, e: ArchitectEstimate, runs: LevelRuns, over: Record<string, number>, change?: Change & { what: string }): PlanView {
+function viewOf(s: PlanState, e: ArchitectEstimate, runs: LevelRuns, ext: ExtentRuns, over: Record<string, number>, change?: Change & { what: string }): PlanView {
   const levels = runs.totals;
   const numbered = new Map<string, SourceView>();
   const sourceOf = (id: string): SourceView => {
@@ -234,6 +240,7 @@ function viewOf(s: PlanState, e: ArchitectEstimate, runs: LevelRuns, over: Recor
     summary: [kind, home, city, s.unit === 'sqm' ? `${qtyText(sqm)} sq m` : `${qtyText(sqft)} sq ft`, bhk, pkg].map((x) => x.replace(/ /g, '\u00a0')).join(' · '),
     title: e.part ? PART_TITLE[e.part] : TITLE[e.kind], kind, home, city, area, bhk, level: pkg, areaName: e.house ? 'Built-up area' : 'Carpet area', perName: PER_NAME[e.per],
     total: rupees(e.total), perSqft: rupees(e.perSqft), words: rupeesWords(e.total), n: { total: e.total, perSqft: e.perSqft }, headline: roundRupees(e.total),
+    extent: ext.tiers.map((t) => ({ id: t.id, name: t.name, means: t.means, total: lakhs(t.total), full: rupees(t.total), n: t.total, current: t.id === ext.at })),
     strip: levels.map((n, i) => ({ level: (i + 1) as Level, name: LEVEL_NAMES[i], total: lakhs(n), full: rupees(n), n, current: i + 1 === e.level })),
     bar, sections, ...(split ? { split } : {}), assumed, flags: e.flags.filter((f) => f.decides).map((f) => groupedFlag(f.text)), notes: e.flags.filter((f) => !f.decides).map((f) => groupedFlag(f.text)),
     unpriced: e.unpriced.map((u) => `${u.roomName}, ${u.name.toLowerCase()}: ${u.entryName}`),

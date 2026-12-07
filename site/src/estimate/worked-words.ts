@@ -3,55 +3,35 @@ export const E = {
   title: 'What will the work cost?',
   // The reading's question, above it in the DSCR's headline type (UX-19.4).
   asked: 'What will it cost?',
-  lead: 'A new house, a renovation or interiors: every room, item and rate worked out, at the level you choose.',
+  lead: 'Six questions, then the cost, room by room.',
   simple: 'Simple',
-  modes: 'How to see it',
-  simpleLine: (n: number) => `${n} questions, one at a time, then the cost.`,
   pro: 'Professional',
-  proLine: 'Every room, item and rate on one page, each yours to change.',
+  modes: 'How to see it',
   kept: 'Your answers are saved on this device, in this browser only, until you clear them.',
-  /** Professional on a question, before the six answers are in (MODE1): the estimate assumes nothing it cannot yet work out. */
-  proLater: 'What the estimate assumes shows here once the six questions are answered.',
-  ask: {
-    next: 'Next', done: 'Done', last: 'See the cost', back: 'Back', none: 'None',
-    step: (i: number, n: number) => `${i} of ${n}`, reads: (t: string) => `Reads as ${t}`,
-  },
-  q: {
-    work: ['What is the work?', 'Or just one part of a renovation: the kitchen, the bathrooms or the painting.'],
-    floors: ['How many floors?', 'All the floors, the ground floor included.'],
-    added: ['How many floors are you adding?', 'On top of the house as it stands.'],
-    home: ['Flat or house?', 'A house’s rooms are worked out as a flat’s.'],
-    city: ['Which city?', 'Rates differ by city. Elsewhere, the six cities’ average.'],
-    area: ['How big?', ''],
-    bhk: ['How many bedrooms?', 'The rooms, their sizes, doors and windows follow from it.'],
-    level: ['Which level?', 'From sound and simple to bespoke. You can switch later and see each.'],
-  },
-  areaBad: 'Type the area as a number, like 850.',
+  /** The form in heads (MODE4b), the DSCR's rail (MODE4). */
+  heads: { work: 'The work', home: 'The home', finish: 'The finish', rooms: 'The rooms' } as Record<string, string>,
+  short: { work: 'Work', home: 'Home', finish: 'Finish', rooms: 'Rooms' } as Record<string, string>,
+  form: { rail: 'Steps of the estimate', step: (i: number) => `Step ${i}`, done: 'done', left: (n: number) => `${n} left`, back: 'Back', next: 'Next', papers: 'The papers' },
   /** The reading: the cost, then the level and the home in words. */
   reading: (what: string, total: string) => <const>[`${what}: about `, total],
   perSqft: (rate: string, per: string) => `₹${rate} a sq ft of ${per}.`,
-  picture: 'Where the money goes',
-  pictureUnit: '₹ lakh',
-  /** Under "Where the money goes": the five small columns beside each part. */
-  pictureSub: 'Beside each part, its five levels from Basic to Bespoke; yours in ink.',
-  /** Under the five level totals, which switch the level in place. */
-  levels: 'The whole at each level. Tap one to switch; Undo takes it back.',
-  /** The first screen's list of parts, each in its craft. */
-  crafts: 'Every part of the work, priced room by room',
-  downloadTitle: 'Your estimate as PDF, Excel or Word',
-  table: 'Every figure at every level, as a table',
+  /** The two ways to change the cost, beside it: how much work, how good. */
+  extent: 'How much work',
+  levels: 'How good',
+  extentAsk: 'How much work?',
+  extentWhy: 'The usual work for this kind; take less or more.',
+  /** Before the six answers, under The rooms: what is assumed so far, and when the plan is drawn. */
+  planLater: 'The plan is drawn to scale once the six questions are answered.',
+  early: 'Assumed so far',
   download: 'Download the estimate',
   budget: 'Fit my budget',
-  every: 'Every room, item and rate',
-  compare: 'Compare the five levels, section by section',
-  compareSub: 'Where a higher level costs more, and where it does not',
-  assumed: 'What we assumed',
-  assumedSub: 'Drawn to scale from the figures it prices: the rooms, the height and the rest',
+  downloadTitle: 'Your estimate as PDF, Excel or Word',
   undo: 'Undo', over: 'Start over', overDone: 'Started over.',
-  /** The still screen (UX1b): each question by a short name, and the answer panel beside the questions on a desktop. */
-  named: { work: 'The work', floors: 'Floors', home: 'Flat or house', city: 'City', area: 'Area', bhk: 'Rooms', level: 'Level' } as Record<string, string>,
-  taking: 'The cost', takingWaits: 'It shows once these are given.',
-  facts: 'Your answers. Tap one to change it.',
+  /** Each question by a short name, for what is still needed. */
+  named: { work: 'The work', floors: 'Floors', home: 'Flat or house', city: 'City', area: 'Area', bhk: 'Bedrooms', level: 'Level' } as Record<string, string>,
+  wait: 'Working it out',
+  still: 'Still to answer',
+  typed: 'Have a contractor’s quotation?',
   budgetSheet: 'Fit my budget',
   budgetAsk: 'Your budget for the work',
   budgetHint: 'In rupees, like 12 lakh or 12,00,000.',
@@ -78,9 +58,6 @@ export const E = {
     upWhy: 'The whole home one level higher, within your budget.',
     partUpWhy: { kitchen: 'The kitchen one level higher, within your budget.', bathrooms: 'The bathrooms one level higher, within your budget.', paint: 'The painting one level higher, within your budget.' },
   },
-  wait: 'Working it out',
-  needs: (list: string[]) => `Still needed: ${list.join('; ')}.`,
-  answerNext: 'Answer it',
 };
 
 /**

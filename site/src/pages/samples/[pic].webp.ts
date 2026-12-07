@@ -8,6 +8,9 @@ import { pdfOf } from '../../doc/pdf';
 import { FAN, samples, type Sample } from '../../home/samples';
 import { BACK, picture, WIDTHS, type Which } from '../../home/pictures';
 
+/** A paper's page count, read from its PDF's page objects. */
+const pagesIn = (s: Sample) => (new TextDecoder('latin1').decode(pdfOf(s.doc, new Date())).match(/\/Type\s*\/Page\b(?!s)/g) ?? []).length;
+
 type Props = { s: Sample; which: Which; width: number } | { s: Sample; page: number };
 
 export const getStaticPaths = (() => {
@@ -16,7 +19,8 @@ export const getStaticPaths = (() => {
     ...Object.values(S).flatMap((s) =>
       (['first', ...(s.inside ? ['inside'] : [])] as Which[]).flatMap((which) =>
         WIDTHS.map((width) => ({ params: { pic: `${s.file}-${which}-${width}` }, props: { s, which, width } as Props })))),
-    ...FAN.flatMap((id) => BACK.pages.map((page) => ({ params: { pic: `${S[id].file}-p${page}-${BACK.width}` }, props: { s: S[id], page } as Props }))),
+    // Only the pages a paper has (MODE4b: the estimate's paper is five pages now).
+    ...FAN.flatMap((id) => { const n = pagesIn(S[id]); return BACK.pages.filter((page) => page <= n).map((page) => ({ params: { pic: `${S[id].file}-p${page}-${BACK.width}` }, props: { s: S[id], page } as Props })); }),
   ];
 }) satisfies GetStaticPaths;
 

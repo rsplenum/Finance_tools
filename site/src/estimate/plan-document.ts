@@ -1,8 +1,9 @@
 /**
  * The planning estimate as a document to download (A15), written three times (site/src/doc/): page 1 the facts, the
  * abstract of cost by section, the total in figures and words and the cost a sq ft, signed; Annex 1 every item under its
- * section with its quantity, rate and amount; for a new house, Annex 2 its stages for a construction loan (E5); then what
- * the estimate assumes, one line each. Annexes are numbered in order with no gap (D-DOC-09). Built from the page's state and preview only: every figure
+ * section, one line each with its quantity, rate and amount (MODE4b, UX-26.4: the specification and the brands are the
+ * bill of quantities'); for a new house, Annex 2 its stages for a construction loan (E5); then what the estimate assumes,
+ * one line each. Annexes are numbered in order with no gap (D-DOC-09). Built from the page's state and preview only: every figure
  * is the engine's, and none is computed here. The flags, the five-level strip, the change from the package and the sources stay on the page.
  */
 import type { Block, Cell, Chart, Doc, Figure, Table } from '../doc/doc';
@@ -39,13 +40,18 @@ export function planFileName(s: PlanState, p: PlanPreview, ext: string): string 
 }
 
 const dmy = (iso: string) => iso.split('-').reverse().join('-');
-/** Assumptions page 1 already shows: the city and the rates' date in the facts, the sections in the abstract. */
-const ON_PAGE_1 = ['City', 'Rates', 'Sections'];
+/** Assumptions said elsewhere: the city and the rates' date in the facts, the sections in the abstract, the bathrooms in the rooms. */
+const ON_PAGE_1 = ['City', 'Rates', 'Sections', 'Bathrooms'];
 const ok = onPaper;
-/** Whether the estimate's lines name a brand: only then the brand notice and the words on brands (D-BIZ-05). */
-const branded = (v: NonNullable<PlanPreview['view']>) => v.sections.some((x) => x.no > 0 && x.lines.some((l) => l.brands));
+/** Whether the estimate's lines name a brand: an item's own name, or the brand chosen for it; only then the brand notice (D-BIZ-05). */
+const branded = (v: NonNullable<PlanPreview['view']>) => v.sections.some((x) => x.no > 0 && (x.brands || x.lines.some((l) => l.brand)));
+/** A line of Annex 1 in one line (UX-26.4): its room, unless the whole home; the item; the brand chosen and a level not the estimate's, if any. */
+const itemText = (v: NonNullable<PlanPreview['view']>, l: NonNullable<PlanPreview['view']>['sections'][number]['lines'][number]) =>
+  `${l.no} ${/^Whole /.test(l.room) ? '' : `${l.room}: `}${l.item}${l.brand ? `, ${l.brand}` : ''}${l.level && l.level !== v.level ? ` (${l.level})` : ''}`;
+/** Whether the bill's lines name brands: it prints each item's brands "or equivalent", or the one chosen. */
+const billBranded = (v: NonNullable<PlanPreview['view']>) => v.sections.some((x) => x.no > 0 && x.lines.some((l) => l.brands));
 /** The brand notice (D-BIZ-03) where a line names a brand: in the body's type, never smaller or lighter than the brands. */
-const brandNotice = (v: NonNullable<PlanPreview['view']>, text = BRAND_NOTICE): Block[] => (branded(v) ? [{ kind: 'text', text }] : []);
+const brandNotice = (named: boolean, text = BRAND_NOTICE): Block[] => (named ? [{ kind: 'text', text }] : []);
 const cell = (text: string, value: number, kind: Figure['kind'] = 'amount'): Cell =>
   ({ text, figure: { value, kind, decimals: (text.split('.')[1] ?? '').length } });
 
@@ -61,7 +67,7 @@ export function planDoc(s: PlanState, p: PlanPreview, today: string): Doc | unde
     [['Property', ok(f.property) || 'Still needed']],
     [['Work', `${v.kind}, ${['Flat', 'House'].includes(v.home) ? v.home.toLowerCase() : v.home}, ${v.bhk}`], [v.areaName, v.area]],
     [['City', v.city], ['Level', v.level]],
-    [['Lender', ok(f.lender) || 'Not given'], ['Rates as of', v.ratesDate]],
+    [['Rates as of', v.ratesDate], ...(ok(f.lender) ? [['Lender', ok(f.lender)] as [string, string]] : [])],
   ];
   if (by) facts.push([['Prepared by', by]]);
 
@@ -79,27 +85,23 @@ export function planDoc(s: PlanState, p: PlanPreview, today: string): Doc | unde
   if (needs.length) blocks.push({ kind: 'box', title: `Provisional: ${needs.length} still needed`, items: needs });
   blocks.push({ kind: 'table', table: abstract });
   blocks.push({ kind: 'text', text: `In words: ${v.words}` });
-  blocks.push({ kind: 'figures', items: [
-    { label: 'Total estimated cost', value: `₹${v.total}` },
-    { label: 'Cost per sq ft', value: `₹${v.perSqft}`, note: `of ${v.perName.toLowerCase()}` },
-  ] });
+  blocks.push({ kind: 'text', text: `Cost per sq ft: ₹${v.perSqft} of ${v.perName.toLowerCase()}` });
   if (v.split) blocks.push({ kind: 'table', table: { columns: [{ label: 'Of the total' }, { label: 'Rupees' }], rows: v.split.map((x) => ({ cells: [{ text: x.label }, cell(x.amount, x.n)] })) } });
   // A new house: its stages for a construction loan are an annex of their own, so page 1 stays the signed abstract.
   if (v.stages) blocks.push({ kind: 'text', text: `The stages of construction, for ${v.loan === 'extension' ? 'an extension' : 'a construction'} loan's payments, are in Annex 2.` });
   blocks.push({ kind: 'signature', lines: [`For ${by || 'the engineer or architect who adopts this estimate'}`, '', 'Signature and seal', 'Name and registration number:', 'Date:', 'Place:'] });
 
   const detail: Table = {
-    columns: [{ label: 'Item' }, { label: 'Level' }, { label: 'Quantity' }, { label: 'Unit' }, { label: 'Rate' }, { label: 'Amount' }],
+    columns: [{ label: 'Item', wrap: 3 }, { label: 'Quantity' }, { label: 'Unit' }, { label: 'Rate' }, { label: 'Amount' }],
     rows: [
       ...sections.flatMap((x) => [
         { kind: 'head' as const, cells: [{ text: `${x.no}. ${x.name}` }] },
         ...x.lines.map((l) => ({ cells: [
-          { text: `${l.no} ${l.room}: ${l.item}. ${l.spec}${l.brands ? `. ${l.brands}` : ''}` },
-          { text: l.level || 'All' }, cell(l.qty, l.n.qty, 'quantity'), { text: l.unit }, cell(l.rate, l.n.rate), cell(l.amount, l.n.amount),
+          { text: itemText(v, l) }, cell(l.qty, l.n.qty, 'quantity'), { text: l.unit }, cell(l.rate, l.n.rate), cell(l.amount, l.n.amount),
         ] })),
-        { kind: 'total' as const, cells: [{ text: `Total of ${x.name.toLowerCase()}` }, { text: '' }, { text: '' }, { text: '' }, { text: '' }, cell(x.amount, x.n)] },
+        { kind: 'total' as const, cells: [{ text: `Total of ${x.name.toLowerCase()}` }, { text: '' }, { text: '' }, { text: '' }, cell(x.amount, x.n)] },
       ]),
-      { kind: 'ratio' as const, cells: [{ text: 'Total estimated cost' }, { text: '' }, { text: '' }, { text: '' }, { text: '' }, cell(v.total, v.n.total)] },
+      { kind: 'ratio' as const, cells: [{ text: 'Total estimated cost' }, { text: '' }, { text: '' }, { text: '' }, cell(v.total, v.n.total)] },
     ],
     size: 'small',
   };
@@ -118,7 +120,7 @@ export function planDoc(s: PlanState, p: PlanPreview, today: string): Doc | unde
     title: `${v.title}${owner ? `, ${owner}` : ''}`,
     header: `Planning estimate${owner ? ` · ${owner}` : ''}`,
     ...(needs.length ? { mark: 'Provisional' } : {}),
-    footer: `Made with ${SITE_NAME} on ${dmy(today)}: the rooms, quantities and rates worked out from the answers given, every figure worked out twice.`,
+    footer: `Made with ${SITE_NAME} on ${dmy(today)} from the answers given; every figure worked out twice.`,
     workbookNote: 'Each cell holds the exact figure worked out on the page, shown in whole rupees; there are no formulas.',
     ...(by || owner ? { author: by || owner } : {}),
     creator: SITE_NAME,
@@ -126,15 +128,15 @@ export function planDoc(s: PlanState, p: PlanPreview, today: string): Doc | unde
       { name: 'Estimate', blocks },
       { name: 'Detailed estimate', blocks: [
         { kind: 'title', text: 'Annex 1. Detailed estimate', small: true },
-        { kind: 'text', text: `In rupees; amounts rounded to the rupee, totals from the exact figures. Each rate includes fixing, wastage and the city’s labour.${branded(v) ? ' "Or equivalent" means any brand of the same level.' : ''}`, small: true },
-        ...brandNotice(v),
+        { kind: 'text', text: 'In rupees. Each rate includes fixing, wastage and the city’s labour; the specification of each item is in the bill of quantities.', small: true },
+        ...brandNotice(branded(v)),
         { kind: 'table', table: detail },
       ] },
-      ...(stages ? [{ name: 'Stages', blocks: [
+      // The short annexes run on under the one before, a page apart only when they do not fit (UX-26.4: a house's paper
+      // ran to seven pages, three of them a third full); each is still its own sheet in the Excel copy.
+      ...(stages ? [{ name: 'Stages', flow: true, blocks: [
         { kind: 'title' as const, text: 'Annex 2. Stages of construction', small: true },
-        { kind: 'text' as const, text: v.loan === 'extension'
-          ? 'For planning an extension loan\'s payments: the old terrace taken up first, from the estimate\'s own items; then the structure split by published shares of a house\'s cost, without the foundation (the frame and slabs alike for each new floor, the walls and plaster); the finishing and the overhead tank from the estimate\'s own items. Not a lender\'s own schedule.'
-          : 'For planning a construction loan\'s payments: the structure split by published shares of a house\'s cost (foundation and plinth, the frame and slabs alike for each floor, the walls and plaster); the finishing, the outside works and the water from the estimate\'s own items. Not a lender\'s own schedule.', small: true },
+        { kind: 'text' as const, text: 'For planning the loan’s payments; not a lender’s own schedule.', small: true },
         // The same picture as the page (O2): each stage's share and the share paid by its end, climbing to the whole.
         { kind: 'chart' as const, chart: <Chart>{
           title: 'How the money goes out, stage by stage', unit: 'Per cent of the total, this stage / paid by its end',
@@ -142,9 +144,8 @@ export function planDoc(s: PlanState, p: PlanPreview, today: string): Doc | unde
           rows: (v.stages ?? []).map((x) => ({ label: x.name, values: [x.part * 100, x.by * 100] as [number, number], texts: [x.share, x.upTo] as [string, string] })),
         } },
         { kind: 'table' as const, table: stages },
-        { kind: 'list' as const, items: (v.stages ?? []).map((x) => `${x.name}: ${x.what}.`), small: true },
       ] }] : []),
-      { name: 'Assumptions', blocks: [
+      { name: 'Assumptions', flow: true, blocks: [
         { kind: 'title', text: `Annex ${assumedNo}. What the estimate assumes`, small: true },
         { kind: 'pairs', pairs: v.assumed.filter((a) => !ON_PAGE_1.includes(a.what)).map((a): [string, string] => [a.what, a.what === 'Rooms' ? `${a.brief}. ${a.shown}` : a.shown]) },
       ] },
@@ -198,8 +199,8 @@ export function billDoc(s: PlanState, p: PlanPreview, today: string): Doc | unde
     parts: [{ name: 'Bill of quantities', blocks: [
       { kind: 'title', text: 'Bill of quantities', sub: `For quotations: ${v.title.toLowerCase()}, ${dmy(today)}.` },
       { kind: 'facts', lines: facts },
-      { kind: 'text', text: `Please quote a rate for supplying and fixing each item, with its wastage, and the amount for its quantity, and say whether your rates include GST. ${branded(v) ? 'Where brands are named, any make of the same quality will do: write the make you offer.' : 'Write the make you offer.'} Leave a line blank if you do not quote for it.` },
-      ...brandNotice(v, BRAND_NOTICE_SHORT),
+      { kind: 'text', text: `Please quote a rate for supplying and fixing each item, with its wastage, and the amount for its quantity, and say whether your rates include GST. ${billBranded(v) ? 'Where brands are named, any make of the same quality will do: write the make you offer.' : 'Write the make you offer.'} Leave a line blank if you do not quote for it.` },
+      ...brandNotice(billBranded(v), BRAND_NOTICE_SHORT),
       { kind: 'text', text: 'The quantities are planned from the floor area and the rooms, not measured on site: check them when you visit.', small: true },
       { kind: 'table', table: bill },
       { kind: 'signature', lines: ['Quoted by', '', 'Name of the contractor or firm:', 'GSTIN, if registered:', 'Signature and date:', 'Rates valid until:'] },
