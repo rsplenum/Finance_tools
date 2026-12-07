@@ -170,12 +170,13 @@ export function DscrWorked() {
   }, true);
   // A fix from the answer: one change, undone in one step.
   const change: Update = (f) => { remember(c); setC((x) => { const s = f(x.s); return { ...x, s, mine: withMine(x.mine, changedFacts(x.s, s)) }; }); setHeld(undefined); bump(); };
-  // A question's box: checked by the engine's own reading; a blank box never answers a question not yet answered.
-  const setFact = (id: FactId, t: string) => {
+  // A question's box: checked by the engine's own reading; a blank box never answers a question not yet answered, but
+  // "None" does, where none is an answer (`none`: interest, depreciation, EMIs).
+  const setFact = (id: FactId, t: string, none = false) => {
     const problem = t.trim() ? factProblem(id, t) ?? (id === 'interest' ? interestProblem(c, t) : undefined) : undefined;
     if (problem) { setBad((b) => ({ ...b, [id]: { t, problem } })); return; }
     setBad((b) => { const { [id]: _, ...rest } = b; return rest; });
-    if (!t.trim() && !c.mine.includes(id)) return;
+    if (!t.trim() && !none && !c.mine.includes(id)) return;
     write((x) => {
       // The profit in its parts is kept while the figure is their sum; one figure typed over them drops them.
       const kept = id !== 'profit' ? x.parts : x.parts && amountOf(profitParts(x.parts).text ?? '') === amountOf(t) ? x.parts : undefined;
@@ -371,7 +372,7 @@ export function DscrWorked() {
     return <div key={id} data-fact={id} class="mt-6">
       <TextField id={`fld-fd-${id}`} label={q.question} hint={hint} unit={q.unit} inputMode="decimal" value={value} tidy={q.unit === '₹' ? tidyAmount : undefined}
         said={bd?.problem ?? (value ? readBack(c, id, value) : mine && q.none ? N.ask.none : undefined)} invalid={!!bd} onCommit={(t) => setFact(id, t)} />
-      {q.none && !(mine && !value) && <button type="button" data-testid={`dscr-none-${id}`} class={`${QUIET} -ml-3`} onClick={() => setFact(id, '')}>{N.ask.none}</button>}
+      {q.none && !(mine && !value) && <button type="button" data-testid={`dscr-none-${id}`} class={`${QUIET} -ml-3`} onClick={() => setFact(id, '', true)}>{N.ask.none}</button>}
       {id === 'profit' && <ProfitParts key={`parts-${gen}`} given={c.parts} onUse={fromParts} />}
       {help(id)}
     </div>;
