@@ -989,18 +989,20 @@ if (touched('/dscr/')) {
 if (touched('/dscr/')) {
   const { ctx, page, v } = await open('/dscr/', { scheme: 'light' });
   await fromBlank(page);
-  await leave(page, '#fld-loanAmount', '12 L');
-  await leave(page, '#fld-ratePct', '12');
-  await leave(page, '#fld-disbursed', '2026-04');
-  await leave(page, '#fld-moratoriumMonths', '6');
-  await page.check('#fld-repayment-quarterly');
-  await leave(page, '#fld-tenure', '42');
-  await leave(page, '#fld-pbdit-2026-27', '5 L');
-  await leave(page, '#fld-pbdit-rate', '10');
+  // MODE4: who borrows and the latest audited year are questions now; a firm (its flat tax, as assumed before), new.
+  await answer(page, 'borrower', 'firm');
+  await answer(page, 'fy', 'new');
+  await answer(page, 'amount', '12 L');
+  await answer(page, 'rate', '12');
+  await answer(page, 'years', '3.5 6 paid');
+  await answer(page, 'repayment', 'quarterly 2026-04');
+  await answer(page, 'profit', '5 L');
+  await answer(page, 'growth', '10');
   await page.check('#fld-depreciation-same');
-  await leave(page, '#fld-depreciation-2026-27', '1.5 L');
+  await answer(page, 'depreciation', '1.5 L');
   await page.check('#fld-interestOther-same');
-  await leave(page, '#fld-interestOther-2026-27', '50,000');
+  await answer(page, 'interest', '50,000');
+  await answer(page, 'emis', '');
   // A loan with a holiday: what it buys and how it is drawn are stated assumptions (DSCR8c, D-POL-34, Rahul Q3 and Q5): two more.
   await expectFigures(page, v, 'dscr-status', '12', 'the quick path');
   await expectFigures(page, v, 'dscr-average', '1.16', 'the quick path');
@@ -1094,82 +1096,42 @@ if (touched('/dscr/')) {
 }
 
 // Who the borrower is, loans already running and the new asset (P1e), on the quick path (fictional case A′, worked by
-// hand in tests/dscr-page.test.ts). A proprietor pays no tax on these profits; then EMIs of 20,000 a month running on and
-// 15,000 a month to June 2027 (4,20,000, 2,85,000, 2,40,000, 2,40,000 a year) and the new asset's 3,60,000 a year from
-// October 2026 (1,80,000 in 2026-27). Cash 6,30,000 against 7,61,000 in 2026-27: 0.83; average 33,80,500 / 26,91,000 = 1.26.
+// hand in tests/dscr-page.test.ts). A proprietor pays no tax on these profits; then the new asset's 3,60,000 a year from
+// October 2026 (1,80,000 in 2026-27).
+// MODE4: the old board's "EMIs a month" row (20,000 a month running on and 15,000 a month to June 2027: 4,20,000,
+// 2,85,000, 2,40,000, 2,40,000 a year; cash 6,30,000 against 7,61,000 in 2026-27: 0.83; average 33,80,500 / 26,91,000 =
+// 1.26) went with the board: the loans running are asked on the form as loan cards (LoansAsk), so that part is retired.
 if (touched('/dscr/')) {
   const { ctx, page, v } = await open('/dscr/', { scheme: 'light' });
   await fromBlank(page);
-  await leave(page, '#fld-loanAmount', '12 L');
-  await leave(page, '#fld-ratePct', '12');
-  await leave(page, '#fld-disbursed', '2026-04');
-  await leave(page, '#fld-moratoriumMonths', '6');
-  await page.check('#fld-repayment-quarterly');
-  await leave(page, '#fld-tenure', '42');
-  await leave(page, '#fld-pbdit-2026-27', '5 L');
-  await leave(page, '#fld-pbdit-rate', '10');
+  await answer(page, 'borrower', 'proprietor');
+  await answer(page, 'fy', 'new');
+  await answer(page, 'amount', '12 L');
+  await answer(page, 'rate', '12');
+  await answer(page, 'years', '3.5 6 paid');
+  await answer(page, 'repayment', 'quarterly 2026-04');
+  await answer(page, 'profit', '5 L');
+  await answer(page, 'growth', '10');
   await page.check('#fld-depreciation-same');
-  await leave(page, '#fld-depreciation-2026-27', '1.5 L');
+  await answer(page, 'depreciation', '1.5 L');
   await page.check('#fld-interestOther-same');
-  await leave(page, '#fld-interestOther-2026-27', '50,000');
-  await page.check('#fld-borrowerType-proprietor');
+  await answer(page, 'interest', '50,000');
+  await answer(page, 'emis', '');
   await expectFigures(page, v, 'tax-by', '5% 30% 4% 12,00,000', "a proprietor's tax");
   await expectFigures(page, v, 'tax-2026-27', '0', "a proprietor's tax");
   await expectFigures(page, v, 'dscr-average', '1.41', "a proprietor's tax");
   await expectText(page, v, 'assumed-proprietorTax', /^Tax for a proprietor ?The new tax regime’s slab rates, the business the only income ?\S.*\. ?(Change.*)?$/, "a proprietor's tax, with its reason");
-  await page.check('#fld-otherLoansInterest-emi');
-  await expectText(page, v, 'emis-ask', 'All EMIs a month, business and personal (home, car, personal loans).', "a proprietor's EMIs");
-  await leave(page, '#fld-emi-1', '20000');
-  await page.getByTestId('add-loan').click();
-  await leave(page, '#fld-emi-2', '15,000');
-  await leave(page, '#fld-emiLast-2', '2027-06');
-  // The EMIs by year as a picture (Rahul, 21-11-2026, point 5): each column says its figure and year.
-  const emiYears = await page.getByTestId('readback-existingEmis').locator('li').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')).join('; '));
-  if (emiYears.replace(/[₹\s]/g, '') !== '4,20,000in2026-27;2,85,000in2027-28;2,40,000in2028-29;2,40,000in2029-30') v(`EMIs a month: the years read ${emiYears}`);
-  await expectFigures(page, v, 'emis-2027-28', '2,85,000', 'EMIs a month in the statement');
-  await expectFigures(page, v, 'service-2026-27', '7,61,000', 'EMIs a month in the statement');
   await page.check('#fld-assetIncome-from');
   await leave(page, '#fld-assetIncome-yearly', '3.6 L');
   await leave(page, '#fld-assetIncome-start', '2026-10');
   await expectFigures(page, v, 'asset-2026-27', '1,80,000', 'the new asset from October 2026');
-  await expectFigures(page, v, 'dscr-2026-27', '0.83', 'the new asset from October 2026');
-  await expectFigures(page, v, 'dscr-average', '1.26', 'the new asset from October 2026');
   for (const id of ['assumed-asset', 'assumed-otherLoans', 'assumed-tax']) if (await page.getByTestId(id).count()) v(`${id} is still listed after it was answered`);
-  await layout(page, v, 'borrower, EMIs and the new asset, 390 px');
+  await layout(page, v, 'borrower, no running loans and the new asset, 390 px');
   await ctx.close();
 }
 
-// Own yearly figures (tests/dscr.test.ts, "which years count"): the loan amount is not asked, and the year with no
-// instalment is not counted.
-if (touched('/dscr/')) {
-  const { ctx, page, v } = await open('/dscr/', { scheme: 'light' });
-  await fromBlank(page);
-  await page.check('#fld-source-own');
-  await page.check('#fld-method-common');
-  await page.locator('#fld-firstYear').waitFor({ state: 'attached', timeout: 3000 }).catch(() => v('own figures: the years are not asked'));
-  if (await page.locator('#fld-loanAmount').count()) v('own figures: the loan amount is asked though it does not change the answer');
-  await leave(page, '#fld-firstYear', '2026-27');
-  await leave(page, '#fld-yearCount', '3');
-  await expectFigures(page, v, 'years-read', '2026-27 2028-29', 'own figures');
-  const fys = ['2026-27', '2027-28', '2028-29'];
-  const own = { pat: ['60000', '80000', '100000'], depreciation: ['40000', '40000', '40000'], interestTL: ['50000', '40000', '20000'], principalTL: ['0', '100000', '100000'] };
-  for (const [k, xs] of Object.entries(own)) for (const [i, fy] of fys.entries()) await leave(page, `#fld-${k}-${fy}`, xs[i]);
-  await expectValue(page, v, '#fld-principalTL-2026-27', '0', 'a typed 0 stays');
-  // Own figures take none of the assumptions about the figures; the method and the target still hold.
-  await expectFigures(page, v, 'todo-count', '1', 'own figures before None');
-  await page.check('#fld-nonCash-none');
-  await leave(page, '#fld-targetAverage', '1.5');
-  await expectFigures(page, v, 'dscr-status', '2', 'own figures');
-  await expectFigures(page, v, 'dscr-average', '1.23', 'own figures');
-  await expectFigures(page, v, 'dscr-lowest', '1.14', 'own figures');
-  await expectFigures(page, v, 'dscr-not-counted', '2026-27', 'own figures');
-  await expectFigures(page, v, page.locator('[data-testid="test-minimum"] th'), '2027-28', 'own figures, the lowest year named');
-  // No loan amount is asked with own figures, so a miss reads "cannot carry this loan", never "can carry X of Y".
-  const ownState = await page.getByTestId('reading').getAttribute('data-state');
-  if (ownState !== 'cannot') v(`own figures: the reading does not say it falls short (${ownState})`);
-  await layout(page, v, 'own figures filled');
-  await ctx.close();
-}
+// MODE4: own yearly figures (the old first question's "figures of my own", tests/dscr.test.ts "which years count") went
+// with the Start screen; the form always works from a plan (model.ts: source is only 'plan'), so that check is retired.
 
 // The DSCR (NEW1b, Rahul's review of 12-11-2026) on a 375 × 667 phone in November 2026, the month of
 // tests/dscr-worked.test.ts. It opens on what DSCR is and Start, with no field and no example (EMPTY1). Then the questions, one a screen with one field each (D-UX-10: at
