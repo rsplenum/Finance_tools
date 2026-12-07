@@ -101,7 +101,7 @@ export function EligibilityTool() {
   // company's director, their own income from it (SUBS2b), never the firm's or the company's profit.
   const cf = useClientFor<S>('eligibility', own, setOwn,
     () => import('../clients/map-eligibility').then((m) => Object.assign((cl: Client, x: S, who?: string) => ({ ...x, I: m.toEligibility(cl, x.I, who) }),
-      { gave: (cl: Client, x: S, who?: string) => m.gaveWay(cl, x.I, who) })), blank);
+      { gave: (cl: Client, x: S, who?: string) => m.gaveWay(cl, x.I, who) })), blank, undefined, held);
   const today = useMemo(() => todayIso(), []);
 
   const input = useMemo(() => ({ ...s.I, today: s.I.today ?? today }) as EligInput, [s.I, today]);

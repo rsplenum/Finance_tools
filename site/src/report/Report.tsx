@@ -271,7 +271,7 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
   const held = useHeld(), keptReport = held.value<ReportState>('report');
   useKept('report', own, setOwn, BLANK, (x) => canon(withoutPencil(x)), held);
   // For a client (SUBS2): the name, trade, place and who runs it, from the card, over the borrower's own case.
-  const cf = useClientFor<ReportState>('report', own, setOwn, () => import('../clients/map-report').then((m) => m.toReport), () => BLANK);
+  const cf = useClientFor<ReportState>('report', own, setOwn, () => import('../clients/map-report').then((m) => m.toReport), () => BLANK, undefined, held);
   // Opens the step a box is in before the focus goes to it (set once the steps are drawn, below).
   const into = useRef<(el: Element) => void>(() => {});
   // A box only Professional shows: Professional on, then the box, once it is drawn.

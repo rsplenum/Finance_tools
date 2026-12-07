@@ -74,7 +74,7 @@ export function ProjectionsPage() {
   const p = useMemo(() => preview(s), [s]);
   const c = useStart('proj', s, setS, blank);
   // For a client (SUBS2): its name, who runs it and its last two years' books from the card; the books typed here go back on a tap.
-  const cf = useClientFor<ProjState>('projections', s, setS, () => import('../clients/map-projections').then((m) => m.toProjections), blank, booksOfProjections);
+  const cf = useClientFor<ProjState>('projections', s, setS, () => import('../clients/map-projections').then((m) => m.toProjections), blank, booksOfProjections, held);
   const [brought, setBrought] = useState(false);
   const [reading, setReading] = useState(false);
   // The CMA typed in this tab: its latest audited years come over on a tap, never by themselves (smooth-flow 1). Read after

@@ -88,7 +88,7 @@ export function CmaPage() {
   useKept('cma-way', way, setWay, '', undefined, held);
   const [pro, setProWay] = useProWay('cma');
   // For a client (SUBS2): its name, its tax and its audited years from the card, under the same Undo; the books typed here go back on a tap.
-  const cf = useClientFor<CmaState>('cma', s, setS, () => import('../clients/map-cma').then((m) => m.toCma), blank, booksOfCma);
+  const cf = useClientFor<CmaState>('cma', s, setS, () => import('../clients/map-cma').then((m) => m.toCma), blank, booksOfCma, held);
   const update = (f: (s: CmaState) => CmaState) => setS(f);
   // The years ahead follow the books: refilled whenever a figure they rest on moves, never over a figure typed. The write
   // is worked again from the state as it lands, so a figure typed between this render and the write is kept (ink wins).

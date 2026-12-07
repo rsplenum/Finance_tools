@@ -20,7 +20,7 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { ReportRecord } from '../../../engine/report-record';
 import { BAND_BUTTON, Band } from '../LoadExample';
-import { BUTTON, INPUT, LINK_BUTTON, keepYears } from '../fields';
+import { BUTTON, INPUT, LINK_BUTTON, keepYears, type Held } from '../fields';
 import { READY } from '../site';
 import { over } from '../worked/kept';
 import { Sheet } from '../worked/Sheet';
@@ -95,7 +95,7 @@ export interface ClientFor {
  * laid over it, so answers kept before a tool grew a field still open. `books` reads the tool's books, on the tools that hold them.
  */
 export function useClientFor<S>(tool: ToolId, s: S, set: (f: (p: S) => S) => void, load: () => Promise<Lay<S>>, blank: () => S,
-  books?: (s: S) => Record<string, YearBooks>): ClientFor {
+  books?: (s: S) => Record<string, YearBooks>, held?: Held): ClientFor {
   const [clients, setClients] = useState<ClientRecord[]>();
   const [client, setClient] = useState<ClientRecord>();
   const [who, setWho] = useState<string>();
@@ -161,6 +161,8 @@ export function useClientFor<S>(tool: ToolId, s: S, set: (f: (p: S) => S) => voi
   }), []);
   useEffect(() => { setActive(tool, client ? act : undefined); }, [client]);
   useEffect(() => () => { clearTimeout(timer.current); setActive(tool); }, []);
+  // Answers brought back by Carry on (MODE2) are the answers as opened, not a change to keep in the client's project.
+  useEffect(() => { if (held?.went) base.current = sNow.current; }, [held?.went]);
   // A changed answer is kept in the project a moment later; the answers as opened or filled are not a change.
   useEffect(() => {
     const sl = slot.current;
@@ -177,6 +179,7 @@ export function useClientFor<S>(tool: ToolId, s: S, set: (f: (p: S) => S) => voi
     let map: Lay<S>;
     try { map = await load(); } catch { hold(was); setFailed(true); return; }
     setFailed(false);
+    held?.go(); // a draft waiting on its card comes back first, so the client lays over it and Undo gives it back (MODE2)
     set((p) => {
       const from = fresh || (was && (was.client.id !== r.id || was.who !== who)) ? blank() : p, n = map(r.body, from, who);
       before.current = { s: p, client: was?.client, slot: was, gave: map.gave?.(r.body, from, who) }; base.current = n; return n;
@@ -192,6 +195,7 @@ export function useClientFor<S>(tool: ToolId, s: S, set: (f: (p: S) => S) => voi
     const papers = v ? await listPapers(p.id).catch(() => []) : [], paper = papers.find((x) => x.body.v === v);
     const was = slot.current;
     keepNow();
+    held?.go(); // as in fill: the waiting draft is what Undo gives back, never dropped unseen
     const sl: Slot = { client: r, who: p.body.who, p, record: p.body.record };
     hold(sl);
     setOpened(true); if (paper) setAt(v);

@@ -668,13 +668,16 @@ export interface Held {
   has: (key: string) => boolean;
   /** A first answer typed is starting fresh: its own draft is written over, the others removed, and the card goes. */
   release: (key: string) => void;
-  /** Carry on: every waiting draft into the page. */
+  /** Carry on: every waiting draft into the page; none waiting, nothing. */
   go: () => void;
+  /** How many times Carry on brought answers back: a client's project takes the carried answers as opened, not as a change. */
+  went: number;
   /** Start fresh: every waiting draft removed from the device. */
   fresh: () => void;
 }
 export function useHeld(): Held {
   const [w, setW] = useState<Record<string, Waiting>>({});
+  const [went, setWent] = useState(0);
   const ref = useRef(w); ref.current = w;
   const put = (x: Record<string, Waiting>) => { ref.current = x; setW(x); };
   return {
@@ -683,7 +686,8 @@ export function useHeld(): Held {
     add: (key, v, go, drop) => put({ ...ref.current, [key]: { v, go, drop } }),
     has: (key) => key in ref.current,
     release: (key) => { const { [key]: _, ...rest } = ref.current; put({}); Object.values(rest).forEach((x) => x.drop()); },
-    go: () => { const all = Object.values(ref.current); put({}); all.forEach((x) => x.go()); },
+    go: () => { const all = Object.values(ref.current); if (!all.length) return; put({}); setWent((n) => n + 1); all.forEach((x) => x.go()); },
+    went,
     fresh: () => { const all = Object.values(ref.current); put({}); all.forEach((x) => x.drop()); },
   };
 }
