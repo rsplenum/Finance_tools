@@ -9,7 +9,7 @@ import { SITE_NAME } from '../site';
 import { lakhCrore, rs } from '../../../engine/util';
 import { ELIG_DATA, WAYS, WAY_RULES, loanRule, questions, wayRows, type EligInput, type Eligibility, type Way } from '../../../engine/eligibility';
 import { D, applicantsOf, shown, stepName } from './ask';
-import { bulletNotes, repayPlan, MISSING, NO_INCOME_LINE, NOTHING_LINE, PER, WAY_HOW, booksYear, interestWords, WAY_NAME, lineWhy, noRoomLine, noTenureLine, pct, span, whose, working, endsLine, tierWhere, costLine, emiWords, mapLine, rowName } from './words';
+import { AIM_WORDS, vsEmiWords, bulletNotes, repayPlan, MISSING, NO_INCOME_LINE, NOTHING_LINE, PER, WAY_HOW, booksYear, interestWords, WAY_NAME, lineWhy, noRoomLine, noTenureLine, pct, span, whose, working, endsLine, tierWhere, costLine, emiWords, mapLine, rowName } from './words';
 
 /** The fact each way asks, from the data. */
 const ASKS = Object.fromEntries(WAY_RULES.map((w) => [w.id, w.asks ?? undefined])) as Partial<Record<string, keyof EligInput>>;
@@ -29,6 +29,22 @@ function tierTable(w: Way, e: Eligibility, applicants: number): Block {
     p.amount === undefined ? { text: p.pay } : { text: p.pay, figure: { value: p.amount, kind: 'amount' as const, decimals: 0 } },
     { text: p.note }] as Cell[] }));
   return { kind: 'table', table: { columns: [{ label: '' }, { label: 'Months' }, { label: 'Pays', wrap: 26 }, { label: 'What it is', wrap: 48 }], rows } };
+}
+
+/** The loan wanted in the tiers (UX-22.10, the schedule's presets): a column for each aim, a row for each tier's EMI against
+ * its room, then the first EMI, the interest and that interest against one EMI's. */
+function wantedTiers(e: Eligibility): Block[] {
+  const w = e.wanted, ids = (['firstLow', 'leastInterest'] as const).filter((id) => w?.aims?.[id]);
+  if (!w?.fits || !ids.length) return [];
+  const x = ids.map((id) => w.aims![id]!), n = x[0].tiers.length;
+  const rows = [
+    ...Array.from({ length: n }, (_, k) => ({ cells: [{ text: `Months ${x[0].tiers[k].from} to ${x[0].tiers[k].to}, room ${rs(x[0].tiers[k].room)}` }, ...x.map((y) => money(y.tiers[k].emi))] as Cell[] })),
+    { cells: [{ text: 'Interest in all' }, ...x.map((y) => money(y.interest))] as Cell[] },
+    { cells: [{ text: 'Against one EMI' }, ...x.map((y) => ({ text: vsEmiWords(y.vsEmi, w.months) }))] as Cell[] },
+  ];
+  return [{ kind: 'heading', text: `The ${rs(w.amount)} wanted, in tiers` },
+    { kind: 'table', table: { columns: [{ label: 'Tier', wrap: 34 }, ...ids.map((id) => ({ label: AIM_WORDS[id].label, wrap: 26 }))], rows } },
+    { kind: 'text', small: true, text: `${ids.map((id) => `${AIM_WORDS[id].label}: ${AIM_WORDS[id].hint.toLowerCase()}`).join('. ')}. Each tier’s EMI within its room.` }];
 }
 
 /** The limits on the loan, each a row, the one that holds it named: what the income carries, what the property allows, what is wanted. */
@@ -94,6 +110,7 @@ export function eligibilityDoc(i: EligInput, e: Eligibility, today: string): Doc
     ...(e.wanted ? [{ kind: 'text' as const, text: e.wanted.fits
       ? `The loan wanted, ${rs(e.wanted.amount)}, fits inside the ${rs(main!.largest)} the income carries${main!.id === 'tiered' ? ', repaid in tiers' : ''}.`
       : `The loan wanted, ${rs(e.wanted.amount)}, needs an EMI of ${rs(e.wanted.emi)} over ${span(e.wanted.months - e.hold)}: a lender would need to count ${rs(e.wanted.incomeNeeded)} of income a month, ${rs(e.wanted.more)} more than the ${rs(e.wanted.income)} counted in the month with the least to spare.` }] : []),
+    ...wantedTiers(e),
   ] };
   const income: Part = { name: 'Income', flow: true, blocks: [
     { kind: 'heading', text: 'The income, and how much of each a lender counts' },

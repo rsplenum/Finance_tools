@@ -175,6 +175,23 @@ describe('ELIG1 eligibility, on ELIG2’s facts', () => {
     expect(e.main).toBe('tiered');
   });
 
+  it('F4: the loan wanted in the tiers, the schedule\'s presets (UX-22.10)', () => {
+    // Hand-worked (node, closed form at 8.5%, v = 1/(1 + r)): the later tiers at their room, 60,000 × a(84) × v^132 +
+    // 40,000 × a(84) × v^216 + 20,000 × a(60) × v^300, leave 80,00,000 for tier 1's 132 instalments: 68,254.42, up to the
+    // rupee 68,255; 30,00,000 leaves 9,822.46, so 9,823. The least interest holds tier 1 at its room (83,333) and shares the
+    // rest 3 : 2 : 1 by the rooms: k = 0.402514, so 24,151, 16,101 and 8,051 up to the rupee.
+    const e = checkedEligibility({ ...F4, wanted: 8000000 });
+    expect(e.check.notes).toEqual([]);
+    const a = e.wanted!.aims!;
+    expect(a.firstLow!.tiers.map((t) => [t.from, t.to, t.emi, t.room])).toEqual([[1, 132, 68255, 83333], [133, 216, 60000, 60000], [217, 300, 40000, 40000], [301, 360, 20000, 20000]]);
+    expect(a.leastInterest!.tiers.map((t) => t.emi)).toEqual([83333, 24151, 16101, 8051]);
+    expect(a.leastInterest!.interest).toBeLessThan(a.firstLow!.interest);
+    expect(a.firstLow!.vsEmi).toBe(a.firstLow!.interest - e.wanted!.interest);
+    expect(checkedEligibility({ ...F4, wanted: 3000000 }).wanted!.aims!.firstLow!.first).toBe(9823);
+    // Over the tiers' loan, or with a lump sum planned, no presets.
+    expect(checkedEligibility({ ...F4, wanted: 9300000 }).wanted!.aims).toBeUndefined();
+  });
+
   it('S1: rent less its municipal taxes, future rent at 60% of 4% only while living in a home they own', () => {
     const e = checkedEligibility(S1);
     expect(e.check.notes).toEqual([]);
@@ -515,7 +532,9 @@ describe('ELIG1 paper', async () => {
       ...e.lines.flatMap((l) => [l.amount, l.monthly, l.counted, l.itr?.share, l.profit?.tax, l.profit?.prior?.tax, ...(l.pension ? [l.pension.pay, l.pension.gross, l.pension.commuted, l.pension.lump, l.pension.paid, l.pension.tax, l.pension.net, l.pension.restored?.net] : []), ...(l.rent ? [l.rent.year, l.rent.taxes, l.rent.value, l.rent.taxable, l.rent.tax, l.rent.total, l.rent.totalTax] : [])]), ...e.stretches.flatMap((x) => [x.income, x.keep, x.running, x.room]),
       ...(e.counts ?? []).flatMap((c) => [c.largest, c.interest, c.first, c.last, c.more]),
       ...wayRows(e).flatMap((r) => [r.repaid, ...(r.vs ? [Math.abs(r.vs.loan), Math.abs(r.vs.interest)] : [])]),
-      ...(e.split ? Object.values(e.split) : []), ...(e.wanted ? [e.wanted.amount, e.wanted.emi, e.wanted.need, e.wanted.incomeNeeded, e.wanted.more, e.wanted.income, e.wanted.running] : []),
+      ...(e.split ? Object.values(e.split) : []), ...(e.wanted ? [e.wanted.amount, e.wanted.emi, e.wanted.need, e.wanted.incomeNeeded, e.wanted.more, e.wanted.income, e.wanted.running, e.wanted.interest] : []),
+      // UX-22.10: the loan wanted in the tiers, each aim's EMIs, rooms, interest and its difference from one EMI's.
+      ...Object.values(e.wanted?.aims ?? {}).flatMap((x) => [x!.first, x!.interest, Math.abs(x!.vsEmi), ...x!.tiers.flatMap((t) => [t.emi, t.room])]),
       ...[...Object.values(e.ways), ...Object.values(e.byCount ?? {})].flatMap((w) => [w!.largest, w!.worth, w!.first, w!.last, w!.room, w!.interest, w!.atPossession, w!.paidCap, ...(w!.retire ? [w!.retire.balance, w!.retire.prepaid, w!.retire.before, w!.retire.after, w!.retire.fromBenefits, w!.retire.lump] : []), ...w!.tiers.flatMap((t) => [t.room, t.value, t.first, t.last]),
         // EL-15: the plan reads each month's payment off the way's own schedule, and each lump sum with the EMI around it.
         ...w!.schedule.rows.map((r) => r.paid), ...(w!.bullets ?? []).flatMap((b) => [b.amount, b.before, b.after])])];

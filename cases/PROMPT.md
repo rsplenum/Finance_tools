@@ -344,6 +344,10 @@ interface Plan {
   /** A level kind's lump paid on top of the tenure's last instalment (a bullet at the loan's end, ELIG7): the level is
    * worked with it, as a balloon's is. */
   endLump?: number;
+  /** The lump sums are planned from the first instalment (ELIG12, the eligibility's bullets): a level kind's level is worked
+   * with the prepayments still to come (those that keep the end), so the instalment is the same before a lump sum and after
+   * it; absent, a prepayment is a surprise, the instalment worked again only once it is paid (the schedule page's way). */
+  planned?: boolean;
   /** The most tiers a tiered plan may have, when a caller splits a tier (a bullet inside one, ELIG7); else `tiersMost`. */
   tiersMost?: number;
   runs?: Run[];

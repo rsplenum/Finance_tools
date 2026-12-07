@@ -200,8 +200,10 @@ describe('bullets for every applicant, at any month or with the last EMI (ELIG7)
     const plain = eligibility({ ...i, anyBullets: false });
     const w = e.ways.emi!, p = plain.ways.emi!;
     expect(w.largest).toBeGreaterThanOrEqual(p.largest);
-    // Only one EMI and the tiers go with lump sums.
-    expect(Object.keys(e.ways).every((id) => ['emi', 'tiered', 'ends'].includes(id))).toBe(true);
+    // Every way goes with lump sums (ELIG12), and none of the plain ways carries less for them.
+    for (const id of ['emi', 'principal', 'step', 'down', 'balloon', 'bullet'] as const) {
+      if (plain.ways[id]) expect(e.ways[id]?.largest).toBeGreaterThanOrEqual(plain.ways[id]!.largest);
+    }
   });
 
   it('a lump sum with the last EMI: the schedule ends at nil, the last EMI less the sum paid with it', () => {
@@ -237,5 +239,68 @@ describe('bullets for every applicant, at any month or with the last EMI (ELIG7)
     expect(ids({ anyBullets: true })).toEqual(['anyBullets', 'bulletAmount0?', 'bulletAt0?']);
     expect(ids({ anyBullets: true, bullets: [{ amount: 1, at: 'month' }, { amount: 2, at: 'end' }] })).toEqual(['anyBullets', 'bulletAmount0', 'bulletAt0', 'bulletMonth0?', 'bulletAmount1', 'bulletAt1']);
     expect(eligibility(mk({ applicants: [sal('1985-03-10', 150000)], anyBullets: true, bullets: [{ amount: 1500000 }] })).missing).toContain('bullets');
+  });
+});
+
+describe('lump sums in every way of repaying (ELIG12, UX-22.9)', () => {
+  // By hand, a second way (a short script apart from the engine, 07-12-2026). Born 10-03-1975, a salary of ₹1,50,000, retiring
+  // at 60: month 1 is January 2027, the last salary month March 2035, month 99. ₹18 lakh a year is over ₹15 lakh, so 50,000 is
+  // kept: room 1,00,000. r = 8.5%/12; v^99 = 0.488296 (25,00,000 × v^99 = 12,42,981), v^66 = 0.627600 (15,00,000 × v^66 = 9,41,400).
+  const one = (bullets: EligInput['bullets'], more: Partial<EligInput> = {}) => mk({ applicants: [sal('1975-03-10', 150000)], anyBullets: true, bullets, stepPct: 5, downPct: 3, ...more });
+  const agree = (i: EligInput) => { const e = eligibility(i); expect(checkEligibility(i, e).notes).toEqual([]); return e; };
+
+  it('step-up 5%: ₹25 lakh with the last EMI lifts ₹83,38,000 to ₹95,81,000; ₹15 lakh in June 2032 to ₹92,79,000', () => {
+    // The room grows with the step (the income does), so the first EMI is the least: 1,00,000. Σ 1.05^⌊(k−1)/12⌋ v^k over 99
+    // months = 83.382640: 83,38,264 alone; + 12,42,981 = 95,81,245; + 9,41,400 = 92,79,664: to the thousand below.
+    const end = agree(one([{ amount: 2500000, at: 'end' }])), mid = agree(one([{ amount: 1500000, at: '2032-06' }]));
+    expect([eligibility({ ...one([]), anyBullets: false }).ways.step!.largest, end.ways.step!.largest, mid.ways.step!.largest]).toEqual([8338000, 9581000, 9279000]);
+    // The level is planned with the lump sum from the first EMI: the EMI the same before it and after it.
+    const b = mid.ways.step!.bullets![0];
+    expect([b.month, b.before, b.after]).toEqual([66, mid.ways.step!.schedule.rows[65].paid, mid.ways.step!.schedule.rows[66].paid]);
+    expect(Math.abs(b.after! - b.before)).toBeLessThanOrEqual(Math.ceil(b.before * 0.05) + 2);
+  });
+
+  it('step-down 3%: ₹25 lakh with the last EMI gives ₹77,05,000', () => {
+    // Σ 0.97^⌊(k−1)/12⌋ v^k = 64.628597; 1,00,000 × 64.628597 + 12,42,981 = 77,05,840.
+    expect(agree(one([{ amount: 2500000, at: 'end' }])).ways.down!.largest).toBe(7705000);
+  });
+
+  it('equal principal: ₹25 lakh with the last EMI lifts ₹58,19,000 to ₹72,88,000; one in the middle adds nothing', () => {
+    // The first instalment is the largest: (L − E)/n + L r ≤ 1,00,000, so L = (n × 1,00,000 + E) ÷ (1 + n r), n = 99,
+    // 1 + n r = 1.701250: 99,00,000 ÷ 1.70125 = 58,19,250; (99,00,000 + 25,00,000) ÷ 1.70125 = 72,88,758. A sum in the
+    // middle lowers only the instalments after it, never the first.
+    const end = agree(one([{ amount: 2500000, at: 'end' }])), mid = agree(one([{ amount: 1500000, at: '2032-06' }]));
+    expect([end.ways.principal!.largest, mid.ways.principal!.largest]).toEqual([7288000, 5819000]);
+    expect(end.ways.principal!.schedule.rows.at(-1)!.closing).toBeCloseTo(0, 0);
+  });
+
+  it('a balloon of 20%: ₹3 lakh with the last EMI lifts a car loan of ₹17,03,000 to ₹18,90,000', () => {
+    // A salary of ₹40,000: 60% counts, room 24,000; 84 months at 8.5%: a(84) = 63.145324, v^84 = 0.552721.
+    // L = (24,000 × 63.145324 + 3,00,000 × 0.552721) ÷ (1 − 0.2 × 0.552721) = 18,90,261; without, 17,03,836.
+    const i = mk({ loan: 'vehicle', asset: { value: 3000000, marginPct: 20 }, applicants: [sal('1985-03-10', 40000)], anyBullets: true, bullets: [{ amount: 300000, at: 'end' }], balloonPct: 20 });
+    const e = agree(i), w = e.ways.balloon!;
+    expect([eligibility({ ...i, anyBullets: false }).ways.balloon!.largest, w.largest, w.balloon]).toEqual([1703000, 1890000, 378000]);
+    // The last month: the EMI from the income, the balloon from the sale, the ₹3 lakh from the borrower's sum.
+    expect(w.bullets![0].before).toBe(w.schedule.rows.at(-1)!.paid - 300000 - 378000);
+  });
+
+  it('interest only: ₹20 lakh in June 2031 and ₹10 lakh at the end lift ₹50 lakh to ₹80 lakh', () => {
+    // A mortgage loan, a salary of ₹2,00,000: room 1,50,000; ₹50 lakh at the end. The loan is the sums repaid: 50 + 20 + 10
+    // lakh = 80 lakh; its interest 80,00,000 × 8.5%/12 = 56,667, inside the room; after June 2031, 60,00,000 × r = 42,500.
+    const i = mk({ loan: 'mortgage', applicants: [sal('1980-03-10', 200000)], anyBullets: true, bullets: [{ amount: 2000000, at: '2031-06' }, { amount: 1000000, at: 'end' }], lump: 5000000 });
+    const w = agree(i).ways.bullet!;
+    expect([w.largest, w.first, w.lump, w.schedule.rows[54].paid]).toEqual([8000000, 56667, 5000000, 42500]);
+  });
+
+  it('part repaid at retirement: ₹40 lakh then lifts Rahul’s case, interest added, to ₹1,60,36,000', () => {
+    // Rahul's case above, interest added till possession: EMI₁ = 1,12,600 over months 13 to 101 (Σ v^k = 61.832226 at 8%),
+    // EMI₂ = 83,425 over the 120 months after; half the balance at retirement from the benefits: B = 83,425 × 82.421481 ÷ 0.5
+    // = 1,37,52,024. The ₹40 lakh comes off before the share: 1,12,600 × 61.832226 + 0.511147 × (1,37,52,024 + 40,00,000)
+    // = 1,60,36,196; the share then half the balance left, 1,37,51,640 → 68,75,820.
+    const e = agree(rahul('added')), w = e.ways.retire!;
+    expect([e.main, w.largest, w.retire!.prepaid, w.bullets![0].amount]).toEqual(['retire', 16036000, 6875820, 4000000]);
+    // With the benefits given, the lump sum at retirement and the share are held within them together (errs low): ₹50 lakh
+    // leaves ₹10 lakh for the share, and the way adds nothing over the tiers.
+    expect(agree(rahul('added', { benefits: 5000000 })).ways.retire).toBeUndefined();
   });
 });

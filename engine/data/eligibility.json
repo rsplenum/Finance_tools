@@ -186,10 +186,10 @@
     "sure": "illustrative",
     "what": "Bullet repayments (ELIG7): one or more lump sums on top of the EMIs, each at retirement, with the last EMI or in a month; the EMI is worked again on the balance after each",
     "why": "A bullet repays part of the loan in its month, so the loan can be larger by what the bullet is worth at the loan's start; the EMI after it is reset on the balance left for the months left",
-    "ways": ["emi", "tiered", "ends"],
-    "waysWhy": "With bullets the loan is repaid by one EMI or in tiers; the other ways change the EMI by their own rule, and are offered without bullets",
-    "source": "Rahul, 01-12-2026 (verbatim, ELIG7): \"an option for bullet repayment as a general option that can be used in every repayment ... one or more bullet repayment either in any month during the tenure or at the end of the tenure and then we can reset the emi after that for outstanding balance for the remaining tenure. User can opt for bullet repayment.\"; 03-12-2026: \"Add feature for bullet repayment for all category of applicants\". The ways it goes with are this build's choice",
-    "date": "2026-12-03"
+    "ways": ["emi", "tiered", "ends", "retire", "principal", "step", "down", "balloon", "bullet"],
+    "waysWhy": "Every way takes bullets (ELIG12): a level (one EMI, a tier, a step-up or step-down, the EMI before a balloon, the EMI after retirement) is the same before each lump sum and after it, as the loan was sized on it; equal principal and interest only share the principal left again over the months left",
+    "source": "Rahul, 01-12-2026 (verbatim, ELIG7): \"an option for bullet repayment as a general option that can be used in every repayment ... one or more bullet repayment either in any month during the tenure or at the end of the tenure and then we can reset the emi after that for outstanding balance for the remaining tenure. User can opt for bullet repayment.\"; 03-12-2026: \"Add feature for bullet repayment for all category of applicants\". The ways it goes with are this build's choice; 06-12-2026 (UX-22.9): \"yes, offer bullets in the eligibility tool too\", for every way of repaying (ELIG12)",
+    "date": "2026-12-07"
   },
   "tiers": {
     "what": "Repaying in tiers by the applicants' exit ages: each tier's EMI is what the income it counts leaves after the take-home and the running EMIs",

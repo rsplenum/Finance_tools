@@ -100,6 +100,10 @@ export interface Plan {
   /** A level kind's lump paid on top of the tenure's last instalment (a bullet at the loan's end, ELIG7): the level is
    * worked with it, as a balloon's is. */
   endLump?: number;
+  /** The lump sums are planned from the first instalment (ELIG12, the eligibility's bullets): a level kind's level is worked
+   * with the prepayments still to come (those that keep the end), so the instalment is the same before a lump sum and after
+   * it; absent, a prepayment is a surprise, the instalment worked again only once it is paid (the schedule page's way). */
+  planned?: boolean;
   /** The most tiers a tiered plan may have, when a caller splits a tier (a bullet inside one, ELIG7); else `tiersMost`. */
   tiersMost?: number;
   runs?: Run[];
@@ -232,7 +236,7 @@ export function needsOf(p: Plan): Need[] {
     else if (Math.abs(s.reduce((a, x) => a + x, 0) - 100) > 0.001) out.push('sharesSum');
   }
   if (p.kind === 'balloon' && (!ok(p.balloon) || p.balloon <= 0 || p.balloon >= base)) out.push('balloon');
-  if (p.endLump !== undefined && (!ok(p.endLump) || p.endLump < 0 || p.endLump >= base || !isLevel(p.kind as Kind))) out.push('endLump');
+  if (p.endLump !== undefined && (!ok(p.endLump) || p.endLump < 0 || p.endLump >= base || !(isLevel(p.kind as Kind) || p.kind === 'equal-principal'))) out.push('endLump');
   if (p.kind === 'negotiated') {
     const r = p.runs ?? [];
     if (r.length < 1) out.push('runs');
@@ -305,6 +309,8 @@ export function levelFrom(p: Plan, balance: number, j0: number, n: number, q: nu
     v /= 1 + q;
     const s = shapeOf(p, j);
     if (s.fixed !== undefined) fixed += s.fixed * v; else weights += s.weight * v;
+    // Planned lump sums (ELIG12) still to come, each with its instalment, before the end: repaid by them, not the level.
+    if (p.planned) for (const x of p.prepay ?? []) if (x.at === j && x.then === 'smaller' && j < n) fixed += x.amount * v;
   }
   // The balloon falls with the tenure's last instalment only: a level worked to a nearer end (a prepayment kept the
   // instalment) has none in it.
@@ -314,7 +320,8 @@ export function levelFrom(p: Plan, balance: number, j0: number, n: number, q: nu
 
 /** A principal kind's principal at instalment `j`, on the base `base` (the balance when the holiday ends). */
 export function principalOf(p: Plan, base: number, j: number, n: number): number {
-  if (p.kind === 'equal-principal') return base / n;
+  // A lump at the end (ELIG12, a bullet with the last instalment) is not shared: the last instalment repays it on top.
+  if (p.kind === 'equal-principal') return (base - (p.endLump ?? 0)) / n;
   if (p.kind === 'bullet') return j === n ? base : 0;
   if (p.kind === 'staggered') {
     const y = Math.floor((j - 1) / perYear(p.every as Every)), inYear = Math.min(perYear(p.every as Every), n - y * perYear(p.every as Every));
@@ -465,7 +472,9 @@ function work(p: Plan, deep: boolean, pay?: number[]): Result {
               // The principal still due, scaled down to the balance left.
               let due = 0;
               for (let t = j + 1; t <= n; t++) due += principalOf(p, base, t, n) * scale;
-              if (due > 0) scale *= balance / due;
+              // A lump at the end stays whole: only the shared principal is scaled down.
+              const shared = balance - (p.kind === 'equal-principal' ? p.endLump ?? 0 : 0);
+              if (due > 0) scale *= Math.max(0, shared) / due;
               planned = balance;
             }
           }
