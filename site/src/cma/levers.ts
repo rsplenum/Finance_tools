@@ -31,13 +31,13 @@ const fig = (x: CmaInput, id: 'est' | 'proj') => x.figures[id] as Figures;
 const FOOT = (c: string, lv: Levels) => `${Object.keys(lv).length ? 'The benchmark ratios: yours where you changed them, else the defaults' : 'The default benchmark ratios'}: ${c === 'renewal' ? 'a renewal’s' : 'a fresh or enhanced limit’s'}, said to follow RBI and not yet checked against an RBI publication; each bank sets its own. They are read on the estimate and the projection, each ratio in its worse year. Each change is worked by the engine on these figures; change them only to what the business can really reach.`;
 const caseOf = (s: CmaState) => (s.loanCase || undefined) as 'fresh' | 'renewal' | undefined;
 /** The rows for the bars: the security cover reads once on the business's own assets when they reach the level alone
- * (D-UX-93, as the report); short of it, it waits, under More options, for the collateral (0 if none). */
+ * (D-UX-93, as the report); short of it, it waits, in Professional under the limit, for the collateral (0 if none). */
 const rowsOf = (ks: RatioCheck[], s: CmaState) => {
   const { e, p } = fyOf(s);
   return ks.map((k): CheckRow => {
     const r = rowOf(k, `over ${e} and ${p}`);
     if (k.own) return { ...r, worst: r.worst.replace('project’s', 'business’s') };
-    return r.verdict === 'wait' && k.id === 'securityCover' ? { ...r, worst: 'Waits for the collateral’s value, 0 if none: under More options' } : r;
+    return r.verdict === 'wait' && k.id === 'securityCover' ? { ...r, worst: 'Waits for the collateral’s value, 0 if none: in Professional, under the limit' } : r;
   });
 };
 

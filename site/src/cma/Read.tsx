@@ -15,7 +15,7 @@
  * needs every head, and a read and confirmed statement left the Simple path at the turnover method (Orchestrator 22's walk
  * of cb2725c).
  */
-import { useMemo, useState } from 'preact/hooks';
+import { useEffect, useMemo, useState } from 'preact/hooks';
 import { BUTTON, CellInput, HINT, LINK_BUTTON, Section, SelectField } from '../fields';
 import { READ, numbersOf, place, type Answer, type Line, type Read, type ReadFigure, type ReadRef } from '../../../engine/read';
 import type { CrMeans, SheetRead, SheetUnit, Unplaced } from '../../../engine/read-sheet';
@@ -119,7 +119,9 @@ async function ask(lines: Line[]): Promise<Answer | string> {
   } catch { return 'The reader could not be reached: type the figures, or try again.'; }
 }
 
-export function ReadStatement({ s, update, title = 'Or read your audited statement', asks }: { s: CmaState; update: Update; title?: string; asks?: boolean }) {
+export function ReadStatement({ s, update, title = 'Or read your audited statement', asks, onOpen }: { s: CmaState; update: Update; title?: string; asks?: boolean;
+  /** Whether a file is open, read or opened as a workbook (MODE4c: the books' gaps are asked by the reader then, never twice). */
+  onOpen?: (open: boolean) => void }) {
   const [stage, setStage] = useState<Stage>({ kind: 'idle' });
   // What the borrower said about this file: the units of a sheet ('' for a PDF), where an unknown line goes, which heads are nil.
   const [units, setUnits] = useState<Record<string, number>>({});
@@ -131,6 +133,8 @@ export function ReadStatement({ s, update, title = 'Or read your audited stateme
   // walk of 0bb392d), and stays as the borrower leaves it.
   const [fold, setFold] = useState<boolean>();
   const got = stage.kind === 'read' ? stage : undefined, book = stage.kind === 'sheet' ? stage : undefined;
+  const open = !!(got || book);
+  useEffect(() => { onOpen?.(open); }, [open]);
   const as = useMemo(() => Object.fromEntries(Object.entries(placed).map(([k, p]) => [k, p.head])), [placed]);
   const r: Read | SheetRead | undefined = useMemo(() => got ? place(got.lines, got.answer, s.startYear, units[''], nil)
     : book ? book.readSheets(book.book.sheets, { startYear: s.startYear, units, as, nil, cr: crs }) : undefined, [got, book, s.startYear, units, as, nil, crs]);

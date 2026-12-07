@@ -35,7 +35,7 @@ import { serveDist } from './serve-dist.mjs';
 const OUT = process.env.JOURNEYS_OUT || join(tmpdir(), 'journeys');
 // A tool's page, and its first screen's two buttons. The project report, the DSCR and the estimate have no first screen
 // (MODE3, ledger UX-24.1; MODE4; MODE4b): each opens on its form in Simple, and a Professional journey starts as a reader would, by the switch at the top of the form.
-const TOOLS = { dscr: ['/dscr/'], report: ['/project-report/'], estimate: ['/estimate/'], cma: ['/cma/', 'start', 'start-pro'] };
+const TOOLS = { dscr: ['/dscr/'], report: ['/project-report/'], estimate: ['/estimate/'], cma: ['/cma/'] };
 const oneForm = (tool) => TOOLS[tool].length === 1;
 const WIDTHS = { 390: 844, 1440: 900 };
 const STEPS = 28;

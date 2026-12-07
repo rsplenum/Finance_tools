@@ -244,6 +244,12 @@
           "kind": "part",
           "where": "the ways as sentences, each with its one button (`Plans`), and the one in use (`Using`)"
         }
+      ],
+      "skip": [
+        {
+          "file": "site/src/cma/front-words.ts",
+          "why": "\"Use this total\" is the GST fold's button, taking the sum without GST into the sales box: an answer, not a fix"
+        }
       ]
     },
     {
@@ -1031,16 +1037,6 @@
           "at": "MoreOptions, MoreName"
         },
         {
-          "file": "site/src/cma/Cma.tsx",
-          "kind": "shared",
-          "where": "CMA"
-        },
-        {
-          "file": "site/src/cma/levers.ts",
-          "kind": "copy",
-          "where": "CMA: words that point to it"
-        },
-        {
           "file": "site/src/pages/estimate.astro",
           "kind": "shared",
           "where": "estimate: the full estimate under it"
@@ -1199,6 +1195,11 @@
           "file": "site/src/estimate/PlanEstimate.tsx",
           "kind": "shared",
           "where": "estimate Professional: the plot, the sewer and how much work as assumed slots (ProSlot) in their heads"
+        },
+        {
+          "file": "site/src/cma/levers.ts",
+          "kind": "copy",
+          "where": "CMA: the collateral's wait names Professional, where its box is (MODE4c)"
         }
       ],
       "skip": [
@@ -1310,11 +1311,6 @@
           "file": "site/src/Fold.tsx",
           "kind": "part",
           "where": "the part"
-        },
-        {
-          "file": "site/src/cma/Cma.tsx",
-          "kind": "shared",
-          "where": "CMA"
         },
         {
           "file": "site/src/estimate/PlanEstimate.tsx",
@@ -1935,6 +1931,12 @@
           "where": "CMA"
         },
         {
+          "file": "site/src/cma/Front.tsx",
+          "kind": "shared",
+          "where": "CMA: the line at the top and each head's count on the rail, from heads.ts leftOf (MODE4c)",
+          "at": "questionsLeft"
+        },
+        {
           "file": "site/src/cma/model.ts",
           "kind": "shared",
           "where": "CMA: the model"
@@ -2094,6 +2096,11 @@
           "where": "CMA"
         },
         {
+          "file": "site/src/cma/Front.tsx",
+          "kind": "shared",
+          "where": "CMA: a link to a box opens its hidden head, a Professional box turns Professional on (MODE4c)"
+        },
+        {
           "file": "site/src/estimate/Estimate.tsx",
           "kind": "shared",
           "where": "estimate: under More options"
@@ -2176,11 +2183,6 @@
           "file": "site/src/report/Report.tsx",
           "kind": "shared",
           "where": "project report"
-        },
-        {
-          "file": "site/src/cma/Cma.tsx",
-          "kind": "shared",
-          "where": "CMA"
         },
         {
           "file": "site/src/estimate/PlanEstimate.tsx",
@@ -2355,11 +2357,6 @@
           "where": "project report, the write-up step: confirm moves to the next chapter's heading after a tap"
         },
         {
-          "file": "site/src/cma/Front.tsx",
-          "kind": "copy",
-          "where": "CMA, Simple: the heading after a change of view, the first box of the typed year (CMA2)"
-        },
-        {
           "file": "site/src/worked/Scenarios.tsx",
           "kind": "shared",
           "where": "the scenario sheet: its first box through focusBox"
@@ -2408,6 +2405,12 @@
           "file": "site/src/dscr/LoanAsk.tsx",
           "kind": "shared",
           "where": "DSCR, both modes: the new loan's read-back (\"The loan runs over 2026-27 to 2029-30\") under its years and its repayment, through keepYears"
+        },
+        {
+          "file": "site/src/cma/Cma.tsx",
+          "kind": "shared",
+          "where": "CMA, both modes: the key figures' labels on the answer (\"Bank finance needed, 2027-28\"), through keepYears",
+          "at": "Result"
         },
         {
           "file": "site/src/fields.tsx",
@@ -2844,6 +2847,12 @@
           "file": "site/src/cma/front-words.ts",
           "kind": "copy",
           "where": "CMA Simple: “Reads as” under each question’s box, the Ask’s words (CMA2)"
+        },
+        {
+          "file": "site/src/cma/Front.tsx",
+          "kind": "copy",
+          "where": "CMA: the read-back under the sales and the limit",
+          "at": "readBack"
         }
       ]
     },
@@ -3698,14 +3707,9 @@
           "where": "the part"
         },
         {
-          "file": "site/src/cma/Cma.tsx",
-          "kind": "shared",
-          "where": "CMA, Professional"
-        },
-        {
           "file": "site/src/cma/Front.tsx",
           "kind": "shared",
-          "where": "CMA, Simple: the read, and the statement card"
+          "where": "CMA, both modes: the books head (MODE4c), and Simple's statement card"
         },
         {
           "file": "site/src/projections/Projections.tsx",

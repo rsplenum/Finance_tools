@@ -322,9 +322,9 @@ export const docLink = (boxes: [string, string][]) => (n: string) => {
 };
 
 /** A figure not yet known (UX8, D-UX-106): "—", never 0, a link to the box that fills it when there is one. */
-export function Dash({ to, what }: { to?: string; what: string }) {
+export function Dash({ to, what, go }: { to?: string; what: string; /** The tool's own way to the box, when a head or a mode opens first. */ go?: (e: Event) => void }) {
   if (!to) return <span aria-label={`${what}: still to answer`} class="text-ink-muted">—</span>;
-  return <a href={`#${to}`} onClick={goTo(to)} aria-label={`${what}: still to answer, to its box`}
+  return <a href={`#${to}`} onClick={go ?? goTo(to)} aria-label={`${what}: still to answer, to its box`}
     class="inline-flex min-h-6 min-w-6 items-center text-link underline-offset-4 hover:underline">—</a>;
 }
 
@@ -580,7 +580,13 @@ export function toAnswer(e: MouseEvent) {
   t.focus();
 }
 
-export function Section(p: { id: string; title: string; children: ComponentChildren }) {
+export function Section(p: { id: string; title: string; children: ComponentChildren;
+  /** A part under a head of the page (the CMA's forms under its books and sales, MODE4c): a sub-heading below the head's size, no ledger rule. */
+  sub?: boolean }) {
+  if (p.sub) return <section id={p.id} aria-labelledby={`${p.id}-h`} class="mt-10">
+    <h3 id={`${p.id}-h`} class="text-lg font-semibold text-ink new:font-medium">{p.title}</h3>
+    {p.children}
+  </section>;
   // In the new look a section parts on the ledger rule and its heading takes the section size (F2).
   return <section id={p.id} aria-labelledby={`${p.id}-h`} class="mt-10 border-t border-line pt-6 new:mt-14 new:border-0 new:pt-0">
     <div data-ledger aria-hidden="true" class="hidden new:block new:mb-8" />
