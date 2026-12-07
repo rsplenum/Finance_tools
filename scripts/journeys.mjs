@@ -33,9 +33,9 @@ import { launch } from './browser.mjs';
 import { serveDist } from './serve-dist.mjs';
 
 const OUT = process.env.JOURNEYS_OUT || join(tmpdir(), 'journeys');
-// A tool's page, and its first screen's two buttons. The project report has no first screen (MODE3, ledger UX-24.1): it
-// opens on its form in Simple, and a Professional journey starts as a reader would, by the switch at the top of the form.
-const TOOLS = { dscr: ['/dscr/', 'start', 'start-pro'], report: ['/project-report/'], estimate: ['/estimate/', 'start', 'start-pro'], cma: ['/cma/', 'start', 'start-pro'] };
+// A tool's page, and its first screen's two buttons. The project report and the DSCR have no first screen (MODE3, ledger
+// UX-24.1; MODE4): each opens on its form in Simple, and a Professional journey starts as a reader would, by the switch at the top of the form.
+const TOOLS = { dscr: ['/dscr/'], report: ['/project-report/'], estimate: ['/estimate/', 'start', 'start-pro'], cma: ['/cma/', 'start', 'start-pro'] };
 const oneForm = (tool) => TOOLS[tool].length === 1;
 const WIDTHS = { 390: 844, 1440: 900 };
 const STEPS = 28;
@@ -66,7 +66,7 @@ const look = (page) => page.evaluate(() => {
   const words = text(scope).match(/\bNaN\b|\bundefined\b|\bInfinity\b|\[object Object\]|₹-/);
   return {
     marks: marks.length, at: m?.flowAt, way: m?.flowWay, left: m ? Number(m.flowLeft) : undefined, sheet: !!sheet,
-    step: ask?.dataset.step ?? document.querySelector('[data-builder]')?.dataset.at ?? '',
+    step: ask?.dataset.step ?? document.querySelector('[data-builder]')?.dataset.at ?? document.querySelector('nav[data-steps] [aria-current="step"]')?.dataset.testid?.replace(/^dscr-head-/, '') ?? '',
     switches: sw.length, switchSeen: sw.length > 0 && inView(sw[0]), switchAt: sw[0] ? Math.round(sw[0].getBoundingClientRect().top) : undefined,
     early: [...new Set(early.map((e) => e.dataset.testid || text(e).slice(0, 40)))],
     home: all('a[href="/"]', ask ?? document).length > 0,

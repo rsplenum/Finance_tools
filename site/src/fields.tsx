@@ -217,7 +217,7 @@ export function Choice<T extends string>(p: { name: string; legend: string; opti
         <input type="radio" id={`${p.name}-${o.value}`} name={p.name} value={o.value} checked={p.value === o.value}
           onChange={() => p.onChange(o.value)} class="mt-1 size-4 shrink-0 accent-ink" />
         <span class="min-w-0">
-          <span class="block text-ink">{o.label}</span>
+          <span class="block text-ink">{typeof o.label === 'string' ? keepYears(o.label) : o.label}</span>
           {o.hint && <span class="mt-0.5 block text-sm text-ink-muted">{o.hint}</span>}
         </span>
       </label>)}

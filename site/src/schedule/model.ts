@@ -280,6 +280,10 @@ export function answerOf(f: Facts): Answer | { needs: Need[]; plan: Plan } {
   if (plan.kind === 'tiered' && plan.amount === undefined) {
     const own = repaymentSchedule(plan), others = isSchedule(own) ? [] : own.needs.filter((x) => x !== 'amount' && x !== 'tierSet' && x !== 'tierSurplus' && x !== 'tierAmount' && x !== 'tierFree');
     const r = others.length ? undefined : tierLargest(plan);
+    // UX-25.6 (Rahul's video, 07-12-2026): tiers of 120 and 240 instalments on 360 months with a 36-month holiday (324
+    // instalments) were told "the loan amount, or each tier's surplus" and showed nothing. Say what is wrong instead; a
+    // surplus wanting keeps the loan's words, which name both ways out.
+    if (r && 'needs' in r && r.needs.some((x) => x !== 'tierSurplus')) return { needs: r.needs, plan };
     if (r && 'amount' in r && r.amount > 0) { largest = r.amount; more = checkLargest(r.plan, r.amount, r.pay); plan = { ...r.plan, exact: plan.exact }; }
   }
   const s = repaymentSchedule(plan);
