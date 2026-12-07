@@ -2409,6 +2409,11 @@
           "at": "Reach"
         },
         {
+          "file": "site/src/dscr/LoanAsk.tsx",
+          "kind": "shared",
+          "where": "DSCR, both modes: the new loan's read-back (\"The loan runs over 2026-27 to 2029-30\") under its years and its repayment, through keepYears"
+        },
+        {
           "file": "site/src/fields.tsx",
           "kind": "part",
           "where": "the part: keepYears",
