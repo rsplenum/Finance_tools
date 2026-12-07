@@ -333,7 +333,7 @@ input[type='range']::-moz-range-thumb { width: 18px; height: 18px; border-radius
 .compare .is-short { color: var(--short); }
 .compare .is-ok { color: var(--ok); }
 .compare .r-verdict th, .compare .r-verdict td { border-bottom: 3px double var(--ink); border-top: 1px solid var(--ink); }
-.explain { padding: var(--s4); background: var(--sheet); border-left: 3px solid var(--act); border-radius: 0 4px 4px 0; display: grid; gap: var(--s2); }
+.explain { padding: var(--s4); background: var(--act-soft); border-radius: 4px; display: grid; gap: var(--s2); }
 .explain p { font-size: var(--t-m); line-height: 1.55; }
 .explain .why { font-size: var(--t-s); color: var(--ink-2); font-weight: 300; }
 .play-actions { display: flex; gap: var(--s3); flex-wrap: wrap; }
