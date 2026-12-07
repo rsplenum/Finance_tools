@@ -1613,6 +1613,120 @@ if (touched('/dscr/')) {
   await ctx.close();
 }
 
+// MODE4 (site/src/dscr/heads.ts, as MODE3 for the project report): the DSCR is one form in five heads, Simple and
+// Professional two views of the same answers by the pill above it. Case S, every question answered: the pill keeps the
+// answers, the figures and the head in hand; a reload keeps the view; each head's line in Simple counts the boxes
+// Professional shows under it; a box typed over is Yours with "Put it back", which brings the assumption and the first
+// figures back; the heads' questions left add up to the count above them.
+if (touched('/dscr/')) {
+  const { ctx, page, v } = await open('/dscr/', { scheme: 'light' });
+  const HEADS = ['who', 'business', 'running', 'loan', 'lender'];
+  const at = () => page.locator('nav[data-steps] [aria-current="step"]').getAttribute('data-testid').then((t) => t?.replace(/^dscr-head-/, ''), () => '(none)');
+  const said = (id) => page.getByTestId(id).first().textContent({ timeout: 3000 }).then((t) => (t ?? '').replace(/\s+/g, ' ').trim(), () => '(missing)');
+  // What the answer says: the reading, the DSCR and the line on its state.
+  const reads = async () => JSON.stringify(await Promise.all(['reading', 'dscr-average', 'dscr-status'].map(said)));
+  const way = async () => ((await page.getByTestId('mode-pro').getAttribute('aria-pressed')) === 'true' ? 'pro' : 'simple');
+  const turn = async (to) => { await page.getByTestId(`mode-${to}`).click(); await page.locator(`[data-testid="mode-${to}"][aria-pressed="true"]`).waitFor({ timeout: 3000 }).catch(() => {}); };
+  const resume = async (where) => {
+    if (!(await page.getByTestId('resume').isVisible().catch(() => false))) v(`MODE4, ${where}: the kept answers are not offered`);
+    await page.getByTestId('resume-go').click({ timeout: 3000 }).catch(() => {});
+  };
+  const target = '#fld-targetAverage';
+  // The heads on the rail, in their order.
+  const heads = await page.locator('nav[data-steps] button[data-testid^="dscr-head-"]:not([data-testid$="-left"])').evaluateAll((es) => es.map((e) => e.dataset.testid.slice(10)));
+  if (heads.join() !== HEADS.join()) v(`MODE4: the rail's heads read ${heads.join() || 'nothing'}, want ${HEADS.join()}`);
+  await answerAll(page, CASE_S);
+  await expectText(page, v, 'dscr-left', /^All questions answered/, 'MODE4, case S');
+  await expectFigures(page, v, 'reading', `${FIG.sLakh}lakh 12lakh …`, 'MODE4, case S in Simple');
+  if (await way() !== 'simple' || await page.locator('[data-pro]').count()) v('MODE4: the DSCR\'s Simple view shows Professional\'s boxes');
+  // The pill keeps the answers, the figures and the head in hand, both ways, on two heads.
+  const base = await reads();
+  if (/\(missing\)/.test(base)) v(`MODE4: case S's answer reads ${base}`);
+  for (const head of ['loan', 'business']) {
+    await page.getByTestId(`dscr-head-${head}`).click();
+    const box = head === 'loan' ? '#fld-fd-amount' : '#fld-fd-profit', typed = await page.locator(box).inputValue();
+    for (const to of ['pro', 'simple']) {
+      await turn(to);
+      if (await at() !== head) v(`MODE4: turning ${to === 'pro' ? 'Professional' : 'Simple'} on at the ${head} moved to ${await at()}`);
+      if (await page.locator(box).inputValue() !== typed) v(`MODE4: turning ${to} on at the ${head}, ${box} reads ${await page.locator(box).inputValue()}, was ${typed}`);
+      if (await reads() !== base) v(`MODE4: in ${to === 'pro' ? 'Professional' : 'Simple'} the answer reads ${await reads()}, first ${base}`);
+    }
+  }
+  // Each head's line in Simple counts what Professional shows under that head: every box, and the reader's own apart.
+  const lines = async () => Object.fromEntries(await Promise.all(HEADS.map(async (h) => {
+    const t = await page.getByTestId(`dscr-${h}-more`).textContent({ timeout: 500 }).catch(() => '');
+    const n = (word) => Number(t.match(new RegExp(`(\\d+) ${word}`))?.[1] ?? 0);
+    return [h, { all: n('filled for you') + n('yours') + n('optional'), yours: n('yours'), text: t.replace(/(See|Hide) them$/, '').replace(/^(Also|Added) here: /, '') }];
+  })));
+  const boxesOf = async () => Object.fromEntries(await Promise.all(HEADS.map(async (h) => [h, {
+    all: await page.locator(`section[data-step="${h}"] [data-pro]`).count(), yours: await page.locator(`section[data-step="${h}"] [data-pro="mine"]`).count() }])));
+  const countsMatch = async (when) => {
+    await turn('simple');
+    const simple = await lines();
+    await turn('pro');
+    const pro = await lines(), boxes = await boxesOf();
+    if (!Object.values(boxes).some((b) => b.all)) v(`MODE4, ${when}: Professional shows no box of its own`);
+    for (const h of HEADS) {
+      if (simple[h].all !== boxes[h].all) v(`MODE4, ${when}: the ${h} head's line in Simple counts ${simple[h].all} ("${simple[h].text}"), Professional shows ${boxes[h].all} boxes under it`);
+      if (simple[h].yours !== boxes[h].yours) v(`MODE4, ${when}: the ${h} head's line in Simple counts ${simple[h].yours} yours, Professional marks ${boxes[h].yours} Yours`);
+      if (pro[h].text !== simple[h].text) v(`MODE4, ${when}: the ${h} head's line reads "${pro[h].text}" in Professional, "${simple[h].text}" in Simple`);
+    }
+  };
+  await countsMatch('as assumed');
+  // A box typed over is Yours, with a way back: the lender's average DSCR, 1.50 as assumed (engine/data/dscr.json).
+  await page.getByTestId('dscr-head-lender').click();
+  if (await page.inputValue(target) !== '1.50' || await page.locator(`[data-pro="assumed"]:has(${target})`).count() !== 1) v(`MODE4: the lender's average reads ${await page.inputValue(target)}, want 1.50, marked Assumed`);
+  await leave(page, target, '1.75');
+  const own = page.locator(`[data-pro="mine"]:has(${target})`);
+  if (await own.count() !== 1 || !/Yours/.test(await own.first().textContent().catch(() => '')) || await page.getByTestId('dscr-target-reset').count() !== 1) v('MODE4: a box typed over is not marked Yours with "Put it back"');
+  const mine175 = await reads();
+  if (mine175 === base) v('MODE4: an average of 1.75 in place of 1.50 changed nothing on the answer');
+  await countsMatch('with a box typed over');
+  await turn('simple');
+  if (await reads() !== mine175) v(`MODE4: with the reader's own average, Simple reads ${await reads()}, Professional ${mine175}`);
+  await expectText(page, v, 'dscr-lender-more', /\b1 yours\b/, 'MODE4, Simple\'s line on the lender after a box typed over');
+  // A reload keeps the view, Simple and Professional, and the reader's own figure with the answers kept.
+  await page.reload({ waitUntil: 'networkidle' });
+  await resume('a reload in Simple');
+  if (await way() !== 'simple') v('MODE4: a reload in Simple opens in Professional');
+  await turn('pro');
+  await page.reload({ waitUntil: 'networkidle' });
+  await resume('a reload in Professional');
+  await page.locator('[data-testid="mode-pro"][aria-pressed="true"]').waitFor({ timeout: 5000 }).catch(() => v('MODE4: a reload in Professional opens in Simple'));
+  if (await page.evaluate(() => localStorage.getItem('way:dscr')) !== 'pro') v('MODE4: Professional is not kept on the device');
+  if (await page.inputValue(target) !== '1.75') v(`MODE4: after a reload the lender's average reads ${await page.inputValue(target)}, want the reader's 1.75`);
+  // "Put it back" brings the assumption and the first figures back.
+  await page.getByTestId('dscr-target-reset').click();
+  if (await page.inputValue(target) !== '1.50' || await page.locator(`[data-pro="assumed"]:has(${target})`).count() !== 1) v(`MODE4: "Put it back" leaves ${await page.inputValue(target)}, want 1.50, marked Assumed`);
+  if (await reads() !== base) v(`MODE4: after "Put it back" the answer reads ${await reads()}, first ${base}`);
+  // Typing the assumed figure itself is no change: it stays Assumed, and no head counts it.
+  await leave(page, target, '1.75');
+  await leave(page, target, '1.50');
+  if (await page.locator(`[data-pro="assumed"]:has(${target})`).count() !== 1) v('MODE4: the assumed average typed in is marked Yours');
+  await turn('simple');
+  const yours = (await page.locator('[data-more]').allTextContents()).filter((t) => /yours/.test(t));
+  if (yours.length) v(`MODE4: nothing is the reader's own, and a head says: ${yours.join(' | ')}`);
+  // The line under a head opens Professional's boxes in place, and puts them away again.
+  await page.getByTestId('dscr-head-lender').click();
+  await page.getByTestId('dscr-lender-more-see').click();
+  if (await way() !== 'pro' || await at() !== 'lender' || !(await page.locator(target).isVisible())) v(`MODE4: "See them" on the lender leaves the ${await way()} view on ${await at()}`);
+  await page.getByTestId('dscr-lender-more-hide').click();
+  if (await way() !== 'simple' || await at() !== 'lender' || await page.locator('[data-pro]').count()) v(`MODE4: "Hide them" on the lender leaves the ${await way()} view on ${await at()}`);
+  await layout(page, v, 'MODE4, the lender in Simple, 390 px');
+  await turn('pro');
+  await layout(page, v, 'MODE4, the lender in Professional, 390 px');
+  await ctx.close();
+  // An empty page: the questions left on the rail's heads add up to the count above them; and the form at 1440 px.
+  const blank = await open('/dscr/', { scheme: 'light', width: 1440 });
+  const lefts = await blank.page.locator('nav[data-steps] [data-testid^="dscr-head-"][data-testid$="-left"]').allTextContents();
+  const sum = lefts.reduce((n, t) => n + Number(t.match(/\d+/)?.[0] ?? 0), 0), all = Number((await blank.page.getByTestId('dscr-left').textContent().catch(() => '')).match(/\d+/)?.[0] ?? NaN);
+  if (!(sum > 0) || sum !== all) blank.v(`MODE4: the heads' questions left add up to ${sum}, the line above them says ${all}`);
+  await layout(blank.page, blank.v, 'MODE4, the empty form in Simple, 1440 px');
+  await blank.page.getByTestId('mode-pro').click();
+  await layout(blank.page, blank.v, 'MODE4, the empty form in Professional, 1440 px');
+  await blank.ctx.close();
+}
+
 // The planning estimate (E1, E3, A3, A8, V1): six questions and no other field, then the answer first; a line for every
 // section, ten on for a renovation and ten for interiors with Furniture and Soft furnishings (D-UX-19); a slider and what
 // it changed, the strip, Compare, the rooms (a size and a level of one's own) and the item drawer; the downloads read
