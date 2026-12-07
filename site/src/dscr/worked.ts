@@ -487,7 +487,8 @@ export function cardRead(c: LoanCard, now: string): CardRead | undefined {
 /** Over how many years, the holiday inside them, and the holiday's interest (Rahul, 22-11-2026, point 12). */
 export interface YearsAnswer { years: string; holiday: string; holidayInterest?: HolidayInterest }
 export const yearsAnswerOf = (s: State, mine: boolean): YearsAnswer => ({
-  years: mine ? yearsText(s.loan) : '', holiday: s.loan.moratoriumMonths || '0', ...(mine && s.loan.holidayInterest ? { holidayInterest: s.loan.holidayInterest } : {}),
+  // Not yet given, the holiday box stands empty (EMPTY1, MODE4: the one form shows it on opening) and counts as none, the front door's stated assumption.
+  years: mine ? yearsText(s.loan) : '', holiday: mine ? s.loan.moratoriumMonths || '0' : '', ...(mine && s.loan.holidayInterest ? { holidayInterest: s.loan.holidayInterest } : {}),
 });
 /** Written as the front door does: the holiday first, then the years as the whole tenure in whole instalments after it. */
 export function writeYears(s: State, a: YearsAnswer): State {
@@ -497,7 +498,7 @@ export function writeYears(s: State, a: YearsAnswer): State {
   return { ...s, loan: withYears(loan, a.years) };
 }
 export function yearsProblems(a: YearsAnswer): { at: keyof YearsAnswer; text: string }[] {
-  const W = N.repay.need, y = factProblem('years', a.years), h = numberOf(a.holiday), n = numberOf(a.years);
+  const W = N.repay.need, y = factProblem('years', a.years), h = a.holiday.trim() ? numberOf(a.holiday) : 0, n = numberOf(a.years);
   if (y) return [{ at: 'years', text: y }];
   if (h === undefined || !Number.isInteger(h) || h < 0) return [{ at: 'holiday', text: W.holiday }];
   if (n !== undefined && h >= n * 12) return [{ at: 'holiday', text: W.tooLong(termWords(Math.round(n * 12))) }];

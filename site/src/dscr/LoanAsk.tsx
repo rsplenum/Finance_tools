@@ -111,7 +111,7 @@ function Stepper({ id, label, value, bad, less, more, unit, onChange }: { id: st
     <label for={id} class="text-sm font-medium text-ink">{label}</label>
     <div class="flex items-center gap-2">
       <button type="button" data-testid={`${id}-less`} aria-label={less} disabled={h <= 0} onClick={() => step(-1)} class={round}>−</button>
-      <input id={id} data-testid={id} type="text" inputMode="numeric" autoComplete="off" value={value} aria-invalid={!!bad} aria-describedby={`${id}-said`}
+      <input id={id} data-testid={id} type="text" inputMode="numeric" autoComplete="off" value={value} placeholder="0" aria-invalid={!!bad} aria-describedby={`${id}-said`}
         onInput={(e) => onChange((e.currentTarget as HTMLInputElement).value)} class={`${BOX} ${edge(bad)} w-20 px-3 text-center`} />
       <button type="button" data-testid={`${id}-more`} aria-label={more} onClick={() => step(1)} class={round}>+</button>
       <span class="text-base text-ink-muted">{unit}</span>
