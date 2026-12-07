@@ -9,6 +9,7 @@ import { useCentred, useSwipe } from '../worked/swipe';
 import { monthsFrom } from '../../../engine/loan';
 import { rs } from '../../../engine/util';
 import { MAIN, QUIET } from '../worked/parts';
+import { keepYears } from '../fields';
 import { amountOf, loanRead, monthShort, yearsOf, type State } from './model';
 import { termWords } from './rounds';
 import {
@@ -222,7 +223,7 @@ export function YearsAsk({ s, now, mine, label, onDone, tid = 'ask-next' }: { s:
         onPick={(v) => setA({ ...a, holidayInterest: v })} options={[['paid', R.paid], ['added', R.added]]} />}
       {laid?.firstInstalment && laid.lastInstalment && <>
         <Timeline start={drawn} first={laid.firstInstalment} last={laid.lastInstalment} names={R.tl} />
-        <p data-testid="years-read" class="border-t border-line pt-3 text-base text-ink">{loanRead(laid)}</p>
+        <p data-testid="years-read" class="border-t border-line pt-3 text-base text-ink">{keepYears(loanRead(laid))}</p>
       </>}
     </div>
     <div><button type="button" data-testid={tid} class={MAIN} onClick={done}>{label}</button></div>
@@ -248,7 +249,7 @@ export function RepayAsk({ s, now, mine, label, onDone, tid = 'ask-next' }: { s:
       <Chips id="repay-how" label={R.how} value={a.repayment} options={ways} bad={bad('repayment')} onPick={(v) => setA({ ...a, repayment: v })} />
       {laid?.firstInstalment && laid.lastInstalment && <>
         <Timeline start={a.disbursed} first={laid.firstInstalment} last={laid.lastInstalment} names={R.tl} />
-        <p data-testid="repay-read" class="border-t border-line pt-3 text-base text-ink">{loanRead(laid)}</p>
+        <p data-testid="repay-read" class="border-t border-line pt-3 text-base text-ink">{keepYears(loanRead(laid))}</p>
       </>}
     </div>
     <div><button type="button" data-testid={tid} class={MAIN} onClick={done}>{label}</button></div>
