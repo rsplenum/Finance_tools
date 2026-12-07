@@ -214,6 +214,18 @@ const DRAFTS = Object.fromEntries(Object.entries(SEEDS).map(([name, d]) => {
   return [name, [`draft:${tool}:v1`, device, JSON.stringify(d)]];
 }));
 
+/** Taps Carry on where kept answers wait on their card (MODE2, worked/Resume.tsx); a page with none goes on. */
+async function carryOn(page) {
+  const go = page.getByTestId("resume-go");
+  await go.waitFor({ timeout: 3000 }).catch(() => {});
+  if (!(await go.count())) return;
+  await go.first().click();
+  // The answers draw with the click; the head or step they open on follows in an effect a frame later (the CMA, the
+  // report), so wait for the card to go and the page to settle before anything reads where it stands.
+  await page.getByTestId('resume').waitFor({ state: 'detached', timeout: 3000 }).catch(() => {});
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 50)))));
+}
+
 /** Opens a page at 390 px. `stored` is a saved theme choice; `blockScripts` loads the page without its script files;
  * `draft` names a worked case in tests/fixtures/drafts.json, put back as the user's saved draft (every tool opens empty, EMPTY1);
  * `device` is what the device already keeps (localStorage, key to value), put there once before the page first loads;
@@ -248,6 +260,8 @@ async function open(path, { scheme = 'light', stored, blockScripts = false, at =
   if (!blockScripts) await page.waitForFunction(() => ![...document.querySelectorAll('astro-island[ssr]')].some((i) => !i.closest('details:not([open])')), null, { timeout: 10000 })
     .catch(() => v('an interactive part did not start'));
   const isDark = () => page.evaluate(() => document.documentElement.classList.contains('dark'));
+  // A kept draft waits on its card (MODE2): the checks that open a worked case carry on from it, as a returning reader would.
+  if (draft && !blockScripts) await carryOn(page);
   // The report opens on its form, one head in hand (MODE3, ledger UX-24.1): no first screen and no walk to pass.
   if (!blockScripts && /^\/project-report\/(\?|$)/.test(path)) await repReady(page).catch(() => v('UX-24.1: the report did not open on its form'));
   return { page: /^\/(project-report|dscr|estimate|cma)\//.test(path) ? stepped(page) : page, ctx, v, isDark };
@@ -694,6 +708,7 @@ async function drawnCheck(page, v, t, rooms, step, total) {
   if (t === 'est-drawn') {
     const [again] = await Promise.all([page.waitForEvent('popup'), page.evaluate(() => { window.open(location.href); })]);
     await again.waitForLoadState('networkidle');
+    await carryOn(again); // MODE2: the kept plan waits on its card
     // MODE4b: the visit after opens on the form's first head; the plan is the rooms head's.
     await again.getByTestId('est-head-rooms').click().catch(() => {});
     const plain = again.getByTestId(`${t}-plan-plain`);
@@ -2319,6 +2334,7 @@ if (touched('/project-report/')) {
   await page.reload({ waitUntil: 'networkidle' });
   await page.waitForFunction(() => !document.querySelector('astro-island[ssr]'), null, { timeout: 10000 }).catch(() => {});
   if (!(await page.evaluate(() => Object.keys(localStorage).some((k) => k.includes('report'))))) v('EXAMPLE1: the report\'s draft is not kept');
+  await carryOn(page); // MODE2: the kept draft waits on its card
   await round('a draft');
   await ctx.close();
 }
@@ -2921,6 +2937,7 @@ if (touched('/project-report/')) {
   await expectText(page, v, 'rep-loan-more', /\b1 yours\b/, 'UX-24.4, Simple\'s line on the loan after a box typed over');
   await page.reload({ waitUntil: 'networkidle' });
   await page.waitForFunction(() => !document.querySelector('astro-island[ssr]'), null, { timeout: 10000 }).catch(() => {});
+  await carryOn(page); // MODE2: the kept draft waits on its card
   await repPro(page);
   if (await page.inputValue(stock) !== '45') v(`UX-24.4: after a reload the days of stock read ${await page.inputValue(stock)}, want the reader's 45`);
   if (await page.evaluate(() => JSON.parse(localStorage.getItem('draft:report:v1') ?? '{}').s?.days?.stock) !== '45') v('UX-24.4: the draft on the device does not hold the reader\'s 45 days');
@@ -3285,6 +3302,7 @@ if (touched('/project-report/')) {
   if (await shown() !== 'business') v(`BUILD1: Back from the cost shows ${await shown()}`);
   await repTo(page, 'loan');
   await page.reload({ waitUntil: 'networkidle' });
+  await carryOn(page); // MODE2: the kept draft waits on its card, and Carry on opens the step left
   await page.waitForFunction(() => document.querySelector('#fld-rep-name')?.value === 'Meera Foods', null, { timeout: 5000 }).catch(() => v('D-UX-341: a reload lost the report\'s answers'));
   if (await shown() !== 'loan') v(`D-UX-341: a reload opens on ${await shown()}, want the loan, the step left`);
   if (JSON.stringify(await kept()) !== '[true,false,"loan"]') v(`D-UX-341: the device keeps ${JSON.stringify(await kept())}, want the draft on the device, none in the tab, the step`);
@@ -3910,10 +3928,15 @@ for (const t of KEPT.filter((t) => touched(t.path))) {
   if (held.l.some(([k]) => k !== 'app-theme' && k !== 'report-step' && !/^way:(estimate|cma|report)$/.test(k) && !DRAFT_KEY.test(k))) v(`UXR2: localStorage holds ${held.l.map(([k]) => k).join(', ')}`);
   await page.reload({ waitUntil: 'networkidle' });
   await page.waitForFunction(() => !document.querySelector('astro-island[ssr]'), null, { timeout: 10000 }).catch(() => {});
+  // MODE2 (smooth-flow 1): the kept answers wait on their card, the page blank, until Carry on brings them back.
+  if (!(await page.getByTestId('resume').count())) v('MODE2: a reload with kept answers shows no Carry on card');
+  else if (await filledCount(page) !== blank) v('MODE2: kept answers filled the page before Carry on');
+  await carryOn(page);
   const back = await filledCount(page);
   if (back !== typed) v(`UXR2: a reload kept ${back} of ${typed} filled fields`);
   await page.goto(`${BASE}${t.path}?case=home`, { waitUntil: 'networkidle' });
   await page.waitForFunction(() => !document.querySelector('astro-island[ssr]'), null, { timeout: 10000 }).catch(() => {});
+  await carryOn(page);
   if (await filledCount(page) !== typed) v('UXR2: an old ?case=home link lost the kept answers');
   if (t.clear) {
     for (const id of t.clear) await page.getByTestId(id).click({ timeout: 3000 }).catch(() => v(`UXR2: no ${id} to tap`));
@@ -4054,6 +4077,22 @@ if (touched('/repayment-schedule/')) {
   // RC-8: the EMI is the answer's one large figure, and a bar under the questions carries it on a phone.
   await expectFigures(page, v, 'schedule-hero', '44,359 77', 'RC-8: the EMI as the hero');
   await expectFigures(page, v, 'schedule-bar', '44,359 77 …', 'RC-8: the answer bar');
+  // MODE2 (ledger UX-24): Professional is the same form with every box shown; the answer stays the same.
+  await page.getByTestId('mode-pro').click();
+  if (!(await page.locator('#fld-holiday').count())) v('MODE2: Professional shows no holiday box on the schedule');
+  await expectFigures(page, v, 'schedule-hero', '44,359 77', 'MODE2: the example in Professional');
+  await page.getByTestId('mode-simple').click();
+  await ctx.close();
+}
+// MODE2 (smooth-flow 1): kept answers wait on their card; Start fresh removes them, and the next visit opens blank.
+if (touched('/repayment-schedule/')) {
+  const [key, , d] = DRAFTS.scheduleExample;
+  const { ctx, page, v } = await open('/repayment-schedule/', { device: { [key]: d } });
+  if (!(await page.getByTestId('resume').count())) v('MODE2: kept answers show no Carry on card');
+  if (await page.locator('#answer').getByText('78 instalments').count()) v('MODE2: the schedule worked the kept answers before Carry on');
+  await page.getByTestId('resume-fresh').click();
+  if (await page.getByTestId('resume').count()) v('MODE2: Start fresh left the card');
+  if (await page.evaluate((k) => localStorage.getItem(k), key)) v('MODE2: Start fresh left the kept answers on the device');
   await ctx.close();
 }
 

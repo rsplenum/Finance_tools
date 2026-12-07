@@ -33,8 +33,6 @@ export const P = {
   growthHint: 'One rate for sales and every line that moves with them, each year ahead.',
   borrower: SHARED.borrower,
   borrowerHint: SHARED.borrowerHint,
-  // What More options holds: the term loans' rate and instalment only once the books show a loan owed.
-  more: (termLoans: boolean) => `the year, ${termLoans ? 'the loans’ rates and instalment' : 'the cash-credit rate'}, intangible assets, the limit today, collateral, a fresh limit`,
   moreYear: 'The year',
   year: 'The year now running',
   yearToday: 'Today’s, from the date',

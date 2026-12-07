@@ -338,6 +338,28 @@
       "reason": "Rahul's word, 28-11-2026: \"add back interest paid in last year to avoid double counting\"; which year is ELIG2's reading, to confirm",
       "basis": "The year a business's latest books close; not a regulation",
       "decided": "ELIG2, 28-11-2026 (EL-4, D-POL-31)"
+    },
+    {
+      "id": "scheduleHoliday",
+      "page": "schedule",
+      "what": "The holiday before the first instalment",
+      "value": 0,
+      "shown": "None",
+      "brief": "none",
+      "why": "A term loan most often starts repaying the month after it is drawn; a holiday (moratorium) is the borrower’s and the lender’s to agree, so it is typed when there is one",
+      "reason": "Most loans start repaying the month after they are drawn.",
+      "basis": "MODE2 (07-12-2026): Simple asks only what cannot be assumed (ledger UX-24); shown and changed in Professional"
+    },
+    {
+      "id": "scheduleEvery",
+      "page": "schedule",
+      "what": "An instalment every",
+      "value": 1,
+      "shown": "Month",
+      "brief": "a month",
+      "why": "Most term loans and nearly every retail loan are repaid in monthly instalments; a quarter, a half year or a year is chosen when the lender agrees it",
+      "reason": "Most loans are repaid every month.",
+      "basis": "MODE2 (07-12-2026): Simple asks only what cannot be assumed (ledger UX-24); shown and changed in Professional"
     }
   ]
 }

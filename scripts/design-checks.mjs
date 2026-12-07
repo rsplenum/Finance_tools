@@ -366,6 +366,10 @@ const seed = async (page, name, key) => {
   await page.evaluate(([k, d]) => sessionStorage.setItem(k, d), [key, JSON.stringify(SEEDS[name])]);
   await page.reload({ waitUntil: 'networkidle' });
   await page.waitForFunction(() => !document.querySelector('astro-island[ssr]'), null, { timeout: 10000 }).catch(() => {});
+  // The kept answers wait on their card (MODE2): carry on, as a returning reader would.
+  const go = page.getByTestId('resume-go');
+  await go.waitFor({ timeout: 3000 }).catch(() => {});
+  if (await go.count()) await go.first().click();
 };
 const caseK = (page) => seed(page, 'cmaK', 'draft:cma:v1');
 /** The projections' case P (PROJ1): audited books that balance at 1,15,00,000; the site check works its limit, 32,29,086. */

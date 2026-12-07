@@ -8,10 +8,15 @@
  * behind one visible link; the papers download as PDF, Word and Excel. Every figure is the engine's (rule 12).
  */
 import { PartnersBoxes } from '../Partners';
-import { useEffect, useMemo, useState } from 'preact/hooks';
+import { MoreLine, ProSlot, keepPlace, moreOf, type More } from '../worked/Assumed';
+import { ModeRow, ModeSwitch } from '../worked/ModeSwitch';
+import { useProWay } from '../worked/ProFields';
+import { Resume } from '../worked/Resume';
+import type { ComponentChildren } from 'preact';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import {
-  AnswerBar, autofill, BUTTON, CellInput, Choice, Counter, Folded, HINT, How, Ledger, LINK_BUTTON, MoreOptions, Section, STATE, StartLine, TextField, Tick,
-  Verdict, answerRule, focusBox, goTo, keptDraft, keepDraft, reach, useKept, useStart,
+  AnswerBar, autofill, BUTTON, CellInput, Choice, Counter, Folded, HINT, How, Ledger, LINK_BUTTON, Section, STATE, StartLine, TextField, Tick,
+  Verdict, answerRule, focusBox, goTo, keptDraft, keepDraft, reach, useHeld, useKept, useStart,
 } from '../fields';
 import { Downloads } from '../Downloads';
 import { boxSaid } from '../ids';
@@ -38,9 +43,17 @@ import { ruledOut } from './choices';
 
 type Update = (f: (s: ProjState) => ProjState) => void;
 const GROUP = 'pt-2 font-heading text-base font-semibold text-ink';
-/** A box under More options: opens it, then takes the focus (as the CMA's quasi-equity row). */
-const toMore = (id: string) => (e: Event) => { e.preventDefault();
-  reach('more-options', (d) => { (d as HTMLDetailsElement).open = true; focusBox(document.getElementById(id)?.querySelector('input:checked, input') ?? document.getElementById(id)); }); };
+/** A box Professional shows (MODE2): the page turns to Professional, then the box takes the focus once it is drawn. */
+let toPro: (() => void) | undefined;
+const WAYS = [['simple', 'Simple'], ['pro', 'Professional']] as const;
+const toMore = (id: string) => (e: Event) => { e.preventDefault(); toPro?.();
+  let n = 0;
+  const look = () => { const el = document.getElementById(id); if (el) focusBox(el.querySelector<HTMLElement>('input:checked, input') ?? el); else if (++n < 30) requestAnimationFrame(look); };
+  look(); };
+/** A head of the one form (MODE2): its title, then what Professional adds here, in a line that turns the view. */
+function Head({ id, title, more, pro, onTurn, children }: { id: string; title: string; more: More; pro: boolean; onTurn: () => void; children?: ComponentChildren }) {
+  return <Section id={id} title={title}><MoreLine pre={`head-${id}`} more={more} pro={pro} onTurn={onTurn} />{children}</Section>;
+}
 const bad = (t: string) => !!t.trim() && amountOf(t) === undefined;
 const badPct = (t: string) => !!t.trim() && !/^\s*-?\d+(\.\d+)?\s*%?\s*$/.test(t);
 const CHIP = 'inline-flex min-h-9 items-center rounded-full border border-dashed border-edge px-3.5 text-sm text-ink';
@@ -48,12 +61,20 @@ const CHIP = 'inline-flex min-h-9 items-center rounded-full border border-dashed
 export function ProjectionsPage() {
   const blank = () => emptyState(startYearOf(new Date()));
   const [s, setS] = useState<ProjState>(blank);
-  useKept('projections', s, setS, blank());
+  // Kept answers wait on the Carry on card (MODE2); the page opens blank until the reader picks them up.
+  const held = useHeld(), kept = held.value<ProjState>('projections');
+  useKept('projections', s, setS, blank(), undefined, held);
+  // One form, two views (MODE2, ledger UX-24): Simple asks the books and the growth; Professional shows the year, the
+  // rates, the instalment and the business's extras in their heads, what the page took filled and tagged.
+  const [pro, setPro] = useProWay('projections'), root = useRef<HTMLDivElement>(null);
+  const toWay = (on: boolean) => keepPlace(root.current, () => setPro(on));
+  const turn = () => toWay(!pro);
+  toPro = () => setPro(true);
   const update: Update = (f) => setS(f);
   const p = useMemo(() => preview(s), [s]);
   const c = useStart('proj', s, setS, blank);
   // For a client (SUBS2): its name, who runs it and its last two years' books from the card; the books typed here go back on a tap.
-  const cf = useClientFor<ProjState>('projections', s, setS, () => import('../clients/map-projections').then((m) => m.toProjections), blank, booksOfProjections);
+  const cf = useClientFor<ProjState>('projections', s, setS, () => import('../clients/map-projections').then((m) => m.toProjections), blank, booksOfProjections, held);
   const [brought, setBrought] = useState(false);
   const [reading, setReading] = useState(false);
   // The CMA typed in this tab: its latest audited years come over on a tap, never by themselves (smooth-flow 1). Read after
@@ -64,14 +85,28 @@ export function ProjectionsPage() {
   const bring = () => { if (!fromCma) return; setBrought(true);
     update((x) => ({ ...x, books: fromCma, audited: x.audited || (Object.values(fromCma.before).some((t) => t.trim()) ? 'no' : 'yes'), existingLimit: x.existingLimit || cma?.existingLimit || '' })); };
   const fy = projYears(s.startYear), v = p.view, today = startYearOf(new Date()), tl = asksTermLoans(s);
-  return <div class="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] lg:gap-x-12">
+  const mine = (t: string | undefined) => (t?.trim() ? 'yours' : 'assumed') as 'yours' | 'assumed';
+  const opt = (on: boolean) => (on ? 'yours' : 'optional') as 'yours' | 'optional';
+  const more = {
+    books: moreOf([s.startYear !== today ? 'yours' : 'assumed']),
+    loans: moreOf([tl ? mine(s.tlRate) : undefined, mine(s.wcRate), tl ? mine(s.tlEmi) : undefined]),
+    business: moreOf([opt(Object.values(s.intangibles).some((t) => t?.trim())), s.borrower === 'firm' ? opt(Object.values(s.partners ?? {}).some((t) => String(t ?? '').trim())) : undefined,
+      opt(!!s.existingLimit.trim()), opt(s.quasi), opt(!!s.collateral.trim()), opt(s.limitCase === 'fresh')]),
+  };
+  return <div ref={root} data-mode={pro ? 'pro' : 'simple'} class="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] lg:gap-x-12">
     <div>
+      <ModeRow><ModeSwitch ways={WAYS} at={pro ? 'pro' : 'simple'} onPick={(m) => toWay(m === 'pro')} /></ModeRow>
       <h1 class="text-title text-ink text-balance">{P.title}</h1>
       <p class="mt-2 max-w-prose text-lg text-ink-muted text-pretty">{P.lead}</p>
+      <Resume held={held} lines={kept && [kept.doc?.name, kept.estSales.trim() ? `${P.estSales(projYears(kept.startYear).est)}: ₹${kept.estSales}` : undefined]} />
       <ClientBand f={cf} />
       <StartLine c={c}><ClientLink f={cf} />{fromCma && <button type="button" data-testid="proj-from-cma" class={LINK_BUTTON} onClick={bring}>{P.fromCma}</button>}</StartLine>
       {brought && <p role="status" class={HINT}>{P.fromCmaDone}</p>}
-      <Section id="books" title={P.books}>
+      <Head id="books" title={P.books} more={more.books} pro={pro} onTurn={turn}>
+        {pro && <div class="mt-4"><ProSlot id="fld-proj-year" mine={s.startYear !== today} reason={P.yearToday} onBack={() => update((x) => ({ ...x, startYear: today }))}>
+          <Choice name="fld-proj-year" legend={P.year} value={String(s.startYear)} onChange={(y) => update((x) => ({ ...x, startYear: Number(y) }))}
+            options={[today - 1, today, today + 1].map((y) => ({ value: String(y), label: projYears(y).est, hint: y === today ? P.yearToday : P.yearOther(projYears(y).last) }))} />
+        </ProSlot></div>}
         <Choice name="fld-proj-audited" legend={P.auditedQ} options={P.audited.map((o) => ({ ...o }))} value={s.audited || undefined} columns
           onChange={(audited) => update((x) => ({ ...x, audited }))} />
         {/* Who runs the business opens once the books' kind is chosen: the next question in the page's order, so the page opens
@@ -91,7 +126,7 @@ export function ProjectionsPage() {
           <BooksGrid s={s} update={update} />
           <button type="button" data-testid="proj-read" class={`${LINK_BUTTON} mt-4`} onClick={() => setReading(true)}>{P.readTitle}</button>
         </div>}
-      </Section>
+      </Head>
       <Section id="growth" title={P.growth}>
         <div class="mt-4 grid max-w-xl gap-4 sm:grid-cols-2">
           <TextField id="fld-proj-est" label={P.estSales(fy.est)} hint={P.estHint} unit="₹" inputMode="decimal" value={s.estSales} tidy={tidyAmount}
@@ -100,23 +135,26 @@ export function ProjectionsPage() {
             invalid={badPct(s.growth)} said={badPct(s.growth) ? 'Not understood. Type 10 for 10%.' : undefined} onCommit={(growth) => update((x) => ({ ...x, growth: growth.replace(/%/g, '').trim() }))} />
         </div>
       </Section>
-      <MoreOptions what={P.more(tl)}>
-        <div class="space-y-5 pt-2">
-          <h3 class={GROUP}>{P.moreYear}</h3>
-          <Choice name="fld-proj-year" legend={P.year} value={String(s.startYear)} onChange={(y) => update((x) => ({ ...x, startYear: Number(y) }))}
-            options={[today - 1, today, today + 1].map((y) => ({ value: String(y), label: projYears(y).est, hint: y === today ? P.yearToday : P.yearOther(projYears(y).last) }))} />
-          <h3 class={GROUP}>{P.moreLoans}</h3>
-          {/* The term loans' rate and instalment only once the books show a loan owed (Rahul, 28-11-2026: a choice rules out
-              what does not apply; model.ts `asksTermLoans`). */}
-          <div class="grid max-w-xl gap-4 sm:grid-cols-2">
-            {tl && <TextField id="fld-proj-tlRate" label={P.tlRate} hint={v ? `${v.rates.tl}. ${P.rateHint}` : P.rateHint} unit="%" inputMode="decimal" value={s.tlRate}
-              invalid={badPct(s.tlRate)} onCommit={(tlRate) => update((x) => ({ ...x, tlRate: tlRate.replace(/%/g, '').trim() }))} />}
-            <TextField id="fld-proj-wcRate" label={P.wcRate} hint={v ? `${v.rates.wc}. ${P.rateHint}` : P.rateHint} unit="%" inputMode="decimal" value={s.wcRate}
+      <Head id="proj-loans" title={P.moreLoans} more={more.loans} pro={pro} onTurn={turn}>
+        {/* The term loans' rate and instalment only once the books show a loan owed (Rahul, 28-11-2026: a choice rules out
+            what does not apply; model.ts `asksTermLoans`). Blank, each is read from the books. */}
+        {pro && <div class="mt-4 max-w-xl space-y-6">
+          {tl && <ProSlot id="fld-proj-tlRate" mine={!!s.tlRate.trim()} reason={v?.rates.tl} onBack={() => update((x) => ({ ...x, tlRate: '' }))}>
+            <TextField id="fld-proj-tlRate" label={P.tlRate} hint={P.rateHint} unit="%" inputMode="decimal" value={s.tlRate}
+              invalid={badPct(s.tlRate)} onCommit={(tlRate) => update((x) => ({ ...x, tlRate: tlRate.replace(/%/g, '').trim() }))} />
+          </ProSlot>}
+          <ProSlot id="fld-proj-wcRate" mine={!!s.wcRate.trim()} reason={v?.rates.wc} onBack={() => update((x) => ({ ...x, wcRate: '' }))}>
+            <TextField id="fld-proj-wcRate" label={P.wcRate} hint={P.rateHint} unit="%" inputMode="decimal" value={s.wcRate}
               invalid={badPct(s.wcRate)} onCommit={(wcRate) => update((x) => ({ ...x, wcRate: wcRate.replace(/%/g, '').trim() }))} />
-          </div>
-          {tl && <div class="max-w-sm"><TextField id="fld-proj-tlEmi" label={P.tlEmi} hint={v ? `${v.loans} ${P.tlEmiHint}` : P.tlEmiHint} unit="₹" inputMode="decimal" value={s.tlEmi} tidy={tidyAmount}
-            invalid={bad(s.tlEmi)} onCommit={(tlEmi) => update((x) => ({ ...x, tlEmi }))} /></div>}
-          <h3 class={GROUP}>{P.moreBusiness}</h3>
+          </ProSlot>
+          {tl && <ProSlot id="fld-proj-tlEmi" mine={!!s.tlEmi.trim()} reason={v?.loans} onBack={() => update((x) => ({ ...x, tlEmi: '' }))}>
+            <TextField id="fld-proj-tlEmi" label={P.tlEmi} hint={P.tlEmiHint} unit="₹" inputMode="decimal" value={s.tlEmi} tidy={tidyAmount}
+            invalid={bad(s.tlEmi)} onCommit={(tlEmi) => update((x) => ({ ...x, tlEmi }))} />
+          </ProSlot>}
+        </div>}
+      </Head>
+      <Head id="proj-business" title={P.moreBusiness} more={more.business} pro={pro} onTurn={turn}>
+        {pro && <div class="mt-4 space-y-5">
           <div class="grid max-w-xl gap-4 sm:grid-cols-2">{pastColumns(s).map((c) =>
             <TextField key={c.id} id={`fld-proj-intangibles-${c.id}`} label={P.intangibles(c.name)} hint={P.intangiblesHint} unit="₹" inputMode="decimal" value={s.intangibles[c.id]} tidy={tidyAmount}
               invalid={bad(s.intangibles[c.id])} onCommit={(t) => update((x) => ({ ...x, intangibles: { ...x.intangibles, [c.id]: t } }))} />)}</div>
@@ -134,8 +172,8 @@ export function ProjectionsPage() {
             <input id="fld-proj-fresh" type="checkbox" class="mt-1" checked={s.limitCase === 'fresh'} onChange={(e) => { const on = (e.currentTarget as HTMLInputElement).checked; update((x) => ({ ...x, limitCase: on ? 'fresh' : '' })); }} />
             <span>{P.fresh}<span class="block text-sm text-ink-muted">{P.freshHint}</span></span>
           </label>
-        </div>
-      </MoreOptions>
+        </div>}
+      </Head>
     </div>
     <Result s={s} p={p} update={update} />
     <div class="lg:col-span-2">

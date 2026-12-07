@@ -11,6 +11,7 @@ import { parseMonth } from '../../../engine/parse';
 import { SOLD_BY, soldBy } from '../../../engine/sold-by';
 import { ALL_ANSWERED, questionsLeft, verdictWords, workWords } from '../verdict';
 import { ModeRow, ModeSwitch } from '../worked/ModeSwitch';
+import { Resume } from '../worked/Resume';
 import { useProWay } from '../worked/ProFields';
 import { FlowMark, may, type Flow } from '../worked/Flow';
 import { Rail } from '../worked/Rail';
@@ -24,7 +25,7 @@ import type { Doc } from '../doc/doc';
 import { Companion, SAMPLE, SAMPLE_WORDS, lockedWords } from './Companion';
 import { paperOpen } from './gate';
 import { wordsNeeds, wordsTrue } from './words';
-import { autofill, afterDraw, answerRule, BUTTON, reach, Choice, Counter, FILLED, focusBox, goTo, HINT, How, SelectField, STATE, TextField, Tick, InAppNote, useStart, StartLine, useKept, keepYears, type TextProps } from '../fields';
+import { autofill, afterDraw, answerRule, BUTTON, reach, Choice, Counter, FILLED, focusBox, goTo, HINT, How, SelectField, STATE, TextField, Tick, InAppNote, useStart, StartLine, useHeld, useKept, keepYears, type TextProps } from '../fields';
 import { PLAIN, SHORT, W } from './words';
 import { ExampleBand, ExampleHint, ExampleLink, ExampleScope, caseIn, entryOf, libraryOf, markExample, useExample, useExampleOn } from '../LoadExample';
 import { REPORT_EXAMPLES } from './examples';
@@ -266,9 +267,11 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
   const period = useMemo(() => periodLine(s), [s]), parts = useMemo(() => periodParts(s), [s]);
   // Only the borrower's own case is kept: nothing done in the example is written to the draft. A draft kept the old
   // Professional way is carried over as it is read (`canon`).
-  useKept('report', own, setOwn, BLANK, (x) => canon(withoutPencil(x)));
+  // Kept answers wait on the Carry on card (MODE2): the form opens blank until the reader picks them up.
+  const held = useHeld(), keptReport = held.value<ReportState>('report');
+  useKept('report', own, setOwn, BLANK, (x) => canon(withoutPencil(x)), held);
   // For a client (SUBS2): the name, trade, place and who runs it, from the card, over the borrower's own case.
-  const cf = useClientFor<ReportState>('report', own, setOwn, () => import('../clients/map-report').then((m) => m.toReport), () => BLANK);
+  const cf = useClientFor<ReportState>('report', own, setOwn, () => import('../clients/map-report').then((m) => m.toReport), () => BLANK, undefined, held);
   // Opens the step a box is in before the focus goes to it (set once the steps are drawn, below).
   const into = useRef<(el: Element) => void>(() => {});
   // A box only Professional shows: Professional on, then the box, once it is drawn.
@@ -394,8 +397,8 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
     if (to) into.current(to);
   };
 
-  // The step last open comes back with the answers saved on this device.
-  useEffect(() => { const t = savedStep(); if (t) flip(t, false); }, []);
+  // The step last open comes back with the answers saved on this device, as they are picked up (Carry on, MODE2).
+  const backToStep = () => { const t = savedStep(); if (t) flip(t, false); };
   // The paper: the document the PDF is written from (document.ts), a draft until the figures are checked.
   const [today, setToday] = useState(''), [wide, setWide] = useState(true), [large, setLarge] = useState(false);
   // The sheet over the page holds the companion (a phone's "See the report") or the paper itself ("Open the full report").
@@ -475,7 +478,7 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
     <div class="builder-ask">
       {/* The two ways in, at the top of every step as in the other tools (UX-2.1), never after the questions. */}
       <ModeRow><FlowMark f={flow} /><ModeSwitch ways={MODE_WAYS} at={pro ? 'expert' : 'simple'} onPick={toWay} /></ModeRow>
-      {ex.on ? <ExampleBand onClear={ex.clear} lib={LIB} onLoad={ex.load} /> : <><ClientBand f={cf} /><StartLine c={c}><ClientLink f={cf} /></StartLine><ExampleLink lib={LIB} onLoad={ex.load} class="mt-3" /></>}
+      {ex.on ? <ExampleBand onClear={ex.clear} lib={LIB} onLoad={ex.load} /> : <><ClientBand f={cf} /><StartLine c={c}><ClientLink f={cf} /></StartLine><Resume held={held} onGo={backToStep} lines={keptReport && [keptReport.loan.amount.trim() ? `A loan of ₹${keptReport.loan.amount}` : undefined]} class="mt-3" />{!held.on && <ExampleLink lib={LIB} onLoad={ex.load} class="mt-3" />}</>}
       {/* The journey (MODE3, ledger UX-24.2): what is left in all, then the heads on one line, each saying what it still needs
           and ticked once its answers are in; a tap opens a head. The answers given sit under the head in hand, each a way back. */}
       <p data-testid="rep-left" aria-live="polite" class="mt-5 text-sm font-medium text-ink">{leftAll ? questionsLeft(leftAll) : ALL_ANSWERED}</p>
