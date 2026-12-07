@@ -3566,9 +3566,12 @@ if (touched('/dscr/')) {
   const events = [];
   const { ctx, page, v } = await open('/dscr/', { scheme: 'light', events });
   await answerAll(page, { ...CASE_S, rate: '12.25' });
+  // MODE4: the form ends on its last head's Next, "See the answer" (the walk's own Next went with it).
+  await page.getByTestId('dscr-head-lender').click();
+  await page.getByTestId('dscr-next').click();
   await page.locator('[data-testid="options"] button[data-testid^="use-"]').first().click({ timeout: 3000 }).catch(() => v('UD1: case S offers no way that works'));
   await page.getByTestId('mode-pro').click();
-  await openFold(page, 'paper');
+  // MODE4: the paper is the answer's last part, no fold to open; its downloads stand once every question is answered.
   for (const kind of ['pdf', 'xlsx']) {
     const saved = page.waitForEvent('download');
     await page.getByTestId(`download-${kind}`).click();
@@ -3577,8 +3580,8 @@ if (touched('/dscr/')) {
   // The facts as a sentence to tap are Simple mode's; Professional mode has the fields themselves.
   await page.getByTestId('mode-simple').click();
   await typeFact(page, 'amount', '1,23,45,678');
-  await page.locator('#fact-rate').fill('twelve');
-  await page.locator('#fact-rate').press('Enter');
+  await page.locator('#fld-fd-rate').fill('twelve');
+  await page.locator('#fld-fd-rate').press('Enter');
   // The error is a step once the page marks the field and its next frame has read the mark (`site/src/events.ts`):
   // wait for both, never a fixed time, which a loaded runner outlasts (#385).
   await page.locator('[aria-invalid="true"]').first().waitFor({ state: 'attached', timeout: 5000 }).catch(() => {});
@@ -3589,8 +3592,10 @@ if (touched('/dscr/')) {
   const batches = events.map((b) => { try { return JSON.parse(b); } catch { return b; } });
   for (const b of batches) { const r = check(b); if (!r.ok) v(`UD1: a batch the Worker would refuse (${r.why}): ${String(JSON.stringify(b)).slice(0, 120)}`); }
   const steps = batches.flatMap((b) => b.ev ?? []).map((e) => (e.f ? `${e.e} ${e.f}` : e.e));
-  for (const want of ['open', 'tap start', 'tap ask-choice-firm', 'field ask-profit', 'field ask-amount', 'tap ask-next', 'result dscr-status-ready',
-    'tap mode-pro', 'download pdf', 'download xlsx', 'error fact-rate']) if (!steps.includes(want)) v(`UD1: no "${want}" in the batches (seen: ${steps.join(', ').slice(-300)})`);
+  // MODE4: each step named by the form's own boxes and buttons: the choice's group, the boxes' ids, the form's Next
+  // (the walk's Start went with it, deleted on purpose: the form is the start).
+  for (const want of ['open', 'field fld-fd-borrower', 'field fld-fd-profit', 'field fld-fd-amount', 'tap dscr-next', 'result dscr-status-ready',
+    'tap mode-pro', 'download pdf', 'download xlsx', 'error fld-fd-rate']) if (!steps.includes(want)) v(`UD1: no "${want}" in the batches (seen: ${steps.join(', ').slice(-300)})`);
   if (!steps.some((x) => /^tap use-/.test(x))) v(`UD1: using a way that works is not a step (seen: ${steps.join(', ').slice(-300)})`);
   if (!steps.at(-1)?.startsWith('leave error-')) v(`UD1: leaving does not name the last step, an error (seen: ${steps.at(-1)})`);
   // The figures as typed, in digits, and as the page shows them; the times are left out, being the page's own.
@@ -3603,7 +3608,6 @@ if (touched('/dscr/')) {
   const { ctx: c2, page: p2, v: v2 } = await open('/dscr/', { scheme: 'dark' });
   let sent = 0;
   p2.on('request', (r) => { if (r.method() === 'POST') sent++; });
-  await p2.getByTestId('start').click();
   await answer(p2, 'borrower', 'firm');
   await p2.evaluate(() => dispatchEvent(new Event('pagehide')));
   await p2.waitForTimeout(200);
