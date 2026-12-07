@@ -592,9 +592,8 @@ export function InAppNote({ id }: { id: string }) {
 }
 
 /** The line on what is kept (D-UX-163, one sentence: D-UX-172): under each tool's lead; on the estimate, with its questions (D-UX-169). */
-export const KEPT_LINE = 'Your answers are kept only in this browser tab, and closing the tab clears them.';
+export const KEPT_LINE = 'Your answers are saved on this device, in this browser only, until you clear them.';
 /** The project report's line (BUILD1, D-UX-341): a report takes more than one sitting, so its answers stay on the device until cleared. */
-export const KEPT_DEVICE_LINE = 'Your answers are saved on this device, in this browser only. Clear all removes them.';
 export const KeptLine = () => <p data-testid="kept-line" class="mt-2 max-w-prose text-sm text-ink-muted">{KEPT_LINE}</p>;
 
 /** The draft's version (D-UX-159): raise it when a tool's inputs change meaning, so an old draft is dropped. */
@@ -603,19 +602,19 @@ const DRAFT_VERSION = 1;
 const shapeOf = (x: unknown): string => Array.isArray(x) ? '[]'
   : x && typeof x === 'object' ? `{${Object.keys(x).sort().map((k) => `${k}:${shapeOf((x as Record<string, unknown>)[k])}`).join(',')}}` : '';
 /**
- * A tool's answers kept in this browser tab (UXR2, D-UX-157 to D-UX-161): what was typed comes back after a reload, Back
- * or a phone dropping the tab, and goes when the tab closes (the project report's stay on the device, D-UX-341). The state holds inputs only, never results or documents
+ * A tool's answers kept on the device (every tool since MODE1, ledger UX-20.4b; first the project report, D-UX-341): what
+ * was typed comes back after a reload, Back, a closed tab or another day, until Clear all. The state holds inputs only, never results or documents
  * (D-UX-158, D-UX-160); a blank state, as after Clear all, empties the draft. Put back after the page wakes, so the page served stays the blank one.
  */
-export function useKept<T>(tool: string, s: T, set: (s: T) => void, blank: T, device = false, bring: (s: T) => T = (x) => x) {
+export function useKept<T>(tool: string, s: T, set: (s: T) => void, blank: T, bring: (s: T) => T = (x) => x) {
   const key = `draft:${tool}:v${DRAFT_VERSION}`, shape = shapeOf(blank), empty = JSON.stringify(blank);
   const ready = useRef(false);
-  // `device` (D-UX-341): kept on the device until cleared, not only for the tab; a draft the tab held before moves over once.
-  const store = () => device ? localStorage : sessionStorage;
+  // One store, on the device; a draft a tab held before MODE1 moves over once.
+  const store = () => localStorage;
   useEffect(() => {
     {
       try {
-        const old = device && !localStorage.getItem(key) ? sessionStorage.getItem(key) : null;
+        const old = !localStorage.getItem(key) ? sessionStorage.getItem(key) : null;
         if (old) { localStorage.setItem(key, old); sessionStorage.removeItem(key); }
         const d = JSON.parse(store().getItem(key) ?? 'null') as { shape: string; s: T } | null;
         // An ID number an older page kept is gone as the draft is read (IDS1): never shown, kept or printed again.
@@ -636,13 +635,14 @@ export function useKept<T>(tool: string, s: T, set: (s: T) => void, blank: T, de
 /** Another tool's kept answers, read once and only when they fit its blank (PROJ1: the projections bring the CMA's books on a tap). */
 export function keptDraft<T>(tool: string, blank: T): T | undefined {
   try {
-    const d = JSON.parse(sessionStorage.getItem(`draft:${tool}:v${DRAFT_VERSION}`) ?? 'null') as { shape: string; s: T } | null;
+    const key = `draft:${tool}:v${DRAFT_VERSION}`;
+    const d = JSON.parse(localStorage.getItem(key) ?? sessionStorage.getItem(key) ?? 'null') as { shape: string; s: T } | null;
     return d && d.shape === shapeOf(blank) ? withoutIds(d.s) : undefined;
   } catch { return undefined; }
 }
 /** Answers handed to another tool as its kept draft, in the shape useKept checks, so that tool opens with them. */
 export function keepDraft<T>(tool: string, s: T) {
-  try { sessionStorage.setItem(`draft:${tool}:v${DRAFT_VERSION}`, JSON.stringify({ shape: shapeOf(s), s: withoutIds(s) })); } catch { /* no storage: the other tool opens blank */ }
+  try { localStorage.setItem(`draft:${tool}:v${DRAFT_VERSION}`, JSON.stringify({ shape: shapeOf(s), s: withoutIds(s) })); } catch { /* no storage: the other tool opens blank */ }
 }
 /**
  * The start of every tool, the same on all four (UXR5b; UXR1's S16): Clear all, one tap, with an Undo until the next

@@ -97,6 +97,8 @@ async function act(page, s, roll, kind, way) {
     if (r < 0.2) return tap(ask.locator('[data-row], [data-testid^="ask-answer"] button, [data-testid$="-row"]').first(), 'an answer given');
     if (r < 0.22) return tap(id('ask-over'), 'Start over');
     if (r < 0.27) return (await tap(id('ask-none'), 'None')) ?? (await tap(id('ask-later'), 'Later'));
+    // MODE1: in Professional the questions carry their extra fields, and a way to every field on one page.
+    if (r < 0.33 && s.way === 'pro') return (await tap(id('ask-form'), 'All fields on one page')) ?? (await tap(ask.locator('[data-pro-fields] button').first(), 'a Professional field'));
     const choices = ask.locator('[data-testid^="ask-choice-"]'), c = await choices.count();
     if (c) { const one = choices.nth(Math.floor(roll() * c)), done = await tap(one, `choose ${((await one.getAttribute('data-testid').catch(() => '')) ?? '').replace('ask-choice-', '')}`); await page.waitForTimeout(60); if (await id('ask-next').isVisible().catch(() => false)) await tap(id('ask-next'), 'Next'); return done; }
     const first = await fill(ask), typed = roll() < 0.35 ? (await fill(ask)) ?? first : first;
@@ -156,10 +158,12 @@ async function journey({ tool, way, w, seed }) {
       else if (s.at === 'door') await say('turn', 'the switch led back to the first screen', before);
       else if (s.way === 'simple' && s.left > 0 && s.at !== 'ask') await say('turn', `to Simple with ${s.left > 1 ? 'answers' : 'an answer'} still open, and no question asked`, s);
       else {
-        // There and back: the answers are kept, so the count the figures wait on is what it was.
+        // There and back: the answers are kept, so the count the figures wait on is what it was. Held where the reader
+        // is back on the screen they left: on a question the switch turns in place (MODE1), and a question counts
+        // the questions left, not the form's fields.
         await page.locator('[data-mode-switch] button[aria-pressed="false"]').first().click({ timeout: 2000 }).catch(() => {}); await page.waitForTimeout(140);
         const back = { ...(await look(page)), tool }; trail.push('switch back');
-        if (back.way === before.way && before.at !== 'ask' && back.left !== before.left) await say('turn', `there and back changed what is left (${before.left} before, ${back.left} after)`, before);
+        if (back.way === before.way && back.at === before.at && before.at !== 'ask' && back.left !== before.left) await say('turn', `there and back changed what is left (${before.left} before, ${back.left} after)`, before);
         s = back;
       }
     }

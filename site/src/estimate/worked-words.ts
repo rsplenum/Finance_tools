@@ -9,7 +9,9 @@ export const E = {
   simpleLine: (n: number) => `${n} questions, one at a time, then the cost.`,
   pro: 'Professional',
   proLine: 'Every room, item and rate on one page, each yours to change.',
-  kept: 'Your answers are kept only in this browser tab, and closing the tab clears them.',
+  kept: 'Your answers are saved on this device, in this browser only, until you clear them.',
+  /** Professional on a question, before the six answers are in (MODE1): the estimate assumes nothing it cannot yet work out. */
+  proLater: 'What the estimate assumes shows here once the six questions are answered.',
   ask: {
     next: 'Next', done: 'Done', last: 'See the cost', back: 'Back', none: 'None',
     step: (i: number, n: number) => `${i} of ${n}`, reads: (t: string) => `Reads as ${t}`,

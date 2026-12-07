@@ -10,7 +10,7 @@ export const F = {
   simpleLine: 'A few questions, one at a time, then the limit.',
   pro: 'Professional',
   proLine: 'Every year, every figure and Forms I to VI on one page.',
-  kept: 'Your answers are kept only in this browser tab, and closing the tab clears them.',
+  kept: 'Your answers are saved on this device, in this browser only, until you clear them.',
   undo: 'Undo', over: 'Start over', overDone: 'Started over.',
   modes: 'How to see it', nav: 'Your answers',
   /** The still screen (UX1b): each question by a short name, and the answer panel beside the questions on a desktop. */

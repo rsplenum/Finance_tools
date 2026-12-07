@@ -11,7 +11,7 @@ import { readFile } from 'node:fs/promises';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
-import { stepped, throughDoor } from './stepped.mjs';
+import { proDoor, stepped, throughDoor } from './stepped.mjs';
 import './field.mjs';
 
 const AXE = await readFile(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
@@ -203,7 +203,7 @@ export async function measure(page, { phone, keys = true } = {}) {
 /** The CMA's forms stand in Professional (CMA2): its tab once past the opening, else the opening's card. */
 const forms = async (page) => {
   const tab = page.getByTestId('mode-pro');
-  if (await tab.count()) await tab.click(); else await page.getByTestId('start-pro').click();
+  if (await tab.count()) await tab.click(); else await proDoor(page);
   await page.getByTestId('pro').waitFor();
 };
 /** The CMA's Simple walk (CMA2): the way in, then each answer on its own screen. */
@@ -285,7 +285,7 @@ const fold = async (page, id) => { const d = page.locator(`details#${id}`); if (
 // The planning estimate's six questions (scripts/site-check.mjs: a 2BHK of 1,000 sq ft in Pune); the last, the level, left out when `level` is false.
 // NEW4: the page opens on its door; Professional holds the six as boxes.
 const sixQuestions = async (page, level = true) => {
-  await page.getByTestId('start-pro').click();
+  await proDoor(page);
   await page.check('field=Repair or renovate…');
   await page.check('#fld-home-flat');
   await page.selectOption('field=Which city?', 'pune');
@@ -412,7 +412,7 @@ export const STATES = {
     used: async (page) => { await facts(page, ['4.5 L', '0', '12 L', '12', '5']); await page.getByTestId('use-longer').click(); },
     // Professional mode (NEW1c), case A′'s quick path typed in (tests/dscr-page.test.ts).
     pro: async (page) => {
-      await page.getByTestId('start-pro').click();
+      await proDoor(page);
       for (const [f, x] of [['loanAmount', '12 L'], ['ratePct', '12'], ['disbursed', '2026-04'], ['moratoriumMonths', '6'], ['tenure', '42'], ['pbdit-2026-27', '5 L'], ['pbdit-rate', '10']]) await leave(page, `#fld-${f}`, x);
       await page.check('#fld-repayment-quarterly');
     },
@@ -460,9 +460,9 @@ export const STATES = {
   // The planning estimate first, then the typed quotation, its second path (UX1).
   '/estimate/': {
     empty: async () => {},
-    partly: async (page) => { await page.getByTestId('start-pro').click(); await page.check('field=Repair or renovate…'); await page.check('#fld-home-flat'); },
+    partly: async (page) => { await proDoor(page); await page.check('field=Repair or renovate…'); await page.check('#fld-home-flat'); },
     provisional: async (page) => sixQuestions(page, false),
-    error: async (page) => { await page.getByTestId('start-pro').click(); await page.check('field=Repair or renovate…'); await page.check('#fld-home-flat'); await leave(page, '#fld-carpet', 'seventy'); },
+    error: async (page) => { await proDoor(page); await page.check('field=Repair or renovate…'); await page.check('#fld-home-flat'); await leave(page, '#fld-carpet', 'seventy'); },
     result: async (page) => sixQuestions(page),
     // NEW4: the Simple way, its six one a screen, then the reading and where the money goes.
     simple: async (page) => {

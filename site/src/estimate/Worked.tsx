@@ -31,7 +31,8 @@ import {
 import { previewOf, useWork } from './plan-work';
 import type { BudgetView } from './budget-view';
 import type { Bhk, Level, WorkKind } from '../../../engine/architect';
-import { ModeSwitch } from '../worked/ModeSwitch';
+import { ModeRow, ModeSwitch } from '../worked/ModeSwitch';
+import { ProFields, proFieldsAt, proFieldsOn, proId, useProWay, type ProField } from '../worked/ProFields';
 import { FlowMark, type Flow } from '../worked/Flow';
 
 type Id = 'work' | 'floors' | 'home' | 'city' | 'area' | 'bhk' | 'level';
@@ -111,6 +112,8 @@ export function EstimateWorked() {
   });
   const s = ex.s, setS = ex.set;
   useKept('plan', own, setOwn, EMPTY_PLAN);
+  // One walk for both ways (MODE1, ledger UX-20.4): Professional asks the same questions, each with what is assumed so far under it.
+  const [pro, setPro] = useProWay('estimate'), proBook = useRef(new Map<string, number>());
   const work = useWork(), p = useMemo(() => previewOf(s, work), [s, work]), v = p.view;
   // A draft kept for the tab, whole: it opens on its reading, never on the questions again.
   const woke = useRef(false);
@@ -142,7 +145,7 @@ export function EstimateWorked() {
   }, [view]);
 
   // Where the reader stands, for the flow's rules (`worked/Flow.tsx`, FLOW2).
-  const flow: Flow = { tool: 'estimate', at: view.at === 'intro' ? 'door' : view.at === 'ask' ? (view.single ? 'edit' : 'ask') : view.at === 'pro' ? 'form' : 'answer', way: view.at === 'pro' ? 'pro' : 'simple',
+  const flow: Flow = { tool: 'estimate', at: view.at === 'intro' ? 'door' : view.at === 'ask' ? (view.single ? 'edit' : 'ask') : view.at === 'pro' ? 'form' : 'answer', way: view.at === 'pro' || (view.at === 'ask' && !view.single && pro) ? 'pro' : 'simple',
     left: Math.max(p.needs.length, view.at === 'pro' ? 0 : walk.filter((x) => questionOf(s, x).value === '').length) };
   const WAYS = [['report', E.simple], ['pro', E.pro]] as const;
 
@@ -157,8 +160,11 @@ export function EstimateWorked() {
       if (view.single) setView(gap < 0 ? { at: 'report' } : { at: 'ask', i: gap, single: true });
       else if (view.i < left.length - 1) setView({ at: 'ask', i: view.i + 1 });
       else if (gap >= 0) setView({ at: 'ask', i: gap });
-      else { setPast([]); setView({ at: 'report' }); }
+      else { setPast([]); setView({ at: pro ? 'pro' : 'report' }); }
     };
+    // The Professional fields (MODE1): what the estimate assumes from the answers so far, each shown once, where it first holds.
+    const proAll: ProField[] = (v?.assumed ?? []).map((a) => ({ id: proId(a.what), what: a.what, shown: a.brief, reason: a.reason }));
+    const proRows = pro && !view.single ? proFieldsAt(proBook.current, proAll, () => 0, view.i) : { own: [], carried: [] };
     const q = questionOf(s, id), hint = ex.on ? caseIn(LIB, ex.id).hints[id] : undefined;
     // The still screen (UX1b): the answers so far under the card, each a tap back to its question; beside them on a
     // desktop, the cost once the engine has it, else what it still waits on.
@@ -174,7 +180,8 @@ export function EstimateWorked() {
     };
     // In the worked example, each question says where its answer comes from in the owner's papers (EXAMPLE1).
     return <ExampleScope c={caseIn(LIB, ex.id)} on={ex.on}><FlowMark f={flow} />{ex.on && <ExampleBand onClear={ex.clear} lib={LIB} onLoad={ex.load} />}<Ask q={hint ? { ...q, hint } : q}
-      mode={{ ways: WAYS, at: 'report', label: E.modes, onPick: (at) => { if (at === 'pro') setView({ at: 'pro' }); } }} at={view.i + 1} of={walk.length} single={view.single} words={E.ask} onBack={back} still={ex.on ? undefined : still}
+      mode={{ ways: WAYS, at: pro ? 'pro' : 'report', label: E.modes, onPick: (at) => { if (at === 'pro') proFieldsOn(proBook.current, proAll, () => 0, view.i); setPro(at === 'pro'); } }}
+      pro={pro && !view.single ? <ProFields key={id} pre="pro" fields={proRows.own} carried={proRows.carried} none={v ? undefined : E.proLater} all={ex.on ? undefined : () => setView({ at: 'pro' })} /> : undefined} at={view.i + 1} of={walk.length} single={view.single} words={E.ask} onBack={back} still={ex.on ? undefined : still}
       problem={(t) => (id === 'area' ? (typeof plainOf(t) === 'number' && (plainOf(t) as number) > 0 ? undefined : tooBig(t) ? AREA_BIG : E.areaBad) : t ? undefined : ' ')}
       reads={(t) => { const n = plainOf(t); return id === 'area' && typeof n === 'number' && t.replace(/[\s,]/g, '') !== String(n) ? `${inr(n)} ${unitWord(s)}` : undefined; }}
       onAnswer={onAnswer} /></ExampleScope>;
@@ -182,10 +189,9 @@ export function EstimateWorked() {
 
   const begin = (pro: boolean) => {
     setCleared(undefined);
-    if (pro) { setView({ at: 'pro' }); return; }
-    // An answer missing opens its question; all six given open the reading.
+    // An answer missing opens its question, in either way; all six given open the reading, or in Professional every field.
     const gap = gapOf(s);
-    setView(gap < 0 && !p.needs.length ? { at: 'report' } : { at: 'ask', i: Math.max(0, gap) });
+    setView(gap < 0 && (pro || !p.needs.length) ? { at: pro ? 'pro' : 'report' } : { at: 'ask', i: Math.max(0, gap) });
   };
   const startOver = () => { setCleared({ s }); setPast([]); setS(EMPTY_PLAN); setView({ at: 'intro' }); };
   const undo = () => { const last = past[past.length - 1]; if (!last) return; setPast(past.slice(0, -1)); setS(last); };
@@ -199,9 +205,9 @@ export function EstimateWorked() {
           <p data-testid="intro-lead" class="mt-5 max-w-[34rem] text-lg text-ink-muted text-pretty sm:text-xl">{E.lead}</p>
           <p data-testid="kept-line" class="mt-2 max-w-prose text-sm text-pretty text-ink-muted">{E.kept}</p>
           <div role="group" aria-label="How to start" class="mt-9 grid max-w-[44rem] gap-3 sm:grid-cols-2">
-            <button type="button" data-testid="start" class={`${way} bg-ink text-canvas hover:bg-ink/85`} onClick={() => begin(false)}>
+            <button type="button" data-testid="start" class={`${way} bg-ink text-canvas hover:bg-ink/85`} onClick={() => { setPro(false); begin(false); }}>
               <span class="text-lg font-semibold">{E.simple}</span><span class="mt-0.5 text-base">{E.simpleLine(6)}</span></button>
-            <button type="button" data-testid="start-pro" class={`${way} border border-line bg-surface text-ink hover:bg-ink/6`} onClick={() => begin(true)}>
+            <button type="button" data-testid="start-pro" class={`${way} border border-line bg-surface text-ink hover:bg-ink/6`} onClick={() => { setPro(true); begin(true); }}>
               <span class="text-lg font-semibold">{E.pro}</span><span class="mt-0.5 text-base text-ink-muted">{E.proLine}</span></button>
           </div>
           {!ex.on && <ExampleLink lib={LIB} onLoad={ex.load} class="mt-6" />}
@@ -214,10 +220,10 @@ export function EstimateWorked() {
     </section>;
   }
 
-  const bar = <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+  const bar = <div>
+    <FlowMark f={flow} /><ModeRow><ModeSwitch ways={WAYS} at={view.at === 'pro' ? 'pro' : 'report'} label={E.modes}
+      onPick={(at) => { setPro(at === 'pro'); if (at === 'report' && p.needs.length) begin(false); else setView({ at }); }} /></ModeRow>
     <h1 id="est-title" ref={heading} tabIndex={-1} class="font-heading text-base font-semibold text-ink outline-none">{E.title}</h1>
-    <FlowMark f={flow} /><ModeSwitch ways={WAYS} at={view.at === 'pro' ? 'pro' : 'report'} label={E.modes}
-      onPick={(at) => (at === 'report' && p.needs.length ? begin(false) : setView({ at }))} />
   </div>;
   const nav = <nav aria-label="Your answers" class="mt-1 -ml-3 flex flex-wrap items-center">
     {past.length > 0 && <button type="button" data-testid="undo" class={QUIET} onClick={undo}>{E.undo}</button>}

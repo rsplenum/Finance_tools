@@ -30,7 +30,7 @@ import { questionsCheck } from './load-measure.mjs';
 import { forbiddenChecks } from './forbidden-checks.mjs';
 import './field.mjs';
 import { changedFiles, checkKey, endRun, fingerprints, keptPages, pagesReached, pagesToOpen, passesOf, splitPages, startRun } from './site-pages.mjs';
-import { stepped, throughDoor } from './stepped.mjs';
+import { proDoor, stepped, throughDoor } from './stepped.mjs';
 import { say } from './figures.mjs';
 import { checkBuiltAds } from './ads-check.mjs';
 
@@ -493,7 +493,7 @@ const leave = async (page, sel, value) => {
 /** The CMA's Professional (CMA2): its tab once past the opening, else the opening's card; every year and form there. */
 const toPro = async (page) => {
   const tab = page.getByTestId('mode-pro');
-  if (await tab.count()) await tab.click(); else await page.getByTestId('start-pro').click();
+  if (await tab.count()) await tab.click(); else await proDoor(page);
   await page.getByTestId('pro').waitFor();
 };
 /** A closed line opened by a tap on its summary, unless it is open already. */
@@ -505,7 +505,7 @@ const openFold = async (page, id) => {
 /** The DSCR (NEW1b) opens empty on what DSCR is and Start (EMPTY1); Professional opens the report on its empty form. */
 const toReport = async (page) => {
   await page.locator('[data-testid="intro"], [data-testid="report"]').first().waitFor();
-  if (await page.getByTestId('intro').count()) await page.getByTestId('start-pro').click();
+  if (await page.getByTestId('intro').count()) await proDoor(page);
   await page.getByTestId('report').waitFor();
 };
 /** Its detailed checks start from Professional mode's form emptied (the stated assumptions kept, as the old page opened),
@@ -1564,7 +1564,7 @@ const CASE_S = { borrower: 'firm', fy: 'new', profit: '4.5 L', growth: '0', amou
 if (touched('/dscr/')) {
   const { ctx, page, v } = await open('/dscr/', { scheme: 'light' });
   await page.setViewportSize({ width: 375, height: 667 });
-  await page.getByTestId('start-pro').click();
+  await proDoor(page);
   await page.getByTestId('report').waitFor();
   if (await page.getByTestId('ask').count()) v('Professional: a question is put before the form');
   if (await page.getByTestId('report').getAttribute('data-mode') !== 'pro') v('Professional: it does not open on every field');
@@ -1751,7 +1751,7 @@ if (touched('/estimate/')) {
 for (const scheme of touched('/estimate/') ? ['light', 'dark'] : []) {
   const { ctx, page, v } = await open('/estimate/', { scheme });
   if (await page.locator('#typed-path').evaluate((d) => d.open)) v('the typed quotation is open on load');
-  await page.getByTestId('start-pro').click();   // NEW4: the door, then every room, item and rate
+  await proDoor(page);   // NEW4: the door, then every room, item and rate
   await ceiling(page, v, 7, 'the estimate', '#six-questions');   // six questions; the size is a box and its unit
   await page.check('field=Repair or renovate…');
   await page.check('#fld-home-flat');
@@ -2045,7 +2045,7 @@ if (touched('/estimate/')) {
   ];
   for (const [label, answer, flags, why] of cases) {
     const { ctx, page, v } = await open('/estimate/', { scheme: 'light' });
-    await page.getByTestId('start-pro').click();
+    await proDoor(page);
     await answer(page);
     await expectText(page, v, 'pl-total', /^₹[\d,]+\.\d+ (lakh|crore)$/, label);
     await expectText(page, v, 'pl-range', /^At (Standard|Luxury)( as a package)?: the cheapest choice in each item to the dearest; /, `${label}: the level's range`);
@@ -2202,7 +2202,7 @@ if (touched('/project-report/')) {
     for (const [k, what] of [['device', 'the device\'s draft'], ['tab', 'the tab'], ['text', 'the page'], ['fields', 'the fields']]) if ((!home || k === 'device') && after[k] !== before[k]) v(`${step}: Clear left ${what} changed`);
   };
   await round('empty');
-  await page.getByTestId('rep-door-pro').click();
+  await proDoor(page, 'rep-door-pro');
   // A draft of the user's own (the business's name typed, then on to the cost), kept on the device and put back on reload.
   await leave(page, '#fld-rep-name', 'My Unit');
   await repTo(page, 'cost');
@@ -3561,7 +3561,7 @@ if (touched('/dscr/')) {
 if (touched('/estimate/')) {
   const UA = 'Mozilla/5.0 (Linux; Android 13; SM-A145F; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/129.0.0.0 Mobile Safari/537.36 WhatsApp/2.24.21.80';
   const { ctx, page, v } = await open('/estimate/', { userAgent: UA });
-  await page.getByTestId('start-pro').click();
+  await proDoor(page);
   await page.check('field=Repair or renovate…');
   await page.check('#fld-home-flat');
   await page.selectOption('field=Which city?', 'pune');
@@ -3580,15 +3580,15 @@ if (touched('/estimate/')) {
 // case keeps its filled fields; Clear all empties the draft. A field is filled when it holds text, a choice or a tick.
 const filledCount = (page) => page.evaluate(() => [...document.querySelectorAll('main input, main select, main textarea')]
   .filter((e) => (e.type === 'radio' || e.type === 'checkbox' ? e.checked : e.value.trim() !== '')).length);
-// What the tab holds (D-UX-173): only the five drafts (the estimate's two islands keep one each, D-UX-171), each small and
-// holding no document; nothing in localStorage but the theme and the report's mode (preferences, not answers), and, on
-// the project report alone, its draft and the step left: its answers are saved on the device until cleared (D-UX-341).
+// What the browser holds (D-UX-173; one store on the device since MODE1, ledger UX-20.4b): the drafts (the estimate's two
+// islands keep one each, D-UX-171), each small and holding no document; beside them only the theme, the way chosen
+// (Simple or Professional) and the step the project report was left on. The tab holds nothing.
 const DRAFT_KEY = /^draft:(dscr|cma|cma-pencil|cma-way|report|plan|quote):v1$/;
 const stored = (page) => page.evaluate(() => ({ s: Object.keys(sessionStorage).map((k) => [k, sessionStorage.getItem(k) ?? '']), l: Object.keys(localStorage).map((k) => [k, localStorage.getItem(k) ?? '']) }));
 const KEPT = [
-  { path: '/cma/', key: 'cma', clear: ['pl-clear'], fill: async (page) => { await toPro(page); const boxes = page.locator('#more-options input[type="text"]:visible'); for (let i = 0; i < 4; i++) { await boxes.nth(i).fill('5'); await boxes.nth(i).press('Tab'); } } }, // CMA2: Start over, in the bar
+  { path: '/cma/', key: 'cma', clear: ['pl-clear'], device: true, fill: async (page) => { await toPro(page); const boxes = page.locator('#more-options input[type="text"]:visible'); for (let i = 0; i < 4; i++) { await boxes.nth(i).fill('5'); await boxes.nth(i).press('Tab'); } } }, // CMA2: Start over, in the bar
   { path: '/project-report/', key: 'report', clear: ['rep-clear'], device: true },
-  { path: '/estimate/', key: 'plan', fill: async (page) => { await page.getByTestId('start-pro').click(); await page.check('field=Repair or renovate…'); await page.check('#fld-home-flat'); await page.selectOption('field=Which city?', 'pune'); } },
+  { path: '/estimate/', key: 'plan', device: true, fill: async (page) => { await proDoor(page); await page.check('field=Repair or renovate…'); await page.check('#fld-home-flat'); await page.selectOption('field=Which city?', 'pune'); } },
 ];
 for (const t of KEPT.filter((t) => touched(t.path))) {
   const { ctx, page, v } = await open(t.path);
@@ -3609,7 +3609,8 @@ for (const t of KEPT.filter((t) => touched(t.path))) {
     if (!DRAFT_KEY.test(k) || (t.device && !own.some(([o]) => o === k))) v(`UXR2: the tab holds ${k}, not a draft`);
     else if (val.length > 20000 || /data:|blob:|%PDF/.test(val)) v(`UXR2: ${k} holds more than typed answers (${val.length} characters)`);
   }
-  if (held.l.some(([k]) => k !== 'app-theme' && k !== 'report-mode' && !(t.device && (k === `draft:${t.key}:v1` || k === 'report-step')))) v(`UXR2: localStorage holds ${held.l.map(([k]) => k).join(', ')}`);
+  // MODE1 (ledger UX-20.4b): one store on the device: the drafts, the way chosen (Simple or Professional) and the report's step.
+  if (held.l.some(([k]) => k !== 'app-theme' && k !== 'report-mode' && k !== 'report-step' && !/^way:(estimate|cma)$/.test(k) && !DRAFT_KEY.test(k))) v(`UXR2: localStorage holds ${held.l.map(([k]) => k).join(', ')}`);
   await page.reload({ waitUntil: 'networkidle' });
   await page.waitForFunction(() => !document.querySelector('astro-island[ssr]'), null, { timeout: 10000 }).catch(() => {});
   const back = await filledCount(page);

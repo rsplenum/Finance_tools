@@ -10,10 +10,10 @@
  * a page's lead line (HOME3); the line under it and every other heading stand still. The drawing sits on its soft glow.
  */
 import Drawing from './home/Drawing.astro';
-import { KEPT_DEVICE_LINE, KEPT_LINE } from './fields';
-/** `kept` false: the page puts the line on what is kept itself (the estimate, beside its questions); 'device': answers saved on the device (the project report, D-UX-341). */
+import { KEPT_LINE } from './fields';
+/** `kept` false: the page puts the line on what is kept itself (the estimate, beside its questions). Every tool's answers are saved on the device (MODE1, ledger UX-20.4b). */
 /** `compact`: a short heading for a page that is a workspace (the project report's builder, D-UX-340): the questions and the paper start on the first screen. */
-interface Props { href: string; kind: string; title: string; lead: string; kept?: boolean | 'device'; compact?: boolean }
+interface Props { href: string; kind: string; title: string; lead: string; kept?: boolean; compact?: boolean }
 const { href, kind, title, lead, kept = true, compact = false } = Astro.props;
 ---
 <div data-tool-head class="relative isolate pb-2">
@@ -25,5 +25,5 @@ const { href, kind, title, lead, kept = true, compact = false } = Astro.props;
 </div>
 <h1 data-type class:list={['text-balance text-ink', compact ? 'mt-1 text-section' : 'mt-4 text-hero']}>{title}</h1>
 <p class:list={['max-w-prose text-pretty text-ink-muted', compact ? 'mt-2 text-sm lg:max-w-none' : 'mt-5']}>{lead}</p>
-{kept && <p data-testid="kept-line" class:list={['max-w-prose text-sm text-pretty text-ink-muted', compact ? 'mt-1' : 'mt-2']}>{kept === 'device' ? KEPT_DEVICE_LINE : KEPT_LINE}</p>}
+{kept && <p data-testid="kept-line" class:list={['max-w-prose text-sm text-pretty text-ink-muted', compact ? 'mt-1' : 'mt-2']}>{KEPT_LINE}</p>}
 </div>

@@ -1336,3 +1336,24 @@ body:has([data-across]) [data-sky] { display: none; }
 .ans-fold2[open] > summary::after { content: '–'; }
 .ans-fold2[open] { padding-bottom: 1.25rem; }
 @supports (field-sizing: content) { .ans-case-s input { field-sizing: content; width: auto !important; } }
+
+/* The Professional fields of a question (MODE1, worked/ProFields.tsx): the same boxes as the question's own, set apart
+   by the marigold rule and a faint wash, each filled with what was assumed until the reader changes it. */
+.pro-fields { margin-top: 2rem; padding: 1rem 1rem 0.75rem 1.25rem; border-radius: var(--radius-card); background: color-mix(in srgb, var(--marigold) 13%, var(--canvas)); box-shadow: inset 3px 0 0 var(--marigold); }
+.pro-head { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink); }
+.pro-lead { margin-top: 0.125rem; font-size: 0.875rem; color: var(--ink-muted); text-wrap: pretty; }
+.pro-sub { margin-top: 1rem; font-size: 0.875rem; font-weight: 600; color: var(--ink); }
+.pro-list { display: grid; gap: 0.625rem; margin-top: 0.75rem; }
+.pro-box { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 0.125rem 0.75rem; width: 100%; min-height: 3.5rem; padding: 0.5rem 0.875rem; border: 1px solid var(--edge); border-radius: var(--radius-control); background: var(--field); text-align: left; }
+.pro-box:hover { border-color: var(--ink); }
+.pro-box[aria-expanded='true'] { border-color: var(--ink); }
+.pro-what { font-size: 0.875rem; color: var(--ink-muted); }
+.pro-tag { display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.02em; color: var(--ink-muted); }
+.pro-tag[data-mine] { color: var(--ink); }
+.pro-value { font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; text-wrap: pretty; }
+.pro-change { font-size: 0.875rem; color: var(--link); }
+.pro-reason { margin: 0.25rem 0 0 0.125rem; font-size: 0.875rem; color: var(--ink-muted); text-wrap: pretty; }
+.pro-edit { margin-top: 0.5rem; padding: 1rem; border-radius: var(--radius-card); background: var(--canvas); border: 1px solid var(--line); }
+.pro-box[data-still] { border-style: dashed; background: transparent; }
+.pro-box[data-still]:hover { border-color: var(--edge); }
+.pro-box[data-still] .pro-value { grid-column: 1 / -1; }
