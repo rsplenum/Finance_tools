@@ -129,6 +129,8 @@ Dated 29-11-2026. Set by Claude at the owner's request (30-09-2026: work everyth
 | The tax on the pension | the slabs' rate on the pension alone, in the new regime | After retirement the pension is taxed as salary: less the standard deduction, at an individual's slabs in the new regime, with the rebate. It is taxed as the only taxable income then: future rent already counts at 60%, which allows for its own tax |
 | The take-home on a pension loan | 40% of the pension up to ₹15 lakh a year, ₹50,000 a month above | A pension loan leaves the pensioner a take-home out of the gross pension: 40% of it when the pension is up to ₹15 lakh a year, ₹50,000 a month above. Your own take-home, typed, stands instead |
 | The year of the profit figures, for the interest added back | the last financial year ended before today | A running loan's interest is added back for the year of the profit typed: the last financial year that has ended (2025-26 on 28-11-2026), unless another is chosen |
+| The holiday before the first instalment | None | A term loan most often starts repaying the month after it is drawn; a holiday (moratorium) is the borrower’s and the lender’s to agree, so it is typed when there is one |
+| An instalment every | Month | Most term loans and nearly every retail loan are repaid in monthly instalments; a quarter, a half year or a year is chosen when the lender agrees it |
 
 ## Construction and renovation estimates
 
