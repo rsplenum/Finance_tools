@@ -443,7 +443,9 @@ const asked = (page, scope = 'main', skip) => page.locator(scope).first().evalua
   const els = [...root.querySelectorAll('input:not([type="hidden"]):not([type="range"]), select, textarea')].filter((e) => !e.closest(out));
   return new Set(els.map((e) => (e.type === 'radio' ? `radio:${e.name || e.closest('fieldset')?.textContent}` : e))).size;
 }, skip ? `${OUTSIDE}, ${skip}` : OUTSIDE);
-const REPORT_ROWS = 8;
+// MODE4: the DSCR's form is its walk; Simple shows the boxes no one can assume (Rahul, UX-25.7), the walk's twelve at most
+// (D-POL-22, Rahul, 22-11-2026: "we cannot take any short cuts"). D-UX-416's eight was for typing on the old report's rows.
+const REPORT_ROWS = 12;
 // MODE4 (07-12-2026): the boxes Professional adds to the DSCR's form, each a stated assumption shown (rule 14): the tax
 // rate's way, the partners' pay, interest and rate, the profit's, depreciation's, working-capital interest's, the asset's
 // income's and the non-cash costs' ways, a year's loss, what the loan buys (asked with a holiday), the two targets, the
@@ -792,11 +794,8 @@ if (touched('/dscr/')) {
   // One answer for how the loan is repaid (an EMI is monthly), listed once while it is missing.
   await page.getByTestId('repay-how-emi').waitFor({ state: 'attached', timeout: 3000 }).catch(() => v('how the loan is repaid is not asked'));
   if (await page.locator('#fld-frequency-quarterly, #fld-style-emi').count()) v('how the loan is repaid is asked as two questions');
-  // The front door takes the loan as repaid by EMI (P1f): cleared, it is listed once as needed.
-  if (await page.getByTestId('repay-how-emi').getAttribute('aria-checked') !== 'true') v('the front door does not take the loan as repaid by EMI');
-  // MODE4: on opening what is still needed is the reading's list (`todo`); the working's (`dscr-needs`) comes with the paper.
-  const repaid = await page.locator('[data-testid="dscr-needs"] li, [data-testid="todo"] li').allTextContents();
-  if (repaid.some((n) => /repaid|How often|Instalment type/.test(n))) v(`how the loan is repaid is asked though the front door answers it: ${JSON.stringify(repaid)}`);
+  // How the loan is drawn and repaid is asked, never taken (Rahul, 21-11-2026; D-POL-22): nothing picked on opening.
+  if (await page.getByTestId('repay-how-emi').getAttribute('aria-checked') === 'true') v('how the loan is repaid is picked before it is asked');
 
   await enterCaseA(page);
   // The target listed among the assumptions, with its two levels: once the figures stand (FLOW2).
@@ -838,7 +837,7 @@ if (touched('/dscr/')) {
   // Working-capital interest chosen as Same every year is a choice since DSCR row C (the assumption grows it with sales): one fewer.
   // No loss carried in from before (TAX1, D-POL-28), on every plan that pays tax: one more.
   // A loan with a holiday: what it buys and how it is drawn are stated assumptions (DSCR8c, D-POL-34, Rahul Q3 and Q5): two more.
-  await expectFigures(page, v, 'dscr-status', '9', 'case A with the examples');
+  await expectFigures(page, v, 'dscr-status', '7', 'case A with the examples');
   // ANSWER2a: the tiles are the lender's tests now, a row a test: what lenders look for, then yours.
   await expectFigures(page, v, 'dscr-average', '1.45', 'case A with the examples');
   await expectFigures(page, v, 'dscr-average-without', '1.23', 'case A with the examples');
@@ -950,7 +949,7 @@ if (touched('/dscr/')) {
   await expectFigures(page, v, page.getByTestId('start-2026-27'), '2026-27 72,000', 'the first year\'s tile: interest only');
   await page.check('#fld-start-2027-28');
   // A loan with a holiday: what it buys and how it is drawn are stated assumptions (DSCR8c, D-POL-34, Rahul Q3 and Q5): two more.
-  await expectFigures(page, v, 'dscr-status', '9', 'figures starting in 2027-28');
+  await expectFigures(page, v, 'dscr-status', '7', 'figures starting in 2027-28');
   if (await page.getByTestId('assumed-start').count()) v('the start assumption is still listed after choosing 2027-28');
   await expectFigures(page, v, 'dscr-before-start', '2026-27 72,000', 'figures starting in 2027-28');
   await expectValue(page, v, '#fld-pbdit-2027-28', '7,50,000', 'each figure stays under its year');
@@ -985,7 +984,7 @@ if (touched('/dscr/')) {
   await answer(page, 'emis', '');
   // Eleven assumptions hold: the profit the tax sees is the books' (taxedAsBooked, LAW1b); the tax rate gives way to a company's regime, the concessional one of section 200 until it is given (Q2,
   // D-POL-30); this year's depreciation typed once is "as this year, every year"; and no loss carried in from before (TAX1).
-  await expectFigures(page, v, 'dscr-status', '11', 'a few answers');
+  await expectFigures(page, v, 'dscr-status', '9', 'a few answers');
   // Four fields for a five-year loan (profit and its rate, depreciation, working-capital interest; the tax from who the
   for (const [fy, want] of [['2027-28', '18,00,000'], ['2028-29', '19,80,000'], ['2031-32', '26,35,380']])
     await expectText(page, v, `pbdit-${fy}`, want, `profit worked out for ${fy}`);
@@ -1013,10 +1012,11 @@ if (touched('/dscr/')) {
   await answer(page, 'interest', '50,000');
   await answer(page, 'emis', '');
   // A loan with a holiday: what it buys and how it is drawn are stated assumptions (DSCR8c, D-POL-34, Rahul Q3 and Q5): two more.
-  await expectFigures(page, v, 'dscr-status', '12', 'the quick path');
+  await expectFigures(page, v, 'dscr-status', '10', 'the quick path');
   await expectFigures(page, v, 'dscr-average', '1.16', 'the quick path');
   await expectFigures(page, v, 'dscr-lowest', '0.84', 'the quick path');
-  await expectFigures(page, v, page.getByTestId('assumed-tax').locator('summary, p').first(), '31.2%', 'the quick path');
+  // MODE4: the tax stands in Professional's own box (a firm's rate by who borrows), filled from the assumptions.
+  if (!(await page.getByTestId('dscr-tax-pro').locator('xpath=..').innerText().catch(() => '')).includes('31.2%')) v('the quick path: the tax box does not show the assumed 31.2%');
   await layout(page, v, 'the quick path, 390 px');
 
   // The statement to download, at 390 px. Without the borrower's name and the lender it is provisional, and says so.

@@ -13,6 +13,7 @@
 import { PartnersBoxes } from '../Partners';
 import { Fragment } from 'preact';
 import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
+import DSCR_FILE from '../../../engine/data/dscr.json';
 import { componentsOf, OPTIONS, PAST_LABELS, PRESETS, type Component, type Definition } from '../../../engine/dscr';
 import { LENDER, WC_BOOKS_LABELS, type WcBooks } from '../../../engine/lender';
 import { STEPPED } from '../../../engine/loan';
@@ -31,7 +32,7 @@ import {
   ASSUMED, BORROWER_CHOICES, dscrMarks, GROUP_TITLES, NO_LENDER, NO_PAST, NO_SIZING, latestChoices, type SizingText, definitionOf, PAST_KEYS, pastCell, pastYearsOf, type PastKey, type PastText, OPTION_KEYS, NO_RUNNING_TERMS, amountOf, choicesOf, emisAsk, modeOf, monthText, numberOf,
   preview, rowValues, rowsOf, sureLine, tidyAmount, withFrontNeeds, FRONT, frontAt, withPlanStart, yearsOf,
   changeLoan, runOf, tenureText, wcByOf, growthOf, lossYearsBefore, lossRowsOf, type LossesText, type LossYearText,
-  type DocFacts, type PastView, type ProFormaView, type LenderLine, type LenderText, type LenderView, type Line, type LoanText, type DrawText, type Preview, type RowDef, type RowMode, type RunningText, type RunningTermsText, type State, type StatementView, type Years} from './model';
+  type DocFacts, type PastView, type ProFormaView, type LenderLine, type LenderText, type LenderView, type Line, type LoanText, type DrawText, type Preview, type RowDef, type RowMode, type RunningText, type RunningTermsText, type State, type StatementView, type Years, EXAMPLE_TARGETS} from './model';
 import { checksFor, clearCheck, lenderTyped, ruledOut, type CheckId } from './choices';
 import { Schedule } from './Schedule';
 import { N, STORY, W } from './words';
@@ -730,8 +731,13 @@ export const changedInPlace = (id: string) => IN_PLACE.has(id);
 export function InPlace({ id, s, update, skip }: { id: string; s: State; update: Update; skip?: Set<string> }) {
   const y = useMemo(() => yearsOf(s), [s]);
   const p = useMemo(() => (id === 'start' ? preview(s) : undefined), [id, s]);
-  if (id === 'method') return <><Methods s={s} update={update} bare /><OwnMethod s={s} update={update} /></>;
-  if (id === 'target') return <TargetFields s={s} update={update} />;
+  // Each with its sources and the data file's review-by date beside it (Q2, D-DATA-19), as before the one form.
+  if (id === 'method') return <><Methods s={s} update={update} bare />
+    <SourceNote what="Where these methods come from" reviewBy={DSCR_FILE.reviewBy}>
+      {PRESETS.map((m) => <span key={m.id} class="mt-1 block"><b>{m.label}:</b> {m.source}. Dated {showDate(m.date)}.</span>)}
+    </SourceNote><OwnMethod s={s} update={update} /></>;
+  if (id === 'target') return <><TargetFields s={s} update={update} />{EXAMPLE_TARGETS.average && <SourceNote what="Where the examples come from" reviewBy={DSCR_FILE.reviewBy}>
+    {EXAMPLE_TARGETS.average.source}. Dated {showDate(EXAMPLE_TARGETS.average.date)}.</SourceNote>}</>;
   if (id === 'start' && p) return <StartQuestion s={s} y={y} p={p} update={update} />;
   if (id === 'promoters') return <LenderPart k="promoters" s={s} update={update} y={y} />;
   if (id === 'pastSplit') return <PastSection s={s} update={update} y={y} />;

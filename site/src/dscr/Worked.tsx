@@ -135,12 +135,14 @@ export function DscrWorked() {
   const root = useRef<HTMLDivElement>(null);
   // The worked example (EXAMPLE1): loaded on a tap, a case of its own the page reads and changes while it is loaded; the
   // borrower's own case and their kept draft wait untouched, and Clear puts the page back as it was.
+  const heldBefore = useRef(false);
   const ex = useExample<Case, { past: Case[]; used?: Fix; cleared?: Case; head: HeadId; held?: Held }>(ownCase, setOwnCase, {
     make: (id) => entryOf(DSCR_EXAMPLES, id).make(thisMonth()),
-    snap: () => ({ past, used, cleared, head, held }),
+    snap: () => { heldBefore.current = !!held; return { past, used, cleared, head, held }; },
     restore: (v) => { setPast(v.past); setUsed(v.used); setCleared(v.cleared); setHead(v.head); setHeld(v.held); bump(); },
     enter: () => { setPast([]); setUsed(undefined); setCleared(undefined); setHeld(undefined); bump(); toBlock('answer'); },
-    blank: isBlank,
+    // A kept draft waiting on its card is answers to return to: Clear puts its card back, never the empty start.
+    blank: (x: Case): boolean => isBlank(x) && !heldBefore.current,
     home: () => { setPast([]); setUsed(undefined); setCleared(undefined); setHead('who'); bump(); },
   });
   const c = ex.s, setC = ex.set;
@@ -189,6 +191,8 @@ export function DscrWorked() {
   };
   const fromParts = (total: string, parts: string[]) => {
     const dep = parts[2]?.trim();
+    // The parts' sum stands in the box in place of anything typed there that could not be read.
+    setBad((b) => { const { profit: _, depreciation: __, ...rest } = b; return rest; });
     write((x) => { const s = writeFact(x.s, 'profit', total); return { ...x, s: dep ? writeFact(s, 'depreciation', dep) : s, mine: withMine(x.mine, dep ? ['profit', 'depreciation'] : ['profit']), parts }; });
   };
   const use = (o: OptionCard, least?: boolean) => {
@@ -405,7 +409,12 @@ export function DscrWorked() {
     {/* Under the lead, as every tool's head puts it (ToolHead.astro), never at the page's foot (Rahul, UX-7.4). */}
     <p data-testid="kept-line" class="mt-1 max-w-prose text-sm text-ink-muted text-pretty"><Kept /></p>
     {held && !ex.on && <Resume c={held.c} p={previewOf(held.c.s)} r={readingOf(held.c, previewOf(held.c.s))}
-      onGo={() => { const h = held; setHeld(undefined); setOwnCase(h.c); if (h.pro) setProWay(true); bump(); }}
+      onGo={() => {
+        const h = held, left = leftOf(h.c);
+        setHeld(undefined); setOwnCase(h.c); if (h.pro) setProWay(true); bump();
+        // Carry on comes back to the next question: the head that holds it, or the lender's once all are in.
+        flip(HEADS.find(([id]) => left[id] > 0)?.[0] ?? 'lender');
+      }}
       onFresh={() => { setHeld(undefined); startOver(); setCleared(undefined); }} />}
     {!ex.on && <ExampleLink lib={LIB} onLoad={ex.load} class="mt-4" />}
     {!ex.on && !cf.client && cf.clients?.length ? <div class="text-base"><ClientLink f={cf} /></div> : null}

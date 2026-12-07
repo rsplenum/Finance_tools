@@ -13,7 +13,8 @@ export function Rail({ heads, at, onGo, label, tid, words }: {
   /** A head's test id, as the tool's checks know it. */
   tid: (id: string) => string; words: RailWords;
 }) {
-  return <nav aria-label={label} data-steps class="mt-4">
+  // It stays in sight as the head's boxes scroll under it (DSCR7 point 7), below the site's bar, as the schedule's strip.
+  return <nav aria-label={label} data-steps class="sticky top-18 z-10 -mx-4 mt-4 bg-canvas px-4 py-2 sm:mx-0 sm:px-0">
     <ol class="steps" style={{ '--n': heads.length, '--i': at }}>
       {heads.map((h, i) => {
         const now = i === at, done = !now && !!h.done, left = !h.done && words.left ? h.left ?? 0 : 0;
