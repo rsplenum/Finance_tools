@@ -87,10 +87,10 @@ Rahul, 04-12-2026 (UX-9): "why can't we come up with a general design of workflo
 
 | Place | What it is | DSCR | Project report | Estimate | CMA |
 |---|---|---|---|---|---|
-| door | the first screen: Simple or Professional | intro | `rep-door` | intro | intro |
-| ask | one question a screen, in both ways; Professional adds its fields under each (`ProFields`, MODE1) | `Ask` | the walk | `Ask` | `Ask` |
+| door | the first screen: Simple or Professional | intro | none (MODE3) | intro | intro |
+| ask | one question a screen, in both ways; Professional adds its fields under each (`ProFields`, MODE1) | `Ask` | none (MODE3) | `Ask` | `Ask` |
 | edit | one answer changed from the answer | `Ask`, single | a sheet | `Ask`, single | `Ask`, single |
-| form | every field on one page (Professional: after the questions, or by "All fields on one page") | the stepped form | the builder's steps | the full page | the full page |
+| form | every field on one page (Professional: after the questions, or by "All fields on one page") | the stepped form | the form in six heads, from the first screen, in both views | the full page | the full page |
 | answer | the figure and the report | Simple's reading | the check step | the reading | the reading |
 
 The rules, each held by the journeys (`npm run journeys`, `scripts/journeys.mjs`: every tool, both ways, 390 and 1440 px, seeded taps and typed answers, plain, extreme and messy):
@@ -100,6 +100,8 @@ The rules, each held by the journeys (`npm run journeys`, `scripts/journeys.mjs`
 - **Nothing early.** While the count is above zero: no way to the report or its files, nothing "filled in for you", no "how it adds up". In their place, the count and what is left (D-UX-358 still lets a first figure show, marked with what it leaves out). The count is of the facts the figures wait on: the DSCR's figures stand without a lender's target, marked provisional.
 - **Land at the top.** A new screen starts at its top: the title, the switch, then the first thing to do.
 - **Everywhere.** A way home; nothing wider than the screen; one main heading; no NaN or undefined in the words; a refused answer says why; no script error.
+
+**One form, two views (MODE3; Rahul, ledger UX-24).** The project report is the first tool on the pattern every tool moves to (rows MODE4, MODE4b, MODE4c, MODE2): no door and no walk. It opens on its form, the fields under heads, a head a page, with the rail of heads above (`worked/Rail.tsx`: each head tappable, the one in hand marked, a done head ticked, what a head still needs counted on it, one count of questions left over them). Professional is the whole form; Simple shows only the boxes no one can assume, and one line a head counts the rest (`worked/Assumed.tsx`). In Professional every other box is a real box filled with the engine's value, set apart by the marigold rule and tagged Assumed; typed over it is tagged Yours, with "Put it back". The pill is at the top of the form and on every head's line; it only chooses which boxes show, and never changes an answer, a figure or the reader's place. On this pattern the rules above read: **Switch** as written; **One walk** and **Turn** give way to "the pill turns in place, on every head"; the rest stand.
 
 A new tool, or a new screen in one, takes its place in the table, draws `FlowMark` and is walked by the journeys before it ships. A rule changes here and in `Flow.tsx` together, and every tool follows.
 

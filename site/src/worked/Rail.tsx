@@ -1,0 +1,34 @@
+/**
+ * The rail of heads (MODE3; Rahul, ledger UX-24.2: "all the fields divided in to five or so heads ... with journey
+ * breadcrumbs indicator above like we had, just better"). A dot a head on one line, its name under it, each a button to
+ * its page of boxes. Better than the rail it grew from (BUILD1, NEW1e) in what it tells: a head takes its tick when the
+ * tool says its answers are in, never because it was visited, and a head with answers still to give says how many under
+ * its name. Nothing is worked out here: the tool hands in each head's name, what is left and whether it is done.
+ */
+export interface RailHead { id: string; name: string; /** Answers still to give under it. */ left?: number; done?: boolean }
+export interface RailWords { step: (i: number) => string; done: string; left?: (n: number) => string }
+
+export function Rail({ heads, at, onGo, label, tid, words }: {
+  heads: RailHead[]; at: number; onGo: (i: number) => void; label: string;
+  /** A head's test id, as the tool's checks know it. */
+  tid: (id: string) => string; words: RailWords;
+}) {
+  return <nav aria-label={label} data-steps class="mt-4">
+    <ol class="steps" style={{ '--n': heads.length, '--i': at }}>
+      {heads.map((h, i) => {
+        const now = i === at, done = !now && !!h.done, left = !h.done && words.left ? h.left ?? 0 : 0;
+        return <li key={h.id} data-state={now ? 'now' : done ? 'done' : ''}>
+          <button type="button" data-testid={tid(h.id)} aria-current={now ? 'step' : undefined} onClick={() => onGo(i)}>
+            {/* The name a screen reader says holds the words that show (axe: label-content-name-mismatch). */}
+            <span class="sr-only">{words.step(i + 1)} </span>
+            <span class="step-dot">{done ? <><span aria-hidden="true">✓</span><span class="sr-only">{i + 1}</span></> : i + 1}</span>
+            <span class="sr-only">: </span>
+            <span class="step-name">{h.name}</span>
+            {done ? <span class="sr-only">, {words.done}</span>
+              : left > 0 && <span data-testid={`${tid(h.id)}-left`} class="step-left"><span class="sr-only">, </span>{words.left!(left)}</span>}
+          </button>
+        </li>;
+      })}
+    </ol>
+  </nav>;
+}

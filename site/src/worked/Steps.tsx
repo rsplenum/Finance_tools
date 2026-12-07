@@ -15,6 +15,7 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { afterDraw, BUTTON, FILLED } from '../fields';
 import { barHeight } from './barHeight';
+import { Rail } from './Rail';
 
 export interface Step { id: string; name: string; body: ComponentChildren }
 export interface StepWords { label: string; step: (i: number, n: number) => string; next: (name: string) => string; back: string; done: string }
@@ -65,23 +66,9 @@ export function Steps({ steps, words, bar, lead, end, onStep }: {
 
   return <div ref={root} data-testid="steps" data-step-now={id} data-back={back ? '' : undefined} class="stepper" onClickCapture={linked} {...reveal}>
     {lead}
-    {n > 1 && <nav aria-label={words.label} data-steps class="mt-4">
-      <ol class="steps" style={{ '--n': n, '--i': at }}>
-        {steps.map((s, i) => {
-          const done = i !== at && seen.includes(s.id);
-          return <li key={s.id} data-state={i === at ? 'now' : done ? 'done' : ''}>
-            <button type="button" data-testid={`step-${s.id}`} aria-current={i === at ? 'step' : undefined} onClick={() => go(i)}>
-              {/* The name a screen reader says holds the words that show (axe: label-content-name-mismatch). */}
-              <span class="sr-only">{words.step(i + 1, n).replace(/ of \d+$/, '')} </span>
-              <span class="step-dot">{done ? <><span aria-hidden="true">✓</span><span class="sr-only">{i + 1}</span></> : i + 1}</span>
-              <span class="sr-only">: </span>
-              <span class="step-name">{s.name}</span>
-              {done && <span class="sr-only">, {words.done}</span>}
-            </button>
-          </li>;
-        })}
-      </ol>
-    </nav>}
+    {/* The rail is the shared one (worked/Rail.tsx, MODE3): here a step takes its tick once it is left behind. */}
+    {n > 1 && <Rail heads={steps.map((s) => ({ id: s.id, name: s.name, done: seen.includes(s.id) }))} at={at} onGo={go} label={words.label}
+      tid={(sid) => `step-${sid}`} words={{ step: (i) => words.step(i, n).replace(/ of \d+$/, ''), done: words.done }} />}
     <div class="step-panels">
       {steps.map((s, i) => <section key={s.id} data-step-panel={s.id} hidden={i !== at} aria-label={`${words.step(i + 1, n)}: ${s.name}`} class="step-panel">
         {n > 1 && <p data-step-title tabIndex={-1} class="step-count">{words.step(i + 1, n)}</p>}

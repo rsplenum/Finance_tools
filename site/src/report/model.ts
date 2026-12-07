@@ -280,12 +280,17 @@ const figText = (n: number) => inr(n, Number.isInteger(n) ? 0 : 2);
 const typedHeads = (h?: Record<string, string>) => Object.entries(h ?? {}).filter(([, t]) => t.trim());
 const LABEL = Object.fromEntries([...COST_HEADS.variable, ...COST_HEADS.fixed].map((h) => [h.id, h.label]));
 
+/** Instalments a year, by how the loan is repaid: four when quarterly, else twelve. */
+const perYearOf = (s: ReportState) => (s.loan.repayment === 'quarterly' ? 4 : 12);
 /** In simple mode, what it assumes or works out in place of the expert fields left empty (D-UX-112); a field typed in
  * expert mode is kept, and listed by `changedOf`. */
 function simpleTerms(s: ReportState) {
   const drawn = s.loan.disbursed.trim() ? parseMonth(s.loan.disbursed) : thisMonth(), sell = s.sellFrom?.trim() ? parseMonth(s.sellFrom) : undefined;
   const toStart = drawn && sell ? monthsFrom(drawn, sell) : undefined, years = s.years?.trim() ? plainOf(s.years) : undefined, month = s.fixedMonth?.trim() ? amountOf(s.fixedMonth) : undefined;
-  return { drawn, sell, toStart, instalments: years === undefined ? undefined : Math.round(years * 12), fixed: month === undefined ? undefined : month * 12 };
+  // MODE3: the years are instalments by how often they fall (a quarterly loan's five years are 20, never 60); a year's fixed
+  // costs kept from a case typed the old Professional way stand until a month's figure is typed over them (`canon`).
+  const yearly = s.fixed.trim() ? amountOf(s.fixed) ?? NaN : undefined;
+  return { drawn, sell, toStart, instalments: years === undefined ? undefined : Math.round(years * perYearOf(s)), fixed: month === undefined ? yearly : month * 12 };
 }
 
 /** The holiday simple mode assumes while its box is blank: the months to the first sales (D-UX-112), once they are known. */
@@ -425,16 +430,37 @@ export function withMode(s: ReportState, mode: Mode): ReportState {
       wcRate: wc === 'worked' || wc === 'typed' ? keep(s.wcRate, s.loan.ratePct.trim() || undefined) : s.wcRate,
     };
   }
-  const drawn = parseMonth(s.loan.disbursed), toStart = plainOf(s.monthsToStart), n = plainOf(s.loan.instalments), f = amountOf(s.fixed);
+  // The month the loan is drawn, typed or as assumed (this month), so months to the first sales typed alone still give their month.
+  const drawn = s.loan.disbursed.trim() ? parseMonth(s.loan.disbursed) : thisMonth(), toStart = plainOf(s.monthsToStart), n = plainOf(s.loan.instalments), f = amountOf(s.fixed);
   const sell = drawn && toStart !== undefined && Number.isInteger(toStart) ? addMonths(drawn, toStart) : s.sellFrom;
-  const security: Security | undefined = s.scheme === 'mudra' ? s.security : s.collateral.trim() ? (s.cgtmse ? 'hybrid' : 'property') : s.cgtmse ? 'cgtmse' : s.security ? 'neither' : undefined;
+  // Nothing ticked beside a loan typed was the old form's "nothing backs it": said, never asked again (MODE3).
+  const security: Security | undefined = s.scheme === 'mudra' ? s.security : s.collateral.trim() ? (s.cgtmse ? 'hybrid' : 'property') : s.cgtmse ? 'cgtmse' : s.security || s.loan.amount.trim() ? 'neither' : undefined;
+  // A year's fixed costs become a month's only when they divide to the paisa; else the year's figure stands, read as typed.
+  const m = f !== undefined && Number.isFinite(f) ? +(f / 12).toFixed(2) : undefined, whole = m !== undefined && Math.abs(m * 12 - (f as number)) < 1e-6;
   return {
-    ...s, mode, sellFrom: sell, monthsToStart: '', security,
-    years: n !== undefined && Number.isFinite(n) ? String(+(n / 12).toFixed(2)) : s.years, fixedMonth: f !== undefined && Number.isFinite(f) ? figText(+(f / 12).toFixed(2)) : s.fixedMonth, fixed: '',
+    ...s, mode, sellFrom: sell, monthsToStart: '', security, ...(security === 'hybrid' ? { cgtmse: undefined } : {}),
+    years: n !== undefined && Number.isFinite(n) ? String(+(n / perYearOf(s)).toFixed(2)) : s.years, fixedMonth: whole ? figText(m as number) : m !== undefined ? '' : s.fixedMonth, fixed: whole ? '' : s.fixed,
     loan: { ...s.loan, ...(s.loan.repayment === 'emi' ? { repayment: undefined } : {}), disbursed: drawn === thisMonth() ? '' : s.loan.disbursed, moratoriumMonths: s.loan.moratoriumMonths.trim() === s.monthsToStart.trim() ? '' : s.loan.moratoriumMonths, instalments: '' },
     fixedGrowth: s.fixedGrowth.trim() === String(assumed('simpleFixedGrowth')) ? '' : s.fixedGrowth, wcRate: s.wcRate.trim() === s.loan.ratePct.trim() ? '' : s.wcRate,
   };
 }
+/** The answers as the page keeps them (MODE3, Rahul, ledger UX-24.5 and .6): one box a fact and only what the reader typed,
+ * so the pill (Simple or Professional) only chooses which boxes show and never rewrites an answer. A case kept the old
+ * Professional way (a draft on a device, a client's card) is carried over once: nothing typed is lost and no figure moves. */
+export const canon = (s: ReportState): ReportState => withMode(s, 'simple');
+/** A month's fixed costs as their box shows them: as typed, or a kept year's figure by the month until it is typed over. */
+export const fixedMonthText = (s: ReportState) => { const f = amountOf(s.fixed); return s.fixedMonth?.trim() ? s.fixedMonth : f !== undefined && Number.isFinite(f) ? figText(+(f / 12).toFixed(2)) : ''; };
+/** What stands in a Professional box until the reader types over it (MODE3, ledger UX-24.4), each from the stated
+ * assumptions (engine/data/report.json) as `inputOf` reads them: the page shows the same value the engine uses. */
+export const ASSUMED_IN = {
+  drawn: () => thisMonth(),
+  fixedGrowth: String(assumed('simpleFixedGrowth') ?? ''),
+  repayment: 'emi' as Repayment,
+  holidayInterest: 'paid' as HolidayInterest,
+  salesBy: (s: { purpose?: Purpose }): ReportState['salesBy'] => (s.purpose === 'grow' ? 'expansion' : 'drivers'),
+};
+/** Why an assumption is made, in its one short sentence (the same the assumptions list shows). */
+export const reasonOf = (id: string): string | undefined => { const a = ASSUMPTIONS.find((x) => x.id === id); return a && 'reason' in a ? (a.reason as string) : undefined; };
 export { ASSUMED_SET, ASSUMPTIONS, HEADS, PMEGP, REPORT_REVIEW_BY };
 
 export const amountOf = (t: string) => (t.trim() ? parseAmount(t) : undefined);
@@ -1300,16 +1326,15 @@ const WRITES: { key: Key; field: string; label: string; by: LeverId[] }[] = [
   { key: 'loan.amount', field: 'fld-tl-amount', label: 'Term loan', by: ['promoters', 'unsecured'] },
   { key: 'unsecured', field: 'fld-unsecured', label: 'Unsecured loans', by: ['unsecured'] },
   { key: 'wcLimit', field: 'fld-wcLimit', label: 'Working-capital limit', by: ['wc'] },
-  { key: 'fixed', field: 'fld-fixed', label: 'Fixed costs', by: ['fixed'] },
+  { key: 'fixed', field: 'fld-fixedMonth', label: 'Fixed costs', by: ['fixed'] },
   { key: 'sales', field: 'fld-sales', label: 'Sales', by: ['sales'] },
   { key: 'utilisation', field: 'fld-utilisation', label: 'Use of the capacity', by: ['sales'] },
   { key: 'collateral', field: 'fld-collateral', label: 'Collateral', by: ['collateral'] },
   { key: 'loan.moratoriumMonths', field: 'fld-tl-moratorium', label: 'Holiday', by: ['moratorium'] },
-  { key: 'loan.instalments', field: 'fld-tl-instalments', label: 'Instalments', by: ['instalments'] },
+  { key: 'loan.instalments', field: 'fld-years', label: 'Instalments', by: ['instalments'] },
 ];
 // The limit, fixed costs and instalments as the report uses them: worked out, added up from the heads or from simple
 // mode's own questions, which "Use this plan" writes back in their place (D-UX-112).
-const SIMPLE_FIELD: Partial<Record<Key, string>> = { fixed: 'fld-fixedMonth', 'loan.instalments': 'fld-years' };
 const productKey = (k: Key) => { const m = /^product\.(\d+)\.(price|units)$/.exec(k); return m ? { i: +m[1], f: m[2] as 'price' | 'units' } : undefined; };
 const get = (s: ReportState, k: Key): string => {
   const pk = productKey(k);
@@ -1338,8 +1363,8 @@ const put = (s: ReportState, k: Key, t: string): ReportState => {
   if (k === 'fixed' && f.length && month > 0 && n !== undefined) {
     return { ...s, heads: { ...s.heads, fixed: Object.fromEntries(f.map(([id, h]) => [id, figText(+(((amountOf(h) ?? 0) * n) / (12 * month)).toFixed(2))])) } };
   }
-  if (k === 'fixed' && simple(s)) return { ...s, fixedMonth: n === undefined ? t : figText(+(n / 12).toFixed(2)) };
-  if (k === 'loan.instalments' && simple(s)) return { ...s, years: t.trim() ? String(+(+t / 12).toFixed(2)) : '' };
+  if (k === 'fixed' && simple(s)) return { ...s, fixedMonth: n === undefined ? t : figText(+(n / 12).toFixed(2)), fixed: '' };
+  if (k === 'loan.instalments' && simple(s)) return { ...s, years: t.trim() ? String(+(+t / perYearOf(s)).toFixed(2)) : '' };
   if (k === 'collateral' && simple(s)) return { ...s, collateral: t, security: withProperty(s) ? s.security : 'property' };
   return k.startsWith('loan.') ? { ...s, loan: { ...s.loan, [k.slice(5)]: t } } : { ...s, [k]: t };
 };
@@ -1363,7 +1388,7 @@ export function applyPlan(s: ReportState, l: Levers): { s: ReportState; changes:
     'loan.moratoriumMonths': () => String(y.loan.moratoriumMonths), 'loan.instalments': () => String(y.loan.instalments),
   };
   const changes = WRITES.filter((w) => w.by.some((id) => l[id]) && (w.key === 'sales' ? s.salesBy === 'typed' : w.key !== 'utilisation' || s.salesBy !== 'typed'))
-    .map((w) => ({ key: w.key, field: (simple(s) && SIMPLE_FIELD[w.key]) || w.field, label: w.label, was: get(s, w.key), now: (text[w.key] as () => string)() })).filter((c) => !same(c.was, c.now, c.key));
+    .map((w) => ({ key: w.key, field: w.key === 'fixed' && typedHeads(s.heads?.fixed).length ? 'rep-heads' : w.field, label: w.label, was: get(s, w.key), now: (text[w.key] as () => string)() })).filter((c) => !same(c.was, c.now, c.key));
   return { s: changes.reduce((t, c) => put(t, c.key, c.now), s), changes };
 }
 /** Undo: each field the plan wrote back as it was, unless it has been changed since. */
@@ -1393,7 +1418,7 @@ export function applyWay(s: ReportState, card: { change: Change; ask?: { id: 'pl
   add('cashAtStart', 'fld-cashAtStart', 'Your own money kept in the business', c.cashAtStart === undefined ? undefined : figText(c.cashAtStart));
   add('cost.machinery', 'fld-cost-machinery', 'Machinery', c.machinery === undefined ? undefined : figText(c.machinery));
   add('loan.amount', 'fld-tl-amount', 'Term loan', c.amount === undefined ? undefined : figText(c.amount));
-  add('loan.instalments', simple(s) ? 'fld-years' : 'fld-tl-instalments', 'Instalments', c.instalments === undefined ? undefined : String(c.instalments));
+  add('loan.instalments', 'fld-years', 'Instalments', c.instalments === undefined ? undefined : String(c.instalments));
   add('loan.moratoriumMonths', 'fld-tl-moratorium', 'Holiday', c.moratoriumMonths === undefined ? undefined : String(c.moratoriumMonths));
   add('wcLimit', 'fld-wcLimit', 'Working-capital limit', c.wcLimit === undefined ? undefined : figText(c.wcLimit));
   const changes: PlanChange[] = w.map(([key, field, label, now]) => ({ key, field, label, was: get(s, key), now: now as string })).filter((x) => !same(x.was, x.now, x.key));

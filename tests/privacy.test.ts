@@ -70,7 +70,7 @@ describe('the privacy page against the code', () => {
     // Answers stay on the device: first the project report (D-UX-341) and the DSCR made new (NEW1,
     // docs/WORKED-PAGE.md §4, under `worked:dscr`): the pages and the privacy page say so.
     // MODE1 (ledger UX-20.4b): every tool's answers stay on the device, in one store; a tool's way, Simple or
-    // Professional, beside them (`way:<tool>`, `report-mode`). The pages and the privacy page say so.
+    // Professional, beside them (`way:<tool>`; the report's older `report-mode` is read once and removed, MODE3). The pages and the privacy page say so.
     expect(read('site/src/fields.tsx')).toMatch(/const store = \(\) => localStorage;/);
     expect(read('site/src/fields.tsx')).toMatch(/export const KEPT_LINE = 'Your answers are saved on this device, in this browser only, until you clear them\.';/);
     expect(text).toMatch(/Every tool saves them in your browser, so you can come back to them, until you press Clear all or Start over\./);
