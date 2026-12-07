@@ -6,8 +6,12 @@
  * in one tool never reached the next (UX-2.1's switch reached Professional's steps and never Simple's questions). Now a
  * page asks `may` and draws `FlowMark`, and the journeys (`npm run journeys`, `scripts/journeys.mjs`) walk every tool
  * both ways, hundreds of times, holding each rule below against what is on the screen. `docs/DESIGN.md`, "The flow's rules".
+ *
+ * MODE1 (Rahul, ledger UX-20.4: "one screen with a toggle, not two different flows"): both ways walk the same questions.
+ * On a question the switch turns in place, and Professional draws its extra fields under it (`ProFields`); the form of
+ * every field is where a Professional walk ends, and one tap away from any question.
  */
-/** Where the reader stands: the first screen, one question a screen, the form of every field, or the answer. */
+/** Where the reader stands: the first screen, one question a screen (either way), the form of every field, or the answer. */
 export type FlowAt = 'door' | 'ask' | 'edit' | 'form' | 'answer';
 export type FlowWay = 'simple' | 'pro';
 export interface Flow { tool: string; at: FlowAt; way: FlowWay; /** Answers the figures still wait on. */ left: number }

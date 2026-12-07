@@ -15,7 +15,8 @@ import { withoutGst } from '../../../engine/gst';
 import { CellInput, HINT, afterDraw, fine, useKept } from '../fields';
 import { Ask, type AskParts, type AskQuestion, type Still } from '../worked/Ask';
 import { Taking } from '../worked/Still';
-import { ModeSwitch } from '../worked/ModeSwitch';
+import { ModeRow, ModeSwitch } from '../worked/ModeSwitch';
+import { ProFields, proFieldsAt, proFieldsOn, useProWay, type ProField } from '../worked/ProFields';
 import { FlowMark, type Flow } from '../worked/Flow';
 import { AmountBars } from '../worked/Example';
 import { FactLine, Fold, MAIN, QUIET, Reading, type FactShown } from '../worked/parts';
@@ -71,6 +72,8 @@ export function CmaPage() {
   useKept('cma', s, setKept, blank());
   useKept('cma-pencil', pencil, setPencil, {});
   useKept('cma-way', way, setWay, '');
+  // One walk for both ways (MODE1, ledger UX-20.4): Professional asks the same questions, each with what is assumed so far under it.
+  const [proOn, setProOn] = useProWay('cma'), proBook = useRef(new Map<string, number>());
   // For a client (SUBS2): its name, its tax and its audited years from the card, under the same Undo; the books typed here go back on a tap.
   const cf = useClientFor<CmaState>('cma', s, setS, () => import('../clients/map-cma').then((m) => m.toCma), blank, booksOfCma);
   const update = (f: (s: CmaState) => CmaState) => setS(f);
@@ -115,14 +118,13 @@ export function CmaPage() {
   }, [view]);
 
   // Where the reader stands, for the flow's rules (`worked/Flow.tsx`, FLOW2).
-  const flow: Flow = { tool: 'cma', at: view.at === 'intro' ? 'door' : view.at === 'ask' ? (view.single ? 'edit' : 'ask') : view.at === 'pro' ? 'form' : 'answer', way: view.at === 'pro' ? 'pro' : 'simple',
+  const flow: Flow = { tool: 'cma', at: view.at === 'intro' ? 'door' : view.at === 'ask' ? (view.single ? 'edit' : 'ask') : view.at === 'pro' ? 'form' : 'answer', way: view.at === 'pro' || (view.at === 'ask' && !view.single && proOn) ? 'pro' : 'simple',
     left: Math.max(p.needs.length, view.at === 'pro' ? 0 : walk.filter((x) => !answered(x)).length) };
   const WAYS = [['report', F.simple], ['pro', F.pro]] as const;
   const begin = (pro: boolean) => {
     setCleared(undefined);
-    if (pro) { setView({ at: 'pro' }); return; }
     const gap = gapOf(walk);
-    setView(gap < 0 ? { at: 'report' } : { at: 'ask', i: gap });
+    setView(gap < 0 ? { at: pro ? 'pro' : 'report' } : { at: 'ask', i: gap });
   };
   const startOver = () => { setCleared({ ...latest.current, way }); setPast([]); setBoth({ s: blank(), pencil: {} }); setWay(''); setGstParts(undefined); setView({ at: 'intro' }); };
   const undo = () => { const last = past[past.length - 1]; if (!last) return; setPast(past.slice(0, -1)); setBoth(last); };
@@ -133,7 +135,7 @@ export function CmaPage() {
     const next = (w: Id[] = walk) => {
       if (view.single) { const gap = w.findIndex((x, k) => k > w.indexOf(id) && !answered(x)); setView(gap < 0 ? { at: 'report' } : { at: 'ask', i: gap, single: true }); return; }
       const at = w.indexOf(id);
-      setView(at < w.length - 1 ? { at: 'ask', i: at + 1 } : { at: 'report' });
+      setView(at < w.length - 1 ? { at: 'ask', i: at + 1 } : { at: proOn ? 'pro' : 'report' });
     };
     const answer = (t: string, parts?: string[]) => {
       if (id === 'sales') { setGstParts(parts); update((x) => ({ ...x, figures: { ...x.figures, proj: { ...x.figures.proj, sales: tidyAmount(t) } } })); }
@@ -142,6 +144,9 @@ export function CmaPage() {
     };
     const fy = columnsOf(s.startYear).find((c) => c.id === LATEST)?.fy ?? '';
     const q = questionOf(id, s, pencil, way, fy);
+    // The Professional fields (MODE1): the rules the year ahead is worked by, each shown once, where it first holds.
+    const proAll: ProField[] = rulesFor(way, shown.ahead).map((r) => ({ id: r.id, what: r.what, shown: r.shown, reason: r.why }));
+    const proRows = proOn && !view.single ? proFieldsAt(proBook.current, proAll, () => 0, view.i) : { own: [], carried: [] };
     // A year whose two sides differ waits on its screen: a lender takes no statement that does not balance (compared, never forced).
     const tb = id === 'books' ? subtotals(s, LATEST) : undefined;
     const off = !!tb?.differs;
@@ -177,7 +182,8 @@ export function CmaPage() {
       over: { label: F.over, go: startOver },
     };
     return <><FlowMark f={flow} /><Ask q={q} at={view.i + 1} of={walk.length} single={view.single} words={F.ask} onBack={back} still={still}
-      mode={{ ways: WAYS, at: 'report', label: F.modes, onPick: (at) => { if (at === 'pro') setView({ at: 'pro' }); } }}
+      mode={{ ways: WAYS, at: proOn ? 'pro' : 'report', label: F.modes, onPick: (at) => { if (at === 'pro') proFieldsOn(proBook.current, proAll, () => 0, view.i); setProOn(at === 'pro'); } }}
+      pro={proOn && !view.single ? <ProFields key={id} pre="pro" fields={proRows.own} carried={proRows.carried} all={() => setView({ at: 'pro' })} /> : undefined}
       problem={(t) => (id === 'sales' ? saySales(t) : id === 'today' ? sayToday(t) : undefined)}
       reads={(t) => { const n = amountOf(t); return n !== undefined && t.replace(/[\s,₹]/g, '') !== String(n) ? rs(n) : undefined; }}
       parts={id === 'sales' ? GST_PARTS : undefined} body={body}
@@ -194,9 +200,9 @@ export function CmaPage() {
           <p data-testid="intro-lead" class="mt-5 max-w-[34rem] text-lg text-ink-muted text-pretty sm:text-xl">{F.lead}</p>
           <p data-testid="kept-line" class="mt-2 max-w-prose text-sm text-pretty text-ink-muted">{F.kept}</p>
           <div role="group" aria-label="How to start" class="mt-9 grid max-w-[44rem] gap-3 sm:grid-cols-2">
-            <button type="button" data-testid="start" class={`${card} bg-ink text-canvas hover:bg-ink/85`} onClick={() => begin(false)}>
+            <button type="button" data-testid="start" class={`${card} bg-ink text-canvas hover:bg-ink/85`} onClick={() => { setProOn(false); begin(false); }}>
               <span class="text-lg font-semibold">{F.simple}</span><span class="mt-0.5 text-base">{F.simpleLine}</span></button>
-            <button type="button" data-testid="start-pro" class={`${card} border border-line bg-surface text-ink hover:bg-ink/6`} onClick={() => begin(true)}>
+            <button type="button" data-testid="start-pro" class={`${card} border border-line bg-surface text-ink hover:bg-ink/6`} onClick={() => { setProOn(true); begin(true); }}>
               <span class="text-lg font-semibold">{F.pro}</span><span class="mt-0.5 text-base text-ink-muted">{F.proLine}</span></button>
           </div>
           {cf.client || cf.lost ? <div class="mt-6"><ClientBand f={cf} /></div> : null}{!cf.client && cf.clients?.length ? <div class="mt-5 text-base"><ClientLink f={cf} /></div> : null}
@@ -208,10 +214,10 @@ export function CmaPage() {
     </section>;
   }
 
-  const bar = <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+  const bar = <div>
+    <FlowMark f={flow} /><ModeRow><ModeSwitch ways={WAYS} at={view.at === 'pro' ? 'pro' : 'report'} label={F.modes}
+      onPick={(at) => { setProOn(at === 'pro'); if (at === 'report') begin(false); else setView({ at }); }} /></ModeRow>
     <h1 id="cma-title" ref={heading} tabIndex={-1} class="font-heading text-base font-semibold text-ink outline-none">{F.question}</h1>
-    <FlowMark f={flow} /><ModeSwitch ways={WAYS} at={view.at === 'pro' ? 'pro' : 'report'} label={F.modes}
-      onPick={(at) => (at === 'report' ? begin(false) : setView({ at }))} />
   </div>;
   const nav = <nav aria-label={F.nav} class="mt-1 -ml-3 flex flex-wrap items-center">
     {past.length > 0 && <button type="button" data-testid="undo" class={QUIET} onClick={undo}>{F.undo}</button>}

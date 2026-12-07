@@ -53,10 +53,10 @@ describe('the privacy page against the code', () => {
     expect([...KINDS]).toEqual(['open', 'field', 'more', 'tap', 'result', 'download', 'error', 'leave']);
     expect(read('worker/src/events.ts')).not.toMatch(/user-agent/i);
   });
-  it('sets no cookie and keeps in the browser only the three choices, the tab’s answers and the report’s answers it names', () => {
+  it('sets no cookie and keeps in the browser only the three choices and the answers it names', () => {
     for (const f of [...site, ...worker]) expect(read(f), f).not.toMatch(/document\.cookie|set-cookie/i);
     const stores = site.filter((f) => /localStorage\.setItem|sessionStorage|indexedDB/.test(read(f)));
-    expect(stores.sort()).toEqual(['site/src/account/local.ts', 'site/src/clients/ForClient.tsx', 'site/src/clients/store.ts', 'site/src/estimate/Drawn.tsx', 'site/src/fields.tsx', 'site/src/pay.ts', 'site/src/record.ts', 'site/src/report/Report.tsx', 'site/src/theme.ts', 'site/src/worked/kept.ts']);
+    expect(stores.sort()).toEqual(['site/src/account/local.ts', 'site/src/clients/ForClient.tsx', 'site/src/clients/store.ts', 'site/src/estimate/Drawn.tsx', 'site/src/fields.tsx', 'site/src/pay.ts', 'site/src/record.ts', 'site/src/report/Report.tsx', 'site/src/theme.ts', 'site/src/worked/ProFields.tsx', 'site/src/worked/kept.ts']);
     // SUBS2: the clients stay on the device (IndexedDB), and which one a tool is for, for the tab; the page says so.
     expect(text).toMatch(/The clients you keep under Your clients stay on your device too.*Nothing of a client is sent to us\./);
     // REC1, every tool's paper since SUBS3: the record keeps its number and each version's fingerprint, never the answers; the page says so.
@@ -67,16 +67,18 @@ describe('the privacy page against the code', () => {
     expect(text).toMatch(/the latest clean PDF of each of its projects, so all its papers go out in one zip\. Your firm’s look, its name, address line, colour and logo, is kept on your device too/);
     // The record outlives Clear all, so it holds the business's name only as a fingerprint (REC1 review); the page says both.
     expect(text).toMatch(/the business’s name only as a fingerprint\. .*These stay after Clear all/);
-    // Answers stay on the device for two tools: the project report (D-UX-341) and the DSCR made new (NEW1,
+    // Answers stay on the device: first the project report (D-UX-341) and the DSCR made new (NEW1,
     // docs/WORKED-PAGE.md §4, under `worked:dscr`): the pages and the privacy page say so.
-    const device = site.filter((f) => /useKept\([^)]*, true[,)]/.test(read(f)));
-    expect(device).toEqual(['site/src/report/Report.tsx']);
-    expect(read('site/src/fields.tsx')).toMatch(/const store = \(\) => device \? localStorage : sessionStorage;/);
-    expect(read('site/src/pages/project-report.astro')).toMatch(/kept="device"/);
-    expect(text).toMatch(/On the project report they are saved in your browser until you press Clear all/);
+    // MODE1 (ledger UX-20.4b): every tool's answers stay on the device, in one store; a tool's way, Simple or
+    // Professional, beside them (`way:<tool>`, `report-mode`). The pages and the privacy page say so.
+    expect(read('site/src/fields.tsx')).toMatch(/const store = \(\) => localStorage;/);
+    expect(read('site/src/fields.tsx')).toMatch(/export const KEPT_LINE = 'Your answers are saved on this device, in this browser only, until you clear them\.';/);
+    expect(text).toMatch(/Every tool saves them in your browser, so you can come back to them, until you press Clear all or Start over\./);
+    expect(text).toMatch(/a tool’s Simple or Professional view/);
+    expect(read('site/src/worked/ProFields.tsx')).toMatch(/key = `way:\$\{tool\}`/);
     expect(read('site/src/worked/kept.ts')).toMatch(/const key = `worked:\$\{spec\.tool\}`/);
     expect(read('site/src/dscr/Worked.tsx')).toMatch(/tool: 'dscr'/);
-    expect(text).toMatch(/on the DSCR until you press Start over/);
+    expect(text).toMatch(/until you press Clear all or Start over/);
   });
   it('sends to our server only the counts, a statement’s lines and the draft’s inputs', () => {
     const calls = site.filter((f) => /\bfetch\)?\(|sendBeacon/.test(read(f)));

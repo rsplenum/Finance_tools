@@ -43,7 +43,8 @@ import { DSCR_EXAMPLES } from './examples';
 const LIB = libraryOf(DSCR_EXAMPLES);
 import { ClientBand, ClientLink, useClientFor } from '../clients/ForClient';
 import { flagged } from '../account/local';
-import { ModeSwitch } from '../worked/ModeSwitch';
+import { ModeRow, ModeSwitch } from '../worked/ModeSwitch';
+import { ProFields, proFieldsAt, proFieldsOn, type ProField } from '../worked/ProFields';
 import { FlowMark, may, type Flow } from '../worked/Flow';
 
 const thisMonth = () => isoDate(new Date()).slice(0, 7);
@@ -120,6 +121,9 @@ export function DscrWorked() {
   // immediately fills the form and takes you to output … confusing to a new user"): the start shows, with a card to pick up.
   const [resume, setResume] = useState(false);
   const [mode, setMode] = useState<Mode>('simple');
+  // The Professional fields (MODE1): the question each was first shown on, and those the reader changed, as they were listed.
+  const proBook = useRef(new Map<string, number>());
+  const [proMine, setProMine] = useState<Record<string, { line: AssumedLine; s?: State; at?: View }>>({});
   const [past, setPast] = useState<Case[]>([]), last = useRef(0);
   const [used, setUsed] = useState<{ title: string; was?: { amount: string; term: string } }>();
   const [cleared, setCleared] = useState<Case>();
@@ -179,7 +183,11 @@ export function DscrWorked() {
   };
   // Simple walks the questions; Professional opens on the whole form (Rahul, 21-11-2026: the two had become the same).
   // Professional from an empty start opens on the empty form, every fact the borrower's to give (`empty`).
-  const begin = (m: Mode) => { setResume(false); if (m === 'pro') { if (!c.mine.length) setC(empty()); toPro(); setView({ at: 'report' }); } else { setMode(m); ask(0, 'intro'); } };
+  // One walk for both ways (MODE1, Rahul, ledger UX-20.4: "one screen with a toggle, not two different flows"): Professional
+  // asks the same questions, each with its extra fields under it, filled with what is assumed from the answers so far.
+  const begin = (m: Mode) => { setResume(false); setMode(m); ask(0, 'intro'); };
+  // Every field on one page, from a Professional question: from an empty start the empty form, every fact the borrower's to give.
+  const toForm = (where = '') => { if (!c.mine.length) setC(empty()); toPro(where); setView({ at: 'report' }); };
   /** An answer written: the fact is the borrower's, and the next question, or the report. */
   const answerWith = (i: number, write: (x: Case) => Case) => {
     if (view.at !== 'ask') return;
@@ -241,7 +249,7 @@ export function DscrWorked() {
     ask(walkOf(next.s).indexOf(left[0]), mine.length ? 'report' : 'intro');
   };
   // Where the reader stands, for the rules every tool shares (worked/Flow.tsx).
-  const flow: Flow = { tool: 'dscr', at: view.at === 'intro' ? 'door' : view.at === 'ask' ? (view.single ? 'edit' : 'ask') : mode === 'pro' ? 'form' : 'answer', way: view.at === 'ask' ? 'simple' : mode,
+  const flow: Flow = { tool: 'dscr', at: view.at === 'intro' ? 'door' : view.at === 'ask' ? (view.single ? 'edit' : 'ask') : mode === 'pro' ? 'form' : 'answer', way: view.at === 'ask' && view.single ? 'simple' : mode,
     // The figures wait on the facts, never on the lender's target: with the facts in and no target they stand, provisional (D-UX-358).
     left: Math.max(p.statement && !p.blocked ? 0 : Math.max(1, p.needs.length), mode === 'pro' ? 0 : unanswered(c).length) };
   const WAYS = [['simple', N.mode.simple], ['pro', N.mode.pro]] as const;
@@ -302,6 +310,17 @@ export function DscrWorked() {
                 ? (label: string) => <AheadAsk s={c.s} mine={c.mine.includes(id)} label={label} onDone={(a) => write((s) => writeAhead(s, a))} />
                 : undefined;
     const q = questionOf(c, id);
+    // The Professional fields of this question (MODE1): what the engine still assumes, and what the reader changed here.
+    const held = new Set(p.assumed.map((a) => a.id));
+    const proAll = [...p.assumed, ...Object.values(proMine).map((w) => w.line).filter((l) => !held.has(l.id))].sort((x, y) => IN_ORDER.indexOf(x.id) - IN_ORDER.indexOf(y.id));
+    const homeOf = (aid: string) => { const at = (PRO_AT[aid] ?? []).map((f) => walk.indexOf(f)).find((n) => n >= 0); return at ?? walk.length - 1; };
+    const proRows = mode === 'pro' && !view.single ? proFieldsAt(proBook.current, proAll, homeOf, view.i) : { own: [], carried: [] };
+    const proField = (a: AssumedLine): ProField => {
+      const mine = !held.has(a.id), was = proMine[a.id];
+      return { id: a.id, what: N.filled.plain[a.id]?.[0] ?? a.what, shown: mine ? N.filled.mine : N.filled.plain[a.id]?.[1] ?? a.shown, reason: a.reason, mine,
+        ...(changedInPlace(a.id) ? { edit: () => <InPlace id={a.id} s={c.s} update={update} /> } : { go: () => toForm(a.where) }),
+        ...(mine && was?.s && was.at === view ? { back: () => update(() => was.s!) } : {}) };
+    };
     // In the worked example, each question says where its figure comes from in the borrower's papers (EXAMPLE1).
     const hint = ex.on ? caseIn(LIB, ex.id).hints[id] : undefined;
     // The still screen (UX1b): the steps left over the card, the answers so far under it, newest first, each a tap back to
@@ -320,7 +339,10 @@ export function DscrWorked() {
       over: { label: N.report.over, go: startOver },
     };
     return <ExampleScope c={caseIn(LIB, ex.id)} on={ex.on}><FlowMark f={flow} />{ex.on ? <ExampleBand onClear={ex.clear} lib={LIB} onLoad={ex.load} /> : <ClientBand f={cf} />}<Ask q={hint ? { ...q, hint } : q} at={view.i + 1} of={walk.length} single={view.single} body={body} still={ex.on ? undefined : still}
-      mode={{ ways: WAYS, at: 'simple', label: N.mode.label, onPick: (m) => { if (m === 'pro') { toPro(); setView({ at: 'report' }); } } }}
+      mode={{ ways: WAYS, at: mode, label: N.mode.label, onPick: (m) => { if (m === 'pro') proFieldsOn(proBook.current, proAll, homeOf, view.i); setMode(m as Mode); } }}
+      pro={mode === 'pro' && !view.single ? <ProFields key={id} pre="pro" fields={proRows.own.map(proField)} carried={proRows.carried.map(proField)}
+        onOpen={(fid) => { const line = proAll.find((a) => a.id === fid); if (line) setProMine((w) => ({ ...w, [fid]: { line: w[fid]?.line ?? line, s: c.s, at: view } })); }}
+        all={ex.on ? undefined : () => toForm()} /> : undefined}
       words={{ ...N.ask, last: mode === 'pro' && !view.single ? N.ask.fields : N.ask.see }} onBack={back}
       problem={(t) => factProblem(id, t) ?? (id === 'interest' ? interestProblem(c, t) : undefined)}
       reads={(t) => (id === 'borrower' ? undefined : readBack(c, id, t))} onAnswer={(t, parts) => answer(view.i, t, parts)}
@@ -518,9 +540,9 @@ export function DscrWorked() {
   return <ExampleScope c={caseIn(LIB, ex.id)} on={ex.on}><div data-testid="report" data-across data-mode={mode} data-example={ex.on || undefined} class="pb-6">
     <FlowMark f={flow} />
     {ex.on ? <ExampleBand key="example" onClear={ex.clear} lib={LIB} onLoad={ex.load} /> : <ClientBand key="client" f={cf} />}
-    <div key="top" class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+    <div key="top">
+      <ModeRow><ModeSwitch ways={WAYS} at={mode} label={N.mode.label} onPick={(m) => (m === 'pro' ? toPro() : toSimple())} /></ModeRow>
       <h1 id="dscr-title" ref={heading} tabIndex={-1} class="font-heading text-base font-semibold text-ink outline-none">{N.title}</h1>
-      <ModeSwitch ways={WAYS} at={mode} label={N.mode.label} onPick={(m) => (m === 'pro' ? toPro() : toSimple())} />
     </div>
     <nav key="nav" aria-label="Your answers" class="mt-1 -ml-3 flex flex-wrap items-center">
       {own && !pro && <button type="button" data-testid="change-answers" class={QUIET} onClick={() => ask(0, 'report')}>{N.report.change}</button>}
@@ -633,6 +655,18 @@ function Working({ s, p }: { s: State; p: Preview }) {
 
 /** The assumptions in their data file's order, so a line changed in place keeps its place. */
 const IN_ORDER = DEFAULTS_FILE.assumptions.map((a) => a.id);
+/**
+ * The question each assumption sits under in Professional (MODE1): the first of these the walk in hand asks; one with no
+ * question of its own (the bank's test) sits under the last, just before the answer.
+ */
+const PRO_AT: Record<string, FactId[]> = {
+  tax: ['borrower'], proprietorTax: ['borrower'], companyTax: ['borrower'], taxedAsBooked: ['borrower'], drawings: ['borrower'], drawingsFlat: ['borrower'], pensionTax: ['borrower'], pensionKeep: ['borrower'],
+  start: ['fy'], profitYear: ['fy'],
+  margin: ['profit', 'books'], asset: ['profit', 'books'], nonCash: ['profit', 'books'], losses: ['profit', 'books'], lossesBefore: ['profit', 'books'], pastSplit: ['books', 'profit'],
+  aheadEstimate: ['growth', 'ahead'], interest: ['interest', 'books', 'profit'], interestNone: ['interest', 'books', 'profit'], depreciation: ['depreciation', 'books', 'profit'],
+  otherLoans: ['emis'], runningEmi: ['emis'], runningEnd: ['emis'], promoters: ['emis'], lrdShare: ['emis'], retireShare: ['emis'], lastPay: ['emis'],
+  loanPurpose: ['amount'], oneDraw: ['amount'], loanStart: ['repayment'],
+};
 
 /**
  * What we filled in, as a term sheet (PIC2, Rahul, 13-11-2026: "We still haven't figured out the 'We filled in the rest'

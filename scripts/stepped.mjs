@@ -35,6 +35,16 @@ async function repWalk(page, to) {
   }
 }
 /**
+ * Professional's door (MODE1, ledger UX-20.4): it opens the same questions as Simple, each with its extra fields under
+ * it. The checks of every field take "All fields on one page" from the first question, as a reader may.
+ */
+export async function proDoor(page, id = 'start-pro') {
+  await page.getByTestId(id).click();
+  await page.locator('[data-testid="ask-form"], [data-testid="pro"], [data-testid="report"], [data-builder]').first().waitFor();
+  const all = page.getByTestId('ask-form');
+  if (await all.count()) await all.click();
+}
+/**
  * The project report's first screen (UX-2.1): Simple or Professional before any question, as a reader picks. The way the
  * device last used (`report-mode`), Simple when none; a page past it, or another page, is left as it is.
  */
@@ -42,7 +52,7 @@ export async function throughDoor(page) {
   const door = page.getByTestId('rep-door');
   if (!(await door.count())) return;
   const pro = await page.evaluate(() => { try { return localStorage.getItem('report-mode') === 'expert'; } catch { return false; } });
-  await page.getByTestId(pro ? 'rep-door-pro' : 'rep-door-simple').click();
+  if (pro) await proDoor(page, 'rep-door-pro'); else await page.getByTestId('rep-door-simple').click();
   // Simple asks a question a screen (UX1c-report): passed as a reader leaving each for later (an empty box's Next, a
   // choice's "Answer later", a card's Next, or a choice already standing, like the scheme's None, tapped again), then on
   // the builder's first step, where the checks fill the boxes.
