@@ -609,7 +609,7 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
   <div ref={root} data-builder data-at={step} class="builder" onClickCapture={linked}>
     <div class="builder-ask">
       {/* The two ways in, at the top of every step as in the other tools (UX-2.1), never after the questions. */}
-      <FlowMark f={flow} /><ModeRow><ModeSwitch ways={MODE_WAYS} at={s.mode ?? 'expert'} onPick={toWay} /></ModeRow>
+      <ModeRow><FlowMark f={flow} /><ModeSwitch ways={MODE_WAYS} at={s.mode ?? 'expert'} onPick={toWay} /></ModeRow>
       {ex.on ? <ExampleBand onClear={ex.clear} lib={LIB} onLoad={ex.load} /> : <><ClientBand f={cf} /><StartLine c={c}><ClientLink f={cf} /></StartLine><ExampleLink lib={LIB} onLoad={ex.load} class="mt-3" /></>}
       {/* The still screen (UX1b, D-UX-408): how many answers are left, a bar that fills by the steps, and the step in hand
           with how many follow it, in place of the numbered stepper; the answers given sit under the step, each a way back. */}
