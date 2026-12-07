@@ -1026,11 +1026,6 @@
       ],
       "places": [
         {
-          "file": "site/src/schedule/RepaySchedule.tsx",
-          "kind": "shared",
-          "where": "repayment schedule page"
-        },
-        {
           "file": "site/src/fields.tsx",
           "kind": "part",
           "where": "the part",
@@ -1055,11 +1050,6 @@
           "file": "site/src/report/Read.tsx",
           "kind": "shared",
           "where": "project report: the write-up step"
-        },
-        {
-          "file": "site/src/projections/Projections.tsx",
-          "kind": "shared",
-          "where": "projections: who pays the tax, today's limit, collateral, a fresh limit"
         }
       ]
     },
@@ -1200,6 +1190,16 @@
           "file": "site/src/cma/levers.ts",
           "kind": "copy",
           "where": "CMA: the collateral's wait names Professional, where its box is (MODE4c)"
+        },
+        {
+          "file": "site/src/schedule/RepaySchedule.tsx",
+          "kind": "shared",
+          "where": "the schedule: one form, two views (MODE2)"
+        },
+        {
+          "file": "site/src/projections/Projections.tsx",
+          "kind": "shared",
+          "where": "the projections: one form, two views (MODE2)"
         }
       ],
       "skip": [
@@ -1601,6 +1601,12 @@
           "kind": "copy",
           "where": "every question in Professional: the panel's small head and \"From your last answers\" (their own small-caps class)",
           "at": "<h[23]\\b"
+        },
+        {
+          "file": "site/src/worked/Assumed.tsx",
+          "kind": "part",
+          "where": "a head of one form in two views (FormHead)",
+          "at": "FormHead"
         }
       ]
     },
@@ -2138,7 +2144,7 @@
     {
       "id": "start",
       "name": "Carry on or start fresh",
-      "what": "Every tool keeps its answers on the device (MODE1, ledger UX-20.4b); kept answers wait for Carry on or Start fresh; the page never fills itself on opening; parts kept when switching.",
+      "what": "Every tool keeps its answers on the device (MODE1, ledger UX-20.4b); kept answers wait on one card for Carry on or Start fresh (MODE2, `worked/Resume.tsx` over `useHeld`); the page never fills itself on opening; parts kept when switching.",
       "raised": [
         "D-3 8",
         "D-5 1"
@@ -2150,7 +2156,9 @@
         "\\buseKept\\b",
         "\\buseWorkedKept\\b",
         "\\bKEPT_LINE\\b",
-        "Start fresh"
+        "Start fresh",
+        "\\buseHeld\\b",
+        "\\bResume\\b"
       ],
       "places": [
         {
@@ -2219,6 +2227,12 @@
           "file": "site/src/projections/Projections.tsx",
           "kind": "shared",
           "where": "projections: kept answers wait for Carry on"
+        },
+        {
+          "file": "site/src/worked/Resume.tsx",
+          "kind": "part",
+          "where": "the Carry on card",
+          "at": "Resume"
         }
       ]
     },

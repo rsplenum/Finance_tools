@@ -12,7 +12,8 @@ import { useMemo, useRef, useState } from 'preact/hooks';
 import { MAIN, QUIET, Reading } from '../worked/parts';
 import { chars } from '../worked/answer/Headline';
 import { Sheet } from '../worked/Sheet';
-import { afterDraw, AssumedList, BUTTON, Choice, FILLED, goTo, LINK_BUTTON, useKept } from '../fields';
+import { afterDraw, AssumedList, BUTTON, Choice, FILLED, goTo, LINK_BUTTON, useHeld, useKept } from '../fields';
+import { Resume } from '../worked/Resume';
 import { land } from '../land';
 import { Drawn } from './Drawn';
 import { E } from './worked-words';
@@ -91,7 +92,9 @@ export function EstimateWorked() {
     home: () => { setPast([]); setCleared(undefined); setHead('work'); },
   });
   const s = ex.s, setS = ex.set;
-  useKept('plan', own, setOwn, EMPTY_PLAN);
+  // Kept answers wait on the Carry on card (MODE2): the page opens blank until the reader picks them up.
+  const held = useHeld(), keptPlan = held.value<PlanState>('plan');
+  useKept('plan', own, setOwn, EMPTY_PLAN, undefined, held);
   const [pro, setPro] = useProWay('estimate');
   const work = useWork(), p = useMemo(() => previewOf(s, work), [s, work]), v = p.view;
   // A worked example is never offered to the typed quotation as the owner's plan.
@@ -214,7 +217,8 @@ export function EstimateWorked() {
     <h1 id="est-title" tabIndex={-1} class="mt-1 text-section text-ink outline-none">{E.title}</h1>
     <p data-testid="intro-lead" class="mt-2 max-w-prose text-sm text-ink-muted text-pretty">{E.lead}</p>
     <p data-testid="kept-line" class="mt-1 max-w-prose text-sm text-ink-muted text-pretty">{E.kept}</p>
-    {!ex.on && <ExampleLink lib={LIB} onLoad={ex.load} class="mt-4" />}
+    {!ex.on && <Resume held={held} lines={keptPlan && [keptPlan.city, keptPlan.area.trim() ? `${keptPlan.area} ${keptPlan.unit === 'sqm' ? 'sq m' : 'sq ft'}` : undefined]} class="mt-4" />}
+    {!ex.on && !held.on && <ExampleLink lib={LIB} onLoad={ex.load} class="mt-4" />}
     {cleared && <p role="status" class="mt-4 flex flex-wrap items-center gap-x-2 text-base text-ink-muted">{E.overDone}
       <button type="button" data-testid="pl-clear-undo" class={`${QUIET} -ml-1`} onClick={() => { setS(cleared.s); setCleared(undefined); }}>{E.undo}</button></p>}
     {(past.length > 0 || (!ex.on && JSON.stringify(s) !== JSON.stringify(EMPTY_PLAN))) && <nav aria-label="Your answers" class="mt-2 -ml-3 flex flex-wrap items-center">

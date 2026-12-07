@@ -623,7 +623,7 @@ const shapeOf = (x: unknown): string => Array.isArray(x) ? '[]'
  * was typed comes back after a reload, Back, a closed tab or another day, until Clear all. The state holds inputs only, never results or documents
  * (D-UX-158, D-UX-160); a blank state, as after Clear all, empties the draft. Put back after the page wakes, so the page served stays the blank one.
  */
-export function useKept<T>(tool: string, s: T, set: (s: T) => void, blank: T, bring: (s: T) => T = (x) => x) {
+export function useKept<T>(tool: string, s: T, set: (s: T) => void, blank: T, bring: (s: T) => T = (x) => x, held?: Held) {
   const key = `draft:${tool}:v${DRAFT_VERSION}`, shape = shapeOf(blank), empty = JSON.stringify(blank);
   const ready = useRef(false);
   // One store, on the device; a draft a tab held before MODE1 moves over once.
@@ -635,19 +635,57 @@ export function useKept<T>(tool: string, s: T, set: (s: T) => void, blank: T, br
         if (old) { localStorage.setItem(key, old); sessionStorage.removeItem(key); }
         const d = JSON.parse(store().getItem(key) ?? 'null') as { shape: string; s: T } | null;
         // An ID number an older page kept is gone as the draft is read (IDS1): never shown, kept or printed again.
-        if (d && d.shape === shape) set(bring(withoutIds(d.s))); else if (d) store().removeItem(key);
+        if (d && d.shape === shape) {
+          const got = bring(withoutIds(d.s));
+          // Held (MODE2, smooth-flow 1): the kept answers wait on the Carry on card; nothing fills itself on opening.
+          if (held && JSON.stringify(got) !== empty) held.add(key, got, () => set(got), () => { try { store().removeItem(key); } catch { /* as below */ } });
+          else set(got);
+        } else if (d) store().removeItem(key);
       } catch { /* no storage or a broken draft: the blank page */ }
     }
     ready.current = true;
   }, []);
-  // Written as soon as the change is drawn, so a reload straight after the last field still finds it.
+  // Written as soon as the change is drawn, so a reload straight after the last field still finds it. While a draft waits
+  // on its card, the blank page writes nothing; a first answer typed instead starts fresh, and the card goes.
   useLayoutEffect(() => {
     if (!ready.current) return;
+    const blankNow = JSON.stringify(s) === empty;
+    if (held?.has(key)) { if (blankNow) return; held.release(key); }
     try {
-      if (JSON.stringify(s) === empty) store().removeItem(key);
+      if (blankNow) store().removeItem(key);
       else store().setItem(key, JSON.stringify({ shape, s: withoutIds(s) }));
     } catch { /* storage full or blocked: the answers stay for this view only */ }
   }, [s]);
+}
+/** One tool's kept drafts waiting on its Carry on card (MODE2, ledger UX-20.4b): a tool may keep more than one (the CMA's three). */
+interface Waiting { v: unknown; go: () => void; drop: () => void }
+export interface Held {
+  /** Kept answers wait to be picked up. */
+  on: boolean;
+  /** A waiting draft, by its key, for the card's line. */
+  value: <T>(tool: string) => T | undefined;
+  add: (key: string, v: unknown, go: () => void, drop: () => void) => void;
+  has: (key: string) => boolean;
+  /** A first answer typed is starting fresh: its own draft is written over, the others removed, and the card goes. */
+  release: (key: string) => void;
+  /** Carry on: every waiting draft into the page. */
+  go: () => void;
+  /** Start fresh: every waiting draft removed from the device. */
+  fresh: () => void;
+}
+export function useHeld(): Held {
+  const [w, setW] = useState<Record<string, Waiting>>({});
+  const ref = useRef(w); ref.current = w;
+  const put = (x: Record<string, Waiting>) => { ref.current = x; setW(x); };
+  return {
+    on: Object.keys(w).length > 0,
+    value: <T,>(tool: string) => w[`draft:${tool}:v${DRAFT_VERSION}`]?.v as T | undefined,
+    add: (key, v, go, drop) => put({ ...ref.current, [key]: { v, go, drop } }),
+    has: (key) => key in ref.current,
+    release: (key) => { const { [key]: _, ...rest } = ref.current; put({}); Object.values(rest).forEach((x) => x.drop()); },
+    go: () => { const all = Object.values(ref.current); put({}); all.forEach((x) => x.go()); },
+    fresh: () => { const all = Object.values(ref.current); put({}); all.forEach((x) => x.drop()); },
+  };
 }
 /** Another tool's kept answers, read once and only when they fit its blank (PROJ1: the projections bring the CMA's books on a tap). */
 export function keptDraft<T>(tool: string, blank: T): T | undefined {

@@ -9,6 +9,11 @@ import { checkLargest, checkSchedule } from '../../../engine/schedule-check';
 import { inr, rs } from '../../../engine/util';
 import { monthShort, type ScheduleMark, type ScheduleView } from '../worked/schedule';
 import type { TierDrawing } from '../doc/doc';
+import DEFAULTS from '../../../engine/data/defaults.json';
+
+/** What the page assumes until it is typed (MODE2, rule 14: stated in defaults.json, shown in Professional): no holiday, a month between instalments. */
+const assumed = (id: string) => DEFAULTS.assumptions.find((a) => a.id === id) as { what: string; value: number; shown: string; reason: string };
+export const ASSUMED = { holiday: assumed('scheduleHoliday'), every: assumed('scheduleEvery') };
 
 export interface Pair { count: string; amount: string }
 /** A tier as typed: its instalments, its EMI (when set) and its surplus, the most it can give to the EMI (UX-19.2). */
@@ -50,9 +55,9 @@ export function planOf(f: Facts): Plan {
   // Not chosen: passed as none of the three, so the engine asks for it (rule 14), never taken as every tier.
   const tierSet = (f.tierSet || '') as TierSet;
   return {
-    amount: money(f.amount), ratePct: num(f.rate), tenureMonths: monthsOf(f.tenure), holidayMonths: f.holiday.trim() ? monthsOf(f.holiday) : undefined,
+    amount: money(f.amount), ratePct: num(f.rate), tenureMonths: monthsOf(f.tenure), holidayMonths: f.holiday.trim() ? monthsOf(f.holiday) : ASSUMED.holiday.value,
     ...(f.holidayInterest ? { holidayInterest: f.holidayInterest } : {}),
-    every: f.every ? (Number(f.every) as Every) : undefined, kind, start: startOf(f.start), exact: f.exact,
+    every: (f.every ? Number(f.every) : ASSUMED.every.value) as Every, kind, start: startOf(f.start), exact: f.exact,
     interestMonthly: f.interestMonthly,
     ...(kind === 'step' ? { stepPct: num(f.step) } : {}),
     ...(kind === 'balloon' ? { balloon: money(f.balloon) } : {}),

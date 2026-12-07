@@ -7,15 +7,19 @@
  * Nothing shows before it is true: until the facts are in, a count and chips of what is left. Figures: the engine's
  * (engine/schedule.ts), each worked a second time (engine/schedule-check.ts) and withheld if the two disagree.
  */
-import { useMemo, useState } from 'preact/hooks';
+import { useMemo, useRef, useState } from 'preact/hooks';
 import { Schedule } from '../dscr/Schedule';
 import { Downloads } from '../Downloads';
-import { AnswerBar, BUTTON, Choice, HINT, LABEL, MoreOptions, SelectField, StartLine, TextField, useKept, useStart } from '../fields';
+import { AnswerBar, BUTTON, Choice, HINT, LABEL, SelectField, StartLine, TextField, useHeld, useKept, useStart } from '../fields';
+import { FormHead, ProSlot, keepPlace, moreOf } from '../worked/Assumed';
+import { ModeRow, ModeSwitch } from '../worked/ModeSwitch';
+import { useProWay } from '../worked/ProFields';
+import { Resume } from '../worked/Resume';
 import { parseAmount } from '../../../engine/parse';
 import { inr } from '../../../engine/util';
 import { isSchedule, repaymentSchedule, KINDS, TIER_SETS, TIERS_MOST, tierTyped, type Kind, type Need, type Plan } from '../../../engine/schedule';
 import { Sheet } from '../worked/Sheet';
-import { amountTyped, answerOf, blank, EVERY_OPTIONS, KIND_WORDS, shown, slideTier, monthsOf, needWords, PRESET_WORDS, presetFacts, surplusesIn, TIER_SET_WORDS, tierDrawingOf, type Answer, type Facts, type Pair, type Preset, type TierPair } from './model';
+import { amountTyped, answerOf, ASSUMED, blank, EVERY_OPTIONS, KIND_WORDS, shown, slideTier, monthsOf, needWords, PRESET_WORDS, presetFacts, surplusesIn, TIER_SET_WORDS, tierDrawingOf, type Answer, type Facts, type Pair, type Preset, type TierPair } from './model';
 import { Asked } from '../worked/answer/parts';
 import { TierBlocks } from '../worked/TierBlocks';
 import { Outline } from '../worked/Outline';
@@ -217,28 +221,62 @@ function TierAnswer({ a }: { a: Answer }) {
   </Asked>;
 }
 
+const WAYS = [['simple', 'Simple'], ['pro', 'Professional']] as const;
+/** What a kept draft was, in a line or two, for its Carry on card. */
+const resumeLines = (f: Facts) => [
+  [say(f.amount) && `A loan of ${say(f.amount)}`, f.rate.trim() && `at ${f.rate.replace(/%/g, '').trim()}%`, months(f.tenure) && `over ${months(f.tenure)}`].filter(Boolean).join(' ') || undefined,
+  f.kind ? KIND_WORDS[f.kind].label : undefined,
+];
+
 export function RepaySchedule() {
   const [f, setF] = useState<Facts>(blank);
-  useKept('schedule', f, setF, blank());
+  // Kept answers wait on their card, Carry on or Start fresh (MODE2, smooth-flow 1).
+  const held = useHeld(), kept = held.value<Facts>('schedule');
+  useKept('schedule', f, setF, blank(), undefined, held);
   const c = useStart('schedule', f, setF, blank);
   const put = (p: Partial<Facts>) => setF((x) => ({ ...x, ...p }));
   const a = useMemo(() => answerOf(f), [f]);
   const [loanSheet, setLoanSheet] = useState(false);
+  // One form, two views (MODE2, ledger UX-24): Simple asks what no one can assume; Professional shows every box, the
+  // assumed ones filled and tagged. The view is never written into the answers, and turning it never moves the reader.
+  const [pro, setPro] = useProWay('schedule'), root = useRef<HTMLDivElement>(null);
+  const toWay = (on: boolean) => keepPlace(root.current, () => setPro(on));
+  const turn = () => toWay(!pro);
   const holiday = monthsOf(f.holiday) ?? 0, kind = f.kind || undefined;
   const principalKind = kind && ['equal-principal', 'staggered', 'bullet', 'negotiated'].includes(kind);
+  const monthly = principalKind && Number(f.every || ASSUMED.every.value) > 1;
+  const typed = (x: string) => (x.trim() ? 'yours' : 'assumed') as 'yours' | 'assumed';
+  const more = {
+    loan: moreOf([typed(f.holiday), typed(f.every), f.start.trim() ? 'yours' : 'optional']),
+    repaid: moreOf([monthly ? (f.interestMonthly ? 'yours' : 'assumed') : undefined]),
+    along: moreOf([f.prepay.length ? 'yours' : 'optional', f.rates.length ? 'yours' : 'optional', f.exact ? 'yours' : 'assumed']),
+  };
+  const every = EVERY_OPTIONS.find((o) => o.value === String(ASSUMED.every.value))?.label ?? ASSUMED.every.shown;
 
-  return <div>
+  return <div ref={root} data-mode={pro ? 'pro' : 'simple'}>
+    <ModeRow><ModeSwitch ways={WAYS} at={pro ? 'pro' : 'simple'} onPick={(m) => toWay(m === 'pro')} /></ModeRow>
+    <h1 class="text-3xl font-semibold text-ink sm:text-4xl">Repayment schedule</h1>
+    <p class="mt-2 max-w-prose text-ink-muted">Every instalment of your loan, however it is repaid: what goes to interest, what repays the loan, and what is still owed.</p>
+    <Resume held={held} lines={kept && resumeLines(kept)} done={kept && !('needs' in answerOf(kept))} />
     <StartLine c={c} />
     <div class="mt-6 grid gap-x-12 lg:grid-cols-[minmax(0,32rem)_minmax(0,1fr)]">
       <form onSubmit={(e) => e.preventDefault()} class="min-w-0">
-        <TextField id="fld-amount" label={kind === 'tiered' ? 'Loan amount (optional)' : 'Loan amount'} value={f.amount} onCommit={(t) => put(amountTyped(f, t))} inputMode="decimal" unit="₹" said={say(f.amount)}
-          hint={kind === 'tiered' ? 'Like 25 L. Leave it empty and the tiers are set for the largest loan their surplus repays.' : 'Like 25 L or 1.2 Cr.'} />
+        <FormHead id="loan" title="The loan" more={more.loan} pro={pro} onTurn={turn}>
+        <div class="mt-4"><TextField id="fld-amount" label={kind === 'tiered' ? 'Loan amount (optional)' : 'Loan amount'} value={f.amount} onCommit={(t) => put(amountTyped(f, t))} inputMode="decimal" unit="₹" said={say(f.amount)}
+          hint={kind === 'tiered' ? 'Like 25 L. Leave it empty and the tiers are set for the largest loan their surplus repays.' : 'Like 25 L or 1.2 Cr.'} /></div>
         <div class="mt-6"><TextField id="fld-rate" label="Rate of interest, a year" value={f.rate} onCommit={(t) => put({ rate: t })} inputMode="decimal" unit="%" /></div>
-        <div class="mt-6"><TextField id="fld-tenure" label="Whole tenure, the holiday inside it" value={f.tenure} onCommit={(t) => put({ tenure: t })} said={months(f.tenure)} hint="In months, or like 7 years." /></div>
-        <div class="mt-6"><TextField id="fld-holiday" label="Holiday before the first instalment" value={f.holiday} onCommit={(t) => put({ holiday: t })} said={months(f.holiday)} hint="Months; 0 for none." inputMode="numeric" /></div>
+        <div class="mt-6"><TextField id="fld-tenure" label={pro ? 'Whole tenure, the holiday inside it' : 'Whole tenure'} value={f.tenure} onCommit={(t) => put({ tenure: t })} said={months(f.tenure)} hint="In months, or like 7 years." /></div>
+        {pro && <div class="mt-6"><TextField id="fld-holiday" pro byDefault={String(ASSUMED.holiday.value)} keepBlank label="Holiday before the first instalment" value={f.holiday} onCommit={(t) => put({ holiday: t })}
+          said={f.holiday.trim() ? months(f.holiday) : undefined} hint={ASSUMED.holiday.reason} inputMode="numeric" unit="months" /></div>}
+        {/* A holiday raises its own question, in both views: its interest paid as it falls or added to the loan. */}
         {holiday > 0 && <Choice name="fld-holidayInterest" legend="The holiday’s interest" value={f.holidayInterest || undefined} onChange={(v) => put({ holidayInterest: v })}
           options={[{ value: 'paid', label: 'Paid each month' }, { value: 'added', label: 'Added to the loan' }]} />}
-        <div class="mt-6"><SelectField id="fld-every" label="An instalment every" value={f.every} options={EVERY_OPTIONS} placeholder="Choose" onChange={(v) => put({ every: v as Facts['every'] })} /></div>
+        {pro && <div class="mt-6"><ProSlot id="fld-every" mine={!!f.every} reason={ASSUMED.every.reason} onBack={() => put({ every: '' })}>
+          <SelectField id="fld-every" label="An instalment every" value={f.every || String(ASSUMED.every.value)} options={EVERY_OPTIONS} onChange={(v) => put({ every: v as Facts['every'] })} />
+        </ProSlot></div>}
+        {pro && <div class="mt-6"><TextField id="fld-start" type="month" label="Month the loan is drawn (optional)" value={f.start} onCommit={(t) => put({ start: t })} hint="Names the months and the financial years; without it, Month 1, Year 1." /></div>}
+        </FormHead>
+        <FormHead id="repaid" title="Repaying" more={more.repaid} pro={pro} onTurn={turn}>
         <Choice name="fld-kind" legend="How it is repaid" value={kind} onChange={(v) => put({ kind: v })} columns
           options={KINDS.map((k) => ({ value: k, label: KIND_WORDS[k].label, hint: <>{KIND_WORDS[k].hint}<KindShape kind={k} /></> }))} />
         {kind === 'step' && <div class="mt-6"><TextField id="fld-step" label="Step each year" value={f.step} onCommit={(t) => put({ step: t })} inputMode="text" unit="%" hint="Like 10; −5 for a falling instalment." /></div>}
@@ -252,8 +290,15 @@ export function RepaySchedule() {
         </Sheet>}
         {kind === 'negotiated' && <fieldset class="mt-6"><legend class={LABEL}>The agreed principal</legend>
           <Pairs id="run" rows={f.runs} set={(t) => put({ runs: t })} count="Instalments in run" amount="Principal each" last="The last run repays the rest, equally." /></fieldset>}
-        <fieldset data-testid="lumps" class="mt-6 min-w-0"><legend class={LABEL}>Lump sums along the way (bullet payments)</legend>
-          <p class={HINT}>With any way of repaying: a lump paid with an instalment, then a shorter loan or a smaller instalment.</p>
+        {pro && monthly && <div class="mt-6"><ProSlot id="fld-interestMonthly" mine={f.interestMonthly} reason={`The interest with each instalment, every ${every.slice(6).toLowerCase() || 'period'}.`} onBack={() => put({ interestMonthly: false })}>
+          <label class="flex items-start gap-3"><input id="fld-interestMonthly" type="checkbox" class="mt-1 size-5" checked={f.interestMonthly} onChange={(e) => put({ interestMonthly: e.currentTarget.checked })} />
+            <span>Interest paid every month, the principal every {EVERY_OPTIONS.find((o) => o.value === (f.every || String(ASSUMED.every.value)))?.label.slice(6).toLowerCase()}</span></label>
+        </ProSlot></div>}
+        </FormHead>
+        <FormHead id="along" title="Along the way" more={more.along} pro={pro} onTurn={turn}>
+        {pro && <>
+        <fieldset data-testid="lumps" class="pro-slot mt-4 min-w-0"><legend class={LABEL}>Lump sums along the way (bullet payments)</legend>
+          <p class={HINT}>Optional, with any way of repaying: a lump paid with an instalment, then a shorter loan or a smaller instalment.</p>
           {f.prepay.map((x, k) => <div key={k} class="mt-3 grid grid-cols-2 gap-3">
             <TextField id={`fld-prepay-${k}-at`} label="With instalment" value={x.at} inputMode="numeric" onCommit={(t) => put({ prepay: f.prepay.map((y, j) => (j === k ? { ...y, at: t } : y)) })} />
             <TextField id={`fld-prepay-${k}-amount`} label="Amount" value={x.amount} inputMode="decimal" unit="₹" said={say(x.amount)} onCommit={(t) => put({ prepay: f.prepay.map((y, j) => (j === k ? { ...y, amount: t } : y)) })} />
@@ -262,21 +307,20 @@ export function RepaySchedule() {
           </div>)}
           <button type="button" class={`${BUTTON} mt-3`} onClick={() => put({ prepay: [...f.prepay, { at: '', amount: '', then: 'sooner' }] })}>Add a lump sum</button>
         </fieldset>
-        <div class="mt-6"><TextField id="fld-start" type="month" label="Month the loan is drawn (optional)" value={f.start} onCommit={(t) => put({ start: t })} hint="Names the months and the financial years; without it, Month 1, Year 1." /></div>
-
-        <MoreOptions what="rate changes, figures to the paisa">
-          {principalKind && Number(f.every) > 1 && <label class="mt-2 flex items-start gap-3"><input type="checkbox" class="mt-1 size-5" checked={f.interestMonthly} onChange={(e) => put({ interestMonthly: e.currentTarget.checked })} />
-            <span>Interest paid every month, the principal every {EVERY_OPTIONS.find((o) => o.value === f.every)?.label.slice(6).toLowerCase()}</span></label>}
-          <fieldset class="mt-6"><legend class={LABEL}>Rate changes</legend>
-            {f.rates.map((x, k) => <div key={k} class="mt-3 grid grid-cols-2 gap-3">
-              <TextField id={`fld-rate-${k}-at`} label="From instalment" value={x.at} inputMode="numeric" onCommit={(t) => put({ rates: f.rates.map((y, j) => (j === k ? { ...y, at: t } : y)) })} />
-              <TextField id={`fld-rate-${k}-rate`} label="New rate" value={x.rate} inputMode="decimal" unit="%" onCommit={(t) => put({ rates: f.rates.map((y, j) => (j === k ? { ...y, rate: t } : y)) })} />
-            </div>)}
-            <button type="button" class={`${BUTTON} mt-3`} onClick={() => put({ rates: [...f.rates, { at: '', rate: '' }] })}>Add a rate change</button>
-          </fieldset>
-          <label class="mt-6 flex items-start gap-3"><input type="checkbox" class="mt-1 size-5" checked={f.exact} onChange={(e) => put({ exact: e.currentTarget.checked })} />
-            <span>Figures to the paisa, unrounded<span class={`block ${HINT}`}>Otherwise as a lender rounds: interest to the rupee, the instalment up to the next rupee.</span></span></label>
-        </MoreOptions>
+        <fieldset class="pro-slot mt-6"><legend class={LABEL}>Rate changes</legend>
+          <p class={HINT}>Optional: without one, the rate stays as typed to the end.</p>
+          {f.rates.map((x, k) => <div key={k} class="mt-3 grid grid-cols-2 gap-3">
+            <TextField id={`fld-rate-${k}-at`} label="From instalment" value={x.at} inputMode="numeric" onCommit={(t) => put({ rates: f.rates.map((y, j) => (j === k ? { ...y, at: t } : y)) })} />
+            <TextField id={`fld-rate-${k}-rate`} label="New rate" value={x.rate} inputMode="decimal" unit="%" onCommit={(t) => put({ rates: f.rates.map((y, j) => (j === k ? { ...y, rate: t } : y)) })} />
+          </div>)}
+          <button type="button" class={`${BUTTON} mt-3`} onClick={() => put({ rates: [...f.rates, { at: '', rate: '' }] })}>Add a rate change</button>
+        </fieldset>
+        <div class="mt-6"><ProSlot id="fld-exact" mine={f.exact} reason="As a lender rounds: interest to the rupee, the instalment up to the next rupee." onBack={() => put({ exact: false })}>
+          <label class="flex items-start gap-3"><input id="fld-exact" type="checkbox" class="mt-1 size-5" checked={f.exact} onChange={(e) => put({ exact: e.currentTarget.checked })} />
+            <span>Figures to the paisa, unrounded</span></label>
+        </ProSlot></div>
+        </>}
+        </FormHead>
         {/* RC-8: the answer in a line under the questions on a phone, and the one place it is read out as it changes. */}
         <AnswerBar to="answer" testid="schedule-bar" text={barText(a)} />
       </form>

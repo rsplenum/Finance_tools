@@ -11,7 +11,8 @@ import { todayIso } from '../../../engine/review';
 import { ELIG_DATA, PENSION_KEEP, PENSION_LOAN, PENSION_TAX, RUNNING_END, TIERS, LRD_SHARE, RETIRE_SHARE, OLD_PENSION, LAST_PAY, atRate, fyLabel, questions, waysFor, wayRows, type CountedLine, type EligInput, type Eligibility, type Question, type Step, type Way, type WayFact, type WayId } from '../../../engine/eligibility';
 import { checkAtRate, checkedEligibility } from '../../../engine/eligibility-check';
 import { readBack } from '../amount';
-import { AnswerBar, AssumedList, BUTTON, LINK_BUTTON, SourceNote, StartLine, afterDraw, useKept, useStart, yearsIn, type AssumedRow } from '../fields';
+import { Resume } from '../worked/Resume';
+import { AnswerBar, AssumedList, BUTTON, LINK_BUTTON, SourceNote, StartLine, afterDraw, useHeld, useKept, useStart, yearsIn, type AssumedRow } from '../fields';
 import { AnswersRail, AnswersSheet, useWide, type AnswerGroup } from '../Fold';
 import { Downloads } from '../Downloads';
 import { ExampleBand, ExampleLink, ExampleScope, caseIn, useExample, type ExampleLibrary } from '../LoadExample';
@@ -86,7 +87,9 @@ export function EligibilityTool() {
   const [own, setOwn] = useState<S>(blank);
   // Kept as one string: the input's shape grows with each answer, so the kept draft is the whole state written out.
   const kept = useMemo(() => ({ draft: JSON.stringify(own) === BLANK ? '' : JSON.stringify(own) }), [own]);
-  useKept('eligibility', kept, (d) => setOwn(d.draft ? (JSON.parse(d.draft) as S) : blank()), { draft: '' });
+  // Kept answers wait on the Carry on card (MODE2): the walk opens on its first question until the reader picks them up.
+  const held = useHeld();
+  useKept('eligibility', kept, (d) => setOwn(d.draft ? (JSON.parse(d.draft) as S) : blank()), { draft: '' }, undefined, held);
   const [editing, setEditing] = useState<string>();
   const [take, setTake] = useState(false);
   const [rate, setRate] = useState<number>();
@@ -423,7 +426,8 @@ export function EligibilityTool() {
         <h1 class="mt-3 text-balance text-hero text-ink">{W.title}</h1>
         <p class="mt-4 max-w-prose text-pretty text-ink-muted">{W.lead}</p>
         {!x.on && <StartLine c={c}><ClientLink f={cf} /></StartLine>}
-        {!x.on && untouched && <>
+        {!x.on && <Resume held={held} />}
+        {!x.on && untouched && !held.on && <>
           <ExampleLink lib={CASES} class="mt-6" onLoad={x.load} />
         </>}
       </header>

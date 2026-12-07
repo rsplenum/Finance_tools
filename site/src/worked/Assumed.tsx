@@ -64,3 +64,19 @@ export function keepPlace(root: HTMLElement | null, turn: () => void) {
     }
   });
 }
+
+/**
+ * A head of a form shown whole (MODE2: the schedule, the projections, where the answer stands beside the boxes and no rail
+ * is needed): its name, and under it the line of what Professional adds here; in Simple a head with nothing to ask shows
+ * only that line.
+ */
+export function FormHead({ id, title, more, pro, onTurn, children }: { id: string; title: string; more: More; pro: boolean; onTurn: () => void; children?: ComponentChildren }) {
+  return <section id={`head-${id}`} data-head={id} aria-labelledby={`head-${id}-h`} class="mt-10 first:mt-0">
+    <h2 id={`head-${id}-h`} class="text-lg font-semibold text-ink new:text-title new:font-medium">{title}</h2>
+    <MoreLine pre={`head-${id}`} more={more} pro={pro} onTurn={onTurn} />
+    {children}
+  </section>;
+}
+/** One box's part in its head's count: still assumed, the reader's own, or optional and empty. */
+export const moreOf = (xs: ('assumed' | 'yours' | 'optional' | undefined)[]): More =>
+  ({ assumed: xs.filter((x) => x === 'assumed').length, yours: xs.filter((x) => x === 'yours').length, optional: xs.filter((x) => x === 'optional').length });

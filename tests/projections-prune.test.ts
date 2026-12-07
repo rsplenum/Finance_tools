@@ -6,7 +6,6 @@ import { pdfOf } from '../site/src/doc/pdf';
 import { HEADS, type HeadId } from '../engine/cma';
 import { projDoc } from '../site/src/projections/document';
 import { asksTermLoans, choicesOf, emptyState, inputOf, preview, rulesFor, type ProjState } from '../site/src/projections/model';
-import { P as WORDS } from '../site/src/projections/words';
 import { docxLines, pdfPages, workbook } from '../scripts/read-doc.mjs';
 import { P_LAST, Q_BEFORE, Q_LAST } from './proj-cases';
 
@@ -65,8 +64,8 @@ describe('each early choice rules out what does not apply to it (Rahul, 28-11-20
     expect(choicesOf(s)).toEqual({ audited: a, borrower: w, termLoans: t, bank: b, other: 'some' });
     expect(p.needs).toEqual([]);
     const how = rulesFor(s).map((r) => `${r.what}: ${r.brief}. ${r.shown}`).join('\n');
-    const more = WORDS.more(asksTermLoans(s));
-    const said = `${how}\n${more}`;
+    // Professional's heads (MODE2) show the term loans' boxes only when asksTermLoans, checked below.
+    const said = how;
     for (const out of [...OUT.audited[a], ...OUT.borrower[w], ...OUT.termLoans[t], ...OUT.bank[b]]) expect(said, out).not.toContain(out);
     // The term loans' boxes are neither shown nor read once the books show none owed.
     expect(asksTermLoans(s)).toBe(t === 'some');

@@ -12,7 +12,8 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { inr } from '../../../engine/util';
 import { type HeadId, type YearId } from '../../../engine/cma';
 import { withoutGst } from '../../../engine/gst';
-import { BUTTON, CellInput, FILLED, HINT, TextField, afterDraw, goTo, keptDraft, useKept } from '../fields';
+import { BUTTON, CellInput, FILLED, HINT, TextField, afterDraw, goTo, keptDraft, useHeld, useKept } from '../fields';
+import { Resume } from '../worked/Resume';
 import { ModeRow, ModeSwitch } from '../worked/ModeSwitch';
 import { useProWay } from '../worked/ProFields';
 import { FlowMark, type Flow } from '../worked/Flow';
@@ -80,9 +81,11 @@ export function CmaPage() {
     setBoth((b) => (n === b.s ? b : { ...b, s: n }));
   };
   const setKept = (n: CmaState) => setBoth((b) => (n === b.s ? b : { ...b, s: n }));
-  useKept('cma', s, setKept, blank());
-  useKept('cma-pencil', pencil, setPencil, {});
-  useKept('cma-way', way, setWay, '');
+  // The three kept drafts wait on one Carry on card (MODE2): picked up together, or removed together.
+  const held = useHeld(), keptCma = held.value<CmaState>('cma');
+  useKept('cma', s, setKept, blank(), undefined, held);
+  useKept('cma-pencil', pencil, setPencil, {}, undefined, held);
+  useKept('cma-way', way, setWay, '', undefined, held);
   const [pro, setProWay] = useProWay('cma');
   // For a client (SUBS2): its name, its tax and its audited years from the card, under the same Undo; the books typed here go back on a tap.
   const cf = useClientFor<CmaState>('cma', s, setS, () => import('../clients/map-cma').then((m) => m.toCma), blank, booksOfCma);
@@ -159,7 +162,8 @@ export function CmaPage() {
   // opening: with none, the first answer typed here (the way, say) leaves the reader on the head they are on.
   const woke = useRef(false);
   useEffect(() => {
-    if (woke.current) return;
+    // While kept answers wait on their card nothing opens; Carry on brings them in and this opens their head (MODE2).
+    if (woke.current || held.on) return;
     if (past.length || (isBlank(s, way) && keptDraft('cma', blank()) === undefined && keptDraft('cma-way', '') === undefined)) { woke.current = true; return; }
     if (isBlank(s, way)) return;
     // A draft the old Professional page kept with its books typed and no way chosen comes back as typed; then it opens.
@@ -167,7 +171,7 @@ export function CmaPage() {
     if (w !== way) { setWay(w); return; }
     woke.current = true;
     flip(openAt(stops, lefts));
-  }, [s, way, past.length]);
+  }, [s, way, past.length, held.on]);
 
   const startOver = () => {
     setCleared({ ...latest.current, way }); setPast([]); setBoth({ s: blank(), pencil: {} }); setWay(''); setGstParts(undefined);
@@ -302,6 +306,7 @@ export function CmaPage() {
     <h1 id="cma-title" tabIndex={-1} class="mt-1 text-section text-ink outline-none">{F.question}</h1>
     <p data-testid="intro-lead" class="mt-2 max-w-prose text-sm text-ink-muted text-pretty">{F.lead}</p>
     <p data-testid="kept-line" class="mt-1 max-w-prose text-sm text-ink-muted text-pretty">{F.kept}</p>
+    <Resume held={held} lines={keptCma && [keptCma.doc.name, keptCma.existingLimit.trim() ? `Limit today ₹${keptCma.existingLimit}` : undefined]} class="mt-4" />
     <ClientBand f={cf} />
     {!cf.client && cf.clients?.length ? <div class="text-base"><ClientLink f={cf} /></div> : null}
     {cleared && <p role="status" class="mt-4 flex flex-wrap items-center gap-x-2 text-base text-ink-muted">{F.overDone}
