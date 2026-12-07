@@ -25,6 +25,14 @@ Every point of every review, one line each, so none is lost and none need be sai
 
 ## Every tool
 
+**UX-29 (07-12-2026), Rahul in chat, after UX-28:** "The download the estimate is on every page from work, home, finish, rooms / I load a worked example and I am on the same page, it is showing result. / Bugs are everywhere"
+
+| # | Point, in Rahul’s words | Answered | Skill |
+|---|---|---|---|
+| UX-29.1 | "The download the estimate is on every page from work, home, finish, rooms": MODE4b put the papers after the form, outside its heads, so they showed under each. **Again** in kind: `smooth-flow` 4, order by the user's path (the end comes last) | Done: the papers are the last head's alone, at the end of the form: the estimate's under Rooms, the DSCR's statement, its working and files under Lender (the same fault there); the verdict's Download and the DSCR's "next" open that head first. The project report already kept its download under Check; the CMA's comes with its heads in MODE4c. The site check fails the estimate's papers under an earlier head | smooth-flow |
+| UX-29.2 | "I load a worked example and I am on the same page, it is showing result": the example filled every answer and left the reader on the head they were on (Work). The DSCR did the same: it scrolled to its answer, its head unchanged | Done: a loaded example has every answer in, so it opens on the last head with the verdict in view and the papers under it, on the estimate and the DSCR, as the project report opens on its check; Clear puts back the head the reader was on. The site check loads one at 390 and 1440 px on the estimate, and in the DSCR's example round | smooth-flow |
+| UX-29.3 | "Bugs are everywhere" | Both points swept across every tool with heads (above). On the way: PR #420 had a conflict with main, so its checks never ran (merged); the design check moved each sticky bar down by its own `top` while it measured, which put the rail of heads over the boxes under it (a false small-target fault, fixed in the check); and it could not see the focus ring the plan draws round a room (it reads it now) | review |
+
 **UX-28 (07-12-2026), Rahul in chat with a screen recording of the estimate on his phone (7 s, dark), during MODE4c:** "Fix this, the journey bar is doing weird things."
 
 | # | Point, in Rahul’s words | Answered | Skill |

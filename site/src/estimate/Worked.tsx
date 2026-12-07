@@ -13,6 +13,7 @@ import { MAIN, QUIET, Reading } from '../worked/parts';
 import { chars } from '../worked/answer/Headline';
 import { Sheet } from '../worked/Sheet';
 import { afterDraw, AssumedList, BUTTON, Choice, FILLED, goTo, LINK_BUTTON, useKept } from '../fields';
+import { still } from '../Paper';
 import { Drawn } from './Drawn';
 import { E } from './worked-words';
 import { ExampleBand, ExampleHint, ExampleLink, ExampleScope, caseIn, entryOf, libraryOf, useExample } from '../LoadExample';
@@ -40,6 +41,7 @@ type HeadId = 'work' | 'home' | 'finish' | 'rooms';
 /** The columns' unit, said once over the first row (the headline may read in crore). */
 const UNIT = <span class="font-normal text-ink-muted">₹ lakh</span>;
 const HEADS: HeadId[] = ['work', 'home', 'finish', 'rooms'];
+const LAST: HeadId = 'rooms';
 /** The six questions under their heads: a new house or an extension asks its floors where others ask flat or house. */
 const asksOf = (s: PlanState, h: HeadId): AskId[] =>
   h === 'work' ? ['work', 'city'] : h === 'home' ? [builds(s.kind) ? 'floors' : 'home', 'area', 'bhk'] : h === 'finish' ? ['level'] : [];
@@ -77,13 +79,15 @@ export function EstimateWorked() {
   const root = useRef<HTMLDivElement>(null);
   // The worked example (EXAMPLE1): loaded on a tap, a case of its own the page reads and changes while it is loaded; the
   // owner's own answers and their kept draft wait untouched, and Clear puts the page back as it was, undo alike.
-  const ex = useExample<PlanState, { past: PlanState[]; cleared?: { s: PlanState } }>(own, setOwn, {
+  // Loaded, every answer is in: it opens on the last head with the cost in view (UX-29.2, as the DSCR goes to its answer);
+  // Clear puts back the head the reader was on.
+  const ex = useExample<PlanState, { past: PlanState[]; cleared?: { s: PlanState }; head: HeadId }>(own, setOwn, {
     make: (id) => entryOf(ESTIMATE_EXAMPLES, id).make(),
-    snap: () => ({ past, cleared }),
-    restore: (x) => { setPast(x.past); setCleared(x.cleared); },
-    enter: () => { setPast([]); setCleared(undefined); },
+    snap: () => ({ past, cleared, head }),
+    restore: (x) => { setPast(x.past); setCleared(x.cleared); setHead(x.head); },
+    enter: () => { setPast([]); setCleared(undefined); setHead(LAST); toVerdict(); },
     blank: (x) => JSON.stringify(x) === JSON.stringify(EMPTY_PLAN),
-    home: () => { setPast([]); setCleared(undefined); },
+    home: () => { setPast([]); setCleared(undefined); setHead('work'); },
   });
   const s = ex.s, setS = ex.set;
   useKept('plan', own, setOwn, EMPTY_PLAN);
@@ -112,6 +116,9 @@ export function EstimateWorked() {
       document.getElementById(`step-${id}-h`)?.focus({ preventScroll: true });
     });
   };
+  // The papers are the last head's, at the end of the form (UX-29.1): the verdict's Download opens that head first.
+  const toPapers = () => { setHead(LAST); afterDraw(() => goTo('est-download')(new Event('click'))); };
+  const toVerdict = () => afterDraw(() => root.current?.querySelector('.ans-side')?.scrollIntoView({ block: 'start', behavior: still() ? 'auto' : 'smooth' }));
   const goAsk = (id: AskId) => { setHead(headOf(id)); afterDraw(() => goTo(BOX[id])(new Event('click'))); };
   // The view turned in place (UX-24.5): what is in sight stays where it is.
   const toWay = (on: boolean) => keepPlace(root.current, () => setPro(on));
@@ -176,7 +183,7 @@ export function EstimateWorked() {
     <div data-testid="est-levels" class="mt-5"><h3 class="flex justify-between gap-3 text-sm font-semibold text-ink">{E.levels}{v.extent.length ? null : UNIT}</h3><LevelColumns strip={v.strip} pick={(l) => change(withLevel(s, l))} /></div>
     <Flags v={v} />
     <div class="mt-6 flex flex-wrap items-center gap-2">
-      <button type="button" data-testid="to-download" class={MAIN} onClick={goTo('est-download')}>{E.download}</button>
+      <button type="button" data-testid="to-download" class={MAIN} onClick={toPapers}>{E.download}</button>
       <button type="button" data-testid="budget" class={QUIET} onClick={() => setBudget(true)}>{E.budget}</button>
     </div>
   </div> : <div data-testid="est-verdict">
@@ -225,7 +232,7 @@ export function EstimateWorked() {
       </div>
       <div data-under-bar class="ans-side mt-12 scroll-mt-14 [--under-gap:1rem] lg:sticky lg:mt-0 lg:max-h-[calc(100svh-var(--bar-h,4.25rem)-2rem)] lg:self-start lg:overflow-y-auto lg:pr-1">{side}</div>
     </div>
-    {v && <section id="est-download" aria-labelledby="est-download-h" class="mt-14 border-t border-line pt-6">
+    {v && head === LAST && <section id="est-download" aria-labelledby="est-download-h" class="mt-14 border-t border-line pt-6">
       <h2 id="est-download-h" class="font-heading text-xl font-semibold text-ink">{E.downloadTitle}</h2>
       <PlanDownload s={s} p={p} update={record} bare />
       <p class="mt-6"><a href="#typed-path" data-testid="pl-to-typed" class={LINK_BUTTON} onClick={toTyped}>{E.typed}</a></p>

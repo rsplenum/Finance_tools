@@ -44,6 +44,8 @@ import { Rail } from '../worked/Rail';
 import { MoreLine, ProSlot, keepPlace } from '../worked/Assumed';
 import { ALL_ANSWERED, questionsLeft } from '../verdict';
 import { boxesUnder, canon, extrasOf, factsUnder, HEADS, hiddenFacts, leftOf, moreOf, skipOf, slotsOf, type HeadId, type Slot } from './heads';
+/** The last head: the statement and its files show under it alone (UX-29.1). */
+const LAST: HeadId = HEADS[HEADS.length - 1][0];
 
 /** The cases to load (UX-8.5): Asha Traders first, then each kind of loan and borrower (examples.ts). */
 const LIB = libraryOf(DSCR_EXAMPLES);
@@ -140,7 +142,8 @@ export function DscrWorked() {
     make: (id) => entryOf(DSCR_EXAMPLES, id).make(thisMonth()),
     snap: () => { heldBefore.current = !!held; return { past, used, cleared, head, held }; },
     restore: (v) => { setPast(v.past); setUsed(v.used); setCleared(v.cleared); setHead(v.head); setHeld(v.held); bump(); },
-    enter: () => { setPast([]); setUsed(undefined); setCleared(undefined); setHeld(undefined); bump(); toBlock('answer'); },
+    // Loaded, every answer is in: it opens on the last head with its statement, the answer in view (UX-29.2).
+    enter: () => { setPast([]); setUsed(undefined); setCleared(undefined); setHeld(undefined); setHead(LAST); bump(); toBlock('answer'); },
     // A kept draft waiting on its card is answers to return to: Clear puts its card back, never the empty start.
     blank: (x: Case): boolean => isBlank(x) && !heldBefore.current,
     home: () => { setPast([]); setUsed(undefined); setCleared(undefined); setHead('who'); bump(); },
@@ -328,7 +331,7 @@ export function DscrWorked() {
   </>;
   const more = others && (pro ? others : <details data-testid="more-tests" class="ans-fold"><summary>{S.room.more}</summary>{others}</details>);
   // The one next step once the figures stand: the paper (FLOW2, ledger UX-9.2).
-  const step = may.report(flow) && <div class="mt-8"><button type="button" data-testid="next" data-next="paper" data-flow-report="" class={MAIN} onClick={() => toBlock('paper')}>{N.report.paper}</button></div>;
+  const step = may.report(flow) && <div class="mt-8"><button type="button" data-testid="next" data-next="paper" data-flow-report="" class={MAIN} onClick={() => { flip(LAST); afterDraw(() => toBlock('paper')); }}>{N.report.paper}</button></div>;
 
   // 4. What do I hand the lender? The statement itself, on its sheet; what was filled in as its notes; the three files.
   const told = new Map(factsOf(c).map((x) => [x.id, x.text])), sayable = (['borrower', 'amount', 'rate', 'years', 'repayment'] as FactId[]).every((id) => c.mine.includes(id) && told.get(id));
@@ -442,7 +445,8 @@ export function DscrWorked() {
       <div data-under-bar class="ans-side mt-12 scroll-mt-14 [--under-gap:1rem] lg:sticky lg:mt-0 lg:max-h-[calc(100svh-var(--bar-h,4.25rem)-2rem)] lg:self-start lg:overflow-y-auto lg:pr-1">{can}</div>
     </div>
     <div class="mt-10">{fix}{why}{more}{step}</div>
-    {paper}
+    {/* The statement and its files are the last head's, at the end of the form, never under every head (UX-29.1). */}
+    {head === LAST && paper}
   </div></ExampleScope>;
 }
 

@@ -130,6 +130,13 @@ async function keyboard(page) {
       for (const m of s.boxShadow === 'none' ? [] : s.boxShadow.matchAll(/((?:rgba?|oklab|oklch|lab|lch|color)\([^)]*\)|#[0-9a-f]+)[^,]*?(\d+(?:\.\d+)?)px(?=\s*(?:,|$))/gi)) {
         if (parseFloat(m[2]) >= 1) best = Math.max(best, ratio(rgba(m[1]), behind));
       }
+      // A drawn shape (a room on the plan, estimate/Drawn.tsx) shows its focus as a ring drawn over it in the same picture,
+      // measured as it shows, against the page behind the picture.
+      const drawn = el instanceof SVGElement && el.ownerSVGElement?.querySelector('[data-focus-ring]');
+      if (drawn && ['x', 'y', 'width', 'height'].every((k) => drawn.getAttribute(k) === el.getAttribute(k))) {
+        const d = getComputedStyle(drawn);
+        if (parseFloat(d.strokeWidth) >= 1) best = Math.max(best, ratio(rgba(d.stroke), behind));
+      }
       // WCAG 2.4.11: the focused control not wholly hidden by a sticky or fixed band (the answer bar).
       // A control drawn above the band (the skip link, on top while focused) is not under it.
       const r = el.getBoundingClientRect(), onTop = el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
@@ -168,10 +175,11 @@ export async function measure(page, { phone, keys = true } = {}) {
     await document.fonts.ready;
     const y = scrollY;
     // The same for a control a sticky bar happens to cover at that scroll (the report's check row under its bar, UX1b): the
-    // bars keep their place in the flow without sticking while axe runs, so they are still measured, where they stand.
+    // bars keep their place in the flow without sticking while axe runs, so they are still measured, where they stand: their
+    // `top` set aside too, or a relative bar moves down by it, over the boxes under it (the rail of heads, UX-28's --pin).
     const stuck = [...document.querySelectorAll('body *')].filter((el) => getComputedStyle(el).position === 'sticky');
-    const was = stuck.map((el) => [el.style.getPropertyValue('position'), el.style.getPropertyPriority('position')]);
-    for (const el of stuck) el.style.setProperty('position', 'relative', 'important');
+    const was = stuck.map((el) => ['position', 'top'].map((k) => [k, el.style.getPropertyValue(k), el.style.getPropertyPriority(k)]));
+    for (const el of stuck) { el.style.setProperty('position', 'relative', 'important'); el.style.setProperty('top', 'auto', 'important'); }
     scrollTo({ top: 0, behavior: 'instant' });
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
     // And at rest, as `settled` judges words (UX-19.4): the scroll to the top can bring the report's verdict into view, and
@@ -181,7 +189,7 @@ export async function measure(page, { phone, keys = true } = {}) {
     const found = (await window.axe.run(document, {
       runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] }, resultTypes: ['violations'],
     })).violations.map((x) => `${x.id} (${x.impact}, ${x.nodes.length}): ${x.nodes[0]?.target.join(' ')}`);
-    stuck.forEach((el, k) => (was[k][0] ? el.style.setProperty('position', was[k][0], was[k][1]) : el.style.removeProperty('position')));
+    stuck.forEach((el, k) => was[k].forEach(([p, v, i]) => (v ? el.style.setProperty(p, v, i) : el.style.removeProperty(p))));
     scrollTo({ top: y, behavior: 'instant' });
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
     return found;

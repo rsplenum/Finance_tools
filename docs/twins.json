@@ -1767,6 +1767,11 @@
           "file": "site/src/worked/ProFields.tsx",
           "kind": "copy",
           "where": "a Professional field opened scrolls into view, at once under reduced motion"
+        },
+        {
+          "file": "site/src/estimate/Worked.tsx",
+          "kind": "shared",
+          "where": "the estimate: a loaded example brings the verdict into view, still under reduced motion (UX-29.2)"
         }
       ]
     },
