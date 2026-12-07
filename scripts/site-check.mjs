@@ -405,6 +405,7 @@ async function repTo(page, id) {
 
 async function expectText(page, v, what, want, step) {
   const at = typeof what === 'string' ? page.getByTestId(what).first() : what, name = typeof what === 'string' ? what : String(what);
+  await toLast(page, at, 3000);
   const read = () => at.textContent({ timeout: 3000 }).then((t) => (t ?? '').replace(/\s+/g, ' ').trim(), () => '(missing)');
   const fits = (t) => (want instanceof RegExp ? want.test(t) : t === want);
   let got = await read();
@@ -420,6 +421,7 @@ const TOKEN = /(?<![\d,])(?<!\d\.)[-−]?\d+(?:,\d+)*(?:\.\d+)?(?:-\d\d\b)?(?:%|
 const figures = (t) => (t.replace(/\s+/g, ' ').match(TOKEN) ?? []).map((x) => x.replace(/\s+/g, '').toLowerCase());
 async function expectFigures(page, v, what, want, step) {
   const at = typeof what === 'string' ? page.getByTestId(what).first() : what, name = typeof what === 'string' ? what : String(what);
+  await toLast(page, at, 3000);
   const fit = new RegExp('^' + want.split(' ').filter(Boolean).map((t) => (t === '…' ? '(?:\\S+ )*' : t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ' ')).join('') + '$');
   // Two parts set side by side on the page run together in its text ("2026-27Meets"): read with them apart, then as written.
   const line = (t) => figures(t).map((x) => x + ' ').join('');
@@ -1669,8 +1671,10 @@ if (touched('/dscr/')) {
   const HEADS = ['who', 'business', 'running', 'loan', 'lender'];
   const at = () => page.locator('nav[data-steps] [aria-current="step"]').getAttribute('data-testid').then((t) => t?.replace(/^dscr-head-/, ''), () => '(none)');
   const said = (id) => page.getByTestId(id).first().textContent({ timeout: 3000 }).then((t) => (t ?? '').replace(/\s+/g, ' ').trim(), () => '(missing)');
-  // What the answer says: the reading, the DSCR and the line on its state.
-  const reads = async () => JSON.stringify(await Promise.all(['reading', 'dscr-average', 'dscr-status'].map(said)));
+  // What the answer says on every head: the reading and the DSCR. The line on its state is the working's, under the last
+  // head alone with the statement (UX-29.1): read there.
+  const reads = async () => JSON.stringify(await Promise.all(['reading', 'dscr-average'].map(said)));
+  const state = async () => { await page.getByTestId('dscr-head-lender').click(); return said('dscr-status'); };
   const way = async () => ((await page.getByTestId('mode-pro').getAttribute('aria-pressed')) === 'true' ? 'pro' : 'simple');
   const turn = async (to) => { await page.getByTestId(`mode-${to}`).click(); await page.locator(`[data-testid="mode-${to}"][aria-pressed="true"]`).waitFor({ timeout: 3000 }).catch(() => {}); };
   const resume = async (where) => {
@@ -1686,8 +1690,8 @@ if (touched('/dscr/')) {
   await expectFigures(page, v, 'reading', `${FIG.sLakh}lakh 12lakh …`, 'MODE4, case S in Simple');
   if (await way() !== 'simple' || await page.locator('[data-pro]').count()) v('MODE4: the DSCR\'s Simple view shows Professional\'s boxes');
   // The pill keeps the answers, the figures and the head in hand, both ways, on two heads.
-  const base = await reads();
-  if (/\(missing\)/.test(base)) v(`MODE4: case S's answer reads ${base}`);
+  const base = await reads(), baseState = await state();
+  if (/\(missing\)/.test(base + baseState)) v(`MODE4: case S's answer reads ${base}, its state "${baseState}"`);
   for (const head of ['loan', 'business']) {
     await page.getByTestId(`dscr-head-${head}`).click();
     const box = head === 'loan' ? '#fld-fd-amount' : '#fld-fd-profit', typed = await page.locator(box).inputValue();
@@ -1744,7 +1748,7 @@ if (touched('/dscr/')) {
   // "Put it back" brings the assumption and the first figures back.
   await page.getByTestId('dscr-target-reset').click();
   if (await page.inputValue(target) !== '1.50' || await page.locator(`[data-pro="assumed"]:has(${target})`).count() !== 1) v(`MODE4: "Put it back" leaves ${await page.inputValue(target)}, want 1.50, marked Assumed`);
-  if (await reads() !== base) v(`MODE4: after "Put it back" the answer reads ${await reads()}, first ${base}`);
+  if (await reads() !== base || await state() !== baseState) v(`MODE4: after "Put it back" the answer reads ${await reads()}, "${await state()}", first ${base}, "${baseState}"`);
   // Typing the assumed figure itself is no change: it stays Assumed, and no head counts it.
   await leave(page, target, '1.75');
   await leave(page, target, '1.50');
