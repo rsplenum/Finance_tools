@@ -1687,11 +1687,6 @@
           "where": "DSCR, both modes"
         },
         {
-          "file": "site/src/worked/answer/parts.tsx",
-          "kind": "copy",
-          "where": "the answer's blocks: the scroll to the answer after a fix, still under reduced motion"
-        },
-        {
           "file": "site/src/dscr/LoanAsk.tsx",
           "kind": "copy",
           "where": "DSCR Simple: the loan question"
@@ -1767,6 +1762,11 @@
           "file": "site/src/worked/ProFields.tsx",
           "kind": "copy",
           "where": "a Professional field opened scrolls into view, at once under reduced motion"
+        },
+        {
+          "file": "site/src/land.ts",
+          "kind": "shared",
+          "where": "a block brought to the top and held there while what is above still draws, letting go at the first touch: the answer after a fix and the paper (toBlock, the DSCR), a loaded example's verdict (the estimate), at once under reduced motion (UX-29.2)"
         }
       ]
     },

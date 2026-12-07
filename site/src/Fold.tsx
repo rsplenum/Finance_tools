@@ -86,7 +86,7 @@ export function AnswersColumn({ f, pre, groups, summary, rows, start, unfolded, 
   children = <>{start}{children}</>;
   return <>
     <div class={f.fold ? `hidden lg:col-start-1 lg:row-start-1 ${SPANS[rows]} lg:block` : 'lg:col-start-1 lg:row-start-1'}>
-      {f.fold ? <div class="lg:sticky lg:top-18 lg:max-h-rail lg:overflow-y-auto lg:overscroll-contain lg:pt-4 lg:pb-10">
+      {f.fold ? <div data-under-bar class="lg:sticky lg:max-h-rail lg:overflow-y-auto lg:overscroll-contain lg:pt-4 lg:pb-10">
         {f.editing && f.wide ? <AnswersOpen pre={pre} onDone={f.done}>{children}</AnswersOpen> : <AnswersRail pre={pre} groups={groups()} onChange={f.open} />}
       </div> : unfolded}
     </div>

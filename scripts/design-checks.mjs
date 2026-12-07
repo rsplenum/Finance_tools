@@ -11,7 +11,7 @@ import { readFile } from 'node:fs/promises';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
-import { proDoor, repPro, repReady, stepped } from './stepped.mjs';
+import { proDoor, repPro, repReady, stepped, toLast } from './stepped.mjs';
 import './field.mjs';
 
 const AXE = await readFile(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
@@ -130,6 +130,13 @@ async function keyboard(page) {
       for (const m of s.boxShadow === 'none' ? [] : s.boxShadow.matchAll(/((?:rgba?|oklab|oklch|lab|lch|color)\([^)]*\)|#[0-9a-f]+)[^,]*?(\d+(?:\.\d+)?)px(?=\s*(?:,|$))/gi)) {
         if (parseFloat(m[2]) >= 1) best = Math.max(best, ratio(rgba(m[1]), behind));
       }
+      // A drawn shape (a room on the plan, estimate/Drawn.tsx) shows its focus as a ring drawn over it in the same picture,
+      // measured as it shows, against the page behind the picture.
+      const drawn = el instanceof SVGElement && el.ownerSVGElement?.querySelector('[data-focus-ring]');
+      if (drawn && ['x', 'y', 'width', 'height'].every((k) => drawn.getAttribute(k) === el.getAttribute(k))) {
+        const d = getComputedStyle(drawn);
+        if (parseFloat(d.strokeWidth) >= 1) best = Math.max(best, ratio(rgba(d.stroke), behind));
+      }
       // WCAG 2.4.11: the focused control not wholly hidden by a sticky or fixed band (the answer bar).
       // A control drawn above the band (the skip link, on top while focused) is not under it.
       const r = el.getBoundingClientRect(), onTop = el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
@@ -168,10 +175,11 @@ export async function measure(page, { phone, keys = true } = {}) {
     await document.fonts.ready;
     const y = scrollY;
     // The same for a control a sticky bar happens to cover at that scroll (the report's check row under its bar, UX1b): the
-    // bars keep their place in the flow without sticking while axe runs, so they are still measured, where they stand.
+    // bars keep their place in the flow without sticking while axe runs, so they are still measured, where they stand: their
+    // `top` set aside too, or a relative bar moves down by it, over the boxes under it (the rail of heads, UX-28's --pin).
     const stuck = [...document.querySelectorAll('body *')].filter((el) => getComputedStyle(el).position === 'sticky');
-    const was = stuck.map((el) => [el.style.getPropertyValue('position'), el.style.getPropertyPriority('position')]);
-    for (const el of stuck) el.style.setProperty('position', 'relative', 'important');
+    const was = stuck.map((el) => ['position', 'top'].map((k) => [k, el.style.getPropertyValue(k), el.style.getPropertyPriority(k)]));
+    for (const el of stuck) { el.style.setProperty('position', 'relative', 'important'); el.style.setProperty('top', 'auto', 'important'); }
     scrollTo({ top: 0, behavior: 'instant' });
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
     // And at rest, as `settled` judges words (UX-19.4): the scroll to the top can bring the report's verdict into view, and
@@ -181,7 +189,7 @@ export async function measure(page, { phone, keys = true } = {}) {
     const found = (await window.axe.run(document, {
       runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] }, resultTypes: ['violations'],
     })).violations.map((x) => `${x.id} (${x.impact}, ${x.nodes.length}): ${x.nodes[0]?.target.join(' ')}`);
-    stuck.forEach((el, k) => (was[k][0] ? el.style.setProperty('position', was[k][0], was[k][1]) : el.style.removeProperty('position')));
+    stuck.forEach((el, k) => was[k].forEach(([p, v, i]) => (v ? el.style.setProperty(p, v, i) : el.style.removeProperty(p))));
     scrollTo({ top: y, behavior: 'instant' });
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
     return found;
@@ -289,7 +297,7 @@ const answerAll = async (page, given, stop) => {
 };
 const facts = (page, [profit, growth, amount, rate, years]) => answerAll(page, { borrower: 'firm', profit, growth, amount, rate, years });
 // A fold opened; where the page has no such fold (the DSCR's paper and working stand open, ANSWER2a), nothing to do.
-const fold = async (page, id) => { const d = page.locator(`details#${id}`); if (!(await d.count())) return; if (!(await d.evaluate((x) => x.open))) await d.locator(':scope > summary').click(); };
+const fold = async (page, id) => { await toLast(page, `details#${id}`); const d = page.locator(`details#${id}`); if (!(await d.count())) return; if (!(await d.evaluate((x) => x.open))) await d.locator(':scope > summary').click(); };
 // The planning estimate's six questions (scripts/site-check.mjs: a 2BHK of 1,000 sq ft in Pune); the last, the level, left out when `level` is false.
 // MODE4b: one form in four heads, walked by Next as a reader does; Professional shows the same form with its own boxes.
 const estHome = async (page) => { await page.check('#fld-work-renovate'); await page.selectOption('#fld-city', 'pune'); await page.getByTestId('est-next').click(); await page.check('#fld-home-flat'); };
@@ -441,7 +449,7 @@ export const STATES = {
       // A loan running and the depreciation too, so the card, its timeline and the read-backs are measured.
       await answerAll(page, { borrower: 'firm', profit: '5 L', growth: '10', amount: '10 L', rate: '12', years: '5', depreciation: '40,000',
         emis: [{ amount: '4 L', rate: '11', taken: '2024-03', tenure: '60', holiday: '0' }] });
-      await fold(page, 'paper');
+      await toLast(page, '[data-testid="paper"]');
       await leave(page, 'field=Borrower’s name', 'Asha Traders');
       await leave(page, 'field=Lender', 'A bank');
       await page.getByTestId('paper').scrollIntoViewIfNeeded();

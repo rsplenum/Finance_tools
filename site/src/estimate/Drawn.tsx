@@ -423,7 +423,7 @@ function PlanBoard({ plan, t, full = false }: { plan: RoomsPlan; t: string; full
         return <g key={`m${i}`} pointer-events="none" opacity={inMe(m) ? (m.t === 'text' ? 0 : 0.25) : undefined}>{mark(m, i, d.px, `${id}-pave`)}</g>;
       })}
       {ring && ring.t === 'rect' && <rect x={ring.x} y={ring.y} width={ring.w} height={ring.h} fill="none" stroke="var(--color-link)" stroke-width={3}
-        vector-effect="non-scaling-stroke" pointer-events="none" data-testid={`${id}-picked`} />}
+        vector-effect="non-scaling-stroke" pointer-events="none" data-focus-ring data-testid={`${id}-picked`} />}
       {them && them0 && up?.over && <g pointer-events="none" data-testid={`${id}-swap`}>
         <rect x={them0.x} y={them0.y} width={them0.w} height={them0.h} fill="none" stroke="var(--color-link)" stroke-width={3} vector-effect="non-scaling-stroke" />
         <rect x={them.x} y={them.y} width={them.w} height={them.h} {...paint(tint(up.over), d.px, hue)} />

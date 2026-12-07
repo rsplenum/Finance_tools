@@ -30,7 +30,7 @@ import { questionsCheck } from './load-measure.mjs';
 import { forbiddenChecks } from './forbidden-checks.mjs';
 import './field.mjs';
 import { changedFiles, checkKey, endRun, fingerprints, keptPages, pagesReached, pagesToOpen, passesOf, splitPages, startRun } from './site-pages.mjs';
-import { proDoor, repPro, repReady, repSimple, stepped } from './stepped.mjs';
+import { proDoor, repPro, repReady, repSimple, stepped, toLast } from './stepped.mjs';
 import { say } from './figures.mjs';
 import { checkBuiltAds } from './ads-check.mjs';
 
@@ -405,6 +405,7 @@ async function repTo(page, id) {
 
 async function expectText(page, v, what, want, step) {
   const at = typeof what === 'string' ? page.getByTestId(what).first() : what, name = typeof what === 'string' ? what : String(what);
+  await toLast(page, at, 3000);
   const read = () => at.textContent({ timeout: 3000 }).then((t) => (t ?? '').replace(/\s+/g, ' ').trim(), () => '(missing)');
   const fits = (t) => (want instanceof RegExp ? want.test(t) : t === want);
   let got = await read();
@@ -420,6 +421,7 @@ const TOKEN = /(?<![\d,])(?<!\d\.)[-−]?\d+(?:,\d+)*(?:\.\d+)?(?:-\d\d\b)?(?:%|
 const figures = (t) => (t.replace(/\s+/g, ' ').match(TOKEN) ?? []).map((x) => x.replace(/\s+/g, '').toLowerCase());
 async function expectFigures(page, v, what, want, step) {
   const at = typeof what === 'string' ? page.getByTestId(what).first() : what, name = typeof what === 'string' ? what : String(what);
+  await toLast(page, at, 3000);
   const fit = new RegExp('^' + want.split(' ').filter(Boolean).map((t) => (t === '…' ? '(?:\\S+ )*' : t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ' ')).join('') + '$');
   // Two parts set side by side on the page run together in its text ("2026-27Meets"): read with them apart, then as written.
   const line = (t) => figures(t).map((x) => x + ' ').join('');
@@ -474,6 +476,7 @@ const timings = [];
 const saver = (page, v) => async (id) => {
   // The tap alone is timed: a button on another step (BUILD1, scripts/stepped.mjs) is reached first, as the person's own
   // tap; the step's change cost 0.6 s of the 1.6 s CI saw on the report's PDF.
+  await toLast(page, `[data-testid="${id}"]`);
   await page.getByTestId(id).scrollIntoViewIfNeeded();
   const tap = async () => {
     const cdp = await page.context().newCDPSession(page);
@@ -510,8 +513,11 @@ const toPro = async (page) => {
   await page.getByTestId('pro').waitFor();
 };
 /** A closed line opened by a tap on its summary, unless it is open already. */
+/** The papers (the DSCR's statement, its working and files; the estimate's files) are the last head's alone, at the end of
+ * the form (UX-29.1): its head is opened, as the person's own tap would, when they are not drawn. */
 const openFold = async (page, id) => {
   // UX-19.5 (Demo B): the DSCR's working and what it filled in are closed folds again, each named with what it holds.
+  await toLast(page, `details#${id}, [data-testid="${id}"]`);
   const d = page.locator(`details#${id}`);
   if (await d.count() && !(await d.evaluate((x) => x.open))) await d.locator(':scope > summary').click();
 };
@@ -786,6 +792,7 @@ if (touched('/dscr/')) {
   await expectValue(page, v, '#fld-targetAverage', '1.50', 'the assumed target');
   // An empty form shows no working, no "what we filled in" and no report yet (FLOW2, ledger UX-9.4): one line says what comes.
   if (await page.locator('[data-flow-working], [data-flow-report]').count()) v('the empty Professional form shows its working or its report before any answer (FLOW2)');
+  await toLast(page, '[data-testid="doc-wait"]');
   await page.getByTestId('doc-wait').waitFor({ timeout: 3000 }).catch(() => v('the empty Professional form does not say when the report comes (FLOW2)'));
 
   // The loan amount's box, kept from P0: read back in figures and words once typed; long words wrap.
@@ -1025,6 +1032,7 @@ if (touched('/dscr/')) {
   await layout(page, v, 'the quick path, 390 px');
 
   // The statement to download, at 390 px. Without the borrower's name and the lender it is provisional, and says so.
+  await toLast(page, '[data-testid="doc-status"]');
   await expectFigures(page, v, 'doc-status', '2', 'the download before its facts');
   const own = await page.getByTestId('doc-needs').locator('li').allTextContents();
   if (own.join('|') !== "The borrower's name|The lender") v(`the download asks for ${JSON.stringify(own)}`);
@@ -1201,6 +1209,7 @@ if (touched('/dscr/')) {
   if (await page.locator('[data-testid="dscr-parts"][open]').count()) await page.locator('[data-testid="dscr-parts"] > summary').click();
   await ceiling(page, v, REPORT_ROWS, 'the report', '[data-testid="report"]', '[data-testid="dscr-parts"]:not([open])');
   if (await page.getByTestId('mark').count()) v('every question answered: the Provisional mark still shows');
+  await toLast(page, '[data-testid="paper-sheet"]');
   if (!(await page.getByTestId('paper-sheet').isVisible())) v('every question answered: the paper is not on the page');
   await expectFigures(page, v, 'dscr-instalment', '88,848.79', 'the textbook EMI');
   await expectFigures(page, v, 'dscr-total-interest', '66,185', 'the textbook EMI');
@@ -1308,9 +1317,13 @@ if (touched('/dscr/')) {
     if (!/^Worked example: Asha Traders \(fictional\)\s+Load another\s+Clear and start my own$/.test((await page.getByTestId('example-band').innerText()).trim())) v(`${step}: the band reads "${await page.getByTestId('example-band').innerText()}"`);
     await expectFigures(page, v, 'reading', `${FIG.exampleLakh}lakh 12lakh …`, step);
     if (!(await page.getByTestId('years-chart').isVisible())) v(`${step}: no DSCR by year`);
+    // UX-29.2: every answer is in, so it opens on the last head with its statement, as the project report opens on its check.
+    if (await page.locator('[data-testid="report"] section[data-step]:not([hidden])').getAttribute('data-step') !== 'lender') v(`${step}: it does not open on the last head, the lender's`);
+    if (!(await page.getByTestId('paper').count())) v(`${step}: the statement is not under the last head`);
     if ((await lines()).filter((t, i) => t && t !== plain[i]).length < 5) v(`${step}: the filled figures carry no line on where each comes from`);
     if ((await state()).device !== before.device) v(`${step}: loading wrote to the device`);
     // A figure changed in place moves the answer, and is never kept.
+    await page.getByTestId('dscr-head-loan').click();
     await page.locator('#fld-fd-amount').fill('20 L');
     await page.locator('#fld-fd-amount').press('Enter');
     await expectFigures(page, v, 'reading', `${FIG.exampleLakh}lakh 20lakh …`, `${step}, ₹20 lakh asked`);
@@ -1500,6 +1513,14 @@ for (const [w, h] of [[390, 844], [1440, 900]]) {
   await page.waitForTimeout(150);
   const at = await page.locator('nav[data-steps]').first().boundingBox();
   if (!at || at.y < -1 || at.y > h) v('point 7: the step indicator leaves the screen on scrolling');
+  // UX-28: flush under the top bar, reading down (the bar away, the rail at 0) and back up (the rail at the bar's foot),
+  // never a strip the page shows through above it nor under the bar. Both ease over 0.25 s.
+  for (const dy of [300, -150]) {
+    await page.evaluate((dy) => scrollBy(0, dy), dy);
+    await page.waitForTimeout(450);
+    const [bar, rail] = await page.evaluate(() => [Math.max(0, document.querySelector('[data-header]').getBoundingClientRect().bottom), document.querySelector('nav[data-steps]').getBoundingClientRect().top]);
+    if (Math.abs(bar - rail) > 1) v(`UX-28: reading ${dy > 0 ? 'down' : 'up'}, the step indicator sits at ${Math.round(rail)} px with the top bar's foot at ${Math.round(bar)} px`);
+  }
   if (await page.getByTestId('dscr-run').count() && !/^Your DSCR runs from FY 2023-24/.test((await page.getByTestId('dscr-run-line').textContent()) ?? '')) v('point 5: Professional does not name the years');
   await ctx.close();
 }
@@ -1577,6 +1598,7 @@ if (touched('/dscr/')) {
   await page.getByTestId('undo').click();
   await page.getByTestId('use-longer').click();
   await expectText(page, v, 'used', /^Now using “Repay over longer”\./, 'case S, repay over longer used');
+  await toLast(page, '[data-testid="paper-sheet"]');
   if (!(await page.getByTestId('paper-sheet').isVisible())) v('case S: once it works the paper is not on the page');
   await expectFigures(page, v, 'dscr-instalment', FIG.sLonger, 'case S, repay over longer used');
   if (await page.getByTestId('reading').getAttribute('data-state') !== 'carries') v('case S, repay over longer used: the reading does not say it carries the loan');
@@ -1649,8 +1671,10 @@ if (touched('/dscr/')) {
   const HEADS = ['who', 'business', 'running', 'loan', 'lender'];
   const at = () => page.locator('nav[data-steps] [aria-current="step"]').getAttribute('data-testid').then((t) => t?.replace(/^dscr-head-/, ''), () => '(none)');
   const said = (id) => page.getByTestId(id).first().textContent({ timeout: 3000 }).then((t) => (t ?? '').replace(/\s+/g, ' ').trim(), () => '(missing)');
-  // What the answer says: the reading, the DSCR and the line on its state.
-  const reads = async () => JSON.stringify(await Promise.all(['reading', 'dscr-average', 'dscr-status'].map(said)));
+  // What the answer says on every head: the reading and the DSCR. The line on its state is the working's, under the last
+  // head alone with the statement (UX-29.1): read there.
+  const reads = async () => JSON.stringify(await Promise.all(['reading', 'dscr-average'].map(said)));
+  const state = async () => { await page.getByTestId('dscr-head-lender').click(); return said('dscr-status'); };
   const way = async () => ((await page.getByTestId('mode-pro').getAttribute('aria-pressed')) === 'true' ? 'pro' : 'simple');
   const turn = async (to) => { await page.getByTestId(`mode-${to}`).click(); await page.locator(`[data-testid="mode-${to}"][aria-pressed="true"]`).waitFor({ timeout: 3000 }).catch(() => {}); };
   const resume = async (where) => {
@@ -1666,8 +1690,8 @@ if (touched('/dscr/')) {
   await expectFigures(page, v, 'reading', `${FIG.sLakh}lakh 12lakh …`, 'MODE4, case S in Simple');
   if (await way() !== 'simple' || await page.locator('[data-pro]').count()) v('MODE4: the DSCR\'s Simple view shows Professional\'s boxes');
   // The pill keeps the answers, the figures and the head in hand, both ways, on two heads.
-  const base = await reads();
-  if (/\(missing\)/.test(base)) v(`MODE4: case S's answer reads ${base}`);
+  const base = await reads(), baseState = await state();
+  if (/\(missing\)/.test(base + baseState)) v(`MODE4: case S's answer reads ${base}, its state "${baseState}"`);
   for (const head of ['loan', 'business']) {
     await page.getByTestId(`dscr-head-${head}`).click();
     const box = head === 'loan' ? '#fld-fd-amount' : '#fld-fd-profit', typed = await page.locator(box).inputValue();
@@ -1724,7 +1748,7 @@ if (touched('/dscr/')) {
   // "Put it back" brings the assumption and the first figures back.
   await page.getByTestId('dscr-target-reset').click();
   if (await page.inputValue(target) !== '1.50' || await page.locator(`[data-pro="assumed"]:has(${target})`).count() !== 1) v(`MODE4: "Put it back" leaves ${await page.inputValue(target)}, want 1.50, marked Assumed`);
-  if (await reads() !== base) v(`MODE4: after "Put it back" the answer reads ${await reads()}, first ${base}`);
+  if (await reads() !== base || await state() !== baseState) v(`MODE4: after "Put it back" the answer reads ${await reads()}, "${await state()}", first ${base}, "${baseState}"`);
   // Typing the assumed figure itself is no change: it stays Assumed, and no head counts it.
   await leave(page, target, '1.75');
   await leave(page, target, '1.50');
@@ -1783,7 +1807,10 @@ if (touched('/estimate/')) {
   const tiers = page.getByTestId('est-extent').getByRole('button');
   if (await tiers.count() !== 4 || (await tiers.nth(2).getAttribute('aria-pressed')) !== 'true') v('UX-26.2: the verdict does not show the four tiers of work, the third taken');
   await layout(page, v, 'MODE4b: the estimate\'s Simple verdict, 390 px');
+  // UX-29.1: the files are the last head's alone, at the end of the form, never under the work, the home or the finish.
+  if (await page.locator('#est-download').count()) v('UX-29.1: the estimate\'s download shows under a head before the last');
   await page.getByTestId('est-head-rooms').click();
+  if (!(await page.locator('#est-download').count())) v('UX-29.1: the estimate\'s download is not under its last head');
   await drawnCheck(page, v, 'est-drawn', /^2 bedrooms, living and dining, kitchen, 2 bathrooms, balcony/, 'Simple, 390 px', 'reading-total');
   const said = await page.locator('main').innerText();
   const code = said.match(/.{0,40}(\(D-[A-Z]+-\d|\b[\w/-]+\.(?:md|json)\b|architect).{0,40}/i);
@@ -1809,6 +1836,22 @@ if (touched('/estimate/')) {
   await page.getByTestId('est-next').click();
   if (!(await page.locator('#fld-floors-2').isVisible()) || await page.locator('#fld-home-flat').count()) v('NEW4: a new house chosen does not ask its floors in place of flat or house');
   else { await page.check('#fld-floors-2'); await page.getByTestId('reading-total').waitFor(); }
+  await ctx.close();
+}
+// UX-29.2: a worked example has every answer in, so it opens on the last head with the cost in view and its files under
+// it, as the DSCR and the project report open on theirs; at 390 px and 1440 px.
+for (const width of touched('/estimate/') ? [390, 1440] : []) {
+  const { ctx, page, v } = await open('/estimate/', { scheme: 'light', width });
+  await page.getByTestId('example-load').click();
+  await page.locator('[data-testid="example-list"] [data-testid^="example-pick-"]').first().click();
+  await page.getByTestId('example-band').waitFor();
+  // Long enough for the plan of rooms to draw from its worker above the cost, which once pushed it half a screen down.
+  await page.waitForTimeout(2500);
+  const at = await page.locator('nav[data-steps] [aria-current="step"]').getAttribute('data-testid').catch(() => '(none)');
+  if (at !== 'est-head-rooms') v(`UX-29.2, ${width} px: the estimate's worked example opens on ${at}, not its last head`);
+  if (!(await page.locator('#est-download').count())) v(`UX-29.2, ${width} px: the estimate's worked example has no download under its last head`);
+  if (!(await page.getByTestId('reading-total').evaluate((e) => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.top <= innerHeight / 2 && r.bottom <= innerHeight; }).catch(() => false)))
+    v(`UX-29.2, ${width} px: the estimate's worked example does not bring the cost to the top half of the screen`);
   await ctx.close();
 }
 for (const scheme of touched('/estimate/') ? ['light', 'dark'] : []) {
@@ -3738,6 +3781,7 @@ if (touched('/estimate/')) {
   const UA = 'Mozilla/5.0 (Linux; Android 13; SM-A145F; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/129.0.0.0 Mobile Safari/537.36 WhatsApp/2.24.21.80';
   const { ctx, page, v } = await open('/estimate/', { userAgent: UA });
   await estAnswer(page, { work: 'renovate', home: 'flat', area: '1,000', bhk: '2', level: '1' });
+  await toLast(page, '[data-testid="pl-in-app"]');
   const href = await page.getByTestId('pl-in-app').locator('a').getAttribute('href', { timeout: 3000 }).catch(() => null);
   if (href !== 'intent://' + new URL(BASE).host + '/estimate/#Intent;scheme=http;end') v(`Q1: in WhatsApp the downloads' way out reads ${href}`);
   await ctx.close();
@@ -3821,6 +3865,7 @@ for (const [path, pre, dl, draft] of SAME.filter(([p]) => touched(p))) for (cons
   const meant = pre === 'rep' ? 0 : 1;
   if (more.length !== meant || more.some(Boolean)) v(`UXR5 (S19): ${more.length} More options, ${more.filter(Boolean).length} open on load; ${meant ? 'one, closed,' : 'none'} is meant`);
   if (!(await anyTyped(page))) v('EMPTY1: the saved draft did not come back');
+  if (pre !== 'rep') await toLast(page, `[data-testid="${dl}download-pdf"]`);
   if (pre !== 'rep') for (const id of [`${dl}download-pdf`, `${dl}download-xlsx`, `${dl}download-docx`, `${dl}print`]) {
     if (await page.getByTestId(id).count() !== 1) v(`UXR5 (P10): no ${id} once a case is in`);
   }
@@ -3854,6 +3899,7 @@ for (const [path, pre, dl, draft] of [['/cma/', 'cma', 'cma-', 'cmaK'], ['/estim
   if (pre === 'pl') await page.getByTestId('mode-pro').click();
   const gate = page.getByTestId(`${pre}-pay`);
   if (pre !== 'cma') {
+    await toLast(page, `[data-testid="${dl}download-pdf"]`);
     await page.getByTestId(`${dl}download-pdf`).waitFor({ timeout: 5000 }).catch(() => v('PAY1: no downloads to check'));
     if (await gate.count()) v(`PAY1: a free tool's downloads show the gate`);
     await ctx.close();

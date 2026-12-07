@@ -72,6 +72,20 @@ const steppedLocator = (page, loc) => new Proxy(loc, { get(t, k) {
   if (STEP_ACTS.has(k)) return async (...a) => { if (k !== 'waitFor' || !a[0]?.state || a[0].state === 'visible') await stepTo(page, t); return val.apply(t, a); };
   return (...a) => { const out = val.apply(t, a); return isLocator(out) ? steppedLocator(page, out) : out; };
 } });
+/** A form in heads keeps its papers under the last head alone (UX-29.1): a fold or box there, or a figure of the DSCR's
+ * working (its state line, its statement, what was filled in), is reached by opening that head first, the DSCR's Lender
+ * or the estimate's papers button. `sel` is a selector or a locator; `wait` gives a figure still drawing on this head
+ * that long before the last head is opened. Shared by the site check's readers and the design check. */
+export const toLast = async (page, sel, wait = 0) => {
+  const at = typeof sel === 'string' ? page.locator(sel) : sel;
+  if (wait) await at.first().waitFor({ state: 'attached', timeout: wait }).catch(() => {});
+  if (await at.count()) return;
+  for (const t of ['dscr-head-lender', 'to-download']) {
+    const b = page.getByTestId(t);
+    if (await b.count()) { await b.first().click(); break; }
+  }
+  await at.first().waitFor({ state: 'attached', timeout: 3000 }).catch(() => {});
+};
 export const stepped = (page) => new Proxy(page, { get(t, k) {
   const val = t[k];
   if (typeof val !== 'function') return val;
