@@ -230,26 +230,34 @@ export const fillCard = async (page, i, { amount, rate, taken, tenure, holiday =
   await page.getByTestId(`${id}-holiday`).fill(holiday);
   if (interest) await page.getByTestId(`${id}-interest-${interest}`).click();
 };
-// The DSCR's questions, one a screen (NEW1b): Start, then each answered (a choice tapped, a figure typed and Next, or
-// None); a fact not given is None. `stop` leaves the walk on that question with its figure typed and not yet taken.
+// The DSCR is one form in five heads (MODE4, site/src/dscr/heads.ts): each question answered in its box, head by head in
+// the order shown (a choice picked, a figure typed and left, a card filled and saved, or None); a fact not given is None.
+// `stop` leaves that question's figure typed and not yet taken. The page is driven through stepped() (openAt), which
+// opens the head that holds a box.
+const BOOK_KEYS = ['pbt', 'tax', 'depreciation', 'interestTL', 'interestOther', 'principalTL'];
 const answerAll = async (page, given, stop) => {
-  await page.getByTestId('start').click();
-  for (let i = 0; i < 12 && await page.locator('[data-testid="ask"]').count(); i++) {
-    const step = await page.getByTestId('ask').getAttribute('data-step'), v = given[step] ?? '';
-    if (step === 'borrower') await page.getByTestId(`ask-choice-${v || 'firm'}`).click();
+  await page.getByTestId('report').waitFor();
+  const seen = [];
+  for (let i = 0; i < 20; i++) {
+    const ids = await page.locator('[data-testid="report"] section[data-step] > [data-fact]').evaluateAll((es) => es.map((e) => e.dataset.fact));
+    const step = ids.find((x) => !seen.includes(x));
+    if (!step) break;
+    seen.push(step);
+    const v = given[step] ?? '', save = () => page.getByTestId(`dscr-save-${step}`).click();
+    if (step === 'borrower') await page.check(`#fld-fd-borrower-${v || 'firm'}`);
     // The latest audited year; a new business (the plan's walk, REV7) unless given.
-    else if (step === 'fy') await page.getByTestId(`ask-choice-${v || 'new'}`).click();
+    else if (step === 'fy') await page.check(`#fld-fd-fy-${v || 'new'}`);
     // The audited year's six lines, '|' between them (REV7).
     else if (step === 'books') {
-      for (const [k, t] of v.split('|').entries()) await page.getByTestId(`size-0-${['pbt', 'tax', 'depreciation', 'interestTL', 'interestOther', 'principalTL'][k]}`).fill(t);
-      await page.getByTestId('ask-next').click();
+      for (const [k, t] of v.split('|').entries()) await page.getByTestId(`size-0-${BOOK_KEYS[k]}`).fill(t);
+      await save();
     }
     // The year ahead: 'estimate 16.5 L' or 'growth 10'.
     else if (step === 'ahead') {
       const [by, ...rest] = (v || 'growth 0').split(' ');
       await page.getByTestId(`ahead-${by}`).click();
       await page.getByTestId(`ahead-${by}-in`).fill(rest.join(' '));
-      await page.getByTestId('ask-next').click();
+      await save();
     }
     // The years, with the holiday inside them ('5' or '5 6 paid').
     else if (step === 'years') {
@@ -258,24 +266,24 @@ const answerAll = async (page, given, stop) => {
       await page.getByTestId('repay-holiday').fill(holiday);
       if (interest) await page.getByTestId(`repay-interest-${interest}`).click();
       if (step === stop) return;
-      await page.getByTestId('ask-next').click();
+      await save();
     }
     // Sizing on the audited years: No unless given.
-    else if (step === 'sizing') { await page.getByTestId('size-no').click(); await page.getByTestId('ask-next').click(); }
+    else if (step === 'sizing') { await page.getByTestId('size-no').click(); await save(); }
     // The new loan's start on its card: by EMI from this month.
-    else if (step === 'repayment') { await page.getByTestId('repay-how-emi').click(); await page.getByTestId('ask-next').click(); }
-    // The loans running, each on a card.
+    else if (step === 'repayment') { await page.getByTestId('repay-how-emi').click(); await save(); }
+    // The loans running, each on a card; None unless given.
     else if (step === 'emis' && v) {
-      for (const [i, c] of v.entries()) { await page.getByTestId('loans-add').click(); await fillCard(page, i, c); }
-      await page.getByTestId('ask-next').click();
+      for (const [k, c] of v.entries()) { await page.getByTestId('loans-add').click(); await fillCard(page, k, c); }
+      await save();
     }
-    else if (v === '' && await page.getByTestId('ask-none').count()) await page.getByTestId('ask-none').click();
+    else if (step === 'emis') await page.locator('[data-fact="emis"] [data-testid="ask-none"]').click();
+    else if (v === '' && await page.getByTestId(`dscr-none-${step}`).count()) await page.getByTestId(`dscr-none-${step}`).click();
     else {
-      await page.getByTestId('ask-field').fill(v);
+      await page.fill(`#fld-fd-${step}`, v);
       if (step === stop) return;
-      await page.getByTestId('ask-next').click();
+      await page.press(`#fld-fd-${step}`, 'Tab');
     }
-    await page.waitForFunction((s) => document.querySelector('[data-testid="ask"]')?.getAttribute('data-step') !== s, step);
   }
   await page.getByTestId('report').waitFor();
 };
@@ -334,11 +342,13 @@ const CASE_M = { sales: [150, 165, 180, 200, 240], otherIncome: [0, 0, 0, 0, 0],
   termLoans: [36, 32, 28, 24, 20], tlDue12: [4, 4, 4, 4, 4], bankWc: [55, 60, 65, 70, 80], creditors: [24, 26, 28, 30, 34], otherCl: [2, 2, 2, 2, 2],
   netBlock: [55, 50, 45, 40, 35], nonCurrent: [10, 10, 10, 10, 10], stock: [32, 35, 38, 40, 48], debtors: [24, 26, 28, 30, 36], cash: [3, 3, 3, 3, 2], otherCa: [27, 30, 33, 38, 40] };
 
-/** The DSCR's audited walk to its books card, case R's lines typed (tests/dscr-rev7.test.ts). */
+/** The DSCR's audited walk to its books card, case R's lines typed (tests/dscr-rev7.test.ts): a firm, the latest audited
+ * year offered first, not sized on the audited years; on the form (MODE4), each in its box. */
 const dscrBooks = async (page) => {
-  await page.getByTestId('start').click(); await page.getByTestId('ask-choice-firm').click();
-  await page.locator('[data-testid^="ask-choice-"]').first().click(); await page.getByTestId('size-no').click(); await page.getByTestId('ask-next').click();
-  for (const [k, t] of ['10 L', '2.5 L', '3 L', '1.5 L', '50,000', '4 L'].entries()) await page.getByTestId(`size-0-${['pbt', 'tax', 'depreciation', 'interestTL', 'interestOther', 'principalTL'][k]}`).fill(t);
+  await page.check('#fld-fd-borrower-firm');
+  await page.locator('input[name="fld-fd-fy"]').first().check();
+  await page.getByTestId('size-no').click(); await page.getByTestId('dscr-save-sizing').click();
+  for (const [k, t] of ['10 L', '2.5 L', '3 L', '1.5 L', '50,000', '4 L'].entries()) await page.getByTestId(`size-0-${BOOK_KEYS[k]}`).fill(t);
 };
 /** A worked case put back as the user's saved draft (EMPTY1: every tool opens empty), from tests/fixtures/drafts.json. */
 const SEEDS = JSON.parse(readFileSync(fileURLToPath(new URL('../tests/fixtures/drafts.json', import.meta.url)), 'utf8'));
@@ -401,23 +411,28 @@ export async function walkEligibility(page, answers, { stop = 40, unknown = () =
   }
 }
 export const STATES = {
-  // The DSCR (NEW1b): it opens on what DSCR is and Start; the questions one a screen; then the report.
+  // The DSCR (MODE4): one form in five heads from the first paint, the who head in hand; no first screen and no walk of
+  // questions one a screen (deleted on purpose). `start` and `choice` are both the form as it opens, on its first choice.
   '/dscr/': {
     start: async () => {},
-    ask: async (page) => { await page.getByTestId('start').click(); await page.getByTestId('ask-choice-firm').click(); await page.getByTestId('ask-choice-new').click(); await page.getByTestId('ask-field').fill('5 L'); },
+    // A figure typed in its box and not yet taken: the profit, after the who head's two choices.
+    ask: async (page) => { await page.check('#fld-fd-borrower-firm'); await page.check('#fld-fd-fy-new'); await page.fill('#fld-fd-profit', '5 L'); },
     // The audited walk (REV7): the latest year's lines with the base worked under them, then the year ahead.
     books: async (page) => { await dscrBooks(page); },
-    ahead: async (page) => { await dscrBooks(page); await page.getByTestId('ask-next').click(); await page.getByTestId('ahead-estimate').click(); await page.getByTestId('ahead-estimate-in').fill('16.5 L'); },
-    choice: async (page) => { await page.getByTestId('start').click(); },
-    error: async (page) => { await page.getByTestId('start').click(); await page.getByTestId('ask-choice-firm').click(); await page.getByTestId('ask-choice-new').click(); await page.getByTestId('ask-field').fill('seventy'); await page.getByTestId('ask-next').click(); },
+    ahead: async (page) => { await dscrBooks(page); await page.getByTestId('dscr-save-books').click(); await page.getByTestId('ahead-estimate').click(); await page.getByTestId('ahead-estimate-in').fill('16.5 L'); },
+    choice: async () => {},
+    error: async (page) => { await page.check('#fld-fd-borrower-firm'); await page.check('#fld-fd-fy-new'); await page.fill('#fld-fd-profit', 'seventy'); await page.press('#fld-fd-profit', 'Tab'); },
     // Fictional case S (tests/dscr-worked.test.ts): short of the target, the ways that work under the reading.
     plan: async (page) => facts(page, ['4.5 L', '0', '12 L', '12', '5']),
     used: async (page) => { await facts(page, ['4.5 L', '0', '12 L', '12', '5']); await page.getByTestId('use-longer').click(); },
-    // Professional mode (NEW1c), case A′'s quick path typed in (tests/dscr-page.test.ts).
+    // Professional (MODE4: the pill's view of the same form), case A′'s quick path typed in (tests/dscr-page.test.ts):
+    // 12 L at 12% over 42 months with a 6-month holiday whose interest is paid, drawn April 2026 and repaid quarterly;
+    // 5 L of profit growing 10% a year.
     pro: async (page) => {
-      await proDoor(page);
-      for (const [f, x] of [['loanAmount', '12 L'], ['ratePct', '12'], ['disbursed', '2026-04'], ['moratoriumMonths', '6'], ['tenure', '42'], ['pbdit-2026-27', '5 L'], ['pbdit-rate', '10']]) await leave(page, `#fld-${f}`, x);
-      await page.check('#fld-repayment-quarterly');
+      await page.getByTestId('mode-pro').click();
+      await answerAll(page, { borrower: 'firm', fy: 'new', profit: '5 L', growth: '10', amount: '12 L', rate: '12', years: '3.5 6 paid' }, 'repayment');
+      await page.selectOption('#repay-drawn-y', '2026'); await page.selectOption('#repay-drawn-m', '04');
+      await page.getByTestId('repay-how-quarterly').click(); await page.getByTestId('dscr-save-repayment').click();
     },
     // A case that meets the target with the working open, then the paper with the borrower and the lender named.
     result: async (page) => { await facts(page, ['5 L', '10', '10 L', '12', '5']); await fold(page, 'working'); },
