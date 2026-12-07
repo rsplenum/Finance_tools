@@ -2783,7 +2783,8 @@ if (touched('/project-report/')) {
   const at = () => page.locator('[data-builder]').getAttribute('data-at');
   const said = (id) => page.getByTestId(id).first().textContent({ timeout: 3000 }).then((t) => (t ?? '').replace(/\s+/g, ' ').trim(), () => '(missing)');
   // What the check's head says: the reading beside the questions, the verdict and the line on what the cash carries.
-  const reads = async () => { await repTo(page, 'check'); return JSON.stringify(await Promise.all(['rep-reading', 'rep-verdict', 'rep-carry-line'].map(said))); };
+  // The reading's first line comes with the carry view, 200 ms after the last answer (Report.tsx): read once it is in.
+  const reads = async () => { await repTo(page, 'check'); await page.getByTestId('rep-reading-line').first().waitFor({ state: 'attached', timeout: 5000 }).catch(() => {}); return JSON.stringify(await Promise.all(['rep-reading', 'rep-verdict', 'rep-carry-line'].map(said))); };
   const way = async () => ((await page.getByTestId('mode-expert').getAttribute('aria-pressed')) === 'true' ? 'pro' : 'simple');
   const stock = '#fld-days-stock';
   // UX-24.2: six heads on the rail, and the complete case has no question left.
