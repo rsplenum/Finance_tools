@@ -30,7 +30,7 @@ import { questionsCheck } from './load-measure.mjs';
 import { forbiddenChecks } from './forbidden-checks.mjs';
 import './field.mjs';
 import { changedFiles, checkKey, endRun, fingerprints, keptPages, pagesReached, pagesToOpen, passesOf, splitPages, startRun } from './site-pages.mjs';
-import { proDoor, repPro, repReady, repSimple, stepped } from './stepped.mjs';
+import { proDoor, repPro, repReady, repSimple, stepped, toLast } from './stepped.mjs';
 import { say } from './figures.mjs';
 import { checkBuiltAds } from './ads-check.mjs';
 
@@ -513,14 +513,6 @@ const toPro = async (page) => {
 /** A closed line opened by a tap on its summary, unless it is open already. */
 /** The papers (the DSCR's statement, its working and files; the estimate's files) are the last head's alone, at the end of
  * the form (UX-29.1): its head is opened, as the person's own tap would, when they are not drawn. */
-const toLast = async (page, sel) => {
-  if (await page.locator(sel).count()) return;
-  for (const t of ['dscr-head-lender', 'to-download']) {
-    const b = page.getByTestId(t);
-    if (await b.count()) { await b.first().click(); break; }
-  }
-  await page.locator(sel).first().waitFor({ state: 'attached', timeout: 3000 }).catch(() => {});
-};
 const openFold = async (page, id) => {
   // UX-19.5 (Demo B): the DSCR's working and what it filled in are closed folds again, each named with what it holds.
   await toLast(page, `details#${id}, [data-testid="${id}"]`);

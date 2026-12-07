@@ -11,7 +11,7 @@ import { readFile } from 'node:fs/promises';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
-import { proDoor, repPro, repReady, stepped } from './stepped.mjs';
+import { proDoor, repPro, repReady, stepped, toLast } from './stepped.mjs';
 import './field.mjs';
 
 const AXE = await readFile(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
@@ -297,7 +297,7 @@ const answerAll = async (page, given, stop) => {
 };
 const facts = (page, [profit, growth, amount, rate, years]) => answerAll(page, { borrower: 'firm', profit, growth, amount, rate, years });
 // A fold opened; where the page has no such fold (the DSCR's paper and working stand open, ANSWER2a), nothing to do.
-const fold = async (page, id) => { const d = page.locator(`details#${id}`); if (!(await d.count())) return; if (!(await d.evaluate((x) => x.open))) await d.locator(':scope > summary').click(); };
+const fold = async (page, id) => { await toLast(page, `details#${id}`); const d = page.locator(`details#${id}`); if (!(await d.count())) return; if (!(await d.evaluate((x) => x.open))) await d.locator(':scope > summary').click(); };
 // The planning estimate's six questions (scripts/site-check.mjs: a 2BHK of 1,000 sq ft in Pune); the last, the level, left out when `level` is false.
 // MODE4b: one form in four heads, walked by Next as a reader does; Professional shows the same form with its own boxes.
 const estHome = async (page) => { await page.check('#fld-work-renovate'); await page.selectOption('#fld-city', 'pune'); await page.getByTestId('est-next').click(); await page.check('#fld-home-flat'); };
@@ -449,7 +449,7 @@ export const STATES = {
       // A loan running and the depreciation too, so the card, its timeline and the read-backs are measured.
       await answerAll(page, { borrower: 'firm', profit: '5 L', growth: '10', amount: '10 L', rate: '12', years: '5', depreciation: '40,000',
         emis: [{ amount: '4 L', rate: '11', taken: '2024-03', tenure: '60', holiday: '0' }] });
-      await fold(page, 'paper');
+      await toLast(page, '[data-testid="paper"]');
       await leave(page, 'field=Borrower’s name', 'Asha Traders');
       await leave(page, 'field=Lender', 'A bank');
       await page.getByTestId('paper').scrollIntoViewIfNeeded();
