@@ -14,7 +14,7 @@ export type HeadId = 'who' | 'business' | 'running' | 'loan' | 'lender';
 export const HEADS: [HeadId, string, string][] = [
   ['who', 'Who borrows', 'Who'],
   ['business', 'The business', 'Business'],
-  ['running', 'Loans running now', 'Loans now'],
+  ['running', 'Loans running now', 'Loans'],
   ['loan', 'The new loan', 'New loan'],
   ['lender', 'The lender’s level', 'Lender'],
 ];

@@ -8,15 +8,31 @@
 export interface RailHead { id: string; name: string; /** Answers still to give under it. */ left?: number; done?: boolean }
 export interface RailWords { step: (i: number) => string; done: string; left?: (n: number) => string }
 
-export function Rail({ heads, at, onGo, label, tid, words }: {
+/**
+ * After a stop opens (the rail's tap, Back, Next): its top under the rail, never above it or hidden under it (UX-30.1:
+ * the verdict's page, opened from far down a head, kept the scroll and showed its middle), and its heading focused.
+ */
+export function headInView(root: HTMLElement | null | undefined, id: string, first = false) {
+  const line = root?.querySelector<HTMLElement>('[data-steps]'), sec = root?.querySelector(`[data-step="${id}"]`);
+  // The verdict's page (`first`) comes up flush under the rail wherever the page stood, so the verdict leads the screen:
+  // the rail's stuck place is its own `top` (UX-28), whether or not it has stuck yet.
+  if (first && line && sec) scrollBy(0, sec.getBoundingClientRect().top - (parseFloat(getComputedStyle(line).top) || 0) - line.offsetHeight - 8);
+  else if (line && line.getBoundingClientRect().top < 0) line.scrollIntoView();
+  else if (line && sec) { const gap = sec.getBoundingClientRect().top - line.getBoundingClientRect().bottom; if (gap < 0) scrollBy(0, gap - 16); }
+  document.getElementById(`step-${id}-h`)?.focus({ preventScroll: true });
+}
+
+export function Rail({ heads, at, onGo, label, tid, words, fit }: {
   heads: RailHead[]; at: number; onGo: (i: number) => void; label: string;
+  /** Classes for the row of stops: its measure where the page around it is wider (the verdict's page, UX-30.1). */
+  fit?: string;
   /** A head's test id, as the tool's checks know it. */
   tid: (id: string) => string; words: RailWords;
 }) {
   // It stays in sight as the head's boxes scroll under it (DSCR7 point 7), flush under the site's bar while it shows and at
   // the top while it is away (UX-28, `[data-under-bar]` in global.css): never a gap the page shows through, never under it.
-  return <nav aria-label={label} data-steps data-under-bar class="sticky z-10 -mx-4 mt-4 bg-canvas px-4 py-2 sm:mx-0 sm:px-0">
-    <ol class="steps" style={{ '--n': heads.length, '--i': at }}>
+  return <nav aria-label={label} data-steps data-under-bar class="sticky z-10 -mx-4 mt-4 bg-canvas px-2 py-2 min-[22.5rem]:px-4 sm:mx-0 sm:px-0">
+    <ol class={`steps ${fit ?? ''}`} style={{ '--n': heads.length, '--i': at }}>
       {heads.map((h, i) => {
         const now = i === at, done = !now && !!h.done, left = !h.done && words.left ? h.left ?? 0 : 0;
         return <li key={h.id} data-state={now ? 'now' : done ? 'done' : ''}>

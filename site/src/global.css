@@ -611,10 +611,12 @@ html:has(body[data-look='new']):has([data-steps]) { scroll-padding-top: calc(var
 .steps li:has(~ li[data-state='now'])::after, .steps li[data-state='now']::after { transform: scaleX(1); }
 .steps button { position: relative; z-index: 1; display: flex; width: 100%; min-height: 2.75rem; flex-direction: column; align-items: center; gap: 0.25rem; border-radius: 0.75rem; color: var(--ink-muted); }
 .step-dot { display: grid; width: 1.75rem; height: 1.75rem; place-items: center; border-radius: 999px; border: 2px solid var(--line); background: var(--canvas); font-size: 0.8125rem; font-weight: 600; font-variant-numeric: tabular-nums; }
-/* A name is one word or two and reads whole on one line, never folded or broken inside. Five or six of them on a screen
- * narrower than 360 px go a size down, so that one name never touches the next. */
+/* A name is one word or two and reads whole on one line, never folded or broken inside. Five of them on a screen
+ * narrower than 360 px, and six (the DSCR's five heads and its answer, UX-30.1) narrower than 416 px, go a size down,
+ * so that one name never touches the next. */
 .step-name { padding-inline: 0.125rem; text-align: center; font-size: 0.8125rem; line-height: 1.2; white-space: nowrap; }
 @media (width < 22.5rem) { .steps:has(> :nth-child(5)) .step-name { font-size: 0.6875rem; } }
+@media (width < 26rem) { .steps:has(> :nth-child(6)) .step-name { font-size: 0.6875rem; } }
 .steps li[data-state='done'] .step-dot { border-color: var(--ink); color: var(--ink); }
 .steps li[data-state='now'] .step-dot { border-color: var(--ink); background: var(--ink); color: var(--canvas); }
 .steps li[data-state='now'] button { color: var(--ink); font-weight: 600; }
@@ -1212,11 +1214,8 @@ body:has([data-across]) [data-sky] { display: none; }
 .ans-pin[data-on] { transform: none; visibility: visible; transition: transform 0.25s ease-out, top 0.25s ease-out; }
 .ans-pin p { max-width: 76rem; margin: 0 auto; text-wrap: balance; }
 .ans-pin b { font-weight: 650; }
-@media (min-width: 64rem) { .ans-pin { display: none; } }
 @media (prefers-reduced-motion: reduce) { .ans-pin { transition: none; } }
 @media print { .ans-pin { display: none; } }
-/* A block that leads a column beside another: its rule lines up with the first block's top, with no gap above it. */
-@media (min-width: 64rem) { .ans-side > .ans:first-child, .ans-side > section:first-child > .ans:first-child { margin-top: 0; padding-top: 0; border-top: 0; } }
 /* The answer page has the reference's own measure: 76rem of page between its gutters. */
 @media (min-width: 64rem) { [data-tool]:has([data-across]) { max-width: 80rem; } }
 .ans-wide { margin-top: 3.5rem; }

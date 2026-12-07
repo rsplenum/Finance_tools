@@ -250,7 +250,7 @@ async function open(path, { scheme = 'light', stored, blockScripts = false, at =
   const isDark = () => page.evaluate(() => document.documentElement.classList.contains('dark'));
   // The report opens on its form, one head in hand (MODE3, ledger UX-24.1): no first screen and no walk to pass.
   if (!blockScripts && /^\/project-report\/(\?|$)/.test(path)) await repReady(page).catch(() => v('UX-24.1: the report did not open on its form'));
-  return { page: /^\/(project-report|dscr)\//.test(path) ? stepped(page) : page, ctx, v, isDark };
+  return { page: /^\/(project-report|dscr|estimate|cma)\//.test(path) ? stepped(page) : page, ctx, v, isDark };
 }
 
 
@@ -657,6 +657,23 @@ async function touchCheck(page, v, t, step) {
  * swipe over a room scrolls the page, a held room lifts, says what dropping it does and lands, the page still; a swap
  * by taps alone.
  */
+/** UX-30.1: a form in heads gives its verdict a page of its own, the rail's last stop. On `before`, a head that asks,
+ * nothing of the verdict shows; `last` opens it, the verdict first, then each of `order` (test ids or ids) in turn, its
+ * top in the first half of the screen. Shared by the DSCR, the estimate and the CMA. */
+async function verdictPage(page, v, pre, before, last, order, step) {
+  await page.getByTestId(`${pre}-head-${before}`).click();
+  const shown = (sel) => page.locator(sel).first().evaluate((e) => e.checkVisibility()).catch(() => false);
+  const sel = (id) => `[data-testid="${id}"], #${id}`;
+  if (await shown(sel(order[0]))) v(`UX-30.1, ${step}: the verdict shows under the ${before} head`);
+  await page.getByTestId(`${pre}-head-${last}`).click();
+  await page.waitForTimeout(400);
+  const tops = await Promise.all(order.map((id) => page.locator(sel(id)).first().evaluate((e) => (e.checkVisibility() ? e.getBoundingClientRect().top + scrollY : null)).catch(() => null)));
+  if (tops[0] === null) v(`UX-30.1, ${step}: the ${last} page does not show the verdict`);
+  const out = order.filter((id, i) => i && tops[i] !== null && tops[i] < tops[i - 1]);
+  if (out.length) v(`UX-30.1, ${step}: on the ${last} page ${out.join(', ')} comes before what it should follow (${order.join(' > ')})`);
+  const top = await page.locator(sel(order[0])).first().evaluate((e) => e.getBoundingClientRect().top).catch(() => -1);
+  if (top < 0 || top > (page.viewportSize()?.height ?? 800) / 2) v(`UX-30.1, ${step}: the verdict stands ${Math.round(top)} px down the ${last} page`);
+}
 async function drawnCheck(page, v, t, rooms, step, total) {
   const plan = page.getByTestId(`${t}-plan`), board = plan.locator('svg[data-plan]:visible').first();
   if (!(await board.waitFor({ timeout: 15000 }).then(() => true, () => false))) v(`NEW4 review 3, ${step}: the rooms are not drawn`);
@@ -1317,9 +1334,10 @@ if (touched('/dscr/')) {
     if (!/^Worked example: Asha Traders \(fictional\)\s+Load another\s+Clear and start my own$/.test((await page.getByTestId('example-band').innerText()).trim())) v(`${step}: the band reads "${await page.getByTestId('example-band').innerText()}"`);
     await expectFigures(page, v, 'reading', `${FIG.exampleLakh}lakh 12lakh …`, step);
     if (!(await page.getByTestId('years-chart').isVisible())) v(`${step}: no DSCR by year`);
-    // UX-29.2: every answer is in, so it opens on the last head with its statement, as the project report opens on its check.
-    if (await page.locator('[data-testid="report"] section[data-step]:not([hidden])').getAttribute('data-step') !== 'lender') v(`${step}: it does not open on the last head, the lender's`);
-    if (!(await page.getByTestId('paper').count())) v(`${step}: the statement is not under the last head`);
+    // UX-29.2, UX-30.1: every answer is in, so it opens on the answer's own page, the rail's last stop, with its statement
+    // under the verdict, as the project report opens on its check.
+    if (await page.locator('[data-testid="report"] section[data-step]:not([hidden])').getAttribute('data-step') !== 'answer') v(`${step}: it does not open on the answer's page`);
+    if (!(await page.getByTestId('paper').count())) v(`${step}: the statement is not on the answer's page`);
     if ((await lines()).filter((t, i) => t && t !== plain[i]).length < 5) v(`${step}: the filled figures carry no line on where each comes from`);
     if ((await state()).device !== before.device) v(`${step}: loading wrote to the device`);
     // A figure changed in place moves the answer, and is never kept.
@@ -1556,7 +1574,7 @@ if (touched('/dscr/')) {
   // across; MODE4: the five heads of site/src/dscr/heads.ts on the rail): one shown at a time; Next names the next head,
   // moves the rail and takes the focus to it.
   if (await page.locator('[data-testid="report"] section[data-step]:not([hidden])').count() !== 1) v('Professional: not one head shown at a time');
-  if (await page.locator('[data-testid^="dscr-head-"]:not([data-testid$="-left"])').count() !== 5) v('Professional: not five heads for the DSCR');
+  if (await page.locator('[data-testid^="dscr-head-"]:not([data-testid$="-left"])').count() !== 6) v('Professional: not five heads and the answer\'s page on the DSCR\'s rail');
   await page.getByTestId('dscr-head-running').click();
   if ((await page.getByTestId('dscr-next').textContent()).replace(/\s+/g, ' ').trim() !== 'Next: New loan') v('Professional: Next does not name the next head');
   await page.getByTestId('dscr-next').click();
@@ -1671,10 +1689,10 @@ if (touched('/dscr/')) {
   const HEADS = ['who', 'business', 'running', 'loan', 'lender'];
   const at = () => page.locator('nav[data-steps] [aria-current="step"]').getAttribute('data-testid').then((t) => t?.replace(/^dscr-head-/, ''), () => '(none)');
   const said = (id) => page.getByTestId(id).first().textContent({ timeout: 3000 }).then((t) => (t ?? '').replace(/\s+/g, ' ').trim(), () => '(missing)');
-  // What the answer says on every head: the reading and the DSCR. The line on its state is the working's, under the last
-  // head alone with the statement (UX-29.1): read there.
+  // What the answer says, read on any head from its own page (UX-30.1): the reading and the DSCR. The line on its state is
+  // the working's, drawn on the answer's page alone with the statement (UX-29.1): read there.
   const reads = async () => JSON.stringify(await Promise.all(['reading', 'dscr-average'].map(said)));
-  const state = async () => { await page.getByTestId('dscr-head-lender').click(); return said('dscr-status'); };
+  const state = async () => { await page.getByTestId('dscr-head-answer').click(); return said('dscr-status'); };
   const way = async () => ((await page.getByTestId('mode-pro').getAttribute('aria-pressed')) === 'true' ? 'pro' : 'simple');
   const turn = async (to) => { await page.getByTestId(`mode-${to}`).click(); await page.locator(`[data-testid="mode-${to}"][aria-pressed="true"]`).waitFor({ timeout: 3000 }).catch(() => {}); };
   const resume = async (where) => {
@@ -1684,10 +1702,11 @@ if (touched('/dscr/')) {
   const target = '#fld-targetAverage';
   // The heads on the rail, in their order.
   const heads = await page.locator('nav[data-steps] button[data-testid^="dscr-head-"]:not([data-testid$="-left"])').evaluateAll((es) => es.map((e) => e.dataset.testid.slice(10)));
-  if (heads.join() !== HEADS.join()) v(`MODE4: the rail's heads read ${heads.join() || 'nothing'}, want ${HEADS.join()}`);
+  if (heads.join() !== [...HEADS, 'answer'].join()) v(`MODE4, UX-30.1: the rail reads ${heads.join() || 'nothing'}, want ${[...HEADS, 'answer'].join()}`);
   await answerAll(page, CASE_S);
   await expectText(page, v, 'dscr-left', /^All questions answered/, 'MODE4, case S');
   await expectFigures(page, v, 'reading', `${FIG.sLakh}lakh 12lakh …`, 'MODE4, case S in Simple');
+  await verdictPage(page, v, 'dscr', 'lender', 'answer', ['reading', 'fix', 'years-band', 'paper'], 'the DSCR, case S, 390 px');
   if (await way() !== 'simple' || await page.locator('[data-pro]').count()) v('MODE4: the DSCR\'s Simple view shows Professional\'s boxes');
   // The pill keeps the answers, the figures and the head in hand, both ways, on two heads.
   const base = await reads(), baseState = await state();
@@ -1779,7 +1798,7 @@ if (touched('/dscr/')) {
 
 // The planning estimate (MODE4b, ledger UX-26): one form in four heads (the work, the home, the finish, the rooms), Simple
 // and Professional two views of it; six questions and no other field in either view (Professional's own boxes, each
-// section's switch and each room's size, counted apart), the verdict beside the form from the sixth answer. A 2 BHK flat of
+// section's switch and each room's size, counted apart), the verdict on its own page, the rail's last stop (UX-30.1). A 2 BHK flat of
 // 1,000 sq ft in Pune renovated at Premium is ₹18,30,111 and at Basic ₹8,40,271 (tests/budget.test.ts, each worked a
 // second way by architectCheck); at Basic the living room's floor is 303.03 sq ft of tiles at ₹111.65 = ₹33,833 (worked by
 // hand in tests/architect.test.ts and tests/library.test.ts).
@@ -1807,10 +1826,9 @@ if (touched('/estimate/')) {
   const tiers = page.getByTestId('est-extent').getByRole('button');
   if (await tiers.count() !== 4 || (await tiers.nth(2).getAttribute('aria-pressed')) !== 'true') v('UX-26.2: the verdict does not show the four tiers of work, the third taken');
   await layout(page, v, 'MODE4b: the estimate\'s Simple verdict, 390 px');
-  // UX-29.1: the files are the last head's alone, at the end of the form, never under the work, the home or the finish.
-  if (await page.locator('#est-download').count()) v('UX-29.1: the estimate\'s download shows under a head before the last');
+  // UX-29.1, UX-30.1: the verdict and the files are the Cost page's alone, the verdict first, never under a head before it.
+  await verdictPage(page, v, 'est', 'rooms', 'cost', ['reading', 'est-levels', 'est-download'], 'the estimate, the Pune flat, 390 px');
   await page.getByTestId('est-head-rooms').click();
-  if (!(await page.locator('#est-download').count())) v('UX-29.1: the estimate\'s download is not under its last head');
   await drawnCheck(page, v, 'est-drawn', /^2 bedrooms, living and dining, kitchen, 2 bathrooms, balcony/, 'Simple, 390 px', 'reading-total');
   const said = await page.locator('main').innerText();
   const code = said.match(/.{0,40}(\(D-[A-Z]+-\d|\b[\w/-]+\.(?:md|json)\b|architect).{0,40}/i);
@@ -1838,8 +1856,8 @@ if (touched('/estimate/')) {
   else { await page.check('#fld-floors-2'); await page.getByTestId('reading-total').waitFor(); }
   await ctx.close();
 }
-// UX-29.2: a worked example has every answer in, so it opens on the last head with the cost in view and its files under
-// it, as the DSCR and the project report open on theirs; at 390 px and 1440 px.
+// UX-29.2: a worked example has every answer in, so it opens on the Cost page (UX-30.1) with the cost in view and its
+// files under it, as the DSCR and the project report open on theirs; at 390 px and 1440 px.
 for (const width of touched('/estimate/') ? [390, 1440] : []) {
   const { ctx, page, v } = await open('/estimate/', { scheme: 'light', width });
   await page.getByTestId('example-load').click();
@@ -1848,8 +1866,8 @@ for (const width of touched('/estimate/') ? [390, 1440] : []) {
   // Long enough for the plan of rooms to draw from its worker above the cost, which once pushed it half a screen down.
   await page.waitForTimeout(2500);
   const at = await page.locator('nav[data-steps] [aria-current="step"]').getAttribute('data-testid').catch(() => '(none)');
-  if (at !== 'est-head-rooms') v(`UX-29.2, ${width} px: the estimate's worked example opens on ${at}, not its last head`);
-  if (!(await page.locator('#est-download').count())) v(`UX-29.2, ${width} px: the estimate's worked example has no download under its last head`);
+  if (at !== 'est-head-cost') v(`UX-29.2, ${width} px: the estimate's worked example opens on ${at}, not the Cost page`);
+  if (!(await page.locator('#est-download').count())) v(`UX-29.2, ${width} px: the estimate's worked example has no download under its cost`);
   if (!(await page.getByTestId('reading-total').evaluate((e) => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.top <= innerHeight / 2 && r.bottom <= innerHeight; }).catch(() => false)))
     v(`UX-29.2, ${width} px: the estimate's worked example does not bring the cost to the top half of the screen`);
   await ctx.close();
@@ -3288,15 +3306,17 @@ if (touched('/project-report/')) {
   if (await page.locator('[data-testid^="rep-door"], [data-testid="ask"]').count()) v('UX-24.1: Clear all leads to a first screen');
   await ctx.close();
 }
-// MODE4b (UX-26.1): on a desktop the estimate's verdict stands beside its form, in sight as the heads are walked.
+// UX-30.1 (in place of MODE4b's verdict beside the form): on a desktop too the verdict has its own page, the rail's last
+// stop, first on it; a head before it asks its questions alone.
 if (touched('/estimate/')) {
   const { ctx, page, v } = await open('/estimate/', { scheme: 'light', draft: 'estimateHome' });
   await page.setViewportSize({ width: 1280, height: 900 });
-  const form = await page.locator('#six-questions').boundingBox(), verdict = await page.getByTestId('est-verdict').boundingBox();
-  if (!form || !verdict || verdict.x < form.x + form.width) v('MODE4b: at 1280 px the estimate\'s verdict does not stand beside its form');
-  await page.getByTestId('est-head-finish').click();
-  if (!(await page.getByTestId('reading-total').isVisible())) v('MODE4b: at 1280 px the total leaves sight as a head opens');
-  await layout(page, v, 'the estimate\'s form and verdict, 1280 px');
+  // On a desktop the download stands beside the verdict, after it in reading order (UX-30.1); the column below runs in turn.
+  await verdictPage(page, v, 'est', 'finish', 'cost', ['reading', 'est-levels'], 'the estimate, a saved draft, 1280 px');
+  const beside = await page.evaluate(() => { const r = document.querySelector('[data-testid="reading"]')?.getBoundingClientRect(), d = document.getElementById('est-download')?.getBoundingClientRect();
+    return !!r && !!d && d.left >= r.right - 1 && d.top < innerHeight; });
+  if (!beside) v('UX-30.1, the estimate, a saved draft, 1280 px: the download is not beside the verdict on the first screen');
+  await layout(page, v, 'the estimate\'s Cost page, 1280 px');
   await ctx.close();
 }
 // UXR5 (LOOP1d, D-UX-233): case W all answered, "See the answer" folds the CMA's questions: on a phone to "Edit answers"
