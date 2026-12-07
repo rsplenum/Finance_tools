@@ -13,8 +13,9 @@ export function Rail({ heads, at, onGo, label, tid, words }: {
   /** A head's test id, as the tool's checks know it. */
   tid: (id: string) => string; words: RailWords;
 }) {
-  // It stays in sight as the head's boxes scroll under it (DSCR7 point 7), below the site's bar, as the schedule's strip.
-  return <nav aria-label={label} data-steps class="sticky top-18 z-10 -mx-4 mt-4 bg-canvas px-4 py-2 sm:mx-0 sm:px-0">
+  // It stays in sight as the head's boxes scroll under it (DSCR7 point 7), flush under the site's bar while it shows and at
+  // the top while it is away (UX-28, `[data-under-bar]` in global.css): never a gap the page shows through, never under it.
+  return <nav aria-label={label} data-steps data-under-bar class="sticky z-10 -mx-4 mt-4 bg-canvas px-4 py-2 sm:mx-0 sm:px-0">
     <ol class="steps" style={{ '--n': heads.length, '--i': at }}>
       {heads.map((h, i) => {
         const now = i === at, done = !now && !!h.done, left = !h.done && words.left ? h.left ?? 0 : 0;

@@ -302,7 +302,7 @@ export function Ask(p: {
       </ul>
     </div>}
     </div>
-    {still?.aside && <div class="hidden min-w-0 lg:col-span-5 lg:block"><div class="sticky top-12 pb-10">{still.aside}</div></div>}
+    {still?.aside && <div class="hidden min-w-0 lg:col-span-5 lg:block"><div data-under-bar class="sticky pb-10 [--under-gap:1rem]">{still.aside}</div></div>}
     </div>
   </section>;
 }

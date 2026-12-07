@@ -25,6 +25,20 @@ Every point of every review, one line each, so none is lost and none need be sai
 
 ## Every tool
 
+**UX-28 (07-12-2026), Rahul in chat with a screen recording of the estimate on his phone (7 s, dark), during MODE4c:** "Fix this, the journey bar is doing weird things."
+
+| # | Point, in Rahul’s words | Answered | Skill |
+|---|---|---|---|
+| UX-28.1 | "The journey bar is doing weird things": in the recording the rail of heads (Work, Home, Finish, Rooms) sticks 12 px below the 60 px top bar, so the questions show through a strip above it; once the bar goes up on reading down, the strip is 72 px and the rail hangs mid-screen; when the bar comes back it lands over the rail's gap. **Again** in kind: UX9b (the CMA's strip of years) and RC1 fixed the same for their own bars; the rail (MODE3) was built later with its own fixed 72 px (`top-18`) and never met that rule | Done: one value, `--pin` in `global.css`, the top bar's height while it shows and 0 while it is away; everything pinned under the bar reads it through `[data-under-bar]`: the rail of heads (DSCR, estimate; the CMA's in MODE4c), the schedule's tier strip, the CMA's strip of years, the folded answers' rail, the walk's aside, the answer panel and the report's companion from 1024 px (each slid 8 px under the 80 px bar). Walked at 390 and 1440 px, reading down and up: the rail flush under the bar or at 0, never a gap | smooth-flow |
+
+**UX-27 (07-12-2026), Rahul in chat, starting MODE4c, with a photo of a list of household items a loan may pay for (not copied here: it came from an office screen, D-BIZ-02):** "Extent of work: limited to civil and structural work, interior and furnishing work for a bare shell flat or semi finished flat bought from builder, interior decoration only, appliances and their cases only, cabinets and wardrobes, more creative combinations presets people usually look for. You would have to be really smart what to include in each tier. Make one tier for just the items in the photo attached and one with the items not included at all, name them suitably."
+
+| # | Point, in Rahul’s words | Answered | Skill |
+|---|---|---|---|
+| UX-27.1 | "Extent of work: limited to civil and structural work, interior and furnishing work for a bare shell flat or semi finished flat bought from builder, interior decoration only, appliances and their cases only, cabinets and wardrobes". **Again**: UX-26.2 (tiers of how much work), which built four a kind | Planned, EXT1 (`docs/TODO.md`) | show-dont-tell |
+| UX-27.2 | "More creative combinations presets people usually look for. You would have to be really smart what to include in each tier" | Planned, EXT1 | brief-first |
+| UX-27.3 | "Make one tier for just the items in the photo attached and one with the items not included at all, name them suitably": the photo's items in our own words are furniture, kitchen racks and cupboards, appliances (TV, fridge, computer, air-conditioners, a chimney and kitchen gadgets), wallpaper, lighting and decoration, a modular kitchen with piped gas, and a bore well with its pump, compressor or solar set | Planned, EXT1: "Furnishing and fittings" (those items alone) and "The building work alone" (everything else); the items with no rate yet (the appliances, piped gas, the bore well and its pumps, solar) need dated, sourced rates in `engine/data/` first (CLAUDE.md 13) | show-dont-tell |
+
 **UX-26 (07-12-2026), Rahul in chat, starting MODE4b:** "In this session it self redesign the verdict page of estimate and remove every unnecessary information. Also we have levels like basic, standard etc. which are price wise, but we should also have estimates based on how extensive the work to be done is, also create tiers for it. We have improved the 2d plan but it is hidden behind layers of menu. The estimate pdf should be made much less verbose. All this to be done in this session itself."
 
 | # | Point, in Rahul’s words | Answered | Skill |

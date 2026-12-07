@@ -156,7 +156,7 @@ function Tiers({ f, put, a, onLoan }: { f: Facts; put: (p: Partial<Facts>) => vo
  */
 function LiveStrip({ a, onLoan }: { a: Answer; onLoan: () => void }) {
   const exact = Boolean(a.plan.exact), loan = a.plan.amount as number, most = a.most;
-  return <div data-testid="tier-live" class="sticky top-18 z-10 -mx-4 mt-4 bg-canvas px-4 pt-3 pb-1 sm:mx-0 sm:px-0">
+  return <div data-testid="tier-live" data-under-bar class="sticky z-10 -mx-4 mt-4 bg-canvas px-4 pt-3 pb-1 sm:mx-0 sm:px-0">
     <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
       <span class="text-sm text-ink-muted">The loan</span>
       <button type="button" data-testid="tier-live-loan" onClick={onLoan} class="min-h-11 text-2xl font-semibold tabular-nums text-ink underline decoration-edge decoration-2 underline-offset-4 hover:decoration-ink">{shown(loan, exact)}</button>

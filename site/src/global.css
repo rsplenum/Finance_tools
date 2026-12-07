@@ -334,16 +334,18 @@ html:has(body[data-look='new']) { scroll-padding-top: 8.5rem; }
 }
 [data-header] { transition: transform 0.25s ease-out; }
 [data-header][data-away]:not(:focus-within) { transform: translateY(-100%); }
-/* The CMA's strip of years (UX9b) follows the top bar up when it hides, so no row scrolls above it; a box tabbed to, either
-   way, stops clear of both (88 + 48 px past the strip's foot at 125, the UX9b critic). */
-[data-years-strip] { transition: top 0.25s ease-out; }
-html:has([data-header][data-away]:not(:focus-within)) [data-years-strip] { top: 0; }
-/* Anything else pinned under the top bar (RC1): it stops below the bar while the bar shows and follows it up when it hides,
-   so the bar never covers it nor the focus in it (WCAG 2.4.11). Its own gap is --under-gap. The estimate's and CMA's
-   Edit answers on a phone, the DSCR's Professional answer and the projections' answer from 1024 px. */
-[data-under-bar] { top: calc(var(--bar-h, 4.25rem) + var(--under-gap, 0px)); transition: top 0.25s ease-out; }
-html:has([data-header][data-away]:not(:focus-within)) [data-under-bar] { top: var(--under-gap, 0px); }
-@container (min-width: 52rem) { [data-years-grid] :is(input, select) { scroll-margin-top: 3rem; } }
+/* --pin: the top bar's height while it shows, 0 while it is away. Everything pinned under the bar reads it, never a
+   height of its own (RC1, UX9b; again UX-28: the rail of heads sat at 72 px under a 60 px bar, so the page showed through
+   above it, and through 72 px once the bar went up). */
+html { --pin: var(--bar-h, 4.25rem); }
+html:has([data-header][data-away]:not(:focus-within)) { --pin: 0px; }
+/* Pinned under the top bar: below it while it shows, following it up when it hides, so the bar never covers it nor the
+   focus in it (WCAG 2.4.11). Its own gap is --under-gap. The rail of heads, the schedule's tier strip, the CMA's strip of
+   years, the Edit answers on a phone and the answer beside the questions from 1024 px. */
+[data-under-bar] { top: calc(var(--pin) + var(--under-gap, 0px)); transition: top 0.25s ease-out; }
+/* A box Shift+Tab brings back stops clear of the bar and the rail of heads under it (about 4 rem), whichever way the bar goes. */
+html:has(body[data-look='new']):has([data-steps]) { scroll-padding-top: calc(var(--bar-h, 4.25rem) + 5rem); }
+@container (min-width: 52rem) { [data-years-grid] :is(input, select) { scroll-margin-top: 3.5rem; } }
 /* Home's terminal intros (HOME1b, D-UX-114, D-UX-115; site/src/home/Intro.astro): a screen on the ink desk, unruled,
    since a ledger rule through a line of type reads as a crossed figure (lesson 6). The desk is ink in both themes, so a
    result that does not meet takes the dark theme's error colour (7:1 on the desk). With scripts and motion allowed, an
@@ -382,14 +384,14 @@ html:has([data-header][data-away]:not(:focus-within)) [data-under-bar] { top: va
 @utility grid-cols-years { grid-template-columns: minmax(10rem, 0.9fr) repeat(5, minmax(7rem, 1fr)); }
 @utility grid-cols-tool-grid { grid-template-columns: minmax(0, 1fr) 24rem; }
 @utility answer-panel {
-  @media (width >= 64rem) { position: sticky; top: 4.5rem; max-height: calc(100dvh - 5.5rem); overflow-y: auto; overscroll-behavior: contain; margin-inline: -1rem; padding: 0 1rem 2.5rem; }
+  @media (width >= 64rem) { position: sticky; top: calc(var(--pin) + 0.25rem); max-height: calc(100dvh - var(--pin) - 1.25rem); transition: top 0.25s ease-out; overflow-y: auto; overscroll-behavior: contain; margin-inline: -1rem; padding: 0 1rem 2.5rem; }
 }
 @utility grid-cols-label-wide { grid-template-columns: 6rem 1fr 1fr 1fr; }
 /* The answers folded to a rail beside the answer (OR9, LOOP1c), and open to change them. */
 @utility grid-cols-rail { grid-template-columns: 15rem minmax(0, 1fr); }
 @utility grid-cols-rail-open { grid-template-columns: 24rem minmax(0, 1fr); }
 /* The rail's box under the sticky header, scrolling on its own (D-UX-231). */
-@utility max-h-rail { max-height: calc(100dvh - 5.5rem); }
+@utility max-h-rail { max-height: calc(100dvh - var(--pin) - 1rem); }
 /* The phone's answer sheet: most of the screen, its foot clear of the home bar (D-UX-231). */
 @utility max-h-sheet { max-height: 86dvh; }
 @utility pb-safe { padding-bottom: max(1rem, env(safe-area-inset-bottom)); }
@@ -491,7 +493,7 @@ html:has([data-header][data-away]:not(:focus-within)) [data-under-bar] { top: va
 .builder-paper { display: none; }
 @media (width >= 64rem) {
   .builder { display: grid; grid-template-columns: minmax(0, 1fr) clamp(20rem, 31vw, 28rem); column-gap: 2.5rem; align-items: start; }
-  .builder-paper { display: block; position: sticky; top: 4.5rem; max-height: calc(100dvh - 5.5rem); overflow-y: auto; overscroll-behavior: contain; border-radius: var(--radius-card); background: var(--surface); padding: 1.25rem; }
+  .builder-paper { display: block; position: sticky; top: calc(var(--pin) + 0.25rem); max-height: calc(100dvh - var(--pin) - 1.25rem); transition: top 0.25s ease-out; overflow-y: auto; overscroll-behavior: contain; border-radius: var(--radius-card); background: var(--surface); padding: 1.25rem; }
 }
 /* The check page (D-UX-372, D-UX-374). From 1024 px it takes the questions' column and the "Your report" panel keeps its
    own, its place and its width (Rahul's desktop note, 15-11-2026: the panel gave way on the check and the page jumped
