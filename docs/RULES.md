@@ -166,13 +166,13 @@ Working capital: The second method of lending (Tandon Committee): the bank finan
 
 **What the page assumes until you change it**
 
-- **The rest of the cost of the project**: None: no land, furniture, other fixed assets, contingency or preliminary expenses. Type them in expert mode if the project has them.
-- **Other funds**: No capital subsidy and no unsecured loans. Type them in expert mode if the project has them.
-- **The term loan**: First drawn this month. The usual for a term loan; type the month in expert mode.
+- **The rest of the cost of the project**: None: no land, furniture, other fixed assets, contingency or preliminary expenses. Type them in Professional if the project has them.
+- **Other funds**: No capital subsidy and no unsecured loans. Type them in Professional if the project has them.
+- **The term loan**: First drawn this month. The usual for a term loan; type the month in Professional.
 - **How the term loan is repaid**: By EMI every month. The usual for a term loan; the comparison of the ways to repay shows what each costs and proposes the cheapest that meets every benchmark (D-UX-198).
 - **The holiday before the first instalment**: Until the month you start selling. The owner's rule (D-UX-112): no instalment before the first sales; a lender may give more.
 - **Fixed costs: growth a year**: 5% a year. On the careful side: costs rise each year while the price is held where it is.
-- **The working-capital limit's rate**: The term loan's rate. Banks often price the two alike; type the sanction's rate in expert mode.
+- **The working-capital limit's rate**: The term loan's rate. Banks often price the two alike; type the sanction's rate in Professional.
 - **Interest in the holiday**: Paid each month: before the first sale, by the promoters. The usual (D-POL-13); a lender may add it to the loan instead.
 - **Stock, debtors and creditors**: 30 days each: stock and creditors of the year's materials and other variable costs, debtors of the year's sales. A common level for a small business; type the business's own.
 - **The working-capital limit**: Fully used from the first sales, and its interest paid, in every year. On the careful side: more interest, lower profit.
@@ -183,12 +183,12 @@ Working capital: The second method of lending (Tandon Committee): the bank finan
 - **Tax**: Paid in the year it falls due. No tax is left owing in the balance sheet.
 - **Depreciation, books and tax**: The books charge the first year for the months the plant runs; the tax takes half a year’s under 180 days, a full year’s from 180. Each keeps its own written-down value: the profit, interest cover and the benchmarks read the books’, the tax reads its own. No deferred tax is shown. The books depreciate an asset from the date it is added, pro rata (Companies Act 2013, Schedule II); the tax gives half the rate to an asset used under 180 days in its first year (Income-tax Act 1961 s. 32(1), second proviso). The gap between them would be a deferred tax in a company's books (AS 22, Ind AS 12), which moves no cash and is left out.
 - **Losses from before these years**: None. An expansion's losses carried in from earlier years are not asked yet; one would lower the tax and raise the DSCR, so none is taken and the figures err low.
-- **Use of the capacity**: 60% in the first year of sales, 70% in the second, 80% from the third. A new unit rarely runs full at once; type the business's own in expert mode.
+- **Use of the capacity**: 60% in the first year of sales, 70% in the second, 80% from the third. A new unit rarely runs full at once; type the business's own in Professional.
 - **The price a unit**: Held where it is in every year. On the careful side: sales grow only with the use of the capacity.
-- **The guarantee fee**: Paid by the borrower every year, at the scheme's rate, as a finance cost. The bank may bear it, pass it on or add a risk-based fee; type the sanction letter's rate in expert mode (0 if the bank bears it).
+- **The guarantee fee**: Paid by the borrower every year, at the scheme's rate, as a finance cost. The bank may bear it, pass it on or add a risk-based fee; type the sanction letter's rate in Professional (0 if the bank bears it).
 - **The guarantee fee's first year**: Pro rata by months: the term loan's from its first draw, the limit's from the first sales. The schemes bill the first year for twelve months or to 31 March; by months, each year bears its own part.
 - **Other loans under CGTMSE**: None: the fee's slab is set by this term loan and limit alone. Other loans the borrower has under CGTMSE add to the cover and may raise the slab; type the sanction letter's rate if so.
-- **CGTMSE's rate**: The standard rate for the slab, less the concessions ticked. A bank's own rate may be up to 10% lower or 70% higher; type the sanction letter's rate in expert mode.
+- **CGTMSE's rate**: The standard rate for the slab, less the concessions ticked. A bank's own rate may be up to 10% lower or 70% higher; type the sanction letter's rate in Professional.
 - **CGTMSE on the working-capital limit**: Charged on the whole limit. The upper figure: the bank reports the outstanding it expects, which may be less.
 - **CGTMSE beside collateral**: CGTMSE guarantees the loans less the collateral's market value, set against the term loan first. CGTMSE covers only the part the collateral does not back, at the value the bank gives it, which may be lower; set against the limit first, the fee would be lower.
 - **PMEGP's margin money under CGTMSE**: Counted in the term loan outstanding until it is set off after 3 years. The upper figure: the bank holds it as a deposit against the loan until then.

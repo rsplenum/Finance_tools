@@ -1337,6 +1337,16 @@ body:has([data-across]) [data-sky] { display: none; }
 .ans-fold2[open] { padding-bottom: 1.25rem; }
 @supports (field-sizing: content) { .ans-case-s input { field-sizing: content; width: auto !important; } }
 
+/* A Professional box in the form (MODE3, ledger UX-24.4; fields.tsx `pro`, worked/Assumed.tsx): a real box, set apart by the
+   marigold rule; what was assumed stands in it on a marigold wash until the reader types over it. */
+.pro-slot { padding-left: 0.75rem; box-shadow: inset 3px 0 0 var(--marigold); }
+.pro-slot-wide { margin-top: 1.5rem; }
+.pro-slot-wide > fieldset, .pro-slot-wide > div:first-child { margin-top: 0; }
+.pro-assumed { background: color-mix(in srgb, var(--marigold) 16%, var(--canvas)); }
+.pro-note { display: flex; flex-wrap: wrap; align-items: center; gap: 0.125rem 0.625rem; margin-top: 0.375rem; font-size: 0.875rem; color: var(--ink-muted); text-wrap: pretty; }
+.pro-more { display: flex; flex-wrap: wrap; align-items: center; gap: 0.125rem 0.625rem; margin-top: 0.375rem; font-size: 0.875rem; color: var(--ink-muted); }
+/* Under a head's name on the rail: how many answers it still waits for. */
+.step-left { font-size: 0.6875rem; line-height: 1; color: var(--ink-muted); white-space: nowrap; font-weight: 400; }
 /* The Professional fields of a question (MODE1, worked/ProFields.tsx): the same boxes as the question's own, set apart
    by the marigold rule and a faint wash, each filled with what was assumed until the reader changes it. */
 .pro-fields { margin-top: 2rem; padding: 1rem 1rem 0.75rem 1.25rem; border-radius: var(--radius-card); background: color-mix(in srgb, var(--marigold) 13%, var(--canvas)); box-shadow: inset 3px 0 0 var(--marigold); }

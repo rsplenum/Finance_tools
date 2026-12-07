@@ -1,5 +1,5 @@
 /**
- * The builder's steps for a script (BUILD1, D-UX-340): the project report, and the DSCR's Professional mode (NEW1e), keep
+ * The builder's steps for a script (BUILD1, D-UX-340): the project report (its six heads, MODE3), and the DSCR's Professional mode (NEW1e), keep
  * every step on the page and show one, so a script that fills a field or presses a button first goes to the step that holds it. `stepped(page)` wraps a Playwright
  * page so each act does that by itself; the site check, the design checks and the load measure all drive the page through it.
  */
@@ -25,13 +25,17 @@ async function stepTo(page, loc) {
   // frame loses the focus half-way, so a box filled with '' kept its text about one run in six.
   await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => done())));
 }
-/** The project report has no numbered steps since UX1b's still screen: Next or Back, as a reader goes, until it stands on `to`. */
+/**
+ * The project report's heads (MODE3, ledger UX-24.2): the rail above the form holds a button a head, so a script opens
+ * the head that holds a box with one tap, as a reader may; a page without the rail is walked by Next or Back.
+ */
 const REP_ORDER = ['business', 'cost', 'loan', 'sales', 'words', 'check'];
 async function repWalk(page, to) {
   for (let k = 0; k < 8; k++) {
     const at = await page.locator('[data-builder]').getAttribute('data-at');
     if (at === to) return;
-    await page.getByTestId(REP_ORDER.indexOf(at) < REP_ORDER.indexOf(to) ? 'rep-next' : 'rep-back').click();
+    const head = page.getByTestId(`rep-head-${to}`);
+    await (await head.count() ? head : page.getByTestId(REP_ORDER.indexOf(at) < REP_ORDER.indexOf(to) ? 'rep-next' : 'rep-back')).click();
   }
 }
 /**
@@ -45,24 +49,21 @@ export async function proDoor(page, id = 'start-pro') {
   if (await all.count()) await all.click();
 }
 /**
- * The project report's first screen (UX-2.1): Simple or Professional before any question, as a reader picks. The way the
- * device last used (`report-mode`), Simple when none; a page past it, or another page, is left as it is.
+ * The project report is one form in six heads from the first paint (MODE3, ledger UX-24.1): no first screen and no
+ * one-question walk to pass. `repReady` waits for the form; `repPro` turns Professional on by the pill at the top of
+ * the form, as a reader does (it only shows more boxes: no answer, figure or head changes, UX-24.5), and `repSimple` back.
  */
-export async function throughDoor(page) {
-  const door = page.getByTestId('rep-door');
-  if (!(await door.count())) return;
-  const pro = await page.evaluate(() => { try { return localStorage.getItem('report-mode') === 'expert'; } catch { return false; } });
-  if (pro) await proDoor(page, 'rep-door-pro'); else await page.getByTestId('rep-door-simple').click();
-  // Simple asks a question a screen (UX1c-report): passed as a reader leaving each for later (an empty box's Next, a
-  // choice's "Answer later", a card's Next, or a choice already standing, like the scheme's None, tapped again), then on
-  // the builder's first step, where the checks fill the boxes.
-  for (let k = 0; !pro && k < 40 && await page.getByTestId('ask').count(); k++) {
-    const later = page.getByTestId('ask-later'), next = page.getByTestId('ask-next');
-    await (await later.count() ? later : await next.count() ? next : page.locator('[data-testid="ask"] [role="radio"][aria-checked="true"]')).first().click();
-  }
+export async function repReady(page) {
   await page.locator('[data-builder]').waitFor();
-  await repWalk(page, 'business');
 }
+const repWay = async (page, id) => {
+  await repReady(page);
+  const pill = page.getByTestId(id);
+  if (await pill.getAttribute('aria-pressed') !== 'true') await pill.click();
+  await page.locator(`[data-testid="${id}"][aria-pressed="true"]`).waitFor();
+};
+export const repPro = (page) => repWay(page, 'mode-expert');
+export const repSimple = (page) => repWay(page, 'mode-simple');
 const steppedLocator = (page, loc) => new Proxy(loc, { get(t, k) {
   const val = t[k];
   if (typeof val !== 'function') return val;

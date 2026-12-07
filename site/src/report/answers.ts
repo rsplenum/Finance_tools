@@ -7,7 +7,7 @@ import { parseMonth } from '../../../engine/parse';
 import { monthText } from '../dscr/model';
 import type { AnswerGroup } from '../Fold';
 import { HEADS } from '../../../engine/report';
-import { AREA_CHOICES, ACTIVITY_CHOICES, BORROWER_CHOICES, KIND_CHOICES, PURPOSE_CHOICES, activityOf, CATEGORY_CHOICES, REPAYMENT_CHOICES, SCHEME_CHOICES, SECURITY_CHOICES, WC_CHOICES, tidyAmount, type ReportState } from './model';
+import { AREA_CHOICES, ACTIVITY_CHOICES, BORROWER_CHOICES, KIND_CHOICES, PURPOSE_CHOICES, activityOf, CATEGORY_CHOICES, REPAYMENT_CHOICES, SCHEME_CHOICES, SECURITY_CHOICES, WC_CHOICES, fixedMonthText, tidyAmount, type ReportState } from './model';
 
 type Row = AnswerGroup['rows'][number];
 const rupees = (t: string | undefined) => (t?.trim() ? `₹${tidyAmount(t.trim())}` : undefined);
@@ -18,7 +18,7 @@ const kept = (rows: (Row | undefined)[]) => rows.filter((r): r is Row => !!r);
 
 /** The rows each step holds, by the step's id; a step with nothing given has none. */
 export function answerRows(s: ReportState): Record<string, Row[]> {
-  const f = s.doc, l = s.loan, simple = s.mode === 'simple';
+  const f = s.doc, l = s.loan, fixed = fixedMonthText(s);
   const sales = s.salesBy === 'typed' ? kept([row('Sales in a full first year', rupees(s.sales), 'fld-sales'), row('Sales: growth a year', plain(s.salesGrowth, '%'), 'fld-salesGrowth')])
     : kept([
       ...(s.salesBy === 'expansion' ? [row('Today’s sales in a full first year', rupees(s.sales), 'fld-sales')] : []),
@@ -43,8 +43,8 @@ export function answerRows(s: ReportState): Record<string, Row[]> {
       row('Capital subsidy', rupees(s.subsidy), 'fld-subsidy'), row('Unsecured loans', rupees(s.unsecured), 'fld-unsecured'),
       row('Interest rate', plain(l.ratePct, '% a year'), 'fld-tl-rate'),
       row('Holiday', plain(l.moratoriumMonths, ' months'), 'fld-tl-moratorium'),
-      simple ? row('Repayment after it', plain(s.years, ' years'), 'fld-years') : row('Instalments', plain(l.instalments), 'fld-tl-instalments'),
-      ...(simple ? [] : [row('How it is repaid', picked(REPAYMENT_CHOICES, l.repayment), `fld-tl-repayment-${l.repayment}`)]),
+      row('Repayment after it', plain(s.years, ' years'), 'fld-years'),
+      row('How it is repaid', picked(REPAYMENT_CHOICES, l.repayment), `fld-tl-repayment-${l.repayment}`),
       row('Backed by', s.scheme !== 'mudra' ? picked(SECURITY_CHOICES, s.security) : undefined, `fld-security-${s.security}`),
       row('Collateral’s value', rupees(s.collateral), 'fld-collateral'),
       row('Working capital', picked(WC_CHOICES, s.wcBy), `fld-wcBy-${s.wcBy}`), row('Limit asked', rupees(s.wcLimit), 'fld-wcLimit'),
@@ -53,7 +53,7 @@ export function answerRows(s: ReportState): Record<string, Row[]> {
       ...sales,
       row('Selling from', s.sellFrom?.trim() ? (parseMonth(s.sellFrom) ? monthText(parseMonth(s.sellFrom) as string) : s.sellFrom.trim()) : undefined, 'fld-sellFrom'),
       row('Variable costs', plain(s.variablePct, '% of sales'), 'fld-variablePct'),
-      row('Fixed costs', s.fixedMonth?.trim() ? `${rupees(s.fixedMonth)} a month` : s.fixed.trim() ? `${rupees(s.fixed)} a year` : undefined, s.fixedMonth?.trim() ? 'fld-fixedMonth' : 'fld-fixed'),
+      row('Fixed costs', fixed.trim() ? `${rupees(fixed)} a month` : undefined, 'fld-fixedMonth'),
     ]),
   };
 }

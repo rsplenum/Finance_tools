@@ -8,6 +8,8 @@
  *   map      every screen says where it stands: one `[data-flow]` mark;
  *   switch   past the first screen, Simple | Professional is on the screen, once; on arriving, in view and not under the top bar;
  *   turn     a tap on the switch changes the way, never leaves a dead page, and there and back keeps the answers;
+ *            on a tool that is one form from the first paint (the project report, MODE3, ledger UX-24) the switch is
+ *            on the first screen, in view, and a tap on it keeps the head in hand;
  *   early    while the figures wait on answers, no way to the report and nothing "filled in" or "how it adds up";
  *   home     a way home on every screen;
  *   wide     nothing wider than the screen;
@@ -31,7 +33,10 @@ import { launch } from './browser.mjs';
 import { serveDist } from './serve-dist.mjs';
 
 const OUT = process.env.JOURNEYS_OUT || join(tmpdir(), 'journeys');
-const TOOLS = { dscr: ['/dscr/', 'start', 'start-pro'], report: ['/project-report/', 'rep-door-simple', 'rep-door-pro'], estimate: ['/estimate/', 'start', 'start-pro'], cma: ['/cma/', 'start', 'start-pro'] };
+// A tool's page, and its first screen's two buttons. The project report has no first screen (MODE3, ledger UX-24.1): it
+// opens on its form in Simple, and a Professional journey starts as a reader would, by the switch at the top of the form.
+const TOOLS = { dscr: ['/dscr/', 'start', 'start-pro'], report: ['/project-report/'], estimate: ['/estimate/', 'start', 'start-pro'], cma: ['/cma/', 'start', 'start-pro'] };
+const oneForm = (tool) => TOOLS[tool].length === 1;
 const WIDTHS = { 390: 844, 1440: 900 };
 const STEPS = 28;
 
@@ -140,6 +145,17 @@ async function journey({ tool, way, w, seed }) {
   };
   await page.goto(served.BASE + TOOLS[tool][0], { waitUntil: 'networkidle' });
   let s = { ...(await look(page)), tool }, before, stuck = 0;
+  if (oneForm(tool)) {
+    if (s.at === 'door' || s.at === 'ask') await say('map', 'a tool that is one form opens on a first screen or a question', s);
+    if (s.switches !== 1 || !s.switchSeen) await say('switch', s.switches === 1 ? `on opening, the switch is out of view or under the top bar (${s.switchAt} px from the top)` : `on opening, ${s.switches} switches on the screen`, s);
+    if (way === 'pro') {
+      await page.locator('[data-mode-switch] button[aria-pressed="false"]').first().click({ timeout: 2000 }).catch(() => {}); await page.waitForTimeout(140);
+      const on = { ...(await look(page)), tool }; trail.push('way: pro');
+      if (on.way !== 'pro') await say('turn', 'the switch to Professional changed nothing', s);
+      else if (on.step !== s.step) await say('turn', `the switch moved the reader from ${s.step} to ${on.step}`, s);
+      s = on;
+    }
+  }
   for (let i = 0; i < STEPS; i++) {
     const did = await act(page, s, roll, kind, way).catch((e) => `failed: ${String(e.message).split('\n')[0].slice(0, 80)}`);
     if (!did) { if (++stuck > 3) break; continue; }
@@ -147,7 +163,8 @@ async function journey({ tool, way, w, seed }) {
     if (new URL(page.url()).pathname !== TOOLS[tool][0]) { await page.goBack({ waitUntil: 'networkidle' }).catch(() => {}); await page.waitForTimeout(100); }
     before = s; s = { ...(await look(page)), tool }; screens++;
     if (only !== undefined) console.log(`  ${String(trail.length).padStart(2)} ${did.slice(0, 60).padEnd(60)} -> ${s.at} ${s.way} left ${s.left} y ${s.y} focus ${s.focus}`);
-    const landed = before.at !== s.at || before.way !== s.way, came = before.at === 'door' || before.at === 'ask' || before.way !== s.way;
+    // On one form the way changes in place, wherever the reader stands on it: that is no arrival.
+    const landed = before.at !== s.at || before.way !== s.way, came = before.at === 'door' || before.at === 'ask' || (before.way !== s.way && !oneForm(tool));
     if (s.marks !== 1) await say('map', s.marks ? 'two places marked at once' : 'a screen with no place in the flow', s);
     if (!s.sheet && s.at && s.at !== 'door' && s.at !== 'edit') {
       if (s.switches !== 1) await say('switch', s.switches ? `${s.switches} switches on one screen` : 'no Simple | Professional on this screen', s);
@@ -156,7 +173,8 @@ async function journey({ tool, way, w, seed }) {
     if (did === 'switch') {
       if (before.way === s.way) await say('turn', `the switch to ${before.way === 'simple' ? 'Professional' : 'Simple'} changed nothing`, before);
       else if (s.at === 'door') await say('turn', 'the switch led back to the first screen', before);
-      else if (s.way === 'simple' && s.left > 0 && s.at !== 'ask') await say('turn', `to Simple with ${s.left > 1 ? 'answers' : 'an answer'} still open, and no question asked`, s);
+      else if (oneForm(tool) && before.step !== s.step) await say('turn', `the switch moved the reader from ${before.step} to ${s.step}`, before);
+      else if (!oneForm(tool) && s.way === 'simple' && s.left > 0 && s.at !== 'ask') await say('turn', `to Simple with ${s.left > 1 ? 'answers' : 'an answer'} still open, and no question asked`, s);
       else {
         // There and back: the answers are kept, so the count the figures wait on is what it was. Held where the reader
         // is back on the screen they left: on a question the switch turns in place (MODE1), and a question counts

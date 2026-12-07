@@ -11,20 +11,20 @@ import { parseMonth } from '../../../engine/parse';
 import { SOLD_BY, soldBy } from '../../../engine/sold-by';
 import { ALL_ANSWERED, questionsLeft, verdictWords, workWords } from '../verdict';
 import { ModeRow, ModeSwitch } from '../worked/ModeSwitch';
-import { ProFields, proFieldsAt, proFieldsOn, type ProField } from '../worked/ProFields';
+import { useProWay } from '../worked/ProFields';
 import { FlowMark, may, type Flow } from '../worked/Flow';
-import { StepsLeft, nowLine } from '../worked/Still';
+import { Rail } from '../worked/Rail';
+import { MoreLine, ProSlot, keepPlace } from '../worked/Assumed';
 import { barHeight } from '../worked/barHeight';
 import { AnswersRail } from '../Fold';
-import { answerRows, answersSoFar } from './answers';
-import { Ask, type Still } from '../worked/Ask';
-import { keptOf, problemOf, walkAt, walkOf } from './walk';
+import { answersSoFar } from './answers';
+import { extrasOf, moreOf, proOnly, type ExtraHead } from './extras';
 import { Paper, sheetCount, sheetId, still } from '../Paper';
 import type { Doc } from '../doc/doc';
 import { Companion, SAMPLE, SAMPLE_WORDS, lockedWords } from './Companion';
 import { paperOpen } from './gate';
 import { wordsNeeds, wordsTrue } from './words';
-import { autofill, afterDraw, answerRule, BUTTON, reach, Choice, Counter, FILLED, focusBox, goTo, HINT, How, SelectField, STATE, TextField, Tick, InAppNote, LINK_BUTTON, useStart, StartLine, useKept, keepYears, KEPT_LINE } from '../fields';
+import { autofill, afterDraw, answerRule, BUTTON, reach, Choice, Counter, FILLED, focusBox, goTo, HINT, How, SelectField, STATE, TextField, Tick, InAppNote, useStart, StartLine, useKept, keepYears, type TextProps } from '../fields';
 import { PLAIN, SHORT, W } from './words';
 import { ExampleBand, ExampleHint, ExampleLink, ExampleScope, caseIn, entryOf, libraryOf, markExample, useExample, useExampleOn } from '../LoadExample';
 import { REPORT_EXAMPLES } from './examples';
@@ -64,7 +64,7 @@ import { ClientBand, ClientLink, useClientFor } from '../clients/ForClient';
 import { Downloads } from '../Downloads';
 import {
   CGFMU, CGTMSE, MUDRA, PMEGP, PMEGP_SHED, REPORT_REVIEW_BY, pmegpConditions, activityOf, costLabel, simpleCostOf, withPurpose, KIND_CHOICES, PURPOSE_CHOICES, ACTIVITY_CHOICES, AREA_CHOICES, BORROWER_CHOICES, CATEGORY_CHOICES, EMPTY, HEADS, NO_PRODUCT, REPAYMENT_CHOICES, HOLIDAY_INTEREST_CHOICES, SCHEME_CHOICES,
-  COST_HEADS, MODE_WAYS, SECURITY_CHOICES, WC_CHOICES, changedOf, headsSum, holidayAssumed, periodLine, periodParts, repaymentView, wcByOf, withMode, workedBars, workedLine, aboveGapView, besideLine, type Mode,
+  COST_HEADS, MODE_WAYS, SECURITY_CHOICES, WC_CHOICES, ASSUMED_IN, canon, fixedMonthText, reasonOf, headsSum, holidayAssumed, periodLine, periodParts, repaymentView, wcByOf, workedBars, workedLine, aboveGapView, besideLine, type Mode,
   AS_TYPED, COLLATERAL_HINT, withProperty, amountOf, applyPlan, applySolution, assumptionsOf, boardOf, applyWay, answerPending, PENDING, workView, guaranteeOf, mudraLine, plainOf, planOf, preview, sameLevers, statusText, tarunAsked, tidyAmount, undoPlan, viableOf,
   checkKey, carryView, reportScenariosOf, heldOf, applyRepay, type CheckRow, type Repayment, type CarryView, type FixCard, type LeverId, type Levers, type PlanChange, type WorkCard, type WorkView, type PlanView, type ReportFacts, type ReportPreview, type ReportState,
   type ViableView, type ViewRow, type ViewTable,
@@ -79,37 +79,28 @@ const bad = (t: string, read: (t: string) => unknown) => !!t.trim() && read(t) =
 const notUnderstood = (t: string, read: (t: string) => unknown, example: string) => (bad(t, read) ? `Not understood. Type ${example}.` : undefined);
 /** A control that removes itself hands the focus on, after the render (WCAG 2.4.3; docs/DESIGN.md, Focus). */
 const focusNext = (sel: string) => afterDraw(() => document.querySelector<HTMLElement>(sel)?.focus());
-// The box that changes an assumption, if one does (review finding 8); in simple mode, it opens expert mode first.
+// The box that changes an assumption, if one does (review finding 8); one only Professional shows turns Professional on first.
 const ASSUMED_BOX: Record<string, string> = {
   days: 'fld-days-stock', utilisation: 'fld-utilisation', price: 'fld-priceGrowth', simpleCost: 'fld-cost-land', simpleFunds: 'fld-unsecured', simpleDrawn: 'fld-tl-disbursed',
-  simpleMoratorium: 'fld-tl-moratorium', holidayInterest: 'fld-tl-holiday-interest', simpleFixedGrowth: 'fld-fixedGrowth', simpleWcRate: 'fld-wcRate',
-};
-/** Of those, the boxes simple mode asks too (OR5: the holiday), reached without switching. */
-const IN_SIMPLE = new Set(['fld-tl-moratorium']);
-/** The question each assumption sits under in Professional (MODE1): the first of these the walk asks, else the last question. */
-const PRO_AT: Record<string, string[]> = {
-  tax: ['borrower'], booksAndTax: ['borrower'], lossesBefore: ['borrower'], losses: ['borrower'], proprietorTax: ['borrower'], taxedAsBooked: ['borrower'], drawings: ['drawings', 'borrower'], drawingsFlat: ['drawings', 'borrower'],
-  runningOutside: ['purpose'], simpleCost: ['amount'], simpleFunds: ['amount'], simpleDrawn: ['amount'], holidayInterest: ['holiday', 'years'], simpleRepaid: ['years'],
-  guaranteeFee: ['security'], guaranteeFirst: ['security'], cgtmseOther: ['security'], cgtmseRate: ['security'], cgtmseWc: ['security'], cgtmseHybrid: ['collateral', 'security'], cgtmsePmegp: ['security'],
-  wcUsed: ['wcBy'], simpleWcRate: ['wcLimit', 'wcBy'], days: ['wcLimit', 'wcBy'], utilisation: ['sales', 'product-0'], price: ['sales', 'product-0'], beforeSales: ['sellFrom'], simpleFixedGrowth: ['fixed'],
+  simpleMoratorium: 'fld-tl-moratorium', simpleRepaid: 'fld-tl-repayment', holidayInterest: 'fld-tl-holiday-interest', simpleFixedGrowth: 'fld-fixedGrowth', simpleWcRate: 'fld-wcRate',
 };
 /** The box each of the engine's needs is typed in, by the first words of the need (engine/report.ts, and model.ts's words
- * in simple mode): each missing figure is a link to its box (UX8, review finding 2), in expert mode when only it has one. */
+ * in simple mode): each missing figure is a link to its box (UX8, review finding 2), turning Professional on when only it shows the box. */
 const BOXES: [string, string][] = [
   ['When you will start selling', 'fld-sellFrom'], ['Repayment period after the holiday', 'fld-years'], ['Holiday before the first instalment', 'fld-tl-moratorium'], ['Fixed costs a month', 'fld-fixedMonth'], ['What backs the loan', 'fld-security'],
   ['The working-capital limit: worked', 'fld-wcBy'], ['The working-capital limit worked', 'fld-wcBy'], ['Costs by head', 'rep-heads'],
   ['Who the borrower', 'fld-borrower'], ['What you take from the business', 'fld-drawings'], ['Cost of the project', 'cost'], ['The term loan: its amount', 'fld-tl-amount'],
   ['The term loan: its interest', 'fld-tl-rate'], ['The term loan: the month', 'fld-tl-disbursed'], ['The term loan: the moratorium', 'fld-tl-moratorium'],
-  ['The term loan: the number', 'fld-tl-instalments'], ['The term loan: how', 'fld-tl-repayment'], ['Capital subsidy', 'fld-subsidy'],
+  ['The term loan: the number', 'fld-years'], ['The term loan: how', 'fld-tl-repayment'], ['Capital subsidy', 'fld-subsidy'],
   ['Unsecured', 'fld-unsecured'], ['Sales in', 'fld-sales'], ['Sales: growth', 'fld-salesGrowth'], ['Use of the capacity', 'fld-utilisation'], ['The price: growth', 'fld-priceGrowth'],
   ['Today\'s sales in', 'fld-sales'], ['Today\'s sales: growth', 'fld-salesGrowth'], ['The new line: its use', 'fld-utilisation'], ['The new line: its price\'s growth', 'fld-priceGrowth'],
-  ['Months from', 'fld-monthsToStart'], ['PMEGP: the borrower', 'fld-category'], ['PMEGP: a town', 'fld-area'], ['PMEGP: manufacturing', 'fld-activity'],
-  ['Materials', 'fld-variablePct'], ['Fixed costs in', 'fld-fixed'], ['Fixed costs: growth', 'fld-fixedGrowth'], ['Days of stock', 'fld-days-stock'],
+  ['Months from', 'fld-sellFrom'], ['PMEGP: the borrower', 'fld-category'], ['PMEGP: a town', 'fld-area'], ['PMEGP: manufacturing', 'fld-activity'],
+  ['Materials', 'fld-variablePct'], ['Fixed costs in', 'fld-fixedMonth'], ['Fixed costs: growth', 'fld-fixedGrowth'], ['Days of stock', 'fld-days-stock'],
   ['Days of debtors', 'fld-days-debtors'], ['Days of creditors', 'fld-days-creditors'], ['The working-capital limit you will ask for', 'fld-wcLimit'],
   ['The working-capital limit: its', 'fld-wcRate'], ['The collateral', 'fld-collateral'], ['Your own money kept', 'fld-cashAtStart'], ['Loans already running', 'fld-running'], ['Loan already running', 'fld-running'],
   ['The plant: what it can sell', 'fld-pending'], ['The larger plant: its cost', 'fld-pending'],
   ['The partners’ pay a year', 'fld-partners-pay'], ['The interest to partners', 'fld-partners-interest'], ['The rate of interest to partners', 'fld-partners-rate'], ['The partners’ limits', 'fld-partners-pay'],
-  ['Mudra: the term loan and', 'fld-tl-amount'], ['The term loan, subsidy and unsecured loans', 'fld-tl-amount'], ['Mudra: the loans come', 'fld-tarun'], ['CGTMSE: the loans', 'fld-cgtmse'], ['CGTMSE: the collateral', 'fld-collateral'], ['The guarantee fee', 'fld-feeRate'],
+  ['Mudra: the term loan and', 'fld-tl-amount'], ['The term loan, subsidy and unsecured loans', 'fld-tl-amount'], ['Mudra: the loans come', 'fld-tarun'], ['CGTMSE: the loans', 'fld-security'], ['CGTMSE: the collateral', 'fld-collateral'], ['The guarantee fee', 'fld-feeRate'],
 ];
 // What a line is sold by (OR6), its picks in the engine's order.
 const UNIT_PICKS = SOLD_BY.map((u) => ({ value: u.id, label: u.label }));
@@ -246,61 +237,48 @@ function Group({ id, title, children }: { id: string; title?: string; children: 
   </section>;
 }
 
-/** The mode last picked on this device (D-UX-112): the page opens in simple mode until expert is picked. */
-const MODE_KEY = 'report-mode';
-const savedMode = (): Mode => { try { return localStorage.getItem(MODE_KEY) === 'expert' ? 'expert' : 'simple'; } catch { return 'simple'; } };
-const saveMode = (m: Mode) => { try { localStorage.setItem(MODE_KEY, m); } catch { /* the mode is a convenience */ } };
+/** The way picked on this device as it was kept before MODE3 (`way:report` now, worked/ProFields.tsx): read once, then dropped. */
+const OLD_MODE_KEY = 'report-mode';
+/** The page's blank: the answers are kept one way (`canon`), whichever boxes show. */
+const BLANK: ReportState = { ...EMPTY, mode: 'simple' };
 
 /** What the worked example takes over on the page, kept on load and put back on Clear (EXAMPLE1). */
 type ExampleView = { step: StepId; used: PlanChange[]; fixNote?: { on: PlanChange[]; text: string }; checked?: string; seen: boolean };
 
-/** `children`: the page head (ToolHead, from the page), shown over the builder; the first screen leads with its own question instead. */
+/** `children`: the page head (ToolHead, from the page), shown over the builder. */
 export function ReportCalculator({ children }: { children?: ComponentChildren }) {
   // Opens empty (EMPTY1); the borrower's own case, kept on the device. The worked example (EXAMPLE1) is a case of its own,
   // loaded on a tap: the page reads and changes it while it is loaded, and the borrower's case and draft wait untouched.
-  const [own, setOwn] = useState<ReportState>({ ...EMPTY, mode: 'simple' });
-  useEffect(() => { if (savedMode() === 'expert') setOwn((x) => withMode(x, 'expert')); }, []);
+  const [own, setOwn] = useState<ReportState>(BLANK);
+  // One form, two views (MODE3; Rahul, ledger UX-24): the pill only chooses which boxes show. Simple shows the questions
+  // that cannot be assumed; Professional shows every box, the rest filled with what is assumed. The answers are kept one
+  // way (`canon`) and hold only what was typed, so the figures are the same both ways and a switch loses nothing.
+  const [pro, setProWay] = useProWay('report');
+  useEffect(() => { try { if (localStorage.getItem(OLD_MODE_KEY) === 'expert') setProWay(true); localStorage.removeItem(OLD_MODE_KEY); } catch { /* the way is a convenience */ } }, []);
   // The view the example takes over, set below; kept on load and put back on Clear.
   const view0 = useRef<() => ExampleView>(() => ({} as ExampleView)), back0 = useRef<(v: ExampleView) => void>(() => {}), enter0 = useRef<() => void>(() => {}), home0 = useRef<() => void>(() => {});
-  const ex = useExample<ReportState, ExampleView>(own, setOwn, { make: (id) => entryOf(REPORT_EXAMPLES, id).make(new Date()), snap: () => view0.current(), restore: (v) => back0.current(v), enter: () => enter0.current(),
-    blank: (x) => JSON.stringify(x) === JSON.stringify({ ...EMPTY, mode: x.mode }), home: () => home0.current() });
+  const ex = useExample<ReportState, ExampleView>(own, setOwn, { make: (id) => canon(entryOf(REPORT_EXAMPLES, id).make(new Date())), snap: () => view0.current(), restore: (v) => back0.current(v), enter: () => enter0.current(),
+    blank: (x) => JSON.stringify(x) === JSON.stringify(BLANK), home: () => home0.current() });
   const s = ex.s, setS = ex.set;
   const update: Update = (f) => setS(f);
   const p = useMemo(() => preview(s), [s]);
-  // The questions Simple's walk asks on a blank case, as its "questions left" counts them from the first one.
-  const asked = useMemo(() => walkOf({ ...EMPTY, mode: 'simple' }).length, []);
+
   const period = useMemo(() => periodLine(s), [s]), parts = useMemo(() => periodParts(s), [s]);
-  const simple = s.mode === 'simple', blank = { ...EMPTY, mode: s.mode };
-  const typed = JSON.stringify(s) !== JSON.stringify(blank);
-  const ownBlank = { ...EMPTY, mode: own.mode };
-  // Only the borrower's own case is kept: nothing done in the example is written to the draft.
-  useKept('report', own, setOwn, ownBlank, withoutPencil);
-  // The first screen was hidden before the first paint when answers are kept (project-report.astro), so it never shows for a
-  // moment before the page they lead to (Rahul, 06-12-2026); once the kept answers are read, it shows whenever it is asked for.
-  useEffect(() => { document.documentElement.removeAttribute('data-kept-report'); }, []);
+  // Only the borrower's own case is kept: nothing done in the example is written to the draft. A draft kept the old
+  // Professional way is carried over as it is read (`canon`).
+  useKept('report', own, setOwn, BLANK, (x) => canon(withoutPencil(x)));
   // For a client (SUBS2): the name, trade, place and who runs it, from the card, over the borrower's own case.
-  const cf = useClientFor<ReportState>('report', own, setOwn, () => import('../clients/map-report').then((m) => m.toReport), () => ownBlank);
-  const toMode = (m: Mode) => { if (!ex.on) saveMode(m); update((x) => withMode(x, m)); };
-  // The first screen (UX-2.1): Simple or Professional before any question, as the DSCR, the estimate and the CMA open;
-  // passed once a way is picked, the example is loaded or the borrower's own answers are kept on the device.
-  const [started, setStarted] = useState(false);
-  // Back from the first question or the first step (Rahul, 06-12-2026: Simple had a way back to this choice, Professional
-  // none): the first screen again, the answers kept; picking a way carries on with them.
-  const [home, setHome] = useState(false);
-  useEffect(() => setHome(false), [own]);
-  // Simple asks one question a screen (UX1c-report, ledger UX-3.1): the walk's place, while it is on; Professional keeps
-  // its form, a step of boxes at a time.
-  const [walking, setWalking] = useState<number>();
-  // One walk for both ways (MODE1, Rahul, ledger UX-20.4): Professional asks the same questions, each with its extra fields
-  // under it, filled with what is assumed from the answers so far; the figures are read one way, whichever is on.
-  const [proWalk, setProWalk] = useState(false);
-  const proBook = useRef(new Map<string, number>());
-  const [proMine, setProMine] = useState<Record<string, ReturnType<typeof assumptionsOf>[number]>>({});
-  const enter = (m: Mode) => { setHome(false); if (!ex.on) saveMode(m); update((x) => withMode(x, 'simple')); setProWalk(m === 'expert'); setWalking(0); };
-  // A box only expert mode has: switch to it, then focus the box.
+  const cf = useClientFor<ReportState>('report', own, setOwn, () => import('../clients/map-report').then((m) => m.toReport), () => BLANK);
   // Opens the step a box is in before the focus goes to it (set once the steps are drawn, below).
   const into = useRef<(el: Element) => void>(() => {});
-  const toExpert = (id: string) => (e: Event) => { e.preventDefault(); toMode('expert'); afterDraw(() => reach(id, (el) => { into.current(el); focusBox(el); })); };
+  // A box only Professional shows: Professional on, then the box, once it is drawn.
+  const toPro = (id: string) => (e: Event) => {
+    e.preventDefault();
+    if (!pro) setProWay(true);
+    let n = 0;
+    const look = () => { const el = document.getElementById(id); if (el) { into.current(el); goTo(id)(e); } else if (++n < 30) requestAnimationFrame(look); };
+    requestAnimationFrame(look);
+  };
   // "Use this plan" (MV3): the fields it wrote, each marked with what it was, until undone or kept.
   const [used, setUsed] = useState<PlanChange[]>([]);
   const use = (l: Levers) => { const a = applyPlan(s, l); setS(a.s); setUsed(a.changes); focusNext('#report-h'); };
@@ -339,30 +317,36 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
   const confirm = () => { setChecked(key); setSeen(true); focusNext('#download-h'); };
   const undo = () => { setS((x) => undoPlan(x, used)); setUsed([]); };
   // Clear all, with an undo until the next figure is typed (review finding 5), as on every tool (UXR5b, S16).
-  const c = useStart('rep', own, setOwn, () => ownBlank, () => { setUsed([]); setChecked(undefined); setSeen(false); });
-  // The security cover's row links to the collateral field (review finding 4); in simple mode, property is chosen first.
-  const toCollateral = (e: Event) => { e.preventDefault(); if (simple && !withProperty(s)) update((x) => ({ ...x, security: 'property' })); afterDraw(() => reach('fld-collateral', (el) => { into.current(el); focusBox(el); })); };
-  // A missing figure's link: to its box, in expert mode when only it has one.
+  // A cleared form starts at its first head (ledger UX-24.1), and its Undo brings back the head the reader was on.
+  const clearedAt = useRef<StepId>();
+  const c0 = useStart('rep', own, setOwn, () => BLANK, () => { setUsed([]); setChecked(undefined); setSeen(false); clearedAt.current = step; flip('business'); });
+  const c = { ...c0, undo: () => { c0.undo(); if (clearedAt.current) flip(clearedAt.current); clearedAt.current = undefined; } };
+  // The security cover's row links to the collateral field (review finding 4); property is chosen first.
+  const toCollateral = (e: Event) => { e.preventDefault(); if (!withProperty(s)) update((x) => ({ ...x, security: 'property' })); afterDraw(() => reach('fld-collateral', (el) => { into.current(el); focusBox(el); })); };
+  // A missing figure's link: to its box, in Professional when only it shows the box.
   const toBox = (need: string) => (e: Event) => {
     const b = boxOf(need);
     if (!b) return;
-    return document.getElementById(b[1]) ? goTo(b[1])(e) : toExpert(b[1])(e);
+    return document.getElementById(b[1]) ? goTo(b[1])(e) : toPro(b[1])(e);
   };
-  // The nearest plan's buttons: to the figure's box, in expert mode when only it has one.
-  const toField = (id: string) => (e: Event) => (id === 'fld-collateral' ? toCollateral(e) : document.getElementById(id) ? goTo(id)(e) : toExpert(id)(e));
+  // The nearest plan's buttons: to the figure's box, in Professional when only it shows the box.
+  const toField = (id: string) => (e: Event) => (id === 'fld-collateral' ? toCollateral(e) : document.getElementById(id) ? goTo(id)(e) : toPro(id)(e));
   const mark = (id: string, hint?: string) => { const c = used.find((u) => u.field === id); return c ? `Changed by the plan; it was ${c.was || 'empty'}.${hint ? ` ${hint}` : ''}` : hint; };
   // In the worked example, under each figure it filled: where it comes from in the borrower's papers (EXAMPLE1).
   const hinted = (id: string, el: ComponentChildren) => (ex.on && caseIn(LIB, ex.id).hints[id] ? <div>{el}<ExampleHint id={id} /></div> : el);
   // Each setter builds on the latest state (x), never on the one this render saw.
-  const amount = (id: string, label: string, value: string, set: (x: ReportState, t: string) => ReportState, hint?: string) => {
+  const amount = (id: string, label: string, value: string, set: (x: ReportState, t: string) => ReportState, hint?: string, more: Partial<TextProps> = {}) => {
     const at = p.needs.find((n) => SAID_AT.some((w) => n.startsWith(w)) && boxOf(n)?.[1] === id);
     return hinted(id, <TextField id={id} label={label} unit="₹" hint={mark(id, hint)} inputMode="decimal" value={value} tidy={tidyAmount}
-      invalid={bad(value, amountOf) || !!at} said={notUnderstood(value, amountOf, '10,00,000 or 10 L') ?? (at && `${at}.`)} onCommit={(t) => update((x) => set(x, t))} />);
+      invalid={bad(value, amountOf) || !!at} said={notUnderstood(value, amountOf, '10,00,000 or 10 L') ?? (at && `${at}.`)} onCommit={(t) => update((x) => set(x, t))} {...more} />);
   };
   // A figure with its unit in the box and no example there (UX9, review finding 6); one the page assumes says so in the box.
-  const percent = (id: string, label: string, value: string, set: (x: ReportState, t: string) => ReportState, unit?: string, assumed?: string, hint?: string) => hinted(id,
+  const percent = (id: string, label: string, value: string, set: (x: ReportState, t: string) => ReportState, unit?: string, assumed?: string, hint?: string, more: Partial<TextProps> = {}) => hinted(id,
     <TextField id={id} label={label} unit={unit} byDefault={assumed || undefined} hint={mark(id, hint)} inputMode="decimal" value={value}
-      invalid={bad(value, plainOf)} said={notUnderstood(value, plainOf, 'a number, like 10')} onCommit={(t) => update((x) => set(x, t))} />);
+      invalid={bad(value, plainOf)} said={notUnderstood(value, plainOf, 'a number, like 10')} onCommit={(t) => update((x) => set(x, t))} {...more} />);
+  // A Professional box (ledger UX-24.4): filled with what is assumed, in the marigold accent, until the reader types over it;
+  // one with nothing assumed for it (optional) carries the accent alone.
+  const PRO: Partial<TextProps> = { pro: true }, PRO0: Partial<TextProps> = { pro: true, byDefault: '0', keepBlank: true }, OPTIONAL: Partial<TextProps> = { class: 'pro-slot' };
   const tick = (id: string, label: string, on: boolean, set: (x: ReportState, v: boolean) => ReportState, hint?: string) =>
     <label class="mt-4 flex items-start gap-2 text-ink">
       <input id={id} type="checkbox" class="mt-1" checked={on} onChange={(e) => { const v = (e.currentTarget as HTMLInputElement).checked; update((x) => set(x, v)); }} />
@@ -371,7 +355,7 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
   // FLOW1: the page offers only what the case's early choices leave (`choices.ts`); the boxes still edit the saved answers.
   const fs = fitted(s), out = ruledOut(s);
   const g = guaranteeOf(fs);
-  const hv = headsSum(s, 'variable'), hf = headsSum(s, 'fixed'), by = wcByOf(s), changed = changedOf(s), worked = workedLine(s), beside = besideLine(s), wbars = workedBars(s),
+  const hv = headsSum(s, 'variable'), hf = headsSum(s, 'fixed'), by = wcByOf(s), askedCost = simpleCostOf(s), worked = workedLine(s), beside = besideLine(s), wbars = workedBars(s),
     barsSaid = wbars && (worked ?? `${wbars.unit} ${wbars.rows.map((b) => `${b.label}: ${b.text}`).join("; ")}.`);
   const sum = (testid: string, text: string) => <p data-testid={testid} class="mt-2 self-end text-ink @md:col-span-1">{text}</p>;
   const hybridBack = p.hybrid && <p data-testid="rep-hybrid" aria-live="polite" class="mt-2 text-sm text-ink">{p.hybrid}</p>;
@@ -384,8 +368,8 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
   // The worked example opens on the check, its answer and its paper at once; Clear puts the step and the rest back.
   view0.current = () => ({ step, used, fixNote, checked, seen });
   enter0.current = () => { flip('check', false); setUsed([]); setFixNote(undefined); setChecked(undefined); setSeen(false); };
-  // The first screen again (UX-8.4): Simple or Professional asked afresh, no walk in hand, the first step under it.
-  home0.current = () => { enter0.current(); flip('business', false); setStarted(false); setWalking(undefined); };
+  // Start again (UX-8.4): the first head, nothing of the example left.
+  home0.current = () => { enter0.current(); flip('business', false); };
   back0.current = (v) => { flip(v.step, false); setUsed(v.used); setFixNote(v.fixNote); setChecked(v.checked); setSeen(v.seen); };
   // Shown at once, in the page itself, so a link's own jump and focus land on a box that is there; the state follows.
   const flip = (id: StepId, keep = true) => {
@@ -409,10 +393,7 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
     const to = a && document.getElementById(decodeURIComponent(a.hash.slice(1)));
     if (to) into.current(to);
   };
-  // The first screen (UX-2.1): Simple or Professional before any question, while nothing is kept or loaded.
-  const door = !ex.on && (home || (!started && !c.typed && !c.undoable));
-  const toDoor = (from: 'simple' | 'pro') => { setWalking(undefined); setHome(true);
-    afterDraw(() => { scrollTo({ top: 0 }); document.querySelector<HTMLElement>(`[data-testid="rep-door-${from}"]`)?.focus({ preventScroll: true }); }); };
+
   // The step last open comes back with the answers saved on this device.
   useEffect(() => { const t = savedStep(); if (t) flip(t, false); }, []);
   // The paper: the document the PDF is written from (document.ts), a draft until the figures are checked.
@@ -466,158 +447,43 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
   const left = leftOf(s, p), at = STEPS.findIndex(([id]) => id === step), back = STEPS[at - 1], next = STEPS[at + 1];
   // The answers the figures wait on, as the panel beside counts them ("The figures show once 13 more answers are in").
   const total = p.needs.length;
+  // What is left in all, as the heads count it: the figures' answers, the first page's facts and the write-up's.
+  const leftAll = STEPS.reduce((n, [id]) => n + left[id], 0);
   // The answers given, under the step in hand (UX1b): a tap opens the step it was asked in, at its box.
   const given = answersSoFar(s, Object.fromEntries(STEPS.map(([id, name]) => [id, name])), step);
-  const toRow = (id: string) => { if (!document.getElementById(id)) return toExpert(id)(new Event("click"));
+  const toRow = (id: string) => { if (!document.getElementById(id)) return toPro(id)(new Event("click"));
     reach(id, (el) => { into.current(el); afterDraw(() => { el.scrollIntoView({ block: "center" }); focusBox(el, { preventScroll: true }); }); }); };
   const stepOf = (id: StepId, body: ComponentChildren) => {
     const i = STEPS.findIndex(([x]) => x === id);
     return <section data-step={id} hidden={step !== id} aria-labelledby={`step-${id}-h`} class="@container">
       <h2 id={`step-${id}-h`} tabIndex={-1} class="text-lg font-semibold text-ink outline-none new:text-title new:font-medium">{STEPS[i][1]}</h2>
+      {id !== 'words' && id !== 'check' && more(id)}
       {body}
     </section>;
   };
   // Where the reader stands, for the flow's rules (`worked/Flow.tsx`, FLOW2).
-  const flow: Flow = { tool: 'report', at: walking !== undefined && simple && !ex.on ? 'ask' : door ? 'door' : step === 'check' ? 'answer' : 'form', way: simple && !(walking !== undefined && proWalk) ? 'simple' : 'pro', left: total };
-  // The switch does something both ways (ledger UX-9.3): to Simple, the questions still open are asked one a screen,
-  // from the first of them; with none open, the answer. To Professional, the form at the step in hand.
-  const toWay = (m: Mode) => {
-    toMode(m); setProWalk(false); // the pill on the form turns the way whole: a walk it opens is Simple's
-    if (m !== 'simple' || ex.on) return;
-    const x = withMode(s, 'simple'), boxes = p.needs.map((n) => boxOf(n)?.[1]).filter((b): b is string => !!b);
-    const k = walkOf(x).findIndex((w) => (w.kind === 'card' ? boxes.some((b) => b === w.field || b.startsWith(`${w.field}-`)) : w.value.trim() === ''));
-    if (k >= 0) setWalking(k); else go('check');
-  };
-  // The boxes Professional adds to a question (MODE1): each drawn once here, for the builder's step and for the question's
-  // Professional fields alike, by the assumption it stands in for (engine/data/report.json).
-  const box = {
-    simpleFunds: () => amount('fld-unsecured', 'Unsecured loans, if any', s.unsecured, (x, unsecured) => ({ ...x, unsecured })),
-    simpleDrawn: () => <TextField id="fld-tl-disbursed" label="Month the loan is first drawn" type="month" value={s.loan.disbursed}
-            said={s.loan.disbursed.trim() ? (parseMonth(s.loan.disbursed) ? monthText(parseMonth(s.loan.disbursed) as string) : 'Not understood. Type 2026-04 or Apr 2026.') : undefined}
-            onCommit={(disbursed) => update((x) => ({ ...x, loan: { ...x.loan, disbursed } }))} />,
-    simpleRepaid: () => <Choice name="fld-tl-repayment" legend="How it is repaid" options={REPAYMENT_CHOICES} value={s.loan.repayment}
-        onChange={(repayment) => update((x) => ({ ...x, loan: { ...x.loan, repayment } }))} />,
-    holidayInterest: () => <Choice name="fld-tl-holiday-interest" legend="Interest in the holiday" options={HOLIDAY_INTEREST_CHOICES} value={s.loan.holidayInterest}
-        onChange={(holidayInterest) => update((x) => ({ ...x, loan: { ...x.loan, holidayInterest } }))} />,
-    simpleWcRate: () => percent('fld-wcRate', 'Its interest rate (% a year)', s.wcRate, (x, wcRate) => ({ ...x, wcRate }), '%'),
-    simpleFixedGrowth: () => percent('fld-fixedGrowth', 'Fixed costs: growth a year (%)', s.fixedGrowth, (x, fixedGrowth) => ({ ...x, fixedGrowth }), '%'),
-    days: () => <div class="mt-4 grid gap-4 @md:grid-cols-3">
-      {(['stock', 'debtors', 'creditors'] as const).map((k) => <Fragment key={k}>
-        {percent(`fld-days-${k}`, `Days of ${k}`, s.days[k], (x, t) => ({ ...x, days: { ...x.days, [k]: t } }), 'days', EMPTY.days[k])}
-      </Fragment>)}
-    </div>,
-    utilisation: () => <TextField id="fld-utilisation" label={s.salesBy === 'expansion' ? 'The new line\'s use by year (%)' : 'Use of the capacity by year (%)'} unit="%" byDefault={EMPTY.utilisation || undefined} hint={mark('fld-utilisation', 'One a year from the first sales, like 60, 70, 80; the last holds after.')} value={s.utilisation}
-            onCommit={(utilisation) => update((x) => ({ ...x, utilisation }))} />,
-    price: () => percent('fld-priceGrowth', s.salesBy === 'expansion' ? 'The price: growth a year once the line is full (%)' : 'The price: growth a year (%)', s.priceGrowth, (x, priceGrowth) => ({ ...x, priceGrowth }), '%', EMPTY.priceGrowth),
-  };
-  if (walking !== undefined && simple && !ex.on) {
-    // The Professional fields of this question (MODE1): the assumptions that go with it, each with its box; one changed stays listed.
-    const held = assumptionsOf(s).filter((a) => a.id !== 'simpleMoratorium'), heldIds = new Set(held.map((a) => a.id));
-    const proAll = [...held, ...Object.values(proMine).filter((a) => !heldIds.has(a.id))];
-    const list = walkOf(s), at = Math.min(walking, list.length - 1), w = list[at];
-    const homeOf = (aid: string) => { const k = (PRO_AT[aid] ?? []).map((q) => list.findIndex((x) => x.id === q)).find((n) => n >= 0); return k ?? list.length - 1; };
-    const proRows = proWalk ? proFieldsAt(proBook.current, proAll, homeOf, at) : { own: [], carried: [] };
-    const proField = (a: (typeof proAll)[number]): ProField => {
-      const mine = !heldIds.has(a.id), edit = (box as Record<string, (() => ComponentChildren) | undefined>)[a.id];
-      return { id: a.id, what: a.what, shown: mine ? 'Changed by you' : a.shown, reason: 'reason' in a ? (a.reason as string | undefined) : undefined, mine, ...(edit ? { edit } : {}) };
-    };
-    const toForm = () => { toMode('expert'); setWalking(undefined); setStarted(true); go(w.step); };
-    // The last answer leads to the answer itself, on the check, the write-up a step back (`docs/DESIGN.md`, the three moments).
-    const done = () => { if (proWalk) toMode('expert'); setWalking(undefined); setStarted(true); go('check'); };
-    const next = () => (at < list.length - 1 ? setWalking(at + 1) : done());
-    const back = () => { if (at > 0) { setWalking(at - 1); return; } toDoor('simple'); };
-    const answerIt = (t: string) => { const k = keptOf(w, t); if (w.set && k !== w.value.trim()) update((x) => w.set!(x, k)); next(); };
-    const toStepOf = (id: StepId) => { const k = list.findIndex((x) => x.step === id); if (k >= 0) setWalking(k); else { setWalking(undefined); setStarted(true); go(id); } };
-    const rows = answerRows(s);
-    const still: Still = {
-      names: list.map((x) => x.name),
-      answers: STEPS.slice(0, 4).filter(([id]) => rows[id]?.length).map(([id, name]) => ({ title: name, rows: rows[id] })),
-      onRow: (id) => { const k = walkAt(list, id); if (k >= 0) setWalking(k); },
-      aside: wide ? <Companion s={s} p={p} cv={cv} left={left} ok={ok} step={w.step} go={toStepOf} paper={paper} pages={pages} open={open} onOpen={openPaper} /> : undefined,
-      over: { label: W.over, go: () => { c.clear(); setWalking(0); } },
-    };
-    const product = (k: number) => {
-      const pr = s.products[k], u = soldBy(pr.unit);
-      const set = (f: keyof typeof pr) => (x: ReportState, t: string) => ({ ...x, products: x.products.map((q, i) => (i === k ? { ...q, [f]: t } : q)) });
-      return <div data-testid={`rep-product-${k}`} class="grid gap-4">
-        <TextField id={`fld-product-${k}-name`} label="What it is" value={pr.name} onCommit={(t) => update((x) => set('name')(x, t))} />
-        <SelectField id={`fld-product-${k}-unit`} label="Sold by" value={u.id} options={UNIT_PICKS} onChange={(t) => update((x) => set('unit')(x, t))} />
-        {percent(`fld-product-${k}-units`, `How many ${u.many} a month at full running`, pr.units, set('units'))}
-        {amount(`fld-product-${k}-price`, `Price ${u.per}`, pr.price, set('price'))}
-        <div class="flex flex-wrap gap-x-5">
-          <button type="button" data-testid="rep-product-add" class={LINK_BUTTON} onClick={() => update((x) => ({ ...x, products: [...x.products, NO_PRODUCT] }))}>Add another product or service</button>
-          {k > 0 && <button type="button" data-testid={`rep-product-remove-${k}`} class={LINK_BUTTON} onClick={() => { update((x) => ({ ...x, products: x.products.filter((_, i) => i !== k) })); setWalking(at - 1); }}>Remove this one</button>}
-        </div>
-      </div>;
-    };
-    const card = (label: string, inner: ComponentChildren) => <div>{inner}<button type="button" data-testid="ask-next" class={`${NEXT} mt-6`} onClick={next}>{label}</button></div>;
-    const body = w.id === 'pmegp' ? (label: string) => card(label, <>
-        <ul data-testid="rep-pmegp-conditions" class="list-disc space-y-1 pl-5 text-base text-ink">{pmegpConditions(s).map((x) => <li key={x}>{x}</li>)}</ul>
-        {tick('fld-pmegp-confirmed', 'Each of these holds for my project', !!s.pmegpConfirmed, (x, pmegpConfirmed) => ({ ...x, pmegpConfirmed }))}
-      </>)
-      : w.kind === 'card' ? (label: string) => card(label, product(+w.id.slice('product-'.length))) : undefined;
-    const help = w.id === 'amount' && s.scheme === 'mudra' ? <div data-testid="rep-mudra" class="text-base">
-        <p data-testid="rep-mudra-level" class="font-medium text-ink">{mudraLine(s)}</p>
-        <p class={`mt-2 ${HINT}`}>No collateral needed up to ₹{tidyAmount(String(MUDRA.collateralFreeUpTo))}: {CGFMU.label.split(',')[0]} guarantees the loan, for a fee of {CGFMU.ratePct}% a year.</p>
-        {tarunAsked(s) && tick('fld-tarun', 'The borrower has taken and repaid a Tarun loan', !!s.tarunRepaid, (x, tarunRepaid) => ({ ...x, tarunRepaid }))}
-      </div>
-      : w.id === 'wcBy' && wbars ? <div data-testid="rep-worked" class="max-w-md"><p class="sr-only">{barsSaid}</p><div aria-hidden="true"><AmountBars unit={wbars.unit} rows={wbars.rows} /></div></div>
-      : undefined;
-    return <><FlowMark f={flow} /><Ask q={{ id: w.id, question: w.question, hint: w.hint, value: w.value, unit: w.unit, inputMode: w.kind === 'text' ? 'text' : 'decimal', choices: w.choices,
-        mask: w.kind === 'month' ? 'month' : undefined, placeholder: w.kind === 'month' ? 'mm-yyyy' : undefined }}
-      at={at + 1} of={list.length} words={W.ask} onBack={back} still={still} body={body} help={help}
-      mode={{ ways: MODE_WAYS, at: proWalk ? 'expert' : 'simple', onPick: (m) => { if (m === 'expert') proFieldsOn(proBook.current, proAll, homeOf, at); setProWalk(m === 'expert'); saveMode(m as Mode); } }}
-      pro={proWalk ? <ProFields key={w.id} pre="pro" fields={proRows.own.map(proField)} carried={proRows.carried.map(proField)}
-        onOpen={(fid) => { const a = proAll.find((x) => x.id === fid); if (a) setProMine((m) => (m[fid] ? m : { ...m, [fid]: a })); }} all={toForm} /> : undefined}
-      later={w.kind === 'choice' ? { label: W.later, go: next } : undefined}
-      problem={(t) => problemOf(w, t)}
-      reads={(t) => { const n = w.kind === 'amount' ? amountOf(t) : undefined; const m = w.kind === 'month' ? parseMonth(t) : undefined;
-        return m ? monthText(m) : n !== undefined && t.replace(/[\s,₹]/g, '') !== String(n) ? `₹${tidyAmount(String(n))}` : undefined; }}
-      onAnswer={answerIt} /></>;
-  }
-  if (door) {
-    const card = 'flex min-h-12 w-full flex-col items-start rounded-card px-5 py-4 text-left';
-    // The first screen leads with the question (UX1c-report), as the DSCR, the estimate and the CMA open on theirs; the
-    // picture of the report beside it on a desktop, under it on a phone.
-    return <section data-testid="rep-door" aria-labelledby="rep-title" class="relative isolate pb-16 pt-6 sm:py-10"><FlowMark f={flow} />
-      <div class="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] lg:items-center lg:gap-x-16">
-      <div class="flex min-h-[56svh] flex-col justify-center sm:min-h-0">
-      <p data-testid="tool-kind" class="caps text-balance text-ink-muted">{W.title}</p>
-      <h1 id="rep-title" data-type class="mt-3 max-w-[18ch] text-hero text-ink text-balance">{W.question}</h1>
-      <p data-testid="intro-lead" class="mt-5 max-w-[34rem] text-lg text-ink-muted text-pretty sm:text-xl">{W.doorLead}</p>
-      {/* Under the lead, as every tool's head puts it, never at the page's foot (Rahul, UX-7.4). */}
-      <p data-testid="kept-line" class="mt-2 max-w-prose text-sm text-pretty text-ink-muted">{KEPT_LINE}</p>
-      <div role="group" aria-label="How to start" class="mt-9 grid max-w-[44rem] gap-3 sm:grid-cols-2">
-        <button type="button" data-testid="rep-door-simple" class={`${card} bg-ink text-canvas hover:bg-ink/85`} onClick={() => enter('simple')}>
-          <span class="text-lg font-semibold">Simple</span><span class="mt-0.5 text-base">{W.doorSimple(asked)}</span></button>
-        <button type="button" data-testid="rep-door-pro" class={`${card} border border-line bg-surface text-ink hover:bg-ink/6`} onClick={() => enter('expert')}>
-          <span class="text-lg font-semibold">Professional</span><span class="mt-0.5 text-base text-ink-muted">{W.doorPro}</span></button>
-      </div>
-      <div class="mt-6"><ClientBand f={cf} /><ClientLink f={cf} /></div>
-      <ExampleLink lib={LIB} onLoad={ex.load} class="mt-3" />
-      </div>
-      <div class="mt-10 lg:mt-0" aria-hidden="true"><ReportPicture /></div>
-      </div>
-    </section>;
-  }
-  // Back at the top left, where Simple's questions have it (Rahul, 06-12-2026: Simple had a way back to the first screen,
-  // Professional none): a step back, and from the first step the first screen, the answers kept.
-  const topBack = !ex.on && <button type="button" data-testid="rep-back-top" class="-mt-3 -mb-3 -ml-3 inline-flex min-h-11 items-center gap-1 rounded-full px-3 text-base font-medium text-link hover:bg-ink/6"
-    onClick={() => (back ? go(back[0]) : toDoor(simple ? 'simple' : 'pro'))}>
-    <svg aria-hidden="true" viewBox="0 0 16 16" class="size-4" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M10 3L5 8l5 5" /></svg>Back</button>;
-  return <>{topBack}{children}<ExampleScope c={caseIn(LIB, ex.id)} on={ex.on}>
+  const flow: Flow = { tool: 'report', at: step === 'check' ? 'answer' : 'form', way: pro ? 'pro' : 'simple', left: total };
+  // The pill (MODE3, ledger UX-24.5 to .7): it shows or hides the Professional boxes and does nothing else. No answer is
+  // rewritten, the head in hand stays, and what the reader was looking at keeps its place on the screen.
+  const toWay = (m: Mode) => keepPlace(root.current, () => setProWay(m === 'expert'));
+  // What Professional adds under each head, counted for its one line (extras.ts).
+  const extras = extrasOf(s), turnWay = () => toWay(pro ? 'simple' : 'expert');
+  const more = (id: ExtraHead) => <MoreLine pre={`rep-${id}`} more={moreOf(extras, id)} pro={pro} onTurn={turnWay} />;
+
+  return <>{children}<ExampleScope c={caseIn(LIB, ex.id)} on={ex.on}>
   <div ref={root} data-builder data-at={step} class="builder" onClickCapture={linked}>
     <div class="builder-ask">
       {/* The two ways in, at the top of every step as in the other tools (UX-2.1), never after the questions. */}
-      <ModeRow><FlowMark f={flow} /><ModeSwitch ways={MODE_WAYS} at={s.mode ?? 'expert'} onPick={toWay} /></ModeRow>
+      <ModeRow><FlowMark f={flow} /><ModeSwitch ways={MODE_WAYS} at={pro ? 'expert' : 'simple'} onPick={toWay} /></ModeRow>
       {ex.on ? <ExampleBand onClear={ex.clear} lib={LIB} onLoad={ex.load} /> : <><ClientBand f={cf} /><StartLine c={c}><ClientLink f={cf} /></StartLine><ExampleLink lib={LIB} onLoad={ex.load} class="mt-3" /></>}
-      {/* The still screen (UX1b, D-UX-408): how many answers are left, a bar that fills by the steps, and the step in hand
-          with how many follow it, in place of the numbered stepper; the answers given sit under the step, each a way back. */}
-      <div data-steps class="mt-4"><StepsLeft pre="rep" title={total ? questionsLeft(total) : ALL_ANSWERED} done={at} left={STEPS.length - at}
-        now={nowLine(STEPS[at][1], STEPS.length - at - 1, "step")} /></div>
+      {/* The journey (MODE3, ledger UX-24.2): what is left in all, then the heads on one line, each saying what it still needs
+          and ticked once its answers are in; a tap opens a head. The answers given sit under the head in hand, each a way back. */}
+      <p data-testid="rep-left" aria-live="polite" class="mt-5 text-sm font-medium text-ink">{leftAll ? questionsLeft(leftAll) : ALL_ANSWERED}</p>
+      <Rail heads={STEPS.map(([id, , short]) => ({ id, name: short, left: left[id], done: left[id] === 0 && (id === 'check' ? ok : id !== 'words' || figures) }))}
+        at={at} onGo={(i) => go(STEPS[i][0])} label="Steps of the report" tid={(id) => `rep-head-${id}`} words={{ step: (i) => `Step ${i}`, done: 'done', left: (n) => `${n} left` }} />
       <div class="mt-6">
         {stepOf('business', <>
-          <Facts s={s} update={update} />
+          <Facts s={s} update={update} pro={pro} />
     <Choice name="fld-borrower" legend="Who is the borrower? It sets the tax." options={BORROWER_CHOICES} value={s.borrower} columns
       onChange={(borrower) => update((x) => ({ ...x, borrower }))} />
     <ExampleHint id="fld-borrower" class="mt-1" />
@@ -629,14 +495,14 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
       onChange={(p) => update((x) => withPurpose(x, p))} />
     <Choice name="fld-kind" legend="What kind of business is it?" options={KIND_CHOICES} value={s.kind} columns
       onChange={(kind) => update((x) => ({ ...x, kind }))} />
-    {/* T13 (LAW1b): a firm’s partners, asked in expert mode only (the report’s More options), so the default path keeps its count. */}
-    {!simple && s.borrower === 'firm' && <PartnersBoxes id="fld-partners" value={s.partners} onChange={(f) => update((x) => ({ ...x, partners: f(x.partners ?? {}) }))} />}
+    {/* T13 (LAW1b): a firm’s partners, in Professional only, so the default path keeps its count. */}
+    {pro && s.borrower === 'firm' && <PartnersBoxes id="fld-partners" class="mt-6 pro-slot" value={s.partners} onChange={(f) => update((x) => ({ ...x, partners: f(x.partners ?? {}) }))} />}
         </>)}
         {stepOf('cost', <Group id="cost">
       <p class={`mt-2 ${HINT}`}>{W.cost}</p>
       <div class="mt-4 grid gap-4 @md:grid-cols-2">
-        {HEADS.filter((h) => !simple || simpleCostOf(s).includes(h.id)).map((h) => <Fragment key={h.id}>{amount(`fld-cost-${h.id}`, costLabel(s, h), s.cost[h.id], (x, t) => ({ ...x, cost: { ...x.cost, [h.id]: t } }),
-          h.id === 'building' && fs.scheme === 'pmegp' ? PMEGP_SHED : undefined)}</Fragment>)}
+        {HEADS.filter((h) => pro || askedCost.includes(h.id)).map((h) => <Fragment key={h.id}>{amount(`fld-cost-${h.id}`, costLabel(s, h), s.cost[h.id], (x, t) => ({ ...x, cost: { ...x.cost, [h.id]: t } }),
+          h.id === 'building' && fs.scheme === 'pmegp' ? PMEGP_SHED : undefined, askedCost.includes(h.id) ? {} : PRO0)}</Fragment>)}
       </div>
         </Group>)}
         {stepOf('loan', <>
@@ -665,53 +531,56 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
       </div>}
       <div class="mt-4 grid gap-4 @md:grid-cols-2">
         {amount('fld-tl-amount', 'Term loan you will ask for', s.loan.amount, (x, t) => ({ ...x, loan: { ...x.loan, amount: t } }))}
-        {!simple && !out.has('subsidy') && amount('fld-subsidy', 'Capital subsidy, if any', s.subsidy, (x, subsidy) => ({ ...x, subsidy }))}
-        {!simple && box.simpleFunds()}
-        {!simple && amount('fld-cashAtStart', 'Your own money kept in the business, if any', s.cashAtStart ?? '', (x, cashAtStart) => ({ ...x, cashAtStart }),
-          'Cash at the start, beyond your share of the project.')}
-        {!simple && s.salesBy === 'expansion' && <RunningLoans running={s.running} kept={s.existingEmis} onDone={(cards) => update((x) => ({ ...x, running: cards }))} />}
+        {pro && !out.has('subsidy') && amount('fld-subsidy', 'Capital subsidy, if any', s.subsidy, (x, subsidy) => ({ ...x, subsidy }), undefined, PRO0)}
+        {pro && amount('fld-unsecured', 'Unsecured loans, if any', s.unsecured, (x, unsecured) => ({ ...x, unsecured }), undefined, PRO0)}
+        {pro && amount('fld-cashAtStart', 'Your own money kept in the business, if any', s.cashAtStart ?? '', (x, cashAtStart) => ({ ...x, cashAtStart }),
+          'Cash at the start, beyond your share of the project.', OPTIONAL)}
+        {pro && s.salesBy === 'expansion' && <div id="rep-running" class="pro-slot"><RunningLoans running={s.running} kept={s.existingEmis} onDone={(cards) => update((x) => ({ ...x, running: cards }))} /></div>}
       </div>
           </Group>
           <Group id="loan">
       <div class="mt-4 grid gap-4 @md:grid-cols-2">
         {percent('fld-tl-rate', 'Interest rate (% a year)', s.loan.ratePct, (x, ratePct) => ({ ...x, loan: { ...x.loan, ratePct } }), '%')}
-        {/* The holiday and the repayment after it, read back in all (D-UX-174); in simple mode the holiday runs to the first
-            sales until typed (D-UX-112), and the way to repay is compared below the figures (OR5). */}
-        {simple ? <>
-          <TextField id="fld-tl-moratorium" label="Holiday before the first instalment (months)" unit="months" byDefault={holidayAssumed(s)} keepBlank
-            hint={mark('fld-tl-moratorium', 'Interest only; no instalments.')} inputMode="decimal" value={s.loan.moratoriumMonths} invalid={bad(s.loan.moratoriumMonths, plainOf)}
-            said={notUnderstood(s.loan.moratoriumMonths, plainOf, 'a number, like 6')} onCommit={(moratoriumMonths) => update((x) => ({ ...x, loan: { ...x.loan, moratoriumMonths } }))} />
-          {percent('fld-years', 'Repayment period after it (years)', s.years ?? '', (x, years) => ({ ...x, years }), 'years')}
-        </> : <>
-          {box.simpleDrawn()}
-          {percent('fld-tl-moratorium', 'Holiday before the first instalment (months; 0 if none)', s.loan.moratoriumMonths, (x, moratoriumMonths) => ({ ...x, loan: { ...x.loan, moratoriumMonths } }), 'months')}
-          {percent('fld-tl-instalments', 'Number of instalments', s.loan.instalments, (x, instalments) => ({ ...x, loan: { ...x.loan, instalments } }))}
-        </>}
+        {/* The repayment after the holiday, in years, both ways (MODE3): its instalments follow from how it is repaid. Professional
+            adds the month the loan is drawn and the holiday, each filled with what is assumed (D-UX-112, D-UX-174). */}
+        {percent('fld-years', 'Repayment period after the holiday (years)', s.years ?? '', (x, years) => ({ ...x, years }), 'years')}
+        {pro && <TextField id="fld-tl-disbursed" label="Month the loan is first drawn" type="month" value={s.loan.disbursed} pro byDefault={ASSUMED_IN.drawn()} keepBlank hint={reasonOf('simpleDrawn')}
+          said={s.loan.disbursed.trim() ? (parseMonth(s.loan.disbursed) ? monthText(parseMonth(s.loan.disbursed) as string) : 'Not understood. Type 2026-04 or Apr 2026.') : undefined}
+          onCommit={(disbursed) => update((x) => ({ ...x, loan: { ...x.loan, disbursed } }))} />}
+        {pro && <TextField id="fld-tl-moratorium" label="Holiday before the first instalment (months)" unit="months" pro byDefault={holidayAssumed(s)} keepBlank
+          hint={mark('fld-tl-moratorium', holidayAssumed(s) ? reasonOf('simpleMoratorium') : W.holidayOpen)} inputMode="decimal" value={s.loan.moratoriumMonths} invalid={bad(s.loan.moratoriumMonths, plainOf)}
+          said={notUnderstood(s.loan.moratoriumMonths, plainOf, 'a number, like 6')} onCommit={(moratoriumMonths) => update((x) => ({ ...x, loan: { ...x.loan, moratoriumMonths } }))} />}
       </div>
       {period && parts && <PeriodStrip parts={parts} checks={period.checks} />}
-      {!simple && box.simpleRepaid()}
-      {!simple && !out.has('holidayInterest') && box.holidayInterest()}
-      {simple && s.scheme !== 'mudra' && <>
+      {/* A choice Professional adds stands at what is assumed until another is picked; picking the assumed one keeps nothing. */}
+      {pro && <ProSlot id="fld-tl-repayment" mine={!!s.loan.repayment && s.loan.repayment !== ASSUMED_IN.repayment} reason={reasonOf('simpleRepaid')}
+        onBack={() => update((x) => ({ ...x, loan: { ...x.loan, repayment: undefined } }))}>
+        <Choice name="fld-tl-repayment" legend="How it is repaid" options={REPAYMENT_CHOICES} value={s.loan.repayment ?? ASSUMED_IN.repayment}
+          onChange={(repayment) => update((x) => ({ ...x, loan: { ...x.loan, repayment: repayment === ASSUMED_IN.repayment ? undefined : repayment } }))} />
+      </ProSlot>}
+      {pro && !out.has('holidayInterest') && <ProSlot id="fld-tl-holiday-interest" mine={!!s.loan.holidayInterest && s.loan.holidayInterest !== ASSUMED_IN.holidayInterest} reason={reasonOf('holidayInterest')}
+        onBack={() => update((x) => ({ ...x, loan: { ...x.loan, holidayInterest: undefined } }))}>
+        <Choice name="fld-tl-holiday-interest" legend="Interest in the holiday" options={HOLIDAY_INTEREST_CHOICES} value={s.loan.holidayInterest ?? ASSUMED_IN.holidayInterest}
+          onChange={(holidayInterest) => update((x) => ({ ...x, loan: { ...x.loan, holidayInterest: holidayInterest === ASSUMED_IN.holidayInterest ? undefined : holidayInterest } }))} />
+      </ProSlot>}
+      {/* What backs the loan: one question, both ways (MODE3); Mudra asks none. */}
+      {s.scheme !== 'mudra' && <>
         <Choice name="fld-security" legend="What backs the loan besides the project's own assets?" options={SECURITY_CHOICES} value={s.security}
           onChange={(security) => update((x) => ({ ...x, security }))} />
         <ExampleHint id="fld-security" class="mt-1" />
         {withProperty(s) && <div class="mt-4 grid gap-4 @md:grid-cols-2">{collateralBox()}</div>}
         {s.security === 'hybrid' && hybridBack}
       </>}
-            {!simple && <>
-              {s.scheme !== 'mudra' && <div class="mt-4 grid gap-4 @md:grid-cols-2">{collateralBox()}</div>}
-      {s.scheme !== 'mudra' && tick('fld-cgtmse', 'CGTMSE guarantees the loans', !!s.cgtmse, (x, cgtmse) => ({ ...x, cgtmse }),
-        `A government scheme that guarantees small-business loans. Its fee, ${CGTMSE.slabs[0].ratePct}% to ${CGTMSE.slabs[CGTMSE.slabs.length - 1].ratePct.toFixed(2)}% a year by the loans in all, goes into the projections as a finance cost. Beside collateral, it guarantees only the part the collateral does not back.`)}
-      {s.scheme !== 'mudra' && s.cgtmse && <fieldset class="mt-4">
-        <legend class="font-medium text-ink">Concessions that apply, each {CGTMSE.concessionPct}% off the fee</legend>
-        {CGTMSE.groups.map((t, k) => <Fragment key={k}>{tick(`fld-concession-${k}`, t, !!s.concessions?.[k], (x, v) => ({ ...x, concessions: CGTMSE.groups.map((_, i) => (i === k ? v : !!x.concessions?.[i])) }))}</Fragment>)}
-      </fieldset>}
-      {s.scheme !== 'mudra' && s.cgtmse && hybridBack}
-      {g && <div class="mt-4 grid gap-4 @md:grid-cols-2">
+      {pro && g === 'cgtmse' && <ProSlot id="fld-concessions" mine={(s.concessions ?? []).some(Boolean)} reason={W.noConcession} onBack={() => update((x) => ({ ...x, concessions: undefined }))}>
+        <fieldset id="fld-concessions">
+          <legend class="font-medium text-ink">Concessions that apply, each {CGTMSE.concessionPct}% off the fee</legend>
+          {CGTMSE.groups.map((t, k) => <Fragment key={k}>{tick(`fld-concession-${k}`, t, !!s.concessions?.[k], (x, v) => ({ ...x, concessions: CGTMSE.groups.map((_, i) => (i === k ? v : !!x.concessions?.[i])) }))}</Fragment>)}
+        </fieldset>
+      </ProSlot>}
+      {pro && g && <div class="mt-4 grid gap-4 @md:grid-cols-2">
         {percent('fld-feeRate', 'The guarantee fee, if the lender quotes another rate (% a year)', s.feeRate, (x, feeRate) => ({ ...x, feeRate }), '%', undefined,
-          g === 'cgfmu' ? `Left empty, CGFMU's ${CGFMU.ratePct}% a year.` : 'Left empty, CGTMSE’s rate for the loans in all, less the concessions ticked.')}
+          g === 'cgfmu' ? `Left empty, CGFMU's ${CGFMU.ratePct}% a year.` : 'Left empty, CGTMSE’s rate for the loans in all, less the concessions ticked.', PRO)}
       </div>}
-            </>}
           </Group>
           <Group id="wc" title="Working capital">
       <Choice name="fld-wcBy" legend="The working-capital limit (cash credit)" options={WC_CHOICES} value={by} columns
@@ -722,13 +591,16 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
         <div aria-hidden="true"><AmountBars unit={wbars.unit} rows={wbars.rows} /></div>
       </div> : worked && <p data-testid="rep-worked" class="mt-2 text-ink">{worked}</p>}
       <div class="mt-4 grid gap-4 @md:grid-cols-2">
-        {(simple ? by === 'typed' : by !== 'worked' && by !== 'none') && amount('fld-wcLimit', 'Working-capital limit you will ask for', s.wcLimit, (x, wcLimit) => ({ ...x, wcLimit }))}
-        {!simple && <>
-          {!out.has('wcRate') && box.simpleWcRate()}
-        </>}
+        {by === 'typed' && amount('fld-wcLimit', 'Working-capital limit you will ask for', s.wcLimit, (x, wcLimit) => ({ ...x, wcLimit }))}
+        {pro && by !== undefined && by !== 'none' && !out.has('wcRate') && percent('fld-wcRate', 'Its interest rate (% a year)', s.wcRate, (x, wcRate) => ({ ...x, wcRate }), '%', undefined, reasonOf('simpleWcRate'),
+          { pro: true, byDefault: s.loan.ratePct.trim() || undefined, keepBlank: true })}
       </div>
       {/* BAL1: the three days side by side, never two and one alone under them. */}
-      {!simple && box.days()}
+      {pro && <div class="mt-4 grid gap-4 @md:grid-cols-3">
+        {(['stock', 'debtors', 'creditors'] as const).map((k) => <Fragment key={k}>
+          {percent(`fld-days-${k}`, `Days of ${k}`, s.days[k], (x, t) => ({ ...x, days: { ...x.days, [k]: t } }), 'days', EMPTY.days[k], undefined, PRO)}
+        </Fragment>)}
+      </div>}
       {/* SIM22e: under a limit typed, what the days would support, drawn once; the sentence is read aloud and printed on the paper. */}
       {beside && wbars && <div data-testid="rep-beside" class="mt-4 max-w-md">
         <p class="sr-only">{beside}</p>
@@ -739,17 +611,20 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
         <AmountBars unit={v.unit} rows={v.rows} />
         <p data-testid="rep-above-gap-line" class="mt-2 text-ink">{v.line}</p>
       </div>; })()}
-      {changed.length > 0 && <div data-testid="rep-changed" class="mt-6 rounded-card bg-surface px-4 py-3">
-        <p class="font-medium text-ink">Set in Professional, and used:</p>
-        <ul class="mt-2 list-disc space-y-1 pl-5 text-ink">{changed.map((c) => <li key={c}>{c}</li>)}</ul>
-        <button type="button" data-testid="rep-to-expert" class="mt-2 min-h-11 text-link underline underline-offset-4" onClick={() => toMode('expert')}>Change them in Professional</button>
-      </div>}
           </Group>
         </>)}
         {stepOf('sales', <Group id="operations">
-      {!simple && <Choice name="fld-salesBy" legend="Sales come from" options={SALES_BY} value={s.salesBy} columns
-        onChange={(salesBy) => update((x) => ({ ...x, salesBy }))} />}
-      {!simple && out.has('scheme:pmegp') && s.scheme === 'pmegp' && <p data-testid="rep-pmegp-set-aside" class={`mt-2 ${HINT}`}>{W.pmegpSetAside}</p>}
+      {pro && <ProSlot id="fld-salesBy" mine={s.salesBy !== ASSUMED_IN.salesBy(s)} reason={W.salesByWhy(s.purpose === 'grow')} onBack={() => update((x) => ({ ...x, salesBy: ASSUMED_IN.salesBy(x) }))}>
+        <Choice name="fld-salesBy" legend="Sales come from" options={SALES_BY} value={s.salesBy} columns
+          onChange={(salesBy) => update((x) => ({ ...x, salesBy }))} />
+      </ProSlot>}
+      {pro && out.has('scheme:pmegp') && s.scheme === 'pmegp' && <p data-testid="rep-pmegp-set-aside" class={`mt-2 ${HINT}`}>{W.pmegpSetAside}</p>}
+      {/* Sales typed, or today's beside a new line: asked both ways once sales come that way (MODE3). */}
+      {s.salesBy !== 'drivers' && <div class="mt-4 grid gap-4 @md:grid-cols-2">
+        {amount('fld-sales', s.salesBy === 'expansion' ? 'Today\'s sales in a full first year' : 'Sales in a full first year', s.sales, (x, sales) => ({ ...x, sales }),
+          s.salesBy === 'expansion' ? 'What the business sells now, every month of each year, without the new line.' : undefined)}
+        {percent('fld-salesGrowth', s.salesBy === 'expansion' ? 'Today\'s sales: growth a year (%)' : 'Sales: growth a year (%)', s.salesGrowth, (x, salesGrowth) => ({ ...x, salesGrowth }), '%')}
+      </div>}
       {/* One line per product or service (D-UX-109): what it is, how many a month at full running, its price; they add up to sales. */}
       {s.salesBy !== 'typed' && <>
         {s.products.map((pr, k) => {
@@ -772,19 +647,23 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
         <button type="button" data-testid="rep-product-add" class="mt-2 min-h-11 text-link underline underline-offset-4"
           onClick={() => update((x) => ({ ...x, products: [...x.products, NO_PRODUCT] }))}>Add another product or service</button>
       </>}
-      {simple && s.salesBy === 'typed' && <p class="mt-4 text-ink">Sales are typed by year in Professional.</p>}
       <div class="mt-4 grid gap-4 @md:grid-cols-2">
-        {simple ? hinted('fld-sellFrom', <TextField id="fld-sellFrom" label="When will you start selling?" type="month" value={s.sellFrom ?? ''}
-            hint={W.holiday}
+        {hinted('fld-sellFrom', <TextField id="fld-sellFrom" label="When will you start selling?" type="month" value={s.sellFrom ?? ''}
+            hint={pro ? W.holiday : W.holidayTill}
             said={s.sellFrom?.trim() ? (parseMonth(s.sellFrom) ? monthText(parseMonth(s.sellFrom) as string) : 'Not understood. Type 2027-03 or Mar 2027.') : undefined}
-            onCommit={(sellFrom) => update((x) => ({ ...x, sellFrom }))} />)
-          : percent('fld-monthsToStart', 'Months from the loan to the first sales (0 if at once)', s.monthsToStart, (x, monthsToStart) => ({ ...x, monthsToStart }), 'months')}
+            onCommit={(sellFrom) => update((x) => ({ ...x, sellFrom }))} />)}
         {hv ? sum('rep-variable-sum', hv) : percent('fld-variablePct', 'Materials and other variable costs (% of sales)', s.variablePct, (x, variablePct) => ({ ...x, variablePct }), '%')}
-        {hf ? sum('rep-fixed-sum', hf) : simple ? amount('fld-fixedMonth', 'Fixed costs a month', s.fixedMonth ?? '', (x, fixedMonth) => ({ ...x, fixedMonth }), 'Salaries, rent and other overheads.')
-          : amount('fld-fixed', 'Fixed costs in a full first year', s.fixed, (x, fixed) => ({ ...x, fixed }), 'Salaries, rent and other overheads.')}
-        {!simple && box.simpleFixedGrowth()}
+        {/* A month's figure, both ways; a year's figure kept from before shows by the month and stands until it is typed over (`canon`). */}
+        {hf ? sum('rep-fixed-sum', hf) : amount('fld-fixedMonth', 'Fixed costs a month', fixedMonthText(s), (x, t) => (t === fixedMonthText(x) ? x : { ...x, fixedMonth: t, fixed: '' }), 'Salaries, rent and other overheads.')}
+        {pro && percent('fld-fixedGrowth', 'Fixed costs: growth a year (%)', s.fixedGrowth, (x, fixedGrowth) => ({ ...x, fixedGrowth }), '%', undefined, reasonOf('simpleFixedGrowth'),
+          { pro: true, byDefault: ASSUMED_IN.fixedGrowth || undefined, keepBlank: true })}
+        {pro && s.salesBy !== 'typed' && <>
+          <TextField id="fld-utilisation" label={s.salesBy === 'expansion' ? 'The new line\'s use by year (%)' : 'Use of the capacity by year (%)'} unit="%" pro byDefault={EMPTY.utilisation || undefined}
+            hint={mark('fld-utilisation', 'One a year from the first sales, like 60, 70, 80; the last holds after.')} value={s.utilisation} onCommit={(utilisation) => update((x) => ({ ...x, utilisation }))} />
+          {percent('fld-priceGrowth', s.salesBy === 'expansion' ? 'The price: growth a year once the line is full (%)' : 'The price: growth a year (%)', s.priceGrowth, (x, priceGrowth) => ({ ...x, priceGrowth }), '%', EMPTY.priceGrowth, undefined, PRO)}
+        </>}
       </div>
-      {!simple && <fieldset id="rep-heads" class="mt-6">
+      {pro && <fieldset id="rep-heads" class="mt-6 pro-slot">
         <legend class="font-medium text-ink">Costs by head, if you have them</legend>
         <p class={`mt-1 ${HINT}`}>{W.heads}</p>
         <div class="mt-2 grid gap-4 @md:grid-cols-2">
@@ -794,21 +673,6 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
             (x, t) => ({ ...x, heads: { ...x.heads, fixed: { ...x.heads?.fixed, [h.id]: t } } }))}</Fragment>)}
         </div>
       </fieldset>}
-      {!simple && <>
-      <div class="mt-4 grid gap-4 @md:grid-cols-2">
-        {s.salesBy === 'expansion' && <>
-          {amount('fld-sales', 'Today\'s sales in a full first year', s.sales, (x, sales) => ({ ...x, sales }), 'What the business sells now, every month of each year, without the new line.')}
-          {percent('fld-salesGrowth', 'Today\'s sales: growth a year (%)', s.salesGrowth, (x, salesGrowth) => ({ ...x, salesGrowth }), '%')}
-        </>}
-        {s.salesBy !== 'typed' ? <>
-          {box.utilisation()}
-          {box.price()}
-        </> : <>
-          {amount('fld-sales', 'Sales in a full first year', s.sales, (x, sales) => ({ ...x, sales }))}
-          {percent('fld-salesGrowth', 'Sales: growth a year (%)', s.salesGrowth, (x, salesGrowth) => ({ ...x, salesGrowth }), '%')}
-        </>}
-          </div>
-          </>}
         </Group>)}
         {stepOf('words', <>
           <p class={`mt-2 ${HINT}`}>The report’s chapters in words, as they will print: who runs the business, what it makes, who buys, how it works, what could go wrong. Read each, add what only you know, and confirm it. A chapter not yet confirmed prints a line saying so.</p>
@@ -820,7 +684,7 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
           <Result s={s} p={p} cv={cv} update={update} use={use} useWay={useWay} useRepay={useRepay} useFix={useFix} toField={toField} toCollateral={toCollateral}
             state={ok ? 'done' : checked ? 'lapsed' : 'open'} top={wide ? undefined : answerEl} assumed={assumptionsOf(s).map((a) => {
               const to = ASSUMED_BOX[a.id];
-              return { ...a, to, go: to && simple && !IN_SIMPLE.has(to) ? toExpert(to) : undefined };
+              return { ...a, to, go: to && !pro && proOnly(s, to) ? toPro(to) : undefined };
             })}>
           <Download s={s} p={p} ok={ok} lapsed={!!checked && !ok} onConfirm={confirm} onLevel={(level) => setS((x) => ({ ...x, level }))}
             sample={<Sample paper={paper} pages={pages} open={open} onOpen={openPaper} />} />
@@ -1341,12 +1205,12 @@ function Shape({ r, top }: { r: RepayRow; top: number }) {
 
 /** The report's first page (D-UX-216): its own facts among the questions, before the check, so none is left unseen. They
  * change no figure, so a change to one does not ask for the check again (`checkKey`). */
-function Facts({ s, update }: { s: ReportState; update: Update }) {
+function Facts({ s, update, pro }: { s: ReportState; update: Update; pro: boolean }) {
   const f = s.doc, set = (patch: Partial<ReportFacts>) => update((x) => ({ ...x, doc: { ...x.doc, ...patch } }));
   // In the worked example, under each fact it filled: where it comes from in the borrower's papers (EXAMPLE1).
   const ex = useExampleOn();
-  const field = (id: keyof ReportFacts, label: string, hint?: string) => {
-    const box = <TextField id={`fld-rep-${id}`} autoComplete={autofill(id)} label={label} hint={hint} value={f[id]} said={boxSaid(f[id])} invalid={!!boxSaid(f[id])} onCommit={(t) => set({ [id]: t })} />;
+  const field = (id: keyof ReportFacts, label: string, hint?: string, cls?: string) => {
+    const box = <TextField class={cls} id={`fld-rep-${id}`} autoComplete={autofill(id)} label={label} hint={hint} value={f[id]} said={boxSaid(f[id])} invalid={!!boxSaid(f[id])} onCommit={(t) => set({ [id]: t })} />;
     return ex?.hints[`fld-rep-${id}`] ? <div>{box}<ExampleHint id={`fld-rep-${id}`} /></div> : box;
   };
   return <Group id="facts">
@@ -1354,8 +1218,9 @@ function Facts({ s, update }: { s: ReportState; update: Update }) {
       {field('name', 'Business’s name')}
       {field('activity', 'What the business does', 'Like “Manufacture of corrugated boxes”.')}
       {field('address', 'Business’s address')}
-      {field('lender', 'Lender', SHARED.lender)}
-      {field('preparedBy', 'Prepared by', SHARED.preparedBy)}
+      {/* Named on the cover only when given: Professional's, as nothing stands in for them (MODE3). */}
+      {pro && field('lender', 'Lender', SHARED.lender, 'pro-slot')}
+      {pro && field('preparedBy', 'Prepared by', SHARED.preparedBy, 'pro-slot')}
     </div>
   </Group>;
 }
@@ -1461,25 +1326,5 @@ function PeriodStrip({ parts: q, checks }: { parts: NonNullable<ReturnType<typeo
       <span class="inline-flex items-center gap-1.5"><span class="inline-block h-3 w-0.5 bg-marigold" />The longest lenders commonly allow</span>
     </p>
     {checks.map((c) => <p key={c.text} class={`mt-1 ${c.within ? 'text-ink-muted' : 'text-bad'}`}>{c.within ? '' : '✗ '}{c.text}</p>)}
-  </figure>;
-}
-
-/** The report at a glance, on its first screen (UX1c-report), as the CMA's picture draws its forms: what goes in (the three
- * things the questions ask) and the report it makes, its sections in order as the paper prints them. No figure. */
-function ReportPicture() {
-  const P = W.picture;
-  return <figure data-testid="rep-picture" class="m-0">
-    <ol class="grid grid-cols-3 gap-1.5">{P.in.map((n) => <li key={n} class="flex min-h-16 items-end rounded-control bg-ink p-2 text-sm font-semibold text-canvas">{n}</li>)}</ol>
-    <div aria-hidden="true" class="mx-auto my-2 h-5 w-px bg-line" />
-    <div class="rounded-card border border-line bg-surface p-4 shadow-sm">
-      <p class="font-heading text-base font-semibold text-ink">{W.title}</p>
-      <ol class="mt-2 divide-y divide-line">{P.out.map(([n, look], i) => <li key={n} class="flex items-center gap-3 py-1.5">
-        <span class="w-5 text-xs tabular-nums text-ink-muted">{i + 1}</span>
-        <span class="flex-1 text-sm text-ink">{n}</span>
-        <span aria-hidden="true" class="flex h-3 w-16 items-end gap-0.5">{look === 'bars' ? [5, 7, 9, 11, 12].map((h) => <span key={h} class="w-full rounded-sm bg-ink/25" style={{ height: `${h * 8}%` }} />)
-          : look === 'table' ? <span class="h-full w-full rounded-sm border border-ink/25 bg-[repeating-linear-gradient(0deg,transparent_0_3px,rgb(0_0_0/0.08)_3px_4px)]" />
-          : <span class="h-1 w-full self-center rounded-full bg-ink/12" />}</span>
-      </li>)}</ol>
-    </div>
   </figure>;
 }

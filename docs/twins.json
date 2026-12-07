@@ -995,9 +995,9 @@
           "where": "project report: the holiday and the repayment read back in the answers so far (UX1b)"
         },
         {
-          "file": "site/src/report/walk.ts",
+          "file": "site/src/report/extras.ts",
           "kind": "copy",
-          "where": "project report Simple: the holiday asked one question a screen, left empty it runs until the first sales (holidayAssumed), UX1c-report"
+          "where": "project report: the holiday and how its interest is met among the boxes that show only in Professional (MODE3)"
         }
       ],
       "skip": [
@@ -1084,7 +1084,7 @@
     {
       "id": "modes",
       "name": "Simple and Expert",
-      "what": "Two ways in that differ in how they ask; one walk for both (MODE1): Professional adds its fields to each question; the pill in one place on every screen.",
+      "what": "Two views of one set of answers (MODE3, ledger UX-24): Professional is the whole form in heads, every assumable box filled with the engine’s value until typed over; Simple shows only the boxes no one can assume, and one line a head counts the rest. The pill never changes an answer, a figure or the reader’s place. On the DSCR, the estimate and the CMA still one walk for both (MODE1) until MODE4.",
       "raised": [
         "D-3 12",
         "D-9 7",
@@ -1096,7 +1096,12 @@
         "'expert'",
         "'simple'",
         "\\btoPro\\b",
-        "\\bModeSwitch\\b"
+        "\\bModeSwitch\\b",
+        "\\bMoreLine\\b",
+        "\\bProSlot\\b",
+        "\\buseProWay\\b",
+        "\\bextrasOf\\b",
+        "\\bPRO_TAG\\b"
       ],
       "places": [
         {
@@ -1133,12 +1138,12 @@
         {
           "file": "site/src/report/Report.tsx",
           "kind": "shared",
-          "where": "project report: the first screen, the switch (shared) and both modes"
+          "where": "project report: one form in heads for both views, the switch (shared) at the top, each head’s line of what Professional adds (MoreLine), the Professional boxes as real boxes (MODE3)"
         },
         {
           "file": "site/src/report/model.ts",
           "kind": "copy",
-          "where": "project report: the model"
+          "where": "project report: the model, one shape of answers whichever view is on (canon), the assumed values the Professional boxes show (ASSUMED_IN)"
         },
         {
           "file": "site/src/report/check.ts",
@@ -1171,11 +1176,6 @@
           "where": "CMA: the words of the two ways in (CMA2)"
         },
         {
-          "file": "site/src/report/answers.ts",
-          "kind": "shared",
-          "where": "project report: the answers so far show the rows of the mode in hand (UX1b)"
-        },
-        {
           "file": "site/src/worked/Ask.tsx",
           "kind": "shared",
           "where": "every Simple question: the switch under the top line"
@@ -1194,6 +1194,21 @@
           "file": "site/src/worked/ProFields.tsx",
           "kind": "shared",
           "where": "every question in Professional: its extra fields under Next, in the accent, filled with the tool's assumptions (MODE1, ledger UX-20.4); the way kept on the device"
+        },
+        {
+          "file": "site/src/worked/Assumed.tsx",
+          "kind": "part",
+          "where": "the part: a Professional box’s note (Assumed, or Yours with Put it back), a head’s one line of what Professional adds, and the toggle that keeps the reader’s place (MODE3, ledger UX-24)"
+        },
+        {
+          "file": "site/src/report/extras.ts",
+          "kind": "copy",
+          "where": "project report: the list of boxes that show only in Professional, by head, assumed or optional, and which the reader typed (MODE3)"
+        },
+        {
+          "file": "site/src/fields.tsx",
+          "kind": "shared",
+          "where": "every box: the Professional accent, the Assumed and Yours tags and Put it back on a box filled with the engine’s value (`pro`, MODE3)"
         }
       ],
       "skip": [
@@ -1257,7 +1272,7 @@
         {
           "file": "site/src/report/Report.tsx",
           "kind": "shared",
-          "where": "project report: its place, the switch on the walk, to Simple from the builder"
+          "where": "project report: its place, beside the switch at the top of the form"
         },
         {
           "file": "site/src/estimate/Worked.tsx",
@@ -2642,7 +2657,9 @@
         "<StepsLeft\\b",
         "function StepsLeft\\b",
         "<Taking\\b",
-        "function Taking\\b"
+        "function Taking\\b",
+        "<Rail\\b",
+        "function Rail\\b"
       ],
       "places": [
         {
@@ -2658,7 +2675,7 @@
         {
           "file": "site/src/worked/Steps.tsx",
           "kind": "part",
-          "where": "the part: named steps"
+          "where": "the part: named steps, under the shared rail (Rail)"
         },
         {
           "file": "site/src/worked/Ask.tsx",
@@ -2685,7 +2702,12 @@
         {
           "file": "site/src/report/Report.tsx",
           "kind": "shared",
-          "where": "project report: Simple one question a screen on the still screen (UX1c-report), the Companion beside; the builder's steps-left line over the step (StepsLeft, UX1b), Back and Next in the bar"
+          "where": "project report: the rail of six heads over the form (Rail, MODE3), each with its questions left, Back and Next in the bar, the Companion beside"
+        },
+        {
+          "file": "site/src/worked/Rail.tsx",
+          "kind": "part",
+          "where": "the part: the rail of heads above a form, each tappable, the one in hand marked, a tick when done and a count of what is left (MODE3, ledger UX-24.2)"
         }
       ],
       "skip": [
@@ -2858,11 +2880,6 @@
           "file": "site/src/cma/front-words.ts",
           "kind": "copy",
           "where": "CMA Simple: “Reads as” under each question’s box, the Ask’s words (CMA2)"
-        },
-        {
-          "file": "site/src/report/words.ts",
-          "kind": "copy",
-          "where": "project report Simple: “Reads as” under each question’s box, the Ask’s words (UX1c-report)"
         }
       ]
     },

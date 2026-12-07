@@ -50,7 +50,7 @@ export function useDraft(value: string, onCommit: (text: string) => void, tidy?:
 const AUTOFILL: Record<string, string> = { borrower: 'name', owner: 'name', name: 'organization', address: 'street-address', property: 'street-address' };
 export const autofill = (fact: string) => AUTOFILL[fact];
 
-interface TextProps {
+export interface TextProps {
   id: string;
   label: ComponentChildren;
   value: string;
@@ -73,8 +73,14 @@ interface TextProps {
   byDefault?: string;
   /** The state keeps a blank for the default: the box shows the default while blank, and the default typed back is a blank. */
   keepBlank?: boolean;
+  /** A Professional box (MODE3, ledger UX-24.4): filled with what is assumed and tagged "Assumed" in the marigold accent
+   * until the reader types over it; then "Yours", with "Put it back". With no `byDefault` the assumption has no one figure
+   * to show (the scheme's rate, the months to the first sales not yet known): the hint says it, and any text is the reader's. */
+  pro?: boolean;
   class?: string;
 }
+/** The words of a Professional box, one set for every tool. */
+export const PRO_TAG = { assumed: 'Assumed', mine: 'Yours', back: 'Put it back', ours: 'Ours' };
 
 
 /**
@@ -87,27 +93,32 @@ export function TextField(p: TextProps) {
   const commit = (t: string) => p.onCommit(fixed !== undefined && (sameValue(t, fixed) || (p.keepBlank && !t.trim())) ? (p.keepBlank ? '' : fixed) : t);
   const d = useDraft(shown, commit, p.tidy);
   const changed = fixed !== undefined && !sameValue(shown, fixed);
+  const mine = !!p.pro && (fixed !== undefined ? changed : !!p.value.trim());
   // A box of words refuses an ID number (IDS1, D-BIZ-39 point 7): said under it, marked wrong, and no paper prints it.
   // A box for a figure or a month is left alone: a text that is only a number is an amount.
   const words = !p.unit && p.type !== 'month' && p.inputMode !== 'decimal' && p.inputMode !== 'numeric';
   const id = words && idIn(p.value) ? ID_SAID : undefined, said = id ?? p.said;
   // A read-back saying the text was not understood marks the field wrong too, for screen readers and the error count (UD1).
   const bad = p.invalid || !!id || /^Not understood/.test(said ?? '');
-  const tag = changed ? 'changed' : fixed !== undefined ? 'assumed' : '';
+  const tag = p.pro ? (mine ? PRO_TAG.mine : PRO_TAG.assumed) : changed ? 'changed' : fixed !== undefined ? 'assumed' : '';
   const pre = p.unit === '₹', after = [pre ? '' : p.unit, tag].filter(Boolean).join(' · ');
   const pad = `${pre ? 'pl-11' : 'pl-3'} ${!after ? 'pr-3' : after.length < 4 ? 'pr-10' : after.length < 10 ? 'pr-24' : 'pr-36'}`;
-  const slot = said ? 'said' : changed ? 'default' : p.hint ? 'hint' : '', UNIT = 'pointer-events-none absolute inset-y-0 flex items-center text-ink-muted';
-  return <div class={`grid grid-rows-subgrid row-span-3 content-start gap-0 ${p.class ?? ''}`}>
+  const slot = said ? 'said' : changed || mine ? 'default' : p.hint ? 'hint' : '', UNIT = 'pointer-events-none absolute inset-y-0 flex items-center text-ink-muted';
+  // Put it back: the reader's own figure gives way to what is assumed again.
+  const putBack = <button type="button" data-testid={`${p.id}-reset`} class="text-link underline underline-offset-4" onClick={() => p.onCommit(p.keepBlank || fixed === undefined ? '' : fixed)}>{PRO_TAG.back}<span class="sr-only">: {typeof p.label === 'string' ? p.label : ''}</span></button>;
+  return <div data-pro={p.pro ? (mine ? 'mine' : 'assumed') : undefined} class={`grid grid-rows-subgrid row-span-3 content-start gap-0 ${p.pro ? 'pro-slot' : ''} ${p.class ?? ''}`}>
     <label for={p.id} class={`${LABEL} self-end`}>{p.label}</label>
     <div class="relative mt-1">
       {pre && <span id={`${p.id}-pre`} class={`${UNIT} left-3`}>₹</span>}
       {after && <span id={`${p.id}-unit`} class={`${UNIT} right-3 text-sm`}>{after}</span>}
       <input id={p.id} type={p.type ?? 'text'} inputMode={keypad(p.unit, p.inputMode)} autocomplete={p.autoComplete ?? 'off'} spellcheck={false} enterkeyhint="done"
         placeholder={p.placeholder} aria-invalid={bad || undefined} aria-describedby={[pre && `${p.id}-pre`, after && `${p.id}-unit`, slot && `${p.id}-${slot}`].filter(Boolean).join(' ') || undefined}
-        data-changed={changed ? 'own' : undefined} {...d} class={`${INPUT.replace('px-3', pad)} ${bad ? BAD : BORDER} ${changed ? 'bg-warn-tint' : ''}`} />
+        data-changed={changed ? 'own' : undefined} {...d} class={`${INPUT.replace('px-3', pad)} ${bad ? BAD : BORDER} ${p.pro ? (mine ? '' : 'pro-assumed') : changed ? 'bg-warn-tint' : ''}`} />
     </div>
     {/* The read-back, or the error beside its field in the error colour (GOV.UK Error message), tied to the field for a screen reader. */}
-    {said ? <p id={`${p.id}-said`} data-testid={`${p.id}-said`} aria-live="polite" class={`mt-1 text-sm break-words ${bad ? 'text-bad' : 'text-ink-muted'}`}>{yearsIn(said)}</p>
+    {said ? <p id={`${p.id}-said`} data-testid={`${p.id}-said`} aria-live="polite" class={`mt-1 text-sm break-words ${bad ? 'text-bad' : 'text-ink-muted'}`}>{yearsIn(said)}{mine && !bad && <>{' '}{putBack}</>}</p>
+      : mine ? <p id={`${p.id}-default`} data-testid={`${p.id}-default`} class={HINT}>{fixed !== undefined && <>{PRO_TAG.ours}: {fixed}{p.unit && p.unit !== '₹' ? ` ${p.unit}` : ''}.{' '}</>}
+        {putBack}</p>
       : changed ? <p id={`${p.id}-default`} data-testid={`${p.id}-default`} class={HINT}>Default {fixed}{p.unit && p.unit !== '₹' ? ` ${p.unit}` : ''}.{' '}
         <button type="button" data-testid={`${p.id}-reset`} class="text-link underline underline-offset-4" onClick={() => commit(fixed!)}>Reset<span class="sr-only"> {typeof p.label === 'string' ? p.label : ''} to the default</span></button></p>
       : p.hint && <p id={`${p.id}-hint`} class={HINT}>{yearsIn(p.hint)}</p>}

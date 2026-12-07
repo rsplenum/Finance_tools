@@ -11,7 +11,7 @@ import { readFile } from 'node:fs/promises';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
-import { proDoor, stepped, throughDoor } from './stepped.mjs';
+import { proDoor, repPro, repReady, stepped } from './stepped.mjs';
 import './field.mjs';
 
 const AXE = await readFile(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
@@ -302,22 +302,25 @@ export const FIXED_AT = '2026-10-02T10:00:00+05:30';
 const caseRSimple = async (page) => {
   const now = new Date(FIXED_AT), sell = new Date(now.getFullYear(), now.getMonth() + 3, 1);
   for (const id of ['field=Partnership firm or LLP', 'field=Neither', 'field=Work it out for me']) await page.check(id);
-  for (const [id, value] of [['field=Building and civil works', '10 L'], ['field=Plant and machinery', '20 L'], ['field=Term loan you will ask for', '20 L'], ['field=Interest rate (% a year)', '10'], ['field=Repayment period after it (years)', '5'],
+  for (const [id, value] of [['field=Building and civil works', '10 L'], ['field=Plant and machinery', '20 L'], ['field=Term loan you will ask for', '20 L'], ['field=Interest rate (% a year)', '10'], ['field=Repayment period after the holiday (years)', '5'],
     ['#fld-product-0-name', 'Boxes'], ['#fld-product-0-units', '15,000'], ['#fld-product-0-price', '100'],
     ['field=When will you start selling?', `${sell.getFullYear()}-${String(sell.getMonth() + 1).padStart(2, '0')}`], ['field=Materials and other variable costs (% of sales)', '65'], ['field=Fixed costs a month', '1 L']])
     await leave(page, id, value);
 };
-// Fictional case R (tests/plan.test.ts, scripts/site-check.mjs) in expert mode, every fact but the repayment unless `repayment`.
-const caseR = async (page, repayment = true) => {
+// Fictional case R (tests/plan.test.ts, scripts/site-check.mjs) in Professional, every fact but the repayment period unless `whole`.
+// One box a fact since MODE3 (ledger UX-24): 60 monthly instalments are 5 years, sales from the month the loan is drawn
+// (April 2026), fixed costs of 18 lakh a year 1.5 lakh a month; what backs the loan and the limit's way are asked both ways.
+const caseR = async (page, whole = true) => {
   await page.check('field=Partnership firm or LLP');
-  // The switch at the top of the step (UX-2.1).
-  await page.getByTestId('mode-expert').click();
+  // The pill at the top of the form (UX-2.1, UX-24.5): it shows Professional's boxes and changes nothing else.
+  await repPro(page);
   await page.check('field=Sales I type, with their growth');
+  for (const id of ['field=Neither', 'field=I will type my own', 'field=Equal principal every month']) await page.check(id);
   for (const [id, value] of [['field=Building and civil works', '10 L'], ['field=Plant and machinery', '20 L'], ['field=Furniture and fixtures', '2 L'], ['field=Preliminary and pre-operative expenses', '1 L'],
-    ['field=Term loan you will ask for', '25 L'], ['field=Interest rate (% a year)', '10'], ['field=Month the loan is first drawn', '2026-04'], ['#fld-tl-moratorium', '0'], ['field=Number of instalments', '60'], ['field=Months from the loan to the first sales (0 if at once)', '0'],
-    ['field=Sales in a full first year', '1.2 Cr'], ['field=Sales: growth a year (%)', '10'], ['field=Materials and other variable costs (% of sales)', '65'], ['field=Fixed costs in a full first year', '18 L'], ['field=Fixed costs: growth a year (%)', '5'], ['field=Working-capital limit you will ask for', '5 L'], ['field=Its interest rate (% a year)', '11']])
+    ['field=Term loan you will ask for', '25 L'], ['field=Interest rate (% a year)', '10'], ['field=Month the loan is first drawn', '2026-04'], ['#fld-tl-moratorium', '0'], ['field=When will you start selling?', '2026-04'],
+    ['field=Sales in a full first year', '1.2 Cr'], ['field=Sales: growth a year (%)', '10'], ['field=Materials and other variable costs (% of sales)', '65'], ['field=Fixed costs a month', '1.5 L'], ['field=Fixed costs: growth a year (%)', '5'], ['field=Working-capital limit you will ask for', '5 L'], ['field=Its interest rate (% a year)', '11']])
     await leave(page, id, value);
-  if (repayment) await page.check('field=Equal principal every month');
+  if (whole) await leave(page, 'field=Repayment period after the holiday (years)', '5');
 };
 
 /**
@@ -498,13 +501,13 @@ export const STATES = {
       await leave(page, 'field=GST rate (%)', '18');
     },
   },
-  // The project report on fictional case R (UX1), on the default path and in expert mode (REP3).
+  // The project report on fictional case R (UX1), in Simple and in Professional (REP3; one form, two views, MODE3).
   '/project-report/': {
     empty: async () => {},
     partly: async (page) => { await page.check('field=Partnership firm or LLP'); await leave(page, 'field=Building and civil works', '10 L'); },
     provisional: async (page) => caseR(page, false),
     error: async (page) => { await page.check('field=Partnership firm or LLP'); await leave(page, 'field=Term loan you will ask for', 'seventy'); },
-    // The answer on the default path, simple mode (D-UX-112); the rest in expert mode.
+    // The answer in Simple (D-UX-112); the rest in Professional.
     result: async (page) => caseRSimple(page),
     expert: async (page) => caseR(page),
     // Case R with its sales cut to 70 lakh (tests/viable.test.ts): it misses a lender's levels (DESIGN-LESSONS 11, UX5c).
@@ -555,14 +558,15 @@ export async function lostFocus(page, state) {
 export const SITE_STATES = ['error', 'plan', 'download'];
 
 /** Opens a page as the site check does, at a width and in a scheme. */
-export async function openAt(browser, url, { width = 'phone', scheme = 'light', reducedMotion = 'no-preference', door } = {}) {
+export async function openAt(browser, url, { width = 'phone', scheme = 'light', reducedMotion = 'no-preference' } = {}) {
   const ctx = await browser.newContext({ viewport: WIDTHS[width] ?? width, colorScheme: scheme, reducedMotion });
   const page = await ctx.newPage();
   await page.clock.setFixedTime(new Date(FIXED_AT));
   await page.goto(url, { waitUntil: 'networkidle' });
   // An island behind a closed line wakes when it is opened (client:visible, the typed quotation, UXR7).
   await page.waitForFunction(() => ![...document.querySelectorAll('astro-island[ssr]')].some((i) => !i.closest('details:not([open])')), null, { timeout: 10000 }).catch(() => {});
-  if (/^\/project-report\/$/.test(new URL(url).pathname) && !door) await throughDoor(page);
+  // The report opens on its form, Simple's boxes shown (MODE3, ledger UX-24.1): no first screen to pass.
+  if (/^\/project-report\/$/.test(new URL(url).pathname)) await repReady(page);
   return { ctx, page: /^\/(project-report|dscr)\//.test(new URL(url).pathname) ? stepped(page) : page };
 }
 
