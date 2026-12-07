@@ -17,6 +17,21 @@ const S: Facts = { ...blank(), rate: '12', tenure: '24', holiday: '0', every: '1
 const ok = (f: Facts): Answer => { const a = answerOf(f); if ('needs' in a) throw new Error(`needs ${a.needs}`); expect(a.blocked).toEqual([]); return a; };
 const emis = (a: Answer) => a.s.tiers!.map((t) => t.instalment);
 
+describe('the loan left empty names what is wrong (UX-25.6, Rahul’s video of 07-12-2026)', () => {
+  it('tiers that miss the instalments after the holiday are told so, not asked the loan amount', () => {
+    // 360 months with a 36-month holiday leaves 324 monthly instalments; the tiers typed 120 + 240 = 360.
+    const f: Facts = { ...S, tenure: '360', holiday: '36', holidayInterest: 'paid', tiers: [{ count: '120', amount: '', surplus: '1,00,000' }, { count: '240', amount: '', surplus: '50,000' }] };
+    const a = answerOf(f);
+    expect('needs' in a && a.needs).toEqual(['tierCount']);
+    // 120 + 204 = 324: the largest loan is worked.
+    expect(ok({ ...f, tiers: [f.tiers[0], { ...f.tiers[1], count: '204' }] }).largest).toBeGreaterThan(0);
+  });
+  it('a surplus wanting keeps the loan’s words', () => {
+    const a = answerOf({ ...S, tiers: [S.tiers[0], { ...S.tiers[1], surplus: '' }] });
+    expect('needs' in a && a.needs).toContain('amount');
+  });
+});
+
 describe('the tiers and the loan follow each other (UX-21.4, 21.5)', () => {
   it('the most the surplus repays, beside any loan', () => {
     expect(mostOf(S)!.amount).toBe(312316);
