@@ -1,5 +1,5 @@
 /**
- * The builder's steps for a script (BUILD1, D-UX-340): the project report (its six heads, MODE3), and the DSCR's Professional mode (NEW1e), keep
+ * The builder's steps for a script (BUILD1, D-UX-340): the project report (its six heads, MODE3), and the DSCR (its five heads, MODE4), keep
  * every step on the page and show one, so a script that fills a field or presses a button first goes to the step that holds it. `stepped(page)` wraps a Playwright
  * page so each act does that by itself; the site check, the design checks and the load measure all drive the page through it.
  */
@@ -15,6 +15,8 @@ async function stepTo(page, loc) {
     const tab = el.closest('[data-step-panel]');
     if (tab) return tab.hidden ? `step-${tab.dataset.stepPanel}` : null;
     const st = el.closest('[data-step]');
+    // The DSCR's five heads (MODE4, site/src/dscr/heads.ts): the rail's button for the head that holds the box.
+    if (st && st.hidden && document.querySelector(`[data-testid="dscr-head-${st.dataset.step}"]`)) return `dscr-head-${st.dataset.step}`;
     if (st) return st.hidden ? `rep:${st.dataset.step}` : null;
     return el.closest('[hidden]') && document.querySelector('[data-builder]') ? 'rep:business' : null;
   });

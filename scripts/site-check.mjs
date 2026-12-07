@@ -505,97 +505,91 @@ const openFold = async (page, id) => {
   const d = page.locator(`details#${id}`);
   if (await d.count() && !(await d.evaluate((x) => x.open))) await d.locator(':scope > summary').click();
 };
-/** The DSCR (NEW1b) opens empty on what DSCR is and Start (EMPTY1); Professional opens the report on its empty form. */
+/** The DSCR is one form in five heads from the first paint (MODE4, site/src/dscr/heads.ts): no first screen and no
+ * one-question walk to pass. Simple and Professional are two views of the same answers, the pill above the form. */
 const toReport = async (page) => {
-  await page.locator('[data-testid="intro"], [data-testid="report"]').first().waitFor();
-  if (await page.getByTestId('intro').count()) await proDoor(page);
   await page.getByTestId('report').waitFor();
 };
-/** Its detailed checks start from Professional mode's form emptied (the stated assumptions kept, as the old page opened),
- * with the working and the paper open to read. Professional mode is the switch on top of the report (NEW1c). */
+/** Its detailed checks start from Professional's view of the empty form (the stated assumptions in their boxes), with the
+ * working open to read as it comes. */
 const fromBlank = async (page) => {
   await toReport(page);
   await page.getByTestId('mode-pro').click();
-  // The working and the paper wait for the figures (FLOW2, ledger UX-9.4): each is opened, once, as it comes.
+  // The working waits for the figures (FLOW2, ledger UX-9.4): it is opened, once, as it comes.
   await page.evaluate(() => {
-    const open = () => { for (const id of ['working', 'paper']) { const d = document.getElementById(id); if (d?.tagName === 'DETAILS' && !d.open && !d.dataset.opened) { d.dataset.opened = '1'; d.querySelector(':scope > summary')?.click(); } } };
+    const open = () => { for (const id of ['working']) { const d = document.getElementById(id); if (d?.tagName === 'DETAILS' && !d.open && !d.dataset.opened) { d.dataset.opened = '1'; d.querySelector(':scope > summary')?.click(); } } };
     open(); new MutationObserver(open).observe(document.body, { childList: true, subtree: true });
   });
-  if (await page.getByTestId('dscr-clear').count()) await page.getByTestId('dscr-clear').click();
 };
 /** The audited year's lines as the books card asks them (site/src/dscr/worked.ts SIZING_KEYS). */
 const BOOK_KEYS = ['pbt', 'tax', 'depreciation', 'interestTL', 'interestOther', 'principalTL'];
-/** One answer on its own screen: a choice is answered by its tap; a figure is typed and Next (Done) tapped; '' is None. */
+/** The questions asked on a card of their own, saved by the card's button (MODE4). */
+const CARDS = ['emis', 'years', 'repayment', 'sizing', 'books', 'ahead'];
+/** One answer in its box on the form (MODE4), the head that holds it opened first (scripts/stepped.mjs): a choice is
+ * picked; a card's fields are filled and the card saved; a figure is typed and left; '' is None where None is offered. */
 const answer = async (page, id, value) => {
-  await page.locator(`[data-testid="ask"][data-step="${id}"]`).waitFor();
-  if (id === 'borrower') return page.getByTestId(`ask-choice-${value}`).click();
+  const save = () => page.getByTestId(`dscr-save-${id}`).click();
+  if (id === 'borrower') return page.check(`#fld-fd-borrower-${value}`);
   // The latest audited year (point 7): the first offered unless given.
-  if (id === 'fy') return (value ? page.getByTestId(`ask-choice-${value}`) : page.locator('[data-testid^="ask-choice-"]').first()).click();
+  if (id === 'fy') return (value ? page.locator(`#fld-fd-fy-${value}`) : page.locator('input[name="fld-fd-fy"]').first()).check();
   // The years with the holiday inside them (point 12): '5', or '5 6 paid' for a 6-month holiday whose interest is paid.
   if (id === 'years') {
     const [years, holiday = '0', interest] = value.split(' ');
     await page.getByTestId('years-in').fill(years);
     await page.getByTestId('repay-holiday').fill(holiday);
     if (interest) await page.getByTestId(`repay-interest-${interest}`).click();
-    return page.getByTestId('ask-next').click();
+    return save();
   }
-  // The new loan's start: drawn this month (filled in), the repayment picked.
+  // The new loan's start and how it is repaid: 'quarterly 2026-04' (drawn this month unless given; EMI unless given).
   if (id === 'repayment') {
-    await page.getByTestId(`repay-how-${value || 'emi'}`).click();
-    return page.getByTestId('ask-next').click();
+    const [how, drawn] = (value || 'emi').split(' ');
+    if (drawn) { const [y, m] = drawn.split('-'); await page.selectOption('#repay-drawn-y', y); await page.selectOption('#repay-drawn-m', m); }
+    await page.getByTestId(`repay-how-${how}`).click();
+    return save();
   }
   // The audited accounts (REV7): each year's six lines, '|' between lines and ';' between years, latest first.
   if (id === 'books') {
     for (const [i, year] of value.split(';').entries()) for (const [k, t] of year.split('|').entries()) await page.getByTestId(`size-${i}-${BOOK_KEYS[k]}`).fill(t.trim());
-    return page.getByTestId('ask-next').click();
+    return save();
   }
   // The year ahead (REV7): 'estimate 16.5 L' or 'growth 10'; growth 0 unless given.
   if (id === 'ahead') {
     const [by, ...rest] = (value || 'growth 0').split(' ');
     await page.getByTestId(`ahead-${by}`).click();
     await page.getByTestId(`ahead-${by}-in`).fill(rest.join(' '));
-    return page.getByTestId('ask-next').click();
+    return save();
   }
   // Sizing on the last three audited years (point 8): No unless given.
   if (id === 'sizing') {
     await page.getByTestId(`size-${value === 'yes' ? 'yes' : 'no'}`).click();
-    return page.getByTestId('ask-next').click();
+    return save();
   }
-  if (value === '' && await page.getByTestId('ask-none').count()) return page.getByTestId('ask-none').click();
-  await page.getByTestId('ask-field').fill(value);
-  await page.getByTestId('ask-next').click();
+  // The loans running now: None unless given.
+  if (id === 'emis' && !value) return page.locator('[data-fact="emis"] [data-testid="ask-none"]').click();
+  if (value === '' && await page.getByTestId(`dscr-none-${id}`).count()) return page.getByTestId(`dscr-none-${id}`).click();
+  await page.fill(`#fld-fd-${id}`, value);
+  await page.press(`#fld-fd-${id}`, 'Tab');
 };
-/** A fact in the report's sentence tapped, answered on its own screen, and back on the report. */
+/** A fact changed in its box on the form (MODE4: the report's sentence is no longer a way in; the box is). */
 const typeFact = async (page, id, value) => {
-  await toReport(page);
-  // A plain figure is typed on its own row (UX-15, D-UX-416); Enter takes it.
-  const row = page.locator(`[data-testid="rows"] input[data-fact="${id}"]`);
-  if (await row.count()) { await row.fill(value); await row.press('Enter'); await page.getByTestId('report').waitFor(); return; }
-  await page.locator(`[data-fact="${id}"]`).click();
-  // A fact changes in place under the reading or the facts line (PAPER1e, point 10); a figure typed, Done closes it.
-  const box = page.locator(`[data-testid="in-place"] #fact-${id}`);
-  if (await box.waitFor({ timeout: 3000 }).then(() => true, () => false)) {
-    await box.fill(value);
-    await page.getByTestId('in-place-done').click();
-    await page.getByTestId('in-place').waitFor({ state: 'detached' });
-  } else await answer(page, id, value);
+  await answer(page, id, value);
   await page.getByTestId('report').waitFor();
 };
-/** The eight questions from Start, in the order asked, each answered from `facts` (a fact not given is None). Returns the
- * steps seen and the most fields any one of them showed. */
+/** Every question on the form, head by head in the order shown, each answered from `facts` (a fact not given is None).
+ * A box an answer brings (the audited years' after the year) is answered in its turn. Returns the questions in the
+ * order met and the most fields any one of them showed (a card's are counted apart). */
 const answerAll = async (page, facts) => {
-  if (await page.getByTestId('start').count()) await page.getByTestId('start').click();
+  await toReport(page);
   const seen = [];
   let most = 0;
-  for (let i = 0; i < 14 && await page.locator('[data-testid="ask"]').count(); i++) {
-    const step = await page.getByTestId('ask').getAttribute('data-step');
-    seen.push(step);
-    // One field a question, but for the two asked on cards: the loans running, and the new loan's month, holiday and repayment.
-    if (!['emis', 'years', 'repayment', 'sizing', 'books', 'ahead'].includes(step)) most = Math.max(most, await asked(page, '[data-testid="ask"]'));
-    await answer(page, step, facts[step] ?? '');
-    await page.waitForFunction((s) => document.querySelector('[data-testid="ask"]')?.getAttribute('data-step') !== s, step);
+  for (let i = 0; i < 20; i++) {
+    const ids = await page.locator('[data-testid="report"] section[data-step] > [data-fact]').evaluateAll((es) => es.map((e) => e.dataset.fact));
+    const id = ids.find((x) => !seen.includes(x));
+    if (!id) break;
+    seen.push(id);
+    if (!CARDS.includes(id)) most = Math.max(most, await asked(page, `[data-testid="report"] section[data-step] > [data-fact="${id}"]`));
+    await answer(page, id, facts[id] ?? '');
   }
-  await page.getByTestId('report').waitFor();
   return { seen, most };
 };
 /**
