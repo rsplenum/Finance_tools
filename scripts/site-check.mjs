@@ -722,31 +722,32 @@ const tap = async (page, id) => {
 };
 
 /** Case A from the loan terms, typed the way a user would, with a None or one figure for every year where that is the answer. */
-async function enterCaseA(page) {
-  await page.check('#fld-source-plan');
-  await page.check('#fld-method-common');
-  await leave(page, '#fld-loanAmount', '12 L');
-  await leave(page, '#fld-ratePct', '12');
-  await leave(page, '#fld-disbursed', '2026-04');
-  await leave(page, '#fld-moratoriumMonths', '6');
-  await page.check('#fld-repayment-quarterly');
-  await leave(page, '#fld-tenure', '42');
-  // Case A comes as a CA's projection, a figure for each year, so those two lines are given each year.
+/** Case A typed the way a user would on the form (MODE4): the questions first, then in Professional the figures given a
+ * year at a time, as a CA's projection gives them, with a None or one figure for every year where that is the answer.
+ * A firm with no audited accounts yet; its tax given as 25% each year. */
+async function enterCaseA(page, { drawn = '2026-04', years = YEARS_A, pbdit = ['5,00,000', '7,50,000', '8,00,000', '8,00,000'], depreciation = ['150000', '1.3 L', '1,10,000', '1 L'] } = {}) {
+  if (await page.getByTestId('report').getAttribute('data-mode') !== 'pro') await page.getByTestId('mode-pro').click();
+  await answer(page, 'borrower', 'firm');
+  await answer(page, 'fy', 'new');
+  await answer(page, 'amount', '12 L');
+  await answer(page, 'rate', '12');
+  // 42 months with a 6-month holiday inside them, its interest paid; repaid quarterly.
+  await answer(page, 'years', '3.5 6 paid');
+  await answer(page, 'repayment', `quarterly ${drawn}`);
+  await answer(page, 'emis', '');
   await page.check('#fld-pbdit-years');
   await page.check('#fld-depreciation-years');
-  const pbdit = ['5,00,000', '7,50,000', '8,00,000', '8,00,000'], depreciation = ['150000', '1.3 L', '1,10,000', '1 L'];
-  for (const [i, fy] of YEARS_A.entries()) {
+  for (const [i, fy] of years.entries()) {
     await leave(page, `#fld-pbdit-${fy}`, pbdit[i]);
     await leave(page, `#fld-depreciation-${fy}`, depreciation[i]);
   }
   await page.check('#fld-nonCash-none');
+  // Working-capital interest the same each year: the business's interest box holds it.
   await page.check('#fld-interestOther-same');
-  await leave(page, '#fld-interestOther-2026-27', '50000');
-  await page.check('#fld-otherLoansInterest-none');
+  await leave(page, '#fld-fd-interest', '50000');
   await page.check('#fld-taxPct-same');
   await leave(page, '#fld-taxPct-2026-27', '25%');
 }
-
 async function layout(page, v, step) {
   // Colours are read at rest: a fade under way (a step coming in, 0.3 s, NEW1e) is not what a reader reads.
   await page.waitForFunction(() => !document.getAnimations().some((a) => a instanceof CSSTransition && a.playState === 'running'), null, { timeout: 3000 }).catch(() => {});
