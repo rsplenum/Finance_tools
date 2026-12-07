@@ -271,7 +271,7 @@ const answerAll = async (page, given, stop) => {
     // Sizing on the audited years: No unless given.
     else if (step === 'sizing') { await page.getByTestId('size-no').click(); await save(); }
     // The new loan's start on its card: by EMI from this month.
-    else if (step === 'repayment') { await page.getByTestId('repay-how-emi').click(); await save(); }
+    else if (step === 'repayment') { if (step === stop) return; await page.getByTestId('repay-how-emi').click(); await save(); }
     // The loans running, each on a card; None unless given.
     else if (step === 'emis' && v) {
       for (const [k, c] of v.entries()) { await page.getByTestId('loans-add').click(); await fillCard(page, k, c); }
