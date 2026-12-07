@@ -23,7 +23,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { launch } from './browser.mjs';
 import { serveDist } from './serve-dist.mjs';
-import { stepped, throughDoor } from './stepped.mjs';
+import { repReady, stepped } from './stepped.mjs';
 
 const OUT = process.env.WALK_OUT || join(tmpdir(), 'walk');
 const SEEDS = JSON.parse(await readFile(fileURLToPath(new URL('../tests/fixtures/drafts.json', import.meta.url)), 'utf8'));
@@ -97,7 +97,8 @@ for (const [name, s] of cases) for (const [w, h] of WIDTHS.filter(([x]) => !widt
   raw.on('console', (m) => { if (m.type() === 'error') say(`console error: ${m.text().slice(0, 160)}`); });
   try {
     await raw.goto(`${BASE}/project-report/`, { waitUntil: 'networkidle' });
-    await throughDoor(raw);
+    // The page opens on the form itself, the draft's answers in it (MODE3, ledger UX-24.1): no first screen to pass.
+    await repReady(raw);
     const page = stepped(raw);
     for (let k = 0; k < 8 && (await raw.locator('[data-builder]').getAttribute('data-at')) !== 'check'; k++) {
       const next = raw.getByTestId('rep-next');

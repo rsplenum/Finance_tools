@@ -317,7 +317,10 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
   const confirm = () => { setChecked(key); setSeen(true); focusNext('#download-h'); };
   const undo = () => { setS((x) => undoPlan(x, used)); setUsed([]); };
   // Clear all, with an undo until the next figure is typed (review finding 5), as on every tool (UXR5b, S16).
-  const c = useStart('rep', own, setOwn, () => BLANK, () => { setUsed([]); setChecked(undefined); setSeen(false); });
+  // A cleared form starts at its first head (ledger UX-24.1), and its Undo brings back the head the reader was on.
+  const clearedAt = useRef<StepId>();
+  const c0 = useStart('rep', own, setOwn, () => BLANK, () => { setUsed([]); setChecked(undefined); setSeen(false); clearedAt.current = step; flip('business'); });
+  const c = { ...c0, undo: () => { c0.undo(); if (clearedAt.current) flip(clearedAt.current); clearedAt.current = undefined; } };
   // The security cover's row links to the collateral field (review finding 4); property is chosen first.
   const toCollateral = (e: Event) => { e.preventDefault(); if (!withProperty(s)) update((x) => ({ ...x, security: 'property' })); afterDraw(() => reach('fld-collateral', (el) => { into.current(el); focusBox(el); })); };
   // A missing figure's link: to its box, in Professional when only it shows the box.

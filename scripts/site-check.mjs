@@ -30,7 +30,7 @@ import { questionsCheck } from './load-measure.mjs';
 import { forbiddenChecks } from './forbidden-checks.mjs';
 import './field.mjs';
 import { changedFiles, checkKey, endRun, fingerprints, keptPages, pagesReached, pagesToOpen, passesOf, splitPages, startRun } from './site-pages.mjs';
-import { proDoor, stepped, throughDoor } from './stepped.mjs';
+import { proDoor, repPro, repReady, repSimple, stepped } from './stepped.mjs';
 import { say } from './figures.mjs';
 import { checkBuiltAds } from './ads-check.mjs';
 
@@ -215,9 +215,12 @@ const DRAFTS = Object.fromEntries(Object.entries(SEEDS).map(([name, d]) => {
 }));
 
 /** Opens a page at 390 px. `stored` is a saved theme choice; `blockScripts` loads the page without its script files;
- * `draft` names a worked case in tests/fixtures/drafts.json, put back as the user's saved draft (every tool opens empty, EMPTY1). */
-async function open(path, { scheme = 'light', stored, blockScripts = false, at = FIXED_AT, events, userAgent, draft, door } = {}) {
-  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, colorScheme: scheme, userAgent });
+ * `draft` names a worked case in tests/fixtures/drafts.json, put back as the user's saved draft (every tool opens empty, EMPTY1);
+ * `device` is what the device already keeps (localStorage, key to value), put there once before the page first loads;
+ * `width` another window than the phone's. */
+async function open(path, { scheme = 'light', stored, blockScripts = false, at = FIXED_AT, events, userAgent, draft, device, width = 390 } = {}) {
+  const ctx = await browser.newContext({ viewport: { width, height: width > 800 ? 900 : 844 }, colorScheme: scheme, userAgent });
+  if (device) await ctx.addInitScript((kept) => { if (!sessionStorage.getItem('kept-before')) { for (const [k, val] of Object.entries(kept)) localStorage.setItem(k, val); sessionStorage.setItem('kept-before', '1'); } }, device);
   // Interaction data (UD1): `events` collects each batch the page sends, as the live Worker would get it.
   if (events) {
     await ctx.addInitScript(() => { window.__EVENTS__ = '/api/e'; });
@@ -245,8 +248,8 @@ async function open(path, { scheme = 'light', stored, blockScripts = false, at =
   if (!blockScripts) await page.waitForFunction(() => ![...document.querySelectorAll('astro-island[ssr]')].some((i) => !i.closest('details:not([open])')), null, { timeout: 10000 })
     .catch(() => v('an interactive part did not start'));
   const isDark = () => page.evaluate(() => document.documentElement.classList.contains('dark'));
-  // The report's first screen (UX-2.1) is passed as a reader would, unless the check is about it (`door`).
-  if (!blockScripts && !door && /^\/project-report\/(\?|$)/.test(path)) await throughDoor(page);
+  // The report opens on its form, one head in hand (MODE3, ledger UX-24.1): no first screen and no walk to pass.
+  if (!blockScripts && /^\/project-report\/(\?|$)/.test(path)) await repReady(page).catch(() => v('UX-24.1: the report did not open on its form'));
   return { page: /^\/(project-report|dscr)\//.test(path) ? stepped(page) : page, ctx, v, isDark };
 }
 
@@ -2121,7 +2124,11 @@ if (touched('/estimate/')) {
 // Its sales are typed in expert mode (R3, D-UX-49); the default path asks one line per product instead (D-UX-109).
 // The default path's fields, a choice counted once (the mode sits under More options; expert mode asks every figure).
 // Raised by Rahul (UX-8.3, 04-12-2026): what the report is for and what kind of business, two choices that decide the rest.
-const REP_DEFAULT = 24;
+// Lowered by MODE3 (ledger UX-24.3) from 24 to 21: Simple is the form's own short view. The 21: the business's name,
+// activity and address, who borrows, what the report is for, what kind of business; building, machinery; the scheme, the
+// loan, its rate, the repayment period, what backs the loan, the working-capital limit's way; a product's name, unit,
+// units and price; when the sales start, the variable costs, the fixed costs a month. A proprietor's drawings make 22.
+const REP_DEFAULT = 21;
 // Check and confirm (OR8, D-UX-208): the report's tables and downloads wait for it; a change since asks again, so a flow
 // confirms before it reads them (already confirmed, it goes on).
 // The rupees short are said once each, under their cause (D-UX-237, CHECK1).
@@ -2142,8 +2149,9 @@ const confirmReport = async (page, v, why) => {
 };
 // The project report's worked example (EXAMPLE1): Meera Foods, the page's own tested case (tests/report-example.test.ts,
 // tests/load-example.test.ts), opens on the check with its full paper; a figure changed on the cost step is never kept, the
-// paper made is marked on every page, and Clear puts the page and the draft back byte for byte from a draft; from empty it goes
-// to the first screen (UX-8.4, Rahul 04-12-2026: "it should take you back to the first screen"), the device untouched.
+// paper made is marked on every page, and Clear puts the page and the draft back byte for byte from a draft; from empty it
+// leaves the reader on the form at its first head, blank, the device untouched (MODE3, ledger UX-24.1: the report has no
+// first screen to go back to, which was UX-8.4's "it should take you back to the first screen").
 if (touched('/project-report/')) {
   const { ctx, page, v } = await open('/project-report/', { scheme: 'light', at: NOV });
   const state = () => page.evaluate(() => ({
@@ -2198,11 +2206,13 @@ if (touched('/project-report/')) {
     if (await focused() !== 'example-load') v(`${step}: focus is on ${await focused()} after Clear, not the link`);
     const after = await state();
     const home = from === 'empty';
-    if (home && !(await page.getByTestId('rep-door-simple').count())) v(`${step}: Clear did not go back to the first screen (UX-8.4)`);
-    for (const [k, what] of [['device', 'the device\'s draft'], ['tab', 'the tab'], ['text', 'the page'], ['fields', 'the fields']]) if ((!home || k === 'device') && after[k] !== before[k]) v(`${step}: Clear left ${what} changed`);
+    if (home && ((await page.locator('[data-builder]').getAttribute('data-at')) !== 'business' || !(await page.locator('[data-step="business"] #fld-rep-name').isVisible()) || await page.inputValue('#fld-rep-name') !== ''))
+      v(`${step}: Clear did not leave the reader on the form at the business head, blank (ledger UX-24.1, which takes UX-8.4's place: there is no first screen)`);
+    for (const [k, what] of [['device', 'the device\'s draft'], ['tab', 'the tab'], ['text', 'the page'], ['fields', 'the fields']]) if (after[k] !== before[k]) v(`${step}: Clear left ${what} changed`);
   };
   await round('empty');
-  await proDoor(page, 'rep-door-pro');
+  // Then in Professional, by the pill (ledger UX-24.5): the draft, the example and Clear hold the same with its boxes shown.
+  await repPro(page);
   // A draft of the user's own (the business's name typed, then on to the cost), kept on the device and put back on reload.
   await leave(page, '#fld-rep-name', 'My Unit');
   await repTo(page, 'cost');
@@ -2215,44 +2225,53 @@ if (touched('/project-report/')) {
 }
 
 if (touched('/project-report/')) {
-  const { ctx, page, v } = await open('/project-report/?paper=open', { scheme: 'light', door: true });
-  // UX-2.1: the report opens on its first screen, Simple or Professional before any question, as the other tools do.
-  if (!(await page.getByTestId('rep-door-simple').count()) || !(await page.getByTestId('rep-door-pro').count())) v('UX-2.1: the report does not open on Simple or Professional');
-  if (await page.locator('[data-builder] input').count()) v('UX-2.1: the first screen already asks questions');
-  // UX1c-report: the first screen leads with the question, as the others; Simple asks one question a screen on the still
-  // screen (the answers under the card), with the page head gone while asking, as the DSCR, the estimate and the CMA ask.
-  if (!/repay/i.test(await page.locator('h1').first().textContent())) v('UX1c-report: the first screen does not lead with its question');
-  await page.getByTestId('rep-door-simple').click();
-  if (!(await page.getByTestId('ask').count()) || await page.locator('[data-builder]').count()) v('UX1c-report: Simple does not ask one question a screen');
-  if (await page.locator('[data-tool-head]').isVisible().catch(() => false)) v('UX1c-report: the page head stays while Simple asks');
-  await page.goto(page.url());
-  await throughDoor(page);
-  // SIM0 (ledger PR-6, point 4): the bar mounts only after Simple's one-question screens, and the pinned score stands on
-  // its measured height; read once on entering, the height stayed unset and the score sat under the bar.
+  const { ctx, page, v } = await open('/project-report/?paper=open', { scheme: 'light' });
+  // MODE3 (ledger UX-24.1, Rahul 07-12-2026: "one mode the professional mode with all the fields divided in to five or so
+  // heads"; it takes the place of UX-2.1's first screen and UX1c-report's one question a screen): the report opens on the
+  // form itself, in Simple, on its first head, under the page's own head; no card to pick a way and no walk of questions.
+  if (await page.locator('[data-testid^="rep-door"], [data-testid="ask"]').count()) v('UX-24.1: the report still opens on a first screen or a one-question walk');
+  if (!(await page.locator('[data-builder] [data-step="business"] input:visible').count())) v('UX-24.1: the report does not open on its form, the business head\'s boxes on the screen');
+  if ((await page.locator('[data-builder]').getAttribute('data-at')) !== 'business') v('UX-24.1: the report does not open on its first head, the business');
+  if (!(await page.locator('[data-tool-head]').isVisible().catch(() => false)) || !/project report/i.test(await page.locator('h1').first().textContent())) v('UX-24.1: the page head, with its name, does not show over the form');
+  // UX-24.2 ("journey breadcrumbs indicator above like we had, just better"): the six heads on a rail above the form, in
+  // their order, each a button, the one in hand marked.
+  {
+    const heads = await page.locator('nav[data-steps] button[data-testid^="rep-head-"]').evaluateAll((es) => es.map((e) => `${e.dataset.testid.slice(9)}${e.getAttribute('aria-current') === 'step' ? '*' : ''}`).join());
+    if (heads !== 'business*,cost,loan,sales,words,check') v(`UX-24.2: the rail of heads reads ${heads || 'nothing'}, want the six with the business in hand`);
+    if (await page.evaluate(() => { const r = document.querySelector('nav[data-steps]'), f = document.querySelector('[data-step]:not([hidden])'); return !r || !f || !(r.compareDocumentPosition(f) & Node.DOCUMENT_POSITION_FOLLOWING); })) v('UX-24.2: the rail does not stand above the form');
+  }
+  // SIM0 (ledger PR-6, point 4): the pinned score stands on the answer bar's measured height, from the first paint now
+  // that the bar is there from the first paint (read once too early, the height stayed unset and the score sat under the bar).
   {
     const h = await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => {
       const b = document.querySelector('[data-builder-bar]');
       done(b ? [getComputedStyle(document.documentElement).getPropertyValue('--builder-bar-h').trim(), `${b.offsetHeight}px`] : null);
     })));
-    if (!h || h[0] !== h[1]) v(`SIM0: after Simple's questions the pinned score does not stand on the answer bar's height: ${JSON.stringify(h)}`);
+    if (!h || h[0] !== h[1]) v(`SIM0: as the report opens the pinned score does not stand on the answer bar's height: ${JSON.stringify(h)}`);
   }
   if ((await page.getByTestId('mode-simple').getAttribute('aria-pressed')) !== 'true') v('the project report opens in Professional');
+  // UX-24.3: Simple is the same form showing only the boxes that cannot be assumed; none of Professional's is on the page.
+  if (await page.locator('[data-pro]').count()) v('UX-24.3: Simple shows a box Professional adds');
   await ceiling(page, v, REP_DEFAULT, 'the project report');
   // DRAW (D-POL-52): Rahul raised the count by one for a proprietor, who is asked what they take a month to live on.
   await page.check('field=Proprietor');
   if (!(await page.locator('#fld-drawings').count())) v('DRAW: a proprietor is not asked their drawings');
   await ceiling(page, v, REP_DEFAULT + 1, 'the project report for a proprietor');
   if (await page.locator('#more-options [name="fld-mode"]').count()) v('UX-2.1: the choice of how much to ask is still under More options');
-  if (!(await page.locator('.builder-ask > :first-child [data-mode-switch]').count())) v('UX-2.1: the switch to Professional is not at the top of the step');
+  if (!(await page.locator('.builder-ask > :first-child [data-mode-switch]').count())) v('UX-2.1, UX-24.5: the switch to Professional is not at the top of the form');
   await page.check('field=Partnership firm or LLP');
-  await await page.getByTestId('mode-expert').click();
+  await repPro(page);
+  // Case R, a box a fact (MODE3): what backs the loan and the limit's way are asked both ways; 60 monthly instalments
+  // are 5 years after the holiday, sales from the month the loan is drawn (April 2026, no months between), and fixed
+  // costs of 18 lakh a year 1.5 lakh a month. The repayment period is typed last: until then one answer is waited on.
   await page.check('field=Sales I type, with their growth');
+  for (const id of ['field=Neither', 'field=I will type my own', 'field=Equal principal every month']) await page.check(id);
   for (const [id, value] of [['field=Building and civil works', '10 L'], ['field=Plant and machinery', '20 L'], ['field=Furniture and fixtures', '2 L'], ['field=Preliminary and pre-operative expenses', '1 L'],
-    ['field=Term loan you will ask for', '25 L'], ['field=Interest rate (% a year)', '10'], ['field=Month the loan is first drawn', '2026-04'], ['#fld-tl-moratorium', '0'], ['field=Number of instalments', '60'], ['field=Months from the loan to the first sales (0 if at once)', '0'],
-    ['field=Sales in a full first year', '1.2 Cr'], ['field=Sales: growth a year (%)', '10'], ['field=Materials and other variable costs (% of sales)', '65'], ['field=Fixed costs in a full first year', '18 L'], ['field=Fixed costs: growth a year (%)', '5'], ['field=Working-capital limit you will ask for', '5 L'], ['field=Its interest rate (% a year)', '11']])
+    ['field=Term loan you will ask for', '25 L'], ['field=Interest rate (% a year)', '10'], ['field=Month the loan is first drawn', '2026-04'], ['#fld-tl-moratorium', '0'], ['field=When will you start selling?', '2026-04'],
+    ['field=Sales in a full first year', '1.2 Cr'], ['field=Sales: growth a year (%)', '10'], ['field=Materials and other variable costs (% of sales)', '65'], ['field=Fixed costs a month', '1.5 L'], ['field=Fixed costs: growth a year (%)', '5'], ['field=Working-capital limit you will ask for', '5 L'], ['field=Its interest rate (% a year)', '11']])
     await leave(page, id, value);
-  await expectFigures(page, v, 'rep-status', '1', 'the report before the repayment');
-  await page.check('field=Equal principal every month');
+  await expectFigures(page, v, 'rep-status', '1', 'the report before the repayment period');
+  await leave(page, 'field=Repayment period after the holiday (years)', '5');
   await expectFigures(page, v, 'rep-status', '3', 'the report, before its facts (UXR3, S4)');
   // The first page's questions stand among the others (the owner, 26-10-2026: three left that could not be seen): the
   // status names them, and "answer it" lands on the first, before the check as after it.
@@ -2393,6 +2412,8 @@ if (touched('/project-report/')) {
   // The collateral, in expert mode: 3 lakh with a 20 lakh limit misses the security cover (₹4,36,226 needed), which
   // its note says; Make it work sets it aside (engine/work.ts), and the sliders have the collateral.
   await leave(page, 'field=Working-capital limit you will ask for', '20 L');
+  // What backs the loan is one choice both ways (MODE3): property, and its value's box shows.
+  await page.check('#fld-security-property');
   await leave(page, 'field=Collateral: its market value', '3 L');
   await expectFigures(page, v, 'rep-check-securityCover', '… misses … 1.17 … 2026-27 …', 'the security cover with the collateral');
   await expectFigures(page, v, 'rep-collateral-note', '… 4,36,226 …', 'the collateral that meets');
@@ -2401,6 +2422,7 @@ if (touched('/project-report/')) {
   await page.locator('#rep-slider-collateral').waitFor({ timeout: 3000 }).catch(() => v('the sliders have no collateral beside the security cover'));
   await layout(page, v, 'make it viable, 390 px');
   await leave(page, 'field=Collateral: its market value', '');
+  await page.check('field=Neither');
   await leave(page, 'field=Working-capital limit you will ask for', '5 L');
   await confirmReport(page, v, 'case R, checked again');
   await layout(page, v, 'the report filled, 390 px');
@@ -2525,10 +2547,10 @@ if (touched('/project-report/')) {
 // 48,67,333 short (tests/report-page.test.ts).
 if (touched('/project-report/')) {
   const { ctx, page, v } = await open('/project-report/?paper=open', { scheme: 'dark' });
-  await await page.getByTestId('mode-expert').click();
+  await repPro(page);
   await page.check('field=Partnership firm or LLP');
   await page.check('field=PMEGP');
-  for (const id of ['field=General', 'field=A village', 'field=Manufacturing', 'field=Equal principal every month', 'field=Each of these holds for my project']) await page.check(id);
+  for (const id of ['field=General', 'field=A village', 'field=Manufacturing', 'field=Equal principal every month', 'field=Each of these holds for my project', 'field=Neither', 'field=I will type my own']) await page.check(id);
   await page.getByTestId('rep-product-add').click();
   // Sold by (OR6, D-UX-203): the second line by the kg; its count and price take the unit's words, its sums the piece's.
   await page.selectOption('field=Product or service 2 > Sold by', 'kg');
@@ -2538,9 +2560,9 @@ if (touched('/project-report/')) {
   }
   if (await page.locator('field=Capital subsidy, if any').count()) v('the project report asks a capital subsidy beside PMEGP');
   for (const [id, value] of [['field=Land', '2 L'], ['field=Building and civil works', '6 L'], ['field=Plant and machinery', '20 L'], ['field=Preliminary and pre-operative expenses', '50,000'],
-    ['field=Term loan you will ask for', '24 L'], ['field=Interest rate (% a year)', '10'], ['field=Month the loan is first drawn', '2026-10'], ['#fld-tl-moratorium', '6'], ['field=Number of instalments', '48'],
+    ['field=Term loan you will ask for', '24 L'], ['field=Interest rate (% a year)', '10'], ['field=Month the loan is first drawn', '2026-10'], ['#fld-tl-moratorium', '6'], ['field=Repayment period after the holiday (years)', '4'],
     ['#fld-product-0-name', 'Roasted chana'], ['#fld-product-0-units', '2,500'], ['#fld-product-0-price', '200'],
-    ['field=Product or service 2 > What it is', 'Roasted peanuts'], ['#fld-product-1-units', '1,500'], ['#fld-product-1-price', '200'], ['field=Months from the loan to the first sales (0 if at once)', '3'], ['field=Materials and other variable costs (% of sales)', '70'], ['field=Fixed costs in a full first year', '12 L'], ['field=Fixed costs: growth a year (%)', '5'],
+    ['field=Product or service 2 > What it is', 'Roasted peanuts'], ['#fld-product-1-units', '1,500'], ['#fld-product-1-price', '200'], ['field=When will you start selling?', '2027-01'], ['field=Materials and other variable costs (% of sales)', '70'], ['field=Fixed costs a month', '1 L'], ['field=Fixed costs: growth a year (%)', '5'],
     ['field=Working-capital limit you will ask for', '3 L'], ['field=Its interest rate (% a year)', '11']])
     await leave(page, id, value);
   await expectText(page, v, 'rep-status', /^\d+ questions? left, for the document$/, 'the PMEGP report');
@@ -2555,7 +2577,7 @@ if (touched('/project-report/')) {
   if (total[0] !== '14,40,000') v(`the PMEGP report's sales by product total ${total[0]} in 2026-27, want 14,40,000`);
   for (const want of ['Pieces sold', 'Kg sold', 'Price a kg'])
     if (!(await page.getByTestId('rep-sales').locator('th', { hasText: want }).count())) v(`the PMEGP report's sales by product has no "${want}" row (OR6)`);
-  await leave(page, 'field=Fixed costs in a full first year', '25 L');
+  await leave(page, 'field=Fixed costs a month', '2,08,333.33');
   // Cash running out names its first year, the amount at its lowest (OR11a2, D-UX-247); a result, said by the verdict,
   // never a question left (OR11a); the document stays provisional.
   await expectFigures(page, v, 'rep-short', '… 2026-27 … 48,67,333 … short … 2030-31 …', 'cash running out');
@@ -2598,11 +2620,11 @@ if (touched('/project-report/')) {
 // shorten to 17 instalments.
 if (touched('/project-report/')) {
   const { ctx, page, v } = await open('/project-report/');
-  await await page.getByTestId('mode-expert').click();
-  for (const id of ['field=Proprietor', 'field=EMI every month']) await page.check(id);
+  await repPro(page);
+  for (const id of ['field=Proprietor', 'field=EMI every month', 'field=Neither', 'field=I will type my own']) await page.check(id);
   for (const [id, value] of [['field=Building and civil works', '50 L'], ['field=Plant and machinery', '2.5 Cr'], ['field=Term loan you will ask for', '2.5 Cr'], ['field=Interest rate (% a year)', '9.3'],
-    ['field=Month the loan is first drawn', '2026-10'], ['#fld-tl-moratorium', '1'], ['field=Number of instalments', '180'], ['#fld-product-0-name', 'Widgets'], ['#fld-product-0-units', '10,000'],
-    ['#fld-product-0-price', '1,500'], ['field=Months from the loan to the first sales (0 if at once)', '1'], ['field=Materials and other variable costs (% of sales)', '60'], ['field=Fixed costs in a full first year', '1.2 Cr'], ['field=Fixed costs: growth a year (%)', '5'], ['field=Working-capital limit you will ask for', '53 L'], ['field=Its interest rate (% a year)', '9.3'], ['#fld-drawings', '0']])
+    ['field=Month the loan is first drawn', '2026-10'], ['#fld-tl-moratorium', '1'], ['field=Repayment period after the holiday (years)', '15'], ['#fld-product-0-name', 'Widgets'], ['#fld-product-0-units', '10,000'],
+    ['#fld-product-0-price', '1,500'], ['field=When will you start selling?', '2026-11'], ['field=Materials and other variable costs (% of sales)', '60'], ['field=Fixed costs a month', '10 L'], ['field=Fixed costs: growth a year (%)', '5'], ['field=Working-capital limit you will ask for', '53 L'], ['field=Its interest rate (% a year)', '9.3'], ['#fld-drawings', '0']])
     await leave(page, id, value);
   await expectText(page, v, 'rep-cause-assets', /^The assets wear out faster than the loan is repaid/, 'case F\'s cause');
   await expectFigures(page, v, 'rep-work-text-fix-0', '1,13,10,000 2,50,00,000', 'case F: the smaller loan over 15 years');
@@ -2629,12 +2651,12 @@ if (touched('/project-report/')) {
 // Use this plan writes it, every check then passes, and Undo gives the answers back.
 if (touched('/project-report/')) {
   const { ctx, page, v } = await open('/project-report/');
-  await await page.getByTestId('mode-expert').click();
-  for (const id of ['field=Partnership firm or LLP', 'field=Equal principal every month']) await page.check(id);
+  await repPro(page);
+  for (const id of ['field=Partnership firm or LLP', 'field=Equal principal every month', 'field=Neither', 'field=I will type my own']) await page.check(id);
   for (const [id, value] of [['field=Building and civil works', '30 L'], ['field=Plant and machinery', '60 L'], ['field=Furniture and fixtures', '5 L'], ['field=Preliminary and pre-operative expenses', '2 L'],
-    ['field=Term loan you will ask for', '75 L'], ['field=Interest rate (% a year)', '11'], ['field=Month the loan is first drawn', '2026-06'], ['#fld-tl-moratorium', '6'], ['field=Number of instalments', '72'],
-    ['#fld-product-0-name', 'Castings'], ['#fld-product-0-units', '10,000'], ['#fld-product-0-price', '250'], ['field=Months from the loan to the first sales (0 if at once)', '7'], ['field=Use of the capacity by year (%)', '50, 65, 80'],
-    ['field=The price: growth a year (%)', '0'], ['field=Materials and other variable costs (% of sales)', '68'], ['field=Fixed costs in a full first year', '36 L'], ['field=Fixed costs: growth a year (%)', '5'], ['field=Days of debtors', '45'], ['field=Working-capital limit you will ask for', '20 L'], ['field=Its interest rate (% a year)', '11.5']])
+    ['field=Term loan you will ask for', '75 L'], ['field=Interest rate (% a year)', '11'], ['field=Month the loan is first drawn', '2026-06'], ['#fld-tl-moratorium', '6'], ['field=Repayment period after the holiday (years)', '6'],
+    ['#fld-product-0-name', 'Castings'], ['#fld-product-0-units', '10,000'], ['#fld-product-0-price', '250'], ['field=When will you start selling?', '2027-01'], ['field=Use of the capacity by year (%)', '50, 65, 80'],
+    ['field=The price: growth a year (%)', '0'], ['field=Materials and other variable costs (% of sales)', '68'], ['field=Fixed costs a month', '3 L'], ['field=Fixed costs: growth a year (%)', '5'], ['field=Days of debtors', '45'], ['field=Working-capital limit you will ask for', '20 L'], ['field=Its interest rate (% a year)', '11.5']])
     await leave(page, id, value);
   await expectFigures(page, v, 'rep-misses', '… misses … 4 … 8 …', 'FIX1: the case as typed');
   await expectFigures(page, v, 'rep-short', '… 2026-27 …', 'FIX1: cash runs out as typed');
@@ -2669,12 +2691,12 @@ if (touched('/project-report/')) {
 // for 15 L is 0.55%: 6,600 on the term loan and 1,650 on the limit, 8,250.
 if (touched('/project-report/')) {
   const { ctx, page, v } = await open('/project-report/?paper=open', { scheme: 'light' });
-  await page.getByTestId('mode-expert').click();
-  for (const id of ['field=Partnership firm or LLP', 'field=Mudra', 'field=Equal principal every month']) await page.check(id);
+  await repPro(page);
+  for (const id of ['field=Partnership firm or LLP', 'field=Mudra', 'field=Equal principal every month', 'field=I will type my own']) await page.check(id);
   for (const [id, value] of [['field=Building and civil works', '10 L'], ['field=Plant and machinery', '20 L'], ['field=Furniture and fixtures', '2 L'], ['field=Preliminary and pre-operative expenses', '1 L'],
-    ['field=Term loan you will ask for', '12 L'], ['field=Interest rate (% a year)', '10'], ['field=Month the loan is first drawn', '2026-04'], ['#fld-tl-moratorium', '0'], ['field=Number of instalments', '60'],
-    ['#fld-product-0-name', 'Boxes'], ['#fld-product-0-units', '10,000'], ['#fld-product-0-price', '100'], ['field=Months from the loan to the first sales (0 if at once)', '0'], ['field=Materials and other variable costs (% of sales)', '65'],
-    ['field=Fixed costs in a full first year', '18 L'], ['field=Fixed costs: growth a year (%)', '5'], ['field=Working-capital limit you will ask for', '3 L'], ['field=Its interest rate (% a year)', '11']])
+    ['field=Term loan you will ask for', '12 L'], ['field=Interest rate (% a year)', '10'], ['field=Month the loan is first drawn', '2026-04'], ['#fld-tl-moratorium', '0'], ['field=Repayment period after the holiday (years)', '5'],
+    ['#fld-product-0-name', 'Boxes'], ['#fld-product-0-units', '10,000'], ['#fld-product-0-price', '100'], ['field=When will you start selling?', '2026-04'], ['field=Materials and other variable costs (% of sales)', '65'],
+    ['field=Fixed costs a month', '1.5 L'], ['field=Fixed costs: growth a year (%)', '5'], ['field=Working-capital limit you will ask for', '3 L'], ['field=Its interest rate (% a year)', '11']])
     await leave(page, id, value);
   await expectFigures(page, v, 'rep-mudra-level', '15,00,000', 'Mudra\'s level');
   await expectFigures(page, v, 'rep-mudra-collateral', '… 20,00,000 …', 'Mudra without collateral');
@@ -2685,13 +2707,13 @@ if (touched('/project-report/')) {
   await page.getByTestId('rep-pl').evaluate((t) => t.closest('details').open = true);
   const fee = (name) => page.getByTestId('rep-pl').locator('tr', { has: page.locator('th', { hasText: `Less: guarantee fee (${name})` }) }).first().locator('td').first();
   await expectFigures(page, v, fee('CGFMU'), '15,000', 'CGFMU\'s fee in 2026-27');
-  if (await page.locator('#fld-collateral, #fld-cgtmse').count()) v('the Mudra report asks collateral or CGTMSE');
+  if (await page.locator('#fld-collateral, [name="fld-security"]').count()) v('the Mudra report asks collateral or what backs the loan (CGTMSE among its choices)');
   if (!(await page.locator('field=The guarantee fee, if the lender quotes another rate (% a year)').count())) v('the Mudra report has no box for the lender\'s own fee rate');
   await leave(page, 'field=Term loan you will ask for', '18 L');
   await expectFigures(page, v, 'rep-needs', '… 21,00,000 … 1,00,000 …', 'Mudra above 20 L');
   await leave(page, 'field=Term loan you will ask for', '12 L');
   await page.check('#fld-scheme-');
-  await page.check('field=CGTMSE guarantees the loans…');
+  await page.check('field=A CGTMSE guarantee…');
   await expectFigures(page, v, fee('CGTMSE'), '8,250', 'CGTMSE\'s fee in 2026-27');
   await layout(page, v, 'the Mudra report, 390 px, light');
   await ctx.close();
@@ -2708,7 +2730,7 @@ if (touched('/project-report/')) {
   const now = new Date(FIXED_AT), sell = new Date(now.getFullYear(), now.getMonth() + 3, 1), month = `${sell.getFullYear()}-${String(sell.getMonth() + 1).padStart(2, '0')}`;
   for (const id of ['field=Partnership firm or LLP', 'field=Neither', 'field=Work it out for me']) await page.check(id);
   await page.getByTestId('rep-product-add').click();
-  for (const [id, value] of [['field=Building and civil works', '6 L'], ['field=Plant and machinery', '20 L'], ['field=Term loan you will ask for', '20 L'], ['field=Interest rate (% a year)', '10'], ['field=Repayment period after it (years)', '4'],
+  for (const [id, value] of [['field=Building and civil works', '6 L'], ['field=Plant and machinery', '20 L'], ['field=Term loan you will ask for', '20 L'], ['field=Interest rate (% a year)', '10'], ['field=Repayment period after the holiday (years)', '4'],
     ['#fld-product-0-name', 'Roasted chana'], ['#fld-product-0-units', '2,500'], ['#fld-product-0-price', '200'],
     ['field=Product or service 2 > What it is', 'Roasted peanuts'], ['#fld-product-1-units', '1,500'], ['#fld-product-1-price', '200'], ['field=When will you start selling?', month], ['field=Materials and other variable costs (% of sales)', '70'], ['field=Fixed costs a month', '1 L']])
     await leave(page, id, value);
@@ -2722,9 +2744,20 @@ if (touched('/project-report/')) {
   await leave(page, 'field=Collateral: its market value', '5 L');
   await expectFigures(page, v, 'rep-hybrid', '17,72,219 22,72,219 5,00,000', 'hybrid security');
   await page.check('field=Neither');
-  // The holiday runs to the first sales until typed, and the period reads back in all (D-UX-174).
-  if (await page.inputValue('#fld-tl-moratorium') !== '3') v(`the holiday's box reads ${await page.inputValue('#fld-tl-moratorium')}, want its default 3`);
+  // The holiday runs to the first sales until typed, and the period reads back in all (D-UX-174). Its box is one of
+  // Professional's (MODE3, ledger UX-24.3 and .4): shown there filled in, marked Assumed, with the other figures Simple
+  // stands on: the month the loan is drawn (this month), the years, the month the sales start and the fixed costs a month.
   await expectFigures(page, v, 'rep-period', '4 3 3 4 180', 'the loan period');
+  await repPro(page);
+  const got = await Promise.all(['#fld-tl-moratorium', '#fld-tl-disbursed', '#fld-years', '#fld-sellFrom', '#fld-fixedMonth'].map((id) => page.inputValue(id)));
+  const drawn = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  if (got.join('|') !== `3|${drawn}|4|${month}|1,00,000`) v(`Professional after Simple reads ${got.join('|')}, want 3|${drawn}|4|${month}|1,00,000`);
+  if (await page.locator('[data-pro="assumed"] #fld-tl-moratorium, [data-pro="assumed"] #fld-tl-disbursed').count() !== 2) v('UX-24.4: the holiday and the month drawn, not typed, are not marked Assumed in Professional');
+  // Back in Simple nothing is listed as the reader's own that was never typed (it was "values listed as changed", REP3;
+  // since MODE3 each head's line counts what is "yours").
+  await repSimple(page);
+  const mine = (await page.locator('[data-more]').allTextContents()).filter((t) => /yours/.test(t));
+  if (mine.length) v(`back in Simple, a head lists values as yours that were not typed: ${mine.join(' | ')}`);
   // The ways to repay compared (OR5): the cheapest first, EMI in use; the stepped way taken stays through the switch.
   await page.getByTestId('rep-repayment').locator('summary').click();
   const ways = await page.locator('[data-testid^="rep-way-"]:not([data-testid^="rep-way-use-"])').evaluateAll((es) => es.map((e) => e.dataset.testid));
@@ -2733,13 +2766,107 @@ if (touched('/project-report/')) {
   await layout(page, v, 'the report in simple mode, 390 px');
   await page.getByTestId('rep-way-use-stepped').click();
   if (!/In use/.test(await page.getByTestId('rep-way-stepped').textContent())) v('"Use this" did not take the stepped way');
-  await await page.getByTestId('mode-expert').click();
-  if (!(await page.isChecked('field=Stepped: less at first, rising each year'))) v('expert mode after simple does not show the stepped way taken');
-  const got = await Promise.all(['#fld-tl-moratorium', 'field=Number of instalments', 'field=Months from the loan to the first sales (0 if at once)', 'field=Fixed costs in a full first year'].map((id) => page.inputValue(id)));
-  if (got.join('|') !== '3|48|3|12,00,000') v(`expert mode after simple reads ${got.join('|')}, want 3|48|3|12,00,000`);
-  await await page.getByTestId('mode-simple').click();
-  if (await page.getByTestId('rep-changed').count()) v('back in simple mode, values are listed as changed that were not');
+  // The way taken in Simple is the reader's own: Professional shows it ticked, and Simple's line on the loan counts it.
+  await repPro(page);
+  if (!(await page.isChecked('field=Stepped: less at first, rising each year'))) v('Professional after Simple does not show the stepped way taken');
+  await repSimple(page);
+  await expectText(page, v, 'rep-loan-more', /\b1 yours\b/, 'the stepped way taken in Simple, counted on the loan\'s line');
   await ctx.close();
+}
+
+// MODE3 (ledger UX-24): the report is one form in two views. Simple shows the questions that must be answered;
+// Professional shows the same form with every other box in its place, filled in with what Simple stands on and marked
+// Assumed, or Yours once the reader types over it. The view changes what shows and nothing else: not the figures, not the
+// head in hand, not an answer. Walked with the worked example (tests/fixtures/drafts.json), whose days of stock are 30.
+if (touched('/project-report/')) {
+  const { ctx, page, v } = await open('/project-report/', { scheme: 'light', draft: 'reportExample' });
+  const at = () => page.locator('[data-builder]').getAttribute('data-at');
+  const said = (id) => page.getByTestId(id).first().textContent({ timeout: 3000 }).then((t) => (t ?? '').replace(/\s+/g, ' ').trim(), () => '(missing)');
+  // What the check's head says: the reading beside the questions, the verdict and the line on what the cash carries.
+  const reads = async () => { await repTo(page, 'check'); return JSON.stringify(await Promise.all(['rep-reading', 'rep-verdict', 'rep-carry-line'].map(said))); };
+  const way = async () => ((await page.getByTestId('mode-expert').getAttribute('aria-pressed')) === 'true' ? 'pro' : 'simple');
+  const stock = '#fld-days-stock';
+  // UX-24.2: six heads on the rail, and the complete case has no question left.
+  const heads = await page.locator('nav[data-steps] button[data-testid^="rep-head-"]').evaluateAll((es) => es.map((e) => e.dataset.testid.slice(9)));
+  if (heads.join() !== 'business,cost,loan,sales,words,check') v(`UX-24.2: the rail's heads read ${heads.join()}`);
+  await expectText(page, v, 'rep-left', /^All questions answered/, 'UX-24.2, the complete case');
+  // UX-24.3: Simple shows none of Professional's boxes.
+  if (await way() !== 'simple' || await page.locator('[data-pro]').count()) v('UX-24.3: the report\'s Simple view shows Professional\'s boxes');
+  // UX-24.5: the same figures in both views, and the head in hand stays, on the check and on the loan.
+  const base = await reads();
+  if (/\(missing\)/.test(base)) v(`UX-24: the complete case's check reads ${base}`);
+  await repPro(page);
+  if (await at() !== 'check') v(`UX-24.5: turning Professional on at the check moved to ${await at()}`);
+  if (await reads() !== base) v(`UX-24.5: Professional reads ${await reads()}, Simple ${base}`);
+  await repSimple(page);
+  if (await at() !== 'check') v(`UX-24.5: turning Simple on at the check moved to ${await at()}`);
+  await repTo(page, 'loan');
+  await repPro(page);
+  if (await at() !== 'loan') v(`UX-24.5: turning Professional on at the loan moved to ${await at()}`);
+  // UX-24.4: Professional's boxes show, and each one marked Assumed that holds a figure or a month shows it.
+  const boxes = await page.locator('[data-pro]').count();
+  const empty = await page.locator('[data-pro="assumed"] input:is([type="text"], [type="month"])').evaluateAll((es) => es.filter((e) => !e.value.trim()).map((e) => e.id));
+  if (!boxes) v('UX-24.3: Professional shows no box of its own');
+  if (empty.length) v(`UX-24.4: marked Assumed and empty, for a complete case: ${empty.join(', ')}`);
+  // A box typed over is Yours, with a way back; Simple's line on the head counts it; the figures move, the same in both
+  // views; a reload keeps it; "Put it back" brings the assumption and the first figures back.
+  if (await page.inputValue(stock) !== '30' || await page.locator(`[data-pro="assumed"] ${stock}`).count() !== 1) v(`UX-24.4: the days of stock read ${await page.inputValue(stock)}, want 30, marked Assumed`);
+  await leave(page, stock, '45');
+  const own = page.locator(`[data-pro="mine"]:has(${stock})`);
+  if (await own.count() !== 1 || !/Yours/.test(await own.first().textContent().catch(() => '')) || await page.getByTestId('fld-days-stock-reset').count() !== 1) v('UX-24.4: a box typed over is not marked Yours with "Put it back"');
+  const pro45 = await reads();
+  if (pro45 === base) v('UX-24.4: 45 days of stock in place of 30 changed no figure on the check');
+  await repSimple(page);
+  if (await reads() !== pro45) v(`UX-24.5: with the reader's own days, Simple reads ${await reads()}, Professional ${pro45}`);
+  await expectText(page, v, 'rep-loan-more', /\b1 yours\b/, 'UX-24.4, Simple\'s line on the loan after a box typed over');
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.waitForFunction(() => !document.querySelector('astro-island[ssr]'), null, { timeout: 10000 }).catch(() => {});
+  await repPro(page);
+  if (await page.inputValue(stock) !== '45') v(`UX-24.4: after a reload the days of stock read ${await page.inputValue(stock)}, want the reader's 45`);
+  if (await page.evaluate(() => JSON.parse(localStorage.getItem('draft:report:v1') ?? '{}').s?.days?.stock) !== '45') v('UX-24.4: the draft on the device does not hold the reader\'s 45 days');
+  await page.getByTestId('fld-days-stock-reset').click();
+  if (await page.inputValue(stock) !== '30' || await page.locator(`[data-pro="assumed"] ${stock}`).count() !== 1) v(`UX-24.4: "Put it back" leaves ${await page.inputValue(stock)}, want 30, marked Assumed`);
+  if (await reads() !== base) v(`UX-24.4: after "Put it back" the check reads ${await reads()}, first ${base}`);
+  // Typing the assumed figure itself is no change: it stays Assumed, and no head counts it.
+  await leave(page, stock, '45');
+  await leave(page, stock, '30');
+  if (await page.locator(`[data-pro="assumed"] ${stock}`).count() !== 1) v('UX-24.4: the assumed figure typed in is marked Yours');
+  await repSimple(page);
+  const mine = (await page.locator('[data-more]').allTextContents()).filter((t) => /yours/.test(t));
+  if (mine.length) v(`UX-24.4: nothing is the reader's own, and a head says: ${mine.join(' | ')}`);
+  // The line under a head opens Professional's boxes in place, and puts them away again.
+  await repTo(page, 'loan');
+  await page.getByTestId('rep-loan-more-see').click();
+  if (await way() !== 'pro' || await at() !== 'loan' || !(await page.locator(stock).isVisible())) v(`UX-24.4: "See them" on the loan leaves the ${await way()} view on ${await at()}`);
+  await page.getByTestId('rep-loan-more-hide').click();
+  if (await way() !== 'simple' || await at() !== 'loan' || await page.locator('[data-pro]').count()) v(`UX-24.4: "Hide them" on the loan leaves the ${await way()} view on ${await at()}`);
+  await layout(page, v, 'MODE3, the loan in Simple, 390 px');
+  await repPro(page);
+  await layout(page, v, 'MODE3, the loan in Professional, 390 px');
+  await ctx.close();
+  // An empty page: the questions left on the rail's heads add up to the count above them.
+  const blank = await open('/project-report/', { scheme: 'light' });
+  const lefts = await blank.page.locator('nav[data-steps] [data-testid^="rep-head-"][data-testid$="-left"]').allTextContents();
+  const sum = lefts.reduce((n, t) => n + Number(t.match(/\d+/)?.[0] ?? 0), 0), all = Number((await blank.page.getByTestId('rep-left').textContent().catch(() => '')).match(/\d+/)?.[0] ?? NaN);
+  if (!(sum > 0) || sum !== all) blank.v(`UX-24.2: the heads' questions left add up to ${sum}, the line above them says ${all}`);
+  await blank.ctx.close();
+  // The view kept by the page before MODE3 is read once and kept as the others are (UX-24.5).
+  const old = await open('/project-report/', { scheme: 'light', device: { 'report-mode': 'expert' } });
+  await old.page.locator('[data-testid="mode-expert"][aria-pressed="true"]').waitFor({ timeout: 5000 }).catch(() => old.v('UX-24.5: a device that kept Professional before MODE3 opens in Simple'));
+  const keys = await old.page.evaluate(() => [localStorage.getItem('report-mode'), localStorage.getItem('way:report')]);
+  if (keys[0] !== null || keys[1] !== 'pro') old.v(`UX-24.5: the old key reads ${keys[0]} and way:report ${keys[1]}, want the old key gone and "pro"`);
+  await old.ctx.close();
+  // At 1440 px the same: Simple without Professional's boxes, the head in hand kept through the switch.
+  const wide = await open('/project-report/', { scheme: 'light', draft: 'reportExample', width: 1440 });
+  const wideAt = () => wide.page.locator('[data-builder]').getAttribute('data-at');
+  if (await wide.page.locator('[data-pro]').count()) wide.v('UX-24.3, 1440 px: Simple shows Professional\'s boxes');
+  await wide.page.getByTestId('rep-head-loan').click();
+  await repPro(wide.page);
+  if (await wideAt() !== 'loan' || !(await wide.page.locator('[data-pro]').count())) wide.v(`UX-24.5, 1440 px: Professional on at the loan shows ${await wideAt()}, with ${await wide.page.locator('[data-pro]').count()} of its boxes`);
+  await layout(wide.page, wide.v, 'MODE3, the loan in Professional, 1440 px');
+  await repSimple(wide.page);
+  if (await wideAt() !== 'loan' || await wide.page.locator('[data-pro]').count()) wide.v(`UX-24.5, 1440 px: Simple on at the loan shows ${await wideAt()}`);
+  await wide.ctx.close();
 }
 
 // Home (HOME1, Rahul's demo 7a; HOME3): the headline names the report, the DSCR, projections and the eligibility, the
@@ -3038,11 +3165,14 @@ if (touched('/project-report/')) {
   const names = await page.locator('[data-steps] button').allTextContents();
   if (await shown() !== 'business' || (await page.locator('[data-builder]').getAttribute('data-at')) !== 'business') v(`BUILD1: the page opens on ${await shown()}, want the business alone`);
   if (await page.getByTestId('rep-back').count()) v('BUILD1: Back shows on the first step');
-  // UX-18.1 (Rahul, 06-12-2026): Back at the top left, as Simple's questions have it, leads from the first step to the first screen; a way
-  // picked there carries on.
-  await page.getByTestId('rep-back-top').click();
-  if (!(await page.getByTestId('rep-door').count())) v('UX-18.1: Back on the first step does not lead to the first screen');
-  await throughDoor(page);
+  // Ledger UX-24.1 and .2 (they take the place of UX-18.1's Back at the top left to the first screen): no first screen
+  // stands behind the form, so the first head has no Back at the top either; the rail above the form leads to any head
+  // and back to the first, as Back did.
+  if (await page.locator('[data-testid="rep-back-top"], [data-testid^="rep-door"]').count()) v('UX-24.1: the first head still offers a way back to a first screen');
+  await page.getByTestId('rep-head-sales').click();
+  if (await shown() !== 'sales') v(`UX-24.2: the rail's sales button shows ${await shown()}`);
+  await page.getByTestId('rep-head-business').click();
+  if (await shown() !== 'business') v(`UX-24.2: the rail's business button shows ${await shown()}`);
   await leave(page, 'field=Business’s name', 'Meera Foods');
   await page.getByTestId('rep-peek').click();
   await expectText(page, v, 'rep-thumbs', /Meera Foods/, 'BUILD1, the name typed on the pages');
@@ -3070,6 +3200,11 @@ if (touched('/project-report/')) {
   await expectFigures(page, v, 'rep-reading', '… 2.31 …', 'D-UX-342, the example\'s lowest DSCR beside the questions');
   await page.getByTestId('rep-clear').click();
   if (await kept()) v('D-UX-341: Clear all leaves the answers on the device');
+  // Ledger UX-24.1 (it takes the place of UX-8.4's first screen after Clear): the reader is left on the form, at its
+  // first head, blank.
+  await page.waitForFunction(() => document.querySelector('[data-builder]')?.getAttribute('data-at') === 'business' && document.querySelector('#fld-rep-name')?.value === '', null, { timeout: 5000 })
+    .catch(() => v('UX-24.1: Clear all does not leave the reader on the form\'s first head, blank'));
+  if (await page.locator('[data-testid^="rep-door"], [data-testid="ask"]').count()) v('UX-24.1: Clear all leads to a first screen');
   await ctx.close();
 }
 // UXR5 (LOOP1d, D-UX-234): the estimate's answers folded from 1024 px to a rail in two groups, which opens in place.
@@ -3610,7 +3745,8 @@ for (const t of KEPT.filter((t) => touched(t.path))) {
     else if (val.length > 20000 || /data:|blob:|%PDF/.test(val)) v(`UXR2: ${k} holds more than typed answers (${val.length} characters)`);
   }
   // MODE1 (ledger UX-20.4b): one store on the device: the drafts, the way chosen (Simple or Professional) and the report's step.
-  if (held.l.some(([k]) => k !== 'app-theme' && k !== 'report-mode' && k !== 'report-step' && !/^way:(estimate|cma)$/.test(k) && !DRAFT_KEY.test(k))) v(`UXR2: localStorage holds ${held.l.map(([k]) => k).join(', ')}`);
+  // MODE3 (ledger UX-24.5): the report's way is kept as the others' are, under way:report; its old key is gone.
+  if (held.l.some(([k]) => k !== 'app-theme' && k !== 'report-step' && !/^way:(estimate|cma|report)$/.test(k) && !DRAFT_KEY.test(k))) v(`UXR2: localStorage holds ${held.l.map(([k]) => k).join(', ')}`);
   await page.reload({ waitUntil: 'networkidle' });
   await page.waitForFunction(() => !document.querySelector('astro-island[ssr]'), null, { timeout: 10000 }).catch(() => {});
   const back = await filledCount(page);
@@ -3622,7 +3758,8 @@ for (const t of KEPT.filter((t) => touched(t.path))) {
     for (const id of t.clear) await page.getByTestId(id).click({ timeout: 3000 }).catch(() => v(`UXR2: no ${id} to tap`));
     await page.reload({ waitUntil: 'networkidle' });
     await page.waitForFunction(() => !document.querySelector('astro-island[ssr]'), null, { timeout: 10000 }).catch(() => {});
-    await throughDoor(page); // a cleared report opens on its first screen again (UX-2.1)
+    // A cleared report opens on its form's first head, with no first screen to pass (MODE3, ledger UX-24.1).
+    if (t.key === 'report' && (await page.locator('[data-builder]').getAttribute('data-at').catch(() => null)) !== 'business') v('UX-24.1: a cleared report does not open on its first head');
     const after = await filledCount(page);
     if (after !== blank) v(`UXR2: after Clear all and a reload ${after} fields are filled, not ${blank}`);
     const left = await stored(page);
