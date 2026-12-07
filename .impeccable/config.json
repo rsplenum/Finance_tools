@@ -20,15 +20,6 @@
         ],
         "createdAt": "2026-12-02T12:09:09.310Z",
         "reason": "Rahul decided D-UX-405 (01-12-2026, 'Keep yellow edge'): the sheet's marigold left edge, docs/DECISIONS.md"
-      },
-      {
-        "rule": "cramped-padding",
-        "value": "*",
-        "files": [
-          "docs/design-reference/ganit/kit.html"
-        ],
-        "createdAt": "2026-12-07T18:57:27.396Z",
-        "reason": "Claude, 07-12-2026: false positive; .input pads its inner input 12px, .pin pads with calc(env(safe-area)), .band with var(--section) clamp, which the static scan does not resolve; checked in renders at 390-1920"
       }
     ]
   }
