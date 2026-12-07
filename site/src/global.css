@@ -345,7 +345,6 @@ html:has([data-header][data-away]:not(:focus-within)) { --pin: 0px; }
 [data-under-bar] { top: calc(var(--pin) + var(--under-gap, 0px)); transition: top 0.25s ease-out; }
 /* A box Shift+Tab brings back stops clear of the bar and the rail of heads under it (about 4 rem), whichever way the bar goes. */
 html:has(body[data-look='new']):has([data-steps]) { scroll-padding-top: calc(var(--bar-h, 4.25rem) + 5rem); }
-@container (min-width: 52rem) { [data-years-grid] :is(input, select) { scroll-margin-top: 3.5rem; } }
 /* Home's terminal intros (HOME1b, D-UX-114, D-UX-115; site/src/home/Intro.astro): a screen on the ink desk, unruled,
    since a ledger rule through a line of type reads as a crossed figure (lesson 6). The desk is ink in both themes, so a
    result that does not meet takes the dark theme's error colour (7:1 on the desk). With scripts and motion allowed, an
@@ -381,7 +380,7 @@ html:has(body[data-look='new']):has([data-steps]) { scroll-padding-top: calc(var
 /* The ledger of what is assumed (UX9): what, the value, Change. */
 @utility grid-cols-ledger { grid-template-columns: minmax(0, 14rem) minmax(0, 1fr) 5rem; }
 /* The CMA's forms from 1024 px (UX9b): the heads, then the five years; the strip of years above takes the same tracks. */
-@utility grid-cols-years { grid-template-columns: minmax(10rem, 0.9fr) repeat(5, minmax(7rem, 1fr)); }
+@utility grid-cols-years { grid-template-columns: minmax(10rem, 0.9fr) repeat(var(--years, 5), minmax(7rem, 1fr)); }
 @utility grid-cols-tool-grid { grid-template-columns: minmax(0, 1fr) 24rem; }
 @utility answer-panel {
   @media (width >= 64rem) { position: sticky; top: calc(var(--pin) + 0.25rem); max-height: calc(100dvh - var(--pin) - 1.25rem); transition: top 0.25s ease-out; overflow-y: auto; overscroll-behavior: contain; margin-inline: -1rem; padding: 0 1rem 2.5rem; }

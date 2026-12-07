@@ -109,4 +109,11 @@ export const F = {
   flagsTitle: 'For the lender to look at',
   more: 'every figure by year, Forms I to VI, the files',
   sampleNote: 'The limits, in rupees.',
+  /** MODE4c (ledger UX-24): one form in heads, as the DSCR's; each head's name, its short name on the rail, and the moves. */
+  heads: { figures: 'Where your figures are', books: 'Your audited books', sales: 'Sales next year', limit: 'Your limit today', check: 'The answer' } as Record<string, string>,
+  shorts: { figures: 'Figures', books: 'Books', sales: 'Sales', limit: 'Limit', check: 'Answer' } as Record<string, string>,
+  form: { rail: 'Steps of the CMA', step: (i: number) => `Step ${i}`, done: 'done', left: (n: number) => `${n} left`, back: 'Back', next: 'Next', see: 'See the answer', useTotal: 'Use this total' },
+  booksFirst: 'Choose where your figures are first: the books follow from it.',
+  toFigures: 'Choose where your figures are',
+  collateralBad: 'Collateral’s market value, as a figure of 0 or more',
 };

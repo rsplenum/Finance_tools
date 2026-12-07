@@ -11,7 +11,7 @@ import { readFile } from 'node:fs/promises';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
-import { proDoor, repPro, repReady, stepped, toLast } from './stepped.mjs';
+import { repPro, repReady, stepped, toLast } from './stepped.mjs';
 import './field.mjs';
 
 const AXE = await readFile(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
@@ -208,22 +208,24 @@ export async function measure(page, { phone, keys = true } = {}) {
   return lines;
 }
 
-/** The CMA's forms stand in Professional (CMA2): its tab once past the opening, else the opening's card. */
+/** The CMA's Professional (MODE4c): one form in heads, the pill above it turning on the boxes Professional adds. */
 const forms = async (page) => {
-  const tab = page.getByTestId('mode-pro');
-  if (await tab.count()) await tab.click(); else await proDoor(page);
-  await page.getByTestId('pro').waitFor();
+  await page.getByTestId('report').waitFor();
+  if (await page.getByTestId('report').getAttribute('data-mode') !== 'pro') await page.getByTestId('mode-pro').click();
+  await page.locator('[data-testid="report"][data-mode="pro"]').waitFor();
 };
-/** The CMA's Simple walk (CMA2): the way in, then each answer on its own screen. */
-const simple = async (page, way, ...answers) => {
-  await page.getByTestId('start').click();
+/** The CMA's Simple way (MODE4c): where the figures are, then Next; the sales, when given, typed in their box and Next again. */
+const simple = async (page, way, sales) => {
   await page.getByTestId(`cma-way-${way}`).click();
-  for (const a of answers) { await page.getByTestId('ask-field').fill(a); await page.getByTestId('ask-next').click(); }
+  await page.getByTestId('cma-next').click();
+  if (sales) { await leave(page, '#fld-cma-proj-sales', sales); await page.getByTestId('cma-next').click(); }
 };
 // A CMA year's boxes are hidden on a phone until its year is picked (UXR6): the year's button first.
+// A box named by its label (`field=…, 2023-24`) picks its year by the button that reads it, as the site check does.
 const leave = async (page, sel, value) => {
-  const y = /^#fld-cma-(a1|a2|a3|est|proj)-/.exec(sel)?.[1];
-  if (y && !(await page.locator(sel).isVisible())) await page.getByTestId(`cma-year-${y}`).click();
+  const year = /, (\d{4}-\d\d)$/.exec(sel)?.[1], y = /^#fld-cma-(a1|a2|a3|est|proj)-/.exec(sel)?.[1];
+  const pick = y ? page.getByTestId(`cma-year-${y}`) : page.locator('[role="group"][aria-label="The year shown"] button:visible', { hasText: year ?? 'none' }).first();
+  if ((year || y) && !(await page.locator(sel).isVisible()) && await pick.count()) await pick.click();
   await page.fill(sel, value); await page.press(sel, 'Tab');
 };
 /** One running loan on its card, at its minimum (Rahul, 22-11-2026, point 13): the amount taken, rate, month taken
@@ -459,7 +461,7 @@ export const STATES = {
   // CMA data (UX1): fictional case K (tests/cma.test.ts), put back as a saved draft.
   '/cma/': {
     empty: async () => {},
-    // The Simple walk (CMA2): the typed year's 25 boxes on their screen, and the first limit from the sales alone.
+    // The Simple way (MODE4c): the typed year's 25 boxes under the books head, and the first limit from the sales alone.
     books: async (page) => { await simple(page, 'type'); },
     first: async (page) => { await simple(page, 'none', '100 L'); },
     partly: async (page) => { await forms(page); await leave(page, 'field=Net sales (without GST), 2023-24', '300 L'); },
@@ -476,7 +478,7 @@ export const STATES = {
       await leave(page, 'field=Limit you have today, from all banks', '60 L');
       await page.check('field=A fresh or enhanced limit…');
     },
-    // Case K comes back as a saved draft (EMPTY1), then the forms are opened under the page's one More options (NEW3).
+    // Case K comes back as a saved draft (EMPTY1), on its check, then in Professional (MODE4c).
     result: async (page) => { await caseK(page); await forms(page); },
     plan: async (page) => { await caseK(page); await forms(page); await page.getByTestId('cma-viable').click(); },
     download: async (page) => {

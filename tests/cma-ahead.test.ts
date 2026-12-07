@@ -304,7 +304,7 @@ describe('the years ahead taxed by who runs the business (X3, LAW1)', () => {
     const a = projectAhead(CASE_M, 121 * L) as Ahead;
     expect(a.taxBy).toBeUndefined();
     expect((a.figures.est as Figures).tax).toBe(347500);
-    expect(aheadRules(a).find((r) => r.id === "tax")?.shown).toMatch(/Say who runs the business under More options/);
+    expect(aheadRules(a).find((r) => r.id === "tax")?.shown).toMatch(/Say who runs the business in Professional/);
   });
   // The plan's sales lever (+10%): the projection's profit 16,15,000 + 12,10,000 of sales − 7,26,000 materials − 1,21,000
   // other direct costs = 19,78,000. By hand: 1,20,000 to 16 L, 3,78,000 at 20% = 75,600: 1,95,600, with cess 2,03,424.
