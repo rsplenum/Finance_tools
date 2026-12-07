@@ -956,27 +956,24 @@ if (touched('/dscr/')) {
 if (touched('/dscr/')) {
   const { ctx, page, v } = await open('/dscr/', { scheme: 'light' });
   await fromBlank(page);
-  await page.check('#fld-source-plan');
-  await page.check('#fld-method-common');
-  await leave(page, '#fld-loanAmount', '50 L');
-  await leave(page, '#fld-ratePct', '10');
-  await leave(page, '#fld-disbursed', '2027-04');
-  await page.check('#fld-repayment-emi');
-  await leave(page, '#fld-moratoriumMonths', '0');
-  await leave(page, '#fld-tenure', '60');
+  // A company with no audited accounts yet; the method and the target as assumed.
+  await answer(page, 'borrower', 'company');
+  await answer(page, 'fy', 'new');
+  await answer(page, 'amount', '50 L');
+  await answer(page, 'rate', '10');
+  await answer(page, 'years', '5');
+  await answer(page, 'repayment', 'emi 2027-04');
   if (await page.getByTestId('start-question').count()) v('the first year of figures is asked though the loan has an instalment in its first year');
-  // The profit line starts as "grows each year": the first year's figure and a rate.
-  await leave(page, '#fld-pbdit-2027-28', '18 L');
-  await leave(page, '#fld-pbdit-rate', '10');
+  // The profit starts as "grows each year": the first year's figure and a rate, the business's two questions.
+  await answer(page, 'profit', '18 L');
+  await answer(page, 'growth', '10');
   await expectFigures(page, v, 'readback-pbdit', '18,00,000 2027-28 26,35,380 2031-32', 'profit growing 10% a year');
-  await page.check('#fld-depreciation-same');
-  await leave(page, '#fld-depreciation-2027-28', '4 L');
+  // This year's depreciation typed once is "as this year, every year"; working-capital interest the same each year.
+  await answer(page, 'depreciation', '4 L');
   await page.check('#fld-nonCash-none');
   await page.check('#fld-interestOther-same');
-  await leave(page, '#fld-interestOther-2027-28', '1 L');
-  await page.check('#fld-otherLoansInterest-none');
-  await page.check('#fld-borrowerType-company');
-  await page.getByTestId('use-examples').click();
+  await answer(page, 'interest', '1 L');
+  await answer(page, 'emis', '');
   // Eleven assumptions hold: the profit the tax sees is the books' (taxedAsBooked, LAW1b); the tax rate gives way to a company's regime, the concessional one of section 200 until it is given (Q2,
   // D-POL-30); this year's depreciation typed once is "as this year, every year"; and no loss carried in from before (TAX1).
   await expectFigures(page, v, 'dscr-status', '11', 'a few answers');
