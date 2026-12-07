@@ -218,7 +218,12 @@ const DRAFTS = Object.fromEntries(Object.entries(SEEDS).map(([name, d]) => {
 async function carryOn(page) {
   const go = page.getByTestId("resume-go");
   await go.waitFor({ timeout: 3000 }).catch(() => {});
-  if (await go.count()) await go.first().click();
+  if (!(await go.count())) return;
+  await go.first().click();
+  // The answers draw with the click; the head or step they open on follows in an effect a frame later (the CMA, the
+  // report), so wait for the card to go and the page to settle before anything reads where it stands.
+  await page.getByTestId('resume').waitFor({ state: 'detached', timeout: 3000 }).catch(() => {});
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 50)))));
 }
 
 /** Opens a page at 390 px. `stored` is a saved theme choice; `blockScripts` loads the page without its script files;
