@@ -300,9 +300,12 @@ export function SizeAsk({ s, mine, label, onDone, tid = 'ask-next' }: { s: State
  * profit before interest, depreciation and tax, the depreciation and the working-capital interest, never asked again.
  */
 export function BooksAsk({ s, label, onDone, tid = 'ask-next' }: { s: State; label: string; tid?: string; onDone: (a: BooksAnswer) => void }) {
-  const [a, setA] = useState<BooksAnswer>(() => booksOf(s)), [tried, setTried] = useState(false);
-  const problems = booksProblems(a), bad = (f: BooksField) => (tried ? problems.find((p) => p.at === f)?.text : undefined);
+  const [kept, setA] = useState<BooksAnswer>(() => booksOf(s)), [tried, setTried] = useState(false);
   const fys = sizingYears(s), S = N.size, many = fys.length > 1;
+  // MODE4: the card stays open while the loan is sized on the books or not, so its years follow that choice, one or three,
+  // each kept as typed; a year the answer has not yet met starts from the books kept, else empty.
+  const a: BooksAnswer = !fys.length || kept.years.length === fys.length ? kept : { years: fys.map((_, i) => kept.years[i] ?? booksOf(s).years[i]) };
+  const problems = booksProblems(a), bad = (f: BooksField) => (tried ? problems.find((p) => p.at === f)?.text : undefined);
   const line = (i: number, k: SizingKey, v: string) => setA({ years: a.years.map((y, j) => (j === i ? { ...y, [k]: v } : y)) });
   const signed = (t: string) => { const n = amountOf(t); return n !== undefined && n !== 0 ? `${n < 0 ? '−' : ''}${money(Math.abs(n))}` : undefined; };
   const done = () => {

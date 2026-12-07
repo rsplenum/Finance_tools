@@ -446,8 +446,9 @@ const asked = (page, scope = 'main', skip) => page.locator(scope).first().evalua
 const REPORT_ROWS = 8;
 // MODE4 (07-12-2026): the boxes Professional adds to the DSCR's form, each a stated assumption shown (rule 14): the tax
 // rate's way, the partners' pay, interest and rate, the profit's, depreciation's, working-capital interest's, the asset's
-// income's and the non-cash costs' ways, a year's loss, the two targets, the bank's method and the promoters' loans.
-const PRO_BOXES = 14;
+// income's and the non-cash costs' ways, a year's loss, what the loan buys (asked with a holiday), the two targets, the
+// bank's method and the promoters' loans: 15 on case A′'s quick path, a firm's loan with a holiday.
+const PRO_BOXES = 15;
 async function ceiling(page, v, max, what, scope, skip) {
   const n = await asked(page, scope, skip);
   if (n <= max) return;
@@ -793,7 +794,8 @@ if (touched('/dscr/')) {
   if (await page.locator('#fld-frequency-quarterly, #fld-style-emi').count()) v('how the loan is repaid is asked as two questions');
   // The front door takes the loan as repaid by EMI (P1f): cleared, it is listed once as needed.
   if (await page.getByTestId('repay-how-emi').getAttribute('aria-checked') !== 'true') v('the front door does not take the loan as repaid by EMI');
-  const repaid = await page.getByTestId('dscr-needs').locator('li').allTextContents();
+  // MODE4: on opening what is still needed is the reading's list (`todo`); the working's (`dscr-needs`) comes with the paper.
+  const repaid = await page.locator('[data-testid="dscr-needs"] li, [data-testid="todo"] li').allTextContents();
   if (repaid.some((n) => /repaid|How often|Instalment type/.test(n))) v(`how the loan is repaid is asked though the front door answers it: ${JSON.stringify(repaid)}`);
 
   await enterCaseA(page);
@@ -1191,6 +1193,7 @@ if (touched('/dscr/')) {
   // two picks (who borrows, the year of the accounts). Each is an answer already given; the report asks nothing new.
   // MODE4: the report holds the form now; counted over it as it stands (rule 17: only Rahul raises the count), a choice
   // once whatever its options and the profit's parts folded closed, as the project report's count takes its form.
+  if (await page.locator('[data-testid="dscr-parts"][open]').count()) await page.locator('[data-testid="dscr-parts"] > summary').click();
   await ceiling(page, v, REPORT_ROWS, 'the report', '[data-testid="report"]', '[data-testid="dscr-parts"]:not([open])');
   if (await page.getByTestId('mark').count()) v('every question answered: the Provisional mark still shows');
   if (!(await page.getByTestId('paper-sheet').isVisible())) v('every question answered: the paper is not on the page');
