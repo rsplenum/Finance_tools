@@ -1849,12 +1849,13 @@ for (const width of touched('/estimate/') ? [390, 1440] : []) {
   await page.getByTestId('example-load').click();
   await page.locator('[data-testid="example-list"] [data-testid^="example-pick-"]').first().click();
   await page.getByTestId('example-band').waitFor();
-  await page.waitForTimeout(1200);
+  // Long enough for the plan of rooms to draw from its worker above the cost, which once pushed it half a screen down.
+  await page.waitForTimeout(2500);
   const at = await page.locator('nav[data-steps] [aria-current="step"]').getAttribute('data-testid').catch(() => '(none)');
   if (at !== 'est-head-rooms') v(`UX-29.2, ${width} px: the estimate's worked example opens on ${at}, not its last head`);
   if (!(await page.locator('#est-download').count())) v(`UX-29.2, ${width} px: the estimate's worked example has no download under its last head`);
-  if (!(await page.getByTestId('reading-total').evaluate((e) => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }).catch(() => false)))
-    v(`UX-29.2, ${width} px: the estimate's worked example does not bring the cost into view`);
+  if (!(await page.getByTestId('reading-total').evaluate((e) => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.top <= innerHeight / 2 && r.bottom <= innerHeight; }).catch(() => false)))
+    v(`UX-29.2, ${width} px: the estimate's worked example does not bring the cost to the top half of the screen`);
   await ctx.close();
 }
 for (const scheme of touched('/estimate/') ? ['light', 'dark'] : []) {
