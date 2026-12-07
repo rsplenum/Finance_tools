@@ -168,3 +168,7 @@ After four rounds on the answer page Rahul wrote: *"We have lost the plot. Or I 
 ## Measure a reference for size before its parts (05-12-2026)
 
 On the home's finish Rahul gave two desktop recordings, ours and the reference. Review 6 fixed seven parts and missed that the whole page was twice the reference's size: *"like you are sitting in the front row seat of a theatre and the screen looks giant"* (UX-17). Put both at one width and read the type's size in px and the column's share of the screen first; then the parts.
+
+## Two ways to fill a tool are one form seen two ways (07-12-2026)
+
+MODE1 joined Simple and Professional by adding a panel of notes to the question walk and leaving the old form behind a link; Rahul saw two flows still (UX-23), then said it whole: *"one mode the professional mode with all the fields ... we ask user only those when the user toggles to simple mode ... I don't want to revisit it again and again. This is already the second time"* (UX-24). MODE3 deleted the walk and the door and kept one form, one set of answers holding only what was typed, the pill choosing only which boxes show. What we took: asked to make two ways one, build the fuller one as the base and make the other a view of it; a bridge between two flows reads as two flows. It applies to every tool with the pill (MODE4, MODE4b, MODE4c, MODE2).
