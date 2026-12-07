@@ -9,9 +9,9 @@ export const E = {
   modes: 'How to see it',
   kept: 'Your answers are saved on this device, in this browser only, until you clear them.',
   /** The form in heads (MODE4b), the DSCR's rail (MODE4). */
-  heads: { work: 'The work', home: 'The home', finish: 'The finish', rooms: 'The rooms' } as Record<string, string>,
-  short: { work: 'Work', home: 'Home', finish: 'Finish', rooms: 'Rooms' } as Record<string, string>,
-  form: { rail: 'Steps of the estimate', step: (i: number) => `Step ${i}`, done: 'done', left: (n: number) => `${n} left`, back: 'Back', next: 'Next', papers: 'The papers' },
+  heads: { work: 'The work', home: 'The home', finish: 'The finish', rooms: 'The rooms', cost: 'The cost' } as Record<string, string>,
+  short: { work: 'Work', home: 'Home', finish: 'Finish', rooms: 'Rooms', cost: 'Cost' } as Record<string, string>,
+  form: { rail: 'Steps of the estimate', step: (i: number) => `Step ${i}`, done: 'done', left: (n: number) => `${n} left`, back: 'Back', next: 'Next', see: 'See the cost' },
   /** The reading: the cost, then the level and the home in words. */
   reading: (what: string, total: string) => <const>[`${what}: about `, total],
   perSqft: (rate: string, per: string) => `₹${rate} a sq ft of ${per}.`,

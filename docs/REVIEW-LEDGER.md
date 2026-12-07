@@ -25,6 +25,13 @@ Every point of every review, one line each, so none is lost and none need be sai
 
 ## Every tool
 
+**UX-30 (07-12-2026), Rahul in chat, after UX-29, a screenshot of the estimate at 390 px (the Pune flat, the verdict and the papers' heading under the last head):** "The attached screenshot displays verdict at the bottom of the page, it should be placed first on the verdict page. / On the dscr module, we show the result (once it is calculated) on every tab of the journey at the bottom, why do we do that ?"
+
+| # | Point, in Rahul’s words | Answered | Skill |
+|---|---|---|---|
+| UX-30.1 | "The attached screenshot displays verdict at the bottom of the page, it should be placed first on the verdict page" | **Again** in kind: UX-29.1 moved the papers to the end and left the verdict under every head; MODE4 and MODE4b had set the answer beside the form, which on a phone is under it (D-UX-106's panel). Done (D-UX-423): the verdict gets its own page, the rail's last stop (the estimate's The cost, the DSCR's The answer; the report's Check already is one), the verdict first on it, then the working and the papers; no head before it shows the verdict. The CMA's comes with its heads in MODE4c. Walked at 390 and 1440 px, light and dark; the site check's `verdictPage` holds it on both tools | smooth-flow |
+| UX-30.2 | "On the dscr module, we show the result (once it is calculated) on every tab of the journey at the bottom, why do we do that ?" | Why: MODE4 kept the report's earlier "the answer beside every step" (D-UX-84, D-UX-106) so a change on any head showed its effect at once; on a phone beside is below, so every head ended with the whole answer, its why, its years and its tests. The same class as UX-30.1: done there (D-UX-423), the answer now only on its own page | smooth-flow |
+
 **UX-29 (07-12-2026), Rahul in chat, after UX-28:** "The download the estimate is on every page from work, home, finish, rooms / I load a worked example and I am on the same page, it is showing result. / Bugs are everywhere"
 
 | # | Point, in Rahul’s words | Answered | Skill |

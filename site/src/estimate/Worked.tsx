@@ -1,11 +1,11 @@
 /**
  * The estimate as one form (MODE4b; Rahul, ledger UX-24 and UX-26, the DSCR the pattern): four heads under the shared
- * rail from the first screen, the cost beside them. Simple shows the six questions as the only boxes; Professional shows
+ * rail from the first screen, then the cost, the verdict's own page (UX-30.1: first on it, never under every head). Simple shows the six questions as the only boxes; Professional shows
  * every assumption the estimate makes too, each a real box holding the engine's assumption from the first answer
  * (engine/data/architect.json, through `assumedSoFar`) until typed over, then "Yours" with Put it back. The pill turns the
  * view in place and never an answer. The plan is drawn under The rooms in both views (UX-26.3: never behind a menu).
- * Beside the form, the verdict and nothing else (UX-26.1): the cost and its rate, how much work and how good as columns to
- * switch, what can change the decision, and the two next steps. Below, the papers. Every figure is the engine's
+ * The verdict page holds the verdict and nothing else (UX-26.1): the cost and its rate, how much work and how good as columns
+ * to switch, what can change the decision, and the two next steps; under it, the papers (UX-29.1). Every figure is the engine's
  * (engine/architect.ts, through plan-model.ts); never "architect" on a screen (rule 21).
  */
 import { useMemo, useRef, useState } from 'preact/hooks';
@@ -27,7 +27,7 @@ import type { PlanView } from './plan-model';
 import { ModeRow, ModeSwitch } from '../worked/ModeSwitch';
 import { useProWay } from '../worked/ProFields';
 import { FlowMark, type Flow } from '../worked/Flow';
-import { Rail } from '../worked/Rail';
+import { headInView, Rail } from '../worked/Rail';
 import { MoreLine, ProSlot, keepPlace, type More } from '../worked/Assumed';
 import { ALL_ANSWERED, questionsLeft } from '../verdict';
 import type { WorkKind } from '../../../engine/architect';
@@ -36,12 +36,13 @@ import type { WorkKind } from '../../../engine/architect';
 const LIB = libraryOf(ESTIMATE_EXAMPLES);
 const NEXT = FILLED.replace('sm:min-h-0', '');
 
-type HeadId = 'work' | 'home' | 'finish' | 'rooms';
-/** The heads in order: the level before the rooms, so the plan stands drawn when the reader reaches it. */
+type HeadId = 'work' | 'home' | 'finish' | 'rooms' | 'cost';
 /** The columns' unit, said once over the first row (the headline may read in crore). */
 const UNIT = <span class="font-normal text-ink-muted">₹ lakh</span>;
-const HEADS: HeadId[] = ['work', 'home', 'finish', 'rooms'];
-const LAST: HeadId = 'rooms';
+/** The heads in order: the level before the rooms, so the plan stands drawn when the reader reaches it; the cost last, the
+ * verdict's own page with the papers under it (UX-30.1). */
+const HEADS: HeadId[] = ['work', 'home', 'finish', 'rooms', 'cost'];
+const LAST: HeadId = 'cost';
 /** The six questions under their heads: a new house or an extension asks its floors where others ask flat or house. */
 const asksOf = (s: PlanState, h: HeadId): AskId[] =>
   h === 'work' ? ['work', 'city'] : h === 'home' ? [builds(s.kind) ? 'floors' : 'home', 'area', 'bhk'] : h === 'finish' ? ['level'] : [];
@@ -66,7 +67,7 @@ const nounOf = (s: PlanState) => (s.kind === 'renovate' && s.part ? PART_NOUN[s.
 const what = (s: PlanState, level: string) => `${s.kind === 'interiors' && !s.part ? '' : 'A '}${level} ${nounOf(s)}`;
 
 /** What each head holds beyond Simple's questions, by the engine's assumption it holds: as assumed, or the reader's. */
-const MORE: Record<HeadId, string[]> = { work: [], home: ['Ceiling height', 'The plot', 'Water'], finish: ['Sections'], rooms: ['Rooms'] };
+const MORE: Record<HeadId, string[]> = { work: [], home: ['Ceiling height', 'The plot', 'Water'], finish: ['Sections'], rooms: ['Rooms'], cost: [] };
 
 let budgetLoad: Promise<typeof import('./budget-view')> | undefined;
 
@@ -110,15 +111,11 @@ export function EstimateWorked() {
   // The heads: one open at a time; the rail, Back and Next, and a missing answer's chip open a head.
   const goHead = (id: HeadId) => {
     setHead(id);
-    afterDraw(() => {
-      const line = root.current?.querySelector('[data-steps]');
-      if (line && line.getBoundingClientRect().top < 0) line.scrollIntoView();
-      document.getElementById(`step-${id}-h`)?.focus({ preventScroll: true });
-    });
+    afterDraw(() => headInView(root.current, id, id === LAST));
   };
-  // The papers are the last head's, at the end of the form (UX-29.1): the verdict's Download opens that head first.
+  // The papers are the verdict page's, under the verdict (UX-29.1, UX-30.1): its Download goes down to them.
   const toPapers = () => { setHead(LAST); afterDraw(() => goTo('est-download')(new Event('click'))); };
-  const toVerdict = () => afterDraw(() => land(root.current?.querySelector('.ans-side')));
+  const toVerdict = () => afterDraw(() => land(root.current?.querySelector('[data-step="cost"]')));
   const goAsk = (id: AskId) => { setHead(headOf(id)); afterDraw(() => goTo(BOX[id])(new Event('click'))); };
   // The view turned in place (UX-24.5): what is in sight stays where it is.
   const toWay = (on: boolean) => keepPlace(root.current, () => setPro(on));
@@ -147,7 +144,7 @@ export function EstimateWorked() {
     <Question id={id} s={s} update={record} toLevel={(l) => change(withLevel(s, l))} />
     {ex.on && <ExampleHint id={id} class="mt-1" />}
   </div>);
-  const section = (h: HeadId) => <section key={h} data-step={h} hidden={head !== h} aria-labelledby={`step-${h}-h`} class="@container">
+  const section = (h: HeadId) => h === LAST ? verdictPage() : <section key={h} data-step={h} hidden={head !== h} aria-labelledby={`step-${h}-h`} class="@container max-w-3xl">
     <h2 id={`step-${h}-h`} tabIndex={-1} class="text-lg font-semibold text-ink outline-none new:text-title new:font-medium">{E.heads[h]}</h2>
     <MoreLine pre={`est-${h}`} more={moreOf(h)} pro={pro} onTurn={() => toWay(!pro)} />
     {boxes(h)}
@@ -172,6 +169,7 @@ export function EstimateWorked() {
     </div>)}
   </section>;
   const at = HEADS.indexOf(head), prev = HEADS[at - 1], ahead = HEADS[at + 1];
+  // The verdict page (UX-30.1): the verdict first, the papers under it; no head before it shows either.
   const leftIn = (h: HeadId) => asksOf(s, h).filter((id) => !given(s, id)).length;
 
   // The verdict (UX-26.1): the cost and its rate; how much work and how good, each a column to take; what can change the
@@ -196,6 +194,19 @@ export function EstimateWorked() {
     </div>}
   </div>;
 
+  // The verdict page (UX-30.1): its heading for the rail and a reader's tools, the verdict first on the screen, the papers
+  // under it once there is a cost (UX-29.1). The rail's Cost opens it; a loaded example lands here.
+  const verdictPage = () => <section key={LAST} data-step={LAST} hidden={head !== LAST} aria-labelledby={`step-${LAST}-h`} class="ans-page mt-6 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start lg:gap-x-12">
+    <h2 id={`step-${LAST}-h`} tabIndex={-1} class="sr-only">{E.heads[LAST]}</h2>
+    {side}
+    {/* On a desktop the papers stand beside the verdict, in sight with it; on a phone under it. */}
+    {v && head === LAST && <section id="est-download" aria-labelledby="est-download-h" class="mt-14 border-t border-line pt-6 lg:mt-0 lg:border-t-0 lg:pt-1">
+      <h2 id="est-download-h" class="font-heading text-xl font-semibold text-ink">{E.downloadTitle}</h2>
+      <PlanDownload s={s} p={p} update={record} bare />
+      <p class="mt-6"><a href="#typed-path" data-testid="pl-to-typed" class={LINK_BUTTON} onClick={toTyped}>{E.typed}</a></p>
+    </section>}
+  </section>;
+
   return <ExampleScope c={caseIn(LIB, ex.id)} on={ex.on}><div ref={root} data-testid="report" data-across data-mode={pro ? 'pro' : 'simple'} data-example={ex.on || undefined} class="pb-6">
     <FlowMark f={flow} />
     {ex.on && <ExampleBand key="example" onClear={ex.clear} lib={LIB} onLoad={ex.load} />}
@@ -210,16 +221,16 @@ export function EstimateWorked() {
       {past.length > 0 && <button type="button" data-testid="undo" class={QUIET} onClick={undo}>{E.undo}</button>}
       {!ex.on && <button type="button" data-testid="pl-clear" class={QUIET} onClick={startOver}>{E.over}</button>}
     </nav>}
-    <div class="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-x-12">
-      <div class="min-w-0">
+    <div class="min-w-0">
         <p data-testid="est-left" aria-live="polite" class="mt-5 text-sm font-medium text-ink">{missing.length ? questionsLeft(missing.length) : ALL_ANSWERED}</p>
-        <Rail heads={HEADS.map((h) => ({ id: h, name: E.short[h], left: leftIn(h), done: h === 'rooms' ? !!v : !leftIn(h) }))}
-          at={at} onGo={(i) => goHead(HEADS[i])} label={E.form.rail} tid={(id) => `est-head-${id}`} words={{ step: E.form.step, done: E.form.done, left: E.form.left }} />
-        <div id="six-questions" class="mt-6">{HEADS.map(section)}</div>
-        <div class="mt-10 flex items-center gap-2">
+        <Rail heads={HEADS.map((h) => ({ id: h, name: E.short[h], left: leftIn(h), done: h === 'rooms' || h === LAST ? !!v : !leftIn(h) }))}
+          at={at} onGo={(i) => goHead(HEADS[i])} label={E.form.rail} tid={(id) => `est-head-${id}`} words={{ step: E.form.step, done: E.form.done, left: E.form.left }} fit="max-w-3xl" />
+        <div id="six-questions" class="mt-6">{HEADS.filter((h) => h !== LAST).map(section)}</div>
+        {verdictPage()}
+        <div class="mt-10 flex max-w-3xl items-center gap-2">
           {prev && <button type="button" data-testid="est-back" class={BUTTON} onClick={() => goHead(prev)}>{E.form.back}</button>}
-          {ahead ? <button type="button" data-testid="est-next" class={`ml-auto ${NEXT}`} onClick={() => goHead(ahead)}>{E.form.next}<span class="max-sm:sr-only">: {E.short[ahead]}</span></button>
-            : <button type="button" data-testid="est-next" class={`ml-auto ${NEXT}`} onClick={goTo('est-download')}>{E.form.papers}</button>}
+          {ahead === LAST ? <button type="button" data-testid="est-next" class={`ml-auto ${NEXT}`} onClick={() => goHead(ahead)}>{E.form.see}</button>
+            : ahead && <button type="button" data-testid="est-next" class={`ml-auto ${NEXT}`} onClick={() => goHead(ahead)}>{E.form.next}<span class="max-sm:sr-only">: {E.short[ahead]}</span></button>}
         </div>
         {/* What changed (A8): the last change and what it did to the cost, at the foot of the form while it is in sight, so a
             change deep in a head shows its effect beside it on a phone; said aloud as it comes, and undone in one tap. */}
@@ -229,14 +240,7 @@ export function EstimateWorked() {
           </>}</p>
           {v.change && past.length > 0 && <button type="button" data-testid="pl-change-undo" class={`shrink-0 ${BUTTON}`} onClick={undo}>{E.undo}</button>}
         </div>}
-      </div>
-      <div data-under-bar class="ans-side mt-12 scroll-mt-14 [--under-gap:1rem] lg:sticky lg:mt-0 lg:max-h-[calc(100svh-var(--bar-h,4.25rem)-2rem)] lg:self-start lg:overflow-y-auto lg:pr-1">{side}</div>
     </div>
-    {v && head === LAST && <section id="est-download" aria-labelledby="est-download-h" class="mt-14 border-t border-line pt-6">
-      <h2 id="est-download-h" class="font-heading text-xl font-semibold text-ink">{E.downloadTitle}</h2>
-      <PlanDownload s={s} p={p} update={record} bare />
-      <p class="mt-6"><a href="#typed-path" data-testid="pl-to-typed" class={LINK_BUTTON} onClick={toTyped}>{E.typed}</a></p>
-    </section>}
     {budget && v && <Budget s={s} onClose={() => setBudget(false)} change={change} />}
   </div></ExampleScope>;
 }

@@ -2269,6 +2269,12 @@
           "where": "DSCR, both modes"
         },
         {
+          "file": "site/src/worked/Rail.tsx",
+          "kind": "copy",
+          "where": "the rail of heads: an opened stop's heading takes the focus after a tap on the rail, Back or Next, never unasked",
+          "at": "headInView"
+        },
+        {
           "file": "site/src/worked/answer/parts.tsx",
           "kind": "copy",
           "where": "the answer's blocks: focus lands on the answer after a fix is used or taken back (`toBlock`)"
@@ -2337,11 +2343,6 @@
           "file": "site/src/Fold.tsx",
           "kind": "copy",
           "where": "the running summary: CMA, estimate"
-        },
-        {
-          "file": "site/src/estimate/Worked.tsx",
-          "kind": "copy",
-          "where": "estimate, Simple: the heading after a tapped change of view, never a box"
         },
         {
           "file": "site/src/worked/YearByYear.tsx",

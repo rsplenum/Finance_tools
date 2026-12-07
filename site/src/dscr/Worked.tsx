@@ -40,12 +40,15 @@ import { flagged } from '../account/local';
 import { ModeRow, ModeSwitch } from '../worked/ModeSwitch';
 import { useProWay } from '../worked/ProFields';
 import { FlowMark, may, type Flow } from '../worked/Flow';
-import { Rail } from '../worked/Rail';
+import { headInView, Rail } from '../worked/Rail';
 import { MoreLine, ProSlot, keepPlace } from '../worked/Assumed';
 import { ALL_ANSWERED, questionsLeft } from '../verdict';
 import { boxesUnder, canon, extrasOf, factsUnder, HEADS, hiddenFacts, leftOf, moreOf, skipOf, slotsOf, type HeadId, type Slot } from './heads';
 /** The last head: the statement and its files show under it alone (UX-29.1). */
-const LAST: HeadId = HEADS[HEADS.length - 1][0];
+// The rail's stops: the heads that ask, then the answer's own page, the last (UX-30.1). No head before it shows the verdict.
+type Stop = HeadId | 'answer';
+const STOPS: [Stop, string, string][] = [...HEADS, ['answer', N.form.answer, N.form.answerShort]];
+const LAST = 'answer' as const;
 
 /** The cases to load (UX-8.5): Asha Traders first, then each kind of loan and borrower (examples.ts). */
 const LIB = libraryOf(DSCR_EXAMPLES);
@@ -128,7 +131,7 @@ export function DscrWorked() {
   const [cleared, setCleared] = useState<Case>();
   // The year weighed (Demo B): the lowest until another is tapped in the strip.
   const [yr, setYr] = useState<string>();
-  const [head, setHead] = useState<HeadId>('who');
+  const [head, setHead] = useState<Stop>('who');
   // A figure typed that the engine cannot read: kept in its box with what is wrong, never written.
   const [bad, setBad] = useState<Partial<Record<FactId, { t: string; problem: string }>>>({});
   // The boxes with their own Save start again from the case when it changes under them (undo, an example, a fix, clear).
@@ -138,11 +141,11 @@ export function DscrWorked() {
   // The worked example (EXAMPLE1): loaded on a tap, a case of its own the page reads and changes while it is loaded; the
   // borrower's own case and their kept draft wait untouched, and Clear puts the page back as it was.
   const heldBefore = useRef(false);
-  const ex = useExample<Case, { past: Case[]; used?: Fix; cleared?: Case; head: HeadId; held?: Held }>(ownCase, setOwnCase, {
+  const ex = useExample<Case, { past: Case[]; used?: Fix; cleared?: Case; head: Stop; held?: Held }>(ownCase, setOwnCase, {
     make: (id) => entryOf(DSCR_EXAMPLES, id).make(thisMonth()),
     snap: () => { heldBefore.current = !!held; return { past, used, cleared, head, held }; },
     restore: (v) => { setPast(v.past); setUsed(v.used); setCleared(v.cleared); setHead(v.head); setHeld(v.held); bump(); },
-    // Loaded, every answer is in: it opens on the last head with its statement, the answer in view (UX-29.2).
+    // Loaded, every answer is in: it opens on the answer's page, the verdict first and the statement under it (UX-29.2, UX-30.1).
     enter: () => { setPast([]); setUsed(undefined); setCleared(undefined); setHeld(undefined); setHead(LAST); bump(); toBlock('answer'); },
     // A kept draft waiting on its card is answers to return to: Clear puts its card back, never the empty start.
     blank: (x: Case): boolean => isBlank(x) && !heldBefore.current,
@@ -208,18 +211,14 @@ export function DscrWorked() {
   const scView = useCallback((l: ScenarioText[]) => scenariosOf({ ...c.s, scenarios: l }), [c.s]);
 
   // The heads: one open at a time, the others drawn and hidden, so a link or a missing answer can open its head.
-  const flip = (id: HeadId) => {
+  const flip = (id: Stop) => {
     root.current?.querySelectorAll<HTMLElement>('[data-step]').forEach((el) => { el.hidden = el.dataset.step !== id; });
     setHead(id);
   };
-  const into = (el: Element) => { const at = el.closest<HTMLElement>('[data-step]'); if (at?.hidden) flip(at.dataset.step as HeadId); };
-  const goHead = (id: HeadId) => {
+  const into = (el: Element) => { const at = el.closest<HTMLElement>('[data-step]'); if (at?.hidden) flip(at.dataset.step as Stop); };
+  const goHead = (id: Stop) => {
     flip(id);
-    afterDraw(() => {
-      const line = root.current?.querySelector('[data-steps]');
-      if (line && line.getBoundingClientRect().top < 0) line.scrollIntoView();
-      document.getElementById(`step-${id}-h`)?.focus({ preventScroll: true });
-    });
+    afterDraw(() => headInView(root.current, id, id === LAST));
   };
   const linked = (e: MouseEvent) => {
     const a = (e.target as HTMLElement).closest?.('a[href^="#"]') as HTMLAnchorElement | null;
@@ -394,14 +393,22 @@ export function DscrWorked() {
       </ProSlot>
     </div>;
   };
-  const section = (id: HeadId, name: string) => <section key={id} data-step={id} hidden={head !== id} aria-labelledby={`step-${id}-h`} class="@container">
+  const section = (id: HeadId, name: string) => <section key={id} data-step={id} hidden={head !== id} aria-labelledby={`step-${id}-h`} class="@container max-w-3xl">
     <h2 id={`step-${id}-h`} tabIndex={-1} class="text-lg font-semibold text-ink outline-none new:text-title new:font-medium">{name}</h2>
     <MoreLine pre={`dscr-${id}`} more={moreOf(extras, id)} pro={pro} onTurn={() => toWay(!pro)} />
     {id === 'lender' && <p data-testid="dscr-lender-lead" class="mt-3 max-w-prose text-base text-ink-muted">{N.form.lender(target.average, target.minimum)}</p>}
     {boxesUnder(c.s, id).map(box)}
     {pro && slotsOf(c.s, id).map(slot)}
   </section>;
-  const at = Math.max(0, HEADS.findIndex(([x]) => x === head)), prev = HEADS[at - 1], ahead = HEADS[at + 1];
+  const at = Math.max(0, STOPS.findIndex(([x]) => x === head)), prev = STOPS[at - 1], ahead = STOPS[at + 1];
+  // The answer's page (UX-30.1): the verdict first, then what would make it work, the years and the bank's other tests,
+  // then the statement and its files (UX-29.1). The rail's Answer opens it; a loaded example and Carry on land here.
+  const answerPage = <section key={LAST} data-step={LAST} hidden={head !== LAST} aria-labelledby={`step-${LAST}-h`} class="ans-page">
+    <h2 id={`step-${LAST}-h`} tabIndex={-1} class="sr-only">{N.form.answer}</h2>
+    <div class="max-w-3xl">{can}</div>
+    {fix}{why}{more}{step}
+    {head === LAST && paper}
+  </section>;
 
   return <ExampleScope c={caseIn(LIB, ex.id)} on={ex.on}><div ref={root} data-testid="report" data-across data-mode={pro ? 'pro' : 'simple'} data-example={ex.on || undefined} class="pb-6" onClickCapture={linked}>
     <FlowMark f={flow} />
@@ -416,7 +423,7 @@ export function DscrWorked() {
         const h = held, left = leftOf(h.c);
         setHeld(undefined); setOwnCase(h.c); if (h.pro) setProWay(true); bump();
         // Carry on comes back to the next question: the head that holds it, or the lender's once all are in.
-        flip(HEADS.find(([id]) => left[id] > 0)?.[0] ?? 'lender');
+        flip(HEADS.find(([id]) => left[id] > 0)?.[0] ?? LAST);
       }}
       onFresh={() => { setHeld(undefined); startOver(); setCleared(undefined); }} />}
     {!ex.on && <ExampleLink lib={LIB} onLoad={ex.load} class="mt-4" />}
@@ -430,23 +437,18 @@ export function DscrWorked() {
     {/* MODE4: what a figure leaves out, once one shows; before that the rail's counts and the answer's chips say it. */}
     {mark && !waiting && <p data-testid="mark" class="mt-2 text-base text-ink-muted"><span class="mr-1.5 inline-flex items-center rounded-full bg-warn-tint px-2 py-0.5 text-sm font-semibold text-warn">{N.provisional}</span>{' '}{mark}</p>}
     <Pin watch="answer-h" state={r.state} word={story.can.word} a={needs ? r.text : story.can.a} />
-    <div class="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-x-12">
-      <div class="min-w-0">
+    <div class="min-w-0">
         <p data-testid="dscr-left" aria-live="polite" class="mt-5 text-sm font-medium text-ink">{left.length ? questionsLeft(left.length) : ALL_ANSWERED}</p>
-        <Rail heads={HEADS.map(([id, , short]) => ({ id, name: short, left: lefts[id], done: factsUnder(c.s, id).length ? lefts[id] === 0 : whole }))}
-          at={at} onGo={(i) => goHead(HEADS[i][0])} label={N.form.rail} tid={(id) => `dscr-head-${id}`} words={{ step: N.form.step, done: N.form.done, left: N.form.left }} />
-        <div class="mt-6">{HEADS.map(([id, name]) => section(id, name))}</div>
-        <div class="mt-10 flex items-center gap-2">
+        <Rail heads={STOPS.map(([id, , short]) => id === 'answer' ? { id, name: short, left: 0, done: whole }
+          : { id, name: short, left: lefts[id], done: factsUnder(c.s, id).length ? lefts[id] === 0 : whole })}
+          at={at} onGo={(i) => goHead(STOPS[i][0])} label={N.form.rail} tid={(id) => `dscr-head-${id}`} words={{ step: N.form.step, done: N.form.done, left: N.form.left }} fit="max-w-3xl" />
+        <div class="mt-6">{HEADS.map(([id, name]) => section(id, name))}{answerPage}</div>
+        <div class="mt-10 flex max-w-3xl items-center gap-2">
           {prev && <button type="button" data-testid="dscr-back" class={BUTTON} onClick={() => goHead(prev[0])}>{N.form.back}</button>}
-          {ahead ? <button type="button" data-testid="dscr-next" class={`ml-auto ${NEXT}`} onClick={() => goHead(ahead[0])}>{N.form.next}<span class="max-sm:sr-only">: {ahead[2]}</span></button>
-            : <button type="button" data-testid="dscr-next" class={`ml-auto ${NEXT}`} onClick={() => toBlock('answer')}>{N.form.see}</button>}
+          {ahead?.[0] === LAST ? <button type="button" data-testid="dscr-next" class={`ml-auto ${NEXT}`} onClick={() => goHead(LAST)}>{N.form.see}</button>
+            : ahead && <button type="button" data-testid="dscr-next" class={`ml-auto ${NEXT}`} onClick={() => goHead(ahead[0])}>{N.form.next}<span class="max-sm:sr-only">: {ahead[2]}</span></button>}
         </div>
-      </div>
-      <div data-under-bar class="ans-side mt-12 scroll-mt-14 [--under-gap:1rem] lg:sticky lg:mt-0 lg:max-h-[calc(100svh-var(--bar-h,4.25rem)-2rem)] lg:self-start lg:overflow-y-auto lg:pr-1">{can}</div>
     </div>
-    <div class="mt-10">{fix}{why}{more}{step}</div>
-    {/* The statement and its files are the last head's, at the end of the form, never under every head (UX-29.1). */}
-    {head === LAST && paper}
   </div></ExampleScope>;
 }
 

@@ -432,7 +432,8 @@ export const STATES = {
     choice: async (page) => { await page.focus('#fld-fd-borrower-proprietor'); },
     error: async (page) => { await page.check('#fld-fd-borrower-firm'); await page.check('#fld-fd-fy-new'); await page.fill('#fld-fd-profit', 'seventy'); await page.press('#fld-fd-profit', 'Tab'); },
     // Fictional case S (tests/dscr-worked.test.ts): short of the target, the ways that work under the reading.
-    plan: async (page) => facts(page, ['4.5 L', '0', '12 L', '12', '5']),
+    // UX-30.1: the verdict and its ways have their own page, the rail's last stop.
+    plan: async (page) => { await facts(page, ['4.5 L', '0', '12 L', '12', '5']); await page.getByTestId('dscr-head-answer').click(); },
     used: async (page) => { await facts(page, ['4.5 L', '0', '12 L', '12', '5']); await page.getByTestId('use-longer').click(); },
     // Professional (MODE4: the pill's view of the same form), case A′'s quick path typed in (tests/dscr-page.test.ts):
     // 12 L at 12% over 42 months with a 6-month holiday whose interest is paid, drawn April 2026 and repaid quarterly;
@@ -488,10 +489,11 @@ export const STATES = {
   '/estimate/': {
     empty: async () => {},
     partly: async (page) => { await estHome(page); },
-    provisional: async (page) => sixQuestions(page, false),
+    // Five of six answered: the Cost page's provisional figure, marked with what it leaves out (UX-30.1: its own page).
+    provisional: async (page) => { await sixQuestions(page, false); await page.getByTestId('est-head-cost').click(); },
     error: async (page) => { await estHome(page); await leave(page, '#fld-carpet', 'seventy'); },
     result: async (page) => sixQuestions(page),
-    // MODE4b: Simple's form, its six answered, and the verdict beside it.
+    // MODE4b: Simple's form, its six answered, and the verdict on its Cost page (UX-30.1).
     simple: async (page) => sixQuestions(page, true, false, '3'),
     // A section opened and a line's drawer with its choices: the controls beside the figure they change.
     plan: async (page) => {
@@ -586,7 +588,7 @@ export async function openAt(browser, url, { width = 'phone', scheme = 'light', 
   await page.waitForFunction(() => ![...document.querySelectorAll('astro-island[ssr]')].some((i) => !i.closest('details:not([open])')), null, { timeout: 10000 }).catch(() => {});
   // The report opens on its form, Simple's boxes shown (MODE3, ledger UX-24.1): no first screen to pass.
   if (/^\/project-report\/$/.test(new URL(url).pathname)) await repReady(page);
-  return { ctx, page: /^\/(project-report|dscr)\//.test(new URL(url).pathname) ? stepped(page) : page };
+  return { ctx, page: /^\/(project-report|dscr|estimate|cma)\//.test(new URL(url).pathname) ? stepped(page) : page };
 }
 
 /** The measure's own cases: five cut (each a way F-1 saw or could), five hidden or whole on purpose. */

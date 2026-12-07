@@ -15,9 +15,10 @@ async function stepTo(page, loc) {
     const tab = el.closest('[data-step-panel]');
     if (tab) return tab.hidden ? `step-${tab.dataset.stepPanel}` : null;
     const st = el.closest('[data-step]');
-    // The DSCR's five heads (MODE4, site/src/dscr/heads.ts): the rail's button for the head that holds the box.
-    if (st && st.hidden && document.querySelector(`[data-testid="dscr-head-${st.dataset.step}"]`)) return `dscr-head-${st.dataset.step}`;
-    if (st) return st.hidden ? `rep:${st.dataset.step}` : null;
+    // A form in heads (the DSCR's MODE4, the estimate's MODE4b, the CMA's MODE4c): the rail's button for the head, or the
+    // verdict's own page (UX-30.1), that holds the box.
+    for (const pre of ['dscr', 'est', 'cma']) if (st && st.hidden && document.querySelector(`[data-testid="${pre}-head-${st.dataset.step}"]`)) return `${pre}-head-${st.dataset.step}`;
+    if (st) return st.hidden && document.querySelector('[data-builder]') ? `rep:${st.dataset.step}` : null;
     return el.closest('[hidden]') && document.querySelector('[data-builder]') ? 'rep:business' : null;
   });
   if (!id) return;
@@ -72,15 +73,15 @@ const steppedLocator = (page, loc) => new Proxy(loc, { get(t, k) {
   if (STEP_ACTS.has(k)) return async (...a) => { if (k !== 'waitFor' || !a[0]?.state || a[0].state === 'visible') await stepTo(page, t); return val.apply(t, a); };
   return (...a) => { const out = val.apply(t, a); return isLocator(out) ? steppedLocator(page, out) : out; };
 } });
-/** A form in heads keeps its papers under the last head alone (UX-29.1): a fold or box there, or a figure of the DSCR's
- * working (its state line, its statement, what was filled in), is reached by opening that head first, the DSCR's Lender
- * or the estimate's papers button. `sel` is a selector or a locator; `wait` gives a figure still drawing on this head
+/** A form in heads keeps its verdict and papers on its last stop alone (UX-29.1, UX-30.1): a fold or box there, or a
+ * figure of the DSCR's working (its state line, its statement, what was filled in), is reached by opening that stop first,
+ * the DSCR's Answer, the estimate's Cost or the CMA's Check. `sel` is a selector or a locator; `wait` gives a figure still drawing on this head
  * that long before the last head is opened. Shared by the site check's readers and the design check. */
 export const toLast = async (page, sel, wait = 0) => {
   const at = typeof sel === 'string' ? page.locator(sel) : sel;
   if (wait) await at.first().waitFor({ state: 'attached', timeout: wait }).catch(() => {});
   if (await at.count()) return;
-  for (const t of ['dscr-head-lender', 'to-download']) {
+  for (const t of ['dscr-head-answer', 'est-head-cost', 'cma-head-check']) {
     const b = page.getByTestId(t);
     if (await b.count()) { await b.first().click(); break; }
   }
