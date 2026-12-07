@@ -22,13 +22,13 @@
   --color-link: oklch(0.48 0.18 268);
   --color-focus: oklch(0.55 0.2 268);
   --color-marigold: oklch(0.82 0.15 76);
-  --color-marigold-ink: oklch(0.50 0.11 70);
+  --color-marigold-ink: oklch(0.47 0.11 70);
   --color-marigold-wash: oklch(0.955 0.05 85);
   --color-pass: oklch(0.50 0.12 160);
   --color-pass-wash: oklch(0.96 0.035 160);
   --color-short: oklch(0.53 0.2 27);
   --color-short-wash: oklch(0.96 0.03 27);
-  --color-caution: oklch(0.55 0.13 65);
+  --color-caution: oklch(0.52 0.13 65);
   --color-caution-wash: oklch(0.965 0.04 80);
   --color-dv-1: oklch(0.42 0.14 268);
   --color-dv-2: oklch(0.78 0.15 76);

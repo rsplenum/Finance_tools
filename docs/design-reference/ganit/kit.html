@@ -18,7 +18,7 @@
   .sw div { padding: 10px 12px; display: grid; gap: 2px; }
   .sw b { font-size: var(--text-body-sm); font-weight: 600; color: var(--color-ink); }
   .sw span { font-size: 11px; color: var(--color-mute); font-family: var(--font-mono); overflow-wrap: anywhere; }
-  .typerow { display: grid; gap: var(--space-2) var(--space-6); grid-template-columns: 1fr; padding-block: var(--space-4); border-bottom: 1px solid var(--color-hairline); align-items: baseline; }
+  .typerow { display: grid; gap: var(--space-2) var(--space-6); grid-template-columns: 1fr; padding: 20px 0; border-bottom: 1px solid var(--color-hairline); align-items: baseline; }
   .typerow code, .spec { font-family: var(--font-mono); font-size: 11px; color: var(--color-mute); }
   @media (min-width: 768px) { .typerow { grid-template-columns: 180px 1fr; } }
   .scale { display: grid; gap: 10px; }
@@ -89,13 +89,13 @@
   @media (min-width: 640px) { .tools { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   @media (min-width: 1024px) { .tools { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-6); } }
   @media (min-width: 1920px) { .tools { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-  .tcard { padding: var(--space-6); display: grid; gap: var(--space-3); align-content: start; min-height: 176px; }
-  .tcard__icon { width: 40px; height: 40px; border-radius: var(--radius-sm); display: grid; place-content: center; background: var(--color-well); color: var(--color-indigo); border: 1px solid var(--color-hairline); }
-  .tcard__icon svg { width: 20px; height: 20px; }
+  .tcard { padding: var(--space-6); display: grid; gap: var(--space-3); align-content: start; }
+  .tcard__title { display: flex; align-items: center; gap: 10px; }
+  .tcard__glyph { width: 20px; height: 20px; flex: none; color: var(--color-indigo); }
   .tcard--feature { background: var(--color-ink); color: var(--color-on-primary); border-color: transparent; }
   :root[data-theme="dark"] .tcard--feature { background: var(--color-surface); color: var(--color-body); border-color: var(--color-hairline-strong); }
   .tcard--feature h3 { color: inherit; }
-  .tcard--feature .tcard__icon { background: oklch(1 0 0 / 0.08); border-color: oklch(1 0 0 / 0.14); color: var(--color-marigold); }
+  .tcard--feature .tcard__glyph { color: var(--color-marigold); }
   .tcard--feature p { color: color-mix(in oklch, currentColor 72%, transparent); }
   @media (min-width: 1024px) { .tcard--feature { grid-column: span 2; grid-row: span 1; } }
   .arrow { display: inline-flex; align-items: center; gap: 6px; font-size: var(--text-body-sm); font-weight: 500; color: var(--color-ink); margin-top: auto; }
@@ -384,13 +384,13 @@
         <p class="t-body-lg mute measure">Each asks only what it needs and shows the answer first.</p>
       </div>
       <div class="tools">
-        <a class="card card--link tcard tcard--feature" href="#"><span class="tcard__icon"><svg><use href="#i-cover"/></svg></span><h3 class="t-heading-md">DSCR statement</h3><p class="t-body-sm">Show a new loan can be repaid, year by year, in the form a lender reads.</p><span class="arrow">Open<svg width="14" height="14"><use href="#i-arrow"/></svg></span></a>
-        <a class="card card--link tcard" href="#"><span class="tcard__icon"><svg><use href="#i-report"/></svg></span><h3 class="t-heading-md">Project report</h3><p class="t-body-sm mute">The report your bank reads, with its statements and schedules.</p><span class="arrow">Open<svg width="14" height="14"><use href="#i-arrow"/></svg></span></a>
-        <a class="card card--link tcard" href="#"><span class="tcard__icon"><svg><use href="#i-cma"/></svg></span><h3 class="t-heading-md">CMA data</h3><p class="t-body-sm mute">Read your business's figures the way a credit officer does.</p><span class="arrow">Open<svg width="14" height="14"><use href="#i-arrow"/></svg></span></a>
-        <a class="card card--link tcard" href="#"><span class="tcard__icon"><svg><use href="#i-proj"/></svg></span><h3 class="t-heading-md">Projections</h3><p class="t-body-sm mute">Get your cash credit renewed with figures that hold together.</p><span class="arrow">Open<svg width="14" height="14"><use href="#i-arrow"/></svg></span></a>
-        <a class="card card--link tcard" href="#"><span class="tcard__icon"><svg><use href="#i-home"/></svg></span><h3 class="t-heading-md">Loan eligibility</h3><p class="t-body-sm mute">Work out the home loan you can get.</p><span class="arrow">Open<svg width="14" height="14"><use href="#i-arrow"/></svg></span></a>
-        <a class="card card--link tcard" href="#"><span class="tcard__icon"><svg><use href="#i-cal"/></svg></span><h3 class="t-heading-md">Repayment schedule</h3><p class="t-body-sm mute">Know your loan, month by month.</p><span class="arrow">Open<svg width="14" height="14"><use href="#i-arrow"/></svg></span></a>
-        <a class="card card--link tcard" href="#"><span class="tcard__icon"><svg><use href="#i-build"/></svg></span><h3 class="t-heading-md">Construction estimate</h3><p class="t-body-sm mute">What a building will cost, item by item.</p><span class="arrow">Open<svg width="14" height="14"><use href="#i-arrow"/></svg></span></a>
+        <a class="card card--link tcard tcard--feature" href="#"><h3 class="t-heading-md tcard__title"><svg class="tcard__glyph" aria-hidden="true"><use href="#i-cover"/></svg>DSCR statement</h3><p class="t-body-sm">Show a new loan can be repaid, year by year, in the form a lender reads.</p><span class="arrow">Open<svg width="14" height="14"><use href="#i-arrow"/></svg></span></a>
+        <a class="card card--link tcard" href="#"><h3 class="t-heading-md tcard__title"><svg class="tcard__glyph" aria-hidden="true"><use href="#i-report"/></svg>Project report</h3><p class="t-body-sm mute">The report your bank reads, with its statements and schedules.</p><span class="arrow">Open<svg width="14" height="14"><use href="#i-arrow"/></svg></span></a>
+        <a class="card card--link tcard" href="#"><h3 class="t-heading-md tcard__title"><svg class="tcard__glyph" aria-hidden="true"><use href="#i-cma"/></svg>CMA data</h3><p class="t-body-sm mute">Read your business's figures the way a credit officer does.</p><span class="arrow">Open<svg width="14" height="14"><use href="#i-arrow"/></svg></span></a>
+        <a class="card card--link tcard" href="#"><h3 class="t-heading-md tcard__title"><svg class="tcard__glyph" aria-hidden="true"><use href="#i-proj"/></svg>Projections</h3><p class="t-body-sm mute">Get your cash credit renewed with figures that hold together.</p><span class="arrow">Open<svg width="14" height="14"><use href="#i-arrow"/></svg></span></a>
+        <a class="card card--link tcard" href="#"><h3 class="t-heading-md tcard__title"><svg class="tcard__glyph" aria-hidden="true"><use href="#i-home"/></svg>Loan eligibility</h3><p class="t-body-sm mute">Work out the home loan you can get.</p><span class="arrow">Open<svg width="14" height="14"><use href="#i-arrow"/></svg></span></a>
+        <a class="card card--link tcard" href="#"><h3 class="t-heading-md tcard__title"><svg class="tcard__glyph" aria-hidden="true"><use href="#i-cal"/></svg>Repayment schedule</h3><p class="t-body-sm mute">Know your loan, month by month.</p><span class="arrow">Open<svg width="14" height="14"><use href="#i-arrow"/></svg></span></a>
+        <a class="card card--link tcard" href="#"><h3 class="t-heading-md tcard__title"><svg class="tcard__glyph" aria-hidden="true"><use href="#i-build"/></svg>Construction estimate</h3><p class="t-body-sm mute">What a building will cost, item by item.</p><span class="arrow">Open<svg width="14" height="14"><use href="#i-arrow"/></svg></span></a>
       </div>
     </section>
 

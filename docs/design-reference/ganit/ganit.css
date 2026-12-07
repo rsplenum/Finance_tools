@@ -36,14 +36,14 @@
   --color-link:       oklch(0.48 0.18 268);
   --color-focus:      oklch(0.55 0.2 268);
   --color-marigold:   oklch(0.82 0.15 76);           /* the answer's highlighter: a fill, never text on white */
-  --color-marigold-ink: oklch(0.50 0.11 70);
+  --color-marigold-ink: oklch(0.47 0.11 70);
   --color-marigold-wash: oklch(0.955 0.05 85);
   /* States */
   --color-pass:       oklch(0.50 0.12 160);
   --color-pass-wash:  oklch(0.96 0.035 160);
   --color-short:      oklch(0.53 0.2 27);            /* ledger red: only a shortfall */
   --color-short-wash: oklch(0.96 0.03 27);
-  --color-caution:    oklch(0.55 0.13 65);
+  --color-caution:    oklch(0.52 0.13 65);
   --color-caution-wash: oklch(0.965 0.04 80);
   /* Data: series in fixed order; benchmark is a dashed line, never a colour */
   --color-dv-1: oklch(0.42 0.14 268);
@@ -226,7 +226,7 @@ svg { display: block; }
 .input:focus-within { border-color: var(--color-focus); box-shadow: 0 0 0 3px color-mix(in oklch, var(--color-focus) 22%, transparent); }
 .input input, .input select { flex: 1; min-width: 0; height: 100%; border: 0; background: transparent; outline: 0; padding-inline: var(--space-3);
   font-size: var(--text-body); color: var(--color-ink); font-variant-numeric: tabular-nums; appearance: none; }
-.input input::placeholder { color: var(--color-faint); }
+.input input::placeholder { color: var(--color-mute); }
 .input__affix { padding-inline: var(--space-3); color: var(--color-mute); font-size: var(--text-body-sm); white-space: nowrap; }
 .input__affix:first-child { padding-right: 0; }
 .input__affix:last-child { padding-left: 0; }
