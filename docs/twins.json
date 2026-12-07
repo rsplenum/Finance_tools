@@ -107,12 +107,6 @@
           "at": "Reading"
         },
         {
-          "file": "site/src/dscr/Worked.tsx",
-          "kind": "copy",
-          "where": "DSCR, both modes",
-          "at": "<Reading>"
-        },
-        {
           "file": "site/src/dscr/model.ts",
           "kind": "shared",
           "where": "DSCR: the page model's line"
@@ -435,12 +429,6 @@
           "file": "site/src/dscr/Schedule.tsx",
           "kind": "part",
           "where": "the part on screen, DSCR and project report"
-        },
-        {
-          "file": "site/src/dscr/Calculator.tsx",
-          "kind": "shared",
-          "where": "passes the schedule on to the DSCR page",
-          "at": "Schedule"
         },
         {
           "file": "site/src/dscr/model.ts",
@@ -813,11 +801,6 @@
           "where": "the part: its head (grip, title, close) pinned at the top while the boxes scroll, so the close button stays on screen; the title wraps a long word; the marigold edge down its side (D-UX-405, Rahul kept it)"
         },
         {
-          "file": "site/src/dscr/Worked.tsx",
-          "kind": "shared",
-          "where": "DSCR, both modes"
-        },
-        {
           "file": "site/src/report/Report.tsx",
           "kind": "copy",
           "where": "project report: its own dialog",
@@ -911,8 +894,7 @@
         {
           "file": "site/src/dscr/Calculator.tsx",
           "kind": "copy",
-          "where": "DSCR Expert: the loan step",
-          "at": "Loan"
+          "where": "DSCR Professional: the loan’s start and holiday changed in place (InPlace)"
         },
         {
           "file": "site/src/dscr/Pictures.tsx",
@@ -1016,6 +998,10 @@
         {
           "file": "site/src/report/examples.ts",
           "why": "the project report's worked examples type a holiday into a fictional case; they ask and draw nothing"
+        },
+        {
+          "file": "site/src/dscr/heads.ts",
+          "reason": "reads the holiday only to say whether the loan drawn in stages has a box"
         }
       ]
     },
@@ -1122,13 +1108,12 @@
         {
           "file": "site/src/dscr/Worked.tsx",
           "kind": "shared",
-          "where": "DSCR: the switch (shared) and Simple"
+          "where": "DSCR: one form in five heads for both views (MODE4), the switch (shared) at the top, each head’s line of what Professional adds (MoreLine), the Professional boxes as real boxes"
         },
         {
-          "file": "site/src/dscr/Calculator.tsx",
+          "file": "site/src/dscr/heads.ts",
           "kind": "copy",
-          "where": "DSCR Expert: its steps",
-          "at": "Professionals"
+          "where": "DSCR: the heads, the boxes Professional adds and their count a head, one shape of answers (canon)"
         },
         {
           "file": "site/src/dscr/words.ts",
@@ -1336,11 +1321,6 @@
           "kind": "copy",
           "where": "DSCR Simple: your figures, a row each on its rule",
           "at": "Rows"
-        },
-        {
-          "file": "site/src/dscr/Worked.tsx",
-          "kind": "copy",
-          "where": "DSCR: Simple's case as one sentence (CaseLine, Demo B), Professional's rows"
         },
         {
           "file": "site/src/report/Companion.tsx",
@@ -2683,15 +2663,9 @@
           "where": "the part: one question a screen, and with `still` the still screen around it"
         },
         {
-          "file": "site/src/dscr/Calculator.tsx",
-          "kind": "shared",
-          "where": "DSCR Expert",
-          "at": "Professionals"
-        },
-        {
           "file": "site/src/dscr/Worked.tsx",
           "kind": "shared",
-          "where": "DSCR Simple, on the still screen"
+          "where": "DSCR: the five heads on the shared rail, Back and Next (MODE4)"
         },
         {
           "file": "site/src/worked/Still.tsx",
@@ -2864,12 +2838,6 @@
           "file": "site/src/AmountField.tsx",
           "kind": "part",
           "where": "the part"
-        },
-        {
-          "file": "site/src/dscr/Calculator.tsx",
-          "kind": "shared",
-          "where": "DSCR Expert: the loan step",
-          "at": "Loan"
         },
         {
           "file": "site/src/dscr/words.ts",

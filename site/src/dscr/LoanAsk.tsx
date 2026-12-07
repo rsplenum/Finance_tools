@@ -172,7 +172,7 @@ function Card({ i, c, now, tried, set, remove }: { i: number; c: LoanCard; now: 
   </section>;
 }
 /** The term loans already running: none, or a card for each. */
-export function LoansAsk({ cards: given, now, label, onDone }: { cards: LoanCard[]; now: string; label: string; onDone: (cards: LoanCard[]) => void }) {
+export function LoansAsk({ cards: given, now, label, onDone, tid = 'ask-next' }: { cards: LoanCard[]; now: string; label: string; tid?: string; onDone: (cards: LoanCard[]) => void }) {
   const [cards, setCards] = useState<LoanCard[]>(given), [keys, setKeys] = useState(() => given.map((_, i) => i)), [tried, setTried] = useState(false);
   const root = useRef<HTMLDivElement>(null), next = useRef(given.length);
   const set = (i: number, patch: Partial<LoanCard>) => setCards((cs) => cs.map((c, k) => (k === i ? { ...c, ...patch } : c)));
@@ -191,7 +191,7 @@ export function LoansAsk({ cards: given, now, label, onDone }: { cards: LoanCard
     {cards.map((c, i) => <Card key={keys[i]} i={i} c={c} now={now} tried={tried} set={(p) => set(i, p)} remove={() => remove(i)} />)}
     <div class="flex flex-wrap items-center gap-3">
       {cards.length ? <>
-        <button type="button" data-testid="ask-next" class={MAIN} onClick={done}>{label}</button>
+        <button type="button" data-testid={tid} class={MAIN} onClick={done}>{label}</button>
         <button type="button" data-testid="loans-add" class={QUIET} onClick={add}>{L.addAnother}</button>
       </> : <>
         <button type="button" data-testid="loans-add" class={MAIN} onClick={add}>{L.add}</button>
@@ -202,7 +202,7 @@ export function LoansAsk({ cards: given, now, label, onDone }: { cards: LoanCard
 }
 
 /** Over how many years, the holiday inside them and its interest (point 12): the holiday asked here, in Simple mode too. */
-export function YearsAsk({ s, now, mine, label, onDone }: { s: State; now: string; mine: boolean; label: string; onDone: (a: YearsAnswer) => void }) {
+export function YearsAsk({ s, now, mine, label, onDone, tid = 'ask-next' }: { s: State; now: string; mine: boolean; label: string; tid?: string; onDone: (a: YearsAnswer) => void }) {
   const [a, setA] = useState<YearsAnswer>(() => yearsAnswerOf(s, mine)), [tried, setTried] = useState(false);
   const problems = yearsProblems(a), bad = (f: keyof YearsAnswer) => (tried ? problems.find((p) => p.at === f)?.text : undefined);
   const h = Number(a.holiday) || 0, n = Number(a.years);
@@ -225,12 +225,12 @@ export function YearsAsk({ s, now, mine, label, onDone }: { s: State; now: strin
         <p data-testid="years-read" class="border-t border-line pt-3 text-base text-ink">{loanRead(laid)}</p>
       </>}
     </div>
-    <div><button type="button" data-testid="ask-next" class={MAIN} onClick={done}>{label}</button></div>
+    <div><button type="button" data-testid={tid} class={MAIN} onClick={done}>{label}</button></div>
   </div>;
 }
 
 /** The new loan: the month drawn and how it is repaid; drawn on its line of months as the engine lays it. */
-export function RepayAsk({ s, now, mine, label, onDone }: { s: State; now: string; mine: boolean; label: string; onDone: (a: RepaymentAnswer) => void }) {
+export function RepayAsk({ s, now, mine, label, onDone, tid = 'ask-next' }: { s: State; now: string; mine: boolean; label: string; tid?: string; onDone: (a: RepaymentAnswer) => void }) {
   const [a, setA] = useState<RepaymentAnswer>(() => {
     const was = repaymentOf(s);
     // Asked afresh, how it is repaid is picked, not taken from the example; the month starts at this one.
@@ -251,12 +251,12 @@ export function RepayAsk({ s, now, mine, label, onDone }: { s: State; now: strin
         <p data-testid="repay-read" class="border-t border-line pt-3 text-base text-ink">{loanRead(laid)}</p>
       </>}
     </div>
-    <div><button type="button" data-testid="ask-next" class={MAIN} onClick={done}>{label}</button></div>
+    <div><button type="button" data-testid={tid} class={MAIN} onClick={done}>{label}</button></div>
   </div>;
 }
 
 /** Size the loan on the last three audited years (point 8): Yes or No; with Yes, each year's five lines, then the security. */
-export function SizeAsk({ s, mine, label, onDone }: { s: State; mine: boolean; label: string; onDone: (a: SizingAnswer) => void }) {
+export function SizeAsk({ s, mine, label, onDone, tid = 'ask-next' }: { s: State; mine: boolean; label: string; tid?: string; onDone: (a: SizingAnswer) => void }) {
   const [a, setA] = useState<SizingAnswer>(() => sizingOf(s, mine)), [tried, setTried] = useState(false);
   const problems = sizingProblems(a), bad = (f: SizingField) => (tried ? problems.find((p) => p.at === f)?.text : undefined);
   const S = N.size;
@@ -289,7 +289,7 @@ export function SizeAsk({ s, mine, label, onDone }: { s: State; mine: boolean; l
         <Figure id="size-ltv" label={S.ltv} unit="%" value={a.ltvPct} bad={bad('ltvPct')} onInput={(v) => setA({ ...a, ltvPct: v })} />
       </div>
     </section>}
-    <div><button type="button" data-testid="ask-next" class={MAIN} onClick={done}>{label}</button></div>
+    <div><button type="button" data-testid={tid} class={MAIN} onClick={done}>{label}</button></div>
   </div>;
 }
 
@@ -298,7 +298,7 @@ export function SizeAsk({ s, mine, label, onDone }: { s: State; mine: boolean; l
  * card a year in a deck. Under the latest year the engine's base figures, worked from those lines as they are typed: the
  * profit before interest, depreciation and tax, the depreciation and the working-capital interest, never asked again.
  */
-export function BooksAsk({ s, label, onDone }: { s: State; label: string; onDone: (a: BooksAnswer) => void }) {
+export function BooksAsk({ s, label, onDone, tid = 'ask-next' }: { s: State; label: string; tid?: string; onDone: (a: BooksAnswer) => void }) {
   const [a, setA] = useState<BooksAnswer>(() => booksOf(s)), [tried, setTried] = useState(false);
   const problems = booksProblems(a), bad = (f: BooksField) => (tried ? problems.find((p) => p.at === f)?.text : undefined);
   const fys = sizingYears(s), S = N.size, many = fys.length > 1;
@@ -348,7 +348,7 @@ export function BooksAsk({ s, label, onDone }: { s: State; label: string; onDone
         {fys.map(card)}
       </div>
     </> : fys.map(card)}
-    <div><button type="button" data-testid="ask-next" class={MAIN} onClick={done}>{label}</button></div>
+    <div><button type="button" data-testid={tid} class={MAIN} onClick={done}>{label}</button></div>
   </div>;
 }
 
@@ -357,7 +357,7 @@ export function BooksAsk({ s, label, onDone }: { s: State; label: string; onDone
  * at the rate it implies over the audited year (a stated assumption), or the growth a year itself. A loss in the audited
  * year leaves nothing to grow from, so only the growth is offered.
  */
-export function AheadAsk({ s, mine, label, onDone }: { s: State; mine: boolean; label: string; onDone: (a: AheadAnswer) => void }) {
+export function AheadAsk({ s, mine, label, onDone, tid = 'ask-next' }: { s: State; mine: boolean; label: string; tid?: string; onDone: (a: AheadAnswer) => void }) {
   const loss = aheadLoss(s);
   const [a, setA] = useState<AheadAnswer>(() => { const x = aheadOf(s, mine); return loss && x.by === 'estimate' ? { ...x, by: undefined } : x; });
   const [tried, setTried] = useState(false);
@@ -377,6 +377,6 @@ export function AheadAsk({ s, mine, label, onDone }: { s: State; mine: boolean; 
     {a.by === 'estimate' && <Figure id="ahead-estimate-in" label={A.box(fy)} unit="₹" value={a.estimate} bad={bad('estimate')}
       read={aheadRead(s, a) ?? read$(a.estimate)} onInput={(v) => setA({ ...a, estimate: v })} />}
     {a.by === 'growth' && <Figure id="ahead-growth-in" label={A.rate} unit="%" value={a.growth} bad={bad('growth')} onInput={(v) => setA({ ...a, growth: v })} />}
-    <div><button type="button" data-testid="ask-next" class={MAIN} onClick={done}>{label}</button></div>
+    <div><button type="button" data-testid={tid} class={MAIN} onClick={done}>{label}</button></div>
   </div>;
 }

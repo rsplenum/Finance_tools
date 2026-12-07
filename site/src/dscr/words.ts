@@ -318,6 +318,14 @@ export const N = {
   },
   /** The two ways, switched on top of the report. */
   mode: { label: 'Mode', simple: 'Simple', pro: 'Professional' },
+  /** The one form (MODE4, ledger UX-24): its heads on the rail, the way along them, and a box's save line. */
+  form: {
+    rail: 'Steps of the DSCR', step: (i: number) => `Step ${i}`, done: 'done', left: (n: number) => `${n} left`,
+    back: 'Back', next: 'Next', see: 'See the answer', save: 'Save', saved: 'Saved', help: 'Where to find it', useTotal: 'Use this total',
+    lender: (avg: string, min: string) => (avg.trim() && min.trim()
+      ? `Filled for you: a DSCR of ${avg} or more on average, and no year below ${min}. Change it if your lender asks for another.`
+      : 'Set the level your lender looks for.'),
+  },
   /** Room to move, beside the ways that work: its few words; every figure in them is the engine's. */
   pic: {
     room: 'Room to spare',
@@ -614,7 +622,8 @@ export const N = {
   blank: { lead: 'Typing a projection from the start?', go: 'Empty the form', undo: 'Undo' },
   // What is still needed, as a count and a chip each (Rahul, 21-11-2026, point 2: never a sentence listing them).
   todo: {
-    left: (_n: number) => 'still to fill', strip: (n: number) => `${n} to fill`, label: 'Still to fill',
+    // MODE4: beside the form's "11 questions left", this count is the figures a first answer needs, said as that.
+    left: (_n: number) => 'needed for a first figure', strip: (n: number) => `${n} to fill`, label: 'Still to fill',
     later: 'Year by year shows once every box is filled.',
     front: ['Who borrows', 'Profit', 'Growth', 'Loan', 'Rate', 'Years'],
     past: { pbt: 'Profit before tax', tax: 'Tax', depreciation: 'Depreciation', financeCost: 'Finance cost', interestTL: 'Term-loan interest', principalTL: 'Principal repaid', nonCash: 'Non-cash charges', leaseRentals: 'Lease rentals' } as Record<string, string>,
