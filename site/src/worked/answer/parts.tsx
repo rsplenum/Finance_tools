@@ -10,6 +10,7 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { YearRow } from '../YearChart';
 import { keepYears, yearsIn } from '../../fields';
+import { land } from '../../land';
 
 type State = 'carries' | 'short' | 'cannot' | 'wait';
 
@@ -36,7 +37,7 @@ export function toBlock(id: string) {
   requestAnimationFrame(() => requestAnimationFrame(() => {
     const el = document.getElementById(`${id}-h`)?.closest<HTMLElement>('section');
     if (!el) return;
-    el.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    land(el);
     el.focus({ preventScroll: true });
   }));
 }

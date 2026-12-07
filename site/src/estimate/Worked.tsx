@@ -13,7 +13,7 @@ import { MAIN, QUIET, Reading } from '../worked/parts';
 import { chars } from '../worked/answer/Headline';
 import { Sheet } from '../worked/Sheet';
 import { afterDraw, AssumedList, BUTTON, Choice, FILLED, goTo, LINK_BUTTON, useKept } from '../fields';
-import { still } from '../Paper';
+import { land } from '../land';
 import { Drawn } from './Drawn';
 import { E } from './worked-words';
 import { ExampleBand, ExampleHint, ExampleLink, ExampleScope, caseIn, entryOf, libraryOf, useExample } from '../LoadExample';
@@ -118,7 +118,7 @@ export function EstimateWorked() {
   };
   // The papers are the last head's, at the end of the form (UX-29.1): the verdict's Download opens that head first.
   const toPapers = () => { setHead(LAST); afterDraw(() => goTo('est-download')(new Event('click'))); };
-  const toVerdict = () => afterDraw(() => root.current?.querySelector('.ans-side')?.scrollIntoView({ block: 'start', behavior: still() ? 'auto' : 'smooth' }));
+  const toVerdict = () => afterDraw(() => land(root.current?.querySelector('.ans-side')));
   const goAsk = (id: AskId) => { setHead(headOf(id)); afterDraw(() => goTo(BOX[id])(new Event('click'))); };
   // The view turned in place (UX-24.5): what is in sight stays where it is.
   const toWay = (on: boolean) => keepPlace(root.current, () => setPro(on));
