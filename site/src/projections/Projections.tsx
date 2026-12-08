@@ -93,7 +93,7 @@ export function ProjectionsPage() {
     business: moreOf([opt(Object.values(s.intangibles).some((t) => t?.trim())), s.borrower === 'firm' ? opt(Object.values(s.partners ?? {}).some((t) => String(t ?? '').trim())) : undefined,
       opt(!!s.existingLimit.trim()), opt(s.quasi), opt(!!s.collateral.trim()), opt(s.limitCase === 'fresh')]),
   };
-  return <div ref={root} data-mode={pro ? 'pro' : 'simple'} class="lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-x-12 xl:grid-cols-[40rem_24rem] xl:justify-between xl:gap-x-0">
+  return <div ref={root} data-mode={pro ? 'pro' : 'simple'} class="lg:grid lg:grid-cols-[minmax(0,40rem)_minmax(20rem,24rem)] lg:justify-between lg:gap-x-12">
     <div class="min-w-0 lg:col-start-1">
       <ModeRow><ModeSwitch ways={WAYS} at={pro ? 'pro' : 'simple'} onPick={(m) => toWay(m === 'pro')} /></ModeRow>
       <h1 class="text-page text-ink text-balance">{P.title}</h1>

@@ -7,7 +7,7 @@
  * top bar while it holds one screen (`useFitsScreen`), flowing with the page once it would not. A stop with no side (Your
  * case, the answer) spans the step's and the case's columns on one measure, `MEASURE`, its tables no wider than its
  * words. Without a rail (a tool FLOW3 has not reached) the step keeps 40rem and the side 24rem, as on the eligibility.
- * Between 1024 and 1280 px the step gives way and the rest keep near their widths. Fixed, never dragged (Rahul asked
+ * Below the full measure every column gives way together and grows back to its width, never past it. Fixed, never dragged (Rahul asked
  * "adjustable, is it advisable?": proportional yes, draggable no).
  *
  * Below 1024 px there is one column and the side is not drawn: the rail runs across the top as before (its wrapper is
@@ -38,8 +38,9 @@ export function Desk(p: { head?: ComponentChildren; side?: ComponentChildren; ra
   // Columns by what they hold: rail | step | case, or step | case without a rail; a stop with no side spans step and case.
   const col = railed ? { head: 'lg:col-start-2', main: on ? 'lg:col-start-2' : 'lg:col-span-2 lg:col-start-2', side: 'lg:col-start-3' }
     : { head: 'lg:col-start-1', main: on ? 'lg:col-start-1' : 'lg:col-span-2 lg:col-start-1', side: 'lg:col-start-2' };
-  const grid = railed ? 'lg:grid-cols-[9.5rem_minmax(0,1fr)_19rem] lg:gap-x-8 xl:grid-cols-[11rem_minmax(0,38rem)_22rem] xl:gap-x-12'
-    : 'lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-x-12 xl:grid-cols-[40rem_24rem] xl:justify-between xl:gap-x-0';
+  // Each column grows to its own width and no further, so no part is ever narrower on a wider screen.
+  const grid = railed ? 'lg:grid-cols-[9.5rem_minmax(0,38rem)_19rem] lg:justify-between lg:gap-x-8 min-[84rem]:grid-cols-[11rem_38rem_22rem] min-[84rem]:gap-x-12'
+    : 'lg:grid-cols-[minmax(0,40rem)_minmax(20rem,24rem)] lg:justify-between lg:gap-x-12';
   return <div data-tool-desk data-railed={railed ? '' : undefined} class={`lg:grid ${grid}`}>
     <div class={`min-w-0 lg:row-start-1 ${col.head}`}>{p.head}</div>
     {railed && <div data-rail-col class="max-lg:contents lg:col-start-1 lg:row-span-2 lg:row-start-1">{p.rail}</div>}

@@ -511,10 +511,9 @@ html:has(body[data-look='new']):has([data-steps]) { scroll-padding-top: calc(var
    companion (what the report reads, its picture, its outline, its pages small), never the paper itself (WORKED-PAGE §7). */
 .builder-paper { display: none; }
 @media (width >= 64rem) {
-  /* MEASURE1: the questions take what is left beside a 20rem companion; from 1280 px a step's 40rem and the companion 24rem, one gutter between. */
-  .builder { display: grid; grid-template-columns: minmax(0, 1fr) 20rem; column-gap: 3rem; align-items: start; }
+  /* MEASURE1: a step's 40rem and the companion 24rem, each giving way together below the full measure, never wider on a narrower screen. */
+  .builder { display: grid; grid-template-columns: minmax(0, 40rem) minmax(20rem, 24rem); justify-content: space-between; column-gap: 3rem; align-items: start; }
 }
-@media (width >= 80rem) { .builder { grid-template-columns: 40rem 24rem; justify-content: space-between; column-gap: 0; } }
 @media (width >= 64rem) {
   /* Pinned only while it holds one screen (data-pinned, useFitsScreen in fields.tsx; UX-32 B1): taller, it flows with the page. */
   .builder-paper { display: block; transition: top 0.25s ease-out; border-radius: var(--radius-card); background: var(--surface); padding: 1.25rem; }
