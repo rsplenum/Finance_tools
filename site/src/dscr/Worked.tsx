@@ -41,6 +41,7 @@ import { ModeRow, ModeSwitch } from '../worked/ModeSwitch';
 import { useProWay } from '../worked/ProFields';
 import { FlowMark, may, type Flow } from '../worked/Flow';
 import { headInView, Rail } from '../worked/Rail';
+import { Desk, MEASURE, Shape } from '../worked/Desk';
 import { MoreLine, ProSlot, keepPlace } from '../worked/Assumed';
 import { ALL_ANSWERED, questionsLeft } from '../verdict';
 import { boxesUnder, canon, extrasOf, factsUnder, HEADS, hiddenFacts, leftOf, moreOf, skipOf, slotsOf, type HeadId, type Slot } from './heads';
@@ -405,14 +406,24 @@ export function DscrWorked() {
   // then the statement and its files (UX-29.1). The rail's Answer opens it; a loaded example and Carry on land here.
   const answerPage = <section key={LAST} data-step={LAST} hidden={head !== LAST} aria-labelledby={`step-${LAST}-h`} class="ans-page">
     <h2 id={`step-${LAST}-h`} tabIndex={-1} class="sr-only">{N.form.answer}</h2>
-    <div class="max-w-3xl">{can}</div>
-    {fix}{why}{more}{step}
-    {head === LAST && paper}
+    <div class={MEASURE}>
+      <div class="max-w-3xl">{can}</div>
+      {fix}{why}{more}{step}
+      {head === LAST && paper}
+    </div>
   </section>;
+
+  // POL5: beside the questions from 1024 px, the answer taking shape: what it waits on, or the figure as it stands
+  // with what it leaves out, and the way to the answer's page. Never on the answer's page itself (D-UX-423).
+  const shape = head !== LAST && <Shape q={story.can.q} state={r.state} word={needs ? undefined : story.can.word} a={needs ? undefined : story.can.a}
+    mark={!needs && pencil ? mark : undefined} provisional={SHARED.provisional}
+    waits={needs ? { head: SHARED.waitsOn, lacks: needLinks(c.s, p), go: toBox } : undefined}
+    see={needs ? undefined : { label: N.form.see, go: () => goHead(LAST) }} />;
 
   return <ExampleScope c={caseIn(LIB, ex.id)} on={ex.on}><div ref={root} data-testid="report" data-across data-mode={pro ? 'pro' : 'simple'} data-example={ex.on || undefined} class="pb-6" onClickCapture={linked}>
     <FlowMark f={flow} />
     {ex.on ? <ExampleBand key="example" onClear={ex.clear} lib={LIB} onLoad={ex.load} /> : <ClientBand key="client" f={cf} />}
+    <Desk label={SHARED.shaping} side={shape} head={<>
     <ModeRow><ModeSwitch ways={WAYS} at={pro ? 'pro' : 'simple'} label={N.mode.label} onPick={(m) => toWay(m === 'pro')} /></ModeRow>
     <h1 id="dscr-title" tabIndex={-1} class="mt-1 text-page text-ink outline-none">{N.title}</h1>
     <p data-tool-intro data-testid="intro-lead" class="mt-2 max-w-prose text-sm text-ink-muted text-pretty">{N.intro.lead(target.average.trim() || '1.50')}</p>
@@ -435,9 +446,9 @@ export function DscrWorked() {
       {!ex.on && c.mine.length > 0 && <button type="button" data-testid="clear" class={QUIET} onClick={startOver}>{N.report.over}</button>}
     </nav>}
     {/* MODE4: what a figure leaves out, once one shows; before that the rail's counts and the answer's chips say it. */}
-    {mark && !waiting && <p data-testid="mark" class="mt-2 text-base text-ink-muted"><span class="mr-1.5 inline-flex items-center rounded-full bg-warn-tint px-2 py-0.5 text-sm font-semibold text-warn">{N.provisional}</span>{' '}{mark}</p>}
+    {mark && !waiting && <p data-testid="mark" class={`mt-2 text-base text-ink-muted ${shape ? "lg:hidden" : ""}`}><span class="mr-1.5 inline-flex items-center rounded-full bg-warn-tint px-2 py-0.5 text-sm font-semibold text-warn">{N.provisional}</span>{' '}{mark}</p>}
     <Pin watch="answer-h" state={r.state} word={story.can.word} a={needs ? r.text : story.can.a} />
-    <div class="min-w-0">
+    </>}>
         <p data-testid="dscr-left" aria-live="polite" class="mt-5 text-sm font-medium text-ink">{left.length ? questionsLeft(left.length) : ALL_ANSWERED}</p>
         <Rail heads={STOPS.map(([id, , short]) => id === 'answer' ? { id, name: short, left: 0, done: whole }
           : { id, name: short, left: lefts[id], done: factsUnder(c.s, id).length ? lefts[id] === 0 : whole })}
@@ -448,7 +459,7 @@ export function DscrWorked() {
           {ahead?.[0] === LAST ? <button type="button" data-testid="dscr-next" class={`ml-auto ${NEXT}`} onClick={() => goHead(LAST)}>{N.form.see}</button>
             : ahead && <button type="button" data-testid="dscr-next" class={`ml-auto ${NEXT}`} onClick={() => goHead(ahead[0])}>{N.form.next}<span class="max-sm:sr-only">: {ahead[2]}</span></button>}
         </div>
-    </div>
+    </Desk>
   </div></ExampleScope>;
 }
 

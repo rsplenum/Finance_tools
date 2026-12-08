@@ -504,7 +504,8 @@ html:has(body[data-look='new']):has([data-steps]) { scroll-padding-top: calc(var
    companion (what the report reads, its picture, its outline, its pages small), never the paper itself (WORKED-PAGE §7). */
 .builder-paper { display: none; }
 @media (width >= 64rem) {
-  .builder { display: grid; grid-template-columns: minmax(0, 1fr) clamp(20rem, 31vw, 28rem); column-gap: 2.5rem; align-items: start; }
+  /* On the desk (POL5, worked/Desk.tsx): the companion takes five twelfths with 4rem gaps, as every tool's side does. */
+  .builder { display: grid; grid-template-columns: minmax(0, 1fr) calc((100% - 44rem) * 5 / 12 + 16rem); column-gap: 4rem; align-items: start; }
   /* Pinned only while it holds one screen (data-pinned, useFitsScreen in fields.tsx; UX-32 B1): taller, it flows with the page. */
   .builder-paper { display: block; transition: top 0.25s ease-out; border-radius: var(--radius-card); background: var(--surface); padding: 1.25rem; }
   .builder-paper[data-pinned] { position: sticky; top: calc(var(--pin) + 0.25rem); }
@@ -1055,6 +1056,10 @@ body:has([data-across]) [data-sky] { display: none; }
 .ans-rest { display: block; margin: -0.1em 0 0.3em; font-weight: 500; }
 .ans-rest::first-letter { text-transform: uppercase; }
 .ans-fit { container-type: inline-size; }
+/* The desk (POL5, `worked/Desk.tsx`): the answer taking shape beside the questions from 1024 px, on a quiet sheet the
+ * height of what it holds; its headline sized by the sheet's own width, never ruled like a block of the verdict page. */
+.desk-shape { border-radius: var(--radius-card); background: var(--surface); padding: 1.75rem 1.75rem 2rem; }
+.desk-shape .desk-shape-ans { margin-top: 0; padding-top: 0; border-top: 0; }
 /* The intro folds once the first answer is in (POL2, UX-32 §2): the lead, the line on what is kept and the drawing said
  * what the tool does before a figure was typed; with an answer on the page they only push the work down a phone. Clear
  * all brings them back. `data-answered` is set by the answer parts alone, never for a waiting answer. */
@@ -1259,8 +1264,7 @@ body:has([data-answered]) [data-tool-intro] { display: none; }
 .ans-pin b { font-weight: 650; }
 @media (prefers-reduced-motion: reduce) { .ans-pin { transition: none; } }
 @media print { .ans-pin { display: none; } }
-/* The answer page has the reference's own measure: 76rem of page between its gutters. */
-@media (min-width: 64rem) { [data-tool]:has([data-across]) { max-width: 80rem; } }
+/* POL5: every tool sits on the one desk, its left edge on the logo's; the answer page keeps its measure inside it (MEASURE). */
 .ans-wide { margin-top: 3.5rem; }
 @media (min-width: 64rem) { .ans-tail { margin-top: 2.75rem; padding-top: 0.25rem; border-top: 1px solid var(--ink); } }
 .ans { scroll-margin-top: calc(var(--bar-h, 4.25rem) + 3rem); }

@@ -1308,11 +1308,6 @@
       ],
       "places": [
         {
-          "file": "site/src/eligibility/Eligibility.tsx",
-          "kind": "shared",
-          "where": "the eligibility: the answers in one block (AnswersRail with onRow), a group a step, a money period said once in the group’s head"
-        },
-        {
           "file": "site/src/Fold.tsx",
           "kind": "part",
           "where": "the part"
@@ -1612,6 +1607,12 @@
           "kind": "part",
           "where": "a head of one form in two views (FormHead)",
           "at": "FormHead"
+        },
+        {
+          "file": "site/src/worked/Desk.tsx",
+          "kind": "shared",
+          "where": "the desk side (Shape, POL5): its h2 is the answer’s question and sentence, the Headline’s classes",
+          "at": "Shape"
         }
       ]
     },
@@ -2492,6 +2493,12 @@
           "kind": "shared",
           "where": "every tool's answer sentence with its figure marked (Fig, POL2): the words around the figure, through keepYears",
           "at": "Fig"
+        },
+        {
+          "file": "site/src/worked/Desk.tsx",
+          "kind": "shared",
+          "where": "the desk side (Shape, POL5): what the figure leaves out, through keepYears",
+          "at": "Shape"
         }
       ]
     },
@@ -3926,6 +3933,11 @@
           "file": "site/src/eligibility/Eligibility.tsx",
           "kind": "shared",
           "where": "eligibility: the answer beside the questions"
+        },
+        {
+          "file": "site/src/worked/Desk.tsx",
+          "kind": "shared",
+          "where": "the desk (POL5): the answer taking shape beside the DSCR, estimate and CMA heads"
         },
         {
           "file": "site/src/Fold.tsx",
