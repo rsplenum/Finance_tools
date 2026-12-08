@@ -298,7 +298,7 @@ const headOf = (s: ReportState, today: string) => {
  */
 export function draftDoc(s: ReportState, p: ReportPreview, today: string): Doc {
   const left = p.blocked ? [p.blocked] : p.needs, n = left.length;
-  const waits = n ? `Worked out once the questions are answered: ${n} still to go.` : 'Worked out once the questions are answered.';
+  const waits = 'Worked out once the questions are answered.';
   const wait = (k: number, name: string, blocks: Block[], ghost: number, flow = false) =>
     ({ name, section: `${k}. ${TITLES[k - 1]}`, blocks: [numbered(k, TITLES[k - 1]), ...blocks, { kind: 'text', text: waits, small: true } as Block], ghost, ...(flow ? { flow } : {}) });
   const typed = HEADS.filter((h) => plainOf(s.cost[h.id] ?? '') !== undefined || s.cost[h.id]?.trim()).map((h) => [h.label, amount(s.cost[h.id])] as [string, string]);

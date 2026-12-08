@@ -49,8 +49,10 @@ describe('the companion', () => {
     expect(after.find((x) => x.title === 'Statements')).toMatchObject({ here: false, text: 'Ready', state: 'ready' });
     expect(after.find((x) => x.title === 'Repayment')!.here).toBe(true);
     const empty = outlineOf(EMPTY, preview(EMPTY), { ...none, cost: 2, sales: 3 }, false, 'business');
-    expect(empty[0]).toMatchObject({ title: 'Cover', text: '3 facts to add', here: true });
-    expect(empty.find((x) => x.title === 'Cost and finance')!.text).toBe('2 answers to give');
-    expect(empty.find((x) => x.title === 'Statements')!.text).toBe('Waits on 5 answers');
+    expect(empty[0]).toMatchObject({ title: 'Cover', text: 'In Business', here: true });
+    expect(empty.find((x) => x.title === 'Cost and finance')!.text).toBe('In Cost');
+    expect(empty.find((x) => x.title === 'Statements')!.text).toBe('');
+    // No count on any row: the rail holds the one count (POL4).
+    expect(empty.every((x) => !/\d/.test(x.text))).toBe(true);
   });
 });

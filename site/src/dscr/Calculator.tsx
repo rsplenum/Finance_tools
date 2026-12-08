@@ -569,16 +569,18 @@ export function LenderLines({ v, openMore, edit, level, head = 'h3' }: { v: Lend
   const [here, setHere] = useState(false), [cleared, setCleared] = useState(false);
   // FLOW1, point 2: once anything is typed in the checks, a way back is always on the block: change them, or clear them all.
   const typed = lenderTyped(edit?.s.lender);
+  const parts = new Set(lines.map((x) => x.l.without?.fy)), partOnAll = parts.size === 1 ? [...parts][0] : undefined;
   return <div data-testid="dscr-lender" class={head === 'h2' ? 'text-ink' : 'mt-8 text-ink'}>
     <H class={head === 'h2' ? 'text-title text-ink' : 'font-semibold text-ink'}>{W.worse}</H>
     {head === 'h2' && lines.length > 0 && <p class="mt-2 max-w-xl text-lg text-ink-muted">{W.worseLine}</p>}
     {v.blocked && <p role="alert" class="mt-1 text-sm text-bad">{v.blocked}</p>}
-    <Cases large={head === 'h2'} level={lv} keyText={level ? W.worseKey(level.text) : undefined} lines={lines.map((x) => ({
+    {/* A part year every line leaves out is said once, in the key, not on each row (UX-32 §4, POL4). */}
+    <Cases large={head === 'h2'} level={lv} keyText={level ? W.worseKey(level.text, partOnAll) : undefined} lines={lines.map((x) => ({
       testid: `lender-${x.id}`, label: x.l.label, own: x.own, n: x.l.low, text: minus(x.l.lowest), short: short(x),
       // A line whose lowest year falls short is marked ✗, whether its line is the benchmark or the floor of 1.00 (W3).
       ...(x.l.meets === false && !short(x) ? { saidShort: true } : { meets: short(x) ? false : x.l.meets }),
       // The average the line is judged on: without the last part year when that is the lower (D-POL-25, O21's review of 3765fd9).
-      said: `average ${x.l.without ? `${x.l.without.average} without ${x.l.without.fy}` : minus(x.l.average)}, lowest${x.l.lowestYear ? ` in ${x.l.lowestYear}` : ''}${x.l.below ? `; ${W.notCovered}` : x.l.meets === false && !short(x) ? `; ${W.missesAverage}` : ''}`,
+      said: `average ${x.l.without ? `${x.l.without.average}${partOnAll ? '' : ` without ${x.l.without.fy}`}` : minus(x.l.average)}, lowest${x.l.lowestYear ? ` in ${x.l.lowestYear}` : ''}${x.l.below ? `; ${W.notCovered}` : x.l.meets === false && !short(x) ? `; ${W.missesAverage}` : ''}`,
     }))} />
     {v.room && <p data-testid="lender-room" class="mt-2 max-w-xl text-base text-ink">{v.room}</p>}
     {(v.ask || (edit && (here || typed))) && <p data-testid="lender-ask" class="mt-1 flex max-w-xl flex-wrap items-center gap-x-4 text-base text-ink-muted"><span class={v.ask ? '' : 'sr-only'}>{v.ask}</span>

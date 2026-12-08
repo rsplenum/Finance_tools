@@ -103,9 +103,11 @@ function WhoPays({ parts }: { parts: { label: string; n: number; tone: string }[
   </div>;
 }
 
-/** The answer in a line, beside what is being changed on a phone (the rest dims while a figure is edited). */
+/** The answer in a line, beside what is being changed on a phone (the rest dims while a figure is edited): the verdict first,
+ * in the words of the bar and the headline, the loan it carries after it as its detail (UX-32 §4, POL4: the line led with
+ * "Can repay … of the … loan" beside a bar that said "4 ratios short", two verdicts in two wordings). */
 export const Live = ({ cv, work }: { cv?: CarryView; work?: string }) => <p data-testid="rep-live" aria-hidden="true" class="sum-live">
-  {cv && <span class="tabular-nums">{cv.bar}</span>}{work && <span class={work === 'Works' ? 'text-good' : 'text-bad'}>{work === 'Works' ? '✓ ' : ''}{work}</span>}
+  {work && <span class={work === 'Works' ? 'text-good' : 'text-bad'}>{work === 'Works' ? '✓ ' : ''}{work}</span>}{cv && <span class="tabular-nums text-ink-muted">{cv.bar}</span>}
 </p>;
 
 /** "Check your figures" (Rahul, 15-11-2026): the whole report as one summary that reads as a finished one; touch a figure
@@ -230,7 +232,9 @@ export function Ratios({ s, p, update, head, w, emphasis, setEmphasis, collatera
   }, [sig]);
   const held = heldOf(checks);
   const set = (id: string, t: string) => update((u) => ({ ...u, benchmarks: withBenchmark(u.benchmarks, id, t) }));
-  const mark = (c: CheckRow) => (c.verdict === 'meets' ? ['✓', 'Meets', 'text-good'] : c.verdict === 'misses' ? ['✗', 'Misses', 'text-bad'] : ['–', 'Not read yet', MUTED]);
+  // Only a miss is marked (UX-32 §4, POL4): the line over the table says once that the rest meet ("Meets all 8
+  // benchmarks", "Misses 2 of 8"), so a met row shows no tick and no word, its figure in plain ink; a screen reader, reading a row alone, still hears "Meets".
+  const mark = (c: CheckRow) => (c.verdict === 'meets' ? ['', 'Meets', 'text-ink'] : c.verdict === 'misses' ? ['✗', 'Misses', 'text-bad'] : ['–', 'Not read yet', MUTED]);
   return <section id="benchmarks" data-testid="rep-checks" tabIndex={-1} aria-labelledby="benchmarks-h" class="dim-able mt-10" data-emphasis={emphasis || undefined}>
     {/* No "Change the benchmarks" beside the heading (Rahul's review of the check, 16-11-2026, point 2): the line under it
         says to tap one. Fine-tune's link lights the benchmarks up a moment, until one is tapped. */}
@@ -255,7 +259,7 @@ export function Ratios({ s, p, update, head, w, emphasis, setEmphasis, collatera
                 class="bm-cell" data-own={c.byDefault !== undefined || undefined} onClick={() => { setAt(open ? undefined : c.id); setEmphasis(false); }}>{short(c)}</button>
               {c.byDefault !== undefined && <span class={`block text-xs ${c.looser ? 'text-warn' : MUTED}`}>yours; {c.byDefault}{c.looser ? ', looser' : ''}</span>}
             </td>
-            <td class={`text-right tabular-nums ${ink}`}><span class="sr-only">{said}: </span>{figOf(c.worst)[0]}{figOf(c.worst)[1] && <span class={`block text-xs ${MUTED}`}>{keepYears(figOf(c.worst)[1])}</span>}</td>
+            <td class={`text-right tabular-nums ${ink}`}>{said && <span class="sr-only">{said}: </span>}{figOf(c.worst)[0]}{figOf(c.worst)[1] && <span class={`block text-xs ${MUTED}`}>{keepYears(figOf(c.worst)[1])}</span>}</td>
             <td class={`text-center text-base font-semibold ${ink}`} aria-hidden="true">{sign}</td>
           </tr>,
           open && f && <tr key={`${c.id}-edit`} class="bm-edit"><td colSpan={4}>
@@ -344,7 +348,7 @@ export function WhatIf({ s, names, room }: { s: ReportState; names: Record<strin
     const miss = (id: string) => r.misses.includes(id as RatioId);
     // In a line: one benchmark by name, more by their count; the ratio table above names them.
     const n = r.misses.length, said = bad ? [n === 1 ? `Misses ${lowerFirst(names[r.misses[0]] ?? SHORT[r.misses[0]] ?? r.misses[0])}` : n ? `Misses ${n} benchmarks` : '', r.cashShort ? 'cash runs short' : '']
-      .filter(Boolean).join('; ').replace(/^c/, 'C') : 'Meets every benchmark';
+      .filter(Boolean).join('; ').replace(/^c/, 'C') : '';
     const av = averageOf(r, avg, miss('dscrAverage'));
     // The large figure, its bar and its mark are the lowest year's, against its own line (O20's review of d7c1cd9: "Costs
     // 10% higher — Misses interest cover" drew 1.32, above its 1.25, red with ✕): a case missing only something else keeps
@@ -354,7 +358,9 @@ export function WhatIf({ s, names, room }: { s: ReportState; names: Record<strin
       testid: `rep-whatif-${r.id}`, verdict: bad ? 'misses' : 'meets', label: r.label, own: r.id === 'typed', short: lowMisses,
       ...(!bad || lowMisses ? { meets: !bad } : { saidShort: true }),
       n: r.lowest ?? 0, text: dscr(r.lowest, low, lowMisses),
-      said: <>{said}{av.other && <span class="block text-xs">{av.other}</span>}</>,
+      // A case that holds says nothing under its name (POL4: "Meets every benchmark" on five rows of six); the key under
+      // the ladder says once what an unmarked row means, and which average a part year leaves out.
+      said,
       side: <span class={miss('dscrAverage') ? 'text-bad' : ''}>average {av.text}</span>,
       more: lineOf(r.id) && <Room l={lineOf(r.id) as ViableLine} by={r.by} />,
     };
@@ -362,7 +368,7 @@ export function WhatIf({ s, names, room }: { s: ReportState; names: Record<strin
   return <section id="what-if" data-testid="rep-whatif" aria-labelledby="what-if-h" class="dim-able mt-10">
     <h3 id="what-if-h" class="text-sub text-ink">What if</h3>
     <p class={`max-w-prose ${HINT}`}>{room ? 'Your report with one thing worse, then all three at once; under each, how far it can go before a benchmark misses.' : 'Your report with one thing worse, then all three at once.'}</p>
-    <Cases level={low} lines={[t.typed, ...t.rows].map(line)} keyText={`The line: ${low.toFixed(2)} for the lowest year. The large figure is each case's lowest year; its average under it, against ${avg.toFixed(2)}.`} />
+    <Cases level={low} lines={[t.typed, ...t.rows].map(line)} keyText={`The line: ${low.toFixed(2)} for the lowest year. The large figure is each case's lowest year; its average under it${t.typed.without ? `, the lower of with and without ${t.typed.without.fy}, a part year,` : ''} against ${avg.toFixed(2)}. A case marked ✕ misses a benchmark; the rest meet every one.`} />
     {/* The figures behind it (Rahul's second look, 16-11-2026: three sentences and a paragraph read as a load): one small
         table, each figure now and how far it holds, the same words once in a line under it. */}
     {room && spans.length > 0 && <details data-testid="rep-room-more" class="mt-2">

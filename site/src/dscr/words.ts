@@ -109,7 +109,7 @@ export const W = {
   otherChecks: 'The bank’s other checks',
   worse: 'If things go worse',
   worseLine: 'Banks also try your figures with a lower sales price and higher costs. These checks never change your answer above.',
-  worseKey: (t: string) => `The benchmark, ${t}. The figure at each line’s end is its lowest year.`,
+  worseKey: (t: string, part?: string) => `The benchmark, ${t}. The figure at each line’s end is its lowest year${part ? `; each average leaves out ${part}, a part year` : ''}. A line marked ✕ falls short.`,
   asExpected: 'Your figures, as they stand',
   /** FLOW1: why a check falls below 1.00, from the engine's shares of sales (`stressRoom`). */
   worseRoom: (fy: string, margin: string, label: string, one: boolean, take: string, all: boolean) =>

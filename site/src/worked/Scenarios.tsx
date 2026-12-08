@@ -40,7 +40,7 @@ export const SC = {
   interest: 'Interest over the loan',
   typedWas: (t: string) => `as typed ${t}`,
   said: (v: ScenarioView) => `average ${v.average}${v.without ? ` without ${v.without}` : ''}${v.lowest?.fy ? `, lowest in ${v.lowest.fy}` : ''}${v.misses ? `; misses: ${v.misses}` : ''}`,
-  key: (level: string) => `The line: ${level} for the lowest year. The large figure is each one's lowest year.`,
+  key: (level: string) => `The line: ${level} for the lowest year. The large figure is each one's lowest year. A case marked ✕ falls short.`,
   full: `Four is the most side by side: remove one to add another.`,
   // A need said in a sentence of its own (the engine's check withholding the figures) is read as it is, never "this..".
   reading: (v: ScenarioView) => (v.needs.length ? (v.needs.every((n) => /\.$/.test(n)) ? v.needs.join(' ') : `${'To read it:'} ${v.needs.join('; ')}.`) : v.lowest
