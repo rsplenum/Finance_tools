@@ -411,6 +411,10 @@ export const eligR1 = (at = FIXED_AT) => {
  * ticks them and gives their ages. `stop` ends the walk after that many boxes. Calls `unknown(key)` for each box the
  * sheet still asks for that the answers do not hold. */
 export async function walkEligibility(page, answers, { stop = 400, unknown = () => {} } = {}) {
+  // The sheet is the Professional way (ELIG18): the walk opens it first. Simple's steps ask the same boxes of the same
+  // engine; Rahul reviews them by eye for now, and their own checks come in a later row (D-UX-429).
+  const pro = page.getByTestId('mode-pro');
+  if (await pro.count() && await pro.getAttribute('aria-pressed') !== 'true') await pro.click();
   const sheet = page.getByTestId('elig-sheet'), added = new Set(), tried = new Set();
   const of = (k) => { const [id, who] = k.split('|'); return [k, `${id}|${who}`, id].map((x) => answers[x]).find((a) => a !== undefined); };
   const empty = () => sheet.locator('[data-cell]').evaluateAll((els) => els.filter((x) => { const i = x.querySelector('input, select'); return i ? i.value === '' : !x.querySelector('[aria-pressed="true"]'); })

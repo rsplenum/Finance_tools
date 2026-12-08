@@ -21,6 +21,9 @@ import { ClientBand, ClientLink, useClientFor } from '../clients/ForClient';
 import type { Client } from '../clients/client';
 import { Headline, chars } from '../worked/answer/Headline';
 import { Outline } from '../worked/Outline';
+import { ModeRow, ModeSwitch } from '../worked/ModeSwitch';
+import { useProWay } from '../worked/ProFields';
+import { Wizard, stopAt, stopsOf } from './Wizard';
 import { AmountBars } from '../worked/Example';
 import { D, applicantsOf,  flowOf, key,  pctWords } from './ask';
 import { eligibilityDoc } from './document';
@@ -67,6 +70,7 @@ function caseOf(id: string): S {
   return { I, skipped };
 }
 
+const WAYS = [['simple', 'Simple'], ['pro', 'Professional']] as const;
 const PENSION_TAX_WHY = PENSION_TAX.why;
 /** The pension's tax rate assumed (Rahul, 03-12-2026: "say right then and there that we are assuming x rate"): the engine's rate on the first pension whose rate is not typed. */
 const taxWords = (e: Eligibility) => { const p = e.lines.find((l) => l.pension && l.pension.taxPct === undefined)?.pension; return p ? `${pctWords(p.ratePct)}%, the slabs` : undefined; };
@@ -101,11 +105,16 @@ export function EligibilityTool() {
   const kept = useMemo(() => ({ draft: JSON.stringify(own) === BLANK ? '' : JSON.stringify(own) }), [own]);
   // Kept answers wait on the Carry on card (MODE2): the walk opens on its first question until the reader picks them up.
   const held = useHeld();
+  // Two ways to ask (ELIG18; Rahul, 08-12-2026): Simple is the steps with the case in view; Professional is the one sheet
+  // of ELIG17, kept whole. Both write the same case, so a switch loses nothing.
+  const [pro, setPro] = useProWay('eligibility');
   // The answer beside the questions pins only while it fits one screen (UX-32 B1).
-  const [side, pinned] = useFitsScreen<HTMLDivElement>();
+  const [side, pinned] = useFitsScreen<HTMLDivElement>(pro);
   useKept('eligibility', kept, (d) => setOwn(d.draft ? (JSON.parse(d.draft) as S) : blank()), { draft: '' }, undefined, held);
   const [rate, setRate] = useState<number>();
-  const view = () => setRate(undefined);
+  // The step in hand; none kept means the first with a box left (the first of all on an empty page, the answer on a full case).
+  const [stop, setStop] = useState<string>(), [ret, setRet] = useState<string>();
+  const view = () => { setRate(undefined); setStop(undefined); setRet(undefined); };
   const x = useExample(own, setOwn, { make: (id) => caseOf(id || 'tiers'), snap: () => null, restore: view, enter: view });
   const s = x.s, set = x.set;
   const c = useStart('elig', own, setOwn, blank, view);
@@ -124,13 +133,25 @@ export function EligibilityTool() {
   const def = (q: Question) => D(q, look, input.today!);
   const F = flowOf(steps, [], undefined);
   const many = applicantsOf(input), loan = loanName(input.loan);
+  const untouched = JSON.stringify(own) === BLANK;
+  const stops = useMemo(() => stopsOf(steps, input, many), [steps, input, many]);
+  const cur = stopAt(stops, stop, untouched && !x.on), back = ret ? stops.find((z) => z.id === ret) : undefined;
+  /** A step opened: from the rail or the answer, the step left is kept to come back to; Continue, Back and Done drop it. */
+  const goTo = (id: string, k?: string, keep = false) => {
+    const to = stops.findIndex((z) => z.id === id), from = stops.indexOf(cur);
+    setRet(keep && to < from ? (ret ?? cur.id) : undefined);
+    setStop(id);
+    if (k) afterDraw(() => { const c = document.querySelector<HTMLElement>(`[data-cell="${CSS.escape(k)}"]`); c?.scrollIntoView({ block: 'center' }); c?.querySelector<HTMLElement>('input, select, button')?.focus({ preventScroll: true }); });
+  };
+  // What is typed keeps the reader on the step it was typed in, whatever it opens or closes after it.
+  const stay = () => { if (!pro && stop === undefined) setStop(cur.id); };
 
   /** One box's answer, kept as it is typed; undefined clears it. */
-  const put = (q: Question, v: unknown) => set((p) => { const I = structuredClone(p.I) as EligInput; D(q, I, input.today!).set(v); return { I, skipped: [] }; });
+  const put = (q: Question, v: unknown) => { stay(); set((p) => { const I = structuredClone(p.I) as EligInput; D(q, I, input.today!).set(v); return { I, skipped: [] }; }); };
   /** A change to the lists: an applicant, an income, a running loan or a lump sum added, removed or ticked. */
-  const edit = (fn: (I: EligInput) => void) => set((p) => { const I = structuredClone(p.I) as EligInput; fn(I); return { I, skipped: [] }; });
+  const edit = (fn: (I: EligInput) => void) => { stay(); set((p) => { const I = structuredClone(p.I) as EligInput; fn(I); return { I, skipped: [] }; }); };
   /** A link in the answer opens its box on the sheet: in view, with the focus. */
-  const openRow = (k: string) => afterDraw(() => { const c = document.querySelector<HTMLElement>(`[data-cell="${CSS.escape(k)}"]`); c?.scrollIntoView({ block: 'center' }); c?.querySelector<HTMLElement>('input, select, button')?.focus({ preventScroll: true }); });
+  const openRow = (k: string) => { const st = !pro && stops.find((z) => z.qs.some((q) => key(q) === k)); if (st) return goTo(st.id, k, true); afterDraw(() => { const c = document.querySelector<HTMLElement>(`[data-cell="${CSS.escape(k)}"]`); c?.scrollIntoView({ block: 'center' }); c?.querySelector<HTMLElement>('input, select, button')?.focus({ preventScroll: true }); }); };
   /** A way picked from the answer (ELIG8, EL-14 point 2): it becomes the answer in place; the focus stays on the list. */
   const pickWay = (r: { pick: number | WayId }) => edit((I) => { I.repay = r.pick; });
   const openQ = (id: string) => { const q = F.all.find((z) => z.id === id); if (q) openRow(key(q)); };
@@ -148,11 +169,11 @@ export function EligibilityTool() {
   // stands so far, marked, with the way to that box (CLAUDE.md 14, D-UX-358).
   const open = leftIn({ steps }), prov = !!e && (e.provisional || open > 0);
   const firstOpen = steps.flatMap((st) => st.questions.filter((q) => !q.answered && !q.optional).map((q) => ({ st, q })))[0];
-  const goOpen = () => firstOpen && afterDraw(() => {
+  const goOpen = () => { if (!firstOpen) return; const st = !pro && stops.find((z) => z.qs.includes(firstOpen.q)); if (st) return goTo(st.id, key(firstOpen.q), true); afterDraw(() => {
     const c = document.querySelector<HTMLElement>(`[data-cell="${CSS.escape(key(firstOpen.q))}"]`) ?? document.getElementById(secId(firstOpen.st));
     c?.scrollIntoView({ block: c.dataset.cell ? 'center' : 'start' });
     (c?.querySelector<HTMLElement>(c.dataset.cell ? 'input, select, button' : '[data-testid="sheet-add-income"], input, select') ?? c)?.focus({ preventScroll: true });
-  });
+  }); };
   const bar = !e ? '' : input.loan === 'nce' ? (e.noCost ? `No-cost EMI ${rs(e.noCost.emi)} a month` : '')
     : pick && main ? `The ${rs(e.wanted!.amount)} you want: first EMI ${rs(pick.first)}`
     : main ? `${prov ? 'So far, the' : 'The'} largest ${loan} ${rs(main.largest)}` : '';
@@ -361,14 +382,47 @@ export function EligibilityTool() {
     </div>;
   }
 
-  const untouched = JSON.stringify(own) === BLANK;
   const ready = !!(e?.check.ok && (main || (input.loan === 'nce' && e.noCost?.cost !== undefined)));
+  const answerPane = <>
+    <section id="elig-answer" data-testid="elig-answer" class="scroll-mt-24 rounded-panel bg-surface p-5 sm:p-7">
+      <h2 id="elig-answer-head" tabIndex={-1} class="sr-only">The answer</h2>
+      {/* RC-6: only the answer's one line is spoken as it changes, never the whole section on each keystroke. */}
+      <p data-testid="elig-spoken" aria-live="polite" class="sr-only">{bar}</p>
+      {answer}
+    </section>
+    {ready && main && e && <details id="how" class="mt-6">
+      <summary class="flex min-h-11 cursor-pointer items-center font-medium text-ink">How this is worked out</summary>
+      <h3 class="mt-3 text-sm font-medium text-ink">Each income, and what a lender counts</h3>
+      <table data-testid="elig-lines" class="mt-2 w-full text-sm">
+        <thead><tr class="text-left text-ink-muted"><th class="py-1 font-normal">Income</th><th class="py-1 text-right font-normal">Counted a month</th></tr></thead>
+        <tbody>{e.lines.map((l, k) => <tr key={k} class="border-t border-line align-top"><td class="py-1.5 pr-3">
+          {many > 1 && <span class="text-ink-muted">Applicant {l.who}: </span>}{l.label}, {rs(l.amount)} {PER[l.period]}
+          <span class="block text-ink-muted text-pretty">{yearsIn(lineWhy(l, booksYear(input)))}</span></td><td class="py-1.5 text-right tabular-nums">{rs(l.counted)}</td></tr>)}</tbody>
+      </table>
+      <ol data-testid="elig-working" class="mt-5 list-decimal space-y-2 pl-5 text-sm text-pretty">{working(input, e, loan).map((t, k) => <li key={k}>{t}</li>)}</ol>
+      <SourceNote what="Where these norms come from" reviewBy={ELIG_DATA.reviewBy}>{ELIG_DATA.status} Source: {ELIG_DATA.source}, as of {ELIG_DATA.date.split('-').reverse().join('-')}.</SourceNote>
+    </details>}
+    {ready && main && e && <section class="mt-6" data-testid="elig-downloads">
+      <h2 class="font-medium text-ink">Take it to the lender</h2>
+      <Downloads pre="elig" cards doc={(t) => eligibilityDoc(input, e, t)} name={(k) => `${loan.replace(/\s+/g, '-')}-eligibility.${k}`} />
+    </section>}
+  </>;
+  // The figure the case so far supports, for the rail: the engine's, marked while a box is left.
+  const figure = !e?.check.ok ? undefined : input.loan === 'nce' ? (e.noCost ? { label: 'No-cost EMI', text: `${rs(e.noCost.emi)} a month`, prov } : undefined)
+    : main ? { label: `Largest ${loan}${prov ? ' so far' : ''}`, text: rs(main.largest), prov } : undefined;
   return <ExampleScope c={caseIn(CASES, x.id)} on={x.on}>
     {x.on ? <ExampleBand onClear={x.clear} lib={CASES} onLoad={x.load} /> : <ClientBand f={cf} />}
+    <ModeRow><ModeSwitch ways={WAYS} at={pro ? 'pro' : 'simple'} onPick={(m) => setPro(m === 'pro')} /></ModeRow>
+    {/* Simple (ELIG18, D-UX-428): steps of one topic each, the case so far in view, the answer the last step. */}
+    {!pro && <Wizard p={{ steps, input, e, many, today: input.today!, def, put, edit }} stops={stops} cur={cur} untouched={untouched && !x.on} back={back} figure={figure} kind={W.kind}
+      onGo={goTo}
+      above={!x.on && <><StartLine c={c}><ClientLink f={cf} /></StartLine><Resume held={held} /></>}
+      under={!x.on && untouched && !held.on && cur === stops[0] && <ExampleLink lib={CASES} class="mt-8" onLoad={x.load} />}
+      answer={answerPane} />}
     {/* The sheet (ELIG13, EL-17): every box on one page, a rail of its sections beside it from 1280 px and a line of
         chips below; the answer beside the sheet from 1024 px, pinned while it fits one screen, under it on a phone with
         its line in the bar at the foot. */}
-    <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_23rem] lg:gap-x-10 xl:grid-cols-[9.5rem_minmax(0,1fr)_23rem]">
+    {pro && <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_23rem] lg:gap-x-10 xl:grid-cols-[9.5rem_minmax(0,1fr)_23rem]">
       <header class="lg:col-span-full lg:max-w-3xl">
         <p data-testid="tool-kind" class="caps text-ink-muted">{W.kind}</p>
         <h1 class="mt-3 text-balance text-page text-ink">{W.title}</h1>
@@ -391,30 +445,9 @@ export function EligibilityTool() {
       {/* On a desktop the answer stays in view beside the questions while it fits one screen (ELIG8, UX-32 B1); taller,
           it flows with the page and the answer bar carries its line, never a scroll of its own that nothing announces. */}
       <div ref={side} data-under-bar data-pinned={pinned ? '' : undefined} class={`min-w-0 [--under-gap:1.5rem] lg:self-start ${pinned ? 'lg:sticky' : ''}`}>
-        <section id="elig-answer" data-testid="elig-answer" class="scroll-mt-24 rounded-panel bg-surface p-5 sm:p-7">
-          <h2 id="elig-answer-head" tabIndex={-1} class="sr-only">The answer</h2>
-          {/* RC-6: only the answer's one line is spoken as it changes, never the whole section on each keystroke. */}
-          <p data-testid="elig-spoken" aria-live="polite" class="sr-only">{bar}</p>
-          {answer}
-        </section>
-        {ready && main && e && <details id="how" class="mt-6">
-          <summary class="flex min-h-11 cursor-pointer items-center font-medium text-ink">How this is worked out</summary>
-          <h3 class="mt-3 text-sm font-medium text-ink">Each income, and what a lender counts</h3>
-          <table data-testid="elig-lines" class="mt-2 w-full text-sm">
-            <thead><tr class="text-left text-ink-muted"><th class="py-1 font-normal">Income</th><th class="py-1 text-right font-normal">Counted a month</th></tr></thead>
-            <tbody>{e.lines.map((l, k) => <tr key={k} class="border-t border-line align-top"><td class="py-1.5 pr-3">
-              {many > 1 && <span class="text-ink-muted">Applicant {l.who}: </span>}{l.label}, {rs(l.amount)} {PER[l.period]}
-              <span class="block text-ink-muted text-pretty">{yearsIn(lineWhy(l, booksYear(input)))}</span></td><td class="py-1.5 text-right tabular-nums">{rs(l.counted)}</td></tr>)}</tbody>
-          </table>
-          <ol data-testid="elig-working" class="mt-5 list-decimal space-y-2 pl-5 text-sm text-pretty">{working(input, e, loan).map((t, k) => <li key={k}>{t}</li>)}</ol>
-          <SourceNote what="Where these norms come from" reviewBy={ELIG_DATA.reviewBy}>{ELIG_DATA.status} Source: {ELIG_DATA.source}, as of {ELIG_DATA.date.split('-').reverse().join('-')}.</SourceNote>
-        </details>}
-        {ready && main && e && <section class="mt-6" data-testid="elig-downloads">
-          <h2 class="font-medium text-ink">Take it to the lender</h2>
-          <Downloads pre="elig" cards doc={(t) => eligibilityDoc(input, e, t)} name={(k) => `${loan.replace(/\s+/g, '-')}-eligibility.${k}`} />
-        </section>}
+        {answerPane}
       </div>
-    </div>
+    </div>}
   </ExampleScope>;
 }
 

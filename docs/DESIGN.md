@@ -15,6 +15,25 @@ A word, a button or a tag on every row is noise; the reader learns it on the fir
 - **The ways to say it once**: the unit or scale in the column's head ("₹ lakh", "Against one EMI"); the word on the first row only, the rest carrying it for screen readers alone; a ditto mark ″ under a repeated cell; one key line beside the list (Meets on the benchmark tiles, the tight years' swatch past three); Less and Add drawn as − and + past three lines; flags of the same kind past three grouped into one that names the years. A box's own read-back (its figure in words, `-said`) is the figure, not a repeat.
 - **Before handover**, count: every repeated word or button on each screen and paper page of what you touched, at 390 and 1440 px. Three is the ceiling, and the build checks it (REP1): `npm run build` then `npm run repeats [-- /path/]` for the screens, the site check fails above three, the papers by `pdfRepeats` in `scripts/read-doc.mjs` (`tests/say-it-once.test.ts`, the site check's saver). The estimate's bill of quantities is held by a ratchet until REP4.
 
+## The wizard test (binds every UI/UX; Rahul, 08-12-2026; Rahul is the reviewer, no automated check yet)
+Rahul's words, whole: "break the experience into a conversational, multi-step wizard with progressive disclosure and a persistent summary rail. In financial services, high-friction forms fail because users feel overwhelmed by a wall of inputs and lose trust if they cannot track their progress or verify their entries or go back and make changes in data entered, add new data or delete entered data". And: "save this for future guidance of all UI/UX, make it a test that has to be passed but for now I am the reviewer for it so don't write checks at this moment, we do that later" (ledger EL-25, D-UX-429).
+
+A screen that asks a person for facts passes when the reviewer can say yes to each of the nine:
+
+1. **A conversation.** A step opens with a question in a person's words; a choice is tapped from what is offered, never picked from a dropdown that says "Pick".
+2. **Steps, one topic each.** Never a wall of inputs: one topic on the screen, with the one main button that moves on.
+3. **Progressive disclosure.** A step shows only what the answers so far call for; what an answer rules out is gone, and what it calls for appears where it belongs.
+4. **A summary that stays in view.** The case so far stands beside the step on a desktop and one tap away on a phone (a bar that says the step and the figure so far, and opens the list).
+5. **Progress is always said.** Which step this is, how many there are and what is left to fill; a total only once the path is known, never a count that jumps.
+6. **Every entry is read back**, in the user's own figures, where they can check it without going looking.
+7. **Go back and change** any entry, any number of steps back, with nothing after it lost, and a way back to where they were.
+8. **Add new data** at any time: an applicant, an income, a loan, a year, a lump sum, also after the answer.
+9. **Delete entered data** at any time, also after the answer, with no dead end left behind.
+
+- **How it is judged, for now.** Rahul walks the page and says whether it passes. Before showing him, the session walks the same at 390 and 1440 px, light and dark: the first screen, half-filled, a full case, the largest case (four applicants, six incomes each), going back three steps and changing a figure, adding and removing after the answer; and says in the PR what it saw. No script checks the nine yet, on Rahul's word; row WIZ1 writes the checks when he says so.
+- **Where it stands.** The first page built to it is the eligibility's Simple way (`site/src/eligibility/Wizard.tsx`, ELIG18). The other tools do not pass yet: FLOW3 carries it to them.
+- **A Professional way** is a whole form for someone who knows it (the eligibility's is ELIG17's one sheet, kept on Rahul's word "for now"). Our reading, for Rahul to confirm: it is outside points 1 to 3 and still owes 5 to 9.
+
 ## The vision, from first principles (a draft; ANSWER2a, on Rahul's word of 04-12-2026: "go back to first principles")
 Rahul: "What we are building is not unique, we are building by the same principles." So the page is derived, not styled. Six lines, each one a reason to keep or drop a thing; until Rahul says yes, they bind nothing.
 

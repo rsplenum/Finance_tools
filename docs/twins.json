@@ -504,6 +504,10 @@
         {
           "file": "site/src/tool-cards.ts",
           "why": "the tools' names, questions and colours; it names the schedule tool and draws no schedule"
+        },
+        {
+          "file": "site/src/eligibility/Wizard.tsx",
+          "why": "names the step “Ways to repay” in the eligibility’s steps (ELIG18); it draws no schedule"
         }
       ]
     },
@@ -1224,6 +1228,11 @@
           "file": "site/src/projections/Projections.tsx",
           "kind": "shared",
           "where": "the projections: one form, two views (MODE2)"
+        },
+        {
+          "file": "site/src/eligibility/Eligibility.tsx",
+          "kind": "shared",
+          "where": "the eligibility (ELIG18, D-UX-429): Simple is the steps with the case so far in view (eligibility/Wizard.tsx), Professional the one sheet of ELIG17 (eligibility/Sheet.tsx), kept whole; one case under both, the shared switch on every screen"
         }
       ],
       "skip": [
@@ -1643,6 +1652,12 @@
           "file": "site/src/dscr/YourCase.tsx",
           "kind": "copy",
           "where": "the DSCR: Your case, its title with the count and a head a section",
+          "at": "<h[23]\\b"
+        },
+        {
+          "file": "site/src/eligibility/Wizard.tsx",
+          "kind": "copy",
+          "where": "the eligibility’s steps: the step’s question as the page’s h1, the incomes picker and “Your case so far” as h2s",
           "at": "<h[23]\\b"
         }
       ]
@@ -2437,6 +2452,11 @@
           "file": "site/src/worked/ProFields.tsx",
           "kind": "shared",
           "where": "a Professional field opened: the focus goes to its control through focusBox, and back to its row on Done"
+        },
+        {
+          "file": "site/src/eligibility/Wizard.tsx",
+          "kind": "copy",
+          "where": "the eligibility’s steps: a new step opens at its head, which takes the focus so a screen reader says the question; nothing moves while the reader stays on a step"
         }
       ]
     },
@@ -2755,6 +2775,11 @@
           "file": "site/src/worked/Rail.tsx",
           "kind": "part",
           "where": "the part: the rail of heads above a form, each tappable, the one in hand marked, a tick when done and a count of what is left (MODE3, ledger UX-24.2)"
+        },
+        {
+          "file": "site/src/eligibility/Wizard.tsx",
+          "kind": "copy",
+          "where": "the eligibility’s steps (ELIG18): its own rail, the case so far with every entry read back, beside the step from 1024 px and a bar that opens the same list on a phone; FLOW3 brings it and the DSCR’s rail (worked/Rail.tsx) to one part"
         }
       ],
       "skip": [

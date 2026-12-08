@@ -17,11 +17,11 @@ import { boxText, key, readAnswer, removeBullet, removeLine, removeLoan, stepNam
 import { picked } from './Streams';
 import { lineWhy } from './words';
 
-const retires = (k: IncomeKind) => incomeRule(k).exit === 'retire' || k === 'oldPension';
+export const retires = (k: IncomeKind) => incomeRule(k).exit === 'retire' || k === 'oldPension';
 const BOX = 'h-11 w-full min-w-0 rounded-control border border-edge bg-field px-3 text-base text-ink outline-none placeholder:text-ink-muted/70 focus:border-focus focus:ring-2 focus:ring-focus lg:h-10';
 const SEG = (on: boolean) => `min-h-11 flex-1 whitespace-nowrap rounded-control border px-3 text-base lg:min-h-10 ${on ? 'border-ink bg-ink font-medium text-canvas' : 'border-edge bg-field text-ink hover:bg-ink/6'}`;
-const QUIET_LINK = 'min-h-11 text-sm text-link underline underline-offset-4 lg:min-h-10';
-const ADD = 'inline-flex min-h-11 items-center gap-1.5 rounded-control border border-dashed border-edge px-4 text-base font-medium text-ink hover:bg-ink/6 lg:min-h-10';
+export const QUIET_LINK = 'min-h-11 text-sm text-link underline underline-offset-4 lg:min-h-10';
+export const ADD = 'inline-flex min-h-11 items-center gap-1.5 rounded-control border border-dashed border-edge px-4 text-base font-medium text-ink hover:bg-ink/6 lg:min-h-10';
 const cellId = (k: string) => `cell-${k.replace(/[^a-z0-9]+/gi, '-')}`;
 /** The sheet's sections: the engine's steps in its order, those of a box or two taken together under one head (the loan
  * with what it is for and who repays; the property with the new loan), so a head is never one box saying its own name. */
@@ -50,17 +50,21 @@ export interface SheetProps {
   put: (q: Question, v: unknown) => void;
   /** A change to the lists: an applicant, an income, a loan or a lump sum added, removed or ticked. */
   edit: (fn: (I: EligInput) => void) => void;
+  /** In the steps (ELIG18): a pick of more than three is tiles to tap, folded to its answer once picked, never a dropdown. */
+  tiles?: boolean;
+  /** In the steps: the key of the question the step's own head asks, so its box does not say it again. */
+  said?: string;
 }
 
-const lower = (s: string) => (/^[A-Z][a-z]/.test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s);
-const need = (q: Question) => !q.optional && !q.answered;
+export const lower = (s: string) => (/^[A-Z][a-z]/.test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s);
+export const need = (q: Question) => !q.optional && !q.answered;
 const STAR = <span class="text-warn" aria-hidden="true"> *</span>;
 /** A row of the sheet: what is asked on the left, its box on the right, on a phone and a desktop alike. */
 const ROW = 'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3';
-const ROWS = 'divide-y divide-line';
+export const ROWS = 'divide-y divide-line';
 
 /** The years a profit, a yearly income and the returns are given for: the latest first, then the two before it. */
-function yearNames(input: EligInput, today: string): string[] {
+export function yearNames(input: EligInput, today: string): string[] {
   const books = input.profitYear ?? lastFyEnd(today);
   return books === undefined ? ['Latest year', 'The year before', 'Two years before'] : [0, 1, 2].map((n) => `FY ${fyLabel(books - n)}`);
 }
@@ -74,7 +78,7 @@ const YEAR: Partial<Record<Question['id'], [YearRow, number]>> = {
   itrTax: ['tax', 0], itrTaxPrior: ['tax', 1], itrTaxPrior2: ['tax', 2],
   itrTotal: ['total', 0], itrTotalPrior: ['total', 1], itrTotalPrior2: ['total', 2],
 };
-const yearAt = (q: Question, kind?: IncomeKind): [YearRow, number] | undefined => (q.id === 'amount' ? (kind && yearsAsked(kind) ? ['amount', 0] : undefined) : YEAR[q.id]);
+export const yearAt = (q: Question, kind?: IncomeKind): [YearRow, number] | undefined => (q.id === 'amount' ? (kind && yearsAsked(kind) ? ['amount', 0] : undefined) : YEAR[q.id]);
 
 /** What is typed in a box is kept as soon as it reads; a slip is said on leaving it. */
 function useBox(q: Question, d: Def, today: string, put: SheetProps['put']) {
@@ -94,23 +98,31 @@ function useBox(q: Question, d: Def, today: string, put: SheetProps['put']) {
 }
 
 /** One box as a row: a figure, a date, a few words or a pick. */
-function Cell({ q, d, today, put, under }: { q: Question; d: Def; today: string; put: SheetProps['put']; under?: string }) {
+export function Cell({ q, d, today, put, under, tiles, quiet }: { q: Question; d: Def; today: string; put: SheetProps['put']; under?: string; tiles?: boolean; /** The head above has asked it: its words stay for a screen reader only. */ quiet?: boolean }) {
   const k = key(q), id = cellId(k), b = useBox(q, d, today, put), v = b.v;
+  // In the steps a long pick is answered once and folds to its answer; a tap on the answer opens the tiles again.
+  const [open, setOpen] = useState(false);
   // Under an income's own head the box does not say the income again: "Dividend, FY 2025-26" is "FY 2025-26" there.
   const cut = under && d.short.startsWith(under) ? d.short.slice(under.length).replace(/^[,:]\s*/, '') : '';
   const words = SAY[q.id] ?? (cut ? cut.charAt(0).toUpperCase() + cut.slice(1) : d.short);
-  const name = <span id={`${id}-l`} class="block text-base text-ink text-pretty" title={d.label}>{words}{need(q) && STAR}</span>;
+  const name = <span id={`${id}-l`} class={quiet ? 'sr-only' : 'block text-base text-ink text-pretty'} title={d.label}>{words}{need(q) && STAR}</span>;
   if (d.type === 'choice') {
-    const os = d.options ?? [], side = os.length <= 2 && os.every((o) => o.label.length <= 5), segs = os.length <= 3 && os.reduce((n, o) => n + o.label.length, 0) <= 30;
+    const os = d.options ?? [], side = !quiet && os.length <= 2 && os.every((o) => o.label.length <= 5), segs = os.length <= 3 && os.reduce((n, o) => n + o.label.length, 0) <= 30;
     const said = v === undefined && q.optional && d.skip ? `Left blank: ${lower(d.skip)}` : '';
     return <div data-cell={k} data-box="choice" data-optional={q.optional || undefined} class="py-2.5">
       <div class={side ? ROW : ''}>
         <div class="min-w-0">{name}{said && <span data-testid="cell-said" class="block text-sm text-ink-muted">{said}</span>}</div>
-        {segs ? <div role="group" aria-labelledby={`${id}-l`} class={`flex gap-1.5 ${side ? '' : 'mt-1.5'}`}>{os.map((o) => <button key={String(o.v)} type="button" data-v={String(o.v)} aria-pressed={v === o.v} title={o.hint} class={`${SEG(v === o.v)} ${side ? 'min-w-16' : '!px-2'}`}
+        {tiles && !segs ? null : segs ? <div role="group" aria-labelledby={`${id}-l`} class={`flex gap-1.5 ${side ? '' : 'mt-1.5'}`}>{os.map((o) => <button key={String(o.v)} type="button" data-v={String(o.v)} aria-pressed={v === o.v} title={o.hint} class={`${SEG(v === o.v)} ${side ? 'min-w-16' : '!px-2'}`}
           onClick={() => put(q, v === o.v && q.optional ? undefined : o.v)}>{o.label}</button>)}</div>
           : <select id={id} aria-labelledby={`${id}-l`} class={`mt-1.5 ${BOX}`} value={boxText(d, v)} onChange={(ev) => { const s = (ev.target as HTMLSelectElement).value; put(q, s ? readAnswer(d, s, today).v : undefined); }}>
             <option value="">Pick</option>{os.map((o) => <option key={String(o.v)} value={String(o.v)}>{o.label}</option>)}</select>}
       </div>
+      {tiles && !segs && (v !== undefined && !open
+        ? <button type="button" data-testid="cell-picked" aria-labelledby={`${id}-l ${id}-v`} class="mt-1.5 flex min-h-12 w-full items-center justify-between gap-3 rounded-control border border-ink bg-field px-4 text-left text-base text-ink hover:bg-ink/6" onClick={() => setOpen(true)}>
+          <span id={`${id}-v`} class="min-w-0 font-medium text-pretty">{os.find((o) => o.v === v)?.label}</span><span class="shrink-0 text-sm text-link underline underline-offset-4">Change</span></button>
+        : <div role="group" aria-labelledby={`${id}-l`} class="mt-2 grid gap-2 sm:grid-cols-2">{os.map((o) => <button key={String(o.v)} type="button" data-v={String(o.v)} aria-pressed={v === o.v}
+          class={`flex min-h-14 flex-col items-start justify-center rounded-control border px-4 py-2 text-left text-base ${v === o.v ? 'border-ink bg-ink font-medium text-canvas' : 'border-edge bg-field text-ink hover:bg-ink/6'}`}
+          onClick={() => { put(q, o.v); setOpen(false); }}>{o.label}</button>)}</div>)}
     </div>;
   }
   const money = d.type === 'money', num = money || d.type === 'num', per = d.per ?? d.unit;
@@ -152,7 +164,7 @@ const LEAD = 'col-span-3 pt-2 text-base text-ink text-pretty sm:col-span-1 sm:pt
 /** The figures of up to three years as a small table: a column a year, said once in its head; a row a figure. A year the
  * engine does not ask for yet keeps its place as an empty slot, so nothing moves when it opens. Under the years, the pick
  * of which to count, each with the engine's own figure. */
-function Years({ p, names, qs, kind }: { p: SheetProps; names: string[]; qs: Question[]; kind?: IncomeKind }) {
+export function Years({ p, names, qs, kind }: { p: SheetProps; names: string[]; qs: Question[]; kind?: IncomeKind }) {
   const rows: { row: YearRow; cells: (Question | undefined)[] }[] = [];
   for (const q of qs) {
     const at = yearAt(q, kind);
@@ -198,7 +210,7 @@ function Age({ label, note, value, placeholder, testid, need: needed, onSet }: {
 
 /** One income of an applicant: what it counts, its two ticks, then its figures as rows; a year's figures under their
  * year. What few change (the age it counts up to, its name on the paper) waits under one closed line. */
-function Income({ p, w, k, l, qs, line, names }: { p: SheetProps; w: number; k: number; l: IncomeLine; qs: Question[]; line?: CountedLine; names: string[] }) {
+export function Income({ p, w, k, l, qs, line, names, bare }: { p: SheetProps; w: number; k: number; l: IncomeLine; qs: Question[]; line?: CountedLine; names: string[]; /** In the steps, the step's own head names the income. */ bare?: boolean }) {
   const r = incomeRule(l.kind), ticks = ticksFor(l.kind), a = p.input.applicants[w - 1];
   const at = (I: EligInput) => I.applicants[w - 1].incomes[k];
   const [more, setMore] = useState(Boolean(l.exitAge || l.source));
@@ -206,10 +218,10 @@ function Income({ p, w, k, l, qs, line, names }: { p: SheetProps; w: number; k: 
   const needAge = retires(l.kind) && !(a.retireAge && a.retireAge > 0);
   const first = qs.findIndex((q) => yearAt(q, l.kind)), plain = (q: Question) => !yearAt(q, l.kind) && q.id !== 'basis';
   const above = (first < 0 ? qs : qs.slice(0, first)).filter(plain), below = first < 0 ? [] : qs.slice(first).filter(plain);
-  const cell = (q: Question) => <Cell key={key(q)} q={q} d={p.def(q)} today={p.today} put={p.put} under={r.label} />;
-  return <li data-testid="sheet-income" data-kind={l.kind} class="border-t border-edge pt-4 pb-1">
+  const cell = (q: Question) => <Cell key={key(q)} q={q} d={p.def(q)} today={p.today} put={p.put} under={r.label} tiles={p.tiles} />;
+  return <li data-testid="sheet-income" data-kind={l.kind} class={bare ? 'pb-1' : 'border-t border-edge pt-4 pb-1'}>
     <div class="flex flex-wrap items-baseline justify-between gap-x-4">
-      <h3 class="text-lg font-semibold text-ink">{r.label}</h3>
+      {!bare && <h3 class="text-lg font-semibold text-ink">{r.label}</h3>}
       <p data-testid="sheet-counted" class="text-sm text-ink-muted">{l.kind === 'cash' ? 'Never counts' : line?.out === 'unticked' || line?.out === 'notHome' || line?.out === 'not3' ? 'Does not count' : !line || line.out ? 'Not counted yet' : <>Counts <b class={`text-base tabular-nums ${line && line.counted > 0 ? 'text-ink' : 'text-ink-muted'}`}>{rs(Math.round(line?.counted ?? 0))}</b> a month{line?.exitAge ? `, to age ${line.exitAge}` : ''}</>}</p>
     </div>
     {ticks && <div class="mt-1 grid sm:flex sm:flex-wrap sm:gap-x-6">{(['verifiable', 'continuous'] as const).map((f) => <label key={f} class="flex min-h-11 items-center gap-2.5 text-base text-ink lg:min-h-10">
@@ -258,13 +270,13 @@ function Incomes({ p, st, rows, names }: { p: SheetProps; st: Step; rows: Placed
 }
 
 /** A step's boxes, a row each; those of one running loan or one lump sum sit together under its name, with its Remove. */
-function Boxes({ p, qs }: { p: SheetProps; qs: Question[] }) {
+export function Boxes({ p, qs }: { p: SheetProps; qs: Question[] }) {
   const groups: { id?: string; n?: number; qs: Question[] }[] = [];
   for (const q of qs) {
     const id = q.bullet !== undefined ? 'bullet' : q.loan !== undefined ? 'loan' : undefined, n = q.bullet ?? q.loan, last = groups[groups.length - 1];
     if (last && last.id === id && last.n === n) last.qs.push(q); else groups.push({ id, n, qs: [q] });
   }
-  const cell = (q: Question) => <Cell key={key(q)} q={q} d={p.def(q)} today={p.today} put={p.put} />;
+  const cell = (q: Question) => <Cell key={key(q)} q={q} d={p.def(q)} today={p.today} put={p.put} tiles={p.tiles} quiet={p.said === key(q)} />;
   return <>{groups.map((g, j) => (g.id === undefined
     ? <div key={j} class={`mt-1 ${ROWS}`}>{g.qs.map(cell)}</div>
     : <div key={`${g.id}${g.n}`} data-testid={`sheet-${g.id}`} class="mt-3 border-t border-edge pt-3">
