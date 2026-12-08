@@ -2543,6 +2543,11 @@ check('report-2', '/project-report/', async () => {
   await expectText(page, v, 'rep-status-go', 'answer it', 'the status link before the check');
   await page.getByTestId('rep-status-go').click();
   if (await page.evaluate(() => document.activeElement?.id) !== 'fld-rep-name') v('"answer it" does not land on the business\'s name (the owner, 26-10-2026)');
+  // KIT1 (UX-20.7): from the check, "answer it" opens the words step in the one sheet over it; Done closes it, the check stays.
+  if (!(await page.locator('[data-testid="step-pop"] [data-pop="words"] #fld-rep-name').count())) v('KIT1: "answer it" on the check does not open the words step in the sheet over it');
+  await page.getByTestId('step-pop-done').click();
+  if (await page.getByTestId('step-pop').count()) v('KIT1: Done does not close the step\'s sheet');
+  if ((await page.locator('[data-builder]').getAttribute('data-at')) !== 'check') v('KIT1: closing the step\'s sheet leaves the check');
   // Before the check (OR8, the owner's O13): what was collected and the benchmarks, the owner's line; no table, no download.
   if (await page.getByTestId('rep-pl').count() || await page.getByTestId('rep-download-pdf').count()) v('the report shows its tables or downloads before its check (OR8)');
   await expectText(page, v, 'rep-doc-wait', 'The PDF, an Excel copy and a Word copy come here once you confirm your figures.', 'the download before the check');
