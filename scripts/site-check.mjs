@@ -17,8 +17,14 @@
  * failing (none on record: every page); with `--quick`, the pages of either. `--shards=N` (CHK2) splits the pages
  * across N runs at once, a browser each. `--shard=i/N --report=<file>` (CHK3) is CI's: part i of N jobs at once, its
  * pages `splitPages`'s i-th, and the file keeps what it opened for CI's last job, which proves the parts opened every page once.
+ * CHECKS2: each block is a named check (`check`, `checkAll`); `--again` reruns only the checks the last runs left failing,
+ * on their pages (.site-check-checks.json), or `SITE_CHECK_ONLY=dscr-3,cma-2` names them. A page's checks run in
+ * SITE_CHECK_TABS tabs at once (3 by default, 1 in CI), and each finding is said as it is met (SITE_CHECK_LOG=0 quiets it;
+ * in CI it is off unless SITE_CHECK_LOG=1).
  */
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { spawn } from 'node:child_process';
+import { existsSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { dirname, join, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -52,14 +58,24 @@ const built = (await readdir(DIST, { recursive: true }))
   .filter((f) => f.endsWith('.html'))
   .map((f) => '/' + f.split(sep).join('/').replace(/(^|\/)index\.html$/, '$1'))
   .sort();
-const flags = ['--quick', '--failed'].filter((f) => process.argv.includes(f));
+const flags = ['--quick', '--failed', '--again'].filter((f) => process.argv.includes(f));
+// CHECKS2: the checks the last runs left failing, by name (`check` below), kept beside the pages (.site-check-failed.json).
+const LAST_CHECKS = fileURLToPath(new URL('../.site-check-checks.json', import.meta.url));
+const lastChecks = () => { try { return JSON.parse(readFileSync(LAST_CHECKS, 'utf8')).checks; } catch { return null; } };
+const AGAIN = flags.includes('--again') ? lastChecks() : null;
+if (flags.includes('--again') && !AGAIN) console.log('site check --again: no failed check on record, so every check of the failed pages');
+const ONLY = process.env.SITE_CHECK_ONLY ? new Set(process.env.SITE_CHECK_ONLY.split(',')) : AGAIN ? new Set(AGAIN) : null;
+
 // A part of a split run (CHK2) opens the pages its parent gives it.
 const PART = process.env.SITE_CHECK_PART;
+if (ONLY && PART === undefined) console.log(`site check: only ${[...ONLY].join(' ')}`);
 // CHK3: CI's full check runs this as N jobs at once, `--shard=i/N`, each on its part of every built page (splitPages, the
 // same split as --shards), so the check waits for its slowest part. `--report=<file>` writes what the part opened and
 // found; CI's last job reads every part's (`node scripts/site-pages.mjs --shards-cover`) and fails unless each built page
 // was opened by exactly one part. A part checks its pages whole, the site-wide checks too, as a part of --shards does.
 const T0 = Date.now();
+// CHECKS2: each finding said as it is met, and each page as it opens; quiet in CI unless SITE_CHECK_LOG=1, off with 0.
+const LOG = process.env.SITE_CHECK_LOG ? process.env.SITE_CHECK_LOG !== '0' : !process.env.CI;
 const SHARD_ARG = process.argv.find((a) => a.startsWith('--shard='));
 const SHARD = SHARD_ARG ? SHARD_ARG.slice(8).match(/^(\d+)\/(\d+)$/)?.slice(1).map(Number) : null;
 const REPORT = process.argv.find((a) => a.startsWith('--report='))?.slice(9);
@@ -76,7 +92,7 @@ const MINE = SHARD ? splitPages(built, SHARD[1])[SHARD[0] - 1] ?? [] : [];
 const PASSED_BEFORE = KEEP ? keptPages(MINE, await readFile(KEEP, 'utf8').then(JSON.parse, () => null), KEY, FP) : [];
 const pages = PART !== undefined ? built.filter((p) => PART.split(',').includes(p))
   : SHARD ? MINE.filter((p) => !PASSED_BEFORE.includes(p))
-  : pagesToOpen(built, { quick: flags.includes('--quick'), failed: flags.includes('--failed'), files: flags.includes('--quick') ? changedFiles() : null,
+  : pagesToOpen(built, { quick: flags.includes('--quick'), failed: flags.includes('--failed') || flags.includes('--again'), files: flags.includes('--quick') ? changedFiles() : null,
     reach: (files, all) => { const r = pagesReached(all, files); console.log(`site check --quick: ${r.why}`); return r.pages; } });
 const quick = pages.length < built.length;
 const touched = (path) => pages.includes(path);
@@ -109,10 +125,10 @@ if (shards > 1 && pages.length > 1) {
   const parts = splitPages(pages, shards);
   const results = await Promise.all(parts.map((part) => new Promise((done) => {
     const t0 = Date.now();
-    const child = spawn(process.execPath, [fileURLToPath(import.meta.url)], { env: { ...process.env, SITE_CHECK_PART: part.join(','), SITE_CHECK_MOTION: MOTION ? '1' : '0' }, stdio: ['ignore', 'pipe', 'pipe'] });
+    const child = spawn(process.execPath, [fileURLToPath(import.meta.url)], { env: { SITE_CHECK_TABS: '1', ...process.env, SITE_CHECK_PART: part.join(','), SITE_CHECK_MOTION: MOTION ? '1' : '0' }, stdio: ['ignore', 'pipe', 'pipe'] });
     let out = '';
     child.stdout.on('data', (d) => { out += d; });
-    child.stderr.on('data', (d) => { out += d; });
+    child.stderr.on('data', (d) => { out += d; if (LOG) process.stderr.write(d); });
     child.on('close', (code) => {
       const line = out.split('\n').find((l) => l.startsWith(RESULT));
       let res = null;
@@ -124,6 +140,7 @@ if (shards > 1 && pages.length > 1) {
     ?? [`the site check's part on ${r.part.join(' ')} stopped before its end (exit ${r.code}): ${r.out.trim().split('\n').slice(-3).join(' | ').slice(0, 300)}`]))];
   const sum = (k) => results.reduce((t, r) => t + (r.res?.[k] ?? 0), 0), most = (k) => Math.max(0, ...results.map((r) => r.res?.[k] ?? 0));
   const left = endRun({ before: lastRun, checked: pages, all: built, violations: found });
+  endChecks(results.flatMap((r) => r.res?.ran ?? []), results.flatMap((r) => r.res?.failed ?? (r.res ? [] : ['?'])));
   console.log(`site check: ${pages.length} pages at 390 px, light and dark: ${found.length} violations${quick ? ` (${flags.join(' ')}: ${pages.join(' ')}; the full check before a PR)` : ''}`);
   console.log(`in ${parts.length} parts at once: ${results.map((r) => `${r.part.join(' ')} ${r.secs} s`).join('; ')}`);
   if (left) console.log(`--failed next opens ${left.pages === 'all' ? `every page (${left.why})` : left.pages.join(' ')}`);
@@ -134,7 +151,46 @@ if (shards > 1 && pages.length > 1) {
   process.exit(found.length ? 1 : 0);
 }
 
-const violations = [];
+// CHECKS2: every finding is pushed inside a named check (AsyncLocalStorage carries the name through its awaits), so the run
+// knows which checks failed; a finding outside any check (the built files' sweeps above them) is 'site'.
+const inCheck = new AsyncLocalStorage();
+const failedChecks = new Set(), ran = [];
+class Found extends Array {
+  push(...x) { failedChecks.add(inCheck.getStore() ?? 'site'); return super.push(...x); }
+}
+const violations = new Found();
+// A page's checks in TABS tabs at once (CHECKS2): each opens its own context already. CI keeps one, so the downloads'
+// timing (Q1) is measured with nothing else running; its five parts already run at once.
+const TABS = Math.max(1, Number(process.env.SITE_CHECK_TABS ?? (process.env.CI ? 1 : 3)) || 1);
+const running = [];
+let free = TABS;
+const queue = [];
+const slot = () => (free > 0 ? (free--, Promise.resolve()) : new Promise((r) => queue.push(r)));
+const release = () => { const next = queue.shift(); if (next) next(); else free++; };
+/** Runs `fn` as the check `name` when it is asked for (ONLY) and, for `check`, when its page is opened; a check that throws
+ * is a finding on its page, and the run goes on. */
+function runCheck(name, page, fn) {
+  if (ONLY && !ONLY.has(name)) return;
+  ran.push(name);
+  running.push(slot().then(() => inCheck.run(name, async () => {
+    const t = Date.now();
+    try { await fn(); } catch (e) { violations.push(`${page ?? '/'}: the check ${name} stopped: ${String(e?.message ?? e).split('\n')[0].slice(0, 200)}`); }
+    finally { release(); if (LOG && Date.now() - t > 500) console.error(`[${Math.round((Date.now() - T0) / 1000)}s] ${name} done in ${Math.round((Date.now() - t) / 1000)} s`); }
+  })));
+}
+const check = (name, page, fn) => { if (touched(page)) runCheck(name, page, fn); };
+/** A check that picks its own pages (a loop over several, or every page). */
+const checkAll = (name, page, fn) => runCheck(name, page, fn);
+/** Keeps the failed checks by name for --again: those failing now, and those failing before that this run did not run. */
+function endChecks(names, failed) {
+  // A part that stopped before its end names no check: every check of the failed pages next time.
+  if (failed.includes('?')) { if (existsSync(LAST_CHECKS)) unlinkSync(LAST_CHECKS); return; }
+  const before = lastChecks() ?? [];
+  const now = [...new Set([...before.filter((x) => !names.includes(x)), ...failed])].filter((x) => x !== 'site').sort();
+  if (now.length) writeFileSync(LAST_CHECKS, JSON.stringify({ checks: now }) + '\n');
+  else if (existsSync(LAST_CHECKS)) unlinkSync(LAST_CHECKS);
+  if (now.length) console.log(`--again next runs ${now.join(' ')}`);
+}
 
 // D-BIZ-03: the brand notice, word for word as rule 4 of docs/TRADEMARKS.md gives it, read below on the planning estimate
 // and in its six downloads; and, by rule 1, no logo or product image: site/public and the built site hold no image but the favicon
@@ -246,9 +302,11 @@ async function open(path, { scheme = 'light', stored, blockScripts = false, at =
   await page.clock.setFixedTime(new Date(at));
   // SITE_CHECK_LOG=1 says each page as it opens and each finding as it is met, with the seconds so far: where a slow or
   // stuck run stands (ANSWER2a: a run on a changed page gave no sign for twenty minutes).
-  const say = (m) => { if (process.env.SITE_CHECK_LOG) console.error(`[${Math.round((Date.now() - T0) / 1000)}s] ${m}`); };
+  const say = (m) => { if (LOG) console.error(`[${Math.round((Date.now() - T0) / 1000)}s${inCheck.getStore() ? ` ${inCheck.getStore()}` : ''}] ${m}`); };
   say(`open ${path} (${scheme})`);
-  const v = (m) => { say(m); return violations.push(`${path} (${scheme}${stored ? `, saved ${stored}` : ''}${blockScripts ? ', no scripts' : ''}): ${m}`); };
+  // A finding met in a page event (an error, a missing file) comes outside the check's own awaits: it keeps the check's name.
+  const owner = inCheck.getStore();
+  const v = (m) => { say(m); return inCheck.run(owner, () => violations.push(`${path} (${scheme}${stored ? `, saved ${stored}` : ''}${blockScripts ? ', no scripts' : ''}): ${m}`)); };
   page.on('pageerror', (e) => v(`script error: ${e.message}`));
   if (!blockScripts) {
     page.on('console', (m) => { if (m.type() === 'error') v(`console error: ${m.text()}`); });
@@ -355,6 +413,7 @@ function audit() {
   };
 }
 
+checkAll('audit', null, async () => {
 for (const path of pages) {
   for (const scheme of ['light', 'dark']) {
     const { ctx, page, v, isDark } = await open(path, { scheme });
@@ -373,16 +432,19 @@ for (const path of pages) {
     await ctx.close();
   }
 }
+});
 
 // No flash: the theme is set before any script file loads (the inline boot script alone).
+checkAll('home-1', '/', async () => {
 for (const [scheme, stored, want] of touched('/') ? [['dark', undefined, true], ['light', 'dark', true], ['dark', 'light', false]] : []) {
   const { ctx, v, isDark } = await open('/', { scheme, stored, blockScripts: true });
   if ((await isDark()) !== want) v(`theme before scripts is ${want ? 'light' : 'dark'}, want ${want ? 'dark' : 'light'}`);
   await ctx.close();
 }
+});
 
 // Theme toggle: Auto → Light → Dark → Auto, and the choice survives a reload.
-if (touched('/')) {
+check('home-2', '/', async () => {
   const { ctx, page, v, isDark } = await open('/', { scheme: 'light' });
   const btn = page.getByTestId('theme-toggle');
   const expectState = async (label, dark, step) => {
@@ -396,7 +458,7 @@ if (touched('/')) {
   await expectState('Dark', true, 'after reload');
   await btn.click(); await expectState('Auto', false, 'after 3 clicks');
   await ctx.close();
-}
+});
 
 // DSCR calculator. Expected figures: fictional case A (docs/GOLDEN-CASES.md), worked by hand in tests/dscr.test.ts.
 const YEARS_A = ['2026-27', '2027-28', '2028-29', '2029-30'];
@@ -487,6 +549,9 @@ async function expectValue(page, v, sel, want, step) {
 const SLOW_MS = 1500;
 const FAIL_MS = 2000;
 const timings = [];
+// One timed tap at a time (CHECKS2): two downloads timed at once would each slow the other.
+let timing = Promise.resolve();
+const timed = (fn) => { const run = timing.then(fn); timing = run.catch(() => {}); return run; };
 const saver = (page, v) => async (id) => {
   // The tap alone is timed: a button on another step (BUILD1, scripts/stepped.mjs) is reached first, as the person's own
   // tap; the step's change cost 0.6 s of the 1.6 s CI saw on the report's PDF.
@@ -504,10 +569,11 @@ const saver = (page, v) => async (id) => {
   };
   // KEEP1: a machine busy with other work can be slow once (SIM21, SIM22: 1,611 ms under load, passed alone); a second tap
   // decides, so only a download slow twice fails.
-  let [file, ms] = await tap();
-  if (ms > SLOW_MS) { const again = await tap(); if (again[1] < ms) [file, ms] = again; }
+  let [file, ms] = await timed(tap);
+  if (ms > SLOW_MS) { const again = await timed(tap); if (again[1] < ms) [file, ms] = again; }
   timings.push([id, ms]);
-  if (ms > FAIL_MS) v(`${id} took ${ms} ms on a slow phone, over ${FAIL_MS} (Q1)`);
+  if (ms > FAIL_MS && TABS === 1) v(`${id} took ${ms} ms on a slow phone, over ${FAIL_MS} (Q1)`);
+  else if (ms > FAIL_MS) console.log(`WARN ${id} took ${ms} ms on a slow phone with ${TABS} tabs at once, over ${FAIL_MS} (Q1): SITE_CHECK_TABS=1 or CI decides`);
   else if (ms > SLOW_MS) console.log(`${process.env.CI ? '::warning::' : 'WARN '}${id} took ${ms} ms on a slow phone, over the aim of ${SLOW_MS} (Q1); fails past ${FAIL_MS}`);
   const path = await file.path(), bytes = path ? await readFile(path) : Buffer.alloc(0), name = file.suggestedFilename();
   // Say it once on paper (REP1, docs/DESIGN.md): no word on more than three rows of one PDF page, in every paper the check downloads.
@@ -818,7 +884,7 @@ async function layout(page, v, step) {
   for (const t of f.smallHeads) v(`${step}: a heading smaller than the line under it: ${t}`);
 }
 
-if (touched('/dscr/')) {
+check('dscr-1', '/dscr/', async () => {
   const { ctx, page, v } = await open('/dscr/', { scheme: 'light' });
   await fromBlank(page);
   // The form opens with the assumptions in their boxes (D-UX-08): the method chosen, the loan asked at once, the target
@@ -961,10 +1027,10 @@ if (touched('/dscr/')) {
   await page.getByTestId('clear-undo').click();
   if (!(await page.isChecked('#fld-fd-borrower-company'))) v('Undo did not bring back what Start over took (S16)');
   await ctx.close();
-}
+});
 
 // The same filled page in dark mode.
-if (touched('/dscr/')) {
+check('dscr-2', '/dscr/', async () => {
   const { ctx, page, v } = await open('/dscr/', { scheme: 'dark' });
   await fromBlank(page);
   // The target stays the assumed examples (MODE4: the old "Use the examples" is the box as it opens).
@@ -974,11 +1040,11 @@ if (touched('/dscr/')) {
   await page.setViewportSize({ width: 1024, height: 900 });
   await layout(page, v, 'case A filled, dark, 1024 px');
   await ctx.close();
-}
+});
 
 // A loan drawn in October: 2026-27 has interest only. The figures start in the loan's first year, as assumed and listed,
 // and the question offers the later year.
-if (touched('/dscr/')) {
+check('dscr-3', '/dscr/', async () => {
   const { ctx, page, v } = await open('/dscr/', { scheme: 'light' });
   await fromBlank(page);
   // Case A drawn in October, only the later years' figures typed; the target the assumed examples.
@@ -1006,10 +1072,10 @@ if (touched('/dscr/')) {
   await page.check('#fld-start-2026-27');
   await expectFigures(page, v, 'todo-count', '2', 'figures starting in 2026-27');
   await ctx.close();
-}
+});
 
 // A few answers instead of every year: profit grows from one figure and one rate; the rest are one figure or None.
-if (touched('/dscr/')) {
+check('dscr-4', '/dscr/', async () => {
   const { ctx, page, v } = await open('/dscr/', { scheme: 'light' });
   await fromBlank(page);
   // A company with no audited accounts yet; the method and the target as assumed.
@@ -1038,11 +1104,11 @@ if (touched('/dscr/')) {
     await expectText(page, v, `pbdit-${fy}`, want, `profit worked out for ${fy}`);
   await layout(page, v, 'a few answers, 390 px');
   await ctx.close();
-}
+});
 
 // The owner's quick path: the loan and this year's figures, everything else as assumed and listed (fictional case A′,
 // worked by hand in tests/dscr-page.test.ts).
-if (touched('/dscr/')) {
+check('dscr-5', '/dscr/', async () => {
   const { ctx, page, v } = await open('/dscr/', { scheme: 'light' });
   await fromBlank(page);
   // MODE4: who borrows and the latest audited year are questions now; a firm (its flat tax, as assumed before), new.
@@ -1154,7 +1220,7 @@ if (touched('/dscr/')) {
   if (await docxPart(word.bytes, 'word/header1.xml') !== 'DSCR statement · Asha Traders') v("the Word copy's header does not name the borrower");
   await layout(page, v, 'the download, 390 px');
   await ctx.close();
-}
+});
 
 // Who the borrower is, loans already running and the new asset (P1e), on the quick path (fictional case A′, worked by
 // hand in tests/dscr-page.test.ts). A proprietor pays no tax on these profits; then the new asset's 3,60,000 a year from
@@ -1162,7 +1228,7 @@ if (touched('/dscr/')) {
 // MODE4: the old board's "EMIs a month" row (20,000 a month running on and 15,000 a month to June 2027: 4,20,000,
 // 2,85,000, 2,40,000, 2,40,000 a year; cash 6,30,000 against 7,61,000 in 2026-27: 0.83; average 33,80,500 / 26,91,000 =
 // 1.26) went with the board: the loans running are asked on the form as loan cards (LoansAsk), so that part is retired.
-if (touched('/dscr/')) {
+check('dscr-6', '/dscr/', async () => {
   const { ctx, page, v } = await open('/dscr/', { scheme: 'light' });
   await fromBlank(page);
   await answer(page, 'borrower', 'proprietor');
@@ -1189,7 +1255,7 @@ if (touched('/dscr/')) {
   for (const id of ['assumed-asset', 'assumed-otherLoans', 'assumed-tax']) if (await page.getByTestId(id).count()) v(`${id} is still listed after it was answered`);
   await layout(page, v, 'borrower, no running loans and the new asset, 390 px');
   await ctx.close();
-}
+});
 
 // MODE4: own yearly figures (the old first question's "figures of my own", tests/dscr.test.ts "which years count") went
 // with the Start screen; the form always works from a plan (model.ts: source is only 'plan'), so that check is retired.
@@ -1203,7 +1269,7 @@ if (touched('/dscr/')) {
 // on opening (EMPTY1's first screen), the first question taking the focus, the box and Next above a phone's keyboard, a
 // figure not understood not moving on; and the report's sentence (#front-door) with its count of facts.
 const NOV = '2026-11-02T10:00:00+05:30';
-if (touched('/dscr/')) {
+check('dscr-7', '/dscr/', async () => {
   const { ctx, page, v } = await open('/dscr/', { scheme: 'light', at: NOV });
   await page.setViewportSize({ width: 375, height: 667 });
   await toReport(page);
@@ -1304,11 +1370,11 @@ if (touched('/dscr/')) {
   await page.setViewportSize({ width: 1280, height: 900 });
   await layout(page, v, 'the questions answered, 1280 px');
   await ctx.close();
-}
+});
 // The case the DSCR once opened with, now typed in (EMPTY1): a firm, ₹6 lakh a year growing 5%, ₹12 lakh at 12% over 5
 // years. The largest loan it carries is solved directly in tests/dscr-worked.test.ts; the map's example.carries is worked
 // for November 2026, the month NOV opens it at: move the two together. Its files say Provisional, never Example.
-if (touched('/dscr/')) {
+check('dscr-8', '/dscr/', async () => {
   const { ctx, page, v } = await open('/dscr/', { scheme: 'light', at: NOV });
   await answerAll(page, { borrower: 'firm', fy: 'new', profit: '6 L', growth: '5', amount: '12 L', rate: '12', years: '5' });
   await expectFigures(page, v, 'reading', `${FIG.exampleLakh}lakh 12lakh …`, 'the old example, typed');
@@ -1320,13 +1386,13 @@ if (touched('/dscr/')) {
   const pages = await pdfPages(pdf.bytes).catch((e) => [`(not read: ${e.message})`]);
   if (pages.some((x) => /^DSCR statement Example\n/.test(x))) v('the typed case\'s PDF is marked Example');
   await ctx.close();
-}
+});
 // "Load a worked example" (EXAMPLE1, Rahul 28-11-2026: "so that a user can load a worked example and see for himself what
 // the product can do"): the same case, loaded on a tap of the one quiet link, with its output at once under a band that
 // names it fictional; a grey line under each filled figure; a figure changed moves the answer and is never kept; each
 // paper made is marked on every page and sheet; "Clear and start my own" puts the page, its fields and what the device
 // keeps back byte for byte, from empty and from a draft. Focus goes to the band on load and back to the link on clear.
-if (touched('/dscr/')) {
+check('dscr-9', '/dscr/', async () => {
   const { ctx, page, v } = await open('/dscr/', { scheme: 'light', at: NOV });
   const state = () => page.evaluate(() => ({
     device: JSON.stringify(Object.entries(localStorage).sort()), tab: JSON.stringify(Object.entries(sessionStorage).sort()),
@@ -1403,7 +1469,7 @@ if (touched('/dscr/')) {
   if (!(await page.getByTestId('resume').count())) v('EXAMPLE1: the draft typed is not offered to carry on');
   await round('a draft');
   await ctx.close();
-}
+});
 
 // When it falls short (D-UX-346): the home page's case S, worked by hand in tests/dscr-worked.test.ts and
 // tests/dscr-plan.test.ts, drawn in October 2026 as there (a firm, ₹4,50,000 this year with no growth; ₹12,00,000 at 12% over 5 years; the targets
@@ -1417,7 +1483,7 @@ if (touched('/dscr/')) {
 // implies 10% a year. The base is shown under the lines and never asked again; a loss offers only the growth; a loan also
 // tested on the audited years asks three years, one card each.
 const BOOKS_R = '10 L|2.5 L|3 L|1.5 L|50,000|4 L';
-if (touched('/dscr/')) {
+check('dscr-10', '/dscr/', async () => {
   const { ctx, page, v } = await open('/dscr/', { scheme: 'light', at: NOV });
   await answer(page, 'borrower', 'firm');
   await answer(page, 'fy', '');
@@ -1448,8 +1514,8 @@ if (touched('/dscr/')) {
   await page.getByTestId('ahead').waitFor();
   if (await page.getByTestId('ahead-estimate').count()) v('a loss in the audited year: this year\'s estimate still offered');
   await ctx.close();
-}
-if (touched('/dscr/')) {
+});
+check('dscr-11', '/dscr/', async () => {
   const { ctx, page, v } = await open('/dscr/', { scheme: 'dark', at: NOV });
   await answer(page, 'borrower', 'company');
   await answer(page, 'fy', '');
@@ -1457,7 +1523,7 @@ if (touched('/dscr/')) {
   await page.getByTestId('size-yes').click();
   if (await page.getByTestId('size-security').count() !== 1) v('a loan sized on the audited years: the security not asked');
   await ctx.close();
-}
+});
 // DSCR7 (Rahul's review of 25-11-2026): the seven points walked as a borrower would, on a phone and a computer, so none
 // comes back. A firm with three audited years (FY 2023-24 to 2025-26, the latest BOOKS_R), ₹10 lakh at 12% over 5 years
 // with a 12-month holiday, interest paid, drawn November 2026; no running loan entered. Worked by hand: FY 2025-26's cash
@@ -1465,6 +1531,7 @@ if (touched('/dscr/')) {
 // months are 12 EMIs of ₹26,333.84 (P·r ÷ (1 − (1 + r)^−48)) = ₹3,16,006, so pro forma 12 ÷ 8.66006 = 1.39; FY 2023-24's
 // pro forma 10.9 ÷ 8.86006 = 1.23, below 1.25 (tests/dscr-proforma.test.ts works the rule twice).
 const DSCR7_YEARS = [BOOKS_R, '9 L|2 L|3 L|1.6 L|50,000|4 L', '8 L|1.8 L|3 L|1.7 L|50,000|4 L'];
+checkAll('dscr-12', '/dscr/', async () => {
 for (const [w, h] of [[390, 844], [1440, 900]]) {
   if (!touched('/dscr/')) break;
   const { ctx, page, v: v0 } = await open('/dscr/', { scheme: 'light', at: NOV });
@@ -1568,13 +1635,14 @@ for (const [w, h] of [[390, 844], [1440, 900]]) {
   if (await page.getByTestId('dscr-run').count() && !/^Your DSCR runs from FY 2023-24/.test((await page.getByTestId('dscr-run-line').textContent()) ?? '')) v('point 5: Professional does not name the years');
   await ctx.close();
 }
+});
 const CASE_S = { borrower: 'firm', fy: 'new', profit: '4.5 L', growth: '0', amount: '12 L', rate: '12', years: '5' };
 // The professional way in (Rahul, 21-11-2026: "the simple and professional mode has become same"): every field, empty
 // (EMPTY1), no question put first. MODE4: Professional is the pill's view of the same form, its own boxes under each head
 // marked Assumed; Simple puts them away again. Retired with the old board (deleted on purpose): the DSCR kept in sight
 // above the fields and in the bar at the foot (`pro-strip`), the five steps of a projection (`steps`, `step-how`,
 // `next-how`, `[data-step-panel]`); the heads' rail takes the steps' place and is walked below.
-if (touched('/dscr/')) {
+check('dscr-13', '/dscr/', async () => {
   const { ctx, page, v } = await open('/dscr/', { scheme: 'light' });
   await page.setViewportSize({ width: 375, height: 667 });
   await toReport(page);
@@ -1623,9 +1691,9 @@ if (touched('/dscr/')) {
   await openFold(page, 'filled-fold');
   if (!(await page.getByTestId('filled').isVisible())) v('Simple mode does not say what it filled in');
   await ctx.close();
-}
+});
 
-if (touched('/dscr/')) {
+check('dscr-14', '/dscr/', async () => {
   const { ctx, page, v } = await open('/dscr/', { scheme: 'dark' });
   await page.setViewportSize({ width: 375, height: 667 });
   // MODE4: the form is the start (the walk's own question screen, laid out apart before, went with it).
@@ -1655,13 +1723,13 @@ if (touched('/dscr/')) {
   await page.getByTestId('report-undo').click();
   await expectFigures(page, v, 'reading', `${FIG.sLakh}lakh 12lakh …`, 'case S, the change undone');
   await ctx.close();
-}
+});
 
 // Kept on the device (docs/WORKED-PAGE.md §4): an answer is saved under one versioned key and nothing else; a reload
 // comes back to the next question, or to the report once the questions are answered, and a visit from home's link
 // (`?case=home`, now an empty page like any other, EMPTY1) keeps them; an old shape is brought forward or dropped, never half-read; Start over removes them, with an undo.
 // MODE4: the next question is the box in hand, on its head; the start is the empty form (no first screen).
-if (touched('/dscr/')) {
+check('dscr-15', '/dscr/', async () => {
   const { ctx, page, v } = await open('/dscr/', { scheme: 'light', at: NOV });
   if (await page.getByTestId('kept-line').count() !== 1) v('the line on what is kept shows not once');
   const keys = () => page.evaluate(() => ({ l: Object.keys(localStorage), s: Object.keys(sessionStorage).filter((k) => k !== 'seeded'), dscr: localStorage.getItem('worked:dscr') }));
@@ -1703,7 +1771,7 @@ if (touched('/dscr/')) {
   const back = await page.locator('#fld-fd-amount').inputValue({ timeout: 4000 }).catch(() => '');
   if (back !== '15,00,000') v(`Undo after Start over: the loan's row reads "${back}", not 15,00,000`);
   await ctx.close();
-}
+});
 
 // MODE4 (site/src/dscr/heads.ts, as MODE3 for the project report): the DSCR is one form in five heads, Simple and
 // Professional two views of the same answers by the pill above it. Case S, every question answered: the pill keeps the
@@ -1753,14 +1821,14 @@ async function yourCase(page, v, step) {
   await page.getByTestId('case-sheet-done').click();
 }
 
-if (touched('/dscr/')) {
+check('dscr-16', '/dscr/', async () => {
   const { ctx, page, v } = await open('/dscr/', { scheme: 'dark', width: 1440 });
   await answerAll(page, CASE_S);
   await yourCase(page, v, 'case S, 1440 px, dark');
   await ctx.close();
-}
+});
 
-if (touched('/dscr/')) {
+check('dscr-17', '/dscr/', async () => {
   const { ctx, page, v } = await open('/dscr/', { scheme: 'light' });
   const HEADS = ['who', 'business', 'running', 'loan', 'lender'];
   const at = () => page.locator('nav[data-steps] [aria-current="step"]').getAttribute('data-testid').then((t) => t?.replace(/^dscr-head-/, ''), () => '(none)');
@@ -1871,7 +1939,7 @@ if (touched('/dscr/')) {
   await blank.page.getByTestId('mode-pro').click();
   await layout(blank.page, blank.v, 'MODE4, the empty form in Professional, 1440 px');
   await blank.ctx.close();
-}
+});
 
 // The planning estimate (MODE4b, ledger UX-26): one form in four heads (the work, the home, the finish, the rooms), Simple
 // and Professional two views of it; six questions and no other field in either view (Professional's own boxes, each
@@ -1890,7 +1958,7 @@ const estAnswer = async (page, { work, home, floors, city = 'pune', area, bhk, l
   await page.check(`#fld-level-${level}`);
   await page.getByTestId('reading-total').waitFor();
 };
-if (touched('/estimate/')) {
+check('estimate-1', '/estimate/', async () => {
   const { ctx, page, v } = await open('/estimate/', { scheme: 'light' });
   if (await page.getByTestId('reading-total').count()) v('MODE4b: the estimate shows a figure before its six answers');
   const chips = await page.locator('[data-testid^="est-need-"]').count();
@@ -1932,9 +2000,10 @@ if (touched('/estimate/')) {
   if (!(await page.locator('#fld-floors-2').isVisible()) || await page.locator('#fld-home-flat').count()) v('NEW4: a new house chosen does not ask its floors in place of flat or house');
   else { await page.check('#fld-floors-2'); await page.getByTestId('reading-total').waitFor(); }
   await ctx.close();
-}
+});
 // UX-29.2: a worked example has every answer in, so it opens on the Cost page (UX-30.1) with the cost in view and its
 // files under it, as the DSCR and the project report open on theirs; at 390 px and 1440 px.
+checkAll('estimate-2', '/estimate/', async () => {
 for (const width of touched('/estimate/') ? [390, 1440] : []) {
   const { ctx, page, v } = await open('/estimate/', { scheme: 'light', width });
   await page.getByTestId('example-load').click();
@@ -1949,6 +2018,8 @@ for (const width of touched('/estimate/') ? [390, 1440] : []) {
     v(`UX-29.2, ${width} px: the estimate's worked example does not bring the cost to the top half of the screen`);
   await ctx.close();
 }
+});
+checkAll('estimate-3', '/estimate/', async () => {
 for (const scheme of touched('/estimate/') ? ['light', 'dark'] : []) {
   const { ctx, page, v } = await open('/estimate/', { scheme });
   if (await page.locator('#typed-path').evaluate((d) => d.open)) v('the typed quotation is open on load');
@@ -2227,10 +2298,11 @@ for (const scheme of touched('/estimate/') ? ['light', 'dark'] : []) {
   await layout(page, v, 'the estimate as an extension, 390 px');
   await ctx.close();
 }
+});
 
 // V1 (D-UX-32), T1 (D-UX-34): with the answer only the flags that can change the decision show; a line's and a section's
 // Why? says whether its sources are as reported or verified.
-if (touched('/estimate/')) {
+check('estimate-4', '/estimate/', async () => {
   const cases = [
     ['a 2 BHK flat\'s interiors', { work: 'interiors', home: 'flat', area: '1,000', bhk: '2', level: '2' },
       1, { cards: ['wardrobes', 'walls'], line: 'pl-why-bedroom-1:wardrobe:wardrobe', section: ['pl-why-section-walls', 'Save here'] }],
@@ -2253,12 +2325,12 @@ if (touched('/estimate/')) {
     await layout(page, v, `${label}: T1's Why? open, 390 px`);
     await ctx.close();
   }
-}
+});
 
 // The construction estimate typed from a quotation (P2), the second path, by hand: excavation 45 cum × 350 = 15,750 and
 // RCC 28 cum × 9,500 = 2,66,000; works 2,81,750; GST at 18% 50,715; no contingency; total 3,32,465; per sq ft 3,32,465 ÷
 // 1,200 = 277.05.
-if (touched('/estimate/')) {
+check('estimate-5', '/estimate/', async () => {
   const { ctx, page, v } = await open('/estimate/', { scheme: 'light' });
   await page.locator('#typed-path > summary').click();
   await page.waitForSelector('#typed-path astro-island:not([ssr])', { state: 'attached' }); // client:visible (UXR7)
@@ -2303,7 +2375,7 @@ if (touched('/estimate/')) {
     v(`the estimate's Word copy reads back ${JSON.stringify(lines.slice(0, 6))} ${JSON.stringify(messages).slice(0, 120)}`);
   await layout(page, v, 'the estimate download, 390 px');
   await ctx.close();
-}
+});
 
 // The project report (P3), fictional case R worked by hand in tests/report.test.ts: a firm; building 10 L, plant 20 L,
 // furniture 2 L, preliminary 1 L; a term loan of 25 L at 10% from April 2026, 60 monthly instalments of equal principal;
@@ -2340,7 +2412,7 @@ const confirmReport = async (page, v, why) => {
 // paper made is marked on every page, and Clear puts the page and the draft back byte for byte from a draft; from empty it
 // leaves the reader on the form at its first head, blank, the device untouched (MODE3, ledger UX-24.1: the report has no
 // first screen to go back to, which was UX-8.4's "it should take you back to the first screen").
-if (touched('/project-report/')) {
+check('report-1', '/project-report/', async () => {
   const { ctx, page, v } = await open('/project-report/', { scheme: 'light', at: NOV });
   const state = () => page.evaluate(() => ({
     device: JSON.stringify(Object.entries(localStorage).sort()), tab: JSON.stringify(Object.entries(sessionStorage).sort()),
@@ -2411,9 +2483,9 @@ if (touched('/project-report/')) {
   await carryOn(page); // MODE2: the kept draft waits on its card
   await round('a draft');
   await ctx.close();
-}
+});
 
-if (touched('/project-report/')) {
+check('report-2', '/project-report/', async () => {
   const { ctx, page, v } = await open('/project-report/?paper=open', { scheme: 'light' });
   // MODE3 (ledger UX-24.1, Rahul 07-12-2026: "one mode the professional mode with all the fields divided in to five or so
   // heads"; it takes the place of UX-2.1's first screen and UX1c-report's one question a screen): the report opens on the
@@ -2725,7 +2797,7 @@ if (touched('/project-report/')) {
   await page.getByTestId('rep-peek-close').click();
   await page.waitForFunction(() => !document.querySelector('dialog[open]'), null, { timeout: 5000 }).catch(() => v('BUILD1: the report does not close back to the questions'));
   await ctx.close();
-}
+});
 
 // Case P by products (tests/report.test.ts), on the default path with PMEGP: land 2 L, building 6 L, plant 20 L,
 // preliminary 50,000; 24 L sanctioned at 10% from October 2026, six months' moratorium, 48 monthly instalments; two
@@ -2734,7 +2806,7 @@ if (touched('/project-report/')) {
 // ₹7,80,856; cash at the end of 2026-27 is 83,272 as cast (row CAST; 83,271.x by hand in tests/report.test.ts, the part first year by D-UX-350).
 // With fixed costs of 25 L, the engine's cash (checked by report-check.ts's own route) goes lowest in 2030-31,
 // 48,67,333 short (tests/report-page.test.ts).
-if (touched('/project-report/')) {
+check('report-3', '/project-report/', async () => {
   const { ctx, page, v } = await open('/project-report/?paper=open', { scheme: 'dark' });
   await repPro(page);
   await page.check('field=Partnership firm or LLP');
@@ -2800,14 +2872,14 @@ if (touched('/project-report/')) {
   await expectFigures(page, v, 'rep-plan-limits', '… 85% …', 'the sliders\' limits by the drivers');
   await layout(page, v, 'the PMEGP report, 390 px, dark');
   await ctx.close();
-}
+});
 
 // Case F (OR2b, tests/fix.test.ts by hand): a building of 50 L and plant of 2.5 Cr, a 2.5 Cr loan at 9.3% over 15 years
 // after a month's holiday, misses only the fixed-asset cover. Make it work keeps no loan as asked, and changes it by
 // fix.ts: 1,13,10,000 over the 15 years, or 1,75,20,000 over 11 (D-UX-350; since D-POL-47 October's interest sits in the
 // assets, so each is a little more: tests/fix.test.ts and facrF in tests/report-page.test.ts by hand); the sliders as typed
 // shorten to 17 instalments.
-if (touched('/project-report/')) {
+check('report-4', '/project-report/', async () => {
   const { ctx, page, v } = await open('/project-report/');
   await repPro(page);
   for (const id of ['field=Proprietor', 'field=EMI every month', 'field=Neither', 'field=I will type my own']) await page.check(id);
@@ -2828,7 +2900,7 @@ if (touched('/project-report/')) {
   await leave(page, 'field=The most the promoters can bring in all, if known', '2 Cr');
   await expectFigures(page, v, 'rep-plan-promoters', '… 2,00,00,000 …', 'the promoters within their most');
   await ctx.close();
-}
+});
 
 // Fix it for me (FIX1, D-UX-346, D-UX-351) on fictional Sample Metals (tests/fixtures/solve-part-year.json; the plans
 // by hand in tests/solve.test.ts, the page's words in tests/report-page.test.ts): a new unit whose first year holds
@@ -2838,7 +2910,7 @@ if (touched('/project-report/')) {
 // 10 months), Earn more (a holiday of 10 months, the use from 53.6%) and Balanced (a loan of sample-metals.loan, from the
 // map, a holiday of 9 months and the use from 55.3%).
 // Use this plan writes it, every check then passes, and Undo gives the answers back.
-if (touched('/project-report/')) {
+check('report-5', '/project-report/', async () => {
   const { ctx, page, v } = await open('/project-report/');
   await repPro(page);
   for (const id of ['field=Partnership firm or LLP', 'field=Equal principal every month', 'field=Neither', 'field=I will type my own']) await page.check(id);
@@ -2872,13 +2944,13 @@ if (touched('/project-report/')) {
   await page.getByTestId('rep-fix-nearest').locator('a').first().click();
   if (!(await page.evaluate(() => /^fld-/.test(document.activeElement?.id ?? '')))) v('FIX1: the nearest plan\'s button does not reach its box');
   await ctx.close();
-}
+});
 
 // Mudra (SCH1), case M of tests/report-page.test.ts on the default path: a 12 L term loan from April 2026 and a 3 L
 // limit, 15 L in all, so Tarun Plus, only once a Tarun loan is ticked as repaid. CGFMU's fee in 2026-27 by hand: 1% of
 // 12,00,000 and of 3,00,000 for 12 months, 15,000. Above 20 L in all it stops. With no scheme and CGTMSE ticked, its slab
 // for 15 L is 0.55%: 6,600 on the term loan and 1,650 on the limit, 8,250.
-if (touched('/project-report/')) {
+check('report-6', '/project-report/', async () => {
   const { ctx, page, v } = await open('/project-report/?paper=open', { scheme: 'light' });
   await repPro(page);
   for (const id of ['field=Partnership firm or LLP', 'field=Mudra', 'field=Equal principal every month', 'field=I will type my own']) await page.check(id);
@@ -2906,7 +2978,7 @@ if (touched('/project-report/')) {
   await expectFigures(page, v, fee('CGTMSE'), '8,250', 'CGTMSE\'s fee in 2026-27');
   await layout(page, v, 'the Mudra report, 390 px, light');
   await ctx.close();
-}
+});
 
 // Simple mode (REP3, D-UX-112), case S of tests/report-page.test.ts: case P's two products, building 6 L, plant 20 L, a
 // 20 L loan at 10% over 4 years, selling from three months after this month, variable costs 70%, fixed costs 1 L a month,
@@ -2914,7 +2986,7 @@ if (touched('/project-report/')) {
 // its materials at 70% 40,32,000; 75% of 30 days' debtors and stock, less 30 days' creditors:
 // (0.75 x 30 x 57,60,000 + (0.75 x 30 - 30) x 40,32,000) / 365 = 2,72,219, below the turnover method's 11,52,000.
 // The questions are in its own words; switching to expert mode writes what it assumed, and back, nothing is listed as changed.
-if (touched('/project-report/')) {
+check('report-7', '/project-report/', async () => {
   const { ctx, page, v } = await open('/project-report/', { scheme: 'light' });
   const now = new Date(FIXED_AT), sell = new Date(now.getFullYear(), now.getMonth() + 3, 1), month = `${sell.getFullYear()}-${String(sell.getMonth() + 1).padStart(2, '0')}`;
   for (const id of ['field=Partnership firm or LLP', 'field=Neither', 'field=Work it out for me']) await page.check(id);
@@ -2961,13 +3033,13 @@ if (touched('/project-report/')) {
   await repSimple(page);
   await expectText(page, v, 'rep-loan-more', /\b1 yours\b/, 'the stepped way taken in Simple, counted on the loan\'s line');
   await ctx.close();
-}
+});
 
 // MODE3 (ledger UX-24): the report is one form in two views. Simple shows the questions that must be answered;
 // Professional shows the same form with every other box in its place, filled in with what Simple stands on and marked
 // Assumed, or Yours once the reader types over it. The view changes what shows and nothing else: not the figures, not the
 // head in hand, not an answer. Walked with the worked example (tests/fixtures/drafts.json), whose days of stock are 30.
-if (touched('/project-report/')) {
+check('report-8', '/project-report/', async () => {
   const { ctx, page, v } = await open('/project-report/', { scheme: 'light', draft: 'reportExample' });
   const at = () => page.locator('[data-builder]').getAttribute('data-at');
   const said = (id) => page.getByTestId(id).first().textContent({ timeout: 3000 }).then((t) => (t ?? '').replace(/\s+/g, ' ').trim(), () => '(missing)');
@@ -3058,13 +3130,13 @@ if (touched('/project-report/')) {
   await repSimple(wide.page);
   if (await wideAt() !== 'loan' || await wide.page.locator('[data-pro]').count()) wide.v(`UX-24.5, 1440 px: Simple on at the loan shows ${await wideAt()}`);
   await wide.ctx.close();
-}
+});
 
 // Home (HOME1, Rahul's demo 7a; HOME3): the headline names the report, the DSCR, projections and the eligibility, the
 // night band's the CMA, the schedule and the report, as plain words in full ink with no link (UX-20.2); seven tiles, each its tool's sample answer, each
 // opening in place with one link to its tool and a close button outside any link; the closing band's sentence alone; the
 // footer with no tool links (UX-7.3); no link opens a tool with a case (H-1 point 15). Rahul's cut line is gone (02-12-2026).
-if (touched('/')) {
+check('home-3', '/', async () => {
   const { ctx, page, v } = await open('/', { scheme: 'light' });
   const TOOLS = { report: '/project-report/', dscr: '/dscr/', cma: '/cma/', estimate: '/estimate/', projections: '/projections/', eligibility: '/eligibility/', schedule: '/repayment-schedule/' };
   const order = Object.keys(TOOLS);
@@ -3183,10 +3255,10 @@ if (touched('/')) {
     if (how === 'tile' && !(await page.evaluate((i) => document.activeElement?.getAttribute('data-tile') === i, id))) v(`closing home's ${id} tile does not bring focus back to it`);
   }
   await ctx.close();
-}
+});
 // Under reduced motion (and without scripts) home stands finished: each headline's marks drawn whole (--p 1), each film on
 // its last frame (--fp 1), nothing scrubbed back.
-if (touched('/')) {
+check('home-4', '/', async () => {
   const { ctx, page, v } = await open('/', { scheme: 'dark' });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.reload({ waitUntil: 'networkidle' });
@@ -3197,9 +3269,10 @@ if (touched('/')) {
   const still = await page.locator('[data-hl] .hl-room').evaluateAll((els) => els.map((r) => { const t = getComputedStyle(r.querySelector('.hl-obj')); return [r.closest('[data-to]').dataset.to, r.getBoundingClientRect().width > 0.5 * parseFloat(getComputedStyle(r).fontSize) && Number(t.opacity) === 1 && t.transform === 'none']; }));
   for (const [to, ok] of still) if (!ok) v(`under reduced motion home's ${to} object is not whole and still in its room (UX-6.4)`);
   await ctx.close();
-}
+});
 // EMPTY1 (Rahul, 26-11-2026): every tool opens empty: no field holds a value, no example on the page, even from an old
 // ?case=home link. Home's cases come back as a saved draft and give the same answers (DSCR's case S: tests/home-story.test.ts).
+checkAll('empty-1', null, async () => {
 for (const path of ['/dscr/', '/project-report/', '/estimate/', '/cma/'].filter((p) => touched('/') || touched(p))) {
   const { ctx, page, v } = await open(`${path}?case=home`, { scheme: 'light' });
   const filled = await page.evaluate(() => [...document.querySelectorAll('input:not([type=radio]):not([type=checkbox]):not([type=range]):not([type=hidden]), textarea')]
@@ -3208,6 +3281,8 @@ for (const path of ['/dscr/', '/project-report/', '/estimate/', '/cma/'].filter(
   if (await page.locator('[data-testid$="-example"], [data-testid$="intro-example"], [data-testid="home-case"]').count()) v('EMPTY1: an example still shows on opening');
   await ctx.close();
 }
+});
+checkAll('empty-2', null, async () => {
 for (const [path, draft, id, want, step] of [['/estimate/', 'estimateHome', 'est-verdict', /A Standard renovation: about ₹[\d.]+ lakh/, 'the Pune flat'],
   ['/project-report/', 'reportHome', 'rep-answer-bar', /^Does not work yet: [^·]+$/, 'case R at 70 lakh of sales, every question answered'], ['/cma/', 'cmaHome', 'cma-left', 'All questions answered', 'case W']]
   .filter(([path]) => touched('/') || touched(path))) {
@@ -3217,9 +3292,10 @@ for (const [path, draft, id, want, step] of [['/estimate/', 'estimateHome', 'est
   await expectText(page, v, id, want, `${step}, a saved draft`);
   await ctx.close();
 }
+});
 // OR11a (D-UX-245): case R all answered. The status counts only questions with a box, the check is a step of its own,
 // and cash running out joins the verdict.
-if (touched('/project-report/')) {
+check('report-9', '/project-report/', async () => {
   const { ctx, page, v } = await open('/project-report/', { scheme: 'light', draft: 'reportHome' });
   // RC-2: a red answer leads to its way forward from every step: the bar's link opens the check at Make it work, with the focus.
   await page.getByTestId('rep-bar-to-work').click();
@@ -3345,12 +3421,12 @@ if (touched('/project-report/')) {
   await repTo(page, 'words');
   await expectText(page, v, 'rep-locked', /^Pages 1 to 3 show here\. The other \d+ open with the download\.$/, 'NEW2 review: the pages locked by default');
   await ctx.close();
-}
+});
 // BUILD1 (D-UX-340 to D-UX-342): the builder. Six steps on the progress line and one shown; Next and Back walk them and
 // the step's heading takes the focus; what is typed shows on the paper, marked a draft; the answers and the step come
 // back after a reload, saved on the device (D-UX-341); the worked example passes every check (D-UX-342); Clear all
 // empties the device's copy.
-if (touched('/project-report/')) {
+check('report-10', '/project-report/', async () => {
   const { ctx, page, v } = await open('/project-report/', { scheme: 'light' });
   const shown = () => page.evaluate(() => [...document.querySelectorAll('[data-step]')].filter((x) => !x.hidden).map((x) => x.dataset.step).join());
   const kept = () => page.evaluate(() => [localStorage.getItem('draft:report:v1') !== null, sessionStorage.getItem('draft:report:v1') !== null, localStorage.getItem('report-step')]);
@@ -3382,9 +3458,9 @@ if (touched('/project-report/')) {
   if (await shown() !== 'loan') v(`D-UX-341: a reload opens on ${await shown()}, want the loan, the step left`);
   if (JSON.stringify(await kept()) !== '[true,false,"loan"]') v(`D-UX-341: the device keeps ${JSON.stringify(await kept())}, want the draft on the device, none in the tab, the step`);
   await ctx.close();
-}
+});
 // D-UX-342: the report's worked example, put back as a saved draft (EMPTY1), passes every check; Clear all empties the device.
-if (touched('/project-report/')) {
+check('report-11', '/project-report/', async () => {
   const { ctx, page, v } = await open('/project-report/', { scheme: 'light', draft: 'reportExample' });
   const kept = () => page.evaluate(() => localStorage.getItem('draft:report:v1') !== null);
   await repTo(page, 'check');
@@ -3399,10 +3475,10 @@ if (touched('/project-report/')) {
     .catch(() => v('UX-24.1: Clear all does not leave the reader on the form\'s first head, blank'));
   if (await page.locator('[data-testid^="rep-door"], [data-testid="ask"]').count()) v('UX-24.1: Clear all leads to a first screen');
   await ctx.close();
-}
+});
 // UX-30.1 (in place of MODE4b's verdict beside the form): on a desktop too the verdict has its own page, the rail's last
 // stop, first on it; a head before it asks its questions alone.
-if (touched('/estimate/')) {
+check('estimate-7', '/estimate/', async () => {
   const { ctx, page, v } = await open('/estimate/', { scheme: 'light', draft: 'estimateHome' });
   await page.setViewportSize({ width: 1280, height: 900 });
   // On a desktop the download stands beside the verdict, after it in reading order (UX-30.1); the column below runs in turn.
@@ -3412,11 +3488,11 @@ if (touched('/estimate/')) {
   if (!beside) v('UX-30.1, the estimate, a saved draft, 1280 px: the download is not beside the verdict on the first screen');
   await layout(page, v, 'the estimate\'s Cost page, 1280 px');
   await ctx.close();
-}
+});
 // MODE4c (ledger UX-24): case W all answered. The CMA is one form in heads, the answer the last; the answer bar, its sheet
 // and its rail went with the views (UXR5 retired on purpose). A kept draft with nothing left opens at the answer, never
 // scrolled; a link to a box in a hidden head opens the head and lands on the box; a box only Professional shows turns it on.
-if (touched('/cma/')) {
+check('cma-1', '/cma/', async () => {
   const { ctx, page, v } = await open('/cma/', { scheme: 'dark', draft: 'cmaHome' });
   await page.getByTestId('report').waitFor();
   await expectText(page, v, 'cma-left', 'All questions answered', 'MODE4c: case W, a saved draft, in Simple');
@@ -3433,7 +3509,7 @@ if (touched('/cma/')) {
   await page.setViewportSize({ width: 1440, height: 900 });
   await layout(page, v, 'MODE4c: the CMA\'s limit head in Professional, 1440 px, dark');
   await ctx.close();
-}
+});
 
 // Projections (PROJ1), fictional cases P and Q of tests/proj-cases.ts, worked by hand in tests/projections.test.ts: P's
 // audited 2025-26 books, run by its proprietor, 2.16 crore expected this year and 10% after give the limit for 2027-28 of
@@ -3442,7 +3518,7 @@ if (touched('/cma/')) {
 // the current ratio and TOL/TNW, needs funds beyond the limit, and meets all with 6,79,510 of capital, its limit
 // 48,40,000. Four questions on the default path: Rahul's three (27-11-2026) and who runs the business, which sets the tax
 // (PROJ1b, approved by the orchestrator; the load baseline 28 kept).
-if (touched('/projections/')) {
+check('projections-1', '/projections/', async () => {
   const { ctx, page, v } = await open('/projections/', { scheme: 'light' });
   const P = PROJ_P;
   const Q = { wcInterest: 580000, tax: 307500, drawings: 645750, capital: 500000, reserves: 300000, promoterLoans: 200000, bankWc: 5800000, cash: 500000 };
@@ -3482,7 +3558,7 @@ if (touched('/projections/')) {
   await page.setViewportSize({ width: 1440, height: 900 });
   await layout(page, v, 'PROJ1: case Q with the capital, 1440 px');
   await ctx.close();
-}
+});
 
 // MODE4c (ledger UX-24): the CMA is one form in heads from the first paint, as the DSCR's (MODE4): where the figures are,
 // the books, the sales, the limit, and the check. Walked the Simple way from a blank page with fictional case K's latest
@@ -3493,7 +3569,7 @@ if (touched('/projections/')) {
 const CMA_SIMPLE = 2;
 const CMA_SKIP = '[data-testid="cma-gst"], [data-testid="cma-books-gaps"]';
 const cmaOpen = (page) => page.locator('[data-testid="report"] section[data-step]:not([hidden])').evaluateAll((es) => es.map((e) => e.dataset.step).join());
-if (touched('/cma/')) {
+check('cma-2', '/cma/', async () => {
   const { ctx, page, v } = await open('/cma/', { scheme: 'light' });
   await page.getByTestId('report').waitFor();
   for (const id of ['start', 'start-pro', 'cma-answer-bar', 'ask-field']) if (await page.getByTestId(id).count()) v(`MODE4c: the CMA still shows ${id}, from before its one form`);
@@ -3535,11 +3611,11 @@ if (touched('/cma/')) {
   await page.setViewportSize({ width: 1440, height: 900 });
   await layout(page, v, 'MODE4c: the CMA\'s limit head, 1440 px');
   await ctx.close();
-}
+});
 // Professional on the blank CMA: the books' years and the years ahead each under their own head, a card a year on a phone
 // (UXR6, UXR1's S20), picked by its button; "Next year" goes on to the next one's first box; a link to a missing figure
 // opens its head and its year and lands on the box.
-if (touched('/cma/')) {
+check('cma-3', '/cma/', async () => {
   const { ctx, page, v } = await open('/cma/', { scheme: 'light' });
   await toPro(page);
   await page.getByTestId('cma-way-type').click();
@@ -3566,9 +3642,9 @@ if (touched('/cma/')) {
   if (!/^fld-cma-/.test(at ?? '') || !seen) v(`UXR6, MODE4c: the CMA's link to a missing figure lands on ${at} (${seen ? 'shown' : 'hidden'}), want its box, its head and year open`);
   await layout(page, v, 'MODE4c: the CMA\'s years in Professional, 390 px');
   await ctx.close();
-}
+});
 // Case K as a saved draft (EMPTY1): the limit, the flags, Form III's totals, the benchmarks and how far sales can fall.
-if (touched('/cma/')) {
+check('cma-4', '/cma/', async () => {
   const { ctx, page, v } = await open('/cma/', { scheme: 'light', draft: 'cmaK' });
   // MODE4c: a whole draft opens on its check, in Simple, never scrolled; the forms stand on the check in both ways.
   await page.getByTestId('report').waitFor();
@@ -3632,7 +3708,7 @@ if (touched('/cma/')) {
   const word = await docxLines((await save('cma-download-docx')).bytes).catch((e) => ({ lines: [], messages: [{ message: e.message }] }));
   if (word.messages.length || !word.lines.some((l) => l.includes('1,04,00,000'))) v(`the CMA Word copy reads back ${JSON.stringify(word.lines.slice(0, 4))} ${JSON.stringify(word.messages).slice(0, 120)}`);
   await ctx.close();
-}
+});
 
 // The CMA from one fact, then from the books (NEW3), on the one form the Simple way (MODE4c). The turnover method's public
 // worked example: ₹100 lakh of sales needs ₹25 lakh, the borrower brings ₹5 lakh, the bank ₹20 lakh (tests/cma-ahead.test.ts);
@@ -3640,7 +3716,7 @@ if (touched('/cma/')) {
 // ways). Then fictional case M of the same test, one audited year typed: at ₹121 lakh the business's own working capital
 // (₹37.445 lakh) covers the need of ₹30.25 lakh, so no limit; the 49 other figures of the two years ahead are in pencil.
 // The sales head asks one box; its GST parts are another way to type the same figure, counted closed (as the DSCR's profit's).
-if (touched('/cma/')) {
+check('cma-5', '/cma/', async () => {
   const { ctx, page, v } = await open('/cma/', { scheme: 'light' });
   await page.getByTestId('cma-way-none').click();
   const heads = await page.locator('[data-testid^="cma-head-"]:not([data-testid$="-left"])').evaluateAll((es) => es.map((e) => e.dataset.testid.slice(9)).join());
@@ -3708,13 +3784,13 @@ if (touched('/cma/')) {
   });
   if (quick !== '70,00,000') v(`NEW3: a figure typed just after the sales ahead came back as ${quick}, want 70,00,000 in ink`);
   await ctx.close();
-}
+});
 
 // CMA3: the ₹5 crore line is tested on the need, not the limit. Fictional case N (tests/cma-ahead.test.ts): case M's audited
 // year × 500, ₹500 crore of sales, and ₹560 crore expected: the need is ₹140 crore, the firm's own working capital
 // (₹181.63 crore) covers it, so no bank limit by the turnover method; but a lender sizes a business this big by the gap,
 // so the reading is provisional and says so, never "no bank limit" as final.
-if (touched('/cma/')) {
+check('cma-6', '/cma/', async () => {
   const { ctx, page, v } = await open('/cma/', { scheme: 'dark' });
   await page.getByTestId('cma-way-type').click();
   await page.getByTestId('cma-next').click();
@@ -3735,13 +3811,13 @@ if (touched('/cma/')) {
   if (!(await page.getByTestId('cma-above').count())) v('CMA3: case N, a need of ₹140 crore, does not say it works the turnover method only');
   await layout(page, v, 'CMA3: a big business with no bank limit, 390 px');
   await ctx.close();
-}
+});
 
 // Make it viable on the CMA (MV4, D-UX-56): fictional case M worked by hand in tests/cma-plan.test.ts, a fresh limit with
 // no collateral. It misses six levels (DRAW3: both DSCRs after drawings); the plan counts the promoters' loans, raises 2027-28's sales 11.2% to 2,66,88,000
 // and asks collateral of 3,11,112, still short on the current ratio; with the promoters' most at 10 L it brings 5,45,455
 // of capital instead of the collateral and meets every level. "Use this plan" writes the cells; Undo puts them back.
-if (touched('/cma/')) {
+check('cma-7', '/cma/', async () => {
   const { ctx, page, v } = await open('/cma/', { scheme: 'light' });
   await toPro(page);
   const M = { sales: [150, 165, 180, 200, 240], otherIncome: [0, 0, 0, 0, 0], materials: [103, 114, 126, 140, 170], otherDirect: [15, 17, 18, 20, 25],
@@ -3776,12 +3852,12 @@ if (touched('/cma/')) {
   await expectValue(page, v, 'field=Net sales (without GST), 2027-28', '2,40,00,000', 'case M\'s plan undone');
   if (await page.getByTestId('cma-used').count()) v('Undo left the banner of the plan used');
   await ctx.close();
-}
+});
 
 // Reading an audited statement (U1, D-UX-48): the fictional statement K (tests/fixtures/statement-k.ts), read on the
 // phone; a pretend Worker answers with the pointers tests/read.test.ts made, as an honest reader would. Only the text
 // lines may leave the page, all eight checks must tie, and nothing may reach the forms until the borrower ticks it.
-if (touched('/cma/')) {
+check('cma-8', '/cma/', async () => {
   const { ctx, page, v } = await open('/cma/', { scheme: 'dark' });
   const fixture = (f) => fileURLToPath(new URL(`../tests/fixtures/${f}`, import.meta.url));
   const answer = await readFile(fixture('statement-k.answer.json'), 'utf8');
@@ -3820,12 +3896,12 @@ if (touched('/cma/')) {
   await expectText(page, v, 'read-said', 'This looks scanned: type the figures, or upload the text PDF your CA sends.', 'a scanned statement');
   if (sent) v('a scanned statement was sent to the reader');
   await ctx.close();
-}
+});
 
 // Reading statement K from Excel (SUBS5, D-UX-406): on the phone, by the page alone (nothing leaves it), each sheet in
 // its own units (the balance sheet in crore, the profit and loss in thousand, the notes in lakh), every check tied,
 // and nothing in the forms until ticked. The workbooks are kept by tests/read-sheet.test.ts.
-if (touched('/cma/')) {
+check('cma-9', '/cma/', async () => {
   const { ctx, page, v } = await open('/cma/', { scheme: 'light' });
   const fixture = (f) => fileURLToPath(new URL(`../tests/fixtures/${f}`, import.meta.url));
   let sent = 0;
@@ -3849,10 +3925,10 @@ if (touched('/cma/')) {
   }
   if (sent) v(`reading a workbook sent ${sent} request(s): it is read on the device alone`);
   await ctx.close();
-}
+});
 // Beside a Simple read, the heads the file did not give are typed in rupees (Orchestrator 24's MUST on #344): each box
 // says so, and a bare 18 beside a statement in lakh is said back as ₹18, with how to type 18 lakh.
-if (touched('/cma/')) {
+check('cma-10', '/cma/', async () => {
   const { ctx, page, v } = await open('/cma/', { scheme: 'dark' });
   const fixture = (f) => fileURLToPath(new URL(`../tests/fixtures/${f}`, import.meta.url));
   await page.route('**/api/**', (r) => r.fulfill({ status: 404, body: '' }));
@@ -3874,30 +3950,30 @@ if (touched('/cma/')) {
     await layout(page, v, 'the boxes beside a Simple read, 390 px, dark');
   }
   await ctx.close();
-}
+});
 
 // Review-by dates (Q2, D-DATA-19): nothing is flagged while in time; a year on, dscr.json's and tax.json's passed dates show beside their sources.
-if (touched('/dscr/')) {
+check('dscr-19', '/dscr/', async () => {
   const { ctx, page, v } = await open('/dscr/', { scheme: 'light' });
   await toReport(page);
   await page.getByTestId('mode-pro').click(); // the sources sit beside the fields, in Professional mode (NEW1c)
   if (await page.getByTestId('review-due').count()) v('a source is flagged due for review on 02-10-2026');
   await ctx.close();
-}
-if (touched('/dscr/')) {
+});
+check('dscr-20', '/dscr/', async () => {
   const { ctx, page, v } = await open('/dscr/', { scheme: 'light', at: '2027-10-01T10:00:00+05:30' });
   await toReport(page);
   await page.getByTestId('mode-pro').click();
   const due = await page.getByTestId('review-due').allTextContents();
   if (!due.includes('Due for review since 30-09-2027.')) v(`dscr.json's passed review-by date is not flagged on 01-10-2027 (seen: ${due.join(' | ') || 'none'})`);
   await ctx.close();
-}
+});
 
 // Interaction data (UD1, D-TECH-37): the steps only, never what is typed. Case S answered question by question, one of
 // the ways that work used, the paper by the next step, Professional mode opened, a PDF and an Excel copy, a figure not understood, then leaving: every batch has the
 // Worker's shape, holds each step, and holds none of the typed figures in any form. Built without the Worker's address
 // (as now), a page sends nothing.
-if (touched('/dscr/')) {
+check('dscr-21', '/dscr/', async () => {
   const { check } = await import('../worker/src/event-shape.ts');
   const events = [];
   const { ctx, page, v } = await open('/dscr/', { scheme: 'light', events });
@@ -3950,10 +4026,10 @@ if (touched('/dscr/')) {
   await p2.waitForTimeout(200);
   if (sent) v2(`UD1: ${sent} requests sent while the Worker is not live`);
   await c2.close();
-}
+});
 
 // Q1: in WhatsApp's own browser the downloads carry the way out to the phone's: on Android a link to the same page.
-if (touched('/estimate/')) {
+check('estimate-8', '/estimate/', async () => {
   const UA = 'Mozilla/5.0 (Linux; Android 13; SM-A145F; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/129.0.0.0 Mobile Safari/537.36 WhatsApp/2.24.21.80';
   const { ctx, page, v } = await open('/estimate/', { userAgent: UA });
   await estAnswer(page, { work: 'renovate', home: 'flat', area: '1,000', bhk: '2', level: '1' });
@@ -3964,7 +4040,7 @@ if (touched('/estimate/')) {
   const plain = await open('/estimate/');
   if (await plain.page.getByTestId('pl-in-app').count()) plain.v('Q1: the in-app line shows in a phone\'s own browser');
   await plain.ctx.close();
-}
+});
 
 // Answers kept in the tab (UXR2, D-UX-157 to D-UX-162; the DSCR, now kept on the device, is checked with its page above): each tool, typed into, reloaded and opened from home's fictional
 // case keeps its filled fields; Clear all empties the draft. A field is filled when it holds text, a choice or a tick.
@@ -3980,6 +4056,7 @@ const KEPT = [
   { path: '/project-report/', key: 'report', clear: ['rep-clear'], device: true },
   { path: '/estimate/', key: 'plan', device: true, fill: async (page) => { await page.check('#fld-work-renovate'); await page.selectOption('#fld-city', 'pune'); } }, // MODE4b: the form's first head
 ];
+checkAll('kept', null, async () => {
 for (const t of KEPT.filter((t) => touched(t.path))) {
   const { ctx, page, v } = await open(t.path);
   if (await page.getByTestId('kept-line').count() !== 1) v('UXR2: the line on what is kept shows not once');
@@ -4027,6 +4104,7 @@ for (const t of KEPT.filter((t) => touched(t.path))) {
   }
   await ctx.close();
 }
+});
 
 // UXR5's "Done when" (UXR5b, the UXR1 report): on the other three tools one closed More options (S19); with a case in (a saved
 // draft since EMPTY1) the same four downloads (P10); Clear all takes it in one tap, with an undo. The report's downloads wait for its check (OR8).
@@ -4035,6 +4113,7 @@ const SAME = [['/cma/', 'cma', 'cma-', 'cmaK'], ['/project-report/', 'rep', 'rep
 const anyTyped = (page) => page.evaluate(() => [...document.querySelectorAll('main input:not([type=radio]):not([type=checkbox]):not([type=range]), main textarea')].some((x) => x.value.trim())
   || [...document.querySelectorAll('main select')].some((x) => x.value) // MODE4b: the estimate's city
   || /Pune/.test(document.querySelector('[data-testid="report"]')?.textContent ?? '')); // NEW4: Undo of Start over opens the reading
+checkAll('same-papers', null, async () => {
 for (const [path, pre, dl, draft] of SAME.filter(([p]) => touched(p))) for (const width of [390, 1280]) {
   const { ctx, page, v } = await open(path, { draft });
   if (width !== 390) await page.setViewportSize({ width, height: 900 });
@@ -4067,6 +4146,7 @@ for (const [path, pre, dl, draft] of SAME.filter(([p]) => touched(p))) for (cons
   if (!quickUndo) v('UXR5 (S16): a quick Clear all, Undo, Clear all lost the Undo');
   await ctx.close();
 }
+});
 
 // PAY1: the gate at a paid paper's downloads, on a preview with ?pay=on (`live` false in engine/data/price.json keeps every
 // download free). The CMA, end to end with a stand-in for Razorpay's window and our Worker: the engine's price plus GST and
@@ -4074,6 +4154,7 @@ for (const [path, pre, dl, draft] of SAME.filter(([p]) => touched(p))) for (cons
 // preview (a PDF marked PREVIEW on every page), the borrower's name asked before a payment, then paid: the files open for
 // that borrower only, and another name is a new paper. A free tool (the estimate, the schedule) shows no gate.
 const PAY_DAY = 86_400_000;
+checkAll('pay', null, async () => {
 for (const [path, pre, dl, draft] of [['/cma/', 'cma', 'cma-', 'cmaK'], ['/estimate/', 'pl', 'pl-', 'estimateHome'], ['/repayment-schedule/', 'schedule', 'schedule-', 'scheduleExample']].filter(([p]) => touched(p))) for (const width of [390, 1440]) {
   const { ctx, page, v } = await open(`${path}?pay=on`, { draft });
   if (width !== 390) await page.setViewportSize({ width, height: 900 });
@@ -4134,17 +4215,18 @@ for (const [path, pre, dl, draft] of [['/cma/', 'cma', 'cma-', 'cmaK'], ['/estim
   if (!/K Steel Furniture Pvt Ltd/.test((await page.getByTestId(`${pre}-paid-others`).textContent().catch(() => '')) ?? '')) v('PAY1: the paper paid for is not named beside the gate');
   await ctx.close();
 }
+});
 
 // The repayment schedule (REPAY1): eight facts at most on the default path, then the worked example's EMI. ₹25 L at 10.5% over
 // 84 months with a 6-month holiday, interest paid: 78 instalments, EMI 44,358.10 by the annuity formula, 44,359 rounded up.
-if (touched('/repayment-schedule/')) {
+check('schedule-1', '/repayment-schedule/', async () => {
   const { ctx, page, v } = await open('/repayment-schedule/');
   await page.getByTestId('schedule-needs').waitFor();
   await ceiling(page, v, 8, 'the repayment schedule');
   await ctx.close();
   // EMPTY1: the page opens empty, so the worked case comes back as a saved draft.
-}
-if (touched('/repayment-schedule/')) {
+});
+check('schedule-2', '/repayment-schedule/', async () => {
   const { ctx, page, v } = await open('/repayment-schedule/', { draft: 'scheduleExample' });
   await page.locator('#answer').getByText('78 instalments').first().waitFor({ timeout: 10000 }).catch(() => {});
   const level = await page.locator('#answer').innerText();
@@ -4159,9 +4241,9 @@ if (touched('/repayment-schedule/')) {
   await expectFigures(page, v, 'schedule-hero', '44,359 77', 'MODE2: the example in Professional');
   await page.getByTestId('mode-simple').click();
   await ctx.close();
-}
+});
 // MODE2 (smooth-flow 1): kept answers wait on their card; Start fresh removes them, and the next visit opens blank.
-if (touched('/repayment-schedule/')) {
+check('schedule-3', '/repayment-schedule/', async () => {
   const [key, , d] = DRAFTS.scheduleExample;
   const { ctx, page, v } = await open('/repayment-schedule/', { device: { [key]: d } });
   if (!(await page.getByTestId('resume').count())) v('MODE2: kept answers show no Carry on card');
@@ -4170,7 +4252,7 @@ if (touched('/repayment-schedule/')) {
   if (await page.getByTestId('resume').count()) v('MODE2: Start fresh left the card');
   if (await page.evaluate((k) => localStorage.getItem(k), key)) v('MODE2: Start fresh left the kept answers on the device');
   await ctx.close();
-}
+});
 
 /** Add, change and remove after the answer (ELIG13, EL-17: "a user ... will want to go back and amend what he entered or
  * add more things or delete things"): case R1 answered, then a rent added to applicant 1 and ticked (its boxes open, each
@@ -4213,7 +4295,7 @@ async function editsAfter(page, v, lists, when) {
 // plus the tenure and the loan wanted, Rahul's ceiling of 22 (rule 17): the rows marked asked, and those two. ELIG6c (D-POL-40)
 // raised it from 20: each applicant's business tax became the tick and the last ITR's tax (Rahul, 01-12-2026: "we need the
 // customer to tick that the income is available for last three years or not", "tax is also taken from that").
-if (touched('/eligibility/')) {
+check('eligibility-1', '/eligibility/', async () => {
   const { ctx, page, v } = await open('/eligibility/', { scheme: 'light' });
   if (await page.getByTestId('elig-largest').count()) v('the eligibility shows a loan before anything is typed');
   // R1 box by box on the sheet (eligR1 and walkEligibility, shared with the design review).
@@ -4286,23 +4368,23 @@ if (touched('/eligibility/')) {
   const { lines, messages } = await docxLines((await save('elig-download-docx')).bytes).catch((e) => ({ lines: [], messages: [{ message: e.message }] }));
   if (messages.length || !lines.some((l) => /Tier 2 \| 181 to 300 \| ₹59,999 a month \| 10 years, from applicant 1’s business profit/.test(l))) v(`the eligibility's Word copy reads back ${JSON.stringify(lines.slice(0, 6))} ${JSON.stringify(messages).slice(0, 120)}`);
   await ctx.close();
-}
+});
 
 // The same edits on a desktop (EL-17, D-8: a point holds on both screens), and no box wider than the screen.
-if (touched('/eligibility/')) {
+check('eligibility-2', '/eligibility/', async () => {
   const { ctx, page, v } = await open('/eligibility/', { scheme: 'light', width: 1440 });
   await walkEligibility(page, eligR1(), { unknown: (step) => v(`the eligibility at 1440 px asks "${step}" of case R1, a question the walk does not know`) });
   await expectFigures(page, v, 'elig-largest', '1,40,52,000', 'case R1 at 1440 px');
   await editsAfter(page, v, () => {}, 'at 1440 px');
   await ctx.close();
-}
+});
 
 // The pension loan (ELIG9, D-POL-55), case PL of tests/eligibility.test.ts: born 62 years before the fixed day, a pension
 // of 60,000 a month before tax (under the rebate, so no tax), the loan to end by 75, 10% over 10 years: 40% of the gross
 // kept, 24,000; room 36,000; 36,000 × a(120) at 10/1200 = 27,24,161.88 → 27,24,000. Rahul's questions for it: the loan,
 // the date of birth, the pension, the age the loan ends by, the running EMIs, the rate and the tenure; the tax rate, the
 // take-home and the loan wanted may be skipped: ten at most (rule 17).
-if (touched('/eligibility/')) {
+check('eligibility-3', '/eligibility/', async () => {
   const { ctx, page, v } = await open('/eligibility/', { scheme: 'light' });
   const now = new Date(FIXED_AT), born = `01-${String(now.getMonth() + 1).padStart(2, '0')}-${now.getFullYear() - 62}`;
   await walkEligibility(page, { loan: 'pension', dob: born, pension: '60000', pensionTaxPct: null, exitAge: '75', anyRunning: 'false', rate: '10', years: '10', takeHome: null, wanted: null },
@@ -4311,23 +4393,28 @@ if (touched('/eligibility/')) {
   if (asked > 10) v(`the pension loan asks ${asked} questions on its default path, over Rahul's 10 (CLAUDE.md rule 17, D-POL-55)`);
   await expectFigures(page, v, 'elig-largest', '27,24,000', 'case PL, the pension loan');
   await ctx.close();
-}
+});
 
+// The site-wide checks, each a named check too, in the same tabs.
+const siteWide = (name, fn, none) => { let got = none; checkAll(name, null, async () => { got = await fn(); }); return () => got; };
 // The design team's measured checks (docs/DESIGN.md): every page at 360 and 1280 px, light and dark, 320 px, reduced motion.
-const design = await designChecks({ browser, BASE, pages, violations });
+const designOf = siteWide('design', () => designChecks({ browser, BASE, pages, violations }), { lines: 0 });
 // F-1 point 1: no word on a tool page shows in part, in any state, at any width from 360 to 1440 px.
-const clips = await clipSweep({ browser, BASE, pages, violations });
-const asks = await questionsCheck({ browser, BASE, pages, violations });
-const forbidden = await forbiddenChecks({ browser, BASE, pages, motion: MOTION, violations });
+const clipsOf = siteWide('clips', () => clipSweep({ browser, BASE, pages, violations }), { looks: 0 });
+const asksOf = siteWide('asks', () => questionsCheck({ browser, BASE, pages, violations }), { pages: 0 });
+const forbiddenOf = siteWide('forbidden', () => forbiddenChecks({ browser, BASE, pages, motion: MOTION, violations }), {});
+await Promise.all(running);
+const design = designOf(), clips = clipsOf(), asks = asksOf(), forbidden = forbiddenOf();
 await browser.close();
 server.close();
 if (PART !== undefined) {
-  console.log(RESULT + JSON.stringify({ violations, design: design.lines, looks: clips.looks, asks: asks.pages, weight: forbidden.weight ?? 0,
+  console.log(RESULT + JSON.stringify({ violations, ran, failed: [...failedChecks], design: design.lines, looks: clips.looks, asks: asks.pages, weight: forbidden.weight ?? 0,
     timed: timings.length, slowest: Math.max(0, ...timings.map((t) => t[1])), cap: FAIL_MS }));
   process.exit(0);
 }
 await report(violations);
 const left = SHARD ? null : endRun({ before: lastRun, checked: pages, all: built, violations });
+if (!SHARD) endChecks(ran, [...failedChecks]);
 console.log(`site check: ${pages.length} pages at 390 px, light and dark: ${violations.length} violations${SHARD ? ` (part ${SHARD.join(' of ')}: ${pages.join(' ')}; ${Math.round((Date.now() - T0) / 1000)} s)` : quick ? ` (${flags.join(' ')}: ${pages.join(' ')}; the full check before a PR)` : ''}`);
 if (left) console.log(`--failed next opens ${left.pages === 'all' ? `every page (${left.why})` : left.pages.join(' ')}`);
 console.log(`design checks: ${design.lines} findings; words whole in ${clips.looks} looks at ${CLIP_WIDTHS.join(', ')} px; questions as each page loads: ${asks.pages} pages within scripts/load-baseline.json; ${forbidden.weight ? `home weighs ${forbidden.weight} KB as it loads` : 'no motion check (home not touched)'}`);
