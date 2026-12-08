@@ -1285,3 +1285,71 @@ describe('ELIG14: a rent taxed beside interest earned less interest paid, worked
     expect(Math.round((e.counted ?? NaN) * 100) / 100).toBe(115384.13);
   });
 });
+
+describe('ELIG15b: the loan asked repaid each way, judged on its first EMI and its interest in all (EL-19 point 6)', () => {
+  // A made-up salaried case: 1,20,000 a month less 20,000 of deductions, born 10-04-1985, retiring at 60, 9%, 20 years asked
+  // (so 220 months to the month of retirement), a 5% step-up asked; 30,00,000 wanted.
+  const P1: EligInput = { loan: 'home', purpose: 'ready', today: '2026-12-01', home: 'own-live', letting: false,
+    asset: { value: 9000000, marginPct: 20 }, ratePct: 9, running: 0, anyRunning: false, joint: false, years: 20, wanted: 3000000, stepPct: 5,
+    applicants: [{ profile: 'salaried', dob: '1985-04-10', retireAge: 60, hasOther: false, incomes: [
+      { kind: 'salary', verifiable: true, continuous: true, amount: 120000, deductions: 20000, hasVariable: false, hasBonus: false }] }] } as EligInput;
+
+  it('equal principal and step-up, worked by hand', () => {
+    const e = checkedEligibility(P1), w = e.wanted!, r = 9 / 1200, P = 3000000, n = 220;
+    expect(e.check.notes).toEqual([]);
+    expect(Object.keys(w.ways ?? {})).toEqual(['principal', 'step']);
+    // Equal principal: 30,00,000 ÷ 220 = 13,636.36, the schedule's 13,637 a month (up to the rupee), 13,497 in the last;
+    // the first instalment 13,637 + 30,00,000 × 0.75% = 36,137. Interest: 0.75% of every month's opening balance,
+    // Σ (30,00,000 − 13,637 × (k − 1)) for k = 1 to 220 = 33,14,84,670, × 0.75% = 24,86,135.03; each month rounded to the
+    // rupee, within half a rupee a month.
+    const pr = w.ways!.principal!;
+    expect([pr.first, pr.last, pr.months]).toEqual([13637 + 22500, 13497 + Math.round(13497 * r), 220]);
+    expect(Math.abs(pr.interest - (n * P - 13637 * (219 * 220) / 2) * r)).toBeLessThan(n / 2);
+    // Step-up 5% a year: the first EMI is 30,00,000 ÷ Σ 1.05^⌊(k − 1) ÷ 12⌋ × 1.0075^−k over 220 months, up to the rupee.
+    let S = 0;
+    for (let k = 1; k <= n; k++) S += Math.pow(1.05, Math.floor((k - 1) / 12)) / Math.pow(1 + r, k);
+    const st = w.ways!.step!;
+    expect(Math.abs(st.first - P / S)).toBeLessThan(1);
+    // 19,922 is under the month's interest, 22,500: the balance grows at first, and the plan says so.
+    expect(st.first).toBeLessThan(22500);
+    expect(st.grows?.from).toBe(1);
+    // The picks among every plan: the least interest is equal principal; the lowest first EMI is the step-up, said to cost the most.
+    const least = askedPlans(e, 'interest')!, first = askedPlans(e, 'first')!;
+    expect(least.plans.map((x) => x.key)).toEqual(['emi', 'principal', 'step']);
+    expect([least.pick.key, least.pick.first, least.pick.last, least.pick.interest]).toEqual(['principal', pr.first, pr.last, pr.interest]);
+    expect([first.pick.key, first.pick.most, first.pick.lowest, first.pick.vsEmi]).toEqual(['step', true, true, st.interest - w.interest]);
+    expect(askedPlans(e)!.pick.key).toBe('emi');
+  });
+
+  it('part repaid at retirement for the loan asked (G1, 60,00,000 wanted), worked by hand', () => {
+    const e = checkedEligibility({ ...G1, wanted: 6000000 }), r = 8.5 / 1200;
+    expect(e.check.notes).toEqual([]);
+    const x = e.wanted!.ways!.retire!;
+    // The way's EMI to retirement scaled to the loan asked: 1,10,000 × 60,00,000 ÷ 1,21,13,726.87 = 54,483.6, down to the rupee.
+    expect(x.first).toBe(Math.floor((110000 * 6000000) / 12113726.87));
+    // The balance after 41 such EMIs: 60,00,000 × 1.00708^41 − 54,483 × (1.00708^41 − 1) ÷ r, within the months' rounding.
+    const g = Math.pow(1 + r, 41), B = 6000000 * g - (54483 * (g - 1)) / r;
+    expect(Math.abs(x.retire!.balance - B)).toBeLessThan(21);
+    // Half of it repaid from the benefits, and the rest over 180 months: (B − B ÷ 2) × r ÷ (1 − 1.00708^−180).
+    expect(x.retire!.prepaid).toBe(Math.round(x.retire!.balance / 2));
+    expect(Math.abs(x.retire!.after - ((x.retire!.balance - x.retire!.prepaid) * r) / (1 - Math.pow(1 + r, -180)))).toBeLessThan(1);
+    // The interest in all: every rupee paid beyond the loan.
+    expect(x.interest).toBe(41 * 54483 + x.retire!.prepaid + 179 * x.retire!.after + x.last - 6000000);
+    const p = askedPlans(e, 'interest')!, plan = p.plans.find((y) => y.key === 'retire')!;
+    expect([plan.atRetire, plan.tiers]).toEqual([x.retire!.prepaid, [{ from: 1, to: 41, emi: 54483, room: 110000 }, { from: 42, to: 221, emi: x.retire!.after, room: 54000 }]]);
+    // The tiers held for the least interest still cost less than part repaid at retirement here.
+    expect(p.pick.key).toBe('leastInterest');
+    expect(p.pick.interest).toBeLessThan(plan.interest);
+  });
+
+  it('the check withholds a way for the loan asked that breaks its rule', () => {
+    const e = eligibility(P1), w = structuredClone(e);
+    const rows = w.wanted!.ways!.principal!.schedule.rows;
+    rows[5] = { ...rows[5], paid: rows[5].paid + 100, principal: rows[5].principal + 100 };
+    rows[6] = { ...rows[6], paid: rows[6].paid - 100, principal: rows[6].principal - 100 };
+    expect(checkEligibility(P1, w).notes.some((n) => n.startsWith('the loan wanted, principal: month 6 repays'))).toBe(true);
+    const far = structuredClone(e);
+    far.wanted!.ways!.step!.largest = 3100000;
+    expect(checkEligibility(P1, far).notes).toContain('the loan wanted, step: offered where it cannot be');
+  });
+});

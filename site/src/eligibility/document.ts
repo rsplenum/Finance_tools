@@ -9,7 +9,7 @@ import { SITE_NAME } from '../site';
 import { lakhCrore, rs } from '../../../engine/util';
 import { ELIG_DATA, WAYS, WAY_RULES, askedPlans, loanRule, questions, wayRows, type EligInput, type Eligibility, type Way } from '../../../engine/eligibility';
 import { D, applicantsOf, shown, stepName } from './ask';
-import { PLAN_NAME, growsShort, growsWords, vsEmiWords, bulletNotes, repayPlan, MISSING, NO_INCOME_LINE, NOTHING_LINE, PER, WAY_HOW, booksYear, interestWords, WAY_NAME, lineWhy, noRoomLine, noTenureLine, pct, span, whose, working, endsLine, tierWhere, costColumn, emiWords, mapLine, rowName } from './words';
+import { PLAN_NAME, planLine, growsShort, growsWords, vsEmiWords, bulletNotes, repayPlan, MISSING, NO_INCOME_LINE, NOTHING_LINE, PER, WAY_HOW, booksYear, interestWords, WAY_NAME, lineWhy, noRoomLine, noTenureLine, pct, span, whose, working, endsLine, tierWhere, costColumn, emiWords, mapLine, rowName } from './words';
 
 /** The fact each way asks, from the data. */
 const ASKS = Object.fromEntries(WAY_RULES.map((w) => [w.id, w.asks ?? undefined])) as Partial<Record<string, keyof EligInput>>;
@@ -48,9 +48,12 @@ function askedPlansBlocks(i: EligInput, e: Eligibility): Block[] {
       rows: plans.map((x) => ({ cells: [{ text: PLAN_NAME[x.key] }, { text: span(x.months) }, money(x.first), money(x.interest), { text: marks(x) }] as Cell[] })) } },
     ...(pick.tiers ? [{ kind: 'table' as const, table: { columns: [{ label: `${PLAN_NAME[pick.key]}: months` }, { label: 'EMI' }, { label: 'Room' }],
       rows: pick.tiers.map((t) => ({ cells: [{ text: `${t.from} to ${t.to}` }, money(t.emi), money(t.room)] as Cell[] })) } }] : []),
+    ...(!pick.tiers && pick.key !== 'emi' ? [{ kind: 'text' as const, text: `${PLAN_NAME[pick.key]}: ${planLine(pick).replace(/^./, (c) => c.toLowerCase())}.` }] : []),
+    ...(pick.atRetire !== undefined ? [{ kind: 'text' as const, text: `${rs(pick.atRetire)} repaid at retirement from the benefits.` }] : []),
     ...(pick.key !== 'emi' ? [{ kind: 'text' as const, text: `${vsEmiWords(pick.vsEmi, plans[0].months)}.${pick.most ? ' This plan costs the most interest.' : ''}` }] : []),
     ...(pick.grows ? [{ kind: 'text' as const, text: `${growsWords(pick.grows)}.` }] : []),
-    { kind: 'text', small: true, text: 'The least interest: the earlier tiers pay all their room, so it is repaid sooner. The lowest first EMI: the later tiers pay all the room the income leaves them. Each tier’s EMI within its room.' },
+    ...(plans.some((x) => x.key === 'leastInterest' || x.key === 'firstLow') ? [{ kind: 'text' as const, small: true, text: 'Tiers, repaid early: the earlier tiers pay all their room, so it is repaid sooner. Tiers, lowest first EMI: the later tiers pay all the room the income leaves them. Each tier’s EMI within its room.' }] : []),
+    ...(plans.some((x) => !['emi', 'leastInterest', 'firstLow'].includes(x.key)) ? [{ kind: 'text' as const, small: true, text: 'Each other way repays the same loan by its own rule, as in the ways above.' }] : []),
   ];
 }
 
