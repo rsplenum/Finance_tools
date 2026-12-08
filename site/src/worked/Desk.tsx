@@ -1,11 +1,16 @@
 /**
- * The desk (POL5, UX-32 §2; Rahul, 08-12-2026: "ask on the left, the answer taking shape on the right, at most one
- * screen; the answer and its tables on one measure"). From 1024 px every tool sits on one desk, its left edge on the
- * logo's (the page's `TOOL_PAGE` box): the questions in the left seven twelfths, and beside them the answer taking
- * shape in the right five, pinned under the top bar while it holds one screen (`useFitsScreen`), flowing with the page
- * once it would not. A verdict page in heads (the DSCR's answer, the CMA's check) spans the desk on one measure,
- * `MEASURE`, its tables no wider than its words. Below 1024 px there is one column and the side is not drawn: the
- * phone keeps its rail and its answer bar (D-UX-423), so nothing on a phone moves.
+ * The desk (POL5, UX-32 §2; FLOW2, UX-33, D-UX-426; Rahul, 08-12-2026: "the rail down the left; three fixed
+ * proportions"). From 1024 px every tool sits on one desk, its left edge on the logo's (the page's `TOOL_PAGE` box). With
+ * a rail, the desk is three fixed columns in twelfths: the rail down the left in two, the questions in six, and beside
+ * them the case taking shape in four, pinned under the top bar while it holds one screen (`useFitsScreen`), flowing with
+ * the page once it would not. A stop with no side (Your case, the answer) spans the ten beside the rail on one measure,
+ * `MEASURE`, its tables no wider than its words. Without a rail (a tool FLOW3 has not reached) the questions keep seven
+ * and the side five. The proportions are fixed, never dragged (Rahul asked "adjustable, is it advisable?": proportional
+ * yes, draggable no).
+ *
+ * Below 1024 px there is one column and the side is not drawn: the rail runs across the top as before (its wrapper is
+ * `display: contents` there, so it sticks to the page and not to its own box), and the phone keeps its answer bar
+ * (D-UX-423): nothing on a phone moves.
  *
  * The side never holds the verdict page's parts (D-UX-423 stands for them: the years, the fixes and the papers live on
  * the rail's last stop). It holds `Shape`: the question, the figure as it stands with what it still leaves out, or
@@ -21,20 +26,24 @@ export const MEASURE = 'max-w-[56rem]';
 
 /**
  * `head` (the mode switch, the title, its lines) keeps the questions' width on every step, the answer's page too, so the
- * title never reflows as the reader moves; `children` (the rail, the steps, the answer's page) take the desk's whole
- * width where there is no side. The side comes last in reading order: the questions first, the answer beside them.
+ * title never reflows as the reader moves; `children` (the steps, the answer's page) take the desk's whole width where
+ * there is no side. `rail` (the count left and the rail of heads) stands in a column of its own from 1024 px. The side
+ * comes last in reading order: the questions first, the answer beside them.
  */
-export function Desk(p: { head?: ComponentChildren; side?: ComponentChildren; label: string; children: ComponentChildren; testid?: string }) {
-  const on = p.side !== undefined && p.side !== null && p.side !== false;
+export function Desk(p: { head?: ComponentChildren; side?: ComponentChildren; rail?: ComponentChildren; label: string; children: ComponentChildren; testid?: string }) {
+  const on = p.side !== undefined && p.side !== null && p.side !== false, railed = p.rail !== undefined && p.rail !== null && p.rail !== false;
   const [ref, fits] = useFitsScreen<HTMLElement>(on);
-  return <div data-tool-desk class="lg:grid lg:grid-cols-12 lg:gap-x-16">
-    <div class="min-w-0 lg:col-span-7 lg:row-start-1">{p.head}</div>
-    <div class={`min-w-0 lg:row-start-2 ${on ? 'lg:col-span-7' : 'lg:col-span-12'}`}>{p.children}</div>
+  // Twelfths: with a rail, 2 | 6 | 4, or 2 | 10 with no side; without one, 7 | 5, or 12.
+  const col = railed ? { head: 'lg:col-span-6 lg:col-start-3', main: on ? 'lg:col-span-6 lg:col-start-3' : 'lg:col-span-10 lg:col-start-3', side: 'lg:col-span-4 lg:col-start-9' }
+    : { head: 'lg:col-span-7', main: on ? 'lg:col-span-7' : 'lg:col-span-12', side: 'lg:col-span-5 lg:col-start-8' };
+  return <div data-tool-desk data-railed={railed ? '' : undefined} class={`lg:grid lg:grid-cols-12 ${railed ? 'lg:gap-x-10 xl:gap-x-12' : 'lg:gap-x-16'}`}>
+    <div class={`min-w-0 lg:row-start-1 ${col.head}`}>{p.head}</div>
+    {railed && <div data-rail-col class="max-lg:contents lg:col-span-2 lg:col-start-1 lg:row-span-2 lg:row-start-1">{p.rail}</div>}
+    <div class={`min-w-0 lg:row-start-2 ${col.main}`}>{p.children}</div>
     {on && <aside ref={ref} data-tool-side data-testid={p.testid ?? 'desk-side'} aria-label={p.label} data-under-bar data-pinned={fits ? '' : undefined}
-      class={`desk-side min-w-0 max-lg:hidden lg:col-span-5 lg:col-start-8 lg:row-span-2 lg:row-start-1 lg:self-start [--under-gap:1.5rem] ${fits ? 'lg:sticky' : ''}`}>{p.side}</aside>}
+      class={`desk-side min-w-0 max-lg:hidden lg:row-span-2 lg:row-start-1 lg:self-start [--under-gap:1.5rem] ${col.side} ${fits ? 'lg:sticky' : ''}`}>{p.side}</aside>}
   </div>;
 }
-
 /** What a tool's answer still waits on: a word each, the tap going to its box. */
 export interface Lack { text: string; to?: string; full?: string }
 

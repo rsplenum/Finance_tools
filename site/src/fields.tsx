@@ -407,15 +407,15 @@ function AssumedItem({ r, testid, tapValue, extra, act }: { r: AssumedRow; testi
   const [open, setOpen] = useState(false);
   const n = r.sources?.length ?? 0, panel = `${testid}-source`;
   const change = r.to ? (e: Event) => (r.go ?? goTo(r.to as string))(e) : undefined;
-  const value = r.to && tapValue
-    ? <a href={`#${r.to}`} onClick={change} aria-label={`${r.value}: ${r.what}. Change it`} class="text-right font-medium text-ink underline decoration-dotted underline-offset-4 hover:text-link">{r.value}</a>
+  // One cue a list, never a Change on every row (EL-7 point 2, FLOW2's Your case): the value is the link to its box.
+  const value = r.to
+    ? <a href={`#${r.to}`} onClick={change} aria-label={`${r.value}: ${r.what}. Change it`} data-testid={tapValue ? undefined : `${testid}-change`} class="text-right font-medium text-ink underline decoration-dotted underline-offset-4 hover:text-link">{r.value}</a>
     : <span class="text-right text-ink">{r.value}</span>;
   return <li data-testid={testid} class="assumed-row break-inside-avoid border-b border-line py-2.5 text-sm">
     {/* The two sides share the line, each wrapping in its own column, so a long name never leaves its value alone below. */}
     <p class="flex items-baseline justify-between gap-x-3">
       <span class="min-w-0 text-balance font-medium text-ink">{r.what}<span class="sr-only">: </span></span>
       <span class="flex min-w-0 max-w-[60%] flex-wrap items-baseline justify-end gap-x-3 text-balance text-right">{value}
-        {r.to && !tapValue && <a href={`#${r.to}`} onClick={change} aria-label={`Change: ${r.what}`} data-testid={`${testid}-change`} class="text-link underline underline-offset-4">{SHARED.change}</a>}
         {act}
       </span>
     </p>

@@ -328,6 +328,23 @@ export const N = {
       ? `Filled for you: a DSCR of ${avg} or more on average, and no year below ${min}. Change it if your lender asks for another.`
       : 'Set the level your lender looks for.'),
   },
+  /** Your case (FLOW2, UX-33, D-UX-426): every fact the answer rests on, a ruled table a head, each row whose it is. */
+  yourCase: {
+    title: 'Your case', short: 'Your case',
+    lead: 'Every figure the answer rests on. Tap any to change it here; an assumed one turns yours.',
+    count: (all: number) => `${all} ${all === 1 ? 'fact' : 'facts'}`,
+    whose: { yours: 'Yours', assumed: 'Assumed', needed: 'Needed' },
+    whoseLong: { yours: 'yours', assumed: 'assumed', needed: 'still needed' },
+    add: 'Add', change: 'Change', done: 'Done', print: 'Print your case', mine: 'Set by you', none: 'None',
+    sheet: (what: string) => `Change: ${what}`,
+    years: 'The audited years', yearHead: 'Line', loans: 'The loans running', loanHead: (i: number) => `Loan ${i}`,
+    loan: { amount: 'Amount taken', rate: 'Rate', taken: 'Taken in', tenure: 'Term' },
+    noLoans: 'None running.',
+    estimate: (x: string) => `An estimate of ${x}`, growth: (x: string) => `Growing ${x} a year`,
+    books: (n: number) => `${n} audited ${n === 1 ? 'year' : 'years'}`,
+    next: 'See the answer', toCase: 'Your case',
+    paper: { title: 'Your case', lead: 'The facts this statement rests on, as given on the page; where a fact was assumed, the reason stands beside it.', what: 'Fact', value: 'As taken', whose: 'Assumed, because', needed: 'Still needed' },
+  },
   /** Room to move, beside the ways that work: its few words; every figure in them is the engine's. */
   pic: {
     room: 'Room to spare',

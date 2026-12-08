@@ -842,6 +842,11 @@
           "file": "site/src/schedule/RepaySchedule.tsx",
           "kind": "shared",
           "where": "repayment schedule: the loan amount, tapped in the tiers’ live strip, changes in one sheet"
+        },
+        {
+          "file": "site/src/dscr/Worked.tsx",
+          "kind": "shared",
+          "where": "the DSCR: Your case changes a fact in place in the one sheet"
         }
       ]
     },
@@ -991,6 +996,11 @@
           "file": "site/src/report/extras.ts",
           "kind": "copy",
           "where": "project report: the holiday and how its interest is met among the boxes that show only in Professional (MODE3)"
+        },
+        {
+          "file": "site/src/dscr/case-view.ts",
+          "kind": "shared",
+          "where": "DSCR Your case: the term as typed, the holiday assumption listed"
         }
       ],
       "skip": [
@@ -1613,6 +1623,12 @@
           "kind": "shared",
           "where": "the desk side (Shape, POL5): its h2 is the answer’s question and sentence, the Headline’s classes",
           "at": "Shape"
+        },
+        {
+          "file": "site/src/dscr/YourCase.tsx",
+          "kind": "copy",
+          "where": "the DSCR: Your case, its title with the count and a head a section",
+          "at": "<h[23]\\b"
         }
       ]
     },

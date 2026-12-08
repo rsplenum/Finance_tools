@@ -1105,7 +1105,10 @@ if (touched('/dscr/')) {
   // Page 1 at a glance (D-DOC-18, DSCR-D, PAPER1f): the borrower, the lender, the status, the benchmarks tested with the
   // answer against each, each year's DSCR with the years below the benchmark named and the average at the foot, and how
   // much debt it can service. Page 2, chapter 1: the whole working and the signature (P1g).
-  const first = pages[0].split('\n'), second = (pages[1] ?? '').split('\n');
+  // FLOW2: part one is Your case, from page 2, a table a head; chapter 1 starts on the page after it.
+  const first = pages[0].split('\n'), at = pages.findIndex((x) => x.split('\n').includes('1. Can the business repay the loan?'));
+  const second = (pages[at] ?? '').split('\n');
+  if (!(pages[1] ?? '').split('\n').some((l) => l.startsWith('Your case')) || at < 2) v(`the PDF's second page does not open Your case, or chapter 1 is on page ${at + 1}`);
   for (const want of ['Asha Traders', 'The benchmarks tested', 'Falls short Benchmark 1.25 Falls short Benchmark 1.50', '0.84 1.16',
     'Year by year: cash for the loan, what is due, and the DSCR ₹ lakh, cash / due', '4.23 / 5.02 0.84', 'below the benchmark',
     'How much debt it can service Largest loan, ₹'])
@@ -1114,7 +1117,7 @@ if (touched('/dscr/')) {
   if (!first.some((l) => l.startsWith('Status Every input given'))) v("the PDF's first page does not say every input is given");
   for (const want of ['1. Can the business repay the loan?', 'For Asha Traders', 'Profit before tax 1,59,000 2,48,000 3,51,000 4,56,500 12,14,500',
     'Cash available (A) 4,00,392 4,22,624 4,45,488 4,73,072 17,41,576', 'DSCR (A ÷ B) 1.17 0.84 0.98 2.26 1.16'])
-    if (!second.includes(want)) v(`the PDF's second page has no line "${want}"`);
+    if (!second.includes(want)) v(`chapter 1's page of the PDF has no line "${want}"`);
   if (!first.some((l) => l.startsWith('Lender Example Bank, Pune branch Prepared on '))) v("the PDF's first page does not name the lender");
   if (pages.length < 3 || pages.join('\n').includes('Provisional')) v(`the PDF has ${pages.length} pages, or still says provisional`);
   if (!pages.join('\n').includes('3. Where the figures come from') || !pages.join('\n').includes('4. How the loan is repaid')) v('the PDF does not hold its basis and its schedule');
@@ -1132,7 +1135,7 @@ if (touched('/dscr/')) {
   const book = await workbook(xlsx.bytes).catch((e) => v(`the Excel copy is not read: ${e.message}`)) ?? [];
   // The PDF's parts as sheets, the engine's figures as numbers, and not one formula (D-DOC-21).
   const cash = book.flatMap((x) => x.data).find((r) => r[0] === 'Cash available (A)' && r.some((c) => typeof c === 'number'))?.filter((c) => typeof c === 'number') ?? [];
-  if (book.map((x) => x.sheet).join('|') !== 'At a glance|DSCR statement|Sensitivity|Basis|Repayment schedule' || JSON.stringify(cash) !== JSON.stringify([400392, 422624, 445488, 473072, 1741576]))
+  if (book.map((x) => x.sheet).join('|') !== 'At a glance|Your case|DSCR statement|Sensitivity|Basis|Repayment schedule' || JSON.stringify(cash) !== JSON.stringify([400392, 422624, 445488, 473072, 1741576]))
     v(`the Excel copy holds sheets ${JSON.stringify(book.map((x) => x.sheet))} and cash available ${JSON.stringify(cash)}`);
   const withFormulas = await formulaParts(xlsx.bytes);
   if (withFormulas.length) v(`the Excel copy holds formulas in ${withFormulas.join(', ')}`);
@@ -1499,6 +1502,10 @@ for (const [w, h] of [[390, 844], [1440, 900]]) {
   if (await page.getByTestId('report').getAttribute('data-mode') !== 'simple') v('point 7: the walk ends outside Simple');
   await page.getByTestId('dscr-head-lender').click();
   await page.getByTestId('dscr-next').click();
+  // FLOW2: Next from the last head lands on Your case; its button says "See the answer".
+  if (await page.locator('[data-step="case"]:not([hidden])').count() !== 1) v('FLOW2: Next from the lender\'s head does not land on Your case');
+  if ((await page.getByTestId('dscr-next').textContent())?.trim() !== 'See the answer') v('FLOW2: Your case\'s button does not say "See the answer"');
+  await page.getByTestId('dscr-next').click();
   await page.waitForTimeout(700);
   const top = await page.evaluate(() => document.querySelector('[data-testid="report"] [data-answer]')?.getBoundingClientRect().top ?? -999);
   // The answer lands under the page's title and the switch (FLOW2, D-UX-414), still within the first third of the screen.
@@ -1590,7 +1597,7 @@ if (touched('/dscr/')) {
   // across; MODE4: the five heads of site/src/dscr/heads.ts on the rail): one shown at a time; Next names the next head,
   // moves the rail and takes the focus to it.
   if (await page.locator('[data-testid="report"] section[data-step]:not([hidden])').count() !== 1) v('Professional: not one head shown at a time');
-  if (await page.locator('[data-testid^="dscr-head-"]:not([data-testid$="-left"])').count() !== 6) v('Professional: not five heads and the answer\'s page on the DSCR\'s rail');
+  if (await page.locator('[data-testid^="dscr-head-"]:not([data-testid$="-left"])').count() !== 7) v('Professional: not five heads, Your case and the answer\'s page on the DSCR\'s rail');
   await page.getByTestId('dscr-head-running').click();
   if ((await page.getByTestId('dscr-next').textContent()).replace(/\s+/g, ' ').trim() !== 'Next: New loan') v('Professional: Next does not name the next head');
   await page.getByTestId('dscr-next').click();
@@ -1700,6 +1707,56 @@ if (touched('/dscr/')) {
 // answers, the figures and the head in hand; a reload keeps the view; each head's line in Simple counts the boxes
 // Professional shows under it; a box typed over is Yours with "Put it back", which brings the assumption and the first
 // figures back; the heads' questions left add up to the count above them.
+// FLOW2 (UX-33): Your case lists every fact the form holds, once, each Yours, Assumed or Needed, its count agreeing with
+// the rows; a figure changed there in the one sheet reaches the answer. The rail runs across the top at 390 px and down
+// the left at 1440 px.
+async function yourCase(page, v, step) {
+  const w = page.viewportSize()?.width ?? 390;
+  const tops = await page.locator('nav[data-steps] li').evaluateAll((es) => es.map((e) => Math.round(e.getBoundingClientRect().top)));
+  const across = new Set(tops).size === 1;
+  if (w < 1024 && !across) v(`FLOW2, ${step}: the rail does not run across the top`);
+  if (w >= 1024 && (across || tops.some((t, i) => i && t <= tops[i - 1]))) v(`FLOW2, ${step}: the rail does not run down the left`);
+  await page.getByTestId('dscr-head-case').click();
+  await page.waitForTimeout(300);
+  const rows = await page.locator('[data-testid="your-case"] tr[data-whose]').evaluateAll((es) => es.map((e) => [e.dataset.testid, e.dataset.whose]));
+  const keys = rows.map((r) => r[0]);
+  if (!rows.length) v(`FLOW2, ${step}: Your case lists nothing`);
+  if (new Set(keys).size !== keys.length) v(`FLOW2, ${step}: Your case lists a fact twice`);
+  const count = async (w) => Number((await page.getByTestId(`case-count-${w}`).textContent()).match(/\d+/)?.[0] ?? -1);
+  const all = Number((await page.getByTestId('case-count').textContent()).match(/\d+/)?.[0] ?? -1);
+  if (all !== rows.length) v(`FLOW2, ${step}: the count says ${all}, the rows are ${rows.length}`);
+  for (const k of ['yours', 'assumed', 'needed']) if (await count(k) !== rows.filter((r) => r[1] === k).length) v(`FLOW2, ${step}: the ${k} count disagrees with the rows`);
+  // Every question the form asks is a row.
+  const asked = await page.locator('[data-testid="report"] [data-fact]').evaluateAll((es) => es.map((e) => e.dataset.fact));
+  const missing = asked.filter((id) => !keys.includes(`case-row-${id}`));
+  if (missing.length) v(`FLOW2, ${step}: Your case leaves out ${missing.join(', ')}`);
+  // A change in place: the amount through the sheet, read on the answer's page.
+  await page.getByTestId('case-edit-amount').click();
+  const box = page.locator('[data-testid="case-sheet"] #fld-fd-amount');
+  if (!(await box.isVisible().catch(() => false))) { v(`FLOW2, ${step}: the sheet does not hold the amount's box`); return; }
+  const was = await box.inputValue();
+  await box.fill('9 L'); await box.press('Tab');
+  await page.getByTestId('case-sheet-done').click();
+  const row = (await page.getByTestId('case-row-amount').textContent()) ?? '';
+  if (!/9 lakh|9,00,000/.test(row)) v(`FLOW2, ${step}: the amount changed in the sheet does not show on its row (${row.trim()})`);
+  await page.getByTestId('dscr-head-answer').click();
+  await page.waitForTimeout(300);
+  const reading = (await page.getByTestId('reading').first().textContent()) ?? '';
+  if (!/9 ?lakh/.test(reading.replace(/\s+/g, ' '))) v(`FLOW2, ${step}: the amount changed in Your case does not reach the answer`);
+  // Put it back as it was, for the checks after.
+  await page.getByTestId('dscr-head-case').click();
+  await page.getByTestId('case-edit-amount').click();
+  await box.fill(was); await box.press('Tab');
+  await page.getByTestId('case-sheet-done').click();
+}
+
+if (touched('/dscr/')) {
+  const { ctx, page, v } = await open('/dscr/', { scheme: 'dark', width: 1440 });
+  await answerAll(page, CASE_S);
+  await yourCase(page, v, 'case S, 1440 px, dark');
+  await ctx.close();
+}
+
 if (touched('/dscr/')) {
   const { ctx, page, v } = await open('/dscr/', { scheme: 'light' });
   const HEADS = ['who', 'business', 'running', 'loan', 'lender'];
@@ -1718,11 +1775,12 @@ if (touched('/dscr/')) {
   const target = '#fld-targetAverage';
   // The heads on the rail, in their order.
   const heads = await page.locator('nav[data-steps] button[data-testid^="dscr-head-"]:not([data-testid$="-left"])').evaluateAll((es) => es.map((e) => e.dataset.testid.slice(10)));
-  if (heads.join() !== [...HEADS, 'answer'].join()) v(`MODE4, UX-30.1: the rail reads ${heads.join() || 'nothing'}, want ${[...HEADS, 'answer'].join()}`);
+  if (heads.join() !== [...HEADS, 'case', 'answer'].join()) v(`MODE4, UX-30.1, FLOW2: the rail reads ${heads.join() || 'nothing'}, want ${[...HEADS, 'case', 'answer'].join()}`);
   await answerAll(page, CASE_S);
   await expectText(page, v, 'dscr-left', /^All questions answered/, 'MODE4, case S');
   await expectFigures(page, v, 'reading', `${FIG.sLakh}lakh 12lakh …`, 'MODE4, case S in Simple');
   await verdictPage(page, v, 'dscr', 'lender', 'answer', ['reading', 'fix', 'years-band', 'paper'], 'the DSCR, case S, 390 px');
+  await yourCase(page, v, 'case S, 390 px');
   if (await way() !== 'simple' || await page.locator('[data-pro]').count()) v('MODE4: the DSCR\'s Simple view shows Professional\'s boxes');
   // The pill keeps the answers, the figures and the head in hand, both ways, on two heads.
   const base = await reads(), baseState = await state();

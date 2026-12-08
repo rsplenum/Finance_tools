@@ -57,11 +57,13 @@ function inPage(phone) {
       || ((u.r.width < 24 || u.r.height < 24) && !u.inline && Math.hypot(c.x - (u.r.left + u.r.right) / 2, c.y - (u.r.top + u.r.bottom) / 2) < 24)));
     if (clash) out.small.push(`${name(t.el)} ${Math.round(r.width)}×${Math.round(r.height)} px`);
   }
-  // A step's name on the progress line reads whole on one line, clear of the next name and inside the screen.
+  // A step's name on the progress line reads whole on one line, clear of the next name and inside the screen. Down the
+  // rail's column (FLOW2, from 1024 px) a name has the column's width to itself, and a long one takes a second line.
   const names = [...document.querySelectorAll('.steps .step-name')].filter(shown).map((el) => { const t = document.createRange(); t.selectNodeContents(el); return { el, r: t.getBoundingClientRect(), line: parseFloat(getComputedStyle(el).lineHeight) }; });
   names.forEach(({ el, r, line }, i) => {
     const next = names[i + 1], gap = next && Math.abs(next.r.top - r.top) < line ? next.r.left - r.right : Infinity;
-    if (r.height > line * 1.5) out.folded.push(`${name(el)} on ${Math.round(r.height / line)} lines`);
+    const down = getComputedStyle(el.closest('.steps')).gridTemplateColumns.split(' ').length === 1;
+    if (r.height > line * 1.5 && !down) out.folded.push(`${name(el)} on ${Math.round(r.height / line)} lines`);
     else if (gap < 4) out.folded.push(`${name(el)} ${gap.toFixed(1)} px from the next name`);
     else if (r.left < 0 || r.right > innerWidth) out.folded.push(`${name(el)} runs off the screen`);
   });
