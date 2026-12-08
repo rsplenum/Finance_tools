@@ -38,6 +38,9 @@
  * B1, possession in 24 months: aged 40, retiring at 60 (240 months), salary ₹1,00,000, room ₹60,000 for months 25–240.
  *   Interest paid: 60,000 × a(216) = 66,26,484.73 → ₹66,26,000 (its interest, ₹46,934 a month, fits the room till then).
  *   Interest added: 66,26,484.73 ÷ (1+r)^24 = 55,93,883.19 → ₹55,93,000.
+ *   No moratorium (asked, never assumed: Rahul, 08-12-2026): the EMIs start at once, 60,000 × a(240) = 69,13,850.39 →
+ *   ₹69,13,000 (again month by month, Σ 60,000 ÷ (1+r)^k for k = 1 to 240); equal principal 60,000 × 240 ÷ (1 + 240r) =
+ *   53,33,333.33 → ₹53,33,000. The loan a ready home gets on the same income.
  *
  * P74: aged 74, pension ₹60,000 a month, 9%: 12 months at ₹36,000: 36,000 × a(12) at 9/1200 = 4,11,656.86 → ₹4,11,000.
  * Edge: business ₹15,00,000 a year exactly: ₹1,25,000 a month, 40% kept is ₹50,000, the same as above the line.
@@ -126,7 +129,7 @@ const R1: EligInput = { loan: 'home', ...READY, applicants: [{ age: 50, incomes:
 const F4: EligInput = { loan: 'home', ...READY, applicants: [30, 50, 57, 64].map((age) => ({ age, incomes: [{ kind: 'business' as const, verifiable: true, continuous: true, amount: 400000, ...BIZ }], itr: NIL })), running: 0, ratePct: 8.5 };
 const S1: EligInput = { loan: 'home', ...READY, letting: true, letValue: 5000000, applicants: [{ age: 35, retireAge: 60, incomes: [{ kind: 'salary', verifiable: true, continuous: true, amount: 80000, ...SAL }, { kind: 'rent', verifiable: true, continuous: true, amount: 20000, taxes: 12000, upkeep: 0 }] }],
   home: 'own-live', running: 8000, ratePct: 8.5, wanted: 6000000 };
-const B1 = (interest: 'paid' | 'added'): EligInput => ({ loan: 'home', ...READY, purpose: 'under-construction', applicants: [{ age: 40, retireAge: 60, incomes: [{ kind: 'salary', verifiable: true, continuous: true, amount: 100000, ...SAL }] }], running: 0, ratePct: 8.5, build: { months: 24, interest } });
+const B1 = (interest: 'paid' | 'added'): EligInput => ({ loan: 'home', ...READY, purpose: 'under-construction', applicants: [{ age: 40, retireAge: 60, incomes: [{ kind: 'salary', verifiable: true, continuous: true, amount: 100000, ...SAL }] }], running: 0, ratePct: 8.5, build: { months: 24, moratorium: true, interest } });
 /** EL-13: three salaries to 60, the eldest's stopping in 9 years; F5, F4 with a running EMI of ₹20,000 to November 2031. */
 const T3: EligInput = { loan: 'home', ...READY, joint: true, applicants: [35, 40, 51].map((age) => ({ profile: 'salaried' as const, age, retireAge: 60, incomes: [{ kind: 'salary' as const, verifiable: true, continuous: true, amount: 50000, ...SAL }] })), running: 0, anyRunning: false, ratePct: 8.5 };
 const F5: EligInput = { ...F4, running: undefined, today: TODAY, joint: true, anyRunning: true, loans: [{ emi: 20000, ends: '2031-11', who: 1, pays: 'all', inBooks: false }] };
@@ -233,6 +236,33 @@ describe('ELIG1 eligibility, on ELIG2’s facts', () => {
     expect(added.schedule.rows.slice(0, 24).every((r) => r.paid === 0)).toBe(true);
   });
 
+  it('B1: the moratorium is asked, never assumed; with none the EMIs start at once and the interest till then is not asked', async () => {
+    const { questions } = await import('../engine/eligibility');
+    const { working } = await import('../site/src/eligibility/words');
+    const none = { ...B1('paid'), build: { months: 24, moratorium: false } };
+    expect(largest(none)).toEqual({ emi: 6913000, principal: 5333000 });
+    const e = checkedEligibility(none), w = e.ways.emi!;
+    expect([e.hold, w.tiers[0].from, w.tiers[0].to, w.schedule.added]).toEqual([0, 1, 240, 0]);
+    expect(w.schedule.rows[0].paid).toBeGreaterThan(0);
+    // The loan a ready home gets on the same income; an interest answered earlier is kept and not read.
+    expect(largest({ ...none, purpose: 'ready', build: undefined })).toEqual(largest(none));
+    expect(largest({ ...none, build: { months: 24, moratorium: false, interest: 'added' } })).toEqual(largest(none));
+    // Not said: nothing is sized, and the interest's answer never stands for it.
+    for (const build of [{ months: 24 }, { months: 24, interest: 'paid' as const }, { months: 24, moratorium: true }]) {
+      const open = eligibility({ ...none, build });
+      expect([open.missing, open.ways]).toEqual([['build'], {}]);
+    }
+    const asked = (build: EligInput['build']) => questions({ ...none, build }).find((s) => s.id === 'purpose')!.questions.map((q) => q.id + (q.answered ? '' : '?')).join(' ');
+    expect(asked({})).toBe('purpose ready? moratorium?');
+    expect(asked({ months: 24, interest: 'paid' })).toBe('purpose ready moratorium?');
+    expect(asked({ months: 24, moratorium: true })).toBe('purpose ready moratorium interest?');
+    expect(asked({ months: 24, moratorium: false, interest: 'paid' })).toBe('purpose ready moratorium');
+    // Possession still dates the rent of a home to be let: from month 25, wait or no wait.
+    const let_ = (moratorium: boolean) => checkedEligibility({ ...none, home: 'own-live', letting: true, letValue: 6000000, build: { months: 24, moratorium, interest: 'paid' } });
+    for (const m of [true, false]) { const x = let_(m); expect(x.check.notes).toEqual([]); expect(x.lines.find((l) => l.kind === 'future')!.from).toBe(25); }
+    expect(working(none, e, 'home loan').join(' ')).toContain('No moratorium: the EMIs start the month after the loan, 24 months before possession.');
+  });
+
   it('the take-home floor: 40% up to ₹15 lakh a year, ₹50,000 a month above; the line meets itself', () => {
     const at = (amount: number) => checkedEligibility({ loan: 'home', ...READY, applicants: [{ age: 40, incomes: [{ kind: 'business', verifiable: true, continuous: true, amount, ...BIZ }], itr: NIL }], running: 0, ratePct: 8.5 });
     expect(at(1500000).keep).toBeCloseTo(50000, 6);
@@ -287,7 +317,7 @@ describe('ELIG1 eligibility, on ELIG2’s facts', () => {
     expect(miss({ purpose: undefined })).toEqual(['purpose']);
     expect(miss({ asset: { marginPct: 20 } })).toEqual(['value']);
     expect(miss({ asset: { value: 5000000 } })).toEqual(['margin']);
-    expect(miss({ purpose: 'plot-build', build: { months: 12, interest: 'paid' }, asset: { value: 5000000, marginPct: 20 } })).toEqual(['plot']);
+    expect(miss({ purpose: 'plot-build', build: { months: 12, moratorium: true, interest: 'paid' }, asset: { value: 5000000, marginPct: 20 } })).toEqual(['plot']);
     expect(miss({}, { incomes: [{ kind: 'salary', verifiable: true, continuous: true, amount: 80000 }] })).toEqual(['deductions', 'variable', 'bonus']);
     expect(miss({}, { incomes: [{ ...sal, hasVariable: true }] })).toEqual(['variable']);
     expect(miss({}, { incomes: [{ ...sal, hasBonus: true, bonus: { all3: true } }] })).toEqual(['bonus']);
@@ -344,7 +374,7 @@ describe('ELIG1 eligibility, on ELIG2’s facts', () => {
         asset: { value: Math.round(rnd() * 2e8) + 1e5, marginPct: 10 + (k % 4) * 10, plot: 3e6 },
         lease: { rent: Math.round(rnd() * 6e5) + 1e4, taxes: Math.round(rnd() * 2e5), monthsLeft: 12 + (k % 150), ...(k % 2 ? { sharePct: 75 } : {}) },
         ...(loan === 'home' ? { purpose: (['ready', 'under-construction', 'plot-build', 'improve', 'build'] as const)[k % 5], letting: k % 3 === 0, letValue: 8e6 } : {}),
-        wanted: Math.round(rnd() * 3e7), ...(k % 5 === 0 ? { build: { months: 6 + (k % 30), interest: k % 2 ? 'paid' as const : 'added' as const } } : { build: { ready: '2028-03', interest: 'added' as const } }),
+        wanted: Math.round(rnd() * 3e7), ...(k % 5 === 0 ? { build: { months: 6 + (k % 30), moratorium: true, interest: k % 2 ? 'paid' as const : 'added' as const } } : { build: { ready: '2028-03', moratorium: k % 3 !== 1, interest: 'added' as const } }),
         ...(k % 3 === 0 ? { stepPct: 5 } : {}), ...(k % 3 === 1 ? { downPct: 4 } : {}), balloonPct: 25, lump: 5e6 };
       expect(checkEligibility(i).notes).toEqual([]);
     }
@@ -390,7 +420,7 @@ describe('ELIG2: the facts by date and terms, the asset’s limit and every loan
     expect([dob.check.notes, dob.horizon?.months, dob.lines[0].to]).toEqual([[], 175, 175]);
     expect(dob.ways.emi!.largest).toBe(6007000);
     expect(dob.ways.principal!.largest).toBe(4688000);
-    const ready = { ...B1('paid'), today: TODAY, build: { ready: '2028-11', interest: 'paid' as const } };
+    const ready = { ...B1('paid'), today: TODAY, build: { ready: '2028-11', moratorium: true, interest: 'paid' as const } };
     expect(checkedEligibility(ready).hold).toBe(24);
     expect(largest(ready)).toEqual(largest(B1('paid')));
   });
@@ -413,7 +443,7 @@ describe('ELIG2: the facts by date and terms, the asset’s limit and every loan
   });
 
   it('the asset’s limit: the margin, and RBI’s bands for a home loan', () => {
-    const cap = (value: number, purpose: 'ready' | 'improve' | 'plot-build' = 'ready', plot?: number) => eligibility({ loan: 'home', purpose, letting: false, ...(purpose === 'plot-build' ? { build: { months: 12, interest: 'paid' as const } } : {}),
+    const cap = (value: number, purpose: 'ready' | 'improve' | 'plot-build' = 'ready', plot?: number) => eligibility({ loan: 'home', purpose, letting: false, ...(purpose === 'plot-build' ? { build: { months: 12, moratorium: true, interest: 'paid' as const } } : {}),
       asset: { value, marginPct: 10, plot }, applicants: [{ age: 30, incomes: [{ kind: 'business', verifiable: true, continuous: true, amount: 1200000, ...BIZ }], itr: NIL }], running: 0, ratePct: 8.5 }).cap!;
     expect([2500000, 3500000, 10000000, 20000000].map((v) => cap(v).amount)).toEqual([2250000, 3000000, 7500000, 15000000]);
     expect([cap(3500000).sets, cap(20000000).rbi?.pct]).toEqual(['rbi', 75]);
@@ -484,7 +514,7 @@ describe('ELIG2: the facts by date and terms, the asset’s limit and every loan
     expect(ids({ loan: 'mortgage', forWhom: 'business' })).toEqual(['loan: loan forWhom']);
     expect(ids({ loan: 'nce', noCost: { price: 60000 } })).toEqual(['loan: loan', 'price: price months? rate? card? fee?']);
     expect(ids({ loan: 'home' })).toEqual(['loan: loan', 'purpose: purpose?']);
-    expect(ids({ loan: 'home', purpose: 'under-construction' })).toEqual(['loan: loan', 'purpose: purpose ready? interest?', 'who: joint?']);
+    expect(ids({ loan: 'home', purpose: 'under-construction' })).toEqual(['loan: loan', 'purpose: purpose ready? moratorium?', 'who: joint?']);
     expect(ids({ loan: 'lrd' })).toEqual(['loan: loan', 'lease: leaseRent? leaseTaxes? leaseLeft? leaseShare?', 'property: value? margin?', 'newLoan: rate? years? wanted?', 'ways: stepPct?']);
     expect(ids({ loan: 'personal', joint: true })).toEqual(['loan: loan', 'who: joint', 'applicant1: dob? name? does? streams?', 'applicant2: dob? name? does? streams?', 'running: anyRunning?', 'newLoan: rate? years? wanted?', 'ways: anyBullets? stepPct? downPct?']);
     const one = (a: object, more: Partial<EligInput> = {}) => questions({ loan: 'personal', joint: false, applicants: [{ incomes: [], ...a }], ...more } as EligInput).find((s) => s.id === 'applicant')!;
@@ -596,6 +626,14 @@ describe('ELIG1 paper', async () => {
     expect(t).toContain('₹19,000');
   });
 
+  it('the paper reads the moratorium back: when the EMIs start, and the interest till then only with a wait (EL-27)', () => {
+    const none = { ...B1('paid'), build: { months: 24, moratorium: false } }, wait = B1('added');
+    const paper = docText(eligibilityDoc(none, checkedEligibility(none), '2026-12-08')!), waits = docText(eligibilityDoc(wait, checkedEligibility(wait), '2026-12-08')!);
+    for (const t of ['EMIs start | Right away', 'No moratorium: the EMIs start the month after the loan']) expect(paper).toContain(t);
+    expect(paper).not.toContain('Interest till then');
+    for (const t of ['EMIs start | After possession', 'Interest till then | Added to the loan', 'A moratorium: no instalment for the 24 months to possession']) expect(waits).toContain(t);
+  });
+
   it('B1, F4 and a case with a loan that ends hold only engine figures too', () => {
     for (const i of [B1('paid'), B1('added'), F4, ENDS]) onlyEngine(i);
     expect(onlyEngine(B1('added'))).toContain('To possession');
@@ -698,7 +736,7 @@ describe('ELIG5: part repaid at retirement, for an old-scheme pension (Rahul, 01
 // scheme; gross salary 2,55,460 less 64,890; basic 1,30,400 + DA 78,240 = 2,08,640; owns the home he lives in and buys a
 // ₹2.4 crore property to let, possession in 24 months, interest paid till then; 7.35%; ₹1.8 crore wanted.
 const X = (pension: { commute?: boolean; commutePct?: number }): EligInput => ({ loan: 'home', purpose: 'under-construction', today: '2026-12-01',
-  joint: false, build: { months: 24, interest: 'paid' }, home: 'own-live', letting: true, letValue: 24000000, asset: { value: 24000000, marginPct: 20 },
+  joint: false, build: { months: 24, moratorium: true, interest: 'paid' }, home: 'own-live', letting: true, letValue: 24000000, asset: { value: 24000000, marginPct: 20 },
   ratePct: 7.35, wanted: 18000000, anyRunning: false, running: 0, applicants: [{ dob: '1970-05-17', profile: 'salaried', retireAge: 60, hasOther: true, incomes: [
     { kind: 'salary', verifiable: true, continuous: true, amount: 255460, deductions: 64890, hasVariable: false, hasBonus: false },
     { kind: 'oldPension', verifiable: true, continuous: true, pensionBy: 'pay', amount: 208640, ...pension }, { kind: 'future', amount: 24000000 }] }] }) as EligInput;

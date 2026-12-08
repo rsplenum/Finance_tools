@@ -142,7 +142,9 @@ function again(i: EligInput): Again {
   if (hit) return hit;
   const builds = (!i.loan || i.loan === 'home') && (i.purpose ? Boolean(purposeRule(i.purpose).build) : true);
   const ready = i.build?.ready !== undefined ? apart(i.today, i.build.ready) : undefined;
-  const hold = !builds ? 0 : i.build?.ready !== undefined ? Math.max(0, ready ?? 0) : i.build?.months ?? 0;
+  // Possession dates a future rent; the instalments wait for it only when the applicants said so (a moratorium).
+  const possession = !builds ? 0 : i.build?.ready !== undefined ? Math.max(0, ready ?? 0) : i.build?.months ?? 0;
+  const hold = builds && i.build?.moratorium === false ? 0 : possession;
   const t = ym(i.today), many = i.applicants.length > 1;
   const pct = COUNTED.verifiablePct / 100;
   const lastOf = (a: EligInput['applicants'][number], exitAge: number | undefined) => {
@@ -215,7 +217,7 @@ function again(i: EligInput): Again {
         } else if (r.counts === 'full') year = a12 * pct;
         // EL-21: less the maintenance a year too, asked like the municipal taxes.
         else if (r.counts === 'rent' && ok(l.taxes) && ok(l.upkeep) && l.upkeep >= 0) year = Math.max(0, a12 - l.taxes - l.upkeep - rentTaxAgain(a.incomes, l));
-        else if (r.counts === 'future' && i.home === 'own-live') { year = (((l.amount * FUTURE_RENT.yieldPct) / 100) * FUTURE_RENT.countedPct) / 100; from = hold + 1; }
+        else if (r.counts === 'future' && i.home === 'own-live') { year = (((l.amount * FUTURE_RENT.yieldPct) / 100) * FUTURE_RENT.countedPct) / 100; from = possession + 1; }
         else if (r.counts === 'afterRetire' && ok(a.retireAge) && l.pensionBy && (l.commute === false || (l.commute && ok(l.commutePct) && l.commutePct > 0 && l.commutePct <= COMMUTATION.largestPct))) {
           // The old scheme's pension a year: half of today's basic + DA, from the month after the salary's last month; a
           // share commuted then (ELIG6) is paid for its years and then restored; each after its tax, a year.
@@ -242,7 +244,7 @@ function again(i: EligInput): Again {
   });
   // The home bought, let: 60% of a rent of 4% of its value a year, from possession, on the first applicant's card.
   if (i.letting && i.home === 'own-live' && ok(i.letValue) && i.letValue > 0 && i.applicants[0])
-    incomes.push({ from: hold + 1, to: lastOf(i.applicants[0], EXIT.self.age), year: (((i.letValue * FUTURE_RENT.yieldPct) / 100) * FUTURE_RENT.countedPct) / 100 });
+    incomes.push({ from: possession + 1, to: lastOf(i.applicants[0], EXIT.self.age), year: (((i.letValue * FUTURE_RENT.yieldPct) / 100) * FUTURE_RENT.countedPct) / 100 });
   let running: Again['running'] = [];
   const interest: Again['interest'] = [];
   if (i.anyRunning === false) running = [];
@@ -332,7 +334,7 @@ export function checkEligibility(i: EligInput, e: Eligibility = eligibility(i)):
   const M = e.hold;
   if (i.loan !== 'nce' && i.loan !== 'lrd' && !e.dscr) {
     const A = again(i);
-    if (e.counted !== undefined && e.hold !== A.hold) notes.push(`the months to possession: ${e.hold} against ${A.hold}`);
+    if (e.counted !== undefined && e.hold !== A.hold) notes.push(`the months before the first instalment: ${e.hold} against ${A.hold}`);
     (e.ages ?? []).forEach((x, w) => { if (x !== A.ages[w]) notes.push(`applicant ${w + 1}'s age: ${x} against ${A.ages[w]}`); });
     (e.loans ?? []).forEach((v) => {
       const x = A.interest[v.k];

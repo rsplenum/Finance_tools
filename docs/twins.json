@@ -992,6 +992,16 @@
           "where": "every page: the schedule's line, a holiday named"
         },
         {
+          "file": "site/src/eligibility/ask.ts",
+          "kind": "copy",
+          "where": "eligibility, both ways: a home being built, when the EMIs start asked before the interest till then (the moratorium asked, never assumed: Rahul, 08-12-2026)"
+        },
+        {
+          "file": "site/src/eligibility/words.ts",
+          "kind": "copy",
+          "where": "eligibility: the working's line, a moratorium or none"
+        },
+        {
           "file": "site/src/worked/schedule.ts",
           "kind": "shared",
           "where": "the schedule view under the DSCR, the project report and the schedule tool: which months are the holiday (MonthView.holiday), so a quarterly loan's months before its first instalment read interest only"

@@ -103,8 +103,9 @@ interface EligInput {
   matters?: Matters;
   home?: Home;
   /** A property under construction: months to possession (or the month of possession or the finish, 'YYYY-MM', which
-   * rules when given), and the interest till then paid or added to the loan. */
-  build?: { months?: number; ready?: string; interest?: 'paid' | 'added' };
+   * rules when given); whether the instalments wait till then (a moratorium: asked, never assumed); and, with one, the
+   * interest till then paid or added to the loan (kept, and not read, once there is none). */
+  build?: { months?: number; ready?: string; moratorium?: boolean; interest?: 'paid' | 'added' };
   /** The step-up way: the EMI's rise a year in %, the income taken to rise as much. */
   stepPct?: number;
   /** The step-down way: the EMI's fall a year in %, the income as it is. */
