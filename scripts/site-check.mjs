@@ -1114,7 +1114,7 @@ if (touched('/dscr/')) {
   const first = pages[0].split('\n'), at = pages.findIndex((x) => x.split('\n').includes('1. Can the business repay the loan?'));
   const second = (pages[at] ?? '').split('\n');
   if (!(pages[1] ?? '').split('\n').some((l) => l.startsWith('Your case')) || at < 2) v(`the PDF's second page does not open Your case, or chapter 1 is on page ${at + 1}`);
-  for (const want of ['Asha Traders', 'The benchmarks tested', 'Falls short Benchmark 1.25 Falls short Benchmark 1.50', '0.84 1.16',
+  for (const want of ['Asha Traders', 'The benchmarks tested Under each figure, its benchmark', 'Falls short ≥ 1.25 Falls short ≥ 1.50', '0.84 1.16',
     'Year by year: cash for the loan, what is due, and the DSCR ₹ lakh, cash / due', '4.23 / 5.02 0.84', 'below the benchmark',
     'How much debt it can service Largest loan, ₹'])
     if (!first.includes(want)) v(`the PDF's first page has no line "${want}"`);

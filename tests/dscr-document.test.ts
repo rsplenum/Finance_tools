@@ -10,7 +10,7 @@ import DSCR from '../engine/data/dscr.json';
 import DEFAULTS from '../engine/data/defaults.json';
 import { PRESETS } from '../engine/dscr';
 import { levelFor } from '../engine/ratios';
-import { docText, type Doc, type Row } from '../site/src/doc/doc';
+import { HOLIDAY_BAND, docText, type Doc, type Row } from '../site/src/doc/doc';
 import { docxOf } from '../site/src/doc/docx';
 import { pdfOf } from '../site/src/doc/pdf';
 import { printable } from '../site/src/doc/face';
@@ -79,6 +79,13 @@ const sourcesOf = (s: State, p: Preview, more: string[] = []) => [JSON.stringify
 /** The one line naming a target: the assumption, printed whole in chapter 3 (DSCR8 B4). */
 const TARGET_ASSUMED = "The lender's target: Average 1.50, lowest year 1.25. The commonly quoted examples; each lender sets its own.";
 const figuresIn = (t: string) => t.match(/\d+(?:,\d+)*(?:\.\d+)?/g) ?? [];
+
+// The months under the holiday band (REP1: the holiday named once over its months), up to the next band or year.
+const underHoliday = (lines: string[]) => lines.flatMap((l, i) => {
+  if (l !== HOLIDAY_BAND) return [];
+  const end = lines.findIndex((x, j) => j > i && !x.includes(' | '));
+  return lines.slice(i + 1, end < 0 ? undefined : end);
+});
 
 describe('what the document asks that the page does not', () => {
   it('the borrower\'s name and the lender, each once; who prepared it only if wanted', () => {
@@ -860,10 +867,10 @@ describe('Tripadi Enterprises, a holiday with its interest added: page 1 reads t
       "Dec 2026 to Nov 2027: each month's interest is added to the loan, none paid. The instalments repay it first, earliest first, and tax deducts it only then.",
       'Year | Added to the loan | Repaid in the year | Still owed at year end',
       '2026-27 | 12,81,224 | 0 | 12,81,224', '2027-28 | 26,80,241 | 11,29,147 | 28,32,318', '2028-29 | 0 | 28,32,318 | 0']);
-    const holiday = lines.filter((l) => / \| Holiday \| /.test(l));
+    const holiday = underHoliday(lines);
     expect(holiday).toHaveLength(12);
-    expect(holiday[0].startsWith('Dec 2026 | Holiday | 4,22,30,000')).toBe(true);
-    expect(holiday[11].startsWith('Nov 2027 | Holiday | ')).toBe(true);
+    expect(holiday[0].startsWith('Dec 2026 |  | 4,22,30,000')).toBe(true);
+    expect(holiday[11].startsWith('Nov 2027 |  | ')).toBe(true);
     expect(holiday[11].endsWith('| 4,61,91,465')).toBe(true);
   });
   it('holds no figure on paper the page did not already show or the user did not type', () => {
@@ -894,7 +901,7 @@ describe('Tripadi repaid by the quarter: the holiday is the 12 months asked, not
   const quarterly = (holidayInterest: 'added' | 'paid') => build({ ...TRIPADI, loan: { ...TRIPADI.loan, repayment: 'quarterly', instalments: '36', holidayInterest } });
   it('interest added: Dec 2026 to Nov 2027 marked; Dec 2027 and Jan 2028 pay their interest, unmarked, on the paper and the page', () => {
     const { p, lines } = quarterly('added'), months = p.schedule!.years.flatMap((y) => y.months);
-    const holiday = lines.filter((l) => / \| Holiday \| /.test(l));
+    const holiday = underHoliday(lines);
     expect(holiday).toHaveLength(12);
     expect([holiday[0].split(' | ')[0], holiday[11].split(' | ')[0]]).toEqual(['Dec 2026', 'Nov 2027']);
     for (const m of ['Dec 2027', 'Jan 2028']) expect(lines).toContain(`${m} |  | 4,61,91,465 | 3,46,436 | 0 | 3,46,436 | 4,61,91,465`);
@@ -904,9 +911,9 @@ describe('Tripadi repaid by the quarter: the holiday is the 12 months asked, not
     expect(lines).toContain("Dec 2026 to Nov 2027: each month's interest is added to the loan, none paid. The instalments repay it first, earliest first, and tax deducts it only then.");
   });
   it('interest paid as it falls: the same 12 months marked, the two after them paying their interest', () => {
-    const { lines } = quarterly('paid'), holiday = lines.filter((l) => / \| Holiday \| /.test(l));
+    const { lines } = quarterly('paid'), holiday = underHoliday(lines);
     expect(holiday).toHaveLength(12);
-    expect(holiday[11].startsWith('Nov 2027 | Holiday | ')).toBe(true);
+    expect(holiday[11].startsWith('Nov 2027 |  | ')).toBe(true);
     for (const m of ['Dec 2027', 'Jan 2028']) expect(lines).toContain(`${m} |  | 4,22,30,000 | 3,16,725 | 0 | 3,16,725 | 4,22,30,000`);
     expect(lines).not.toContain('Interest added in the holiday');
   });
@@ -925,9 +932,9 @@ describe('Tripadi with the holiday\'s interest paid in one sum at its end: never
     expect(lines.find((l) => l.startsWith('Add: holiday interest owed, not yet paid | 12,66,900 | 25,33,800 |'))).toBeDefined();
     expect(lines.some((l) => l.startsWith('Cash available (A) = ') && l.includes('holiday interest owed, not yet paid'))).toBe(true);
     expect(p.schedule?.lump).toBe(true);
-    const nov = lines.find((l) => l.startsWith('Nov 2027 | Holiday | '))!;
+    const nov = lines.find((l) => l.startsWith('Nov 2027 |  | '))!;
     expect(nov.endsWith('| 3,16,725 | 38,00,700 | 38,00,700 | 4,22,30,000')).toBe(true);
-    expect(lines.filter((l) => / \| Holiday \| /.test(l))).toHaveLength(12);
+    expect(underHoliday(lines)).toHaveLength(12);
   });
   it('page 1 and the page give no sum to repay with interest added; chapter 1 says the one sum', () => {
     expect(p.reach && typeof p.reach !== 'string' ? p.reach.loan : undefined).toBeUndefined();

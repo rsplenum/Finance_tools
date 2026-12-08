@@ -16,8 +16,8 @@ import { COMPONENTS, OPTIONS, PLAN_AVAILABLE, PLAN_SERVICE, componentsOf, target
 import { parseMonth } from '../../../engine/parse';
 import { levelFor } from '../../../engine/ratios';
 import { lossesMethod } from '../../../engine/tax';
-import type { Block, Cell, Chart, Doc, Figure, KeyFigure, Limits, Part, Table, Test } from '../doc/doc';
-import { forDocument } from '../doc/doc';
+import type { Block, Cell, Chart, Doc, Figure, KeyFigure, Limits, Part, Row, Table, Test } from '../doc/doc';
+import { forDocument, HOLIDAY_BAND, INSTALMENTS_BAND } from '../doc/doc';
 import { onPaper, textNeed } from '../ids';
 import { SITE_NAME } from '../site';
 import {
@@ -396,10 +396,16 @@ function schedulePart(sch: ScheduleView, k: number, added?: Preview['added']): P
         columns: ['Month', 'Instalment', 'Balance at start', 'Interest', 'Principal', 'Paid', 'Balance at end'].map((label) => ({ label })),
         rows: sch.years.flatMap((y) => [
           { kind: 'head' as const, cells: [{ text: y.fy }] },
-          ...y.months.map((m) => ({ cells: [
-            { text: m.month }, m.instalment ? cell(String(m.instalment), m.instalment, 'count') : { text: m.holiday ? 'Holiday' : '' },
+          // Say it once (REP1), as the project report does: the holiday named in a band over its months, never on each;
+          // instalments named where they start, so a quarter's unpaid months still read apart from the holiday.
+          ...y.months.flatMap((m, i): Row[] => [
+            ...(m.holiday && !y.months[i - 1]?.holiday ? [{ kind: 'head' as const, cells: [{ text: HOLIDAY_BAND }] }] : []),
+            ...(!m.holiday && i > 0 && y.months[i - 1].holiday ? [{ kind: 'head' as const, cells: [{ text: INSTALMENTS_BAND }] }] : []),
+            { cells: [
+            { text: m.month }, m.instalment ? cell(String(m.instalment), m.instalment, 'count') : { text: '' },
             money(m.opening, m.n.opening), money(m.interest, m.n.interest), money(m.principal, m.n.principal), money(m.paid, m.n.paid), money(m.closing, m.n.closing),
-          ] })),
+          ] },
+          ]),
         ]),
       }),
     ],
@@ -570,9 +576,12 @@ export function casePart(v: CaseView): Part {
     { kind: 'title', text: Y.paper.title, small: true },
     { kind: 'text', text: `${Y.paper.lead} ${v.count.all} in all: ${v.count.yours} ${Y.whoseLong.yours}, ${v.count.assumed} ${Y.whoseLong.assumed}, ${v.count.needed} ${Y.whoseLong.needed}.` },
   ];
-  for (const sec of v.sections) {
-    blocks.push({ kind: 'heading', text: sec.title }, { kind: 'table', table: { size: 'small', key: 0.28,
-      columns: [{ label: Y.paper.what, wrap: 28 }, { label: Y.paper.value, wrap: 28 }, { label: sec.rows.some((r) => r.whose === 'assumed') ? Y.paper.whose : '', wrap: 44 }],
+  // The tables line up (one key share), so their heads are said once (REP1): each section's name heads its first column,
+  // As taken heads the first table's values and Assumed, because the first table with an assumed row.
+  const firstAssumed = v.sections.findIndex((x) => x.rows.some((r) => r.whose === 'assumed'));
+  for (const [k, sec] of v.sections.entries()) {
+    blocks.push({ kind: 'table', table: { size: 'small', key: 0.28,
+      columns: [{ label: sec.title, wrap: 28 }, { label: k ? '' : Y.paper.value, wrap: 28 }, { label: k === firstAssumed ? Y.paper.whose : '', wrap: 44 }],
       rows: sec.rows.map((r) => ({ cells: [{ text: r.label }, { text: value(r) }, { text: basis(r) }] })) } });
     for (const r of sec.rows) if (r.grid) blocks.push({ kind: 'table', table: { size: 'small',
       columns: [{ label: r.grid.by === 'year' ? Y.yearHead : r.grid.head }, ...r.grid.cols.map((label) => ({ label }))],

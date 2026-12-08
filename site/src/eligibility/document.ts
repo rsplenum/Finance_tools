@@ -63,7 +63,9 @@ function asked(i: EligInput, today: string): string[][] {
   const look = structuredClone(i), many = applicantsOf(i);
   return questions(i).flatMap((st) => st.questions.filter((q) => q.answered).map((q, k) => {
     const d = D(q, look, today);
-    return [k ? '' : stepName(st, many), d.short, shown(d, d.get())];
+    // A figure for a named year ("…, FY 2025-26") is that year's: its "a year" said again on each would be noise (REP1).
+    const said = shown(d, d.get());
+    return [k ? '' : stepName(st, many), d.short, /\bFY \d{4}-\d{2}$/.test(d.short) ? said.replace(/ a year$/, '') : said];
   }));
 }
 
@@ -100,7 +102,8 @@ export function eligibilityDoc(i: EligInput, e: Eligibility, today: string): Doc
     ...(rows.length > 1 ? [{ kind: 'heading' as const, text: 'Each way to repay: what it gives, and what it costs' },
       { kind: 'chart' as const, chart: { title: 'The largest loan and the interest in all, each way', unit: 'Rupees', names: ['Largest loan', 'Interest in all'] as [string, string], tightName: 'The answer',
         rows: rows.map((r) => ({ label: rowName(r), values: [r.way.largest, r.way.interest] as [number, number], texts: [rs(r.way.largest), rs(r.way.interest)] as [string, string], tight: r.main })) } },
-      { kind: 'table' as const, table: {
+      // The ways' names wrap in a fifth of the width, so the seven columns fit one page across even with the answer marked.
+      { kind: 'table' as const, table: { key: 0.2,
         columns: [{ label: 'Way', wrap: 30 }, { label: 'Largest loan' }, { label: 'EMI', wrap: 24 }, { label: 'Instalments' }, { label: 'Interest in all' }, { label: 'Repaid in all' }, { label: cost.head, wrap: 30 }],
         rows: [...rows.map((r) => ({ cells: [{ text: `${rowName(r)}${r.main ? ` (the answer${e.chosen ? ', as picked' : ''})` : ''}` }, money(r.way.largest),
           { text: emiWords(r.way) }, { text: String(r.way.instalments), figure: { value: r.way.instalments, kind: 'count', decimals: 0 } }, money(r.way.interest), money(r.repaid), { text: cost.cell(r) }] as Cell[] })),
