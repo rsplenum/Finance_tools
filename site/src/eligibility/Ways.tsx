@@ -12,7 +12,7 @@ import { rs } from '../../../engine/util';
 import { inScale, scaleOf as unitOf } from '../money';
 const lakh = (n: number) => inScale(Math.abs(n), unitOf(Math.abs(n)));
 import type { AskedPlan, Matters, Way, WayRow, WantedTiers } from '../../../engine/eligibility';
-import { AIM_WORDS, PLAN_NAME, WAY_HOW, growsShort, bulletShort, costLine, emiWords, mapLine, rowName, span, vsEmiWords, type PlanStep } from './words';
+import { AIM_WORDS, PLAN_NAME, planLine, WAY_HOW, growsShort, bulletShort, costLine, emiWords, mapLine, rowName, span, vsEmiWords, type PlanStep } from './words';
 export { costLine, emiWords, mapLine, rowName };
 
 /** The scale every shape shares: months across, rupees a month up (the room's top, so a balloon's last month is cut). */
@@ -134,7 +134,7 @@ export function AskedPlansTable({ amount, plans, pick, matters, onMatters, h3 }:
       <tbody>{plans.map((x) => { const on = x.key === pick.key; return <tr key={x.key} data-aim={x.key} data-picked={on ? '' : undefined} class={`border-t border-line align-top ${on ? 'bg-ink/6' : ''}`}>
         <th scope="row" class="py-2 pl-2 pr-2 text-left font-normal"><span class={on ? 'font-semibold text-ink' : 'text-ink'}>{PLAN_NAME[x.key]}</span>
           <span class="block text-ink-muted">{span(x.months)}{on ? ', shown here' : ''}</span>
-          {x.most && <span data-testid="elig-plan-most" class="block font-medium text-warn text-pretty">{x.key === 'firstLow' ? 'The lowest first EMI costs the most interest' : 'Costs the most interest'}</span>}
+          {x.most && <span data-testid="elig-plan-most" class="block font-medium text-warn text-pretty">{x.lowest ? 'The lowest first EMI costs the most interest' : 'Costs the most interest'}</span>}
           {x.grows && <span data-testid="elig-plan-grows" class="block text-warn text-pretty">{growsShort(x.grows)}</span>}</th>
         <td data-testid="elig-aim-first" class={`py-2 text-right tabular-nums ${x.lowest ? 'font-semibold text-ink' : 'text-ink'}`}>{rs(x.first)}{x.lowest && <span class="block text-xs font-normal text-good">lowest</span>}</td>
         <td data-testid="elig-aim-interest" class={`py-2 pl-3 pr-2 text-right tabular-nums ${x.least ? 'font-semibold text-ink' : 'text-ink'}`}>{rs(x.interest)}{x.least && <span class="block text-xs font-normal text-good">least</span>}</td>
@@ -143,7 +143,8 @@ export function AskedPlansTable({ amount, plans, pick, matters, onMatters, h3 }:
     {pick.tiers ? <ol data-testid="elig-plan-tiers" class="mt-3 grid">{pick.tiers.map((t) => <li key={t.from} class="mt-2 text-sm">
       <span class="flex items-baseline justify-between gap-2"><span class="whitespace-nowrap text-ink-muted">Months {t.from} to {t.to}</span><b class="whitespace-nowrap font-semibold tabular-nums text-ink">{rs(t.emi)}</b></span>
       <Bar part={t.emi} whole={t.room} /><span class="mt-0.5 block text-right tabular-nums text-ink-muted">of {rs(t.room)}</span></li>)}</ol>
-      : <p class="mt-3 text-ink text-pretty">One EMI of {rs(pick.first)} for {span(pick.months)}.</p>}
+      : <p data-testid="elig-plan-line" class="mt-3 text-ink text-pretty">{planLine(pick)}.</p>}
+    {pick.atRetire !== undefined && <p class="mt-1 text-ink text-pretty">{rs(pick.atRetire)} repaid at retirement from the benefits.</p>}
     {pick.key !== 'emi' && <p class="mt-3 font-medium text-ink text-pretty">{vsEmiWords(pick.vsEmi, plans[0].months)}</p>}
   </section>;
 }

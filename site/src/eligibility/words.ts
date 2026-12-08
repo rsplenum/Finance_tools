@@ -1,5 +1,5 @@
 /** The eligibility's words (ELIG1): plain, for a borrower on a phone. Figures come only from the engine. */
-import { COMMUTATION, EXIT, FUTURE_HAIRCUT, FUTURE_RENT, OLD_PENSION, TAKE_HOME, TIERS, buildsOn, fyLabel, holdOf, lastFyEnd, loanRule, type CountedLine, type Grows, type ItrShare, type SalaryParts, type ProfitParts, type EligInput, type Eligibility, type Missing, type Way, type WayId, type WayRow } from '../../../engine/eligibility';
+import { COMMUTATION, EXIT, FUTURE_HAIRCUT, FUTURE_RENT, OLD_PENSION, TAKE_HOME, TIERS, buildsOn, fyLabel, holdOf, lastFyEnd, loanRule, type CountedLine, type AskedPlan, type Grows, type ItrShare, type SalaryParts, type ProfitParts, type EligInput, type Eligibility, type Missing, type Way, type WayId, type WayRow } from '../../../engine/eligibility';
 import { lakhCrore, rs } from '../../../engine/util';
 import { figureIn, inScale, scaleOf } from '../money';
 
@@ -112,7 +112,14 @@ export function span(n: number): string {
 }
 
 /** The loan asked's plans by name (EL-21), on the page and the paper alike. */
-export const PLAN_NAME: Record<'emi' | 'leastInterest' | 'firstLow', string> = { emi: 'One EMI', leastInterest: 'Tiers, repaid early', firstLow: 'Tiers, lowest first EMI' };
+export const PLAN_NAME: Record<AskedPlan['key'], string> = { ...WAY_NAME, leastInterest: 'Tiers, repaid early', firstLow: 'Tiers, lowest first EMI' };
+/** A plan with no tiers to list (ELIG15b), in a line: one EMI, a falling or rising one, a sum with the last or at the end. */
+export function planLine(x: AskedPlan): string {
+  if (x.key === 'bullet') return `Interest of ${rs(x.first)} a month for ${span(x.months)}, and ${rs(x.lump ?? 0)} repaid at the end`;
+  if (x.key === 'balloon') return `An EMI of ${rs(x.first)} for ${span(x.months)}, and ${rs(x.balloon ?? 0)} with the last`;
+  if (x.last !== undefined) return `${rs(x.first)} first and ${rs(x.last)} last, over ${span(x.months)}`;
+  return `One EMI of ${rs(x.first)} for ${span(x.months)}`;
+}
 /** ELIG15: a first EMI below the month's interest, said with how long the balance grows (the engine's months). */
 export function growsWords(g: Grows): string {
   return `The first EMI is below the month’s interest: the balance grows for ${span(g.months)}${g.from === 1 ? '' : `, from month ${g.from}`}, then falls`;

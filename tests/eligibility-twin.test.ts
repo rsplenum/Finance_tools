@@ -9,6 +9,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { checkedEligibility } from '../engine/eligibility-check';
+import { askedPlans, eligibility, type EligInput } from '../engine/eligibility';
 import { fixedToNumber, qToNumber, mixCases, rupees, sweepCases, twin, type TwinInput, type TwinResult } from './eligibility-twin';
 
 type Engine = ReturnType<typeof checkedEligibility>;
@@ -387,5 +388,29 @@ describe('ELIG2 twin: independence', () => {
     expect(from.length).toBeGreaterThan(0);
     expect(from.filter((p) => p.includes('engine/') && !/^\.\.\/engine\/data\/[\w-]+\.json$/.test(p))).toEqual([]);
     expect(from.filter((p) => !p.startsWith('../engine/data/'))).toEqual([]);
+  });
+});
+
+describe('ELIG15b: the loan asked repaid each way, over the sweep and the mixes', () => {
+  // Each case at three shares of its largest loan, a few hundred rupees off the thousand: every way that carries the loan
+  // asked is planned at that very sum, walked again by the check (closed, each month within its room, the payments worth the
+  // loan, the way's own rule), and the picks take the least interest and the lowest first EMI among every plan.
+  it('every plan holds, and the picks are the least and the lowest', () => {
+    let planned = 0;
+    for (const base of [...sweepCases(), ...mixCases()]) {
+      const e0 = eligibility(base as EligInput), main = e0.main ? e0.ways[e0.main] : undefined;
+      if (!main) continue;
+      for (const f of [0.3, 0.6, 0.95]) {
+        const i = { ...base, wanted: Math.round((main.largest * f) / 1000) * 1000 + 537 } as EligInput, e = checkedEligibility(i);
+        expect(e.check.notes).toEqual([]);
+        const p = askedPlans(e, 'interest'), q = askedPlans(e, 'first');
+        if (!p || !q) continue;
+        planned += Object.keys(e.wanted?.ways ?? {}).length;
+        expect(p.pick.interest).toBe(Math.min(...p.plans.map((x) => x.interest)));
+        expect(q.pick.first).toBe(Math.min(...q.plans.map((x) => x.first)));
+        for (const x of p.plans) expect(x.vsEmi).toBe(x.interest - e.wanted!.interest);
+      }
+    }
+    expect(planned).toBeGreaterThan(300);
   });
 });

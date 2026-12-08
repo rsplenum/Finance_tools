@@ -14,7 +14,7 @@
  * year it costs by discounting what is paid.
  */
 import { borrowerOf, taxSteps, STANDARD_DEDUCTION, type Borrower } from './tax';
-import { ROUND_TO, TAKE_HOME, TIERS, EXIT, FUTURE_RENT, COUNTED, SALARY, PROFIT, RBI_LTV, LRD_SHARE, NO_COST, OLD_PENSION, RETIRE_SHARE, COMMUTATION, PENSION_TAX, RENT_TAX, ITR, STREAMS, BULLET_WAYS as BULLET_WAYS_AGAIN, incomeRule, loanRule, purposeRule, type EligInput, type Eligibility, type WayId, type AtRate, type Grows, eligibility } from './eligibility';
+import { ROUND_TO, TAKE_HOME, TIERS, EXIT, FUTURE_RENT, COUNTED, SALARY, PROFIT, RBI_LTV, LRD_SHARE, NO_COST, OLD_PENSION, RETIRE_SHARE, COMMUTATION, PENSION_TAX, RENT_TAX, ITR, STREAMS, BULLET_WAYS as BULLET_WAYS_AGAIN, incomeRule, loanRule, purposeRule, type EligInput, type Eligibility, type Way, type WayId, type AtRate, type Grows, eligibility } from './eligibility';
 
 export interface EligCheck { ok: boolean; notes: string[] }
 
@@ -366,14 +366,18 @@ export function checkEligibility(i: EligInput, e: Eligibility = eligibility(i)):
   if (i.ratePct !== undefined) {
     const r = i.ratePct / 1200, step = i.stepPct, Bs = again(i).bullets;
     if (Bs.length && Object.keys(e.ways).some((id) => !BULLET_WAYS_AGAIN.includes(id as WayId))) notes.push('bullets: a way shown that does not take them');
-    for (const [id, w] of Object.entries(e.ways) as [WayId, NonNullable<Eligibility['ways'][WayId]>][]) {
+    // Each way walked again; `asked`: the loan wanted repaid that way (ELIG15b), held to its own sum, so what the room
+    // carries is not its measure (the way's own largest loan is checked so already).
+    const walkWay = (id: WayId, w: Way, asked = false) => {
       // This way's bullets: in a month up to its last EMI (in that month, with the last EMI), and those with the last EMI.
       const inWay = Bs.map((b) => ({ m: Math.min(b.m, w.months), B: b.B })).filter((b, j) => Bs[j].m <= w.months || Bs[j].m === Infinity);
       const endLump = inWay.filter((b) => b.m === w.months).reduce((x, b) => x + b.B, 0);
       if (e.cap && w.largest > e.cap.amount) notes.push(`${id}: ${w.largest} over the asset's limit ${e.cap.amount}`);
-      if (w.capped && !(w.carries !== undefined && w.carries > w.largest)) notes.push(`${id}: held to the limit, yet the income carries no more`);
-      if (w.capped && (!e.cap || w.worth !== e.cap.amount)) notes.push(`${id}: held to a limit not the asset's`);
-      if (!w.capped && w.worth !== w.roomWorth) notes.push(`${id}: worth and the room's worth differ though not held`);
+      if (!asked) {
+        if (w.capped && !(w.carries !== undefined && w.carries > w.largest)) notes.push(`${id}: held to the limit, yet the income carries no more`);
+        if (w.capped && (!e.cap || w.worth !== e.cap.amount)) notes.push(`${id}: held to a limit not the asset's`);
+        if (!w.capped && w.worth !== w.roomWorth) notes.push(`${id}: worth and the room's worth differ though not held`);
+      }
       const grow = (k: number) => (id === 'step' && k > M ? Math.pow(1 + (step as number) / 100, Math.floor((k - M - 1) / 12)) : 1);
       // The balance month by month: interest on the opening balance, paid or added in the holiday, then the instalment.
       // A small EMI rounded up to the rupee may close the loan a month early: never later than its tenure.
@@ -412,7 +416,7 @@ export function checkEligibility(i: EligInput, e: Eligibility = eligibility(i)):
       }
       if (w.rises !== rises) notes.push(`${id}: the balance rises from month ${w.rises}, walked again ${rises}`);
       if (!Bs.length && !sameGrows(w.grows, below)) notes.push(`${id}: the balance grows in months ${w.grows ? `${w.grows.from} to ${w.grows.to}` : 'none'}, walked again ${below.length ? `${below[0]} to ${below[below.length - 1]}` : 'none'}`);
-      if (id === 'retire') retireAgain(i, e, w, near, notes, inWay);
+      if (id === 'retire') retireAgain(i, e, w, near, notes, inWay, asked);
       if (id === 'balloon') near(w.balloon ?? NaN, Math.round((w.largest * (i.balloonPct as number)) / 100), 'the balloon', 0);
       if (id === 'bullet') {
         if (!(lastOpen <= (i.lump as number) + endLump + 1e-9)) notes.push('bullet: the loan over the sum at the end');
@@ -441,9 +445,10 @@ export function checkEligibility(i: EligInput, e: Eligibility = eligibility(i)):
       near(w.interest, interestAll, `${id}: the interest over the loan`, 1);
       near(w.interest, paidAll - w.largest, `${id}: the interest, all paid less the loan`, 2);
       near(pv, w.largest, `${id}: the payments' value today`, w.months);
-      if (w.lowered !== w.largest < Math.floor(w.worth / ROUND_TO) * ROUND_TO) notes.push(`${id}: lowered or not`);
+      if (!asked && w.lowered !== w.largest < Math.floor(w.worth / ROUND_TO) * ROUND_TO) notes.push(`${id}: lowered or not`);
+      if (asked) shapeAgain(i, id, w, M, notes);
       // Not short: what the room carries over the same months, at the way's own instalments' rooms.
-      if (id === 'emi' || id === 'tiered' || id === 'ends') {
+      else if (id === 'emi' || id === 'tiered' || id === 'ends') {
         // Held to the asset's limit, the way's figures are the room's scaled to the limit.
         // Interest paid in the holiday keeps the balance whole till possession; added, it grows: discount from the start.
         const paidHold = M > 0 && i.build?.interest === 'paid', v = (k: number) => Math.pow(1 + r, -(paidHold ? k - M : k));
@@ -483,6 +488,14 @@ export function checkEligibility(i: EligInput, e: Eligibility = eligibility(i)):
         if (carries - w.largest >= 2 * ROUND_TO) notes.push(`${id}: ${w.largest} shown, the room carries ${carries.toFixed(2)}`);
         if (w.largest > carries + 1) notes.push(`${id}: ${w.largest} shown, over the ${carries.toFixed(2)} the room carries`);
       }
+    };
+    for (const [id, w] of Object.entries(e.ways) as [WayId, Way][]) walkWay(id, w);
+    // The loan wanted each other way (ELIG15b): only a way shown that carries it, at that very sum, with no lump sum planned.
+    for (const [id, w] of Object.entries(e.wanted?.ways ?? {}) as [WayId, Way][]) {
+      const n = notes.length, own = e.ways[id], wn = e.wanted!;
+      if (!own || id === 'emi' || (id === 'tiered' && wn.aims) || Bs.length || wn.amount > own.largest || w.largest !== wn.amount || w.months !== own.months) notes.push(`${id}: offered where it cannot be`);
+      else walkWay(id, w, true);
+      notes.splice(n, notes.length - n, ...notes.slice(n).map((x) => `the loan wanted, ${x}`));
     }
   }
   if (e.split) {
@@ -562,6 +575,7 @@ export function checkEligibility(i: EligInput, e: Eligibility = eligibility(i)):
       const net = i.loan === 'pension' ? mid - pensionTaxYearAgain(i, mid * 12) / 12 : mid;
       if (net - keep >= need) hi = mid; else lo = mid;
     }
+    // Both round up past a hair (1e-6): the closed form and the halving may fall either side of a whole rupee by less.
     near(w.incomeNeeded, Math.ceil(hi - 1e-6), 'income needed', 0);
     const main = e.main ? e.ways[e.main] : undefined;
     if (w.fits !== Boolean(main && w.amount <= main.largest)) notes.push("the wanted loan's verdict");
@@ -593,8 +607,10 @@ export function checkEligibility(i: EligInput, e: Eligibility = eligibility(i)):
         });
         const run = walk(T, (k) => x.tiers.find((y) => k >= y.from && k <= y.to)?.emi ?? 0), lastEmi = x.tiers[x.tiers.length - 1].emi;
         near(x.interest, run.interest, `the loan wanted in tiers (${aim}): its interest`, 2);
-        // The last instalment takes what is left: at most its tier's EMI and a rupee, and never over its room.
-        if (run.last > lastEmi + 1 || run.last > x.tiers[x.tiers.length - 1].room || run.last < 0) notes.push(`the loan wanted in tiers (${aim}): the last instalment, ${Math.round(run.last)}`);
+        // The last instalment takes what is left: at most its tier's EMI and the rounding of that EMI to the rupee, a rupee a
+        // month grown at the rate over the tier (₹50 on 8.7 crore over 156 months), and never over its room.
+        const lastTier = x.tiers[x.tiers.length - 1], nT = lastTier.to - lastTier.from + 1, drift = nT * Math.pow(1 + r, nT);
+        if (run.last > lastEmi + Math.max(1, drift) || run.last > x.tiers[x.tiers.length - 1].room || run.last < 0) notes.push(`the loan wanted in tiers (${aim}): the last instalment, ${Math.round(run.last)}`);
         near(x.vsEmi, x.interest - w.interest, `the loan wanted in tiers (${aim}): against one EMI`, 0);
         near(x.first, x.tiers[0].emi, `the loan wanted in tiers (${aim}): the first EMI`, 0);
         if (!sameGrows(x.grows, run.below)) notes.push(`the loan wanted in tiers (${aim}): the months the balance grows`);
@@ -632,7 +648,7 @@ export function checkEligibility(i: EligInput, e: Eligibility = eligibility(i)):
 /** Part repaid at retirement, worked again: the month of retirement from the inputs, the share repaid then from the
  * balance walked by the rupee, within the benefits; and what the room carries by the closed form
  * Σ EMI₁ vᵏ (to retirement) + vᴿ × B, B = min(EMI₂ × Σ vʲ ÷ (1 − p), benefits ÷ p), EMI₁ and EMI₂ the least rooms either side. */
-function retireAgain(i: EligInput, e: Eligibility, w: NonNullable<Eligibility['ways']['retire']>, near: (a: number, b: number, what: string, tol?: number) => void, notes: string[], inWay: { m: number; B: number }[]) {
+function retireAgain(i: EligInput, e: Eligibility, w: NonNullable<Eligibility['ways']['retire']>, near: (a: number, b: number, what: string, tol?: number) => void, notes: string[], inWay: { m: number; B: number }[], asked = false) {
   const A = again(i), R = A.retire, M = e.hold, x = w.retire;
   if (R === undefined || !x) { notes.push('retire: a way with no retirement'); return; }
   near(x.month, R, 'retire: the month of retirement', 0);
@@ -660,6 +676,7 @@ function retireAgain(i: EligInput, e: Eligibility, w: NonNullable<Eligibility['w
   const roomsOf = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, j) => roomByYear(i, from + j).room);
   const e1 = Math.min(...roomsOf(M + 1, R)), e2 = Math.min(...roomsOf(R + 1, w.months));
   near(w.room ?? NaN, e1, 'retire: the least room to retirement', 0.01);
+  if (asked) return;
   let before = 0, after = 0;
   for (let k = M + 1; k <= R; k++) before += e1 * v(k);
   for (let j = 1; j <= w.months - R; j++) after += e2 / Math.pow(1 + r, j);
@@ -673,6 +690,40 @@ function retireAgain(i: EligInput, e: Eligibility, w: NonNullable<Eligibility['w
   if (w.capped) carries = w.worth;
   if (carries - w.largest >= 2 * ROUND_TO) notes.push(`retire: ${w.largest} shown, the room carries ${carries.toFixed(2)}`);
   if (w.largest > carries + 1) notes.push(`retire: ${w.largest} shown, over the ${carries.toFixed(2)} the room carries`);
+}
+
+/** The loan wanted repaid another way (ELIG15b): its schedule holds the way's own rule, read again from the rows. Equal
+ * principal repays the loan ÷ the instalments each month; step-up and step-down move the EMI by their share once a year,
+ * within a rupee of the rounding; a balloon is its share of the loan; interest only pays the interest till the end and the
+ * loan then; tiers and part repaid at retirement keep one EMI a tier (the last instalment takes what is left), each within
+ * its tier's least room. The walk has already closed the loan, fitted each month's room and valued the payments at the loan. */
+function shapeAgain(i: EligInput, id: WayId, w: Way, M: number, notes: string[]) {
+  const rows = w.schedule.rows.filter((row) => row.k > M), n = rows.length, last = rows[n - 1];
+  if (!n) { notes.push(`${id}: no instalments`); return; }
+  if (w.first !== rows[0].paid) notes.push(`${id}: the first EMI ${w.first}, the schedule's ${rows[0].paid}`);
+  if (id === 'principal') {
+    // The balance when the instalments start (the loan, and any interest added till then) shared alike.
+    const each = rows.reduce((x, row) => x + row.principal, 0) / n;
+    rows.slice(0, -1).forEach((row) => { if (Math.abs(row.principal - each) > 1) notes.push(`${id}: month ${row.k} repays ${row.principal}, not ${each.toFixed(2)}`); });
+  }
+  if (id === 'step' || id === 'down') {
+    const g = id === 'step' ? 1 + (i.stepPct as number) / 100 : 1 - (i.downPct as number) / 100;
+    rows.slice(0, -1).forEach((row, j) => {
+      if (!j) return;
+      const before = rows[j - 1].paid, want = j % 12 === 0 ? before * g : before;
+      if (Math.abs(row.paid - want) > 1 + (j % 12 === 0 ? g : 0)) notes.push(`${id}: month ${row.k} asks ${row.paid}, its rule ${want.toFixed(2)}`);
+    });
+  }
+  if (id === 'balloon' && w.balloon !== Math.round((w.largest * (i.balloonPct as number)) / 100)) notes.push(`${id}: the balloon ${w.balloon}`);
+  if (id === 'bullet' && Math.abs((w.lump ?? NaN) - w.largest) > 0) notes.push(`${id}: ${w.lump} repaid at the end, the loan ${w.largest}`);
+  if (id === 'tiered' || id === 'ends' || id === 'retire') {
+    w.tiers.forEach((t) => {
+      const own = rows.filter((row) => row.k >= t.from && row.k <= t.to && row !== last);
+      if (own.some((row) => row.paid !== own[0].paid)) notes.push(`${id}: the EMI moves within the tier from month ${t.from}`);
+      if (own.length && own[0].paid > Math.floor(t.room)) notes.push(`${id}: the tier from month ${t.from} asks ${own[0].paid}, over its room ${Math.floor(t.room)}`);
+      if (own.length && t.first !== own[0].paid) notes.push(`${id}: the tier from month ${t.from} shown at ${t.first}`);
+    });
+  }
 }
 
 /** What the room carries in a way with bullets (ELIG12), worked a second way over the way's own months: step-up and

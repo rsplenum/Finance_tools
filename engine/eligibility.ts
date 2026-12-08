@@ -579,7 +579,11 @@ export interface Eligibility {
     /** The loan wanted in the tiered way's tiers (UX-22.10, the schedule's presets UX-20.13), when it fits them and no lump
      * sum is planned: `firstLow` the first tier as low as the loan allows, `leastInterest` repaid as early as the room
      * allows; each tier's EMI at most its room (the schedule's `tierAim`). */
-    aims?: Partial<Record<TierAim, WantedTiers>> };
+    aims?: Partial<Record<TierAim, WantedTiers>>;
+    /** The loan wanted repaid each other way shown (ELIG15b, EL-19 point 6): that very sum, its schedule from the way's own
+     * rule, where the way carries it and no lump sum is planned; tiers held as the way's are, scaled to the sum. One EMI is
+     * above; the tiered way's when it has no aims. */
+    ways?: Partial<Record<WayId, Way>> };
   missing: Missing[];
   provisional: boolean;
   noRoom?: boolean;
@@ -1375,7 +1379,7 @@ function rawWays(L: Layout, r: number, interest: 'paid' | 'added' | undefined, f
 
 /** The way's schedule (REPAY1's engine), the loan rounded down to the thousand (held to `target`, the asset's limit,
  * when given) and lowered until every instalment, and any interest paid till possession, fits its month's room. */
-function fitWay(id: WayId, raw: Raw, L: Layout, ratePct: number, interest: 'paid' | 'added' | undefined, f: Facts, target?: number, ret?: RetireAt, bl?: Bullets): Way | undefined {
+function fitWay(id: WayId, raw: Raw, L: Layout, ratePct: number, interest: 'paid' | 'added' | undefined, f: Facts, target?: number, ret?: RetireAt, bl?: Bullets, exact = false): Way | undefined {
   const r = ratePct / 1200, hol = L.hold > 0 && interest === 'added' ? Math.pow(1 + r, -L.hold) : 1;
   const M = L.hold, T = raw.T;
   // Held to the limit, or to the interest paid till possession, a tier's EMI is scaled down as much as the loan.
@@ -1443,6 +1447,11 @@ function fitWay(id: WayId, raw: Raw, L: Layout, ratePct: number, interest: 'paid
         && (id !== 'retire' || ret?.benefits === undefined || (row.prepaid ?? 0) - ret.lump <= ret.benefits + 1e-9);
     }) && (id !== 'retire' || (p.prepay ?? []).length === new Set(mids.map((b) => b.m)).size + 1);
   };
+  // The loan asked in this way (ELIG15b, `exact`): that very sum, never lowered; undefined when a month cannot carry it.
+  if (exact && target !== undefined) {
+    const p = plan(target), s = repaymentSchedule(p);
+    return isSchedule(s) && fits(s, p) ? wayOf(id, target, s, p, L, raw, r, hol, false, target, ret, bl) : undefined;
+  }
   const top = Math.floor(Math.min(raw.L, target ?? Infinity) / ROUND_TO + 1e-9) * ROUND_TO;
   let amount = top, tries = 0;
   while (amount > 0) {
@@ -1830,7 +1839,7 @@ export function eligibility(input: EligInput): Eligibility {
       const need = emi + low.running;
       // A pension loan: the gross pension a month that would carry it, after its tax and the take-home (D-POL-55).
       const k = pensionLoan ? pensionKeep(i) : undefined;
-      const incomeNeeded = Math.ceil((lrd ? need / (leaseShare(i).pct / 100) : pl && k ? pensionFor(need, pl.taxPct, k.own ? k.keep : undefined) : incomeFor(need, ownKeep(i))) - 1e-9);
+      const incomeNeeded = Math.ceil((lrd ? need / (leaseShare(i).pct / 100) : pl && k ? pensionFor(need, pl.taxPct, k.own ? k.keep : undefined) : incomeFor(need, ownKeep(i))) - 1e-6);
       const against = pl ? pl.gross : low.income;
       out.wanted = { amount: i.wanted, fits: Boolean(main && i.wanted <= main.largest), emi, months: T, need, incomeNeeded, ...(bl ? { bullets: pvb * hol } : {}),
         more: Math.max(0, Math.ceil(incomeNeeded - against - 1e-9)), income: against, running: low.running,
@@ -1851,6 +1860,18 @@ export function eligibility(input: EligInput): Eligibility {
           aims[aim] = { tiers: x.tiers.map((t, j) => ({ from: t.from + M, to: t.to + M, emi: t.instalment, room: Math.floor(tw.tiers[j].room) })), interest: x.interest, first: x.first, vsEmi: x.interest - s.interest, ...(g ? { grows: g } : {}) };
         }
         if (aims.firstLow || aims.leastInterest) out.wanted.aims = aims;
+      }
+      // Every other way for the loan wanted (ELIG15b, EL-19 point 6: the ways judged on the interest in all and the first
+      // EMI on the loan asked), so that the three picks weigh them all. Not with bullets, as the aims.
+      if (!bl) {
+        const ways: Partial<Record<WayId, Way>> = {};
+        for (const id of WAYS) {
+          const x = raw[id], w0 = out.ways[id];
+          if (id === 'emi' || (id === 'tiered' && out.wanted.aims) || !x || !w0 || i.wanted > w0.largest) continue;
+          const w = fitWay(id, x, L, rate, interest, f, i.wanted, ret, undefined, true);
+          if (w) ways[id] = w;
+        }
+        if (Object.keys(ways).length) out.wanted.ways = ways;
       }
     }
   }
@@ -2068,9 +2089,12 @@ export const otherPeriod = (amount: number, per: 'month' | 'year') => (per === '
 /** What matters most to the borrower on the loan asked (EL-19, EL-21): the largest loan, the least interest in all, or the
  * lowest first EMI. A pick among plans the engine already worked out; it changes no figure. */
 export type Matters = 'loan' | 'interest' | 'first';
-/** One plan for the loan asked: one EMI, or the main tiers held for an aim. `least`, `lowest`, `most`: the least interest,
- * the lowest first EMI and the most interest among the plans (each only when the plans differ on it). */
-export interface AskedPlan { key: 'emi' | TierAim; first: number; interest: number; months: number; vsEmi: number; tiers?: WantedTiers['tiers']; grows?: Grows;
+/** One plan for the loan asked: one EMI, the main tiers held for an aim, or another way (ELIG15b). `least`, `lowest`,
+ * `most`: the least interest, the lowest first EMI and the most interest among the plans (each only when the plans differ
+ * on it). `last`: the last EMI where it differs from the first; `atRetire`, `balloon`, `lump`: a sum the way repays
+ * apart from the EMIs (at retirement from the benefits, with the last EMI, at the end). */
+export interface AskedPlan { key: WayId | TierAim; first: number; interest: number; months: number; vsEmi: number; tiers?: WantedTiers['tiers']; grows?: Grows;
+  last?: number; atRetire?: number; balloon?: number; lump?: number;
   least: boolean; lowest: boolean; most: boolean }
 /** The plans for the loan asked and the one the pick takes (Rahul, 08-12-2026: the answer follows what matters most; the
  * lowest first EMI is offered, said to cost the most interest). Undefined while no loan is asked or it does not fit. With
@@ -2083,6 +2107,16 @@ export function askedPlans(e: Eligibility, matters?: Matters): { plans: AskedPla
     const a = w.aims?.[key];
     if (!a || raw.some((p) => p.key !== 'emi' && p.first === a.first && p.interest === a.interest)) continue;
     raw.push({ key, first: a.first, interest: a.interest, months: a.tiers[a.tiers.length - 1].to, vsEmi: a.vsEmi, tiers: a.tiers, ...(a.grows ? { grows: a.grows } : {}) });
+  }
+  // Each other way (ELIG15b), in the ways' order: a level a tier for tiers and part repaid at retirement.
+  for (const id of WAYS) {
+    const x = w.ways?.[id];
+    if (!x || raw.some((p) => p.first === x.first && p.interest === x.interest)) continue;
+    const level = id === 'tiered' || id === 'ends' || id === 'retire';
+    raw.push({ key: id, first: x.first, interest: x.interest, months: x.months, vsEmi: x.interest - w.interest,
+      ...(level ? { tiers: x.tiers.map((t) => ({ from: t.from, to: t.to, emi: t.first, room: Math.floor(t.room) })) } : (id === 'principal' || id === 'step' || id === 'down') && x.last !== x.first ? { last: x.last } : {}),
+      ...(x.retire ? { atRetire: x.retire.prepaid } : {}), ...(x.balloon ? { balloon: x.balloon } : {}), ...(x.lump ? { lump: x.lump } : {}),
+      ...(x.grows ? { grows: x.grows } : {}) });
   }
   const lo = Math.min(...raw.map((p) => p.interest)), hi = Math.max(...raw.map((p) => p.interest)), f = Math.min(...raw.map((p) => p.first));
   const differ = hi > lo, firsts = raw.some((p) => p.first > f);
