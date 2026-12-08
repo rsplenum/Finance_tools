@@ -1059,7 +1059,7 @@ export function viableOf(s: ReportState): ViableView | undefined {
     push({ id: 'sales', head: 'Higher sales', move: `+${(sl.tenths / 10).toFixed(1)}%`, ...chips(sl),
       bars: { now: sl.now, to: sl.needed, nowText: rs(sl.now), toText: `₹${upRupees(sl.needed)}` },
       text: `Sales ${(sl.tenths / 10).toFixed(1)}% higher in every year: ₹${upRupees(sl.needed)} in ${sl.fy} instead of ₹${rupees(sl.now)}.${setByOf(sl)}`,
-      ...(u?.overFull ? { reach: { out: true, text: `Out of reach at this capacity: it needs ${upPct(top)}% of it. Only a higher price or a larger capacity can carry it.` } }
+      ...(u?.overFull ? { reach: { out: true, text: `Out of reach at this capacity: it needs ${upPct(top)}% of it. Only a higher price or a larger capacity can support it.` } }
         : u?.overMost ? { reach: { out: false, text: `Above the ${LEVELS.capacity.mostUsePct}% use of the capacity a plan takes at most: give the reason it can.` } } : {}),
       note: [
         sl.price && u ? `That is a price of ₹${(Math.ceil(sl.price.needed * 100 - 1e-6) / 100).toFixed(2)} ${soldBy(s.products[0]?.unit).per} (now ₹${sl.price.now}) at the same use, or the use of the capacity at ${distinct.map((x) => `${upPct(x)}%`).join(', then ')} at the same price.`
@@ -1200,7 +1200,7 @@ export function workView(s: ReportState): WorkView | undefined {
     years: dl === undefined ? [] : w.years.filter((y) => y.dscr !== undefined).map((y) => ({ fy: y.fy, months: y.months, dscr: ratioText(y.dscr as number, dl), meets: (y.dscr as number) >= dl - 1e-9 })),
     dscrLevel: dl === undefined ? '' : dl.toFixed(2), ...(w.cash ? { cash: runsOut(w.cash, upRupees) } : {}), amount: rs(x.loan.amount),
     keep: cards(w.keep), keepNot: notOf(false), change: cards(w.change), changeNot: notOf(true),
-    ...(uc ? { useCannot: `More use of the capacity cannot carry it alone: even ${most}% in every year leaves ${listed(label(uc.still).map(inSentence))} short${uc.needed ? `; at the same price it would need ${usesOf(uc.needed.map((n) => Math.ceil(n * 10 - 1e-6) / 10))}` : ''}.` } : {}),
+    ...(uc ? { useCannot: `More use of the capacity cannot support it alone: even ${most}% in every year leaves ${listed(label(uc.still).map(inSentence))} short${uc.needed ? `; at the same price it would need ${usesOf(uc.needed.map((n) => Math.ceil(n * 10 - 1e-6) / 10))}` : ''}.` } : {}),
     ...(w.change.length ? {} : { changeNone: 'No change to the loan alone makes it work. Combine one with a way above.' }),
   };
 }
@@ -1541,7 +1541,7 @@ export function carryView(s: ReportState): CarryView | undefined {
     const capped = c.limitedBy.check === 'cost' && c.carries > 0;
     const line = capped ? `The most this project can borrow is ${rs(c.carries)}. You asked ${rs(c.asked)}.`
       : c.carries > 0 ? `The largest loan your business can repay is ${rs(c.carries)}. You asked ${rs(c.asked)}.`
-      : `Your business cannot carry a term loan on these figures yet. You asked ${rs(c.asked)}.`;
+      : `Your business cannot support a term loan on these figures yet. You asked ${rs(c.asked)}.`;
     // Rahul's review of the check (16-11-2026, point 6): "Carries the … asked" read as jargon.
     const bar = c.carries <= 0 ? `Cannot repay a term loan yet` : c.gap > 0 ? (capped ? `Can borrow ${rs(c.carries)} of the ${rs(c.asked)} asked` : `Can repay ${rs(c.carries)} of the ${rs(c.asked)} loan`) : `Can repay the full ${rs(c.asked)} loan`;
     // RC-3: the year's figures are the ones at the loan carried; the tables' are at the loan asked, so say which.
@@ -1593,13 +1593,13 @@ export function carryView(s: ReportState): CarryView | undefined {
     const ORDER: CloserId[] = ['term', 'use', 'price', 'own', 'holiday'];
     const closers = [...c.closers].sort((a, b) => +b.closes - +a.closes || ORDER.indexOf(a.id) - ORDER.indexOf(b.id)).map((k): CarryCloser => {
       const change = k.closes ? changeOfCloser(k) : undefined;
-      const reach = k.closes ? (k.id === 'own' ? `A smaller loan, the ${rs(c.gap)} short from you` : `Carries the ${rs(c.asked)} asked`)
+      const reach = k.closes ? (k.id === 'own' ? `A smaller loan, the ${rs(c.gap)} short from you` : `Supports the ${rs(c.asked)} asked`)
         : k.id === 'own' ? (k.reaches > 0 ? `Cuts the loan by more than ${SOLVE.loanCutMostPct}%, or past the most you can bring` : 'Even the smallest loan misses')
-        : k.reaches > 0 ? `Carries ${rs(k.reaches)} at most: not enough alone` : 'Carries no loan alone';
+        : k.reaches > 0 ? `Supports ${rs(k.reaches)} at most: not enough alone` : 'Supports no loan alone';
       return { id: k.id, text: textOf(k), reach, closes: k.closes, ...(change && holds(change) ? { change } : {}) };
     });
-    const after = c.verdict === 'notAsItStands' ? `No change here, alone or with others, carries the loan asked as it stands. ${CLOSER_LABEL[c.nearest ?? 'own']} comes nearest.`
-      : c.verdict === 'closable' && !c.closers.some((k) => k.closes) ? 'No one change alone carries the loan asked; Fix it for me, below, puts them together.' : undefined;
+    const after = c.verdict === 'notAsItStands' ? `No change here, alone or with others, supports the loan asked as it stands. ${CLOSER_LABEL[c.nearest ?? 'own']} comes nearest.`
+      : c.verdict === 'closable' && !c.closers.some((k) => k.closes) ? 'No one change alone supports the loan asked; Fix it for me, below, puts them together.' : undefined;
     const top = Math.max(c.asked, c.carries);
     // RC-3: the largest loan repaid may still leave other benchmark ratios short; the smaller loan that meets every one, at
     // the repayment as typed, is said under the headline (engine/fix.ts, the same figure as Make it work's "Borrow less").
@@ -1609,7 +1609,7 @@ export function carryView(s: ReportState): CarryView | undefined {
       ...(after ? { after } : {}),
       ...(c.keepReady !== undefined ? { keepReady: `Cash runs short before the sales come in, whatever the loan: keep ₹${upRupees(c.keepReady)} more of your own ready.` } : {}),
       ...(c.addInterest ? { addInterest: { text: `Add the holiday’s interest to the loan: ${rs(c.addInterest.less)} less of your own money in all`,
-        reach: `${c.addInterest.keepReady === undefined ? 'Cash stays at nil or above' : `Still ₹${upRupees(c.addInterest.keepReady)} short`}; the business then carries ${rs(c.addInterest.carries)}` } } : {}) };
+        reach: `${c.addInterest.keepReady === undefined ? 'Cash stays at nil or above' : `Still ₹${upRupees(c.addInterest.keepReady)} short`}; the business then supports ${rs(c.addInterest.carries)}` } } : {}) };
   };
   carried = { on, v: view() };
   return carried.v;

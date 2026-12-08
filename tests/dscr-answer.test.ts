@@ -22,7 +22,7 @@ function gap(c: Case, fy: string): number {
 describe('the example carries: ₹12 lakh at 12% over 5 years on ₹6 lakh a year', () => {
   const { p, s } = tell(example);
   it('says yes, the most it carries beside what was asked', () => {
-    expect(s.can).toEqual({ q: 'Can my business carry this loan?', word: 'Yes.', a: 'Your business can carry up to about ₹13.69 lakh, more than the ₹12 lakh you asked for.' });
+    expect(s.can).toEqual({ q: 'Can my business support this loan?', word: 'Yes.', a: 'Your business can support up to about ₹13.69 lakh, more than the ₹12 lakh you asked for.' });
   });
   it('why: the lowest year’s cash above the benchmark, the engine’s figure and this file’s the same', () => {
     expect(gap(example, '2027-28')).toBe(71873); // 4,72,273 − 1.25 × 3,20,320
@@ -55,7 +55,7 @@ describe('the example carries: ₹12 lakh at 12% over 5 years on ₹6 lakh a yea
     for (const t of testsOf(p).filter((x) => !x.id.endsWith('-without'))) expect(t.ok).toBe(p.verdict!.rows!.find((x) => x.id === t.id)!.ok);
   });
   it('room is said of the lowest year, and the average has its own benchmark; nothing to fix', () => {
-    expect(s.room).toEqual({ q: 'How much room is there?', a: 'The lowest year, 2027-28, holds the benchmark until profit is ₹1,04,467 lower (16.6%), or interest 11.45 points higher. The average over the loan has its own benchmark.',
+    expect(s.room).toEqual({ q: 'How much room is there?', a: 'The lowest year, 2027-28, still meets the benchmark until profit is ₹1,04,467 lower (16.6%), or interest 11.45 points higher. The average over the loan has its own benchmark.',
       // Demo B's tile says the same figures, set large: the share and the rupees agree with the sentence above.
       tile: { big: '16.6%', line: 'Profit can fall this far, ₹1,04,467, before 2027-28 misses the benchmark; or interest can rise 11.45 points.' } });
     expect(s.fix).toBeUndefined();
@@ -67,7 +67,7 @@ describe('it falls short: ₹4,50,000 a year, no growth; ₹12 lakh at 12% over 
   const short: Case = { s: door('60'), mine: [] }, { p, s } = tell(short);
   it('says not as asked, why not in rupees, and the plans by their count', () => {
     expect(s.can.word).toBe('Not as asked.');
-    expect(s.can.a).toBe('Your business can carry about ₹9.11 lakh of the ₹12 lakh you asked for.');
+    expect(s.can.a).toBe('Your business can support about ₹9.11 lakh of the ₹12 lakh you asked for.');
     expect(gap(short, '2030-31')).toBe(-79164); // 3,21,236 − 1.25 × 3,20,320
     expect(s.why!.a).toBe('In the lowest year, 2030-31, the cash is ₹79,164 short of the lender’s benchmark.');
     expect(s.why!.q).toBe('Why not?');
@@ -88,7 +88,7 @@ describe('it falls short: ₹4,50,000 a year, no growth; ₹12 lakh at 12% over 
 describe('the edges', () => {
   it('a loss: no, and the profit it would take is said of the lowest year alone', () => {
     const { s, p } = tell({ s: writeFact(example.s, 'profit', '-1 L'), mine: ['profit'] });
-    expect(s.can).toMatchObject({ word: 'No.', a: 'As it stands, it cannot carry this loan.' });
+    expect(s.can).toMatchObject({ word: 'No.', a: 'As it stands, it cannot support this loan.' });
     // Why says the shortfall, never the first sentence again: the cash less 1.25 times the dues, worked here from the statement's lines.
     const loss: Case = { s: writeFact(example.s, 'profit', '-1 L'), mine: ['profit'] };
     expect(gap(loss, '2026-27')).toBe(-266833);

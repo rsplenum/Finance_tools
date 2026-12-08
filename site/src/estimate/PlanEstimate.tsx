@@ -469,12 +469,12 @@ export function Stages({ v }: { v: PlanView }) {
               <span class="shrink-0 tabular-nums @min-[40rem]:hidden">₹{x.amount}</span></p>
             <div class="@min-[40rem]:col-start-2 @min-[40rem]:row-span-2 @min-[40rem]:row-start-1 @min-[40rem]:self-center">
               <p class={`hidden items-baseline justify-between gap-3 text-sm tabular-nums @min-[40rem]:flex ${INK}`}><span>₹<span data-cell>{x.amount}</span></span>
-                <span class={MUTED}><span data-cell>{x.share}</span> · <span data-cell>{x.upTo}</span> by its end</span></p>
+                <span class={MUTED}><span data-cell>{x.share}</span>, <span data-cell>{x.upTo}</span> by its end</span></p>
               <span aria-hidden="true" class="relative mt-1 block h-2 overflow-hidden rounded-full bg-line/60">
                 <span class="absolute inset-y-0 left-0 bg-ink/20" style={{ width: `${(from * 100).toFixed(2)}%` }} />
                 <span class="absolute inset-y-0 bg-ink" style={{ left: `${(from * 100).toFixed(2)}%`, width: `${(x.part * 100).toFixed(2)}%` }} />
               </span>
-              <p class={`mt-1 text-xs tabular-nums @min-[40rem]:hidden ${MUTED}`}>{x.share} of the total · {x.upTo} by its end</p>
+              <p class={`mt-1 text-xs tabular-nums @min-[40rem]:hidden ${MUTED}`}>{x.share} of the total, {x.upTo} by its end</p>
             </div>
             <p class={`text-sm ${MUTED}`}>{x.what}</p>
           </li>;
@@ -527,7 +527,7 @@ export function Rooms({ s, v, update }: { s: PlanState; v: PlanView; update: Upd
         {v.rooms.map((r) => <li key={r.id} data-testid={`pl-room-${r.id}`} class="py-3">
           <div class="flex flex-wrap items-baseline justify-between gap-x-3">
             <h3 class={`font-medium ${INK}`}>{r.name}</h3>
-            <p data-testid={`pl-room-size-${r.id}`} class={`text-sm tabular-nums ${MUTED}`}>{r.size} · {r.area}{r.typed ? ' · your size' : ''}{r.level ? ` · ${LEVEL_NAMES[r.level - 1]}` : ''}</p>
+            <p data-testid={`pl-room-size-${r.id}`} class={`text-sm tabular-nums ${MUTED}`}>{r.size}, {r.area}{r.typed ? ', your size' : ''}{r.level ? `, ${LEVEL_NAMES[r.level - 1]}` : ''}</p>
           </div>
           {r.word && <fieldset data-testid={`pl-room-words-${r.id}`} class="mt-2 min-w-0">
             <legend class="sr-only">{r.name}, size{r.typed ? ': your size for now' : ''}</legend>

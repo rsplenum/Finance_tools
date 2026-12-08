@@ -2097,7 +2097,7 @@ for (const scheme of touched('/estimate/') ? ['light', 'dark'] : []) {
   await expectFigures(page, v, 'pl-share-living', '… 30% …', 'the bar after the word');
   await page.focus('field=Kitchen, size > Medium');
   await page.keyboard.press('ArrowRight');
-  await expectText(page, v, 'pl-what-changed', /^Kitchen to Above medium: the other rooms [\d.]+% smaller · /, 'a word moved by the arrow keys');
+  await expectText(page, v, 'pl-what-changed', /^Kitchen to Above medium: the other rooms [\d.]+% smaller, /, 'a word moved by the arrow keys');
   if (!(await page.isChecked('field=Kitchen, size > Above medium'))) v('the arrow key did not check Above medium');
   // A size typed and a level of its own sit behind one line under each room's buttons, closed until one is set.
   if (await page.getByTestId('pl-room-more-living').evaluate((d) => d.open)) v('a room\'s own size and level are open with nothing set');
@@ -2117,14 +2117,14 @@ for (const scheme of touched('/estimate/') ? ['light', 'dark'] : []) {
   // A word on a room of one's own size puts the size aside: the planned size at that word, the others sharing what is left.
   await page.locator('label[for="fld-roomword-living-medium"]').click();
   await expectFigures(page, v, 'pl-what-changed', '… 3.3% …', 'a word in place of a typed size');
-  await expectText(page, v, 'pl-room-size-living', /· 2\d\d sq ft$/, 'the living room planned again');
+  await expectText(page, v, 'pl-room-size-living', /, 2\d\d sq ft$/, 'the living room planned again');
   // R2: rooms by buttons. A bathroom attached to the second bedroom, one added and taken out again (the other rooms
   // sharing what is left), the balcony taken out and put back, a bedroom added and taken out: back to the plan's 2 BHK.
   await page.locator('label[for="fld-attached-bedroom-2"]').click();
   await expectFigures(page, v, 'pl-what-changed', '… 2 … 2 …', 'a bathroom attached to a bedroom');
   await expectFigures(page, v, page.getByTestId('pl-room-bath-2').locator('h3'), '2 2', 'the bathroom named for its bedroom');
   await page.getByTestId('pl-room-add-bath').click();
-  await expectText(page, v, 'pl-what-changed', /^A bathroom added: the other rooms [\d.]+% smaller · ₹[\d,]+ (more|less)/, 'a bathroom added, the others sharing what is left');
+  await expectText(page, v, 'pl-what-changed', /^A bathroom added: the other rooms [\d.]+% smaller, ₹[\d,]+ (more|less)/, 'a bathroom added, the others sharing what is left');
   await page.getByTestId('pl-room-out-bath-3').click();
   await expectFigures(page, v, 'pl-what-changed', '… 3 …', 'a bathroom taken out');
   await page.locator('label[for="fld-attached-bedroom-2"]').click();

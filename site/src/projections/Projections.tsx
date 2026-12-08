@@ -196,7 +196,7 @@ export function ProjectionsPage() {
         <a href="/cma/" data-testid="proj-make-cma" class={`${LINK} mt-2`} onClick={() => { keepDraft('cma', cmaFrom(s, p.p)); keepDraft('cma-way', 'type'); }}>{P.toCma}</a>
       </section>}
     </div>
-    <AnswerBar to="result" testid="proj-answer-bar" text={v ? `${P.limitLabel(v.limit.fy)}: ${v.limit.text} · ${v.verdict}` : statusText(p)} />
+    <AnswerBar to="result" testid="proj-answer-bar" text={v ? `${P.limitLabel(v.limit.fy)}: ${v.limit.text}. ${v.verdict}` : statusText(p)} />
   </div>;
 }
 

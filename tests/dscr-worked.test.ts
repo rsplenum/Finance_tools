@@ -67,7 +67,7 @@ describe('the example (a firm: ₹6 lakh a year, growing 5%; ₹12 lakh at 12% o
     // The answer drawn (Rahul's fifth review, point 2): the one figure large, the amount asked beside it.
     expect(r.hero).toMatchObject({ figure: '₹13.69 lakh' });
     expect({ ...r, hero: undefined }).toEqual({
-      hero: undefined, state: 'carries', text: 'Your business can carry up to about ₹13.69 lakh, more than the ₹12 lakh asked.',
+      hero: undefined, state: 'carries', text: 'Your business can support up to about ₹13.69 lakh, more than the ₹12 lakh asked.',
       banker: 'Banks call this the DSCR: 1.83 on average, 1.47 in the lowest year. Lenders often ask for 1.50 and 1.25.',
     });
   });
@@ -98,7 +98,7 @@ describe('a figure from the first fact (rule 14, D-UX-358)', () => {
     const one: Case = { s: writeFact(c.s, 'profit', '5 L'), mine: ['profit'] };
     expect(factText(one.s, 'profit')).toBe('5,00,000');
     const r = readingOf(one, previewOf(one.s));
-    expect(r.text.startsWith('Your business can carry')).toBe(true);
+    expect(r.text.startsWith('Your business can support')).toBe(true);
     expect(markOf(one)).toBe('Still needed: who borrows, the audited year, the growth, working-capital interest, depreciation, loans running, the loan, the rate, the years and how it is repaid.');
     expect(nextOf(one, r, 0)).toEqual({ kind: 'continue', label: 'Next: who borrows' });
     expect(factsOf(one).find((x) => x.id === 'profit')!.spoken).toBe('Profit before interest, depreciation and tax, latest audited year: ₹5 lakh, yours');
@@ -117,7 +117,7 @@ describe('when it falls short: the home page’s case S (₹4,50,000 a year, no 
     const r = readingOf(s, ps);
     expect(r.state).toBe('short');
     // The average without 2031-32, the last part year, binds: ₹9,11,229 (tests/dscr-plan.test.ts, worked by hand).
-    expect(r.text).toBe('Your business can carry about ₹9.11 lakh of the ₹12 lakh asked.');
+    expect(r.text).toBe('Your business can support about ₹9.11 lakh of the ₹12 lakh asked.');
   });
   it('whole options that work, as was → becomes; one applied meets, and its facts become the borrower’s', () => {
     const o = optionsFor(s.s, ps);
@@ -143,7 +143,7 @@ describe('odd input is said back and never taken', () => {
     ['amount', '9'.repeat(20), 'That is more than this page takes. Check the figure.'], ['profit', 'lots', 'Not understood. Type 6 L, 1.2 Cr or 6,00,000.'],
     ['rate', '0', 'Type a number from 0.01 to 40.'], ['years', '', 'Type a figure to go on.'], ['emis', '', undefined], ['growth', '-3', undefined],
   ] as const)('%s "%s"', (id, t, want) => expect(factProblem(id, t)).toBe(want));
-  it('a loss: as it stands it cannot carry the loan', () => {
+  it('a loss: as it stands it cannot support the loan', () => {
     const loss: Case = { s: writeFact(c.s, 'profit', '-1 L'), mine: ['profit'] };
     expect(readingOf(loss, previewOf(loss.s)).state).toBe('cannot');
   });

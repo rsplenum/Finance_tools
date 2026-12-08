@@ -1206,7 +1206,7 @@ function pastInto(p: Preview, s: State, def: Definition, t: Target, projected: s
   const rc = ahead && latest ? reconcileRunning({ fy: latest.fy, interestTL: latest.interestTL ?? 0, principalTL: latest.principalTL ?? 0 }, ahead) : undefined;
   if (rc) v.reconcile = rc.reading === 'none'
     ? `Your books for FY ${rc.fy} show ${rs(rc.books)} paid on term loans (interest ${rs(rc.booksInterest)}, principal ${rs(rc.booksPrincipal)}). No running loan is entered, so the years ahead count none of it. If any of those loans still run, add them as loans you are already repaying.`
-    : `Running loans, counted once: FY ${rc.fy} holds them as your books show them, ${rs(rc.books)}; from FY ${rc.aheadFy} they are counted from the terms you entered, ${rs(rc.ahead)} that year. The pro forma adds only the new loan.`;
+    : `Running loans, counted once: FY ${rc.fy} counts them as your books show them, ${rs(rc.books)}; from FY ${rc.aheadFy} they are counted from the terms you entered, ${rs(rc.ahead)} that year. The pro forma adds only the new loan.`;
   const head = `From the books, ${span(years)}`, tail = projected.length ? `The other figures are for the projected years, ${span(projected)}.` : '';
   if (st.average !== undefined && st.minimum) {
     v.average = ratioText(st.average, t.average);

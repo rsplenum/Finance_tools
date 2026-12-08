@@ -225,17 +225,17 @@ export const N = {
   paperLink: 'The report',
   reading: {
     yours: 'Your business',
-    carries: (who: string, asked: string) => `${who} can carry the ${asked} asked.`,
-    carriesMore: (who: string, most: string, asked: string) => `${who} can carry up to ${most}, more than the ${asked} asked.`,
-    short: (who: string, most: string, asked: string) => `${who} can carry ${most} of the ${asked} asked.`,
-    cannot: (who: string) => `As it stands, ${who.replace(/^The /, 'the ').replace(/^Your /, 'your ')} cannot carry this loan.`,
+    carries: (who: string, asked: string) => `${who} can support the ${asked} asked.`,
+    carriesMore: (who: string, most: string, asked: string) => `${who} can support up to ${most}, more than the ${asked} asked.`,
+    short: (who: string, most: string, asked: string) => `${who} can support ${most} of the ${asked} asked.`,
+    cannot: (who: string) => `As it stands, ${who.replace(/^The /, 'the ').replace(/^Your /, 'your ')} cannot support this loan.`,
     banker: (avg: string, low: string, fy: string, target?: [string, string]) =>
       `Banks call this the DSCR: ${avg} on average, ${low} in the lowest year${fy ? `, ${fy}, below the benchmark` : ''}.${target ? ` Lenders often ask for ${target[0]} and ${target[1]}.` : ''}`,
     wait: (needs: string) => `Still needed: ${needs}.`,
   },
   /** The answer drawn (point 2): who, then these words, then the one figure large, then the words under it. */
   hero: {
-    upTo: 'can carry up to', carries: 'can carry the', asked: 'asked', only: 'can carry',
+    upTo: 'can support up to', carries: 'can support the', asked: 'asked', only: 'can support',
     more: (asked: string) => `More than the ${asked} you asked for.`, of: (asked: string) => `Of the ${asked} you asked for.`,
     askedMark: 'Asked', room: 'Room to spare', beyond: 'Beyond reach', change: 'Change',
   },
@@ -249,7 +249,7 @@ export const N = {
   /** Answers kept from a last visit, on the start (point 1). */
   resume: {
     title: 'Where you left off', loan: (amount: string) => `a loan of ${amount}`, some: 'Your answers so far',
-    carries: 'Carries', count: (n: number, of: number) => `${n} of ${of} questions answered`,
+    carries: 'Supports', count: (n: number, of: number) => `${n} of ${of} questions answered`,
     go: 'Carry on', see: 'See the answer', fresh: 'Start fresh',
   },
   who: { proprietor: 'A proprietor', firm: 'A firm', company: 'A company', none: 'A business' },
@@ -271,7 +271,7 @@ export const N = {
   },
   hint: {
     fy: 'The year of your latest audited accounts. The years ahead count from it.',
-    sizing: 'The largest loan the last three audited years carry, with this loan’s EMI in them.',
+    sizing: 'The largest loan the last three audited years support, with this loan’s EMI in them.',
     profit: 'From your latest audited accounts. Type 6 L or 6,00,000.',
     amount: 'The loan you want. Type 12 L or 12,00,000.',
     years: 'How long to repay, in years: 5, or 7.5.',
@@ -350,7 +350,7 @@ export const N = {
     room: 'Room to spare',
     less: 'Or borrow less',
     repay: 'How soon it can be repaid',
-    most: (limit?: string) => `The most your figures carry${limit ? `, set by ${limit}` : ''}:`,
+    most: (limit?: string) => `The most your figures support${limit ? `, set by ${limit}` : ''}:`,
     fewest: (n: number, per: number, tenure?: number) => `The shortest repayment that works: ${n} ${per === 4 ? 'quarterly' : 'monthly'} instalment${n === 1 ? '' : 's'}${tenure !== undefined && (per === 4 || tenure !== n) ? `, ${tenure} months in all` : ''}.`,
     key: { fewest: 'Needed', spare: 'To spare in your term', yours: 'Your term', more: 'Needed beyond your term' },
     row: (i: number) => `Year ${i}`,
@@ -500,7 +500,7 @@ export const N = {
     lines: { pbt: 'Profit before tax', tax: 'Tax', depreciation: 'Depreciation', interestTL: 'Interest on term loans', interestOther: 'Interest on working capital', principalTL: 'Term-loan principal repaid' },
     security: 'The security', value: 'Value of the property or asset offered', ltv: 'Loan as a % of its value (LTV)',
     ways: {
-      ahead: 'On the years ahead', aheadLine: 'The usual test: the projection carries the loan.',
+      ahead: 'On the years ahead', aheadLine: 'The usual test: the projection supports the loan.',
       books: 'Also on the last three audited years', booksLine: 'This loan’s EMI in each year, within the security. The lowest sets the loan.',
     },
     deck: 'The three audited years',
@@ -510,10 +510,10 @@ export const N = {
     base: (fy: string) => `FY ${fy}, worked out from these`, pbdit: 'Before interest, depreciation and tax', wc: 'Working-capital interest',
     need: { on: 'Pick Yes or No.', line: 'Type the figure, 0 if none.', value: 'Type the value of the security.', ltv: 'Type the LTV, like 75.' },
     /** The result, in the report. */
-    title: 'The largest loan on the audited years', books: 'What the books carry', security$: 'What the security allows', asked: 'What you apply for',
+    title: 'The largest loan on the audited years', books: 'What the books support', security$: 'What the security allows', asked: 'What you apply for',
     lowest: 'The lowest', keeps: (min: string, years: string) => `Keeps each of ${years} at a DSCR of ${min} or more, with this loan’s EMI in it.`,
     onLtv: (ltv: string) => `The security allows ${ltv} of its value.`,
-    none: (fy: string, min: string) => `The books carry no new loan: in ${fy} the cash does not cover the debt service already there at a DSCR of ${min}.`,
+    none: (fy: string, min: string) => `The books support no new loan: in ${fy} the cash does not cover the debt service already there at a DSCR of ${min}.`,
     source: 'The method, as lenders publish it: each lender sets its own minimum and number of years. Not yet checked against a named lender.',
   },
   /** The years ahead (REV7): this year's estimate, or the growth over the latest audited year. */
@@ -681,12 +681,12 @@ export const EXAMPLE = {
  */
 export const STORY = {
   can: {
-    q: 'Can my business carry this loan?',
+    q: 'Can my business support this loan?',
     word: { carries: 'Yes.', short: 'Not as asked.', cannot: 'No.', wait: 'Not yet.' },
-    carries: (who: string, asked: string) => `${who} can carry the ${asked} you asked for.`,
+    carries: (who: string, asked: string) => `${who} can support the ${asked} you asked for.`,
     // The reading's own parts, as one sentence: who, what it can carry, the figure, and how that sits with what was asked.
     said: (who: string, lead: string, figure: string, tail?: string) => `${who} ${lead} ${figure}${tail ? `${/^of /i.test(tail) ? '' : ','} ${tail.charAt(0).toLowerCase()}${tail.slice(1).replace(/\.$/, '')}` : ''}.`,
-    cannot: 'As it stands, it cannot carry this loan.',
+    cannot: 'As it stands, it cannot support this loan.',
     /** No benchmark is set (Professional mode): the ratios stand, the verdict waits for one. */
     open: 'There is no benchmark to hold it against yet.',
   },
@@ -730,8 +730,8 @@ export const STORY = {
   room: {
     q: 'How much room is there?',
     holds: (fy: string, by: string, pct: string | undefined, points: string | undefined) =>
-      `The lowest year, ${fy}, holds the benchmark until profit is ${by} lower${pct ? ` (${pct})` : ''}${points ? `, or interest ${points} higher` : ''}.`,
-    beyond: (fy: string, points: string) => `The lowest year, ${fy}, holds the benchmark even with interest ${points} higher.`,
+      `The lowest year, ${fy}, still meets the benchmark until profit is ${by} lower${pct ? ` (${pct})` : ''}${points ? `, or interest ${points} higher` : ''}.`,
+    beyond: (fy: string, points: string) => `The lowest year, ${fy}, still meets the benchmark even with interest ${points} higher.`,
     average: 'The average over the loan has its own benchmark.',
     // The room as one figure set large (Demo B): how far profit can fall before the lowest year misses the benchmark.
     tile: (fy: string, by: string, points?: string) => `Profit can fall this far, ${by}, before ${fy} misses the benchmark${points ? `; or interest can rise ${points}` : ''}.`,

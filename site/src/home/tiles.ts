@@ -101,7 +101,7 @@ export function tiles(): Tile[] {
   const s = answerOf(SAMPLE_SCHEDULE_CASE);
   if ('needs' in s || !s.view) return fail('schedule');
 
-  const eligFig = amount(way.largest, 'The largest home loan two incomes carry, in the sample');
+  const eligFig = amount(way.largest, 'The largest home loan two incomes support, in the sample');
   const schedFig = /^(₹[\d,]+)$/.exec(s.hero.figure);
   if (!schedFig) return fail('schedule');
 
@@ -139,10 +139,10 @@ export function tiles(): Tile[] {
       asks: 'Last year’s books and one growth rate.',
       gives: 'Three years ahead from one year’s books and one growth rate, the ratios against their benchmarks: a quick renewal, as PDF, Excel or Word.',
       forWhom: 'For a business renewing its cash credit, and its CA.', go: 'Open projections',
-      fig: amount(p.view.limit.n, `The limit one year’s books carry to ${p.view.limit.fy}, in the sample`, 1),
+      fig: amount(p.view.limit.n, `The limit one year’s books support to ${p.view.limit.fy}, in the sample`, 1),
       film: { id: 'projections', years: py.map((y) => y.fy), sales: py.map((y) => y.books.sales), past: 1 } },
     { ...card('eligibility'),
-      what: 'The largest loan your income carries, from every kind of income.',
+      what: 'The largest loan your income supports, from every kind of income.',
       asks: 'Each applicant’s income by kind, the EMIs they already pay, and the loan’s rate and term.',
       gives: 'Every income counted as a lender counts it, for up to four applicants, and the largest loan four ways, as PDF, Excel or Word.',
       forWhom: 'For anyone about to ask for a loan, alone or with up to three co-applicants: salary, business, rent, pension or farm income.', go: 'Open loan eligibility',

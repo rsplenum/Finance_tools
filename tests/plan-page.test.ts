@@ -492,10 +492,10 @@ describe('R1 on the page: four size buttons on each room, the bar of shares and 
     expect(inputOf(s).roomWords).toEqual({ living: 'spacious' });
     expect(v.rooms[0]).toMatchObject({ word: 'spacious', area: '302 sq ft', typed: false });
     expect(v.shares[0].share).toBe('30%');
-    expect(v.change?.text).toBe(`Living and dining to Spacious: the other rooms 3.2% smaller · ${more(s, FLAT)}`);
+    expect(v.change?.text).toBe(`Living and dining to Spacious: the other rooms 3.2% smaller, ${more(s, FLAT)}`);
     // Medium again is the plan's own: left out, and the others grow back by 620 / 600, 3.3% larger.
     const back = withRoomWord(s, 'living', 'medium', 'Living and dining');
-    expect([inputOf(back).roomWords, view(back).change?.text]).toEqual([undefined, `Living and dining to Medium: the other rooms 3.3% larger · ${more(back, s)}`]);
+    expect([inputOf(back).roomWords, view(back).change?.text]).toEqual([undefined, `Living and dining to Medium: the other rooms 3.3% larger, ${more(back, s)}`]);
     // A new package keeps the words: they are sizes, not levels.
     expect(inputOf(withLevel(s, 4)).roomWords).toEqual({ living: 'spacious' });
   });
@@ -504,7 +504,7 @@ describe('R1 on the page: four size buttons on each room, the bar of shares and 
     expect(view(sized).rooms[0]).toMatchObject({ typed: true, word: 'medium' });
     const s = withRoomWord(sized, 'living', 'above', 'Living and dining');
     expect([s.rooms.living, inputOf(s).rooms, view(s).rooms[0].typed]).toEqual([undefined, undefined, false]);
-    expect(view(s).change?.text).toMatch(/^Living and dining to Above medium, in place of your size: the other rooms 1\.6% smaller · ₹[\d,]+ (more|less)$/);
+    expect(view(s).change?.text).toMatch(/^Living and dining to Above medium, in place of your size: the other rooms 1\.6% smaller, ₹[\d,]+ (more|less)$/);
     // Sizes typed past the carpet area keep the bar to its width; the note says why. The living room typed is 320 of 1,000
     // sq ft, 32%; the others keep 205.42 + 170 + 99.17 + 46.04 × 2 and the passage 100, so with it 986.67 sq ft, and the
     // walls' 50 make 1,036.67, 103.67%: the living room takes 32 / 1.036667 = 30.87% of the bar.
@@ -542,9 +542,9 @@ describe('R2 on the page: rooms by buttons', () => {
     expect([s.baths, view(s).rooms.filter((r) => r.id.startsWith('bath-')).map((r) => r.name)]).toEqual([['bedroom-1', null, null], ['Bathroom 1 (attached)', 'Bathroom 2', 'Bathroom 3']]);
     // 200 + 145 + 120 + 70 + 32.5 + 32.5 = 600, and a bathroom more at 32.5 makes 632.5: the others 600 / 632.5 of their
     // size, 5.1% smaller; taken out again, 632.5 / 600, 5.4% larger.
-    expect(view(s).change?.text).toMatch(/^A bathroom added: the other rooms 5\.1% smaller · ₹[\d,]+ (more|less)$/);
+    expect(view(s).change?.text).toMatch(/^A bathroom added: the other rooms 5\.1% smaller, ₹[\d,]+ (more|less)$/);
     const out = withBathTakenOut(s, 'bath-3', 'Bathroom 3');
-    expect([out.baths, view(out).change?.text]).toEqual([undefined, `Bathroom 3 taken out: the other rooms 5.4% larger · ${by(out, s)}`]);
+    expect([out.baths, view(out).change?.text]).toEqual([undefined, `Bathroom 3 taken out: the other rooms 5.4% larger, ${by(out, s)}`]);
   });
   it('× on a bathroom moves the later ones up, with their own words, sizes, levels and items; one bathroom is always kept', () => {
     const three: PlanState = { ...FLAT, bhk: '3', area: '1,200', roomWords: { 'bath-3': 'spacious' }, roomLevels: { 'bath-2': 4, 'bath-3': 5 }, items: { 'bath-3:wc:count': 'x' }, brands: { 'bath-2:wc:count': 'Jaquar' } };
@@ -580,7 +580,7 @@ describe('R2b on the page: + Pooja room, + Study, + Utility and + Store room, ea
     // others 600 / 640 of their size, 6.25% smaller, shown 6.2% as the shares are worked in sq m a hair below the half.
     const s = withExtra(FLAT, 'pooja', true);
     expect([s.extras, inputOf(s).extras, view(s).add.extras.map((x) => x.kind)]).toEqual([['pooja'], ['pooja'], ['study', 'utility', 'store']]);
-    expect(view(s).change?.text).toBe(`Pooja room added: the other rooms 6.2% smaller · ${by(s, FLAT)}`);
+    expect(view(s).change?.text).toBe(`Pooja room added: the other rooms 6.2% smaller, ${by(s, FLAT)}`);
     expect(view(s).rooms.find((r) => r.id === 'pooja')).toMatchObject({ name: 'Pooja room', out: true, bedroom: false });
     expect(view(s).shares.find((x) => x.id === 'pooja')?.kind).toBe('pooja');
   });
@@ -593,7 +593,7 @@ describe('R2b on the page: + Pooja room, + Study, + Utility and + Store room, ea
     // others 692 / 642 of their size, 7.8% larger.
     const s: PlanState = { ...withExtra(withExtra(FLAT, 'pooja', true), 'utility', true), roomWords: { pooja: 'spacious' }, roomLevels: { pooja: 4 }, items: { 'pooja:cladding:cladding': 'x', 'utility:utility-tap:one': 'y' } };
     const out = withExtra(s, 'pooja', false);
-    expect([out.extras, out.roomWords, out.roomLevels, out.items, view(out).change?.text]).toEqual([['utility'], {}, {}, { 'utility:utility-tap:one': 'y' }, `Pooja room taken out: the other rooms 7.8% larger · ${by(out, s)}`]);
+    expect([out.extras, out.roomWords, out.roomLevels, out.items, view(out).change?.text]).toEqual([['utility'], {}, {}, { 'utility:utility-tap:one': 'y' }, `Pooja room taken out: the other rooms 7.8% larger, ${by(out, s)}`]);
     expect('extras' in withExtra(out, 'utility', false)).toBe(false);
   });
 });

@@ -74,7 +74,7 @@ const use = p.getByTestId('use-longer'), fix = use.locator('xpath=..');
 if (!(await fix.innerText()).includes('8 years')) throw new Error('The longer repayment is not 8 years.');
 boxes.fix = await fix.boundingBox();
 boxes.use = await use.boundingBox();
-boxes.carry = await p.getByText('can carry', { exact: false }).first().boundingBox();
+boxes.carry = await p.getByText('can support', { exact: false }).first().boundingBox();
 await use.click();
 await wait(150); await shot('f0');
 await wait(1700); await shot('f1');
