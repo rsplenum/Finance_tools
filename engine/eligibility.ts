@@ -135,6 +135,8 @@ export function netInterest(l: IncomeLine): number | undefined {
   return ok(l.paid) && l.paid >= 0 ? Math.max(0, l.amount - l.paid) : undefined;
 }
 export const FUTURE_RENT = DATA.futureRent;
+/** The share of a future rent a lender leaves out (EL-28 point 2: "transparently tell him that banks might take a haircut of 40%"). */
+export const FUTURE_HAIRCUT = 100 - FUTURE_RENT.countedPct;
 export const EXIT = DATA.exit;
 export const TIERS = DATA.tiers;
 export const COUNTED = DATA.counted;
@@ -144,6 +146,8 @@ export const APPLICANTS_MOST = DATA.applicantsMost;
 /** The pension loan (D-POL-55): the guaranteed pension only, the take-home on the gross pension, the exit age asked. */
 export const PENSION_LOAN = DATA.pensionLoan;
 /** Our take-home on a pension loan when the borrower types none (D-POL-55). */
+/** A rent's municipal taxes and maintenance left blank: taken as nil, said under each box (EL-28 point 4). */
+export const RENT_NIL = DEFAULTS.assumptions.find((a) => a.id === 'rentNil') as { id: string; what: string; shown: string; blank: string; brief: string; why: string; reason: string };
 export const PENSION_KEEP = DEFAULTS.assumptions.find((a) => a.id === 'pensionKeep') as { id: string; what: string; shown: string; brief: string; why: string; reason: string };
 export const ROUND_TO = DATA.round.to;
 export const ELIG_DATA = { date: DATA.date, reviewBy: DATA.reviewBy, source: DATA.source, status: DATA.status };
@@ -180,6 +184,8 @@ export interface IncomeLine {
   /** In the kind's period; a salary: the gross a month; a business or a profession: the net profit before tax, a year;
    * future rent: the property's market value. */
   amount?: number;
+  /** Future rent: the rent expected a month, when the applicants give it (EL-28 point 2), over the value's 4%. */
+  rentMonth?: number;
   /** Rent: the municipal taxes paid on the property, a year (0 when none). */
   taxes?: number;
   /** A salary (ELIG2, EL-1): the deductions a month (tax deducted, provident fund, professional tax; 0 when none). */
@@ -217,7 +223,7 @@ export interface IncomeLine {
   paid?: number;
   /** A salary (EL-21): whether the deductions typed hold the income tax; blank: they do (the slip's TDS, `salary.why`). */
   taxIn?: boolean;
-  /** Rent (EL-21): the maintenance paid on the property, a year (0 when none); asked, never taken as nil. */
+  /** Rent (EL-21): the maintenance paid on the property, a year (0 when none); asked; blank counts as nil, said (EL-28 point 4, `defaults.json` `rentNil`). */
   upkeep?: number;
   /** Where the income comes from, a name for the paper (EL-19); never read by the maths. */
   source?: string;
@@ -288,12 +294,15 @@ export interface EligInput {
    * home they live in is `home`. */
   letting?: boolean;
   letValue?: number;
+  /** The rent the applicants expect a month once the home is let (EL-28 point 2); blank, 4% a year of its market value. */
+  letRent?: number;
   /** All EMIs running now, a month, all applicants together; undefined until typed (0 when none). */
   running?: number;
   /** Of the running EMIs, those that end, each with the EMIs left (More options); the rest run through the loan. */
   ends?: RunningEnd[];
   ratePct?: number;
-  /** A pension loan (D-POL-55): the borrower's own take-home a month; blank, ours on the gross pension (`pensionKeep`). */
+  /** What the lender leaves the applicants a month after every EMI, as the lender says it (EL-28 point 3); blank, the rule
+   * (40% up to ₹15 lakh a year, ₹50,000 a month above). A pension loan (D-POL-55): ours on the gross pension (`pensionKeep`). */
   takeHome?: number;
   /** The tenure wanted, whole years, the time to possession inside it; blank takes the longest allowed (a pension loan asks it). */
   years?: number;
@@ -571,7 +580,9 @@ export interface Eligibility {
    * take-home (the borrower's own, else ours on the gross), and the exit age. */
   pension?: { gross: number; tax: number; taxPct?: number; ratePct: number; keep: number; own: boolean; exitAge?: number };
   /** The first month an instalment falls, as one bar: kept, running EMIs, the main way's instalment, and what is left. */
-  split?: { keep: number; running: number; emi: number; left: number };
+  split?: { keep: number; running: number; emi: number; left: number; income: number; keepBy: KeepBy };
+  /** FOIR (EL-28 point 3): the EMIs that month, running and new, as a % of the income counted. */
+  foir?: number;
   /** A business's mortgage or loan against property: sized by the DSCR, on its page. */
   dscr?: boolean;
   cap?: Cap;
@@ -582,7 +593,7 @@ export interface Eligibility {
   /** A way the loan allows that waits for its own fact. */
   needs: Partial<Record<WayId, WayFact>>;
   /** Stated assumptions taken (rule 14's exception): Rahul's 85% of the net rent; the year of the profit figures. */
-  assumed: ('lrdShare' | 'profitYear' | 'retireShare' | 'lastPay' | 'pensionTax' | 'runningEnd' | 'pensionKeep')[];
+  assumed: ('lrdShare' | 'profitYear' | 'retireShare' | 'lastPay' | 'pensionTax' | 'runningEnd' | 'pensionKeep' | 'rentNil')[];
   /** The bullets as read (ELIG7), those that count in no way with their reason. */
   bullets?: BulletAt[];
   /** Each applicant's age today (from the date of birth when given). */
@@ -605,13 +616,18 @@ export function keepOf(income: number): number {
 }
 
 /** The least income counted a month that leaves `need` for EMIs after what is kept (keepOf inverted). */
-export function incomeFor(need: number): number {
+export function incomeFor(need: number, own?: number): number {
   if (need <= 0) return 0;
+  if (own !== undefined) return need + own;
   const edge = TAKE_HOME.upToYear / 12, atEdge = edge - keepOf(edge);
   return need <= atEdge ? need / (1 - TAKE_HOME.pct / 100) : need + TAKE_HOME.aboveMonth;
 }
 
 const ok = (n: number | undefined): n is number => typeof n === 'number' && Number.isFinite(n);
+/** A rent's municipal taxes or maintenance as typed; undefined when blank, taken as nil (defaults.json rentNil, EL-28 point 4). */
+const nilBlank = (n: number | undefined) => (ok(n) && n >= 0 ? n : undefined);
+/** A rent counted with its taxes or maintenance left blank, so taken as nil (EL-28 point 4). */
+export const rentNilIn = (i: EligInput) => i.applicants.some((a) => a.incomes.some((l) => incomeRule(l.kind).counts === 'rent' && ok(l.amount) && l.amount > 0 && (nilBlank(l.taxes) === undefined || nilBlank(l.upkeep) === undefined)));
 
 /** Months to possession or to the building's finish: a home loan whose purpose builds (the purpose not given: a build
  * typed); undefined while those months are not typed. */
@@ -638,11 +654,23 @@ export function keepFor(i: EligInput): (income: number) => number {
     const k = pensionKeep(i).keep;
     return (g: number) => (g > 0 ? k : 0);
   }
-  if (i.loan !== 'lrd') return keepOf;
+  if (i.loan !== 'lrd') { const own = ownKeep(i); return own === undefined ? keepOf : (g: number) => (g > 0 ? own : 0); }
   const share = leaseShare(i).pct;
   return (g: number) => g * (1 - share / 100);
 }
 
+/** How the take-home that month was set (EL-28 points 2, 3): the lender's own typed, the share under the year's edge, the
+ * most kept above it, the pension rule, or the lease's share of the rent. */
+export type KeepBy = 'own' | 'pct' | 'most' | 'pension' | 'lease';
+export function keepBy(i: EligInput, income: number): KeepBy {
+  if (i.loan === 'lrd') return 'lease';
+  if (ownKeep(i) !== undefined) return 'own';
+  if (i.loan === 'pension') return 'pension';
+  return income <= TAKE_HOME.upToYear / 12 ? 'pct' : 'most';
+}
+
+/** The take-home the lender keeps a month, as the applicants typed it (EL-28 point 3); undefined: the rule. */
+export const ownKeep = (i: EligInput): number | undefined => (ok(i.takeHome) && i.takeHome >= 0 ? i.takeHome : undefined);
 /** A pension loan's pension (D-POL-55): the first applicant's guaranteed pension a month, as typed; undefined while blank. */
 export function pensionGross(i: EligInput): number | undefined {
   const l = i.applicants[0]?.incomes.find((x) => x.kind === 'pension');
@@ -787,10 +815,11 @@ export function prepare(i: EligInput, need: (m: Missing) => void = () => {}): { 
   if (i.letting !== undefined) {
     x.applicants = x.applicants.map((a) => ({ ...a, incomes: a.incomes.filter((l) => l.kind !== 'future') }));
     if (i.letting) {
-      const value = ok(i.letValue) && i.letValue > 0 ? i.letValue : undefined;
+      const value = ok(i.letValue) && i.letValue > 0 ? i.letValue : undefined, rent = ok(i.letRent) && i.letRent > 0 ? i.letRent : undefined;
       if (!i.home) need('home');
-      else if (i.home === 'own-live' && value === undefined) need('letValue');
-      if (i.home === 'own-live' && value !== undefined && x.applicants[0]) x.applicants[0].incomes.push({ kind: 'future', amount: value });
+      else if (i.home === 'own-live' && value === undefined && rent === undefined) need('letValue');
+      // The rent expected a month when given (EL-28 point 2), else 4% a year of the market value; 60% of it counts either way.
+      if (i.home === 'own-live' && (value !== undefined || rent !== undefined) && x.applicants[0]) x.applicants[0].incomes.push({ kind: 'future', amount: rent ?? value, ...(rent !== undefined ? { rentMonth: rent } : {}) });
     }
   }
   if (i.anyRunning === undefined) return { input: x };
@@ -866,8 +895,8 @@ export function countLines(i: EligInput, missing: Missing[] = []): CountedLine[]
       // ELIG11: an income a year counts the borrower's pick of its years (the latest, or two or three years' average).
       const yrs = yearsAsked(l.kind) && tickedOf(l) === true ? yearsOf(l, need) : undefined;
       const e: IncomeLine = yrs ? { ...l, amount: yrs.year } : l;
-      const r = incomeRule(l.kind), m = monthly(e.amount as number, r.period);
-      const line: CountedLine = { who: w + 1, kind: l.kind, label: r.label, amount: e.amount as number, period: r.period, line: a.incomes.indexOf(l), monthly: m, counted: 0, why: r.why, from: 1 };
+      const r = incomeRule(l.kind), m = l.kind === 'future' && ok(l.rentMonth) ? l.rentMonth : monthly(e.amount as number, r.period);
+      const line: CountedLine = { who: w + 1, kind: l.kind, label: r.label, amount: e.amount as number, period: l.kind === 'future' && ok(l.rentMonth) ? 'month' : r.period, line: a.incomes.indexOf(l), monthly: m, counted: 0, why: r.why, from: 1 };
       if (yrs && yrs.options.avg2 !== undefined) line.years = yrs;
       // ELIG6c (D-POL-40): an income from the last ITR counts only when it came in each of the last three years; asked,
       // never assumed; No is said and counts nothing.
@@ -916,10 +945,10 @@ export function countLines(i: EligInput, missing: Missing[] = []): CountedLine[]
       } else if (r.counts === 'full') line.counted = (m * COUNTED.verifiablePct) / 100;
       else if (r.counts === 'none') { line.counted = (m * COUNTED.cashPct) / 100; line.out = 'cash'; }
       else if (r.counts === 'rent') {
-        if (!ok(l.taxes) || l.taxes < 0) { line.out = 'taxes'; if (!missing.includes('taxes')) missing.push('taxes'); }
-        // EL-21 (Rahul, 08-12-2026): "rent incurs municipal taxes, maintainence expenses": the maintenance asked, 0 when none.
-        else if (!ok(l.upkeep) || l.upkeep < 0) { line.out = 'upkeep'; need('upkeep'); }
-        else { const t = (line.rent = rentParts(a, l)); line.counted = Math.max(0, m - l.taxes / 12 - l.upkeep / 12 - t.tax / 12); }
+        // EL-21: "rent incurs municipal taxes, maintainence expenses"; EL-28 point 4 (Rahul, 08-12-2026): "If municipal taxes
+        // and maintenance is not entered, assume zero and inform the user right below where we ask it" (defaults.json rentNil).
+        const tx = nilBlank(l.taxes), up = nilBlank(l.upkeep);
+        const t = (line.rent = rentParts(a, l)); line.counted = Math.max(0, m - (tx ?? 0) / 12 - (up ?? 0) / 12 - t.tax / 12);
       } else {
         // Future rent: only when an applicant owns the home the applicants live in, and from possession.
         if (!i.home) { line.out = 'home'; if (!missing.includes('home')) missing.push('home'); }
@@ -1016,7 +1045,7 @@ export function taxableToday(a: Applicant): number {
     else if (l.kind === 'pension' || l.kind === 'director' || l.kind === 'variable' || l.kind === 'bonus') pay += y;
     else if (l.kind === 'interest') rest += netInterest(l) ?? 0;
     else if (PROFIT.kinds.includes(l.kind)) rest += l.amount;
-    else if (r.counts === 'rent') { if (ok(l.taxes) && l.taxes >= 0) rest += rentTaxable(y, l.taxes); }
+    else if (r.counts === 'rent') rest += rentTaxable(y, nilBlank(l.taxes) ?? 0);
     else if (r.counts === 'full' && l.kind !== 'exempt' && l.kind !== 'farm') rest += y;
   }
   return Math.max(0, pay - STANDARD_DEDUCTION.amount) + rest;
@@ -1090,7 +1119,10 @@ export function factsOf(i: EligInput): Facts {
 export const waysFor = (loan?: LoanKind): WayId[] => (loan ? loanRule(loan).ways : ['emi', 'tiered', 'principal', 'step']);
 
 /** The plan: income lines, running EMIs by month, the stretches of equal room up to the horizon. */
-interface Layout { lines: CountedLine[]; hold: number; H: number; running: number; roomAt: (t: number, grow?: number) => number; at: (t: number) => Stretch }
+interface Layout { lines: CountedLine[]; hold: number; H: number; running: number; roomAt: (t: number, grow?: number) => number; at: (t: number) => Stretch;
+  /** The months a running EMI is first gone (its last month + 1): the only months besides an exit a tier at a running
+   * loan's end may start (EL-28 point 14: with no running loan, no such tiers). */
+  freed: Set<number> }
 
 function layout(i: EligInput, lines: CountedLine[], H: number, hold: number): Layout {
   const lrd = i.loan === 'lrd', keep = keepFor(i);
@@ -1109,7 +1141,7 @@ function layout(i: EligInput, lines: CountedLine[], H: number, hold: number): La
     const s = at(t), g = s.income * grow;
     return g - keep(g) - s.running;
   };
-  return { lines, hold, H, running, roomAt, at };
+  return { lines, hold, H, running, roomAt, at, freed: new Set(ends.map((e) => (e.monthsLeft as number) + 1)) };
 }
 
 /** Months of equal room, merged, from month 1 to H. */
@@ -1207,7 +1239,15 @@ function rawWays(L: Layout, r: number, interest: 'paid' | 'added' | undefined, f
     return cut(bk, bj);
   };
   if (on('tiered')) { const each: Raw[] = [], x = tiersOf(byExit, each); if (x) { out.tiered = x; out.byCount = each; } }
-  if (on('ends') && pos.length > byExit.length) { const x = tiersOf(pos); if (x) out.ends = x; }
+  // At a running loan's end: a tier may also start in the month a running EMI is gone, never at any other change of room
+  // (EL-28 point 14: the rent from possession is not a loan's end).
+  const byEnd: typeof pos = [];
+  for (const s of pos) {
+    const last = byEnd[byEnd.length - 1];
+    if (last && !exits.has(s.from) && !L.freed.has(s.from)) { last.to = s.to; last.room = Math.min(last.room, s.room); }
+    else byEnd.push({ ...s });
+  }
+  if (on('ends') && byEnd.length > byExit.length) { const x = tiersOf(byEnd); if (x) out.ends = x; }
 
   // Part repaid at retirement: EMI₁ (the least room to retirement) for n₁ = R − M instalments; then the share p of the
   // balance B repaid from the benefits, with the commuted pension's lump sum C (ELIG6), and EMI₂ (the least room after)
@@ -1618,6 +1658,7 @@ export function eligibility(input: EligInput): Eligibility {
   if (prep.loans) { out.loans = prep.loans; out.profitYear = prep.profitYear; }
   if (prep.assumedYear) out.assumed.push('profitYear');
   if (prep.noEnd) out.assumed.push('runningEnd');
+  if (rentNilIn(i)) out.assumed.push('rentNil');
   const cap = capOf(i);
   if (cap) out.cap = cap;
   if (lrd) {
@@ -1751,7 +1792,8 @@ export function eligibility(input: EligInput): Eligibility {
   if (out.main) {
     const m = out.ways[out.main]!;
     const first = m.schedule.rows.find((row) => row.k === M + 1)?.paid ?? 0;
-    out.split = { keep: s0.keep, running: s0.running, emi: first, left: s0.room - first };
+    out.split = { keep: s0.keep, running: s0.running, emi: first, left: s0.room - first, income: s0.income, keepBy: keepBy(i, s0.income) };
+    if (s0.income > 0) out.foir = ((s0.running + first) / s0.income) * 100;
     out.carries = m.carries ?? m.largest;
     if (cap) out.limit = m.capped ? 'property' : 'income';
   }
@@ -1773,7 +1815,7 @@ export function eligibility(input: EligInput): Eligibility {
       const need = emi + low.running;
       // A pension loan: the gross pension a month that would carry it, after its tax and the take-home (D-POL-55).
       const k = pensionLoan ? pensionKeep(i) : undefined;
-      const incomeNeeded = Math.ceil((lrd ? need / (leaseShare(i).pct / 100) : pl && k ? pensionFor(need, pl.taxPct, k.own ? k.keep : undefined) : incomeFor(need)) - 1e-9);
+      const incomeNeeded = Math.ceil((lrd ? need / (leaseShare(i).pct / 100) : pl && k ? pensionFor(need, pl.taxPct, k.own ? k.keep : undefined) : incomeFor(need, ownKeep(i))) - 1e-9);
       const against = pl ? pl.gross : low.income;
       out.wanted = { amount: i.wanted, fits: Boolean(main && i.wanted <= main.largest), emi, months: T, need, incomeNeeded, ...(bl ? { bullets: pvb * hol } : {}),
         more: Math.max(0, Math.ceil(incomeNeeded - against - 1e-9)), income: against, running: low.running,
@@ -1827,7 +1869,7 @@ export type QuestionId = 'loan' | 'forWhom' | 'purpose' | 'ready' | 'moratorium'
   | 'profit' | 'depreciation' | 'all3' | 'itrTax' | 'itrTotal' | 'itrTaxPrior' | 'itrTotalPrior' | 'itrTaxPrior2' | 'itrTotalPrior2' | 'priorProfit' | 'priorDepreciation' | 'prior2Profit' | 'prior2Depreciation' | 'priorAmount' | 'prior2Amount' | 'basis' | 'hasMore' | 'hasOther' | 'amount' | 'taxes'
   | 'anyRunning' | 'loanEmi' | 'loanEnds' | 'loanWho' | 'loanPays' | 'loanPart' | 'loanInBooks' | 'loanAmount' | 'loanBalance' | 'loanOpened' | 'profitYear'
   | 'letting' | 'home' | 'letValue' | 'value' | 'plot' | 'margin' | 'years' | 'wanted' | 'stepPct' | 'downPct' | 'balloonPct' | 'lump' | 'retirePct' | 'benefits' | 'commute' | 'commutePct' | 'repay'
-  | 'pensionBy' | 'pensionTaxPct' | 'anyBullets' | 'bulletAmount' | 'bulletAt' | 'bulletMonth' | 'pension' | 'exitAge' | 'takeHome'
+  | 'pensionBy' | 'pensionTaxPct' | 'anyBullets' | 'bulletAmount' | 'bulletAt' | 'bulletMonth' | 'pension' | 'exitAge' | 'takeHome' | 'letRent'
   | 'name' | 'does' | 'streams' | 'interestPaid' | 'taxIn' | 'upkeep';
 export interface Question {
   id: QuestionId; step: StepId;
@@ -1928,7 +1970,8 @@ export function questions(i: EligInput): Step[] {
       ask(s, 'letting', i.letting !== undefined);
       if (i.letting) {
         ask(s, 'home', Boolean(i.home));
-        if (i.home === 'own-live') ask(s, 'letValue', pos(i.letValue));
+        // EL-28 point 2: the rent expected, optional; blank, the market value gives it (4% a year).
+        if (i.home === 'own-live') { ask(s, 'letRent', pos(i.letRent), { optional: true }); if (!pos(i.letRent)) ask(s, 'letValue', pos(i.letValue)); }
       }
     }
   }
@@ -1942,7 +1985,8 @@ export function questions(i: EligInput): Step[] {
   ask(sn, 'rate', amt(i.ratePct));
   // The tenure, optional for every loan: blank takes the longest (Rahul, 06-12-2026); the pension's take-home too (D-POL-55).
   ask(sn, 'years', pos(i.years), { optional: true });
-  if (i.loan === 'pension') ask(sn, 'takeHome', amt(i.takeHome), { optional: true });
+  // EL-28 point 3: what the lender leaves the applicants a month, for every loan an income repays; blank, the rule.
+  if (i.loan !== 'lrd') ask(sn, 'takeHome', amt(i.takeHome), { optional: true });
   ask(sn, 'wanted', pos(i.wanted), { optional: true });
   const sx = step('ways'), f = factsOf(i);
   // Bullets (ELIG7; Rahul, 03-12-2026), for every applicant: asked first; each one's amount and when, once asked for. With
@@ -2110,8 +2154,8 @@ function applicantSteps(i: EligInput, w: number, step: (id: StepId, who?: number
         }
       }
       if (incomeRule(l.kind).counts === 'rent') {
-        ask(s, 'taxes', amt(l.taxes), q);
-        ask(s, 'upkeep', amt(l.upkeep), q);
+        ask(s, 'taxes', amt(l.taxes), { ...q, optional: true });
+        ask(s, 'upkeep', amt(l.upkeep), { ...q, optional: true });
       }
     }
   });

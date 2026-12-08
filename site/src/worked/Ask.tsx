@@ -207,7 +207,7 @@ export function Ask(p: {
         <svg aria-hidden="true" viewBox="0 0 16 16" class="size-4" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M10 3L5 8l5 5" /></svg>{p.words.back}</button>}
       <a href="/" data-testid="ask-home" class={`logo ${back ? 'mx-auto' : '-ml-1 mr-auto'} inline-flex min-h-11 items-center px-1 font-heading text-[21px] leading-none font-medium tracking-[-0.02em] text-ink no-underline`}>
         <span class="sr-only">{SITE_NAME}: home</span><span aria-hidden="true"><span class="logo-a"><span lang="en">Artha</span></span><span class="logo-g">ganit</span></span></a>
-      {still.over && <button type="button" data-testid="ask-over" class="-mr-3 inline-flex min-h-11 items-center rounded-full px-3 text-base text-link underline-offset-4 hover:underline" onClick={still.over.go}>{still.over.label}</button>}
+      {still.over && <button type="button" data-testid="ask-over" class="inline-flex min-h-11 items-center justify-center rounded-full bg-ink/6 px-4 text-sm font-medium text-ink hover:bg-ink/12" onClick={still.over.go}>{still.over.label}</button>}
     </div>}
     {still && !short && ways}
     {still && !p.single && <div class="flex items-center gap-3 sm:hidden">

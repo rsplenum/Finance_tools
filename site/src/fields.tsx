@@ -756,13 +756,15 @@ export function useStart<T>(pre: string, s: T, set: (s: T) => void, blank: () =>
   };
 }
 export type Start = ReturnType<typeof useStart>;
-/** A text link that is a button, 44 px tall (a tool's other way in): one filled button a screen stays. */
-export const LINK_BUTTON = 'inline-flex min-h-11 min-w-11 items-center justify-center font-medium text-link underline underline-offset-4';
+/** A second action (Back, Clear all, Undo, Remove, Cancel): a soft pill 44 px tall, never an underlined link (Rahul, EL-28 point 8; UX-20.8). One filled button a screen stays. */
+export const LINK_BUTTON = 'inline-flex min-h-11 items-center justify-center rounded-full bg-ink/6 px-4 text-sm font-medium text-ink hover:bg-ink/12 disabled:opacity-50';
+/** Only a link that goes to another page, or a button inside a sentence, is underlined (F8). */
+export const LINK = 'inline-flex min-h-11 items-center font-medium text-link underline underline-offset-4';
 
 /** Under the tool's lead (S16): the tool's other way in (`children`), and Clear all or its Undo. */
-export function StartLine({ c, children }: { c: Start; children?: ComponentChildren }) {
+export function StartLine({ c, children, bare }: { c: Start; children?: ComponentChildren; /** In a row of its own (the mode's, EL-28 point 9): no space above. */ bare?: boolean }) {
   return <div data-testid={`${c.pre}-start`}>
-    <div class="mt-2 flex flex-wrap items-center gap-x-5 text-sm">
+    <div class={`${bare ? '' : 'mt-2 '}flex flex-wrap items-center gap-x-5 text-sm`}>
       {children}
       {c.typed ? <button type="button" data-testid={`${c.pre}-clear`} class={LINK_BUTTON} onClick={c.clear}>Clear all</button>
         : c.undoable && <p role="status" class="flex items-center gap-3 text-ink">Cleared.

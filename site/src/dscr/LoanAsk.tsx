@@ -160,7 +160,7 @@ function Card({ i, c, now, tried, set, remove }: { i: number; c: LoanCard; now: 
       ? <Chips id={`${id}-repayment`} label={L.repayment} value={c.repayment ?? 'emi'} bad={bad('repayment')} onPick={(v) => set({ repayment: v })}
         options={(['emi', 'monthly', 'quarterly'] as const).map((k) => [k, L.ways[k]])} />
       : <p class="flex flex-wrap items-center gap-x-2 text-sm text-ink-muted">{L.assumed}
-        <button type="button" data-testid={`${id}-other`} class="min-h-11 font-medium text-ink underline underline-offset-4" onClick={() => setOther(true)}>{L.other}</button></p>}
+        <button type="button" data-testid={`${id}-other`} class="inline-flex min-h-11 items-center justify-center rounded-full bg-ink/6 px-4 text-sm font-medium text-ink hover:bg-ink/12" onClick={() => setOther(true)}>{L.other}</button></p>}
     {bad('card') && <p class="text-sm font-medium text-bad">{bad('card')}</p>}
     {read && <>
       <Timeline start={c.taken} first={read.first} last={read.last} now={now} names={L.tl} />

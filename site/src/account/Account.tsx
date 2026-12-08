@@ -12,7 +12,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { accountsOpen } from '../../../engine/account';
 import { quietBackend, type RecordKind } from '../clients/store';
 import { download } from '../download';
-import { BUTTON, FILLED, HINT, INPUT, LABEL, LINK_BUTTON } from '../fields';
+import { BUTTON, FILLED, HINT, INPUT, LABEL, LINK, LINK_BUTTON } from '../fields';
 import { Sheet } from '../worked/Sheet';
 import { Stopped, addPasskey, deleteAccount, makeAccount, noteExport, recover, removePasskey, shown, signIn, signOut, type Deps, type Fresh, type MeShown } from './account';
 import { AccountError, post } from './api';
@@ -226,7 +226,7 @@ function Mix({ clients, answer }: { clients: number; answer: (a: Mixed) => void 
       <button type="button" data-testid="account-mix-add" class={BUTTON} onClick={() => answer('add')}>Yes, add them to this account</button>
       <button type="button" data-testid="account-mix-apart" class={FILLED} onClick={() => answer('apart')}>No, keep them apart</button>
     </div>
-    <p class={HINT}>Keep them apart on a shared computer: they leave this browser, and stay in the account they came from. Not sure it kept them all? <button type="button" data-testid="account-mix-zip" class={LINK_BUTTON} onClick={zip}>{saved ? 'Saved a copy' : 'Save a copy first'}</button></p>
+    <p class={HINT}>Keep them apart on a shared computer: they leave this browser, and stay in the account they came from. Not sure it kept them all? <button type="button" data-testid="account-mix-zip" class={LINK} onClick={zip}>{saved ? 'Saved a copy' : 'Save a copy first'}</button></p>
     <div><button type="button" data-testid="account-mix-stop" class={LINK_BUTTON} onClick={() => answer('stop')}>Not now</button></div>
   </div>;
 }

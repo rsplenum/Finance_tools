@@ -111,9 +111,9 @@ function Rail({ p, stops, cur, onGo, figure, roomy, more }: RailProps) {
   const at = stops.indexOf(cur), left = stops.reduce((n, s) => n + leftAt(s), 0), any = stops.some((s) => s.qs.some((q) => q.answered));
   const row = roomy ? 'min-h-11' : 'min-h-9';
   const many = stops.some((x) => x.who && x.who > 1);
-  return <nav data-testid="walk-rail" aria-label="Your case so far" class={roomy ? '' : 'flex min-h-0 flex-1 flex-col'}>
-    <p data-testid="walk-rail-said" class="text-sm text-ink-muted">{any ? <>{stepSaid(at, stops, more)}{left > 0 ? <>, <span class="text-warn">{left} to fill</span></> : ''}. Tap a line to change it.</> : 'Nothing yet. Every answer you give is kept here, to check and to change at any time.'}</p>
-    {any && <ol data-rail-list class={`mt-3 ${roomy ? '' : '-mx-2 min-h-0 flex-1 overflow-y-auto px-2'}`}>{stops.map((s, i) => {
+  return <nav data-testid="walk-rail" aria-label={cur.kind === 'answer' ? 'Your case' : 'Your case so far'} class={roomy ? '' : 'flex min-h-0 flex-1 flex-col'}>
+    <p data-testid="walk-rail-said" class="text-sm text-ink-muted">{any ? <>{cur.kind === 'answer' ? `Every answer, ${stops.length - 1} steps` : stepSaid(at, stops, more)}{left > 0 ? <>, <span class="text-warn">{left} to fill</span></> : ''}. Tap a line to change it.</> : 'Nothing yet. Every answer you give is kept here, to check and to change at any time.'}</p>
+    {any && <ol data-rail-list class={`mt-3 ${roomy ? '' : '-ml-2 min-h-0 flex-1 overflow-y-auto pl-2 pr-3 [scrollbar-gutter:stable] [scrollbar-width:thin] py-2 [mask-image:linear-gradient(to_bottom,transparent,black_1rem,black_calc(100%-1rem),transparent)]'}`}>{stops.map((s, i) => {
       const n = leftAt(s), here = s === cur, done = !n && s.qs.some((q) => q.answered), under = many && !!s.who && s.kind !== 'applicant';
       const entries = railEntries(s, p);
       const line = s.kind === 'income' ? p.e?.lines.find((x) => x.who === s.who && x.line === s.line) : undefined;
@@ -184,19 +184,26 @@ export interface WizardProps {
   figure?: Figure;
   /** The tool's name, said on the first screen in place of a step count. */
   kind: string;
+  /** The first row of the step's column, level with the rail's top (EL-28 points 7 and 9): the way to ask, and Clear all at its right. */
+  top?: ComponentChildren;
   /** Above the first question: kept answers waiting, the example band. Under it: the worked example's link. */
   above?: ComponentChildren; under?: ComponentChildren;
   /** The answer's own blocks, drawn on the last stop. */
   answer: ComponentChildren;
 }
 
-export function Wizard({ p, stops, cur, untouched, onGo, back, figure, kind, above, under, answer }: WizardProps) {
+export function Wizard({ p, stops, cur, untouched, onGo, back, figure, kind, top, above, under, answer }: WizardProps) {
   const at = stops.indexOf(cur), next = stops[at + 1], prev = stops[at - 1], n = leftAt(cur), names = yearNames(p.input, p.today);
   const [list, setList] = useState(false), head = useRef<HTMLHeadingElement>(null), was = useRef(cur.id);
+  // EL-28 point 1: Continue with a box still empty first says which, by name, each a tap to it; a second Continue carries on.
+  const [warned, setWarned] = useState<string>();
+  const open = [...cur.qs, ...(cur.also ?? [])].filter((q) => !q.optional && !q.answered);
+  const toBox = (q: Question) => { const el = document.querySelector<HTMLElement>(`[data-cell="${key(q)}"] input, [data-cell="${key(q)}"] select, [data-cell="${key(q)}"] button`); el?.scrollIntoView({ block: 'center' }); el?.focus({ preventScroll: true }); };
   // A new stop opens at its head, said to a screen reader; nothing moves while the reader stays on a stop.
   useEffect(() => {
     if (was.current === cur.id) return;
     was.current = cur.id;
+    setWarned(undefined);
     // On a desktop a step is a screen: it opens from the top, the ways and the example's note whole above it, never a sliver of them under the top bar (EL-26).
     if (matchMedia('(min-width: 64rem)').matches) scrollTo({ top: 0 }); else document.getElementById('walk-top')?.scrollIntoView({ block: 'start' });
     head.current?.focus({ preventScroll: true });
@@ -243,26 +250,33 @@ export function Wizard({ p, stops, cur, untouched, onGo, back, figure, kind, abo
     {list && <Dialog title="Your case so far" testid="walk-list" onClose={() => setList(false)}><Rail p={p} stops={stops} cur={cur} onGo={seen} figure={figure} more={more} roomy /></Dialog>}
 
     <div id="walk-top" class="min-w-0 scroll-mt-36 lg:scroll-mt-24">
+      {top && <div data-mode-row class="mb-6 flex max-w-[40rem] flex-wrap items-center justify-between gap-3">{top}</div>}
       {above}
       <section data-testid="walk-step" data-stop={cur.id} aria-labelledby="walk-h" class="max-w-[40rem]">
-        <p data-testid={untouched ? 'tool-kind' : 'walk-progress'} class={`text-sm text-ink-muted ${untouched ? '' : 'max-lg:hidden'}`}>{untouched ? kind : stepSaid(at, stops, more)}</p>
-        <h1 id="walk-h" ref={head} tabIndex={-1} class={`mt-2 text-balance text-page text-ink outline-none ${cur.kind === 'answer' ? 'sr-only' : ''}`}>{cur.ask}</h1>
+        {untouched && <p data-testid="tool-kind" class="mb-2 text-sm text-ink-muted">{kind}</p>}
+        <h1 id="walk-h" ref={head} tabIndex={-1} class={`text-balance text-page text-ink outline-none ${cur.kind === 'answer' ? 'sr-only' : ''}`}>{cur.ask}</h1>
         {cur.why && <p class="mt-2 max-w-prose text-pretty text-ink-muted">{cur.why}</p>}
         <div class={cur.kind === 'answer' ? 'mt-3' : 'mt-6'}>{body}</div>
         {cur.kind !== 'answer' && <div class="mt-8 flex flex-wrap items-center gap-x-4 gap-y-2">
-          {back && back !== cur ? <button type="button" data-testid="walk-done" class={MAIN} onClick={() => go(back.id)}>Done</button>
-            : next && !stuck && <button type="button" data-testid="walk-next" class={MAIN} onClick={() => go(next.id)}>{next.kind === 'answer' ? 'See the answer' : 'Continue'}</button>}
+          {back && back !== cur ? <button type="button" data-testid="walk-done" class={MAIN} onClick={() => { if (open.length && warned !== cur.id) setWarned(cur.id); else go(back.id); }}>{warned === cur.id && open.length ? 'Done anyway' : 'Done'}</button>
+            : next && !stuck && <button type="button" data-testid="walk-next" class={MAIN} onClick={() => { if (open.length && warned !== cur.id && !untouched) setWarned(cur.id); else go(next.id); }}>{warned === cur.id && open.length ? 'Carry on anyway' : next.kind === 'answer' ? 'See the answer' : 'Continue'}</button>}
           {back && back !== cur ? <span class="text-sm text-ink-muted">Takes you back to “{back.title}”.</span> : prev && <button type="button" data-testid="walk-back" class={QUIET} onClick={() => go(prev.id)}>Back</button>}
-          {n > 0 && !untouched && !(back && back !== cur) && <p data-testid="walk-left" class="basis-full text-sm text-ink-muted text-pretty">{stuck ? 'Answer the above to carry on.' : `${n} still to fill here. You can carry on and come back: the answer stays provisional until then.`}</p>}
+          {n > 0 && !untouched && (warned === cur.id || stuck
+            ? <div data-testid="walk-left" role="alert" class="order-first basis-full rounded-control border border-warn/40 bg-warn-tint px-4 py-3">
+              <p class="text-sm font-semibold text-ink">{stuck ? 'Fill these to see the answer:' : open.length === 1 ? 'One box is still empty:' : `${open.length} boxes are still empty:`}</p>
+              <ul class="mt-1.5 flex flex-wrap gap-2">{open.map((q) => <li key={key(q)}><button type="button" data-testid="walk-left-box" class="inline-flex min-h-9 items-center rounded-full border border-edge bg-field px-3 text-sm text-ink hover:bg-ink/6" onClick={() => toBox(q)}>{p.def(q).short}</button></li>)}</ul>
+              {!stuck && <p class="mt-2 text-sm text-ink-muted text-pretty">You can carry on and come back: until then the answer is provisional.</p>}
+            </div>
+            : <p data-testid="walk-left" class="basis-full text-sm text-ink-muted text-pretty">{n} still to fill here.</p>)}
         </div>}
         {cur.kind === 'answer' && prev && <p class="mt-6"><button type="button" data-testid="walk-back" class={QUIET} onClick={() => go(prev.id)}>Back</button></p>}
       </section>
       {under}
     </div>
 
-    <aside data-under-bar class="hidden min-w-0 [--under-gap:1.5rem] lg:sticky lg:block lg:self-start">
-      <div class="flex flex-col rounded-panel bg-surface p-5 lg:max-h-[calc(100dvh-14rem)]">
-        <h2 class="font-display text-xl text-ink">Your case so far</h2>
+    <aside data-under-bar class={`hidden min-w-0 [--under-gap:1.5rem] lg:block lg:self-start ${cur.kind === 'answer' ? '' : 'lg:sticky'}`}>
+      <div class={`flex flex-col rounded-panel bg-surface p-5 ${cur.kind === 'answer' ? '' : 'lg:max-h-[calc(100dvh-var(--pin,4rem)-3rem)]'}`}>
+        <h2 class="font-display text-xl text-ink">{cur.kind === 'answer' ? 'Your case' : 'Your case so far'}</h2>
         <div class="mt-1 flex min-h-0 flex-1 flex-col"><Rail p={p} stops={stops} cur={cur} onGo={seen} figure={figure} more={more} /></div>
       </div>
     </aside>

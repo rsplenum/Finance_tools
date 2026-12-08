@@ -142,6 +142,8 @@ export interface TwinIncome {
   pensionBy?: 'pension' | 'pay'; pensionTaxPct?: number;
   /** ELIG10 (UX-20.16 to 18): the two ticks, the age the stream lasts to, and the interest paid beside the interest earned. */
   verifiable?: boolean; continuous?: boolean; exitAge?: number; paid?: number;
+  /** EL-28 point 2: the home's future rent as typed a month, in place of the value's yield. */
+  rentMonth?: number;
 }
 export interface TwinApplicant { profile?: string; dob?: string; age?: number; retireAge?: number; exitAge?: number; incomes: TwinIncome[]; itr?: TwinItr; itrPrior?: TwinItr; itrPrior2?: TwinItr }
 /** A year's ITR: its tax and gross total income (ELIG6c); D-POL-63: each year's is the applicant's, never an income's. */
@@ -150,13 +152,13 @@ interface TwinItrs extends TwinItr { prior?: TwinItr; prior2?: TwinItr }
 export interface TwinRunning { emi?: number; ends?: string; pays?: 'all' | 'part'; part?: number; who?: number; inBooks?: boolean; amount?: number; balance?: number; opened?: string }
 export interface TwinInput {
   loan: string; purpose?: string; forWhom?: string; today?: string; joint?: boolean; applicants: TwinApplicant[];
-  /** A pension loan (D-POL-55): the borrower's own take-home a month; blank, the rule's on the gross pension. */
+  /** The borrower's own take-home a month (D-POL-55; every loan but LRD since EL-28 point 3); blank, the rule's. */
   takeHome?: number;
   asset?: { value?: number; plot?: number; marginPct?: number };
   lease?: { rent?: number; taxes?: number; monthsLeft?: number; sharePct?: number };
   noCost?: { price?: number; months?: number; card?: boolean; fee?: number };
   anyRunning?: boolean; loans?: TwinRunning[]; profitYear?: number; running?: number; ends?: { emi?: number; monthsLeft?: number }[];
-  letting?: boolean; letValue?: number; home?: string; build?: { months?: number; ready?: string; moratorium?: boolean; interest?: 'paid' | 'added' };
+  letting?: boolean; letValue?: number; letRent?: number; home?: string; build?: { months?: number; ready?: string; moratorium?: boolean; interest?: 'paid' | 'added' };
   /** The borrower's pick (EL-13): one EMI, a count of tiers, or the tiers at a running loan's end. */
   repay?: number | 'ends';
   ratePct?: number; years?: number; wanted?: number; stepPct?: number; downPct?: number; balloonPct?: number; lump?: number;
@@ -274,14 +276,14 @@ function wholeIncome(all: TwinIncome[]): Q {
     } else if (l.kind === 'pension' || l.kind === 'director' || l.kind === 'variable' || l.kind === 'bonus') pay = add(pay, year);
     else if (l.kind === 'interest') rest = add(rest, netOf(l) ?? ZERO);
     else if (isProfit(l.kind)) rest = add(rest, num(l.amount));
-    else if (rule.counts === 'rent') { if (ok(l.taxes) && l.taxes >= 0) rest = add(rest, rentPart(year, l.taxes)); }
+    else if (rule.counts === 'rent') rest = add(rest, rentPart(year, (ok(l.taxes) && l.taxes >= 0 ? l.taxes : 0))); // EL-28 point 4: blank is nil
     else if (rule.counts === 'full' && l.kind !== 'exempt' && l.kind !== 'farm') rest = add(rest, year);
   }
   return add(maxQ(ZERO, sub(pay, num(TAXED.standardDeduction.amount))), rest);
 }
 function rentTaxYear(l: TwinIncome, all: TwinIncome[]): Q {
   const whole = wholeIncome(all);
-  return whole.n > 0n ? div(mul(twinTax(whole, RENT_TAXED), rentPart(mul(num(l.amount as number), rat(12)), l.taxes as number)), whole) : ZERO;
+  return whole.n > 0n ? div(mul(twinTax(whole, RENT_TAXED), rentPart(mul(num(l.amount as number), rat(12)), (ok(l.taxes) && l.taxes >= 0 ? l.taxes : 0))), whole) : ZERO;
 }
 const afterTax = (monthly: Q) => sub(monthly, div(twinTax(maxQ(ZERO, sub(mul(monthly, rat(12)), num(TAXED.standardDeduction.amount)))), rat(12)));
 
@@ -350,7 +352,7 @@ function counted(l0: TwinIncome, home: string | undefined, hold: number, retires
   if (!t) return { month: ZERO, from: 1 };
   if (l.kind === 'interest' && !netOf(l)) return undefined;
   const A = num(l.amount), full = pct(N.counted.verifiablePct);
-  const m = rule.period === 'year' ? div(A, rat(12)) : rule.period === 'value' ? div(mul(A, pct(N.futureRent.yieldPct)), rat(12)) : A;
+  const m = ok(l.rentMonth) && l.rentMonth > 0 ? num(l.rentMonth) : rule.period === 'year' ? div(A, rat(12)) : rule.period === 'value' ? div(mul(A, pct(N.futureRent.yieldPct)), rat(12)) : A;
   if (l.kind === 'variable') return { month: mul(mul(m, pct(N.salary.variablePct)), full), from: 1 };
   if (l.kind === 'bonus') return { month: mul(m, full), from: 1 };
   if (l.kind === 'salary') {
@@ -394,7 +396,8 @@ function counted(l0: TwinIncome, home: string | undefined, hold: number, retires
   if (rule.counts === 'full') return { month: mul(m, full), from: 1 };
   if (rule.counts === 'none') return { month: mul(m, pct(N.counted.cashPct)), from: 1 };
   // EL-21: less the maintenance a year too, asked like the municipal taxes.
-  if (rule.counts === 'rent') return ok(l.taxes) && l.taxes >= 0 && ok(l.upkeep) && l.upkeep >= 0 ? { month: maxQ(ZERO, sub(sub(sub(m, div(num(l.taxes), rat(12))), div(num(l.upkeep), rat(12))), div(rentTaxYear(l, all), rat(12)))), from: 1 } : undefined;
+  // EL-28 point 4: a blank tax or maintenance is nil, the rent counted in full.
+  if (rule.counts === 'rent') return { month: maxQ(ZERO, sub(sub(sub(m, div(num((ok(l.taxes) && l.taxes >= 0 ? l.taxes : 0)), rat(12))), div(num(ok(l.upkeep) && l.upkeep >= 0 ? l.upkeep : 0), rat(12))), div(rentTaxYear(l, all), rat(12)))), from: 1 };
   // The old scheme's pension: its share of today's basic + DA, from the month after the salary's last.
   if (rule.counts === 'afterRetire') {
     // ELIG6: a share commuted for a lump sum (the commuted pension a month × 12 × the factor at the age next birthday, to
@@ -444,7 +447,9 @@ function factsOf(c: TwinInput): Facts {
   }
   // Each applicant's incomes; the home's future rent on the first applicant's card when they own and live in their home.
   const apps = c.applicants.map((a) => ({ ...a, incomes: a.incomes.filter((l) => l.kind !== 'addback' && !(c.letting !== undefined && l.kind === 'future')) }));
-  if (c.letting && c.home === 'own-live' && ok(c.letValue) && c.letValue > 0 && apps[0]) apps[0].incomes.push({ kind: 'future', amount: c.letValue });
+  // EL-28 point 2: the rent expected a month when typed, else the value's yield.
+  const rentM = ok(c.letRent) && c.letRent > 0 ? c.letRent : undefined;
+  if (c.letting && c.home === 'own-live' && (rentM !== undefined || (ok(c.letValue) && c.letValue > 0)) && apps[0]) apps[0].incomes.push({ kind: 'future', amount: rentM ?? c.letValue, ...(rentM !== undefined ? { rentMonth: rentM } : {}) });
 
   // The running EMIs: each loan's share the applicants pay; those whose last EMI is still to come come off the room.
   let run = ZERO;
@@ -531,6 +536,8 @@ function keepFor(c: TwinInput): (g: Q) => Q {
     const k = ok(c.takeHome) && c.takeHome >= 0 ? num(c.takeHome) : cmp(gross, edge) <= 0 ? mul(gross, pct(N.takeHome.pct)) : num(N.takeHome.aboveMonth);
     return (g) => (g.n > 0n ? k : ZERO);
   }
+  // EL-28 point 3: the lender's own take-home when typed, held while any income counts.
+  if (ok(c.takeHome) && c.takeHome >= 0) { const k = num(c.takeHome); return (g) => (g.n > 0n ? k : ZERO); }
   return (g) => (cmp(g, edge) <= 0 ? mul(g, pct(N.takeHome.pct)) : num(N.takeHome.aboveMonth));
 }
 
@@ -567,6 +574,8 @@ interface Ctx {
   income: Q[]; run: Q[]; keep: (g: Q) => Q; room: Q[]; roomF: bigint[];
   /** The months after an income stops (EL-9): the only months a tier by exit age may start. */
   exits: Set<number>;
+  /** The months a running EMI is first gone: with the exits, the only months a tier at a running loan's end may start. */
+  freed: Set<number>;
   /** Part repaid at retirement: the month of retirement, the share repaid, the benefits (paise) when given, and the lump
    * sum (paise) of the pensions commuted then (ELIG6). */
   retire?: { R: number; p: Q; benefits?: bigint; lump: bigint };
@@ -600,7 +609,8 @@ function rawWays(ctx: Ctx, allowed: string[], f: WayFacts): Record<string, Raw> 
     if (room[t].n <= 0n) break;
     const a = byExit[byExit.length - 1], b = byRoom[byRoom.length - 1];
     if (a && !ctx.exits.has(t)) a.to = t; else byExit.push({ from: t, to: t, room: room[t], income: ctx.income[t] });
-    if (b && same(b.room, room[t]) && same(b.income, ctx.income[t])) b.to = t; else byRoom.push({ from: t, to: t, room: room[t], income: ctx.income[t] });
+    // At a running loan's end (EL-28 point 14): a run starts after an exit or in the month a running EMI is gone, nowhere else.
+    if (b && !ctx.exits.has(t) && !ctx.freed.has(t)) b.to = t; else byRoom.push({ from: t, to: t, room: room[t], income: ctx.income[t] });
   }
   // `each[k]`, when asked: the best of every cut into exactly k tiers, 2 to four (EL-13).
   const tiersOf = (runs: typeof byExit, each?: Raw[]): Raw | undefined => {
@@ -946,7 +956,7 @@ export function twin(c: TwinInput): TwinResult {
   for (let j = 1, pw = S; j <= H - M; j++) { pw = fm(pw, vF); pre[j] = pre[j - 1] + pw; }
   const added = M > 0 && fct.interest === 'added';
   const ctx: Ctx = { M, H, r, rF: fx(r), pre, hol: added ? fpow(vF, M) : S, added, income, run, keep, room, roomF: room.map(fx),
-    exits: new Set(lines.filter((l) => l.month.n > 0n).map((l) => (l.to as number) + 1)) };
+    exits: new Set(lines.filter((l) => l.month.n > 0n).map((l) => (l.to as number) + 1)), freed: new Set(fct.ends.filter((e) => e.emi.n > 0n).map((e) => e.left + 1)) };
   if (M > 0 && fct.interest === 'paid' && r.n > 0n) {
     // The interest paid till possession fits each month's room then: the loan × r within the least of them.
     let lo = room[1];
@@ -1143,7 +1153,7 @@ export function sweepCases(count = 120, seed = 20261128): TwinInput[] {
       }
       if (LETS.includes(p)) {
         c.letting = k % 3 !== 0;
-        if (c.letting) c.letValue = R.range(2000000, 30000000);
+        if (c.letting) { if (k % 5 === 2) c.letRent = R.range(8000, 150000); else c.letValue = R.range(2000000, 30000000); }
       }
     } else if (rule.cost) {
       const big = k % 2 === 0;
@@ -1179,7 +1189,7 @@ export function sweepCases(count = 120, seed = 20261128): TwinInput[] {
       if (R.random() < 0.6) {
         const kind = R.choice(common);
         const l: TwinIncome = { kind, amount: monthlyKind(kind) ? R.range(5000, 200000) : R.range(20000, 2500000) };
-        if (kind === 'rent') { l.taxes = R.range(0, 60000); l.upkeep = 0; }
+        if (kind === 'rent') { if (R.random() < 0.8) l.taxes = R.range(0, 60000); if (R.random() < 0.5) l.upkeep = R.range(0, 40000); }
         else l.all3 = R.random() < 0.85;
         a.incomes.push(l);
       }
@@ -1223,6 +1233,8 @@ export function sweepCases(count = 120, seed = 20261128): TwinInput[] {
     if (rule.ways.includes('balloon')) c.balloonPct = R.choice([10, 20, 30]);
     if (rule.ways.includes('bullet')) c.lump = R.range(500000, 30000000);
     if (k % 7 === 0) c.wanted = R.range(100000, 50000000);
+    // EL-28 point 3: the lender's own take-home on a ninth of the cases.
+    if (c.loan !== 'lrd' && k % 9 === 4) c.takeHome = R.range(15000, 150000);
     cases.push(c);
   }
   return cases;

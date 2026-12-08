@@ -89,12 +89,15 @@ interface EligInput {
    * home they live in is `home`. */
   letting?: boolean;
   letValue?: number;
+  /** The rent the applicants expect a month once the home is let (EL-28 point 2); blank, 4% a year of its market value. */
+  letRent?: number;
   /** All EMIs running now, a month, all applicants together; undefined until typed (0 when none). */
   running?: number;
   /** Of the running EMIs, those that end, each with the EMIs left (More options); the rest run through the loan. */
   ends?: RunningEnd[];
   ratePct?: number;
-  /** A pension loan (D-POL-55): the borrower's own take-home a month; blank, ours on the gross pension (`pensionKeep`). */
+  /** What the lender leaves the applicants a month after every EMI, as the lender says it (EL-28 point 3); blank, the rule
+   * (40% up to ₹15 lakh a year, ₹50,000 a month above). A pension loan (D-POL-55): ours on the gross pension (`pensionKeep`). */
   takeHome?: number;
   /** The tenure wanted, whole years, the time to possession inside it; blank takes the longest allowed (a pension loan asks it). */
   years?: number;
@@ -171,6 +174,8 @@ interface IncomeLine {
   /** In the kind's period; a salary: the gross a month; a business or a profession: the net profit before tax, a year;
    * future rent: the property's market value. */
   amount?: number;
+  /** Future rent: the rent expected a month, when the applicants give it (EL-28 point 2), over the value's 4%. */
+  rentMonth?: number;
   /** Rent: the municipal taxes paid on the property, a year (0 when none). */
   taxes?: number;
   /** A salary (ELIG2, EL-1): the deductions a month (tax deducted, provident fund, professional tax; 0 when none). */
@@ -208,7 +213,7 @@ interface IncomeLine {
   paid?: number;
   /** A salary (EL-21): whether the deductions typed hold the income tax; blank: they do (the slip's TDS, `salary.why`). */
   taxIn?: boolean;
-  /** Rent (EL-21): the maintenance paid on the property, a year (0 when none); asked, never taken as nil. */
+  /** Rent (EL-21): the maintenance paid on the property, a year (0 when none); asked; blank counts as nil, said (EL-28 point 4, `defaults.json` `rentNil`). */
   upkeep?: number;
   /** Where the income comes from, a name for the paper (EL-19); never read by the maths. */
   source?: string;
