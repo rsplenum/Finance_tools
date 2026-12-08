@@ -221,7 +221,7 @@ function FormCards({ t }: { t: ViewTable }) {
   // The list scrolls and snaps; it takes focus, so a keyboard can move it too (axe: scrollable-region-focusable).
   return <div role="region" aria-label={`${t.title}, a card a year, latest first`} class="pb-4 sm:hidden">
   <ol ref={deck} {...swipe} tabIndex={0} data-testid={`cma-${t.id}-cards`} data-at={centred} class="relative flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 focus-visible:outline-2 focus-visible:outline-focus">
-    {order.map(({ c, k }) => <li key={c} data-year={c} class="w-[85%] shrink-0 snap-start rounded-card border border-line bg-surface p-3">
+    {order.map(({ c, k }) => <li key={c} data-year={c} class="w-[85%] shrink-0 snap-start rounded-card border border-line bg-field px-4 py-3">
       <p class="flex items-baseline justify-between gap-3 border-b border-ink pb-1.5"><span class="font-semibold text-ink">{c}</span><span class="text-xs text-ink-muted">{t.first}</span></p>
       <dl class="text-sm">
         {t.rows.map((r, i) => r.kind === 'head'
@@ -326,7 +326,7 @@ export function Result({ s, p, update, use, used, undo, keep, left, go }: { s: C
       </dl>
       {v && !p.blocked && <p class="mt-3"><a href="#download" data-testid="cma-to-download" class="inline-flex min-h-11 items-center font-medium text-link">Go to the download</a></p>}
     </div>
-    {used.length > 0 && <div data-testid="cma-used" role="status" class="mt-3 rounded-control border-l-4 border-ink bg-surface p-3">
+    {used.length > 0 && <div data-testid="cma-used" role="status" class="mt-3 border-l-2 border-ink py-1 pl-4">
       <p class="font-medium text-ink">The plan is used: these figures above changed.</p>
       <ul class="mt-1 list-disc space-y-0.5 pl-5 text-sm text-ink tabular-nums">{used.map((c) => <li key={c.key}>{c.label}: {c.was || 'none'} → {c.now}</li>)}</ul>
       <div class="mt-2 flex flex-wrap gap-2">
@@ -436,7 +436,7 @@ export function Download({ s, p, update, ahead, way }: { s: CmaState; p: CmaPrev
       {field('preparedBy', W.preparedBy, SHARED.preparedBy)}
     </div>
     {ready
-      ? <div class="mt-5">
+      ? <div class="mt-6">
         <p data-testid="cma-doc-status" class={`${STATE} ${own.length ? 'text-warn' : 'text-ink'}`}>{!own.length && <Tick />}{docStatus(s, p)}</p>
         {own.length > 0 && <ul data-testid="cma-doc-needs" class="mt-1 list-disc space-y-0.5 pl-5 text-sm text-ink-muted">{own.map(docItem)}</ul>}
         <Downloads pre="cma" doc={(today) => cmaDoc(s, p, today, ahead, way)} name={(kind) => fileName(s, p, kind)} />

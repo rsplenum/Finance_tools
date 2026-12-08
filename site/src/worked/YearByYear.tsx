@@ -254,7 +254,7 @@ function YearCard<L extends SumLine>({ lines: all, at, n, was }: { lines: L[]; a
   const roll = (t: string, i: number) => <span class="inline-flex overflow-hidden align-bottom"><span data-roll style={{ '--i': i }}>{t}</span></span>;
   const zero = `${((0 - now.lo) / (now.hi - now.lo)) * H}px`;
   const amounts = lines.filter((l) => l.kind !== 'ratio');
-  return <div data-aura class="rounded-card border border-line bg-surface px-3 pt-3 pb-2 lg:grid lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-x-10 lg:px-6 lg:pt-5 lg:pb-4">
+  return <div data-aura class="rounded-card border border-line bg-field px-4 pt-3 pb-2 lg:grid lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-x-10 lg:px-6 lg:pt-5 lg:pb-4">
     <div>
     <div class="flex items-end justify-between gap-3 px-1">
       {A && B && <p class={`text-sm leading-snug ${MUTED}`}>{Y.cardCash} <span class="text-ink tabular-nums">{roll(at(A), 1)}</span><br />{Y.cardDue} <span class="text-ink tabular-nums">{roll(at(B), 2)}</span></p>}

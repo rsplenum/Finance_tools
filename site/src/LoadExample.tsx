@@ -117,16 +117,16 @@ export function ExampleList({ lib, at, onPick, id }: { lib: ExampleLibrary; at?:
     const g = c.group ?? '', row = groups.find((x) => x[0] === g);
     if (row) row[1].push(c); else groups.push([g, [c]]);
   }
-  return <div id={id} data-testid="example-list" class="mt-3 grid gap-5">
+  return <div id={id} data-testid="example-list" class="mt-3 grid gap-6">
     {groups.map(([g, cs]) => <section key={g} aria-label={g || 'Worked examples'}>
       {g && <h3 class="caps text-ink-muted">{g}</h3>}
       <ul class="mt-2 grid gap-2 sm:grid-cols-2" role="list">
         {cs.map((c) => <li key={c.id}>{c.id === at
-          ? <div aria-current="true" class="h-full rounded-card border border-ink/40 bg-surface px-4 py-3">
+          ? <div aria-current="true" class="h-full rounded-card border border-ink bg-field px-4 py-3">
             <span class="block font-medium text-ink">{cap(c.name)} <span class="text-sm font-normal text-ink-muted">· on screen</span></span>
             <span class="mt-0.5 block text-sm text-pretty text-ink-muted">{after(c)}</span></div>
           : <button type="button" data-testid={`example-pick-${c.id}`} onClick={() => onPick(c.id)}
-            class="h-full w-full rounded-card border border-line bg-surface px-4 py-3 text-left transition-colors hover:border-ink/40 hover:bg-ink/3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
+            class="h-full w-full rounded-card border border-line bg-field px-4 py-3 text-left transition-colors hover:border-ink/40 hover:bg-ink/3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
             <span class="block font-medium text-ink">{cap(c.name)}</span>
             <span class="mt-0.5 block text-sm text-pretty text-ink-muted">{after(c)}</span></button>}</li>)}
       </ul>

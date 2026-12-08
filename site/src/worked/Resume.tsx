@@ -21,7 +21,7 @@ export function Resume({ held, lines, done, onGo, class: cls = 'mt-6' }: {
 }) {
   if (!held.on) return null;
   const [first, ...rest] = (lines ?? []).filter((x): x is string => !!x?.trim());
-  return <div data-testid="resume" class={`${cls} max-w-[44rem] rounded-card border border-line bg-surface px-5 py-4`}>
+  return <div data-testid="resume" class={`${cls} max-w-[44rem] rounded-card border border-line bg-field px-4 py-3`}>
     <p class="caps text-ink-muted">{RESUME.title}</p>
     <div class="mt-2 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
       <div class="min-w-0">

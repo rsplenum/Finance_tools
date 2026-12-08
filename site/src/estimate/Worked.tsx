@@ -193,7 +193,7 @@ export function EstimateWorked() {
     {v.extent.length > 0 && <div data-testid="est-extent" class="mt-6"><h3 class="flex justify-between gap-3 text-sm font-semibold text-ink">{E.extent}<Unit v={v.unit} /></h3>
       <ExtentColumns tiers={four} top={topOf} pick={(id) => change(withExtent(s, id))} />
       {alone.length > 0 && <ExtentParts tiers={alone} top={topOf} title={E.extentJust} pick={(id) => change(withExtent(s, id))} />}</div>}
-    <div data-testid="est-levels" class="mt-5"><h3 class="flex justify-between gap-3 text-sm font-semibold text-ink">{E.levels}{v.extent.length ? null : <Unit v={v.unit} />}</h3><LevelColumns strip={v.strip} pick={(l) => change(withLevel(s, l))} /></div>
+    <div data-testid="est-levels" class="mt-6"><h3 class="flex justify-between gap-3 text-sm font-semibold text-ink">{E.levels}{v.extent.length ? null : <Unit v={v.unit} />}</h3><LevelColumns strip={v.strip} pick={(l) => change(withLevel(s, l))} /></div>
     <Flags v={v} />
     <div class="mt-6 flex flex-wrap items-center gap-2">
       <button type="button" data-testid="to-download" class={MAIN} onClick={toPapers}>{E.download}</button>
@@ -215,8 +215,8 @@ export function EstimateWorked() {
     <h2 id={`step-${LAST}-h`} tabIndex={-1} class="sr-only">{E.heads[LAST]}</h2>
     {side}
     {/* On a desktop the papers stand beside the verdict, in sight with it; on a phone under it. */}
-    {v && head === LAST && <section id="est-download" aria-labelledby="est-download-h" class="mt-14 border-t border-line pt-6 lg:mt-0 lg:border-t-0 lg:pt-1">
-      <h2 id="est-download-h" class="font-heading text-xl font-semibold text-ink">{E.downloadTitle}</h2>
+    {v && head === LAST && <section id="est-download" aria-labelledby="est-download-h" class="mt-16 border-t border-line pt-6 lg:mt-0 lg:border-t-0 lg:pt-1">
+      <h2 id="est-download-h" class="text-sub font-semibold text-ink">{E.downloadTitle}</h2>
       <PlanDownload s={s} p={p} update={record} bare />
       <p class="mt-6"><a href="#typed-path" data-testid="pl-to-typed" class={LINK} onClick={toTyped}>{E.typed}</a></p>
     </section>}
@@ -245,7 +245,7 @@ export function EstimateWorked() {
       {!ex.on && <button type="button" data-testid="pl-clear" class={QUIET} onClick={startOver}>{E.over}</button>}
     </nav>}
     </>}>
-        <p data-testid="est-left" aria-live="polite" class="mt-5 text-sm font-medium text-ink">{missing.length ? questionsLeft(missing.length) : ALL_ANSWERED}</p>
+        <p data-testid="est-left" aria-live="polite" class="mt-6 text-sm font-medium text-ink">{missing.length ? questionsLeft(missing.length) : ALL_ANSWERED}</p>
         <Rail heads={HEADS.map((h) => ({ id: h, name: E.short[h], left: leftIn(h), done: h === 'rooms' || h === LAST ? !!v : !leftIn(h) }))}
           at={at} onGo={(i) => goHead(HEADS[i])} label={E.form.rail} tid={(id) => `est-head-${id}`} words={{ step: E.form.step, done: E.form.done, left: E.form.left }} fit="max-w-3xl" />
         <div id="six-questions" class="mt-6">{HEADS.filter((h) => h !== LAST).map(section)}</div>
@@ -289,7 +289,7 @@ function Budget({ s, onClose, change }: { s: PlanState; onClose: () => void; cha
     <p id="budget-said" aria-live="polite" class={`mt-1 min-h-6 text-base ${said ? 'font-medium text-bad' : 'text-ink-muted'}`}>{said ?? (b ? b.line : '')}</p>
     {b && b.ways.length > 0 && <ul data-testid="budget-ways" class="mt-3 space-y-3">{b.ways.map((w) => {
       const on = taken?.way === w.way;
-      return <li key={w.way} data-testid={`budget-way-${w.way}`} class="rounded-card bg-surface p-4">
+      return <li key={w.way} data-testid={`budget-way-${w.way}`} class="rounded-card border border-line bg-field px-4 py-3">
         <p class="text-lg font-semibold text-ink">{w.title}</p>
         <p class="mt-0.5 text-sm text-ink-muted">{w.why}</p>
         <p class="mt-2 text-base text-ink tabular-nums"><span class="text-ink-muted line-through">{w.was}</span> → <span class="font-semibold">{w.becomes}</span></p>

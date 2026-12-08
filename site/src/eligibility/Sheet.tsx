@@ -232,7 +232,7 @@ export function Income({ p, w, k, l, qs, line, names, bare }: { p: SheetProps; w
   const cell = (q: Question) => <Cell key={key(q)} q={q} d={p.def(q)} today={p.today} put={p.put} under={r.label} tiles={p.tiles} />;
   return <li data-testid="sheet-income" data-kind={l.kind} class={bare ? 'pb-1' : 'border-t border-edge pt-4 pb-1'}>
     <div class="flex flex-wrap items-baseline justify-between gap-x-4">
-      {!bare && <h3 class="text-lg font-semibold text-ink">{r.label}</h3>}
+      {!bare && <h3 class="text-sub font-semibold text-ink">{r.label}</h3>}
       <p data-testid="sheet-counted" class="text-sm text-ink-muted">{l.kind === 'cash' ? 'Never counts' : line?.out === 'unticked' || line?.out === 'notHome' || line?.out === 'not3' ? 'Does not count' : !line || line.out ? 'Not counted yet' : <>Counts <b class={`text-base tabular-nums ${line && line.counted > 0 ? 'text-ink' : 'text-ink-muted'}`}>{rs(Math.round(line?.counted ?? 0))}</b> a month{line?.exitAge ? `, to age ${line.exitAge}` : ''}</>}</p>
     </div>
     {ticks && <div class="mt-1 grid sm:flex sm:flex-wrap sm:gap-x-6">{(['verifiable', 'continuous'] as const).map((f) => <label key={f} class="flex min-h-11 items-center gap-2.5 text-base text-ink lg:min-h-10">
@@ -272,7 +272,7 @@ function Incomes({ p, st, rows, names }: { p: SheetProps; st: Step; rows: Placed
     <ul>{rows.map(({ l, k, qs }) => <Income key={`${k}-${l.kind}`} p={p} w={w} k={k} l={l} qs={qs} names={names} line={p.e?.lines.find((x) => x.who === w && x.line === k)} />)}</ul>
     <div class={rows.length ? 'border-t border-edge pt-4' : ''}>
       <button type="button" data-testid="sheet-add-income" aria-expanded={adding} class={ADD} onClick={() => setAdding(!adding)}><span aria-hidden="true">+</span> Add an income{p.many > 1 ? ` for applicant ${w}` : ''}</button>
-      {adding && <div data-testid="sheet-kinds" class="mt-3 grid gap-3 rounded-card bg-surface p-3 sm:p-4">{STREAMS.groups.map((g) => <fieldset key={g.id}>
+      {adding && <div data-testid="sheet-kinds" class="mt-3 grid gap-3 rounded-card border border-line bg-field p-4">{STREAMS.groups.map((g) => <fieldset key={g.id}>
         <legend class="text-sm text-ink-muted">{g.label}</legend>
         <div class="mt-1.5 flex flex-wrap gap-2">{g.kinds.map((kind) => <button key={kind} type="button" data-testid={`stream-${kind}`} class="min-h-11 rounded-full border border-edge bg-field px-4 text-base text-ink hover:bg-ink/6 lg:min-h-10" onClick={() => add(kind)}>{incomeRule(kind).label}</button>)}</div>
       </fieldset>)}</div>}
@@ -291,7 +291,7 @@ export function Boxes({ p, qs }: { p: SheetProps; qs: Question[] }) {
   return <>{groups.map((g, j) => (g.id === undefined
     ? <div key={j} class={`mt-1 ${ROWS}`}>{g.qs.map(cell)}</div>
     : <div key={`${g.id}${g.n}`} data-testid={`sheet-${g.id}`} class="mt-3 border-t border-edge pt-3">
-      <div class="flex items-baseline justify-between gap-3"><h3 class="text-lg font-semibold text-ink">{g.id === 'loan' ? `Loan ${g.n! + 1}` : `Lump sum ${g.n! + 1}`}</h3>
+      <div class="flex items-baseline justify-between gap-3"><h3 class="text-sub font-semibold text-ink">{g.id === 'loan' ? `Loan ${g.n! + 1}` : `Lump sum ${g.n! + 1}`}</h3>
         <button type="button" data-testid={`sheet-remove-${g.id}`} class={QUIET_LINK} aria-label={`Remove ${g.id === 'loan' ? 'loan' : 'lump sum'} ${g.n! + 1}`}
           onClick={() => p.edit((I) => { if (g.id === 'loan') removeLoan(I, [], g.n!); else removeBullet(I, [], g.n!); })}>Remove</button></div>
       <div class={ROWS}>{g.qs.map(cell)}</div>
@@ -324,9 +324,9 @@ export function Sheet(p: SheetProps) {
       const n = leftIn(sec);
       // The returns sit under the same years as the incomes above them, when any income there is given by the year.
       const byYear = rows.some(({ l, qs }) => qs.some((q) => yearAt(q, l.kind)));
-      return <section key={sec.id} id={sec.id} data-section={st.id} aria-labelledby={`${sec.id}-h`} class="scroll-mt-32 border-t border-line pt-5 pb-7 first:border-0 first:pt-0 lg:scroll-mt-24">
+      return <section key={sec.id} id={sec.id} data-section={st.id} aria-labelledby={`${sec.id}-h`} class="scroll-mt-32 border-t border-line pt-5 pb-8 first:border-0 first:pt-0 lg:scroll-mt-24">
         <div class="flex flex-wrap items-baseline justify-between gap-x-4">
-          <h2 id={`${sec.id}-h`} class="font-display text-xl text-ink">{sec.title}</h2>
+          <h2 id={`${sec.id}-h`} class="text-sub text-ink">{sec.title}</h2>
           <p class="flex items-baseline gap-4">
             {n > 0 && <span data-testid="sheet-left" class="text-sm text-warn">{n}{sec.id === firstLeft ? ' to fill' : <span class="sr-only"> to fill</span>}</span>}
             {lines && many > 1 && <button type="button" data-testid="sheet-remove-applicant" class={QUIET_LINK} aria-label={`Remove applicant ${st.who}`}
@@ -337,7 +337,7 @@ export function Sheet(p: SheetProps) {
         {listed && <Incomes p={p} st={st} rows={rows} names={names} />}
         {/* D-POL-63 (Rahul, EL-23): the income tax is asked once a year for the applicant, after the incomes, never on an income. */}
         {after.length > 0 && <div data-testid="sheet-tax" class="mt-6 border-t border-edge pt-4">
-          <h3 class="text-lg font-semibold text-ink">Income tax, as in {many > 1 ? 'the' : 'your'} ITR</h3>
+          <h3 class="text-sub font-semibold text-ink">Income tax, as in {many > 1 ? 'the' : 'your'} ITR</h3>
           <p class="mt-0.5 text-sm text-ink-muted text-pretty">Asked once for each year, never on each income: every income above bears its share of it.</p>
           {byYear ? <><Years p={p} names={names} qs={after} /><Boxes p={p} qs={after.filter((q) => !yearAt(q))} /></> : <Boxes p={p} qs={after} />}
         </div>}

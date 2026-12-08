@@ -35,7 +35,7 @@ export function WayCard({ w, tid, use, onUse, onLeast, h }: {
   h?: 'h3' | 'h4' | 'h5';
 }) {
   const t = (p: WayPart) => tid(p, w.id), Title = h ?? 'p';
-  return <li data-testid={t('card')} class="rounded-card bg-surface p-4">
+  return <li data-testid={t('card')} class="rounded-card border border-line bg-field px-4 py-3">
     <Title class="font-semibold text-ink">{w.title}</Title>
     {w.rows && <dl data-testid={t('rows')} class="mt-2 space-y-1 text-sm">{w.rows.map((x) => <div key={x.label} class="flex flex-wrap justify-between gap-x-3">
       <dt class="text-ink-muted">{x.label}</dt>
@@ -74,7 +74,7 @@ export function PlanLever({ id, head, m, value, alone, set, pre = 'rep', toggle,
   id: string; head: string; m: BoardMove; value: number; alone?: ViableLine; set: (n: number) => void; pre?: string; toggle?: boolean;
   least?: { line: string; use: string; value: number };
 }) {
-  return <li data-testid={`${pre}-lever-${id}`} class="rounded-card bg-surface p-4">
+  return <li data-testid={`${pre}-lever-${id}`} class="rounded-card border border-line bg-field px-4 py-3">
     <div class="flex items-baseline justify-between gap-2">
       {toggle
         ? <label class="flex items-start gap-2 font-medium text-ink"><input id={`${pre}-slider-${id}`} type="checkbox" class="mt-1" checked={value > 0}

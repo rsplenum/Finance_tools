@@ -42,7 +42,7 @@ type Update = (f: (s: PlanState) => PlanState) => void;
 const MUTED = 'text-ink-muted';
 const INK = 'text-ink';
 /** A group set off by its fill, never a border all round (F3). */
-const CARD = 'rounded-card bg-surface p-4';
+const CARD = 'rounded-card border border-line bg-field px-4 py-3';
 const CHIP = 'flex cursor-pointer items-center gap-2 rounded-full border border-edge bg-field px-3 py-1.5 text-ink has-checked:border-ink has-checked:outline has-checked:outline-ink';
 const RADIO = 'size-4 shrink-0 text-base accent-ink';
 /**
@@ -236,7 +236,7 @@ export function Sections({ s, v, update }: { s: PlanState; v: PlanView; update: 
               </span>
               {CHEVRON}
             </summary>
-            <div class="mb-3 rounded-control bg-surface p-3">
+            <div class="mb-3 rounded-card border border-line bg-field px-4 py-3">
               <div class="flex items-center justify-between gap-3">
                 <p class={`min-w-0 text-sm ${MUTED}`}>{x.on ? x.where : 'Not in this estimate'}</p>
                 <label for={`fld-on-${x.id}`} class={`flex shrink-0 items-center gap-2 text-sm ${INK}`}>
@@ -609,7 +609,7 @@ export function HomeBoxes({ s, v, update, why }: { s: PlanState; v?: PlanView; u
 
 /** What can change the decision (V1), largest first: the verdict's one list to check; the rest are Professional's. */
 export function Flags({ v }: { v: PlanView }) {
-  return v.flags.length > 0 ? <ul data-testid="pl-flags" class="mt-4 list-disc space-y-1 rounded-control border-l-4 border-ink-muted bg-surface py-3 pr-3 pl-8 text-sm text-ink">
+  return v.flags.length > 0 ? <ul data-testid="pl-flags" class="mt-4 list-disc space-y-1 border-l-2 border-ink-muted py-1 pl-8 text-sm text-ink">
     {v.flags.map((f) => <li key={f}>{f}</li>)}
   </ul> : null;
 }
@@ -642,13 +642,13 @@ export function PlanDownload({ s, p, update, bare }: { s: PlanState; p: PlanPrev
       {field('lender', W.lender, SHARED.lender)}
       {field('preparedBy', W.preparedBy, W.preparedByHint)}
     </div>
-    <div class="mt-5">
+    <div class="mt-6">
       <p data-testid="pl-doc-status" class={`${STATE} ${own.length ? 'text-warn' : 'text-ink'}`}>{!own.length && <Tick />}{planDocStatus(s, p)}</p>
       {own.length > 0 && <ul data-testid="pl-doc-needs" class="mt-1 list-disc space-y-0.5 pl-5 text-sm text-ink">{own.map(DOC_LINK)}</ul>}
       <Downloads pre="pl" doc={(today) => planDoc(s, p, today)} name={(kind) => planFileName(s, p, kind)} />
       <InAppNote id="pl-in-app" />
     </div>
-    <div class="mt-5">
+    <div class="mt-6">
       <p class={HINT}>{W.bill}</p>
       <div class="mt-3 flex w-fit flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap">
         <button type="button" data-testid="pl-bill-pdf" class={BUTTON} onClick={() => bill('pdf')}>Bill as PDF</button>

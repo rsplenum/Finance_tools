@@ -140,9 +140,9 @@ function Card({ i, c, now, tried, set, remove }: { i: number; c: LoanCard; now: 
   const problems = tried ? cardProblems(c, now) : [], bad = (f: CardField) => problems.find((p) => p.at === f)?.text;
   const read = cardRead(c, now), hol = cardHoliday(c), y = Number(now.slice(0, 4)), id = `loan-${i}`;
   const [other, setOther] = useState(!!c.repayment);
-  return <section data-card={i} data-testid={id} aria-labelledby={`${id}-h`} class="grid gap-3 rounded-card border border-line bg-surface p-4">
+  return <section data-card={i} data-testid={id} aria-labelledby={`${id}-h`} class="grid gap-3 rounded-card border border-line bg-field px-4 py-3">
     <div class="-my-1 flex items-center justify-between gap-3">
-      <h2 id={`${id}-h`} class="text-lg font-semibold text-ink">{L.card(i + 1)}</h2>
+      <h2 id={`${id}-h`} class="text-sub font-semibold text-ink">{L.card(i + 1)}</h2>
       <button type="button" data-testid={`${id}-remove`} class={QUIET} onClick={remove}>{L.remove}</button>
     </div>
     <div class="grid grid-cols-[1.4fr_1fr] gap-3">
@@ -211,7 +211,7 @@ export function YearsAsk({ s, now, mine, label, onDone, tid = 'ask-next' }: { s:
   const laid = problems.length ? undefined : yearsOf(writeYears({ ...s, loan: { ...s.loan, disbursed: drawn } }, a));
   const done = () => { if (problems.length) { setTried(true); return; } onDone(a); };
   return <div data-testid="years" class="grid gap-4">
-    <div class="grid gap-3 rounded-card border border-line bg-surface p-4">
+    <div class="grid gap-3 rounded-card border border-line bg-field px-4 py-3">
       <div class="grid min-w-0 gap-1">
         <label for="years-in" class="text-sm font-medium text-ink">{R.years}</label>
         <input id="years-in" data-testid="years-in" type="text" inputMode="decimal" autoComplete="off" value={a.years} aria-invalid={!!bad('years')} aria-describedby="years-in-said"
@@ -244,7 +244,7 @@ export function RepayAsk({ s, now, mine, label, onDone, tid = 'ask-next' }: { s:
   const laid = problems.length ? undefined : yearsOf(writeRepayment(s, a));
   const done = () => { if (problems.length) { setTried(true); return; } onDone(a); };
   return <div data-testid="repay" class="grid gap-4">
-    <div class="grid gap-3 rounded-card border border-line bg-surface p-4">
+    <div class="grid gap-3 rounded-card border border-line bg-field px-4 py-3">
       <MonthPick id="repay-drawn" label={R.drawn} value={a.disbursed} from={y - 1} to={y + 5} bad={bad('disbursed')} onChange={(v) => setA({ ...a, disbursed: v })} />
       <Chips id="repay-how" label={R.how} value={a.repayment} options={ways} bad={bad('repayment')} onPick={(v) => setA({ ...a, repayment: v })} />
       {laid?.firstInstalment && laid.lastInstalment && <>
@@ -270,7 +270,7 @@ export function SizeAsk({ s, mine, label, onDone, tid = 'ask-next' }: { s: State
   // the three audited years too, with this loan's EMI in each and the security beside them.
   const way = (on: boolean) => <button type="button" role="radio" aria-checked={a.on === on} data-testid={`size-${on ? 'yes' : 'no'}`}
     onClick={() => setA({ ...a, on })}
-    class={`grid grid-cols-[4.5rem_1fr] items-center gap-3 rounded-card border p-3 text-left ${a.on === on ? 'border-ink bg-ink/6 ring-1 ring-ink' : 'border-line bg-surface hover:bg-ink/4'}`}>
+    class={`grid grid-cols-[4.5rem_1fr] items-center gap-3 rounded-card border p-3 text-left ${a.on === on ? 'border-ink bg-field ring-1 ring-ink' : 'border-line bg-field hover:border-ink/40'}`}>
     <svg aria-hidden="true" viewBox="0 0 72 44" class="h-11 w-[4.5rem]">
       {[0, 1, 2].map((i) => <rect key={`p${i}`} x={4 + i * 10} y={on ? 26 - i * 4 : 30} width="7" height={on ? 14 + i * 4 : 10} rx="1.5" class={on ? 'fill-ink' : 'fill-ink/12'} />)}
       <line x1="36" y1="4" x2="36" y2="42" class="stroke-ink-muted" stroke-width="1" stroke-dasharray="2 2" />
@@ -283,8 +283,8 @@ export function SizeAsk({ s, mine, label, onDone, tid = 'ask-next' }: { s: State
   return <div data-testid="size" class="grid gap-4">
     <div role="radiogroup" aria-label={N.ask.q.sizing} aria-invalid={bad('on') ? 'true' : undefined} class="grid gap-2 sm:grid-cols-2">{way(false)}{way(true)}</div>
     {bad('on') && <p class="text-sm text-bad">{bad('on')}</p>}
-    {a.on && <section data-testid="size-security" aria-labelledby="size-security-h" class="grid gap-3 rounded-card border border-line bg-surface p-4">
-      <h2 id="size-security-h" class="text-lg font-semibold text-ink">{S.security}</h2>
+    {a.on && <section data-testid="size-security" aria-labelledby="size-security-h" class="grid gap-3 rounded-card border border-line bg-field px-4 py-3">
+      <h2 id="size-security-h" class="text-sub font-semibold text-ink">{S.security}</h2>
       <div class="grid grid-cols-[1.4fr_1fr] gap-3">
         <Figure id="size-value" label={S.value} unit="₹" value={a.value} bad={bad('value')} read={read$(a.value)} onInput={(v) => setA({ ...a, value: v })} />
         <Figure id="size-ltv" label={S.ltv} unit="%" value={a.ltvPct} bad={bad('ltvPct')} onInput={(v) => setA({ ...a, ltvPct: v })} />
@@ -328,13 +328,13 @@ export function BooksAsk({ s, label, onDone, tid = 'ask-next' }: { s: State; lab
   const full = (i: number) => SIZING_KEYS.every((k) => a.years[i][k].trim() !== '');
   const base = booksBase(a, fys[0] ?? '');
   const card = (fy: string, i: number) => <section key={fy} id={`size-${i}`} data-testid={`size-${i}`} aria-labelledby={`size-${i}-h`}
-    class={`grid content-start gap-3 rounded-card border border-line bg-surface p-4 ${many ? 'w-[85%] max-w-sm shrink-0 snap-center' : ''}`}>
-    <h2 id={`size-${i}-h`} class="flex items-baseline justify-between gap-2 text-lg font-semibold text-ink">{S.year(fy, i === 0)}{many && <span class="text-sm font-normal text-ink-muted">{i + 1} / {fys.length}</span>}</h2>
+    class={`grid content-start gap-3 rounded-card border border-line bg-field px-4 py-3 ${many ? 'w-[85%] max-w-sm shrink-0 snap-center' : ''}`}>
+    <h2 id={`size-${i}-h`} class="flex items-baseline justify-between gap-2 text-sub font-semibold text-ink">{S.year(fy, i === 0)}{many && <span class="text-sm font-normal text-ink-muted">{i + 1} / {fys.length}</span>}</h2>
     <div class="grid gap-x-3 sm:grid-cols-2">
       {SIZING_KEYS.map((k) => <Figure key={k} id={`size-${i}-${k}`} label={S.lines[k]} unit="₹" value={a.years[i][k]} bad={bad(`${k}-${i}`)}
         read={signed(a.years[i][k])} onInput={(v) => line(i, k, v)} />)}
     </div>
-    {i === 0 && <div data-testid="books-base" aria-live="polite" class="grid gap-1 rounded-control bg-ink/4 p-3 text-sm">
+    {i === 0 && <div data-testid="books-base" aria-live="polite" class="grid gap-1 rounded-card border border-line bg-field px-4 py-3 text-sm">
       <p class="font-medium text-ink">{S.base(fy)}</p>
       <dl class="grid gap-1">{([[S.pbdit, base?.pbdit], [S.lines.depreciation, base?.depreciation], [S.wc, base?.interestOther]] as const).map(([t, v]) =>
         <div key={t} class="flex items-baseline justify-between gap-3"><dt class="text-ink-muted">{t}</dt><dd class="figure tabular-nums text-ink">{v ?? '—'}</dd></div>)}</dl>
@@ -370,7 +370,7 @@ export function AheadAsk({ s, mine, label, onDone, tid = 'ask-next' }: { s: Stat
   const done = () => { if (!problems.length) onDone(a); else setTried(true); };
   const way = (by: 'estimate' | 'growth') => <button type="button" role="radio" aria-checked={a.by === by} data-testid={`ahead-${by}`}
     onClick={() => setA({ ...a, by })}
-    class={`grid gap-0.5 rounded-card border p-3 text-left ${a.by === by ? 'border-ink bg-ink/6 ring-1 ring-ink' : 'border-line bg-surface hover:bg-ink/4'}`}>
+    class={`grid gap-0.5 rounded-card border p-3 text-left ${a.by === by ? 'border-ink bg-field ring-1 ring-ink' : 'border-line bg-field hover:border-ink/40'}`}>
     <span class="block text-base font-semibold text-ink">{by === 'estimate' ? A.estimate(fy) : A.growth}</span>
     <span class="block text-sm text-ink-muted">{by === 'estimate' ? A.estimateLine : A.growthLine}</span>
   </button>;

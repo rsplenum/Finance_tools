@@ -103,7 +103,7 @@ function Bar({ part, whole, tone = 'bg-ink' }: { part: number; whole: number; to
  * side by side, each tier's EMI against the room it has as a bar, the interest against one EMI's in large type. */
 export function WantedTiersCards({ amount, aims, months, h3 }: { amount: number; aims: Partial<Record<'firstLow' | 'leastInterest', WantedTiers>>; months: number; h3: string }) {
   const ids = (['firstLow', 'leastInterest'] as const).filter((id) => aims[id]);
-  return <section data-testid="elig-wanted-tiers" class="mt-7" aria-labelledby="elig-wanted-tiers-h">
+  return <section data-testid="elig-wanted-tiers" class="mt-8" aria-labelledby="elig-wanted-tiers-h">
     <h3 id="elig-wanted-tiers-h" class={h3}>The {rs(amount)} you want, in tiers</h3>
     <p class="mt-1 text-ink-muted text-pretty">Each tier’s EMI within the room your income leaves it, drawn against that room.</p>
     <ul class="mt-4 grid gap-4 sm:grid-cols-2">{ids.map((id) => { const x = aims[id]!; return <li key={id} data-aim={id} class="rounded-card border border-edge px-4 py-3">
@@ -126,7 +126,7 @@ export const PLAN_NAME: Record<AskedPlan['key'], string> = { emi: 'One EMI', lea
  * 08-12-2026: the answer follows what matters most; the lowest first EMI is offered, and said to cost the most interest).
  * Every figure and each mark (least, lowest, most) is the engine's (`askedPlans`). */
 export function AskedPlansTable({ amount, plans, pick, matters, onMatters, h3 }: { amount: number; plans: AskedPlan[]; pick: AskedPlan; matters?: Matters; onMatters: (m: Matters) => void; h3: string }) {
-  return <section data-testid="elig-wanted-tiers" class="mt-7" aria-labelledby="elig-wanted-tiers-h">
+  return <section data-testid="elig-wanted-tiers" class="mt-8" aria-labelledby="elig-wanted-tiers-h">
     <h3 id="elig-wanted-tiers-h" class={h3}>The {rs(amount)} you want: what matters most?</h3>
     <div role="group" aria-labelledby="elig-wanted-tiers-h" class="mt-3 flex flex-wrap gap-2">{MATTERS.map((m) => { const on = (matters ?? 'loan') === m.v; return <button key={m.v} type="button" data-testid={`elig-matters-${m.v}`} aria-pressed={on}
       class={`min-h-11 rounded-full border px-4 text-base lg:min-h-10 ${on ? 'border-ink bg-ink font-medium text-canvas' : 'border-edge bg-field text-ink hover:bg-ink/6'}`} onClick={() => onMatters(m.v)}>{m.label}</button>; })}</div>
@@ -159,7 +159,7 @@ export function WayList({ rows, onPick, note }: { rows: WayRow[]; onPick: (r: Wa
     <ul data-testid="elig-ways" class="mt-3 grid gap-2">
       {rows.map((r, i) => <li key={r.key} data-way={r.id} data-key={r.key} data-main={r.main || undefined}>
         <button type="button" data-testid="elig-way" aria-pressed={r.main} onClick={() => onPick(r)}
-          class={`w-full rounded-card border px-4 py-3 text-left focus-visible:outline-2 focus-visible:outline-focus ${r.main ? 'border-ink bg-surface ring-1 ring-ink' : 'border-line bg-field hover:bg-ink/6'}`}>
+          class={`w-full rounded-card border px-4 py-3 text-left focus-visible:outline-2 focus-visible:outline-focus ${r.main ? 'border-ink bg-field ring-1 ring-ink' : 'border-line bg-field hover:bg-ink/6'}`}>
           <span class="flex items-baseline justify-between gap-3">
             <span class="font-medium text-ink">{rowName(r)}{r.main && <span class="ml-1.5 text-sm font-normal text-ink-muted">· the answer</span>}</span>
             <span class="font-semibold tabular-nums text-ink"><span class="sr-only">, largest loan </span>{rs(r.way.largest)}</span></span>

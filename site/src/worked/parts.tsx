@@ -57,7 +57,7 @@ export function Fold(p: { id: string; title: string; sub?: string; open?: boolea
   return <details id={p.id} open={p.open} class={`group border-t border-line ${p.class ?? ''}`}
     onToggle={(e) => p.onToggle?.((e.currentTarget as HTMLDetailsElement).open)}>
     <summary class="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 py-3 [&::-webkit-details-marker]:hidden">
-      <span><h2 class="font-heading text-xl font-semibold text-ink">{p.title}</h2>{p.sub && <span class="block text-sm text-ink-muted">{p.sub}</span>}</span>
+      <span><h2 class="text-sub font-semibold text-ink">{p.title}</h2>{p.sub && <span class="block text-sm text-ink-muted">{p.sub}</span>}</span>
       <span aria-hidden="true" class="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-ink/6 text-ink transition-transform group-open:rotate-180 motion-reduce:transition-none">
         <svg viewBox="0 0 16 16" class="size-4" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M4 6l4 4 4-4" /></svg>
       </span>

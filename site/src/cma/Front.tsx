@@ -217,8 +217,8 @@ export function CmaPage() {
         <a href="#step-figures-h" class="font-medium text-link underline underline-offset-4" onClick={(e) => { e.preventDefault(); goHead('figures'); }}>{F.toFigures}</a></p>}
       {way === 'read' && <div class="mt-2"><ReadStatement s={s} update={update} title={F.readTitle} asks={!pro} onOpen={setReading} /></div>}
       {way === 'type' && !pro && <div id="read" class="mt-4"><p class={HINT}>{F.typeHint}</p><div class="mt-4"><BooksCard s={s} update={update} fy={fy} /></div></div>}
-      {asked && asked.length > 0 && <div data-testid="cma-books-gaps" class="mt-8 rounded-card bg-surface p-5">
-        <h3 class="font-heading text-lg font-semibold text-ink">{F.gapsTitle(asked.length === 1 ? asked[0].fy : undefined)}</h3>
+      {asked && asked.length > 0 && <div data-testid="cma-books-gaps" class="mt-8 rounded-card border border-line bg-field p-6">
+        <h3 class="text-sub font-semibold text-ink">{F.gapsTitle(asked.length === 1 ? asked[0].fy : undefined)}</h3>
         <p class="mt-1 text-base text-ink-muted text-pretty">{F.gapsLine(way === 'read' && !asked.some((g) => Object.keys(g.why).length), askedN)}</p>
         {asked.map((g) => <div key={g.year} data-testid={`cma-gaps-${g.year}`}>
           {asked.length > 1 && <h4 class="mt-4 text-sm font-semibold text-ink">{g.fy}</h4>}
@@ -293,8 +293,8 @@ export function CmaPage() {
     <h2 id={`step-${LAST}-h`} tabIndex={-1} class="sr-only">{F.heads.check}</h2>
     <div class={MEASURE}>
     <div class="max-w-3xl" aria-live="polite">{reading_}</div>
-    {way === 'none' ? <div data-testid="cma-books-next" class="mt-8 max-w-3xl rounded-card bg-surface p-5">
-      <h3 class="font-heading text-lg font-semibold text-ink">{F.books}</h3>
+    {way === 'none' ? <div data-testid="cma-books-next" class="mt-8 max-w-3xl rounded-card border border-line bg-field p-6">
+      <h3 class="text-sub font-semibold text-ink">{F.books}</h3>
       <p class="mt-1 text-base text-ink-muted text-pretty">{F.booksLine}</p>
       <div class="mt-3 -ml-3 flex flex-wrap gap-1">
         <button type="button" data-testid="cma-to-read" class={QUIET} onClick={() => toBooks('read')}>{F.toRead}</button>
@@ -328,7 +328,7 @@ export function CmaPage() {
       {!isBlank(s, way) && <button type="button" data-testid="pl-clear" class={QUIET} onClick={startOver}>{F.over}</button>}
     </nav>}
     </>}>
-    <p data-testid="cma-left" aria-live="polite" class="mt-5 text-sm font-medium text-ink">{total ? questionsLeft(total) : ALL_ANSWERED}</p>
+    <p data-testid="cma-left" aria-live="polite" class="mt-6 text-sm font-medium text-ink">{total ? questionsLeft(total) : ALL_ANSWERED}</p>
     <Rail heads={stops.map((id) => id === LAST ? { id, name: F.shorts[id], left: 0, done: whole }
       : { id, name: F.shorts[id], left: lefts[id].length, done: doneOf(id, lefts, { fit, way, whole: books }) })}
       at={at} onGo={(i) => goHead(stops[i])} label={F.form.rail} tid={(id) => `cma-head-${id}`} words={{ step: F.form.step, done: F.form.done, left: F.form.left }} fit="max-w-3xl" />
@@ -376,7 +376,7 @@ function SalesHelp({ s, fy }: { s: CmaState; fy: string }) {
   const last = amountOf(s.figures[LATEST].sales);
   return <div class="space-y-6">
     {last !== undefined && last > 0 && <p data-testid="cma-last-sales" class="text-base text-ink">{F.lastSales(fy, rs(last))}</p>}
-    <figure data-testid="cma-gst-help" class="m-0 rounded-card bg-surface p-4">
+    <figure data-testid="cma-gst-help" class="m-0 rounded-card border border-line bg-field px-4 py-3">
       <figcaption class="font-heading text-base font-semibold text-ink">{F.gstHelpTitle}</figcaption>
       <div aria-hidden="true" class="mt-3 flex h-9 overflow-hidden rounded-control text-sm font-semibold">
         <span class="flex items-center bg-ink px-3 text-canvas" style={{ width: `${(100 / 118) * 100}%` }}>{F.gstSale} ₹1,00,000</span>
@@ -425,11 +425,11 @@ function BooksCard({ s, update, fy }: { s: CmaState; update: (f: (x: CmaState) =
   const owe = iii.slice(0, iii.findIndex((h) => h.id === 'netBlock')), own = iii.slice(owe.length);
   const d = t.differs;
   return <div data-testid="cma-books" class="space-y-8">
-    <section aria-labelledby="cma-books-pl"><h3 id="cma-books-pl" class="font-heading text-lg font-semibold text-ink">{F.pl}, {fy}</h3>
+    <section aria-labelledby="cma-books-pl"><h3 id="cma-books-pl" class="text-sub font-semibold text-ink">{F.pl}, {fy}</h3>
       <div class="mt-2">{rows(ii)}</div>{sub(F.grossProfit, t.grossProfit)}{sub(F.netProfit, t.netProfit, 'cma-books-np')}</section>
-    <section aria-labelledby="cma-books-bs"><h3 id="cma-books-bs" class="font-heading text-lg font-semibold text-ink">{F.bs}, {fy}</h3>
+    <section aria-labelledby="cma-books-bs"><h3 id="cma-books-bs" class="text-sub font-semibold text-ink">{F.bs}, {fy}</h3>
       <h4 class="mt-3 text-base font-semibold text-ink-muted">{F.liabilities}</h4><div>{rows(owe)}</div>{sub(F.liabilities, t.liabilities)}
-      <h4 class="mt-5 text-base font-semibold text-ink-muted">{F.assets}</h4><div>{rows(own)}</div>{sub(F.assets, t.assets)}
+      <h4 class="mt-6 text-base font-semibold text-ink-muted">{F.assets}</h4><div>{rows(own)}</div>{sub(F.assets, t.assets)}
       <p id="cma-books-balance" data-testid="cma-books-balance" role="status" tabIndex={-1} class={`mt-3 text-base font-medium outline-none ${d === undefined ? 'text-ink-muted' : !d ? 'text-ink' : 'text-bad'}`}>
         {d === undefined ? F.sidesWait(HEADS.filter((h) => !s.figures[LATEST][h.id]?.trim()).length) : !d ? F.balances(rs(t.assets as number)) : F.differs(rs(Math.abs(d)), d > 0)}</p>
       {t.blocked && <p class="mt-1 text-sm text-bad">{t.blocked}</p>}
