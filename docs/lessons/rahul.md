@@ -124,6 +124,14 @@ Rahul's eighth review (D-8): "Working on mobile view doesn't mean I will ask for
 - The desktop's room is for the same idea larger (the year card with its chart beside the words), not for a different, older one.
 - "Every page" means every page: a look or motion Rahul asks for goes in the shared layer (`look.ts`), never in one page's code.
 
+## "Adopt one" names what to learn from, not what to replace (08-12-2026, EL-29)
+
+Rahul sent four design systems and wrote "choose one that works best for us … if we can't get it right then we would have to adopt one". The first pass swapped our fonts and colours for Vercel's. Rahul: "i am not asking for replacement of font necessarity, i like our fonts but i dont like our craftmenship … don't misread it, dont misinterpret it, ask followup questions before assuming anything or reading anything between the lines."
+
+- When Rahul points at a reference, ask in one question which parts to take (sizes, space, panels, type, colour) before building; build only those.
+- His complaint was craft: proportion, spacing, panels, edges. Fonts and colours are the brand and stay unless he names them.
+- A comparison he asks for (Vercel's colours) is a mockup beside the page, never the page.
+
 ## A reference read for its reasons (23-11-2026)
 
 Rahul, after the study of antigravity.google: "so that we don't make the mistake of wearing like head jewellery on hand, so that we know what effect is meant for what purpose by them. We will not be bounded by that instead we will review their choices and create something of our own." And: "Don't take anything at face value, we have to adapt everything to our peculiar use cases. Context is everything." Their film work: "We were stuck there. We can learn."

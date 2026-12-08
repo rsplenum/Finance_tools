@@ -3,7 +3,7 @@
  *  - C, `WayPicture`: the way that is the answer, drawn large: what is paid each month over the years, against the most the
  *    income allows, each tier's EMI on it, what it gives and costs against one EMI, and the plan month by month (EL-15).
  *  - A with B's cost line, `WayList`: every way one row, a tap makes it the answer; its shape on one shared time scale, the
- *    loan, the EMI, and what it repays in all against one EMI.
+ *    loan, the EMI, and what it gives and costs against one EMI (its total repaid cut, EL-29).
  *  - D, `WayMap`: each way a dot, the loan up and the interest across, the ways worth weighing joined; a hollow dot is beaten
  *    by another way on both.
  * Every figure is the engine's (`wayRows` in `engine/eligibility.ts`); the page only draws and words them (CLAUDE.md 12).
@@ -64,7 +64,7 @@ function Axis({ months }: { months: number }) {
 
 /** C: the answer's way, large. */
 export function WayPicture({ r, rows, plan }: { r: WayRow; rows: WayRow[]; plan: PlanStep[] }) {
-  const { months, top } = scaleOf(rows), w = r.way, one = rows.find((x) => x.id === 'emi');
+  const { months, top } = scaleOf(rows), w = r.way;
   return <div data-testid="elig-picture">
     <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-sm text-ink-muted">
       <span class="inline-flex items-center gap-1.5"><span aria-hidden="true" class="h-0 w-4 border-t-2 border-ink" />Your EMI</span>
@@ -82,12 +82,7 @@ export function WayPicture({ r, rows, plan }: { r: WayRow; rows: WayRow[]; plan:
         <span class={`absolute bottom-1 whitespace-nowrap rounded bg-marigold px-1 text-sm font-medium tabular-nums text-ink ${at > 0.7 ? 'right-1' : 'left-1'}`}>{lakh(b.amount)}</span></span>; })}
     </div>
     <Axis months={months} />
-    {/* Against one EMI (UX-21.7, 21.8, carried by UX-22.10): the loan and the interest each as two bars to one scale, the
-        engine's figures said beside them in the answer's own size, never a footnote. */}
-    {r.vs && one && <div data-testid="elig-picture-vs" class="mt-5">
-      <p class="text-lg font-medium text-ink text-pretty">{costLine(r)}{Math.abs(r.vs.months) >= 1 ? `, ${span(Math.abs(r.vs.months))} ${r.vs.months > 0 ? 'longer' : 'shorter'}` : ''}.</p>
-      <Pairs pairs={[['Loan', w.largest, one.way.largest], ['Interest', w.interest, one.way.interest]]} name={rowName(r).replace(' by exit age', '')} />
-    </div>}
+    {/* Against one EMI, the loan and the interest, is said once, on this way's row of the list below (EL-29). */}
     {/* What you pay and when, in plain words (EL-15): the same plan as the paper's, from `repayPlan`. */}
     <ol data-testid="elig-tiers" class="mt-4 grid text-sm">
       {plan.map((p, k) => <li key={k} data-kind={p.kind} class={`grid grid-cols-[1fr_auto] gap-x-3 py-1.5 ${k ? 'border-t border-line' : ''}`}>
@@ -102,14 +97,6 @@ export function WayPicture({ r, rows, plan }: { r: WayRow; rows: WayRow[]; plan:
 function Bar({ part, whole, tone = 'bg-ink' }: { part: number; whole: number; tone?: string }) {
   const at = whole > 0 ? Math.max(0, Math.min(100, (part / whole) * 100)) : 0;
   return <div aria-hidden="true" class="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-ink/8"><div class={`h-full rounded-full ${tone}`} style={{ width: `${at}%` }} /></div>;
-}
-
-/** Each pair a figure of this way and of one EMI, two bars to the pair's own scale. */
-function Pairs({ pairs, name }: { pairs: [string, number, number][]; name: string }) {
-  return <dl class="mt-2 grid gap-x-6 sm:grid-cols-2">{pairs.map(([k, a, b]) => { const top = Math.max(a, b); return <div key={k} class="mt-3">
-    <dt class="text-base font-medium text-ink">{k}</dt>
-    <dd class="mt-1 text-base"><span class="flex items-baseline justify-between gap-3"><span class="text-ink">{name}</span><span class="font-semibold tabular-nums text-ink">{rs(a)}</span></span><Bar part={a} whole={top} />
-      <span class="mt-2 flex items-baseline justify-between gap-3"><span class="text-ink-muted">One EMI</span><span class="tabular-nums text-ink">{rs(b)}</span></span><Bar part={b} whole={top} tone="bg-ink-muted" /></dd></div>; })}</dl>;
 }
 
 /** The loan wanted in the tiers (UX-22.10, the schedule's presets UX-20.13): the lowest first EMI and the least interest
@@ -168,21 +155,19 @@ const Once = ({ t, unit }: { t: string; unit: string }) => (unit && t.endsWith(`
 /** A with B's cost line: one list of every way, a tap makes it the answer. */
 export function WayList({ rows, onPick, note }: { rows: WayRow[]; onPick: (r: WayRow) => void; note?: (r: WayRow) => string | undefined }) {
   const { months, top } = scaleOf(rows);
-  // The answer's loan sets the unit and places every row's repaid follows (POL3).
-  const unit = unitOf(rows.find((r) => r.main)?.way.largest ?? Math.max(...rows.map((r) => r.way.largest)));
   return <>
     <ul data-testid="elig-ways" class="mt-3 grid gap-2">
       {rows.map((r, i) => <li key={r.key} data-way={r.id} data-key={r.key} data-main={r.main || undefined}>
         <button type="button" data-testid="elig-way" aria-pressed={r.main} onClick={() => onPick(r)}
-          class={`w-full rounded-card border px-3 pb-2.5 pt-2 text-left focus-visible:outline-2 focus-visible:outline-focus ${r.main ? 'border-ink bg-surface ring-1 ring-ink' : 'border-edge bg-field hover:bg-ink/6'}`}>
+          class={`w-full rounded-card border px-4 py-3 text-left focus-visible:outline-2 focus-visible:outline-focus ${r.main ? 'border-ink bg-surface ring-1 ring-ink' : 'border-line bg-field hover:bg-ink/6'}`}>
           <span class="flex items-baseline justify-between gap-3">
             <span class="font-medium text-ink">{rowName(r)}{r.main && <span class="ml-1.5 text-sm font-normal text-ink-muted">· the answer</span>}</span>
             <span class="font-semibold tabular-nums text-ink"><span class="sr-only">, largest loan </span>{rs(r.way.largest)}</span></span>
           <span class="mt-2 block"><Shape w={r.way} months={months} top={top} h="h-8" on={r.main} /></span>
-          <span class="mt-1.5 flex flex-wrap justify-between gap-x-3 text-sm tabular-nums text-ink-muted">
+          {/* What it repays in all is cut (EL-29): the cost line under it carries the trade-off against one EMI. */}
+          <span class="mt-1.5 block text-sm tabular-nums text-ink-muted">
             <span><span class="sr-only">, EMI </span>{emiWords(r.way)} · {i ? <Once t={span(r.way.instalments)} unit="years" /> : span(r.way.instalments)}</span>
-            {/* "repays" and its unit said on the first card, the others' figures under it (REP1): every row is in the answer's unit. */}
-            <span class="text-right"><span class="sr-only">, </span>{i === 0 ? <>repays {inScale(r.repaid, unit)}</> : <><span class="sr-only">repays </span><Once t={inScale(r.repaid, unit)} unit={inScale(r.repaid, unit).replace(/^[^a-z]+/, '')} /></>}</span></span>
+          </span>
           <span data-testid="elig-way-cost" class={`mt-0.5 block text-sm text-pretty ${r.vs && r.vs.loan < 0 && r.vs.interest > 0 ? 'text-bad' : 'text-ink'}`}><span class="sr-only">, </span>{costLine(r)}</span>
           {(r.way.balloon || r.way.lump) ? <span class="block text-sm text-ink">{r.way.balloon ? `${rs(r.way.balloon)} with the last EMI` : `${rs(r.way.lump)} repaid at the end`}</span> : null}
           {r.way.retire && <span class="block text-sm text-ink">{rs(r.way.retire.prepaid)} repaid at retirement from the benefits</span>}

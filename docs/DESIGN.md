@@ -25,6 +25,17 @@ Rahul, whole: "Make deliberate and thoughtful use of whitespace it should look w
 - **Each width is designed.** Walk 390, 1024, 1440 and 1920 px: each is a layout of its own, never the phone's column with room around it, nor the desktop's squeezed.
 - **Where it stands.** Every tool and the home (MEASURE1, `site/src/global.css`): a tool page is 77rem (`data-measure`), the DSCR with its rail of heads 84rem (`data-measure="railed"`: rail 11rem, step 38rem, case 22rem, 3rem gutters, `site/src/worked/Desk.tsx`); without a rail the step is 40rem and the case or companion 24rem; a verdict page and its tables 56rem (`MEASURE`). Below the full measure the columns give way together, never wider on a narrower screen. The case sentence (`.ans-case`) is a sheet as wide as its column, no longer a band across the window.
 
+## Craft: sizes, space and panels (binds; Rahul, 08-12-2026, ledger EL-29, D-UX-431)
+Taken from Vercel's design system on Rahul's word ("Proportions and sizing, Spacing and whitespace, Panels, edges and shadows"), **in our own fonts and colours** ("I want our font"; "i like our fonts but i dont like our craftmanship"). Vercel's colours are only a comparison (`node scripts/answer-shots.mjs <dir> <tag> vercel`).
+
+- **One frame deep.** A panel holds blocks; a block never draws its own box inside it. Blocks in a panel are parted by one hairline (`border-line`) with 32 px above and below (`SEC` in `site/src/eligibility/Eligibility.tsx`). A tappable card (a way, a need) is the one box allowed inside, because it acts.
+- **A panel is a white card on the page with a hairline**, at most a whisper of shadow: the answer (32 px inside, from 640 px) and the rail (24 px inside). On a phone the answer has no frame at all: the screen is its frame.
+- **Cards**: 12 px corners, 16 px across and 12 px down inside, a hairline at rest, the chosen one in ink.
+- **Type steps** (our Anek and Figtree): the figure 48 to 56, a page title 32 to 36, a block title 20 on a 28 line, text 16 on 24, notes 14 on 20, small marks 12 on 16. Headings tighten slightly as they grow; text never does.
+- **Space from one scale**: 4, 8, 12, 16, 24, 32, 40, 64. More between blocks (32) than inside them (8 to 16).
+- **One layout, reflowed** ("Same blocks, reflowed"): the same blocks in the same order at every width; one column on a phone, the rail beside from 1024 px. No block exists at one width only.
+- **The least that says it all** (EL-29: "why invent a space suited pen"): before adding a block, name what it says that no other block does; a figure the headline says is not said again beside it, in the rail or in a card's foot.
+
 ## The wizard test (binds every UI/UX; Rahul, 08-12-2026; Rahul is the reviewer, no automated check yet)
 Rahul's words, whole: "break the experience into a conversational, multi-step wizard with progressive disclosure and a persistent summary rail. In financial services, high-friction forms fail because users feel overwhelmed by a wall of inputs and lose trust if they cannot track their progress or verify their entries or go back and make changes in data entered, add new data or delete entered data". And: "save this for future guidance of all UI/UX, make it a test that has to be passed but for now I am the reviewer for it so don't write checks at this moment, we do that later" (ledger EL-25, D-UX-429).
 

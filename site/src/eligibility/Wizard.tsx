@@ -236,18 +236,20 @@ export function Wizard({ p, stops, cur, untouched, onGo, back, figure, kind, top
       {cur.id === 'ways' && p.input.anyBullets && <button type="button" data-testid="elig-add-bullet" class={`mt-4 ${ADD}`} onClick={() => p.edit((I) => { (I.bullets ??= []).push({}); })}><span aria-hidden="true">+</span> Add a lump sum</button>}
     </>;
 
+  // Say it once (EL-29): at the answer its figure is the headline, so the rail and the phone's bar do not repeat it.
+  const shown = cur.kind === 'answer' ? undefined : figure;
   return <div data-testid="elig-walk" class="lg:grid lg:grid-cols-[minmax(0,1fr)_21rem] lg:gap-x-12 xl:grid-cols-[40rem_24rem] xl:justify-between xl:gap-x-0">
     {/* On a phone the case so far is a bar under the top bar: the step, how many, the figure so far; a tap opens the list. */}
     {!untouched && <div data-under-bar class="sticky z-10 -mx-4 bg-canvas px-4 pt-1 pb-2 sm:mx-0 sm:px-0 lg:hidden">
       <button type="button" data-testid="walk-bar" aria-haspopup="dialog" class="flex min-h-12 w-full items-center justify-between gap-3 rounded-control border border-edge bg-field px-3 text-left" onClick={() => setList(true)}>
         <span class="min-w-0"><span class="block text-xs text-ink-muted">{stepSaid(at, stops, more)}</span><span class="block truncate text-sm font-semibold text-ink">{cur.title}</span></span>
-        <span class="flex shrink-0 items-center gap-2 text-sm text-ink">{figure ? <b class="font-semibold tabular-nums">{figure.text}</b> : 'Your case'}
+        <span class="flex shrink-0 items-center gap-2 text-sm text-ink">{shown ? <b class="font-semibold tabular-nums">{shown.text}</b> : 'Your case'}
           <svg aria-hidden="true" viewBox="0 0 16 16" class="size-4 text-ink-muted" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M4 6l4 4 4-4" /></svg></span>
       </button>
       {stops.length > 12 ? <div aria-hidden="true" class="mt-1.5 h-1 overflow-hidden rounded-full bg-ink/12"><div class="h-full rounded-full bg-ink" style={{ width: `${((at + 1) / stops.length) * 100}%` }} /></div>
         : <div aria-hidden="true" class="mt-1.5 flex gap-1">{stops.map((s, i) => <span key={s.id} class={`h-1 flex-1 rounded-full ${i < at ? (leftAt(s) ? 'bg-warn' : 'bg-ink') : i === at ? 'bg-ink' : 'bg-ink/12'}`} />)}</div>}
     </div>}
-    {list && <Dialog title="Your case so far" testid="walk-list" onClose={() => setList(false)}><Rail p={p} stops={stops} cur={cur} onGo={seen} figure={figure} more={more} roomy /></Dialog>}
+    {list && <Dialog title="Your case so far" testid="walk-list" onClose={() => setList(false)}><Rail p={p} stops={stops} cur={cur} onGo={seen} figure={shown} more={more} roomy /></Dialog>}
 
     <div id="walk-top" class="min-w-0 scroll-mt-36 lg:scroll-mt-24">
       {top && <div data-mode-row class="mb-6 flex max-w-[40rem] flex-wrap items-center justify-between gap-3">{top}</div>}
@@ -275,9 +277,9 @@ export function Wizard({ p, stops, cur, untouched, onGo, back, figure, kind, top
     </div>
 
     <aside data-under-bar class={`hidden min-w-0 [--under-gap:1.5rem] lg:block lg:self-start ${cur.kind === 'answer' ? '' : 'lg:sticky'}`}>
-      <div class={`flex flex-col rounded-panel bg-surface p-5 ${cur.kind === 'answer' ? '' : 'lg:max-h-[calc(100dvh-var(--pin,4rem)-3rem)]'}`}>
+      <div class={`flex flex-col rounded-panel border border-line bg-field p-6 ${cur.kind === 'answer' ? '' : 'lg:max-h-[calc(100dvh-var(--pin,4rem)-3rem)]'}`}>
         <h2 class="font-display text-xl text-ink">{cur.kind === 'answer' ? 'Your case' : 'Your case so far'}</h2>
-        <div class="mt-1 flex min-h-0 flex-1 flex-col"><Rail p={p} stops={stops} cur={cur} onGo={seen} figure={figure} more={more} /></div>
+        <div class="mt-1 flex min-h-0 flex-1 flex-col"><Rail p={p} stops={stops} cur={cur} onGo={seen} figure={shown} more={more} /></div>
       </div>
     </aside>
   </div>;
