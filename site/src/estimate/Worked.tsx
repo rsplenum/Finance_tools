@@ -12,7 +12,7 @@ import { useMemo, useRef, useState } from 'preact/hooks';
 import { MAIN, QUIET, Reading } from '../worked/parts';
 import { chars } from '../worked/answer/Headline';
 import { Sheet } from '../worked/Sheet';
-import { afterDraw, AssumedList, BUTTON, Choice, FILLED, goTo, LINK_BUTTON, useHeld, useKept } from '../fields';
+import { afterDraw, AssumedList, BUTTON, Choice, FILLED, goTo, LINK, useHeld, useKept } from '../fields';
 import { Resume } from '../worked/Resume';
 import { land } from '../land';
 import { Drawn } from './Drawn';
@@ -218,7 +218,7 @@ export function EstimateWorked() {
     {v && head === LAST && <section id="est-download" aria-labelledby="est-download-h" class="mt-14 border-t border-line pt-6 lg:mt-0 lg:border-t-0 lg:pt-1">
       <h2 id="est-download-h" class="font-heading text-xl font-semibold text-ink">{E.downloadTitle}</h2>
       <PlanDownload s={s} p={p} update={record} bare />
-      <p class="mt-6"><a href="#typed-path" data-testid="pl-to-typed" class={LINK_BUTTON} onClick={toTyped}>{E.typed}</a></p>
+      <p class="mt-6"><a href="#typed-path" data-testid="pl-to-typed" class={LINK} onClick={toTyped}>{E.typed}</a></p>
     </section>}
   </section>;
 
@@ -239,7 +239,7 @@ export function EstimateWorked() {
     {!ex.on && <Resume held={held} lines={keptPlan && [keptPlan.city, keptPlan.area.trim() ? `${keptPlan.area} ${keptPlan.unit === 'sqm' ? 'sq m' : 'sq ft'}` : undefined]} class="mt-4" />}
     {!ex.on && !held.on && <ExampleLink lib={LIB} onLoad={ex.load} class="mt-4" />}
     {cleared && <p role="status" class="mt-4 flex flex-wrap items-center gap-x-2 text-base text-ink-muted">{E.overDone}
-      <button type="button" data-testid="pl-clear-undo" class={`${QUIET} -ml-1`} onClick={() => { setS(cleared.s); setCleared(undefined); }}>{E.undo}</button></p>}
+      <button type="button" data-testid="pl-clear-undo" class={`${QUIET}`} onClick={() => { setS(cleared.s); setCleared(undefined); }}>{E.undo}</button></p>}
     {(past.length > 0 || (!ex.on && JSON.stringify(s) !== JSON.stringify(EMPTY_PLAN))) && <nav aria-label="Your answers" class="mt-2 -ml-3 flex flex-wrap items-center">
       {past.length > 0 && <button type="button" data-testid="undo" class={QUIET} onClick={undo}>{E.undo}</button>}
       {!ex.on && <button type="button" data-testid="pl-clear" class={QUIET} onClick={startOver}>{E.over}</button>}
@@ -293,7 +293,7 @@ function Budget({ s, onClose, change }: { s: PlanState; onClose: () => void; cha
         <p class="text-lg font-semibold text-ink">{w.title}</p>
         <p class="mt-0.5 text-sm text-ink-muted">{w.why}</p>
         <p class="mt-2 text-base text-ink tabular-nums"><span class="text-ink-muted line-through">{w.was}</span> → <span class="font-semibold">{w.becomes}</span></p>
-        <button type="button" data-testid={`budget-take-${w.way}`} class={`${QUIET} -ml-3 mt-1`} disabled={!!taken && !on}
+        <button type="button" data-testid={`budget-take-${w.way}`} class={`${QUIET} mt-1`} disabled={!!taken && !on}
           onClick={() => { if (on) { change(taken!.before); setTaken(undefined); } else { setTaken({ before: s, way: w.way }); change(w.apply(s)); } }}>{on ? E.taken : E.take}</button>
       </li>;
     })}</ul>}

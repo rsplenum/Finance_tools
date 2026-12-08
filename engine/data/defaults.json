@@ -316,6 +316,19 @@
       "decided": "Rahul, 01-12-2026 (D-POL-38): \"we are already taking only 60% of future rental so that covers taxes on rent income\""
     },
     {
+      "id": "rentNil",
+      "page": "eligibility",
+      "what": "A rent's municipal taxes and maintenance, left blank",
+      "value": 0,
+      "shown": "₹0",
+      "blank": "Left blank, taken as ₹0: the rent then counts in full.",
+      "why": "A rent counts after the property's municipal taxes and maintenance; when either is not given it is taken as nil, so the rent counted may be more than a lender would count",
+      "brief": "taken as ₹0",
+      "reason": "Rahul's word: \"If municipal taxes and maintenance is not entered, assume zero and inform the user right below where we ask it\"",
+      "basis": "Rahul, 08-12-2026 (ledger EL-28 point 4)",
+      "decided": "Rahul, 08-12-2026"
+    },
+    {
       "id": "pensionKeep",
       "page": "eligibility",
       "what": "The take-home on a pension loan",

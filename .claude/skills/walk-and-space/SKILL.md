@@ -5,6 +5,22 @@ description: The bar every screen of this site is held to (Rahul, 08-12-2026, le
 
 # Walk and space
 
+## Rahul's repeats: walk these first, every time (EL-28, 08-12-2026)
+
+Rahul: *"My complaints are same everytime. Because you keep making the SAME MISTAKES."* Each item below came back after a rebuild left out an earlier fix. Before handing over any screen, walk each item on that screen. For the eligibility, `npm run rahul-walk` walks them, and `tests/rahul-repeats.test.ts` holds the parts a machine can check.
+
+1. **A wrong figure says its fix where it is typed.** A figure out of range ("300 years") names the likely slip and what to type ("If you meant 300 months, type 25"), before the box is left. Never let it fail later as "the figures did not agree".
+2. **A blank box is named before the step is left.** Continue, Done or any way out first lists the empty boxes, one tap to each; a second tap carries on.
+3. **A date takes its dashes by itself.** Every date box goes through `dateMask` (`site/src/fields.tsx`).
+4. **An action is a button, never an underlined link.** Back, Clear all, Undo, Remove, Cancel and Change use the shared soft pill (`LINK_BUTTON`, `QUIET`). Underline only a link to another page, or one inside a sentence.
+5. **An unasked fact is never mentioned.** No running loan given means no word about running loans, no tier for one and no assumption about one. Read the engine's result, not the generic sentence.
+6. **Say it once.** The figure, a step count or a set of bars shows once on a screen. Under the headline: one line, not the figure again.
+7. **In proportion, not filling the room.** The answer's figure is at most 56 px and a page title at most 36 px. Panels side by side start on one line. A scroll box keeps a gutter for its scrollbar. A rail at the end says "Your case", not "so far", and is not squeezed into a small scroll box.
+8. **A chart is lines and light washes, never a solid dark block.**
+9. **A stated default is said where it is asked.** When a box left blank stands for a rule ("nil", "4% of value", "the usual take-home"), the words go right under the box, and in the assumptions with their reason.
+
+Why they repeat: a fix made in one component, then the component rebuilt. So **make the fix in the shared part, and add a check where a machine can tell right from wrong** (this sets aside "never a check for taste" for these nine. Rahul can overrule).
+
 Rahul, 08-12-2026 (ledger UX-35), for the whole site and every module:
 
 > "break the experience into a conversational, multi-step wizard with progressive disclosure and a persistent summary rail. In financial services, high-friction forms fail because users feel overwhelmed by a wall of inputs and lose trust if they cannot track their progress or verify their entries or go back and make changes in data entered, add new data or delete entered data"

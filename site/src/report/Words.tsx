@@ -67,7 +67,7 @@ function Fill(p: { id: SectionId; label: string; from: boolean; text: string; on
           onChange={(e) => { const t = (e.currentTarget as HTMLInputElement).value.trim(); if (t) p.onCommit(fillBlank(p.text, x.k, t)); }}
           onKeyDown={(e) => { if (e.key === 'Enter') (e.currentTarget as HTMLInputElement).blur(); }} />
       : x.text))}</p>
-    <button type="button" class="mt-1 min-h-11 text-sm font-medium text-link underline underline-offset-4" onClick={() => setEdit(true)}>Change the words</button>
+    <button type="button" class="mt-1 inline-flex min-h-11 items-center justify-center rounded-full bg-ink/6 px-4 text-sm font-medium text-ink hover:bg-ink/12" onClick={() => setEdit(true)}>Change the words</button>
   </div>;
 }
 

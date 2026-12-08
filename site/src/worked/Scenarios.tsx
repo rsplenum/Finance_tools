@@ -122,7 +122,7 @@ export function Scenarios({ list, view, onChange, head = 'h2', quiet }: {
       {v.rows.map(card)}
     </div>}
     {list.length < SCENARIOS_MOST
-      ? <button type="button" data-testid="scenario-add" class={quiet ? `${QUIET} -ml-3` : `${MAIN} mt-4`} onClick={() => setOpen(newScenario(list))}>{SC.add}</button>
+      ? <button type="button" data-testid="scenario-add" class={quiet ? `${QUIET}` : `${MAIN} mt-4`} onClick={() => setOpen(newScenario(list))}>{SC.add}</button>
       : <p class="mt-4 text-sm text-ink-muted">{SC.full}</p>}
     {open && <Edit key={open.id} sc={open} list={list} view={view} v={v} onClose={(kept) => {
       setOpen(undefined);

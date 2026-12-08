@@ -6,7 +6,7 @@
 import { parseAmount, parseDate, parseMonth } from '../../../engine/parse';
 import { rs } from '../../../engine/util';
 import {
-  BULLETS, COMMUTATION, LOANS, PENSION_KEEP, assumedPensionTaxPct, pensionKeep, incomeRule as ruleOf, LRD_SHARE, RETIRE_SHARE, MORE, PROFILES, PURPOSES, TIERS, fyLabel, incomeRule, incomesFor, lastFyEnd, otherKinds, PROFIT, priorGiven, prior2Given, profitParts, purposeRule, wayRows, yearsAsked, yearsOf,
+  BULLETS, COMMUTATION, FUTURE_RENT, FUTURE_HAIRCUT, LOANS, PENSION_KEEP, RENT_NIL, TAKE_HOME, assumedPensionTaxPct, pensionKeep, incomeRule as ruleOf, LRD_SHARE, RETIRE_SHARE, MORE, PROFILES, PURPOSES, TIERS, fyLabel, incomeRule, incomesFor, lastFyEnd, otherKinds, PROFIT, priorGiven, prior2Given, profitParts, purposeRule, wayRows, yearsAsked, yearsOf,
   type Applicant, type BasisFigures, type EligInput, type IncomeKind, type IncomeLine, type Question, type Step,
 } from '../../../engine/eligibility';
 import type { RunningLoan } from '../../../engine/eligibility-facts';
@@ -30,10 +30,15 @@ export interface Def {
   hint?: string;
   /** Left blank, what stands instead, as the skip button and the answers say it. */
   skip?: string;
+  /** Said right under the box while it is blank: the stated assumption taken in its place (EL-28 point 4). */
+  blank?: string;
   /** The answer in the answers, when its own words read better than the figure and the unit. */
   fold?: (v: unknown) => string;
   /** A gate: it opens or closes the questions after it, and is outside the question count (ELIG2's ceiling). */
   gate?: boolean;
+  /** The most a number may be, in its unit: above it the box says so on the spot, with what was likely meant (EL-28 point 1:
+   * 300 typed as the tenure, meant as months, reached the answer and stopped it). */
+  most?: number;
 }
 
 export const STEP: Record<Step['id'], string> = {
@@ -241,9 +246,10 @@ export function D(q: Question, I: EligInput, today: string): Def {
     }
     case 'bulletMonth': { const k = (q.bullet ?? 0) + 1, b = () => bulletOf(I, q);
       return { label: `Lump sum ${k}: the month`, short: `Lump sum ${k}: month`, type: 'month', get: () => (b().at === 'month' ? undefined : b().at), set: (v) => { b().at = v as string; }, hint: 'After possession: one before the first EMI does not count' }; }
-    case 'taxes': x = line('taxes'); return money('Municipal taxes on that property', 'Its municipal taxes', x.get, x.set, 'a year', '0 if none');
+    // EL-28 point 4: blank is nil, said under the box (defaults.json rentNil).
+    case 'taxes': x = line('taxes'); return { ...money('Municipal taxes on that property', 'Its municipal taxes', x.get, x.set, 'a year'), skip: '₹0', blank: RENT_NIL.blank };
     // EL-21 (Rahul, 08-12-2026): every income bears its expenses; its tax is its share of the year's (D-POL-63).
-    case 'upkeep': x = line('upkeep'); return money('Maintenance paid on that property', 'Its maintenance', x.get, x.set, 'a year', '0 if none');
+    case 'upkeep': x = line('upkeep'); return { ...money('Maintenance paid on that property', 'Its maintenance', x.get, x.set, 'a year'), skip: '₹0', blank: RENT_NIL.blank };
     case 'taxIn': x = line('taxIn'); return { ...choice('Do the deductions include income tax?', 'Income tax in the deductions', yn, x.get, x.set, 'A salary slip shows it as TDS', true), skip: 'They do' };
     case 'anyRunning': return choice('Any loans running now?', 'Loans running', yn, () => I.anyRunning,
       (v) => { I.anyRunning = v as boolean; if (v && !I.loans?.length) I.loans = [{}]; if (!v) I.loans = []; }, 'Home, vehicle, personal, gold: each EMI you pay', true);
@@ -266,6 +272,10 @@ export function D(q: Question, I: EligInput, today: string): Def {
     case 'letting': return choice('Will you let the home you are buying?', 'Letting it', yn, () => I.letting, (v) => { I.letting = v as boolean; }, 'A lender counts part of its future rent', true);
     case 'home': return choice('Do you own the home you live in?', 'Own home', [{ v: 'own-live', label: 'Yes, and we live in it' }, { v: 'own-away', label: 'Yes, but we live elsewhere' }, { v: 'none', label: 'No' }],
       () => I.home, (v) => { I.home = v as EligInput['home']; });
+    // EL-28 point 2: the rent expected, or the value's 4%; the bank counts 60% of either.
+    case 'letRent': return { ...money('The rent you expect a month, once it is let', 'Rent expected', () => I.letRent, (v) => { I.letRent = v as number; }, 'a month',
+      `Banks count ${FUTURE_RENT.countedPct}% of it: they take ${FUTURE_HAIRCUT}% off for taxes, upkeep and months it stands empty. Your take-home comes out of the income after that.`),
+      skip: `${FUTURE_RENT.yieldPct}% of its value`, blank: `Left blank: ${FUTURE_RENT.yieldPct}% a year of its market value, asked next.` };
     case 'letValue': return money('The market value of the home you will let', 'Its market value', () => I.letValue, (v) => { I.letValue = v as number; });
     case 'value': {
       const label = I.loan === 'home' && I.purpose ? purposeRule(I.purpose).costLabel : I.loan === 'vehicle' ? 'The vehicle’s price' : I.loan === 'consumer' ? 'The price' : 'The property’s market value';
@@ -281,13 +291,17 @@ export function D(q: Question, I: EligInput, today: string): Def {
       const by = I.loan === 'pension' ? ', to the age the loan must end by' : '';
       return { ...num('The tenure you want', 'Tenure', () => I.years, (v) => { I.years = v as number; }, 'years',
         most ? `The longest: ${most}${by}. Leave it blank to take it` : I.loan === 'pension' ? 'Never past the age the loan must end by' : undefined),
-        skip: most ? `The longest, ${most}` : 'The longest allowed' };
+        skip: most ? `The longest, ${most}` : 'The longest allowed', most: LOANS.find((l) => l.id === I.loan)?.maxYears ?? 40 };
     }
     // The pension loan (D-POL-55): the guaranteed pension only, the age the loan must end by, and the take-home.
     case 'pension': return money('Your pension before tax', 'Pension', () => lineOf(I, q).amount,
       (v) => { const l = lineOf(I, q); l.amount = v as number; l.pensionBy = 'pension'; }, 'a month', 'The guaranteed pension credited; no other income counts');
     case 'exitAge': return num('The age the loan must end by', 'Loan ends by age', () => a!.exitAge, (v) => { a!.exitAge = v as number; }, 'years', 'As the lender says: most often 75');
     case 'takeHome': {
+      // EL-28 point 3: every loan an income repays may give the lender's own figure; blank, the rule.
+      if (I.loan !== 'pension') return { ...money('What the lender leaves you each month, after every EMI', 'Take-home the lender leaves', () => I.takeHome, (v) => { I.takeHome = v as number; }, 'a month',
+        'If your lender has said its own take-home or FOIR, type the take-home here; the answer shows the FOIR it comes to'),
+        skip: 'The usual rule', blank: `Left blank: ${TAKE_HOME.pct}% of the income counted, up to ${rs(TAKE_HOME.upToYear)} a year; ${rs(TAKE_HOME.aboveMonth)} a month above.` };
       const k = pensionKeep({ ...I, takeHome: undefined });
       return { ...money('What you keep each month to live on', 'Kept to live on', () => I.takeHome, (v) => { I.takeHome = v as number; }, 'a month', `The EMIs take what is left. Not sure? We keep ${PENSION_KEEP.shown}`),
         skip: k.keep > 0 ? `Ours: ${rs(k.keep)} a month` : `Ours: ${PENSION_KEEP.shown}` };
@@ -345,7 +359,8 @@ export function boxText(d: Def, v: unknown): string {
 }
 
 /** What a typed answer is, or what is wrong with it. */
-export function readAnswer(d: Def, t: string, today: string): { v?: unknown; problem?: string } {
+/** `now`: a slip no more typing mends (a figure over the most), said while typing, never only on leaving the box. */
+export function readAnswer(d: Def, t: string, today: string): { v?: unknown; problem?: string; now?: boolean } {
   const s = t.trim();
   if (d.type === 'choice') { const o = d.options?.find((x) => String(x.v) === s); return o ? { v: o.v } : { problem: 'Pick one' }; }
   if (d.type === 'text' || d.type === 'streams') return s ? { v: s.slice(0, 80) } : { problem: 'Type a few words' };
@@ -361,6 +376,11 @@ export function readAnswer(d: Def, t: string, today: string): { v?: unknown; pro
   const v = Number(s.replace(/[,%\s]|years?|months?/gi, ''));
   if (!s || !Number.isFinite(v) || v < 0) return { problem: d.unit === 'years' || d.unit === 'months' ? 'Type a whole number' : 'Type a number, such as 8.5' };
   if ((d.unit === '%' || d.unit === '% a year') && v >= 100) return { problem: 'Under 100%' };
+  if (d.most !== undefined && v > d.most) {
+    // A tenure in years typed as months: say so, with the years it comes to.
+    const months = d.unit === 'years' && v % 12 === 0 && v / 12 <= d.most ? `. If you meant ${v} months, type ${v / 12}` : '';
+    return { problem: `At most ${d.most} ${d.unit ?? ''}`.trim() + months, now: true };
+  }
   if (d.unit === 'years' || d.unit === 'months') return { v: Math.round(v) };
   return { v };
 }

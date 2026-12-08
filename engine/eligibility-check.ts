@@ -81,11 +81,12 @@ function rentTaxAgain(all: EligInput['applicants'][number]['incomes'], l: EligIn
     const r = incomeRule(x.kind);
     if (paid.includes(x.kind)) salaries += yearOf(x) + (x.kind === 'salary' ? (x.hasVariable && ok(x.variable) && x.variable > 0 ? x.variable * 12 : 0) + (x.hasBonus && ok(x.bonus?.amount) && (x.bonus!.amount as number) > 0 ? (x.bonus!.amount as number) : 0) : 0);
     else if (PROFIT.kinds.includes(x.kind)) others += x.amount;
-    else if (r.counts === 'rent') others += ok(x.taxes) && x.taxes >= 0 ? (yearOf(x) - x.taxes > 0 ? (yearOf(x) - x.taxes) * keep : 0) : 0;
+    // EL-28 point 4: a blank tax is nil.
+    else if (r.counts === 'rent') { const tx = ok(x.taxes) && x.taxes >= 0 ? x.taxes : 0; others += yearOf(x) - tx > 0 ? (yearOf(x) - tx) * keep : 0; }
     else if (r.counts === 'full' && !none.includes(x.kind)) others += yearOf(x);
   }
   const whole = (salaries > STANDARD_DEDUCTION.amount ? salaries - STANDARD_DEDUCTION.amount : 0) + others;
-  const part = yearOf(l) > (l.taxes as number) ? (yearOf(l) - (l.taxes as number)) * keep : 0;
+  const lt = ok(l.taxes) && l.taxes >= 0 ? l.taxes : 0, part = yearOf(l) > lt ? (yearOf(l) - lt) * keep : 0;
   return whole > 0 ? (part / whole) * taxSteps(whole, borrowerOf(RENT_TAX.borrower) as Borrower).tax : 0;
 }
 /** An income's share of its last ITR's tax a year, again (ELIG6c, D-POL-40): the ITR's tax times the part over the larger of
@@ -216,7 +217,8 @@ function again(i: EligInput): Again {
           if (tax !== undefined) year = Math.max(0, a12 - tax) * pct;
         } else if (r.counts === 'full') year = a12 * pct;
         // EL-21: less the maintenance a year too, asked like the municipal taxes.
-        else if (r.counts === 'rent' && ok(l.taxes) && ok(l.upkeep) && l.upkeep >= 0) year = Math.max(0, a12 - l.taxes - l.upkeep - rentTaxAgain(a.incomes, l));
+        // EL-28 point 4: a blank tax or maintenance is nil.
+        else if (r.counts === 'rent') year = Math.max(0, a12 - (ok(l.taxes) && l.taxes >= 0 ? l.taxes : 0) - (ok(l.upkeep) && l.upkeep >= 0 ? l.upkeep : 0) - rentTaxAgain(a.incomes, l));
         else if (r.counts === 'future' && i.home === 'own-live') { year = (((l.amount * FUTURE_RENT.yieldPct) / 100) * FUTURE_RENT.countedPct) / 100; from = possession + 1; }
         else if (r.counts === 'afterRetire' && ok(a.retireAge) && l.pensionBy && (l.commute === false || (l.commute && ok(l.commutePct) && l.commutePct > 0 && l.commutePct <= COMMUTATION.largestPct))) {
           // The old scheme's pension a year: half of today's basic + DA, from the month after the salary's last month; a
@@ -243,8 +245,10 @@ function again(i: EligInput): Again {
     }
   });
   // The home bought, let: 60% of a rent of 4% of its value a year, from possession, on the first applicant's card.
-  if (i.letting && i.home === 'own-live' && ok(i.letValue) && i.letValue > 0 && i.applicants[0])
-    incomes.push({ from: possession + 1, to: lastOf(i.applicants[0], EXIT.self.age), year: (((i.letValue * FUTURE_RENT.yieldPct) / 100) * FUTURE_RENT.countedPct) / 100 });
+  // EL-28 point 2: the rent expected a month when typed, over the value's 4%.
+  const rentM = ok(i.letRent) && i.letRent > 0 ? i.letRent : undefined;
+  if (i.letting && i.home === 'own-live' && (rentM !== undefined || (ok(i.letValue) && i.letValue > 0)) && i.applicants[0])
+    incomes.push({ from: possession + 1, to: lastOf(i.applicants[0], EXIT.self.age), year: ((rentM !== undefined ? rentM * 12 : ((i.letValue as number) * FUTURE_RENT.yieldPct) / 100) * FUTURE_RENT.countedPct) / 100 });
   let running: Again['running'] = [];
   const interest: Again['interest'] = [];
   if (i.anyRunning === false) running = [];
@@ -323,7 +327,8 @@ export function roomByYear(i: EligInput, t: number, grow = 1): { income: number;
   }
   const A = again(i);
   const year = A.incomes.reduce((s, x) => s + (t >= x.from && t <= x.to ? x.year : 0), 0) * grow;
-  const keep = year <= TAKE_HOME.upToYear ? (year * TAKE_HOME.pct) / 100 / 12 : TAKE_HOME.aboveMonth;
+  // EL-28 point 3: the lender's own take-home when typed, else the rule.
+  const keep = ok(i.takeHome) && i.takeHome >= 0 ? (year > 0 ? i.takeHome : 0) : year <= TAKE_HOME.upToYear ? (year * TAKE_HOME.pct) / 100 / 12 : TAKE_HOME.aboveMonth;
   const running = A.running.reduce((s, x) => s + (x.until === undefined || t <= x.until ? x.emi : 0), 0);
   return { income: year / 12, keep, running, room: year / 12 - keep - running };
 }
@@ -472,6 +477,8 @@ export function checkEligibility(i: EligInput, e: Eligibility = eligibility(i)):
     near(sp.keep, at.keep, "the bar's kept part", 0.01);
     near(sp.running, at.running, "the bar's running EMIs", 0.01);
     near(sp.emi, row?.paid ?? NaN, "the bar's instalment", 0);
+    // FOIR (EL-28 point 3): the EMIs, running and new, over the income counted, read again.
+    if (at.income > 0) near(e.foir ?? NaN, ((at.running + (row?.paid ?? NaN)) / at.income) * 100, 'FOIR', 0.0001);
   }
   const t = e.ways.tiered, one = e.ways.emi, rw = e.ways.retire;
   // Tiers by exit age (EL-9): a tier starts only in the month after an applicant's income stops, read again from the
@@ -536,7 +543,7 @@ export function checkEligibility(i: EligInput, e: Eligibility = eligibility(i)):
     const share = e.lease?.sharePct;
     for (let k = 0; k < 200; k++) {
       const mid = (lo + hi) / 2;
-      const keep = i.loan === 'lrd' ? (mid * (100 - (share as number))) / 100 : i.loan === 'pension' ? keepOnGrossAgain(i, mid) : mid * 12 <= TAKE_HOME.upToYear ? (mid * TAKE_HOME.pct) / 100 : TAKE_HOME.aboveMonth;
+      const keep = i.loan === 'lrd' ? (mid * (100 - (share as number))) / 100 : keepOnGrossAgain(i, mid);
       // A pension loan's gross pension needed: after its tax too (D-POL-55).
       const net = i.loan === 'pension' ? mid - pensionTaxYearAgain(i, mid * 12) / 12 : mid;
       if (net - keep >= need) hi = mid; else lo = mid;
@@ -549,11 +556,15 @@ export function checkEligibility(i: EligInput, e: Eligibility = eligibility(i)):
     // paid, each instalment as the tiers say, the last taking what is left; interest is all paid less the loan.
     if (i.ratePct !== undefined) {
       const r = i.ratePct / 1200, added = i.build?.interest === 'added';
+      // Each month's interest to the rupee, as a bank charges it, a half rupee up, worked in whole numbers: in floating point
+      // ₹93 lakh × 8.35% ÷ 12 (₹64,712.50 exactly) fell to ₹64,712, and the ₹1 grew to ₹7 over 311 months, so a sound loan
+      // was withheld (EL-28 point 1). A balance off the rupee (none in this walk) falls back to floating point.
+      const bp = Math.round(i.ratePct * 1e4);
+      const due = (b: number) => Number.isSafeInteger(b) && Math.abs(bp / 1e4 - i.ratePct!) < 1e-12 ? Number((BigInt(b) * BigInt(bp) * 2n + 12000000n) / 24000000n) : Math.round(b * r);
       const walk = (T: number, pay: (k: number) => number) => {
         let bal = w.amount, paid = 0, last = 0;
-        // Each month's interest to the rupee, as a bank charges it.
-        for (let k = 1; k <= M; k++) { const due = Math.round(bal * r); if (added) bal += due; else paid += due; }
-        for (let k = M + 1; k <= T; k++) { bal += Math.round(bal * r); const x = k === T ? bal : Math.min(pay(k), bal); bal -= x; paid += x; last = x; }
+        for (let k = 1; k <= M; k++) { const d = due(bal); if (added) bal += d; else paid += d; }
+        for (let k = M + 1; k <= T; k++) { bal += due(bal); const x = k === T ? bal : Math.min(pay(k), bal); bal -= x; paid += x; last = x; }
         return { interest: paid - w.amount, last };
       };
       if (!Bs.length) near(w.interest, walk(w.months, () => w.emi).interest, 'one EMI on the loan wanted: its interest', 2);

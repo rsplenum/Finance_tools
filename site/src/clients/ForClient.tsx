@@ -20,7 +20,7 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { ReportRecord } from '../../../engine/report-record';
 import { BAND_BUTTON, Band } from '../LoadExample';
-import { BUTTON, INPUT, LINK_BUTTON, keepYears, type Held } from '../fields';
+import { BUTTON, INPUT, LINK, LINK_BUTTON, keepYears, type Held } from '../fields';
 import { READY } from '../site';
 import { over } from '../worked/kept';
 import { Sheet } from '../worked/Sheet';
@@ -332,7 +332,7 @@ function ClientSheet({ f }: { f: ClientFor }) {
       {!shown.length && <li class="py-2 text-ink-muted">No client by that name.</li>}
     </ul>
     <div class="mt-3 flex flex-wrap gap-x-5 text-sm">
-      <a class={LINK_BUTTON} href="/clients/">Your clients</a>
+      <a class={LINK} href="/clients/">Your clients</a>
       {f.client && <button type="button" class={LINK_BUTTON} data-testid="client-none" onClick={() => f.pick(undefined)}>Not for a client</button>}
     </div>
   </Sheet>;

@@ -385,7 +385,7 @@ export function DscrWorked() {
     return <div key={id} data-fact={id} class="mt-6">
       <TextField id={`fld-fd-${id}`} label={q.question} hint={hint} unit={q.unit} inputMode="decimal" value={value} tidy={q.unit === '₹' ? tidyAmount : undefined}
         said={id === 'amount' && value.trim() ? amountRead(value) : bd?.problem ?? (value ? readBack(c, id, value) : mine && q.none ? N.ask.none : undefined)} invalid={!!bd} onCommit={(t) => setFact(id, t)} />
-      {q.none && !(mine && !value) && <button type="button" data-testid={`dscr-none-${id}`} class={`${QUIET} -ml-3`} onClick={() => setFact(id, '', true)}>{N.ask.none}</button>}
+      {q.none && !(mine && !value) && <button type="button" data-testid={`dscr-none-${id}`} class={`${QUIET}`} onClick={() => setFact(id, '', true)}>{N.ask.none}</button>}
       {id === 'profit' && <ProfitParts key={`parts-${gen}`} given={c.parts} onUse={fromParts} />}
       {help(id)}
     </div>;
@@ -431,7 +431,7 @@ export function DscrWorked() {
     if (e.kind === 'slot') { const x = slotOf(e.id); return x && slot(x); }
     const k = kept[e.id], mine = !p.assumed.some((a) => a.id === e.id);
     return <div data-testid={`in-place-${e.id}`}><InPlace id={e.id} s={c.s} update={update} skip={skip} />
-      {mine && k && <button type="button" data-testid={`back-${e.id}`} class={`${QUIET} -ml-3 mt-3`} onClick={() => update(() => k.s)}>{N.filled.back}</button>}</div>;
+      {mine && k && <button type="button" data-testid={`back-${e.id}`} class={`${QUIET} mt-3`} onClick={() => update(() => k.s)}>{N.filled.back}</button>}</div>;
   };
   const casePage = <section key="case" data-step="case" hidden={head !== 'case'} aria-labelledby="step-case-h" class="ans-page">
     <div class={MEASURE}><YourCase view={view} onEdit={openRow} open={sheet?.key} /></div>
@@ -468,7 +468,7 @@ export function DscrWorked() {
     {!ex.on && <ExampleLink lib={LIB} onLoad={ex.load} class="mt-4" />}
     {!ex.on && !cf.client && cf.clients?.length ? <div class="text-base"><ClientLink f={cf} /></div> : null}
     {cleared && <p role="status" class="mt-4 flex flex-wrap items-center gap-x-2 text-base text-ink-muted">{N.report.overDone}
-      <button type="button" data-testid="clear-undo" class={`${QUIET} -ml-1`} onClick={() => { setC(cleared); setCleared(undefined); bump(); }}>{N.report.undo}</button></p>}
+      <button type="button" data-testid="clear-undo" class={`${QUIET}`} onClick={() => { setC(cleared); setCleared(undefined); bump(); }}>{N.report.undo}</button></p>}
     {(past.length > 0 || (!ex.on && c.mine.length > 0)) && <nav aria-label="Your answers" class="mt-2 -ml-3 flex flex-wrap items-center">
       {past.length > 0 && <button type="button" data-testid="report-undo" class={QUIET} onClick={undo}>{N.report.undo}</button>}
       {!ex.on && c.mine.length > 0 && <button type="button" data-testid="clear" class={QUIET} onClick={startOver}>{N.report.over}</button>}
@@ -634,8 +634,8 @@ function Assumed({ p, onChange, edit }: { p: Preview; onChange: (where?: string)
               {beyond(a.why, a.mine ? undefined : a.reason) && <p>{beyond(a.why, a.mine ? undefined : a.reason).replace(/\.?$/, '.')}</p>}
               <p class="mt-1">{SHARED.ownSet(ASSUMED_SET)}</p>
               {a.where && open !== a.id && (edit && changedInPlace(a.id)
-                ? <button type="button" data-testid={`change-${a.id}`} class={`${QUIET} -ml-3`} onClick={() => change(a)}>{F.change1}<span class="sr-only">: {a.what}</span></button>
-                : <a href={`#${a.where}`} class={`${QUIET} -ml-3`} onClick={(e) => { e.preventDefault(); change(a); }}>{F.change1}<span class="sr-only">: {a.what}</span></a>)}
+                ? <button type="button" data-testid={`change-${a.id}`} class={`${QUIET}`} onClick={() => change(a)}>{F.change1}<span class="sr-only">: {a.what}</span></button>
+                : <a href={`#${a.where}`} class={`${QUIET}`} onClick={(e) => { e.preventDefault(); change(a); }}>{F.change1}<span class="sr-only">: {a.what}</span></a>)}
             </div>
             {edit && open === a.id && <div ref={box} data-testid={`in-place-${a.id}`} role="group" aria-label={`${F.change1}: ${a.what}`} class="terms-edit">
               <InPlace id={a.id} s={edit.s} update={edit.update} />

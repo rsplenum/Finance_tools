@@ -142,7 +142,7 @@ export function ExampleLink({ c, lib, onLoad, class: cls = 'mt-8' }: { c?: Examp
   const [open, setOpen] = useState(false);
   const many = !!lib && lib.length > 1, one = c ?? lib?.[0];
   return <div data-testid="example-link" class={cls}>
-    <button type="button" data-testid="example-load" class="inline-flex min-h-11 items-center text-base font-medium text-link underline underline-offset-4 hover:text-ink"
+    <button type="button" data-testid="example-load" class="inline-flex min-h-11 items-center justify-center rounded-full bg-ink/6 px-4 text-sm font-medium text-ink hover:bg-ink/12"
       aria-expanded={many ? open : undefined} aria-controls={many ? 'example-cases' : undefined}
       onClick={() => (many ? setOpen(!open) : onLoad(one?.id))}>Load a worked example</button>
     <p class="text-sm text-pretty text-ink-muted">{many ? `${lib!.length} fictional cases, each worked out in full: pick one to see what goes in and what comes out` : one?.line}</p>

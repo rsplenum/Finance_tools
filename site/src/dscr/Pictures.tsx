@@ -40,7 +40,7 @@ export function Room({ p, longer, onAmount, onFewest, at, part }: {
   if (shown && p.one && asked !== undefined && p.one.amount < asked) return null;
   if (!amount && !turns) return null;
   const whole = !part;
-  const borrow = amount && most !== undefined && most !== asked && (whole || most > 0) && <button type="button" data-testid="use-amount" class={`${QUIET} -ml-3`} onClick={() => onAmount(most)}>{P.useAmount(rs(most))}</button>;
+  const borrow = amount && most !== undefined && most !== asked && (whole || most > 0) && <button type="button" data-testid="use-amount" class={`${QUIET}`} onClick={() => onAmount(most)}>{P.useAmount(rs(most))}</button>;
   if (part === 'amount') return borrow ? <p data-testid="room-amount" class="mt-2">{borrow}</p> : null;
   if (part === 'repay' && !turns) return null;
   return <section data-testid="room" aria-labelledby="dscr-room" class="mb-6 max-w-xl">
@@ -89,7 +89,7 @@ function Repay({ f, at, onUse }: { f: { fewest: number; now: number; per: number
     <p data-testid="repay-at" aria-live="polite" class="mt-1 flex flex-wrap items-center gap-x-2 text-base text-ink tabular-nums">
       <Mark ok={ok} small /><span>{P.line.at(n, f.per, months)}</span>{r?.lowest && <span class="text-ink-muted">{P.line.lowest(r.lowest)}</span>}
     </p>
-    {n !== f.now && ok && <button type="button" data-testid="use-instalments" class={`${QUIET} -ml-3`} onClick={() => onUse(n)}>{P.useFewest(months)}</button>}
+    {n !== f.now && ok && <button type="button" data-testid="use-instalments" class={`${QUIET}`} onClick={() => onUse(n)}>{P.useFewest(months)}</button>}
   </div>;
 }
 
@@ -119,7 +119,7 @@ export function Limits({ p, onAmount }: { p: Preview; onAmount: (n: number) => v
       </li>)}
     </ul>
     {o.asked !== undefined && <p class="mt-3 flex items-center gap-2 text-sm text-ink-muted"><span aria-hidden="true" class="inline-block h-3 w-0.5 bg-marigold" />{P.limits.asked(rs(o.asked))}</p>}
-    {o.asked !== undefined && o.amount > 0 && o.amount !== o.asked && <button type="button" data-testid="use-amount" class={`${QUIET} -ml-3`} onClick={() => onAmount(o.amount)}>{P.useAmount(rs(o.amount))}</button>}
+    {o.asked !== undefined && o.amount > 0 && o.amount !== o.asked && <button type="button" data-testid="use-amount" class={`${QUIET}`} onClick={() => onAmount(o.amount)}>{P.useAmount(rs(o.amount))}</button>}
     {v?.atAsked && o.asked !== undefined && <div data-testid="at-asked" class="mt-5">
       <h3 class="text-base text-ink-muted">{P.limits.years(rs(o.asked))}</h3>
       <ul class="mt-2 grid grid-cols-3 gap-2">

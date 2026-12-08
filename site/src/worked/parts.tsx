@@ -45,9 +45,9 @@ export function FactLine(p: { facts: FactShown[]; open?: string; onTap: (id: str
 }
 
 /** The one main button a screen has (§4 part 4): ink filled, 44 px, the full width on a phone. */
-export const MAIN = 'inline-flex min-h-12 w-full items-center justify-center rounded-full bg-ink px-6 text-base font-semibold text-canvas hover:bg-ink/85 sm:w-auto';
-/** A quiet action beside it: a text button 44 px tall. */
-export const QUIET = 'inline-flex min-h-11 items-center rounded-full px-3 text-base font-medium text-link underline underline-offset-4 hover:bg-ink/6';
+export const MAIN = 'inline-flex min-h-11 w-full items-center justify-center rounded-full bg-ink px-6 text-base font-semibold text-canvas hover:bg-ink/85 sm:w-auto';
+/** A quiet action beside it: a soft pill, the same 44 px as the main one, never an underlined link (EL-28 point 8). */
+export const QUIET = 'inline-flex min-h-11 items-center justify-center rounded-full bg-ink/6 px-5 text-base font-medium text-ink hover:bg-ink/12 disabled:opacity-50';
 
 /**
  * A fold (§4: closed until tapped), 44 px to tap, with its title as the page's next heading level and, if given, one

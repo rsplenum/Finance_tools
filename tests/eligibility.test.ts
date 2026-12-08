@@ -164,7 +164,8 @@ describe('ELIG1 eligibility, on ELIG2’s facts', () => {
     expect(e.more).toBe(1359000);
     expect(e.morePct).toBeCloseTo(10.707, 2);
     expect(e.main).toBe('tiered');
-    expect(e.split).toEqual({ keep: 50000, running: 0, emi: 125000, left: 0 });
+    expect(e.split).toEqual({ keep: 50000, running: 0, emi: 125000, left: 0, income: 175000, keepBy: 'most' });
+    expect(e.foir).toBeCloseTo((125000 / 175000) * 100, 6); // the EMI against the income counted, 71.43%
     expect(e.wanted).toMatchObject({ fits: false, emi: 196948, months: 180, need: 196948, incomeNeeded: 246948, more: 71948, income: 175000 });
   });
 
@@ -303,8 +304,11 @@ describe('ELIG1 eligibility, on ELIG2’s facts', () => {
     const noRetire = eligibility({ ...base, applicants: [{ age: 35, incomes: [sal] }] });
     expect([noRetire.missing, noRetire.provisional, noRetire.ways]).toEqual([['retire'], true, {}]);
     const noTaxes = checkedEligibility({ ...base, applicants: [{ age: 35, retireAge: 60, incomes: [sal, { kind: 'rent', verifiable: true, continuous: true, amount: 20000 }] }] });
-    expect(noTaxes.missing).toEqual(['taxes']);
-    expect(noTaxes.lines[1]).toMatchObject({ counted: 0, out: 'taxes' });
+    // EL-28 point 4 (Rahul, 08-12-2026): a rent's municipal taxes and maintenance left blank are a stated nil, said under the box.
+    expect(noTaxes.missing).toEqual([]);
+    expect(noTaxes.lines[1].out).toBeUndefined();
+    expect(noTaxes.lines[1].counted).toBeGreaterThan(0);
+    expect(noTaxes.assumed).toContain('rentNil');
     expect(noTaxes.check.notes).toEqual([]);
     const miss = (i: Partial<EligInput>, a: Partial<EligInput['applicants'][number]> = {}) => eligibility({ ...base, applicants: [{ age: 35, retireAge: 60, incomes: [sal], ...a }], ...i }).missing;
     expect(miss({ letting: true, letValue: 5000000 })).toEqual(['home']);
@@ -516,7 +520,7 @@ describe('ELIG2: the facts by date and terms, the asset’s limit and every loan
     expect(ids({ loan: 'home' })).toEqual(['loan: loan', 'purpose: purpose?']);
     expect(ids({ loan: 'home', purpose: 'under-construction' })).toEqual(['loan: loan', 'purpose: purpose ready? moratorium?', 'who: joint?']);
     expect(ids({ loan: 'lrd' })).toEqual(['loan: loan', 'lease: leaseRent? leaseTaxes? leaseLeft? leaseShare?', 'property: value? margin?', 'newLoan: rate? years? wanted?', 'ways: stepPct?']);
-    expect(ids({ loan: 'personal', joint: true })).toEqual(['loan: loan', 'who: joint', 'applicant1: dob? name? does? streams?', 'applicant2: dob? name? does? streams?', 'running: anyRunning?', 'newLoan: rate? years? wanted?', 'ways: anyBullets? stepPct? downPct?']);
+    expect(ids({ loan: 'personal', joint: true })).toEqual(['loan: loan', 'who: joint', 'applicant1: dob? name? does? streams?', 'applicant2: dob? name? does? streams?', 'running: anyRunning?', 'newLoan: rate? years? takeHome? wanted?', 'ways: anyBullets? stepPct? downPct?']);
     const one = (a: object, more: Partial<EligInput> = {}) => questions({ loan: 'personal', joint: false, applicants: [{ incomes: [], ...a }], ...more } as EligInput).find((s) => s.id === 'applicant')!;
     const q = (a: object, more?: Partial<EligInput>) => one(a, more).questions.map((x) => x.id + (x.answered ? '' : '?')).join(' ');
     // ELIG10 (UX-20.16 to 18): the date of birth, the name and what they do (both optional), then the streams, each with its
@@ -558,6 +562,8 @@ describe('ELIG2: the facts by date and terms, the asset’s limit and every loan
     expect(q({ age: 40, retireAge: 60, incomes: [{ kind: 'salary', ...T, amount: 1, deductions: 0, taxIn: false, hasVariable: false, hasBonus: false }] }))
       .toBe('dob name? does? streams gross deductions taxIn itrTax?');
     expect(q({ age: 40, incomes: [{ kind: 'rent', ...T, amount: 1, taxes: 0 }] })).toBe('dob name? does? streams amount taxes upkeep?');
+    // EL-28 point 4: both are optional, a blank a stated nil.
+    expect(one({ age: 40, incomes: [{ kind: 'rent', ...T, amount: 1 }] }).questions.filter((x) => x.id === 'taxes' || x.id === 'upkeep').map((x) => !!x.optional)).toEqual([true, true]);
     // A year before that made a loss bears no tax: its ITR is not asked.
     expect(q({ age: 40, incomes: [{ kind: 'business', ...T, amount: 1, depreciation: 0, prior: { profit: -5, depreciation: 0 } }], itr: { tax: 0 } }))
       .toBe('dob name? does? streams profit depreciation priorProfit priorDepreciation prior2Profit? basis? itrTax');
@@ -577,7 +583,7 @@ describe('ELIG2: the facts by date and terms, the asset’s limit and every loan
       .map((s) => `${s.id}: ${s.questions.map((x) => x.id + (x.answered ? '' : '?')).join(' ')}`);
     expect(home({})).toEqual(['letting: letting?', 'property: value? plot? margin?']);
     expect(home({ letting: true })).toEqual(['letting: letting home?', 'property: value? plot? margin?']);
-    expect(home({ letting: true, home: 'own-live', asset: { value: 1, plot: 1, marginPct: 20 } })).toEqual(['letting: letting home letValue?', 'property: value plot margin']);
+    expect(home({ letting: true, home: 'own-live', asset: { value: 1, plot: 1, marginPct: 20 } })).toEqual(['letting: letting home letRent? letValue?', 'property: value plot margin']);
     expect(questions({ ...R1, joint: true, anyRunning: false, applicants: R1.applicants.map((a, k) => ({ ...a, profile: k ? 'professional' as const : 'business' as const })) }).every((s) => s.answered)).toBe(true);
   });
 });
@@ -592,7 +598,7 @@ describe('ELIG1 paper', async () => {
       ...e.lines.flatMap((l) => [l.amount, l.monthly, l.counted, l.itr?.share, l.profit?.tax, l.profit?.prior?.tax, ...(l.pension ? [l.pension.pay, l.pension.gross, l.pension.commuted, l.pension.lump, l.pension.paid, l.pension.tax, l.pension.net, l.pension.restored?.net] : []), ...(l.rent ? [l.rent.year, l.rent.taxes, l.rent.value, l.rent.taxable, l.rent.tax, l.rent.total, l.rent.totalTax] : [])]), ...e.stretches.flatMap((x) => [x.income, x.keep, x.running, x.room]),
       ...(e.counts ?? []).flatMap((c) => [c.largest, c.interest, c.first, c.last, c.more]),
       ...wayRows(e).flatMap((r) => [r.repaid, ...(r.vs ? [Math.abs(r.vs.loan), Math.abs(r.vs.interest)] : [])]),
-      ...(e.split ? Object.values(e.split) : []), ...(e.wanted ? [e.wanted.amount, e.wanted.emi, e.wanted.need, e.wanted.incomeNeeded, e.wanted.more, e.wanted.income, e.wanted.running, e.wanted.interest] : []),
+      ...(e.split ? [e.split.keep, e.split.running, e.split.emi, e.split.left, e.split.income, e.foir] : []), ...(e.wanted ? [e.wanted.amount, e.wanted.emi, e.wanted.need, e.wanted.incomeNeeded, e.wanted.more, e.wanted.income, e.wanted.running, e.wanted.interest] : []),
       // UX-22.10: the loan wanted in the tiers, each aim's EMIs, rooms, interest and its difference from one EMI's.
       ...Object.values(e.wanted?.aims ?? {}).flatMap((x) => [x!.first, x!.interest, Math.abs(x!.vsEmi), ...x!.tiers.flatMap((t) => [t.emi, t.room])]),
       ...[...Object.values(e.ways), ...Object.values(e.byCount ?? {})].flatMap((w) => [w!.largest, w!.worth, w!.first, w!.last, w!.room, w!.interest, w!.atPossession, w!.paidCap, ...(w!.retire ? [w!.retire.balance, w!.retire.prepaid, w!.retire.before, w!.retire.after, w!.retire.fromBenefits, w!.retire.lump] : []), ...w!.tiers.flatMap((t) => [t.room, t.value, t.first, t.last]),
@@ -855,7 +861,8 @@ describe('ELIG6b: rent let now, counted after its income tax', () => {
   it('no tax is asked on the rent, only its municipal taxes and maintenance (D-POL-63)', async () => {
     const { questions } = await import('../engine/eligibility');
     const q = questions(XR({})).flatMap((s) => s.questions).filter((x) => x.id === 'taxes' || x.id === 'upkeep' || /tax$/i.test(x.id)).map((x) => [x.id, !!x.optional, x.answered]);
-    expect(q).toEqual([['taxes', false, true], ['upkeep', false, true]]);
+    // EL-28 point 4: optional since Rahul's 08-12-2026 review, a blank taken as nil and said under the box.
+    expect(q).toEqual([['taxes', true, true], ['upkeep', true, true]]);
   });
   it('every optional question typed in has its Skip on the page (the preview walk found the rent’s tax without one)', async () => {
     const { questions } = await import('../engine/eligibility');
@@ -1206,14 +1213,15 @@ describe('EL-21, D-POL-63: each income less its expenses, and its share of the y
     const held = lines({ ...i, applicants: [{ ...i.applicants[0], incomes: [{ ...i.applicants[0].incomes[0], taxIn: true }, i.applicants[0].incomes[1]] }] });
     expect(held.lines.map((l) => l.counted)).toEqual([88000, 22000]);
   });
-  it('rent: less the municipal taxes, the maintenance and its tax; the maintenance asked, never taken as nil', () => {
+  it('rent: less the municipal taxes, the maintenance and its tax; a blank maintenance a stated nil (EL-28 point 4)', () => {
     const rent = { kind: 'rent' as const, ...T, amount: 40000, taxes: 24000 };
     const e = lines({ ...base, applicants: [{ dob: '1986-12-01', incomes: [{ ...rent, upkeep: 36000 }] }] });
     // The rent alone: 4,80,000 − 24,000 = 4,56,000, less 30% = 3,19,200 of income, under the rebate's limit: no tax.
     // 40,000 − 24,000 ÷ 12 (2,000) − 36,000 ÷ 12 (3,000) = 35,000 a month.
     expect(e.lines[0].counted).toBe(35000);
+    // Blank maintenance is nil (Rahul, 08-12-2026): 40,000 − 2,000 = 38,000 a month, and said as assumed.
     const blank = checkedEligibility({ ...base, applicants: [{ dob: '1986-12-01', incomes: [rent] }] });
-    expect([blank.lines[0].out, blank.lines[0].counted, blank.missing.includes('upkeep')]).toEqual(['upkeep', 0, true]);
+    expect([blank.lines[0].out, blank.lines[0].counted, blank.missing.includes('upkeep'), blank.assumed.includes('rentNil'), blank.check.notes]).toEqual([undefined, 38000, false, true, []]);
   });
 });
 

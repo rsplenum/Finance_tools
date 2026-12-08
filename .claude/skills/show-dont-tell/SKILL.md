@@ -5,6 +5,8 @@ description: How to say anything on a page or paper of this repo through text an
 
 # Show, don't tell
 
+**First, Rahul's repeats** (EL-28): the nine in `walk-and-space`, "Rahul's repeats", walked on every screen before handover (`npm run rahul-walk` for the eligibility).
+
 Rahul's most repeated ask, across eleven reviews of both tools: *"use simple but insightful text and sophisticated high quality insightful graphics to communicate effectively"*, and *"not using graphics for the sake of using them"*. Every repeat came from fixing the block he pointed at and leaving its twins. This skill is the craft, applied to every block, not the one under focus.
 
 Space, symmetry and a block's width on a wide screen: skill `walk-and-space` (UX-35); never stretch a block to fill the screen.

@@ -322,7 +322,7 @@ export function CmaPage() {
     <ClientBand f={cf} />
     {!cf.client && cf.clients?.length ? <div class="text-base"><ClientLink f={cf} /></div> : null}
     {cleared && <p role="status" class="mt-4 flex flex-wrap items-center gap-x-2 text-base text-ink-muted">{F.overDone}
-      <button type="button" data-testid="pl-clear-undo" class={`${QUIET} -ml-1`} onClick={() => { setBoth({ s: cleared.s, pencil: cleared.pencil }); setWay(cleared.way); setCleared(undefined); }}>{F.undo}</button></p>}
+      <button type="button" data-testid="pl-clear-undo" class={`${QUIET}`} onClick={() => { setBoth({ s: cleared.s, pencil: cleared.pencil }); setWay(cleared.way); setCleared(undefined); }}>{F.undo}</button></p>}
     {(past.length > 0 || !isBlank(s, way)) && <nav aria-label={F.nav} class="mt-2 -ml-3 flex flex-wrap items-center">
       {past.length > 0 && <button type="button" data-testid="undo" class={QUIET} onClick={undo}>{F.undo}</button>}
       {!isBlank(s, way) && <button type="button" data-testid="pl-clear" class={QUIET} onClick={startOver}>{F.over}</button>}

@@ -35,6 +35,7 @@ export const READERS = {
   'tests/json-keys.test.ts': (f) => f.endsWith('.json') && ['engine/data/', 'site/src/', 'docs/', 'tests/prove/', 'tests/fixtures/'].some((d) => f.startsWith(d)), // a key twice (DUP1)
   'tests/verdict.test.ts': under('site/src/'),
   'tests/keypad.test.ts': under('site/src/'), // every .tsx's inputMode and hints (RC-1)
+  'tests/rahul-repeats.test.ts': under('site/src/'), // every .tsx's date boxes and buttons (EL-28)
   'tests/privacy.test.ts': under('site/', 'worker/', 'engine/'),
   'site/src/home/films.ts': under('site/src/films/', 'site/public/film/'),
   'scripts/ads-check.mjs': (f) => f === 'site/src/ads.json' || f === 'site/src/site.ts', // and the built site (ADS1)

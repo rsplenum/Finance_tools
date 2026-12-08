@@ -33,6 +33,7 @@
     "load": "node scripts/load-measure.mjs",
     "look": "node scripts/look-report.mjs",
     "walk": "node scripts/walk.mjs",
+    "rahul-walk": "node scripts/rahul-walk.mjs",
     "journeys": "node scripts/journeys.mjs",
     "test:docs": "vitest run tests/no-bank-name.test.ts tests/map.test.ts tests/docs-only.test.ts",
     "cases": "node scripts/cases.mjs",

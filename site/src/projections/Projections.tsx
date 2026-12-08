@@ -15,7 +15,7 @@ import { Resume } from '../worked/Resume';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import {
-  AnswerBar, autofill, BUTTON, useFitsScreen, CellInput, Choice, Counter, Folded, HINT, How, Ledger, LINK_BUTTON, Section, STATE, StartLine, TextField, Tick,
+  AnswerBar, autofill, BUTTON, useFitsScreen, CellInput, Choice, Counter, Folded, HINT, How, Ledger, LINK, LINK_BUTTON, Section, STATE, StartLine, TextField, Tick,
   Verdict, answerRule, focusBox, goTo, keptDraft, keepDraft, reach, useHeld, useKept, useStart,
 } from '../fields';
 import { Downloads } from '../Downloads';
@@ -193,7 +193,7 @@ export function ProjectionsPage() {
       {v && <section data-testid="proj-to-cma" class="mt-10 rounded-card border border-line p-5">
         <h2 class="font-heading text-xl font-semibold text-ink">{P.toCma}</h2>
         <p class="mt-1 text-base text-ink-muted text-pretty">{P.toCmaLine}</p>
-        <a href="/cma/" data-testid="proj-make-cma" class={`${LINK_BUTTON} mt-2`} onClick={() => { keepDraft('cma', cmaFrom(s, p.p)); keepDraft('cma-way', 'type'); }}>{P.toCma}</a>
+        <a href="/cma/" data-testid="proj-make-cma" class={`${LINK} mt-2`} onClick={() => { keepDraft('cma', cmaFrom(s, p.p)); keepDraft('cma-way', 'type'); }}>{P.toCma}</a>
       </section>}
     </div>
     <AnswerBar to="result" testid="proj-answer-bar" text={v ? `${P.limitLabel(v.limit.fy)}: ${v.limit.text} · ${v.verdict}` : statusText(p)} />

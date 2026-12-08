@@ -1,5 +1,5 @@
 /** The eligibility's words (ELIG1): plain, for a borrower on a phone. Figures come only from the engine. */
-import { COMMUTATION, EXIT, OLD_PENSION, TAKE_HOME, TIERS, buildsOn, fyLabel, holdOf, lastFyEnd, loanRule, type CountedLine, type ItrShare, type ProfitParts, type EligInput, type Eligibility, type Missing, type Way, type WayId, type WayRow } from '../../../engine/eligibility';
+import { COMMUTATION, EXIT, FUTURE_HAIRCUT, FUTURE_RENT, OLD_PENSION, TAKE_HOME, TIERS, buildsOn, fyLabel, holdOf, lastFyEnd, loanRule, type CountedLine, type ItrShare, type ProfitParts, type EligInput, type Eligibility, type Missing, type Way, type WayId, type WayRow } from '../../../engine/eligibility';
 import { lakhCrore, rs } from '../../../engine/util';
 import { figureIn, inScale, scaleOf } from '../money';
 
@@ -357,6 +357,12 @@ export function rentNote(l: CountedLine): string {
   const p = l.rent;
   if (!p || !(p.tax > 0)) return '';
   return `. Less ${rs(Math.round(p.tax))} income tax a year, its share of your tax`;
+}
+
+/** Under future rent's bar (EL-28 point 2): what it counts of, and the 40% a lender leaves out, said plainly. */
+export function futureNote(l: CountedLine): string {
+  if (l.kind !== 'future' || !(l.counted > 0)) return '';
+  return `. ${FUTURE_RENT.countedPct}% of ${rs(Math.round(l.monthly))} a month${l.period === 'month' ? ' you expect' : `, ${FUTURE_RENT.yieldPct}% a year of its value`}: banks take ${FUTURE_HAIRCUT}% off for taxes, upkeep and empty months`;
 }
 
 /** Under a commuted pension's bar (ELIG6): the share, when it comes back, and the lump sum, or that it is left out (D-UX-358). */

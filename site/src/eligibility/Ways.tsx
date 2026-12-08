@@ -25,26 +25,28 @@ export function scaleOf(rows: WayRow[]) {
 /** What is paid each month as a run of points (a step where it changes), and the room behind it, both in 0..1 of the scale. */
 function paths(w: Way, months: number, top: number) {
   const y = (v: number) => 1 - Math.min(v, top) / top, x = (k: number) => k / months;
-  let d = '', last = NaN;
+  let d = '', line = '', last = NaN;
   const rows = w.schedule.rows;
   // A sum paid with the last EMI (a balloon, a lump, a lump sum) would stand above every EMI: the last month is left out.
   const end = (w.balloon || w.lump || w.bullets?.some((b) => b.atEnd)) ? rows.length - 1 : rows.length;
   for (let k = 0; k < end; k++) {
     const r = rows[k], v = r.paid;
-    if (k === 0) d = `M${x(r.k - 1)} 1L${x(r.k - 1)} ${y(v)}`;
-    else if (Math.abs(v - last) > 0.5) d += `L${x(r.k - 1)} ${y(last)}L${x(r.k - 1)} ${y(v)}`;
+    if (k === 0) { d = `M${x(r.k - 1)} 1L${x(r.k - 1)} ${y(v)}`; line = `M${x(r.k - 1)} ${y(v)}`; }
+    else if (Math.abs(v - last) > 0.5) { const step = `L${x(r.k - 1)} ${y(last)}L${x(r.k - 1)} ${y(v)}`; d += step; line += step; }
     last = v;
   }
   const lastK = rows[end - 1]?.k ?? 0;
   d += `L${x(lastK)} ${y(last)}L${x(lastK)} 1Z`;
+  line += `L${x(lastK)} ${y(last)}`;
   const room = w.tiers.map((t, k) => `${k ? 'L' : 'M'}${x(t.from - 1)} ${y(t.room)}L${x(t.to)} ${y(t.room)}`).join('');
-  return { d, room };
+  return { d, line, room };
 }
 
 const Shape = ({ w, months, top, h, on }: { w: Way; months: number; top: number; h: string; on: boolean }) => {
   const p = paths(w, months, top);
   return <svg aria-hidden="true" viewBox="0 0 1 1" preserveAspectRatio="none" class={`block w-full ${h} overflow-visible`}>
-    <path d={p.d} class={on ? 'fill-ink/85' : 'fill-ink/35'} />
+    <path d={p.d} class={on ? 'fill-ink/8' : 'fill-ink/5'} />
+    <path d={p.line} fill="none" class={on ? 'stroke-ink' : 'stroke-ink/55'} stroke-width={on ? 2 : 1.5} stroke-linejoin="round" vector-effect="non-scaling-stroke" />
     <path d={p.room} fill="none" class="stroke-marigold" stroke-width="2" stroke-dasharray="4 3" vector-effect="non-scaling-stroke" />
   </svg>;
 };
@@ -65,7 +67,7 @@ export function WayPicture({ r, rows, plan }: { r: WayRow; rows: WayRow[]; plan:
   const { months, top } = scaleOf(rows), w = r.way, one = rows.find((x) => x.id === 'emi');
   return <div data-testid="elig-picture">
     <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-sm text-ink-muted">
-      <span class="inline-flex items-center gap-1.5"><span aria-hidden="true" class="size-2.5 rounded-sm bg-ink/85" />Your EMI</span>
+      <span class="inline-flex items-center gap-1.5"><span aria-hidden="true" class="h-0 w-4 border-t-2 border-ink" />Your EMI</span>
       <span class="inline-flex items-center gap-1.5"><span aria-hidden="true" class="h-0 w-4 border-t-2 border-dashed border-marigold" />The most your income allows</span>
     </div>
     <div class="relative mt-3">

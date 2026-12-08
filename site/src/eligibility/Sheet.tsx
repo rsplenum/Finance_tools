@@ -12,7 +12,7 @@ import { useState } from 'preact/hooks';
 import { EXIT, STREAMS, incomeRule, otherPeriod, ticksFor, yearsAsked, type CountedLine, type EligInput, type Eligibility, type IncomeKind, type IncomeLine, type Question, type Step } from '../../../engine/eligibility';
 import { fyLabel, lastFyEnd } from '../../../engine/eligibility-facts';
 import { rs } from '../../../engine/util';
-import { keypad } from '../fields';
+import { dateMask, keypad } from '../fields';
 import { boxText, key, readAnswer, removeBullet, removeLine, removeLoan, stepName, type Def } from './ask';
 import { picked } from './Streams';
 import { lineWhy } from './words';
@@ -20,7 +20,7 @@ import { lineWhy } from './words';
 export const retires = (k: IncomeKind) => incomeRule(k).exit === 'retire' || k === 'oldPension';
 const BOX = 'h-11 w-full min-w-0 rounded-control border border-edge bg-field px-3 text-base text-ink outline-none placeholder:text-ink-muted/70 focus:border-focus focus:ring-2 focus:ring-focus lg:h-10';
 const SEG = (on: boolean) => `min-h-11 flex-1 whitespace-nowrap rounded-control border px-3 text-base lg:min-h-10 ${on ? 'border-ink bg-ink font-medium text-canvas' : 'border-edge bg-field text-ink hover:bg-ink/6'}`;
-export const QUIET_LINK = 'min-h-11 text-sm text-link underline underline-offset-4 lg:min-h-10';
+export const QUIET_LINK = 'inline-flex min-h-11 items-center justify-center rounded-full bg-ink/6 px-4 text-sm font-medium text-ink hover:bg-ink/12 disabled:opacity-50';
 export const ADD = 'inline-flex min-h-11 items-center gap-1.5 rounded-control border border-dashed border-edge px-4 text-base font-medium text-ink hover:bg-ink/6 lg:min-h-10';
 const cellId = (k: string) => `cell-${k.replace(/[^a-z0-9]+/gi, '-')}`;
 /** The sheet's sections: the engine's steps in its order, those of a box or two taken together under one head (the loan
@@ -88,10 +88,15 @@ function useBox(q: Question, d: Def, today: string, put: SheetProps['put']) {
   return {
     v, bad, value: t ?? boxText(d, v),
     onInput: (ev: Event) => {
-      const s = (ev.target as HTMLInputElement).value; setT(s); setBad(undefined);
+      const el = ev.target as HTMLInputElement, raw = el.value;
+      // A date or a month takes its dashes as the digits come (EL-10 point 1, EL-28 point 5; held by tests/date-mask.test.ts).
+      const s = d.type === 'date' || d.type === 'month' ? dateMask(raw, t ?? boxText(d, v), d.type) : raw;
+      if (s !== raw) el.value = s;
+      setT(s); setBad(undefined);
       if (!s.trim()) return put(q, undefined);
       const r = readAnswer(d, s, today);
-      if (!r.problem) put(q, r.v);
+      // A figure past its most is never kept as the last one that read (300 typed leaves no 30 behind), and says so now.
+      if (!r.problem) put(q, r.v); else if (r.now) { put(q, undefined); setBad(r.problem); }
     },
     onBlur: () => { if (t === undefined) return; const r = t.trim() ? readAnswer(d, t, today) : {}; if (r.problem) setBad(r.problem); else setT(undefined); },
   };
@@ -119,7 +124,7 @@ export function Cell({ q, d, today, put, under, tiles, quiet }: { q: Question; d
       </div>
       {tiles && !segs && (v !== undefined && !open
         ? <button type="button" data-testid="cell-picked" aria-labelledby={`${id}-l ${id}-v`} class="mt-1.5 flex min-h-12 w-full items-center justify-between gap-3 rounded-control border border-ink bg-field px-4 text-left text-base text-ink hover:bg-ink/6" onClick={() => setOpen(true)}>
-          <span id={`${id}-v`} class="min-w-0 font-medium text-pretty">{os.find((o) => o.v === v)?.label}</span><span class="shrink-0 text-sm text-link underline underline-offset-4">Change</span></button>
+          <span id={`${id}-v`} class="min-w-0 font-medium text-pretty">{os.find((o) => o.v === v)?.label}</span><span class="shrink-0 text-sm font-medium text-link">Change</span></button>
         : <div role="group" aria-labelledby={`${id}-l`} class="mt-2 grid gap-2 sm:grid-cols-2">{os.map((o) => <button key={String(o.v)} type="button" data-v={String(o.v)} aria-pressed={v === o.v}
           class={`flex min-h-14 flex-col items-start justify-center rounded-control border px-4 py-2 text-left text-base ${v === o.v ? 'border-ink bg-ink font-medium text-canvas' : 'border-edge bg-field text-ink hover:bg-ink/6'}`}
           onClick={() => { put(q, o.v); setOpen(false); }}>{o.label}</button>)}</div>)}
@@ -145,6 +150,7 @@ export function Cell({ q, d, today, put, under, tiles, quiet }: { q: Question; d
       </div>
     </div>
     {b.bad && <p data-testid="cell-said" role="alert" class="mt-1 text-right text-sm font-medium text-bad">{b.bad}</p>}
+    {!b.bad && v === undefined && d.blank && <p data-testid="cell-blank" class="mt-1 text-sm text-ink-muted text-pretty">{d.blank}</p>}
   </div>;
 }
 

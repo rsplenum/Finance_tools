@@ -126,6 +126,6 @@ export function ProFields({ fields, carried = [], pre = 'pro', onOpen, all, none
     <p data-testid={`${pre}-fields-lead`} class="pro-lead">{n ? W.lead(n) : none}</p>
     {fields.length > 0 && list(fields)}
     {carried.length > 0 && <><h3 class="pro-sub">{W.carried}</h3>{list(carried)}</>}
-    {all && <button type="button" data-testid="ask-form" class={`${QUIET} -ml-3 mt-2`} onClick={all}>{W.all}</button>}
+    {all && <button type="button" data-testid="ask-form" class={`${QUIET} mt-2`} onClick={all}>{W.all}</button>}
   </section>;
 }

@@ -68,7 +68,7 @@ function CashLine({ cash }: { cash: NonNullable<Hero['cash']> }) {
   };
   return <p data-testid="hero-cash" data-checked={cash.checked ? '' : undefined} class="mt-3 flex max-w-xl flex-wrap items-baseline gap-x-3 border-t border-line pt-2 text-base text-ink-muted">
     <span class={cash.short ? 'text-bad' : ''}>{cash.text}</span>
-    <button type="button" onClick={go} class="inline-flex min-h-11 items-center font-medium text-link underline underline-offset-4">{cash.checked ? W.cashLine.see : W.cashLine.page}</button>
+    <button type="button" onClick={go} class="inline-flex min-h-11 items-center justify-center rounded-full bg-ink/6 px-4 text-sm font-medium text-ink hover:bg-ink/12">{cash.checked ? W.cashLine.see : W.cashLine.page}</button>
   </p>;
 }
 

@@ -102,6 +102,12 @@ The list, Rahul's asks across the rounds:
 - The papers carry the same ideas as the page, with the benchmarks tested and the answer on page 1, as a picture.
 - The maths is complete for every case, extremes included, and every fact it needs is asked.
 
+## Why the same points come back (08-12-2026, EL-28)
+
+- **What happened.** Rahul's fifteen points on the eligibility. Five were points he had already made (the date's dashes, underlined actions, repetition, proportion, symmetry). He asked: *"we are not learning from mistakes, worse we are making the same mistakes again and again. why ?"*
+- **What we learned.** Each fix lived in one component (the date mask in `worked/Ask.tsx`). The walk was then rebuilt three times on new boxes that never took it. The lessons were written down, but nothing walked them before handover: no session typed a wrong unit, left a box blank or opened the answer with no running loan.
+- **When it applies.** Every fix Rahul asks for: make it in the shared part. Where a machine can tell right from wrong, add a check (`tests/rahul-repeats.test.ts`). Before handover, walk his repeats (`walk-and-space`, "Rahul's repeats"; `npm run rahul-walk`).
+
 ## A guided walk, and space by design (08-12-2026, UX-35)
 
 Rahul, for every module: "break the experience into a conversational, multi-step wizard with progressive disclosure and a persistent summary rail … users … lose trust if they cannot track their progress or verify their entries or go back and make changes in data entered, add new data or delete entered data". And: "full screen width horizontal bars convey that this is not organic it's is a patch work and it is not designed for this screen size instead it is retrofitted … Pay special attention to symmetry and proportionality … Keep UI/UX looking organic not forced."
