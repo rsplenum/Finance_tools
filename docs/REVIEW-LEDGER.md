@@ -714,6 +714,12 @@ Answered by one working DSCR page on the real engine, the reference for every to
 
 ## Eligibility
 
+**EL-26 (08-12-2026), Rahul in chat, on ELIG18's page on a desktop. One point. Row ELIG18; D-UX-430.** **Again**: UX-31 (07-12-2026: "proportional UI, deliberate not accidental use of whitespace"), UX-16.1 (tiles stretched). Why the first fix did not reach here: UX-31 was answered in the Ganit kit's reference only; no page was held to it, and ELIG18's desktop was the phone's column with a rail pinned to the far edge of a 90rem page.
+
+| # | Point | Answered | Skill |
+|---|---|---|---|
+| 1 | "Make deliberate and thoughtful use of whitespace it should look well thoughtout not accidental and certainly not do stretching UI elements just to fill the screen, full screen width horizontal bars convey that this is not organic it's is a patch work and it is not designed for this screen size instead it is retrofitted. Which is not desirable" | **Done on `/eligibility/`, both ways (#433)**: the page, its top bar and its foot share one measure (77rem, the home's; `--page-w`), so the logo stands over the step's left edge and the last control over the case's right edge, and the room left over is two equal margins. Simple: the step is 40rem, the case so far 24rem, one 6rem gutter between, at every step; the answer keeps the step's width (it was 76rem, its bars the width of the screen). Professional: the boxes are 32.5rem between the list of sections and the answer (a dropdown was 61rem wide). The worked example's note is as wide as its words on a desktop, never a bar across (shared, so on every tool). A step opens from the top of the page, never with a sliver of the note under the top bar. Walked at 1440 and 1920 px, light and dark. **Not done as a class**: the DSCR, the project report, the estimate, the CMA, the projections and the schedule still sit on a 90rem page (row MEASURE1). | show-dont-tell, frontend-design |
+
 **EL-25 (08-12-2026), Rahul in chat, after ELIG17's sheet and before ELIG18 was built. Three points. Row ELIG18; D-UX-429.** **Again**: EL-24 points 2 and 3 (the same sentence, now with going back, adding and deleting named in it), EL-17 (the cornerstone: amend, add, delete at any time).
 
 | # | Point | Answered | Skill |

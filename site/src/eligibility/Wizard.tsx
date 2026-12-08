@@ -197,7 +197,8 @@ export function Wizard({ p, stops, cur, untouched, onGo, back, figure, kind, abo
   useEffect(() => {
     if (was.current === cur.id) return;
     was.current = cur.id;
-    document.getElementById('walk-top')?.scrollIntoView({ block: 'start' });
+    // On a desktop a step is a screen: it opens from the top, the ways and the example's note whole above it, never a sliver of them under the top bar (EL-26).
+    if (matchMedia('(min-width: 64rem)').matches) scrollTo({ top: 0 }); else document.getElementById('walk-top')?.scrollIntoView({ block: 'start' });
     head.current?.focus({ preventScroll: true });
     for (const l of document.querySelectorAll<HTMLElement>('[data-rail-list]')) {
       const li = l.querySelector<HTMLElement>('[aria-current="step"]');
@@ -228,7 +229,7 @@ export function Wizard({ p, stops, cur, untouched, onGo, back, figure, kind, abo
       {cur.id === 'ways' && p.input.anyBullets && <button type="button" data-testid="elig-add-bullet" class={`mt-4 ${ADD}`} onClick={() => p.edit((I) => { (I.bullets ??= []).push({}); })}><span aria-hidden="true">+</span> Add a lump sum</button>}
     </>;
 
-  return <div data-testid="elig-walk" class="lg:grid lg:grid-cols-[minmax(0,1fr)_21rem] lg:gap-x-12 xl:grid-cols-[minmax(0,1fr)_24rem] xl:gap-x-16">
+  return <div data-testid="elig-walk" class="lg:grid lg:grid-cols-[minmax(0,1fr)_21rem] lg:gap-x-12 xl:grid-cols-[40rem_24rem] xl:justify-between xl:gap-x-0">
     {/* On a phone the case so far is a bar under the top bar: the step, how many, the figure so far; a tap opens the list. */}
     {!untouched && <div data-under-bar class="sticky z-10 -mx-4 bg-canvas px-4 pt-1 pb-2 sm:mx-0 sm:px-0 lg:hidden">
       <button type="button" data-testid="walk-bar" aria-haspopup="dialog" class="flex min-h-12 w-full items-center justify-between gap-3 rounded-control border border-edge bg-field px-3 text-left" onClick={() => setList(true)}>
@@ -243,7 +244,7 @@ export function Wizard({ p, stops, cur, untouched, onGo, back, figure, kind, abo
 
     <div id="walk-top" class="min-w-0 scroll-mt-36 lg:scroll-mt-24">
       {above}
-      <section data-testid="walk-step" data-stop={cur.id} aria-labelledby="walk-h" class={cur.kind === 'answer' ? '' : 'max-w-[40rem]'}>
+      <section data-testid="walk-step" data-stop={cur.id} aria-labelledby="walk-h" class="max-w-[40rem]">
         <p data-testid={untouched ? 'tool-kind' : 'walk-progress'} class={`text-sm text-ink-muted ${untouched ? '' : 'max-lg:hidden'}`}>{untouched ? kind : stepSaid(at, stops, more)}</p>
         <h1 id="walk-h" ref={head} tabIndex={-1} class={`mt-2 text-balance text-page text-ink outline-none ${cur.kind === 'answer' ? 'sr-only' : ''}`}>{cur.ask}</h1>
         {cur.why && <p class="mt-2 max-w-prose text-pretty text-ink-muted">{cur.why}</p>}
