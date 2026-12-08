@@ -223,7 +223,7 @@ export interface IncomeLine {
   paid?: number;
   /** A salary (EL-21): whether the deductions typed hold the income tax; blank: they do (the slip's TDS, `salary.why`). */
   taxIn?: boolean;
-  /** Rent (EL-21): the maintenance paid on the property, a year (0 when none); asked, never taken as nil. */
+  /** Rent (EL-21): the maintenance paid on the property, a year (0 when none); asked; blank counts as nil, said (EL-28 point 4, `defaults.json` `rentNil`). */
   upkeep?: number;
   /** Where the income comes from, a name for the paper (EL-19); never read by the maths. */
   source?: string;

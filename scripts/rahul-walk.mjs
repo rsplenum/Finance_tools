@@ -47,7 +47,7 @@ for (const [w, h, scheme] of [[390, 844, 'dark'], [1440, 900, 'light']]) {
   }
   const fig = await page.getByTestId('elig-largest').first().evaluate((b) => parseFloat(getComputedStyle(b).fontSize));
   if (fig > 56.5) bad(12, `the answer's figure is ${fig} px, over the 56 px top of the ladder`);
-  const lined = await page.locator('button:visible').evaluateAll((bs) => bs.filter((b) => /^(Back|Clear all|Undo|Remove|Cancel|Change)$/.test(b.textContent.trim())
+  const lined = await page.locator('button:visible').evaluateAll((bs) => bs.filter((b) => /^(Back|Clear all|Undo|Remove|Cancel|Change|Give|Add|Open|See|Show)\b/.test(b.textContent.trim())
     && getComputedStyle(b).textDecorationLine.includes('underline')).map((b) => b.textContent.trim()));
   if (lined.length) bad(8, `underlined, not buttons: ${lined.join(', ')}`);
   const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);

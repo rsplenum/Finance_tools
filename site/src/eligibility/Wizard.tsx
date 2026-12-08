@@ -113,7 +113,7 @@ function Rail({ p, stops, cur, onGo, figure, roomy, more }: RailProps) {
   const many = stops.some((x) => x.who && x.who > 1);
   return <nav data-testid="walk-rail" aria-label={cur.kind === 'answer' ? 'Your case' : 'Your case so far'} class={roomy ? '' : 'flex min-h-0 flex-1 flex-col'}>
     <p data-testid="walk-rail-said" class="text-sm text-ink-muted">{any ? <>{cur.kind === 'answer' ? `Every answer, ${stops.length - 1} steps` : stepSaid(at, stops, more)}{left > 0 ? <>, <span class="text-warn">{left} to fill</span></> : ''}. Tap a line to change it.</> : 'Nothing yet. Every answer you give is kept here, to check and to change at any time.'}</p>
-    {any && <ol data-rail-list class={`mt-3 ${roomy ? '' : '-ml-2 min-h-0 flex-1 overflow-y-auto pl-2 pr-3 [scrollbar-gutter:stable] [scrollbar-width:thin]'}`}>{stops.map((s, i) => {
+    {any && <ol data-rail-list class={`mt-3 ${roomy ? '' : '-ml-2 min-h-0 flex-1 overflow-y-auto pl-2 pr-3 [scrollbar-gutter:stable] [scrollbar-width:thin] py-2 [mask-image:linear-gradient(to_bottom,transparent,black_1rem,black_calc(100%-1rem),transparent)]'}`}>{stops.map((s, i) => {
       const n = leftAt(s), here = s === cur, done = !n && s.qs.some((q) => q.answered), under = many && !!s.who && s.kind !== 'applicant';
       const entries = railEntries(s, p);
       const line = s.kind === 'income' ? p.e?.lines.find((x) => x.who === s.who && x.line === s.line) : undefined;

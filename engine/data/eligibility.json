@@ -150,7 +150,7 @@
     "read": "2026-12-08",
     "what": "Every income counts after what it costs to earn and its income tax (EL-21)",
     "salary": "A salary: less the slip's deductions. The borrower says whether those deductions hold the income tax; when they do not, the salary bears its own tax (typed, or its share of the return's tax by its part of the return's income).",
-    "rent": "Rent: less the municipal taxes and the maintenance paid on the property a year, both asked, never taken as nil, and its income tax.",
+    "rent": "Rent: less the municipal taxes and the maintenance paid on the property a year, both asked; either left blank counts as nil, said under its box and among the assumptions (Rahul, EL-28 point 4, `defaults.json` `rentNil`), and its income tax.",
     "tax": "The income tax, an applicant: either typed on each income counted, or one figure, the return's tax, shared to each income counted by its part of the return's total income (the rule since ELIG6c; blank is one figure).",
     "source": "Rahul, 08-12-2026 (verbatim): \"Every income stream earned incurs some expenses, like rent incurs municipal taxes, maintainence expenses and salary incurs salary slip deductions ( ask if they include taxes as well) business net profit incurs tax etc.\" \"User Either provides each income streamwise tax or one consolidated tax figure and in case only part income is considered then we can ask for total itr income and itr tax and calculate pro rata tax on part income.\""
   },

@@ -135,6 +135,9 @@ export function Cell({ q, d, today, put, under, tiles, quiet }: { q: Question; d
     ? `${rs(Math.round(otherPeriod(v, d.per === 'a month' ? 'month' : 'year')))} ${d.per === 'a month' ? 'a year' : 'a month'}` : undefined;
   const short = d.hint && d.hint.length < 14 ? d.hint : undefined;
   const hint = v === undefined && d.hint && !short && d.hint.length <= 44 ? d.hint : undefined;
+  // A hint too long for the label's column goes under the box, never dropped (EL-28: the running loan's end and the lump
+  // sum's month went unsaid from ELIG18 on).
+  const long = v === undefined && d.hint && d.hint.length > 44 ? d.hint : undefined;
   return <div data-cell={k} data-box={d.type} data-per={d.per} data-optional={q.optional || undefined} class="py-2.5">
     <div class={ROW}>
       <label for={id} class="min-w-0">{name}
@@ -150,6 +153,8 @@ export function Cell({ q, d, today, put, under, tiles, quiet }: { q: Question; d
       </div>
     </div>
     {b.bad && <p data-testid="cell-said" role="alert" class="mt-1 text-right text-sm font-medium text-bad">{b.bad}</p>}
+    {!b.bad && long && <p data-testid="cell-hint" class="mt-1 text-sm text-ink-muted text-pretty">{long}</p>}
+    {!b.bad && d.said && <p data-testid="cell-note" class="mt-1 text-sm text-ink-muted text-pretty">{d.said}</p>}
     {!b.bad && v === undefined && d.blank && <p data-testid="cell-blank" class="mt-1 text-sm text-ink-muted text-pretty">{d.blank}</p>}
   </div>;
 }

@@ -32,6 +32,8 @@ export interface Def {
   skip?: string;
   /** Said right under the box while it is blank: the stated assumption taken in its place (EL-28 point 4). */
   blank?: string;
+  /** Said right under the box, typed or blank: what the lender does with the figure (EL-28 point 2, the rent's 40% cut). */
+  said?: string;
   /** The answer in the answers, when its own words read better than the figure and the unit. */
   fold?: (v: unknown) => string;
   /** A gate: it opens or closes the questions after it, and is outside the question count (ELIG2's ceiling). */
@@ -273,8 +275,8 @@ export function D(q: Question, I: EligInput, today: string): Def {
     case 'home': return choice('Do you own the home you live in?', 'Own home', [{ v: 'own-live', label: 'Yes, and we live in it' }, { v: 'own-away', label: 'Yes, but we live elsewhere' }, { v: 'none', label: 'No' }],
       () => I.home, (v) => { I.home = v as EligInput['home']; });
     // EL-28 point 2: the rent expected, or the value's 4%; the bank counts 60% of either.
-    case 'letRent': return { ...money('The rent you expect a month, once it is let', 'Rent expected', () => I.letRent, (v) => { I.letRent = v as number; }, 'a month',
-      `Banks count ${FUTURE_RENT.countedPct}% of it: they take ${FUTURE_HAIRCUT}% off for taxes, upkeep and months it stands empty. Your take-home comes out of the income after that.`),
+    case 'letRent': return { ...money('The rent you expect a month, once it is let', 'Rent expected', () => I.letRent, (v) => { I.letRent = v as number; }, 'a month'),
+      said: `Banks count ${FUTURE_RENT.countedPct}% of it: they take ${FUTURE_HAIRCUT}% off for taxes, upkeep and months it stands empty. Your take-home comes out of the income after that.`,
       skip: `${FUTURE_RENT.yieldPct}% of its value`, blank: `Left blank: ${FUTURE_RENT.yieldPct}% a year of its market value, asked next.` };
     case 'letValue': return money('The market value of the home you will let', 'Its market value', () => I.letValue, (v) => { I.letValue = v as number; });
     case 'value': {
