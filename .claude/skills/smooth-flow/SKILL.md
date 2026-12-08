@@ -9,6 +9,8 @@ Rahul's second most repeated ask: *"work with the user always in mind and how he
 
 ## The path
 
+The walk a step at a time, the summary rail, add and delete on every list, and space and proportion: skill `walk-and-space` (UX-35), which binds every screen; this skill is how a user moves within it.
+
 1. **Nothing moves or fills itself on opening.** Kept answers wait for "Carry on" or "Start fresh". A tap never takes the reader away from the block they are on.
 2. **Nothing shows before it is true.** A verdict, year by year or chart waits for its facts; before that, a count and chips of what is left. A partial figure is marked with what it leaves out.
 3. **One verdict, said once,** before any download; the download never reads as fine when a benchmark is missed.

@@ -15,6 +15,7 @@ Six first principles, from the review of Rahul's videos of the four tools (D-UX-
 
 ## Flow
 
+- **A walk with its answers in view.** A conversational step at a time, more only when asked, and a summary rail where each answer is read, changed, added to or deleted (UX-35, 08-12-2026; skill `walk-and-space`). FLOW2 built the rail for the DSCR only; the other tools waited on a row, and Rahul asked again for the whole site.
 - **Decisive facts first.** A short set of questions gives an answer early, marked provisional until complete. (Carried from an earlier project.)
 - **The engine solves; the user picks.** Offer whole plans that work, each with its cost, none marked best. A user is never asked to combine levers to find a pass. (D-UX-229, D-UX-251, D-UX-346)
 - **Every red line has a way forward** in reach of it: a button, never only a verdict. (D-UX-347)
@@ -45,6 +46,7 @@ Six first principles, from the review of Rahul's videos of the four tools (D-UX-
 
 ## The look
 
+- **Each block keeps its measure on a wide screen; space is chosen, never left over.** A full-window bar, button or banner reads as retrofitted (Rahul, UX-35.4); side-by-side blocks share edges or a stated ratio (UX-35.5). Look at 1440 before calling a page done, not only at 390.
 - Our own language, built by eye from a clear idea. The one design Rahul praised ("it's coming along nicely", home at AG3c) came from Rahul's direct notes and a look judged by eye, not from counts. (D-UX-83)
 - A reference gives principles, structure and a level to reach; never its look to copy. (D-UX-68, D-UX-70, D-UX-357)
 - A showcase gives a glimpse, like a trailer. Write its size (lines, seconds) before building it. (D-UX-76)

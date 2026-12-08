@@ -1,7 +1,7 @@
 // Skills first (Rahul, 27-11-2026, D-TECH-119): every message the owner sends starts with this note, so the first step
 // of every task is to load the skills that match it, without asking, or to ask Rahul to fetch one.
 //   --self-test  its case, run by hand.
-const NOTE = 'Skills first (D-TECH-119): before any other step, load every skill in the list that matches this task, without asking: a set where several fit (a film or a loop: film-craft; a review: take-a-review; money: money-maths-checks; a page: show-dont-tell and smooth-flow). If none fits and one would help, ask Rahul to fetch one. Name the skills loaded in one line.';
+const NOTE = 'Skills first (D-TECH-119): before any other step, load every skill in the list that matches this task, without asking: a set where several fit (a film or a loop: film-craft; a review: take-a-review; money: money-maths-checks; a page: show-dont-tell, smooth-flow and walk-and-space). If none fits and one would help, ask Rahul to fetch one. Name the skills loaded in one line.';
 const out = () => JSON.stringify({ hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext: NOTE } });
 if (process.argv.includes('--self-test')) {
   const ok = JSON.parse(out()).hookSpecificOutput.additionalContext.startsWith('Skills first');

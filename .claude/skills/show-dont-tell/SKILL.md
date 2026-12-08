@@ -7,6 +7,8 @@ description: How to say anything on a page or paper of this repo through text an
 
 Rahul's most repeated ask, across eleven reviews of both tools: *"use simple but insightful text and sophisticated high quality insightful graphics to communicate effectively"*, and *"not using graphics for the sake of using them"*. Every repeat came from fixing the block he pointed at and leaving its twins. This skill is the craft, applied to every block, not the one under focus.
 
+Space, symmetry and a block's width on a wide screen: skill `walk-and-space` (UX-35); never stretch a block to fill the screen.
+
 ## 1. Find what needs it (do this sweep, not a spot fix)
 
 Start from the map, `docs/TWINS.md`: each repeated part's row names every place it shows, screen, mode and paper, shared or a copy. Then walk every page, both modes, every step and state, and the papers. Mark any block that is:
