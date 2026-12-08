@@ -13,8 +13,9 @@
  * - `tiered`: up to four tiers, each tier's EMI the room it has (Rahul): L = Σ EMI_k × a(n_k, r) × v^(months before tier k).
  * - `principal`: equal principal, interest on the balance on top: the first instalment of each stretch is its largest.
  * - `step`: an EMI that rises by a step each year, with the income taken to rise as much (the applicants say how much).
- * A property under construction: no instalment till possession; the interest is paid each month (it must fit the room
- * then) or added to the loan. Every schedule is REPAY1's (`schedule.ts`, one engine for every tool), and every instalment
+ * A property under construction: whether the instalments wait for possession (a moratorium) is asked, never assumed
+ * (Rahul, 08-12-2026). With one, no instalment till possession; the interest is paid each month (it must fit the room
+ * then) or added to the loan. With none, the EMIs start the month after the loan, as on a ready home. Every schedule is REPAY1's (`schedule.ts`, one engine for every tool), and every instalment
  * in it is held inside its month's room; every figure is worked again in `eligibility-check.ts`.
  *
  * A missing fact is never taken as 0 (rule 14): each figure shows from the facts it needs, and the result names what it
@@ -301,8 +302,9 @@ export interface EligInput {
   matters?: Matters;
   home?: Home;
   /** A property under construction: months to possession (or the month of possession or the finish, 'YYYY-MM', which
-   * rules when given), and the interest till then paid or added to the loan. */
-  build?: { months?: number; ready?: string; interest?: 'paid' | 'added' };
+   * rules when given); whether the instalments wait till then (a moratorium: asked, never assumed); and, with one, the
+   * interest till then paid or added to the loan (kept, and not read, once there is none). */
+  build?: { months?: number; ready?: string; moratorium?: boolean; interest?: 'paid' | 'added' };
   /** The step-up way: the EMI's rise a year in %, the income taken to rise as much. */
   stepPct?: number;
   /** The step-down way: the EMI's fall a year in %, the income as it is. */
@@ -522,7 +524,7 @@ export interface Eligibility {
   lines: CountedLine[];
   /** The income counted, what is kept, the running EMIs and the room, in the first month an instalment falls. */
   counted?: number; keep?: number; running?: number; room?: number;
-  /** Months to possession (0 when ready). */
+  /** Months before the first instalment: the months to possession when the instalments wait for it (a moratorium), else 0. */
   hold: number;
   /** The longest the loan may run, months: by the loan, by the tenure asked, and by the last exit. */
   horizon?: { months: number; byLoan: number; asked?: number; byExit?: number; sets: 'loan' | 'asked' | 'exit' | 'lease' };
@@ -617,8 +619,11 @@ export function holdOf(i: EligInput): number | undefined {
   if (!i.build || (i.loan && i.loan !== 'home') || (i.purpose && !purposeRule(i.purpose).build)) return 0;
   return i.build.months;
 }
-/** A moratorium applies: a home loan whose purpose builds, or a build typed while the purpose is not given. */
-const buildsOn = (i: EligInput) => (!i.loan || i.loan === 'home') && (i.purpose ? Boolean(purposeRule(i.purpose).build) : Boolean(i.build));
+/** A moratorium may apply: a home loan whose purpose builds, or a build typed while the purpose is not given. */
+export const buildsOn = (i: EligInput) => (!i.loan || i.loan === 'home') && (i.purpose ? Boolean(purposeRule(i.purpose).build) : Boolean(i.build));
+/** Whether the instalments wait for possession (a moratorium), as the applicants said: undefined while a home being built
+ * has not said; false where nothing is built. Never taken from the interest's answer (rule 14). */
+export function moratoriumOf(i: EligInput): boolean | undefined { return buildsOn(i) ? i.build?.moratorium : false; }
 
 /** The share of the net rent the EMI may take (lease rental discounting): as asked, else Rahul's 85%. */
 export function leaseShare(i: EligInput): { pct: number; assumed: boolean } {
@@ -1569,8 +1574,10 @@ export function eligibility(input: EligInput): Eligibility {
   // Whether the home bought will be let out, asked when it is bought (EL-3); a future rent typed the old way stands for it.
   if (letsOn(input) && input.letting === undefined && !input.applicants.some((a) => a.incomes.some((l) => l.kind === 'future'))) add('let');
   const builds = buildsOn(i);
-  const hold = builds ? i.build?.months : 0;
-  if (builds && (!i.build || !ok(i.build.months) || !i.build.interest)) add('build');
+  // The instalments wait for possession only when the applicants say so; the possession month still dates a future rent.
+  const waits = moratoriumOf(i);
+  const hold = waits === false ? 0 : i.build?.months;
+  if (builds && (!i.build || !ok(i.build.months) || waits === undefined || (waits && !i.build.interest))) add('build');
   const lines = countLines(i, missing);
   if (lrd) {
     const l = i.lease ?? {};
@@ -1647,7 +1654,7 @@ export function eligibility(input: EligInput): Eligibility {
   if (!out.horizon || out.noTenure || i.ratePct === undefined || missing.includes('build')) return done(out);
 
   out.stretches = stretchesOf(L).filter((x) => x.to > M);
-  const r = i.ratePct / 1200, interest = builds ? i.build?.interest : undefined;
+  const r = i.ratePct / 1200, interest = waits ? i.build?.interest : undefined;
   // Part repaid at retirement: when an old-scheme pension counts, from the month after the earliest such retirement.
   const pensions = lines.filter((l) => l.kind === 'oldPension' && l.counted > 0);
   let ret: RetireAt | undefined;
@@ -1814,7 +1821,7 @@ export function atRate(input: EligInput, e: Eligibility, ratePct: number, way: W
 
 /** The steps of the map (Rahul, EL-2): each answer decides what is left. */
 export type StepId = 'loan' | 'purpose' | 'lease' | 'price' | 'who' | 'applicant' | 'running' | 'letting' | 'property' | 'newLoan' | 'ways';
-export type QuestionId = 'loan' | 'forWhom' | 'purpose' | 'ready' | 'interest'
+export type QuestionId = 'loan' | 'forWhom' | 'purpose' | 'ready' | 'moratorium' | 'interest'
   | 'leaseRent' | 'leaseTaxes' | 'leaseLeft' | 'leaseShare' | 'price' | 'months' | 'card' | 'rate' | 'fee' | 'joint'
   | 'dob' | 'profile' | 'retireAge' | 'gross' | 'deductions' | 'hasVariable' | 'variable' | 'hasBonus' | 'bonusAll3' | 'bonus'
   | 'profit' | 'depreciation' | 'all3' | 'itrTax' | 'itrTotal' | 'itrTaxPrior' | 'itrTotalPrior' | 'itrTaxPrior2' | 'itrTotalPrior2' | 'priorProfit' | 'priorDepreciation' | 'prior2Profit' | 'prior2Depreciation' | 'priorAmount' | 'prior2Amount' | 'basis' | 'hasMore' | 'hasOther' | 'amount' | 'taxes'
@@ -1870,7 +1877,9 @@ export function questions(i: EligInput): Step[] {
     if (!i.purpose) return finish();
     if (purposeRule(i.purpose).build) {
       ask(s, 'ready', monthOf(i.build?.ready) !== undefined || ok(i.build?.months));
-      ask(s, 'interest', Boolean(i.build?.interest));
+      // Whether the EMIs wait for possession is asked before the interest till then, which only a wait calls for.
+      ask(s, 'moratorium', i.build?.moratorium !== undefined);
+      if (i.build?.moratorium) ask(s, 'interest', Boolean(i.build.interest));
     }
   }
   if (i.loan === 'lrd') {

@@ -94,8 +94,8 @@
     "retire": { "why": "A salary counts to the employer's retirement age" }
   },
   "moratorium": {
-    "what": "A property under construction: no instalment until possession",
-    "why": "Until possession only interest runs, paid each month or added to the loan; the instalments start after possession"
+    "what": "A property under construction: whether the instalments wait for possession is asked, never assumed",
+    "why": "A lender may start the EMIs at once or after possession (a moratorium), so the applicants say which (the owner, 08-12-2026); with a moratorium only interest runs until possession, paid each month or added to the loan"
   },
   "oldPension": {
     "sure": "illustrative",

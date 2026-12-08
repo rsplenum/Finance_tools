@@ -1,5 +1,5 @@
 /** The eligibility's words (ELIG1): plain, for a borrower on a phone. Figures come only from the engine. */
-import { COMMUTATION, EXIT, OLD_PENSION, TAKE_HOME, TIERS, fyLabel, lastFyEnd, loanRule, type CountedLine, type ItrShare, type ProfitParts, type EligInput, type Eligibility, type Missing, type Way, type WayId, type WayRow } from '../../../engine/eligibility';
+import { COMMUTATION, EXIT, OLD_PENSION, TAKE_HOME, TIERS, buildsOn, fyLabel, holdOf, lastFyEnd, loanRule, type CountedLine, type ItrShare, type ProfitParts, type EligInput, type Eligibility, type Missing, type Way, type WayId, type WayRow } from '../../../engine/eligibility';
 import { lakhCrore, rs } from '../../../engine/util';
 import { figureIn, inScale, scaleOf } from '../money';
 
@@ -13,7 +13,7 @@ export const MISSING: Record<Missing, string> = {
   loan: 'Which loan',
   purpose: 'What the home loan is for',
   forWhom: 'Whether the loan is for your own needs or a business',
-  build: 'The month of possession or finish, and the interest till then paid or added',
+  build: 'The month of possession or finish, whether the EMIs wait for it, and if they do the interest till then paid or added',
   leaseRent: 'The rent the lease pays a month',
   leaseTaxes: 'The municipal taxes on the let property a year',
   leaseLeft: 'The months left on the lease',
@@ -248,7 +248,8 @@ export function working(i: EligInput, e: Eligibility, loan: string): string[] {
   const one = e.ways.emi, tiers = e.ways.tiered, eq = e.ways.principal, step = e.ways.step, main = e.main ? e.ways[e.main] : undefined;
   if (e.room !== undefined) out.push(`In the first month of repayment: ${rs(e.counted)} counted, less ${rs(e.keep)} kept, less ${e.running === undefined ? 'running EMIs (not given yet)' : `${rs(e.running)} of running EMIs`}: ${rs(e.room)} of room.`);
   if (e.horizon) out.push(`The loan may run ${span(e.horizon.months)}: ${horizonWhy(e, loan)}.`);
-  if (e.hold > 0) out.push(`No instalment for the ${e.hold} months to possession; the interest is ${i.build?.interest === 'added' ? 'added to the loan' : 'paid each month'}.`);
+  if (e.hold > 0) out.push(`A moratorium: no instalment for the ${e.hold} months to possession; the interest is ${i.build?.interest === 'added' ? 'added to the loan' : 'paid each month'}.`);
+  else if (buildsOn(i) && i.build?.moratorium === false) { const m = holdOf(i); out.push(`No moratorium: the EMIs start the month after the loan${m ? `, ${m} months before possession` : ''}.`); }
   if (one) out.push(`One EMI: the room in the month with the least to spare, ${rs(one.room)}, every month for ${one.months - e.hold} months at ${i.ratePct}% is worth ${rs(one.worth)} today${one.atPossession ? ` (${rs(one.atPossession)} at possession, less the interest added till then)` : ''}; down to the thousand, ${rs(one.largest)}${one.lowered ? ', lowered so that each EMI, rounded up to the rupee, fits' : ''}, at an EMI of ${rs(one.first)}.`);
   const tierWork = (t: Way, head: string) => `${head}: each tier’s EMI is the least room in its months, and the loan is what they are worth today: ${t.tiers.map((x, k) => `tier ${k + 1}, ${rs(x.room)} for months ${x.from} to ${x.to}, ${rs(x.value)}`).join('; ')}. Together ${rs(t.worth)}${t.atPossession ? ` (${rs(t.atPossession)} at possession)` : ''}; down to the thousand, ${rs(t.largest)}${t.lowered ? ', lowered so that each EMI fits' : ''}. The last tier’s EMI is worked out on that: ${rs(t.tiers[t.tiers.length - 1].first)}.`;
   if (tiers) out.push(tierWork(tiers, 'Tiers by exit age, a new tier only where an applicant’s income stops'));
