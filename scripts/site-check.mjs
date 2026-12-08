@@ -511,10 +511,8 @@ const saver = (page, v) => async (id) => {
   else if (ms > SLOW_MS) console.log(`${process.env.CI ? '::warning::' : 'WARN '}${id} took ${ms} ms on a slow phone, over the aim of ${SLOW_MS} (Q1); fails past ${FAIL_MS}`);
   const path = await file.path(), bytes = path ? await readFile(path) : Buffer.alloc(0), name = file.suggestedFilename();
   // Say it once on paper (REP1, docs/DESIGN.md): no word on more than three rows of one PDF page, in every paper the check downloads.
-  // REP4 (docs/TODO.md), open: the estimates' bills of quantities (pl-, est-) say a unit and a room on each row; warned until it lands.
-  if (name.endsWith('.pdf')) for (const x of await pdfRepeats(bytes).catch((e) => [`(not read: ${e.message})`])) {
-    if (/^(pl|est)-/.test(id)) console.log(`${process.env.CI ? '::warning::' : 'WARN '}repeat (REP4, open): ${id}: ${x}`); else v(`repeat: ${id}: ${x}`);
-  }
+  // REP4: the estimates' papers too, each room and unit said once.
+  if (name.endsWith('.pdf')) for (const x of await pdfRepeats(bytes).catch((e) => [`(not read: ${e.message})`])) v(`repeat: ${id}: ${x}`);
   return { name, bytes };
 };
 // A CMA year's boxes are hidden on a phone until its year is picked (UXR6): the year's button first.
@@ -1990,16 +1988,18 @@ for (const scheme of touched('/estimate/') ? ['light', 'dark'] : []) {
   const pdfText = (await pdfPages(pdf.bytes).catch((e) => [`(not read: ${e.message})`]));
   const figure = exact.replace('₹', '');
   if (!pdfText[0].includes('Estimate of cost of renovation') || !pdfText[0].split('\n').includes(`Total estimated cost ${figure}`)
-    || !pdfText.some((x) => x.includes('Annex 1. Detailed estimate')) || !pdfText.join('\n').includes('303.03'))
-    v('the planning estimate PDF does not read back its title, total, annex and the living room floor');
+    || !pdfText.some((x) => x.includes('Annex 1. Detailed estimate')) || !pdfText.join('\n').includes('934.45'))
+    v('the planning estimate PDF does not read back its title, total, annex and the floor tiles');
   // UX-26.4: the paper says each line once, without its level or a brand no one chose.
   if (pdfText.length > 4) v(`the planning estimate PDF of a 2 BHK flat runs to ${pdfText.length} pages, over four (UX-26.4)`);
   const book = await workbook((await save('pl-download-xlsx')).bytes).catch((e) => v(`the planning estimate's Excel copy is not read: ${e.message}`)) ?? [];
-  const floor = book[1]?.data.find((r) => typeof r[0] === 'string' && r[0].includes('Living and dining: Double-charge vitrified tiles'))?.filter((c) => c !== null);
-  if (book.map((x) => x.sheet).join('|') !== 'Estimate|Detailed estimate|Assumptions' || JSON.stringify(floor?.slice(1)) !== JSON.stringify([303.03, 'sq ft', 111.65, 33833.3]))
+  // REP4: Annex 1 by item, the floor tiles of every room in one line (tests/plan-page.test.ts, worked by hand):
+  // 934.45 sq ft × ₹111.65 = 1,04,331.34.
+  const floor = book[1]?.data.find((r) => typeof r[0] === 'string' && r[0].includes('Double-charge vitrified tiles'))?.filter((c) => c !== null);
+  if (book.map((x) => x.sheet).join('|') !== 'Estimate|Detailed estimate|Assumptions' || JSON.stringify(floor?.slice(1, 3)) !== JSON.stringify([934.45, 111.65]) || Math.abs(floor[3] - 104331.34) > 0.01)
     v(`the planning estimate's Excel copy holds ${JSON.stringify(book.map((x) => x.sheet))} and the floor ${JSON.stringify(floor)}`);
   const word = await docxLines((await save('pl-download-docx')).bytes).catch((e) => ({ lines: [], messages: [{ message: e.message }] }));
-  if (word.messages.length || !word.lines.includes(`Total estimated cost | ${figure}`) || !word.lines.some((l) => l.endsWith('| 303.03 | sq ft | 111.65 | 33,833')))
+  if (word.messages.length || !word.lines.includes(`Total estimated cost | ${figure}`) || !word.lines.some((l) => l.includes('| 934.45 |') && l.endsWith('| 111.65 | 1,04,331')))
     v(`the planning estimate's Word copy reads back ${JSON.stringify(word.lines.slice(0, 4))} ${JSON.stringify(word.messages).slice(0, 120)}`);
   // E4a: the bill of quantities, its floor tiles one line whose quantity is the detailed estimate's lines of that tile added up.
   const billPdf = await save('pl-bill-pdf');
@@ -2007,12 +2007,14 @@ for (const scheme of touched('/estimate/') ? ['light', 'dark'] : []) {
   if (billPdf.name !== 'Bill of quantities - Asha Rao.pdf' || !billText.includes('Make offered') || !billText.includes('say whether your rates include GST') || billText.includes('111.65') || billText.includes(figure))
     v(`the bill of quantities PDF, "${billPdf.name}", does not read back its columns and top line, or shows a rate or the total`);
   const billBook = await workbook((await save('pl-bill-xlsx')).bytes).catch((e) => v(`the bill's Excel copy is not read: ${e.message}`)) ?? [];
-  const tiles = billBook[0]?.data.filter((r) => typeof r[1] === 'string' && r[1].startsWith('Double-charge vitrified tiles') && String(r[2]).startsWith('Living and dining')) ?? [];
-  const added = Math.round((book[1]?.data ?? []).filter((r) => typeof r[0] === 'string' && r[0].includes(': Double-charge vitrified tiles')).reduce((t, r) => t + Math.round(r[1] * 100), 0)) / 100;
-  if (billBook.map((x) => x.sheet).join('|') !== 'Bill of quantities' || tiles.length !== 1 || tiles[0][3] !== added || tiles[0][5] !== null)
+  // REP4: one line, its rooms said in a few words, its quantity the detailed estimate's; the rate blank (columns No., Item,
+  // Where, Quantity, Rate, Amount, Make offered).
+  const tiles = billBook[0]?.data.filter((r) => typeof r[1] === 'string' && r[1].startsWith('Double-charge vitrified tiles')) ?? [];
+  const added = floor?.[1];
+  if (billBook.map((x) => x.sheet).join('|') !== 'Bill of quantities' || tiles.length !== 1 || tiles[0][2] !== 'Every room but the bathrooms and balcony' || tiles[0][3] !== added || tiles[0][4] !== null)
     v(`the bill's Excel copy holds ${JSON.stringify(billBook.map((x) => x.sheet))}, its floor tiles ${JSON.stringify(tiles)} (want one line of ${added}, the rate blank)`);
   const billWord = await docxLines((await save('pl-bill-docx')).bytes).catch((e) => ({ lines: [], messages: [{ message: e.message }] }));
-  if (billWord.messages.length || !billWord.lines.some((l) => l.startsWith('No. | Item and specification | Where | Quantity | Unit | Rate | Amount | Make offered')))
+  if (billWord.messages.length || !billWord.lines.some((l) => l.startsWith('No. | Item and specification | Where | Quantity') && l.endsWith('| Rate | Amount | Make offered')))
     v(`the bill's Word copy reads back ${JSON.stringify(billWord.lines.slice(0, 4))} ${JSON.stringify(billWord.messages).slice(0, 120)}`);
   // D-BIZ-03, D-BIZ-05: the brand notice, word for word, in each download that names a brand, and in none that does not.
   // The estimate names no brand until one is chosen (UX-26.4: the brands are the bill's); the bill names the makes it offers.

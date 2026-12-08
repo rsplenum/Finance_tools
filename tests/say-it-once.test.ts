@@ -11,6 +11,10 @@ import { pdfRepeats } from '../scripts/read-doc.mjs';
 import { exampleState as dscrExample } from '../site/src/dscr/worked';
 import { preview as dscrPreview } from '../site/src/dscr/model';
 import { statementDoc } from '../site/src/dscr/document';
+import { DSCR_EXAMPLES } from '../site/src/dscr/examples';
+import { ESTIMATE_EXAMPLES } from '../site/src/estimate/examples';
+import { planPreview } from '../site/src/estimate/plan-model';
+import { planDoc, billDoc } from '../site/src/estimate/plan-document';
 import { emptyState, exampleState as cmaExample, preview as cmaPreview } from '../site/src/cma/model';
 import { cmaDoc } from '../site/src/cma/document';
 import { reportExample } from '../site/src/report/example';
@@ -48,13 +52,20 @@ describe('say it once on paper (REP1)', () => {
     expect(doc).toBeDefined();
     expect(await pdfRepeats(pdfOf(doc!, MADE))).toEqual([]);
   });
-  // REP4 (docs/TODO.md), open: the estimate's bill of quantities says its unit on each row ("sq ft", "nos") and each
-  // room's name on each of its items. Until that row lands, no other word may join them.
-  it('the construction estimate: only the bill of quantities\' units and rooms, open as REP4', async () => {
-    const open = ['sq ft', 'nos', 'mm', 'set', 'bathroom', 'bedroom'];
-    const words = (await pdfRepeats(pdfOf(home.estimate.doc, MADE))).map((x) => /"(.+)"/.exec(x)![1]);
-    expect(words.filter((w) => !open.includes(w))).toEqual([]);
+  // REP4: the estimate says each room once (the bill's Where, Annex 1 by item) and each unit in its column's head.
+  it('the construction estimate on the home page', async () => {
+    expect(await pdfRepeats(pdfOf(home.estimate.doc, MADE))).toEqual([]);
   });
+  it.each(ESTIMATE_EXAMPLES.map((x) => [x.case.id, x] as const))('the estimate\'s example %s: plan and bill of quantities', async (_, x) => {
+    const s = x.make(), p = planPreview(s);
+    expect(await pdfRepeats(pdfOf(planDoc(s, p, TODAY)!, MADE))).toEqual([]);
+    expect(await pdfRepeats(pdfOf(billDoc(s, p, TODAY)!, MADE))).toEqual([]);
+  }, 60000);
+  // REP4: a year table split into column groups said the DSCR's profit after tax four times on a page.
+  it.each(DSCR_EXAMPLES.map((x) => [x.case.id, x] as const))('the DSCR\'s example %s', async (_, x) => {
+    const { s } = x.make('2026-10');
+    expect(await pdfRepeats(pdfOf(statementDoc(s, dscrPreview(s), TODAY)!, MADE))).toEqual([]);
+  }, 60000);
   it('the count sees a word said on every row, and not one said in the head', async () => {
     const doc = (rows: string[][]): Doc => ({ title: 'Test', header: 'Test', footer: 'A test', creator: 'Test', parts: [{ name: 'One', blocks: [{ kind: 'table', table: {
       columns: [{ label: 'Year' }, { label: 'DSCR' }, { label: 'Benchmark' }], rows: rows.map((r) => ({ cells: r.map((text) => ({ text })) })) } }] }] });

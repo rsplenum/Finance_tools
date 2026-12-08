@@ -43,10 +43,13 @@ export async function pdfRepeats(bytes, most = 3) {
   const label = (t) => t && t.length <= 32 && /\p{L}/u.test(t) && !/\d/.test(t) && t.split(' ').length <= 3;
   // A month before its year ("Aug 2027") is a date, data like a figure, not a word said again.
   const month = /^(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*$/;
+  // A size in an item's name ("12 mm", "800 × 1600 mm", "a geyser, 25 litres") is data like a date (REP4); a quantity's
+  // unit is said once in its column's head, and a unit in the estimate's "other" column is on three rows at most.
+  const size = /^(mm|litres)$/;
   // The words between the figures ("Meets 1.42", "1.42 Meets", "₹2.25 crore") are said as often as a bare word; a word of
   // grammar alone ("in 2027-28") is prose.
   const grammar = /^(a|an|the|in|of|and|or|to|at|by|for|on|from|with|as|is|over|each|per|than)$/;
-  const words = (t) => { const n = norm(t); if (label(n)) return [n]; return n.split(/[₹\d][\d,.%]*/).map((c) => norm(c.replace(/^[\s,;:·()–—-]+|[\s()–—-]+$/g, ''))).filter((c) => c && c !== n && label(c) && !month.test(c) && !grammar.test(c)); };
+  const words = (t) => { const n = norm(t); if (label(n)) return [n]; return n.split(/[₹\d][\d,.%]*/).map((c) => norm(c.replace(/^[\s,;:·()–—-]+|[\s()–—-]+$/g, ''))).filter((c) => c && c !== n && label(c) && !month.test(c) && !size.test(c) && !grammar.test(c)); };
   const out = [];
   for (let i = 1; i <= doc.numPages; i++) {
     const { items } = await (await doc.getPage(i)).getTextContent();

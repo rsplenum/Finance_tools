@@ -84,7 +84,10 @@ function statementTable(st: StatementView, parts: Record<string, string> = {}): 
     columns: [{ label: 'Rupees' }, ...st.years.map((fy, i) => (sub(fy, i) ? { label: fy, sub: sub(fy, i) } : { label: fy })),
       ...(st.total ? [{ label: 'Total', ...(st.total.sub ? { sub: st.total.sub } : {}) }] : [])],
     freeze: 1,
-    rows: st.lines.map((l) => (l.kind === 'head'
+    // REP4: where the profit is worked out above, the cash available's first line ("Profit after tax", the same figures
+    // as the line over its head) is not said again: its Add lines follow on from that total. Split into column groups,
+    // the paper said it four times on a page.
+    rows: st.lines.filter((l, i, all) => !(i > 1 && all[i - 1].kind === 'head' && all[i - 2].label === l.label && all[i - 2].values.join() === l.values.join())).map((l) => (l.kind === 'head'
       ? { kind: 'head', cells: [{ text: l.label }] }
       : { ...(l.kind && l.kind !== 'memo' ? { kind: l.kind } : {}), cells: [{ text: l.label }, ...l.values.map((v, i) => cell(v, l.n?.[i], kind(l))),
         ...(st.total ? [l.total ? cell(l.total.text, l.total.n, kind(l)) : { text: '' }] : [])] })),
