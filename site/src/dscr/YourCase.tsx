@@ -78,18 +78,20 @@ export function YourCase({ view, onEdit, open }: {
       <h3 id={`case-${sec.id}-h`} class="case-h">{sec.title}</h3>
       <table class="case-table">
         <caption class="sr-only">{sec.title}</caption>
-        <thead class="sr-only"><tr><th scope="col">{Y.paper.what}</th><th scope="col">{Y.paper.value}</th><th scope="col">{Y.paper.whose}</th><td /></tr></thead>
+        <thead class="sr-only"><tr><th scope="col">{Y.paper.what}</th><th scope="col">{Y.paper.value}</th><th scope="col">{Y.paper.whose}</th></tr></thead>
         <tbody>{sec.rows.map((r) => <Fragment key={r.key}>
           <tr data-testid={`case-row-${r.key}`} data-whose={r.whose}>
             <th scope="row" class="case-what">{r.label}</th>
-            <td class="case-value">{r.value}</td>
-            <td class="case-basis"><Tag whose={r.whose} />{r.reason && <span class="case-reason">{r.reason}</span>}</td>
-            <td class="case-act no-print">
-              <button type="button" data-testid={`case-edit-${r.key}`} data-open={open === r.key || undefined} class="case-btn" onClick={() => onEdit(r)}>
-                {r.whose === 'needed' ? Y.add : Y.change}<span class="sr-only">: {r.label}</span></button>
+            {/* One cue for the list, never a Change on every row (EL-7 point 2, again here): the value is the button, and
+                its tap area spans the row; a fact still needed shows its one chip, Add. */}
+            <td class="case-value">
+              <button type="button" data-testid={`case-edit-${r.key}`} data-open={open === r.key || undefined}
+                class={r.whose === 'needed' ? 'case-add' : 'case-val'} onClick={() => onEdit(r)}>
+                {r.whose === 'needed' ? Y.add : r.value}<span class="sr-only">{r.whose === 'needed' ? `: ${r.label}` : `. ${Y.change}: ${r.label}`}</span></button>
             </td>
+            <td class="case-basis"><Tag whose={r.whose} />{r.reason && <span class="case-reason">{r.reason}</span>}</td>
           </tr>
-          {r.grid && <tr key={`${r.key}-grid`} class="case-sub"><td colSpan={4}><p class="case-sub-h">{r.grid.head}</p><Grid g={r.grid} /></td></tr>}
+          {r.grid && <tr key={`${r.key}-grid`} class="case-sub"><td colSpan={3}><p class="case-sub-h">{r.grid.head}</p><Grid g={r.grid} /></td></tr>}
         </Fragment>)}</tbody>
       </table>
     </section>)}

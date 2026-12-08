@@ -88,7 +88,8 @@ function Field({ f, pre, open, onOpen, onClose }: { f: ProField; pre: string; op
   return <li data-testid={`${pre}-${f.id}`} data-mine={f.mine || undefined} class="pro-field">
     {/* A field with no box of its own here stands as read: what is assumed, and why. */}
     {f.edit || f.go ? <button ref={head} type="button" data-testid={`${pre}-${f.id}-open`} class="pro-box" aria-expanded={f.edit ? open : undefined} onClick={tap}>
-      {inside}<span class="pro-change">{open ? '' : W.change}</span>
+      {/* The box is the button, its edge the cue: no Change on every box (EL-7 point 2). */}
+      {inside}
     </button> : <div class="pro-box" data-still>{inside}</div>}
     {f.reason && !f.mine && !open && <p data-testid={`${pre}-${f.id}-reason`} class="pro-reason">{f.reason}</p>}
     {open && f.edit && <div ref={box} data-testid={`${pre}-${f.id}-edit`} role="group" aria-label={`${W.change}: ${f.what}`} class="pro-edit">
