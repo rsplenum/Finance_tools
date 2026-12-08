@@ -151,6 +151,11 @@
           "kind": "shared",
           "where": "every tool: each case's ✓ or ✗ in the words of the line",
           "at": "Cases"
+        },
+        {
+          "file": "site/src/report/Companion.tsx",
+          "kind": "shared",
+          "where": "project report: the reading (the line and the two DSCRs) beside the steps, and over the answers on a phone (UX-32 B2)"
         }
       ]
     },
@@ -3886,6 +3891,45 @@
           "file": "site/src/eligibility/Eligibility.tsx",
           "kind": "shared",
           "where": "eligibility: the empty answer card"
+        }
+      ]
+    },
+    {
+      "id": "pinned-panel",
+      "name": "A panel pinned beside the questions",
+      "what": "The answer or the answers beside the questions from 1024 px, pinned under the top bar only while it holds one screen; taller, it flows with the page and the answer bar carries its line (UX-32 B1).",
+      "raised": [
+        "UX-32 B1"
+      ],
+      "merge": "One hook, `useFitsScreen` in `fields.tsx`; the panels pinned in CSS read its `data-pinned`.",
+      "signatures": [
+        "\\buseFitsScreen\\b"
+      ],
+      "places": [
+        {
+          "file": "site/src/fields.tsx",
+          "kind": "part",
+          "where": "the part: useFitsScreen"
+        },
+        {
+          "file": "site/src/eligibility/Eligibility.tsx",
+          "kind": "shared",
+          "where": "eligibility: the answer beside the questions"
+        },
+        {
+          "file": "site/src/Fold.tsx",
+          "kind": "shared",
+          "where": "the rail of answers (the estimate's plan)"
+        },
+        {
+          "file": "site/src/report/Report.tsx",
+          "kind": "shared",
+          "where": "project report: the panel beside the steps"
+        },
+        {
+          "file": "site/src/projections/Projections.tsx",
+          "kind": "shared",
+          "where": "projections: the answer beside the books"
         }
       ]
     }

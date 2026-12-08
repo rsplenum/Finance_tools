@@ -45,9 +45,10 @@ export function useDraft(value: string, onCommit: (text: string) => void, tidy?:
   };
 }
 
-/** What the browser may fill in the details a paper carries (WCAG 1.3.5, RC1): the borrower's or owner's name, the
- * business's name and the addresses; the lender and who prepared it are left to type. Every tool's details read it. */
-const AUTOFILL: Record<string, string> = { borrower: 'name', owner: 'name', name: 'organization', address: 'street-address', property: 'street-address' };
+/** What the browser may fill in the details a paper carries (WCAG 1.3.5, RC1): the borrower's or owner's name, who
+ * prepared it (the user's own name, UX-32 B4), the business's name and the addresses; the lender is left to type. Every
+ * tool's details read it. */
+const AUTOFILL: Record<string, string> = { borrower: 'name', owner: 'name', preparedBy: 'name', name: 'organization', address: 'street-address', property: 'street-address' };
 export const autofill = (fact: string) => AUTOFILL[fact];
 
 export interface TextProps {
@@ -523,6 +524,35 @@ export function useAnswerPlace(id: string) {
     return () => { removeEventListener('scroll', soon); removeEventListener('resize', soon); cancelAnimationFrame(frame); };
   }, [id]);
   return place;
+}
+
+/**
+ * A panel pinned beside the questions holds at most one screen (UX-32 B1, lesson 5): it pins (`lg:sticky`) only while
+ * its whole height fits under the top bar; taller, it flows with the page, so nothing in it waits behind a scroll of its
+ * own that nothing announces. The answer bar carries the answer's line once it scrolls away. Measured live, since an
+ * answer grows as the questions are answered; the measure is the content's own height, the same pinned or not, so it
+ * never flips back and forth. `shown`: whether the panel is drawn now, measured afresh each time it is; `given`, the
+ * panel's own ref where it has one. Pinned, the panel carries `data-pinned`, for a panel pinned in CSS.
+ */
+export function useFitsScreen<T extends HTMLElement>(shown = true, given?: { current: T | null }) {
+  const own = useRef<T>(null), ref = given ?? own;
+  const [fits, setFits] = useState(true);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    let frame = 0;
+    const look = () => { frame = 0;
+      // The top bar's height in px, set by look.ts; 68 px until it is measured.
+      const top = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--bar-h')) || 68;
+      setFits(el.scrollHeight <= innerHeight - top - 32); };
+    const soon = () => { frame ||= requestAnimationFrame(look); };
+    look();
+    const watch = new ResizeObserver(soon);
+    watch.observe(el);
+    addEventListener('resize', soon);
+    return () => { watch.disconnect(); removeEventListener('resize', soon); cancelAnimationFrame(frame); };
+  }, [shown]);
+  return [ref, fits] as const;
 }
 
 /** The answer bar of DSCR, the CMA and the report: the answer as text, read out as it changes, and the one 44 px arrow

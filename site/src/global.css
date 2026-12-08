@@ -383,14 +383,14 @@ html:has(body[data-look='new']):has([data-steps]) { scroll-padding-top: calc(var
 @utility grid-cols-years { grid-template-columns: minmax(10rem, 0.9fr) repeat(var(--years, 5), minmax(7rem, 1fr)); }
 @utility grid-cols-tool-grid { grid-template-columns: minmax(0, 1fr) 24rem; }
 @utility answer-panel {
-  @media (width >= 64rem) { position: sticky; top: calc(var(--pin) + 0.25rem); max-height: calc(100dvh - var(--pin) - 1.25rem); transition: top 0.25s ease-out; overflow-y: auto; overscroll-behavior: contain; margin-inline: -1rem; padding: 0 1rem 2.5rem; }
+  /* Pinned only while it holds one screen (data-pinned, useFitsScreen in fields.tsx; UX-32 B1): taller, it flows with the page. */
+  @media (width >= 64rem) { transition: top 0.25s ease-out; margin-inline: -1rem; padding: 0 1rem 2.5rem; &[data-pinned] { position: sticky; top: calc(var(--pin) + 0.25rem); } }
 }
 @utility grid-cols-label-wide { grid-template-columns: 6rem 1fr 1fr 1fr; }
 /* The answers folded to a rail beside the answer (OR9, LOOP1c), and open to change them. */
 @utility grid-cols-rail { grid-template-columns: 15rem minmax(0, 1fr); }
 @utility grid-cols-rail-open { grid-template-columns: 24rem minmax(0, 1fr); }
 /* The rail's box under the sticky header, scrolling on its own (D-UX-231). */
-@utility max-h-rail { max-height: calc(100dvh - var(--pin) - 1rem); }
 /* The phone's answer sheet: most of the screen, its foot clear of the home bar (D-UX-231). */
 @utility max-h-sheet { max-height: 86dvh; }
 @utility pb-safe { padding-bottom: max(1rem, env(safe-area-inset-bottom)); }
@@ -492,7 +492,9 @@ html:has(body[data-look='new']):has([data-steps]) { scroll-padding-top: calc(var
 .builder-paper { display: none; }
 @media (width >= 64rem) {
   .builder { display: grid; grid-template-columns: minmax(0, 1fr) clamp(20rem, 31vw, 28rem); column-gap: 2.5rem; align-items: start; }
-  .builder-paper { display: block; position: sticky; top: calc(var(--pin) + 0.25rem); max-height: calc(100dvh - var(--pin) - 1.25rem); transition: top 0.25s ease-out; overflow-y: auto; overscroll-behavior: contain; border-radius: var(--radius-card); background: var(--surface); padding: 1.25rem; }
+  /* Pinned only while it holds one screen (data-pinned, useFitsScreen in fields.tsx; UX-32 B1): taller, it flows with the page. */
+  .builder-paper { display: block; transition: top 0.25s ease-out; border-radius: var(--radius-card); background: var(--surface); padding: 1.25rem; }
+  .builder-paper[data-pinned] { position: sticky; top: calc(var(--pin) + 0.25rem); }
 }
 /* The check page (D-UX-372, D-UX-374). From 1024 px it takes the questions' column and the "Your report" panel keeps its
    own, its place and its width (Rahul's desktop note, 15-11-2026: the panel gave way on the check and the page jumped
@@ -654,7 +656,9 @@ button:hover > .step-arrow { translate: 0.25rem 0; }
   .builder[data-at="check"] .builder-bar > [data-answer] { flex: 1 1 auto; min-width: 0; }
   .builder[data-at="check"] .builder-bar > div { margin-top: 0; flex: none; }
 }
-html:has([data-builder-bar]) { scroll-padding-bottom: 7.5rem; }
+/* A box tabbed to stops clear of the answer bar at its height now (UX-32 B3, WCAG 2.4.11): a missed verdict, its way to
+   make it work and the buttons take the bar to about 160 px on a phone, past the 120 px that was set aside. */
+html:has([data-builder-bar]) { scroll-padding-bottom: calc(var(--builder-bar-h, 7rem) + 0.75rem); }
 /* The sliders' score pins itself above the answer bar (CHECK1): a focused slider stays clear of both. */
 html:has([data-pinned-score]) { scroll-padding-bottom: calc(var(--builder-bar-h, 6rem) + 10rem); }
 /* The paper on a phone: the whole screen, one tap from any step, and one back. */

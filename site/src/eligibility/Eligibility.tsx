@@ -12,7 +12,7 @@ import { ELIG_DATA, PENSION_KEEP, PENSION_LOAN, PENSION_TAX, RUNNING_END, TIERS,
 import { checkAtRate, checkedEligibility } from '../../../engine/eligibility-check';
 import { readBack } from '../amount';
 import { Resume } from '../worked/Resume';
-import { AnswerBar, AssumedList, BUTTON, LINK_BUTTON, SourceNote, StartLine, afterDraw, useHeld, useKept, useStart, yearsIn, type AssumedRow } from '../fields';
+import { AnswerBar, AssumedList, BUTTON, LINK_BUTTON, SourceNote, StartLine, afterDraw, useFitsScreen, useHeld, useKept, useStart, yearsIn, type AssumedRow } from '../fields';
 import { AnswersRail, AnswersSheet, useWide, type AnswerGroup } from '../Fold';
 import { Downloads } from '../Downloads';
 import { ExampleBand, ExampleLink, ExampleScope, caseIn, useExample, type ExampleLibrary } from '../LoadExample';
@@ -89,6 +89,8 @@ export function EligibilityTool() {
   const kept = useMemo(() => ({ draft: JSON.stringify(own) === BLANK ? '' : JSON.stringify(own) }), [own]);
   // Kept answers wait on the Carry on card (MODE2): the walk opens on its first question until the reader picks them up.
   const held = useHeld();
+  // The answer beside the questions pins only while it fits one screen (UX-32 B1).
+  const [side, pinned] = useFitsScreen<HTMLDivElement>();
   useKept('eligibility', kept, (d) => setOwn(d.draft ? (JSON.parse(d.draft) as S) : blank()), { draft: '' }, undefined, held);
   const [editing, setEditing] = useState<string>();
   const [take, setTake] = useState(false);
@@ -455,8 +457,9 @@ export function EligibilityTool() {
         {bar && <AnswerBar to="elig-answer" testid="elig-bar" text={bar} />}
       </div>
 
-      {/* On a desktop the answer stays in view beside the questions, with its own scroll (ELIG8, the still screen). */}
-      <div data-under-bar class="min-w-0 [--under-gap:1rem] lg:sticky lg:max-h-[calc(100svh-var(--bar-h,4.25rem)-2rem)] lg:self-start lg:overflow-y-auto lg:pr-1">
+      {/* On a desktop the answer stays in view beside the questions while it fits one screen (ELIG8, UX-32 B1); taller,
+          it flows with the page and the answer bar carries its line, never a scroll of its own that nothing announces. */}
+      <div ref={side} data-under-bar data-pinned={pinned ? '' : undefined} class={`min-w-0 [--under-gap:1rem] lg:self-start ${pinned ? 'lg:sticky' : ''}`}>
         {walk && chipRows.length > 0 && <Chips rows={chipRows} open={editing} onRow={openRow} wrap newest few={6} class="mb-4 hidden lg:block" />}
         <section id="elig-answer" data-testid="elig-answer" class="scroll-mt-24 rounded-panel bg-surface p-5 sm:p-7">
           <h2 id="elig-answer-head" tabIndex={-1} class="sr-only">The answer</h2>

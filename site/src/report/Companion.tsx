@@ -43,16 +43,7 @@ export function Companion({ s, p, cv, left, ok, step, go, paper, pages, open, on
   const r = readingOf(p, cv), level = levelFor('dscrLowest', 'fresh', levelsOf(s.benchmarks)), rows = chartRows(p, level), items = outlineOf(s, p, left, ok, step), n = sheetCount(paper);
   return <div data-testid="rep-companion" class="companion">
     {head}
-    <div data-testid="rep-reading" class="mt-3 border-b border-line pb-3" aria-live="polite">
-      {r.wait ? <p class="text-sm text-ink-muted">{r.wait}</p> : <>
-        {r.line && <p data-testid="rep-reading-line" class="text-lg leading-snug font-semibold text-ink">{r.line}</p>}
-        {r.figures.length > 0 && <dl class="mt-2 grid grid-cols-2 gap-3">{r.figures.map((f) => <div key={f.label}>
-          <dt class="text-xs text-ink-muted">{f.label}</dt>
-          <dd class={`text-xl font-semibold tabular-nums ${f.ok ? 'text-ink' : 'text-bad'}`}>{f.value}</dd>
-          <dd class="text-xs text-ink-muted">Usual: {f.level}</dd>
-        </div>)}</dl>}
-      </>}
-    </div>
+    <Reading r={r} testid="rep-reading" class="mt-3 border-b border-line pb-3" />
     {rows.length > 0 && <div data-testid="rep-chart" class="mt-3 border-b border-line pb-3">
       <p class="mb-1 text-sm font-medium text-ink">Cash for the loan against what is due</p>
       <Bars title="Cash for the loan against what is due, each year" aName="Cash for the loan" bName="Due on the loan" unit="₹ lakh" tightName={`below ${level}`} rows={rows} />
@@ -75,5 +66,21 @@ export function Companion({ s, p, cv, left, ok, step, go, paper, pages, open, on
         contents and the report at a glance), the rest blank until the download. */}
     {!open && <p data-testid="rep-locked" class="mt-2 text-sm text-ink-muted">{lockedWords(n)}</p>}
     <button type="button" data-testid="rep-open-paper" class={`mt-3 ${FILLED}`} onClick={onOpen}>{open ? 'Open the full report' : SAMPLE_WORDS}</button>
+  </div>;
+}
+
+/** The answer as it stands: the line (whether the loan is carried) over the lowest and average DSCR, each against the usual
+ * level. Beside the questions from 1024 px; on a phone over "Your answers" on every step once the figures stand, since the
+ * panel beside lives in a sheet there (UX-32 B2: with every answer in, the answer was nowhere on a phone's page). */
+export function Reading({ r, testid, class: cls = '' }: { r: ReturnType<typeof readingOf>; testid: string; class?: string }) {
+  return <div data-testid={testid} class={cls} aria-live="polite">
+    {r.wait ? <p class="text-sm text-ink-muted">{r.wait}</p> : <>
+      {r.line && <p data-testid={`${testid}-line`} class="text-lg leading-snug font-semibold text-ink">{r.line}</p>}
+      {r.figures.length > 0 && <dl class="mt-2 grid grid-cols-2 gap-3">{r.figures.map((f) => <div key={f.label}>
+        <dt class="text-xs text-ink-muted">{f.label}</dt>
+        <dd class={`text-xl font-semibold tabular-nums ${f.ok ? 'text-ink' : 'text-bad'}`}>{f.value}</dd>
+        <dd class="text-xs text-ink-muted">Usual: {f.level}</dd>
+      </div>)}</dl>}
+    </>}
   </div>;
 }
