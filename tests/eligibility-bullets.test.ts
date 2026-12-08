@@ -24,7 +24,7 @@ const rahul = (interest: 'paid' | 'added', more: Partial<EligInput> = {}): EligI
 } as EligInput);
 
 const sal = (dob: string, amount: number, retireAge = 60) => ({ dob, profile: 'salaried' as const, retireAge, hasOther: false, incomes: [{ kind: 'salary' as const, verifiable: true, continuous: true, amount, deductions: 0, hasVariable: false, hasBonus: false }] });
-const biz = (dob: string, amount: number) => ({ dob, profile: 'business' as const, hasOther: false, incomes: [{ kind: 'business' as const, verifiable: true, continuous: true, amount, depreciation: 0, all3: true, hasPrior: false }], itr: { tax: 0 } });
+const biz = (dob: string, amount: number) => ({ dob, profile: 'business' as const, hasOther: false, incomes: [{ kind: 'business' as const, verifiable: true, continuous: true, amount, depreciation: 0, all3: true }], itr: { tax: 0 } });
 const mk = (o: Partial<EligInput>): EligInput => ({ loan: 'home', purpose: 'ready', today: TODAY, joint: false, anyRunning: false, letting: false, asset: { value: 90000000, marginPct: 20 }, ratePct: 8.5, applicants: [], ...o } as EligInput);
 
 describe('Rahul’s case, 03-12-2026: ₹40 lakh at retirement, a pension of ₹1,80,000 after', () => {

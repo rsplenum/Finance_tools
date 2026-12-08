@@ -8,7 +8,8 @@
 //   a sentence the text being changed holds a sentence a test, the site check or a film quotes: each quote and line.
 // After it (PostToolUse):
 //   a new copy a file under site/src now matches a part and is not on its row.
-//   the skills a page (site/src/**/*.tsx) or a page model without show-dont-tell and smooth-flow loaded; engine/**
+//   the skills a page (site/src/**/*.tsx) or a page model without show-dont-tell, smooth-flow and frontend-design (Rahul,
+//   D-TECH-139: always, for UI/UX) loaded; engine/**
 //              without money-maths-checks and loan-cash-model; a paper (site/src/doc/**, */document.ts) without
 //              lender-documents. Loaded means a Skill call, a /command or a read of its SKILL.md in the transcript.
 //   --self-test  its cases on sample inputs, run by `npm run verify`.
@@ -28,7 +29,7 @@ const SHOWN = 12; // places named in one line; the rest are counted and left to 
 const PAGE = /^site\/src\/.+\.tsx$|^site\/src\/.+\/(model|worked|plan-state)\.ts$|^site\/src\/[a-z-]+-model\.ts$/;
 const PAPER = /^site\/src\/doc\/|^site\/src\/.+\/([a-z-]+-)?document\.ts$/;
 const NEEDS = [
-  { when: (f) => PAGE.test(f), skills: ['show-dont-tell', 'smooth-flow'], why: 'a page' },
+  { when: (f) => PAGE.test(f), skills: ['show-dont-tell', 'smooth-flow', 'frontend-design:frontend-design'], why: 'a page' },
   { when: (f) => f.startsWith('engine/'), skills: ['money-maths-checks', 'loan-cash-model'], why: 'the engine' },
   { when: (f) => PAPER.test(f), skills: ['lender-documents'], why: 'a paper' },
 ];
@@ -268,7 +269,8 @@ function selfTest() {
   put('site/src/c/New.tsx', 'export const X = () => <div data-settle />;');
   put('log-none.jsonl', '{"type":"user","message":{"content":"start"}}\n');
   put('log-both.jsonl', '{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Skill","input":{"skill":"show-dont-tell"}}]}}\n'
-    + '{"type":"user","message":{"content":"<command-name>/smooth-flow</command-name>"}}\n');
+    + '{"type":"user","message":{"content":"<command-name>/smooth-flow</command-name>"}}\n'
+    + '{"type":"user","message":{"content":"<command-name>/frontend-design:frontend-design</command-name>"}}\n');
   let n = 0;
   const run = (o, log = 'log-none.jsonl', state = `s${n}`) => respond({ tool_name: 'Edit', transcript_path: path.join(dir, log), ...o },
     { root: dir, stateFile: path.join(dir, `${state}.json`) }) ?? '';
@@ -296,9 +298,9 @@ function selfTest() {
 
   check('after an edit, a new file that matches a part is named', run(edit('site/src/c/New.tsx', '', 'data-settle'), 'log-both.jsonl', 's8'), (o) => o.includes('c/New.tsx now matches Motion but is not on its row'));
   out = run(edit('site/src/c/New.tsx', '', 'x'), 'log-none.jsonl', 's9');
-  check('a page without its skills is reminded of both', out, (o) => o.includes('show-dont-tell and smooth-flow are not loaded'));
+  check('a page without its skills is reminded of all three', out, (o) => o.includes('show-dont-tell and smooth-flow and frontend-design:frontend-design are not loaded'));
   check('the skill reminder comes once a session', run(edit('site/src/a/Page.tsx', '', 'x'), 'log-none.jsonl', 's9'), (o) => !o.includes('not loaded'));
-  check('a page with both skills loaded gets no skill line', run(edit('site/src/a/Page.tsx', 'x', 'y'), 'log-both.jsonl', 's10'), (o) => !o.includes('not loaded'));
+  check('a page with its skills loaded gets no skill line', run(edit('site/src/a/Page.tsx', 'x', 'y'), 'log-both.jsonl', 's10'), (o) => !o.includes('not loaded'));
   check('the engine wants the maths skills', run(edit('engine/dscr.ts', '', 'x'), 'log-none.jsonl', 's11'), (o) => o.includes('money-maths-checks and loan-cash-model are not loaded'));
   check('a paper wants lender-documents', run(edit('site/src/dscr/document.ts', '', 'x'), 'log-none.jsonl', 's12'), (o) => o.includes('lender-documents is not loaded'));
   check('a file outside the project says nothing', run(edit('../elsewhere.tsx', '', '<Verdict />'), 'log-none.jsonl', 's13'), (o) => o === '');

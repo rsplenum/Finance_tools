@@ -159,7 +159,7 @@ export function ExampleLink({ c, lib, onLoad, class: cls = 'mt-8' }: { c?: Examp
  */
 export function Band({ testid, label, tone = 'warn', children }: { testid: string; label: string; tone?: 'warn' | 'plain'; children: ComponentChildren }) {
   return <div data-testid={testid} data-example-band role="region" aria-label={label} 
-    class={`mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-card border px-4 py-2 text-ink shadow-sm ${tone === 'warn' ? 'border-warn/40 bg-warn-tint' : 'border-line bg-surface'}`}>
+    class={`mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-card border px-4 py-2 lg:w-fit lg:max-w-full lg:justify-start lg:gap-x-10 text-ink shadow-sm ${tone === 'warn' ? 'border-warn/40 bg-warn-tint' : 'border-line bg-surface'}`}>
     {children}
   </div>;
 }

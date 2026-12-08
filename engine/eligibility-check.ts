@@ -70,10 +70,9 @@ interface Again { hold: number; incomes: { from: number; to: number; year: numbe
 
 /** The pension's tax a year, again: the pension a year less the standard deduction, laid out slab by slab (taxSteps, the
  * Workings' route, not taxOn). */
-/** Rent let now, its tax a year again (ELIG6b): as given, else the slab tax step by step on the applicant's whole income
+/** Rent let now, its tax a year again (ELIG6b): the slab tax step by step on the applicant's whole income
  * today, read again from the inputs by the year, times the rent's part (its annual value less 30%) over that income. */
 function rentTaxAgain(all: EligInput['applicants'][number]['incomes'], l: EligInput['applicants'][number]['incomes'][number]): number {
-  if (ok(l.rentTax) && l.rentTax >= 0) return l.rentTax;
   const keep = 1 - RENT_TAX.houseDeductionPct / 100, yearOf = (x: typeof l) => (incomeRule(x.kind).period === 'month' ? (x.amount as number) * 12 : (x.amount as number));
   const paid = ['salary', 'pension', 'director'], none = ['exempt', 'farm'];
   let salaries = 0, others = 0;
@@ -97,20 +96,40 @@ function rentTaxAgain(all: EligInput['applicants'][number]['incomes'], l: EligIn
 const tickedAgain = (l: EligInput['applicants'][number]['incomes'][number]) => STREAMS.tickless.includes(l.kind) || (l.verifiable === true && l.continuous === true);
 /** Interest earned less interest paid, a year; undefined while the interest paid is not given. */
 const netAgain = (l: EligInput['applicants'][number]['incomes'][number]) => (ok(l.amount) && ok(l.paid) && l.paid >= 0 ? (l.amount > l.paid ? l.amount - l.paid : 0) : undefined);
-function itrTaxAgain(a: EligInput['applicants'][number], part: number, tax = a.itr?.tax, total = a.itr?.total, others = true): number | undefined {
+/** EL-21: a salary a year before its deductions, again: twelve months of the gross and the variable pay, and the bonus once. */
+function salaryGrossAgain(l: EligInput['applicants'][number]['incomes'][number]): number {
+  let year = (l.amount as number) * 12;
+  if (l.hasVariable && ok(l.variable) && l.variable >= 0) year += ((l.variable * SALARY.variablePct) / 100) * 12;
+  if (l.hasBonus && l.bonus?.all3 && ok(l.bonus.amount) && l.bonus.amount >= 0) year += l.bonus.amount;
+  return year;
+}
+function itrTaxAgain(a: EligInput['applicants'][number], part: number, year: 0 | 1 | 2 = 0): number | undefined {
+  // D-POL-63: each year's ITR is the applicant's: the last one, the year before's, the year before that's.
+  const y = year === 0 ? a.itr : year === 1 ? a.itrPrior : a.itrPrior2, tax = y?.tax, total = y?.total;
   if (!(part > 0)) return 0;
   if (!ok(tax) || tax < 0) return undefined;
   if (tax === 0) return 0;
   if (!ok(total) || total <= 0) return undefined;
-  let sum = part;
-  if (others) {
-    sum = 0;
+  let sum = 0;
+  if (year === 0) {
     for (const x of a.incomes) {
+      // EL-21: a salary whose deductions hold no income tax is a part of the return's income too.
+      if (x.kind === 'salary') { if (tickedAgain(x) && x.taxIn === false && ok(x.amount) && x.amount > 0) sum += salaryGrossAgain(x); continue; }
       if (!tickedAgain(x) || !ok(x.amount) || x.amount <= 0 || !ITR.kinds.includes(x.kind) || ITR.untaxed.includes(x.kind)) continue;
       sum += x.kind === 'interest' ? netAgain(x) ?? 0 : PROFIT.kinds.includes(x.kind) ? x.amount : incomeRule(x.kind).period === 'month' ? x.amount * 12 : x.amount;
     }
-    if (sum < part) sum = part;
+  } else {
+    // An earlier year's parts: each profit that counts (ticked, a profit in the latest year), its own figure for that year
+    // when above nil; the year before that only with the year before.
+    for (const x of a.incomes) {
+      if (!PROFIT.kinds.includes(x.kind) || !tickedAgain(x) || !ok(x.amount) || x.amount <= 0) continue;
+      const p1 = x.prior?.profit, p2 = x.prior2?.profit;
+      if (!ok(p1) || (year === 2 && !ok(p2))) continue;
+      const p = year === 1 ? p1 : (p2 as number);
+      if (p > 0) sum += p;
+    }
   }
+  if (sum < part) sum = part;
   return (tax * part) / (total > sum ? total : sum);
 }
 const slabTaxAgain = (year: number) => taxSteps(Math.max(0, year - STANDARD_DEDUCTION.amount), borrowerOf(PENSION_TAX.borrower) as Borrower).tax;
@@ -156,7 +175,9 @@ function again(i: EligInput): Again {
         if (ok(l.deductions) && l.deductions >= 0) {
           const v = l.hasVariable && ok(l.variable) && l.variable >= 0 ? (l.variable * SALARY.variablePct) / 100 : 0;
           const b = l.hasBonus && l.bonus?.all3 && ok(l.bonus.amount) && l.bonus.amount >= 0 ? l.bonus.amount : 0;
-          year = Math.max(0, (l.amount - l.deductions + v) * 12 + b) * pct;
+          // EL-21, D-POL-63: deductions that hold no income tax: less the salary's share of the year's ITR tax.
+          const taxS = l.taxIn !== false ? 0 : itrTaxAgain(a, salaryGrossAgain(l));
+          if (taxS !== undefined) year = Math.max(0, (l.amount - l.deductions + v) * 12 + b - taxS) * pct;
         }
       } else if (PROFIT.kinds.includes(l.kind)) {
         const tax = itrTaxAgain(a, l.amount);
@@ -164,15 +185,15 @@ function again(i: EligInput): Again {
           // Section 44AD: depreciation deemed allowed in the income, so none added.
           const sec44AD = l.kind === 'presumptive';
           const latest = l.amount + (!sec44AD && ok(l.depreciation) && l.depreciation >= 0 ? l.depreciation : 0) - tax;
-          // ELIG11: each earlier year's profit + depreciation − its own ITR's tax; the borrower's pick of the years summed and
+          // ELIG11: each earlier year (given once its profit is typed) its profit + depreciation − its share of that year's ITR tax; the borrower's pick of the years summed and
           // divided (the latest while the pick, or a year it needs, is wanted).
-          const yearAgain = (q: typeof l.prior) => {
-            if (!q || !ok(q.profit) || !(ok(q.tax) && q.tax >= 0)) return undefined;
+          const yearAgain = (q: typeof l.prior, n: 1 | 2) => {
+            if (!q || !ok(q.profit)) return undefined;
             if (!sec44AD && !(ok(q.depreciation) && q.depreciation >= 0)) return undefined;
-            const t = itrTaxAgain(a, q.profit > 0 ? q.profit : 0, q.tax, q.total, false);
+            const t = itrTaxAgain(a, q.profit > 0 ? q.profit : 0, n);
             return t === undefined ? undefined : q.profit + (sec44AD ? 0 : (q.depreciation as number)) - t;
           };
-          const b1 = l.hasPrior ? yearAgain(l.prior) : undefined, b2 = l.hasPrior && l.hasPrior2 ? yearAgain(l.prior2) : undefined;
+          const b1 = yearAgain(l.prior, 1), b2 = ok(l.prior?.profit) ? yearAgain(l.prior2, 2) : undefined;
           let use = latest;
           if (l.basis === 'avg2' && b1 !== undefined) use = [latest, b1].reduce((x, y) => x + y, 0) / 2;
           if (l.basis === 'avg3' && b1 !== undefined && b2 !== undefined) use = [latest, b1, b2].reduce((x, y) => x + y, 0) / 3;
@@ -192,7 +213,8 @@ function again(i: EligInput): Again {
           const tax = ITR.untaxed.includes(l.kind) ? 0 : itrTaxAgain(a, a12);
           if (tax !== undefined) year = Math.max(0, a12 - tax) * pct;
         } else if (r.counts === 'full') year = a12 * pct;
-        else if (r.counts === 'rent' && ok(l.taxes)) year = Math.max(0, a12 - l.taxes - rentTaxAgain(a.incomes, l));
+        // EL-21: less the maintenance a year too, asked like the municipal taxes.
+        else if (r.counts === 'rent' && ok(l.taxes) && ok(l.upkeep) && l.upkeep >= 0) year = Math.max(0, a12 - l.taxes - l.upkeep - rentTaxAgain(a.incomes, l));
         else if (r.counts === 'future' && i.home === 'own-live') { year = (((l.amount * FUTURE_RENT.yieldPct) / 100) * FUTURE_RENT.countedPct) / 100; from = hold + 1; }
         else if (r.counts === 'afterRetire' && ok(a.retireAge) && l.pensionBy && (l.commute === false || (l.commute && ok(l.commutePct) && l.commutePct > 0 && l.commutePct <= COMMUTATION.largestPct))) {
           // The old scheme's pension a year: half of today's basic + DA, from the month after the salary's last month; a

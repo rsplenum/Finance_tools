@@ -68,7 +68,7 @@ describe('five partners, each brought over on their own', () => {
   });
   it('what the applicant typed before stays, unless the card now brings it', () => {
     // A rent of 30,000 a month typed by hand, and a share of profit typed by hand that the card's figure replaces.
-    const was = { ...base, applicants: [{ age: 45, profile: 'salaried', incomes: [{ kind: 'rent', amount: 30000, taxes: 0 }, { kind: 'share', amount: 1 }] }] } as unknown as EligInput;
+    const was = { ...base, applicants: [{ age: 45, profile: 'salaried', incomes: [{ kind: 'rent', amount: 30000, taxes: 0, upkeep: 0 }, { kind: 'share', amount: 1 }] }] } as unknown as EligInput;
     const I = toEligibility(FIRM, was, 'ravi');
     expect(I.applicants[0].age).toBe(45);
     expect(I.applicants[0].incomes.map((l) => [l.kind, l.amount])).toEqual([['share', 4.5 * L], ['remuneration', 3.6 * L], ['capital', 0.9 * L], ['rent', 30000]]);
@@ -91,7 +91,7 @@ describe('the card’s kinds, brought or left behind, replace the same kinds typ
   });
   it('a card whose year brings nothing still clears those kinds, and leaves the rest as typed', () => {
     const c: Client = { ...FIRM, people: [person('k', 'Kabir Sethi', { share: '-3,00,000', remuneration: '0' })] };
-    const rent = { kind: 'rent', amount: 30000, taxes: 0 };
+    const rent = { kind: 'rent', amount: 30000, taxes: 0, upkeep: 0 };
     // By hand: nothing comes over, and the 6,00,000 share typed before is cleared: had it stayed, 6,00,000 / 12 = 50,000 a month.
     const I = toEligibility(c, hand([SIX, rent]), 'k');
     expect(I.applicants[0]).toMatchObject({ age: 45, profile: 'business', incomes: [rent] });
@@ -102,7 +102,7 @@ describe('the card’s kinds, brought or left behind, replace the same kinds typ
     expect(gaveWay(c, hand([rent]), 'k')).toBeUndefined();
   });
   it('a salary typed before gives way to a partner’s income, and the band says so; a card that brings nothing leaves it', () => {
-    const was = hand([{ kind: 'salary', amount: 50000, deductions: 5000 }, { kind: 'rent', amount: 30000, taxes: 0 }], 'salaried');
+    const was = hand([{ kind: 'salary', amount: 50000, deductions: 5000 }, { kind: 'rent', amount: 30000, taxes: 0, upkeep: 0 }], 'salaried');
     // A business person's lines hold no salary (as when Business is picked by hand): it is cleared, never kept unseen.
     const I = toEligibility(FIRM, was, 'meera');
     expect(I.applicants[0].incomes.map((l) => l.kind)).toEqual(['share', 'remuneration', 'rent']);
@@ -117,12 +117,12 @@ describe('the card’s kinds, brought or left behind, replace the same kinds typ
     expect(gaveWay(none, was, 'k')).toBeUndefined();
   });
   it('a proprietor’s business income clears a salary typed before the same way', () => {
-    const was = hand([{ kind: 'salary', amount: 50000, deductions: 5000 }, { kind: 'rent', amount: 30000, taxes: 0 }], 'salaried');
+    const was = hand([{ kind: 'salary', amount: 50000, deductions: 5000 }, { kind: 'rent', amount: 30000, taxes: 0, upkeep: 0 }], 'salaried');
     const own: Client = { ...EXAMPLE_CLIENT, borrower: 'proprietor' };
     const I = toEligibility(own, was);
     expect(I.applicants[0].incomes.map((l) => l.kind)).toEqual(['business', 'rent']);
     expect(gaveWay(own, was)).toBe('The salary typed before is cleared.');
-    expect(gaveWay(own, hand([{ kind: 'rent', amount: 30000, taxes: 0 }]))).toBeUndefined();
+    expect(gaveWay(own, hand([{ kind: 'rent', amount: 30000, taxes: 0, upkeep: 0 }]))).toBeUndefined();
   });
 });
 
@@ -202,7 +202,7 @@ describe('the eligibility asks only the streams picked (ELIG10, superseding SUBS
   const tick = { verifiable: true, continuous: true };
   it('a partner with a share of profit alone: no business of their own is asked', () => {
     const ids = one({ age: 40, incomes: [{ kind: 'share', amount: 6 * L, ...tick }] }).questions.map((q) => q.id);
-    for (const x of ['profit', 'depreciation', 'hasPrior']) expect(ids).not.toContain(x);
+    for (const x of ['profit', 'depreciation', 'priorProfit']) expect(ids).not.toContain(x);
     expect(ids).toEqual(expect.arrayContaining(['streams', 'amount', 'itrTax']));
   });
   it('the card brings no ticks: the streams question waits for them, and nothing after it is asked', () => {
@@ -215,12 +215,12 @@ describe('the eligibility asks only the streams picked (ELIG10, superseding SUBS
       const s = one({ age: 40, incomes: [{ kind: 'business', amount, ...tick }, { kind: 'share', amount: 6 * L, ...tick }] });
       const ids = s.questions.map((q) => q.id);
       expect(s.questions.find((x) => x.id === 'profit')).toMatchObject({ answered: true });
-      for (const x of ['depreciation', 'hasPrior']) expect(ids).not.toContain(x);
+      for (const x of ['depreciation', 'priorProfit']) expect(ids).not.toContain(x);
     }
   });
   it('a business of their own typed as well is asked in full', () => {
     const s = one({ age: 40, incomes: [{ kind: 'business', amount: 3 * L, ...tick }, { kind: 'share', amount: 6 * L, ...tick }] });
-    expect(s.questions.map((q) => q.id)).toEqual(expect.arrayContaining(['profit', 'depreciation', 'itrTax', 'hasPrior']));
+    expect(s.questions.map((q) => q.id)).toEqual(expect.arrayContaining(['profit', 'depreciation', 'itrTax', 'priorProfit']));
   });
 });
 

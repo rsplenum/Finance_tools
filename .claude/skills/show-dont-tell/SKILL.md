@@ -19,6 +19,7 @@ Start from the map, `docs/TWINS.md`: each repeated part's row names every place 
 - a **verdict** said in words alone ("Works", "Carries the 18,00,000 asked")
 - a **heading or label** that needs decoding ("tightest", "lender's target", "no income falls in …")
 - **empty space** that says nothing (beside a question, above a footer, under a figure)
+- a part **stretched to fill the screen**: a box, a card, a chart bar, a band or a rule as wide as the page for no reason of its own, or two parts pinned to opposite edges with the leftover between (`docs/DESIGN.md`, "Room on purpose"; EL-26, UX-31)
 - a **first screen that sits still** (DSCR first review, point 9: "antigravity.google looks alive, ours looks dead")
 - a **repeat**: the same thing said twice on one screen, or the same word, unit or button on every row of a list ("Change", "Balance", "a month"): said once, in a head the rows line up under or one cue for the list (EL-7, D-10 point 3)
 
