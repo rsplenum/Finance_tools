@@ -632,8 +632,9 @@ html:has(body[data-look='new']):has([data-steps]) { scroll-padding-top: calc(var
 .step-name { padding-inline: 0.125rem; text-align: center; font-size: 0.8125rem; line-height: 1.2; white-space: nowrap; }
 @media (width < 22.5rem) { .steps:has(> :nth-child(5)) .step-name { font-size: 0.6875rem; } }
 @media (width < 26rem) { .steps:has(> :nth-child(6)) .step-name { font-size: 0.6875rem; } }
-/* Seven stops (the DSCR's heads, Your case, the answer, FLOW2) on a 320 px phone. */
-@media (width < 22.5rem) { .steps:has(> :nth-child(7)) .step-name { font-size: 0.625rem; } }
+/* Seven stops (the DSCR's heads, Your case, the answer, FLOW2) on a phone up to 375 px: at 360 px, 11 px names left
+ * "Your case" under 4 px from "Answer" once the answer is in hand, its name bold. */
+@media (width < 23.5rem) { .steps:has(> :nth-child(7)) .step-name { font-size: 0.625rem; } }
 .steps li[data-state='done'] .step-dot { border-color: var(--ink); color: var(--ink); }
 .steps li[data-state='now'] .step-dot { border-color: var(--ink); background: var(--ink); color: var(--canvas); }
 .steps li[data-state='now'] button { color: var(--ink); font-weight: 600; }
