@@ -403,7 +403,7 @@ export const eligR1 = (at = FIXED_AT) => {
   return { loan: 'home', purpose: 'ready', joint: '2', 'dob|1': born(50), 'dob|2': born(60), name: null, does: null,
     // ELIG10: each applicant's streams, picked and ticked verifiable and continuous on one card.
     'streams|1': { streams: [{ kind: 'business', v: true, c: true }] }, 'streams|2': { streams: [{ kind: 'profession', v: true, c: true }] },
-    'profit|1': '1200000', 'profit|2': '900000', depreciation: '0', itrTax: '0', hasPrior: 'false', anyRunning: 'false', anyBullets: 'false',
+    'profit|1': '1200000', 'profit|2': '900000', depreciation: '0', itrTax: '0', anyRunning: 'false', anyBullets: 'false',
     letting: 'false', value: '50000000', margin: '20', rate: '8.5', years: null, wanted: '20000000', stepPct: '5', downPct: null, balloonPct: null, lump: null, repay: null };
 };
 /** Fills the eligibility's sheet (ELIG13) from `answers`: a box by its key ("profit|1|0|"), by its question and applicant
@@ -429,7 +429,8 @@ export async function walkEligibility(page, answers, { stop = 400, unknown = () 
         if (x.c) await row.getByTestId('sheet-continuous').check();
         const age = row.getByTestId(a.retire && await row.getByTestId('sheet-retire').count() ? 'sheet-retire' : 'sheet-age');
         if (a.retire && await row.getByTestId('sheet-retire').count()) { await age.fill(String(a.retire)); await age.press('Tab'); }
-        else if (x.age) { await age.fill(String(x.age)); await age.press('Tab'); }
+        // The age an income counts up to waits under the income's one closed line (ELIG17).
+        else if (x.age) { await row.getByTestId('sheet-more').click(); await age.fill(String(x.age)); await age.press('Tab'); }
       }
       continue;
     }

@@ -17,7 +17,7 @@ const TODAY = '2026-10-02';
 const R1: EligInput = {
   loan: 'home', purpose: 'ready', today: TODAY, joint: true,
   applicants: [
-    { dob: '1976-10-01', incomes: [{ kind: 'business', verifiable: true, continuous: true, amount: 1200000, depreciation: 0, hasPrior: false }], itr: { tax: 0 } },
+    { dob: '1976-10-01', incomes: [{ kind: 'business', verifiable: true, continuous: true, amount: 1200000, depreciation: 0 }], itr: { tax: 0 } },
     { dob: '1966-10-01', incomes: [{ kind: 'profession', verifiable: true, continuous: true, amount: 900000, depreciation: 0, hasPrior: false }], itr: { tax: 0 } },
   ],
   anyRunning: false, letting: false, asset: { value: 50000000, marginPct: 20 }, ratePct: 8.5, wanted: 20000000,

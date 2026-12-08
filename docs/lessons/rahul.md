@@ -50,6 +50,7 @@ Read this before building anything Rahul will look at. These are Rahul's correct
 - "Major design overreach spotted". A showcase is "a glimpse of what is our offering like a trailer not a saga". "Don't be verbose in the glimpse". (D-UX-76)
 - "I don't even notice any improvements in design". A design change is one Rahul sees at a glance: show it beside what it replaces. (UX2b, 13-10-2026)
 - "the UI/UX is as much the product as the reports". (D-BIZ-27)
+- "You have created a mess … It is like no thought has gone into it at all, you have just thrown it all together and let the user make sense of it. I can do better than this in an excel file … start acting like a senior UI/UX designer not a fresher" (08-12-2026, EL-23, the eligibility's incomes on a phone). ELIG13 poured the engine's questions into a two-column grid in the engine's order and walked the phone with salaries and rents only; a business with earlier years was never opened at 390 px. A page is drawn first as what a person fills (here: incomes down, years across, tax once at the foot) and then tied to the engine; and every kind of row is walked on a phone before Rahul sees it.
 - "Always use frontend-design:frontend-design skill while designing UI/UX" (08-12-2026, after the eligibility's answer read as a "barrage of text"). Loaded with show-dont-tell and smooth-flow for any look, layout or flow; the hooks name it. (D-TECH-139)
 
 ## The papers

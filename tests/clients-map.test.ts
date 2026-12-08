@@ -189,9 +189,11 @@ describe('the eligibility', () => {
     const I = toEligibility({ ...K, borrower: 'proprietor' }, base);
     expect(I.applicants[0].profile).toBe('business');
     expect(I.applicants[0].incomes).toEqual([{ kind: 'business', amount: 40.5 * L, depreciation: 7 * L,
-      hasPrior: true, prior: { profit: 35 * L, depreciation: 6 * L, tax: 8_80_000 } }]);
+      prior: { profit: 35 * L, depreciation: 6 * L } }]);
     // The books' tax is the last ITR's (ELIG6c); its gross total income and the three years' tick are asked.
     expect(I.applicants[0].itr).toEqual({ tax: 10.1 * L });
+    // D-POL-63: the year before's tax is the applicant's too, never the income's.
+    expect(I.applicants[0].itrPrior).toEqual({ tax: 8_80_000 });
     // The eligibility's own map of questions still runs over it.
     expect(questions(I).length).toBeGreaterThan(0);
   });

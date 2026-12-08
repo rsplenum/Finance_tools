@@ -6,7 +6,7 @@
 import { parseAmount, parseDate, parseMonth } from '../../../engine/parse';
 import { rs } from '../../../engine/util';
 import {
-  BULLETS, COMMUTATION, LOANS, PENSION_KEEP, assumedPensionTaxPct, pensionKeep, incomeRule as ruleOf, LRD_SHARE, RETIRE_SHARE, MORE, PROFILES, PURPOSES, TIERS, fyLabel, incomeRule, incomesFor, lastFyEnd, otherKinds, PROFIT, profitParts, purposeRule, wayRows, yearsAsked, yearsOf,
+  BULLETS, COMMUTATION, LOANS, PENSION_KEEP, assumedPensionTaxPct, pensionKeep, incomeRule as ruleOf, LRD_SHARE, RETIRE_SHARE, MORE, PROFILES, PURPOSES, TIERS, fyLabel, incomeRule, incomesFor, lastFyEnd, otherKinds, PROFIT, priorGiven, prior2Given, profitParts, purposeRule, wayRows, yearsAsked, yearsOf,
   type Applicant, type BasisFigures, type EligInput, type IncomeKind, type IncomeLine, type Question, type Step,
 } from '../../../engine/eligibility';
 import type { RunningLoan } from '../../../engine/eligibility-facts';
@@ -15,7 +15,7 @@ import { PER, REPAY_COUNT, WAY_NAME } from './words';
 import { picked, streamsWords, type StreamsValue } from './Streams';
 
 export type Kind = 'money' | 'num' | 'choice' | 'date' | 'month' | 'text' | 'streams';
-export interface Option { v: unknown; label: string; hint?: string }
+export interface Option { v: unknown; label: string; hint?: string; /** The engine's figure for this pick, alone. */ fig?: string }
 export interface Def {
   /** The question, as the card asks it. */
   label: string;
@@ -91,8 +91,8 @@ export function D(q: Question, I: EligInput, today: string): Def {
   const num = (label: string, short: string, get: () => unknown, set: (v: unknown) => void, unit: string, hint?: string): Def => ({ label, short, type: 'num', get, set, unit, hint });
   const choice = (label: string, short: string, options: Option[], get: () => unknown, set: (v: unknown) => void, hint?: string, gate?: boolean): Def => ({ label, short, type: 'choice', options, get, set, hint, gate });
   const line = (f: keyof IncomeLine) => ({ get: () => lineOf(I, q)[f], set: (v: unknown) => { (lineOf(I, q) as unknown as Record<string, unknown>)[f] = v; } });
-  const prior = (f: 'profit' | 'depreciation' | 'tax' | 'total' | 'amount') => ({ get: () => lineOf(I, q).prior?.[f], set: (v: unknown) => { const l = lineOf(I, q); l.prior = { ...l.prior, [f]: v as number }; } });
-  const prior2 = (f: 'profit' | 'depreciation' | 'tax' | 'total' | 'amount') => ({ get: () => lineOf(I, q).prior2?.[f], set: (v: unknown) => { const l = lineOf(I, q); l.prior2 = { ...l.prior2, [f]: v as number }; } });
+  const prior = (f: 'profit' | 'depreciation' | 'amount') => ({ get: () => lineOf(I, q).prior?.[f], set: (v: unknown) => { const l = lineOf(I, q); l.prior = { ...l.prior, [f]: v as number }; } });
+  const prior2 = (f: 'profit' | 'depreciation' | 'amount') => ({ get: () => lineOf(I, q).prior2?.[f], set: (v: unknown) => { const l = lineOf(I, q); l.prior2 = { ...l.prior2, [f]: v as number }; } });
   const loan = (f: keyof RunningLoan) => ({ get: () => loanAt(I, q)[f], set: (v: unknown) => { (loanAt(I, q) as Record<string, unknown>)[f] = v; } });
   const n = (q.loan ?? 0) + 1;
   // EL-9 point 3: each year asked by its FY. The books and the ITR are the profit year’s (a stated assumption, the last
@@ -142,31 +142,33 @@ export function D(q: Question, I: EligInput, today: string): Def {
     case 'depreciation': x = line('depreciation'); return money(`Depreciation, ${fy(books)}`, `Depreciation, ${fy(books)}`, x.get, x.set, 'a year', '0 if none');
     // ELIG6c (D-POL-40): each income from the last ITR, in each of the last three years; the ITR's tax and its total.
     case 'all3': x = line('all3'); return choice(`${incomeRule(q.kind!).label}: in each of ${three(books)}?`, books === undefined ? 'In each of the last three years' : `In each of FY ${fyLabel(books - 2)} to ${fyLabel(books)}`, [{ v: true, label: 'Yes' }, { v: false, label: 'No', hint: 'Then it does not count' }], x.get, x.set, 'A lender counts an income from the ITR only when it came in each of the last three years');
-    case 'itrTax': return money(`The tax in your ITR for ${fy(books)}`, `Tax in the ITR, ${fy(books)}`, () => a!.itr?.tax, (v) => { a!.itr = { ...a!.itr, tax: v as number }; }, 'a year', '0 if none. Each income counted bears its share of it');
-    case 'itrTotal': return money('The gross total income in that ITR', 'Gross total income in the ITR', () => a!.itr?.total, (v) => { a!.itr = { ...a!.itr, total: v as number }; }, 'a year', 'All of it, capital gains too: the tax is shared by each income’s part');
-    case 'hasPrior': x = line('hasPrior'); return choice(`The figures for ${before} too?`, `${before} too`, [{ v: true, label: 'Yes' }, { v: false, label: `${fy(books)} only` }], x.get, x.set, 'Then you pick: the latest year, or two or three years’ average', true);
-    case 'priorProfit': x = prior('profit'); return money(`${before}: net profit before tax`, `${before}: net profit`, x.get, x.set, 'a year');
-    case 'priorDepreciation': x = prior('depreciation'); return money(`${before}: depreciation`, `${before}: depreciation`, x.get, x.set, 'a year', '0 if none');
-    case 'priorTax': x = prior('tax'); return money(`${before}: the tax in its ITR`, `${before}: tax in the ITR`, x.get, x.set, 'a year', '0 if none');
-    case 'priorTotal': x = prior('total'); return money(`${before}: the gross total income in its ITR`, `${before}: gross total income`, x.get, x.set, 'a year', 'The profit bears the tax by its part of it');
+    // D-POL-63 (Rahul, 08-12-2026): each year's tax is asked once for the applicant, after the incomes, never on an income.
+    case 'itrTax': return money(`Income tax in your ITR for ${fy(books)}`, `Income tax, ${fy(books)}`, () => a!.itr?.tax, (v) => { a!.itr = { ...a!.itr, tax: v as number }; }, 'a year', '0 if none');
+    case 'itrTotal': return money(`Total income in your ITR for ${fy(books)}`, `Total income, ${fy(books)}`, () => a!.itr?.total, (v) => { a!.itr = { ...a!.itr, total: v as number }; }, 'a year', 'All of it, capital gains too');
+    case 'itrTaxPrior': return money(`Income tax in your ITR for ${before}`, `Income tax, ${before}`, () => a!.itrPrior?.tax, (v) => { a!.itrPrior = { ...a!.itrPrior, tax: v as number }; }, 'a year', '0 if none');
+    case 'itrTotalPrior': return money(`Total income in your ITR for ${before}`, `Total income, ${before}`, () => a!.itrPrior?.total, (v) => { a!.itrPrior = { ...a!.itrPrior, total: v as number }; }, 'a year');
+    case 'itrTaxPrior2': return money(`Income tax in your ITR for ${before2}`, `Income tax, ${before2}`, () => a!.itrPrior2?.tax, (v) => { a!.itrPrior2 = { ...a!.itrPrior2, tax: v as number }; }, 'a year', '0 if none');
+    case 'itrTotalPrior2': return money(`Total income in your ITR for ${before2}`, `Total income, ${before2}`, () => a!.itrPrior2?.total, (v) => { a!.itrPrior2 = { ...a!.itrPrior2, total: v as number }; }, 'a year');
+    // An earlier year is given by typing its profit: no yes or no before it (EL-23).
+    case 'priorProfit': x = prior('profit'); return { ...money(`${before}: net profit before tax`, `Net profit before tax, ${before}`, x.get, x.set, 'a year', 'For an average of the years; leave it for the latest year alone'), skip: `${fy(books)} only` };
+    case 'priorDepreciation': x = prior('depreciation'); return money(`${before}: depreciation`, `Depreciation, ${before}`, x.get, x.set, 'a year', '0 if none');
     // ELIG11 (UX-22.7, Rahul 06-12-2026): three years for every income a year, and the borrower's pick of them.
-    case 'hasPrior2': x = line('hasPrior2'); return choice(`The figures for ${before2} too?`, `${before2} too`, [{ v: true, label: 'Yes' }, { v: false, label: 'No' }], x.get, x.set, 'For a three years’ average', true);
-    case 'prior2Profit': x = prior2('profit'); return money(`${before2}: net profit before tax`, `${before2}: net profit`, x.get, x.set, 'a year');
-    case 'prior2Depreciation': x = prior2('depreciation'); return money(`${before2}: depreciation`, `${before2}: depreciation`, x.get, x.set, 'a year', '0 if none');
-    case 'prior2Tax': x = prior2('tax'); return money(`${before2}: the tax in its ITR`, `${before2}: tax in the ITR`, x.get, x.set, 'a year', '0 if none');
-    case 'prior2Total': x = prior2('total'); return money(`${before2}: the gross total income in its ITR`, `${before2}: gross total income`, x.get, x.set, 'a year', 'The profit bears the tax by its part of it');
+    case 'prior2Profit': x = prior2('profit'); return { ...money(`${before2}: net profit before tax`, `Net profit before tax, ${before2}`, x.get, x.set, 'a year', 'For a three years’ average'), skip: 'Two years only' };
+    case 'prior2Depreciation': x = prior2('depreciation'); return money(`${before2}: depreciation`, `Depreciation, ${before2}`, x.get, x.set, 'a year', '0 if none');
     case 'priorAmount': x = prior('amount'); return { ...money(`${incomeRule(q.kind!).label}, ${before}`, `${incomeRule(q.kind!).label}, ${before}`, x.get, x.set, 'a year', 'For an average of the years; leave it for the latest year alone'), skip: `${fy(books)} only` };
     case 'prior2Amount': x = prior2('amount'); return { ...money(`${incomeRule(q.kind!).label}, ${before2}`, `${incomeRule(q.kind!).label}, ${before2}`, x.get, x.set, 'a year', 'For a three years’ average'), skip: 'Two years only' };
     case 'basis': {
       // Each pick with its figure a year, as the engine works it (rule 12): a profit's after its tax, any other before it.
-      const l = lineOf(I, q), profit = PROFIT.kinds.includes(l.kind);
-      const o: BasisFigures = profit ? (profitParts(l, () => {}, a).options ?? { latest: l.amount ?? 0 }) : yearsOf(l).options;
-      const tail = profit ? ' a year, after tax' : ' a year';
-      const opts: Option[] = [{ v: 'latest', label: `${fy(books)} alone`, hint: `${rs(o.latest)}${tail}` }];
-      if (o.avg2 !== undefined) opts.push({ v: 'avg2', label: 'Two years’ average', hint: `${rs(o.avg2)}${tail}` });
-      if (o.avg3 !== undefined) opts.push({ v: 'avg3', label: 'Three years’ average', hint: `${rs(o.avg3)}${tail}` });
+      const l = lineOf(I, q), profit = PROFIT.kinds.includes(l.kind), tail = profit ? ' a year, after tax' : ' a year';
+      // A profit's figure waits for its year's tax, asked after the incomes (D-POL-63): until then the pick shows without one,
+      // never the profit before tax under "after tax".
+      const o: Partial<BasisFigures> = profit ? (profitParts(l, () => {}, a).options ?? {}) : yearsOf(l).options;
+      const fig = (n?: number) => (n === undefined ? {} : { hint: `${rs(n)}${tail}`, fig: rs(n) });
+            const opts: Option[] = [{ v: 'latest', label: `${fy(books)} alone`, ...fig(o.latest) }];
+      if (o.avg2 !== undefined || (profit && priorGiven(l))) opts.push({ v: 'avg2', label: 'Two years’ average', ...fig(o.avg2) });
+      if (o.avg3 !== undefined || (profit && prior2Given(l))) opts.push({ v: 'avg3', label: 'Three years’ average', ...fig(o.avg3) });
       x = line('basis');
-      return { ...choice(`${incomeRule(q.kind!).label}: which to count?`, `${incomeRule(q.kind!).label}: counted`, opts, x.get, x.set, profit ? 'A lender often takes the latest year when the profit fell' : undefined),
+      return { ...choice(`${incomeRule(q.kind!).label}: which to count?`, `${incomeRule(q.kind!).label}: counted`, opts, x.get, x.set, profit ? 'A lender often takes the latest year when the profit fell' : undefined), per: tail.trim(),
         fold: (v) => opts.find((p) => p.v === v)?.label ?? '' };
     }
     case 'hasMore': {
@@ -214,7 +216,7 @@ export function D(q: Question, I: EligInput, today: string): Def {
       set: (v) => { const x = v as StreamsValue | undefined; if (!x) return; a!.incomes = x.incomes; a!.retireAge = x.retireAge; },
       fold: (v) => streamsWords(v as StreamsValue),
     };
-    case 'interestPaid': x = line('paid'); return money('Interest paid on money borrowed', 'Interest paid', x.get, x.set, 'a year', '0 if none: the interest counts less what is paid');
+    case 'interestPaid': x = line('paid'); return money('Interest paid on money borrowed', 'Interest paid', x.get, x.set, 'a year', '0 if none');
     case 'pensionBy': x = line('pensionBy'); return choice('The pension after retirement: what do you know?', 'Pension given as',
       [{ v: 'pension', label: 'The pension a month' }, { v: 'pay', label: 'The basic pay + DA', hint: 'The pension is taken as half of it' }], x.get, x.set, 'A guaranteed pension, such as the old pension scheme', true);
     case 'pensionTaxPct': {
@@ -236,13 +238,9 @@ export function D(q: Question, I: EligInput, today: string): Def {
     case 'bulletMonth': { const k = (q.bullet ?? 0) + 1, b = () => bulletOf(I, q);
       return { label: `Lump sum ${k}: the month`, short: `Lump sum ${k}: month`, type: 'month', get: () => (b().at === 'month' ? undefined : b().at), set: (v) => { b().at = v as string; }, hint: 'After possession: one before the first EMI does not count' }; }
     case 'taxes': x = line('taxes'); return money('Municipal taxes on that property', 'Its municipal taxes', x.get, x.set, 'a year', '0 if none');
-    // EL-21 (Rahul, 08-12-2026): every income bears its expenses and its tax; the tax on each income, or as one figure.
+    // EL-21 (Rahul, 08-12-2026): every income bears its expenses; its tax is its share of the year's (D-POL-63).
     case 'upkeep': x = line('upkeep'); return money('Maintenance paid on that property', 'Its maintenance', x.get, x.set, 'a year', '0 if none');
     case 'taxIn': x = line('taxIn'); return { ...choice('Do the deductions include income tax?', 'Income tax in the deductions', yn, x.get, x.set, 'A salary slip shows it as TDS', true), skip: 'They do' };
-    case 'tax': x = line('tax'); return money(`${incomeRule(q.kind!).label}: income tax on it, ${fy(books)}`, 'Income tax on it', x.get, x.set, 'a year', '0 if none');
-    case 'taxBy': return { ...choice('How do you give the income tax?', 'Income tax given', [{ v: 'one', label: 'One figure', hint: 'The return’s tax, shared to each income by its part' }, { v: 'each', label: 'On each income' }],
-      () => a!.taxBy, (v) => { a!.taxBy = v as Applicant['taxBy']; }, undefined, true), skip: 'One figure' };
-    case 'rentTax': x = line('rentTax'); return { ...money('Income tax you pay on that rent', 'Tax on the rent', x.get, x.set, 'a year', 'Or we take the rent’s share of the tax on your whole income'), skip: 'Its share of my whole tax' };
     case 'anyRunning': return choice('Any loans running now?', 'Loans running', yn, () => I.anyRunning,
       (v) => { I.anyRunning = v as boolean; if (v && !I.loans?.length) I.loans = [{}]; if (!v) I.loans = []; }, 'Home, vehicle, personal, gold: each EMI you pay', true);
     case 'loanEmi': x = loan('emi'); return money(`Loan ${n}: its EMI`, `Loan ${n}: EMI`, x.get, x.set, 'a month');

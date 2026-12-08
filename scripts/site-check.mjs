@@ -4220,7 +4220,7 @@ if (touched('/eligibility/')) {
       sections: n('section[data-section]'), links: document.querySelectorAll('[data-testid="sheet-nav"] a').length };
   });
   const sheet = await sheetOf();
-  const asked = sheet.boxes.filter((x) => !x.optional || /^(hasPrior|years|wanted)\|/.test(x.k)).length + sheet.applicants;
+  const asked = sheet.boxes.filter((x) => !x.optional || /^(priorProfit|years|wanted)\|/.test(x.k)).length + sheet.applicants;
   if (asked > 22) v(`the eligibility asks case R1 ${asked} questions on its default path, over Rahul's 22 (CLAUDE.md rule 17)`);
   // Every list has Add and Remove (EL-17: "add more things or delete things"), and every section its link.
   const lists = (s, when) => {

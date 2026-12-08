@@ -30,13 +30,12 @@ export const MISSING: Record<Missing, string> = {
   variable: 'The variable pay a month',
   bonus: 'The last FY’s bonus, and whether it came in each of the last three FYs',
   depreciation: 'The last FY’s depreciation (0 if none)',
-  itr: 'The tax in the last ITR, and its gross total income',
-  tax: 'The income tax on each income counted (0 if none)',
+  itr: 'The income tax in your ITR (0 if none), and that ITR’s total income when there is tax',
   upkeep: 'The maintenance paid on a property let out (0 if none)',
   all3: 'Whether each income from the ITR came in each of the last three FYs',
   ticks: 'For each income: is it verifiable, and is it continuous',
   interestPaid: 'The interest paid on money borrowed a year (0 if none)',
-  prior: 'The earlier years’ figures: a profit’s, with the tax and gross total income in each year’s ITR',
+  prior: 'Each earlier year you gave: its figures, and the income tax in that year’s ITR',
   basis: 'For each income with earlier years: the latest year, or two or three years’ average',
   taxes: 'The municipal taxes on a property let out (0 if none)',
   running: 'Whether any loan is running',
@@ -290,11 +289,10 @@ export function pensionWords(p: NonNullable<CountedLine['pension']>, back?: numb
   return `${head}${cut}${tax}${restored}.`;
 }
 
-/** Rent let now in words (ELIG6b): less the municipal taxes and its income tax, as given or its share of the tax on the
- * whole income. Every figure the engine's (RentParts). */
+/** Rent let now in words (ELIG6b): less the municipal taxes, the maintenance and its income tax, its share of the tax on the
+ * whole income (D-POL-63: no tax is typed on an income). Every figure the engine's (RentParts). */
 export function rentWords(p: NonNullable<CountedLine['rent']>): string {
   const head = `${rs(p.year)} a year less ${rs(p.taxes)} municipal taxes${p.upkeep > 0 ? ` and ${rs(p.upkeep)} maintenance` : ''}`;
-  if (p.given) return `${head} and the ${rs(Math.round(p.tax))} income tax you pay on it.`;
   if (!(p.tax > 0)) return `${head}; no income tax on it, as your whole income of ${rs(Math.round(p.total ?? 0))} is under the rebate's limit.`;
   return `${head} and its share of your income tax, ${rs(Math.round(p.tax))} a year: the ${rs(Math.round(p.totalTax ?? 0))} tax on your whole income of ${rs(Math.round(p.total ?? 0))}, of which the rent is ${rs(Math.round(p.taxable))} (its value less 30%).`;
 }
@@ -302,9 +300,9 @@ export function rentWords(p: NonNullable<CountedLine['rent']>): string {
 export function lineWhy(l: CountedLine, books?: number): string {
   const why = l.out === 'taxes' ? 'Give the municipal taxes for it to count.' : l.out === 'home' ? 'Say whether you own the home you live in for it to count.'
     : l.out === 'notHome' ? 'Does not count: you do not own the home you live in.' : l.out === 'build' ? 'Give the month of possession for it to count.'
-    : l.out === 'deductions' ? 'Give the deductions from the salary for it to count.' : l.out === 'tax' ? 'Give the income tax on it for it to count (0 if none).' : l.out === 'upkeep' ? 'Give the maintenance paid on the property for it to count (0 if none).' : l.out === 'itr' ? 'Give the tax in the last ITR for it to count.' : l.out === 'all3' ? 'Say whether it came in each of the last three years for it to count.'
+    : l.out === 'deductions' ? 'Give the deductions from the salary for it to count.' : l.out === 'upkeep' ? 'Give the maintenance paid on the property for it to count (0 if none).' : l.out === 'itr' ? 'Counts once the income tax for the year is in, below (0 if none).' : l.out === 'all3' ? 'Say whether it came in each of the last three years for it to count.'
     : l.out === 'not3' ? 'Does not count: not in each of the last three years.'
-    : l.out === 'ticks' ? 'Say whether it is verifiable and continuous for it to count.' : l.out === 'unticked' ? 'Does not count: not ticked both verifiable and continuous.'
+    : l.out === 'ticks' ? 'Counts only with both boxes above ticked.' : l.out === 'unticked' ? 'Counts only with both boxes above ticked.'
     : l.out === 'interestPaid' ? 'Give the interest paid on money borrowed for it to count.'
     : l.out === 'profit' ? 'Counts nothing: the profit it is added back to counts nothing.' : l.out === 'retire' ? 'Give the retirement age for it to count.'
     : l.out === 'commute' ? 'Say whether part of it will be commuted for it to count.' : l.pension ? pensionWords(l.pension, l.restored?.from) : l.rent ? rentWords(l.rent) : l.itr ? itrWords(l.itr, l.why) : l.profit ? profitWords(l.profit, l.why, books) : `${l.why}.`;
@@ -353,11 +351,11 @@ export function itrNote(l: CountedLine): string {
   return t !== undefined && t > 0 ? `. Less ${rs(Math.round(t))} income tax a year, its share of your last ITR’s` : '';
 }
 
-/** Under rent's bar (ELIG6b): the income tax taken off it a year, given or shared. */
+/** Under rent's bar (ELIG6b): the income tax taken off it a year, its share of the tax on the whole income. */
 export function rentNote(l: CountedLine): string {
   const p = l.rent;
   if (!p || !(p.tax > 0)) return '';
-  return `. Less ${rs(Math.round(p.tax))} income tax a year${p.given ? '' : ', its share of your tax'}`;
+  return `. Less ${rs(Math.round(p.tax))} income tax a year, its share of your tax`;
 }
 
 /** Under a commuted pension's bar (ELIG6): the share, when it comes back, and the lump sum, or that it is left out (D-UX-358). */

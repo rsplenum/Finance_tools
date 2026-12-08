@@ -4,7 +4,8 @@
 
 Rahul, 08-12-2026 (ledger EL-21): "Build row ELIG13", with the two open answers (yes, yes), each income's expenses and
 tax, and "Make it mobile friendly as well." Pictures of the build: `docs/rows/elig13/built-390-incomes.png`,
-`built-390-answer.png`, `built-1440.png` (the four-applicant case of `case-four-applicants.json`).
+`built-390-half.png`, `built-390-answer.png`, `built-1440.png` (since ELIG17 the incomes' pictures are a made-up business with two
+earlier years and a rent; the extreme is the four-applicant case of `case-four-applicants.json`).
 
 After Rahul's first look (ledger EL-22, the same day: "this barrage of text", "supports not carries", "holds the loan
 is easily misunderstood"): the answer draws what is paid as a bar an EMI with how long it runs (`EmiSteps`), names the
@@ -31,12 +32,12 @@ What differs from the plan, each for Rahul to overrule:
 
 1. Optional boxes (a name, depreciation, a source) stand open on the sheet, marked "Leave it out", not under one closed
    "More options" (EL-20). Row ELIG16.
-2. An income a year asks the latest year and the two before as the engine does today, not three columns FY by FY
-   (EL-19 point 3); the two ticks are asked, not read from the years typed (EL-19 points 5, 7, 8). Row ELIG16.
+2. An income a year asks its years as three columns FY by FY since ELIG17 (EL-19 point 3, EL-23); the two ticks are asked, not read from the years typed (EL-19 points 5, 7, 8). Row ELIG16.
 3. No tab of all incomes, no Simple and Professional pill. Row ELIG16.
-4. Blank choices: "Tax" blank is one figure; "Tax in the deductions" blank is yes (as before EL-21); a new income
-   starts with both ticks off, so it counts nothing until ticked.
-5. The papers do not yet say the EL-21 parts, and a rent's tax does not yet come from the one figure. Row ELIG15.
+4. Blank choices: "Do they include income tax?" on a salary's deductions blank is yes (as before EL-21); a new income
+   starts with both ticks off, so it counts nothing until ticked. The income tax is asked once a year for the
+   applicant, at the foot of the incomes, never on an income (ELIG17, D-POL-63).
+5. The papers do not yet say the EL-21 parts. Row ELIG15.
 6. Boxes are 44 px on a phone and 40 px from 1024 px, on this page only: the other tools' boxes are row DENS1.
 
 
