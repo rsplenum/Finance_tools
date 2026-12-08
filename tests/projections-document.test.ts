@@ -40,9 +40,10 @@ describe('projections document, case P', () => {
     expect(d.parts.map((x) => x.name)).toEqual(['Summary', 'P&L and balance sheet', 'Working capital', 'Ratios']);
     const form1 = rowsOf(d, 'Summary').find((r) => r.cells[0].text === 'Assessed by the turnover method for 2027-28')!;
     expect(form1.cells[1].figure?.value).toBe(3229086);
-    const reads = rowsOf(d, 'Summary').filter((r) => r.cells.length === 4).map((r) => r.cells[3].text);
-    expect(reads.length).toBe(p.view!.checks.length);
-    expect(new Set(reads)).toEqual(new Set(['Meets']));
+    // Every one meets, so no row says it: the verdict over the table does, once (REP1).
+    const levels = rowsOf(d, 'Summary').filter((r) => /^[≥≤] /.test(r.cells[1]?.text ?? ''));
+    expect(levels.length).toBe(p.view!.checks.length);
+    expect(levels.every((r) => r.cells.length === 3)).toBe(true);
   });
   it('writes a workbook of the same sheets, every figure a number and not one formula', async () => {
     const bytes = xlsxOf(d, MADE);

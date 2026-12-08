@@ -5,7 +5,7 @@
  * sheet as it starts a page in the PDF; a sheet here is as long as its part, so the page numbers are the PDF's (`pages`).
  */
 import { useLayoutEffect, useRef } from 'preact/hooks';
-import { limitScale, type Block, type Doc, type Part, type Row, type Table } from './doc/doc';
+import { limitScale, signed, testsKey, type Block, type Doc, type Part, type Row, type Table } from './doc/doc';
 import { Bars } from './worked/Bars';
 import { Levels } from './worked/Levels';
 import { TierBlocks } from './worked/TierBlocks';
@@ -77,13 +77,14 @@ function BlockOf({ b, doc, pages }: { b: Block; doc: Doc; pages?: [string, numbe
     case 'facts': return <div class="sheet-facts">{b.lines.map((line, i) => <dl key={i}>{line.map(([k, v]) => <div key={k}><dt>{k}</dt><dd><Fresh text={v} /></dd></div>)}</dl>)}</div>;
     case 'figures': return <dl class="sheet-figures">{b.items.map((f) => <div key={f.label}><dt>{f.label}</dt><dd class="sheet-figure"><Fresh text={f.value} /></dd>{f.level && <dd class="sheet-text font-semibold">{f.level}</dd>}{f.note && <dd class="sheet-muted">{f.note}</dd>}</div>)}</dl>;
     case 'box': return <div class="sheet-box"><p class="sheet-box-title"><Fresh text={b.title} /></p><ul class="sheet-list">{b.items.map((t, i) => <li key={i}>{t}</li>)}</ul></div>;
-    case 'table': return <TableOf t={b.table} />;
+    case 'table': return <TableOf t={signed(b.table)} />;
     case 'tests': return <div class="sheet-tests">
       <p class="sheet-heading">{b.title}</p>
+      <p class="sheet-muted">{testsKey(b)}</p>
       <dl class="sheet-figures">{b.items.map((t) => <div key={t.label} class={t.ok ? '' : 'sheet-short'}>
         <dt>{t.label}{t.sub && <span class="sheet-sub">{t.sub}</span>}</dt>
         <dd class="sheet-figure"><Fresh text={t.value} /></dd>
-        <dd class="sheet-answer"><Mark ok={t.ok} small /><strong>{t.word}</strong><span class="sheet-muted">{b.targetName} {t.target}</span></dd>
+        <dd class="sheet-answer">{!t.ok && <><Mark ok={false} small /><strong>{t.word}</strong></>}<span class="sheet-muted">{t.target}</span></dd>
       </div>)}</dl>
       {b.said && <p class="sheet-text"><Fresh text={b.said} /></p>}
     </div>;
@@ -102,11 +103,11 @@ function BlockOf({ b, doc, pages }: { b: Block; doc: Doc; pages?: [string, numbe
     case 'chart': {
       const c = b.chart;
       if (c.kind === 'level') return <Levels title={c.title} level={c.rows[0]?.values[1] ?? 1} lineName={c.rows[0]?.texts[1] ?? ''}
-        rows={c.rows.map((r) => ({ key: r.label, label: r.label, n: r.values[0], text: r.texts[0], below: r.values[0] < r.values[1], ...(r.note ? { note: r.note } : {}),
-          spoken: `${r.label}: ${c.names[0]} ${r.texts[0]}, ${r.texts[1]}` }))} />;
+        rows={c.rows.map((r) => ({ key: r.group ? `${r.group} ${r.label}` : r.label, label: r.label, n: r.values[0], text: r.texts[0], below: r.values[0] < r.values[1], ...(r.note ? { note: r.note } : {}),
+          ...(r.group ? { group: r.group } : {}), spoken: `${r.group ? `${r.group}, ` : ''}${r.label}: ${c.names[0]} ${r.texts[0]}, ${r.texts[1]}` }))} />;
       return <Bars title={c.title} aName={c.names[0]} bName={c.names[1]} unit={c.unit} tightName={c.tightName}
-        rows={c.rows.map((r) => ({ key: r.label, label: r.label, a: r.values[0], b: r.values[1], aText: r.texts[0], bText: r.texts[1], tight: r.tight, note: r.note,
-          spoken: `${r.label}: ${c.names[0]} ${r.texts[0]}, ${c.names[1]} ${r.texts[1]}` }))} />;
+        rows={c.rows.map((r) => ({ key: r.group ? `${r.group} ${r.label}` : r.label, label: r.label, a: r.values[0], b: r.values[1], aText: r.texts[0], bText: r.texts[1], tight: r.tight, note: r.note,
+          ...(r.group ? { group: r.group } : {}), spoken: `${r.group ? `${r.group}, ` : ''}${r.label}: ${c.names[0]} ${r.texts[0]}, ${c.names[1]} ${r.texts[1]}` }))} />;
     }
     case 'tiers': return <TierBlocks d={b.tiers} />;
     case 'drawing': return <>{b.plain.map((x, i) => <BlockOf key={i} b={x} doc={doc} pages={pages} />)}</>;

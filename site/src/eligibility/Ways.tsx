@@ -130,6 +130,10 @@ export function WantedTiersCards({ amount, aims, months, h3 }: { amount: number;
   </section>;
 }
 
+/** A figure whose unit the first row says: the unit is for a screen reader alone (REP1); a span with months keeps its words. */
+const Once = ({ t, unit }: { t: string; unit: string }) => (unit && t.endsWith(` ${unit}`) && !/month/.test(t)
+  ? <>{t.slice(0, -unit.length - 1)}<span class="sr-only"> {unit}</span></> : <>{t}</>);
+
 /** A with B's cost line: one list of every way, a tap makes it the answer. */
 export function WayList({ rows, onPick, note }: { rows: WayRow[]; onPick: (r: WayRow) => void; note?: (r: WayRow) => string | undefined }) {
   const { months, top } = scaleOf(rows);
@@ -137,7 +141,7 @@ export function WayList({ rows, onPick, note }: { rows: WayRow[]; onPick: (r: Wa
   const unit = unitOf(rows.find((r) => r.main)?.way.largest ?? Math.max(...rows.map((r) => r.way.largest)));
   return <>
     <ul data-testid="elig-ways" class="mt-3 grid gap-2">
-      {rows.map((r) => <li key={r.key} data-way={r.id} data-key={r.key} data-main={r.main || undefined}>
+      {rows.map((r, i) => <li key={r.key} data-way={r.id} data-key={r.key} data-main={r.main || undefined}>
         <button type="button" data-testid="elig-way" aria-pressed={r.main} onClick={() => onPick(r)}
           class={`w-full rounded-card border px-3 pb-2.5 pt-2 text-left focus-visible:outline-2 focus-visible:outline-focus ${r.main ? 'border-ink bg-surface ring-1 ring-ink' : 'border-edge bg-field hover:bg-ink/6'}`}>
           <span class="flex items-baseline justify-between gap-3">
@@ -145,8 +149,9 @@ export function WayList({ rows, onPick, note }: { rows: WayRow[]; onPick: (r: Wa
             <span class="font-semibold tabular-nums text-ink"><span class="sr-only">, largest loan </span>{rs(r.way.largest)}</span></span>
           <span class="mt-2 block"><Shape w={r.way} months={months} top={top} h="h-8" on={r.main} /></span>
           <span class="mt-1.5 flex flex-wrap justify-between gap-x-3 text-sm tabular-nums text-ink-muted">
-            <span><span class="sr-only">, EMI </span>{emiWords(r.way)} · {span(r.way.instalments)}</span>
-            <span class="text-right"><span class="sr-only">, </span>repays {inScale(r.repaid, unit)}</span></span>
+            <span><span class="sr-only">, EMI </span>{emiWords(r.way)} · {i ? <Once t={span(r.way.instalments)} unit="years" /> : span(r.way.instalments)}</span>
+            {/* "repays" and its unit said on the first card, the others' figures under it (REP1): every row is in the answer's unit. */}
+            <span class="text-right"><span class="sr-only">, </span>{i === 0 ? <>repays {inScale(r.repaid, unit)}</> : <><span class="sr-only">repays </span><Once t={inScale(r.repaid, unit)} unit={inScale(r.repaid, unit).replace(/^[^a-z]+/, '')} /></>}</span></span>
           <span data-testid="elig-way-cost" class={`mt-0.5 block text-sm text-pretty ${r.vs && r.vs.loan < 0 && r.vs.interest > 0 ? 'text-bad' : 'text-ink'}`}><span class="sr-only">, </span>{costLine(r)}</span>
           {(r.way.balloon || r.way.lump) ? <span class="block text-sm text-ink">{r.way.balloon ? `${rs(r.way.balloon)} with the last EMI` : `${rs(r.way.lump)} repaid at the end`}</span> : null}
           {r.way.retire && <span class="block text-sm text-ink">{rs(r.way.retire.prepaid)} repaid at retirement from the benefits</span>}

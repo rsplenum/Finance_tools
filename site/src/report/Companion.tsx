@@ -11,7 +11,7 @@ import { Bars } from '../worked/Bars';
 import { FILLED } from '../fields';
 import { Fig } from '../worked/answer/Headline';
 import { Outline } from './CheckPage';
-import { chartRows, outlineOf, readingOf, type StepKey } from './companion';
+import { chartRows, outlineOf, readingOf, togetherOf, type StepKey } from './companion';
 import type { CarryView, ReportPreview, ReportState } from './model';
 import { levelFor } from '../../../engine/ratios';
 import { levelsOf } from '../board-model';
@@ -50,12 +50,14 @@ export function Companion({ s, p, cv, left, ok, step, go, paper, pages, open, on
       <Bars title="Cash for the loan against what is due, each year" aName="Cash for the loan" bName="Due on the loan" unit="₹ lakh" tightName={`below ${level}`} rows={rows} />
     </div>}
     <h3 class="mt-4 text-sm font-semibold text-ink">What the report holds</h3>
+    {/* Words more than three sections share said once, over the list, by their mark (REP1); a ready section's tick says it alone. */}
+    {togetherOf(items) && <p data-testid="rep-outline-together" class="mt-1 text-xs text-warn"><span aria-hidden="true">◐ </span>{togetherOf(items)}</p>}
     <ol data-testid="rep-outline" class="mt-1 border-t border-line">{items.map((x) => <li key={x.part} class="border-b border-line">
       <button type="button" data-testid="rep-outline-item" aria-current={x.here ? 'step' : undefined} onClick={() => go(x.step)}
         class={`grid min-h-11 w-full grid-cols-[1.25rem_minmax(0,1fr)_auto] items-center gap-2 py-1 text-left text-sm hover:bg-ink/6 ${x.here ? 'font-semibold' : ''}`}>
-        <span aria-hidden="true" class={x.state === 'ready' ? 'text-good' : 'text-ink-muted'}>{x.state === 'ready' ? '✓' : '○'}</span>
+        <span aria-hidden="true" class={x.state === 'ready' ? 'text-good' : x.together ? 'text-warn' : 'text-ink-muted'}>{x.state === 'ready' ? '✓' : x.together ? '◐' : '○'}</span>
         <span class="text-ink">{x.title}</span>
-        <span class={`text-xs ${x.state === 'open' ? 'text-warn' : 'text-ink-muted'}`}>{x.here && <span class="font-normal text-ink-muted">You are here · </span>}{x.text}</span>
+        <span class={`text-xs ${x.state === 'open' ? 'text-warn' : 'text-ink-muted'}`}>{x.here && <span class="font-normal text-ink-muted">You are here{x.together || x.state === 'ready' ? '' : ' · '}</span>}{x.together || x.state === 'ready' ? <span class="sr-only">{x.text}</span> : x.text}</span>
       </button>
     </li>)}</ol>
     <h3 class="mt-4 text-sm font-semibold text-ink">The pages</h3>

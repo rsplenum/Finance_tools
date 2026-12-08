@@ -298,7 +298,10 @@ describe('projections: case Q, a firm with two unaudited years, levels missed', 
     expect(p.turnover.map((t) => t.limit)).toEqual([4400000, 4840000, 5324000, 5856400]);
     expect(p.limit).toBe(4840000);
     // Sales grew 8.11% last year (1,85,00,000 to 2,00,00,000); 10% ahead is faster, each year. The two years join.
-    expect(p.flags.map((f) => f.id)).toEqual(['growth-est', 'growth-p1', 'growth-p2', 'growth-p3', 'margin-2026-27', 'margin-2027-28', 'margin-2028-29', 'margin-2029-30', 'gap-p1', 'gap-p2']);
+    // Past three years, a run is one flag (REP1, say it once): the four growths, the four margins short.
+    expect(p.flags.map((f) => f.id)).toEqual(['growth', 'margin', 'gap-p1', 'gap-p2']);
+    expect(p.flags[0].text).toBe('2026-27 to 2029-30: sales grow 10.00% a year, faster than last year’s 8.11%');
+    expect(p.flags[1].text).toBe('The net working capital is below the borrower’s 5% margin in 4 years, so the limit is worked on the 5% margin; short by ₹11,59,510 in 2026-27, ₹8,11,683 in 2027-28, ₹4,47,569 in 2028-29 and ₹69,861 in 2029-30');
   });
 
   it('says where two unaudited years do not join up', () => {

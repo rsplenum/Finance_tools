@@ -102,7 +102,8 @@ export function D(q: Question, I: EligInput, today: string): Def {
   const before = books === undefined ? 'The year before' : fy(books - 1), before2 = books === undefined ? 'Two years before' : fy(books - 2);
   let x: { get: () => unknown; set: (v: unknown) => void };
   switch (q.id) {
-    case 'loan': return choice('Which loan?', 'Loan', LOANS.map((l) => ({ v: l.id, label: l.label, hint: l.maxYears ? `Up to ${l.maxYears} years` : l.say })), () => I.loan, (v) => { I.loan = v as EligInput['loan']; }, undefined, true);
+    // The longest term said once, in the hint, each loan's years under it (REP1: "Up to" stood under eight loans of nine).
+    case 'loan': return choice('Which loan?', 'Loan', LOANS.map((l, i) => ({ v: l.id, label: l.label, hint: l.maxYears ? (i ? `${l.maxYears}` : `${l.maxYears} years`) : l.say })), () => I.loan, (v) => { I.loan = v as EligInput['loan']; }, 'Under each, the longest it runs, in years.', true);
     case 'forWhom': return choice('For your own needs, or for a business?', 'For', [{ v: 'own', label: 'My own needs' }, { v: 'business', label: 'A business', hint: 'Sized by what it earns against what it repays' }],
       () => I.forWhom, (v) => { I.forWhom = v as EligInput['forWhom']; }, undefined, true);
     case 'purpose': return choice('What is the home loan for?', 'For', PURPOSES.map((p) => ({ v: p.id, label: p.label })), () => I.purpose, (v) => { I.purpose = v as EligInput['purpose']; }, undefined, true);

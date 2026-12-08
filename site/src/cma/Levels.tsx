@@ -5,7 +5,7 @@
  * engine/cma-plan.ts only, via levers.ts.
  */
 import { useEffect, useMemo, useState } from 'preact/hooks';
-import { Bar, Benchmarks, Lever } from '../Board';
+import { Benchmarks, Checks, Lever } from '../Board';
 import { PlanLever } from '../MakeItWork';
 import { BUTTON, FILLED, HINT, TextField } from '../fields';
 import { amountOf, tidyAmount, type CmaState } from './model';
@@ -29,7 +29,7 @@ export function Levels({ s, update, use }: { s: CmaState; update: Update; use: (
     {lv.ask && <p data-testid="cma-levels-ask" class="text-sm text-warn">{lv.ask}</p>}
     {lv.checks && <div data-testid="cma-checks">
       {lv.benchmarks && <p data-testid="cma-benchmarks-note" class="mt-1 text-sm text-warn">{lv.benchmarks}</p>}
-      <ul class="mt-1 divide-y divide-line">{lv.checks.map((c) => <Bar key={c.id} c={c} pre="cma" />)}</ul>
+      <Checks checks={lv.checks} pre="cma" />
       <Benchmarks pre="cma" fields={benchmarkFields(s.loanCase || undefined, s.benchmarks)} reset={() => update((t) => ({ ...t, benchmarks: undefined }))}
         set={(id, t) => update((u) => ({ ...u, benchmarks: withBenchmark(u.benchmarks, id, t) }))} />
     </div>}
@@ -107,7 +107,7 @@ function Viable({ s, misses, update, use }: { s: CmaState; misses: boolean; upda
       </div>
       {b.checks && <div data-testid="cma-plan-checks" class="mt-3">
         <p class="text-sm font-medium text-ink">With these changes</p>
-        <ul class="mt-1 divide-y divide-line">{b.checks.map((c) => <Bar key={c.id} c={c} pre="cma-plan" />)}</ul>
+        <Checks checks={b.checks} pre="cma-plan" />
       </div>}
       {cards('borrower', 'Your changes')}
       {cards('lender', 'The lender’s, if it agrees')}

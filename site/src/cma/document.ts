@@ -59,10 +59,12 @@ export function tableOf(v: ViewTable): Block[] {
 }
 
 /** How each year's working-capital gap is met, as on the page (O2b): the borrower's own part and the bank's, a row a year. */
+const KIND_NAME = { audited: 'Audited', estimate: 'Estimate', projection: 'Projection' } as const;
 export const fundingChart = (v: Pick<CmaView, 'funding' | 'marginPct'>): Block => ({ kind: 'chart', chart: <Chart>{
   title: 'How the working-capital gap is met', unit: 'Rupees, your own part (the net working capital) and the bank’s borrowing',
   names: ['Yours', 'The bank’s'], tightName: `the ${v.marginPct}% margin short`, scale: 100000, decimals: 2,
-  rows: v.funding.map((y) => ({ label: y.year, values: [y.nwc, y.bank] as [number, number], texts: [y.texts.nwc, y.texts.bank] as [string, string], ...(y.short ? { tight: true } : {}) })),
+  // The kind of year named once above its first, never beside each (REP1: "(audited)" stood on three years and the table's head).
+  rows: v.funding.map((y) => ({ label: y.year.replace(/ \([^()]*\)$/, ''), group: KIND_NAME[y.kind], values: [y.nwc, y.bank] as [number, number], texts: [y.texts.nwc, y.texts.bank] as [string, string], ...(y.short ? { tight: true } : {}) })),
 } });
 
 /**

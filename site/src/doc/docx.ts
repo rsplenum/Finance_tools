@@ -4,7 +4,7 @@
  * header and footer on every page with its number, and each part from a new page. Word letters are not limited to
  * Latin. A stored zip (zip.ts); no library. Pure: bytes in memory, no DOM.
  */
-import { plainOf, tierScale, type Block, type Chart, type Cover, type Doc, type Row, type Table, type TierDrawing } from './doc';
+import { plainOf, signed, tierScale, type Block, type Chart, type Cover, type Doc, type Row, type Table, type TierDrawing } from './doc';
 import { WIDTH, measure, sectionPages } from './layout';
 import { CHART_REL, CHART_TYPE, CHART_URI, chartSize, chartXml, emu, tightLine } from './chart';
 import { zip } from './zip';
@@ -217,7 +217,7 @@ function block(b: Block, newPage: boolean, entries: [string, number][], charts: 
         { width: TEXT_W, fill: 'FFF4DC', top: 'w:sz="6" w:space="0" w:color="D99E33"', bottom: 'w:sz="6" w:space="0" w:color="D99E33"' }))], 160) + spacer(160);
     case 'table':
       return spacer(80) + (b.table.unit ? para(run(b.table.unit, { size: 15, color: MUTED }), { keepNext: true, right: true, after: 40 }) : '')
-        + figuresTable(b.table) + spacer(80);
+        + figuresTable(signed(b.table)) + spacer(80);
     case 'chart':
       return chart(b.chart, charts.push(b.chart) - 1);
     case 'tiers':

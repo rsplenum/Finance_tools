@@ -4,7 +4,7 @@
  * of bars, and tables whose rows continue on the next page with their header, and whose columns split into further
  * tables when there are too many for the width. Pure: drawing operators in memory, no DOM.
  */
-import { limitScale, noteOf, type Block, type Chart, type Cover, type Doc, type Drawing, type Limits, type Part, type Row, type Table, type Test, type TierDrawing, tierScale } from './doc';
+import { limitScale, noteOf, type Block, type Chart, type Cover, type Doc, type Drawing, type Limits, type Part, type Row, type Table, type Test, type TierDrawing, signed, testsKey, tierScale, tightInKey } from './doc';
 import { levelShare } from '../worked/level-scale';
 import { glyphs, textWidth, wrap, type Font } from './face';
 
@@ -236,10 +236,10 @@ function block(L: Layout, b: Block, next: Block | undefined, entries: string[]) 
     }
     case 'table':
       L.y -= 4;
-      table(L, b.table);
+      table(L, signed(b.table));
       return;
     case 'tests':
-      tests(L, b.title, b.targetName, b.items, b.said);
+      tests(L, b);
       return;
     case 'limits':
       limits(L, b.limits);
@@ -287,6 +287,7 @@ function chart(L: Layout, c: Chart) {
     L.text(x + 14, L.y - 8, name, 'R', 8, MUTED);
     x += 14 + textWidth(name, 'R', 8) + 16;
   });
+  if (tightInKey(c)) { L.ops.push(`${WARN_TINT} ${num(x)} ${num(L.y - 9)} 12 8 re f`); L.text(x + 16, L.y - 8, c.tightName, 'B', 8, WARN); }
   L.y -= 16;
   for (const r of c.rows) {
     L.room(row);
@@ -331,6 +332,8 @@ function levelChart(L: Layout, c: Chart) {
   L.y -= 13;
   c.rows.forEach((r, i) => {
     const shared = same(r);
+    // A case named once, above its first year (REP1: never "Much worse" on six rows).
+    if (r.group && r.group !== c.rows[i - 1]?.group) { L.room(13 + row); L.text(LEFT, L.y - 9, r.group, 'B', 8, INK); L.y -= 13; }
     if (!shared && i) { L.y -= 5; L.ops.push(`q 0.8 G 0.5 w ${num(LEFT)} ${num(L.y + 2)} m ${num(LEFT + WIDTH)} ${num(L.y + 2)} l S Q`); L.y -= 3; }
     L.room(row);
     const t = L.y, note = noteOf(c, r), end = at(r.values[0]), lx = at(r.values[1]), base = t - (many ? 2.5 : 3) - bar;
@@ -553,10 +556,12 @@ function mark(L: Layout, cx: number, cy: number, r: number, ok: boolean) {
 }
 
 /**
- * Each test a tile side by side, as SPEC4's summary sets its figures out: what is tested, the figure large, then the
- * answer (a mark and its word) and the benchmark. A tile that falls short is on the warning tint, under an amber edge.
+ * Each test a tile side by side, as SPEC4's summary sets its figures out: what is tested, the figure large, then its
+ * benchmark as a sign ("≥ 1.25"), named once in the line under the title (`testsKey`). Say it once (REP1): only a tile
+ * that falls short says so, with its mark, on the warning tint under an amber edge; the tiles that meet stand quiet.
  */
-function tests(L: Layout, title: string, targetName: string, items: Test[], said?: string) {
+function tests(L: Layout, b: { title: string; targetName: string; items: Test[]; said?: string }) {
+  const { title, items, said } = b, key = testsKey(b) ?? '';
   // Four tiles to a row at most (the project report tests eight ratios, O2c), all rows on the same columns.
   const gap = 8, cols = Math.min(4, Math.max(1, items.length)), w = (WIDTH - gap * (cols - 1)) / cols, pad = 9;
   const saidLines = said ? wrap(said, 'R', SIZE, WIDTH) : [];
@@ -565,11 +570,13 @@ function tests(L: Layout, title: string, targetName: string, items: Test[], said
     const row = items.slice(r * cols, (r + 1) * cols);
     const labels = row.map((t) => wrap(t.label, 'B', 8.5, w - 2 * pad).slice(0, 2)), labH = 10 * Math.max(1, ...labels.map((x) => x.length));
     const subs = row.map((t) => (t.sub ? wrap(t.sub, 'R', 7.5, w - 2 * pad) : [])), subH = 9.5 * Math.max(0, ...subs.map((x) => x.length));
-    // The benchmark beside the answer where it fits, else on a line of its own under it, the row alike.
-    const beside = (t: Test) => pad + 15 + textWidth(t.word, 'B', 9.5) + 8 + textWidth(`${targetName} ${t.target}`, 'R', 8.5) <= w - pad, under = !row.every(beside);
+    // A miss's benchmark beside its answer where it fits, else on a line of its own under it, the row alike.
+    const beside = (t: Test) => t.ok || pad + 15 + textWidth(t.word, 'B', 9.5) + 8 + textWidth(t.target, 'R', 8.5) <= w - pad, under = !row.every(beside);
     const h = pad + labH + subH + 25 + 15 + (under ? 11 : 0) + pad - 2, last = (r + 1) * cols >= items.length;
-    L.room((r ? 0 : 19) + h + (last ? saidLines.length * LH : 0) + 6);
-    if (!r) { L.text(LEFT, L.y - 11, title, 'B', 11); L.y -= 19; }
+    // The key on the title's line, at its right, as a chart's unit sits (a line of its own only where both do not fit).
+    const keyBeside = textWidth(title, 'B', 11) + 16 + textWidth(key, 'R', 8.5) <= WIDTH, top = keyBeside || !key ? 19 : 31;
+    L.room((r ? 0 : top) + h + (last ? saidLines.length * LH : 0) + 6);
+    if (!r) { L.text(LEFT, L.y - 11, title, 'B', 11); if (keyBeside) L.right(LEFT + WIDTH, L.y - 11, key, 'R', 8.5, MUTED); else L.text(LEFT, L.y - 23, key, 'R', 8.5, MUTED); L.y -= top; }
     row.forEach((t, i) => {
       const x = LEFT + i * (w + gap), top = L.y;
       if (t.ok) L.shade(x, top, w, h);
@@ -580,11 +587,11 @@ function tests(L: Layout, title: string, targetName: string, items: Test[], said
       y -= labH + subH + 20;
       L.text(x + pad, y, t.value, 'B', 20);
       y -= 17;
-      mark(L, x + pad + 5.5, y + 3, 5.5, t.ok);
-      L.text(x + pad + 15, y, t.word, 'B', 9.5, t.ok ? GOOD : BAD);
-      const against = `${targetName} ${t.target}`;
-      if (!under) L.text(x + pad + 15 + textWidth(t.word, 'B', 9.5) + 8, y, against, 'R', 8.5, MUTED);
-      else L.text(x + pad, y - 12, wrap(against, 'R', 8.5, w - 2 * pad)[0], 'R', 8.5, MUTED);
+      if (t.ok) { L.text(x + pad, y, t.target, 'R', 8.5, MUTED); return; }
+      mark(L, x + pad + 5.5, y + 3, 5.5, false);
+      L.text(x + pad + 15, y, t.word, 'B', 9.5, BAD);
+      if (!under) L.text(x + pad + 15 + textWidth(t.word, 'B', 9.5) + 8, y, t.target, 'R', 8.5, MUTED);
+      else L.text(x + pad, y - 12, wrap(t.target, 'R', 8.5, w - 2 * pad)[0], 'R', 8.5, MUTED);
     });
     L.y -= h + 6;
   }
