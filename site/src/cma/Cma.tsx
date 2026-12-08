@@ -269,7 +269,7 @@ export function Result({ s, p, update, use, used, undo, keep, left, go }: { s: C
   return <section id="result" aria-labelledby="result-h" class="max-w-3xl">
     <h2 id="result-h" tabIndex={-1} class="sr-only">The CMA data</h2>
     <div class="paper shadow-paper rounded-card p-4 sm:p-6">
-      {lv?.checks && <Verdict q={W.asked} id={lv.misses ? 'cma-misses' : 'cma-verdict'} work={workWords(count('misses'), lv.waiting ?? 0)} rule={answerRule(!p.needs.length)}
+      {lv?.checks && <Verdict second q={W.asked} id={lv.misses ? 'cma-misses' : 'cma-verdict'} work={workWords(count('misses'), lv.waiting ?? 0)} rule={answerRule(!p.needs.length)}
         text={lv.misses ? `${gap ? `The bank borrowing planned, ${plan!.text}, is ${gap} more than the limit by the turnover method, ${lim!.text}. ` : ''}${lv.misses}` : `${verdictWords('benchmark', lv.counted ?? lv.checks.length, 0, lv.waiting ?? 0)}${lv.benchmarks ? ', as you changed them' : ''}.`} />}
       {/* The way forward beside the red verdict (RC-2): Make it viable opens and comes to the top of the screen. */}
       {lv?.misses && <button type="button" data-testid="cma-to-viable" class={`mt-3 ${FILLED}`} onClick={toViable}>Make it viable</button>}
@@ -325,7 +325,7 @@ export function Funding({ years, pct }: { years: FundingYear[]; pct: number }) {
   const cols = margin ? 'grid-cols-4 sm:grid-cols-[7rem_repeat(4,minmax(0,1fr))]' : 'grid-cols-3 sm:grid-cols-[7rem_repeat(3,minmax(0,1fr))]';
   const say = (w: string) => <span class="sr-only">{w} </span>;
   return <figure data-testid="cma-funding" class="m-0 mt-10 max-w-3xl">
-    <h3 class="text-title text-ink">How the working-capital gap is met</h3>
+    <h3 class="text-sub text-ink">How the working-capital gap is met</h3>
     <p class={`mt-1 max-w-prose text-sm ${MUTED}`}>The gap is the current assets less the current liabilities other than the bank. You meet part of it, the net working capital; the bank lends the rest. In rupees.</p>
     <div role="presentation" aria-hidden="true" data-testid="cma-funding-head" class={`mt-3 grid ${cols} items-end gap-x-3 border-b border-line pb-1.5 text-xs font-medium ${MUTED}`}>
       <span class="hidden sm:block">Year</span>
@@ -361,7 +361,7 @@ export function Lead({ v }: { v: NonNullable<CmaPreview['view']> }) {
   return <>
     <Funding years={v.funding} pct={v.marginPct} />
     {v.flags.length > 0 && <div class="mt-8">
-      <h3 class="text-title text-ink">To look at</h3>
+      <h3 class="text-sub text-ink">To look at</h3>
       <ul data-testid="cma-flags" class="mt-1 max-w-prose list-disc space-y-0.5 pl-5 text-sm text-ink-muted">{v.flags.map((f) => <li key={f}>{f}</li>)}</ul>
     </div>}
   </>;

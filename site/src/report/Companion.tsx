@@ -9,6 +9,7 @@ import type { Doc } from '../doc/doc';
 import { Paper, sheetCount } from '../Paper';
 import { Bars } from '../worked/Bars';
 import { FILLED } from '../fields';
+import { Fig } from '../worked/answer/Headline';
 import { Outline } from './CheckPage';
 import { chartRows, outlineOf, readingOf, type StepKey } from './companion';
 import type { CarryView, ReportPreview, ReportState } from './model';
@@ -73,9 +74,10 @@ export function Companion({ s, p, cv, left, ok, step, go, paper, pages, open, on
  * level. Beside the questions from 1024 px; on a phone over "Your answers" on every step once the figures stand, since the
  * panel beside lives in a sheet there (UX-32 B2: with every answer in, the answer was nowhere on a phone's page). */
 export function Reading({ r, testid, class: cls = '' }: { r: ReturnType<typeof readingOf>; testid: string; class?: string }) {
-  return <div data-testid={testid} class={cls} aria-live="polite">
+  return <div data-testid={testid} class={cls} aria-live="polite" data-answered={r.wait ? undefined : ''}>
     {r.wait ? <p class="text-sm text-ink-muted">{r.wait}</p> : <>
-      {r.line && <p data-testid={`${testid}-line`} class="text-lg leading-snug font-semibold text-ink">{r.line}</p>}
+      {/* The answer's figure at the ladder's top, in its own sentence (POL2): as the headline's, sized to the panel. */}
+      {r.line && <div data-ask="first" class="ans ans-fit"><p data-testid={`${testid}-line`} class="ans-qa"><span class="ans-a"><Fig text={r.line} /></span></p></div>}
       {r.figures.length > 0 && <dl class="mt-2 grid grid-cols-2 gap-3">{r.figures.map((f) => <div key={f.label}>
         <dt class="text-xs text-ink-muted">{f.label}</dt>
         <dd class={`text-xl font-semibold tabular-nums ${f.ok ? 'text-ink' : 'text-bad'}`}>{f.value}</dd>

@@ -137,7 +137,7 @@ export function Summary({ s, p, update, state, open, setOpen, live, scheme, toSt
   };
   return <section id="check" data-testid="rep-summary" aria-labelledby="check-h" class="mt-8">
     <div class="flex flex-wrap items-baseline justify-between gap-x-3">
-      <h3 id="check-h" class="text-title text-ink">Check your figures</h3>
+      <h3 id="check-h" class="text-sub text-ink">Check your figures</h3>
       {state === 'done' && <p data-testid="rep-confirmed" class={`flex items-center gap-1.5 text-sm font-medium text-ink`}><Tick />Checked</p>}
     </div>
     <p class={`max-w-prose ${HINT}`}>Your report in one page. Tap an underlined figure to change it here.</p>
@@ -234,7 +234,7 @@ export function Ratios({ s, p, update, head, w, emphasis, setEmphasis, collatera
   return <section id="benchmarks" data-testid="rep-checks" tabIndex={-1} aria-labelledby="benchmarks-h" class="dim-able mt-10" data-emphasis={emphasis || undefined}>
     {/* No "Change the benchmarks" beside the heading (Rahul's review of the check, 16-11-2026, point 2): the line under it
         says to tap one. Fine-tune's link lights the benchmarks up a moment, until one is tapped. */}
-    <h3 id="benchmarks-h" class="text-title text-ink">The benchmark ratios</h3>
+    <h3 id="benchmarks-h" class="text-sub text-ink">The benchmark ratios</h3>
     {/* The verdict as it first lands: a moment's glow round it, then still (ANIM1, D-UX-388); the line wraps its words only. */}
     <p class="mt-1"><span data-testid={p.misses ? 'rep-misses' : 'rep-verdict'} data-land class={`inline-block font-medium ${p.misses ? 'text-bad' : 'text-ink'}`}>{head}</span></p>
     <p class={HINT}>Each bank sets its own: tap a benchmark to change it.</p>
@@ -360,7 +360,7 @@ export function WhatIf({ s, names, room }: { s: ReportState; names: Record<strin
     };
   };
   return <section id="what-if" data-testid="rep-whatif" aria-labelledby="what-if-h" class="dim-able mt-10">
-    <h3 id="what-if-h" class="text-title text-ink">What if</h3>
+    <h3 id="what-if-h" class="text-sub text-ink">What if</h3>
     <p class={`max-w-prose ${HINT}`}>{room ? 'Your report with one thing worse, then all three at once; under each, how far it can go before a benchmark misses.' : 'Your report with one thing worse, then all three at once.'}</p>
     <Cases level={low} lines={[t.typed, ...t.rows].map(line)} keyText={`The line: ${low.toFixed(2)} for the lowest year. The large figure is each case's lowest year; its average under it, against ${avg.toFixed(2)}.`} />
     {/* The figures behind it (Rahul's second look, 16-11-2026: three sentences and a paragraph read as a load): one small

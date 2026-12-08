@@ -56,7 +56,7 @@ export function RatioYears({ rows, id, title, lede, wait, testid = 'ratio-years'
   const judged = fys.filter((_, k) => rows.some((w) => w.years[k].read)), from = judged.length < fys.length && judged.length ? judged[0] : '';
   const fromYear = from && <> from {keepYears(from)}</>;
   return <section id={id} data-testid={testid} tabIndex={-1} aria-labelledby={`${id}-h`} class="mt-10">
-    <h3 id={`${id}-h`} class="text-title text-ink">{title}</h3>
+    <h3 id={`${id}-h`} class="text-sub text-ink">{title}</h3>
     <p class="mt-1 text-ink">{lede}</p>
     {wait && !read && <p data-testid={`${testid}-wait`} class="mt-1 text-sm text-ink-muted">{wait}</p>}
     {read > 0 && <p data-testid={`${testid}-count`} class={`mt-1 text-sm font-medium ${short ? 'text-bad' : 'text-ink-muted'}`}>

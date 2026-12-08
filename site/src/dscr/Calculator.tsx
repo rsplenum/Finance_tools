@@ -570,7 +570,7 @@ export function LenderLines({ v, openMore, edit, level, head = 'h3' }: { v: Lend
   // FLOW1, point 2: once anything is typed in the checks, a way back is always on the block: change them, or clear them all.
   const typed = lenderTyped(edit?.s.lender);
   return <div data-testid="dscr-lender" class={head === 'h2' ? 'text-ink' : 'mt-8 text-ink'}>
-    <H class={head === 'h2' ? 'text-section text-ink' : 'font-semibold text-ink'}>{W.worse}</H>
+    <H class={head === 'h2' ? 'text-title text-ink' : 'font-semibold text-ink'}>{W.worse}</H>
     {head === 'h2' && lines.length > 0 && <p class="mt-2 max-w-xl text-lg text-ink-muted">{W.worseLine}</p>}
     {v.blocked && <p role="alert" class="mt-1 text-sm text-bad">{v.blocked}</p>}
     <Cases large={head === 'h2'} level={lv} keyText={level ? W.worseKey(level.text) : undefined} lines={lines.map((x) => ({

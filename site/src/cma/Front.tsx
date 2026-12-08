@@ -303,9 +303,9 @@ export function CmaPage() {
   return <div ref={root} data-testid="report" data-across data-mode={pro ? 'pro' : 'simple'} class="pb-6" onClickCapture={linked} {...{ onreveal: (e: Event) => into(e.target as Element) }}>
     <FlowMark f={flow} />
     <ModeRow><ModeSwitch ways={WAYS} at={pro ? 'pro' : 'simple'} label={F.modes} onPick={(m) => toWay(m === 'pro')} /></ModeRow>
-    <h1 id="cma-title" tabIndex={-1} class="mt-1 text-section text-ink outline-none">{F.question}</h1>
-    <p data-testid="intro-lead" class="mt-2 max-w-prose text-sm text-ink-muted text-pretty">{F.lead}</p>
-    <p data-testid="kept-line" class="mt-1 max-w-prose text-sm text-ink-muted text-pretty">{F.kept}</p>
+    <h1 id="cma-title" tabIndex={-1} class="mt-1 text-page text-ink outline-none">{F.question}</h1>
+    <p data-tool-intro data-testid="intro-lead" class="mt-2 max-w-prose text-sm text-ink-muted text-pretty">{F.lead}</p>
+    <p data-tool-intro data-testid="kept-line" class="mt-1 max-w-prose text-sm text-ink-muted text-pretty">{F.kept}</p>
     <Resume held={held} lines={keptCma && [keptCma.doc.name, keptCma.existingLimit.trim() ? `Limit today ₹${keptCma.existingLimit}` : undefined]} class="mt-4" />
     <ClientBand f={cf} />
     {!cf.client && cf.clients?.length ? <div class="text-base"><ClientLink f={cf} /></div> : null}

@@ -266,7 +266,7 @@ export function DscrWorked() {
     onAmount={amountTo} onFewest={(n) => change((x) => ({ ...x, loan: withInstalments(x.loan, String(n)) }))} />;
   // 1. Can my business carry this loan? The one word, the one sentence; what is still needed in its place while it waits.
   const needs = r.state === 'wait' && !p.blocked;
-  const can = <Asked id="answer" testid="reading" first q={story.can.q} word={story.can.word} a={needs ? undefined : story.can.a} state={r.state} pencil={pencil} spoken={r.text}>
+  const can = <Asked id="answer" testid="reading" first fig="sentence" q={story.can.q} word={story.can.word} a={needs ? undefined : story.can.a} state={r.state} pencil={pencil} spoken={r.text}>
     {needs && <Needs c={c} p={p} go={toBox} />}
     {used && <Using text={used.was ? S.fix.using(used.title, used.was.amount, used.was.term) : N.options.used(used.title)} back={S.fix.back} onBack={takeBack} />}
     {!waiting && <Limits p={p} onAmount={amountTo} />}
@@ -414,10 +414,10 @@ export function DscrWorked() {
     <FlowMark f={flow} />
     {ex.on ? <ExampleBand key="example" onClear={ex.clear} lib={LIB} onLoad={ex.load} /> : <ClientBand key="client" f={cf} />}
     <ModeRow><ModeSwitch ways={WAYS} at={pro ? 'pro' : 'simple'} label={N.mode.label} onPick={(m) => toWay(m === 'pro')} /></ModeRow>
-    <h1 id="dscr-title" tabIndex={-1} class="mt-1 text-section text-ink outline-none">{N.title}</h1>
-    <p data-testid="intro-lead" class="mt-2 max-w-prose text-sm text-ink-muted text-pretty">{N.intro.lead(target.average.trim() || '1.50')}</p>
+    <h1 id="dscr-title" tabIndex={-1} class="mt-1 text-page text-ink outline-none">{N.title}</h1>
+    <p data-tool-intro data-testid="intro-lead" class="mt-2 max-w-prose text-sm text-ink-muted text-pretty">{N.intro.lead(target.average.trim() || '1.50')}</p>
     {/* Under the lead, as every tool's head puts it (ToolHead.astro), never at the page's foot (Rahul, UX-7.4). */}
-    <p data-testid="kept-line" class="mt-1 max-w-prose text-sm text-ink-muted text-pretty"><Kept /></p>
+    <p data-tool-intro data-testid="kept-line" class="mt-1 max-w-prose text-sm text-ink-muted text-pretty"><Kept /></p>
     {held && !ex.on && <Resume c={held.c} p={previewOf(held.c.s)} r={readingOf(held.c, previewOf(held.c.s))}
       onGo={() => {
         const h = held, left = leftOf(h.c);

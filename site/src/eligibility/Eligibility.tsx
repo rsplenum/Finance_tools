@@ -309,8 +309,8 @@ export function EligibilityTool() {
       : { id, what: 'The year of the profit', value: fyLabel(e.profitYear!), reason: 'A running loan’s interest is added back for the last financial year ended.', own: 'Our reading, until you say another year.', to: 'elig-flow', go: (ev: Event) => { ev.preventDefault(); openQ('profitYear'); } });
     return <>
       {/* In the DSCR's headline type (UX-19.4): what it is, muted, then the loan as the large word. */}
-      <Headline level={3} q={<>{e.provisional && <span data-testid="elig-provisional" class="mr-2 rounded-full bg-warn-tint px-2 py-0.5 text-[0.8em] font-medium text-warn">Provisional</span>}The largest {loan}</>}>
-        <b data-testid="elig-largest" class="tabular-nums" style={chars(rs(main.largest))}>{rs(main.largest)}</b></Headline>
+      <Headline level={3} answered q={<>{e.provisional && <span data-testid="elig-provisional" class="mr-2 rounded-full bg-warn-tint px-2 py-0.5 text-[0.8em] font-medium text-warn">Provisional</span>}The largest {loan}</>}>
+        <b data-fig data-testid="elig-largest" class="tabular-nums" style={chars(rs(main.largest))}>{rs(main.largest)}</b></Headline>
       <p data-testid="elig-largest-line" class="mt-3 text-ink-muted text-pretty">{lakhCrore(main.largest)} · {mainRow ? rowName(mainRow) : WAY_NAME[main.id]}, EMI {emiWords(main)} · {span(main.instalments)} at {input.ratePct}%{e.hold ? `, after ${span(e.hold)} to possession` : ''}</p>
       {e.provisional && <><p class="mt-3 text-sm text-ink-muted">It leaves out:</p>{chips}</>}
 
@@ -403,7 +403,7 @@ export function EligibilityTool() {
     const tot = n.price + n.cost;
     return <div data-testid="elig-nce">
       <p class="text-sm text-ink-muted">No-cost EMI</p>
-      <p data-testid="elig-nce-emi" class="mt-1 text-hero leading-none text-ink tabular-nums">{rs(n.emi)}<span class="text-base text-ink-muted"> a month</span></p>
+      <p data-testid="elig-nce-emi" class="mt-1 text-figure leading-none text-ink tabular-nums">{rs(n.emi)}<span class="text-base text-ink-muted"> a month</span></p>
       <p class="mt-3 text-ink-muted">For {n.months} months · it costs you <b class="font-medium text-ink">{rs(n.cost)}</b> more than the price</p>
       <div aria-hidden="true" class="mt-5 flex h-4 overflow-hidden rounded-full bg-ink/6">
         <span class="bg-ink/30" style={{ width: `${(n.price / tot) * 100}%` }} /><span class="bg-warn" style={{ width: `${((n.gst ?? 0) / tot) * 100}%` }} /><span class="bg-ink" style={{ width: `${((n.fee ?? 0) / tot) * 100}%` }} /></div>
@@ -425,8 +425,8 @@ export function EligibilityTool() {
     <div class="grid gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-x-14">
       <header class="lg:col-span-2 lg:max-w-3xl">
         <p data-testid="tool-kind" class="caps text-ink-muted">{W.kind}</p>
-        <h1 class="mt-3 text-balance text-hero text-ink">{W.title}</h1>
-        <p class="mt-4 max-w-prose text-pretty text-ink-muted">{W.lead}</p>
+        <h1 class="mt-3 text-balance text-page text-ink">{W.title}</h1>
+        <p data-tool-intro class="mt-4 max-w-prose text-pretty text-ink-muted">{W.lead}</p>
         {!x.on && <StartLine c={c}><ClientLink f={cf} /></StartLine>}
         {!x.on && <Resume held={held} />}
         {!x.on && untouched && !held.on && <>

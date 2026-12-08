@@ -178,7 +178,7 @@ export function EstimateWorked() {
   // The verdict (UX-26.1): the cost and its rate; how much work and how good, each a column to take; what can change the
   // decision; the papers and Fit my budget. Before the six answers, what is still needed, each a chip to its box.
   const side = v ? <div data-testid="est-verdict">
-    <Reading q={E.asked} state="carries" pencil={false} text={<>{E.reading(what(s, v.level), '')[0]}<b data-testid="reading-total" style={chars(v.headline)}>{v.headline}</b></>}
+    <Reading q={E.asked} state="carries" pencil={false} text={<>{E.reading(what(s, v.level), '')[0]}<b data-fig data-testid="reading-total" style={chars(v.headline)}>{v.headline}</b></>}
       banker={E.perSqft(v.perSqft, v.perName.toLowerCase())} />
     {v.extent.length > 0 && <div data-testid="est-extent" class="mt-6"><h3 class="flex justify-between gap-3 text-sm font-semibold text-ink">{E.extent}{UNIT}</h3><ExtentColumns tiers={v.extent} pick={(id) => change(withExtent(s, id))} /></div>}
     <div data-testid="est-levels" class="mt-5"><h3 class="flex justify-between gap-3 text-sm font-semibold text-ink">{E.levels}{v.extent.length ? null : UNIT}</h3><LevelColumns strip={v.strip} pick={(l) => change(withLevel(s, l))} /></div>
@@ -214,9 +214,9 @@ export function EstimateWorked() {
     <FlowMark f={flow} />
     {ex.on && <ExampleBand key="example" onClear={ex.clear} lib={LIB} onLoad={ex.load} />}
     <ModeRow><ModeSwitch ways={[['simple', E.simple], ['pro', E.pro]]} at={pro ? 'pro' : 'simple'} label={E.modes} onPick={(m) => toWay(m === 'pro')} /></ModeRow>
-    <h1 id="est-title" tabIndex={-1} class="mt-1 text-section text-ink outline-none">{E.title}</h1>
-    <p data-testid="intro-lead" class="mt-2 max-w-prose text-sm text-ink-muted text-pretty">{E.lead}</p>
-    <p data-testid="kept-line" class="mt-1 max-w-prose text-sm text-ink-muted text-pretty">{E.kept}</p>
+    <h1 id="est-title" tabIndex={-1} class="mt-1 text-page text-ink outline-none">{E.title}</h1>
+    <p data-tool-intro data-testid="intro-lead" class="mt-2 max-w-prose text-sm text-ink-muted text-pretty">{E.lead}</p>
+    <p data-tool-intro data-testid="kept-line" class="mt-1 max-w-prose text-sm text-ink-muted text-pretty">{E.kept}</p>
     {!ex.on && <Resume held={held} lines={keptPlan && [keptPlan.city, keptPlan.area.trim() ? `${keptPlan.area} ${keptPlan.unit === 'sqm' ? 'sq m' : 'sq ft'}` : undefined]} class="mt-4" />}
     {!ex.on && !held.on && <ExampleLink lib={LIB} onLoad={ex.load} class="mt-4" />}
     {cleared && <p role="status" class="mt-4 flex flex-wrap items-center gap-x-2 text-base text-ink-muted">{E.overDone}
