@@ -106,6 +106,7 @@ function BlockOf({ b, doc, pages }: { b: Block; doc: Doc; pages?: [string, numbe
         rows={c.rows.map((r) => ({ key: r.group ? `${r.group} ${r.label}` : r.label, label: r.label, n: r.values[0], text: r.texts[0], below: r.values[0] < r.values[1], ...(r.note ? { note: r.note } : {}),
           ...(r.group ? { group: r.group } : {}), spoken: `${r.group ? `${r.group}, ` : ''}${r.label}: ${c.names[0]} ${r.texts[0]}, ${r.texts[1]}` }))} />;
       return <Bars title={c.title} aName={c.names[0]} bName={c.names[1]} unit={c.unit} tightName={c.tightName}
+        {...(c.kind === 'cover' && c.level ? { level: c.level, levelName: c.levelName } : {})}
         rows={c.rows.map((r) => ({ key: r.group ? `${r.group} ${r.label}` : r.label, label: r.label, a: r.values[0], b: r.values[1], aText: r.texts[0], bText: r.texts[1], tight: r.tight, note: r.note,
           ...(r.group ? { group: r.group } : {}), spoken: `${r.group ? `${r.group}, ` : ''}${r.label}: ${c.names[0]} ${r.texts[0]}, ${c.names[1]} ${r.texts[1]}` }))} />;
     }

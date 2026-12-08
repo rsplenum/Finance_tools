@@ -7,8 +7,14 @@
 /** `group`: the kind of year (audited, estimate), named once above its first row (REP1, say it once). */
 export interface BarRow { key: string; label: string; a: number; b: number; aText: string; bText: string; tight?: boolean; note?: string; spoken: string; group?: string }
 
-export function Bars(p: { title: string; aName: string; bName: string; unit: string; tightName: string; rows: BarRow[] }) {
-  const most = Math.max(1, ...p.rows.flatMap((r) => [r.a, r.b]));
+/**
+ * `level` (UX-32 §5, POL6: "a year flagged below 1.25 shows its cash bar longer than its due bar, so the reader cannot see
+ * why"): the due bar runs on as a thin line to where the cash must reach (the level × the due), ending in a tick, named
+ * once in the key as `levelName`. The due's figure follows the tick, so the mark never crosses a figure.
+ */
+export function Bars(p: { title: string; aName: string; bName: string; unit: string; tightName: string; rows: BarRow[]; level?: number; levelName?: string }) {
+  const lv = p.level && p.level > 0 ? p.level : undefined;
+  const most = Math.max(1, ...p.rows.flatMap((r) => [r.a, r.b * (lv ?? 1)]));
   // Say it once (REP1): past three amber rows, the amber's name stands once in the key, as on paper (`tightInKey`).
   const keyed = p.rows.filter((r) => r.tight).length > 3;
   // The longest bar leaves room for its figure; a bar never shorter than a sliver, so a small amount still shows.
@@ -18,6 +24,7 @@ export function Bars(p: { title: string; aName: string; bName: string; unit: str
       <span class="sr-only">{p.title}, {p.unit}.</span>
       <span aria-hidden="true" class="inline-flex items-center gap-1.5"><span class="h-2 w-4 rounded-sm bg-ink" />{p.aName}</span>
       <span aria-hidden="true" class="inline-flex items-center gap-1.5"><span class="h-2 w-4 rounded-sm bg-ink-muted/45" />{p.bName}</span>
+      {lv && p.levelName && <span aria-hidden="true" data-testid="bars-level-key" class="inline-flex items-center gap-1.5"><span class="h-px w-3 bg-ink/60" /><span class="-ml-1.5 h-3 w-0.5 rounded-full bg-ink" />{p.levelName}</span>}
       {keyed && <span aria-hidden="true" class="inline-flex items-center gap-1.5 font-semibold text-warn"><span class="h-3 w-4 rounded-sm bg-warn-tint ring-1 ring-warn/40" />{p.tightName}</span>}
       <span aria-hidden="true" class="ml-auto">{p.unit}</span>
     </figcaption>
@@ -30,7 +37,10 @@ export function Bars(p: { title: string; aName: string; bName: string; unit: str
         <span aria-hidden="true" class="grid">
           <span class="flex h-4.25 items-center gap-1.5"><span class="h-2 rounded-sm bg-ink motion-safe:transition-[width] motion-safe:duration-300" style={width(r.a)} />
             <span class="text-sm leading-none font-semibold text-ink tabular-nums">{r.aText}</span></span>
-          <span class="flex h-4.25 items-center gap-1.5"><span class="h-2 rounded-sm bg-ink-muted/45 motion-safe:transition-[width] motion-safe:duration-300" style={width(r.b)} />
+          <span class="flex h-4.25 items-center gap-1.5">{lv
+            ? <span data-testid={`bar-${r.key}-need`} class="flex h-full items-center motion-safe:transition-[width] motion-safe:duration-300" style={width(r.b * lv)}>
+              <span class="h-2 shrink-0 rounded-sm bg-ink-muted/45" style={{ width: `${100 / lv}%` }} /><span class="h-px flex-1 bg-ink/60" /><span class="h-3 w-0.5 shrink-0 rounded-full bg-ink" /></span>
+            : <span class="h-2 rounded-sm bg-ink-muted/45 motion-safe:transition-[width] motion-safe:duration-300" style={width(r.b)} />}
             <span class="text-sm leading-none text-ink-muted tabular-nums">{r.bText}</span></span>
         </span>
       </li>])}

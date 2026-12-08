@@ -2,7 +2,7 @@
  * Every ratio, year by year (RATIOS), at a glance: a row a ratio under its group, its name, how it reads in a word (a chip
  * whose tone is the verdict's: never green under a miss), the usual level where lenders set one, and what it means in a
  * line; then one small bar a year on the ratio's own scale with its figure under it. A benchmark ratio's bars stand on the
- * level scale (level-scale.ts), the level a thin line across them; a year that misses it is told three ways, never by
+ * level scale (level-scale.ts), the level a firm line across them, a bar past the cap cut with a break (POL6); a year that misses it is told three ways, never by
  * colour alone: its bar and figure in the warning colour and an arrow beside the figure (↓ under a least, ↑ over a most).
  * A ratio with no level draws each year against its largest, from a middle line when a year is below nil. A dash says
  * why under the row. Every figure and verdict is the engine's (engine/ratio-set.ts), as the papers print them; nothing is
@@ -114,10 +114,13 @@ function Groups({ rows, fys, judged, testid }: { rows: RatioRow[]; fys: string[]
                 {w.years.map((y) => {
                   const bar = y.value === undefined ? undefined : b.at(y.value), muted = w.level !== undefined && !judged.includes(y.fy);
                   return <div key={y.fy} class="flex flex-col items-center">
-                    <span class="relative block h-9 w-full max-w-10">
-                      {bar && <span class={`absolute inset-x-1.5 rounded-t-[3px] ${y.below ? 'bg-bad' : muted || (y.value !== undefined && y.value < 0) ? 'bg-ink-muted/60' : 'bg-accent'}`}
-                        style={{ bottom: `${bar.bottom}%`, height: `${Math.max(bar.height, 3)}%` }} />}
-                      {b.line !== undefined && <span class={`absolute inset-x-0 h-0.5 rounded-full ${w.level !== undefined ? 'bg-ink' : 'bg-line'}`} style={{ bottom: `calc(${b.line}% - 1px)` }} />}
+                    {/* POL6 (UX-32 §5): a box tall enough that a ceiling ratio's low years read as bars, not slivers; a bar past the
+                        scale's cap is cut with a break, so 6.95 and 45.15 never stand alike unmarked; the level a firm line ringed in the
+                        sheet's colour, never a hairline. */}
+                    <span class="relative block h-12 w-full max-w-10">
+                      {bar && <span data-testid={y.value !== undefined && b.broken(y.value) ? `${testid}-${w.id}-${y.fy}-cut` : undefined} class={`absolute inset-x-1.5 overflow-hidden rounded-t-[3px] ${y.below ? 'bg-bad' : muted || (y.value !== undefined && y.value < 0) ? 'bg-ink-muted/60' : 'bg-accent'}`}
+                        style={{ bottom: `${bar.bottom}%`, height: `${Math.max(bar.height, 3)}%` }}>{y.value !== undefined && b.broken(y.value) && <span class="absolute inset-x-0 top-2 h-1 -skew-y-[20deg] bg-canvas" />}</span>}
+                      {b.line !== undefined && <span class={`absolute inset-x-0 rounded-full ${w.level !== undefined ? 'h-[3px] bg-ink shadow-[0_0_0_1.5px_var(--canvas)]' : 'h-0.5 bg-line'}`} style={{ bottom: `calc(${b.line}% - 1px)` }} />}
                     </span>
                     <span data-testid={`${testid}-${w.id}-${y.fy}`} class={`mt-1 text-xs whitespace-nowrap tabular-nums ${y.below ? 'font-semibold text-bad' : y.value === undefined || muted ? 'text-ink-muted' : 'text-ink'}`}>
                       {y.below && <span>{arrow}</span>}{y.value === undefined ? '–' : ratioFigure(w, y.value, true)}</span>
