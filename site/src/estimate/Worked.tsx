@@ -9,6 +9,7 @@
  * (engine/architect.ts, through plan-model.ts); never "architect" on a screen (rule 21).
  */
 import { useMemo, useRef, useState } from 'preact/hooks';
+import { useStepPop } from '../worked/Sheet';
 import { MAIN, QUIET, Reading } from '../worked/parts';
 import { chars } from '../worked/answer/Headline';
 import { Sheet } from '../worked/Sheet';
@@ -78,6 +79,8 @@ let budgetLoad: Promise<typeof import('./budget-view')> | undefined;
 export function EstimateWorked() {
   const [own, setOwn] = useState<PlanState>(EMPTY_PLAN);
   const [head, setHead] = useState<HeadId>('work');
+  // KIT1 (UX-20.7): from the plan drawn or the verdict, a head opens in the one sheet over it; the reader stays.
+  const pop = useStepPop(E.heads as Record<string, string>);
   const [past, setPast] = useState<PlanState[]>([]);
   const [cleared, setCleared] = useState<{ s: PlanState }>();
   const [budget, setBudget] = useState(false);
@@ -123,8 +126,8 @@ export function EstimateWorked() {
   const toPapers = () => { setHead(LAST); afterDraw(() => goTo('est-download')(new Event('click'))); };
   const toVerdict = () => afterDraw(() => land(root.current?.querySelector('[data-step="cost"]')));
   // An assumption with a box of its own (MODE2b): Professional on, The home opened, the box in view and in focus.
-  const toHomeBox = (to: string) => (e: Event) => { e.preventDefault(); setPro(true); setHead('home'); afterDraw(() => goTo(to)(new Event('click'))); };
-  const goAsk = (id: AskId) => { setHead(headOf(id)); afterDraw(() => goTo(BOX[id])(new Event('click'))); };
+  const toHomeBox = (to: string) => (e: Event) => { e.preventDefault(); setPro(true); if (head === 'rooms' || head === LAST) { pop.open('home', to); return; } setHead('home'); afterDraw(() => goTo(to)(new Event('click'))); };
+  const goAsk = (id: AskId) => { if (head === LAST) { pop.open(headOf(id), BOX[id]); return; } setHead(headOf(id)); afterDraw(() => goTo(BOX[id])(new Event('click'))); };
   // The view turned in place (UX-24.5): what is in sight stays where it is.
   const toWay = (on: boolean) => keepPlace(root.current, () => setPro(on));
 
@@ -159,8 +162,8 @@ export function EstimateWorked() {
     <Question id={id} s={s} update={record} toLevel={(l) => change(withLevel(s, l))} />
     {ex.on && <ExampleHint id={id} class="mt-1" />}
   </div>);
-  const section = (h: HeadId) => h === LAST ? verdictPage() : <section key={h} data-step={h} hidden={head !== h} aria-labelledby={`step-${h}-h`} class="@container max-w-3xl">
-    <h2 id={`step-${h}-h`} tabIndex={-1} class="text-lg font-semibold text-ink outline-none new:text-title new:font-medium">{E.heads[h]}</h2>
+  const section = (h: HeadId) => h === LAST ? verdictPage() : pop.place(h, <section key={h} data-step={h} hidden={head !== h && pop.at !== h} aria-labelledby={`step-${h}-h`} class="@container max-w-3xl">
+    <h2 id={`step-${h}-h`} tabIndex={-1} class={pop.at === h ? 'sr-only' : 'text-lg font-semibold text-ink outline-none new:text-title new:font-medium'}>{E.heads[h]}</h2>
     <MoreLine pre={`est-${h}`} more={moreOf(h)} pro={pro} onTurn={() => toWay(!pro)} />
     {boxes(h)}
     {h === 'home' && pro && <HomeBoxes s={s} v={v} update={record} why={why} />}
@@ -184,7 +187,7 @@ export function EstimateWorked() {
         <AssumedList rows={p.early.map((a, i) => ({ id: String(i), what: a.what, value: a.brief, reason: a.reason }))} row="est-early-" />
       </>}
     </div>)}
-  </section>;
+  </section>);
   const at = HEADS.indexOf(head), prev = HEADS[at - 1], ahead = HEADS[at + 1];
   // The verdict page (UX-30.1): the verdict first, the papers under it; no head before it shows either.
   const leftIn = (h: HeadId) => asksOf(s, h).filter((id) => !given(s, id)).length;
@@ -253,7 +256,7 @@ export function EstimateWorked() {
         <p data-testid="est-left" aria-live="polite" class="mt-6 text-sm font-medium text-ink">{missing.length ? questionsLeft(missing.length) : ALL_ANSWERED}</p>
         <Rail heads={HEADS.map((h) => ({ id: h, name: E.short[h], left: leftIn(h), done: h === 'rooms' || h === LAST ? !!v : !leftIn(h) }))}
           at={at} onGo={(i) => goHead(HEADS[i])} label={E.form.rail} tid={(id) => `est-head-${id}`} words={{ step: E.form.step, done: E.form.done, left: E.form.left }} fit="max-w-3xl" />
-        <div id="six-questions" class="mt-6">{HEADS.filter((h) => h !== LAST).map(section)}</div>
+        <div id="six-questions" class="mt-6">{HEADS.filter((h) => h !== LAST).map(section)}</div>{pop.sheet}
         {verdictPage()}
         <div class="mt-10 flex max-w-3xl items-center gap-2">
           {prev && <button type="button" data-testid="est-back" class={BUTTON} onClick={() => goHead(prev)}>{E.form.back}</button>}

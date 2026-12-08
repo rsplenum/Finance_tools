@@ -1413,6 +1413,8 @@ check('dscr-9', '/dscr/', async () => {
     // UX-8.5: the link opens the cases in groups, each a card; the first is the tool's long-standing case.
     await page.getByTestId('example-load').click();
     await page.getByTestId('example-list').waitFor();
+    // KIT1 (UX-20.8): the cases open in the one pop-up, in view, nothing behind them moving.
+    if (!(await page.locator('[data-testid="example-sheet"] [data-testid="example-list"]').count())) v(`${step}: the cases do not open in the pop-up`);
     if (await page.locator('[data-testid="example-list"] h3').count() < 2) v(`${step}: the cases are not in groups`);
     if (await page.getByTestId('example-band').count()) v(`${step}: the band showed before a case was picked`);
     await page.getByTestId('example-pick-asha').click();
@@ -2541,6 +2543,11 @@ check('report-2', '/project-report/', async () => {
   await expectText(page, v, 'rep-status-go', 'answer it', 'the status link before the check');
   await page.getByTestId('rep-status-go').click();
   if (await page.evaluate(() => document.activeElement?.id) !== 'fld-rep-name') v('"answer it" does not land on the business\'s name (the owner, 26-10-2026)');
+  // KIT1 (UX-20.7): from the check, "answer it" opens the words step in the one sheet over it; Done closes it, the check stays.
+  if (!(await page.locator('[data-testid="step-pop"] [data-pop="words"] #fld-rep-name').count())) v('KIT1: "answer it" on the check does not open the words step in the sheet over it');
+  await page.getByTestId('step-pop-done').click();
+  if (await page.getByTestId('step-pop').count()) v('KIT1: Done does not close the step\'s sheet');
+  if ((await page.locator('[data-builder]').getAttribute('data-at')) !== 'check') v('KIT1: closing the step\'s sheet leaves the check');
   // Before the check (OR8, the owner's O13): what was collected and the benchmarks, the owner's line; no table, no download.
   if (await page.getByTestId('rep-pl').count() || await page.getByTestId('rep-download-pdf').count()) v('the report shows its tables or downloads before its check (OR8)');
   await expectText(page, v, 'rep-doc-wait', 'The PDF, an Excel copy and a Word copy come here once you confirm your figures.', 'the download before the check');
@@ -3753,14 +3760,18 @@ check('cma-5', '/cma/', async () => {
   await layout(page, v, 'CMA2: the first limit, 390 px');
   // The books: the check offers them; once typed, the limit today is asked beside them.
   await page.getByTestId('cma-to-type').click();
-  if (await cmaOpen(page) !== 'books') v(`MODE4c: "type the books" from the check opens ${await cmaOpen(page)}, want books`);
+  // KIT1 (UX-20.7): the books open over the check in the one sheet, the check staying behind; Done goes back to it.
+  if (await page.locator('[data-testid="step-pop"] [data-pop="books"]').count() !== 1) v(`KIT1: "type the books" from the check does not open them in the sheet (open: ${await cmaOpen(page)})`);
   const M = { sales: 100, otherIncome: 1, materials: 60, otherDirect: 10, employees: 8, sga: 6, depreciation: 2, wcInterest: 2, tlInterest: 1, tax: 3,
     drawings: 3, capital: 20, reserves: 10, promoterLoans: 5, termLoans: 10, tlDue12: 2, bankWc: 20, creditors: 15, otherCl: 5, netBlock: 18,
     nonCurrent: 2, stock: 24, debtors: 20, cash: 17, otherCa: 4 };
   for (const [h, x] of Object.entries(M)) await leave(page, `#fld-cma-a3-${h}`, `${x} L`);
   await expectText(page, v, 'cma-books-balance', /^✓/, 'CMA2: case M\'s year balances');
-  await ceiling(page, v, CMA_SIMPLE, 'CMA2: the audited year typed', '[data-testid="report"]', CMA_SKIP);
-  await page.getByTestId('cma-next').click();
+  await ceiling(page, v, CMA_SIMPLE, 'CMA2: the audited year typed', '[data-testid="step-pop"]', CMA_SKIP);
+  await page.getByTestId('step-pop-done').click();
+  if (await page.getByTestId('step-pop').count()) v('KIT1: Done does not close the books\' sheet');
+  // Back on the check; the sales head, a step of the rail, moves to it as before.
+  await page.getByTestId('cma-head-sales').click();
   await leave(page, '#fld-cma-proj-sales', '121 L');
   await page.getByTestId('cma-next').click();
   if (!(await page.locator('#fld-cma-existing').isVisible())) v('NEW3: the limit today is not asked once the books are in');

@@ -11,8 +11,8 @@
  * env(keyboard-inset-height) and eased once; where it has not (iPhone), the visual viewport still gives the lift (--kb),
  * eased the same way.
  */
-import { useLayoutEffect, useRef } from 'preact/hooks';
-import type { ComponentChildren } from 'preact';
+import { useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { Component, h, render, type ComponentChildren, type VNode } from 'preact';
 
 /** The VirtualKeyboard API (Chromium on Android); absent elsewhere. */
 type Keyboard = { overlaysContent: boolean };
@@ -76,4 +76,53 @@ export function Sheet({ title, onClose, children, testid = 'sheet', fact }: { ti
     </div>
     <div class="px-5 pt-1 pb-5 sm:px-6 sm:pb-6">{children}</div>
   </dialog>;
+}
+
+/** Hands the tree's context on to what is drawn in the sheet (as preact/compat's portal does). */
+function Carry(this: { getChildContext?: () => unknown }, p: { context: unknown; children?: ComponentChildren }) {
+  this.getChildContext = () => p.context;
+  return p.children as VNode;
+}
+
+/**
+ * A section drawn into another element, its context carried. Not preact/compat's createPortal: importing compat turns every
+ * input's onChange into onInput on the whole page (React's way), so a box's figure was taken, and marked wrong, at each key
+ * instead of when left (KIT1: the DSCR's step order, dscr-21).
+ */
+class Into extends Component<{ to: HTMLElement; children: VNode }> {
+  was?: HTMLElement;
+  componentWillUnmount() { if (this.was) render(null, this.was); }
+  // Drawn while rendering, as compat's portal is, so the boxes stand before any layout effect looks for one.
+  render() {
+    if (this.was && this.was !== this.props.to) render(null, this.was);
+    this.was = this.props.to;
+    render(h(Carry, { context: this.context }, this.props.children), this.props.to);
+    return null;
+  }
+}
+
+/**
+ * A step opened from the answer (KIT1, Rahul's UX-20.7: "the edit should be presented in the popup or inline in the in-situ
+ * place itself … once user is transported to some other place, no idea how to get back"). The step's own section is drawn
+ * in the one sheet above, through a portal, so its boxes and their answers are the page's own and nothing is copied; the
+ * answer stays where it was underneath. `place` wraps each step's section; `sheet` is the sheet, drawn once by the tool.
+ */
+export function useStepPop(names: Record<string, string>, done = 'Done') {
+  const [at, setAt] = useState<{ id: string; box?: string }>(), [el, setEl] = useState<HTMLElement | null>(null);
+  const close = () => { setAt(undefined); setEl(null); };
+  const open = (id: string, box?: string) => setAt({ id, box });
+  // The box asked for takes the focus once the step is in the sheet.
+  useLayoutEffect(() => {
+    if (!el || !at) return;
+    const b = at.box ? el.querySelector<HTMLElement>(`#${CSS.escape(at.box)}`) : null;
+    const t = b?.matches('input, select, textarea, button') ? b : (b ?? el).querySelector<HTMLElement>('input, select, textarea');
+    t?.focus({ preventScroll: true });
+    (b ?? t)?.scrollIntoView({ block: 'center' });
+  }, [el, at]);
+  const place = (id: string, section: VNode): VNode => (at?.id === id && el ? h(Into, { to: el, children: section }) as VNode : section);
+  const sheet = at && <Sheet title={names[at.id] ?? ''} onClose={close} testid="step-pop">
+    <div ref={setEl} data-pop={at.id} />
+    <div class="mt-6"><button type="button" data-testid="step-pop-done" class="inline-flex min-h-11 items-center rounded-full bg-ink px-5 text-base font-semibold text-canvas hover:bg-ink/85" onClick={close}>{done}</button></div>
+  </Sheet>;
+  return { at: at?.id, open, close, place, sheet };
 }

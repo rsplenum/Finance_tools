@@ -237,6 +237,13 @@ export function DscrWorked() {
   // line is in the audited accounts' box; a firm's partners are in Professional's own boxes.
   const toBox = (to?: string) => {
     if (!to) { if (!pro) toWay(true); return; }
+    // KIT1 (UX-20.7): from the answer, the box opens in the one sheet over it, as Your case's rows do; the reader stays.
+    if (head === LAST) {
+      const fact = to.startsWith('fld-past-') ? 'books' : /^(?:fld-fd-|in-)(.+)$/.exec(to)?.[1];
+      const r = view.sections.flatMap((x) => x.rows).find((x) => (x.edit.kind === 'fact' && x.edit.id === fact)
+        || (x.edit.kind === 'assumption' && x.edit.where === to) || (x.edit.kind === 'slot' && to.startsWith(`fld-dscr-${x.edit.id}`)));
+      if (r) { openRow(r); return; }
+    }
     const find = () => {
       const el = document.getElementById(to) ?? document.getElementById(`in-${to}`);
       return el ?? (to.startsWith('fld-past-') ? document.getElementById('fld-fd-books') : null);

@@ -190,9 +190,11 @@ export interface WizardProps {
   above?: ComponentChildren; under?: ComponentChildren;
   /** The answer's own blocks, drawn on the last stop. */
   answer: ComponentChildren;
+  /** KIT1 (UX-20.7): a step opened from the answer, drawn in the one pop-up over it, so the reader never leaves the answer. */
+  pop?: { id: string }; onPop?: (id?: string) => void;
 }
 
-export function Wizard({ p, stops, cur, untouched, onGo, back, figure, kind, top, above, under, answer }: WizardProps) {
+export function Wizard({ p, stops, cur, untouched, onGo, back, figure, kind, top, above, under, answer, pop, onPop }: WizardProps) {
   const at = stops.indexOf(cur), next = stops[at + 1], prev = stops[at - 1], n = leftAt(cur), names = yearNames(p.input, p.today);
   const [list, setList] = useState(false), head = useRef<HTMLHeadingElement>(null), was = useRef(cur.id);
   // EL-28 point 1: Continue with a box still empty first says which, by name, each a tap to it; a second Continue carries on.
@@ -214,19 +216,19 @@ export function Wizard({ p, stops, cur, untouched, onGo, back, figure, kind, top
   }, [cur.id]);
   const go = (id: string, k?: string, keep = false) => { setList(false); onGo(id, k, keep); };
   const seen = (id: string, k?: string) => go(id, k, true);
-  const tiled: SheetProps = { ...p, tiles: true, said: cur.kind === 'boxes' && cur.qs[0] && cur.id !== 'newLoan' && cur.id !== 'ways' && cur.id !== 'lease' && cur.id !== 'price' && cur.id !== 'property' ? key(cur.qs[0]) : undefined };
-  const a = cur.who ? p.input.applicants[cur.who - 1] : undefined;
+  const tiledOf = (s: Stop): SheetProps => ({ ...p, tiles: true, said: s.kind === 'boxes' && s.qs[0] && s.id !== 'newLoan' && s.id !== 'ways' && s.id !== 'lease' && s.id !== 'price' && s.id !== 'property' ? key(s.qs[0]) : undefined });
   // The last asking stop with a box still open has nowhere to go: the engine asks nothing more until it is answered.
   const stuck = next?.kind === 'answer' && n > 0 && !figure;
   // The path is still being decided while the last asking stop holds an open box and no figure shows.
   const last = stops[stops.length - 2], more = !figure && !!last && leftAt(last) > 0;
 
-  const body = cur.kind === 'answer' ? answer
+  const bodyOf = (cur: Stop, inPop = false) => { const tiled = tiledOf(cur), a = cur.who ? p.input.applicants[cur.who - 1] : undefined;
+    return cur.kind === 'answer' ? answer
     : cur.kind === 'income' ? <ul><Income p={tiled} w={cur.who!} k={cur.line!} l={cur.income!} qs={cur.qs} names={names} bare line={p.e?.lines.find((x) => x.who === cur.who && x.line === cur.line)} /></ul>
     : cur.kind === 'tax' ? (cur.byYear ? <><Years p={tiled} names={names} qs={cur.qs} /><Boxes p={tiled} qs={cur.qs.filter((q) => !yearAt(q))} /></> : <Boxes p={tiled} qs={cur.qs} />)
     : cur.kind === 'applicant' ? <>
       <Boxes p={tiled} qs={cur.qs.filter((q) => q.id !== 'streams')} />
-      {cur.listed && <Pick p={p} s={cur} stops={stops} onGo={go} />}
+      {cur.listed && <Pick p={p} s={cur} stops={stops} onGo={inPop && onPop ? (id: string) => onPop(id) : go} />}
       {p.many > 1 && <p class="mt-4"><button type="button" data-testid="sheet-remove-applicant" class={QUIET_LINK}
         onClick={() => p.edit((I) => { I.applicants.splice(cur.who! - 1, 1); if (I.applicants.length < 2) { I.joint = false; if (!I.applicants.length) I.applicants.push({ incomes: [] }); } })}>Remove {a?.name?.trim() || `applicant ${cur.who}`}</button></p>}
     </>
@@ -234,7 +236,11 @@ export function Wizard({ p, stops, cur, untouched, onGo, back, figure, kind, top
       {cur.id === 'loan' ? <><Loans p={p} q={cur.qs[0]} />{cur.qs.length > 1 && <div class="mt-4"><Boxes p={tiled} qs={cur.qs.slice(1)} /></div>}</> : <Boxes p={tiled} qs={cur.qs} />}
       {cur.id === 'running' && p.input.anyRunning && <button type="button" data-testid="elig-add-loan" class={`mt-4 ${ADD}`} onClick={() => p.edit((I) => { (I.loans ??= []).push({}); })}><span aria-hidden="true">+</span> Add a running loan</button>}
       {cur.id === 'ways' && p.input.anyBullets && <button type="button" data-testid="elig-add-bullet" class={`mt-4 ${ADD}`} onClick={() => p.edit((I) => { (I.bullets ??= []).push({}); })}><span aria-hidden="true">+</span> Add a lump sum</button>}
-    </>;
+    </>; };
+  const body = bodyOf(cur);
+  // The step opened from the answer, while it is still asked; it closes by itself when an answer rules it out.
+  const ps = pop && cur.kind === 'answer' ? stops.find((z) => z.id === pop.id && z.kind !== 'answer') : undefined;
+  const popOpen = ps ? [...ps.qs, ...(ps.also ?? [])].filter((q) => !q.optional && !q.answered) : [];
 
   // Say it once (EL-29): at the answer its figure is the headline, so the rail and the phone's bar do not repeat it.
   const shown = cur.kind === 'answer' ? undefined : figure;
@@ -250,6 +256,16 @@ export function Wizard({ p, stops, cur, untouched, onGo, back, figure, kind, top
         : <div aria-hidden="true" class="mt-1.5 flex gap-1">{stops.map((s, i) => <span key={s.id} class={`h-1 flex-1 rounded-full ${i < at ? (leftAt(s) ? 'bg-warn' : 'bg-ink') : i === at ? 'bg-ink' : 'bg-ink/12'}`} />)}</div>}
     </div>}
     {list && <Dialog title="Your case so far" testid="walk-list" onClose={() => setList(false)}><Rail p={p} stops={stops} cur={cur} onGo={seen} figure={shown} more={more} roomy /></Dialog>}
+    {ps && onPop && <Dialog title={ps.title} testid="walk-pop" onClose={() => onPop()}>
+      <p class="text-pretty text-ink-muted">{ps.ask}</p>
+      <div data-stop={ps.id} class="mt-4">{bodyOf(ps, true)}</div>
+      {/* EL-28 point 1: Done, like Continue, first names a box left empty, each a tap to it; a second Done closes. */}
+      {popOpen.length > 0 && warned === `pop-${ps.id}` && <div data-testid="walk-left" role="alert" class="mt-6 rounded-control border border-warn/40 bg-warn-tint px-4 py-3">
+        <p class="text-sm font-semibold text-ink">{popOpen.length === 1 ? 'One box is still empty:' : `${popOpen.length} boxes are still empty:`}</p>
+        <ul class="mt-1.5 flex flex-wrap gap-2">{popOpen.map((q) => <li key={key(q)}><button type="button" data-testid="walk-left-box" class="inline-flex min-h-9 items-center rounded-full border border-edge bg-field px-3 text-sm text-ink hover:bg-ink/6" onClick={() => toBox(q)}>{p.def(q).short}</button></li>)}</ul>
+      </div>}
+      <p class="mt-6"><button type="button" data-testid="walk-pop-done" class={MAIN} onClick={() => { if (popOpen.length && warned !== `pop-${ps.id}`) setWarned(`pop-${ps.id}`); else { setWarned(undefined); onPop(); } }}>{popOpen.length && warned === `pop-${ps.id}` ? 'Done anyway' : 'Done'}</button></p>
+    </Dialog>}
 
     <div id="walk-top" class="min-w-0 scroll-mt-36 lg:scroll-mt-24">
       {top && <div data-mode-row class="mb-6 flex max-w-[40rem] flex-wrap items-center justify-between gap-3">{top}</div>}

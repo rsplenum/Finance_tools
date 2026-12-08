@@ -145,6 +145,8 @@ export function EligibilityTool() {
   const [rate, setRate] = useState<number>();
   // The step in hand; none kept means the first with a box left (the first of all on an empty page, the answer on a full case).
   const [stop, setStop] = useState<string>(), [ret, setRet] = useState<string>();
+  // KIT1: the step opened from the answer, drawn in the pop-up over it.
+  const [pop, setPop] = useState<{ id: string }>();
   const view = () => { setRate(undefined); setStop(undefined); setRet(undefined); };
   const x = useExample(own, setOwn, { make: (id) => caseOf(id || 'tiers'), snap: () => null, restore: view, enter: view });
   const s = x.s, set = x.set;
@@ -169,6 +171,7 @@ export function EligibilityTool() {
   const cur = stopAt(stops, stop, untouched && !x.on), back = ret ? stops.find((z) => z.id === ret) : undefined;
   /** A step opened: from the rail or the answer, the step left is kept to come back to; Continue, Back and Done drop it. */
   const goTo = (id: string, k?: string, keep = false) => {
+    setPop(undefined);
     const to = stops.findIndex((z) => z.id === id), from = stops.indexOf(cur);
     setRet(keep && to < from ? (ret ?? cur.id) : undefined);
     setStop(id);
@@ -182,7 +185,10 @@ export function EligibilityTool() {
   /** A change to the lists: an applicant, an income, a running loan or a lump sum added, removed or ticked. */
   const edit = (fn: (I: EligInput) => void) => { stay(); set((p) => { const I = structuredClone(p.I) as EligInput; fn(I); return { I, skipped: [] }; }); };
   /** A link in the answer opens its box on the sheet: in view, with the focus. */
-  const openRow = (k: string) => { const st = !pro && stops.find((z) => z.qs.some((q) => key(q) === k)); if (st) return goTo(st.id, k, true); afterDraw(() => { const c = document.querySelector<HTMLElement>(`[data-cell="${CSS.escape(k)}"]`); c?.scrollIntoView({ block: 'center' }); c?.querySelector<HTMLElement>('input, select, button')?.focus({ preventScroll: true }); }); };
+  /** KIT1 (UX-20.7): from the answer a step opens in the one pop-up over it, its box in focus; the reader never leaves the answer. */
+  // Not afterDraw: the pop's own open takes the focus to its close button first, which afterDraw would give way to.
+  const popTo = (id: string, k?: string) => { setPop({ id }); if (k) requestAnimationFrame(() => { const c = document.querySelector<HTMLElement>(`[data-testid="walk-pop"] [data-cell="${CSS.escape(k)}"]`); c?.scrollIntoView({ block: 'center' }); c?.querySelector<HTMLElement>('input, select, button')?.focus({ preventScroll: true }); }); };
+  const openRow = (k: string) => { const st = !pro && stops.find((z) => z.qs.some((q) => key(q) === k)); if (st) return cur.kind === 'answer' ? popTo(st.id, k) : goTo(st.id, k, true); afterDraw(() => { const c = document.querySelector<HTMLElement>(`[data-cell="${CSS.escape(k)}"]`); c?.scrollIntoView({ block: 'center' }); c?.querySelector<HTMLElement>('input, select, button')?.focus({ preventScroll: true }); }); };
   /** A way picked from the answer (ELIG8, EL-14 point 2): it becomes the answer in place; the focus stays on the list. */
   const pickWay = (r: { pick: number | WayId }) => edit((I) => { I.repay = r.pick; });
   const openQ = (id: string) => { const q = F.all.find((z) => z.id === id); if (q) openRow(key(q)); };
@@ -200,7 +206,7 @@ export function EligibilityTool() {
   // stands so far, marked, with the way to that box (CLAUDE.md 14, D-UX-358).
   const open = leftIn({ steps }), prov = !!e && (e.provisional || open > 0);
   const firstOpen = steps.flatMap((st) => st.questions.filter((q) => !q.answered && !q.optional).map((q) => ({ st, q })))[0];
-  const goOpen = () => { if (!firstOpen) return; const st = !pro && stops.find((z) => z.qs.includes(firstOpen.q)); if (st) return goTo(st.id, key(firstOpen.q), true); afterDraw(() => {
+  const goOpen = () => { if (!firstOpen) return; const st = !pro && stops.find((z) => z.qs.includes(firstOpen.q)); if (st) return cur.kind === 'answer' ? popTo(st.id, key(firstOpen.q)) : goTo(st.id, key(firstOpen.q), true); afterDraw(() => {
     const c = document.querySelector<HTMLElement>(`[data-cell="${CSS.escape(key(firstOpen.q))}"]`) ?? document.getElementById(secId(firstOpen.st));
     c?.scrollIntoView({ block: c.dataset.cell ? 'center' : 'start' });
     (c?.querySelector<HTMLElement>(c.dataset.cell ? 'input, select, button' : '[data-testid="sheet-add-income"], input, select') ?? c)?.focus({ preventScroll: true });
@@ -458,7 +464,7 @@ export function EligibilityTool() {
     {pro && <ModeRow>{mode}</ModeRow>}
     {/* Simple (ELIG18, D-UX-428): steps of one topic each, the case so far in view, the answer the last step. */}
     {!pro && <Wizard p={{ steps, input, e, many, today: input.today!, def, put, edit }} stops={stops} cur={cur} untouched={untouched && !x.on} back={back} figure={figure} kind={W.kind}
-      onGo={goTo}
+      onGo={goTo} pop={pop} onPop={(id) => (id ? popTo(id) : setPop(undefined))}
       top={<>{mode}{!x.on && <StartLine c={c} bare><ClientLink f={cf} /></StartLine>}</>}
       above={!x.on && <Resume held={held} />}
       under={!x.on && untouched && !held.on && cur === stops[0] && <ExampleLink lib={CASES} class="mt-8" onLoad={x.load} />}

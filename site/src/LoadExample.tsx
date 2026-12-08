@@ -11,6 +11,7 @@
 import { createContext, type ComponentChildren } from 'preact';
 import { useContext, useEffect, useRef, useState } from 'preact/hooks';
 import type { Block, Doc } from './doc/doc';
+import { Sheet } from './worked/Sheet';
 
 /** On every page of the PDF and the Word copy, and on every sheet of the Excel copy, while the example is loaded. */
 export const EXAMPLE_MARK = 'Worked example: fictional';
@@ -117,7 +118,7 @@ export function ExampleList({ lib, at, onPick, id }: { lib: ExampleLibrary; at?:
     const g = c.group ?? '', row = groups.find((x) => x[0] === g);
     if (row) row[1].push(c); else groups.push([g, [c]]);
   }
-  return <div id={id} data-testid="example-list" class="mt-3 grid gap-6">
+  return <div id={id} data-testid="example-list" class="grid gap-6">
     {groups.map(([g, cs]) => <section key={g} aria-label={g || 'Worked examples'}>
       {g && <h3 class="caps text-ink-muted">{g}</h3>}
       <ul class="mt-2 grid gap-2 sm:grid-cols-2" role="list">
@@ -136,7 +137,8 @@ export function ExampleList({ lib, at, onPick, id }: { lib: ExampleLibrary; at?:
 
 /**
  * Near the start of an empty tool: one quiet link. With one case it loads that case at once, named in the line under it;
- * with a library it opens the cases to pick from, in place, and closes again on a second tap.
+ * with a library it opens the cases to pick from in the one pop-up (KIT1, UX-20.8: the list opened below the screen and
+ * pushed the side panel down), in view on every screen, with nothing behind it moving.
  */
 export function ExampleLink({ c, lib, onLoad, class: cls = 'mt-8' }: { c?: ExampleCase; lib?: ExampleLibrary; onLoad: (id?: string) => void; class?: string }) {
   const [open, setOpen] = useState(false);
@@ -146,7 +148,8 @@ export function ExampleLink({ c, lib, onLoad, class: cls = 'mt-8' }: { c?: Examp
       aria-expanded={many ? open : undefined} aria-controls={many ? 'example-cases' : undefined}
       onClick={() => (many ? setOpen(!open) : onLoad(one?.id))}>Load a worked example</button>
     <p class="text-sm text-pretty text-ink-muted">{many ? `${lib!.length} fictional cases, each worked out in full: pick one to see what goes in and what comes out` : one?.line}</p>
-    {many && open && <ExampleList id="example-cases" lib={lib!} onPick={(id) => { setOpen(false); onLoad(id); }} />}
+    {many && open && <Sheet title="Worked examples" testid="example-sheet" onClose={() => setOpen(false)}>
+      <ExampleList id="example-cases" lib={lib!} onPick={(id) => { setOpen(false); onLoad(id); }} /></Sheet>}
   </div>;
 }
 
@@ -175,16 +178,17 @@ export function ExampleBand({ onClear, lib, onLoad }: { onClear: () => void; lib
     <Band testid="example-band" label="Worked example">
       <p tabIndex={-1} class="text-base font-semibold outline-none focus-visible:underline">Worked example: {c.name} (fictional)</p>
       <span class="flex flex-wrap items-center gap-x-4">
-        {many && <button type="button" data-testid="example-another" class={BAND_BUTTON.replace('-mr-3', '-ml-3')} aria-expanded={open} aria-controls="example-others"
+        {many && <button type="button" data-testid="example-another" class={BAND_BUTTON} aria-expanded={open} aria-controls="example-others"
           onClick={() => setOpen(!open)}>Load another</button>}
         <button type="button" data-testid="example-clear" class={BAND_BUTTON} onClick={onClear}>Clear and start my own</button>
       </span>
     </Band>
-    {many && open && <div class="-mt-2 mb-4 rounded-card border border-line bg-canvas p-4"><ExampleList id="example-others" lib={lib!} at={c.id} onPick={(id) => { setOpen(false); onLoad!(id); }} /></div>}
+    {many && open && <Sheet title="Worked examples" testid="example-sheet" onClose={() => setOpen(false)}>
+      <ExampleList id="example-others" lib={lib!} at={c.id} onPick={(id) => { setOpen(false); onLoad!(id); }} /></Sheet>}
   </div>;
 }
-/** A band's one button. */
-export const BAND_BUTTON = 'inline-flex min-h-11 items-center rounded-full px-3 -mr-3 text-base font-medium text-link underline underline-offset-4 hover:bg-ink/6';
+/** A band's one button: the soft pill every action wears (Rahul's repeat 4, KIT1), never an underlined link. */
+export const BAND_BUTTON = 'inline-flex min-h-11 items-center justify-center rounded-full bg-ink/6 px-4 text-sm font-medium text-ink hover:bg-ink/12';
 
 /** Under a filled figure while the example is loaded: where it comes from and how to type it. Nothing otherwise. */
 export function ExampleHint({ id, class: cls = 'mt-0.5' }: { id: string; class?: string }) {

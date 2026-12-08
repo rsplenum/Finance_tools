@@ -4,6 +4,7 @@
  * costs; working capital. Then the report as the engine works it out, provisional while anything is missing, table by
  * table; what it assumes until changed; and the three downloads. Figures: engine/report.ts only, via model.ts.
  */
+import { useStepPop } from '../worked/Sheet';
 import { PartnersBoxes } from '../Partners';
 import { Fragment, type ComponentChildren } from 'preact';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
@@ -372,6 +373,7 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
   // The panel beside pins only while it holds one screen (UX-32 B1).
   const [, panePinned] = useFitsScreen(true, pane);
   const [step, setStep] = useState<StepId>('business');
+  const pop = useStepPop(Object.fromEntries(STEPS.map(([id, name]) => [id, name])));
   // The worked example opens on the check, its answer and its paper at once; Clear puts the step and the rest back.
   view0.current = () => ({ step, used, fixNote, checked, seen });
   enter0.current = () => { flip('check', false); setUsed([]); setFixNote(undefined); setChecked(undefined); setSeen(false); };
@@ -384,7 +386,8 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
     setStep(id);
     if (keep && !ex.on) saveStep(id);
   };
-  into.current = (el) => { const at = el.closest<HTMLElement>('[data-step]'); if (at?.hidden) flip(at.dataset.step as StepId); };
+  // KIT1 (UX-20.7): from the check, a box in another step opens that step in the one sheet over it; the reader stays.
+  into.current = (el) => { const at = el.closest<HTMLElement>('[data-step]'); if (!at?.hidden) return; if (step === 'check') pop.open(at.dataset.step!, el.id || undefined); else flip(at.dataset.step as StepId); };
   // The progress line, Back and Next: the step's heading takes the focus, and the page comes back up to the line.
   const go = (id: StepId) => {
     flip(id);
@@ -462,11 +465,11 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
     reach(id, (el) => { into.current(el); afterDraw(() => { el.scrollIntoView({ block: "center" }); focusBox(el, { preventScroll: true }); }); }); };
   const stepOf = (id: StepId, body: ComponentChildren) => {
     const i = STEPS.findIndex(([x]) => x === id);
-    return <section data-step={id} hidden={step !== id} aria-labelledby={`step-${id}-h`} class="@container">
-      <h2 id={`step-${id}-h`} tabIndex={-1} class="text-lg font-semibold text-ink outline-none new:text-title new:font-medium">{STEPS[i][1]}</h2>
+    return pop.place(id, <section data-step={id} hidden={step !== id && pop.at !== id} aria-labelledby={`step-${id}-h`} class="@container">
+      <h2 id={`step-${id}-h`} tabIndex={-1} class={pop.at === id ? 'sr-only' : 'text-lg font-semibold text-ink outline-none new:text-title new:font-medium'}>{STEPS[i][1]}</h2>
       {id !== 'check' && more(id)}
       {body}
-    </section>;
+    </section>);
   };
   // Where the reader stands, for the flow's rules (`worked/Flow.tsx`, FLOW2).
   const flow: Flow = { tool: 'report', at: step === 'check' ? 'answer' : 'form', way: pro ? 'pro' : 'simple', left: total };
@@ -477,7 +480,7 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
   const extras = extrasOf(s), turnWay = () => toWay(pro ? 'simple' : 'expert');
   const more = (id: ExtraHead) => <MoreLine pre={`rep-${id}`} more={moreOf(extras, id)} pro={pro} onTurn={turnWay} />;
 
-  return <>{children}<ExampleScope c={caseIn(LIB, ex.id)} on={ex.on}>
+  return <>{children}<ExampleScope c={caseIn(LIB, ex.id)} on={ex.on}>{pop.sheet}
   <div ref={root} data-builder data-at={step} class="builder" onClickCapture={linked}>
     <div class="builder-ask">
       {/* The two ways in, at the top of every step as in the other tools (UX-2.1), never after the questions. */}
