@@ -1978,11 +1978,6 @@
           "where": "DSCR: the page model"
         },
         {
-          "file": "site/src/doc/doc.ts",
-          "kind": "shared",
-          "where": "every paper: the count"
-        },
-        {
           "file": "site/src/report/paper.ts",
           "kind": "copy",
           "where": "project report paper from the tree: Provisional, N still needed"

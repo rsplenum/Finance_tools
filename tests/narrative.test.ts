@@ -164,7 +164,7 @@ describe('the words in the document, blanks open', () => {
     expect(wordsNeeds(words)).toEqual(['The report’s words: fill in the 4 blanks in [brackets], then tick that they are true']);
     const s = { ...R, words: { ...words, confirmed: true } };
     expect(wordsSections(s.words)).toEqual([]);
-    expect(docStatus(s, p)).toBe('1 question left, for the document');
+    expect(docStatus(s, p)).toBe('1 detail for the cover page');
   });
   it('every blank filled and ticked: in section 2, the user’s words in place of the blanks', () => {
     const fill = (t: string, by: string[]) => by.reduce((x, f) => fillBlank(x, 0, f), t);
@@ -192,7 +192,7 @@ describe('the words in the document', () => {
     expect(d.parts.map((x) => x.name).slice(0, 4)).toEqual(['Cover', 'In brief', '1 Who will run the business', '2 What it will make, and why he']);
     expect(docText({ ...d, parts: [ch2(d)] })).not.toMatch(/The market/);
     expect(wordsNeeds(words)).toEqual(['The report’s words: read them, then tick that they are true']);
-    expect(docStatus(s, p)).toBe('1 question left, for the document');
+    expect(docStatus(s, p)).toBe('1 detail for the cover page');
     expect(fileName(s, p, 'pdf')).toBe('Project report - Asha Packaging (provisional).pdf');
   });
   it('ticked: in section 2, each under its numbered heading, with no figure but the user’s own', () => {

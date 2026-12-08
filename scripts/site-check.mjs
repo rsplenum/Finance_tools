@@ -2680,7 +2680,7 @@ if (touched('/project-report/')) {
     ['field=Product or service 2 > What it is', 'Roasted peanuts'], ['#fld-product-1-units', '1,500'], ['#fld-product-1-price', '200'], ['field=When will you start selling?', '2027-01'], ['field=Materials and other variable costs (% of sales)', '70'], ['field=Fixed costs a month', '1 L'], ['field=Fixed costs: growth a year (%)', '5'],
     ['field=Working-capital limit you will ask for', '3 L'], ['field=Its interest rate (% a year)', '11']])
     await leave(page, id, value);
-  await expectText(page, v, 'rep-status', /^\d+ questions? left, for the document$/, 'the PMEGP report');
+  await expectText(page, v, 'rep-status', /^\d+ details? for the cover page$/, 'the PMEGP report');
   const tiles = await page.locator('#report dl > div').allTextContents();
   if (!tiles.some((t) => t.startsWith('PMEGP margin money') && t.includes('₹7,80,856'))) v(`the PMEGP report's tiles read ${JSON.stringify(tiles).slice(0, 200)}`);
   await confirmReport(page, v, 'the PMEGP report');
@@ -2817,7 +2817,7 @@ if (touched('/project-report/')) {
   await expectFigures(page, v, 'rep-mudra-collateral', '… 20,00,000 …', 'Mudra without collateral');
   await expectFigures(page, v, 'rep-needs', '… 15,00,000 …', 'Tarun Plus unticked');
   await page.check('field=The borrower has taken and repaid a Tarun loan…');
-  await expectText(page, v, 'rep-status', /^\d+ questions? left, for the document$/, 'the Mudra report');
+  await expectText(page, v, 'rep-status', /^\d+ details? for the cover page$/, 'the Mudra report');
   await confirmReport(page, v, 'the Mudra report');
   await page.getByTestId('rep-pl').evaluate((t) => t.closest('details').open = true);
   const fee = (name) => page.getByTestId('rep-pl').locator('tr', { has: page.locator('th', { hasText: `Less: guarantee fee (${name})` }) }).first().locator('td').first();

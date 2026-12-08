@@ -1,4 +1,3 @@
-import { questionsLeft } from '../verdict';
 import type { Firm } from './firm';
 /**
  * A document to download, as plain blocks: built once from the page's words and the engine's figures, then written as a
@@ -234,5 +233,6 @@ export function docText(d: Doc): string {
 }
 
 /** Beside the download buttons when the figures are complete and only the document's own facts are missing: not
- * "Provisional", which says the figures may change (CMA review finding 14, UX5); "1 question left, for the document" (OR3). */
-export const forDocument = (n: number) => `${questionsLeft(n)}, for the document`;
+ * "Provisional", which says the figures may change (CMA review finding 14, UX5); called what it is, never a
+ * question the count over the steps also counts (UX-32 §4, POL4): "2 details for the cover page". */
+export const forDocument = (n: number) => `${n} detail${n === 1 ? '' : 's'} for the cover page`;

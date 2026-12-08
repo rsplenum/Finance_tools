@@ -112,7 +112,9 @@ export function Facts(p: { title: string; rows: { id: string; label: string; val
   </div>;
 }
 
-/** The lender's tests as rows: what is tested, what lenders look for, yours, and Yes or No in words, never colour alone. */
+/** The lender's tests as rows: what is tested, what lenders look for, yours, and No in words where a test fails, never colour
+ * alone. A met test says its Yes to a screen reader only: "Yes" on every row said what the verdict above says once
+ * (UX-32 §4, POL4), so only a miss is marked. */
 export function Tests(p: {
   caption: string; head: { what: string; bench: string; yours: string; passes: string }; yes: string; no: string;
   rows: { id: string; label: string; bench?: string; yours: string; ok?: boolean }[]; tid?: (id: string) => string | undefined;
@@ -127,7 +129,7 @@ export function Tests(p: {
       <th scope="row">{keepYears(r.label)}</th>
       {judged && <td class="ans-fig">{r.bench}</td>}
       <td data-testid={p.tid?.(r.id)} class={`ans-fig ${r.ok === false ? 'text-bad' : ''}`}>{r.yours}</td>
-      {judged && <td class={`ans-yn ${r.ok === false ? 'text-bad' : ''}`}>{r.ok ? p.yes : p.no}</td>}
+      {judged && <td class={`ans-yn ${r.ok === false ? 'text-bad' : ''}`}>{r.ok ? <span class="sr-only">{p.yes}</span> : p.no}</td>}
     </tr>)}</tbody>
   </table>;
 }

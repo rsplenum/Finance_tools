@@ -318,7 +318,7 @@ describe('the PDF, read back by pdf.js', () => {
     expect(lines).toContain('Lowest year: 1.16 in 2027-28');
     // The page still asks for a target (for its verdict); the document is complete without one.
     expect(preview(CASE_A).needs).toEqual(['A target DSCR for the average, the lowest year, or both']);
-    expect(docStatus(CASE_A, preview(CASE_A))).toBe('2 questions left, for the document');
+    expect(docStatus(CASE_A, preview(CASE_A))).toBe('2 details for the cover page');
     expect(docStatus({ ...CASE_A, doc: FACTS }, preview({ ...CASE_A, doc: FACTS }))).toBe('All questions answered');
     expect(fileName({ ...CASE_A, doc: FACTS }, preview({ ...CASE_A, doc: FACTS }), 'docx')).toBe('DSCR statement - Asha Traders.docx');
     const pages = await pdfPages(pdfOf(doc, MADE));
@@ -644,7 +644,7 @@ describe('the address and the purpose in the header (D2); no GSTIN (D-DOC-34)', 
     const { lines, p, doc, text } = build(PAN);
     expect(lines.join('\n')).not.toMatch(/Address:/);
     expect(text).toContain('The address, without the ID number');
-    expect(docStatus(PAN, p)).toBe('1 question left, for the document');
+    expect(docStatus(PAN, p)).toBe('1 detail for the cover page');
     const pdf = (await pdfPages(pdfOf(doc, MADE))).join('\n');
     const book = (await workbook(xlsxOf(doc, MADE)) as Sheet[]).flatMap((x) => x.data.flat()).join('\n');
     const word = (await docxLines(docxOf(doc, MADE))).lines.join('\n');

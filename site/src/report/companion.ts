@@ -42,8 +42,8 @@ export interface Reading { line?: string; figures: { label: string; value: strin
 export function readingOf(p: ReportPreview, cv: CarryView | undefined): Reading {
   if (p.blocked) return { figures: [], wait: 'No figures while the two computations disagree.' };
   if (!p.view) {
-    const n = p.needs.length;
-    return { figures: [], wait: n ? `The figures show once ${n === 1 ? 'one more answer is' : `${n} more answers are`} in.` : 'The figures show as you answer.' };
+    // No count here: the rail over the steps holds the one count of what is left (UX-32 §4, POL4).
+    return { figures: [], wait: p.needs.length ? 'The figures show once the questions are answered.' : 'The figures show as you answer.' };
   }
   const pick = (id: string, label: string) => {
     const c = p.checks?.find((x) => x.id === id);
@@ -58,20 +58,23 @@ const many = (n: number, one: string, more: string) => (n === 1 ? `1 ${one}` : `
 
 /**
  * The outline (REPORT-GRADE §6): each section of the paper, sent to the step that fills it. `left` is what each step
- * still needs (the page's own count on the progress line); `ok` is the figures checked and confirmed.
+ * still needs (the page's own count on the progress line); `ok` is the figures checked and confirmed. A section still
+ * open names the step that fills it, never a count: the rail holds the one count (UX-32 §4, POL4); the sections the
+ * figures make wait on them together, said once over the list (`waits`), so their rows stay blank.
  */
 export function outlineOf(s: ReportState, p: ReportPreview, left: Record<StepKey, number>, ok: boolean, step: StepKey): OutlineItem[] {
   const figures = !!p.view && !p.blocked, w = s.words, before = left.cost + left.loan + left.sales;
   const own = docNeeds(s.doc, w).length - wordsNeeds(w).length;
-  const figured = (n: number) => (p.blocked ? 'Waits on the figures to agree' : !figures ? `Waits on ${many(n || 1, 'answer', 'answers')}` : ok ? 'Ready' : 'Check the figures');
+  const figured = (_n: number) => (p.blocked ? 'Waits on the figures to agree' : !figures ? '' : ok ? 'Ready' : 'Check the figures');
+  const inStep = (step: string, n: number) => (n ? `In ${step}` : 'Ready');
   const items: Omit<OutlineItem, 'state' | 'here'>[] = [
-    { part: PARTS.cover, title: 'Cover', step: 'business', text: own ? many(own, 'fact to add', 'facts to add') : 'Ready' },
+    { part: PARTS.cover, title: 'Cover', step: 'business', text: inStep('Business', own) },
     { part: PARTS.glance, title: 'At a glance', step: 'check', text: figured(before) },
     // The chapters of words, read and confirmed (WRITE1), then the optional words, once the figures make the chapters.
     { part: PARTS.business, title: 'The business', step: 'words', text: !figures ? figured(before) : readNeeds(s, p).length ? many(readNeeds(s, p).length, 'chapter to confirm', 'chapters to confirm')
       : wordsNeeds(w).length ? 'Words to finish' : 'Ready' },
-    { part: PARTS.cost, title: 'Cost and finance', step: 'cost', text: left.cost + left.loan ? many(left.cost + left.loan, 'answer to give', 'answers to give') : 'Ready' },
-    { part: PARTS.basis, title: 'Basis of the figures', step: 'sales', text: left.sales ? many(left.sales, 'answer to give', 'answers to give') : 'Ready' },
+    { part: PARTS.cost, title: 'Cost and finance', step: 'cost', text: left.cost ? inStep('Cost', 1) : inStep('Loan', left.loan) },
+    { part: PARTS.basis, title: 'Basis of the figures', step: 'sales', text: inStep('Sales', left.sales) },
     { part: PARTS.statements, title: 'Statements', step: 'check', text: figured(before) },
     { part: PARTS.ratios, title: 'DSCR and ratios', step: 'check', text: figured(before) },
     { part: PARTS.repayment, title: 'Repayment', step: 'loan', text: figured(before) },

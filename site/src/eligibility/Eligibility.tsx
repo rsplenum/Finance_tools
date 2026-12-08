@@ -31,7 +31,7 @@ import { AmountBars } from '../worked/Example';
 import { D, applicantsOf, boxText, dateWords, flowOf, key, readAnswer, pctWords, removable, removeBullet, removeLine, removeLoan, shown, stepName, type Def } from './ask';
 import { eligibilityDoc } from './document';
 import { Streams, type StreamsValue } from './Streams';
-import { WantedTiersCards, WayList, WayMap, WayPicture, emiWords, mapLine, rowName } from './Ways';
+import { WantedTiersCards, WayList, WayPicture, emiWords, mapLine, rowName } from './Ways';
 import { MISSING, NO_INCOME_LINE, NOTHING_LINE, PER, booksYear, commuteNote, itrNote, profitNote, rentNote, W, WAY_HOW, WAY_NAME, lineWhy, loanName, noRoomLine, noTenureLine, pct, span, whose, working, endsLine, bulletNotes, repayPlan } from './words';
 
 type In = Omit<EligInput, 'today'> & { today?: string };
@@ -208,9 +208,12 @@ export function EligibilityTool() {
       return addLink('elig-add-bullet', 'Add another lump sum', () => { set((p) => { const I = structuredClone(p.I) as EligInput; (I.bullets ??= []).push({}); return { ...p, I }; }); setTake(true); });
     return undefined;
   };
+  const walk0 = F.all.some((q) => !q.answered && !s.skipped.includes(key(q))) && !!F.cur;
+  const leftOut = walk0 ? [] : F.all.filter((q) => !q.answered && s.skipped.includes(key(q)));
   // The answers so far, a group a step: a money figure's period said once in the group's head where most share it.
   const groups: AnswerGroup[] = steps.flatMap((st) => {
-    const qs = st.questions.filter((q) => q.answered || s.skipped.includes(key(q)));
+    // A question left out is not an answer: it stays out of the list, one link under it bringing the first back (UX-32 §4, POL4).
+    const qs = st.questions.filter((q) => q.answered || ((walk0 || editing === key(q)) && s.skipped.includes(key(q))));
     if (!qs.length) return [];
     const ds = qs.map((q) => [q, def(q)] as const);
     const pers = ds.filter(([q, d]) => q.answered && d.type === 'money' && d.per).map(([, d]) => d.per!);
@@ -352,11 +355,9 @@ export function EligibilityTool() {
           <span class="block font-medium text-ink">{WAY_NAME[id]}</span>
           <span class="mt-1 block text-sm text-ink-muted text-pretty">{WAY_HOW[id]}.</span>
           <span class="mt-1 block text-sm font-medium text-link underline underline-offset-4">{need ? NEED[need] : ''}</span></button></li>; })}</ul>}
-        {rows.length > 2 && <>
-          <h4 class="mt-7 font-medium text-ink">What each gives, against what it costs</h4>
-          <WayMap rows={rows} />
-          <p data-testid="elig-map-line" class="mt-2 text-sm text-ink text-pretty">{mapLine(rows)}</p>
-        </>}
+        {/* The loan against its interest was drawn three ways, bars, cards and a scatter (UX-32 §4, POL4): the list above
+            draws each way; its one line of what to weigh stays, the scatter goes. */}
+        {rows.length > 2 && <p data-testid="elig-map-line" class="mt-3 text-sm text-ink text-pretty">{mapLine(rows)}</p>}
       </section>}
 
       {r0 !== undefined && r !== undefined && <section data-testid="elig-rate-card" class="mt-9 rounded-card border border-edge bg-field p-4 sm:p-5" aria-labelledby="elig-rate-h">
@@ -373,10 +374,13 @@ export function EligibilityTool() {
           {!at ? <p class="text-ink-muted">No loan at this rate.</p>
             : !atOk ? <p data-testid="elig-rate-withheld" class="text-bad">Withheld: the two computations disagree at this rate.</p>
             : <>
+              {/* At the rate given the figure is the answer's, said once above (UX-32 §4, POL4): the card names it and
+                  shows a figure of its own once the rate moves. */}
+              {r === r0 ? <p data-testid="elig-rate-given" class="text-ink text-pretty">At {r.toFixed(2)}%, the answer above. Move the rate to see the loan change.</p> : <>
               <p class="text-sm text-ink-muted">The largest {loan} at {r.toFixed(2)}%</p>
               <p class="mt-1 flex flex-wrap items-baseline gap-x-3"><span data-testid="elig-rate-largest" class="text-[2rem] leading-none font-semibold tabular-nums text-ink">{rs(at.largest)}</span>
-                <span data-testid="elig-rate-change" class="font-medium tabular-nums text-ink-muted">{r === r0 ? 'at the rate given' : sign(at.change, rs)}</span></p>
-              {at.limit === 'property' && <p class="mt-1 text-sm text-ink-muted">The property’s limit holds it.</p>}
+                <span data-testid="elig-rate-change" class="font-medium tabular-nums text-ink-muted">{sign(at.change, rs)}</span></p>
+              {at.limit === 'property' && <p class="mt-1 text-sm text-ink-muted">The property’s limit holds it.</p>}</>}
               <dl class="mt-4 grid grid-cols-2 gap-x-4 text-sm">
                 <div><dt class="text-ink-muted">EMI</dt><dd data-testid="elig-rate-emi" class="font-medium tabular-nums text-ink">{at.at.ways[at.way] ? emiWords(at.at.ways[at.way]!) : rs(at.first)}</dd></div>
                 <div><dt class="text-ink-muted">Interest in all</dt><dd data-testid="elig-rate-interest" class="font-medium tabular-nums text-ink">{inScale(at.interest, scaleOf(main.largest))}{r !== r0 && <span class="block font-normal text-ink-muted">{sign(at.interestChange, (n) => inScale(n, scaleOf(n)))}</span>}</dd></div>
@@ -459,6 +463,8 @@ export function EligibilityTool() {
           {feet.length > 0 && <div class="mt-2 flex flex-wrap gap-x-5 lg:hidden">{feet}</div>}
           <div class="hidden lg:block"><AnswersRail pre="elig" class="text-base" groups={groups} onRow={openRow} open={editing} cue="Tap an answer to change it; the answer beside follows."
             openNode={wide && F.editing && card(F.editing, true)} /></div>
+          {leftOut.length > 0 && !editing && <button type="button" data-testid="elig-left-out" onClick={() => openRow(key(leftOut[0]))}
+            class="mt-2 min-h-11 text-sm text-link underline underline-offset-4 lg:mt-3">{leftOut.length === 1 ? `Left out: ${def(leftOut[0]).short.toLowerCase()}. Add it` : `${leftOut.length} left out. Add one`}</button>}
           {!wide && <AnswersSheet pre="elig" open={!!F.editing} onClose={() => { const k = editing; setEditing(undefined); setTake(false); if (k) afterDraw(() => focusRow(k)); }}>
             {F.editing && <div class="mt-3">{card(F.editing, true)}</div>}
           </AnswersSheet>}

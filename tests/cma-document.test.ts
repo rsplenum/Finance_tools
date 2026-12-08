@@ -22,7 +22,7 @@ describe('CMA document, case K', () => {
   it('beside the download: complete with the name; without it, the figures complete and the name still needed (review finding 14)', () => {
     expect(docStatus(s, preview(s))).toBe('All questions answered');
     const t = { ...s, doc: { ...s.doc, name: '' } };
-    expect(docStatus(t, preview(t))).toBe('1 question left, for the document');
+    expect(docStatus(t, preview(t))).toBe('1 detail for the cover page');
   });
   it('has the four parts, and no Check sheet', () => expect(d.parts.map((p) => p.name)).toEqual(['Summary', 'Forms II and III', 'Forms IV to VI', 'Ratios']));
   it('says its accounting framework under the ratios, from the DSCR paper\'s words, and carries no DSCR (DSCR8e point 16; MV4)', async () => {

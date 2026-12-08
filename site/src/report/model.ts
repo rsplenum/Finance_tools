@@ -1604,7 +1604,7 @@ export function carryView(s: ReportState): CarryView | undefined {
     // RC-3: the largest loan repaid may still leave other benchmark ratios short; the smaller loan that meets every one, at
     // the repayment as typed, is said under the headline (engine/fix.ts, the same figure as Make it work's "Borrow less").
     const fx = c.carries > 0 && c.also.some((k) => !k.meets && k.id !== 'securityCover') ? fixOf(x, lv)?.fixes.find((k) => k.instalments.needed === k.instalments.now) : undefined;
-    const passes = fx && fx.loan.needed < Math.min(c.carries, c.asked) ? `Every benchmark ratio is met at a loan of ${rs(fx.loan.needed)}, as in Make it work’s Borrow less.` : undefined;
+    const passes = fx && fx.loan.needed < Math.min(c.carries, c.asked) ? `Repaying is not all a lender weighs: every benchmark ratio is met at a smaller loan, ${rs(fx.loan.needed)}, as in Make it work’s Borrow less.` : undefined;
     return { line, bar, how, ...(passes ? { passes } : {}), gap: c.gap > 0, share: top > 0 ? (100 * c.carries) / top : 0, asked: top > 0 ? (100 * c.asked) / top : 0, closers,
       ...(after ? { after } : {}),
       ...(c.keepReady !== undefined ? { keepReady: `Cash runs short before the sales come in, whatever the loan: keep ₹${upRupees(c.keepReady)} more of your own ready.` } : {}),

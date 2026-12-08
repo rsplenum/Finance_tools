@@ -32,7 +32,7 @@ describe('projections document, case P', () => {
   it('beside the download: complete with the name; without it, the name still needed', () => {
     expect(docStatus(P, p)).toBe('All questions answered');
     const t = { ...P, doc: { ...P.doc, name: '' } };
-    expect(docStatus(t, preview(t))).toBe('1 question left, for the document');
+    expect(docStatus(t, preview(t))).toBe('1 detail for the cover page');
     expect(fileName(t, preview(t), 'pdf')).toBe('Projections (provisional).pdf');
     expect(fileName(P, p, 'pdf')).toBe('Projections - Sample Metals.pdf');
   });

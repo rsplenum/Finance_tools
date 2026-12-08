@@ -101,7 +101,9 @@ function Groups({ rows, fys, judged, testid }: { rows: RatioRow[]; fys: string[]
               <div class="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1 sm:block">
                 <span class="text-ink">{w.label}{w.unit !== 'times' && <span class="text-ink-muted">, {UNIT[w.unit]}</span>}</span>
                 <span class="flex items-baseline gap-2 sm:mt-0.5">
-                  <span data-testid={`${testid}-${w.id}-verdict`} class={`rounded-full px-2 py-0.5 text-xs font-semibold ${TONE[w.verdict]}`}>{said}</span>
+                  {/* "Meets" on every row said what the count over the rows says once (UX-32 §4, POL4: 17 times on the
+                      projections): a met row carries no chip; a miss and a trend keep theirs. */}
+                  {w.verdict !== 'meets' && <span data-testid={`${testid}-${w.id}-verdict`} class={`rounded-full px-2 py-0.5 text-xs font-semibold ${TONE[w.verdict]}`}>{said}</span>}
                   {lv && <span class="text-xs text-ink-muted tabular-nums">{lv}</span>}
                 </span>
               </div>

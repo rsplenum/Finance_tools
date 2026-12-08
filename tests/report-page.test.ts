@@ -172,7 +172,7 @@ describe('the project report to download', () => {
   });
   it('provisional while the business\'s address is missing, and said on the cover and every page after', async () => {
     const s = { ...R, doc: { ...R.doc, address: '' } }, d = reportDoc(s, preview(s), TODAY)!;
-    expect(docStatus(s, preview(s))).toBe('1 question left, for the document');
+    expect(docStatus(s, preview(s))).toBe('1 detail for the cover page');
     const pages = await pdfPages(pdfOf(d, MADE));
     expect(pages[0]).toContain('Provisional: 1 still needed');
     for (const page of pages.slice(1)) expect(page.split('\n')[0]).toBe('Asha Packaging · Project report Provisional');
