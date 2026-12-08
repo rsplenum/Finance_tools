@@ -34,7 +34,7 @@ import { REPORT_EXAMPLES } from './examples';
 /** The cases to load (UX-8.5): Meera Foods first, then a project in each sector (examples.ts). */
 const LIB = libraryOf(REPORT_EXAMPLES);
 import { SHARED } from '../words';
-import { Headline, WordTick } from '../worked/answer/Headline';
+import { Fig, Headline, WordTick, head as wordHead, rest as wordRest } from '../worked/answer/Headline';
 import { AmountBars } from '../worked/Example';
 import { RatioYears } from '../worked/RatioYears';
 import { SideBySide, Y, YearByYear, type YearItem } from '../worked/YearByYear';
@@ -974,9 +974,10 @@ function Answer({ s, p, cv, update, used, counts, undo, keep, answer, toBox, ok,
             miss: it leads to the reasons, then Make it work. The word alone is the verdict the answer bar looks for: the
             whole headline, sentence and all, kept it "in view" too long and faded the bar's own verdict out under a reader. */}
         {verdict && <Headline q={W.asked} level={3} testid={`${p.misses ? 'rep-misses' : 'rep-verdict'}-work`} state={verdict.work.startsWith('Does not') ? 'short' : 'carries'}
-          attrs={{ 'data-answer': true }}>
-          <b data-verdict-head class={verdict.work.startsWith('Does not') ? 'text-bad' : undefined}>{verdict.work === 'Works' && <WordTick />}{verdict.work}</b>
-          {cv && <><span class="sr-only">. </span><span data-testid="rep-carry-line">{cv.line}</span></>}
+          answered attrs={{ 'data-answer': true }}>
+          <b data-verdict-head class={verdict.work.startsWith('Does not') ? 'text-bad' : undefined}>{verdict.work === 'Works' && <WordTick />}{wordHead(verdict.work)}</b>
+          {wordRest(verdict.work) && <span class="ans-rest"><span class="sr-only">:</span>{wordRest(verdict.work)}</span>}
+          {cv && <><span class="sr-only">. </span><span data-testid="rep-carry-line"><Fig text={cv.line} /></span></>}
         </Headline>}
         {verdict && figures && p.checks && verdict.work.startsWith('Does not') && <a href="#benchmarks" data-testid="rep-to-ratios" class="mt-1 inline-block py-0.5 text-sm text-link underline underline-offset-4">Scroll to find out<span aria-hidden="true"> ↓</span></a>}
         {cv && <Carries c={cv} ready={false} said={!!verdict} add={() => update((x) => ({ ...x, loan: { ...x.loan, holidayInterest: 'added' } }))} />}
@@ -1053,7 +1054,7 @@ function Work({ s, p, w, waiting, repay, useWay, useRepay, useFix, toField }: {
   const list = (cs: WorkCard[], testid: string, children?: ComponentChildren) => <WayList ways={ways(cs)} tid={WORK_TID} use={W.use} testid={testid} class="mt-2"
     onUse={(w) => useWay(w.c)} onLeast={(w) => w.c.least && useWay({ ...w.c, change: w.c.least.change })}>{children}</WayList>;
   return <section id="make-it-work" data-testid="rep-work" tabIndex={-1} aria-labelledby="make-it-work-h" class="mt-8">
-    <h3 id="make-it-work-h" class="text-title text-ink">{W.work}</h3>
+    <h3 id="make-it-work-h" class="text-sub text-ink">{W.work}</h3>
     {waiting ? <p data-testid="rep-work-wait" role="status" class={`mt-2 ${HINT}`}>{W.workWait}</p> : <>
       {!w && <p data-testid="rep-work-wait" class={`mt-2 ${HINT}`}>{W.workNone}</p>}
       {single > 0 && <p data-testid="rep-work-lead" class="mt-1 text-sm text-ink">{p.misses ? (p.short ? W.workLeadBoth : W.workLead) : W.workLeadCash}</p>}
@@ -1109,7 +1110,7 @@ function Tune({ s, p, base, ways, update, use, toBenchmarks }: {
   const mark = (c: CheckRow) => (c.verdict === 'meets' ? ['✓', 'Meets', 'text-good'] : c.verdict === 'misses' ? ['✗', 'Misses', 'text-bad'] : ['–', 'Not read yet', MUTED]);
   const inUse = ways?.rows.find((r) => r.now);
   return <section id="fine-tune" data-testid="rep-tune" aria-labelledby="rep-tune-h" class="mt-8">
-    <h3 id="rep-tune-h" class="text-title text-ink">{p.misses ? `Or ${W.tune.toLowerCase()}` : W.tune}</h3>
+    <h3 id="rep-tune-h" class="text-sub text-ink">{p.misses ? `Or ${W.tune.toLowerCase()}` : W.tune}</h3>
     {/* Always there (Rahul, 15-11-2026): a report that works, by itself or by a way used, is still the borrower's to tune. */}
     <ul class="tune-list mt-3">
     <li><details data-testid="rep-sliders" class="tune-item" open={open} onToggle={(e) => setOpenOn((e.currentTarget as HTMLDetailsElement).open ? base : undefined)}>

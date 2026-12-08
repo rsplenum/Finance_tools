@@ -96,8 +96,8 @@ export function ProjectionsPage() {
   return <div ref={root} data-mode={pro ? 'pro' : 'simple'} class="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] lg:gap-x-12">
     <div>
       <ModeRow><ModeSwitch ways={WAYS} at={pro ? 'pro' : 'simple'} onPick={(m) => toWay(m === 'pro')} /></ModeRow>
-      <h1 class="text-title text-ink text-balance">{P.title}</h1>
-      <p class="mt-2 max-w-prose text-lg text-ink-muted text-pretty">{P.lead}</p>
+      <h1 class="text-page text-ink text-balance">{P.title}</h1>
+      <p data-tool-intro class="mt-2 max-w-prose text-lg text-ink-muted text-pretty">{P.lead}</p>
       <Resume held={held} lines={kept && [kept.doc?.name, kept.estSales.trim() ? `${P.estSales(projYears(kept.startYear).est)}: ₹${kept.estSales}` : undefined]} />
       <ClientBand f={cf} />
       <StartLine c={c}><ClientLink f={cf} />{fromCma && <button type="button" data-testid="proj-from-cma" class={LINK_BUTTON} onClick={bring}>{P.fromCma}</button>}</StartLine>
@@ -252,7 +252,7 @@ function Result({ s, p, update }: { s: ProjState; p: ProjPreview; update: Update
     <h2 id="result-h" tabIndex={-1} class="sr-only">{P.result}</h2>
     <div class="paper shadow-paper rounded-card p-4 sm:p-6">
       {ready && v && <Verdict q={P.asked} id={v.misses || v.gap.length ? 'proj-misses' : 'proj-verdict'} work={workWords(v.misses, v.checks.filter((k) => k.verdict === 'wait').length, v.cashRunsOut)}
-        rule={answerRule(!p.needs.length)} text={v.verdict} />}
+        rule={answerRule(!p.needs.length)} text={v.verdict} second />}
       {!ready && <Counter id="proj-status" result={p.blocked ? 'blocked' : p.needs.length ? 'provisional' : 'ready'} text={statusText(p)} rule answer
         go={p.needs.length ? { ...needGo(p.needs[0], s), what: p.needs[0] } : undefined}>
         {p.needs.length > 0 && <ul data-testid="proj-needs" aria-label="Still needed" class="mt-2 flex flex-wrap gap-2">
@@ -261,7 +261,7 @@ function Result({ s, p, update }: { s: ProjState; p: ProjPreview; update: Update
       {p.blocked && <p class="mt-2 text-sm text-bad">{p.blocked}</p>}
       {ready && v ? <div class="mt-4">
         <p class="text-sm text-ink-muted">{P.limitLabel(v.limit.fy)}</p>
-        <p data-testid="proj-limit" class="figure text-hero text-ink">{v.limit.text}</p>
+        <p data-testid="proj-limit" class="figure text-figure text-ink">{v.limit.text}</p>
         {v.aboveNeed && <p data-testid="proj-above" class={HINT}>{P.above(v.aboveNeed)}</p>}
         {v.limits.length > 1 && <div class="mt-4"><AmountBars unit="" rows={v.limits.map((l) => ({ ...l, testid: `proj-bar-${l.key}` }))} /></div>}
         {/* The words every row shares said once, in a header the rows line up under (FLOW1, as the DSCR's schedule); a

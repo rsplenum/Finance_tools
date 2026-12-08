@@ -87,7 +87,7 @@ function Viable({ s, misses, update, use }: { s: CmaState; misses: boolean; upda
       <p class={`mt-2 ${HINT}`}>{v.foot}</p>
     </div>}
     {v && plan && b && <div data-testid="cma-plan" tabIndex={-1} class="mt-6 border-t-2 border-ink pt-4">
-      <h3 class="text-title text-ink">The plan: the levers together</h3>
+      <h3 class="text-sub text-ink">The plan: the levers together</h3>
       <p class={HINT}>The engine’s plan, your changes first and the lender’s last. The sliders change none of the figures above until you use the plan.</p>
       <TextField id="fld-cma-promotersMost" class="mt-3" label="The most the promoters can bring as capital, if known" hint="Without it, no more of their money is assumed."
         unit="₹" inputMode="decimal" value={s.promotersMost} tidy={tidyAmount} invalid={bad}

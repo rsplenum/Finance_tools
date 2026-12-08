@@ -2486,6 +2486,12 @@
           "file": "site/src/clients/ForClient.tsx",
           "kind": "shared",
           "where": "the client band: what came over"
+        },
+        {
+          "file": "site/src/worked/answer/Headline.tsx",
+          "kind": "shared",
+          "where": "every tool's answer sentence with its figure marked (Fig, POL2): the words around the figure, through keepYears",
+          "at": "Fig"
         }
       ]
     },

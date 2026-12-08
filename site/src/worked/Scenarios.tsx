@@ -117,7 +117,7 @@ export function Scenarios({ list, view, onChange, head = 'h2', quiet }: {
     </article>;
   };
   return <section data-testid="scenarios" aria-labelledby="scenarios-title" class={big ? 'mt-14 sm:mt-20' : 'mt-8'}>
-    <H id="scenarios-title" data-settle data-whole class={big ? 'text-section text-ink' : 'text-base font-semibold text-ink'}>{SC.title}</H>
+    <H id="scenarios-title" data-settle data-whole class={big ? 'text-title text-ink' : 'text-base font-semibold text-ink'}>{SC.title}</H>
     <p class="mt-2 max-w-2xl text-base text-ink-muted">{SC.lead}</p>
     {v.rows.length > 0 && <Cases testid="scenario-ladder" large={big} level={v.level} lines={lines} keyText={v.levelText ? SC.key(v.levelText) : undefined} />}
     {v.rows.length > 0 && <div ref={deck} data-testid="scenario-deck" data-at={centred} {...swipe}

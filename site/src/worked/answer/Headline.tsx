@@ -8,6 +8,7 @@
  * It decides nothing: the words and figures are the tool's, handed in; the heading keeps the tool's own test ids.
  */
 import type { ComponentChildren } from 'preact';
+import { keepYears } from '../../fields';
 
 export type HeadState = 'carries' | 'short' | 'cannot' | 'wait';
 
@@ -18,6 +19,26 @@ export const WordTick = () => <svg aria-hidden="true" viewBox="0 0 20 16" class=
 /** On a large word that is a figure: its length, so a long one (₹1,40,52,000) steps down to stay inside its column. */
 export const chars = (word: string) => ({ '--chars': word.length });
 
+/** The first rupee figure in an answer's sentence: what the engine said, as it said it ("₹13.97 lakh", "₹1,04,00,000"). */
+const FIGURE = /₹\s?[\d,]+(?:\.\d+)?(?:\s(?:lakh|crore|Cr|L)\b)?/;
+
+/**
+ * The answer's figure, marked in its own sentence (POL2, UX-32 §1): the sentence reads the same, word for word, to a
+ * screen reader and a test; on screen the figure stands on its own line at the ladder's top (`b[data-fig]`, global.css),
+ * a comma after it riding with it. Marks only: nothing is worked out here. A sentence with no rupee figure is left as is.
+ */
+export function Fig({ text, testid }: { text: string; testid?: string }) {
+  const m = FIGURE.exec(text);
+  if (!m) return <>{keepYears(text)}</>;
+  const after = text.slice(m.index + m[0].length), punct = /^[,;.]/.exec(after)?.[0] ?? '';
+  return <>{keepYears(text.slice(0, m.index))}<b data-fig data-testid={testid} style={chars(m[0])}>{m[0]}{punct && <span class="ans-punct">{punct}</span>}</b>{keepYears(after.slice(punct.length))}</>;
+}
+
+/** A verdict's head and what it counts ("Does not work yet" | " 2 ratios short"): the head large, the count at the
+ * sentence's size after a colon only a screen reader hears, so a long verdict never fills the screen (POL2). */
+export const head = (work: string) => { const i = work.indexOf(': '); return i < 0 ? work : work.slice(0, i); };
+export const rest = (work: string) => { const i = work.indexOf(': '); return i < 0 ? '' : work.slice(i + 1); };
+
 export function Headline(p: {
   /** The question the answer answers, in the user's words. */
   q: ComponentChildren;
@@ -27,9 +48,13 @@ export function Headline(p: {
   state?: HeadState; level?: 2 | 3; id?: string; testid?: string; class?: string;
   /** The heading's own attributes the tool's checks read (data-answer, data-verdict-head). */
   attrs?: Record<string, string | boolean | undefined>;
+  /** The page's answer is in (POL2): the tool's intro folds away (`data-answered`, global.css). Never for a waiting answer. */
+  answered?: boolean;
+  /** A verdict under the page's own answer (`Verdict`): its word stays at the section's size, under the page title. */
+  second?: boolean;
 }) {
   const H = p.level === 3 ? 'h3' : 'h2';
-  return <div data-ask="first" data-state={p.state} class={`ans ans-fit ${p.class ?? ''}`}>
+  return <div data-ask="first" data-state={p.state} data-answered={p.answered ? '' : undefined} class={`ans ans-fit ${p.second ? 'ans-second ' : ''}${p.class ?? ''}`}>
     <H id={p.id} data-testid={p.testid} class="ans-qa" {...p.attrs}>
       <span class="ans-q">{p.q}</span>{' '}
       <span class="ans-a">{p.children}</span>

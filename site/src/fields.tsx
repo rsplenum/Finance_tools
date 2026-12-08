@@ -6,7 +6,7 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { overdueNote, todayIso } from '../../engine/review';
 import { inAppBrowser, intentUrl } from './in-app';
-import { Headline, WordTick } from './worked/answer/Headline';
+import { Headline, WordTick, head, rest } from './worked/answer/Headline';
 
 // The shared parts' classes, in the tokens of docs/DESIGN.md. A field is 44 px tall and its edge 3:1 (WCAG 1.4.11); the
 // focus ring comes from global.css.
@@ -245,11 +245,13 @@ export function Claim({ text }: { text: string }) {
 
 /** The verdict as the paper's heading (OR3, the owner's O8 and O15): its plain head, "Works" or "Does not work yet: 1 ratio
  * short", and under it the detail in the model's words, which keeps the tool's own test id. A tick only beside "Works". */
-export function Verdict(p: { id: string; work: string; text: string; rule: string; q: string }) {
+export function Verdict(p: { id: string; work: string; text: string; rule: string; q: string;
+  /** The answer's figure stands elsewhere on the card (the limit, the reading above): the word drops to the section size (POL2). */
+  second?: boolean }) {
   const ok = p.work === 'Works', bad = p.work.startsWith('Does not');
   // In the DSCR's headline type (UX-19.4): the question muted, the verdict the large word, the detail the sentence.
-  return <div class={p.rule}><Headline q={p.q} level={3} testid={`${p.id}-work`} state={bad ? 'short' : 'carries'} attrs={{ 'data-answer': true }}>
-    <b class={bad ? 'text-bad' : undefined}>{ok && <WordTick />}{p.work}</b><span class="sr-only">. </span>
+  return <div class={p.rule}><Headline q={p.q} level={3} testid={`${p.id}-work`} state={bad ? 'short' : 'carries'} answered second={p.second} attrs={{ 'data-answer': true }}>
+    <b class={bad ? 'text-bad' : undefined}>{ok && <WordTick />}{head(p.work)}</b>{rest(p.work) && <span class="ans-rest"><span class="sr-only">:</span>{rest(p.work)}</span>}<span class="sr-only">. </span>
     <span data-testid={p.id} class="inline-block first-letter:uppercase">{p.text}</span></Headline></div>;
 }
 
@@ -614,13 +616,13 @@ export function Section(p: { id: string; title: string; children: ComponentChild
   /** A part under a head of the page (the CMA's forms under its books and sales, MODE4c): a sub-heading below the head's size, no ledger rule. */
   sub?: boolean }) {
   if (p.sub) return <section id={p.id} aria-labelledby={`${p.id}-h`} class="mt-10">
-    <h3 id={`${p.id}-h`} class="text-lg font-semibold text-ink new:font-medium">{p.title}</h3>
+    <h3 id={`${p.id}-h`} class="text-lg font-semibold text-ink new:text-sub new:font-medium">{p.title}</h3>
     {p.children}
   </section>;
-  // In the new look a section parts on the ledger rule and its heading takes the section size (F2).
+  // In the new look a section parts on the ledger rule; its heading takes the sub size, under the answer and the page title (F2, POL2).
   return <section id={p.id} aria-labelledby={`${p.id}-h`} class="mt-10 border-t border-line pt-6 new:mt-14 new:border-0 new:pt-0">
     <div data-ledger aria-hidden="true" class="hidden new:block new:mb-8" />
-    <h2 id={`${p.id}-h`} class="text-lg font-semibold text-ink new:text-section new:font-medium">{p.title}</h2>
+    <h2 id={`${p.id}-h`} class="text-lg font-semibold text-ink new:text-sub new:font-medium">{p.title}</h2>
     {p.children}
   </section>;
 }

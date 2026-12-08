@@ -255,8 +255,8 @@ export function RepaySchedule() {
 
   return <div ref={root} data-mode={pro ? 'pro' : 'simple'}>
     <ModeRow><ModeSwitch ways={WAYS} at={pro ? 'pro' : 'simple'} onPick={(m) => toWay(m === 'pro')} /></ModeRow>
-    <h1 class="text-3xl font-semibold text-ink sm:text-4xl">Repayment schedule</h1>
-    <p class="mt-2 max-w-prose text-ink-muted">Every instalment of your loan, however it is repaid: what goes to interest, what repays the loan, and what is still owed.</p>
+    <h1 class="text-page text-ink">Repayment schedule</h1>
+    <p data-tool-intro class="mt-2 max-w-prose text-ink-muted">Every instalment of your loan, however it is repaid: what goes to interest, what repays the loan, and what is still owed.</p>
     <Resume held={held} lines={kept && resumeLines(kept)} done={kept && !('needs' in answerOf(kept))} />
     <StartLine c={c} />
     <div class="mt-6 grid gap-x-12 lg:grid-cols-[minmax(0,32rem)_minmax(0,1fr)]">
@@ -332,7 +332,7 @@ export function RepaySchedule() {
         {'needs' in a ? <Needs needs={a.needs} plan={a.plan} /> : a.blocked.length ? (
           <p data-testid="schedule-blocked" class="rounded-card bg-surface p-4 text-ink">The schedule is withheld: worked a second way, it did not agree ({a.blocked[0]}). Please tell us the figures you typed.</p>
         ) : <>
-          <Asked id="schedule-hero" testid="schedule-hero" first q={a.hero.label} word={a.hero.figure} a={a.hero.per} />
+          <Asked id="schedule-hero" testid="schedule-hero" first fig="word" q={a.hero.label} word={a.hero.figure} a={a.hero.per} />
           <Against a={a} />
           {a.notes.map((t) => <p key={t} class="mt-3 text-base text-ink">{t}</p>)}
           <TierAnswer a={a} />

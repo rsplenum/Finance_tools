@@ -11,6 +11,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import type { YearRow } from '../YearChart';
 import { keepYears, yearsIn } from '../../fields';
 import { land } from '../../land';
+import { Fig as Figure, chars } from './Headline';
 
 type State = 'carries' | 'short' | 'cannot' | 'wait';
 
@@ -19,13 +20,16 @@ export function Asked(p: {
   id: string; q: string; word?: string; a?: ComponentChildren; first?: boolean; state?: State; testid?: string;
   /** Under the heading, for a screen reader alone: the answer as one plain sentence, said again when it changes. */
   spoken?: string; pencil?: boolean; children?: ComponentChildren; class?: string;
+  /** The answer's figure on the ladder's top rung (POL2): 'word' when the word is the figure (the schedule's EMI), 'sentence'
+   * to mark the first rupee figure in the sentence (`Fig`); the words stay as handed in. */
+  fig?: 'word' | 'sentence';
 }) {
   const bad = p.state === 'short' || p.state === 'cannot';
   return <section data-testid={p.testid ?? p.id} data-ask={p.first ? 'first' : ''} data-state={p.state} aria-labelledby={`${p.id}-h`} tabIndex={-1} class={`ans ${p.class ?? ''}`}
-    {...(p.first ? { 'data-answer': true, 'data-pencil': p.pencil ? '' : undefined } : {})}>
+    {...(p.first ? { 'data-answer': true, 'data-pencil': p.pencil ? '' : undefined, 'data-answered': p.state === 'wait' ? undefined : '' } : {})}>
     <h2 id={`${p.id}-h`} class="ans-qa">
       <span class="ans-q">{p.q}</span>{' '}
-      <span class="ans-a">{p.word && <b class={bad ? 'text-bad' : undefined}>{p.word}</b>}{p.word && p.a ? ' ' : ''}{p.a && yearsIn(p.a)}</span>
+      <span class="ans-a">{p.word && (p.fig === 'word' ? <b data-fig style={chars(p.word)}>{p.word}</b> : <b class={bad ? 'text-bad' : undefined}>{p.word}</b>)}{p.word && p.a ? ' ' : ''}{p.a && (p.fig === 'sentence' && typeof p.a === 'string' ? <Figure text={p.a} /> : yearsIn(p.a))}</span>
     </h2>
     {p.spoken !== undefined && <p data-testid={`${p.testid ?? p.id}-text`} role="status" class="sr-only">{p.spoken}</p>}
     {p.children}

@@ -107,6 +107,19 @@
   --text-title--line-height: 1.1;
   --text-lead: clamp(0.9375rem, 0.85rem + 0.4vw, 1.09375rem);
   --text-lead--line-height: 1.45;
+  /* One ladder on every tool (POL2, UX-32 §1 and §3): the answer's figure the loudest thing, then the page title, then a
+   * section (`--text-title`: a step, a block of the answer), then a sub-heading (`Section` in fields.tsx). The answer's
+   * sentence reads at `say`, body size a step up, so its figure stands out of it. */
+  --text-figure: clamp(3rem, 1.6rem + 5vw, 5.25rem);
+  --text-figure--line-height: 0.95;
+  --text-figure--letter-spacing: -0.02em;
+  --text-page: clamp(1.75rem, 1.2rem + 1.8vw, 2.625rem);
+  --text-page--line-height: 1.06;
+  --text-page--letter-spacing: -0.015em;
+  --text-sub: clamp(1.125rem, 1.05rem + 0.3vw, 1.25rem);
+  --text-sub--line-height: 1.3;
+  --text-say: clamp(1.125rem, 1rem + 0.5vw, 1.375rem);
+  --text-say--line-height: 1.35;
   /* Notes and hints at 14 px read at line height 1.5, not Tailwind's 1.43 (RC1, WCAG 1.4.8). */
   --text-sm--line-height: 1.5;
   /* Sized for Arthaganit, 10 letters about 4.3 em wide (NAME3b): the word fits the column from 320 px to 1440 px. */
@@ -1018,26 +1031,34 @@ body:has([data-across]) [data-sky] { display: none; }
  * red with one job (short of the benchmark), figures in the figure face. Nothing here is a card. */
 .ans { margin-top: 2.75rem; padding-top: 1.25rem; border-top: 1px solid var(--ink); outline: none; }
 .ans[data-ask='first'] { margin-top: 0; padding-top: 0; border-top: 0; }
-.ans-qa { font-family: var(--font-heading); font-weight: 500; letter-spacing: -0.012em; text-wrap: balance; font-size: clamp(1.3rem, 0.9vw + 1.1rem, 1.7rem); line-height: 1.2; color: var(--ink); }
+.ans-qa { font-family: var(--font-heading); font-weight: 500; letter-spacing: -0.012em; text-wrap: balance; font-size: var(--text-title); line-height: 1.2; color: var(--ink); }
 .ans-q { color: var(--ink-muted); }
 .ans-a b { font-weight: 500; font-stretch: 122%; }
-.ans[data-ask='first'] .ans-qa { font-size: clamp(1.85rem, 3.1vw + 1.1rem, 3.35rem); line-height: 1.1; }
-.ans[data-ask='first'] .ans-q { display: block; font-size: 0.62em; line-height: 1.25; margin-bottom: 0.5em; letter-spacing: 0; }
-.ans[data-ask='first'] .ans-a b { display: block; font-size: 1.7em; line-height: 0.95; margin-bottom: 0.14em; letter-spacing: -0.02em; }
-.ans[data-ask='first'][data-state='short'] .ans-a b, .ans[data-ask='first'][data-state='wait'] .ans-a b { font-size: 1.32em; }
-.ans[data-ask='first'][data-state='wait'] .ans-a { font-size: 0.62em; line-height: 1.3; }
-.ans[data-ask='first'][data-state='wait'] .ans-a b { font-size: 2.1em; }
-/* Every other tool's answer in this same type (UX-19.4, worked/answer/Headline.tsx). Sized to its own column, not the
- * window: 8.2% of the column is the DSCR's size on a phone and in its 1440 px column alike, so a side panel holds it
- * whole and a wide column is filled, never a phone's line hugging the left (Rahul, 06-12-2026). */
+/* The page's answer, on the ladder (POL2, UX-32 §1 and §3): the figure is the loudest thing on the page; the question and
+ * the sentence around the figure read at `say`, a step above body, so "₹13.97 lakh" never weighs what "the" weighs.
+ * Sized to its own column as well as the window (UX-19.4), so a side panel holds it whole on one line. */
+.ans[data-ask='first'] { container-type: inline-size; }
+.ans[data-ask='first'] .ans-qa { font-size: var(--text-say); line-height: var(--text-say--line-height); letter-spacing: 0; text-wrap: pretty; }
+.ans[data-ask='first'] .ans-q { display: block; margin-bottom: 0.35em; }
+/* No figure in it: the word is the answer ("No.", "Works", "Not yet."), at the figure's size; a verdict short of the
+ * benchmark, or still waiting, a step smaller, since it runs longer. */
+.ans[data-ask='first'] .ans-a b { display: block; font-size: min(var(--text-figure), 15cqi); line-height: var(--text-figure--line-height); margin-bottom: 0.2em; letter-spacing: -0.02em; text-wrap: balance; }
+.ans[data-ask='first']:is([data-state='short'], [data-state='cannot'], [data-state='wait']) .ans-a b { font-size: min(calc(var(--text-figure) * 0.72), 11cqi); line-height: 1; }
+/* With a figure (`Fig` in Headline.tsx): the figure is the large part, on its own line in the sentence; the word ("Yes.",
+ * "Not as asked.", "Works") a step down at the section's size. A second verdict under the page's answer (`Verdict`,
+ * fields.tsx) is never louder than the page title: its word at the section's size too. */
+.ans[data-ask='first']:has(b[data-fig]) .ans-a b:not([data-fig]), .ans.ans-second[data-ask='first'] .ans-a b:not([data-fig]) { font-size: var(--text-title); line-height: 1.15; margin-bottom: 0.3em; }
+.ans[data-ask='first'] .ans-a b[data-fig] { margin: 0.1em 0 0.12em; font-stretch: 100%; font-variant-numeric: tabular-nums lining-nums; white-space: nowrap;
+  font-size: min(var(--text-figure), 100cqi / (var(--chars, 6) * 0.6)); }
+/* A comma or stop that follows the figure rides on its line at the sentence's size, never starting the next line. */
+.ans-punct { font-size: var(--text-say); letter-spacing: 0; }
+.ans-rest { display: block; margin: -0.1em 0 0.3em; font-weight: 500; }
+.ans-rest::first-letter { text-transform: uppercase; }
 .ans-fit { container-type: inline-size; }
-.ans.ans-fit[data-ask='first'] .ans-qa { font-size: clamp(1.5rem, 8.2cqi, 3.35rem); }
-/* Short of it, the sentence names every miss and can run to a paragraph: set as the DSCR sets a provisional answer, the
- * sentence at the question's size, the word as large as the DSCR's own "short" word. */
-.ans.ans-fit[data-ask='first'][data-state='short'] .ans-a { font-size: 0.62em; line-height: 1.3; }
-.ans.ans-fit[data-ask='first'][data-state='short'] .ans-a b { font-size: 2.1em; line-height: 1; margin-bottom: 0.2em; }
-/* A figure as the word (`chars` in Headline.tsx) stays on one line inside its column, however many digits. */
-.ans.ans-fit[data-ask='first'] .ans-a b[style*='--chars'] { font-size: min(1.7em, 100cqi / (var(--chars, 1) * 0.66)); white-space: nowrap; }
+/* The intro folds once the first answer is in (POL2, UX-32 §2): the lead, the line on what is kept and the drawing said
+ * what the tool does before a figure was typed; with an answer on the page they only push the work down a phone. Clear
+ * all brings them back. `data-answered` is set by the answer parts alone, never for a waiting answer. */
+body:has([data-answered]) [data-tool-intro] { display: none; }
 
 .ans-years-box { container-type: inline-size; margin-top: 1.4rem; }
 .ans-years { --gap: clamp(4px, 1.6cqw, 18px); display: grid; grid-template-columns: repeat(var(--per), minmax(0, 1fr)); column-gap: var(--gap); row-gap: 1.25rem; list-style: none; margin: 0; padding: 0; }
@@ -1310,7 +1331,7 @@ body:has([data-across]) [data-sky] { display: none; }
 .ans-weigh-key .ans-sw-mark { height: 0.9rem; width: 0; border: 0; border-left: 3px solid var(--yours-edge); margin: 0 0.45rem; }
 .ans-tile { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1rem; align-items: center; margin: 1.5rem 0 0; padding: 1rem 1.15rem; border-radius: 12px;
   background: var(--surface); color: var(--ink); font-size: 0.9375rem; line-height: 1.4; }
-.ans-tile b { font-family: var(--font-heading); font-weight: 600; font-size: 2.5rem; line-height: 1; letter-spacing: -0.02em; }
+.ans-tile b { font-family: var(--font-heading); font-weight: 600; font-size: var(--text-title); line-height: 1; letter-spacing: -0.02em; }
 
 /* Every year as a cell: the lowest ringed in marigold, the one weighed filled with ink, part and past years quieter. */
 .ans-strip { --gap: 4px; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: var(--gap); list-style: none; margin: 0.9rem 0 0; padding: 0; }
