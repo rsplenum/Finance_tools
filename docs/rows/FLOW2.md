@@ -1,4 +1,70 @@
-# FLOW2: one flow in every tool, and a robot that walks it
+# FLOW2 (open, 08-12-2026): the DSCR in four stages, the rail on the left, Your case before the answer
+
+Rahul, ledger UX-31 and UX-33; D-UX-424, D-UX-426. Size L, effort high, Opus. Skills: show-dont-tell, smooth-flow,
+loan-cash-model, lender-documents. The DSCR first; FLOW3 carries it to the other tools once Rahul says it is better.
+
+## The journey Rahul described
+
+1. **Collect**: only the facts that change the answer, most important first; each answer decides what comes next and
+   what can be assumed (`site/src/dscr/choices.ts`). What can be assumed is not asked; it is listed in Your case.
+2. **Organise**: Your case, a stop of its own before the answer (below).
+3. **Work out**: the engine only, from the case; the answer, the room and what moves it; Try a change with its explainer.
+4. **Report**: part one the case in the same tables; part two the findings (the verdict, the working, the stresses,
+   what we assumed).
+
+## The desk from 1024 px (amends POL5's 7 and 5)
+
+```
+Question's stop          rail | questions          | the case so far (Shape)
+                          2   |         6          |          4
+
+Your case / The answer   rail | the stop, one measure (56rem), no side
+                          2   |                   10
+```
+
+- The rail (`worked/Rail.tsx`) runs down the left, sticky, each head's whole name and what is left under it; Your case
+  and The answer at its foot. Below 1024 px it stays across the top as now; nothing on a phone moves.
+- Fixed proportions, never dragged (Rahul asked "adjustable, is it advisable?"; the advice "proportional yes,
+  draggable no" was agreed). At most one button hides the side.
+- `Desk` in `worked/Desk.tsx` takes the rail as a column of its own; every tool on the desk (the report, the
+  projections, the estimate, the CMA, the eligibility) keeps working on it, even before FLOW3 gives them Your case.
+
+## Your case
+
+- One section a head (who borrows, the business, loans running now, the new loan, the lender's level), in the order
+  of the rail.
+- Ruled tables: a heavy ink rule opens each section and sits over a total; a hairline between rows; labels left,
+  figures right on their decimal, the unit once in the head (`IN_RUPEES`, `site/src/money.ts`); totals from
+  `castWithTotal` (`engine/cast.ts`), never added on the page.
+- Each row says whose it is: **Yours**, **Assumed** (its reason in one short line, `AssumedList`'s words, from
+  `engine/data/defaults.json`) or **Needed** (a chip to its box). A count heads the stop: "31 figures: 24 yours,
+  7 assumed, 0 needed".
+- Any figure, an assumed one too, changes in place through the one sheet (`worked/Sheet.tsx`); never a jump back to its
+  question. An assumed figure changed turns Yours, with Put it back.
+- A table holding several years (the past years, the loans running) is a table with a column a year on a desktop and a
+  card a year below 640 px, as the CMA's forms (`FormCards`).
+- Print: an A4 print sheet for this stop alone, the rail, the bar and the buttons hidden, each section kept whole across
+  a page break.
+- Next from the last head lands on Your case; its button "See the answer". Nothing is blocked: the rail and the side's
+  button still reach the answer.
+
+## The papers
+
+- The DSCR's PDF, Word and Excel open with the case in the same tables (one source for page and paper, as `scheduleChart`
+  is), then the findings. Read `lender-documents` before touching `site/src/doc/` or `site/src/dscr/document.ts`.
+
+## Checks
+
+- The site check: the rail is a column at 1440 and a row at 390; Your case lists every field the form holds (none
+  missing, none twice), each marked Yours, Assumed or Needed; its count agrees with the rows; a change in place reaches
+  the answer and the paper; the question count on the default path is unchanged (rule 17).
+- Walk at 390 and 1440, light and dark: typical, extreme (several loans, a loss year, crores and thousands) and
+  half-filled; print Your case to PDF and look at it.
+
+---
+
+# Earlier FLOW2 (04-12-2026, done): one flow in every tool, and a robot that walks it
+
 
 Rahul's review of 04-12-2026 after using the live site (ledger: `docs/REVIEW-LEDGER.md`, UX-9, seven points). Size L,
 effort high. Branch `claude/subs6-row-execution-sbv8w8`.
