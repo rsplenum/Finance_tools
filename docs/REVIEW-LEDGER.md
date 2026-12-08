@@ -25,6 +25,17 @@ Every point of every review, one line each, so none is lost and none need be sai
 
 ## Every tool
 
+**UX-35 (08-12-2026), Rahul in chat, for the whole site and every module:** "Let's improve the existing UI of the entire website and every module …"
+
+| # | Point | Answered | Skill |
+|---|---|---|---|
+| 35.1 | "break the experience into a conversational, multi-step wizard with progressive disclosure and a persistent summary rail" | **Again** in kind: UX-9 ("a general design of workflow … adapt it to each module"), FLOW2 (the DSCR's rail on the left, D-UX-426) and FLOW3 (the other tools). Saved as binding (`docs/DESIGN.md`, "Room on purpose" and "The wizard test"; the same ask was saved there by ELIG18 as D-UX-429 and D-UX-430; skill `walk-and-space`). Open: rows FLOW3 and MEASURE1 bring each module to it | walk-and-space, smooth-flow |
+| 35.2 | "users … lose trust if they cannot track their progress or verify their entries or go back and make changes in data entered, add new data or delete entered data" | **Again** in part: change in place (smooth-flow 7, D-UX-411). New: every answer readable in the rail, and every list with one Add and an undoable delete, on every tool. Open: FLOW3 and MEASURE1 | walk-and-space |
+| 35.3 | "save this for future guidance of all UI/UX, make it a test that has to be passed but for now I am the reviewer for it so don't write checks at this moment, we do that later" | Saved: `docs/DESIGN.md`, skill `walk-and-space`, `docs/lessons/rahul.md` and `design.md`, the skills-first hook. No check written; row WIZ1 waits on Rahul's word | lessons |
+| 35.4 | "Make deliberate and thoughtful use of whitespace … not stretching UI elements just to fill the screen, full screen width horizontal bars convey that this is not organic it's is a patch work … retrofitted" | **Again** in kind: D-8 ("the desktop gets its own layout where its room helps"), POL5's desk. Saved; open: MEASURE1, each at 1440 and 390 | walk-and-space, show-dont-tell |
+| 35.5 | "Pay special attention to symmetry and proportionality of UI elements and Keep UI/UX looking organic not forced" | Saved; open: MEASURE1 | walk-and-space |
+| 35.6 | "Save this for perpetuity in skills and lessons and design.md and apply it to every UI/UX design on this website on every module" | Saved as 35.3; applied by FLOW3 and MEASURE1 | walk-and-space |
+
 **UX-34 (08-12-2026), Rahul in chat on FLOW2's Your case (PR #431):** "I don't want so many change buttons"
 
 | # | Point | Answered | Skill |

@@ -5,7 +5,7 @@
  * employer (D-BIZ-02). The owner's own fictional flat, worked at home, is still to come (docs/OWNER.md).
  */
 import { describe, it, expect } from 'vitest';
-import { architect, architectNeeds, billOf, changeOf, choicesFor, cityFactor, levelRuns, overPackage, planOpenings, planRooms, strip, type ArchitectEstimate, type ArchitectInput, type Bhk, type Change, type Choices, type Level, type LevelRuns, type Stage } from '../engine/architect';
+import { abstractOf, architect, architectNeeds, billOf, changeOf, choicesFor, cityFactor, levelRuns, overPackage, planOpenings, planRooms, strip, type ArchitectEstimate, type ArchitectInput, type Bhk, type Change, type Choices, type Level, type LevelRuns, type Stage } from '../engine/architect';
 import { architectCheck, checkRate } from '../engine/architect-check';
 import { price } from '../engine/library';
 import { unpriced } from './unpriced';
@@ -89,6 +89,32 @@ describe('the bill of quantities for quotes (E4a), on the 2BHK of 1,000 sq ft ab
     const w = b.filter((l) => l.item === 'Concealed wiring, branded wire and plates');
     expect(w.map((l) => [l.brand ?? '', l.rooms.length, l.qty])).toEqual([['', 7, 33], ['Havells', 1, 7]]);
     expect(b.find((l) => l.item === 'Encaustic cement tiles')?.rooms).toEqual(['Living and dining']);
+  });
+});
+
+describe('the detailed estimate by item (REP4), on the 2BHK of 1,000 sq ft above', () => {
+  const e = run(), abs = abstractOf(e), all = abs.flatMap((x) => x.lines);
+  it('each item once in its section, its quantity and amount the rooms\' lines added again here; the sections\' amounts kept', () => {
+    expect(all.flatMap((l) => l.keys).sort()).toEqual(e.lines.map((l) => l.key).sort());
+    for (const x of abs) {
+      expect(x.amount).toBe(e.sections.find((t) => t.id === x.id)?.amount);
+      expect(Math.round(x.lines.reduce((t, l) => t + Math.round(l.amount * 100), 0)) / 100).toBeCloseTo(x.amount, 2);
+      for (const l of x.lines) {
+        const mine = e.lines.filter((m) => l.keys.includes(m.key));
+        expect(mine.every((m) => m.entry === l.entry && m.unit === l.unit && m.rate === l.rate && m.section === x.id)).toBe(true);
+        expect(l.qty).toBe(mine.reduce((t, m) => t + Math.round(m.qty * 100), 0) / 100);
+        // Each room's amount is its quantity × the rate, so the item's is within a paisa a room of its added quantity × the rate.
+        expect(Math.abs(l.qty * l.rate - l.amount)).toBeLessThanOrEqual(0.01 * mine.length);
+      }
+    }
+  });
+  it('the floor tiles: the five rooms\' 934.45 sq ft (the bill\'s line above) in one item', () => {
+    const t = all.filter((l) => l.item === 'Glazed vitrified tiles, 800 × 800 mm');
+    expect(t.map((l) => [l.qty, l.rooms.length])).toEqual([[934.45, 5]]);
+  });
+  it('a brand chosen in one room makes that room an item of its own', () => {
+    const b = abstractOf(e, { 'bedroom-1:wiring:points': 'Havells' }).flatMap((x) => x.lines).filter((l) => l.item === 'Concealed wiring, branded wire and plates');
+    expect(b.map((l) => [l.brand ?? '', l.rooms.length, l.qty])).toEqual([['', 7, 33], ['Havells', 1, 7]]);
   });
 });
 
@@ -458,7 +484,7 @@ describe('E3: a room of your own size and level, the furniture and soft furnishi
     expect(e.openings.filter((o) => o.room === 'living' && o.type === 'window').length).toBe(3);
     expect(+((e.rooms.find((r) => r.id === 'bedroom-1')?.sqm ?? 0) / SQ).toFixed(2)).toBe(205.42);
     expect(e.flags.map((f) => f.text)).toContain('With your sizes the rooms and the passage come to 987 sq ft, against the 950 sq ft the carpet area leaves for them after the inside walls: check the sizes, or the carpet area.');
-    expect(e.assumptions.find((a) => a.what === 'Rooms')?.shown).toMatch(/^Living and dining 320 sq ft \(20 × 16 ft, your size\); Main bedroom 205 sq ft/);
+    expect(e.assumptions.find((a) => a.what === 'Rooms')?.shown).toMatch(/^In sq ft: Living and dining 320 \(20 × 16 ft, your size\); Main bedroom 205;/);
   });
   it('a room\'s own level stands above the section\'s slider and below an item\'s own choice (A4): the first bathroom at Luxury tiles to the ceiling, 2.9 m less the door, while the second keeps 8 ft; the waterproofing does not move', () => {
     const e = run({ roomLevels: { 'bath-1': 4 } }), base = run();
@@ -477,7 +503,7 @@ describe('E3: a room of your own size and level, the furniture and soft furnishi
     const e = run({ kind: 'interiors', roomLevels: { 'bedroom-2': 4 } });
     expect(line(e, 'bedroom-2:ac:ac')).toMatchObject({ qty: 1, level: 4 });
     expect(line(run({ kind: 'interiors' }), 'bedroom-2:ac:ac')).toBeUndefined();
-    expect(e.assumptions.find((a) => a.what === 'Rooms')?.shown).toMatch(/; Bedroom 2 170 sq ft, at Luxury;/);
+    expect(e.assumptions.find((a) => a.what === 'Rooms')?.shown).toMatch(/; Bedroom 2 170, at Luxury;/);
   });
   it('the furniture and soft furnishings for interiors at Standard, by hand: a sofa 70,000, a dining set 43,994, a bed 19,990 and a mattress 17,500 in each bedroom, 1,88,974; curtains for 6 windows at 5,000 + 1.5 m of rod at 850 + fitting 325 × Pune\'s 0.915427 = 6,572.51 each, 39,435.06; all movable', () => {
     const e = run({ kind: 'interiors' });
@@ -542,7 +568,7 @@ describe('R1: a room\'s size by a word, along its reported range; the rooms shar
       ['living', '36.87'], ['bedroom-1', '26.63'], ['kitchen', '13.31'], ['bath-1', '8.19'], ['passage', '10.00'], ['walls', '5.00'],
     ]);
     expect(e.shares.reduce((t, x) => t + x.share, 0)).toBeCloseTo(1, 12);
-    expect(e.assumptions.find((a) => a.what === 'Rooms')?.shown).toBe('Living and dining 221 sq ft, Spacious; Bedroom 160 sq ft, Above medium; Kitchen 80 sq ft; Bathroom 49 sq ft; Passage and foyer 60 sq ft; Balcony 40 sq ft');
+    expect(e.assumptions.find((a) => a.what === 'Rooms')?.shown).toBe('In sq ft: Living and dining 221, Spacious; Bedroom 160, Above medium; Kitchen 80; Bathroom 49; Passage and foyer 60; Balcony 40');
     expect(e.assumptions.find((a) => a.what === 'Rooms')?.why).toMatch(/Compact at the bottom, Medium in the middle \(the plan's own\), Above medium three quarters of the way up, Spacious at the top/);
   });
   it('the knock-on in What changed, worked twice: Spacious takes 375 to 405, so the others are 375 / 405 of their size, 7.41% smaller; Above medium on the bedroom then takes 405 to 415, 2.41% smaller', () => {
@@ -623,7 +649,7 @@ describe('R2: rooms by buttons; bathrooms added, taken out or attached to a bedr
     expect(e.openings.some((o) => o.type === 'balcony') || e.lines.some((l) => l.room === 'balcony')).toBe(false);
     const sk = (x: ArchitectEstimate, room: string) => line(x, `${room}:floor:floor-skirting`)?.qty;
     expect([sk(e, 'bedroom-1'), sk(common, 'bedroom-1'), sk(e, 'passage'), sk(common, 'passage')]).toEqual([174.64, 175.45, 69.69, 68.89]);
-    expect(e.assumptions.find((a) => a.what === 'Rooms')?.shown).toBe('Living and dining 221 sq ft, Spacious; Bedroom 160 sq ft, Above medium; Kitchen 80 sq ft; Bathroom (attached) 49 sq ft; Passage and foyer 60 sq ft; no balcony, taken out');
+    expect(e.assumptions.find((a) => a.what === 'Rooms')?.shown).toBe('In sq ft: Living and dining 221, Spacious; Bedroom 160, Above medium; Kitchen 80; Bathroom (attached) 49; Passage and foyer 60; no balcony, taken out');
     expect([e.assumptions.find((a) => a.what === 'Bathrooms')?.shown, common.assumptions.find((a) => a.what === 'Bathrooms')?.shown]).toEqual(['1, as you chose', '1']);
   });
   it('a bathroom added takes its share from the others: a 1BHK of 600 sq ft at Medium, 150 + 120 + 65 + 40 + 40 = 415, each bathroom 510 × 40 / 415 = 49.1566 sq ft and the others 375 / 415 of their size; one taken out of a 2BHK leaves 567.5, the others 600 / 567.5', () => {
@@ -690,7 +716,7 @@ describe('R2b: a pooja room, a study, a utility and a store room added; each tak
     expect(line(e, 'pooja:paint:paint')?.qty).toBe(176.37);
     expect(line(e, 'pooja:pooja-door:door')).toMatchObject({ qty: 1, rate: 21504.31 });
     expect(line(e, 'utility:utility-tap:one')).toMatchObject({ qty: 1, rate: 2481.91 });
-    expect(e.assumptions.find((a) => a.what === 'Rooms')?.shown).toContain('Pooja room 34 sq ft; Study 92 sq ft; Utility 36 sq ft; Store room 27 sq ft');
+    expect(e.assumptions.find((a) => a.what === 'Rooms')?.shown).toContain('Pooja room 34; Study 92; Utility 36; Store room 27');
   });
   it('the utility takes the washing machine\'s water and drain from the kitchen: kitchen 3 − 1 = 2 and 2 − 1 = 1, the utility 1 and 2', () => {
     const e = architect(four()) as ArchitectEstimate, plain = run({ bhk: '1', area: 600 });

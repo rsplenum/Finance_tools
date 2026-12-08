@@ -203,7 +203,7 @@ describe('a new house on the page (D-UX-23)', () => {
     for (const want of ['Estimate of cost of construction', 'Work: Build a new house, G+1, 3 BHK', 'Built-up area: 2,000 sq ft (185.81 sq m)', `Cost per sq ft: ₹${p.view!.perSqft} of built-up area`])
       expect(lines, want).toContain(want);
     // 0.4 bags a sq ft × 2,121.0940 sq ft (the built-up area and the stair cabin) = 848.44 bags × ₹372.60 = 3,16,128.74 (architect.test.ts).
-    expect(lines.find((l) => l.includes('OPC 53-grade cement'))).toMatch(/^1\.2 OPC 53-grade cement, 50 kg \| 848\.44 \| bag \| 372\.60 \| 3,16,129$/);
+    expect(lines.find((l) => l.includes('OPC 53-grade cement'))).toMatch(/^1\.2 OPC 53-grade cement, 50 kg \|[ |]* 848\.44 bag \| 372\.60 \| 3,16,129$/);
     const at = lines.indexOf('Annex 3. What the estimate assumes');
     expect(lines.slice(at + 1).map((l) => l.split(':')[0])).toEqual(['The house', 'Floor to floor', 'The plot', 'Structure', 'Outside works', 'Water', 'Stages', 'Rooms', 'Ceiling height', 'Doors and windows', 'Electrical points']);
   });
@@ -292,12 +292,20 @@ describe('the planning estimate to download', () => {
     expect(planDocStatus(s, p)).toBe('All questions answered');
     expect(planFileName(s, p, 'pdf')).toBe('Planning estimate - Asha Rao.pdf');
   });
-  it('Annex 1: every line under its section, one line each with its quantity, unit, rate and amount (UX-26.4); the living room\'s floor as worked by hand', () => {
-    const floor = lines.find((l) => l.includes('Living and dining: Double-charge vitrified tiles'))!;
-    expect(floor).toMatch(/\| 303\.03 \| sq ft \| 111\.65 \| 33,833$/);
-    // The specification and the brands are the bill of quantities'; the level is page 1's, said again only where a line differs.
-    for (const x of ['Kajaria', 'or equivalent', '| Basic |', 'Whole flat:']) expect(floor + docText(doc)).not.toContain(x);
-    expect(lines.filter((l) => /^\d+\.\d+ /.test(l)).length).toBe(p.view!.sections.reduce((t, x) => t + x.lines.length, 0));
+  // REP4: each item once, its quantity in every room added up, under the column of its unit; the rooms are the bill's.
+  const tiles = p.view!.sections.flatMap((x) => x.lines).filter((l) => l.item.startsWith('Double-charge vitrified tiles') && l.key.endsWith(':floor:floor-skirting'));
+  const tileSum = tiles.reduce((t, l) => t + Math.round(l.n.qty * 100), 0) / 100;
+  it('Annex 1: each item once under its section, its quantity in its unit\'s column, rate and amount (UX-26.4, REP4); the floor tiles as worked by hand', () => {
+    expect(lines).toContain('Item | Quantity (nos) | Quantity (sq ft) | Quantity (set) | Quantity (other, with unit) | Rate | Amount');
+    // The living room's 303.03 sq ft (architect.test.ts) and the other rooms' added, by hand from the page's lines:
+    // 934.45 sq ft × ₹111.65 = 93,445 + 10,886.34 = 1,04,331.34, shown as 1,04,331.
+    expect([tiles[0].room, tiles[0].n.qty, tileSum]).toEqual(['Living and dining', 303.03, 934.45]);
+    expect(lines.filter((l) => l.includes('Double-charge vitrified tiles'))).toEqual([expect.stringMatching(/^\d+\.\d+ Double-charge vitrified tiles, 600 × 600 mm \|  \| 934\.45 \|  \|  \| 111\.65 \| 1,04,331$/)]);
+    // The specification, the brands and the rooms are the bill of quantities'; the level is page 1's, said again only where a line differs.
+    for (const x of ['Kajaria', 'or equivalent', '| Basic |', 'Whole flat', 'Living and dining:']) expect(docText(doc)).not.toContain(x);
+    const items = p.view!.abstract.flatMap((x) => x.lines);
+    expect(lines.filter((l) => /^\d+\.\d+ /.test(l)).length).toBe(items.length);
+    expect(items.length).toBeLessThan(p.view!.sections.reduce((t, x) => t + x.lines.length, 0));
   });
   it('Annex 2: what the estimate assumes, one line each, with no reasons and no sources (owner, 03-10-2026)', () => {
     const at = lines.indexOf('Annex 2. What the estimate assumes');
@@ -315,7 +323,7 @@ describe('the planning estimate to download', () => {
   });
   it('holds no figure the page did not show or the user did not type, and only letters the PDF prints', () => {
     const sources = [JSON.stringify(p), JSON.stringify(s), '03-10-2026', SITE_NAME].join('\n'), figures = docText(doc).match(/\d+(?:,\d+)*(?:\.\d+)?/g) ?? [];
-    expect(figures.length).toBeGreaterThan(300);
+    expect(figures.length).toBeGreaterThan(200);
     expect(figures.filter((f) => !sources.includes(f))).toEqual([]);
     expect(docText(doc).split('\n').filter((l) => !printable(l))).toEqual([]);
   });
@@ -328,8 +336,9 @@ describe('the planning estimate to download', () => {
     expect(await formulaParts(bytes)).toEqual([]); // the engine's figures as numbers, never a formula (D-DOC-21)
     expect(book.map((x) => x.sheet)).toEqual(['Estimate', 'Detailed estimate', 'Assumptions']);
     expect(book[0].data.find((r) => r[0] === 'Total estimated cost')?.filter((c) => c !== null)).toEqual(['Total estimated cost', p.view!.n.total]);
-    const row = book[1].data.find((r) => typeof r[0] === 'string' && r[0].includes('Living and dining: Double-charge vitrified tiles'))?.filter((c) => c !== null);
-    expect(row?.slice(1)).toEqual([303.03, 'sq ft', 111.65, 33833.3]);
+    const row = book[1].data.find((r) => typeof r[0] === 'string' && r[0].includes('Double-charge vitrified tiles'))?.filter((c) => c !== null);
+    expect(row?.slice(1, 3)).toEqual([tileSum, 111.65]);
+    expect(row?.[3]).toBeCloseTo(104331.34, 2);
     const { lines: word, messages } = await docxLines(docxOf(doc, MADE));
     expect(messages).toEqual([]);
     expect(word).toContain(`Total estimated cost | ${p.view!.total}`);
@@ -338,7 +347,8 @@ describe('the planning estimate to download', () => {
     expect(docText(doc)).not.toContain(BRAND_NOTICE);
     const line = p.view!.sections.flatMap((x) => x.lines).find((l) => l.item.startsWith('Double-charge vitrified tiles') && l.room === 'Living and dining')!;
     const t: PlanState = { ...s, brands: { [line.key]: 'Kajaria' } }, d = planDoc(t, planPreview(t), TODAY)!;
-    expect(docText(d).split('\n').find((l) => l.includes('Living and dining: Double-charge vitrified tiles'))).toContain(', Kajaria |');
+    // The branded room's tiles are an item of their own, the brand on it: 303.03 sq ft.
+    expect(docText(d).split('\n').find((l) => l.includes('Double-charge vitrified tiles') && l.includes('Kajaria'))).toMatch(/, Kajaria \|[ |]* 303\.03 \|/);
     expect(d.parts[1].blocks).toContainEqual({ kind: 'text', text: BRAND_NOTICE });
     expect(d.parts.filter((x) => x.blocks.some((b) => b.kind === 'text' && b.text === BRAND_NOTICE)).map((x) => x.name)).toEqual(['Detailed estimate']);
     expect((await pdfPages(pdfOf(d, MADE))).join('\n').replace(/\s+/g, ' ')).toContain(BRAND_NOTICE);
@@ -358,24 +368,29 @@ describe('the bill of quantities to download (E4a, D-UX-36)', () => {
   const s: PlanState = { ...FLAT, level: 1, doc: { owner: 'Asha Rao', property: 'Flat 4, Example Towers, Pune', lender: '', preparedBy: '' } };
   const p = planPreview(s), v = p.view!, doc = billDoc(s, p, TODAY)!, text = docText(doc), lines = text.split('\n');
   const tiles = v.sections.flatMap((x) => x.lines).filter((l) => l.item.startsWith('Double-charge vitrified tiles') && l.key.endsWith(':floor:floor-skirting'));
-  const floor = lines.find((l) => l.includes('Double-charge vitrified tiles') && l.includes('Living and dining'))!;
-  it('a line at the top asks for supply and fixing with wastage and whether GST is included; the eight columns', () => {
+  const floor = lines.find((l) => /^\d+\.\d+ \| Double-charge vitrified tiles/.test(l))!;
+  it('a line at the top asks for supply and fixing with wastage and whether GST is included; a table a unit, the unit in its head (REP4)', () => {
     expect(text).toContain('Please quote a rate for supplying and fixing each item, with its wastage');
     expect(text).toContain('say whether your rates include GST');
-    expect(lines).toContain('No. | Item and specification | Where | Quantity | Unit | Rate | Amount | Make offered');
+    expect(lines).toContain('No. | Item and specification | Where | Quantity (sq ft) | Rate | Amount | Make offered');
+    expect(lines).toContain('No. | Item and specification | Quantity | Unit | Rate | Amount | Make offered');
     expect(billFileName(s, 'xlsx')).toBe('Bill of quantities - Asha Rao.xlsx');
   });
-  it('one line for the floor tiles of the rooms that have them, its quantity their sum, with brands "or equivalent"; rate and amount blank', () => {
+  it('one line for the floor tiles of the rooms that have them, said in a few words, its quantity their sum, with brands "such as"; rate and amount blank', () => {
     expect(tiles.length).toBeGreaterThan(1);
     expect(tiles[0].n.qty).toBe(303.03);
     const sum = tiles.reduce((t, l) => t + Math.round(l.n.qty * 100), 0) / 100;
-    expect(floor).toContain(`| ${tiles.map((l) => l.room).join(', ')} | ${inr(sum, 2)} | sq ft |  |  | `);
-    expect(floor).toContain('Kajaria, Somany, Johnson, Nitco, Orientbell or equivalent');
-    expect(lines.filter((l) => l.includes('Double-charge vitrified tiles') && l.includes('Living and dining'))).toHaveLength(1);
+    // Every room has them but the two bathrooms and the balcony: said so, not each room by name (REP4).
+    expect(tiles.map((l) => l.room).filter((r) => /bath|balcony/i.test(r))).toEqual([]);
+    expect(floor).toContain(`| Every room but the bathrooms and balcony | ${inr(sum, 2)} |  |  | `);
+    expect(floor).toContain('Such as Kajaria, Somany, Johnson, Nitco or Orientbell');
+    expect(lines.filter((l) => l.includes('| Double-charge vitrified tiles'))).toHaveLength(1);
   });
   it('none of our levels, rates or totals; section totals blank; only figures the page shows', () => {
     for (const x of ['| Basic |', 'Level', '111.65', '33,833', v.total]) expect(text).not.toContain(x);
-    expect(lines.filter((l) => l.includes('| Total of ') && l.endsWith('|  |  |  |  |  | '))).toHaveLength(v.bill.length + 1);
+    const tables = lines.filter((l) => /^ \| Total of table [A-Z] \|[ |]*$/.test(l));
+    expect(tables.length).toBeGreaterThan(1);
+    for (const x of [...tables.map((l) => l.split(' | ')[1]), 'Total of all tables', 'GST, if not included in the rates', 'Total quoted, with GST']) expect(lines).toContain(`${x} | `);
     const sources = [JSON.stringify(p), JSON.stringify(s), '03-10-2026', SITE_NAME].join('\n'), figures = text.match(/\d+(?:,\d+)*(?:\.\d+)?/g) ?? [];
     expect(figures.filter((f) => !sources.includes(f))).toEqual([]);
     expect(lines.filter((l) => !printable(l))).toEqual([]);
@@ -387,11 +402,12 @@ describe('the bill of quantities to download (E4a, D-UX-36)', () => {
     const bytes = xlsxOf(doc, MADE), book = await workbook(bytes);
     expect(await formulaParts(bytes)).toEqual([]); // the engine's figures as numbers, never a formula (D-DOC-21)
     expect(book.map((x) => x.sheet)).toEqual(['Bill of quantities']);
-    const row = book[0].data.find((r) => typeof r[1] === 'string' && r[1].startsWith('Double-charge vitrified tiles') && String(r[2]).startsWith('Living and dining'));
+    const row = book[0].data.find((r) => typeof r[1] === 'string' && r[1].startsWith('Double-charge vitrified tiles'));
+    expect(row?.[2]).toBe('Every room but the bathrooms and balcony');
     expect(row?.[3]).toBe(tiles.reduce((t, l) => t + Math.round(l.n.qty * 100), 0) / 100);
     const { lines: word, messages } = await docxLines(docxOf(doc, MADE));
     expect(messages).toEqual([]);
-    expect(word.some((l) => l.includes('Double-charge vitrified tiles') && l.includes('Living and dining'))).toBe(true);
+    expect(word.some((l) => l.includes('Double-charge vitrified tiles') && l.includes('Every room but the bathrooms'))).toBe(true);
   });
   it('the brand notice\'s first two sentences, as the bill names brands but none of our prices, in each copy (D-BIZ-05)', async () => {
     expect(text).toContain(BRAND_NOTICE_SHORT);

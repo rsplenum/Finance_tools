@@ -972,7 +972,10 @@ function assumptions(ctx: Ctx, bhk: Bhk, cityName: string, factor: number | null
   const P = ctx.part ? R.parts[ctx.part] : null, mine = P?.rooms ? P.assumed : undefined, rs = mine ? ctx.scope : ctx.rooms;
   const word = (r: Room) => (!r.typed && r.word && r.word !== 'medium' ? `, ${wordName(r.word)}` : '');
   const noBalcony = !mine && p.balcony > 0 && ctx.input.balcony === false ? '; no balcony, taken out' : '';
-  const rooms = rs.map((r) => `${r.name} ${sqft(r.sqm)} sq ft${r.typed ? ` (${side(r.l)} × ${side(r.b)} ${m ? 'm' : 'ft'}, your size)` : ''}${word(r)}${r.level ? `, at ${levelName(r.level)}` : ''}`).join('; ') + noBalcony;
+  // The unit said once, before the list (REP4): "In sq ft: Living and dining 305; Main bedroom 299; …".
+  // REP4: the unit said once, before the rooms; a room on its own keeps it after its size.
+  const one = rs.length === 1;
+  const rooms = (one ? '' : 'In sq ft: ') + rs.map((r) => `${r.name} ${sqft(r.sqm)}${one ? ' sq ft' : ''}${r.typed ? ` (${side(r.l)} × ${side(r.b)} ${m ? 'm' : 'ft'}, your size)` : ''}${word(r)}${r.level ? `, at ${levelName(r.level)}` : ''}`).join('; ') + noBalcony;
   const own = rs.some((r) => r.typed) ? ` A size you typed is used as it is, and the other ${mine ? 'rooms of the home' : 'rooms'} keep their planned sizes.` : '';
   const words = worded(rs) ? ` ${R.sizes.why}` : '';
   const added = R.extras.filter((x) => rs.some((r) => r.kind === x.kind)), addedWhy = added.map((x) => ` ${x.why}`).join('');
@@ -1331,5 +1334,33 @@ export function billOf(e: ArchitectEstimate, brands: Record<string, string> = {}
       by.set(id, b);
     }
     return { id: t.id, name: t.name, lines: [...by.values()] };
+  }).filter((x) => x.lines.length);
+}
+
+/**
+ * A line of the detailed estimate's paper (REP4, say it once): one item at one rate, its quantity and its amount summed
+ * over the rooms it goes in, so the paper names each item once and never a room on every row (the rooms are the bill's).
+ * The amount is the sum of the room lines' amounts, as the section's total is, so the items add to the section; it differs
+ * from quantity × rate by paise of rounding only. `level` when every room takes it at the same level.
+ */
+export interface AbstractLine { entry: string; item: string; brand?: string; level: Level | null; qty: number; unit: Unit; rate: number; amount: number; rooms: string[]; keys: string[] }
+export interface AbstractSection { id: string; name: string; amount: number; lines: AbstractLine[] }
+
+/** The detailed estimate by item: the sections that are on, in order, each item once in the order first met. */
+export function abstractOf(e: ArchitectEstimate, brands: Record<string, string> = {}): AbstractSection[] {
+  return e.sections.filter((t) => t.on).map((t) => {
+    const by = new Map<string, AbstractLine>();
+    for (const l of e.lines.filter((x) => x.section === t.id)) {
+      const brand = brands[l.key] && l.brands.includes(brands[l.key]) ? brands[l.key] : '';
+      const id = `${l.entry}|${l.unit}|${brand}|${l.rate}`;
+      const a = by.get(id) ?? { entry: l.entry, item: l.entryName, ...(brand ? { brand } : {}), level: l.level, qty: 0, unit: l.unit, rate: l.rate, amount: 0, rooms: [], keys: [] };
+      if (a.level !== l.level) a.level = null;
+      if (!a.rooms.includes(l.roomName)) a.rooms.push(l.roomName);
+      a.qty = r2(a.qty + l.qty);
+      a.amount = r2(a.amount + l.amount);
+      a.keys.push(l.key);
+      by.set(id, a);
+    }
+    return { id: t.id, name: t.name, amount: t.amount, lines: [...by.values()] };
   }).filter((x) => x.lines.length);
 }

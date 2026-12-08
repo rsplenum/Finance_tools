@@ -9,8 +9,8 @@
  * this file, with the library and the working, loads after the questions (plan-work.ts, UXR7).
  */
 import {
-  BATHS, CITIES, EXTRAS, FLOORS, FLOORS_ADDED, PARTS, R, billOf, WORK_KINDS, architect, assumedSoFar, changeOf, choicesFor, levelName, levelRuns, extentRuns, overPackage, planRooms,
-  type ArchitectEstimate, type ArchitectInput, type Bhk, type Change, type Choice, type ExtraKind, type House, type Level, type LevelRuns, type ExtentRuns, type Line, type Part, type RoomKind, type SizeWord, type Stage, type WorkKind,
+  BATHS, CITIES, EXTRAS, FLOORS, FLOORS_ADDED, PARTS, R, abstractOf, billOf, WORK_KINDS, architect, assumedSoFar, changeOf, choicesFor, levelName, levelRuns, extentRuns, overPackage, planRooms,
+  type ArchitectEstimate, type ArchitectInput, type Bhk, type Change, type Choice, type ExtraKind, type House, type Level, type LevelRuns, type ExtentRuns, type Line, type Part, type Room, type RoomKind, type SizeWord, type Stage, type WorkKind,
 } from '../../../engine/architect';
 import { overdueNote, todayIso } from '../../../engine/review';
 import { CLASSES, FT_PER_M, LIBRARY_DATE, LIBRARY_REVIEW_BY, NOTES, PER, SOURCE, SPEND_SAVE, SQFT_PER_SQM, namesBrand, type ItemKind, type Note, type Unit } from '../../../engine/library';
@@ -158,12 +158,16 @@ export interface PlanView {
   sources: SourceView[]; classes: { id: string; means: string }[];
   /** The bill of quantities for quotes (E4a): each item once with its rooms and summed quantity; no rate or amount of ours. */
   bill: BillView[];
+  /** Annex 1 by item (REP4): each item once at its rate, its quantity in every room added up, from the engine's `abstractOf`; where it goes is the bill's. */
+  abstract: AbstractView[];
   /** What the estimate assumes, drawn (NEW4): the rooms as a plan, the height as a cut, a new house on its plot. */
   drawn: DrawnView;
   /** A part on its own: what is drawn in colour, as "Your kitchen". */
   partWhat?: string;
 }
-export interface BillView { no: number; name: string; lines: { no: string; item: string; where: string; qty: string; unit: string; n: { qty: number } }[] }
+/** The bill's sections (E4a); `where` said once in the head when every line of the section goes to the same rooms (REP4), and blank on a line for the whole home. */
+export interface BillView { no: number; name: string; where: string; lines: { no: string; item: string; where: string; qty: string; unit: string; u: Unit; n: { qty: number } }[] }
+export interface AbstractView { no: number; name: string; amount: string; n: number; lines: { no: string; item: string; qty: string; unit: string; u: Unit; rate: string; amount: string; n: { qty: number; rate: number; amount: number } }[] }
 /** `working`: every answer is in and the working is still loading (plan-work.ts). */
 /** Before the six answers: what is assumed so far, each row the whole estimate’s own words (MODE4b). */
 export interface EarlyView { what: string; brief: string; reason: string }
@@ -256,7 +260,7 @@ function viewOf(s: PlanState, e: ArchitectEstimate, runs: LevelRuns, ext: Extent
     bar, sections, ...(split ? { split } : {}), assumed, flags: e.flags.filter((f) => f.decides).map((f) => groupedFlag(f.text)), notes: e.flags.filter((f) => !f.decides).map((f) => groupedFlag(f.text)),
     unpriced: e.unpriced.map((u) => `${u.roomName}, ${u.name.toLowerCase()}: ${u.entryName}`),
     ratesLine: `A planning estimate: rates as reported on ${dmy(e.ratesDate)} for ${listed ? city : 'another place, at the six cities’ average'}; ${e.lines.filter((l) => l.checked).length} of the ${e.lines.length} rates checked against their source${overdueNote(LIBRARY_REVIEW_BY, todayIso()) ? `. ${overdueNote(LIBRARY_REVIEW_BY, todayIso()).replace(/\.$/, '')}` : ''}`,
-    range: rangeOf(e, runs), ...rangeBarOf(e, runs), bill: billView(s, e),
+    range: rangeOf(e, runs), ...rangeBarOf(e, runs), bill: billView(s, e), abstract: abstractView(s, e, sections),
     drawn: drawnOf(e, s.unit !== 'sqm', partRooms(e), e.house ? !!s.sewer && s.kind === 'build' : false), ...(partRooms(e) ? { partWhat: PART_WHAT[e.part as Part] } : {}),
     ratesDate: dmy(LIBRARY_DATE), sources: [...numbered.values()],
     classes: Object.entries(CLASSES).filter(([id]) => [...numbered.values()].some((x) => x.cls === id)).map(([id, means]) => ({ id, means })),
@@ -361,14 +365,55 @@ function changeText(c: Change & { what: string }): ChangeView {
 
 /** The bill's lines in words (E4a): the item and its specification, its brands or the one chosen, then where it goes. */
 function billView(s: PlanState, e: ArchitectEstimate): BillView[] {
-  return billOf(e, s.brands).map((x, i) => ({
-    no: i + 1, name: x.name,
-    lines: x.lines.map((l, j) => ({
-      // The specification alone where it starts by naming the item ("Deep cleaning. Deep cleaning of the whole home …").
-      no: `${i + 1}.${j + 1}`, item: [l.spec.toLowerCase().startsWith(l.item.split(',')[0].toLowerCase()) ? '' : l.item, l.spec, l.brand ? `Brand: ${l.brand}` : l.brands.length ? `${l.brands.join(', ')} or equivalent` : ''].filter(Boolean).join('. '),
-      where: l.rooms.join(', '), qty: lineQty(l.qty, l.unit), unit: unitText(l.unit), n: { qty: l.qty },
-    })),
-  }));
+  return billOf(e, s.brands).map((x, i) => {
+    // The lines for the whole home first, then each set of rooms together, so the paper names them once for the lines under them (REP4).
+    const placed = x.lines.map((l) => ({ l, where: placeOf(l.rooms, e) })), order = [...new Set(placed.map((p) => p.where))];
+    placed.sort((a, b) => (a.where ? 1 + order.indexOf(a.where) : 0) - (b.where ? 1 + order.indexOf(b.where) : 0));
+    const lines = placed.map(({ l, where }, j) => ({
+      // The specification alone where it starts by naming the item ("Deep cleaning. Deep cleaning of the whole home …"); the
+      // brands as examples, which the paper's top line says any make of the same quality may replace (REP4: "or equivalent" once).
+      no: `${i + 1}.${j + 1}`, item: [l.spec.toLowerCase().startsWith(l.item.split(',')[0].toLowerCase()) ? '' : l.item, l.spec, l.brand ? `Brand: ${l.brand}` : l.brands.length ? `Such as ${l.brands.join(', ').replace(/, ([^,]*)$/, ' or $1')}` : ''].filter(Boolean).join('. '),
+      where, qty: lineQty(l.qty, l.unit), unit: unitText(l.unit), u: l.unit, n: { qty: l.qty },
+    }));
+    // Every line to the same rooms: said once, in the head (REP4); the whole home is the paper's blank.
+    // Not where the section's name says it already ("Kitchen: Kitchen", "Bathrooms: The bathrooms").
+    const all = lines.length > 1 && lines.every((l) => l.where === lines[0].where) ? lines[0].where : '';
+    const one = all && !x.name.toLowerCase().includes(all.toLowerCase().replace(/^the /, '')) ? all : '';
+    const hoist = !!all;
+    return { no: i + 1, name: x.name, where: one, lines: hoist ? lines.map((l) => ({ ...l, where: '' })) : lines };
+  });
+}
+
+const PLURAL: Partial<Record<RoomKind, string>> = { bedroom: 'the bedrooms', bath: 'the bathrooms', balcony: 'the balconies', passage: 'the passages' };
+/**
+ * Where an item goes, said short (REP4, "say it once"): blank for the whole home (the paper says so once); "Every room";
+ * every room of a kind as "the bathrooms"; most rooms as "Every room but …"; else the rooms by name, without "(attached)",
+ * which the plan shows.
+ */
+export function placeOf(names: string[], e: ArchitectEstimate): string {
+  const rooms = e.rooms.filter((r) => names.includes(r.name)), whole = names.some((n) => !e.rooms.some((r) => r.name === n));
+  if (!rooms.length) return '';
+  const said = (rs: Room[]) => [...new Set(e.rooms.map((r) => r.kind))].flatMap((k) => {
+    const all = e.rooms.filter((r) => r.kind === k), got = rs.filter((r) => r.kind === k);
+    return got.length > 1 && got.length === all.length && PLURAL[k] ? [PLURAL[k]!] : got.map((r) => r.name.replace(/ \(attached\)$/, '').toLowerCase());
+  }).join(', ').replace(/, ([^,]*)$/, ' and $1');
+  const rest = e.rooms.filter((r) => !rooms.includes(r));
+  const text = (!rest.length ? 'every room' : rest.length < rooms.length ? `every room but ${said(rest)}` : said(rooms)) + (whole ? `, and the whole ${e.property}` : '');
+  return text[0].toUpperCase() + text.slice(1);
+}
+
+/** Annex 1 by item (REP4): the engine's abstract, numbered as the sections are on page 1. */
+function abstractView(s: PlanState, e: ArchitectEstimate, sections: SectionView[]): AbstractView[] {
+  return abstractOf(e, s.brands).map((x) => {
+    const no = sections.find((t) => t.id === x.id)?.no ?? 0;
+    return {
+      no, name: x.name, amount: rupees(x.amount), n: x.amount,
+      lines: x.lines.map((l, j) => ({
+        no: `${no}.${j + 1}`, item: `${l.item}${l.brand ? `, ${l.brand}` : ''}${l.level !== null && l.level !== e.level ? ` (${levelName(l.level)})` : ''}`,
+        qty: lineQty(l.qty, l.unit), unit: unitText(l.unit), u: l.unit, rate: rateText(l.rate), amount: rupees(l.amount), n: { qty: l.qty, rate: l.rate, amount: l.amount },
+      })),
+    };
+  });
 }
 
 function lineView(s: PlanState, l: Line, no: string, sourceOf: (id: string) => SourceView): LineView {

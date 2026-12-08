@@ -102,6 +102,14 @@ The list, Rahul's asks across the rounds:
 - The papers carry the same ideas as the page, with the benchmarks tested and the answer on page 1, as a picture.
 - The maths is complete for every case, extremes included, and every fact it needs is asked.
 
+## A guided walk, and space by design (08-12-2026, UX-35)
+
+Rahul, for every module: "break the experience into a conversational, multi-step wizard with progressive disclosure and a persistent summary rail … users … lose trust if they cannot track their progress or verify their entries or go back and make changes in data entered, add new data or delete entered data". And: "full screen width horizontal bars convey that this is not organic it's is a patch work and it is not designed for this screen size instead it is retrofitted … Pay special attention to symmetry and proportionality … Keep UI/UX looking organic not forced."
+
+- Trust in a money tool comes from seeing your own answers: where you are, what you typed, and a way to change, add or delete any of it, on every step. A form that hides its answers once typed loses the borrower even when its maths is right.
+- A wide screen is room to frame the content, not to stretch it. A block pulled to the window's width says the page was made for another screen. Ask of each screen: drawn for this width, or stretched to fill it?
+- He is the reviewer of this by eye; a check comes only when he asks (UX-35.3). The how: skill `walk-and-space`.
+
 ## One site, both screens (23-11-2026)
 
 Rahul's eighth review (D-8): "Working on mobile view doesn't mean I will ask for a separate desktop view effort or review, it's the same … the changes made on mobile view are not reflecting when the website is opened on desktop. This is outrageous." Every walk had been at 390 px. The year card replaced the year table on phones only (`max-sm:` / `lg:hidden`), so the desktop kept the table Rahul had already rejected, and "the lively page" reached one first screen. Why: a breakpoint class hides a screen from the person checking at 390 px.
