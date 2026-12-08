@@ -1,7 +1,7 @@
 /** The eligibility's words (ELIG1): plain, for a borrower on a phone. Figures come only from the engine. */
 import { COMMUTATION, EXIT, OLD_PENSION, TAKE_HOME, TIERS, fyLabel, lastFyEnd, loanRule, type CountedLine, type ItrShare, type ProfitParts, type EligInput, type Eligibility, type Missing, type Way, type WayId, type WayRow } from '../../../engine/eligibility';
 import { lakhCrore, rs } from '../../../engine/util';
-import { inScale, scaleOf } from '../money';
+import { figureIn, inScale, scaleOf } from '../money';
 
 export const W = {
   kind: 'Loan eligibility',
@@ -389,6 +389,21 @@ export function costLine(r: WayRow): string {
   const { loan, interest } = r.vs;
   if (Math.abs(loan) < 1000 && Math.abs(interest) < 1000) return 'The same as one EMI';
   return `${lakh(loan)} ${loan >= 0 ? 'more' : 'less'} loan for ${lakh(interest)} ${interest >= 0 ? 'more' : 'less'} interest`;
+}
+
+/**
+ * The paper's column of costLine (REP1, say it once): one scale for the column, named once in its head ("Against one EMI,
+ * ₹ lakh"), each cell the bare figures, never "lakh" on every row. The scale fits the largest difference.
+ */
+export function costColumn(rows: WayRow[]): { head: string; cell: (r: WayRow) => string } {
+  const most = Math.max(0, ...rows.flatMap((r) => (r.vs ? [Math.abs(r.vs.loan), Math.abs(r.vs.interest)] : []))), s = scaleOf(most);
+  if (s.unit === 'rupee') return { head: 'Against one EMI', cell: costLine };
+  const bare = (n: number) => figureIn(Math.abs(n), s);
+  return { head: `Against one EMI, ₹ ${s.unit}`, cell: (r) => {
+    if (!r.vs || (Math.abs(r.vs.loan) < 1000 && Math.abs(r.vs.interest) < 1000)) return costLine(r);
+    const { loan, interest } = r.vs;
+    return `${bare(loan)} ${loan >= 0 ? 'more' : 'less'} loan for ${bare(interest)} ${interest >= 0 ? 'more' : 'less'} interest`;
+  } };
 }
 
 /** D's one line: the ways another way beats on both, named. */

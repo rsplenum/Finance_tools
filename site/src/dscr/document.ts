@@ -214,7 +214,7 @@ function benchmarkTests(def: Definition, p: Preview): Block | undefined {
   const items: Test[] = v.rows.map((r) => ({
     label: r.id === 'minimum' ? 'Any one year' : 'On average',
     sub: r.id === 'minimum' ? `lowest year, ${r.fy}` : `${lower(choiceLabel(def, 'average'))}${r.without ? `; ${N.tiles.without(r.without.text, r.without.fy)}` : ''}`,
-    value: r.text, n: r.value, target: r.targetText, targetN: r.target, ok: r.ok, word: answer(r.ok),
+    value: r.text, n: r.value, target: `≥ ${r.targetText}`, targetN: r.target, ok: r.ok, word: answer(r.ok),
   }));
   return { kind: 'tests', title: 'The benchmarks tested', figureName: 'DSCR', targetName: 'Benchmark', items };
 }
@@ -234,7 +234,7 @@ function debtBlocks(p: Preview): Block[] {
   };
   const out: Block[] = [{ kind: 'limits', limits }];
   if (v?.atAsked?.length && o.asked !== undefined) out.push({ kind: 'tests', title: P.years(rs(o.asked)), figureName: 'DSCR', targetName: 'Benchmark',
-    items: v.atAsked.map((y) => ({ label: y.fy, value: y.dscr, target: v.minimum, ok: y.meets, word: answer(y.meets) })) });
+    items: v.atAsked.map((y) => ({ label: y.fy, value: y.dscr, target: `≥ ${v.minimum}`, ok: y.meets, word: answer(y.meets) })) });
   return out;
 }
 

@@ -26,13 +26,49 @@ function Heading({ top, children }: { top: boolean; children: ComponentChildren 
     : <h4 class="text-base font-semibold text-balance text-on-paper">{children}</h4>;
 }
 
-function Table({ b, marked }: { b: Extract<Block, { kind: 'table' | 'picture' }>; marked: boolean }) {
+/** A statement's "Less:" and "Add:" as a sign before the line's name, as the papers draw them (`signed` in doc.ts; REP1). */
+const sign = (c: Cell): Cell => (c[0]?.t === 'text' && /^(Less|Add): /.test(c[0].s) ? [{ ...c[0], s: c[0].s.replace(/^Less: /, '− ').replace(/^Add: /, '+ ') }, ...c.slice(1)] : c);
+
+/**
+ * Say it once (REP1): a column whose every price ends in the same unit ("₹48 to ₹54 a kg" down the buyers' bands) says the
+ * unit once, in its head; the cells keep their figures and words.
+ */
+const UNIT_AFTER = /(?<=\d) (a|per) (sq [a-z]+|[a-z]+)\b/;
+function unitOnce(b: Extract<Block, { kind: 'table' | 'picture' }>): Extract<Block, { kind: 'table' | 'picture' }> {
+  if (b.rows.length <= 3 || !b.head.length) return b;
+  const text = (c: Cell) => c.map((p) => (p.t === 'br' ? ' ' : p.s)).join('');
+  let { head, rows } = b;
+  head.forEach((_, i) => {
+    // A dash ("—", none) has no unit to say, so it neither counts nor stops the unit moving to the head.
+    const cells = rows.map((w) => w.cells[i] ?? []).filter((c) => /[^\s—–-]/.test(text(c)));
+    const units = cells.map((c) => UNIT_AFTER.exec(text(c))?.[0]);
+    if (cells.length <= 3 || !units[0] || units.some((u) => u !== units[0])) return;
+    // The unit may run over spans (a figure, then " a ", then the typed "kg"): each match is cut by its place in the
+    // cell's whole text, from whichever spans hold it.
+    const unit = units[0], cut = new RegExp(`(?<=\\d)${unit}\\b`, 'g');
+    const strip = (c: Cell): Cell => {
+      const gone = [...text(c).matchAll(cut)].map((m) => [m.index, m.index + m[0].length]);
+      let at = 0;
+      return c.map((p) => {
+        if (p.t === 'br') { at += 1; return p; }
+        const from = at; at += p.s.length;
+        return { ...p, s: [...p.s].filter((_, k) => !gone.some(([a, b]) => from + k >= a && from + k < b)).join('') };
+      });
+    };
+    rows = rows.map((w) => ({ ...w, cells: w.cells.map((c, j) => (j === i ? strip(c) : c)) }));
+    head = head.map((c, j) => (j === i ? [...c, { t: 'text', s: `, ₹${unit}` } as Span] : c));
+  });
+  return { ...b, head, rows };
+}
+
+function Table({ b: given, marked }: { b: Extract<Block, { kind: 'table' | 'picture' }>; marked: boolean }) {
+  const b = unitOnce(given), signs = b.rows.filter((w) => sign(w.cells[0] ?? []) !== w.cells[0]).length > 3;
   const label = [b.no, ...(b.title ?? []).map((p) => (p.t === 'br' ? ' ' : p.s))].filter(Boolean).join(' ');
   // A column of figures (every cell a figure, a dash or empty) is set right and kept on one line; a column of words wraps.
   const figs = (b.rows[0]?.cells ?? b.head).map((_, i) => i > 0 && b.rows.every((w) => (w.cells[i] ?? []).every((p) => p.t === 'fig' || p.t === 'br' || !/[^\s—–-]/.test(p.s))));
   const cell = (c: Cell, i: number, head: boolean, kind?: string) => {
     const cls = `px-2 py-1 align-top ${figs[i] ? 'text-right figure whitespace-nowrap' : 'text-left'} ${kind === 'total' ? 'border-t border-on-paper/40 font-semibold' : ''} ${kind === 'mark' ? 'italic' : ''}`;
-    return head || kind === 'head' ? <th scope="col" class={`${cls} font-semibold`}>{<Spans s={c} marked={marked} />}</th> : <td class={cls}><Spans s={c} marked={marked} /></td>;
+    return head || kind === 'head' ? <th scope="col" class={`${cls} font-semibold`}>{<Spans s={c} marked={marked} />}</th> : <td class={cls}><Spans s={i === 0 && signs ? sign(c) : c} marked={marked} /></td>;
   };
   return (
     <div class="space-y-2">

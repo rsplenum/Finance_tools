@@ -273,7 +273,7 @@ function Result({ s, p, update }: { s: ProjState; p: ProjPreview; update: Update
             <span class="text-ink">{k.label}<span class="block text-ink-muted">{k.na ?? <><span class="sr-only">{P.checksSay.level} </span>{k.level}</>}</span></span>
             {k.verdict === 'na' ? <span class="shrink-0 text-right text-xs font-medium text-ink-muted">{P.notCounted}</span>
             : <span class={`shrink-0 text-right font-semibold tabular-nums ${k.verdict === 'misses' ? 'text-bad' : 'text-ink'}`}>{k.worst}
-              <span class="block text-xs font-medium">{k.fy && <><span class="sr-only">{P.checksSay.fy} </span>{k.fy} · </>}{k.verdict === 'meets' ? 'Meets' : k.verdict === 'misses' ? 'Falls short' : 'Not read yet'}</span></span>}
+              <span class="block text-xs font-medium">{k.fy && <><span class="sr-only">{P.checksSay.fy} </span>{k.fy}{k.verdict === 'meets' ? '' : ' · '}</>}{k.verdict === 'meets' ? <span class="sr-only">Meets</span> : k.verdict === 'misses' ? 'Falls short' : 'Not read yet'}</span></span>}
           </li>)}
         </ul>
         {v.gap.length > 0 && <div data-testid="proj-gap" class="mt-5">

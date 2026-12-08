@@ -18,7 +18,7 @@ import { WORTH } from '../../../engine/worth';
 import { overdueNote, todayIso } from '../../../engine/review';
 import { BORROWERS } from '../../../engine/tax';
 import { soldBy } from '../../../engine/sold-by';
-import type { Block, Cell, Chart, Doc, Table, Test } from '../doc/doc';
+import { bound, HOLIDAY_BAND, INSTALMENTS_BAND, type Block, type Cell, type Chart, type Doc, type Row, type Table, type Test } from '../doc/doc';
 import { RATIOS, levelFor } from '../../../engine/ratios';
 import { inSentence, levelsOf } from '../board-model';
 import { forDocument } from '../doc/doc';
@@ -149,12 +149,17 @@ function monthsOf(sch: ScheduleView, no: string): Block[] {
     { kind: 'table', table: {
       unit: 'Amounts in rupees, rounded', size: 'small', freeze: 1,
       columns: ['Month', 'Instalment', 'Balance at start', 'Interest', 'Principal', 'Paid', 'Balance at end'].map((label) => ({ label })),
+      // Say it once (REP1): the holiday named in a band over its months, never "Holiday" on each; instalments named where they start.
       rows: sch.years.flatMap((y) => [
         { kind: 'head' as const, cells: [{ text: y.fy }] },
-        ...y.months.map((m) => ({ cells: [
-          { text: m.month }, m.instalment ? { text: String(m.instalment), figure: { value: m.instalment, kind: 'count' as const, decimals: 0 } } : { text: m.holiday ? 'Holiday' : '' },
-          money(m.opening, m.n.opening), money(m.interest, m.n.interest), money(m.principal, m.n.principal), money(m.paid, m.n.paid), money(m.closing, m.n.closing),
-        ] })),
+        ...y.months.flatMap((m, i): Row[] => [
+          ...(m.holiday && !y.months[i - 1]?.holiday ? [{ kind: 'head' as const, cells: [{ text: HOLIDAY_BAND }] }] : []),
+          ...(!m.holiday && i > 0 && y.months[i - 1].holiday ? [{ kind: 'head' as const, cells: [{ text: INSTALMENTS_BAND }] }] : []),
+          { cells: [
+            { text: m.month }, m.instalment ? { text: String(m.instalment), figure: { value: m.instalment, kind: 'count' as const, decimals: 0 } } : { text: '' },
+            money(m.opening, m.n.opening), money(m.interest, m.n.interest), money(m.principal, m.n.principal), money(m.paid, m.n.paid), money(m.closing, m.n.closing),
+          ] },
+        ]),
       ]),
     } },
   ];
@@ -328,8 +333,8 @@ export const paperDoc = (s: ReportState, p: ReportPreview, today: string): Doc =
  */
 function testsOf(p: ReportPreview): Block | undefined {
   const items: Test[] = (p.checks ?? []).filter((c) => c.verdict !== 'wait' && c.value).map((c) => {
-    const rest = c.worst.slice((c.value as string).length).trim();
-    return { label: c.label, ...(rest ? { sub: rest } : {}), value: c.value as string, n: Number(c.value), target: c.level, ok: c.verdict === 'meets', word: c.verdict === 'meets' ? 'Meets' : 'Falls short' };
+    const rest = c.worst.slice((c.value as string).length).trim().replace(/^in /, '');
+    return { label: c.label, ...(rest ? { sub: rest } : {}), value: c.value as string, n: Number(c.value), target: bound(c.level), ok: c.verdict === 'meets', word: c.verdict === 'meets' ? 'Meets' : 'Falls short' };
   });
   return items.length ? { kind: 'tests', title: 'Each ratio against its benchmark', figureName: 'Figure', targetName: 'Benchmark', items, ...(p.misses ? { said: p.misses } : {}) } : undefined;
 }

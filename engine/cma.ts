@@ -279,8 +279,7 @@ function flagsOf(years: CmaYear[], turnover: Turnover[], limit: number, proposed
         flags.push({ id: `${k}-${y.id}`, text: `${yearName(y.fy, y.kind)}: ${what} days of ${v.toFixed(0)}, against ${avg.toFixed(0)} on average in the audited years` });
     }
   }
-  for (const t of turnover) if (t.short > 0)
-    flags.push({ id: `margin-${t.fy}`, text: `${t.fy}: the net working capital, ${rsText(t.nwc)}, is below the borrower’s 5% margin of ${rsText(t.margin)}, short by ${rsText(t.short)}; the limit is worked on the 5% margin` });
+  flags.push(...marginFlags(turnover, rsText));
   const over = overLimit(proposed, limit);
   if (over) flags.push({ id: 'proposed', text: `The projected balance sheet borrows ${rsText(proposed)} from banks for working capital, ${rsText(over)} more than the limit by the turnover method` });
   if (need > TURNOVER.maxLimit) flags.push({ id: 'ceiling', text: aboveLineText(rsText(need)) });
@@ -312,6 +311,18 @@ export interface YearIn<I extends string = YearId, K extends string = YearKind> 
  * limit by the turnover method for each year ahead (an estimate or a projection); every figure worked again by
  * cma-check.ts, and nothing returned unless both agree. Shared with PROJ1's projections (engine/projections.ts).
  */
+/** Say it once (REP1): a list of years read "₹A in 2026-27, ₹B in 2027-28 and ₹C in 2028-29". */
+export const inYears = (xs: [string, string][]) => { const s = xs.map(([v, fy]) => `${v} in ${fy}`); return s.length < 2 ? s.join('') : `${s.slice(0, -1).join(', ')} and ${s.at(-1)}`; };
+/**
+ * The net working capital below the borrower's 5% margin: a flag a year, or past three years one flag naming each year's
+ * shortfall (REP1, say it once: never "short by" on four lines). The CMA and the projections alike.
+ */
+export function marginFlags(turnover: Turnover[], rs: (n: number) => string): Flag[] {
+  const short = turnover.filter((t) => t.short > 0);
+  if (short.length <= 3) return short.map((t) => ({ id: `margin-${t.fy}`, text: `${t.fy}: the net working capital, ${rs(t.nwc)}, is below the borrower’s 5% margin of ${rs(t.margin)}, short by ${rs(t.short)}; the limit is worked on the 5% margin` }));
+  return [{ id: 'margin', text: `The net working capital is below the borrower’s 5% margin in ${short.length} years, so the limit is worked on the 5% margin; short by ${inYears(short.map((t) => [rs(t.short), t.fy]))}` }];
+}
+
 export function analyse<I extends string, K extends string>(rows: YearIn<I, K>[], quasi: boolean, rsv: number): { years: CmaYear<I, K>[]; flow: FlowYear[]; turnover: Turnover[] } | Blocked {
   const years: CmaYear<I, K>[] = [];
   for (const r of rows) years.push(yearOf(r.id, r.fy, r.kind, r.f, quasi, rsv, years.at(-1)?.f, r));

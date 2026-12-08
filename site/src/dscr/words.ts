@@ -305,7 +305,7 @@ export const N = {
   options: {
     // The plans' table head (POL3): a plan's figures under these, its cost in interest against the loan as typed.
     head: { plan: 'Plan', loan: 'The loan', own: 'Your own money', over: 'Repay over', each: 'Each instalment', extra: 'Interest, against yours', caption: 'Ways that work, with what each changes' },
-    title: 'Ways that work', lead: 'Each one meets the lender’s levels. Pick one; you can undo it.', use: 'Use this', useLeast: (term: string) => `Use ${term}`, none: 'No change to the loan alone makes it work. Change your answers, or open Professional mode.',
+    title: 'Ways that work', lead: 'Each one meets the benchmarks. Pick one; you can undo it.', use: 'Use this', useLeast: (term: string) => `Use ${term}`, none: 'No change to the loan alone makes it work. Change your answers, or open Professional mode.',
     used: (title: string) => `Used: ${title}.`, undo: 'Undo',
   },
   chart: { names: { cash: 'Cash', due: 'Due', mark: (t: string) => `Cash needed for ${t}`, unit: '₹ lakh, cash / due' },
@@ -326,7 +326,7 @@ export const N = {
     back: 'Back', next: 'Next', see: 'See the answer', answer: 'The answer', answerShort: 'Answer', save: 'Save', saved: 'Saved', help: 'Where to find it', useTotal: 'Use this total',
     lender: (avg: string, min: string) => (avg.trim() && min.trim()
       ? `Filled for you: a DSCR of ${avg} or more on average, and no year below ${min}. Change it if your lender asks for another.`
-      : 'Set the level your lender looks for.'),
+      : 'Set the benchmark your lender looks for.'),
   },
   /** Your case (FLOW2, UX-33, D-UX-426): every fact the answer rests on, a ruled table a head, each row whose it is. */
   yourCase: {

@@ -4,7 +4,7 @@
  * (every tier's), the loan against its interest drawn once, and the facts; the schedule itself from page 2, tables
  * alone, no bars; then how it is worked. Every figure is the engine's (engine/schedule.ts), only formatted here.
  */
-import type { Block, Cell, Doc, Row } from '../doc/doc';
+import { HOLIDAY_BAND, INSTALMENTS_BAND, type Block, type Cell, type Doc, type Row } from '../doc/doc';
 import { SITE_NAME } from '../site';
 import DATA from '../../../engine/data/schedule.json';
 import { inr } from '../../../engine/util';
@@ -54,8 +54,14 @@ export function scheduleDoc(a: Answer | undefined, today: string): Doc | undefin
     amount(y.principal, exact), ...(s.prepaid ? [amount(y.prepaid ?? 0, exact)] : []), amount(y.interest, exact), amount(y.closing, exact)] }));
   years.push({ kind: 'total', cells: [{ text: 'Over the loan' }, { text: String(s.count), figure: { value: s.count, kind: 'count', decimals: 0 } },
     { text: '' }, ...(s.prepaid ? [amount(s.prepaid, exact)] : []), amount(s.interest, exact), { text: '' }] });
-  const months: Row[] = s.rows.map((r) => ({ cells: [{ text: monthLabel(s, r.k).replace(/^Month (\d+)$/, '$1') }, { text: r.instalment ? String(r.instalment) : r.k <= (plan.holidayMonths ?? 0) ? 'Holiday' : '' },
-    amount(r.opening, exact), amount(r.interest, exact), amount(r.principal, exact), amount(r.paid, exact), ...(s.prepaid ? [amount(r.prepaid ?? 0, exact)] : []), amount(r.closing, exact)] }));
+  // Say it once (REP1): the holiday named in a band over its months, never "Holiday" on each; the instalments where they start.
+  const held = (k: number) => k <= (plan.holidayMonths ?? 0);
+  const months: Row[] = s.rows.flatMap((r): Row[] => [
+    ...(held(r.k) && r.k === 1 ? [{ kind: 'head' as const, cells: [{ text: HOLIDAY_BAND }] }] : []),
+    ...(!held(r.k) && r.k > 1 && held(r.k - 1) ? [{ kind: 'head' as const, cells: [{ text: INSTALMENTS_BAND }] }] : []),
+    { cells: [{ text: monthLabel(s, r.k).replace(/^Month (\d+)$/, '$1') }, { text: r.instalment ? String(r.instalment) : '' },
+      amount(r.opening, exact), amount(r.interest, exact), amount(r.principal, exact), amount(r.paid, exact), ...(s.prepaid ? [amount(r.prepaid ?? 0, exact)] : []), amount(r.closing, exact)] },
+  ]);
   const money = (n: number) => `₹${inr(n, exact ? 2 : 0)}`, every1 = every === 'half year' ? 'half years' : `${every}s`;
   const lastK = [...s.rows].reverse().find((r) => r.instalment)?.k ?? s.rows.length;
   // Page 1: the answer first, as the page's hero says it; each run of equal instalments on its own line, so every

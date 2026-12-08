@@ -181,7 +181,7 @@ export function Schedule({ sch }: { sch: ScheduleView }) {
     <div data-testid="schedule-years" class="divide-y divide-line/60">
       {sch.years.map((y) => <details key={y.fy} data-testid={`schedule-${y.fy}`} class={`group rounded-control transition-colors ${y.fy === m.fy ? 'bg-ink/4' : ''}`}>
         <summary class={`grid cursor-pointer list-none ${YEAR_COLS} items-baseline gap-x-3 px-2 py-3 text-sm text-ink tabular-nums sm:text-base [&::-webkit-details-marker]:hidden`}>
-          <span class="font-medium whitespace-nowrap"><span aria-hidden="true" class="mr-1 inline-block text-ink-muted transition-transform group-open:rotate-90">›</span>{y.fy}</span>
+          <span class="font-medium whitespace-nowrap"><span aria-hidden="true" class="mr-1 inline-block text-ink-muted transition-transform group-open:rotate-90">›</span>{/^Year \d+$/.test(y.fy) ? <><span class="sr-only">Year </span>{y.fy.slice(5)}</> : y.fy}</span>
           <span class="text-right"><span class="sr-only">{W.sched.repaidShort} </span><span data-sch="principal">{y.principal}</span></span>
           <span class="text-right"><span class="sr-only">{W.sched.interestShort} </span><span data-sch="interest">{y.interest}</span></span>
           <span class="text-right"><span class="sr-only">{W.sched.left} </span><span data-sch="closing" class="figure text-base sm:text-lg">{y.closing}</span></span>

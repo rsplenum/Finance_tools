@@ -16,7 +16,7 @@ export const HEADS: [HeadId, string, string][] = [
   ['business', 'The business', 'Business'],
   ['running', 'Loans running now', 'Loans'],
   ['loan', 'The new loan', 'New loan'],
-  ['lender', 'The lender’s level', 'Lender'],
+  ['lender', 'The benchmark', 'Benchmark'],
 ];
 
 /** The head each question of the walk sits under. */

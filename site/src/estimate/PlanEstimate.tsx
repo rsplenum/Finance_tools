@@ -195,18 +195,20 @@ export function Sections({ s, v, update }: { s: PlanState; v: PlanView; update: 
     {/* A table's figures in full rupees, the unit in the column's head (UX8, review finding 4); over the amounts, clear of the chevron. */}
     <p class={`mt-4 pr-7 text-right text-sm ${MUTED}`}>{IN_RUPEES}</p>
     <ul data-testid="pl-bar" class="divide-y divide-line">
-      {list.map((x) => {
+      {list.map((x, i) => {
         // The section's own level, named on its line only when it differs from the package.
         const own = x.on && x.slider && (x.mixed > 0 || (x.level !== null && x.level !== s.level));
-        return <li key={x.id}>
+        // The sections turned off follow under one head, said once (REP1: "Off" stood on five rows of fifteen).
+        const head = !x.on && (i === 0 || list[i - 1].on);
+        return <Fragment key={x.id}>{head && <li data-testid="pl-off-head" class={`list-none pt-3 pb-1 text-sm font-medium ${MUTED}`}>Off, not in this estimate</li>}<li>
           <details id={`pl-card-${x.id}`} data-testid={`pl-card-${x.id}`} class="group"
             onToggle={(ev) => { const o = (ev.currentTarget as HTMLDetailsElement).open; setOpened((m) => (m[x.id] === o ? m : { ...m, [x.id]: o })); }}>
             <summary data-testid={`pl-bar-${x.id}`} class="flex cursor-pointer list-none items-center gap-2 rounded-control px-1 py-2 hover:bg-surface [&::-webkit-details-marker]:hidden">
               <span class="min-w-0 flex-1">
                 <span class={`flex items-baseline justify-between gap-3 text-sm ${INK}`}>
-                  <span class="min-w-0">{x.name}{x.on && x.lines.length > 0 && <> <span class={`ml-1 text-sm ${MUTED}`}>{x.lines.length} item{x.lines.length === 1 ? '' : 's'}</span></>}
+                  <span class="min-w-0">{x.name}{x.on && x.lines.length > 0 && <> <span class={`ml-1 text-sm ${MUTED}`}>{list.findIndex((y) => y.on && y.lines.length > 0) === i ? `${x.lines.length} item${x.lines.length === 1 ? '' : 's'}` : <>{x.lines.length}<span class="sr-only"> item{x.lines.length === 1 ? '' : 's'}</span></>}</span></>}
                     {own && <> <span data-testid={`pl-own-${x.id}`} class={`ml-1 text-sm ${MUTED}`}>{x.mixed ? x.mixedText : x.levelName}</span></>}</span>
-                  <span data-testid={`pl-amount-${x.id}`} class={`shrink-0 tabular-nums ${x.on && x.n !== 0 ? '' : MUTED}`}>{!x.on ? 'Off' : x.n === 0 ? 'Nothing at this level' : x.amount}</span>
+                  <span data-testid={`pl-amount-${x.id}`} class={`shrink-0 tabular-nums ${x.on && x.n !== 0 ? '' : MUTED}`}>{!x.on ? <span class="sr-only">Off</span> : x.n === 0 ? 'Nothing at this level' : x.amount}</span>
                 </span>
                 {x.on && x.n > 0 && <CraftBar id={x.id} width={width.get(x.id) ?? 1} class="mt-1 h-1.5" />}
               </span>
@@ -228,13 +230,13 @@ export function Sections({ s, v, update }: { s: PlanState; v: PlanView; update: 
               </>}
               {opened[x.id] && x.why && <Why id={`pl-why-section-${x.id}`} about={x.name} title="Where to spend, where to save" w={x.why} />}
               {x.on && opened[x.id] && x.lines.length > 0 && <ol data-testid={`pl-items-${x.id}`} class="mt-2 divide-y divide-line">
-                {x.lines.map((l) => <Item key={l.key} s={s} l={l} section={x.name} open={open === l.key} d={open === l.key ? d : undefined} groups={groups} setGroup={setGroup} toggle={() => setOpen((k) => (k === l.key ? null : l.key))} update={update} />)}
+                {x.lines.map((l, j) => <Item key={l.key} s={s} l={l} above={x.lines[j - 1]} section={x.name} open={open === l.key} d={open === l.key ? d : undefined} groups={groups} setGroup={setGroup} toggle={() => setOpen((k) => (k === l.key ? null : l.key))} update={update} />)}
               </ol>}
               {/* The brand notice where a brand shows in the section, in the items' own type (D-BIZ-03): a line's item names one, or the open drawer shows one (D-BIZ-05). Closed with the answer, so V1's count is unchanged. */}
               {x.on && opened[x.id] && x.lines.length > 0 && (x.brands || (!!d && w.drawerBrands(x.lines.find((l) => l.key === d.key), d, groups))) && <p data-testid={`pl-brand-notice-${x.id}`} class={`mt-2 text-sm ${INK}`}>{BRAND_NOTICE}</p>}
             </div>
           </details>
-        </li>;
+        </li></Fragment>;
       })}
     </ul>
     {/* The ruled total (POL3): the sections on, adding to it, and it the headline's figure in whole rupees. */}
@@ -262,19 +264,21 @@ function Slider({ s, x, update }: { s: PlanState; x: SectionView; update: Update
 
 /** One line of a section, and its drawer when opened. The whole line is the button, a chevron its sign (RC-5): a Change
  * button on every line said one thing ten times. The room's name only where it is not the section's. */
-function Item({ s, l, section, open, d, groups, setGroup, toggle, update }: { s: PlanState; l: LineView; section: string; open: boolean; d?: DrawerView; groups: Record<string, boolean>; setGroup: (k: string, o: boolean) => void; toggle: () => void; update: Update }) {
+function Item({ s, l, above, section, open, d, groups, setGroup, toggle, update }: { s: PlanState; l: LineView; above?: LineView; section: string; open: boolean; d?: DrawerView; groups: Record<string, boolean>; setGroup: (k: string, o: boolean) => void; toggle: () => void; update: Update }) {
+  // Say it once (REP1): an item the same as the line above is the ditto mark, a unit the same as above is not said again.
+  const sameItem = above?.item === l.item, sameUnit = above?.unit === l.unit;
   return <li data-testid={`pl-line-${l.key}`} class="py-1">
     <button type="button" data-testid={`pl-open-${l.key}`} aria-expanded={open} onClick={toggle}
       class="-mx-2 flex min-h-11 w-[calc(100%+1rem)] cursor-pointer items-center justify-between gap-3 rounded-control px-2 py-1 text-left hover:bg-ink/5">
       <span class="min-w-0">
-        <span class={`block text-sm ${INK}`}><span class="sr-only">{open ? 'Close' : 'Change'}: </span>{l.room !== section && <span class={MUTED}>{l.room}: </span>}{l.item}{l.chosen ? ' (your choice)' : ''}</span>
-        <span data-line-figures class={`block text-sm tabular-nums ${MUTED}`}>{l.qty} {l.unit} × <span class="whitespace-nowrap">₹{l.rate}</span> = <span class={`whitespace-nowrap font-medium ${INK}`}>₹{l.amount}</span></span>
+        <span class={`block text-sm ${INK}`}><span class="sr-only">{open ? 'Close' : 'Change'}: </span>{l.room !== section && <span class={MUTED}>{l.room}: </span>}{sameItem ? <><span aria-hidden="true" title={l.item}>″</span><span class="sr-only">{l.item}</span></> : l.item}{l.chosen ? ' (your choice)' : ''}</span>
+        <span data-line-figures class={`block text-sm tabular-nums ${MUTED}`}>{l.qty}{sameUnit ? <span class="sr-only"> {l.unit}</span> : ` ${l.unit}`} × <span class="whitespace-nowrap">₹{l.rate}</span> = <span class={`whitespace-nowrap font-medium ${INK}`}>₹{l.amount}</span></span>
       </span>
       <svg aria-hidden="true" viewBox="0 0 20 20" class={`size-4 shrink-0 text-ink-muted transition-transform ${open ? 'rotate-90' : ''}`}>
         <path fill="currentColor" d="M7.3 4.3a1 1 0 0 1 1.4 0l5 5a1 1 0 0 1 0 1.4l-5 5a1 1 0 1 1-1.4-1.4L11.6 10 7.3 5.7a1 1 0 0 1 0-1.4z" />
       </svg>
     </button>
-    {l.why && <Why id={`pl-why-${l.key}`} about={`${l.room}, ${l.name.toLowerCase()}`} w={l.why} />}
+    {l.why && <Why mark id={`pl-why-${l.key}`} about={`${l.room}, ${l.name.toLowerCase()}`} w={l.why} />}
     {open && d && <Drawer s={s} l={l} d={d} groups={groups} setGroup={setGroup} update={update} />}
   </li>;
 }
@@ -283,10 +287,11 @@ function Item({ s, l, section, open, d, groups, setGroup, toggle, update }: { s:
  * A line's or a section's Why? (T1, D-UX-34): closed until tapped, never in the answer. The notes, each under its label, then
  * their sources, linked, and whether they are still as reported. No amount: the line's figures are the engine's.
  */
-function Why({ id, about, title, w }: { id: string; about: string; title?: string; w: WhyView }) {
+function Why({ id, about, title, w, mark }: { id: string; about: string; title?: string; w: WhyView; mark?: boolean }) {
+  // A line's is the mark alone (REP1: "Why?" stood on five lines of six); the section's, once, keeps its word.
   return <details data-testid={id} class="mt-1 text-sm">
-    <summary class="inline-flex cursor-pointer items-center gap-1 text-link underline-offset-4 hover:underline">
-      <span aria-hidden="true">ⓘ</span> Why?<span class="sr-only"> {about}</span>
+    <summary title={mark ? 'Why?' : undefined} class={`inline-flex min-h-6 cursor-pointer items-center gap-1 text-link underline-offset-4 hover:underline ${mark ? 'min-w-6 justify-center' : ''}`}>
+      <span aria-hidden="true">ⓘ</span>{mark ? <span class="sr-only">Why? {about}</span> : <> Why?<span class="sr-only"> {about}</span></>}
     </summary>
     <div class={`mt-1 space-y-1 ${INK}`}>
       {title && <p class="font-medium">{title}</p>}

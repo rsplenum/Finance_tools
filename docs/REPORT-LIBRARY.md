@@ -676,12 +676,14 @@ Rule `summary`.
 
 Data: `{"peels":["variable","fixed","depreciation","preliminary","tlInterest","wcInterest","guaranteeFee","tax"]}`
 
-#### `summary.money` version 2
+#### `summary.money` version 3
 
 Rule `summary`.
 
 | Part | Words |
 |---|---|
+| `head.what` | The money |
+| `head.amount` | ₹ lakh |
 | `cost` | What the project costs |
 | `loan` | Term loan asked |
 | `promoter` | [one?The proprietor brings\|The partners bring] |
@@ -821,7 +823,7 @@ Rule `ch.sales`.
 |---|---|
 | `text` | What the unit sells each year, what that costs, and what is left. Break-even is the level of sales at which the business makes neither a profit nor a loss. |
 
-#### `table.sales-profit` version 1
+#### `table.sales-profit` version 2
 
 Rule `ch.sales`.
 
@@ -831,9 +833,12 @@ Rule `ch.sales`.
 | `note` | [pricesFlat?Prices are held where they are in every year\|Prices rise by {price.growth} a year]; fixed costs grow by {fixed.growth} a year. |
 | `head` | ₹ lakh, unless stated |
 | `use` | Share of capacity used |
-| `sold` | Sold, {unit} |
-| `price` | Price, ₹ a {unit} |
-| `product.sales` | Sales |
+| `head.sold` | Sold |
+| `head.price` | Price |
+| `head.sales` | Sales by product |
+| `sold` | {name}, {unit} |
+| `price` | {name}, ₹ a {unit} |
+| `product.sales` | {name} |
 | `sales` | Sales |
 | `variable` | Materials and other costs that move with sales |
 | `fixed` | Fixed costs: staff, rent, upkeep |
@@ -1003,15 +1008,15 @@ Rule `annex.a`.
 
 Data: `{"cf":"A.3","dscr":"A.4"}`
 
-#### `statement.ratios-worked` version 4
+#### `statement.ratios-worked` version 5
 
 Rule `annex.a.ratios`.
 
 | Part | Words |
 |---|---|
 | `title` | Key ratios, worked out |
-| `lede` | Each ratio is set out as a sum on paper. The lines above the rule are added; the lines below it are added; the top is divided by the bottom. Every line is copied from the statements, in rupees, so it can be found there. Rupees are rounded, so a total can differ by a rupee from its lines added. |
-| `divided` | divided by |
+| `lede` | Each ratio is set out as a sum on paper. The lines above the ÷ are added; the lines below it are added; the top is divided by the bottom. Every line is copied from the statements, in rupees, so it can be found there. Rupees are rounded, so a total can differ by a rupee from its lines added. |
+| `divided` | ÷ |
 | `usual.least` | Usual for a new loan: at least |
 | `usual.most` | Usual for a new loan: at most |
 | `from` | Lines from |

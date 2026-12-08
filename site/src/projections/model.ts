@@ -151,7 +151,7 @@ function viewOfProj(p: Projection, x: ProjInput): ProjView {
   const tables = v.tables.map((t) => (t.id === 'form1' ? formI : { ...t, columns: t.columns.map(rename) }));
   // Every level, read in its worst year ahead, as the CMA reads it (cma-plan.ts).
   const d = projDiagnose(p, x), checks: CheckView[] = d.checks.map((k) => ({
-    id: k.id, label: k.label, level: `${k.at === 'least' ? 'at least' : 'at most'} ${two(k.level)}`,
+    id: k.id, label: k.label, level: `${k.at === 'least' ? '≥' : '≤'} ${two(k.level)}`,
     ...(k.na && k.meets === undefined ? { worst: '', fy: '', verdict: 'na' as const, na: k.na }
       : { worst: k.worst === undefined ? '—' : against(k.worst, k.level, k.at), fy: k.fy ?? '', verdict: k.meets === undefined ? 'wait' as const : k.meets ? 'meets' as const : 'misses' as const }),
   }));

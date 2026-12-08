@@ -63,7 +63,9 @@ describe('the sample papers', () => {
     expect(first).toContain('Loan asked ₹12,00,000 at 12% a year, 96 instalments, EMI every month');
     expect(first).toContain(`lowest year, ${h.lowest.fy}`);
     expect(first).toContain(`${h.lowest.dscr.toFixed(2)} ${h.average.toFixed(2)}`);
-    expect(first).toContain('Meets Benchmark 1.25 Meets Benchmark 1.50');
+    // Both meet: said once beside the title (REP1), each tile its benchmark.
+    expect(first).toContain('The benchmarks tested Both meet the benchmark under each');
+    expect(first).toContain('≥ 1.25 ≥ 1.50');
   });
 
   it('the project report: the lowest DSCR in its first year, as worked by hand', async () => {
@@ -96,7 +98,9 @@ describe('the sample papers', () => {
     // Page 1 (UX-19.3): each run of instalments a row, the 78th settling the rupees.
     expect(all).toMatch(/^1 to 77 77 44,359$/m);
     expect(all).toMatch(/^78 1 44,255$/m);
-    expect(all).toMatch(/^1 Holiday 25,00,000 21,875 0 21,875 25,00,000$/m);
+    // The holiday named once over its months (REP1, say it once), then the instalments from month 7.
+    expect(all).toMatch(/^The holiday: no instalment\n1 25,00,000 21,875 0 21,875 25,00,000$/m);
+    expect(all).toMatch(/^Instalments\n7 1 25,00,000 21,875 22,484 44,359 24,77,516$/m);
     // The interest over the loan from what is paid: the holiday's 6 × 21,875, then 77 × 44,359 + 44,255 less the loan.
     const interest = 6 * 21_875 + 77 * 44_359 + 44_255 - L;
     expect(all).toContain(`Over the loan 78 ${interest.toLocaleString('en-IN')}`);

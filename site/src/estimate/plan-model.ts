@@ -448,24 +448,31 @@ export function drawerView(s: PlanState, v: PlanView, key: string): DrawerView |
   const c = line && choicesFor(inputOf(s), key);
   if (!line || !c) return undefined;
   const named = (lv: Level) => (c.fixed ? c.ladder[0] : c.ladder[lv - 1])?.id;
-  const shown = new Set<string>(), groups: ChoiceGroup[] = [];
+  const shown = new Set<string>(), groups: ChoiceGroup[] = [], units = new Set<Unit>(), rates: [RungView, number][] = [];
   const group = (level: Level | null, xs: Choice[]) => {
     const fresh = xs.filter((x) => !shown.has(x.id));
     if (!fresh.length) return;
     for (const x of fresh) shown.add(x.id);
-    const n = `${fresh.length} choice${fresh.length === 1 ? '' : 's'}`;
+    // Say it once (REP1): "choices" in the first group's head, each other's count alone.
+    const n = groups.length ? `${fresh.length}` : `${fresh.length} choice${fresh.length === 1 ? '' : 's'}`;
     const title = level === null ? `Also in the library: ${n}` : `At ${LEVEL_NAMES[level - 1]}${level === s.level && level !== line.at ? ' (the package)' : ''}: ${n}`;
     groups.push({
       level, title, open: !groups.length || fresh.some((x) => x.id === line.entry),
-      choices: fresh.map((x) => ({
+      choices: fresh.map((x) => { if (x.rate !== null) units.add(x.unit); const r: RungView = {
         id: x.id, name: x.name, spec: x.spec, brands: x.brands, rate: x.rate === null ? 'No rate yet' : rateWords(x.rate, x.unit),
         usable: x.rate !== null, current: x.id === line.entry,
         mark: level === null || x.id !== named(level) ? '' : c.fixed ? 'every level' : fresh.length > 1 ? 'the level’s item' : '',
-      })),
+      }; if (x.rate !== null) rates.push([r, x.rate]); return r; }),
     });
   };
   for (const lv of [line.at, ...([1, 2, 3, 4, 5] as Level[]).filter((x) => x !== line.at)]) group(lv, c.levels[lv - 1]);
   group(null, c.others);
+  // One unit for every choice: said once, in the first group's head ("₹85 a sq ft" stood on every choice).
+  if (units.size === 1 && rates.length > 3) {
+    const [u] = [...units];
+    for (const [r, n] of rates) r.rate = `₹${rateText(n)}`;
+    groups[0] = { ...groups[0], title: `${groups[0].title}, ₹ ${UNIT_RATE[u]}` };
+  }
   return {
     key, fixed: c.fixed, groups,
     how: {

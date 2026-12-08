@@ -23,7 +23,7 @@ import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { dirname, join, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { launch } from './browser.mjs';
-import { docxLines, docxPart, formulaParts, pdfPages, workbook } from './read-doc.mjs';
+import { docxLines, docxPart, formulaParts, pdfPages, pdfRepeats, workbook } from './read-doc.mjs';
 import { DIST, serveDist } from './serve-dist.mjs';
 import { clipSweep, CLIP_WIDTHS, designChecks, eligR1, FIXED_AT, openAt, PROJ_P, projectionsP, walkEligibility } from './design-checks.mjs';
 import { questionsCheck } from './load-measure.mjs';
@@ -509,8 +509,13 @@ const saver = (page, v) => async (id) => {
   timings.push([id, ms]);
   if (ms > FAIL_MS) v(`${id} took ${ms} ms on a slow phone, over ${FAIL_MS} (Q1)`);
   else if (ms > SLOW_MS) console.log(`${process.env.CI ? '::warning::' : 'WARN '}${id} took ${ms} ms on a slow phone, over the aim of ${SLOW_MS} (Q1); fails past ${FAIL_MS}`);
-  const path = await file.path();
-  return { name: file.suggestedFilename(), bytes: path ? await readFile(path) : Buffer.alloc(0) };
+  const path = await file.path(), bytes = path ? await readFile(path) : Buffer.alloc(0), name = file.suggestedFilename();
+  // Say it once on paper (REP1, docs/DESIGN.md): no word on more than three rows of one PDF page, in every paper the check downloads.
+  // REP4 (docs/TODO.md), open: the estimates' bills of quantities (pl-, est-) say a unit and a room on each row; warned until it lands.
+  if (name.endsWith('.pdf')) for (const x of await pdfRepeats(bytes).catch((e) => [`(not read: ${e.message})`])) {
+    if (/^(pl|est)-/.test(id)) console.log(`${process.env.CI ? '::warning::' : 'WARN '}repeat (REP4, open): ${id}: ${x}`); else v(`repeat: ${id}: ${x}`);
+  }
+  return { name, bytes };
 };
 // A CMA year's boxes are hidden on a phone until its year is picked (UXR6): the year's button first.
 const leave = async (page, sel, value) => {
@@ -3309,7 +3314,8 @@ if (touched('/project-report/')) {
   }
   await page.setViewportSize({ width: 390, height: 844 });
   if (await page.getByTestId('scenario-sc1-fix').count()) v('a scenario still says it needs a fix once its rate reads (O17)');
-  await page.getByTestId('scenario-remove-sc1').click();
+  await page.getByTestId('scenario-change-sc1').click();
+  await page.getByTestId('scenario-sheet-remove').click();
   await confirmReport(page, v, 'NEW2 review, home');
   if (await page.getByTestId('rep-get').textContent() !== 'Download') v('the bar\'s button does not read "Download" once confirmed');
   if (await page.getByTestId('rep-pl').count()) v('NEW2 review: the statements show on the screen while the pages are locked');

@@ -122,11 +122,11 @@ describe('sliders, items and brands', () => {
   });
   it('the drawer (L1): the choices at the line\'s level first under its name, its item marked and current; each other level\'s after, the cheapest level first, closed, each item once; how it was worked out', () => {
     const v = view(FLAT), d = drawerView(FLAT, v, 'living:floor:floor-skirting')!;
-    expect(d.groups.map((g) => g.title)).toEqual(['At Standard: 8 choices', 'At Basic: 5 choices', 'At Premium: 8 choices', 'At Luxury: 6 choices', 'At Bespoke: 4 choices']);
+    expect(d.groups.map((g) => g.title)).toEqual(['At Standard: 8 choices, ₹ a sq ft', 'At Basic: 5', 'At Premium: 8', 'At Luxury: 6', 'At Bespoke: 4']);
     expect(d.groups.map((g) => g.open)).toEqual([true, false, false, false, false]);
     expect(d.groups[0].choices[0]).toMatchObject({ id: 'fl-gvt-800', mark: 'the level’s item', current: true });
     expect(d.groups[0].choices.slice(1).every((x) => x.mark === '' && !x.current)).toBe(true);
-    expect(d.groups[1].choices[0]).toMatchObject({ id: 'fl-vit-dc-600', rate: '₹111.65 a sq ft', mark: 'the level’s item', current: false });
+    expect(d.groups[1].choices[0]).toMatchObject({ id: 'fl-vit-dc-600', rate: '₹111.65', mark: 'the level’s item', current: false });
     expect(unpriced('fl-encaustic', () => drawerView(FLAT, view(FLAT), 'living:floor:floor-skirting'))?.groups[2].choices.find((x) => x.id === 'fl-encaustic')).toMatchObject({ rate: 'No rate yet', usable: false });
     const ids = d.groups.flatMap((g) => g.choices.map((x) => x.id));
     expect(ids.length).toBe(new Set(ids).size);
@@ -136,7 +136,7 @@ describe('sliders, items and brands', () => {
   it('the drawer follows the line\'s own level, names the package\'s level where it differs, and opens the level holding an item of your own', () => {
     const key = 'living:floor:floor-skirting';
     const slid = withSlider(FLAT, 'flooring', 4, view(FLAT).sections.find((x) => x.id === 'flooring')!.lines.map((l) => l.key));
-    expect(drawerView(slid, view(slid), key)!.groups.map((g) => g.title)).toEqual(['At Luxury: 6 choices', 'At Basic: 5 choices', 'At Standard (the package): 8 choices', 'At Premium: 8 choices', 'At Bespoke: 4 choices']);
+    expect(drawerView(slid, view(slid), key)!.groups.map((g) => g.title)).toEqual(['At Luxury: 6 choices, ₹ a sq ft', 'At Basic: 5', 'At Standard (the package): 8', 'At Premium: 8', 'At Bespoke: 4']);
     const kota = withItem(FLAT, key, 'fl-kota');
     const d = drawerView(kota, view(kota), key)!;
     expect(d.groups.map((g) => g.open)).toEqual([true, true, false, false, false]);

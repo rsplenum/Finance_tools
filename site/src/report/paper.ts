@@ -62,10 +62,10 @@ export const shown = (t: string): number => {
 type Pic = Extract<TreeBlock, { kind: 'table' | 'picture' }>;
 const kindOf = (r: TreeRow): RowKind | undefined => (r.kind === 'head' ? 'head' : r.kind === 'total' ? 'total' : r.kind === 'mark' ? 'total' : undefined);
 
-/** A table of the tree, its first column the names; `exact` puts the engine's number behind each figure the page shows. */
+/** A table of the tree, its first column the names (a blank head stays blank: "Particulars" over each of five ratio tables on a page is a word said again, REP1); `exact` puts the engine's number behind each figure the page shows. */
 function tableOf(b: Pic, exact?: ExactTable): Table {
   const head = b.head.map(textOf), wide = head.length > 4;
-  const columns = head.map((label, i) => (i === 0 ? { label: label || 'Particulars', wrap: wide ? 1 : 1.4 } : head.length <= 3 && b.rows.some((r) => textOf(r.cells[i]).length > 24) ? { label, wrap: 1 } : { label }));
+  const columns = head.map((label, i) => (i === 0 ? { label, wrap: wide ? 1 : 1.4 } : head.length <= 3 && b.rows.some((r) => textOf(r.cells[i]).length > 24) ? { label, wrap: 1 } : { label }));
   const rows: Row[] = b.rows.map((r) => {
     const cells = r.cells.map((c) => textOf(c)), match = exact?.rows.find((x) => x.label === cells[0]);
     return {
@@ -107,7 +107,8 @@ function drawn(b: Pic, c: Composed): Block[] | undefined {
     }
     case 'three-cases': {
       if (!level) return undefined;
-      const rows = b.rows.flatMap((r) => { const v = cells(r); return head.slice(1).flatMap((fy, i) => (v[i + 1] ? [levelRow(`${v[0]}, ${fy}`, v[i + 1], level)] : [])); });
+      // Each case named once above its years (REP1), never "Worse, 2027-28" on every row.
+      const rows = b.rows.flatMap((r) => { const v = cells(r); return head.slice(1).flatMap((fy, i) => (v[i + 1] ? [{ ...levelRow(fy, v[i + 1], level), group: v[0] }] : [])); });
       return [levelChart(rows), ...under];
     }
     case 'sales-breakeven': {

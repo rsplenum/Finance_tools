@@ -108,7 +108,7 @@
  *   ₹50,000 kept; after tax ₹1,28,000, room ₹78,000, 78,000 × a(120) = 59,02,350.74 → ₹59,02,000.
  */
 import { describe, expect, it } from 'vitest';
-import { inScale, scaleOf } from '../site/src/money';
+import { figureIn, inScale, scaleOf } from '../site/src/money';
 import { TAKE_HOME, TIERS, eligibility, wayRows, type EligInput } from '../engine/eligibility';
 import { checkEligibility, checkedEligibility } from '../engine/eligibility-check';
 import { lakhCrore, principalFromEmi } from '../engine/util';
@@ -581,7 +581,10 @@ describe('ELIG1 paper', async () => {
   it('EL-13: one EMI or a count of tiers, each option\u2019s loan and interest; the tiers at a loan\u2019s end only when picked', () => {
     // Figures from tests/eligibility-twin.test.ts (T3, F5), worked again there in exact fractions over every cut.
     const t = onlyEngine(T3);
-    for (const f of ['Each way to repay: what it gives, and what it costs', 'One EMI | ₹75,30,000', 'Two tiers by exit age | ₹99,26,000', '₹23.96 lakh more loan for', 'Three tiers by exit age (the answer) | ₹1,01,94,000', '₹26.64 lakh more loan for', '₹1,03,20,837']) expect(t).toContain(f);
+    for (const f of ['Each way to repay: what it gives, and what it costs', 'One EMI | ₹75,30,000', 'Two tiers by exit age | ₹99,26,000', '| 23.96 more loan for', 'Three tiers by exit age (the answer) | ₹1,01,94,000', '| 26.64 more loan for', '₹1,03,20,837']) expect(t).toContain(f);
+    // The column's scale named once in its head (REP1, say it once); each bare figure the engine's, in that scale.
+    expect(t).toContain('Against one EMI, ₹ lakh');
+    for (const r of wayRows(checkedEligibility(T3))) if (r.vs) expect(t).toContain(`${figureIn(Math.abs(r.vs.loan), { unit: 'lakh', places: 2 })} ${r.vs.loan >= 0 ? 'more' : 'less'} loan for ${figureIn(Math.abs(r.vs.interest), { unit: 'lakh', places: 2 })}`);
     expect(onlyEngine({ ...T3, repay: 2 })).toContain('Two tiers by exit age (the answer, as picked)');
     expect(onlyEngine({ ...T3, repay: 1 })).toContain('One EMI (the answer, as picked)');
     const ends = 'Tiers at a running loan\u2019s end carry';

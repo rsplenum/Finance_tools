@@ -672,6 +672,82 @@ export function clippedWords() {
   return [...out];
 }
 
+/** The measure's own cases for `repeatedWords`: three lists that say a word on every row, three that say it once or on three rows. */
+const REPEAT_CASES = `<style>body{font:16px sans-serif;margin:0}</style>
+<ul><li>Sales <button>Change</button></li><li>Costs <button>Change</button></li><li>Rate <button>Change</button></li><li>Term <button>Change</button></li></ul>
+<table><tbody><tr><td>2025-26</td><td>1.42</td><td>Meets</td></tr><tr><td>2026-27</td><td>1.50</td><td>Meets</td></tr><tr><td>2027-28</td><td>1.61</td><td>Meets</td></tr><tr><td>2028-29</td><td>1.70</td><td>Meets</td></tr></tbody></table>
+<div><p>Assumed: a 5% growth</p><p>Assumed: the rate stays</p><p>Assumed: no new loan</p><p>Assumed: tax at 25%</p></div>
+<table><thead><tr><th>Year</th><th>Meets</th></tr></thead><tbody><tr><td>2025-26</td><td>1.42</td></tr><tr><td>2026-27</td><td>1.50</td></tr><tr><td>2027-28</td><td>1.61</td></tr><tr><td>2028-29</td><td>0.92</td></tr></tbody></table>
+<ul><li>Sales <b>Yours</b></li><li>Costs <b>Yours</b></li><li>Rate <b>Yours</b></li><li>Term</li></ul>
+<div style="display:flex;overflow-x:auto;width:200px"><div style="flex:0 0 200px">Card <b>Profit</b></div><div style="flex:0 0 200px">Card <b>Profit</b></div><div style="flex:0 0 200px">Card <b>Profit</b></div><div style="flex:0 0 200px">Card <b>Profit</b></div></div>`;
+const REPEAT_SEEN = ['"change"', '"meets"', '"assumed"'];
+/** The most rows of one list a word may stand on (docs/DESIGN.md, "Say it once"; Rahul, UX-34.3). */
+export const REPEAT_MOST = 3;
+/** The widths the repeats are counted at: a phone's and a wide desk's (D-8: one point holds on both). */
+export const REPEAT_WIDTHS = [390, 1440];
+/**
+ * Runs in the page: every word, label, button or tag that stands on more than three rows of one list (Rahul, UX-34.3: "you
+ * keep repeating one word like 25 times on a page … change, meets, assumed"; docs/DESIGN.md, "Say it once"). A list is any
+ * box with four or more children of one kind (the same tag and classes): the rows of a table, the items of a list, a run of
+ * cards or fields. In each row it reads the words of each button and link, each short label (three words at most, with a
+ * letter and no figure: a tag, a table cell, a unit) and the label before a colon that opens the row; a row out of sight in
+ * a box that scrolls sideways (a card a year, swiped) is not on the screen. A head the rows line up under is said once.
+ */
+export function repeatedWords(most = 3) {
+  const out = [];
+  const seen = (el) => { const r = el.getBoundingClientRect(); return r.width > 1 && r.height > 1 && el.checkVisibility({ visibilityProperty: true, opacityProperty: true }) && !el.closest('[aria-hidden="true"]'); };
+  // Hidden on purpose: a line for a screen reader only (a box of a pixel, or clipped away).
+  const reader = (el) => { for (let e = el; e && e !== document.body; e = e.parentElement) { const s = getComputedStyle(e), b = e.getBoundingClientRect(); if (s.clipPath.startsWith('inset(50%') || (s.position === 'absolute' && (b.width <= 2 || b.height <= 2))) return true; } return false; };
+  // Out of sight sideways: wholly outside a box that scrolls or hides on that axis.
+  const aside = (el) => { const r = el.getBoundingClientRect(); for (let e = el.parentElement; e && e !== document.body; e = e.parentElement) { if (!/auto|scroll|hidden|clip/.test(getComputedStyle(e).overflowX)) continue; const b = e.getBoundingClientRect(); if (r.right <= b.left + 1 || r.left >= b.right - 1) return true; } return r.right <= 0 || r.left >= innerWidth; };
+  const norm = (s) => s.replace(/\s+/g, ' ').trim().replace(/[.:;,]+$/, '').toLowerCase();
+  const label = (s) => s && s.length <= 32 && /\p{L}/u.test(s) && !/\d/.test(s) && s.split(' ').length <= 3;
+  // A word stuck to its figure ("Meets: 1.80", "benchmark 1.25") is said as often as the bare word; a month before its year is a date.
+  const month = /^(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*$/;
+  // A word of grammar alone before a figure ("a 5% margin", "in 2027-28") is prose, not a label.
+  const grammar = /^(a|an|the|in|of|and|or|to|at|by|for|on|from|with|as|is|over|each|per|than)$/;
+  const chunks = (t) => (label(t) ? [t] : t.split(/[₹\d][\d,.%]*/).map((c) => norm(c.replace(/^[\s,;:·()–—-]+|[\s()–—-]+$/g, ''))).filter((c) => c && c !== t && label(c) && !month.test(c) && !grammar.test(c)));
+  // What an element shows: its text less the words for a screen reader alone.
+  const shows = (el) => { let t = ''; const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); for (let n; (n = w.nextNode());) if (!reader(n.parentElement) && !n.parentElement.closest('[aria-hidden="true"]')) t += n.textContent; return t; };
+  // A list inside a row (a table or a list in a section) is judged as its own list, not as the row's words.
+  const inner = (el, row) => { for (let e = el.parentElement; e && e !== row; e = e.parentElement) if (/^(UL|OL|TABLE|DL)$/.test(e.tagName) || e.getAttribute('role') === 'list') return true; return false; };
+  const words = (row) => {
+    const got = new Set();
+    for (const el of row.querySelectorAll('button, a[href], [role="button"], summary')) {
+      if (!seen(el) || reader(el) || inner(el, row)) continue;
+      const t = norm(el.textContent) || norm(el.getAttribute('aria-label') ?? '');
+      if (label(t)) got.add(t);
+    }
+    const walk = document.createTreeWalker(row, NodeFilter.SHOW_TEXT, { acceptNode: (n) => (n.textContent.trim() ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT) });
+    let shown = '';
+    for (let n; (n = walk.nextNode());) {
+      const el = n.parentElement;
+      if (el && !el.closest('script, style, template, svg') && seen(el) && !reader(el)) shown += n.textContent;
+      // A box's read-back ("₹10 lakh" under the digits typed) is that box's own figure in words, not a label said again.
+      if (!el || el === row || el.closest('script, style, template, svg, [id$="-said"]') || !seen(el) || reader(el) || inner(el, row)) continue;
+      for (const t of chunks(norm(shows(el)))) got.add(t);
+    }
+    // The row's opening label as it shows: words for a screen reader alone are not on the screen.
+    const lead = /^([\p{L}’' ]{2,30}):/u.exec(shown.replace(/\s+/g, ' ').trim());
+    if (lead && label(norm(lead[1]))) got.add(norm(lead[1]));
+    return got;
+  };
+  const kind = (el) => `${el.tagName}.${[...el.classList].sort().join('.')}`;
+  for (const box of document.querySelectorAll('body *')) {
+    if (box.children.length < most + 1 || box.closest('script, style, template, svg, head')) continue;
+    const groups = new Map();
+    for (const c of box.children) if (seen(c) && !reader(c) && !aside(c)) groups.set(kind(c), [...(groups.get(kind(c)) ?? []), c]);
+    for (const rows of groups.values()) {
+      if (rows.length <= most) continue;
+      const count = new Map();
+      for (const row of rows) for (const w of words(row)) count.set(w, (count.get(w) ?? 0) + 1);
+      const where = `${box.tagName.toLowerCase()}${box.id ? `#${box.id}` : ''}${box.dataset.testid ? `[${box.dataset.testid}]` : ''}${box.className && typeof box.className === 'string' ? `.${box.className.trim().split(/\s+/)[0]}` : ''}`;
+      for (const [w, n] of count) if (n > most) out.push(`"${w}" on ${n} of ${rows.length} rows in ${where}`);
+    }
+  }
+  return [...new Set(out)];
+}
+
 /** Runs in the page: two frames for the new layout, then every animation that ends has ended (a sheet that grows, a figure
  * that lands), at most 3 s: a word is judged where it comes to rest. */
 export const settled = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
@@ -690,6 +766,12 @@ export async function clipSweep({ browser, BASE, pages, violations }) {
   const seen = await own.evaluate(clippedWords);
   await own.close();
   if (seen.length !== 5 || !CLIP_SEEN.every((w) => seen.some((x) => x.includes(w)))) violations.push(`clip: the measure is blind or too keen; it saw ${JSON.stringify(seen)}`);
+  // And the count of repeats (REP1): three lists that say a word on every row must show, three that say it once must not.
+  const said = await browser.newPage({ viewport: { width: 390, height: 600 } });
+  await said.setContent(REPEAT_CASES);
+  const repeats = await said.evaluate(repeatedWords, REPEAT_MOST);
+  await said.close();
+  if (repeats.length !== 3 || !REPEAT_SEEN.every((w) => repeats.some((x) => x.startsWith(w)))) violations.push(`repeat: the count is blind or too keen; it saw ${JSON.stringify(repeats)}`);
   let looks = 0;
   for (const path of pages) {
     // A tool page in each of its states; every other page (home's six tool cards, the samples) as it loads.
@@ -700,6 +782,8 @@ export async function clipSweep({ browser, BASE, pages, violations }) {
         await page.setViewportSize({ width, height: 800 });
         await page.evaluate(settled);
         for (const x of await page.evaluate(clippedWords)) violations.push(`clip: ${path} ${state} ${width} px: ${x}`);
+        // Say it once (REP1, docs/DESIGN.md): at a phone's width and a wide desk's, no word on more than three rows of a list.
+        if (REPEAT_WIDTHS.includes(width)) for (const x of await page.evaluate(repeatedWords, REPEAT_MOST)) violations.push(`repeat: ${path} ${state} ${width} px: ${x}`);
         looks++;
       }
       await ctx.close();

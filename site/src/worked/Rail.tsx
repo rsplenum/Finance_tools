@@ -46,9 +46,11 @@ export function Rail({ heads, at, onGo, label, tid, words, fit }: {
   // It stays in sight as the head's boxes scroll under it (DSCR7 point 7), flush under the site's bar while it shows and at
   // the top while it is away (UX-28, `[data-under-bar]` in global.css): never a gap the page shows through, never under it.
   return <nav aria-label={label} data-steps data-under-bar class="sticky z-10 -mx-4 mt-4 bg-canvas px-2 py-2 min-[22.5rem]:px-4 sm:mx-0 sm:px-0">
+    {/* Say it once (REP1): the first head with answers to give says "3 left"; the rest show their count alone. */}
     <ol class={`steps ${fit ?? ''}`} style={{ '--n': heads.length, '--i': at }}>
-      {heads.map((h, i) => {
+      {heads.map((h, i, all) => {
         const now = i === at, done = !now && !!h.done, left = !h.done && words.left ? h.left ?? 0 : 0;
+        const first = all.findIndex((x) => !x.done && (x.left ?? 0) > 0) === i;
         return <li key={h.id} data-state={now ? 'now' : done ? 'done' : ''} data-foot={h.foot ? '' : undefined}>
           <button type="button" data-testid={tid(h.id)} aria-current={now ? 'step' : undefined} onClick={() => onGo(i)}>
             {/* The name a screen reader says holds the words that show (axe: label-content-name-mismatch). */}
@@ -58,7 +60,7 @@ export function Rail({ heads, at, onGo, label, tid, words, fit }: {
             <span class={`step-name${h.full ? ' step-short' : ''}`}>{h.name}</span>
             {h.full && <span class="step-name step-full">{h.full}</span>}
             {done ? <span class="sr-only">, {words.done}</span>
-              : left > 0 && <span data-testid={`${tid(h.id)}-left`} class="step-left"><span class="sr-only">, </span>{words.left!(left)}</span>}
+              : left > 0 && <span data-testid={`${tid(h.id)}-left`} class="step-left"><span class="sr-only">, </span>{first ? words.left!(left) : <><span aria-hidden="true">{left}</span><span class="sr-only"> {words.left!(left)}</span></>}</span>}
           </button>
         </li>;
       })}

@@ -257,7 +257,7 @@ const weakestOf = (rows: SceneRow[], k: 'typed' | 'fixed', at: 'least' | 'most')
 
 export const DSCR_SCENE: ToolScene = (() => {
   const l = STORY_CASE.loan, f = STORY_FIXED.loan, T = STORY_TYPED, L = STORY_LONGER;
-  const level = { text: STORY_TARGET.minimum, n: Number(STORY_TARGET.minimum), label: `target ${STORY_TARGET.minimum}`, at: 'least' as const, place: 0.45 };
+  const level = { text: STORY_TARGET.minimum, n: Number(STORY_TARGET.minimum), label: `benchmark ${STORY_TARGET.minimum}`, at: 'least' as const, place: 0.45 };
   if (T.meets || !L.meets || !L.years.every((y) => y.meets)) throw new Error('The scene needs a case that misses and a change that passes every year.');
   const rows = yearRows(T.years.map((y) => ({ label: y.fy, text: y.dscr, n: y.n })), L.years.map((y) => ({ label: y.fy, text: y.dscr, n: y.n })), level.n, 'least');
   // The document as the borrower downloads it, made from the longer repayment: what the last beat shows is what it holds.
@@ -280,7 +280,7 @@ export const DSCR_SCENE: ToolScene = (() => {
     level, hub: { from: l.instalments, to: f.instalments, unit: 'months', work: 'worked out' }, panel: 'DSCR, year by year', rows,
     weakest: { typed: rows.findIndex((r) => r.label === T.lowestYear), fixed: rows.findIndex((r) => r.label === L.lowestYear) },
     sum: { typed: sumOf(dscrSum(STORY_CASE, T), what), fixed: sumOf(dscrSum(STORY_FIXED, L), what) },
-    chip: { typed: `Below target ${level.text}`, fixed: `Meets ${level.text}` },
+    chip: { typed: `Below benchmark ${level.text}`, fixed: `Meets ${level.text}` },
     statement: {
       title: 'DSCR statement', sub: title.sub, verdict: L.verdict,
       lines: [
@@ -293,7 +293,7 @@ export const DSCR_SCENE: ToolScene = (() => {
     beats: [
       { name: 'The bank\'s question', caption: `The bank asks: does the cash cover the instalments ${level.text} times in every year, and ${STORY_TARGET.average} on average?` },
       { name: `${said(PLAN_WALK.length, true)} answers`, caption: `You answer ${said(PLAN_WALK.length)} plain questions. Nothing more is asked.` },
-      { name: 'Every year worked out', caption: `The weakest year, ${T.lowestYear}, is ${T.lowest} against the target ${level.text}.` },
+      { name: 'Every year worked out', caption: `The weakest year, ${T.lowestYear}, is ${T.lowest} against the benchmark ${level.text}.` },
       { name: 'The change that passes', caption: `Over ${f.instalments} instalments, every year clears ${level.text}; the weakest, ${L.lowestYear}, is ${L.lowest}.` },
       { name: 'The statement for the lender', caption: 'The statement, ready to take to your lender: PDF, Excel and Word.' },
     ],
@@ -304,7 +304,7 @@ export const DSCR_SCENE: ToolScene = (() => {
  *  to the fresh limit's level, and the CMA data the bank reads. */
 export const CMA_SCENE: ToolScene = (() => {
   const r = cmaRead(CMA_CASE), f = cmaRead(CMA_FIXED), v = CMA_CASE.figures;
-  const level = { text: LEVEL_CR.text, n: LEVEL_CR.n, label: `level ${LEVEL_CR.text}`, at: 'least' as const, place: 0.8 };
+  const level = { text: LEVEL_CR.text, n: LEVEL_CR.n, label: `benchmark ${LEVEL_CR.text}`, at: 'least' as const, place: 0.8 };
   if (r.meets || !f.meets || r.worst.fy !== f.worst.fy || r.limit.text !== f.limit.text) throw new Error('The CMA scene needs a case that misses and capital that meets it.');
   const rows = yearRows(r.years, f.years, level.n, 'least'), audited = rows.filter((x) => !x.judged).length;
   const doc = cmaDoc(CMA_FIXED, cmaPreview(CMA_FIXED), todayIso()), title = doc?.parts[0].blocks.find((b) => b.kind === 'title');
@@ -321,14 +321,14 @@ export const CMA_SCENE: ToolScene = (() => {
     level, hub: { from: String(forms), to: String(forms), unit: 'forms', work: 'worked out' }, panel: 'Current ratio, year by year', rows,
     weakest: { typed: weakestOf(rows, 'typed', 'least'), fixed: weakestOf(rows, 'fixed', 'least') },
     sum: { typed: sumOf(r.worst.sum, what), fixed: sumOf(f.worst.sum, what) },
-    chip: { typed: `Below level ${level.text}`, fixed: `Meets ${level.text}` },
+    chip: { typed: `Below benchmark ${level.text}`, fixed: `Meets ${level.text}` },
     statement: {
       title: 'CMA data', sub: title.sub,
       verdict: `The current ratio meets ${level.text} in every year ahead; the limit by the turnover method, ${f.limit.fy}, is ${lc(f.limit.text)}.`,
       lines: [
         { head: 'Worked out twice', text: 'A second way agrees.' },
         { head: 'Forms I to VI', text: `The limit, the operating statement, the balance sheet, working capital and the funds flow, ${first} to ${last}.` },
-        { head: 'Its basis', text: 'The ratios a lender reads, each rule’s level with how sure it is.' },
+        { head: 'Its basis', text: 'The ratios a lender reads, each rule’s benchmark with how sure it is.' },
       ],
       files: ['PDF', 'Excel'], ready: 'Ready to take to your bank',
     },
@@ -346,7 +346,7 @@ export const CMA_SCENE: ToolScene = (() => {
  *  every test, and the report the lender reads. */
 export const REPORT_SCENE: ToolScene = (() => {
   const l = REPORT_CASE.loan, weak = reportSum(REPORT_CASE), fixed = reportSum(REPORT_FIXED), p = reportPreview(REPORT_FIXED);
-  const level = { text: weak.level, n: Number(weak.level), label: `level ${weak.level}`, at: 'least' as const, place: 0.45 };
+  const level = { text: weak.level, n: Number(weak.level), label: `benchmark ${weak.level}`, at: 'least' as const, place: 0.45 };
   const average = p.checks?.find((c) => c.id === 'dscrAverage')?.level.split(' ')[0], tests = p.checks ?? [];
   if (weak.meets || !fixed.meets || !average || !tests.length || tests.some((c) => c.verdict !== 'meets')) throw new Error('The report scene needs a case that misses and sales that pass every test.');
   const rows = yearRows(weak.years, fixed.years, level.n, 'least');
@@ -367,7 +367,7 @@ export const REPORT_SCENE: ToolScene = (() => {
     level, hub: { from: String(rows.length), to: String(rows.length), unit: 'years', work: 'projected' }, panel: 'DSCR, year by year', rows,
     weakest: { typed: weakestOf(rows, 'typed', 'least'), fixed: weakestOf(rows, 'fixed', 'least') },
     sum: { typed: sumOf(weak.text, what), fixed: sumOf(fixed.text, what) },
-    chip: { typed: `Below level ${level.text}`, fixed: `Meets ${level.text}` },
+    chip: { typed: `Below benchmark ${level.text}`, fixed: `Meets ${level.text}` },
     statement: {
       title: 'Project report', sub: `${cover.sub}, ${period.replace(/^Projections for /, '')}`,
       verdict: `Meets all ${said(tests.length)} tests a lender reads: the lowest DSCR is ${fixed.dscr} against ${level.text}; the project costs ${lc(fixed.cost)}.`,

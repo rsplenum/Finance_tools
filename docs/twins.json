@@ -1023,6 +1023,10 @@
         {
           "file": "site/src/dscr/heads.ts",
           "reason": "reads the holiday only to say whether the loan drawn in stages has a box"
+        },
+        {
+          "file": "site/src/doc/doc.ts",
+          "why": "the paper model names the holiday band once over a month table's rows (REP1); it asks and draws nothing of the holiday itself"
         }
       ]
     },
