@@ -521,7 +521,7 @@ function Chips({ rows, open, onRow, wrap, newest = !wrap, few, class: cls = '' }
         <button type="button" data-testid="elig-chip" data-row={r.id} data-kind={r.kind} aria-pressed={r.id === open}
           onClick={() => onRow(r.id)}
           class="min-h-11 max-w-[18rem] rounded-2xl border border-edge bg-field px-3.5 py-2 text-left text-sm hover:bg-ink/6 focus-visible:outline-2 focus-visible:outline-focus aria-pressed:border-accent">
-          <span class="text-ink-muted">{yearsIn(r.k)}</span> <span class="font-medium tabular-nums text-ink">{r.v}</span>
+          <span class="text-ink-muted">{yearsIn(r.k)}</span> <span class="font-medium tabular-nums text-ink">{yearsIn(r.v)}</span>
         </button></li>)}
       {cut && <li><button type="button" data-testid="elig-chips-all" class={`min-h-11 ${LINK_BUTTON}`} onClick={() => setAll(true)}>All {order.length} answers</button></li>}
     </ul>
