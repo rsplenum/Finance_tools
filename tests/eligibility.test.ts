@@ -1266,3 +1266,22 @@ describe('ELIG13: the sheet reads these from the engine', () => {
     expect(e.lines.filter((l) => l.kind !== 'cash').map((l) => [l.kind, l.line])).toEqual([['salary', 1], ['rent', 2]]);
   });
 });
+
+describe('ELIG14: a rent taxed beside interest earned less interest paid, worked by hand', () => {
+  // One salary of ₹80,000 a month (no deductions), a rent of ₹20,000 a month (taxes and maintenance blank: nil), interest
+  // earned ₹3,00,000 a year less ₹1,00,000 paid on money borrowed (s.57(iii) of the Income-tax Act 1961: the interest
+  // net, as the return shows it); the last ITR's tax ₹60,000 on ₹15,00,000.
+  // Taxed today: salary 9,60,000 − 75,000 standard deduction = 8,85,000; rent 2,40,000 × 70% = 1,68,000; interest
+  // 2,00,000: 12,53,000. New-regime slabs: 20,000 + 40,000 + 15% of 53,000 = 67,950, cut by marginal relief (s.87A) to the
+  // 53,000 above 12,00,000; with 4% cess 55,120. The rent's share: 55,120 × 1,68,000 ÷ 12,53,000 = 7,390.39 a year.
+  // The interest's share of the ITR's tax: 60,000 × 2,00,000 ÷ 15,00,000 = 8,000. Counted a month: 80,000 +
+  // (20,000 − 7,390.39 ÷ 12 = 19,384.13) + (2,00,000 − 8,000) ÷ 12 = 16,000: ₹1,15,384.13. Taxing the interest before what
+  // was paid (12,53,000 → 13,53,000) would give the rent 10,711.6 of tax and ₹1,15,107.35: the check did, and withheld it.
+  it('counts ₹1,15,384.13 a month and the check agrees', () => {
+    const T = { verifiable: true, continuous: true };
+    const e = checkedEligibility({ loan: 'home', ...READY, joint: false, applicants: [{ age: 35, retireAge: 60, itr: { tax: 60000, total: 1500000 }, incomes: [
+      { kind: 'salary', ...T, amount: 80000, ...SAL }, { kind: 'rent', ...T, amount: 20000 }, { kind: 'interest', ...T, amount: 300000, paid: 100000 }] }], running: 0, ratePct: 8.5 });
+    expect(e.check.notes).toEqual([]);
+    expect(Math.round((e.counted ?? NaN) * 100) / 100).toBe(115384.13);
+  });
+});

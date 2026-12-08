@@ -1239,3 +1239,35 @@ export function sweepCases(count = 120, seed = 20261128): TwinInput[] {
   }
   return cases;
 }
+
+/** ELIG14: the mixes the sweep never drew, a rent's tax beside other incomes taxed today. One home loan per case; each
+ * applicant has pay (a salary, variable pay or a bonus typed on their own, or a business profit with interest added back),
+ * a rent whose municipal taxes are blank on a third, and interest earned with interest paid (nil on a quarter); the last
+ * ITR's tax and total. Its own seed, so the 120-case sweep draws as before. */
+export function mixCases(count = 40, seed = 20261208): TwinInput[] {
+  const R = new Twister(seed), out: TwinInput[] = [];
+  for (let k = 0; k < count; k++) {
+    const c: TwinInput = { loan: 'home', today: '2026-12-08', ratePct: R.choice([7.5, 8.5, 9.25, 10.5]), purpose: 'ready', letting: false,
+      asset: { value: 900000000, marginPct: 20 }, home: 'none', running: 0, applicants: [] };
+    const n = 1 + (k % 2);
+    c.joint = n > 1;
+    for (let j = 0; j < n; j++) {
+      const T = { verifiable: true, continuous: true };
+      const a: TwinApplicant = { age: R.range(25, 55), retireAge: 60, incomes: [] };
+      const pay = (k + j) % 4;
+      if (pay === 0) a.incomes.push({ kind: 'salary', ...T, amount: R.range(20000, 400000), deductions: 0, hasVariable: false, hasBonus: false });
+      else if (pay === 1) a.incomes.push({ kind: 'variable', ...T, amount: R.range(20000, 300000) }, { kind: 'bonus', ...T, amount: R.range(0, 900000) });
+      else if (pay === 2) { a.profile = 'business'; a.incomes.push({ kind: 'business', ...T, amount: R.range(300000, 6000000), depreciation: 0, all3: true }, { kind: 'addback', ...T, amount: R.range(10000, 500000) }); }
+      else a.incomes.push({ kind: 'salary', ...T, amount: R.range(20000, 400000), deductions: R.range(0, 20000), hasVariable: true, variable: R.range(0, 60000), hasBonus: false, taxIn: false });
+      const rent: TwinIncome = { kind: 'rent', ...T, amount: R.range(5000, 300000) };
+      if (k % 3) { rent.taxes = R.range(0, 60000); rent.upkeep = R.range(0, 40000); }
+      const earned = R.range(20000, 2500000);
+      a.incomes.push(rent, { kind: 'interest', ...T, amount: earned, paid: k % 4 === 0 ? 0 : R.range(0, earned + 200000), all3: true });
+      const tax = R.range(0, 1500000);
+      a.itr = { tax, total: R.range(1, 12000000) };
+      c.applicants.push(a);
+    }
+    out.push(c);
+  }
+  return out;
+}
