@@ -1357,8 +1357,10 @@ body:has([data-answered]) [data-tool-intro] { display: none; }
 .ans-lane > span { font-size: 0.875rem; color: var(--ink-muted); }
 .ans-bar { position: relative; display: block; height: 2.5rem; border-radius: 4px; min-width: 2px; overflow: hidden; }
 .ans-bar-cash { background: var(--ink); }
-.ans-bar-due { background: color-mix(in oklch, var(--ink) 24%, var(--canvas)); }
-.ans-bar-room { position: absolute; top: 0; bottom: 0; right: 0; background: repeating-linear-gradient(135deg, color-mix(in oklch, var(--yours) 85%, transparent) 0 5px, transparent 5px 10px); }
+/* The due at 3:1 against the page in both themes (UX-32 §5, POL6: 24% read 1.75:1); 50% stands 3.5:1 light, 4:1 on a dark sheet. */
+.ans-bar-due { background: color-mix(in oklch, var(--ink) 50%, var(--canvas)); }
+/* The hatch means short, only (docs/DESIGN.md; POL6): a surplus is a solid band of marigold at the cash bar's end. */
+.ans-bar-room { position: absolute; top: 0; bottom: 0; right: 0; background: var(--yours); }
 .ans-bar-gap { position: absolute; bottom: 0; height: 2.5rem; border-radius: 0 4px 4px 0; border: 1.5px solid var(--bad); border-left: 0;
   background: repeating-linear-gradient(-45deg, var(--bad) 0 2px, transparent 2px 6px); }
 .ans-weigh-mark { position: absolute; top: 1.2rem; bottom: -0.25rem; width: 0; border-left: 3px solid var(--yours-edge); margin-left: -1.5px; }
@@ -1368,8 +1370,8 @@ body:has([data-answered]) [data-tool-intro] { display: none; }
 .ans-weigh-key dt { display: flex; align-items: center; gap: 0.6rem; }
 .ans-weigh-key dd { margin: 0; white-space: nowrap; }
 .ans-weigh-key .ans-sw-cash { background: var(--ink); }
-.ans-weigh-key .ans-sw-due { background: color-mix(in oklch, var(--ink) 24%, var(--canvas)); border-color: transparent; }
-.ans-sw-room { background: repeating-linear-gradient(135deg, var(--yours) 0 3px, transparent 3px 6px); border-color: var(--yours-edge); }
+.ans-weigh-key .ans-sw-due { background: color-mix(in oklch, var(--ink) 50%, var(--canvas)); border-color: transparent; }
+.ans-sw-room { background: var(--yours); border-color: var(--yours-edge); }
 .ans-weigh-key .ans-sw-mark { height: 0.9rem; width: 0; border: 0; border-left: 3px solid var(--yours-edge); margin: 0 0.45rem; }
 .ans-tile { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1rem; align-items: center; margin: 1.5rem 0 0; padding: 0.75rem 1rem; border: 1px solid var(--line); border-radius: var(--radius-card);
   background: var(--field); color: var(--ink); font-size: 0.875rem; line-height: 1.5; }

@@ -412,5 +412,5 @@ describe('ELIG15b: the loan asked repaid each way, over the sweep and the mixes'
       }
     }
     expect(planned).toBeGreaterThan(300);
-  });
+  }, 30000); // the sweep and the mixes, each way planned: ~3 s alone, past the 5 s default when CI runs every file at once (as capacity)
 });

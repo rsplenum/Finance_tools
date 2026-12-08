@@ -293,7 +293,7 @@ export function CaseLine(p: {
 
 /**
  * One year weighed (Demo B): the cash for the loan and what the loan takes as two bars on one scale, the lender's
- * benchmark a mark across both (benchmark × what it takes), the room past the mark hatched, or the gap short of it red.
+ * benchmark a mark across both (benchmark × what it takes), the room past the mark a solid marigold band, or the gap short of it hatched red (the hatch means short only, POL6).
  * The scale is every year's, so a year tapped below changes the picture and never the scale.
  */
 export function Weigh(p: { row: YearRow; top: number; level?: number; title: string; cash: { label: string; value: string }; due: { label: string; value: string };
