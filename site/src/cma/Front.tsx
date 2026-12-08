@@ -32,6 +32,8 @@ import { HEADS, amountOf, columnsOf, emptyState, preview, startYearOf, subtotals
 import { ClientBand, ClientLink, useClientFor } from '../clients/ForClient';
 import { booksOfCma, lowerFirst } from '../clients/books';
 import { F } from './front-words';
+import { Desk, MEASURE, Shape } from '../worked/Desk';
+import { SHARED } from '../words';
 import { rupees as rs } from '../money';
 
 // What the sales box says back (the DSCR's class, dscr/worked.ts): not understood, below what it takes, or past the bound.
@@ -278,9 +280,18 @@ export function CmaPage() {
       ]} /></div>
     </Reading>
     : <p data-testid="reading-wait" role="status" class="text-lg text-ink-muted">{F.waitSales}</p>;
+  // POL5: beside the questions from 1024 px, the limit taking shape: by the books, else a first figure from the sales
+  // alone marked with what it leaves out, else what it waits on. Never on the check itself (D-UX-423).
+  const shapeText = v && last && books ? (above ? (last.n > 0 ? F.readingAbove(last.text, lastFy, above) : F.readingAboveNil(lastFy, above)) : last.n > 0 ? F.reading(last.text, lastFy) : F.readingNil(lastFy))
+    : one ? (one.aboveLine ? F.firstAbove(rs(one.limit), rs(one.need)) : F.firstReading(rs(one.limit))) : undefined;
+  const shape = head !== LAST && <Shape q={F.asked} state={v && last && books ? (above ? 'wait' : last.n > 0 ? 'carries' : 'cannot') : 'wait'}
+    a={shapeText ?? F.waitSales} mark={v && last && books ? (penN > 0 ? F.pencil(penN) : undefined) : one ? leaves : undefined}
+    provisional={(v && last && books ? penN > 0 : !!one) ? SHARED.provisional : undefined}
+    see={shapeText ? { label: F.form.see, go: () => goHead(LAST) } : undefined} />;
   const toBooks = (w: Way) => { setWay(w); flip('books'); afterDraw(() => headInView(root.current, 'books')); };
   const answerPage = <section key={LAST} data-step={LAST} hidden={head !== LAST} aria-labelledby={`step-${LAST}-h`} class="ans-page">
     <h2 id={`step-${LAST}-h`} tabIndex={-1} class="sr-only">{F.heads.check}</h2>
+    <div class={MEASURE}>
     <div class="max-w-3xl" aria-live="polite">{reading_}</div>
     {way === 'none' ? <div data-testid="cma-books-next" class="mt-8 max-w-3xl rounded-card bg-surface p-5">
       <h3 class="font-heading text-lg font-semibold text-ink">{F.books}</h3>
@@ -296,11 +307,13 @@ export function CmaPage() {
     </>}
     <div class="mt-10 max-w-3xl"><CmaHow way={way} go={toBox} /></div>
     {way !== 'none' && head === LAST && <div class="max-w-3xl"><Download s={fit} p={pAll} update={update} way={way} ahead={pencilShown && (shown.ahead ?? true)} /></div>}
+    </div>
   </section>;
 
   const at = Math.max(0, stops.indexOf(head)), prev = stops[at - 1], ahead = stops[at + 1];
   return <div ref={root} data-testid="report" data-across data-mode={pro ? 'pro' : 'simple'} class="pb-6" onClickCapture={linked} {...{ onreveal: (e: Event) => into(e.target as Element) }}>
     <FlowMark f={flow} />
+    <Desk label={SHARED.shaping} side={shape} head={<>
     <ModeRow><ModeSwitch ways={WAYS} at={pro ? 'pro' : 'simple'} label={F.modes} onPick={(m) => toWay(m === 'pro')} /></ModeRow>
     <h1 id="cma-title" tabIndex={-1} class="mt-1 text-page text-ink outline-none">{F.question}</h1>
     <p data-tool-intro data-testid="intro-lead" class="mt-2 max-w-prose text-sm text-ink-muted text-pretty">{F.lead}</p>
@@ -314,6 +327,7 @@ export function CmaPage() {
       {past.length > 0 && <button type="button" data-testid="undo" class={QUIET} onClick={undo}>{F.undo}</button>}
       {!isBlank(s, way) && <button type="button" data-testid="pl-clear" class={QUIET} onClick={startOver}>{F.over}</button>}
     </nav>}
+    </>}>
     <p data-testid="cma-left" aria-live="polite" class="mt-5 text-sm font-medium text-ink">{total ? questionsLeft(total) : ALL_ANSWERED}</p>
     <Rail heads={stops.map((id) => id === LAST ? { id, name: F.shorts[id], left: 0, done: whole }
       : { id, name: F.shorts[id], left: lefts[id].length, done: doneOf(id, lefts, { fit, way, whole: books }) })}
@@ -324,6 +338,7 @@ export function CmaPage() {
       {ahead === LAST ? <button type="button" data-testid="cma-next" class={`ml-auto ${NEXT}`} onClick={() => goHead(LAST)}>{F.form.see}</button>
         : ahead && <button type="button" data-testid="cma-next" class={`ml-auto ${NEXT}`} onClick={() => goHead(ahead)}>{F.form.next}<span class="max-sm:sr-only">: {F.shorts[ahead]}</span></button>}
     </div>
+    </Desk>
   </div>;
 }
 

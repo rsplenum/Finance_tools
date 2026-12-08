@@ -4111,7 +4111,14 @@ if (touched('/eligibility/')) {
   // R1 card by card (eligR1 and walkEligibility, shared with the design review).
   await walkEligibility(page, eligR1(), { unknown: (step) => v(`the eligibility asks "${step}" of case R1, a question the walk does not know`) });
   if (await page.getByTestId('elig-left').count()) v('the eligibility still shows the steps left once all are answered (EL-7 point 2)');
-  const asked = await page.getByTestId('elig-row').evaluateAll((r) => r.filter((x) => x.dataset.kind === 'asked' || /^(years|wanted)\|/.test(x.dataset.row ?? '')).length);
+  // The answers card at the end shows the first six and opens to the rest (All N answers), so the verdict stays near the
+  // top; opened, its chips are the questions asked (POL5: one card of chips at every width, the rows marked asked).
+  if (await page.locator('[data-testid="elig-chip"]:visible').count() > 7) v('the answers card at the end shows more than six chips before "All answers"');
+  await page.getByTestId('elig-chips-all').click();
+  // A question left out stays out of the chips (POL4b) but was still asked: the "left out" link names each (data-rows).
+  const out = ((await page.getByTestId('elig-left-out').getAttribute('data-rows', { timeout: 1000 }).catch(() => '')) ?? '').split(' ').filter(Boolean).map((r) => { const i = r.lastIndexOf(':'); return { row: r.slice(0, i), kind: r.slice(i + 1) }; });
+  const asked = await page.getByTestId('elig-chip').evaluateAll((r) => r.map((x) => ({ row: x.dataset.row ?? '', kind: x.dataset.kind })))
+    .then((r) => [...r, ...out].filter((x) => x.kind === 'asked' || /^(years|wanted)\|/.test(x.row)).length);
   if (asked > 22) v(`the eligibility asks case R1 ${asked} questions on its default path, over Rahul's 22 (CLAUDE.md rule 17)`);
   await expectFigures(page, v, 'elig-largest', '1,40,52,000', 'case R1');
   await layout(page, v, 'case R1\'s answer, 390 px'); // UX-19.4: the answer's headline over the lines under it, among the rest
@@ -4146,9 +4153,6 @@ if (touched('/eligibility/')) {
   if (repeats.length) v(`a list on the eligibility repeats a button or link: ${repeats.join('; ')}`);
   // An answer changes in place (UX-22): on a phone its chip opens its question in a sheet over the answer, and the strip
   // of steps left stays gone.
-  // The card shows the first six and opens to the rest (All N answers), so the verdict stays near the top.
-  if (await page.locator('[data-testid="elig-chip"]:visible').count() > 7) v('the answers card at the end shows more than six chips before "All answers"');
-  await page.getByTestId('elig-chips-all').click();
   await page.locator('[data-testid="elig-chip"][data-row^="rate|"]').click();
   if (!(await page.getByTestId('elig-sheet').getByTestId('ask').count())) v('tapping the rate\'s chip does not open its question in a sheet');
   if (await page.getByTestId('elig-left').count()) v('the steps left come back while an answer is changed at the end');
@@ -4176,7 +4180,9 @@ if (touched('/eligibility/')) {
   const now = new Date(FIXED_AT), born = `01-${String(now.getMonth() + 1).padStart(2, '0')}-${now.getFullYear() - 62}`;
   await walkEligibility(page, { loan: 'pension', dob: born, pension: '60000', pensionTaxPct: null, exitAge: '75', anyRunning: 'false', rate: '10', years: '10', takeHome: null, wanted: null },
     { unknown: (step) => v(`the pension loan asks "${step}", a question the walk does not know`) });
-  const asked = await page.getByTestId('elig-row').count();
+  if (await page.getByTestId('elig-chips-all').count()) await page.getByTestId('elig-chips-all').click();
+  const out = ((await page.getByTestId('elig-left-out').getAttribute('data-rows', { timeout: 1000 }).catch(() => '')) ?? '').split(' ').filter(Boolean).length;
+  const asked = await page.getByTestId('elig-chip').count() + out;
   if (asked > 10) v(`the pension loan asks ${asked} questions on its default path, over Rahul's 10 (CLAUDE.md rule 17, D-POL-55)`);
   await expectFigures(page, v, 'elig-largest', '27,24,000', 'case PL, the pension loan');
   await ctx.close();

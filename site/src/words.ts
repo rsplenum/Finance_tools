@@ -23,6 +23,10 @@ export const SHARED = {
   rounded: 'Tables are in rupees, rounded; totals use the exact figures.',
   files: 'PDF, Excel and Word, made in your browser.',
   wait: 'PDF, Excel and Word, once the figures are in.',
+  /** The desk's side (POL5, worked/Desk.tsx): over the chips of what the answer still needs, and its label. */
+  waitsOn: 'It waits on',
+  shaping: 'Your answer so far',
+  provisional: 'Provisional',
   lender: 'The bank and the branch, if known.',
   preparedBy: 'If not the borrower.',
   /** Who runs the business, which sets the tax (LAW1: one question, one set of words, in every tool that asks it). */

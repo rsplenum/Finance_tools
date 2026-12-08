@@ -16,7 +16,8 @@ import { checkAtRate, checkedEligibility } from '../../../engine/eligibility-che
 import { readBack } from '../amount';
 import { Resume } from '../worked/Resume';
 import { AnswerBar, AssumedList, BUTTON, LINK_BUTTON, SourceNote, StartLine, afterDraw, useFitsScreen, useHeld, useKept, useStart, yearsIn, type AssumedRow } from '../fields';
-import { AnswersRail, AnswersSheet, useWide, type AnswerGroup } from '../Fold';
+import { AnswersSheet, useWide, type AnswerGroup } from '../Fold';
+import { MEASURE } from '../worked/Desk';
 import { Downloads } from '../Downloads';
 import { ExampleBand, ExampleLink, ExampleScope, caseIn, useExample, type ExampleLibrary } from '../LoadExample';
 import { ClientBand, ClientLink, useClientFor } from '../clients/ForClient';
@@ -212,8 +213,9 @@ export function EligibilityTool() {
   const leftOut = walk0 ? [] : F.all.filter((q) => !q.answered && s.skipped.includes(key(q)));
   // The answers so far, a group a step: a money figure's period said once in the group's head where most share it.
   const groups: AnswerGroup[] = steps.flatMap((st) => {
-    // A question left out is not an answer: it stays out of the list, one link under it bringing the first back (UX-32 §4, POL4).
-    const qs = st.questions.filter((q) => q.answered || ((walk0 || editing === key(q)) && s.skipped.includes(key(q))));
+    // A question left out is not an answer: it stays out of the chips while the questions run and after (POL4b), one link
+    // under them bringing the first back once all are in (UX-32 §4, POL4).
+    const qs = st.questions.filter((q) => q.answered || (editing === key(q) && s.skipped.includes(key(q))));
     if (!qs.length) return [];
     const ds = qs.map((q) => [q, def(q)] as const);
     const pers = ds.filter(([q, d]) => q.answered && d.type === 'money' && d.per).map(([, d]) => d.per!);
@@ -435,8 +437,11 @@ export function EligibilityTool() {
   const ready = !!(e?.check.ok && (main || (input.loan === 'nce' && e.noCost?.cost !== undefined)));
   return <ExampleScope c={caseIn(CASES, x.id)} on={x.on}>
     {x.on ? <ExampleBand onClear={x.clear} lib={CASES} onLoad={x.load} /> : <ClientBand f={cf} />}
-    <div class="grid gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-x-14">
-      <header class="lg:col-span-2 lg:max-w-3xl">
+    {/* The desk (POL5, worked/Desk.tsx): while questions are left, the card in the left seven twelfths and the answer
+        taking shape in the right five, pinned while it fits one screen; once all are in, the answers and the answer on one
+        measure, the answers a card of chips at every width (POL4b, UX-32 §4: "one pattern at both widths"). */}
+    <div class={`grid gap-10 lg:grid-cols-12 lg:gap-x-16 ${walk ? '' : MEASURE}`}>
+      <header class="lg:col-span-12 lg:max-w-3xl">
         <p data-testid="tool-kind" class="caps text-ink-muted">{W.kind}</p>
         <h1 class="mt-3 text-balance text-page text-ink">{W.title}</h1>
         <p data-tool-intro class="mt-4 max-w-prose text-pretty text-ink-muted">{W.lead}</p>
@@ -449,21 +454,21 @@ export function EligibilityTool() {
 
       {/* The still screen (ELIG8): the question card first, where it stays; the answers under it, the newest first, so
           an answer never pushes the card down; the steps left one line with a bar that fills, never chips that rewrap. */}
-      <div id="elig-flow" data-testid="elig-flow" class={`min-w-0 scroll-mt-24 ${asking ? 'lg:min-h-[calc(100svh-var(--bar-h,4.25rem))]' : ''}`}>
+      <div id="elig-flow" data-testid="elig-flow" class={`min-w-0 scroll-mt-24 ${walk ? 'lg:col-span-7' : 'lg:col-span-12'} ${asking ? 'lg:min-h-[calc(100svh-var(--bar-h,4.25rem))]' : ''}`}>
         {walk && <>
-          {chipRows.length > 0 && <Chips rows={chipRows} open={editing} onRow={openRow} class="mb-4 lg:hidden" />}
+          {chipRows.length > 0 && <Chips rows={chipRows} open={editing} onRow={openRow} class="mb-4" />}
           <StepsLeft pre="elig" title={gatePending ? 'Steps left' : questionsLeft(open.length)} done={done} left={open.length}
             now={left.length > 0 ? nowLine(stepName(left[0], many), left.length - 1, 'step') : undefined} />
           <div class="mt-4">{card(F.cur!, !!F.editing)}</div>
           {feet.length > 0 && <div data-testid="elig-feet" class="mt-3 flex flex-wrap gap-x-5">{feet}</div>}
         </>}
         {!walk && groups.length > 0 && <>
-          {/* A phone: the answers as one card of chips above the verdict, a tap opening its question in a sheet. */}
-          <Chips rows={chipRows} open={editing} onRow={openRow} wrap few={6} class="lg:hidden" />
-          {feet.length > 0 && <div class="mt-2 flex flex-wrap gap-x-5 lg:hidden">{feet}</div>}
-          <div class="hidden lg:block"><AnswersRail pre="elig" class="text-base" groups={groups} onRow={openRow} open={editing} cue="Tap an answer to change it; the answer beside follows."
-            openNode={wide && F.editing && card(F.editing, true)} /></div>
-          {leftOut.length > 0 && !editing && <button type="button" data-testid="elig-left-out" onClick={() => openRow(key(leftOut[0]))}
+          {/* The answers as one card of chips above the verdict, at every width; a tap opens its question in a sheet on a
+              phone, and in the chips' own place on a desktop, the answer under it following. */}
+          <Chips rows={chipRows} open={editing} onRow={openRow} wrap few={6} />
+          {wide && F.editing && <div data-testid="elig-open" class="mt-4 max-w-3xl">{card(F.editing, true)}</div>}
+          {feet.length > 0 && <div class="mt-2 flex flex-wrap gap-x-5">{feet}</div>}
+          {leftOut.length > 0 && !editing && <button type="button" data-testid="elig-left-out" data-rows={leftOut.map((q) => `${key(q)}:${q.optional ? 'optional' : 'asked'}`).join(' ')} onClick={() => openRow(key(leftOut[0]))}
             class="mt-2 min-h-11 text-sm text-link underline underline-offset-4 lg:mt-3">{leftOut.length === 1 ? `Left out: ${def(leftOut[0]).short.toLowerCase()}. Add it` : `${leftOut.length} left out. Add one`}</button>}
           {!wide && <AnswersSheet pre="elig" open={!!F.editing} onClose={() => { const k = editing; setEditing(undefined); setTake(false); if (k) afterDraw(() => focusRow(k)); }}>
             {F.editing && <div class="mt-3">{card(F.editing, true)}</div>}
@@ -474,8 +479,7 @@ export function EligibilityTool() {
 
       {/* On a desktop the answer stays in view beside the questions while it fits one screen (ELIG8, UX-32 B1); taller,
           it flows with the page and the answer bar carries its line, never a scroll of its own that nothing announces. */}
-      <div ref={side} data-under-bar data-pinned={pinned ? '' : undefined} class={`min-w-0 [--under-gap:1rem] lg:self-start ${pinned ? 'lg:sticky' : ''}`}>
-        {walk && chipRows.length > 0 && <Chips rows={chipRows} open={editing} onRow={openRow} wrap newest few={6} class="mb-4 hidden lg:block" />}
+      <div ref={side} data-under-bar data-pinned={walk && pinned ? '' : undefined} class={`min-w-0 [--under-gap:1.5rem] lg:self-start ${walk ? 'lg:col-span-5' : 'lg:col-span-12'} ${walk && pinned ? 'lg:sticky' : ''}`}>
         <section id="elig-answer" data-testid="elig-answer" class="scroll-mt-24 rounded-panel bg-surface p-5 sm:p-7">
           <h2 id="elig-answer-head" tabIndex={-1} class="sr-only">The answer</h2>
           {/* RC-6: only the answer's one line is spoken as it changes, never the whole section on each keystroke. */}
@@ -517,7 +521,7 @@ function Chips({ rows, open, onRow, wrap, newest = !wrap, few, class: cls = '' }
         <button type="button" data-testid="elig-chip" data-row={r.id} data-kind={r.kind} aria-pressed={r.id === open}
           onClick={() => onRow(r.id)}
           class="min-h-11 max-w-[18rem] rounded-2xl border border-edge bg-field px-3.5 py-2 text-left text-sm hover:bg-ink/6 focus-visible:outline-2 focus-visible:outline-focus aria-pressed:border-accent">
-          <span class="text-ink-muted">{yearsIn(r.k)}</span> <span class="font-medium tabular-nums text-ink">{r.v}</span>
+          <span class="text-ink-muted">{yearsIn(r.k)}</span> <span class="font-medium tabular-nums text-ink">{yearsIn(r.v)}</span>
         </button></li>)}
       {cut && <li><button type="button" data-testid="elig-chips-all" class={`min-h-11 ${LINK_BUTTON}`} onClick={() => setAll(true)}>All {order.length} answers</button></li>}
     </ul>

@@ -17,6 +17,8 @@ import { Resume } from '../worked/Resume';
 import { land } from '../land';
 import { Drawn } from './Drawn';
 import { E } from './worked-words';
+import { Desk, Shape } from '../worked/Desk';
+import { SHARED } from '../words';
 import { ExampleBand, ExampleHint, ExampleLink, ExampleScope, caseIn, entryOf, libraryOf, useExample } from '../LoadExample';
 import { ESTIMATE_EXAMPLES } from './examples';
 import { Compare, ExtentColumns, Flags, HomeBoxes, LevelColumns, Notes, PlanDownload, Question, Rooms, Sections, Stages, askedIn, assumedRows, toTyped, type AskId } from './PlanEstimate';
@@ -211,9 +213,16 @@ export function EstimateWorked() {
     </section>}
   </section>;
 
+  // POL5: beside the questions from 1024 px, the cost taking shape, or what it waits on; never on the cost page itself.
+  const shape = head !== LAST && <Shape q={E.asked} state={v ? 'carries' : 'wait'}
+    a={v ? `${E.reading(what(s, v.level), '')[0]}${v.headline}` : p.blocked}
+    waits={v || p.blocked ? undefined : { head: E.still, lacks: missing.map((id) => ({ text: E.named[id], to: id })), go: (id) => goAsk(id as AskId) }}
+    see={v ? { label: E.form.see, go: () => goHead(LAST) } : undefined} />;
+
   return <ExampleScope c={caseIn(LIB, ex.id)} on={ex.on}><div ref={root} data-testid="report" data-across data-mode={pro ? 'pro' : 'simple'} data-example={ex.on || undefined} class="pb-6">
     <FlowMark f={flow} />
     {ex.on && <ExampleBand key="example" onClear={ex.clear} lib={LIB} onLoad={ex.load} />}
+    <Desk label={SHARED.shaping} side={shape} head={<>
     <ModeRow><ModeSwitch ways={[['simple', E.simple], ['pro', E.pro]]} at={pro ? 'pro' : 'simple'} label={E.modes} onPick={(m) => toWay(m === 'pro')} /></ModeRow>
     <h1 id="est-title" tabIndex={-1} class="mt-1 text-page text-ink outline-none">{E.title}</h1>
     <p data-tool-intro data-testid="intro-lead" class="mt-2 max-w-prose text-sm text-ink-muted text-pretty">{E.lead}</p>
@@ -226,7 +235,7 @@ export function EstimateWorked() {
       {past.length > 0 && <button type="button" data-testid="undo" class={QUIET} onClick={undo}>{E.undo}</button>}
       {!ex.on && <button type="button" data-testid="pl-clear" class={QUIET} onClick={startOver}>{E.over}</button>}
     </nav>}
-    <div class="min-w-0">
+    </>}>
         <p data-testid="est-left" aria-live="polite" class="mt-5 text-sm font-medium text-ink">{missing.length ? questionsLeft(missing.length) : ALL_ANSWERED}</p>
         <Rail heads={HEADS.map((h) => ({ id: h, name: E.short[h], left: leftIn(h), done: h === 'rooms' || h === LAST ? !!v : !leftIn(h) }))}
           at={at} onGo={(i) => goHead(HEADS[i])} label={E.form.rail} tid={(id) => `est-head-${id}`} words={{ step: E.form.step, done: E.form.done, left: E.form.left }} fit="max-w-3xl" />
@@ -245,7 +254,7 @@ export function EstimateWorked() {
           </>}</p>
           {v.change && past.length > 0 && <button type="button" data-testid="pl-change-undo" class={`shrink-0 ${BUTTON}`} onClick={undo}>{E.undo}</button>}
         </div>}
-    </div>
+    </Desk>
     {budget && v && <Budget s={s} onClose={() => setBudget(false)} change={change} />}
   </div></ExampleScope>;
 }
