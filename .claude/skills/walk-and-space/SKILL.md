@@ -51,6 +51,8 @@ It binds every screen (`docs/DESIGN.md`, "Room on purpose" and "The wizard test"
 - **Space is chosen, from one scale** (the tokens' 4 and 8 px steps): more space between groups than inside them, so the eye sees what belongs together; the same gap for the same relation everywhere. Empty space is allowed only where it frames something; a gap that is left over is a layout fault (`show-dont-tell`, empty space).
 - **Symmetry and proportion.** Blocks side by side share a top and a bottom edge, or stand in a stated ratio (the desk's 7 to 5, POL5); cards in a row are one size; margins equal on both sides of what they hold; a button as wide as its words plus its padding, the pair of Back and Next one height. Align to a few shared edges (the logo's, the column's), never many near-misses.
 - **Organic, not forced.** Ask of each screen at 1440 and at 390: "was this drawn for this width, or stretched to fill it?" and "what is this space for?" If either has no answer, redraw the block, do not pad it.
+- **Craft from one system** (EL-29, D-UX-431; `docs/DESIGN.md` "Craft"): one frame deep (a panel's blocks parted by a hairline and 32 px, never a box in a box); panels white with a hairline; cards 12 px corners, 16 by 12 inside; space from 4, 8, 12, 16, 24, 32, 40, 64; block titles 20 on 28. Our fonts and colours stay.
+- **One layout, reflowed** (EL-29: "we can't have two"): the same blocks in the same order at every width, one column on a phone, side by side where the desktop has room. No block that lives at one width only.
 
 ## 4. Before handover
 

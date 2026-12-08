@@ -45,3 +45,25 @@ describe('an action is a button, never an underlined link', () => {
     expect(found).toEqual([]);
   });
 });
+
+/**
+ * EL-29 (08-12-2026, Rahul: "absolute minimum … we can't hold back important information"): the answer says each thing
+ * once and draws no box inside its box. Read from the source, since the parts are drawn only in the browser.
+ */
+describe('the eligibility answer says it once, one frame deep', () => {
+  const wiz = readFileSync('site/src/eligibility/Wizard.tsx', 'utf8'), ways = readFileSync('site/src/eligibility/Ways.tsx', 'utf8');
+  const elig = readFileSync('site/src/eligibility/Eligibility.tsx', 'utf8');
+  it('the rail and the phone bar do not repeat the figure at the answer, its headline', () => {
+    expect(wiz).toMatch(/const shown = cur\.kind === 'answer' \? undefined : figure;/);
+    expect(wiz).not.toMatch(/<Rail [^>]*figure=\{figure\}/);
+    expect(wiz).not.toMatch(/\{figure \? <b/);
+  });
+  it('the list of ways shows no total repaid without its unit, and no pairs against one EMI under the picture', () => {
+    expect(ways).not.toMatch(/inScale\(r\.repaid/);
+    expect(ways).not.toMatch(/function Pairs\b/);
+    expect(ways).not.toMatch(/data-testid="elig-picture-vs"/);
+  });
+  it('the rate card is a section of the answer, not a bordered box inside it', () => {
+    expect(elig).toMatch(/data-testid="elig-rate-card"[^>]*class=\{SEC\}|class=\{SEC\}[^>]*data-testid="elig-rate-card"/);
+  });
+});
