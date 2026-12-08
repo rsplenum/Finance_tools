@@ -5,7 +5,13 @@
  * tool says its answers are in, never because it was visited, and a head with answers still to give says how many under
  * its name. Nothing is worked out here: the tool hands in each head's name, what is left and whether it is done.
  */
-export interface RailHead { id: string; name: string; /** Answers still to give under it. */ left?: number; done?: boolean }
+export interface RailHead {
+  id: string; name: string; /** Answers still to give under it. */ left?: number; done?: boolean;
+  /** The head's whole name, said where the rail runs down the left (FLOW2, from 1024 px); the short name across the top. */
+  full?: string;
+  /** The first of the stops past the questions (Your case, the answer): set apart at the rail's foot when it runs down the left. */
+  foot?: boolean;
+}
 export interface RailWords { step: (i: number) => string; done: string; left?: (n: number) => string }
 
 /**
@@ -14,6 +20,14 @@ export interface RailWords { step: (i: number) => string; done: string; left?: (
  */
 export function headInView(root: HTMLElement | null | undefined, id: string, first = false) {
   const line = root?.querySelector<HTMLElement>('[data-steps]'), sec = root?.querySelector(`[data-step="${id}"]`);
+  // Down the left (FLOW2, from 1024 px) the rail is beside the stop, not above it: the stop's top comes up under the site's
+  // bar when it is above the screen, or always for the verdict's page.
+  if (line && sec && line.closest('[data-rail-col]') && matchMedia('(min-width: 64rem)').matches) {
+    const y = sec.getBoundingClientRect().top - (parseFloat(getComputedStyle(line).top) || 0) - 16;
+    if (first || y < 0) scrollBy(0, y);
+    document.getElementById(`step-${id}-h`)?.focus({ preventScroll: true });
+    return;
+  }
   // The verdict's page (`first`) comes up flush under the rail wherever the page stood, so the verdict leads the screen:
   // the rail's stuck place is its own `top` (UX-28), whether or not it has stuck yet.
   if (first && line && sec) scrollBy(0, sec.getBoundingClientRect().top - (parseFloat(getComputedStyle(line).top) || 0) - line.offsetHeight - 8);
@@ -35,13 +49,14 @@ export function Rail({ heads, at, onGo, label, tid, words, fit }: {
     <ol class={`steps ${fit ?? ''}`} style={{ '--n': heads.length, '--i': at }}>
       {heads.map((h, i) => {
         const now = i === at, done = !now && !!h.done, left = !h.done && words.left ? h.left ?? 0 : 0;
-        return <li key={h.id} data-state={now ? 'now' : done ? 'done' : ''}>
+        return <li key={h.id} data-state={now ? 'now' : done ? 'done' : ''} data-foot={h.foot ? '' : undefined}>
           <button type="button" data-testid={tid(h.id)} aria-current={now ? 'step' : undefined} onClick={() => onGo(i)}>
             {/* The name a screen reader says holds the words that show (axe: label-content-name-mismatch). */}
             <span class="sr-only">{words.step(i + 1)} </span>
             <span class="step-dot">{done ? <><span aria-hidden="true">✓</span><span class="sr-only">{i + 1}</span></> : i + 1}</span>
             <span class="sr-only">: </span>
-            <span class="step-name">{h.name}</span>
+            <span class={`step-name${h.full ? ' step-short' : ''}`}>{h.name}</span>
+            {h.full && <span class="step-name step-full">{h.full}</span>}
             {done ? <span class="sr-only">, {words.done}</span>
               : left > 0 && <span data-testid={`${tid(h.id)}-left`} class="step-left"><span class="sr-only">, </span>{words.left!(left)}</span>}
           </button>

@@ -28,6 +28,7 @@ import { isoDate } from '../download';
 import { Cases } from '../worked/Cases';
 import { minus } from '../worked/scenarios';
 import { allNeeds, docNeeds, docStatus, fileName, statementDoc } from './document';
+import type { CaseView } from './case-view';
 import {
   ASSUMED, BORROWER_CHOICES, dscrMarks, GROUP_TITLES, NO_LENDER, NO_PAST, NO_SIZING, latestChoices, type SizingText, definitionOf, PAST_KEYS, pastCell, pastYearsOf, type PastKey, type PastText, OPTION_KEYS, NO_RUNNING_TERMS, amountOf, choicesOf, emisAsk, modeOf, monthText, numberOf,
   preview, rowValues, rowsOf, sureLine, tidyAmount, withFrontNeeds, FRONT, frontAt, withPlanStart, yearsOf,
@@ -858,7 +859,7 @@ function LenderHere({ s, update, id }: { s: State; update: Update; id: string })
 const DOC_LINK = docLink([['The borrower', 'fld-borrower'], ['The lender', 'fld-lender'], ['Prepared by', 'fld-preparedBy'],
   ["The business's work", 'fld-activity'], ['The address', 'fld-address'], ['The loan', 'fld-purpose']]);
 /** `asked`: the questions not yet answered, listed as needed, so every file is Provisional (rule 14); `bare`, inside the page's own fold. */
-export function DownloadSection({ s, p: page, update, asked = [], bare }: { s: State; p: Preview; update: Update; asked?: string[]; bare?: boolean }) {
+export function DownloadSection({ s, p: page, update, asked = [], bare, cased }: { s: State; p: Preview; update: Update; asked?: string[]; bare?: boolean; cased?: CaseView }) {
   const p = asked.length ? { ...page, needs: [...page.needs, ...asked] } : page;
   const f = s.doc, set = (patch: Partial<DocFacts>) => update((x) => ({ ...x, doc: { ...x.doc, ...patch } }));
   const own = docNeeds(f), provisional = allNeeds(s, p).length > 0, ready = !!p.statement && !p.blocked;
@@ -892,7 +893,7 @@ export function DownloadSection({ s, p: page, update, asked = [], bare }: { s: S
         </p>
         {provisional && <p class={HINT}>The document says so on every page and lists what is still needed{own.length ? ':' : '.'}</p>}
         {own.length > 0 && <ul data-testid="doc-needs" class="mt-1 list-disc space-y-0.5 pl-5 text-sm text-ink-muted">{own.map(DOC_LINK)}</ul>}
-        <Downloads pre="" doc={(today) => statementDoc(s, p, today)} name={(kind) => fileName(s, p, kind)} />
+        <Downloads pre="" doc={(today) => statementDoc(s, p, today, cased)} name={(kind) => fileName(s, p, kind)} />
         <InAppNote id="in-app" />
         </div>
       </div>

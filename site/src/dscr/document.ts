@@ -27,6 +27,7 @@ import {
 } from './model';
 import { barsOf, pastBarsOf } from './worked';
 import { N, W } from './words';
+import type { CaseRow, CaseView } from './case-view';
 import { rs } from '../../../engine/util';
 
 /** What the document needs that the page does not ask: the borrower's name and the lender, in letters the PDF prints. */
@@ -554,7 +555,30 @@ function takenBlocks(s: State, p: Preview, def: Definition, schedule?: number): 
  * The document, or undefined while there is no statement to show (the page says why). `today` is the date it is made
  * on, as 2026-09-30.
  */
-export function statementDoc(s: State, p: Preview, today: string): Doc | undefined {
+/**
+ * Your case on paper (FLOW2, UX-33): the facts the statement rests on, a table a head, each fact as taken and whose it is,
+ * from the same rows the page's stop draws (`caseOf`, one source for both). The audited years a column a year and the
+ * loans running a row a loan, as typed. No figure is worked out here: each is typed or the engine's stated assumption.
+ */
+export function casePart(v: CaseView): Part {
+  const Y = N.yourCase, basis = (r: CaseRow) => r.whose === 'assumed' && r.reason ? `${Y.whose.assumed}: ${r.reason}` : Y.whose[r.whose];
+  const blocks: Block[] = [
+    { kind: 'title', text: Y.paper.title, small: true },
+    { kind: 'text', text: `${Y.paper.lead} ${v.count.all} in all: ${v.count.yours} ${Y.whoseLong.yours}, ${v.count.assumed} ${Y.whoseLong.assumed}, ${v.count.needed} ${Y.whoseLong.needed}.` },
+  ];
+  for (const sec of v.sections) {
+    blocks.push({ kind: 'heading', text: sec.title }, { kind: 'table', table: { size: 'small',
+      columns: [{ label: Y.paper.what, wrap: 28 }, { label: Y.paper.value, wrap: 28 }, { label: Y.paper.whose, wrap: 44 }],
+      rows: sec.rows.map((r) => ({ cells: [{ text: r.label }, { text: r.value }, { text: basis(r) }] })) } });
+    for (const r of sec.rows) if (r.grid) blocks.push({ kind: 'table', table: { size: 'small',
+      columns: [{ label: r.grid.by === 'year' ? Y.yearHead : r.grid.head }, ...r.grid.cols.map((label) => ({ label }))],
+      rows: r.grid.rows.map((x) => ({ cells: [{ text: x.label }, ...x.cells.map((text) => ({ text }))] })) } });
+  }
+  return { name: Y.paper.title, section: Y.paper.title, blocks };
+}
+
+/** `cased`: the case as the page's Your case lists it; when given, the paper opens with it (FLOW2), then the findings. */
+export function statementDoc(s: State, p: Preview, today: string, cased?: CaseView): Doc | undefined {
   const st = p.statement, def = definitionOf(s) as Definition | undefined;
   if (!st || p.blocked || !def) return undefined;
   const f = s.doc, needs = allNeeds(s, p), y = yearsOf(s), years = st.years;
@@ -635,6 +659,7 @@ export function statementDoc(s: State, p: Preview, today: string): Doc | undefin
     creator: SITE_NAME,
     parts: [
       { name: 'At a glance', blocks: glance },
+      ...(cased ? [casePart(cased)] : []),
       { name: STATEMENT_PART, section: REPAY_TITLE, blocks },
       ...(lender ? [sensitivityPart(lender, years, p.assumed.some((a) => a.id === 'promoters'), 3)] : []),
       basisPart(s, p, def, y, lender ? 3 : 2),

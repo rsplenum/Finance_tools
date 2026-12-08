@@ -30,6 +30,9 @@ import {
 } from './worked';
 import { amountOf, runOf, yearsOf } from './model';
 import { AskHelp } from './AskHelp';
+import { caseOf, VARIANTS, type CaseRow } from './case-view';
+import { YourCase } from './YourCase';
+import { Sheet } from '../worked/Sheet';
 import { AheadAsk, BooksAsk, LoansAsk, RepayAsk, SizeAsk, YearsAsk } from './LoanAsk';
 import { Limits, Room } from './Pictures';
 import { N, STORY, W } from './words';
@@ -47,8 +50,9 @@ import { ALL_ANSWERED, questionsLeft } from '../verdict';
 import { boxesUnder, canon, extrasOf, factsUnder, HEADS, hiddenFacts, leftOf, moreOf, skipOf, slotsOf, type HeadId, type Slot } from './heads';
 /** The last head: the statement and its files show under it alone (UX-29.1). */
 // The rail's stops: the heads that ask, then the answer's own page, the last (UX-30.1). No head before it shows the verdict.
-type Stop = HeadId | 'answer';
-const STOPS: [Stop, string, string][] = [...HEADS, ['answer', N.form.answer, N.form.answerShort]];
+// Your case stands between the last head and the answer (FLOW2, UX-33): every fact in one place, each changed there.
+type Stop = HeadId | 'case' | 'answer';
+const STOPS: [Stop, string, string][] = [...HEADS, ['case', N.yourCase.title, N.yourCase.short], ['answer', N.form.answer, N.form.answerShort]];
 const LAST = 'answer' as const;
 
 /** The cases to load (UX-8.5): Asha Traders first, then each kind of loan and borrower (examples.ts). */
@@ -109,11 +113,6 @@ function questionOf(c: Case, id: FactId): Question {
 }
 /** The questions answered by a box of their own making: the running loans' cards, the tenure, the start, the books. */
 const CUSTOM = new Set<FactId>(['emis', 'years', 'repayment', 'sizing', 'books', 'ahead']);
-/** A slot's assumption by the name the engine lists it under for this borrower, for its reason. */
-const VARIANTS: Record<string, string[]> = {
-  tax: ['tax', 'proprietorTax', 'companyTax'], drawings: ['drawings', 'drawingsFlat'], losses: ['losses', 'lossesBefore'],
-  interest: ['interest', 'interestNone'], drawn: ['loanPurpose', 'oneDraw'], partners: ['taxedAsBooked'],
-};
 const BY_ID = new Map(DEFAULTS_FILE.assumptions.map((a) => [a.id, a]));
 const NEXT = FILLED.replace('sm:min-h-0', '');
 const WAYS = [['simple', N.mode.simple], ['pro', N.mode.pro]] as const;
@@ -133,6 +132,10 @@ export function DscrWorked() {
   // The year weighed (Demo B): the lowest until another is tapped in the strip.
   const [yr, setYr] = useState<string>();
   const [head, setHead] = useState<Stop>('who');
+  // Your case's one sheet (FLOW2): the row open in it; and for each assumption no box holds, changed there, the line as the
+  // engine listed it and the case before, so the row stays (yours) with Put it back.
+  const [sheet, setSheet] = useState<CaseRow>();
+  const [kept, setKept] = useState<Record<string, { line: AssumedLine; s: State }>>({});
   // A figure typed that the engine cannot read: kept in its box with what is wrong, never written.
   const [bad, setBad] = useState<Partial<Record<FactId, { t: string; problem: string }>>>({});
   // The boxes with their own Save start again from the case when it changes under them (undo, an example, a fix, clear).
@@ -219,7 +222,7 @@ export function DscrWorked() {
   const into = (el: Element) => { const at = el.closest<HTMLElement>('[data-step]'); if (at?.hidden) flip(at.dataset.step as Stop); };
   const goHead = (id: Stop) => {
     flip(id);
-    afterDraw(() => headInView(root.current, id, id === LAST));
+    afterDraw(() => headInView(root.current, id, id === LAST || id === 'case'));
   };
   const linked = (e: MouseEvent) => {
     const a = (e.target as HTMLElement).closest?.('a[href^="#"]') as HTMLAnchorElement | null;
@@ -333,6 +336,8 @@ export function DscrWorked() {
   // The one next step once the figures stand: the paper (FLOW2, ledger UX-9.2).
   const step = may.report(flow) && <div class="mt-8"><button type="button" data-testid="next" data-next="paper" data-flow-report="" class={MAIN} onClick={() => { flip(LAST); afterDraw(() => toBlock('paper')); }}>{N.report.paper}</button></div>;
 
+  // Your case (FLOW2): every fact, whose it is; the stop and the paper's first part read it alike.
+  const view = useMemo(() => caseOf(c, p, Object.values(kept).map((k) => k.line)), [c, p, kept]);
   // 4. What do I hand the lender? The statement itself, on its sheet; what was filled in as its notes; the three files.
   const told = new Map(factsOf(c).map((x) => [x.id, x.text])), sayable = (['borrower', 'amount', 'rate', 'years', 'repayment'] as FactId[]).every((id) => c.mine.includes(id) && told.get(id));
   const paperSub = sayable ? S.paper.sub(told.get('borrower')!, told.get('amount')!, told.get('rate')!, told.get('years')!, told.get('repayment')!) : undefined;
@@ -343,7 +348,7 @@ export function DscrWorked() {
           <Working p={p} s={c.s} /></details>
         {p.assumed.length > 0 && <details id="filled-fold" class="ans-fold2"><summary><span>{S.paper.filled}<small>{S.paper.filledSub(p.assumed.length)}</small></span></summary>
           <Filled p={p} onChange={toBox} edit={{ s: c.s, update }} pro={pro} /></details>}
-        <div class="ans-take"><DownloadSection s={c.s} p={p} update={update} asked={unansweredNeeds(c)} bare /></div>
+        <div class="ans-take"><DownloadSection s={c.s} p={p} update={update} asked={unansweredNeeds(c)} bare cased={view} /></div>
       </Paper>
     </div>}
   </Asked>;
@@ -398,8 +403,8 @@ export function DscrWorked() {
     <h2 id={`step-${id}-h`} tabIndex={-1} class="text-lg font-semibold text-ink outline-none new:text-title new:font-medium">{name}</h2>
     <MoreLine pre={`dscr-${id}`} more={moreOf(extras, id)} pro={pro} onTurn={() => toWay(!pro)} />
     {id === 'lender' && <p data-testid="dscr-lender-lead" class="mt-3 max-w-prose text-base text-ink-muted">{N.form.lender(target.average, target.minimum)}</p>}
-    {boxesUnder(c.s, id).map(box)}
-    {pro && slotsOf(c.s, id).map(slot)}
+    {boxesUnder(c.s, id).filter((f) => !(sheet?.edit.kind === 'fact' && sheet.edit.id === f)).map(box)}
+    {pro && slotsOf(c.s, id).filter((x) => !(sheet?.edit.kind === 'slot' && sheet.edit.id === x.id)).map(slot)}
   </section>;
   const at = Math.max(0, STOPS.findIndex(([x]) => x === head)), prev = STOPS[at - 1], ahead = STOPS[at + 1];
   // The answer's page (UX-30.1): the verdict first, then what would make it work, the years and the bank's other tests,
@@ -413,9 +418,32 @@ export function DscrWorked() {
     </div>
   </section>;
 
+  // Your case (FLOW2): every fact in its ruled table, each opening the one sheet; the answer's measure, no side.
+  const openRow = (r: CaseRow) => {
+    if (r.edit.kind === 'assumption') { const id = r.edit.id, line = p.assumed.find((a) => a.id === id); if (line && !kept[id]) setKept((k) => ({ ...k, [id]: { line, s: c.s } })); }
+    setSheet(r);
+  };
+  const shut = () => { const k = sheet?.key; setSheet(undefined); afterDraw(() => document.querySelector<HTMLElement>(`[data-testid="case-edit-${k}"]`)?.focus()); };
+  const slotOf = (id: string) => HEADS.flatMap(([h]) => slotsOf(c.s, h)).find((x) => x.id === id);
+  const inSheet = (r: CaseRow) => {
+    const e = r.edit;
+    if (e.kind === 'fact') return box(e.id);
+    if (e.kind === 'slot') { const x = slotOf(e.id); return x && slot(x); }
+    const k = kept[e.id], mine = !p.assumed.some((a) => a.id === e.id);
+    return <div data-testid={`in-place-${e.id}`}><InPlace id={e.id} s={c.s} update={update} skip={skip} />
+      {mine && k && <button type="button" data-testid={`back-${e.id}`} class={`${QUIET} -ml-3 mt-3`} onClick={() => update(() => k.s)}>{N.filled.back}</button>}</div>;
+  };
+  const casePage = <section key="case" data-step="case" hidden={head !== 'case'} aria-labelledby="step-case-h" class="ans-page">
+    <div class={MEASURE}><YourCase view={view} onEdit={openRow} open={sheet?.key} /></div>
+  </section>;
+  const caseSheet = sheet && <Sheet title={N.yourCase.sheet(sheet.label)} onClose={shut} testid="case-sheet">
+    <div class="-mt-6">{inSheet(sheet)}</div>
+    <div class="mt-6"><button type="button" data-testid="case-sheet-done" class={MAIN} onClick={shut}>{N.yourCase.done}</button></div>
+  </Sheet>;
+
   // POL5: beside the questions from 1024 px, the answer taking shape: what it waits on, or the figure as it stands
   // with what it leaves out, and the way to the answer's page. Never on the answer's page itself (D-UX-423).
-  const shape = head !== LAST && <Shape q={story.can.q} state={r.state} word={needs ? undefined : story.can.word} a={needs ? undefined : story.can.a}
+  const shape = head !== LAST && head !== 'case' && <Shape q={story.can.q} state={r.state} word={needs ? undefined : story.can.word} a={needs ? undefined : story.can.a}
     mark={!needs && pencil ? mark : undefined} provisional={SHARED.provisional}
     waits={needs ? { head: SHARED.waitsOn, lacks: needLinks(c.s, p), go: toBox } : undefined}
     see={needs ? undefined : { label: N.form.see, go: () => goHead(LAST) }} />;
@@ -448,13 +476,16 @@ export function DscrWorked() {
     {/* MODE4: what a figure leaves out, once one shows; before that the rail's counts and the answer's chips say it. */}
     {mark && !waiting && <p data-testid="mark" class={`mt-2 text-base text-ink-muted ${shape ? "lg:hidden" : ""}`}><span class="mr-1.5 inline-flex items-center rounded-full bg-warn-tint px-2 py-0.5 text-sm font-semibold text-warn">{N.provisional}</span>{' '}{mark}</p>}
     <Pin watch="answer-h" state={r.state} word={story.can.word} a={needs ? r.text : story.can.a} />
-    </>}>
-        <p data-testid="dscr-left" aria-live="polite" class="mt-5 text-sm font-medium text-ink">{left.length ? questionsLeft(left.length) : ALL_ANSWERED}</p>
-        <Rail heads={STOPS.map(([id, , short]) => id === 'answer' ? { id, name: short, left: 0, done: whole }
-          : { id, name: short, left: lefts[id], done: factsUnder(c.s, id).length ? lefts[id] === 0 : whole })}
+    </>} rail={<>
+        <p data-testid="dscr-left" aria-live="polite" class="mt-5 text-sm font-medium text-ink lg:mt-1">{left.length ? questionsLeft(left.length) : ALL_ANSWERED}</p>
+        <Rail heads={STOPS.map(([id, name, short]) => id === 'answer' ? { id, name: short, full: name, left: 0, done: whole }
+          : id === 'case' ? { id, name: short, full: name, left: 0, done: !pencil, foot: true }
+          : { id, name: short, full: name, left: lefts[id], done: factsUnder(c.s, id).length ? lefts[id] === 0 : whole })}
           at={at} onGo={(i) => goHead(STOPS[i][0])} label={N.form.rail} tid={(id) => `dscr-head-${id}`} words={{ step: N.form.step, done: N.form.done, left: N.form.left }} fit="max-w-3xl" />
-        <div class="mt-6">{HEADS.map(([id, name]) => section(id, name))}{answerPage}</div>
-        <div class="mt-10 flex max-w-3xl items-center gap-2">
+      </>}>
+        <div class="mt-6 lg:mt-8">{HEADS.map(([id, name]) => section(id, name))}{casePage}{answerPage}</div>
+        {caseSheet}
+        <div class="no-print mt-10 flex max-w-3xl items-center gap-2">
           {prev && <button type="button" data-testid="dscr-back" class={BUTTON} onClick={() => goHead(prev[0])}>{N.form.back}</button>}
           {ahead?.[0] === LAST ? <button type="button" data-testid="dscr-next" class={`ml-auto ${NEXT}`} onClick={() => goHead(LAST)}>{N.form.see}</button>
             : ahead && <button type="button" data-testid="dscr-next" class={`ml-auto ${NEXT}`} onClick={() => goHead(ahead[0])}>{N.form.next}<span class="max-sm:sr-only">: {ahead[2]}</span></button>}
