@@ -1100,7 +1100,7 @@
         "D-9 7",
         "PR-5 11"
       ],
-      "merge": "One switch (`worked/ModeSwitch.tsx`) in all four tools, on every screen past the first, both ways, since FLOW2: Simple's question screens draw it through `worked/Ask.tsx` (`mode`), and where it shows is the flow's rule (the row below), never a page's own choice.",
+      "merge": "One switch (`worked/ModeSwitch.tsx`) in all four tools, on every screen past the first, both ways, since FLOW2: each tool's form draws it, and where it shows is the flow's rule (the row below), never a page's own choice.",
       "signatures": [
         "Professional",
         "'expert'",
@@ -1183,11 +1183,6 @@
           "file": "site/src/cma/front-words.ts",
           "kind": "copy",
           "where": "CMA: the words of the two ways in (CMA2)"
-        },
-        {
-          "file": "site/src/worked/Ask.tsx",
-          "kind": "shared",
-          "where": "every Simple question: the switch under the top line"
         },
         {
           "file": "site/src/worked/Flow.tsx",
@@ -1289,11 +1284,6 @@
           "where": "the places, the rules (`may`) and the mark the journeys read"
         },
         {
-          "file": "site/src/worked/Ask.tsx",
-          "kind": "part",
-          "where": "every Simple question: the switch under the top line (`mode`)"
-        },
-        {
           "file": "site/src/Downloads.tsx",
           "kind": "part",
           "where": "every tool: the files, marked as the way to the report"
@@ -1371,11 +1361,6 @@
           "file": "site/src/report/Report.tsx",
           "kind": "copy",
           "where": "project report, both modes"
-        },
-        {
-          "file": "site/src/worked/Ask.tsx",
-          "kind": "shared",
-          "where": "the still screen (UX1b): the answers so far under the card in the DSCR, estimate and CMA, newest first, each a tap back to its question"
         }
       ]
     },
@@ -1409,11 +1394,6 @@
           "kind": "copy",
           "where": "your clients: the account sheet’s parts (space, devices, passkeys)",
           "at": "<h[23]\\b"
-        },
-        {
-          "file": "site/src/worked/Ask.tsx",
-          "kind": "shared",
-          "where": "the question card: its question as the heading, in the sheet and inline (the eligibility)"
         },
         {
           "file": "site/src/schedule/RepaySchedule.tsx",
@@ -1978,11 +1958,6 @@
           "where": "the eligibility’s sheet: the count of boxes left beside each section’s link (`leftIn`, from the engine’s unanswered questions), “to fill” said once"
         },
         {
-          "file": "site/src/worked/Ask.tsx",
-          "kind": "shared",
-          "where": "the still screen in the DSCR, estimate and CMA: on a phone the count between Back and Start over, StepsLeft from sm up"
-        },
-        {
           "file": "site/src/fields.tsx",
           "kind": "part",
           "where": "the part",
@@ -2389,11 +2364,6 @@
           "where": "projections: a need or a fix tapped opens its box"
         },
         {
-          "file": "site/src/worked/Ask.tsx",
-          "kind": "shared",
-          "where": "one question a screen: DSCR, project report"
-        },
-        {
           "file": "site/src/dscr/LoanAsk.tsx",
           "kind": "copy",
           "where": "DSCR Simple: the loan question"
@@ -2598,11 +2568,6 @@
           "where": "the eligibility’s sheet: every box through keypad (a figure decimal; a date, an age or a count on the number pad)"
         },
         {
-          "file": "site/src/worked/Ask.tsx",
-          "kind": "shared",
-          "where": "the worked questions (DSCR, CMA, estimate, eligibility): the box and the parts, through keypad; a typed date or month on the number pad, its dashes put in as typed (dateMask, EL-10)"
-        },
-        {
           "file": "site/src/dscr/Worked.tsx",
           "kind": "shared",
           "where": "the DSCR in Simple mode: a fact changed in place, and a figure typed on its own row (UX-15), through keypad"
@@ -2759,11 +2724,6 @@
           "file": "site/src/worked/Steps.tsx",
           "kind": "part",
           "where": "the part: named steps, under the shared rail (Rail)"
-        },
-        {
-          "file": "site/src/worked/Ask.tsx",
-          "kind": "part",
-          "where": "the part: one question a screen, and with `still` the still screen around it"
         },
         {
           "file": "site/src/dscr/Worked.tsx",
