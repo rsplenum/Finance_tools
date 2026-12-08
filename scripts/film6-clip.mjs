@@ -73,7 +73,7 @@ await say('Eight ways to repay, each drawn as it runs. First, an EMI.');
 await hold(600);
 await press(emi);
 await hold(900);
-await fly(p.locator('#fld-kind-negotiated'), 1, 3200, { fy: 1, dy: -150 });
+await fly(p.getByTestId('kind-chosen'), 1, 3200, { fy: 1, dy: -150 }); // POL7: the chosen way stands alone
 await hold(400);
 await readOut();
 
@@ -114,6 +114,7 @@ await hold(800);
 await readOut();
 
 // Equal principal: back up to the kinds, then the answer again.
+await press(p.getByTestId('kind-change'));
 const ep = p.locator('#fld-kind-equal-principal');
 await fly(ep, 1, 1600, { dip: 0.25 });
 await say('Now the same loan as equal principal.');

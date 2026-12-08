@@ -28,8 +28,6 @@ export function answerRows(s: ReportState): Record<string, Row[]> {
     ]);
   return {
     business: kept([
-      row('Business’s name', plain(f.name), 'fld-rep-name'), row('What it does', plain(f.activity), 'fld-rep-activity'), row('Address', plain(f.address), 'fld-rep-address'),
-      row('Lender', plain(f.lender), 'fld-rep-lender'), row('Prepared by', plain(f.preparedBy), 'fld-rep-preparedBy'),
       row('Borrower', picked(BORROWER_CHOICES, s.borrower), `fld-borrower-${s.borrower}`),
       ...(s.borrower === 'proprietor' ? [row('Drawings a month', rupees(s.drawings ?? ''), 'fld-drawings')] : []),
       row('The report is to', picked(PURPOSE_CHOICES, s.purpose), `fld-purpose-${s.purpose}`), row('Kind of business', picked(KIND_CHOICES, s.kind), `fld-kind-${s.kind}`),
@@ -54,6 +52,11 @@ export function answerRows(s: ReportState): Record<string, Row[]> {
       row('Selling from', s.sellFrom?.trim() ? (parseMonth(s.sellFrom) ? monthText(parseMonth(s.sellFrom) as string) : s.sellFrom.trim()) : undefined, 'fld-sellFrom'),
       row('Variable costs', plain(s.variablePct, '% of sales'), 'fld-variablePct'),
       row('Fixed costs', fixed.trim() ? `${rupees(fixed)} a month` : undefined, 'fld-fixedMonth'),
+    ]),
+    // The cover, asked with the write-up (POL7).
+    words: kept([
+      row('Business’s name', plain(f.name), 'fld-rep-name'), row('What it does', plain(f.activity), 'fld-rep-activity'), row('Address', plain(f.address), 'fld-rep-address'),
+      row('Lender', plain(f.lender), 'fld-rep-lender'), row('Prepared by', plain(f.preparedBy), 'fld-rep-preparedBy'),
     ]),
   };
 }

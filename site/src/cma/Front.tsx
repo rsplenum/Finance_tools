@@ -28,7 +28,8 @@ import { fitted, rulesFor, type CmaWay } from './choices';
 import { first, isPencil, MOST, pencilCount, salesText, withAhead, type Pencil } from './ahead';
 import { applyCmaPlan, levelsOf, undoCmaPlan, type CmaChange, type CmaLevers } from './levers';
 import { cellInto, doneOf, keptWay, leftOf, moreOf, openAt, salesInto, stopsOf, waitsOn, type Left, type Stop } from './heads';
-import { HEADS, amountOf, columnsOf, emptyState, preview, startYearOf, subtotals, tidyAmount, type CmaState } from './model';
+import { ExampleBand, ExampleLink, ExampleScope, type ExampleCase } from '../LoadExample';
+import { HEADS, amountOf, columnsOf, emptyState, exampleState, preview, startYearOf, subtotals, tidyAmount, type CmaState } from './model';
 import { ClientBand, ClientLink, useClientFor } from '../clients/ForClient';
 import { booksOfCma, lowerFirst } from '../clients/books';
 import { F } from './front-words';
@@ -53,16 +54,31 @@ const NEXT = FILLED.replace('sm:min-h-0', '');
 const WAYS = [['simple', F.simple], ['pro', F.pro]] as const;
 const isBlank = (s: CmaState, way: Way | '') => !way && JSON.stringify(s) === JSON.stringify(emptyState(s.startYear));
 
+/** Case K, the fictional business every CMA test works (tests/cma.test.ts), as the page loads it (POL7, UX-32 §6). */
+const CMA_CASE: ExampleCase = { id: 'k', name: F.example.name, line: F.example.line, hints: {} };
+
+/**
+ * The CMA, or its worked example (EXAMPLE1, POL7): the example is a page of its own, never kept on the device, with the
+ * band's "Clear and start my own" back to the reader's page. The link shows only while that page is blank, so nothing
+ * typed is ever set aside for it.
+ */
 export function CmaPage() {
+  const [ex, setEx] = useState({ on: false, n: 0 });
+  return <ExampleScope c={CMA_CASE} on={ex.on}>
+    <CmaOne key={ex.n} example={ex.on} onLoad={() => setEx((x) => ({ on: true, n: x.n + 1 }))} onClear={() => setEx((x) => ({ on: false, n: x.n + 1 }))} />
+  </ExampleScope>;
+}
+
+function CmaOne({ example, onLoad, onClear }: { example: boolean; onLoad: () => void; onClear: () => void }) {
   const blank = () => emptyState(startYearOf(new Date()));
   // The books and the pencil the page wrote in them are one state, so the pencil is always worked from the latest books.
-  const [both, setBoth] = useState<Both>(() => ({ s: blank(), pencil: {} }));
+  const [both, setBoth] = useState<Both>(() => ({ s: example ? exampleState(blank()) : blank(), pencil: {} }));
   const { s, pencil } = both;
-  const [way, setWay] = useState<Way | ''>('');
+  const [way, setWay] = useState<Way | ''>(() => (example ? keptWay('', exampleState(blank())) : ''));
   const [past, setPast] = useState<Both[]>([]);
   const [cleared, setCleared] = useState<Both & { way: Way | '' }>();
   const [gstParts, setGstParts] = useState<string[]>();
-  const [head, setHead] = useState<Stop>('figures');
+  const [head, setHead] = useState<Stop>(example ? LAST : 'figures');
   // A sales figure typed that the engine cannot read: kept in its box with what is wrong, never written.
   const [salesBad, setSalesBad] = useState<{ t: string; problem: string }>();
   // Whether a statement is open in the reader: its own boxes then ask what it left out (said once).
@@ -84,9 +100,9 @@ export function CmaPage() {
   const setKept = (n: CmaState) => setBoth((b) => (n === b.s ? b : { ...b, s: n }));
   // The three kept drafts wait on one Carry on card (MODE2): picked up together, or removed together.
   const held = useHeld(), keptCma = held.value<CmaState>('cma');
-  useKept('cma', s, setKept, blank(), undefined, held);
-  useKept('cma-pencil', pencil, setPencil, {}, undefined, held);
-  useKept('cma-way', way, setWay, '', undefined, held);
+  useKept('cma', s, setKept, blank(), undefined, held, example);
+  useKept('cma-pencil', pencil, setPencil, {}, undefined, held, example);
+  useKept('cma-way', way, setWay, '', undefined, held, example);
   const [pro, setProWay] = useProWay('cma');
   // For a client (SUBS2): its name, its tax and its audited years from the card, under the same Undo; the books typed here go back on a tap.
   const cf = useClientFor<CmaState>('cma', s, setS, () => import('../clients/map-cma').then((m) => m.toCma), blank, booksOfCma, held);
@@ -161,7 +177,7 @@ export function CmaPage() {
   // A draft kept on this device opens where it was left (smooth-flow 1: nothing fills itself, the answers are the
   // borrower's own): on the first head with something left, or on the answer when nothing is. Only a draft found on
   // opening: with none, the first answer typed here (the way, say) leaves the reader on the head they are on.
-  const woke = useRef(false);
+  const woke = useRef(example);
   useEffect(() => {
     // While kept answers wait on their card nothing opens; Carry on brings them in and this opens their head (MODE2).
     if (woke.current || held.on) return;
@@ -319,7 +335,10 @@ export function CmaPage() {
     <h1 id="cma-title" tabIndex={-1} class="mt-1 text-page text-ink outline-none">{F.question}</h1>
     <p data-tool-intro data-testid="intro-lead" class="mt-2 max-w-prose text-sm text-ink-muted text-pretty">{F.lead}</p>
     <p data-tool-intro data-testid="kept-line" class="mt-1 max-w-prose text-sm text-ink-muted text-pretty">{F.kept}</p>
+    {example ? <ExampleBand onClear={onClear} /> : <>
     <Resume held={held} lines={keptCma && [keptCma.doc.name, keptCma.existingLimit.trim() ? `Limit today ₹${keptCma.existingLimit}` : undefined]} class="mt-4" />
+    {!held.on && !cf.client && isBlank(s, way) && !past.length && !cleared && <ExampleLink c={CMA_CASE} onLoad={onLoad} class="mt-4" />}
+    </>}
     <ClientBand f={cf} />
     {!cf.client && cf.clients?.length ? <div class="text-base"><ClientLink f={cf} /></div> : null}
     {cleared && <p role="status" class="mt-4 flex flex-wrap items-center gap-x-2 text-base text-ink-muted">{F.overDone}

@@ -47,8 +47,6 @@ export interface DrawnView {
   section: Drawing;
   /** A new house on its plot; none for other work. */
   plot?: Drawing;
-  /** The sections the work can have, each on or off. */
-  sections: { name: string; on: boolean }[];
   /** The city's factor on labour, among the cities the rates have a figure for (1 is their average); none for another city. */
   city: { name: string; factor: number; cities: { name: string; factor: number; on: boolean }[] } | null;
   /** A new house's or an extension's structure by the rules of thumb, for each sq ft built: each material and its amount. */
@@ -472,7 +470,6 @@ export function drawnOf(e: ArchitectEstimate, ft: boolean, only: string[] | null
     plan: planView(e, ft, only),
     section: e.house ? houseSection(e, ft, sewer) : flatSection(e, biggest, ft),
     ...(e.house && !added ? { plot: plotDrawing(e, ft) } : {}),
-    sections: e.sections.map((s) => ({ name: s.name, on: s.on })),
     city: cityFactor(e.city) === null ? null : { name: e.cityName, factor: e.cityFactor,
       cities: R.cities.list.map((c) => ({ name: c.name, factor: cityFactor(c.id) as number, on: c.id === e.city })) },
     ...(e.house && !added ? { thumb: THUMB.map(([k, what, unit]) => ({ what, n: k === 'steel' ? steel : R.house.thumb[k], unit })) } : {}),

@@ -8,7 +8,7 @@
  */
 import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
-import type { AssumedRow } from '../fields';
+import { LINK_BUTTON, type AssumedRow } from '../fields';
 import { inr } from '../../../engine/util';
 import { LAYOUT, check, layoutOf, moved, stepped, swapped, turned, type Home, type Layout, type Rect } from '../../../engine/layout';
 import { NARROW, WIDE, floorNames, placed, planDrawing, sidesText, type Drawing, type DrawnView, type Finish, type Mark, type Paint, type PlanDrawing, type RoomsPlan } from './drawing';
@@ -128,14 +128,6 @@ function Key({ v, testid }: { v: DrawnView; testid: string }) {
     <li class="flex items-center gap-1.5"><svg aria-hidden="true" viewBox="0 0 16 16" class="size-4"><path d="M2 14V3M2 14H13A11 11 0 0 0 2 3" fill="none" stroke="var(--color-ink-muted)" stroke-width="1.2" /></svg>{D.doors(v.plan.doors)}</li>
     <li class="flex items-center gap-1.5"><svg aria-hidden="true" viewBox="0 0 16 16" class="size-4"><path d="M0 8H16" stroke="var(--color-ink)" stroke-width="2" /><rect x="3" y="5.5" width="10" height="5" fill="var(--color-surface)" stroke="var(--color-ink)" /><path d="M3 8H13" stroke="var(--color-ink-muted)" /></svg>{D.windows(v.plan.windows)}</li>
     <li class="flex items-center gap-1.5"><svg aria-hidden="true" viewBox="0 0 16 16" class="size-4"><circle cx="8" cy="8" r="2.6" fill="var(--color-ink)" /></svg>{D.points(v.plan.points)}</li>
-  </ul>;
-}
-
-/** The sections the work has, each in or left out. */
-function SectionChips({ v }: { v: DrawnView }) {
-  return <ul class="flex flex-wrap gap-1.5 text-xs">
-    {v.sections.map((x) => <li key={x.name} class={`rounded-full border px-2 py-0.5 ${x.on ? 'border-ink/20 bg-ink/8 text-ink' : 'border-dashed border-line text-ink-muted line-through decoration-ink-muted/60'}`}>
-      <span class="sr-only">{x.on ? D.on : D.off}: </span>{x.name}</li>)}
   </ul>;
 }
 
@@ -443,7 +435,7 @@ function PlanBoard({ plan, t, full = false }: { plan: RoomsPlan; t: string; full
   };
   const narrow = planDrawing(l, home, on, plan.ft, NARROW, f, bad), wide = planDrawing(l, home, on, plan.ft, WIDE, f, bad, 620);
   const pick = sel && rectOf(l, sel) && (sel === 'stair' || l.spots.find((s) => s.id === sel)?.floor === f) ? sel : null;
-  const link = 'inline-flex min-h-11 items-center text-sm text-link underline underline-offset-4';
+  const link = LINK_BUTTON;
   const chip = (on: boolean) => `inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3 text-sm ${on ? 'border-ink bg-ink text-surface' : 'border-line text-ink'}`;
   // While a room is lifted the line under the plan says what dropping it there does; while one waits to swap, what to tap.
   const said = lift ? (lift.over ? B.trade(theName(nameOf(lift.over)), lift.n) : B.here(lift.n)) : swapFor ? B.swapping(theName(nameOf(swapFor))) : B.hint;
@@ -472,7 +464,7 @@ function PlanBoard({ plan, t, full = false }: { plan: RoomsPlan; t: string; full
           <ul class="mt-1 space-y-0.5 pl-5.5">{bad.map((b) => <li key={b.text} class="list-disc marker:text-bad">{b.text}</li>)}</ul>
         </>}
     </div>
-    {(pick || mine || swapFor) && <div class="flex flex-wrap gap-x-4">
+    {(pick || mine || swapFor) && <div class="mt-2 flex flex-wrap gap-2">
       {pick && !swapFor && <button type="button" data-testid={`${t}-plan-turn`} onClick={() => put(turned(l, pick))} class={link}>{B.turn(theName(nameOf(pick)))}</button>}
       {pick && pick !== 'stair' && !swapFor && <button type="button" data-testid={`${t}-plan-swap`} onClick={() => setSwapFor(pick)} class={link}>{B.swap(theName(nameOf(pick)))}</button>}
       {swapFor && <button type="button" data-testid={`${t}-plan-swap-cancel`} onClick={() => setSwapFor(null)} class={link}>{B.cancel}</button>}
@@ -516,13 +508,13 @@ export function Drawn(p: { v: DrawnView; rows: AssumedRow[]; testid: string; par
   const item = 'break-inside-avoid border-t border-line';
   const tile = (r: AssumedRow) => <Tile key={r.id} r={r} testid={`${t}-tile-${slug(r.what)}`} class={item}>{picture(r)}</Tile>;
   const join = (xs: (string | undefined | false)[]) => xs.filter(Boolean).join(' · ');
-  const picture = (r: AssumedRow) => r.what === 'Sections' ? <SectionChips v={v} />
-    : r.what === 'City' && v.city ? <CityBars c={v.city} />
+  // The sections are the cost page's ledger, in both modes (POL7): here only their count, never their names again.
+  const picture = (r: AssumedRow) => r.what === 'City' && v.city ? <CityBars c={v.city} />
       : r.what === 'Stages' && v.stages ? <StageBar st={v.stages} />
         : r.what === 'Structure' && v.thumb ? <div><p class="text-xs text-ink-muted">{D.each}</p>
           <ul class="mt-1 grid grid-cols-2 gap-x-3 gap-y-0.5 text-sm text-ink">{v.thumb.map((x) => <li key={x.what}><span class="tabular-nums font-medium">{x.n}</span> {x.unit && `${x.unit} `}{x.what}</li>)}</ul></div>
           : null;
-  const link = 'inline-flex min-h-11 items-center text-sm text-link underline underline-offset-4';
+  const link = LINK_BUTTON;
   return <div data-drawn data-testid={t} class="@container overflow-hidden rounded-card border border-line bg-surface">
     <Panel testid={`${t}-plan`} title={D.rooms} full={full} class="@container"
       act={full ? <button type="button" ref={closer} data-testid={`${t}-plan-close`} onClick={() => setFull(false)} class={link}>{D.close}</button>

@@ -10,7 +10,7 @@
 import { useMemo, useRef, useState } from 'preact/hooks';
 import { Schedule } from '../dscr/Schedule';
 import { Downloads } from '../Downloads';
-import { AnswerBar, BUTTON, Choice, HINT, LABEL, SelectField, StartLine, TextField, useHeld, useKept, useStart } from '../fields';
+import { AnswerBar, BUTTON, Choice, HINT, LABEL, LINK_BUTTON, SelectField, StartLine, TextField, useHeld, useKept, useStart } from '../fields';
 import { FormHead, ProSlot, keepPlace, moreOf } from '../worked/Assumed';
 import { ModeRow, ModeSwitch } from '../worked/ModeSwitch';
 import { useProWay } from '../worked/ProFields';
@@ -243,6 +243,8 @@ export function RepaySchedule() {
   const toWay = (on: boolean) => keepPlace(root.current, () => setPro(on));
   const turn = () => toWay(!pro);
   const holiday = monthsOf(f.holiday) ?? 0, kind = f.kind || undefined;
+  // Once a way is chosen it stands alone, the others one tap away (POL7, UX-32 §6: eight cards took 1,100 px above the answer).
+  const [choosing, setChoosing] = useState(false);
   const principalKind = kind && ['equal-principal', 'staggered', 'bullet', 'negotiated'].includes(kind);
   const monthly = principalKind && Number(f.every || ASSUMED.every.value) > 1;
   const typed = (x: string) => (x.trim() ? 'yours' : 'assumed') as 'yours' | 'assumed';
@@ -277,8 +279,14 @@ export function RepaySchedule() {
         {pro && <div class="mt-6"><TextField id="fld-start" type="month" label="Month the loan is drawn (optional)" value={f.start} onCommit={(t) => put({ start: t })} hint="Names the months and the financial years; without it, Month 1, Year 1." /></div>}
         </FormHead>
         <FormHead id="repaid" title="Repaying" more={more.repaid} pro={pro} onTurn={turn}>
-        <Choice name="fld-kind" legend="How it is repaid" value={kind} onChange={(v) => put({ kind: v })} columns
+        {!kind || choosing ? <Choice name="fld-kind" legend="How it is repaid" value={kind} onChange={(v) => { put({ kind: v }); setChoosing(false); }} columns
           options={KINDS.map((k) => ({ value: k, label: KIND_WORDS[k].label, hint: <>{KIND_WORDS[k].hint}<KindShape kind={k} /></> }))} />
+          : <fieldset id="fld-kind" data-testid="kind-chosen" class="mt-6 min-w-0"><legend class={LABEL}>How it is repaid</legend>
+            <div class="mt-2 flex flex-wrap items-start justify-between gap-3 rounded-card border border-line bg-field px-4 py-3">
+              <span class="min-w-0 max-w-sm"><span class="block text-ink">{KIND_WORDS[kind].label}</span>
+                <span class="mt-0.5 block text-sm text-ink-muted">{KIND_WORDS[kind].hint}<KindShape kind={kind} /></span></span>
+              <button type="button" data-testid="kind-change" class={LINK_BUTTON} onClick={() => setChoosing(true)}>Change how it is repaid</button>
+            </div></fieldset>}
         {kind === 'step' && <div class="mt-6"><TextField id="fld-step" label="Step each year" value={f.step} onCommit={(t) => put({ step: t })} inputMode="text" unit="%" hint="Like 10; −5 for a falling instalment." /></div>}
         {kind === 'balloon' && <div class="mt-6"><TextField id="fld-balloon" label="Balloon with the last instalment" value={f.balloon} onCommit={(t) => put({ balloon: t })} inputMode="decimal" unit="₹" said={say(f.balloon)} /></div>}
         {kind === 'staggered' && <div class="mt-6"><TextField id="fld-shares" label="Each year’s share of the loan" value={f.shares} onCommit={(t) => put({ shares: t })} unit="%" hint="In order, adding up to 100: like 10, 20, 30, 40." /></div>}

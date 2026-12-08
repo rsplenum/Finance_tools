@@ -100,12 +100,13 @@ describe('the report: one form, two ways (MODE3)', () => {
   it('D: each head\'s line counts the boxes Professional adds', () => {
     const list = extrasOf(S);
     expect(new Set(list.map((e) => e.id)).size).toBe(list.length);
-    const heads = ['business', 'cost', 'loan', 'sales'] as const, more = Object.fromEntries(heads.map((h) => [h, moreOf(list, h)]));
+    const heads = ['business', 'cost', 'loan', 'sales', 'words'] as const, more = Object.fromEntries(heads.map((h) => [h, moreOf(list, h)]));
     for (const h of heads) expect(more[h].assumed + more[h].yours + more[h].optional, h).toBe(list.filter((e) => e.head === h).length);
     // A firm that makes goods, a new unit, the limit worked out, nothing backing the loan beyond the project.
     expect(more).toEqual({
-      business: { assumed: 0, yours: 0, optional: 3 }, cost: { assumed: HEADS.length - simpleCostOf(S).length, yours: 0, optional: 0 },
+      business: { assumed: 0, yours: 0, optional: 1 }, cost: { assumed: HEADS.length - simpleCostOf(S).length, yours: 0, optional: 0 },
       loan: { assumed: 10, yours: 0, optional: 1 }, sales: { assumed: 4, yours: 0, optional: 1 },
+      words: { assumed: 0, yours: 0, optional: 2 },   // the lender and who prepared it, on the cover, with the write-up (POL7)
     });
     expect(moreWords(more.loan)).toBe('10 filled for you, 1 optional');
     expect(moreWords({ assumed: 9, yours: 1, optional: 1 })).toBe('9 filled for you, 1 yours, 1 optional');

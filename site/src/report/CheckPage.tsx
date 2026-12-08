@@ -368,8 +368,8 @@ export function WhatIf({ s, names, room }: { s: ReportState; names: Record<strin
       more: lineOf(r.id) && <Room l={lineOf(r.id) as ViableLine} by={r.by} />,
     };
   };
-  return <section id="what-if" data-testid="rep-whatif" aria-labelledby="what-if-h" class="dim-able mt-10">
-    <h3 id="what-if-h" class="text-sub text-ink">What if</h3>
+  return <section id="what-if" data-testid="rep-whatif" aria-labelledby="what-if-h" class="dim-able mt-6">
+    <h4 id="what-if-h" class="text-sub text-ink">If things go worse</h4>
     <p class={`max-w-prose ${HINT}`}>{room ? 'Your report with one thing worse, then all three at once; under each, how far it can go before a benchmark misses.' : 'Your report with one thing worse, then all three at once.'}</p>
     <Cases level={low} lines={[t.typed, ...t.rows].map(line)} keyText={`The line: ${low.toFixed(2)} for the lowest year. The large figure is each case's lowest year; its average under it${t.typed.without ? `, the lower of with and without ${t.typed.without.fy}, a part year,` : ''} against ${avg.toFixed(2)}. A case marked ✕ misses a benchmark; the rest meet every one.`} />
     {/* The figures behind it (Rahul's second look, 16-11-2026: three sentences and a paragraph read as a load): one small

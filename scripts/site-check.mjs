@@ -2466,7 +2466,7 @@ check('report-1', '/project-report/', async () => {
     if (await focused() !== 'example-load') v(`${step}: focus is on ${await focused()} after Clear, not the link`);
     const after = await state();
     const home = from === 'empty';
-    if (home && ((await page.locator('[data-builder]').getAttribute('data-at')) !== 'business' || !(await page.locator('[data-step="business"] #fld-rep-name').isVisible()) || await page.inputValue('#fld-rep-name') !== ''))
+    if (home && ((await page.locator('[data-builder]').getAttribute('data-at')) !== 'business' || !(await page.locator('[data-step="business"] #fld-borrower-company').isVisible()) || await page.inputValue('#fld-rep-name') !== ''))
       v(`${step}: Clear did not leave the reader on the form at the business head, blank (ledger UX-24.1, which takes UX-8.4's place: there is no first screen)`);
     for (const [k, what] of [['device', 'the device\'s draft'], ['tab', 'the tab'], ['text', 'the page'], ['fields', 'the fields']]) if (after[k] !== before[k]) v(`${step}: Clear left ${what} changed`);
   };
@@ -2474,6 +2474,7 @@ check('report-1', '/project-report/', async () => {
   // Then in Professional, by the pill (ledger UX-24.5): the draft, the example and Clear hold the same with its boxes shown.
   await repPro(page);
   // A draft of the user's own (the business's name typed, then on to the cost), kept on the device and put back on reload.
+  await page.getByTestId('rep-head-words').click();   // POL7: the cover's facts are asked with the write-up
   await leave(page, '#fld-rep-name', 'My Unit');
   await repTo(page, 'cost');
   await page.waitForTimeout(800);
@@ -3441,11 +3442,13 @@ check('report-10', '/project-report/', async () => {
   if (await shown() !== 'sales') v(`UX-24.2: the rail's sales button shows ${await shown()}`);
   await page.getByTestId('rep-head-business').click();
   if (await shown() !== 'business') v(`UX-24.2: the rail's business button shows ${await shown()}`);
+  await page.getByTestId('rep-head-words').click();   // POL7: the cover's facts are asked with the write-up
   await leave(page, 'field=Business’s name', 'Meera Foods');
   await page.getByTestId('rep-peek').click();
   await expectText(page, v, 'rep-thumbs', /Meera Foods/, 'BUILD1, the name typed on the pages');
   await expectText(page, v, 'rep-thumbs', /Draft/, 'BUILD1, the pages marked a draft before the check');
   await page.getByTestId('rep-peek-close').click();
+  await page.getByTestId('rep-head-business').click();
   await page.getByTestId('rep-next').click();
   await page.waitForFunction(() => document.activeElement?.id === 'step-cost-h', null, { timeout: 5000 }).catch(() => v('BUILD1: Next does not take the focus to the next step\'s heading'));
   if (await shown() !== 'cost') v(`BUILD1: Next from the business shows ${await shown()}`);

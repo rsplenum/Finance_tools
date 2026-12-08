@@ -219,14 +219,13 @@ const savedStep = (): StepId | undefined => {
 };
 const saveStep = (id: StepId) => { try { if (id === 'business') localStorage.removeItem(STEP_KEY); else localStorage.setItem(STEP_KEY, id); } catch { /* the step is a convenience */ } };
 /** The step a box is asked in, by its id, for the count on the progress line; a link finds its step in the page itself. */
-const stepOfBox = (id: string): StepId => /^(fld-rep-(note|blank|words|story)|rep-read)/.test(id) ? 'words' : /^fld-(rep-|borrower|drawings|partners)/.test(id) ? 'business' : id === 'cost' || id.startsWith('fld-cost-') ? 'cost' : id === 'fld-pending' ? 'check'
+const stepOfBox = (id: string): StepId => /^(fld-rep-(note|blank|words|story|name|activity|address|lender|preparedBy)|rep-read)/.test(id) ? 'words' : /^fld-(rep-|borrower|drawings|partners)/.test(id) ? 'business' : id === 'cost' || id.startsWith('fld-cost-') ? 'cost' : id === 'fld-pending' ? 'check'
   : /^fld-(tl-|years|scheme|category|area|activity|pmegp|tarun|subsidy|unsecured|cashAtStart|running|security|collateral|cgtmse|concession|feeRate|wc|days-)/.test(id) ? 'loan' : 'sales';
-/** What each step still needs: the engine's needs by their boxes, and the first page's facts on the first step. */
+/** What each step still needs: the engine's needs by their boxes, and the cover's facts with the write-up (POL7). */
 export function leftOf(s: ReportState, p: ReportPreview): Record<StepId, number> {
   const out: Record<StepId, number> = { business: 0, cost: 0, loan: 0, sales: 0, words: 0, check: 0 };
   for (const n of p.needs) { const b = boxOf(n); out[b ? stepOfBox(b[1]) : 'sales']++; }
-  out.business += docNeeds(s.doc, s.words).filter(docBox).length;
-  out.words = wordsNeeds(s.words).length + (p.view && !p.blocked ? readNeeds(s, p).length : 0);
+  out.words = wordsNeeds(s.words).length + (p.view && !p.blocked ? readNeeds(s, p).length : 0) + docNeeds(s.doc, s.words).filter(docBox).length;
   return out;
 }
 /** The part of the paper a step fills: where the paper stands while the step is open. */
@@ -447,7 +446,7 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
   // The check's answer: at the head of the check page on a phone; from 1024 px at the head of the panel, which keeps its
   // column on every step (Rahul's desktop note, 15-11-2026: it gave way on the check, and the page jumped).
   const answerEl = <Answer s={s} p={p} cv={cv} update={update} used={used} counts={fixNote?.on === used ? fixNote.text : undefined} undo={undo}
-    keep={() => setUsed([])} answer={answer} toBox={toBox} ok={ok} beside={wide} />;
+    keep={() => setUsed([])} answer={answer} toBox={toBox} ok={ok} beside={wide} pro={pro} />;
   const companion = <Companion s={s} p={p} cv={cv} left={leftOf(s, p)} ok={ok} step={step} go={toStep} paper={paper} pages={pages} open={open} onOpen={openPaper} sheet={!wide}
     check={wide && step === 'check' ? { answer: answerEl, parts: figures ? partsOf(p) : undefined } : undefined} />;
   // Locked (Rahul's review of NEW2; open only with ?paper=open until PAY1), the paper shows its first page, the rest blank.
@@ -465,7 +464,7 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
     const i = STEPS.findIndex(([x]) => x === id);
     return <section data-step={id} hidden={step !== id} aria-labelledby={`step-${id}-h`} class="@container">
       <h2 id={`step-${id}-h`} tabIndex={-1} class="text-lg font-semibold text-ink outline-none new:text-title new:font-medium">{STEPS[i][1]}</h2>
-      {id !== 'words' && id !== 'check' && more(id)}
+      {id !== 'check' && more(id)}
       {body}
     </section>;
   };
@@ -491,7 +490,6 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
         at={at} onGo={(i) => go(STEPS[i][0])} label="Steps of the report" tid={(id) => `rep-head-${id}`} words={{ step: (i) => `Step ${i}`, done: 'done', left: (n) => `${n} left` }} />
       <div class="mt-6">
         {stepOf('business', <>
-          <Facts s={s} update={update} pro={pro} />
     <Choice name="fld-borrower" legend="Who is the borrower? It sets the tax." options={BORROWER_CHOICES} value={s.borrower} columns
       onChange={(borrower) => update((x) => ({ ...x, borrower }))} />
     <ExampleHint id="fld-borrower" class="mt-1" />
@@ -687,6 +685,8 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
           {/* The write-up is the document's own words, counted with them outside rule 17's ceiling (it sat in the download before NEW2). */}
           <div id="read"><Read s={s} p={p} update={update} /></div>
           <div id="words"><Words s={s} update={update} /></div>
+          {/* The cover's facts last (POL7, UX-32 §6): the business's name and address are for the paper, asked once the figures stand. */}
+          <Facts s={s} update={update} pro={pro} />
         </>)}
         {stepOf('check', <>
           <Result s={s} p={p} cv={cv} update={update} use={use} useWay={useWay} useRepay={useRepay} useFix={useFix} toField={toField} toCollateral={toCollateral}
@@ -917,10 +917,16 @@ function Result({ s, p, cv, update, use, useWay, useRepay, useFix, toField, toCo
       {figures && <Summary s={s} p={p} update={update} state={state} assumed={assumed} open={editing} setOpen={setEditing}
         live={<Live cv={cv} work={verdict?.work} />} scheme={schemeNotes} toStep={toField} />}
       {figures && verdict && p.checks && <Ratios s={s} p={p} update={update} head={verdict.head} w={w} emphasis={bm} setEmphasis={setBm} collateral={collateral} />}
-      {figures && p.checks && <WhatIf s={s} room={room} names={Object.fromEntries(p.checks.map((c) => [c.id, c.label]))} />}
-      {figures && p.checks && <Scenarios list={s.scenarios ?? []} view={scView} head="h3" onChange={(l) => update((x) => ({ ...x, scenarios: l }))} />}
       {ask && <Work s={s} p={p} w={w} waiting={work?.on !== wbase} repay={repay} useWay={useWay} useRepay={useRepay} useFix={useFix} toField={toField} />}
-      {figures && <Tune s={s} p={p} base={base} ways={ways} update={update} use={use} toBenchmarks={toBenchmarks} />}
+      {/* One place to try things (POL7, UX-32 §6): the report with things worse, cases of your own and the sliders, under one
+          head after the fixes; each nothing to the report until it is used. */}
+      {figures && <section id="try-it" data-testid="rep-try" aria-labelledby="try-it-h" class="mt-12">
+        <h3 id="try-it-h" class="text-title text-ink">Try it</h3>
+        <p class={`max-w-prose ${HINT}`}>See how the report holds if things go worse, try cases of your own, or move the figures yourself. Nothing here changes your report until you use it.</p>
+        {p.checks && <WhatIf s={s} room={room} names={Object.fromEntries(p.checks.map((c) => [c.id, c.label]))} />}
+        {p.checks && <Scenarios list={s.scenarios ?? []} view={scView} head="h4" onChange={(l) => update((x) => ({ ...x, scenarios: l }))} />}
+        <Tune s={s} p={p} base={base} ways={ways} update={update} use={use} toBenchmarks={toBenchmarks} />
+      </section>}
       {/* The loan's life (O2), as the DSCR draws it: what it costs, the balance falling, each payment's split, the years. */}
       {figures && p.schedule && <div id="loan-life"><Schedule sch={p.schedule} /></div>}
       {/* Every ratio, year by year (RATIOS): chapter 8's table on the papers, drawn. */}
@@ -934,8 +940,8 @@ function Result({ s, p, cv, update, use, useWay, useRepay, useFix, toField, toCo
 /** The check page's parts as links, under the answer in the "Your report" panel on a desktop. */
 function partsOf(p: ReportPreview) {
   return [
-    { id: 'check', label: 'Your figures' }, { id: 'benchmarks', label: 'The benchmark ratios' }, { id: 'what-if', label: 'What if' },
-    ...(mendable(p) ? [{ id: 'make-it-work', label: W.work }] : []), { id: 'fine-tune', label: W.tune },
+    { id: 'check', label: 'Your figures' }, { id: 'benchmarks', label: 'The benchmark ratios' },
+    ...(mendable(p) ? [{ id: 'make-it-work', label: W.work }] : []), { id: 'try-it', label: 'Try it' },
     ...(p.ratios?.length ? [{ id: 'ratios-years', label: 'Every ratio, year by year' }] : []), { id: 'download', label: 'Download' },
   ];
 }
@@ -944,11 +950,13 @@ function partsOf(p: ReportPreview) {
  * "Scroll to find out", then what to keep ready; one tone a meaning, never green under a miss. Above it what a way just
  * used changed, and a question it left open. On a phone it heads the check page; from 1024 px it heads the "Your report"
  * panel, which stands beside every step (Rahul's desktop note, 15-11-2026, D-UX-374: the panel no longer gives way). */
-function Answer({ s, p, cv, update, used, counts, undo, keep, answer, toBox, ok, beside }: {
+function Answer({ s, p, cv, update, used, counts, undo, keep, answer, toBox, ok, beside, pro }: {
   s: ReportState; p: ReportPreview; cv?: CarryView; update: Update; used: PlanChange[]; counts?: string; undo: () => void; keep: () => void;
   answer: (t: string) => void; toBox: (need: string) => (e: Event) => void; ok: boolean;
   /** In the panel beside the figures, not above them. */
   beside: boolean;
+  /** Professional: the project's worth (IRR, NPV) beside the loan; Simple keeps to what the borrower needs (POL7). */
+  pro: boolean;
 }) {
   const v = p.view, figures = !!v && !p.blocked, verdict = verdictOf(p), own = figures && !p.needs.length ? docNeeds(s.doc, s.words) : [];
   const result = p.blocked ? 'blocked' : p.needs.length ? 'provisional' : 'ready', ask = mendable(p);
@@ -985,7 +993,7 @@ function Answer({ s, p, cv, update, used, counts, undo, keep, answer, toBox, ok,
         {cv && <Carries c={cv} ready={false} said={!!verdict} add={() => update((x) => ({ ...x, loan: { ...x.loan, holidayInterest: 'added' } }))} />}
         {/* The project's worth beside the largest loan (NPV1): its value at the loan's rate and its return, then the
             promoters' own return; the table is in the pages, 6.5. */}
-        {figures && (p.worthTiles ? <WorthTiles w={p.worthTiles} /> : p.worth && <p data-testid="rep-worth" class={`-mt-2 mb-4 text-sm ${MUTED}`}>{p.worth}</p>)}
+        {figures && pro && (p.worthTiles ? <WorthTiles w={p.worthTiles} /> : p.worth && <p data-testid="rep-worth" class={`-mt-2 mb-4 text-sm ${MUTED}`}>{p.worth}</p>)}
         {cv?.keepReady && <p data-testid="rep-carry-ready" class="mt-2 font-medium text-warn">{cv.keepReady}</p>}
         {ask && <a href="#make-it-work" data-testid="rep-to-work" class={`mt-3 inline-flex items-center ${FILLED}`} onClick={toWork}>{W.toWork}</a>}
         {(!figures || p.needs.length > 0 || own.length > 0) && <Counter id="rep-status" result={result} text={v ? docStatus(s, p) : statusText(p)} rule={!verdict} answer={!verdict}
@@ -1105,14 +1113,14 @@ function Tune({ s, p, base, ways, update, use, toBenchmarks }: {
   const cards = (by: 'borrower' | 'lender', title: string) => {
     const cs = plan && b ? plan.cards.filter((c) => c.by === by) : [];
     return cs.length > 0 && b && <>
-      <h4 class="mt-4 text-base font-semibold text-ink">{title}</h4>
+      <h5 class="mt-4 text-base font-semibold text-ink">{title}</h5>
       <ul class="mt-1 space-y-2">{cs.map((c) => <PlanLever key={c.id} id={c.id} head={c.head} m={b.moves[c.id]} value={lv[c.id]} set={(n) => move(c.id, n)} />)}</ul>
     </>;
   };
   const mark = (c: CheckRow) => (c.verdict === 'meets' ? ['✓', 'Meets', 'text-good'] : c.verdict === 'misses' ? ['✗', 'Misses', 'text-bad'] : ['–', 'Not read yet', MUTED]);
   const inUse = ways?.rows.find((r) => r.now);
   return <section id="fine-tune" data-testid="rep-tune" aria-labelledby="rep-tune-h" class="mt-8">
-    <h3 id="rep-tune-h" class="text-sub text-ink">{p.misses ? `Or ${W.tune.toLowerCase()}` : W.tune}</h3>
+    <h4 id="rep-tune-h" class="text-sub text-ink">{W.tune}</h4>
     {/* Always there (Rahul, 15-11-2026): a report that works, by itself or by a way used, is still the borrower's to tune. */}
     <ul class="tune-list mt-3">
     <li><details data-testid="rep-sliders" class="tune-item" open={open} onToggle={(e) => setOpenOn((e.currentTarget as HTMLDetailsElement).open ? base : undefined)}>
