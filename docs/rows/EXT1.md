@@ -76,3 +76,8 @@ From the one review (SHOULD, then MINOR), for a later row:
 
 ## End
 
+- Merged (#437): the four tiers, then "Or a part alone" with seven parts; four new sections with dated, sourced rates;
+  a saved estimate keeps its total to the paisa.
+- Carried: the nine above, from the one review (eight SHOULDs, the MINORs as one).
+- For Rahul: the three points above (tiers no longer count the lights; bore well and solar indicative; piped gas a
+  deposit); open the estimate's "How much work" at 390 and 1440 px and say whether it is better; done is his word.
