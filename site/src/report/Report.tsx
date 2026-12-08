@@ -19,13 +19,14 @@ import { MoreLine, ProSlot, keepPlace } from '../worked/Assumed';
 import { barHeight } from '../worked/barHeight';
 import { AnswersRail } from '../Fold';
 import { answersSoFar } from './answers';
+import { readingOf } from './companion';
 import { extrasOf, moreOf, proOnly, type ExtraHead } from './extras';
 import { Paper, sheetCount, sheetId, still } from '../Paper';
 import type { Doc } from '../doc/doc';
-import { Companion, SAMPLE, SAMPLE_WORDS, lockedWords } from './Companion';
+import { Companion, Reading, SAMPLE, SAMPLE_WORDS, lockedWords } from './Companion';
 import { paperOpen } from './gate';
 import { wordsNeeds, wordsTrue } from './words';
-import { autofill, afterDraw, answerRule, BUTTON, reach, Choice, Counter, FILLED, focusBox, goTo, HINT, How, SelectField, STATE, TextField, Tick, InAppNote, useStart, StartLine, useHeld, useKept, keepYears, type TextProps } from '../fields';
+import { autofill, afterDraw, answerRule, BUTTON, reach, Choice, Counter, FILLED, focusBox, goTo, HINT, How, SelectField, STATE, TextField, Tick, InAppNote, useStart, StartLine, useFitsScreen, useHeld, useKept, keepYears, type TextProps } from '../fields';
 import { PLAIN, SHORT, W } from './words';
 import { ExampleBand, ExampleHint, ExampleLink, ExampleScope, caseIn, entryOf, libraryOf, markExample, useExample, useExampleOn } from '../LoadExample';
 import { REPORT_EXAMPLES } from './examples';
@@ -367,6 +368,8 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
   // stay (rule 17's count is of them all); only the step in hand shows. The paper stands beside from 1024 px, and on a
   // phone behind "See the paper".
   const root = useRef<HTMLDivElement>(null), pane = useRef<HTMLDivElement>(null), peek = useRef<HTMLDialogElement>(null);
+  // The panel beside pins only while it holds one screen (UX-32 B1).
+  const [, panePinned] = useFitsScreen(true, pane);
   const [step, setStep] = useState<StepId>('business');
   // The worked example opens on the check, its answer and its paper at once; Clear puts the step and the rest back.
   view0.current = () => ({ step, used, fixNote, checked, seen });
@@ -699,6 +702,8 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
         </>)}
       </div>
       {/* Not on the check: its summary already holds every answer, each with its change (said once). */}
+      {/* On a phone, once the figures stand, the answer over the answers on every step: the panel beside is a sheet there (UX-32 B2). */}
+      {step !== 'check' && !wide && figures && <Reading r={readingOf(p, cv)} testid="rep-reading-here" class="mt-10 border-y border-line py-3 lg:hidden" />}
       {step !== "check" && given.length > 0 && <div class="mt-10"><AnswersRail pre="rep" class="text-base" groups={given} onRow={toRow} cue="Tap an answer to change it." /></div>}
       {/* The answer on every step (D-UX-84), read out as it changes, with the way on: Back, the paper on a phone, Next. */}
       {/* Its height is measured whenever it is drawn, for the sliders' score pinned just above it (barHeight, SIM0). */}
@@ -718,7 +723,7 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
         </div>
       </div>
     </div>
-    <div ref={pane} class="builder-paper" role="region" aria-label="Your report" tabIndex={0}>{wide && companion}</div>
+    <div ref={pane} data-pinned={panePinned ? '' : undefined} class="builder-paper" role="region" aria-label="Your report">{wide && companion}</div>
     <dialog ref={peek} data-testid="rep-peek-sheet" aria-labelledby="peek-h" class="peek" onClose={() => { setView('companion'); setLarge(false); }}>
       <div class="peek-head">
         <h2 id="peek-h" class="mr-auto font-medium text-ink">{view === 'paper' ? (open ? 'Your report so far' : 'Report sample') : 'Your report'}</h2>

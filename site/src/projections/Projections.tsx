@@ -15,7 +15,7 @@ import { Resume } from '../worked/Resume';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import {
-  AnswerBar, autofill, BUTTON, CellInput, Choice, Counter, Folded, HINT, How, Ledger, LINK_BUTTON, Section, STATE, StartLine, TextField, Tick,
+  AnswerBar, autofill, BUTTON, useFitsScreen, CellInput, Choice, Counter, Folded, HINT, How, Ledger, LINK_BUTTON, Section, STATE, StartLine, TextField, Tick,
   Verdict, answerRule, focusBox, goTo, keptDraft, keepDraft, reach, useHeld, useKept, useStart,
 } from '../fields';
 import { Downloads } from '../Downloads';
@@ -246,7 +246,9 @@ function Result({ s, p, update }: { s: ProjState; p: ProjPreview; update: Update
   const v = p.view;
   const setLever = (id: LeverId, value: string) => update((x) => ({ ...x, levers: { ...x.levers, [id]: value } }));
   const ready = !!v && !p.blocked;
-  return <div class="lg:col-start-2 lg:row-start-1"><section id="result" aria-labelledby="result-h" data-under-bar class="answer-panel mt-10 [--under-gap:1rem] lg:sticky lg:mt-4">
+  // Pinned beside the books only while it holds one screen (UX-32 B1).
+  const [panel, pinned] = useFitsScreen<HTMLElement>();
+  return <div class="lg:col-start-2 lg:row-start-1"><section ref={panel} id="result" aria-labelledby="result-h" data-under-bar data-pinned={pinned ? '' : undefined} class="answer-panel mt-10 [--under-gap:1rem] lg:mt-4">
     <h2 id="result-h" tabIndex={-1} class="sr-only">{P.result}</h2>
     <div class="paper shadow-paper rounded-card p-4 sm:p-6">
       {ready && v && <Verdict q={P.asked} id={v.misses || v.gap.length ? 'proj-misses' : 'proj-verdict'} work={workWords(v.misses, v.checks.filter((k) => k.verdict === 'wait').length, v.cashRunsOut)}
