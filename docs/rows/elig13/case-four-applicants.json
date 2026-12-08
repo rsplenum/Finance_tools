@@ -19,7 +19,7 @@
       "deductions": 22000,
       "hasVariable": false,
       "hasBonus": false,
-      "name": "Employer, a shipping company",
+      "name": "A shipping company",
       "since": "1991-08"
      },
      {
@@ -28,7 +28,7 @@
       "continuous": true,
       "amount": 55000,
       "taxes": 2500,
-      "name": "Flat let to a family",
+      "name": "Flat let out",
       "own": true
      },
      {
@@ -88,7 +88,7 @@
       "pensionBy": "pension",
       "commute": false,
       "pensionTaxPct": 20,
-      "name": "Earlier government service"
+      "name": "Government service"
      }
     ],
     "itr": {
@@ -152,7 +152,7 @@
        "amount": 250000
       },
       "basis": "avg3",
-      "name": "Family company’s shares"
+      "name": "Family company"
      },
      {
       "kind": "rent",
@@ -242,7 +242,7 @@
        "amount": 850000
       },
       "basis": "avg3",
-      "name": "Partnership firm, share of profit"
+      "name": "Partnership firm"
      },
      {
       "kind": "remuneration",
@@ -258,7 +258,7 @@
        "amount": 600000
       },
       "basis": "avg3",
-      "name": "Partnership firm, remuneration"
+      "name": "Partnership firm"
      },
      {
       "kind": "capital",
@@ -274,7 +274,7 @@
        "amount": 90000
       },
       "basis": "avg3",
-      "name": "Mutual funds"
+      "name": "Partnership firm"
      },
      {
       "kind": "rent",
@@ -319,7 +319,7 @@
       "deductions": 13500,
       "hasVariable": false,
       "hasBonus": false,
-      "name": "Employer, a software company",
+      "name": "A software company",
       "since": "2017-06"
      },
      {

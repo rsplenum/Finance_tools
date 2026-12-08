@@ -713,6 +713,13 @@ Answered by one working DSCR page on the real engine, the reference for every to
 
 ## Eligibility
 
+**EL-20 (08-12-2026), Rahul in chat, on the prototype redrawn for EL-19. The prototype cut down, nothing built in the site: `docs/rows/elig13/sheet-tabs.html`. The build is ELIG13.**
+
+| # | Point | Answered | Skill |
+|---|---|---|---|
+| 1 | "It doesn't look intuitive enough, a lot of unnecessary details that distract." | Prototype: an income is one line of the boxes Rahul listed in EL-19 and nothing else: verified, what it is, where it comes from, counted on, the month or the three years, the age it ends, its months, what it counts. Gone from the row: what it comes to a year, its tax, the bar of months, the profit's tax share and cash profit. Deductions, municipal taxes, the pension's tax, depreciation and the return's two figures sit under one closed "More options" (CLAUDE.md 17). A repeat of EL-17's "one sheet" and of brief-first's "asks too much": EL-19's redraw answered each point by adding a mark or a line for it, so the row grew | brief-first, show-dont-tell |
+| 2 | "Delete everything unnecessary and not required or repetitive." | Prototype, every tab: no paragraph under a heading and no note under a table; the answer stands once, in the bar at the top (a phone: at the bottom), so the side panel, the answer tab's three boxes and the figures in the tab list are gone; the applicant's age, months in the loan, the bar of incomes and the later-month sums are gone; the loan tab keeps its seven boxes only (its table of applicants repeated the all-income tab); loans running now keeps the rows (months left, the picture of ends and the note repeated them); the home keeps two boxes and one bar; the ways keep the three picks and one table of three figures (the descriptions, bars, months and the note are gone, and the row with a first EMI below the interest); the answer keeps one picture, the tiers, the interest and the schedule (the three plans side by side and the "worked twice" note are gone; the second computation still runs). A repeat of "say it once" (EL-7, D-10 point 3): the ninth time | show-dont-tell, take-a-review |
+
 **EL-19 (08-12-2026), Rahul in chat, on the prototype of EL-18. The prototype redrawn, nothing built in the site: `docs/rows/elig13/sheet-tabs.html`, its made-up case `docs/rows/elig13/case-four-applicants.json`. The build is ELIG13.**
 
 | # | Point | Answered | Skill |

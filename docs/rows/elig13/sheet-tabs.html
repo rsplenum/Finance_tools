@@ -195,6 +195,40 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .warn,.judge td small.warn{color:var(--warn)}
 .judge .nt{color:var(--muted);font-size:13.5px}
 .judge tr.pend td b{font-weight:500}.judge td .best{display:block;width:fit-content;margin:5px 0 0 auto}.judge td.nt{padding-left:18px}.judge td small+.wb,.judge td b+.wb{margin-top:8px}
+/* EL-20: cut down to what is needed */
+.top{position:sticky;top:0;z-index:6;background:var(--canvas);align-items:center;padding:8px 28px}
+.top em{margin-left:0}
+.page{grid-template-columns:176px minmax(0,1fr);gap:24px}
+.ans{position:static;margin-left:auto;display:flex;gap:32px;background:none;border:0;border-radius:0;padding:0}
+.ans small{display:block;line-height:1.2}
+.ans .fig,.ans .fig2{font:600 20px/1.25 Rupee,Anek,sans-serif;margin:0}
+.ans .fig{flex-wrap:nowrap}
+.tab{max-width:940px}.tab.wide{max-width:none}
+.facts.one{grid-template-columns:170px}
+.facts.two{grid-template-columns:repeat(2,minmax(0,230px))}
+.inc{grid-template-columns:52px 164px minmax(120px,1fr) 136px repeat(3,96px) 56px 56px 96px 20px;column-gap:10px}
+.srow{padding:8px 0}
+.srow .vf{height:36px;display:flex;align-items:center}
+.srow .ty{display:block}
+.srow .src .box{min-height:36px;font-size:14px;color:var(--ink)}
+.srow .mo{height:36px;display:flex;align-items:center;justify-content:flex-end;font-size:14px;color:var(--muted)}
+.srow .ct{height:auto;min-height:36px}
+.srow .ct .v{display:flex;flex-direction:column;align-items:flex-end;line-height:1.2}
+.srow .ct small{font-size:11.5px;white-space:nowrap;font-weight:400}
+.srow .x{width:20px}
+.srow .abl{grid-column:2/span 8;align-self:center;font-size:13.5px;color:var(--muted)}
+.foot{align-items:center}
+.more{display:flex;gap:10px;align-items:baseline;margin-top:14px;padding:8px 0;color:var(--link);font-weight:500;font-size:14px}
+.more::before{content:"";border:5px solid transparent;border-left-color:var(--link);margin-right:-4px;align-self:center}
+.more{white-space:nowrap;text-align:left}.more small{font-weight:400;white-space:normal}
+.keyl{display:flex;flex-wrap:wrap;gap:4px 18px;margin:0 0 6px;font-size:13px;color:var(--muted)}
+.repay{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:36px;align-items:start}
+.tiers{margin-top:26px}
+.tiers td,.tiers th{padding-top:9px;padding-bottom:9px}
+.sched{max-width:940px}
+.judge td .best{display:inline-block;width:auto;margin:0 8px 0 0;vertical-align:1px}
+.foot.acts{justify-content:flex-start}
+.cards .bk{padding-left:20px}
 @media (max-width:1023px){
   body{font-size:15px}
   .top{padding:10px 14px;flex-wrap:wrap;gap:4px 10px}.top em{margin:0;flex-basis:100%}
@@ -266,479 +300,383 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   .judge tbody td.wn,.judge tbody td.nt{grid-column:1/-1}
   .judge tbody td:last-child::before{display:block}.judge tbody td:last-child{justify-self:start;align-self:start}
   .aims button{height:44px}
+  .top{position:static;padding:10px 14px}
+  body{padding-bottom:74px}
+  .ans{position:fixed;left:0;right:0;bottom:0;margin:0;display:grid;grid-template-columns:auto 1fr;gap:16px;padding:10px 14px;background:var(--surface);border:0;border-top:1px solid var(--line);border-radius:14px 14px 0 0;z-index:5}
+  .ans .fig,.ans .fig2{font-size:17px}
+  .ans small:nth-of-type(1),.ans small:nth-of-type(2),.ans .fig,.ans .fig2{grid-column:auto;grid-row:auto}
+  .tab{max-width:none}
+  .facts.one,.facts.two{grid-template-columns:1fr 1fr}
+  .srow{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 8px}
+  .srow .vf{flex:0 0 22px;height:44px;order:0}
+  .srow .ty{flex:1 1 0;min-width:0;order:0;margin-right:40px}
+  .srow .src{flex:1 1 100%;min-width:0;order:1}.srow .mo:empty{visibility:hidden}.srow .src .box{min-height:44px}.srow .src::before{display:none!important}
+  .srow .on{flex:1 1 50%;order:2}.srow .ea{flex:1 1 18%;order:2}
+  .srow .mo{flex:1 1 14%;order:2;display:block;height:auto;line-height:44px;font-size:15px;color:var(--ink);text-align:right}
+  .srow .mo::before{line-height:1.45;text-align:right}
+  .srow .fy{flex:0 0 calc((100% - 16px)/3);min-width:0;order:3}.srow span.fy{display:none}
+  .srow .ct{flex:1 1 100%;order:4;display:flex;justify-content:space-between;align-items:baseline;align-self:auto;font-size:17px;font-weight:600}
+  .srow .ct::before{margin:0}
+  .srow.ab .vf,.srow.ab .x,.srow.ab .ct::before{display:none}.srow .abl{flex:1 1 55%}.srow.ab{align-items:baseline;flex-wrap:nowrap}.srow.ab .ct{flex:0 0 auto}
+  .judge td .best{margin:0 8px 0 0}.foot.acts{flex-direction:row;flex-wrap:wrap}
+  .cards .bk{padding-left:0}
+  .repay{grid-template-columns:1fr;gap:0}.tiers{margin-top:4px}
 }
 </style></head><body>
-<div class="top"><b>Arthaganit</b><span>Loan eligibility</span><em>A prototype with a made-up case: four applicants, six incomes each, three years of each</em></div>
-<div class="page"><nav class="rail" aria-label="The sheet’s tabs"><a href="#loan" class=""><span>The loan</span><b>₹12 crore</b></a><a href="#a1" class="sub"><span>Applicant 1</span><b>3,47,012</b></a><a href="#a2" class="sub"><span>Applicant 2</span><b>5,40,018</b></a><a href="#a3" class="sub"><span>Applicant 3</span><b>3,56,275</b></a><a href="#a4" class="sub"><span>Applicant 4</span><b>2,32,190</b></a><a href="#all" class=""><span>All income</span><b>14,75,495</b></a><a href="#loans" class=""><span>Loans running now</span><b>1,93,000</b></a><a href="#home" class=""><span>The home</span><b>₹20 crore</b></a><a href="#ways" class=""><span>Ways to repay</span><b>7 ways</b></a><a href="#answer" class=""><span>The answer</span><b>Fits</b></a><button class="add">Add an applicant</button></nav>
-<main class="sheet"><section class="tab" id="t-loan">
-  <header class="th"><h1>The loan</h1><p>Seven boxes. Everything else on this sheet hangs from them.</p></header>
+<div class="top"><b>Arthaganit</b><span>Loan eligibility</span><em>Prototype, a made-up case</em><div class="ans"><div><small>Loan asked</small><div class="fig">₹12,00,00,000<span class="tag ok">It fits</span></div></div><div><small>The most this income carries</small><div class="fig2">₹14,04,52,000</div></div></div></div>
+<div class="page"><nav class="rail" aria-label="The sheet’s tabs"><a href="#loan" class=""><span>The loan</span></a><a href="#a1" class="sub"><span>Applicant 1</span></a><a href="#a2" class="sub"><span>Applicant 2</span></a><a href="#a3" class="sub"><span>Applicant 3</span></a><a href="#a4" class="sub"><span>Applicant 4</span></a><a href="#all" class=""><span>All income</span></a><a href="#loans" class=""><span>Loans running now</span></a><a href="#home" class=""><span>The home</span></a><a href="#ways" class=""><span>Ways to repay</span></a><a href="#answer" class=""><span>The answer</span></a><button class="add">Add an applicant</button></nav>
+<main class="sheet"><section class="tab wide" id="t-loan">
+  <header class="th"><h1>The loan</h1></header>
   <div class="facts wide7"><label class="fld"><span>Loan asked</span><span class="box ">12,00,00,000</span><small>₹12 crore</small></label><label class="fld"><span>For</span><span class="box text">A resale flat or house</span></label><label class="fld"><span>Rate, % a year</span><span class="box ">8.50</span></label><label class="fld"><span>Date</span><span class="box text">08-12-2026</span></label>
     <label class="fld"><span>Applicants</span><span class="step"><button aria-label="One fewer">−</button><b>4</b><button aria-label="One more">+</button></span></label>
     <label class="fld"><span>Term asked</span><span class="box ">25 years</span><small>300 months</small></label><label class="fld"><span>Moratorium</span><span class="box text">None</span></label></div>
-  <h2>The applicants</h2>
-  <table class="grid"><thead><tr><th class="l">Applicant</th><th class="dx">Born</th><th>Age</th><th>Income counts to age</th><th>Months in the loan</th><th class="dx">Incomes</th><th class="dx">Tax in the return, a year</th><th>Counted a month, now</th></tr></thead><tbody>
-  <tr><td class="l"><a href="#a1">Applicant 1</a></td><td class="dx">15-07-1968</td><td>58</td><td>60 and 75</td><td>199</td><td class="dx">6</td><td class="dx">7,90,000</td><td><b>3,47,012</b></td></tr><tr><td class="l"><a href="#a2">Applicant 2</a></td><td class="dx">20-02-1975</td><td>51</td><td>75</td><td>278</td><td class="dx">6</td><td class="dx">21,60,000</td><td><b>5,40,018</b></td></tr><tr><td class="l"><a href="#a3">Applicant 3</a></td><td class="dx">05-11-1990</td><td>36</td><td>75</td><td>300</td><td class="dx">6</td><td class="dx">10,40,000</td><td><b>3,56,275</b></td></tr><tr><td class="l"><a href="#a4">Applicant 4</a></td><td class="dx">28-03-1994</td><td>32</td><td>60 and 75</td><td>300</td><td class="dx">6</td><td class="dx">4,60,000</td><td><b>2,32,190</b></td></tr>
-  </tbody><tfoot><tr><td class="l nw">All four together</td><td class="dx" colspan="3"></td><td colspan="3"></td><td>14,75,495</td></tr></tfoot></table>
-  <p class="how">A salary stops at its retirement age; other income is counted to 75. The term asked, 25 years, sets the 300 months: the youngest applicant’s income would run longer.</p>
-</section><section class="tab" id="t-a1">
-  <header class="th"><h1>Applicant 1</h1><p>Every income is one row: what it is, where it comes from, the month or the three years, and when it ends.</p><button class="ghost">Remove this applicant</button></header>
-  <div class="facts three"><label class="fld"><span>Born</span><span class="box text">15-07-1968</span></label><label class="fld"><span>Age today</span><span class="box worked">58</span></label><label class="fld"><span>In this loan for</span><span class="box worked">199 months</span></label></div>
-  <div class="mix" role="img" aria-label="What each income counts for a month, side by side"><i style="flex:188000" title="Salary"><span>Salary</span></i><i style="flex:47605" title="Rent"><span>Rent</span></i><i style="flex:21868" title="Interest earned, less interest paid"><span>Interest earned</span></i><i style="flex:15373" title="Dividend"><span>Dividend</span></i><i style="flex:74167" title="Exempt profit"><span>Exempt profit</span></i></div>
-  <div class="mixf"><span>5 incomes count now</span><b>₹3,47,012 a month</b></div>
+</section><section class="tab wide" id="t-a1">
+  <header class="th"><h1>Applicant 1</h1><button class="ghost">Remove this applicant</button></header>
+  <div class="facts one"><label class="fld"><span>Born</span><span class="box text">15-07-1968</span></label></div>
   <div class="inc">
-  <div class="srow hd"><span>Income</span><span>Counted on</span><span class="r">FY 2025-26</span><span class="r">FY 2024-25</span><span class="r">FY 2023-24</span><span class="r">Ends at age</span><span class="r">Counts a month</span><span></span>
-    <span>Where it comes from</span><span class="r">Comes to, a year</span><span class="sp4">Months it runs, of the loan’s 300</span><span class="r">Its tax a year</span><span></span></div>
-  <div class="srow  ">
-    <div class="ty"><i class="tick " role="img" aria-label="Proof in hand"></i><span class="box sel text ">Salary</span></div>
+  <div class="srow hd"><span>Verified</span><span>Income</span><span>From</span><span>Counted on</span><span class="r">FY 2025-26</span><span class="r">FY 2024-25</span><span class="r">FY 2023-24</span><span class="r">Ends at age</span><span class="r">Months</span><span class="r">Counts a month</span><span></span></div>
+  <div class="srow ">
+    <div class="vf"><i class="tick" role="img" aria-label="Verified"></i></div>
+    <div class="ty"><span class="box sel text ">Salary</span></div>
+    <div class="src" data-cap="From"><span class="box text">A shipping company</span></div>
     <div class="on" data-cap="Counted on"><span class="box sel text ">Latest month</span></div>
-    <div class="fy"><small>A month</small><span class="box ">2,10,000</span></div><div class="fy"><small>Deductions a month</small><span class="box ">22,000</span></div><div class="fy"><small>In work since</small><span class="box text">Aug 1991</span></div>
+    <div class="fy"><small>A month</small><span class="box ">2,10,000</span></div><div class="fy"><small>In work since</small><span class="box text">Aug 1991</span></div><span class="fy"></span>
     <div class="ea" data-cap="Ends at age"><span class="box ">60</span></div>
-    <div class="ct" data-cap="Counts a month">1,88,000</div>
+    <div class="mo" data-cap="Months">19</div>
+    <div class="ct" data-cap="Counts a month"><span class="v">1,88,000</span></div>
     <button class="x" aria-label="Remove this income">×</button>
-    
-    <div class="src"><span class="box text">Employer, a shipping company</span></div>
-    <div class="cy" data-cap="Comes to, a year"></div>
-    <div class="ln" data-cap="Months it runs, of 300"><span class="lane"><i style="width:6.33%"></i></span><b>19</b></div>
-    <div class="tx" data-cap="Its tax a year"></div><span class="fill1"></span>
   </div>
-<div class="srow  ">
-    <div class="ty"><i class="tick " role="img" aria-label="Proof in hand"></i><span class="box sel text ">Rent</span></div>
+<div class="srow ">
+    <div class="vf"><i class="tick" role="img" aria-label="Verified"></i></div>
+    <div class="ty"><span class="box sel text ">Rent</span></div>
+    <div class="src" data-cap="From"><span class="box text">Flat let out</span></div>
     <div class="on" data-cap="Counted on"><span class="box sel text ">Latest month</span></div>
-    <div class="fy"><small>A month</small><span class="box ">55,000</span></div><div class="fy"><small>Municipal taxes a year</small><span class="box ">2,500</span></div><div class="fy"><small>Own property</small><span class="box sel text ">Yes</span></div>
-    <div class="ea" data-cap="Ends at age"><span class="box worked">75</span></div>
-    <div class="ct" data-cap="Counts a month">47,605</div>
+    <div class="fy"><small>A month</small><span class="box ">55,000</span></div><div class="fy"><small>Own property</small><span class="box sel text ">Yes</span></div><span class="fy"></span>
+    <div class="ea" data-cap="Ends at age"><span class="box ">75</span></div>
+    <div class="mo" data-cap="Months">199</div>
+    <div class="ct" data-cap="Counts a month"><span class="v">47,605</span></div>
     <button class="x" aria-label="Remove this income">×</button>
-    
-    <div class="src"><span class="box text">Flat let to a family</span></div>
-    <div class="cy" data-cap="Comes to, a year"></div>
-    <div class="ln" data-cap="Months it runs, of 300"><span class="lane"><i style="width:66.33%"></i></span><b>199</b></div>
-    <div class="tx" data-cap="Its tax a year">86,245</div><span class="fill1"></span>
   </div>
-<div class="srow  ">
-    <div class="ty"><i class="tick " role="img" aria-label="Proof in hand"></i><span class="box sel text ">Interest earned, less interest paid</span></div>
-    <div class="on" data-cap="Counted on"><span class="box sel text ">Average, 3 years</span></div>
+<div class="srow ">
+    <div class="vf"><i class="tick" role="img" aria-label="Verified"></i></div>
+    <div class="ty"><span class="box sel text ">Interest earned</span></div>
+    <div class="src" data-cap="From"><span class="box text">Fixed deposits</span></div>
+    <div class="on" data-cap="Counted on"><span class="box sel text ">3-year average</span></div>
     <div class="fy" data-cap="FY 2025-26"><span class="box ">3,60,000</span></div><div class="fy" data-cap="FY 2024-25"><span class="box ">3,40,000</span></div><div class="fy" data-cap="FY 2023-24"><span class="box ">3,10,000</span></div>
-    <div class="ea" data-cap="Ends at age"><span class="box worked">75</span></div>
-    <div class="ct" data-cap="Counts a month">21,868</div>
+    <div class="ea" data-cap="Ends at age"><span class="box ">75</span></div>
+    <div class="mo" data-cap="Months">199</div>
+    <div class="ct" data-cap="Counts a month"><span class="v">21,868</span></div>
     <button class="x" aria-label="Remove this income">×</button>
-    
-    <div class="src"><span class="box text">Fixed deposits</span></div>
-    <div class="cy" data-cap="Comes to, a year">3,36,667</div>
-    <div class="ln" data-cap="Months it runs, of 300"><span class="lane"><i style="width:66.33%"></i></span><b>199</b></div>
-    <div class="tx" data-cap="Its tax a year">74,251</div><span class="fill1"></span>
   </div>
-<div class="srow  ">
-    <div class="ty"><i class="tick " role="img" aria-label="Proof in hand"></i><span class="box sel text ">Dividend</span></div>
-    <div class="on" data-cap="Counted on"><span class="box sel text ">Average, 3 years</span></div>
+<div class="srow ">
+    <div class="vf"><i class="tick" role="img" aria-label="Verified"></i></div>
+    <div class="ty"><span class="box sel text ">Dividend</span></div>
+    <div class="src" data-cap="From"><span class="box text">Shares held</span></div>
+    <div class="on" data-cap="Counted on"><span class="box sel text ">3-year average</span></div>
     <div class="fy" data-cap="FY 2025-26"><span class="box ">2,40,000</span></div><div class="fy" data-cap="FY 2024-25"><span class="box ">2,10,000</span></div><div class="fy" data-cap="FY 2023-24"><span class="box ">2,60,000</span></div>
-    <div class="ea" data-cap="Ends at age"><span class="box worked">75</span></div>
-    <div class="ct" data-cap="Counts a month">15,373</div>
+    <div class="ea" data-cap="Ends at age"><span class="box ">75</span></div>
+    <div class="mo" data-cap="Months">199</div>
+    <div class="ct" data-cap="Counts a month"><span class="v">15,373</span></div>
     <button class="x" aria-label="Remove this income">×</button>
-    
-    <div class="src"><span class="box text">Shares held</span></div>
-    <div class="cy" data-cap="Comes to, a year">2,36,667</div>
-    <div class="ln" data-cap="Months it runs, of 300"><span class="lane"><i style="width:66.33%"></i></span><b>199</b></div>
-    <div class="tx" data-cap="Its tax a year">52,196</div><span class="fill1"></span>
   </div>
-<div class="srow  ">
-    <div class="ty"><i class="tick " role="img" aria-label="Proof in hand"></i><span class="box sel text ">Exempt profit</span></div>
-    <div class="on" data-cap="Counted on"><span class="box sel text ">Average, 2 years</span></div>
+<div class="srow ">
+    <div class="vf"><i class="tick" role="img" aria-label="Verified"></i></div>
+    <div class="ty"><span class="box sel text ">Exempt profit</span></div>
+    <div class="src" data-cap="From"><span class="box text">Tax-free bonds</span></div>
+    <div class="on" data-cap="Counted on"><span class="box sel text ">2-year average</span></div>
     <div class="fy" data-cap="FY 2025-26"><span class="box ">9,00,000</span></div><div class="fy" data-cap="FY 2024-25"><span class="box ">8,80,000</span></div><div class="fy" data-cap="FY 2023-24"><span class="box off">8,60,000</span></div>
-    <div class="ea" data-cap="Ends at age"><span class="box worked">75</span></div>
-    <div class="ct" data-cap="Counts a month">74,167</div>
+    <div class="ea" data-cap="Ends at age"><span class="box ">75</span></div>
+    <div class="mo" data-cap="Months">199</div>
+    <div class="ct" data-cap="Counts a month"><span class="v">74,167</span></div>
     <button class="x" aria-label="Remove this income">×</button>
-    
-    <div class="src"><span class="box text">Tax-free bonds</span></div>
-    <div class="cy" data-cap="Comes to, a year">8,90,000</div>
-    <div class="ln" data-cap="Months it runs, of 300"><span class="lane"><i style="width:66.33%"></i></span><b>199</b></div>
-    <div class="tx" data-cap="Its tax a year">nil</div><span class="fill1"></span>
   </div>
-<div class="srow  ">
-    <div class="ty"><i class="tick " role="img" aria-label="Proof in hand"></i><span class="box sel text ">Guaranteed pension after retirement</span></div>
+<div class="srow ">
+    <div class="vf"><i class="tick" role="img" aria-label="Verified"></i></div>
+    <div class="ty"><span class="box sel text ">Pension</span></div>
+    <div class="src" data-cap="From"><span class="box text">Government service</span></div>
     <div class="on" data-cap="Counted on"><span class="box sel text ">Latest month</span></div>
-    <div class="fy"><small>A month</small><span class="box ">70,000</span></div><div class="fy"><small>Tax on it</small><span class="box ">20%</span></div><span class="fy"></span>
-    <div class="ea" data-cap="Ends at age"><span class="box worked">75</span></div>
-    <div class="ct" data-cap="Counts a month">56,000</div>
+    <div class="fy"><small>A month</small><span class="box ">70,000</span></div><span class="fy"></span><span class="fy"></span>
+    <div class="ea" data-cap="Ends at age"><span class="box ">75</span></div>
+    <div class="mo" data-cap="Months">180</div>
+    <div class="ct" data-cap="Counts a month"><span class="v">56,000<small>from month 20</small></span></div>
     <button class="x" aria-label="Remove this income">×</button>
-    
-    <div class="src"><span class="box text">Earlier government service</span></div>
-    <div class="cy" data-cap="Comes to, a year"></div>
-    <div class="ln" data-cap="Months it runs, of 300"><span class="lane"><i style="width:60.00%"></i></span><b>180</b></div>
-    <div class="tx" data-cap="Its tax a year"></div><span class="fill1"></span>
   </div>
-  <div class="srow hd2"><span class="all">From the income tax return: both figures sit side by side on its first page. Each income’s tax is its share of the tax.</span></div>
-  <div class="srow ret"><div class="sl">Gross total income</div><div class="fy" data-cap="FY 2025-26"><span class="box ">35,82,000</span></div><span class="fy"></span><span class="fy"></span><span class="fill3"></span></div>
-  <div class="srow ret"><div class="sl">Tax paid on it</div><div class="fy" data-cap="FY 2025-26"><span class="box ">7,90,000</span></div><span class="fy"></span><span class="fy"></span><span class="fill3"></span></div>
   </div>
-  <p class="how">A tick says there is proof of the income. A dashed box is worked out or assumed, never asked. Income other than a salary is counted to age 75, an assumption; change it on its row. A year left faint is typed but not in the average picked.</p>
-  <div class="foot"><button class="add">Add an income</button>
-    <dl class="sum"><div><dt>Counted a month, now</dt><dd>₹3,47,012</dd></div><div><dt>From month 20</dt><dd>₹2,15,012</dd></div><div><dt>From month 200</dt><dd>Not counted</dd></div></dl></div>
-</section><section class="tab" id="t-a2">
-  <header class="th"><h1>Applicant 2</h1><p>Every income is one row: what it is, where it comes from, the month or the three years, and when it ends.</p><button class="ghost">Remove this applicant</button></header>
-  <div class="facts three"><label class="fld"><span>Born</span><span class="box text">20-02-1975</span></label><label class="fld"><span>Age today</span><span class="box worked">51</span></label><label class="fld"><span>In this loan for</span><span class="box worked">278 months</span></label></div>
-  <div class="mix" role="img" aria-label="What each income counts for a month, side by side"><i style="flex:281726" title="Business"><span>Business</span></i><i style="flex:86795" title="Director's salary"><span>Director's salary</span></i><i style="flex:16073" title="Dividend"><span>Dividend</span></i><i style="flex:32010" title="Rent"><span>Rent</span></i><i style="flex:11452" title="Interest earned, less interest paid"><span>Interest earned</span></i><i style="flex:41589" title="Commission"><span>Commission</span></i><i style="flex:70373" title="Interest on running loans, added back"><span>Interest on running loans</span></i></div>
-  <div class="mixf"><span>6 incomes count now, with the interest added back</span><b>₹5,40,018 a month</b></div>
+  <div class="foot"><button class="add">Add an income</button><dl class="sum"><div><dt>Counted a month, now</dt><dd>₹3,47,012</dd></div></dl></div>
+  <button class="more">More options<small>deductions and taxes, the tax return</small></button>
+</section><section class="tab wide" id="t-a2">
+  <header class="th"><h1>Applicant 2</h1><button class="ghost">Remove this applicant</button></header>
+  <div class="facts one"><label class="fld"><span>Born</span><span class="box text">20-02-1975</span></label></div>
   <div class="inc">
-  <div class="srow hd"><span>Income</span><span>Counted on</span><span class="r">FY 2025-26</span><span class="r">FY 2024-25</span><span class="r">FY 2023-24</span><span class="r">Ends at age</span><span class="r">Counts a month</span><span></span>
-    <span>Where it comes from</span><span class="r">Comes to, a year</span><span class="sp4">Months it runs, of the loan’s 300</span><span class="r">Its tax a year</span><span></span></div>
-  <div class="srow  deep">
-    <div class="ty"><i class="tick " role="img" aria-label="Proof in hand"></i><span class="box sel text ">Business</span></div>
-    <div class="on" data-cap="Counted on"><span class="box sel text ">Average, 3 years</span></div>
+  <div class="srow hd"><span>Verified</span><span>Income</span><span>From</span><span>Counted on</span><span class="r">FY 2025-26</span><span class="r">FY 2024-25</span><span class="r">FY 2023-24</span><span class="r">Ends at age</span><span class="r">Months</span><span class="r">Counts a month</span><span></span></div>
+  <div class="srow ">
+    <div class="vf"><i class="tick" role="img" aria-label="Verified"></i></div>
+    <div class="ty"><span class="box sel text ">Business</span></div>
+    <div class="src" data-cap="From"><span class="box text">Own trading firm</span></div>
+    <div class="on" data-cap="Counted on"><span class="box sel text ">3-year average</span></div>
     <div class="fy" data-cap="FY 2025-26"><span class="box ">48,00,000</span></div><div class="fy" data-cap="FY 2024-25"><span class="box ">41,00,000</span></div><div class="fy" data-cap="FY 2023-24"><span class="box ">37,00,000</span></div>
-    <div class="ea" data-cap="Ends at age"><span class="box worked">75</span></div>
-    <div class="ct" data-cap="Counts a month">2,81,726</div>
+    <div class="ea" data-cap="Ends at age"><span class="box ">75</span></div>
+    <div class="mo" data-cap="Months">278</div>
+    <div class="ct" data-cap="Counts a month"><span class="v">2,81,726</span></div>
     <button class="x" aria-label="Remove this income">×</button>
-    <div class="sl">Depreciation, added back</div><div class="fy" data-cap="FY 2025-26"><span class="box  ">3,50,000</span></div><div class="fy" data-cap="FY 2024-25"><span class="box  ">3,20,000</span></div><div class="fy" data-cap="FY 2023-24"><span class="box  ">3,00,000</span></div><span class="fill3"></span><div class="sl">Its tax, a share of the return’s</div><div class="fy" data-cap="FY 2025-26"><span class="box worked ">13,28,209</span></div><div class="fy" data-cap="FY 2024-25"><span class="box worked ">11,14,964</span></div><div class="fy" data-cap="FY 2023-24"><span class="box worked ">9,84,677</span></div><span class="fill3"></span><div class="sl">Cash profit</div><div class="fy" data-cap="FY 2025-26"><span class="box worked ">38,21,791</span></div><div class="fy" data-cap="FY 2024-25"><span class="box worked ">33,05,036</span></div><div class="fy" data-cap="FY 2023-24"><span class="box worked ">30,15,323</span></div><span class="fill3"></span>
-    <div class="src"><span class="box text">Own trading firm</span></div>
-    <div class="cy" data-cap="Comes to, a year">33,80,716</div>
-    <div class="ln" data-cap="Months it runs, of 300"><span class="lane"><i style="width:92.67%"></i></span><b>278</b></div>
-    <div class="tx" data-cap="Its tax a year"></div><span class="fill1"></span>
   </div>
-<div class="srow  ">
-    <div class="ty"><i class="tick " role="img" aria-label="Proof in hand"></i><span class="box sel text ">Director's salary</span></div>
+<div class="srow ">
+    <div class="vf"><i class="tick" role="img" aria-label="Verified"></i></div>
+    <div class="ty"><span class="box sel text ">Director’s salary</span></div>
+    <div class="src" data-cap="From"><span class="box text">Family company</span></div>
     <div class="on" data-cap="Counted on"><span class="box sel text ">Latest year</span></div>
     <div class="fy" data-cap="FY 2025-26"><span class="box ">14,40,000</span></div><div class="fy" data-cap="FY 2024-25"><span class="box off">13,20,000</span></div><div class="fy" data-cap="FY 2023-24"><span class="box off">12,00,000</span></div>
-    <div class="ea" data-cap="Ends at age"><span class="box worked">75</span></div>
-    <div class="ct" data-cap="Counts a month">86,795</div>
+    <div class="ea" data-cap="Ends at age"><span class="box ">75</span></div>
+    <div class="mo" data-cap="Months">278</div>
+    <div class="ct" data-cap="Counts a month"><span class="v">86,795</span></div>
     <button class="x" aria-label="Remove this income">×</button>
-    
-    <div class="src"><span class="box text">Family company</span></div>
-    <div class="cy" data-cap="Comes to, a year">14,40,000</div>
-    <div class="ln" data-cap="Months it runs, of 300"><span class="lane"><i style="width:92.67%"></i></span><b>278</b></div>
-    <div class="tx" data-cap="Its tax a year">3,98,463</div><span class="fill1"></span>
   </div>
-<div class="srow  ">
-    <div class="ty"><i class="tick " role="img" aria-label="Proof in hand"></i><span class="box sel text ">Dividend</span></div>
-    <div class="on" data-cap="Counted on"><span class="box sel text ">Average, 3 years</span></div>
+<div class="srow ">
+    <div class="vf"><i class="tick" role="img" aria-label="Verified"></i></div>
+    <div class="ty"><span class="box sel text ">Dividend</span></div>
+    <div class="src" data-cap="From"><span class="box text">Family company</span></div>
+    <div class="on" data-cap="Counted on"><span class="box sel text ">3-year average</span></div>
     <div class="fy" data-cap="FY 2025-26"><span class="box ">3,00,000</span></div><div class="fy" data-cap="FY 2024-25"><span class="box ">2,50,000</span></div><div class="fy" data-cap="FY 2023-24"><span class="box ">2,50,000</span></div>
-    <div class="ea" data-cap="Ends at age"><span class="box worked">75</span></div>
-    <div class="ct" data-cap="Counts a month">16,073</div>
+    <div class="ea" data-cap="Ends at age"><span class="box ">75</span></div>
+    <div class="mo" data-cap="Months">278</div>
+    <div class="ct" data-cap="Counts a month"><span class="v">16,073</span></div>
     <button class="x" aria-label="Remove this income">×</button>
-    
-    <div class="src"><span class="box text">Family company’s shares</span></div>
-    <div class="cy" data-cap="Comes to, a year">2,66,667</div>
-    <div class="ln" data-cap="Months it runs, of 300"><span class="lane"><i style="width:92.67%"></i></span><b>278</b></div>
-    <div class="tx" data-cap="Its tax a year">73,789</div><span class="fill1"></span>
   </div>
-<div class="srow  ">
-    <div class="ty"><i class="tick " role="img" aria-label="Proof in hand"></i><span class="box sel text ">Rent</span></div>
+<div class="srow ">
+    <div class="vf"><i class="tick" role="img" aria-label="Verified"></i></div>
+    <div class="ty"><span class="box sel text ">Rent</span></div>
+    <div class="src" data-cap="From"><span class="box text">Shop let out</span></div>
     <div class="on" data-cap="Counted on"><span class="box sel text ">Latest month</span></div>
-    <div class="fy"><small>A month</small><span class="box ">40,000</span></div><div class="fy"><small>Municipal taxes a year</small><span class="box ">1,800</span></div><div class="fy"><small>Own property</small><span class="box sel text ">Yes</span></div>
-    <div class="ea" data-cap="Ends at age"><span class="box worked">75</span></div>
-    <div class="ct" data-cap="Counts a month">32,010</div>
+    <div class="fy"><small>A month</small><span class="box ">40,000</span></div><div class="fy"><small>Own property</small><span class="box sel text ">Yes</span></div><span class="fy"></span>
+    <div class="ea" data-cap="Ends at age"><span class="box ">75</span></div>
+    <div class="mo" data-cap="Months">278</div>
+    <div class="ct" data-cap="Counts a month"><span class="v">32,010</span></div>
     <button class="x" aria-label="Remove this income">×</button>
-    
-    <div class="src"><span class="box text">Shop let out</span></div>
-    <div class="cy" data-cap="Comes to, a year"></div>
-    <div class="ln" data-cap="Months it runs, of 300"><span class="lane"><i style="width:92.67%"></i></span><b>278</b></div>
-    <div class="tx" data-cap="Its tax a year">94,075</div><span class="fill1"></span>
   </div>
-<div class="srow  ">
-    <div class="ty"><i class="tick " role="img" aria-label="Proof in hand"></i><span class="box sel text ">Interest earned, less interest paid</span></div>
-    <div class="on" data-cap="Counted on"><span class="box sel text ">Average, 3 years</span></div>
+<div class="srow ">
+    <div class="vf"><i class="tick" role="img" aria-label="Verified"></i></div>
+    <div class="ty"><span class="box sel text ">Interest earned</span></div>
+    <div class="src" data-cap="From"><span class="box text">Deposits</span></div>
+    <div class="on" data-cap="Counted on"><span class="box sel text ">3-year average</span></div>
     <div class="fy" data-cap="FY 2025-26"><span class="box ">2,10,000</span></div><div class="fy" data-cap="FY 2024-25"><span class="box ">1,90,000</span></div><div class="fy" data-cap="FY 2023-24"><span class="box ">1,70,000</span></div>
-    <div class="ea" data-cap="Ends at age"><span class="box worked">75</span></div>
-    <div class="ct" data-cap="Counts a month">11,452</div>
+    <div class="ea" data-cap="Ends at age"><span class="box ">75</span></div>
+    <div class="mo" data-cap="Months">278</div>
+    <div class="ct" data-cap="Counts a month"><span class="v">11,452</span></div>
     <button class="x" aria-label="Remove this income">×</button>
-    
-    <div class="src"><span class="box text">Deposits</span></div>
-    <div class="cy" data-cap="Comes to, a year">1,90,000</div>
-    <div class="ln" data-cap="Months it runs, of 300"><span class="lane"><i style="width:92.67%"></i></span><b>278</b></div>
-    <div class="tx" data-cap="Its tax a year">52,575</div><span class="fill1"></span>
   </div>
-<div class="srow  ">
-    <div class="ty"><i class="tick " role="img" aria-label="Proof in hand"></i><span class="box sel text ">Commission</span></div>
-    <div class="on" data-cap="Counted on"><span class="box sel text ">Average, 2 years</span></div>
+<div class="srow ">
+    <div class="vf"><i class="tick" role="img" aria-label="Verified"></i></div>
+    <div class="ty"><span class="box sel text ">Commission</span></div>
+    <div class="src" data-cap="From"><span class="box text">Insurance agency</span></div>
+    <div class="on" data-cap="Counted on"><span class="box sel text ">2-year average</span></div>
     <div class="fy" data-cap="FY 2025-26"><span class="box ">7,20,000</span></div><div class="fy" data-cap="FY 2024-25"><span class="box ">6,60,000</span></div><div class="fy" data-cap="FY 2023-24"><span class="box off">6,00,000</span></div>
-    <div class="ea" data-cap="Ends at age"><span class="box worked">75</span></div>
-    <div class="ct" data-cap="Counts a month">41,589</div>
+    <div class="ea" data-cap="Ends at age"><span class="box ">75</span></div>
+    <div class="mo" data-cap="Months">278</div>
+    <div class="ct" data-cap="Counts a month"><span class="v">41,589</span></div>
     <button class="x" aria-label="Remove this income">×</button>
-    
-    <div class="src"><span class="box text">Insurance agency</span></div>
-    <div class="cy" data-cap="Comes to, a year">6,90,000</div>
-    <div class="ln" data-cap="Months it runs, of 300"><span class="lane"><i style="width:92.67%"></i></span><b>278</b></div>
-    <div class="tx" data-cap="Its tax a year">1,90,930</div><span class="fill1"></span>
   </div>
-<div class="srow  ">
-    <div class="ty"><i class="tick auto" role="img" aria-label="Worked out, no proof asked"></i><span class="box text worked">Interest on running loans, added back</span></div>
-    <div class="on" data-cap="Counted on"><span class="box text worked">Worked out</span></div>
-    <div class="fy" data-cap="FY 2025-26"><span class="box worked">8,44,470</span></div><span class="fy"></span><span class="fy"></span>
-    <div class="ea" data-cap="Ends at age"><span class="box worked">75</span></div>
-    <div class="ct" data-cap="Counts a month">70,373</div>
-    <span class="x"></span>
-    
-    <div class="src"><span class="box text worked">The loan in the business’s books</span></div>
-    <div class="cy" data-cap="Comes to, a year"></div>
-    <div class="ln" data-cap="Months it runs, of 300"><span class="lane"><i style="width:92.67%"></i></span><b>278</b></div>
-    <div class="tx" data-cap="Its tax a year"></div><span class="fill1"></span>
+<div class="srow ab"><span class="vf"></span><div class="abl">Interest on the business’s loan, added back</div><div class="ct" data-cap="Counts a month"><span class="v">70,373</span></div><span class="x"></span></div>
   </div>
-  <div class="srow hd2"><span class="all">From the income tax return: both figures sit side by side on its first page. Each income’s tax is its share of the tax.</span></div>
-  <div class="srow ret"><div class="sl">Gross total income</div><div class="fy" data-cap="FY 2025-26"><span class="box ">78,06,000</span></div><div class="fy" data-cap="FY 2024-25"><span class="box ">69,50,000</span></div><div class="fy" data-cap="FY 2023-24"><span class="box ">62,00,000</span></div><span class="fill3"></span></div>
-  <div class="srow ret"><div class="sl">Tax paid on it</div><div class="fy" data-cap="FY 2025-26"><span class="box ">21,60,000</span></div><div class="fy" data-cap="FY 2024-25"><span class="box ">18,90,000</span></div><div class="fy" data-cap="FY 2023-24"><span class="box ">16,50,000</span></div><span class="fill3"></span></div>
-  </div>
-  <p class="how">A tick says there is proof of the income. A dashed box is worked out or assumed, never asked. Income other than a salary is counted to age 75, an assumption; change it on its row. A year left faint is typed but not in the average picked.</p>
-  <div class="foot"><button class="add">Add an income</button>
-    <dl class="sum"><div><dt>Counted a month, now</dt><dd>₹5,40,018</dd></div><div><dt>From month 279</dt><dd>Not counted</dd></div></dl></div>
-</section><section class="tab" id="t-a3">
-  <header class="th"><h1>Applicant 3</h1><p>Every income is one row: what it is, where it comes from, the month or the three years, and when it ends.</p><button class="ghost">Remove this applicant</button></header>
-  <div class="facts three"><label class="fld"><span>Born</span><span class="box text">05-11-1990</span></label><label class="fld"><span>Age today</span><span class="box worked">36</span></label><label class="fld"><span>In this loan for</span><span class="box worked">300 months</span></label></div>
-  <div class="mix" role="img" aria-label="What each income counts for a month, side by side"><i style="flex:193506" title="Profession (doctor, advocate, CA and others)"><span>Profession</span></i><i style="flex:60842" title="Partner's share of profit"><span>Partner's share of profit</span></i><i style="flex:45134" title="Partner's remuneration"><span>Partner's remuneration</span></i><i style="flex:15266" title="Interest on capital (partner)"><span>Interest on capital</span></i><i style="flex:20694" title="Rent"><span>Rent</span></i><i style="flex:20833" title="Farm income"><span>Farm income</span></i></div>
-  <div class="mixf"><span>6 incomes count now</span><b>₹3,56,275 a month</b></div>
+  <div class="foot"><button class="add">Add an income</button><dl class="sum"><div><dt>Counted a month, now</dt><dd>₹5,40,018</dd></div></dl></div>
+  <button class="more">More options<small>deductions and taxes, depreciation, the tax return</small></button>
+</section><section class="tab wide" id="t-a3">
+  <header class="th"><h1>Applicant 3</h1><button class="ghost">Remove this applicant</button></header>
+  <div class="facts one"><label class="fld"><span>Born</span><span class="box text">05-11-1990</span></label></div>
   <div class="inc">
-  <div class="srow hd"><span>Income</span><span>Counted on</span><span class="r">FY 2025-26</span><span class="r">FY 2024-25</span><span class="r">FY 2023-24</span><span class="r">Ends at age</span><span class="r">Counts a month</span><span></span>
-    <span>Where it comes from</span><span class="r">Comes to, a year</span><span class="sp4">Months it runs, of the loan’s 300</span><span class="r">Its tax a year</span><span></span></div>
-  <div class="srow  deep">
-    <div class="ty"><i class="tick " role="img" aria-label="Proof in hand"></i><span class="box sel text ">Profession (doctor, advocate, CA and others)</span></div>
-    <div class="on" data-cap="Counted on"><span class="box sel text ">Average, 2 years</span></div>
+  <div class="srow hd"><span>Verified</span><span>Income</span><span>From</span><span>Counted on</span><span class="r">FY 2025-26</span><span class="r">FY 2024-25</span><span class="r">FY 2023-24</span><span class="r">Ends at age</span><span class="r">Months</span><span class="r">Counts a month</span><span></span></div>
+  <div class="srow ">
+    <div class="vf"><i class="tick" role="img" aria-label="Verified"></i></div>
+    <div class="ty"><span class="box sel text ">Profession</span></div>
+    <div class="src" data-cap="From"><span class="box text">Own practice</span></div>
+    <div class="on" data-cap="Counted on"><span class="box sel text ">2-year average</span></div>
     <div class="fy" data-cap="FY 2025-26"><span class="box ">30,00,000</span></div><div class="fy" data-cap="FY 2024-25"><span class="box ">26,50,000</span></div><div class="fy" data-cap="FY 2023-24"><span class="box off">23,00,000</span></div>
-    <div class="ea" data-cap="Ends at age"><span class="box worked">75</span></div>
-    <div class="ct" data-cap="Counts a month">1,93,506</div>
+    <div class="ea" data-cap="Ends at age"><span class="box ">75</span></div>
+    <div class="mo" data-cap="Months">300</div>
+    <div class="ct" data-cap="Counts a month"><span class="v">1,93,506</span></div>
     <button class="x" aria-label="Remove this income">×</button>
-    <div class="sl">Depreciation, added back</div><div class="fy" data-cap="FY 2025-26"><span class="box  ">1,40,000</span></div><div class="fy" data-cap="FY 2024-25"><span class="box  ">1,20,000</span></div><div class="fy" data-cap="FY 2023-24"><span class="box  off">1,10,000</span></div><span class="fill3"></span><div class="sl">Its tax, a share of the return’s</div><div class="fy" data-cap="FY 2025-26"><span class="box worked ">6,10,568</span></div><div class="fy" data-cap="FY 2024-25"><span class="box worked ">6,55,299</span></div><div class="fy" data-cap="FY 2023-24"><span class="box worked off">5,54,921</span></div><span class="fill3"></span><div class="sl">Cash profit</div><div class="fy" data-cap="FY 2025-26"><span class="box worked ">25,29,432</span></div><div class="fy" data-cap="FY 2024-25"><span class="box worked ">21,14,701</span></div><div class="fy" data-cap="FY 2023-24"><span class="box worked off">18,55,079</span></div><span class="fill3"></span>
-    <div class="src"><span class="box text">Own practice</span></div>
-    <div class="cy" data-cap="Comes to, a year">23,22,067</div>
-    <div class="ln" data-cap="Months it runs, of 300"><span class="lane"><i style="width:100.00%"></i></span><b>300</b></div>
-    <div class="tx" data-cap="Its tax a year"></div><span class="fill1"></span>
   </div>
-<div class="srow  ">
-    <div class="ty"><i class="tick " role="img" aria-label="Proof in hand"></i><span class="box sel text ">Partner's share of profit</span></div>
-    <div class="on" data-cap="Counted on"><span class="box sel text ">Average, 3 years</span></div>
+<div class="srow ">
+    <div class="vf"><i class="tick" role="img" aria-label="Verified"></i></div>
+    <div class="ty"><span class="box sel text ">Partner’s share</span></div>
+    <div class="src" data-cap="From"><span class="box text">Partnership firm</span></div>
+    <div class="on" data-cap="Counted on"><span class="box sel text ">3-year average</span></div>
     <div class="fy" data-cap="FY 2025-26"><span class="box ">10,00,000</span></div><div class="fy" data-cap="FY 2024-25"><span class="box ">9,00,000</span></div><div class="fy" data-cap="FY 2023-24"><span class="box ">8,50,000</span></div>
-    <div class="ea" data-cap="Ends at age"><span class="box worked">75</span></div>
-    <div class="ct" data-cap="Counts a month">60,842</div>
+    <div class="ea" data-cap="Ends at age"><span class="box ">75</span></div>
+    <div class="mo" data-cap="Months">300</div>
+    <div class="ct" data-cap="Counts a month"><span class="v">60,842</span></div>
     <button class="x" aria-label="Remove this income">×</button>
-    
-    <div class="src"><span class="box text">Partnership firm, share of profit</span></div>
-    <div class="cy" data-cap="Comes to, a year">9,16,667</div>
-    <div class="ln" data-cap="Months it runs, of 300"><span class="lane"><i style="width:100.00%"></i></span><b>300</b></div>
-    <div class="tx" data-cap="Its tax a year">1,86,562</div><span class="fill1"></span>
   </div>
-<div class="srow  ">
-    <div class="ty"><i class="tick " role="img" aria-label="Proof in hand"></i><span class="box sel text ">Partner's remuneration</span></div>
-    <div class="on" data-cap="Counted on"><span class="box sel text ">Average, 3 years</span></div>
+<div class="srow ">
+    <div class="vf"><i class="tick" role="img" aria-label="Verified"></i></div>
+    <div class="ty"><span class="box sel text ">Partner’s remuneration</span></div>
+    <div class="src" data-cap="From"><span class="box text">Partnership firm</span></div>
+    <div class="on" data-cap="Counted on"><span class="box sel text ">3-year average</span></div>
     <div class="fy" data-cap="FY 2025-26"><span class="box ">7,20,000</span></div><div class="fy" data-cap="FY 2024-25"><span class="box ">7,20,000</span></div><div class="fy" data-cap="FY 2023-24"><span class="box ">6,00,000</span></div>
-    <div class="ea" data-cap="Ends at age"><span class="box worked">75</span></div>
-    <div class="ct" data-cap="Counts a month">45,134</div>
+    <div class="ea" data-cap="Ends at age"><span class="box ">75</span></div>
+    <div class="mo" data-cap="Months">300</div>
+    <div class="ct" data-cap="Counts a month"><span class="v">45,134</span></div>
     <button class="x" aria-label="Remove this income">×</button>
-    
-    <div class="src"><span class="box text">Partnership firm, remuneration</span></div>
-    <div class="cy" data-cap="Comes to, a year">6,80,000</div>
-    <div class="ln" data-cap="Months it runs, of 300"><span class="lane"><i style="width:100.00%"></i></span><b>300</b></div>
-    <div class="tx" data-cap="Its tax a year">1,38,395</div><span class="fill1"></span>
   </div>
-<div class="srow  ">
-    <div class="ty"><i class="tick " role="img" aria-label="Proof in hand"></i><span class="box sel text ">Interest on capital (partner)</span></div>
-    <div class="on" data-cap="Counted on"><span class="box sel text ">Average, 3 years</span></div>
+<div class="srow ">
+    <div class="vf"><i class="tick" role="img" aria-label="Verified"></i></div>
+    <div class="ty"><span class="box sel text ">Interest on capital</span></div>
+    <div class="src" data-cap="From"><span class="box text">Partnership firm</span></div>
+    <div class="on" data-cap="Counted on"><span class="box sel text ">3-year average</span></div>
     <div class="fy" data-cap="FY 2025-26"><span class="box ">1,80,000</span></div><div class="fy" data-cap="FY 2024-25"><span class="box ">4,20,000</span></div><div class="fy" data-cap="FY 2023-24"><span class="box ">90,000</span></div>
-    <div class="ea" data-cap="Ends at age"><span class="box worked">75</span></div>
-    <div class="ct" data-cap="Counts a month">15,266</div>
+    <div class="ea" data-cap="Ends at age"><span class="box ">75</span></div>
+    <div class="mo" data-cap="Months">300</div>
+    <div class="ct" data-cap="Counts a month"><span class="v">15,266</span></div>
     <button class="x" aria-label="Remove this income">×</button>
-    
-    <div class="src"><span class="box text">Mutual funds</span></div>
-    <div class="cy" data-cap="Comes to, a year">2,30,000</div>
-    <div class="ln" data-cap="Months it runs, of 300"><span class="lane"><i style="width:100.00%"></i></span><b>300</b></div>
-    <div class="tx" data-cap="Its tax a year">46,810</div><span class="fill1"></span>
   </div>
-<div class="srow  ">
-    <div class="ty"><i class="tick " role="img" aria-label="Proof in hand"></i><span class="box sel text ">Rent</span></div>
+<div class="srow ">
+    <div class="vf"><i class="tick" role="img" aria-label="Verified"></i></div>
+    <div class="ty"><span class="box sel text ">Rent</span></div>
+    <div class="src" data-cap="From"><span class="box text">Office let out</span></div>
     <div class="on" data-cap="Counted on"><span class="box sel text ">Latest month</span></div>
-    <div class="fy"><small>A month</small><span class="box ">25,000</span></div><div class="fy"><small>Municipal taxes a year</small><span class="box ">1,000</span></div><div class="fy"><small>Own property</small><span class="box sel text ">Yes</span></div>
-    <div class="ea" data-cap="Ends at age"><span class="box worked">75</span></div>
-    <div class="ct" data-cap="Counts a month">20,694</div>
+    <div class="fy"><small>A month</small><span class="box ">25,000</span></div><div class="fy"><small>Own property</small><span class="box sel text ">Yes</span></div><span class="fy"></span>
+    <div class="ea" data-cap="Ends at age"><span class="box ">75</span></div>
+    <div class="mo" data-cap="Months">300</div>
+    <div class="ct" data-cap="Counts a month"><span class="v">20,694</span></div>
     <button class="x" aria-label="Remove this income">×</button>
-    
-    <div class="src"><span class="box text">Office let out</span></div>
-    <div class="cy" data-cap="Comes to, a year"></div>
-    <div class="ln" data-cap="Months it runs, of 300"><span class="lane"><i style="width:100.00%"></i></span><b>300</b></div>
-    <div class="tx" data-cap="Its tax a year">50,668</div><span class="fill1"></span>
   </div>
-<div class="srow  ">
-    <div class="ty"><i class="tick " role="img" aria-label="Proof in hand"></i><span class="box sel text ">Farm income</span></div>
-    <div class="on" data-cap="Counted on"><span class="box sel text ">Average, 3 years</span></div>
+<div class="srow ">
+    <div class="vf"><i class="tick" role="img" aria-label="Verified"></i></div>
+    <div class="ty"><span class="box sel text ">Farm income</span></div>
+    <div class="src" data-cap="From"><span class="box text">Family land</span></div>
+    <div class="on" data-cap="Counted on"><span class="box sel text ">3-year average</span></div>
     <div class="fy" data-cap="FY 2025-26"><span class="box ">2,60,000</span></div><div class="fy" data-cap="FY 2024-25"><span class="box ">2,40,000</span></div><div class="fy" data-cap="FY 2023-24"><span class="box ">2,50,000</span></div>
-    <div class="ea" data-cap="Ends at age"><span class="box worked">75</span></div>
-    <div class="ct" data-cap="Counts a month">20,833</div>
+    <div class="ea" data-cap="Ends at age"><span class="box ">75</span></div>
+    <div class="mo" data-cap="Months">300</div>
+    <div class="ct" data-cap="Counts a month"><span class="v">20,833</span></div>
     <button class="x" aria-label="Remove this income">×</button>
-    
-    <div class="src"><span class="box text">Family land</span></div>
-    <div class="cy" data-cap="Comes to, a year">2,50,000</div>
-    <div class="ln" data-cap="Months it runs, of 300"><span class="lane"><i style="width:100.00%"></i></span><b>300</b></div>
-    <div class="tx" data-cap="Its tax a year">nil</div><span class="fill1"></span>
   </div>
-  <div class="srow hd2"><span class="all">From the income tax return: both figures sit side by side on its first page. Each income’s tax is its share of the tax.</span></div>
-  <div class="srow ret"><div class="sl">Gross total income</div><div class="fy" data-cap="FY 2025-26"><span class="box ">51,10,000</span></div><div class="fy" data-cap="FY 2024-25"><span class="box ">36,80,000</span></div><div class="fy" data-cap="FY 2023-24"><span class="box ">31,50,000</span></div><span class="fill3"></span></div>
-  <div class="srow ret"><div class="sl">Tax paid on it</div><div class="fy" data-cap="FY 2025-26"><span class="box ">10,40,000</span></div><div class="fy" data-cap="FY 2024-25"><span class="box ">9,10,000</span></div><div class="fy" data-cap="FY 2023-24"><span class="box ">7,60,000</span></div><span class="fill3"></span></div>
   </div>
-  <p class="how">A tick says there is proof of the income. A dashed box is worked out or assumed, never asked. Income other than a salary is counted to age 75, an assumption; change it on its row. A year left faint is typed but not in the average picked.</p>
-  <div class="foot"><button class="add">Add an income</button>
-    <dl class="sum"><div><dt>Counted a month, now</dt><dd>₹3,56,275</dd></div></dl></div>
-</section><section class="tab" id="t-a4">
-  <header class="th"><h1>Applicant 4</h1><p>Every income is one row: what it is, where it comes from, the month or the three years, and when it ends.</p><button class="ghost">Remove this applicant</button></header>
-  <div class="facts three"><label class="fld"><span>Born</span><span class="box text">28-03-1994</span></label><label class="fld"><span>Age today</span><span class="box worked">32</span></label><label class="fld"><span>In this loan for</span><span class="box worked">300 months</span></label></div>
-  <div class="mix" role="img" aria-label="What each income counts for a month, side by side"><i style="flex:111500" title="Salary"><span>Salary</span></i><i style="flex:33364" title="Commission"><span>Commission</span></i><i style="flex:58333" title="Exempt profit"><span>Exempt profit</span></i><i style="flex:6213" title="Interest earned, less interest paid"><span>Interest earned</span></i><i style="flex:22780" title="Brokerage"><span>Brokerage</span></i></div>
-  <div class="mixf"><span>5 incomes count now, 1 is left out</span><b>₹2,32,190 a month</b></div>
+  <div class="foot"><button class="add">Add an income</button><dl class="sum"><div><dt>Counted a month, now</dt><dd>₹3,56,275</dd></div></dl></div>
+  <button class="more">More options<small>deductions and taxes, depreciation, the tax return</small></button>
+</section><section class="tab wide" id="t-a4">
+  <header class="th"><h1>Applicant 4</h1><button class="ghost">Remove this applicant</button></header>
+  <div class="facts one"><label class="fld"><span>Born</span><span class="box text">28-03-1994</span></label></div>
   <div class="inc">
-  <div class="srow hd"><span>Income</span><span>Counted on</span><span class="r">FY 2025-26</span><span class="r">FY 2024-25</span><span class="r">FY 2023-24</span><span class="r">Ends at age</span><span class="r">Counts a month</span><span></span>
-    <span>Where it comes from</span><span class="r">Comes to, a year</span><span class="sp4">Months it runs, of the loan’s 300</span><span class="r">Its tax a year</span><span></span></div>
-  <div class="srow  ">
-    <div class="ty"><i class="tick " role="img" aria-label="Proof in hand"></i><span class="box sel text ">Salary</span></div>
+  <div class="srow hd"><span>Verified</span><span>Income</span><span>From</span><span>Counted on</span><span class="r">FY 2025-26</span><span class="r">FY 2024-25</span><span class="r">FY 2023-24</span><span class="r">Ends at age</span><span class="r">Months</span><span class="r">Counts a month</span><span></span></div>
+  <div class="srow ">
+    <div class="vf"><i class="tick" role="img" aria-label="Verified"></i></div>
+    <div class="ty"><span class="box sel text ">Salary</span></div>
+    <div class="src" data-cap="From"><span class="box text">A software company</span></div>
     <div class="on" data-cap="Counted on"><span class="box sel text ">Latest month</span></div>
-    <div class="fy"><small>A month</small><span class="box ">1,25,000</span></div><div class="fy"><small>Deductions a month</small><span class="box ">13,500</span></div><div class="fy"><small>In work since</small><span class="box text">Jun 2017</span></div>
+    <div class="fy"><small>A month</small><span class="box ">1,25,000</span></div><div class="fy"><small>In work since</small><span class="box text">Jun 2017</span></div><span class="fy"></span>
     <div class="ea" data-cap="Ends at age"><span class="box ">60</span></div>
-    <div class="ct" data-cap="Counts a month">1,11,500</div>
+    <div class="mo" data-cap="Months">300</div>
+    <div class="ct" data-cap="Counts a month"><span class="v">1,11,500</span></div>
     <button class="x" aria-label="Remove this income">×</button>
-    
-    <div class="src"><span class="box text">Employer, a software company</span></div>
-    <div class="cy" data-cap="Comes to, a year"></div>
-    <div class="ln" data-cap="Months it runs, of 300"><span class="lane"><i style="width:100.00%"></i></span><b>300</b></div>
-    <div class="tx" data-cap="Its tax a year"></div><span class="fill1"></span>
   </div>
-<div class="srow  ">
-    <div class="ty"><i class="tick " role="img" aria-label="Proof in hand"></i><span class="box sel text ">Commission</span></div>
-    <div class="on" data-cap="Counted on"><span class="box sel text ">Average, 3 years</span></div>
+<div class="srow ">
+    <div class="vf"><i class="tick" role="img" aria-label="Verified"></i></div>
+    <div class="ty"><span class="box sel text ">Commission</span></div>
+    <div class="src" data-cap="From"><span class="box text">Referral fees</span></div>
+    <div class="on" data-cap="Counted on"><span class="box sel text ">3-year average</span></div>
     <div class="fy" data-cap="FY 2025-26"><span class="box ">5,60,000</span></div><div class="fy" data-cap="FY 2024-25"><span class="box ">4,80,000</span></div><div class="fy" data-cap="FY 2023-24"><span class="box ">4,10,000</span></div>
-    <div class="ea" data-cap="Ends at age"><span class="box worked">75</span></div>
-    <div class="ct" data-cap="Counts a month">33,364</div>
+    <div class="ea" data-cap="Ends at age"><span class="box ">75</span></div>
+    <div class="mo" data-cap="Months">300</div>
+    <div class="ct" data-cap="Counts a month"><span class="v">33,364</span></div>
     <button class="x" aria-label="Remove this income">×</button>
-    
-    <div class="src"><span class="box text">Referral fees</span></div>
-    <div class="cy" data-cap="Comes to, a year">4,83,333</div>
-    <div class="ln" data-cap="Months it runs, of 300"><span class="lane"><i style="width:100.00%"></i></span><b>300</b></div>
-    <div class="tx" data-cap="Its tax a year">82,960</div><span class="fill1"></span>
   </div>
-<div class="srow  ">
-    <div class="ty"><i class="tick " role="img" aria-label="Proof in hand"></i><span class="box sel text ">Exempt profit</span></div>
-    <div class="on" data-cap="Counted on"><span class="box sel text ">Average, 3 years</span></div>
+<div class="srow ">
+    <div class="vf"><i class="tick" role="img" aria-label="Verified"></i></div>
+    <div class="ty"><span class="box sel text ">Exempt profit</span></div>
+    <div class="src" data-cap="From"><span class="box text">PPF and tax-free bonds</span></div>
+    <div class="on" data-cap="Counted on"><span class="box sel text ">3-year average</span></div>
     <div class="fy" data-cap="FY 2025-26"><span class="box ">7,50,000</span></div><div class="fy" data-cap="FY 2024-25"><span class="box ">7,00,000</span></div><div class="fy" data-cap="FY 2023-24"><span class="box ">6,50,000</span></div>
-    <div class="ea" data-cap="Ends at age"><span class="box worked">75</span></div>
-    <div class="ct" data-cap="Counts a month">58,333</div>
+    <div class="ea" data-cap="Ends at age"><span class="box ">75</span></div>
+    <div class="mo" data-cap="Months">300</div>
+    <div class="ct" data-cap="Counts a month"><span class="v">58,333</span></div>
     <button class="x" aria-label="Remove this income">×</button>
-    
-    <div class="src"><span class="box text">PPF and tax-free bonds</span></div>
-    <div class="cy" data-cap="Comes to, a year">7,00,000</div>
-    <div class="ln" data-cap="Months it runs, of 300"><span class="lane"><i style="width:100.00%"></i></span><b>300</b></div>
-    <div class="tx" data-cap="Its tax a year">nil</div><span class="fill1"></span>
   </div>
-<div class="srow  ">
-    <div class="ty"><i class="tick " role="img" aria-label="Proof in hand"></i><span class="box sel text ">Interest earned, less interest paid</span></div>
-    <div class="on" data-cap="Counted on"><span class="box sel text ">Average, 3 years</span></div>
+<div class="srow ">
+    <div class="vf"><i class="tick" role="img" aria-label="Verified"></i></div>
+    <div class="ty"><span class="box sel text ">Interest earned</span></div>
+    <div class="src" data-cap="From"><span class="box text">Deposits</span></div>
+    <div class="on" data-cap="Counted on"><span class="box sel text ">3-year average</span></div>
     <div class="fy" data-cap="FY 2025-26"><span class="box ">1,00,000</span></div><div class="fy" data-cap="FY 2024-25"><span class="box ">90,000</span></div><div class="fy" data-cap="FY 2023-24"><span class="box ">80,000</span></div>
-    <div class="ea" data-cap="Ends at age"><span class="box worked">75</span></div>
-    <div class="ct" data-cap="Counts a month">6,213</div>
+    <div class="ea" data-cap="Ends at age"><span class="box ">75</span></div>
+    <div class="mo" data-cap="Months">300</div>
+    <div class="ct" data-cap="Counts a month"><span class="v">6,213</span></div>
     <button class="x" aria-label="Remove this income">×</button>
-    
-    <div class="src"><span class="box text">Deposits</span></div>
-    <div class="cy" data-cap="Comes to, a year">90,000</div>
-    <div class="ln" data-cap="Months it runs, of 300"><span class="lane"><i style="width:100.00%"></i></span><b>300</b></div>
-    <div class="tx" data-cap="Its tax a year">15,448</div><span class="fill1"></span>
   </div>
-<div class="srow  ">
-    <div class="ty"><i class="tick " role="img" aria-label="Proof in hand"></i><span class="box sel text ">Brokerage</span></div>
-    <div class="on" data-cap="Counted on"><span class="box sel text ">Average, 2 years</span></div>
+<div class="srow ">
+    <div class="vf"><i class="tick" role="img" aria-label="Verified"></i></div>
+    <div class="ty"><span class="box sel text ">Brokerage</span></div>
+    <div class="src" data-cap="From"><span class="box text">Property deals</span></div>
+    <div class="on" data-cap="Counted on"><span class="box sel text ">2-year average</span></div>
     <div class="fy" data-cap="FY 2025-26"><span class="box ">3,60,000</span></div><div class="fy" data-cap="FY 2024-25"><span class="box ">3,00,000</span></div><div class="fy" data-cap="FY 2023-24"><span class="box off">3,30,000</span></div>
-    <div class="ea" data-cap="Ends at age"><span class="box worked">75</span></div>
-    <div class="ct" data-cap="Counts a month">22,780</div>
+    <div class="ea" data-cap="Ends at age"><span class="box ">75</span></div>
+    <div class="mo" data-cap="Months">300</div>
+    <div class="ct" data-cap="Counts a month"><span class="v">22,780</span></div>
     <button class="x" aria-label="Remove this income">×</button>
-    
-    <div class="src"><span class="box text">Property deals</span></div>
-    <div class="cy" data-cap="Comes to, a year">3,30,000</div>
-    <div class="ln" data-cap="Months it runs, of 300"><span class="lane"><i style="width:100.00%"></i></span><b>300</b></div>
-    <div class="tx" data-cap="Its tax a year">56,642</div><span class="fill1"></span>
   </div>
-<div class="srow out ">
-    <div class="ty"><i class="tick " role="img" aria-label="Proof in hand"></i><span class="box sel text ">Other income that can be proved</span></div>
-    <div class="on" data-cap="Counted on"><span class="box sel text ">Average, 2 years</span></div>
+<div class="srow out">
+    <div class="vf"><i class="tick" role="img" aria-label="Verified"></i></div>
+    <div class="ty"><span class="box sel text ">Other income</span></div>
+    <div class="src" data-cap="From"><span class="box text">Weekend teaching</span></div>
+    <div class="on" data-cap="Counted on"><span class="box sel text ">2-year average</span></div>
     <div class="fy" data-cap="FY 2025-26"><span class="box ">1,60,000</span></div><div class="fy" data-cap="FY 2024-25"><span class="box ">1,50,000</span></div><div class="fy" data-cap="FY 2023-24"><span class="box empty"></span></div>
-    <div class="ea" data-cap="Ends at age"><span class="box worked">75</span></div>
-    <div class="ct" data-cap="Counts a month"><span class="lo">Left out</span></div>
+    <div class="ea" data-cap="Ends at age"><span class="box ">75</span></div>
+    <div class="mo" data-cap="Months"></div>
+    <div class="ct" data-cap="Counts a month"><span class="v"><span class="lo">Left out</span><small class="warn">3 years needed</small></span></div>
     <button class="x" aria-label="Remove this income">×</button>
-    
-    <div class="src"><span class="box text">Weekend teaching</span></div>
-    <div class="cy" data-cap="Comes to, a year"></div>
-    <div class="ln why">Two years only. It counts once it has come in each of three years.</div>
-    <div class="tx" data-cap="Its tax a year"></div><span class="fill1"></span>
   </div>
-  <div class="srow hd2"><span class="all">From the income tax return: both figures sit side by side on its first page. Each income’s tax is its share of the tax.</span></div>
-  <div class="srow ret"><div class="sl">Gross total income</div><div class="fy" data-cap="FY 2025-26"><span class="box ">26,80,000</span></div><span class="fy"></span><span class="fy"></span><span class="fill3"></span></div>
-  <div class="srow ret"><div class="sl">Tax paid on it</div><div class="fy" data-cap="FY 2025-26"><span class="box ">4,60,000</span></div><span class="fy"></span><span class="fy"></span><span class="fill3"></span></div>
   </div>
-  <p class="how">A tick says there is proof of the income. A dashed box is worked out or assumed, never asked. Income other than a salary is counted to age 75, an assumption; change it on its row. A year left faint is typed but not in the average picked.</p>
-  <div class="foot"><button class="add">Add an income</button>
-    <dl class="sum"><div><dt>Counted a month, now</dt><dd>₹2,32,190</dd></div></dl></div>
+  <div class="foot"><button class="add">Add an income</button><dl class="sum"><div><dt>Counted a month, now</dt><dd>₹2,32,190</dd></div></dl></div>
+  <button class="more">More options<small>deductions and taxes, the tax return</small></button>
 </section><section class="tab" id="t-all">
-  <header class="th"><h1>Income, all applicants</h1><p>What each income counts for, in rupees a month. Tap a figure to change it on its applicant’s tab.</p></header>
-  <table class="grid mat"><thead><tr><th class="l">Income<span class="px">, by applicant</span></th><th><a href="#a1"><span class="dx">Applicant </span>1</a></th><th><a href="#a2"><span class="dx">Applicant </span>2</a></th><th><a href="#a3"><span class="dx">Applicant </span>3</a></th><th><a href="#a4"><span class="dx">Applicant </span>4</a></th><th>Together</th></tr></thead><tbody>
-  <tr><td class="l">Salary</td><td>1,88,000</td><td class="no">·</td><td class="no">·</td><td>1,11,500</td><td>2,99,500</td></tr><tr><td class="l">Rent</td><td>47,605</td><td>32,010</td><td>20,694</td><td class="no">·</td><td>1,00,309</td></tr><tr><td class="l">Interest earned, less interest paid</td><td>21,868</td><td>11,452</td><td class="no">·</td><td>6,213</td><td>39,533</td></tr><tr><td class="l">Dividend</td><td>15,373</td><td>16,073</td><td class="no">·</td><td class="no">·</td><td>31,446</td></tr><tr><td class="l">Exempt profit</td><td>74,167</td><td class="no">·</td><td class="no">·</td><td>58,333</td><td>1,32,500</td></tr><tr><td class="l">Guaranteed pension after retirement</td><td class="later">56,000<small>from month 20</small></td><td class="no">·</td><td class="no">·</td><td class="no">·</td><td><span class="no">·</span></td></tr><tr><td class="l">Business</td><td class="no">·</td><td>2,81,726</td><td class="no">·</td><td class="no">·</td><td>2,81,726</td></tr><tr><td class="l">Director's salary</td><td class="no">·</td><td>86,795</td><td class="no">·</td><td class="no">·</td><td>86,795</td></tr><tr><td class="l">Commission</td><td class="no">·</td><td>41,589</td><td class="no">·</td><td>33,364</td><td>74,954</td></tr><tr><td class="l">Interest on running loans, added back</td><td class="no">·</td><td>70,373</td><td class="no">·</td><td class="no">·</td><td>70,373</td></tr><tr><td class="l">Profession (doctor, advocate, CA and others)</td><td class="no">·</td><td class="no">·</td><td>1,93,506</td><td class="no">·</td><td>1,93,506</td></tr><tr><td class="l">Partner's share of profit</td><td class="no">·</td><td class="no">·</td><td>60,842</td><td class="no">·</td><td>60,842</td></tr><tr><td class="l">Partner's remuneration</td><td class="no">·</td><td class="no">·</td><td>45,134</td><td class="no">·</td><td>45,134</td></tr><tr><td class="l">Interest on capital (partner)</td><td class="no">·</td><td class="no">·</td><td>15,266</td><td class="no">·</td><td>15,266</td></tr><tr><td class="l">Farm income</td><td class="no">·</td><td class="no">·</td><td>20,833</td><td class="no">·</td><td>20,833</td></tr><tr><td class="l">Brokerage</td><td class="no">·</td><td class="no">·</td><td class="no">·</td><td>22,780</td><td>22,780</td></tr><tr><td class="l">Other income that can be proved</td><td class="no">·</td><td class="no">·</td><td class="no">·</td><td><span class="lo">Left out</span></td><td><span class="no">·</span></td></tr>
-  </tbody><tfoot><tr><td class="l">Counted a month, now</td><td>3,47,012</td><td>5,40,018</td><td>3,56,275</td><td>2,32,190</td><td>14,75,495</td></tr>
-  <tr class="quiet"><td class="l">Tax in the return, a year</td><td>7,90,000</td><td>21,60,000</td><td>10,40,000</td><td>4,60,000</td><td></td></tr></tfoot></table>
-  <h2>How it changes over the 300 months</h2>
-  <p class="how">Each block is a stretch of months. <i class="k keep"></i> what the applicants keep, <i class="k run"></i> the EMIs running now, <i class="k room"></i> the room for the new EMI.</p>
+  <header class="th"><h1>Income, all applicants</h1></header>
+  <table class="grid mat"><thead><tr><th class="l">Counted a month</th><th><a href="#a1"><span class="dx">Applicant </span>1</a></th><th><a href="#a2"><span class="dx">Applicant </span>2</a></th><th><a href="#a3"><span class="dx">Applicant </span>3</a></th><th><a href="#a4"><span class="dx">Applicant </span>4</a></th><th>Together</th></tr></thead><tbody>
+  <tr><td class="l">Salary</td><td>1,88,000</td><td class="no">·</td><td class="no">·</td><td>1,11,500</td><td>2,99,500</td></tr><tr><td class="l">Rent</td><td>47,605</td><td>32,010</td><td>20,694</td><td class="no">·</td><td>1,00,309</td></tr><tr><td class="l">Interest earned</td><td>21,868</td><td>11,452</td><td class="no">·</td><td>6,213</td><td>39,533</td></tr><tr><td class="l">Dividend</td><td>15,373</td><td>16,073</td><td class="no">·</td><td class="no">·</td><td>31,446</td></tr><tr><td class="l">Exempt profit</td><td>74,167</td><td class="no">·</td><td class="no">·</td><td>58,333</td><td>1,32,500</td></tr><tr><td class="l">Pension</td><td class="later">56,000<small>from month 20</small></td><td class="no">·</td><td class="no">·</td><td class="no">·</td><td><span class="no">·</span></td></tr><tr><td class="l">Business</td><td class="no">·</td><td>2,81,726</td><td class="no">·</td><td class="no">·</td><td>2,81,726</td></tr><tr><td class="l">Director’s salary</td><td class="no">·</td><td>86,795</td><td class="no">·</td><td class="no">·</td><td>86,795</td></tr><tr><td class="l">Commission</td><td class="no">·</td><td>41,589</td><td class="no">·</td><td>33,364</td><td>74,954</td></tr><tr><td class="l">Interest on the business’s loan, added back</td><td class="no">·</td><td>70,373</td><td class="no">·</td><td class="no">·</td><td>70,373</td></tr><tr><td class="l">Profession</td><td class="no">·</td><td class="no">·</td><td>1,93,506</td><td class="no">·</td><td>1,93,506</td></tr><tr><td class="l">Partner’s share</td><td class="no">·</td><td class="no">·</td><td>60,842</td><td class="no">·</td><td>60,842</td></tr><tr><td class="l">Partner’s remuneration</td><td class="no">·</td><td class="no">·</td><td>45,134</td><td class="no">·</td><td>45,134</td></tr><tr><td class="l">Interest on capital</td><td class="no">·</td><td class="no">·</td><td>15,266</td><td class="no">·</td><td>15,266</td></tr><tr><td class="l">Farm income</td><td class="no">·</td><td class="no">·</td><td>20,833</td><td class="no">·</td><td>20,833</td></tr><tr><td class="l">Brokerage</td><td class="no">·</td><td class="no">·</td><td class="no">·</td><td>22,780</td><td>22,780</td></tr><tr><td class="l">Other income</td><td class="no">·</td><td class="no">·</td><td class="no">·</td><td><span class="lo">Left out</span></td><td><span class="no">·</span></td></tr>
+  </tbody><tfoot><tr><td class="l">Total, now</td><td>3,47,012</td><td>5,40,018</td><td>3,56,275</td><td>2,32,190</td><td>14,75,495</td></tr></tfoot></table>
+  <h2>Over the 300 months</h2>
+  <p class="keyl"><span><i class="k keep"></i>What the applicants keep</span><span><i class="k run"></i>EMIs running now</span><span><i class="k room"></i>Room for the new EMI</span></p>
   <svg viewBox="0 0 820 250" class="chart" role="img" aria-label="The income counted in each stretch of months, split into what the applicants keep, the running EMIs and the room for the new EMI"><rect x="8" y="209.15484102311908" width="41.38" height="6.845158976880924" class="keep"/><rect x="8" y="182.73252737235867" width="41.38" height="26.4223136507604" class="run"/><rect x="8" y="14" width="41.38" height="168.73252737235867" class="room"/><rect x="50.88" y="209.15484102311908" width="6.539999999999999" height="6.845158976880924" class="keep"/><rect x="50.88" y="187.9348481947882" width="6.539999999999999" height="21.219992828330874" class="run"/><rect x="50.88" y="14" width="6.539999999999999" height="173.9348481947882" class="room"/><rect x="58.92" y="209.15484102311908" width="84.26" height="6.845158976880924" class="keep"/><rect x="58.92" y="187.9348481947882" width="84.26" height="21.219992828330874" class="run"/><rect x="58.92" y="32.071219698965706" width="84.26" height="155.8636284958225" class="room"/><rect x="144.68" y="209.15484102311908" width="269.18" height="6.845158976880924" class="keep"/><rect x="144.68" y="194.09549127398103" width="269.18" height="15.05934974913805" class="run"/><rect x="144.68" y="32.071219698965706" width="269.18" height="162.02427157501532" class="room"/><rect x="415.36" y="209.15484102311908" width="124.46000000000004" height="6.845158976880924" class="keep"/><rect x="415.36" y="32.071219698965706" width="124.46000000000004" height="177.08362132415337" class="room"/><rect x="541.32" y="209.15484102311908" width="210.2199999999999" height="6.845158976880924" class="keep"/><rect x="541.32" y="61.50701708585888" width="210.2199999999999" height="147.6478239372602" class="room"/><rect x="753.04" y="209.15484102311908" width="57.460000000000036" height="6.845158976880924" class="keep"/><rect x="753.04" y="135.43725451734468" width="57.460000000000036" height="73.71758650577439" class="room"/><text x="8" y="242" class="lab ">1</text><text x="144.68" y="242" class="lab end">51</text><text x="415.36" y="242" class="lab end">152</text><text x="541.32" y="242" class="lab end">199</text><text x="753.04" y="242" class="lab end">278</text><text x="101.80000000000001" y="114.00303394687694" class="lab mid">11,38,495</text><text x="280.02" y="117.08335548647337" class="lab mid">11,83,495</text><text x="478.34000000000003" y="124.61303036104239" class="lab mid">12,93,495</text><text x="647.1800000000001" y="139.330929054489" class="lab mid">10,78,483</text></svg>
-  <table class="grid"><thead><tr><th class="l">Months</th><th class="l">What changes</th><th class="dx">Income counted</th><th class="dx">They keep</th><th class="dx">Running EMIs</th><th>Room for the new EMI</th></tr></thead><tbody>
-<tr><td class="l nw">1 to 16</td><td class="l">The loan starts</td><td class="dx">14,75,495</td><td class="dx">50,000</td><td class="dx">1,93,000</td><td><b>12,32,495</b></td></tr><tr><td class="l nw">17 to 19</td><td class="l">Applicant 3’s running loan ends: ₹38,000 a month is free</td><td class="dx">14,75,495</td><td class="dx">50,000</td><td class="dx">1,55,000</td><td><b>12,70,495</b></td></tr><tr><td class="l nw">20 to 51</td><td class="l">Applicant 1: salary stops, guaranteed pension after retirement starts</td><td class="dx">13,43,495</td><td class="dx">50,000</td><td class="dx">1,55,000</td><td><b>11,38,495</b></td></tr><tr><td class="l nw">52 to 152</td><td class="l">Applicant 4’s running loan ends: ₹45,000 a month is free</td><td class="dx">13,43,495</td><td class="dx">50,000</td><td class="dx">1,10,000</td><td><b>11,83,495</b></td></tr><tr><td class="l nw">153 to 199</td><td class="l">Applicant 2’s running loan ends: ₹1,10,000 a month is free</td><td class="dx">13,43,495</td><td class="dx">50,000</td><td class="dx">nil</td><td><b>12,93,495</b></td></tr><tr><td class="l nw">200 to 278</td><td class="l">Applicant 1 reaches 75: their income is no longer counted</td><td class="dx">11,28,484</td><td class="dx">50,000</td><td class="dx">nil</td><td><b>10,78,483</b></td></tr><tr><td class="l nw">279 to 300</td><td class="l">Applicant 2 reaches 75: their income is no longer counted</td><td class="dx">5,88,465</td><td class="dx">50,000</td><td class="dx">nil</td><td><b>5,38,465</b></td></tr></tbody></table>
+  <table class="grid"><thead><tr><th class="l">Months</th><th class="l">What changes</th><th>Room for the new EMI</th></tr></thead><tbody>
+<tr><td class="l nw">1 to 16</td><td class="l">The loan starts</td><td><b>12,32,495</b></td></tr><tr><td class="l nw">17 to 19</td><td class="l">Applicant 3’s running loan ends: ₹38,000 a month is free</td><td><b>12,70,495</b></td></tr><tr><td class="l nw">20 to 51</td><td class="l">Applicant 1: salary stops, pension starts</td><td><b>11,38,495</b></td></tr><tr><td class="l nw">52 to 152</td><td class="l">Applicant 4’s running loan ends: ₹45,000 a month is free</td><td><b>11,83,495</b></td></tr><tr><td class="l nw">153 to 199</td><td class="l">Applicant 2’s running loan ends: ₹1,10,000 a month is free</td><td><b>12,93,495</b></td></tr><tr><td class="l nw">200 to 278</td><td class="l">Applicant 1 reaches 75: their income is no longer counted</td><td><b>10,78,483</b></td></tr><tr><td class="l nw">279 to 300</td><td class="l">Applicant 2 reaches 75: their income is no longer counted</td><td><b>5,38,465</b></td></tr></tbody></table>
 </section><section class="tab" id="t-loans">
-  <header class="th"><h1>Loans running now</h1><p>A row a loan. A loan two applicants share goes in once.</p></header>
-  <table class="grid cards"><thead><tr><th class="l">Whose</th><th>EMI a month</th><th>Ends</th><th>Months left</th><th class="l" style="min-width:96px">In a business’s books</th><th>Opened</th><th>Borrowed</th><th>Balance now</th><th></th></tr></thead><tbody>
-  <tr><td class="l" data-cap="Whose"><span class="box text">Applicant 2</span></td><td data-cap="EMI a month"><span class="box ">1,10,000</span></td><td data-cap="Ends"><span class="box text">Aug 2039</span></td><td data-cap="Months left">152</td><td class="l" data-cap="In a business’s books"><span class="box text">Yes</span></td><td data-cap="Opened"><span class="box text">Aug 2024</span></td><td data-cap="Borrowed"><span class="box ">1,20,00,000</span></td><td data-cap="Balance now"><span class="box ">1,09,00,000</span></td><td><button class="x" aria-label="Remove this loan">×</button></td></tr><tr><td class="l" data-cap="Whose"><span class="box text">Applicant 3</span></td><td data-cap="EMI a month"><span class="box ">38,000</span></td><td data-cap="Ends"><span class="box text">Apr 2028</span></td><td data-cap="Months left">16</td><td class="l" data-cap="In a business’s books"><span class="box text">No</span></td><td class="e"></td><td class="e"></td><td class="e"></td><td><button class="x" aria-label="Remove this loan">×</button></td></tr><tr><td class="l" data-cap="Whose"><span class="box text">Applicant 4</span></td><td data-cap="EMI a month"><span class="box ">45,000</span></td><td data-cap="Ends"><span class="box text">Mar 2031</span></td><td data-cap="Months left">51</td><td class="l" data-cap="In a business’s books"></td><td class="e"></td><td class="e"></td><td class="e"></td><td><button class="x" aria-label="Remove this loan">×</button></td></tr>
-  </tbody><tfoot><tr><td class="l nw">EMIs a month, now</td><td>1,93,000</td><td colspan="7"></td></tr></tfoot></table>
+  <header class="th"><h1>Loans running now</h1></header>
+  <table class="grid cards"><thead><tr><th class="l">Whose</th><th>EMI a month</th><th>Ends</th><th class="l bk" style="min-width:96px">In a business’s books</th><th>Opened</th><th>Borrowed</th><th>Balance now</th><th></th></tr></thead><tbody>
+  <tr><td class="l" data-cap="Whose"><span class="box text">Applicant 2</span></td><td data-cap="EMI a month"><span class="box ">1,10,000</span></td><td data-cap="Ends"><span class="box text">Aug 2039</span></td><td class="l bk" data-cap="In a business’s books"><span class="box text">Yes</span></td><td data-cap="Opened"><span class="box text">Aug 2024</span></td><td data-cap="Borrowed"><span class="box ">1,20,00,000</span></td><td data-cap="Balance now"><span class="box ">1,09,00,000</span></td><td><button class="x" aria-label="Remove this loan">×</button></td></tr><tr><td class="l" data-cap="Whose"><span class="box text">Applicant 3</span></td><td data-cap="EMI a month"><span class="box ">38,000</span></td><td data-cap="Ends"><span class="box text">Apr 2028</span></td><td class="l bk" data-cap="In a business’s books"><span class="box text">No</span></td><td class="e"></td><td class="e"></td><td class="e"></td><td><button class="x" aria-label="Remove this loan">×</button></td></tr><tr><td class="l" data-cap="Whose"><span class="box text">Applicant 4</span></td><td data-cap="EMI a month"><span class="box ">45,000</span></td><td data-cap="Ends"><span class="box text">Mar 2031</span></td><td class="l bk" data-cap="In a business’s books"></td><td class="e"></td><td class="e"></td><td class="e"></td><td><button class="x" aria-label="Remove this loan">×</button></td></tr>
+  </tbody><tfoot><tr><td class="l nw">EMIs a month, now</td><td>1,93,000</td><td colspan="6"></td></tr></tfoot></table>
   <button class="add">Add a loan</button>
-  <p class="how">The books question is asked only of an applicant with a business or a profession. Opened, borrowed and the balance are asked only for a loan in the books, to add its interest back.</p>
-  <h2>When each one ends</h2>
-  <div class="spans"><div><span>Applicant 2, ₹1,10,000</span><i style="width:50.67%"></i><em>free from month 153</em></div><div><span>Applicant 3, ₹38,000</span><i style="width:5.33%"></i><em>free from month 17</em></div><div><span>Applicant 4, ₹45,000</span><i style="width:17.00%"></i><em>free from month 52</em></div><div class="axis"><span>Month 1</span><span>300</span></div></div>
-  <p class="how">Applicant 2’s loan is in the business’s books, so its interest was a cost in the profit. From the amount borrowed, the date and the EMI, the sheet reads its rate as 7.32% and adds back ₹8,44,470 of interest for the year to the business income.</p>
 </section><section class="tab" id="t-home">
-  <header class="th"><h1>The home</h1><p>Its price sets a ceiling on the loan, apart from the income.</p></header>
-  <div class="facts four"><label class="fld"><span>The price in the agreement</span><span class="box ">20,00,00,000</span><small>₹20 crore</small></label><label class="fld"><span>Own money</span><span class="box ">25%</span><small>of the price</small></label><label class="fld"><span>Loan the price allows</span><span class="box worked">15,00,00,000</span><small>₹15 crore</small></label><label class="fld"><span>RBI’s ceiling</span><span class="box worked">15,00,00,000</span><small>75% of the price</small></label></div>
-  <h2>The price, and what stands against it</h2>
+  <header class="th"><h1>The home</h1></header>
+  <div class="facts two"><label class="fld"><span>The price in the agreement</span><span class="box ">20,00,00,000</span><small>₹20 crore</small></label><label class="fld"><span>Own money</span><span class="box ">25%</span><small>of the price</small></label></div>
   <div class="price"><div class="bar"><i class="asked" style="width:60.00%"></i><i class="inc2" style="width:10.23%"></i><i class="cap2" style="width:4.77%"></i><i class="own" style="width:25.00%"></i></div>
   <dl class="key"><div><dt><i class="k asked"></i>Loan asked</dt><dd>₹12,00,00,000</dd></div><div><dt><i class="k inc2"></i>The most the income carries</dt><dd>₹14,04,52,000</dd></div><div><dt><i class="k cap2"></i>The most the price allows</dt><dd>₹15,00,00,000</dd></div><div><dt><i class="k own"></i>The price</dt><dd>₹20,00,00,000</dd></div></dl></div>
-  <p class="how">Here the income sets the loan, not the price: the largest loan by income is under the ceiling.</p>
 </section><section class="tab" id="t-ways">
-  <header class="th"><h1>Ways to repay</h1><p>The same income and the same rate; only the shape of the repayment changes. Each way is judged on three things.</p></header>
+  <header class="th"><h1>Ways to repay</h1></header>
   <div class="aims" role="group" aria-label="What matters most"><span>What matters most</span><button>The largest loan</button><button class="on">The least interest</button><button>The smallest first EMI</button></div>
-  <table class="grid cards judge"><thead><tr><th class="l">Way</th><th>The largest loan</th><th>Interest in all, on the ₹12 crore</th><th>First EMI, on the ₹12 crore</th><th>Months</th></tr></thead><tbody>
-  <tr class="on "><td class="l wn"><b>Tiers at a running loan’s end</b><span class="tag">In the answer</span><small>As tiers by exit age, and a tier also starts when a running loan ends</small></td>
-    <td data-cap="The largest loan"><b>₹14,17,88,000</b><span class="wb"><i style="width:94.53%" class=""></i><u style="left:80.00%"></u></span></td>
-    <td data-cap="Interest in all"><b>₹13,82,31,047</b><span class="best">Best</span></td><td data-cap="First EMI"><b>₹12,32,495</b></td><td data-cap="Months">278</td></tr><tr class=" "><td class="l wn"><b>3 tiers by exit age</b><small>A new tier only when an applicant’s income stops</small></td>
-    <td data-cap="The largest loan"><b>₹13,89,15,000</b><span class="wb"><i style="width:92.61%" class=""></i><u style="left:80.00%"></u></span></td>
-    <td data-cap="Interest in all"><b>₹14,66,71,469</b></td><td data-cap="First EMI"><b>₹12,32,495</b></td><td data-cap="Months">278</td></tr><tr class=" "><td class="l wn"><b>2 tiers by exit age</b><small>A new tier only when an applicant’s income stops</small></td>
-    <td data-cap="The largest loan"><b>₹13,72,50,000</b><span class="wb"><i style="width:91.50%" class=""></i><u style="left:80.00%"></u></span></td>
-    <td data-cap="Interest in all"><b>₹15,25,76,930</b></td><td data-cap="First EMI"><b>₹9,95,405</b></td><td data-cap="Months">278</td></tr><tr class=" "><td class="l wn"><b>4 tiers by exit age</b><small>A new tier only when an applicant’s income stops</small></td>
-    <td data-cap="The largest loan"><b>₹14,04,52,000</b><span class="wb"><i style="width:93.63%" class=""></i><u style="left:80.00%"></u></span></td>
-    <td data-cap="Interest in all"><b>₹15,33,23,956</b></td><td data-cap="First EMI"><b>₹12,32,495</b></td><td data-cap="Months">300</td></tr><tr class=" "><td class="l wn"><b>One EMI</b><small>The same EMI every month, set by the month with the least to spare</small></td>
-    <td data-cap="The largest loan"><b>₹13,08,57,000</b><span class="wb"><i style="width:87.24%" class=""></i><u style="left:80.00%"></u></span></td>
-    <td data-cap="Interest in all"><b>₹15,49,41,273</b></td><td data-cap="First EMI"><b>₹9,89,000</b></td><td data-cap="Months">278</td></tr><tr class=" "><td class="l wn"><b>The same 4 tiers, the first EMI lowest</b><small>The later tiers at their full room, so the first pays the least</small></td>
-    <td data-cap="The largest loan"><b>₹14,04,52,000</b><span class="wb"><i style="width:93.63%" class=""></i><u style="left:80.00%"></u></span></td>
-    <td data-cap="Interest in all"><b>₹18,34,61,103</b></td><td data-cap="First EMI"><b>₹78,194</b><span class="best">Best</span><small class="warn">Below the first month’s interest of ₹8,50,000: the balance grows till month 19</small></td><td data-cap="Months">300</td></tr><tr class=" pend"><td class="l wn"><b>Part repaid at retirement</b><small>One EMI to retirement, a share of the balance from the retirement benefits, then a smaller EMI</small></td>
-    <td data-cap="The largest loan"><b>₹15,00,00,000</b><span class="best">Best</span><small>held by the price</small><span class="wb"><i style="width:100.00%" class=""></i><u style="left:80.00%"></u></span></td>
-    <td colspan="3" class="l nt">Its plan for the loan asked is not worked yet</td></tr><tr class=" pend"><td class="l wn"><b>Equal principal</b><small>The same principal every month and the interest on the balance</small></td>
-    <td data-cap="The largest loan"><b>₹11,42,14,000</b><span class="wb"><i style="width:76.14%" class="short"></i><u style="left:80.00%"></u></span></td>
-    <td colspan="3" class="l nt">₹57,86,000 short of the loan asked</td></tr>
+  <table class="grid cards judge"><thead><tr><th class="l">Way</th><th>The largest loan</th><th>Interest on the ₹12 crore</th><th>First EMI on it</th></tr></thead><tbody>
+  <tr class="on "><td class="l wn"><b>Tiers at a running loan’s end</b><span class="tag">In the answer</span></td>
+    <td data-cap="The largest loan"><b>₹14,17,88,000</b></td>
+    <td data-cap="Interest on the ₹12 crore"><span class="best">Best</span><b>₹13,82,31,047</b></td><td data-cap="First EMI on it"><b>₹12,32,495</b></td></tr><tr class=" "><td class="l wn"><b>3 tiers by exit age</b></td>
+    <td data-cap="The largest loan"><b>₹13,89,15,000</b></td>
+    <td data-cap="Interest on the ₹12 crore"><b>₹14,66,71,469</b></td><td data-cap="First EMI on it"><b>₹12,32,495</b></td></tr><tr class=" "><td class="l wn"><b>2 tiers by exit age</b></td>
+    <td data-cap="The largest loan"><b>₹13,72,50,000</b></td>
+    <td data-cap="Interest on the ₹12 crore"><b>₹15,25,76,930</b></td><td data-cap="First EMI on it"><b>₹9,95,405</b></td></tr><tr class=" "><td class="l wn"><b>4 tiers by exit age</b></td>
+    <td data-cap="The largest loan"><b>₹14,04,52,000</b></td>
+    <td data-cap="Interest on the ₹12 crore"><b>₹15,33,23,956</b></td><td data-cap="First EMI on it"><b>₹12,32,495</b></td></tr><tr class=" "><td class="l wn"><b>One EMI</b></td>
+    <td data-cap="The largest loan"><b>₹13,08,57,000</b></td>
+    <td data-cap="Interest on the ₹12 crore"><b>₹15,49,41,273</b></td><td data-cap="First EMI on it"><span class="best">Best</span><b>₹9,89,000</b></td></tr><tr class=" pend"><td class="l wn"><b>Part repaid at retirement</b></td>
+    <td data-cap="The largest loan"><span class="best">Best</span><b>₹15,00,00,000</b><small>held by the price</small></td>
+    <td colspan="2" class="l nt">Not worked yet</td></tr><tr class=" pend"><td class="l wn"><b>Equal principal</b></td>
+    <td data-cap="The largest loan"><b>₹11,42,14,000</b></td>
+    <td colspan="2" class="l nt">₹57,86,000 short of the loan asked</td></tr>
   </tbody></table>
-  <p class="how">In order of the interest, the least first; the answer takes the first. Pick another thing that matters most and the order and the answer follow. The bar is the largest loan against the price’s limit of ₹15,00,00,000; the line on it marks the ₹12 crore asked.</p>
-</section><section class="tab" id="t-answer">
-  <header class="th"><h1>The answer</h1><p>The four applicants’ income carries the ₹12 crore asked.</p></header>
-  <div class="verdict"><div><small>Loan asked</small><b>₹12,00,00,000</b><span class="tag ok">It fits</span></div><div><small>The most this income carries</small><b>₹14,04,52,000</b><span>in 4 tiers over 300 months</span></div><div><small>Room to spare</small><b>₹2,04,52,000</b><span>above the loan asked</span></div></div>
-  <h2>Repaying the ₹12 crore with the least interest</h2>
-  <p class="how">Tiers at a running loan’s end: a new tier starts when an applicant’s income stops or a running loan ends. <i class="k emi"></i> the EMI in each tier, inside <i class="k roomo"></i> the room the income leaves.</p>
-  <svg viewBox="0 0 820 250" class="chart" role="img" aria-label="The income counted in each stretch of months, split into what the applicants keep, the running EMIs and the room for the new EMI"><rect x="8" y="209.15484102311908" width="41.38" height="6.845158976880924" class="keep"/><rect x="8" y="182.73252737235867" width="41.38" height="26.4223136507604" class="run"/><rect x="8" y="14" width="41.38" height="168.73252737235867" class="roomo"/><rect x="50.88" y="209.15484102311908" width="6.539999999999999" height="6.845158976880924" class="keep"/><rect x="50.88" y="187.9348481947882" width="6.539999999999999" height="21.219992828330874" class="run"/><rect x="50.88" y="14" width="6.539999999999999" height="173.9348481947882" class="roomo"/><rect x="58.92" y="209.15484102311908" width="84.26" height="6.845158976880924" class="keep"/><rect x="58.92" y="187.9348481947882" width="84.26" height="21.219992828330874" class="run"/><rect x="58.92" y="32.071219698965706" width="84.26" height="155.8636284958225" class="roomo"/><rect x="144.68" y="209.15484102311908" width="269.18" height="6.845158976880924" class="keep"/><rect x="144.68" y="194.09549127398103" width="269.18" height="15.05934974913805" class="run"/><rect x="144.68" y="32.071219698965706" width="269.18" height="162.02427157501532" class="roomo"/><rect x="415.36" y="209.15484102311908" width="124.46000000000004" height="6.845158976880924" class="keep"/><rect x="415.36" y="32.071219698965706" width="124.46000000000004" height="177.08362132415337" class="roomo"/><rect x="541.32" y="209.15484102311908" width="210.2199999999999" height="6.845158976880924" class="keep"/><rect x="541.32" y="61.50701708585888" width="210.2199999999999" height="147.6478239372602" class="roomo"/><rect x="753.04" y="209.15484102311908" width="57.460000000000036" height="6.845158976880924" class="keep"/><rect x="753.04" y="135.43725451734468" width="57.460000000000036" height="73.71758650577439" class="roomo"/><rect x="8" y="14.000043108141483" width="41.38" height="168.7324842642172" class="emi"/><rect x="50.88" y="19.202363930570982" width="6.539999999999999" height="168.73248426421722" class="emi"/><rect x="58.92" y="32.07126280710713" width="84.26" height="155.86358538768107" class="emi"/><text x="101.80000000000001" y="114.00305550094765" class="lab mid">11,38,495</text><rect x="144.68" y="70.6394896432655" width="269.18" height="123.45600163071552" class="emi"/><rect x="415.36" y="85.69883939240353" width="124.46000000000004" height="123.45600163071555" class="emi"/><text x="280.02" y="136.36749045862325" class="lab mid">9,01,776 a month</text><rect x="541.32" y="96.65301039992656" width="210.2199999999999" height="112.50183062319252" class="emi"/><text x="647.1800000000001" y="156.90392571152282" class="lab mid">8,21,762 a month</text><text x="8" y="242" class="lab ">1</text><text x="144.68" y="242" class="lab end">51</text><text x="415.36" y="242" class="lab end">152</text><text x="541.32" y="242" class="lab end">199</text><text x="753.04" y="242" class="lab end">278</text></svg>
-  <div class="plans">
-    <div class="plan on"><h3>Least interest <span class="tag">Shown below</span></h3><table class="grid"><thead><tr><th class="l">Months</th><th>EMI a month</th><th>Room</th></tr></thead><tbody><tr><td class="l nw">1 to 19</td><td><b>12,32,495</b></td><td>12,32,495</td></tr><tr><td class="l nw">20 to 51</td><td><b>11,38,495</b></td><td>11,38,495</td></tr><tr><td class="l nw">52 to 199</td><td><b>9,01,776</b></td><td>11,83,495</td></tr><tr><td class="l nw">200 to 278</td><td><b>8,21,762</b></td><td>10,78,483</td></tr></tbody></table><p>Interest in all <b>₹13,82,31,047</b>, ₹1,67,10,226 less than one EMI. It ends at month 278.</p></div>
-    <div class="plan"><h3>Lowest first EMI</h3><table class="grid"><thead><tr><th class="l">Months</th><th>EMI a month</th><th>Room</th></tr></thead><tbody><tr><td class="l nw">1 to 19</td><td><b>78,194</b></td><td>12,32,495</td></tr><tr><td class="l nw">20 to 199</td><td><b>11,38,495</b></td><td>11,38,495</td></tr><tr><td class="l nw">200 to 278</td><td><b>10,78,483</b></td><td>10,78,483</td></tr><tr><td class="l nw">279 to 300</td><td><b>5,38,465</b></td><td>5,38,465</td></tr></tbody></table><p>Interest in all <b>₹18,34,61,103</b>, ₹2,85,19,830 more than one EMI. <span class="warn">Its first EMI is below the first month’s interest: the balance grows till month 19.</span></p></div>
-    <div class="plan"><h3>One EMI</h3><table class="grid"><thead><tr><th class="l">Months</th><th>EMI a month</th><th>Room</th></tr></thead><tbody><tr><td class="l nw">1 to 278</td><td><b>9,89,000</b></td><td>10,78,483</td></tr></tbody></table><p>Interest in all <b>₹15,49,41,273</b>. It ends at month 278.</p></div>
-  </div>
-  <h2>The schedule, year by year</h2>
-  <table class="grid sched"><thead><tr><th class="l">Year</th><th class="l">EMI a month</th><th>Interest</th><th>Principal</th><th>Balance at the year’s end</th><th class="l bar"></th></tr></thead><tbody>
-  <tr><td class="l">1</td><td class="l">12,32,495</td><td>1,00,16,893</td><td>47,73,047</td><td>11,52,26,953</td><td class="bar"><i style="width:96.02%"></i></td></tr><tr><td class="l">2</td><td class="l">12,32,495, then 11,38,495</td><td>96,01,704</td><td>47,18,236</td><td>11,05,08,717</td><td class="bar"><i style="width:92.09%"></i></td></tr><tr><td class="l">3</td><td class="l">11,38,495</td><td>92,22,949</td><td>44,38,991</td><td>10,60,69,726</td><td class="bar"><i style="width:88.39%"></i></td></tr><tr><td class="l">4</td><td class="l">11,38,495</td><td>88,30,581</td><td>48,31,359</td><td>10,12,38,367</td><td class="bar"><i style="width:84.37%"></i></td></tr><tr><td class="l">5</td><td class="l">11,38,495, then 9,01,776</td><td>84,64,906</td><td>30,66,563</td><td>9,81,71,804</td><td class="bar"><i style="width:81.81%"></i></td></tr><tr><td class="l">6</td><td class="l">9,01,776</td><td>82,45,800</td><td>25,75,512</td><td>9,55,96,292</td><td class="bar"><i style="width:79.66%"></i></td></tr><tr><td class="l">7</td><td class="l">9,01,776</td><td>80,18,148</td><td>28,03,164</td><td>9,27,93,128</td><td class="bar"><i style="width:77.33%"></i></td></tr><tr><td class="l">8</td><td class="l">9,01,776</td><td>77,70,373</td><td>30,50,939</td><td>8,97,42,189</td><td class="bar"><i style="width:74.79%"></i></td></tr><tr><td class="l">9</td><td class="l">9,01,776</td><td>75,00,700</td><td>33,20,612</td><td>8,64,21,577</td><td class="bar"><i style="width:72.02%"></i></td></tr><tr><td class="l">10</td><td class="l">9,01,776</td><td>72,07,186</td><td>36,14,126</td><td>8,28,07,451</td><td class="bar"><i style="width:69.01%"></i></td></tr><tr><td class="l">11</td><td class="l">9,01,776</td><td>68,87,730</td><td>39,33,582</td><td>7,88,73,869</td><td class="bar"><i style="width:65.73%"></i></td></tr><tr><td class="l">12</td><td class="l">9,01,776</td><td>65,40,039</td><td>42,81,273</td><td>7,45,92,596</td><td class="bar"><i style="width:62.16%"></i></td></tr><tr><td class="l">13</td><td class="l">9,01,776</td><td>61,61,612</td><td>46,59,700</td><td>6,99,32,896</td><td class="bar"><i style="width:58.28%"></i></td></tr><tr><td class="l">14</td><td class="l">9,01,776</td><td>57,49,738</td><td>50,71,574</td><td>6,48,61,322</td><td class="bar"><i style="width:54.05%"></i></td></tr><tr><td class="l">15</td><td class="l">9,01,776</td><td>53,01,458</td><td>55,19,854</td><td>5,93,41,468</td><td class="bar"><i style="width:49.45%"></i></td></tr><tr><td class="l">16</td><td class="l">9,01,776</td><td>48,13,551</td><td>60,07,761</td><td>5,33,33,707</td><td class="bar"><i style="width:44.44%"></i></td></tr><tr><td class="l">17</td><td class="l">9,01,776, then 8,21,762</td><td>42,88,226</td><td>61,33,016</td><td>4,72,00,691</td><td class="bar"><i style="width:39.33%"></i></td></tr><tr><td class="l">18</td><td class="l">8,21,762</td><td>37,78,721</td><td>60,82,423</td><td>4,11,18,268</td><td class="bar"><i style="width:34.27%"></i></td></tr><tr><td class="l">19</td><td class="l">8,21,762</td><td>32,41,089</td><td>66,20,055</td><td>3,44,98,213</td><td class="bar"><i style="width:28.75%"></i></td></tr><tr><td class="l">20</td><td class="l">8,21,762</td><td>26,55,937</td><td>72,05,207</td><td>2,72,93,006</td><td class="bar"><i style="width:22.74%"></i></td></tr><tr><td class="l">21</td><td class="l">8,21,762</td><td>20,19,062</td><td>78,42,082</td><td>1,94,50,924</td><td class="bar"><i style="width:16.21%"></i></td></tr><tr><td class="l">22</td><td class="l">8,21,762</td><td>13,25,893</td><td>85,35,251</td><td>1,09,15,673</td><td class="bar"><i style="width:9.10%"></i></td></tr><tr><td class="l">23</td><td class="l">8,21,762</td><td>5,71,456</td><td>92,89,688</td><td>16,25,985</td><td class="bar"><i style="width:1.35%"></i></td></tr><tr><td class="l">24</td><td class="l">8,21,762</td><td>17,295</td><td>16,25,985</td><td>nil</td><td class="bar"><i style="width:0.00%"></i></td></tr>
-  </tbody><tfoot><tr><td class="l" colspan="2">278 instalments</td><td>13,82,31,047</td><td>12,00,00,000</td><td>nil</td><td></td></tr></tfoot></table>
-  <p class="how">Worked twice: the schedule and a separate month-by-month run agree to the rupee, every year end.</p>
-  <div class="foot"><button class="add solid">Download the statement</button><button class="add">Open the months</button></div>
-</section></main>
-<aside class="ans"><small>Loan asked</small><div class="fig">₹12,00,00,000<span class="tag ok">It fits</span></div>
-  <div class="mini"><i style="width:85.44%"></i></div>
-  <small>The most this income carries</small><div class="fig2">₹14,04,52,000</div>
-  <table class="grid"><thead><tr><th class="l">Months</th><th>EMI for the ₹12 crore</th></tr></thead><tbody><tr><td class="l">1 to 19</td><td>12,32,495</td></tr><tr><td class="l">20 to 51</td><td>11,38,495</td></tr><tr><td class="l">52 to 199</td><td>9,01,776</td></tr><tr><td class="l">200 to 278</td><td>8,21,762</td></tr></tbody></table>
-  <p class="chips"><span class="chip">Nothing missing</span><span class="chip">2 assumptions, each with its reason</span></p>
-  <p class="how">It updates as you type, on every tab.</p></aside></div>
+</section><section class="tab wide" id="t-answer">
+  <header class="th"><h1>The ₹12 crore, repaid with the least interest</h1></header>
+  <div class="repay"><div><p class="keyl"><span><i class="k emi"></i>The new EMI</span><span><i class="k roomo"></i>Room left over</span><span><i class="k run"></i>EMIs running now</span><span><i class="k keep"></i>What the applicants keep</span></p><svg viewBox="0 0 820 250" class="chart" role="img" aria-label="The income counted in each stretch of months, split into what the applicants keep, the running EMIs and the room for the new EMI"><rect x="8" y="209.15484102311908" width="41.38" height="6.845158976880924" class="keep"/><rect x="8" y="182.73252737235867" width="41.38" height="26.4223136507604" class="run"/><rect x="8" y="14" width="41.38" height="168.73252737235867" class="roomo"/><rect x="50.88" y="209.15484102311908" width="6.539999999999999" height="6.845158976880924" class="keep"/><rect x="50.88" y="187.9348481947882" width="6.539999999999999" height="21.219992828330874" class="run"/><rect x="50.88" y="14" width="6.539999999999999" height="173.9348481947882" class="roomo"/><rect x="58.92" y="209.15484102311908" width="84.26" height="6.845158976880924" class="keep"/><rect x="58.92" y="187.9348481947882" width="84.26" height="21.219992828330874" class="run"/><rect x="58.92" y="32.071219698965706" width="84.26" height="155.8636284958225" class="roomo"/><rect x="144.68" y="209.15484102311908" width="269.18" height="6.845158976880924" class="keep"/><rect x="144.68" y="194.09549127398103" width="269.18" height="15.05934974913805" class="run"/><rect x="144.68" y="32.071219698965706" width="269.18" height="162.02427157501532" class="roomo"/><rect x="415.36" y="209.15484102311908" width="124.46000000000004" height="6.845158976880924" class="keep"/><rect x="415.36" y="32.071219698965706" width="124.46000000000004" height="177.08362132415337" class="roomo"/><rect x="541.32" y="209.15484102311908" width="210.2199999999999" height="6.845158976880924" class="keep"/><rect x="541.32" y="61.50701708585888" width="210.2199999999999" height="147.6478239372602" class="roomo"/><rect x="753.04" y="209.15484102311908" width="57.460000000000036" height="6.845158976880924" class="keep"/><rect x="753.04" y="135.43725451734468" width="57.460000000000036" height="73.71758650577439" class="roomo"/><rect x="8" y="14.000043108141483" width="41.38" height="168.7324842642172" class="emi"/><rect x="50.88" y="19.202363930570982" width="6.539999999999999" height="168.73248426421722" class="emi"/><rect x="58.92" y="32.07126280710713" width="84.26" height="155.86358538768107" class="emi"/><text x="101.80000000000001" y="114.00305550094765" class="lab mid">11,38,495</text><rect x="144.68" y="70.6394896432655" width="269.18" height="123.45600163071552" class="emi"/><rect x="415.36" y="85.69883939240353" width="124.46000000000004" height="123.45600163071555" class="emi"/><text x="280.02" y="136.36749045862325" class="lab mid">9,01,776 a month</text><rect x="541.32" y="96.65301039992656" width="210.2199999999999" height="112.50183062319252" class="emi"/><text x="647.1800000000001" y="156.90392571152282" class="lab mid">8,21,762 a month</text><text x="8" y="242" class="lab ">1</text><text x="144.68" y="242" class="lab end">51</text><text x="415.36" y="242" class="lab end">152</text><text x="541.32" y="242" class="lab end">199</text><text x="753.04" y="242" class="lab end">278</text></svg></div>
+  <table class="grid tiers"><thead><tr><th class="l">Months</th><th>EMI a month</th></tr></thead><tbody><tr><td class="l nw">1 to 19</td><td><b>12,32,495</b></td></tr><tr><td class="l nw">20 to 51</td><td><b>11,38,495</b></td></tr><tr><td class="l nw">52 to 199</td><td><b>9,01,776</b></td></tr><tr><td class="l nw">200 to 278</td><td><b>8,21,762</b></td></tr></tbody><tfoot><tr><td class="l">Interest in all</td><td>₹13,82,31,047</td></tr></tfoot></table></div>
+  <h2>Year by year</h2>
+  <table class="grid sched"><thead><tr><th class="l">Year</th><th>Interest</th><th>Principal</th><th>Balance at the year’s end</th><th class="l bar"></th></tr></thead><tbody>
+  <tr><td class="l">1</td><td>1,00,16,893</td><td>47,73,047</td><td>11,52,26,953</td><td class="bar"><i style="width:96.02%"></i></td></tr><tr><td class="l">2</td><td>96,01,704</td><td>47,18,236</td><td>11,05,08,717</td><td class="bar"><i style="width:92.09%"></i></td></tr><tr><td class="l">3</td><td>92,22,949</td><td>44,38,991</td><td>10,60,69,726</td><td class="bar"><i style="width:88.39%"></i></td></tr><tr><td class="l">4</td><td>88,30,581</td><td>48,31,359</td><td>10,12,38,367</td><td class="bar"><i style="width:84.37%"></i></td></tr><tr><td class="l">5</td><td>84,64,906</td><td>30,66,563</td><td>9,81,71,804</td><td class="bar"><i style="width:81.81%"></i></td></tr><tr><td class="l">6</td><td>82,45,800</td><td>25,75,512</td><td>9,55,96,292</td><td class="bar"><i style="width:79.66%"></i></td></tr><tr><td class="l">7</td><td>80,18,148</td><td>28,03,164</td><td>9,27,93,128</td><td class="bar"><i style="width:77.33%"></i></td></tr><tr><td class="l">8</td><td>77,70,373</td><td>30,50,939</td><td>8,97,42,189</td><td class="bar"><i style="width:74.79%"></i></td></tr><tr><td class="l">9</td><td>75,00,700</td><td>33,20,612</td><td>8,64,21,577</td><td class="bar"><i style="width:72.02%"></i></td></tr><tr><td class="l">10</td><td>72,07,186</td><td>36,14,126</td><td>8,28,07,451</td><td class="bar"><i style="width:69.01%"></i></td></tr><tr><td class="l">11</td><td>68,87,730</td><td>39,33,582</td><td>7,88,73,869</td><td class="bar"><i style="width:65.73%"></i></td></tr><tr><td class="l">12</td><td>65,40,039</td><td>42,81,273</td><td>7,45,92,596</td><td class="bar"><i style="width:62.16%"></i></td></tr><tr><td class="l">13</td><td>61,61,612</td><td>46,59,700</td><td>6,99,32,896</td><td class="bar"><i style="width:58.28%"></i></td></tr><tr><td class="l">14</td><td>57,49,738</td><td>50,71,574</td><td>6,48,61,322</td><td class="bar"><i style="width:54.05%"></i></td></tr><tr><td class="l">15</td><td>53,01,458</td><td>55,19,854</td><td>5,93,41,468</td><td class="bar"><i style="width:49.45%"></i></td></tr><tr><td class="l">16</td><td>48,13,551</td><td>60,07,761</td><td>5,33,33,707</td><td class="bar"><i style="width:44.44%"></i></td></tr><tr><td class="l">17</td><td>42,88,226</td><td>61,33,016</td><td>4,72,00,691</td><td class="bar"><i style="width:39.33%"></i></td></tr><tr><td class="l">18</td><td>37,78,721</td><td>60,82,423</td><td>4,11,18,268</td><td class="bar"><i style="width:34.27%"></i></td></tr><tr><td class="l">19</td><td>32,41,089</td><td>66,20,055</td><td>3,44,98,213</td><td class="bar"><i style="width:28.75%"></i></td></tr><tr><td class="l">20</td><td>26,55,937</td><td>72,05,207</td><td>2,72,93,006</td><td class="bar"><i style="width:22.74%"></i></td></tr><tr><td class="l">21</td><td>20,19,062</td><td>78,42,082</td><td>1,94,50,924</td><td class="bar"><i style="width:16.21%"></i></td></tr><tr><td class="l">22</td><td>13,25,893</td><td>85,35,251</td><td>1,09,15,673</td><td class="bar"><i style="width:9.10%"></i></td></tr><tr><td class="l">23</td><td>5,71,456</td><td>92,89,688</td><td>16,25,985</td><td class="bar"><i style="width:1.35%"></i></td></tr><tr><td class="l">24</td><td>17,295</td><td>16,25,985</td><td>nil</td><td class="bar"><i style="width:0.00%"></i></td></tr>
+  </tbody></table>
+  <div class="foot acts"><button class="add solid">Download the statement</button><button class="add">Open the months</button></div>
+</section></main></div>
 <script>function show(){var id=(location.hash||'#loan').slice(1);document.querySelectorAll('section.tab').forEach(function(s){s.classList.toggle('on',s.id==='t-'+id)});document.querySelectorAll('.rail a').forEach(function(a){a.classList.toggle('on',a.getAttribute('href')==='#'+id)});scrollTo(0,0)}addEventListener('hashchange',show);show();document.addEventListener('click',function(ev){var a=ev.target.closest('a[href="#"]');if(a)ev.preventDefault()});</script>
 </body></html>

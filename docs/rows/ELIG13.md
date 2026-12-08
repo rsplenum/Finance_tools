@@ -106,6 +106,28 @@ carries three years for every income a year and a source name for each.
   largest loan among the plain tiers) is not the least interest for the loan asked, so "the most this income
   carries" and the plan in the answer come from two ways.
 
+## The prototype cut down (EL-20, 08-12-2026)
+
+Rahul on the EL-19 drawing: "It doesn't look intuitive enough, a lot of unnecessary details that distract.
+Delete everything unnecessary and not required or repetitive." The same file, `docs/rows/elig13/sheet-tabs.html`,
+redrawn; still a drawing, nothing built in the site. Where this section and the two above differ, this one holds.
+
+- **An income is one line** of the boxes Rahul listed, under one head: verified, the income, from, counted on,
+  the month or the three years, ends at age, months, counts a month. Nothing else shows on the row.
+- **One closed "More options" an applicant** holds what the tax needs and Rahul did not list: deductions,
+  municipal taxes, the pension's tax, depreciation, the return's two figures (CLAUDE.md 17). At the build each is
+  either asked there or stated as an assumption with its reason; none is defaulted in silence (CLAUDE.md 14).
+- **The answer stands once**, in the bar at the top (at the bottom on a phone): the loan asked, whether it fits,
+  the most this income carries. The side panel, the answer tab's three boxes and the figures in the list of tabs
+  are gone.
+- **No paragraph under a heading and no note under a table**, on any tab.
+- **What each tab keeps**: the loan, seven boxes; loans running now, the rows and their total; the home, two
+  boxes and one bar; ways to repay, the three picks and one table of three figures a way; the answer, one
+  picture, the tiers, the interest in all and the year by year.
+- **Still open for Rahul**: whether a first EMI may sit below the month's interest (the engine's `firstLow` plan
+  does; its row is gone from the drawing); and whether the answer follows what matters most while "the most this
+  income carries" comes from the main way, as drawn.
+
 ## What does not change
 
 - The engine's `questions(input)` is still the one map: a box shows only when the engine asks for it, in its order;
