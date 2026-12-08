@@ -17,6 +17,7 @@ import {
   benchmarksNote, inSentence, labelOf, listed, levelsOf as benchLevels, ratiosWord, rowOf, upRupees, type BoardMove, type CheckRow, type ViableLine, type ViableView,
 } from '../board-model';
 import { HEADS, amountOf, columnsOf, inputOf, type CmaState } from './model';
+import { rupees as rs } from '../money';
 
 export const CASE_CHOICES = [
   { value: 'fresh' as const, label: 'A fresh or enhanced limit', hint: 'A new limit, or more than the one now.' },
@@ -24,7 +25,6 @@ export const CASE_CHOICES = [
 ];
 export const COLLATERAL_HINT = `Property or deposits offered as security. Its realisable sale value, ${LEVELS.collateral.rsvPct}% of it, counts in the security cover.`;
 
-const rs = (n: number) => `₹${inr(n)}`;
 const pct = (t: number) => `${(Math.abs(t) / 10).toFixed(1)}%`;
 const fyOf = (s: CmaState) => { const c = columnsOf(s.startYear); return { e: c[3].fy, p: c[4].fy }; };
 const fig = (x: CmaInput, id: 'est' | 'proj') => x.figures[id] as Figures;

@@ -35,6 +35,7 @@ import {
 import type { CompareCell, DrawerView, LineView, PlanPreview, PlanView, RoomView, RungView, SectionView, WhyView } from './plan-model';
 import { previewOf, useWork, WORKING, type Work } from './plan-work';
 import type { Bhk, ExtraKind, Level } from '../../../engine/architect';
+import { IN_RUPEES } from '../money';
 
 type Update = (f: (s: PlanState) => PlanState) => void;
 // Tokens only (docs/DESIGN.md, Tokens); on paper they take the light page's values (global.css, `.paper`).
@@ -192,7 +193,7 @@ export function Sections({ s, v, update }: { s: PlanState; v: PlanView; update: 
   const list = [...v.sections.filter((x) => x.on).sort((a, b) => b.pkg - a.pkg), ...v.sections.filter((x) => !x.on)];
   return <Section id="pl-sections" title="By section">
     {/* A table's figures in full rupees, the unit in the column's head (UX8, review finding 4); over the amounts, clear of the chevron. */}
-    <p class={`mt-4 pr-7 text-right text-sm ${MUTED}`}>₹</p>
+    <p class={`mt-4 pr-7 text-right text-sm ${MUTED}`}>{IN_RUPEES}</p>
     <ul data-testid="pl-bar" class="divide-y divide-line">
       {list.map((x) => {
         // The section's own level, named on its line only when it differs from the package.
@@ -236,6 +237,8 @@ export function Sections({ s, v, update }: { s: PlanState; v: PlanView; update: 
         </li>;
       })}
     </ul>
+    {/* The ruled total (POL3): the sections on, adding to it, and it the headline's figure in whole rupees. */}
+    <p data-testid="pl-sections-total" class={`flex justify-between gap-3 border-t-2 border-ink px-1 pr-8 pt-2 font-semibold tabular-nums ${INK}`}><span>Total</span><span>{v.sectionsTotal}</span></p>
     {v.split && <p data-testid="pl-split" class={`mt-3 text-sm ${INK}`}>{v.split.map((x, i) => <Fragment key={x.label}>{i ? ' · ' : ''}{x.label} <span class="whitespace-nowrap">₹{x.amount}</span></Fragment>)}</p>}
   </Section>;
 }

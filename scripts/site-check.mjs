@@ -40,8 +40,8 @@ import { checkBuiltAds } from './ads-check.mjs';
 const nums = (t) => t.match(/\d[\d,.]*/g).join(' ');
 const FIG = {
   aLargest: say('case-a.largest'), aLakh: say('case-a.largest', 'lakh'), exampleLakh: say('example.carries', 'lakh'),
-  sLakh: say('case-s.carries', 'lakh'), sLonger: say('case-s.longer-emi', 'paise'), sLeast: say('case-s.least', 'years'),
-  sLeastEmi: say('case-s.least-emi', 'paise'), sLeastSaved: say('case-s.least-saved'), metalsLoan: say('sample-metals.loan'),
+  sLakh: say('case-s.carries', 'lakh'), sLonger: say('case-s.longer-emi'), sLeast: say('case-s.least', 'years'),
+  sLeastEmi: say('case-s.least-emi'), sLeastSaved: say('case-s.least-saved'), metalsLoan: say('sample-metals.loan'),
 };
 
 const { BASE, server } = await serveDist();
@@ -1244,7 +1244,7 @@ if (touched('/dscr/')) {
   if (await page.getByTestId('mark').count()) v('every question answered: the Provisional mark still shows');
   await toLast(page, '[data-testid="paper-sheet"]');
   if (!(await page.getByTestId('paper-sheet').isVisible())) v('every question answered: the paper is not on the page');
-  await expectFigures(page, v, 'dscr-instalment', '88,848.79', 'the textbook EMI');
+  await expectFigures(page, v, 'dscr-instalment', '88,849', 'the textbook EMI'); // ₹88,848.79 to the nearest rupee, as the screen shows it (POL3)
   await expectFigures(page, v, 'dscr-total-interest', '66,185', 'the textbook EMI');
   await openFold(page, 'working');
   await expectFigures(page, v, 'part-2026-27', '5 12', 'the first part-year');
@@ -1623,7 +1623,7 @@ if (touched('/dscr/')) {
   await answerAll(page, CASE_S);
   await expectFigures(page, v, 'reading', `${FIG.sLakh}lakh 12lakh …`, 'case S');
   for (const id of ['longer', 'own', 'mix']) if (!(await page.getByTestId(`option-${id}`).isVisible())) v(`case S: no option ${id} under the reading`);
-  await expectFigures(page, v, 'option-longer', `8 ${FIG.sLonger} …`, 'case S, repay over longer'); // the plan is one sentence: what changes, then each instalment (UX-14)
+  await expectFigures(page, v, 'option-longer', `… 8 ${FIG.sLonger} …`, 'case S, repay over longer'); // the plan is a table row: the loan, own money, the term, then each instalment (POL3)
   await expectFigures(page, v, 'least-longer', `${nums(FIG.sLeast)} ${FIG.sLeastEmi} ${FIG.sLeastSaved}`, 'case S, the shortest that works beside it');
   await layout(page, v, 'case S, the ways that work, dark, 375 px');
   await page.getByTestId('use-longer-least').click();
@@ -3501,7 +3501,7 @@ if (touched('/cma/')) {
   if (await cmaOpen(page) !== 'check') v(`MODE4c: case K's draft opens on ${await cmaOpen(page)}, want check`);
   if (await page.evaluate(() => scrollY) > 0) v('MODE4c: case K\'s draft opens scrolled (smooth-flow 1)');
   await verdictPage(page, v, 'cma', 'limit', 'check', ['reading', 'cma-key-0', 'cma-assumed', 'download'], 'MODE4c: case K\'s draft');
-  await expectFigures(page, v, 'cma-key-0', '1,04,00,000', 'the CMA limit');
+  await expectFigures(page, v, 'cma-key-0', '1.04crore', 'the CMA limit'); // ₹1,04,00,000, in the headline's crore to two places (POL3)
   if (await page.getByTestId('cma-to-download').getAttribute('href') !== '#download') v('UXR6: the CMA\'s answer card has no jump to the download');
   const flags = await page.getByTestId('cma-flags').locator('li').count();
   if (flags !== 3) v(`the CMA example shows ${flags} things to look at, want 3 (the growth and the two short margins)`);

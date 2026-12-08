@@ -39,7 +39,8 @@ const NEXT = FILLED.replace('sm:min-h-0', '');
 
 type HeadId = 'work' | 'home' | 'finish' | 'rooms' | 'cost';
 /** The columns' unit, said once over the first row (the headline may read in crore). */
-const UNIT = <span class="font-normal text-ink-muted">₹ lakh</span>;
+/** The cards' unit, as the headline set it (POL3). */
+const Unit = (p: { v: string }) => <span class="font-normal text-ink-muted">{p.v}</span>;
 /** The heads in order: the level before the rooms, so the plan stands drawn when the reader reaches it; the cost last, the
  * verdict's own page with the papers under it (UX-30.1). */
 const HEADS: HeadId[] = ['work', 'home', 'finish', 'rooms', 'cost'];
@@ -180,8 +181,8 @@ export function EstimateWorked() {
   const side = v ? <div data-testid="est-verdict">
     <Reading q={E.asked} state="carries" pencil={false} text={<>{E.reading(what(s, v.level), '')[0]}<b data-fig data-testid="reading-total" style={chars(v.headline)}>{v.headline}</b></>}
       banker={E.perSqft(v.perSqft, v.perName.toLowerCase())} />
-    {v.extent.length > 0 && <div data-testid="est-extent" class="mt-6"><h3 class="flex justify-between gap-3 text-sm font-semibold text-ink">{E.extent}{UNIT}</h3><ExtentColumns tiers={v.extent} pick={(id) => change(withExtent(s, id))} /></div>}
-    <div data-testid="est-levels" class="mt-5"><h3 class="flex justify-between gap-3 text-sm font-semibold text-ink">{E.levels}{v.extent.length ? null : UNIT}</h3><LevelColumns strip={v.strip} pick={(l) => change(withLevel(s, l))} /></div>
+    {v.extent.length > 0 && <div data-testid="est-extent" class="mt-6"><h3 class="flex justify-between gap-3 text-sm font-semibold text-ink">{E.extent}<Unit v={v.unit} /></h3><ExtentColumns tiers={v.extent} pick={(id) => change(withExtent(s, id))} /></div>}
+    <div data-testid="est-levels" class="mt-5"><h3 class="flex justify-between gap-3 text-sm font-semibold text-ink">{E.levels}{v.extent.length ? null : <Unit v={v.unit} />}</h3><LevelColumns strip={v.strip} pick={(l) => change(withLevel(s, l))} /></div>
     <Flags v={v} />
     <div class="mt-6 flex flex-wrap items-center gap-2">
       <button type="button" data-testid="to-download" class={MAIN} onClick={toPapers}>{E.download}</button>

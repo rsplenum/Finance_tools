@@ -14,6 +14,7 @@ import { borrowerOf, partnersTotal, withTaxedAsBooked } from '../../../engine/ta
 import { questionsLeft, ALL_ANSWERED, verdictWords } from '../verdict';
 import { fitted } from './choices';
 import { amountOf, emptyState as cmaEmpty, tidyAmount, viewOf, type CmaState, type CmaView, type ViewTable } from '../cma/model';
+import { rupees as rs } from '../money';
 
 export { tidyAmount, amountOf };
 export type Books = Record<HeadId, string>;
@@ -99,7 +100,6 @@ export interface ProjView extends Omit<CmaView, 'limits' | 'key' | 'aboveNeed'> 
 }
 export interface ProjPreview { needs: string[]; blocked?: string; p?: Projection; view?: ProjView }
 
-const rs = (n: number) => `₹${inr(n, Number.isInteger(n) ? 0 : 2)}`;
 const two = (n: number) => n.toFixed(2);
 /** A ratio read against its level with as many decimals as keep the figure from contradicting its verdict (0.996 against at
  *  least 1.00 shows 0.996, never 1.00; money-maths-checks). */

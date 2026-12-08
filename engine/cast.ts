@@ -26,12 +26,19 @@ export const within = 6;
 /** To the rupee, half away from nil, the paise settled first so 0.4999999 of float noise is not a rupee lost. */
 export const rupee = (v: number) => { const p = Math.round(v * 100), r = Math.sign(p) * Math.round(Math.abs(p) / 100); return r === 0 ? 0 : r; };
 const same = (a: number[], b: number[]) => a.length === b.length && a.every((x, i) => Math.abs(x - b[i]) < 0.01);
-const sum = (xs: number[]) => xs.reduce((t, x) => t + x, 0);
+/** A column's exact sum, for a paper or screen asked to the paisa. */
+export const sum = (xs: number[]) => xs.reduce((t, x) => t + x, 0);
 
 /** Rule 1: the flows, each the running total rounded less the last running total rounded, from `open`. */
 export function runCast(xs: number[], open = 0): number[] {
   let run = open, was = rupee(open);
   return xs.map((x) => { run += x; const now = rupee(run), d = now - was; was = now; return d; });
+}
+/** A column of flows and its ruled total, cast (POL3): each part by rule 1, the total the sum of the printed parts (rule 2),
+ * which is the whole column's exact sum to the rupee. A screen's table of amounts takes its parts and total from here. */
+export function castWithTotal(xs: number[]): { parts: number[]; total: number } {
+  const parts = runCast(xs);
+  return { parts, total: sum(parts) };
 }
 /** A balance from its opening and its printed flows: the opening rounded, then each year's flows added. */
 const carry = (exact: number[], exactFlows: number[], flows: number[]) => {

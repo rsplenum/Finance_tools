@@ -1,6 +1,7 @@
 /** The eligibility's words (ELIG1): plain, for a borrower on a phone. Figures come only from the engine. */
 import { COMMUTATION, EXIT, OLD_PENSION, TAKE_HOME, TIERS, fyLabel, lastFyEnd, loanRule, type CountedLine, type ItrShare, type ProfitParts, type EligInput, type Eligibility, type Missing, type Way, type WayId, type WayRow } from '../../../engine/eligibility';
 import { lakhCrore, rs } from '../../../engine/util';
+import { inScale, scaleOf } from '../money';
 
 export const W = {
   kind: 'Loan eligibility',
@@ -374,7 +375,8 @@ export function booksYear(i: EligInput): number | undefined {
 /** The ways to repay in words (ELIG8), for the page (Ways.tsx) and the paper alike. */
 export const REPAY_COUNT = ['', 'One EMI', 'Two tiers', 'Three tiers', 'Four tiers'];
 export const rowName = (r: WayRow) => (r.id === 'tiered' && r.key.startsWith('tiered-') ? `${REPAY_COUNT[r.way.tiers.length] ?? `${r.way.tiers.length} tiers`} by exit age` : WAY_NAME[r.id]);
-const lakh = (n: number) => lakhCrore(Math.abs(n), { about: false });
+// A difference in lakh or crore to two places, zeros kept, as the cards beside it (POL3).
+const lakh = (n: number) => inScale(Math.abs(n), scaleOf(Math.abs(n)));
 
 /** The EMI in words: one figure, first to last, or the EMI then the pension's. */
 export const emiWords = (w: Way) => (w.retire ? `${rs(w.first)}, then ${rs(w.tiers[1].first)}`

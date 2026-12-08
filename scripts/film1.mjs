@@ -27,7 +27,7 @@ const MUST = {
   typed: [`₹${say('case-s.carries', 'lakh')} lakh`, say('case-s.average', 'ratio'), say('case-s.lowest', 'ratio'), `₹${say('case-s.emi', 'paise')}`,
     `₹${say('case-s.interest')}`, say('case-s.longer', 'years')],
   fixed: [`₹${say('case-s.longer-carries', 'lakh')} lakh`, say('case-s.longer-average', 'ratio'), say('case-s.longer-lowest', 'ratio'),
-    `₹${say('case-s.longer-emi', 'paise')}`, `₹${say('case-s.longer-interest')}`],
+    `₹${say('case-s.longer-emi')}`, `₹${say('case-s.longer-interest')}`],
 };
 const PAPER = { name: 'Asha Traders', lender: 'Example Bank, Pune' };
 

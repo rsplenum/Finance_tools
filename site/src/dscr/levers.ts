@@ -15,8 +15,8 @@ import { LEVELS } from '../../../engine/ratios';
 import { inr } from '../../../engine/util';
 import { listed, upPct, upRupees, type BoardMove, type CheckRow, type ViableLine, type ViableView } from '../board-model';
 import { amountOf, dscrCaseOf, numberOf, withInstalments, type LenderView, type State } from './model';
+import { rupees as rs } from '../money';
 
-const rs = (n: number) => `₹${inr(n)}`;
 /** A ratio to two places, or four when two would read as meeting a level it misses (1.4996 against 1.50). */
 const ratio = (x: number, level: number) => ((Number(x.toFixed(2)) >= level) === (x >= level) ? x.toFixed(2) : x.toFixed(4));
 /** Where the bar ends: the level at the middle, full past twice the level. */

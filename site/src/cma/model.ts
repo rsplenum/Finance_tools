@@ -10,6 +10,7 @@ import { levelsOf as levelsTyped } from '../board-model';
 import { ASSUMED_SET, ASSUMPTIONS, HEADS, TURNOVER, YEARS, cma, fyLabels, subtotalsOf, yearName, type Cma, type CmaInput, type CmaYear, type FlowYear, type HeadId, type Subtotals, type Turnover, type YearId, type YearKind } from '../../../engine/cma';
 import { parseAmount } from '../../../engine/parse';
 import { inr } from '../../../engine/util';
+import { inScale, scaleOf, whole } from '../money';
 import { EXAMPLE } from './example';
 import type { BenchmarkText } from '../board-model';
 import { W } from './words';
@@ -81,7 +82,7 @@ const days = (x?: number) => (x === undefined || !Number.isFinite(x) ? '—' : x
 const head = (label: string): ViewRow => ({ label, values: [], kind: 'head' });
 function rowsOf<T>(items: T[]) {
   const line = (label: string, f: (y: T) => number, kind?: RowKind): ViewRow =>
-    ({ label, values: items.map((y) => inr(f(y), Number.isInteger(f(y)) ? 0 : 2)), n: items.map(f), ...(kind ? { kind } : {}) });
+    ({ label, values: items.map((y) => whole(f(y))), n: items.map(f), ...(kind ? { kind } : {}) });
   const ratios = (label: string, f: (y: T) => number | undefined, show = ratio): ViewRow =>
     ({ label, values: items.map((y) => show(f(y))), n: items.map(f), fig: 'ratio' });
   return { line, ratios };
@@ -232,11 +233,13 @@ export function viewOf(r: Cma, quasi: boolean, s?: Pick<CmaState, 'loanCase' | '
     ],
   } : undefined;
   const last = ys.at(-1) as CmaYear;
+  // The headline, the limit by the turnover method, sets the unit and places the cards and bars beside it follow (POL3).
+  const sc = scaleOf(r.limit), at = (n: number) => inScale(n, sc);
   return {
     dscr, tables: [formI, formII, formIII, formIV, formV, formVI, ratiosT], years,
     key: [
-      { label: `Limit by the turnover method, ${last.fy}`, value: `₹${inr(r.limit)}`, note: `${TURNOVER.needPct}% of the turnover less the larger of the ${TURNOVER.marginPct}% margin and the net working capital` },
-      { label: 'Limit you have today', value: `₹${inr(r.existingLimit)}` },
+      { label: `Limit by the turnover method, ${last.fy}`, value: at(r.limit), note: `${TURNOVER.needPct}% of the turnover less the larger of the ${TURNOVER.marginPct}% margin and the net working capital` },
+      { label: 'Limit you have today', value: at(r.existingLimit) },
       { label: `Current ratio, ${last.fy}`, value: ratio(last.currentRatio) },
     ],
     flags: r.flags.map((x) => x.text),
@@ -249,11 +252,12 @@ export function viewOf(r: Cma, quasi: boolean, s?: Pick<CmaState, 'loanCase' | '
     ratios: ratioRows(ys.map((y) => y.books), 'cma', s?.loanCase || null, levelsTyped(s?.benchmarks)),
     ...(s?.loanCase ? {} : { ratiosWait: 'Each reads against its benchmark once you say whether the limit is fresh or enhanced, or a renewal (above).' }),
     ...(r.aboveLine ? { aboveNeed: `₹${inr((r.turnover.at(-1) as { need: number }).need)}` } : {}),
-    ...(r.over ? { over: `₹${inr(r.over)}` } : {}),
+    // A difference in its own unit, never ₹0.16 crore under a crore headline.
+    ...(r.over ? { over: inScale(r.over, scaleOf(r.over)) } : {}),
     limits: [
-      { key: 'limit', label: `The limit by the turnover method, ${last.fy}`, n: r.limit, text: `₹${inr(r.limit)}`, main: true },
-      { key: 'proposed', label: `Bank borrowing planned, ${last.fy}`, n: r.proposed, text: `₹${inr(r.proposed)}` },
-      { key: 'today', label: 'The limit you have today', n: r.existingLimit, text: `₹${inr(r.existingLimit)}` },
+      { key: 'limit', label: `The limit by the turnover method, ${last.fy}`, n: r.limit, text: at(r.limit), main: true },
+      { key: 'proposed', label: `Bank borrowing planned, ${last.fy}`, n: r.proposed, text: at(r.proposed) },
+      { key: 'today', label: 'The limit you have today', n: r.existingLimit, text: at(r.existingLimit) },
     ],
   };
 }

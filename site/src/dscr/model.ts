@@ -1297,7 +1297,7 @@ export function preview(state: State, opt: { profitPct?: number; light?: boolean
     };
     const first = am.months.find((m) => m.instalment), perYear = loan.frequency === 'quarterly' ? 4 : 12;
     p.loanLine = {
-      instalment: loan.style === 'emi' ? `EMI ${rs(am.level, 2)} a month` : loan.style === 'stepped' ? `${rs(am.level, 2)} a month in the first year, rising ${stepWords(step)} a year` : `First instalment ${rs(first?.paid ?? 0)}, then less as the balance falls`,
+      instalment: loan.style === 'emi' ? `EMI ${rs(am.level)} a month` : loan.style === 'stepped' ? `${rs(am.level)} a month in the first year, rising ${stepWords(step)} a year` : `First instalment ${rs(first?.paid ?? 0)}, then less as the balance falls`,
       totalInterest: rs(am.totalInterest),
     };
     const count = new Map<string, number>();

@@ -6,7 +6,10 @@
  * (`engine/eligibility.ts`), worked twice (`eligibility-check.ts`); the page words them and adds nothing. It opens empty.
  */
 import { useMemo, useState } from 'preact/hooks';
-import { lakhCrore, rs } from '../../../engine/util';
+import { rs } from '../../../engine/util';
+import { inScale, scaleOf } from '../money';
+import { castWithTotal } from '../../../engine/cast';
+import { IN_RUPEES, whole } from '../money';
 import { todayIso } from '../../../engine/review';
 import { ELIG_DATA, PENSION_KEEP, PENSION_LOAN, PENSION_TAX, RUNNING_END, TIERS, LRD_SHARE, RETIRE_SHARE, OLD_PENSION, LAST_PAY, atRate, fyLabel, questions, waysFor, wayRows, type CountedLine, type EligInput, type Eligibility, type Question, type Step, type Way, type WayFact, type WayId } from '../../../engine/eligibility';
 import { checkAtRate, checkedEligibility } from '../../../engine/eligibility-check';
@@ -311,7 +314,7 @@ export function EligibilityTool() {
       {/* In the DSCR's headline type (UX-19.4): what it is, muted, then the loan as the large word. */}
       <Headline level={3} answered q={<>{e.provisional && <span data-testid="elig-provisional" class="mr-2 rounded-full bg-warn-tint px-2 py-0.5 text-[0.8em] font-medium text-warn">Provisional</span>}The largest {loan}</>}>
         <b data-fig data-testid="elig-largest" class="tabular-nums" style={chars(rs(main.largest))}>{rs(main.largest)}</b></Headline>
-      <p data-testid="elig-largest-line" class="mt-3 text-ink-muted text-pretty">{lakhCrore(main.largest)} · {mainRow ? rowName(mainRow) : WAY_NAME[main.id]}, EMI {emiWords(main)} · {span(main.instalments)} at {input.ratePct}%{e.hold ? `, after ${span(e.hold)} to possession` : ''}</p>
+      <p data-testid="elig-largest-line" class="mt-3 text-ink-muted text-pretty">{inScale(main.largest, scaleOf(main.largest))} · {mainRow ? rowName(mainRow) : WAY_NAME[main.id]}, EMI {emiWords(main)} · {span(main.instalments)} at {input.ratePct}%{e.hold ? `, after ${span(e.hold)} to possession` : ''}</p>
       {e.provisional && <><p class="mt-3 text-sm text-ink-muted">It leaves out:</p>{chips}</>}
 
       <div class="mt-7"><AmountBars unit="Each limit on one scale; the lowest holds the loan." rows={limits} /></div>
@@ -376,7 +379,7 @@ export function EligibilityTool() {
               {at.limit === 'property' && <p class="mt-1 text-sm text-ink-muted">The property’s limit holds it.</p>}
               <dl class="mt-4 grid grid-cols-2 gap-x-4 text-sm">
                 <div><dt class="text-ink-muted">EMI</dt><dd data-testid="elig-rate-emi" class="font-medium tabular-nums text-ink">{at.at.ways[at.way] ? emiWords(at.at.ways[at.way]!) : rs(at.first)}</dd></div>
-                <div><dt class="text-ink-muted">Interest in all</dt><dd data-testid="elig-rate-interest" class="font-medium tabular-nums text-ink">{lakhCrore(at.interest)}{r !== r0 && <span class="block font-normal text-ink-muted">{sign(at.interestChange, (n) => lakhCrore(n, { about: false }))}</span>}</dd></div>
+                <div><dt class="text-ink-muted">Interest in all</dt><dd data-testid="elig-rate-interest" class="font-medium tabular-nums text-ink">{inScale(at.interest, scaleOf(main.largest))}{r !== r0 && <span class="block font-normal text-ink-muted">{sign(at.interestChange, (n) => inScale(n, scaleOf(n)))}</span>}</dd></div>
               </dl>
             </>}
         </div>
@@ -413,8 +416,14 @@ export function EligibilityTool() {
         <span class="inline-flex items-center gap-1.5"><span aria-hidden="true" class="size-2.5 rounded-full bg-ink" />Fee {rs(n.fee)}</span></p>
       <p class="mt-4 text-ink text-pretty">The seller takes {rs(n.discount)} off the price to pay the lender’s interest, so the loan is {rs(n.loan)}. {n.card ? `On a credit card, GST of ${n.gstPct}% falls on each month’s interest.` : 'Not on a card: no GST on the interest.'} With the fee, it costs {pct(n.ratePct!, 2)} a year.</p>
       {n.rows && <><h3 class={`mt-7 ${H3}`}>Each month</h3>
-        <table data-testid="elig-nce-rows" class="mt-2 w-full text-sm"><thead><tr class="text-left text-ink-muted"><th class="py-1 font-normal">Month</th><th class="py-1 text-right font-normal">Interest</th><th class="py-1 text-right font-normal">GST</th><th class="py-1 text-right font-normal">Paid</th></tr></thead>
-          <tbody>{n.rows.map((x) => <tr key={x.k} class="border-t border-line"><td class="py-1.5">{x.k}</td><td class="py-1.5 text-right tabular-nums">{rs(x.interest, 2)}</td><td class="py-1.5 text-right tabular-nums">{rs(x.gst, 2)}</td><td class="py-1.5 text-right tabular-nums">{rs(x.paid, 2)}</td></tr>)}</tbody></table></>}
+        {(() => {
+          // Whole rupees, the unit once in the head, and a ruled total (POL3): each column cast (engine/cast.ts), so the months add to it.
+          const rows = n.rows!, i = castWithTotal(rows.map((x) => x.interest)), g = castWithTotal(rows.map((x) => x.gst)), pd = castWithTotal(rows.map((x) => x.paid));
+          const td = 'py-1.5 text-right tabular-nums';
+          return <table data-testid="elig-nce-rows" class="mt-2 w-full text-sm"><caption class="pb-1 text-right text-xs text-ink-muted">{IN_RUPEES}</caption><thead><tr class="text-left text-ink-muted"><th class="py-1 font-normal">Month</th><th class="py-1 text-right font-normal">Interest</th><th class="py-1 text-right font-normal">GST</th><th class="py-1 text-right font-normal">Paid</th></tr></thead>
+            <tbody>{rows.map((x, k) => <tr key={x.k} class="border-t border-line"><td class="py-1.5">{x.k}</td><td class={td}>{whole(i.parts[k])}</td><td class={td}>{whole(g.parts[k])}</td><td class={td}>{whole(pd.parts[k])}</td></tr>)}</tbody>
+            <tfoot><tr data-testid="elig-nce-total" class="border-t-2 border-ink font-semibold text-ink"><th scope="row" class="py-1.5 text-left">In all</th><td class={td}>{whole(i.total)}</td><td class={td}>{whole(g.total)}</td><td class={td}>{whole(pd.total)}</td></tr></tfoot></table>;
+        })()}</>}
     </div>;
   }
 

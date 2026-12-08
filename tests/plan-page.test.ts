@@ -5,6 +5,7 @@
  * word them faithfully, and the files are read back by readers written by others (scripts/read-doc.mjs).
  */
 import { describe, it, expect } from 'vitest';
+import { figureIn, scaleOf } from '../site/src/money';
 import { architect, levelRuns, strip, type ArchitectEstimate, type LevelRuns } from '../engine/architect';
 import { NOTES, SPEND_SAVE } from '../engine/library';
 import { inr } from '../engine/util';
@@ -177,7 +178,8 @@ describe('UX8 on the page: the headline as precise as the estimate, one rule for
     expect([v.rangeBar?.low, v.rangeBar?.high]).toEqual([roundRupees(r.low), roundRupees(r.high)]);
     expect(v.rangeBar?.at).toBeCloseTo(100 * (v.n.total - r.low) / (r.high - r.low), 9);
     expect(v.rangeBar?.text).toBe(`At Standard: the cheapest choice in each item to the dearest; ${r.lines} of the ${r.of} items offer one.`);
-    expect(v.strip.map((x) => x.total)).toEqual(v.strip.map((x) => (x.n / 100000).toFixed(2)));
+    // The cards follow the headline's unit and places, zeros kept so they line up (POL3): "₹77.8 lakh" over 77.8, never 77.77.
+    expect(v.strip.map((x) => x.total)).toEqual(v.strip.map((x) => figureIn(x.n, scaleOf(v.n.total, 1))));
   });
 });
 

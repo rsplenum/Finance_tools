@@ -6,7 +6,9 @@
  */
 import type { Amortization } from '../../../engine/dscr';
 import type { Chart } from '../doc/doc';
-import { inr, rs } from '../../../engine/util';
+import { castWithTotal } from '../../../engine/cast';
+import { inr } from '../../../engine/util';
+import { rupees } from '../money';
 
 type Money<K extends string> = Record<K, string> & { n: Record<K, number> };
 /** A month and a year of the schedule: rounded rupees in words, and the engine's exact figures in `n`. */
@@ -23,6 +25,8 @@ export interface ScheduleMark { kind: 'first' | 'cross' | 'half' | 'last'; ym: s
 export interface ScheduleView {
   level: string; years: ScheduleYear[];
   loan: string; interest: string; n: { loan: number; interest: number };
+  /** The year table's ruled total (POL3): what is repaid and the interest over the loan, the years' printed figures adding to it. */
+  total: { principal: string; interest: string };
   /** Instalments in all. */
   count: number;
   marks: ScheduleMark[];
@@ -37,7 +41,6 @@ export const monthText = (ym: string) => `${MONTH_NAMES[Number(ym.slice(5, 7)) -
 export const monthShort = (ym: string) => `${MONTH_NAMES[Number(ym.slice(5, 7)) - 1].slice(0, 3)} ${ym.slice(0, 4)}`;
 /** A stepped instalment's yearly rise (engine/loan.ts), as a percentage. */
 export const stepWords = (step: number) => `${+(step * 100).toFixed(1)}%`;
-const rupees = (n: number) => rs(n, Math.abs(n - Math.round(n)) < 0.005 ? 0 : 2);
 
 /** Rounded rupees for the screen, with the exact figures beside them. */
 function money<K extends string>(from: Record<K, number>, keys: readonly K[]): Money<K> {
@@ -54,16 +57,19 @@ export function scheduleView(a: Amortization, repayment?: RepaymentWay, step = 0
   const first = paying[0], cross = paying.find((m) => m.principal > m.interest), half = paying.find((m) => m.closing <= loan / 2);
   const marks = [...mark('first', first), ...(cross && cross !== first ? mark('cross', cross) : []), ...mark('half', half), ...mark('last', paying[paying.length - 1])]
     .sort((x, y) => x.ym.localeCompare(y.ym));
+  // The years' repaid and interest cast (engine/cast.ts): each a whole rupee, adding to the ruled total under them.
+  const repaid = castWithTotal(a.years.map((y) => y.principal)), paidIn = castWithTotal(a.years.map((y) => y.interest));
   return {
     loan: inr(loan), interest: inr(a.totalInterest), n: { loan, interest: a.totalInterest },
+    total: { principal: inr(repaid.total), interest: inr(paidIn.total) },
     count: paying.reduce((k, m) => Math.max(k, m.instalment ?? 0), 0),
     marks, ...(lump ? { lump: true as const } : {}),
     level: repayment === 'emi'
-      ? `EMI ${rs(a.level, 2)} a month, interest included; banks round it up to the next rupee.`
-      : repayment === 'stepped' ? `${rs(a.level, 2)} a month in the first year, interest included, rising ${stepWords(step)} a year.`
+      ? `EMI ${rupees(a.level)} a month, interest included, to the nearest rupee; a bank may round it up a rupee.`
+      : repayment === 'stepped' ? `${rupees(a.level)} a month in the first year, interest included, rising ${stepWords(step)} a year.`
       : `Principal ${rupees(a.level)} a ${repayment === 'quarterly' ? 'quarter' : 'month'}, and interest on the balance every month.`,
-    years: a.years.map((y) => ({
-      fy: y.fy, ...money(y, ['interest', 'principal', 'closing'] as const),
+    years: a.years.map((y, k) => ({
+      fy: y.fy, ...money(y, ['interest', 'principal', 'closing'] as const), principal: inr(repaid.parts[k]), interest: inr(paidIn.parts[k]),
       months: a.months.filter((m) => m.fy === y.fy).map((m) => ({
         ym: m.month, month: monthShort(m.month), ...money(m, ['opening', 'interest', 'principal', 'paid', 'closing'] as const),
         ...(m.instalment ? { instalment: m.instalment } : {}), ...(inHoliday.has(m.month) ? { holiday: true as const } : {}),

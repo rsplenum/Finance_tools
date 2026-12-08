@@ -28,6 +28,7 @@ import { LEVER_REFUSED, groupRatio, leverFix, leverOf, leverText, leversSet, loa
 import { LENDER } from '../../../engine/lender';
 import { BORROWERS, LOSS_LINES, type SetOffYear } from '../../../engine/tax';
 import { inr } from '../../../engine/util';
+import { rupees as rupeeText } from '../money';
 import { testedAverage } from '../../../engine/dscr';
 import { soldBy } from '../../../engine/sold-by';
 import { fitted } from './choices';
@@ -1638,7 +1639,7 @@ export { AS_TYPED, LEVER_IDS, inSentence, type BoardMove, type CheckRow, type Le
 
 // ---- Check and confirm (OR8, the owner's O13) ----
 
-const rs = (n?: number) => (n === undefined || !Number.isFinite(n) ? '—' : `₹${inr(n)}`);
+const rs = rupeeText;
 const num = (n?: number, unit = '') => (n === undefined || !Number.isFinite(n) ? '—' : `${Number.isInteger(n) ? inr(n) : inr(n, 2)}${unit}`);
 const labelIn = <T,>(cs: { value: T; label: string }[], v?: T) => cs.find((c) => c.value === v)?.label ?? '—';
 /** A row of the years' words, a run of the same at its end said once ("60% in 2026-27, 70% from 2027-28"). */
@@ -1741,8 +1742,8 @@ export function reportScenariosOf(s: ReportState): ScenariosView | undefined {
   const low = levelFor('dscrLowest', 'fresh', lv), avg = levelFor('dscrAverage', 'fresh', lv);
   const base = caseRow('typed', 'As planned', x, lv, true);
   if (base.lowest === undefined) return undefined;
-  const instalmentText = (y: ReportInput, n: number) => (y.loan.style === 'emi' ? `EMI ₹${inr(n, 2)} a month`
-    : y.loan.style === 'stepped' ? `₹${inr(n, 2)} a month in the first year, then rising` : `First instalment ₹${inr(n, 2)}, then less as the balance falls`);
+  const instalmentText = (y: ReportInput, n: number) => (y.loan.style === 'emi' ? `EMI ${rupeeText(n)} a month`
+    : y.loan.style === 'stepped' ? `${rupeeText(n)} a month in the first year, then rising` : `First instalment ${rupeeText(n)}, then less as the balance falls`);
   const read = (id: string, name: string, y: ReportInput, changes: ScenarioChange[], bad: LeverBad[] = [], row?: ReturnType<typeof caseRow>): ScenarioView => {
     // A lever that cannot be read is marked, never worked around: nothing is worked until it reads.
     if (bad.length) return { id, name, changes, needs: [], bad };

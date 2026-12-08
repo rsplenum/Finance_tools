@@ -15,6 +15,7 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { ScheduleView } from './model';
 import { W } from './words';
+import { IN_RUPEES } from '../money';
 
 const MUTED = 'text-ink-muted';
 const HINT = 'mt-1 text-sm text-ink-muted';
@@ -93,14 +94,14 @@ export function Schedule({ sch }: { sch: ScheduleView }) {
       <div data-testid="life-reading" aria-live="polite" class="mt-5 rounded-card bg-ink/4 px-4 py-3 lg:mt-0">
         <p class="flex flex-col gap-0.5 text-sm text-ink-muted sm:flex-row sm:items-baseline sm:justify-between sm:gap-3">
           <span><span data-life="month" class="font-semibold text-ink">{m.month}</span>{m.instalment ? ` · ${W.life.instalment(m.instalment, sch.count)}` : ` · ${off}`}</span>
-          <span>{W.life.owed} <span data-life="owed" class="figure text-lg text-ink tabular-nums">{m.closing}</span></span>
+          <span>{W.life.owed} <span data-life="owed" class="figure text-lg text-ink tabular-nums">₹{m.closing}</span></span>
         </p>
         <p class="mt-1 flex flex-wrap items-baseline gap-x-4 text-sm text-ink-muted tabular-nums">
           {m.instalment ? <>
-            <span>{W.life.paid} <span data-life="paid" class="text-ink">{m.paid}</span></span>
-            <span class="inline-flex items-center gap-1.5"><span aria-hidden="true" class="inline-block size-2.5 rounded-sm bg-ink" /><span data-life="principal" class="text-ink">{m.principal}</span> {W.life.loanPart}</span>
-            <span class="inline-flex items-center gap-1.5"><span aria-hidden="true" class="inline-block size-2.5 rounded-sm bg-marigold" /><span data-life="interest-m" class="text-ink">{m.interest}</span> {W.life.interestPart}</span>
-          </> : <span>{m.n.paid > 0 ? W.life.interestPaid : (sch.lump ? W.life.interestOwed : W.life.interestAdded)} <span class="text-ink">{m.n.paid > 0 ? m.paid : m.interest}</span></span>}
+            <span>{W.life.paid} <span data-life="paid" class="text-ink">₹{m.paid}</span></span>
+            <span class="inline-flex items-center gap-1.5"><span aria-hidden="true" class="inline-block size-2.5 rounded-sm bg-ink" /><span data-life="principal" class="text-ink">₹{m.principal}</span> {W.life.loanPart}</span>
+            <span class="inline-flex items-center gap-1.5"><span aria-hidden="true" class="inline-block size-2.5 rounded-sm bg-marigold" /><span data-life="interest-m" class="text-ink">₹{m.interest}</span> {W.life.interestPart}</span>
+          </> : <span>{m.n.paid > 0 ? W.life.interestPaid : (sch.lump ? W.life.interestOwed : W.life.interestAdded)} <span class="text-ink">₹{m.n.paid > 0 ? m.paid : m.interest}</span></span>}
         </p>
       </div>
     </div>
@@ -171,6 +172,7 @@ export function Schedule({ sch }: { sch: ScheduleView }) {
     <p class={HINT}>{W.openMonths}</p>
     {/* FLOW1, point 3: the words once, in a header the years line up under; each row is only its figures. */}
     <div role="presentation" aria-hidden="true" class={`mt-3 grid ${YEAR_COLS} items-end gap-x-3 border-b border-line px-2 pb-1.5 text-xs font-medium ${MUTED}`}>
+      <span class="col-span-full text-right font-normal">{IN_RUPEES}</span>
       <span>{W.sched.year}</span>
       <span class="inline-flex items-center justify-end gap-1.5"><span class="inline-block size-2.5 rounded-sm bg-ink" />{W.sched.repaidShort}</span>
       <span class="inline-flex items-center justify-end gap-1.5"><span class="inline-block size-2.5 rounded-sm bg-marigold" />{W.sched.interestShort}</span>
@@ -211,5 +213,12 @@ export function Schedule({ sch }: { sch: ScheduleView }) {
         </div>
       </details>)}
     </div>
+    {/* POL3: a bold ruled total, the years' figures adding to it. */}
+    <p data-testid="schedule-total" class={`grid ${YEAR_COLS} items-baseline gap-x-3 border-t-2 border-ink px-2 py-3 text-sm font-semibold text-ink tabular-nums sm:text-base`}>
+      <span>{W.sched.total}</span>
+      <span class="text-right"><span class="sr-only">{W.sched.repaidShort} </span><span data-sch="principal-total">{sch.total.principal}</span></span>
+      <span class="text-right"><span class="sr-only">{W.sched.interestShort} </span><span data-sch="interest-total">{sch.total.interest}</span></span>
+      <span aria-hidden="true" />
+    </p>
   </div>;
 }

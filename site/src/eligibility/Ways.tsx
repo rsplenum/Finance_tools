@@ -8,11 +8,12 @@
  *    by another way on both.
  * Every figure is the engine's (`wayRows` in `engine/eligibility.ts`); the page only draws and words them (CLAUDE.md 12).
  */
-import { lakhCrore, rs } from '../../../engine/util';
+import { rs } from '../../../engine/util';
+import { inScale, scaleOf as unitOf } from '../money';
+const lakh = (n: number) => inScale(Math.abs(n), unitOf(Math.abs(n)));
 import type { Way, WayRow, WantedTiers } from '../../../engine/eligibility';
 import { AIM_WORDS, WAY_HOW, bulletShort, costLine, emiWords, mapLine, rowName, span, vsEmiWords, type PlanStep } from './words';
 export { costLine, emiWords, mapLine, rowName };
-const lakh = (n: number) => lakhCrore(Math.abs(n), { about: false });
 
 /** The scale every shape shares: months across, rupees a month up (the room's top, so a balloon's last month is cut). */
 export function scaleOf(rows: WayRow[]) {
@@ -132,6 +133,8 @@ export function WantedTiersCards({ amount, aims, months, h3 }: { amount: number;
 /** A with B's cost line: one list of every way, a tap makes it the answer. */
 export function WayList({ rows, onPick, note }: { rows: WayRow[]; onPick: (r: WayRow) => void; note?: (r: WayRow) => string | undefined }) {
   const { months, top } = scaleOf(rows);
+  // The answer's loan sets the unit and places every row's repaid follows (POL3).
+  const unit = unitOf(rows.find((r) => r.main)?.way.largest ?? Math.max(...rows.map((r) => r.way.largest)));
   return <>
     <ul data-testid="elig-ways" class="mt-3 grid gap-2">
       {rows.map((r) => <li key={r.key} data-way={r.id} data-key={r.key} data-main={r.main || undefined}>
@@ -143,7 +146,7 @@ export function WayList({ rows, onPick, note }: { rows: WayRow[]; onPick: (r: Wa
           <span class="mt-2 block"><Shape w={r.way} months={months} top={top} h="h-8" on={r.main} /></span>
           <span class="mt-1.5 flex flex-wrap justify-between gap-x-3 text-sm tabular-nums text-ink-muted">
             <span><span class="sr-only">, EMI </span>{emiWords(r.way)} · {span(r.way.instalments)}</span>
-            <span class="text-right"><span class="sr-only">, </span>repays {lakhCrore(r.repaid)}</span></span>
+            <span class="text-right"><span class="sr-only">, </span>repays {inScale(r.repaid, unit)}</span></span>
           <span data-testid="elig-way-cost" class={`mt-0.5 block text-sm text-pretty ${r.vs && r.vs.loan < 0 && r.vs.interest > 0 ? 'text-bad' : 'text-ink'}`}><span class="sr-only">, </span>{costLine(r)}</span>
           {(r.way.balloon || r.way.lump) ? <span class="block text-sm text-ink">{r.way.balloon ? `${rs(r.way.balloon)} with the last EMI` : `${rs(r.way.lump)} repaid at the end`}</span> : null}
           {r.way.retire && <span class="block text-sm text-ink">{rs(r.way.retire.prepaid)} repaid at retirement from the benefits</span>}
@@ -179,8 +182,8 @@ export function WayMap({ rows }: { rows: WayRow[] }) {
           <span class={`absolute whitespace-nowrap text-sm ${r.main ? 'font-semibold text-ink' : 'text-ink-muted'} ${near ? 'top-2 -translate-x-1/2' : `-translate-y-1/2 ${right ? 'left-2.5' : 'right-2.5'}`}`}>{rowName(r).replace(' by exit age', '')}</span>
         </span>;
       })}
-      <span aria-hidden="true" class="absolute -left-16 top-0 w-14 whitespace-nowrap text-right text-sm tabular-nums text-ink-muted">{lakhCrore(y1, { about: false }).replace(' lakh', ' L').replace(' crore', ' Cr')}</span>
-      <span aria-hidden="true" class="absolute -left-16 bottom-0 w-14 whitespace-nowrap text-right text-sm tabular-nums text-ink-muted">{lakhCrore(Math.max(0, y0), { about: false }).replace(' lakh', ' L').replace(' crore', ' Cr')}</span>
+      <span aria-hidden="true" class="absolute -left-16 top-0 w-14 whitespace-nowrap text-right text-sm tabular-nums text-ink-muted">{inScale(y1, unitOf(y1)).replace(' lakh', ' L').replace(' crore', ' Cr')}</span>
+      <span aria-hidden="true" class="absolute -left-16 bottom-0 w-14 whitespace-nowrap text-right text-sm tabular-nums text-ink-muted">{inScale(Math.max(0, y0), unitOf(y1)).replace(' lakh', ' L').replace(' crore', ' Cr')}</span>
     </div>
     <p aria-hidden="true" class="ml-16 mr-2 mt-1 flex justify-between text-sm text-ink-muted"><span class="whitespace-nowrap">Less interest</span><span class="whitespace-nowrap">More interest →</span></p>
     <figcaption class="mt-2 text-sm text-ink-muted">Up: a larger loan. Across: more interest. Joined: the ways worth weighing; a hollow dot is beaten on both.</figcaption>
