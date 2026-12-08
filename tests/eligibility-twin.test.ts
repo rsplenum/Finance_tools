@@ -9,7 +9,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { checkedEligibility } from '../engine/eligibility-check';
-import { fixedToNumber, qToNumber, rupees, sweepCases, twin, type TwinInput, type TwinResult } from './eligibility-twin';
+import { fixedToNumber, qToNumber, mixCases, rupees, sweepCases, twin, type TwinInput, type TwinResult } from './eligibility-twin';
 
 type Engine = ReturnType<typeof checkedEligibility>;
 const engine = (c: TwinInput): Engine => checkedEligibility(c as unknown as Parameters<typeof checkedEligibility>[0]);
@@ -345,6 +345,17 @@ describe('ELIG2 twin: the 120-case sweep, every loan, profile and way', () => {
   it('the engine matches the twin on every case', () => {
     const bad: string[] = [];
     cases.forEach((c, k) => { const d = differences(c); if (d.length) bad.push(`case ${k} (${c.loan}): ${d.join(' | ')}`); });
+    expect(bad).toEqual([]);
+  });
+});
+
+// ELIG14: a rent's tax is its share of the whole income taxed today; with interest paid beside interest earned, variable pay
+// or a bonus on their own lines, or interest added back to a profit, the check once read that whole income apart from
+// the engine and withheld good cases (₹55 to over ₹5,000 a month apart).
+describe('ELIG14 twin: a rent beside other incomes taxed today, 40 mixes', () => {
+  it('the engine, its check and the twin agree on every mix', () => {
+    const bad: string[] = [];
+    mixCases().forEach((c, k) => { const d = differences(c); if (d.length) bad.push(`mix ${k}: ${d.join(' | ')}`); });
     expect(bad).toEqual([]);
   });
 });

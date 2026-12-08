@@ -80,12 +80,16 @@ interface Again { hold: number; incomes: { from: number; to: number; year: numbe
  * today, read again from the inputs by the year, times the rent's part (its annual value less 30%) over that income. */
 function rentTaxAgain(all: EligInput['applicants'][number]['incomes'], l: EligInput['applicants'][number]['incomes'][number]): number {
   const keep = 1 - RENT_TAX.houseDeductionPct / 100, yearOf = (x: typeof l) => (incomeRule(x.kind).period === 'month' ? (x.amount as number) * 12 : (x.amount as number));
-  const paid = ['salary', 'pension', 'director'], none = ['exempt', 'farm'];
+  // ELIG14: pay is the salary, a pension, a director's salary and variable pay or a bonus typed on their own (the standard
+  // deduction comes off pay alone); interest counts net of the interest paid on money borrowed (as the return shows it);
+  // interest added back is in the profit already, never income again.
+  const paid = ['salary', 'pension', 'director', 'variable', 'bonus'], none = ['exempt', 'farm', 'addback'];
   let salaries = 0, others = 0;
   for (const x of all) {
     if (!ok(x.amount) || x.amount <= 0) continue;
     const r = incomeRule(x.kind);
     if (paid.includes(x.kind)) salaries += yearOf(x) + (x.kind === 'salary' ? (x.hasVariable && ok(x.variable) && x.variable > 0 ? x.variable * 12 : 0) + (x.hasBonus && ok(x.bonus?.amount) && (x.bonus!.amount as number) > 0 ? (x.bonus!.amount as number) : 0) : 0);
+    else if (x.kind === 'interest') others += netAgain(x) ?? 0;
     else if (PROFIT.kinds.includes(x.kind)) others += x.amount;
     // EL-28 point 4: a blank tax is nil.
     else if (r.counts === 'rent') { const tx = ok(x.taxes) && x.taxes >= 0 ? x.taxes : 0; others += yearOf(x) - tx > 0 ? (yearOf(x) - tx) * keep : 0; }
