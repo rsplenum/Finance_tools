@@ -1433,12 +1433,16 @@ body:has([data-answered]) [data-tool-intro] { display: none; }
 .case-count { margin-top: 1.25rem; max-width: 36rem; }
 .case-bar { display: flex; gap: 3px; height: 0.625rem; }
 .case-bar span { min-width: 0.625rem; border-radius: 999px; }
-.case-bar [data-whose='yours'], .case-tag[data-whose='yours'] { --c: var(--ink); }
-.case-bar [data-whose='assumed'], .case-tag[data-whose='assumed'] { --c: var(--marigold); }
-.case-bar [data-whose='needed'], .case-tag[data-whose='needed'] { --c: var(--warn); }
+.case-bar [data-whose='yours'] { --c: var(--ink); }
+.case-bar [data-whose='assumed'] { --c: var(--marigold); }
+.case-bar [data-whose='needed'] { --c: var(--warn); }
 .case-bar span { background: var(--c); }
 .case-key { display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; margin-top: 0.625rem; font-size: 0.875rem; color: var(--ink-muted); }
 .case-key b { color: var(--ink); font-size: 1rem; }
+.case-key [data-whose='yours'] { --c: var(--ink); }
+.case-key [data-whose='assumed'] { --c: var(--marigold); }
+.case-key [data-whose='needed'] { --c: var(--warn); }
+.case-key [data-whose]::before { content: ''; display: inline-block; width: 0.625rem; height: 0.625rem; margin-right: 0.375rem; border-radius: 999px; background: var(--c); }
 .case-print { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; margin-top: 1rem; margin-left: -0.75rem; padding: 0 0.75rem; border-radius: 999px; font-size: 0.9375rem; color: var(--ink); }
 .case-print:hover { background: color-mix(in oklch, var(--ink) 6%, transparent); }
 @media (width >= 40rem) { .case-print { position: absolute; top: 0; right: 0; margin: 0; } }
@@ -1452,10 +1456,8 @@ body:has([data-answered]) [data-tool-intro] { display: none; }
 .case-what { width: 34%; color: var(--ink-muted); font-size: 0.9375rem; }
 .case-value { color: var(--ink); font-size: 1rem; font-weight: 500 !important; }
 .case-basis { width: 30%; font-size: 0.875rem; }
-.case-reason { display: block; margin-top: 0.25rem; color: var(--ink-muted); line-height: 1.4; text-wrap: pretty; }
-.case-tag { display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.0625rem 0.5rem; border-radius: 999px; font-size: 0.75rem; font-weight: 600;
-  color: var(--ink); background: color-mix(in oklch, var(--c) 16%, var(--canvas)); box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--c) 45%, transparent); }
-.case-tag[data-whose='needed'] { color: var(--warn); background: var(--warn-tint); }
+/* An assumption's reason, marked in the bar's colour for assumed: the one sign of whose it is (UX-34.2). */
+.case-reason { display: block; padding-left: 0.625rem; border-left: 3px solid var(--marigold); color: var(--ink-muted); line-height: 1.4; text-wrap: pretty; }
 /* The value is the row's one button (EL-7 point 2): a dotted underline says it changes, the link's colour on hover; its tap area is the
    whole row. A fact still needed shows one chip, Add. */
 .case-table > tbody > tr:not(.case-sub) { position: relative; }
@@ -1509,7 +1511,8 @@ tr[data-whose='needed'] .case-value { color: var(--ink-muted); }
   .case { color: #000; }
   .case-sec, .case-card, .case-table tr { break-inside: avoid; }
   .case-h { break-after: avoid; }
-  .case-tag { box-shadow: inset 0 0 0 1px currentColor; background: none; }
+  .case-reason { border-left-color: #000; }
+  .case-key [data-whose]::before { box-shadow: inset 0 0 0 1px #000; }
   .case-val { color: #000; text-decoration: none; }
   .case-add { display: none; }
   .case-years { display: table !important; }
@@ -1534,4 +1537,4 @@ tr[data-whose='needed'] .case-value { color: var(--ink-muted); }
 .pro-edit { margin-top: 0.5rem; padding: 1rem; border-radius: var(--radius-card); background: var(--canvas); border: 1px solid var(--line); }
 .pro-box[data-still] { border-style: dashed; background: transparent; }
 .pro-box[data-still]:hover { border-color: var(--edge); }
-.pro-box[data-still] .pro-value { grid-column: 1 / -1; }
+.pro-value { grid-column: 1 / -1; }

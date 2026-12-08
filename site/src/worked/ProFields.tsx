@@ -82,7 +82,9 @@ function Field({ f, pre, open, onOpen, onClose }: { f: ProField; pre: string; op
   const tap = () => { if (f.edit) (open ? onClose : onOpen)(); else f.go?.(); };
   const inside = <>
     <span class="pro-what">{f.what}</span>
-    <span class="pro-tag" data-mine={f.mine || undefined}>{f.mine ? <><Tick />{W.mine}</> : W.assumed}</span>
+    {/* Only the exception says whose it is (UX-34.2): a box typed over, Yours; an assumed one is the rule here, said once
+        in the head's line above the boxes, its reason under it. */}
+    {f.mine ? <span class="pro-tag" data-mine><Tick />{W.mine}</span> : <span class="sr-only">{W.assumed}</span>}
     <span class="pro-value">{f.shown}</span>
   </>;
   return <li data-testid={`${pre}-${f.id}`} data-mine={f.mine || undefined} class="pro-field">

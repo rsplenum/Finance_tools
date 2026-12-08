@@ -417,7 +417,7 @@ export function measure(t: Table) {
   const size = t.size === 'small' ? 7.8 : 8.5, lh = size * 1.42, pad = 5;
   const body = t.rows.filter((r) => r.kind !== 'head');
   // The first column as wide as its longest name, within limits (a longer one wraps); a head row runs across the table.
-  const keyW = Math.min(190, Math.max(52, textWidth(t.columns[0].label, 'B', size), ...body.map((r) => textWidth(r.cells[0]?.text ?? '', bold(r), size)))) + pad;
+  const keyW = t.key ? Math.floor(WIDTH * t.key) : Math.min(190, Math.max(52, textWidth(t.columns[0].label, 'B', size), ...body.map((r) => textWidth(r.cells[0]?.text ?? '', bold(r), size)))) + pad;
   const colW = t.columns.slice(1).map((c, j) => (c.wrap ? 0 : Math.max(40, textWidth(c.label, 'B', size), c.sub ? textWidth(c.sub, 'R', size - 1) : 0,
     ...body.map((r) => textWidth(r.cells[j + 1]?.text ?? '', bold(r), size))) + 2 * pad));
   // Columns of words share what the others leave, so the table fits the width.

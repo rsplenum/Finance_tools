@@ -19,7 +19,9 @@ export interface Column { label: string; sub?: string; wrap?: number }
 /** The first column names each row, and is repeated when the other columns are split across pages. */
 /** `unit`: what its figures are in ("Amount in rupees"), said above the table at the right. */
 /** `freeze`: in the Excel copy, the headings and this many columns of names stay in view as the sheet scrolls. */
-export interface Table { columns: Column[]; rows: Row[]; size?: 'small'; unit?: string; freeze?: number }
+export interface Table { columns: Column[]; rows: Row[]; size?: 'small'; unit?: string; freeze?: number;
+  /** The first column's share of the width (0 to 1): the same in each table of a part, so their columns line up. */
+  key?: number }
 
 /** A figure in a shaded strip: its name, the figure, the level the lender looks for (in bold) and a note under it. */
 export interface KeyFigure { label: string; value: string; level?: string; note?: string }

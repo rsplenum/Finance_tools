@@ -561,15 +561,19 @@ function takenBlocks(s: State, p: Preview, def: Definition, schedule?: number): 
  * loans running a row a loan, as typed. No figure is worked out here: each is typed or the engine's stated assumption.
  */
 export function casePart(v: CaseView): Part {
-  const Y = N.yourCase, basis = (r: CaseRow) => r.whose === 'assumed' && r.reason ? `${Y.whose.assumed}: ${r.reason}` : Y.whose[r.whose];
+  // Whose a fact is, said once (UX-34.2, Rahul on this part: a word on every row is the Change on every row again): the
+  // column's head says Assumed, an assumed row its reason alone; a fact given leaves it blank; one still needed says so
+  // where its value would be.
+  const Y = N.yourCase, basis = (r: CaseRow) => r.whose === 'assumed' ? r.reason ?? '' : '';
+  const value = (r: CaseRow) => r.whose === 'needed' ? Y.paper.needed : r.value;
   const blocks: Block[] = [
     { kind: 'title', text: Y.paper.title, small: true },
     { kind: 'text', text: `${Y.paper.lead} ${v.count.all} in all: ${v.count.yours} ${Y.whoseLong.yours}, ${v.count.assumed} ${Y.whoseLong.assumed}, ${v.count.needed} ${Y.whoseLong.needed}.` },
   ];
   for (const sec of v.sections) {
-    blocks.push({ kind: 'heading', text: sec.title }, { kind: 'table', table: { size: 'small',
-      columns: [{ label: Y.paper.what, wrap: 28 }, { label: Y.paper.value, wrap: 28 }, { label: Y.paper.whose, wrap: 44 }],
-      rows: sec.rows.map((r) => ({ cells: [{ text: r.label }, { text: r.value }, { text: basis(r) }] })) } });
+    blocks.push({ kind: 'heading', text: sec.title }, { kind: 'table', table: { size: 'small', key: 0.28,
+      columns: [{ label: Y.paper.what, wrap: 28 }, { label: Y.paper.value, wrap: 28 }, { label: sec.rows.some((r) => r.whose === 'assumed') ? Y.paper.whose : '', wrap: 44 }],
+      rows: sec.rows.map((r) => ({ cells: [{ text: r.label }, { text: value(r) }, { text: basis(r) }] })) } });
     for (const r of sec.rows) if (r.grid) blocks.push({ kind: 'table', table: { size: 'small',
       columns: [{ label: r.grid.by === 'year' ? Y.yearHead : r.grid.head }, ...r.grid.cols.map((label) => ({ label }))],
       rows: r.grid.rows.map((x) => ({ cells: [{ text: x.label }, ...x.cells.map((text) => ({ text }))] })) } });

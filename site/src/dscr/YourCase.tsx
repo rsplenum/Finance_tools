@@ -1,23 +1,16 @@
 /**
  * Your case (FLOW2; Rahul, ledger UX-33, D-UX-426), the stop before the answer: every fact the answer rests on, in ruled
- * tables a head each, in the rail's order. Each row says whose it is, Yours, Assumed (with its reason in one short
- * sentence) or Needed, and opens the one sheet to change it there (smooth-flow 7). A count heads it, and a bar of the
+ * tables a head each, in the rail's order. Each row shows whose it is without a word on every row: an assumption its
+ * reason, marked in the bar's colour for assumed; a fact still needed its one Add (UX-34), and opens the one sheet to change it there (smooth-flow 7). A count heads it, and a bar of the
  * three to scale says the same at a glance. The audited years are a column a year from 640 px and a card a year below
  * it; the loans running a row a loan. It prints on A4 whole: the rail, the bar and the buttons stay off the paper.
  * Nothing is worked out here (rule 12): the rows are `caseOf`'s, the page's words for what was typed or assumed.
  */
 import { Fragment } from 'preact';
-import type { CaseGrid, CaseRow, CaseView, Whose } from './case-view';
+import type { CaseGrid, CaseRow, CaseView } from './case-view';
 import { N } from './words';
 
 const Y = N.yourCase;
-
-function Tag({ whose }: { whose: Whose }) {
-  return <span class="case-tag" data-whose={whose}>
-    {whose === 'yours' && <svg aria-hidden="true" viewBox="0 0 16 16" class="size-3.5"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>}
-    {Y.whose[whose]}
-  </span>;
-}
 
 /** A row of several figures: a column a year (a card a year below 640 px), or a row a loan. */
 function Grid({ g }: { g: CaseGrid }) {
@@ -89,7 +82,9 @@ export function YourCase({ view, onEdit, open }: {
                 class={r.whose === 'needed' ? 'case-add' : 'case-val'} onClick={() => onEdit(r)}>
                 {r.whose === 'needed' ? Y.add : r.value}<span class="sr-only">{r.whose === 'needed' ? `: ${r.label}` : `. ${Y.change}: ${r.label}`}</span></button>
             </td>
-            <td class="case-basis"><Tag whose={r.whose} />{r.reason && <span class="case-reason">{r.reason}</span>}</td>
+            {/* Whose it is, never a word on every row (UX-34.2): an assumption shows its reason on the bar's colour for
+                assumed, a fact given nothing more, one still needed its Add. */}
+            <td class="case-basis">{r.whose === 'assumed' && <span class="case-reason"><span class="sr-only">{Y.whose.assumed}: </span>{r.reason ?? ''}</span>}</td>
           </tr>
           {r.grid && <tr key={`${r.key}-grid`} class="case-sub"><td colSpan={3}><p class="case-sub-h">{r.grid.head}</p><Grid g={r.grid} /></td></tr>}
         </Fragment>)}</tbody>
