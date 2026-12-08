@@ -500,12 +500,21 @@ html:has(body[data-look='new']):has([data-steps]) { scroll-padding-top: calc(var
 .sheet-ghost span:nth-child(3n) { width: 72%; }
 .sheet-ghost span:nth-child(4n + 1) { width: 88%; }
 
+/* One measure for the page, its top bar and its foot (MEASURE1, EL-26, D-UX-430): every tool page is 77rem, the home's
+   and the eligibility's, so the logo and the tools stand still from one tool to the next and the room left on a wider
+   screen is two equal margins, never a part stretched to fill it. A page with the rail of heads down its left holds a
+   third column, so its measure is the three columns' own: 11rem, 38rem and 22rem with two 3rem gutters (worked/Desk.tsx). */
+:root:has([data-measure]) { --page-w: 77rem; }
+:root:has([data-measure='railed']) { --page-w: 84rem; }
+
 /* The builder (BUILD1, D-UX-340; NEW2): the questions hold the stage, a step at a time; beside them from 1024 px the
    companion (what the report reads, its picture, its outline, its pages small), never the paper itself (WORKED-PAGE §7). */
 .builder-paper { display: none; }
 @media (width >= 64rem) {
-  /* On the desk (POL5, worked/Desk.tsx): the companion takes five twelfths with 4rem gaps, as every tool's side does. */
-  .builder { display: grid; grid-template-columns: minmax(0, 1fr) calc((100% - 44rem) * 5 / 12 + 16rem); column-gap: 4rem; align-items: start; }
+  /* MEASURE1: a step's 40rem and the companion 24rem, each giving way together below the full measure, never wider on a narrower screen. */
+  .builder { display: grid; grid-template-columns: minmax(0, 40rem) minmax(20rem, 24rem); justify-content: space-between; column-gap: 3rem; align-items: start; }
+}
+@media (width >= 64rem) {
   /* Pinned only while it holds one screen (data-pinned, useFitsScreen in fields.tsx; UX-32 B1): taller, it flows with the page. */
   .builder-paper { display: block; transition: top 0.25s ease-out; border-radius: var(--radius-card); background: var(--surface); padding: 1.25rem; }
   .builder-paper[data-pinned] { position: sticky; top: calc(var(--pin) + 0.25rem); }
@@ -1279,13 +1288,13 @@ body:has([data-answered]) [data-tool-intro] { display: none; }
 .ans-fold[open] > summary { color: var(--ink); text-decoration: none; font-weight: 600; }
 
 /* ---- The calmer answer (Demo B, UX-19.5, Rahul, 06-12-2026: "less text hidden under text, pictures only where they cut effort") ----
- * The case in one sentence whose figures change where they stand, on a band across the page; under the verdict one
+ * The case in one sentence whose figures change where they stand, on a sheet as wide as its column (MEASURE1: no band across the page); under the verdict one
  * year weighed (cash against what the loan takes, the lender's mark across both) beside every year as a cell. The band
  * is the page's light surface in light mode (UX-6.2: no navy in light) and the ink desk in dark. Marigold: yours to change. */
-.ans-case { --gap-x: max(5vw, 16px); position: relative; padding: 1.4rem 0 1.6rem; background: var(--surface); color: var(--ink);
-  box-shadow: 0 0 0 100vmax var(--surface); clip-path: inset(0 -100vmax); }
+.ans-case { --gap-x: max(5vw, 16px); position: relative; padding: 1.4rem 1.25rem 1.6rem; border-radius: var(--radius-card); background: var(--surface); color: var(--ink); }
+@media (min-width: 40rem) { .ans-case { padding: 1.6rem 1.75rem 1.75rem; } }
 .dark body[data-look='new'] .ans-case { --surface: var(--desk); --ink: var(--on-desk); --ink-muted: var(--on-desk-muted); --canvas: var(--desk); --line: oklch(0.4 0.05 270);
-  --focus: var(--marigold); background: var(--desk); box-shadow: 0 0 0 100vmax var(--desk); }
+  --focus: var(--marigold); background: var(--desk); }
 .ans-case-k { margin: 0 0 0.5rem; color: var(--ink-muted); font-size: 0.9375rem; }
 .ans-case-s { margin: 0; max-width: 46ch; font-size: clamp(1.25rem, 0.95rem + 1.2vw, 1.6875rem); line-height: 1.6; text-wrap: pretty; color: var(--ink); }
 .ans-fig-in { white-space: nowrap; }

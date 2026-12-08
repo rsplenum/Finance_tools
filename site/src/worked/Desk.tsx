@@ -1,12 +1,14 @@
 /**
  * The desk (POL5, UX-32 §2; FLOW2, UX-33, D-UX-426; Rahul, 08-12-2026: "the rail down the left; three fixed
- * proportions"). From 1024 px every tool sits on one desk, its left edge on the logo's (the page's `TOOL_PAGE` box). With
- * a rail, the desk is three fixed columns in twelfths: the rail down the left in two, the questions in six, and beside
- * them the case taking shape in four, pinned under the top bar while it holds one screen (`useFitsScreen`), flowing with
- * the page once it would not. A stop with no side (Your case, the answer) spans the ten beside the rail on one measure,
- * `MEASURE`, its tables no wider than its words. Without a rail (a tool FLOW3 has not reached) the questions keep seven
- * and the side five. The proportions are fixed, never dragged (Rahul asked "adjustable, is it advisable?": proportional
- * yes, draggable no).
+ * proportions"). From 1024 px every tool sits on one desk, its left edge on the logo's, on the page's one measure (77rem,
+ * MEASURE1, D-UX-430). Each column is as wide as what it holds, never a share of the screen: with a rail, on its own
+ * 84rem page (`data-measure="railed"`), the rail of heads (11rem), the step (38rem) and beside it the case taking shape
+ * (22rem), one 3rem gutter between, pinned under the
+ * top bar while it holds one screen (`useFitsScreen`), flowing with the page once it would not. A stop with no side (Your
+ * case, the answer) spans the step's and the case's columns on one measure, `MEASURE`, its tables no wider than its
+ * words. Without a rail (a tool FLOW3 has not reached) the step keeps 40rem and the side 24rem, as on the eligibility.
+ * Below the full measure every column gives way together and grows back to its width, never past it. Fixed, never dragged (Rahul asked
+ * "adjustable, is it advisable?": proportional yes, draggable no).
  *
  * Below 1024 px there is one column and the side is not drawn: the rail runs across the top as before (its wrapper is
  * `display: contents` there, so it sticks to the page and not to its own box), and the phone keeps its answer bar
@@ -33,12 +35,15 @@ export const MEASURE = 'max-w-[56rem]';
 export function Desk(p: { head?: ComponentChildren; side?: ComponentChildren; rail?: ComponentChildren; label: string; children: ComponentChildren; testid?: string }) {
   const on = p.side !== undefined && p.side !== null && p.side !== false, railed = p.rail !== undefined && p.rail !== null && p.rail !== false;
   const [ref, fits] = useFitsScreen<HTMLElement>(on);
-  // Twelfths: with a rail, 2 | 6 | 4, or 2 | 10 with no side; without one, 7 | 5, or 12.
-  const col = railed ? { head: 'lg:col-span-6 lg:col-start-3', main: on ? 'lg:col-span-6 lg:col-start-3' : 'lg:col-span-10 lg:col-start-3', side: 'lg:col-span-4 lg:col-start-9' }
-    : { head: 'lg:col-span-7', main: on ? 'lg:col-span-7' : 'lg:col-span-12', side: 'lg:col-span-5 lg:col-start-8' };
-  return <div data-tool-desk data-railed={railed ? '' : undefined} class={`lg:grid lg:grid-cols-12 ${railed ? 'lg:gap-x-10 xl:gap-x-12' : 'lg:gap-x-16'}`}>
+  // Columns by what they hold: rail | step | case, or step | case without a rail; a stop with no side spans step and case.
+  const col = railed ? { head: 'lg:col-start-2', main: on ? 'lg:col-start-2' : 'lg:col-span-2 lg:col-start-2', side: 'lg:col-start-3' }
+    : { head: 'lg:col-start-1', main: on ? 'lg:col-start-1' : 'lg:col-span-2 lg:col-start-1', side: 'lg:col-start-2' };
+  // Each column grows to its own width and no further, so no part is ever narrower on a wider screen.
+  const grid = railed ? 'lg:grid-cols-[9.5rem_minmax(0,38rem)_19rem] lg:justify-between lg:gap-x-8 min-[84rem]:grid-cols-[11rem_38rem_22rem] min-[84rem]:gap-x-12'
+    : 'lg:grid-cols-[minmax(0,40rem)_minmax(20rem,24rem)] lg:justify-between lg:gap-x-12';
+  return <div data-tool-desk data-railed={railed ? '' : undefined} class={`lg:grid ${grid}`}>
     <div class={`min-w-0 lg:row-start-1 ${col.head}`}>{p.head}</div>
-    {railed && <div data-rail-col class="max-lg:contents lg:col-span-2 lg:col-start-1 lg:row-span-2 lg:row-start-1">{p.rail}</div>}
+    {railed && <div data-rail-col class="max-lg:contents lg:col-start-1 lg:row-span-2 lg:row-start-1">{p.rail}</div>}
     <div class={`min-w-0 lg:row-start-2 ${col.main}`}>{p.children}</div>
     {on && <aside ref={ref} data-tool-side data-testid={p.testid ?? 'desk-side'} aria-label={p.label} data-under-bar data-pinned={fits ? '' : undefined}
       class={`desk-side min-w-0 max-lg:hidden lg:row-span-2 lg:row-start-1 lg:self-start [--under-gap:1.5rem] ${col.side} ${fits ? 'lg:sticky' : ''}`}>{p.side}</aside>}
