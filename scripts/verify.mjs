@@ -19,7 +19,7 @@
  */
 import { spawnSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { availableParallelism, tmpdir } from 'node:os';
+import { tmpdir } from 'node:os';
 import { isAbsolute, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { changedFiles, readBySite } from './site-pages.mjs';
@@ -29,8 +29,9 @@ const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const GENERATED = ['docs/RULES.md', 'docs/LIBRARY.md', 'docs/REPORT-LIBRARY.md'];
 const EVERY = () => true;
 const SIM = 'tests/dscr.sim.test.ts';
-// CHK2: the site check in parts at once, a browser each, one core left for the rest; CI runs its parts as jobs (CHK3).
-const SHARDS = Math.max(1, Math.min(3, availableParallelism() - 1));
+// CHK2: the site check in parts at once, a browser each; CI runs its parts as jobs (CHK3). CHECKS2: one browser now runs
+// a page's checks in tabs at once (SITE_CHECK_TABS), which shares the slowest page's work too, so here one part does.
+const SHARDS = 1;
 
 /** The checks in their tiers, cheapest first. A slow check keeps its last pass in `memo` (the build and the site check
  * share one) and names the files it reads; `needs` names checks that must pass in this run before it runs. */
