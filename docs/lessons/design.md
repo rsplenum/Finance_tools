@@ -59,6 +59,7 @@ Six first principles, from the review of Rahul's videos of the four tools (D-UX-
 
 - Mobile from the start: no sideways scroll at 320 px, 16 px in fields (a smaller field makes a phone zoom), tables become cards.
 - Targets 24 px at least, 44 px for fields and main buttons on a phone. Focus is always seen, at 3:1, and not under a sticky band. Tab follows the eye.
+- A sticky panel holds at most one screen: `useFitsScreen` in `fields.tsx` pins it only while it fits, else it flows and the answer bar carries its line; the design check flags any sticky panel that scrolls inside (UX-32 B1). A band that grows (the report's bar with a missed verdict) sets the page's scroll padding from its measured height, never a fixed guess (B3).
 - Nothing moves under reduced motion, and the page reads whole without it. Nothing flashes more than three times a second.
 - A control's spoken name begins with its visible text (WCAG 2.5.3): "Basic 8.40 L" was named "Basic: Rs. 8,40,271".
 - A link that covers a whole card shows focus on the whole card.

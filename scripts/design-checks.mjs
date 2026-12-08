@@ -200,6 +200,12 @@ export async function measure(page, { phone, keys = true } = {}) {
   for (const x of m.small) lines.push(`target below 24 px: ${x}`);
   for (const x of m.short) lines.push(`below 44 px on a phone: ${x}`);
   for (const x of m.folded) lines.push(`step name not on one clear line: ${x}`);
+  // A sticky panel holds at most one screen (UX-32 B1, lesson 5): one that scrolls inside hides what is below its fold.
+  const held = await page.evaluate(() => [...document.querySelectorAll('main *')].filter((el) => {
+    const s = getComputedStyle(el);
+    return s.position === 'sticky' && /auto|scroll/.test(s.overflowY) && el.scrollHeight > el.clientHeight + 2 && el.checkVisibility();
+  }).map((el) => `${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ''}${el.dataset.testid ? `[${el.dataset.testid}]` : ''} ${el.scrollHeight} px in ${el.clientHeight}`));
+  for (const x of held) lines.push(`sticky panel scrolls inside: ${x}`);
   if (keys) {
     const k = await keyboard(page);
     for (const x of k.unseen) lines.push(`focus not seen: ${x}`);
