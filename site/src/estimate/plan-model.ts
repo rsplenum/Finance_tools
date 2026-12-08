@@ -359,7 +359,7 @@ function compareOf(e: ArchitectEstimate, runs: LevelRuns, sections: SectionView[
 function changeText(c: Change & { what: string }): ChangeView {
   const names = [...new Set(c.swaps.flatMap((x) => (x.to ? [x.to] : [])))];
   const by = Math.round(c.by) === 0 ? 'no change in the total' : `₹${rupees(Math.abs(c.by))} ${c.by > 0 ? 'more' : 'less'}`;
-  const others = c.others === undefined ? '' : `the other rooms ${+(Math.abs(c.others) * 100).toFixed(1)}% ${c.others < 0 ? 'smaller' : 'larger'} · `;
+  const others = c.others === undefined ? '' : `the other rooms ${+(Math.abs(c.others) * 100).toFixed(1)}% ${c.others < 0 ? 'smaller' : 'larger'}, `;
   const still = !c.unpriced?.length ? '' : c.unpriced.length === 1 ? `; the ${c.unpriced[0].toLowerCase()} is still to be priced` : `; ${c.unpriced.length} lines are still to be priced`;
   return { text: `${c.what}: ${others}${by}${still}`, n: c.by, items: names.length ? `${names.slice(0, 3).join(' · ')}${names.length > 3 ? ` · and ${names.length - 3} more` : ''}` : '' };
 }

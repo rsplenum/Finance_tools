@@ -551,7 +551,7 @@ await hold(900);
 await glow('work');
 // 7. The answer slides in as the next screen, the camera pulled back on the whole top of the page, then comes in on
 // the verdict. It is set under the held picture, so the page never shows where the question's camera pointed.
-const carry = p.getByText('can carry', { exact: false }).first();
+const carry = p.getByText('can support', { exact: false }).first();
 const card = carry.locator('xpath=ancestor::*[.//*[contains(., "you asked for")]][1]');
 // The page's top shows above the verdict as it opens (the film merged in #276, 34.5 s): the camera rests with the top at
 // the frame's top, standing back from 0.72 as far as 0.6 until the frame's foot also falls in a gap.
@@ -571,7 +571,7 @@ await hold(900);
 await glow('still');
 await must(MUST.typed, 'Case S as typed');
 await readOut();
-await say(`It can carry <b>${F.carries}</b>. Not enough.`);
+await say(`It can support <b>${F.carries}</b>. Not enough.`);
 await readOut();
 const lowest = p.locator('main').getByText('Lowest year', { exact: true }).first();
 await fly(lowest, 1, 1300, { fx: 0, dy: 20 });
@@ -593,7 +593,7 @@ await fly(card, 1, 1600, { fy: 0.5, dy: 30, dip: 0.28 });
 await hold(1700);
 await glow('still');
 await must(MUST.fixed, `Case S over ${F.longer}`);
-await say(`Now it can carry <b>${F.longerCarries}</b>. Enough.`);
+await say(`Now it can support <b>${F.longerCarries}</b>. Enough.`);
 await hold(1200);
 const poster = last;
 await readOut();

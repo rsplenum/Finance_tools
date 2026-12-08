@@ -38,7 +38,7 @@ export const TOOLS: Tool[] = [
     what: 'A business’s next three years in figures, from last year’s books and one growth rate, for a cash-credit renewal.',
     gives: 'Three years ahead from one year’s books and one growth rate, the ratios against their benchmarks: a quick renewal, as PDF, Excel or Word.' },
   { name: 'Loan eligibility', short: 'Loan eligibility', status: 'Ready', href: '/eligibility/',
-    what: 'The largest loan your income carries, from every kind of income.',
+    what: 'The largest loan your income supports, from every kind of income.',
     gives: 'Every income counted as a lender counts it, for up to four applicants, and the largest loan four ways, tiers as each retires among them, as PDF, Excel or Word.' },
   { name: 'Repayment schedule', short: 'Repayment schedule', status: 'Ready', href: '/repayment-schedule/',
     what: 'Every instalment, its interest and principal, for any way of repaying: equal, stepped, balloon and more.',
