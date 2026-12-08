@@ -1,5 +1,5 @@
 {
- "note": "A made-up case for the prototype docs/rows/elig13/sheet-tabs.html (ledger EL-18): four applicants, six incomes each, a loan of 12 crore asked, tiers by exit age. Every figure invented here, none from any real person, office or employer. Model-worked until Rahul confirms it; the input of checkedEligibility.",
+ "note": "A made-up case for the prototype docs/rows/elig13/sheet-tabs.html (ledger EL-18 and EL-19): four applicants, six incomes each with three years where the income is a year’s, a loan of 12 crore asked. Every figure and every source name invented here, none from any real person, office or employer. Model-worked until Rahul confirms it; the input of checkedEligibility. The fields name, since and own are the prototype’s only: the engine does not read them yet (docs/rows/ELIG13.md).",
  "input": {
   "loan": "home",
   "purpose": "resale",
@@ -18,33 +18,67 @@
       "amount": 210000,
       "deductions": 22000,
       "hasVariable": false,
-      "hasBonus": false
+      "hasBonus": false,
+      "name": "Employer, a shipping company",
+      "since": "1991-08"
      },
      {
       "kind": "rent",
       "verifiable": true,
       "continuous": true,
       "amount": 55000,
-      "taxes": 2500
+      "taxes": 2500,
+      "name": "Flat let to a family",
+      "own": true
      },
      {
       "kind": "interest",
       "verifiable": true,
       "continuous": true,
       "amount": 360000,
+      "hasPrior": true,
+      "prior": {
+       "amount": 340000
+      },
+      "hasPrior2": true,
+      "prior2": {
+       "amount": 310000
+      },
+      "basis": "avg3",
+      "name": "Fixed deposits",
       "paid": 0
      },
      {
       "kind": "dividend",
       "verifiable": true,
       "continuous": true,
-      "amount": 240000
+      "amount": 240000,
+      "hasPrior": true,
+      "prior": {
+       "amount": 210000
+      },
+      "hasPrior2": true,
+      "prior2": {
+       "amount": 260000
+      },
+      "basis": "avg3",
+      "name": "Shares held"
      },
      {
       "kind": "exempt",
       "verifiable": true,
       "continuous": true,
-      "amount": 900000
+      "amount": 900000,
+      "hasPrior": true,
+      "prior": {
+       "amount": 880000
+      },
+      "hasPrior2": true,
+      "prior2": {
+       "amount": 860000
+      },
+      "basis": "avg2",
+      "name": "Tax-free bonds"
      },
      {
       "kind": "oldPension",
@@ -53,7 +87,8 @@
       "amount": 70000,
       "pensionBy": "pension",
       "commute": false,
-      "pensionTaxPct": 20
+      "pensionTaxPct": 20,
+      "name": "Earlier government service"
      }
     ],
     "itr": {
@@ -77,40 +112,89 @@
        "tax": 1890000,
        "total": 6950000
       },
-      "hasPrior2": false,
-      "basis": "avg2"
+      "hasPrior2": true,
+      "prior2": {
+       "profit": 3700000,
+       "depreciation": 300000,
+       "tax": 1650000,
+       "total": 6200000
+      },
+      "basis": "avg3",
+      "name": "Own trading firm"
      },
      {
       "kind": "director",
       "verifiable": true,
       "continuous": true,
-      "amount": 1440000
+      "amount": 1440000,
+      "hasPrior": true,
+      "prior": {
+       "amount": 1320000
+      },
+      "hasPrior2": true,
+      "prior2": {
+       "amount": 1200000
+      },
+      "basis": "latest",
+      "name": "Family company"
      },
      {
       "kind": "dividend",
       "verifiable": true,
       "continuous": true,
-      "amount": 300000
+      "amount": 300000,
+      "hasPrior": true,
+      "prior": {
+       "amount": 250000
+      },
+      "hasPrior2": true,
+      "prior2": {
+       "amount": 250000
+      },
+      "basis": "avg3",
+      "name": "Family company’s shares"
      },
      {
       "kind": "rent",
       "verifiable": true,
       "continuous": true,
       "amount": 40000,
-      "taxes": 1800
+      "taxes": 1800,
+      "name": "Shop let out",
+      "own": true
      },
      {
       "kind": "interest",
       "verifiable": true,
       "continuous": true,
       "amount": 210000,
+      "hasPrior": true,
+      "prior": {
+       "amount": 190000
+      },
+      "hasPrior2": true,
+      "prior2": {
+       "amount": 170000
+      },
+      "basis": "avg3",
+      "name": "Deposits",
       "paid": 0
      },
      {
       "kind": "commission",
       "verifiable": true,
       "continuous": true,
-      "amount": 720000
+      "amount": 720000,
+      "hasPrior": true,
+      "prior": {
+       "amount": 660000
+      },
+      "hasPrior2": true,
+      "prior2": {
+       "amount": 600000
+      },
+      "basis": "avg2",
+      "name": "Insurance agency"
      }
     ],
     "itr": {
@@ -134,39 +218,88 @@
        "tax": 910000,
        "total": 3680000
       },
-      "hasPrior2": false,
-      "basis": "avg2"
+      "hasPrior2": true,
+      "prior2": {
+       "profit": 2300000,
+       "depreciation": 110000,
+       "tax": 760000,
+       "total": 3150000
+      },
+      "basis": "avg2",
+      "name": "Own practice"
      },
      {
       "kind": "share",
       "verifiable": true,
       "continuous": true,
-      "amount": 1000000
+      "amount": 1000000,
+      "hasPrior": true,
+      "prior": {
+       "amount": 900000
+      },
+      "hasPrior2": true,
+      "prior2": {
+       "amount": 850000
+      },
+      "basis": "avg3",
+      "name": "Partnership firm, share of profit"
      },
      {
       "kind": "remuneration",
       "verifiable": true,
       "continuous": true,
-      "amount": 720000
+      "amount": 720000,
+      "hasPrior": true,
+      "prior": {
+       "amount": 720000
+      },
+      "hasPrior2": true,
+      "prior2": {
+       "amount": 600000
+      },
+      "basis": "avg3",
+      "name": "Partnership firm, remuneration"
      },
      {
       "kind": "capital",
       "verifiable": true,
       "continuous": true,
-      "amount": 180000
+      "amount": 180000,
+      "hasPrior": true,
+      "prior": {
+       "amount": 420000
+      },
+      "hasPrior2": true,
+      "prior2": {
+       "amount": 90000
+      },
+      "basis": "avg3",
+      "name": "Mutual funds"
      },
      {
       "kind": "rent",
       "verifiable": true,
       "continuous": true,
       "amount": 25000,
-      "taxes": 1000
+      "taxes": 1000,
+      "name": "Office let out",
+      "own": true
      },
      {
       "kind": "farm",
       "verifiable": true,
       "continuous": true,
-      "amount": 260000
+      "amount": 260000,
+      "hasPrior": true,
+      "prior": {
+       "amount": 240000
+      },
+      "hasPrior2": true,
+      "prior2": {
+       "amount": 250000
+      },
+      "basis": "avg3",
+      "name": "Family land"
      }
     ],
     "itr": {
@@ -185,38 +318,87 @@
       "amount": 125000,
       "deductions": 13500,
       "hasVariable": false,
-      "hasBonus": false
+      "hasBonus": false,
+      "name": "Employer, a software company",
+      "since": "2017-06"
      },
      {
       "kind": "commission",
       "verifiable": true,
       "continuous": true,
-      "amount": 560000
+      "amount": 560000,
+      "hasPrior": true,
+      "prior": {
+       "amount": 480000
+      },
+      "hasPrior2": true,
+      "prior2": {
+       "amount": 410000
+      },
+      "basis": "avg3",
+      "name": "Referral fees"
      },
      {
       "kind": "exempt",
       "verifiable": true,
       "continuous": true,
-      "amount": 750000
+      "amount": 750000,
+      "hasPrior": true,
+      "prior": {
+       "amount": 700000
+      },
+      "hasPrior2": true,
+      "prior2": {
+       "amount": 650000
+      },
+      "basis": "avg3",
+      "name": "PPF and tax-free bonds"
      },
      {
       "kind": "interest",
       "verifiable": true,
       "continuous": true,
       "amount": 100000,
+      "hasPrior": true,
+      "prior": {
+       "amount": 90000
+      },
+      "hasPrior2": true,
+      "prior2": {
+       "amount": 80000
+      },
+      "basis": "avg3",
+      "name": "Deposits",
       "paid": 0
      },
      {
       "kind": "brokerage",
       "verifiable": true,
       "continuous": true,
-      "amount": 360000
+      "amount": 360000,
+      "hasPrior": true,
+      "prior": {
+       "amount": 300000
+      },
+      "hasPrior2": true,
+      "prior2": {
+       "amount": 330000
+      },
+      "basis": "avg2",
+      "name": "Property deals"
      },
      {
       "kind": "other",
       "verifiable": true,
-      "continuous": true,
-      "amount": 160000
+      "continuous": false,
+      "amount": 160000,
+      "hasPrior": true,
+      "prior": {
+       "amount": 150000
+      },
+      "hasPrior2": false,
+      "basis": "avg2",
+      "name": "Weekend teaching"
      }
     ],
     "itr": {

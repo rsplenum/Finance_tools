@@ -67,6 +67,45 @@ applicants, six incomes each, ₹12,00,00,000 asked, tiers by exit age); every f
   for the loan asked (`wanted.aims` gives its EMIs and interest, not its years).
 - **Use this case as the extreme walk** at 390 and 1440 px when building.
 
+## One row for every income, and the ways judged (EL-19, 08-12-2026)
+
+Rahul's review of the prototype: one consistent way to enter every income, the ways to repay judged on three
+things, and a filled sheet that reads at one look. The prototype is redrawn (the same two files); the case now
+carries three years for every income a year and a source name for each.
+
+- **One row shape for every income.** Line one: a tick for proof and the kind; "Counted on" (the latest month,
+  the latest year, the average of 2 years or of 3: the user's pick, never forced); three boxes under FY 2025-26,
+  2024-25 and 2023-24, said once in the head; the age it ends; what it counts a month. Line two: where it comes
+  from (a name), what it comes to a year, a bar of the months it runs out of the loan's, its tax a year. A kind's
+  own facts sit in the same three cells under their own captions: a salary's month, deductions and "In work
+  since"; a rent's month, municipal taxes and "Own property"; a pension's month and tax. A business's or a
+  profession's depreciation, tax and cash profit are three more lines under the same three years. The return's
+  gross total income and tax close the table under the same years.
+- **Say it once.** Proof is a tick, explained once under the table. Steadiness is read from the years typed and
+  said only on the stream that fails it ("Two years only. It counts once it has come in each of three years.").
+  A year typed but outside the average picked is faint.
+- **One look.** Each applicant opens on one bar of what each income counts for a month; each row's bar of months
+  shows how long it carries the loan (a salary to retirement: 19 months of 300 in the case).
+- **The ways are one table judged on three things**: the largest loan, the interest in all on the loan asked,
+  the first EMI on it, the best of each marked. Three picks above it, "What matters most", order the table, and
+  the answer takes the first: in the case, the least interest is tiers at a running loan's end, and the answer
+  tab and the standing panel show that plan.
+- **The build needs, beyond the list above**:
+  - a month or a year, and the pick of years, for any kind (today `basis` serves an income a year and a profit);
+  - a source name on an income (a name only, kept on the device, for the paper);
+  - steadiness read from the years typed instead of the "continuous" tick (D-POL-40 holds the three years);
+  - a salary's work-start date with the rule of more than 3 years, and no steadiness test for rent on a property
+    the applicant owns: both in a dated data file as Rahul's rules (CLAUDE.md 13);
+  - each way's plan for the loan asked from the engine (today `wanted` gives one EMI and the main tiers' two
+    aims; the prototype drew the other tiered ways through `tierAim` and `repaymentSchedule`), the plan of part
+    repaid at retirement, and each plan's difference from one EMI;
+  - the answer following the pick of what matters most.
+- **Two questions for Rahul, drawn as they stand today**: the plan with the lowest first EMI pays ₹78,194 a
+  month for 19 months against a first month's interest of ₹8,50,000, so the balance grows (the engine's
+  `firstLow` by design; the prototype marks it in amber); and the engine's main way (4 tiers by exit age, the
+  largest loan among the plain tiers) is not the least interest for the loan asked, so "the most this income
+  carries" and the plan in the answer come from two ways.
+
 ## What does not change
 
 - The engine's `questions(input)` is still the one map: a box shows only when the engine asks for it, in its order;
