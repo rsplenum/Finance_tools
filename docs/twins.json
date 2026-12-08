@@ -802,11 +802,6 @@
           "where": "estimate Simple: Fit my budget"
         },
         {
-          "file": "site/src/eligibility/Eligibility.tsx",
-          "kind": "shared",
-          "where": "eligibility at the end, on a phone: a chip of the answers opens its question in the answers sheet (UX-22, ELIG11)"
-        },
-        {
           "file": "site/src/worked/Sheet.tsx",
           "kind": "part",
           "where": "the part: its head (grip, title, close) pinned at the top while the boxes scroll, so the close button stays on screen; the title wraps a long word; the marigold edge down its side (D-UX-405, Rahul kept it)"
@@ -847,6 +842,16 @@
           "file": "site/src/dscr/Worked.tsx",
           "kind": "shared",
           "where": "the DSCR: Your case changes a fact in place in the one sheet"
+        }
+      ],
+      "skip": [
+        {
+          "file": "site/src/eligibility/Eligibility.tsx",
+          "why": "draws the eligibility’s page of boxes (eligibility/Sheet.tsx, ELIG13), which is no pop-up: since ELIG13 nothing on the eligibility opens over the page"
+        },
+        {
+          "file": "site/src/eligibility/Sheet.tsx",
+          "why": "the eligibility’s page of boxes in sections (ELIG13, Rahul’s “one sheet”), not a pop-up"
         }
       ]
     },
@@ -1444,6 +1449,12 @@
           "where": "the eligibility: its own head (no drawing for it yet in home/Drawing.astro), h2s for the downloads"
         },
         {
+          "file": "site/src/eligibility/Sheet.tsx",
+          "kind": "copy",
+          "where": "the eligibility’s sheet: a section’s name as an h2, each income, running loan and lump sum an h3 under it",
+          "at": "<h[23]\\b"
+        },
+        {
           "file": "site/src/pages/project-report.astro",
           "kind": "shared",
           "where": "project report: the page head"
@@ -1927,13 +1938,19 @@
         "function Dash\\b",
         "[Ss]till needed",
         "\\bquestionsLeft\\b",
-        "\\bneedLinks\\b"
+        "\\bneedLinks\\b",
+        "\\bleftIn\\b"
       ],
       "places": [
         {
           "file": "site/src/eligibility/Eligibility.tsx",
           "kind": "shared",
-          "where": "the eligibility: the steps left on the shared line over the card (StepsLeft), and what the answer still needs as chips in it"
+          "where": "the eligibility: what the answer leaves out as chips under it, and “N boxes still to fill”, a tap to the first empty box (ELIG13)"
+        },
+        {
+          "file": "site/src/eligibility/Sheet.tsx",
+          "kind": "copy",
+          "where": "the eligibility’s sheet: the count of boxes left beside each section’s link (`leftIn`, from the engine’s unanswered questions), “to fill” said once"
         },
         {
           "file": "site/src/worked/Ask.tsx",
@@ -2546,6 +2563,11 @@
           "where": "the eligibility's streams card (ELIG10): the age a stream lasts to and the retirement age, whole years on the number pad, through keypad"
         },
         {
+          "file": "site/src/eligibility/Sheet.tsx",
+          "kind": "shared",
+          "where": "the eligibility’s sheet: every box through keypad (a figure decimal; a date, an age or a count on the number pad)"
+        },
+        {
           "file": "site/src/worked/Ask.tsx",
           "kind": "shared",
           "where": "the worked questions (DSCR, CMA, estimate, eligibility): the box and the parts, through keypad; a typed date or month on the number pad, its dashes put in as typed (dateMask, EL-10)"
@@ -2564,11 +2586,6 @@
           "file": "site/src/report/CheckPage.tsx",
           "kind": "shared",
           "where": "the report's check page: a box in place of a figure, through keypad"
-        },
-        {
-          "file": "site/src/eligibility/Eligibility.tsx",
-          "kind": "shared",
-          "where": "the eligibility: each card through Ask"
         },
         {
           "file": "site/src/report/Report.tsx",
@@ -2703,11 +2720,6 @@
         "function Rail\\b"
       ],
       "places": [
-        {
-          "file": "site/src/eligibility/Eligibility.tsx",
-          "kind": "shared",
-          "where": "the eligibility: one question at a time from the engine’s questions(), the steps left on the shared line (StepsLeft) shrinking as answers rule steps out"
-        },
         {
           "file": "site/src/estimate/Worked.tsx",
           "kind": "shared",
@@ -3008,6 +3020,12 @@
           "file": "site/src/projections/Projections.tsx",
           "kind": "shared",
           "where": "projections: the rules for the years ahead, under How"
+        }
+      ],
+      "skip": [
+        {
+          "file": "site/src/eligibility/Sheet.tsx",
+          "why": "its `placed` puts the engine’s questions into a section’s boxes and income rows; it draws no assumption"
         }
       ]
     },

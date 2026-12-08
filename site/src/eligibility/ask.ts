@@ -236,6 +236,12 @@ export function D(q: Question, I: EligInput, today: string): Def {
     case 'bulletMonth': { const k = (q.bullet ?? 0) + 1, b = () => bulletOf(I, q);
       return { label: `Lump sum ${k}: the month`, short: `Lump sum ${k}: month`, type: 'month', get: () => (b().at === 'month' ? undefined : b().at), set: (v) => { b().at = v as string; }, hint: 'After possession: one before the first EMI does not count' }; }
     case 'taxes': x = line('taxes'); return money('Municipal taxes on that property', 'Its municipal taxes', x.get, x.set, 'a year', '0 if none');
+    // EL-21 (Rahul, 08-12-2026): every income bears its expenses and its tax; the tax on each income, or as one figure.
+    case 'upkeep': x = line('upkeep'); return money('Maintenance paid on that property', 'Its maintenance', x.get, x.set, 'a year', '0 if none');
+    case 'taxIn': x = line('taxIn'); return { ...choice('Do the deductions include income tax?', 'Income tax in the deductions', yn, x.get, x.set, 'A salary slip shows it as TDS', true), skip: 'They do' };
+    case 'tax': x = line('tax'); return money(`${incomeRule(q.kind!).label}: income tax on it, ${fy(books)}`, 'Income tax on it', x.get, x.set, 'a year', '0 if none');
+    case 'taxBy': return { ...choice('How do you give the income tax?', 'Income tax given', [{ v: 'one', label: 'One figure', hint: 'The return’s tax, shared to each income by its part' }, { v: 'each', label: 'On each income' }],
+      () => a!.taxBy, (v) => { a!.taxBy = v as Applicant['taxBy']; }, undefined, true), skip: 'One figure' };
     case 'rentTax': x = line('rentTax'); return { ...money('Income tax you pay on that rent', 'Tax on the rent', x.get, x.set, 'a year', 'Or we take the rent’s share of the tax on your whole income'), skip: 'Its share of my whole tax' };
     case 'anyRunning': return choice('Any loans running now?', 'Loans running', yn, () => I.anyRunning,
       (v) => { I.anyRunning = v as boolean; if (v && !I.loans?.length) I.loans = [{}]; if (!v) I.loans = []; }, 'Home, vehicle, personal, gold: each EMI you pay', true);

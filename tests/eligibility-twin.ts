@@ -136,14 +136,16 @@ export interface TwinIncome {
   hasBonus?: boolean; bonus?: { all3?: boolean; amount?: number }; depreciation?: number; all3?: boolean;
   hasPrior?: boolean; prior?: TwinYear; hasPrior2?: boolean; prior2?: TwinYear; basis?: 'latest' | 'avg2' | 'avg3';
   commute?: boolean; commutePct?: number; rentTax?: number;
+  /** EL-21: the income's own tax a year; a salary's deductions hold the income tax (blank: they do); a rent's maintenance a year. */
+  tax?: number; taxIn?: boolean; upkeep?: number;
   /** A guaranteed pension (03-12-2026): given as the pension a month or as the basic pay + DA; its tax rate when typed. */
   pensionBy?: 'pension' | 'pay'; pensionTaxPct?: number;
   /** ELIG10 (UX-20.16 to 18): the two ticks, the age the stream lasts to, and the interest paid beside the interest earned. */
   verifiable?: boolean; continuous?: boolean; exitAge?: number; paid?: number;
 }
-export interface TwinApplicant { profile?: string; dob?: string; age?: number; retireAge?: number; exitAge?: number; incomes: TwinIncome[]; itr?: TwinItr }
+export interface TwinApplicant { profile?: string; dob?: string; age?: number; retireAge?: number; exitAge?: number; incomes: TwinIncome[]; itr?: TwinItr; taxBy?: 'each' | 'one' }
 /** The last ITR's tax and gross total income (ELIG6c). */
-export interface TwinItr { tax?: number; total?: number }
+export interface TwinItr { tax?: number; total?: number; by?: 'each' | 'one' }
 export interface TwinRunning { emi?: number; ends?: string; pays?: 'all' | 'part'; part?: number; who?: number; inBooks?: boolean; amount?: number; balance?: number; opened?: string }
 export interface TwinInput {
   loan: string; purpose?: string; forWhom?: string; today?: string; joint?: boolean; applicants: TwinApplicant[];
@@ -293,7 +295,17 @@ function exitMonths(a: TwinApplicant, age: number | undefined, today?: string): 
 // that ITR's tax, the tax × its part ÷ the larger of the gross total income and the parts counted ----
 const inItr = (kind: string) => N.itr.kinds.includes(kind);
 /** An income's part of the ITR's gross total income a year: a profit before tax, another income a year, exempt and farm nil. */
+/** EL-21: a salary a year before its deductions: the gross and the variable pay counted, twelve times, and the bonus counted. */
+function salaryYearQ(l: TwinIncome): Q {
+  let year = mul(num(l.amount as number), rat(12));
+  if (l.hasVariable && ok(l.variable) && l.variable >= 0) year = add(year, mul(mul(num(l.variable), pct(N.salary.variablePct)), rat(12)));
+  if (l.hasBonus && l.bonus?.all3 && ok(l.bonus.amount) && l.bonus.amount >= 0) year = add(year, num(l.bonus.amount));
+  return year;
+}
+/** EL-21: an income's own tax a year, as typed. */
+const ownTaxQ = (l: TwinIncome): Q | undefined => (ok(l.tax) && l.tax >= 0 ? num(l.tax) : undefined);
 function itrPartQ(l: TwinIncome): Q {
+  if (l.kind === 'salary') return l.taxIn === false && ok(l.amount) && l.amount > 0 ? salaryYearQ(l) : ZERO;
   const rule = incomeOf(l.kind);
   if (!rule || !ok(l.amount) || l.amount <= 0 || !inItr(l.kind) || N.itr.untaxed.includes(l.kind)) return ZERO;
   if (l.kind === 'interest') return netOf(l) ?? ZERO;
@@ -342,17 +354,23 @@ function counted(l0: TwinIncome, home: string | undefined, hold: number, retires
     if (l.hasVariable && ok(l.variable) && l.variable >= 0) net = add(net, mul(num(l.variable), pct(N.salary.variablePct)));
     // The bonus counts as last year's ÷ 12 only when it came in each of the last salary.bonusYears years (all3).
     if (l.hasBonus && l.bonus?.all3 && ok(l.bonus.amount) && l.bonus.amount >= 0) net = add(net, div(num(l.bonus.amount), rat(12)));
+    // EL-21: deductions that hold no income tax: less the salary's own tax, or its share of the one figure, a month.
+    if (l.taxIn === false) {
+      const tax = itr.by === 'each' ? ownTaxQ(l) : shareQ(itr.tax, itr.total, itrPartQ(l), counted3(all));
+      if (!tax) return undefined;
+      net = sub(net, div(tax, rat(12)));
+    }
     return { month: mul(maxQ(ZERO, net), full), from: 1 };
   }
   if (isProfit(l.kind)) {
-    const tax = shareQ(itr.tax, itr.total, maxQ(ZERO, A), counted3(all));
+    const tax = itr.by === 'each' ? ownTaxQ(l) : shareQ(itr.tax, itr.total, maxQ(ZERO, A), counted3(all));
     if (!tax) return undefined;
     const dep = !isDeemed(l.kind) && ok(l.depreciation) && l.depreciation >= 0 ? num(l.depreciation) : ZERO;
     let year = sub(add(A, dep), tax);
     // ELIG11 (Rahul, 06-12-2026): the borrower picks the latest year, two years' average or three years'; each earlier year
     // is its profit + depreciation − its share of its own ITR's tax.
     const yearOf = (q: TwinYear = {}): Q | undefined => {
-      const qTax = ok(q.profit) && ok(q.tax) && q.tax >= 0 ? shareQ(q.tax, q.total, maxQ(ZERO, num(q.profit)), ZERO) : undefined;
+      const qTax = ok(q.profit) && ok(q.tax) && q.tax >= 0 ? (itr.by === 'each' ? num(q.tax) : shareQ(q.tax, q.total, maxQ(ZERO, num(q.profit)), ZERO)) : undefined;
       if (!qTax || !ok(q.profit)) return undefined;
       if (!isDeemed(l.kind) && !(ok(q.depreciation) && q.depreciation >= 0)) return undefined;
       return sub(add(num(q.profit), isDeemed(l.kind) ? ZERO : num(q.depreciation as number)), qTax);
@@ -363,13 +381,14 @@ function counted(l0: TwinIncome, home: string | undefined, hold: number, retires
     return { month: mul(div(maxQ(ZERO, year), rat(12)), full), from: 1 };
   }
   if (rule.counts === 'full' && inItr(l.kind)) {
-    const tax = shareQ(itr.tax, itr.total, itrPartQ(l), counted3(all));
+    const tax = itr.by === 'each' && !N.itr.untaxed.includes(l.kind) ? ownTaxQ(l) : shareQ(itr.tax, itr.total, itrPartQ(l), counted3(all));
     const net = l.kind === 'interest' ? div(netOf(l) as Q, rat(12)) : m;
     return tax ? { month: mul(maxQ(ZERO, sub(net, div(tax, rat(12)))), full), from: 1 } : undefined;
   }
   if (rule.counts === 'full') return { month: mul(m, full), from: 1 };
   if (rule.counts === 'none') return { month: mul(m, pct(N.counted.cashPct)), from: 1 };
-  if (rule.counts === 'rent') return ok(l.taxes) && l.taxes >= 0 ? { month: maxQ(ZERO, sub(sub(m, div(num(l.taxes), rat(12))), div(rentTaxYear(l, all), rat(12)))), from: 1 } : undefined;
+  // EL-21: less the maintenance a year too, asked like the municipal taxes.
+  if (rule.counts === 'rent') return ok(l.taxes) && l.taxes >= 0 && ok(l.upkeep) && l.upkeep >= 0 ? { month: maxQ(ZERO, sub(sub(sub(m, div(num(l.taxes), rat(12))), div(num(l.upkeep), rat(12))), div(rentTaxYear(l, all), rat(12)))), from: 1 } : undefined;
   // The old scheme's pension: its share of today's basic + DA, from the month after the salary's last.
   if (rule.counts === 'afterRetire') {
     // ELIG6: a share commuted for a lump sum (the commuted pension a month × 12 × the factor at the age next birthday, to
@@ -470,7 +489,7 @@ function factsOf(c: TwinInput): Facts {
     let profits = false;
     for (const l of a.incomes) {
       if (!ok(l.amount) || l.amount <= 0 || l.kind === 'lease') continue;
-      const x = counted(l, c.home, hold, exitMonths(a, a.retireAge, c.today), a.retireAge, a.incomes, a.itr), rule = incomeOf(l.kind);
+      const x = counted(l, c.home, hold, exitMonths(a, a.retireAge, c.today), a.retireAge, a.incomes, { ...a.itr, by: a.taxBy }), rule = incomeOf(l.kind);
       if (!x || !rule || x.month.n <= 0n) continue;
       if (isProfit(l.kind) && !isDeemed(l.kind)) profits = true;
       // ELIG10: a salary's kinds to the retirement age; any other stream to the age it lasts to, at most the exit age, else it.
@@ -1151,7 +1170,7 @@ export function sweepCases(count = 120, seed = 20261128): TwinInput[] {
       if (R.random() < 0.6) {
         const kind = R.choice(common);
         const l: TwinIncome = { kind, amount: monthlyKind(kind) ? R.range(5000, 200000) : R.range(20000, 2500000) };
-        if (kind === 'rent') l.taxes = R.range(0, 60000);
+        if (kind === 'rent') { l.taxes = R.range(0, 60000); l.upkeep = 0; }
         else l.all3 = R.random() < 0.85;
         a.incomes.push(l);
       }

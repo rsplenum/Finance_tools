@@ -1,4 +1,39 @@
-# ELIG13 (proposed, 08-12-2026): the eligibility as one sheet
+# ELIG13 (built, 08-12-2026): the eligibility as one sheet
+
+## Built (read this first; the plan below is as it was proposed)
+
+Rahul, 08-12-2026 (ledger EL-21): "Build row ELIG13", with the two open answers (yes, yes), each income's expenses and
+tax, and "Make it mobile friendly as well." Pictures of the build: `docs/rows/elig13/built-390-incomes.png`,
+`built-390-answer.png`, `built-1440.png` (the four-applicant case of `case-four-applicants.json`).
+
+- **The page**: `site/src/eligibility/Sheet.tsx` places what `questions(input)` asks: a section a step (the loan, each
+  applicant, running loans, the property and the new loan, ways to repay), a box a question, an income a row
+  (its two ticks, the age it ends, its boxes each with "a month" or "a year" and the other period under it, its source's
+  name, Remove, and "Counts ₹… a month"). `placed()` and `leftIn()` are pure; `tests/eligibility-sheet.test.ts` holds
+  one box a question for R1, the pension loan, the four-applicant case, half-filled sweeps and list edits.
+- **Both widths**: links to the sections across the top on a phone, down the left from 1280 px, each with what is left
+  ("2 to fill", the words said once); the answer in a bar at the foot on a phone and beside the boxes on a desktop.
+- **The answer**: marked Provisional while the engine lacks a fact or any box on the sheet is left, with "N boxes still
+  to fill", a tap to the first. Under it "what matters most" (EL-21): the pick chooses among the engine's plans for the
+  loan asked.
+- **The engine** (EL-21): `taxBy`, `tax`, `taxIn`, `upkeep`, `source`, `matters`, `askedPlans()`; the rule and
+  Rahul's words in `engine/data/eligibility.json` (`expenses`); worked by hand in `tests/eligibility.test.ts` and again
+  by `tests/eligibility-twin.ts`.
+- **The count** (CLAUDE.md 17): R1 asks 22 on the default path, as the cards did (an applicant's incomes count as one;
+  optional boxes are not counted). The site check holds it at 22 and the pension loan at 10.
+
+What differs from the plan, each for Rahul to overrule:
+
+1. Optional boxes (a name, depreciation, a source) stand open on the sheet, marked "Leave it out", not under one closed
+   "More options" (EL-20). Row ELIG16.
+2. An income a year asks the latest year and the two before as the engine does today, not three columns FY by FY
+   (EL-19 point 3); the two ticks are asked, not read from the years typed (EL-19 points 5, 7, 8). Row ELIG16.
+3. No tab of all incomes, no Simple and Professional pill. Row ELIG16.
+4. Blank choices: "Tax" blank is one figure; "Tax in the deductions" blank is yes (as before EL-21); a new income
+   starts with both ticks off, so it counts nothing until ticked.
+5. The papers do not yet say the EL-21 parts, and a rent's tax does not yet come from the one figure. Row ELIG15.
+6. Boxes are 44 px on a phone and 40 px from 1024 px, on this page only: the other tools' boxes are row DENS1.
+
 
 Rahul, ledger EL-17. Size L, effort high, Fable. Skills: smooth-flow, show-dont-tell, brief-first, money-maths-checks,
 frontend-design. **A plan: nothing is built until Rahul says yes.** The mock: `docs/rows/elig13/sheet-mock.html`

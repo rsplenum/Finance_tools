@@ -99,6 +99,8 @@ interface EligInput {
   /** The tenure wanted, whole years, the time to possession inside it; blank takes the longest allowed (a pension loan asks it). */
   years?: number;
   wanted?: number;
+  /** What matters most on the loan asked (EL-21): which worked-out plan the answer shows; no figure reads it. */
+  matters?: Matters;
   home?: Home;
   /** A property under construction: months to possession (or the month of possession or the finish, 'YYYY-MM', which
    * rules when given), and the interest till then paid or added to the loan. */
@@ -157,6 +159,9 @@ interface Applicant {
   /** The last ITR filed (ELIG6c, D-POL-40): its tax, and its gross total income (asked once the tax is above nil). Each
    * income counted from it bears the tax by its part of that income. */
   itr?: { tax?: number; total?: number };
+  /** EL-21 (Rahul, 08-12-2026): the tax given on each income ('each'), or as one figure, the last ITR's, shared to each
+   * income by its part of that ITR's income ('one'; blank reads as this, the rule since ELIG6c). */
+  taxBy?: 'each' | 'one';
 }
 
 type Profile = 'salaried' | 'business' | 'professional';
@@ -203,6 +208,15 @@ interface IncomeLine {
   exitAge?: number;
   /** Interest earned (ELIG10): the interest paid on money borrowed, a year (0 when none); counted net. */
   paid?: number;
+  /** EL-21 (Rahul, 08-12-2026): the income's own income tax a year, read when the applicant's tax is given on each income
+   * (`taxBy` 'each'), and then for a salary whose deductions hold no income tax. */
+  tax?: number;
+  /** A salary (EL-21): whether the deductions typed hold the income tax; blank: they do (the slip's TDS, `salary.why`). */
+  taxIn?: boolean;
+  /** Rent (EL-21): the maintenance paid on the property, a year (0 when none); asked, never taken as nil. */
+  upkeep?: number;
+  /** Where the income comes from, a name for the paper (EL-19); never read by the maths. */
+  source?: string;
 }
 
 type IncomeKind = 'salary' | 'director' | 'business' | 'profession' | 'share' | 'remuneration' | 'capital' | 'commission'
@@ -234,6 +248,8 @@ interface RunningLoan {
 }
 
 interface RunningEnd { emi?: number; monthsLeft?: number }
+
+type Matters = 'loan' | 'interest' | 'first';
 
 type Home = 'own-live' | 'own-away' | 'none';
 

@@ -15,8 +15,8 @@
   },
   "rent": {
     "what": "Rent from a property let out now",
-    "less": "municipal taxes and its income tax",
-    "why": "Rent counts less the municipal taxes paid on the property and the income tax on it (rentTax, ELIG6b)"
+    "less": "municipal taxes, maintenance and its income tax",
+    "why": "Rent counts less the municipal taxes and the maintenance paid on the property and the income tax on it (rentTax, ELIG6b; the maintenance EL-21)"
   },
   "futureRent": {
     "sure": "illustrative",
@@ -144,6 +144,15 @@
     "law": "The 30% from the annual value: section 24(a) of the Income-tax Act, 1961; its section in the Income-tax Act, 2025 to be confirmed",
     "source": "Rahul, 01-12-2026 (verbatim): \"Existing rent income, we can ask for income tax paid or we can take the tax on pro rata basis as per tax on total income.\" Rahul on the 30%, 01-12-2026 (verbatim): \"Keep 30%\". The slabs and the standard deduction from tax.json",
     "date": "2026-12-01"
+  },
+  "expenses": {
+    "sure": "verified",
+    "read": "2026-12-08",
+    "what": "Every income counts after what it costs to earn and its income tax (EL-21)",
+    "salary": "A salary: less the slip's deductions. The borrower says whether those deductions hold the income tax; when they do not, the salary bears its own tax (typed, or its share of the return's tax by its part of the return's income).",
+    "rent": "Rent: less the municipal taxes and the maintenance paid on the property a year, both asked, never taken as nil, and its income tax.",
+    "tax": "The income tax, an applicant: either typed on each income counted, or one figure, the return's tax, shared to each income counted by its part of the return's total income (the rule since ELIG6c; blank is one figure).",
+    "source": "Rahul, 08-12-2026 (verbatim): \"Every income stream earned incurs some expenses, like rent incurs municipal taxes, maintainence expenses and salary incurs salary slip deductions ( ask if they include taxes as well) business net profit incurs tax etc.\" \"User Either provides each income streamwise tax or one consolidated tax figure and in case only part income is considered then we can ask for total itr income and itr tax and calculate pro rata tax on part income.\""
   },
   "itr": {
     "sure": "verified",

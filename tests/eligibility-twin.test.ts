@@ -92,7 +92,7 @@ const LOAN = { emi: 21248, ends: '2029-04', pays: 'all' as const, inBooks: true,
 const OWNER: TwinInput = { loan: 'home', ...READY, today: TODAY, applicants: [{ profile: 'business', dob: '1986-06-15', incomes: [{ kind: 'business', verifiable: true, continuous: true, amount: 1200000, depreciation: 0, all3: true, hasPrior: false }], itr: { tax: 0 } }],
   anyRunning: true, loans: [LOAN], ratePct: 8.5 };
 const F4: TwinInput = { loan: 'home', ...READY, applicants: [30, 50, 57, 64].map((age) => ({ profile: 'business', age, incomes: [{ kind: 'business', verifiable: true, continuous: true, amount: 400000, ...BIZ }], itr: NIL })), running: 0, ratePct: 8.5 };
-const S1: TwinInput = { loan: 'home', ...READY, letting: true, letValue: 5000000, applicants: [{ profile: 'salaried', age: 35, retireAge: 60, incomes: [{ kind: 'salary', verifiable: true, continuous: true, amount: 80000, ...SAL }, { kind: 'rent', verifiable: true, continuous: true, amount: 20000, taxes: 12000 }] }],
+const S1: TwinInput = { loan: 'home', ...READY, letting: true, letValue: 5000000, applicants: [{ profile: 'salaried', age: 35, retireAge: 60, incomes: [{ kind: 'salary', verifiable: true, continuous: true, amount: 80000, ...SAL }, { kind: 'rent', verifiable: true, continuous: true, amount: 20000, taxes: 12000, upkeep: 0 }] }],
   home: 'own-live', running: 8000, ratePct: 8.5, wanted: 6000000 };
 const B1 = (interest: 'paid' | 'added'): TwinInput => ({ loan: 'home', ...READY, purpose: 'under-construction', applicants: [{ profile: 'salaried', age: 40, retireAge: 60, incomes: [{ kind: 'salary', verifiable: true, continuous: true, amount: 100000, ...SAL }] }], running: 0, ratePct: 8.5, build: { months: 24, interest } });
 const ENDS: TwinInput = { loan: 'vehicle', asset: { value: 2000000, marginPct: 10 }, applicants: [{ profile: 'salaried', age: 30, retireAge: 58, incomes: [{ kind: 'salary', verifiable: true, continuous: true, amount: 60000, ...SAL }] }], running: 20000, ends: [{ emi: 12000, monthsLeft: 18 }], ratePct: 9.5 };
@@ -226,7 +226,7 @@ describe('ELIG2 twin: the engine against the twin, on the named cases and the ha
     const X = (rent: object): TwinInput => ({ loan: 'home', purpose: 'under-construction', today: '2026-12-01', joint: false, build: { months: 24, interest: 'paid' },
       home: 'own-live', letting: true, letValue: 24000000, asset: { value: 24000000, marginPct: 20 }, ratePct: 7.35, wanted: 18000000, anyRunning: false, running: 0,
       applicants: [{ dob: '1970-05-17', profile: 'salaried', retireAge: 60, incomes: [{ kind: 'salary', verifiable: true, continuous: true, amount: 255460, deductions: 64890, hasVariable: false, hasBonus: false },
-        { kind: 'oldPension', verifiable: true, continuous: true, pensionBy: 'pay', amount: 208640, commute: false }, { kind: 'future', amount: 24000000 }, { kind: 'rent', verifiable: true, continuous: true, amount: 40000, taxes: 24000, ...rent }] }] });
+        { kind: 'oldPension', verifiable: true, continuous: true, pensionBy: 'pay', amount: 208640, commute: false }, { kind: 'future', amount: 24000000 }, { kind: 'rent', verifiable: true, continuous: true, amount: 40000, taxes: 24000, upkeep: 0, ...rent }] }] });
     // The rent a month in the room, the take-home floor met by the salary (by hand, tests/eligibility.test.ts ELIG6b):
     // 33,211.3326 shared; 33,833.33 given 50,000.
     const shared = figures(X({})), given = figures(X({ rentTax: 50000 }));
