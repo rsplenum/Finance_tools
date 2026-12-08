@@ -568,8 +568,8 @@ function Needs({ c, p, go }: { c: Case; p: Preview; go: (to: string) => void }) 
 
 /** The full statement opens by itself from 1024 px, where it has the room (POL7, UX-32 §6); once, so a reader's close stands. */
 const openOnDesk = (d: HTMLDetailsElement | null) => {
-  if (!d || d.dataset.desk) return;
-  d.dataset.desk = '1';
+  if (!d || d.dataset.opened) return;
+  d.dataset.opened = '1';
   if (typeof matchMedia === 'function' && matchMedia('(min-width: 64rem)').matches) d.open = true;
 };
 
