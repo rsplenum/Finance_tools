@@ -170,10 +170,10 @@ describe('scenarios on the DSCR, case S', () => {
   it('each instalment and its interest over the loan, and the verdict', () => {
     for (const [id, h] of cases) {
       const r = id === 'typed' ? v.typed : v.rows.find((x) => x.id === id)!;
-      expect(r.instalment, id).toBe(`EMI ₹${inIndia(h.e, 2)} a month`);
+      expect(r.instalment, id).toBe(`EMI ₹${inIndia(h.e)} a month`);
       expect(r.interest, id).toBe(`₹${inIndia(h.interest)}`);
     }
-    expect([v.typed.instalment, v.typed.interest]).toEqual(['EMI ₹26,693.34 a month', '₹4,01,600']);
+    expect([v.typed.instalment, v.typed.interest]).toEqual(['EMI ₹26,693 a month', '₹4,01,600']);
     // Meets only when the lowest year reaches 1.20 and the average 1.50, the last part year left out too (D-POL-25):
     // 94 months averages 1.5082 without its last four EMIs.
     expect([v.typed, ...v.rows].map((r) => r.meets)).toEqual([false, false, false, true, true]);
@@ -221,9 +221,9 @@ describe('scenarios on the DSCR, case S', () => {
   it('the largest loan the page takes, ₹10,000 Cr, works and falls short; a lever that cannot be read is asked again', () => {
     const w = scenariosOf(door({ scenarios: [{ id: 'e', name: 'Huge', amount: '10,000 Cr' }, { id: 'f', name: 'Bad', tenure: '7.5', ratePct: 'x' }] }))!;
     const [huge, bad] = w.rows;
-    // Worked again: the closed form, and the balance run month by month to nil (₹0.0003 left), each ₹2,22,44,44,768.49.
-    expect(huge.instalment).toBe(`EMI ₹${inIndia(emiOf(1e11, 12, 60), 2)} a month`);
-    expect(huge.instalment).toBe('EMI ₹2,22,44,44,768.49 a month');
+    // Worked again: the closed form, and the balance run month by month to nil (₹0.0003 left), each ₹2,22,44,44,768.49, shown to the rupee (POL3).
+    expect(huge.instalment).toBe(`EMI ₹${inIndia(emiOf(1e11, 12, 60))} a month`);
+    expect(huge.instalment).toBe('EMI ₹2,22,44,44,768 a month');
     expect([huge.meets, huge.needs]).toEqual([false, []]);
     expect(huge.lowest!.n).toBeLessThan(0.001);
     // Marked lever by lever in plain words, never worked around (O17's walk): nothing is read until they read. The tenure's
@@ -273,12 +273,12 @@ describe('scenarios on the project report, its worked example', () => {
       expect(row.average, id).toBe(lower(r).toFixed(2));
     }
     // The instalments and the interest by the closed forms: the holiday's interest is paid, 6 months on the whole loan.
-    const loan = (p: number, rate: number, n: number) => [`EMI ₹${inIndia(emiOf(p, rate, n), 2)} a month`, `₹${inIndia(n * emiOf(p, rate, n) - p + (6 * p * rate) / 1200)}`];
+    const loan = (p: number, rate: number, n: number) => [`EMI ₹${inIndia(emiOf(p, rate, n))} a month`, `₹${inIndia(n * emiOf(p, rate, n) - p + (6 * p * rate) / 1200)}`];
     expect([v.typed, ...v.rows].map((r) => [r.instalment, r.interest])).toEqual([
       loan(18_00_000, 10, 60), loan(18_00_000, 10, 60), loan(18_00_000, 11, 60), loan(18_00_000, 10, 96), loan(15_00_000, 10, 60),
     ]);
     expect([v.typed, ...v.rows].map((r) => r.instalment)).toEqual([
-      'EMI ₹38,244.68 a month', 'EMI ₹38,244.68 a month', 'EMI ₹39,136.36 a month', 'EMI ₹27,313.50 a month', 'EMI ₹31,870.57 a month',
+      'EMI ₹38,245 a month', 'EMI ₹38,245 a month', 'EMI ₹39,136 a month', 'EMI ₹27,313 a month', 'EMI ₹31,871 a month', // 38,244.68, 39,136.36, 27,313.495, 31,870.57 to the rupee (POL3)
     ]);
     expect(v.typed.interest).toBe('₹5,84,681'); // 60 × 38,244.68 − 18,00,000 + 6 × 15,000
     expect(v.rows.map((r) => r.changes.map(said))).toEqual([
@@ -422,15 +422,15 @@ describe('O19\'s review (30-11-2026)', () => {
     expect(d[1].changes.map((c) => `${c.label}: ${c.was} → ${c.now}`)).toEqual(['Rate: 12% → 0.01%']);
     // 0.01% works. Worked again: EMI ≈ (P ÷ n)(1 + r(n + 1) ÷ 2) = 20,000 × (1 + 0.01 ÷ 1200 × 30.5) = 20,005.08.
     expect([d[1].bad, d[1].needs]).toEqual([undefined, []]);
-    expect(d[1].instalment).toBe(`EMI ₹${inIndia(emiOf(12_00_000, 0.01, 60), 2)} a month`);
-    expect(d[1].instalment).toBe('EMI ₹20,005.08 a month');
+    expect(d[1].instalment).toBe(`EMI ₹${inIndia(emiOf(12_00_000, 0.01, 60))} a month`);
+    expect(d[1].instalment).toBe('EMI ₹20,005 a month');
     // The report the same. Worked again: 18,00,000 ÷ 60 × (1 + 0.01 ÷ 1200 × 30.5) = 30,007.63.
     const r = reportScenariosOf({ ...reportExample(), scenarios: [{ id: 'b', name: 'B', ratePct: '0.0000001' }, { id: 'c', name: 'C', ratePct: '0.01' }] })!.rows;
     expect([r[0].bad, r[0].needs, r[0].lowest]).toEqual([[{ key: 'ratePct', said: LEVER_FIX.ratePct }], [], undefined]);
     expect(r[1].changes.map((c) => `${c.label}: ${c.was} → ${c.now}`)).toEqual(['Rate: 10% → 0.01%']);
     expect([r[1].bad, r[1].needs]).toEqual([undefined, []]);
-    expect(r[1].instalment).toBe(`EMI ₹${inIndia(emiOf(18_00_000, 0.01, 60), 2)} a month`);
-    expect(r[1].instalment).toBe('EMI ₹30,007.63 a month');
+    expect(r[1].instalment).toBe(`EMI ₹${inIndia(emiOf(18_00_000, 0.01, 60))} a month`);
+    expect(r[1].instalment).toBe('EMI ₹30,008 a month'); // 30,007.63 to the rupee (POL3)
     // Plain digits, whatever the figure: never e-notation.
     expect([plainNumber(1e-7), plainNumber(0.01), plainNumber(1e21)]).toEqual(['0.0000001', '0.01', '1000000000000000000000']);
   });
@@ -459,13 +459,13 @@ describe('O20\'s review (30-11-2026)', () => {
     const d = scenariosOf(door({ scenarios: typed.map((ratePct, i) => ({ id: `s${i}`, name: `S${i}`, ratePct })) }))!.rows;
     expect(d.map((r) => r.changes.map((c) => `${c.label}: ${c.was} → ${c.now}`))).toEqual(typed.map(() => ['Rate: 12% → 11%']));
     // Worked at 11%: EMI 12,00,000 × r ÷ (1 − (1 + r)^−60), r = 11 ÷ 1200, ₹26,090.91, as case S's rate scenario.
-    for (const r of d) expect(r.instalment).toBe(`EMI ₹${inIndia(emiOf(12_00_000, 11, 60), 2)} a month`);
-    expect(d[0].instalment).toBe('EMI ₹26,090.91 a month');
+    for (const r of d) expect(r.instalment).toBe(`EMI ₹${inIndia(emiOf(12_00_000, 11, 60))} a month`);
+    expect(d[0].instalment).toBe('EMI ₹26,091 a month');
     const r = reportScenariosOf({ ...reportExample(), scenarios: typed.map((ratePct, i) => ({ id: `s${i}`, name: `S${i}`, ratePct })) })!.rows;
     expect(r.map((x) => x.changes.map((c) => `${c.label}: ${c.was} → ${c.now}`))).toEqual(typed.map(() => ['Rate: 10% → 11%']));
     // The report's at 11%: 18,00,000 over 60 EMIs after the holiday, ₹39,136.36.
-    for (const x of r) expect(x.instalment).toBe(`EMI ₹${inIndia(emiOf(18_00_000, 11, 60), 2)} a month`);
-    expect(r[0].instalment).toBe('EMI ₹39,136.36 a month');
+    for (const x of r) expect(x.instalment).toBe(`EMI ₹${inIndia(emiOf(18_00_000, 11, 60))} a month`);
+    expect(r[0].instalment).toBe('EMI ₹39,136 a month'); // 39,136.36 to the rupee (POL3)
   });
 
   it('B: a loan past the page\'s own ₹10,000 Cr is asked again, as the page\'s box asks it', () => {

@@ -7,6 +7,7 @@
  * No DOM: tests read it directly (`tests/dscr-answer.test.ts`).
  */
 import { lakhCrore } from '../../../engine/util';
+import type { PlanCell } from '../worked/answer/parts';
 import type { YearRow } from '../worked/YearChart';
 import type { Preview } from './model';
 import { barsOf, money, pastBarsOf, type OptionCard, type Reading } from './worked';
@@ -36,15 +37,16 @@ export interface Story {
   paper: Told;
 }
 
-/** A ready plan as the page says it: one sentence of what changes, from the plan's own lines, and what it costs. */
-export interface PlanLine { id: string; title: string; line: string; more?: string; least?: { line: string; use: string } }
+/** A ready plan as the page sets it down (POL3): a row of the plans' table, each figure the plan's own line, marked where it
+ * differs from the loan as typed, and what it costs in interest against that loan; the shortest that works under it. */
+export interface PlanLine { id: string; title: string; loan: PlanCell; own: PlanCell; over: PlanCell; each: PlanCell; extra: string; more?: string; least?: { line: string; use: string } }
 
 const S = STORY;
 
 function planOf(o: OptionCard): PlanLine {
-  const row = (label: string) => o.rows.find((x) => x.label === label), changed = (label: string) => (row(label)?.was ? row(label)!.now : undefined);
-  return { id: o.id, title: o.title, ...(o.more ? { more: o.more } : {}),
-    line: S.fix.line({ loan: changed('The loan'), over: changed('Repay over'), own: changed('Your own money'), each: row('Each instalment')?.now }),
+  const cell = (label: string): PlanCell => { const r = o.rows.find((x) => x.label === label); return { text: r?.now ?? '–', changed: Boolean(r?.was) }; };
+  return { id: o.id, title: o.title, ...(o.more ? { more: o.more } : {}), extra: o.extra,
+    loan: cell('The loan'), own: cell('Your own money'), over: cell('Repay over'), each: cell('Each instalment'),
     ...(o.least ? { least: { line: o.least.line, use: N.options.useLeast(o.least.term) } } : {}) };
 }
 

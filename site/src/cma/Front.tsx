@@ -9,7 +9,6 @@
  * (rule 12); the heads only sort the engine's needs (`heads.ts`).
  */
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { inr } from '../../../engine/util';
 import { type HeadId, type YearId } from '../../../engine/cma';
 import { withoutGst } from '../../../engine/gst';
 import { BUTTON, CellInput, FILLED, HINT, TextField, afterDraw, goTo, keptDraft, useHeld, useKept } from '../fields';
@@ -33,8 +32,8 @@ import { HEADS, amountOf, columnsOf, emptyState, preview, startYearOf, subtotals
 import { ClientBand, ClientLink, useClientFor } from '../clients/ForClient';
 import { booksOfCma, lowerFirst } from '../clients/books';
 import { F } from './front-words';
+import { rupees as rs } from '../money';
 
-const rs = (n: number) => `₹${inr(n)}`;
 // What the sales box says back (the DSCR's class, dscr/worked.ts): not understood, below what it takes, or past the bound.
 const saySales = (t: string) => { const n = amountOf(t);
   return n === undefined ? F.salesBad : n <= 0 ? F.salesNil : n > MOST ? F.tooLarge : undefined; };

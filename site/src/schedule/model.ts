@@ -6,6 +6,7 @@
 import { parseAmount } from '../../../engine/parse';
 import { compared, count, isSchedule, isLevel, repaymentSchedule, repaymentYears, tierAim, tierLargest, TIERS_MOST, type Every, type Kind, type TierAim, tierTyped, type Need, type Plan, type Schedule, type TierLine, type TierSet } from '../../../engine/schedule';
 import { checkLargest, checkSchedule } from '../../../engine/schedule-check';
+import { castWithTotal, sum } from '../../../engine/cast';
 import { inr, rs } from '../../../engine/util';
 import { monthShort, type ScheduleMark, type ScheduleView } from '../worked/schedule';
 import type { TierDrawing } from '../doc/doc';
@@ -330,12 +331,17 @@ export function viewOf(s: Schedule, plan: Plan, level: string): ScheduleView {
   const paying = s.rows.filter((r) => r.instalment), loan = plan.amount as number;
   const mark = (kind: ScheduleMark['kind'], r?: Schedule['rows'][number]): ScheduleMark[] => (r ? [{ kind, ym: ym(r.k), month: r.month ? monthShort(r.month) : `Month ${r.k}` }] : []);
   const first = paying[0], cross = paying.find((r) => r.principal > r.interest), half = paying.find((r) => r.closing <= loan / 2);
+  // The ruled total (POL3): to the rupee the years cast (engine/cast.ts) and add to it; to the paisa when asked exact.
+  const rp = castWithTotal(s.years.map((y) => y.principal)), ip = castWithTotal(s.years.map((y) => y.interest));
+  const col = (c: { parts: number[]; total: number }, xs: number[], k?: number) => (exact ? words(k === undefined ? sum(xs) : xs[k], true) : inr(k === undefined ? c.total : c.parts[k]));
+  const ps = s.years.map((y) => y.principal), is = s.years.map((y) => y.interest);
   return {
     level: `${level}.`, loan: words(loan, exact), interest: words(s.interest, exact), n: { loan, interest: s.interest }, count: s.count,
+    total: { principal: col(rp, ps), interest: col(ip, is) },
     marks: [...mark('first', first), ...(cross && cross !== first ? mark('cross', cross) : []), ...mark('half', half), ...mark('last', paying[paying.length - 1])]
       .sort((a, b) => Number(a.ym) - Number(b.ym)),
-    years: s.years.map((y) => ({
-      fy: y.year, interest: words(y.interest, exact), principal: words(y.principal, exact), closing: words(y.closing, exact),
+    years: s.years.map((y, k) => ({
+      fy: y.year, interest: col(ip, is, k), principal: col(rp, ps, k), closing: words(y.closing, exact),
       n: { interest: y.interest, principal: y.principal, closing: y.closing },
       months: s.rows.filter((r) => r.year === y.year).map(m),
     })),

@@ -157,7 +157,7 @@ export const W = {
     years: 'Year by year',
   },
   /** FLOW1, point 3: each word once, in the header the years line up under (Rahul: "balance, repaid, interest in every line"). */
-  sched: { owed: 'Balance at the year’s end', repaid: 'Repaid in the year', interest: 'Interest in the year', year: 'Year', left: 'Balance at end', repaidShort: 'Repaid', interestShort: 'Interest' },
+  sched: { total: 'Over the loan', owed: 'Balance at the year’s end', repaid: 'Repaid in the year', interest: 'Interest in the year', year: 'Year', left: 'Balance at end', repaidShort: 'Repaid', interestShort: 'Interest' },
   tests: 'About the lender’s tests',
   download: 'Download the statement',
   borrowerName: 'Borrower’s name',
@@ -303,6 +303,8 @@ export const N = {
     own: 'Use your own figures', continue: (what: string) => `Next: ${what}`, options: 'See ways to make it work', change: 'Change your figures', paper: 'Get the report',
   },
   options: {
+    // The plans' table head (POL3): a plan's figures under these, its cost in interest against the loan as typed.
+    head: { plan: 'Plan', loan: 'The loan', own: 'Your own money', over: 'Repay over', each: 'Each instalment', extra: 'Interest, against yours', caption: 'Ways that work, with what each changes' },
     title: 'Ways that work', lead: 'Each one meets the lender’s levels. Pick one; you can undo it.', use: 'Use this', useLeast: (term: string) => `Use ${term}`, none: 'No change to the loan alone makes it work. Change your answers, or open Professional mode.',
     used: (title: string) => `Used: ${title}.`, undo: 'Undo',
   },
@@ -707,9 +709,6 @@ export const STORY = {
     none: 'No change to the loan alone makes it work. Change a figure below; the answer follows.',
     back: 'Go back to that',
     using: (title: string, amount: string, term: string) => `Now using “${title}”. You asked for ${amount} over ${term}.`,
-    // A plan as one sentence, from the plan's own lines: what changes, then each instalment.
-    line: (x: { loan?: string; over?: string; own?: string; each?: string }) =>
-      `${[x.loan && `a loan of ${x.loan}`, x.over && `over ${x.over}`, x.own && `${x.own} of your own`].filter(Boolean).join(', ')}${x.each ? `; ${x.each}` : ''}.`.replace(/^; /, ''),
   },
   room: {
     q: 'How much room is there?',

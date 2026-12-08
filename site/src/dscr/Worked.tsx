@@ -316,7 +316,7 @@ export function DscrWorked() {
   // 3. What would make it work? The ready plans, each one line and one "Use this"; said only when short.
   const b = p.reach?.breaks;
   const fix = story.fix && <Asked id="fix" q={story.fix.q} a={story.fix.a}>
-    <Plans plans={story.fix.plans} use={N.options.use} onUse={(id, least) => { const o = options.find((x) => x.id === id); if (o) useFix(o, least); }} />
+    <Plans plans={story.fix.plans} use={N.options.use} head={N.options.head} onUse={(id, least) => { const o = options.find((x) => x.id === id); if (o) useFix(o, least); }} />
     {whole && story.fix.kind === 'plans' && b?.pbdit?.way === 'rise' && <p class="ans-note">{S.room.profit(b.fy, b.pbdit.by, b.pbdit.pct)}</p>}
     {pro && roomOf('amount')}
     {/* The shortest repayment that works, only where no plan above already offers a longer term. */}

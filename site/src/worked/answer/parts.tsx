@@ -138,16 +138,33 @@ export function Using(p: { text: string; back: string; onBack: () => void }) {
     <button type="button" data-testid="undo" class="ans-link" onClick={p.onBack}>{p.back}</button></p>;
 }
 
-/** The ready plans: each a sentence, what it costs under it, and one button; the only filled button when it is the only plan. */
-export interface Plan { id: string; title: string; line: string; more?: string; least?: { line: string; use: string } }
-export function Plans(p: { plans: Plan[]; use: string; onUse: (id: string, least?: boolean) => void }) {
+/**
+ * The ready plans as a table (POL3, UX-32 §5): a row a plan, its figures in columns under one head, a figure the plan
+ * leaves as typed muted so the change stands out, what it costs in interest against the loan as typed, and one button.
+ * The shortest that works sits under its plan. Below 40rem each row is a card, each figure under its column's name.
+ */
+export interface PlanCell { text: string; changed: boolean }
+export interface Plan { id: string; title: string; loan: PlanCell; own: PlanCell; over: PlanCell; each: PlanCell; extra: string; more?: string; least?: { line: string; use: string } }
+export interface PlanHead { plan: string; loan: string; own: string; over: string; each: string; extra: string; caption: string }
+export function Plans(p: { plans: Plan[]; use: string; head: PlanHead; onUse: (id: string, least?: boolean) => void }) {
   if (!p.plans.length) return null;
-  return <ul data-testid="options" class="ans-plans">{p.plans.map((o) => <li key={o.id} data-testid={`option-${o.id}`}>
-    <span><b>{o.title}:</b> {keepYears(o.line)}</span>
-    <span class="ans-more">{o.more && keepYears(o.more)}{o.least && <>{o.more ? ' ' : ''}<span data-testid={`least-${o.id}`}>{keepYears(o.least.line)}</span>{' '}
-      <button type="button" data-testid={`use-${o.id}-least`} class="ans-link" onClick={() => p.onUse(o.id, true)}>{o.least.use}</button></>}</span>
-    <button type="button" data-testid={`use-${o.id}`} data-quiet={p.plans.length > 1 || undefined} class="ans-btn" onClick={() => p.onUse(o.id)}>{p.use}<span class="sr-only">: {o.title}</span></button>
-  </li>)}</ul>;
+  const extra = p.plans.some((o) => o.extra), cols = extra ? 7 : 6;
+  const fig = (c: PlanCell, label: string) => <td data-label={label} data-same={c.changed ? undefined : ''} class="ans-fig">{keepYears(c.text)}</td>;
+  return <table data-testid="options" class="ans-plans">
+    <caption class="sr-only">{p.head.caption}</caption>
+    <thead><tr><th scope="col">{p.head.plan}</th><th scope="col">{p.head.loan}</th><th scope="col">{p.head.own}</th><th scope="col">{p.head.over}</th>
+      <th scope="col">{p.head.each}</th>{extra && <th scope="col">{p.head.extra}</th>}<th scope="col"><span class="sr-only">{p.use}</span></th></tr></thead>
+    {p.plans.map((o) => <tbody key={o.id}>
+      <tr data-testid={`option-${o.id}`}>
+        <th scope="row">{o.title}</th>
+        {fig(o.loan, p.head.loan)}{fig(o.own, p.head.own)}{fig(o.over, p.head.over)}{fig(o.each, p.head.each)}
+        {extra && <td data-label={p.head.extra} class="ans-fig" title={o.more}>{o.extra || '–'}</td>}
+        <td class="ans-plan-use"><button type="button" data-testid={`use-${o.id}`} data-quiet={p.plans.length > 1 || undefined} class="ans-btn" onClick={() => p.onUse(o.id)}>{p.use}<span class="sr-only">: {o.title}</span></button></td>
+      </tr>
+      {o.least && <tr class="ans-plan-least"><td colSpan={cols}><span data-testid={`least-${o.id}`}>{keepYears(o.least.line)}</span>{' '}
+        <button type="button" data-testid={`use-${o.id}-least`} class="ans-link" onClick={() => p.onUse(o.id, true)}>{o.least.use}</button></td></tr>}
+    </tbody>)}
+  </table>;
 }
 
 /**

@@ -17,6 +17,8 @@ import { CLASSES, FT_PER_M, LIBRARY_DATE, LIBRARY_REVIEW_BY, NOTES, PER, SOURCE,
 import { inr, lakhCrore, rupeesWords } from '../../../engine/util';
 import { fitted } from './choices';
 import { drawnOf, type DrawnView } from './drawing';
+import { figureIn, scaleOf, unitHead } from '../money';
+import { castWithTotal } from '../../../engine/cast';
 
 export * from './plan-state';
 import { BHK_CHOICES, LEVEL_NAMES, dmy, groupKey, inputOf, planNeeds, plotRange, plotSideOf, qtyText, same, sideOf, sideRange, sideUnit, type Made, type PlanState } from './plan-state';
@@ -129,6 +131,10 @@ export interface PlanView {
   total: string; perSqft: string; words: string; n: { total: number; perSqft: number };
   /** The total as the headline shows it, rounded (UX8): `roundRupees`. */
   headline: string;
+  /** The By section list's ruled total (POL3): the cast sections' sum, the total in whole rupees. */
+  sectionsTotal: string;
+  /** The unit the level and extent cards are in, as the headline set it (POL3): "₹ lakh", "₹ crore" or "₹". */
+  unit: string;
   strip: StripView[]; /** How much work, a tier each; none for one part of a renovation. */ extent: ExtentView[]; bar: BarView[]; sections: SectionView[];
   rooms: RoomView[]; roomsNote?: string; compare: CompareView; change?: ChangeView;
   /** The bar of shares: each room's, the passage's and the inside walls' share of the carpet area (R1). */
@@ -218,6 +224,9 @@ function viewOf(s: PlanState, e: ArchitectEstimate, runs: LevelRuns, ext: Extent
       brands: ls.some((l) => namesBrand(l.entryName, l.brands)),
     };
   });
+  // The sections on, cast (engine/cast.ts) so their printed amounts add to the ruled total under them (POL3), as the papers do.
+  const on = sections.filter((x) => x.on), cast = castWithTotal(on.map((x) => x.n));
+  on.forEach((x, k) => { x.amount = rupees(cast.parts[k]); });
   const shown = sections.filter((x) => x.on && x.n > 0), most = Math.max(1, ...shown.map((x) => x.n));
   const bar = shown.map((x) => ({ id: x.id, name: x.name, amount: x.amount, n: x.n, width: Math.max(1, (x.n / most) * 100) }));
   const split = e.split.movable || e.split.appliance
@@ -231,7 +240,7 @@ function viewOf(s: PlanState, e: ArchitectEstimate, runs: LevelRuns, ext: Extent
   const area = s.unit === 'sqm' ? `${qtyText(sqm)} sq m (${qtyText(sqft)} sq ft)` : `${qtyText(sqft)} sq ft (${qtyText(sqm)} sq m)`;
   const kind = e.part ? (PARTS.find((x) => x.id === e.part)?.name ?? WORK_KINDS[e.kind].label) : WORK_KINDS[e.kind].label, bhk = BHK_CHOICES.find((b) => b.value === e.bhk)?.label ?? e.bhk;
   const home = e.house ? (e.house.added ? `${FLOORS_ADDED[e.house.floors - 1].label} added` : FLOORS[e.house.floors - 1].label) : e.property === 'house' ? 'House' : 'Flat';
-  const roomsNote = e.flags.find((f) => f.text.startsWith('With your sizes'))?.text;
+  const roomsNote = e.flags.find((f) => f.text.startsWith('With your sizes'))?.text, scale = scaleOf(e.total, 1);
   return {
     rooms: roomsOf(s, e), ...(roomsNote ? { roomsNote } : {}), shares: sharesOf(e),
     add: addOf(s, e), compare: compareOf(e, runs, sections), ...(change ? { change: changeText(change) } : {}),
@@ -239,9 +248,11 @@ function viewOf(s: PlanState, e: ArchitectEstimate, runs: LevelRuns, ext: Extent
     // Each answer kept on one line (no-break spaces inside it), so a phone wraps only between answers.
     summary: [kind, home, city, s.unit === 'sqm' ? `${qtyText(sqm)} sq m` : `${qtyText(sqft)} sq ft`, bhk, pkg].map((x) => x.replace(/ /g, '\u00a0')).join(' · '),
     title: e.part ? PART_TITLE[e.part] : TITLE[e.kind], kind, home, city, area, bhk, level: pkg, areaName: e.house ? 'Built-up area' : 'Carpet area', perName: PER_NAME[e.per],
-    total: rupees(e.total), perSqft: rupees(e.perSqft), words: rupeesWords(e.total), n: { total: e.total, perSqft: e.perSqft }, headline: roundRupees(e.total),
-    extent: ext.tiers.map((t) => ({ id: t.id, name: t.name, means: t.means, total: lakhs(t.total), full: rupees(t.total), n: t.total, current: t.id === ext.at })),
-    strip: levels.map((n, i) => ({ level: (i + 1) as Level, name: LEVEL_NAMES[i], total: lakhs(n), full: rupees(n), n, current: i + 1 === e.level })),
+    sectionsTotal: rupees(cast.total), total: rupees(e.total), perSqft: rupees(e.perSqft), words: rupeesWords(e.total), n: { total: e.total, perSqft: e.perSqft }, headline: roundRupees(e.total),
+    // The cards under the headline follow it (POL3): its unit and places, so "₹77.8 lakh" never stands over 77.77.
+    unit: unitHead(scale),
+    extent: ext.tiers.map((t) => ({ id: t.id, name: t.name, means: t.means, total: figureIn(t.total, scale), full: rupees(t.total), n: t.total, current: t.id === ext.at })),
+    strip: levels.map((n, i) => ({ level: (i + 1) as Level, name: LEVEL_NAMES[i], total: figureIn(n, scale), full: rupees(n), n, current: i + 1 === e.level })),
     bar, sections, ...(split ? { split } : {}), assumed, flags: e.flags.filter((f) => f.decides).map((f) => groupedFlag(f.text)), notes: e.flags.filter((f) => !f.decides).map((f) => groupedFlag(f.text)),
     unpriced: e.unpriced.map((u) => `${u.roomName}, ${u.name.toLowerCase()}: ${u.entryName}`),
     ratesLine: `A planning estimate: rates as reported on ${dmy(e.ratesDate)} for ${listed ? city : 'another place, at the six cities’ average'}; ${e.lines.filter((l) => l.checked).length} of the ${e.lines.length} rates checked against their source${overdueNote(LIBRARY_REVIEW_BY, todayIso()) ? `. ${overdueNote(LIBRARY_REVIEW_BY, todayIso()).replace(/\.$/, '')}` : ''}`,

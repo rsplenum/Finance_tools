@@ -1118,12 +1118,31 @@ body:has([data-answered]) [data-tool-intro] { display: none; }
 .ans-tests .ans-yn { font-weight: 700; letter-spacing: 0.02em; width: 3.2rem; }
 .ans-tests tbody tr:last-child > * { border-bottom: 1px solid var(--ink); }
 
-/* The ready plans: a sentence each and one button. */
-.ans-plans { margin: 1.1rem 0 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
-.ans-plans > li { display: grid; grid-template-columns: 1fr auto; gap: 0.1rem 1rem; align-items: center; padding: 0.8rem 0; border-bottom: 1px solid var(--line); color: var(--ink); }
-.ans-plans b { font-weight: 600; }
-.ans-plans .ans-more { grid-column: 1; color: var(--ink-muted); font-size: 0.875rem; }
-.ans-plans .ans-btn { grid-column: 2; grid-row: 1 / span 2; }
+/* The ready plans as a table (POL3): a row a plan, its figures under one head, a figure left as typed muted, one button.
+ * Below 40rem a row is a card, each figure under its column's name. */
+.ans-plans { width: 100%; margin-top: 1.1rem; border-collapse: collapse; font-size: 0.9375rem; color: var(--ink); }
+.ans-plans thead th { font-weight: 400; color: var(--ink-muted); font-size: 0.8125rem; text-align: right; padding: 0 0 0.45rem 0.9rem; border-bottom: 1px solid var(--ink); vertical-align: bottom; }
+.ans-plans thead th:first-child { text-align: left; padding-left: 0; }
+.ans-plans tbody th { font-weight: 600; text-align: left; padding: 0.7rem 0.5rem 0.7rem 0; }
+.ans-plans td { text-align: right; padding: 0.7rem 0 0.7rem 0.9rem; vertical-align: baseline; }
+.ans-plans td[data-same] { color: var(--ink-muted); font-weight: 400; }
+.ans-plans tbody > tr:last-child > * { border-bottom: 1px solid var(--line); }
+.ans-plans tbody:last-of-type > tr:last-child > * { border-bottom-color: var(--ink); }
+.ans-plans .ans-plan-use { vertical-align: middle; }
+.ans-plans .ans-plan-least td { text-align: left; padding: 0 0 0.7rem; color: var(--ink-muted); font-size: 0.875rem; }
+@media (width < 40rem) {
+  .ans-plans thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .ans-plans, .ans-plans tbody, .ans-plans tr, .ans-plans th, .ans-plans td { display: block; }
+  .ans-plans tbody { padding: 0.85rem 0; border-bottom: 1px solid var(--line); }
+  .ans-plans tbody:first-of-type { border-top: 1px solid var(--ink); }
+  .ans-plans tbody:last-of-type { border-bottom-color: var(--ink); }
+  .ans-plans tbody > tr:last-child > * { border-bottom: 0; }
+  .ans-plans tbody th { padding: 0 0 0.35rem; }
+  .ans-plans td[data-label] { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding: 0.15rem 0; }
+  .ans-plans td[data-label]::before { content: attr(data-label); color: var(--ink-muted); font-family: var(--font-body, inherit); font-weight: 400; font-size: 0.875rem; }
+  .ans-plans .ans-plan-use { padding-top: 0.6rem; text-align: left; }
+  .ans-plans .ans-plan-least td { display: block; padding: 0.45rem 0 0; }
+}
 .ans-btn { background: var(--ink); color: var(--canvas); border: 1px solid var(--ink); border-radius: 6px; padding: 0.55rem 0.95rem; font-weight: 600; cursor: pointer; min-height: 2.75rem; text-decoration: none;
   display: inline-flex; align-items: center; justify-content: center; text-align: center; transition: transform 0.12s cubic-bezier(0.16, 1, 0.3, 1); }
 .ans-btn:active { transform: translateY(1px); }

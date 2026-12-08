@@ -9,9 +9,9 @@ import { dscrOptions, type DscrOption, type LinkTerms, type OptionId } from '../
 import type { DscrCase } from '../../../engine/dscr-plan';
 import { inr } from '../../../engine/util';
 import { dscrCaseOf, withInstalments, type State } from './model';
+import { rupees as rs } from '../money';
 
 export const STEP = 10000;
-const rs = (n: number, d = 0) => `₹${inr(n, d)}`;
 const per = (c: DscrCase) => (c.loan.frequency === 'quarterly' ? 3 : 1);
 export function termWords(months: number): string {
   const y = Math.floor(months / 12), m = months % 12;
@@ -25,7 +25,7 @@ const typedOf = (c: DscrCase): LinkTerms => ({ amount: c.loan.amount, instalment
 function instalment(c: DscrCase, t: LinkTerms): { level: number; text: string; interest: number } | undefined {
   const a = amortization({ ...c.loan, ...t });
   if (!('months' in a)) return undefined;
-  const text = c.loan.style === 'emi' ? `EMI ${rs(a.level, 2)} a month` : c.loan.style === 'stepped' ? `${rs(a.level, 2)} a month in the first year`
+  const text = c.loan.style === 'emi' ? `EMI ${rs(a.level)} a month` : c.loan.style === 'stepped' ? `${rs(a.level)} a month in the first year`
     : `Principal ${rs(a.level)} a ${c.loan.frequency === 'quarterly' ? 'quarter' : 'month'}`;
   return { level: a.level, text, interest: a.totalInterest };
 }
@@ -42,7 +42,7 @@ export function setupOf(s: State): Setup | undefined {
 const TITLES: Record<OptionId, string> = { longer: 'Repay over longer', own: 'Bring your own money', mix: 'Some of both' };
 /** A plan over whole years carries the shortest that works when that is not whole years (F-1 point 6): its terms and term, and a line. */
 export interface Least { terms: LinkTerms; term: string; line: string }
-export interface OptionView { id: OptionId; title: string; terms: LinkTerms; lines: [string, string][]; more: string; least?: Least }
+export interface OptionView { id: OptionId; title: string; terms: LinkTerms; lines: [string, string][]; more: string; extra: string; least?: Least }
 /** The ready plans in words: what each changes and its cost beside the plan as typed; none marked best (D-UX-229). */
 export function optionsOf(u: Setup, most: number): OptionView[] {
   return dscrOptions(u.c, { most, step: STEP }).map((o: DscrOption) => {
@@ -54,6 +54,8 @@ export function optionsOf(u: Setup, most: number): OptionView[] {
         ['Each instalment', i?.text.replace(/^EMI /, '') ?? '–'], ['Interest over the loan', rs(o.interest)], ['Total you pay out', rs(o.paidOut)],
       ],
       more: u.typedInterest === undefined ? '' : `${rs(Math.abs(d))} ${d >= 0 ? 'more' : 'less'} interest than the loan as you typed it.`,
+      // The same in a few words, for the plans' table (POL3): its column head says against what.
+      extra: u.typedInterest === undefined ? '' : Math.round(d) === 0 ? 'the same' : `${rs(Math.abs(d))} ${d > 0 ? 'more' : 'less'}`,
       ...(o.least ? { least: leastOf(u, o, o.least) } : {}),
     };
   });

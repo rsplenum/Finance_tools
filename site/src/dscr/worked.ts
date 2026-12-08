@@ -349,7 +349,7 @@ export function pastBarsOf(p: Preview): PastBar[] {
 }
 
 /** A whole option that works (D-UX-346), as was → becomes; applied in one tap. */
-export interface OptionCard { id: string; title: string; terms: LinkTerms; rows: { label: string; was?: string; now: string }[]; more: string; least?: Least }
+export interface OptionCard { id: string; title: string; terms: LinkTerms; rows: { label: string; was?: string; now: string }[]; more: string; extra: string; least?: Least }
 export function optionsFor(s: State, p: Preview): OptionCard[] {
   const u = setupOf(s);
   if (!u) return [];
@@ -358,7 +358,7 @@ export function optionsFor(s: State, p: Preview): OptionCard[] {
     'Each instalment': p.loanLine?.instalment.replace(/^EMI /, '') ?? '', 'Interest over the loan': p.loanLine?.totalInterest ?? '',
   };
   return optionsOf(u, u.typed.amount).map((o) => ({
-    id: o.id, title: o.title, terms: o.terms, more: o.more, ...(o.least ? { least: o.least } : {}),
+    id: o.id, title: o.title, terms: o.terms, more: o.more, extra: o.extra, ...(o.least ? { least: o.least } : {}),
     rows: o.lines.filter(([label]) => label !== 'Total you pay out').map(([label, now]) => ({ label, now, ...(was[label] && was[label] !== now ? { was: was[label] } : {}) })),
   }));
 }

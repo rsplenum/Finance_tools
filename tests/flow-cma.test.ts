@@ -286,6 +286,6 @@ describe('CMA: the red verdict’s gap is the engine’s figure (rule 12, RC2b)'
   it('a plan 16 L above it shows the engine’s 16 L', () => {
     const at = borrowing(K, lim + 1600000), v = preview(at).view;
     expect(limitOf(at)).toBeCloseTo(lim, 2);
-    expect(v?.over).toBe('₹16,00,000');
+    expect(v?.over).toBe('₹16.00 lakh'); // in its own unit to two places, never ₹0.16 crore (POL3)
   });
 });

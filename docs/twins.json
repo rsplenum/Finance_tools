@@ -1774,6 +1774,11 @@
           "file": "site/src/land.ts",
           "kind": "shared",
           "where": "a block brought to the top and held there while what is above still draws, letting go at the first touch: the answer after a fix and the paper (toBlock, the DSCR), a loaded example's verdict (the estimate), at once under reduced motion (UX-29.2)"
+        },
+        {
+          "file": "site/src/cma/Cma.tsx",
+          "kind": "copy",
+          "where": "the CMA’s forms on a phone: the cards’ scroll, still under reduced motion (POL3)"
         }
       ]
     },
@@ -2647,6 +2652,11 @@
           "file": "site/src/worked/Scenarios.tsx",
           "kind": "shared",
           "where": "the scenarios' deck on a phone"
+        },
+        {
+          "file": "site/src/cma/Cma.tsx",
+          "kind": "shared",
+          "where": "the CMA’s forms, a card a year on a phone (POL3)"
         }
       ]
     },
@@ -4015,9 +4025,9 @@
           },
           {
             "id": "case-s.emi",
-            "name": "the instalment over 5 years",
-            "as": "paise",
-            "value": 26693.34
+            "name": "the instalment over 5 years, to the nearest rupee as the screen shows it (POL3)",
+            "as": "rupees",
+            "value": 26693
           },
           {
             "id": "case-s.interest",
@@ -4053,9 +4063,9 @@
           },
           {
             "id": "case-s.longer-emi",
-            "name": "the instalment over 8 years (Repay over longer)",
-            "as": "paise",
-            "value": 19503.41
+            "name": "the instalment over 8 years (Repay over longer), to the nearest rupee as the screen shows it (POL3)",
+            "as": "rupees",
+            "value": 19503
           },
           {
             "id": "case-s.longer-interest",
@@ -4092,9 +4102,9 @@
           },
           {
             "id": "case-s.least-emi",
-            "name": "the instalment at the shortest that works",
-            "as": "paise",
-            "value": 19751.65
+            "name": "the instalment at the shortest that works, to the nearest rupee as the screen shows it (POL3)",
+            "as": "rupees",
+            "value": 19752
           },
           {
             "id": "case-s.least-saved",

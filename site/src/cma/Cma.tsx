@@ -10,7 +10,6 @@ import { PartnersBoxes } from '../Partners';
 import { autofill, afterDraw, BUTTON, keepYears, CellInput, Choice, Counter, Dash, FILLED, focusBox, Folded, HINT, How, Ledger, Section, STATE, TextField, Tick, InAppNote, Verdict, answerRule, LINK_BUTTON, goTo } from '../fields';
 import { Downloads } from '../Downloads';
 import { boxSaid } from '../ids';
-import { inr } from '../../../engine/util';
 import { cmaDoc, docNeeds, docStatus, fileName } from './document';
 import { Levels } from './Levels';
 import { W } from './words';
@@ -24,6 +23,9 @@ import type { Ahead } from '../../../engine/cma-ahead';
 import { assumptionsFor, type CmaWay } from './choices';
 import { CASE_CHOICES, COLLATERAL_HINT, levelsOf, type CmaChange, type CmaLevers, type LevelsView } from './levers';
 import { cellInto, type Left } from './heads';
+import { rupees as rs } from '../money';
+import { useRef } from 'preact/hooks';
+import { useCentred, useSwipe } from '../worked/swipe';
 import {
   ASSUMED_SET, HEADS, amountOf, columnsOf, startYearOf, subtotals, tidyAmount,
   type CmaFacts, type CmaPreview, type CmaState, type DscrView, type FundingYear, type ViewRow, type ViewTable,
@@ -115,7 +117,6 @@ const SUBTOTALS = { II: ['Gross profit', 'Net profit'], III: ['Total liabilities
 /** How sure a year's figures are, drawn on its head (UX9, review finding 3): audited solid, the estimate dashed, the
  * projection dashed and lighter, as the answer's rule is solid once final (docs/archive/DESIGN-SITE.md). */
 const SURE = { audited: 'border-ink', estimate: 'border-dashed border-ink', projection: 'border-dashed border-ink-muted' } as const;
-const rs = (n: number) => `₹${inr(n, Number.isInteger(n) ? 0 : 2)}`;
 
 /** The figures of one form, the full width from 1024 px, heads down and years across (UX9, review finding 3); below, a
  * card a year, each cell named by its row (review finding 13; docs/DESIGN.md, Table). One set of fields serves both, a
@@ -196,8 +197,40 @@ export function FormTable({ t, wide }: { t: ViewTable; wide: boolean }) {
   // Forms I and V open from 1024 px; on a phone all six closed, so the download is near the answer (UXR6, S20).
   return <details open={wide && (t.id === 'form1' || t.id === 'form5')} class="paper mt-4 rounded-card">
     <summary class="flex min-h-11 cursor-pointer items-center px-4 py-2 font-medium text-ink">{t.title}</summary>
-    <div class="overflow-x-auto px-4 pb-4" tabIndex={0} role="region" aria-label={t.title}><FormGrid t={t} /></div>
+    {t.columns.length > 1 && <FormCards t={t} />}
+    <div class={`overflow-x-auto px-4 pb-4${t.columns.length > 1 ? ' max-sm:hidden' : ''}`} tabIndex={0} role="region" aria-label={t.title}><FormGrid t={t} /></div>
   </details>;
+}
+
+/**
+ * Below 640 px a form is a card a year, latest first, swiped sideways (POL3, UX-32 §5): eight-digit figures never sit
+ * 10 px apart, and the year a reader looks for first is the one on screen. The unit is said once, in the card's head.
+ */
+function FormCards({ t }: { t: ViewTable }) {
+  const order = t.columns.map((c, k) => ({ c, k })).reverse();
+  // The shared swipe (twins row swipe): a finger and a trackpad scroll the deck natively, a mouse drag steps a year.
+  const deck = useRef<HTMLOListElement>(null);
+  const [centred] = useCentred(deck, order.length);
+  const toCard = (i: number) => {
+    const el = deck.current, c = el?.children[i] as HTMLElement | undefined;
+    if (!el || !c || el.scrollWidth <= el.clientWidth + 2) return;
+    const still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    el.scrollTo({ left: c.offsetLeft - parseFloat(getComputedStyle(el).paddingLeft), behavior: still ? 'auto' : 'smooth' });
+  };
+  const swipe = useSwipe((by) => toCard(Math.max(0, Math.min(order.length - 1, centred + by))), true);
+  // The list scrolls and snaps; it takes focus, so a keyboard can move it too (axe: scrollable-region-focusable).
+  return <div role="region" aria-label={`${t.title}, a card a year, latest first`} class="pb-4 sm:hidden">
+  <ol ref={deck} {...swipe} tabIndex={0} data-testid={`cma-${t.id}-cards`} data-at={centred} class="relative flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 focus-visible:outline-2 focus-visible:outline-focus">
+    {order.map(({ c, k }) => <li key={c} data-year={c} class="w-[85%] shrink-0 snap-start rounded-card border border-line bg-surface p-3">
+      <p class="flex items-baseline justify-between gap-3 border-b border-ink pb-1.5"><span class="font-semibold text-ink">{c}</span><span class="text-xs text-ink-muted">{t.first}</span></p>
+      <dl class="text-sm">
+        {t.rows.map((r, i) => r.kind === 'head'
+          ? <dt key={i} class="pt-3 pb-0.5 text-xs font-semibold text-ink-muted">{r.label}</dt>
+          : <div key={i} class={`flex items-baseline justify-between gap-3 py-1 ${r.kind ? 'border-t border-ink/25 font-semibold' : ''}`}>
+            <dt class="text-ink">{r.label}</dt><dd class="shrink-0 tabular-nums text-ink">{r.values[k]}</dd></div>)}
+      </dl>
+    </li>)}
+  </ol></div>;
 }
 
 /** A form's rows under its columns. */
@@ -323,22 +356,24 @@ export function Funding({ years, pct }: { years: FundingYear[]; pct: number }) {
   // FLOW1 (Rahul, 28-11-2026): the words every row shares said once, in a header the bare figures line up under, at 390
   // and 1440 px (as the DSCR's schedule). The header is for the eye; each figure carries its own words for a screen reader.
   const cols = margin ? 'grid-cols-4 sm:grid-cols-[7rem_repeat(4,minmax(0,1fr))]' : 'grid-cols-3 sm:grid-cols-[7rem_repeat(3,minmax(0,1fr))]';
-  const say = (w: string) => <span class="sr-only">{w} </span>;
+  const row = margin ? 'grid-cols-2 sm:grid-cols-[7rem_repeat(4,minmax(0,1fr))]' : 'grid-cols-2 sm:grid-cols-[7rem_repeat(3,minmax(0,1fr))]';
+  // Below 640 px the head is hidden and each figure says its own word above it, two figures to a row (POL3).
+  const say = (w: string) => <span class="block text-xs sm:sr-only">{w} </span>;
   return <figure data-testid="cma-funding" class="m-0 mt-10 max-w-3xl">
     <h3 class="text-sub text-ink">How the working-capital gap is met</h3>
     <p class={`mt-1 max-w-prose text-sm ${MUTED}`}>The gap is the current assets less the current liabilities other than the bank. You meet part of it, the net working capital; the bank lends the rest. In rupees.</p>
-    <div role="presentation" aria-hidden="true" data-testid="cma-funding-head" class={`mt-3 grid ${cols} items-end gap-x-3 border-b border-line pb-1.5 text-xs font-medium ${MUTED}`}>
+    <div role="presentation" aria-hidden="true" data-testid="cma-funding-head" class={`mt-3 hidden sm:grid ${cols} items-end gap-x-3 border-b border-line pb-1.5 text-xs font-medium ${MUTED}`}>
       <span class="hidden sm:block">Year</span>
       <span class="text-right">Gap</span>
       <span class="inline-flex items-center justify-end gap-1.5 text-right"><span class="inline-block size-2.5 shrink-0 rounded-sm bg-ink" />Yours</span>
       <span class="inline-flex items-center justify-end gap-1.5 text-right"><span class="inline-block size-2.5 shrink-0 rounded-sm bg-ink/25" />The bank’s</span>
       {margin && <span class="inline-flex items-center justify-end gap-1.5 text-right"><span class="inline-block h-3 w-0.5 shrink-0 bg-marigold" />The {pct}% margin</span>}
     </div>
-    <ol class="mt-2 space-y-3">
+    <ol class="mt-2 flex flex-col-reverse gap-3 sm:flex-col">
       {years.map((y) => {
         const old = y.kind === 'audited', own = Math.max(0, y.nwc);
         return <li key={y.year}>
-          <p class={`grid ${cols} items-baseline gap-x-3 text-sm tabular-nums`}>
+          <p class={`grid ${row} items-baseline gap-x-3 gap-y-1 text-sm tabular-nums`}>
             <span class={`col-span-full sm:col-span-1 ${old ? MUTED : 'font-medium text-ink'}`}>{y.year}</span>
             <span class="figure whitespace-nowrap text-right text-ink">{say('Gap')}{y.texts.gap}</span>
             <span class={`whitespace-nowrap text-right ${MUTED}`}>{say('Yours')}{y.texts.nwc}</span>

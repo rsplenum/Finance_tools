@@ -108,6 +108,7 @@
  *   ₹50,000 kept; after tax ₹1,28,000, room ₹78,000, 78,000 × a(120) = 59,02,350.74 → ₹59,02,000.
  */
 import { describe, expect, it } from 'vitest';
+import { inScale, scaleOf } from '../site/src/money';
 import { TAKE_HOME, TIERS, eligibility, wayRows, type EligInput } from '../engine/eligibility';
 import { checkEligibility, checkedEligibility } from '../engine/eligibility-check';
 import { lakhCrore, principalFromEmi } from '../engine/util';
@@ -543,7 +544,8 @@ describe('ELIG1 paper', async () => {
   const onlyEngine = (i: EligInput) => {
     const e = checkedEligibility(i), t = docText(eligibilityDoc(i, e, '2026-11-27')!), all = engineAmounts(i, e);
     const rupees = new Set(all.map((x) => Math.round(x).toLocaleString('en-IN')));
-    const words = new Set([...all.map((x) => lakhCrore(x)), lakhCrore(TAKE_HOME.upToYear, { about: false })]);
+    // In lakh or crore as `lakhCrore` writes it, or to two places with the zeros kept, as the cards write it (POL3).
+    const words = new Set([...all.map((x) => lakhCrore(x)), ...all.map((x) => inScale(Math.abs(x), scaleOf(Math.abs(x)))), lakhCrore(TAKE_HOME.upToYear, { about: false })]);
     for (const m of t.matchAll(/₹(\d+(?:,\d+)*)(?!\d|,\d|\.\d| lakh| crore)/g)) expect(rupees.has(m[1]), `₹${m[1]}`).toBe(true);
     for (const m of t.matchAll(/(?:about )?₹[\d.]+ (?:lakh|crore)/g)) expect([...words].some((w) => w.includes(m[0].replace(/^about /, ''))), m[0]).toBe(true);
     return t;

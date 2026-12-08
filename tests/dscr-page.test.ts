@@ -198,9 +198,9 @@ describe('the repayment schedule (fictional case A)', () => {
     const p = preview({ ...CASE_A, cells: {}, modes: {} });
     expect([p.schedule?.years.length, p.statement]).toEqual([4, undefined]);
   });
-  it('an EMI is read back to the paisa', () => {
+  it('an EMI is read back to the rupee, never paise on screen (POL3)', () => {
     const emi: State = { ...CASE_A, loan: { ...CASE_A.loan, amount: '10 L', moratoriumMonths: '0', instalments: '12', repayment: 'emi' } };
-    expect(preview(emi).schedule?.level).toBe('EMI ₹88,848.79 a month, interest included; banks round it up to the next rupee.');
+    expect(preview(emi).schedule?.level).toBe('EMI ₹88,849 a month, interest included, to the nearest rupee; a bank may round it up a rupee.');
   });
 });
 

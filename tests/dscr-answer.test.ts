@@ -35,7 +35,7 @@ describe('the example carries: ₹12 lakh at 12% over 5 years on ₹6 lakh a yea
     const P = 1200000, r = 0.12 / 12, n = 60, emi = (P * r) / (1 - (1 + r) ** -n);
     expect(emi.toFixed(2)).toBe('26693.34');
     expect(s.why!.loan).toEqual([
-      { id: 'instalment', label: 'EMI', value: '₹26,693.34 a month' },
+      { id: 'instalment', label: 'EMI', value: '₹26,693 a month' },
       { id: 'total-interest', label: 'Interest over the loan', value: rs(Math.round(emi * n - P)) }]);
     expect(s.why!.loan![1].value).toBe('₹4,01,600');
   });
@@ -72,10 +72,10 @@ describe('it falls short: ₹4,50,000 a year, no growth; ₹12 lakh at 12% over 
     expect(s.why!.a).toBe('In the lowest year, 2030-31, the cash is ₹79,164 short of the lender’s benchmark.');
     expect(s.why!.q).toBe('Why not?');
     expect(s.fix).toMatchObject({ kind: 'plans', q: 'What would make it work?', a: 'Any of these three.' });
-    // Each plan is one sentence of the plan's own lines (the engine's texts), never a figure worked here.
+    // Each plan is a row of the plan's own lines (the engine's texts), never a figure worked here (POL3).
     const options = optionsFor(short.s, p);
     expect(s.fix!.plans.map((x) => x.id)).toEqual(options.map((o) => o.id));
-    for (const x of s.fix!.plans) expect(x.line).toContain(options.find((o) => o.id === x.id)!.rows.find((r) => r.label === 'Each instalment')!.now);
+    for (const x of s.fix!.plans) expect(x.each.text).toBe(options.find((o) => o.id === x.id)!.rows.find((r) => r.label === 'Each instalment')!.now);
     expect(s.room).toEqual({ q: 'What else could I change?', a: 'Any figure here; the answer follows.' });
   });
   it('a year is marked below only where the engine says so; a part year never', () => {
