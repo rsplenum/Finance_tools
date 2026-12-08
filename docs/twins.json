@@ -1197,7 +1197,7 @@
         {
           "file": "site/src/worked/ProFields.tsx",
           "kind": "shared",
-          "where": "every question in Professional: its extra fields under Next, in the accent, filled with the tool's assumptions (MODE1, ledger UX-20.4); the way kept on the device"
+          "where": "every tool with the pill: the way in use, Simple or Professional, kept on the device (useProWay)"
         },
         {
           "file": "site/src/worked/Assumed.tsx",
@@ -1621,12 +1621,6 @@
           "where": "the eligibility: the loan wanted in the tiers (UX-22.10), its heading in the page's H3 class"
         },
         {
-          "file": "site/src/worked/ProFields.tsx",
-          "kind": "copy",
-          "where": "every question in Professional: the panel's small head and \"From your last answers\" (their own small-caps class)",
-          "at": "<h[23]\\b"
-        },
-        {
           "file": "site/src/worked/Assumed.tsx",
           "kind": "part",
           "where": "a head of one form in two views (FormHead)",
@@ -1801,11 +1795,6 @@
           "file": "site/src/logo.ts",
           "kind": "shared",
           "where": "every page: the name turning on its own clock, still under reduced motion (UX-5.2)"
-        },
-        {
-          "file": "site/src/worked/ProFields.tsx",
-          "kind": "copy",
-          "where": "a Professional field opened scrolls into view, at once under reduced motion"
         },
         {
           "file": "site/src/land.ts",
@@ -2427,11 +2416,6 @@
           "file": "site/src/schedule/RepaySchedule.tsx",
           "kind": "copy",
           "where": "repayment schedule: a preset tapped before its facts are in hands the focus to the first missing box; only after that tap"
-        },
-        {
-          "file": "site/src/worked/ProFields.tsx",
-          "kind": "shared",
-          "where": "a Professional field opened: the focus goes to its control through focusBox, and back to its row on Done"
         },
         {
           "file": "site/src/eligibility/Wizard.tsx",

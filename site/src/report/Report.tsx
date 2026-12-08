@@ -85,6 +85,8 @@ const focusNext = (sel: string) => afterDraw(() => document.querySelector<HTMLEl
 const ASSUMED_BOX: Record<string, string> = {
   days: 'fld-days-stock', utilisation: 'fld-utilisation', price: 'fld-priceGrowth', simpleCost: 'fld-cost-land', simpleFunds: 'fld-unsecured', simpleDrawn: 'fld-tl-disbursed',
   simpleMoratorium: 'fld-tl-moratorium', simpleRepaid: 'fld-tl-repayment', holidayInterest: 'fld-tl-holiday-interest', simpleFixedGrowth: 'fld-fixedGrowth', simpleWcRate: 'fld-wcRate',
+  // MODE2b: the fee's rate, its scheme's and other loans' under the guarantee are each changed by the sanction letter's rate.
+  guaranteeFee: 'fld-feeRate', cgtmseRate: 'fld-feeRate', cgtmseOther: 'fld-feeRate',
 };
 /** The box each of the engine's needs is typed in, by the first words of the need (engine/report.ts, and model.ts's words
  * in simple mode): each missing figure is a link to its box (UX8, review finding 2), turning Professional on when only it shows the box. */

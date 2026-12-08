@@ -8,8 +8,8 @@
  * both ways, hundreds of times, holding each rule below against what is on the screen. `docs/DESIGN.md`, "The flow's rules".
  *
  * MODE1 (Rahul, ledger UX-20.4: "one screen with a toggle, not two different flows"): both ways walk the same questions.
- * On a question the switch turns in place, and Professional draws its extra fields under it (`ProFields`); the form of
- * every field is where a Professional walk ends, and one tap away from any question.
+ * The switch turns in place. Since MODE3 to MODE2 each tool is one form in heads, Professional its assumed boxes in place
+ * (`ProSlot` in `worked/Assumed.tsx`); MODE1's panel of fields under each question is gone (MODE2b).
  */
 /** Where the reader stands: the first screen, one question a screen (either way), the form of every field, or the answer. */
 export type FlowAt = 'door' | 'ask' | 'edit' | 'form' | 'answer';
