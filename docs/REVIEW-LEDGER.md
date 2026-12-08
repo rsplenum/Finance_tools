@@ -713,6 +713,18 @@ Answered by one working DSCR page on the real engine, the reference for every to
 
 ## Eligibility
 
+**EL-18 (08-12-2026), Rahul in chat with three photos of a spreadsheet (an income table for all applicants, the running loans with a mark for a loan common to several, one applicant's sheet). A prototype only, nothing built in the site: `docs/rows/elig13/sheet-tabs.html`, its made-up case `docs/rows/elig13/case-four-applicants.json`. Only the photos' shape is taken; none of their names, firms, figures, dates or norms is in the repo (CLAUDE.md 15 and 19).**
+
+| # | Point | Answered | Skill |
+|---|---|---|---|
+| 1 | "Also show me screenshots of every tab and a fully filled worked fictional example with four applicants with each applicant having 6 different types of income and tieren repayment schedule" | Shown, prototype: ten tabs (the loan, applicants 1 to 4, all income, loans running now, the home, ways to repay, the answer), at 1440 and 390 px, every figure the engine's for the made-up case; 22 kinds of income between the four. Not built: ELIG13 builds it | show-dont-tell, smooth-flow |
+| 2 | "Let me give you one example in the attached Images" | The shape taken into ELIG13's plan: a head with the loan, the rate, the date, the applicants, the term asked and the moratorium; a row an applicant with born, age, the age income counts to, months in the loan, the tax and the income counted; an income table with the incomes down and the applicants across; the running loans a row each, counted once | brief-first |
+| 3 | "Loan required is 12 crores" | The case asks ₹12,00,00,000 against a home of ₹20,00,00,000: it fits; the engine's tier plan for it and its schedule year by year are on the answer tab, worked a second time month by month (the two agree to the rupee) | money-maths-checks |
+| 4 | "Now show me all the screenshots of every tab with this full worked case. It is fictional" | Sent in chat, 08-12-2026 | show-dont-tell |
+| 5 | "We are still in prototype phase" | So the prototype is a drawn page, not the site; ELIG13 stays proposed and waits on Rahul's word | brief-first |
+
+Found while making the case, not Rahul's point: the engine and its second computation disagree by about ₹55 to ₹64 a month, and the answer is withheld, when one applicant has a salary, a rent taxed by its share of the return's tax, and interest earned with interest paid above nil. Row ELIG14 in `docs/TODO.md`.
+
 **EL-17 (08-12-2026), Rahul in chat with three photos of the live eligibility on a desktop (the salary question, the tax in the ITR, the gross total income) and two of a spreadsheet as the shape he has in mind. A plan first, nothing built: `docs/rows/ELIG13.md`. Only the spreadsheet's shape is taken (applicants down, incomes in rows, years across, the result beside); none of its names, figures, norms or formulas is in the repo (rules 15, 19).**
 
 | # | Point | Answered | Skill |

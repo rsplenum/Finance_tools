@@ -48,6 +48,25 @@ desktop computer."
 - **Simple and Professional** (MODE2b's part): the boxes the engine assumes (the rate, the tax rate, the take-home, the
   age a loan ends by) are real boxes on the sheet in Professional, filled, with Put it back; a line a section in Simple.
 
+## The prototype with tabs (EL-18, 08-12-2026)
+
+Rahul asked to see every tab filled with a full made-up case. `docs/rows/elig13/sheet-tabs.html` is that: one
+file, open it in a browser and tap the tabs. Its case is `docs/rows/elig13/case-four-applicants.json` (four
+applicants, six incomes each, ₹12,00,00,000 asked, tiers by exit age); every figure on it is the engine's.
+
+- **The tabs are the sheet's sections**, a rail of them on the left on a desktop (each with its figure), chips on
+  a phone: the loan, an applicant each, all income, loans running now, the home, ways to repay, the answer. The
+  answer stands on the right on every tab (a bar at the foot on a phone).
+- **From Rahul's spreadsheet, the shape only**: the loan's head (asked, purpose, rate, date, applicants, term
+  asked, moratorium) with a row an applicant under it; an applicant's incomes as rows of A month, A year, Less
+  and Counted a month; the return's gross total income and tax side by side, two years where a business is
+  averaged; all income as a table, incomes down and applicants across; the stretches of months as a picture and
+  a table of what changes; the running loans a row each.
+- **The build needs from the engine** what the prototype's maker worked out by placing: an income's other
+  period (a month from a year), an applicant's income counted in each stretch, and the schedule of the tier plan
+  for the loan asked (`wanted.aims` gives its EMIs and interest, not its years).
+- **Use this case as the extreme walk** at 390 and 1440 px when building.
+
 ## What does not change
 
 - The engine's `questions(input)` is still the one map: a box shows only when the engine asks for it, in its order;

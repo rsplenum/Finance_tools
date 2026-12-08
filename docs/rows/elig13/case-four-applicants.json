@@ -1,0 +1,264 @@
+{
+ "note": "A made-up case for the prototype docs/rows/elig13/sheet-tabs.html (ledger EL-18): four applicants, six incomes each, a loan of 12 crore asked, tiers by exit age. Every figure invented here, none from any real person, office or employer. Model-worked until Rahul confirms it; the input of checkedEligibility.",
+ "input": {
+  "loan": "home",
+  "purpose": "resale",
+  "today": "2026-12-08",
+  "joint": true,
+  "wanted": 120000000,
+  "applicants": [
+   {
+    "dob": "1968-07-15",
+    "retireAge": 60,
+    "incomes": [
+     {
+      "kind": "salary",
+      "verifiable": true,
+      "continuous": true,
+      "amount": 210000,
+      "deductions": 22000,
+      "hasVariable": false,
+      "hasBonus": false
+     },
+     {
+      "kind": "rent",
+      "verifiable": true,
+      "continuous": true,
+      "amount": 55000,
+      "taxes": 2500
+     },
+     {
+      "kind": "interest",
+      "verifiable": true,
+      "continuous": true,
+      "amount": 360000,
+      "paid": 0
+     },
+     {
+      "kind": "dividend",
+      "verifiable": true,
+      "continuous": true,
+      "amount": 240000
+     },
+     {
+      "kind": "exempt",
+      "verifiable": true,
+      "continuous": true,
+      "amount": 900000
+     },
+     {
+      "kind": "oldPension",
+      "verifiable": true,
+      "continuous": true,
+      "amount": 70000,
+      "pensionBy": "pension",
+      "commute": false,
+      "pensionTaxPct": 20
+     }
+    ],
+    "itr": {
+     "tax": 790000,
+     "total": 3582000
+    }
+   },
+   {
+    "dob": "1975-02-20",
+    "incomes": [
+     {
+      "kind": "business",
+      "verifiable": true,
+      "continuous": true,
+      "amount": 4800000,
+      "depreciation": 350000,
+      "hasPrior": true,
+      "prior": {
+       "profit": 4100000,
+       "depreciation": 320000,
+       "tax": 1890000,
+       "total": 6950000
+      },
+      "hasPrior2": false,
+      "basis": "avg2"
+     },
+     {
+      "kind": "director",
+      "verifiable": true,
+      "continuous": true,
+      "amount": 1440000
+     },
+     {
+      "kind": "dividend",
+      "verifiable": true,
+      "continuous": true,
+      "amount": 300000
+     },
+     {
+      "kind": "rent",
+      "verifiable": true,
+      "continuous": true,
+      "amount": 40000,
+      "taxes": 1800
+     },
+     {
+      "kind": "interest",
+      "verifiable": true,
+      "continuous": true,
+      "amount": 210000,
+      "paid": 0
+     },
+     {
+      "kind": "commission",
+      "verifiable": true,
+      "continuous": true,
+      "amount": 720000
+     }
+    ],
+    "itr": {
+     "tax": 2160000,
+     "total": 7806000
+    }
+   },
+   {
+    "dob": "1990-11-05",
+    "incomes": [
+     {
+      "kind": "profession",
+      "verifiable": true,
+      "continuous": true,
+      "amount": 3000000,
+      "depreciation": 140000,
+      "hasPrior": true,
+      "prior": {
+       "profit": 2650000,
+       "depreciation": 120000,
+       "tax": 910000,
+       "total": 3680000
+      },
+      "hasPrior2": false,
+      "basis": "avg2"
+     },
+     {
+      "kind": "share",
+      "verifiable": true,
+      "continuous": true,
+      "amount": 1000000
+     },
+     {
+      "kind": "remuneration",
+      "verifiable": true,
+      "continuous": true,
+      "amount": 720000
+     },
+     {
+      "kind": "capital",
+      "verifiable": true,
+      "continuous": true,
+      "amount": 180000
+     },
+     {
+      "kind": "rent",
+      "verifiable": true,
+      "continuous": true,
+      "amount": 25000,
+      "taxes": 1000
+     },
+     {
+      "kind": "farm",
+      "verifiable": true,
+      "continuous": true,
+      "amount": 260000
+     }
+    ],
+    "itr": {
+     "tax": 1040000,
+     "total": 5110000
+    }
+   },
+   {
+    "dob": "1994-03-28",
+    "retireAge": 60,
+    "incomes": [
+     {
+      "kind": "salary",
+      "verifiable": true,
+      "continuous": true,
+      "amount": 125000,
+      "deductions": 13500,
+      "hasVariable": false,
+      "hasBonus": false
+     },
+     {
+      "kind": "commission",
+      "verifiable": true,
+      "continuous": true,
+      "amount": 560000
+     },
+     {
+      "kind": "exempt",
+      "verifiable": true,
+      "continuous": true,
+      "amount": 750000
+     },
+     {
+      "kind": "interest",
+      "verifiable": true,
+      "continuous": true,
+      "amount": 100000,
+      "paid": 0
+     },
+     {
+      "kind": "brokerage",
+      "verifiable": true,
+      "continuous": true,
+      "amount": 360000
+     },
+     {
+      "kind": "other",
+      "verifiable": true,
+      "continuous": true,
+      "amount": 160000
+     }
+    ],
+    "itr": {
+     "tax": 460000,
+     "total": 2680000
+    }
+   }
+  ],
+  "anyRunning": true,
+  "loans": [
+   {
+    "emi": 110000,
+    "ends": "2039-08",
+    "pays": "all",
+    "who": 2,
+    "inBooks": true,
+    "amount": 12000000,
+    "balance": 10900000,
+    "opened": "2024-08"
+   },
+   {
+    "emi": 38000,
+    "ends": "2028-04",
+    "pays": "all",
+    "who": 3,
+    "inBooks": false
+   },
+   {
+    "emi": 45000,
+    "ends": "2031-03",
+    "pays": "all",
+    "who": 4
+   }
+  ],
+  "letting": false,
+  "asset": {
+   "value": 200000000,
+   "marginPct": 25
+  },
+  "ratePct": 8.5,
+  "repay": "tiered",
+  "anyBullets": false,
+  "years": 25
+ }
+}
