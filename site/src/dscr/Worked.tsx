@@ -346,7 +346,7 @@ export function DscrWorked() {
   const paper = <Asked id="paper" q={story.paper.q} a={may.working(flow) ? story.paper.a : undefined} class="ans-wide">
     {!may.working(flow) ? <p class="ans-note"><span data-testid="doc-wait">{SHARED.wait}</span></p> : <div data-flow-working>
       <Paper title={S.paper.sheet} sub={paperSub}>
-        <details id="working" class="ans-fold2"><summary><span>{S.paper.working}<small>{S.paper.workingSub(p.statement?.years.length ?? 0)}</small></span></summary>
+        <details id="working" class="ans-fold2" ref={openOnDesk}><summary><span>{S.paper.working}<small>{S.paper.workingSub(p.statement?.years.length ?? 0)}</small></span></summary>
           <Working p={p} s={c.s} /></details>
         {p.assumed.length > 0 && <details id="filled-fold" class="ans-fold2"><summary><span>{S.paper.filled}<small>{S.paper.filledSub(p.assumed.length)}</small></span></summary>
           <Filled p={p} onChange={toBox} edit={{ s: c.s, update }} pro={pro} /></details>}
@@ -565,6 +565,13 @@ function Needs({ c, p, go }: { c: Case; p: Preview; go: (to: string) => void }) 
   </div>;
 }
 
+
+/** The full statement opens by itself from 1024 px, where it has the room (POL7, UX-32 §6); once, so a reader's close stands. */
+const openOnDesk = (d: HTMLDetailsElement | null) => {
+  if (!d || d.dataset.opened) return;
+  d.dataset.opened = '1';
+  if (typeof matchMedia === 'function' && matchMedia('(min-width: 64rem)').matches) d.open = true;
+};
 
 function Working({ s, p }: { s: State; p: Preview }) {
   // On a phone the statement is a row a year; on a desk every line against every year. Both are the engine's figures.

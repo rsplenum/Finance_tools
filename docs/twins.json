@@ -696,6 +696,11 @@
           "kind": "shared",
           "where": "project report: its cases by sector, each worked again in tests/report-examples.test.ts",
           "at": "ExampleCase"
+        },
+        {
+          "file": "site/src/cma/Front.tsx",
+          "kind": "shared",
+          "where": "CMA: the link on the empty page opens the worked example as a page of its own beside the borrower’s, keeping nothing"
         }
       ]
     },
@@ -1380,7 +1385,8 @@
         "function Section\\b",
         "ToolHead",
         "data-type",
-        "<h[23]\\b"
+        "<h[23]\\b",
+        "\\bhead\\?: .h2."
       ],
       "places": [
         {
@@ -2807,14 +2813,9 @@
           "where": "DSCR paper"
         },
         {
-          "file": "site/src/report/Report.tsx",
-          "kind": "copy",
-          "where": "project report, both modes"
-        },
-        {
           "file": "site/src/report/CheckPage.tsx",
           "kind": "shared",
-          "where": "project report: What if drawn through the ladder, the room under each case",
+          "where": "project report, both modes: under Try it, What if drawn through the ladder, the room under each case",
           "at": "WhatIf"
         },
         {

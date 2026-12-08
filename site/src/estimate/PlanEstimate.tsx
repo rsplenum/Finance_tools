@@ -267,6 +267,27 @@ export function Sections({ s, v, update }: { s: PlanState; v: PlanView; update: 
   </Section>;
 }
 
+/**
+ * What the cost is made of, on the cost page in both modes (POL7, UX-32 §6): each section on with its amount and a bar of
+ * its share, largest first, ruled to the headline's total; the sections off said once under it. It reads the engine's
+ * figures only; to change a section, Professional's finish has the switches and sliders (`Sections`).
+ */
+export function SectionLedger({ v }: { v: PlanView }) {
+  const width = new Map(v.bar.map((b) => [b.id, b.width]));
+  const on = v.sections.filter((x) => x.on && x.n > 0).sort((a, b) => b.pkg - a.pkg), off = v.sections.filter((x) => !x.on);
+  return <div data-testid="est-ledger" class="mt-6">
+    <h3 class={`flex justify-between gap-3 text-sm font-semibold ${INK}`}>What it is made of<span class={`font-normal ${MUTED}`}>{IN_RUPEES}</span></h3>
+    <ul class="mt-1 divide-y divide-line">
+      {on.map((x) => <li key={x.id} data-testid={`est-ledger-${x.id}`} class="py-1.5">
+        <span class={`flex items-baseline justify-between gap-3 text-sm ${INK}`}><span class="min-w-0">{x.name}</span><span class="shrink-0 tabular-nums">{x.amount}</span></span>
+        <CraftBar id={x.id} width={width.get(x.id) ?? 1} class="mt-1 h-1.5" />
+      </li>)}
+    </ul>
+    <p data-testid="est-ledger-total" class={`flex justify-between gap-3 border-t-2 border-ink pt-1.5 text-sm font-semibold tabular-nums ${INK}`}><span>Total</span><span>{v.sectionsTotal}</span></p>
+    {off.length > 0 && <p data-testid="est-ledger-off" class={`mt-2 text-sm ${MUTED}`}>Not in this estimate: {off.map((x) => x.name).join(', ')}</p>}
+  </div>;
+}
+
 /** Five stops, snapping; the package's stop marked. Moving it sets every item of the section to that level. */
 function Slider({ s, x, update }: { s: PlanState; x: SectionView; update: Update }) {
   const level = (x.level ?? s.level ?? 2) as Level;

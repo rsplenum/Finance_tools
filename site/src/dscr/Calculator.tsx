@@ -1005,14 +1005,19 @@ function Grid({ st, parts, pre, pf, low, below }: { st: StatementView; parts: Re
   const extra = pf ? [{ label: W.proForma.added, v: (fy: string) => (pf.years[fy] ? pf.yearly : ''), id: 'proforma-added' },
     { label: W.proForma.with, v: (fy: string) => pf.years[fy]?.serviceWith ?? '', id: 'proforma-service' },
     { label: W.proForma.dscr, v: (fy: string) => pf.years[fy]?.proForma ?? '', id: 'proforma-dscr', ratio: true }] : [];
+  // Every figure column one width, the widest figure's (POL7, UX-32 §6): the label column takes the rest, so no gap
+  // runs from 35 to 120 px between years. A part year carries a mark, its note once under the table.
+  const cols = st.years.length + (st.total ? 1 : 0), widest = Math.max(4, ...st.lines.flatMap((l) => [...l.values, l.total?.text ?? ''].map((v) => v.length)), ...st.years.map((fy) => fy.length));
+  const part = st.years.filter((fy) => parts[fy]);
   return <div tabIndex={0} role="region" aria-label={STORY.paper.table(!!pre)} class="mt-2 overflow-x-auto">
     <table data-testid={`${pre}dscr-statement`} class="st w-full border-collapse text-sm">
+      <colgroup><col />{Array.from({ length: cols }, (_, i) => <col key={i} style={{ width: `${widest + 1.5}ch` }} />)}</colgroup>
       <thead>
         <tr class="border-b border-line">
           <th scope="col" class="py-2 pr-3 text-left font-medium text-ink-muted">{pre ? <><span class="sr-only">Line</span><span class="text-ink">{W.yearKind.actual} · {W.yearKind.proForma}</span></> : STORY.paper.wide}</th>
           {st.years.map((fy, i) => <th key={fy} scope="col" class="px-2 py-2 text-right align-bottom font-medium text-ink-muted">
             {fy}{!st.counted[i] && <span class={`block text-xs font-normal ${MUTED}`}>not counted</span>}
-            {parts[fy] && <span data-testid={`${pre}part-${fy}`} class={`block text-xs font-normal ${MUTED}`}>{parts[fy]}</span>}
+            {parts[fy] && <sup aria-hidden="true" class="st-mark">*</sup>}
           </th>)}
           {st.total && <th scope="col" class="st-all px-2 py-2 text-right align-bottom font-semibold text-ink">
             Total{st.total.sub && <span class={`block text-xs font-normal ${MUTED}`}>{st.total.sub}</span>}
@@ -1033,6 +1038,9 @@ function Grid({ st, parts, pre, pf, low, below }: { st: StatementView; parts: Re
         </tr>)}
       </tbody>
     </table>
+    {part.length > 0 && <ul data-testid={`${pre}part-notes`} class={`mt-2 text-xs ${MUTED}`}>
+      {part.map((fy) => <li key={fy}><span aria-hidden="true">* </span>{fy}: <span data-testid={`${pre}part-${fy}`}>{parts[fy]}</span></li>)}
+    </ul>}
   </div>;
 }
 

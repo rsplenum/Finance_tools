@@ -21,7 +21,7 @@ import { Desk, Shape } from '../worked/Desk';
 import { SHARED } from '../words';
 import { ExampleBand, ExampleHint, ExampleLink, ExampleScope, caseIn, entryOf, libraryOf, useExample } from '../LoadExample';
 import { ESTIMATE_EXAMPLES } from './examples';
-import { Compare, ExtentColumns, ExtentParts, Flags, HomeBoxes, LevelColumns, Notes, PlanDownload, Question, Rooms, Sections, Stages, askedIn, assumedRows, toTyped, type AskId } from './PlanEstimate';
+import { Compare, ExtentColumns, ExtentParts, Flags, HomeBoxes, LevelColumns, Notes, PlanDownload, Question, Rooms, SectionLedger, Sections, Stages, askedIn, assumedRows, toTyped, type AskId } from './PlanEstimate';
 import { EMPTY_PLAN, builds, plainOf, withExtent, withLevel, type PlanState } from './plan-state';
 import { previewOf, useWork } from './plan-work';
 import { sharePlan } from './shared';
@@ -198,9 +198,10 @@ export function EstimateWorked() {
       <ExtentColumns tiers={four} top={topOf} pick={(id) => change(withExtent(s, id))} />
       {alone.length > 0 && <ExtentParts tiers={alone} top={topOf} title={E.extentJust} pick={(id) => change(withExtent(s, id))} />}</div>}
     <div data-testid="est-levels" class="mt-6"><h3 class="flex justify-between gap-3 text-sm font-semibold text-ink">{E.levels}{v.extent.length ? null : <Unit v={v.unit} />}</h3><LevelColumns strip={v.strip} pick={(l) => change(withLevel(s, l))} /></div>
+    <SectionLedger v={v} />
     <Flags v={v} />
     <div class="mt-6 flex flex-wrap items-center gap-2">
-      <button type="button" data-testid="to-download" class={MAIN} onClick={toPapers}>{E.download}</button>
+      <button type="button" data-testid="to-download" class={QUIET} onClick={toPapers}>{E.download}</button>
       <button type="button" data-testid="budget" class={QUIET} onClick={() => setBudget(true)}>{E.budget}</button>
     </div>
   </div> : <div data-testid="est-verdict">

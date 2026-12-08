@@ -49,7 +49,7 @@ describe('the companion', () => {
     expect(after.find((x) => x.title === 'Statements')).toMatchObject({ here: false, text: 'Ready', state: 'ready' });
     expect(after.find((x) => x.title === 'Repayment')!.here).toBe(true);
     const empty = outlineOf(EMPTY, preview(EMPTY), { ...none, cost: 2, sales: 3 }, false, 'business');
-    expect(empty[0]).toMatchObject({ title: 'Cover', text: 'In Business', here: true });
+    expect(empty[0]).toMatchObject({ title: 'Cover', step: 'words', text: 'In Write-up', here: false });   // the cover's facts with the write-up (POL7)
     expect(empty.find((x) => x.title === 'Cost and finance')!.text).toBe('In Cost');
     expect(empty.find((x) => x.title === 'Statements')!.text).toBe('');
     // No count on any row: the rail holds the one count (POL4).

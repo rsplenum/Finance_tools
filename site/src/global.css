@@ -1228,6 +1228,7 @@ body:has([data-answered]) [data-tool-intro] { display: none; }
 .ans-sheet .st tr[data-kind='memo'] > * { color: var(--ink-muted); }
 .ans-sheet .st tr[data-kind='memo'] > th { padding-left: 1rem; }
 .ans-sheet .st .st-all { border-left: 1px solid var(--line); }
+.ans-sheet .st thead th sup.st-mark { margin-left: 0.15em; font-weight: 400; color: var(--ink-muted); }
 .ans-sheet .st td[data-low] { box-shadow: inset 0 -0.42em 0 color-mix(in oklch, var(--ink) 14%, transparent); }
 .ans-sheet .st td[data-bad] { color: var(--bad); }
 .ans-sheet .st-tall tbody th { white-space: nowrap; }

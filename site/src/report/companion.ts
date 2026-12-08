@@ -70,7 +70,7 @@ export function outlineOf(s: ReportState, p: ReportPreview, left: Record<StepKey
   const figured = (_n: number) => (p.blocked ? 'Waits on the figures to agree' : !figures ? '' : ok ? 'Ready' : 'Check the figures');
   const inStep = (step: string, n: number) => (n ? `In ${step}` : 'Ready');
   const items: Omit<OutlineItem, 'state' | 'here'>[] = [
-    { part: PARTS.cover, title: 'Cover', step: 'business', text: inStep('Business', own) },
+    { part: PARTS.cover, title: 'Cover', step: 'words', text: inStep('Write-up', own) },
     { part: PARTS.glance, title: 'At a glance', step: 'check', text: figured(before) },
     // The chapters of words, read and confirmed (WRITE1), then the optional words, once the figures make the chapters.
     { part: PARTS.business, title: 'The business', step: 'words', text: !figures ? figured(before) : readNeeds(s, p).length ? many(readNeeds(s, p).length, 'chapter to confirm', 'chapters to confirm')

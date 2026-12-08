@@ -11,6 +11,8 @@ export const F = {
   pro: 'Professional',
   proLine: 'Every year, every figure and Forms I to VI on one page.',
   kept: 'Your answers are saved on this device, in this browser only, until you clear them.',
+  /** The worked example (POL7): case K, fictional, its three audited years and four ahead typed in. */
+  example: { name: 'a steel furniture maker', line: 'A fictional company making steel furniture: three audited years and the years ahead typed in, its limit worked out' },
   undo: 'Undo', over: 'Start over', overDone: 'Started over.',
   modes: 'How to see it', nav: 'Your answers',
   /** The still screen (UX1b): each question by a short name, and the answer panel beside the questions on a desktop. */
