@@ -1413,6 +1413,8 @@ check('dscr-9', '/dscr/', async () => {
     // UX-8.5: the link opens the cases in groups, each a card; the first is the tool's long-standing case.
     await page.getByTestId('example-load').click();
     await page.getByTestId('example-list').waitFor();
+    // KIT1 (UX-20.8): the cases open in the one pop-up, in view, nothing behind them moving.
+    if (!(await page.locator('[data-testid="example-sheet"] [data-testid="example-list"]').count())) v(`${step}: the cases do not open in the pop-up`);
     if (await page.locator('[data-testid="example-list"] h3').count() < 2) v(`${step}: the cases are not in groups`);
     if (await page.getByTestId('example-band').count()) v(`${step}: the band showed before a case was picked`);
     await page.getByTestId('example-pick-asha').click();
