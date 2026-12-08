@@ -20,7 +20,7 @@ const roomsOf = (e: ArchitectEstimate, kind: string) => e.rooms.filter((r) => r.
 describe('one part on its own (D-UX-276), on a 2BHK of 850 sq ft in Pune at Standard', () => {
   it('the kitchen alone prices its room line for line as the whole renovation does, in the sections it has on', () => {
     const on = kitchen.sections.filter((s) => s.on).map((s) => s.id), ids = roomsOf(whole, 'kitchen');
-    expect(on).toEqual(['civil', 'flooring', 'walls', 'kitchen', 'electrical', 'plumbing']);
+    expect(on).toEqual(['civil', 'flooring', 'walls', 'kitchen', 'electrical', 'decor', 'plumbing']);
     expect(kitchen.lines.filter((l) => l.room !== null).every((l) => ids.includes(l.room))).toBe(true);
     expect(sum(kitchen.lines.filter((l) => l.room !== null))).toBe(sum(whole.lines.filter((l) => ids.includes(l.room) && on.includes(l.section))));
     expect(sum(kitchen.lines.filter((l) => l.room !== null))).toBe(302164.59);
@@ -39,13 +39,13 @@ describe('one part on its own (D-UX-276), on a 2BHK of 850 sq ft in Pune at Stan
     expect(kitchen.per).toBe('kitchen');
     expect(kitchen.perSqft).toBeCloseTo(kitchen.total / sqft, 2);
   });
-  it('the doors and the appliances are shown off, and switched on are priced', () => {
-    expect(kitchen.sections.filter((s) => !s.on).map((s) => s.id)).toEqual(['doors', 'appliances']);
-    expect(run({ part: 'kitchen', sections: { doors: true, appliances: true } }).total).toBeGreaterThan(kitchen.total);
+  it('piped gas, the doors, the appliances and the fridge are shown off, and switched on are priced', () => {
+    expect(kitchen.sections.filter((s) => !s.on).map((s) => s.id)).toEqual(['gas', 'doors', 'appliances', 'electronics']);
+    expect(run({ part: 'kitchen', sections: { gas: true, doors: true, appliances: true, electronics: true } }).total).toBeGreaterThan(kitchen.total);
   });
   it('the bathrooms alone price both bathrooms line for line as the whole renovation does; by hand, cleaned 78.27 × 10.53 = 824.18, two lots of debris 2 × 7,323.42 = 14,646.84, made good 48.94 × 27.46 = 1,343.89, no floor covered', () => {
     const on = baths.sections.filter((s) => s.on).map((s) => s.id), ids = roomsOf(whole, 'bath');
-    expect(on).toEqual(['civil', 'waterproofing', 'walls', 'bathrooms', 'electrical', 'plumbing']);
+    expect(on).toEqual(['civil', 'waterproofing', 'walls', 'bathrooms', 'electrical', 'decor', 'plumbing']);
     expect(sum(baths.lines.filter((l) => l.room !== null))).toBe(sum(whole.lines.filter((l) => ids.includes(l.room) && on.includes(l.section))));
     expect(own(baths, 'cleaning')).toMatchObject({ qty: 78.27, amount: 824.18 });
     expect(own(baths, 'debris')).toMatchObject({ qty: 2, amount: 14646.84 });

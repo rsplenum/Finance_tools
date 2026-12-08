@@ -1,6 +1,6 @@
 {
   "title": "Appliances",
-  "date": "2026-10-02",
+  "date": "2026-12-08",
   "reviewBy": "2027-04-02",
   "families": [
     { "id": "chimney", "name": "Kitchen chimney", "unit": "nos", "levels": ["ch-60", "ch-60", "ch-90", "ch-90", "ch-90"], "kind": "appliance" },
@@ -8,7 +8,10 @@
     { "id": "oven", "name": "Built-in oven", "unit": "nos", "levels": [null, null, null, "ov-builtin", "ov-premium"], "kind": "appliance" },
     { "id": "dishwasher", "name": "Dishwasher", "unit": "nos", "levels": [null, null, null, "dw-builtin", "dw-builtin"], "kind": "appliance" },
     { "id": "purifier", "name": "Water purifier", "unit": "nos", "levels": [null, "ro-unit", "ro-unit", "ro-unit", "ro-unit"], "kind": "appliance" },
-    { "id": "ac", "name": "Air conditioners", "unit": "nos", "levels": [null, null, "ac-split", "ac-split", "ac-split"], "kind": "appliance" }
+    { "id": "ac", "name": "Air conditioners", "unit": "nos", "levels": [null, null, "ac-split", "ac-split", "ac-split"], "kind": "appliance" },
+    { "id": "tv", "name": "Television", "unit": "nos", "levels": ["tv-43","tv-43","tv-55","tv-55","tv-55-premium"], "kind": "appliance" },
+    { "id": "fridge", "name": "Refrigerator", "unit": "nos", "levels": ["fr-single","fr-double","fr-double","fr-double","fr-double"], "kind": "appliance" },
+    { "id": "computer", "name": "Computer", "unit": "nos", "levels": ["pc-laptop","pc-laptop","pc-laptop","pc-laptop","pc-laptop"], "kind": "appliance" }
   ],
   "entries": [
     { "id": "ch-60", "family": "chimney", "name": "Auto-clean chimney, 60 cm", "spec": "60 cm filterless auto-clean chimney, fixed with its duct", "level": 1, "brands": ["Kaff", "Faber", "Glen", "Elica"], "unit": "nos", "basis": "product", "rate": [11000, 18000], "src": ["kaff-chimney"], "note": "The page's value auto-clean band; it puts a plain 60 cm unit at Rs. 7,000–10,000.", "date": "2026-10-04", "checked": "2026-10-04", "gst": "unstated" },
@@ -18,6 +21,12 @@
     { "id": "ov-premium", "family": "oven", "name": "Premium built-in oven", "spec": "Premium high-capacity built-in oven", "level": 5, "brands": ["Bosch", "Siemens", "Hafele"], "unit": "nos", "basis": "product", "rate": [38363, 112990], "src": ["faber-ovens"], "date": "2026-10-04", "checked": "2026-10-04", "gst": "incl" },
     { "id": "dw-builtin", "family": "dishwasher", "name": "Dishwasher", "spec": "Dishwasher, connected", "level": 4, "brands": ["Bosch", "IFB", "LG"], "unit": "nos", "basis": "product", "rate": [18490, 54990], "src": ["pricedekho-dishwashers"], "date": "2026-10-04", "checked": "2026-10-04", "gst": "unstated" },
     { "id": "ro-unit", "family": "purifier", "name": "RO water purifier", "spec": "RO and UV water purifier, wall-mounted and connected", "level": 2, "brands": ["Kent", "Aquaguard", "A. O. Smith"], "unit": "nos", "basis": "product", "rate": [10000, 22000], "gst": "unstated", "src": ["pricee-ro"], "checked": "2026-10-04" },
-    { "id": "ac-split", "family": "ac", "name": "Split AC, 1.5 ton, 5-star inverter", "spec": "1.5-ton 5-star inverter split AC, installed with 3 m of copper pipe", "level": 3, "brands": ["Voltas", "Daikin", "Godrej", "LG"], "unit": "nos", "basis": "product", "rate": [31290, 51663], "fix": ["fix-ac"], "gst": "unstated", "src": ["smartprix-ac", "solve24-ac"], "checked": "2026-10-04" }
+    { "id": "ac-split", "family": "ac", "name": "Split AC, 1.5 ton, 5-star inverter", "spec": "1.5-ton 5-star inverter split AC, installed with 3 m of copper pipe", "level": 3, "brands": ["Voltas", "Daikin", "Godrej", "LG"], "unit": "nos", "basis": "product", "rate": [31290, 51663], "fix": ["fix-ac"], "gst": "unstated", "src": ["smartprix-ac", "solve24-ac"], "checked": "2026-10-04" },
+    { "id": "tv-43", "family": "tv", "name": "43-inch 4K smart TV", "spec": "A 43-inch 4K LED smart TV, on its stand or the wall", "level": 1, "brands": ["Xiaomi","LG","Samsung","Panasonic"], "unit": "nos", "basis": "product", "rate": [26999,37990], "gst": "incl", "src": ["reliance-tv-43","vijaysales-tv"], "note": "The 43-inch 4K sets listed by both sellers, from a Xiaomi at Rs. 26,999 to a Panasonic QLED at Rs. 37,990.", "checked": "2026-12-08" },
+    { "id": "tv-55", "family": "tv", "name": "55-inch 4K smart TV", "spec": "A 55-inch 4K QLED or NanoCell smart TV", "level": 3, "brands": ["TCL","LG","BPL"], "unit": "nos", "basis": "product", "rate": [35999,56890], "gst": "incl", "src": ["reliance-tv-55","vijaysales-tv"], "note": "The 55-inch 4K sets listed, from a BPL at Rs. 35,999 to an LG QNED at Rs. 56,890; Vijay Sales lists an LG NanoCell at Rs. 48,990.", "checked": "2026-12-08" },
+    { "id": "tv-55-premium", "family": "tv", "name": "55-inch premium 4K TV", "spec": "A 55-inch mini-LED or premium 4K smart TV", "level": 5, "brands": ["Sony","TCL","LG"], "unit": "nos", "basis": "product", "rate": [60490,86900], "gst": "incl", "src": ["reliance-tv-55","vijaysales-tv"], "note": "An LG QNED mini-LED at Rs. 60,490, a TCL mini-LED at Rs. 61,990 and a Sony Bravia 3 at Rs. 86,900.", "checked": "2026-12-08" },
+    { "id": "fr-single", "family": "fridge", "name": "Single-door fridge, about 190 L", "spec": "A direct-cool single-door refrigerator of 184–192 litres", "level": 1, "brands": ["Haier","Godrej","Whirlpool","Samsung"], "unit": "nos", "basis": "product", "rate": [15590,21490], "gst": "incl", "src": ["vijaysales-fridge","reliance-fridge-single"], "checked": "2026-12-08" },
+    { "id": "fr-double", "family": "fridge", "name": "Double-door fridge, about 250 L", "spec": "A frost-free double-door refrigerator of 235–276 litres", "level": 2, "brands": ["LG","Samsung","Godrej","Whirlpool","Bosch"], "unit": "nos", "basis": "product", "rate": [26490,36690], "gst": "incl", "src": ["vijaysales-fridge","reliance-fridge-double"], "checked": "2026-12-08" },
+    { "id": "pc-laptop", "family": "computer", "name": "Laptop, 15.6-inch", "spec": "A 15.6-inch laptop: a Core i3 or Ryzen 5, 8–16 GB and a 512 GB SSD, with Windows and Office", "level": 1, "brands": ["HP","Dell","Lenovo","Acer"], "unit": "nos", "basis": "product", "rate": [58490,72990], "gst": "incl", "src": ["reliance-laptops","vijaysales-laptops"], "checked": "2026-12-08" }
   ]
 }

@@ -1900,7 +1900,7 @@ if (touched('/estimate/')) {
   await expectText(page, v, 'reading-total', '₹18.3 lakh', 'MODE4b: the Simple verdict on the Pune flat at Premium');
   // UX-26.1 and .2: the verdict is the cost, how much work and how good, each a column to take.
   if (await page.getByTestId('est-levels').getByRole('button').count() !== 5) v('MODE4b: the verdict does not show the five levels to take');
-  const tiers = page.getByTestId('est-extent').getByRole('button');
+  const tiers = page.getByTestId('est-extent').getByRole('group', { name: /each extent of work/ }).getByRole('button');
   if (await tiers.count() !== 4 || (await tiers.nth(2).getAttribute('aria-pressed')) !== 'true') v('UX-26.2: the verdict does not show the four tiers of work, the third taken');
   await layout(page, v, 'MODE4b: the estimate\'s Simple verdict, 390 px');
   // UX-29.1, UX-30.1: the verdict and the files are the Cost page's alone, the verdict first, never under a head before it.
@@ -2150,11 +2150,11 @@ for (const scheme of touched('/estimate/') ? ['light', 'dark'] : []) {
   await layout(page, v, 'the kitchen alone, 390 px');
   await page.check('#fld-work-paint');
   await expectText(page, v, 'est-verdict', /repainting/i, 'painting alone');
-  // Interiors: ten sections on, with Appliances, Smart home, Furniture and Soft furnishings, the movable items apart (D-UX-19).
+  // Interiors: eleven sections on, with Appliances, Smart home, Furniture and Soft furnishings, the movable items apart (D-UX-19).
   await page.check('#fld-work-interiors');
   const onI = await page.locator('[data-testid^="pl-card-"] input[role="switch"]:checked').count();
   const movable = await Promise.all(['appliances', 'smart', 'furniture', 'furnishings'].map((x) => page.isChecked(`#fld-on-${x}`)));
-  if (onI !== 10 || movable.includes(false)) v(`interiors show ${onI} sections on, Appliances, Smart home, Furniture and Soft furnishings ${movable.join('/')}`);
+  if (onI !== 11 || movable.includes(false)) v(`interiors show ${onI} sections on, Appliances, Smart home, Furniture and Soft furnishings ${movable.join('/')}`);
   await expectText(page, v, 'pl-split', /^Fixed works ₹[\d,]+ · Movable items ₹[\d,]+ · Equipment ₹[\d,]+$/, 'the movable items apart');
   await layout(page, v, 'the estimate as interiors, 390 px');
   // A new house (A3, D-UX-23): the home head asks the floors and the area is the built-up area, still six questions; the
@@ -2169,8 +2169,17 @@ for (const scheme of touched('/estimate/') ? ['light', 'dark'] : []) {
   await page.getByTestId('reading-total').waitFor();
   await expectText(page, v, 'est-verdict', /a sq ft of built-up area/, 'a new house\'s cost a sq ft of the built-up area');
   // UX-26.2: a new house's four tiers, from the shell to fitted, the third its own list.
-  const tiersB = await page.getByTestId('est-extent').getByRole('button').allTextContents();
+  const tiersB = await page.getByTestId('est-extent').getByRole('group', { name: /each extent of work/ }).getByRole('button').allTextContents();
   if (tiersB.length !== 4) v(`UX-26.2: a new house shows ${tiersB.length} tiers of work, want 4`);
+  // UX-27: the parts of the work alone, closed under the tiers; one taken is marked in its fold, and the usual tier takes it back.
+  const alone = page.getByTestId('est-extent-just');
+  if (await alone.evaluate((d) => d.open)) v('UX-27: the parts of the work alone are open on load');
+  await alone.locator(':scope > summary').click();
+  const parts = await alone.getByRole('button').count();
+  if (parts !== 2) v(`UX-27: a new house offers ${parts} parts of the work alone, want 2`);
+  await page.getByTestId('pl-extent-fittings').click();
+  if ((await page.getByTestId('pl-extent-fittings').getAttribute('aria-pressed')) !== 'true' || !(await alone.evaluate((d) => d.open))) v('UX-27: the furnishing and fittings, taken, is not marked in its open fold');
+  await page.getByTestId('pl-extent-finished').click();
   const pdfB = await pdfPages((await save('pl-download-pdf')).bytes).catch((e) => [`(not read: ${e.message})`]);
   if (!pdfB[0].includes('Estimate of cost of construction') || !pdfB[0].includes('Built-up area 2,000 sq ft')) v(`a new house's PDF reads "${pdfB[0].slice(0, 160)}"`);
   if (!pdfB.join(' ').includes('Stages of construction')) v('a new house\'s PDF has no stages');

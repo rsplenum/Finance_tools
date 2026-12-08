@@ -60,11 +60,11 @@ describe('the answer, worded from the engine', () => {
     ]);
     expect(v.strip[1].n).toBe(e.total);
   });
-  it('a card for every section; a renovation has ten on and interiors ten, Appliances, Smart home, Furniture and Soft furnishings among them (D-UX-19)', () => {
-    expect(v.sections.length).toBe(15);
-    expect(v.sections.filter((x) => x.on).length).toBe(10);
+  it('a card for every section; a renovation has eleven on and interiors eleven, Appliances, Smart home, Furniture and Soft furnishings among them (D-UX-19)', () => {
+    expect(v.sections.length).toBe(18);
+    expect(v.sections.filter((x) => x.on).length).toBe(11);
     const i = view(withKind(FLAT, 'interiors'));
-    expect(i.sections.filter((x) => x.on).map((x) => x.name)).toEqual(['Civil and repairs', 'Walls and paint', 'Ceiling', 'Kitchen', 'Wardrobes and storage', 'Electrical and lights', 'Appliances', 'Smart home and security', 'Furniture', 'Soft furnishings']);
+    expect(i.sections.filter((x) => x.on).map((x) => x.name)).toEqual(['Civil and repairs', 'Walls and paint', 'Ceiling', 'Kitchen', 'Wardrobes and storage', 'Electrical', 'Lights and decoration', 'Appliances', 'Smart home and security', 'Furniture', 'Soft furnishings']);
     expect(i.split?.map((x) => x.label)).toEqual(['Fixed works', 'Movable items', 'Equipment']);
     // The documents say what the screen says (UX5, D-UX-87): the kind "Equipment", the section still "Appliances".
     const t = withKind(FLAT, 'interiors'), text = docText(planDoc(t, planPreview(t), TODAY)!);
@@ -190,13 +190,13 @@ describe('a new house on the page (D-UX-23)', () => {
     expect(areaLabel('build')).toBe('Built-up area of all floors');
     expect(inputOf(HOUSE)).toMatchObject({ kind: 'build', property: 'house', floors: 2, area: 2000 });
   });
-  it('the summary, the area typed and the cost a sq ft of it; eighteen sections, the structure first and thirteen on', () => {
+  it('the summary, the area typed and the cost a sq ft of it; twenty-two sections, the structure first and fourteen on', () => {
     const v = view(HOUSE);
     expect(v.summary.replace(/ /g, ' ')).toBe('Build a new house · G+1 · Pune · 2,000 sq ft · 3 BHK · Basic');
     expect([v.area, v.areaName, v.title]).toEqual(['2,000 sq ft (185.81 sq m)', 'Built-up area', 'Estimate of cost of construction']);
     expect(v.sections.map((x) => x.id)[0]).toBe('structure');
-    expect([v.sections.length, v.sections.filter((x) => x.on).length]).toEqual([18, 13]);
-    expect(view(FLAT).sections.length).toBe(15);
+    expect([v.sections.length, v.sections.filter((x) => x.on).length]).toEqual([22, 14]);
+    expect(view(FLAT).sections.length).toBe(18);
   });
   it('the document: titled for construction, the floors in the work, the built-up area, the cost a sq ft of it, the cement by hand, and the house in Annex 2', () => {
     const p = planPreview(HOUSE), lines = docText(planDoc(HOUSE, p, TODAY)!).split('\n');
@@ -256,13 +256,13 @@ describe('E5b on the page: a floor added on a house', () => {
     expect(inputOf(EXT)).toMatchObject({ kind: 'extend', property: 'house', floors: 1, area: 1000 });
     expect([withKind({ ...EXT, kind: 'build', floors: 3 }, 'extend').floors, withKind({ ...EXT, kind: 'build', floors: 2 }, 'extend').floors]).toEqual([undefined, 2]);
   });
-  it('the summary, the title and the sections: no outside works, the structure first and twelve on; no plot', () => {
+  it('the summary, the title and the sections: no outside works, the structure first and thirteen on; no plot', () => {
     const v = view(EXT);
     expect(v.summary.replace(/\s/g, ' ')).toBe('Add a floor or rooms · One floor added · Pune · 1,000 sq ft · 2 BHK · Basic');
     expect([v.areaName, v.title, v.loan]).toEqual(['Built-up area', 'Estimate of cost of an extension', 'extension']);
     expect(v.sections.map((x) => x.id)[0]).toBe('structure');
     expect(v.sections.some((x) => x.id === 'outside')).toBe(false);
-    expect([v.sections.length, v.sections.filter((x) => x.on).length]).toEqual([17, 12]);
+    expect([v.sections.length, v.sections.filter((x) => x.on).length]).toEqual([21, 13]);
     expect(v.plot).toBeUndefined();
   });
   it('the stages, the old terrace first and the overhead tank last, adding up to the total; the document titled for an extension, with its Annex 2', () => {
@@ -469,8 +469,8 @@ describe('E3 on the page: the rooms, What changed, Compare and the movable secti
     const i = withKind(FLAT, 'interiors'), p = planPreview(i), lines = docText(planDoc(i, p, TODAY)!).split('\n');
     expect(p.view?.split?.find((x) => x.label === 'Movable items')?.n).toBe(228409.06);
     expect(lines).toContain('Movable items | 2,28,409');
-    expect(lines).toContain('8. Furniture | 1,88,974');
-    expect(lines).toContain('9. Soft furnishings | 39,435');
+    expect(lines).toContain('9. Furniture | 1,88,974');
+    expect(lines).toContain('10. Soft furnishings | 39,435');
   });
 });
 
@@ -647,7 +647,8 @@ describe('T1 on the page: a line\'s and a section\'s Why?, never in the answer o
   it('a section with a rule says where to spend and where to save, on or off; one with none has no Why?', () => {
     const rule = (id: string) => SPEND_SAVE.filter((r) => r.section === id).map((r) => r.text);
     expect(section(v, 'walls').why!.items).toEqual([{ label: 'Save here', text: rule('walls')[0] }]);
-    expect(section(v, 'electrical').why!.items.map((x) => x.label)).toEqual(['Spend on the wiring', 'Save on the light fittings']);
+    expect(section(v, 'electrical').why!.items.map((x) => x.label)).toEqual(['Spend on the wiring']);
+    expect(section(v, 'decor').why!.items.map((x) => x.label)).toEqual(['Save on the light fittings']);
     expect(section(v, 'waterproofing')).toMatchObject({ on: false, why: { items: [{ label: 'Spend here', text: rule('waterproofing')[0] }], reported: false } });
     expect(section(h, 'structure').why!.items[0]).toEqual({ label: 'Spend here', text: rule('structure')[0] });
     // Our own rule alone: no source to list, and nothing as reported.

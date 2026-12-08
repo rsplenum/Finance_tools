@@ -1,6 +1,6 @@
 {
   "title": "Building a house: outside works, water and stairs",
-  "date": "2026-10-03",
+  "date": "2026-12-08",
   "reviewBy": "2027-04-03",
   "status": "For building a house (E5): the compound wall, gate and paving round the plot; the sump, overhead tank, septic tank or sewer connection and rainwater harvesting; the stairs' finish. Quantities by the house rules in engine/data/architect.json (plot, outside, water, stair, cabin).",
   "families": [
@@ -14,7 +14,12 @@
     { "id": "sewer", "name": "Sewer connection", "unit": "nos", "fixed": "sewer-connection" },
     { "id": "rwh", "name": "Rainwater harvesting", "unit": "nos", "fixed": "rwh-recharge" },
     { "id": "rwh-part", "name": "Rainwater harvesting, part by part", "unit": "nos" },
-    { "id": "stair-finish", "name": "Stair treads, risers and landings", "unit": "sqft", "levels": ["stf-kota", "stf-granite", "stf-marble", "stf-italian", "stf-statuario"] }
+    { "id": "stair-finish", "name": "Stair treads, risers and landings", "unit": "sqft", "levels": ["stf-kota", "stf-granite", "stf-marble", "stf-italian", "stf-statuario"] },
+    { "id": "borewell", "name": "Bore well", "unit": "nos", "fixed": "bw-400" },
+    { "id": "borewell-part", "name": "Bore well, part by part", "unit": "nos" },
+    { "id": "pump", "name": "Bore well pump", "unit": "nos", "fixed": "pump-set" },
+    { "id": "pump-part", "name": "Bore well pump, part by part", "unit": "nos" },
+    { "id": "solar", "name": "Rooftop solar", "unit": "nos", "fixed": "solar-3kw" }
   ],
   "entries": [
     { "id": "cw-brick-230", "family": "compound-wall", "name": "Brick compound wall, 230 mm, plastered", "spec": "A 230 mm (9-inch) brick wall about 1.5 m (5 ft) high on a footing with a plinth beam, plastered both sides", "unit": "rft", "basis": "installed", "rate": [1200, 1500], "src": ["houseyog-boundary"], "note": "HouseYog reports Rs. 800–1,100 a running foot for a 115 mm (4.5-inch) wall.", "checked": "2026-10-04", "gst": "unstated" },
@@ -42,6 +47,18 @@
     { "id": "stf-granite", "family": "stair-finish", "name": "Granite steps", "spec": "Polished granite treads and risers, and granite on the landings, laid in mortar", "level": 2, "unit": "sqft", "basis": "supply", "rate": [140, 250], "fix": ["lay-stone"], "src": ["stonegalleria-treads"], "checked": "2026-10-04", "gst": "unstated" },
     { "id": "stf-marble", "family": "stair-finish", "name": "Indian marble steps", "spec": "Indian white marble on the treads, risers and landings, laid and polished", "level": 3, "unit": "sqft", "basis": "set", "parts": [{ "id": "fl-marble-ambaji", "n": 1 }], "src": [] },
     { "id": "stf-italian", "family": "stair-finish", "name": "Italian marble steps (Botticino)", "spec": "Italian Botticino marble on the treads, risers and landings, laid and polished", "level": 4, "unit": "sqft", "basis": "set", "parts": [{ "id": "fl-marble-botticino", "n": 1 }], "src": [] },
-    { "id": "stf-statuario", "family": "stair-finish", "name": "Italian marble steps (Statuario)", "spec": "Italian Statuario marble on the treads, risers and landings, laid and polished", "level": 5, "unit": "sqft", "basis": "set", "parts": [{ "id": "fl-marble-statuario", "n": 1 }], "src": [] }
+    { "id": "stf-statuario", "family": "stair-finish", "name": "Italian marble steps (Statuario)", "spec": "Italian Statuario marble on the treads, risers and landings, laid and polished", "level": 5, "unit": "sqft", "basis": "set", "parts": [{ "id": "fl-marble-statuario", "n": 1 }], "src": [] },
+    { "id": "bw-400", "family": "borewell", "name": "Bore well, about 400 ft", "spec": "A 6-inch bore about 400 ft deep, cased at the top, with a platform and a power point at its head", "unit": "nos", "basis": "set", "parts": [{"id": "bw-drill", "n": 400},{"id": "bw-casing", "n": 40},{"id": "bw-head", "n": 1}], "src": ["studiomatrx-borewell"] },
+    { "id": "bw-drill", "family": "borewell-part", "name": "Drilling, a foot", "spec": "Drilling a 6-inch bore in soft to medium rock, a foot", "unit": "rft", "basis": "installed", "rate": [75,120], "gst": "unstated", "src": ["studiomatrx-borewell"], "note": "The guide calls its rates indicative; hard rock adds Rs. 20–60 a foot, and JK Cement puts drilling at Rs. 120–350 a foot from soil to hard rock.", "checked": "2026-12-08" },
+    { "id": "bw-casing", "family": "borewell-part", "name": "PVC casing pipe, a foot", "spec": "PVC casing for the top of the bore, usually the top 20–60 ft, a foot", "unit": "rft", "basis": "installed", "rate": [300,650], "gst": "unstated", "src": ["studiomatrx-borewell"], "checked": "2026-12-08" },
+    { "id": "bw-head", "family": "borewell-part", "name": "Platform and power point", "spec": "A small platform at the bore's head and a switch board", "unit": "nos", "basis": "installed", "rate": [3000,8000], "gst": "unstated", "src": ["studiomatrx-borewell"], "checked": "2026-12-08" },
+    { "id": "pump-set", "family": "pump", "name": "Submersible pump, 1 HP, lowered and connected", "spec": "A 4-inch 1 HP borewell submersible pump hung in the bore on its pipe and cable, with its starter, piped to the sump or the tank", "unit": "nos", "basis": "set", "parts": [{"id": "pump-unit", "n": 1},{"id": "pump-panel", "n": 1},{"id": "pump-cable", "n": 122},{"id": "pump-pipe", "n": 400},{"id": "pump-fixings", "n": 1},{"id": "pump-connect", "n": 1}], "src": ["crompton-pump-7","studiomatrx-borewell"] },
+    { "id": "pump-unit", "family": "pump-part", "name": "Submersible pump, 1 HP", "spec": "A 4-inch 1 HP single-phase borewell submersible pump with its motor", "brands": ["Crompton"], "unit": "nos", "basis": "product", "rate": [17200,18700], "gst": "incl", "src": ["crompton-pump-7","crompton-pump-10"], "note": "The maker's own prices for its 1 HP 4-inch borewell pumps of 7 and 10 stages.", "checked": "2026-12-08" },
+    { "id": "pump-panel", "family": "pump-part", "name": "Control panel and starter", "spec": "A starter with dry-run and overload protection", "unit": "nos", "basis": "installed", "rate": [2500,9000], "gst": "unstated", "src": ["studiomatrx-borewell"], "checked": "2026-12-08" },
+    { "id": "pump-cable", "family": "pump-part", "name": "Submersible cable, a metre", "spec": "Three-core flat submersible cable down the bore, a metre", "unit": "m", "basis": "installed", "rate": [45,130], "gst": "unstated", "src": ["studiomatrx-borewell"], "checked": "2026-12-08" },
+    { "id": "pump-pipe", "family": "pump-part", "name": "Column pipe, a foot", "spec": "PVC delivery pipe from the pump up the bore, a foot", "unit": "rft", "basis": "installed", "rate": [90,250], "gst": "unstated", "src": ["studiomatrx-borewell"], "checked": "2026-12-08" },
+    { "id": "pump-fixings", "family": "pump-part", "name": "Clamps, rope and foot valve", "spec": "The clamps, rope, foot valve and joints to lower and hold the pump", "unit": "nos", "basis": "product", "rate": [2000,6000], "gst": "unstated", "src": ["studiomatrx-borewell"], "checked": "2026-12-08" },
+    { "id": "pump-connect", "family": "pump-part", "name": "Connection to the sump or tank", "spec": "Pipes, valves and a float switch from the bore to the sump or the overhead tank", "unit": "nos", "basis": "installed", "rate": [6000,20000], "gst": "unstated", "src": ["studiomatrx-borewell"], "checked": "2026-12-08" },
+    { "id": "solar-3kw", "family": "solar", "name": "Rooftop solar, 3 kW on-grid", "spec": "A 3 kW on-grid rooftop solar set: panels, inverter, mounting and net meter, installed", "unit": "nos", "basis": "installed", "rate": [160000,227000], "gst": "unstated", "src": ["avaada-solar-3kw","greentechlead-solar","solarsquare-3kw"], "note": "Before the central subsidy (PM Surya Ghar: Rs. 30,000 a kW for the first 2 kW and Rs. 18,000 for the third, Rs. 78,000 for 3 kW), which the owner claims after it is installed: Avaada puts a 3 kW on-grid set at Rs. 1,60,000–2,15,000, Greentech Lead at Rs. 1.65–2.10 lakh and SolarSquare at about Rs. 2.27 lakh in Pune.", "checked": "2026-12-08" }
   ]
 }

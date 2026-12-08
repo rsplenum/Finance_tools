@@ -2833,6 +2833,120 @@
       "url": "https://www.houseyog.com/blog/steel-required-for-2-storey-house/",
       "class": "4",
       "checked": "2026-12-04"
+    },
+    "reliance-tv-43": {
+      "what": "43-inch TVs and their prices, Reliance Digital",
+      "url": "https://www.reliancedigital.in/collection/43-inch-tvs",
+      "class": "2",
+      "checked": "2026-12-08"
+    },
+    "reliance-tv-55": {
+      "what": "55-inch TVs and their prices, Reliance Digital",
+      "url": "https://www.reliancedigital.in/collection/55-inch-tvs",
+      "class": "2",
+      "checked": "2026-12-08"
+    },
+    "vijaysales-tv": {
+      "what": "Televisions and their prices, Vijay Sales",
+      "url": "https://www.vijaysales.com/c/televisions",
+      "class": "2",
+      "checked": "2026-12-08"
+    },
+    "reliance-fridge-double": {
+      "what": "Double-door refrigerators and their prices, Reliance Digital",
+      "url": "https://www.reliancedigital.in/collection/double-door-refrigerators",
+      "class": "2",
+      "checked": "2026-12-08"
+    },
+    "reliance-fridge-single": {
+      "what": "Single-door refrigerators and their prices, Reliance Digital",
+      "url": "https://www.reliancedigital.in/collection/single-door-refrigerators",
+      "class": "2",
+      "checked": "2026-12-08"
+    },
+    "vijaysales-fridge": {
+      "what": "Refrigerators and their prices, Vijay Sales",
+      "url": "https://www.vijaysales.com/c/refrigerators",
+      "class": "2",
+      "checked": "2026-12-08"
+    },
+    "reliance-laptops": {
+      "what": "Laptops and their prices, Reliance Digital",
+      "url": "https://www.reliancedigital.in/collection/laptops",
+      "class": "2",
+      "checked": "2026-12-08"
+    },
+    "vijaysales-laptops": {
+      "what": "Laptops and their prices, Vijay Sales",
+      "url": "https://www.vijaysales.com/c/laptops",
+      "class": "2",
+      "checked": "2026-12-08"
+    },
+    "mngl-png-rates": {
+      "what": "Domestic piped gas rate card, MNGL (Pune)",
+      "url": "https://mngl.in/domestic-png/png-rate-card",
+      "class": "3",
+      "checked": "2026-12-08"
+    },
+    "mgl-png-rates": {
+      "what": "Domestic piped gas rate card, MGL (Mumbai)",
+      "url": "https://m.mahanagargas.com/PNG/png-rate-card.aspx",
+      "class": "3",
+      "checked": "2026-12-08"
+    },
+    "businesstoday-png": {
+      "what": "A piped gas connection at home: how to apply, costs and timeline, Business Today, 2026",
+      "url": "https://www.businesstoday.in/latest/economy/story/want-a-png-connection-at-home-heres-how-to-apply-costs-and-timeline-522317-2026-03-25",
+      "class": "4",
+      "checked": "2026-12-08"
+    },
+    "studiomatrx-borewell": {
+      "what": "Borewell cost in India, 2026: drilling, casing, pump and plumbing, Studio Matrx",
+      "url": "https://www.studiomatrx.org/guides/borewell-plumbing-cost-india",
+      "class": "4",
+      "checked": "2026-12-08"
+    },
+    "jkcement-borewell": {
+      "what": "Borewell cost in India, 2026, JK Cement",
+      "url": "https://www.jkcement.com/blog/construction-planning/borewell-guide/",
+      "class": "4",
+      "checked": "2026-12-08"
+    },
+    "crompton-pump-7": {
+      "what": "Crompton 4W1/7-BUE-D 1 HP borewell submersible pump, maker's price",
+      "url": "https://www.crompton.co.in/products/4w1-7-bue-d-borewell-submersible-pump",
+      "class": "2",
+      "checked": "2026-12-08"
+    },
+    "crompton-pump-10": {
+      "what": "Crompton 4W1/10-BUE-D borewell submersible pump, maker's price",
+      "url": "https://www.crompton.co.in/products/4w1-10-bue-d-borewell-submersible-pump",
+      "class": "2",
+      "checked": "2026-12-08"
+    },
+    "avaada-solar-3kw": {
+      "what": "3 kW solar system price in India, Avaada",
+      "url": "https://www.avaada.com/blog/3kw-solar-system-price-in-india/",
+      "class": "4",
+      "checked": "2026-12-08"
+    },
+    "greentechlead-solar": {
+      "what": "Solar panel installation cost in India, 2026: 3, 5 and 10 kW, Greentech Lead",
+      "url": "https://greentechlead.com/solar/solar-panel-installation-cost-in-india-2026-3-kw-5-kw-and-10-kw-prices-subsidy-savings-and-payback-56076",
+      "class": "4",
+      "checked": "2026-12-08"
+    },
+    "solarsquare-3kw": {
+      "what": "3 kW solar plant price by city, SolarSquare",
+      "url": "https://solarsquare.in/blog/3-kw-solar-plant-price/",
+      "class": "3",
+      "checked": "2026-12-08"
+    },
+    "delhi-solar-subsidy": {
+      "what": "Central subsidy for rooftop solar (PM Surya Ghar), Delhi Solar Portal",
+      "url": "https://solar.delhi.gov.in/page/central-subsidy",
+      "class": "R",
+      "checked": "2026-12-08"
     }
   }
 }

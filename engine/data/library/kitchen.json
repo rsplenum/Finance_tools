@@ -1,6 +1,6 @@
 {
   "title": "Kitchen",
-  "date": "2026-10-02",
+  "date": "2026-12-08",
   "reviewBy": "2027-04-02",
   "families": [
     { "id": "cabinets", "name": "Kitchen cabinets, base and wall units", "unit": "rft", "levels": ["kc-laminate", "kc-membrane", "kc-acrylic", "kc-pu", "kc-glass"] },
@@ -9,7 +9,8 @@
     { "id": "sink-mixer", "name": "Sink mixer", "unit": "nos", "levels": ["sm-basic", "sm-wall", "sm-jaquar", "sm-jaquar", "sm-jaquar"] },
     { "id": "hardware-upgrade", "name": "Cabinet hardware upgrade", "unit": "set", "levels": [null, null, null, null, "hw-blum"] },
     { "id": "kitchen-hardware", "name": "Cabinet hardware, piece by piece", "unit": "nos" },
-    { "id": "kitchen-unit", "name": "Kitchen units, base or wall, priced apart", "unit": "rft" }
+    { "id": "kitchen-unit", "name": "Kitchen units, base or wall, priced apart", "unit": "rft" },
+    { "id": "piped-gas", "name": "Piped gas connection", "unit": "nos", "fixed": "png-connection" }
   ],
   "entries": [
     { "id": "kc-laminate", "family": "cabinets", "name": "Laminate modular kitchen", "spec": "Base and wall units: BWR plywood carcass, laminate shutters, standard hardware", "level": 1, "brands": ["Hettich", "Ebco"], "unit": "rft", "basis": "installed", "rate": [9500, 14000], "gst": "unstated", "src": ["gharkabudget-kitchen"], "checked": "2026-10-04" },
@@ -66,6 +67,7 @@
     { "id": "ct-nano-white", "family": "counter", "name": "Nano white counter", "spec": "Nano white slab counter, sold as nano white granite", "level": 3, "unit": "sqft", "basis": "supply", "rate": [380, 400], "wastage": 0.1, "fix": ["fix-counter"], "gst": "unstated", "date": "2026-10-04", "src": ["indiamart-nano-white-list"], "checked": "2026-10-04" },
     { "id": "ct-quartz-imported", "family": "counter", "name": "Imported quartz counter", "spec": "Imported quartz (engineered stone) counter", "level": 4, "brands": ["Silestone", "Caesarstone"], "unit": "sqft", "basis": "supply", "rate": [600, 1500], "wastage": 0.1, "fix": ["fix-counter"], "gst": "unstated", "date": "2026-10-04", "src": ["gn-quartz"], "note": "Delhi prices, as reported.", "checked": "2026-10-04" },
     { "id": "ct-ss", "family": "counter", "name": "Stainless steel counter", "spec": "Stainless steel counter, fitted", "level": 4, "unit": "sqft", "basis": "installed", "rate": [650, 1900], "gst": "unstated", "date": "2026-10-10", "src": ["nobroker-countertops"], "checked": "2026-10-10", "note": "The guide's Rs. 500–1,500 a sq ft for the steel (its card says fabricated), plus its Rs. 150–400 for fabricating and fixing." },
-    { "id": "ct-terra", "family": "counter", "name": "Premium quartz counter", "spec": "Premium quartz (engineered stone) counter", "level": 5, "brands": ["Hafele Terra Quartz"], "unit": "sqft", "basis": "supply", "rate": [600, 1500], "wastage": 0.1, "fix": ["fix-counter"], "gst": "unstated", "date": "2026-10-04", "src": ["gn-quartz"], "note": "Delhi prices.", "checked": "2026-10-04" }
+    { "id": "ct-terra", "family": "counter", "name": "Premium quartz counter", "spec": "Premium quartz (engineered stone) counter", "level": 5, "brands": ["Hafele Terra Quartz"], "unit": "sqft", "basis": "supply", "rate": [600, 1500], "wastage": 0.1, "fix": ["fix-counter"], "gst": "unstated", "date": "2026-10-04", "src": ["gn-quartz"], "note": "Delhi prices.", "checked": "2026-10-04" },
+    { "id": "png-connection", "family": "piped-gas", "name": "Piped gas connection", "spec": "A domestic piped natural gas connection from the city gas company: its pipe to the meter and on to the hob, about 15 m in all", "unit": "nos", "basis": "installed", "rate": [6000,7000], "gst": "unstated", "src": ["mngl-png-rates","mgl-png-rates","businesstoday-png"], "note": "What the city gas company asks to connect a home: in Pune, MNGL Rs. 500 to apply and Rs. 5,500 in deposits; in Mumbai, MGL Rs. 750 and GST to apply and Rs. 6,000 in deposits; in Delhi, IGL Rs. 7,000 in deposits, with about 15 m of pipe. Most of it is a refundable deposit; a longer run of pipe costs more, and only cities the gas network reaches have it.", "checked": "2026-12-08" }
   ]
 }

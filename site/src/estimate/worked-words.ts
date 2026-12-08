@@ -19,6 +19,10 @@ export const E = {
   extent: 'How much work',
   levels: 'How good',
   extentAsk: 'How much work?',
+  /** The parts of the work people ask for alone (UX-27), under the four tiers. */
+  extentJust: 'Or a part alone',
+  /** The reading's words when a part of the work alone is taken (UX-27): the part, then the level. */
+  partAt: (part: string, level: string) => `${part} at ${level}`,
   extentWhy: 'The usual work for this kind; take less or more.',
   /** Before the six answers, under The rooms: what is assumed so far, and when the plan is drawn. */
   planLater: 'The plan is drawn to scale once the six questions are answered.',
