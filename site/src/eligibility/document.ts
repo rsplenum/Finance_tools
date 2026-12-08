@@ -7,9 +7,9 @@
 import type { Block, Cell, Doc, Part } from '../doc/doc';
 import { SITE_NAME } from '../site';
 import { lakhCrore, rs } from '../../../engine/util';
-import { ELIG_DATA, WAYS, WAY_RULES, loanRule, questions, wayRows, type EligInput, type Eligibility, type Way } from '../../../engine/eligibility';
+import { ELIG_DATA, WAYS, WAY_RULES, askedPlans, loanRule, questions, wayRows, type EligInput, type Eligibility, type Way } from '../../../engine/eligibility';
 import { D, applicantsOf, shown, stepName } from './ask';
-import { AIM_WORDS, vsEmiWords, bulletNotes, repayPlan, MISSING, NO_INCOME_LINE, NOTHING_LINE, PER, WAY_HOW, booksYear, interestWords, WAY_NAME, lineWhy, noRoomLine, noTenureLine, pct, span, whose, working, endsLine, tierWhere, costColumn, emiWords, mapLine, rowName } from './words';
+import { PLAN_NAME, growsShort, growsWords, vsEmiWords, bulletNotes, repayPlan, MISSING, NO_INCOME_LINE, NOTHING_LINE, PER, WAY_HOW, booksYear, interestWords, WAY_NAME, lineWhy, noRoomLine, noTenureLine, pct, span, whose, working, endsLine, tierWhere, costColumn, emiWords, mapLine, rowName } from './words';
 
 /** The fact each way asks, from the data. */
 const ASKS = Object.fromEntries(WAY_RULES.map((w) => [w.id, w.asks ?? undefined])) as Partial<Record<string, keyof EligInput>>;
@@ -18,6 +18,8 @@ const dmy = (iso: string) => iso.split('-').reverse().join('-');
 function missingWays(i: EligInput, e: Eligibility) {
   return WAYS.filter((id) => !e.ways[id] && id !== 'retire' && id !== 'ends' && (!i.loan || (loanRule(i.loan).ways as string[]).includes(id)));
 }
+/** An income's name and, when given, where it comes from (EL-19, ELIG15): the sheet's "Source", never read by the maths. */
+const sourced = (i: EligInput, l: Eligibility['lines'][number]) => { const s = l.line !== undefined ? i.applicants[l.who - 1]?.incomes[l.line]?.source?.trim() : undefined; return s ? `${l.label}: ${s}` : l.label; };
 const money = (n: number): Cell => ({ text: rs(n), figure: { value: n, kind: 'amount', decimals: 0 } });
 
 /** What is paid and when, the page's plan (`repayPlan`, EL-15): till possession, each EMI with the income paying it, each
@@ -31,20 +33,25 @@ function tierTable(w: Way, e: Eligibility, applicants: number): Block {
   return { kind: 'table', table: { columns: [{ label: '' }, { label: 'Months' }, { label: 'Pays', wrap: 26 }, { label: 'What it is', wrap: 48 }], rows } };
 }
 
-/** The loan wanted in the tiers (UX-22.10, the schedule's presets): a column for each aim, a row for each tier's EMI against
- * its room, then the first EMI, the interest and that interest against one EMI's. */
-function wantedTiers(e: Eligibility): Block[] {
-  const w = e.wanted, ids = (['firstLow', 'leastInterest'] as const).filter((id) => w?.aims?.[id]);
-  if (!w?.fits || !ids.length) return [];
-  const x = ids.map((id) => w.aims![id]!), n = x[0].tiers.length;
-  const rows = [
-    ...Array.from({ length: n }, (_, k) => ({ cells: [{ text: `Months ${x[0].tiers[k].from} to ${x[0].tiers[k].to}, room ${rs(x[0].tiers[k].room)}` }, ...x.map((y) => money(y.tiers[k].emi))] as Cell[] })),
-    { cells: [{ text: 'Interest in all' }, ...x.map((y) => money(y.interest))] as Cell[] },
-    { cells: [{ text: 'Against one EMI' }, ...x.map((y) => ({ text: vsEmiWords(y.vsEmi, w.months) }))] as Cell[] },
+/** The loan asked and its plans (UX-22.10, EL-21; ELIG15): one EMI and the tiers held for the least interest or the
+ * lowest first EMI, judged on the first EMI and the interest in all, the one picked under "what matters most" marked, as
+ * the page's table (`AskedPlansTable`). Then the picked plan's tiers against their room, what it costs against one EMI,
+ * its line on the most interest, and a balance that grows at first. Every figure and mark the engine's (`askedPlans`). */
+function askedPlansBlocks(i: EligInput, e: Eligibility): Block[] {
+  const p = askedPlans(e, i.matters), w = e.wanted;
+  if (!p || !w || p.plans.length < 2) return [];
+  const { plans, pick } = p, picked = i.matters && i.matters !== 'loan';
+  const marks = (x: typeof pick) => [x.key === pick.key ? (picked ? 'Picked' : 'Shown') : '', x.least ? 'Least interest' : '', x.lowest ? 'Lowest first EMI' : '', x.most ? 'Most interest' : '', x.grows ? growsShort(x.grows) : ''].filter(Boolean).join('. ');
+  return [
+    { kind: 'heading', text: `The ${rs(w.amount)} wanted: ${i.matters === 'interest' ? 'at the least interest' : i.matters === 'first' ? 'at the lowest first EMI' : 'its plans'}` },
+    { kind: 'table', table: { columns: [{ label: 'Plan', wrap: 26 }, { label: 'Over' }, { label: 'First EMI' }, { label: 'Interest in all' }, { label: '', wrap: 34 }],
+      rows: plans.map((x) => ({ cells: [{ text: PLAN_NAME[x.key] }, { text: span(x.months) }, money(x.first), money(x.interest), { text: marks(x) }] as Cell[] })) } },
+    ...(pick.tiers ? [{ kind: 'table' as const, table: { columns: [{ label: `${PLAN_NAME[pick.key]}: months` }, { label: 'EMI' }, { label: 'Room' }],
+      rows: pick.tiers.map((t) => ({ cells: [{ text: `${t.from} to ${t.to}` }, money(t.emi), money(t.room)] as Cell[] })) } }] : []),
+    ...(pick.key !== 'emi' ? [{ kind: 'text' as const, text: `${vsEmiWords(pick.vsEmi, plans[0].months)}.${pick.most ? ' This plan costs the most interest.' : ''}` }] : []),
+    ...(pick.grows ? [{ kind: 'text' as const, text: `${growsWords(pick.grows)}.` }] : []),
+    { kind: 'text', small: true, text: 'The least interest: the earlier tiers pay all their room, so it is repaid sooner. The lowest first EMI: the later tiers pay all the room the income leaves them. Each tier’s EMI within its room.' },
   ];
-  return [{ kind: 'heading', text: `The ${rs(w.amount)} wanted, in tiers` },
-    { kind: 'table', table: { columns: [{ label: 'Tier', wrap: 34 }, ...ids.map((id) => ({ label: AIM_WORDS[id].label, wrap: 26 }))], rows } },
-    { kind: 'text', small: true, text: `${ids.map((id) => `${AIM_WORDS[id].label}: ${AIM_WORDS[id].hint.toLowerCase()}`).join('. ')}. Each tier’s EMI within its room.` }];
 }
 
 /** The limits on the loan, each a row, the one that holds it named: what the income carries, what the property allows, what is wanted. */
@@ -72,13 +79,16 @@ function asked(i: EligInput, today: string): string[][] {
 export function eligibilityDoc(i: EligInput, e: Eligibility, today: string): Doc | undefined {
   if (e.counted === undefined) return undefined;
   const loan = i.loan ? loanRule(i.loan).label : 'Loan', name = loan.toLowerCase(), many = i.applicants.length;
+  // ELIG15: a plan picked under "what matters most" leads page 1, as it leads the page; the largest loan stays beside it.
+  const plans = askedPlans(e, i.matters), pk = plans && plans.plans.length > 1 && i.matters && i.matters !== 'loan' ? plans.pick : undefined;
   const main = e.main ? e.ways[e.main] : undefined, one = e.ways.emi, tiers = e.ways.tiered, rows = main ? wayRows(e).filter((r) => r.id !== 'ends' || r.main) : [], cost = costColumn(rows);
   const head: Part = { name: 'Eligibility', blocks: [
     { kind: 'title', text: `${loan}: eligibility from income`, sub: `Prepared on ${dmy(today)}${many > 1 ? ` for ${many} applicants` : ''}` },
     ...(e.missing.length ? [{ kind: 'box' as const, title: 'Provisional: still to give', items: e.missing.map((m) => MISSING[m]) }] : []),
     { kind: 'figures', items: [
+      ...(pk ? [{ label: 'The loan wanted', value: rs(e.wanted!.amount), note: `${i.matters === 'interest' ? 'at the least interest' : 'at the lowest first EMI'}: ${rs(pk.first)} a month first, ${rs(pk.interest)} interest in all` }] : []),
       ...(main ? [{ label: 'The largest loan', value: rs(main.largest), note: `${lakhCrore(main.largest)}, ${main.id === 'tiered' || main.id === 'ends' ? `repaid in ${main.tiers.length} tiers` : main.retire ? 'part repaid at retirement' : 'one EMI'}` }] : []),
-      ...(main ? [{ label: main.id === 'tiered' || main.id === 'ends' ? 'First EMI a month' : main.retire ? 'EMI a month to retirement' : 'Its EMI a month', value: rs(main.first), note: `${span(main.instalments)} at ${i.ratePct}%` }] : []),
+      ...(main && !pk ? [{ label: main.id === 'tiered' || main.id === 'ends' ? 'First EMI a month' : main.retire ? 'EMI a month to retirement' : 'Its EMI a month', value: rs(main.first), note: `${span(main.instalments)} at ${i.ratePct}%` }] : []),
       ...(main?.retire ? [{ label: 'Repaid at retirement', value: rs(main.retire.prepaid), note: `${pct(main.retire.sharePct)} of the balance, from the benefits` },
         { label: 'EMI a month from the pension', value: rs(main.tiers[1].first), note: `for ${span(main.tiers[1].to - main.tiers[1].from + 1)}` }] : []),
       { label: 'Income a lender counts, a month', value: rs(e.counted), note: e.hold ? 'after possession' : 'in the first month' },
@@ -87,6 +97,7 @@ export function eligibilityDoc(i: EligInput, e: Eligibility, today: string): Doc
     ...(e.nothingCounts ? [{ kind: 'text' as const, text: NOTHING_LINE }] : e.noIncome ? [{ kind: 'text' as const, text: NO_INCOME_LINE }] : e.noTenure ? [{ kind: 'text' as const, text: noTenureLine(e) }] : !main && e.noRoom ? [{ kind: 'text' as const, text: noRoomLine(e) }] : []),
     ...(main ? limits(i, e, main) : []),
     ...(main ? [{ kind: 'heading' as const, text: 'What is paid, and when' }, tierTable(main, e, many)] : []),
+    ...(main?.grows ? [{ kind: 'text' as const, text: `${growsWords(main.grows)}.` }] : []),
     ...(main?.retire ? [{ kind: 'text' as const, text: `At retirement, month ${main.retire.month}, ${rs(main.retire.prepaid)} of the ${rs(main.retire.balance)} left is repaid${main.retire.lump > 0 ? `: ${rs(main.retire.fromBenefits)} from the retirement benefits and ${rs(main.retire.lump)}, the lump sum of the pension commuted` : ' from the retirement benefits'}${i.benefits ? '' : ': check that the gratuity, provident fund and leave pay expected cover it'}; the EMI is then reset on the rest, ${rs(main.tiers[1].first)} a month from the pension, to month ${main.tiers[1].to}.` }] : []),
     // Lump sums (ELIG7) are rows of the table above; what they leave out is said, as on the page.
     ...bulletNotes(main, e).map((t) => ({ kind: 'text' as const, text: `${t}.` })),
@@ -105,7 +116,7 @@ export function eligibilityDoc(i: EligInput, e: Eligibility, today: string): Doc
       // The ways' names wrap in a fifth of the width, so the seven columns fit one page across even with the answer marked.
       { kind: 'table' as const, table: { key: 0.2,
         columns: [{ label: 'Way', wrap: 30 }, { label: 'Largest loan' }, { label: 'EMI', wrap: 24 }, { label: 'Instalments' }, { label: 'Interest in all' }, { label: 'Repaid in all' }, { label: cost.head, wrap: 30 }],
-        rows: [...rows.map((r) => ({ cells: [{ text: `${rowName(r)}${r.main ? ` (the answer${e.chosen ? ', as picked' : ''})` : ''}` }, money(r.way.largest),
+        rows: [...rows.map((r) => ({ cells: [{ text: `${rowName(r)}${r.main ? ` (the answer${e.chosen ? ', as picked' : ''})` : ''}${r.way.grows && !r.main ? `. ${growsShort(r.way.grows)}` : ''}` }, money(r.way.largest),
           { text: emiWords(r.way) }, { text: String(r.way.instalments), figure: { value: r.way.instalments, kind: 'count', decimals: 0 } }, money(r.way.interest), money(r.repaid), { text: cost.cell(r) }] as Cell[] })),
           ...missingWays(i, e).map((id) => ({ cells: [{ text: WAY_NAME[id] }, { text: ASKS[id] && i[ASKS[id]!] === undefined ? 'Its fact not given' : id === 'step' || id === 'down' ? 'No room at that change' : 'Adds nothing here' }, { text: '' }, { text: '' }, { text: '' }, { text: '' }, { text: `${WAY_HOW[id]}` }] as Cell[] }))],
       } },
@@ -113,7 +124,7 @@ export function eligibilityDoc(i: EligInput, e: Eligibility, today: string): Doc
     ...(e.wanted ? [{ kind: 'text' as const, text: e.wanted.fits
       ? `The loan wanted, ${rs(e.wanted.amount)}, fits inside the ${rs(main!.largest)} the income supports${main!.id === 'tiered' ? ', repaid in tiers' : ''}.`
       : `The loan wanted, ${rs(e.wanted.amount)}, needs an EMI of ${rs(e.wanted.emi)} over ${span(e.wanted.months - e.hold)}: a lender would need to count ${rs(e.wanted.incomeNeeded)} of income a month, ${rs(e.wanted.more)} more than the ${rs(e.wanted.income)} counted in the month with the least to spare.` }] : []),
-    ...wantedTiers(e),
+    ...askedPlansBlocks(i, e),
   ] };
   const income: Part = { name: 'Income', flow: true, blocks: [
     { kind: 'heading', text: 'The income, and how much of each a lender counts' },
@@ -121,7 +132,7 @@ export function eligibilityDoc(i: EligInput, e: Eligibility, today: string): Doc
     ...i.applicants.flatMap((a, k) => { const who = [a.name?.trim(), a.does?.trim()].filter(Boolean).join(', '); return who ? [{ kind: 'text' as const, text: `${many > 1 ? `Applicant ${k + 1}` : 'The applicant'}: ${who}.` }] : []; }),
     { kind: 'text', small: true, text: 'Each income was ticked verifiable (a document proves it) and continuous (it came in each of the last three years and goes on), or not; only one ticked both counts.' },
     { kind: 'table', table: { columns: [...(many > 1 ? [{ label: 'Applicant' }] : []), { label: 'Income', wrap: 26 }, { label: 'As given' }, { label: 'A month' }, { label: 'Counted a month' }, { label: 'Why', wrap: 40 }],
-      rows: e.lines.map((l) => ({ cells: [...(many > 1 ? [{ text: String(l.who) }] : []), { text: l.label }, { text: `${rs(l.amount)} ${PER[l.period]}`, figure: { value: l.amount, kind: 'amount' as const, decimals: 0 } },
+      rows: e.lines.map((l) => ({ cells: [...(many > 1 ? [{ text: String(l.who) }] : []), { text: sourced(i, l) }, { text: `${rs(l.amount)} ${PER[l.period]}`, figure: { value: l.amount, kind: 'amount' as const, decimals: 0 } },
         money(l.monthly), money(l.counted), { text: lineWhy(l, booksYear(i)) }] })) } },
     ...(e.stretches.length ? [{ kind: 'heading' as const, text: 'The room for the new EMI, month by month' }, { kind: 'table' as const, table: {
       columns: [{ label: 'Months' }, { label: 'Income counted' }, { label: 'Kept' }, { label: 'Running EMIs' }, { label: 'Room' }, ...(many > 1 ? [{ label: 'Whose income', wrap: 24 }] : [])],

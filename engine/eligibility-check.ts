@@ -14,7 +14,7 @@
  * year it costs by discounting what is paid.
  */
 import { borrowerOf, taxSteps, STANDARD_DEDUCTION, type Borrower } from './tax';
-import { ROUND_TO, TAKE_HOME, TIERS, EXIT, FUTURE_RENT, COUNTED, SALARY, PROFIT, RBI_LTV, LRD_SHARE, NO_COST, OLD_PENSION, RETIRE_SHARE, COMMUTATION, PENSION_TAX, RENT_TAX, ITR, STREAMS, BULLET_WAYS as BULLET_WAYS_AGAIN, incomeRule, loanRule, purposeRule, type EligInput, type Eligibility, type WayId, type AtRate, eligibility } from './eligibility';
+import { ROUND_TO, TAKE_HOME, TIERS, EXIT, FUTURE_RENT, COUNTED, SALARY, PROFIT, RBI_LTV, LRD_SHARE, NO_COST, OLD_PENSION, RETIRE_SHARE, COMMUTATION, PENSION_TAX, RENT_TAX, ITR, STREAMS, BULLET_WAYS as BULLET_WAYS_AGAIN, incomeRule, loanRule, purposeRule, type EligInput, type Eligibility, type WayId, type AtRate, type Grows, eligibility } from './eligibility';
 
 export interface EligCheck { ok: boolean; notes: string[] }
 
@@ -42,6 +42,12 @@ function rateAgain(P: number, E: number, n: number): number | undefined {
 
 /** Last year's interest on a running loan, again: the balance run back month by month from today's, B(k-1) = (B(k) + E)
  * ÷ (1 + r), and the interest as the EMIs paid in the year less the fall in the balance over it. */
+/** ELIG15: the engine's months of a growing balance against a walk's own list: the same first, last and count. */
+function sameGrows(g: Grows | undefined, below: number[]): boolean {
+  if (!below.length) return g === undefined;
+  return !!g && g.from === below[0] && g.to === below[below.length - 1] && g.months === below.length;
+}
+
 export function interestAgain(l: NonNullable<EligInput['loans']>[number], today: string | undefined, fyEnd: number): number | undefined {
   if (!ok(l.amount) || !ok(l.emi) || !ok(l.balance) || l.balance < 0 || l.balance > l.amount) return undefined;
   const n = apart(l.opened, l.ends), gone = apart(l.opened, today), o = ym(l.opened);
@@ -368,6 +374,8 @@ export function checkEligibility(i: EligInput, e: Eligibility = eligibility(i)):
       // The balance month by month: interest on the opening balance, paid or added in the holiday, then the instalment.
       // A small EMI rounded up to the rupee may close the loan a month early: never later than its tenure.
       let bal = w.largest, pv = 0, interestAll = 0, paidAll = 0, rises: number | undefined, lastOpen = NaN;
+      // ELIG15: the months whose EMI is below the month's interest, walked again (with no bullets; with them, `rises`).
+      const below: number[] = [];
       const ints: number[] = [], R = again(i).retire;
       const rows = w.schedule.rows;
       if (rows.length > w.months || rows.length < w.months - 1) notes.push(`${id}: ${rows.length} months in the schedule, ${w.months} planned`);
@@ -380,6 +388,7 @@ export function checkEligibility(i: EligInput, e: Eligibility = eligibility(i)):
         const paid = row.paid, pre = row.prepaid ?? 0, open = bal;
         ints[k] = interest;
         if (rises === undefined && Bs.length && k > M && paid < interest) rises = k;
+        if (!Bs.length && k > M && paid < interest) below.push(k);
         bal = bal + interest - paid - pre;
         interestAll += interest; paidAll += paid + pre;
         pv += (paid + pre) / Math.pow(1 + r, k);
@@ -398,6 +407,7 @@ export function checkEligibility(i: EligInput, e: Eligibility = eligibility(i)):
         if (id === 'bullet' && !last && Math.abs(paid - interest) > 0) { notes.push(`bullet: month ${k} repays principal`); break; }
       }
       if (w.rises !== rises) notes.push(`${id}: the balance rises from month ${w.rises}, walked again ${rises}`);
+      if (!Bs.length && !sameGrows(w.grows, below)) notes.push(`${id}: the balance grows in months ${w.grows ? `${w.grows.from} to ${w.grows.to}` : 'none'}, walked again ${below.length ? `${below[0]} to ${below[below.length - 1]}` : 'none'}`);
       if (id === 'retire') retireAgain(i, e, w, near, notes, inWay);
       if (id === 'balloon') near(w.balloon ?? NaN, Math.round((w.largest * (i.balloonPct as number)) / 100), 'the balloon', 0);
       if (id === 'bullet') {
@@ -563,9 +573,10 @@ export function checkEligibility(i: EligInput, e: Eligibility = eligibility(i)):
       const due = (b: number) => Number.isSafeInteger(b) && Math.abs(bp / 1e4 - i.ratePct!) < 1e-12 ? Number((BigInt(b) * BigInt(bp) * 2n + 12000000n) / 24000000n) : Math.round(b * r);
       const walk = (T: number, pay: (k: number) => number) => {
         let bal = w.amount, paid = 0, last = 0;
+        const below: number[] = [];
         for (let k = 1; k <= M; k++) { const d = due(bal); if (added) bal += d; else paid += d; }
-        for (let k = M + 1; k <= T; k++) { bal += due(bal); const x = k === T ? bal : Math.min(pay(k), bal); bal -= x; paid += x; last = x; }
-        return { interest: paid - w.amount, last };
+        for (let k = M + 1; k <= T; k++) { const d = due(bal); bal += d; const x = k === T ? bal : Math.min(pay(k), bal); if (x < d) below.push(k); bal -= x; paid += x; last = x; }
+        return { interest: paid - w.amount, last, below };
       };
       if (!Bs.length) near(w.interest, walk(w.months, () => w.emi).interest, 'one EMI on the loan wanted: its interest', 2);
       for (const [aim, x] of Object.entries(w.aims ?? {})) {
@@ -582,6 +593,7 @@ export function checkEligibility(i: EligInput, e: Eligibility = eligibility(i)):
         if (run.last > lastEmi + 1 || run.last > x.tiers[x.tiers.length - 1].room || run.last < 0) notes.push(`the loan wanted in tiers (${aim}): the last instalment, ${Math.round(run.last)}`);
         near(x.vsEmi, x.interest - w.interest, `the loan wanted in tiers (${aim}): against one EMI`, 0);
         near(x.first, x.tiers[0].emi, `the loan wanted in tiers (${aim}): the first EMI`, 0);
+        if (!sameGrows(x.grows, run.below)) notes.push(`the loan wanted in tiers (${aim}): the months the balance grows`);
       }
       const fl = w.aims?.firstLow, li = w.aims?.leastInterest;
       if (fl && li && (fl.first > li.first + 1 || li.interest > fl.interest + 1)) notes.push('the loan wanted in tiers: the aims cross');
