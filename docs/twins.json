@@ -792,7 +792,9 @@
         "function Sheet\\b",
         "\\bAnswersSheet\\b",
         "showModal",
-        "<dialog\\b"
+        "<dialog\\b",
+        "\\bSheet as Dialog\\b",
+        "\\buseStepPop\\("
       ],
       "places": [
         {
@@ -808,7 +810,7 @@
         {
           "file": "site/src/estimate/Worked.tsx",
           "kind": "shared",
-          "where": "estimate Simple: Fit my budget"
+          "where": "estimate Simple: Fit my budget; a link from the rooms or the end opens its step in the one sheet (KIT1, useStepPop)"
         },
         {
           "file": "site/src/worked/Sheet.tsx",
@@ -818,7 +820,7 @@
         {
           "file": "site/src/report/Report.tsx",
           "kind": "copy",
-          "where": "project report: its own dialog",
+          "where": "project report: its own dialog (the peek); a link from the check opens its step in the one sheet (KIT1, useStepPop)",
           "at": "showModal"
         },
         {
@@ -850,17 +852,32 @@
         {
           "file": "site/src/dscr/Worked.tsx",
           "kind": "shared",
-          "where": "the DSCR: Your case changes a fact in place in the one sheet"
+          "where": "the DSCR: Your case changes a fact in place in the one sheet; a link on the last step opens the same sheet (KIT1)"
+        },
+        {
+          "file": "site/src/LoadExample.tsx",
+          "kind": "shared",
+          "where": "every tool: the worked examples open their list in the one sheet, in view (KIT1, UX-20.8)"
+        },
+        {
+          "file": "site/src/cma/Front.tsx",
+          "kind": "shared",
+          "where": "CMA: a link from the check opens its step in the one sheet, the check stays put (KIT1, useStepPop)"
+        },
+        {
+          "file": "site/src/eligibility/Wizard.tsx",
+          "kind": "shared",
+          "where": "eligibility Simple: Your case on a phone, and a link on the answer opening its step in the one sheet, the answer stays put (KIT1)"
         }
       ],
       "skip": [
         {
-          "file": "site/src/eligibility/Eligibility.tsx",
-          "why": "draws the eligibility’s page of boxes (eligibility/Sheet.tsx, ELIG13), which is no pop-up: since ELIG13 nothing on the eligibility opens over the page"
-        },
-        {
           "file": "site/src/eligibility/Sheet.tsx",
           "why": "the eligibility’s page of boxes in sections (ELIG13, Rahul’s “one sheet”), not a pop-up"
+        },
+        {
+          "file": "site/src/eligibility/Eligibility.tsx",
+          "why": "draws the eligibility’s page of boxes (eligibility/Sheet.tsx, ELIG13), which is no pop-up; its pop-ups are Wizard.tsx’s"
         }
       ]
     },
@@ -2427,6 +2444,11 @@
           "file": "site/src/eligibility/Wizard.tsx",
           "kind": "copy",
           "where": "the eligibility’s steps: a new step opens at its head, which takes the focus so a screen reader says the question; nothing moves while the reader stays on a step"
+        },
+        {
+          "file": "site/src/worked/Sheet.tsx",
+          "kind": "shared",
+          "where": "useStepPop: the box a link asked for takes the focus once its step is in the sheet"
         }
       ]
     },

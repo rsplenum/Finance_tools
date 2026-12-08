@@ -9,6 +9,7 @@
  * (rule 12); the heads only sort the engine's needs (`heads.ts`).
  */
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useStepPop } from '../worked/Sheet';
 import { type HeadId, type YearId } from '../../../engine/cma';
 import { withoutGst } from '../../../engine/gst';
 import { BUTTON, CellInput, FILLED, HINT, TextField, afterDraw, goTo, keptDraft, useHeld, useKept } from '../fields';
@@ -79,6 +80,8 @@ function CmaOne({ example, onLoad, onClear }: { example: boolean; onLoad: () => 
   const [cleared, setCleared] = useState<Both & { way: Way | '' }>();
   const [gstParts, setGstParts] = useState<string[]>();
   const [head, setHead] = useState<Stop>(example ? LAST : 'figures');
+  // KIT1 (UX-20.7): from the answer, a head opens in the one sheet over it; the reader never leaves the answer.
+  const pop = useStepPop(F.heads as Record<string, string>);
   // A sales figure typed that the engine cannot read: kept in its box with what is wrong, never written.
   const [salesBad, setSalesBad] = useState<{ t: string; problem: string }>();
   // Whether a statement is open in the reader: its own boxes then ask what it left out (said once).
@@ -152,7 +155,7 @@ function CmaOne({ example, onLoad, onClear }: { example: boolean; onLoad: () => 
     root.current?.querySelectorAll<HTMLElement>('[data-step]').forEach((el) => { el.hidden = el.dataset.step !== id; });
     setHead(id);
   };
-  const into = (el: Element) => { const at = el.closest<HTMLElement>('[data-step]'); if (at?.hidden) flip(at.dataset.step as Stop); };
+  const into = (el: Element) => { const at = el.closest<HTMLElement>('[data-step]'); if (!at?.hidden) return; if (head === LAST) pop.open(at.dataset.step!, el.id || undefined); else flip(at.dataset.step as Stop); };
   const goHead = (id: Stop) => { flip(id); afterDraw(() => headInView(root.current, id, id === LAST)); };
   const linked = (e: MouseEvent) => {
     const a = (e.target as HTMLElement).closest?.('a[href^="#"]') as HTMLAnchorElement | null;
@@ -264,11 +267,11 @@ function CmaOne({ example, onLoad, onClear }: { example: boolean; onLoad: () => 
       {pro && <div class="mt-8 grid gap-6"><CaseBox s={s} update={update} /><QuasiBox s={s} update={update} was={was} /><CollateralBox s={s} update={update} was={was} /></div>}
     </>,
   };
-  const section = (id: Exclude<Stop, 'check'>) => <section key={id} data-step={id} hidden={head !== id} aria-labelledby={`step-${id}-h`} class="@container max-w-3xl">
-    <h2 id={`step-${id}-h`} tabIndex={-1} class="text-lg font-semibold text-ink outline-none new:text-title new:font-medium">{F.heads[id]}</h2>
+  const section = (id: Exclude<Stop, 'check'>) => pop.place(id, <section key={id} data-step={id} hidden={head !== id && pop.at !== id} aria-labelledby={`step-${id}-h`} class="@container max-w-3xl">
+    <h2 id={`step-${id}-h`} tabIndex={-1} class={pop.at === id ? 'sr-only' : 'text-lg font-semibold text-ink outline-none new:text-title new:font-medium'}>{F.heads[id]}</h2>
     <MoreLine pre={`cma-${id}`} more={more(id)} pro={pro} onTurn={() => toWay(!pro)} />
     {body[id]()}
-  </section>;
+  </section>);
 
   // The answer's page: the reading first (by the books, else a first figure from the sales alone), then the check against
   // a lender's levels with what is left, how the gap is met, Forms I to VI, what is assumed and the files.
@@ -304,7 +307,7 @@ function CmaOne({ example, onLoad, onClear }: { example: boolean; onLoad: () => 
     a={shapeText ?? F.waitSales} mark={v && last && books ? (penN > 0 ? F.pencil(penN) : undefined) : one ? leaves : undefined}
     provisional={(v && last && books ? penN > 0 : !!one) ? SHARED.provisional : undefined}
     see={shapeText ? { label: F.form.see, go: () => goHead(LAST) } : undefined} />;
-  const toBooks = (w: Way) => { setWay(w); flip('books'); afterDraw(() => headInView(root.current, 'books')); };
+  const toBooks = (w: Way) => { setWay(w); if (head === LAST) pop.open('books'); else { flip('books'); afterDraw(() => headInView(root.current, 'books')); } };
   const answerPage = <section key={LAST} data-step={LAST} hidden={head !== LAST} aria-labelledby={`step-${LAST}-h`} class="ans-page">
     <h2 id={`step-${LAST}-h`} tabIndex={-1} class="sr-only">{F.heads.check}</h2>
     <div class={MEASURE}>
@@ -329,7 +332,7 @@ function CmaOne({ example, onLoad, onClear }: { example: boolean; onLoad: () => 
 
   const at = Math.max(0, stops.indexOf(head)), prev = stops[at - 1], ahead = stops[at + 1];
   return <div ref={root} data-testid="report" data-across data-mode={pro ? 'pro' : 'simple'} class="pb-6" onClickCapture={linked} {...{ onreveal: (e: Event) => into(e.target as Element) }}>
-    <FlowMark f={flow} />
+    <FlowMark f={flow} />{pop.sheet}
     <Desk label={SHARED.shaping} side={shape} head={<>
     <ModeRow><ModeSwitch ways={WAYS} at={pro ? 'pro' : 'simple'} label={F.modes} onPick={(m) => toWay(m === 'pro')} /></ModeRow>
     <h1 id="cma-title" tabIndex={-1} class="mt-1 text-page text-ink outline-none">{F.question}</h1>
