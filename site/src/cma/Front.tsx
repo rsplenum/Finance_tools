@@ -301,7 +301,8 @@ export function CmaPage() {
         <button type="button" data-testid="cma-to-type" class={QUIET} onClick={() => toBooks('type')}>{F.toType}</button>
       </div>
     </div> : <>
-      <div class="mt-10"><Result s={fit} p={pAll} update={update} use={use} used={used} undo={undoPlan} keep={() => setUsed([])} left={all} go={toBox} /></div>
+      <div class="mt-10"><Result s={fit} p={pAll} update={update} use={use} used={used} undo={undoPlan} keep={() => setUsed([])} left={all} go={toBox}
+        said={v && last && books ? (noToday ? ['limit'] : ['limit', 'today']) : []} /></div>
       {pAll.view && <div class="mt-10 max-w-3xl"><Lead v={pAll.view} /></div>}
       {head === LAST && <div class="mt-10"><Forms p={pAll} wide /></div>}
     </>}

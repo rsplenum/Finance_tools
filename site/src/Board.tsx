@@ -48,13 +48,11 @@ export function Bar({ c, pre = 'rep', plain, slim, children }: { c: CheckRow; pr
 export const targetOf = (c: CheckRow) =>
   c.byDefault === undefined ? bound(c.level) : `yours ${bound(c.level)} (default ${c.byDefault}${c.looser ? ', looser than a bank may accept' : ''})`;
 
-/** The ratios as bars under one key (REP1, docs/DESIGN.md "Say it once"): what the line is, and "off the scale", said once. */
+/** The ratios as bars under one key (REP1, docs/DESIGN.md "Say it once"): what the line is, and "off the scale", said once. How many meet is the verdict's to say, above it (CUT1). */
 export function Checks({ checks, pre, plain }: { checks: CheckRow[]; pre: string; plain?: (c: CheckRow) => string | undefined }) {
-  const judged = checks.filter((c) => c.verdict !== 'wait'), meet = judged.length > 0 && judged.every((c) => c.verdict === 'meets');
   const off = checks.some((c) => c.verdict !== 'wait' && c.bar >= 100);
-  const all = meet && judged.length === checks.length ? (checks.length === 1 ? 'It meets its benchmark' : checks.length === 2 ? 'Both meet their benchmark' : `All ${checks.length} meet their benchmark`) : '';
   return <>
-    <p data-testid={`${pre}-checks-key`} class={`mt-1 text-xs ${MUTED}`}>{all ? `${all}, the line across each bar` : 'The line across each bar is its benchmark'}{off ? '; a bar broken at its end runs off the scale' : ''}.</p>
+    <p data-testid={`${pre}-checks-key`} class={`mt-1 text-xs ${MUTED}`}>The line across each bar is its benchmark{off ? '; a bar broken at its end runs off the scale' : ''}.</p>
     <ul class="mt-1 divide-y divide-line">{checks.map((c) => <Bar key={c.id} c={c} pre={pre} plain={plain?.(c)} />)}</ul>
   </>;
 }
