@@ -207,7 +207,9 @@ export function architectCheck(input: ArchitectInput, banded = false): Architect
   };
   // A section with floors (the lift) is a new house's of so many floors and up.
   const shown = (sec: string) => { const it = Q.sections.find((x) => x.id === sec), only = it?.kinds, from = it?.floors; return (only === undefined || only.includes(kind)) && (from === undefined || (shell !== null && shell.floors >= from)) && reaches(sec); };
-  const sectionOn = (sec: string) => shown(sec) && (input.sections?.[sec] ?? (job ? job.on : Q.kinds[kind].on).includes(sec));
+  // A section with no switch of its own takes the one it follows (the light fittings were Electrical’s until 08-12-2026).
+  const switched = (sec: string) => { const by = Q.sections.find((x) => x.id === sec)?.follows; return input.sections?.[sec] ?? (by ? input.sections?.[by] : undefined); };
+  const sectionOn = (sec: string) => shown(sec) && (switched(sec) ?? (job ? job.on : Q.kinds[kind].on).includes(sec));
   const sliding = (sec: string) => !!Q.sections.find((x) => x.id === sec)?.slider;
   const levelAt = (sec: string, s: Space | null = null) => {
     if (!sliding(sec)) return level;

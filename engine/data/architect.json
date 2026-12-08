@@ -26,7 +26,7 @@
     { "id": "wardrobes", "name": "Wardrobes and storage", "slider": true },
     { "id": "doors", "name": "Doors and windows", "slider": true },
     { "id": "electrical", "name": "Electrical", "slider": true },
-    { "id": "decor", "name": "Lights and decoration", "slider": true },
+    { "id": "decor", "name": "Lights and decoration", "slider": true, "follows": "electrical", "followsWhy": "Until 08-12-2026 the light fittings were priced under Electrical, so an estimate saved before then, with no switch of its own for them, takes Electrical’s and keeps its total" },
     { "id": "plumbing", "name": "Plumbing", "slider": false },
     { "id": "outside", "name": "Outside works", "slider": true, "kinds": ["build"] },
     { "id": "water", "name": "Water", "slider": false, "kinds": ["build", "extend"] },

@@ -56,7 +56,8 @@ export interface Rules {
   levels: { n: Level; name: string; owner: string; means: string }[];
   /** A section with `kinds` is shown only for those kinds of work. */
   /** A section with `floors` is a new house's of so many floors and up only (the lift, EST-G4). */
-  sections: { id: string; name: string; slider: boolean; kinds?: WorkKind[]; floors?: number }[];
+  /** `follows`: the section whose switch it takes when it has none of its own, with why (`followsWhy`). */
+  sections: { id: string; name: string; slider: boolean; kinds?: WorkKind[]; floors?: number; follows?: string; followsWhy?: string }[];
   /** The sections a budget may leave for later (NEW4's fit my budget): bought once the work is done, never built in. */
   later: { ids: string[]; date: string } & Sourced;
   kinds: Record<WorkKind, { label: string; on: string[]; why: string }>;
@@ -446,11 +447,17 @@ export function strip(input: ArchitectInput, check: typeof architectCheck = arch
   return 'totals' in runs ? runs.totals : runs;
 }
 
+/** The user’s switch for a section, or, with none, the switch of the section it follows (Lights and decoration took the
+ * light fittings out of Electrical on 08-12-2026: an estimate saved before then keeps its total). */
+function switchOf(input: ArchitectInput, id: string): boolean | undefined {
+  const by = R.sections.find((x) => x.id === id)?.follows;
+  return input.sections?.[id] ?? (by ? input.sections?.[by] : undefined);
+}
 /** The sections on for an input, as the estimate reads them (the kind’s own list, or the user’s switches over it). */
 function sectionsOn(input: ArchitectInput): string[] {
   const kind = input.kind as WorkKind, part = partOf(input), floors = builds(kind) ? input.floors ?? null : null;
   const base = (part ? R.parts[part] : R.kinds[kind]).on;
-  return SECTIONS.filter((s) => sectionFor(s.id, kind, part, floors) && (input.sections?.[s.id] ?? base.includes(s.id))).map((s) => s.id);
+  return SECTIONS.filter((s) => sectionFor(s.id, kind, part, floors) && (switchOf(input, s.id) ?? base.includes(s.id))).map((s) => s.id);
 }
 /** The tier whose sections are the input’s, or null when the user’s own switches match none. */
 export function extentAt(input: ArchitectInput): string | null {
@@ -505,7 +512,7 @@ function work(input: ArchitectInput, banded = false): ArchitectEstimate {
   const rooms = ownRooms(planRooms(bhk, carpetSqm, input.roomWords, input, house), input), openings = planOpenings(rooms, !!house && !house.added);
   // A part takes its rooms only, and of the whole home's lines the ones it keeps, measured over those rooms (D-UX-276).
   const P = part ? R.parts[part] : null, scope = P?.rooms ? rooms.filter((r) => (P.rooms as RoomKind[]).includes(r.kind)) : rooms;
-  const on = (s: string) => sectionFor(s, kind, part, house?.floors) && (input.sections?.[s] ?? (P ?? R.kinds[kind]).on.includes(s));
+  const on = (s: string) => sectionFor(s, kind, part, house?.floors) && (switchOf(input, s) ?? (P ?? R.kinds[kind]).on.includes(s));
   const slider = (s: string) => R.sections.find((x) => x.id === s)?.slider ?? false;
   const levelOf = (s: string, r?: Room | null): Level => (slider(s) ? r?.level ?? input.sliders?.[s] ?? level : level);
   const ctx: Ctx = { input, kind, part, home, H, carpetSqm, rooms, scope, openings, on, levelOf, house, bhk };

@@ -39,16 +39,38 @@ show-dont-tell, smooth-flow, walk-and-space.
   bathroom's walls are painted above old tiles unless retiled). Each new item worked by hand from its range and Pune's
   factor (bore well 63,500 × 0.9154 = 58,129.62; pump 21,950 + 97,425 × 0.9154 = 1,11,135.49; solar 1,77,135.15).
 - Every run is also worked by `architectCheck`, as every estimate is.
+- An estimate saved before this row keeps its total to the paisa: the engine before it (9b5cc82), run on each tier's
+  switches as a draft saved them then, against this one (the review's one MUST). A saved estimate has no switch for Lights
+  and decoration, so it follows Electrical, where the light fittings were (`follows` in `engine/data/architect.json`).
 
 ## Carried
 
-(after the review)
+From the one review (SHOULD, then MINOR), for a later row:
+
+- An extension's "Fully fitted" words name a bore well it does not price: the four tiers need `meansBy`, as the parts have.
+- Changing the floors after taking a part switches the lift on by its default (a part's switches are written for the
+  floors of the time), and no tier is marked.
+- "Decoration" names wallpaper, which no template prices; feature walls are priced only from Luxury.
+- The pump set hangs a 1 HP pump on 400 ft of pipe and 122 m of cable: check the hanging depth or the pump's size against
+  its source.
+- The bore well and solar are one switch: a house on city water cannot take solar alone.
+- The papers and the reading never name the part taken: the PDF still says "Estimate of cost of construction", a cost a
+  sq ft of built-up area, the stages and the house's assumptions, and not what the part leaves out.
+- Professional shows the parts open, eleven cards for a flat at 390 px; at 1440 px the seventh card spans both columns.
+- "The building work alone" leaves out the kitchen platform and sink and every light fitting, which a civil estimate
+  usually takes in.
+- MINOR: the piped gas charge (mostly a refundable deposit) and the solar quote take the city factor; "Appliances" says
+  "each fixed and connected" of a laptop; in Professional the "Assumed" line sits under the parts; a whole-flat
+  renovation's "Kitchen and appliances" prices no plumbing or wiring, while the kitchen-only work does.
 
 ## For Rahul
 
 - Saved drafts that moved the walls or electrical sliders no longer move the light fittings or feature walls: those are
   Lights and decoration's now, with a slider of its own. For the same reason "Just painting" no longer counts
   feature walls at levels 4 and 5: they are decoration.
+- "Shell and services" and "Kitchen and baths" no longer count the light fittings (they are Lights and decoration's), and
+  "Fully fitted" now takes in piped gas, the TV, fridge and computer, and a house's bore well and solar. An estimate saved
+  at one of those keeps its total and marks no tier until one is taken again.
 - The bore well and solar rates come from cost guides that call them indicative; a driller's and an installer's quote
   replace them. Piped gas is mostly a refundable deposit, and only where the city's gas network reaches.
 

@@ -122,3 +122,27 @@ describe('the bore well and solar, said as assumed (rule 14)', () => {
     expect(e.lines.filter((x) => ['borewell', 'pump'].includes(x.family))).toEqual([]);
   });
 });
+
+describe('an estimate saved before the new sections keeps its total (the review of EXT1)', () => {
+  // Second route: the engine as it stood before this row (commit 9b5cc82), run on each tier's switches as a draft saved them
+  // then: every section of the time on or off, no switch for Lights and decoration, Piped gas, the TV, fridge and computer or
+  // the bore well and solar. The light fittings were Electrical's then, so a missing Lights and decoration follows Electrical.
+  const before: [ArchitectInput, string | null, number, string | null][] = [
+    [flat, 'refresh', 87520.05, 'refresh'], [flat, 'wet', 763670.13, null], [flat, 'full', 1166899.06, 'full'], [flat, 'fitted', 1766512.9, null],
+    [house, 'shell', 2785024.31, 'shell'], [house, 'services', 3639018.01, null], [house, 'finished', 4705221.6, 'finished'], [house, 'fitted', 5480092.54, null],
+    [interiors, 'whole', 2716620.5, null], [flat, null, 1068546.66, null], [house, null, 4581553.37, null], [interiors, null, 1678275.66, null],
+  ];
+  const saved = (i: ArchitectInput, tier: string | null): Record<string, boolean> => {
+    if (!tier) return { electrical: false };
+    const kind = i.kind as WorkKind, s = extentSections(kind, extentsOf(kind).find((t) => t.id === tier)!, i.floors ?? null);
+    for (const x of ['decor', 'gas', 'electronics', 'supply']) delete s[x];
+    return s;
+  };
+  it('each keeps its total to the paisa; a tier whose words changed marks none, so none claims a total it no longer means', () => {
+    for (const [i, tier, total, at] of before) {
+      const sections = saved(i, tier);
+      expect(est({ ...i, sections }).total).toBeCloseTo(total, 2);
+      expect(extentAt({ ...i, sections })).toBe(at);
+    }
+  });
+});
