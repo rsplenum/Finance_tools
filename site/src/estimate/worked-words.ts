@@ -29,6 +29,8 @@ export const E = {
   early: 'Assumed so far',
   download: 'Download the estimate',
   budget: 'Fit my budget',
+  // MODE2b: the height and the plot drawn under The rooms are changed in their own boxes under The home, in Professional.
+  changeIt: 'Change',
   downloadTitle: 'Your estimate as PDF, Excel or Word',
   undo: 'Undo', over: 'Start over', overDone: 'Started over.',
   /** Each question by a short name, for what is still needed. */

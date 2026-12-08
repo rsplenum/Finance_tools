@@ -12,7 +12,7 @@ import { useMemo, useRef, useState } from 'preact/hooks';
 import { MAIN, QUIET, Reading } from '../worked/parts';
 import { chars } from '../worked/answer/Headline';
 import { Sheet } from '../worked/Sheet';
-import { afterDraw, AssumedList, BUTTON, Choice, FILLED, goTo, LINK, useHeld, useKept } from '../fields';
+import { afterDraw, AssumedList, BUTTON, LINK_BUTTON, Choice, FILLED, goTo, LINK, useHeld, useKept } from '../fields';
 import { Resume } from '../worked/Resume';
 import { land } from '../land';
 import { Drawn } from './Drawn';
@@ -122,6 +122,8 @@ export function EstimateWorked() {
   // The papers are the verdict page's, under the verdict (UX-29.1, UX-30.1): its Download goes down to them.
   const toPapers = () => { setHead(LAST); afterDraw(() => goTo('est-download')(new Event('click'))); };
   const toVerdict = () => afterDraw(() => land(root.current?.querySelector('[data-step="cost"]')));
+  // An assumption with a box of its own (MODE2b): Professional on, The home opened, the box in view and in focus.
+  const toHomeBox = (to: string) => (e: Event) => { e.preventDefault(); setPro(true); setHead('home'); afterDraw(() => goTo(to)(new Event('click'))); };
   const goAsk = (id: AskId) => { setHead(headOf(id)); afterDraw(() => goTo(BOX[id])(new Event('click'))); };
   // The view turned in place (UX-24.5): what is in sight stays where it is.
   const toWay = (on: boolean) => keepPlace(root.current, () => setPro(on));
@@ -171,7 +173,9 @@ export function EstimateWorked() {
       <p data-testid="pl-rates" class="mt-6 text-sm text-ink-muted">{v.ratesLine}</p>
     </>}
     {h === 'rooms' && (v ? <>
-      <Drawn v={v.drawn} rows={assumedRows(v)} testid="est-drawn" part={v.partWhat} />
+      <Drawn v={v.drawn} rows={assumedRows(v)} act={{
+        height: <button type="button" data-testid="est-drawn-height-change" class={LINK_BUTTON} onClick={toHomeBox('fld-height')}>{E.changeIt}</button>,
+        ...(v.plot ? { plot: <button type="button" data-testid="est-drawn-plot-change" class={LINK_BUTTON} onClick={toHomeBox('fld-plot-l')}>{E.changeIt}</button> } : {}) }} testid="est-drawn" part={v.partWhat} />
       {pro && <div class="mt-10"><Rooms s={s} v={v} update={record} /></div>}
     </> : <div data-testid="est-early" class="mt-4">
       <p class="text-base text-ink-muted">{E.planLater}</p>
