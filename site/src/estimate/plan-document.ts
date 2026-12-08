@@ -214,7 +214,7 @@ export function billDoc(s: PlanState, p: PlanPreview, today: string): Doc | unde
     return [{ kind: 'text' as const, text: `${LETTERS[i]}. ${one ? `Items in ${g[0]}` : heads.length ? 'Items in other units' : 'Items'}`, small: true }, { kind: 'table' as const, table }];
   });
   const close: Table = {
-    columns: [{ label: 'The quote' }, { label: 'Amount' }],
+    columns: [{ label: 'The quote' }, { label: 'Rupees' }],
     rows: [
       ...groups.map((_, i) => ({ cells: [{ text: `Total of table ${LETTERS[i]}` }, { text: '' }] })),
       { kind: 'total' as const, cells: [{ text: 'Total of all tables' }, { text: '' }] },

@@ -13,7 +13,7 @@ import { preview as dscrPreview } from '../site/src/dscr/model';
 import { statementDoc } from '../site/src/dscr/document';
 import { DSCR_EXAMPLES } from '../site/src/dscr/examples';
 import { ESTIMATE_EXAMPLES } from '../site/src/estimate/examples';
-import { planPreview } from '../site/src/estimate/plan-model';
+import { EMPTY_PLAN, planPreview, type PlanState } from '../site/src/estimate/plan-model';
 import { planDoc, billDoc } from '../site/src/estimate/plan-document';
 import { emptyState, exampleState as cmaExample, preview as cmaPreview } from '../site/src/cma/model';
 import { cmaDoc } from '../site/src/cma/document';
@@ -60,6 +60,12 @@ describe('say it once on paper (REP1)', () => {
     const s = x.make(), p = planPreview(s);
     expect(await pdfRepeats(pdfOf(planDoc(s, p, TODAY)!, MADE))).toEqual([]);
     expect(await pdfRepeats(pdfOf(billDoc(s, p, TODAY)!, MADE))).toEqual([]);
+  }, 60000);
+  // The site check's flat (scripts/site-check.mjs, a 2 BHK of 1,000 sq ft in Pune renovated at Basic): its bill's third page
+  // holds three tables' heads and the closing totals, so the totals' column is "Rupees", not a fourth "Amount".
+  it('the bill of quantities of the site check\'s flat', async () => {
+    const s = { ...EMPTY_PLAN, kind: 'renovate', home: 'flat', city: 'pune', area: '1,000', bhk: '2', level: 1, doc: { owner: 'Asha Rao', property: 'Flat 4, Example Towers, Pune', lender: '', preparedBy: '' } } as PlanState;
+    expect(await pdfRepeats(pdfOf(billDoc(s, planPreview(s), TODAY)!, MADE))).toEqual([]);
   }, 60000);
   // REP4: a year table split into column groups said the DSCR's profit after tax four times on a page.
   it.each(DSCR_EXAMPLES.map((x) => [x.case.id, x] as const))('the DSCR\'s example %s', async (_, x) => {
