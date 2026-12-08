@@ -9,7 +9,7 @@ import { levelFor, type RatioId } from '../../../engine/ratios';
 import { whatIfTable, type WhatIfRow } from '../../../engine/what-if';
 import { Cases, type CaseLine } from '../worked/Cases';
 import { minus } from '../worked/scenarios';
-import { benchmarkFields, levelsOf, withBenchmark, type CheckRow, type ViableLine, type ViableView } from '../board-model';
+import { benchmarkFields, levelsOf, partNote, withBenchmark, type CheckRow, type ViableLine, type ViableView } from '../board-model';
 import { AssumedList, BUTTON, HINT, TextField, Tick, assumedOf, focusBox, keepYears, keypad, useDraft } from '../fields';
 import { SHARED } from '../words';
 import { summaryOf, type Box, type Pick, type SumLine, type SumSection } from './check';
@@ -274,6 +274,8 @@ export function Ratios({ s, p, update, head, w, emphasis, setEmphasis, collatera
         })}</tbody>
       </table>
     </div>
+    {/* A new unit's part first year: said once under the table, never on each row (POL4b, UX-32 §4). */}
+    {partNote(checks) && <p data-testid="rep-part-note" class={`mt-2 text-xs ${MUTED}`}>{partNote(checks)}</p>}
     {changed && <button type="button" data-testid="rep-benchmarks-reset" class={`mt-3 ${BUTTON}`} onClick={() => update((t) => ({ ...t, benchmarks: undefined }))}>Reset to defaults</button>}
     {held.map((h) => <div key={h.cause} data-testid={`rep-cause-${h.cause}`} class="mt-4">
       <p class="font-medium text-bad">{h.head}</p>

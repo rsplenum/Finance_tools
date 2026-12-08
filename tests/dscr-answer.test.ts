@@ -78,6 +78,15 @@ describe('it falls short: ₹4,50,000 a year, no growth; ₹12 lakh at 12% over 
     for (const x of s.fix!.plans) expect(x.each.text).toBe(options.find((o) => o.id === x.id)!.rows.find((r) => r.label === 'Each instalment')!.now);
     expect(s.room).toEqual({ q: 'What else could I change?', a: 'Any figure here; the answer follows.' });
   });
+  it('the plan that brings your own money says why its loan is ₹9,10,000 beside the answer’s about ₹9.11 lakh (POL4b)', () => {
+    // The answer names the engine's largest loan; the plan writes it in whole ₹10,000 steps, under it by less than one step.
+    const most = p.one?.amount ?? p.largest?.amount ?? 0, own = s.fix!.plans.find((x) => x.id === 'own')!;
+    expect(most).toBeGreaterThan(910000); expect(most).toBeLessThan(920000);
+    expect(own.loan.text).toBe('₹9,10,000');
+    expect(own.note).toBe('₹9,10,000: the largest your figures carry is about ₹9.11 lakh, taken down to a whole ₹10,000.');
+    // A plan whose loan is not the largest says nothing of it.
+    expect(s.fix!.plans.filter((x) => x.id !== 'own').every((x) => !x.note || x.loan.text === '₹9,10,000')).toBe(true);
+  });
   it('a year is marked below only where the engine says so; a part year never', () => {
     expect(s.why!.years.filter((y) => y.below).map((y) => y.label)).toEqual(p.marks!.filter((m) => m.counted && !m.meets).map((m) => m.fy));
     expect(s.why!.years.filter((y) => y.part).every((y) => !y.below)).toBe(true);
