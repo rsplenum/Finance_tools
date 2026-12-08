@@ -12,6 +12,7 @@ Rahul caught these in reviews, not our tests: *"our engine would have understate
 1. **The FY of the latest figures** (the last audited year; audits run to December). Past and projected years count from it.
 2. **Finance cost in two parts:** working-capital (cash credit, overdraft) interest and term-loan interest.
 3. **Each term loan on its own,** running or new, never one lump EMI: amount or balance today, rate, month drawn, whole tenure with the holiday inside it, how repaid (EMI, equal principal), the holiday and whether its interest is **paid or capitalised**. Ask the minimum; the engine schedules the rest (`engine/loan.ts`).
+3a. **Whether there is a holiday at all,** before its interest: the eligibility took one for granted on every home being built and asked only the interest till possession (Rahul, 08-12-2026, D-POL-64). Ask when the EMIs start; only a wait asks its interest.
 4. **Past years from the books** when a lender sizes on them (home loans to companies: three audited years with the new EMI); past and projected years are separate statements.
 
 ## How it must flow

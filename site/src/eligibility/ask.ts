@@ -109,6 +109,10 @@ export function D(q: Question, I: EligInput, today: string): Def {
     case 'purpose': return choice('What is the home loan for?', 'For', PURPOSES.map((p) => ({ v: p.id, label: p.label })), () => I.purpose, (v) => { I.purpose = v as EligInput['purpose']; }, undefined, true);
     case 'ready': return { label: I.purpose && purposeRule(I.purpose).build === 'finish' ? 'When will the building be finished?' : 'When is possession?', short: I.purpose && purposeRule(I.purpose).build === 'finish' ? 'Finished' : 'Possession',
       type: 'month', get: () => I.build?.ready, set: (v) => { I.build = { ...I.build, ready: v as string }; }, hint: 'The month, as the agreement or the estimate says' };
+    // Asked, never assumed (Rahul, 08-12-2026): only a wait for possession calls for the interest till then.
+    case 'moratorium': { const fin = I.purpose && purposeRule(I.purpose).build === 'finish';
+      return choice('When do the EMIs start?', 'EMIs start', [{ v: true, label: fin ? 'After it is finished' : 'After possession', hint: 'A moratorium till then' }, { v: false, label: 'Right away', hint: 'No moratorium' }],
+        () => I.build?.moratorium, (v) => { I.build = { ...I.build, moratorium: v as boolean }; }); }
     case 'interest': return choice('The interest till then is', 'Interest till then', [{ v: 'paid', label: 'Paid each month' }, { v: 'added', label: 'Added to the loan' }],
       () => I.build?.interest, (v) => { I.build = { ...I.build, interest: v as 'paid' | 'added' }; });
     case 'leaseRent': return money('The rent the lease pays', 'Lease rent', () => I.lease?.rent, (v) => { I.lease = { ...I.lease, rent: v as number }; }, 'a month');

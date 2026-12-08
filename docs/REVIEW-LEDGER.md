@@ -714,6 +714,12 @@ Answered by one working DSCR page on the real engine, the reference for every to
 
 ## Eligibility
 
+**EL-27 (08-12-2026), Rahul in chat, on the eligibility's steps. One point. Row ELIG19; D-POL-64.** New (no earlier review raised it).
+
+| # | Rahul's words | Skill | How it was answered | State |
+|---|---|---|---|---|
+| 1 | "The moratorium should be explicitly asked before asking interest till then, presently moratorium is assumed to be true." | loan-cash-model (rule 14: ask, never assume), smooth-flow (an early choice decides what comes later) | A home being built is now asked "When do the EMIs start?" (After possession, or Right away) after the possession month and before the interest till then, in Simple and Professional and on the paper's "what we asked". Only "After possession" asks the interest till then; "Right away" drops it (its answer kept) and the EMIs start the month after the loan, sized as on a ready home; possession still dates a home's future rent. Not said: nothing is sized, and an interest answered earlier never stands for it, so a kept case is asked once. The engine, its second computation and the test twin each read the answer on their own; B1 with no moratorium worked by hand (₹69,13,000). The class: the DSCR, the project report and the repayment schedule ask the holiday in months, 0 for none, so none of them assumed one; the eligibility was the only place. | Done |
+
 **EL-26 (08-12-2026), Rahul in chat, on ELIG18's page on a desktop. One point. Row ELIG18; D-UX-430.** **Again**: UX-31 (07-12-2026: "proportional UI, deliberate not accidental use of whitespace"), UX-16.1 (tiles stretched). Why the first fix did not reach here: UX-31 was answered in the Ganit kit's reference only; no page was held to it, and ELIG18's desktop was the phone's column with a rail pinned to the far edge of a 90rem page.
 
 | # | Point | Answered | Skill |

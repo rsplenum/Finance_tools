@@ -156,7 +156,7 @@ export interface TwinInput {
   lease?: { rent?: number; taxes?: number; monthsLeft?: number; sharePct?: number };
   noCost?: { price?: number; months?: number; card?: boolean; fee?: number };
   anyRunning?: boolean; loans?: TwinRunning[]; profitYear?: number; running?: number; ends?: { emi?: number; monthsLeft?: number }[];
-  letting?: boolean; letValue?: number; home?: string; build?: { months?: number; ready?: string; interest?: 'paid' | 'added' };
+  letting?: boolean; letValue?: number; home?: string; build?: { months?: number; ready?: string; moratorium?: boolean; interest?: 'paid' | 'added' };
   /** The borrower's pick (EL-13): one EMI, a count of tiers, or the tiers at a running loan's end. */
   repay?: number | 'ends';
   ratePct?: number; years?: number; wanted?: number; stepPct?: number; downPct?: number; balloonPct?: number; lump?: number;
@@ -429,16 +429,18 @@ function factsOf(c: TwinInput): Facts {
     }
     return { lines, run: ZERO, ends: [], hold: 0, buildOk: true };
   }
-  // Till possession (a home being built, or bought under construction) no instalment falls.
+  // A home being built, or bought under construction: no instalment falls till possession when the applicants say the
+  // EMIs wait for it (a moratorium, asked: Rahul, 08-12-2026); with none they start at once. Possession dates a future rent.
   const builds = c.loan === 'home' && (c.purpose ? Boolean(purposeOf(c.purpose)?.build) : Boolean(c.build));
-  let hold = 0, buildOk = true;
-  const interest = builds ? c.build?.interest : undefined;
+  let hold = 0, possession = 0, buildOk = true;
+  const waits = builds ? c.build?.moratorium : false;
+  const interest = waits ? c.build?.interest : undefined;
   if (builds) {
     const b = c.build;
     const t = monthOf(c.today), r = monthOf(b?.ready);
     const months = b?.ready !== undefined ? (t === undefined || r === undefined ? undefined : Math.max(0, r - t)) : b?.months;
-    if (!b || !ok(months) || !b.interest) buildOk = false;
-    else hold = months;
+    if (!b || !ok(months) || waits === undefined || (waits && !b.interest)) buildOk = false;
+    else { possession = months; hold = waits ? months : 0; }
   }
   // Each applicant's incomes; the home's future rent on the first applicant's card when they own and live in their home.
   const apps = c.applicants.map((a) => ({ ...a, incomes: a.incomes.filter((l) => l.kind !== 'addback' && !(c.letting !== undefined && l.kind === 'future')) }));
@@ -495,7 +497,7 @@ function factsOf(c: TwinInput): Facts {
     let profits = false;
     for (const l of a.incomes) {
       if (!ok(l.amount) || l.amount <= 0 || l.kind === 'lease') continue;
-      const x = counted(l, c.home, hold, exitMonths(a, a.retireAge, c.today), a.retireAge, a.incomes, { ...a.itr, prior: a.itrPrior, prior2: a.itrPrior2 }), rule = incomeOf(l.kind);
+      const x = counted(l, c.home, possession, exitMonths(a, a.retireAge, c.today), a.retireAge, a.incomes, { ...a.itr, prior: a.itrPrior, prior2: a.itrPrior2 }), rule = incomeOf(l.kind);
       if (!x || !rule || x.month.n <= 0n) continue;
       if (isProfit(l.kind) && !isDeemed(l.kind)) profits = true;
       // ELIG10: a salary's kinds to the retirement age; any other stream to the age it lasts to, at most the exit age, else it.
@@ -1135,7 +1137,8 @@ export function sweepCases(count = 120, seed = 20261128): TwinInput[] {
       c.asset = { value, marginPct: R.choice([10, 15, 20, 25]) };
       if (p === 'plot-build') c.asset.plot = R.range(500000, 10000000);
       if (builds(p)) {
-        c.build = { interest: R.choice(['paid', 'added'] as const) };
+        // One case in five has no moratorium: the EMIs start at once, the interest's answer kept and not read.
+        c.build = { moratorium: k % 5 !== 0, interest: R.choice(['paid', 'added'] as const) };
         if (k % 2) { const y = 2027 + R.range(0, 3); c.build.ready = `${y}-${two(R.range(1, 13))}`; } else c.build.months = R.range(3, 40);
       }
       if (LETS.includes(p)) {

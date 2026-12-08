@@ -19,7 +19,7 @@ const rahul = (interest: 'paid' | 'added', more: Partial<EligInput> = {}): EligI
     incomes: [{ kind: 'salary', verifiable: true, continuous: true, amount: 255000, deductions: 65000, hasVariable: false, hasBonus: false },
       { kind: 'oldPension', verifiable: true, continuous: true, pensionBy: 'pension', amount: 180000, commute: false }] }],
   anyRunning: true, loans: [{ emi: 27400, pays: 'all' }], letting: false,
-  build: { months: 12, interest }, asset: { value: 22900000, marginPct: 20 }, ratePct: 8,
+  build: { months: 12, moratorium: true, interest }, asset: { value: 22900000, marginPct: 20 }, ratePct: 8,
   anyBullets: true, bullets: [{ amount: 4000000, at: 'retire' }], ...more,
 } as EligInput);
 
@@ -188,7 +188,7 @@ describe('bullets for every applicant, at any month or with the last EMI (ELIG7)
     two: mk({ applicants: [sal('1985-03-10', 150000)], anyBullets: true, bullets: [{ amount: 1000000, at: '2030-01' }, { amount: 2000000, at: 'end' }] }),
     jointMid: mk({ joint: true, applicants: [sal('1972-01-10', 200000), biz('1980-06-01', 1500000)], anyBullets: true, bullets: [{ amount: 3000000, at: '2033-03' }, { amount: 500000, at: 'retire' }] }),
     capped: mk({ applicants: [sal('1985-03-10', 400000)], asset: { value: 6000000, marginPct: 20 }, anyBullets: true, bullets: [{ amount: 1500000, at: '2032-06' }] }),
-    buildAdded: mk({ purpose: 'under-construction', build: { months: 18, interest: 'added' }, applicants: [sal('1985-03-10', 120000)], anyBullets: true, bullets: [{ amount: 4000000, at: '2031-06' }, { amount: 1000000, at: 'end' }] }),
+    buildAdded: mk({ purpose: 'under-construction', build: { months: 18, moratorium: true, interest: 'added' }, applicants: [sal('1985-03-10', 120000)], anyBullets: true, bullets: [{ amount: 4000000, at: '2031-06' }, { amount: 1000000, at: 'end' }] }),
     ends: mk({ applicants: [sal('1985-03-10', 150000)], anyRunning: true, loans: [{ emi: 40000, ends: '2029-04', pays: 'all' }], anyBullets: true, bullets: [{ amount: 1500000, at: '2034-06' }] }),
     wanted: mk({ wanted: 15000000, applicants: [sal('1985-03-10', 150000)], anyBullets: true, bullets: [{ amount: 1500000, at: '2032-06' }, { amount: 1000000, at: 'end' }] }),
     bizEnd: mk({ applicants: [biz('1975-06-01', 2400000)], anyBullets: true, bullets: [{ amount: 5000000, at: 'end' }] }),
@@ -224,7 +224,7 @@ describe('bullets for every applicant, at any month or with the last EMI (ELIG7)
   });
 
   it('a lump sum before the first EMI, or at a retirement no salary reaches: counted in none, said', () => {
-    const before = eligibility(mk({ purpose: 'under-construction', build: { months: 18, interest: 'added' }, applicants: [sal('1985-03-10', 120000)], anyBullets: true, bullets: [{ amount: 400000, at: '2027-06' }] }));
+    const before = eligibility(mk({ purpose: 'under-construction', build: { months: 18, moratorium: true, interest: 'added' }, applicants: [sal('1985-03-10', 120000)], anyBullets: true, bullets: [{ amount: 400000, at: '2027-06' }] }));
     expect(before.bullets?.[0].out).toBe('before');
     expect(before.ways.emi!.bullets ?? []).toEqual([]);
     const noRetire = eligibility(mk({ applicants: [biz('1975-06-01', 2400000)], anyBullets: true, bullets: [{ amount: 5000000, at: 'retire' }] }));
