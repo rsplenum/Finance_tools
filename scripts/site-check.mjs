@@ -3527,7 +3527,7 @@ if (touched('/cma/')) {
   await page.locator('#fld-cma-case-fresh, [name="fld-cma-case"][value="fresh"]').first().check();
   await expectText(page, v, 'cma-left', 'All questions answered', 'MODE4c: case K answered');
   await page.getByTestId('mode-simple').click();
-  await verdictPage(page, v, 'cma', 'limit', 'check', ['reading', 'cma-key-0', 'cma-assumed', 'download'], 'MODE4c: case K by the form');
+  await verdictPage(page, v, 'cma', 'limit', 'check', ['reading', 'cma-front-limit', 'cma-assumed', 'download'], 'MODE4c: case K by the form');
   await ceiling(page, v, CMA_SIMPLE, 'MODE4c: case K answered, Simple', '[data-testid="report"]', `${CMA_SKIP}, [data-step="check"]`);
   await layout(page, v, 'MODE4c: the CMA\'s check, 390 px');
   await page.getByTestId('cma-back').click();
@@ -3575,8 +3575,8 @@ if (touched('/cma/')) {
   await expectText(page, v, 'cma-left', 'All questions answered', 'the CMA example');
   if (await cmaOpen(page) !== 'check') v(`MODE4c: case K's draft opens on ${await cmaOpen(page)}, want check`);
   if (await page.evaluate(() => scrollY) > 0) v('MODE4c: case K\'s draft opens scrolled (smooth-flow 1)');
-  await verdictPage(page, v, 'cma', 'limit', 'check', ['reading', 'cma-key-0', 'cma-assumed', 'download'], 'MODE4c: case K\'s draft');
-  await expectFigures(page, v, 'cma-key-0', '1.04crore', 'the CMA limit'); // ₹1,04,00,000, in the headline's crore to two places (POL3)
+  await verdictPage(page, v, 'cma', 'limit', 'check', ['reading', 'cma-front-limit', 'cma-assumed', 'download'], 'MODE4c: case K\'s draft');
+  await expectFigures(page, v, 'cma-front-limit', '1.04crore', 'the CMA limit'); // ₹1,04,00,000, in the headline's crore to two places (POL3)
   if (await page.getByTestId('cma-to-download').getAttribute('href') !== '#download') v('UXR6: the CMA\'s answer card has no jump to the download');
   const flags = await page.getByTestId('cma-flags').locator('li').count();
   if (flags !== 3) v(`the CMA example shows ${flags} things to look at, want 3 (the growth and the two short margins)`);

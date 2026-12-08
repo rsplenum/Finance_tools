@@ -1300,6 +1300,8 @@ body:has([data-answered]) [data-tool-intro] { display: none; }
 @media (min-width: 40rem) { .ans-case { padding: 2rem; } }
 .dark body[data-look='new'] .ans-case { --surface: var(--desk); --ink: var(--on-desk); --ink-muted: var(--on-desk-muted); --canvas: var(--desk); --line: oklch(0.4 0.05 270);
   --focus: var(--marigold); background: var(--desk); border-color: transparent; }
+/* Inside the report's panel the answer is the panel's own top, not a box in it: one frame deep (Craft, CUT1). */
+[data-tool] .companion[data-check] .paper.shadow-paper, .dark body[data-look='new'] [data-tool] .companion[data-check] .paper.shadow-paper { padding: 0; box-shadow: none; background: none; }
 .ans-case-k { margin: 0 0 0.5rem; color: var(--ink-muted); font-size: 0.9375rem; }
 .ans-case-s { margin: 0; max-width: 46ch; font-size: clamp(1.25rem, 0.95rem + 1.2vw, 1.6875rem); line-height: 1.6; text-wrap: pretty; color: var(--ink); }
 .ans-fig-in { white-space: nowrap; }
