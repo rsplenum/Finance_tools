@@ -81,6 +81,20 @@ const OUT: Record<NonNullable<CountedLine['out']>, string> = {
 const H3 = 'font-display text-lg font-semibold text-ink text-balance';
 const sign = (n: number, f: (n: number) => string) => `${n >= 0 ? '+' : '−'}${f(Math.abs(n))}`;
 
+/** What is paid a month, period by period, each EMI a bar to one scale (EL-22, Rahul: "Find another intuitive to display
+ * this barrage of text"): the engine's EMIs and months as they are; the bar's length only draws the EMI. */
+function EmiSteps({ steps }: { steps: { emi: number; months: number }[] }) {
+  const top = Math.max(...steps.map((s) => s.emi));
+  return <table data-testid="elig-emi-steps" class="mt-4 w-full text-sm">
+    <thead><tr class="text-ink-muted"><th scope="col" class="pb-1 text-left font-normal">EMI a month</th><th scope="col" class="w-full"><span class="sr-only">Drawn to one scale</span></th><th scope="col" class="pb-1 text-right font-normal">For</th></tr></thead>
+    <tbody>{steps.map((s, k) => <tr key={k}>
+      <td class="py-1 pr-3 text-right font-semibold tabular-nums text-ink">{rs(s.emi)}</td>
+      <td class="w-full py-1" aria-hidden="true"><span class="block h-2 rounded-full bg-ink" style={{ width: `${Math.max(2, (s.emi / top) * 100)}%` }} /></td>
+      <td class="whitespace-nowrap py-1 pl-3 text-right text-ink-muted">{span(s.months)}</td>
+    </tr>)}</tbody>
+  </table>;
+}
+
 export function EligibilityTool() {
   const [own, setOwn] = useState<S>(blank);
   // Kept as one string: the input's shape grows with each answer, so the kept draft is the whole state written out.
@@ -165,7 +179,7 @@ export function EligibilityTool() {
   const answer = (() => {
     if (!input.loan) return <div data-testid="elig-empty"><p class="text-sm text-ink-muted">The answer</p>
       <p class="mt-2 font-display text-xl text-ink text-balance">Pick a loan: the answer draws itself here as you go.</p>
-      <Outline shape="limit" says="The largest loan and what holds it, the room for the EMI tier by tier, and each way to repay." /></div>;
+      <Outline shape="limit" says="The largest loan and what limits it, the room for the EMI tier by tier, and each way to repay." /></div>;
     if (!e) return <p class="text-ink-muted">Keep going: the answer shows once there is enough.</p>;
     if (!e.check.ok) return <p data-testid="elig-withheld" class="text-bad text-pretty">The figures did not agree when worked out twice, so the loan is not shown.</p>;
     if (e.dscr) return <div data-testid="elig-dscr"><p class="text-sm text-ink-muted">A business’s loan</p>
@@ -182,7 +196,7 @@ export function EligibilityTool() {
     const cap = e.cap, N = Math.max(e.horizon?.months ?? 0, main.months, 1);
     const rows = wayRows(e), mainRow = rows.find((x) => x.main);
     const limits = [
-      { key: 'income', label: 'What your income carries', n: e.limit === 'property' ? e.carries ?? main.largest : main.largest, main: e.limit !== 'property', testid: 'elig-limit-income' },
+      { key: 'income', label: 'What your income supports', n: e.limit === 'property' ? e.carries ?? main.largest : main.largest, main: e.limit !== 'property', testid: 'elig-limit-income' },
       ...(cap ? [{ key: 'cap', label: `What the property allows: ${cap.sets === 'rbi' ? `RBI’s ${cap.rbi!.pct}% of ${rs(cap.cost)}` : `${100 - cap.marginPct}% of ${rs(cap.cost)}`}`, n: cap.amount, main: e.limit === 'property', testid: 'elig-limit-cap' }] : []),
       ...(e.wanted ? [{ key: 'wanted', label: 'What you want', n: e.wanted.amount, testid: 'elig-limit-wanted' }] : []),
     ].map((b) => ({ ...b, text: rs(b.n) }));
@@ -210,29 +224,42 @@ export function EligibilityTool() {
       : id === 'lrdShare'
       ? { id, what: 'The EMI’s share of the rent', value: `${e.lease!.sharePct}% of the net rent`, reason: 'The usual share when the lender has not said its own.', why: LRD_SHARE.why, own: 'Lender practice, not a regulation.', to: 'elig-flow', go: (ev: Event) => { ev.preventDefault(); openQ('leaseShare'); } }
       : { id, what: 'The year of the profit', value: fyLabel(e.profitYear!), reason: 'A running loan’s interest is added back for the last financial year ended.', own: 'Our reading, until you say another year.', to: 'elig-flow', go: (ev: Event) => { ev.preventDefault(); openQ('profitYear'); } });
+    // A way in steps, each step one EMI (tiers, or part repaid at retirement: the ways `emiWords` reads step by step):
+    // drawn as bars (EL-22); any other way says its first and last EMI.
+    const stepped = main.tiers.length > 1 && (!!main.retire || main.id === 'tiered' || main.id === 'ends');
     return <>
       {/* In the DSCR's headline type (UX-19.4): what it is, muted, then the loan as the large word. */}
       {pick ? <>
         <Headline level={3} answered q={<>{prov && <span data-testid="elig-provisional" class="mr-2 rounded-full bg-warn-tint px-2 py-0.5 text-[0.8em] font-medium text-warn">Provisional</span>}The {loan} you want, {input.matters === 'interest' ? 'at the least interest' : 'at the lowest first EMI'}</>}>
           <b data-fig data-testid="elig-asked" class="tabular-nums" style={chars(rs(e.wanted!.amount))}>{rs(e.wanted!.amount)}</b></Headline>
-        <p data-testid="elig-asked-line" class="mt-3 text-ink-muted text-pretty">{PLAN_NAME[pick.key]} · first EMI {rs(pick.first)} · {span(pick.months)} at {input.ratePct}% · interest in all {rs(pick.interest)}{pick.most && <span class="font-medium text-warn">. It costs the most interest.</span>}</p>
-        <p class="mt-2 text-sm text-ink-muted">The largest your income carries: <b data-testid="elig-largest" class="font-semibold tabular-nums text-ink">{rs(main.largest)}</b></p>
+        {/* EL-22 (Rahul: "this barrage of text"): what is paid, period by period, as bars; then two facts, each named. */}
+        <EmiSteps steps={pick.tiers ? pick.tiers.map((t) => ({ emi: t.emi, months: t.to - t.from + 1 })) : [{ emi: pick.first, months: pick.months }]} />
+        <dl data-testid="elig-asked-line" class="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+          <dt class="text-ink-muted">Interest rate</dt><dd class="text-right tabular-nums text-ink">{input.ratePct}%</dd>
+          <dt class="text-ink-muted">Interest in all</dt><dd class="text-right tabular-nums text-ink">{rs(pick.interest)}</dd>
+        </dl>
+        {pick.most && <p data-testid="elig-asked-most" class="mt-1 text-right text-sm font-medium text-warn">This plan costs the most interest.</p>}
+        <p class="mt-3 text-sm text-ink-muted">Your income supports up to <b data-testid="elig-largest" class="font-semibold tabular-nums text-ink">{rs(main.largest)}</b>.</p>
       </> : <Headline level={3} answered q={<>{prov && <span data-testid="elig-provisional" class="mr-2 rounded-full bg-warn-tint px-2 py-0.5 text-[0.8em] font-medium text-warn">Provisional</span>}The largest {loan}</>}>
         <b data-fig data-testid="elig-largest" class="tabular-nums" style={chars(rs(main.largest))}>{rs(main.largest)}</b></Headline>}
-      <p data-testid="elig-largest-line" class={`${pick ? 'mt-1 text-sm' : 'mt-3'} text-ink-muted text-pretty`}>{inScale(main.largest, scaleOf(main.largest))} · {mainRow ? rowName(mainRow) : WAY_NAME[main.id]}, EMI {emiWords(main)} · {span(main.instalments)} at {input.ratePct}%{e.hold ? `, after ${span(e.hold)} to possession` : ''}</p>
+      {!pick && <div data-testid="elig-largest-line">
+        {stepped ? <EmiSteps steps={main.tiers.map((t) => ({ emi: t.first, months: t.months }))} />
+          : <p class="mt-3 text-ink-muted text-pretty">{main.first === main.last ? `An EMI of ${rs(main.first)} a month for ${span(main.instalments)}.` : `An EMI of ${rs(main.first)} a month at first and ${rs(main.last)} at the end, over ${span(main.instalments)}.`}</p>}
+        <p class="mt-3 text-sm text-ink-muted text-pretty">{inScale(main.largest, scaleOf(main.largest))} at {input.ratePct}% interest{e.hold ? `, repaid after ${span(e.hold)} to possession` : ''}.{stepped ? (main.retire ? ' The EMI changes at retirement, once part of the loan is repaid.' : ' The EMI changes as incomes and running loans end.') : ''}</p>
+      </div>}
       {e.provisional && <><p class="mt-3 text-sm text-ink-muted">It leaves out:</p>{chips}</>}
       {open > 0 && <p class="mt-3 text-sm text-ink-muted">So far: <button type="button" data-testid="elig-open" class={LINK_BUTTON} onClick={goOpen}>{open === 1 ? '1 box' : `${open} boxes`} still to fill</button></p>}
 
-      <div class="mt-7"><AmountBars unit="Each limit on one scale; the lowest holds the loan." rows={limits} /></div>
+      <div class="mt-7"><AmountBars unit="Bars to one scale. The lowest limit is the most you can borrow." rows={limits} /></div>
       <p data-testid="elig-say" class="mt-4 text-ink text-pretty">
-        {e.limit === 'property' ? 'The property’s limit holds the loan; your income alone would carry more.' : cap ? 'Your income holds the loan; the property would allow more.' : 'Your income holds the loan.'}
+        {e.limit === 'property' ? 'The limit is the property: your income alone would support more.' : cap ? 'The limit is your income: the property would allow more.' : 'The limit is your income.'}
         {e.wanted && (e.wanted.fits ? (pick ? ` The ${rs(e.wanted.amount)} you want fits.` : ` The ${rs(e.wanted.amount)} you want fits, at an EMI of ${rs(e.wanted.emi)}.`)
           : ` The ${rs(e.wanted.amount)} you want needs an EMI of ${rs(e.wanted.emi)}: ${rs(e.wanted.incomeNeeded)} a month of income counted, ${rs(e.wanted.more)} more than now.${e.wanted.overCap ? ' It is over the property’s limit too.' : ''}`)}
 </p>
       {/* Short of the loan wanted, the ways forward beside it (RC-2): another way that carries it, then the questions
           whose answers can close the gap, each opening its card. */}
       {gap.length > 0 && <div data-testid="elig-gap" class="mt-3">
-        <p class="text-sm font-medium text-ink">What could carry the {rs(e.wanted!.amount)}</p>
+        <p class="text-sm font-medium text-ink">What could support the {rs(e.wanted!.amount)}</p>
         <ul class="mt-2 flex flex-wrap gap-2">{gap.map((g) => <li key={g.id}><button type="button" data-testid={`elig-gap-${g.id}`} class={BUTTON} onClick={g.go}>{g.label}</button></li>)}</ul>
       </div>}
       {/* The loan wanted in the tiers, the schedule's presets (UX-22.10): the lowest first EMI and the least interest. */}
@@ -283,7 +310,7 @@ export function EligibilityTool() {
               <p class="text-sm text-ink-muted">The largest {loan} at {r.toFixed(2)}%</p>
               <p class="mt-1 flex flex-wrap items-baseline gap-x-3"><span data-testid="elig-rate-largest" class="text-[2rem] leading-none font-semibold tabular-nums text-ink">{rs(at.largest)}</span>
                 <span data-testid="elig-rate-change" class="font-medium tabular-nums text-ink-muted">{sign(at.change, rs)}</span></p>
-              {at.limit === 'property' && <p class="mt-1 text-sm text-ink-muted">The property’s limit holds it.</p>}</>}
+              {at.limit === 'property' && <p class="mt-1 text-sm text-ink-muted">The property is the limit.</p>}</>}
               <dl class="mt-4 grid grid-cols-2 gap-x-4 text-sm">
                 <div><dt class="text-ink-muted">EMI</dt><dd data-testid="elig-rate-emi" class="font-medium tabular-nums text-ink">{at.at.ways[at.way] ? emiWords(at.at.ways[at.way]!) : rs(at.first)}</dd></div>
                 <div><dt class="text-ink-muted">Interest in all</dt><dd data-testid="elig-rate-interest" class="font-medium tabular-nums text-ink">{inScale(at.interest, scaleOf(main.largest))}{r !== r0 && <span class="block font-normal text-ink-muted">{sign(at.interestChange, (n) => inScale(n, scaleOf(n)))}</span>}</dd></div>

@@ -4234,7 +4234,7 @@ if (touched('/eligibility/')) {
   await expectFigures(page, v, 'elig-largest', '1,40,52,000', 'case R1');
   await layout(page, v, 'case R1\'s answer, 390 px'); // UX-19.4: the answer's headline over the lines under it, among the rest
   // RC-2: R1 wants 2 Cr, more than any way carries: the answer lists what could carry it, each opening its question.
-  await expectText(page, v, 'elig-gap', /^What could carry the ₹2,00,00,000/, 'RC-2: case R1 short of the loan wanted');
+  await expectText(page, v, 'elig-gap', /^What could support the ₹2,00,00,000/, 'RC-2: case R1 short of the loan wanted');
   if (!(await page.getByTestId('elig-gap-wanted').count())) v('RC-2: the gap offers no smaller loan');
   const text = async (l) => ((await l.first().textContent({ timeout: 3000 }).catch(() => '')) ?? '').replace(/\s+/g, ' ');
   const tiers = await text(page.getByTestId('elig-tiers'));

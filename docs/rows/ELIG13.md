@@ -6,6 +6,11 @@ Rahul, 08-12-2026 (ledger EL-21): "Build row ELIG13", with the two open answers 
 tax, and "Make it mobile friendly as well." Pictures of the build: `docs/rows/elig13/built-390-incomes.png`,
 `built-390-answer.png`, `built-1440.png` (the four-applicant case of `case-four-applicants.json`).
 
+After Rahul's first look (ledger EL-22, the same day: "this barrage of text", "supports not carries", "holds the loan
+is easily misunderstood"): the answer draws what is paid as a bar an EMI with how long it runs (`EmiSteps`), names the
+rate and the interest in all, and says "Your income supports up to ₹…" and "The limit is your income"; the page, the
+working and the paper say "supports" and "the limit". The other tools keep the old words until row WORDS1.
+
 - **The page**: `site/src/eligibility/Sheet.tsx` places what `questions(input)` asks: a section a step (the loan, each
   applicant, running loans, the property and the new loan, ways to repay), a box a question, an income a row
   (its two ticks, the age it ends, its boxes each with "a month" or "a year" and the other period under it, its source's

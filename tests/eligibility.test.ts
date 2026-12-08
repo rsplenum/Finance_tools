@@ -600,7 +600,7 @@ describe('ELIG1 paper', async () => {
 
   it('R1 (ELIG3, EL-15): the limits with the one that holds it, what is paid and when, and what we asked', () => {
     const t = onlyEngine(R1);
-    for (const f of ['The limits on the loan', 'What the property allows: RBI’s 75% of ₹5,00,00,000', '₹3,75,00,000', 'Holds the loan', 'Does not fit',
+    for (const f of ['The limits on the loan', 'What the property allows: RBI’s 75% of ₹5,00,00,000', '₹3,75,00,000', 'Sets the limit', 'Does not fit',
       'What is paid, and when', 'Tier 2 | 181 to 300 | ₹59,999 a month | 10 years, from applicant 1’s business profit.', 'What we asked, and the answers given', 'What it is for | For | A ready flat from a builder']) expect(t).toContain(f);
   });
 
@@ -613,7 +613,7 @@ describe('ELIG1 paper', async () => {
     for (const r of wayRows(checkedEligibility(T3))) if (r.vs) expect(t).toContain(`${figureIn(Math.abs(r.vs.loan), { unit: 'lakh', places: 2 })} ${r.vs.loan >= 0 ? 'more' : 'less'} loan for ${figureIn(Math.abs(r.vs.interest), { unit: 'lakh', places: 2 })}`);
     expect(onlyEngine({ ...T3, repay: 2 })).toContain('Two tiers by exit age (the answer, as picked)');
     expect(onlyEngine({ ...T3, repay: 1 })).toContain('One EMI (the answer, as picked)');
-    const ends = 'Tiers at a running loan\u2019s end carry';
+    const ends = 'Tiers at a running loan\u2019s end support';
     expect(onlyEngine(F5)).not.toContain(ends);
     const picked = onlyEngine({ ...F5, repay: 'ends' });
     for (const f of [ends + ' ₹81,98,000: ₹6,20,000 more than tiers by exit age', 'Tiers at a running loan\u2019s end (the answer, as picked)']) expect(picked).toContain(f);

@@ -714,6 +714,15 @@ Answered by one working DSCR page on the real engine, the reference for every to
 
 ## Eligibility
 
+**EL-22 (08-12-2026), Rahul in chat with a picture of the answer on a phone (the plan's line, "The largest your income carries" and the line of four EMIs under it), on ELIG13 as built.**
+
+| # | Point | Answered | Skill |
+|---|---|---|---|
+| 1 | "Find another intuitive to display this barrage of text. How is this intuitive ?" (the picture: "Tiers, lowest first EMI · first EMI ₹1,96,147 · 25 years at 8.5% · interest in all ₹18,34,55,984. It costs the most interest." and "₹14.00 crore · Four tiers by exit age, EMI ₹12,26,010, then ₹11,32,010, then ₹10,73,998, then ₹5,36,166 · 25 years at 8.5%") | **Built, for Rahul to see (08-12-2026)**: the answer no longer strings its figures in a line. What is paid is a picture: each EMI a bar to one scale with how long it runs beside it (`EmiSteps` in `site/src/eligibility/Eligibility.tsx`), for the plan picked and for the largest loan alike; under it two named facts, the interest rate and the interest in all; "This plan costs the most interest." on its own line; then "Your income supports up to ₹…". One EMI stays one short sentence. **Open**: the same lines of figures in the list of ways below the answer (`Ways.tsx`) and on the eligibility's papers (row WORDS1) | show-dont-tell |
+| 2 | "Use natural human language everywhere." | **Done on the eligibility's page, working and paper; open elsewhere (row WORDS1)**: the plan and the largest loan are said as sentences a person would say ("An EMI of ₹… a month for 20 years.", "The limit is your income: the property would allow more.", "Bars to one scale. The lowest limit is the most you can borrow."); no line joins figures with dots. The other tools have not been read for this yet | show-dont-tell |
+| 3 | "Your income supports not carries" | **Done on the eligibility; open elsewhere (row WORDS1)**: "supports" in the title ("How much loan can your income support?"), the lead, the bars ("What your income supports"), the answer, the working (`words.ts`), the paper (`document.ts`) and the page's description. "Carries" still stands on the DSCR, the project report, the capacity, the clients' page, the CMA and their papers and films: about forty files, a row of its own | show-dont-tell |
+| 4 | "You income holds the loan is easily misunderstood whether it supports the loan or it restricts the loan" | **Done on the eligibility; open elsewhere (row WORDS1)**: nothing "holds" a loan. What restricts it is "the limit" ("The limit is your income", "The limit is the property", the paper's "Sets the limit"); what allows it is "supports". The engine's field names (`hold`, `carries`) are not words on a screen and stay | show-dont-tell |
+
 **EL-21 (08-12-2026), Rahul in chat, answering the two questions EL-20 left open and adding the income's expenses and tax. The build: ELIG13, the sheet on `/eligibility/`.**
 
 | # | Point | Answered | Skill |

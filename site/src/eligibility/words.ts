@@ -5,8 +5,8 @@ import { figureIn, inScale, scaleOf } from '../money';
 
 export const W = {
   kind: 'Loan eligibility',
-  title: 'How much loan can your income carry?',
-  lead: 'Every kind of income counted the way a lender counts it, for up to four applicants, and the largest loan it carries each way a loan can be repaid. As PDF, Excel or Word.',
+  title: 'How much loan can your income support?',
+  lead: 'Every kind of income counted the way a lender counts it, for up to four applicants, and the largest loan it supports each way a loan can be repaid. As PDF, Excel or Word.',
 };
 
 export const MISSING: Record<Missing, string> = {
@@ -154,7 +154,7 @@ export const noTenureLine = (e: Eligibility) =>
     : 'Every income given has already reached the age at which it stops counting, so no tenure is left.';
 
 /** No income to count (PROVE3): every income typed is nil or a loss; said as such, with what would change it. */
-export const NO_INCOME_LINE = 'No income to count: every income given is nil or a loss, so it carries no loan. A year of profit, another applicant with an income, or another income that bank entries, Form 26AS or an agreement prove would change it.';
+export const NO_INCOME_LINE = 'No income to count: every income given is nil or a loss, so it supports no loan. A year of profit, another applicant with an income, or another income that bank entries, Form 26AS or an agreement prove would change it.';
 
 /** A pension loan's take-home in words (D-POL-55): the borrower's own, or ours on the gross pension. Figures the engine's. */
 export const pensionKeepWords = (p: NonNullable<Eligibility['pension']>) => p.own
@@ -240,7 +240,7 @@ export function endsLine(e: Eligibility): string | undefined {
   const x = e.ends, en = e.ways.ends;
   if (!x || !en) return undefined;
   const freed = x.freed.length ? `, as ${x.freed.map((f, k) => `${rs(f.emi)}${k ? '' : ' of running EMI'} frees from month ${f.month}`).join(' and ')}` : '';
-  return `Tiers at a running loan’s end carry ${rs(en.largest)}: ${rs(x.more)} more than ${x.against === 'tiered' ? 'tiers by exit age' : 'one EMI'}, ${pct(x.morePct)}, for ${interestWords(x.moreInterest)}${freed}. ${x.recommended ? `${TIERS.endsFromPct}% or more, so we recommend them: ask a lender for tiers that step up as that EMI ends` : `Under ${TIERS.endsFromPct}%, so an option only, not recommended`}.`;
+  return `Tiers at a running loan’s end support ${rs(en.largest)}: ${rs(x.more)} more than ${x.against === 'tiered' ? 'tiers by exit age' : 'one EMI'}, ${pct(x.morePct)}, for ${interestWords(x.moreInterest)}${freed}. ${x.recommended ? `${TIERS.endsFromPct}% or more, so we recommend them: ask a lender for tiers that step up as that EMI ends` : `Under ${TIERS.endsFromPct}%, so an option only, not recommended`}.`;
 }
 
 /** Every working line, the page's and the paper's alike: each figure the engine's, worded. */
@@ -255,7 +255,7 @@ export function working(i: EligInput, e: Eligibility, loan: string): string[] {
   if (tiers) out.push(tierWork(tiers, 'Tiers by exit age, a new tier only where an applicant’s income stops'));
   if (e.ways.ends) out.push(tierWork(e.ways.ends, 'Tiers at a running loan’s end, a new tier also where a running EMI ends'));
   const cap = one?.paidCap ?? tiers?.paidCap;
-  if (cap !== undefined) out.push(`The interest paid till possession must fit each month’s room then, which holds the loan to ${rs(cap)}.`);
+  if (cap !== undefined) out.push(`The interest paid till possession must fit each month’s room then, which limits the loan to ${rs(cap)}.`);
   const rt = e.ways.retire;
   if (rt?.retire) {
     const r = rt.retire, t = rt.tiers;
@@ -265,14 +265,14 @@ export function working(i: EligInput, e: Eligibility, loan: string): string[] {
   if (step) out.push(`Step-up at ${i.stepPct}% a year over ${step.instalments} months, the income counted taken to rise as much: ${rs(step.largest)}, the EMI from ${rs(step.first)} to ${rs(step.last)}.`);
   if (e.more !== undefined) out.push(`Tiers by exit age add ${rs(e.more)}, ${pct(e.morePct!)} of the one-EMI loan, for ${interestWords(e.moreInterest!)} over the loan: ${e.main === 'retire' ? `${e.morePct! >= TIERS.mainFromPct ? `${TIERS.mainFromPct}% or more` : `under ${TIERS.mainFromPct}%`}, but part repaid at retirement carries more than either, so the answer leads with it` : e.chosen ? `the answer leads with ${pickedName(e)}, as you picked` : e.main === 'tiered' ? `${TIERS.mainFromPct}% or more, so the answer leads with tiers` : `under ${TIERS.mainFromPct}%, so the answer leads with one EMI`}.`);
   // Fewer tiers than the most (EL-13): each count's loan, so the borrower sees what each tier adds.
-  if (e.counts && e.counts.length > 2) out.push(`By the count of tiers: ${e.counts.map((c) => `${c.count === 1 ? 'one EMI' : `${c.count} tiers`} ${rs(c.largest)}`).join(', ')}; a tier more carries more only where an applicant’s income stops inside the loan.`);
+  if (e.counts && e.counts.length > 2) out.push(`By the count of tiers: ${e.counts.map((c) => `${c.count === 1 ? 'one EMI' : `${c.count} tiers`} ${rs(c.largest)}`).join(', ')}; a tier more supports more only where an applicant’s income stops inside the loan.`);
   // The tiers at a running loan’s end: in the working only when picked (EL-13); the page says them as an option beside it.
   if (e.more === undefined && e.chosen && e.main) out.push(`The answer leads with ${pickedName(e)}, as you picked.`);
   const en = e.main === 'ends' ? endsLine(e) : undefined;
   if (en) out.push(en);
   if (e.wanted) {
     const w = e.wanted;
-    out.push(`The loan you want, ${rs(w.amount)}, over ${w.months - e.hold} months at ${i.ratePct}%: an EMI of ${rs(w.emi)}${w.fits ? `, inside the ${rs(main!.largest)} the income carries` : `. With the running EMIs of the month with the least to spare, ${rs(w.running)}, the EMIs come to ${rs(w.need)}; ${e.pension ? `the least pension before tax that leaves that after its tax and what is kept is ${rs(w.incomeNeeded)} a month, ${rs(w.more)} more than your ${rs(w.income)}` : `the least income that leaves that after what is kept is ${rs(w.incomeNeeded)} a month, ${rs(w.more)} more than the ${rs(w.income)} counted then`}`}.`);
+    out.push(`The loan you want, ${rs(w.amount)}, over ${w.months - e.hold} months at ${i.ratePct}%: an EMI of ${rs(w.emi)}${w.fits ? `, inside the ${rs(main!.largest)} the income supports` : `. With the running EMIs of the month with the least to spare, ${rs(w.running)}, the EMIs come to ${rs(w.need)}; ${e.pension ? `the least pension before tax that leaves that after its tax and what is kept is ${rs(w.incomeNeeded)} a month, ${rs(w.more)} more than your ${rs(w.income)}` : `the least income that leaves that after what is kept is ${rs(w.incomeNeeded)} a month, ${rs(w.more)} more than the ${rs(w.income)} counted then`}`}.`);
   }
   return out;
 }
