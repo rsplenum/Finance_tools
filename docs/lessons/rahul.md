@@ -50,6 +50,7 @@ Read this before building anything Rahul will look at. These are Rahul's correct
 - "Major design overreach spotted". A showcase is "a glimpse of what is our offering like a trailer not a saga". "Don't be verbose in the glimpse". (D-UX-76)
 - "I don't even notice any improvements in design". A design change is one Rahul sees at a glance: show it beside what it replaces. (UX2b, 13-10-2026)
 - "the UI/UX is as much the product as the reports". (D-BIZ-27)
+- "Always use frontend-design:frontend-design skill while designing UI/UX" (08-12-2026, after the eligibility's answer read as a "barrage of text"). Loaded with show-dont-tell and smooth-flow for any look, layout or flow; the hooks name it. (D-TECH-139)
 
 ## The papers
 
