@@ -3908,8 +3908,9 @@ if (touched('/dscr/')) {
   await page.locator('#fld-fd-rate').fill('twelve');
   await page.locator('#fld-fd-rate').press('Enter');
   // The error is a step once the page marks the field and its next frame has read the mark (`site/src/events.ts`):
-  // wait for both, never a fixed time, which a loaded runner outlasts (#385).
-  await page.locator('[aria-invalid="true"]').first().waitFor({ state: 'attached', timeout: 5000 }).catch(() => {});
+  // wait for both, never a fixed time, which a loaded runner outlasts (#385). The mark waited for is the rate's own, and
+  // a rate never marked is said as that, never left to read as a step the page lost (#433: a loaded runner, 08-12-2026).
+  await page.locator('#fld-fd-rate[aria-invalid="true"]').waitFor({ state: 'attached', timeout: 20000 }).catch(() => v('UD1: a rate typed as a word is not marked wrong within 20 s'));
   await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
   await page.waitForTimeout(100);
   await page.evaluate(() => dispatchEvent(new Event('pagehide')));
