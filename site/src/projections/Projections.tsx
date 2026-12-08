@@ -93,8 +93,8 @@ export function ProjectionsPage() {
     business: moreOf([opt(Object.values(s.intangibles).some((t) => t?.trim())), s.borrower === 'firm' ? opt(Object.values(s.partners ?? {}).some((t) => String(t ?? '').trim())) : undefined,
       opt(!!s.existingLimit.trim()), opt(s.quasi), opt(!!s.collateral.trim()), opt(s.limitCase === 'fresh')]),
   };
-  return <div ref={root} data-mode={pro ? 'pro' : 'simple'} class="lg:grid lg:grid-cols-12 lg:gap-x-16">
-    <div class="min-w-0 lg:col-span-7">
+  return <div ref={root} data-mode={pro ? 'pro' : 'simple'} class="lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-x-12 xl:grid-cols-[40rem_24rem] xl:justify-between xl:gap-x-0">
+    <div class="min-w-0 lg:col-start-1">
       <ModeRow><ModeSwitch ways={WAYS} at={pro ? 'pro' : 'simple'} onPick={(m) => toWay(m === 'pro')} /></ModeRow>
       <h1 class="text-page text-ink text-balance">{P.title}</h1>
       <p data-tool-intro class="mt-2 max-w-prose text-lg text-ink-muted text-pretty">{P.lead}</p>
@@ -176,7 +176,7 @@ export function ProjectionsPage() {
       </Head>
     </div>
     <Result s={s} p={p} update={update} />
-    <div class="min-w-0 lg:col-span-12">
+    <div class="min-w-0 lg:col-span-2 lg:max-w-[56rem]">
       {v && <>
         <RatioYears rows={v.ratios} id="proj-ratio-years" testid="proj-ratio-years" title={P.ratiosTitle} lede={P.ratiosLede} />
         <Funding years={v.funding} pct={v.marginPct} />
@@ -248,7 +248,7 @@ function Result({ s, p, update }: { s: ProjState; p: ProjPreview; update: Update
   const ready = !!v && !p.blocked;
   // Pinned beside the books only while it holds one screen (UX-32 B1).
   const [panel, pinned] = useFitsScreen<HTMLElement>();
-  return <div class="min-w-0 lg:col-span-5 lg:col-start-8 lg:row-start-1"><section ref={panel} id="result" aria-labelledby="result-h" data-under-bar data-pinned={pinned ? '' : undefined} class="answer-panel mt-10 [--under-gap:1rem] lg:mt-4">
+  return <div class="min-w-0 lg:col-start-2 lg:row-start-1"><section ref={panel} id="result" aria-labelledby="result-h" data-under-bar data-pinned={pinned ? '' : undefined} class="answer-panel mt-10 [--under-gap:1rem] lg:mt-4">
     <h2 id="result-h" tabIndex={-1} class="sr-only">{P.result}</h2>
     <div class="paper shadow-paper rounded-card p-4 sm:p-6">
       {ready && v && <Verdict q={P.asked} id={v.misses || v.gap.length ? 'proj-misses' : 'proj-verdict'} work={workWords(v.misses, v.checks.filter((k) => k.verdict === 'wait').length, v.cashRunsOut)}
