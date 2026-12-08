@@ -157,8 +157,8 @@ function Pick({ p, s, stops, onGo }: { p: SheetProps; s: Stop; stops: Stop[]; on
     while (I.applicants.length < w) I.applicants.push({ incomes: [] });
     I.applicants[w - 1].incomes.push({ kind, ...(ticksFor(kind) ? { verifiable: false, continuous: false } : {}), ...(kind === 'salary' ? { hasVariable: false, hasBonus: false } : {}) });
   });
-  return <div data-testid="walk-incomes" class="mt-7">
-    <h2 class="text-lg font-semibold text-ink">Where does {you ? 'your' : 'their'} income come from?{mine.length === 0 && <span class="text-warn" aria-hidden="true"> *</span>}</h2>
+  return <div data-testid="walk-incomes" class="mt-8">
+    <h2 class="text-sub font-semibold text-ink">Where does {you ? 'your' : 'their'} income come from?{mine.length === 0 && <span class="text-warn" aria-hidden="true"> *</span>}</h2>
     <p class="mt-0.5 text-sm text-ink-muted text-pretty">Tap each one {you ? 'you have' : 'they have'}. Each gets a step of its own, next.</p>
     {mine.length > 0 && <ul data-testid="walk-picked" class="mt-3 divide-y divide-line border-y border-line">{mine.map((x) => <li key={x.id} class="flex items-center gap-2">
       <button type="button" class="flex min-h-12 min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-3 py-1 text-left hover:bg-ink/6" onClick={() => onGo(x.id)}>
@@ -278,7 +278,7 @@ export function Wizard({ p, stops, cur, untouched, onGo, back, figure, kind, top
 
     <aside data-under-bar class={`hidden min-w-0 [--under-gap:1.5rem] lg:block lg:self-start ${cur.kind === 'answer' ? '' : 'lg:sticky'}`}>
       <div class={`flex flex-col rounded-panel border border-line bg-field p-6 ${cur.kind === 'answer' ? '' : 'lg:max-h-[calc(100dvh-var(--pin,4rem)-3rem)]'}`}>
-        <h2 class="font-display text-xl text-ink">{cur.kind === 'answer' ? 'Your case' : 'Your case so far'}</h2>
+        <h2 class="text-sub text-ink">{cur.kind === 'answer' ? 'Your case' : 'Your case so far'}</h2>
         <div class="mt-1 flex min-h-0 flex-1 flex-col"><Rail p={p} stops={stops} cur={cur} onGo={seen} figure={shown} more={more} /></div>
       </div>
     </aside>

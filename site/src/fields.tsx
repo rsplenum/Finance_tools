@@ -214,7 +214,7 @@ export function Choice<T extends string>(p: { name: string; legend: string; opti
     {/* Two columns by its own width, not the window's, so it stacks in a narrow rail (UXR5). */}
     <div class="mt-2 @container"><div class={`grid gap-2 ${p.columns ? ONE_LEFT_SPANS : ''}`}>
       {p.options.map((o) => <label key={o.value} for={`${p.name}-${o.value}`}
-        class="flex cursor-pointer items-start gap-3 rounded-card border border-edge bg-field p-3 has-checked:border-accent has-checked:bg-accent/10 new:border-0 new:bg-surface new:has-checked:bg-surface new:has-checked:outline-2 new:has-checked:outline-ink">
+        class="flex cursor-pointer items-start gap-3 rounded-card border border-edge bg-field p-3 has-checked:border-accent has-checked:bg-accent/10 new:border-line new:bg-field new:px-4 new:py-3 new:has-checked:border-ink new:has-checked:bg-field new:has-checked:ring-1 new:has-checked:ring-ink">
         <input type="radio" id={`${p.name}-${o.value}`} name={p.name} value={o.value} checked={p.value === o.value}
           onChange={() => p.onChange(o.value)} class="mt-1 size-4 shrink-0 accent-ink" />
         <span class="min-w-0">
@@ -622,7 +622,7 @@ export function Section(p: { id: string; title: string; children: ComponentChild
     {p.children}
   </section>;
   // In the new look a section parts on the ledger rule; its heading takes the sub size, under the answer and the page title (F2, POL2).
-  return <section id={p.id} aria-labelledby={`${p.id}-h`} class="mt-10 border-t border-line pt-6 new:mt-14 new:border-0 new:pt-0">
+  return <section id={p.id} aria-labelledby={`${p.id}-h`} class="mt-10 border-t border-line pt-6 new:mt-16 new:border-0 new:pt-0">
     <div data-ledger aria-hidden="true" class="hidden new:block new:mb-8" />
     <h2 id={`${p.id}-h`} class="text-lg font-semibold text-ink new:text-sub new:font-medium">{p.title}</h2>
     {p.children}
@@ -778,13 +778,13 @@ export function StartLine({ c, children, bare }: { c: Start; children?: Componen
  * what it holds in a few words beside the name. `open` and `onToggle` for a tool that opens it from a link.
  */
 export function MoreOptions(p: { what: string; open?: boolean; onToggle?: (open: boolean) => void; children: ComponentChildren; class?: string; /** A More options inside the page's own (the CMA's grid, NEW3). */ id?: string }) {
-  return <details id={p.id ?? 'more-options'} open={p.open} onToggle={p.onToggle && ((e) => p.onToggle?.((e.currentTarget as HTMLDetailsElement).open))} class={p.class ?? 'mt-12'}>
+  return <details id={p.id ?? 'more-options'} open={p.open} onToggle={p.onToggle && ((e) => p.onToggle?.((e.currentTarget as HTMLDetailsElement).open))} class={p.class ?? 'mt-10'}>
     <summary class={MORE}><MoreName what={p.what} /></summary>
     <div class="pt-2 pb-6">{p.children}</div>
   </details>;
 }
-/** The summary's look, shared with the estimate's page, whose More options is its own island (pages/estimate.astro). */
-export const MORE = 'flex min-h-11 cursor-pointer items-center rounded-card bg-surface px-4 py-3 font-medium text-link';
+/** The summary's look: a row between two hairlines, so it sits one frame deep inside a panel too (Craft, CRAFT2); shared with the estimate's page, whose More options is its own island (pages/estimate.astro). */
+export const MORE = 'flex min-h-11 cursor-pointer items-center border-y border-line py-3 font-medium text-link hover:border-ink/40';
 /** The summary's words as one run of text, so the name stays on one line and its colon beside it on a phone (OR11). */
 export const MoreName = ({ what }: { what: string }) =>
   <span><span class="whitespace-nowrap">More options</span><span class="font-normal text-ink-muted">: {what}</span></span>;

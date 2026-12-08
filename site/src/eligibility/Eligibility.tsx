@@ -247,7 +247,7 @@ export function EligibilityTool() {
       <p data-testid={e.noRoom ? 'elig-noroom' : e.noTenure ? 'elig-notenure' : e.nothingCounts ? 'elig-nothing' : e.noIncome ? 'elig-noincome' : undefined} class="mt-2 text-ink text-pretty">
         {e.noRoom ? noRoomLine(e) : e.noTenure ? noTenureLine(e) : e.nothingCounts ? NOTHING_LINE : e.noIncome ? NO_INCOME_LINE : 'It shows once an income, its facts and the rate are in. Still to give:'}</p>
       {chips}
-      {e.lines.length > 0 && <><h3 class={`mt-7 ${H3}`}>What counts so far</h3>{counts(e.horizon?.months ?? 360)}</>}
+      {e.lines.length > 0 && <><h3 class={`mt-8 ${H3}`}>What counts so far</h3>{counts(e.horizon?.months ?? 360)}</>}
     </div>;
     // What counts is drawn over the loan's own months (EL-29): an income lasting past the last EMI counts every month, never "to month 311" of a 300-month loan.
     const cap = e.cap, N = Math.max(main.months, 1);
@@ -404,14 +404,14 @@ export function EligibilityTool() {
       <p class="text-sm text-ink-muted">No-cost EMI</p>
       <p data-testid="elig-nce-emi" class="mt-1 text-figure leading-none text-ink tabular-nums">{rs(n.emi)}<span class="text-base text-ink-muted"> a month</span></p>
       <p class="mt-3 text-ink-muted">For {n.months} months · it costs you <b class="font-medium text-ink">{rs(n.cost)}</b> more than the price</p>
-      <div aria-hidden="true" class="mt-5 flex h-4 overflow-hidden rounded-full bg-ink/6">
+      <div aria-hidden="true" class="mt-6 flex h-4 overflow-hidden rounded-full bg-ink/6">
         <span class="bg-ink/30" style={{ width: `${(n.price / tot) * 100}%` }} /><span class="bg-warn" style={{ width: `${((n.gst ?? 0) / tot) * 100}%` }} /><span class="bg-ink" style={{ width: `${((n.fee ?? 0) / tot) * 100}%` }} /></div>
       <p class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-ink-muted">
         <span class="inline-flex items-center gap-1.5"><span aria-hidden="true" class="size-2.5 rounded-full bg-ink/30" />Price {rs(n.price)}</span>
         {n.card && <span class="inline-flex items-center gap-1.5"><span aria-hidden="true" class="size-2.5 rounded-full bg-warn" />GST on the interest {rs(n.gst)}</span>}
         <span class="inline-flex items-center gap-1.5"><span aria-hidden="true" class="size-2.5 rounded-full bg-ink" />Fee {rs(n.fee)}</span></p>
       <p class="mt-4 text-ink text-pretty">The seller takes {rs(n.discount)} off the price to pay the lender’s interest, so the loan is {rs(n.loan)}. {n.card ? `On a credit card, GST of ${n.gstPct}% falls on each month’s interest.` : 'Not on a card: no GST on the interest.'} With the fee, it costs {pct(n.ratePct!, 2)} a year.</p>
-      {n.rows && <><h3 class={`mt-7 ${H3}`}>Each month</h3>
+      {n.rows && <><h3 class={`mt-8 ${H3}`}>Each month</h3>
         {(() => {
           // Whole rupees, the unit once in the head, and a ruled total (POL3): each column cast (engine/cast.ts), so the months add to it.
           const rows = n.rows!, i = castWithTotal(rows.map((x) => x.interest)), g = castWithTotal(rows.map((x) => x.gst)), pd = castWithTotal(rows.map((x) => x.paid));
@@ -441,7 +441,7 @@ export function EligibilityTool() {
           {many > 1 && <span class="text-ink-muted">Applicant {l.who}: </span>}{l.label}, {rs(l.amount)} {PER[l.period]}
           <span class="block text-ink-muted text-pretty">{yearsIn(lineWhy(l, booksYear(input)))}</span></td><td class="py-1.5 text-right tabular-nums">{rs(l.counted)}</td></tr>)}</tbody>
       </table>
-      <ol data-testid="elig-working" class="mt-5 list-decimal space-y-2 pl-5 text-sm text-pretty">{working(input, e, loan).map((t, k) => <li key={k}>{t}</li>)}</ol>
+      <ol data-testid="elig-working" class="mt-6 list-decimal space-y-2 pl-5 text-sm text-pretty">{working(input, e, loan).map((t, k) => <li key={k}>{t}</li>)}</ol>
       <SourceNote what="Where these norms come from" reviewBy={ELIG_DATA.reviewBy}>{ELIG_DATA.status} Source: {ELIG_DATA.source}, as of {ELIG_DATA.date.split('-').reverse().join('-')}.</SourceNote>
     </details>}
     {ready && main && e && <section class="mt-6" data-testid="elig-downloads">

@@ -190,8 +190,8 @@ export function ProjectionsPage() {
       <How><p>{SHARED.twice}</p><Ledger inside id="assumed" testid="proj-assumed" rows={rulesFor(s, p.p).map((r) => ({ id: r.id, what: r.what, why: r.shown, reason: r.reason,
         ...(r.id === 'year' ? { shown: `${fy.est}, ${s.startYear === today ? 'from today’s date' : 'as you chose'}`, to: 'fld-proj-year', go: toMore('fld-proj-year') } : { shown: r.brief }) }))} /></How>
       <Download s={s} p={p} update={update} />
-      {v && <section data-testid="proj-to-cma" class="mt-10 rounded-card border border-line p-5">
-        <h2 class="font-heading text-xl font-semibold text-ink">{P.toCma}</h2>
+      {v && <section data-testid="proj-to-cma" class="mt-10 rounded-card border border-line p-6">
+        <h2 class="text-sub font-semibold text-ink">{P.toCma}</h2>
         <p class="mt-1 text-base text-ink-muted text-pretty">{P.toCmaLine}</p>
         <a href="/cma/" data-testid="proj-make-cma" class={`${LINK} mt-2`} onClick={() => { keepDraft('cma', cmaFrom(s, p.p)); keepDraft('cma-way', 'type'); }}>{P.toCma}</a>
       </section>}
@@ -216,10 +216,10 @@ function BooksGrid({ s, update }: { s: ProjState; update: Update }) {
     <span>{label}</span>{cols.map((c) => <span key={c.id} class="text-right tabular-nums">{t[c.id][k] === undefined ? '—' : tidyAmount(String(t[c.id][k]))}</span>)}</div>;
   return <div data-testid="proj-books" class="space-y-8">
     <div class={`${grid} text-sm font-medium text-ink-muted`}><span /><>{cols.map((c) => <span key={c.id} class="text-right">{c.name}</span>)}</></div>
-    <section aria-label={P.pl}><h3 class="font-heading text-lg font-semibold text-ink">{P.pl}</h3>{rows(ii)}{sub(P.grossProfit, 'grossProfit')}{sub(P.netProfit, 'netProfit')}</section>
-    <section aria-label={P.bs}><h3 class="font-heading text-lg font-semibold text-ink">{P.bs}</h3>
+    <section aria-label={P.pl}><h3 class="text-sub font-semibold text-ink">{P.pl}</h3>{rows(ii)}{sub(P.grossProfit, 'grossProfit')}{sub(P.netProfit, 'netProfit')}</section>
+    <section aria-label={P.bs}><h3 class="text-sub font-semibold text-ink">{P.bs}</h3>
       <h4 class="mt-3 text-base font-semibold text-ink-muted">{P.liabilities}</h4>{rows(owe)}{sub(P.liabilities, 'liabilities')}
-      <h4 class="mt-5 text-base font-semibold text-ink-muted">{P.assets}</h4>{rows(own)}{sub(P.assets, 'assets')}
+      <h4 class="mt-6 text-base font-semibold text-ink-muted">{P.assets}</h4>{rows(own)}{sub(P.assets, 'assets')}
       {cols.map((c) => { const x = t[c.id], d = x.differs;
         return <p key={c.id} data-testid={`proj-balance-${c.id}`} role="status" class={`mt-3 text-base font-medium ${d === undefined ? 'text-ink-muted' : !d ? 'text-ink' : 'text-bad'}`}>
           {cols.length > 1 ? `${c.fy}: ` : ''}{d === undefined ? P.sidesWait(HEADS.filter((h) => !s.books[c.id][h.id].trim()).length)
@@ -267,7 +267,7 @@ function Result({ s, p, update }: { s: ProjState; p: ProjPreview; update: Update
         {v.limits.length > 1 && <div class="mt-4"><AmountBars unit="" rows={v.limits.map((l) => ({ ...l, testid: `proj-bar-${l.key}` }))} /></div>}
         {/* The words every row shares said once, in a header the rows line up under (FLOW1, as the DSCR's schedule); a
             screen reader hears each row whole. A benchmark with nothing to read in this case says so, never a figure. */}
-        <div role="presentation" aria-hidden="true" class="mt-5 flex items-end justify-between gap-3 border-b border-line pb-1.5 text-xs font-medium text-ink-muted">
+        <div role="presentation" aria-hidden="true" class="mt-6 flex items-end justify-between gap-3 border-b border-line pb-1.5 text-xs font-medium text-ink-muted">
           <span>{P.checksHead[0]}</span><span class="text-right">{P.checksHead[1]}</span></div>
         <ul data-testid="proj-checks" aria-label="Every benchmark, in its worst year ahead" class="divide-y divide-line border-b border-line text-sm">
           {v.checks.map((k) => <li key={k.id} data-testid={`proj-check-${k.id}`} class="flex min-h-11 items-center justify-between gap-3 py-1.5">
@@ -277,7 +277,7 @@ function Result({ s, p, update }: { s: ProjState; p: ProjPreview; update: Update
               <span class="block text-xs font-medium">{k.fy && <><span class="sr-only">{P.checksSay.fy} </span>{k.fy}{k.verdict === 'meets' ? '' : ' · '}</>}{k.verdict === 'meets' ? <span class="sr-only">Meets</span> : k.verdict === 'misses' ? 'Falls short' : 'Not read yet'}</span></span>}
           </li>)}
         </ul>
-        {v.gap.length > 0 && <div data-testid="proj-gap" class="mt-5">
+        {v.gap.length > 0 && <div data-testid="proj-gap" class="mt-6">
           <p class="font-medium text-ink">{P.gapTitle}</p>
           <p class="text-sm text-ink-muted">{P.gapLede}</p>
           <ul class="mt-1 divide-y divide-line border-y border-line text-sm">{v.gap.map((g) => <li key={g.fy} data-testid={`proj-gap-${g.fy}`} class="flex min-h-11 items-center justify-between gap-3 py-1.5">
@@ -286,8 +286,8 @@ function Result({ s, p, update }: { s: ProjState; p: ProjPreview; update: Update
         <p class="mt-3"><a href="#download" onClick={goTo('download')} data-testid="proj-to-download" class="inline-flex min-h-11 items-center font-medium text-link">Go to the download</a></p>
       </div> : !p.blocked && <p data-testid="proj-wait" class={`${HINT} mt-4`}>{P.wait}</p>}
     </div>
-    {ready && v && (v.fixes.length > 0 || v.cannot.length > 0 || v.collateral) && <div data-testid="proj-fixes" class="mt-4 rounded-card bg-surface p-4 sm:p-5">
-      <h3 class="font-heading text-lg font-semibold text-ink">{P.fixTitle}</h3>
+    {ready && v && (v.fixes.length > 0 || v.cannot.length > 0 || v.collateral) && <div data-testid="proj-fixes" class="mt-4 rounded-card border border-line bg-field p-4 sm:p-6">
+      <h3 class="text-sub font-semibold text-ink">{P.fixTitle}</h3>
       <p class={HINT}>{P.fixLede(P.fixWhat(v.misses > 0, v.gap.length > 0))}</p>
       <ul class="mt-3 space-y-3">{v.fixes.map((f) => <li key={f.id} data-testid={`proj-fix-${f.id}`} class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
         <span class="text-base text-ink">{f.text}<span class="block text-sm text-ink-muted">{f.then}</span></span>
@@ -296,7 +296,7 @@ function Result({ s, p, update }: { s: ProjState; p: ProjPreview; update: Update
       {v.cannot.length > 0 && <p data-testid="proj-cannot" class={`${HINT} mt-3`}>{P.cannot(v.cannot.join(', ').toLowerCase())}</p>}
       {v.collateral && <p data-testid="proj-collateral" class="mt-3 text-base text-ink">{v.collateral}</p>}
     </div>}
-    {v && v.used.length > 0 && <div data-testid="proj-used" role="status" class="mt-3 rounded-control border-l-4 border-ink bg-surface p-3">
+    {v && v.used.length > 0 && <div data-testid="proj-used" role="status" class="mt-3 border-l-2 border-ink py-1 pl-4">
       <p class="font-medium text-ink">{P.usedTitle}</p>
       <ul class="mt-1 space-y-1">{v.used.map((u) => <li key={u.id} class="flex flex-wrap items-center justify-between gap-2 text-sm text-ink tabular-nums">{u.text}
         <button type="button" data-testid={`proj-undo-${u.id}`} class={BUTTON} onClick={() => setLever(u.id, '')}>{P.undo}</button></li>)}</ul>
@@ -315,7 +315,7 @@ function Download({ s, p, update }: { s: ProjState; p: ProjPreview; update: Upda
   return <Section id="download" title={P.download}>
     <p class={`mt-2 ${HINT}`}>{SHARED.files}</p>
     <div class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{field('name', P.name)}{field('lender', P.lender, SHARED.lender)}{field('preparedBy', P.preparedBy, SHARED.preparedBy)}</div>
-    <div class="mt-5">
+    <div class="mt-6">
       <p data-testid="proj-doc-status" class={`${STATE} ${own.length ? 'text-warn' : 'text-ink'}`}>{!own.length && <Tick />}{docStatus(s, p)}</p>
       {own.length > 0 && <ul data-testid="proj-doc-needs" class="mt-1 list-disc space-y-0.5 pl-5 text-sm text-ink-muted">{own.map((n) => {
         const to = `fld-proj-${DOC_BOXES.find(([w]) => n.startsWith(w))?.[1] ?? 'name'}`;

@@ -63,7 +63,7 @@ function Items({ s, update, p, q }: { s: EstimateState; update: Update; p: Estim
     <ol class="mt-4 space-y-4">
       {s.items.map((it, i) => {
         const head = heads.find((h) => h.id === it.head), n = i + 1;
-        return <li key={i} data-testid={`item-${n}`} class="rounded-card bg-surface p-4">
+        return <li key={i} data-testid={`item-${n}`} class="rounded-card border border-line bg-field px-4 py-3">
           <div class="flex items-center justify-between gap-2">
             <p class="font-medium text-ink">Item {n}{it.no && <span class={`font-normal ${MUTED}`}> · No. {it.no} on the bill</span>}</p>
             {s.items.length > 1 && <button type="button" data-testid={`remove-item-${n}`} class={BUTTON}
@@ -187,7 +187,7 @@ function Download({ s, p, update }: { s: EstimateState; p: EstimatePreview; upda
       {field('preparedBy', 'Prepared by', 'The engineer or architect, with registration number, if any.')}
     </div>
     {ready
-      ? <div class="mt-5">
+      ? <div class="mt-6">
         <p data-testid="est-doc-status" class={`${STATE} ${own.length ? 'text-warn' : 'text-ink'}`}>{!own.length && <Tick />}{docStatus(s, p)}</p>
         {own.length > 0 && <ul data-testid="est-doc-needs" class="mt-1 list-disc space-y-0.5 pl-5 text-sm text-ink">{own.map(DOC_LINK)}</ul>}
         <Downloads pre="est" doc={(today) => estimateDoc(s, p, today)} name={(kind) => fileName(s, p, kind)} />

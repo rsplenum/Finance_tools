@@ -123,7 +123,7 @@ export function ClientBook() {
     {all && all.length > 0 && <div class="mt-6 lg:grid lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:gap-x-12">
       <section aria-labelledby="clients-list-h" class={picked ? 'hidden lg:block' : ''}>
         <div class="flex flex-wrap items-center justify-between gap-3">
-          <h2 id="clients-list-h" class="font-heading text-xl font-semibold text-ink">{all.length === 1 ? 'One client' : `${all.length} clients`}</h2>
+          <h2 id="clients-list-h" class="text-sub font-semibold text-ink">{all.length === 1 ? 'One client' : `${all.length} clients`}</h2>
           <button type="button" data-testid="clients-add" class={FILLED} onClick={() => setForm({ c: blankClient(), tried: false })}>Add a client</button>
         </div>
         {all.length > 10 && <label class="mt-4 block"><span class="sr-only">Find a client</span>

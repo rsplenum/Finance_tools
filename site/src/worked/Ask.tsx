@@ -194,7 +194,7 @@ export function Ask(p: {
   return <section ref={top} data-testid="ask" data-step={q.id} role={p.inline ? 'group' : 'dialog'} aria-modal={p.inline ? undefined : 'true'} aria-labelledby={qId}
     tabIndex={p.inline ? -1 : undefined}
     onKeyDown={(e) => { if (e.key === 'Escape' && back) { e.preventDefault(); back(); } }}
-    class={p.inline ? 'scroll-mt-24 scroll-mb-28 rounded-card border border-edge bg-surface p-4 outline-none focus-visible:ring-2 focus-visible:ring-focus sm:p-5'
+    class={p.inline ? 'scroll-mt-24 scroll-mb-28 rounded-card border border-edge bg-surface p-4 outline-none focus-visible:ring-2 focus-visible:ring-focus sm:p-6'
       : 'fixed inset-0 z-50 overflow-y-auto overscroll-contain bg-canvas'}>
     <div class={p.inline ? '' : `mx-auto max-w-xl px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-10 sm:pt-12 ${wide ? 'lg:grid lg:max-w-6xl lg:grid-cols-12 lg:gap-x-14 lg:px-8' : ''}`}>
     <div class={wide ? 'min-w-0 lg:col-span-7' : ''}>
@@ -286,12 +286,12 @@ export function Ask(p: {
     {short && ways}
     {!p.inline && p.pro}
     {p.help && <div data-testid="ask-help" class="mt-10">{p.help}</div>}
-    {still && !p.single && still.answers.length > 0 && <div class="mt-12"><AnswersRail pre="ask" class="text-base" groups={[...still.answers].reverse()} onRow={still.onRow}
+    {still && !p.single && still.answers.length > 0 && <div class="mt-10"><AnswersRail pre="ask" class="text-base" groups={[...still.answers].reverse()} onRow={still.onRow}
       cue={still.onRow ? 'Tap an answer to change it.' : undefined} /></div>}
     {/* Before the first answer, the room under the question says what will fill it (UX-8.2, Rahul 04-12-2026: "should
         display that your answers will appear here. Blank space is looking really weird"): the parts ahead, each a faint
         line where its answers will sit. */}
-    {still && !p.single && still.answers.length === 0 && !p.help && <div data-testid="ask-answers-empty" class="mt-12 rounded-card border border-dashed border-edge p-4 sm:p-5">
+    {still && !p.single && still.answers.length === 0 && !p.help && <div data-testid="ask-answers-empty" class="mt-10 rounded-card border border-dashed border-edge p-4 sm:p-6">
       <p class="text-base font-semibold text-ink">Your answers will appear here</p>
       <p class="mt-0.5 text-sm text-ink-muted">Each one lands here as you go, newest on top. Tap any of them to change it.</p>
       <ul aria-hidden="true" class="mt-4 grid gap-3">

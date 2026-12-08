@@ -75,7 +75,7 @@ export function Benchmarks({ fields, set, reset, pre }: { fields: BenchmarkField
 /** A lever on the board: how far it moves, now against needed, and the ratios it brings to their level. */
 export function Lever({ l, pre = 'rep' }: { l: ViableLine; pre?: string }) {
   const most = l.bars ? Math.max(l.bars.now, l.bars.to, 1e-9) : 1, w = (x: number) => `${Math.max(0, (x / most) * 100)}%`;
-  return <li data-testid={`${pre}-viable-${l.id}`} class="rounded-lg border border-line p-3 new:border-0 new:bg-surface">
+  return <li data-testid={`${pre}-viable-${l.id}`} class="rounded-lg border border-line p-3 new:bg-field">
     <div class="flex items-baseline justify-between gap-2">
       <span class="font-medium text-ink">{l.head}</span>
       {l.move && <span data-testid={`${pre}-move-${l.id}`} class="shrink-0 text-lg font-semibold tabular-nums text-ink">{l.move}</span>}

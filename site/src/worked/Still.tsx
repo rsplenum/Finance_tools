@@ -34,7 +34,7 @@ export function Taking({ pre, head = 'The answer', waits, needs, go, children }:
   pre: string; head?: string; waits?: string; needs?: { label: string; id?: string }[]; go?: (id: string) => void; children?: ComponentChildren;
 }) {
   const chip = 'inline-flex min-h-9 items-center rounded-full border border-ink/40 px-3 text-sm text-ink';
-  return <section data-testid={`${pre}-taking`} aria-labelledby={`${pre}-taking-h`} class="rounded-panel bg-surface p-5 sm:p-7">
+  return <section data-testid={`${pre}-taking`} aria-labelledby={`${pre}-taking-h`} class="rounded-panel border border-line bg-field p-6 sm:p-8">
     {/* What it still waits for is the head's answer, in the answers' headline type (UX-19.4): the head was 14 px over an
         18 px line. A tool's own answer handed in as children keeps the quiet head over it. */}
     {children !== undefined && children !== null ? <h2 id={`${pre}-taking-h`} class="text-sm text-ink-muted">{head}</h2>

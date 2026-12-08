@@ -234,7 +234,7 @@ const NEXT = FILLED.replace('sm:min-h-0', '');
 /** A group of questions in a step: named only where the step holds more than one. */
 function Group({ id, title, children }: { id: string; title?: string; children: ComponentChildren }) {
   return <section id={id} aria-labelledby={title ? `${id}-h` : undefined} class={title ? 'mt-10' : 'mt-2'}>
-    {title && <h3 id={`${id}-h`} class="text-lg font-medium text-ink">{title}</h3>}
+    {title && <h3 id={`${id}-h`} class="text-sub font-medium text-ink">{title}</h3>}
     {children}
   </section>;
 }
@@ -484,7 +484,7 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
       {ex.on ? <ExampleBand onClear={ex.clear} lib={LIB} onLoad={ex.load} /> : <><ClientBand f={cf} /><StartLine c={c}><ClientLink f={cf} /></StartLine><Resume held={held} onGo={backToStep} lines={keptReport && [keptReport.loan.amount.trim() ? `A loan of ₹${keptReport.loan.amount}` : undefined]} class="mt-3" />{!held.on && <ExampleLink lib={LIB} onLoad={ex.load} class="mt-3" />}</>}
       {/* The journey (MODE3, ledger UX-24.2): what is left in all, then the heads on one line, each saying what it still needs
           and ticked once its answers are in; a tap opens a head. The answers given sit under the head in hand, each a way back. */}
-      <p data-testid="rep-left" aria-live="polite" class="mt-5 text-sm font-medium text-ink">{leftAll ? questionsLeft(leftAll) : ALL_ANSWERED}</p>
+      <p data-testid="rep-left" aria-live="polite" class="mt-6 text-sm font-medium text-ink">{leftAll ? questionsLeft(leftAll) : ALL_ANSWERED}</p>
       <Rail heads={STEPS.map(([id, , short]) => ({ id, name: short, left: left[id], done: left[id] === 0 && (id === 'check' ? ok : id !== 'words' || figures) }))}
         at={at} onGo={(i) => go(STEPS[i][0])} label="Steps of the report" tid={(id) => `rep-head-${id}`} words={{ step: (i) => `Step ${i}`, done: 'done', left: (n) => `${n} left` }} />
       <div class="mt-6">
@@ -754,7 +754,7 @@ function ReportTable({ t }: { t: ViewTable }) {
     </div>
     {cards && byRow && <YearRows t={t} />}
     {cards && !byRow && <div class="space-y-3 px-4 pb-4 text-sm sm:hidden">
-      {t.columns.map((c, k) => <div key={c} data-testid={`rep-${t.id}-card-${k}`} class="rounded-control bg-surface p-3">
+      {t.columns.map((c, k) => <div key={c} data-testid={`rep-${t.id}-card-${k}`} class="rounded-card border border-line bg-field px-4 py-3">
         <p class="font-medium text-ink">{c}</p>
         <div class="mt-1">{t.rows.map((r, i) => (r.kind === 'head' ? head(r.label, i) : line(r.label, r.values[k], r.kind, i, r.memo)))}</div>
       </div>)}
@@ -952,7 +952,7 @@ function Answer({ s, p, cv, update, used, counts, undo, keep, answer, toBox, ok,
   const result = p.blocked ? 'blocked' : p.needs.length ? 'provisional' : 'ready', ask = mendable(p);
   const pending = s.pending ? PENDING[s.pending] : undefined;
   return <>
-      {used.length > 0 && <div data-testid="rep-used" role="status" class="mb-3 rounded-control border-l-4 border-ink bg-surface p-3">
+      {used.length > 0 && <div data-testid="rep-used" role="status" class="mb-3 border-l-2 border-ink py-1 pl-4">
         <p class="font-medium text-ink">Used: these figures changed.</p>
         {counts && <p data-testid="rep-used-counts" class="mt-1 text-sm font-medium text-good">{counts}</p>}
         <ul class="mt-1 list-disc space-y-0.5 pl-5 text-sm text-ink tabular-nums">{used.map((c) => <li key={c.key}>{c.text ?? `${c.label}: ${c.was || 'none'} → ${c.now}`}</li>)}</ul>
@@ -962,13 +962,13 @@ function Answer({ s, p, cv, update, used, counts, undo, keep, answer, toBox, ok,
         </div>
       </div>}
       {/* A question the way just used left open (D-UX-252 (1)): asked at once, above the answer it holds back. */}
-      {pending && <div data-testid="rep-pending" class="mb-3 rounded-control border-l-4 border-warn bg-surface p-3">
+      {pending && <div data-testid="rep-pending" class="mb-3 border-l-2 border-warn py-1 pl-4">
         <TextField id="fld-pending" label={pending.label} hint={`${W.pending} ${pending.hint}`}
           unit="₹" inputMode="decimal" value="" tidy={tidyAmount} onCommit={answer} />
       </div>}
       {/* The answer as paper (Rahul, 15-11-2026): the largest loan, then the verdict in a word with the why below, then
           what to keep ready. One tone a meaning, never green under a miss. */}
-      <div class="paper shadow-paper rounded-card p-4 sm:p-6 lg:p-5">
+      <div class="paper shadow-paper rounded-card p-4 sm:p-6 lg:p-6">
         {/* In the DSCR's headline type (UX-19.4): the question muted, the verdict its large word (the tick alone marks
             "Works", Rahul, 16-11-2026), the largest loan the sentence; its bar under it. "Scroll to find out" only under a
             miss: it leads to the reasons, then Make it work. The word alone is the verdict the answer bar looks for: the
@@ -1006,7 +1006,7 @@ function Answer({ s, p, cv, update, used, counts, undo, keep, answer, toBox, ok,
  * day: the tiles read as a first draft, boxed and indented, the third alone on a row): a ruled line each on a phone, the
  * name and its term left, the figure right; three across a wider panel, split by hairlines. A figure not given says why. */
 function WorthTiles({ w }: { w: NonNullable<ReportPreview['worthTiles']> }) {
-  return <div data-testid="rep-worth" class="worth-wrap -mt-1 mb-5">
+  return <div data-testid="rep-worth" class="worth-wrap -mt-1 mb-6">
     <dl class="worth">{w.tiles.map((x) => <div key={x.id} data-testid={`rep-worth-${x.id}`} class="worth-item">
       <dt class="worth-name"><span class="worth-label">{x.label}</span><span class="worth-note">{x.note}</span></dt>
       <dd class={`worth-value ${x.tone === 'bad' ? 'text-bad' : 'text-ink'}`}>{x.value}{x.unit && <span class="worth-unit"> {x.unit}</span>}</dd>
@@ -1261,18 +1261,18 @@ function Download({ s, p, ok, lapsed, onConfirm, onLevel, sample }: { s: ReportS
   // The way to the files at the end of the page, where a reader who scrolled past everything lands (Rahul, 15-11-2026: at
   // the bottom there was only "Works" and Back). The bar's "Get the report" comes here too.
   if (!ready) return <Group id="download">
-    <h3 id="download-h" tabIndex={-1} class="mt-6 text-lg font-medium text-ink">Report sample</h3>
+    <h3 id="download-h" tabIndex={-1} class="mt-6 text-sub font-medium text-ink">Report sample</h3>
     <p class={`mt-1 ${HINT}`}>The cover, the contents and the report at a glance, as the lender will read them.</p>
     {sample}
-    <p data-testid="rep-doc-wait" class="mt-5 text-sm text-ink">The PDF, an Excel copy and a Word copy come here once you confirm your figures.</p>
+    <p data-testid="rep-doc-wait" class="mt-6 text-sm text-ink">The PDF, an Excel copy and a Word copy come here once you confirm your figures.</p>
     {lapsed && <p role="status" data-testid="rep-confirm-lapsed" class="mt-2 text-sm font-medium text-warn">Your figures changed since you checked them: check them again.</p>}
     <button type="button" data-testid="rep-confirm" class={`mt-3 ${FILLED}`} onClick={onConfirm}>These are right</button>
   </Group>;
   const verdict = verdictOf(p), missed = !!verdict && (!!p.misses || !!p.runsOut), mend = mendable(p);
   return <Group id="download">
-    <h3 id="download-h" tabIndex={-1} class="mt-6 text-lg font-medium text-ink">Download</h3>
+    <h3 id="download-h" tabIndex={-1} class="mt-6 text-sub font-medium text-ink">Download</h3>
     <p class={`mt-1 ${HINT}`}>{SHARED.files}</p>
-    <div class="mt-5">
+    <div class="mt-6">
       {missed && <div data-testid="rep-doc-miss" class={answerRule(true)}>
         <p class={`${STATE} text-bad`}>{verdict.work}</p>
         <p class="mt-1 text-sm text-ink">{W.docMiss}</p>

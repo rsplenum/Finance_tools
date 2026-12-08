@@ -41,7 +41,7 @@ export function YearChart(p: { level?: number; levelText?: string; names: { cash
       {p.belowLine && <span data-testid="levels-below" class="w-full font-medium text-bad"><span aria-hidden="true">↓ </span>{p.belowLine}</span>}
       {p.partLine && <span data-testid="part-line" class="w-full text-sm">{p.partLine}</span>}
     </figcaption>
-    <ul class="mt-5 divide-y divide-line/60">
+    <ul class="mt-6 divide-y divide-line/60">
       {p.rows.flatMap((r, i) => [...(r.group && r.group !== p.rows[i - 1]?.group ? [<li key={`group-${r.key}`} aria-hidden="true" data-testid="yeargroup"
         class="pt-4 pb-1 text-sm font-medium text-ink-muted">{r.group}</li>] : []), <li key={r.key} data-testid={`yearbar-${r.key}`} aria-label={r.spoken} title={r.spoken} style={{ '--i': i }}
         class={`grid items-end gap-x-4 py-3 ${p.noRatio ? 'grid-cols-1' : 'grid-cols-[minmax(0,1fr)_auto]'}`}>

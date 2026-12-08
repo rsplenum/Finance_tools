@@ -88,8 +88,8 @@ export function Scenarios({ list, view, onChange, head = 'h2', quiet }: {
   const card = (r: ScenarioView) => {
     const sc = list.find((x) => x.id === r.id)!, fix = !!r.bad?.length || r.needs.length > 0;
     return <article key={r.id} data-testid={`scenario-${r.id}`} aria-labelledby={`scenario-${r.id}-h`} data-verdict={r.meets === undefined ? undefined : r.meets ? 'meets' : 'misses'}
-      class="grid w-[85%] max-w-sm min-w-0 shrink-0 snap-center grid-cols-1 content-start gap-3 rounded-card border border-line bg-surface p-4 lg:w-auto lg:max-w-none">
-      <h3 id={`scenario-${r.id}-h`} class="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1 text-lg font-semibold text-ink">
+      class="grid w-[85%] max-w-sm min-w-0 shrink-0 snap-center grid-cols-1 content-start gap-3 rounded-card border border-line bg-field p-4 lg:w-auto lg:max-w-none">
+      <h3 id={`scenario-${r.id}-h`} class="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1 text-sub font-semibold text-ink">
         {/* The name opens the sheet, where it is changed or taken out (REP1: "Change" and "Remove" stood on every card). */}
         <button type="button" data-testid={`scenario-change-${r.id}`} onClick={() => setOpen(sc)} class="min-h-6 min-w-0 cursor-pointer text-left underline decoration-line underline-offset-4 hover:decoration-current"><span class="line-clamp-2 break-words" title={r.name}>{r.name}</span><span class="sr-only">: {SC.change} or {SC.remove.toLowerCase()}</span></button>
         {fix && <span data-testid={`scenario-${r.id}-fix`} class="shrink-0 text-sm font-medium text-bad">{SC.fix}</span>}
@@ -113,7 +113,7 @@ export function Scenarios({ list, view, onChange, head = 'h2', quiet }: {
         </dl>}
     </article>;
   };
-  return <section data-testid="scenarios" aria-labelledby="scenarios-title" class={big ? 'mt-14 sm:mt-20' : 'mt-8'}>
+  return <section data-testid="scenarios" aria-labelledby="scenarios-title" class={big ? 'mt-16 sm:mt-20' : 'mt-8'}>
     <H id="scenarios-title" data-settle data-whole class={big ? 'text-title text-ink' : 'text-base font-semibold text-ink'}>{SC.title}</H>
     <p class="mt-2 max-w-2xl text-base text-ink-muted">{SC.lead}</p>
     {v.rows.length > 0 && <Cases testid="scenario-ladder" large={big} level={v.level} lines={lines} keyText={v.levelText ? SC.key(v.levelText) : undefined} />}

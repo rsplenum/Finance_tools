@@ -80,7 +80,7 @@ function Methods({ s, update, bare }: { s: State; update: Update; bare?: boolean
     <div class="mt-3 grid gap-2">
       {[...PRESETS.map((m) => ({ id: m.id, label: m.label, def: m.choice as Definition })), { id: 'choose', label: M.choose, def: undefined }].map((m) =>
         <label key={m.id} for={`fld-method-${m.id}`} data-testid={`method-${m.id}`}
-          class="flex cursor-pointer items-start gap-3 rounded-card bg-surface p-4 has-checked:outline-2 has-checked:outline-ink">
+          class="flex cursor-pointer items-start gap-3 rounded-card border border-line bg-field px-4 py-3 has-checked:border-ink has-checked:ring-1 has-checked:ring-ink">
           <input type="radio" id={`fld-method-${m.id}`} name="fld-method" value={m.id} checked={s.method === m.id} onChange={() => pick(m.id)} class="mt-1 size-4 shrink-0 accent-ink" />
           <span class="min-w-0 flex-1">
             <span class="flex flex-wrap items-center gap-x-2"><span class="font-semibold text-ink">{m.label}</span>
@@ -297,7 +297,7 @@ function FigureRow({ s, group, years, update, bare, title: named, skip }: { s: S
   const r0 = group[0], mode = modeOf(s, r0), title = named ?? (group.length > 1 ? GROUP_TITLES[r0.modeKey] ?? r0.label : r0.label);
   const shown = mode ? group.filter((r) => !r.only || r.only.includes(mode)) : [];
   const setMode = (m: RowMode) => update((x) => ({ ...x, modes: { ...x.modes, [r0.modeKey]: m } }));
-  return <div id={bare ? undefined : `row-${r0.modeKey}`} data-testid={bare ? `edit-${r0.modeKey}` : `row-${r0.modeKey}`} class={bare ? '' : 'scroll-mt-4 rounded-card bg-surface p-3'}>
+  return <div id={bare ? undefined : `row-${r0.modeKey}`} data-testid={bare ? `edit-${r0.modeKey}` : `row-${r0.modeKey}`} class={bare ? '' : 'scroll-mt-4 rounded-card border border-line bg-field px-4 py-3'}>
     {!bare && <p class="font-medium text-ink">{title}</p>}
     {r0.hint && <p class={`text-xs ${MUTED}`}>{r0.hint}</p>}
     <div role="radiogroup" aria-label={`${title}: how it is given`} class="mt-2 flex flex-wrap gap-2">
@@ -676,7 +676,7 @@ function PastSection({ s, update, y }: { s: State; update: Update; y: Years }) {
       options={['0', '1', '2', '3'].map((v) => ({ value: v, label: v === '0' ? 'None' : `${v} year${v === '1' ? '' : 's'}`, hint: v === '0' ? undefined : pastYearsOf(Number(v), y.years[0], s.latestFy).join(', ') }))} />
     {n > 0 && <LatestFy s={s} update={update} />}
     {n === 3 && <SizingFields s={s} update={update} />}
-    {n > 0 && <div data-testid="past-books" class="mt-5" {...reveal}>
+    {n > 0 && <div data-testid="past-books" class="mt-6" {...reveal}>
       {n > 1 && <div role="group" aria-label={W.pastPick} class="flex gap-2">
         {years.map((fy, i) => {
           const done = asked.filter((k) => pastCell(t, k, i, n).trim()).length, on = i === at;
@@ -689,7 +689,7 @@ function PastSection({ s, update, y }: { s: State; update: Update; y: Years }) {
           </button>;
         })}
       </div>}
-      {years.map((fy, i) => <div key={fy} data-testid={`past-card-${fy}`} data-past-year={i} hidden={i !== at} class="paper mt-3 rounded-card p-4 sm:p-5">
+      {years.map((fy, i) => <div key={fy} data-testid={`past-card-${fy}`} data-past-year={i} hidden={i !== at} class="paper mt-3 rounded-card p-4 sm:p-6">
         <p class="figure text-2xl text-ink">{fy}</p>
         <p class={`text-xs ${MUTED}`}>{W.pastFrom}</p>
         <div class="mt-3">{keys.map((k) => {
@@ -824,8 +824,8 @@ function LenderChecks({ s, update, y, p, pre = '', open }: { s: State; update: U
   // In place, the checks lie flat on the panel's own ground, one under the other, rather than cards on a card.
   const x = pre ? '' : 'px-4';
   const set = (f: (x: LenderText) => LenderText) => update((st) => ({ ...st, lender: f(st.lender ?? NO_LENDER) }));
-  return <div class={pre ? 'divide-y divide-line' : 'mt-5 grid gap-2'}>
-    {checksFor(s).map((k) => <details key={k} id={`${pre}check-${k}`} data-testid={`${pre}check-${k}`} open={k === open} class={`check scroll-mt-4 ${pre ? '' : 'rounded-card bg-surface'}`}>
+  return <div class={pre ? 'divide-y divide-line' : 'mt-6 grid gap-2'}>
+    {checksFor(s).map((k) => <details key={k} id={`${pre}check-${k}`} data-testid={`${pre}check-${k}`} open={k === open} class={`check scroll-mt-4 ${pre ? '' : 'rounded-card border border-line bg-field'}`}>
       <summary class={`flex min-h-14 cursor-pointer list-none items-center gap-3 ${x} py-3 [&::-webkit-details-marker]:hidden`}>
         <span class="min-w-0 flex-1">
           <span class="block font-semibold text-ink">{C[k].title}</span>
@@ -873,21 +873,21 @@ export function DownloadSection({ s, p: page, update, asked = [], bare, cased }:
   const body = <>
     <p class={`mt-2 ${HINT}`}>{SHARED.files}</p>
     {ready
-      ? <div class="mt-5">
+      ? <div class="mt-6">
         <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {field('borrower', W.borrowerName, W.borrowerLike)}
           {field('lender', W.lender, SHARED.lender)}
           {field('preparedBy', W.preparedBy, SHARED.preparedBy)}
         </div>
         <details id="doc-more" class="mt-4">
-          <summary class="flex min-h-11 cursor-pointer items-center rounded-card bg-surface px-4 py-3 font-medium text-link">{W.docMore}</summary>
+          <summary class="flex min-h-11 cursor-pointer items-center rounded-card border border-line bg-field px-4 py-3 font-medium text-link">{W.docMore}</summary>
           <div class="grid gap-4 pt-2 pb-4 sm:grid-cols-2">
             {field('activity', 'What the business does', 'Like makes auto parts for car makers.')}
             {field('address', 'Address', 'The business’s address.')}
             {field('purpose', 'Purpose of the loan', 'Like a new CNC machine.')}
           </div>
         </details>
-        <div class="mt-5">
+        <div class="mt-6">
         <p data-testid="doc-status" class={`${STATE} ${provisional ? 'text-warn' : 'text-ink'}`}>
           {!provisional && <Tick />}{docStatus(s, p)}
         </p>

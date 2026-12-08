@@ -25,7 +25,7 @@ export function Answer({ hero, open, onTap, bar = true }: { hero: Hero; open?: F
       <button type="button" data-said="borrower" aria-expanded={open === 'borrower'} class={`${btn('borrower')} text-ink`} onClick={() => onTap('borrower')}>{hero.who}</button>{' '}{hero.lead}
     </p>
     <p data-testid="hero-figure" class="figure mt-1 text-[3.25rem] leading-[1.02] text-ink sm:text-[4.5rem]"><Rupee text={hero.figure} /></p>
-    {bar && hero.most !== undefined && <div data-settle data-grow class="mt-5" aria-hidden="true">
+    {bar && hero.most !== undefined && <div data-settle data-grow class="mt-6" aria-hidden="true">
       <div class="relative h-3 rounded-full bg-ink/6">
         {/* The amount asked, solid; what the business carries beyond it, lighter; or what it cannot reach, hatched. */}
         <span data-bar class={`absolute inset-y-0 left-0 rounded-full ${short ? 'bg-bad/70' : 'bg-ink'}`} style={{ width: x(short ? hero.most : hero.asked) }} />

@@ -44,7 +44,7 @@ export function Room({ p, longer, onAmount, onFewest, at, part }: {
   if (part === 'amount') return borrow ? <p data-testid="room-amount" class="mt-2">{borrow}</p> : null;
   if (part === 'repay' && !turns) return null;
   return <section data-testid="room" aria-labelledby="dscr-room" class="mb-6 max-w-xl">
-    <h3 id="dscr-room" class="font-heading text-lg font-semibold text-ink">{whole && amount ? (less ? P.less : P.room) : P.repay}</h3>
+    <h3 id="dscr-room" class="text-sub font-semibold text-ink">{whole && amount ? (less ? P.less : P.room) : P.repay}</h3>
     {whole && l && amount && (most !== undefined
       ? <p data-testid="dscr-largest" class="mt-2 text-base text-ink">{keepYears(P.most(l.limit))}</p>
       : <p data-testid="dscr-largest" class="mt-2 text-base text-ink">{keepYears(l.text)}</p>)}
@@ -120,7 +120,7 @@ export function Limits({ p, onAmount }: { p: Preview; onAmount: (n: number) => v
     </ul>
     {o.asked !== undefined && <p class="mt-3 flex items-center gap-2 text-sm text-ink-muted"><span aria-hidden="true" class="inline-block h-3 w-0.5 bg-marigold" />{P.limits.asked(rs(o.asked))}</p>}
     {o.asked !== undefined && o.amount > 0 && o.amount !== o.asked && <button type="button" data-testid="use-amount" class={`${QUIET}`} onClick={() => onAmount(o.amount)}>{P.useAmount(rs(o.amount))}</button>}
-    {v?.atAsked && o.asked !== undefined && <div data-testid="at-asked" class="mt-5">
+    {v?.atAsked && o.asked !== undefined && <div data-testid="at-asked" class="mt-6">
       <h3 class="text-base text-ink-muted">{P.limits.years(rs(o.asked))}</h3>
       <ul class="mt-2 grid grid-cols-3 gap-2">
         {v.atAsked.map((y) => <li key={y.fy} class={`rounded-card px-3 py-2 ${y.meets ? 'bg-surface' : 'bg-bad/10'}`}>

@@ -38,7 +38,7 @@ export function Companion({ s, p, cv, left, ok, step, go, paper, pages, open, on
   if (check) return <div data-testid="rep-companion" data-check class="companion">
     {head}
     <div class="mt-3">{check.answer}</div>
-    {check.parts && <div class="mt-5"><Outline items={check.parts} /></div>}
+    {check.parts && <div class="mt-6"><Outline items={check.parts} /></div>}
     {check.parts && <button type="button" data-testid="rep-pages" class={`mt-4 ${FILLED}`} onClick={onOpen}>{open ? 'See the pages' : SAMPLE_WORDS}</button>}
   </div>;
   const r = readingOf(p, cv), level = levelFor('dscrLowest', 'fresh', levelsOf(s.benchmarks)), rows = chartRows(p, level), items = outlineOf(s, p, left, ok, step), n = sheetCount(paper);

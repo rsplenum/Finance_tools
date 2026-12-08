@@ -77,7 +77,7 @@ export function Schedule({ sch }: { sch: ScheduleView }) {
     <h3 class="font-semibold text-ink">{W.schedule}</h3>
     <p data-testid="schedule-level" class={HINT}>{sch.level}</p>
 
-    <div class="mt-5 lg:grid lg:grid-cols-2 lg:items-end lg:gap-10">
+    <div class="mt-6 lg:grid lg:grid-cols-2 lg:items-end lg:gap-10">
       {/* What it costs: the loan and the whole interest, one bar. */}
       <div data-testid="life-cost" data-settle data-grow>
         <p class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-sm text-ink-muted">
@@ -91,7 +91,7 @@ export function Schedule({ sch }: { sch: ScheduleView }) {
         <p class={`mt-1.5 text-sm ${MUTED}`}>{W.life.count(sch.count)}</p>
       </div>
       {/* The month the line rests on. */}
-      <div data-testid="life-reading" aria-live="polite" class="mt-5 rounded-card bg-ink/4 px-4 py-3 lg:mt-0">
+      <div data-testid="life-reading" aria-live="polite" class="mt-6 rounded-card border border-line bg-field px-4 py-3 lg:mt-0">
         <p class="flex flex-col gap-0.5 text-sm text-ink-muted sm:flex-row sm:items-baseline sm:justify-between sm:gap-3">
           <span><span data-life="month" class="font-semibold text-ink">{m.month}</span>{m.instalment ? ` · ${W.life.instalment(m.instalment, sch.count)}` : ` · ${off}`}</span>
           <span>{W.life.owed} <span data-life="owed" class="figure text-lg text-ink tabular-nums">₹{m.closing}</span></span>

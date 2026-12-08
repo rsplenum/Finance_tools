@@ -127,7 +127,7 @@ export function Blocks({ blocks, marked, topFirst }: { blocks: Block[]; marked: 
 /** `id`: the copy's anchor, which names each chapter's (`${id}-ch-${no}`) for the page's linked contents (RC-9). */
 export function SpecimenCopy({ c, marked, id }: { c: Composed; marked: boolean; id: string }) {
   return (
-    <div class="paper shadow-paper space-y-10 rounded-sm p-5 sm:p-10">
+    <div class="paper shadow-paper space-y-10 rounded-sm p-6 sm:p-10">
       <section class="space-y-5"><Blocks blocks={c.cover} marked={marked} topFirst /></section>
       <section class="space-y-5 border-t border-on-paper/30 pt-8"><Blocks blocks={c.summary} marked={marked} topFirst /></section>
       {c.chapters.map((h) => (

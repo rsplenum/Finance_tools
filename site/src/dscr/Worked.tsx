@@ -477,7 +477,7 @@ export function DscrWorked() {
     {mark && !waiting && <p data-testid="mark" class={`mt-2 text-base text-ink-muted ${shape ? "lg:hidden" : ""}`}><span class="mr-1.5 inline-flex items-center rounded-full bg-warn-tint px-2 py-0.5 text-sm font-semibold text-warn">{N.provisional}</span>{' '}{mark}</p>}
     <Pin watch="answer-h" state={r.state} word={story.can.word} a={needs ? r.text : story.can.a} />
     </>} rail={<>
-        <p data-testid="dscr-left" aria-live="polite" class="mt-5 text-sm font-medium text-ink lg:mt-1">{left.length ? questionsLeft(left.length) : ALL_ANSWERED}</p>
+        <p data-testid="dscr-left" aria-live="polite" class="mt-6 text-sm font-medium text-ink lg:mt-1">{left.length ? questionsLeft(left.length) : ALL_ANSWERED}</p>
         <Rail heads={STOPS.map(([id, name, short]) => id === 'answer' ? { id, name: short, full: name, left: 0, done: whole }
           : id === 'case' ? { id, name: short, full: name, left: 0, done: !pencil, foot: true }
           : { id, name: short, full: name, left: lefts[id], done: factsUnder(c.s, id).length ? lefts[id] === 0 : whole })}
@@ -666,7 +666,7 @@ function Filled({ p, onChange, edit, pro }: { p: Preview; onChange: (where?: str
 function Resume({ c, p, r, onGo, onFresh }: { c: Case; p: Preview; r: ReturnType<typeof readingOf>; onGo: () => void; onFresh: () => void }) {
   const walk = walkOf(c.s), done = walk.every((id) => c.mine.includes(id)), asked = amountOf(c.s.loan.amount);
   const who = BORROWER_CHOICES.find((b) => b.id === c.s.borrower)?.label;
-  return <div data-testid="resume" class="mt-8 max-w-[44rem] rounded-card border border-line bg-surface px-5 py-4">
+  return <div data-testid="resume" class="mt-8 max-w-[44rem] rounded-card border border-line bg-field px-4 py-3">
     <p class="caps text-ink-muted">{N.resume.title}</p>
     <div class="mt-2 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
       <div class="min-w-0">

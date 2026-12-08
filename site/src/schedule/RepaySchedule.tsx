@@ -112,7 +112,7 @@ function Tiers({ f, put, a, onLoan }: { f: Facts; put: (p: Partial<Facts>) => vo
   return <fieldset class="mt-6 min-w-0"><legend class={LABEL}>The tiers</legend>
     <Choice name="fld-tierSet" legend="Set the EMI of" value={set} onChange={(v) => put({ aim: '', tierSet: v })}
       options={TIER_SETS.map((v) => ({ value: v, label: TIER_SET_WORDS[v], hint: TIER_SET_HINTS[v] }))} />
-    <div data-testid="tier-presets" class="mt-5" role="group" aria-labelledby="tier-presets-h">
+    <div data-testid="tier-presets" class="mt-6" role="group" aria-labelledby="tier-presets-h">
       <p id="tier-presets-h" class="text-sm font-medium text-ink">Or let the surplus set them, for</p>
       <div class="mt-2 grid gap-2 sm:grid-cols-3">
         {PRESETS.map((x) => {
@@ -189,9 +189,9 @@ function Against({ a }: { a: Answer }) {
     <Bar part={v} whole={top} tone={tone} /></div>); };
   return <>
     {a.largest !== undefined && <p data-testid="schedule-largest-why" class="mt-3 text-lg text-ink">The loan amount is left empty, so the tiers are set for the largest loan their surplus repays.</p>}
-    {most !== undefined && a.largest === undefined && <div data-testid="schedule-most" class="mt-5">
+    {most !== undefined && a.largest === undefined && <div data-testid="schedule-most" class="mt-6">
       {rows([['This loan', loan, 'bg-ink'], ['The most the surplus repays', most, 'bg-marigold']])}</div>}
-    {a.vsEmi && <div class="mt-5">
+    {a.vsEmi && <div class="mt-6">
       <p data-testid="schedule-vs-emi" class="text-lg font-medium text-ink">{a.vsEmi.text}</p>
       {emi !== undefined && rows([[`Interest, ${KIND_WORDS[a.kind].label.toLowerCase()}`, a.s.interest, 'bg-ink'], ['Interest, an EMI', emi, 'bg-ink-muted']])}
     </div>}
@@ -205,7 +205,7 @@ function TierAnswer({ a }: { a: Answer }) {
   if (!t) return null;
   const anySurplus = t.rows.some((r) => r.surplus);
   return <Asked id="schedule-tiers" q="Each tier’s EMI" a={t.say} state={t.short ? 'short' : undefined}>
-    <div class="mt-5"><TierBlocks d={tierDrawingOf(t)} heading={false} /></div>
+    <div class="mt-6"><TierBlocks d={tierDrawingOf(t)} heading={false} /></div>
     <div class="mt-4 overflow-x-auto"><table data-testid="tier-table" class="w-full text-sm tabular-nums">
       <thead><tr class="border-b border-ink text-left text-ink-muted"><th class="py-2 pr-3 font-medium">Tier</th><th class="py-2 pr-3 font-medium">Instalments</th>
         <th class="py-2 pr-3 text-right font-medium">EMI</th>{anySurplus && <th class="py-2 pr-3 text-right font-medium">Surplus</th>}{anySurplus && <th class="py-2 text-right font-medium">Above it</th>}</tr></thead>
@@ -330,7 +330,7 @@ export function RepaySchedule() {
         {/* RC-10: the schedule's own h3s sit under this, never straight under the page title. */}
         <h2 id="answer-h" class="sr-only">The answer</h2>
         {'needs' in a ? <Needs needs={a.needs} plan={a.plan} /> : a.blocked.length ? (
-          <p data-testid="schedule-blocked" class="rounded-card bg-surface p-4 text-ink">The schedule is withheld: worked a second way, it did not agree ({a.blocked[0]}). Please tell us the figures you typed.</p>
+          <p data-testid="schedule-blocked" class="rounded-card border border-line bg-field px-4 py-3 text-ink">The schedule is withheld: worked a second way, it did not agree ({a.blocked[0]}). Please tell us the figures you typed.</p>
         ) : <>
           <Asked id="schedule-hero" testid="schedule-hero" first fig="word" q={a.hero.label} word={a.hero.figure} a={a.hero.per} />
           <Against a={a} />
