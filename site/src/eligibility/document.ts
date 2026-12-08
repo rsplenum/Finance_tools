@@ -51,8 +51,8 @@ function wantedTiers(e: Eligibility): Block[] {
 function limits(i: EligInput, e: Eligibility, main: Way): Block[] {
   const cap = e.cap, byIncome = e.limit === 'property' ? e.carries : main.largest;
   const rows = [
-    ...(byIncome !== undefined ? [{ cells: [{ text: 'What the income carries' }, money(byIncome), { text: e.limit === 'property' ? '' : 'Holds the loan' }] }] : []),
-    ...(cap ? [{ cells: [{ text: `What the property allows: ${cap.sets === 'rbi' && cap.rbi ? `RBI’s ${cap.rbi.pct}%` : `${100 - cap.marginPct}%`} of ${rs(cap.cost)}` }, money(cap.amount), { text: e.limit === 'property' ? 'Holds the loan' : '' }] }] : []),
+    ...(byIncome !== undefined ? [{ cells: [{ text: 'What the income supports' }, money(byIncome), { text: e.limit === 'property' ? '' : 'Sets the limit' }] }] : []),
+    ...(cap ? [{ cells: [{ text: `What the property allows: ${cap.sets === 'rbi' && cap.rbi ? `RBI’s ${cap.rbi.pct}%` : `${100 - cap.marginPct}%`} of ${rs(cap.cost)}` }, money(cap.amount), { text: e.limit === 'property' ? 'Sets the limit' : '' }] }] : []),
     ...(e.wanted ? [{ cells: [{ text: 'The loan wanted' }, money(e.wanted.amount), { text: e.wanted.fits ? 'Fits' : 'Does not fit' }] }] : []),
   ];
   return rows.length > 1 ? [{ kind: 'heading', text: 'The limits on the loan' }, { kind: 'table', table: { columns: [{ label: 'Limit', wrap: 44 }, { label: 'Amount' }, { label: '' }], rows } }] : [];
@@ -90,7 +90,7 @@ export function eligibilityDoc(i: EligInput, e: Eligibility, today: string): Doc
     ...(main?.retire ? [{ kind: 'text' as const, text: `At retirement, month ${main.retire.month}, ${rs(main.retire.prepaid)} of the ${rs(main.retire.balance)} left is repaid${main.retire.lump > 0 ? `: ${rs(main.retire.fromBenefits)} from the retirement benefits and ${rs(main.retire.lump)}, the lump sum of the pension commuted` : ' from the retirement benefits'}${i.benefits ? '' : ': check that the gratuity, provident fund and leave pay expected cover it'}; the EMI is then reset on the rest, ${rs(main.tiers[1].first)} a month from the pension, to month ${main.tiers[1].to}.` }] : []),
     // Lump sums (ELIG7) are rows of the table above; what they leave out is said, as on the page.
     ...bulletNotes(main, e).map((t) => ({ kind: 'text' as const, text: `${t}.` })),
-    ...(main?.id === 'tiered' && one ? [{ kind: 'text' as const, text: `Tiers carry ${rs(e.more!)} more, ${pct(e.morePct!)}, than one EMI for the whole loan, which carries ${rs(one.largest)}; they cost ${interestWords(e.moreInterest!)} over the loan, ${rs(main.interest)} against ${rs(one.interest)}.` }] : []),
+    ...(main?.id === 'tiered' && one ? [{ kind: 'text' as const, text: `Tiers support ${rs(e.more!)} more, ${pct(e.morePct!)}, than one EMI for the whole loan, which supports ${rs(one.largest)}; they cost ${interestWords(e.moreInterest!)} over the loan, ${rs(main.interest)} against ${rs(one.interest)}.` }] : []),
     ...(main?.id === 'emi' && tiers && e.more && !e.chosen ? [{ kind: 'heading' as const, text: `With tiered repayment you could borrow ${rs(e.more)} more` },
       { kind: 'text' as const, text: `${rs(tiers.largest)} in all, ${pct(e.morePct!)} more than one EMI, over ${span(tiers.months)} in ${tiers.tiers.length} tiers, a new one where ${tierWhere(tiers)}. Each tier’s EMI is the least room in its months. The interest over the loan: ${rs(tiers.interest)} in tiers against ${rs(one!.interest)} with one EMI, ${interestWords(e.moreInterest!)}.` },
       tierTable(tiers, e, many)] : []),
@@ -111,7 +111,7 @@ export function eligibilityDoc(i: EligInput, e: Eligibility, today: string): Doc
       } },
       ...(rows.length > 2 ? [{ kind: 'text' as const, text: mapLine(rows) }] : [])] : []),
     ...(e.wanted ? [{ kind: 'text' as const, text: e.wanted.fits
-      ? `The loan wanted, ${rs(e.wanted.amount)}, fits inside the ${rs(main!.largest)} the income carries${main!.id === 'tiered' ? ', repaid in tiers' : ''}.`
+      ? `The loan wanted, ${rs(e.wanted.amount)}, fits inside the ${rs(main!.largest)} the income supports${main!.id === 'tiered' ? ', repaid in tiers' : ''}.`
       : `The loan wanted, ${rs(e.wanted.amount)}, needs an EMI of ${rs(e.wanted.emi)} over ${span(e.wanted.months - e.hold)}: a lender would need to count ${rs(e.wanted.incomeNeeded)} of income a month, ${rs(e.wanted.more)} more than the ${rs(e.wanted.income)} counted in the month with the least to spare.` }] : []),
     ...wantedTiers(e),
   ] };

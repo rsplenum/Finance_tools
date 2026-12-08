@@ -50,12 +50,14 @@ function laid(c: Client, I: EligInput, who?: string): { I: EligInput; gone: Inco
   if (l.pbt === undefined || l.pbt <= 0) return undefined;
   // Only what the books hold: a blank depreciation or tax is left for the eligibility to ask, never 0 (CLAUDE.md 14); the
   // year before comes too when its books give its profit, for the eligibility to average when the profit rose. The books'
-  // tax is the ITR's (ELIG6c); the ITR's gross total income, and whether the profit came in each of the last three years,
+  // tax is that year's ITR's (ELIG6c); the ITR's gross total income, and whether the profit came in each of the last three years,
   // are the borrower's to say: the books hold neither; so are its two ticks, verifiable and continuous (ELIG10).
   const line: IncomeLine = { kind: 'business', amount: l.pbt, ...(l.depreciation !== undefined ? { depreciation: l.depreciation } : {}),
-    ...(p.pbt !== undefined ? { hasPrior: true, prior: { profit: p.pbt, ...(p.depreciation !== undefined ? { depreciation: p.depreciation } : {}), ...(p.tax !== undefined ? { tax: p.tax } : {}) } } : {}) };
+    ...(p.pbt !== undefined ? { prior: { profit: p.pbt, ...(p.depreciation !== undefined ? { depreciation: p.depreciation } : {}) } } : {}) };
   const u = under(I, ['business'], []);
-  const first: Applicant = { ...(was ?? {}), profile: 'business', incomes: [line, ...u.kept], ...(l.tax !== undefined ? { itr: { ...was?.itr, tax: l.tax } } : {}) };
+  const first: Applicant = { ...(was ?? {}), profile: 'business', incomes: [line, ...u.kept], ...(l.tax !== undefined ? { itr: { ...was?.itr, tax: l.tax } } : {}),
+    // D-POL-63: a year's tax is the applicant's, asked once after the incomes; the year before's comes with its profit.
+    ...(p.pbt !== undefined && p.tax !== undefined ? { itrPrior: { ...was?.itrPrior, tax: p.tax } } : {}) };
   return { I: { ...I, applicants: [first, ...I.applicants.slice(1)] }, gone: u.gone };
 }
 

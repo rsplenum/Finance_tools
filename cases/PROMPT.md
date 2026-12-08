@@ -99,6 +99,8 @@ interface EligInput {
   /** The tenure wanted, whole years, the time to possession inside it; blank takes the longest allowed (a pension loan asks it). */
   years?: number;
   wanted?: number;
+  /** What matters most on the loan asked (EL-21): which worked-out plan the answer shows; no figure reads it. */
+  matters?: Matters;
   home?: Home;
   /** A property under construction: months to possession (or the month of possession or the finish, 'YYYY-MM', which
    * rules when given), and the interest till then paid or added to the loan. */
@@ -155,8 +157,10 @@ interface Applicant {
   hasMore?: boolean; hasOther?: boolean;
   incomes: IncomeLine[];
   /** The last ITR filed (ELIG6c, D-POL-40): its tax, and its gross total income (asked once the tax is above nil). Each
-   * income counted from it bears the tax by its part of that income. */
-  itr?: { tax?: number; total?: number };
+   * income counted from it bears the tax by its part of that income. D-POL-63 (Rahul, 08-12-2026): the income tax is asked
+   * once a year for an applicant, never on an income; so the two years before have their ITR here too, read once a
+   * profit's figures for that year are given. */
+  itr?: ItrYear; itrPrior?: ItrYear; itrPrior2?: ItrYear;
 }
 
 type Profile = 'salaried' | 'business' | 'professional';
@@ -176,10 +180,11 @@ interface IncomeLine {
   hasBonus?: boolean; bonus?: { all3?: boolean; amount?: number };
   /** A business or a profession, a year: the depreciation (its tax is its share of the last ITR's, ELIG6c). */
   depreciation?: number;
-  /** ELIG11 (UX-22.7, Rahul 06-12-2026): the two years before the latest, for a profit (`hasPrior`, `hasPrior2`: given or
-   * not; each year's profit, depreciation, and that year's ITR: its tax and its gross total income, the profit bearing the
-   * tax by its part of it) and for any other income a year (`amount`, that year's figure, before tax). */
-  hasPrior?: boolean; prior?: PriorYear; hasPrior2?: boolean; prior2?: PriorYear;
+  /** ELIG11 (UX-22.7, Rahul 06-12-2026): the two years before the latest, for a profit (each year's profit and depreciation;
+   * a year is given once its profit is typed, ELIG17) and for any other income a year (`amount`, that year's figure,
+   * before tax). A profit's earlier year bears its part of that year's ITR tax, the applicant's (`Applicant.itrPrior`,
+   * D-POL-63). */
+  prior?: PriorYear; prior2?: PriorYear;
   /** ELIG11: what the borrower counts once an earlier year is given: the latest year, the two years' average or the three
    * years'; asked, never assumed. */
   basis?: Basis;
@@ -192,9 +197,6 @@ interface IncomeLine {
   /** A guaranteed pension (Rahul, 03-12-2026): typed as the pension a month (`pension`), or as the last basic pay + DA, the
    * pension its share (`pay`); and the tax on it, in % of it, when known (blank: the slabs, a stated assumption). */
   pensionBy?: 'pension' | 'pay'; pensionTaxPct?: number;
-  /** Rent (ELIG6b): the income tax paid on it, a year, asked under More options; blank: its share of the tax on the total
-   * income today. */
-  rentTax?: number;
   /** ELIG10 (UX-20.18): the two ticks, verifiable (left to the user's judgement) and continuous (each of the last three years
    * and going on; for an ITR income, it stands for `all3`). Only a stream ticked both counts. */
   verifiable?: boolean; continuous?: boolean;
@@ -203,15 +205,23 @@ interface IncomeLine {
   exitAge?: number;
   /** Interest earned (ELIG10): the interest paid on money borrowed, a year (0 when none); counted net. */
   paid?: number;
+  /** A salary (EL-21): whether the deductions typed hold the income tax; blank: they do (the slip's TDS, `salary.why`). */
+  taxIn?: boolean;
+  /** Rent (EL-21): the maintenance paid on the property, a year (0 when none); asked, never taken as nil. */
+  upkeep?: number;
+  /** Where the income comes from, a name for the paper (EL-19); never read by the maths. */
+  source?: string;
 }
 
 type IncomeKind = 'salary' | 'director' | 'business' | 'profession' | 'share' | 'remuneration' | 'capital' | 'commission'
   | 'exempt' | 'pension' | 'oldPension' | 'farm' | 'interest' | 'rent' | 'future' | 'other' | 'cash' | 'lease' | 'addback'
   | 'variable' | 'bonus' | 'dividend' | 'brokerage' | 'presumptive';
 
-interface PriorYear { profit?: number; depreciation?: number; tax?: number; total?: number; amount?: number }
+interface PriorYear { profit?: number; depreciation?: number; amount?: number }
 
 type Basis = 'latest' | 'avg2' | 'avg3';
+
+interface ItrYear { tax?: number; total?: number }
 
 interface RunningLoan {
   /** The applicant who pays it (1 is the first); its interest is added back to their profit. */
@@ -234,6 +244,8 @@ interface RunningLoan {
 }
 
 interface RunningEnd { emi?: number; monthsLeft?: number }
+
+type Matters = 'loan' | 'interest' | 'first';
 
 type Home = 'own-live' | 'own-away' | 'none';
 

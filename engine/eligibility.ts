@@ -103,7 +103,7 @@ export const BULLETS = DATA.bullets;
 export const COMMUTATION = DATA.commutation as typeof DATA.commutation & { factors: Record<string, number> };
 /** The pension taxed (ELIG6): as salary, at an individual's slabs in the new regime, less the standard deduction. */
 export const PENSION_TAX = DATA.pensionTax;
-/** Rent from a property let now, after its tax (ELIG6b, Rahul 01-12-2026): the tax paid as given, else its share of the tax
+/** Rent from a property let now, after its tax (ELIG6b, Rahul 01-12-2026): its share of the tax
  * on the applicant's total income today (engine/data/eligibility.json `rentTax`). */
 export const RENT_TAX = DATA.rentTax;
 /** Incomes read from the last ITR (ELIG6c, D-POL-40): counted only when in each of the last three years, each after its
@@ -189,10 +189,11 @@ export interface IncomeLine {
   hasBonus?: boolean; bonus?: { all3?: boolean; amount?: number };
   /** A business or a profession, a year: the depreciation (its tax is its share of the last ITR's, ELIG6c). */
   depreciation?: number;
-  /** ELIG11 (UX-22.7, Rahul 06-12-2026): the two years before the latest, for a profit (`hasPrior`, `hasPrior2`: given or
-   * not; each year's profit, depreciation, and that year's ITR: its tax and its gross total income, the profit bearing the
-   * tax by its part of it) and for any other income a year (`amount`, that year's figure, before tax). */
-  hasPrior?: boolean; prior?: PriorYear; hasPrior2?: boolean; prior2?: PriorYear;
+  /** ELIG11 (UX-22.7, Rahul 06-12-2026): the two years before the latest, for a profit (each year's profit and depreciation;
+   * a year is given once its profit is typed, ELIG17) and for any other income a year (`amount`, that year's figure,
+   * before tax). A profit's earlier year bears its part of that year's ITR tax, the applicant's (`Applicant.itrPrior`,
+   * D-POL-63). */
+  prior?: PriorYear; prior2?: PriorYear;
   /** ELIG11: what the borrower counts once an earlier year is given: the latest year, the two years' average or the three
    * years'; asked, never assumed. */
   basis?: Basis;
@@ -205,9 +206,6 @@ export interface IncomeLine {
   /** A guaranteed pension (Rahul, 03-12-2026): typed as the pension a month (`pension`), or as the last basic pay + DA, the
    * pension its share (`pay`); and the tax on it, in % of it, when known (blank: the slabs, a stated assumption). */
   pensionBy?: 'pension' | 'pay'; pensionTaxPct?: number;
-  /** Rent (ELIG6b): the income tax paid on it, a year, asked under More options; blank: its share of the tax on the total
-   * income today. */
-  rentTax?: number;
   /** ELIG10 (UX-20.18): the two ticks, verifiable (left to the user's judgement) and continuous (each of the last three years
    * and going on; for an ITR income, it stands for `all3`). Only a stream ticked both counts. */
   verifiable?: boolean; continuous?: boolean;
@@ -216,9 +214,17 @@ export interface IncomeLine {
   exitAge?: number;
   /** Interest earned (ELIG10): the interest paid on money borrowed, a year (0 when none); counted net. */
   paid?: number;
+  /** A salary (EL-21): whether the deductions typed hold the income tax; blank: they do (the slip's TDS, `salary.why`). */
+  taxIn?: boolean;
+  /** Rent (EL-21): the maintenance paid on the property, a year (0 when none); asked, never taken as nil. */
+  upkeep?: number;
+  /** Where the income comes from, a name for the paper (EL-19); never read by the maths. */
+  source?: string;
 }
-/** An earlier year's figures (ELIG11): a profit's own, with that year's ITR; another income's, its amount. */
-export interface PriorYear { profit?: number; depreciation?: number; tax?: number; total?: number; amount?: number }
+/** An earlier year's figures (ELIG11): a profit's own; another income's, its amount. */
+export interface PriorYear { profit?: number; depreciation?: number; amount?: number }
+/** A year's ITR: its tax, and its gross total income (asked once the tax is above nil). */
+export interface ItrYear { tax?: number; total?: number }
 /** ELIG11 (Rahul, 06-12-2026): "the borrower picks the latest year, a 2-year average or a 3-year average". */
 export type Basis = 'latest' | 'avg2' | 'avg3';
 export interface Applicant {
@@ -239,8 +245,10 @@ export interface Applicant {
   hasMore?: boolean; hasOther?: boolean;
   incomes: IncomeLine[];
   /** The last ITR filed (ELIG6c, D-POL-40): its tax, and its gross total income (asked once the tax is above nil). Each
-   * income counted from it bears the tax by its part of that income. */
-  itr?: { tax?: number; total?: number };
+   * income counted from it bears the tax by its part of that income. D-POL-63 (Rahul, 08-12-2026): the income tax is asked
+   * once a year for an applicant, never on an income; so the two years before have their ITR here too, read once a
+   * profit's figures for that year are given. */
+  itr?: ItrYear; itrPrior?: ItrYear; itrPrior2?: ItrYear;
 }
 /** A running loan that ends: its EMI (part of all the running EMIs) and the EMIs left to pay. */
 export interface RunningEnd { emi?: number; monthsLeft?: number }
@@ -289,6 +297,8 @@ export interface EligInput {
   /** The tenure wanted, whole years, the time to possession inside it; blank takes the longest allowed (a pension loan asks it). */
   years?: number;
   wanted?: number;
+  /** What matters most on the loan asked (EL-21): which worked-out plan the answer shows; no figure reads it. */
+  matters?: Matters;
   home?: Home;
   /** A property under construction: months to possession (or the month of possession or the finish, 'YYYY-MM', which
    * rules when given), and the interest till then paid or added to the loan. */
@@ -329,11 +339,13 @@ export const BULLET_WAYS = DATA.bullets.ways as WayId[];
 export type Missing = 'income' | 'loan' | 'age' | 'retire' | 'rate' | 'running' | 'taxes' | 'home' | 'build' | 'ends'
   | 'purpose' | 'forWhom' | 'value' | 'plot' | 'margin' | 'leaseRent' | 'leaseTaxes' | 'leaseLeft' | 'price' | 'months' | 'card' | 'fee'
   | 'deductions' | 'variable' | 'bonus' | 'depreciation' | 'itr' | 'all3' | 'prior' | 'loans' | 'part' | 'terms' | 'let' | 'letValue' | 'commute'
-  | 'pensionBy' | 'bullets' | 'exitAge' | 'years' | 'ticks' | 'interestPaid' | 'basis';
+  | 'pensionBy' | 'bullets' | 'exitAge' | 'years' | 'ticks' | 'interestPaid' | 'basis' | 'upkeep';
 
 /** A salary counted after tax (EL-1): the gross a month less its deductions, plus the variable pay, plus last year's
  * bonus a month when it came in each of the last three years; `net` once the deductions are typed. */
-export interface SalaryParts { gross: number; deductions?: number; variable?: number; bonus?: number; net?: number }
+export interface SalaryParts { gross: number; deductions?: number; variable?: number; bonus?: number; net?: number;
+  /** EL-21: the income tax a year a salary bears when its deductions hold none: its own, or its share of the one figure. */
+  tax?: number }
 /** A business's or a profession's profit counted (EL-1), a year: profit plus depreciation less tax (`cash`); with the
  * years before (ELIG11), the latest, the two years' average or the three years', as the borrower picks (`year`, once the
  * tax is typed; the latest while an earlier year or the pick is wanted, said as missing). */
@@ -381,6 +393,8 @@ export interface LoanView {
 /** One income as a lender counts it, a month, and the months it counts (from the loan's start, month 1). */
 export interface CountedLine {
   who: number; kind: IncomeKind; label: string; amount: number; period: IncomeRule['period'];
+  /** Its place among the applicant's incomes as typed (the sheet's row, ELIG13); the engine's own lines have none. */
+  line?: number;
   /** A month as given (future rent: the yearly 4% of the market value, a month). */
   monthly: number;
   /** Counted a month. */
@@ -391,7 +405,7 @@ export interface CountedLine {
   from: number; to?: number; exitAge?: number;
   /** Why a line counts nothing (yet): a fact missing, or interest added back to a profit that does not count. */
   out?: 'taxes' | 'home' | 'notHome' | 'cash' | 'build' | 'deductions' | 'itr' | 'all3' | 'not3' | 'profit' | 'retire' | 'commute' | 'pensionBy'
-    | 'ticks' | 'unticked' | 'interestPaid';
+    | 'ticks' | 'unticked' | 'interestPaid' | 'upkeep';
   /** A salary's parts, a profit's parts, the running loan whose interest is added back, the old scheme's pension's parts. */
   salary?: SalaryParts; profit?: ProfitParts; loan?: number; pension?: PensionParts; rent?: RentParts;
   /** ELIG11: an income a year other than a profit, with its earlier years: each pick's figure and the pick counted. */
@@ -420,13 +434,15 @@ export interface PensionParts {
 }
 
 /** Rent from a property let now, after its tax (ELIG6b): the rent a year less the municipal taxes is its annual value; the
- * tax on it as given, or the tax on the applicant's total income today shared to the rent by its part (the annual value
+ * tax on the applicant's total income today shared to the rent by its part (the annual value
  * less 30%) of that income. */
 export interface RentParts {
   /** The rent a year, the municipal taxes a year, the annual value, and the rent's part of the income taxed. */
   year: number; taxes: number; value: number; taxable: number;
-  /** The tax on the rent a year, and whether it was given. */
-  tax: number; given: boolean;
+  /** EL-21: the maintenance paid on the property, a year. */
+  upkeep: number;
+  /** The tax on the rent a year. */
+  tax: number;
   /** Shared: the applicant's total income today and the tax on it, a year. */
   total?: number; totalTax?: number;
 }
@@ -644,7 +660,7 @@ export function pensionFor(need: number, taxPct?: number, own?: number): number 
 
 /** A salary after tax (EL-1): never with the deductions taken as nil; the variable pay and the bonus counted once their
  * answers are in, and said as missing until then. */
-export function salaryParts(l: IncomeLine, need: (m: Missing) => void = () => {}): SalaryParts {
+export function salaryParts(l: IncomeLine, need: (m: Missing) => void = () => {}, a?: Applicant): SalaryParts {
   const s: SalaryParts = { gross: l.amount ?? 0 };
   if (ok(l.deductions) && l.deductions >= 0) s.deductions = l.deductions; else need('deductions');
   if (l.hasVariable === undefined || (l.hasVariable && !(ok(l.variable) && l.variable >= 0))) need('variable');
@@ -652,7 +668,14 @@ export function salaryParts(l: IncomeLine, need: (m: Missing) => void = () => {}
   const b = l.bonus ?? {};
   if (l.hasBonus === undefined || (l.hasBonus && (b.all3 === undefined || (b.all3 && !(ok(b.amount) && b.amount >= 0))))) need('bonus');
   else if (l.hasBonus && b.all3) s.bonus = (b.amount as number) / 12;
-  if (s.deductions !== undefined) s.net = s.gross - s.deductions + (s.variable ?? 0) + (s.bonus ?? 0);
+  if (s.deductions === undefined) return s;
+  const before = s.gross - s.deductions + (s.variable ?? 0) + (s.bonus ?? 0);
+  if (!salaryTaxed(l)) { s.net = before; return s; }
+  // EL-21, D-POL-63 (Rahul, 08-12-2026): deductions that hold no income tax: the salary bears its share of the year's ITR
+  // tax by its part of the return's income; asked, never taken as nil.
+  const t = a ? itrShareOf(a, itrPart(l))?.share : undefined;
+  if (t === undefined) need('itr');
+  else { s.tax = t; s.net = before - t / 12; }
   return s;
 }
 
@@ -671,33 +694,50 @@ export function profitParts(l: IncomeLine, need: (m: Missing) => void = () => {}
   p.cash = p.profit + (p.depreciation ?? 0) - p.tax;
   p.year = p.cash;
   p.options = { latest: p.cash };
-  // An earlier year: its profit plus depreciation less its share of its own ITR's tax; undefined while a figure is wanted.
-  const yearCash = (q: PriorYear): YearCash | undefined => {
-    const tax = !ok(q.profit) || !(ok(q.tax) && q.tax >= 0) ? undefined : yearShare(q.tax, q.total, Math.max(0, q.profit));
+  // An earlier year (given once its profit is typed, ELIG17): its profit plus depreciation less its share of that year's
+  // ITR tax, the applicant's (D-POL-63), by its part of that ITR's income; undefined while a figure is wanted.
+  const yearCash = (q: PriorYear, n: 1 | 2): YearCash | undefined => {
+    const t = (n === 1 ? a?.itrPrior : a?.itrPrior2) ?? {}, part = Math.max(0, q.profit as number);
+    const tax = yearShare(t.tax, t.total, part, a ? Math.max(priorCounted(a, n), part) : part);
     const dep = PRESUMPTIVE.includes(l.kind) ? 0 : ok(q.depreciation) && q.depreciation >= 0 ? q.depreciation : undefined;
     if (tax === undefined || dep === undefined) return undefined;
     return { profit: q.profit as number, depreciation: dep, tax, cash: (q.profit as number) + dep - tax };
   };
-  if (l.hasPrior) {
-    const y1 = yearCash(l.prior ?? {});
+  if (priorGiven(l)) {
+    const y1 = yearCash(l.prior as PriorYear, 1);
     if (!y1) { need('prior'); return p; }
     p.prior = y1; p.rose = p.profit >= y1.profit;
     p.options.avg2 = (p.cash + y1.cash) / 2;
-    if (l.hasPrior2) {
-      const y2 = yearCash(l.prior2 ?? {});
+    if (prior2Given(l)) {
+      const y2 = yearCash(l.prior2 as PriorYear, 2);
       if (!y2) need('prior');
       else { p.prior2 = y2; p.options.avg3 = (p.cash + y1.cash + y2.cash) / 3; }
     }
     const v = onBasis(p.options, l.basis);
-    if (v === undefined) { if (l.basis !== 'avg3') need('basis'); else if (!l.hasPrior2) need('prior'); }
+    if (v === undefined) { if (l.basis !== 'avg3') need('basis'); else if (!prior2Given(l)) need('prior'); }
     else { p.year = v; p.basis = l.basis; }
   }
   return p;
 }
 
+/** A profit's earlier year is given once its profit is typed (ELIG17: no yes or no between the figures); the year before
+ * that only with it. */
+export const priorGiven = (l: IncomeLine) => ok(l.prior?.profit);
+export const prior2Given = (l: IncomeLine) => priorGiven(l) && ok(l.prior2?.profit);
+/** The applicant's profits of an earlier year that count (ticked both, a profit in the latest year), each year's above nil:
+ * the least that year's gross total income can be, so the parts never bear more than the whole tax (as `itrCounted`). */
+export const priorCounted = (a: Applicant, n: 1 | 2) => a.incomes.reduce((s, l) => s + (PROFIT.kinds.includes(l.kind) && tickedOf(l) === true && ok(l.amount) && l.amount > 0 && (n === 1 ? priorGiven(l) : prior2Given(l))
+  ? Math.max(0, (n === 1 ? l.prior : l.prior2)?.profit as number) : 0), 0);
+/** A salary whose deductions hold no income tax (EL-21): it bears its share of the year's ITR tax. */
+export const salaryTaxed = (l: IncomeLine) => l.kind === 'salary' && l.taxIn === false;
+/** Such a salary a year, before its deductions: the gross, the variable pay counted and the bonus counted. */
+const salaryYear = (l: IncomeLine) => ((l.amount ?? 0) + (l.hasVariable && ok(l.variable) && l.variable >= 0 ? (l.variable * SALARY.variablePct) / 100 : 0)) * 12
+  + (l.hasBonus && l.bonus?.all3 && ok(l.bonus.amount) && l.bonus.amount >= 0 ? l.bonus.amount : 0);
 /** An income from the last ITR, its part of the gross total income a year (ELIG6c): a profit as typed, before tax; another
  * income a year; exempt and farm income none (no tax on them). */
 export function itrPart(l: IncomeLine): number {
+  // EL-21: a salary whose deductions hold no income tax, by its gross a year with the variable pay and the bonus counted.
+  if (l.kind === 'salary') return salaryTaxed(l) && ok(l.amount) && l.amount > 0 ? salaryYear(l) : 0;
   if (!ok(l.amount) || l.amount <= 0 || !fromItr(l.kind) || ITR.untaxed.includes(l.kind)) return 0;
   if (l.kind === 'interest') return netInterest(l) ?? 0;
   return PROFIT.kinds.includes(l.kind) ? l.amount : monthly(l.amount, incomeRule(l.kind).period) * 12;
@@ -822,7 +862,7 @@ export function countLines(i: EligInput, missing: Missing[] = []): CountedLine[]
       const yrs = yearsAsked(l.kind) && tickedOf(l) === true ? yearsOf(l, need) : undefined;
       const e: IncomeLine = yrs ? { ...l, amount: yrs.year } : l;
       const r = incomeRule(l.kind), m = monthly(e.amount as number, r.period);
-      const line: CountedLine = { who: w + 1, kind: l.kind, label: r.label, amount: e.amount as number, period: r.period, monthly: m, counted: 0, why: r.why, from: 1 };
+      const line: CountedLine = { who: w + 1, kind: l.kind, label: r.label, amount: e.amount as number, period: r.period, line: a.incomes.indexOf(l), monthly: m, counted: 0, why: r.why, from: 1 };
       if (yrs && yrs.options.avg2 !== undefined) line.years = yrs;
       // ELIG6c (D-POL-40): an income from the last ITR counts only when it came in each of the last three years; asked,
       // never assumed; No is said and counts nothing.
@@ -836,8 +876,8 @@ export function countLines(i: EligInput, missing: Missing[] = []): CountedLine[]
       else if (l.kind === 'bonus') line.counted = (m * COUNTED.verifiablePct) / 100;
       else if (l.kind === 'salary') {
         // A salary after tax: its deductions are asked, never taken as nil.
-        const s = (line.salary = salaryParts(l, need));
-        if (s.net === undefined) line.out = 'deductions';
+        const s = (line.salary = salaryParts(l, need, a));
+        if (s.net === undefined) line.out = s.deductions === undefined ? 'deductions' : 'itr';
         else line.counted = (Math.max(0, s.net) * COUNTED.verifiablePct) / 100;
       } else if (PROFIT.kinds.includes(l.kind)) {
         const p = (line.profit = profitParts(l, need, a));
@@ -872,7 +912,9 @@ export function countLines(i: EligInput, missing: Missing[] = []): CountedLine[]
       else if (r.counts === 'none') { line.counted = (m * COUNTED.cashPct) / 100; line.out = 'cash'; }
       else if (r.counts === 'rent') {
         if (!ok(l.taxes) || l.taxes < 0) { line.out = 'taxes'; if (!missing.includes('taxes')) missing.push('taxes'); }
-        else { const t = (line.rent = rentParts(a, l)); line.counted = Math.max(0, m - l.taxes / 12 - t.tax / 12); }
+        // EL-21 (Rahul, 08-12-2026): "rent incurs municipal taxes, maintainence expenses": the maintenance asked, 0 when none.
+        else if (!ok(l.upkeep) || l.upkeep < 0) { line.out = 'upkeep'; need('upkeep'); }
+        else { const t = (line.rent = rentParts(a, l)); line.counted = Math.max(0, m - l.taxes / 12 - l.upkeep / 12 - t.tax / 12); }
       } else {
         // Future rent: only when an applicant owns the home the applicants live in, and from possession.
         if (!i.home) { line.out = 'home'; if (!missing.includes('home')) missing.push('home'); }
@@ -979,8 +1021,7 @@ const rentTaxable = (year: number, taxes: number) => (Math.max(0, year - taxes) 
 /** Rent from a property let now, after its tax (ELIG6b): its parts, once the municipal taxes are given. */
 export function rentParts(a: Applicant, l: IncomeLine): RentParts {
   const year = monthly(l.amount ?? 0, incomeRule(l.kind).period) * 12, taxes = l.taxes ?? 0;
-  const p: RentParts = { year, taxes, value: Math.max(0, year - taxes), taxable: rentTaxable(year, taxes), tax: 0, given: false };
-  if (ok(l.rentTax) && l.rentTax >= 0) { p.tax = l.rentTax; p.given = true; return p; }
+  const p: RentParts = { year, taxes, upkeep: l.upkeep ?? 0, value: Math.max(0, year - taxes), taxable: rentTaxable(year, taxes), tax: 0 };
   p.total = taxableToday(a); p.totalTax = taxOn(p.total, RENT_TAXPAYER);
   p.tax = p.total > 0 ? (p.totalTax * p.taxable) / p.total : 0;
   return p;
@@ -1497,7 +1538,7 @@ export function eligibility(input: EligInput): Eligibility {
   const add = (m: Missing) => { if (!missing.includes(m)) missing.push(m); };
   // By the user's path (questions()): the loan, the applicants, their running loans, the home, the property, the new loan.
   const order: Missing[] = ['loan', 'purpose', 'forWhom', 'build', 'leaseRent', 'leaseTaxes', 'leaseLeft', 'price', 'months', 'card', 'fee', 'income',
-    'age', 'exitAge', 'retire', 'ticks', 'pensionBy', 'commute', 'deductions', 'variable', 'bonus', 'depreciation', 'all3', 'interestPaid', 'itr', 'prior', 'basis', 'taxes', 'running', 'loans', 'part', 'terms', 'ends', 'let', 'home',
+    'age', 'exitAge', 'retire', 'ticks', 'pensionBy', 'commute', 'deductions', 'variable', 'bonus', 'depreciation', 'all3', 'interestPaid', 'itr', 'prior', 'basis', 'taxes', 'upkeep', 'running', 'loans', 'part', 'terms', 'ends', 'let', 'home',
     'letValue', 'value', 'plot', 'margin', 'rate', 'years', 'bullets'];
   const done = (o: Eligibility) => { o.missing.sort((a, b) => order.indexOf(a) - order.indexOf(b)); o.provisional = o.missing.length > 0; return o; };
   const lrd = i.loan === 'lrd', pensionLoan = i.loan === 'pension', rule = i.loan ? loanRule(i.loan) : undefined;
@@ -1776,11 +1817,11 @@ export type StepId = 'loan' | 'purpose' | 'lease' | 'price' | 'who' | 'applicant
 export type QuestionId = 'loan' | 'forWhom' | 'purpose' | 'ready' | 'interest'
   | 'leaseRent' | 'leaseTaxes' | 'leaseLeft' | 'leaseShare' | 'price' | 'months' | 'card' | 'rate' | 'fee' | 'joint'
   | 'dob' | 'profile' | 'retireAge' | 'gross' | 'deductions' | 'hasVariable' | 'variable' | 'hasBonus' | 'bonusAll3' | 'bonus'
-  | 'profit' | 'depreciation' | 'all3' | 'itrTax' | 'itrTotal' | 'hasPrior' | 'priorProfit' | 'priorDepreciation' | 'priorTax' | 'priorTotal' | 'hasPrior2' | 'prior2Profit' | 'prior2Depreciation' | 'prior2Tax' | 'prior2Total' | 'priorAmount' | 'prior2Amount' | 'basis' | 'hasMore' | 'hasOther' | 'amount' | 'taxes'
+  | 'profit' | 'depreciation' | 'all3' | 'itrTax' | 'itrTotal' | 'itrTaxPrior' | 'itrTotalPrior' | 'itrTaxPrior2' | 'itrTotalPrior2' | 'priorProfit' | 'priorDepreciation' | 'prior2Profit' | 'prior2Depreciation' | 'priorAmount' | 'prior2Amount' | 'basis' | 'hasMore' | 'hasOther' | 'amount' | 'taxes'
   | 'anyRunning' | 'loanEmi' | 'loanEnds' | 'loanWho' | 'loanPays' | 'loanPart' | 'loanInBooks' | 'loanAmount' | 'loanBalance' | 'loanOpened' | 'profitYear'
-  | 'letting' | 'home' | 'letValue' | 'value' | 'plot' | 'margin' | 'years' | 'wanted' | 'stepPct' | 'downPct' | 'balloonPct' | 'lump' | 'retirePct' | 'benefits' | 'commute' | 'commutePct' | 'rentTax' | 'repay'
+  | 'letting' | 'home' | 'letValue' | 'value' | 'plot' | 'margin' | 'years' | 'wanted' | 'stepPct' | 'downPct' | 'balloonPct' | 'lump' | 'retirePct' | 'benefits' | 'commute' | 'commutePct' | 'repay'
   | 'pensionBy' | 'pensionTaxPct' | 'anyBullets' | 'bulletAmount' | 'bulletAt' | 'bulletMonth' | 'pension' | 'exitAge' | 'takeHome'
-  | 'name' | 'does' | 'streams' | 'interestPaid';
+  | 'name' | 'does' | 'streams' | 'interestPaid' | 'taxIn' | 'upkeep';
 export interface Question {
   id: QuestionId; step: StepId;
   /** The applicant (1 is the first), the income line (its place in their incomes) and its kind, or the running loan. */
@@ -1951,6 +1992,36 @@ export function wayRows(e: Eligibility): WayRow[] {
   }));
 }
 
+/** A month's figure as a year's, and a year's as a month's (ELIG13, Rahul 08-12-2026: "It should be made clear whether we
+ * are asking for monthly or annual"): the sheet says the other period under a money box. */
+export const otherPeriod = (amount: number, per: 'month' | 'year') => (per === 'month' ? amount * 12 : amount / 12);
+
+/** What matters most to the borrower on the loan asked (EL-19, EL-21): the largest loan, the least interest in all, or the
+ * lowest first EMI. A pick among plans the engine already worked out; it changes no figure. */
+export type Matters = 'loan' | 'interest' | 'first';
+/** One plan for the loan asked: one EMI, or the main tiers held for an aim. `least`, `lowest`, `most`: the least interest,
+ * the lowest first EMI and the most interest among the plans (each only when the plans differ on it). */
+export interface AskedPlan { key: 'emi' | TierAim; first: number; interest: number; months: number; vsEmi: number; tiers?: WantedTiers['tiers'];
+  least: boolean; lowest: boolean; most: boolean }
+/** The plans for the loan asked and the one the pick takes (Rahul, 08-12-2026: the answer follows what matters most; the
+ * lowest first EMI is offered, said to cost the most interest). Undefined while no loan is asked or it does not fit. With
+ * 'loan', or no pick, the plan is one EMI, as before. */
+export function askedPlans(e: Eligibility, matters?: Matters): { plans: AskedPlan[]; pick: AskedPlan } | undefined {
+  const w = e.wanted;
+  if (!w || !w.fits) return undefined;
+  const raw: Omit<AskedPlan, 'least' | 'lowest' | 'most'>[] = [{ key: 'emi', first: w.emi, interest: w.interest, months: w.months, vsEmi: 0 }];
+  for (const key of ['leastInterest', 'firstLow'] as TierAim[]) {
+    const a = w.aims?.[key];
+    if (!a || raw.some((p) => p.key !== 'emi' && p.first === a.first && p.interest === a.interest)) continue;
+    raw.push({ key, first: a.first, interest: a.interest, months: a.tiers[a.tiers.length - 1].to, vsEmi: a.vsEmi, tiers: a.tiers });
+  }
+  const lo = Math.min(...raw.map((p) => p.interest)), hi = Math.max(...raw.map((p) => p.interest)), f = Math.min(...raw.map((p) => p.first));
+  const differ = hi > lo, firsts = raw.some((p) => p.first > f);
+  const plans = raw.map((p) => ({ ...p, least: differ && p.interest === lo, most: differ && p.interest === hi, lowest: firsts && p.first === f }));
+  const pick = matters === 'interest' ? plans.find((p) => p.interest === lo)! : matters === 'first' ? plans.find((p) => p.first === f)! : plans[0];
+  return { plans, pick };
+}
+
 /** The answer offers a choice of repayment (EL-13): one EMI beside a count of tiers, two counts, or tiers at a running loan's end. */
 export function offersRepay(i: EligInput): boolean {
   try {
@@ -1976,8 +2047,6 @@ function applicantSteps(i: EligInput, w: number, step: (id: StepId, who?: number
   const live = a.incomes.filter((l) => ticksFor(l.kind) && tickedOf(l) === true);
   const left = (l: IncomeLine) => { const e = exitOf(a, l); return !ok(e) || !knowsAge(a, i.today) ? undefined : a.dob ? monthsToExit(a.dob, e, i.today) : Math.max(0, (e - (a.age as number)) * 12); };
   if (live.length && live.every((l) => left(l) === 0)) { s.past = true; return; }
-  // The last ITR's tax; its gross total income once the tax is above nil (ELIG6c, D-POL-40).
-  const itrTaxes = () => { ask(s, 'itrTax', amt(a.itr?.tax)); if (pos(a.itr?.tax)) ask(s, 'itrTotal', pos(a.itr?.total)); };
   a.incomes.forEach((l, k) => {
     const q = { line: k, kind: l.kind };
     if (l.kind === 'addback' || l.kind === 'future' || l.kind === 'lease') return;
@@ -1986,6 +2055,8 @@ function applicantSteps(i: EligInput, w: number, step: (id: StepId, who?: number
     if (tickedOf(l) !== true) return;
     if (l.kind === 'salary') {
       ask(s, 'gross', pos(l.amount), q); ask(s, 'deductions', amt(l.deductions), q);
+      // EL-21: "salary incurs salary slip deductions ( ask if they include taxes as well)"; when not, its share of the year's ITR tax.
+      ask(s, 'taxIn', l.taxIn !== undefined, { ...q, optional: true });
       // Variable pay and a bonus are streams of their own (ELIG10); a salary typed before them still asks them here.
       if (l.hasVariable !== false) { ask(s, 'hasVariable', l.hasVariable !== undefined, q); if (l.hasVariable) ask(s, 'variable', amt(l.variable), q); }
       if (l.hasBonus !== false) {
@@ -1998,21 +2069,14 @@ function applicantSteps(i: EligInput, w: number, step: (id: StepId, who?: number
       ask(s, 'profit', pos(l.amount), q);
       // Section 44AD: depreciation is deemed allowed in the income declared, never asked.
       if (!PRESUMPTIVE.includes(l.kind)) ask(s, 'depreciation', amt(l.depreciation), q);
-      // EL-11: the profit's year's ITR tax right after it, the one tax every income from that ITR shares.
-      if (pos(l.amount) && itrCounted(a) > 0 && !s.questions.some((x) => x.id === 'itrTax')) itrTaxes();
-      ask(s, 'hasPrior', l.hasPrior !== undefined, { ...q, optional: true });
-      if (l.hasPrior) {
-        ask(s, 'priorProfit', ok(l.prior?.profit), q);
+      // ELIG11 (UX-22.7), ELIG17: the two years before, each given by typing its profit (never a yes or no between the
+      // figures); once one is given, the borrower's pick of the years. Each year's ITR tax is the applicant's, asked last.
+      ask(s, 'priorProfit', priorGiven(l), { ...q, optional: true });
+      if (priorGiven(l)) {
         if (!PRESUMPTIVE.includes(l.kind)) ask(s, 'priorDepreciation', amt(l.prior?.depreciation), q);
-        ask(s, 'priorTax', amt(l.prior?.tax), q); if (pos(l.prior?.tax)) ask(s, 'priorTotal', pos(l.prior?.total), q);
-        // ELIG11 (UX-22.7): the year before that, then the borrower's pick of the years.
-        ask(s, 'hasPrior2', l.hasPrior2 !== undefined, { ...q, optional: true });
-        if (l.hasPrior2) {
-          ask(s, 'prior2Profit', ok(l.prior2?.profit), q);
-          if (!PRESUMPTIVE.includes(l.kind)) ask(s, 'prior2Depreciation', amt(l.prior2?.depreciation), q);
-          ask(s, 'prior2Tax', amt(l.prior2?.tax), q); if (pos(l.prior2?.tax)) ask(s, 'prior2Total', pos(l.prior2?.total), q);
-        }
-        ask(s, 'basis', l.basis !== undefined && (l.basis !== 'avg3' || l.hasPrior2 === true), q);
+        ask(s, 'prior2Profit', prior2Given(l), { ...q, optional: true });
+        if (prior2Given(l) && !PRESUMPTIVE.includes(l.kind)) ask(s, 'prior2Depreciation', amt(l.prior2?.depreciation), q);
+        ask(s, 'basis', l.basis !== undefined && (l.basis !== 'avg3' || prior2Given(l)), q);
       }
     } else if (l.kind === 'oldPension') {
       // A guaranteed pension (Rahul, 03-12-2026): typed as the pension a month or as the last basic pay + DA, asked first;
@@ -2038,13 +2102,17 @@ function applicantSteps(i: EligInput, w: number, step: (id: StepId, who?: number
       }
       if (incomeRule(l.kind).counts === 'rent') {
         ask(s, 'taxes', amt(l.taxes), q);
-        // ELIG6b: the tax paid on it, under More options; skipped, its share of the tax on the total income.
-        ask(s, 'rentTax', amt(l.rentTax), { ...q, optional: true });
+        ask(s, 'upkeep', amt(l.upkeep), q);
       }
     }
   });
-  // ELIG6c (D-POL-40): the last ITR's tax, once an income from it counts, if a profit's questions have not asked it.
-  if (itrCounted(a) > 0 && !s.questions.some((x) => x.id === 'itrTax')) itrTaxes();
+  // D-POL-63 (Rahul, 08-12-2026: "For each year Ask tax deduction once at the end and tax deduction is not per inform
+  // stream"): after the incomes, each year's ITR tax, and its gross total income once the tax is above nil (ELIG6c,
+  // D-POL-40): the last ITR's once an income from it counts, an earlier year's once a profit above nil is given for it.
+  const itrOf = (tax: QuestionId, total: QuestionId, y?: ItrYear) => { ask(s, tax, amt(y?.tax)); if (pos(y?.tax)) ask(s, total, pos(y?.total)); };
+  if (itrCounted(a) > 0) itrOf('itrTax', 'itrTotal', a.itr);
+  if (priorCounted(a, 1) > 0) itrOf('itrTaxPrior', 'itrTotalPrior', a.itrPrior);
+  if (priorCounted(a, 2) > 0) itrOf('itrTaxPrior2', 'itrTotalPrior2', a.itrPrior2);
 }
 
 /** The streams question is answered (ELIG10): at least one stream picked, each with its two ticks, and the retirement age when

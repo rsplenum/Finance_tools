@@ -3,6 +3,7 @@
 Read this when writing or changing what a page or a paper says.
 
 - **Plain words, the user's own first.** Plain words on the page, the lender's words in the paper. A code or an id never reaches the screen. (D-UX-200, D-UX-345)
+- **Say it as a person would to a friend** (Rahul, EL-22, 08-12-2026: "Use natural human language everywhere"): income "supports" a loan, never "carries" it; what restricts a loan is "the limit", never what "holds" it, which reads both ways. A line of figures joined by dots is a "barrage of text": draw it (a bar a period) and name each fact.
 - **One word for one idea, everywhere.** "Provisional" only when figures may still change. (D-UX-88)
 - **A status names what it counts** ("All questions answered"). A word set beside a verdict is read as part of it. (OR11a, 29-10-2026)
 - **An error says what is wrong and how to put it right.**

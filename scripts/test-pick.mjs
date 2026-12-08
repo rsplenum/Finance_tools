@@ -29,6 +29,7 @@ export const READERS = {
   'scripts/docs-only.mjs': () => false, // reads the changed paths from stdin, never a file (D-TECH-138)
   'tests/drafts.test.ts': (f) => f === 'tests/fixtures/drafts.json',
   'tests/eligibility-twin.test.ts': (f) => f === 'tests/eligibility-twin.ts',
+  'tests/eligibility-sheet.test.ts': (f) => f === 'docs/rows/elig13/case-four-applicants.json', // the extreme case (EL-18)
   'tests/report-compose.test.ts': (f) => f === 'engine/report-compose.ts',
   'tests/sure.test.ts': under('engine/data/'),
   'tests/json-keys.test.ts': (f) => f.endsWith('.json') && ['engine/data/', 'site/src/', 'docs/', 'tests/prove/', 'tests/fixtures/'].some((d) => f.startsWith(d)), // a key twice (DUP1)

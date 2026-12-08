@@ -5,8 +5,8 @@ import { figureIn, inScale, scaleOf } from '../money';
 
 export const W = {
   kind: 'Loan eligibility',
-  title: 'How much loan can your income carry?',
-  lead: 'Every kind of income counted the way a lender counts it, for up to four applicants, and the largest loan it carries each way a loan can be repaid. As PDF, Excel or Word.',
+  title: 'How much loan can your income support?',
+  lead: 'Every kind of income counted the way a lender counts it, for up to four applicants, and the largest loan it supports each way a loan can be repaid. As PDF, Excel or Word.',
 };
 
 export const MISSING: Record<Missing, string> = {
@@ -30,11 +30,12 @@ export const MISSING: Record<Missing, string> = {
   variable: 'The variable pay a month',
   bonus: 'The last FY’s bonus, and whether it came in each of the last three FYs',
   depreciation: 'The last FY’s depreciation (0 if none)',
-  itr: 'The tax in the last ITR, and its gross total income',
+  itr: 'The income tax in your ITR (0 if none), and that ITR’s total income when there is tax',
+  upkeep: 'The maintenance paid on a property let out (0 if none)',
   all3: 'Whether each income from the ITR came in each of the last three FYs',
   ticks: 'For each income: is it verifiable, and is it continuous',
   interestPaid: 'The interest paid on money borrowed a year (0 if none)',
-  prior: 'The earlier years’ figures: a profit’s, with the tax and gross total income in each year’s ITR',
+  prior: 'Each earlier year you gave: its figures, and the income tax in that year’s ITR',
   basis: 'For each income with earlier years: the latest year, or two or three years’ average',
   taxes: 'The municipal taxes on a property let out (0 if none)',
   running: 'Whether any loan is running',
@@ -152,7 +153,7 @@ export const noTenureLine = (e: Eligibility) =>
     : 'Every income given has already reached the age at which it stops counting, so no tenure is left.';
 
 /** No income to count (PROVE3): every income typed is nil or a loss; said as such, with what would change it. */
-export const NO_INCOME_LINE = 'No income to count: every income given is nil or a loss, so it carries no loan. A year of profit, another applicant with an income, or another income that bank entries, Form 26AS or an agreement prove would change it.';
+export const NO_INCOME_LINE = 'No income to count: every income given is nil or a loss, so it supports no loan. A year of profit, another applicant with an income, or another income that bank entries, Form 26AS or an agreement prove would change it.';
 
 /** A pension loan's take-home in words (D-POL-55): the borrower's own, or ours on the gross pension. Figures the engine's. */
 export const pensionKeepWords = (p: NonNullable<Eligibility['pension']>) => p.own
@@ -238,7 +239,7 @@ export function endsLine(e: Eligibility): string | undefined {
   const x = e.ends, en = e.ways.ends;
   if (!x || !en) return undefined;
   const freed = x.freed.length ? `, as ${x.freed.map((f, k) => `${rs(f.emi)}${k ? '' : ' of running EMI'} frees from month ${f.month}`).join(' and ')}` : '';
-  return `Tiers at a running loan’s end carry ${rs(en.largest)}: ${rs(x.more)} more than ${x.against === 'tiered' ? 'tiers by exit age' : 'one EMI'}, ${pct(x.morePct)}, for ${interestWords(x.moreInterest)}${freed}. ${x.recommended ? `${TIERS.endsFromPct}% or more, so we recommend them: ask a lender for tiers that step up as that EMI ends` : `Under ${TIERS.endsFromPct}%, so an option only, not recommended`}.`;
+  return `Tiers at a running loan’s end support ${rs(en.largest)}: ${rs(x.more)} more than ${x.against === 'tiered' ? 'tiers by exit age' : 'one EMI'}, ${pct(x.morePct)}, for ${interestWords(x.moreInterest)}${freed}. ${x.recommended ? `${TIERS.endsFromPct}% or more, so we recommend them: ask a lender for tiers that step up as that EMI ends` : `Under ${TIERS.endsFromPct}%, so an option only, not recommended`}.`;
 }
 
 /** Every working line, the page's and the paper's alike: each figure the engine's, worded. */
@@ -253,7 +254,7 @@ export function working(i: EligInput, e: Eligibility, loan: string): string[] {
   if (tiers) out.push(tierWork(tiers, 'Tiers by exit age, a new tier only where an applicant’s income stops'));
   if (e.ways.ends) out.push(tierWork(e.ways.ends, 'Tiers at a running loan’s end, a new tier also where a running EMI ends'));
   const cap = one?.paidCap ?? tiers?.paidCap;
-  if (cap !== undefined) out.push(`The interest paid till possession must fit each month’s room then, which holds the loan to ${rs(cap)}.`);
+  if (cap !== undefined) out.push(`The interest paid till possession must fit each month’s room then, which limits the loan to ${rs(cap)}.`);
   const rt = e.ways.retire;
   if (rt?.retire) {
     const r = rt.retire, t = rt.tiers;
@@ -263,14 +264,14 @@ export function working(i: EligInput, e: Eligibility, loan: string): string[] {
   if (step) out.push(`Step-up at ${i.stepPct}% a year over ${step.instalments} months, the income counted taken to rise as much: ${rs(step.largest)}, the EMI from ${rs(step.first)} to ${rs(step.last)}.`);
   if (e.more !== undefined) out.push(`Tiers by exit age add ${rs(e.more)}, ${pct(e.morePct!)} of the one-EMI loan, for ${interestWords(e.moreInterest!)} over the loan: ${e.main === 'retire' ? `${e.morePct! >= TIERS.mainFromPct ? `${TIERS.mainFromPct}% or more` : `under ${TIERS.mainFromPct}%`}, but part repaid at retirement carries more than either, so the answer leads with it` : e.chosen ? `the answer leads with ${pickedName(e)}, as you picked` : e.main === 'tiered' ? `${TIERS.mainFromPct}% or more, so the answer leads with tiers` : `under ${TIERS.mainFromPct}%, so the answer leads with one EMI`}.`);
   // Fewer tiers than the most (EL-13): each count's loan, so the borrower sees what each tier adds.
-  if (e.counts && e.counts.length > 2) out.push(`By the count of tiers: ${e.counts.map((c) => `${c.count === 1 ? 'one EMI' : `${c.count} tiers`} ${rs(c.largest)}`).join(', ')}; a tier more carries more only where an applicant’s income stops inside the loan.`);
+  if (e.counts && e.counts.length > 2) out.push(`By the count of tiers: ${e.counts.map((c) => `${c.count === 1 ? 'one EMI' : `${c.count} tiers`} ${rs(c.largest)}`).join(', ')}; a tier more supports more only where an applicant’s income stops inside the loan.`);
   // The tiers at a running loan’s end: in the working only when picked (EL-13); the page says them as an option beside it.
   if (e.more === undefined && e.chosen && e.main) out.push(`The answer leads with ${pickedName(e)}, as you picked.`);
   const en = e.main === 'ends' ? endsLine(e) : undefined;
   if (en) out.push(en);
   if (e.wanted) {
     const w = e.wanted;
-    out.push(`The loan you want, ${rs(w.amount)}, over ${w.months - e.hold} months at ${i.ratePct}%: an EMI of ${rs(w.emi)}${w.fits ? `, inside the ${rs(main!.largest)} the income carries` : `. With the running EMIs of the month with the least to spare, ${rs(w.running)}, the EMIs come to ${rs(w.need)}; ${e.pension ? `the least pension before tax that leaves that after its tax and what is kept is ${rs(w.incomeNeeded)} a month, ${rs(w.more)} more than your ${rs(w.income)}` : `the least income that leaves that after what is kept is ${rs(w.incomeNeeded)} a month, ${rs(w.more)} more than the ${rs(w.income)} counted then`}`}.`);
+    out.push(`The loan you want, ${rs(w.amount)}, over ${w.months - e.hold} months at ${i.ratePct}%: an EMI of ${rs(w.emi)}${w.fits ? `, inside the ${rs(main!.largest)} the income supports` : `. With the running EMIs of the month with the least to spare, ${rs(w.running)}, the EMIs come to ${rs(w.need)}; ${e.pension ? `the least pension before tax that leaves that after its tax and what is kept is ${rs(w.incomeNeeded)} a month, ${rs(w.more)} more than your ${rs(w.income)}` : `the least income that leaves that after what is kept is ${rs(w.incomeNeeded)} a month, ${rs(w.more)} more than the ${rs(w.income)} counted then`}`}.`);
   }
   return out;
 }
@@ -288,11 +289,10 @@ export function pensionWords(p: NonNullable<CountedLine['pension']>, back?: numb
   return `${head}${cut}${tax}${restored}.`;
 }
 
-/** Rent let now in words (ELIG6b): less the municipal taxes and its income tax, as given or its share of the tax on the
- * whole income. Every figure the engine's (RentParts). */
+/** Rent let now in words (ELIG6b): less the municipal taxes, the maintenance and its income tax, its share of the tax on the
+ * whole income (D-POL-63: no tax is typed on an income). Every figure the engine's (RentParts). */
 export function rentWords(p: NonNullable<CountedLine['rent']>): string {
-  const head = `${rs(p.year)} a year less ${rs(p.taxes)} municipal taxes`;
-  if (p.given) return `${head} and the ${rs(Math.round(p.tax))} income tax you pay on it.`;
+  const head = `${rs(p.year)} a year less ${rs(p.taxes)} municipal taxes${p.upkeep > 0 ? ` and ${rs(p.upkeep)} maintenance` : ''}`;
   if (!(p.tax > 0)) return `${head}; no income tax on it, as your whole income of ${rs(Math.round(p.total ?? 0))} is under the rebate's limit.`;
   return `${head} and its share of your income tax, ${rs(Math.round(p.tax))} a year: the ${rs(Math.round(p.totalTax ?? 0))} tax on your whole income of ${rs(Math.round(p.total ?? 0))}, of which the rent is ${rs(Math.round(p.taxable))} (its value less 30%).`;
 }
@@ -300,9 +300,9 @@ export function rentWords(p: NonNullable<CountedLine['rent']>): string {
 export function lineWhy(l: CountedLine, books?: number): string {
   const why = l.out === 'taxes' ? 'Give the municipal taxes for it to count.' : l.out === 'home' ? 'Say whether you own the home you live in for it to count.'
     : l.out === 'notHome' ? 'Does not count: you do not own the home you live in.' : l.out === 'build' ? 'Give the month of possession for it to count.'
-    : l.out === 'deductions' ? 'Give the deductions from the salary for it to count.' : l.out === 'itr' ? 'Give the tax in the last ITR for it to count.' : l.out === 'all3' ? 'Say whether it came in each of the last three years for it to count.'
+    : l.out === 'deductions' ? 'Give the deductions from the salary for it to count.' : l.out === 'upkeep' ? 'Give the maintenance paid on the property for it to count (0 if none).' : l.out === 'itr' ? 'Counts once the income tax for the year is in, below (0 if none).' : l.out === 'all3' ? 'Say whether it came in each of the last three years for it to count.'
     : l.out === 'not3' ? 'Does not count: not in each of the last three years.'
-    : l.out === 'ticks' ? 'Say whether it is verifiable and continuous for it to count.' : l.out === 'unticked' ? 'Does not count: not ticked both verifiable and continuous.'
+    : l.out === 'ticks' ? 'Counts only with both boxes above ticked.' : l.out === 'unticked' ? 'Counts only with both boxes above ticked.'
     : l.out === 'interestPaid' ? 'Give the interest paid on money borrowed for it to count.'
     : l.out === 'profit' ? 'Counts nothing: the profit it is added back to counts nothing.' : l.out === 'retire' ? 'Give the retirement age for it to count.'
     : l.out === 'commute' ? 'Say whether part of it will be commuted for it to count.' : l.pension ? pensionWords(l.pension, l.restored?.from) : l.rent ? rentWords(l.rent) : l.itr ? itrWords(l.itr, l.why) : l.profit ? profitWords(l.profit, l.why, books) : `${l.why}.`;
@@ -351,11 +351,11 @@ export function itrNote(l: CountedLine): string {
   return t !== undefined && t > 0 ? `. Less ${rs(Math.round(t))} income tax a year, its share of your last ITR’s` : '';
 }
 
-/** Under rent's bar (ELIG6b): the income tax taken off it a year, given or shared. */
+/** Under rent's bar (ELIG6b): the income tax taken off it a year, its share of the tax on the whole income. */
 export function rentNote(l: CountedLine): string {
   const p = l.rent;
   if (!p || !(p.tax > 0)) return '';
-  return `. Less ${rs(Math.round(p.tax))} income tax a year${p.given ? '' : ', its share of your tax'}`;
+  return `. Less ${rs(Math.round(p.tax))} income tax a year, its share of your tax`;
 }
 
 /** Under a commuted pension's bar (ELIG6): the share, when it comes back, and the lump sum, or that it is left out (D-UX-358). */

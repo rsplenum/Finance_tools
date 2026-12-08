@@ -11,7 +11,7 @@ Rahul, 08-12-2026 (ledger UX-35), for the whole site and every module:
 
 > "Make deliberate and thoughtful use of whitespace it should look well thoughtout not accidental and certainly not do stretching UI elements just to fill the screen, full screen width horizontal bars convey that this is not organic it's is a patch work and it is not designed for this screen size instead it is retrofitted … Pay special attention to symmetry and proportionality of UI elements and Keep UI/UX looking organic not forced."
 
-It binds every screen (`docs/DESIGN.md`, "A guided walk, and space by design"). It works with `smooth-flow` (how a user moves) and `show-dont-tell` (how a block reads); where they say the same, this is the one copy of the walk's and the space's rules. **Rahul is its reviewer for now: write no check for it until he asks** (a row in `docs/TODO.md` holds that).
+It binds every screen (`docs/DESIGN.md`, "Room on purpose" and "The wizard test"; the same ask was saved there by ELIG18 as D-UX-429 and D-UX-430). It works with `smooth-flow` (how a user moves) and `show-dont-tell` (how a block reads); where they say the same, this is the one copy of the walk's and the space's rules. **Rahul is its reviewer for now: write no check for it until he asks** (row WIZ1 in `docs/TODO.md` holds that).
 
 ## 1. The walk: a conversation, not a wall
 

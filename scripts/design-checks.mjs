@@ -403,34 +403,51 @@ export const eligR1 = (at = FIXED_AT) => {
   return { loan: 'home', purpose: 'ready', joint: '2', 'dob|1': born(50), 'dob|2': born(60), name: null, does: null,
     // ELIG10: each applicant's streams, picked and ticked verifiable and continuous on one card.
     'streams|1': { streams: [{ kind: 'business', v: true, c: true }] }, 'streams|2': { streams: [{ kind: 'profession', v: true, c: true }] },
-    'profit|1': '1200000', 'profit|2': '900000', depreciation: '0', itrTax: '0', hasPrior: 'false', anyRunning: 'false', anyBullets: 'false',
+    'profit|1': '1200000', 'profit|2': '900000', depreciation: '0', itrTax: '0', anyRunning: 'false', anyBullets: 'false',
     letting: 'false', value: '50000000', margin: '20', rate: '8.5', years: null, wanted: '20000000', stepPct: '5', downPct: null, balloonPct: null, lump: null, repay: null };
 };
-/** Answers the eligibility's cards one at a time from `answers`; `stop` ends the walk after that many cards. Calls
- * `unknown(step)` and stops on a card the answers do not hold. */
-export async function walkEligibility(page, answers, { stop = 40, unknown = () => {} } = {}) {
-  const flow = page.getByTestId('elig-flow');
-  for (let k = 0; k < stop && await flow.getByTestId('ask').count(); k++) {
-    const card = flow.getByTestId('ask').last(), step = await card.getAttribute('data-step'), [id, who] = step.split('-');
-    const a = answers[`${id}|${who}`] ?? answers[id];
-    if (a === undefined) { unknown(step); break; }
-    if (a === null) await card.getByTestId('ask-none').click();
-    else if (typeof a === 'object') {
-      // The streams card (ELIG10): pick each stream, tick what holds, give an age it lasts to and the retirement age.
-      for (const x of a.streams) await card.getByTestId(`stream-${x.kind}`).click();
+/** Fills the eligibility's sheet (ELIG13) from `answers`: a box by its key ("profit|1|0|"), by its question and applicant
+ * ("dob|1") or by its question alone; null leaves a box blank; `streams|N` (or `streams`) adds applicant N's incomes,
+ * ticks them and gives their ages. `stop` ends the walk after that many boxes. Calls `unknown(key)` for each box the
+ * sheet still asks for that the answers do not hold. */
+export async function walkEligibility(page, answers, { stop = 400, unknown = () => {} } = {}) {
+  // The sheet is the Professional way (ELIG18): the walk opens it first. Simple's steps ask the same boxes of the same
+  // engine; Rahul reviews them by eye for now, and their own checks come in a later row (D-UX-429).
+  const pro = page.getByTestId('mode-pro');
+  if (await pro.count() && await pro.getAttribute('aria-pressed') !== 'true') await pro.click();
+  const sheet = page.getByTestId('elig-sheet'), added = new Set(), tried = new Set();
+  const of = (k) => { const [id, who] = k.split('|'); return [k, `${id}|${who}`, id].map((x) => answers[x]).find((a) => a !== undefined); };
+  const empty = () => sheet.locator('[data-cell]').evaluateAll((els) => els.filter((x) => { const i = x.querySelector('input, select'); return i ? i.value === '' : !x.querySelector('[aria-pressed="true"]'); })
+    .map((x) => ({ k: x.dataset.cell, optional: x.dataset.optional !== undefined })));
+  let n = 0;
+  for (; n < stop; n++) {
+    // An applicant's incomes: added, ticked verifiable and continuous, with the age each lasts to and the retirement age.
+    const who = (await sheet.locator('section[id^="sec-applicant"]').evaluateAll((r) => r.map((s) => s.id.slice('sec-applicant'.length)))).find((w) => !added.has(w) && (answers[`streams|${w}`] ?? answers.streams));
+    if (who) {
+      added.add(who);
+      const a = answers[`streams|${who}`] ?? answers.streams, sec = sheet.locator(`#sec-applicant${who}`);
       for (const x of a.streams) {
-        const row = card.locator(`[data-testid="stream-row"][data-kind="${x.kind}"]`);
-        if (x.v) await row.getByTestId('stream-verifiable').check();
-        if (x.c) await row.getByTestId('stream-continuous').check();
-        if (x.age) await row.getByTestId('stream-age').fill(String(x.age));
+        await sec.getByTestId('sheet-add-income').click(); await sec.getByTestId(`stream-${x.kind}`).click();
+        const row = sec.locator(`[data-testid="sheet-income"][data-kind="${x.kind}"]`).last();
+        if (x.v) await row.getByTestId('sheet-verifiable').check();
+        if (x.c) await row.getByTestId('sheet-continuous').check();
+        const age = row.getByTestId(a.retire && await row.getByTestId('sheet-retire').count() ? 'sheet-retire' : 'sheet-age');
+        if (a.retire && await row.getByTestId('sheet-retire').count()) { await age.fill(String(a.retire)); await age.press('Tab'); }
+        // The age an income counts up to waits under the income's one closed line (ELIG17).
+        else if (x.age) { await row.getByTestId('sheet-more').click(); await age.fill(String(x.age)); await age.press('Tab'); }
       }
-      if (a.retire) await card.getByTestId('stream-retire').fill(String(a.retire));
-      await card.getByTestId('ask-next').click();
+      continue;
     }
-    else if (await card.getByTestId(`ask-choice-${a}`).count()) await card.getByTestId(`ask-choice-${a}`).click();
-    else { await card.getByTestId('ask-field').fill(a); await card.getByTestId('ask-next').click(); }
-    await page.waitForFunction((s) => document.querySelector('[data-testid="elig-flow"] [data-testid="ask"]')?.getAttribute('data-step') !== s, step, { timeout: 3000 }).catch(() => {});
+    const k = (await empty()).map((c) => c.k).find((c) => !tried.has(c) && of(c) != null);
+    if (!k) break;
+    tried.add(k);
+    const v = String(of(k)), c = sheet.locator(`[data-cell="${k}"]`);
+    if (await c.locator('select').count()) await c.locator('select').selectOption(v);
+    else if (await c.locator('input').count()) { await c.locator('input').fill(v); await c.locator('input').press('Tab'); }
+    else await c.locator(`[data-v="${v}"]`).click();
+    await page.waitForTimeout(40);
   }
+  if (n < stop) for (const c of await empty()) if (!c.optional && of(c.k) === undefined) unknown(c.k);
 }
 export const STATES = {
   // The DSCR (MODE4): one form in five heads from the first paint, the who head in hand; no first screen and no walk of
@@ -560,7 +577,7 @@ export const STATES = {
   // The three newer tools (RC1): empty, part answered, and the result of a worked case.
   '/eligibility/': {
     empty: async () => {},
-    ask: async (page) => { await walkEligibility(page, eligR1(), { stop: 6 }); },
+    ask: async (page) => { await walkEligibility(page, eligR1(), { stop: 8 }); },
     result: async (page) => { await walkEligibility(page, eligR1()); await page.getByTestId('elig-largest').waitFor({ timeout: 10000 }).catch(() => {}); },
   },
   '/projections/': {

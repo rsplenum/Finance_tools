@@ -3908,8 +3908,9 @@ if (touched('/dscr/')) {
   await page.locator('#fld-fd-rate').fill('twelve');
   await page.locator('#fld-fd-rate').press('Enter');
   // The error is a step once the page marks the field and its next frame has read the mark (`site/src/events.ts`):
-  // wait for both, never a fixed time, which a loaded runner outlasts (#385).
-  await page.locator('[aria-invalid="true"]').first().waitFor({ state: 'attached', timeout: 5000 }).catch(() => {});
+  // wait for both, never a fixed time, which a loaded runner outlasts (#385). The mark waited for is the rate's own, and
+  // a rate never marked is said as that, never left to read as a step the page lost (#433: a loaded runner, 08-12-2026).
+  await page.locator('#fld-fd-rate[aria-invalid="true"]').waitFor({ state: 'attached', timeout: 20000 }).catch(() => v('UD1: a rate typed as a word is not marked wrong within 20 s'));
   await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
   await page.waitForTimeout(100);
   await page.evaluate(() => dispatchEvent(new Event('pagehide')));
@@ -4160,34 +4161,81 @@ if (touched('/repayment-schedule/')) {
   await ctx.close();
 }
 
+/** Add, change and remove after the answer (ELIG13, EL-17: "a user ... will want to go back and amend what he entered or
+ * add more things or delete things"): case R1 answered, then a rent added to applicant 1 and ticked (its boxes open, each
+ * saying a month or a year, the answer stands so far and says what is left), removed (R1's answer again); a profit
+ * changed and put back; a running loan added and removed. */
+async function editsAfter(page, v, lists, when) {
+  const sheet = page.getByTestId('elig-sheet'), sec = sheet.locator('#sec-applicant1'), wide = () => page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+  await sec.getByTestId('sheet-add-income').click(); await sec.getByTestId('stream-rent').click();
+  const rent = sec.locator('[data-testid="sheet-income"][data-kind="rent"]');
+  await rent.getByTestId('sheet-verifiable').check(); await rent.getByTestId('sheet-continuous').check();
+  const boxes = await rent.locator('[data-cell]').evaluateAll((r) => r.map((x) => `${x.dataset.cell.split('|')[0]} ${x.dataset.per ?? ''}`.trim()));
+  for (const want of ['amount a month', 'taxes a year', 'upkeep a year']) if (!boxes.includes(want)) v(`a rent added ${when} asks ${JSON.stringify(boxes)}, without "${want}" (EL-21: rent less municipal taxes and maintenance)`);
+  if (!(await page.getByTestId('elig-provisional').count()) || !(await page.getByTestId('elig-open').count())) v(`with a rent's boxes still to fill ${when}, the answer is not marked provisional with the way to them`);
+  lists(await sheet.evaluate((s) => { const n = (q) => s.querySelectorAll(q).length; return { boxes: [...s.querySelectorAll('[data-cell]')].map((x) => ({ k: x.dataset.cell, box: x.dataset.box, per: x.dataset.per ?? '', said: x.querySelector('[data-testid="cell-per"]')?.textContent?.trim() ?? '', income: !!x.closest('[data-testid="sheet-income"]') })),
+    applicants: n('section[data-section="applicant"]'), addApplicant: n('[data-testid="elig-add-applicant"]'), removeApplicant: n('[data-testid="sheet-remove-applicant"]'), addIncome: n('[data-testid="sheet-add-income"]'), incomes: n('[data-testid="sheet-income"]'), removeIncome: n('[data-testid="sheet-remove-income"]'),
+    loans: 0, sections: n('section[data-section]'), links: document.querySelectorAll('[data-testid="sheet-nav"] a').length }; }), `a rent added ${when}`);
+  if (await wide() > 0) v(`the eligibility's sheet is wider than the screen ${when}, a rent added`);
+  await rent.getByTestId('sheet-remove-income').click();
+  await expectFigures(page, v, 'elig-largest', '1,40,52,000', `case R1 ${when}, the rent removed`);
+  if (await page.getByTestId('elig-provisional').count()) v(`the answer stays provisional ${when} once the rent is removed`);
+  // A box changed and put back: what is typed is kept as it reads, the answer follows both ways.
+  const profit = sheet.locator('[data-cell="profit|1|0|"] input');
+  await profit.fill('1500000'); await profit.press('Tab');
+  if (/1,40,52,000/.test((await page.getByTestId('elig-largest').first().textContent().catch(() => '')) ?? '')) v(`the answer does not move ${when} when applicant 1's profit is changed`);
+  await profit.fill('1200000'); await profit.press('Tab');
+  await expectFigures(page, v, 'elig-largest', '1,40,52,000', `case R1 ${when}, the profit put back`);
+  // A running loan added and removed.
+  await sheet.locator('[data-cell="anyRunning|0||"] [data-v="true"]').click();
+  if (!(await sheet.getByTestId('sheet-loan').count()) || !(await sheet.getByTestId('elig-add-loan').count()) || !(await sheet.getByTestId('sheet-remove-loan').count())) v(`"running loans: yes" ${when} opens no loan with Add and Remove`);
+  await sheet.locator('[data-cell="anyRunning|0||"] [data-v="false"]').click();
+  await expectFigures(page, v, 'elig-largest', '1,40,52,000', `case R1 ${when}, the running loan taken out`);
+}
+
 // Loan eligibility (ELIG1, ELIG3, D-BIZ-32), Rahul's two-applicant case R1, worked outside the engine in tests/eligibility.test.ts
 // and by the twin in tests/eligibility-twin.ts: a home loan at 8.5%, applicant 1 aged 50 with business income of 12,00,000 a year,
 // applicant 2 aged 60 with professional income of 9,00,000, no running EMIs. Both count 1,75,000 a month for 15 years, the
 // first 50,000 kept: room 1,25,000; then applicant 1 alone for 10 years, 40% kept: room 60,000. Tiers carry 1,40,52,000
 // (1,25,000 for months 1 to 180, then 59,999), 13,59,000 more than one EMI's 1,26,93,000, 10.7%: so tiers lead; at 9.30% the
-// tiers carry 1,32,75,000 (EL-7 point 1). The page asks one question at a time (ELIG3); the default path asks R1 20 questions
+// tiers carry 1,32,75,000 (EL-7 point 1). The page is one sheet of boxes (ELIG13, EL-17); the default path asks R1 20 questions
 // plus the tenure and the loan wanted, Rahul's ceiling of 22 (rule 17): the rows marked asked, and those two. ELIG6c (D-POL-40)
 // raised it from 20: each applicant's business tax became the tick and the last ITR's tax (Rahul, 01-12-2026: "we need the
 // customer to tick that the income is available for last three years or not", "tax is also taken from that").
 if (touched('/eligibility/')) {
   const { ctx, page, v } = await open('/eligibility/', { scheme: 'light' });
   if (await page.getByTestId('elig-largest').count()) v('the eligibility shows a loan before anything is typed');
-  // R1 card by card (eligR1 and walkEligibility, shared with the design review).
+  // R1 box by box on the sheet (eligR1 and walkEligibility, shared with the design review).
   await walkEligibility(page, eligR1(), { unknown: (step) => v(`the eligibility asks "${step}" of case R1, a question the walk does not know`) });
-  if (await page.getByTestId('elig-left').count()) v('the eligibility still shows the steps left once all are answered (EL-7 point 2)');
-  // The answers card at the end shows the first six and opens to the rest (All N answers), so the verdict stays near the
-  // top; opened, its chips are the questions asked (POL5: one card of chips at every width, the rows marked asked).
-  if (await page.locator('[data-testid="elig-chip"]:visible').count() > 7) v('the answers card at the end shows more than six chips before "All answers"');
-  await page.getByTestId('elig-chips-all').click();
-  // A question left out stays out of the chips (POL4b) but was still asked: the "left out" link names each (data-rows).
-  const out = ((await page.getByTestId('elig-left-out').getAttribute('data-rows', { timeout: 1000 }).catch(() => '')) ?? '').split(' ').filter(Boolean).map((r) => { const i = r.lastIndexOf(':'); return { row: r.slice(0, i), kind: r.slice(i + 1) }; });
-  const asked = await page.getByTestId('elig-chip').evaluateAll((r) => r.map((x) => ({ row: x.dataset.row ?? '', kind: x.dataset.kind })))
-    .then((r) => [...r, ...out].filter((x) => x.kind === 'asked' || /^(years|wanted)\|/.test(x.row)).length);
+  // The sheet (ELIG13, EL-17): every box the engine asks for stays on the page. Rule 17's count for case R1 is what it
+  // was on the cards: the boxes that must be filled, each applicant's incomes as one, and the three it has always held
+  // though they may be left blank (the year before, the tenure, the loan wanted). Rahul's 22.
+  const sheetOf = () => page.getByTestId('elig-sheet').evaluate((s) => {
+    const n = (q) => s.querySelectorAll(q).length;
+    return { boxes: [...s.querySelectorAll('[data-cell]')].map((x) => ({ k: x.dataset.cell, optional: x.dataset.optional !== undefined, box: x.dataset.box, per: x.dataset.per ?? '',
+      said: x.querySelector('[data-testid="cell-per"]')?.textContent?.trim() ?? '', income: !!x.closest('[data-testid="sheet-income"]') })),
+      applicants: n('section[data-section="applicant"]'), addApplicant: n('[data-testid="elig-add-applicant"]'), removeApplicant: n('[data-testid="sheet-remove-applicant"]'),
+      addIncome: n('[data-testid="sheet-add-income"]'), incomes: n('[data-testid="sheet-income"]'), removeIncome: n('[data-testid="sheet-remove-income"]'),
+      loans: n('[data-testid="sheet-loan"]'), addLoan: n('[data-testid="elig-add-loan"]'), removeLoan: n('[data-testid="sheet-remove-loan"]'),
+      sections: n('section[data-section]'), links: document.querySelectorAll('[data-testid="sheet-nav"] a').length };
+  });
+  const sheet = await sheetOf();
+  const asked = sheet.boxes.filter((x) => !x.optional || /^(priorProfit|years|wanted)\|/.test(x.k)).length + sheet.applicants;
   if (asked > 22) v(`the eligibility asks case R1 ${asked} questions on its default path, over Rahul's 22 (CLAUDE.md rule 17)`);
+  // Every list has Add and Remove (EL-17: "add more things or delete things"), and every section its link.
+  const lists = (s, when) => {
+    if (s.addApplicant !== 1 || s.removeApplicant !== s.applicants) v(`the eligibility's sheet, ${when}: ${s.applicants} applicants, ${s.addApplicant} Add and ${s.removeApplicant} Remove`);
+    if (s.addIncome !== s.applicants || s.removeIncome !== s.incomes) v(`the eligibility's sheet, ${when}: ${s.incomes} incomes of ${s.applicants} applicants, ${s.addIncome} Add and ${s.removeIncome} Remove`);
+    if (s.loans && (s.addLoan !== 1 || s.removeLoan !== s.loans)) v(`the eligibility's sheet, ${when}: ${s.loans} running loans, ${s.addLoan} Add and ${s.removeLoan} Remove`);
+    if (s.links !== s.sections) v(`the eligibility's sheet, ${when}: ${s.sections} sections and ${s.links} links to them`);
+    // A month or a year, said on the box (EL-17: "It should be made clear whether we are asking for monthly or annual").
+    for (const x of s.boxes) if (x.box === 'money' && x.income && (!x.per || x.said !== x.per)) v(`the eligibility's sheet, ${when}: the box ${x.k} of an income does not say a month or a year`);
+  };
+  lists(sheet, 'case R1');
   await expectFigures(page, v, 'elig-largest', '1,40,52,000', 'case R1');
   await layout(page, v, 'case R1\'s answer, 390 px'); // UX-19.4: the answer's headline over the lines under it, among the rest
   // RC-2: R1 wants 2 Cr, more than any way carries: the answer lists what could carry it, each opening its question.
-  await expectText(page, v, 'elig-gap', /^What could carry the ₹2,00,00,000/, 'RC-2: case R1 short of the loan wanted');
+  await expectText(page, v, 'elig-gap', /^What could support the ₹2,00,00,000/, 'RC-2: case R1 short of the loan wanted');
   if (!(await page.getByTestId('elig-gap-wanted').count())) v('RC-2: the gap offers no smaller loan');
   const text = async (l) => ((await l.first().textContent({ timeout: 3000 }).catch(() => '')) ?? '').replace(/\s+/g, ' ');
   const tiers = await text(page.getByTestId('elig-tiers'));
@@ -4215,12 +4263,7 @@ if (touched('/eligibility/')) {
     return Object.entries(n).filter(([, c]) => c > 2).map(([k, c]) => `"${k}" ${c} times`);
   }));
   if (repeats.length) v(`a list on the eligibility repeats a button or link: ${repeats.join('; ')}`);
-  // An answer changes in place (UX-22): on a phone its chip opens its question in a sheet over the answer, and the strip
-  // of steps left stays gone.
-  await page.locator('[data-testid="elig-chip"][data-row^="rate|"]').click();
-  if (!(await page.getByTestId('elig-sheet').getByTestId('ask').count())) v('tapping the rate\'s chip does not open its question in a sheet');
-  if (await page.getByTestId('elig-left').count()) v('the steps left come back while an answer is changed at the end');
-  await page.getByTestId('elig-sheet').getByTestId('ask-back').click();
+  await editsAfter(page, v, lists, 'at 390 px');
   // The paper, read back: each tier's months and EMI, PDF, Excel and Word alike (lender-documents).
   const save = saver(page, v);
   const pdf = await save('elig-download-pdf');
@@ -4234,6 +4277,15 @@ if (touched('/eligibility/')) {
   await ctx.close();
 }
 
+// The same edits on a desktop (EL-17, D-8: a point holds on both screens), and no box wider than the screen.
+if (touched('/eligibility/')) {
+  const { ctx, page, v } = await open('/eligibility/', { scheme: 'light', width: 1440 });
+  await walkEligibility(page, eligR1(), { unknown: (step) => v(`the eligibility at 1440 px asks "${step}" of case R1, a question the walk does not know`) });
+  await expectFigures(page, v, 'elig-largest', '1,40,52,000', 'case R1 at 1440 px');
+  await editsAfter(page, v, () => {}, 'at 1440 px');
+  await ctx.close();
+}
+
 // The pension loan (ELIG9, D-POL-55), case PL of tests/eligibility.test.ts: born 62 years before the fixed day, a pension
 // of 60,000 a month before tax (under the rebate, so no tax), the loan to end by 75, 10% over 10 years: 40% of the gross
 // kept, 24,000; room 36,000; 36,000 × a(120) at 10/1200 = 27,24,161.88 → 27,24,000. Rahul's questions for it: the loan,
@@ -4244,9 +4296,7 @@ if (touched('/eligibility/')) {
   const now = new Date(FIXED_AT), born = `01-${String(now.getMonth() + 1).padStart(2, '0')}-${now.getFullYear() - 62}`;
   await walkEligibility(page, { loan: 'pension', dob: born, pension: '60000', pensionTaxPct: null, exitAge: '75', anyRunning: 'false', rate: '10', years: '10', takeHome: null, wanted: null },
     { unknown: (step) => v(`the pension loan asks "${step}", a question the walk does not know`) });
-  if (await page.getByTestId('elig-chips-all').count()) await page.getByTestId('elig-chips-all').click();
-  const out = ((await page.getByTestId('elig-left-out').getAttribute('data-rows', { timeout: 1000 }).catch(() => '')) ?? '').split(' ').filter(Boolean).length;
-  const asked = await page.getByTestId('elig-chip').count() + out;
+  const asked = await page.locator('[data-testid="elig-sheet"] [data-cell]').count();
   if (asked > 10) v(`the pension loan asks ${asked} questions on its default path, over Rahul's 10 (CLAUDE.md rule 17, D-POL-55)`);
   await expectFigures(page, v, 'elig-largest', '27,24,000', 'case PL, the pension loan');
   await ctx.close();
