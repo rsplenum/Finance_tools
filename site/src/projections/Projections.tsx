@@ -259,9 +259,10 @@ function Result({ s, p, update }: { s: ProjState; p: ProjPreview; update: Update
           {p.needs.slice(0, 8).map((n) => <li key={n} class={CHIP}>{n}</li>)}{p.needs.length > 8 && <li class={CHIP}>and {p.needs.length - 8} more</li>}</ul>}
       </Counter>}
       {p.blocked && <p class="mt-2 text-sm text-bad">{p.blocked}</p>}
-      {ready && v ? <div class="mt-4">
+      {ready && v ? <div class="ans-fit mt-4">
         <p class="text-sm text-ink-muted">{P.limitLabel(v.limit.fy)}</p>
-        <p data-testid="proj-limit" class="figure text-figure text-ink">{v.limit.text}</p>
+        {/* As large as the column lets it stand on one line (MEASURE1: the side is 20rem at 1024 px), as the answers' figures (Headline.tsx). */}
+        <p data-testid="proj-limit" class="figure text-figure whitespace-nowrap text-ink" style={{ fontSize: `min(var(--text-figure), ${(100 / (v.limit.text.length * 0.6)).toFixed(2)}cqi)` }}>{v.limit.text}</p>
         {v.aboveNeed && <p data-testid="proj-above" class={HINT}>{P.above(v.aboveNeed)}</p>}
         {v.limits.length > 1 && <div class="mt-4"><AmountBars unit="" rows={v.limits.map((l) => ({ ...l, testid: `proj-bar-${l.key}` }))} /></div>}
         {/* The words every row shares said once, in a header the rows line up under (FLOW1, as the DSCR's schedule); a
