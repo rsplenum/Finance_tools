@@ -471,7 +471,17 @@ export interface Tier extends Stretch {
 /** The loan wanted in tiers for an aim (UX-22.10): each tier's months (of the loan), EMI and room, and the interest. */
 export interface WantedTiers { tiers: { from: number; to: number; emi: number; room: number }[]; interest: number; first: number;
   /** Its interest less one EMI's on the same loan (below 0: less). */
-  vsEmi: number }
+  vsEmi: number;
+  /** ELIG15: the months whose EMI pays less than the month's interest, so the balance grows (a low first tier). */
+  grows?: Grows }
+/** ELIG15: the months, of the loan, whose EMI is below the month's interest, so the balance grows: the first, the last and
+ * how many (the schedule's `grows`, after any holiday). Said wherever the plan is, never hidden. */
+export interface Grows { from: number; to: number; months: number }
+/** The months a schedule's balance grows after the holiday, as `Grows`; undefined when it never does. */
+export function growsOf(months: number[], hold: number): Grows | undefined {
+  const g = months.filter((k) => k > hold);
+  return g.length ? { from: g[0], to: g[g.length - 1], months: g.length } : undefined;
+}
 
 /** A count of tiers (1 is one EMI) and what it carries: the loan, the interest over it, the first and last EMI. */
 /** `more`: what a count of tiers carries over one EMI, when one EMI is a way here. */
@@ -516,6 +526,8 @@ export interface Way {
   bullets?: { k: number; month: number; amount: number; before: number; after?: number; value: number; atEnd: boolean }[];
   /** With bullets: the first month whose EMI is below its interest, the balance rising till a bullet repays it (said, never hidden). */
   rises?: number;
+  /** ELIG15: with no bullets, the months whose EMI is below the month's interest (a low first tier or step). */
+  grows?: Grows;
 }
 
 /** What the asset allows: its cost less the lender's margin, and for a bank's home loan RBI's ceiling, the lower holding. */
@@ -1498,6 +1510,9 @@ function wayOf(id: WayId, largest: number, s: Schedule, p: Plan, L: Layout, raw:
     });
     const up = s.rows.find((x) => x.instalment && x.principal < 0);
     if (up) w.rises = up.k;
+  } else {
+    const g = growsOf(s.grows, M);
+    if (g) w.grows = g;
   }
   return w;
 }
@@ -1832,7 +1847,8 @@ export function eligibility(input: EligInput): Eligibility {
           if (!x || !isSchedule(x) || !x.tiers || x.shortfall) continue;
           // The last instalment takes what is left, a few rupees over its EMI at times: never over its tier's room.
           if (x.rows.some((row) => row.k > M && row.paid > Math.floor(tw.tiers.find((t) => row.k >= t.from && row.k <= t.to)?.room ?? Infinity))) continue;
-          aims[aim] = { tiers: x.tiers.map((t, j) => ({ from: t.from + M, to: t.to + M, emi: t.instalment, room: Math.floor(tw.tiers[j].room) })), interest: x.interest, first: x.first, vsEmi: x.interest - s.interest };
+          const g = growsOf(x.grows, M);
+          aims[aim] = { tiers: x.tiers.map((t, j) => ({ from: t.from + M, to: t.to + M, emi: t.instalment, room: Math.floor(tw.tiers[j].room) })), interest: x.interest, first: x.first, vsEmi: x.interest - s.interest, ...(g ? { grows: g } : {}) };
         }
         if (aims.firstLow || aims.leastInterest) out.wanted.aims = aims;
       }
@@ -2054,7 +2070,7 @@ export const otherPeriod = (amount: number, per: 'month' | 'year') => (per === '
 export type Matters = 'loan' | 'interest' | 'first';
 /** One plan for the loan asked: one EMI, or the main tiers held for an aim. `least`, `lowest`, `most`: the least interest,
  * the lowest first EMI and the most interest among the plans (each only when the plans differ on it). */
-export interface AskedPlan { key: 'emi' | TierAim; first: number; interest: number; months: number; vsEmi: number; tiers?: WantedTiers['tiers'];
+export interface AskedPlan { key: 'emi' | TierAim; first: number; interest: number; months: number; vsEmi: number; tiers?: WantedTiers['tiers']; grows?: Grows;
   least: boolean; lowest: boolean; most: boolean }
 /** The plans for the loan asked and the one the pick takes (Rahul, 08-12-2026: the answer follows what matters most; the
  * lowest first EMI is offered, said to cost the most interest). Undefined while no loan is asked or it does not fit. With
@@ -2066,7 +2082,7 @@ export function askedPlans(e: Eligibility, matters?: Matters): { plans: AskedPla
   for (const key of ['leastInterest', 'firstLow'] as TierAim[]) {
     const a = w.aims?.[key];
     if (!a || raw.some((p) => p.key !== 'emi' && p.first === a.first && p.interest === a.interest)) continue;
-    raw.push({ key, first: a.first, interest: a.interest, months: a.tiers[a.tiers.length - 1].to, vsEmi: a.vsEmi, tiers: a.tiers });
+    raw.push({ key, first: a.first, interest: a.interest, months: a.tiers[a.tiers.length - 1].to, vsEmi: a.vsEmi, tiers: a.tiers, ...(a.grows ? { grows: a.grows } : {}) });
   }
   const lo = Math.min(...raw.map((p) => p.interest)), hi = Math.max(...raw.map((p) => p.interest)), f = Math.min(...raw.map((p) => p.first));
   const differ = hi > lo, firsts = raw.some((p) => p.first > f);

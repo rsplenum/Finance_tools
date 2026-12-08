@@ -12,7 +12,7 @@ import { rs } from '../../../engine/util';
 import { inScale, scaleOf as unitOf } from '../money';
 const lakh = (n: number) => inScale(Math.abs(n), unitOf(Math.abs(n)));
 import type { AskedPlan, Matters, Way, WayRow, WantedTiers } from '../../../engine/eligibility';
-import { AIM_WORDS, WAY_HOW, bulletShort, costLine, emiWords, mapLine, rowName, span, vsEmiWords, type PlanStep } from './words';
+import { AIM_WORDS, PLAN_NAME, WAY_HOW, growsShort, bulletShort, costLine, emiWords, mapLine, rowName, span, vsEmiWords, type PlanStep } from './words';
 export { costLine, emiWords, mapLine, rowName };
 
 /** The scale every shape shares: months across, rupees a month up (the room's top, so a balloon's last month is cut). */
@@ -120,7 +120,6 @@ export function WantedTiersCards({ amount, aims, months, h3 }: { amount: number;
 }
 
 const MATTERS: { v: Matters; label: string }[] = [{ v: 'loan', label: 'The largest loan' }, { v: 'interest', label: 'The least interest' }, { v: 'first', label: 'The lowest first EMI' }];
-export const PLAN_NAME: Record<AskedPlan['key'], string> = { emi: 'One EMI', leastInterest: 'Tiers, repaid early', firstLow: 'Tiers, lowest first EMI' };
 
 /** The loan asked, one table of its plans judged on the first EMI and the interest in all (EL-19, EL-21; Rahul,
  * 08-12-2026: the answer follows what matters most; the lowest first EMI is offered, and said to cost the most interest).
@@ -135,7 +134,8 @@ export function AskedPlansTable({ amount, plans, pick, matters, onMatters, h3 }:
       <tbody>{plans.map((x) => { const on = x.key === pick.key; return <tr key={x.key} data-aim={x.key} data-picked={on ? '' : undefined} class={`border-t border-line align-top ${on ? 'bg-ink/6' : ''}`}>
         <th scope="row" class="py-2 pl-2 pr-2 text-left font-normal"><span class={on ? 'font-semibold text-ink' : 'text-ink'}>{PLAN_NAME[x.key]}</span>
           <span class="block text-ink-muted">{span(x.months)}{on ? ', shown here' : ''}</span>
-          {x.most && <span data-testid="elig-plan-most" class="block font-medium text-warn text-pretty">{x.key === 'firstLow' ? 'The lowest first EMI costs the most interest' : 'Costs the most interest'}</span>}</th>
+          {x.most && <span data-testid="elig-plan-most" class="block font-medium text-warn text-pretty">{x.key === 'firstLow' ? 'The lowest first EMI costs the most interest' : 'Costs the most interest'}</span>}
+          {x.grows && <span data-testid="elig-plan-grows" class="block text-warn text-pretty">{growsShort(x.grows)}</span>}</th>
         <td data-testid="elig-aim-first" class={`py-2 text-right tabular-nums ${x.lowest ? 'font-semibold text-ink' : 'text-ink'}`}>{rs(x.first)}{x.lowest && <span class="block text-xs font-normal text-good">lowest</span>}</td>
         <td data-testid="elig-aim-interest" class={`py-2 pl-3 pr-2 text-right tabular-nums ${x.least ? 'font-semibold text-ink' : 'text-ink'}`}>{rs(x.interest)}{x.least && <span class="block text-xs font-normal text-good">least</span>}</td>
       </tr>; })}</tbody>
@@ -173,6 +173,7 @@ export function WayList({ rows, onPick, note }: { rows: WayRow[]; onPick: (r: Wa
           {r.way.retire && <span class="block text-sm text-ink">{rs(r.way.retire.prepaid)} repaid at retirement from the benefits</span>}
           {r.way.bullets?.length ? <span data-testid="elig-way-bullets" class="block text-sm text-ink text-pretty">{bulletShort(r.way)}</span> : null}
           {r.way.rises ? <span class="block text-sm text-bad text-pretty">The balance rises from month {r.way.rises} till the lump sum</span> : null}
+          {r.way.grows ? <span data-testid="elig-way-grows" class="block text-sm text-bad text-pretty">{growsShort(r.way.grows)}</span> : null}
           {note?.(r) && <span class="block text-sm text-ink-muted text-pretty">{note(r)}</span>}
           {r.main && <span class="mt-0.5 block text-sm text-ink-muted text-pretty">{WAY_HOW[r.id]}.</span>}
         </button></li>)}

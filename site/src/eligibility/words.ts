@@ -1,5 +1,5 @@
 /** The eligibility's words (ELIG1): plain, for a borrower on a phone. Figures come only from the engine. */
-import { COMMUTATION, EXIT, FUTURE_HAIRCUT, FUTURE_RENT, OLD_PENSION, TAKE_HOME, TIERS, buildsOn, fyLabel, holdOf, lastFyEnd, loanRule, type CountedLine, type ItrShare, type ProfitParts, type EligInput, type Eligibility, type Missing, type Way, type WayId, type WayRow } from '../../../engine/eligibility';
+import { COMMUTATION, EXIT, FUTURE_HAIRCUT, FUTURE_RENT, OLD_PENSION, TAKE_HOME, TIERS, buildsOn, fyLabel, holdOf, lastFyEnd, loanRule, type CountedLine, type Grows, type ItrShare, type SalaryParts, type ProfitParts, type EligInput, type Eligibility, type Missing, type Way, type WayId, type WayRow } from '../../../engine/eligibility';
 import { lakhCrore, rs } from '../../../engine/util';
 import { figureIn, inScale, scaleOf } from '../money';
 
@@ -110,6 +110,15 @@ export function span(n: number): string {
   const ys = y ? `${y} year${y === 1 ? '' : 's'}` : '', ms = m ? `${m} month${m === 1 ? '' : 's'}` : '';
   return [ys, ms].filter(Boolean).join(' ') || '0 months';
 }
+
+/** The loan asked's plans by name (EL-21), on the page and the paper alike. */
+export const PLAN_NAME: Record<'emi' | 'leastInterest' | 'firstLow', string> = { emi: 'One EMI', leastInterest: 'Tiers, repaid early', firstLow: 'Tiers, lowest first EMI' };
+/** ELIG15: a first EMI below the month's interest, said with how long the balance grows (the engine's months). */
+export function growsWords(g: Grows): string {
+  return `The first EMI is below the month’s interest: the balance grows for ${span(g.months)}${g.from === 1 ? '' : `, from month ${g.from}`}, then falls`;
+}
+/** ELIG15: the short mark on a row of plans or ways. */
+export const growsShort = (g: Grows) => `The balance grows for ${span(g.months)} at first`;
 
 /** Whose income a stretch counts: "your income" with one applicant, else the applicants by number. */
 export function whose(who: number[], applicants: number): string {
@@ -298,6 +307,15 @@ export function rentWords(p: NonNullable<CountedLine['rent']>): string {
   return `${head} and its share of your income tax, ${rs(Math.round(p.tax))} a year: the ${rs(Math.round(p.totalTax ?? 0))} tax on your whole income of ${rs(Math.round(p.total ?? 0))}, of which the rent is ${rs(Math.round(p.taxable))} (its value less 30%).`;
 }
 
+/** ELIG15: a salary as the sheet takes it, less its deductions and, when they hold no income tax, its share of the
+ * year's ITR tax. Every figure the engine's (SalaryParts); the sum is the engine's `net`, never added here. */
+export function salaryWords(p: SalaryParts, why: string): string {
+  if (p.net === undefined || p.deductions === undefined) return `${why}.`;
+  const plus = [p.variable ? `plus ${rs(Math.round(p.variable))} variable pay` : '', p.bonus ? `plus ${rs(Math.round(p.bonus))}, the bonus a month` : ''].filter(Boolean);
+  const tax = p.tax !== undefined ? `, less its share of your last ITR’s income tax, ${rs(Math.round(p.tax))} a year (the deductions hold none)` : ', the deductions holding the income tax';
+  return `${rs(Math.round(p.gross))} a month before deductions, ${p.deductions > 0 ? `less ${rs(Math.round(p.deductions))} deductions` : 'with none'}${plus.length ? `, ${plus.join(', ')}` : ''}${p.tax !== undefined || p.deductions > 0 ? tax : ''}: ${rs(Math.round(Math.max(0, p.net)))} a month.`;
+}
+
 export function lineWhy(l: CountedLine, books?: number): string {
   const why = l.out === 'taxes' ? 'Give the municipal taxes for it to count.' : l.out === 'home' ? 'Say whether you own the home you live in for it to count.'
     : l.out === 'notHome' ? 'Does not count: you do not own the home you live in.' : l.out === 'build' ? 'Give the month of possession for it to count.'
@@ -306,7 +324,7 @@ export function lineWhy(l: CountedLine, books?: number): string {
     : l.out === 'ticks' ? 'Counts only with both boxes above ticked.' : l.out === 'unticked' ? 'Counts only with both boxes above ticked.'
     : l.out === 'interestPaid' ? 'Give the interest paid on money borrowed for it to count.'
     : l.out === 'profit' ? 'Counts nothing: the profit it is added back to counts nothing.' : l.out === 'retire' ? 'Give the retirement age for it to count.'
-    : l.out === 'commute' ? 'Say whether part of it will be commuted for it to count.' : l.pension ? pensionWords(l.pension, l.restored?.from) : l.rent ? rentWords(l.rent) : l.itr ? itrWords(l.itr, l.why) : l.profit ? profitWords(l.profit, l.why, books) : `${l.why}.`;
+    : l.out === 'commute' ? 'Say whether part of it will be commuted for it to count.' : l.pension ? pensionWords(l.pension, l.restored?.from) : l.rent ? rentWords(l.rent) : l.itr ? itrWords(l.itr, l.why) : l.profit ? profitWords(l.profit, l.why, books) : l.salary ? salaryWords(l.salary, l.why) : `${l.why}.`;
   const when = l.counted > 0 ? (l.to !== undefined ? ` Months ${l.from} to ${l.to}${l.exitAge ? `, to age ${l.exitAge}` : ''}.` : l.from > 1 ? ` From month ${l.from}, after possession.` : '') : '';
   // ELIG11: an income a year other than a profit says which years it counts on (a profit says it in its own words).
   const yrs = !l.profit && l.years ? ` ${yearsNote(l).slice(2)}.` : '';

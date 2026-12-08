@@ -28,8 +28,8 @@ import { AmountBars } from '../worked/Example';
 import { D, applicantsOf,  flowOf, key,  pctWords } from './ask';
 import { eligibilityDoc } from './document';
 import { Sheet, SheetNav, leftIn, secId } from './Sheet';
-import { AskedPlansTable, PLAN_NAME, WayList, WayPicture, emiWords, mapLine, rowName } from './Ways';
-import { MISSING, NO_INCOME_LINE, NOTHING_LINE, PER, booksYear, commuteNote, futureNote, tierTurn, itrNote, profitNote, rentNote, W, WAY_HOW, WAY_NAME, lineWhy, loanName, noRoomLine, noTenureLine, pct, span,  working, endsLine, bulletNotes, repayPlan } from './words';
+import { AskedPlansTable, WayList, WayPicture, emiWords, mapLine, rowName } from './Ways';
+import { PLAN_NAME, MISSING, NO_INCOME_LINE, NOTHING_LINE, PER, booksYear, commuteNote, futureNote, tierTurn, itrNote, profitNote, rentNote, W, WAY_HOW, WAY_NAME, lineWhy, loanName, noRoomLine, noTenureLine, pct, span,  working, endsLine, bulletNotes, repayPlan } from './words';
 
 type In = Omit<EligInput, 'today'> & { today?: string };
 interface S { I: In; skipped: string[] }

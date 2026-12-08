@@ -192,7 +192,14 @@ describe('ELIG1 eligibility, on ELIG2’s facts', () => {
     expect(a.leastInterest!.tiers.map((t) => t.emi)).toEqual([83333, 24151, 16101, 8051]);
     expect(a.leastInterest!.interest).toBeLessThan(a.firstLow!.interest);
     expect(a.firstLow!.vsEmi).toBe(a.firstLow!.interest - e.wanted!.interest);
-    expect(checkedEligibility({ ...F4, wanted: 3000000 }).wanted!.aims!.firstLow!.first).toBe(9823);
+    // ELIG15: a first EMI below the month's interest grows the balance, said with its months. Hand-worked (node): 30,00,000
+    // at 8.5% owes 21,250 in month 1, over the 9,823 paid, and the gap widens as the balance grows; after 132 months it is
+    // 54,82,478, whose month's interest, 38,834, is under tier 2's 60,000: so months 1 to 132 grow, and none after.
+    const low = checkedEligibility({ ...F4, wanted: 3000000 });
+    expect([low.check.notes, low.wanted!.aims!.firstLow!.first, low.wanted!.aims!.firstLow!.grows]).toEqual([[], 9823, { from: 1, to: 132, months: 132 }]);
+    expect(askedPlans(low, 'first')!.pick.grows).toEqual({ from: 1, to: 132, months: 132 });
+    // 80,00,000's first EMI, 68,255, is over its month's interest (56,667): it never grows.
+    expect(a.firstLow!.grows).toBeUndefined();
     // Over the tiers' loan, or with a lump sum planned, no presets.
     expect(checkedEligibility({ ...F4, wanted: 9300000 }).wanted!.aims).toBeUndefined();
     // EL-21 (Rahul, 08-12-2026): the answer follows what matters most; a pick among these plans, no new figure. One EMI
@@ -595,12 +602,13 @@ describe('ELIG1 paper', async () => {
     const n: (number | undefined)[] = [e.counted, e.keep, e.room, e.running, e.more, e.moreInterest, e.moreInterest === undefined ? undefined : -e.moreInterest, e.ends?.more, e.ends?.moreInterest, e.ends ? -e.ends.moreInterest : undefined, ...(e.ends?.freed.map((f) => f.emi) ?? []), TAKE_HOME.aboveMonth, i.wanted, i.running,
       ...i.applicants.flatMap((a) => [a.itr?.tax, a.itr?.total, ...a.incomes.flatMap((l) => [l.amount, l.taxes, l.depreciation, l.deductions])]), i.asset?.value, e.carries,
       ...(e.cap ? [e.cap.cost, e.cap.amount, e.cap.byMargin, e.cap.rbi?.amount] : []),
-      ...e.lines.flatMap((l) => [l.amount, l.monthly, l.counted, l.itr?.share, l.profit?.tax, l.profit?.prior?.tax, ...(l.pension ? [l.pension.pay, l.pension.gross, l.pension.commuted, l.pension.lump, l.pension.paid, l.pension.tax, l.pension.net, l.pension.restored?.net] : []), ...(l.rent ? [l.rent.year, l.rent.taxes, l.rent.value, l.rent.taxable, l.rent.tax, l.rent.total, l.rent.totalTax] : [])]), ...e.stretches.flatMap((x) => [x.income, x.keep, x.running, x.room]),
+      ...e.lines.flatMap((l) => [l.amount, l.monthly, l.counted, ...(l.salary ? [l.salary.gross, l.salary.deductions, l.salary.variable, l.salary.bonus, l.salary.tax, l.salary.net] : []), l.itr?.share, l.profit?.tax, l.profit?.prior?.tax, ...(l.pension ? [l.pension.pay, l.pension.gross, l.pension.commuted, l.pension.lump, l.pension.paid, l.pension.tax, l.pension.net, l.pension.restored?.net] : []), ...(l.rent ? [l.rent.year, l.rent.taxes, l.rent.value, l.rent.taxable, l.rent.tax, l.rent.total, l.rent.totalTax] : [])]), ...e.stretches.flatMap((x) => [x.income, x.keep, x.running, x.room]),
       ...(e.counts ?? []).flatMap((c) => [c.largest, c.interest, c.first, c.last, c.more]),
       ...wayRows(e).flatMap((r) => [r.repaid, ...(r.vs ? [Math.abs(r.vs.loan), Math.abs(r.vs.interest)] : [])]),
       ...(e.split ? [e.split.keep, e.split.running, e.split.emi, e.split.left, e.split.income, e.foir] : []), ...(e.wanted ? [e.wanted.amount, e.wanted.emi, e.wanted.need, e.wanted.incomeNeeded, e.wanted.more, e.wanted.income, e.wanted.running, e.wanted.interest] : []),
       // UX-22.10: the loan wanted in the tiers, each aim's EMIs, rooms, interest and its difference from one EMI's.
       ...Object.values(e.wanted?.aims ?? {}).flatMap((x) => [x!.first, x!.interest, Math.abs(x!.vsEmi), ...x!.tiers.flatMap((t) => [t.emi, t.room])]),
+      ...(askedPlans(e)?.plans ?? []).flatMap((x) => [x.first, x.interest, Math.abs(x.vsEmi)]),
       ...[...Object.values(e.ways), ...Object.values(e.byCount ?? {})].flatMap((w) => [w!.largest, w!.worth, w!.first, w!.last, w!.room, w!.interest, w!.atPossession, w!.paidCap, ...(w!.retire ? [w!.retire.balance, w!.retire.prepaid, w!.retire.before, w!.retire.after, w!.retire.fromBenefits, w!.retire.lump] : []), ...w!.tiers.flatMap((t) => [t.room, t.value, t.first, t.last]),
         // EL-15: the plan reads each month's payment off the way's own schedule, and each lump sum with the EMI around it.
         ...w!.schedule.rows.map((r) => r.paid), ...(w!.bullets ?? []).flatMap((b) => [b.amount, b.before, b.after])])];
@@ -621,6 +629,27 @@ describe('ELIG1 paper', async () => {
     for (const f of ['₹1,40,52,000', '₹1,25,000', '₹59,999', '₹59,809', '1 to 180', '181 to 300', 'from applicant 1’s business profit and applicant 2’s professional income', 'from applicant 1’s business profit.', '₹13,59,000 more',
       '₹1,26,93,000', '₹1,04,49,000', '₹1,69,21,000', '₹1,96,948', '₹2,46,948', '₹71,948', '₹1,26,93,000']) expect(t).toContain(f);
     expect(t).not.toContain('Provisional');
+  });
+
+  it('ELIG15: the loan asked with the plan picked, its line on the most interest, a balance that grows; each income as the sheet takes it', () => {
+    // The plan picked under "what matters most", from the engine's plans (askedPlans); 30,00,000's lowest first EMI is
+    // 9,823, below its month's interest (hand-worked in the F4 test above): the balance grows for months 1 to 132.
+    const i: EligInput = { ...F4, wanted: 3000000, matters: 'first' }, t = onlyEngine(i);
+    for (const f of ['The ₹30,00,000 wanted: at the lowest first EMI', 'Tiers, lowest first EMI', 'Picked', '₹9,823', 'The balance grows for 11 years at first',
+      'The first EMI is below the month’s interest: the balance grows for 11 years, then falls.', '1 to 132']) expect(t).toContain(f);
+    expect(t).not.toContain('wanted, in tiers');
+    // No pick: one EMI is shown, the plans beside it; the most interest named.
+    const none = onlyEngine({ ...F4, wanted: 8000000 });
+    expect(none).toContain('The ₹80,00,000 wanted: its plans');
+    expect(none).toContain('Most interest');
+    expect(none).not.toContain('balance grows');
+    // A salary less its deductions and its share of the ITR's tax (they hold none), with its source named (EL-19).
+    const sal: EligInput = { ...S1, applicants: [{ ...S1.applicants[0], itr: { tax: 60000, total: 1200000 }, incomes: [{ ...S1.applicants[0].incomes[0], deductions: 9000, taxIn: false, source: 'Acme Tools Ltd' }, S1.applicants[0].incomes[1]] }] };
+    const st = onlyEngine(sal), line = checkedEligibility(sal).lines[0].salary!;
+    expect(st).toContain('Salary: Acme Tools Ltd');
+    expect(st).toContain(`₹80,000 a month before deductions, less ₹9,000 deductions, less its share of your last ITR’s income tax, ₹${Math.round(line.tax!).toLocaleString('en-IN')} a year (the deductions hold none): ₹${Math.round(line.net!).toLocaleString('en-IN')} a month.`);
+    // Second computation: the salary's share of the ITR's tax by its part of the return's income, 9,60,000 of 12,00,000.
+    expect([line.tax, line.net]).toEqual([48000, 80000 - 9000 - 4000]);
   });
 
   it('G1: part repaid at retirement, and no figure the engine did not give', () => { expect(onlyEngine(G1)).toContain('₹54,83,198'); });
