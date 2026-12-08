@@ -18,6 +18,8 @@ Rahul's second most repeated ask: *"work with the user always in mind and how he
 
 ## Editing
 
+**The cornerstone** (Rahul, 08-12-2026, ledger EL-17): *"a user filling information step by step will want to go back and amend what he entered or add more things or delete things. A human being is both rational and irrational and we don't get it right the first time."* So, on every tool: every answer stays on the page or one tap away, with what was typed kept; a way back is always there, any number of steps, and never loses what came after it; every list (applicants, incomes, loans, years, lump sums) has Add and Remove at any time, also after the answer; no edit is a dead end. Where a tool asks one thing at a time, first ask whether one page of boxes serves better: there, nothing needs a Back.
+
 7. **Change in place.** Every figure the user gave changes where it shows, in both modes, on the page and in the summary: one sheet (`site/src/worked/Sheet.tsx`) riding the keyboard, never an inline pop-over, never a jump to another step.
 8. **Never re-ask** a figure already typed; tapping it opens the card it came from.
 9. **Switching between one figure and its parts keeps both.**

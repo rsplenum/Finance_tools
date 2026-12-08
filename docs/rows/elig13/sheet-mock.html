@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Eligibility sheet: a drawing of the proposal</title>
+<style>
+@font-face{font-family:Figtree;font-weight:300 900;src:url('file:///home/user/Finance_tools/site/public/fonts/figtree-latin.woff2') format('woff2')}
+@font-face{font-family:Rupee;font-weight:300 500;src:url('file:///home/user/Finance_tools/site/public/fonts/rupee-regular.woff2') format('woff2');unicode-range:U+20B9}
+@font-face{font-family:Rupee;font-weight:600 900;src:url('file:///home/user/Finance_tools/site/public/fonts/rupee-semibold.woff2') format('woff2');unicode-range:U+20B9}
+@font-face{font-family:Anek;font-weight:500;src:url('file:///home/user/Finance_tools/site/public/fonts/anek-latin.woff2') format('woff2')}
+:root{--canvas:oklch(0.205 0.045 270);--surface:oklch(0.25 0.05 270);--field:oklch(0.225 0.047 270);--ink:oklch(0.965 0.012 85);--muted:oklch(0.84 0.03 268);
+--line:oklch(0.34 0.05 270);--edge:oklch(0.62 0.045 268);--link:oklch(0.86 0.07 250);--focus:oklch(0.78 0.16 70);--warn:oklch(0.88 0.11 85);--warn-tint:oklch(0.36 0.06 85)}
+*{box-sizing:border-box;margin:0}
+body{background:var(--canvas);color:var(--ink);font:400 15px/1.45 Rupee,Figtree,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.note{background:var(--warn-tint);color:var(--warn);padding:8px 24px;font-size:13.5px}
+.top{display:flex;align-items:center;gap:28px;padding:14px 24px;border-bottom:1px solid var(--line)}
+.logo{font:500 22px/1 Anek,Figtree,sans-serif;letter-spacing:-.02em}.logo b{font-weight:500;color:oklch(0.72 0.19 35)}
+.top nav{display:flex;gap:22px;color:var(--muted);font-size:14.5px}
+.page{max-width:1380px;margin:0 auto;padding:24px;display:grid;grid-template-columns:176px minmax(0,1fr) 372px;gap:36px;align-items:start}
+h1{font:600 26px/1.15 Figtree,sans-serif;grid-column:1/-1;letter-spacing:-.01em}
+h1 span{display:block;font:400 15px/1.45 Figtree;color:var(--muted);margin-top:6px;letter-spacing:0}
+/* rail */
+.rail{position:sticky;top:20px;display:grid;gap:2px;font-size:14.5px}
+.rail a{display:flex;justify-content:space-between;gap:8px;padding:9px 12px;border-radius:10px;color:var(--muted);text-decoration:none;border-left:2px solid transparent}
+.rail a.on{background:var(--surface);color:var(--ink);font-weight:600;border-left-color:var(--focus);border-radius:0 10px 10px 0}
+.rail .ok{color:var(--muted)}.rail .need{color:var(--warn);font-size:13px}
+/* sheet */
+.sheet{display:grid;gap:26px}
+section>h2{font:600 17px/1.2 Figtree;margin-bottom:10px;display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+section>h2 small{font:400 13.5px/1.3 Figtree;color:var(--muted)}
+.inline{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center}
+.inline label{color:var(--muted);display:flex;align-items:center;gap:8px}
+.box{height:38px;min-width:0;border:1px solid var(--edge);border-radius:8px;background:var(--field);color:var(--ink);padding:0 10px;display:flex;align-items:center;justify-content:flex-end;font-weight:600;font-size:15.5px}
+.box.text{justify-content:flex-start;font-weight:500}.box.worked{border-style:dashed;border-color:var(--line);color:var(--muted);font-weight:500}
+.box.focus{outline:2px solid var(--focus);outline-offset:1px;border-color:var(--focus)}
+.box.need{border-color:var(--warn);color:var(--warn);font-weight:500;justify-content:flex-start;font-size:14px}
+.box.add{border-style:dashed;color:var(--link);font-weight:500;font-size:14px;justify-content:center}
+.step{display:inline-flex;align-items:center;border:1px solid var(--edge);border-radius:8px;height:38px;overflow:hidden}
+.step b{padding:0 14px;font-size:15.5px}.step i{font-style:normal;width:36px;text-align:center;color:var(--link);font-size:18px}
+.card{border:1px solid var(--line);border-radius:14px;background:var(--surface);padding:16px 18px;display:grid;gap:14px}
+.card+.card{margin-top:14px}
+.who{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.who strong{font-size:16px;margin-right:6px}.who .x{margin-left:auto}
+.x,.lnk{color:var(--link);text-decoration:underline;text-underline-offset:4px;font-size:14px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 132px 132px 132px;gap:6px 10px;align-items:center}
+.grid .hd{color:var(--muted);font-size:13px;text-align:right;padding-bottom:2px}
+.grid .kind{grid-column:1/-1;display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid var(--line);padding-top:12px;font-weight:600}
+.grid .kind:first-child{border-top:0;padding-top:0}
+.grid .lab{color:var(--ink)}.grid .lab small{display:block;color:var(--muted);font-size:13px}
+.cap{display:none}
+.count{text-align:right;font-weight:600;font-size:15.5px}.count small{display:block;font-weight:400;color:var(--muted);font-size:12.5px}
+.why{grid-column:1/-1;color:var(--muted);font-size:13.5px;border-left:2px solid var(--line);padding-left:10px}
+.loans{grid-template-columns:132px 132px minmax(0,1fr) minmax(0,1fr) auto}
+.loans .hd{text-align:left}
+/* answer */
+.ans{position:sticky;top:20px;border-radius:18px;background:var(--surface);padding:22px}
+.tag{display:inline-block;background:var(--warn-tint);color:var(--warn);border-radius:99px;padding:2px 10px;font-size:13px;font-weight:500}
+.ans p.q{color:var(--muted);margin-top:10px}.fig{font:700 46px/1.05 Rupee,Figtree;letter-spacing:-.02em;margin-top:2px}
+.ans .sub{color:var(--muted);margin-top:8px;font-size:14px}
+.bars{margin-top:18px;display:grid;gap:10px;font-size:14px}.bars div{display:grid;gap:4px}
+.bars span{display:flex;justify-content:space-between;gap:8px}.bars i{height:8px;border-radius:9px;background:oklch(0.5 0.05 268)}.bars .hold i{background:var(--ink)}
+.ans h3{font:600 15px/1.2 Figtree;margin-top:20px}.ans ul{list-style:none;padding:0;margin-top:6px;font-size:14px}
+.ans li{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
+.chip{display:inline-block;margin-top:8px;border:1px solid var(--warn);color:var(--warn);border-radius:99px;padding:3px 11px;font-size:13.5px}
+.bar{display:none}
+@media (max-width:1023px){
+ .top nav,.rail{display:none}.page{grid-template-columns:minmax(0,1fr);padding:16px;gap:18px}
+ h1{font-size:22px}.jump{display:flex!important}
+ .box,.step{height:44px}.card{padding:14px}
+ .grid{grid-template-columns:1fr 1fr;gap:4px 10px}.grid .hd{display:none}
+ .grid .lab{grid-column:1/-1;margin-top:8px}.cap{display:block;color:var(--muted);font-size:12.5px;margin-bottom:2px}
+ .count{grid-column:1/-1!important;grid-row:auto!important;display:flex;justify-content:space-between;align-items:baseline;margin-top:6px;border-top:1px dashed var(--line);padding-top:6px}
+ .count::before{content:'Counted a month';font-weight:400;color:var(--muted);font-size:13.5px}.count small{display:none}
+ .count:empty{display:none}
+ .loans{grid-template-columns:1fr 1fr}
+ .ans{position:static}
+ .bar{display:flex;position:fixed;left:0;right:0;bottom:0;background:var(--ink);color:var(--canvas);padding:13px 16px;justify-content:space-between;font-weight:600;font-size:15px}
+ .bar span{font-weight:400}
+ body{padding-bottom:60px}
+}
+.jump{display:none;justify-content:space-between;align-items:center;border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-weight:600}
+.jump span{color:var(--muted);font-weight:400;font-size:13.5px}
+</style></head><body>
+<p class="note">A drawing of the proposal, not the built page. The case is made up; the counted figures and the loan are the engine’s.</p>
+<div class="top"><div class="logo">Artha<b>ganit</b></div><nav><span>Project report</span><span>DSCR</span><span>CMA data</span><span>Estimate</span><span>Projections</span><span>Eligibility</span></nav></div>
+<div class="page">
+<h1>Loan eligibility<span>One sheet. Every box stays on the page: change it, add to it or remove it at any time.</span></h1>
+
+<nav class="rail" aria-label="The sheet">
+ <a><span>The loan</span><span class="ok">✓</span></a>
+ <a class="on"><span>Who repays</span><span class="ok">✓</span></a>
+ <a><span>Loans running</span><span class="need">1 needed</span></a>
+ <a><span>The home</span><span class="ok">✓</span></a>
+ <a><span>The new loan</span><span class="ok">✓</span></a>
+ <a><span>Ways to repay</span></a>
+ <a><span>The answer</span></a>
+</nav>
+
+<main class="sheet">
+ <div class="jump">Who repays <span>2 of 6 · 1 box needed ▾</span></div>
+ <section><h2>The loan</h2>
+  <div class="inline"><label>Loan <span class="box text">Home loan ▾</span></label><label>For <span class="box text">A resale home ▾</span></label></div></section>
+
+ <section><h2>Who repays <small>Type in either box, a month or a year: the lighter one is worked out.</small></h2>
+  <div class="inline" style="margin-bottom:12px"><label>Applicants <span class="step"><i>−</i><b>2</b><i>+</i></span></label></div>
+
+  <div class="card">
+   <div class="who"><strong>Applicant 1</strong><label class="inline" style="gap:8px;color:var(--muted)">Born <span class="box text">12-04-1988</span></label><label class="inline" style="gap:8px;color:var(--muted)">Retires at <span class="box" style="width:56px">60</span></label><a class="x">Remove</a></div>
+   <div class="grid">
+    <div class="kind"><span>Salary</span><a class="x">Remove this income</a></div>
+    <span></span><span class="hd">A month</span><span class="hd">A year</span><span class="hd">Counted a month</span>
+    <span class="lab">Before deductions</span><div><span class="cap">a month</span><span class="box focus">75,000</span></div><div><span class="cap">a year</span><span class="box worked">9,00,000</span></div>
+    <span class="lab">Deductions<small>tax, PF, professional tax</small></span><div><span class="cap">a month</span><span class="box">12,000</span></div><div><span class="cap">a year</span><span class="box worked">1,44,000</span></div><span class="count" style="grid-column:4;grid-row:3/span 2">₹63,000<small>to age 60</small></span>
+
+    <div class="kind"><span>Business, from the ITR</span><a class="x">Remove this income</a></div>
+    <span></span><span class="hd">FY 2025-26</span><span class="hd">FY 2024-25</span><span class="hd">Counted a month</span>
+    <span class="lab">Net profit before tax</span><div><span class="cap">FY 2025-26, a year</span><span class="box">3,60,000</span></div><div><span class="cap">FY 2024-25</span><span class="box add">+ Add this year</span></div>
+    <span class="lab">Depreciation</span><div><span class="cap">a year</span><span class="box">20,000</span></div><span></span>
+    <span class="lab">Gross total income in that ITR<small>all of it, capital gains too</small></span><div><span class="cap">a year</span><span class="box">12,60,000</span></div><span></span>
+    <span class="lab">Tax in that ITR</span><div><span class="cap">a year</span><span class="box">90,000</span></div><span></span><span class="count" style="grid-column:4;grid-row:7/span 4">₹29,524<small>to age 75</small></span>
+    <p class="why">Why both: only the profit is counted here, so it bears only its part of the tax. ₹3,60,000 of the ₹12,60,000 is the profit, so ₹25,714 of the ₹90,000 comes off it.</p>
+   </div>
+   <a class="lnk">+ Add an income for applicant 1</a>
+  </div>
+
+  <div class="card">
+   <div class="who"><strong>Applicant 2</strong><label class="inline" style="gap:8px;color:var(--muted)">Born <span class="box text">03-09-1990</span></label><label class="inline" style="gap:8px;color:var(--muted)">Retires at <span class="box" style="width:56px">58</span></label><a class="x">Remove</a></div>
+   <div class="grid">
+    <div class="kind"><span>Salary</span><a class="x">Remove this income</a></div>
+    <span></span><span class="hd">A month</span><span class="hd">A year</span><span class="hd">Counted a month</span>
+    <span class="lab">Before deductions</span><div><span class="cap">a month</span><span class="box worked">48,000</span></div><div><span class="cap">a year</span><span class="box">5,76,000</span></div>
+    <span class="lab">Deductions</span><div><span class="cap">a month</span><span class="box">6,500</span></div><div><span class="cap">a year</span><span class="box worked">78,000</span></div><span class="count" style="grid-column:4;grid-row:3/span 2">₹41,500<small>to age 58</small></span>
+   </div>
+   <a class="lnk">+ Add an income for applicant 2</a>
+  </div>
+  <p style="margin-top:12px"><a class="lnk">+ Add an applicant</a></p>
+ </section>
+
+ <section><h2>Loans running now</h2>
+  <div class="card"><div class="grid loans">
+   <span class="hd">EMI a month</span><span class="hd">Last EMI</span><span class="hd">Who pays it</span><span class="hd">Whose loan</span><span class="hd"></span>
+   <div><span class="cap">EMI a month</span><span class="box">9,800</span></div><div><span class="cap">last EMI</span><span class="box text">Mar 2029</span></div><div><span class="cap">who pays it</span><span class="box text">All of it, the applicants ▾</span></div><div><span class="cap">whose loan</span><span class="box need">Needed ▾</span></div><a class="x">Remove</a>
+  </div><a class="lnk">+ Add a running loan</a></div></section>
+
+ <section><h2>The home and the new loan</h2>
+  <div class="inline"><label>Value of the home <span class="box" style="width:132px">90,00,000</span></label><label>Your own money <span class="box" style="width:64px">20%</span></label><label>Rate a year <span class="box" style="width:72px">8.5%</span></label><label>Tenure <span class="box add" style="width:132px">The longest</span></label></div></section>
+</main>
+
+<aside class="ans">
+ <span class="tag">Provisional</span>
+ <p class="q">The largest home loan</p>
+ <p class="fig">₹72,00,000</p>
+ <p class="sub">One EMI of ₹61,017 for 256 months at 8.5%</p>
+ <div class="bars">
+  <div><span><span>What your income carries</span><b>₹87,58,000</b></span><i style="width:100%"></i></div>
+  <div class="hold"><span><span>What the home allows, 80% of ₹90,00,000</span><b>₹72,00,000</b></span><i style="width:82.2%"></i></div>
+ </div>
+ <p class="sub">It leaves out:</p><span class="chip">Whose the running loan is</span>
+ <h3>Counted a month</h3>
+ <ul><li><span>Applicant 1, salary</span><b>₹63,000</b></li><li><span>Applicant 1, business</span><b>₹29,524</b></li><li><span>Applicant 2, salary</span><b>₹41,500</b></li></ul>
+</aside>
+</div>
+<div class="bar"><span>So far, the largest home loan</span>₹72,00,000</div>
+</body></html>
