@@ -305,7 +305,8 @@ export const N = {
   options: {
     // The plans' table head (POL3): a plan's figures under these, its cost in interest against the loan as typed.
     head: { plan: 'Plan', loan: 'The loan', own: 'Your own money', over: 'Repay over', each: 'Each instalment', extra: 'Interest, against yours', caption: 'Ways that work, with what each changes' },
-    title: 'Ways that work', lead: 'Each one meets the benchmarks. Pick one; you can undo it.', use: 'Use this', useLeast: (term: string) => `Use ${term}`, none: 'No change to the loan alone makes it work. Change your answers, or open Professional mode.',
+    title: 'Ways that work', lead: 'Each one meets the benchmarks. Pick one; you can undo it.', use: 'Use this', useLeast: (term: string) => `Use ${term}`,
+    under: (loan: string, most: string, step: string) => `${loan}: the largest your figures carry is ${most}, taken down to a whole ${step}.`, none: 'No change to the loan alone makes it work. Change your answers, or open Professional mode.',
     used: (title: string) => `Used: ${title}.`, undo: 'Undo',
   },
   chart: { names: { cash: 'Cash', due: 'Due', mark: (t: string) => `Cash needed for ${t}`, unit: '₹ lakh, cash / due' },
@@ -323,7 +324,7 @@ export const N = {
   /** The one form (MODE4, ledger UX-24): its heads on the rail, the way along them, and a box's save line. */
   form: {
     rail: 'Steps of the DSCR', step: (i: number) => `Step ${i}`, done: 'done', left: (n: number) => `${n} left`,
-    back: 'Back', next: 'Next', see: 'See the answer', answer: 'The answer', answerShort: 'Answer', save: 'Save', saved: 'Saved', help: 'Where to find it', useTotal: 'Use this total',
+    back: 'Back', next: 'Next', see: 'See the answer', answer: 'The answer', answerShort: 'Answer', save: 'Save', saved: 'Saved', help: 'Where to find it', where: 'Where to find these', useTotal: 'Use this total',
     lender: (avg: string, min: string) => (avg.trim() && min.trim()
       ? `Filled for you: a DSCR of ${avg} or more on average, and no year below ${min}. Change it if your lender asks for another.`
       : 'Set the benchmark your lender looks for.'),
@@ -528,7 +529,6 @@ export const N = {
   },
   /** The help under each question: where its answer is found, on the paper the borrower already has (Rahul, 21-11-2026). */
   help: {
-    where: 'Where to find it',
     pl: { title: 'Profit and loss account, last year', sales: 'Sales', costs: 'Expenses', interest: 'Interest', depreciation: 'Depreciation', pbt: 'Profit before tax', tax: 'Tax', pat: 'Net profit' },
     letter: { title: 'The bank’s letter or quote', amount: 'Loan amount', rate: 'Rate of interest, a year', years: 'Repayment period', fee: 'Processing fee' },
     profit: 'Start at net profit and add back the three marked lines. Interest goes back because the DSCR sets the loan’s interest against this very profit; tax is worked out afresh for each year; depreciation is not cash.',

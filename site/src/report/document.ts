@@ -20,7 +20,7 @@ import { BORROWERS } from '../../../engine/tax';
 import { soldBy } from '../../../engine/sold-by';
 import { bound, HOLIDAY_BAND, INSTALMENTS_BAND, type Block, type Cell, type Chart, type Doc, type Row, type Table, type Test } from '../doc/doc';
 import { RATIOS, levelFor } from '../../../engine/ratios';
-import { inSentence, levelsOf } from '../board-model';
+import { inSentence, levelsOf, partNote } from '../board-model';
 import { forDocument } from '../doc/doc';
 import { ALL_ANSWERED } from '../verdict';
 import { onPaper, textNeed } from '../ids';
@@ -336,7 +336,7 @@ function testsOf(p: ReportPreview): Block | undefined {
     const rest = c.worst.slice((c.value as string).length).trim().replace(/^in /, '');
     return { label: c.label, ...(rest ? { sub: rest } : {}), value: c.value as string, n: Number(c.value), target: bound(c.level), ok: c.verdict === 'meets', word: c.verdict === 'meets' ? 'Meets' : 'Falls short' };
   });
-  return items.length ? { kind: 'tests', title: 'Each ratio against its benchmark', figureName: 'Figure', targetName: 'Benchmark', items, ...(p.misses ? { said: p.misses } : {}) } : undefined;
+  return items.length ? { kind: 'tests', title: 'Each ratio against its benchmark', figureName: 'Figure', targetName: 'Benchmark', items, ...(p.misses || partNote(p.checks ?? []) ? { said: [p.misses, partNote(p.checks ?? [])].filter(Boolean).join(' ') } : {}) } : undefined;
 }
 function coverChart(s: ReportState, p: ReportPreview): Chart | undefined {
   const t = p.view?.tables.find((x) => x.id === 'dscr'), row = (label: string) => t?.rows.find((r) => r.label === label);

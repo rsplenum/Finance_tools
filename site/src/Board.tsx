@@ -5,7 +5,7 @@
  * Words and figures come from board-model.ts and the page's own model; none is worked out here.
  */
 import type { ComponentChildren } from 'preact';
-import type { BenchmarkField, CheckRow, ViableLine } from './board-model';
+import { partNote, type BenchmarkField, type CheckRow, type ViableLine } from './board-model';
 import { bound } from './doc/doc';
 import { BUTTON, HINT, TextField } from './fields';
 
@@ -52,7 +52,7 @@ export const targetOf = (c: CheckRow) =>
 export function Checks({ checks, pre, plain }: { checks: CheckRow[]; pre: string; plain?: (c: CheckRow) => string | undefined }) {
   const off = checks.some((c) => c.verdict !== 'wait' && c.bar >= 100);
   return <>
-    <p data-testid={`${pre}-checks-key`} class={`mt-1 text-xs ${MUTED}`}>The line across each bar is its benchmark{off ? '; a bar broken at its end runs off the scale' : ''}.</p>
+    <p data-testid={`${pre}-checks-key`} class={`mt-1 text-xs ${MUTED}`}>The line across each bar is its benchmark{off ? '; a bar broken at its end runs off the scale' : ''}.{partNote(checks) ? ` ${partNote(checks)}` : ''}</p>
     <ul class="mt-1 divide-y divide-line">{checks.map((c) => <Bar key={c.id} c={c} pre={pre} plain={plain?.(c)} />)}</ul>
   </>;
 }

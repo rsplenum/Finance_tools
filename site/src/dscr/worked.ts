@@ -16,7 +16,7 @@ import {
   withFrontNeeds, withYears, yearsOf, yearsText,
   type Preview, type RunningTermsText, type State, type StatementView,
 } from './model';
-import { optionsOf, setupOf, termOf, termWords, writeTerms, type Least } from './rounds';
+import { optionsOf, setupOf, STEP, termOf, termWords, writeTerms, type Least } from './rounds';
 import type { LinkTerms } from '../../../engine/dscr-linked';
 import { N, STORY, W } from './words';
 import { AMOUNT_RANGE, RATE_RANGE, TENURE_RANGE } from '../worked/scenarios';
@@ -349,7 +349,9 @@ export function pastBarsOf(p: Preview): PastBar[] {
 }
 
 /** A whole option that works (D-UX-346), as was → becomes; applied in one tap. */
-export interface OptionCard { id: string; title: string; terms: LinkTerms; rows: { label: string; was?: string; now: string }[]; more: string; extra: string; least?: Least }
+export interface OptionCard { id: string; title: string; terms: LinkTerms; rows: { label: string; was?: string; now: string }[]; more: string; extra: string; least?: Least;
+  /** Why the plan's loan sits just under the largest the answer names (POL4b): the engine's figure, taken down to a whole step. */
+  note?: string }
 export function optionsFor(s: State, p: Preview): OptionCard[] {
   const u = setupOf(s);
   if (!u) return [];
@@ -357,8 +359,12 @@ export function optionsFor(s: State, p: Preview): OptionCard[] {
     'Repay over': termOf(u.c, u.typed.instalments), 'The loan': rs(u.typed.amount), 'Your own money': 'None',
     'Each instalment': p.loanLine?.instalment.replace(/^EMI /, '') ?? '', 'Interest over the loan': p.loanLine?.totalInterest ?? '',
   };
+  // The answer names the largest loan exactly (about ₹9.11 lakh); a plan writes it in whole steps (₹9,10,000), and says so.
+  const most = p.one?.amount ?? p.largest?.amount;
+  const under = (a: number) => (most !== undefined && a < most && most - a < STEP ? N.options.under(rs(a), lakhCrore(most), rs(STEP)) : undefined);
   return optionsOf(u, u.typed.amount).map((o) => ({
     id: o.id, title: o.title, terms: o.terms, more: o.more, extra: o.extra, ...(o.least ? { least: o.least } : {}),
+    ...(under(o.terms.amount) ? { note: under(o.terms.amount) } : {}),
     rows: o.lines.filter(([label]) => label !== 'Total you pay out').map(([label, now]) => ({ label, now, ...(was[label] && was[label] !== now ? { was: was[label] } : {}) })),
   }));
 }

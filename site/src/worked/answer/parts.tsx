@@ -146,7 +146,7 @@ export function Using(p: { text: string; back: string; onBack: () => void }) {
  * The shortest that works sits under its plan. Below 40rem each row is a card, each figure under its column's name.
  */
 export interface PlanCell { text: string; changed: boolean }
-export interface Plan { id: string; title: string; loan: PlanCell; own: PlanCell; over: PlanCell; each: PlanCell; extra: string; more?: string; least?: { line: string; use: string } }
+export interface Plan { id: string; title: string; loan: PlanCell; own: PlanCell; over: PlanCell; each: PlanCell; extra: string; more?: string; least?: { line: string; use: string }; note?: string }
 export interface PlanHead { plan: string; loan: string; own: string; over: string; each: string; extra: string; caption: string }
 export function Plans(p: { plans: Plan[]; use: string; head: PlanHead; onUse: (id: string, least?: boolean) => void }) {
   if (!p.plans.length) return null;
@@ -163,6 +163,7 @@ export function Plans(p: { plans: Plan[]; use: string; head: PlanHead; onUse: (i
         {extra && <td data-label={p.head.extra} class="ans-fig" title={o.more}>{o.extra || '–'}</td>}
         <td class="ans-plan-use"><button type="button" data-testid={`use-${o.id}`} data-quiet={p.plans.length > 1 || undefined} class="ans-btn" onClick={() => p.onUse(o.id)}>{p.use}<span class="sr-only">: {o.title}</span></button></td>
       </tr>
+      {o.note && <tr class="ans-plan-least"><td colSpan={cols} data-testid={`note-${o.id}`}>{o.note}</td></tr>}
       {o.least && <tr class="ans-plan-least"><td colSpan={cols}><span data-testid={`least-${o.id}`}>{keepYears(o.least.line)}</span>{' '}
         <button type="button" data-testid={`use-${o.id}-least`} class="ans-link" onClick={() => p.onUse(o.id, true)}>{o.least.use}</button></td></tr>}
     </tbody>)}

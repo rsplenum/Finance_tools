@@ -39,7 +39,7 @@ export interface Story {
 
 /** A ready plan as the page sets it down (POL3): a row of the plans' table, each figure the plan's own line, marked where it
  * differs from the loan as typed, and what it costs in interest against that loan; the shortest that works under it. */
-export interface PlanLine { id: string; title: string; loan: PlanCell; own: PlanCell; over: PlanCell; each: PlanCell; extra: string; more?: string; least?: { line: string; use: string } }
+export interface PlanLine { id: string; title: string; loan: PlanCell; own: PlanCell; over: PlanCell; each: PlanCell; extra: string; more?: string; least?: { line: string; use: string }; note?: string }
 
 const S = STORY;
 
@@ -47,7 +47,7 @@ function planOf(o: OptionCard): PlanLine {
   const cell = (label: string): PlanCell => { const r = o.rows.find((x) => x.label === label); return { text: r?.now ?? '–', changed: Boolean(r?.was) }; };
   return { id: o.id, title: o.title, ...(o.more ? { more: o.more } : {}), extra: o.extra,
     loan: cell('The loan'), own: cell('Your own money'), over: cell('Repay over'), each: cell('Each instalment'),
-    ...(o.least ? { least: { line: o.least.line, use: N.options.useLeast(o.least.term) } } : {}) };
+    ...(o.least ? { least: { line: o.least.line, use: N.options.useLeast(o.least.term) } } : {}), ...(o.note ? { note: o.note } : {}) };
 }
 
 /** The years as one picture: the audited years as if the loan had run, then the years ahead, each with the engine's ratio. */

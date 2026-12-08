@@ -22,6 +22,8 @@ export interface CheckRow {
   short?: string;
   /** The default benchmark, when the user changed this one (BEN1), and whether theirs is looser. */
   byDefault?: string; looser?: boolean;
+  /** A new unit's part first year on the row, shown and not judged; `partNote` says why once (POL4b). */
+  partFirst?: string;
 }
 
 export const levelText = (c: RatioCheck) => `${c.level.toFixed(2)} or ${c.at === 'least' ? 'more' : 'less'}`;
@@ -59,10 +61,15 @@ export const labelOf = (id: RatioId) => inSentence(LEVELS.ratios.find((r) => r.i
 
 /** A ratio's row; `over`, the years an average is read over, in words. */
 /** A new unit's part first year of sales, beside a cover or a balance-sheet ratio read from the first full year (SIM1p,
- * D-POL-47, D-POL-49). */
+ * D-POL-47, D-POL-49): the year and its figure on the row; why it is not judged, once for the table (`partNote`, POL4b). */
 const partFirstText = (k: RatioCheck) => {
   const p = k.partFirst;
-  return p ? `; ${p.fy}, ${p.months} month${p.months > 1 ? 's' : ''} of sales${p.sunk ? ': net worth at or below nil,' : p.value !== undefined ? `: ${p.value.toFixed(2)},` : ':'} shown, not judged, as a year counts in full from 12 months` : '';
+  return p ? `; ${p.fy}, ${p.months} month${p.months > 1 ? 's' : ''} of sales${p.sunk ? ': net worth at or below nil' : p.value !== undefined ? `: ${p.value.toFixed(2)}` : ''}` : '';
+};
+/** Why a part first year stands on a row unjudged, said once under the table of ratios, never on each row (POL4b, UX-32 §4). */
+export const partNote = (rows: { partFirst?: string }[]) => {
+  const fy = rows.find((r) => r.partFirst)?.partFirst;
+  return fy ? `${fy} is shown, not judged: a year counts in full from 12 months of sales.` : undefined;
 };
 export const rowOf = (k: RatioCheck, over = 'over the loan'): CheckRow => ({
   id: k.id, label: k.label, level: levelText(k),
@@ -72,6 +79,7 @@ export const rowOf = (k: RatioCheck, over = 'over the loan'): CheckRow => ({
   ...(k.without && k.worst !== undefined && k.without.average < k.worst ? { part: k.without.fy } : {}),
   ...(shortText(k, over) ? { short: shortText(k, over) } : {}),
   ...(k.byDefault !== undefined ? { byDefault: k.byDefault.toFixed(2), looser: looser(k) } : {}),
+  ...(k.partFirst ? { partFirst: k.partFirst.fy } : {}),
 });
 
 // ---- Changing the benchmarks (BEN1, D-UX-101): the user's figure over the default, kept until reset ----

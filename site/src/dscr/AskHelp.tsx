@@ -29,9 +29,10 @@ function Paper({ title, children, tilt = -1 }: { title: string; children: Compon
   </div>;
 }
 
-function Card({ title, children, say }: { title: string; children: ComponentChildren; say: ComponentChildren }) {
+/** A card's title only when it says more than the switch or fold that opened it ("Where to find it" is said there once). */
+function Card({ title, children, say }: { title?: string; children: ComponentChildren; say: ComponentChildren }) {
   return <figure class="grid gap-4">
-    <p class="text-sm font-semibold tracking-wide text-ink-muted uppercase">{title}</p>
+    {title && <p class="text-sm font-semibold tracking-wide text-ink-muted uppercase">{title}</p>}
     {children}
     <figcaption class="text-base text-ink-muted text-pretty">{say}</figcaption>
   </figure>;
@@ -191,17 +192,17 @@ function Lowest() {
 export function AskHelp({ id, borrower }: { id: FactId; borrower?: string }) {
   switch (id) {
     case 'borrower': return <Borrowers />;
-    case 'profit': return <Card title={H.where} say={H.profit}><Accounts marks={['pat', 'tax', 'depreciation', 'interest']} /></Card>;
-    case 'books': return <Card title={H.where} say={H.books}><Accounts marks={['pbt', 'tax', 'depreciation', 'interest']} copy /></Card>;
+    case 'profit': return <Card say={H.profit}><Accounts marks={['pat', 'tax', 'depreciation', 'interest']} /></Card>;
+    case 'books': return <Card say={H.books}><Accounts marks={['pbt', 'tax', 'depreciation', 'interest']} copy /></Card>;
     case 'growth': case 'ahead': return <Growth />;
     case 'amount': return <Share />;
-    case 'rate': return <Card title={H.where} say={H.rate}><Letter mark="rate" /></Card>;
+    case 'rate': return <Card say={H.rate}><Letter mark="rate" /></Card>;
     case 'fy': return <Years />;
     case 'years': return <Holiday />;
     case 'sizing': return <Lowest />;
     case 'interest': return <Interest />;
     case 'emis': return <LoanStatement borrower={borrower} />;
     case 'repayment': return <Card title={H.repay.title} say={H.repay.say}><Span /></Card>;
-    case 'depreciation': return <Card title={H.where} say={H.depreciation}><Accounts marks={['depreciation']} /></Card>;
+    case 'depreciation': return <Card say={H.depreciation}><Accounts marks={['depreciation']} /></Card>;
   }
 }

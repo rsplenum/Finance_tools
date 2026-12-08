@@ -139,6 +139,8 @@ export function DscrWorked() {
   // A figure typed that the engine cannot read: kept in its box with what is wrong, never written.
   const [bad, setBad] = useState<Partial<Record<FactId, { t: string; problem: string }>>>({});
   // The boxes with their own Save start again from the case when it changes under them (undo, an example, a fix, clear).
+  // Where each figure is found (POL4b, UX-32 §4): one switch in each head, never a fold under every box; shared by the heads.
+  const [where, setWhere] = useState(false);
   const [gen, setGen] = useState(0), bump = () => { setGen((g) => g + 1); setBad({}); };
   const [pro, setProWay] = useProWay('dscr');
   const root = useRef<HTMLDivElement>(null);
@@ -355,8 +357,12 @@ export function DscrWorked() {
 
   // The form: each head's questions, then in Professional its other boxes, each filled with the engine's assumption.
   const extras = extrasOf(c.s), lefts = leftOf(c), skip = useMemo(() => skipOf(c.s), [c.s]);
-  const help = (id: FactId) => <details class="ans-fold mt-3"><summary>{N.form.help}</summary>
-    <div class="mt-3"><AskHelp id={id} borrower={c.mine.includes('borrower') ? c.s.borrower : undefined} /></div></details>;
+  // A box alone in the sheet keeps its own fold; in a head, the head's switch shows every box's help at once.
+  const help = (id: FactId, alone: boolean) => {
+    const card = <AskHelp id={id} borrower={c.mine.includes('borrower') ? c.s.borrower : undefined} />;
+    return alone ? <details class="ans-fold mt-3"><summary>{N.form.help}</summary><div class="mt-3">{card}</div></details>
+      : where && <div data-testid={`dscr-help-${id}`} class="mt-3">{card}</div>;
+  };
   const hintOf = (id: FactId, q: Question) => (ex.on ? caseIn(LIB, ex.id).hints[id] : undefined) ?? q.hint;
   const custom = (id: FactId) => {
     const key = `${id}-${gen}`, tid = `dscr-save-${id}`, label = N.form.save, mine = c.mine.includes(id);
@@ -368,18 +374,18 @@ export function DscrWorked() {
     if (id === 'books') return <BooksAsk key={key} s={c.s} label={label} tid={tid} onDone={(a) => save((s) => writeBooks(s, a))} />;
     return <AheadAsk key={key} s={c.s} mine={mine} label={label} tid={tid} onDone={(a) => save((s) => writeAhead(s, a))} />;
   };
-  const box = (id: FactId) => {
+  const box = (id: FactId, alone = false) => {
     const q = questionOf(c, id), hint = hintOf(id, q), mine = c.mine.includes(id);
     if (q.choices) return <div key={id} data-fact={id}>
       <Choice name={`fld-fd-${id}`} legend={q.question} options={q.choices} value={q.value || undefined} onChange={(v) => setFact(id, v)} columns />
-      {hint && <p class={HINT}>{hint}</p>}{help(id)}
+      {hint && <p class={HINT}>{hint}</p>}{help(id, alone)}
     </div>;
     if (CUSTOM.has(id)) return <fieldset key={id} id={`fld-fd-${id}`} data-fact={id} class="mt-8 min-w-0">
       <legend class={LABEL}>{q.question}</legend>
       {hint && <p class={HINT}>{hint}</p>}
       <div class="mt-3">{custom(id)}</div>
       {mine && <p data-testid={`dscr-saved-${id}`} class="mt-2 inline-flex items-center gap-1.5 text-sm text-ink-muted"><Tick />{N.form.saved}</p>}
-      {help(id)}
+      {help(id, alone)}
     </fieldset>;
     const bd = bad[id], value = bd?.t ?? q.value;
     return <div key={id} data-fact={id} class="mt-6">
@@ -387,7 +393,7 @@ export function DscrWorked() {
         said={id === 'amount' && value.trim() ? amountRead(value) : bd?.problem ?? (value ? readBack(c, id, value) : mine && q.none ? N.ask.none : undefined)} invalid={!!bd} onCommit={(t) => setFact(id, t)} />
       {q.none && !(mine && !value) && <button type="button" data-testid={`dscr-none-${id}`} class={`${QUIET}`} onClick={() => setFact(id, '', true)}>{N.ask.none}</button>}
       {id === 'profit' && <ProfitParts key={`parts-${gen}`} given={c.parts} onUse={fromParts} />}
-      {help(id)}
+      {help(id, alone)}
     </div>;
   };
   const slot = (x: Slot) => {
@@ -403,7 +409,8 @@ export function DscrWorked() {
     <h2 id={`step-${id}-h`} tabIndex={-1} class="text-lg font-semibold text-ink outline-none new:text-title new:font-medium">{name}</h2>
     <MoreLine pre={`dscr-${id}`} more={moreOf(extras, id)} pro={pro} onTurn={() => toWay(!pro)} />
     {id === 'lender' && <p data-testid="dscr-lender-lead" class="mt-3 max-w-prose text-base text-ink-muted">{N.form.lender(target.average, target.minimum)}</p>}
-    {boxesUnder(c.s, id).filter((f) => !(sheet?.edit.kind === 'fact' && sheet.edit.id === f)).map(box)}
+    {boxesUnder(c.s, id).length > 0 && <button type="button" data-testid={`dscr-where-${id}`} aria-pressed={where} class={`${QUIET} mt-3`} onClick={() => setWhere((w) => !w)}>{N.form.where}</button>}
+    {boxesUnder(c.s, id).filter((f) => !(sheet?.edit.kind === 'fact' && sheet.edit.id === f)).map((f) => box(f))}
     {pro && slotsOf(c.s, id).filter((x) => !(sheet?.edit.kind === 'slot' && sheet.edit.id === x.id)).map(slot)}
   </section>;
   const at = Math.max(0, STOPS.findIndex(([x]) => x === head)), prev = STOPS[at - 1], ahead = STOPS[at + 1];
@@ -427,7 +434,7 @@ export function DscrWorked() {
   const slotOf = (id: string) => HEADS.flatMap(([h]) => slotsOf(c.s, h)).find((x) => x.id === id);
   const inSheet = (r: CaseRow) => {
     const e = r.edit;
-    if (e.kind === 'fact') return box(e.id);
+    if (e.kind === 'fact') return box(e.id, true);
     if (e.kind === 'slot') { const x = slotOf(e.id); return x && slot(x); }
     const k = kept[e.id], mine = !p.assumed.some((a) => a.id === e.id);
     return <div data-testid={`in-place-${e.id}`}><InPlace id={e.id} s={c.s} update={update} skip={skip} />

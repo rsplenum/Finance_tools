@@ -105,7 +105,7 @@ describe('a part first year, done correctly (SIM1p): the Moradabad case at Rahul
     // 2027-28 by hand: (68,479 + 3,14,703 + 1,12,500) ÷ 4,27,203 = 1.1603, lower than 2028-29's would not matter: not judged.
     expect(h.years[0].cover).toBeCloseTo(1.1603, 4);
     const row = (preview(s).checks ?? []).find((c) => c.id === 'interestCover')!;
-    expect(row.worst).toBe('1.15 in 2028-29; 2027-28, 3 months of sales: 1.16, shown, not judged, as a year counts in full from 12 months');
+    expect(row.worst).toBe('1.15 in 2028-29; 2027-28, 3 months of sales: 1.16');
   });
 
   test('the price for 1.50 comes from 2028-29, and the suggestion says which test and year set it', () => {
