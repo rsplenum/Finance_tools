@@ -6,6 +6,14 @@ The look is FinSight's own (D-UX-72, `docs/design-reference/finsight.md`; how it
 
 **The go-to reference** for the look, motion, the intro film and UI/UX: antigravity.google, read for what each effect says and where it belongs, then adapted to our reader (D-UX-388, `docs/design-reference/antigravity.md`). **Other reference sites** (the owner's matrix, `docs/design-inputs/cognitive-matrix.md`): GOV.UK (forms, errors), Our World in Data (chart labels), Linear (speed), Stripe's docs (an explanation beside its subject), ciechanow.ski (a control beside its effect). Borrow patterns, never looks.
 
+## Say it once (binds; Rahul, 08-12-2026, after the eighth time: "How is repetition an intuitive form of communication")
+A word, a button or a tag on every row is noise; the reader learns it on the first row and must then skip it on every other. Rahul has asked for this in EL-7, FLOW1, UX-34.1 and 34.2, and each time a new list brought it back ("Change", "Meets", "Assumed", "Yours", "Balance", "a month"). Written rules did not hold, so this one is checked (row REP1).
+
+- **The rule.** On one screen or one paper page, no word, label, button or tag stands on more than three rows of a list. Say it once instead: in the list's head, which the rows line up under; or let the thing itself be the cue (the value is the tap target, the box is the button).
+- **Mark the exception, never the rule.** When most rows are one kind, the odd ones carry the mark: a box typed over says Yours, the assumed ones say nothing; a year that fails is named, the years that pass are not; a fact still needed shows Add.
+- **A picture before a word.** A kind is a colour or a shape keyed once beside the list (Your case: the bar's colours, the dots in its key, the reason's edge in the colour for assumed), never the kind's name again on each row.
+- **Before handover**, count: every repeated word or button on each screen and paper page of what you touched, at 390 and 1440 px. Three is the ceiling; the check (REP1) fails the build above it.
+
 ## The vision, from first principles (a draft; ANSWER2a, on Rahul's word of 04-12-2026: "go back to first principles")
 Rahul: "What we are building is not unique, we are building by the same principles." So the page is derived, not styled. Six lines, each one a reason to keep or drop a thing; until Rahul says yes, they bind nothing.
 

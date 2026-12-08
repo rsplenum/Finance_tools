@@ -43,6 +43,7 @@ Read this before building anything Rahul will look at. These are Rahul's correct
 - "Every initial choice the user makes should dictate what down the line choices he should be served with." An early choice rules out every later question, check, assumption, hint and paper line that cannot apply: one choice map per tool, read by all of them (FLOW1, 28-11-2026: "we will become a laughing stock").
 - "Balance, repaid, interest in every line … simply bad UI, UX judgment." A word every row repeats is said once, in a header the rows line up under, on the page and the papers (FLOW1).
 - "Why so many change buttons … This should not have happened." A button or a link on every row is the same class as a word on every row: one edit cue a list (the value itself is the tap target, `report/CheckPage.tsx`; or one "Change an answer", `Fold.tsx` AnswersRail), and a strip of ticks never repeats the rows under it (EL-7 point 2, 28-11-2026).
+- "How is repetition an intuitive form of communication … you keep repeating one word like 25 times on a page." Said eight times (EL-7, FLOW1, UX-34): the lines above were written and still broken by each new list. So it binds in `docs/DESIGN.md` ("Say it once") and a check counts it (REP1). Mark the exception, never the rule. (08-12-2026)
 - "I don't want replication on homepage". (D-UX-114)
 - Every element says something, or goes. (D-UX-98)
 - "hiding it behind tabs defeats the whole purpose". (D-UX-78)
