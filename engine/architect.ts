@@ -60,8 +60,9 @@ export interface Rules {
   /** The sections a budget may leave for later (NEW4's fit my budget): bought once the work is done, never built in. */
   later: { ids: string[]; date: string } & Sourced;
   kinds: Record<WorkKind, { label: string; on: string[]; why: string }>;
-  /** How much of the work, beside how good (ledger UX-26.2): tiers of sections on, a list a kind; an extension takes a new house’s. */
-  extents: { date: string; src: string; why: string } & Record<'build' | 'renovate' | 'interiors', ExtentRule[]>;
+  /** How much of the work, beside how good (ledger UX-26.2): tiers of sections on, a list a kind; an extension takes a new house’s.
+   * Then the parts people ask for alone (UX-27), each for the kinds it names. */
+  extents: { date: string; src: string; why: string; just: (ExtentRule & { kinds: WorkKind[]; meansBy?: Partial<Record<WorkKind, string>> })[] } & Record<'build' | 'renovate' | 'interiors', ExtentRule[]>;
   /** One part renovated on its own: the kinds of room it takes (null, every room), its sections on, and the whole home's
    * families it keeps, each measured over its rooms (D-UX-276). */
   parts: Record<Part, { label: string; name: string; rooms: RoomKind[] | null; on: string[]; shown?: string[]; whole: string[]; why: string;
@@ -456,7 +457,7 @@ export function extentAt(input: ArchitectInput): string | null {
   const kind = input.kind as WorkKind, floors = builds(kind) ? input.floors ?? null : null, on = sectionsOn(input).join(',');
   return extentsOf(kind, partOf(input)).find((t) => Object.entries(extentSections(kind, t, floors)).filter(([, v]) => v).map(([k]) => k).join(',') === on)?.id ?? null;
 }
-export interface ExtentRuns { tiers: { id: string; name: string; means: string; total: number }[]; at: string | null }
+export interface ExtentRuns { tiers: { id: string; name: string; means: string; total: number; just: boolean }[]; at: string | null }
 /**
  * The estimate at each tier of how much work (ledger UX-26.2): the sections switched as the tier says, every other choice
  * the user made kept (the level, the sliders, the rooms, the items). Each run is worked twice, as every estimate is.
@@ -466,7 +467,7 @@ export function extentRuns(input: ArchitectInput, check: typeof architectCheck =
   for (const t of extentsOf(kind, partOf(input))) {
     const e = architect({ ...input, sections: extentSections(kind, t, floors) }, check);
     if (!('total' in e)) return e;
-    tiers.push({ id: t.id, name: t.name, means: t.means, total: e.total });
+    tiers.push({ id: t.id, name: t.name, means: t.means, total: e.total, just: !!t.just });
   }
   return { tiers, at: tiers.length ? extentAt(input) : null };
 }
@@ -948,6 +949,7 @@ const REASON = {
   lift: 'Five floors are a high-rise by the model bye-laws, which ask for lifts at 15 m and above.',
   tall: 'A taller frame carries more, so more steel than a low house’s rule of thumb.',
   added: 'New floors stand on the house’s columns, so they need no foundation.',
+  supply: 'A common house’s bore and plant; the driller’s and the installer’s quotes replace them.',
 };
 
 /**
@@ -1054,6 +1056,29 @@ function partPoints(rs: Room[], reason: string): Assumption {
   return { what: 'Electrical points', brief: `${total} point${total === 1 ? '' : 's'}`, shown: `${each.join('; ')}${rs.length > 1 ? `; ${total} in all` : ''}`, reason, why: R.points.why, src: R.points.src };
 }
 
+/**
+ * A house's bore well, its pump and its rooftop solar, when their section is on (ledger UX-27): the sizes the library
+ * prices, read from its sets, so the depth and the plant are said, not left in a line. An extension keeps the house's own
+ * bore, so it takes only the solar.
+ */
+function supplyAssumed(ctx: Ctx): Assumption[] {
+  if (!ctx.on('supply')) return [];
+  const set = (family: string) => ENTRIES.get(FAMILIES.get(family)?.fixed ?? '') as Entry;
+  const n = (e: Entry, part: string) => e.parts?.find((p) => p.id === part)?.n ?? 0;
+  const bore = set('borewell'), pump = set('pump'), solar = set('solar'), drill = ENTRIES.get('bw-drill') as Entry;
+  const kw = /([\d.]+) kW/.exec(solar.name)?.[1], house = ctx.kind === 'build';
+  const lc = (x: string) => x[0].toLowerCase() + x.slice(1);
+  const plant = `${lc(solar.spec)}, priced before the central subsidy the owner claims once it is installed`;
+  return [{
+    what: house ? 'Bore well and solar' : 'Solar',
+    brief: house ? `A ${n(bore, 'bw-drill')} ft bore; ${kw} kW of solar` : `${kw} kW on the new terrace`,
+    reason: REASON.supply,
+    shown: house ? `${bore.spec}; ${lc(pump.spec)} (${n(pump, 'pump-pipe')} ft of pipe and ${n(pump, 'pump-cable')} m of cable down the bore); ${plant}` : `${solar.spec[0]}${plant.slice(1)}`,
+    why: `A bore's depth depends on the ground water where you build, and a plant's size on the roof and the bills; ours are a common house's.${house ? ` ${drill.note}` : ''} ${solar.note}`,
+    src: [...new Set([...(house ? [...bore.src, ...pump.src, 'jkcement-borewell'] : []), ...solar.src, 'delhi-solar-subsidy'])],
+  }];
+}
+
 /** A new house's own assumptions: its outline and stairs, the floors, the plot, the structure, the outside works, the water and the stages. */
 function houseAssumed(ctx: Ctx, h: House, side: (x: number) => string, m: boolean): Assumption[] {
   const hs = R.house, th = hs.thumb, w = hs.water, sqft = (x: number) => Math.round(x * SQFT_PER_SQM);
@@ -1071,6 +1096,7 @@ function houseAssumed(ctx: Ctx, h: House, side: (x: number) => string, m: boolea
       { what: 'Floor to floor', brief: `${f2(h.floorToFloor)} m`, reason: REASON.floor, shown: `${f2(h.floorToFloor)} m: the ceiling and a ${hs.slab.m * 1000} mm slab; a ${f2(hs.parapet.m)} m parapet on the new terrace`, why: `${hs.slab.why} ${hs.parapet.why}`, src: [...hs.slab.src, ...hs.parapet.src] },
       { what: 'Structure', brief: 'Rules of thumb, no foundation', reason: REASON.thumbAdded, shown: `For each sq ft of built-up area and of the stair cabin, a whole house's rules of thumb less the foundation and plinth's ${pct(stageShare('foundation'))}: ${n('cement')} bags of cement, ${n('steel')} kg of steel, ${n('sand')} cft of sand, ${n('aggregate')} cft of aggregate and ${n('bricks')} bricks, and the labour by stage without the foundation's`, why: `${th.why} ${x.why}`, src: [...new Set([...th.src, ...x.src])] },
       { what: 'Water', brief: `An overhead tank of ${inr(tank)} litres`, reason: REASON.water, shown: `${people} people at ${w.persons.lpcd} litres a day: an overhead tank of ${inr(tank)} litres (a day) for the new home on the new terrace; the sump, the septic tank or sewer and the rainwater pit are the house's own`, why: `${w.persons.why} ${w.tank.why}`, src: [...new Set([...w.persons.src, ...w.tank.src])] },
+      ...supplyAssumed(ctx),
       { what: 'Stages', brief: 'Terrace, frame, walls, finishes', reason: REASON.stages, shown: `The old terrace taken up first, from its own lines; no foundation, so the rest of the structure is split ${pct(frame)} to the frame and slabs, alike for each new floor, and ${pct(1 - frame)} to the walls and plaster; the finishes and the overhead tank from the estimate's own lines`, why: hs.stages.why, src: hs.stages.src },
     ];
   }
@@ -1084,6 +1110,7 @@ function houseAssumed(ctx: Ctx, h: House, side: (x: number) => string, m: boolea
       : { what: 'Structure', brief: 'Rules of thumb a sq ft', reason: REASON.thumb, shown: `For each sq ft of built-up area and of the stair cabin: ${th.cement} bags of cement, ${th.steel} kg of steel, ${th.sand} cft of sand, ${th.aggregate} cft of aggregate and ${th.bricks} bricks, and the labour by stage`, why: th.why, src: th.src },
     { what: 'Outside works', brief: 'Wall, gate and paving', reason: REASON.outside, shown: `A brick compound wall ${f2(hs.outside.wall)} m high round the plot, ${f2(wall)} m with a ${f2(hs.outside.gate.w)} m gate, painted on both faces; the open ground round the house paved, ${area(Math.max(0, h.plot.sqm - h.footprint))}`, why: hs.outside.why, src: hs.outside.src },
     { what: 'Water', brief: `${people} people; ${ctx.input.sewer ? 'the city’s sewer' : 'a septic tank'}`, reason: REASON.water, shown: `${people} people at ${w.persons.lpcd} litres a day: a sump of ${inr(sump)} litres (${w.sump.days} days), an overhead tank of ${inr(tank)} litres (a day), ${ctx.input.sewer ? 'the city\'s sewer in place of a septic tank' : `a septic tank of ${inr(w.septic.litres[ctx.bhk])} litres with a soak pit`}, and a rainwater recharge pit`, why: `${w.persons.why} ${w.sump.why} ${w.tank.why} ${w.septic.why} ${w.rwh.why}`, src: [...new Set([...w.persons.src, ...w.sump.src, ...w.tank.src, ...w.septic.src, ...w.rwh.src])] },
+    ...supplyAssumed(ctx),
     { what: 'Stages', brief: 'Foundation, frame, walls', reason: REASON.stages, shown: `The structure split ${pct(stageShare('foundation'))} to the foundation and plinth, ${pct(stageShare('frame'))} to the frame and slabs, alike for each floor, and ${pct(stageShare('walls'))} to the walls and plaster; the finishes, outside works and water from the estimate's own lines`, why: hs.stages.why, src: hs.stages.src },
   ];
 }

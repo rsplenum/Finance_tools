@@ -89,7 +89,8 @@ export interface SectionView {
   brands: boolean;
 }
 /** A tier of how much work (ledger UX-26.2): its total with the user's other choices kept. */
-export interface ExtentView { id: string; name: string; means: string; total: string; full: string; n: number; current: boolean }
+/** A tier of how much work on the verdict; `just` for a part asked for alone (UX-27), never one of the four. */
+export interface ExtentView { id: string; name: string; means: string; total: string; full: string; n: number; current: boolean; just: boolean }
 export interface StripView { level: Level; name: string; total: string; full: string; n: number; current: boolean }
 export interface BarView { id: string; name: string; amount: string; n: number; width: number }
 /** An assumption (NEW4): its value in brief and its reason in one sentence, read at a glance; the whole of both and the
@@ -255,7 +256,7 @@ function viewOf(s: PlanState, e: ArchitectEstimate, runs: LevelRuns, ext: Extent
     sectionsTotal: rupees(cast.total), total: rupees(e.total), perSqft: rupees(e.perSqft), words: rupeesWords(e.total), n: { total: e.total, perSqft: e.perSqft }, headline: roundRupees(e.total),
     // The cards under the headline follow it (POL3): its unit and places, so "₹77.8 lakh" never stands over 77.77.
     unit: unitHead(scale),
-    extent: ext.tiers.map((t) => ({ id: t.id, name: t.name, means: t.means, total: figureIn(t.total, scale), full: rupees(t.total), n: t.total, current: t.id === ext.at })),
+    extent: ext.tiers.map((t) => ({ id: t.id, name: t.name, means: t.means, total: figureIn(t.total, scale), full: rupees(t.total), n: t.total, current: t.id === ext.at, just: t.just })),
     strip: levels.map((n, i) => ({ level: (i + 1) as Level, name: LEVEL_NAMES[i], total: figureIn(n, scale), full: rupees(n), n, current: i + 1 === e.level })),
     bar, sections, ...(split ? { split } : {}), assumed, flags: e.flags.filter((f) => f.decides).map((f) => groupedFlag(f.text)), notes: e.flags.filter((f) => !f.decides).map((f) => groupedFlag(f.text)),
     unpriced: e.unpriced.map((u) => `${u.roomName}, ${u.name.toLowerCase()}: ${u.entryName}`),

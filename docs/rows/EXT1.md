@@ -1,0 +1,56 @@
+# EXT1 (done, 08-12-2026): how much work, the parts people ask for alone
+
+Rahul, ledger UX-27 (07-12-2026), on top of UX-26.2's four tiers a kind. Size M, effort high. Skills: money-maths-checks,
+show-dont-tell, smooth-flow, walk-and-space.
+
+## What it does
+
+- **The four tiers stay** as UX-26.2 built them, each taking in the one before, the third the kind's own list.
+- **Then "Or a part alone"**, closed under the four on the verdict and in Professional's box, a row each with its bar on
+  the four's scale, the part taken in ink and the reading naming it ("Cabinets and wardrobes at Premium: about …"):
+
+| Part | Sections | Kinds |
+|---|---|---|
+| Furnishing and fittings (the photo's items, in our words) | kitchen, piped gas, wardrobes, lights and decoration, appliances, TV/fridge/computer, furniture, soft furnishings, bore well and solar | all |
+| The building work alone (everything else) | structure, civil, waterproofing, outside walls, lift, floors, walls, ceilings, bathrooms, doors, electrical, plumbing, outside works, water, smart home | all |
+| Decoration | civil, walls and paint, ceiling, lights and decoration, soft furnishings | renovation, interiors |
+| Cabinets and wardrobes | kitchen, wardrobes | renovation, interiors |
+| Appliances | appliances, TV/fridge/computer | renovation, interiors |
+| Kitchen and appliances | kitchen, piped gas, appliances, TV/fridge/computer | renovation, interiors |
+| Furniture and appliances | furniture, soft furnishings, appliances, TV/fridge/computer | renovation, interiors |
+
+  A bare-shell flat and a semi-finished one made ready are interiors' own tiers ("From a bare shell", "Furnished").
+- **Four new sections**, so the photo's items can be taken apart from the building work: Piped gas; Lights and decoration
+  (the light fittings, chandeliers and feature walls, out of Electrical and Walls); Bore well and solar (a house's);
+  TV, fridge and computer. Each starts off where the kind's own list leaves it off.
+- **New dated, sourced rates** (`engine/data/library/`, checked 08-12-2026 on the pages themselves): TVs of 43 and 55
+  inches and a premium 55 (Reliance Digital, Vijay Sales), single and double-door fridges, a laptop; a piped gas
+  connection (MNGL, MGL and IGL's charges, mostly a refundable deposit); a 400 ft bore well as a set (drilling, casing,
+  head; a cost guide that calls its rates indicative); a 1 HP submersible pump set (Crompton's own prices, the rest from
+  the same guide); a 3 kW on-grid solar plant before the PM Surya Ghar subsidy. AC and chimney had rates already.
+- **Said as assumed** (rule 14): a house with the bore well and solar on gets a row "A 400 ft bore; 3 kW of solar", its
+  sizes read from the library's sets; an extension only the solar.
+
+## Second computations
+
+- `tests/extent.test.ts`: for a new house and an extension, every tier and part is the sum of its sections in the run
+  with every section on; for every kind, the building work and the furnishing and fittings, run apart, add up to the
+  fourth tier (a flat's sections are not independent: demolition goes with the floors and bathrooms redone, and a
+  bathroom's walls are painted above old tiles unless retiled). Each new item worked by hand from its range and Pune's
+  factor (bore well 63,500 × 0.9154 = 58,129.62; pump 21,950 + 97,425 × 0.9154 = 1,11,135.49; solar 1,77,135.15).
+- Every run is also worked by `architectCheck`, as every estimate is.
+
+## Carried
+
+(after the review)
+
+## For Rahul
+
+- Saved drafts that moved the walls or electrical sliders no longer move the light fittings or feature walls: those are
+  Lights and decoration's now, with a slider of its own. For the same reason "Just painting" no longer counts
+  feature walls at levels 4 and 5: they are decoration.
+- The bore well and solar rates come from cost guides that call them indicative; a driller's and an installer's quote
+  replace them. Piped gas is mostly a refundable deposit, and only where the city's gas network reaches.
+
+## End
+

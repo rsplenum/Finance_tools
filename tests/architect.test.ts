@@ -154,8 +154,8 @@ describe('a new house: G+1, 2,000 sq ft built up, 3 BHK, in Pune at Basic, by ha
     expect(line(house({ floors: 1, area: 1000 }), 'flat:railing:stair-railing')?.qty).toBe(18.55);
   });
   it('the sections: the structure, waterproofing, the terrace and outside, and every finish and service inside; no civil repairs; new wiring and a board', () => {
-    expect(e.sections.map((x) => x.id)).toEqual(['structure', 'waterproofing', 'exterior', 'flooring', 'walls', 'ceiling', 'bathrooms', 'kitchen', 'wardrobes', 'doors', 'electrical', 'plumbing', 'outside', 'water', 'appliances', 'smart', 'furniture', 'furnishings']);
-    expect(e.sections.filter((x) => x.on).length).toBe(13);
+    expect(e.sections.map((x) => x.id)).toEqual(['structure', 'waterproofing', 'exterior', 'flooring', 'walls', 'ceiling', 'bathrooms', 'kitchen', 'gas', 'wardrobes', 'doors', 'electrical', 'decor', 'plumbing', 'outside', 'water', 'supply', 'appliances', 'electronics', 'smart', 'furniture', 'furnishings']);
+    expect(e.sections.filter((x) => x.on).length).toBe(14);
     expect(e.lines.filter((l) => l.family === 'wiring').length).toBeGreaterThan(0);
     expect(line(e, 'flat:db:one')).toBeDefined();
     expect(run().sections.map((x) => x.id)).not.toContain('structure');
@@ -368,8 +368,8 @@ describe('the estimate', () => {
   it('the sections follow the kind: a renovation strips and rebuilds; interiors fit out', () => {
     const r = run(), i = run({ kind: 'interiors' });
     const on = (e: ArchitectEstimate) => e.sections.filter((s) => s.on).map((s) => s.id);
-    expect(on(r)).toEqual(['civil', 'waterproofing', 'flooring', 'walls', 'ceiling', 'bathrooms', 'kitchen', 'doors', 'electrical', 'plumbing']);
-    expect(on(i)).toEqual(['civil', 'walls', 'ceiling', 'kitchen', 'wardrobes', 'electrical', 'appliances', 'smart', 'furniture', 'furnishings']);
+    expect(on(r)).toEqual(['civil', 'waterproofing', 'flooring', 'walls', 'ceiling', 'bathrooms', 'kitchen', 'doors', 'electrical', 'decor', 'plumbing']);
+    expect(on(i)).toEqual(['civil', 'walls', 'ceiling', 'kitchen', 'wardrobes', 'electrical', 'decor', 'appliances', 'smart', 'furniture', 'furnishings']);
     expect(i.lines.some((l) => l.family === 'demolish-floor' || l.family === 'wiring')).toBe(false);
   });
   it('a slider moves one section and nothing else; an item of the user\'s own replaces the level\'s', () => {

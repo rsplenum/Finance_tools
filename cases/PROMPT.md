@@ -1299,7 +1299,8 @@ Ids ending `.<fy>` or `.<year>` repeat for each year (e.g. `dscr.2027-28`, `curr
 | `section.bathrooms` | Bathrooms (₹) |
 | `section.kitchen` | Kitchen (₹) |
 | `section.doors` | Doors and windows (₹) |
-| `section.electrical` | Electrical and lights (₹) |
+| `section.electrical` | Electrical (₹) |
+| `section.decor` | Lights and decoration (₹) |
 | `section.plumbing` | Plumbing (₹) |
 | `section.outside` | Outside works (₹) |
 | `section.water` | Water (₹) |

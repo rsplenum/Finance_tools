@@ -22,259 +22,99 @@
     { "id": "ceiling", "name": "Ceiling", "slider": true },
     { "id": "bathrooms", "name": "Bathrooms", "slider": true },
     { "id": "kitchen", "name": "Kitchen", "slider": true },
+    { "id": "gas", "name": "Piped gas", "slider": false },
     { "id": "wardrobes", "name": "Wardrobes and storage", "slider": true },
     { "id": "doors", "name": "Doors and windows", "slider": true },
-    { "id": "electrical", "name": "Electrical and lights", "slider": true },
+    { "id": "electrical", "name": "Electrical", "slider": true },
+    { "id": "decor", "name": "Lights and decoration", "slider": true },
     { "id": "plumbing", "name": "Plumbing", "slider": false },
     { "id": "outside", "name": "Outside works", "slider": true, "kinds": ["build"] },
     { "id": "water", "name": "Water", "slider": false, "kinds": ["build", "extend"] },
+    { "id": "supply", "name": "Bore well and solar", "slider": false, "kinds": ["build", "extend"] },
     { "id": "appliances", "name": "Appliances", "slider": true },
+    { "id": "electronics", "name": "TV, fridge and computer", "slider": true },
     { "id": "smart", "name": "Smart home and security", "slider": true },
     { "id": "furniture", "name": "Furniture", "slider": true },
     { "id": "furnishings", "name": "Soft furnishings", "slider": true }
   ],
-  "later": { "ids": ["appliances", "smart", "furniture", "furnishings"], "date": "2026-11-26", "why": "Appliances, smart controls, furniture and soft furnishings can be bought once the work is done, and go with the owner to the next home, so a budget may leave them for later; what is built in cannot wait.", "src": ["own"] },
+  "later": { "ids": ["appliances", "electronics", "smart", "furniture", "furnishings"], "date": "2026-11-26", "why": "Appliances, smart controls, furniture and soft furnishings can be bought once the work is done, and go with the owner to the next home, so a budget may leave them for later; what is built in cannot wait.", "src": ["own"] },
   "kinds": {
     "build": {
       "label": "Build a new house",
-      "on": ["structure", "waterproofing", "exterior", "lift", "flooring", "walls", "ceiling", "bathrooms", "kitchen", "doors", "electrical", "plumbing", "outside", "water"],
-      "why": "A new house: its structure, the terrace, the outside walls and the stairs, every finish and service inside, the outside works round the plot and the water. Wardrobes, appliances, smart controls, furniture and soft furnishings are often bought later, so they start off and can be switched on."
+      "on": ["structure", "waterproofing", "exterior", "lift", "flooring", "walls", "ceiling", "bathrooms", "kitchen", "doors", "electrical", "decor", "plumbing", "outside", "water"],
+      "why": "A new house: its structure, the terrace, the outside walls and the stairs, every finish and service inside, the outside works round the plot and the water. Wardrobes, appliances, the TV, fridge and computer, smart controls, furniture and soft furnishings are often bought later, and piped gas, a bore well and solar are each the owner's choice, so they start off and can be switched on."
     },
     "extend": {
       "label": "Add a floor or rooms",
-      "on": ["structure", "waterproofing", "exterior", "flooring", "walls", "ceiling", "bathrooms", "kitchen", "doors", "electrical", "plumbing", "water"],
-      "why": "An extension: one or two new floors on the house, each a home of its own. Its structure without a foundation, the old terrace's finish taken up, the stair and the overhead tank carried up, a new terrace, the new outside walls, and every finish and service inside. The compound, the sump, the septic tank or sewer and the connections are the house's own, so they are not priced. Wardrobes, appliances, smart controls, furniture and soft furnishings start off and can be switched on."
+      "on": ["structure", "waterproofing", "exterior", "flooring", "walls", "ceiling", "bathrooms", "kitchen", "doors", "electrical", "decor", "plumbing", "water"],
+      "why": "An extension: one or two new floors on the house, each a home of its own. Its structure without a foundation, the old terrace's finish taken up, the stair and the overhead tank carried up, a new terrace, the new outside walls, and every finish and service inside. The compound, the sump, the septic tank or sewer and the connections are the house's own, so they are not priced. Wardrobes, appliances, the TV, fridge and computer, smart controls, furniture, soft furnishings, piped gas and solar start off and can be switched on."
     },
     "renovate": {
       "label": "Repair or renovate",
-      "on": ["civil", "waterproofing", "flooring", "walls", "ceiling", "bathrooms", "kitchen", "doors", "electrical", "plumbing"],
-      "why": "A renovation renews the finishes and the services; appliances, furniture and smart controls are bought separately, so they start off and can be switched on."
+      "on": ["civil", "waterproofing", "flooring", "walls", "ceiling", "bathrooms", "kitchen", "doors", "electrical", "decor", "plumbing"],
+      "why": "A renovation renews the finishes and the services; appliances, the TV, fridge and computer, furniture and smart controls are bought separately, and piped gas is the owner's choice, so they start off and can be switched on."
     },
     "interiors": {
       "label": "Interiors",
-      "on": ["civil", "walls", "ceiling", "kitchen", "wardrobes", "electrical", "appliances", "smart", "furniture", "furnishings"],
-      "why": "Interiors fit out and furnish a flat whose floors, bathrooms, doors and services are already done; those sections start off and can be switched on. The furniture and soft furnishings are movable, so they are shown apart from the fixed works (the owner, D-UX-19)."
+      "on": ["civil", "walls", "ceiling", "kitchen", "wardrobes", "electrical", "decor", "appliances", "smart", "furniture", "furnishings"],
+      "why": "Interiors fit out and furnish a flat whose floors, bathrooms, doors and services are already done; those sections, piped gas and the TV, fridge and computer start off and can be switched on. The furniture and soft furnishings are movable, so they are shown apart from the fixed works (the owner, D-UX-19)."
     }
   },
   "extents": {
-    "date": "2026-12-07",
+    "date": "2026-12-08",
     "src": "own",
-    "why": "How much of the work is done, beside how good its materials are (Rahul, ledger UX-26.2): each tier switches sections on or off, and the engine prices the estimate with them. Our own grouping, where no source gives one; the third tier of each kind is the kind’s own list, so an estimate opens on it.",
+    "why": "How much of the work is done, beside how good its materials are (Rahul, ledger UX-26.2 and UX-27): each tier switches sections on or off, and the engine prices the estimate with them. Four tiers a kind, each taking in the one before, the third the kind’s own list, so an estimate opens on it; then the parts people ask for alone, in `just`. Our own grouping, where no source gives one.",
     "build": [
-      {
-        "id": "shell",
-        "name": "Shell",
-        "means": "The structure, the terrace, the outside walls, the stairs and the water; nothing finished inside",
-        "on": [
-          "structure",
-          "waterproofing",
-          "exterior",
-          "lift",
-          "water"
-        ]
-      },
-      {
-        "id": "services",
-        "name": "Shell and services",
-        "means": "The shell with its doors, windows, wiring, plumbing and the works round the plot, ready for the finishes",
-        "on": [
-          "structure",
-          "waterproofing",
-          "exterior",
-          "lift",
-          "water",
-          "doors",
-          "electrical",
-          "plumbing",
-          "outside"
-        ]
-      },
-      {
-        "id": "finished",
-        "name": "Ready to live",
-        "means": "Every floor, wall, ceiling, bathroom and the kitchen finished",
-        "on": [
-          "structure",
-          "waterproofing",
-          "exterior",
-          "lift",
-          "flooring",
-          "walls",
-          "ceiling",
-          "bathrooms",
-          "kitchen",
-          "doors",
-          "electrical",
-          "plumbing",
-          "outside",
-          "water"
-        ]
-      },
-      {
-        "id": "fitted",
-        "name": "Fully fitted",
-        "means": "Ready to live, with wardrobes, appliances, smart controls, furniture and soft furnishings",
-        "on": [
-          "structure",
-          "civil",
-          "waterproofing",
-          "exterior",
-          "lift",
-          "flooring",
-          "walls",
-          "ceiling",
-          "bathrooms",
-          "kitchen",
-          "wardrobes",
-          "doors",
-          "electrical",
-          "plumbing",
-          "outside",
-          "water",
-          "appliances",
-          "smart",
-          "furniture",
-          "furnishings"
-        ]
-      }
+      { "id": "shell", "name": "Shell", "means": "The structure, the terrace, the outside walls, the stairs and the water; nothing finished inside",
+        "on": ["structure", "waterproofing", "exterior", "lift", "water"] },
+      { "id": "services", "name": "Shell and services", "means": "The shell with its doors, windows, wiring, plumbing and the works round the plot, ready for the finishes",
+        "on": ["structure", "waterproofing", "exterior", "lift", "water", "doors", "electrical", "plumbing", "outside"] },
+      { "id": "finished", "name": "Ready to live", "means": "Every floor, wall, ceiling, bathroom, light and the kitchen finished",
+        "on": ["structure", "waterproofing", "exterior", "lift", "flooring", "walls", "ceiling", "bathrooms", "kitchen", "doors", "electrical", "decor", "plumbing", "outside", "water"] },
+      { "id": "fitted", "name": "Fully fitted", "means": "Ready to live, with wardrobes, appliances, a TV, fridge and computer, piped gas, a bore well and solar, smart controls, furniture and soft furnishings",
+        "on": ["structure", "waterproofing", "exterior", "lift", "flooring", "walls", "ceiling", "bathrooms", "kitchen", "gas", "wardrobes", "doors", "electrical", "decor", "plumbing", "outside", "water", "supply", "appliances", "electronics", "smart", "furniture", "furnishings"] }
     ],
     "renovate": [
-      {
-        "id": "refresh",
-        "name": "Refresh",
-        "means": "Repairs and fresh paint",
-        "on": [
-          "civil",
-          "walls"
-        ]
-      },
-      {
-        "id": "wet",
-        "name": "Kitchen and baths",
-        "means": "The refresh, with the kitchen, the bathrooms, their waterproofing, plumbing and wiring renewed",
-        "on": [
-          "civil",
-          "waterproofing",
-          "walls",
-          "bathrooms",
-          "kitchen",
-          "plumbing",
-          "electrical"
-        ]
-      },
-      {
-        "id": "full",
-        "name": "Full renovation",
-        "means": "Every finish and service renewed: floors, walls, ceilings, bathrooms, kitchen, doors and windows, wiring and plumbing",
-        "on": [
-          "civil",
-          "waterproofing",
-          "flooring",
-          "walls",
-          "ceiling",
-          "bathrooms",
-          "kitchen",
-          "doors",
-          "electrical",
-          "plumbing"
-        ]
-      },
-      {
-        "id": "fitted",
-        "name": "Full and furnished",
-        "means": "The full renovation, with wardrobes, appliances, smart controls, furniture and soft furnishings",
-        "on": [
-          "civil",
-          "waterproofing",
-          "flooring",
-          "walls",
-          "ceiling",
-          "bathrooms",
-          "kitchen",
-          "doors",
-          "electrical",
-          "plumbing",
-          "wardrobes",
-          "appliances",
-          "smart",
-          "furniture",
-          "furnishings"
-        ]
-      }
+      { "id": "refresh", "name": "Refresh", "means": "Repairs and fresh paint",
+        "on": ["civil", "walls"] },
+      { "id": "wet", "name": "Kitchen and baths", "means": "The refresh, with the kitchen, the bathrooms, their waterproofing, plumbing and wiring renewed",
+        "on": ["civil", "waterproofing", "walls", "bathrooms", "kitchen", "plumbing", "electrical"] },
+      { "id": "full", "name": "Full renovation", "means": "Every finish and service renewed: floors, walls, ceilings, bathrooms, kitchen, doors and windows, wiring, lights and plumbing",
+        "on": ["civil", "waterproofing", "flooring", "walls", "ceiling", "bathrooms", "kitchen", "doors", "electrical", "decor", "plumbing"] },
+      { "id": "fitted", "name": "Full and furnished", "means": "The full renovation, with wardrobes, appliances, a TV, fridge and computer, piped gas, smart controls, furniture and soft furnishings",
+        "on": ["civil", "waterproofing", "flooring", "walls", "ceiling", "bathrooms", "kitchen", "doors", "electrical", "decor", "plumbing", "gas", "wardrobes", "appliances", "electronics", "smart", "furniture", "furnishings"] }
     ],
     "interiors": [
-      {
-        "id": "essentials",
-        "name": "Essentials",
-        "means": "The kitchen, wardrobes, wiring and lights, and paint",
-        "on": [
-          "civil",
-          "walls",
-          "kitchen",
-          "wardrobes",
-          "electrical"
-        ]
-      },
-      {
-        "id": "fitted",
-        "name": "Fitted",
-        "means": "The essentials, with false ceilings, appliances and smart controls",
-        "on": [
-          "civil",
-          "walls",
-          "ceiling",
-          "kitchen",
-          "wardrobes",
-          "electrical",
-          "appliances",
-          "smart"
-        ]
-      },
-      {
-        "id": "furnished",
-        "name": "Furnished",
-        "means": "Fitted, with furniture and soft furnishings",
-        "on": [
-          "civil",
-          "walls",
-          "ceiling",
-          "kitchen",
-          "wardrobes",
-          "electrical",
-          "appliances",
-          "smart",
-          "furniture",
-          "furnishings"
-        ]
-      },
-      {
-        "id": "whole",
-        "name": "With new finishes",
-        "means": "Furnished, with the floors, bathrooms, doors and windows and the plumbing redone too",
-        "on": [
-          "civil",
-          "walls",
-          "ceiling",
-          "kitchen",
-          "wardrobes",
-          "electrical",
-          "appliances",
-          "smart",
-          "furniture",
-          "furnishings",
-          "waterproofing",
-          "flooring",
-          "bathrooms",
-          "doors",
-          "plumbing"
-        ]
-      }
+      { "id": "essentials", "name": "Essentials", "means": "The kitchen, wardrobes, wiring and lights, and paint",
+        "on": ["civil", "walls", "kitchen", "wardrobes", "electrical", "decor"] },
+      { "id": "fitted", "name": "Fitted", "means": "The essentials, with false ceilings, appliances and smart controls",
+        "on": ["civil", "walls", "kitchen", "wardrobes", "electrical", "decor", "ceiling", "appliances", "smart"] },
+      { "id": "furnished", "name": "Furnished", "means": "Fitted, with furniture and soft furnishings: what a semi-finished flat from a builder needs",
+        "on": ["civil", "walls", "kitchen", "wardrobes", "electrical", "decor", "ceiling", "appliances", "smart", "furniture", "furnishings"] },
+      { "id": "whole", "name": "From a bare shell", "means": "Furnished, with the floors, bathrooms, doors and windows, plumbing, piped gas and a TV, fridge and computer: what a bare-shell flat from a builder needs",
+        "on": ["civil", "walls", "kitchen", "wardrobes", "electrical", "decor", "ceiling", "appliances", "smart", "furniture", "furnishings", "waterproofing", "flooring", "bathrooms", "doors", "plumbing", "gas", "electronics"] }
+    ],
+    "just": [
+      { "id": "fittings", "name": "Furnishing and fittings", "means": "The modular kitchen with piped gas, wardrobes and storage, appliances, a TV, fridge and computer, lights and decoration, furniture and soft furnishings", "meansBy": { "build": "The modular kitchen with piped gas, wardrobes and storage, appliances, a TV, fridge and computer, lights and decoration, furniture and soft furnishings, a bore well with its pump, and solar", "extend": "The modular kitchen with piped gas, wardrobes and storage, appliances, a TV, fridge and computer, lights and decoration, furniture and soft furnishings, and solar" }, "kinds": ["build", "extend", "renovate", "interiors"],
+        "on": ["kitchen", "gas", "wardrobes", "decor", "appliances", "electronics", "furniture", "furnishings", "supply"] },
+      { "id": "building", "name": "The building work alone", "means": "The civil and structural work, the finishes and the services: everything but the furnishing and fittings", "kinds": ["build", "extend", "renovate", "interiors"],
+        "on": ["structure", "civil", "waterproofing", "exterior", "lift", "flooring", "walls", "ceiling", "bathrooms", "doors", "electrical", "plumbing", "outside", "water", "smart"] },
+      { "id": "decoration", "name": "Decoration", "means": "Paint, false ceilings, lights, wallpaper and feature walls, and curtains", "kinds": ["renovate", "interiors"],
+        "on": ["civil", "walls", "ceiling", "decor", "furnishings"] },
+      { "id": "storage", "name": "Cabinets and wardrobes", "means": "The kitchen’s cabinets and counter, the wardrobes and storage", "kinds": ["renovate", "interiors"],
+        "on": ["kitchen", "wardrobes"] },
+      { "id": "appliances", "name": "Appliances", "means": "The kitchen’s appliances, air-conditioners, a TV, fridge and computer, each fixed and connected", "kinds": ["renovate", "interiors"],
+        "on": ["appliances", "electronics"] },
+      { "id": "kitchen", "name": "Kitchen and appliances", "means": "The modular kitchen with piped gas and every appliance", "kinds": ["renovate", "interiors"],
+        "on": ["kitchen", "gas", "appliances", "electronics"] },
+      { "id": "movein", "name": "Furniture and appliances", "means": "What moves in with you: furniture, curtains and every appliance", "kinds": ["renovate", "interiors"],
+        "on": ["furniture", "furnishings", "appliances", "electronics"] }
     ]
   },
   "parts": {
     "kitchen": {
       "label": "Kitchen", "name": "Just the kitchen", "rooms": ["kitchen"],
-      "on": ["civil", "flooring", "walls", "kitchen", "electrical", "plumbing"],
+      "on": ["civil", "flooring", "walls", "kitchen", "electrical", "decor", "plumbing"],
       "whole": ["protection", "cleaning", "debris", "making-good"],
       "why": "Just the kitchen: its old floor taken up and laid again, the cabinets, the counter and the tiles above it, the sink and its tap, the kitchen's wiring, lights and exhaust point, its water and drain points and its paint; its floor covered while the work goes on, the debris carted away, the plaster made good and the kitchen cleaned. The kitchen's size comes from the carpet area and the bedrooms, as for the whole home: type yours under Rooms. The window and the appliances are often kept, so they start off and can be switched on. Our own rule.",
       "assumed": {
@@ -289,7 +129,7 @@
     },
     "bathrooms": {
       "label": "Bathrooms", "name": "Just the bathrooms", "rooms": ["bath"],
-      "on": ["civil", "waterproofing", "bathrooms", "walls", "electrical", "plumbing"],
+      "on": ["civil", "waterproofing", "bathrooms", "walls", "electrical", "decor", "plumbing"],
       "whole": ["cleaning", "debris", "making-good"],
       "why": "Just the bathrooms: in each, the old tiles and fittings taken out, the floor waterproofed, new floor and wall tiles, the WC, the basin and the taps, the shower screen, the vanity and the mirror, the geyser, the wiring, lights and exhaust point, the water and drain points and the paint above the tiles; the debris carted away, the plaster made good and the bathrooms cleaned. Their number and sizes come from the carpet area and the bedrooms, as for the whole home: change them under Rooms. The doors are often kept, so they start off and can be switched on. Our own rule.",
       "assumed": {
@@ -607,28 +447,33 @@
       { "family": "septic", "section": "water", "qty": "septic", "kinds": ["build"] },
       { "family": "sewer", "section": "water", "qty": "sewer", "kinds": ["build"] },
       { "family": "rwh", "section": "water", "qty": "rwh", "kinds": ["build"] },
+      { "family": "borewell", "section": "supply", "qty": "one", "kinds": ["build"] },
+      { "family": "pump", "section": "supply", "qty": "one", "kinds": ["build"] },
+      { "family": "solar", "section": "supply", "qty": "one", "kinds": ["build", "extend"] },
       { "family": "demolish-floor", "section": "structure", "qty": "old-terrace", "kinds": ["extend"], "name": "Taking up the old terrace's finish" },
       { "family": "debris", "section": "structure", "qty": "debris", "kinds": ["extend"] },
       { "family": "video-door-phone", "section": "smart", "qty": "one" },
-      { "family": "cctv", "section": "smart", "qty": "one" }
+      { "family": "cctv", "section": "smart", "qty": "one" },
+      { "family": "computer", "section": "electronics", "qty": "one" }
     ],
     "living": [
       { "family": "demolish-floor", "section": "civil", "qty": "floor", "kinds": ["renovate"], "needs": "flooring" },
       { "family": "floor", "section": "flooring", "qty": "floor-skirting" },
       { "family": "paint", "section": "walls", "qty": "paint" },
-      { "family": "feature-wall", "section": "walls", "qty": "feature" },
+      { "family": "feature-wall", "section": "decor", "qty": "feature" },
       { "family": "false-ceiling", "section": "ceiling", "qty": "false-ceiling" },
       { "family": "cove", "section": "ceiling", "qty": "cove" },
       { "family": "wiring", "section": "electrical", "qty": "points", "kinds": ["renovate", "build", "extend"] },
-      { "family": "lights", "section": "electrical", "qty": "light-points" },
+      { "family": "lights", "section": "decor", "qty": "light-points" },
       { "family": "fans", "section": "electrical", "qty": "fan-points" },
-      { "family": "chandelier", "section": "electrical", "qty": "one" },
+      { "family": "chandelier", "section": "decor", "qty": "one" },
       { "family": "carpentry", "section": "wardrobes", "qty": "unit:tv", "name": "TV unit" },
       { "family": "carpentry", "section": "wardrobes", "qty": "unit:crockery", "name": "Crockery unit" },
       { "family": "windows", "section": "doors", "qty": "windows" },
       { "family": "mesh", "section": "doors", "qty": "windows" },
       { "family": "smart-switch", "section": "smart", "qty": "light-points" },
       { "family": "ac", "section": "appliances", "qty": "ac" },
+      { "family": "tv", "section": "electronics", "qty": "one" },
       { "family": "sofa", "section": "furniture", "qty": "one" },
       { "family": "dining", "section": "furniture", "qty": "one" },
       { "family": "curtains", "section": "furnishings", "qty": "window-count" }
@@ -637,11 +482,11 @@
       { "family": "demolish-floor", "section": "civil", "qty": "floor", "kinds": ["renovate"], "needs": "flooring" },
       { "family": "floor", "section": "flooring", "qty": "floor-skirting" },
       { "family": "paint", "section": "walls", "qty": "paint" },
-      { "family": "feature-wall", "section": "walls", "qty": "feature" },
+      { "family": "feature-wall", "section": "decor", "qty": "feature" },
       { "family": "false-ceiling", "section": "ceiling", "qty": "false-ceiling" },
       { "family": "cove", "section": "ceiling", "qty": "cove" },
       { "family": "wiring", "section": "electrical", "qty": "points", "kinds": ["renovate", "build", "extend"] },
-      { "family": "lights", "section": "electrical", "qty": "light-points" },
+      { "family": "lights", "section": "decor", "qty": "light-points" },
       { "family": "fans", "section": "electrical", "qty": "fan-points" },
       { "family": "wardrobe", "section": "wardrobes", "qty": "wardrobe" },
       { "family": "loft", "section": "wardrobes", "qty": "loft" },
@@ -664,8 +509,9 @@
       { "family": "sink", "section": "kitchen", "qty": "one" },
       { "family": "sink-mixer", "section": "kitchen", "qty": "one" },
       { "family": "hardware-upgrade", "section": "kitchen", "qty": "one" },
+      { "family": "piped-gas", "section": "gas", "qty": "one" },
       { "family": "wiring", "section": "electrical", "qty": "points", "kinds": ["renovate", "build", "extend"] },
-      { "family": "lights", "section": "electrical", "qty": "light-points", "maxLevel": 3 },
+      { "family": "lights", "section": "decor", "qty": "light-points", "maxLevel": 3 },
       { "family": "exhaust", "section": "electrical", "qty": "exhaust-points" },
       { "family": "supply-point", "section": "plumbing", "qty": "supply-points" },
       { "family": "drain-point", "section": "plumbing", "qty": "drain-points" },
@@ -675,7 +521,8 @@
       { "family": "hob", "section": "appliances", "qty": "one" },
       { "family": "oven", "section": "appliances", "qty": "one" },
       { "family": "dishwasher", "section": "appliances", "qty": "one" },
-      { "family": "purifier", "section": "appliances", "qty": "one" }
+      { "family": "purifier", "section": "appliances", "qty": "one" },
+      { "family": "fridge", "section": "electronics", "qty": "one" }
     ],
     "bath": [
       { "family": "demolish-bath", "section": "civil", "qty": "one", "kinds": ["renovate"], "needs": "bathrooms" },
@@ -692,7 +539,7 @@
       { "family": "geyser", "section": "bathrooms", "qty": "one" },
       { "family": "paint", "section": "walls", "qty": "paint" },
       { "family": "wiring", "section": "electrical", "qty": "points", "kinds": ["renovate", "build", "extend"] },
-      { "family": "lights", "section": "electrical", "qty": "light-points", "maxLevel": 3 },
+      { "family": "lights", "section": "decor", "qty": "light-points", "maxLevel": 3 },
       { "family": "exhaust", "section": "electrical", "qty": "exhaust-points" },
       { "family": "supply-point", "section": "plumbing", "qty": "supply-points" },
       { "family": "drain-point", "section": "plumbing", "qty": "drain-points" },
@@ -705,7 +552,7 @@
       { "family": "false-ceiling", "section": "ceiling", "qty": "false-ceiling" },
       { "family": "cove", "section": "ceiling", "qty": "cove" },
       { "family": "wiring", "section": "electrical", "qty": "points", "kinds": ["renovate", "build", "extend"] },
-      { "family": "lights", "section": "electrical", "qty": "light-points" },
+      { "family": "lights", "section": "decor", "qty": "light-points" },
       { "family": "carpentry", "section": "wardrobes", "qty": "unit:shoes", "name": "Shoe rack" },
       { "family": "main-door", "section": "doors", "qty": "main-door" },
       { "family": "smart-lock", "section": "doors", "qty": "main-door" },
@@ -716,7 +563,7 @@
       { "family": "waterproofing", "section": "waterproofing", "qty": "wp-balcony" },
       { "family": "floor-wet", "section": "flooring", "qty": "floor-skirting", "name": "Floor tiles, anti-skid" },
       { "family": "wiring", "section": "electrical", "qty": "points", "kinds": ["renovate", "build", "extend"] },
-      { "family": "lights", "section": "electrical", "qty": "light-points", "maxLevel": 3 },
+      { "family": "lights", "section": "decor", "qty": "light-points", "maxLevel": 3 },
       { "family": "drain-point", "section": "plumbing", "qty": "drain-points" }
     ],
     "pooja": [
@@ -725,7 +572,7 @@
       { "family": "cladding", "section": "walls", "qty": "cladding" },
       { "family": "paint", "section": "walls", "qty": "paint" },
       { "family": "wiring", "section": "electrical", "qty": "points", "kinds": ["renovate", "build", "extend"] },
-      { "family": "lights", "section": "electrical", "qty": "light-points" },
+      { "family": "lights", "section": "decor", "qty": "light-points" },
       { "family": "pooja-door", "section": "doors", "qty": "door" }
     ],
     "study": [
@@ -733,7 +580,7 @@
       { "family": "floor", "section": "flooring", "qty": "floor-skirting" },
       { "family": "paint", "section": "walls", "qty": "paint" },
       { "family": "wiring", "section": "electrical", "qty": "points", "kinds": ["renovate", "build", "extend"] },
-      { "family": "lights", "section": "electrical", "qty": "light-points" },
+      { "family": "lights", "section": "decor", "qty": "light-points" },
       { "family": "fans", "section": "electrical", "qty": "fan-points" },
       { "family": "carpentry", "section": "wardrobes", "qty": "unit:desk", "name": "Study desk unit" },
       { "family": "room-door", "section": "doors", "qty": "door" },
@@ -748,7 +595,7 @@
       { "family": "floor-wet", "section": "flooring", "qty": "floor-skirting", "name": "Floor tiles, anti-skid" },
       { "family": "paint", "section": "walls", "qty": "paint" },
       { "family": "wiring", "section": "electrical", "qty": "points", "kinds": ["renovate", "build", "extend"] },
-      { "family": "lights", "section": "electrical", "qty": "light-points", "maxLevel": 3 },
+      { "family": "lights", "section": "decor", "qty": "light-points", "maxLevel": 3 },
       { "family": "supply-point", "section": "plumbing", "qty": "supply-points" },
       { "family": "drain-point", "section": "plumbing", "qty": "drain-points" },
       { "family": "utility-tap", "section": "plumbing", "qty": "one" }
@@ -758,7 +605,7 @@
       { "family": "floor", "section": "flooring", "qty": "floor-skirting" },
       { "family": "paint", "section": "walls", "qty": "paint" },
       { "family": "wiring", "section": "electrical", "qty": "points", "kinds": ["renovate", "build", "extend"] },
-      { "family": "lights", "section": "electrical", "qty": "light-points", "maxLevel": 3 },
+      { "family": "lights", "section": "decor", "qty": "light-points", "maxLevel": 3 },
       { "family": "shelves", "section": "wardrobes", "qty": "one" },
       { "family": "room-door", "section": "doors", "qty": "door" }
     ]

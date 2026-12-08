@@ -21,7 +21,7 @@ import { Desk, Shape } from '../worked/Desk';
 import { SHARED } from '../words';
 import { ExampleBand, ExampleHint, ExampleLink, ExampleScope, caseIn, entryOf, libraryOf, useExample } from '../LoadExample';
 import { ESTIMATE_EXAMPLES } from './examples';
-import { Compare, ExtentColumns, Flags, HomeBoxes, LevelColumns, Notes, PlanDownload, Question, Rooms, Sections, Stages, askedIn, assumedRows, toTyped, type AskId } from './PlanEstimate';
+import { Compare, ExtentColumns, ExtentParts, Flags, HomeBoxes, LevelColumns, Notes, PlanDownload, Question, Rooms, Sections, Stages, askedIn, assumedRows, toTyped, type AskId } from './PlanEstimate';
 import { EMPTY_PLAN, builds, plainOf, withExtent, withLevel, type PlanState } from './plan-state';
 import { previewOf, useWork } from './plan-work';
 import { sharePlan } from './shared';
@@ -140,10 +140,17 @@ export function EstimateWorked() {
   };
 
   // Professional's box for how much work (UX-26.2): the kind's usual tier until another is taken.
-  const tiers = v?.extent ?? [], usual = tiers[2], tier = tiers.find((x) => x.current);
+  // The four tiers, each taking in the one before, then the parts people ask for alone (UX-27), on one scale.
+  const tiers = v?.extent ?? [], four = tiers.filter((x) => !x.just), alone = tiers.filter((x) => x.just), usual = four[2], tier = tiers.find((x) => x.current);
+  const topOf = Math.max(1, ...tiers.map((x) => x.n)), partTaken = alone.find((x) => x.current);
+  // What the reading names: the part taken alone, or the kind of work at its level.
+  const said = (level: string) => (partTaken ? E.partAt(partTaken.name, level) : what(s, level));
   const extentBox = v && usual && <div class="mt-8"><ProSlot id="pl-extent" mine={tier?.id !== usual.id} reason={E.extentWhy} onBack={() => change(withExtent(s, usual.id))}>
-    <Choice name="fld-extent" legend={E.extentAsk} options={tiers.map((x) => ({ value: x.id, label: x.name, hint: x.means }))} value={tier?.id}
+    <Choice name="fld-extent" legend={E.extentAsk} options={four.map((x) => ({ value: x.id, label: x.name, hint: x.means }))} value={tier?.just ? undefined : tier?.id}
       onChange={(id) => change(withExtent(s, id))} />
+    {/* In a box of its own, so it keeps its gap from the four (the slot sets its first child flush). */}
+    {alone.length > 0 && <div><Choice name="fld-extent-just" legend={E.extentJust} columns options={alone.map((x) => ({ value: x.id, label: x.name, hint: x.means }))}
+      value={tier?.just ? tier.id : undefined} onChange={(id) => change(withExtent(s, id))} /></div>}
   </ProSlot></div>;
 
   const boxes = (h: HeadId) => asksOf(s, h).map((id) => <div key={id}>
@@ -181,9 +188,11 @@ export function EstimateWorked() {
   // The verdict (UX-26.1): the cost and its rate; how much work and how good, each a column to take; what can change the
   // decision; the papers and Fit my budget. Before the six answers, what is still needed, each a chip to its box.
   const side = v ? <div data-testid="est-verdict">
-    <Reading q={E.asked} state="carries" pencil={false} text={<>{E.reading(what(s, v.level), '')[0]}<b data-fig data-testid="reading-total" style={chars(v.headline)}>{v.headline}</b></>}
+    <Reading q={E.asked} state="carries" pencil={false} text={<>{E.reading(said(v.level), '')[0]}<b data-fig data-testid="reading-total" style={chars(v.headline)}>{v.headline}</b></>}
       banker={E.perSqft(v.perSqft, v.perName.toLowerCase())} />
-    {v.extent.length > 0 && <div data-testid="est-extent" class="mt-6"><h3 class="flex justify-between gap-3 text-sm font-semibold text-ink">{E.extent}<Unit v={v.unit} /></h3><ExtentColumns tiers={v.extent} pick={(id) => change(withExtent(s, id))} /></div>}
+    {v.extent.length > 0 && <div data-testid="est-extent" class="mt-6"><h3 class="flex justify-between gap-3 text-sm font-semibold text-ink">{E.extent}<Unit v={v.unit} /></h3>
+      <ExtentColumns tiers={four} top={topOf} pick={(id) => change(withExtent(s, id))} />
+      {alone.length > 0 && <ExtentParts tiers={alone} top={topOf} title={E.extentJust} pick={(id) => change(withExtent(s, id))} />}</div>}
     <div data-testid="est-levels" class="mt-5"><h3 class="flex justify-between gap-3 text-sm font-semibold text-ink">{E.levels}{v.extent.length ? null : <Unit v={v.unit} />}</h3><LevelColumns strip={v.strip} pick={(l) => change(withLevel(s, l))} /></div>
     <Flags v={v} />
     <div class="mt-6 flex flex-wrap items-center gap-2">
@@ -215,7 +224,7 @@ export function EstimateWorked() {
 
   // POL5: beside the questions from 1024 px, the cost taking shape, or what it waits on; never on the cost page itself.
   const shape = head !== LAST && <Shape q={E.asked} state={v ? 'carries' : 'wait'}
-    a={v ? `${E.reading(what(s, v.level), '')[0]}${v.headline}` : p.blocked}
+    a={v ? `${E.reading(said(v.level), '')[0]}${v.headline}` : p.blocked}
     waits={v || p.blocked ? undefined : { head: E.still, lacks: missing.map((id) => ({ text: E.named[id], to: id })), go: (id) => goAsk(id as AskId) }}
     see={v ? { label: E.form.see, go: () => goHead(LAST) } : undefined} />;
 

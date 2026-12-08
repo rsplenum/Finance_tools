@@ -132,12 +132,15 @@ const shownFor = (id: string, kind: WorkKind, floors?: number | null) => {
   const s = R.sections.find((x) => x.id === id);
   return !!s && (!s.kinds || s.kinds.includes(kind)) && (!s.floors || (floors ?? 0) >= s.floors);
 };
-/** A tier of how much work (ledger UX-26.2): its id, name, what it takes in, and the sections it switches on. */
-export interface ExtentRule { id: string; name: string; means: string; on: string[] }
-/** The tiers of how much work for a kind; none for one part of a renovation, which is its own extent. */
+/** A tier of how much work (ledger UX-26.2): its id, name, what it takes in, and the sections it switches on; `just` marks
+ * a part of the work people ask for alone (UX-27), never one of the four that each take in the one before. */
+export interface ExtentRule { id: string; name: string; means: string; on: string[]; just?: boolean }
+/** The tiers of how much work for a kind, its four first, then the parts alone; none for one part of a renovation, which is
+ * its own extent. */
 export function extentsOf(kind?: WorkKind, part?: Part | null): ExtentRule[] {
   if (!kind || part) return [];
-  return R.extents[kind === 'extend' ? 'build' : kind];
+  const just = R.extents.just.filter((t) => t.kinds.includes(kind)).map((t) => ({ id: t.id, name: t.name, means: t.meansBy?.[kind] ?? t.means, on: t.on, just: true }));
+  return [...R.extents[kind === 'extend' ? 'build' : kind], ...just];
 }
 /** A tier as the sections record the estimate reads: every section shown for the kind, on or off. */
 export function extentSections(kind: WorkKind, tier: ExtentRule, floors?: number | null): Record<string, boolean> {

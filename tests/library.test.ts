@@ -278,6 +278,6 @@ describe('T1: what it is, why it costs what it does, what to check; where to spe
     const said = (way: string) => SPEND_SAVE.filter((r) => r.way === way).map((r) => `${r.section}${r.on ? `: ${r.on}` : ''}`);
     // The owner, 04-10-2026: hard to change later, the structure, waterproofing, wiring and plumbing; easy to upgrade later, paint, lights and furniture.
     expect(said('spend')).toEqual(expect.arrayContaining(['structure', 'waterproofing', 'electrical: the wiring', 'plumbing']));
-    expect(said('save')).toEqual(expect.arrayContaining(['walls', 'electrical: the light fittings', 'furniture']));
+    expect(said('save')).toEqual(expect.arrayContaining(['walls', 'decor: the light fittings', 'furniture']));
   });
 });

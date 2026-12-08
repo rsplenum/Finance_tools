@@ -158,8 +158,8 @@ export function LevelColumns({ strip, pick }: { strip: PlanView['strip']; pick: 
  * the five levels' columns, the tier taken in ink; each column is the button that takes the tier. None for one part of a
  * renovation, which is its own extent.
  */
-export function ExtentColumns({ tiers, pick }: { tiers: PlanView['extent']; pick: (id: string) => void }) {
-  const top = Math.max(1, ...tiers.map((x) => x.n));
+export function ExtentColumns({ tiers, pick, top: scale }: { tiers: PlanView['extent']; pick: (id: string) => void; top?: number }) {
+  const top = Math.max(1, scale ?? 0, ...tiers.map((x) => x.n));
   return <div role="group" aria-label="The total for each extent of work; choose one to take it" class="-mx-1 mt-2 grid gap-0.5 sm:mx-0 sm:gap-1" style={{ gridTemplateColumns: `repeat(${tiers.length}, minmax(0, 1fr))` }}>
     {tiers.map((x) => <button key={x.id} type="button" data-testid={`pl-extent-${x.id}`} aria-pressed={x.current} title={x.means} onClick={() => pick(x.id)}
       class={`min-h-11 min-w-0 rounded-control px-0 pb-1 text-center ${x.current ? 'border-2 border-ink pt-1' : 'border border-edge pt-1.25'}`}>
@@ -169,6 +169,28 @@ export function ExtentColumns({ tiers, pick }: { tiers: PlanView['extent']; pick
       <span class={`block text-xs leading-tight tabular-nums sm:text-sm ${MUTED}`}>{x.total}<span class="sr-only"> (₹{x.full}): {x.means}</span></span>
     </button>)}
   </div>;
+}
+
+/**
+ * The parts of the work people ask for alone (ledger UX-27): a row each, its name and what it takes in, a bar of its total
+ * on the four tiers' scale and the total, the part taken in ink; each row is the button that takes it. Closed under its
+ * line until asked, open while a part is the one taken.
+ */
+export function ExtentParts({ tiers, pick, top, title }: { tiers: PlanView['extent']; pick: (id: string) => void; top: number; title: string }) {
+  const taken = tiers.some((x) => x.current);
+  return <details data-testid="est-extent-just" class="group mt-3" open={taken || undefined}>
+    <summary class="flex min-h-11 cursor-pointer list-none items-center gap-2 text-sm font-semibold text-ink [&::-webkit-details-marker]:hidden">{CHEVRON}{title}
+      <span class={`font-normal tabular-nums ${MUTED}`}>{tiers.length}</span></summary>
+    <div role="group" aria-label="The total for a part of the work alone; choose one to take it" class="mt-1 grid gap-1">
+      {tiers.map((x) => <button key={x.id} type="button" data-testid={`pl-extent-${x.id}`} aria-pressed={x.current} onClick={() => pick(x.id)}
+        class={`grid min-h-11 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 rounded-control px-2.5 py-2 text-left ${x.current ? 'border-2 border-ink' : 'border border-edge'}`}>
+        <span class={`min-w-0 text-sm leading-tight ${INK} ${x.current ? 'font-semibold' : ''}`}>{x.name}<span class={`mt-0.5 block text-xs font-normal ${MUTED}`}>{x.means}</span></span>
+        <span class={`text-sm tabular-nums ${x.current ? `font-semibold ${INK}` : MUTED}`}>{x.total}<span class="sr-only"> (₹{x.full})</span></span>
+        <span aria-hidden="true" class="col-span-2 block h-1.5 rounded-full bg-ink/8">
+          <span class={`block h-full rounded-full ${x.current ? 'bg-ink' : 'bg-ink/30'}`} style={{ width: `${Math.max(1, (x.n / Math.max(1, top)) * 100).toFixed(1)}%` }} /></span>
+      </button>)}
+    </div>
+  </details>;
 }
 
 /** A chevron for a line that opens, turned down when open; drawn, so it adds no word to the page. */
