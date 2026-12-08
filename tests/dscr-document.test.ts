@@ -10,7 +10,7 @@ import DSCR from '../engine/data/dscr.json';
 import DEFAULTS from '../engine/data/defaults.json';
 import { PRESETS } from '../engine/dscr';
 import { levelFor } from '../engine/ratios';
-import { docText, type Doc, type Row } from '../site/src/doc/doc';
+import { HOLIDAY_BAND, docText, type Doc, type Row } from '../site/src/doc/doc';
 import { docxOf } from '../site/src/doc/docx';
 import { pdfOf } from '../site/src/doc/pdf';
 import { printable } from '../site/src/doc/face';
@@ -80,6 +80,13 @@ const sourcesOf = (s: State, p: Preview, more: string[] = []) => [JSON.stringify
 const TARGET_ASSUMED = "The lender's target: Average 1.50, lowest year 1.25. The commonly quoted examples; each lender sets its own.";
 const figuresIn = (t: string) => t.match(/\d+(?:,\d+)*(?:\.\d+)?/g) ?? [];
 
+// The months under the holiday band (REP1: the holiday named once over its months), up to the next band or year.
+const underHoliday = (lines: string[]) => lines.flatMap((l, i) => {
+  if (l !== HOLIDAY_BAND) return [];
+  const end = lines.findIndex((x, j) => j > i && !x.includes(' | '));
+  return lines.slice(i + 1, end < 0 ? undefined : end);
+});
+
 describe('what the document asks that the page does not', () => {
   it('the borrower\'s name and the lender, each once; who prepared it only if wanted', () => {
     expect(docNeeds({ borrower: '', lender: ' ', preparedBy: '' })).toEqual(["The borrower's name", 'The lender']);
@@ -122,16 +129,17 @@ describe('what the document asks that the page does not', () => {
 describe('fictional case A′, complete: the statement for the lender', () => {
   const { p, doc, text, lines } = build(A2);
   it('opens at a glance: who asks and for what, the status, the benchmarks tested with the answer against each, each year against its benchmark, the debt it can service, the questions', () => {
-    expect(lines.slice(3, 26)).toEqual([
+    expect(lines.slice(3, 27)).toEqual([
       'Asha Traders', 'Debt service coverage ratio (DSCR), 2026-27 to 2029-30', 'Lender: Example Bank, Pune branch', 'Prepared on: 30-09-2026',
       'Loan asked: ₹12,00,000 at 12% a year, 12 instalments, equal principal every quarter', 'Status: Every input given. A lender will still ask for the papers behind these figures.',
       // Rahul's point 2 (PAPER1f): the two benchmarks the user set, each with the answer. By hand: lowest 0.84 < 1.25,
       // average 1.16 < 1.50, so both fall short.
       'The benchmarks tested',
-      'Any one year (lowest year, 2027-28): 0.84 Benchmark 1.25 Falls short',
+      'Under each figure, its benchmark',
+      'Any one year (lowest year, 2027-28): 0.84 ≥ 1.25 Falls short',
       // DSCR8 B1, Q4 open: the first part year's average shown beside, never tested. By hand: (17,41,576 − 4,00,392) ÷
       // (15,06,000 − 3,41,000) = 13,41,184 ÷ 11,65,000 = 1.151; without both, 8,68,112 ÷ 9,56,000 = 0.908.
-      'On average (total cash available ÷ total debt service; 0.98 without 2029-30, the last part year): 1.16 Benchmark 1.50 Falls short',
+      'On average (total cash available ÷ total debt service; 0.98 without 2029-30, the last part year): 1.16 ≥ 1.50 Falls short',
       // Rahul's fifth review, point 5: each year's cash and what is due in one picture, its DSCR at the row's end, every
       // counted year below the benchmark marked. By hand: 4.00 ÷ 3.41 = 1.17, 4.23 ÷ 5.02 = 0.84, 4.45 ÷ 4.54 = 0.98, 4.73 ÷ 2.09 = 2.26.
       'Year by year: cash for the loan, what is due, and the DSCR', '₹ lakh, cash / due', 'Cash available | Due',
@@ -259,9 +267,9 @@ describe('the PDF, read back by pdf.js', () => {
       'Loan asked ₹12,00,000 at 12% a year, 12 instalments, equal principal every quarter', 'Status Every input given. A lender will still ask for the papers behind these figures.',
     ]);
     // The benchmarks tested, two tiles side by side, each with its answer.
-    const tests = first.indexOf('The benchmarks tested');
-    expect(first.slice(tests, tests + 6)).toEqual(['The benchmarks tested', 'Any one year On average', 'lowest year, 2027-28 total cash available ÷ total debt service; 0.98 without 2029-30, the',
-      'last part year', '0.84 1.16', 'Falls short Benchmark 1.25 Falls short Benchmark 1.50']);
+    const tests = first.indexOf('The benchmarks tested Under each figure, its benchmark');
+    expect(first.slice(tests, tests + 6)).toEqual(['The benchmarks tested Under each figure, its benchmark', 'Any one year On average', 'lowest year, 2027-28 total cash available ÷ total debt service; 0.98 without 2029-30, the',
+      'last part year', '0.84 1.16', 'Falls short ≥ 1.25 Falls short ≥ 1.50']);
     // Each year's cash / due and its DSCR, the marigold mark named once in the key, the years below the benchmark named.
     const pic = first.indexOf('Year by year: cash for the loan, what is due, and the DSCR ₹ lakh, cash / due');
     // A long note wraps under its year, never cut (F-1 point 1).
@@ -410,7 +418,7 @@ describe('the Word copy, read back by mammoth', () => {
       'Asha Traders', 'Debt service coverage ratio (DSCR), 2026-27 to 2029-30', 'Lender | Example Bank, Pune branch | Prepared on | 30-09-2026',
       'Loan asked | ₹12,00,000 at 12% a year, 12 instalments, equal principal every quarter', 'Status | Every input given. A lender will still ask for the papers behind these figures.',
       'The benchmarks tested', 'Tested | DSCR | Benchmark | Answer',
-      'Any one year, lowest year, 2027-28 | 0.84 | 1.25 | Falls short', 'On average, total cash available ÷ total debt service; 0.98 without 2029-30, the last part year | 1.16 | 1.50 | Falls short',
+      'Any one year, lowest year, 2027-28 | 0.84 | ≥ 1.25 | Falls short', 'On average, total cash available ÷ total debt service; 0.98 without 2029-30, the last part year | 1.16 | ≥ 1.50 | Falls short',
       'In amber: 2026-27, 2027-28 and 2028-29, below the benchmark.',
       'Short in 2027-28 ₹2,04,876 below the cash 1.25 needs | PBDIT must rise by ₹2,97,785 54.1% more, in 2027-28',
       'How much debt it can service', 'Largest loan, ₹', 'Limit | Largest loan', 'The years ahead | ₹7,61,539', 'You apply for ₹12,00,000',
@@ -419,7 +427,9 @@ describe('the Word copy, read back by mammoth', () => {
     ]);
     expect(lines).toContain('Amount | ₹12,00,000 | Interest rate | 12% a year');
     expect(lines).toContain('Rupees | 2026-27 | 2027-28 | 2028-29 | 2029-30 | Total');
-    for (const l of p.statement!.lines) expect(lines).toContain(l.kind === 'head' ? l.label : [l.label, ...l.values, l.total?.text].join(' | '));
+    // Past three Less:/Add: lines, each drawn as its sign (REP1, say it once; `signed` in doc.ts).
+    const sign = (t: string) => t.replace(/^Less: /, '− ').replace(/^Add: /, '+ ');
+    for (const l of p.statement!.lines) expect(lines).toContain(l.kind === 'head' ? l.label : [sign(l.label), ...l.values, l.total?.text].join(' | '));
     expect(lines).toContain('Average DSCR 1.16 total cash available ÷ total debt service | Lowest year 0.84 in 2027-28');
     expect(lines).toContain('3. Where the figures come from');
     expect(lines).toContain('Dec 2026 | 1 | 12,00,000 | 12,000 | 1,00,000 | 1,12,000 | 11,00,000');
@@ -708,8 +718,8 @@ describe('fictional case H then A, benchmarks typed: page 1 states the tests, th
   const said = ['The benchmarks tested', 'How much debt it can service', 'You apply for ₹12,00,000', 'Cash available is before the stock and debtors growth ties up and worn machines replaced: no cash check of those is made. Each test is against the benchmarks set on the page. The lender decides on the loan.'];
   it('in the text, before the contents', () => {
     const contents = lines.indexOf('The questions this statement answers');
-    for (const l of [...said, 'Any one year (lowest year, 2027-28): 1.16 Benchmark 1.25 Falls short',
-      'On average (total cash available ÷ total debt service; 1.23 without 2029-30, the last part year): 1.45 Benchmark 1.50 Falls short',
+    for (const l of [...said, 'Any one year (lowest year, 2027-28): 1.16 ≥ 1.25 Falls short',
+      'On average (total cash available ÷ total debt service; 1.23 without 2029-30, the last part year): 1.45 ≥ 1.50 Falls short',
       // DSCR8 B1, by hand from case A's cash above (21,86,500 in all): the first part year counts (Q4, D-POL-30), its averages (without 2026-27
       // 17,76,250 ÷ 11,65,000 = 1.525; without both, 11,86,500 ÷ 9,56,000 = 1.241) off the paper. Short in 2027-28: 1.25 × 5,02,000 − 5,83,000 = 44,500, PBDIT 44,500 ÷ 0.75 = 59,333,
       // 7.9% of 7,50,000. Tax: 2026-27's profit before tax 1,59,000 needs 16,000 less tax, (39,750 − 16,000) ÷ 1,59,000 = 14.9%,
@@ -731,8 +741,8 @@ describe('fictional case H then A, benchmarks typed: page 1 states the tests, th
   it('on page 1 of the PDF, in the Word copy, and in the Excel copy as exact figures with no formula', async () => {
     const first = (await pdfPages(pdfOf(doc, MADE)))[0], word = (await docxLines(docxOf(doc, MADE))).lines;
     // The closing line wraps in the PDF (DSCR8 C3 put the cash line in it): its end is read there.
-    for (const t of [...said.slice(0, 3), 'The lender decides on the loan.', '1.16 1.45', 'Falls short Benchmark 1.25 Falls short Benchmark 1.50', '₹9,76,352']) expect(first).toContain(t);
-    for (const t of [...said, 'Any one year, lowest year, 2027-28 | 1.16 | 1.25 | Falls short', 'The years ahead | ₹9,76,352']) expect(word).toContain(t);
+    for (const t of [...said.slice(0, 3), 'The lender decides on the loan.', '1.16 1.45', 'Falls short ≥ 1.25 Falls short ≥ 1.50', '₹9,76,352']) expect(first).toContain(t);
+    for (const t of [...said, 'Any one year, lowest year, 2027-28 | 1.16 | ≥ 1.25 | Falls short', 'The years ahead | ₹9,76,352']) expect(word).toContain(t);
     const bytes = xlsxOf(doc, MADE), glance = sheetOf(await workbook(bytes), 'At a glance');
     expect(await formulaParts(bytes)).toEqual([]);
     expect(rowOf(glance, 'Tested')).toEqual(['Tested', 'DSCR', 'Benchmark', 'Answer']);
@@ -764,7 +774,7 @@ describe('Tripadi Enterprises, a holiday with its interest added: page 1 reads t
   const said = ['To repay: ₹4,61,91,465: the ₹4,22,30,000 drawn and ₹39,61,465 of interest added in the holiday',
     'Headroom in 2028-29: ₹7,14,196 above the cash 1.25 needs', 'PBDIT may fall by: ₹9,54,399 7.9%, in 2028-29',
     'The rate may rise: 2.37 points before a year falls to 1.25', 'Tax rate may rise to: 35.0% 2029-30 reaches 1.25 first', 'Depreciation may fall to: nil 2028-29 still 1.31',
-    'On average (total cash available ÷ total debt service; 1.75 without 2036-37, the last part year): 1.88 Benchmark 1.50 Meets'];
+    'On average (total cash available ÷ total debt service; 1.75 without 2036-37, the last part year): 1.88 ≥ 1.50'];
   it('in the text, before the contents, each figure the hand script\'s', () => {
     const contents = lines.indexOf('The questions this statement answers');
     for (const l of said) {
@@ -857,10 +867,10 @@ describe('Tripadi Enterprises, a holiday with its interest added: page 1 reads t
       "Dec 2026 to Nov 2027: each month's interest is added to the loan, none paid. The instalments repay it first, earliest first, and tax deducts it only then.",
       'Year | Added to the loan | Repaid in the year | Still owed at year end',
       '2026-27 | 12,81,224 | 0 | 12,81,224', '2027-28 | 26,80,241 | 11,29,147 | 28,32,318', '2028-29 | 0 | 28,32,318 | 0']);
-    const holiday = lines.filter((l) => / \| Holiday \| /.test(l));
+    const holiday = underHoliday(lines);
     expect(holiday).toHaveLength(12);
-    expect(holiday[0].startsWith('Dec 2026 | Holiday | 4,22,30,000')).toBe(true);
-    expect(holiday[11].startsWith('Nov 2027 | Holiday | ')).toBe(true);
+    expect(holiday[0].startsWith('Dec 2026 |  | 4,22,30,000')).toBe(true);
+    expect(holiday[11].startsWith('Nov 2027 |  | ')).toBe(true);
     expect(holiday[11].endsWith('| 4,61,91,465')).toBe(true);
   });
   it('holds no figure on paper the page did not already show or the user did not type', () => {
@@ -891,7 +901,7 @@ describe('Tripadi repaid by the quarter: the holiday is the 12 months asked, not
   const quarterly = (holidayInterest: 'added' | 'paid') => build({ ...TRIPADI, loan: { ...TRIPADI.loan, repayment: 'quarterly', instalments: '36', holidayInterest } });
   it('interest added: Dec 2026 to Nov 2027 marked; Dec 2027 and Jan 2028 pay their interest, unmarked, on the paper and the page', () => {
     const { p, lines } = quarterly('added'), months = p.schedule!.years.flatMap((y) => y.months);
-    const holiday = lines.filter((l) => / \| Holiday \| /.test(l));
+    const holiday = underHoliday(lines);
     expect(holiday).toHaveLength(12);
     expect([holiday[0].split(' | ')[0], holiday[11].split(' | ')[0]]).toEqual(['Dec 2026', 'Nov 2027']);
     for (const m of ['Dec 2027', 'Jan 2028']) expect(lines).toContain(`${m} |  | 4,61,91,465 | 3,46,436 | 0 | 3,46,436 | 4,61,91,465`);
@@ -901,9 +911,9 @@ describe('Tripadi repaid by the quarter: the holiday is the 12 months asked, not
     expect(lines).toContain("Dec 2026 to Nov 2027: each month's interest is added to the loan, none paid. The instalments repay it first, earliest first, and tax deducts it only then.");
   });
   it('interest paid as it falls: the same 12 months marked, the two after them paying their interest', () => {
-    const { lines } = quarterly('paid'), holiday = lines.filter((l) => / \| Holiday \| /.test(l));
+    const { lines } = quarterly('paid'), holiday = underHoliday(lines);
     expect(holiday).toHaveLength(12);
-    expect(holiday[11].startsWith('Nov 2027 | Holiday | ')).toBe(true);
+    expect(holiday[11].startsWith('Nov 2027 |  | ')).toBe(true);
     for (const m of ['Dec 2027', 'Jan 2028']) expect(lines).toContain(`${m} |  | 4,22,30,000 | 3,16,725 | 0 | 3,16,725 | 4,22,30,000`);
     expect(lines).not.toContain('Interest added in the holiday');
   });
@@ -922,9 +932,9 @@ describe('Tripadi with the holiday\'s interest paid in one sum at its end: never
     expect(lines.find((l) => l.startsWith('Add: holiday interest owed, not yet paid | 12,66,900 | 25,33,800 |'))).toBeDefined();
     expect(lines.some((l) => l.startsWith('Cash available (A) = ') && l.includes('holiday interest owed, not yet paid'))).toBe(true);
     expect(p.schedule?.lump).toBe(true);
-    const nov = lines.find((l) => l.startsWith('Nov 2027 | Holiday | '))!;
+    const nov = lines.find((l) => l.startsWith('Nov 2027 |  | '))!;
     expect(nov.endsWith('| 3,16,725 | 38,00,700 | 38,00,700 | 4,22,30,000')).toBe(true);
-    expect(lines.filter((l) => / \| Holiday \| /.test(l))).toHaveLength(12);
+    expect(underHoliday(lines)).toHaveLength(12);
   });
   it('page 1 and the page give no sum to repay with interest added; chapter 1 says the one sum', () => {
     expect(p.reach && typeof p.reach !== 'string' ? p.reach.loan : undefined).toBeUndefined();

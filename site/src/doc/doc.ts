@@ -58,6 +58,28 @@ export interface Chart {
  * `targetN` the engine's figures for the Excel copy. The
  * PDF draws each as a tile with a mark; the Word and Excel copies as a row of a table.
  */
+/**
+ * Say it once (REP1): a statement's "Less:" and "Add:" drawn as a sign before the line's name, the way the page's year card
+ * reads them (YearByYear), so no table says "Less" on row after row. The data keeps the words; the PDF, the Word copy and the
+ * page's paper draw the sign, past three such lines (three or fewer keep their words). The Excel copy keeps them, for the accountant's formulas and search.
+ */
+export const signed = (t: Table): Table => (t.rows.filter((r) => /^(Less|Add): /.test(r.cells[0]?.text ?? '')).length > 3
+  ? { ...t, rows: t.rows.map((r) => (/^(Less|Add): /.test(r.cells[0]?.text ?? '') ? { ...r, cells: [{ ...r.cells[0], text: r.cells[0].text.replace(/^Less: /, '− ').replace(/^Add: /, '+ ') }, ...r.cells.slice(1)] } : r)) }
+  : t);
+/** A month-by-month table's bands (REP1): the holiday named once over its months, and where the instalments start. */
+export const HOLIDAY_BAND = 'The holiday: no instalment', INSTALMENTS_BAND = 'Instalments';
+/** A benchmark as a sign before its figure (REP1, say it once): "1.25 or more" reads "≥ 1.25", "5.00 or less" "≤ 5.00". */
+export const bound = (t: string) => t.replace(/^(.+?) or more$/, '≥ $1').replace(/^(.+?) or less$/, '≤ $1');
+/**
+ * Say it once (REP1, docs/DESIGN.md): the tiles name their benchmark once, in this line above them, never on each tile;
+ * a tile says its answer only when it falls short, the exception, and the rest stand quiet.
+ */
+export function testsKey(b: { items: Test[]; targetName: string }, table = false): string | undefined {
+  const name = b.targetName.toLowerCase(), n = b.items.length;
+  if (!b.items.every((t) => t.ok)) return table ? undefined : `Under each figure, its ${name}`;
+  const all = n === 1 ? 'Meets' : n === 2 ? 'Both meet' : `All ${n} meet`;
+  return table ? `${all} the ${name}` : `${all} the ${name} under ${n === 1 ? 'it' : 'each'}`;
+}
 export interface Test { label: string; sub?: string; value: string; n?: number; target: string; targetN?: number; ok: boolean; word: string }
 /**
  * Amounts on one straight scale from nought (PAPER1f, "how much debt it can service"): one bar each, `sets` the one that
@@ -185,7 +207,9 @@ export interface Doc {
 }
 
 /** What a chart says beside a row's name: the tight year's name, then its own note ("2 of 4 instalments"). */
-export const noteOf = (c: Chart, r: Chart['rows'][number]) => [r.tight ? c.tightName : '', r.note ?? ''].filter(Boolean).join(', ');
+export const noteOf = (c: Chart, r: Chart['rows'][number]) => [r.tight && !tightInKey(c) ? c.tightName : '', r.note ?? ''].filter(Boolean).join(', ');
+/** Say it once (REP1): past three amber rows, the amber's name stands once in the key, never beside each row. */
+export const tightInKey = (c: Pick<Chart, 'rows'>) => c.rows.filter((r) => r.tight).length > 3;
 
 /**
  * The Word and Excel copies show tests and limits as a table (the PDF draws them, layout.ts): every other block as it is.
@@ -193,10 +217,10 @@ export const noteOf = (c: Chart, r: Chart['rows'][number]) => [r.tight ? c.tight
  */
 export function plainOf(b: Block): Block[] {
   const ratio = (value: number | undefined, text: string): Cell => (value !== undefined && Number.isFinite(value) ? { text, figure: { value, kind: 'ratio', decimals: 2 } } : { text });
-  if (b.kind === 'tests') return [{ kind: 'heading', text: b.title }, { kind: 'table', table: {
+  if (b.kind === 'tests') { const key = testsKey(b, true); return [{ kind: 'heading', text: b.title }, ...(key ? [{ kind: 'text', text: key, small: true } as Block] : []), { kind: 'table', table: {
     columns: [{ label: 'Tested', wrap: 1 }, { label: b.figureName }, { label: b.targetName }, { label: 'Answer' }],
-    rows: b.items.map((t) => ({ cells: [{ text: t.sub ? `${t.label}, ${t.sub}` : t.label }, ratio(t.n, t.value), ratio(t.targetN, t.target), { text: t.word }] })),
-  } }, ...(b.said ? [{ kind: 'text', text: b.said } as Block] : [])];
+    rows: b.items.map((t) => ({ cells: [{ text: t.sub ? `${t.label}, ${t.sub}` : t.label }, ratio(t.n, t.value), ratio(t.targetN, t.target), { text: t.ok ? '' : t.word }] })),
+  } }, ...(b.said ? [{ kind: 'text', text: b.said } as Block] : [])]; }
   if (b.kind === 'drawing') return b.plain;
   if (b.kind === 'limits') {
     if (b.drawn) return [];
@@ -223,7 +247,7 @@ export function docText(d: Doc): string {
     else if (b.kind === 'facts') out.push(...b.lines.flat().map(([k, v]) => `${k}: ${v}`));
     else if (b.kind === 'figures') out.push(...b.items.map((f) => `${f.label}: ${f.value}${f.level ? ` ${f.level}` : ''}${f.note ? ` ${f.note}` : ''}`));
     else if (b.kind === 'chart') out.push(b.chart.title, b.chart.unit, b.chart.names.join(' | '), ...b.chart.rows.flatMap((r, i) => [...(r.group && r.group !== b.chart.rows[i - 1]?.group ? [r.group] : []), `${r.label}${noteOf(b.chart, r) ? ` (${noteOf(b.chart, r)})` : ''}: ${r.texts.join(' | ')}${r.ratio ? ` | DSCR ${r.ratio}` : ''}`]));
-    else if (b.kind === 'tests') out.push(b.title, ...b.items.map((t) => `${t.label}${t.sub ? ` (${t.sub})` : ''}: ${t.value} ${b.targetName} ${t.target} ${t.word}`), b.said ?? '');
+    else if (b.kind === 'tests') out.push(b.title, testsKey(b) ?? '', ...b.items.map((t) => `${t.label}${t.sub ? ` (${t.sub})` : ''}: ${t.value} ${t.target}${t.ok ? '' : ` ${t.word}`}`), b.said ?? '');
     else if (b.kind === 'limits') out.push(b.limits.title, b.limits.unit, ...b.limits.rows.map((r) => `${r.label}: ${r.text}${r.sets && b.limits.rows.length > 1 ? ` (${b.limits.setsName})` : ''}`), b.limits.marker?.text ?? '');
     else if (b.kind === 'box') out.push(b.title, ...b.items);
     else if (b.kind === 'drawing') out.push(...drawingText(b.drawing));

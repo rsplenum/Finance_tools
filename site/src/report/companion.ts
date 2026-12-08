@@ -53,7 +53,9 @@ export function readingOf(p: ReportPreview, cv: CarryView | undefined): Reading 
 }
 
 /** A section of the report as the outline lists it: its name, the step that fills it, and what it still needs. */
-export interface OutlineItem { part: string; title: string; step: StepKey; state: 'ready' | 'open' | 'optional'; here: boolean; text: string }
+export interface OutlineItem { part: string; title: string; step: StepKey; state: 'ready' | 'open' | 'optional'; here: boolean; text: string;
+  /** Its words are said once over the list, as more than three rows share them (REP1, docs/DESIGN.md "Say it once"). */
+  together?: boolean }
 const many = (n: number, one: string, more: string) => (n === 1 ? `1 ${one}` : `${n} ${more}`);
 
 /**
@@ -81,5 +83,10 @@ export function outlineOf(s: ReportState, p: ReportPreview, left: Record<StepKey
   ];
   // "You are here" once: at the first section the step in hand fills.
   const at = items.findIndex((x) => x.step === step);
-  return items.map((x, i) => ({ ...x, here: i === at, state: x.text === 'Ready' ? 'ready' : x.text.endsWith('if you like') ? 'optional' : 'open' }));
+  const n = (t: string) => items.filter((x) => x.text === t).length;
+  return items.map((x, i) => ({ ...x, here: i === at, state: x.text === 'Ready' ? 'ready' : x.text.endsWith('if you like') ? 'optional' : 'open',
+    ...(x.text && x.text !== 'Ready' && n(x.text) > 3 ? { together: true } : {}) }));
 }
+
+/** The words more than three sections share ("Check the figures"), said once over the outline; their rows carry the mark. */
+export const togetherOf = (items: OutlineItem[]) => items.find((x) => x.together)?.text;

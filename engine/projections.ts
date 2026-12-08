@@ -11,7 +11,7 @@
 import DATA from './data/projections.json';
 import LEVELS from './data/ratios.json';
 import CMA from './data/cma.json';
-import { analyse, aboveLineText, rsText, HEADS, TURNOVER, yearNeeds, type CmaYear, type Figures, type Flag, type FlowYear, type HeadId, type Turnover, type YearIn } from './cma';
+import { analyse, aboveLineText, inYears, marginFlags, rsText, HEADS, TURNOVER, yearNeeds, type CmaYear, type Figures, type Flag, type FlowYear, type HeadId, type Turnover, type YearIn } from './cma';
 import type { Case } from './ratio-set';
 import { anyLoss, borrowerOf, partnersAddBack, partnersNeeds, setOffLosses, taxOn, type Borrower, type LossInput, type Partners, type SetOffYear } from './tax';
 import { lossesCheck, partnersCheck } from './dscr-check';
@@ -319,8 +319,12 @@ interface FlagsIn { years: ProjYear[]; turnover: Turnover[]; gap: Record<AheadId
 function flagsOf(p: FlagsIn, x: ProjInput, need: number): Flag[] {
   const flags: Flag[] = [], past = p.years.filter((y) => y.kind === 'audited' || y.kind === 'unaudited');
   const was = past.map((y) => y.growthPct).filter(isNum), ahead = p.years.filter((y) => y.kind === 'estimate' || y.kind === 'projection');
-  if (was.length) for (const y of ahead) if (isNum(y.growthPct) && y.growthPct > was[0] + 1e-9)
-    flags.push({ id: `growth-${y.id}`, text: `${y.fy}: sales grow ${y.growthPct.toFixed(2)}%, faster than last year’s ${was[0].toFixed(2)}%` });
+  // Say it once (REP1): past three years, one flag for the run, never "sales grow" on four lines.
+  const fast = was.length ? ahead.filter((y) => isNum(y.growthPct) && y.growthPct > was[0] + 1e-9) : [], pct = (y: ProjYear) => `${(y.growthPct as number).toFixed(2)}%`;
+  if (fast.length <= 3) for (const y of fast) flags.push({ id: `growth-${y.id}`, text: `${y.fy}: sales grow ${pct(y)}, faster than last year’s ${was[0].toFixed(2)}%` });
+  else flags.push({ id: 'growth', text: fast.every((y) => pct(y) === pct(fast[0]))
+    ? `${fast[0].fy} to ${fast.at(-1)!.fy}: sales grow ${pct(fast[0])} a year, faster than last year’s ${was[0].toFixed(2)}%`
+    : `Sales grow faster than last year’s ${was[0].toFixed(2)}%: ${inYears(fast.map((y) => [pct(y), y.fy]))}` });
   // Two unaudited years must join up: last year's capital and reserves, and its term loans, from the year before.
   const P = x.past.before, L = x.past.last;
   if (x.audited === false && whole(P) && whole(L)) {
@@ -334,10 +338,10 @@ function flagsOf(p: FlagsIn, x: ProjInput, need: number): Flag[] {
     const est = ahead[0];
     flags.push({ id: 'tl-due', text: `${est.fy}: the instalment repays ${rs(p.repaid.est)} of the term loans, where last year’s books show ${rs(L.tlDue12)} due within 12 months` });
   }
-  for (const t of p.turnover) if (t.short > 0)
-    flags.push({ id: `margin-${t.fy}`, text: `${t.fy}: the net working capital, ${rs(t.nwc)}, is below the borrower’s 5% margin of ${rs(t.margin)}, short by ${rs(t.short)}; the limit is worked on the 5% margin` });
-  for (const y of ahead) if (p.gap[y.id as AheadId] > 0)
-    flags.push({ id: `gap-${y.id}`, text: `${y.fy}: the business needs ${rs(p.gap[y.id as AheadId])} more than the bank lends: funds to find, shown as cash below nil` });
+  flags.push(...marginFlags(p.turnover, rs));
+  const short = ahead.filter((y) => p.gap[y.id as AheadId] > 0);
+  if (short.length <= 3) for (const y of short) flags.push({ id: `gap-${y.id}`, text: `${y.fy}: the business needs ${rs(p.gap[y.id as AheadId])} more than the bank lends: funds to find, shown as cash below nil` });
+  else flags.push({ id: 'gap', text: `The business needs more than the bank lends, funds to find shown as cash below nil: ${inYears(short.map((y) => [rs(p.gap[y.id as AheadId]), y.fy]))}` });
   // TAX1: where a loss lowers a later year's tax, and any still to set off after the last year.
   for (const y of p.losses ?? []) if (y.setOff > 0)
     flags.push({ id: `loss-${y.fy}`, text: `${y.fy}: ${rs(y.setOff)} of loss carried forward is set off against the profit before it is taxed` });

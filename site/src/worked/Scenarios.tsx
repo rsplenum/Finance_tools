@@ -3,8 +3,8 @@
  * to four ways to take the loan, each a few levers over the answers as typed, worked again in full by the tool's engine.
  * On top the one ladder of "If things go worse" (`Cases`): the case as typed and each scenario, its lowest year against the
  * benchmark, the one falling short in the warning colour. Under it a card a scenario with only what the ladder does not
- * say: what it changed (as typed, struck, then the scenario's), the instalment and the interest over the loan, Change and
- * Remove. Four columns on a desktop; on a phone a deck that swipes (docs/TWINS.md "Year strips that swipe"). Change opens
+ * say: what it changed (as typed, struck, then the scenario's), the instalment and the interest over the loan; its name opens
+ * the sheet, to change it or take it out. Four columns on a desktop; on a phone a deck that swipes (docs/TWINS.md "Year strips that swipe"). Change opens
  * one sheet (`Sheet`), its reading live under the boxes, so the effect shows before it is kept. Every figure is the
  * engine's, handed in as words by the tool (`ScenariosView`).
  */
@@ -90,7 +90,8 @@ export function Scenarios({ list, view, onChange, head = 'h2', quiet }: {
     return <article key={r.id} data-testid={`scenario-${r.id}`} aria-labelledby={`scenario-${r.id}-h`} data-verdict={r.meets === undefined ? undefined : r.meets ? 'meets' : 'misses'}
       class="grid w-[85%] max-w-sm min-w-0 shrink-0 snap-center grid-cols-1 content-start gap-3 rounded-card border border-line bg-surface p-4 lg:w-auto lg:max-w-none">
       <h3 id={`scenario-${r.id}-h`} class="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1 text-lg font-semibold text-ink">
-        <span class="min-w-0 line-clamp-2 break-words" title={r.name}>{r.name}</span>
+        {/* The name opens the sheet, where it is changed or taken out (REP1: "Change" and "Remove" stood on every card). */}
+        <button type="button" data-testid={`scenario-change-${r.id}`} onClick={() => setOpen(sc)} class="min-h-6 min-w-0 cursor-pointer text-left underline decoration-line underline-offset-4 hover:decoration-current"><span class="line-clamp-2 break-words" title={r.name}>{r.name}</span><span class="sr-only">: {SC.change} or {SC.remove.toLowerCase()}</span></button>
         {fix && <span data-testid={`scenario-${r.id}-fix`} class="shrink-0 text-sm font-medium text-bad">{SC.fix}</span>}
         {/* The verdict names what misses; past the room it takes its own line under the name and wraps there. */}
         {r.meets !== undefined && <span data-testid={`scenario-${r.id}-verdict`} class={`flex min-w-0 items-start gap-1 text-sm font-medium ${r.meets ? 'text-good' : 'text-bad'}`}><span class="mt-0.5 flex"><Mark ok={r.meets} small /></span><span class="min-w-0">{r.meets ? SC.meets : SC.missesWhat(r.misses)}</span></span>}
@@ -110,10 +111,6 @@ export function Scenarios({ list, view, onChange, head = 'h2', quiet }: {
           {r.interest && <div class="flex flex-wrap items-baseline justify-between gap-x-3"><dt class="text-ink-muted">{SC.interest}</dt><dd data-testid={`scenario-${r.id}-interest`} class="ml-auto text-right tabular-nums text-ink">{r.interest}
             {v.typed.interest && v.typed.interest !== r.interest && <span class="block text-xs text-ink-muted">{SC.typedWas(v.typed.interest)}</span>}</dd></div>}
         </dl>}
-      <div class="-ml-3 flex flex-wrap gap-1">
-        <button type="button" data-testid={`scenario-change-${r.id}`} class={QUIET} onClick={() => setOpen(sc)}>{SC.change}<span class="sr-only"> {r.name}</span></button>
-        <button type="button" data-testid={`scenario-remove-${r.id}`} class={QUIET} onClick={() => onChange(dropScenario(list, r.id))}>{SC.remove}<span class="sr-only"> {r.name}</span></button>
-      </div>
     </article>;
   };
   return <section data-testid="scenarios" aria-labelledby="scenarios-title" class={big ? 'mt-14 sm:mt-20' : 'mt-8'}>

@@ -6,14 +6,16 @@
  */
 import type { ComponentChildren } from 'preact';
 import type { BenchmarkField, CheckRow, ViableLine } from './board-model';
+import { bound } from './doc/doc';
 import { BUTTON, HINT, TextField } from './fields';
 
 const MUTED = 'text-ink-muted';
 const INK = { meets: 'text-good', misses: 'text-bad', wait: MUTED } as const;
 
 /** One ratio as a bar against its level (MV2b): the track runs from nil to twice the level, so the level is the line at the
- * middle; a bar at the end of the track says "off the scale" under its end, so 3.62 and 2.51 are not read as one (report
- * finding 11). Under it the rupees its worst year is short, from the engine; `children`, the row's own link (the report's
+ * middle; a bar at the end of the track is drawn broken at its end, so 3.62 and 2.51 are not read as one (report finding 11),
+ * the words said once in the list's key (`Checks`, REP1: "off the scale" stood under four bars of eight). Only a miss says
+ * its verdict on screen; a reader is told on every row. Under it the rupees its worst year is short, from the engine; `children`, the row's own link (the report's
  * collateral). */
 export function Bar({ c, pre = 'rep', plain, slim, children }: { c: CheckRow; pre?: string;
   /** Its name in plain words, said first, the banker's after (the report's Check step). */
@@ -30,20 +32,32 @@ export function Bar({ c, pre = 'rep', plain, slim, children }: { c: CheckRow; pr
       {c.verdict === 'misses' && <div data-testid={`${pre}-gap-${c.id}`} class="absolute inset-y-0 rounded-full border-2 border-dashed border-ink-muted"
         style={{ left: `${Math.min(Math.max(c.bar, 3), 50)}%`, width: `${Math.abs(Math.max(c.bar, 3) - 50)}%` }} />}
       <div class="absolute -inset-y-1 left-1/2 w-0.5 bg-ink" />
+      {off && <div data-testid={`${pre}-off-${c.id}`} class="absolute inset-y-0 right-2.5 flex gap-0.5"><span class="h-3 w-0.5 skew-x-[-20deg] bg-canvas" /><span class="h-3 w-0.5 skew-x-[-20deg] bg-canvas" /></div>}
     </div>}
     <div class="mt-0.5 flex items-baseline justify-between gap-3">
-      <p class="text-sm"><span class={`tabular-nums ${INK[c.verdict]}`}>{c.verdict === 'misses' ? 'Misses: ' : c.verdict === 'meets' ? 'Meets: ' : ''}{c.worst}</span>
-        <span class={`text-xs ${MUTED}`}> · {targetOf(c)}{c.at === 'most' && !slim ? ', a shorter bar is better' : ''}</span></p>
-      {off && <p data-testid={`${pre}-off-${c.id}`} class={`shrink-0 text-xs ${MUTED}`}>off the scale</p>}
+      <p class="text-sm"><span class={`tabular-nums ${INK[c.verdict]}`}>{c.verdict === 'misses' ? 'Misses: ' : c.verdict === 'meets' ? <span class="sr-only">Meets: </span> : ''}{c.worst}</span>
+        <span class={`text-xs ${MUTED}`}> · {targetOf(c)}{c.at === 'most' && !slim ? ', a shorter bar is better' : ''}</span>{off && <span class="sr-only">, off the scale</span>}</p>
     </div>
     {c.short && <p data-testid={`${pre}-short-${c.id}`} class="text-sm font-medium text-bad">{c.short}</p>}
     {children}
   </li>;
 }
 
-/** The bar's benchmark in words (RC-4, one word for one idea): "benchmark 1.25 or more", or the user's with its default (BEN1). */
+/** The bar's benchmark as a bound (RC-4, REP1): "≥ 1.25", the word "benchmark" said once in the list's key; the user's own
+ * with its default (BEN1). */
 export const targetOf = (c: CheckRow) =>
-  c.byDefault === undefined ? `benchmark ${c.level}` : `your benchmark ${c.level} (default ${c.byDefault}${c.looser ? ', looser than a bank may accept' : ''})`;
+  c.byDefault === undefined ? bound(c.level) : `yours ${bound(c.level)} (default ${c.byDefault}${c.looser ? ', looser than a bank may accept' : ''})`;
+
+/** The ratios as bars under one key (REP1, docs/DESIGN.md "Say it once"): what the line is, and "off the scale", said once. */
+export function Checks({ checks, pre, plain }: { checks: CheckRow[]; pre: string; plain?: (c: CheckRow) => string | undefined }) {
+  const judged = checks.filter((c) => c.verdict !== 'wait'), meet = judged.length > 0 && judged.every((c) => c.verdict === 'meets');
+  const off = checks.some((c) => c.verdict !== 'wait' && c.bar >= 100);
+  const all = meet && judged.length === checks.length ? (checks.length === 1 ? 'It meets its benchmark' : checks.length === 2 ? 'Both meet their benchmark' : `All ${checks.length} meet their benchmark`) : '';
+  return <>
+    <p data-testid={`${pre}-checks-key`} class={`mt-1 text-xs ${MUTED}`}>{all ? `${all}, the line across each bar` : 'The line across each bar is its benchmark'}{off ? '; a bar broken at its end runs off the scale' : ''}.</p>
+    <ul class="mt-1 divide-y divide-line">{checks.map((c) => <Bar key={c.id} c={c} pre={pre} plain={plain?.(c)} />)}</ul>
+  </>;
+}
 
 /** Change the benchmarks (BEN1, D-UX-101): closed under the card, never on the default path (D-UX-12), a field per ratio
  * filled with its default and tinted once changed (OR4), and Reset to defaults. */

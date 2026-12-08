@@ -180,8 +180,8 @@ export function viewOf(r: Cma, quasi: boolean, s?: Pick<CmaState, 'loanCase' | '
   const formV: ViewTable = {
     id: 'form5', title: 'Form V. The limit by the turnover method', first: 'Rupees', columns: r.turnover.map((x) => yearName(x.fy, ys.find((y) => y.fy === x.fy)?.kind as YearKind)),
     rows: [
-      t.line('Turnover: net sales', (x) => x.turnover), t.line(`Working capital needed: ${T.needPct}% of the turnover`, (x) => x.need),
-      t.line(`The borrower’s margin: at least ${T.marginPct}% of the turnover`, (x) => x.margin), t.line('Net working capital', (x) => x.nwc),
+      t.line('Turnover: net sales', (x) => x.turnover), t.line(`Working capital needed: ${T.needPct}% of it`, (x) => x.need),
+      t.line(`The borrower’s margin: at least ${T.marginPct}%`, (x) => x.margin), t.line('Net working capital', (x) => x.nwc),
       t.line(`The need less the ${T.marginPct}% margin`, (x) => x.onMargin), t.line('The need less the net working capital', (x) => x.onNwc),
       t.line('The limit: the lower of the two', (x) => x.limit, 'total'),
       ...(r.turnover.some((x) => x.short > 0) ? [t.line('The margin is short by', (x) => x.short)] : []),

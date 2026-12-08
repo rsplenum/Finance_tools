@@ -74,8 +74,10 @@
       "data": { "peels": ["variable", "fixed", "depreciation", "preliminary", "tlInterest", "wcInterest", "guaranteeFee", "tax"] }
     },
     {
-      "id": "summary.money", "v": 2, "rule": "summary",
+      "id": "summary.money", "v": 3, "rule": "summary",
       "parts": {
+        "head.what": "The money",
+        "head.amount": "₹ lakh",
         "cost": "What the project costs",
         "loan": "Term loan asked",
         "promoter": "[one?The proprietor brings|The partners bring]",

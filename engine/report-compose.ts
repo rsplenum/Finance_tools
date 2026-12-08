@@ -524,8 +524,9 @@ class Composer {
     });
     const mo = this.piece('summary.money') as Piece, m = (k: string) => this.say('summary.money', k) ?? [];
     out.push({
-      ...this.mark(mo), kind: 'facts',
-      rows: [[m('cost'), fig(lakh(r.projectCost))], [m('loan'), fig(lakh(r.finance.termLoan))], [m('promoter'), fig(lakh(r.finance.promoter))], ...(this.conds.wc ? [[m('wc'), fig(lakh(r.wcLimit))] as [Cell, Cell]] : [])],
+      // The unit once, in the head (REP1: "lakh" stood on each of the four lines).
+      ...this.mark(mo), kind: 'table', head: [m('head.what'), m('head.amount')],
+      rows: [[m('cost'), fig(lk(r.projectCost))], [m('loan'), fig(lk(r.finance.termLoan))], [m('promoter'), fig(lk(r.finance.promoter))], ...(this.conds.wc ? [[m('wc'), fig(lk(r.wcLimit))] as [Cell, Cell]] : [])].map((cells) => ({ cells })),
     });
     const rp = this.piece('summary.repay') as Piece, q = (k: string) => this.say('summary.repay', k) ?? [];
     out.push({
@@ -725,12 +726,15 @@ class Composer {
     const { ys } = this, id = 'table.sales-profit', p = this.piece(id) as Piece, s = (k: string, e?: Extra) => this.say(id, k, e) ?? [];
     const line = (k: keyof ReportYear, kind?: Row['kind']): Row => ({ kind, cells: [s(k), ...ys.map((y) => fig(lk(y[k] as number)))] });
     const any = (k: keyof ReportYear) => ys.some((y) => Math.abs(y[k] as number) > 0.5);
-    const products: Row[] = (this.x.products ?? []).flatMap((q, i) => [
-      { kind: 'head', cells: [typedCell(q.name ?? ''), ...ys.map(() => [])] },
-      { cells: [s('sold', { unit: { t: 'typed', s: q.unit ?? '' } }), ...ys.map((y) => fig(inr(Math.round(y.products?.[i]?.units ?? 0))))] },
-      { cells: [s('price', { unit: { t: 'typed', s: q.unit ?? '' } }), ...ys.map((y) => fig(inr(y.products?.[i]?.price ?? 0, 2).replace(/\.00$/, '')))] },
-      { cells: [s('product.sales'), ...ys.map((y) => fig(lk(y.products?.[i]?.sales ?? 0)))] },
-    ]);
+    // Say it once (REP1): each measure a band, the products under it, so "Sales" or "Sold" is never said again for each
+    // product; a product's name stands on three rows at most, one under each band.
+    const qs = this.x.products ?? [], e = (q: (typeof qs)[number]) => ({ name: { t: 'typed' as const, s: q.name ?? '' }, unit: { t: 'typed' as const, s: q.unit ?? '' } });
+    const band = (k: string): Row => ({ kind: 'head', cells: [s(k), ...ys.map(() => [])] });
+    const products: Row[] = qs.length ? [
+      band('head.sold'), ...qs.map((q, i): Row => ({ cells: [s('sold', e(q)), ...ys.map((y) => fig(inr(Math.round(y.products?.[i]?.units ?? 0))))] })),
+      band('head.price'), ...qs.map((q, i): Row => ({ cells: [s('price', e(q)), ...ys.map((y) => fig(inr(y.products?.[i]?.price ?? 0, 2).replace(/\.00$/, '')))] })),
+      band('head.sales'), ...qs.map((q, i): Row => ({ cells: [s('product.sales', e(q)), ...ys.map((y) => fig(lk(y.products?.[i]?.sales ?? 0)))] })),
+    ] : [];
     const b = 'picture.sales-breakeven', bp = this.piece(b) as Piece, t = (k: string) => this.say(b, k) ?? [];
     return [
       this.para('lede.sales'),
@@ -894,7 +898,7 @@ class Composer {
     const dl = 'declaration', dp = this.piece(dl) as Piece, d = (k: string) => this.say(dl, k) ?? [];
     return [
       this.para('close'),
-      { ...this.mark(op), kind: 'table', title: t('title'), head: [t('head.what'), t('head.who'), t('head.by')], rows: this.story.open.map(([a, b, c]) => ({ cells: [typedCell(a), typedCell(b), typedCell(c)] })) },
+      { ...this.mark(op), kind: 'table', title: t('title'), head: [t('head.what'), t('head.who'), t('head.by')], rows: this.story.open.map(([a, b, c], i, all) => ({ cells: [typedCell(a), dittoCell(b, all[i - 1]?.[1]), typedCell(c)] })) },
       { ...this.mark(pa), kind: 'table', title: q('title'), head: [q('head.what'), q('head.date')], rows: this.story.papers.map((k) => ({ cells: [typedCell(k.what), typedCell(k.date)] })) },
       this.para('is-and-is-not', 'is', { head: 'is.title' }),
       this.para('is-and-is-not', 'not', { head: 'not.title' }),
@@ -973,7 +977,7 @@ class Composer {
     const id = 'table.machines', p = this.piece(id), s = (k: string) => this.say(id, k) ?? [];
     const ph = 'photos', pp = this.piece(ph), q = (k: string) => this.say(ph, k) ?? [];
     return [
-      p && { ...this.mark(p), kind: 'table', head: [s('head.what'), s('head.does'), s('head.priced')], rows: this.story.machines.map(([a, b, c]) => ({ cells: [typedCell(a), typedCell(b), typedCell(c)] })) },
+      p && { ...this.mark(p), kind: 'table', head: [s('head.what'), s('head.does'), s('head.priced')], rows: this.story.machines.map(([a, b, c], i, all) => ({ cells: [typedCell(a), typedCell(b), dittoCell(c, all[i - 1]?.[2])] })) },
       pp && { ...this.mark(pp), kind: 'list', title: q('title'), items: (this.story.photos.length ? this.story.photos : ['']).map((c) => ({ spans: [...(c ? [typed(c), { t: 'br' } as Span] : []), ...q('none')] })) },
     ];
   }
@@ -982,6 +986,8 @@ class Composer {
 const BORROWER_PIECE = (id: string) => (BORROWER as unknown as Library).pieces.find((p) => p.id === id) as Piece;
 const typed = (s: string): Span => ({ t: 'typed', s });
 const typedCell = (s: string): Cell => (s.trim() ? [typed(s.trim())] : []);
+/** A cell the same as the one above it is the ditto mark, as a ledger writes it (REP1: "Farida Shaikh" on every row of what is open). */
+const dittoCell = (s: string, above?: string): Cell => (above !== undefined && s.trim() && s.trim().toLowerCase() === above.trim().toLowerCase() ? [{ t: 'text', s: '″' }] : typedCell(s));
 const fig = (s: string): Cell => [{ t: 'fig', s }];
 /** A statement's row label as the page shows it, a rule's share in it ("75% of current assets") a figure, as its values are. */
 const labelCell = (label: string): Cell => merge(label.split(/(\d[\d,.]*%?)/).filter(Boolean).map((s): Span => (/^\d/.test(s) ? { t: 'fig', s } : { t: 'text', s })));

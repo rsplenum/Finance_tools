@@ -129,8 +129,8 @@ export function Summary({ s, p, update, state, open, setOpen, live, scheme, toSt
     return <section key={g.id} data-testid={`rep-confirm-${g.id}`} aria-labelledby={`sum-${g.id}-h`} class="sum-section dim-able" data-here={here || undefined}>
       {here && live}
       <div class="mb-1 flex items-center justify-between gap-2">
-        <h4 id={`sum-${g.id}-h`} class="sum-title">{g.title}</h4>
-        <a href={`#${g.to}`} onClick={toStep(g.to)} aria-label={`All of it: ${g.title}, in its step`} class={`ml-auto inline-flex min-h-6 items-center px-1 text-xs ${MUTED} underline underline-offset-4`}>All of it</a>
+        {/* The section's name opens its step (REP1: "All of it" stood beside eight names of nine), said once in the hint. */}
+        <h4 id={`sum-${g.id}-h`} class="sum-title"><a href={`#${g.to}`} onClick={toStep(g.to)} class="inline-flex min-h-6 items-center underline decoration-line underline-offset-4 hover:decoration-current">{g.title}<span class="sr-only">, the whole step</span></a></h4>
       </div>
       {g.id === 'finance' && <WhoPays parts={parts} />}
       {g.lines.map((l) => <Line key={l.id} l={l} update={update} open={open === l.id} setOpen={setOpen} swatch={g.id === 'finance' ? parts.find((x) => x.label === l.label)?.tone : undefined} />)}
@@ -142,7 +142,7 @@ export function Summary({ s, p, update, state, open, setOpen, live, scheme, toSt
       <h3 id="check-h" class="text-sub text-ink">Check your figures</h3>
       {state === 'done' && <p data-testid="rep-confirmed" class={`flex items-center gap-1.5 text-sm font-medium text-ink`}><Tick />Checked</p>}
     </div>
-    <p class={`max-w-prose ${HINT}`}>Your report in one page. Tap an underlined figure to change it here.</p>
+    <p class={`max-w-prose ${HINT}`}>Your report in one page. Tap an underlined figure to change it here, or a section’s name for its whole step.</p>
     <div ref={root} class="paper shadow-paper sum-paper mt-3 rounded-card">
       {secs.map(section)}
       <Assumed rows={assumed} />
@@ -361,7 +361,8 @@ export function WhatIf({ s, names, room }: { s: ReportState; names: Record<strin
       // A case that holds says nothing under its name (POL4: "Meets every benchmark" on five rows of six); the key under
       // the ladder says once what an unmarked row means, and which average a part year leaves out.
       said,
-      side: <span class={miss('dscrAverage') ? 'text-bad' : ''}>average {av.text}</span>,
+      // The word once, on your own case at the top (REP1: "average" stood on all six); the key names it too.
+      side: <span class={miss('dscrAverage') ? 'text-bad' : ''}>{r.id === 'typed' ? 'average ' : <span class="sr-only">average </span>}{av.text}</span>,
       more: lineOf(r.id) && <Room l={lineOf(r.id) as ViableLine} by={r.by} />,
     };
   };

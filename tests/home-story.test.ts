@@ -82,7 +82,7 @@ describe('the DSCR scene', () => {
   it('the seven inputs of the front door (D-UX-10) in lakh (NUM1), the term changed to 94, and the target', () => {
     expect(s.inputs.map((i) => i.v)).toEqual(['A firm', '₹4.5 lakh', '0%', 'None', '₹12 lakh', '12%', '60 instalments']);
     expect(s.inputs.filter((i) => i.to).map((i) => i.to)).toEqual(['94 instalments']);
-    expect([s.level.text, s.level.label, s.hub.from, s.hub.to]).toEqual(['1.25', 'target 1.25', '60', '94']);
+    expect([s.level.text, s.level.label, s.hub.from, s.hub.to]).toEqual(['1.25', 'benchmark 1.25', '60', '94']);
   });
   it('the weakest year before and after, as worked by hand', () => {
     expect([sum(s.sum.typed), sum(s.sum.fixed)]).toEqual(['3,21,236 ÷ 3,20,320 = 1.00', '3,16,897 ÷ 2,37,020 = 1.34']);
@@ -116,7 +116,7 @@ describe('the DSCR scene', () => {
     expect(PLAN_WALK).toHaveLength(11);
     expect(s.beats.map((b) => b.name)).toEqual(['The bank\'s question', 'Eleven answers', 'Every year worked out', 'The change that passes', 'The statement for the lender']);
     expect(s.inputsLabel).toBe('A few of the eleven answers');
-    expect(s.beats[2].caption).toContain('2030-31, is 1.00 against the target 1.25');
+    expect(s.beats[2].caption).toContain('2030-31, is 1.00 against the benchmark 1.25');
     expect(s.beats[3].caption).toContain('the weakest, 2033-34, is 1.34');
   });
 });
@@ -127,7 +127,7 @@ describe('the project report scene', () => {
     expect(REPORT_FIX).toEqual({ move: '+17.3%', sales: '82,11,000', from: '70,00,000' });
     for (const s of [REPORT_CASE, REPORT_FIXED]) expect(reportPreview(s).checks?.find((c) => c.id === 'dscrLowest')?.worst).toMatch(/ in 2026-27$/);
     expect([p.level.text, sum(p.sum.typed), p.chip.typed, sum(p.sum.fixed), p.chip.fixed]).toEqual([
-      '1.25', '5,95,000 ÷ 7,27,083 = 0.82', 'Below level 1.25', '9,09,099 ÷ 7,27,083 = 1.25', 'Meets 1.25']);
+      '1.25', '5,95,000 ÷ 7,27,083 = 0.82', 'Below benchmark 1.25', '9,09,099 ÷ 7,27,083 = 1.25', 'Meets 1.25']);
     // As typed, 2026-27 loses 72,083.33, all of it depreciation, carried forward (TAX1): 2027-28 is taxed on 1,89,916.67 −
     // 72,083.33 = 1,17,833.34, tax 36,764 (59,254 before), cash 7,13,236 ÷ 6,77,083.33 = 1.05 (1.02 before TAX1).
     expect(p.rows.map((b) => b.typed?.text)).toEqual(['0.82', '1.05', '1.24', '1.54', '1.92']);
@@ -202,7 +202,7 @@ describe('the CMA scene, case W', () => {
     expect(c.rows.map((b) => [b.label, b.typed?.text, b.judged, b.tag])).toEqual([
       ['2023-24', (ca(0) / cl(0)).toFixed(2), false, 'audited'], ['2024-25', (ca(1) / cl(1)).toFixed(2), false, 'audited'],
       ['2025-26', (ca(2) / cl(2)).toFixed(2), false, 'audited'], ['2026-27', '1.04', true, undefined], ['2027-28', (ca(4) / cl(4)).toFixed(2), true, undefined]]);
-    expect([sum(c.sum.typed), c.sum.typed.head, c.chip.typed]).toEqual(['97,90,000 ÷ 94,55,000 = 1.04', '2026-27: current assets ÷ current liabilities', 'Below level 1.10']);
+    expect([sum(c.sum.typed), c.sum.typed.head, c.chip.typed]).toEqual(['97,90,000 ÷ 94,55,000 = 1.04', '2026-27: current assets ÷ current liabilities', 'Below benchmark 1.10']);
     expect([c.weakest.typed, c.weakest.fixed]).toEqual([3, 3]);
   });
   it('the capital that meets it, by hand, and the ratio it gives', () => {

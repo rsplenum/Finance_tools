@@ -45,7 +45,7 @@ describe('the companion', () => {
     const s = reportExample(new Date(2026, 9, 15)), p = preview(s);
     const before = outlineOf(s, p, none, false, 'check'), after = outlineOf(s, p, none, true, 'loan');
     expect(before.find((x) => x.title === 'At a glance')!.here).toBe(true);
-    expect(before.find((x) => x.title === 'Statements')).toMatchObject({ step: 'check', here: false, text: 'Check the figures', state: 'open' });
+    expect(before.find((x) => x.title === 'Statements')).toMatchObject({ step: 'check', here: false, text: 'Check the figures', state: 'open', together: true });
     expect(after.find((x) => x.title === 'Statements')).toMatchObject({ here: false, text: 'Ready', state: 'ready' });
     expect(after.find((x) => x.title === 'Repayment')!.here).toBe(true);
     const empty = outlineOf(EMPTY, preview(EMPTY), { ...none, cost: 2, sales: 3 }, false, 'business');

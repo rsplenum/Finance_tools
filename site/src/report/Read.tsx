@@ -71,16 +71,19 @@ function AskRow({ a, st, given, set }: { a: Ask; st: StoryText | undefined; give
     setEdit(!edit);
     if (!edit) focusIn(`#${id}-edit :is(input, textarea, select, button)`);
   };
+  // The row is the button (REP1: "Change" stood on every fact of a chapter); what it does is said to a screen reader, the
+  // chevron turns as it opens, and Done shows once, under the one being written.
   return <li class="py-3">
-    <div class="flex flex-wrap items-center justify-between gap-x-3">
-      <p class="text-ink"><span class="font-medium">{a.label}</span><span class="text-sm text-ink-muted"> · {held}</span></p>
-      <button type="button" class={LINK_BUTTON} aria-expanded={edit} aria-controls={`${id}-edit`} onClick={toggle}>
-        {edit ? 'Done' : empty ? (a.kind === 'text' ? 'Write' : 'Add') : 'Change'}<span class="sr-only">: {a.label}</span></button>
-    </div>
+    <button type="button" id={`${id}-row`} data-testid={`read-ask-${id}`} class="group flex min-h-6 w-full cursor-pointer items-baseline justify-between gap-x-3 text-left" aria-expanded={edit} aria-controls={`${id}-edit`} onClick={toggle}>
+      <span class="min-w-0 text-ink"><span class="font-medium underline decoration-line underline-offset-4 group-hover:decoration-current">{a.label}</span><span class="text-sm text-ink-muted"> · {held}</span>
+        <span class="sr-only">: {edit ? 'close' : empty ? (a.kind === 'text' ? 'write' : 'add') : 'change'}</span></span>
+      <span aria-hidden="true" class="shrink-0 text-ink-muted transition-transform group-aria-expanded:rotate-90 motion-reduce:transition-none">›</span>
+    </button>
     {edit && <div id={`${id}-edit`}>
       {a.kind === 'text'
         ? <Box id={id} label={a.label} hint={a.hint} long value={String(getAt(st, a.path) ?? '')} onCommit={(v) => set(a.path, v)} />
         : <ListEdit a={a} st={st} set={set} />}
+      <button type="button" class={`mt-2 ${LINK_BUTTON}`} onClick={() => { setEdit(false); document.getElementById(`${id}-row`)?.focus(); }}>Done<span class="sr-only">: {a.label}</span></button>
     </div>}
   </li>;
 }

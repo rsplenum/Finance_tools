@@ -65,7 +65,7 @@ function report(f: Extract<FilmData, { id: 'report' }>): string {
     out.push(rect(x, base - h, 56, h, C.ink, { a: 'gy', d: 0.9 + i * 0.08 }, ' rx="3"'));
     out.push(text(x + 28, base - h - 6, v.toFixed(2), { anchor: 'middle', fill: C.ink, size: 13, num: true }, { a: 'up', d: 1.2 + i * 0.08 }));
   });
-  out.push(level(14, 396, base - f.level * s, ['Lender’s level'], 0.8));
+  out.push(level(14, 396, base - f.level * s, ['Benchmark'], 0.8));
   out.push(`<circle cx="478" cy="196" r="18" fill="${C.mari}"${mo({ a: 'pop', d: 1.5 })}/>`);
   out.push(`<path d="M469 196l6 6 12-12" fill="none" stroke="${C.ink}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1"${mo({ a: 'draw', d: 1.8 })}/>`);
   return out.join('');

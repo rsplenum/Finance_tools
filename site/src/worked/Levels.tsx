@@ -15,7 +15,8 @@ export function levelScale(level: number, ns: number[]) {
 }
 const Break = () => <span aria-hidden="true" class="absolute inset-y-0 right-3 w-1.5 -skew-x-[20deg] bg-canvas" />;
 
-export interface LevelRow { key: string; label: string; n: number; text: string; below: boolean; note?: string; spoken: string }
+/** `group`: a case, named once above its first row (REP1, say it once). */
+export interface LevelRow { key: string; label: string; n: number; text: string; below: boolean; note?: string; spoken: string; group?: string }
 
 export function Levels(p: { title: string; level: number; lineName: string; belowLine?: string; rows: LevelRow[] }) {
   const { at, broken } = levelScale(p.level, p.rows.map((r) => r.n));
@@ -26,7 +27,7 @@ export function Levels(p: { title: string; level: number; lineName: string; belo
       {p.belowLine && <span data-testid="levels-below" class="w-full text-sm font-medium text-bad"><span aria-hidden="true">↓ </span>{p.belowLine}</span>}
     </figcaption>
     <ul class="mt-2 space-y-1.5">
-      {p.rows.map((r) => <li key={r.key} data-testid={`level-${r.key}`} aria-label={r.spoken} title={r.spoken}
+      {p.rows.map((r, i) => [r.group && r.group !== p.rows[i - 1]?.group ? <li key={`g-${r.group}`} aria-hidden="true" class="pt-1.5 text-sm font-semibold text-ink">{r.group}</li> : null, <li key={r.key} data-testid={`level-${r.key}`} aria-label={r.spoken} title={r.spoken}
         class="grid grid-cols-[calc(var(--spacing)*19)_minmax(0,1fr)_calc(var(--spacing)*14)] items-center gap-x-2 rounded-control hover:bg-ink/4">
         <span aria-hidden="true" class="text-sm leading-tight text-ink tabular-nums">{r.label}{r.note && <span class="block text-ink-muted">{r.note}</span>}</span>
         <span aria-hidden="true" class="relative h-6">
@@ -35,7 +36,7 @@ export function Levels(p: { title: string; level: number; lineName: string; belo
         </span>
         <span aria-hidden="true" class="text-right text-sm leading-tight whitespace-nowrap tabular-nums">
           {r.below && <span class="mr-0.5 font-semibold text-bad">↓</span>}<span class={`font-semibold ${r.below ? 'text-bad' : 'text-ink'}`}>{r.text}</span></span>
-      </li>)}
+      </li>])}
     </ul>
   </figure>;
 }

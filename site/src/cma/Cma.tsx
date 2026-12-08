@@ -355,14 +355,14 @@ export function Funding({ years, pct }: { years: FundingYear[]; pct: number }) {
   const margin = years.some((y) => y.margin !== undefined);
   // FLOW1 (Rahul, 28-11-2026): the words every row shares said once, in a header the bare figures line up under, at 390
   // and 1440 px (as the DSCR's schedule). The header is for the eye; each figure carries its own words for a screen reader.
-  const cols = margin ? 'grid-cols-4 sm:grid-cols-[7rem_repeat(4,minmax(0,1fr))]' : 'grid-cols-3 sm:grid-cols-[7rem_repeat(3,minmax(0,1fr))]';
   const row = margin ? 'grid-cols-2 sm:grid-cols-[7rem_repeat(4,minmax(0,1fr))]' : 'grid-cols-2 sm:grid-cols-[7rem_repeat(3,minmax(0,1fr))]';
-  // Below 640 px the head is hidden and each figure says its own word above it, two figures to a row (POL3).
-  const say = (w: string) => <span class="block text-xs sm:sr-only">{w} </span>;
+  // Below 640 px the head stands in two lines, two figures to a row (POL3), the rows' figures under it; each figure says
+  // its own word to a screen reader only (REP1: "Gap", "Yours" and "The bank’s" stood on every row of the phone's list).
+  const say = (w: string) => <span class="sr-only">{w} </span>;
   return <figure data-testid="cma-funding" class="m-0 mt-10 max-w-3xl">
     <h3 class="text-sub text-ink">How the working-capital gap is met</h3>
     <p class={`mt-1 max-w-prose text-sm ${MUTED}`}>The gap is the current assets less the current liabilities other than the bank. You meet part of it, the net working capital; the bank lends the rest. In rupees.</p>
-    <div role="presentation" aria-hidden="true" data-testid="cma-funding-head" class={`mt-3 hidden sm:grid ${cols} items-end gap-x-3 border-b border-line pb-1.5 text-xs font-medium ${MUTED}`}>
+    <div role="presentation" aria-hidden="true" data-testid="cma-funding-head" class={`mt-3 grid ${row} items-end gap-x-3 gap-y-1 border-b border-line pb-1.5 text-xs font-medium ${MUTED}`}>
       <span class="hidden sm:block">Year</span>
       <span class="text-right">Gap</span>
       <span class="inline-flex items-center justify-end gap-1.5 text-right"><span class="inline-block size-2.5 shrink-0 rounded-sm bg-ink" />Yours</span>
@@ -378,7 +378,7 @@ export function Funding({ years, pct }: { years: FundingYear[]; pct: number }) {
             <span class="figure whitespace-nowrap text-right text-ink">{say('Gap')}{y.texts.gap}</span>
             <span class={`whitespace-nowrap text-right ${MUTED}`}>{say('Yours')}{y.texts.nwc}</span>
             <span class={`whitespace-nowrap text-right ${MUTED}`}>{say('The bank’s')}{y.texts.bank}</span>
-            {margin && <span class={`whitespace-nowrap text-right ${y.short ? 'text-warn' : MUTED}`}>{y.texts.margin ? <>{say(`The ${pct}% margin`)}{y.texts.margin}<span class="block text-xs">{y.short ? 'short' : 'met'}</span></> : ''}</span>}
+            {margin && <span class={`whitespace-nowrap text-right ${y.short ? 'text-warn' : MUTED}`}>{y.texts.margin ? <>{say(`The ${pct}% margin`)}{y.texts.margin}{y.short ? <span class="block text-xs">short</span> : <span class="sr-only"> met</span>}</> : ''}</span>}
           </p>
           <div aria-hidden="true" class={`relative mt-1 h-3 rounded-full bg-ink/6${old ? ' opacity-60' : ''}`}>
             <div class="absolute inset-y-0 left-0 rounded-l-full bg-ink" style={{ width: at(own) }} />
