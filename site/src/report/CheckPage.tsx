@@ -233,8 +233,8 @@ export function Ratios({ s, p, update, head, w, emphasis, setEmphasis, collatera
   const held = heldOf(checks);
   const set = (id: string, t: string) => update((u) => ({ ...u, benchmarks: withBenchmark(u.benchmarks, id, t) }));
   // Only a miss is marked (UX-32 §4, POL4): the line over the table says once that the rest meet ("Meets all 8
-  // benchmarks", "Misses 2 of 8"), so a met row carries no tick and no word, its figure in plain ink.
-  const mark = (c: CheckRow) => (c.verdict === 'meets' ? ['', '', 'text-ink'] : c.verdict === 'misses' ? ['✗', 'Misses', 'text-bad'] : ['–', 'Not read yet', MUTED]);
+  // benchmarks", "Misses 2 of 8"), so a met row shows no tick and no word, its figure in plain ink; a screen reader, reading a row alone, still hears "Meets".
+  const mark = (c: CheckRow) => (c.verdict === 'meets' ? ['', 'Meets', 'text-ink'] : c.verdict === 'misses' ? ['✗', 'Misses', 'text-bad'] : ['–', 'Not read yet', MUTED]);
   return <section id="benchmarks" data-testid="rep-checks" tabIndex={-1} aria-labelledby="benchmarks-h" class="dim-able mt-10" data-emphasis={emphasis || undefined}>
     {/* No "Change the benchmarks" beside the heading (Rahul's review of the check, 16-11-2026, point 2): the line under it
         says to tap one. Fine-tune's link lights the benchmarks up a moment, until one is tapped. */}
