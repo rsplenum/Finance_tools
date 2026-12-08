@@ -3755,14 +3755,18 @@ check('cma-5', '/cma/', async () => {
   await layout(page, v, 'CMA2: the first limit, 390 px');
   // The books: the check offers them; once typed, the limit today is asked beside them.
   await page.getByTestId('cma-to-type').click();
-  if (await cmaOpen(page) !== 'books') v(`MODE4c: "type the books" from the check opens ${await cmaOpen(page)}, want books`);
+  // KIT1 (UX-20.7): the books open over the check in the one sheet, the check staying behind; Done goes back to it.
+  if (await page.locator('[data-testid="step-pop"] [data-pop="books"]').count() !== 1) v(`KIT1: "type the books" from the check does not open them in the sheet (open: ${await cmaOpen(page)})`);
   const M = { sales: 100, otherIncome: 1, materials: 60, otherDirect: 10, employees: 8, sga: 6, depreciation: 2, wcInterest: 2, tlInterest: 1, tax: 3,
     drawings: 3, capital: 20, reserves: 10, promoterLoans: 5, termLoans: 10, tlDue12: 2, bankWc: 20, creditors: 15, otherCl: 5, netBlock: 18,
     nonCurrent: 2, stock: 24, debtors: 20, cash: 17, otherCa: 4 };
   for (const [h, x] of Object.entries(M)) await leave(page, `#fld-cma-a3-${h}`, `${x} L`);
   await expectText(page, v, 'cma-books-balance', /^✓/, 'CMA2: case M\'s year balances');
-  await ceiling(page, v, CMA_SIMPLE, 'CMA2: the audited year typed', '[data-testid="report"]', CMA_SKIP);
-  await page.getByTestId('cma-next').click();
+  await ceiling(page, v, CMA_SIMPLE, 'CMA2: the audited year typed', '[data-testid="step-pop"]', CMA_SKIP);
+  await page.getByTestId('step-pop-done').click();
+  if (await page.getByTestId('step-pop').count()) v('KIT1: Done does not close the books\' sheet');
+  // Back on the check; the sales head, a step of the rail, moves to it as before.
+  await page.getByTestId('cma-head-sales').click();
   await leave(page, '#fld-cma-proj-sales', '121 L');
   await page.getByTestId('cma-next').click();
   if (!(await page.locator('#fld-cma-existing').isVisible())) v('NEW3: the limit today is not asked once the books are in');
