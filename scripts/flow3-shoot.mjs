@@ -11,7 +11,7 @@ import { STATES, openAt } from './design-checks.mjs';
 
 const [tool = 'dscr', ...states] = process.argv.slice(2);
 const PATHS = { dscr: '/dscr/', report: '/project-report/', estimate: '/estimate/', cma: '/cma/' };
-const path = PATHS[tool], out = new URL('../docs/rows/flow3/after/', import.meta.url);
+const path = PATHS[tool], out = new URL(process.env.SHOOT_OUT ?? '../docs/rows/flow3/after/', import.meta.url);
 mkdirSync(out, { recursive: true });
 const { BASE, server } = await serveDist();
 const browser = await launch();

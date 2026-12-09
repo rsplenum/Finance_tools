@@ -6,7 +6,7 @@
  */
 import { ALL_ANSWERED, questionsLeft } from '../verdict';
 import {
-  BATHS, BHKS, CITIES, EXTRAS, FLOORS, FLOORS_ADDED, LEVELS, PLOT_SIDE, R, ROOM_SIDE, SIZE_WORDS, bathsOf, bedroomsOf, WORK_KINDS, PARTS, architectNeeds, builds, lifted, wordName, extentsOf, extentSections,
+  BATHS, BHKS, CITIES, EXTRAS, FLOORS, FLOORS_ADDED, LEVELS, PLOT_SIDE, R, ROOM_SIDE, STEEL, SIZE_WORDS, bathsOf, bedroomsOf, WORK_KINDS, PARTS, architectNeeds, builds, lifted, wordName, extentsOf, extentSections,
 } from '../../../engine/architect-rules';
 import type { ArchitectInput, Bhk, ExtraKind, Level, Part, SizeWord, WorkKind } from '../../../engine/architect';
 import { parseAmount } from '../../../engine/parse';
@@ -50,6 +50,10 @@ export interface PlanState {
   plot: { l: string; b: string };
   /** A new house: the city's sewer reaches the plot, so it takes the septic tank's place (E5). */
   sewer: boolean;
+  /** A new house's lift, in or out, in Professional (UX-39.2); absent, the rule's by its floors. */
+  lift?: boolean;
+  /** A new house's steel in kg a sq ft as typed, in Professional (UX-39.2); empty or absent, the rule's. */
+  steel?: string;
   /** The last change to the estimate, for What changed: its words, and the engine's input before and after it. */
   change?: Made;
   doc: PlanFacts;
@@ -109,6 +113,12 @@ export function heightOf(t: string): number | null | undefined {
   return h === undefined ? undefined : h !== null && h >= 2 && h <= 6 ? h : null;
 }
 
+/** Steel as typed, in kg a sq ft, when it is one the engine takes (1 to 10); null when typed but not such a figure. */
+export function steelOf(t: string | undefined): number | null | undefined {
+  const n = plainOf(t ?? '');
+  return n === undefined ? undefined : n !== null && n >= STEEL.min && n <= STEEL.max ? n : null;
+}
+
 /** Metres in one of the page's length units. */
 const METRES: Record<AreaUnit, number> = { sqft: 0.3048, sqm: 1 };
 /** The length unit that goes with the area's: ft with sq ft, m with sq m. */
@@ -153,7 +163,7 @@ function roomSizes(s: PlanState): Record<string, { l: number; b: number }> {
  */
 export function inputOf(state: PlanState): ArchitectInput {
   const s = fitted(state);
-  const area = plainOf(s.area), h = heightOf(s.height), rooms = roomSizes(s), plot = s.kind === 'build' ? plotOf(s) : undefined, floors = builds(s.kind) && s.floors;
+  const area = plainOf(s.area), h = heightOf(s.height), steel = s.kind === 'build' ? steelOf(s.steel) : undefined, rooms = roomSizes(s), plot = s.kind === 'build' ? plotOf(s) : undefined, floors = builds(s.kind) && s.floors;
   return {
     kind: s.kind, ...(s.kind === 'renovate' && s.part ? { part: s.part } : {}), property: builds(s.kind) ? 'house' : s.home, ...(floors ? { floors } : {}),
     city: s.city, ...(typeof area === 'number' ? { area } : {}), areaUnit: s.unit, bhk: s.bhk, level: s.level,
@@ -161,6 +171,7 @@ export function inputOf(state: PlanState): ArchitectInput {
     ...(Object.keys(rooms).length ? { rooms } : {}), ...(Object.keys(s.roomLevels).length ? { roomLevels: s.roomLevels } : {}),
     ...(Object.keys(s.roomWords).length ? { roomWords: s.roomWords } : {}), ...(s.baths ? { baths: s.baths } : {}), ...(s.balcony === false ? { balcony: false } : {}),
     ...(s.extras?.length ? { extras: s.extras } : {}), ...(plot ? { plot } : {}), ...(s.kind === 'build' && s.sewer ? { sewer: true } : {}),
+    ...(s.kind === 'build' && s.lift !== undefined ? { lift: s.lift } : {}), ...(typeof steel === 'number' ? { steel } : {}),
   };
 }
 
@@ -232,6 +243,27 @@ export const withPlotReset = (s: PlanState): PlanState => noted(s, { ...s, plot:
 /** Whether the city's sewer reaches a new house's plot: then a sewer connection takes the septic tank's place. */
 export const withSewer = (s: PlanState, on: boolean): PlanState =>
   noted(s, { ...s, sewer: on }, on ? 'The sewer in place of a septic tank' : 'A septic tank in place of the sewer');
+/** A new house's floors, or an extension's, noted so What changed says what moved with them (UX-39.3). */
+export const withFloors = (s: PlanState, floors: number): PlanState =>
+  noted(s, { ...s, floors }, floorsQuestion(s.kind).options.find((o) => o.value === String(floors))?.label ?? `${floors} floors`);
+/** A new house's lift in or out (UX-39.2); undefined puts the rule's back. */
+export const withLift = (s: PlanState, on: boolean | undefined): PlanState =>
+  noted(s, { ...s, lift: on }, on === undefined ? 'The lift back to the rule' : on ? 'A lift in' : 'No lift');
+/** A new house's steel a sq ft as typed (UX-39.2); empty puts the rule's back. */
+export const withSteel = (s: PlanState, text: string): PlanState =>
+  noted(s, { ...s, steel: text }, text.trim() ? `Steel to ${text.trim()} kg a sq ft` : 'The steel back to the rule');
+/** The ceiling height as typed; empty puts the rule's back. */
+export const withHeight = (s: PlanState, text: string): PlanState =>
+  noted(s, { ...s, height: text }, text.trim() ? `The ceiling to ${text.trim()} m` : 'The ceiling back to the rule');
+/** A linked field's one-tap fix (UX-39.3): the answers the engine's misfit names, put in. */
+export function withTake(s: PlanState, take: { lift?: boolean; steel?: number; heightM?: number; floors?: number; plot?: undefined }): PlanState {
+  if (take.lift !== undefined) return withLift(s, take.lift);
+  if (take.steel !== undefined) return withSteel(s, qtyText(take.steel));
+  if (take.heightM !== undefined) return withHeight(s, qtyText(take.heightM));
+  if (take.floors !== undefined) return withFloors(s, take.floors);
+  if ('plot' in take) return withPlotReset(s);
+  return s;
+}
 /** A side of a room's own size as typed (`name` for What changed); both sides empty: back to the planned size. */
 export function withRoomSide(s: PlanState, id: string, side: 'l' | 'b', text: string, name: string): PlanState {
   const x = { ...(s.rooms[id] ?? { l: '', b: '' }), [side]: text }, rooms = { ...s.rooms, [id]: x };

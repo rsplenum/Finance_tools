@@ -2,16 +2,13 @@
 import Base from '../Base.astro';
 import { EstimateCalculator } from '../estimate/Estimate';
 import { EstimateWorked } from '../estimate/Worked';
-import { MORE, MoreName } from '../fields';
 import { W } from '../estimate/words';
 import '../estimate/craft.css';
 ---
 <Base name="Construction, renovation or interiors estimate" description="A new house, a renovation or interiors: six questions about your home, then every room, item and rate worked out as an architect would, at five levels, with a planning estimate to download for a lender." look="new">
   <div data-tool data-measure="railed" class="mx-auto max-w-3xl px-4 pt-4 pb-16 sm:px-8 sm:pt-8 lg:max-w-[84rem] lg:px-14">
   <EstimateWorked client:load />
-  <details id="typed-path" class="mt-12">
-    <summary class={`${MORE} lg:max-w-[40rem]`}><MoreName what="a contractor’s quotation, its items typed instead" /></summary>
-    <div class="mt-2"><EstimateCalculator client:visible /></div>
-  </details>
+  {/* A contractor's quotation against the estimate: drawn by its island once the walk's case exists (UX-39.4). */}
+  <EstimateCalculator client:idle />
   </div>
 </Base>

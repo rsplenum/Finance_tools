@@ -16,6 +16,8 @@ import { overdueNote, todayIso } from '../../../engine/review';
 import { CLASSES, FT_PER_M, LIBRARY_DATE, LIBRARY_REVIEW_BY, NOTES, PER, SOURCE, SPEND_SAVE, SQFT_PER_SQM, namesBrand, type ItemKind, type Note, type Unit } from '../../../engine/library';
 import { inr, lakhCrore, rupeesWords } from '../../../engine/util';
 import { fitted } from './choices';
+import { followed, misfits, steelBand, type Misfit } from '../../../engine/estimate-links';
+import { steelFor } from '../../../engine/architect-rules';
 import { drawnOf, type DrawnView } from './drawing';
 import { figureIn, scaleOf, unitHead } from '../money';
 import { castWithTotal } from '../../../engine/cast';
@@ -118,12 +120,17 @@ export interface CompareCell { text: string; full: string; n: number; mine: bool
 /** Compare (A8): each section on and the total, at the five levels as a package; "Yours" where the estimate differs. */
 export interface CompareView { rows: { id: string; name: string; cells: CompareCell[]; yours?: string }[]; totals: CompareCell[]; yours?: string }
 /** What changed (A8): the last change and what it did to the total, and the items it brought in. */
-export interface ChangeView { text: string; n: number; items: string }
+export interface ChangeView { text: string; n: number; items: string; /** The linked assumptions that moved with it (UX-39.3): "the lift and the steel". */ followed?: string }
 /** A new house's stage for a construction loan (E5): its amount, its share of the total and the share paid by its end. */
 export interface StageView { id: string; name: string; what: string; amount: string; n: number; share: string; upTo: string; /** Its share of the total and the share by its end, 0 to 1, for its bar. */ part: number; by: number }
 /** A new house's plot for its fields (E5): the sides as typed and the planned ones, in the page's unit; why a typed size is not used yet. */
 export interface PlotView { l: string; b: string; planned: { l: string; b: string }; own: boolean; bad?: string }
+/** A new house's linked fields in Professional (UX-39.2): the rule's steel and the band that fits its floors, the rule's lift. */
+export interface HouseRuleView { steel: string; band: string; lift: boolean; liftWhy: string }
 export interface PlanView {
+  /** Typed figures the rest of the case no longer fits (UX-39.3), each with the values that fit and its one-tap fix. */
+  misfits: Misfit[];
+  house?: HouseRuleView;
   summary: string; title: string; kind: string; home: string; city: string; area: string; bhk: string; level: string;
   /** "Carpet area", or "Built-up area" for a new house: the area typed and the one the cost a sq ft is of. */
   areaName: string;
@@ -190,11 +197,28 @@ export function planPreview(state: PlanState): PlanPreview {
   // What the last change did, while the estimate is still the one it made; a change from no estimate says nothing.
   const c = s.change && same(s.change.after, input) ? changeOf(s.change.before, s.change.after) : undefined;
   if (c && 'blocked' in c) return stopped(c);
-  return { needs: [], view: viewOf(s, e, runs, ext, over, c && 'by' in c ? { what: (s.change as Made).what, ...c } : undefined) };
+  const view = viewOf(s, e, runs, ext, over, c && 'by' in c ? { what: (s.change as Made).what, ...c } : undefined);
+  if (view.change && s.change) {
+    const was = architect(s.change.before);
+    if ('total' in was) { const moved = followOf(was, e, input); if (moved) view.change.followed = moved; }
+  }
+  return { needs: [], view };
 }
 type Stop = { needs: string[] } | { blocked: string };
 const isStop = (x: object): x is Stop => Array.isArray((x as { needs?: unknown }).needs) || typeof (x as { blocked?: unknown }).blocked === 'string';
 const stopped = (x: Stop): PlanPreview => ('blocked' in x ? { needs: [], blocked: x.blocked } : { needs: x.needs });
+
+/** The linked assumptions a change moved, by the rules (UX-39.3), in the page's words; a figure the reader typed is theirs, not followed. */
+const FOLLOWS: Record<string, { said: string; own: (i: ArchitectInput) => boolean }> = {
+  Lift: { said: 'the lift', own: (i) => i.lift !== undefined },
+  Structure: { said: 'the steel', own: (i) => i.steel !== undefined },
+  'The plot': { said: 'the plot', own: (i) => !!i.plot },
+};
+function followOf(was: ArchitectEstimate, e: ArchitectEstimate, input: ArchitectInput): string | undefined {
+  const said = followed(was.assumptions, e.assumptions).flatMap((m) => (FOLLOWS[m.what] && !FOLLOWS[m.what].own(input) ? [FOLLOWS[m.what].said] : []));
+  const text = said.length ? `${said.length > 1 ? `${said.slice(0, -1).join(', ')} and ${said[said.length - 1]}` : said[0]} follow${said.length > 1 ? '' : 's'}` : undefined;
+  return text && text[0].toUpperCase() + text.slice(1);
+}
 
 function viewOf(s: PlanState, e: ArchitectEstimate, runs: LevelRuns, ext: ExtentRuns, over: Record<string, number>, change?: Change & { what: string }): PlanView {
   const levels = runs.totals;
@@ -246,7 +270,11 @@ function viewOf(s: PlanState, e: ArchitectEstimate, runs: LevelRuns, ext: Extent
   const kind = e.part ? (PARTS.find((x) => x.id === e.part)?.name ?? WORK_KINDS[e.kind].label) : WORK_KINDS[e.kind].label, bhk = BHK_CHOICES.find((b) => b.value === e.bhk)?.label ?? e.bhk;
   const home = e.house ? (e.house.added ? `${FLOORS_ADDED[e.house.floors - 1].label} added` : FLOORS[e.house.floors - 1].label) : e.property === 'house' ? 'House' : 'Flat';
   const roomsNote = e.flags.find((f) => f.text.startsWith('With your sizes'))?.text, scale = scaleOf(e.total, 1);
+  const h = e.house, band = h && !h.added ? steelBand(h.floors) : undefined;
+  const mis = misfits(inputOf(s), e);
   return {
+    misfits: mis,
+    ...(h && band ? { house: { steel: qtyText(steelFor(h.floors)), band: `${qtyText(band.low)} to ${qtyText(band.high)}`, lift: h.floors >= R.house.lift.from, liftWhy: `A lift from ${R.house.lift.from} floors; the bye-laws ask for one from ${R.house.lift.atM} m.` } } : {}),
     rooms: roomsOf(s, e), ...(roomsNote ? { roomsNote } : {}), shares: sharesOf(e),
     add: addOf(s, e), compare: compareOf(e, runs, sections), ...(change ? { change: changeText(change) } : {}),
     ...(e.stages ? { stages: stageViews(e.stages), loan: e.house?.added ? 'extension' as const : 'construction' as const } : {}), ...(e.house && !e.house.added ? { plot: plotView(s, e.house) } : {}),
@@ -258,7 +286,7 @@ function viewOf(s: PlanState, e: ArchitectEstimate, runs: LevelRuns, ext: Extent
     unit: unitHead(scale),
     extent: ext.tiers.map((t) => ({ id: t.id, name: t.name, means: t.means, total: figureIn(t.total, scale), full: rupees(t.total), n: t.total, current: t.id === ext.at, just: t.just })),
     strip: levels.map((n, i) => ({ level: (i + 1) as Level, name: LEVEL_NAMES[i], total: figureIn(n, scale), full: rupees(n), n, current: i + 1 === e.level })),
-    bar, sections, ...(split ? { split } : {}), assumed, flags: e.flags.filter((f) => f.decides).map((f) => groupedFlag(f.text)), notes: e.flags.filter((f) => !f.decides).map((f) => groupedFlag(f.text)),
+    bar, sections, ...(split ? { split } : {}), assumed, flags: e.flags.filter((f) => f.decides && !(f.field && mis.some((m) => m.field === f.field))).map((f) => groupedFlag(f.text)), notes: e.flags.filter((f) => !f.decides).map((f) => groupedFlag(f.text)),
     unpriced: e.unpriced.map((u) => `${u.roomName}, ${u.name.toLowerCase()}: ${u.entryName}`),
     ratesLine: `A planning estimate: rates as reported on ${dmy(e.ratesDate)} for ${listed ? city : 'another place, at the six cities’ average'}; ${e.lines.filter((l) => l.checked).length} of the ${e.lines.length} rates checked against their source${overdueNote(LIBRARY_REVIEW_BY, todayIso()) ? `. ${overdueNote(LIBRARY_REVIEW_BY, todayIso()).replace(/\.$/, '')}` : ''}`,
     range: rangeOf(e, runs), ...rangeBarOf(e, runs), bill: billView(s, e), abstract: abstractView(s, e, sections),

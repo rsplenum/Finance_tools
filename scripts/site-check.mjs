@@ -2052,7 +2052,8 @@ for (const width of touched('/estimate/') ? [390, 1440] : []) {
 checkAll('estimate-3', '/estimate/', async () => {
 for (const scheme of touched('/estimate/') ? ['light', 'dark'] : []) {
   const { ctx, page, v } = await open('/estimate/', { scheme });
-  if (await page.locator('#typed-path').evaluate((d) => d.open)) v('the typed quotation is open on load');
+  // UX-39.4: the contractor's quotation shows only once the walk's case exists; never before, and never asking the work again.
+  if (await page.locator('#typed-path').count()) v('UX-39.4: the contractor\'s quotation shows before the walk is answered');
   await page.getByTestId('mode-pro').click();   // NEW4: every room, item and rate
   await ceiling(page, v, 7, 'the estimate in Professional', '#six-questions', EST_PRO);
   await estAnswer(page, { work: 'renovate', home: 'flat', area: '1,000', bhk: '2', level: '1' });
@@ -2131,7 +2132,7 @@ for (const scheme of touched('/estimate/') ? ['light', 'dark'] : []) {
   // above it, past the 20% allowed. "Door" fits more than one family, so it is not matched until the main door is picked;
   // its band at Basic, laminated, ₹5,830.85–32,323.42 each.
   await page.locator('#typed-path > summary').click();
-  await page.waitForSelector('#typed-path astro-island:not([ssr])', { state: 'attached' }); // client:visible (UXR7)
+  if (await page.locator('#fld-kind, #fld-area, [name="fld-kind"]').count()) v('UX-39.4: the quotation asks again what the walk knows');
   await page.getByTestId('from-bill').click();
   const billLines = billBook[0]?.data.filter((r) => typeof r[0] === 'string' && /^\d+\.\d+$/.test(r[0])).length ?? 0;
   const checks = await page.locator('[data-testid^="item-"][data-testid$="-check"]').allTextContents();
@@ -2359,13 +2360,13 @@ check('estimate-4', '/estimate/', async () => {
 
 // The construction estimate typed from a quotation (P2), the second path, by hand: excavation 45 cum × 350 = 15,750 and
 // RCC 28 cum × 9,500 = 2,66,000; works 2,81,750; GST at 18% 50,715; no contingency; total 3,32,465; per sq ft 3,32,465 ÷
-// 1,200 = 277.05.
+// 1,200 = 277.05. The house is the walk's: new, two floors, 1,200 sq ft built-up (UX-39.4).
 check('estimate-5', '/estimate/', async () => {
   const { ctx, page, v } = await open('/estimate/', { scheme: 'light' });
+  // UX-39.4: the work and the built-up area come from the walk, never asked again.
+  await estAnswer(page, { work: 'build', floors: '2', area: '1,200', bhk: '3', level: '1' });
   await page.locator('#typed-path > summary').click();
-  await page.waitForSelector('#typed-path astro-island:not([ssr])', { state: 'attached' }); // client:visible (UXR7)
-  await page.check('field=New construction');
-  await leave(page, '#fld-area', '1,200');
+  await expectFigures(page, v, 'quote-from-walk', '1,200', 'the quotation reads back the walk\'s area');
   await page.selectOption('#fld-item-1-head', 'earthwork');
   await expectValue(page, v, '#fld-item-1-unit', 'cum', "the head's usual unit");
   await leave(page, '#fld-item-1-description', 'Excavation for foundations');
@@ -4100,6 +4101,44 @@ check('estimate-8', '/estimate/', async () => {
   await plain.ctx.close();
 });
 
+// Linked assumptions (MODE1b, ledger UX-39.3, D-UX-435): Professional shows the home's assumptions on its step; a figure of
+// the reader's own that a later answer leaves outside the usual rules is never enforced on the step (Rahul, 09-12-2026,
+// UX-39.6: "just inform them in the end"): the estimate's page lists each, in both ways, with the usual figure to take.
+// Rahul's example: one floor to three, the steel typed for one floor is outside the band for three.
+check('estimate-9', '/estimate/', async () => {
+  const { ctx, page, v } = await open('/estimate/');
+  await page.getByTestId('mode-pro').click();
+  await estAnswer(page, { work: 'build', floors: '1', area: '5,000', bhk: '3', level: '1' });
+  if (!(await page.locator('[data-testid^="est-where-row-"]').count())) v('UX-39.2: Professional shows no assumption on the where step');
+  await page.getByTestId('est-head-home').click();
+  for (const id of ['#fld-steel', '#fld-lift', '#fld-height']) if (!(await page.locator(id).count())) v(`UX-39.2: Professional's home step has no ${id}`);
+  await leave(page, '#fld-steel', '3.2');
+  await page.check('#fld-floors-3');
+  if (await page.locator('[data-step="home"] [data-testid^="pl-misfit-"]').count()) v('UX-39.6: a figure outside the usual rules is flagged on the step, not only at the end');
+  const all = page.getByTestId('est-misfits');
+  await page.getByTestId('est-head-cost').click();
+  if (!(await page.getByTestId('pl-misfit-steel').waitFor({ timeout: 5000 }).then(() => true, () => false))) v('UX-39.3: three floors leave 3.2 kg of steel unsaid on the estimate\'s page');
+  else {
+    await page.getByTestId('pl-misfit-steel-take').click();
+    if (await all.waitFor({ state: 'detached', timeout: 5000 }).then(() => false, () => true)) v('UX-39.3: the steel note stays after taking the usual figure');
+  }
+  await page.getByTestId('est-head-home').click();
+  if (await page.inputValue('#fld-steel') !== '3.5') v(`UX-39.3: the usual figure took ${await page.inputValue('#fld-steel')} kg, not 3.5`);
+  await page.check('#fld-floors-5'); await page.uncheck('#fld-lift'); await leave(page, '#fld-height', '3.5');
+  await page.getByTestId('mode-simple').click();
+  await page.getByTestId('est-head-cost').click();
+  if (!(await all.waitFor({ timeout: 5000 }).then(() => true, () => false))) v('UX-39.6: Simple\'s estimate page does not list the figures outside the usual rules');
+  else {
+    const n = await all.locator('[role="status"]').count();
+    if (n !== 2) v(`UX-39.6: the estimate's page lists ${n} figures outside the usual rules, want 2 (the lift and the ceiling)`);
+    const flags = await page.getByTestId('pl-flags').innerText().catch(() => '');
+    if (/lift is switched off|risers come to/.test(flags)) v('UX-39.6: the lift or the stairs are said twice on the estimate\'s page');
+    await page.getByTestId('est-misfits-all').click();
+    if (await all.waitFor({ state: 'detached', timeout: 5000 }).then(() => false, () => true)) v('UX-39.6: taking every usual figure leaves one outside the rules');
+  }
+  await ctx.close();
+});
+
 // Answers kept in the tab (UXR2, D-UX-157 to D-UX-162; the DSCR, now kept on the device, is checked with its page above): each tool, typed into, reloaded and opened from home's fictional
 // case keeps its filled fields; Clear all empties the draft. A field is filled when it holds text, a choice or a tick.
 const filledCount = (page) => page.evaluate(() => [...document.querySelectorAll('main input, main select, main textarea')]
@@ -4178,7 +4217,8 @@ for (const [path, pre, dl, draft] of SAME.filter(([p]) => touched(p))) for (cons
   if (pre === 'pl') await page.getByTestId('mode-pro').click(); // NEW4: a whole draft opens on its reading; the boxes are in Professional
   if (pre === 'cma') await toPro(page); // CMA2: the same, and Start over in the bar is its Clear all
   const clr = pre === 'cma' ? 'pl' : pre;
-  const more = await page.evaluate(() => [...document.querySelectorAll('main details')].filter((d) => !d.parentElement?.closest('details')).filter((d) => /^More options/.test(d.querySelector(':scope > summary')?.textContent.trim() ?? '')).map((d) => d.open));
+  const more = await page.evaluate(() => [...document.querySelectorAll('main details')].filter((d) => !d.parentElement?.closest('details')).filter((d) => /^(More options|Check a contractor’s quotation)/.test(d.querySelector(':scope > summary')?.textContent.trim() ?? '')).map((d) => d.open));
+  // The estimate's one closed extra is named for what it holds since MODE1b (UX-39.4: "More options what is this estimate for").
   // The report and the CMA (MODE4c) have none: their every figure is in Professional, behind the switch at the top (UX-2.1), as the DSCR.
   const meant = pre === 'rep' || pre === 'cma' ? 0 : 1;
   if (more.length !== meant || more.some(Boolean)) v(`UXR5 (S19): ${more.length} More options, ${more.filter(Boolean).length} open on load; ${meant ? 'one, closed,' : 'none'} is meant`);

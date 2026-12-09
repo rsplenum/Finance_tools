@@ -25,7 +25,7 @@ import { Empties, GO } from '../worked/go';
 import { SHARED } from '../words';
 import { ExampleBand, ExampleHint, ExampleLink, ExampleScope, caseIn, entryOf, libraryOf, useExample } from '../LoadExample';
 import { ESTIMATE_EXAMPLES } from './examples';
-import { Compare, ExtentColumns, ExtentParts, Flags, HomeBoxes, LevelColumns, Notes, PlanDownload, Question, Rooms, SectionLedger, Sections, Stages, askedIn, assumedRows, toTyped, type AskId } from './PlanEstimate';
+import { Compare, ExtentColumns, ExtentParts, Flags, HomeBoxes, LevelColumns, Misfits, Notes, PlanDownload, Question, Rooms, SectionLedger, Sections, Stages, askedIn, assumedRows, toTyped, type AskId } from './PlanEstimate';
 import { BHK_CHOICES, CITY_CHOICES, EMPTY_PLAN, HOME_CHOICES, LEVEL_CHOICES, PART_CHOICES, WORK_CHOICES, builds, floorsQuestion, plainOf, withExtent, withLevel, type PlanState } from './plan-state';
 import { CaseRail } from '../worked/CaseRail';
 import { previewOf, useWork } from './plan-work';
@@ -38,7 +38,6 @@ import { FlowMark, type Flow } from '../worked/Flow';
 import { headInView } from '../worked/Rail';
 import { MoreLine, ProSlot, keepPlace, type More } from '../worked/Assumed';
 import { questionsLeft } from '../verdict';
-import { pagesOf } from '../worked/pro-pages';
 import type { WorkKind } from '../../../engine/architect';
 
 /** The cases to load (UX-8.5): the Pune flat first, then flats and houses of each size and level (examples.ts). */
@@ -53,9 +52,6 @@ const Unit = (p: { v: string }) => <span class="font-normal text-ink-muted">{p.v
  * the reader reaches it; your estimate last, the verdict's own page with the papers under it (UX-30.1). */
 const HEADS: HeadId[] = ['work', 'where', 'home', 'finish', 'rooms', 'cost'];
 const LAST: HeadId = 'cost';
-/** Professional asks in fuller pages (UX-38.1, `worked/pro-pages.ts`): the work, where and the home on one page, with the
- * ceiling, the plot and water; then the finish, the rooms and the cost, as in Simple. */
-const PRO_PAGES: HeadId[][] = [['work', 'where', 'home']];
 /** The six questions under their steps: a new house or an extension asks its floors where others ask flat or house. */
 const asksOf = (s: PlanState, h: HeadId): AskId[] =>
   h === 'work' ? ['work'] : h === 'where' ? ['city'] : h === 'home' ? [builds(s.kind) ? 'floors' : 'home', 'area', 'bhk'] : h === 'finish' ? ['level'] : [];
@@ -96,8 +92,15 @@ const nounOf = (s: PlanState) => (s.kind === 'renovate' && s.part ? PART_NOUN[s.
 /** "A Premium renovation", but "Premium interiors": interiors take no article. */
 const what = (s: PlanState, level: string) => `${s.kind === 'interiors' && !s.part ? '' : 'A '}${level} ${nounOf(s)}`;
 
-/** What each head holds beyond Simple's questions, by the engine's assumption it holds: as assumed, or the reader's. */
-const MORE: Record<HeadId, string[]> = { work: [], where: [], home: ['Ceiling height', 'The plot', 'Water'], finish: ['Sections'], rooms: ['Rooms'], cost: [] };
+/**
+ * Every assumption the estimate makes, on the step it belongs to (UX-39.2, D-UX-435): Professional shows each there, marked
+ * assumed until changed. A box of its own where the reader can type over it; the rest as rows, read and sourced. An assumption
+ * named nowhere here (a new one in the engine) stands with the home's rows, so none is ever left out.
+ */
+const BOXED: Record<HeadId, string[]> = { work: [], where: [], home: ['Ceiling height', 'The plot', 'Water', 'Lift', 'Structure'], finish: ['Sections', 'Stages'], rooms: ['Rooms', 'Bathrooms'], cost: [] };
+const ROWS: Partial<Record<HeadId, string[]>> = { where: ['City', 'Rates'], finish: ['Doors and windows', 'Electrical points'] };
+const PLACED = new Set([...Object.values(BOXED).flat(), ...Object.values(ROWS).flat()]);
+const rowNames = (h: HeadId, all: string[]) => (h === 'home' ? all.filter((w) => !PLACED.has(w)) : all.filter((w) => ROWS[h]?.includes(w)));
 
 let budgetLoad: Promise<typeof import('./budget-view')> | undefined;
 
@@ -127,7 +130,6 @@ export function EstimateWorked() {
   const held = useHeld(), keptPlan = held.value<PlanState>('plan');
   useKept('plan', own, setOwn, EMPTY_PLAN, undefined, held);
   const [pro, setPro] = useProWay('estimate');
-  const pages = pagesOf(HEADS, PRO_PAGES, pro);
   const work = useWork(), p = useMemo(() => previewOf(s, work), [s, work]), v = p.view;
   // A worked example is never offered to the typed quotation as the owner's plan.
   if (!ex.on) sharePlan(s, { first: p.needs.map(askedIn).find(Boolean), left: p.needs.length });
@@ -160,13 +162,22 @@ export function EstimateWorked() {
 
   const missing = HEADS.flatMap((h) => asksOf(s, h)).filter((id) => !given(s, id));
   const flow: Flow = { tool: 'estimate', at: v ? 'answer' : 'form', way: pro ? 'pro' : 'simple', left: p.needs.length };
+  const assumedNow = v ? v.assumed : p.early ?? [];
+  // The rows a step shows in Professional: the engine's assumptions, from the first answer (assumedSoFar) to the estimate's.
+  const rowsOf = (h: HeadId) => {
+    const names = rowNames(h, assumedNow.map((a) => a.what));
+    return v ? assumedRows(v).filter((r) => names.includes(r.what)) : (p.early ?? []).filter((a) => names.includes(a.what)).map((a, i) => ({ id: String(i), what: a.what, value: a.brief, reason: a.reason }));
+  };
   const why = (w: string) => (v?.assumed.find((a) => a.what === w) ?? p.early?.find((a) => a.what === w))?.reason;
   const moreOf = (h: HeadId): More => {
-    const names = MORE[h].filter((w) => (v ? v.assumed : p.early ?? []).some((a) => a.what === w));
+    const boxed = BOXED[h].filter((w) => assumedNow.some((a) => a.what === w) || (w === 'Lift' && !!v?.house));
+    const names = [...boxed, ...rowNames(h, assumedNow.map((a) => a.what))];
     const some = (o: object) => Object.keys(o).length > 0;
     const mine = (w: string) => (w === 'Ceiling height' ? !!s.height.trim() : w === 'The plot' ? !!v?.plot?.own : w === 'Water' ? s.sewer
+      : w === 'Lift' ? s.lift !== undefined : w === 'Structure' ? !!s.steel?.trim()
       : w === 'Sections' ? some(s.sections) || some(s.sliders) || some(s.items)
-      : some(s.rooms) || some(s.roomLevels) || some(s.roomWords) || !!s.baths || s.balcony === false || !!s.extras?.length);
+      : w === 'Rooms' || w === 'Bathrooms' ? some(s.rooms) || some(s.roomLevels) || some(s.roomWords) || !!s.baths || s.balcony === false || !!s.extras?.length
+      : false);
     const yours = names.filter(mine).length;
     return { assumed: names.length - yours, yours, optional: 0 };
   };
@@ -190,12 +201,16 @@ export function EstimateWorked() {
     {ex.on && <ExampleHint id={id} class="mt-1" />}
   </div>);
   // A step (the STEP1 demo): its question as the heading, one line of why, what Professional adds, then the boxes.
-  const section = (h: HeadId) => h === LAST ? verdictPage() : pop.place(h, <section key={h} data-step={h} hidden={!pages.shows(h, head) && pop.at !== h} aria-labelledby={`step-${h}-h`} class={`@container ${pages.joined(h, head) && pop.at !== h ? 'mt-16' : ''}`}>
+  const section = (h: HeadId) => h === LAST ? verdictPage() : pop.place(h, <section key={h} data-step={h} hidden={h !== head && pop.at !== h} aria-labelledby={`step-${h}-h`} class="@container">
     <h2 id={`step-${h}-h`} tabIndex={-1} class={pop.at === h ? 'sr-only' : 'text-lg font-semibold text-ink outline-none text-balance new:text-title new:font-medium'}>{E.asks[h].q}</h2>
     {pop.at !== h && <p class="mt-1 max-w-prose text-base text-ink-muted text-pretty">{E.asks[h].why}</p>}
     <MoreLine pre={`est-${h}`} more={moreOf(h)} pro={pro} onTurn={() => toWay(!pro)} />
     {boxes(h)}
     {h === 'home' && pro && <HomeBoxes s={s} v={v} update={record} why={why} />}
+    {pro && rowsOf(h).length > 0 && <div data-testid={`est-${h}-assumed`} class="mt-8 max-w-[40rem]">
+      <h3 class="text-base font-semibold text-ink">{E.alsoAssumed}</h3>
+      <AssumedList rows={rowsOf(h)} row={`est-${h}-row-`} />
+    </div>}
     {h === 'finish' && pro && v && <>
       {extentBox}
       <Sections s={s} v={v} update={record} />
@@ -217,7 +232,7 @@ export function EstimateWorked() {
       </>}
     </div>)}
   </section>);
-  const at = HEADS.indexOf(head), prev = pages.back(head), ahead = pages.next(head);
+  const at = HEADS.indexOf(head), prev = HEADS[at - 1], ahead = HEADS[at + 1];
   // The verdict page (UX-30.1): the verdict first, the papers under it; no head before it shows either.
   const leftIn = (h: HeadId) => asksOf(s, h).filter((id) => !given(s, id)).length;
 
@@ -226,6 +241,8 @@ export function EstimateWorked() {
   const side = v ? <div data-testid="est-verdict">
     <Reading q={E.asked} state="carries" pencil={false} text={<>{E.reading(said(v.level), '')[0]}<b data-fig data-testid="reading-total" style={chars(v.headline)}>{v.headline}</b></>}
       banker={E.perSqft(v.perSqft, v.perName.toLowerCase())} />
+    {/* The reader's figures outside the usual rules, said once at the end in both ways, never enforced (Rahul, 09-12-2026). */}
+    {head === LAST && <Misfits v={v} update={record} testid="est-misfits" all />}
     {v.extent.length > 0 && <div data-testid="est-extent" class="mt-6"><h3 class="flex justify-between gap-3 text-sm font-semibold text-ink">{E.extent}<Unit v={v.unit} /></h3>
       <ExtentColumns tiers={four} top={topOf} pick={(id) => change(withExtent(s, id))} />
       {alone.length > 0 && <ExtentParts tiers={alone} top={topOf} title={E.extentJust} pick={(id) => change(withExtent(s, id))} />}</div>}
@@ -262,12 +279,12 @@ export function EstimateWorked() {
   // Continue (FLOW3; walk-and-space, repeat 2): it names the step's empty boxes first, one tap to each; a second press carries on.
   const [push, setPush] = useState(0), [warned, setWarned] = useState<HeadId>();
   const emptyOf = (h: HeadId) => asksOf(s, h).filter((id) => !given(s, id)).map((id) => ({ label: E.named[id], to: BOX[id] }));
-  // The page in hand: one step in Simple, the steps joined in Professional (UX-38.1).
-  const pageEmpty = () => pages.page(head).flatMap(emptyOf);
+  // One step a page in both ways (D-UX-435): Professional differs in what it shows and assumes, never in the walk.
+  const pageEmpty = () => emptyOf(head);
   const empties = warned === head ? pageEmpty() : [];
   useEffect(() => {
     if (!push || head === LAST) return;
-    const bad = pages.page(head).some((h) => !!root.current?.querySelector(`[data-step="${h}"] [aria-invalid="true"]`));
+    const bad = !!root.current?.querySelector(`[data-step="${head}"] [aria-invalid="true"]`);
     if ((pageEmpty().length || bad) && warned !== head) { setWarned(head); return; }
     setWarned(undefined);
     if (ahead) goHead(ahead);
@@ -313,7 +330,7 @@ export function EstimateWorked() {
             change deep in a head shows its effect beside it on a phone; said aloud as it comes, and undone in one tap. */}
         {v && <div class={`sticky bottom-0 z-10 -mx-4 mt-6 flex items-center gap-2 border-t border-line bg-canvas px-4 py-2 sm:-mx-8 sm:px-8 lg:mx-0 lg:px-0 ${v.change ? '' : 'sr-only'}`}>
           <p data-testid="pl-what-changed" aria-live="polite" class="min-w-0 flex-1 line-clamp-2 text-sm text-ink">{v.change && <>
-            <span class="font-medium">{v.change.text}</span>{v.change.items && <span class="text-ink-muted"> · {v.change.items}</span>}
+            <span class="font-medium">{v.change.text}</span>{v.change.items && <span class="text-ink-muted"> · {v.change.items}</span>}{v.change.followed && <span data-testid="pl-followed" class="text-ink-muted"> · {v.change.followed}</span>}
           </>}</p>
           {v.change && past.length > 0 && <button type="button" data-testid="pl-change-undo" class={`shrink-0 ${BUTTON}`} onClick={undo}>{E.undo}</button>}
         </div>}
