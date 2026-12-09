@@ -20,7 +20,7 @@
  * `data-case-bar` (the phone's bar).
  */
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { afterDraw, useFitsScreen } from '../fields';
+import { useFitsScreen } from '../fields';
 import { ALL_ANSWERED, questionsLeft } from '../verdict';
 import { Rail, type RailHead, type RailWords } from './Rail';
 import { Sheet } from './Sheet';
@@ -45,6 +45,9 @@ export function CaseRail(p: {
   fit?: string;
   /** False on a page of heads one under the other (the projections, the schedule): below 1024 px the bar alone, no row of heads across the top. */
   strip?: boolean;
+  /** FLOW3 (D-UX-433): from 1024 px the rail stands on the right in a panel, as on the eligibility: its title, the step and the count
+   * left in one line, then the steps with their answers. `end`: on a stop past the questions it says "Your case". */
+  panel?: boolean; end?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [ref, fits] = useFitsScreen<HTMLDivElement>();
@@ -74,15 +77,20 @@ export function CaseRail(p: {
     addEventListener('resize', soon);
     return () => { seen.disconnect(); removeEventListener('resize', soon); cancelAnimationFrame(frame); };
   }, [given, p.at]);
-  const close = (then?: () => void) => { setOpen(false); if (then) afterDraw(then); };
+  // The sheet hands the focus back to its bar as it closes, so the move waits a frame without asking where the focus is.
+  const close = (then?: () => void) => { setOpen(false); if (then) requestAnimationFrame(() => then()); };
   // The sheet closes on a wider screen, where the rail stands beside (as the report's sheet does).
   useEffect(() => {
     const m = matchMedia('(min-width: 64rem)'), shut = () => { if (m.matches) setOpen(false); };
     m.addEventListener('change', shut);
     return () => m.removeEventListener('change', shut);
   }, []);
-  return <div ref={ref} data-case-rail data-under-bar class={`max-lg:contents [--under-gap:1.5rem] ${fits ? 'lg:sticky' : ''}`}>
-    <p data-case-left data-testid={p.leftTid} aria-live="polite" class="text-sm font-medium text-ink max-lg:sr-only lg:mt-1">{count}</p>
+  return <div ref={ref} data-case-rail data-case-panel={p.panel ? '' : undefined} data-under-bar class={`max-lg:contents [--under-gap:1.5rem] ${p.panel ? 'lg:rounded-panel lg:border lg:border-line lg:bg-field lg:p-6' : ''} ${fits ? 'lg:sticky' : ''}`}>
+    {p.panel ? <div class="max-lg:sr-only">
+      <h2 class="text-sub text-ink">{p.end ? SAY.end : SAY.title}</h2>
+      <p class="mt-1 text-sm text-ink-muted text-pretty"><span class="num">{step}</span>, <span data-case-left data-testid={p.leftTid} aria-live="polite" class={p.left ? 'font-medium text-warn' : 'font-medium text-ink'}>{count.toLowerCase()}</span>. {SAY.tap}</p>
+    </div>
+      : <p data-case-left data-testid={p.leftTid} aria-live="polite" class="text-sm font-medium text-ink max-lg:sr-only lg:mt-1">{count}</p>}
     {/* On a phone: the step and the count left, under the site's bar on every step; a tap opens the whole case. */}
     <div data-case-pin data-under-bar class="sticky z-10 -mx-4 mt-4 bg-canvas px-4 py-1.5 sm:mx-0 sm:px-0 lg:hidden">
       <button type="button" data-case-bar data-testid={`${p.leftTid}-bar`} aria-haspopup="dialog" onClick={() => setOpen(true)}

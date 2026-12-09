@@ -216,9 +216,11 @@ export interface Option<T extends string> { value: T; label: string; hint?: Comp
 /** Two across from 28rem of its own box, and an odd last card the width of both, never one alone beside a hole (BAL1). */
 export const ONE_LEFT_SPANS = '@md:grid-cols-2 @md:[&>:last-child:nth-child(odd)]:col-span-2';
 
-export function Choice<T extends string>(p: { name: string; legend: string; options: Option<T>[]; value?: T; onChange: (v: T) => void; columns?: boolean }) {
-  return <fieldset id={p.name} class="mt-6 min-w-0">
-    <legend class={LABEL}>{p.legend}</legend>
+export function Choice<T extends string>(p: { name: string; legend: string; options: Option<T>[]; value?: T; onChange: (v: T) => void; columns?: boolean;
+  /** The legend said to a screen reader only, where the step's heading already asks the question (FLOW3). */
+  quiet?: boolean }) {
+  return <fieldset id={p.name} class={p.quiet ? 'mt-4 min-w-0' : 'mt-6 min-w-0'}>
+    <legend class={p.quiet ? 'sr-only' : LABEL}>{p.legend}</legend>
     {/* Two columns by its own width, not the window's, so it stacks in a narrow rail (UXR5). */}
     <div class="mt-2 @container"><div class={`grid gap-2 ${p.columns ? ONE_LEFT_SPANS : ''}`}>
       {p.options.map((o) => <label key={o.value} for={`${p.name}-${o.value}`}

@@ -118,8 +118,10 @@ export interface Extra { id: string; head: HeadId; kind: 'assumed' | 'optional';
 /** Every box Professional adds to this case, with whether it is the reader's own. */
 export const extrasOf = (s: State): Extra[] => slotsOf(s).map((x) => ({ id: x.id, head: x.head, kind: x.kind, mine: x.mine(s) }));
 /** The one line a head: how many filled for you, how many yours, how many optional. */
-export function moreOf(list: Extra[], head: HeadId): More {
-  const at = list.filter((x) => x.head === head);
+export const moreOf = (list: Extra[], head: HeadId): More => moreIn(list.filter((x) => x.head === head).map((x) => x.id), list);
+/** The same line for the boxes a step holds (FLOW3). */
+export function moreIn(ids: string[], list: Extra[]): More {
+  const at = list.filter((x) => ids.includes(x.id));
   return { assumed: at.filter((x) => x.kind === 'assumed' && !x.mine).length, yours: at.filter((x) => x.mine).length, optional: at.filter((x) => x.kind === 'optional' && !x.mine).length };
 }
 /** Whether a box shows only in Professional. */

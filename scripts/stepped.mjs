@@ -23,7 +23,7 @@ async function stepTo(page, loc) {
   });
   if (!id) return;
   if (id.startsWith('rep:')) await repWalk(page, id.slice(4));
-  else await page.getByTestId(id).click();
+  else await tapHead(page, page.getByTestId(id));
   // The step's heading takes the focus on the next frame (`go` in Steps.tsx and Report.tsx): an act sent before that
   // frame loses the focus half-way, so a box filled with '' kept its text about one run in six.
   await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => done())));
@@ -70,9 +70,19 @@ export const repSimple = (page) => repWay(page, 'mode-simple');
 const steppedLocator = (page, loc) => new Proxy(loc, { get(t, k) {
   const val = t[k];
   if (typeof val !== 'function') return val;
+  // A rail head on a phone, where the rail is its slim bar alone (FLOW3): tapped in the bar's sheet.
+  if (k === 'click') return async (...a) => { if ((await t.count()) === 1 && await t.evaluate((el) => !!el.closest('[data-steps]') && !el.checkVisibility())) return tapHead(page, t); await stepTo(page, t); return val.apply(t, a); };
   if (STEP_ACTS.has(k)) return async (...a) => { if (k !== 'waitFor' || !a[0]?.state || a[0].state === 'visible') await stepTo(page, t); return val.apply(t, a); };
   return (...a) => { const out = val.apply(t, a); return isLocator(out) ? steppedLocator(page, out) : out; };
 } });
+/** A head of the rail tapped. FLOW3: on a phone the DSCR's case rail is its slim bar alone (no numbered strip), so the
+ * head is reached as a reader reaches it there: the bar opened, the head tapped in its sheet. */
+export const tapHead = async (page, head) => {
+  if (await head.isVisible()) { await head.click(); return; }
+  const i = await head.evaluate((x) => [...x.closest('ol').children].indexOf(x.closest('li')));
+  await page.locator('[data-case-bar]').first().click();
+  await page.getByTestId('case-list-head').nth(i).click();
+};
 /** A form in heads keeps its verdict and papers on its last stop alone (UX-29.1, UX-30.1): a fold or box there, or a
  * figure of the DSCR's working (its state line, its statement, what was filled in), is reached by opening that stop first,
  * the DSCR's Answer, the estimate's Cost or the CMA's Check. `sel` is a selector or a locator; `wait` gives a figure still drawing on this head
@@ -83,7 +93,7 @@ export const toLast = async (page, sel, wait = 0) => {
   if (await at.count()) return;
   for (const t of ['dscr-head-answer', 'est-head-cost', 'cma-head-check']) {
     const b = page.getByTestId(t);
-    if (await b.count()) { await b.first().click(); break; }
+    if (await b.count()) { await tapHead(page, b.first()); break; }
   }
   await at.first().waitFor({ state: 'attached', timeout: 3000 }).catch(() => {});
 };
