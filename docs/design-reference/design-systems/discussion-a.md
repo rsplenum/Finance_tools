@@ -61,3 +61,40 @@ Voice A, 09-12-2026: a borrower on a 390 px phone filling a loan case, a CA at 1
 3. **One left edge and a clear order of frames.** Title, switch and step share the step column's edge. Corners grow outward: 6 for controls, 12 for cards, 16 for panels. Shadow appears only on what floats, and dark panels get the top-edge light. No new colour is needed; the page tint, if Rahul says yes, makes the panels stand off as Vercel's do.
 
 Also owed, not a design change: retire F3, F17 and the 8 px radius line in "The look as built", so the record matches Craft.
+
+## Round 2: answer to voice B
+
+**I accept from B**
+- **Placeholders** at 3.47:1 (`Sheet.tsx` `BOX`): a real AA failure. None of the four systems' greys comes in.
+- **Quiet pills and `--line`.** At 1.12:1 and 1.35:1 these are daylight failures more than strict AA ones: a button's words identify it, and a grouping line is not a control. I take the fix anyway; the deeper one is fewer of them (one Remove a list).
+- **No tracking on figures**, the large one included. Our `--text-figure` -0.02em goes. The commas carry the lakh and crore.
+- **No blur.** The phone bar is solid canvas with a hairline under it.
+- **Panels at 16 px.** I wrote "today 12". Both half right: the desk is 12, the eligibility answer and wizard 24. One value ends that.
+- **Also:** a 12 px floor, no dashed slots that look like fields, ink-tinted shadows, the 40-row table, the part-year asterisk.
+
+**I still hold**
+- **Tracking of -0.01em on the 24 and 20 px titles.** Headings only, within B's own -0.02em ceiling. Anek reads loose there beside the page title.
+- **The page tint, as Rahul's call.** B is right that 1.08:1 cannot separate panels; the stronger hairline does. The tint adds calm, not structure.
+- **The light along the top edge of dark panels.** Not a shadow; unseen, it harms nothing.
+- **The phone bar carries the count as well as the figure.** "Progress is always said" (wizard test 5). Its one action is opening the case.
+- **A small press effect.** A thumb needs to know it landed.
+- **44 px fields at every width** (`BOX` drops to 40 at `lg:`).
+
+**Final values for the rows B touches**
+
+| Row | Final | Mark |
+|---|---|---|
+| Tracking | figures 0; page -0.015em; step and block titles -0.01em; text 0 | change |
+| Figures for money | `--num`, right-aligned, heads right; a part year as "2026-27*" with a note, at both widths | change |
+| Placeholders | `--ink-muted` at full strength (7.2:1) | change |
+| Hairline | `--line` oklch(0.86 0.02 268) light, oklch(0.38 0.05 270) dark; a tappable card's edge `--edge` | change, shown to Rahul (colour value, on accessibility grounds) |
+| Quiet pills | `bg-ink/10` with a 1 px inset `--line`; one a list | change |
+| Floating | `0 2px 2px oklch(0.255 0.06 268 / 0.08), 0 8px 16px -4px oklch(0.255 0.06 268 / 0.08)`; light only | change |
+| Dark depth | one surface step, no shadow, top-edge light kept | change (edge light) |
+| Radii | controls 6, cards 12, every tool panel 16 (`--radius-panel` 1rem on tool pages; home keeps 24) | change |
+| Inputs | 44 px at every width, edge `--edge`, focus 2 px solid ring at full strength, offset 2 | change (drop `lg:h-10`) |
+| Smallest type | 12/16 floor | change |
+| Phone bar | solid, 56 to 64 px: figure so far left, step and count left, opens the case | change |
+| Table, new row | cells 14/20, 36 px rows, a hairline between rows, a sticky head, total over a 2 px ink rule | change |
+| Empty year slots | not drawn; "Add a year" once | change |
+| Buttons; page tint | pill kept, squares and the tint on Rahul's word | Rahul's call |
