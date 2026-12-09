@@ -3,7 +3,8 @@
  * workspace's records kept in step, each sealed on the device before it is sent (AES-GCM, site/src/account/seal.ts). This
  * Worker never holds a key that opens one: it keeps who (a random account id), the passkeys' public keys, a hash of each
  * device's session and of the recovery code's sign-in half, the workspace key wrapped by keys only the person holds, and
- * each record as an opaque id, a number and a sealed text. No email, no name, no address (IP), no client's figure.
+ * each record as an opaque id, a number and a sealed text. No email, no name, no client's figure; the address (IP) only
+ * sealed in the bare log (LOGS1).
  * Shut while engine/data/accounts.json's `live` is false, but for a branch preview or a local run (engine/account.ts).
  * Its own database, ACCOUNTS (`arthaganit-accounts`, D-TECH-128), apart from the events' (worker/migrations-accounts/).
  *
@@ -17,14 +18,18 @@
  * given it); every record is charged at least RECORD_FLOOR bytes and an account keeps at most RECORDS_MAX records,
  * PASSKEYS_MAX passkeys and SESSIONS_MAX devices; the log keeps at most LOG_CAPS of copies and refusals a day; a session
  * is checked before a signed-in call's body is read; the cap's fingerprint is keyed by a secret (caps.ts).
+ *
+ * LOGS1 (D-BIZ-44): each log row keeps the address the act came from, sealed under the secret LOG_SEAL (log-seal.ts),
+ * for the row's year; without the secret, none.
  */
 import { ACCOUNT_BYTES, FRESH_MS, LOG_CAPS, LOG_DAYS, NEW_CAPS, NOTICE, PASSKEYS_MAX, PAUSED, PAUSE_KEY, RECORDS_MAX, RECORD_BYTES, RECORD_FLOOR, SESSIONS_MAX, SESSION_DAYS, STORE_BYTES,
   accountsOpen, cleanLabel, rpIdOf } from '../../engine/account';
 import { capped } from './body';
 import { withinCaps } from './caps';
+import { sealAddress } from './log-seal';
 import { ALGS, b64u, bytesOf, checkAuthData, checkClientData, importable, verifySignature } from './passkey';
 
-export type AccountEnv = Env & { ACCOUNTS?: D1Database };
+export type AccountEnv = Env & { ACCOUNTS?: D1Database; LOG_SEAL?: string };
 type Reply = (body: unknown, status: number, headers?: Record<string, string>) => Response;
 type Body = Record<string, unknown>;
 
@@ -45,14 +50,18 @@ const random = (n: number) => b64u.enc(crypto.getRandomValues(new Uint8Array(n))
 const sizeOf = (t: string) => Math.floor((t.length * 3) / 4);
 const textOf = (bytes: number) => Math.ceil((bytes * 4) / 3);
 const isText = (s: unknown, max: number): s is string => typeof s === 'string' && s.length <= max && /^[\w-]+$/.test(s);
-/** A log row: the minute only, the random account id, the kind, the device's kind; nothing else (D-TECH-37). */
-const logOf = (db: D1Database, account: string, kind: Kind, device: string, now: number, notice: string | null = null) =>
-  db.prepare('INSERT INTO account_log (at, account, kind, device, notice) VALUES (?, ?, ?, ?, ?)').bind(now - (now % 60_000), account, kind, device, notice);
+/** A log row: the minute only, the random account id, the kind, the device's kind, the address sealed (LOGS1); nothing else (D-TECH-37).
+ *  The address column is named only when there is a sealed address: with no LOG_SEAL the SQL is the one that ran before
+ *  migration 0003, so the Worker never writes to a column the live database may not have yet (docs/CLOUDFLARE.md §4 step 8). */
+const logOf = (db: D1Database, account: string, kind: Kind, device: string, now: number, address: string | null, notice: string | null = null) =>
+  address === null
+    ? db.prepare('INSERT INTO account_log (at, account, kind, device, notice) VALUES (?, ?, ?, ?, ?)').bind(now - (now % 60_000), account, kind, device, notice)
+    : db.prepare('INSERT INTO account_log (at, account, kind, device, notice, address) VALUES (?, ?, ?, ?, ?, ?)').bind(now - (now % 60_000), account, kind, device, notice, address);
 /** A log row only while the account has fewer than `max` of its kind in the last day: a script cannot fill the log. */
-const logCapped = (db: D1Database, account: string, kind: keyof typeof LOG_CAPS, device: string, now: number) =>
-  db.prepare(`INSERT INTO account_log (at, account, kind, device) SELECT ?1, ?2, ?3, ?4
+const logCapped = (db: D1Database, account: string, kind: keyof typeof LOG_CAPS, device: string, now: number, address: string | null) =>
+  db.prepare(`INSERT INTO account_log (at, account, kind, device${address === null ? '' : ', address'}) SELECT ?1, ?2, ?3, ?4${address === null ? '' : ', ?7'}
     WHERE (SELECT COUNT(*) FROM account_log WHERE at >= ?5 AND account = ?2 AND kind = ?3) < ?6`)
-    .bind(now - (now % 60_000), account, kind, device, now - DAY, LOG_CAPS[kind]);
+    .bind(...[now - (now % 60_000), account, kind, device, now - DAY, LOG_CAPS[kind], ...(address === null ? [] : [address])]);
 const paused = async (env: AccountEnv) => !!env.KV && (await env.KV.get(PAUSE_KEY)) !== null;
 
 export async function account(req: Request, env: AccountEnv, json: Reply, path: string, allowed: boolean): Promise<Response> {
@@ -75,6 +84,8 @@ export async function account(req: Request, env: AccountEnv, json: Reply, path: 
   try { body = text ? JSON.parse(text) as Body : {}; } catch { return json({ error: 'bad request' }, 400); }
   if (!body || typeof body !== 'object' || Array.isArray(body)) return json({ error: 'bad request' }, 400);
   const now = Date.now(), rpId = rpIdOf(host);
+  // The address as the log keeps it: sealed under LOG_SEAL, or nothing without it (LOGS1, log-seal.ts).
+  const addr = await sealAddress(env.LOG_SEAL, ip);
 
   if (path === '/account/challenge') {
     const challenge = random(32);
@@ -103,7 +114,7 @@ export async function account(req: Request, env: AccountEnv, json: Reply, path: 
         db.prepare('INSERT INTO passkeys (id, account, public_key, alg, sign_count, wrapped, label, created, used) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
           .bind(pk.id, id, pk.key, pk.alg, pk.count, wrapped, s.label, now, now),
         ...s.insert(db),
-        logOf(db, id, 'made', s.label, now, notice),
+        logOf(db, id, 'made', s.label, now, addr, notice),
       ]);
     } catch {
       // Taken only when the id or the passkey is kept already; any other failure is ours, and says so.
@@ -119,11 +130,11 @@ export async function account(req: Request, env: AccountEnv, json: Reply, path: 
     if (a === 'bad') return json({ error: 'bad request' }, 400);
     if (a === 'unknown') return json({ error: 'that passkey did not sign in' }, 401);
     if (!a.ok) {
-      await logCapped(db, a.account, 'refused', cleanLabel(body.device), now).run();
+      await logCapped(db, a.account, 'refused', cleanLabel(body.device), now, addr).run();
       return json({ error: a.refused }, 401);
     }
     const s = await newSession(a.account, body.device, now, a.id);
-    await db.batch([a.update, ...s.insert(db), logOf(db, a.account, 'in', s.label, now)]);
+    await db.batch([a.update, ...s.insert(db), logOf(db, a.account, 'in', s.label, now, addr)]);
     return json({ token: s.token, device: s.id, account: a.account, wrapped: a.wrapped, recovery: a.recovery }, 200);
   }
 
@@ -133,7 +144,7 @@ export async function account(req: Request, env: AccountEnv, json: Reply, path: 
     const row = await db.prepare('SELECT id, recovery_key FROM accounts WHERE recovery_auth = ?').bind(await hashOf(half)).first<{ id: string; recovery_key: string }>();
     if (!row) return json({ error: 'that code is not known here' }, 401);
     const s = await newSession(row.id, body.device, now, null);
-    await db.batch([...s.insert(db), logOf(db, row.id, 'recovered', s.label, now)]);
+    await db.batch([...s.insert(db), logOf(db, row.id, 'recovered', s.label, now, addr)]);
     return json({ token: s.token, device: s.id, account: row.id, recovery: row.recovery_key }, 200);
   }
 
@@ -145,7 +156,7 @@ export async function account(req: Request, env: AccountEnv, json: Reply, path: 
     if (now - me.created < FRESH_MS) return undefined;
     const f = await freshOf(db, me.account, body.fresh, origin, rpId, now);
     if (f === true) return undefined;
-    await logCapped(db, me.account, 'refused', me.label, now).run();
+    await logCapped(db, me.account, 'refused', me.label, now, addr).run();
     return json({ error: 'confirm with your passkey or your recovery code first', fresh: true }, 403);
   };
 
@@ -162,7 +173,7 @@ export async function account(req: Request, env: AccountEnv, json: Reply, path: 
       await db.batch([
         db.prepare('INSERT INTO passkeys (id, account, public_key, alg, sign_count, wrapped, label, created, used) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
           .bind(pk.id, me.account, pk.key, pk.alg, pk.count, wrapped, me.label, now, now),
-        logOf(db, me.account, 'passkey-added', me.label, now),
+        logOf(db, me.account, 'passkey-added', me.label, now, addr),
       ]);
     } catch { return json({ error: 'that passkey is kept already' }, 409); }
     return json({ ok: true }, 200);
@@ -180,7 +191,7 @@ export async function account(req: Request, env: AccountEnv, json: Reply, path: 
     await db.batch([
       db.prepare('DELETE FROM passkeys WHERE id = ? AND account = ?').bind(gone.id, me.account),
       db.prepare('DELETE FROM sessions WHERE passkey = ? AND account = ?').bind(gone.id, me.account),
-      logOf(db, me.account, 'passkey-removed', gone.label, now),
+      logOf(db, me.account, 'passkey-removed', gone.label, now, addr),
     ]);
     return json({ ok: true, signedOut: out.length, here: out.includes(me.device) }, 200);
   }
@@ -208,12 +219,12 @@ export async function account(req: Request, env: AccountEnv, json: Reply, path: 
     const label = (await db.prepare('SELECT label FROM sessions WHERE id = ? AND account = ?').bind(device, me.account).first<{ label: string }>())?.label;
     if (!label) return json({ ok: true }, 200);
     if (device !== me.device) { const refused = await fresh(); if (refused) return refused; }
-    await db.batch([db.prepare('DELETE FROM sessions WHERE id = ? AND account = ?').bind(device, me.account), logOf(db, me.account, 'out', label, now)]);
+    await db.batch([db.prepare('DELETE FROM sessions WHERE id = ? AND account = ?').bind(device, me.account), logOf(db, me.account, 'out', label, now, addr)]);
     return json({ ok: true }, 200);
   }
 
   if (path === '/account/export') {
-    await logCapped(db, me.account, 'export', me.label, now).run();
+    await logCapped(db, me.account, 'export', me.label, now, addr).run();
     return json({ ok: true }, 200);
   }
 
@@ -225,7 +236,7 @@ export async function account(req: Request, env: AccountEnv, json: Reply, path: 
       db.prepare('UPDATE totals SET bytes = MAX(0, bytes - COALESCE((SELECT bytes FROM accounts WHERE id = ?), 0)) WHERE one = 1').bind(me.account),
       ...['records', 'sessions', 'passkeys'].map((t) => db.prepare(`DELETE FROM ${t} WHERE account = ?`).bind(me.account)),
       db.prepare('DELETE FROM accounts WHERE id = ?').bind(me.account),
-      logOf(db, me.account, 'deleted', me.label, now),
+      logOf(db, me.account, 'deleted', me.label, now, addr),
     ]);
     return json({ ok: true }, 200);
   }

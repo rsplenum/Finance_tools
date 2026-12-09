@@ -21,9 +21,10 @@ function positional(sql: string, args: unknown[]): [string, unknown[]] {
 export interface FakeD1 { prepare(sql: string): Stmt; batch(s: Stmt[]): Promise<{ results: Row[] }[]>; raw: DatabaseSync }
 interface Stmt { sql: string; args: unknown[]; bind(...a: unknown[]): Stmt; first<T = Row>(): Promise<T | null>; all(): Promise<{ results: Row[] }>; run(): Promise<{ results: Row[] }> }
 
-export function d1(dir: string): FakeD1 {
+/** `before`: apply only the migrations named below it, as a live database not yet migrated (LOGS1). */
+export function d1(dir: string, before?: string): FakeD1 {
   const db = new DatabaseSync(':memory:');
-  for (const f of readdirSync(dir).filter((n: string) => n.endsWith('.sql')).sort()) db.exec(readFileSync(join(dir, f), 'utf8'));
+  for (const f of readdirSync(dir).filter((n: string) => n.endsWith('.sql') && (before === undefined || n < before)).sort()) db.exec(readFileSync(join(dir, f), 'utf8'));
   const exec = (text: string, given: unknown[]): Row[] => {
     const [sql, args] = positional(text, given);
     const p = db.prepare(sql), a = args as (string | number | null)[];

@@ -10,6 +10,7 @@ import { b64u, derToRaw } from '../src/passkey';
 import { ACCOUNT_BYTES, FRESH_MS, LOG_CAPS, LOG_DAYS, NEW_CAPS, NOTICE, PASSKEYS_MAX, PAUSED, PAUSE_KEY, RECORDS_MAX, RECORD_FLOOR, SESSIONS_MAX, STORE_BYTES } from '../../engine/account';
 import { readFileSync } from 'node:fs';
 import { pruneAccounts } from '../src/account';
+import { SEAL_MARK, openAddress, sealAddress } from '../src/log-seal';
 import ACCOUNTS from '../../engine/data/accounts.json';
 import { authenticator, rawToDer } from './authenticator';
 import { d1, type FakeD1 } from './d1';
@@ -278,13 +279,15 @@ describe('ACCT2: the checks before accounts go live', () => {
     const b = await call(env, '/account/recover', { auth: u.recovery, device: 'Edge on Windows' });
     await call(env, '/account/export', {}, a);
     await call(env, '/account/out', {}, b.body.token);
-    const rows = db.raw.prepare('SELECT * FROM account_log ORDER BY rowid').all() as { at: number; kind: string; device: string; notice: string | null }[];
+    const rows = db.raw.prepare('SELECT * FROM account_log ORDER BY rowid').all() as { at: number; kind: string; device: string; notice: string | null; address: string | null }[];
     expect(rows.map((r) => r.kind)).toEqual(['made', 'recovered', 'export', 'out']);
     expect(rows[0].notice).toBe(NOTICE);
     expect(rows.every((r) => r.at % 60_000 === 0)).toBe(true);
     const dump = JSON.stringify(rows);
     for (const secret of [a, b.body.token, u.recovery, '203.0.113.7', u.k.id]) expect(dump).not.toContain(secret);
-    expect(Object.keys(rows[0]).sort()).toEqual(['account', 'at', 'device', 'kind', 'notice']);
+    expect(Object.keys(rows[0]).sort()).toEqual(['account', 'address', 'at', 'device', 'kind', 'notice']);
+    // Without the secret LOG_SEAL, no address at all: never one in the clear (LOGS1).
+    expect(rows.every((r) => r.address === null)).toBe(true);
     // Kept LOG_DAYS from each event: still there at 365 days, gone at 367.
     const at = rows[0].at, DAY = 86_400_000;
     await pruneAccounts(env as never, at + 365 * DAY);
@@ -292,6 +295,38 @@ describe('ACCT2: the checks before accounts go live', () => {
     expect(LOG_DAYS).toBeGreaterThanOrEqual(366);
     await pruneAccounts(env as never, at + (LOG_DAYS + 1) * DAY);
     expect(db.raw.prepare('SELECT COUNT(*) AS n FROM account_log').get()).toEqual({ n: 0 });
+  });
+  it('keeps the address of each act sealed under LOG_SEAL, opened only with it, a year with its row (LOGS1, D-BIZ-44)', async () => {
+    const LOG_SEAL = 'a-test-secret-not-the-real-one-0123456789', { env, db } = fresh({ LOG_SEAL });
+    const u = await signUp(env, undefined, '198.51.100.23');
+    await call(env, '/account/recover', { auth: u.recovery, device: 'Edge on Windows' }, undefined, SITE, '2001:db8::7');
+    await call(env, '/account/export', {}, u.body.token, SITE, '198.51.100.23');
+    const rows = db.raw.prepare('SELECT kind, address FROM account_log ORDER BY rowid').all() as { kind: string; address: string }[];
+    expect(rows.map((r) => r.kind)).toEqual(['made', 'recovered', 'export']);
+    const dump = JSON.stringify(db.raw.prepare('SELECT * FROM account_log').all());
+    for (const ip of ['198.51.100.23', '2001:db8::7']) expect(dump).not.toContain(ip);
+    expect(rows.every((r) => r.address.startsWith(SEAL_MARK))).toBe(true);
+    expect(await Promise.all(rows.map((r) => openAddress(LOG_SEAL, r.address)))).toEqual(['198.51.100.23', '2001:db8::7', '198.51.100.23']);
+    // The same address sealed twice reads differently, so rows cannot be matched by it; another key cannot open it.
+    expect(rows[0].address).not.toBe(rows[2].address);
+    await expect(openAddress('another-secret', rows[0].address)).rejects.toThrow();
+    await expect(openAddress(LOG_SEAL, rows[0].address.slice(0, -2) + (rows[0].address.endsWith('AA') ? 'BB' : 'AA'))).rejects.toThrow();
+    // An unknown address, or no secret, keeps none.
+    expect(await sealAddress(LOG_SEAL, 'unknown')).toBeNull();
+    expect(await sealAddress(undefined, '198.51.100.23')).toBeNull();
+    // The address goes with its row, a year from its event.
+    const at = (db.raw.prepare('SELECT MIN(at) AS at FROM account_log').get() as { at: number }).at;
+    await pruneAccounts(env as never, at + (LOG_DAYS + 1) * 86_400_000);
+    expect(db.raw.prepare('SELECT COUNT(*) AS n FROM account_log WHERE address IS NOT NULL').get()).toEqual({ n: 0 });
+  });
+  it('runs on a database without 0003 while LOG_SEAL is unset, so the Worker can deploy before the migration (LOGS1)', async () => {
+    const db = d1(new URL('../migrations-accounts', import.meta.url).pathname, '0003'), env = envOf(db);
+    expect((db.raw.prepare('PRAGMA table_info(account_log)').all() as { name: string }[]).map((c) => c.name)).not.toContain('address');
+    const u = await signUp(env);
+    expect(u.status).toBe(200);
+    expect((await call(env, '/account/recover', { auth: u.recovery, device: 'Edge on Windows' })).status).toBe(200);
+    expect((await call(env, '/account/export', {}, u.body.token)).status).toBe(200);
+    expect((db.raw.prepare('SELECT kind FROM account_log ORDER BY rowid').all() as { kind: string }[]).map((r) => r.kind)).toEqual(['made', 'recovered', 'export']);
   });
   it('keeps the log after the account is deleted', async () => {
     const { env, db } = fresh(), u = await signUp(env);

@@ -37,7 +37,8 @@
     "journeys": "node scripts/journeys.mjs",
     "test:docs": "vitest run tests/no-bank-name.test.ts tests/map.test.ts tests/docs-only.test.ts",
     "cases": "node scripts/cases.mjs",
-    "repeats": "node scripts/repeats.mjs"
+    "repeats": "node scripts/repeats.mjs",
+    "log-seal": "node scripts/log-seal.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.133.0",
