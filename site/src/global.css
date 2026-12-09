@@ -1294,6 +1294,8 @@ body:has([data-answered]) [data-tool-intro] { display: none; }
   transform: translateY(-110%); visibility: hidden; transition: transform 0.25s ease-out, visibility 0s 0.25s, top 0.25s ease-out; }
 .ans-pin[data-on] { transform: none; visibility: visible; transition: transform 0.25s ease-out, top 0.25s ease-out; }
 .ans-pin p { max-width: 76rem; margin: 0 auto; text-wrap: balance; }
+/* RAIL1: from the desk up the pin is a tab inside the page, never a band across the window (space rule). */
+@media (min-width: 64rem) { .ans-pin { left: max(1.5rem, calc(50% - 38rem)); right: max(1.5rem, calc(50% - 38rem)); border: 1px solid var(--ink); border-top: 0; border-radius: 0 0 0.75rem 0.75rem; } }
 .ans-pin b { font-weight: 650; }
 @media (prefers-reduced-motion: reduce) { .ans-pin { transition: none; } }
 @media print { .ans-pin, [data-case-pin] { display: none; } }
