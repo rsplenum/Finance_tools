@@ -19,6 +19,7 @@ import KEPT from './prove/kept/part-year-binds.json';
 import { inputsOf, type World } from '../engine/prove/world';
 import { reportPaper, type Paper } from '../engine/prove/paper';
 import { ask } from '../engine/prove/questions';
+import { partNote } from '../site/src/board-model';
 
 const moradabad = (): ReportState => {
   const s = structuredClone((SEEDS as { reportExample: { s: ReportState } }).reportExample.s);
@@ -105,7 +106,9 @@ describe('a part first year, done correctly (SIM1p): the Moradabad case at Rahul
     // 2027-28 by hand: (68,479 + 3,14,703 + 1,12,500) ÷ 4,27,203 = 1.1603, lower than 2028-29's would not matter: not judged.
     expect(h.years[0].cover).toBeCloseTo(1.1603, 4);
     const row = (preview(s).checks ?? []).find((c) => c.id === 'interestCover')!;
-    expect(row.worst).toBe('1.15 in 2028-29; 2027-28, 3 months of sales: 1.16');
+    expect(row.worst).toBe('1.15 in 2028-29; 2027-28: 1.16');
+    // The part year's months said once, under the table, never on each row (Say it once).
+    expect(partNote(preview(s).checks ?? [])).toBe('2027-28, 3 months of sales, is shown, not judged: a year counts in full from 12 months of sales.');
   });
 
   test('the price for 1.50 comes from 2028-29, and the suggestion says which test and year set it', () => {

@@ -3321,6 +3321,7 @@ for (const [path, draft, id, want, step] of [['/estimate/', 'estimateHome', 'est
   const { ctx, page, v } = await open(path, { scheme: 'light', draft });
   if (path === "/estimate/") await page.getByTestId("mode-pro").click(); // NEW4: the figures stand in Professional
   if (path === '/cma/') await toPro(page); // MODE4c: the count stands in both ways; Professional's is the stricter
+  if (path === '/project-report/') await repTo(page, 'check'); // FLOW3: the answer stands at the end, on Your report
   await expectText(page, v, id, want, `${step}, a saved draft`);
   await ctx.close();
 }

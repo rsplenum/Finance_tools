@@ -304,7 +304,6 @@ function averageOf(r: WhatIfRow, level: number, misses: boolean): { text: string
  * DSCRs, ✓ or ✗, nothing wider than a phone; since SUBS4 drawn as the DSCR's "If things go worse" is (worked/Cases.tsx),
  * a bar of the lowest year's DSCR against its benchmark. */
 /** "Average DSCR" reads "average DSCR" inside a line; "DSCR in the lowest year" stays. */
-const lowerFirst = (x: string) => (/^[A-Z][a-z]/.test(x) ? x[0].toLowerCase() + x.slice(1) : x);
 /** How far each can go before a benchmark misses (D-UX-50), in What if (Rahul's review of the check, 16-11-2026, point 3:
  * the room and What if asked the same question twice on one screen): under each case that moves one thing, the engine's
  * break point, and a gauge of how much of that room the case's own test takes. */
@@ -334,8 +333,9 @@ export function WhatIf({ s, names, room }: { s: ReportState; names: Record<strin
     };
     const bad = r.misses.length > 0 || !!r.cashShort;
     const miss = (id: string) => r.misses.includes(id as RatioId);
-    // In a line: one benchmark by name, more by their count; the ratio table above names them.
-    const n = r.misses.length, said = bad ? [n === 1 ? `Misses ${lowerFirst(names[r.misses[0]] ?? SHORT[r.misses[0]] ?? r.misses[0])}` : n ? `Misses ${n} benchmarks` : '', r.cashShort ? 'cash runs short' : '']
+    // In a line: one benchmark by name, more by their count; the ratio table above names them. "Misses" is said once, in
+    // the key under the ladder, never on each row (docs/DESIGN.md, "Say it once": six rows of six read "Misses …").
+    const n = r.misses.length, said = bad ? [n === 1 ? (names[r.misses[0]] ?? SHORT[r.misses[0]] ?? r.misses[0]) : n ? `${n} benchmarks` : '', r.cashShort ? 'cash runs short' : '']
       .filter(Boolean).join('; ').replace(/^c/, 'C') : '';
     const av = averageOf(r, avg, miss('dscrAverage'));
     // The large figure, its bar and its mark are the lowest year's, against its own line (O20's review of d7c1cd9: "Costs
@@ -357,7 +357,7 @@ export function WhatIf({ s, names, room }: { s: ReportState; names: Record<strin
   return <section id="what-if" data-testid="rep-whatif" aria-labelledby="what-if-h" class="dim-able mt-6">
     <h4 id="what-if-h" class="text-sub text-ink">If things go worse</h4>
     <p class={`max-w-prose ${HINT}`}>{room ? 'Your report with one thing worse, then all three at once; under each, how far it can go before a benchmark misses.' : 'Your report with one thing worse, then all three at once.'}</p>
-    <Cases level={low} lines={[t.typed, ...t.rows].map(line)} keyText={`The line: ${low.toFixed(2)} for the lowest year. The large figure is each case's lowest year; its average under it${t.typed.without ? `, the lower of with and without ${t.typed.without.fy}, a part year,` : ''} against ${avg.toFixed(2)}. A case marked ✕ misses a benchmark; the rest meet every one.`} />
+    <Cases level={low} lines={[t.typed, ...t.rows].map(line)} keyText={`The line: ${low.toFixed(2)} for the lowest year. The large figure is each case's lowest year; its average under it${t.typed.without ? `, the lower of with and without ${t.typed.without.fy}, a part year,` : ''} against ${avg.toFixed(2)}. A case marked ✕ misses what its line names; the rest meet every benchmark.`} />
     {/* The figures behind it (Rahul's second look, 16-11-2026: three sentences and a paragraph read as a load): one small
         table, each figure now and how far it holds, the same words once in a line under it. */}
     {room && spans.length > 0 && <details data-testid="rep-room-more" class="mt-2">
