@@ -39,11 +39,11 @@ export function WayCard({ w, tid, use, onUse, onLeast, h }: {
     <Title class="font-semibold text-ink">{w.title}</Title>
     {w.rows && <dl data-testid={t('rows')} class="mt-2 space-y-1 text-sm">{w.rows.map((x) => <div key={x.label} class="flex flex-wrap justify-between gap-x-3">
       <dt class="text-ink-muted">{x.label}</dt>
-      <dd class="text-right tabular-nums text-ink">{x.was && <><span class="text-ink-muted line-through decoration-1">{x.was}</span><span aria-hidden="true" class="mx-1.5 text-ink-muted">→</span><span class="sr-only"> becomes </span></>}
+      <dd class="text-right num text-ink">{x.was && <><span class="text-ink-muted line-through decoration-1">{x.was}</span><span aria-hidden="true" class="mx-1.5 text-ink-muted">→</span><span class="sr-only"> becomes </span></>}
         <span class={x.was ? 'font-semibold' : ''}>{x.now}</span></dd>
     </div>)}</dl>}
     {w.text && <p data-testid={t('text')} class="mt-1 text-sm text-ink">{w.text}</p>}
-    {w.lines && <ul data-testid={t('lines')} class="mt-1 space-y-0.5 text-sm tabular-nums text-ink">{w.lines.map((x) => <li key={x}>{x}</li>)}</ul>}
+    {w.lines && <ul data-testid={t('lines')} class="mt-1 space-y-0.5 text-sm num text-ink">{w.lines.map((x) => <li key={x}>{x}</li>)}</ul>}
     {w.notes?.map((x) => <p key={x} class="mt-1 text-sm text-ink-muted">{x}</p>)}
     {w.ask && <p data-testid={t('ask')} class="mt-1 text-sm text-ink-muted">{w.ask}</p>}
     {w.brings && <p data-testid={t('brings')} class="mt-1 text-sm text-ink">{w.brings}</p>}
@@ -80,11 +80,11 @@ export function PlanLever({ id, head, m, value, alone, set, pre = 'rep', toggle,
         ? <label class="flex items-start gap-2 font-medium text-ink"><input id={`${pre}-slider-${id}`} type="checkbox" class="mt-1" checked={value > 0}
           onChange={(e) => set((e.currentTarget as HTMLInputElement).checked ? 1 : 0)} />{head}</label>
         : <label for={`${pre}-slider-${id}`} class="font-medium text-ink">{head}</label>}
-      <span data-testid={`${pre}-move-${id}`} class="shrink-0 text-lg font-semibold tabular-nums text-ink">{m.move}</span>
+      <span data-testid={`${pre}-move-${id}`} class="shrink-0 text-lg font-semibold num text-ink">{m.move}</span>
     </div>
     {!toggle && m.max > (m.min ?? 0) && <input id={`${pre}-slider-${id}`} type="range" min={m.min ?? 0} max={m.max} step={1} value={value} aria-valuetext={`${m.move}: ${m.to}`}
       onInput={(e) => set(Number((e.currentTarget as HTMLInputElement).value))} class="mt-2 h-6 w-full accent-ink" />}
-    <p data-testid={`${pre}-to-${id}`} class="text-sm tabular-nums text-ink">{m.to}</p>
+    <p data-testid={`${pre}-to-${id}`} class="text-sm num text-ink">{m.to}</p>
     {least && <div class="mt-1 flex flex-wrap items-center gap-x-3">
       <p data-testid={`${pre}-least-${id}`} class="text-sm text-ink-muted">{least.line}</p>
       <button type="button" data-testid={`${pre}-use-least-${id}`} class={LEAST} onClick={() => set(least.value)}>{least.use}</button>

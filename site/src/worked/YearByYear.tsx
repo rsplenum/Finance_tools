@@ -170,10 +170,10 @@ function YearWheel<L extends SumLine>({ pre, items, shown, pick }: { pre: string
         const on = shown === k, lead = i === 0 || items[i - 1].tile.kind !== t.kind;
         return <button key={k} type="button" data-key={k} data-testid={`${pre}year-${k}`} data-kind={t.kind} aria-pressed={on} tabIndex={on ? 0 : -1} onClick={() => go(k)}
           class={`flex w-26 shrink-0 snap-center flex-col items-center rounded-card px-2 py-2 transition-[background-color,color] ${on ? 'bg-ink text-canvas' : 'bg-ink/6 text-ink'}`}>
-          <span class={`text-xs tabular-nums ${on ? 'font-semibold' : ''}`}>{t.name ?? k}</span>
-          <span class={`figure mt-0.5 text-xl leading-none tabular-nums ${on ? '' : 'text-ink-muted'}`}>{t.r || '·'}</span>
+          <span class={`text-xs num ${on ? 'font-semibold' : ''}`}>{t.name ?? k}</span>
+          <span class={`figure mt-0.5 text-xl leading-none num ${on ? '' : 'text-ink-muted'}`}>{t.r || '·'}</span>
           {t.kind && <span class={lead ? `mt-1 text-[0.6875rem] leading-tight ${on ? '' : 'text-ink-muted'}` : 'sr-only'}>{t.kind}</span>}
-          {t.sub && <span class={`text-[0.6875rem] leading-tight tabular-nums ${on ? '' : 'text-ink-muted'}`}>{t.sub}</span>}
+          {t.sub && <span class={`text-[0.6875rem] leading-tight num ${on ? '' : 'text-ink-muted'}`}>{t.sub}</span>}
         </button>;
       })}
     </div>
@@ -257,7 +257,7 @@ function YearCard<L extends SumLine>({ lines: all, at, n, was }: { lines: L[]; a
   return <div data-aura class="rounded-card border border-line bg-field px-4 pt-3 pb-2 lg:grid lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-x-10 lg:px-6 lg:pt-5 lg:pb-4">
     <div>
     <div class="flex items-end justify-between gap-3 px-1">
-      {A && B && <p class={`text-sm leading-snug ${MUTED}`}>{Y.cardCash} <span class="text-ink tabular-nums">{roll(at(A), 1)}</span><br />{Y.cardDue} <span class="text-ink tabular-nums">{roll(at(B), 2)}</span></p>}
+      {A && B && <p class={`text-sm leading-snug ${MUTED}`}>{Y.cardCash} <span class="text-ink num">{roll(at(A), 1)}</span><br />{Y.cardDue} <span class="text-ink num">{roll(at(B), 2)}</span></p>}
       {ratio && <div class="ml-auto text-right">
         <span class={`block text-xs ${MUTED}`}>DSCR</span>
         <span data-line="dscr" class="figure block text-[2.5rem] leading-none text-ink">{roll(at(ratio), 0)}</span>
@@ -275,7 +275,7 @@ function YearCard<L extends SumLine>({ lines: all, at, n, was }: { lines: L[]; a
     <dl class="mt-3 text-sm lg:mt-0 lg:self-end">
       {amounts.map((l, j) => <div key={j} class={`flex items-baseline justify-between gap-3 py-1 ${l.kind === 'memo' ? `pl-3 text-xs ${MUTED}` : l.kind ? 'border-t border-ink/15 font-semibold text-ink' : MUTED}`}>
         <dt class="min-w-0">{l.label}</dt>
-        <dd data-line={l.id} class="whitespace-nowrap text-ink tabular-nums">{roll(at(l), j + 3)}</dd>
+        <dd data-line={l.id} class="whitespace-nowrap text-ink num">{roll(at(l), j + 3)}</dd>
       </div>)}
     </dl>
   </div>;

@@ -146,7 +146,7 @@ function CityBars({ c }: { c: NonNullable<DrawnView['city']> }) {
           <span class="absolute inset-y-[-3px] left-1/2 w-px bg-ink-muted/50" />
           <span class={`absolute inset-y-0 rounded-sm ${x.on ? 'bg-ink' : 'bg-ink-muted/35'}`} style={x.factor < 1 ? { right: '50%', width: `${w(x.factor)}%` } : { left: '50%', width: `${w(x.factor)}%` }} />
         </span>
-        <span class={`text-right tabular-nums ${x.on ? 'font-semibold text-ink' : 'text-ink-muted'}`}>× {x.factor.toFixed(3)}</span>
+        <span class={`text-right num ${x.on ? 'font-semibold text-ink' : 'text-ink-muted'}`}>× {x.factor.toFixed(3)}</span>
       </li>)}
     </ul>
     <p class="mt-1 text-[11px] text-ink-muted">{D.average}</p>
@@ -162,7 +162,7 @@ function StageBar({ st }: { st: NonNullable<DrawnView['stages']> }) {
     </div>
     <ol class="mt-2 space-y-0.5 text-xs text-ink">
       {st.map((x, i) => <li key={x.name + i} class="flex items-center gap-1.5"><span aria-hidden="true" class={`size-2.5 shrink-0 rounded-sm ${shades[Math.min(i, shades.length - 1)]}`} />
-        <span class="min-w-0 flex-1">{x.name}</span><span class="tabular-nums text-ink-muted">{inr(x.share * 100, 1)}%</span></li>)}
+        <span class="min-w-0 flex-1">{x.name}</span><span class="num text-ink-muted">{inr(x.share * 100, 1)}%</span></li>)}
     </ol>
   </div>;
 }
@@ -512,7 +512,7 @@ export function Drawn(p: { v: DrawnView; rows: AssumedRow[]; testid: string; par
   const picture = (r: AssumedRow) => r.what === 'City' && v.city ? <CityBars c={v.city} />
       : r.what === 'Stages' && v.stages ? <StageBar st={v.stages} />
         : r.what === 'Structure' && v.thumb ? <div><p class="text-xs text-ink-muted">{D.each}</p>
-          <ul class="mt-1 grid grid-cols-2 gap-x-3 gap-y-0.5 text-sm text-ink">{v.thumb.map((x) => <li key={x.what}><span class="tabular-nums font-medium">{x.n}</span> {x.unit && `${x.unit} `}{x.what}</li>)}</ul></div>
+          <ul class="mt-1 grid grid-cols-2 gap-x-3 gap-y-0.5 text-sm text-ink">{v.thumb.map((x) => <li key={x.what}><span class="num font-medium">{x.n}</span> {x.unit && `${x.unit} `}{x.what}</li>)}</ul></div>
           : null;
   const link = LINK_BUTTON;
   return <div data-drawn data-testid={t} class="@container overflow-hidden rounded-card border border-line bg-surface">

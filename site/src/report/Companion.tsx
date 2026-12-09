@@ -82,7 +82,7 @@ export function Reading({ r, testid, class: cls = '' }: { r: ReturnType<typeof r
       {r.line && <div data-ask="first" class="ans ans-fit"><p data-testid={`${testid}-line`} class="ans-qa"><span class="ans-a"><Fig text={r.line} /></span></p></div>}
       {r.figures.length > 0 && <dl class="mt-2 grid grid-cols-2 gap-3">{r.figures.map((f) => <div key={f.label}>
         <dt class="text-xs text-ink-muted">{f.label}</dt>
-        <dd class={`text-xl font-semibold tabular-nums ${f.ok ? 'text-ink' : 'text-bad'}`}>{f.value}</dd>
+        <dd class={`text-xl font-semibold num ${f.ok ? 'text-ink' : 'text-bad'}`}>{f.value}</dd>
         <dd class="text-xs text-ink-muted">Usual: {f.level}</dd>
       </div>)}</dl>}
     </>}

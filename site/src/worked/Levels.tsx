@@ -29,12 +29,12 @@ export function Levels(p: { title: string; level: number; lineName: string; belo
     <ul class="mt-2 space-y-1.5">
       {p.rows.map((r, i) => [r.group && r.group !== p.rows[i - 1]?.group ? <li key={`g-${r.group}`} aria-hidden="true" class="pt-1.5 text-sm font-semibold text-ink">{r.group}</li> : null, <li key={r.key} data-testid={`level-${r.key}`} aria-label={r.spoken} title={r.spoken}
         class="grid grid-cols-[calc(var(--spacing)*19)_minmax(0,1fr)_calc(var(--spacing)*14)] items-center gap-x-2 rounded-control hover:bg-ink/4">
-        <span aria-hidden="true" class="text-sm leading-tight text-ink tabular-nums">{r.label}{r.note && <span class="block text-ink-muted">{r.note}</span>}</span>
+        <span aria-hidden="true" class="text-sm leading-tight text-ink num">{r.label}{r.note && <span class="block text-ink-muted">{r.note}</span>}</span>
         <span aria-hidden="true" class="relative h-6">
           <span class={`absolute inset-y-1 left-0 overflow-hidden rounded-r-[4px] motion-safe:transition-[width] motion-safe:duration-300 ${r.below ? 'bg-bad' : 'bg-accent'}`} style={{ width: at(r.n) }}>{broken(r.n) && <Break />}</span>
           <span class="absolute -inset-y-0.5 w-0.5 -translate-x-1/2 rounded-full bg-ink shadow-[0_0_0_2px_var(--canvas)]" style={{ left: at(p.level) }} />
         </span>
-        <span aria-hidden="true" class="text-right text-sm leading-tight whitespace-nowrap tabular-nums">
+        <span aria-hidden="true" class="text-right text-sm leading-tight whitespace-nowrap num">
           {r.below && <span class="mr-0.5 font-semibold text-bad">↓</span>}<span class={`font-semibold ${r.below ? 'text-bad' : 'text-ink'}`}>{r.text}</span></span>
       </li>])}
     </ul>
@@ -57,7 +57,7 @@ export function LevelBand(p: { level: number; lineName: string; belowLine?: stri
     <ul class="mt-4">
       {p.rows.map((r, i) => <li key={r.key} data-testid={`level-${r.key}`} aria-label={r.spoken} title={r.spoken} style={{ '--i': i }}
         class="grid grid-cols-[calc(var(--spacing)*20)_minmax(0,1fr)_calc(var(--spacing)*18)] items-stretch gap-x-3">
-        <span aria-hidden="true" class="self-center py-1.5 text-base leading-tight text-ink tabular-nums">{r.label}{r.note && <span class="block text-sm text-ink-muted">{r.note}</span>}</span>
+        <span aria-hidden="true" class="self-center py-1.5 text-base leading-tight text-ink num">{r.label}{r.note && <span class="block text-sm text-ink-muted">{r.note}</span>}</span>
         <span aria-hidden="true" class="relative min-h-11">
           <span data-bar class={`absolute inset-y-2.5 left-0 overflow-hidden rounded-r-md ${r.below ? 'bg-bad' : 'bg-ink'}`} style={{ width: at(r.n) }}>{broken(r.n) && <Break />}</span>
           <span class="absolute inset-y-0 w-0.5 -translate-x-1/2 bg-marigold shadow-[0_0_0_2px_var(--canvas)]" style={{ left: at(p.level) }} />

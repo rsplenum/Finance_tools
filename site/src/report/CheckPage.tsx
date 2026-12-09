@@ -10,7 +10,7 @@ import { whatIfTable, type WhatIfRow } from '../../../engine/what-if';
 import { Cases, type CaseLine } from '../worked/Cases';
 import { minus } from '../worked/scenarios';
 import { benchmarkFields, levelsOf, partNote, withBenchmark, type CheckRow, type ViableLine, type ViableView } from '../board-model';
-import { AssumedList, BUTTON, HINT, TextField, Tick, assumedOf, focusBox, keepYears, keypad, useDraft } from '../fields';
+import { AssumedList, BUTTON, HINT, TextField, Tick, assumedOf, keepYears } from '../fields';
 import { SHARED } from '../words';
 import { summaryOf, type Box, type Pick, type SumLine, type SumSection } from './check';
 import { ASSUMED_SET, amountOf, heldOf, inputOf, plainOf, type CarryView, type ReportPreview, type ReportState, type WorkView } from './model';
@@ -29,26 +29,12 @@ const misread = (b: Box, t: string) => {
   return b.key === 'utilisation' || plainOf(t) !== undefined ? undefined : 'Not understood. Type a number, like 10.';
 };
 
-/** A box in place of a figure: the figure's own words as its label, its unit after, committed on leaving or Enter. */
+/** A box in place of a figure: the one box every tool asks with (`TextField`, KIT2), opened in place under its line, its
+ * label the figure's own words (read aloud only when the line says them), committed on leaving or Enter. */
 function InBox({ b, update, first, done, same }: { b: Box; update: Update; first: boolean; done: () => void; same?: string }) {
-  const [said, setSaid] = useState<string>();
-  const d = useDraft(b.text, (t) => { setSaid(misread(b, t)); update((x) => b.set(x, t)); });
-  useLayoutEffect(() => { if (first) focusBox(d.ref.current); }, []);
-  const pre = b.kind === 'amount';
-  return <label class="sum-box">
-    <span class={b.label === same ? 'sr-only' : 'sum-box-label'}>{b.label}</span>
-    <span class="relative block">
-      {pre && <span aria-hidden="true" class={`pointer-events-none absolute inset-y-0 left-3 flex items-center ${MUTED}`}>₹</span>}
-      <input id={`sum-${b.key}`} data-testid={`sum-${b.key}`} type={b.kind === 'month' ? 'month' : 'text'} autocomplete="off" spellcheck={false} enterkeyhint="done"
-        inputMode={b.kind === 'text' || b.kind === 'month' ? undefined : keypad(pre ? '₹' : b.unit, 'decimal')} aria-invalid={!!said || undefined} {...d}
-        onKeyDown={(e) => { d.onKeyDown(e); if (e.key === 'Enter' || e.key === 'Escape') { if (e.key === 'Escape') d.onBlur(); done(); } }}
-        class={`min-h-11 w-full rounded-control border bg-field py-2 text-base text-ink tabular-nums focus:border-focus ${pre ? 'pl-8' : 'pl-3'} ${b.unit && !pre ? 'pr-20' : 'pr-3'} ${said ? 'border-bad' : 'border-edge'}`} />
-      {b.unit && <span aria-hidden="true" class={`pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm ${MUTED}`}>{b.unit}</span>}
-    </span>
-    {said && <span role="alert" class="mt-1 block text-sm text-bad">{said}</span>}
-    {/* What the figure stands on, said with it. */}
-    {!b.text.trim() && b.blank && <span class={`mt-1 block text-xs ${MUTED}`}>{b.blank}</span>}
-  </label>;
+  return <TextField id={`sum-${b.key}`} label={b.label} labelHidden={b.label === same} value={b.text} first={first} onDone={done}
+    type={b.kind === 'month' ? 'month' : 'text'} unit={b.kind === 'amount' ? '₹' : b.unit} inputMode={b.kind === 'text' || b.kind === 'month' ? undefined : 'decimal'}
+    said={b.kind === 'text' ? undefined : misread(b, b.text)} hint={b.text.trim() ? undefined : b.blank} onCommit={(t) => update((x) => b.set(x, t))} />;
 }
 
 /** A choice in place of a line's words: its options as chips, one tap. */
@@ -107,7 +93,7 @@ function WhoPays({ parts }: { parts: { label: string; n: number; tone: string }[
  * in the words of the bar and the headline, the loan it carries after it as its detail (UX-32 §4, POL4: the line led with
  * "Can repay … of the … loan" beside a bar that said "4 ratios short", two verdicts in two wordings). */
 export const Live = ({ cv, work }: { cv?: CarryView; work?: string }) => <p data-testid="rep-live" aria-hidden="true" class="sum-live">
-  {work && <span class={work === 'Works' ? 'text-good' : 'text-bad'}>{work === 'Works' ? '✓ ' : ''}{work}</span>}{cv && <span class="tabular-nums text-ink-muted">{cv.bar}</span>}
+  {work && <span class={work === 'Works' ? 'text-good' : 'text-bad'}>{work === 'Works' ? '✓ ' : ''}{work}</span>}{cv && <span class="num text-ink-muted">{cv.bar}</span>}
 </p>;
 
 /** "Check your figures" (Rahul, 15-11-2026): the whole report as one summary that reads as a finished one; touch a figure
@@ -259,7 +245,7 @@ export function Ratios({ s, p, update, head, w, emphasis, setEmphasis, collatera
                 class="bm-cell" data-own={c.byDefault !== undefined || undefined} onClick={() => { setAt(open ? undefined : c.id); setEmphasis(false); }}>{short(c)}</button>
               {c.byDefault !== undefined && <span class={`block text-xs ${c.looser ? 'text-warn' : MUTED}`}>yours; {c.byDefault}{c.looser ? ', looser' : ''}</span>}
             </td>
-            <td class={`text-right tabular-nums ${ink}`}>{said && <span class="sr-only">{said}: </span>}{figOf(c.worst)[0]}{figOf(c.worst)[1] && <span class={`block text-xs ${MUTED}`}>{keepYears(figOf(c.worst)[1])}</span>}</td>
+            <td class={`text-right num ${ink}`}>{said && <span class="sr-only">{said}: </span>}{figOf(c.worst)[0]}{figOf(c.worst)[1] && <span class={`block text-xs ${MUTED}`}>{keepYears(figOf(c.worst)[1])}</span>}</td>
             <td class={`text-center text-base font-semibold ${ink}`} aria-hidden="true">{sign}</td>
           </tr>,
           open && f && <tr key={`${c.id}-edit`} class="bm-edit"><td colSpan={4}>
@@ -284,7 +270,7 @@ export function Ratios({ s, p, update, head, w, emphasis, setEmphasis, collatera
         <span class="text-ink">{SHORT[c.id] ?? c.label}:</span> {c.short}</li>)}</ul>
       {h.cause === 'earns' && w && w.years.length > 0 && <>
         <p class={`mt-1 text-xs ${MUTED}`}>{W.years} {w.dscrLevel}</p>
-        <ul data-testid="rep-work-years" class="flex flex-wrap gap-x-4 gap-y-0.5 text-sm tabular-nums">{w.years.map((y) => <li key={y.fy}>
+        <ul data-testid="rep-work-years" class="flex flex-wrap gap-x-4 gap-y-0.5 text-sm num">{w.years.map((y) => <li key={y.fy}>
           <span class={MUTED}>{y.fy}{y.months < 12 ? ` (${y.months} months)` : ''}</span> <span class={y.meets ? 'text-good' : 'text-bad'}>{y.dscr}</span></li>)}</ul>
       </>}
     </div>)}
@@ -327,7 +313,7 @@ function Room({ l, by }: { l: ViableLine; by?: number }) {
   if (!l.move || l.at === undefined) return <span data-testid={`rep-room-${l.id}`} class={`room ${l.text.includes('cannot') ? 'text-bad' : MUTED}`}>{l.text.includes('cannot') ? 'No room: any change misses a benchmark' : l.text}</span>;
   const share = by === undefined || l.at <= 0 ? undefined : Math.min(1, by / l.at);
   return <span data-testid={`rep-room-${l.id}`} class="room">
-    <span class="room-said">{ROOM[l.id]} <b data-testid={`rep-room-move-${l.id}`} class="tabular-nums">{l.move.replace(/^\+/, '')}</b></span>
+    <span class="room-said">{ROOM[l.id]} <b data-testid={`rep-room-move-${l.id}`} class="num">{l.move.replace(/^\+/, '')}</b></span>
     {share !== undefined && <span class="room-gauge" aria-hidden="true"><span class="room-fill" data-over={by !== undefined && by > l.at ? '' : undefined} style={{ width: `${share * 100}%` }} /></span>}
   </span>;
 }
@@ -381,8 +367,8 @@ export function WhatIf({ s, names, room }: { s: ReportState; names: Record<strin
           <thead><tr><th scope="col" class="text-left"><span class="sr-only">Figure</span></th><th scope="col" class="text-right">Now</th><th scope="col" class="text-right">Holds to</th></tr></thead>
           <tbody>{spans.map((x) => <tr key={x.id} data-testid={`rep-span-${x.id}`}>
             <th scope="row" class="text-left font-normal text-ink">{x.what}</th>
-            <td class={`text-right tabular-nums ${MUTED}`}>{x.now}</td>
-            <td data-testid={`rep-span-to-${x.id}`} class="text-right tabular-nums font-medium text-ink">{x.to}</td>
+            <td class={`text-right num ${MUTED}`}>{x.now}</td>
+            <td data-testid={`rep-span-to-${x.id}`} class="text-right num font-medium text-ink">{x.to}</td>
           </tr>)}</tbody>
         </table>
       </div>

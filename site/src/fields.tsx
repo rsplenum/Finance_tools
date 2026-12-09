@@ -78,6 +78,12 @@ export interface TextProps {
    * until the reader types over it; then "Yours", with "Put it back". With no `byDefault` the assumption has no one figure
    * to show (the scheme's rate, the months to the first sales not yet known): the hint says it, and any text is the reader's. */
   pro?: boolean;
+  /** Edited in place (KIT2, the one inline edit): Enter or Esc ends the edit; Esc keeps what was typed too. */
+  onDone?: () => void;
+  /** The first box of an edit opened in place takes focus, through `focusBox` so its help shows first. */
+  first?: boolean;
+  /** The label read to a screen reader only, where the line the box opens under already says it. */
+  labelHidden?: boolean;
   class?: string;
 }
 /** The words of a Professional box, one set for every tool. */
@@ -93,6 +99,8 @@ export function TextField(p: TextProps) {
   const fixed = p.byDefault, shown = fixed !== undefined && p.keepBlank && !p.value.trim() ? fixed : p.value;
   const commit = (t: string) => p.onCommit(fixed !== undefined && (sameValue(t, fixed) || (p.keepBlank && !t.trim())) ? (p.keepBlank ? '' : fixed) : t);
   const d = useDraft(shown, commit, p.tidy);
+  useLayoutEffect(() => { if (p.first) focusBox(d.ref.current); }, []);
+  const keys = (e: KeyboardEvent) => { d.onKeyDown(e); if (p.onDone && (e.key === 'Enter' || e.key === 'Escape')) { if (e.key === 'Escape') d.onBlur(); p.onDone(); } };
   const changed = fixed !== undefined && !sameValue(shown, fixed);
   const mine = !!p.pro && (fixed !== undefined ? changed : !!p.value.trim());
   // A box of words refuses an ID number (IDS1, D-BIZ-39 point 7): said under it, marked wrong, and no paper prints it.
@@ -108,13 +116,13 @@ export function TextField(p: TextProps) {
   // Put it back: the reader's own figure gives way to what is assumed again.
   const putBack = <button type="button" data-testid={`${p.id}-reset`} class="text-link underline underline-offset-4" onClick={() => p.onCommit(p.keepBlank || fixed === undefined ? '' : fixed)}>{PRO_TAG.back}<span class="sr-only">: {typeof p.label === 'string' ? p.label : ''}</span></button>;
   return <div data-pro={p.pro ? (mine ? 'mine' : 'assumed') : undefined} class={`grid grid-rows-subgrid row-span-3 content-start gap-0 ${p.pro ? 'pro-slot' : ''} ${p.class ?? ''}`}>
-    <label for={p.id} class={`${LABEL} self-end`}>{p.label}</label>
-    <div class="relative mt-1">
+    <label for={p.id} class={p.labelHidden ? 'sr-only' : `${LABEL} self-end`}>{p.label}</label>
+    <div class={p.labelHidden ? 'relative' : 'relative mt-1'}>
       {pre && <span id={`${p.id}-pre`} class={`${UNIT} left-3`}>₹</span>}
       {after && <span id={`${p.id}-unit`} class={`${UNIT} right-3 text-sm`}>{after}</span>}
       <input id={p.id} type={p.type ?? 'text'} inputMode={keypad(p.unit, p.inputMode)} autocomplete={p.autoComplete ?? 'off'} spellcheck={false} enterkeyhint="done"
         placeholder={p.placeholder} aria-invalid={bad || undefined} aria-describedby={[pre && `${p.id}-pre`, after && `${p.id}-unit`, slot && `${p.id}-${slot}`].filter(Boolean).join(' ') || undefined}
-        data-changed={changed ? 'own' : undefined} {...d} class={`${INPUT.replace('px-3', pad)} ${bad ? BAD : BORDER} ${p.pro ? (mine ? '' : 'pro-assumed') : changed ? 'bg-warn-tint' : ''}`} />
+        data-changed={changed ? 'own' : undefined} {...d} onKeyDown={keys} class={`${INPUT.replace('px-3', pad)} ${bad ? BAD : BORDER} ${p.pro ? (mine ? '' : 'pro-assumed') : changed ? 'bg-warn-tint' : ''}`} />
     </div>
     {/* The read-back, or the error beside its field in the error colour (GOV.UK Error message), tied to the field for a screen reader. */}
     {said ? <p id={`${p.id}-said`} data-testid={`${p.id}-said`} aria-live="polite" class={`mt-1 text-sm break-words ${bad ? 'text-bad' : 'text-ink-muted'}`}>{yearsIn(said)}{mine && !bad && <>{' '}{putBack}</>}</p>
@@ -185,7 +193,7 @@ export function CellInput(p: { id: string; name: string; value: string; onCommit
       aria-label={p.name} aria-invalid={p.invalid || undefined} aria-describedby={p.invalid ? `${p.id}-error` : undefined} placeholder={p.month ? 'like 2028-03' : undefined}
       title={p.invalid ? wrong : p.changed ?? (p.pencil ? 'In pencil, from your books’ own shape: type to change it.' : undefined)}
       data-changed={p.changed === undefined ? undefined : 'plan'} data-pencil={p.pencil || undefined}
-      {...d} class={`${INPUT.replace('px-3', 'px-2')} ${p.invalid ? BAD : p.changed !== undefined ? CHANGED : BORDER} ${p.month ? '' : 'text-right tabular-nums'} ${p.pencil ? 'italic text-ink-muted' : ''} min-w-28`} />
+      {...d} class={`${INPUT.replace('px-3', 'px-2')} ${p.invalid ? BAD : p.changed !== undefined ? CHANGED : BORDER} ${p.month ? '' : 'text-right num'} ${p.pencil ? 'italic text-ink-muted' : ''} min-w-28`} />
     {p.invalid && <p id={`${p.id}-error`} aria-live="polite" class="mt-1 text-sm text-bad">{wrong}</p>}
   </>;
 }

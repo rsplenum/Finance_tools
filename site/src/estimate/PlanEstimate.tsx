@@ -19,7 +19,6 @@ import { CraftBar, LevelMini } from './Craft';
 import { W } from './words';
 import { Headline, chars } from '../worked/answer/Headline';
 import { plain, SHARED, beyond } from '../words';
-import { AnswersColumn, foldGrid, SeeAnswer, useFold, type AnswerGroup } from '../Fold';
 import { boxSaid } from '../ids';
 import { BRAND_NOTICE } from '../site';
 import { isoDate, save, type FileKind } from '../download';
@@ -142,7 +141,7 @@ export function LevelColumns({ strip, pick }: { strip: PlanView['strip']; pick: 
     <span aria-hidden="true" class="flex h-12 items-end justify-center">
       <span class={`w-1/2 rounded-t-sm ${x.current ? 'bg-ink' : 'bg-ink/20'}`} style={{ height: `${Math.max(3, (x.n / top) * 100).toFixed(1)}%` }} /></span>
     <span class={`mt-1 block text-xs leading-tight sm:text-sm ${x.current ? 'font-semibold' : ''} ${INK}`}>{x.name}</span>
-    <span class={`block text-xs leading-tight tabular-nums sm:text-sm ${MUTED}`}>{x.total}<span class="sr-only"> (₹{x.full})</span></span>
+    <span class={`block text-xs leading-tight num sm:text-sm ${MUTED}`}>{x.total}<span class="sr-only"> (₹{x.full})</span></span>
   </>;
   {/* Edged, never filled: the chosen level takes an edge in ink (UX7: the accent is for links alone) (principle 6; F4 asks a filled control to be a pill).
       The five totals read as a chart's labels: 12 px on a phone, where "Standard" at 14 px overflows its fifth of 360 px. */}
@@ -166,7 +165,7 @@ export function ExtentColumns({ tiers, pick, top: scale }: { tiers: PlanView['ex
       <span aria-hidden="true" class="flex h-12 items-end justify-center">
         <span class={`w-1/2 rounded-t-sm ${x.current ? 'bg-ink' : 'bg-ink/20'}`} style={{ height: `${Math.max(3, (x.n / top) * 100).toFixed(1)}%` }} /></span>
       <span class={`mt-1 block text-xs leading-tight sm:text-sm ${x.current ? 'font-semibold' : ''} ${INK}`}>{x.name}</span>
-      <span class={`block text-xs leading-tight tabular-nums sm:text-sm ${MUTED}`}>{x.total}<span class="sr-only"> (₹{x.full}): {x.means}</span></span>
+      <span class={`block text-xs leading-tight num sm:text-sm ${MUTED}`}>{x.total}<span class="sr-only"> (₹{x.full}): {x.means}</span></span>
     </button>)}
   </div>;
 }
@@ -180,12 +179,12 @@ export function ExtentParts({ tiers, pick, top, title }: { tiers: PlanView['exte
   const taken = tiers.some((x) => x.current);
   return <details data-testid="est-extent-just" class="group mt-3" open={taken || undefined}>
     <summary class="flex min-h-11 cursor-pointer list-none items-center gap-2 text-sm font-semibold text-ink [&::-webkit-details-marker]:hidden">{CHEVRON}{title}
-      <span class={`font-normal tabular-nums ${MUTED}`}>{tiers.length}</span></summary>
+      <span class={`font-normal num ${MUTED}`}>{tiers.length}</span></summary>
     <div role="group" aria-label="The total for a part of the work alone; choose one to take it" class="mt-1 grid gap-1">
       {tiers.map((x) => <button key={x.id} type="button" data-testid={`pl-extent-${x.id}`} aria-pressed={x.current} onClick={() => pick(x.id)}
         class={`grid min-h-11 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 rounded-control px-2.5 py-2 text-left ${x.current ? 'border-2 border-ink' : 'border border-edge'}`}>
         <span class={`min-w-0 text-sm leading-tight ${INK} ${x.current ? 'font-semibold' : ''}`}>{x.name}<span class={`mt-0.5 block text-xs font-normal ${MUTED}`}>{x.means}</span></span>
-        <span class={`text-sm tabular-nums ${x.current ? `font-semibold ${INK}` : MUTED}`}>{x.total}<span class="sr-only"> (₹{x.full})</span></span>
+        <span class={`text-sm num ${x.current ? `font-semibold ${INK}` : MUTED}`}>{x.total}<span class="sr-only"> (₹{x.full})</span></span>
         <span aria-hidden="true" class="col-span-2 block h-1.5 rounded-full bg-ink/8">
           <span class={`block h-full rounded-full ${x.current ? 'bg-ink' : 'bg-ink/30'}`} style={{ width: `${Math.max(1, (x.n / Math.max(1, top)) * 100).toFixed(1)}%` }} /></span>
       </button>)}
@@ -230,7 +229,7 @@ export function Sections({ s, v, update }: { s: PlanState; v: PlanView; update: 
                 <span class={`flex items-baseline justify-between gap-3 text-sm ${INK}`}>
                   <span class="min-w-0">{x.name}{x.on && x.lines.length > 0 && <> <span class={`ml-1 text-sm ${MUTED}`}>{list.findIndex((y) => y.on && y.lines.length > 0) === i ? `${x.lines.length} item${x.lines.length === 1 ? '' : 's'}` : <>{x.lines.length}<span class="sr-only"> item{x.lines.length === 1 ? '' : 's'}</span></>}</span></>}
                     {own && <> <span data-testid={`pl-own-${x.id}`} class={`ml-1 text-sm ${MUTED}`}>{x.mixed ? x.mixedText : x.levelName}</span></>}</span>
-                  <span data-testid={`pl-amount-${x.id}`} class={`shrink-0 tabular-nums ${x.on && x.n !== 0 ? '' : MUTED}`}>{!x.on ? <span class="sr-only">Off</span> : x.n === 0 ? 'Nothing at this level' : x.amount}</span>
+                  <span data-testid={`pl-amount-${x.id}`} class={`shrink-0 num ${x.on && x.n !== 0 ? '' : MUTED}`}>{!x.on ? <span class="sr-only">Off</span> : x.n === 0 ? 'Nothing at this level' : x.amount}</span>
                 </span>
                 {x.on && x.n > 0 && <CraftBar id={x.id} width={width.get(x.id) ?? 1} class="mt-1 h-1.5" />}
               </span>
@@ -247,7 +246,7 @@ export function Sections({ s, v, update }: { s: PlanState; v: PlanView; update: 
               </div>
               {x.on && <>
                 {x.slider ? <Slider s={s} x={x} update={update} /> : <p class={`mt-1 text-sm ${MUTED}`}>The same at every level</p>}
-                {x.over && <p data-testid={`pl-over-${x.id}`} class={`mt-2 text-sm tabular-nums ${MUTED}`}>{x.over.text}</p>}
+                {x.over && <p data-testid={`pl-over-${x.id}`} class={`mt-2 text-sm num ${MUTED}`}>{x.over.text}</p>}
                 {x.lines.length === 0 && <p data-testid={`pl-spec-${x.id}`} class={`mt-2 text-sm ${INK}`}>Nothing at this level</p>}
               </>}
               {opened[x.id] && x.why && <Why id={`pl-why-section-${x.id}`} about={x.name} title="Where to spend, where to save" w={x.why} />}
@@ -262,7 +261,7 @@ export function Sections({ s, v, update }: { s: PlanState; v: PlanView; update: 
       })}
     </ul>
     {/* The ruled total (POL3): the sections on, adding to it, and it the headline's figure in whole rupees. */}
-    <p data-testid="pl-sections-total" class={`flex justify-between gap-3 border-t-2 border-ink px-1 pr-8 pt-2 font-semibold tabular-nums ${INK}`}><span>Total</span><span>{v.sectionsTotal}</span></p>
+    <p data-testid="pl-sections-total" class={`flex justify-between gap-3 border-t-2 border-ink px-1 pr-8 pt-2 font-semibold num ${INK}`}><span>Total</span><span>{v.sectionsTotal}</span></p>
     {v.split && <p data-testid="pl-split" class={`mt-3 text-sm ${INK}`}>{v.split.map((x, i) => <Fragment key={x.label}>{i ? ' · ' : ''}{x.label} <span class="whitespace-nowrap">₹{x.amount}</span></Fragment>)}</p>}
   </Section>;
 }
@@ -279,11 +278,11 @@ export function SectionLedger({ v }: { v: PlanView }) {
     <h3 class={`flex justify-between gap-3 text-sm font-semibold ${INK}`}>What it is made of<span class={`font-normal ${MUTED}`}>{IN_RUPEES}</span></h3>
     <ul class="mt-1 divide-y divide-line">
       {on.map((x) => <li key={x.id} data-testid={`est-ledger-${x.id}`} class="py-1.5">
-        <span class={`flex items-baseline justify-between gap-3 text-sm ${INK}`}><span class="min-w-0">{x.name}</span><span class="shrink-0 tabular-nums">{x.amount}</span></span>
+        <span class={`flex items-baseline justify-between gap-3 text-sm ${INK}`}><span class="min-w-0">{x.name}</span><span class="shrink-0 num">{x.amount}</span></span>
         <CraftBar id={x.id} width={width.get(x.id) ?? 1} class="mt-1 h-1.5" />
       </li>)}
     </ul>
-    <p data-testid="est-ledger-total" class={`flex justify-between gap-3 border-t-2 border-ink pt-1.5 text-sm font-semibold tabular-nums ${INK}`}><span>Total</span><span>{v.sectionsTotal}</span></p>
+    <p data-testid="est-ledger-total" class={`flex justify-between gap-3 border-t-2 border-ink pt-1.5 text-sm font-semibold num ${INK}`}><span>Total</span><span>{v.sectionsTotal}</span></p>
     {off.length > 0 && <p data-testid="est-ledger-off" class={`mt-2 text-sm ${MUTED}`}>Not in this estimate: {off.map((x) => x.name).join(', ')}</p>}
   </div>;
 }
@@ -315,7 +314,7 @@ function Item({ s, l, above, section, open, d, groups, setGroup, toggle, update 
       class="-mx-2 flex min-h-11 w-[calc(100%+1rem)] cursor-pointer items-center justify-between gap-3 rounded-control px-2 py-1 text-left hover:bg-ink/5">
       <span class="min-w-0">
         <span class={`block text-sm ${INK}`}><span class="sr-only">{open ? 'Close' : 'Change'}: </span>{l.room !== section && <span class={MUTED}>{l.room}: </span>}{sameItem ? <><span aria-hidden="true" title={l.item}>″</span><span class="sr-only">{l.item}</span></> : l.item}{l.chosen ? ' (your choice)' : ''}</span>
-        <span data-line-figures class={`block text-sm tabular-nums ${MUTED}`}>{l.qty}{sameUnit ? <span class="sr-only"> {l.unit}</span> : ` ${l.unit}`} × <span class="whitespace-nowrap">₹{l.rate}</span> = <span class={`whitespace-nowrap font-medium ${INK}`}>₹{l.amount}</span></span>
+        <span data-line-figures class={`block text-sm num ${MUTED}`}>{l.qty}{sameUnit ? <span class="sr-only"> {l.unit}</span> : ` ${l.unit}`} × <span class="whitespace-nowrap">₹{l.rate}</span> = <span class={`whitespace-nowrap font-medium ${INK}`}>₹{l.amount}</span></span>
       </span>
       <svg aria-hidden="true" viewBox="0 0 20 20" class={`size-4 shrink-0 text-ink-muted transition-transform ${open ? 'rotate-90' : ''}`}>
         <path fill="currentColor" d="M7.3 4.3a1 1 0 0 1 1.4 0l5 5a1 1 0 0 1 0 1.4l-5 5a1 1 0 1 1-1.4-1.4L11.6 10 7.3 5.7a1 1 0 0 1 0-1.4z" />
@@ -360,7 +359,7 @@ function Drawer({ s, l, d, groups, setGroup, update }: { s: PlanState; l: LineVi
     <label for={`${name}-${i}`} class={`flex items-start gap-3 ${x.usable ? 'cursor-pointer' : 'opacity-70'}`}>
       <input type="radio" id={`${name}-${i}`} name={name} checked={x.current} disabled={!x.usable} onChange={() => { if (!x.current) choose(x); }} class={`mt-1 ${RADIO}`} />
       <span class="min-w-0">
-        <span class={`block text-sm ${INK}`}>{x.name} · <span class="tabular-nums">{x.rate}</span>{x.mark && <span class={MUTED}> ({x.mark})</span>}</span>
+        <span class={`block text-sm ${INK}`}>{x.name} · <span class="num">{x.rate}</span>{x.mark && <span class={MUTED}> ({x.mark})</span>}</span>
         <span class={`block text-sm ${MUTED}`}>{x.spec}</span>
       </span>
     </label>
@@ -420,15 +419,15 @@ export function CompareBody({ v }: { v: PlanView }) {
           const ns = r.cells.map((c) => c.n), lo = Math.min(...ns), hi = Math.max(...ns), mine = r.cells.find((c) => c.mine);
           return <li key={r.id} class="flex items-end justify-between gap-3 border-b border-line py-2">
             <span class={`min-w-0 text-sm ${INK}`}>{r.name}{r.yours && <span class={`ml-1.5 ${MUTED}`}>{r.yours}</span>}
-              <span class={`block text-xs tabular-nums ${MUTED}`}>{lakhOf(r.cells, lo)} to {lakhOf(r.cells, hi)}</span></span>
+              <span class={`block text-xs num ${MUTED}`}>{lakhOf(r.cells, lo)} to {lakhOf(r.cells, hi)}</span></span>
             <span class="flex shrink-0 items-end gap-3">
               <LevelMini cells={r.cells} />
-              <span class={`w-12 text-right text-sm font-semibold tabular-nums ${INK}`}>{mine?.text}</span>
+              <span class={`w-12 text-right text-sm font-semibold num ${INK}`}>{mine?.text}</span>
             </span>
           </li>;
         })}
       </ul>
-      {same.length > 0 && <p data-testid="pl-compare-same" class={`mt-2 text-sm ${INK}`}><span class={MUTED}>The same at every level:</span> {same.map((r, i) => <Fragment key={r.id}>{i ? ' · ' : ''}{r.name} <span class="whitespace-nowrap tabular-nums">{r.cells[0].text}</span></Fragment>)}</p>}
+      {same.length > 0 && <p data-testid="pl-compare-same" class={`mt-2 text-sm ${INK}`}><span class={MUTED}>The same at every level:</span> {same.map((r, i) => <Fragment key={r.id}>{i ? ' · ' : ''}{r.name} <span class="whitespace-nowrap num">{r.cells[0].text}</span></Fragment>)}</p>}
       <CompareTable v={v} />
     </div>;
 }
@@ -443,7 +442,7 @@ export function CompareTable({ v, id, summary = 'Every figure at every level, as
   return <details id={id} class="mt-3">
         <summary class={SUMMARY}>{summary}</summary>
         <div class="mt-2 overflow-x-auto">
-          <table class={`w-full text-sm tabular-nums ${INK}`}>
+          <table class={`w-full text-sm num ${INK}`}>
             <caption class={`text-left text-sm ${MUTED}`}>Each section at each level as a package, in ₹ lakh; yours marked.</caption>
             <thead><tr class={MUTED}><th scope="col" class="py-1 pr-1 text-left font-normal">Section</th>{LEVEL_NAMES.map((n) => <th key={n} scope="col" class="px-1 py-1 text-right font-normal">{n}</th>)}</tr></thead>
             <tbody class="divide-y divide-line">
@@ -487,21 +486,21 @@ export function Stages({ v }: { v: PlanView }) {
           const from = before; before += x.part;
           return <li key={x.id} data-testid={`pl-stage-${x.id}`} class="grid gap-x-6 gap-y-1 py-2.5 @min-[40rem]:grid-cols-[16rem_1fr]">
             <p class={`flex items-baseline justify-between gap-3 text-sm ${INK}`}><span data-cell class="font-medium">{x.name}</span>
-              <span class="shrink-0 tabular-nums @min-[40rem]:hidden">₹{x.amount}</span></p>
+              <span class="shrink-0 num @min-[40rem]:hidden">₹{x.amount}</span></p>
             <div class="@min-[40rem]:col-start-2 @min-[40rem]:row-span-2 @min-[40rem]:row-start-1 @min-[40rem]:self-center">
-              <p class={`hidden items-baseline justify-between gap-3 text-sm tabular-nums @min-[40rem]:flex ${INK}`}><span>₹<span data-cell>{x.amount}</span></span>
+              <p class={`hidden items-baseline justify-between gap-3 text-sm num @min-[40rem]:flex ${INK}`}><span>₹<span data-cell>{x.amount}</span></span>
                 <span class={MUTED}><span data-cell>{x.share}</span>, <span data-cell>{x.upTo}</span> by its end</span></p>
               <span aria-hidden="true" class="relative mt-1 block h-2 overflow-hidden rounded-full bg-line/60">
                 <span class="absolute inset-y-0 left-0 bg-ink/20" style={{ width: `${(from * 100).toFixed(2)}%` }} />
                 <span class="absolute inset-y-0 bg-ink" style={{ left: `${(from * 100).toFixed(2)}%`, width: `${(x.part * 100).toFixed(2)}%` }} />
               </span>
-              <p class={`mt-1 text-xs tabular-nums @min-[40rem]:hidden ${MUTED}`}>{x.share} of the total, {x.upTo} by its end</p>
+              <p class={`mt-1 text-xs num @min-[40rem]:hidden ${MUTED}`}>{x.share} of the total, {x.upTo} by its end</p>
             </div>
             <p class={`text-sm ${MUTED}`}>{x.what}</p>
           </li>;
         })}
       </ol>
-      <p data-testid="pl-stages-total" class={`mt-2 flex justify-between text-sm font-semibold tabular-nums ${INK}`}><span>Total</span><span>₹{v.total}</span></p>
+      <p data-testid="pl-stages-total" class={`mt-2 flex justify-between text-sm font-semibold num ${INK}`}><span>Total</span><span>₹{v.total}</span></p>
     </div>
   </details>;
 }
@@ -516,7 +515,7 @@ function Shares({ v }: { v: PlanView }) {
     <ul class="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-sm sm:grid-cols-3">
       {v.shares.map((x) => <li key={x.id} data-testid={`pl-share-${x.id}`} class={`flex items-baseline gap-1.5 ${INK}`}>
         <span aria-hidden="true" class={`inline-block size-2.5 shrink-0 rounded-sm ${SHARE_COLOR[x.kind]}`} />
-        <span class="min-w-0">{x.name}</span><span class="ml-auto tabular-nums">{x.share}</span>
+        <span class="min-w-0">{x.name}</span><span class="ml-auto num">{x.share}</span>
       </li>)}
     </ul>
   </figure>;
@@ -548,7 +547,7 @@ export function Rooms({ s, v, update }: { s: PlanState; v: PlanView; update: Upd
         {v.rooms.map((r) => <li key={r.id} data-testid={`pl-room-${r.id}`} class="py-3">
           <div class="flex flex-wrap items-baseline justify-between gap-x-3">
             <h3 class={`font-medium ${INK}`}>{r.name}</h3>
-            <p data-testid={`pl-room-size-${r.id}`} class={`text-sm tabular-nums ${MUTED}`}>{r.size}, {r.area}{r.typed ? ', your size' : ''}{r.level ? `, ${LEVEL_NAMES[r.level - 1]}` : ''}</p>
+            <p data-testid={`pl-room-size-${r.id}`} class={`text-sm num ${MUTED}`}>{r.size}, {r.area}{r.typed ? ', your size' : ''}{r.level ? `, ${LEVEL_NAMES[r.level - 1]}` : ''}</p>
           </div>
           {r.word && <fieldset data-testid={`pl-room-words-${r.id}`} class="mt-2 min-w-0">
             <legend class="sr-only">{r.name}, size{r.typed ? ': your size for now' : ''}</legend>

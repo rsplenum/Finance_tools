@@ -35,7 +35,7 @@ export function Bar({ c, pre = 'rep', plain, slim, children }: { c: CheckRow; pr
       {off && <div data-testid={`${pre}-off-${c.id}`} class="absolute inset-y-0 right-2.5 flex gap-0.5"><span class="h-3 w-0.5 skew-x-[-20deg] bg-canvas" /><span class="h-3 w-0.5 skew-x-[-20deg] bg-canvas" /></div>}
     </div>}
     <div class="mt-0.5 flex items-baseline justify-between gap-3">
-      <p class="text-sm"><span class={`tabular-nums ${INK[c.verdict]}`}>{c.verdict === 'misses' ? 'Misses: ' : c.verdict === 'meets' ? <span class="sr-only">Meets: </span> : ''}{c.worst}</span>
+      <p class="text-sm"><span class={`num ${INK[c.verdict]}`}>{c.verdict === 'misses' ? 'Misses: ' : c.verdict === 'meets' ? <span class="sr-only">Meets: </span> : ''}{c.worst}</span>
         <span class={`text-xs ${MUTED}`}> · {targetOf(c)}{c.at === 'most' && !slim ? ', a shorter bar is better' : ''}</span>{off && <span class="sr-only">, off the scale</span>}</p>
     </div>
     {c.short && <p data-testid={`${pre}-short-${c.id}`} class="text-sm font-medium text-bad">{c.short}</p>}
@@ -76,9 +76,9 @@ export function Lever({ l, pre = 'rep' }: { l: ViableLine; pre?: string }) {
   return <li data-testid={`${pre}-viable-${l.id}`} class="rounded-lg border border-line p-3 new:bg-field">
     <div class="flex items-baseline justify-between gap-2">
       <span class="font-medium text-ink">{l.head}</span>
-      {l.move && <span data-testid={`${pre}-move-${l.id}`} class="shrink-0 text-lg font-semibold tabular-nums text-ink">{l.move}</span>}
+      {l.move && <span data-testid={`${pre}-move-${l.id}`} class="shrink-0 text-lg font-semibold num text-ink">{l.move}</span>}
     </div>
-    {l.bars && <div class="mt-1 space-y-1 text-xs tabular-nums">
+    {l.bars && <div class="mt-1 space-y-1 text-xs num">
       {[['Now', l.bars.now, l.bars.nowText, 'bg-ink-muted'], ['Needed', l.bars.to, l.bars.toText, 'bg-ink']].map(([k, x, t, tone]) =>
         <div key={k as string} class="flex items-center gap-2">
           <span class={`w-14 shrink-0 ${MUTED}`}>{k}</span>

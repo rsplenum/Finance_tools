@@ -101,15 +101,15 @@ export function Scenarios({ list, view, onChange, head = 'h2', quiet }: {
         <dt class="text-ink-muted">{c.label}</dt>
         {/* Each value whole, the new one wrapping under the old past the card's room (O20's review of d7c1cd9: "₹25,00,000"
             and "₹1,00,00,00,00,000" ran past the card's edge at 1440); a value wider than the card breaks as a last resort. */}
-        <dd class="ml-auto flex min-w-0 flex-wrap items-baseline justify-end gap-x-1 text-right tabular-nums [overflow-wrap:anywhere]">{c.was && <><span class="text-ink-muted line-through">{c.was}</span><span aria-hidden="true" class="text-ink-muted">→</span><span class="sr-only"> to </span></>}<span class="font-semibold text-ink">{c.now}</span></dd>
+        <dd class="ml-auto flex min-w-0 flex-wrap items-baseline justify-end gap-x-1 text-right num [overflow-wrap:anywhere]">{c.was && <><span class="text-ink-muted line-through">{c.was}</span><span aria-hidden="true" class="text-ink-muted">→</span><span class="sr-only"> to </span></>}<span class="font-semibold text-ink">{c.now}</span></dd>
       </div>)}</dl>}
       {fix ? <ul data-testid={`scenario-${r.id}-needs`} class="grid gap-1 text-sm text-ink">
           {(r.bad ?? []).map((b) => <li key={b.key}><span class="font-medium">{labels([b])[0]}</span>: {b.said.replace(/^The /, 'the ')}</li>)}
           {r.needs.map((n) => <li key={n}>{n}</li>)}</ul>
         : r.instalment && <dl class="grid gap-1 border-t border-line/60 pt-3 text-sm">
-          <div class="flex flex-wrap items-baseline justify-between gap-x-3"><dt class="text-ink-muted">{SC.instalment}</dt><dd data-testid={`scenario-${r.id}-instalment`} class="ml-auto text-right tabular-nums text-ink">{r.instalment}
+          <div class="flex flex-wrap items-baseline justify-between gap-x-3"><dt class="text-ink-muted">{SC.instalment}</dt><dd data-testid={`scenario-${r.id}-instalment`} class="ml-auto text-right num text-ink">{r.instalment}
             {v.typed.instalment && v.typed.instalment !== r.instalment && <span class="block text-xs text-ink-muted">{SC.typedWas(v.typed.instalment)}</span>}</dd></div>
-          {r.interest && <div class="flex flex-wrap items-baseline justify-between gap-x-3"><dt class="text-ink-muted">{SC.interest}</dt><dd data-testid={`scenario-${r.id}-interest`} class="ml-auto text-right tabular-nums text-ink">{r.interest}
+          {r.interest && <div class="flex flex-wrap items-baseline justify-between gap-x-3"><dt class="text-ink-muted">{SC.interest}</dt><dd data-testid={`scenario-${r.id}-interest`} class="ml-auto text-right num text-ink">{r.interest}
             {v.typed.interest && v.typed.interest !== r.interest && <span class="block text-xs text-ink-muted">{SC.typedWas(v.typed.interest)}</span>}</dd></div>}
         </dl>}
     </article>;
@@ -188,7 +188,7 @@ function Edit({ sc, list, view, v, onClose, onRemove }: {
             value={d[l.key] ?? ''} aria-invalid={saidOf(l.key) ? true : undefined} aria-describedby={`fld-sc-${l.key}-hint${saidOf(l.key) ? ` fld-sc-${l.key}-said` : ''}`}
             onInput={(e) => setD({ ...d, [l.key]: (e.currentTarget as HTMLInputElement).value })}
             onBlur={() => { if (!left.includes(l.key) && (d[l.key] ?? '').trim()) setLeft([...left, l.key]); }}
-            class={`min-h-12 w-full rounded-control border ${saidOf(l.key) ? 'border-bad' : 'border-edge'} bg-field ${l.unit === '₹' ? 'pl-8' : 'pl-3'} ${l.unit && l.unit !== '₹' ? 'pr-20' : 'pr-3'} text-lg text-ink tabular-nums outline-none focus:border-focus focus:ring-2 focus:ring-focus`} />
+            class={`min-h-12 w-full rounded-control border ${saidOf(l.key) ? 'border-bad' : 'border-edge'} bg-field ${l.unit === '₹' ? 'pl-8' : 'pl-3'} ${l.unit && l.unit !== '₹' ? 'pr-20' : 'pr-3'} text-lg text-ink num outline-none focus:border-focus focus:ring-2 focus:ring-focus`} />
           {l.unit && l.unit !== '₹' && <span aria-hidden="true" class="pointer-events-none absolute inset-y-0 right-3 flex items-center text-base text-ink-muted">{l.unit}</span>}
         </div>
         {saidOf(l.key) && <p id={`fld-sc-${l.key}-said`} data-testid={`fld-sc-${l.key}-said`} class="mt-1 text-sm text-bad">{cap(saidOf(l.key)!.said)}{/[.!?]$/.test(saidOf(l.key)!.said) ? '' : '.'}</p>}

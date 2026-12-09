@@ -377,7 +377,7 @@ function GstParts({ given, onUse }: { given?: string[]; onUse: (total: string, p
         hint={F.gstUnder[i]} said={tried && sum.at === i ? sum.problem : undefined} invalid={tried && sum.at === i}
         onCommit={(t) => setVals((v) => { const n = [...v]; n[i] = t; return n; })} />)}
       <p class="flex items-baseline justify-between gap-3 text-base font-semibold text-ink"><span>= {F.gstTotal}</span>
-        <output data-testid="cma-gst-total" aria-live="polite" class="tabular-nums">{sum.total ?? '—'}</output></p>
+        <output data-testid="cma-gst-total" aria-live="polite" class="num">{sum.total ?? '—'}</output></p>
       {tried && sum.problem && sum.at === undefined && <p role="alert" class="text-sm text-bad">{sum.problem}</p>}
       <div><button type="button" data-testid="cma-gst-use" class={MAIN} onClick={go}>{F.form.useTotal}</button></div>
     </div>
@@ -443,7 +443,7 @@ function BooksCard({ s, update, fy }: { s: CmaState; update: (f: (x: CmaState) =
       <div class="w-40 shrink-0"><CellInput id={id} name={`${h.label}, ${fy}`} value={s.figures[LATEST][h.id]} onCommit={(v) => set(h.id as HeadId, v)} tidy={tidyAmount} decimal /></div>
     </div>; });
   const sub = (label: string, n?: number, testid?: string) => <div data-testid={testid} class="flex min-h-11 items-center justify-between gap-4 bg-ink/6 px-3 py-1 text-base font-semibold text-ink">
-    <span>{label}</span><span class="tabular-nums">{n === undefined ? '—' : rs(n)}</span></div>;
+    <span>{label}</span><span class="num">{n === undefined ? '—' : rs(n)}</span></div>;
   const ii = HEADS.filter((h) => h.form === 'II'), iii = HEADS.filter((h) => h.form === 'III');
   const owe = iii.slice(0, iii.findIndex((h) => h.id === 'netBlock')), own = iii.slice(owe.length);
   const d = t.differs;

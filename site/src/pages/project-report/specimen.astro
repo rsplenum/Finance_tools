@@ -50,7 +50,7 @@ const COPIES = CASES.flatMap(({ id, doc, c }) => [
         {c.missing.length > 0 && <p class="text-sm text-ink-muted">Still to come, so its sentence is left out: {c.missing.join('; ')}.</p>}
         <nav aria-label={`${h}: chapters`}>
           <ol class="grid gap-x-6 text-sm sm:grid-cols-2 lg:grid-cols-3">
-            {c.chapters.map((ch) => <li><a href={`#${anchor}-ch-${ch.no}`} class="inline-flex min-h-11 items-center gap-2 text-link"><span class="text-ink-muted tabular-nums">{ch.no}</span> {said(ch.title)}</a></li>)}
+            {c.chapters.map((ch) => <li><a href={`#${anchor}-ch-${ch.no}`} class="inline-flex min-h-11 items-center gap-2 text-link"><span class="text-ink-muted num">{ch.no}</span> {said(ch.title)}</a></li>)}
           </ol>
         </nav>
         <SpecimenCopy c={c} marked={marked} id={anchor} />

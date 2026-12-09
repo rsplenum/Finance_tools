@@ -86,7 +86,7 @@ function Repay({ f, at, onUse }: { f: { fewest: number; now: number; per: number
       <input type="range" data-testid="repay-drag" min={lo} max={hi} step={1} value={n} class="w-full accent-[var(--color-ink)]"
         onInput={(e) => setN(Number((e.currentTarget as HTMLInputElement).value))} />
     </label>
-    <p data-testid="repay-at" aria-live="polite" class="mt-1 flex flex-wrap items-center gap-x-2 text-base text-ink tabular-nums">
+    <p data-testid="repay-at" aria-live="polite" class="mt-1 flex flex-wrap items-center gap-x-2 text-base text-ink num">
       <Mark ok={ok} small /><span>{P.line.at(n, f.per, months)}</span>{r?.lowest && <span class="text-ink-muted">{P.line.lowest(r.lowest)}</span>}
     </p>
     {n !== f.now && ok && <button type="button" data-testid="use-instalments" class={`${QUIET}`} onClick={() => onUse(n)}>{P.useFewest(months)}</button>}
@@ -109,7 +109,7 @@ export function Limits({ p, onAmount }: { p: Preview; onAmount: (n: number) => v
       {o.limits.map((l) => <li key={l.by} data-testid={`limit-${l.by}`} data-sets={l.by === o.by ? '' : undefined}>
         <div class="flex items-baseline justify-between gap-x-3 text-base">
           <span class={l.by === o.by ? 'font-semibold text-ink' : 'text-ink-muted'}>{P.limits.by[l.by](v?.ltv ?? '')}</span>
-          <span class={`shrink-0 tabular-nums ${l.by === o.by ? 'font-semibold text-ink' : 'text-ink-muted'}`}>{rs(l.amount)}</span>
+          <span class={`shrink-0 num ${l.by === o.by ? 'font-semibold text-ink' : 'text-ink-muted'}`}>{rs(l.amount)}</span>
         </div>
         <div aria-hidden="true" class="relative mt-1 h-2.5 rounded-full bg-ink/6">
           <span class={`absolute inset-y-0 left-0 rounded-full ${l.by === o.by ? 'bg-ink' : 'bg-ink/25'}`} style={{ width: x(l.amount) }} />
@@ -125,7 +125,7 @@ export function Limits({ p, onAmount }: { p: Preview; onAmount: (n: number) => v
       <ul class="mt-2 grid grid-cols-3 gap-2">
         {v.atAsked.map((y) => <li key={y.fy} class={`rounded-card px-3 py-2 ${y.meets ? 'bg-surface' : 'bg-bad/10'}`}>
           <span class="block text-sm text-ink-muted">{y.fy}</span>
-          <span class="flex items-center gap-1.5 text-xl font-semibold text-ink tabular-nums">{y.dscr}<Mark ok={y.meets} small /></span>
+          <span class="flex items-center gap-1.5 text-xl font-semibold text-ink num">{y.dscr}<Mark ok={y.meets} small /></span>
         </li>)}
       </ul>
       <p class="mt-2 text-sm text-ink-muted">{fails.length ? P.limits.below(fails.map((y) => `FY ${y.fy}`), v.minimum) : P.limits.all(v.minimum)}</p>

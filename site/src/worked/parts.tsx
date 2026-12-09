@@ -7,10 +7,6 @@ import type { ComponentChildren } from 'preact';
 import { afterDraw, keepYears } from '../fields';
 import { Fig, Headline } from './answer/Headline';
 
-/** Ink once the borrower typed or confirmed it; pencil while it is the example's or a stated assumption (§3). */
-export type FactKind = 'ink' | 'example' | 'assumed';
-export interface FactShown { id: string; kind: FactKind; text: string; spoken: string; before?: string; after?: string }
-
 /**
  * The reading (§4 part 2): one sentence, the largest thing on the screen, the cash first; the banker's term under it.
  * The sentence says the state in words; no tinted side rule repeats it (a coloured stripe reads as decoration, not news).
@@ -26,22 +22,6 @@ export function Reading(p: { text: ComponentChildren; banker?: string; state: 'c
     {p.banker && <p data-testid="reading-banker" class="mt-2 text-base text-ink-muted text-pretty">{p.banker}</p>}
     {p.children}
   </div>;
-}
-
-/** Ink is a solid line under the figure; pencil a dashed, muted one. Each figure is a button 44 px tall in its line. */
-const FACT = 'cursor-pointer rounded-sm [box-decoration-break:clone] px-0.5 py-[0.6rem] -my-[0.6rem] underline underline-offset-[0.3em] hover:bg-ink/6 focus-visible:bg-ink/6';
-const KIND: Record<FactKind, string> = {
-  ink: 'font-semibold text-ink decoration-2 decoration-ink',
-  example: 'text-ink-muted decoration-dashed decoration-1 decoration-ink-muted',
-  assumed: 'text-ink-muted decoration-dotted decoration-1 decoration-ink-muted',
-};
-
-/** The facts as one sentence (§4 part 5), each figure tappable and named aloud with whose it is. */
-export function FactLine(p: { facts: FactShown[]; open?: string; onTap: (id: string) => void; label: string }) {
-  return <p data-testid="facts" aria-label={p.label} class="text-lg leading-[2.25rem] text-ink text-pretty">
-    {p.facts.map((f) => <span key={f.id}>{f.before}<button type="button" data-fact={f.id} data-kind={f.kind} aria-label={f.spoken}
-      aria-expanded={p.open === f.id} class={`${FACT} ${KIND[f.kind]} ${p.open === f.id ? 'bg-ink/10' : ''}`} onClick={() => p.onTap(f.id)}>{f.text}</button>{f.after}</span>)}
-  </p>;
 }
 
 /** The one main button a screen has (§4 part 4): ink filled, 44 px, the full width on a phone. */

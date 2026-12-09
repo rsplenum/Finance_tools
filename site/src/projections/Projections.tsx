@@ -213,7 +213,7 @@ function BooksGrid({ s, update }: { s: ProjState; update: Update }) {
     {cols.map((c) => <CellInput key={c.id} id={`fld-proj-${c.id}-${h.id}`} name={`${h.label}, ${c.fy}`} value={s.books[c.id][h.id]} onCommit={(v) => set(c.id, h.id as HeadId, v)} tidy={tidyAmount} />)}
   </div>);
   const sub = (label: string, k: 'grossProfit' | 'netProfit' | 'liabilities' | 'assets') => <div class={`${grid} min-h-11 bg-ink/6 px-1 text-base font-semibold text-ink`}>
-    <span>{label}</span>{cols.map((c) => <span key={c.id} class="text-right tabular-nums">{t[c.id][k] === undefined ? '—' : tidyAmount(String(t[c.id][k]))}</span>)}</div>;
+    <span>{label}</span>{cols.map((c) => <span key={c.id} class="text-right num">{t[c.id][k] === undefined ? '—' : tidyAmount(String(t[c.id][k]))}</span>)}</div>;
   return <div data-testid="proj-books" class="space-y-8">
     <div class={`${grid} text-sm font-medium text-ink-muted`}><span /><>{cols.map((c) => <span key={c.id} class="text-right">{c.name}</span>)}</></div>
     <section aria-label={P.pl}><h3 class="text-sub font-semibold text-ink">{P.pl}</h3>{rows(ii)}{sub(P.grossProfit, 'grossProfit')}{sub(P.netProfit, 'netProfit')}</section>
@@ -273,7 +273,7 @@ function Result({ s, p, update }: { s: ProjState; p: ProjPreview; update: Update
           {v.checks.map((k) => <li key={k.id} data-testid={`proj-check-${k.id}`} class="flex min-h-11 items-center justify-between gap-3 py-1.5">
             <span class="text-ink">{k.label}<span class="block text-ink-muted">{k.na ?? <><span class="sr-only">{P.checksSay.level} </span>{k.level}</>}</span></span>
             {k.verdict === 'na' ? <span class="shrink-0 text-right text-xs font-medium text-ink-muted">{P.notCounted}</span>
-            : <span class={`shrink-0 text-right font-semibold tabular-nums ${k.verdict === 'misses' ? 'text-bad' : 'text-ink'}`}>{k.worst}
+            : <span class={`shrink-0 text-right font-semibold num ${k.verdict === 'misses' ? 'text-bad' : 'text-ink'}`}>{k.worst}
               <span class="block text-xs font-medium">{k.fy && <><span class="sr-only">{P.checksSay.fy} </span>{k.fy}{k.verdict === 'meets' ? '' : ' · '}</>}{k.verdict === 'meets' ? <span class="sr-only">Meets</span> : k.verdict === 'misses' ? 'Falls short' : 'Not read yet'}</span></span>}
           </li>)}
         </ul>
@@ -281,7 +281,7 @@ function Result({ s, p, update }: { s: ProjState; p: ProjPreview; update: Update
           <p class="font-medium text-ink">{P.gapTitle}</p>
           <p class="text-sm text-ink-muted">{P.gapLede}</p>
           <ul class="mt-1 divide-y divide-line border-y border-line text-sm">{v.gap.map((g) => <li key={g.fy} data-testid={`proj-gap-${g.fy}`} class="flex min-h-11 items-center justify-between gap-3 py-1.5">
-            <span class="text-ink">{g.fy}</span>{' '}<span class="font-semibold tabular-nums text-bad">{g.text}</span>{' '}</li>)}</ul>
+            <span class="text-ink">{g.fy}</span>{' '}<span class="font-semibold num text-bad">{g.text}</span>{' '}</li>)}</ul>
         </div>}
         <p class="mt-3"><a href="#download" onClick={goTo('download')} data-testid="proj-to-download" class="inline-flex min-h-11 items-center font-medium text-link">Go to the download</a></p>
       </div> : !p.blocked && <p data-testid="proj-wait" class={`${HINT} mt-4`}>{P.wait}</p>}
@@ -298,7 +298,7 @@ function Result({ s, p, update }: { s: ProjState; p: ProjPreview; update: Update
     </div>}
     {v && v.used.length > 0 && <div data-testid="proj-used" role="status" class="mt-3 border-l-2 border-ink py-1 pl-4">
       <p class="font-medium text-ink">{P.usedTitle}</p>
-      <ul class="mt-1 space-y-1">{v.used.map((u) => <li key={u.id} class="flex flex-wrap items-center justify-between gap-2 text-sm text-ink tabular-nums">{u.text}
+      <ul class="mt-1 space-y-1">{v.used.map((u) => <li key={u.id} class="flex flex-wrap items-center justify-between gap-2 text-sm text-ink num">{u.text}
         <button type="button" data-testid={`proj-undo-${u.id}`} class={BUTTON} onClick={() => setLever(u.id, '')}>{P.undo}</button></li>)}</ul>
       {v.used.length > 1 && <button type="button" data-testid="proj-undo-all" class={`${LINK_BUTTON} mt-1`} onClick={() => update((x) => ({ ...x, levers: blankLevers() }))}>{P.undo} all</button>}
     </div>}

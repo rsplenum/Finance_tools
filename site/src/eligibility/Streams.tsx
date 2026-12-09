@@ -64,7 +64,7 @@ export function Streams(p: { id: string; value: StreamsValue; label: string; onD
     p.onDone({ incomes, retireAge: needsRetire ? r : p.value.retireAge });
   };
   const chip = (on: boolean) => `min-h-11 rounded-full border px-4 text-base ${on ? 'border-ink bg-ink font-semibold text-canvas' : 'border-edge bg-field text-ink hover:bg-ink/6'}`;
-  const box = 'min-h-11 w-20 rounded-control border border-edge bg-field px-3 text-right text-lg font-semibold text-ink tabular-nums outline-none focus:border-focus focus:ring-2 focus:ring-focus';
+  const box = 'min-h-11 w-20 rounded-control border border-edge bg-field px-3 text-right text-lg font-semibold text-ink num outline-none focus:border-focus focus:ring-2 focus:ring-focus';
 
   return <div data-testid="streams">
     <div class="grid gap-4">

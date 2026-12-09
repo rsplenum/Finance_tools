@@ -147,7 +147,7 @@ export function Cell({ q, d, today, put, under, tiles, quiet }: { q: Question; d
       <div class={`relative ${d.type === 'text' ? 'w-44 sm:w-64' : d.type === 'num' ? 'w-24' : 'w-40'}`}>
         {money && <span aria-hidden="true" class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-ink-muted">₹</span>}
         <input id={id} type="text" autoComplete="off" inputMode={d.type === 'text' ? undefined : keypad(undefined, num ? 'decimal' : 'numeric')}
-          class={`${BOX} ${num ? 'text-right tabular-nums' : ''} ${money ? 'pl-7 font-medium' : ''} ${b.bad ? 'border-bad' : ''}`}
+          class={`${BOX} ${num ? 'text-right num' : ''} ${money ? 'pl-7 font-medium' : ''} ${b.bad ? 'border-bad' : ''}`}
           placeholder={d.type === 'date' ? 'dd-mm-yyyy' : d.type === 'month' ? 'mm-yyyy' : short ?? (q.optional ? (d.skip && d.skip.length < 16 ? d.skip : 'optional') : '')}
           aria-required={!q.optional || undefined} aria-invalid={b.bad ? true : undefined} value={b.value} onInput={b.onInput} onBlur={b.onBlur} />
       </div>
@@ -164,7 +164,7 @@ function YearCell({ q, d, today, put }: { q: Question; d: Def; today: string; pu
   const k = key(q), b = useBox(q, d, today, put);
   return <div data-cell={k} data-box={d.type} data-per={d.per} data-optional={q.optional || undefined} class="min-w-0">
     <span data-testid="cell-per" class="sr-only">{d.per}</span>
-    <input id={cellId(k)} type="text" autoComplete="off" inputMode={keypad(undefined, 'decimal')} aria-label={d.label} class={`${BOX} !px-2 text-right font-medium tabular-nums ${b.bad ? 'border-bad' : ''}`}
+    <input id={cellId(k)} type="text" autoComplete="off" inputMode={keypad(undefined, 'decimal')} aria-label={d.label} class={`${BOX} !px-2 text-right font-medium num ${b.bad ? 'border-bad' : ''}`}
       placeholder={q.optional ? 'optional' : ''} aria-required={!q.optional || undefined} aria-invalid={b.bad ? true : undefined} value={b.value} onInput={b.onInput} onBlur={b.onBlur} />
     {b.bad && <p data-testid="cell-said" role="alert" class="mt-0.5 text-xs font-medium text-bad">{b.bad}</p>}
   </div>;
@@ -202,7 +202,7 @@ export function Years({ p, names, qs, kind }: { p: SheetProps; names: string[]; 
         {['latest', 'avg2', 'avg3'].map((val) => {
           const o = pd.options?.find((x) => x.v === val), on = pv === val;
           return o ? <button key={val} type="button" data-v={val} aria-pressed={on} class={`flex min-h-14 flex-col items-end justify-between rounded-control border px-2 py-1.5 text-right ${on ? 'border-ink bg-ink text-canvas' : 'border-edge bg-field text-ink hover:bg-ink/6'}`} onClick={() => p.put(pick, val)}>
-            <span class="block text-sm leading-tight">{o.label}</span>{o.fig && <span class="block font-medium tabular-nums">{o.fig}</span>}</button> : <div key={val} aria-hidden="true" />;
+            <span class="block text-sm leading-tight">{o.label}</span>{o.fig && <span class="block font-medium num">{o.fig}</span>}</button> : <div key={val} aria-hidden="true" />;
         })}
       </div>
     </>}
@@ -214,7 +214,7 @@ function Age({ label, note, value, placeholder, testid, need: needed, onSet }: {
   const [t, setT] = useState<string>();
   return <div class="py-2.5"><label class={ROW}>
     <span class="min-w-0"><span class="block text-base text-ink">{label}{needed && STAR}</span>{note && <span data-testid={`${testid}-note`} class={`block text-sm text-pretty ${needed ? 'text-warn' : 'text-ink-muted'}`}>{note}</span>}</span>
-    <input type="text" inputMode={keypad(undefined, 'numeric')} autoComplete="off" data-testid={testid} placeholder={placeholder} aria-required={needed || undefined} class={`${BOX} !w-24 text-right tabular-nums`} value={t ?? (value !== undefined ? String(value) : '')}
+    <input type="text" inputMode={keypad(undefined, 'numeric')} autoComplete="off" data-testid={testid} placeholder={placeholder} aria-required={needed || undefined} class={`${BOX} !w-24 text-right num`} value={t ?? (value !== undefined ? String(value) : '')}
       onInput={(ev) => { const s = (ev.target as HTMLInputElement).value; setT(s); const n = Number(s.trim()); if (!s.trim()) onSet(undefined); else if (Number.isInteger(n) && n > 0 && n < 120) onSet(n); }}
       onBlur={() => setT(undefined)} /></label></div>;
 }
@@ -233,7 +233,7 @@ export function Income({ p, w, k, l, qs, line, names, bare }: { p: SheetProps; w
   return <li data-testid="sheet-income" data-kind={l.kind} class={bare ? 'pb-1' : 'border-t border-edge pt-4 pb-1'}>
     <div class="flex flex-wrap items-baseline justify-between gap-x-4">
       {!bare && <h3 class="text-sub font-semibold text-ink">{r.label}</h3>}
-      <p data-testid="sheet-counted" class="text-sm text-ink-muted">{l.kind === 'cash' ? 'Never counts' : line?.out === 'unticked' || line?.out === 'notHome' || line?.out === 'not3' ? 'Does not count' : !line || line.out ? 'Not counted yet' : <>Counts <b class={`text-base tabular-nums ${line && line.counted > 0 ? 'text-ink' : 'text-ink-muted'}`}>{rs(Math.round(line?.counted ?? 0))}</b> a month{line?.exitAge ? `, to age ${line.exitAge}` : ''}</>}</p>
+      <p data-testid="sheet-counted" class="text-sm text-ink-muted">{l.kind === 'cash' ? 'Never counts' : line?.out === 'unticked' || line?.out === 'notHome' || line?.out === 'not3' ? 'Does not count' : !line || line.out ? 'Not counted yet' : <>Counts <b class={`text-base num ${line && line.counted > 0 ? 'text-ink' : 'text-ink-muted'}`}>{rs(Math.round(line?.counted ?? 0))}</b> a month{line?.exitAge ? `, to age ${line.exitAge}` : ''}</>}</p>
     </div>
     {ticks && <div class="mt-1 grid sm:flex sm:flex-wrap sm:gap-x-6">{(['verifiable', 'continuous'] as const).map((f) => <label key={f} class="flex min-h-11 items-center gap-2.5 text-base text-ink lg:min-h-10">
       <input type="checkbox" data-testid={`sheet-${f}`} class="size-5 shrink-0 accent-ink" checked={Boolean(l[f])} onChange={(ev) => { const on = (ev.target as HTMLInputElement).checked; p.edit((I) => { at(I)[f] = on; }); }} />
@@ -355,6 +355,6 @@ export function SheetNav({ steps, many }: { steps: Step[]; many: number }) {
   return <nav data-testid="sheet-nav" aria-label="Sections of the sheet">
     <ul class="flex gap-2 overflow-x-auto pb-1 xl:flex-col xl:gap-0.5 xl:overflow-visible xl:pb-0">{sections(steps, many).map((sec) => { const n = leftIn(sec); return <li key={sec.id} class="shrink-0">
       <a href={`#${sec.id}`} class="flex min-h-11 items-center justify-between gap-2 whitespace-nowrap rounded-full border border-edge bg-field px-4 text-sm text-ink hover:bg-ink/6 lg:min-h-9 xl:whitespace-normal xl:rounded-control xl:border-0 xl:bg-transparent xl:px-2">
-        <span>{sec.title}</span>{n > 0 && <span class="rounded-full bg-warn-tint px-1.5 text-xs font-medium tabular-nums text-warn" aria-label={`${n} to fill`}>{n}</span>}</a></li>; })}</ul>
+        <span>{sec.title}</span>{n > 0 && <span class="rounded-full bg-warn-tint px-1.5 text-xs font-medium num text-warn" aria-label={`${n} to fill`}>{n}</span>}</a></li>; })}</ul>
   </nav>;
 }

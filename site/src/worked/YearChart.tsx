@@ -47,8 +47,8 @@ export function YearChart(p: { level?: number; levelText?: string; names: { cash
         class={`grid items-end gap-x-4 py-3 ${p.noRatio ? 'grid-cols-1' : 'grid-cols-[minmax(0,1fr)_auto]'}`}>
         <div aria-hidden="true" class="min-w-0">
           <div class="flex flex-wrap items-baseline justify-between gap-x-2 text-base leading-tight">
-            <span class="min-w-0 text-ink tabular-nums">{r.label}{r.note && <span class="ml-2 text-sm text-ink-muted">{r.note}</span>}</span>
-            <span class="ml-auto whitespace-nowrap text-sm text-ink-muted tabular-nums">{r.cashText}<span class="mx-1 opacity-60">/</span><span class="text-ink">{r.dueText}</span></span>
+            <span class="min-w-0 text-ink num">{r.label}{r.note && <span class="ml-2 text-sm text-ink-muted">{r.note}</span>}</span>
+            <span class="ml-auto whitespace-nowrap text-sm text-ink-muted num">{r.cashText}<span class="mx-1 opacity-60">/</span><span class="text-ink">{r.dueText}</span></span>
           </div>
           <div class="relative mt-2 h-3.5">
             <span data-bar data-late={r.below || undefined} class={`absolute inset-y-0 left-0 rounded-full ${r.below ? 'bg-bad/45' : 'bg-ink/30'}`} style={{ width: at(r.cash), '--d': at0(i * step), '--late': r.below ? late : undefined }} />

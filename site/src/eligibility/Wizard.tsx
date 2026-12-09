@@ -119,21 +119,21 @@ function Rail({ p, stops, cur, onGo, figure, roomy, more }: RailProps) {
       const line = s.kind === 'income' ? p.e?.lines.find((x) => x.who === s.who && x.line === s.line) : undefined;
       return <li key={s.id} data-stop={s.id} aria-current={here ? 'step' : undefined} class={under ? 'pl-4' : 'border-t border-line first:border-0'}>
         <button type="button" data-testid="walk-rail-stop" class={`flex w-full items-center gap-2.5 py-1.5 text-left ${row} hover:bg-ink/6`} onClick={() => onGo(s.id)}>
-          <span aria-hidden="true" class={`flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-medium tabular-nums ${here ? 'bg-ink text-canvas' : done ? 'bg-ink/10 text-ink' : 'border border-edge text-ink-muted'}`}>{done && !here ? TICK : i + 1}</span>
+          <span aria-hidden="true" class={`flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-medium num ${here ? 'bg-ink text-canvas' : done ? 'bg-ink/10 text-ink' : 'border border-edge text-ink-muted'}`}>{done && !here ? TICK : i + 1}</span>
           <span class={`min-w-0 flex-1 text-base text-pretty ${here ? 'font-semibold text-ink' : 'text-ink'}`}>{s.title}</span>
-          {n > 0 && <span class="rounded-full bg-warn-tint px-1.5 text-xs font-medium tabular-nums text-warn">{n}<span class="sr-only"> to fill</span></span>}
+          {n > 0 && <span class="rounded-full bg-warn-tint px-1.5 text-xs font-medium num text-warn">{n}<span class="sr-only"> to fill</span></span>}
         </button>
         {(entries.length > 0 || s.kind === 'income') && <ul class="pb-2 pl-8.5">
           {s.kind === 'income' && <li data-testid="walk-rail-counted" class="py-0.5 text-sm text-ink-muted">{counted(line, s.income)}</li>}
           {entries.map((x) => x.head ? <li key={x.k} class={`py-0.5 text-sm text-ink-muted text-pretty ${roomy ? 'pt-2' : ''}`}>{x.label}</li> : <li key={x.k}><button type="button" data-testid="walk-rail-entry" data-k={x.k} class={`grid w-full grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3 py-0.5 text-left text-sm hover:bg-ink/6 ${roomy ? 'min-h-11 items-center' : ''}`} onClick={() => onGo(s.id, x.k)}>
-            {x.label && <span class={`min-w-0 text-pretty text-ink-muted ${x.later ? 'pl-3' : ''}`}>{x.label}</span>}<span class={`truncate font-medium tabular-nums text-ink ${x.label ? 'max-w-44 text-right' : 'col-span-2'}`} title={x.text}>{x.text}</span></button></li>)}
+            {x.label && <span class={`min-w-0 text-pretty text-ink-muted ${x.later ? 'pl-3' : ''}`}>{x.label}</span>}<span class={`truncate font-medium num text-ink ${x.label ? 'max-w-44 text-right' : 'col-span-2'}`} title={x.text}>{x.text}</span></button></li>)}
         </ul>}
       </li>;
     })}</ol>}
     {any && more && <p data-testid="walk-rail-more" class="mt-2 border-t border-line pt-2 text-sm text-ink-muted text-pretty">The next steps depend on your answers here.</p>}
     {figure && <div data-testid="walk-rail-figure" class="mt-3 shrink-0 border-t-2 border-ink pt-3">
       <p class="flex flex-wrap items-baseline justify-between gap-x-3 text-sm text-ink-muted"><span>{figure.label}</span>{figure.prov && <span class="rounded-full bg-warn-tint px-2 py-0.5 text-xs font-medium text-warn">Provisional</span>}</p>
-      <p class="mt-1 flex flex-wrap items-baseline justify-between gap-x-3"><b class="text-2xl font-semibold tabular-nums text-ink">{figure.text}</b>
+      <p class="mt-1 flex flex-wrap items-baseline justify-between gap-x-3"><b class="text-2xl font-semibold num text-ink">{figure.text}</b>
         {cur.kind !== 'answer' && <button type="button" data-testid="walk-rail-answer" class={QUIET_LINK} onClick={() => onGo('answer')}>See the answer</button>}</p>
     </div>}
   </nav>;
@@ -249,7 +249,7 @@ export function Wizard({ p, stops, cur, untouched, onGo, back, figure, kind, top
     {!untouched && <div data-under-bar class="sticky z-10 -mx-4 bg-canvas px-4 pt-1 pb-2 sm:mx-0 sm:px-0 lg:hidden">
       <button type="button" data-testid="walk-bar" aria-haspopup="dialog" class="flex min-h-12 w-full items-center justify-between gap-3 rounded-control border border-edge bg-field px-3 text-left" onClick={() => setList(true)}>
         <span class="min-w-0"><span class="block text-xs text-ink-muted">{stepSaid(at, stops, more)}</span><span class="block truncate text-sm font-semibold text-ink">{cur.title}</span></span>
-        <span class="flex shrink-0 items-center gap-2 text-sm text-ink">{shown ? <b class="font-semibold tabular-nums">{shown.text}</b> : 'Your case'}
+        <span class="flex shrink-0 items-center gap-2 text-sm text-ink">{shown ? <b class="font-semibold num">{shown.text}</b> : 'Your case'}
           <svg aria-hidden="true" viewBox="0 0 16 16" class="size-4 text-ink-muted" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M4 6l4 4 4-4" /></svg></span>
       </button>
       {stops.length > 12 ? <div aria-hidden="true" class="mt-1.5 h-1 overflow-hidden rounded-full bg-ink/12"><div class="h-full rounded-full bg-ink" style={{ width: `${((at + 1) / stops.length) * 100}%` }} /></div>

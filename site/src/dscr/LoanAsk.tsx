@@ -22,7 +22,7 @@ import { N } from './words';
 
 const L = N.loans, R = N.repay;
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const BOX = 'min-h-12 w-full min-w-0 rounded-control border bg-field text-lg font-semibold text-ink tabular-nums outline-none focus:border-focus focus:ring-2 focus:ring-focus';
+const BOX = 'min-h-12 w-full min-w-0 rounded-control border bg-field text-lg font-semibold text-ink num outline-none focus:border-focus focus:ring-2 focus:ring-focus';
 const edge = (bad?: string) => (bad ? 'border-bad' : 'border-edge');
 const Said = ({ id, bad, read }: { id: string; bad?: string; read?: string }) =>
   <p id={id} aria-live="polite" class={`min-h-5 text-sm ${bad ? 'font-medium text-bad' : 'text-ink-muted'}`}>{bad ?? read ?? ''}</p>;
@@ -94,7 +94,7 @@ function Timeline({ start, first, last, now, names }: { start: string; first: st
       {on && <span class="absolute -top-6 -bottom-1 w-0.5 -translate-x-1/2 bg-ink" style={{ left: `${t}%` }}>
         <span class={`absolute top-0 text-xs font-semibold whitespace-nowrap ${t > 75 ? 'right-1.5' : 'left-1.5'}`}>{L.today}</span></span>}
     </div>
-    <div class="relative h-9 text-xs leading-tight text-ink-muted tabular-nums">
+    <div class="relative h-9 text-xs leading-tight text-ink-muted num">
       <span class="absolute left-0"><b class="block font-medium text-ink">{names[0]}</b>{monthShort(start)}</span>
       {mid && <span class="absolute -translate-x-1/2 text-center" style={{ left: `${f}%` }}><b class="block font-medium text-ink">{names[1]}</b>{monthShort(first)}</span>}
       <span class="absolute right-0 text-right"><b class="block font-medium text-ink">{names[2]}</b>{monthShort(last)}</span>
@@ -337,7 +337,7 @@ export function BooksAsk({ s, label, onDone, tid = 'ask-next' }: { s: State; lab
     {i === 0 && <div data-testid="books-base" aria-live="polite" class="grid gap-1 rounded-card border border-line bg-field px-4 py-3 text-sm">
       <p class="font-medium text-ink">{S.base(fy)}</p>
       <dl class="grid gap-1">{([[S.pbdit, base?.pbdit], [S.lines.depreciation, base?.depreciation], [S.wc, base?.interestOther]] as const).map(([t, v]) =>
-        <div key={t} class="flex items-baseline justify-between gap-3"><dt class="text-ink-muted">{t}</dt><dd class="figure tabular-nums text-ink">{v ?? '—'}</dd></div>)}</dl>
+        <div key={t} class="flex items-baseline justify-between gap-3"><dt class="text-ink-muted">{t}</dt><dd class="figure num text-ink">{v ?? '—'}</dd></div>)}</dl>
     </div>}
   </section>;
   return <div data-testid="books" class="grid gap-4">
@@ -345,7 +345,7 @@ export function BooksAsk({ s, label, onDone, tid = 'ask-next' }: { s: State; lab
     {many ? <>
       <div role="tablist" aria-label={S.deck} class="flex gap-2">
         {fys.map((fy, i) => <button key={fy} type="button" role="tab" data-testid={`size-tab-${i}`} aria-selected={centred === i} aria-controls={`size-${i}`} onClick={() => toCard(i)}
-          class={`inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-sm tabular-nums ${full(i) ? 'bg-ink text-canvas' : 'bg-ink/6 text-ink'} ${centred === i ? 'ring-2 ring-ink ring-offset-2 ring-offset-canvas' : ''}`}>
+          class={`inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-sm num ${full(i) ? 'bg-ink text-canvas' : 'bg-ink/6 text-ink'} ${centred === i ? 'ring-2 ring-ink ring-offset-2 ring-offset-canvas' : ''}`}>
           {full(i) && <span aria-hidden="true">✓</span>}{fy}</button>)}
       </div>
       <div ref={deck} data-testid="size-deck" data-at={centred} {...swipe} class="relative -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-px-4 px-4 pb-2 [scrollbar-width:none]">

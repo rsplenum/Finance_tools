@@ -34,11 +34,11 @@ function Row({ pre, id, title, to, lines, note, table, railed }: { pre: string; 
       <thead class="sr-only"><tr><th scope="col">Ratio</th><th scope="col">Target</th></tr></thead>
       <tbody>{lines.map((l) => <tr key={l.label}>
         <th scope="row" class="py-0.5 pr-3 text-left font-normal text-ink-muted">{l.label}</th>
-        <td class="py-0.5 text-right text-ink tabular-nums">{l.value}</td>
+        <td class="py-0.5 text-right text-ink num">{l.value}</td>
       </tr>)}</tbody>
     </table> : <p class="text-sm leading-relaxed text-ink">{lines.map((l, i) => <span key={l.label}>
       {i > 0 && <span aria-hidden="true" class="px-1.5 text-ink-muted">·</span>}
-      <span class="text-ink-muted">{l.label}: </span><span class="tabular-nums">{l.value}</span>
+      <span class="text-ink-muted">{l.label}: </span><span class="num">{l.value}</span>
     </span>)}</p>}
     {note && <p data-testid={`${pre}-confirm-standard`} class="mt-0.5 text-xs text-ink-muted">{note}</p>}
   </li>;

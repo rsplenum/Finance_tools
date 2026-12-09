@@ -746,7 +746,7 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
 
 const head = (label: string, key: string | number) => <p key={key} class={`pt-2 text-xs font-semibold tracking-wide uppercase ${MUTED}`}>{label}</p>;
 const line = (label: string, value: string | undefined, kind: ViewRow['kind'], key: string | number, memo?: boolean) =>
-  <p key={key} class={`flex justify-between gap-3 py-0.5 ${memo ? `pl-3 text-xs ${MUTED}` : `text-ink ${kind ? 'font-semibold' : ''}`}`}><span>{label}</span><span class="text-right tabular-nums">{value}</span></p>;
+  <p key={key} class={`flex justify-between gap-3 py-0.5 ${memo ? `pl-3 text-xs ${MUTED}` : `text-ink ${kind ? 'font-semibold' : ''}`}`}><span>{label}</span><span class="text-right num">{value}</span></p>;
 
 /** One of the report's tables as paper, its years across from 640 px; below, a card a year naming its rows (review finding 7,
  * docs/DESIGN.md, Table). The repayment's rows are its years, so a card a row; a table of one column stays a table. */
@@ -777,7 +777,7 @@ function YearRows({ t }: { t: ViewTable }) {
       <span>{t.first}</span>{t.columns.map((c) => <span key={c} class="text-right">{c}</span>)}
     </div>
     <div class="divide-y divide-line/60">
-      {t.rows.map((r, i) => <div key={i} data-testid={`rep-${t.id}-card-${i}`} style={cols} class="grid items-baseline gap-x-2 py-2 tabular-nums text-ink">
+      {t.rows.map((r, i) => <div key={i} data-testid={`rep-${t.id}-card-${i}`} style={cols} class="grid items-baseline gap-x-2 py-2 num text-ink">
         <span class="font-medium">{r.label}</span>
         {t.columns.map((c, k) => <span key={c} class="text-right"><span class="sr-only">{c} </span>{r.values[k] ?? '—'}</span>)}
       </div>)}
@@ -798,7 +798,7 @@ function TableGrid({ t }: { t: ViewTable }) {
         ? <tr key={i}><th colSpan={cols} scope="colgroup" class="pt-3 pb-1 text-left text-xs font-semibold tracking-wide text-ink-muted uppercase">{r.label}</th></tr>
         : <tr key={i} class={`border-b border-line ${r.kind ? 'border-t border-t-ink/25' : ''}`}>
           <th scope="row" class={`min-w-48 py-1.5 pr-3 text-left ${r.memo ? `pl-4 font-normal ${MUTED}` : `${r.kind ? 'font-semibold' : 'font-normal'} text-ink`}`}>{r.label}</th>
-          {r.values.map((x, k) => <td key={k} class={`px-2 py-1.5 text-right whitespace-nowrap tabular-nums ${r.memo ? MUTED : `${r.kind ? 'font-semibold' : ''} text-ink`}`}>{x}</td>)}
+          {r.values.map((x, k) => <td key={k} class={`px-2 py-1.5 text-right whitespace-nowrap num ${r.memo ? MUTED : `${r.kind ? 'font-semibold' : ''} text-ink`}`}>{x}</td>)}
         </tr>)}
     </tbody>
   </table>;
@@ -819,7 +819,7 @@ function DscrYears({ t }: { t: ViewTable }) {
       key: all ? 'total' : c, lines, at: (l) => l.values[k] ?? '', n: (l) => l.n?.[k],
       tile: { r: dscr?.values[k] ?? '', ...(all ? { name: Y.allYearsShort } : {}) },
       ...(all ? { head: Y.allYears } : {}),
-      after: all && also.length > 0 ? <dl class="mt-3 grid grid-cols-[1fr_auto] items-baseline gap-x-3 gap-y-1 px-1 text-sm tabular-nums">
+      after: all && also.length > 0 ? <dl class="mt-3 grid grid-cols-[1fr_auto] items-baseline gap-x-3 gap-y-1 px-1 text-sm num">
         {also.map((r) => [<dt key={`t${r.label}`} class={MUTED}>{r.label}</dt>, <dd key={`d${r.label}`} class="text-right font-semibold text-ink">{r.values[k]}</dd>])}
       </dl> : undefined,
     };
@@ -910,7 +910,7 @@ function Result({ s, p, cv, update, use, useWay, useRepay, useFix, toField, toCo
   // What the scheme and the guarantee add, once (CHECK1), beside the scheme in the summary's business section.
   const schemeNotes = figures && scheme.length > 0 && <dl data-testid="rep-scheme" class="mt-3 space-y-2 border-t border-line pt-3 text-sm">{scheme.map((k) => <div key={k.label}>
     <dt class="text-ink-muted">{k.label}</dt>
-    <dd class="font-medium tabular-nums text-ink">{k.value}</dd>
+    <dd class="font-medium num text-ink">{k.value}</dd>
     <dd class={HINT}>{k.note}</dd>
   </div>)}</dl>;
   // On a phone the answer heads the page; from 1024 px it heads the "Your report" panel beside it (`top` is then empty).
@@ -969,7 +969,7 @@ function Answer({ s, p, cv, update, used, counts, undo, keep, answer, toBox, ok,
       {used.length > 0 && <div data-testid="rep-used" role="status" class="mb-3 border-l-2 border-ink py-1 pl-4">
         <p class="font-medium text-ink">Used: these figures changed.</p>
         {counts && <p data-testid="rep-used-counts" class="mt-1 text-sm font-medium text-good">{counts}</p>}
-        <ul class="mt-1 list-disc space-y-0.5 pl-5 text-sm text-ink tabular-nums">{used.map((c) => <li key={c.key}>{c.text ?? `${c.label}: ${c.was || 'none'} → ${c.now}`}</li>)}</ul>
+        <ul class="mt-1 list-disc space-y-0.5 pl-5 text-sm text-ink num">{used.map((c) => <li key={c.key}>{c.text ?? `${c.label}: ${c.was || 'none'} → ${c.now}`}</li>)}</ul>
         <div class="mt-2 flex flex-wrap gap-2">
           <button type="button" data-testid="rep-undo" class={BUTTON} onClick={undo}>Undo</button>
           <button type="button" data-testid="rep-keep" class={BUTTON} onClick={keep}>Keep these</button>
@@ -1147,8 +1147,8 @@ function Tune({ s, p, base, ways, update, use, toBenchmarks }: {
               const [sign, said, ink] = mark(c);
               return <tr key={c.id} data-testid={`rep-plan-chip-${c.id}`} class="flex items-baseline gap-2">
                 <th scope="row" class={`min-w-0 flex-1 truncate text-left font-normal ${MUTED}`}>{SHORT[c.id] ?? c.label}</th>
-                <td class={`tabular-nums ${MUTED}`}>{c.level.replace(/ or more$/, '+').replace(/ or less$/, ' max')}</td>
-                <td class={`w-14 text-right font-medium tabular-nums ${ink}`}><span class="sr-only">{said}: </span>{c.value ?? '—'}</td>
+                <td class={`num ${MUTED}`}>{c.level.replace(/ or more$/, '+').replace(/ or less$/, ' max')}</td>
+                <td class={`w-14 text-right font-medium num ${ink}`}><span class="sr-only">{said}: </span>{c.value ?? '—'}</td>
                 <td aria-hidden="true" class={`w-3 ${ink}`}>{sign}</td>
               </tr>;
             })}</tbody>
@@ -1199,12 +1199,12 @@ function Ways({ ways, use }: { ways: NonNullable<ReturnType<typeof repaymentView
     </div>
     <p class="mt-1.5 font-medium text-ink">{r.label}</p>
     <div class="mt-2 flex items-end justify-between gap-3">
-      <p class="min-w-0"><span class="block text-xl font-semibold tabular-nums text-ink">{r.first}</span>
+      <p class="min-w-0"><span class="block text-xl font-semibold num text-ink">{r.first}</span>
         <span class="block text-xs text-ink-muted">{r.per}, {r.then}</span></p>
       <Shape r={r} top={top} />
     </div>
     <div class="mt-3">
-      <p class="flex justify-between gap-2 text-sm"><span class="text-ink-muted">Interest over the loan</span><span class="font-medium tabular-nums text-ink">{r.interest}</span></p>
+      <p class="flex justify-between gap-2 text-sm"><span class="text-ink-muted">Interest over the loan</span><span class="font-medium num text-ink">{r.interest}</span></p>
       <div aria-hidden="true" class="mt-1 h-1.5 rounded-full bg-ink/6"><div class="h-1.5 rounded-full bg-ink-muted" style={{ width: `${(r.interestN / most) * 100}%` }} /></div>
     </div>
     <ul class="mt-3 space-y-1">{r.lines.map((l) => <li key={l.text} class={`flex gap-1.5 text-sm ${l.meets === undefined ? 'text-ink-muted' : tone(l.meets)}`}>
@@ -1321,7 +1321,7 @@ function LevelChoice({ levels, value, onChange }: { levels: LevelView[]; value: 
     hint: <>
       <span aria-hidden="true" class="mt-1 flex flex-wrap gap-0.5">{l.chapters.map((ch) => <span key={ch.id} class={`h-1.5 w-3 rounded-sm ${l.added.includes(ch.id) ? 'bg-marigold' : 'bg-ink/30'}`} />)}</span>
       <span class="mt-1 block">{l.chapters.length} chapters. {l.says}</span>
-      {gateOn() && levelPrice(l.id) && <span data-testid={`rep-level-price-${l.id}`} class="mt-1 block font-medium tabular-nums text-ink">{priceLine(levelPrice(l.id)!)}</span>}
+      {gateOn() && levelPrice(l.id) && <span data-testid={`rep-level-price-${l.id}`} class="mt-1 block font-medium num text-ink">{priceLine(levelPrice(l.id)!)}</span>}
     </>,
   }))} /></div>;
 }
