@@ -135,7 +135,9 @@ const leave = async (page, sel, value) => { await page.fill(sel, value); await p
  */
 export const ASKING = {
   '/dscr/': { name: 'case-dscr', answer: async (page) => { await page.check('#fld-fd-borrower-firm'); await page.check('#fld-fd-fy-new'); await leave(page, '#fld-fd-profit', '5 L'); return { typed: '5 L', box: '#fld-fd-profit' }; } },
-  '/project-report/': { name: 'case-report', answer: async (page) => { await page.check('field=Partnership firm or LLP'); await leave(page, 'field=Building and civil works', '10 L'); return { typed: '10 L', box: 'field=Building and civil works' }; } },
+  '/project-report/': { name: 'case-report', answer: async (page) => { await page.check('field=Partnership firm or LLP'); await leave(page, 'field=Building and civil works', '10 L');
+    return { typed: '10 L', box: `#${await page.locator('field=Building and civil works').first().getAttribute('id')}` };
+  } },
   '/estimate/': { name: 'case-estimate', answer: async (page) => {
     await page.check('#fld-work-renovate'); await page.selectOption('#fld-city', 'pune'); await page.getByTestId('est-next').click(); await page.check('#fld-home-flat');
     await leave(page, '#fld-carpet', '1,000'); return { typed: '1,000', box: '#fld-carpet' };
@@ -162,8 +164,8 @@ export const ASKING = {
 function inView(sel) {
   const el = [...document.querySelectorAll(sel)].find((e) => e.checkVisibility({ visibilityProperty: true, opacityProperty: true }) && e.getBoundingClientRect().height > 0);
   if (!el) return null;
-  const head = document.querySelector('header[data-header]')?.getBoundingClientRect();
-  const top = head && getComputedStyle(head ? document.querySelector('header[data-header]') : document.body).position === 'sticky' ? head.bottom : 0;
+  const head = document.querySelector('header[data-header]');
+  const top = head && /sticky|fixed/.test(getComputedStyle(head).position) ? head.getBoundingClientRect().bottom : 0;
   const r = el.getBoundingClientRect();
   return { shown: Math.round(Math.max(0, Math.min(r.bottom, innerHeight) - Math.max(r.top, top))), height: Math.round(r.height) };
 }
@@ -245,7 +247,7 @@ const RAIL = `${CASE.rail}, [data-testid="walk-rail"]`;
 const ENTRY = `${CASE.entry}, [data-testid="walk-rail-entry"]`;
 const stopOf = (page) => page.locator(STEP).getAttribute('data-stop');
 /** Waits for the step in hand to be another than `was`. */
-const moved = (page, was) => page.waitForFunction(([s, w]) => document.querySelector(s)?.dataset.stop !== w, [STEP, was], { timeout: 4000 }).then(() => frames(page), () => false);
+const moved = (page, was) => page.waitForFunction(([s, w]) => document.querySelector(s)?.dataset.stop !== w, [STEP, was], { timeout: 4000 }).then(async () => { await frames(page); return true; }, () => false);
 /** Runs in the page: the rail's entries by their box, as read back. */
 const entriesOf = (page) => page.locator(ENTRY).evaluateAll((es) => Object.fromEntries(es.map((e, i) => [e.dataset.k ?? `#${i}`, (e.getAttribute('title') || e.textContent).replace(/\s+/g, ' ').trim()])));
 /** Runs in the page: the boxes a step opens with, by their keys (a tap group is one box); a box under a closed line is not open. */

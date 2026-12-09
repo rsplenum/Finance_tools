@@ -776,7 +776,39 @@ export const settled = () => new Promise((r) => requestAnimationFrame(() => requ
  * width from 360 to 1440 px, with no word shown in part. The state is set once at 360 px; the window then widens step by step (the page lays itself
  * out again, as a phone turned or a window dragged does). Reduced motion, so nothing is caught mid-move.
  */
-export async function clipSweep({ browser, BASE, pages, violations }) {
+export async function clipSweep({ browser, BASE, pages, violations, clips = true, also = [] }) {
+  // WIZ1: other measures read the same states as they widen (`also`: the room and the proportion, scripts/wizard-checks.mjs),
+  // each at its own widths and on its own pages, so a state is set once for all of them. `clips: false` runs only those.
+  const widths = [...new Set([...(clips ? CLIP_WIDTHS : []), ...also.flatMap((x) => x.widths)])].sort((a, b) => a - b);
+  if (clips) await clipOwn({ browser, violations });
+  let looks = 0;
+  for (const path of pages) {
+    const mine = also.filter((x) => x.on(path));
+    if (!clips && !mine.length) continue;
+    // A tool page in each of its states; every other page (home's six tool cards, the samples) as it loads.
+    for (const [state, set] of Object.entries(STATES[path] ?? { 'as it loads': async () => {} })) {
+      const { ctx, page } = await openAt(browser, BASE + path, { width: { width: CLIP_WIDTHS[0], height: 800 }, reducedMotion: 'reduce' });
+      try { await set(page); } catch (e) { violations.push(`clip: ${path} ${state}: the state could not be set (${e.message.split('\n')[0]})`); await ctx.close(); continue; }
+      for (const width of widths) {
+        const here = mine.filter((x) => x.widths.includes(width));
+        if (!here.length && !(clips && CLIP_WIDTHS.includes(width))) continue;
+        await page.setViewportSize({ width, height: 800 });
+        await page.evaluate(settled);
+        if (clips && CLIP_WIDTHS.includes(width)) {
+          for (const x of await page.evaluate(clippedWords)) violations.push(`clip: ${path} ${state} ${width} px: ${x}`);
+          // Say it once (REP1, docs/DESIGN.md): at a phone's width and a wide desk's, no word on more than three rows of a list.
+          if (REPEAT_WIDTHS.includes(width)) for (const x of await page.evaluate(repeatedWords, REPEAT_MOST)) violations.push(`repeat: ${path} ${state} ${width} px: ${x}`);
+          looks++;
+        }
+        for (const x of here) await x.measure(page, { path, state, width });
+      }
+      await ctx.close();
+    }
+  }
+  return { looks };
+}
+/** The clip measure and the repeat count held to their own cases first, so a blind measure fails rather than passes. */
+async function clipOwn({ browser, violations }) {
   // First the measure itself: five words cut as F-1 saw them must show, five hidden or whole on purpose must not.
   const own = await browser.newPage({ viewport: { width: 360, height: 600 } });
   await own.setContent(CLIP_CASES);
@@ -789,24 +821,6 @@ export async function clipSweep({ browser, BASE, pages, violations }) {
   const repeats = await said.evaluate(repeatedWords, REPEAT_MOST);
   await said.close();
   if (repeats.length !== 3 || !REPEAT_SEEN.every((w) => repeats.some((x) => x.startsWith(w)))) violations.push(`repeat: the count is blind or too keen; it saw ${JSON.stringify(repeats)}`);
-  let looks = 0;
-  for (const path of pages) {
-    // A tool page in each of its states; every other page (home's six tool cards, the samples) as it loads.
-    for (const [state, set] of Object.entries(STATES[path] ?? { 'as it loads': async () => {} })) {
-      const { ctx, page } = await openAt(browser, BASE + path, { width: { width: CLIP_WIDTHS[0], height: 800 }, reducedMotion: 'reduce' });
-      try { await set(page); } catch (e) { violations.push(`clip: ${path} ${state}: the state could not be set (${e.message.split('\n')[0]})`); await ctx.close(); continue; }
-      for (const width of CLIP_WIDTHS) {
-        await page.setViewportSize({ width, height: 800 });
-        await page.evaluate(settled);
-        for (const x of await page.evaluate(clippedWords)) violations.push(`clip: ${path} ${state} ${width} px: ${x}`);
-        // Say it once (REP1, docs/DESIGN.md): at a phone's width and a wide desk's, no word on more than three rows of a list.
-        if (REPEAT_WIDTHS.includes(width)) for (const x of await page.evaluate(repeatedWords, REPEAT_MOST)) violations.push(`repeat: ${path} ${state} ${width} px: ${x}`);
-        looks++;
-      }
-      await ctx.close();
-    }
-  }
-  return { looks };
 }
 
 /**
