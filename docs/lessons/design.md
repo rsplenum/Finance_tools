@@ -15,7 +15,7 @@ Six first principles, from the review of Rahul's videos of the four tools (D-UX-
 
 ## Flow
 
-- **A walk with its answers in view.** A conversational step at a time, more only when asked, and a summary rail where each answer is read, changed, added to or deleted (UX-35, 08-12-2026; skill `walk-and-space`). FLOW2 built the rail for the DSCR only; the other tools waited on a row, and Rahul asked again for the whole site.
+- **A walk with its answers in view.** A conversational step at a time, more only when asked, and a summary rail where each answer is read, changed, added to or deleted (UX-35, 08-12-2026; skill `walk-and-space`). FLOW2 built the rail for the DSCR only; the other tools waited on a row, and Rahul asked again for the whole site. The demos for the six other tools (`docs/design-reference/step-demos/`, 09-12-2026) found one shape that serves them all: a step is one topic of one to three boxes, so a long ledger (the CMA's 25 heads) is cut into eight steps by the accounts' own sections, never one grid; the rail reads a single answer on the step's own line, a list as one block, and a ledger of several years as a small table with the years and the ₹ said once; its title stays put as the case scrolls; the total of steps is said only once the deciding answer is in.
 - **Decisive facts first.** A short set of questions gives an answer early, marked provisional until complete. (Carried from an earlier project.)
 - **The engine solves; the user picks.** Offer whole plans that work, each with its cost, none marked best. A user is never asked to combine levers to find a pass. (D-UX-229, D-UX-251, D-UX-346)
 - **Every red line has a way forward** in reach of it: a button, never only a verdict. (D-UX-347)
