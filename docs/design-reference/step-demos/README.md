@@ -2,7 +2,7 @@
 
 Rahul, 09-12-2026: "How will step by step flow work for other modules, I need demos before changing anything."
 
-Open `index.html` in a browser. Nothing on the site has changed. At the top you pick a tool, how full the walk is (empty, half way, the whole example), the view (phone and desktop side by side, or either one alone) and the theme. Every screen can be clicked through for real.
+Open it at https://claude.ai/artifact/2nHvTkHGub1qKbv3Piw7oP (private to Rahul), or open `index.html` in a browser; the app's file preview shows it blank, because the page is drawn by its script and the preview runs none (`page.html` is the template `build.ts` fills, blank on its own). Nothing on the site has changed. At the top you pick a tool, how full the walk is (empty, half way, the whole example), the view (phone and desktop side by side, or either one alone) and the theme. Every screen can be clicked through for real.
 
 ## What every tool now shares
 
