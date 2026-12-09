@@ -33,6 +33,7 @@ import { docxLines, docxPart, formulaParts, pdfPages, pdfRepeats, workbook } fro
 import { DIST, serveDist } from './serve-dist.mjs';
 import { clipSweep, CLIP_WIDTHS, designChecks, eligR1, FIXED_AT, openAt, PROJ_P, projectionsP, walkEligibility } from './design-checks.mjs';
 import { questionsCheck } from './load-measure.mjs';
+import { ASKING, caseSummary, FIGURE_MAX, measuresOwn, PROPORTION_WIDTHS, proportionFindings, SPACE_WIDTHS, spaceFindings, TITLE_MAX, TOOL_PAGES, wizardWalk } from './wizard-checks.mjs';
 import { forbiddenChecks } from './forbidden-checks.mjs';
 import './field.mjs';
 import { changedFiles, checkKey, endRun, fingerprints, keptPages, pagesReached, pagesToOpen, passesOf, splitPages, startRun } from './site-pages.mjs';
@@ -4416,12 +4417,57 @@ check('eligibility-3', '/eligibility/', async () => {
   await ctx.close();
 });
 
+// WIZ1 (Rahul, 09-12-2026: "make it a test that has to be passed"; docs/DESIGN.md "The wizard test", scripts/wizard-checks.mjs).
+// The case so far on every page that asks, after its first answer: beside the step at 1440 px and in view to the step's
+// end, reading the answer back and counting what is left; a bar at 390 px that stays in view and opens the entries. Written
+// to the contract ([data-case-rail], [data-case-bar], [data-case-entry], [data-case-left]): a page without it fails plainly.
+for (const [path, { name }] of Object.entries(ASKING)) check(name, path, async () => {
+  let said = () => {};
+  await caseSummary(path, async (width) => { const o = await open(path, { scheme: 'light', width }); said = o.v; return o; }, (m) => said(`the case so far, ${m}`));
+});
+// The eligibility's Simple steps walked with case R1 at 1440 px (ELIG18), as the sheet is walked above: progress said on
+// every step, at most four boxes a step, every entry read back, a figure changed three steps back with every later answer
+// kept, and an income added and deleted after the answer, the delete undone (the wizard test, points 2 and 5 to 9).
+check('wizard-eligibility', '/eligibility/', async () => {
+  const { ctx, page, v } = await open('/eligibility/', { scheme: 'light', width: 1440 });
+  await wizardWalk(page, (m) => v(`the wizard test: ${m}`));
+  await ctx.close();
+});
+
 // The site-wide checks, each a named check too, in the same tabs.
 const siteWide = (name, fn, none) => { let got = none; checkAll(name, null, async () => { got = await fn(); }); return () => got; };
 // The design team's measured checks (docs/DESIGN.md): every page at 360 and 1280 px, light and dark, 320 px, reduced motion.
 const designOf = siteWide('design', () => designChecks({ browser, BASE, pages, violations }), { lines: 0 });
-// F-1 point 1: no word on a tool page shows in part, in any state, at any width from 360 to 1440 px.
-const clipsOf = siteWide('clips', () => clipSweep({ browser, BASE, pages, violations }), { looks: 0 });
+// F-1 point 1: no word on a tool page shows in part, in any state, at any width from 360 to 1440 px. WIZ1: the room and the
+// proportion read the same states as the window widens, each its own named check (`space`, `proportion`), so a state is
+// set once for the three: `space` on every tool page and the home at 1024, 1440 and 1920 px, light (docs/DESIGN.md "Room on
+// purpose": nothing with a surface, no control or bar across the window, none past the page's measure); `proportion` on
+// every tool page at 390 to 1920 px (Rahul's repeat 7: a figure at most 56 px, a page title at most 36).
+const SWEEP = ['clips', 'space', 'proportion'].filter((n) => !ONLY || ONLY.has(n));
+let clipsGot = { looks: 0 };
+if (SWEEP.length) {
+  const as = (name, x) => inCheck.run(name, () => violations.push(x));
+  const also = [];
+  if (SWEEP.includes('space')) {
+    const said = new Set();
+    also.push({ widths: SPACE_WIDTHS, on: (p) => p === '/' || TOOL_PAGES.includes(p), measure: async (page, { path, state, width }) => {
+      // A part said once a state, at the narrowest window it fails at.
+      for (const x of await page.evaluate(spaceFindings)) if (!said.has(`${path}|${state}|${x.sel}`)) { said.add(`${path}|${state}|${x.sel}`); as('space', `space: ${path} ${state} ${width} px: ${x.text}`); }
+    } });
+  }
+  if (SWEEP.includes('proportion')) {
+    const said = new Set();
+    also.push({ widths: PROPORTION_WIDTHS, on: (p) => TOOL_PAGES.includes(p), measure: async (page, { path, state, width }) => {
+      for (const x of await page.evaluate(proportionFindings, [FIGURE_MAX, TITLE_MAX])) if (!said.has(`${path}|${state}|${x}`)) { said.add(`${path}|${state}|${x}`); as('proportion', `proportion: ${path} ${state} ${width} px: ${x}`); }
+    } });
+  }
+  ran.push(...SWEEP.slice(1));
+  runCheck(SWEEP[0], null, async () => {
+    if (also.length) for (const x of await measuresOwn(browser)) { const name = x.startsWith('space') ? 'space' : 'proportion'; if (SWEEP.includes(name)) as(name, x); }
+    clipsGot = await clipSweep({ browser, BASE, pages, violations, clips: SWEEP.includes('clips'), also });
+  });
+}
+const clipsOf = () => clipsGot;
 const asksOf = siteWide('asks', () => questionsCheck({ browser, BASE, pages, violations }), { pages: 0 });
 const forbiddenOf = siteWide('forbidden', () => forbiddenChecks({ browser, BASE, pages, motion: MOTION, violations }), {});
 await Promise.all(running);
