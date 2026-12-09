@@ -4013,9 +4013,16 @@ check('dscr-21', '/dscr/', async () => {
   // a rate never marked is said as that, never left to read as a step the page lost (#433: a loaded runner, 08-12-2026).
   await page.locator('#fld-fd-rate[aria-invalid="true"]').waitFor({ state: 'attached', timeout: 20000 }).catch(() => v('UD1: a rate typed as a word is not marked wrong within 20 s'));
   await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
-  await page.waitForTimeout(100);
-  await page.evaluate(() => dispatchEvent(new Event('pagehide')));
-  await page.waitForTimeout(300);
+  // Leaving sends the batch; the page reads the mark a frame later, which a loaded runner can delay past one leave
+  // (#454, 09-12-2026: passed here, failed on CI). So leave again until the error and a leave after it are both sent,
+  // for up to 10 s: an error the page never sends still fails below.
+  const sentSteps = () => events.flatMap((b) => { try { return JSON.parse(b).ev ?? []; } catch { return []; } });
+  for (let i = 0; i < 20; i++) {
+    await page.evaluate(() => dispatchEvent(new Event('pagehide')));
+    await page.waitForTimeout(500);
+    const now = sentSteps();
+    if (now.some((e) => e.e === 'error' && e.f === 'fld-fd-rate') && now.at(-1)?.e === 'leave' && now.at(-1)?.f?.startsWith('error-')) break;
+  }
   const batches = events.map((b) => { try { return JSON.parse(b); } catch { return b; } });
   for (const b of batches) { const r = check(b); if (!r.ok) v(`UD1: a batch the Worker would refuse (${r.why}): ${String(JSON.stringify(b)).slice(0, 120)}`); }
   const steps = batches.flatMap((b) => b.ev ?? []).map((e) => (e.f ? `${e.e} ${e.f}` : e.e));
