@@ -81,7 +81,7 @@ function TierSlider({ k, max, value, onPick }: { k: number; max: number; value: 
     <span class="sr-only">EMI of tier {k + 1}, up to its surplus</span>
     <input type="range" data-testid={`tier-${k}-slider`} class="h-11 min-w-0 flex-1 accent-marigold" min={step} max={max} step={step}
       value={Math.min(max, Math.max(step, value))} onInput={(e) => onPick(Number(e.currentTarget.value))} />
-    <span class={`${HINT} shrink-0 tabular-nums`}>up to ₹{inr(max)}</span>
+    <span class={`${HINT} shrink-0 num`}>up to ₹{inr(max)}</span>
   </label>;
 }
 
@@ -140,7 +140,7 @@ function Tiers({ f, put, a, onLoan }: { f: Facts; put: (p: Partial<Facts>) => vo
             ? <TextField id={`fld-tier-${k}-amount`} label={<>EMI<span class="sr-only"> of tier {k + 1}</span></>} value={r.amount} onCommit={(t) => putRow(k, { amount: t })} inputMode="decimal" unit="₹"
               said={r.amount.trim() || !own ? say(r.amount) : w ? `Worked out: ${w.emi}` : 'Empty: worked out'} />
             : <div class="grid grid-rows-subgrid row-span-3 content-start gap-0"><p class={`${LABEL} self-end`}>EMI</p>
-              <p data-testid={`tier-${k}-worked`} class="mt-1 flex min-h-11 items-center text-ink">{w ? <span class="tabular-nums">{w.emi}</span> : <span class="text-ink-muted">Worked out</span>}</p>
+              <p data-testid={`tier-${k}-worked`} class="mt-1 flex min-h-11 items-center text-ink">{w ? <span class="num">{w.emi}</span> : <span class="text-ink-muted">Worked out</span>}</p>
               {w && <p class={HINT}>Worked out</p>}</div>}
         </div>
         {surplus !== undefined && Number.isFinite(surplus) && surplus > 0 && <TierSlider k={k} max={surplus} value={now} onPick={(v) => put(slideTier(f, k, v, emis))} />}
@@ -163,11 +163,11 @@ function LiveStrip({ a, onLoan }: { a: Answer; onLoan: () => void }) {
   return <div data-testid="tier-live" data-under-bar class="sticky z-10 -mx-4 mt-4 bg-canvas px-4 pt-3 pb-1 sm:mx-0 sm:px-0">
     <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
       <span class="text-sm text-ink-muted">The loan</span>
-      <button type="button" data-testid="tier-live-loan" onClick={onLoan} class="min-h-11 text-2xl font-semibold tabular-nums text-ink underline decoration-edge decoration-2 underline-offset-4 hover:decoration-ink">{shown(loan, exact)}</button>
-      {most !== undefined && <span class="text-base text-ink">of <span class="font-semibold tabular-nums">{shown(most, exact)}</span> at most</span>}
+      <button type="button" data-testid="tier-live-loan" onClick={onLoan} class="min-h-11 text-2xl font-semibold num text-ink underline decoration-edge decoration-2 underline-offset-4 hover:decoration-ink">{shown(loan, exact)}</button>
+      {most !== undefined && <span class="text-base text-ink">of <span class="font-semibold num">{shown(most, exact)}</span> at most</span>}
     </div>
     {most !== undefined && <Bar part={loan} whole={most} />}
-    {a.vsEmi && <p class="mt-2 text-base text-ink">Interest <span class="font-semibold tabular-nums">{shown(a.s.interest, exact)}</span>{vsShort(a)}</p>}
+    {a.vsEmi && <p class="mt-2 text-base text-ink">Interest <span class="font-semibold num">{shown(a.s.interest, exact)}</span>{vsShort(a)}</p>}
   </div>;
 }
 /** "· ₹x less than an EMI" from the engine's difference, or nothing. */
@@ -185,7 +185,7 @@ function Bar({ part, whole, tone = 'bg-ink' }: { part: number; whole: number; to
 function Against({ a }: { a: Answer }) {
   const exact = Boolean(a.plan.exact), loan = a.plan.amount as number, most = a.most, emi = a.vsEmi?.interest;
   const rows = (xs: [string, number, string][]) => { const top = Math.max(...xs.map((x) => x[1])); return xs.map(([t, v, tone]) => <div key={t} class="mt-3">
-    <div class="flex items-baseline justify-between gap-3 text-base"><span class="text-ink">{t}</span><span class="font-semibold tabular-nums text-ink">{shown(v, exact)}</span></div>
+    <div class="flex items-baseline justify-between gap-3 text-base"><span class="text-ink">{t}</span><span class="font-semibold num text-ink">{shown(v, exact)}</span></div>
     <Bar part={v} whole={top} tone={tone} /></div>); };
   return <>
     {a.largest !== undefined && <p data-testid="schedule-largest-why" class="mt-3 text-lg text-ink">The loan amount is left empty, so the tiers are set for the largest loan their surplus repays.</p>}
@@ -206,7 +206,7 @@ function TierAnswer({ a }: { a: Answer }) {
   const anySurplus = t.rows.some((r) => r.surplus);
   return <Asked id="schedule-tiers" q="Each tier’s EMI" a={t.say} state={t.short ? 'short' : undefined}>
     <div class="mt-6"><TierBlocks d={tierDrawingOf(t)} heading={false} /></div>
-    <div class="mt-4 overflow-x-auto"><table data-testid="tier-table" class="w-full text-sm tabular-nums">
+    <div class="mt-4 overflow-x-auto"><table data-testid="tier-table" class="w-full text-sm num">
       <thead><tr class="border-b border-ink text-left text-ink-muted"><th class="py-2 pr-3 font-medium">Tier</th><th class="py-2 pr-3 font-medium">Instalments</th>
         <th class="py-2 pr-3 text-right font-medium">EMI</th>{anySurplus && <th class="py-2 pr-3 text-right font-medium">Surplus</th>}{anySurplus && <th class="py-2 text-right font-medium">Above it</th>}</tr></thead>
       <tbody>{t.rows.map((r) => <tr key={r.tier} class="border-b border-edge">

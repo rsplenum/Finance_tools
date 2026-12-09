@@ -95,7 +95,7 @@ function EmiSteps({ steps }: { steps: { emi: number; months: number }[] }) {
   return <table data-testid="elig-emi-steps" class="mt-4 w-full text-sm">
     <thead><tr class="text-ink-muted"><th scope="col" class="pb-1 text-left font-normal">EMI a month</th><th scope="col" class="w-full"><span class="sr-only">Drawn to one scale</span></th><th scope="col" class="pb-1 text-right font-normal">For</th></tr></thead>
     <tbody>{steps.map((s, k) => <tr key={k}>
-      <td class="py-1 pr-3 text-right font-semibold tabular-nums text-ink">{rs(s.emi)}</td>
+      <td class="py-1 pr-3 text-right font-semibold num text-ink">{rs(s.emi)}</td>
       <td class="w-full py-1" aria-hidden="true"><span class="block h-1.5 rounded-full bg-ink/40" style={{ width: `${Math.max(2, (s.emi / top) * 100)}%` }} /></td>
       <td class="whitespace-nowrap py-1 pl-3 text-right text-ink-muted">{span(s.months)}</td>
     </tr>)}</tbody>
@@ -123,9 +123,9 @@ function MonthWalk({ e, loan, onTakeHome }: { e: Eligibility; loan?: string; onT
     <dl class="mt-3 grid max-w-md grid-cols-[1fr_auto] gap-x-6 text-sm">
       {rows.map(([t, n, tone, note], k) => <div key={t} class={`col-span-2 grid grid-cols-subgrid py-1.5 ${k ? 'border-t border-line' : ''}`}>
         <dt class="text-ink"><span aria-hidden="true" class={`mr-2 inline-block size-2.5 rounded-sm align-middle ${tone}`} />{t}{note && <span class="block pl-[1.125rem] text-ink-muted text-pretty">{note}</span>}</dt>
-        <dd class={`text-right tabular-nums ${k === 0 ? 'font-semibold text-ink' : 'text-ink'}`}>{k && k < rows.length - 1 ? '− ' : ''}{rs(n)}</dd></div>)}
+        <dd class={`text-right num ${k === 0 ? 'font-semibold text-ink' : 'text-ink'}`}>{k && k < rows.length - 1 ? '− ' : ''}{rs(n)}</dd></div>)}
     </dl>
-    {e.foir !== undefined && <p data-testid="elig-foir" class="mt-3 max-w-prose text-ink text-pretty">FOIR <b class="font-semibold tabular-nums">{pct(e.foir, 2)}</b>: the EMIs, running and new, take this share of the income counted.</p>}
+    {e.foir !== undefined && <p data-testid="elig-foir" class="mt-3 max-w-prose text-ink text-pretty">FOIR <b class="font-semibold num">{pct(e.foir, 2)}</b>: the EMIs, running and new, take this share of the income counted.</p>}
     {e.foir !== undefined && onTakeHome && <button type="button" data-testid="elig-take-home" class={`mt-3 ${LINK_BUTTON}`} onClick={onTakeHome}>Give your lender’s take-home</button>}
   </section>;
 }
@@ -226,7 +226,7 @@ export function EligibilityTool() {
         const on = l.counted > 0, to = l.to === undefined ? N : Math.min(l.to, N), from = l.from || 1;
         return <li key={k} class="border-b border-line py-2.5">
           <p class="flex items-baseline justify-between gap-3"><span class="min-w-0 text-ink">{l.label}{many > 1 && <span class="text-sm text-ink-muted"> · applicant {l.who}</span>}<span class="sr-only">, counted a month: </span></span>
-            <span class={`tabular-nums ${on ? 'font-medium text-ink' : 'text-ink-muted'}`}>{on ? rs(l.counted) : 'Nothing'}</span></p>
+            <span class={`num ${on ? 'font-medium text-ink' : 'text-ink-muted'}`}>{on ? rs(l.counted) : 'Nothing'}</span></p>
           <div aria-hidden="true" class="relative mt-1.5 h-2 rounded-full bg-ink/6">{on && <span class="absolute inset-y-0 rounded-full bg-ink/70" style={{ left: `${((from - 1) / N) * 100}%`, width: `${Math.max(1, ((to - from + 1) / N) * 100)}%` }} />}</div>
           <p class="mt-1 text-sm text-ink-muted text-pretty">{on ? (l.to !== undefined && l.to < N ? `Months ${from} to ${l.to}${l.exitAge ? `, to age ${l.exitAge}` : ''}` : from > 1 ? `From month ${from}` : 'Every month') : OUT[l.out!] ?? l.why}{on && commuteNote(l)}{on && rentNote(l)}{on && futureNote(l)}{on && itrNote(l)}{on && profitNote(l)}</p>
         </li>;
@@ -296,17 +296,17 @@ export function EligibilityTool() {
       {/* In the DSCR's headline type (UX-19.4): what it is, muted, then the loan as the large word. */}
       {pick ? <>
         <Headline level={3} answered q={<>{prov && <span data-testid="elig-provisional" class="mr-2 rounded-full bg-warn-tint px-2 py-0.5 text-[0.8em] font-medium text-warn">Provisional</span>}The {loan} you want, {input.matters === 'interest' ? 'at the least interest' : 'at the lowest first EMI'}</>}>
-          <b data-fig data-testid="elig-asked" class="tabular-nums" style={chars(rs(e.wanted!.amount))}>{rs(e.wanted!.amount)}</b></Headline>
+          <b data-fig data-testid="elig-asked" class="num" style={chars(rs(e.wanted!.amount))}>{rs(e.wanted!.amount)}</b></Headline>
         {/* EL-22 (Rahul: "this barrage of text"): what is paid, period by period, as bars; then two facts, each named. */}
         <EmiSteps steps={pick.tiers ? pick.tiers.map((t) => ({ emi: t.emi, months: t.to - t.from + 1 })) : [{ emi: pick.first, months: pick.months }]} />
         <dl data-testid="elig-asked-line" class="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
-          <dt class="text-ink-muted">Interest rate</dt><dd class="text-right tabular-nums text-ink">{input.ratePct}%</dd>
-          <dt class="text-ink-muted">Interest in all</dt><dd class="text-right tabular-nums text-ink">{rs(pick.interest)}</dd>
+          <dt class="text-ink-muted">Interest rate</dt><dd class="text-right num text-ink">{input.ratePct}%</dd>
+          <dt class="text-ink-muted">Interest in all</dt><dd class="text-right num text-ink">{rs(pick.interest)}</dd>
         </dl>
         {pick.most && <p data-testid="elig-asked-most" class="mt-1 text-right text-sm font-medium text-warn">This plan costs the most interest.</p>}
-        <p class="mt-3 text-sm text-ink-muted">Your income supports up to <b data-testid="elig-largest" class="font-semibold tabular-nums text-ink">{rs(main.largest)}</b>.</p>
+        <p class="mt-3 text-sm text-ink-muted">Your income supports up to <b data-testid="elig-largest" class="font-semibold num text-ink">{rs(main.largest)}</b>.</p>
       </> : <Headline level={3} answered q={<>{prov && <span data-testid="elig-provisional" class="mr-2 rounded-full bg-warn-tint px-2 py-0.5 text-[0.8em] font-medium text-warn">Provisional</span>}The largest {loan}</>}>
-        <b data-fig data-testid="elig-largest" class="tabular-nums" style={chars(rs(main.largest))}>{rs(main.largest)}</b></Headline>}
+        <b data-fig data-testid="elig-largest" class="num" style={chars(rs(main.largest))}>{rs(main.largest)}</b></Headline>}
       {/* EL-28 point 15: one line under the figure; the steps are drawn once, under "How you repay it". */}
       {!pick && <p data-testid="elig-largest-line" class="mt-3 text-ink-muted text-pretty">
         {(() => { const at = `at ${input.ratePct}% interest`, hold = e.hold ? `, repaid after ${span(e.hold)} to possession` : '';
@@ -361,12 +361,12 @@ export function EligibilityTool() {
         <h3 id="elig-rate-h" class={H3}>The largest {loan} if the rate moves</h3>
         <div class="mt-3 flex items-baseline justify-between gap-3">
           <label for="elig-rate" class="text-ink">Rate of interest</label>
-          <output for="elig-rate" data-testid="elig-rate-value" class="text-lg font-semibold tabular-nums text-ink">{r.toFixed(2)}%</output>
+          <output for="elig-rate" data-testid="elig-rate-value" class="text-lg font-semibold num text-ink">{r.toFixed(2)}%</output>
         </div>
         <input id="elig-rate" data-testid="elig-rate" type="range" min={Math.max(0, r0 - 3)} max={r0 + 3} step="0.05" value={r}
           aria-valuetext={`${r.toFixed(2)}% a year${r === r0 ? ', the rate given' : ''}`} onInput={(ev) => setRate(Math.round(Number(ev.currentTarget.value) * 100) / 100)}
           class="mt-2 h-11 w-full cursor-pointer accent-[var(--ink)]" />
-        <p aria-hidden="true" class="flex justify-between text-sm text-ink-muted tabular-nums"><span>{Math.max(0, r0 - 3).toFixed(2)}%</span><span>{r0.toFixed(2)}% given</span><span>{(r0 + 3).toFixed(2)}%</span></p>
+        <p aria-hidden="true" class="flex justify-between text-sm text-ink-muted num"><span>{Math.max(0, r0 - 3).toFixed(2)}%</span><span>{r0.toFixed(2)}% given</span><span>{(r0 + 3).toFixed(2)}%</span></p>
         <div data-testid="elig-rate-out" aria-live="polite" class="mt-4">
           {!at ? <p class="text-ink-muted">No loan at this rate.</p>
             : !atOk ? <p data-testid="elig-rate-withheld" class="text-bad">Withheld: the two computations disagree at this rate.</p>
@@ -375,13 +375,13 @@ export function EligibilityTool() {
                   shows a figure of its own once the rate moves. */}
               {r === r0 ? <p data-testid="elig-rate-given" class="text-ink-muted text-pretty">Move the rate to see the largest loan change.</p> : <>
               <p class="text-sm text-ink-muted">The largest {loan} at {r.toFixed(2)}%</p>
-              <p class="mt-1 flex flex-wrap items-baseline gap-x-3"><span data-testid="elig-rate-largest" class="text-[2rem] leading-none font-semibold tabular-nums text-ink">{rs(at.largest)}</span>
-                <span data-testid="elig-rate-change" class="font-medium tabular-nums text-ink-muted">{sign(at.change, rs)}</span></p>
+              <p class="mt-1 flex flex-wrap items-baseline gap-x-3"><span data-testid="elig-rate-largest" class="text-[2rem] leading-none font-semibold num text-ink">{rs(at.largest)}</span>
+                <span data-testid="elig-rate-change" class="font-medium num text-ink-muted">{sign(at.change, rs)}</span></p>
               {at.limit === 'property' && <p class="mt-1 text-sm text-ink-muted">The property is the limit.</p>}
               {/* At the rate given, its EMI and interest are the answer's, said above (EL-29): shown only once the rate moves. */}
               <dl class="mt-4 grid grid-cols-2 gap-x-4 text-sm">
-                <div><dt class="text-ink-muted">EMI</dt><dd data-testid="elig-rate-emi" class="font-medium tabular-nums text-ink">{at.at.ways[at.way] ? emiWords(at.at.ways[at.way]!) : rs(at.first)}</dd></div>
-                <div><dt class="text-ink-muted">Interest in all</dt><dd data-testid="elig-rate-interest" class="font-medium tabular-nums text-ink">{inScale(at.interest, scaleOf(main.largest))}{r !== r0 && <span class="block font-normal text-ink-muted">{sign(at.interestChange, (n) => inScale(n, scaleOf(n)))}</span>}</dd></div>
+                <div><dt class="text-ink-muted">EMI</dt><dd data-testid="elig-rate-emi" class="font-medium num text-ink">{at.at.ways[at.way] ? emiWords(at.at.ways[at.way]!) : rs(at.first)}</dd></div>
+                <div><dt class="text-ink-muted">Interest in all</dt><dd data-testid="elig-rate-interest" class="font-medium num text-ink">{inScale(at.interest, scaleOf(main.largest))}{r !== r0 && <span class="block font-normal text-ink-muted">{sign(at.interestChange, (n) => inScale(n, scaleOf(n)))}</span>}</dd></div>
               </dl></>}
             </>}
         </div>
@@ -408,7 +408,7 @@ export function EligibilityTool() {
     const tot = n.price + n.cost;
     return <div data-testid="elig-nce">
       <p class="text-sm text-ink-muted">No-cost EMI</p>
-      <p data-testid="elig-nce-emi" class="mt-1 text-figure leading-none text-ink tabular-nums">{rs(n.emi)}<span class="text-base text-ink-muted"> a month</span></p>
+      <p data-testid="elig-nce-emi" class="mt-1 text-figure leading-none text-ink num">{rs(n.emi)}<span class="text-base text-ink-muted"> a month</span></p>
       <p class="mt-3 text-ink-muted">For {n.months} months · it costs you <b class="font-medium text-ink">{rs(n.cost)}</b> more than the price</p>
       <div aria-hidden="true" class="mt-6 flex h-4 overflow-hidden rounded-full bg-ink/6">
         <span class="bg-ink/30" style={{ width: `${(n.price / tot) * 100}%` }} /><span class="bg-warn" style={{ width: `${((n.gst ?? 0) / tot) * 100}%` }} /><span class="bg-ink" style={{ width: `${((n.fee ?? 0) / tot) * 100}%` }} /></div>
@@ -421,7 +421,7 @@ export function EligibilityTool() {
         {(() => {
           // Whole rupees, the unit once in the head, and a ruled total (POL3): each column cast (engine/cast.ts), so the months add to it.
           const rows = n.rows!, i = castWithTotal(rows.map((x) => x.interest)), g = castWithTotal(rows.map((x) => x.gst)), pd = castWithTotal(rows.map((x) => x.paid));
-          const td = 'py-1.5 text-right tabular-nums';
+          const td = 'py-1.5 text-right num';
           return <table data-testid="elig-nce-rows" class="mt-2 w-full text-sm"><caption class="pb-1 text-right text-xs text-ink-muted">{IN_RUPEES}</caption><thead><tr class="text-left text-ink-muted"><th class="py-1 font-normal">Month</th><th class="py-1 text-right font-normal">Interest</th><th class="py-1 text-right font-normal">GST</th><th class="py-1 text-right font-normal">Paid</th></tr></thead>
             <tbody>{rows.map((x, k) => <tr key={x.k} class="border-t border-line"><td class="py-1.5">{x.k}</td><td class={td}>{whole(i.parts[k])}</td><td class={td}>{whole(g.parts[k])}</td><td class={td}>{whole(pd.parts[k])}</td></tr>)}</tbody>
             <tfoot><tr data-testid="elig-nce-total" class="border-t-2 border-ink font-semibold text-ink"><th scope="row" class="py-1.5 text-left">In all</th><td class={td}>{whole(i.total)}</td><td class={td}>{whole(g.total)}</td><td class={td}>{whole(pd.total)}</td></tr></tfoot></table>;
@@ -445,7 +445,7 @@ export function EligibilityTool() {
         <thead><tr class="text-left text-ink-muted"><th class="py-1 font-normal">Income</th><th class="py-1 text-right font-normal">Counted a month</th></tr></thead>
         <tbody>{e.lines.map((l, k) => <tr key={k} class="border-t border-line align-top"><td class="py-1.5 pr-3">
           {many > 1 && <span class="text-ink-muted">Applicant {l.who}: </span>}{l.label}, {rs(l.amount)} {PER[l.period]}
-          <span class="block text-ink-muted text-pretty">{yearsIn(lineWhy(l, booksYear(input)))}</span></td><td class="py-1.5 text-right tabular-nums">{rs(l.counted)}</td></tr>)}</tbody>
+          <span class="block text-ink-muted text-pretty">{yearsIn(lineWhy(l, booksYear(input)))}</span></td><td class="py-1.5 text-right num">{rs(l.counted)}</td></tr>)}</tbody>
       </table>
       <ol data-testid="elig-working" class="mt-6 list-decimal space-y-2 pl-5 text-sm text-pretty">{working(input, e, loan).map((t, k) => <li key={k}>{t}</li>)}</ol>
       <SourceNote what="Where these norms come from" reviewBy={ELIG_DATA.reviewBy}>{ELIG_DATA.status} Source: {ELIG_DATA.source}, as of {ELIG_DATA.date.split('-').reverse().join('-')}.</SourceNote>

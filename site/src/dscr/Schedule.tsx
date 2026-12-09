@@ -81,8 +81,8 @@ export function Schedule({ sch }: { sch: ScheduleView }) {
       {/* What it costs: the loan and the whole interest, one bar. */}
       <div data-testid="life-cost" data-settle data-grow>
         <p class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-sm text-ink-muted">
-          <span>{W.life.borrow} <span data-life="loan" class="figure text-xl text-ink tabular-nums">₹{sch.loan}</span></span>
-          <span>{W.life.interestAll} <span data-life="interest" class="figure text-xl text-ink tabular-nums">₹{sch.interest}</span></span>
+          <span>{W.life.borrow} <span data-life="loan" class="figure text-xl text-ink num">₹{sch.loan}</span></span>
+          <span>{W.life.interestAll} <span data-life="interest" class="figure text-xl text-ink num">₹{sch.interest}</span></span>
         </p>
         <span aria-hidden="true" class="mt-2 flex h-3 overflow-hidden rounded-full bg-ink/6">
           <span data-bar class="h-full bg-ink" style={{ width: share(sch.n.loan), '--i': 0 }} />
@@ -94,9 +94,9 @@ export function Schedule({ sch }: { sch: ScheduleView }) {
       <div data-testid="life-reading" aria-live="polite" class="mt-6 rounded-card border border-line bg-field px-4 py-3 lg:mt-0">
         <p class="flex flex-col gap-0.5 text-sm text-ink-muted sm:flex-row sm:items-baseline sm:justify-between sm:gap-3">
           <span><span data-life="month" class="font-semibold text-ink">{m.month}</span>{m.instalment ? ` · ${W.life.instalment(m.instalment, sch.count)}` : ` · ${off}`}</span>
-          <span>{W.life.owed} <span data-life="owed" class="figure text-lg text-ink tabular-nums">₹{m.closing}</span></span>
+          <span>{W.life.owed} <span data-life="owed" class="figure text-lg text-ink num">₹{m.closing}</span></span>
         </p>
-        <p class="mt-1 flex flex-wrap items-baseline gap-x-4 text-sm text-ink-muted tabular-nums">
+        <p class="mt-1 flex flex-wrap items-baseline gap-x-4 text-sm text-ink-muted num">
           {m.instalment ? <>
             <span>{W.life.paid} <span data-life="paid" class="text-ink">₹{m.paid}</span></span>
             <span class="inline-flex items-center gap-1.5"><span aria-hidden="true" class="inline-block size-2.5 rounded-sm bg-ink" /><span data-life="principal" class="text-ink">₹{m.principal}</span> {W.life.loanPart}</span>
@@ -150,7 +150,7 @@ export function Schedule({ sch }: { sch: ScheduleView }) {
     </div>
     {/* The years along the bottom. A label shows whole or not at all (F-1 point 1): one wider than its year (a part year
         on a phone) drops to a second line, which the slot's one-line height hides; a zero-width lead a line tall keeps it off line one. */}
-    <div aria-hidden="true" class="relative mt-1 flex border-t border-line text-[0.68rem] text-ink-muted tabular-nums">
+    <div aria-hidden="true" class="relative mt-1 flex border-t border-line text-[0.68rem] text-ink-muted num">
       {sch.years.map((y, k) => <span key={y.fy} class={`flex h-[calc(1lh+0.25rem)] flex-wrap overflow-hidden border-l border-line/70 pt-1 pl-1 whitespace-nowrap ${y.fy === m.fy ? 'font-semibold text-ink' : ''}`}
         style={{ width: pct(y.months.length) }}><span class="h-[1lh] w-0" />{(k % step === 0 || y.fy === m.fy) && y.months.length >= 6 ? <span>{y.fy}</span> : ''}</span>)}
     </div>
@@ -180,14 +180,14 @@ export function Schedule({ sch }: { sch: ScheduleView }) {
     </div>
     <div data-testid="schedule-years" class="divide-y divide-line/60">
       {sch.years.map((y) => <details key={y.fy} data-testid={`schedule-${y.fy}`} class={`group rounded-control transition-colors ${y.fy === m.fy ? 'bg-ink/4' : ''}`}>
-        <summary class={`grid cursor-pointer list-none ${YEAR_COLS} items-baseline gap-x-3 px-2 py-3 text-sm text-ink tabular-nums sm:text-base [&::-webkit-details-marker]:hidden`}>
+        <summary class={`grid cursor-pointer list-none ${YEAR_COLS} items-baseline gap-x-3 px-2 py-3 text-sm text-ink num sm:text-base [&::-webkit-details-marker]:hidden`}>
           <span class="font-medium whitespace-nowrap"><span aria-hidden="true" class="mr-1 inline-block text-ink-muted transition-transform group-open:rotate-90">›</span>{/^Year \d+$/.test(y.fy) ? <><span class="sr-only">Year </span>{y.fy.slice(5)}</> : y.fy}</span>
           <span class="text-right"><span class="sr-only">{W.sched.repaidShort} </span><span data-sch="principal">{y.principal}</span></span>
           <span class="text-right"><span class="sr-only">{W.sched.interestShort} </span><span data-sch="interest">{y.interest}</span></span>
           <span class="text-right"><span class="sr-only">{W.sched.left} </span><span data-sch="closing" class="figure text-base sm:text-lg">{y.closing}</span></span>
         </summary>
         <div class="overflow-x-auto px-3 pb-3">
-          <table class="w-full border-collapse text-xs tabular-nums sm:text-sm">
+          <table class="w-full border-collapse text-xs num sm:text-sm">
             <thead>
               <tr class={`border-b border-line ${MUTED}`}>
                 <th scope="col" class="py-1 pr-2 text-left font-medium">Month</th>
@@ -214,7 +214,7 @@ export function Schedule({ sch }: { sch: ScheduleView }) {
       </details>)}
     </div>
     {/* POL3: a bold ruled total, the years' figures adding to it. */}
-    <p data-testid="schedule-total" class={`grid ${YEAR_COLS} items-baseline gap-x-3 border-t-2 border-ink px-2 py-3 text-sm font-semibold text-ink tabular-nums sm:text-base`}>
+    <p data-testid="schedule-total" class={`grid ${YEAR_COLS} items-baseline gap-x-3 border-t-2 border-ink px-2 py-3 text-sm font-semibold text-ink num sm:text-base`}>
       <span>{W.sched.total}</span>
       <span class="text-right"><span class="sr-only">{W.sched.repaidShort} </span><span data-sch="principal-total">{sch.total.principal}</span></span>
       <span class="text-right"><span class="sr-only">{W.sched.interestShort} </span><span data-sch="interest-total">{sch.total.interest}</span></span>

@@ -55,7 +55,7 @@ const Shape = ({ w, months, top, h, on }: { w: Way; months: number; top: number;
 function Axis({ months }: { months: number }) {
   const ys = Math.ceil(months / 12), step = ys <= 10 ? 2 : 5;
   const ticks = Array.from({ length: Math.floor(ys / step) }, (_, k) => (k + 1) * step).filter((t) => t * 12 <= months * 0.85 && t * 12 >= months * 0.3);
-  return <div aria-hidden="true" class="relative mt-1 h-5 text-sm tabular-nums text-ink-muted">
+  return <div aria-hidden="true" class="relative mt-1 h-5 text-sm num text-ink-muted">
     <span class="absolute left-0">Today, in years</span>
     {ticks.map((t) => <span key={t} class="absolute -translate-x-1/2" style={{ left: `${(t * 12 / months) * 100}%` }}>{t}</span>)}
     <span class="absolute right-0">{Math.round(months / 12)}</span>
@@ -74,12 +74,12 @@ export function WayPicture({ r, rows, plan }: { r: WayRow; rows: WayRow[]; plan:
       <Shape w={w} months={months} top={top} h="h-40 sm:h-48" on />
       {/* Each tier's EMI, written on its stretch where the stretch is wide enough to hold it. */}
       {w.tiers.filter((t) => (t.to - t.from + 1) / months > 0.16).map((t, k) => <span key={k} aria-hidden="true"
-        class="absolute -translate-y-full rounded bg-surface/85 px-1 pb-0.5 text-sm font-medium tabular-nums text-ink"
+        class="absolute -translate-y-full rounded bg-surface/85 px-1 pb-0.5 text-sm font-medium num text-ink"
         style={{ left: `${((t.from - 1) / months) * 100 + 1}%`, top: `${(1 - Math.min(t.first, top) / top) * 100}%` }}>{rs(t.first)}</span>)}
       {/* Each lump sum (ELIG7) marked where it is paid, its sum on a chip at the foot; one with the last EMI at the end. */}
       {(w.bullets ?? []).map((b) => { const at = (Math.min(b.month, months) - 0.5) / months; return <span key={b.k} aria-hidden="true" data-testid="elig-bullet-mark"
         class="absolute inset-y-0 border-l-2 border-dashed border-marigold" style={{ left: `${at * 100}%` }}>
-        <span class={`absolute bottom-1 whitespace-nowrap rounded bg-marigold px-1 text-sm font-medium tabular-nums text-ink ${at > 0.7 ? 'right-1' : 'left-1'}`}>{lakh(b.amount)}</span></span>; })}
+        <span class={`absolute bottom-1 whitespace-nowrap rounded bg-marigold px-1 text-sm font-medium num text-ink ${at > 0.7 ? 'right-1' : 'left-1'}`}>{lakh(b.amount)}</span></span>; })}
     </div>
     <Axis months={months} />
     {/* Against one EMI, the loan and the interest, is said once, on this way's row of the list below (EL-29). */}
@@ -87,7 +87,7 @@ export function WayPicture({ r, rows, plan }: { r: WayRow; rows: WayRow[]; plan:
     <ol data-testid="elig-tiers" class="mt-4 grid text-sm">
       {plan.map((p, k) => <li key={k} data-kind={p.kind} class={`grid grid-cols-[1fr_auto] gap-x-3 py-1.5 ${k ? 'border-t border-line' : ''}`}>
         <span class="text-ink">{p.kind === 'lump' && <span aria-hidden="true" class="mr-1.5 inline-block size-2 rounded-full bg-marigold" />}{p.from === p.to ? `Month ${p.from}` : `Months ${p.from} to ${p.to}`}</span>
-        <span class={`text-right tabular-nums text-ink ${p.kind === 'lump' ? 'font-medium' : ''}`}>{p.pay}</span>
+        <span class={`text-right num text-ink ${p.kind === 'lump' ? 'font-medium' : ''}`}>{p.pay}</span>
         <span class="col-span-2 text-ink-muted text-pretty">{p.note}</span></li>)}
     </ol>
   </div>;
@@ -109,11 +109,11 @@ export function WantedTiersCards({ amount, aims, months, h3 }: { amount: number;
     <ul class="mt-4 grid gap-4 sm:grid-cols-2">{ids.map((id) => { const x = aims[id]!; return <li key={id} data-aim={id} class="rounded-card border border-edge px-4 py-3">
       <p class="font-medium text-ink">{AIM_WORDS[id].label}</p>
       <p class="text-sm text-ink-muted text-pretty">{AIM_WORDS[id].hint}.</p>
-      <p class="mt-3 text-lg text-ink">First EMI <b data-testid="elig-aim-first" class="tabular-nums">{rs(x.first)}</b></p>
+      <p class="mt-3 text-lg text-ink">First EMI <b data-testid="elig-aim-first" class="num">{rs(x.first)}</b></p>
       <ol class="mt-1 grid">{x.tiers.map((t) => <li key={t.from} class="mt-2 text-sm">
-        <span class="flex items-baseline justify-between gap-2"><span class="whitespace-nowrap text-ink-muted">Months {t.from} to {t.to}</span><b class="whitespace-nowrap font-semibold tabular-nums text-ink">{rs(t.emi)}</b></span>
-        <Bar part={t.emi} whole={t.room} /><span class="mt-0.5 block text-right tabular-nums text-ink-muted">of {rs(t.room)}</span></li>)}</ol>
-      <p class="mt-3 text-lg text-ink">Interest <b data-testid="elig-aim-interest" class="tabular-nums">{rs(x.interest)}</b></p>
+        <span class="flex items-baseline justify-between gap-2"><span class="whitespace-nowrap text-ink-muted">Months {t.from} to {t.to}</span><b class="whitespace-nowrap font-semibold num text-ink">{rs(t.emi)}</b></span>
+        <Bar part={t.emi} whole={t.room} /><span class="mt-0.5 block text-right num text-ink-muted">of {rs(t.room)}</span></li>)}</ol>
+      <p class="mt-3 text-lg text-ink">Interest <b data-testid="elig-aim-interest" class="num">{rs(x.interest)}</b></p>
       <p class="text-lg font-medium text-ink text-pretty">{vsEmiWords(x.vsEmi, months)}</p>
     </li>; })}</ul>
   </section>;
@@ -136,13 +136,13 @@ export function AskedPlansTable({ amount, plans, pick, matters, onMatters, h3 }:
           <span class="block text-ink-muted">{span(x.months)}{on ? ', shown here' : ''}</span>
           {x.most && <span data-testid="elig-plan-most" class="block font-medium text-warn text-pretty">{x.lowest ? 'The lowest first EMI costs the most interest' : 'Costs the most interest'}</span>}
           {x.grows && <span data-testid="elig-plan-grows" class="block text-warn text-pretty">{growsShort(x.grows)}</span>}</th>
-        <td data-testid="elig-aim-first" class={`py-2 text-right tabular-nums ${x.lowest ? 'font-semibold text-ink' : 'text-ink'}`}>{rs(x.first)}{x.lowest && <span class="block text-xs font-normal text-good">lowest</span>}</td>
-        <td data-testid="elig-aim-interest" class={`py-2 pl-3 pr-2 text-right tabular-nums ${x.least ? 'font-semibold text-ink' : 'text-ink'}`}>{rs(x.interest)}{x.least && <span class="block text-xs font-normal text-good">least</span>}</td>
+        <td data-testid="elig-aim-first" class={`py-2 text-right num ${x.lowest ? 'font-semibold text-ink' : 'text-ink'}`}>{rs(x.first)}{x.lowest && <span class="block text-xs font-normal text-good">lowest</span>}</td>
+        <td data-testid="elig-aim-interest" class={`py-2 pl-3 pr-2 text-right num ${x.least ? 'font-semibold text-ink' : 'text-ink'}`}>{rs(x.interest)}{x.least && <span class="block text-xs font-normal text-good">least</span>}</td>
       </tr>; })}</tbody>
     </table>
     {pick.tiers ? <ol data-testid="elig-plan-tiers" class="mt-3 grid">{pick.tiers.map((t) => <li key={t.from} class="mt-2 text-sm">
-      <span class="flex items-baseline justify-between gap-2"><span class="whitespace-nowrap text-ink-muted">Months {t.from} to {t.to}</span><b class="whitespace-nowrap font-semibold tabular-nums text-ink">{rs(t.emi)}</b></span>
-      <Bar part={t.emi} whole={t.room} /><span class="mt-0.5 block text-right tabular-nums text-ink-muted">of {rs(t.room)}</span></li>)}</ol>
+      <span class="flex items-baseline justify-between gap-2"><span class="whitespace-nowrap text-ink-muted">Months {t.from} to {t.to}</span><b class="whitespace-nowrap font-semibold num text-ink">{rs(t.emi)}</b></span>
+      <Bar part={t.emi} whole={t.room} /><span class="mt-0.5 block text-right num text-ink-muted">of {rs(t.room)}</span></li>)}</ol>
       : <p data-testid="elig-plan-line" class="mt-3 text-ink text-pretty">{planLine(pick)}.</p>}
     {pick.atRetire !== undefined && <p class="mt-1 text-ink text-pretty">{rs(pick.atRetire)} repaid at retirement from the benefits.</p>}
     {pick.key !== 'emi' && <p class="mt-3 font-medium text-ink text-pretty">{vsEmiWords(pick.vsEmi, plans[0].months)}</p>}
@@ -163,10 +163,10 @@ export function WayList({ rows, onPick, note }: { rows: WayRow[]; onPick: (r: Wa
           class={`w-full rounded-card border px-4 py-3 text-left focus-visible:outline-2 focus-visible:outline-focus ${r.main ? 'border-ink bg-field ring-1 ring-ink' : 'border-line bg-field hover:bg-ink/6'}`}>
           <span class="flex items-baseline justify-between gap-3">
             <span class="font-medium text-ink">{rowName(r)}{r.main && <span class="ml-1.5 text-sm font-normal text-ink-muted">· the answer</span>}</span>
-            <span class="font-semibold tabular-nums text-ink"><span class="sr-only">, largest loan </span>{rs(r.way.largest)}</span></span>
+            <span class="font-semibold num text-ink"><span class="sr-only">, largest loan </span>{rs(r.way.largest)}</span></span>
           <span class="mt-2 block"><Shape w={r.way} months={months} top={top} h="h-8" on={r.main} /></span>
           {/* What it repays in all is cut (EL-29): the cost line under it carries the trade-off against one EMI. */}
-          <span class="mt-1.5 block text-sm tabular-nums text-ink-muted">
+          <span class="mt-1.5 block text-sm num text-ink-muted">
             <span><span class="sr-only">, EMI </span>{emiWords(r.way)} · {i ? <Once t={span(r.way.instalments)} unit="years" /> : span(r.way.instalments)}</span>
           </span>
           <span data-testid="elig-way-cost" class={`mt-0.5 block text-sm text-pretty ${r.vs && r.vs.loan < 0 && r.vs.interest > 0 ? 'text-bad' : 'text-ink'}`}><span class="sr-only">, </span>{costLine(r)}</span>
@@ -205,8 +205,8 @@ export function WayMap({ rows }: { rows: WayRow[] }) {
           <span class={`absolute whitespace-nowrap text-sm ${r.main ? 'font-semibold text-ink' : 'text-ink-muted'} ${near ? 'top-2 -translate-x-1/2' : `-translate-y-1/2 ${right ? 'left-2.5' : 'right-2.5'}`}`}>{rowName(r).replace(' by exit age', '')}</span>
         </span>;
       })}
-      <span aria-hidden="true" class="absolute -left-16 top-0 w-14 whitespace-nowrap text-right text-sm tabular-nums text-ink-muted">{inScale(y1, unitOf(y1)).replace(' lakh', ' L').replace(' crore', ' Cr')}</span>
-      <span aria-hidden="true" class="absolute -left-16 bottom-0 w-14 whitespace-nowrap text-right text-sm tabular-nums text-ink-muted">{inScale(Math.max(0, y0), unitOf(y1)).replace(' lakh', ' L').replace(' crore', ' Cr')}</span>
+      <span aria-hidden="true" class="absolute -left-16 top-0 w-14 whitespace-nowrap text-right text-sm num text-ink-muted">{inScale(y1, unitOf(y1)).replace(' lakh', ' L').replace(' crore', ' Cr')}</span>
+      <span aria-hidden="true" class="absolute -left-16 bottom-0 w-14 whitespace-nowrap text-right text-sm num text-ink-muted">{inScale(Math.max(0, y0), unitOf(y1)).replace(' lakh', ' L').replace(' crore', ' Cr')}</span>
     </div>
     <p aria-hidden="true" class="ml-16 mr-2 mt-1 flex justify-between text-sm text-ink-muted"><span class="whitespace-nowrap">Less interest</span><span class="whitespace-nowrap">More interest →</span></p>
     <figcaption class="mt-2 text-sm text-ink-muted">Up: a larger loan. Across: more interest. Joined: the ways worth weighing; a hollow dot is beaten on both.</figcaption>

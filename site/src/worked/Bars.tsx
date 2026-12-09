@@ -31,17 +31,17 @@ export function Bars(p: { title: string; aName: string; bName: string; unit: str
     <ul class="mt-1.5 space-y-0.5">
       {p.rows.map((r, i) => [r.group && r.group !== p.rows[i - 1]?.group ? <li key={`g-${r.group}`} aria-hidden="true" class="pt-1 pl-1.5 text-sm font-semibold text-ink">{r.group}</li> : null, <li key={r.key} data-testid={`bar-${r.key}`} aria-label={r.spoken}
         class={`grid grid-cols-[calc(var(--spacing)*19)_1fr] items-center gap-x-2 rounded-control py-px pr-1 ${r.tight ? 'bg-warn-tint' : ''}`}>
-        <span aria-hidden="true" class="pl-1.5 text-sm leading-4.25 text-ink tabular-nums">{r.label}
+        <span aria-hidden="true" class="pl-1.5 text-sm leading-4.25 text-ink num">{r.label}
           {((r.tight && !keyed) || r.note) && <span class={`block ${r.tight && !keyed ? 'font-semibold text-warn' : 'text-ink-muted'}`}>{r.tight && !keyed ? p.tightName : r.note}</span>}
         </span>
         <span aria-hidden="true" class="grid">
           <span class="flex h-4.25 items-center gap-1.5"><span class="h-2 rounded-sm bg-ink motion-safe:transition-[width] motion-safe:duration-300" style={width(r.a)} />
-            <span class="text-sm leading-none font-semibold text-ink tabular-nums">{r.aText}</span></span>
+            <span class="text-sm leading-none font-semibold text-ink num">{r.aText}</span></span>
           <span class="flex h-4.25 items-center gap-1.5">{lv
             ? <span data-testid={`bar-${r.key}-need`} class="flex h-full items-center motion-safe:transition-[width] motion-safe:duration-300" style={width(r.b * lv)}>
               <span class="h-2 shrink-0 rounded-sm bg-ink-muted/45" style={{ width: `${100 / lv}%` }} /><span class="h-px flex-1 bg-ink/60" /><span class="h-3 w-0.5 shrink-0 rounded-full bg-ink" /></span>
             : <span class="h-2 rounded-sm bg-ink-muted/45 motion-safe:transition-[width] motion-safe:duration-300" style={width(r.b)} />}
-            <span class="text-sm leading-none text-ink-muted tabular-nums">{r.bText}</span></span>
+            <span class="text-sm leading-none text-ink-muted num">{r.bText}</span></span>
         </span>
       </li>])}
     </ul>

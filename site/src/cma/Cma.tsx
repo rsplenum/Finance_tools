@@ -151,7 +151,7 @@ export function Grid({ form, title, s, update, was, year: asked, pick, pencil, y
     {/* The years' buttons head both forms, so the balance sheet changes year where it is (the owner, 01-11-2026). */}
     <div role="group" aria-label="The year shown" data-testid={`cma-year-pick${form === 'II' ? '' : '-III'}${sfx}`} style={`grid-template-columns:repeat(${cols.length},minmax(0,1fr))`} class="mt-4 grid gap-1 @min-[36rem]:hidden">
       {cols.map((c) => <button key={c.id} type="button" aria-current={c.id === year ? 'true' : undefined} data-testid={form === 'II' ? `cma-year-${c.id}` : `cma-year-III-${c.id}`} onClick={() => pick(c.id)}
-        class={`flex min-h-11 flex-col items-center justify-center rounded-full px-0.5 text-sm font-medium whitespace-nowrap tabular-nums ${c.id === year ? 'bg-surface text-ink' : 'text-ink-muted hover:text-ink'}`}>
+        class={`flex min-h-11 flex-col items-center justify-center rounded-full px-0.5 text-sm font-medium whitespace-nowrap num ${c.id === year ? 'bg-surface text-ink' : 'text-ink-muted hover:text-ink'}`}>
         {c.fy}<span aria-hidden="true" class={`mt-1 w-8 border-t-2 ${SURE[c.kind]}`} /><span class="sr-only">, {KIND[c.kind]}</span></button>)}
     </div>
     <div aria-hidden="true" data-years-strip data-testid={`cma-years-${form}${sfx}`} style={n} class="mt-3 hidden text-sm @min-[36rem]:grid @min-[36rem]:grid-cols-years @min-[36rem]:gap-x-3">
@@ -181,7 +181,7 @@ export function Grid({ form, title, s, update, was, year: asked, pick, pencil, y
                 onCommit={(t) => update((x) => cellInto(x, c.id, h.id, t))} />
             </div>
           </div>; })}
-          {cells.map((x, i) => <div key={i} data-testid={`cma-sum-${form}-${c.id}-${i}`} class={`${ROW} py-1 tabular-nums ${i ? '' : 'border-t border-t-ink/25 pt-2 @min-[36rem]:pt-1'}`}>
+          {cells.map((x, i) => <div key={i} data-testid={`cma-sum-${form}-${c.id}-${i}`} class={`${ROW} py-1 num ${i ? '' : 'border-t border-t-ink/25 pt-2 @min-[36rem]:pt-1'}`}>
             <span class="font-semibold text-ink @min-[36rem]:hidden">{SUBTOTALS[form][i]}</span><span class="text-right font-semibold @min-[36rem]:w-full @min-[36rem]:px-2">{x}</span>
           </div>)}
         </div>; })}
@@ -227,7 +227,7 @@ function FormCards({ t }: { t: ViewTable }) {
         {t.rows.map((r, i) => r.kind === 'head'
           ? <dt key={i} class="pt-3 pb-0.5 text-xs font-semibold text-ink-muted">{r.label}</dt>
           : <div key={i} class={`flex items-baseline justify-between gap-3 py-1 ${r.kind ? 'border-t border-ink/25 font-semibold' : ''}`}>
-            <dt class="text-ink">{r.label}</dt><dd class="shrink-0 tabular-nums text-ink">{r.values[k]}</dd></div>)}
+            <dt class="text-ink">{r.label}</dt><dd class="shrink-0 num text-ink">{r.values[k]}</dd></div>)}
       </dl>
     </li>)}
   </ol></div>;
@@ -246,7 +246,7 @@ function FormGrid({ t }: { t: ViewTable }) {
         ? <tr key={i}><th colSpan={cols} scope="colgroup" class="pt-3 pb-1 text-left text-xs font-semibold tracking-wide text-ink-muted uppercase">{r.label}</th></tr>
         : <tr key={i} class={`border-b border-line ${r.kind ? 'border-t border-t-ink/25' : ''}`}>
           <th scope="row" class={`min-w-48 py-1.5 pr-3 text-left ${r.kind ? 'font-semibold' : 'font-normal'} text-ink`}>{r.label}</th>
-          {r.values.map((x, k) => <td key={k} class={`px-2 py-1.5 text-right whitespace-nowrap tabular-nums ${r.kind ? 'font-semibold' : ''} text-ink`}>{x}</td>)}
+          {r.values.map((x, k) => <td key={k} class={`px-2 py-1.5 text-right whitespace-nowrap num ${r.kind ? 'font-semibold' : ''} text-ink`}>{x}</td>)}
         </tr>)}
     </tbody>
   </table>;
@@ -331,7 +331,7 @@ export function Result({ s, p, update, use, used, undo, keep, left, go, said = [
     </div>
     {used.length > 0 && <div data-testid="cma-used" role="status" class="mt-3 border-l-2 border-ink py-1 pl-4">
       <p class="font-medium text-ink">The plan is used: these figures above changed.</p>
-      <ul class="mt-1 list-disc space-y-0.5 pl-5 text-sm text-ink tabular-nums">{used.map((c) => <li key={c.key}>{c.label}: {c.was || 'none'} → {c.now}</li>)}</ul>
+      <ul class="mt-1 list-disc space-y-0.5 pl-5 text-sm text-ink num">{used.map((c) => <li key={c.key}>{c.label}: {c.was || 'none'} → {c.now}</li>)}</ul>
       <div class="mt-2 flex flex-wrap gap-2">
         <button type="button" data-testid="cma-undo" class={BUTTON} onClick={undo}>Undo</button>
         <button type="button" data-testid="cma-keep" class={BUTTON} onClick={keep}>Keep these</button>
@@ -376,7 +376,7 @@ export function Funding({ years, pct }: { years: FundingYear[]; pct: number }) {
       {years.map((y) => {
         const old = y.kind === 'audited', own = Math.max(0, y.nwc);
         return <li key={y.year}>
-          <p class={`grid ${row} items-baseline gap-x-3 gap-y-1 text-sm tabular-nums`}>
+          <p class={`grid ${row} items-baseline gap-x-3 gap-y-1 text-sm num`}>
             <span class={`col-span-full sm:col-span-1 ${old ? MUTED : 'font-medium text-ink'}`}>{y.year}</span>
             <span class="figure whitespace-nowrap text-right text-ink">{say('Gap')}{y.texts.gap}</span>
             <span class={`whitespace-nowrap text-right ${MUTED}`}>{say('Yours')}{y.texts.nwc}</span>

@@ -133,10 +133,10 @@ function Gate({ id, price, paying, err, named, due, onPay, onPreview }: { id: st
   return <section data-testid={id} aria-labelledby={`${id}-h`} class="mt-3 rounded-card border border-line bg-surface p-4">
     <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
       <p id={`${id}-h`} class="text-base font-semibold text-ink">The clean paper, for the lender</p>
-      <p data-testid={`${id}-price`} class="text-xl font-semibold tabular-nums text-ink">{priceLine(price)}</p>
+      <p data-testid={`${id}-price`} class="text-xl font-semibold num text-ink">{priceLine(price)}</p>
     </div>
     <p class="mt-1 text-sm text-ink">One payment opens this paper's PDF, Excel, Word and Print on this device for {DAYS} days: change a figure and download again, free.</p>
-    <dl data-testid={`${id}-sum`} class="mt-3 max-w-xs text-sm tabular-nums">
+    <dl data-testid={`${id}-sum`} class="mt-3 max-w-xs text-sm num">
       <div class={row}><dt class="text-ink-muted">{price.what}</dt><dd>Rs. {rupeesOf(price.price)}</dd></div>
       <div class={row}><dt class="text-ink-muted">GST at {price.pct}%</dt><dd>Rs. {rupeesOf(price.gst)}</dd></div>
       <div class={`${row} mt-1 border-t border-line pt-1 font-semibold text-ink`}><dt>To pay</dt><dd>Rs. {rupeesOf(price.total)}</dd></div>

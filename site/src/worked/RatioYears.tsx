@@ -87,7 +87,7 @@ function Groups({ rows, fys, judged, testid }: { rows: RatioRow[]; fys: string[]
         <h4 class="font-semibold text-ink">{g.label}<span class={`block text-sm font-normal text-ink-muted`}>{g.what}</span></h4>
         <div aria-hidden="true" class="mt-2 grid gap-x-1 sm:mt-0" style={cols}>
           {/* RC-10: seven years at 390 px leave no room for "2026-27" whole, so a phone shows "26-27" (the rows read each year whole). */}
-          {fys.map((f) => <span key={f} class="text-center text-xs whitespace-nowrap text-ink-muted tabular-nums"><span class="sm:hidden">{f.slice(2)}</span><span class="hidden sm:inline">{f}</span></span>)}
+          {fys.map((f) => <span key={f} class="text-center text-xs whitespace-nowrap text-ink-muted num"><span class="sm:hidden">{f.slice(2)}</span><span class="hidden sm:inline">{f}</span></span>)}
         </div>
       </div>
       <ul class="mt-1">
@@ -104,7 +104,7 @@ function Groups({ rows, fys, judged, testid }: { rows: RatioRow[]; fys: string[]
                   {/* "Meets" on every row said what the count over the rows says once (UX-32 §4, POL4: 17 times on the
                       projections): a met row carries no chip; a miss and a trend keep theirs. */}
                   {w.verdict !== 'meets' && <span data-testid={`${testid}-${w.id}-verdict`} class={`rounded-full px-2 py-0.5 text-xs font-semibold ${TONE[w.verdict]}`}>{said}</span>}
-                  {lv && <span class="text-xs text-ink-muted tabular-nums">{lv}</span>}
+                  {lv && <span class="text-xs text-ink-muted num">{lv}</span>}
                 </span>
               </div>
               <p class="mt-0.5 text-xs leading-snug text-ink-muted">{w.what}</p>
@@ -122,7 +122,7 @@ function Groups({ rows, fys, judged, testid }: { rows: RatioRow[]; fys: string[]
                         style={{ bottom: `${bar.bottom}%`, height: `${Math.max(bar.height, 3)}%` }}>{y.value !== undefined && b.broken(y.value) && <span class="absolute inset-x-0 top-2 h-1 -skew-y-[20deg] bg-canvas" />}</span>}
                       {b.line !== undefined && <span class={`absolute inset-x-0 rounded-full ${w.level !== undefined ? 'h-[3px] bg-ink shadow-[0_0_0_1.5px_var(--canvas)]' : 'h-0.5 bg-line'}`} style={{ bottom: `calc(${b.line}% - 1px)` }} />}
                     </span>
-                    <span data-testid={`${testid}-${w.id}-${y.fy}`} class={`mt-1 text-xs whitespace-nowrap tabular-nums ${y.below ? 'font-semibold text-bad' : y.value === undefined || muted ? 'text-ink-muted' : 'text-ink'}`}>
+                    <span data-testid={`${testid}-${w.id}-${y.fy}`} class={`mt-1 text-xs whitespace-nowrap num ${y.below ? 'font-semibold text-bad' : y.value === undefined || muted ? 'text-ink-muted' : 'text-ink'}`}>
                       {y.below && <span>{arrow}</span>}{y.value === undefined ? '–' : ratioFigure(w, y.value, true)}</span>
                   </div>;
                 })}

@@ -79,7 +79,7 @@ function Items({ s, update, p, q }: { s: EstimateState; update: Update; p: Estim
             <SelectField id={`fld-item-${n}-unit`} label="Unit" value={it.unit} placeholder="Choose a unit" options={UNIT_CHOICES} onChange={(unit) => set(i, { unit })} />
             <TextField id={`fld-item-${n}-rate`} label={`Rate (₹${it.unit ? ` per ${it.unit}` : ''})`} inputMode="text" value={it.rate} tidy={tidyRate}
               invalid={bad(it.rate, rateOf)} said={bad(it.rate, rateOf) ? 'Not understood. Type 9,500 or 1.85 L.' : undefined} onCommit={(rate) => set(i, { rate })} />
-            <p class="self-end text-sm text-ink">Amount: <span data-testid={`item-${n}-amount`} class="font-medium tabular-nums">
+            <p class="self-end text-sm text-ink">Amount: <span data-testid={`item-${n}-amount`} class="font-medium num">
               {p.amounts[i] ? `₹${p.amounts[i]}` : '—'}</span></p>
           </div>
           {q?.lines[i] && <p data-testid={`item-${n}-check`} class={`mt-3 text-sm ${q.lines[i].flagged ? 'font-medium text-warn' : MUTED}`}>{q.lines[i].text}</p>}
@@ -154,15 +154,15 @@ function Result({ p }: { p: EstimatePreview }) {
         <tbody>
           {v.heads.map((h) => <tr key={h.no} class="border-b border-line">
             <th scope="row" class="py-1.5 pr-3 text-left font-normal text-ink">{h.no}. {h.label}</th>
-            <td data-testid={`head-${h.no}`} class="py-1.5 text-right tabular-nums text-ink">{h.amount}</td>
+            <td data-testid={`head-${h.no}`} class="py-1.5 text-right num text-ink">{h.amount}</td>
           </tr>)}
           {v.totals.map((t) => <tr key={t.id} class={t.id === 'works' || t.id === 'total' ? 'border-t border-ink' : ''}>
             <th scope="row" class={`py-1.5 pr-3 text-left ${t.id === 'works' || t.id === 'total' ? 'font-semibold' : 'font-normal'} text-ink`}>{t.label}</th>
-            <td data-testid={`est-${t.id}`} class={`py-1.5 text-right tabular-nums ${t.id === 'works' || t.id === 'total' ? 'font-semibold' : ''} text-ink`}>{t.amount}</td>
+            <td data-testid={`est-${t.id}`} class={`py-1.5 text-right num ${t.id === 'works' || t.id === 'total' ? 'font-semibold' : ''} text-ink`}>{t.amount}</td>
           </tr>)}
         </tbody>
       </table>
-      {v.perSqft && <p class="mt-3 text-ink">Cost per sq ft of built-up area: <span data-testid="est-per-sqft" class="font-semibold tabular-nums">₹{v.perSqft}</span></p>}
+      {v.perSqft && <p class="mt-3 text-ink">Cost per sq ft of built-up area: <span data-testid="est-per-sqft" class="font-semibold num">₹{v.perSqft}</span></p>}
       <p class={`mt-2 text-sm ${MUTED}`}>Each item's amount is on its card; the download lists them all.</p>
     </>}
     </div>

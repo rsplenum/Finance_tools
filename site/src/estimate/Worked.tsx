@@ -291,7 +291,7 @@ function Budget({ s, onClose, change }: { s: PlanState; onClose: () => void; cha
       <div class="relative"><span aria-hidden="true" class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-xl text-ink-muted">₹</span>
         <input id="fld-budget" data-testid="budget-in" type="text" inputMode="decimal" autoComplete="off" value={t} aria-invalid={!!said} aria-describedby="budget-said"
           onInput={(e) => { setT((e.currentTarget as HTMLInputElement).value); setSaid(undefined); }} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void see(); } }}
-          class="min-h-12 w-48 rounded-control border border-edge bg-field pl-9 pr-3 text-xl font-semibold text-ink tabular-nums outline-none focus:border-focus focus:ring-2 focus:ring-focus" /></div>
+          class="min-h-12 w-48 rounded-control border border-edge bg-field pl-9 pr-3 text-xl font-semibold text-ink num outline-none focus:border-focus focus:ring-2 focus:ring-focus" /></div>
       <button type="button" data-testid="budget-see" class={MAIN} onClick={() => void see()}>{E.budgetSee}</button>
     </div>
     <p id="budget-said" aria-live="polite" class={`mt-1 min-h-6 text-base ${said ? 'font-medium text-bad' : 'text-ink-muted'}`}>{said ?? (b ? b.line : '')}</p>
@@ -300,7 +300,7 @@ function Budget({ s, onClose, change }: { s: PlanState; onClose: () => void; cha
       return <li key={w.way} data-testid={`budget-way-${w.way}`} class="rounded-card border border-line bg-field px-4 py-3">
         <p class="text-lg font-semibold text-ink">{w.title}</p>
         <p class="mt-0.5 text-sm text-ink-muted">{w.why}</p>
-        <p class="mt-2 text-base text-ink tabular-nums"><span class="text-ink-muted line-through">{w.was}</span> → <span class="font-semibold">{w.becomes}</span></p>
+        <p class="mt-2 text-base text-ink num"><span class="text-ink-muted line-through">{w.was}</span> → <span class="font-semibold">{w.becomes}</span></p>
         <button type="button" data-testid={`budget-take-${w.way}`} class={`${QUIET} mt-1`} disabled={!!taken && !on}
           onClick={() => { if (on) { change(taken!.before); setTaken(undefined); } else { setTaken({ before: s, way: w.way }); change(w.apply(s)); } }}>{on ? E.taken : E.take}</button>
       </li>;

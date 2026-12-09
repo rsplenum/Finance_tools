@@ -521,7 +521,7 @@ function ProfitParts({ given, onUse }: { given?: string[]; onUse: (total: string
         hint={i ? undefined : P.minus} said={tried && sum.at === i ? sum.problem : undefined} invalid={tried && sum.at === i}
         onCommit={(t) => setVals((v) => { const n = [...v]; n[i] = t; return n; })} />)}
       <p class="flex items-baseline justify-between gap-3 text-base font-semibold text-ink"><span>= {P.total}</span>
-        <output data-testid="dscr-parts-total" aria-live="polite" class="tabular-nums">{sum.total ?? '—'}</output></p>
+        <output data-testid="dscr-parts-total" aria-live="polite" class="num">{sum.total ?? '—'}</output></p>
       <div><button type="button" data-testid="dscr-parts-use" class={MAIN} onClick={go}>{N.form.useTotal}</button></div>
     </div>
   </details>;

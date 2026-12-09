@@ -37,7 +37,7 @@
   position: absolute; left: 0.15em; bottom: 0; width: var(--ow); height: var(--oh); overflow: visible; transform-origin: 50% 90%;
   filter: var(--shade); transform: translateY(0.12em) scale(0) rotate(-16deg); opacity: 0;
   transition: transform 0.22s cubic-bezier(0.5, 0, 0.9, 0.4), opacity 0s linear 0.22s; }
-.hl-obj .o-fig { font-family: var(--font-heading); font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.hl-obj .o-fig { font-family: var(--font-heading); font-weight: 700; font-variant-numeric: var(--num); letter-spacing: -0.02em; }
 /* The parts, before they act: each waits where it starts, and goes back there at once, unseen, when the object leaves. */
 .hl-obj [class^='o-'] { transform-box: fill-box; transition: none; }
 .hl-obj .o-rise { transform-origin: 50% 100%; scale: 1 0; }

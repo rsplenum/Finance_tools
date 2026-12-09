@@ -87,7 +87,7 @@ function Methods({ s, update, bare }: { s: State; update: Update; bare?: boolean
               {m.id === 'common' && <span class="rounded-full bg-ink px-2 py-0.5 text-xs font-semibold text-canvas">{M.pick}</span>}</span>
             <span class="mt-0.5 block text-sm text-ink-muted">{M.when[m.id as keyof typeof M.when]}</span>
             {m.def && <Fraction def={m.def} />}
-            {under[m.id] && <span data-testid={`method-dscr-${m.id}`} class="mt-2 block text-sm font-semibold text-ink tabular-nums">{under[m.id]}</span>}
+            {under[m.id] && <span data-testid={`method-dscr-${m.id}`} class="mt-2 block text-sm font-semibold text-ink num">{under[m.id]}</span>}
           </span>
         </label>)}
     </div>
@@ -189,7 +189,7 @@ function RunLine({ run }: { run: NonNullable<ReturnType<typeof runOf>> }) {
       {all.map((fy) => {
         const books = run.past.includes(fy), only = !books && fy >= run.drawn && fy < run.repay;
         return <li key={fy} data-testid={`run-${fy}`} class="grid w-24 shrink-0 content-start gap-1.5 rounded-card border border-line p-2">
-          <span class="text-sm font-semibold text-ink tabular-nums">{fy}</span>
+          <span class="text-sm font-semibold text-ink num">{fy}</span>
           <span aria-hidden="true" class={`h-2 rounded-full ${books ? 'bg-ink/25' : only ? 'text-ink/45' : 'ask-mark'}`} style={only ? hatch : undefined} />
           <span class="text-xs text-ink-muted">{mark(fy) || W.yearKind.projected}</span>
         </li>;
@@ -224,7 +224,7 @@ function StartQuestion({ s, y, p, update }: { s: State; y: Years; p: Preview; up
           class={`grid cursor-pointer content-start gap-2 rounded-card border p-3 ${chosen === fy ? 'border-ink ring-1 ring-ink' : 'border-line'} ${before ? 'opacity-55' : ''}`}>
           <span class="flex items-center gap-2">
             <input type="radio" id={`fld-start-${fy}`} name="fld-start" value={fy} checked={chosen === fy} onChange={() => update((x) => withPlanStart(x, fy))} class="size-4 accent-ink" />
-            <span class="font-semibold text-ink tabular-nums">{fy}</span></span>
+            <span class="font-semibold text-ink num">{fy}</span></span>
           <span aria-hidden="true" class={`h-3 rounded-full ${only ? 'text-ink/45' : 'ask-mark'}`} style={only ? hatch : undefined} />
           <span class="text-sm text-ink-muted">{before ? W.start.cost : only ? W.start.only(amount) : W.start.paid}</span>
         </label>;
@@ -491,10 +491,10 @@ function YearSpark({ id, years, values, steps }: { id: string; years: string[]; 
       {values.map((v, i) => <li key={years[i]} aria-label={`${rs(v)} in ${years[i]}`} title={`${years[i]}: ${rs(v)}`} class="relative flex h-full flex-1 items-end">
         <span aria-hidden="true" class={`w-full rounded-t-[2px] ${v === 0 ? 'h-px bg-line' : steps && i > 0 && v !== values[i - 1] ? 'bg-ink/55' : 'bg-ink/30'}`}
           style={v === 0 ? undefined : { height: `${Math.max(6, (Math.abs(v) / top) * 72)}%` }} />
-        {named(i) && steps && <span aria-hidden="true" class="absolute bottom-full left-0 mb-0.5 whitespace-nowrap text-xs text-ink tabular-nums">{rs(v)}</span>}
+        {named(i) && steps && <span aria-hidden="true" class="absolute bottom-full left-0 mb-0.5 whitespace-nowrap text-xs text-ink num">{rs(v)}</span>}
       </li>)}
     </ul>
-    <figcaption class="mt-1 flex justify-between gap-3 text-xs text-ink-muted tabular-nums">
+    <figcaption class="mt-1 flex justify-between gap-3 text-xs text-ink-muted num">
       {steps ? <><span>{years[0]}</span><span>{years[n - 1]}</span></>
         : <><span><span class="text-ink">{rs(values[0])}</span> in {years[0]}</span><span><span class="text-ink">{rs(values[n - 1])}</span> in {years[n - 1]}</span></>}
     </figcaption>
@@ -565,7 +565,7 @@ export function LenderLines({ v, openMore, edit, level, head = 'h3' }: { v: Lend
   // The figure, its bar and its mark are the lowest year's, against its own line (O20's review of d7c1cd9): a line missing
   // only the average keeps its figure and bar in ink, with the ✕ and the line under its name in the warning colour saying so (O22).
   const short = (x: (typeof lines)[number]) => x.l.below || x.l.lowMeets === false;
-  const H = head, c = v.cash, a = v.audited, td = 'px-2 py-1 text-right tabular-nums';
+  const H = head, c = v.cash, a = v.audited, td = 'px-2 py-1 text-right num';
   // Opened, the questions stay open after the sales go in, until closed.
   const [here, setHere] = useState(false), [cleared, setCleared] = useState(false);
   // FLOW1, point 2: once anything is typed in the checks, a way back is always on the block: change them, or clear them all.
@@ -683,7 +683,7 @@ function PastSection({ s, update, y }: { s: State; update: Update; y: Years }) {
           return <button key={fy} type="button" data-testid={`past-tab-${fy}`} aria-pressed={on} onClick={() => setOpen(i)}
             aria-label={`${fy}: ${W.pastFilled(done, asked.length)}`}
             class={`flex min-h-11 flex-1 flex-col items-center justify-center rounded-card px-2 py-1.5 ${on ? 'bg-ink text-canvas' : 'bg-ink/6 text-ink hover:bg-ink/10'}`}>
-            <span class={`text-sm tabular-nums ${on ? 'font-semibold' : ''}`}>{fy}</span>
+            <span class={`text-sm num ${on ? 'font-semibold' : ''}`}>{fy}</span>
             <span aria-hidden="true" class="mt-1 flex gap-1">{asked.map((k) =>
               <span key={k} class={`size-1.5 rounded-full ${pastCell(t, k, i, n).trim() ? (on ? 'bg-canvas' : 'bg-ink') : (on ? 'bg-canvas/35' : 'bg-ink/20')}`} />)}</span>
           </button>;
@@ -954,7 +954,7 @@ export function StatementTable({ st: whole, parts = {}, past }: { st?: Statement
         head: [W.actualCard, !pst.counted[i] && 'Not counted', past?.parts[fy]].filter(Boolean).join(' · '),
         after: y ? <div data-testid={`proforma-${fy}`} class="mt-4 rounded-card border border-line p-3 sm:p-4">
           <p class="text-sm font-semibold text-ink">{P.head}</p>
-          <dl class="mt-2 grid grid-cols-[1fr_auto] items-baseline gap-x-3 gap-y-1 text-sm tabular-nums">
+          <dl class="mt-2 grid grid-cols-[1fr_auto] items-baseline gap-x-3 gap-y-1 text-sm num">
             <dt class="text-ink-muted">{P.available}</dt><dd class="text-right text-ink">{y.available}</dd>
             <dt class="text-ink-muted">{P.service}</dt><dd class="text-right text-ink">{y.service}</dd>
             <dt class="text-ink-muted">{P.added}<span class={`block text-xs ${MUTED}`}>{pf && P.parts(pf.interest, pf.principal)}</span></dt><dd class="text-right text-ink">{pf?.yearly}</dd>
@@ -1029,12 +1029,12 @@ function Grid({ st, parts, pre, pf, low, below }: { st: StatementView; parts: Re
             <th scope="row" class={`py-1.5 pr-3 text-left font-normal ${l.kind === 'memo' ? 'pl-4' : 'pl-1'} ${lineClass(l.kind)}`}>{l.label}</th>
             {l.values.map((v, i) => <td key={i} data-testid={l.id ? `${pre}${l.id}-${st.years[i]}` : undefined}
               data-low={l.id === 'dscr' && low === st.years[i] || undefined} data-bad={l.id === 'dscr' && below?.has(st.years[i]) || undefined}
-              class={`px-2 py-1.5 text-right tabular-nums ${!st.counted[i] && l.kind === 'ratio' ? `font-semibold ${MUTED}` : lineClass(l.kind)}`}>{v}</td>)}
-            {st.total && <td data-testid={l.id ? `${pre}${l.id}-total` : undefined} class={`st-all px-2 py-1.5 text-right font-semibold tabular-nums ${lineClass(l.kind)}`}>{l.total?.text ?? ''}</td>}
+              class={`px-2 py-1.5 text-right num ${!st.counted[i] && l.kind === 'ratio' ? `font-semibold ${MUTED}` : lineClass(l.kind)}`}>{v}</td>)}
+            {st.total && <td data-testid={l.id ? `${pre}${l.id}-total` : undefined} class={`st-all px-2 py-1.5 text-right font-semibold num ${lineClass(l.kind)}`}>{l.total?.text ?? ''}</td>}
           </tr>)}
         {extra.map((x) => <tr key={x.id} data-kind={x.ratio ? 'ratio' : undefined} class={`border-b border-line ${x.ratio ? 'bg-ink/4' : ''}`}>
           <th scope="row" class={`py-1.5 pr-3 pl-1 text-left ${x.ratio ? 'font-semibold text-ink' : 'font-normal text-ink'}`}>{x.label}</th>
-          {st.years.map((fy) => <td key={fy} data-testid={`${x.id}-${fy}`} class={`px-2 py-1.5 text-right tabular-nums ${x.ratio ? 'font-semibold text-ink' : ''}`}>{x.v(fy)}</td>)}
+          {st.years.map((fy) => <td key={fy} data-testid={`${x.id}-${fy}`} class={`px-2 py-1.5 text-right num ${x.ratio ? 'font-semibold text-ink' : ''}`}>{x.v(fy)}</td>)}
         </tr>)}
       </tbody>
     </table>
