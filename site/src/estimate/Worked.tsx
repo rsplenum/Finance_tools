@@ -23,7 +23,8 @@ import { SHARED } from '../words';
 import { ExampleBand, ExampleHint, ExampleLink, ExampleScope, caseIn, entryOf, libraryOf, useExample } from '../LoadExample';
 import { ESTIMATE_EXAMPLES } from './examples';
 import { Compare, ExtentColumns, ExtentParts, Flags, HomeBoxes, LevelColumns, Notes, PlanDownload, Question, Rooms, SectionLedger, Sections, Stages, askedIn, assumedRows, toTyped, type AskId } from './PlanEstimate';
-import { EMPTY_PLAN, builds, plainOf, withExtent, withLevel, type PlanState } from './plan-state';
+import { BHK_CHOICES, CITY_CHOICES, EMPTY_PLAN, HOME_CHOICES, LEVEL_CHOICES, PART_CHOICES, WORK_CHOICES, builds, floorsQuestion, plainOf, withExtent, withLevel, type PlanState } from './plan-state';
+import { CaseRail } from '../worked/CaseRail';
 import { previewOf, useWork } from './plan-work';
 import { sharePlan } from './shared';
 import type { BudgetView } from './budget-view';
@@ -31,9 +32,9 @@ import type { PlanView } from './plan-model';
 import { ModeRow, ModeSwitch } from '../worked/ModeSwitch';
 import { useProWay } from '../worked/ProFields';
 import { FlowMark, type Flow } from '../worked/Flow';
-import { headInView, Rail } from '../worked/Rail';
+import { headInView } from '../worked/Rail';
 import { MoreLine, ProSlot, keepPlace, type More } from '../worked/Assumed';
-import { ALL_ANSWERED, questionsLeft } from '../verdict';
+import { questionsLeft } from '../verdict';
 import type { WorkKind } from '../../../engine/architect';
 
 /** The cases to load (UX-8.5): the Pune flat first, then flats and houses of each size and level (examples.ts). */
@@ -60,6 +61,19 @@ const given = (s: PlanState, id: AskId): boolean => {
     case 'area': { const n = plainOf(s.area); return typeof n === 'number' && n > 0; }
     case 'bhk': return !!s.bhk;
     case 'level': return !!s.level;
+  }
+};
+/** An answer as the reader chose or typed it, in the words of the box's own choices (RAIL1's read-back). */
+const labelOf = (all: readonly { value: string; label: string }[], v?: string | number) => all.find((x) => x.value === String(v))?.label ?? String(v ?? '');
+const saidOf = (s: PlanState, id: AskId): string => {
+  switch (id) {
+    case 'work': return s.part ? labelOf(PART_CHOICES, s.part) : labelOf(WORK_CHOICES, s.kind);
+    case 'floors': return labelOf(floorsQuestion(s.kind).options, s.floors);
+    case 'home': return labelOf(HOME_CHOICES, s.home);
+    case 'city': return labelOf(CITY_CHOICES, s.city);
+    case 'area': return `${s.area.trim()} ${s.unit === 'sqm' ? 'sq m' : 'sq ft'}`;
+    case 'bhk': return labelOf(BHK_CHOICES, s.bhk);
+    case 'level': return labelOf(LEVEL_CHOICES, s.level);
   }
 };
 const headOf = (id: AskId): HeadId => (id === 'work' || id === 'city' ? 'work' : id === 'level' ? 'finish' : 'home');
@@ -252,10 +266,12 @@ export function EstimateWorked() {
       {past.length > 0 && <button type="button" data-testid="undo" class={QUIET} onClick={undo}>{E.undo}</button>}
       {!ex.on && <button type="button" data-testid="pl-clear" class={QUIET} onClick={startOver}>{E.over}</button>}
     </nav>}
-    </>}>
-        <p data-testid="est-left" aria-live="polite" class="mt-6 text-sm font-medium text-ink">{missing.length ? questionsLeft(missing.length) : ALL_ANSWERED}</p>
-        <Rail heads={HEADS.map((h) => ({ id: h, name: E.short[h], left: leftIn(h), done: h === 'rooms' || h === LAST ? !!v : !leftIn(h) }))}
-          at={at} onGo={(i) => goHead(HEADS[i])} label={E.form.rail} tid={(id) => `est-head-${id}`} words={{ step: E.form.step, done: E.form.done, left: E.form.left }} fit="max-w-3xl" />
+    </>} rail={
+        // RAIL1: the case so far down the left, each head with its answers as chosen; a tap changes one where it is asked.
+        <CaseRail heads={HEADS.map((h) => ({ id: h, name: E.short[h], full: E.heads[h], left: leftIn(h), done: h === 'rooms' || h === LAST ? !!v : !leftIn(h),
+          entries: asksOf(s, h).filter((id) => given(s, id)).map((id) => ({ key: id, label: E.named[id], text: saidOf(s, id), go: () => goAsk(id) })) }))}
+          at={at} onGo={(i) => goHead(HEADS[i])} label={E.form.rail} tid={(id) => `est-head-${id}`} words={{ step: E.form.step, done: E.form.done, left: E.form.left }} fit="max-w-3xl"
+          left={missing.length} leftTid="est-left" figure={v ? { q: E.asked, text: `${E.reading(said(v.level), '')[0]}${v.headline}`, prov: false } : undefined} />}>
         <div id="six-questions" class="mt-6">{HEADS.filter((h) => h !== LAST).map(section)}</div>{pop.sheet}
         {verdictPage()}
         <div class="mt-10 flex max-w-3xl items-center gap-2">
