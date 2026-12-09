@@ -197,7 +197,8 @@ export interface Assumption { what: string; brief: string; shown: string; reason
  * an item with no rate, so it can change the decision; the rest hold for every estimate of its kind. `n` is the rupees of
  * the estimate it is about (the total, a section, a room's items), so the largest come first (V1).
  */
-export interface Flag { text: string; decides: boolean; n: number }
+/** `field`: the reader's own figure the note is about, where `estimate-links.ts` may say the same with its fix. */
+export interface Flag { text: string; decides: boolean; n: number; field?: 'height' | 'lift' | 'plot' }
 /** A new house's plot: its sides in metres (the longer one its length), whether they are the user's, and whether the outline fits in it. */
 export interface Plot { l: number; b: number; sqm: number; own: boolean; fits: boolean }
 /** A new house's outline: lengths in metres, areas in sq m, each floor alike; a stair on each floor and a cabin over the top one. */
@@ -1135,7 +1136,7 @@ function flags(ctx: Ctx, bhk: Bhk, carpetSqft: number, lines: Line[], unpriced: 
   // What each flag is about, in rupees, to put the largest first: the whole estimate, a section, the rooms' items or a room's.
   const sum = (f: (l: Line) => boolean) => r2(lines.filter(f).reduce((t, l) => t + l.amount, 0));
   const total = sum(() => true), section = (id: string) => sum((l) => l.section === id), inRooms = sum((l) => l.room !== null);
-  const check = (text: string, n: number) => out.push({ text, decides: true, n });
+  const check = (text: string, n: number, field?: Flag['field']) => out.push({ text, decides: true, n, ...(field ? { field } : {}) });
   const note = (text: string, n: number) => out.push({ text, decides: false, n });
   // FLOW1: the kitchen or the bathrooms on their own are checked in their own rooms only; painting reaches every room.
   const mine = !!(ctx.part && R.parts[ctx.part].rooms);
@@ -1161,7 +1162,7 @@ function flags(ctx: Ctx, bhk: Bhk, carpetSqft: number, lines: Line[], unpriced: 
       : `The rooms are planned as one home of ${Math.round(carpetSqft)} sq ft of carpet area, the built-up area less the outer walls and the stair.`, inRooms);
     for (const r of ctx.rooms.filter((x) => x.id.startsWith('terrace-'))) check(`No room is on the ${floorName(r.floor)}: its ${Math.round(r.sqm * SQFT_PER_SQM)} sq ft is priced as an open terrace (waterproofing, anti-skid tiles, a drain and a light), with a door from its passage. Add a room, or build fewer floors.`, sum((l) => l.room === r.id));
     if (!h.added && ctx.rooms.some((r) => r.id === 'balcony')) note('A ground floor has no balcony: the balcony is the sit-out at the front door, open on its other sides.', sum((l) => l.room === 'balcony'));
-    if (riser > R.house.stair.riserMax + 1e-9) check(`The stairs' risers come to ${Math.round(riser * 1000)} mm, above the Code's 190 mm for a house: a floor this tall needs more steps than the rule's ${2 * (R.house.stair.treads + 1)}.`, section('exterior'));
+    if (riser > R.house.stair.riserMax + 1e-9) check(`The stairs' risers come to ${Math.round(riser * 1000)} mm, above the Code's 190 mm for a house: a floor this tall needs more steps than the rule's ${2 * (R.house.stair.treads + 1)}.`, section('exterior'), 'height');
     if (h.added) {
       // An extension (E5b): what a lender asks besides the estimate, and what stays the house's own. The cities' range is a
       // new house's, so it is not a check on the floors added.
@@ -1171,9 +1172,9 @@ function flags(ctx: Ctx, bhk: Bhk, carpetSqft: number, lines: Line[], unpriced: 
       if (h.lift) {
         check(`A house of ${n} floors is a high-rise by the Model Building Bye-Laws 2016 (above four storeys, or 15 m and more): your city's bye-laws decide whether it may be built on your plot, its lift and its fire safety, and a structural engineer must design its frame. This estimate counts one lift and more steel; it prices no fire safety works.`, total);
         if (ctx.on('lift')) note('The lift is priced from a cost guide\'s range for 6 to 8 passengers, not from a maker\'s quotation: ask lift makers to quote for your well, your floors and your power supply. Its yearly maintenance contract and its licence are not in this estimate.', section('lift'));
-        else check('The lift is switched off: its well is still kept on every floor, and the model bye-laws ask for lifts in a building of 15 m and more.', total);
+        else check('The lift is switched off: its well is still kept on every floor, and the model bye-laws ask for lifts in a building of 15 m and more.', total, 'lift');
       }
-      if (!h.plot.fits) check(`Your plot, ${side(h.plot.l)} × ${side(h.plot.b)} ${unit}, is smaller than the house's outline, ${side(h.l)} × ${side(h.b)} ${unit}: check the plot's size, or the built-up area and the floors.`, section('outside'));
+      if (!h.plot.fits) check(`Your plot, ${side(h.plot.l)} × ${side(h.plot.b)} ${unit}, is smaller than the house's outline, ${side(h.l)} × ${side(h.b)} ${unit}: check the plot's size, or the built-up area and the floors.`, section('outside'), 'plot');
       note('The compound wall runs round all four sides of the plot and the paving covers all the open ground round the house: take off a side that a neighbour\'s wall already closes, or a garden left unpaved.', section('outside'));
       note('Rainwater harvesting is one recharge pit with a filter: many cities require it on a new house and some size it by the roof, so check your city\'s rule.', section('water'));
       note('Not in this estimate yet: a borewell; the plan\'s approval fees, the labour cess and the electricity and water connections.', total);

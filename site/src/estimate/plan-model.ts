@@ -271,8 +271,9 @@ function viewOf(s: PlanState, e: ArchitectEstimate, runs: LevelRuns, ext: Extent
   const home = e.house ? (e.house.added ? `${FLOORS_ADDED[e.house.floors - 1].label} added` : FLOORS[e.house.floors - 1].label) : e.property === 'house' ? 'House' : 'Flat';
   const roomsNote = e.flags.find((f) => f.text.startsWith('With your sizes'))?.text, scale = scaleOf(e.total, 1);
   const h = e.house, band = h && !h.added ? steelBand(h.floors) : undefined;
+  const mis = misfits(inputOf(s), e);
   return {
-    misfits: misfits(inputOf(s), e),
+    misfits: mis,
     ...(h && band ? { house: { steel: qtyText(steelFor(h.floors)), band: `${qtyText(band.low)} to ${qtyText(band.high)}`, lift: h.floors >= R.house.lift.from, liftWhy: `A lift from ${R.house.lift.from} floors; the bye-laws ask for one from ${R.house.lift.atM} m.` } } : {}),
     rooms: roomsOf(s, e), ...(roomsNote ? { roomsNote } : {}), shares: sharesOf(e),
     add: addOf(s, e), compare: compareOf(e, runs, sections), ...(change ? { change: changeText(change) } : {}),
@@ -285,7 +286,7 @@ function viewOf(s: PlanState, e: ArchitectEstimate, runs: LevelRuns, ext: Extent
     unit: unitHead(scale),
     extent: ext.tiers.map((t) => ({ id: t.id, name: t.name, means: t.means, total: figureIn(t.total, scale), full: rupees(t.total), n: t.total, current: t.id === ext.at, just: t.just })),
     strip: levels.map((n, i) => ({ level: (i + 1) as Level, name: LEVEL_NAMES[i], total: figureIn(n, scale), full: rupees(n), n, current: i + 1 === e.level })),
-    bar, sections, ...(split ? { split } : {}), assumed, flags: e.flags.filter((f) => f.decides).map((f) => groupedFlag(f.text)), notes: e.flags.filter((f) => !f.decides).map((f) => groupedFlag(f.text)),
+    bar, sections, ...(split ? { split } : {}), assumed, flags: e.flags.filter((f) => f.decides && !(f.field && mis.some((m) => m.field === f.field))).map((f) => groupedFlag(f.text)), notes: e.flags.filter((f) => !f.decides).map((f) => groupedFlag(f.text)),
     unpriced: e.unpriced.map((u) => `${u.roomName}, ${u.name.toLowerCase()}: ${u.entryName}`),
     ratesLine: `A planning estimate: rates as reported on ${dmy(e.ratesDate)} for ${listed ? city : 'another place, at the six cities’ average'}; ${e.lines.filter((l) => l.checked).length} of the ${e.lines.length} rates checked against their source${overdueNote(LIBRARY_REVIEW_BY, todayIso()) ? `. ${overdueNote(LIBRARY_REVIEW_BY, todayIso()).replace(/\.$/, '')}` : ''}`,
     range: rangeOf(e, runs), ...rangeBarOf(e, runs), bill: billView(s, e), abstract: abstractView(s, e, sections),

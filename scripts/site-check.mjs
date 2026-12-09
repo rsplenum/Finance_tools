@@ -4102,8 +4102,9 @@ check('estimate-8', '/estimate/', async () => {
 });
 
 // Linked assumptions (MODE1b, ledger UX-39.3, D-UX-435): Professional shows the home's assumptions on its step; a figure of
-// the reader's own that a later answer leaves behind is flagged under its box with the range that fits and one tap to take it;
-// Simple lists the same flags. Rahul's example: one floor to three, the steel typed for one floor no longer fits.
+// the reader's own that a later answer leaves outside the usual rules is never enforced on the step (Rahul, 09-12-2026,
+// UX-39.6: "just inform them in the end"): the estimate's page lists each, in both ways, with the usual figure to take.
+// Rahul's example: one floor to three, the steel typed for one floor is outside the band for three.
 check('estimate-9', '/estimate/', async () => {
   const { ctx, page, v } = await open('/estimate/');
   await page.getByTestId('mode-pro').click();
@@ -4112,29 +4113,28 @@ check('estimate-9', '/estimate/', async () => {
   await page.getByTestId('est-head-home').click();
   for (const id of ['#fld-steel', '#fld-lift', '#fld-height']) if (!(await page.locator(id).count())) v(`UX-39.2: Professional's home step has no ${id}`);
   await leave(page, '#fld-steel', '3.2');
-  if (await page.locator('[data-testid^="pl-misfit-"][role]').count()) v('UX-39.3: 3.2 kg flagged on one floor, where 3 to 4 kg fits');
   await page.check('#fld-floors-3');
-  const flag = page.getByTestId('pl-misfit-steel');
-  if (!(await flag.isVisible({ timeout: 3000 }).catch(() => false))) v('UX-39.3: three floors leave 3.2 kg of steel unflagged');
+  if (await page.locator('[data-step="home"] [data-testid^="pl-misfit-"]').count()) v('UX-39.6: a figure outside the usual rules is flagged on the step, not only at the end');
+  const all = page.getByTestId('est-misfits');
+  await page.getByTestId('est-head-cost').click();
+  if (!(await page.getByTestId('pl-misfit-steel').waitFor({ timeout: 5000 }).then(() => true, () => false))) v('UX-39.3: three floors leave 3.2 kg of steel unsaid on the estimate\'s page');
   else {
     await page.getByTestId('pl-misfit-steel-take').click();
-    if (await page.inputValue('#fld-steel') !== '3.5') v(`UX-39.3: the fix took ${await page.inputValue('#fld-steel')} kg, not 3.5`);
-    if (await flag.count()) v('UX-39.3: the steel flag stays after its fix');
+    if (await all.waitFor({ state: 'detached', timeout: 5000 }).then(() => false, () => true)) v('UX-39.3: the steel note stays after taking the usual figure');
   }
-  await page.check('#fld-floors-5'); await page.uncheck('#fld-lift');
-  if (!(await page.getByTestId('pl-misfit-lift').isVisible({ timeout: 3000 }).catch(() => false))) v('UX-39.3: five floors with no lift are not flagged');
+  await page.getByTestId('est-head-home').click();
+  if (await page.inputValue('#fld-steel') !== '3.5') v(`UX-39.3: the usual figure took ${await page.inputValue('#fld-steel')} kg, not 3.5`);
+  await page.check('#fld-floors-5'); await page.uncheck('#fld-lift'); await leave(page, '#fld-height', '3.5');
   await page.getByTestId('mode-simple').click();
-  if (!(await page.getByTestId('pl-misfits').isVisible({ timeout: 3000 }).catch(() => false))) v('UX-39.3: Simple does not list the figures that no longer fit');
-  // All of them together on the estimate's page, in both ways, with one tap for every fix (Rahul, 09-12-2026).
-  await page.getByTestId('mode-pro').click(); await leave(page, '#fld-height', '3.5');
   await page.getByTestId('est-head-cost').click();
-  const all = page.getByTestId('est-misfits');
-  if (!(await all.isVisible({ timeout: 3000 }).catch(() => false))) v('UX-39.3: the estimate\'s page does not gather the figures that no longer fit');
+  if (!(await all.waitFor({ timeout: 5000 }).then(() => true, () => false))) v('UX-39.6: Simple\'s estimate page does not list the figures outside the usual rules');
   else {
     const n = await all.locator('[role="status"]').count();
-    if (n !== 2) v(`UX-39.3: the estimate's page lists ${n} figures that no longer fit, want 2 (the lift and the ceiling)`);
+    if (n !== 2) v(`UX-39.6: the estimate's page lists ${n} figures outside the usual rules, want 2 (the lift and the ceiling)`);
+    const flags = await page.getByTestId('pl-flags').innerText().catch(() => '');
+    if (/lift is switched off|risers come to/.test(flags)) v('UX-39.6: the lift or the stairs are said twice on the estimate\'s page');
     await page.getByTestId('est-misfits-all').click();
-    if (await all.count()) v('UX-39.3: taking every fix leaves a figure that no longer fits');
+    if (await all.waitFor({ state: 'detached', timeout: 5000 }).then(() => false, () => true)) v('UX-39.6: taking every usual figure leaves one outside the rules');
   }
   await ctx.close();
 });
@@ -4217,7 +4217,8 @@ for (const [path, pre, dl, draft] of SAME.filter(([p]) => touched(p))) for (cons
   if (pre === 'pl') await page.getByTestId('mode-pro').click(); // NEW4: a whole draft opens on its reading; the boxes are in Professional
   if (pre === 'cma') await toPro(page); // CMA2: the same, and Start over in the bar is its Clear all
   const clr = pre === 'cma' ? 'pl' : pre;
-  const more = await page.evaluate(() => [...document.querySelectorAll('main details')].filter((d) => !d.parentElement?.closest('details')).filter((d) => /^More options/.test(d.querySelector(':scope > summary')?.textContent.trim() ?? '')).map((d) => d.open));
+  const more = await page.evaluate(() => [...document.querySelectorAll('main details')].filter((d) => !d.parentElement?.closest('details')).filter((d) => /^(More options|Check a contractor’s quotation)/.test(d.querySelector(':scope > summary')?.textContent.trim() ?? '')).map((d) => d.open));
+  // The estimate's one closed extra is named for what it holds since MODE1b (UX-39.4: "More options what is this estimate for").
   // The report and the CMA (MODE4c) have none: their every figure is in Professional, behind the switch at the top (UX-2.1), as the DSCR.
   const meant = pre === 'rep' || pre === 'cma' ? 0 : 1;
   if (more.length !== meant || more.some(Boolean)) v(`UXR5 (S19): ${more.length} More options, ${more.filter(Boolean).length} open on load; ${meant ? 'one, closed,' : 'none'} is meant`);

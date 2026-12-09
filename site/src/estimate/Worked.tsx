@@ -206,7 +206,7 @@ export function EstimateWorked() {
     {pop.at !== h && <p class="mt-1 max-w-prose text-base text-ink-muted text-pretty">{E.asks[h].why}</p>}
     <MoreLine pre={`est-${h}`} more={moreOf(h)} pro={pro} onTurn={() => toWay(!pro)} />
     {boxes(h)}
-    {h === 'home' && (pro ? <HomeBoxes s={s} v={v} update={record} why={why} /> : <Misfits v={v} update={record} />)}
+    {h === 'home' && pro && <HomeBoxes s={s} v={v} update={record} why={why} />}
     {pro && rowsOf(h).length > 0 && <div data-testid={`est-${h}-assumed`} class="mt-8 max-w-[40rem]">
       <h3 class="text-base font-semibold text-ink">{E.alsoAssumed}</h3>
       <AssumedList rows={rowsOf(h)} row={`est-${h}-row-`} />
@@ -241,7 +241,7 @@ export function EstimateWorked() {
   const side = v ? <div data-testid="est-verdict">
     <Reading q={E.asked} state="carries" pencil={false} text={<>{E.reading(said(v.level), '')[0]}<b data-fig data-testid="reading-total" style={chars(v.headline)}>{v.headline}</b></>}
       banker={E.perSqft(v.perSqft, v.perName.toLowerCase())} />
-    {/* Every figure that no longer fits, together where the estimate is checked (Rahul, 09-12-2026), in both ways. */}
+    {/* The reader's figures outside the usual rules, said once at the end in both ways, never enforced (Rahul, 09-12-2026). */}
     {head === LAST && <Misfits v={v} update={record} testid="est-misfits" all />}
     {v.extent.length > 0 && <div data-testid="est-extent" class="mt-6"><h3 class="flex justify-between gap-3 text-sm font-semibold text-ink">{E.extent}<Unit v={v.unit} /></h3>
       <ExtentColumns tiers={four} top={topOf} pick={(id) => change(withExtent(s, id))} />

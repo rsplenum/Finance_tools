@@ -633,17 +633,16 @@ export const assumedRows = (v: PlanView): AssumedRow[] => v.assumed.map((a, i) =
  */
 export function HomeBoxes({ s, v, update, why }: { s: PlanState; v?: PlanView; update: Update; why: (what: string) => string | undefined }) {
   const bad = heightOf(s.height) === null, unit = sideUnit(s.unit), plot = v?.plot, rule = v?.house, steelBad = steelOf(s.steel) === null;
-  const mis = (field: Misfit['field']) => v?.misfits.filter((m) => m.field === field).map((m) => <MisfitNote key={m.field} m={m} update={update} />);
   const plotSide = (which: 'l' | 'b') => plot && <TextField id={`fld-plot-${which}`} class="w-28" label={`Plot ${which === 'l' ? 'length' : 'width'}, ${unit}`} inputMode="decimal"
     value={plot[which]} placeholder={plot.planned[which]} invalid={!!plot.bad} onCommit={(t) => update((x) => withPlotSide(x, which, t))} />;
   return <>
     <div class="mt-8 max-w-xs"><TextField id="fld-height" pro label="Ceiling height, in metres" inputMode="decimal" value={s.height} byDefault={String(RULE_HEIGHT)} keepBlank invalid={bad}
-      hint={why('Ceiling height')} said={bad ? `Not understood. Type a height from 2 to 6 metres, like 3. Until then the estimate uses ${RULE_HEIGHT} m.` : undefined} onCommit={(t) => update((x) => withHeight(x, t))} />{mis('height')}</div>
+      hint={why('Ceiling height')} said={bad ? `Not understood. Type a height from 2 to 6 metres, like 3. Until then the estimate uses ${RULE_HEIGHT} m.` : undefined} onCommit={(t) => update((x) => withHeight(x, t))} /></div>
     {s.kind === 'build' && plot && <div class="mt-8"><ProSlot id="pl-plot" mine={plot.own} reason={why('The plot')} onBack={() => update(withPlotReset)}>
       <h3 class="text-base font-semibold text-ink">The plot</h3>
       <div class="mt-2 flex flex-wrap items-end gap-x-3 gap-y-2">{plotSide('l')}{plotSide('b')}</div>
       {plot.bad && <p data-testid="pl-plot-bad" class="mt-1 text-sm text-bad">{plot.bad} Until then the planned plot is used.</p>}
-      {mis('plot')}
+      
     </ProSlot></div>}
     {/* The structure's two linked figures (UX-39.2): the lift, in or out, and the steel a sq ft; each the rule's for its floors until changed. */}
     {s.kind === 'build' && rule && <div class="mt-8"><ProSlot id="pl-lift" mine={s.lift !== undefined} reason={why('Lift') ?? rule.liftWhy} onBack={() => update((x) => withLift(x, undefined))}>
@@ -651,11 +650,11 @@ export function HomeBoxes({ s, v, update, why }: { s: PlanState; v?: PlanView; u
         <input type="checkbox" id="fld-lift" checked={s.lift ?? rule.lift} onChange={(e) => update((x) => withLift(x, (e.currentTarget as HTMLInputElement).checked))} class="h-4 w-4 accent-ink" />
         A lift
       </label>
-      {mis('lift')}
+      
     </ProSlot></div>}
     {s.kind === 'build' && rule && <div class="mt-8 max-w-xs"><TextField id="fld-steel" pro label="Steel, in kg a sq ft" inputMode="decimal" value={s.steel ?? ''} byDefault={rule.steel} keepBlank invalid={steelBad}
       hint={`${why('Structure') ?? ''} ${rule.band} kg fits these floors.`.trim()} said={steelBad ? `Not understood. Type a figure from 1 to 10 kg, like 4. Until then the estimate uses ${rule.steel} kg.` : undefined}
-      onCommit={(t) => update((x) => withSteel(x, t))} />{mis('steel')}</div>}
+      onCommit={(t) => update((x) => withSteel(x, t))} /></div>}
     {s.kind === 'build' && <div class="mt-8"><ProSlot id="pl-sewer" mine={s.sewer} reason={why('Water')} onBack={() => update((x) => withSewer(x, false))}>
       <label for="fld-sewer" class="flex min-h-6 items-center gap-2 text-base text-ink">
         <input type="checkbox" id="fld-sewer" checked={s.sewer} onChange={(e) => update((x) => withSewer(x, (e.currentTarget as HTMLInputElement).checked))} class="h-4 w-4 accent-ink" />
@@ -670,8 +669,8 @@ export function HomeBoxes({ s, v, update, why }: { s: PlanState; v?: PlanView; u
  * one in. Shown on the field it is about in Professional, and in Simple under the home's questions (`Misfits`).
  */
 export function MisfitNote({ m, update }: { m: Misfit; update: Update }) {
-  return <div role="status" data-testid={`pl-misfit-${m.field}`} class="mt-2 text-sm">
-    <p class="max-w-prose text-pretty text-bad">{m.why}</p>
+  return <div role="status" data-testid={`pl-misfit-${m.field}`} class="mt-1 text-sm">
+    <p class="max-w-prose text-pretty text-ink-muted">{m.why}</p>
     <button type="button" data-testid={`pl-misfit-${m.field}-take`} class={`mt-2 ${LINK_BUTTON}`} onClick={() => update((x) => withTake(x, m.take))}>{m.takeText}</button>
   </div>;
 }
@@ -681,10 +680,10 @@ export function Misfits({ v, update, testid = 'pl-misfits', all = false }: { v?:
   if (!v?.misfits.length) return null;
   const n = v.misfits.length;
   return <div data-testid={testid} class="mt-8 max-w-[40rem]">
-    <h3 class="text-base font-semibold text-ink">{n === 1 ? 'One of your own figures no longer fits' : `${n} of your own figures no longer fit`}</h3>
-    {all && <p class="mt-1 text-sm text-ink-muted">The estimate takes them as you typed them. Fix each here, or take every fix at once.</p>}
+    <h3 class="text-base font-semibold text-ink">{n === 1 ? 'One of your figures is outside the usual rules' : `${n} of your figures are outside the usual rules`}</h3>
+    <p class="mt-1 text-sm text-ink-muted">The estimate uses them as you typed them. Your city’s bye-laws and whoever draws the plan decide; take the usual figure if you wish.</p>
     {v.misfits.map((m) => <div key={m.field}><p class="mt-3 text-sm font-medium text-ink">{m.what}</p><MisfitNote m={m} update={update} /></div>)}
-    {all && n > 1 && <button type="button" data-testid={`${testid}-all`} class={`mt-4 ${LINK_BUTTON}`} onClick={() => update((x) => v.misfits.reduce((y, m) => withTake(y, m.take), x))}>Take all {n} fixes</button>}
+    {all && n > 1 && <button type="button" data-testid={`${testid}-all`} class={`mt-4 ${LINK_BUTTON}`} onClick={() => update((x) => v.misfits.reduce((y, m) => withTake(y, m.take), x))}>Take all {n} usual figures</button>}
   </div>;
 }
 
