@@ -18,12 +18,12 @@ import { inr, lakhCrore, rupeesWords } from '../../../engine/util';
 import { fitted } from './choices';
 import { followed, misfits, steelBand, type Misfit } from '../../../engine/estimate-links';
 import { steelFor } from '../../../engine/architect-rules';
-import { drawnOf, type DrawnView } from './drawing';
+import { drawnOf, misfitDrawn, type DrawnView, type MisfitDrawn } from './drawing';
 import { figureIn, scaleOf, unitHead } from '../money';
 import { castWithTotal } from '../../../engine/cast';
 
 export * from './plan-state';
-import { BHK_CHOICES, LEVEL_NAMES, dmy, groupKey, inputOf, planNeeds, plotRange, plotSideOf, qtyText, same, sideOf, sideRange, sideUnit, type Made, type PlanState } from './plan-state';
+import { BHK_CHOICES, withTake, LEVEL_NAMES, dmy, groupKey, inputOf, planNeeds, plotRange, plotSideOf, qtyText, same, sideOf, sideRange, sideUnit, type Made, type PlanState } from './plan-state';
 
 
 // ---- Words ----
@@ -92,8 +92,10 @@ export interface SectionView {
 }
 /** A tier of how much work (ledger UX-26.2): its total with the user's other choices kept. */
 /** A tier of how much work on the verdict; `just` for a part asked for alone (UX-27), never one of the four. */
-export interface ExtentView { id: string; name: string; means: string; total: string; full: string; n: number; current: boolean; just: boolean }
-export interface StripView { level: Level; name: string; total: string; full: string; n: number; current: boolean }
+/** A tier of how much work: `on` the sections it takes in and `adds` those the tier before it lacks, for its picture. */
+export interface ExtentView { id: string; name: string; means: string; total: string; full: string; n: number; current: boolean; just: boolean; on: string[]; adds: string[] }
+/** A level: `floor` the floor its run lays in the main room, by the item's name, for its picture. */
+export interface StripView { level: Level; name: string; total: string; full: string; n: number; current: boolean; floor: string | null }
 export interface BarView { id: string; name: string; amount: string; n: number; width: number }
 /** An assumption (NEW4): its value in brief and its reason in one sentence, read at a glance; the whole of both and the
  * sources on tap. `own`: what is said where it has no source of its own, or beside the sources where it is partly ours. */
@@ -129,7 +131,8 @@ export interface PlotView { l: string; b: string; planned: { l: string; b: strin
 export interface HouseRuleView { steel: string; band: string; lift: boolean; liftWhy: string }
 export interface PlanView {
   /** Typed figures the rest of the case no longer fits (UX-39.3), each with the values that fit and its one-tap fix. */
-  misfits: Misfit[];
+  /** The figures outside the usual rules, each with its drawing as typed beside the usual (MODE1c). */
+  misfits: (Misfit & { drawn?: MisfitDrawn })[];
   house?: HouseRuleView;
   summary: string; title: string; kind: string; home: string; city: string; area: string; bhk: string; level: string;
   /** "Carpet area", or "Built-up area" for a new house: the area typed and the one the cost a sq ft is of. */
@@ -271,7 +274,11 @@ function viewOf(s: PlanState, e: ArchitectEstimate, runs: LevelRuns, ext: Extent
   const home = e.house ? (e.house.added ? `${FLOORS_ADDED[e.house.floors - 1].label} added` : FLOORS[e.house.floors - 1].label) : e.property === 'house' ? 'House' : 'Flat';
   const roomsNote = e.flags.find((f) => f.text.startsWith('With your sizes'))?.text, scale = scaleOf(e.total, 1);
   const h = e.house, band = h && !h.added ? steelBand(h.floors) : undefined;
-  const mis = misfits(inputOf(s), e);
+  // Each note drawn as typed beside the same house with its usual figure taken: the engine's two estimates (MODE1c).
+  const mis = misfits(inputOf(s), e).map((m) => {
+    const u = architect(inputOf(withTake(s, m.take))), drawn = 'blocked' in u || 'needs' in u ? undefined : misfitDrawn(m.field, e, u, s.unit !== 'sqm');
+    return drawn ? { ...m, drawn } : m;
+  });
   return {
     misfits: mis,
     ...(h && band ? { house: { steel: qtyText(steelFor(h.floors)), band: `${qtyText(band.low)} to ${qtyText(band.high)}`, lift: h.floors >= R.house.lift.from, liftWhy: `A lift from ${R.house.lift.from} floors; the bye-laws ask for one from ${R.house.lift.atM} m.` } } : {}),
@@ -284,8 +291,12 @@ function viewOf(s: PlanState, e: ArchitectEstimate, runs: LevelRuns, ext: Extent
     sectionsTotal: rupees(cast.total), total: rupees(e.total), perSqft: rupees(e.perSqft), words: rupeesWords(e.total), n: { total: e.total, perSqft: e.perSqft }, headline: roundRupees(e.total),
     // The cards under the headline follow it (POL3): its unit and places, so "₹77.8 lakh" never stands over 77.77.
     unit: unitHead(scale),
-    extent: ext.tiers.map((t) => ({ id: t.id, name: t.name, means: t.means, total: figureIn(t.total, scale), full: rupees(t.total), n: t.total, current: t.id === ext.at, just: t.just })),
-    strip: levels.map((n, i) => ({ level: (i + 1) as Level, name: LEVEL_NAMES[i], total: figureIn(n, scale), full: rupees(n), n, current: i + 1 === e.level })),
+    extent: ext.tiers.map((t, i) => {
+      // What the tier adds to the one before it among the four; a part alone adds all it takes in.
+      const before = !t.just && i > 0 ? ext.tiers[i - 1].on : [];
+      return { id: t.id, name: t.name, means: t.means, total: figureIn(t.total, scale), full: rupees(t.total), n: t.total, current: t.id === ext.at, just: t.just, on: t.on, adds: t.on.filter((x) => !before.includes(x)) };
+    }),
+    strip: levels.map((n, i) => ({ level: (i + 1) as Level, name: LEVEL_NAMES[i], total: figureIn(n, scale), full: rupees(n), n, current: i + 1 === e.level, floor: runs.floor[i] ?? null })),
     bar, sections, ...(split ? { split } : {}), assumed, flags: e.flags.filter((f) => f.decides && !(f.field && mis.some((m) => m.field === f.field))).map((f) => groupedFlag(f.text)), notes: e.flags.filter((f) => !f.decides).map((f) => groupedFlag(f.text)),
     unpriced: e.unpriced.map((u) => `${u.roomName}, ${u.name.toLowerCase()}: ${u.entryName}`),
     ratesLine: `A planning estimate: rates as reported on ${dmy(e.ratesDate)} for ${listed ? city : 'another place, at the six cities’ average'}; ${e.lines.filter((l) => l.checked).length} of the ${e.lines.length} rates checked against their source${overdueNote(LIBRARY_REVIEW_BY, todayIso()) ? `. ${overdueNote(LIBRARY_REVIEW_BY, todayIso()).replace(/\.$/, '')}` : ''}`,

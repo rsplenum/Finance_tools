@@ -11,6 +11,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/ho
 import { LINK_BUTTON, type AssumedRow } from '../fields';
 import { inr } from '../../../engine/util';
 import { LAYOUT, check, layoutOf, moved, stepped, swapped, turned, type Home, type Layout, type Rect } from '../../../engine/layout';
+import { Sketch, mark, paint } from './sketch';
 import { NARROW, WIDE, floorNames, placed, planDrawing, sidesText, type Drawing, type DrawnView, type Finish, type Mark, type Paint, type PlanDrawing, type RoomsPlan } from './drawing';
 
 const D = {
@@ -27,58 +28,7 @@ const D = {
   each: 'For each sq ft built',
 };
 
-const PALE = new Set(['passage', 'balcony', 'stair', 'lift']);
-/** The rooms with a colour of their own in Colour, the same as their share of the cost in the estimate's chart. */
-const HUED = new Set(['living', 'bedroom', 'kitchen', 'bath', 'pooja', 'study', 'utility', 'store']);
-
-/**
- * A mark's paint as SVG attributes, in the page's tokens: light and dark alike. In Colour (`hue`) each room takes a light
- * tint of its kind's colour, at 0.2: the muted sides on the deepest (the pooja room's, the study's) keep 5.2:1 in light
- * and 9:1 in dark; the passage, balcony and stair stay pale.
- */
-function paint(c: Paint, px: number, hue = false): Record<string, string | number> {
-  const stroke = (color: string, w: number, more: Record<string, string | number> = {}) => ({ fill: 'none', stroke: color, 'stroke-width': w, 'vector-effect': 'non-scaling-stroke', ...more });
-  // Rahul liked the plan in greys (27-11-2026): each room in the ink's tone, the passage, balcony and stair paler, a room
-  // a rule is broken for tinted red; the ink turns light in dark mode, so the rooms stay seen there. The red at 0.24: at
-  // 0.12 a broken room read darker than the rest in dark mode, not redder, and the muted sides on it keep 4.5:1 in light.
-  if (c.startsWith('room-')) {
-    const k = c.slice(5);
-    if (k === 'bad') return { fill: 'var(--color-bad)', 'fill-opacity': 0.24 };
-    if (hue && HUED.has(k)) return { fill: `var(--share-${k})`, 'fill-opacity': 0.2 };
-    return { fill: PALE.has(k) ? 'var(--share-passage)' : 'var(--color-ink)', 'fill-opacity': 0.18 };
-  }
-  switch (c) {
-    case 'wall': return stroke('var(--color-ink)', 2.25, { 'stroke-linecap': 'square' });
-    case 'line': return stroke('var(--color-ink-muted)', 1);
-    case 'faint': return stroke('var(--color-ink-muted)', 0.9);
-    case 'dash': return stroke('var(--color-bad)', 1.25, { 'stroke-dasharray': `${5 / px} ${3 / px}` });
-    case 'bad': return stroke('var(--color-bad)', 1.5, { 'stroke-dasharray': `${5 / px} ${3 / px}` });
-    case 'below': return stroke('var(--color-ink-muted)', 1.25, { 'stroke-dasharray': `${6 / px} ${4 / px}` });
-    case 'earth': return stroke('var(--color-ink-muted)', 0.9);
-    case 'win': case 'shaft': return { fill: 'var(--color-surface)', stroke: 'var(--color-ink)', 'stroke-width': 1, 'vector-effect': 'non-scaling-stroke' };
-    case 'dot': return { fill: 'var(--color-ink)' };
-    case 'entry': return { fill: 'var(--color-ink)' };
-    case 'slab': return { fill: 'var(--color-ink)', 'fill-opacity': 0.6 };
-    case 'water': return { fill: 'var(--color-link)', 'fill-opacity': 0.16, stroke: 'var(--color-link)', 'stroke-width': 1, 'vector-effect': 'non-scaling-stroke' };
-    case 'person': return { fill: 'var(--color-ink-muted)', 'fill-opacity': 0.5 };
-    case 'old': return { fill: 'var(--color-ink)', 'fill-opacity': 0.05 };
-    case 'muted': return { fill: 'var(--color-ink-muted)' };
-    case 'text': return { fill: 'var(--color-ink)' };
-    case 'warn': return { fill: 'var(--color-bad)' };
-    default: return {};
-  }
-}
-
-function mark(m: Mark, i: number, px: number, hatch: string) {
-  if (m.t === 'rect') return m.c === 'pave'
-    ? <rect key={i} x={m.x} y={m.y} width={m.w} height={m.h} fill={`url(#${hatch})`} />
-    : <rect key={i} x={m.x} y={m.y} width={m.w} height={m.h} {...paint(m.c, px)} />;
-  if (m.t === 'path') return <path key={i} d={m.d} {...paint(m.c, px)} />;
-  if (m.t === 'circle') return <circle key={i} cx={m.x} cy={m.y} r={m.r} {...paint(m.c, px)} />;
-  // A halo in the page's colour keeps a label readable where a door's swing or a point crosses it.
-  return <text key={i} x={m.x} y={m.y} font-size={m.s} text-anchor={m.a ?? 'start'} font-weight={m.b ? 600 : 400} {...paint(m.c, px)}
-    stroke="var(--color-surface)" stroke-width={3} stroke-linejoin="round" paint-order="stroke" vector-effect="non-scaling-stroke">{m.text}</text>;
-}
+export { Sketch };
 
 /**
  * A room's floor as a faint texture over its tint, laid from its corner along its longer side: its tiles or slabs to
@@ -96,17 +46,6 @@ function floorOf(f: Finish | undefined, id: string, x: number, y: number, w: num
   if (f.t === 'board') return at(1.2, 0.3, `M${xy(0, 0)}L${xy(1.2, 0)}M${xy(0, 0.15)}L${xy(1.2, 0.15)}M${xy(0, 0)}L${xy(0, 0.15)}M${xy(0.6, 0.15)}L${xy(0.6, 0.3)}`);
   return at(3, 3, `M${xy(-0.2, 0.6)}C${xy(0.6, 0.3)} ${xy(1.1, 1.2)} ${xy(1.9, 0.9)}S${xy(2.8, 0.4)} ${xy(3.2, 0.7)}M${xy(-0.2, 2.3)}C${xy(0.7, 1.9)} ${xy(1.5, 2.7)} ${xy(2.2, 2.1)}S${xy(2.9, 1.7)} ${xy(3.2, 1.9)}M${xy(1.2, 1.3)}C${xy(1.6, 1.5)} ${xy(1.9, 1.4)} ${xy(2.4, 1.7)}`,
     { ...ink, 'stroke-opacity': 0.2, 'stroke-width': 0.9 / px });
-}
-
-/** A drawing at its own scale, never larger: its text was set for it. */
-export function Sketch({ d, id, class: cls }: { d: Drawing; id: string; class?: string }) {
-  const hatch = `${id}-pave`, step = 0.45;
-  return <svg data-testid={id} viewBox={`0 0 ${+d.w.toFixed(3)} ${+d.h.toFixed(3)}`} role="img" aria-label={d.label}
-    class={`mx-auto h-auto w-full ${cls ?? 'block'}`} style={{ maxWidth: `${Math.round(d.w * d.px)}px` }}>
-    <defs><pattern id={hatch} patternUnits="userSpaceOnUse" width={step} height={step} patternTransform="rotate(45)">
-      <path d={`M0 0L0 ${step}`} stroke="var(--color-ink-muted)" stroke-opacity="0.35" stroke-width={1 / d.px} /></pattern></defs>
-    {d.marks.map((m, i) => mark(m, i, d.px, hatch))}
-  </svg>;
 }
 
 /** A drawing's part of the block: its title, what it shows in a line, the drawing, a note under it. */

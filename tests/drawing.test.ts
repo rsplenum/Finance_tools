@@ -253,3 +253,53 @@ describe('the plan in colour, and a flat in its building', () => {
     }
   });
 });
+
+// MODE1c (ledger UX-39.7): a note about a figure outside the usual rules carries its own drawing, as typed and beside it at
+// the same scale with the usual figure, every figure the engine's. The extreme case is Rahul's walk: 5 floors, no lift, a
+// 3.5 m ceiling, 7 kg of steel a sq ft, on a 20 × 15 ft plot.
+describe('a note outside the rules, drawn (MODE1c)', () => {
+  const extreme: PlanState = { ...EMPTY_PLAN, kind: 'build', floors: 5, city: 'pune', area: '3000', bhk: '3', level: 3, lift: false, height: '3.5', steel: '7', plot: { l: '20', b: '15' } };
+  const mis = viewOf(extreme).misfits;
+  const at = (f: string) => mis.find((m) => m.field === f)!;
+  const texts = (d: Drawing) => d.marks.flatMap((m) => (m.t === 'text' ? [m.text] : []));
+
+  it('draws each of the four notes, a pair at one scale where there is a usual figure', () => {
+    expect(mis.map((m) => m.field).sort()).toEqual(['height', 'lift', 'plot', 'steel']);
+    for (const m of mis) {
+      expect(m.drawn, m.field).toBeTruthy();
+      const d = m.drawn!;
+      if (m.field === 'steel') expect(d.usual).toBeUndefined();
+      else expect(d.usual!.px, m.field).toBe(d.typed.px);
+      for (const x of [d.typed, d.usual].filter((y): y is Drawing => !!y)) {
+        expect(x.w * x.px, m.field).toBeLessThanOrEqual(NARROW + 0.5);
+        for (const k of x.marks) if (k.t === 'rect') {
+          expect(k.x, m.field).toBeGreaterThanOrEqual(-1e-6);
+          expect(k.x + k.w, m.field).toBeLessThanOrEqual(x.w + 1e-6);
+          expect(k.y + k.h, m.field).toBeLessThanOrEqual(x.h + 1e-6);
+        }
+      }
+    }
+  });
+
+  it('puts the stair at its riser against 190 mm (second computation: 3.65 m a floor over 18 risers)', () => {
+    const riser = Math.round((3.5 + 0.15) / 18 * 1000); // floor to floor = ceiling + slab; two flights of nine risers
+    expect(riser).toBe(203);
+    const t = texts(at('height').drawn!.typed);
+    expect(t.some((s) => s.includes(`${riser} mm`))).toBe(true);
+    expect(t.some((s) => s.includes(`${RULES.house.stair.riserMax * 1000} mm`))).toBe(true);
+  });
+
+  it('cuts the house with its total height and a dashed line at the lift height', () => {
+    const d = at('lift').drawn!;
+    expect(d.typed.marks.some((m) => m.t === 'path' && m.c === 'dash')).toBe(true);
+    expect(texts(d.typed).some((s) => s.startsWith(`${RULES.house.lift.atM} m: a lift`))).toBe(true);
+    // second computation: five floors of 3.65 m = 18.25 m, past 15 m
+    expect(texts(d.typed).some((s) => s.includes('18.25'))).toBe(true);
+  });
+
+  it('marks the steel typed against the band for its floors', () => {
+    const t = texts(at('steel').drawn!.typed);
+    expect(t.some((s) => s.startsWith('7 kg typed'))).toBe(true);
+    expect(t.some((s) => s.startsWith('5.25 kg'))).toBe(true); // the engine's usual for a house of five floors
+  });
+});

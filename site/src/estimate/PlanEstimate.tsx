@@ -32,6 +32,8 @@ import {
   type AreaUnit, type PlanFacts, type PlanState, groupKey, tooBig, AREA_BIG,
 } from './plan-state';
 import type { Misfit } from '../../../engine/estimate-links';
+import { FloorGlyph, TierGlyph } from './glyphs';
+import { Sketch } from './sketch';
 import type { CompareCell, DrawerView, LineView, PlanPreview, PlanView, RoomView, RungView, SectionView, WhyView } from './plan-model';
 import { previewOf, useWork, WORKING, type Work } from './plan-work';
 import type { Bhk, ExtraKind, Level } from '../../../engine/architect';
@@ -138,37 +140,33 @@ export function Question({ id, s, update, toLevel, quiet }: { id: AskId; s: Plan
   }
 }
 
-/** The five levels as columns (O2: a run of five totals became a picture): each its total's height on one scale, the
- *  level chosen in ink; each column is the button that switches the package. */
+/** The five levels as boxes (O2), each with the floor its run lays in the main room drawn to one scale (Rahul, 09-12-2026:
+ *  the solid blocks became pictures of what the level is), its name and total; each box is the button that switches the package. */
 export function LevelColumns({ strip, pick }: { strip: PlanView['strip']; pick: (l: Level) => void }) {
-  const top = Math.max(1, ...strip.map((x) => x.n));
   const inside = (x: PlanView['strip'][number]) => <>
-    <span aria-hidden="true" class="flex h-12 items-end justify-center">
-      <span class={`w-1/2 rounded-t-sm ${x.current ? 'bg-ink' : 'bg-ink/20'}`} style={{ height: `${Math.max(3, (x.n / top) * 100).toFixed(1)}%` }} /></span>
+    <span class="block overflow-hidden rounded-sm"><FloorGlyph name={x.floor} current={x.current} /></span>
     <span class={`mt-1 block text-xs leading-tight sm:text-sm ${x.current ? 'font-semibold' : ''} ${INK}`}>{x.name}</span>
-    <span class={`block text-xs leading-tight num sm:text-sm ${MUTED}`}>{x.total}<span class="sr-only"> (₹{x.full})</span></span>
+    <span class={`block text-xs leading-tight num sm:text-sm ${MUTED}`}>{x.total}<span class="sr-only"> (₹{x.full}){x.floor ? `, floors like ${x.floor}` : ''}</span></span>
   </>;
   {/* Edged, never filled: the chosen level takes an edge in ink (UX7: the accent is for links alone) (principle 6; F4 asks a filled control to be a pill).
       The five totals read as a chart's labels: 12 px on a phone, where "Standard" at 14 px overflows its fifth of 360 px. */}
   return <div role="group" aria-label="The total at each level; choose one to switch the package" class="-mx-1 mt-4 grid grid-cols-5 gap-0.5 sm:mx-0 sm:gap-1">
       {strip.map((x) => <button key={x.level} type="button" data-testid={`pl-strip-${x.level}`} aria-pressed={x.current} onClick={() => pick(x.level)}
-        class={`min-h-11 min-w-0 rounded-control px-0 pb-1 text-center ${x.current ? 'border-2 border-ink pt-1' : 'border border-edge pt-1.25'}`}>{inside(x)}</button>)}
+        title={x.floor ?? undefined} class={`min-h-11 min-w-0 rounded-control px-1 pb-1 text-center ${x.current ? 'border-2 border-ink pt-1' : 'border border-edge pt-1.25'}`}>{inside(x)}</button>)}
     </div>;
 }
 
 
 /**
- * How much work, beside how good (ledger UX-26.2): each tier of the kind as a column, its total's height on one scale with
- * the five levels' columns, the tier taken in ink; each column is the button that takes the tier. None for one part of a
- * renovation, which is its own extent.
+ * How much work, beside how good (ledger UX-26.2): each tier of the kind as a box with its room drawn from the sections it
+ * takes in, what it adds to the tier before in ink (Rahul, 09-12-2026: the solid blocks became pictures), its name and total;
+ * each box is the button that takes the tier. None for one part of a renovation, which is its own extent.
  */
-export function ExtentColumns({ tiers, pick, top: scale }: { tiers: PlanView['extent']; pick: (id: string) => void; top?: number }) {
-  const top = Math.max(1, scale ?? 0, ...tiers.map((x) => x.n));
+export function ExtentColumns({ tiers, pick }: { tiers: PlanView['extent']; pick: (id: string) => void; top?: number }) {
   return <div role="group" aria-label="The total for each extent of work; choose one to take it" class="-mx-1 mt-2 grid gap-0.5 sm:mx-0 sm:gap-1" style={{ gridTemplateColumns: `repeat(${tiers.length}, minmax(0, 1fr))` }}>
     {tiers.map((x) => <button key={x.id} type="button" data-testid={`pl-extent-${x.id}`} aria-pressed={x.current} title={x.means} onClick={() => pick(x.id)}
-      class={`min-h-11 min-w-0 rounded-control px-0 pb-1 text-center ${x.current ? 'border-2 border-ink pt-1' : 'border border-edge pt-1.25'}`}>
-      <span aria-hidden="true" class="flex h-12 items-end justify-center">
-        <span class={`w-1/2 rounded-t-sm ${x.current ? 'bg-ink' : 'bg-ink/20'}`} style={{ height: `${Math.max(3, (x.n / top) * 100).toFixed(1)}%` }} /></span>
+      class={`min-h-11 min-w-0 rounded-control px-1 pb-1 text-center ${x.current ? 'border-2 border-ink pt-1' : 'border border-edge pt-1.25'}`}>
+      <TierGlyph on={x.on} adds={x.adds} current={x.current} />
       <span class={`mt-1 block text-xs leading-tight sm:text-sm ${x.current ? 'font-semibold' : ''} ${INK}`}>{x.name}</span>
       <span class={`block text-xs leading-tight num sm:text-sm ${MUTED}`}>{x.total}<span class="sr-only"> (₹{x.full}): {x.means}</span></span>
     </button>)}
@@ -668,9 +666,17 @@ export function HomeBoxes({ s, v, update, why }: { s: PlanState; v?: PlanView; u
  * A figure of the reader's that the rest of the case no longer fits (UX-39.3): why, the values that fit and one tap that puts
  * one in. Shown on the field it is about in Professional, and in Simple under the home's questions (`Misfits`).
  */
-export function MisfitNote({ m, update }: { m: Misfit; update: Update }) {
+export function MisfitNote({ m, update }: { m: PlanView['misfits'][number] | Misfit; update: Update }) {
+  const d = 'drawn' in m ? m.drawn : undefined;
   return <div role="status" data-testid={`pl-misfit-${m.field}`} class="mt-1 text-sm">
     <p class="max-w-prose text-pretty text-ink-muted">{m.why}</p>
+    {/* Drawn to scale as typed, beside the same house with the usual figure (MODE1c, ledger UX-39.7): one scale for both. */}
+    {d && <div data-testid={`pl-misfit-${m.field}-drawn`} class={`mt-3 grid gap-x-6 gap-y-4 ${d.usual ? 'sm:grid-cols-2' : ''}`}>
+      <figure class="min-w-0"><figcaption class="text-xs font-medium text-ink">{d.words.typed}</figcaption>
+        <Sketch d={d.typed} id={`pl-misfit-${m.field}-typed`} class="mt-1 block" /></figure>
+      {d.usual && <figure class="min-w-0"><figcaption class="text-xs text-ink-muted">{d.words.usual}</figcaption>
+        <Sketch d={d.usual} id={`pl-misfit-${m.field}-usual`} class="mt-1 block" /></figure>}
+    </div>}
     <button type="button" data-testid={`pl-misfit-${m.field}-take`} class={`mt-2 ${LINK_BUTTON}`} onClick={() => update((x) => withTake(x, m.take))}>{m.takeText}</button>
   </div>;
 }
@@ -679,7 +685,7 @@ export function MisfitNote({ m, update }: { m: Misfit; update: Update }) {
 export function Misfits({ v, update, testid = 'pl-misfits', all = false }: { v?: PlanView; update: Update; testid?: string; all?: boolean }) {
   if (!v?.misfits.length) return null;
   const n = v.misfits.length;
-  return <div data-testid={testid} class="mt-8 max-w-[40rem]">
+  return <div data-testid={testid} class="mt-8 max-w-[44rem]">
     <h3 class="text-base font-semibold text-ink">{n === 1 ? 'One of your figures is outside the usual rules' : `${n} of your figures are outside the usual rules`}</h3>
     <p class="mt-1 text-sm text-ink-muted">The estimate uses them as you typed them. Your city’s bye-laws and whoever draws the plan decide; take the usual figure if you wish.</p>
     {v.misfits.map((m) => <div key={m.field}><p class="mt-3 text-sm font-medium text-ink">{m.what}</p><MisfitNote m={m} update={update} /></div>)}

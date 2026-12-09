@@ -426,7 +426,9 @@ const packageAt = (input: ArchitectInput, level: Level): ArchitectInput => ({ ..
  * The total and each section's amount with the whole estimate at each of the five levels (the strip and Compare), and the
  * chosen level's range by its choices (L1).
  */
-export interface LevelRuns { totals: number[]; sections: Record<string, number[]>; range: LevelRange }
+/** `floor`: the main room's floor at each level, by the item's name, for the level's picture (the largest lived-in room's
+ *  floor in the run, else the floor family's item at that level; null where neither is). */
+export interface LevelRuns { totals: number[]; sections: Record<string, number[]>; range: LevelRange; floor: (string | null)[] }
 
 /**
  * The estimate as a package at each of the five levels: its total and each section's amount, for the strip and Compare;
@@ -434,7 +436,7 @@ export interface LevelRuns { totals: number[]; sections: Record<string, number[]
  * Each run is worked twice, as every estimate is (its lines, sections, total and range against the second computation).
  */
 export function levelRuns(input: ArchitectInput, check: typeof architectCheck = architectCheck): LevelRuns | Needs | Blocked {
-  const totals: number[] = [], sections: Record<string, number[]> = {};
+  const totals: number[] = [], sections: Record<string, number[]> = {}, floor: (string | null)[] = [];
   let range: LevelRange | undefined;
   for (const level of [1, 2, 3, 4, 5] as Level[]) {
     const e = architect(packageAt(input, level), check, level === input.level);
@@ -442,8 +444,18 @@ export function levelRuns(input: ArchitectInput, check: typeof architectCheck = 
     totals.push(e.total);
     for (const s of e.sections) (sections[s.id] ??= []).push(s.amount);
     range ??= e.range;
+    floor.push(floorAt(e, level));
   }
-  return { totals, sections, range: range as LevelRange };
+  return { totals, sections, range: range as LevelRange, floor };
+}
+
+/** The floor a level's run lays in its largest lived-in room, by the item's name; else the floor family's item at the level. */
+function floorAt(e: ArchitectEstimate, level: Level): string | null {
+  const lived = e.rooms.filter((r) => r.kind === 'living' || r.kind === 'bedroom').sort((a, b) => b.l * b.b - a.l * a.b)[0];
+  const line = e.lines.find((l) => l.section === 'flooring' && l.family === 'floor' && l.room === lived?.id) ?? e.lines.find((l) => l.section === 'flooring' && l.family === 'floor');
+  if (line) return line.entryName;
+  const fam = FAMILIES.get('floor'), id = fam ? ladder(fam, level) : null;
+  return id ? ENTRIES.get(id)?.name ?? null : null;
 }
 
 /** The total at each of the five levels, the sliders, room levels and own items set aside; or what blocks it. */
@@ -469,7 +481,8 @@ export function extentAt(input: ArchitectInput): string | null {
   const kind = input.kind as WorkKind, floors = builds(kind) ? input.floors ?? null : null, on = sectionsOn(input).join(',');
   return extentsOf(kind, partOf(input)).find((t) => Object.entries(extentSections(kind, t, floors)).filter(([, v]) => v).map(([k]) => k).join(',') === on)?.id ?? null;
 }
-export interface ExtentRuns { tiers: { id: string; name: string; means: string; total: number; just: boolean }[]; at: string | null }
+/** Each tier's `on`: the sections it switches on, for its picture. */
+export interface ExtentRuns { tiers: { id: string; name: string; means: string; total: number; just: boolean; on: string[] }[]; at: string | null }
 /**
  * The estimate at each tier of how much work (ledger UX-26.2): the sections switched as the tier says, every other choice
  * the user made kept (the level, the sliders, the rooms, the items). Each run is worked twice, as every estimate is.
@@ -479,7 +492,7 @@ export function extentRuns(input: ArchitectInput, check: typeof architectCheck =
   for (const t of extentsOf(kind, partOf(input))) {
     const e = architect({ ...input, sections: extentSections(kind, t, floors) }, check);
     if (!('total' in e)) return e;
-    tiers.push({ id: t.id, name: t.name, means: t.means, total: e.total, just: !!t.just });
+    tiers.push({ id: t.id, name: t.name, means: t.means, total: e.total, just: !!t.just, on: t.on.filter((id) => e.sections.some((x) => x.id === id && x.on)) });
   }
   return { tiers, at: tiers.length ? extentAt(input) : null };
 }
