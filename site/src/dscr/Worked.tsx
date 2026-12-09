@@ -43,10 +43,10 @@ import { flagged } from '../account/local';
 import { ModeRow, ModeSwitch } from '../worked/ModeSwitch';
 import { useProWay } from '../worked/ProFields';
 import { FlowMark, may, type Flow } from '../worked/Flow';
-import { headInView, Rail } from '../worked/Rail';
+import { headInView } from '../worked/Rail';
+import { CaseRail } from '../worked/CaseRail';
 import { Desk, MEASURE, Shape } from '../worked/Desk';
 import { MoreLine, ProSlot, keepPlace } from '../worked/Assumed';
-import { ALL_ANSWERED, questionsLeft } from '../verdict';
 import { boxesUnder, canon, extrasOf, factsUnder, HEADS, hiddenFacts, leftOf, moreOf, skipOf, slotsOf, type HeadId, type Slot } from './heads';
 /** The last head: the statement and its files show under it alone (UX-29.1). */
 // The rail's stops: the heads that ask, then the answer's own page, the last (UX-30.1). No head before it shows the verdict.
@@ -437,7 +437,8 @@ export function DscrWorked() {
     if (r.edit.kind === 'assumption') { const id = r.edit.id, line = p.assumed.find((a) => a.id === id); if (line && !kept[id]) setKept((k) => ({ ...k, [id]: { line, s: c.s } })); }
     setSheet(r);
   };
-  const shut = () => { const k = sheet?.key; setSheet(undefined); afterDraw(() => document.querySelector<HTMLElement>(`[data-testid="case-edit-${k}"]`)?.focus()); };
+  // Back to the button it was opened from: the row on Your case, or the answer on the rail (RAIL1).
+  const shut = () => { const k = sheet?.key; setSheet(undefined); afterDraw(() => [...document.querySelectorAll<HTMLElement>(`[data-testid="case-edit-${k}"], [data-case-entry][data-k="${k}"]`)].find((b) => b.offsetParent)?.focus()); };
   const slotOf = (id: string) => HEADS.flatMap(([h]) => slotsOf(c.s, h)).find((x) => x.id === id);
   const inSheet = (r: CaseRow) => {
     const e = r.edit;
@@ -490,13 +491,15 @@ export function DscrWorked() {
     {/* MODE4: what a figure leaves out, once one shows; before that the rail's counts and the answer's chips say it. */}
     {mark && !waiting && <p data-testid="mark" class={`mt-2 text-base text-ink-muted ${shape ? "lg:hidden" : ""}`}><span class="mr-1.5 inline-flex items-center rounded-full bg-warn-tint px-2 py-0.5 text-sm font-semibold text-warn">{N.provisional}</span>{' '}{mark}</p>}
     <Pin watch="answer-h" state={r.state} word={story.can.word} a={needs ? r.text : story.can.a} />
-    </>} rail={<>
-        <p data-testid="dscr-left" aria-live="polite" class="mt-6 text-sm font-medium text-ink lg:mt-1">{left.length ? questionsLeft(left.length) : ALL_ANSWERED}</p>
-        <Rail heads={STOPS.map(([id, name, short]) => id === 'answer' ? { id, name: short, full: name, left: 0, done: whole }
+    </>} rail={
+        // RAIL1: the case so far, each head with what was typed under it, each answer opening the one sheet (as on Your case).
+        <CaseRail heads={STOPS.map(([id, name, short]) => id === 'answer' ? { id, name: short, full: name, left: 0, done: whole }
           : id === 'case' ? { id, name: short, full: name, left: 0, done: !pencil, foot: true }
-          : { id, name: short, full: name, left: lefts[id], done: factsUnder(c.s, id).length ? lefts[id] === 0 : whole })}
-          at={at} onGo={(i) => goHead(STOPS[i][0])} label={N.form.rail} tid={(id) => `dscr-head-${id}`} words={{ step: N.form.step, done: N.form.done, left: N.form.left }} fit="max-w-3xl" />
-      </>}>
+          : { id, name: short, full: name, left: lefts[id], done: factsUnder(c.s, id).length ? lefts[id] === 0 : whole,
+            entries: view.sections.find((x) => x.id === id)?.rows.filter((x) => x.whose === 'yours').map((x) => ({ key: x.key, label: x.label, text: x.value, go: () => openRow(x) })) })}
+          at={at} onGo={(i) => goHead(STOPS[i][0])} label={N.form.rail} tid={(id) => `dscr-head-${id}`} words={{ step: N.form.step, done: N.form.done, left: N.form.left }} fit="max-w-3xl"
+          left={left.length} leftTid="dscr-left"
+          figure={needs || waiting ? undefined : { q: story.can.q, text: [story.can.word, story.can.a].filter(Boolean).join(' '), prov: pencil }} />}>
         <div class="mt-6 lg:mt-8">{HEADS.map(([id, name]) => section(id, name))}{casePage}{answerPage}</div>
         {caseSheet}
         <div class="no-print mt-10 flex max-w-3xl items-center gap-2">

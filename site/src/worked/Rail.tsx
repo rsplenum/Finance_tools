@@ -11,7 +11,11 @@ export interface RailHead {
   full?: string;
   /** The first of the stops past the questions (Your case, the answer): set apart at the rail's foot when it runs down the left. */
   foot?: boolean;
+  /** Its answers read back under its name where the rail runs down the left (RAIL1, `CaseRail.tsx`): each the button that changes it. */
+  entries?: CaseEntry[];
 }
+/** An answer read back on the rail: its label, what was typed in the borrower's words, and the tool's own way to change it. */
+export interface CaseEntry { key: string; label: string; text: string; go: () => void }
 export interface RailWords { step: (i: number) => string; done: string; left?: (n: number) => string }
 
 /**
@@ -23,21 +27,27 @@ export function headInView(root: HTMLElement | null | undefined, id: string, fir
   // Down the left (FLOW2, from 1024 px) the rail is beside the stop, not above it: the stop's top comes up under the site's
   // bar when it is above the screen, or always for the verdict's page.
   if (line && sec && line.closest('[data-rail-col]') && matchMedia('(min-width: 64rem)').matches) {
-    const y = sec.getBoundingClientRect().top - (parseFloat(getComputedStyle(line).top) || 0) - 16;
+    const y = sec.getBoundingClientRect().top - (parseFloat(getComputedStyle(line.closest<HTMLElement>('[data-under-bar]') ?? line).top) || 0) - 16;
     if (first || y < 0) scrollBy(0, y);
     document.getElementById(`step-${id}-h`)?.focus({ preventScroll: true });
     return;
   }
   // The verdict's page (`first`) comes up flush under the rail wherever the page stood, so the verdict leads the screen:
   // the rail's stuck place is its own `top` (UX-28), whether or not it has stuck yet.
-  if (first && line && sec) scrollBy(0, sec.getBoundingClientRect().top - (parseFloat(getComputedStyle(line).top) || 0) - line.offsetHeight - 8);
+  // With the case's bar on a phone (RAIL1) the bar is what stays under the site's bar; the rail scrolls with the page.
+  const bar = root?.querySelector<HTMLElement>('[data-case-pin]'), pin = bar && bar.offsetHeight ? bar : line;
+  if (first && pin && sec) scrollBy(0, sec.getBoundingClientRect().top - (parseFloat(getComputedStyle(pin).top) || 0) - pin.offsetHeight - 8);
   else if (line && line.getBoundingClientRect().top < 0) line.scrollIntoView();
   else if (line && sec) { const gap = sec.getBoundingClientRect().top - line.getBoundingClientRect().bottom; if (gap < 0) scrollBy(0, gap - 16); }
   document.getElementById(`step-${id}-h`)?.focus({ preventScroll: true });
 }
 
-export function Rail({ heads, at, onGo, label, tid, words, fit }: {
+export function Rail({ heads, at, onGo, label, tid, words, fit, pinned = true, shut }: {
   heads: RailHead[]; at: number; onGo: (i: number) => void; label: string;
+  /** Pinned under the site's bar (the default). The case's rail (`CaseRail.tsx`) pins its whole column instead, and its bar on a phone. */
+  pinned?: boolean;
+  /** A head whose answers stay folded (RAIL1: when the whole case would not fit one screen, only the head in hand opens). */
+  shut?: (i: number) => boolean;
   /** Classes for the row of stops: its measure where the page around it is wider (the verdict's page, UX-30.1). */
   fit?: string;
   /** A head's test id, as the tool's checks know it. */
@@ -45,7 +55,7 @@ export function Rail({ heads, at, onGo, label, tid, words, fit }: {
 }) {
   // It stays in sight as the head's boxes scroll under it (DSCR7 point 7), flush under the site's bar while it shows and at
   // the top while it is away (UX-28, `[data-under-bar]` in global.css): never a gap the page shows through, never under it.
-  return <nav aria-label={label} data-steps data-under-bar class="sticky z-10 -mx-4 mt-4 bg-canvas px-2 py-2 min-[22.5rem]:px-4 sm:mx-0 sm:px-0">
+  return <nav aria-label={label} data-steps data-under-bar={pinned ? '' : undefined} class={`${pinned ? 'sticky z-10 ' : ''}-mx-4 mt-4 bg-canvas px-2 py-2 min-[22.5rem]:px-4 sm:mx-0 sm:px-0`}>
     {/* Say it once (REP1): the first head with answers to give says "3 left"; the rest show their count alone. */}
     <ol class={`steps ${fit ?? ''}`} style={{ '--n': heads.length, '--i': at }}>
       {heads.map((h, i, all) => {
@@ -62,6 +72,10 @@ export function Rail({ heads, at, onGo, label, tid, words, fit }: {
             {done ? <span class="sr-only">, {words.done}</span>
               : left > 0 && <span data-testid={`${tid(h.id)}-left`} class="step-left"><span class="sr-only">, </span>{first ? words.left!(left) : <><span aria-hidden="true">{left}</span><span class="sr-only"> {words.left!(left)}</span></>}</span>}
           </button>
+          {/* RAIL1: the head's answers, as typed, under its name; each is the one button that changes it (Say it once). */}
+          {h.entries && h.entries.length > 0 && !shut?.(i) && <div data-case-entries class="case-entries">{h.entries.map((e) =>
+            <button key={e.key} type="button" data-case-entry data-k={e.key} class="case-entry" title={`${e.label}: ${e.text}`} onClick={e.go}>
+              <span class="case-entry-label">{e.label}<span class="sr-only">: </span></span><span class="case-entry-text">{e.text}</span></button>)}</div>}
         </li>;
       })}
     </ol>

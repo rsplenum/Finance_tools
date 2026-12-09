@@ -239,7 +239,7 @@ export async function caseSummary(path, open, bad) {
         else if (!entries.some((t) => readsBack(t, typed))) bad(`1440 px: "${typed}" typed is not read back in any ${CASE.entry} (they read ${JSON.stringify(entries.slice(0, 4).map((t) => t.replace(/\s+/g, ' ').trim().slice(0, 40)))})`);
         const left = await page.locator(CASE.left).evaluateAll((es) => es.filter((e) => e.checkVisibility()).map((e) => e.textContent.replace(/\s+/g, ' ').trim()));
         if (!left.length) bad(`1440 px: no ${CASE.left} shows what is left to fill (the wizard test, point 5)`);
-        else if (!left.some((t) => /\d/.test(t))) bad(`1440 px: ${CASE.left} gives no count of what is left ("${left[0].slice(0, 60)}")`);
+        else if (!left.some((t) => /\d|\ball\b.*\banswered\b|\bnothing\b.*\bleft\b/i.test(t))) bad(`1440 px: ${CASE.left} gives no count of what is left ("${left[0].slice(0, 60)}")`);
       }
     } finally { await ctx.close(); }
   }

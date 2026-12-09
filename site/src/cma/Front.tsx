@@ -19,9 +19,9 @@ import { useProWay } from '../worked/ProFields';
 import { FlowMark, type Flow } from '../worked/Flow';
 import { AmountBars } from '../worked/Example';
 import { Fold, MAIN, QUIET, Reading } from '../worked/parts';
-import { headInView, Rail } from '../worked/Rail';
+import { headInView } from '../worked/Rail';
+import { CaseRail, type CaseEntry } from '../worked/CaseRail';
 import { MoreLine, keepPlace } from '../worked/Assumed';
-import { ALL_ANSWERED, questionsLeft } from '../verdict';
 import { CaseBox, CmaHow, CollateralBox, Download, ExistingBox, Forms, Grid, IntangiblesBox, Lead, QuasiBox, Result, TaxByBox, YearBox, type Was } from './Cma';
 import { ReadStatement, TypeOrNil } from './Read';
 import { FULL, gapWords, gapsOf } from './gaps';
@@ -331,6 +331,19 @@ function CmaOne({ example, onLoad, onClear }: { example: boolean; onLoad: () => 
   </section>;
 
   const at = Math.max(0, stops.indexOf(head)), prev = stops[at - 1], ahead = stops[at + 1];
+  // RAIL1: each head's answers as given, in the borrower's own words and figures (nothing worked out here, rule 12). A tap
+  // opens its head, or from the answer the head in the one sheet over it (`useStepPop`), as the page's own links do.
+  const openHead = (id: Exclude<Stop, 'check'>) => (head === LAST ? pop.open(id) : goHead(id));
+  const entriesOf = (id: Stop): CaseEntry[] => {
+    if (id === 'figures') return way ? [{ key: 'way', label: F.shorts.figures, text: F.ways.find((w) => w.value === way)?.title ?? '', go: () => openHead('figures') }] : [];
+    if (id === 'books') return way === 'read' || way === 'type' ? columnsOf(s.startYear).filter((c) => c.kind === 'audited').flatMap((c) => {
+      const row = s.figures[c.id], n = HEADS.filter((h) => row[h.id].trim()).length;
+      return n ? [{ key: c.id, label: c.fy, text: row.sales.trim() ? `${F.salesShort} ₹${row.sales.trim()}` : F.typedN(n), go: () => openHead('books') }] : [];
+    }) : [];
+    if (id === 'sales') return salesNow.trim() && !salesPen ? [{ key: 'sales', label: F.salesLabel, text: `₹${salesNow.trim()}`, go: () => toBox('fld-cma-proj-sales') }] : [];
+    if (id === 'limit') return fit.existingLimit.trim() ? [{ key: 'existing', label: F.limitToday, text: fit.existingLimit.trim() === '0' ? F.ask.none : `₹${fit.existingLimit.trim()}`, go: () => toBox('fld-cma-existing') }] : [];
+    return [];
+  };
   return <div ref={root} data-testid="report" data-across data-mode={pro ? 'pro' : 'simple'} class="pb-6" onClickCapture={linked} {...{ onreveal: (e: Event) => into(e.target as Element) }}>
     <FlowMark f={flow} />{pop.sheet}
     <Desk label={SHARED.shaping} side={shape} head={<>
@@ -350,11 +363,12 @@ function CmaOne({ example, onLoad, onClear }: { example: boolean; onLoad: () => 
       {past.length > 0 && <button type="button" data-testid="undo" class={QUIET} onClick={undo}>{F.undo}</button>}
       {!isBlank(s, way) && <button type="button" data-testid="pl-clear" class={QUIET} onClick={startOver}>{F.over}</button>}
     </nav>}
-    </>}>
-    <p data-testid="cma-left" aria-live="polite" class="mt-6 text-sm font-medium text-ink">{total ? questionsLeft(total) : ALL_ANSWERED}</p>
-    <Rail heads={stops.map((id) => id === LAST ? { id, name: F.shorts[id], left: 0, done: whole }
-      : { id, name: F.shorts[id], left: lefts[id].length, done: doneOf(id, lefts, { fit, way, whole: books }) })}
-      at={at} onGo={(i) => goHead(stops[i])} label={F.form.rail} tid={(id) => `cma-head-${id}`} words={{ step: F.form.step, done: F.form.done, left: F.form.left }} fit="max-w-3xl" />
+    </>} rail={
+    // RAIL1: the case so far down the left, each head with what was given under it; a tap opens its box where it is asked.
+    <CaseRail heads={stops.map((id) => id === LAST ? { id, name: F.shorts[id], full: F.heads[id], left: 0, done: whole }
+      : { id, name: F.shorts[id], full: F.heads[id], left: lefts[id].length, done: doneOf(id, lefts, { fit, way, whole: books }), entries: entriesOf(id) })}
+      at={at} onGo={(i) => goHead(stops[i])} label={F.form.rail} tid={(id) => `cma-head-${id}`} words={{ step: F.form.step, done: F.form.done, left: F.form.left }} fit="max-w-3xl"
+      left={total} leftTid="cma-left" figure={shapeText ? { q: F.asked, text: shapeText, prov: v && last && books ? penN > 0 : !!one } : undefined} />}>
     <div class="mt-6">{stops.filter((x): x is Exclude<Stop, 'check'> => x !== LAST).map(section)}{answerPage}</div>
     <div class="mt-10 flex max-w-3xl items-center gap-2">
       {prev && <button type="button" data-testid="cma-back" class={BUTTON} onClick={() => goHead(prev)}>{F.form.back}</button>}

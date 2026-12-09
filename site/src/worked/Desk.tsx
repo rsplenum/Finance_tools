@@ -39,7 +39,7 @@ export function Desk(p: { head?: ComponentChildren; side?: ComponentChildren; ra
   const col = railed ? { head: 'lg:col-start-2', main: on ? 'lg:col-start-2' : 'lg:col-span-2 lg:col-start-2', side: 'lg:col-start-3' }
     : { head: 'lg:col-start-1', main: on ? 'lg:col-start-1' : 'lg:col-span-2 lg:col-start-1', side: 'lg:col-start-2' };
   // Each column grows to its own width and no further, so no part is ever narrower on a wider screen.
-  const grid = railed ? 'lg:grid-cols-[9.5rem_minmax(0,38rem)_19rem] lg:justify-between lg:gap-x-8 min-[84rem]:grid-cols-[11rem_38rem_22rem] min-[84rem]:gap-x-12'
+  const grid = railed ? 'lg:grid-rows-[auto_1fr] lg:grid-cols-[9.5rem_minmax(0,38rem)_19rem] lg:justify-between lg:gap-x-8 min-[84rem]:grid-cols-[11rem_38rem_22rem] min-[84rem]:gap-x-12'
     : 'lg:grid-cols-[minmax(0,40rem)_minmax(20rem,24rem)] lg:justify-between lg:gap-x-12';
   return <div data-tool-desk data-railed={railed ? '' : undefined} class={`lg:grid ${grid}`}>
     <div class={`min-w-0 lg:row-start-1 ${col.head}`}>{p.head}</div>

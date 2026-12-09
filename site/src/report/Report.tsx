@@ -10,16 +10,16 @@ import { Fragment, type ComponentChildren } from 'preact';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { parseMonth } from '../../../engine/parse';
 import { SOLD_BY, soldBy } from '../../../engine/sold-by';
-import { ALL_ANSWERED, questionsLeft, verdictWords, workWords } from '../verdict';
+import { verdictWords, workWords } from '../verdict';
 import { ModeRow, ModeSwitch } from '../worked/ModeSwitch';
 import { Resume } from '../worked/Resume';
 import { useProWay } from '../worked/ProFields';
 import { FlowMark, may, type Flow } from '../worked/Flow';
-import { Rail } from '../worked/Rail';
 import { MoreLine, ProSlot, keepPlace } from '../worked/Assumed';
 import { barHeight } from '../worked/barHeight';
 import { AnswersRail } from '../Fold';
-import { answersSoFar } from './answers';
+import { answerRows, answersSoFar } from './answers';
+import { CaseRail } from '../worked/CaseRail';
 import { readingOf } from './companion';
 import { extrasOf, moreOf, proOnly, type ExtraHead } from './extras';
 import { Paper, sheetCount, sheetId, still } from '../Paper';
@@ -460,7 +460,7 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
   // What is left in all, as the heads count it: the figures' answers, the first page's facts and the write-up's.
   const leftAll = STEPS.reduce((n, [id]) => n + left[id], 0);
   // The answers given, under the step in hand (UX1b): a tap opens the step it was asked in, at its box.
-  const given = answersSoFar(s, Object.fromEntries(STEPS.map(([id, name]) => [id, name])), step);
+  const given = answersSoFar(s, Object.fromEntries(STEPS.map(([id, name]) => [id, name])), step), rows = answerRows(s);
   const toRow = (id: string) => { if (!document.getElementById(id)) return toPro(id)(new Event("click"));
     reach(id, (el) => { into.current(el); afterDraw(() => { el.scrollIntoView({ block: "center" }); focusBox(el, { preventScroll: true }); }); }); };
   const stepOf = (id: StepId, body: ComponentChildren) => {
@@ -483,14 +483,21 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
   return <>{children}<ExampleScope c={caseIn(LIB, ex.id)} on={ex.on}>{pop.sheet}
   <div ref={root} data-builder data-at={step} class="builder" onClickCapture={linked}>
     <div class="builder-ask">
+      <div class="builder-head">
       {/* The two ways in, at the top of every step as in the other tools (UX-2.1), never after the questions. */}
       <ModeRow><FlowMark f={flow} /><ModeSwitch ways={MODE_WAYS} at={pro ? 'expert' : 'simple'} onPick={toWay} /></ModeRow>
       {ex.on ? <ExampleBand onClear={ex.clear} lib={LIB} onLoad={ex.load} /> : <><ClientBand f={cf} /><StartLine c={c}><ClientLink f={cf} /></StartLine><Resume held={held} onGo={backToStep} lines={keptReport && [keptReport.loan.amount.trim() ? `A loan of ₹${keptReport.loan.amount}` : undefined]} class="mt-3" />{!held.on && <ExampleLink lib={LIB} onLoad={ex.load} class="mt-3" />}</>}
       {/* The journey (MODE3, ledger UX-24.2): what is left in all, then the heads on one line, each saying what it still needs
           and ticked once its answers are in; a tap opens a head. The answers given sit under the head in hand, each a way back. */}
-      <p data-testid="rep-left" aria-live="polite" class="mt-6 text-sm font-medium text-ink">{leftAll ? questionsLeft(leftAll) : ALL_ANSWERED}</p>
-      <Rail heads={STEPS.map(([id, , short]) => ({ id, name: short, left: left[id], done: left[id] === 0 && (id === 'check' ? ok : id !== 'words' || figures) }))}
-        at={at} onGo={(i) => go(STEPS[i][0])} label="Steps of the report" tid={(id) => `rep-head-${id}`} words={{ step: (i) => `Step ${i}`, done: 'done', left: (n) => `${n} left` }} />
+      </div>
+      {/* RAIL1: the case so far, every step with its answers as typed, each a tap back to its box (as the list under the step on a phone). */}
+      <div data-rail-col class="builder-rail max-lg:contents">
+        <CaseRail heads={STEPS.map(([id, name, short]) => ({ id, name: short, full: name, left: left[id], done: left[id] === 0 && (id === 'check' ? ok : id !== 'words' || figures),
+          entries: (rows[id] ?? []).map(([label, text, box], k) => ({ key: box ?? `${id}-${k}`, label, text, go: () => { if (box) toRow(box); } })) }))}
+          at={at} onGo={(i) => go(STEPS[i][0])} label="Steps of the report" tid={(id) => `rep-head-${id}`} words={{ step: (i) => `Step ${i}`, done: 'done', left: (n) => `${n} left` }}
+          left={leftAll} leftTid="rep-left" />
+      </div>
+      <div class="builder-steps">
       <div class="mt-6">
         {stepOf('business', <>
     <Choice name="fld-borrower" legend="Who is the borrower? It sets the tax." options={BORROWER_CHOICES} value={s.borrower} columns
@@ -710,7 +717,7 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
       {/* Not on the check: its summary already holds every answer, each with its change (said once). */}
       {/* On a phone, once the figures stand, the answer over the answers on every step: the panel beside is a sheet there (UX-32 B2). */}
       {step !== 'check' && !wide && figures && <Reading r={readingOf(p, cv)} testid="rep-reading-here" class="mt-10 border-y border-line py-3 lg:hidden" />}
-      {step !== "check" && given.length > 0 && <div class="mt-10"><AnswersRail pre="rep" class="text-base" groups={given} onRow={toRow} cue="Tap an answer to change it." /></div>}
+      {step !== "check" && given.length > 0 && <div class="mt-10 lg:hidden"><AnswersRail pre="rep" class="text-base" groups={given} onRow={toRow} cue="Tap an answer to change it." /></div>}
       {/* The answer on every step (D-UX-84), read out as it changes, with the way on: Back, the paper on a phone, Next. */}
       {/* Its height is measured whenever it is drawn, for the sliders' score pinned just above it (barHeight, SIM0). */}
       <div data-builder-bar ref={barHeight} class="builder-bar">
@@ -727,6 +734,7 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
           {step === 'check' && p.view && !p.blocked && may.report(flow) && <button type="button" data-testid="rep-get" data-flow-report class={`ml-auto ${NEXT}`} onClick={toDownload}>{ok ? 'Download' : 'Get the report'}</button>}
           {next && <button type="button" data-testid="rep-next" class={`ml-auto ${step === 'check' && figures && !ok ? BUTTON : NEXT}`} onClick={() => go(next[0])}>Next<span class="max-sm:sr-only">: {next[1]}</span></button>}
         </div>
+      </div>
       </div>
     </div>
     <div ref={pane} data-pinned={panePinned ? '' : undefined} class="builder-paper" role="region" aria-label="Your report">{wide && companion}</div>

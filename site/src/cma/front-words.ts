@@ -71,6 +71,8 @@ export const F = {
   yearKinds: { audited: 'Audited', estimate: 'Estimate', projection: 'Projection' } as Record<string, string>,
   formNames: ['The limit', 'Operating statement', 'Balance sheet', 'Current assets and liabilities', 'The limit by turnover', 'Funds flow'],
   salesLabel: 'Sales you expect next year',
+  // RAIL1: the case so far's own words for what was given.
+  salesShort: 'Sales', limitToday: 'Limit today', typedN: (n: number) => `${n} figure${n === 1 ? '' : 's'} given`,
   salesHint: 'Without GST. In rupees, or like 80 L or 1.2 Cr.',
   salesBad: 'Not understood. Type 1,20,00,000 or 1.2 Cr.',
   salesNil: 'Type the sales you expect, more than 0.',

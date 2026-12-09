@@ -10,7 +10,8 @@
 import { useMemo, useRef, useState } from 'preact/hooks';
 import { Schedule } from '../dscr/Schedule';
 import { Downloads } from '../Downloads';
-import { AnswerBar, BUTTON, Choice, HINT, LABEL, LINK_BUTTON, SelectField, StartLine, TextField, useHeld, useKept, useStart } from '../fields';
+import { afterDraw, AnswerBar, BUTTON, Choice, goTo, HINT, LABEL, LINK_BUTTON, SelectField, StartLine, TextField, useHeld, useKept, useStart } from '../fields';
+import { CaseRail, useHeadInView, type CaseEntry } from '../worked/CaseRail';
 import { FormHead, ProSlot, keepPlace, moreOf } from '../worked/Assumed';
 import { ModeRow, ModeSwitch } from '../worked/ModeSwitch';
 import { useProWay } from '../worked/ProFields';
@@ -221,6 +222,33 @@ function TierAnswer({ a }: { a: Answer }) {
   </Asked>;
 }
 
+/** The three heads, as FormHead names them. */
+const HEADS = [{ id: 'loan', name: 'The loan' }, { id: 'repaid', name: 'Repaying' }, { id: 'along', name: 'Along the way' }] as const;
+type HeadId = (typeof HEADS)[number]['id'];
+/** The head a box sits under, by its id. */
+const headOf = (id: string): HeadId => (/^fld-(prepay|rate-\d)|^fld-exact$/.test(id) ? 'along' : /^fld-(amount|rate|tenure|holiday|holidayInterest|every|start)$/.test(id) ? 'loan' : 'repaid');
+/** Every answer given, read back as typed under its head (RAIL1); `box(id)` is the way to its box, `kindGo` to the way of repaying. */
+function caseOf(f: Facts, box: (id: string) => () => void, kindGo: () => void): Record<HeadId, CaseEntry[]> {
+  const e = (key: string, label: string, text: string | undefined | false, id = `fld-${key}`): CaseEntry[] => (text ? [{ key, label, text, go: box(id) }] : []);
+  const rs = (t: string) => t.trim() && `₹${t.trim()}`, pc = (t: string) => t.trim() && `${t.replace(/%/g, '').trim()}%`;
+  const pairs = (xs: TierPair[], name: string, pre: string) => xs.flatMap((x, k) => e(`${pre}-${k}`, `${name} ${k + 1}`,
+    [x.count.trim() && `${x.count.trim()} instalments`, x.amount.trim() && `₹${x.amount.trim()}`, (x.surplus ?? '').trim() && `surplus ₹${x.surplus!.trim()}`].filter(Boolean).join(', '), `fld-${pre}-${k}-count`));
+  return {
+    loan: [...e('amount', 'Loan amount', rs(f.amount)), ...e('rate', 'Rate of interest', pc(f.rate)), ...e('tenure', 'Whole tenure', f.tenure.trim() && (months(f.tenure) ?? f.tenure.trim())),
+      ...e('holiday', 'Holiday', f.holiday.trim() && (months(f.holiday) ?? f.holiday.trim())),
+      ...e('holidayInterest', 'The holiday’s interest', f.holidayInterest && (f.holidayInterest === 'paid' ? 'Paid each month' : 'Added to the loan')),
+      ...e('every', 'An instalment every', f.every && EVERY_OPTIONS.find((o) => o.value === f.every)?.label), ...e('start', 'Month drawn', f.start.trim())],
+    repaid: [...(f.kind ? [{ key: 'kind', label: 'How it is repaid', text: KIND_WORDS[f.kind].label, go: kindGo }] : []),
+      ...(f.kind === 'step' ? e('step', 'Step each year', pc(f.step)) : []), ...(f.kind === 'balloon' ? e('balloon', 'Balloon', rs(f.balloon)) : []),
+      ...(f.kind === 'staggered' ? e('shares', 'Each year’s share', f.shares.trim() && `${f.shares.trim()}%`) : []),
+      ...(f.kind === 'tiered' ? pairs(f.tiers, 'Tier', 'tier') : []), ...(f.kind === 'negotiated' ? pairs(f.runs, 'Run', 'run') : []),
+      ...e('interestMonthly', 'Interest', f.interestMonthly && 'Paid every month')],
+    along: [...f.prepay.flatMap((x, k) => e(`prepay-${k}`, `Lump sum ${k + 1}`, [rs(x.amount), x.at.trim() && `with instalment ${x.at.trim()}`].filter(Boolean).join(' '), `fld-prepay-${k}-at`)),
+      ...f.rates.flatMap((x, k) => e(`rate-${k}`, `Rate change ${k + 1}`, [pc(x.rate), x.at.trim() && `from instalment ${x.at.trim()}`].filter(Boolean).join(' '), `fld-rate-${k}-at`)),
+      ...e('exact', 'Figures', f.exact && 'To the paisa')],
+  };
+}
+
 const WAYS = [['simple', 'Simple'], ['pro', 'Professional']] as const;
 /** What a kept draft was, in a line or two, for its Carry on card. */
 const resumeLines = (f: Facts) => [
@@ -254,6 +282,11 @@ export function RepaySchedule() {
     along: moreOf([f.prepay.length ? 'yours' : 'optional', f.rates.length ? 'yours' : 'optional', f.exact ? 'yours' : 'assumed']),
   };
   const every = EVERY_OPTIONS.find((o) => o.value === String(ASSUMED.every.value))?.label ?? ASSUMED.every.shown;
+  // RAIL1: the case so far beside the questions, each head with its answers as typed, each a tap to its own box.
+  const [at, goHead] = useHeadInView(HEADS.map((h) => `head-${h.id}`));
+  const box = (id: string) => () => { const now = document.getElementById(id); if (!now) setPro(true); afterDraw(() => goTo(id)(new Event('go')), now ? 1 : 2); };
+  const needs = 'needs' in a ? a.needs.map((n) => headOf(needWords(n, a.plan)[1])) : [];
+  const entries = caseOf(f, box, () => { if (kind && !choosing) setChoosing(true); afterDraw(() => goTo('fld-kind')(new Event('go')), 2); });
 
   return <div ref={root} data-mode={pro ? 'pro' : 'simple'}>
     <ModeRow><ModeSwitch ways={WAYS} at={pro ? 'pro' : 'simple'} onPick={(m) => toWay(m === 'pro')} /></ModeRow>
@@ -261,8 +294,13 @@ export function RepaySchedule() {
     <p data-tool-intro class="mt-2 max-w-prose text-ink-muted">Every instalment of your loan, however it is repaid: what goes to interest, what repays the loan, and what is still owed.</p>
     <Resume held={held} lines={kept && resumeLines(kept)} done={kept && !('needs' in answerOf(kept))} />
     <StartLine c={c} />
-    <div class="mt-6 grid gap-x-12 lg:grid-cols-[minmax(0,32rem)_minmax(0,1fr)]">
-      <form onSubmit={(e) => e.preventDefault()} class="min-w-0">
+    <div class="mt-6 lg:grid lg:grid-cols-[9.5rem_minmax(0,22rem)_minmax(0,1fr)] lg:gap-x-6 min-[84rem]:grid-cols-[11rem_minmax(0,30rem)_minmax(0,1fr)] min-[84rem]:gap-x-12">
+      <div data-rail-col class="max-lg:contents lg:col-start-1 lg:row-start-1">
+        <CaseRail heads={HEADS.map((h) => { const left = needs.filter((x) => x === h.id).length; return { id: h.id, name: h.name, left, entries: entries[h.id], done: !left && entries[h.id].length > 0 }; })}
+          at={at} onGo={goHead} label="Parts of the schedule" tid={(id) => `sched-head-${id}`} words={{ step: (i) => `Part ${i}`, done: 'done', left: (n) => `${n} left` }}
+          left={needs.length} leftTid="sched-left" strip={false} />
+      </div>
+      <form onSubmit={(e) => e.preventDefault()} class="min-w-0 max-lg:mt-4 lg:col-start-2 lg:row-start-1">
         <FormHead id="loan" title="The loan" more={more.loan} pro={pro} onTurn={turn}>
         <div class="mt-4"><TextField id="fld-amount" label={kind === 'tiered' ? 'Loan amount (optional)' : 'Loan amount'} value={f.amount} onCommit={(t) => put(amountTyped(f, t))} inputMode="decimal" unit="₹" said={say(f.amount)}
           hint={kind === 'tiered' ? 'Like 25 L. Leave it empty and the tiers are set for the largest loan their surplus repays.' : 'Like 25 L or 1.2 Cr.'} /></div>
@@ -334,7 +372,7 @@ export function RepaySchedule() {
       </form>
 
       {/* BAL1: while facts are missing, what is left and the outline of the schedule ride beside the questions. */}
-      <section id="answer" aria-labelledby="answer-h" class={`mt-10 min-w-0 lg:mt-0 ${'needs' in a ? 'lg:sticky lg:top-24 lg:self-start' : ''}`}>
+      <section id="answer" aria-labelledby="answer-h" class={`mt-10 min-w-0 lg:col-start-3 lg:row-start-1 lg:mt-0 ${'needs' in a ? 'lg:sticky lg:top-24 lg:self-start' : ''}`}>
         {/* RC-10: the schedule's own h3s sit under this, never straight under the page title. */}
         <h2 id="answer-h" class="sr-only">The answer</h2>
         {'needs' in a ? <Needs needs={a.needs} plan={a.plan} /> : a.blocked.length ? (
