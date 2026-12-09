@@ -1621,19 +1621,23 @@ for (const [w, h] of [[390, 844], [1440, 900]]) {
   await expectText(page, v, 'dscr-reconcile', /^Your books for FY 2025-26 show ₹5,50,000/, 'point 6, in the working');
   // Point 7 and 5 in Professional: a step indicator that stays in sight, and the years named in place of the start question.
   // MODE4: the rail of heads (site/src/worked/Rail.tsx) is the step indicator, in place of the old board's `step-now`.
+  // RAIL1: what stays pinned is the case so far (worked/CaseRail.tsx): its column from 1024 px, its bar below; the row of
+  // heads across the top of a phone now scrolls with the page under that bar.
+  const pinned = w < 1024 ? '[data-case-pin]' : '[data-rail-col] > [data-case-rail]';
   await page.getByTestId('mode-pro').click();
   await page.locator('nav[data-steps]').first().waitFor({ timeout: 3000 }).catch(() => v('point 7: Professional shows no step indicator'));
   await page.evaluate(() => scrollBy(0, 1200));
   await page.waitForTimeout(150);
-  const at = await page.locator('nav[data-steps]').first().boundingBox();
+  const at = await page.locator(pinned).first().boundingBox();
   if (!at || at.y < -1 || at.y > h) v('point 7: the step indicator leaves the screen on scrolling');
   // UX-28: flush under the top bar, reading down (the bar away, the rail at 0) and back up (the rail at the bar's foot),
   // never a strip the page shows through above it nor under the bar. Both ease over 0.25 s.
   for (const dy of [300, -150]) {
     await page.evaluate((dy) => scrollBy(0, dy), dy);
     await page.waitForTimeout(450);
-    const [bar, rail] = await page.evaluate(() => [Math.max(0, document.querySelector('[data-header]').getBoundingClientRect().bottom), document.querySelector('nav[data-steps]').getBoundingClientRect().top]);
-    if (Math.abs(bar - rail) > 1) v(`UX-28: reading ${dy > 0 ? 'down' : 'up'}, the step indicator sits at ${Math.round(rail)} px with the top bar's foot at ${Math.round(bar)} px`);
+    // Stuck at its own place under the bar (`[data-under-bar]`: the bar's foot and its gap), never under the bar.
+    const [bar, rail, own] = await page.evaluate((sel) => { const el = document.querySelector(sel); return [Math.max(0, document.querySelector('[data-header]').getBoundingClientRect().bottom), el.getBoundingClientRect().top, parseFloat(getComputedStyle(el).top) || 0]; }, pinned);
+    if (Math.abs(own - rail) > 1 || rail < bar - 1) v(`UX-28: reading ${dy > 0 ? 'down' : 'up'}, the step indicator sits at ${Math.round(rail)} px with the top bar's foot at ${Math.round(bar)} px`);
   }
   if (await page.getByTestId('dscr-run').count() && !/^Your DSCR runs from FY 2023-24/.test((await page.getByTestId('dscr-run-line').textContent()) ?? '')) v('point 5: Professional does not name the years');
   await ctx.close();
