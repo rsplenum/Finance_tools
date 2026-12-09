@@ -94,3 +94,34 @@ Worth taking: 44×44 icon buttons, a 2px solid focus ring at full strength (`pri
 - Focus: 2px solid at full strength, offset 2px (have it). Icon buttons 44×44.
 - The phone summary bar: the running figure and one action, 56 to 64 px, solid, no blur.
 - Pills: keep them for the one main action and the Simple | Professional switch. Turn them into 6 px squares only if Rahul says so. Vercel's own split (pills to sell, squares to work) argues for it, but it is his call, and the real fault today is the fill (1.12:1), not the shape.
+
+## Round 2: answer to voice A
+
+**I accept**
+- Tapped choices, labels above boxes, one rail with one count, corners of 6, 12 and 16, money boxes in `--num`, one left edge.
+- The press effect, `scale(0.97)` for 100 ms, off under reduced motion.
+- **The edge light on dark panels**, `inset 0 1px 0 oklch(1 0 0 / 0.07)`. As a finish only: 1.22:1 on the panel, the panel 1.12:1 on the page. The hairline holds the structure.
+- **The page tint from 1024 px, as Rahul's call.** On the tint, `--edge` is 4.49:1 (fine) and the hairline 1.24:1, so the line must strengthen with it.
+
+**I still refuse**
+- **A shadow on a resting panel.** A's Panels row adds `0 1px 2px`, against its own "shadow only on what floats".
+- **`--line` left at 0.9** (1.35:1; 1.24:1 on the tint): every panel depends on it.
+- **The quiet pill "already ours" at `bg-ink/6`** (1.12:1). Correcting round 1: `bg-ink/10` is only 1.22:1, so no light fill shows in the sun; a ring does.
+- **The frosted phone bar.** Not for contrast (worst case 4.76:1) but cost: `backdrop-filter` re-blurs every scroll frame on the cheap phone we design for.
+- **Tracking on figures in tables and boxes.** -0.02em stays on the headline figure only.
+
+**Rows I contest, and the value I would sign**
+
+| Row | A | I sign |
+|---|---|---|
+| Panels | hairline + `0 1px 2px` shadow at rest | `0 0 0 1px var(--line)`, no shadow at rest; 32 px inside the answer, 24 px the rail, none on a phone |
+| Hairline (implied in Panels, Dark mode) | `--line` 0.9; dark 0.34 | light `oklch(0.86 0.02 268)` (1.53:1 on white, 1.41:1 on the tint); dark `oklch(0.38 0.05 270)` (1.79:1) |
+| Buttons | soft `bg-ink/6` pill | `bg-ink/6` plus a `0 0 0 1px var(--line)` ring; 44 px; one filled ink pill a screen |
+| Choices | chosen in ink with a 2 px edge | the same, and **at rest a 1 px `--edge`** (4.9:1), not `--line`: a card you must tap shows its edge |
+| Summary rail, phone | canvas at 80% with blur, 56 to 64 px | solid `--canvas`, a 1 px `--line` below, 56 px; the step, what is left, the figure so far; opens the sheet |
+| Tracking | -0.01em on step and block titles | accept for titles at 20 and 24; 0 on text, table figures and boxes |
+| Inputs | as ours | as ours, with placeholders at `--ink-muted` in full (today `/70`: 3.47:1) |
+| Notes | 14/21 | accept 14/21 (matches `--text-sm` 1.5); it replaces my 14/20 |
+| Floating | Vercel level 2, ink-tinted | accept, light only; in dark, one surface step and the edge light |
+
+The rest of A's table I would sign as written.
