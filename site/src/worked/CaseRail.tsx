@@ -92,7 +92,7 @@ export function CaseRail(p: {
     </div>
       : <p data-case-left data-testid={p.leftTid} aria-live="polite" class="text-sm font-medium text-ink max-lg:sr-only lg:mt-1">{count}</p>}
     {/* On a phone: the step and the count left, under the site's bar on every step; a tap opens the whole case. */}
-    <div data-case-pin data-under-bar class="sticky z-10 -mx-4 mt-4 bg-canvas px-4 py-1.5 sm:mx-0 sm:px-0 lg:hidden">
+    <div data-case-pin data-under-bar class="sticky z-10 [--under-gap:0px] -mx-4 mt-4 bg-canvas px-4 py-1.5 sm:mx-0 sm:px-0 lg:hidden">
       <button type="button" data-case-bar data-testid={`${p.leftTid}-bar`} aria-haspopup="dialog" onClick={() => setOpen(true)}
         class="flex min-h-11 w-full items-center justify-between gap-3 rounded-control border border-edge bg-field px-3 py-1 text-left hover:bg-ink/6 focus-visible:outline-2 focus-visible:outline-focus">
         <span class="min-w-0"><span class="block text-xs text-ink-muted num">{step}</span><span class="block truncate text-sm font-semibold text-ink">{cur?.full ?? cur?.name}</span></span>

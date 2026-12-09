@@ -14,6 +14,7 @@ import { verdictWords, workWords } from '../verdict';
 import { ModeRow, ModeSwitch } from '../worked/ModeSwitch';
 import { Resume } from '../worked/Resume';
 import { useProWay } from '../worked/ProFields';
+import { pagesOf } from '../worked/pro-pages';
 import { FlowMark, may, type Flow } from '../worked/Flow';
 import { MoreLine, ProSlot, keepPlace } from '../worked/Assumed';
 import { barHeight } from '../worked/barHeight';
@@ -225,6 +226,10 @@ export function leftOf(s: ReportState, p: ReportPreview): Record<StepId, number>
   return out;
 }
 /** The step's empty boxes, named after Continue (walk-and-space, repeat 2): the engine's needs asked in it, each with its box. */
+/** Professional asks in fuller pages (UX-38.1, `worked/pro-pages.ts`): who and what on one page, the loan with what backs
+ * it, the running of the business on one; the cost and the write-up each a page of their own, as in Simple. */
+const PRO_PAGES: StepId[][] = [['project', 'kind', 'who', 'scheme', 'pmegp'], ['loan', 'security'], ['wc', 'sales', 'costs']];
+
 function emptyOf(s: ReportState, p: ReportPreview, step: StepId): { label: string; to: string }[] {
   if (step === 'words') return docNeeds(s.doc, s.words).flatMap((n) => { const to = docBox(n); return to ? [{ label: n, to }] : []; });
   return p.needs.flatMap((n) => { const b = boxOf(n); return b && stepOfBox(b[1], s) === step ? [{ label: n, to: b[1] }] : []; })
@@ -386,7 +391,8 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
   back0.current = (v) => { flip(v.step, false); setUsed(v.used); setFixNote(v.fixNote); setChecked(v.checked); setSeen(v.seen); };
   // Shown at once, in the page itself, so a link's own jump and focus land on a box that is there; the state follows.
   const flip = (id: StepId, keep = true) => {
-    root.current?.querySelectorAll<HTMLElement>('[data-step]').forEach((el) => { el.hidden = el.dataset.step !== id; });
+    const shown = pagesOf(stepsOf(s).map((x) => x.id), PRO_PAGES, pro).page(id);
+    root.current?.querySelectorAll<HTMLElement>('[data-step]').forEach((el) => { el.hidden = !shown.includes(el.dataset.step as StepId); });
     setStep(id); setWarned(undefined); setFar((n) => Math.max(n, STEP_IDS.indexOf(id)));
     if (keep && !ex.on) saveStep(id);
   };
@@ -447,7 +453,10 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
   // Locked (Rahul's review of NEW2; open only with ?paper=open until PAY1), the paper shows its first page, the rest blank.
   const sheets = <div data-testid="rep-paper"><Paper doc={paper} pages={pages} label="Your project report so far" only={open ? undefined : SAMPLE} /></div>;
   // The steps this case is asked (steps.ts): PMEGP's only under PMEGP, none for security under Mudra.
-  const steps = stepsOf(s), left = leftOf(s, p), at = Math.max(0, steps.findIndex((x) => x.id === step)), back = steps[at - 1], next = steps[at + 1];
+  const steps = stepsOf(s), left = leftOf(s, p), at = Math.max(0, steps.findIndex((x) => x.id === step));
+  // The page in hand: one step in Simple, the steps joined in Professional (UX-38.1).
+  const walk = pagesOf(steps.map((x) => x.id), PRO_PAGES, pro), back = steps.find((x) => x.id === walk.back(step)), next = steps.find((x) => x.id === walk.next(step));
+  const pageEmpty = () => walk.page(step).flatMap((id) => emptyOf(s, p, id));
   // The answers the figures wait on, as the panel beside counts them ("The figures show once 13 more answers are in").
   const total = p.needs.length;
   // What is left in all, as the rail counts it: the figures' answers, the first page's facts and the write-up's.
@@ -459,18 +468,18 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
   const stepOf = (id: StepId, body: ComponentChildren) => {
     if (!steps.some((x) => x.id === id)) return null;
     const st = steps.find((x) => x.id === id)!;
-    return pop.place(id, <section data-step={id} hidden={step !== id && pop.at !== id} aria-labelledby={`step-${id}-h`} class="@container">
+    return pop.place(id, <section data-step={id} hidden={!walk.shows(id, step) && pop.at !== id} aria-labelledby={`step-${id}-h`} class={`@container ${walk.joined(id, step) && pop.at !== id ? 'mt-16' : ''}`}>
       <h2 id={`step-${id}-h`} tabIndex={-1} class={pop.at === id ? 'sr-only' : 'text-lg font-semibold text-ink outline-none text-balance new:text-title new:font-medium'}>{st.q}</h2>
       {st.why && pop.at !== id && <p class="mt-1 max-w-prose text-base text-ink-muted text-pretty">{st.why}</p>}
       {(id === 'who' || id === 'cost' || id === 'loan' || id === 'security' || id === 'wc' || id === 'sales' || id === 'costs' || id === 'words') && more(id)}
       {body}
     </section>);
   };
-  const empties = warned === step ? emptyOf(s, p, step) : [];
+  const empties = warned === step ? pageEmpty() : [];
   useEffect(() => {
     if (!push || step === 'check') return;
-    const bad = !!root.current?.querySelector(`[data-step="${step}"] [aria-invalid="true"]`);
-    if ((emptyOf(s, p, step).length || bad) && warned !== step) { setWarned(step); return; }
+    const bad = walk.page(step).some((id) => !!root.current?.querySelector(`[data-step="${id}"] [aria-invalid="true"]`));
+    if ((pageEmpty().length || bad) && warned !== step) { setWarned(step); return; }
     setWarned(undefined);
     if (next) go(next.id);
   }, [push]);

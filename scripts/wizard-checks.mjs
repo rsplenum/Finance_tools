@@ -162,7 +162,7 @@ export const ASKING = {
     return { typed: '10 L', box: `#${await page.locator('field=Building and civil works').first().getAttribute('id')}` };
   } },
   '/estimate/': { name: 'case-estimate', answer: async (page) => {
-    await page.check('#fld-work-renovate'); await page.check('#fld-city-pune'); await page.getByTestId('est-next').click(); await page.check('#fld-home-flat');
+    await page.check('#fld-work-renovate'); await page.check('#fld-city-pune'); if (!(await page.locator('#fld-home-flat').isVisible())) await page.getByTestId('est-next').click(); await page.check('#fld-home-flat');
     await leave(page, '#fld-carpet', '1,000'); return { typed: '1,000', box: '#fld-carpet' };
   } },
   '/cma/': { name: 'case-cma', answer: async (page) => {

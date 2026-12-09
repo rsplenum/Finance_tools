@@ -1119,7 +1119,8 @@
       "raised": [
         "D-3 12",
         "D-9 7",
-        "PR-5 11"
+        "PR-5 11",
+        "UX-38 1"
       ],
       "merge": "One switch (`worked/ModeSwitch.tsx`) in all four tools, on every screen past the first, both ways, since FLOW2: each tool's form draws it, and where it shows is the flow's rule (the row below), never a page's own choice.",
       "signatures": [
@@ -1132,13 +1133,20 @@
         "\\bProSlot\\b",
         "\\buseProWay\\b",
         "\\bextrasOf\\b",
-        "\\bPRO_TAG\\b"
+        "\\bPRO_TAG\\b",
+        "\\bpagesOf\\b",
+        "\\bPRO_PAGES\\b"
       ],
       "places": [
         {
           "file": "site/src/worked/ModeSwitch.tsx",
           "kind": "part",
           "where": "the switch between Simple and Professional, at the top past the first screen"
+        },
+        {
+          "file": "site/src/worked/pro-pages.ts",
+          "kind": "part",
+          "where": "Professional asks in fuller pages: the steps of one topic on one page, Continue and Back by the page, the empties named for the whole page (UX-38.1); the estimate and the project report use it, the DSCR and the CMA already ask Professional on their own pages"
         },
         {
           "file": "site/src/estimate/worked-words.ts",

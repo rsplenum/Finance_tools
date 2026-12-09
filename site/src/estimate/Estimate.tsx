@@ -5,7 +5,7 @@
  * three downloads. Figures: engine/estimate.ts only, via model.ts.
  */
 import { useMemo, useState } from 'preact/hooks';
-import { autofill, answerRule, BUTTON, Choice, docLink, FILLED, goTo, HINT, Section, SelectField, STATE, TextField, Tick, InAppNote, useKept } from '../fields';
+import { autofill, answerRule, BUTTON, LINK_BUTTON, Choice, docLink, FILLED, goTo, HINT, Section, SelectField, STATE, TextField, Tick, InAppNote, useKept } from '../fields';
 import { boxSaid } from '../ids';
 import { Downloads } from '../Downloads';
 import { docNeeds, docStatus, estimateDoc, fileName } from './document';
@@ -25,6 +25,8 @@ export function EstimateCalculator() {
   const update: Update = (f) => setS(f);
   const p = useMemo(() => preview(s), [s]);
   const q = useMemo(() => quoteView(s), [s]);
+  // An item with its quantity and rate: the rates, GST and contingency, and the estimate, follow it (UX-38.2).
+  const priced = s.items.some((it) => plainOf(it.quantity) !== undefined && rateOf(it.rate) !== undefined);
   return <div>
     <FromBill s={s} update={update} />
     <Choice name="fld-kind" legend="What is the estimate for?" options={KIND_CHOICES} columns value={s.kind}
@@ -37,7 +39,9 @@ export function EstimateCalculator() {
       </Section>
       <Items s={s} update={update} p={p} q={q} />
       {q && <Against q={q} />}
-      <Section id="rates" title="Rates, GST and contingency">
+      {/* A walk, not a wall (UX-38.2; smooth-flow 2): the rates, GST and contingency, and the estimate, once an item has an
+          amount; the download once the estimate shows figures. Nothing shows before it is true. */}
+      {priced && <><Section id="rates" title="Rates, GST and contingency">
         <TextField id="fld-basis" class="mt-4" label="Where the rates come from" hint="Lenders ask for it. Like “Contractor’s quotation of 25-09-2026” or “PWD schedule of rates 2025-26”."
           value={s.basis} onCommit={(basis) => update((x) => ({ ...x, basis }))} />
         <Choice name="fld-gst" legend="GST" columns value={s.gst} onChange={(gst) => update((x) => ({ ...x, gst }))}
@@ -50,7 +54,8 @@ export function EstimateCalculator() {
           placeholder="like 3" invalid={bad(s.contingencyPct, plainOf)} onCommit={(contingencyPct) => update((x) => ({ ...x, contingencyPct }))} />}
       </Section>
       <Result p={p} />
-      <Download s={s} p={p} update={update} />
+      </>}
+      {p.view && !p.blocked && <Download s={s} p={p} update={update} />}
     </>}
   </div>;
 }
@@ -113,7 +118,7 @@ function FromBill({ s, update }: { s: EstimateState; update: Update }) {
       ? <><p class={HINT}>Asked contractors to quote on the bill of quantities above? Start from it: its lines filled in, for you to type one contractor’s rates and see each against the library.</p>
         <button type="button" data-testid="from-bill" class={`mt-2 ${BUTTON}`} onClick={go}>Start from the bill</button></>
       : <p data-testid="from-bill-first" class="mt-2 text-sm text-ink">The bill is made from the planning estimate’s answers: {left || 'six'} still to answer.{' '}
-        {first && <a href={`#${first}`} onClick={goTo(first)} class="inline-flex min-h-6 items-center text-link underline underline-offset-4">To the first</a>}</p>}
+        {first && <button type="button" data-testid="from-bill-to-first" onClick={goTo(first)} class={LINK_BUTTON}>To the first</button>}</p>}
     {said && <p data-testid="from-bill-said" class="mt-2 text-sm text-warn">{said}</p>}
   </div>;
 }
@@ -175,7 +180,8 @@ const DOC_LINK = docLink([['The borrower', 'fld-est-borrower'], ['The property',
   ['Prepared by', 'fld-est-preparedBy']]);
 function Download({ s, p, update }: { s: EstimateState; p: EstimatePreview; update: Update }) {
   const f = s.doc, set = (patch: Partial<EstimateFacts>) => update((x) => ({ ...x, doc: { ...x.doc, ...patch } }));
-  const own = docNeeds(f), ready = !!p.view && !p.blocked;
+  // Drawn only once the estimate shows figures (UX-38.2), so it never waits on the page.
+  const own = docNeeds(f);
   const field = (id: keyof EstimateFacts, label: string, hint?: string) =>
     <TextField id={`fld-est-${id}`} autoComplete={autofill(id)} label={label} hint={hint} value={f[id]} said={boxSaid(f[id])} invalid={!!boxSaid(f[id])} onCommit={(t) => set({ [id]: t })} />;
   return <Section id="download" title="Download the estimate">
@@ -186,13 +192,11 @@ function Download({ s, p, update }: { s: EstimateState; p: EstimatePreview; upda
       {field('lender', 'Lender', 'The bank or finance company, and the branch, if known.')}
       {field('preparedBy', 'Prepared by', 'The engineer or architect, with registration number, if any.')}
     </div>
-    {ready
-      ? <div class="mt-6">
-        <p data-testid="est-doc-status" class={`${STATE} ${own.length ? 'text-warn' : 'text-ink'}`}>{!own.length && <Tick />}{docStatus(s, p)}</p>
-        {own.length > 0 && <ul data-testid="est-doc-needs" class="mt-1 list-disc space-y-0.5 pl-5 text-sm text-ink">{own.map(DOC_LINK)}</ul>}
-        <Downloads pre="est" doc={(today) => estimateDoc(s, p, today)} name={(kind) => fileName(s, p, kind)} />
-        <InAppNote id="est-in-app" />
-      </div>
-      : <p data-testid="est-doc-wait" class={`mt-4 ${HINT}`}>{p.blocked ? 'No document while the two computations disagree.' : 'The document can be made once the estimate shows figures.'}</p>}
+    <div class="mt-6">
+      <p data-testid="est-doc-status" class={`${STATE} ${own.length ? 'text-warn' : 'text-ink'}`}>{!own.length && <Tick />}{docStatus(s, p)}</p>
+      {own.length > 0 && <ul data-testid="est-doc-needs" class="mt-1 list-disc space-y-0.5 pl-5 text-sm text-ink">{own.map(DOC_LINK)}</ul>}
+      <Downloads pre="est" doc={(today) => estimateDoc(s, p, today)} name={(kind) => fileName(s, p, kind)} />
+      <InAppNote id="est-in-app" />
+    </div>
   </Section>;
 }
