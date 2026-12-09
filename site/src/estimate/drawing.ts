@@ -30,18 +30,8 @@ export interface Drawing { w: number; h: number; px: number; marks: Mark[]; labe
  * the counts the estimate prices, which no move changes.
  */
 export interface RoomsPlan { home: Home; on: string[]; ft: boolean; rooms: number; doors: number; windows: number; points: number; finish: Record<string, Finish> }
-/**
- * How a room's floor is drawn in colour, from the finish the estimate prices for it: its tiles or slabs to scale (the size
- * in the item's name), a wooden or vinyl floor's boards, a stone's veins, or plain where the name gives no size.
- */
-export type Finish = { t: 'tile'; a: number; b: number } | { t: 'board' } | { t: 'stone' } | { t: 'plain' };
-export function finishOf(name: string): Finish {
-  const m = /(\d{3,4})\s*[×x]\s*(\d{3,4})\s*mm/.exec(name);
-  if (m) return { t: 'tile', a: +m[1] / 1000, b: +m[2] / 1000 };
-  if (/wood|laminate|\bSPC\b|\bLVT\b|\bWPC\b|vinyl plank/i.test(name)) return { t: 'board' };
-  if (/marble|granite|kota|stone|terrazzo/i.test(name)) return { t: 'stone' };
-  return { t: 'plain' };
-}
+import { finishOf, type Finish } from './finish';
+export { finishOf, type Finish };
 export interface DrawnView {
   plan: RoomsPlan;
   section: Drawing;
@@ -314,10 +304,10 @@ function dim(x: number, y1: number, y2: number, words: string[], side: 1 | -1, p
  * A cut through a flat's room (its longest), to scale: the floor and the ceiling, the door and the window in the far wall,
  * a person for scale, the ceiling's height and the Code's least beside it.
  */
-function flatSection(e: ArchitectEstimate, room: Room, ft: boolean): Drawing {
+function flatSection(e: ArchitectEstimate, room: Room, ft: boolean, at?: number): Drawing {
   const H = e.heightM, min = R.height.min, wall = mm(R.openings.walls.external), slab = R.house.slab.m, W = room.l;
   const door = R.openings.bedroom, win = R.openings.window, top = Math.max(H, min) + slab;
-  const px = Math.min((NARROW - 150) / (W + 2 * wall), (230) / (top + slab), 70), L = 58 / px + wall, Rt = 92 / px;
+  const px = at ?? Math.min((NARROW - 150) / (W + 2 * wall), (230) / (top + slab), 70), L = 58 / px + wall, Rt = 92 / px;
   const ox = L, oy = top + 14 / px, Y = (v: number) => oy - v, f = 10 / px;
   const dw = mm(door.w), dh = mm(door.h), ww = mm(win.w), ws = mm(win.sill ?? 0), wh = mm(win.h), dx = ox + Math.min(0.5, W * 0.1), wx = ox + W - Math.min(0.6, W * 0.12) - ww;
   const marks: Mark[] = [
@@ -343,11 +333,11 @@ const FLOOR_NAME = ['Ground floor', 'First floor', 'Second floor', 'Third floor'
  * on the terrace with the overhead tank; a house counted with a lift, the lift's well from its pit to its overhead; for a new house, the ground, the sump and the septic tank (or the city's sewer) as
  * symbols with their litres; for an extension, the house under the new floors, its floors unknown.
  */
-function houseSection(e: ArchitectEstimate, ft: boolean, sewer: boolean): Drawing {
+function houseSection(e: ArchitectEstimate, ft: boolean, sewer: boolean, o: { at?: number; tall?: boolean } = {}): Drawing {
   const h = e.house as NonNullable<ArchitectEstimate['house']>, hs = R.house, H = e.heightM, F = h.floorToFloor, slab = hs.slab.m, wall = mm(R.openings.walls.external);
   const W = h.l, n = h.floors, T = (h.added ? 1 : 0) * F + n * F, top = T + hs.cabin.h + slab + 0.9, cabinW = Math.min(Math.max(hs.stair.l, hs.stair.w), W * 0.5);
   const under = h.added ? F * 0.6 : 1.5, aside = h.added ? 0 : 1.6;
-  const px = Math.min((NARROW - 150) / (W + 2 * wall), 330 / (top + under), 40), L = 58 / px, Rt = 92 / px;
+  const px = o.at ?? Math.min((NARROW - 150) / (W + 2 * wall), 330 / (top + under), 40), L = 58 / px, Rt = 92 / px;
   const ox = L, oy = top + 16 / px, Y = (v: number) => oy - v, f = 10 / px, w = water(e.bhk);
   const marks: Mark[] = [];
   const base = h.added ? F : 0;
@@ -387,8 +377,16 @@ function houseSection(e: ArchitectEstimate, ft: boolean, sewer: boolean): Drawin
   marks.push(...dim(R0, Y(base), Y(base + F), [len(F, ft), 'floor to floor'], 1, px, true),
     ...dim(R0, Y(T), Y(T + hs.cabin.h), [len(hs.cabin.h, ft), h.lift > 0 ? 'cabin' : 'stair cabin'], 1, px),
     ...dim(L0, Y(T), Y(T + p), [len(p, ft), 'parapet'], -1, px));
+  if (o.tall) {
+    // The house's whole height from the ground to its terrace, and the bye-laws' height from which a lift is asked for.
+    const at = R.house.lift.atM;
+    marks.push(...dim(L0, Y(0), Y(T), [len(T, ft), 'tall'], -1, px, true),
+      { t: 'path', d: `M${n3(ox - wall - 4 / px)} ${n3(Y(at))}L${n3(R0 - 3 / px)} ${n3(Y(at))}`, c: 'dash' },
+      { t: 'text', x: R0, y: Y(at) - 0.3 * f, s: f, text: `${ft ? len(at, ft) : `${+at.toFixed(2)} m`}: a lift`, c: 'warn', a: 'start', b: true },
+      { t: 'text', x: R0, y: Y(at) + 1.1 * f, s: f, text: 'by the bye-laws', c: 'muted', a: 'start' });
+  }
   if (!h.added) {
-    marks.push(...dim(L0, Y(0), Y(H), [len(H, ft), 'ceiling'], -1, px));
+    if (!o.tall) marks.push(...dim(L0, Y(0), Y(H), [len(H, ft), 'ceiling'], -1, px));
     // Below the ground: the sump on one side and the septic tank (or the sewer) on the other, as symbols.
     const sy = Y(-0.35), bw = 1.3, bh = 0.8;
     marks.push({ t: 'rect', x: ox - aside - 0.1, y: sy, w: bw, h: bh, c: 'water' },
@@ -411,9 +409,9 @@ const water = (bhk: ArchitectEstimate['bhk']) => waterOf(bhk);
  * plot is planned), the compound wall round it with the gate, the open ground paved. A plot smaller than the house shows
  * the house's outline running over it.
  */
-function plotDrawing(e: ArchitectEstimate, ft: boolean): Drawing {
+function plotDrawing(e: ArchitectEstimate, ft: boolean, at?: number): Drawing {
   const h = e.house as NonNullable<ArchitectEstimate['house']>, m = R.house.plot, o = R.house.outside, PW = h.plot.b, PL = h.plot.l;
-  const EW = Math.max(PW, h.b), EL = Math.max(PL, h.l), px = Math.min((NARROW - 110) / EW, 300 / EL, 40), pad = 16 / px, Rt = 70 / px, foot = 40 / px, f = 10 / px;
+  const EW = Math.max(PW, h.b), EL = Math.max(PL, h.l), px = at ?? Math.min((NARROW - 110) / EW, 300 / EL, 40), pad = 16 / px, Rt = 70 / px, foot = 40 / px, f = 10 / px;
   const ox = pad + (EW - PW) / 2, oy = pad + 14 / px + (EL - PL) / 2, fits = h.plot.fits;
   const hx = ox + (PW - h.b) / 2, hy = fits ? oy + PL - Math.min(m.front, PL - h.l) - h.l : oy + (PL - h.l) / 2, right = pad + EW, low = pad + 14 / px + EL;
   const gate = Math.min(o.gate.w, PW), gx = ox + PW / 2 - gate / 2, wall = `M${n3(gx)} ${n3(oy + PL)}L${n3(ox)} ${n3(oy + PL)}L${n3(ox)} ${n3(oy)}L${n3(ox + PW)} ${n3(oy)}L${n3(ox + PW)} ${n3(oy + PL)}L${n3(gx + gate)} ${n3(oy + PL)}`;
@@ -443,6 +441,94 @@ function dimAcross(x1: number, x2: number, y: number, words: string, px: number)
   const t = 4 / px, f = 11 / px;
   return [{ t: 'path', d: `M${n3(x1)} ${n3(y)}L${n3(x2)} ${n3(y)}M${n3(x1 - t)} ${n3(y + t)}L${n3(x1 + t)} ${n3(y - t)}M${n3(x2 - t)} ${n3(y + t)}L${n3(x2 + t)} ${n3(y - t)}`, c: 'line' },
     { t: 'text', x: (x1 + x2) / 2, y: y + 1.25 * f, s: f, text: words, c: 'text', a: 'middle', b: true }];
+}
+
+// ---- A figure outside the usual rules, drawn (MODE1c, ledger UX-39.7) ----
+
+/**
+ * One flight of the stair, to scale, from the side: its risers at this floor to floor (half a floor a flight, 9 risers of
+ * the rule's 8 treads), the Code's steepest (190 mm risers) dashed over it, a person at its foot. Lines and a light wash.
+ */
+function stairFlight(F: number, ft: boolean, at?: number): Drawing {
+  const st = R.house.stair, k = st.treads + 1, t = st.going / st.treads, r = F / (2 * k), rMax = st.riserMax, rise = F / 2;
+  const top = Math.max(rise, k * rMax, 1.7) + 0.1, W = 0.7 + st.going + st.landing;
+  const px = at ?? Math.min((NARROW - 8 - 76) / W, 200 / top, 80), L = 8 / px, Rt = 76 / px, f = 10 / px;
+  const oy = top + 30 / px, Y = (v: number) => oy - v, x0 = L + 0.7, end = x0 + st.going + st.landing;
+  const steps = (h: number, n: number, last: number) => {
+    let d = `M${n3(x0)} ${n3(Y(0))}`;
+    for (let i = 0; i < n; i++) d += `V${n3(Y((i + 1) * h))}H${n3(i < n - 1 ? x0 + (i + 1) * t : last)}`;
+    return d;
+  };
+  const riser = Math.round(r * 1000), over = r > rMax + 1e-9, max = Math.round(rMax * 1000);
+  const marks: Mark[] = [
+    { t: 'path', d: `${steps(r, k, end)}V${n3(Y(0))}Z`, c: 'old' },
+    { t: 'path', d: `M${n3(L)} ${n3(Y(0))}L${n3(end + 4 / px)} ${n3(Y(0))}`, c: 'line' },
+    { t: 'path', d: steps(r, k, end), c: 'wall' },
+    { t: 'path', d: steps(rMax, k, x0 + st.going), c: 'dash' },
+    person(L + 0.3, Y(0), 1.7),
+    { t: 'text', x: x0 + st.going + 4 / px, y: Y(k * rMax) - 0.5 * f, s: f, text: `${max} mm at most`, c: 'muted', a: over ? 'end' : 'start' },
+    { t: 'text', x: L, y: Y(top) - 0.2 * f, s: 1.2 * f, text: `${riser} mm a step`, c: over ? 'warn' : 'text', a: 'start', b: true },
+    ...dim(end + 10 / px, Y(0), Y(rise), [len(rise, ft), 'a flight'], 1, px),
+  ];
+  return { w: end + Rt, h: oy + 6 / px, px, marks,
+    label: `One flight of the stair: ${k} steps of ${riser} mm rise half a floor, ${len(rise, ft)}, over ${st.treads} treads of ${Math.round(t * 1000)} mm; the Code's steepest for a house, ${max} mm a step, dashed over it${over ? '; the steps stand above it' : ''}.` };
+}
+
+/** The steel a sq ft as typed and as usual, against the bands that fit a house of so many floors; this house's band stronger. */
+function steelDrawing(typed: number, usual: number, floors: number): Drawing {
+  const bands = R.house.tall.bands, maxK = Math.ceil(Math.max(typed, usual, ...bands.map((b) => b.high)) + 0.5);
+  const pad = 20, px = (NARROW - 2 * pad) / maxK, f = 10 / px, row = 18 / px, gap = 30 / px, L = pad / px;
+  const X = (k: number) => L + k, top = 52 / px;
+  const mine = bands.findIndex((b) => b.upTo === undefined || floors <= b.upTo);
+  const marks: Mark[] = [];
+  bands.forEach((b, i) => {
+    const y = top + i * (row + gap), from = i === 0 ? 1 : (bands[i - 1].upTo ?? 0) + 1;
+    marks.push({ t: 'rect', x: X(b.low), y, w: b.high - b.low, h: row, c: i === mine ? 'room-living' : 'old' },
+      { t: 'path', d: `M${n3(X(b.low))} ${n3(y)}h${n3(b.high - b.low)}v${n3(row)}h${n3(b.low - b.high)}Z`, c: i === mine ? 'line' : 'faint' },
+      { t: 'text', x: X(0), y: y - 6 / px, s: f, text: `${b.upTo !== undefined ? `Up to ${b.upTo} floors` : `${from} floors and up`}: ${b.low}–${b.high} kg${i === mine ? ', this house' : ''}`, c: i === mine ? 'text' : 'muted', a: 'start', b: i === mine });
+  });
+  const bottom = top + bands.length * (row + gap) - gap, axis = bottom + 8 / px;
+  marks.push({ t: 'path', d: `M${n3(X(0))} ${n3(axis)}H${n3(X(maxK))}` + Array.from({ length: maxK + 1 }, (_, k) => `M${n3(X(k))} ${n3(axis)}v${n3(4 / px)}`).join(''), c: 'line' });
+  for (let k = 0; k <= maxK; k++) marks.push({ t: 'text', x: X(k), y: axis + 4 / px + 1.1 * f, s: f, text: String(k), c: 'muted', a: 'middle' });
+  marks.push({ t: 'text', x: X(maxK), y: axis + 4 / px + 2.4 * f, s: f, text: 'kg a sq ft', c: 'muted', a: 'end' });
+  marks.push({ t: 'path', d: `M${n3(X(typed))} ${n3(top - 24 / px)}V${n3(axis)}`, c: 'bad' },
+    { t: 'text', x: X(typed), y: top - 28 / px, s: 1.1 * f, text: `${typed} kg typed`, c: 'warn', a: typed > maxK * 0.7 ? 'end' : typed < maxK * 0.3 ? 'start' : 'middle', b: true },
+    { t: 'path', d: `M${n3(X(usual))} ${n3(top)}V${n3(bottom)}`, c: 'wall' });
+  const h = axis + 4 / px + 3.8 * f + 6 / px;
+  marks.push({ t: 'text', x: X(usual), y: h - 4 / px, s: f, text: `${usual} kg, the usual`, c: 'text', a: usual > maxK * 0.7 ? 'end' : 'middle', b: true });
+  return { w: maxK + 2 * L, h, px, marks,
+    label: `Steel a sq ft: ${typed} kg typed, ${usual} kg the usual; ${bands.map((b) => `${b.low}–${b.high} kg ${b.upTo !== undefined ? `up to ${b.upTo} floors` : 'from more floors'}`).join(', ')}; this house has ${floors}.` };
+}
+
+/** A note's drawing: as typed and, beside it at the same scale, with the usual figure; the steel is one chart. */
+export interface MisfitDrawn { typed: Drawing; usual?: Drawing; words: { typed: string; usual?: string } }
+/**
+ * The drawing for a figure outside the usual rules (Rahul, 09-12-2026, ledger UX-39.7: "draw the structure as per their
+ * dimensions so that they can see how it looks if it looks absurd"), from two estimates: `e` as typed and `u` with the
+ * note's usual figure taken. Every figure is the engine's.
+ */
+export function misfitDrawn(field: 'height' | 'lift' | 'steel' | 'plot', e: ArchitectEstimate, u: ArchitectEstimate, ft: boolean, typedSteel?: number): MisfitDrawn | undefined {
+  const h = e.house, hu = u.house;
+  if (!h || !hu) return undefined;
+  if (field === 'plot') {
+    const at = Math.min(plotDrawing(e, ft).px, plotDrawing(u, ft).px);
+    return { typed: plotDrawing(e, ft, at), usual: plotDrawing(u, ft, at), words: { typed: 'As typed', usual: hu.floors !== h.floors ? `On ${hu.floors} floors` : 'The usual plot' } };
+  }
+  if (field === 'lift' || field === 'height') ft = false;
+  if (field === 'lift') {
+    const at = Math.min(houseSection(e, ft, false, { tall: true }).px, houseSection(u, ft, false, { tall: true }).px);
+    return { typed: houseSection(e, ft, false, { at, tall: true }), usual: houseSection(u, ft, false, { at, tall: true }), words: { typed: 'No lift, as typed', usual: 'With the lift' } };
+  }
+  if (field === 'height') {
+    if (e.heightM >= R.height.min) {
+      const at = Math.min(stairFlight(h.floorToFloor, ft).px, stairFlight(hu.floorToFloor, ft).px);
+      return { typed: stairFlight(h.floorToFloor, ft, at), usual: stairFlight(hu.floorToFloor, ft, at), words: { typed: `At ${len(e.heightM, ft)}, as typed`, usual: `At ${len(u.heightM, ft)}` } };
+    }
+    const room = (x: ArchitectEstimate) => x.rooms.filter((r) => r.kind === 'living' || r.kind === 'bedroom').sort((a, b) => b.l - a.l)[0] ?? x.rooms[0];
+    const at = Math.min(flatSection(e, room(e), ft).px, flatSection(u, room(u), ft).px);
+    return { typed: flatSection(e, room(e), ft, at), usual: flatSection(u, room(u), ft, at), words: { typed: `At ${len(e.heightM, ft)}, as typed`, usual: `At ${len(u.heightM, ft)}` } };
+  }
+  return { typed: steelDrawing(typedSteel ?? h.steel, hu.steel, h.floors), words: { typed: 'Steel a sq ft' } };
 }
 
 // ---- The whole ----
