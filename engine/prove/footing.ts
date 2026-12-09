@@ -12,7 +12,9 @@ interface Table { title: string; cols: string[]; rows: Row[] }
 
 const NUM = /^-?\d{1,3}(,\d{2})*(,\d{3})?$|^-?\d+$/;
 const num = (t: string) => (NUM.test(t.trim()) ? +t.trim().replace(/,/g, '') : undefined);
-const SECTION = /^\d+(\.\d+)*\.? \S/;
+const SECTION = /^\d+(\.\d+)*\.? \S|^Form [IVX]+\. \S/;
+/** A table's Total column, "Total" or "Total (years counted)"; a year column "2026-27 (not counted)" stays out of it. */
+const TOTAL = /^Total\b/, LEFT_OUT = /\(not counted\b/;
 
 /** The tables of a paper's text, each under the last numbered heading above it. */
 export function tablesOf(text: string): Table[] {
@@ -20,7 +22,8 @@ export function tablesOf(text: string): Table[] {
   let title = '', t: Table | undefined;
   for (const raw of text.split('\n')) {
     const line = raw.trim();
-    const cells = line.split(' | ');
+    // A blank last cell ("Profit after tax | 15,14,800 | ") keeps its place, never runs into the figure before it.
+    const cells = (line.endsWith(' |') ? `${line} ` : line).split(' | ');
     if (cells.length > 1 && /^(Particulars|Year|Item|Source|Rupees)$/.test(cells[0])) {
       t = { title, cols: cells.slice(1), rows: [] };
       out.push(t);
@@ -54,7 +57,7 @@ export function footings(text: string): Miss[] {
   const runTo = (t: Table, from: number, to: number, start: (k: number) => number, skip: (r: Row) => boolean = () => false) => {
     if (from < -1 || to < 0 || to <= from) return;
     t.cols.forEach((c, k) => {
-      if (c === 'Total') return;
+      if (TOTAL.test(c)) return;
       const rows = t.rows.slice(from + 1, to).filter((r) => r.v.length && !skip(r));
       miss(t, t.rows[to].label, c, t.rows[to].v[k], start(k) + sumOf(rows, k, (r) => (/^Less:/.test(r.label) ? -1 : 1)));
     });
@@ -66,11 +69,13 @@ export function footings(text: string): Miss[] {
     return m;
   };
 
-  const pl = ts.find((t) => /profit and loss/i.test(t.title)), bs = ts.find((t) => /balance sheet/i.test(t.title));
-  const cf = ts.find((t) => /cash flow/i.test(t.title)), dscr = ts.find((t) => /\(DSCR\)|repay the loan\?$/.test(t.title));
-  const cost = ts.find((t) => /Cost of the project/i.test(t.title)), means = ts.find((t) => /Means of finance/i.test(t.title));
-  const sched = ts.find((t) => t.cols[0] === 'Interest' && t.cols[1] === 'Principal'), wc = ts.find((t) => /Working capital$/i.test(t.title));
-  const sales = ts.find((t) => /Sales by product/i.test(t.title));
+  // The CMA's forms have ties of their own (cmaForms); a "balance sheet" in a form's title is not the report's.
+  const own = ts.filter((t) => !/^Form [IVX]+\. /.test(t.title));
+  const pl = own.find((t) => /profit and loss/i.test(t.title)), bs = own.find((t) => /balance sheet/i.test(t.title));
+  const cf = own.find((t) => /cash flow/i.test(t.title)), dscrs = own.filter((t) => /\(DSCR\)|repay the loan\?$/.test(t.title)), dscr = dscrs[0];
+  const cost = own.find((t) => /Cost of the project/i.test(t.title)), means = own.find((t) => /Means of finance/i.test(t.title));
+  const sched = own.find((t) => t.cols[0] === 'Interest' && t.cols[1] === 'Principal'), added = own.find((t) => /^Added to the loan/.test(t.cols[0] ?? '')), wc = own.find((t) => /Working capital$/i.test(t.title));
+  const sales = own.find((t) => /Sales by product/i.test(t.title));
 
   if (pl) {
     const sal = find(pl, /^Sales$/), pbdit = find(pl, /^Profit before interest/), pbt = find(pl, /^Profit before tax$/);
@@ -115,13 +120,22 @@ export function footings(text: string): Miss[] {
       if (k > 0) miss(cf, 'Cash at the start of the year', c, cf.rows[op]?.v[k], cf.rows[cl]?.v[k - 1] ?? 0);
     });
   }
-  if (dscr) {
-    const a = find(dscr, /^Cash available \(A\)/), b = find(dscr, /^Debt service \(B\)/);
-    runTo(dscr, find(dscr, /^Cash available for debt service$/), a, () => 0);
+  // The DSCR paper has a table for the past years from the books and one for the years ahead: each foots on its own.
+  for (const dscr of dscrs) {
+    const a = find(dscr, /^Cash available \(A\)/), b = find(dscr, /^Debt service \(B\)/), head = find(dscr, /^Cash available for debt service$/);
+    // With the profit worked above it, the cash available starts from the profit after tax just over its head.
+    const pat = head > 0 && /^Profit after tax$/.test(dscr.rows[head - 1].label) && dscr.rows[head - 1].v.length ? head - 1 : -1;
+    runTo(dscr, head, a, (k) => (pat >= 0 ? dscr.rows[pat].v[k] ?? 0 : 0));
     runTo(dscr, find(dscr, /^Debt service$/), b, () => 0);
-    const t = dscr.cols.indexOf('Total');
+    // The profit, as in a profit and loss: profit before tax from its head, the profit for tax from it, after tax less the tax.
+    const pbt = find(dscr, /^Profit before tax$/), pft = find(dscr, /^Profit for tax$/), tax = find(dscr, /^Less: tax$/);
+    if (pbt > 0) runTo(dscr, find(dscr, /^Profit$/), pbt, () => 0);
+    if (pft > pbt && pbt > 0) runTo(dscr, pbt, pft, (k) => dscr.rows[pbt].v[k] ?? 0);
+    if (pat >= 0 && pbt > 0 && tax > 0) dscr.cols.forEach((c, k) => { if (!TOTAL.test(c)) miss(dscr, 'Profit after tax', c, dscr.rows[pat].v[k], (dscr.rows[pbt].v[k] ?? 0) - (dscr.rows[tax].v[k] ?? 0)); });
+    // The Total column adds the years counted only.
+    const t = dscr.cols.findIndex((c) => TOTAL.test(c)), counted = dscr.cols.map((c, k) => k !== t && !LEFT_OUT.test(c));
     if (t >= 0) for (const r of dscr.rows) if (r.v.length && r.v[t] !== undefined && !/^DSCR|^Average/.test(r.label))
-      miss(dscr, r.label, 'Total', r.v[t], r.v.slice(0, t).reduce((s: number, x) => s + (x ?? 0), 0));
+      miss(dscr, r.label, dscr.cols[t], r.v[t], r.v.reduce((s: number, x, k) => s + (counted[k] ? x ?? 0 : 0), 0));
   }
   if (cost) runTo(cost, -1, find(cost, /^Total cost/), () => 0);
   if (means) {
@@ -129,12 +143,14 @@ export function footings(text: string): Miss[] {
     runTo(means, -1, tot, () => 0);
     if (cost && tot >= 0) miss(means, 'Total means of finance against the cost', undefined, means.rows[tot].v[0], rowOf(cost, /^Total cost/)?.v[0] ?? 0);
   }
+  const addedIn = (fy: string) => added?.rows.find((x) => x.label === fy)?.v[0] ?? 0;
   if (sched) {
     let bal: number | undefined, before = 0;
     for (let i = 0; i < sched.rows.length; i++) {
       const r = sched.rows[i];
       if (/^\d{4}-\d{2}$/.test(r.label)) {
-        if (bal !== undefined) miss(sched, `Balance at the end of ${r.label}`, undefined, r.v[2], bal - (r.v[1] ?? 0));
+        // A holiday's interest added to the loan raises the balance by what its own table says was added that year.
+        if (bal !== undefined) miss(sched, `Balance at the end of ${r.label}`, undefined, r.v[2], bal - (r.v[1] ?? 0) + addedIn(r.label));
         bal = r.v[2];
         const of = [];
         for (let j = i + 1; j < sched.rows.length && !/^\d{4}-\d{2}$/.test(sched.rows[j].label); j++) of.push(sched.rows[j]);
@@ -145,11 +161,20 @@ export function footings(text: string): Miss[] {
     const idc = rowOf(cost, /^Interest on the term loan before/);
     if (idc && before) miss(sched, 'Interest before sales, against the cost of the project', undefined, idc.v[0], before);
   }
+  if (added) {
+    let owed: number | undefined;
+    for (const r of added.rows) if (/^\d{4}-\d{2}$/.test(r.label)) {
+      if (owed !== undefined) miss(added, `Still owed at the end of ${r.label}`, undefined, r.v[2], owed + (r.v[0] ?? 0) - (r.v[1] ?? 0));
+      else miss(added, `Still owed at the end of ${r.label}`, undefined, r.v[2], (r.v[0] ?? 0) - (r.v[1] ?? 0));
+      owed = r.v[2];
+    }
+  }
   if (wc) {
     const ca = find(wc, /^Current assets$/), gap = find(wc, /^Working-capital gap$/);
     runTo(wc, -1, ca, () => 0);
     if (gap > ca && ca >= 0) runTo(wc, ca, gap, (k) => wc.rows[ca].v[k] ?? 0);
   }
+  cmaForms(ts, miss);
   // The same figure in two tables.
   const same = (a: Map<string, number>, b: Map<string, number>, what: string, t: Table) =>
     a.forEach((v, fy) => { if (b.has(fy)) miss(t, what, fy, b.get(fy), v); });
@@ -170,4 +195,109 @@ export function footings(text: string): Miss[] {
     for (const r of sched.rows) if (tl.has(r.label)) miss(bs, 'Term loan, against the schedule’s balance', r.label, tl.get(r.label), r.v[2] ?? 0);
   }
   return misses;
+}
+
+/**
+ * The CMA's forms (CAST2), each tie a lender's pencil makes on Forms II to VI: a total against its lines, a step of the
+ * operating statement from the one above it, the balance sheet's two sides, the gap and the turnover method's limit, the
+ * funds flow's surplus. Rows of ratios (growth, days, a %) are read past, never added in. The same figure in two forms is
+ * matched by its year (a column's first seven letters, "2026-27").
+ */
+function cmaForms(ts: Table[], miss: (t: Table, row: string, col: string | undefined, printed: number | undefined, parts: number) => void) {
+  const form = (n: string) => ts.find((t) => t.title.startsWith(`Form ${n}. `));
+  const RATIO = /^(Growth|Days)\b/;
+  /** A row with figures (a head of the same name, "Net worth", has none). */
+  const at = (t: Table, re: RegExp, from = 0) => t.rows.findIndex((r, i) => i >= from && r.v.length > 0 && re.test(r.label));
+  const head = (t: Table, re: RegExp) => t.rows.findIndex((r) => !r.v.length && re.test(r.label));
+  const v = (t: Table, i: number, k: number) => (i >= 0 ? t.rows[i].v[k] ?? 0 : 0);
+  const lines = (t: Table, from: number, to: number) => t.rows.slice(from + 1, to).filter((r) => r.v.length && !RATIO.test(r.label));
+  /** Row `to` as row `from` plus (or less) every line between them. */
+  const step = (t: Table, from: number, to: number, sign: 1 | -1, start = true) => {
+    if (from < -1 || to < 0 || to <= from) return;
+    const between = lines(t, from, to);
+    t.cols.forEach((c, k) => miss(t, t.rows[to].label, c, t.rows[to].v[k], (start && from >= 0 ? v(t, from, k) : 0) + sign * between.reduce((s, r) => s + (r.v[k] ?? 0), 0)));
+  };
+  const each = (t: Table, row: number, what: (k: number) => number) => { if (row >= 0) t.cols.forEach((c, k) => miss(t, t.rows[row].label, c, t.rows[row].v[k], what(k))); };
+  const yearOf = (c: string) => c.slice(0, 7);
+  /** The same row in two forms, year by year. */
+  const same = (a: Table | undefined, ra: RegExp, b: Table | undefined, rb: RegExp, what: string) => {
+    if (!a || !b) return;
+    const i = at(a, ra), j = at(b, rb);
+    if (i < 0 || j < 0) return;
+    b.cols.forEach((c, k) => {
+      const ka = a.cols.findIndex((x) => yearOf(x) === yearOf(c));
+      if (ka >= 0) miss(b, what, c, b.rows[j].v[k], a.rows[i].v[ka] ?? 0);
+    });
+  };
+
+  const f2 = form('II');
+  if (f2) {
+    const sal = at(f2, /^Net sales/), cos = at(f2, /^Cost of sales$/), gp = at(f2, /^Gross profit$/), opbi = at(f2, /^Operating profit before interest$/);
+    const opbt = at(f2, /^Operating profit before tax$/), pbt = at(f2, /^Profit before tax$/), np = at(f2, /^Net profit$/), kept = at(f2, /^Profit kept/);
+    step(f2, sal, cos, 1, false);
+    each(f2, gp, (k) => v(f2, sal, k) - v(f2, cos, k));
+    step(f2, gp, opbi, -1);
+    step(f2, opbi, opbt, -1);
+    step(f2, opbt, pbt, 1);
+    step(f2, pbt, np, -1);
+    step(f2, np, kept, -1);
+  }
+  const f3 = form('III');
+  if (f3) {
+    const cl = at(f3, /^Total current liabilities$/), tl = at(f3, /^Total term liabilities$/), tol = at(f3, /^Total outside liabilities$/);
+    const nw = at(f3, /^Net worth$/), tlia = at(f3, /^Total liabilities$/), ca = at(f3, /^Total current assets$/), ta = at(f3, /^Total assets$/);
+    step(f3, head(f3, /^Current liabilities$/), cl, 1, false);
+    step(f3, head(f3, /^Term liabilities$/), tl, 1, false);
+    each(f3, tol, (k) => v(f3, cl, k) + v(f3, tl, k));
+    step(f3, head(f3, /^Net worth$/), nw, 1, false);
+    each(f3, tlia, (k) => v(f3, tol, k) + v(f3, nw, k));
+    step(f3, head(f3, /^Assets$/), ca, 1, false);
+    step(f3, ca, ta, 1);
+    if (ta >= 0 && tlia >= 0) f3.cols.forEach((c, k) => miss(f3, 'Total assets against total liabilities', c, f3.rows[ta].v[k], v(f3, tlia, k)));
+  }
+  const f4 = form('IV');
+  if (f4) {
+    const ca = at(f4, /^Total current assets$/), cred = at(f4, /^Creditors/), other = at(f4, /^Current liabilities other than bank/);
+    const gap = at(f4, /^Working-capital gap$/), nwc = at(f4, /^Net working capital$/), bank = at(f4, /^Bank borrowing/);
+    step(f4, -1, ca, 1, false);
+    step(f4, cred - 1, other, 1, false);
+    each(f4, gap, (k) => v(f4, ca, k) - v(f4, other, k));
+    each(f4, bank, (k) => v(f4, gap, k) - v(f4, nwc, k));
+    same(f3, /^Total current assets$/, f4, /^Total current assets$/, 'Total current assets, against Form III');
+    same(f3, /^Bank borrowing/, f4, /^Bank borrowing/, 'Bank borrowing, against Form III');
+  }
+  const f5 = form('V');
+  if (f5) {
+    const tu = at(f5, /^Turnover/), need = at(f5, /^Working capital needed/), mg = at(f5, /^The borrower’s margin/), nwc = at(f5, /^Net working capital$/);
+    const onM = at(f5, /^The need less the \d/), onN = at(f5, /^The need less the net working capital$/), lim = at(f5, /^The limit/), short = at(f5, /^The margin is short/);
+    // A share of the turnover, printed to the rupee: within half a rupee of the share worked on the printed turnover.
+    const share = (row: number) => {
+      const pct = row >= 0 ? +(/(\d+(\.\d+)?)%/.exec(f5.rows[row].label)?.[1] ?? NaN) : NaN;
+      if (Number.isFinite(pct)) f5.cols.forEach((c, k) => {
+        const exact = (v(f5, tu, k) * pct) / 100, printed = f5.rows[row].v[k];
+        if (printed !== undefined && Math.abs(printed - exact) > 0.5 + 1e-9) miss(f5, f5.rows[row].label, c, printed, exact);
+      });
+    };
+    share(need); share(mg);
+    each(f5, onM, (k) => v(f5, need, k) - v(f5, mg, k));
+    each(f5, onN, (k) => v(f5, need, k) - v(f5, nwc, k));
+    each(f5, lim, (k) => Math.max(0, Math.min(v(f5, onM, k), v(f5, onN, k))));
+    each(f5, short, (k) => Math.max(0, v(f5, mg, k) - v(f5, nwc, k)));
+    same(f2, /^Net sales/, f5, /^Turnover/, 'Turnover, against Form II');
+    same(f4, /^Net working capital$/, f5, /^Net working capital$/, 'Net working capital, against Form IV');
+  }
+  const f6 = form('VI');
+  if (f6) {
+    const src = at(f6, /^Total long-term sources$/), use = at(f6, /^Total long-term uses$/), lt = at(f6, /^Long-term surplus/);
+    const caUp = at(f6, /^Increase in current assets$/), clUp = at(f6, /^Increase in current liabilities/), gapUp = at(f6, /^Increase in the working-capital gap$/);
+    const net = at(f6, /^Net surplus/), bankUp = at(f6, /^Increase in bank borrowing$/);
+    step(f6, head(f6, /^Long-term sources$/), src, 1, false);
+    step(f6, head(f6, /^Long-term uses$/), use, 1, false);
+    each(f6, lt, (k) => v(f6, src, k) - v(f6, use, k));
+    each(f6, gapUp, (k) => v(f6, caUp, k) - v(f6, clUp, k));
+    each(f6, net, (k) => v(f6, lt, k) - v(f6, gapUp, k));
+    // In a balance sheet that balances, the net deficit is what the bank's borrowing rose by.
+    each(f6, bankUp, (k) => -v(f6, net, k));
+    same(f2, /^Net profit$/, f6, /^Net profit$/, 'Net profit, against Form II');
+  }
 }

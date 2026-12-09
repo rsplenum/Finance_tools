@@ -38,7 +38,7 @@ describe('the specimens compose, the same every time', () => {
   it('is written by no AI: the compiler reads only the engine and its data files', () => {
     const src = readFileSync('engine/report-compose.ts', 'utf8');
     const from = [...src.matchAll(/^import .* from '([^']+)';$/gm)].map((m) => m[1]);
-    for (const f of from) expect(f).toMatch(/^\.\/(data\/|report$|report-trades$|report-month$|worth$|what-if$|loan$|ratios$|ratio-set$|util$|dscr$|words-check$)/);
+    for (const f of from) expect(f).toMatch(/^\.\/(data\/|report$|report-trades$|report-month$|worth$|what-if$|loan$|ratios$|ratio-set$|util$|dscr$|words-check$|cast$)/);
     expect(src).not.toMatch(/\bfetch\(|anthropic|openai|\bdraft\b/i);
   });
 

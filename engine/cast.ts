@@ -19,6 +19,7 @@
  * Pure — no DOM.
  */
 import type { Report, ReportYear, Flow } from './report';
+import type { SetOffYear } from './tax';
 
 /** The most a printed figure may stray from the engine's: each total adds up to about ten lines, each within a rupee. */
 export const within = 6;
@@ -151,18 +152,7 @@ function make(r: Report): Report | undefined {
   });
 
   // The losses (TAX1): the set-off as the engine set it, snapped to the figure it equals; the rest follows.
-  if (r.plan.losses && c.plan.losses) {
-    let carried = 0;
-    const lapsed = runCast(r.plan.losses.map((l) => l.lapsed));
-    c.plan.losses.forEach((l, i) => {
-      const x = r.plan.losses?.[i] as typeof l, y = cs.find((v) => v.fy === l.fy), p = y ? y.taxProfit : rupee(x.brought + x.loss - x.setOff - x.lapsed - x.carried);
-      const brought = i ? carried : rupee(x.brought), gain = Math.max(p, 0);
-      const setOff = Math.abs(x.setOff - Math.max(x.taxable + x.setOff, 0)) < 0.01 && Math.abs(x.setOff - (x.taxable + x.setOff)) < 0.01 && x.taxable < 0.01 ? Math.min(gain, brought)
-        : Math.abs(x.setOff - x.brought) < 0.01 ? brought : rupee(x.setOff);
-      l.brought = brought; l.setOff = setOff; l.lapsed = lapsed[i]; l.loss = Math.max(-p, 0);
-      l.taxable = gain - setOff; l.carried = brought + l.loss - setOff - l.lapsed; carried = l.carried;
-    });
-  }
+  if (r.plan.losses && c.plan.losses) c.plan.losses = castLosses(r.plan.losses, (fy) => cs.find((v) => v.fy === fy)?.taxProfit);
 
   // The cash flow.
   const f = (k: keyof Flow) => col(ys, (y) => y.flow[k]);
@@ -258,6 +248,23 @@ function make(r: Report): Report | undefined {
     c.cashShort = { ...c.cashShort, lowest: low.cash, need: -low.cash };
   }
   return c;
+}
+
+/** The losses as printed (TAX1, D-POL-28), on each year's printed profit for tax: the set-off as the engine set it, snapped
+ * to the figure it equals (all the profit, or all the loss brought); brought forward last year's printed carried, and
+ * carried what is left, so each year's line adds up as printed. A year with no printed profit takes the engine's, rounded. */
+export function castLosses(exact: SetOffYear[], printedProfit: (fy: string) => number | undefined): SetOffYear[] {
+  let carried = 0;
+  const lapsed = runCast(exact.map((l) => l.lapsed));
+  return exact.map((x, i) => {
+    const l = { ...x }, p = printedProfit(x.fy) ?? rupee(x.brought + x.loss - x.setOff - x.lapsed - x.carried);
+    const brought = i ? carried : rupee(x.brought), gain = Math.max(p, 0);
+    const setOff = Math.abs(x.setOff - Math.max(x.taxable + x.setOff, 0)) < 0.01 && Math.abs(x.setOff - (x.taxable + x.setOff)) < 0.01 && x.taxable < 0.01 ? Math.min(gain, brought)
+      : Math.abs(x.setOff - x.brought) < 0.01 ? brought : rupee(x.setOff);
+    l.brought = brought; l.setOff = setOff; l.lapsed = lapsed[i]; l.loss = Math.max(-p, 0);
+    l.taxable = gain - setOff; l.carried = brought + l.loss - setOff - l.lapsed; carried = l.carried;
+    return l;
+  });
 }
 
 /** The indices of `xs` whose sum is `target` (to the paisa), the most of them; none when no subset makes it. */

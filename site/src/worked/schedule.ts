@@ -5,6 +5,7 @@
  * (`Amortization`, engine/dscr.ts); nothing is worked out here but the words.
  */
 import type { Amortization } from '../../../engine/dscr';
+import type { YearDebt } from '../../../engine/loan';
 import type { Chart } from '../doc/doc';
 import { castWithTotal } from '../../../engine/cast';
 import { inr } from '../../../engine/util';
@@ -51,14 +52,16 @@ type MonthRow = Amortization['months'][number];
 
 /** The repayment schedule in words and rupees: every month, grouped by financial year with the year's totals; the first
  * `holiday` months (the loan's holiday, the engine's rows starting with its first month) marked as the holiday. */
-export function scheduleView(a: Amortization, repayment?: RepaymentWay, step = 0, holiday = 0, lump = false): ScheduleView {
+/** `printed`: the years cast (`castSchedule`, engine/cast-dscr.ts, CAST2), so the balance is last year's printed balance
+ * less the printed principal; the words are those, `n` stays the engine's. */
+export function scheduleView(a: Amortization, repayment?: RepaymentWay, step = 0, holiday = 0, lump = false, printed?: YearDebt[]): ScheduleView {
   const loan = a.months[0]?.opening ?? 0, inHoliday = new Set(a.months.slice(0, Math.max(0, holiday)).map((m) => m.month)), paying = a.months.filter((m) => m.instalment);
   const mark = (kind: ScheduleMark['kind'], m: MonthRow | undefined): ScheduleMark[] => (m ? [{ kind, ym: m.month, month: monthShort(m.month) }] : []);
   const first = paying[0], cross = paying.find((m) => m.principal > m.interest), half = paying.find((m) => m.closing <= loan / 2);
   const marks = [...mark('first', first), ...(cross && cross !== first ? mark('cross', cross) : []), ...mark('half', half), ...mark('last', paying[paying.length - 1])]
     .sort((x, y) => x.ym.localeCompare(y.ym));
   // The years' repaid and interest cast (engine/cast.ts): each a whole rupee, adding to the ruled total under them.
-  const repaid = castWithTotal(a.years.map((y) => y.principal)), paidIn = castWithTotal(a.years.map((y) => y.interest));
+  const repaid = castWithTotal((printed ?? a.years).map((y) => y.principal)), paidIn = castWithTotal((printed ?? a.years).map((y) => y.interest));
   return {
     loan: inr(loan), interest: inr(a.totalInterest), n: { loan, interest: a.totalInterest },
     total: { principal: inr(repaid.total), interest: inr(paidIn.total) },
@@ -69,7 +72,7 @@ export function scheduleView(a: Amortization, repayment?: RepaymentWay, step = 0
       : repayment === 'stepped' ? `${rupees(a.level)} a month in the first year, interest included, rising ${stepWords(step)} a year.`
       : `Principal ${rupees(a.level)} a ${repayment === 'quarterly' ? 'quarter' : 'month'}, and interest on the balance every month.`,
     years: a.years.map((y, k) => ({
-      fy: y.fy, ...money(y, ['interest', 'principal', 'closing'] as const), principal: inr(repaid.parts[k]), interest: inr(paidIn.parts[k]),
+      fy: y.fy, ...money(y, ['interest', 'principal', 'closing'] as const), principal: inr(repaid.parts[k]), interest: inr(paidIn.parts[k]), closing: inr((printed?.[k] ?? y).closing),
       months: a.months.filter((m) => m.fy === y.fy).map((m) => ({
         ym: m.month, month: monthShort(m.month), ...money(m, ['opening', 'interest', 'principal', 'paid', 'closing'] as const),
         ...(m.instalment ? { instalment: m.instalment } : {}), ...(inHoliday.has(m.month) ? { holiday: true as const } : {}),

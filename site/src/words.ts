@@ -20,7 +20,7 @@ export const SHARED = {
   /** Where a tool's assumptions are its own, set on the date its data file gives. */
   ownSet: (date: string) => `Our own assumption, not from a published source; set ${date}.`,
   twice: 'Every figure is worked out twice in your browser and shown only when both agree.',
-  rounded: 'Tables are in rupees, rounded; totals use the exact figures.',
+  rounded: 'Tables are in whole rupees, each total the sum of the lines printed; ratios use the exact figures.',
   files: 'PDF, Excel and Word, made in your browser.',
   wait: 'PDF, Excel and Word, once the figures are in.',
   /** The desk's side (POL5, worked/Desk.tsx): over the chips of what the answer still needs, and its label. */
