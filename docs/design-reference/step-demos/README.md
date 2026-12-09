@@ -140,6 +140,8 @@ Today's five heads (work, home, finish, rooms, cost) stay, in the same order. Fo
 
 ## Choices for you
 
+**Rahul chose, 09-12-2026 (D-UX-433): the rail on the right; the DSCR’s live answer at the end (no live figure beside the questions); the CMA’s books in eight steps.** FLOW3 builds from these.
+
 - **The rail sits on the right, as the built eligibility walk has it.** The walk-and-space skill says left. I kept right so that every tool matches the one you have already seen.
 - **The page is about 69rem wide (the step 40rem, the case 24rem).** Today's pages are about 77rem. The narrower page keeps the case near the boxes.
 - **No question is added.** The steps ask the boxes today's simple or default modes ask, regrouped. The site check counts the site, not this demo: once a tool is built, the check runs again.

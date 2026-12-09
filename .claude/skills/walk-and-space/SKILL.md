@@ -38,7 +38,7 @@ It binds every screen (`docs/DESIGN.md`, "Room on purpose" and "The wizard test"
 
 ## 2. The summary rail: progress and trust
 
-- **Always in view.** From 1024 px, down the left (FLOW2's rail); on a phone, a slim bar under the top bar with the step and the count left, which opens the whole summary as a sheet. Never hidden behind a menu.
+- **Always in view.** From 1024 px, on the right of the step (Rahul, 09-12-2026, D-UX-433; FLOW2's left rail on the DSCR moves right in FLOW3); on a phone, a slim bar under the top bar with the step and the count left, which opens the whole summary as a sheet. Never hidden behind a menu.
 - **It says where you are**: every step by name, the one in hand marked, done ones ticked, each with what it still needs; one count of what is left.
 - **It shows what was entered**: each answer as typed, in the borrower's words, so it can be checked at a glance without going back.
 - **Every entry can be changed, added to or deleted from it**: a tap on an answer changes it in place (`smooth-flow` 7, the one sheet); a list (loans, incomes, years, rooms, partners) has one Add and a delete on each item, and a delete can be undone. One cue for the list, never a button on every row (`docs/DESIGN.md`, "Say it once").
