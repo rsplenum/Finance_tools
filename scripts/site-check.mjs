@@ -750,6 +750,8 @@ async function verdictPage(page, v, pre, before, last, order, step) {
   await page.getByTestId(`${pre}-head-${before}`).click();
   const shown = (sel) => page.locator(sel).first().evaluate((e) => e.checkVisibility()).catch(() => false);
   const sel = (id) => `[data-testid="${id}"], #${id}`;
+  // On a phone the head is tapped in the case bar's sheet (FLOW3): the step changes as the sheet closes, so wait for it.
+  await page.locator(sel(order[0])).first().waitFor({ state: 'hidden', timeout: 3000 }).catch(() => {});
   if (await shown(sel(order[0]))) v(`UX-30.1, ${step}: the verdict shows under the ${before} head`);
   await page.getByTestId(`${pre}-head-${last}`).click();
   await page.waitForTimeout(400);
