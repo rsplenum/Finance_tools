@@ -43,6 +43,8 @@ export function CaseRail(p: {
   figure?: CaseFigure;
   /** Classes for the row of heads across the top (below 1024 px). */
   fit?: string;
+  /** False on a page of heads one under the other (the projections, the schedule): below 1024 px the bar alone, no row of heads across the top. */
+  strip?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [ref, fits] = useFitsScreen<HTMLDivElement>();
@@ -67,7 +69,8 @@ export function CaseRail(p: {
           <svg aria-hidden="true" viewBox="0 0 16 16" class="size-4 text-ink-muted" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M4 6l4 4 4-4" /></svg></span>
       </button>
     </div>
-    <Rail heads={p.heads} at={p.at} onGo={p.onGo} label={p.label} tid={p.tid} words={p.words} fit={p.fit} pinned={false} />
+    {p.strip === false ? <div class="max-lg:hidden"><Rail heads={p.heads} at={p.at} onGo={p.onGo} label={p.label} tid={p.tid} words={p.words} fit={p.fit} pinned={false} /></div>
+      : <Rail heads={p.heads} at={p.at} onGo={p.onGo} label={p.label} tid={p.tid} words={p.words} fit={p.fit} pinned={false} />}
     {open && <Sheet title={SAY.title} testid={`${p.leftTid}-sheet`} onClose={() => close()}>
       <div data-case-rail>
         <p class="text-sm text-ink-muted text-pretty">{any ? <>{step}, <span data-case-left class={p.left ? 'text-warn' : ''}>{count.toLowerCase()}</span>. {SAY.tap}</> : SAY.none}</p>

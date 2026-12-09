@@ -521,6 +521,17 @@ html:has(body[data-look='new']):has([data-steps]) { scroll-padding-top: calc(var
 @media (width >= 64rem) {
   /* MEASURE1: a step's 40rem and the companion 24rem, each giving way together below the full measure, never wider on a narrower screen. */
   .builder { display: grid; grid-template-columns: minmax(0, 40rem) minmax(20rem, 24rem); justify-content: space-between; column-gap: 3rem; align-items: start; }
+  /* RAIL1: the case so far down the left, as the Desk lays the other tools (worked/Desk.tsx): rail | step | companion. The
+     ask's three parts take their own places; on a phone they stay in order, the head, the case's bar, the step. */
+  .builder:has(> .builder-ask > .builder-rail) { grid-template-columns: 9.5rem minmax(0, 38rem) 19rem; grid-template-rows: auto 1fr; column-gap: 2rem; }
+  .builder-ask:has(> .builder-rail) { display: contents; }
+  .builder-head { grid-column: 2; grid-row: 1; min-width: 0; }
+  .builder-rail { grid-column: 1; grid-row: 1 / span 2; align-self: stretch; min-width: 0; }
+  .builder-steps { grid-column: 2; grid-row: 2; min-width: 0; }
+  .builder:has(> .builder-ask > .builder-rail) > .builder-paper { grid-column: 3; grid-row: 1 / span 2; }
+}
+@media (width >= 84rem) {
+  .builder:has(> .builder-ask > .builder-rail) { grid-template-columns: 11rem 38rem 22rem; column-gap: 3rem; }
 }
 @media (width >= 64rem) {
   /* Pinned only while it holds one screen (data-pinned, useFitsScreen in fields.tsx; UX-32 B1): taller, it flows with the page. */
