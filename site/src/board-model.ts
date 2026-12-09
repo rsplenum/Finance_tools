@@ -64,12 +64,12 @@ export const labelOf = (id: RatioId) => inSentence(LEVELS.ratios.find((r) => r.i
  * D-POL-47, D-POL-49): the year and its figure on the row; why it is not judged, once for the table (`partNote`, POL4b). */
 const partFirstText = (k: RatioCheck) => {
   const p = k.partFirst;
-  return p ? `; ${p.fy}, ${p.months} month${p.months > 1 ? 's' : ''} of sales${p.sunk ? ': net worth at or below nil' : p.value !== undefined ? `: ${p.value.toFixed(2)}` : ''}` : '';
+  return p ? `; ${p.fy}${p.sunk ? ': net worth at or below nil' : p.value !== undefined ? `: ${p.value.toFixed(2)}` : ''}` : '';
 };
 /** Why a part first year stands on a row unjudged, said once under the table of ratios, never on each row (POL4b, UX-32 §4). */
 export const partNote = (rows: { partFirst?: string }[]) => {
   const fy = rows.find((r) => r.partFirst)?.partFirst;
-  return fy ? `${fy} is shown, not judged: a year counts in full from 12 months of sales.` : undefined;
+  return fy ? `${fy}, is shown, not judged: a year counts in full from 12 months of sales.` : undefined;
 };
 export const rowOf = (k: RatioCheck, over = 'over the loan'): CheckRow => ({
   id: k.id, label: k.label, level: levelText(k),
@@ -79,7 +79,8 @@ export const rowOf = (k: RatioCheck, over = 'over the loan'): CheckRow => ({
   ...(k.without && k.worst !== undefined && k.without.average < k.worst ? { part: k.without.fy } : {}),
   ...(shortText(k, over) ? { short: shortText(k, over) } : {}),
   ...(k.byDefault !== undefined ? { byDefault: k.byDefault.toFixed(2), looser: looser(k) } : {}),
-  ...(k.partFirst ? { partFirst: k.partFirst.fy } : {}),
+  // The part year's months said once, in the note under the table (partNote), never on each row (UX-32 §4).
+  ...(k.partFirst ? { partFirst: `${k.partFirst.fy}, ${k.partFirst.months} month${k.partFirst.months > 1 ? 's' : ''} of sales` } : {}),
 });
 
 // ---- Changing the benchmarks (BEN1, D-UX-101): the user's figure over the default, kept until reset ----

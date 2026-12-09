@@ -1705,7 +1705,7 @@ export function checkOf(s0: ReportState, p: ReportPreview): CheckGroup[] {
     { id: 'finance', title: 'Means of finance', to: 'finance', lines: rows('finance') },
     { id: 'loan', title: 'The term loan', to: 'loan', lines: loan },
     { id: 'sales', title: 'Production and sales', to: 'operations', lines: sales },
-    { id: 'costs', title: 'Variable and fixed costs', to: 'operations', lines: costs },
+    { id: 'costs', title: 'Variable and fixed costs', to: 'running', lines: costs },
     { id: 'wc', title: 'Working capital', to: 'wc', lines: wc },
     { id: 'document', title: 'For the report’s first page', to: 'facts', lines: facts(s.doc) },
   ];

@@ -45,6 +45,7 @@ import { useProWay } from '../worked/ProFields';
 import { FlowMark, may, type Flow } from '../worked/Flow';
 import { headInView } from '../worked/Rail';
 import { CaseRail } from '../worked/CaseRail';
+import { Empties, GO } from '../worked/go';
 import { Desk, MEASURE } from '../worked/Desk';
 import { MoreLine, ProSlot, keepPlace } from '../worked/Assumed';
 import { canon, extrasOf, factShown, hiddenFacts, moreIn, skipOf, slotsOf, type HeadId, type Slot } from './heads';
@@ -59,7 +60,6 @@ const LAST = 'answer' as const;
 /** A box's label inside its step, where the step's heading already asks the question; the whole question in the sheet. */
 const SHORT: Partial<Record<FactId, string>> = { profit: 'Profit', depreciation: 'Depreciation', interest: 'Working-capital interest', growth: 'Sales grow', amount: 'Amount', rate: 'Interest rate' };
 /** Continue's words: once, and after it has named the empty boxes. */
-const GO = { next: 'Continue', anyway: 'Carry on anyway', empty: (n: number) => (n === 1 ? 'One box is still empty:' : `${n} boxes are still empty:`), later: 'Fill it now, or carry on and come back to it.', laterMany: 'Fill them now, or carry on and come back to them.' };
 
 /** The cases to load (UX-8.5): Asha Traders first, then each kind of loan and borrower (examples.ts). */
 const LIB = libraryOf(DSCR_EXAMPLES);
@@ -553,11 +553,7 @@ export function DscrWorked() {
         {caseSheet}
         {/* Continue, then Back, under the boxes on the left (the STEP1 demo); past the questions, the way on to the answer. */}
         <div class="no-print mt-10 max-w-[40rem]">
-          {empties.length > 0 && <div data-testid="dscr-empty" role="status" class="mb-4 rounded-card border border-line bg-field px-4 py-3">
-            <p class="text-base text-ink">{GO.empty(empties.length)}</p>
-            <ul class="mt-2 flex flex-wrap gap-2">{empties.map((e) => <li key={e.to}><button type="button" class={`${EMPTY} min-h-11 text-base hover:bg-ink/6`} onClick={() => toEmpty(e.to)}>{e.label}</button></li>)}</ul>
-            <p class="mt-2 text-sm text-ink-muted">{empties.length === 1 ? GO.later : GO.laterMany}</p>
-          </div>}
+          <Empties list={empties} onGo={toEmpty} testid="dscr-empty" />
           <div class="flex flex-wrap items-center gap-2">
             {stepAt ? <button type="button" data-testid="dscr-next" class={NEXT} onClick={onward}>{warned === head ? GO.anyway : GO.next}</button>
               : ahead?.[0] === LAST && <button type="button" data-testid="dscr-next" class={NEXT} onClick={() => goHead(LAST)}>{N.form.see}</button>}

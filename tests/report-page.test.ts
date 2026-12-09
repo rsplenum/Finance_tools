@@ -770,8 +770,8 @@ describe('Fix it for me on the page (FIX1)', () => {
     expect([dep.toFixed(2), interest.toFixed(2), tnw.toFixed(2)]).toEqual(['328330.59', '200520.83', '2194898.57']);
     const y2 = (projectReport(inputOf(SM)) as Report).years[1], tnw2 = y2.netWorth - y2.preliminaryLeft;
     expect(['debtEquity', 'tolTnw'].map((id) => checks.find((k) => k.id === id)).map((k) => [k?.value, k?.verdict, k?.worst])).toEqual([
-      [(y2.termLoan / tnw2).toFixed(2), 'meets', `${(y2.termLoan / tnw2).toFixed(2)} in 2027-28; 2026-27, 3 months of sales: ${(left / tnw).toFixed(2)}`],
-      [((y2.liabilities - y2.netWorth) / tnw2).toFixed(2), 'meets', `${((y2.liabilities - y2.netWorth) / tnw2).toFixed(2)} in 2027-28; 2026-27, 3 months of sales: ${(outside / tnw).toFixed(2)}`]]);
+      [(y2.termLoan / tnw2).toFixed(2), 'meets', `${(y2.termLoan / tnw2).toFixed(2)} in 2027-28; 2026-27: ${(left / tnw).toFixed(2)}`],
+      [((y2.liabilities - y2.netWorth) / tnw2).toFixed(2), 'meets', `${((y2.liabilities - y2.netWorth) / tnw2).toFixed(2)} in 2027-28; 2026-27: ${(outside / tnw).toFixed(2)}`]]);
     expect([(left / tnw).toFixed(2), (outside / tnw).toFixed(2)]).toEqual(['3.23', '4.52']);
     expect([preview(SM).misses, preview(SM).runsOut]).toEqual(['Misses 4 of 8 benchmarks: current ratio, average DSCR, DSCR in the lowest year and interest cover.', '2026-27']);
   });

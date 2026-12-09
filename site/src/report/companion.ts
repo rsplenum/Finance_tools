@@ -8,9 +8,10 @@ import type { BarRow } from '../worked/Bars';
 import type { CarryView, ReportPreview, ReportState } from './model';
 import { docNeeds, PARTS, readNeeds } from './document';
 import { wordsNeeds } from './words';
+import { STEP_IDS, type StepId } from './steps';
 
 /** The steps a report is made in, by id: the outline sends each section to the step that fills it. */
-export type StepKey = 'business' | 'cost' | 'loan' | 'sales' | 'words' | 'check';
+export type StepKey = StepId;
 
 const inLakh = (n: number) => (n / 1e5).toFixed(2);
 
@@ -65,7 +66,8 @@ const many = (n: number, one: string, more: string) => (n === 1 ? `1 ${one}` : `
  * figures make wait on them together, said once over the list (`waits`), so their rows stay blank.
  */
 export function outlineOf(s: ReportState, p: ReportPreview, left: Record<StepKey, number>, ok: boolean, step: StepKey): OutlineItem[] {
-  const figures = !!p.view && !p.blocked, w = s.words, before = left.cost + left.loan + left.sales;
+  const figures = !!p.view && !p.blocked, w = s.words, before = STEP_IDS.filter((k) => k !== 'words' && k !== 'check').reduce((n, k) => n + (left[k] ?? 0), 0);
+  const money = (left.scheme ?? 0) + (left.pmegp ?? 0) + left.loan + (left.security ?? 0) + (left.wc ?? 0);
   const own = docNeeds(s.doc, w).length - wordsNeeds(w).length;
   const figured = (_n: number) => (p.blocked ? 'Waits on the figures to agree' : !figures ? '' : ok ? 'Ready' : 'Check the figures');
   const inStep = (step: string, n: number) => (n ? `In ${step}` : 'Ready');
@@ -75,8 +77,8 @@ export function outlineOf(s: ReportState, p: ReportPreview, left: Record<StepKey
     // The chapters of words, read and confirmed (WRITE1), then the optional words, once the figures make the chapters.
     { part: PARTS.business, title: 'The business', step: 'words', text: !figures ? figured(before) : readNeeds(s, p).length ? many(readNeeds(s, p).length, 'chapter to confirm', 'chapters to confirm')
       : wordsNeeds(w).length ? 'Words to finish' : 'Ready' },
-    { part: PARTS.cost, title: 'Cost and finance', step: 'cost', text: left.cost ? inStep('Cost', 1) : inStep('Loan', left.loan) },
-    { part: PARTS.basis, title: 'Basis of the figures', step: 'sales', text: inStep('Sales', left.sales) },
+    { part: PARTS.cost, title: 'Cost and finance', step: 'cost', text: left.cost ? inStep('Cost', 1) : inStep('Loan', money) },
+    { part: PARTS.basis, title: 'Basis of the figures', step: 'sales', text: left.sales ? inStep('Sales', 1) : inStep('Costs', left.costs ?? 0) },
     { part: PARTS.statements, title: 'Statements', step: 'check', text: figured(before) },
     { part: PARTS.ratios, title: 'DSCR and ratios', step: 'check', text: figured(before) },
     { part: PARTS.repayment, title: 'Repayment', step: 'loan', text: figured(before) },
