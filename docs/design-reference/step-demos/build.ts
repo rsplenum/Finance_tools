@@ -52,8 +52,8 @@ const projBooks = { before: Object.fromEntries(Object.entries(Q_BEFORE).map(([k,
 const samples = { cmaBooks, cmaToday: inr(CASE_K.existingLimit), cmaSales: `${CASE_K.rows.sales[4]} L`, projBooks };
 
 const page = readFileSync(join(here, 'page.html'), 'utf8')
-  .replace('__FIGTREE__', font('figtree-latin.woff2')).replace('__ANEK__', font('anek-latin.woff2'))
-  .replace('__RUPEE_REG__', font('rupee-regular.woff2')).replace('__RUPEE_SEMI__', font('rupee-semibold.woff2'))
-  .replace('__ENGINE__', JSON.stringify({ dscr, schedule })).replace('__SAMPLES__', JSON.stringify(samples));
+  .replace('__FIGTREE__', () => font('figtree-latin.woff2')).replace('__ANEK__', () => font('anek-latin.woff2'))
+  .replace('__RUPEE_REG__', () => font('rupee-regular.woff2')).replace('__RUPEE_SEMI__', () => font('rupee-semibold.woff2'))
+  .replace('__ENGINE__', () => JSON.stringify({ dscr, schedule })).replace('__SAMPLES__', () => JSON.stringify(samples));
 writeFileSync(join(here, 'index.html'), page);
 console.log(`index.html: ${(page.length / 1024).toFixed(0)} KB; DSCR ${dscr.average} average, ${dscr.lowest} lowest; schedule ${schedule.hero.figure}`);

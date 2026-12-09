@@ -1,0 +1,1118 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Step-by-step walks for six tools: a demo</title>
+<style>
+/* Our own faces, inlined so the page opens on its own (site/public/fonts, OFL). */
+@font-face{font-family:'Figtree';font-style:normal;font-weight:300 900;font-display:block;src:url(data:font/woff2;base64,__FIGTREE__) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Figtree';font-style:normal;font-weight:300 500;font-display:block;src:url(data:font/woff2;base64,__RUPEE_REG__) format('woff2');unicode-range:U+20B9}
+@font-face{font-family:'Figtree';font-style:normal;font-weight:600 900;font-display:block;src:url(data:font/woff2;base64,__RUPEE_SEMI__) format('woff2');unicode-range:U+20B9}
+@font-face{font-family:'Anek';font-style:normal;font-weight:500;font-stretch:75% 125%;font-display:block;ascent-override:89%;descent-override:22%;src:url(data:font/woff2;base64,__ANEK__) format('woff2');unicode-range:U+0020-007E,U+00A0,U+00A9,U+00B7,U+00D7,U+2010-2014,U+2018-201D,U+2022,U+2026,U+2032,U+20B9,U+2191,U+2193,U+2212}
+
+/* The site's tokens as built (site/src/global.css, the new look). */
+:root{color-scheme:light;
+  --canvas:oklch(1 0 0);--surface:oklch(0.972 0.008 268);--field:oklch(1 0 0);
+  --ink:oklch(0.255 0.06 268);--muted:oklch(0.46 0.045 268);--line:oklch(0.9 0.018 268);--edge:oklch(0.55 0.045 268);
+  --link:oklch(0.45 0.17 268);--focus:oklch(0.5 0.19 268);--margin:oklch(0.56 0.2 27);
+  --warn:oklch(41.4% 0.112 45.904);--warn-tint:oklch(98.7% 0.022 95.277);--good:oklch(44.8% 0.119 151.328);--good-tint:oklch(98.2% 0.018 155.826);
+  --r-control:6px;--r-card:12px;
+  --t-page:clamp(2rem,1.8rem + .6vw,2.25rem);--t-figure:clamp(3rem,2.6rem + 1.2vw,3.5rem);
+  --soft:color-mix(in oklch,var(--ink) 6%,transparent);--soft2:color-mix(in oklch,var(--ink) 12%,transparent);
+  --wash:color-mix(in oklch,var(--link) 14%,transparent);
+}
+[data-theme=dark]{color-scheme:dark;
+  --canvas:oklch(0.205 0.045 270);--surface:oklch(0.25 0.05 270);--field:oklch(0.25 0.05 270);
+  --ink:oklch(0.965 0.012 85);--muted:oklch(0.84 0.03 268);--line:oklch(0.34 0.05 270);--edge:oklch(0.7 0.04 268);
+  --link:oklch(0.84 0.09 268);--focus:oklch(0.82 0.15 76);--margin:oklch(0.66 0.19 27);
+  --warn:oklch(92.4% 0.12 95.746);--warn-tint:oklch(27.9% 0.077 45.635);--good:oklch(87.1% 0.15 154.449);--good-tint:oklch(26.6% 0.065 152.934);
+  --wash:color-mix(in oklch,var(--link) 22%,transparent);
+}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--canvas);color:var(--ink);font-family:'Figtree',system-ui,sans-serif;font-size:16px;line-height:24px;font-variant-numeric:tabular-nums}
+h1,h2,h3,p,ol,ul,dl,dd,fieldset,figure{margin:0;padding:0}
+ol,ul{list-style:none}
+fieldset{border:0;min-width:0}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.anek{font-family:'Anek','Figtree',sans-serif;font-weight:500}
+@media (prefers-reduced-motion:no-preference){button,a,.tile,.chip,input{transition:background-color .15s,border-color .15s,color .15s}}
+
+/* Pills: every action is one (walk-and-space 4). */
+.main{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 24px;border-radius:999px;border:0;background:var(--ink);color:var(--canvas);font-weight:600;width:100%}
+.main:hover{background:color-mix(in oklch,var(--ink) 85%,var(--canvas))}
+.quiet{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 20px;border-radius:999px;border:0;background:var(--soft);color:var(--ink);font-weight:500;text-decoration:none}
+.quiet:hover{background:var(--soft2)}
+.small{min-height:36px;padding:0 14px;font-size:14px;line-height:20px}
+@media (min-width:640px){.main{width:auto}}
+
+/* The top bar: a row inside the measure, never a band across the window. */
+.top-in{max-width:69rem;margin:0 auto;padding:16px;display:flex;align-items:center;gap:16px}
+@media (min-width:640px){.top-in{padding:20px 24px}}
+.logo{font-family:'Anek',sans-serif;font-weight:500;font-size:24px;line-height:32px;color:var(--ink);text-decoration:none;letter-spacing:-.01em}
+.logo span{color:var(--margin)}
+.nav{display:none;gap:4px;margin-left:auto}
+.nav a{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border-radius:999px;color:var(--ink);text-decoration:none;font-weight:500;font-size:15px}
+.nav a:hover{background:var(--soft)}
+.nav a[aria-current]{background:var(--soft2)}
+.top-r{margin-left:auto;display:flex;gap:8px;align-items:center}
+.menu{position:relative}
+.menu summary{list-style:none;gap:4px}
+.menu summary svg{width:16px;height:16px}
+.menu summary::-webkit-details-marker{display:none}
+.menu-list{position:absolute;right:0;top:48px;z-index:20;background:var(--canvas);border:1px solid var(--line);border-radius:var(--r-card);padding:8px;width:15rem;box-shadow:0 8px 24px color-mix(in oklch,var(--ink) 12%,transparent)}
+.menu-list a{display:flex;align-items:center;min-height:44px;padding:0 12px;border-radius:var(--r-control);color:var(--ink);text-decoration:none}
+.menu-list a[aria-current]{background:var(--soft2);font-weight:600}
+@media (min-width:1024px){.nav{display:flex}.top-r{margin-left:16px}.menu{display:none}}
+
+/* The phone's bar: under the top bar, it says the step and opens the whole case. */
+.bar{position:sticky;top:0;z-index:10;background:var(--canvas);padding:8px 16px 12px}
+.bar-btn{display:flex;width:100%;align-items:center;justify-content:space-between;gap:12px;min-height:56px;padding:8px 12px 8px 16px;border:1px solid var(--line);border-radius:var(--r-card);background:var(--canvas);text-align:left}
+.bar-k{display:block;font-size:12px;line-height:16px;color:var(--muted)}
+.bar-t{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar-l{min-width:0}
+.bar-r{display:flex;align-items:center;gap:6px;flex:none;font-size:14px;line-height:20px;font-weight:600;color:var(--ink)}
+.bar-r svg{width:16px;height:16px}
+.segs{display:flex;gap:3px;margin-top:8px;padding:0 2px}
+.segs i{flex:1;height:4px;border-radius:2px;background:var(--line)}
+.segs i.d,.segs i.c{background:var(--ink)}
+.segs i.w{background:var(--warn)}
+.segs i.r{flex:3;background:repeating-linear-gradient(90deg,var(--line) 0 6px,transparent 6px 10px)}
+@media (min-width:1024px){.bar{display:none}}
+
+/* The page: the step and the case side by side from 1024 px. */
+.wrap{max-width:69rem;margin:0 auto;padding:16px 16px 64px}
+@media (min-width:640px){.wrap{padding:24px 24px 64px}}
+@media (min-width:1024px){.wrap{display:grid;grid-template-columns:minmax(0,40rem) 24rem;justify-content:space-between;column-gap:3rem;align-items:start;padding-top:40px}}
+.step{max-width:40rem;min-width:0}
+.kindline{font-size:14px;line-height:20px;color:var(--muted);margin-bottom:8px}
+.q{font-family:'Anek',sans-serif;font-weight:500;font-size:var(--t-page);line-height:1.15;letter-spacing:-.01em;text-wrap:balance;outline:none}
+.why{margin-top:8px;color:var(--muted);max-width:36rem;text-wrap:pretty}
+.fields{margin-top:24px;display:grid;gap:24px}
+
+.f-label{display:block;font-weight:600}
+.f-hint{display:block;font-size:14px;line-height:20px;color:var(--muted);margin-top:2px;text-wrap:pretty}
+.f-in{margin-top:8px}
+.def{font-size:14px;line-height:20px;color:var(--muted);margin-top:6px}
+.err{font-size:14px;line-height:20px;color:var(--warn);margin-top:6px;font-weight:500}
+.box{display:block;width:100%;height:48px;border:1px solid var(--edge);border-radius:var(--r-control);background:var(--field);padding:0 12px;font-size:16px;font-variant-numeric:tabular-nums}
+.box[aria-invalid=true]{border-color:var(--warn);box-shadow:0 0 0 1px var(--warn)}
+.affix{position:relative;max-width:16rem}
+.affix.pct,.affix.num,.affix.month{max-width:11rem}
+.affix.text{max-width:28rem}
+.affix .pre,.affix .suf{position:absolute;top:0;height:48px;display:flex;align-items:center;color:var(--muted);pointer-events:none}
+.affix .pre{left:12px}.affix .suf{right:12px}
+.affix.has-pre .box{padding-left:30px}
+.affix.has-suf .box{padding-right:64px}
+.unitrow{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.unitrow .affix{flex:0 1 11rem}
+
+.tiles{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(15rem,1fr))}
+.tiles.short{grid-template-columns:repeat(auto-fill,minmax(11rem,1fr))}
+.tile{display:block;width:100%;text-align:left;border:1px solid var(--line);background:var(--field);border-radius:var(--r-card);padding:12px 16px;min-height:56px}
+.tile:hover{border-color:var(--edge)}
+.tile b{display:block;font-weight:600}
+.tile span{display:block;font-size:14px;line-height:20px;color:var(--muted);margin-top:2px}
+.tile[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--canvas)}
+.tile[aria-pressed=true] span{color:color-mix(in oklch,var(--canvas) 82%,transparent)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;align-items:center;min-height:40px;padding:0 16px;border-radius:999px;border:1px solid var(--edge);background:var(--field);font-weight:500}
+.chip:hover{background:var(--soft)}
+.chip[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--canvas)}
+.sub{margin-top:16px;font-size:14px;line-height:20px;color:var(--muted);margin-bottom:8px}
+
+/* A ledger: the year said once over its column. */
+.ledger{width:100%;border-collapse:collapse}
+.ledger th,.ledger td{padding:6px 0;vertical-align:middle;text-align:left;font-weight:400}
+.ledger thead th{font-size:14px;line-height:20px;color:var(--muted);font-weight:600;padding-bottom:4px}
+.ledger tbody th{padding-right:16px}
+.ledger td{padding-left:8px;width:11rem}
+.ledger td:first-of-type{padding-left:0}
+.ledger .box{text-align:right}
+.ledger label{font-weight:500}
+.ledger .f-hint{margin-top:0}
+.ledger .err{margin-top:4px;text-align:right}
+@media (max-width:639px){
+  .ledger,.ledger thead,.ledger tbody{display:block}
+  .ledger tr{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));column-gap:8px;padding:6px 0}
+  .ledger thead tr{padding:0}
+  .ledger tbody th{grid-column:1/-1;padding:0 0 6px}
+  .ledger thead th:first-child{display:none}
+  .ledger td,.ledger td:first-of-type{width:auto;padding:0}
+  .ledger thead th{text-align:right;padding:0}
+}
+.ledger-foot{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}
+
+/* Lists: a card each, Add and Remove, and an undo. */
+.list{display:grid;gap:12px}
+.card{border:1px solid var(--line);border-radius:var(--r-card);padding:12px 16px 16px}
+.card-h{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px}
+.card-h h3{font-size:16px;line-height:24px;font-weight:600}
+.card-f{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(13rem,1fr))}
+.card-f .affix{max-width:none}
+.card .def{margin-top:12px}
+.rows{border:1px solid var(--line);border-radius:var(--r-card);padding:4px 16px}
+.rows li{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:52px;border-top:1px solid var(--line)}
+.rows li:first-child{border-top:0}
+.adds{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.undo{display:flex;flex-wrap:wrap;align-items:center;gap:12px;font-size:14px;line-height:20px;color:var(--muted);margin-top:12px}
+
+/* More options: one fold, closed. */
+.more{margin-top:32px;border-top:1px solid var(--line);padding-top:16px}
+.more summary{list-style:none;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;cursor:pointer}
+.more summary::-webkit-details-marker{display:none}
+.more summary .quiet{pointer-events:none;min-height:40px}
+.more summary:focus-visible{outline:none}
+.more summary:focus-visible .quiet{outline:2px solid var(--focus);outline-offset:2px}
+.more-line{font-size:14px;line-height:20px;color:var(--muted);flex:1 1 16rem}
+.more .fields{margin-top:20px}
+.also{font-size:14px;line-height:20px;color:var(--muted)}
+.fold{margin-top:12px}
+.fold summary{list-style:none;display:inline-flex}
+.fold summary::-webkit-details-marker{display:none}
+.fold .fields{margin-top:16px}
+
+.drop{border:1px dashed var(--edge);border-radius:var(--r-card);padding:24px;display:grid;gap:12px;justify-items:start}
+.drop p{color:var(--muted);font-size:14px;line-height:20px}
+
+/* Actions: the same place on every step. */
+.actions{margin-top:32px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}
+.left{flex-basis:100%;font-size:14px;line-height:20px;color:var(--muted)}
+.alert{order:-1;flex-basis:100%;border:1px solid color-mix(in oklch,var(--warn) 40%,transparent);background:var(--warn-tint);border-radius:var(--r-control);padding:12px 16px}
+.alert p{font-size:14px;line-height:20px}
+.alert b{font-weight:600}
+.alert ul{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.alert .chip{min-height:36px;font-size:14px;padding:0 12px}
+.alert .then{color:var(--muted);margin-top:8px}
+.takes{font-size:14px;line-height:20px;color:var(--muted)}
+
+/* The case: every step by name, every answer read back. */
+.rail{display:none}
+@media (min-width:1024px){.rail{display:block;position:sticky;top:24px;max-height:calc(100vh - 48px);overflow:auto;scrollbar-gutter:stable;border:1px solid var(--line);border-radius:var(--r-card);padding:24px 16px 24px 24px}}
+.r-top{position:sticky;top:-24px;z-index:1;background:var(--canvas);margin:-24px 0 0;padding:24px 0 8px}
+.rail.scrolled .r-top{box-shadow:0 1px 0 var(--line)}
+.sheet .r-top{position:static;margin:0;padding:0}
+.r-title{font-family:'Anek',sans-serif;font-weight:500;font-size:20px;line-height:28px}
+.r-line{font-size:14px;line-height:20px;color:var(--muted);margin-top:4px}
+.r-steps{margin-top:8px;display:grid;gap:4px}
+.r-head{display:flex;align-items:center;gap:12px;width:100%;min-height:40px;padding:4px 8px 4px 0;border:0;background:none;text-align:left;border-radius:var(--r-control)}
+button.r-head:hover{background:var(--soft)}
+.dot{flex:none;width:24px;height:24px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:12px;line-height:16px;font-weight:600;border:1.5px solid var(--edge);color:var(--muted)}
+.is-cur .dot{background:var(--ink);border-color:var(--ink);color:var(--canvas)}
+.is-done .dot{background:var(--soft2);border-color:transparent;color:var(--ink)}
+.dot svg{width:14px;height:14px}
+.r-name{flex:1;min-width:0;font-weight:500}
+.is-next .r-name{color:var(--muted);font-weight:400}
+.is-cur .r-name{font-weight:600}
+.pill-warn{flex:none;font-size:12px;line-height:16px;font-weight:600;color:var(--warn);background:var(--warn-tint);border:1px solid color-mix(in oklch,var(--warn) 35%,transparent);border-radius:999px;padding:2px 8px}
+.r-ents{margin:0 0 8px 36px;display:grid}
+.r-ent{display:flex;justify-content:space-between;align-items:baseline;gap:12px;width:100%;min-height:32px;padding:6px 8px;margin-left:-8px;border:0;background:none;border-radius:var(--r-control);text-align:left;font-size:14px;line-height:20px}
+.r-ent:hover{background:var(--soft)}
+.r-ent .k{color:var(--muted);min-width:0;flex:1 1 auto}
+.r-ent .v{color:var(--ink);font-weight:500;text-align:right;overflow-wrap:anywhere;flex:0 0 auto;max-width:62%}
+.r-ent.solo .v{text-align:left;max-width:none}
+.r-val{flex:0 1 auto;max-width:55%;text-align:right;font-size:14px;line-height:20px;font-weight:500;overflow-wrap:anywhere}
+.is-done .r-name,.is-cur .r-name{min-width:6rem}
+.r-tab{margin:0 0 8px 36px;display:grid;font-size:14px;line-height:20px}
+.r-tab .r-row{display:grid;grid-template-columns:minmax(0,1fr) repeat(var(--n),5.25rem);gap:8px;align-items:baseline;width:100%;min-height:32px;padding:6px 8px;margin-left:-8px;border:0;background:none;border-radius:var(--r-control);text-align:left;font-size:14px;line-height:20px}
+.r-tab button.r-row:hover{background:var(--soft)}
+.r-tab .r-row>span{text-align:right;font-weight:500}
+.r-tab .r-row>span.k{text-align:left;color:var(--muted);font-weight:400}
+.r-tab .hd{min-height:0;padding-top:0;padding-bottom:2px}
+.r-tab .hd>span{color:var(--muted);font-weight:600;font-size:12px;line-height:16px}
+.r-rest{display:flex;align-items:center;gap:12px;min-height:40px;color:var(--muted);font-size:14px;line-height:20px}
+.r-rest .dot{border-style:dashed}
+
+/* The sheet on a phone: the whole case. */
+dialog.sheet{margin:auto 0 0;width:100%;max-width:100%;max-height:86vh;border:0;border-radius:var(--r-card) var(--r-card) 0 0;padding:0;background:var(--canvas);color:var(--ink)}
+dialog.sheet::backdrop{background:color-mix(in oklch,oklch(0.2 0.04 268) 45%,transparent)}
+.sheet-in{padding:16px 16px 24px}
+.sheet-h{display:flex;justify-content:space-between;align-items:center;gap:12px}
+
+/* The answer: one panel, 32 px inside from 640 px, no frame on a phone. */
+.panel{display:grid;gap:32px}
+@media (min-width:640px){.panel{border:1px solid var(--line);border-radius:var(--r-card);padding:32px}}
+.verdict{display:inline-flex;align-items:center;gap:8px;font-weight:600;color:var(--good);background:var(--good-tint);border:1px solid color-mix(in oklch,var(--good) 30%,transparent);border-radius:999px;padding:4px 12px;font-size:14px;line-height:20px}
+.verdict svg{width:16px;height:16px}
+.fig-row{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 16px;margin-top:16px}
+.fig{font-family:'Anek',sans-serif;font-weight:500;font-size:var(--t-figure);line-height:1;letter-spacing:-.01em}
+.fig-k{font-size:16px;color:var(--muted)}
+.lede{margin-top:12px;text-wrap:pretty;max-width:34rem}
+.b-title{font-family:'Anek',sans-serif;font-weight:500;font-size:20px;line-height:28px}
+.b-note{font-size:14px;line-height:20px;color:var(--muted);margin-top:4px}
+.bars{margin-top:16px;display:grid;gap:8px}
+.bars li{display:grid;grid-template-columns:4.5rem minmax(0,1fr) 3rem;align-items:center;gap:12px;font-size:14px;line-height:20px}
+.track{position:relative;height:24px}
+.fill{position:absolute;inset:0 auto 0 0;background:var(--wash);border-right:2px solid var(--link);border-radius:2px 0 0 2px}
+.target{position:absolute;top:-4px;bottom:-4px;border-left:1.5px dashed var(--margin)}
+.bars .n{text-align:right;font-weight:600}
+.bars .low .n{color:var(--ink)}
+.stats{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(12rem,1fr))}
+.stat{border:1px solid var(--line);border-radius:var(--r-card);padding:12px 16px}
+.stat dt{font-size:14px;line-height:20px;color:var(--muted)}
+.stat dd{font-size:20px;line-height:28px;font-weight:600;margin-top:2px}
+.dl{display:flex;flex-wrap:wrap;gap:8px}
+.tbl-wrap{overflow-x:auto;margin-top:12px}
+.tbl{width:100%;border-collapse:collapse;font-size:14px;line-height:20px}
+.tbl th,.tbl td{padding:8px 0 8px 12px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+.tbl th:first-child,.tbl td:first-child{text-align:left;padding-left:0}
+.tbl thead th{color:var(--muted);font-weight:600}
+.slot{display:grid;gap:8px}
+.slot-k{font-weight:600}
+.slot-box{border:1px dashed var(--edge);border-radius:var(--r-card);padding:12px 16px;color:var(--muted);font-size:14px;line-height:20px;display:flex;align-items:center;min-height:56px}
+.slot-box.big{min-height:96px}
+.slot-list{display:grid;gap:16px}
+.slot-rows{border:1px solid var(--line);border-radius:var(--r-card);padding:0 16px}
+.slot-rows li{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 16px;min-height:52px;padding:8px 0;border-top:1px solid var(--line)}
+.slot-rows li:first-child{border-top:0}
+.slot-rows .tag{font-size:14px;line-height:20px;color:var(--muted);border:1px dashed var(--edge);border-radius:999px;padding:2px 10px}
+@media (max-width:639px){.slot-rows{padding:0 12px}}
+.note{font-size:14px;line-height:20px;color:var(--muted)}
+.prov{border:1px solid color-mix(in oklch,var(--warn) 40%,transparent);background:var(--warn-tint);border-radius:var(--r-control);padding:12px 16px}
+.prov p{font-size:14px;line-height:20px}
+.prov ul{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.prov .chip{min-height:36px;font-size:14px;padding:0 12px}
+
+/* The shell: for Rahul, the tools side by side at 390 and 1440. */
+.shell{background:var(--surface)}
+.sh-in{max-width:90rem;margin:0 auto;padding:24px}
+.sh-head{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:baseline;justify-content:space-between}
+.sh-head h1{font-family:'Anek',sans-serif;font-weight:500;font-size:28px;line-height:36px}
+.sh-head p{color:var(--muted);font-size:14px;line-height:20px;max-width:44rem}
+.ctrls{display:flex;flex-wrap:wrap;gap:12px 32px;margin-top:16px}
+.ctrl{display:grid;gap:6px}
+.ctrl-k{font-size:12px;line-height:16px;color:var(--muted);font-weight:600;letter-spacing:.02em}
+.seg{display:flex;flex-wrap:wrap;gap:4px;background:var(--canvas);border:1px solid var(--line);border-radius:999px;padding:3px}
+.seg button{min-height:36px;padding:0 14px;border:0;border-radius:999px;background:none;font-size:14px;font-weight:500}
+.seg button:hover{background:var(--soft)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--canvas)}
+.stage{display:flex;gap:32px;align-items:flex-start;margin-top:24px}
+.dev{display:grid;gap:8px;min-width:0}
+.dev-k{font-size:14px;line-height:20px;color:var(--muted)}
+.dev iframe{display:block;border:0;background:var(--canvas)}
+.phone{flex:none}
+.phone iframe{width:390px;height:844px;border-radius:var(--r-card);box-shadow:0 0 0 1px var(--line)}
+.desk{flex:1}
+.scaler{position:relative;overflow:hidden;border-radius:var(--r-card);box-shadow:0 0 0 1px var(--line);background:var(--canvas)}
+.scaler iframe{width:1440px;height:900px;transform-origin:0 0;position:absolute;left:0;top:0}
+@media (max-width:899px){.stage{flex-direction:column}.phone iframe{width:100%;max-width:390px}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+'use strict';
+/* The figures of the two answers shown whole come from the engine (build.ts); the rest are the tools' own sample inputs. */
+const ENGINE = __ENGINE__;
+const SAMPLES = __SAMPLES__;
+const Q = new URLSearchParams(location.search);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const clone = (o) => JSON.parse(JSON.stringify(o));
+const TICK = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const CHEV = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+/* ---------- Field makers ---------- */
+const O = (v, l, d, s) => ({ v, l, d, s });
+const R = (k, l, h) => ({ k, l, h });
+const F = {
+  tiles: (k, opts, o = {}) => ({ t: 'tiles', k, opts, ...o }),
+  chips: (k, label, opts, o = {}) => ({ t: 'chips', k, label, opts, ...o }),
+  money: (k, label, o = {}) => ({ t: 'money', k, label, ...o }),
+  pct: (k, label, o = {}) => ({ t: 'pct', k, label, ...o }),
+  num: (k, label, unit, o = {}) => ({ t: 'num', k, label, unit, ...o }),
+  text: (k, label, o = {}) => ({ t: 'text', k, label, ...o }),
+  month: (k, label, o = {}) => ({ t: 'month', k, label, ...o }),
+  ledger: (k, rows, cols, o = {}) => ({ t: 'ledger', k, rows, cols, ...o }),
+  list: (k, o) => ({ t: 'list', k, ...o }),
+  file: (k, label, o = {}) => ({ t: 'file', k, label, ...o }),
+  fold: (k, label, fields) => ({ t: 'fold', k, label, fields, opt: true }),
+};
+const txt = (x, V) => (typeof x === 'function' ? x(V) : x);
+const BORROWER = [O('prop', 'Proprietor'), O('firm', 'Partnership firm or LLP'), O('company', 'Company')];
+const PAID = [O('paid', 'Paid each month'), O('added', 'Added to the loan')];
+
+/* ---------- The DSCR ---------- */
+const fyYears = (V) => (V.fy === '2024-25' ? ['2022-23', '2023-24', '2024-25'] : ['2023-24', '2024-25', '2025-26']);
+const nextFy = (V) => (V.fy === '2024-25' ? '2025-26' : '2026-27');
+const dscrCols = (V) => (V.sizing === 'three' ? fyYears(V) : fyYears(V).slice(2)).map((y) => ({ id: y, l: 'FY ' + y }));
+const audited = (V) => !!V.fy && V.fy !== 'new';
+const E = ENGINE.dscr;
+
+const DSCR = {
+  id: 'dscr', nav: 'DSCR', title: 'DSCR', answerName: 'Your DSCR',
+  lead: 'Hello. Let’s see whether the business can repay a new loan, year by year.',
+  decides: ['fy'],
+  steps: [
+    { id: 'who', name: 'Who borrows', ask: 'Who is borrowing?', why: 'It sets the tax.', fields: [F.tiles('borrower', BORROWER)] },
+    { id: 'fy', name: 'Audited year', ask: 'Your latest audited figures are for which year?', why: 'The year ahead and the years before count from it.',
+      fields: [F.tiles('fy', [O('2025-26', 'FY 2025-26'), O('2024-25', 'FY 2024-25', 'The audit of 2025-26 is still open'), O('new', 'A new business', 'No audited accounts yet')])] },
+    { id: 'sizing', when: audited, name: 'Years that size it', ask: 'Which years should size the loan?', why: 'Some lenders test the last three audited years too, often for a home loan to a company.',
+      fields: [F.tiles('sizing', [O('ahead', 'The years ahead only'), O('three', 'The last three audited years too', 'Each year’s cash must cover this loan’s EMI')])] },
+    { id: 'pl', when: audited, name: 'Profit and tax', ask: 'What do your audited accounts say?', why: 'From the profit and loss account. 0 if none.',
+      fields: [F.ledger('pl', [R('pbt', 'Profit before tax'), R('tax', 'Tax'), R('depreciation', 'Depreciation')], dscrCols)] },
+    { id: 'lb', when: audited, name: 'Loans in the accounts', ask: 'And the loans in those accounts?', why: 'From the loan statements. 0 if none.',
+      fields: [F.ledger('lb', [R('interestTL', 'Interest on term loans'), R('interestOther', 'Interest on working capital'), R('principalTL', 'Term-loan principal repaid', 'Instalments paid, principal only.')], dscrCols)] },
+    { id: 'ahead', when: audited, name: 'The year ahead', ask: 'And the year ahead?', why: 'The years after grow from here.',
+      fields: [F.tiles('aheadWay', [O('growth', 'The growth I expect'), O('estimate', 'This year’s estimate')], { rail: false }),
+        F.pct('growth', 'Sales grow each year by', { hint: 'Profit grows with sales. 0 if none.', when: (V) => V.aheadWay === 'growth', max: 100 }),
+        F.money('estimate', (V) => `This year’s estimate, FY ${nextFy(V)}`, { short: 'Estimate', hint: 'Profit before interest, depreciation and tax.', when: (V) => V.aheadWay === 'estimate' })] },
+    { id: 'plan', when: (V) => V.fy === 'new', name: 'This year’s plan', ask: 'Profit before interest, depreciation and tax?', why: 'This year’s plan. Type 6 L or 6,00,000.',
+      fields: [F.money('profit', null, { short: 'Profit' }),
+        F.money('depNew', 'Depreciation a year', { short: 'Depreciation', opt: true, hint: 'As in your plan. It lowers the tax. Empty if none.' }),
+        F.money('wcNew', 'Interest on working capital this year', { short: 'Working-capital interest', opt: true, hint: 'On cash credit or overdraft, not on term loans. Empty if none.' })] },
+    { id: 'growth', when: (V) => V.fy === 'new', name: 'Growth', ask: 'How much will sales grow each year?', why: 'Profit grows with sales. 0 if none.',
+      fields: [F.pct('growth', null, { short: 'Sales grow', max: 100 })] },
+    { id: 'running', name: 'Loans running', ask: 'Term loans you already repay?', why: 'One card for each loan, from its statement.',
+      fields: [F.tiles('hasLoans', [O('none', 'None running'), O('yes', 'Yes, I repay some')], { rail: (V) => V.hasLoans !== 'yes' }),
+        F.list('loans', { when: (V) => V.hasLoans === 'yes', min: 1, item: (i) => `Loan ${i}`, add: 'Add a loan', def: 'Repaid by EMI every month, as most are.',
+          sum: (it) => `₹${it.amount || '…'} at ${it.rate || '…'}%, from ${it.taken || '…'}`,
+          fields: [F.money('amount', 'Loan amount when taken'), F.pct('rate', 'Interest rate (% a year)', { max: 40 }), F.month('taken', 'Taken in, like 2024-04', { short: 'Taken in' }), F.num('tenure', 'Tenure', 'months', { max: 480 })] })] },
+    { id: 'loan', name: 'The new loan', ask: 'How much do you want to borrow, and on what terms?', why: 'As the bank’s letter has them.',
+      fields: [F.money('amount', 'Loan amount', { hint: 'Type 12 L or 12,00,000.' }), F.pct('rate', 'Interest rate (% a year)', { hint: 'As the bank quotes it, like 12.', max: 40 }),
+        F.num('years', 'Repaid over, in all', 'years', { short: 'Repaid over', hint: 'Like 5, or 7.5, counting any holiday.', max: 30, dec: true })] },
+    { id: 'repay', name: 'How it is repaid', ask: 'When is it drawn, and how repaid?', why: 'From the bank’s letter.',
+      fields: [F.month('drawn', 'Month first drawn', { short: 'Drawn', hint: 'Like 2026-11.' }), F.num('holiday', 'Holiday before the first instalment', 'months', { short: 'Holiday', opt: true, hint: 'Empty if none.', max: 60 }),
+        F.chips('holInt', 'In the holiday, its interest is', PAID, { short: 'Holiday interest', when: (V) => +V.holiday > 0 }),
+        F.chips('way', 'Repaid by', [O('emi', 'EMI'), O('monthly', 'Equal principal, monthly'), O('quarterly', 'Equal principal, quarterly'), O('stepped', 'Stepped EMI')])],
+      more: { line: 'The bank’s two targets, partners’ pay, promoters’ loans and a professional’s other boxes.',
+        fields: [F.num('tMin', 'The lowest year must reach', '', { opt: true, dec: true, max: 5, def: `Left empty: ${E.targets.minimum}.` }),
+          F.num('tAvg', 'The average must reach', '', { opt: true, dec: true, max: 5, def: `Left empty: ${E.targets.average}.` }),
+          F.money('partners', 'Partners’ pay and interest a year', { opt: true, when: (V) => V.borrower === 'firm' }),
+          F.money('promoters', 'Promoters’ loans kept in the business', { opt: true })],
+        also: 'Also here, as today: the tax rate, the asset’s own income, non-cash costs, a year’s loss, what the loan buys and the bank’s method.' } },
+  ],
+  example: { borrower: 'prop', fy: '2025-26', sizing: 'ahead', 'pbt@2025-26': '16,50,000', 'tax@2025-26': '1,35,200', 'depreciation@2025-26': '2,40,000',
+    'interestTL@2025-26': '67,962', 'interestOther@2025-26': '48,000', 'principalTL@2025-26': '2,36,389', aheadWay: 'growth', growth: '8', hasLoans: 'yes',
+    loans: [{ amount: '10,00,000', rate: '10', taken: '2024-04', tenure: '48' }], amount: '24,00,000', rate: '9.5', years: '6', drawn: '2026-11', way: 'emi' },
+  half: { step: 'running', drop: ['interestOther@2025-26'] },
+  answer: (same) => same ? `
+    <div class="panel">
+      <div>
+        <p class="verdict">${TICK}${esc(E.verdict)}</p>
+        <div class="fig-row"><span class="fig">${esc(E.average)}</span><span class="fig-k">average DSCR</span></div>
+        <p class="lede">Lowest year ${esc(E.lowest)} in ${esc(E.lowestYear)}, against ${esc(E.targets.minimum)}. The average against ${esc(E.targets.average)}${E.without ? `; ${esc(E.without.text)} without ${esc(E.without.fy)}` : ''}.</p>
+      </div>
+      <div>
+        <h2 class="b-title">Year by year</h2>
+        <p class="b-note">The dashed line is ${esc(E.targets.minimum)}, the least a year may reach.</p>
+        <ol class="bars">${(() => { const top = Math.max(...E.years.map((y) => y.n)); return E.years.map((y) => `
+          <li class="${y.fy === E.lowestYear ? 'low' : ''}"><span>${esc(y.fy)}</span><span class="track"><span class="fill" style="width:${(y.n / top) * 100}%"></span><span class="target" style="left:${(parseFloat(E.targets.minimum) / top) * 100}%"></span></span><span class="n">${esc(y.text)}</span></li>`).join(''); })()}
+        </ol>
+      </div>
+      <dl class="stats"><div class="stat"><dt>The new loan</dt><dd>${esc(E.emi)}</dd></div><div class="stat"><dt>Interest over the loan</dt><dd>${esc(E.interest)}</dd></div></dl>
+      <p>${esc(E.largest)}</p>
+      <div class="dl"><button type="button" class="quiet">Download the PDF</button><button type="button" class="quiet">Download Excel</button></div>
+    </div>` : changed(['The verdict, against the bank’s two targets', 'Average DSCR and the lowest year', 'Year by year', 'The new loan’s EMI and its interest', 'The largest loan the business can repay'], true),
+};
+
+/* ---------- The repayment schedule ---------- */
+const OWN = { step: 'The step', balloon: 'The balloon', staggered: 'Each year’s share', negotiated: 'The agreed principal', tiered: 'The tiers' };
+const OWN_Q = { step: 'By how much does it step each year?', balloon: 'How large is the last payment?', staggered: 'What share does each year repay?', negotiated: 'What principal was agreed?', tiered: 'What are the tiers?' };
+const ES = ENGINE.schedule;
+const SCHEDULE = {
+  id: 'schedule', nav: 'Schedule', title: 'Repayment schedule', answerName: 'Your schedule',
+  lead: 'Hello. Let’s lay out every instalment of your loan.',
+  decides: ['kind'],
+  steps: [
+    { id: 'kind', name: 'How it is repaid', ask: 'How is the loan repaid?', why: 'As the sanction letter says.',
+      fields: [F.tiles('kind', [O('emi', 'EMI', 'The same instalment every time, interest and principal together.'), O('equal', 'Equal principal', 'The same principal every time, the interest on top: the instalment falls.'),
+        O('step', 'Stepped', 'The instalment rises each year by a step. A negative step makes it fall.'), O('tiered', 'Tiered', 'Tiers, each with its own EMI.'),
+        O('staggered', 'Staggered', 'Each year repays its own share of the loan.'), O('balloon', 'Balloon', 'Smaller instalments, and a large payment with the last one.'),
+        O('bullet', 'Bullet', 'Interest only, and the whole loan repaid in one payment at the end.'), O('negotiated', 'Negotiated', 'The principal of each instalment as agreed with the lender.')])] },
+    { id: 'loan', name: 'The loan', ask: 'How much, and at what rate?',
+      fields: [F.money('loan', 'Loan amount', { hint: 'Type 25 L or 25,00,000.' }), F.pct('rate', 'Interest rate (% a year)', { hint: 'As the bank quotes it, like 10.5.', max: 40 })] },
+    { id: 'term', name: 'How long', ask: 'Over how long, and with a holiday?',
+      fields: [F.num('tenure', 'Whole tenure', 'months', { short: 'Tenure', hint: 'The holiday counts inside it.', max: 480 }), F.num('holiday', 'Holiday before the first instalment', 'months', { short: 'Holiday', opt: true, hint: 'Empty if none.', max: 60 }),
+        F.chips('holInt', 'In the holiday, its interest is', PAID, { short: 'Its interest', when: (V) => +V.holiday > 0 })] },
+    { id: 'often', name: 'Instalments', ask: 'How often, and from which month?',
+      fields: [F.chips('every', 'Instalments come', [O('month', 'Every month'), O('quarter', 'Every quarter'), O('half', 'Every half year'), O('year', 'Every year')]),
+        F.month('drawn', 'Month drawn', { opt: true, hint: 'It dates each instalment. Empty if not known yet.' })],
+      more: { line: 'Lump sums paid in, and changes of rate.',
+        fields: [F.list('lumps', { opt: true, item: (i) => `Lump sum ${i}`, add: 'Add a lump sum', sum: (it) => `₹${it.amount || '…'} with instalment ${it.at || '…'}`,
+          fields: [F.num('at', 'With instalment', ''), F.money('amount', 'Amount'), F.chips('then', 'Then', [O('sooner', 'It ends sooner'), O('smaller', 'Smaller instalments')])] }),
+          F.list('rates', { opt: true, item: (i) => `Rate change ${i}`, add: 'Add a rate change', sum: (it) => `${it.rate || '…'}% from instalment ${it.from || '…'}`,
+            fields: [F.num('from', 'From instalment', ''), F.pct('rate', 'New rate (% a year)', { max: 40 })] })] } },
+    { id: 'own', when: (V) => !!OWN[V.kind], name: (V) => OWN[V.kind] || 'Its own terms', ask: (V) => OWN_Q[V.kind] || '',
+      fields: [F.pct('stepPct', 'Step each year', { when: (V) => V.kind === 'step', hint: 'Like 10; −5 for a falling instalment.', min: -50, max: 50 }),
+        F.money('balloon', 'Balloon with the last instalment', { when: (V) => V.kind === 'balloon' }),
+        F.text('shares', 'Each year’s share of the loan', { when: (V) => V.kind === 'staggered', hint: 'In order, adding up to 100: like 10, 20, 30, 40.' }),
+        F.list('runs', { when: (V) => V.kind === 'negotiated', min: 1, item: (i) => `Run ${i}`, add: 'Add a run', sum: (it) => `${it.count || '…'} at ₹${it.principal || '…'}`,
+          fields: [F.num('count', 'Instalments', ''), F.money('principal', 'Principal in each')] }),
+        F.list('tiers', { when: (V) => V.kind === 'tiered', min: 1, item: (i) => `Tier ${i}`, add: 'Add a tier', sum: (it) => `${it.count || '…'} at ₹${it.emi || '…'}`,
+          fields: [F.num('count', 'Instalments', ''), F.money('emi', 'EMI')] })] },
+  ],
+  example: { kind: 'emi', loan: '25 L', rate: '10.5', tenure: '84', holiday: '6', holInt: 'paid', every: 'month' },
+  half: { step: 'term', drop: ['holInt'] },
+  answer: (same) => same ? `
+    <div class="panel">
+      <div>
+        <p class="fig-k">${esc(ES.hero.label)}</p>
+        <div class="fig-row" style="margin-top:4px"><span class="fig">${esc(ES.hero.figure)}</span><span class="fig-k">${esc(ES.hero.per)}</span></div>
+      </div>
+      <dl class="stats"><div class="stat"><dt>The loan</dt><dd>₹${esc(ES.loan)}</dd></div><div class="stat"><dt>Interest over the loan</dt><dd>₹${esc(ES.interest)}</dd></div>
+        ${ES.holiday.length && ES.holiday.every((h) => h === ES.holiday[0]) ? `<div class="stat"><dt>Each holiday month, interest</dt><dd>₹${esc(ES.holiday[0])}</dd></div>` : ''}</dl>
+      <div>
+        <h2 class="b-title">Year by year</h2>
+        <div class="tbl-wrap"><table class="tbl"><thead><tr><th scope="col">In ₹</th><th scope="col">Interest</th><th scope="col">Principal</th><th scope="col">Owed at the end</th></tr></thead>
+          <tbody>${ES.years.map((y) => `<tr><th scope="row">${esc(y.fy)}</th><td>${esc(y.interest)}</td><td>${esc(y.principal)}</td><td>${esc(y.closing)}</td></tr>`).join('')}</tbody></table></div>
+        <p class="b-note" style="margin-top:12px">Each month, its date and balance, sits one tap under each year.</p>
+      </div>
+      <div class="dl"><button type="button" class="quiet">Download the PDF</button><button type="button" class="quiet">Download Excel</button></div>
+    </div>` : changed(['The instalment', 'Interest over the loan', 'Year by year, each month under it'], true),
+};
+
+/* ---------- The project report ---------- */
+const costHeads = (V) => {
+  if (V.kind === 'trade') return [['building', 'The shop or godown: civil work'], ['furniture', 'Racks, counters and fit-out']];
+  if (V.kind === 'skill') return [['furniture', 'The office: fit-out and furniture'], ['otherAssets', 'Computers and equipment']];
+  if (V.kind === 'service') return [['building', 'Building and civil works'], ['machinery', 'Equipment and machines']];
+  return [['building', 'Building and civil works'], ['machinery', 'Plant and machinery']];
+};
+const UNITS = [O('piece', 'Piece'), O('kg', 'kg'), O('tonne', 'Tonne'), O('litre', 'Litre'), O('metre', 'Metre'), O('sqft', 'sq ft'), O('hour', 'Hour')];
+const unitL = (v) => (UNITS.find((u) => u.v === v) || {}).l || '';
+const REPORT = {
+  id: 'report', nav: 'Project report', title: 'Project report', answerName: 'Your report',
+  lead: 'Hello. Let’s write the project report your bank will read.',
+  decides: ['purpose', 'kind', 'scheme'],
+  steps: [
+    { id: 'purpose', name: 'The project', ask: 'What is the project?',
+      fields: [F.tiles('purpose', [O('new', 'Start a new business', 'A unit, a shop or a practice that does not run yet.'), O('grow', 'Grow a business I already run', 'More of what it sells, or a new product or service beside it.'),
+        O('else', 'Something else', 'Buy a business, replace machines, move: for now asked as a new project.')])] },
+    { id: 'kind', name: 'What it does', ask: 'What will the business do?',
+      fields: [F.tiles('kind', [O('making', 'Making goods', 'A factory or workshop: boxes, food, garments, parts.'), O('service', 'A service', 'A clinic, a salon, repairs, transport, a lab.'),
+        O('trade', 'Buying and selling', 'A shop, a wholesaler, a distributor.'), O('skill', 'My own skill', 'A freelancer or a profession: a consultant, a designer, a doctor.')])] },
+    { id: 'borrower', name: 'Who borrows', ask: 'Who is the borrower?', why: 'It sets the tax.', fields: [F.tiles('borrower', BORROWER)],
+      more: { when: (V) => V.borrower === 'firm', line: 'The partners’ pay and interest, and the rate the deed pays.',
+        fields: [F.money('partnersPay', 'Partners’ pay and interest a year', { opt: true }), F.pct('deedRate', 'Interest the deed pays on capital (% a year)', { opt: true, max: 30 })] } },
+    { id: 'scheme', name: 'A scheme', ask: 'Is it under a government scheme?',
+      fields: [F.tiles('scheme', [O('none', 'No scheme'), O('pmegp', 'PMEGP'), O('mudra', 'Mudra')], { cls: 'short' })] },
+    { id: 'pmegp', when: (V) => V.scheme === 'pmegp', name: 'For PMEGP', ask: 'For PMEGP, a little about you.', why: 'The scheme’s share and your own depend on these.',
+      fields: [F.tiles('category', [O('general', 'General'), O('special', 'Special', 'SC, ST, OBC, minority, woman, ex-serviceman, a person with a disability and others the scheme names')]),
+        F.chips('where', 'Where is the unit?', [O('town', 'A town or city'), O('village', 'A village')]),
+        F.chips('pmegpAs', 'What does it do?', [O('mfg', 'Manufacturing'), O('svc', 'A service')], { when: (V) => V.kind !== 'making' && V.kind !== 'service' })] },
+    { id: 'cost', name: 'The cost', ask: 'What will it cost to set up?', why: 'From the quotes you have. 0 for a head you do not need.',
+      fields: [{ t: 'dyn', make: (V) => costHeads(V).map(([k, l]) => F.money(k, l)) }],
+      more: { line: 'Land, other fixed assets, a contingency and preliminary expenses.',
+        fields: [F.money('land', 'Land', { opt: true }), F.money('otherFixed', 'Other fixed assets', { opt: true }), F.money('contingency', 'Contingency on fixed assets', { opt: true }), F.money('prelim', 'Preliminary and pre-operative expenses', { opt: true })] } },
+    { id: 'loan', name: 'The loan', ask: 'How much will you borrow, and at what rate?',
+      fields: [F.money('termLoan', 'Term loan', { hint: 'Type 18 L or 18,00,000.' }), F.pct('rate', 'Interest rate (% a year)', { max: 40 }), F.num('years', 'Repayment period after the holiday', 'years', { short: 'Repaid over', max: 30, dec: true })],
+      more: { line: 'When it is drawn, the holiday, how it is repaid; a subsidy, unsecured loans, your own money kept aside.',
+        fields: [F.month('drawn', 'Month first drawn', { opt: true, def: 'Left empty: first drawn this month.' }), F.num('holiday', 'Holiday before the first instalment', 'months', { opt: true, max: 60, def: 'Left empty: until the month you start selling.' }),
+          F.chips('repaid', 'How it is repaid', [O('emi', 'EMI every month'), O('equal', 'Equal principal every month'), O('stepped', 'Stepped: less at first, rising each year'), O('quarter', 'Equal principal every quarter')], { opt: true, def: 'Left empty: by EMI every month.' }),
+          F.chips('holInt', 'In the holiday, its interest is', [O('paid', 'Paid each month'), O('added', 'Added to the loan')], { opt: true, when: (V) => +V.holiday > 0 }),
+          F.money('subsidy', 'Subsidy', { opt: true }), F.money('unsecured', 'Unsecured loans', { opt: true }), F.money('ownKept', 'Your own money kept aside', { opt: true })] } },
+    { id: 'security', name: 'Security', ask: 'What backs the loan besides the project’s own assets?',
+      fields: [F.tiles('security', [O('property', 'Property'), O('part', 'Property for part, CGTMSE for the rest'), O('cgtmse', 'A CGTMSE guarantee'), O('neither', 'Neither')]),
+        F.money('collateral', 'Collateral’s value', { when: (V) => V.security === 'property' || V.security === 'part' })] },
+    { id: 'wc', name: 'Working capital', ask: 'And the working capital?', why: 'The money held in stock and in what buyers owe you.',
+      fields: [F.tiles('wcWay', [O('auto', 'Work it out for me'), O('own', 'I will type my own'), O('none', 'None needed')]), F.money('wcLimit', 'Working-capital limit you will ask for', { when: (V) => V.wcWay === 'own' })],
+      more: { when: (V) => V.wcWay && V.wcWay !== 'none', line: 'Its interest rate.', fields: [F.pct('wcRate', 'Working capital’s rate (% a year)', { opt: true, max: 40 })] } },
+    { id: 'sales', name: 'What you sell', ask: 'What will you sell?', why: 'One card for each product or service.',
+      fields: [F.list('products', { min: 1, item: (i) => `Product ${i}`, add: 'Add a product', sum: (it) => `${it.what || '…'}: ${it.qty || '…'} ${unitL(it.unit)} a month at ₹${it.price || '…'}`,
+        fields: [F.text('what', 'What it is'), F.chips('unit', 'Sold by', UNITS), F.num('qty', 'How many a month', ''), F.money('price', 'Price, each')] }),
+        F.month('sellFrom', 'When will you start selling?', { short: 'Selling from', hint: 'Like 2027-04.' })],
+      more: { line: 'How full the unit runs, fixed costs’ growth, and other ways to give sales.',
+        fields: [F.pct('capacity', 'Use of capacity in the first year', { opt: true }), F.pct('fixedGrowth', 'Fixed costs grow each year by', { opt: true }),
+          F.tiles('salesBy', [O('each', 'Each product', 'How many a month and its price.'), O('typed', 'Sales I type', 'With their growth.'), O('today', 'Today’s sales and a new line')], { opt: true, label: 'Sales come from' })] } },
+    { id: 'costs', name: 'Running costs', ask: 'What will it cost to run?',
+      fields: [F.pct('variable', 'Variable costs (% of sales)'), F.money('fixed', 'Fixed costs a month'), F.money('drawings', 'What you take from the business a month to live on', { short: 'You take a month', when: (V) => V.borrower === 'prop' })] },
+    { id: 'words', name: 'The write-up', ask: 'Last, the words for the cover.',
+      fields: [F.text('name', 'Business’s name'), F.text('activity', 'What it does'), F.text('address', 'Address')],
+      more: { line: 'The lender, and who prepared it.', fields: [F.text('lender', 'Lender', { opt: true }), F.text('preparedBy', 'Prepared by', { opt: true })] } },
+  ],
+  example: { purpose: 'new', kind: 'making', borrower: 'firm', scheme: 'none', building: '6 L', machinery: '20 L', termLoan: '18 L', rate: '10', years: '5', security: 'neither', wcWay: 'auto',
+    products: [{ what: 'Roasted chana', unit: 'kg', qty: '3,000', price: '220' }, { what: 'Roasted peanuts', unit: 'kg', qty: '2,000', price: '220' }], sellFrom: '2027-04',
+    variable: '68', fixed: '1 L', name: 'Meera Foods', activity: 'Roasted snacks', address: 'Example village, Nashik' },
+  half: { step: 'sales', keep: ['products'], cut: { products: 1 } },
+  answer: () => slots('The report, from your answers', ['The project’s cost, and how it is met', 'Sales, costs and profit, year by year', 'DSCR each year, and the average', 'Break-even', 'The loan’s repayment schedule', 'The write-up, ready to print']),
+};
+
+/* ---------- The construction estimate ---------- */
+const PARTS = [O('kitchen', 'Kitchen'), O('bath', 'Bathrooms'), O('paint', 'Painting')];
+const WORKS = [O('new', 'Build a new house', 'On your plot: the structure, the terrace and outside walls, and every finish inside.'),
+  O('add', 'Add a floor or rooms', 'One or two floors on your house: the structure, the stair and tank carried up, and every finish inside.'),
+  O('repair', 'Repair or renovate', 'Floors, walls, bathrooms, kitchen, doors, wiring and plumbing renewed.'),
+  O('interiors', 'Interiors', 'Wardrobes, kitchen, ceilings, lights, paint and appliances in a finished home.')];
+const programme = (bhk) => {
+  const n = Math.min(+String(bhk || '0').replace('+', '') || 0, 5);
+  if (!n) return [];
+  const r = ['Living and dining', 'Main bedroom'];
+  for (let i = 2; i <= n; i++) r.push(`Bedroom ${i}`);
+  r.push('Kitchen', 'Bathroom 1 (attached)');
+  for (let i = 2; i <= n; i++) r.push(`Bathroom ${i}`);
+  r.push('Balcony');
+  return r.map((name) => ({ name }));
+};
+const ESTIMATE = {
+  id: 'estimate', nav: 'Estimate', title: 'Construction estimate', answerName: 'Your estimate',
+  lead: 'Hello. Let’s price the work on your home, room by room.',
+  decides: ['work'],
+  steps: [
+    { id: 'work', name: 'The work', ask: 'What work is it?', fields: [F.tiles('work', WORKS, { parts: PARTS, partsLabel: 'Or just one part' })] },
+    { id: 'city', name: 'Where', ask: 'Where is the home?', why: 'Rates differ city to city.',
+      fields: [F.tiles('city', [O('blr', 'Bengaluru'), O('chennai', 'Chennai'), O('ncr', 'Delhi NCR'), O('hyd', 'Hyderabad'), O('mumbai', 'Mumbai'), O('pune', 'Pune'), O('other', 'Another place', 'The six cities’ average')], { cls: 'short' })] },
+    { id: 'home', name: 'The home', ask: 'What is the home like?',
+      fields: [F.chips('homeType', 'A flat or a house?', [O('flat', 'A flat'), O('house', 'A house')], { short: 'Home', when: (V) => V.work && V.work !== 'new' && V.work !== 'add' }),
+        F.num('floors', 'How many floors?', '', { when: (V) => V.work === 'new', max: 5 }), F.num('floorsAdd', 'How many floors are you adding?', '', { when: (V) => V.work === 'add', max: 2 }),
+        F.num('area', 'Area', '', { units: ['sq ft', 'sq m'], max: 100000 }),
+        F.chips('bhk', 'Bedrooms', [O('1', '1 BHK'), O('2', '2 BHK'), O('3', '3 BHK'), O('4', '4 BHK'), O('5+', '5+ BHK')])] },
+    { id: 'level', name: 'Finish', ask: 'What level of finish?',
+      fields: [F.tiles('level', [O('basic', 'Basic', 'Sound and simple: ISI-marked materials, the economy ranges of known brands, nothing decorative.'),
+        O('standard', 'Standard', 'What most new flats are sold with: branded mid-range materials and a few comforts.'),
+        O('premium', 'Premium', 'Premium Indian and mainstream international brands, better finishes, more lighting.'),
+        O('luxury', 'Luxury', 'International premium brands, natural stone, designer finishes, tiles to the ceiling.'),
+        O('bespoke', 'Bespoke', 'Imported designer brands, bespoke joinery, Italian marble, home automation.')])] },
+    { id: 'rooms', name: 'Rooms', ask: 'Your rooms, as we have them.', why: 'Laid out from your bedrooms. Take out a room you do not have, or add one.',
+      fields: [F.list('rooms', { rows: true, min: 1, remove: 'Take out', item: (i, it) => it.name, adds: ['Bedroom', 'Bathroom', 'Balcony', 'Pooja room', 'Study', 'Utility', 'Store room'], fields: [] })],
+      more: { line: 'Each room’s size and its own level, and the planned size.', fields: [F.num('planned', 'Planned size', 'sq ft', { opt: true, max: 100000 })], also: 'Each room’s length, breadth and level sit here too, room by room.' } },
+  ],
+  example: { work: 'interiors', city: 'blr', homeType: 'flat', area: '1,150', areaUnit: 'sq ft', bhk: '3', level: 'premium', rooms: programme('3'), roomsFor: '3' },
+  half: { step: 'home', drop: ['bhk', 'level', 'rooms', 'roomsFor'] },
+  answer: () => slots('The estimate, from your answers', ['The cost of the work', 'Room by room', 'Each item, its quantity and rate', 'Your bill of quantities, ready to print']),
+};
+
+/* ---------- The books, shared by the CMA and the projections ---------- */
+const HEAD = { sales: 'Net sales (without GST)', otherIncome: 'Other income', materials: 'Raw materials and goods consumed', otherDirect: 'Wages, power and other direct costs',
+  employees: 'Salaries and other staff costs', sga: 'Selling, admin and other expenses', depreciation: 'Depreciation', wcInterest: 'Interest on working capital',
+  tlInterest: 'Interest on term loans', tax: 'Tax', drawings: 'Drawings or dividend', capital: 'Capital', reserves: 'Reserves and surplus', promoterLoans: 'Unsecured loans from promoters',
+  termLoans: 'Term loans outstanding', tlDue12: 'of which due within 12 months', bankWc: 'Bank borrowing for working capital', creditors: 'Creditors for goods',
+  otherCl: 'Other current liabilities and provisions', netBlock: 'Fixed assets, net of depreciation', nonCurrent: 'Investments and other non-current assets', stock: 'Stock',
+  debtors: 'Debtors', cash: 'Cash and bank balances', otherCa: 'Other current assets' };
+const HINT = { materials: 'After the change in their stock', capital: 'Share capital, or the partners’ or proprietor’s capital', stock: 'Raw materials, work in progress and finished goods',
+  otherCa: 'Advances to suppliers, deposits and the like due within 12 months' };
+const BOOKS = [
+  ['b-in', 'Sales', 'Last year’s sales and other income?', 'pl', ['sales', 'otherIncome']],
+  ['b-cost', 'Running costs', 'And what it cost to run?', 'pl', ['materials', 'otherDirect', 'employees', 'sga']],
+  ['b-int', 'Interest, depreciation and tax', 'Interest, depreciation and tax?', 'pl', ['depreciation', 'wcInterest', 'tlInterest', 'tax']],
+  ['b-own', 'The owners’ money', 'The owners’ money in it?', 'bs', ['capital', 'reserves', 'promoterLoans', 'drawings']],
+  ['b-loans', 'Borrowings', 'What it has borrowed?', 'bs', ['termLoans', 'tlDue12', 'bankWc']],
+  ['b-trade', 'Owed to others', 'What it owes to others?', 'bs', ['creditors', 'otherCl']],
+  ['b-fixed', 'Fixed assets', 'Its fixed assets?', 'bs', ['netBlock', 'nonCurrent']],
+  ['b-current', 'Stock, debtors and cash', 'Stock, debtors and cash?', 'bs', ['stock', 'debtors', 'cash', 'otherCa']],
+];
+const bookSteps = (when, cols, read, years) => BOOKS.map(([id, name, ask, from, rows]) => ({
+  id, when, name, ask,
+  why: (V) => (read(V) ? 'Read from your statement: check each figure against it.' : from === 'pl' ? 'From the audited profit and loss account. In rupees, or like 80 L.' : 'From the audited balance sheet. 0 if none.'),
+  fields: [F.ledger(id, rows.map((k) => R(k, HEAD[k], HINT[k])), cols, { years })],
+}));
+
+/* ---------- The CMA ---------- */
+const CMA_FY = ['2023-24', '2024-25', '2025-26'];
+const cmaCols = (V) => CMA_FY.slice(3 - (V.cmaYears || 1)).map((y) => ({ id: y, l: 'FY ' + y }));
+const cmaExample = { way: 'type', cmaYears: 1, salesNext: SAMPLES.cmaSales, today: SAMPLES.cmaToday };
+for (const [k, v] of Object.entries(SAMPLES.cmaBooks)) cmaExample[`${k}@2025-26`] = v;
+const CMA = {
+  id: 'cma', nav: 'CMA', title: 'CMA', answerName: 'Your CMA',
+  lead: 'Hello. Let’s work out your working-capital limit and its CMA.',
+  decides: ['way'],
+  steps: [
+    { id: 'way', name: 'Your figures', ask: 'Where are your figures?', why: 'The limit is worked from last year’s audited books. Without them, from your sales alone.',
+      fields: [F.tiles('way', [O('read', 'Read the audited statement', 'Your CA’s PDF, or the statements in Excel. Each figure shown where it was found, yours to tick.'),
+        O('type', 'Type last year’s figures', 'From the audited profit and loss and balance sheet: 25 figures.'),
+        O('new', 'No audited books yet', 'A new business: the limit from your sales alone, marked as a first figure.')])] },
+    { id: 'read', when: (V) => V.way === 'read', name: 'The statement', ask: 'Add your audited statement.', why: 'Your CA’s PDF, or the statements in Excel.',
+      fields: [F.file('file', 'The audited statement')] },
+    ...bookSteps((V) => V.way === 'type' || V.way === 'read', cmaCols, (V) => V.way === 'read', { key: 'cmaYears', max: 3, names: CMA_FY }),
+    { id: 'sales', name: 'Sales next year', ask: 'Sales you expect next year?',
+      fields: [F.money('salesNext', null, { short: 'Sales next year', hint: 'Without GST, as your profit and loss account shows sales. In rupees, or like 80 L or 1.2 Cr.' }),
+        F.fold('gst', 'My figure includes GST', [F.money('salesGst', 'Sales with GST', { opt: true }), F.pct('gstRate', 'GST rate', { opt: true, max: 28 })])] },
+    { id: 'limit', name: 'Limit today', ask: 'And the limit you have today?',
+      fields: [F.money('today', 'Limit you have today, from all banks', { short: 'Limit today', hint: 'The working-capital limits you have now, cash credit and overdraft. 0 if none.' })],
+      more: { line: 'The limit you ask for, who runs it, collateral, intangibles and the year now running.',
+        fields: [F.tiles('caseKind', [O('fresh', 'A fresh or enhanced limit', 'A new limit, or more than the one now.'), O('renewal', 'A renewal', 'The same limit again.')], { opt: true, label: 'The limit you ask for' }),
+          F.chips('runBy', 'Who runs the business?', BORROWER, { opt: true }), F.money('collateral', 'Collateral’s market value', { opt: true, hint: '0 if none.' }), F.money('intangibles', 'Intangibles', { opt: true })] } },
+  ],
+  example: cmaExample,
+  half: { step: 'b-int', drop: ['wcInterest@2025-26', 'tlInterest@2025-26', 'tax@2025-26'] },
+  answer: () => slots('Your limit and its CMA', ['The limit', 'Operating statement', 'Balance sheet', 'Current assets and liabilities', 'The limit by turnover', 'Funds flow']),
+};
+
+/* ---------- The projections ---------- */
+const projCols = (V) => (V.audited === 'no' ? ['2024-25', '2025-26'] : ['2025-26']).map((y) => ({ id: y, l: 'FY ' + y }));
+const projExample = { audited: 'no', who: 'firm', way: 'type', growth: '10' };
+for (const [k, v] of Object.entries(SAMPLES.projBooks.before)) projExample[`${k}@2024-25`] = v;
+for (const [k, v] of Object.entries(SAMPLES.projBooks.last)) projExample[`${k}@2025-26`] = v;
+const PROJ = {
+  id: 'projections', nav: 'Projections', title: 'Projections', answerName: 'Your projections',
+  lead: 'Hello. Let’s project the business’s next years from its books.',
+  decides: ['audited', 'way'],
+  steps: [
+    { id: 'audited', name: 'The books', ask: 'Are last year’s books audited?',
+      fields: [F.tiles('audited', [O('yes', 'Audited', 'Type last year’s audited books.'), O('no', 'Not audited yet', 'Type last year’s books and the year before’s.')])] },
+    { id: 'who', name: 'Who runs it', ask: 'Who runs the business?', why: 'It sets the tax on each year’s profit.', fields: [F.tiles('who', BORROWER)] },
+    { id: 'way', name: 'How you give them', ask: 'How will you give the books?',
+      fields: [F.tiles('way', [O('type', 'Type them', 'Eight short steps, a few lines each.'), O('read', 'Read them from a statement', 'Each figure shown where it was found, yours to tick.'), O('cma', 'Use the books from your CMA')])] },
+    ...bookSteps((V) => V.way === 'type' || V.way === 'read', projCols, (V) => V.way === 'read'),
+    { id: 'ahead', name: 'The years ahead', ask: 'And the years ahead?',
+      fields: [F.money('est', 'Sales expected this year, FY 2026-27 (if you know)', { short: 'Sales this year', opt: true, hint: 'Half the year is over: your own figure comes first. Blank, this year grows at your rate.' }),
+        F.pct('growth', 'Growth each year', { hint: 'One rate for sales and every line that moves with them, each year ahead.', max: 100 })],
+      more: { line: 'Loan rates and instalments, intangibles, today’s limit, promoters’ loans, collateral and a fresh limit.',
+        fields: [F.pct('tlRate', 'Term loans’ rate (% a year)', { opt: true, max: 40 }), F.pct('ccRate', 'Cash-credit rate (% a year)', { opt: true, max: 40 }),
+          F.money('instal', 'Monthly instalment on all term loans', { opt: true }), F.money('limitNow', 'The limit you have today, from all banks', { opt: true })],
+        also: 'Also here, as today: the year now running, intangibles, the partners, promoters’ loans as own funds, collateral and a fresh limit.' } },
+  ],
+  example: projExample,
+  half: { step: 'b-loans', drop: ['bankWc@2024-25', 'bankWc@2025-26'] },
+  answer: () => slots('The years ahead, from your books', ['Profit and loss, year by year', 'Balance sheet, year by year', 'Cash flow', 'The ratios a bank reads']),
+};
+
+const TOOLS = { dscr: DSCR, report: REPORT, estimate: ESTIMATE, cma: CMA, projections: PROJ, schedule: SCHEDULE };
+const ORDER = ['dscr', 'report', 'estimate', 'cma', 'projections', 'schedule'];
+
+/* ---------- The answer's slots: the tool works them out; the demo never does ---------- */
+const slotBlock = (names) => `<div class="slot-list"><div class="slot"><p class="slot-k">${esc(names[0])}</p><div class="slot-box big">Worked out by the tool</div></div><ul class="slot-rows">${names.slice(1).map((n) => `<li><span>${esc(n)}</span><span class="tag">Worked out by the tool</span></li>`).join('')}</ul></div>`;
+function slots(title, names) {
+  return `<div class="panel"><div><h2 class="b-title">${esc(title)}</h2><p class="b-note">Each part below is worked out by the tool from your answers. The demo shows where it sits, never a figure of its own.</p></div>
+    ${slotBlock(names)}
+    <div class="dl"><button type="button" class="quiet">Download the PDF</button><button type="button" class="quiet">Download Excel</button></div></div>`;
+}
+function changed(names) {
+  return `<div class="panel"><div><h2 class="b-title">Your answers have moved off the worked example</h2><p class="b-note">The tool works every figure again from them. The demo shows the engine’s figures only for the worked example, so here each part is a slot.</p></div>
+    ${slotBlock(names)}</div>`;
+}
+
+/* ================= The walk ================= */
+const tool = TOOLS[Q.get('tool')] || DSCR;
+const ANSWER = { id: 'answer', answer: true, name: tool.answerName, ask: tool.answerName };
+let S;
+const stepById = (id) => (id === 'answer' ? ANSWER : tool.steps.find((s) => s.id === id));
+const path = (V = S.V) => [...tool.steps.filter((s) => !s.when || s.when(V)), ANSWER];
+const deciderStep = (k) => tool.steps.find((s) => s.fields.some((f) => f.k === k));
+const known = (V = S.V) => tool.decides.every((k) => { const st = deciderStep(k); return (st.when && !st.when(V)) || !!V[k]; });
+const fid = (k) => 'f-' + String(k).replace(/[^a-z0-9]/gi, '_');
+const lbl = (f) => txt(f.label, S.V);
+const isEmpty = (v) => v === undefined || v === null || (typeof v === 'string' && !v.trim()) || (Array.isArray(v) && v.length === 0);
+
+/* Every field a step shows, the More options' and the folds' with them. */
+function fieldsOf(st, V = S.V, withMore = true) {
+  const out = [];
+  const add = (list, more) => list.forEach((f) => {
+    if (f.t === 'dyn') return add(f.make(V), more);
+    if (f.when && !f.when(V)) return;
+    if (f.t === 'fold') { out.push({ f, more }); f.fields.forEach((g) => out.push({ f: g, more, fold: f })); return; }
+    out.push({ f, more });
+  });
+  add(st.fields, false);
+  if (withMore && st.more && (!st.more.when || st.more.when(V))) add(st.more.fields, true);
+  return out;
+}
+const keysOf = (f, V) => f.t === 'ledger' ? f.rows.flatMap((r) => f.cols(V).map((c) => `${r.k}@${c.id}`)) : f.t === 'fold' ? [] : f.units ? [f.k, f.k + 'Unit'] : [f.k];
+
+/* What is still empty on a step: what the alert names and the rail counts. */
+function blanks(st, V = S.V) {
+  if (st.answer) return [];
+  const out = [];
+  for (const { f, more, fold } of fieldsOf(st, V, false)) {
+    if (more || fold || f.opt || f.t === 'fold') continue;
+    if (f.t === 'ledger') { for (const r of f.rows) for (const c of f.cols(V)) { const k = `${r.k}@${c.id}`; if (isEmpty(V[k])) out.push({ label: f.cols(V).length > 1 ? `${r.l}, ${c.id}` : r.l, id: fid(k) }); } continue; }
+    if (f.t === 'list') {
+      const items = V[f.k] || [];
+      if (f.min && items.length < f.min) out.push({ label: f.add || 'A room', id: fid('add-' + f.k) });
+      items.forEach((it, i) => f.fields.forEach((g) => { if (!g.opt && isEmpty(it[g.k])) out.push({ label: `${f.item(i + 1, it)}: ${g.short || g.label}`, id: fid(`${f.k}-${it._id}-${g.k}`) }); }));
+      continue;
+    }
+    if (isEmpty(V[f.k])) out.push({ label: f.short || lbl(f) || st.name, id: fid(f.k) });
+  }
+  return out;
+}
+
+/* A wrong figure says its fix where it is typed. No suggestion is ever worked out. */
+const MONEY_RE = /^-?₹?\s*[\d,]*\.?\d+\s*(l|lakh|lakhs|cr|crore|crores|k)?$/i;
+function errorOf(f, v) {
+  v = String(v ?? '').trim();
+  if (!v) return '';
+  if (f.t === 'money') return MONEY_RE.test(v) ? '' : 'Type a figure, like 12 L or 12,00,000.';
+  if (f.t === 'pct') { if (!/^[-−]?\d*\.?\d+$/.test(v)) return 'Type a rate in figures, like 12 or 10.5.'; const n = +v.replace('−', '-'); const lo = f.min ?? 0, hi = f.max ?? 100; return n < lo || n > hi ? `A rate between ${lo} and ${hi}, please.` : ''; }
+  if (f.t === 'num') { const t = v.replace(/,/g, ''); if (!(f.dec ? /^\d*\.?\d+$/ : /^\d+$/).test(t)) return f.dec ? 'Type a figure, like 5 or 7.5.' : 'Type a whole number, like 12.'; return f.max && +t > f.max ? `Up to ${f.max.toLocaleString('en-IN')}, please.` : ''; }
+  if (f.t === 'month') return /^\d{4}-(0[1-9]|1[0-2])$/.test(v) ? '' : 'Type the year and month, like 2026-11.';
+  return '';
+}
+function errorsOf(st) {
+  const out = [];
+  for (const { f } of fieldsOf(st)) {
+    if (f.t === 'list') (S.V[f.k] || []).forEach((it) => f.fields.forEach((g) => { if (errorOf(g, it[g.k])) out.push(fid(`${f.k}-${it._id}-${g.k}`)); }));
+    else if (f.t === 'ledger') keysOf(f, S.V).forEach((k) => { if (errorOf({ t: 'money' }, S.V[k])) out.push(fid(k)); });
+    else if (errorOf(f, S.V[f.k])) out.push(fid(f.k));
+  }
+  return out;
+}
+
+/* ---------- Read back ---------- */
+function shown(f, v, V = S.V) {
+  if (isEmpty(v)) return '';
+  if (f.t === 'tiles' || f.t === 'chips') { const o = [...(f.opts || []), ...(f.parts || [])].find((x) => x.v === v); return o ? (o.s || o.l) : v; }
+  if (f.t === 'money') return String(v).startsWith('₹') ? v : '₹' + v;
+  if (f.t === 'pct') return v + '%';
+  if (f.t === 'num') return f.units ? `${v} ${V[f.k + 'Unit'] || f.units[0]}` : f.unit ? `${v} ${f.unit}` : v;
+  return v;
+}
+function entriesOf(st) {
+  const V = S.V, out = [];
+  const many = fieldsOf(st).filter(({ f }) => f.t !== 'fold').length > 1;
+  for (const { f } of fieldsOf(st)) {
+    if (f.t === 'fold') continue;
+    const railOk = f.rail === undefined ? true : txt(f.rail, V);
+    if (!railOk) continue;
+    if (f.t === 'ledger') {
+      const cols = f.cols(V);
+      if (cols.length > 1) {
+        const rows = f.rows.map((r) => ({ k: r.l, vals: cols.map((c) => V[`${r.k}@${c.id}`]), id: fid(`${r.k}@${cols[cols.length - 1].id}`) })).filter((r) => !r.vals.every(isEmpty));
+        if (rows.length) out.push({ table: true, cols: cols.map((c) => c.id), rows });
+        continue;
+      }
+      for (const r of f.rows) {
+        const vals = cols.map((c) => V[`${r.k}@${c.id}`]);
+        if (vals.every(isEmpty)) continue;
+        out.push({ k: r.l, v: vals.map((x) => (isEmpty(x) ? '…' : (String(x).startsWith('₹') ? x : '₹' + x))).join(' · '), id: fid(`${r.k}@${cols[vals.findIndex((x) => !isEmpty(x))].id}`) });
+      }
+      continue;
+    }
+    if (f.t === 'list') {
+      const items = V[f.k] || [];
+      if (f.rows) { if (items.length) out.push({ k: '', v: items.map((it) => it.name).join(', '), id: fid('add-' + f.k), solo: true, block: true }); continue; }
+      items.forEach((it, i) => out.push({ k: f.item(i + 1, it), v: f.sum ? f.sum(it) : '', id: fid(`${f.k}-${it._id}-${f.fields[0].k}`) }));
+      continue;
+    }
+    const v = shown(f, V[f.k]);
+    if (!v) continue;
+    const k = (f.short || lbl(f) || '').replace(/\s*\(.*?\)/g, '');
+    out.push({ k: many && k ? k : '', v, id: fid(f.k), solo: !(many && k) });
+  }
+  return out;
+}
+
+/* ---------- The fields ---------- */
+function affix(f, id, v, extra = '') {
+  const pre = f.t === 'money' ? '<span class="pre" aria-hidden="true">₹</span>' : '';
+  const sufTxt = f.t === 'pct' ? '%' : f.t === 'num' && f.unit ? f.unit : '';
+  const suf = sufTxt ? `<span class="suf" aria-hidden="true">${esc(sufTxt)}</span>` : '';
+  const mode = f.t === 'text' ? 'text' : f.t === 'month' ? 'numeric' : 'decimal';
+  const err = S.shown.has(id) || f.t !== 'month' ? errorOf(f, v) : '';
+  const desc = [f.hint || (f.label === null && f.hint) ? `${id}-h` : '', err ? `${id}-e` : '', f.def ? `${id}-d` : ''].filter(Boolean).join(' ');
+  return `<div class="affix ${f.t}${pre ? ' has-pre' : ''}${suf ? ' has-suf' : ''}">${pre}<input class="box" id="${id}" ${extra} inputmode="${mode}" autocomplete="off" value="${esc(v)}"${desc ? ` aria-describedby="${desc}"` : ''}${err ? ' aria-invalid="true"' : ''}${f.t === 'month' ? ' maxlength="7"' : ''}>${suf}</div>
+    ${err ? `<p class="err" id="${id}-e">${esc(err)}</p>` : ''}`;
+}
+function fieldHtml(f, st, solo) {
+  const V = S.V, id = fid(f.k), label = lbl(f);
+  const hint = f.hint ? `<span class="f-hint" id="${id}-h">${esc(f.hint)}</span>` : '';
+  const def = f.def ? `<p class="def" id="${id}-d">${esc(f.def)}</p>` : '';
+  if (f.t === 'tiles' || f.t === 'chips') {
+    const named = label ? `${id}-l` : 'walk-h';
+    const btn = (o, i) => `<button type="button" class="${f.t === 'tiles' ? 'tile' : 'chip'}" data-pick="${esc(f.k)}" data-v="${esc(o.v)}" aria-pressed="${V[f.k] === o.v}"${i === 0 ? ` id="${id}"` : ''}>${f.t === 'tiles' ? `<b>${esc(o.l)}</b>${o.d ? `<span>${esc(o.d)}</span>` : ''}` : esc(o.l)}</button>`;
+    const group = f.t === 'tiles'
+      ? `<div class="tiles ${f.cls || (f.opts.every((o) => !o.d) ? 'short' : '')}">${f.opts.map(btn).join('')}</div>`
+      : `<div class="chips">${f.opts.map(btn).join('')}</div>`;
+    const parts = f.parts ? `<p class="sub" id="${id}-p">${esc(f.partsLabel)}</p><div class="chips" role="group" aria-labelledby="${id}-p">${f.parts.map((o) => `<button type="button" class="chip" data-pick="${esc(f.k)}" data-v="${esc(o.v)}" aria-pressed="${V[f.k] === o.v}">${esc(o.l)}</button>`).join('')}</div>` : '';
+    return `<div role="group" aria-labelledby="${named}">${label ? `<span class="f-label" id="${id}-l">${esc(label)}</span>${hint}<div class="f-in">` : '<div>'}${group}${parts}</div>${def}</div>`;
+  }
+  if (f.t === 'ledger') {
+    const cols = f.cols(V), y = f.years;
+    const head = `<thead><tr><th scope="col"><span class="sr">Line</span></th>${cols.map((c) => `<th scope="col" style="text-align:right">${esc(c.l)}</th>`).join('')}</tr></thead>`;
+    const body = f.rows.map((r) => `<tr><th scope="row"><label for="${fid(`${r.k}@${cols[cols.length - 1].id}`)}">${esc(r.l)}</label>${r.h ? `<span class="f-hint">${esc(r.h)}</span>` : ''}</th>${cols.map((c) => {
+      const k = `${r.k}@${c.id}`, cid = fid(k), v = V[k] ?? '', err = errorOf({ t: 'money' }, v);
+      return `<td><input class="box" id="${cid}" data-k="${esc(k)}" inputmode="decimal" autocomplete="off" value="${esc(v)}"${cols.length > 1 ? ` aria-label="${esc(r.l)}, ${esc(c.l)}"` : ''}${err ? ` aria-invalid="true" aria-describedby="${cid}-e"` : ''}>${err ? `<p class="err" id="${cid}-e">${esc(err)}</p>` : ''}</td>`;
+    }).join('')}</tr>`).join('');
+    const n = V[y && y.key] || 1;
+    const foot = y ? `<div class="ledger-foot">${n < y.max ? `<button type="button" class="quiet small" data-act="year-add" data-k="${y.key}" id="${fid('add-year')}">+ Add FY ${esc(y.names[3 - n - 1])}</button>` : ''}${n > 1 ? `<button type="button" class="quiet small" data-act="year-rm" data-k="${y.key}">Remove FY ${esc(y.names[3 - n])}</button>` : ''}</div>` : '';
+    return `<div><table class="ledger" style="--n:${cols.length}">${head}<tbody>${body}</tbody></table>${foot}${undoHtml(y ? 'year' : null)}</div>`;
+  }
+  if (f.t === 'list') {
+    const items = V[f.k] || [];
+    if (f.rows) {
+      return `<div><ul class="rows" aria-label="${esc(st.name)}">${items.map((it, i) => `<li><span>${esc(it.name)}</span><button type="button" class="quiet small" data-act="rm" data-k="${f.k}" data-i="${i}" aria-label="${esc(f.remove)}: ${esc(it.name)}">${esc(f.remove)}</button></li>`).join('')}</ul>
+        ${undoHtml(f.k)}<div class="adds" role="group" aria-label="Add a room">${f.adds.map((a, i) => `<button type="button" class="quiet small" data-act="add-room" data-k="${f.k}" data-name="${esc(a)}"${i === 0 ? ` id="${fid('add-' + f.k)}"` : ''}>+ ${esc(a)}</button>`).join('')}</div></div>`;
+    }
+    return `<div class="list">${items.map((it, i) => `<div class="card" role="group" aria-labelledby="${fid(`${f.k}-${it._id}`)}"><div class="card-h"><h3 id="${fid(`${f.k}-${it._id}`)}">${esc(f.item(i + 1, it))}</h3><button type="button" class="quiet small" data-act="rm" data-k="${f.k}" data-i="${i}" aria-label="Remove ${esc(f.item(i + 1, it))}">Remove</button></div>
+      <div class="card-f">${f.fields.map((g) => itemField(f, it, g)).join('')}</div>${f.def ? `<p class="def">${esc(f.def)}</p>` : ''}</div>`).join('')}
+      ${undoHtml(f.k)}<div><button type="button" class="quiet" data-act="add" data-k="${f.k}" id="${fid('add-' + f.k)}">+ ${esc(f.add)}</button></div></div>`;
+  }
+  if (f.t === 'file') {
+    return `<div class="drop" role="group" aria-labelledby="${id}-l"><span class="f-label" id="${id}-l">${esc(label)}</span><p>PDF or Excel. It stays on your device: the figures are read here and shown where each was found.</p>
+      ${V[f.k] ? `<p style="color:var(--ink)">${esc(V[f.k])}</p>` : ''}<button type="button" class="quiet" id="${id}" data-act="file" data-k="${f.k}">${V[f.k] ? 'Choose another file' : 'Choose a file'}</button></div>`;
+  }
+  if (f.t === 'fold') {
+    return `<details class="fold" data-fold="${f.k}"${S.open.has(f.k) ? ' open' : ''}><summary><span class="quiet small">${esc(f.label)}</span></summary><div class="fields">${f.fields.map((g) => fieldHtml(g, st)).join('')}</div></details>`;
+  }
+  const extra = `data-k="${esc(f.k)}"${label === null ? ' aria-labelledby="walk-h"' : ''}`;
+  const unitRow = f.units ? `<div class="chips" role="group" aria-label="Unit">${f.units.map((u) => `<button type="button" class="chip" data-pick="${f.k}Unit" data-v="${esc(u)}" aria-pressed="${(V[f.k + 'Unit'] || f.units[0]) === u}">${esc(u)}</button>`).join('')}</div>` : '';
+  const input = affix(f, id, V[f.k] ?? '', extra);
+  return `<div>${label ? `<label class="f-label" for="${id}">${esc(label)}</label>` : ''}${hint}<div class="f-in">${unitRow ? `<div class="unitrow">${input}${unitRow}</div>` : input}</div>${def}</div>`;
+}
+function itemField(f, it, g) {
+  const id = fid(`${f.k}-${it._id}-${g.k}`);
+  if (g.t === 'chips') return `<div role="group" aria-labelledby="${id}-l" style="grid-column:1/-1"><span class="f-label" id="${id}-l">${esc(g.label)}</span><div class="f-in chips">${g.opts.map((o, i) => `<button type="button" class="chip" data-item="${f.k}" data-uid="${it._id}" data-fk="${g.k}" data-v="${esc(o.v)}" aria-pressed="${it[g.k] === o.v}"${i === 0 ? ` id="${id}"` : ''}>${esc(o.l)}</button>`).join('')}</div></div>`;
+  return `<div><label class="f-label" for="${id}">${esc(g.label)}</label>${g.hint ? `<span class="f-hint">${esc(g.hint)}</span>` : ''}<div class="f-in">${affix(g, id, it[g.k] ?? '', `data-item="${f.k}" data-uid="${it._id}" data-fk="${g.k}"`)}</div></div>`;
+}
+function undoHtml(k) {
+  if (!S.undo || S.undo.k !== k) return '';
+  return `<p class="undo" role="status">${esc(S.undo.what)} taken out.<button type="button" class="quiet small" data-act="undo" id="f-undo">Undo</button></p>`;
+}
+
+/* ---------- The step ---------- */
+const untouched = () => Object.keys(S.V).every((k) => isEmpty(S.V[k]) || k.endsWith('Unit')) && S.cur === path()[0].id;
+function stepHtml() {
+  const p = path(), cur = stepById(S.cur), i = p.indexOf(cur), V = S.V;
+  if (cur.answer) {
+    const open = p.flatMap((s) => blanks(s).map((b) => ({ ...b, step: s.id })));
+    const same = sameAsExample();
+    return `<section class="step" aria-labelledby="walk-h"><h1 id="walk-h" tabindex="-1" class="sr">${esc(tool.answerName)}</h1>
+      ${open.length ? `<div class="prov" style="margin-bottom:24px"><p><b>A first figure, provisional.</b> It leaves out what is still empty:</p><ul>${open.slice(0, 8).map((b) => `<li><button type="button" class="chip" data-go="${b.step}" data-focus="${b.id}">${esc(b.label)}</button></li>`).join('')}</ul></div>` : ''}
+      ${tool.answer(same)}
+      <p style="margin-top:24px"><button type="button" class="quiet" data-act="back">Back</button></p></section>`;
+  }
+  const prev = p[i - 1], next = p[i + 1];
+  const back = S.from && S.from !== cur.id ? stepById(S.from) : null;
+  const open = blanks(cur), n = open.length, warned = S.warned === cur.id, fresh = untouched();
+  const all = fieldsOf(cur, V, false).filter(({ f, fold }) => !fold && !f.opt && f.t !== 'fold');
+  const total = blanks(cur, {}).length;
+  const main = fieldsOf(cur, V, false).filter(({ fold }) => !fold);
+  const more = cur.more && (!cur.more.when || cur.more.when(V)) ? `<details class="more" data-more="${cur.id}"${S.open.has(cur.id) ? ' open' : ''}><summary><span class="quiet">More options</span><span class="more-line">${esc(cur.more.line)}</span></summary>
+      <div class="fields">${fieldsOf(cur, V).filter(({ more, fold }) => more && !fold).map(({ f }) => fieldHtml(f, cur)).join('')}${cur.more.also ? `<p class="also">${esc(cur.more.also)}</p>` : ''}</div></details>` : '';
+  const mainBtn = back
+    ? `<button type="button" class="main" data-act="next">${warned && n ? 'Done anyway' : 'Done'}</button><span class="takes">Takes you back to “${esc(txt(back.name, V))}”.</span>`
+    : `<button type="button" class="main" data-act="next">${warned && n ? 'Carry on anyway' : next && next.answer ? 'See the answer' : 'Continue'}</button>${prev ? '<button type="button" class="quiet" data-act="back">Back</button>' : ''}`;
+  const alert = n && warned ? `<div class="alert" role="alert" id="walk-alert" tabindex="-1"><p><b>${n === 1 ? 'One box is still empty:' : `${n} boxes are still empty:`}</b></p>
+      <ul>${open.map((b) => `<li><button type="button" class="chip" data-focus-box="${b.id}">${esc(b.label)}</button></li>`).join('')}</ul>
+      <p class="then">You can carry on and come back: until then the answer is provisional.</p></div>` : '';
+  const left = n && !warned && n < total && !fresh ? `<p class="left" id="walk-left">${n} still to fill here.</p>` : '';
+  return `<section class="step" aria-labelledby="walk-h">
+    ${i === 0 ? `<p class="kindline">${esc(tool.lead)}</p>` : ''}
+    <h1 id="walk-h" class="q" tabindex="-1">${esc(txt(cur.ask, V))}</h1>
+    ${cur.why ? `<p class="why">${esc(txt(cur.why, V))}</p>` : ''}
+    <div class="body"><div class="fields">${main.map(({ f }) => fieldHtml(f, cur, main.length === 1)).join('')}</div>${more}</div>
+    <div class="actions">${alert}${mainBtn}${left}</div>
+  </section>`;
+}
+
+/* ---------- The case: the rail, and the phone's bar and sheet ---------- */
+function railList() {
+  const p = path();
+  if (known()) return { steps: p, rest: false };
+  const firstOpen = tool.decides.map(deciderStep).find((st) => !(st.when && !st.when(S.V)) && !S.V[st.fields.find((f) => tool.decides.includes(f.k)).k]);
+  const upto = p.indexOf(firstOpen);
+  return { steps: p.slice(0, upto + 1), rest: true };
+}
+function railHtml(inSheet) {
+  const { steps, rest } = railList(), p = path(), cur = stepById(S.cur), ci = p.indexOf(cur);
+  const fill = p.filter((s) => S.seen.has(s.id) && s.id !== S.cur).reduce((a, s) => a + blanks(s).length, 0);
+  const atEnd = cur.answer;
+  const line = `${rest ? `Step ${ci + 1}` : `Step ${ci + 1} of ${p.length}`}${fill ? `, ${fill} to fill` : ''}.${rest ? ' The next steps depend on your answers here.' : ''} Tap a line to change it.`;
+  const items = steps.map((s, k) => {
+    const state = s.id === S.cur ? 'is-cur' : S.seen.has(s.id) ? 'is-done' : 'is-next';
+    const b = state !== 'is-next' && s.id !== S.cur ? blanks(s).length : 0;
+    const dot = state === 'is-done' && !b ? TICK : String(k + 1);
+    const name = esc(txt(s.name, S.V));
+    const head = state === 'is-next' && !s.answer
+      ? `<div class="r-head"><span class="dot">${dot}</span><span class="r-name">${name}</span></div>`
+      : `<button type="button" class="r-head" data-go="${s.id}"${s.id === S.cur ? ' aria-current="step"' : ''}><span class="dot">${dot}</span><span class="r-name">${name}</span>${b ? `<span class="pill-warn">${b} to fill</span>` : ''}</button>`;
+    const ents = s.answer ? [] : entriesOf(s);
+    if (ents.length === 1 && ents[0].solo && !ents[0].block && state !== 'is-next') {
+      const e = ents[0];
+      return `<li class="${state}"><button type="button" class="r-head" data-go="${s.id}" data-focus="${e.id}"${s.id === S.cur ? ' aria-current="step"' : ''}><span class="dot">${dot}</span><span class="r-name">${name}</span><span class="r-val">${esc(e.v)}</span>${b ? `<span class="pill-warn">${b} to fill</span>` : ''}</button></li>`;
+    }
+    const tabs = ents.filter((e) => e.table).map((e) => `<div class="r-tab" style="--n:${e.cols.length}"><div class="r-row hd"><span class="k">In ₹</span>${e.cols.map((c) => `<span>${esc(c)}</span>`).join('')}</div>${e.rows.map((r) => `<button type="button" class="r-row" data-go="${s.id}" data-focus="${r.id}"><span class="k">${esc(r.k)}</span>${r.vals.map((v) => `<span>${isEmpty(v) ? '…' : esc(String(v).replace(/^₹/, ''))}</span>`).join('')}</button>`).join('')}</div>`).join('');
+    const flat = ents.filter((e) => !e.table);
+    return `<li class="${state}">${head}${tabs}${flat.length ? `<div class="r-ents">${flat.map((e) => `<button type="button" class="r-ent${e.solo ? ' solo' : ''}" data-go="${s.id}" data-focus="${e.id}">${e.k ? `<span class="k">${esc(e.k)}</span>` : ''}<span class="v">${esc(e.v)}</span></button>`).join('')}</div>` : ''}</li>`;
+  }).join('');
+  const restLi = rest ? `<li class="r-rest"><span class="dot">…</span>Then the steps your answers call for</li>` : '';
+  return `<div class="r-top">${inSheet ? '' : `<h2 class="r-title">${atEnd ? 'Your case' : 'Your case so far'}</h2>`}<p class="r-line">${esc(line)}</p></div><ol class="r-steps">${items}${restLi}</ol>`;
+}
+function barHtml() {
+  const { steps, rest } = railList(), p = path(), cur = stepById(S.cur), ci = p.indexOf(cur);
+  const segs = steps.map((s) => `<i class="${s.id === S.cur ? 'c' : S.seen.has(s.id) ? (blanks(s).length ? 'w' : 'd') : ''}"></i>`).join('') + (rest ? '<i class="r"></i>' : '');
+  return `<button type="button" class="bar-btn" data-act="sheet" aria-haspopup="dialog"><span class="bar-l"><span class="bar-k">${cur.answer ? 'The answer' : rest ? `Step ${ci + 1}` : `Step ${ci + 1} of ${p.length}`}</span><span class="bar-t">${esc(txt(cur.name, S.V))}</span></span><span class="bar-r">Your case${CHEV}</span></button>
+    <div class="segs" aria-hidden="true">${segs}</div>`;
+}
+
+/* ---------- Top bar ---------- */
+function topHtml() {
+  const theme = document.documentElement.dataset.theme;
+  const href = (id) => `?frame=1&tool=${id}&state=empty&theme=${theme}`;
+  const links = ORDER.map((id) => `<a href="${href(id)}"${id === tool.id ? ' aria-current="page"' : ''}>${esc(TOOLS[id].nav)}</a>`).join('');
+  return `<div class="top-in"><a class="logo" href="${href(tool.id)}">Artha<span>ganit</span></a>
+    <nav class="nav" aria-label="Tools">${links}</nav>
+    <div class="top-r"><details class="menu"><summary class="quiet small">${esc(tool.nav)}${CHEV}</summary><div class="menu-list" role="list">${ORDER.map((id) => `<a role="listitem" href="${href(id)}"${id === tool.id ? ' aria-current="page"' : ''}>${esc(TOOLS[id].nav)}</a>`).join('')}</div></details>
+    <button type="button" class="quiet small" data-act="theme">${theme === 'dark' ? 'Light' : 'Dark'}</button></div></div>`;
+}
+
+/* ---------- Render ---------- */
+function render(focus) {
+  const a = document.activeElement, keep = focus || (a && a.id ? { id: a.id, pos: a.selectionStart } : null);
+  document.getElementById('top').innerHTML = topHtml();
+  document.getElementById('bar').innerHTML = barHtml();
+  document.getElementById('step').innerHTML = stepHtml();
+  document.getElementById('rail').innerHTML = railHtml(false);
+  const sheet = document.getElementById('sheet');
+  if (sheet.open) document.getElementById('sheet-body').innerHTML = railHtml(true);
+  if (S.cur !== S.railAt) { S.railAt = S.cur; const r = document.getElementById('rail'), c = r.querySelector('[aria-current]'); if (c && r.scrollHeight > r.clientHeight) { const li = c.closest('li'), at = li.previousElementSibling || li, head = r.querySelector('.r-top'); r.scrollTop = Math.max(0, at.getBoundingClientRect().top - r.getBoundingClientRect().top + r.scrollTop - (head.offsetHeight - 24) - 8); } }
+  if (keep) {
+    const el = document.getElementById(keep.id) || (keep.pick && document.querySelector(`[data-pick="${keep.pick}"][data-v="${keep.v}"]`));
+    if (el) { el.focus({ preventScroll: !!keep.still }); if (keep.pos != null && el.setSelectionRange) try { el.setSelectionRange(keep.pos, keep.pos); } catch (e) {} }
+  }
+}
+function soft() { // after typing: the case and the bar follow, the step stays as it is
+  document.getElementById('bar').innerHTML = barHtml();
+  document.getElementById('rail').innerHTML = railHtml(false);
+  const cur = stepById(S.cur), open = blanks(cur), lf = document.getElementById('walk-left');
+  if (lf) lf.textContent = open.length ? `${open.length} still to fill here.` : '';
+}
+const shape = () => JSON.stringify(fieldsOf(stepById(S.cur)).map(({ f }) => f.k + ':' + (f.t === 'ledger' ? f.cols(S.V).length : '')));
+
+function go(id, focusId) {
+  S.cur = id; S.warned = null; S.undo = null; S.seen.add(id);
+  if (id === 'rooms') roomsFromBhk();
+  render();
+  window.scrollTo(0, 0);
+  const el = focusId && document.getElementById(focusId);
+  (el || document.getElementById('walk-h')).focus({ preventScroll: true });
+  if (el) el.scrollIntoView({ block: 'center' });
+}
+function roomsFromBhk() {
+  if (tool.id !== 'estimate' || !S.V.bhk) return;
+  if (!S.V.rooms || (S.V.roomsFor !== S.V.bhk && !S.V.roomsEdited)) { S.V.rooms = programme(S.V.bhk).map((r) => ({ ...r, _id: uid() })); S.V.roomsFor = S.V.bhk; }
+}
+let n_ = 0; const uid = () => 'u' + (++n_);
+
+function next() {
+  const p = path(), cur = stepById(S.cur), errs = errorsOf(cur);
+  if (errs.length) { errs.forEach((e) => S.shown.add(e)); render({ id: errs[0] }); return; }
+  const open = blanks(cur), back = S.from && S.from !== cur.id ? S.from : null;
+  if (open.length && S.warned !== cur.id && !untouched()) { S.warned = cur.id; render(); document.getElementById('walk-alert').focus(); return; }
+  if (back) { S.from = null; go(back); return; }
+  const n = p[p.indexOf(cur) + 1];
+  if (n) go(n.id);
+}
+function backStep() { const p = path(), i = p.indexOf(stepById(S.cur)); if (i > 0) { S.from = null; go(p[i - 1].id); } }
+
+function sameAsExample() {
+  const norm = (V) => { const o = {}; for (const [k, v] of Object.entries(V)) { if (isEmpty(v) || k === 'roomsEdited' || k.endsWith('Unit')) continue; o[k] = Array.isArray(v) ? v.map(({ _id, ...r }) => r) : v; } return JSON.stringify(Object.keys(o).sort().map((k) => [k, o[k]])); };
+  return norm(S.V) === norm(tool.example);
+}
+
+function init(state) {
+  S = { V: {}, cur: tool.steps[0].id, seen: new Set([tool.steps[0].id]), from: null, warned: null, undo: null, open: new Set(), shown: new Set() };
+  const ex = clone(tool.example);
+  for (const v of Object.values(ex)) if (Array.isArray(v)) v.forEach((it) => (it._id = uid()));
+  if (state === 'whole') { S.V = ex; path().forEach((s) => S.seen.add(s.id)); S.cur = 'answer'; }
+  if (state === 'half') {
+    const h = tool.half, p = path(ex), at = p.findIndex((s) => s.id === h.step);
+    for (const st of p.slice(0, at + 1)) {
+      const before = st.id !== h.step;
+      for (const { f } of fieldsOf(st, ex)) for (const k of keysOf(f, ex)) {
+        if (ex[k] === undefined) continue;
+        if (before || st.id === h.step) S.V[k] = clone(ex[k]);
+      }
+      if (st.id !== 'answer') S.seen.add(st.id);
+    }
+    if (ex.roomsFor) S.V.roomsFor = ex.roomsFor;
+    if (ex.cmaYears) S.V.cmaYears = ex.cmaYears;
+    for (const k of h.drop || []) delete S.V[k];
+    for (const [k, n] of Object.entries(h.cut || {})) S.V[k] = S.V[k].slice(0, n);
+    S.cur = h.step;
+  }
+}
+
+function frame() {
+  const theme = Q.get('theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  document.documentElement.dataset.theme = theme;
+  document.title = `${tool.title}: step by step (demo)`;
+  document.getElementById('app').innerHTML = `<header id="top"></header><div id="bar" class="bar"></div><div class="wrap"><main id="step"></main><aside id="rail" class="rail" aria-label="Your case"></aside></div>
+    <dialog id="sheet" class="sheet" aria-labelledby="sheet-t"><div class="sheet-in"><div class="sheet-h"><h2 class="r-title" id="sheet-t">Your case</h2><button type="button" class="quiet small" data-act="close">Close</button></div><div id="sheet-body"></div></div></dialog>`;
+  init(Q.get('state') || 'empty');
+  render();
+  const app = document.getElementById('app');
+  app.addEventListener('click', (e) => {
+    const t = e.target.closest('button,[data-go]');
+    if (!t) return;
+    const sheet = document.getElementById('sheet');
+    if (t.dataset.pick) {
+      const k = t.dataset.pick, before = path().length;
+      S.V[k] = t.dataset.v;
+      if (k === 'bhk' && S.V.roomsFor && S.V.roomsFor !== S.V.bhk && !S.V.roomsEdited) delete S.V.rooms;
+      render({ pick: k, v: t.dataset.v, id: null, still: true });
+      const el = document.querySelector(`[data-pick="${k}"][data-v="${CSS.escape(t.dataset.v)}"]`); if (el) el.focus({ preventScroll: true });
+      return;
+    }
+    if (t.dataset.item) {
+      const it = (S.V[t.dataset.item] || []).find((x) => x._id === t.dataset.uid); if (!it) return;
+      it[t.dataset.fk] = t.dataset.v; render(); const el = document.querySelector(`[data-item="${t.dataset.item}"][data-uid="${t.dataset.uid}"][data-v="${CSS.escape(t.dataset.v)}"]`); if (el) el.focus({ preventScroll: true });
+      return;
+    }
+    if (t.dataset.go) {
+      if (sheet.open) sheet.close();
+      const id = t.dataset.go;
+      if (id !== S.cur && !S.from) S.from = S.cur;
+      if (id === S.from) S.from = null;
+      go(id, t.dataset.focus);
+      return;
+    }
+    if (t.dataset.focusBox) { const el = document.getElementById(t.dataset.focusBox); if (el) { el.focus(); el.scrollIntoView({ block: 'center' }); } return; }
+    const act = t.dataset.act;
+    if (act === 'next') next();
+    else if (act === 'back') backStep();
+    else if (act === 'theme') { document.documentElement.dataset.theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; render(); document.querySelector('[data-act="theme"]').focus(); }
+    else if (act === 'sheet') { document.getElementById('sheet-body').innerHTML = railHtml(true); sheet.showModal(); }
+    else if (act === 'close') sheet.close();
+    else if (act === 'add') { const it = { _id: uid() }; (S.V[t.dataset.k] = S.V[t.dataset.k] || []).push(it); S.undo = null; render(); const f = document.querySelector(`[data-uid="${it._id}"]`); if (f) f.focus(); }
+    else if (act === 'add-room') { (S.V.rooms = S.V.rooms || []).push({ name: t.dataset.name, _id: uid() }); S.V.roomsEdited = true; S.undo = null; render({ id: t.id || null }); const b = document.querySelector(`[data-act="add-room"][data-name="${CSS.escape(t.dataset.name)}"]`); if (b) b.focus(); }
+    else if (act === 'rm') { const k = t.dataset.k, i = +t.dataset.i, list = S.V[k], f = fieldsOf(stepById(S.cur)).find(({ f }) => f.k === k).f; const [it] = list.splice(i, 1); if (k === 'rooms') S.V.roomsEdited = true; S.undo = { k, it, i, what: f.rows ? it.name : f.item(i + 1, it) }; render({ id: 'f-undo' }); }
+    else if (act === 'undo') { const u = S.undo; if (u.k === 'year') { S.V[u.key] = u.n; Object.assign(S.V, u.vals); } else S.V[u.k].splice(u.i, 0, u.it); S.undo = null; render({ id: u.k === 'year' ? fid('add-year') : fid(`${u.k}-${u.it._id}-${(fieldsOf(stepById(S.cur)).find(({ f }) => f.k === u.k).f.fields[0] || {}).k}`) }); }
+    else if (act === 'year-add') { S.V[t.dataset.k] = (S.V[t.dataset.k] || 1) + 1; S.undo = null; render({ id: fid('add-year') }); }
+    else if (act === 'year-rm') {
+      const key = t.dataset.k, n = S.V[key] || 1, y = CMA_FY[3 - n], vals = {};
+      for (const k of Object.keys(S.V)) if (k.endsWith('@' + y)) { vals[k] = S.V[k]; delete S.V[k]; }
+      S.V[key] = n - 1; S.undo = { k: 'year', key, n, vals, what: 'FY ' + y }; render({ id: 'f-undo' });
+    }
+    else if (act === 'file') { S.V[t.dataset.k] = 'Audited statement, FY 2025-26.pdf'; render({ id: t.id }); }
+  });
+  app.addEventListener('input', (e) => {
+    const t = e.target; if (!t.matches('input.box')) return;
+    if (t.getAttribute('maxlength') === '7') { const d = t.value.replace(/\D/g, '').slice(0, 6); const v = d.length > 4 ? d.slice(0, 4) + '-' + d.slice(4) : d; if (v !== t.value) t.value = v; }
+    const before = shape();
+    if (t.dataset.item) { const it = S.V[t.dataset.item].find((x) => x._id === t.dataset.uid); it[t.dataset.fk] = t.value; }
+    else S.V[t.dataset.k] = t.value;
+    if (shape() !== before || S.warned) { render({ id: t.id, pos: t.selectionStart, still: true }); return; }
+    // The fix is said where the figure is typed, as it is typed.
+    const f = t.dataset.item ? fieldsOf(stepById(S.cur)).find(({ f }) => f.k === t.dataset.item).f.fields.find((g) => g.k === t.dataset.fk)
+      : (fieldsOf(stepById(S.cur)).find(({ f }) => f.k === t.dataset.k) || { f: { t: 'money' } }).f;
+    const wasErr = t.getAttribute('aria-invalid') === 'true', err = f.t === 'month' && t.value.length < 7 && !S.shown.has(t.id) ? '' : errorOf(f.t === 'ledger' ? { t: 'money' } : f, t.value);
+    if (!!err !== wasErr || (err && document.getElementById(t.id + '-e')?.textContent !== err)) { render({ id: t.id, pos: t.selectionStart, still: true }); return; }
+    soft();
+  });
+  const rail = document.getElementById('rail'), mark = () => rail.classList.toggle('scrolled', rail.scrollTop > 0);
+  rail.addEventListener('scroll', mark); mark();
+  app.addEventListener('focusout', (e) => { const t = e.target; if (t.matches && t.matches('input.box') && t.value) S.shown.add(t.id); });
+  app.addEventListener('toggle', (e) => { const d = e.target; const k = d.dataset.more || d.dataset.fold; if (!k) return; d.open ? S.open.add(k) : S.open.delete(k); }, true);
+}
+
+/* ================= The shell: for Rahul, the tools side by side ================= */
+function shell() {
+  document.documentElement.dataset.theme = 'light';
+  document.body.className = 'shell';
+  const st = { tool: Q.get('tool') || 'dscr', state: Q.get('state') || 'half', view: 'both', theme: 'mixed' };
+  const seg = (key, label, opts) => `<div class="ctrl"><span class="ctrl-k" id="c-${key}">${label}</span><div class="seg" role="group" aria-labelledby="c-${key}">${opts.map(([v, l]) => `<button type="button" data-k="${key}" data-v="${v}" aria-pressed="${st[key] === v}">${esc(l)}</button>`).join('')}</div></div>`;
+  const draw = () => {
+    const narrow = innerWidth < 900;
+    const view = narrow ? 'phone' : st.view;
+    const th = (dev) => (st.theme === 'mixed' ? (dev === 'phone' ? 'dark' : 'light') : st.theme);
+    const src = (dev) => `?frame=1&tool=${st.tool}&state=${st.state}&theme=${th(dev)}`;
+    document.getElementById('app').innerHTML = `<div class="sh-in"><div class="sh-head"><h1>Six tools, step by step: a demo</h1><p>Nothing on the site has changed. Tap through any step; every answer reads back on the right, or under the bar on a phone. The DSCR and the schedule show their engine’s own figures for their worked examples; elsewhere the answer shows the slots the tool fills.</p></div>
+      <div class="ctrls">${seg('tool', 'Tool', ORDER.map((id) => [id, TOOLS[id].nav]))}${seg('state', 'Filled', [['empty', 'Empty'], ['half', 'Half way'], ['whole', 'The whole example']])}${narrow ? '' : seg('view', 'View', [['both', 'Side by side'], ['phone', 'Phone, 390'], ['desk', 'Desktop, 1440']])}${seg('theme', 'Theme', [['mixed', 'Phone dark, desktop light'], ['light', 'Light'], ['dark', 'Dark']])}</div>
+      <div class="stage">${view !== 'desk' ? `<div class="dev phone"><span class="dev-k">Phone, 390 px</span><iframe title="${esc(TOOLS[st.tool].title)} on a phone" src="${src('phone')}"></iframe></div>` : ''}
+        ${view !== 'phone' ? `<div class="dev desk"><span class="dev-k">Desktop, 1440 px, scaled to fit</span><div class="scaler" id="scaler"><iframe title="${esc(TOOLS[st.tool].title)} on a desktop" src="${src('desk')}"></iframe></div></div>` : ''}</div></div>`;
+    fit();
+  };
+  const fit = () => { const s = document.getElementById('scaler'); if (!s) return; const k = Math.min(1, s.clientWidth / 1440); s.querySelector('iframe').style.transform = `scale(${k})`; s.style.height = 900 * k + 'px'; };
+  document.getElementById('app').addEventListener('click', (e) => { const b = e.target.closest('[data-k]'); if (!b) return; st[b.dataset.k] = b.dataset.v; draw(); document.querySelector(`[data-k="${b.dataset.k}"][data-v="${b.dataset.v}"]`).focus(); });
+  addEventListener('resize', fit);
+  draw();
+}
+
+Q.has('frame') ? frame() : shell();
+</script>
+</body>
+</html>
