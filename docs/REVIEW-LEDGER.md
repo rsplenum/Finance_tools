@@ -25,6 +25,16 @@ Every point of every review, one line each, so none is lost and none need be sai
 
 ## Every tool
 
+**UX-36 (09-12-2026), Rahul in chat, after asking what happened to UX-35 and to the four design files (Vercel, Linear, Stripe, Apple, sent 07-12 and 08-12): "Save the files first, add the checks, consider my review done and finalize all merged rows as done. Whatever you can learn from the design md files, save it and apply it. Compare our own design MD and the four attached design compare discuss may be critically review each one of them and our own also hold a discussion. Start two agents to discuss it and come up with best fusion of design system. For now only add the persistent display. How will step by step flow work for other modules, I need demos before changing anything."** **Again**: UX-35.6 ("apply it to every UI/UX design on this website on every module"): the walk reached only the eligibility; the per-tool rows WIZ2 to WIZ6 were folded into FLOW3 at a merge and never started. The design files were never kept in the repo, and only Vercel's was used (EL-29).
+
+| # | Point | Answered | Skill |
+|---|---|---|---|
+| 36.1 | "Save the files first" | **Done**: `docs/design-reference/design-systems/` (vercel, linear, stripe, apple) | lessons |
+| 36.2 | "add the checks, consider my review done and finalize all merged rows as done" | **Done**: the wizard test, room on purpose, proportion and the summary rail checked by the site check (WIZ1); CRAFT1, CRAFT2, KIT1, CUT1, ELIG17, ELIG18, MEASURE1, REPORT9, KIT2 done (D-UX-432) | walk-and-space |
+| 36.3 | "Whatever you can learn from the design md files, save it and apply it ... Start two agents to discuss it and come up with best fusion of design system" | Two agents' papers and the fusion in `docs/design-reference/design-systems/`; `docs/DESIGN.md` "The fusion"; applied where it keeps our fonts and colours (D-UX-431), the rest marked Rahul's call (row FUSE1) | frontend-design, walk-and-space |
+| 36.4 | "For now only add the persistent display" | The case so far always in view on every tool, one shared part, no tool's steps changed (row RAIL1) | walk-and-space, smooth-flow |
+| 36.5 | "How will step by step flow work for other modules, I need demos before changing anything" | Demos only, `docs/design-reference/step-demos/` (row STEP1); FLOW3 waits on Rahul's word | walk-and-space, smooth-flow |
+
 **UX-35 (08-12-2026), Rahul in chat, for the whole site and every module:** "Let's improve the existing UI of the entire website and every module …"
 
 | # | Point | Answered | Skill |
