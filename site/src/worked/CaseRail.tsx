@@ -19,7 +19,7 @@
  * Marks for the checks: `data-case-rail` (the summary), `data-case-entry` (an answer), `data-case-left` (the count left),
  * `data-case-bar` (the phone's bar).
  */
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { afterDraw, useFitsScreen } from '../fields';
 import { ALL_ANSWERED, questionsLeft } from '../verdict';
 import { Rail, type RailHead, type RailWords } from './Rail';
@@ -50,6 +50,30 @@ export function CaseRail(p: {
   const [ref, fits] = useFitsScreen<HTMLDivElement>();
   const n = p.heads.length, cur = p.heads[p.at], count = p.left ? questionsLeft(p.left) : ALL_ANSWERED;
   const step = SAY.of(p.words.step(p.at + 1), n), any = p.heads.some((h) => h.entries?.length);
+  // The whole case while it fits one screen under the site's bar; past that only the head in hand opens its answers, so the
+  // rail stays pinned beside the step and is never a small scroll box (the rest one tap away, and whole in the phone's sheet).
+  const [whole, setWhole] = useState(true), unit = useRef(36);
+  const given = p.heads.reduce((k, h) => k + (h.entries?.length ?? 0), 0);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    let frame = 0;
+    const look = () => { frame = 0;
+      if (!matchMedia('(min-width: 64rem)').matches) { setWhole(true); return; }
+      const shown = [...el.querySelectorAll<HTMLElement>('nav [data-case-entry]')].map((e) => e.offsetHeight).filter(Boolean);
+      if (shown.length) unit.current = shown.reduce((a, b) => a + b, 0) / shown.length;
+      const groups = el.querySelectorAll('nav [data-case-entries]').length, folded = p.heads.filter((h) => h.entries?.length).length - groups;
+      const full = el.offsetHeight + (given - shown.length) * unit.current + folded * 8;
+      const bar = document.querySelector<HTMLElement>('[data-header]')?.offsetHeight ?? 68;
+      setWhole(full <= innerHeight - bar - 40);
+    };
+    const soon = () => { frame ||= requestAnimationFrame(look); };
+    look();
+    const seen = new ResizeObserver(soon);
+    seen.observe(el);
+    addEventListener('resize', soon);
+    return () => { seen.disconnect(); removeEventListener('resize', soon); cancelAnimationFrame(frame); };
+  }, [given, p.at]);
   const close = (then?: () => void) => { setOpen(false); if (then) afterDraw(then); };
   // The sheet closes on a wider screen, where the rail stands beside (as the report's sheet does).
   useEffect(() => {
@@ -69,8 +93,8 @@ export function CaseRail(p: {
           <svg aria-hidden="true" viewBox="0 0 16 16" class="size-4 text-ink-muted" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M4 6l4 4 4-4" /></svg></span>
       </button>
     </div>
-    {p.strip === false ? <div class="max-lg:hidden"><Rail heads={p.heads} at={p.at} onGo={p.onGo} label={p.label} tid={p.tid} words={p.words} fit={p.fit} pinned={false} /></div>
-      : <Rail heads={p.heads} at={p.at} onGo={p.onGo} label={p.label} tid={p.tid} words={p.words} fit={p.fit} pinned={false} />}
+    {p.strip === false ? <div class="max-lg:hidden"><Rail heads={p.heads} at={p.at} onGo={p.onGo} label={p.label} tid={p.tid} words={p.words} fit={p.fit} pinned={false} shut={whole ? undefined : (i) => i !== p.at} /></div>
+      : <Rail heads={p.heads} at={p.at} onGo={p.onGo} label={p.label} tid={p.tid} words={p.words} fit={p.fit} pinned={false} shut={whole ? undefined : (i) => i !== p.at} />}
     {open && <Sheet title={SAY.title} testid={`${p.leftTid}-sheet`} onClose={() => close()}>
       <div data-case-rail>
         <p class="text-sm text-ink-muted text-pretty">{any ? <>{step}, <span data-case-left class={p.left ? 'text-warn' : ''}>{count.toLowerCase()}</span>. {SAY.tap}</> : SAY.none}</p>

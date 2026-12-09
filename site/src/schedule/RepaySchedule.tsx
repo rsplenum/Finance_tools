@@ -294,7 +294,7 @@ export function RepaySchedule() {
     <p data-tool-intro class="mt-2 max-w-prose text-ink-muted">Every instalment of your loan, however it is repaid: what goes to interest, what repays the loan, and what is still owed.</p>
     <Resume held={held} lines={kept && resumeLines(kept)} done={kept && !('needs' in answerOf(kept))} />
     <StartLine c={c} />
-    <div class="mt-6 lg:grid lg:grid-cols-[9.5rem_minmax(0,30rem)_minmax(0,1fr)] lg:gap-x-8 min-[84rem]:grid-cols-[11rem_minmax(0,32rem)_minmax(0,1fr)] min-[84rem]:gap-x-12">
+    <div class="mt-6 lg:grid lg:grid-cols-[9.5rem_minmax(0,22rem)_minmax(0,1fr)] lg:gap-x-6 min-[84rem]:grid-cols-[11rem_minmax(0,30rem)_minmax(0,1fr)] min-[84rem]:gap-x-12">
       <div data-rail-col class="max-lg:contents lg:col-start-1 lg:row-start-1">
         <CaseRail heads={HEADS.map((h) => { const left = needs.filter((x) => x === h.id).length; return { id: h.id, name: h.name, left, entries: entries[h.id], done: !left && entries[h.id].length > 0 }; })}
           at={at} onGo={goHead} label="Parts of the schedule" tid={(id) => `sched-head-${id}`} words={{ step: (i) => `Part ${i}`, done: 'done', left: (n) => `${n} left` }}

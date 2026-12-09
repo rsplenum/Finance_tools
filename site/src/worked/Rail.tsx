@@ -42,10 +42,12 @@ export function headInView(root: HTMLElement | null | undefined, id: string, fir
   document.getElementById(`step-${id}-h`)?.focus({ preventScroll: true });
 }
 
-export function Rail({ heads, at, onGo, label, tid, words, fit, pinned = true }: {
+export function Rail({ heads, at, onGo, label, tid, words, fit, pinned = true, shut }: {
   heads: RailHead[]; at: number; onGo: (i: number) => void; label: string;
   /** Pinned under the site's bar (the default). The case's rail (`CaseRail.tsx`) pins its whole column instead, and its bar on a phone. */
   pinned?: boolean;
+  /** A head whose answers stay folded (RAIL1: when the whole case would not fit one screen, only the head in hand opens). */
+  shut?: (i: number) => boolean;
   /** Classes for the row of stops: its measure where the page around it is wider (the verdict's page, UX-30.1). */
   fit?: string;
   /** A head's test id, as the tool's checks know it. */
@@ -71,10 +73,9 @@ export function Rail({ heads, at, onGo, label, tid, words, fit, pinned = true }:
               : left > 0 && <span data-testid={`${tid(h.id)}-left`} class="step-left"><span class="sr-only">, </span>{first ? words.left!(left) : <><span aria-hidden="true">{left}</span><span class="sr-only"> {words.left!(left)}</span></>}</span>}
           </button>
           {/* RAIL1: the head's answers, as typed, under its name; each is the one button that changes it (Say it once). */}
-          {h.entries && h.entries.length > 0 && <ul data-case-entries class="case-entries">{h.entries.map((e) => <li key={e.key}>
-            <button type="button" data-case-entry data-k={e.key} class="case-entry" title={`${e.label}: ${e.text}`} onClick={e.go}>
-              <span class="case-entry-label">{e.label}<span class="sr-only">: </span></span><span class="case-entry-text">{e.text}</span></button>
-          </li>)}</ul>}
+          {h.entries && h.entries.length > 0 && !shut?.(i) && <div data-case-entries class="case-entries">{h.entries.map((e) =>
+            <button key={e.key} type="button" data-case-entry data-k={e.key} class="case-entry" title={`${e.label}: ${e.text}`} onClick={e.go}>
+              <span class="case-entry-label">{e.label}<span class="sr-only">: </span></span><span class="case-entry-text">{e.text}</span></button>)}</div>}
         </li>;
       })}
     </ol>
