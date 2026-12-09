@@ -31,7 +31,7 @@ import { inr } from '../../../engine/util';
 import { rupees as rupeeText } from '../money';
 import { testedAverage } from '../../../engine/dscr';
 import { soldBy } from '../../../engine/sold-by';
-import { fitted } from './choices';
+import { fitted, ruledOut } from './choices';
 import { GUARANTEES } from '../../../engine/guarantee';
 import { worthOf, type Worth } from '../../../engine/worth';
 import { castReport } from '../../../engine/cast';
@@ -866,7 +866,7 @@ export function preview(s0: ReportState): ReportPreview {
   if ('needs' in r) return { needs: needsWords(s, r.needs), flags: [] };
   const asks = simple(s) ? simpleNeeds(s) : [];
   if (asks.length) return { needs: asks, flags: [] };
-  const open = s.pending ? [PENDING[s.pending].need] : [];
+  const open = s.pending ? [pendingOf(s)[s.pending].need] : [];
   // The tables print the cast report (row CAST): parts that add to their totals; every check reads the engine's own.
   const shown = castReport(r), lv = levelsOf(s.benchmarks), c = shown.cashShort, d = diagnose(r, x, 'fresh', lv), checks = d.checks.map((k) => rowOf(k)), own = benchmarksNote(d.checks);
   const sc = d.checks.find((k) => k.id === 'securityCover') as RatioCheck, need = sc.meets ? undefined : collateralNeeded(r, x, 'fresh', lv);
@@ -1142,7 +1142,10 @@ const priceText = (n: number) => `₹${inr(n, Number.isInteger(n) ? 0 : 2)}`;
  * stays at nil or above. */
 export function workView(s: ReportState): WorkView | undefined {
   const x = inputOf(s), lv = levelsOf(s.benchmarks), sales = amountOf(s.plantSales ?? ''), cost = amountOf(s.plantCost ?? '');
-  const w = makeWork(x, { levels: lv, ...(sales !== undefined && sales > 0 ? { plantSales: sales } : {}), ...(cost !== undefined && cost > 0 ? { plantCost: cost } : {}) });
+  const w0 = makeWork(x, { levels: lv, ...(sales !== undefined && sales > 0 ? { plantSales: sales } : {}), ...(cost !== undefined && cost > 0 ? { plantCost: cost } : {}) });
+  // FLOW1, REPORT9: a way the case's early choices rule out (a trader's larger plant) is never offered.
+  const out = ruledOut(s), offered = (ws: WorkWay[]) => (out.has('plant') ? ws.filter((v) => v.id !== 'capacity') : ws);
+  const w = 'keep' in w0 ? { ...w0, keep: offered(w0.keep), change: offered(w0.change), not: offered(w0.not) } : w0;
   if ('needs' in w || 'blocked' in w || (w.meets && !w.cash)) return undefined;
   const rs = (n?: number) => `₹${rupees(n ?? 0)}`, label = (ids: RatioId[]) => ids.map(labelOf);
   const perYear = x.loan.frequency === 'quarterly' ? 4 : 12, n0 = x.loan.instalments as number, prods = x.products ?? [];
@@ -1174,10 +1177,11 @@ export function workView(s: ReportState): WorkView | undefined {
     moratorium: (c) => ['A longer holiday', `A holiday of ${c.moratoriumMonths} months before the first instalment (now ${x.loan.moratoriumMonths}), if the lender agrees.`],
     instalments: (c) => ['A longer repayment', `${c.instalments} instalments${hold ? ` after the ${hold}-month holiday` : ''}, a term of ${termOf(c.instalments as number)} (now ${n0} instalments), if the lender agrees.`],
   };
+  const pw = plantWord(s);
   const askOf = (a: NonNullable<WorkWay['ask']>): WorkAsk => (a.id === 'plantSales' ? {
-    id: a.id, label: 'What can the plant sell in a year, running full? (₹)', hint: `At most ${most}% of it in the busiest year.`, value: s.plantSales ?? '',
-    note: a.given === undefined ? `It needs a plant that sells ₹${upRupees(a.need)} a year running full. Use this, and you are asked what yours can sell.`
-      : a.within ? `Within the plant: it needs ₹${upRupees(a.need)} a year running full.` : `Beyond the plant: it needs ₹${upRupees(a.need)} a year running full, more than the ${rs(a.given)} it can sell.`,
+    id: a.id, label: pendingOf(s).plantSales.label, hint: `At most ${most}% of it in the busiest year.`, value: s.plantSales ?? '',
+    note: a.given === undefined ? `It needs a ${pw} that sells ₹${upRupees(a.need)} a year running full. Use this, and you are asked what yours can sell.`
+      : a.within ? `Within the ${pw}: it needs ₹${upRupees(a.need)} a year running full.` : `Beyond the ${pw}: it needs ₹${upRupees(a.need)} a year running full, more than the ${rs(a.given)} it can sell.`,
   } : {
     id: a.id, label: 'What would the larger plant cost? (₹)', hint: 'Its machinery and building in all.', value: s.plantCost ?? '',
     note: a.given === undefined ? 'Use this, and you are asked what the larger plant costs: until then the figures use today’s plant’s cost.' : 'The machinery takes what the larger plant adds; the promoters bring their share of it.',
@@ -1394,11 +1398,15 @@ export function applyPlan(s: ReportState, l: Levers): { s: ReportState; changes:
 }
 /** Undo: each field the plan wrote back as it was, unless it has been changed since. */
 export const undoPlan = (s: ReportState, changes: PlanChange[]) => changes.reduce((t, c) => (same(get(t, c.key), c.now, c.key) ? put(t, c.key, c.was) : t), s);
-/** A question Make it work leaves open (D-UX-252 (1)): its words in the needs, its box's label and hint. */
-export const PENDING: Record<NonNullable<ReportState['pending']>, { need: string; label: string; hint: string }> = {
-  plantSales: { need: 'The plant: what it can sell in a year, running full (₹)', label: 'What can the plant sell in a year, running full? (₹)', hint: `The way you used needs the busiest year at most ${LEVELS.capacity.mostUsePct}% of it.` },
+/** What sells, in the words of the kind of business: a trader's shop, anyone else's plant (REPORT9). */
+const plantWord = (s: { kind?: Kind }) => (s.kind === 'trading' ? 'shop' : 'plant');
+/** A question Make it work leaves open (D-UX-252 (1)): its words in the needs, its box's label and hint, in the words of the
+ * kind of business. */
+export const pendingOf = (s: { kind?: Kind }): Record<NonNullable<ReportState['pending']>, { need: string; label: string; hint: string }> => ({
+  plantSales: { need: `The ${plantWord(s)}: what it can sell in a year, running full (₹)`, label: `What can the ${plantWord(s)} sell in a year, running full? (₹)`, hint: `The way you used needs the busiest year at most ${LEVELS.capacity.mostUsePct}% of it.` },
   plantCost: { need: 'The larger plant: its cost of machinery and building (₹)', label: 'What would the larger plant cost? (₹)', hint: 'Its machinery and building in all: the machinery takes what it adds.' },
-};
+});
+export const PENDING = pendingOf({});
 
 /** "Use this" on a way of Make it work (OR11d): its figures written into the answers, each with what it was, for the
  * banner and its undo; a question the card left open is marked, so the report stays provisional (D-UX-252 (1)). */
@@ -1424,7 +1432,7 @@ export function applyWay(s: ReportState, card: { change: Change; ask?: { id: 'pl
   add('wcLimit', 'fld-wcLimit', 'Working-capital limit', c.wcLimit === undefined ? undefined : figText(c.wcLimit));
   const changes: PlanChange[] = w.map(([key, field, label, now]) => ({ key, field, label, was: get(s, key), now: now as string })).filter((x) => !same(x.was, x.now, x.key));
   const a = card.ask;
-  if (a && !a.value.trim() && s.pending !== a.id) changes.push({ key: 'pending', field: 'fld-pending', label: 'A question left', was: s.pending ?? '', now: a.id, text: `A question left: ${PENDING[a.id].label}` });
+  if (a && !a.value.trim() && s.pending !== a.id) changes.push({ key: 'pending', field: 'fld-pending', label: 'A question left', was: s.pending ?? '', now: a.id, text: `A question left: ${pendingOf(s)[a.id].label}` });
   return { s: changes.reduce((t, x) => put(t, x.key, x.now), s), changes };
 }
 // ---- Fix it for me (FIX1, D-UX-346, D-UX-351): whole plans that pass, from engine/solve.ts ----

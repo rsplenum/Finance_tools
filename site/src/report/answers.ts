@@ -7,7 +7,8 @@ import { parseMonth } from '../../../engine/parse';
 import { monthText } from '../dscr/model';
 import type { AnswerGroup } from '../Fold';
 import { HEADS } from '../../../engine/report';
-import { AREA_CHOICES, ACTIVITY_CHOICES, BORROWER_CHOICES, KIND_CHOICES, PURPOSE_CHOICES, activityOf, CATEGORY_CHOICES, REPAYMENT_CHOICES, SCHEME_CHOICES, SECURITY_CHOICES, WC_CHOICES, fixedMonthText, tidyAmount, type ReportState } from './model';
+import { ruledOut } from './choices';
+import { AREA_CHOICES, ACTIVITY_CHOICES, BORROWER_CHOICES, KIND_CHOICES, PURPOSE_CHOICES, activityOf, costLabel, CATEGORY_CHOICES, REPAYMENT_CHOICES, SCHEME_CHOICES, SECURITY_CHOICES, WC_CHOICES, fixedMonthText, tidyAmount, type ReportState } from './model';
 
 type Row = AnswerGroup['rows'][number];
 const rupees = (t: string | undefined) => (t?.trim() ? `₹${tidyAmount(t.trim())}` : undefined);
@@ -29,10 +30,10 @@ export function answerRows(s: ReportState): Record<string, Row[]> {
   return {
     business: kept([
       row('Borrower', picked(BORROWER_CHOICES, s.borrower), `fld-borrower-${s.borrower}`),
-      ...(s.borrower === 'proprietor' ? [row('Drawings a month', rupees(s.drawings ?? ''), 'fld-drawings')] : []),
       row('The report is to', picked(PURPOSE_CHOICES, s.purpose), `fld-purpose-${s.purpose}`), row('Kind of business', picked(KIND_CHOICES, s.kind), `fld-kind-${s.kind}`),
     ]),
-    cost: kept(HEADS.map((h) => row(h.label, rupees(s.cost[h.id]), `fld-cost-${h.id}`))),
+    // In the words of the kind of business; a head its choices rule out (a trader's machinery) is not read back (REPORT9).
+    cost: kept(HEADS.filter((h) => !(h.id === 'machinery' && ruledOut(s).has('machinery'))).map((h) => row(costLabel(s, h), rupees(s.cost[h.id]), `fld-cost-${h.id}`))),
     loan: kept([
       row('Scheme', s.scheme ? picked(SCHEME_CHOICES, s.scheme) : undefined, `fld-scheme-${s.scheme}`),
       ...(s.scheme === 'pmegp' ? [row('Category', picked(CATEGORY_CHOICES, s.category), `fld-category-${s.category}`), row('Where', picked(AREA_CHOICES, s.area), `fld-area-${s.area}`),
@@ -52,6 +53,7 @@ export function answerRows(s: ReportState): Record<string, Row[]> {
       row('Selling from', s.sellFrom?.trim() ? (parseMonth(s.sellFrom) ? monthText(parseMonth(s.sellFrom) as string) : s.sellFrom.trim()) : undefined, 'fld-sellFrom'),
       row('Variable costs', plain(s.variablePct, '% of sales'), 'fld-variablePct'),
       row('Fixed costs', fixed.trim() ? `${rupees(fixed)} a month` : undefined, 'fld-fixedMonth'),
+      ...(s.borrower === 'proprietor' ? [row('Drawings a month', rupees(s.drawings ?? ''), 'fld-drawings')] : []),
     ]),
     // The cover, asked with the write-up (POL7).
     words: kept([

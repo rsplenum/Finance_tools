@@ -6,9 +6,10 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { REPORT_CHOICES, fitted, ruledOut } from '../site/src/report/choices';
-import { assumptionsOf, inputOf, preview, taxYearsOf, type ReportState } from '../site/src/report/model';
+import { assumptionsOf, inputOf, preview, taxYearsOf, workView, type ReportState } from '../site/src/report/model';
 import { reportDoc } from '../site/src/report/document';
 import { reportExample } from '../site/src/report/example';
+import { REPORT_HOME } from '../site/src/report/home-case';
 import { docText } from '../site/src/doc/doc';
 import DATA from '../engine/data/report.json';
 
@@ -111,10 +112,26 @@ describe('the project report: what each early choice rules out', () => {
     expect(preview(EX()).taxYears).toBeDefined();
   });
 
+  it('a trader is never asked for plant and machinery, nor offered a larger plant (REPORT9)', () => {
+    const s: ReportState = { ...EX(), mode: 'expert', kind: 'trading' };
+    expect([...ruledOut(s)]).toEqual(expect.arrayContaining(['machinery', 'plant']));
+    expect(s.cost.machinery).not.toBe('');
+    expect(fitted(s).cost.machinery).toBe('');
+    expect(inputOf(s).cost.machinery ?? 0).toBe(0);
+    expect(paper(s)).not.toMatch(/Plant and machinery/);
+    // Case R as a shop, its machines' 20 L put in fit-out: Make it work never offers a larger plant, and asks what the shop can sell.
+    const shop: ReportState = { ...REPORT_HOME, kind: 'trading', cost: { ...REPORT_HOME.cost, furniture: '22 L' } };
+    const w = workView(shop)!, cards = [...w.keep, ...w.keepNot, ...w.change, ...w.changeNot];
+    expect(cards.map((c) => c.id)).not.toContain('capacity');
+    expect(cards.map((c) => c.ask?.note ?? '').join(' ')).not.toMatch(/plant/);
+    expect(workView(REPORT_HOME)!.keep[0].ask?.note).toMatch(/needs a plant/);
+    expect([...ruledOut(EX())]).not.toContain('machinery');
+  });
+
   it('covers every rule in the map', () => {
     const all: ReportState = { ...EX(), mode: 'expert', scheme: 'mudra', wcBy: 'none', loan: { ...EX().loan, moratoriumMonths: '0' } };
     const hit = new Set<string>();
-    for (const s of [all, { ...all, scheme: 'pmegp' as const }, { ...all, salesBy: 'expansion' as const }, { ...EX(), mode: 'simple' as const }, { ...EX(), wcBy: 'worked' as const }])
+    for (const s of [all, { ...all, scheme: 'pmegp' as const }, { ...all, salesBy: 'expansion' as const }, { ...EX(), mode: 'simple' as const }, { ...EX(), wcBy: 'worked' as const }, { ...EX(), kind: 'trading' as const }])
       for (const r of REPORT_CHOICES) if (r.holds(s)) hit.add(`${r.choice}:${r.when}`);
     expect(hit.size).toBe(REPORT_CHOICES.length);
   });
