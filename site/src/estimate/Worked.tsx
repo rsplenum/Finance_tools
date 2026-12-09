@@ -1,6 +1,8 @@
 /**
- * The estimate as one form (MODE4b; Rahul, ledger UX-24 and UX-26, the DSCR the pattern): four heads under the shared
- * rail from the first screen, then the cost, the verdict's own page (UX-30.1: first on it, never under every head). Simple shows the six questions as the only boxes; Professional shows
+ * The estimate as a walk of six steps (FLOW3, D-UX-433, the STEP1 demo): the work, where, the home, the finish, the rooms,
+ * then your estimate, the verdict's own page (UX-30.1). Each step asks its question as its heading with one line of why;
+ * Continue names the boxes still empty, Back keeps every answer; the case so far stands on the right from 1024 px and
+ * reads every answer back, a tap to change it; no figure beside the questions, the answer at the end. Simple shows the six questions as the only boxes; Professional shows
  * every assumption the estimate makes too, each a real box holding the engine's assumption from the first answer
  * (engine/data/architect.json, through `assumedSoFar`) until typed over, then "Yours" with Put it back. The pill turns the
  * view in place and never an answer. The plan is drawn under The rooms in both views (UX-26.3: never behind a menu).
@@ -8,17 +10,18 @@
  * to switch, what can change the decision, and the two next steps; under it, the papers (UX-29.1). Every figure is the engine's
  * (engine/architect.ts, through plan-model.ts); never "architect" on a screen (rule 21).
  */
-import { useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { useStepPop } from '../worked/Sheet';
 import { MAIN, QUIET, Reading } from '../worked/parts';
 import { chars } from '../worked/answer/Headline';
 import { Sheet } from '../worked/Sheet';
-import { afterDraw, AssumedList, BUTTON, LINK_BUTTON, Choice, FILLED, goTo, LINK, useHeld, useKept } from '../fields';
+import { afterDraw, AssumedList, BUTTON, LINK_BUTTON, Choice, FILLED, focusBox, goTo, LINK, useHeld, useKept } from '../fields';
 import { Resume } from '../worked/Resume';
 import { land } from '../land';
 import { Drawn } from './Drawn';
 import { E } from './worked-words';
-import { Desk, Shape } from '../worked/Desk';
+import { Desk } from '../worked/Desk';
+import { Empties, GO } from '../worked/go';
 import { SHARED } from '../words';
 import { ExampleBand, ExampleHint, ExampleLink, ExampleScope, caseIn, entryOf, libraryOf, useExample } from '../LoadExample';
 import { ESTIMATE_EXAMPLES } from './examples';
@@ -41,17 +44,17 @@ import type { WorkKind } from '../../../engine/architect';
 const LIB = libraryOf(ESTIMATE_EXAMPLES);
 const NEXT = FILLED.replace('sm:min-h-0', '');
 
-type HeadId = 'work' | 'home' | 'finish' | 'rooms' | 'cost';
+type HeadId = 'work' | 'where' | 'home' | 'finish' | 'rooms' | 'cost';
 /** The columns' unit, said once over the first row (the headline may read in crore). */
 /** The cards' unit, as the headline set it (POL3). */
 const Unit = (p: { v: string }) => <span class="font-normal text-ink-muted">{p.v}</span>;
-/** The heads in order: the level before the rooms, so the plan stands drawn when the reader reaches it; the cost last, the
- * verdict's own page with the papers under it (UX-30.1). */
-const HEADS: HeadId[] = ['work', 'home', 'finish', 'rooms', 'cost'];
+/** The steps in order (the STEP1 demo): the city a step of its own; the level before the rooms, so the plan stands drawn when
+ * the reader reaches it; your estimate last, the verdict's own page with the papers under it (UX-30.1). */
+const HEADS: HeadId[] = ['work', 'where', 'home', 'finish', 'rooms', 'cost'];
 const LAST: HeadId = 'cost';
-/** The six questions under their heads: a new house or an extension asks its floors where others ask flat or house. */
+/** The six questions under their steps: a new house or an extension asks its floors where others ask flat or house. */
 const asksOf = (s: PlanState, h: HeadId): AskId[] =>
-  h === 'work' ? ['work', 'city'] : h === 'home' ? [builds(s.kind) ? 'floors' : 'home', 'area', 'bhk'] : h === 'finish' ? ['level'] : [];
+  h === 'work' ? ['work'] : h === 'where' ? ['city'] : h === 'home' ? [builds(s.kind) ? 'floors' : 'home', 'area', 'bhk'] : h === 'finish' ? ['level'] : [];
 const given = (s: PlanState, id: AskId): boolean => {
   switch (id) {
     case 'work': return !!s.kind;
@@ -76,7 +79,11 @@ const saidOf = (s: PlanState, id: AskId): string => {
     case 'level': return labelOf(LEVEL_CHOICES, s.level);
   }
 };
-const headOf = (id: AskId): HeadId => (id === 'work' || id === 'city' ? 'work' : id === 'level' ? 'finish' : 'home');
+const headOf = (id: AskId): HeadId => (id === 'work' ? 'work' : id === 'city' ? 'where' : id === 'level' ? 'finish' : 'home');
+/** A step that asks one question has it as its heading; its box's own legend is then said to a screen reader only. */
+const ONE: HeadId[] = ['work', 'where', 'finish'];
+/** The rooms read back on the rail in the plan's own words ("2 bedrooms, living and dining, kitchen, 2 bathrooms, balcony"). */
+const roomsSaid = (v: PlanView): string => assumedRows(v).find((r) => r.what === 'Rooms')?.value ?? `${v.rooms.length} rooms`;
 const BOX: Record<AskId, string> = { work: 'fld-work', floors: 'fld-floors', home: 'fld-home', city: 'fld-city', area: 'fld-carpet', bhk: 'fld-bhk', level: 'fld-level' };
 
 const NOUN: Record<WorkKind, string> = { build: 'new house', extend: 'extension', renovate: 'renovation', interiors: 'interiors' };
@@ -86,7 +93,7 @@ const nounOf = (s: PlanState) => (s.kind === 'renovate' && s.part ? PART_NOUN[s.
 const what = (s: PlanState, level: string) => `${s.kind === 'interiors' && !s.part ? '' : 'A '}${level} ${nounOf(s)}`;
 
 /** What each head holds beyond Simple's questions, by the engine's assumption it holds: as assumed, or the reader's. */
-const MORE: Record<HeadId, string[]> = { work: [], home: ['Ceiling height', 'The plot', 'Water'], finish: ['Sections'], rooms: ['Rooms'], cost: [] };
+const MORE: Record<HeadId, string[]> = { work: [], where: [], home: ['Ceiling height', 'The plot', 'Water'], finish: ['Sections'], rooms: ['Rooms'], cost: [] };
 
 let budgetLoad: Promise<typeof import('./budget-view')> | undefined;
 
@@ -173,11 +180,13 @@ export function EstimateWorked() {
   </ProSlot></div>;
 
   const boxes = (h: HeadId) => asksOf(s, h).map((id) => <div key={id}>
-    <Question id={id} s={s} update={record} toLevel={(l) => change(withLevel(s, l))} />
+    <Question id={id} s={s} update={record} toLevel={(l) => change(withLevel(s, l))} quiet={ONE.includes(h)} />
     {ex.on && <ExampleHint id={id} class="mt-1" />}
   </div>);
-  const section = (h: HeadId) => h === LAST ? verdictPage() : pop.place(h, <section key={h} data-step={h} hidden={head !== h && pop.at !== h} aria-labelledby={`step-${h}-h`} class="@container max-w-3xl">
-    <h2 id={`step-${h}-h`} tabIndex={-1} class={pop.at === h ? 'sr-only' : 'text-lg font-semibold text-ink outline-none new:text-title new:font-medium'}>{E.heads[h]}</h2>
+  // A step (the STEP1 demo): its question as the heading, one line of why, what Professional adds, then the boxes.
+  const section = (h: HeadId) => h === LAST ? verdictPage() : pop.place(h, <section key={h} data-step={h} hidden={head !== h && pop.at !== h} aria-labelledby={`step-${h}-h`} class="@container">
+    <h2 id={`step-${h}-h`} tabIndex={-1} class={pop.at === h ? 'sr-only' : 'text-lg font-semibold text-ink outline-none text-balance new:text-title new:font-medium'}>{E.asks[h].q}</h2>
+    {pop.at !== h && <p class="mt-1 max-w-prose text-base text-ink-muted text-pretty">{E.asks[h].why}</p>}
     <MoreLine pre={`est-${h}`} more={moreOf(h)} pro={pro} onTurn={() => toWay(!pro)} />
     {boxes(h)}
     {h === 'home' && pro && <HomeBoxes s={s} v={v} update={record} why={why} />}
@@ -193,7 +202,7 @@ export function EstimateWorked() {
       <Drawn v={v.drawn} rows={assumedRows(v)} act={{
         height: <button type="button" data-testid="est-drawn-height-change" class={LINK_BUTTON} onClick={toHomeBox('fld-height')}>{E.changeIt}</button>,
         ...(v.plot ? { plot: <button type="button" data-testid="est-drawn-plot-change" class={LINK_BUTTON} onClick={toHomeBox('fld-plot-l')}>{E.changeIt}</button> } : {}) }} testid="est-drawn" part={v.partWhat} />
-      {pro && <div class="mt-10"><Rooms s={s} v={v} update={record} /></div>}
+      <div class="mt-10"><Rooms s={s} v={v} update={record} simple={!pro} /></div>
     </> : <div data-testid="est-early" class="mt-4">
       <p class="text-base text-ink-muted">{E.planLater}</p>
       {p.early && p.early.length > 0 && <>
@@ -244,16 +253,23 @@ export function EstimateWorked() {
     </section>}
   </section>;
 
-  // POL5: beside the questions from 1024 px, the cost taking shape, or what it waits on; never on the cost page itself.
-  const shape = head !== LAST && <Shape q={E.asked} state={v ? 'carries' : 'wait'}
-    a={v ? `${E.reading(said(v.level), '')[0]}${v.headline}` : p.blocked}
-    waits={v || p.blocked ? undefined : { head: E.still, lacks: missing.map((id) => ({ text: E.named[id], to: id })), go: (id) => goAsk(id as AskId) }}
-    see={v ? { label: E.form.see, go: () => goHead(LAST) } : undefined} />;
+  // Continue (FLOW3; walk-and-space, repeat 2): it names the step's empty boxes first, one tap to each; a second press carries on.
+  const [push, setPush] = useState(0), [warned, setWarned] = useState<HeadId>();
+  const emptyOf = (h: HeadId) => asksOf(s, h).filter((id) => !given(s, id)).map((id) => ({ label: E.named[id], to: BOX[id] }));
+  const empties = warned === head ? emptyOf(head) : [];
+  useEffect(() => {
+    if (!push || head === LAST) return;
+    const bad = !!root.current?.querySelector(`[data-step="${head}"] [aria-invalid="true"]`);
+    if ((emptyOf(head).length || bad) && warned !== head) { setWarned(head); return; }
+    setWarned(undefined);
+    if (ahead) goHead(ahead);
+  }, [push]);
+  const toEmpty = (to: string) => { const el = document.querySelector<HTMLElement>(`#${CSS.escape(to)}:is(input, select, textarea), #${CSS.escape(to)} input`); if (el) { el.scrollIntoView({ block: 'center' }); focusBox(el); } };
 
   return <ExampleScope c={caseIn(LIB, ex.id)} on={ex.on}><div ref={root} data-testid="report" data-across data-mode={pro ? 'pro' : 'simple'} data-example={ex.on || undefined} class="pb-6">
     <FlowMark f={flow} />
     {ex.on && <ExampleBand key="example" onClear={ex.clear} lib={LIB} onLoad={ex.load} />}
-    <Desk label={SHARED.shaping} side={shape} head={<>
+    <Desk label={SHARED.shaping} right wide={head === LAST} head={<>
     <ModeRow><ModeSwitch ways={[['simple', E.simple], ['pro', E.pro]]} at={pro ? 'pro' : 'simple'} label={E.modes} onPick={(m) => toWay(m === 'pro')} /></ModeRow>
     <h1 id="est-title" tabIndex={-1} class="mt-1 text-page text-ink outline-none">{E.title}</h1>
     <p data-tool-intro data-testid="intro-lead" class="mt-2 max-w-prose text-sm text-ink-muted text-pretty">{E.lead}</p>
@@ -267,17 +283,23 @@ export function EstimateWorked() {
       {!ex.on && <button type="button" data-testid="pl-clear" class={QUIET} onClick={startOver}>{E.over}</button>}
     </nav>}
     </>} rail={
-        // RAIL1: the case so far down the left, each head with its answers as chosen; a tap changes one where it is asked.
-        <CaseRail heads={HEADS.map((h) => ({ id: h, name: E.short[h], full: E.heads[h], left: leftIn(h), done: h === 'rooms' || h === LAST ? !!v : !leftIn(h),
-          entries: asksOf(s, h).filter((id) => given(s, id)).map((id) => ({ key: id, label: E.named[id], text: saidOf(s, id), go: () => goAsk(id) })) }))}
+        // FLOW3 (D-UX-433): the case so far on the right from 1024 px, every step with its answers as chosen, the rooms as laid
+        // out; a tap changes one where it is asked. On a phone a slim bar under the top bar opens it as a sheet.
+        <CaseRail panel end={head === LAST} strip={false} heads={HEADS.map((h) => ({ id: h, name: E.short[h], full: E.heads[h], left: leftIn(h), done: h === 'rooms' || h === LAST ? !!v : !leftIn(h),
+          entries: h === 'rooms' ? (v ? [{ key: 'rooms', label: E.named.rooms, text: roomsSaid(v), go: () => goHead('rooms') }] : [])
+            : asksOf(s, h).filter((id) => given(s, id)).map((id) => ({ key: id, label: E.named[id], text: saidOf(s, id), go: () => goAsk(id) })) }))}
           at={at} onGo={(i) => goHead(HEADS[i])} label={E.form.rail} tid={(id) => `est-head-${id}`} words={{ step: E.form.step, done: E.form.done, left: E.form.left }} fit="max-w-3xl"
-          left={missing.length} leftTid="est-left" figure={v ? { q: E.asked, text: `${E.reading(said(v.level), '')[0]}${v.headline}`, prov: false } : undefined} />}>
-        <div id="six-questions" class="mt-6">{HEADS.filter((h) => h !== LAST).map(section)}</div>{pop.sheet}
+          left={missing.length} leftTid="est-left" />}>
+        <div id="six-questions" class="mt-6 lg:mt-8">{HEADS.filter((h) => h !== LAST).map(section)}</div>{pop.sheet}
         {verdictPage()}
-        <div class="mt-10 flex max-w-3xl items-center gap-2">
-          {prev && <button type="button" data-testid="est-back" class={BUTTON} onClick={() => goHead(prev)}>{E.form.back}</button>}
-          {ahead === LAST ? <button type="button" data-testid="est-next" class={`ml-auto ${NEXT}`} onClick={() => goHead(ahead)}>{E.form.see}</button>
-            : ahead && <button type="button" data-testid="est-next" class={`ml-auto ${NEXT}`} onClick={() => goHead(ahead)}>{E.form.next}<span class="max-sm:sr-only">: {E.short[ahead]}</span></button>}
+        {/* Continue, then Back, under the boxes (the STEP1 demo); on the rooms, the way on to your estimate. */}
+        <div class="no-print mt-10 max-w-[40rem]">
+          <Empties list={empties} onGo={toEmpty} testid="est-empty" />
+          <div class="flex flex-wrap items-center gap-2">
+            {ahead === LAST ? <button type="button" data-testid="est-next" class={NEXT} onClick={() => goHead(LAST)}>{E.form.see}</button>
+              : ahead && <button type="button" data-testid="est-next" class={NEXT} onClick={() => setPush((n) => n + 1)}>{warned === head ? GO.anyway : GO.next}</button>}
+            {prev && <button type="button" data-testid="est-back" class={BUTTON} onClick={() => { setWarned(undefined); goHead(prev); }}>{E.form.back}</button>}
+          </div>
         </div>
         {/* What changed (A8): the last change and what it did to the cost, at the foot of the form while it is in sight, so a
             change deep in a head shows its effect beside it on a phone; said aloud as it comes, and undone in one tap. */}

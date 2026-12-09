@@ -311,7 +311,7 @@ const facts = (page, [profit, growth, amount, rate, years]) => answerAll(page, {
 const fold = async (page, id) => { await toLast(page, `details#${id}`); const d = page.locator(`details#${id}`); if (!(await d.count())) return; if (!(await d.evaluate((x) => x.open))) await d.locator(':scope > summary').click(); };
 // The planning estimate's six questions (scripts/site-check.mjs: a 2BHK of 1,000 sq ft in Pune); the last, the level, left out when `level` is false.
 // MODE4b: one form in four heads, walked by Next as a reader does; Professional shows the same form with its own boxes.
-const estHome = async (page) => { await page.check('#fld-work-renovate'); await page.selectOption('#fld-city', 'pune'); await page.getByTestId('est-next').click(); await page.check('#fld-home-flat'); };
+const estHome = async (page) => { await page.check('#fld-work-renovate'); await page.check('#fld-city-pune'); await page.getByTestId('est-next').click(); await page.check('#fld-home-flat'); };
 const sixQuestions = async (page, level = true, pro = true, at = '1') => {
   if (pro) await page.getByTestId('mode-pro').click();
   await estHome(page);

@@ -75,7 +75,8 @@ export function Rail({ heads, at, onGo, label, tid, words, fit, pinned = true, s
           {/* RAIL1: the head's answers, as typed, under its name; each is the one button that changes it (Say it once). */}
           {h.entries && h.entries.length > 0 && !shut?.(i) && <div data-case-entries class="case-entries">{h.entries.map((e) =>
             <button key={e.key} type="button" data-case-entry data-k={e.key} class="case-entry" title={`${e.label}: ${e.text}`} onClick={e.go}>
-              <span class="case-entry-label">{e.label}<span class="sr-only">: </span></span><span class="case-entry-text">{e.text}</span></button>)}</div>}
+              {/* A label that is the step's own name again is said once, to a screen reader only ("Say it once"). */}
+              <span class={e.label === h.full || e.label === h.name ? 'sr-only' : 'case-entry-label'}>{e.label}<span class="sr-only">: </span></span><span class="case-entry-text">{e.text}</span></button>)}</div>}
         </li>;
       })}
     </ol>

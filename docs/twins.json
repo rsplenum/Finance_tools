@@ -2365,6 +2365,11 @@
           "where": "project report"
         },
         {
+          "file": "site/src/estimate/Worked.tsx",
+          "kind": "shared",
+          "where": "estimate: Continue opens the empty box it names"
+        },
+        {
           "file": "site/src/cma/Cma.tsx",
           "kind": "shared",
           "where": "CMA"
