@@ -20,9 +20,13 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '.
 /** The Python files still on main, each to be ported and deleted. Empty since TS1 (29-11-2026): the eligibility model
  *  became tests/eligibility-twin.ts (ELIG2), the two design reviews' build.py scripts/mockup-build.mjs. Never grows. */
 export const LEFT = [];
+/** The finance-expert skill as published, kept whole on Rahul's word (09-12-2026: "get the whole skill even the python
+ *  files"): stored with the skill, never run here; running them is still refused. */
+const FINANCE_EXPERT = ['scripts/audit_ledger.py', 'scripts/money_lint.py', 'tests/fixtures/lint_bad.py', 'tests/fixtures/lint_good.py']
+  .map((f) => `.claude/skills/finance-expert/${f}`);
 /** The one Python kept, on Rahul's word (29-11-2026: "Python's font tool (fontTools): Let's keep that but rest
  *  everything in typescript"): the font cut for the papers, with fontTools, in this file alone. */
-export const KEPT = ['scripts/make-face.py'];
+export const KEPT = ['scripts/make-face.py', ...FINANCE_EXPERT];
 const WHY = 'TypeScript only (D-TECH-120, CLAUDE.md rule 24): every script, check, second computation and tool is TypeScript or plain node, never Python; the one exception is cutting a font with fontTools in scripts/make-face.py.';
 const ROUTES = 'Use node instead: a second computation in exact BigInt rationals (scripts/*.ts or *.mjs), OCR with tesseract.js, images with pngjs and pixelmatch, frames by seeking a <video> in Playwright. A font cut goes through scripts/make-face.py (a venv with only fonttools and brotli). No node route that works: say so to Rahul, never fall back to Python.';
 const TOOL = String.raw`(?:python[\d.]*|pip[\d.]*|pipx|uvx?|poetry|conda|mamba|jupyter|ipython[\d.]*)`;
