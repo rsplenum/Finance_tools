@@ -25,8 +25,8 @@ import { ASSUMED_SET, BORROWER_CHOICES, frontDoor, scenariosOf, latestChoices, s
 import {
   applyOption, blankCase, cardsOf, changedFacts, unanswered, unansweredNeeds, withoutExample, factProblem, factsOf, factText,
   GIVES, interestProblem, markOf, money, NEW_BUSINESS, NONE_FACTS, optionsFor, previewOf, profitParts, readingOf, walkOf, withMine, writeAhead, writeBooks,
-  writeFact, writeLoans, writeRepayment, writeSizing, writeYears,
-  tallOf, type Case, type FactId, type OptionCard,
+  writeFact, writeLoans, writeRepayment, writeSizing, writeYears, booksOf, booksProblems, sizingYears,
+  tallOf, type SizingKey, type Case, type FactId, type OptionCard,
 } from './worked';
 import { amountOf, runOf, yearsOf } from './model';
 import { AskHelp } from './AskHelp';
@@ -45,15 +45,21 @@ import { useProWay } from '../worked/ProFields';
 import { FlowMark, may, type Flow } from '../worked/Flow';
 import { headInView } from '../worked/Rail';
 import { CaseRail } from '../worked/CaseRail';
-import { Desk, MEASURE, Shape } from '../worked/Desk';
+import { Desk, MEASURE } from '../worked/Desk';
 import { MoreLine, ProSlot, keepPlace } from '../worked/Assumed';
-import { boxesUnder, canon, extrasOf, factsUnder, HEADS, hiddenFacts, leftOf, moreOf, skipOf, slotsOf, type HeadId, type Slot } from './heads';
-/** The last head: the statement and its files show under it alone (UX-29.1). */
-// The rail's stops: the heads that ask, then the answer's own page, the last (UX-30.1). No head before it shows the verdict.
-// Your case stands between the last head and the answer (FLOW2, UX-33): every fact in one place, each changed there.
-type Stop = HeadId | 'case' | 'answer';
-const STOPS: [Stop, string, string][] = [...HEADS, ['case', N.yourCase.title, N.yourCase.short], ['answer', N.form.answer, N.form.answerShort]];
+import { canon, extrasOf, factShown, hiddenFacts, moreIn, skipOf, slotsOf, type HeadId, type Slot } from './heads';
+import { booksOpen, lastOfHead, LB_KEYS, PL_KEYS, stepLeft, stepOf, stepOfSlot, stepsOf, type Step, type StepId } from './steps';
+// The rail's stops (FLOW3, D-UX-433): the steps that ask, one question each, as this case's answers call for them; then Your
+// case (FLOW2, UX-33), every fact in one place, each changed there; then the answer's own page, the last (UX-30.1). No
+// step before it shows a figure: the answer comes last.
+type Stop = StepId | 'case' | 'answer';
+const stopsOf = (s: State): [Stop, string, string][] => [...stepsOf(s).map((x): [Stop, string, string] => [x.id, x.name, x.short]),
+  ['case', N.yourCase.title, N.yourCase.short], ['answer', N.form.answer, N.form.answerShort]];
 const LAST = 'answer' as const;
+/** A box's label inside its step, where the step's heading already asks the question; the whole question in the sheet. */
+const SHORT: Partial<Record<FactId, string>> = { profit: 'Profit', depreciation: 'Depreciation', interest: 'Working-capital interest', growth: 'Sales grow', amount: 'Amount', rate: 'Interest rate' };
+/** Continue's words: once, and after it has named the empty boxes. */
+const GO = { next: 'Continue', anyway: 'Carry on anyway', empty: (n: number) => (n === 1 ? 'One box is still empty:' : `${n} boxes are still empty:`), later: 'Fill it now, or carry on and come back to it.', laterMany: 'Fill them now, or carry on and come back to them.' };
 
 /** The cases to load (UX-8.5): Asha Traders first, then each kind of loan and borrower (examples.ts). */
 const LIB = libraryOf(DSCR_EXAMPLES);
@@ -158,6 +164,10 @@ export function DscrWorked() {
     home: () => { setPast([]); setUsed(undefined); setCleared(undefined); setHead('who'); bump(); },
   });
   const c = ex.s, setC = ex.set;
+  const steps = stepsOf(c.s), STOPS = stopsOf(c.s);
+  // Continue (FLOW3; walk-and-space, repeat 2): it saves the step's boxes, then names any still empty, one tap to each; a
+  // second press carries on, the empty boxes kept for later.
+  const [push, setPush] = useState(0), [warned, setWarned] = useState<Stop>();
   // Only the borrower's own answers are kept, in one shape: the view is never written with them (UX-24.6).
   useWorkedKept<Case>({ tool: 'dscr', version: KEPT_VERSION, blank: () => blankCase(thisMonth()), forward, isBlank },
     ownCase, (x) => setHeld({ c: canon(x), pro: !!(x as Case & { pro?: boolean }).pro }));
@@ -222,7 +232,10 @@ export function DscrWorked() {
     setHead(id);
   };
   const into = (el: Element) => { const at = el.closest<HTMLElement>('[data-step]'); if (at?.hidden) flip(at.dataset.step as Stop); };
+  // Leaving a step by the rail or Back keeps what was typed in it, as Continue does (nothing typed is lost).
+  const keep = () => root.current?.querySelectorAll<HTMLButtonElement>(`[data-step="${head}"] [data-save]`).forEach((b) => b.click());
   const goHead = (id: Stop) => {
+    if (id !== head) keep();
     flip(id);
     afterDraw(() => headInView(root.current, id, id === LAST || id === 'case'));
   };
@@ -363,7 +376,7 @@ export function DscrWorked() {
   </Asked>;
 
   // The form: each head's questions, then in Professional its other boxes, each filled with the engine's assumption.
-  const extras = extrasOf(c.s), lefts = leftOf(c), skip = useMemo(() => skipOf(c.s), [c.s]);
+  const extras = extrasOf(c.s), skip = useMemo(() => skipOf(c.s), [c.s]);
   // A box alone in the sheet keeps its own fold; in a head, the head's switch shows every box's help at once.
   const help = (id: FactId, alone: boolean) => {
     const card = <AskHelp id={id} borrower={c.mine.includes('borrower') ? c.s.borrower : undefined} />;
@@ -371,32 +384,39 @@ export function DscrWorked() {
       : where && <div data-testid={`dscr-help-${id}`} class="mt-3">{card}</div>;
   };
   const hintOf = (id: FactId, q: Question) => (ex.on ? caseIn(LIB, ex.id).hints[id] : undefined) ?? q.hint;
-  const custom = (id: FactId) => {
-    const key = `${id}-${gen}`, tid = `dscr-save-${id}`, label = N.form.save, mine = c.mine.includes(id);
+  // The books in their steps (FLOW3): each step writes the lines it asks; the books are the borrower's once all six stand.
+  const booksAsk = (keys: readonly SizingKey[] | undefined, bare: boolean) => <BooksAsk key={`books-${keys?.[0] ?? 'all'}-${gen}`} s={c.s} label={N.form.save}
+    tid={keys === PL_KEYS ? 'dscr-save-pl' : 'dscr-save-books'} bare={bare} keys={keys}
+    onDone={(a) => write((x) => { const s = writeBooks(x.s, a), open = booksProblems(booksOf(s)).length > 0;
+      return { ...x, s, mine: open ? x.mine.filter((m) => m !== 'books') : withMine(x.mine, GIVES.books ?? ['books']) }; })} />;
+  // In a step the box's own Save is the step's Continue (`bare`); alone in the sheet it keeps its Save.
+  const custom = (id: FactId, alone: boolean) => {
+    const key = `${id}-${gen}`, tid = `dscr-save-${id}`, label = N.form.save, mine = c.mine.includes(id), bare = !alone;
     const save = (f: (s: State) => State) => write((x) => ({ ...x, s: f(x.s), mine: withMine(x.mine, GIVES[id] ?? [id]) }));
-    if (id === 'emis') return <LoansAsk key={key} cards={cardsOf(c.s)} now={now} label={label} tid={tid} onDone={(cards) => save((s) => writeLoans(s, cards))} />;
-    if (id === 'years') return <YearsAsk key={key} s={c.s} now={now} mine={mine} label={label} tid={tid} onDone={(a) => save((s) => writeYears(s, a))} />;
-    if (id === 'repayment') return <RepayAsk key={key} s={c.s} now={now} mine={mine} label={label} tid={tid} onDone={(a) => save((s) => writeRepayment(s, a))} />;
-    if (id === 'sizing') return <SizeAsk key={key} s={c.s} mine={mine} label={label} tid={tid} onDone={(a) => save((s) => writeSizing(s, a))} />;
-    if (id === 'books') return <BooksAsk key={key} s={c.s} label={label} tid={tid} onDone={(a) => save((s) => writeBooks(s, a))} />;
-    return <AheadAsk key={key} s={c.s} mine={mine} label={label} tid={tid} onDone={(a) => save((s) => writeAhead(s, a))} />;
+    if (id === 'emis') return <LoansAsk key={key} cards={cardsOf(c.s)} now={now} label={label} tid={tid} bare={bare} onDone={(cards) => save((s) => writeLoans(s, cards))} />;
+    if (id === 'years') return <YearsAsk key={key} s={c.s} now={now} mine={mine} label={label} tid={tid} bare={bare} onDone={(a) => save((s) => writeYears(s, a))} />;
+    if (id === 'repayment') return <RepayAsk key={key} s={c.s} now={now} mine={mine} label={label} tid={tid} bare={bare} onDone={(a) => save((s) => writeRepayment(s, a))} />;
+    if (id === 'sizing') return <SizeAsk key={key} s={c.s} mine={mine} label={label} tid={tid} bare={bare} onDone={(a) => save((s) => writeSizing(s, a))} />;
+    if (id === 'books') return booksAsk(alone ? undefined : LB_KEYS, bare);
+    return <AheadAsk key={key} s={c.s} mine={mine} label={label} tid={tid} bare={bare} onDone={(a) => save((s) => writeAhead(s, a))} />;
   };
   const box = (id: FactId, alone = false) => {
-    const q = questionOf(c, id), hint = hintOf(id, q), mine = c.mine.includes(id);
+    // Said once: a hint the step's own line already says is not said again under the box.
+    const q = questionOf(c, id), own = hintOf(id, q), hint = !alone && own === stepsOf(c.s).find((x) => x.facts.includes(id))?.why ? undefined : own, mine = c.mine.includes(id);
     if (q.choices) return <div key={id} data-fact={id}>
-      <Choice name={`fld-fd-${id}`} legend={q.question} options={q.choices} value={q.value || undefined} onChange={(v) => setFact(id, v)} columns />
+      <Choice name={`fld-fd-${id}`} legend={q.question} options={q.choices} value={q.value || undefined} onChange={(v) => setFact(id, v)} columns quiet={!alone} />
       {hint && <p class={HINT}>{hint}</p>}{help(id, alone)}
     </div>;
-    if (CUSTOM.has(id)) return <fieldset key={id} id={`fld-fd-${id}`} data-fact={id} class="mt-8 min-w-0">
-      <legend class={LABEL}>{q.question}</legend>
-      {hint && <p class={HINT}>{hint}</p>}
-      <div class="mt-3">{custom(id)}</div>
+    if (CUSTOM.has(id)) return <fieldset key={id} id={`fld-fd-${id}`} data-fact={id} class={alone ? 'mt-8 min-w-0' : 'mt-4 min-w-0'}>
+      <legend class={alone ? LABEL : 'sr-only'}>{q.question}</legend>
+      {hint && alone && <p class={HINT}>{hint}</p>}
+      <div class="mt-3">{custom(id, alone)}</div>
       {mine && <p data-testid={`dscr-saved-${id}`} class="mt-2 inline-flex items-center gap-1.5 text-sm text-ink-muted"><Tick />{N.form.saved}</p>}
       {help(id, alone)}
     </fieldset>;
     const bd = bad[id], value = bd?.t ?? q.value;
     return <div key={id} data-fact={id} class="mt-6">
-      <TextField id={`fld-fd-${id}`} label={q.question} hint={hint} unit={q.unit} inputMode="decimal" value={value} tidy={q.unit === '₹' ? tidyAmount : undefined}
+      <TextField id={`fld-fd-${id}`} label={alone ? q.question : SHORT[id] ?? q.question} hint={hint} unit={q.unit} inputMode="decimal" value={value} tidy={q.unit === '₹' ? tidyAmount : undefined}
         said={id === 'amount' && value.trim() ? amountRead(value) : bd?.problem ?? (value ? readBack(c, id, value) : mine && q.none ? N.ask.none : undefined)} invalid={!!bd} onCommit={(t) => setFact(id, t)} />
       {q.none && !(mine && !value) && <button type="button" data-testid={`dscr-none-${id}`} class={`${QUIET}`} onClick={() => setFact(id, '', true)}>{N.ask.none}</button>}
       {id === 'profit' && <ProfitParts key={`parts-${gen}`} given={c.parts} onUse={fromParts} />}
@@ -412,15 +432,27 @@ export function DscrWorked() {
       </ProSlot>
     </div>;
   };
-  const section = (id: HeadId, name: string) => <section key={id} data-step={id} hidden={head !== id} aria-labelledby={`step-${id}-h`} class="@container max-w-3xl">
-    <h2 id={`step-${id}-h`} tabIndex={-1} class="text-lg font-semibold text-ink outline-none new:text-title new:font-medium">{name}</h2>
-    <MoreLine pre={`dscr-${id}`} more={moreOf(extras, id)} pro={pro} onTurn={() => toWay(!pro)} />
-    {id === 'lender' && <p data-testid="dscr-lender-lead" class="mt-3 max-w-prose text-base text-ink-muted">{N.form.lender(target.average, target.minimum)}</p>}
-    {boxesUnder(c.s, id).length > 0 && <button type="button" data-testid={`dscr-where-${id}`} aria-pressed={where} class={`${QUIET} mt-3`} onClick={() => setWhere((w) => !w)}>{N.form.where}</button>}
-    {boxesUnder(c.s, id).filter((f) => !(sheet?.edit.kind === 'fact' && sheet.edit.id === f)).map((f) => box(f))}
-    {pro && slotsOf(c.s, id).filter((x) => !(sheet?.edit.kind === 'slot' && sheet.edit.id === x.id)).map(slot)}
+  // A step (FLOW3, the STEP1 demo): its question as the heading, one line of why, the boxes that answer it; in
+  // Professional the boxes it holds besides, each filled with the engine's assumption until typed over.
+  const shownIn = (st: Step) => st.facts.filter((f) => walkOf(c.s).includes(f) && factShown(c.s, f) && !(sheet?.edit.kind === 'fact' && sheet.edit.id === f));
+  const section = (st: Step) => <section key={st.id} data-step={st.id} hidden={head !== st.id} aria-labelledby={`step-${st.id}-h`} class="@container max-w-[40rem]">
+    <h2 id={`step-${st.id}-h`} tabIndex={-1} class="text-lg font-semibold text-ink outline-none text-balance new:text-title new:font-medium">{st.q}</h2>
+    <p class="mt-1 max-w-prose text-base text-ink-muted text-pretty">{st.why}</p>
+    <MoreLine pre={`dscr-${st.id}`} more={moreIn(st.slots, extras)} pro={pro} onTurn={() => toWay(!pro)} />
+    {st.id === 'repay' && <p data-testid="dscr-lender-lead" class="mt-3 max-w-prose text-base text-ink-muted">{N.form.lender(target.average, target.minimum)}</p>}
+    {(st.keys || st.facts.length > 0) && <button type="button" data-testid={`dscr-where-${st.id}`} aria-pressed={where} class={`${QUIET} mt-3`} onClick={() => setWhere((w) => !w)}>{N.form.where}</button>}
+    {st.keys && !st.facts.length ? <div id="fld-fd-pl" data-fact="pl" class="mt-4">{booksAsk(st.keys, true)}{help('books', false)}</div> : shownIn(st).map((f) => box(f))}
+    {pro && st.slots.map((id) => slotsOf(c.s).find((x) => x.id === id)).filter((x): x is Slot => !!x && !(sheet?.edit.kind === 'slot' && sheet.edit.id === x.id)).map(slot)}
   </section>;
   const at = Math.max(0, STOPS.findIndex(([x]) => x === head)), prev = STOPS[at - 1], ahead = STOPS[at + 1];
+  const rowStep = (r: CaseRow, h: HeadId): StepId => (r.edit.kind === 'fact' ? stepOf(c.s, r.edit.id) : r.edit.kind === 'slot' ? stepOfSlot(c.s, r.edit.id) : lastOfHead(c.s, h)) ?? 'repay';
+  const entriesOf = (st: Step) => {
+    // The profit and tax read back from the books as typed, each a tap back to its step.
+    if (st.id === 'pl') { const y = booksOf(c.s).years[0];
+      return y ? PL_KEYS.filter((k) => y[k].trim()).map((k) => ({ key: `pl-${k}`, label: N.size.lines[k], text: `₹${y[k]}`, go: () => goHead('pl') })) : []; }
+    return view.sections.flatMap((x) => x.rows.filter((r) => r.whose === 'yours' && rowStep(r, x.id) === st.id))
+      .map((x) => ({ key: x.key, label: x.label, text: x.value, go: () => openRow(x) }));
+  };
   // The answer's page (UX-30.1): the verdict first, then what would make it work, the years and the bank's other tests,
   // then the statement and its files (UX-29.1). The rail's Answer opens it; a loaded example and Carry on land here.
   const answerPage = <section key={LAST} data-step={LAST} hidden={head !== LAST} aria-labelledby={`step-${LAST}-h`} class="ans-page">
@@ -439,7 +471,7 @@ export function DscrWorked() {
   };
   // Back to the button it was opened from: the row on Your case, or the answer on the rail (RAIL1).
   const shut = () => { const k = sheet?.key; setSheet(undefined); afterDraw(() => [...document.querySelectorAll<HTMLElement>(`[data-testid="case-edit-${k}"], [data-case-entry][data-k="${k}"]`)].find((b) => b.offsetParent)?.focus()); };
-  const slotOf = (id: string) => HEADS.flatMap(([h]) => slotsOf(c.s, h)).find((x) => x.id === id);
+  const slotOf = (id: string) => slotsOf(c.s).find((x) => x.id === id);
   const inSheet = (r: CaseRow) => {
     const e = r.edit;
     if (e.kind === 'fact') return box(e.id, true);
@@ -456,17 +488,33 @@ export function DscrWorked() {
     <div class="mt-6"><button type="button" data-testid="case-sheet-done" class={MAIN} onClick={shut}>{N.yourCase.done}</button></div>
   </Sheet>;
 
-  // POL5: beside the questions from 1024 px, the answer taking shape: what it waits on, or the figure as it stands
-  // with what it leaves out, and the way to the answer's page. Never on the answer's page itself (D-UX-423).
-  const shape = head !== LAST && head !== 'case' && <Shape q={story.can.q} state={r.state} word={needs ? undefined : story.can.word} a={needs ? undefined : story.can.a}
-    mark={!needs && pencil ? mark : undefined} provisional={SHARED.provisional}
-    waits={needs ? { head: SHARED.waitsOn, lacks: needLinks(c.s, p), go: toBox } : undefined}
-    see={needs ? undefined : { label: N.form.see, go: () => goHead(LAST) }} />;
+  // The step's empty boxes, named after Continue: each a tap to its box (walk-and-space, repeat 2).
+  const stepAt = steps.find((x) => x.id === head);
+  const emptyOf = (st: Step): { label: string; to: string }[] => {
+    if (st.keys) { const fys = sizingYears(c.s);
+      return booksOpen(c.s, st.keys).map((x) => { const [k, i] = x.at.split('-'); return { label: N.size.lines[k as SizingKey] + (fys.length > 1 ? `, FY ${fys[Number(i)]}` : ''), to: `size-${i}-${k}` }; }); }
+    const open = new Set(unanswered(c));
+    return st.facts.filter((f) => open.has(f) && walkOf(c.s).includes(f) && factShown(c.s, f)).map((f) => ({ label: SHORT[f] ?? N.label[f], to: `fld-fd-${f}` }));
+  };
+  const empties = stepAt && warned === head ? emptyOf(stepAt) : [];
+  const onward = () => {
+    keep();
+    setPush((n) => n + 1);
+  };
+  useEffect(() => {
+    if (!push || !stepAt) return;
+    const bad = !!root.current?.querySelector(`[data-step="${head}"] [aria-invalid="true"]`);
+    if ((emptyOf(stepAt).length || bad) && warned !== head) { setWarned(head); return; }
+    setWarned(undefined);
+    const i = STOPS.findIndex(([x]) => x === head), to = STOPS[i + 1];
+    if (to) goHead(to[0]);
+  }, [push]);
+  const toEmpty = (to: string) => { const el = document.getElementById(to) ?? document.querySelector<HTMLElement>(`#${to} input, #${to} button`); if (el) { el.scrollIntoView({ block: 'center' }); focusBox(el as HTMLElement); } };
 
   return <ExampleScope c={caseIn(LIB, ex.id)} on={ex.on}><div ref={root} data-testid="report" data-across data-mode={pro ? 'pro' : 'simple'} data-example={ex.on || undefined} class="pb-6" onClickCapture={linked}>
     <FlowMark f={flow} />
     {ex.on ? <ExampleBand key="example" onClear={ex.clear} lib={LIB} onLoad={ex.load} /> : <ClientBand key="client" f={cf} />}
-    <Desk label={SHARED.shaping} side={shape} head={<>
+    <Desk label={SHARED.shaping} right wide={head === 'case' || head === LAST} head={<>
     <ModeRow><ModeSwitch ways={WAYS} at={pro ? 'pro' : 'simple'} label={N.mode.label} onPick={(m) => toWay(m === 'pro')} /></ModeRow>
     <h1 id="dscr-title" tabIndex={-1} class="mt-1 text-page text-ink outline-none">{N.title}</h1>
     <p data-tool-intro data-testid="intro-lead" class="mt-2 max-w-prose text-sm text-ink-muted text-pretty">{N.intro.lead(target.average.trim() || '1.50')}</p>
@@ -474,10 +522,10 @@ export function DscrWorked() {
     <p data-tool-intro data-testid="kept-line" class="mt-1 max-w-prose text-sm text-ink-muted text-pretty"><Kept /></p>
     {held && !ex.on && <Resume c={held.c} p={previewOf(held.c.s)} r={readingOf(held.c, previewOf(held.c.s))}
       onGo={() => {
-        const h = held, left = leftOf(h.c);
+        const h = held;
         setHeld(undefined); setOwnCase(h.c); if (h.pro) setProWay(true); bump();
-        // Carry on comes back to the next question: the head that holds it, or the lender's once all are in.
-        flip(HEADS.find(([id]) => left[id] > 0)?.[0] ?? LAST);
+        // Carry on comes back to the next question: the step that asks it, or the answer once all are in.
+        flip(stepsOf(h.c.s).find((x) => stepLeft(h.c, x) > 0)?.id ?? LAST);
       }}
       onFresh={() => { setHeld(undefined); startOver(); setCleared(undefined); }} />}
     {!ex.on && <ExampleLink lib={LIB} onLoad={ex.load} class="mt-4" />}
@@ -489,23 +537,32 @@ export function DscrWorked() {
       {!ex.on && c.mine.length > 0 && <button type="button" data-testid="clear" class={QUIET} onClick={startOver}>{N.report.over}</button>}
     </nav>}
     {/* MODE4: what a figure leaves out, once one shows; before that the rail's counts and the answer's chips say it. */}
-    {mark && !waiting && <p data-testid="mark" class={`mt-2 text-base text-ink-muted ${shape ? "lg:hidden" : ""}`}><span class="mr-1.5 inline-flex items-center rounded-full bg-warn-tint px-2 py-0.5 text-sm font-semibold text-warn">{N.provisional}</span>{' '}{mark}</p>}
+    {mark && !waiting && head === LAST && <p data-testid="mark" class="mt-2 text-base text-ink-muted"><span class="mr-1.5 inline-flex items-center rounded-full bg-warn-tint px-2 py-0.5 text-sm font-semibold text-warn">{N.provisional}</span>{' '}{mark}</p>}
     <Pin watch="answer-h" state={r.state} word={story.can.word} a={needs ? r.text : story.can.a} />
     </>} rail={
         // RAIL1: the case so far, each head with what was typed under it, each answer opening the one sheet (as on Your case).
-        <CaseRail heads={STOPS.map(([id, name, short]) => id === 'answer' ? { id, name: short, full: name, left: 0, done: whole }
-          : id === 'case' ? { id, name: short, full: name, left: 0, done: !pencil, foot: true }
-          : { id, name: short, full: name, left: lefts[id], done: factsUnder(c.s, id).length ? lefts[id] === 0 : whole,
-            entries: view.sections.find((x) => x.id === id)?.rows.filter((x) => x.whose === 'yours').map((x) => ({ key: x.key, label: x.label, text: x.value, go: () => openRow(x) })) })}
+        <CaseRail panel end={head === 'case' || head === LAST} heads={STOPS.map(([id, name, short]) => {
+          if (id === 'answer') return { id, name: short, full: name, left: 0, done: whole };
+          if (id === 'case') return { id, name: short, full: name, left: 0, done: !pencil, foot: true };
+          const st = steps.find((x) => x.id === id)!, n = stepLeft(c, st);
+          return { id, name: short, full: name, left: n, done: n === 0 && (st.facts.length > 0 || !!st.keys), entries: entriesOf(st) };
+        })}
           at={at} onGo={(i) => goHead(STOPS[i][0])} label={N.form.rail} tid={(id) => `dscr-head-${id}`} words={{ step: N.form.step, done: N.form.done, left: N.form.left }} fit="max-w-3xl"
-          left={left.length} leftTid="dscr-left"
-          figure={needs || waiting ? undefined : { q: story.can.q, text: [story.can.word, story.can.a].filter(Boolean).join(' '), prov: pencil }} />}>
-        <div class="mt-6 lg:mt-8">{HEADS.map(([id, name]) => section(id, name))}{casePage}{answerPage}</div>
+          left={left.length} leftTid="dscr-left" strip={false} />}>
+        <div class="mt-6 lg:mt-8">{steps.map(section)}{casePage}{answerPage}</div>
         {caseSheet}
-        <div class="no-print mt-10 flex max-w-3xl items-center gap-2">
-          {prev && <button type="button" data-testid="dscr-back" class={BUTTON} onClick={() => goHead(prev[0])}>{N.form.back}</button>}
-          {ahead?.[0] === LAST ? <button type="button" data-testid="dscr-next" class={`ml-auto ${NEXT}`} onClick={() => goHead(LAST)}>{N.form.see}</button>
-            : ahead && <button type="button" data-testid="dscr-next" class={`ml-auto ${NEXT}`} onClick={() => goHead(ahead[0])}>{N.form.next}<span class="max-sm:sr-only">: {ahead[2]}</span></button>}
+        {/* Continue, then Back, under the boxes on the left (the STEP1 demo); past the questions, the way on to the answer. */}
+        <div class="no-print mt-10 max-w-[40rem]">
+          {empties.length > 0 && <div data-testid="dscr-empty" role="status" class="mb-4 rounded-card border border-line bg-field px-4 py-3">
+            <p class="text-base text-ink">{GO.empty(empties.length)}</p>
+            <ul class="mt-2 flex flex-wrap gap-2">{empties.map((e) => <li key={e.to}><button type="button" class={`${EMPTY} min-h-11 text-base hover:bg-ink/6`} onClick={() => toEmpty(e.to)}>{e.label}</button></li>)}</ul>
+            <p class="mt-2 text-sm text-ink-muted">{empties.length === 1 ? GO.later : GO.laterMany}</p>
+          </div>}
+          <div class="flex flex-wrap items-center gap-2">
+            {stepAt ? <button type="button" data-testid="dscr-next" class={NEXT} onClick={onward}>{warned === head ? GO.anyway : GO.next}</button>
+              : ahead?.[0] === LAST && <button type="button" data-testid="dscr-next" class={NEXT} onClick={() => goHead(LAST)}>{N.form.see}</button>}
+            {prev && <button type="button" data-testid="dscr-back" class={BUTTON} onClick={() => { setWarned(undefined); goHead(prev[0]); }}>{N.form.back}</button>}
+          </div>
         </div>
     </Desk>
   </div></ExampleScope>;

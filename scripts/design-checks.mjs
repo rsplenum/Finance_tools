@@ -261,13 +261,14 @@ const answerAll = async (page, given, stop) => {
     const step = ids.find((x) => !seen.includes(x));
     if (!step) break;
     seen.push(step);
-    const v = given[step] ?? '', save = () => page.getByTestId(`dscr-save-${step}`).click();
+    const v = given[step] ?? '', save = () => page.getByTestId("dscr-next").click();
     if (step === 'borrower') await page.check(`#fld-fd-borrower-${v || 'firm'}`);
     // The latest audited year; a new business (the plan's walk, REV7) unless given.
     else if (step === 'fy') await page.check(`#fld-fd-fy-${v || 'new'}`);
-    // The audited year's six lines, '|' between them (REV7).
-    else if (step === 'books') {
-      for (const [k, t] of v.split('|').entries()) await page.getByTestId(`size-0-${BOOK_KEYS[k]}`).fill(t);
+    // The audited year's six lines, '|' between them (REV7): the profit and tax on their step (FLOW3), the loans' lines on the next.
+    else if (step === 'pl' || step === 'books') {
+      const lines = (given.books ?? '').split('|'), from = step === 'pl' ? 0 : 3;
+      for (let k = from; k < from + 3; k++) if (lines[k]) await page.getByTestId(`size-0-${BOOK_KEYS[k]}`).fill(lines[k]);
       await save();
     }
     // The year ahead: 'estimate 16.5 L' or 'growth 10'.
@@ -365,7 +366,7 @@ const CASE_M = { sales: [150, 165, 180, 200, 240], otherIncome: [0, 0, 0, 0, 0],
 const dscrBooks = async (page) => {
   await page.check('#fld-fd-borrower-firm');
   await page.locator('input[name="fld-fd-fy"]').first().check();
-  await page.getByTestId('size-no').click(); await page.getByTestId('dscr-save-sizing').click();
+  await page.getByTestId('size-no').click(); await page.getByTestId('dscr-next').click();
   for (const [k, t] of ['10 L', '2.5 L', '3 L', '1.5 L', '50,000', '4 L'].entries()) await page.getByTestId(`size-0-${BOOK_KEYS[k]}`).fill(t);
 };
 /** A worked case put back as the user's saved draft (EMPTY1: every tool opens empty), from tests/fixtures/drafts.json. */
@@ -458,7 +459,7 @@ export const STATES = {
     ask: async (page) => { await page.check('#fld-fd-borrower-firm'); await page.check('#fld-fd-fy-new'); await page.fill('#fld-fd-profit', '5 L'); },
     // The audited walk (REV7): the latest year's lines with the base worked under them, then the year ahead.
     books: async (page) => { await dscrBooks(page); },
-    ahead: async (page) => { await dscrBooks(page); await page.getByTestId('dscr-save-books').click(); await page.getByTestId('ahead-estimate').click(); await page.getByTestId('ahead-estimate-in').fill('16.5 L'); },
+    ahead: async (page) => { await dscrBooks(page); await page.getByTestId('dscr-next').click(); await page.getByTestId('ahead-estimate').click(); await page.getByTestId('ahead-estimate-in').fill('16.5 L'); },
     // The first choice in hand, as a keyboard reader reaches it (the old walk's first question screen, deleted on purpose).
     choice: async (page) => { await page.focus('#fld-fd-borrower-proprietor'); },
     error: async (page) => { await page.check('#fld-fd-borrower-firm'); await page.check('#fld-fd-fy-new'); await page.fill('#fld-fd-profit', 'seventy'); await page.press('#fld-fd-profit', 'Tab'); },
@@ -473,7 +474,7 @@ export const STATES = {
       await page.getByTestId('mode-pro').click();
       await answerAll(page, { borrower: 'firm', fy: 'new', profit: '5 L', growth: '10', amount: '12 L', rate: '12', years: '3.5 6 paid' }, 'repayment');
       await page.selectOption('#repay-drawn-y', '2026'); await page.selectOption('#repay-drawn-m', '04');
-      await page.getByTestId('repay-how-quarterly').click(); await page.getByTestId('dscr-save-repayment').click();
+      await page.getByTestId('repay-how-quarterly').click(); await page.getByTestId('dscr-next').click();
     },
     // A case that meets the target with the working open, then the paper with the borrower and the lender named.
     result: async (page) => { await facts(page, ['5 L', '10', '10 L', '12', '5']); await fold(page, 'working'); },

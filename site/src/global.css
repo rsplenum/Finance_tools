@@ -1442,6 +1442,7 @@ body:has([data-answered]) [data-tool-intro] { display: none; }
 @media (width >= 64rem) {
   [data-rail-col] [data-steps] { margin-top: 0.5rem; margin-inline: 0; padding: 0.75rem 0; }
   [data-rail-col] .steps { grid-template-columns: minmax(0, 1fr); }
+  [data-rail-col] [data-case-panel] [data-steps] { background: transparent; margin-top: 0.75rem; padding-bottom: 0; }
   [data-rail-col] .steps[style*='--i']::after { display: none; }
   [data-rail-col] .steps > li::before, [data-rail-col] .steps > li::after { content: ''; position: absolute; top: 2.375rem; bottom: -0.5rem; left: 0.8125rem; right: auto; width: 2px; height: auto; background: var(--line); transform: none; }
   [data-rail-col] .steps > li::after { background: var(--ink); transform: scaleY(0); transform-origin: top; }

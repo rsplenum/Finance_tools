@@ -1,0 +1,69 @@
+<title>DSCR before and after</title>
+<meta name="claude:search" content="A side-by-side comparison of a loan repayment (DSCR) calculator page before and after it was rebuilt as a step-by-step walk. Each state is shown as two full-page screenshots, before on the left and after on the right, at phone and desktop widths. Tabs switch between phone and desktop.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a review sheet for the owner
+   IDEA a light table of proofs, old print beside new
+   PICTURE the screenshots themselves, paired, same height
+   COLOUR white ground, ink #10151c, muted #5b6573, hairline #dde2e8, mark #1f5fbf
+   TYPE Hanken Grotesk throughout
+   LAYOUT title and one line, width tabs, then a pair per state; phone pairs side by side, desktop pairs stacked on narrow screens */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1318);--ink:light-dark(#10151c,#e8ecf1);--mut:light-dark(#5b6573,#9aa5b2);--line:light-dark(#dde2e8,#2a323c);--mark:light-dark(#1f5fbf,#7fb0ff);--tint:light-dark(#f4f6f9,#171d24)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,sans-serif;margin:0}
+.band{padding-block:clamp(24px,4vw,48px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px));max-width:1400px;margin:0 auto}
+h1{font-size:clamp(30px,4vw,44px);line-height:1.08;letter-spacing:-.02em;margin:0 0 10px;font-weight:700}
+.lead{color:var(--mut);max-width:64ch;margin:0}
+.tabs{display:flex;gap:8px;margin-top:20px;flex-wrap:wrap}
+.tabs button{font:inherit;font-size:15px;min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tabs button:focus-visible{outline:2px solid var(--mark);outline-offset:2px}
+section.state{border-top:1px solid var(--line);padding-top:24px;margin-top:32px}
+h2{font-size:22px;line-height:1.25;margin:0 0 4px;font-weight:700}
+.what{color:var(--mut);margin:0 0 16px;max-width:70ch}
+.pair{display:grid;gap:20px;align-items:start}
+.w390 .pair{grid-template-columns:repeat(2,minmax(0,390px))}
+.w1440 .pair{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:900px){.w1440 .pair{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:520px){.w390 .pair{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}}
+figure{margin:0}
+figcaption{font-size:14px;font-weight:500;margin-bottom:8px;color:var(--mut)}
+figcaption b{color:var(--ink)}
+.shot{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--tint)}
+.shot img{display:block;width:100%;height:auto}
+.none{display:grid;place-items:center;min-height:200px;color:var(--mut);font-size:14px;padding:16px;text-align:center}
+a{color:var(--mark)}
+</style>
+
+<div class="band">
+  <h1>The DSCR, in steps</h1>
+  <p class="lead">Before on the left, after on the right. The same fictional case at each state, light, whole page. Your three choices: the case on the right from 1024 px, no figure beside the questions, the answer last.</p>
+  <div class="tabs" role="group" aria-label="Screen width">
+    <button type="button" id="w390" aria-pressed="true">Phone, 390 px</button>
+    <button type="button" id="w1440" aria-pressed="false">Desktop, 1440 px</button>
+  </div>
+  <div id="list" class="w390"></div>
+</div>
+
+<script>
+{
+const states = [
+  { id: 'start', name: 'The first step', what: 'One question, its reason under it, Continue and Back. The case so far sits on the right on a desktop; on a phone it is one slim bar that opens the whole case.', before: false },
+  { id: 'books', name: 'The audited year', what: 'Six lines were one card; now profit and tax are one step and the loans in the accounts the next, three boxes each, and nothing worked out beside them.', before: true },
+  { id: 'result', name: 'The answer', what: 'The answer is the last stop, after Your case, with the year by year and the papers.', before: true }
+];
+const list = document.getElementById('list');
+const fig = (who, src, ok) => `<figure><figcaption><b>${who}</b></figcaption><div class="shot">${ok ? `<img src="${src}" alt="${who}" loading="lazy">` : '<div class="none">No before view of this state: the old page opened on the whole form.</div>'}</div></figure>`;
+const draw = (w) => {
+  list.className = 'w' + w;
+  list.innerHTML = states.map((s) => `<section class="state"><h2>${s.name}</h2><p class="what">${s.what}</p><div class="pair">${fig('Before', `before/dscr-${s.id}-${w}.jpg`, s.before)}${fig('After', `after/dscr-${s.id}-${w}.jpg`, true)}</div></section>`).join('');
+  for (const b of document.querySelectorAll('.tabs button')) b.setAttribute('aria-pressed', String(b.id === 'w' + w));
+};
+document.getElementById('w390').addEventListener('click', () => draw(390));
+document.getElementById('w1440').addEventListener('click', () => draw(1440));
+draw(390);
+}
+</script>

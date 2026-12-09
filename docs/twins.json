@@ -1660,6 +1660,12 @@
           "kind": "copy",
           "where": "the eligibility’s steps: the step’s question as the page’s h1, the incomes picker and “Your case so far” as h2s",
           "at": "<h[23]\\b"
+        },
+        {
+          "file": "site/src/worked/CaseRail.tsx",
+          "kind": "copy",
+          "where": "every tool: the case rail panel’s title, “Your case so far” (FLOW3)",
+          "at": "<h[23]\\b"
         }
       ]
     },
