@@ -675,12 +675,16 @@ export function MisfitNote({ m, update }: { m: Misfit; update: Update }) {
     <button type="button" data-testid={`pl-misfit-${m.field}-take`} class={`mt-2 ${LINK_BUTTON}`} onClick={() => update((x) => withTake(x, m.take))}>{m.takeText}</button>
   </div>;
 }
-/** Simple's list of the reader's figures that no longer fit (UX-39.3): each with its fix, under the home's questions. */
-export function Misfits({ v, update }: { v?: PlanView; update: Update }) {
+/** The reader's figures that no longer fit (UX-39.3), each with its fix: Simple's list under the home's questions, and in
+ *  both ways all of them together on the estimate's page (Rahul, 09-12-2026), with one tap to take every fix. */
+export function Misfits({ v, update, testid = 'pl-misfits', all = false }: { v?: PlanView; update: Update; testid?: string; all?: boolean }) {
   if (!v?.misfits.length) return null;
-  return <div data-testid="pl-misfits" class="mt-8 max-w-[40rem]">
-    <h3 class="text-base font-semibold text-ink">{v.misfits.length === 1 ? 'One of your own figures no longer fits' : `${v.misfits.length} of your own figures no longer fit`}</h3>
+  const n = v.misfits.length;
+  return <div data-testid={testid} class="mt-8 max-w-[40rem]">
+    <h3 class="text-base font-semibold text-ink">{n === 1 ? 'One of your own figures no longer fits' : `${n} of your own figures no longer fit`}</h3>
+    {all && <p class="mt-1 text-sm text-ink-muted">The estimate takes them as you typed them. Fix each here, or take every fix at once.</p>}
     {v.misfits.map((m) => <div key={m.field}><p class="mt-3 text-sm font-medium text-ink">{m.what}</p><MisfitNote m={m} update={update} /></div>)}
+    {all && n > 1 && <button type="button" data-testid={`${testid}-all`} class={`mt-4 ${LINK_BUTTON}`} onClick={() => update((x) => v.misfits.reduce((y, m) => withTake(y, m.take), x))}>Take all {n} fixes</button>}
   </div>;
 }
 

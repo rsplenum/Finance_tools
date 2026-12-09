@@ -4125,6 +4125,17 @@ check('estimate-9', '/estimate/', async () => {
   if (!(await page.getByTestId('pl-misfit-lift').isVisible({ timeout: 3000 }).catch(() => false))) v('UX-39.3: five floors with no lift are not flagged');
   await page.getByTestId('mode-simple').click();
   if (!(await page.getByTestId('pl-misfits').isVisible({ timeout: 3000 }).catch(() => false))) v('UX-39.3: Simple does not list the figures that no longer fit');
+  // All of them together on the estimate's page, in both ways, with one tap for every fix (Rahul, 09-12-2026).
+  await page.getByTestId('mode-pro').click(); await leave(page, '#fld-height', '3.5');
+  await page.getByTestId('est-head-cost').click();
+  const all = page.getByTestId('est-misfits');
+  if (!(await all.isVisible({ timeout: 3000 }).catch(() => false))) v('UX-39.3: the estimate\'s page does not gather the figures that no longer fit');
+  else {
+    const n = await all.locator('[role="status"]').count();
+    if (n !== 2) v(`UX-39.3: the estimate's page lists ${n} figures that no longer fit, want 2 (the lift and the ceiling)`);
+    await page.getByTestId('est-misfits-all').click();
+    if (await all.count()) v('UX-39.3: taking every fix leaves a figure that no longer fits');
+  }
   await ctx.close();
 });
 

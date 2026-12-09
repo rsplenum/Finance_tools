@@ -241,6 +241,8 @@ export function EstimateWorked() {
   const side = v ? <div data-testid="est-verdict">
     <Reading q={E.asked} state="carries" pencil={false} text={<>{E.reading(said(v.level), '')[0]}<b data-fig data-testid="reading-total" style={chars(v.headline)}>{v.headline}</b></>}
       banker={E.perSqft(v.perSqft, v.perName.toLowerCase())} />
+    {/* Every figure that no longer fits, together where the estimate is checked (Rahul, 09-12-2026), in both ways. */}
+    {head === LAST && <Misfits v={v} update={record} testid="est-misfits" all />}
     {v.extent.length > 0 && <div data-testid="est-extent" class="mt-6"><h3 class="flex justify-between gap-3 text-sm font-semibold text-ink">{E.extent}<Unit v={v.unit} /></h3>
       <ExtentColumns tiers={four} top={topOf} pick={(id) => change(withExtent(s, id))} />
       {alone.length > 0 && <ExtentParts tiers={alone} top={topOf} title={E.extentJust} pick={(id) => change(withExtent(s, id))} />}</div>}
