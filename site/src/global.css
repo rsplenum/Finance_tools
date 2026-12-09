@@ -515,35 +515,18 @@ html:has(body[data-look='new']):has([data-steps]) { scroll-padding-top: calc(var
 :root:has([data-measure]) { --page-w: 77rem; }
 :root:has([data-measure='railed']) { --page-w: 84rem; }
 
-/* The builder (BUILD1, D-UX-340; NEW2): the questions hold the stage, a step at a time; beside them from 1024 px the
-   companion (what the report reads, its picture, its outline, its pages small), never the paper itself (WORKED-PAGE §7). */
-.builder-paper { display: none; }
+/* The builder (BUILD1, D-UX-340; FLOW3, D-UX-433): the report asked a step at a time, the case so far on the right from
+   1024 px, as the DSCR's Desk lays it (worked/Desk.tsx, right): step 40rem, rail 20 to 24rem. The head above the step; on a
+   phone the three stay in order, the head, the case's bar, the step. On the report's own page the step takes the room the
+   answer needs, the rail keeping its place and width. */
 @media (width >= 64rem) {
-  /* MEASURE1: a step's 40rem and the companion 24rem, each giving way together below the full measure, never wider on a narrower screen. */
-  .builder { display: grid; grid-template-columns: minmax(0, 40rem) minmax(20rem, 24rem); justify-content: space-between; column-gap: 3rem; align-items: start; }
-  /* RAIL1: the case so far down the left, as the Desk lays the other tools (worked/Desk.tsx): rail | step | companion. The
-     ask's three parts take their own places; on a phone they stay in order, the head, the case's bar, the step. */
-  .builder:has(> .builder-ask > .builder-rail) { grid-template-columns: 9.5rem minmax(0, 38rem) 19rem; grid-template-rows: auto 1fr; column-gap: 2rem; }
-  .builder-ask:has(> .builder-rail) { display: contents; }
-  .builder-head { grid-column: 2; grid-row: 1; min-width: 0; }
-  .builder-rail { grid-column: 1; grid-row: 1 / span 2; align-self: stretch; min-width: 0; }
-  .builder-steps { grid-column: 2; grid-row: 2; min-width: 0; }
-  .builder:has(> .builder-ask > .builder-rail) > .builder-paper { grid-column: 3; grid-row: 1 / span 2; }
+  .builder { display: grid; grid-template-columns: minmax(0, 40rem) minmax(20rem, 24rem); grid-template-rows: auto 1fr; justify-content: space-between; column-gap: 3rem; align-items: start; }
+  .builder[data-at='check'] { grid-template-columns: minmax(0, 1fr) minmax(20rem, 24rem); }
+  .builder-ask { display: contents; }
+  .builder-head { grid-column: 1; grid-row: 1; min-width: 0; }
+  .builder-rail { grid-column: 2; grid-row: 1 / span 2; align-self: stretch; min-width: 0; }
+  .builder-steps { grid-column: 1; grid-row: 2; min-width: 0; }
 }
-@media (width >= 84rem) {
-  .builder:has(> .builder-ask > .builder-rail) { grid-template-columns: 11rem 38rem 22rem; column-gap: 3rem; }
-}
-@media (width >= 64rem) {
-  /* Pinned only while it holds one screen (data-pinned, useFitsScreen in fields.tsx; UX-32 B1): taller, it flows with the page. */
-  .builder-paper { display: block; transition: top 0.25s ease-out; border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--field); padding: 1.5rem; }
-  .builder-paper[data-pinned] { position: sticky; top: calc(var(--pin) + 0.25rem); }
-}
-/* The check page (D-UX-372, D-UX-374). From 1024 px it takes the questions' column and the "Your report" panel keeps its
-   own, its place and its width (Rahul's desktop note, 15-11-2026: the panel gave way on the check and the page jumped
-   from the write-up); the panel's top then holds the answer, the check's parts as links and the pages. On a phone the
-   answer heads the page. */
-.builder-paper .companion[data-check] .text-title { font-size: 1.125rem; line-height: 1.4; }
-.builder-paper .check-outline-link { min-height: 1.75rem; }
 .check-outline ol { list-style: none; padding: 0; }
 .check-outline-link { display: flex; min-height: 2.25rem; align-items: center; gap: 0.25rem; border-left: 2px solid var(--color-line); padding-left: 0.75rem; color: var(--color-ink); font-size: 0.875rem; }
 .check-outline-link:hover { border-left-color: var(--color-ink); }
@@ -692,6 +675,9 @@ html:has(body[data-look='new']):has([data-steps]) { scroll-padding-top: calc(var
 .step-count { margin-top: 1.5rem; width: fit-content; font-size: 0.875rem; font-weight: 600; letter-spacing: 0.02em; color: var(--ink-muted); outline: none; }
 .step-arrow { display: inline-block; margin-left: 0.35em; transition: translate 0.2s; }
 button:hover > .step-arrow { translate: 0.25rem 0; }
+/* FLOW3: on the questions, Continue and Back sit under the boxes, in the flow (the STEP1 demo); on the report the bar
+   with the verdict and the way to the files stays pinned at the foot. */
+.builder:not([data-at="check"]) .builder-bar { position: static; border-top: 0; background: none; }
 .builder-bar { position: sticky; bottom: 0; z-index: 10; margin: 2.5rem -1rem 0; border-top: 1px solid var(--line); background: var(--canvas); padding: 0.5rem 1rem calc(0.625rem + env(safe-area-inset-bottom)); }
 @media (width >= 40rem) { .builder-bar { margin-inline: -2rem; padding-inline: 2rem; } }
 @media (width >= 64rem) {

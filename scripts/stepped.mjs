@@ -1,5 +1,5 @@
 /**
- * The builder's steps for a script (BUILD1, D-UX-340): the project report (its six heads, MODE3), and the DSCR (its five heads, MODE4), keep
+ * The builder's steps for a script (BUILD1, D-UX-340): the project report (its steps, FLOW3), and the DSCR (its five heads, MODE4), keep
  * every step on the page and show one, so a script that fills a field or presses a button first goes to the step that holds it. `stepped(page)` wraps a Playwright
  * page so each act does that by itself; the site check, the design checks and the load measure all drive the page through it.
  */
@@ -19,7 +19,7 @@ async function stepTo(page, loc) {
     // verdict's own page (UX-30.1), that holds the box.
     for (const pre of ['dscr', 'est', 'cma']) if (st && st.hidden && document.querySelector(`[data-testid="${pre}-head-${st.dataset.step}"]`)) return `${pre}-head-${st.dataset.step}`;
     if (st) return st.hidden && document.querySelector('[data-builder]') ? `rep:${st.dataset.step}` : null;
-    return el.closest('[hidden]') && document.querySelector('[data-builder]') ? 'rep:business' : null;
+    return el.closest('[hidden]') && document.querySelector('[data-builder]') ? 'rep:project' : null;
   });
   if (!id) return;
   if (id.startsWith('rep:')) await repWalk(page, id.slice(4));
@@ -29,17 +29,15 @@ async function stepTo(page, loc) {
   await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => done())));
 }
 /**
- * The project report's heads (MODE3, ledger UX-24.2): the rail above the form holds a button a head, so a script opens
- * the head that holds a box with one tap, as a reader may; a page without the rail is walked by Next or Back.
+ * The project report's steps (FLOW3, D-UX-433): the case rail on the right holds a head a step, so a script opens the
+ * step that holds a box with one tap, as a reader may (on a phone in the bar's sheet, `tapHead`).
  */
-const REP_ORDER = ['business', 'cost', 'loan', 'sales', 'words', 'check'];
 async function repWalk(page, to) {
-  for (let k = 0; k < 8; k++) {
-    const at = await page.locator('[data-builder]').getAttribute('data-at');
-    if (at === to) return;
-    const head = page.getByTestId(`rep-head-${to}`);
-    await (await head.count() ? head : page.getByTestId(REP_ORDER.indexOf(at) < REP_ORDER.indexOf(to) ? 'rep-next' : 'rep-back')).click();
-  }
+  if ((await page.locator('[data-builder]').getAttribute('data-at')) === to) return;
+  const head = page.getByTestId(`rep-head-${to}`);
+  if (!(await head.count())) return;
+  await tapHead(page, head.first());
+  await page.waitForFunction((id) => document.querySelector('[data-builder]')?.getAttribute('data-at') === id, to, { timeout: 5000 }).catch(() => {});
 }
 /**
  * Professional's door (MODE1, ledger UX-20.4): it opens the same questions as Simple, each with its extra fields under

@@ -17,17 +17,18 @@ import { useProWay } from '../worked/ProFields';
 import { FlowMark, may, type Flow } from '../worked/Flow';
 import { MoreLine, ProSlot, keepPlace } from '../worked/Assumed';
 import { barHeight } from '../worked/barHeight';
-import { AnswersRail } from '../Fold';
-import { answerRows, answersSoFar } from './answers';
+import { answerRows } from './answers';
 import { CaseRail } from '../worked/CaseRail';
-import { readingOf } from './companion';
 import { extrasOf, moreOf, proOnly, type ExtraHead } from './extras';
+import { STEP_IDS, stepNamed, stepOfBox, stepsOf, type StepId } from './steps';
+import { headInView } from '../worked/Rail';
+import { Empties, GO } from '../worked/go';
 import { Paper, sheetCount, sheetId, still } from '../Paper';
 import type { Doc } from '../doc/doc';
-import { Companion, Reading, SAMPLE, SAMPLE_WORDS, lockedWords } from './Companion';
+import { Companion, SAMPLE, SAMPLE_WORDS, lockedWords } from './Companion';
 import { paperOpen } from './gate';
 import { wordsNeeds, wordsTrue } from './words';
-import { autofill, afterDraw, answerRule, BUTTON, reach, Choice, Counter, FILLED, focusBox, goTo, HINT, How, SelectField, STATE, TextField, Tick, InAppNote, useStart, StartLine, useFitsScreen, useHeld, useKept, keepYears, type TextProps } from '../fields';
+import { autofill, afterDraw, answerRule, BUTTON, reach, Choice, Counter, FILLED, focusBox, goTo, HINT, How, SelectField, STATE, TextField, Tick, InAppNote, useStart, StartLine, useHeld, useKept, keepYears, type TextProps } from '../fields';
 import { PLAIN, SHORT, W } from './words';
 import { ExampleBand, ExampleHint, ExampleLink, ExampleScope, caseIn, entryOf, libraryOf, markExample, useExample, useExampleOn } from '../LoadExample';
 import { REPORT_EXAMPLES } from './examples';
@@ -205,32 +206,33 @@ function BarStatus({ s, p }: { s: ReportState; p: ReportPreview }) {
   </p>;
 }
 
-/** The builder's steps (BUILD1, D-UX-340): one topic a step, in the order a report is made. */
-/** Each step: its id, its heading, and its one word on the progress line, where six names share a phone's width (Rahul, 15-11-2026).
- * NEW2 (WORKED-PAGE §7): the write-up is a step of its own, and the files come in the Check step, once the figures are confirmed. */
-const STEPS = [['business', 'The business', 'Business'], ['cost', 'The cost', 'Cost'], ['loan', 'The loan', 'Loan'], ['sales', 'Sales and costs', 'Sales'], ['words', 'The write-up', 'Write-up'], ['check', 'Check and download', 'Check']] as const;
-type StepId = typeof STEPS[number][0];
+/** The builder's steps (FLOW3, D-UX-433; steps.ts): one question a step, in the order a borrower tells it, the report last. */
+const NAMES = Object.fromEntries(STEP_IDS.map((id) => [id, stepNamed(id).name])) as Record<StepId, string>;
 /** The step last open on this device, beside the answers saved there (D-UX-341); the first step is not kept. */
 const STEP_KEY = 'report-step';
 const savedStep = (): StepId | undefined => {
   try {
-    const at = localStorage.getItem(STEP_KEY) === 'download' ? 'check' : localStorage.getItem(STEP_KEY); // the old last step is in Check now
-    return localStorage.getItem('draft:report:v1') ? STEPS.find(([id]) => id === at)?.[0] : undefined;
+    const at = localStorage.getItem(STEP_KEY) === 'download' ? 'check' : localStorage.getItem(STEP_KEY); // the old last step is the report now
+    return localStorage.getItem('draft:report:v1') ? STEP_IDS.find((id) => id === at) : undefined;
   } catch { return undefined; }
 };
-const saveStep = (id: StepId) => { try { if (id === 'business') localStorage.removeItem(STEP_KEY); else localStorage.setItem(STEP_KEY, id); } catch { /* the step is a convenience */ } };
-/** The step a box is asked in, by its id, for the count on the progress line; a link finds its step in the page itself. */
-const stepOfBox = (id: string): StepId => /^(fld-rep-(note|blank|words|story|name|activity|address|lender|preparedBy)|rep-read)/.test(id) ? 'words' : /^fld-(rep-|borrower|partners)/.test(id) ? 'business' : id === 'cost' || id.startsWith('fld-cost-') ? 'cost' : id === 'fld-pending' ? 'check'
-  : /^fld-(tl-|years|scheme|category|area|activity|pmegp|tarun|subsidy|unsecured|cashAtStart|running|security|collateral|cgtmse|concession|feeRate|wc|days-)/.test(id) ? 'loan' : 'sales';
+const saveStep = (id: StepId) => { try { if (id === STEP_IDS[0]) localStorage.removeItem(STEP_KEY); else localStorage.setItem(STEP_KEY, id); } catch { /* the step is a convenience */ } };
 /** What each step still needs: the engine's needs by their boxes, and the cover's facts with the write-up (POL7). */
 export function leftOf(s: ReportState, p: ReportPreview): Record<StepId, number> {
-  const out: Record<StepId, number> = { business: 0, cost: 0, loan: 0, sales: 0, words: 0, check: 0 };
-  for (const n of p.needs) { const b = boxOf(n); out[b ? stepOfBox(b[1]) : 'sales']++; }
+  const out = Object.fromEntries(STEP_IDS.map((id) => [id, 0])) as Record<StepId, number>;
+  for (const n of p.needs) { const b = boxOf(n); out[b ? stepOfBox(b[1], s) : 'sales']++; }
   out.words = wordsNeeds(s.words).length + (p.view && !p.blocked ? readNeeds(s, p).length : 0) + docNeeds(s.doc, s.words).filter(docBox).length;
   return out;
 }
+/** The step's empty boxes, named after Continue (walk-and-space, repeat 2): the engine's needs asked in it, each with its box. */
+function emptyOf(s: ReportState, p: ReportPreview, step: StepId): { label: string; to: string }[] {
+  if (step === 'words') return docNeeds(s.doc, s.words).flatMap((n) => { const to = docBox(n); return to ? [{ label: n, to }] : []; });
+  return p.needs.flatMap((n) => { const b = boxOf(n); return b && stepOfBox(b[1], s) === step ? [{ label: n, to: b[1] }] : []; })
+    .filter((x, i, all) => all.findIndex((y) => y.to === x.to) === i);
+}
 /** The part of the paper a step fills: where the paper stands while the step is open. */
-const partOf = (step: StepId, figures: boolean) => ({ business: PARTS.cover, cost: PARTS.cost, loan: figures ? PARTS.repayment : PARTS.cost, sales: PARTS.basis, words: PARTS.business, check: PARTS.glance })[step];
+const partOf = (step: StepId, figures: boolean) => (({ project: PARTS.cover, kind: PARTS.cover, who: PARTS.cover, scheme: PARTS.cost, pmegp: PARTS.cost, cost: PARTS.cost,
+  loan: figures ? PARTS.repayment : PARTS.cost, security: PARTS.cost, wc: PARTS.cost, sales: PARTS.basis, costs: PARTS.basis, words: PARTS.business, check: PARTS.glance }) as Record<StepId, string>)[step];
 /** The one filled button of a step: the way on. */
 const NEXT = FILLED.replace('sm:min-h-0', '');
 /** A group of questions in a step: named only where the step holds more than one. */
@@ -325,7 +327,7 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
   // Clear all, with an undo until the next figure is typed (review finding 5), as on every tool (UXR5b, S16).
   // A cleared form starts at its first head (ledger UX-24.1), and its Undo brings back the head the reader was on.
   const clearedAt = useRef<StepId>();
-  const c0 = useStart('rep', own, setOwn, () => BLANK, () => { setUsed([]); setChecked(undefined); setSeen(false); clearedAt.current = step; flip('business'); });
+  const c0 = useStart('rep', own, setOwn, () => BLANK, () => { setUsed([]); setChecked(undefined); setSeen(false); clearedAt.current = step; flip('project'); });
   const c = { ...c0, undo: () => { c0.undo(); if (clearedAt.current) flip(clearedAt.current); clearedAt.current = undefined; } };
   // The security cover's row links to the collateral field (review finding 4); property is chosen first.
   const toCollateral = (e: Event) => { e.preventDefault(); if (!withProperty(s)) update((x) => ({ ...x, security: 'property' })); afterDraw(() => reach('fld-collateral', (el) => { into.current(el); focusBox(el); })); };
@@ -365,38 +367,37 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
     barsSaid = wbars && (worked ?? `${wbars.unit} ${wbars.rows.map((b) => `${b.label}: ${b.text}`).join("; ")}.`);
   const sum = (testid: string, text: string) => <p data-testid={testid} class="mt-2 self-end text-ink @md:col-span-1">{text}</p>;
   const hybridBack = p.hybrid && <p data-testid="rep-hybrid" aria-live="polite" class="mt-2 text-sm text-ink">{p.hybrid}</p>;
+  // The guarantee fee Professional may type: with security, or with the loan under Mudra (no security step there).
+  const feeBox = <div class="mt-4 grid gap-4 @md:grid-cols-2">
+    {percent('fld-feeRate', 'The guarantee fee, if the lender quotes another rate (% a year)', s.feeRate, (x, feeRate) => ({ ...x, feeRate }), '%', undefined,
+      g === 'cgfmu' ? `Left empty, CGFMU's ${CGFMU.ratePct}% a year.` : 'Left empty, CGTMSE’s rate for the loans in all, less the concessions ticked.', PRO)}
+  </div>;
   const collateralBox = () => amount('fld-collateral', 'Collateral: its market value', s.collateral, (x, collateral) => ({ ...x, collateral }), `Property offered beside the project's assets. ${COLLATERAL_HINT}`);
-  // The builder (BUILD1, D-UX-340): one topic a step, every step in the page from load so its answers and its boxes
-  // stay (rule 17's count is of them all); only the step in hand shows. The paper stands beside from 1024 px, and on a
-  // phone behind "See the paper".
-  const root = useRef<HTMLDivElement>(null), pane = useRef<HTMLDivElement>(null), peek = useRef<HTMLDialogElement>(null);
-  // The panel beside pins only while it holds one screen (UX-32 B1).
-  const [, panePinned] = useFitsScreen(true, pane);
-  const [step, setStep] = useState<StepId>('business');
-  const pop = useStepPop(Object.fromEntries(STEPS.map(([id, name]) => [id, name])));
+  // The builder (BUILD1, D-UX-340; FLOW3): one question a step, every step in the page from load so its answers and its
+  // boxes stay (rule 17's count is of them all); only the step in hand shows. The case so far stands on the right.
+  const root = useRef<HTMLDivElement>(null), peek = useRef<HTMLDialogElement>(null);
+  const [step, setStep] = useState<StepId>('project');
+  const pop = useStepPop(NAMES);
   // The worked example opens on the check, its answer and its paper at once; Clear puts the step and the rest back.
   view0.current = () => ({ step, used, fixNote, checked, seen });
   enter0.current = () => { flip('check', false); setUsed([]); setFixNote(undefined); setChecked(undefined); setSeen(false); };
   // Start again (UX-8.4): the first head, nothing of the example left.
-  home0.current = () => { enter0.current(); flip('business', false); };
+  home0.current = () => { enter0.current(); flip('project', false); };
   back0.current = (v) => { flip(v.step, false); setUsed(v.used); setFixNote(v.fixNote); setChecked(v.checked); setSeen(v.seen); };
   // Shown at once, in the page itself, so a link's own jump and focus land on a box that is there; the state follows.
   const flip = (id: StepId, keep = true) => {
     root.current?.querySelectorAll<HTMLElement>('[data-step]').forEach((el) => { el.hidden = el.dataset.step !== id; });
-    setStep(id);
+    setStep(id); setWarned(undefined); setFar((n) => Math.max(n, STEP_IDS.indexOf(id)));
     if (keep && !ex.on) saveStep(id);
   };
   // KIT1 (UX-20.7): from the check, a box in another step opens that step in the one sheet over it; the reader stays.
   into.current = (el) => { const at = el.closest<HTMLElement>('[data-step]'); if (!at?.hidden) return; if (step === 'check') pop.open(at.dataset.step!, el.id || undefined); else flip(at.dataset.step as StepId); };
-  // The progress line, Back and Next: the step's heading takes the focus, and the page comes back up to the line.
-  const go = (id: StepId) => {
-    flip(id);
-    afterDraw(() => {
-      const line = root.current?.querySelector('[data-steps]');
-      if (line && line.getBoundingClientRect().top < 0) line.scrollIntoView();
-      document.getElementById(`step-${id}-h`)?.focus({ preventScroll: true });
-    });
-  };
+  // The rail, Back and Continue: the step's top comes into view under the site's bar, its question takes the focus.
+  const go = (id: StepId) => { flip(id); afterDraw(() => headInView(root.current, id, id === 'check')); };
+  // Continue (FLOW3; walk-and-space, repeat 2): it names the step's empty boxes first, one tap to each; a second press carries on.
+  const [push, setPush] = useState(0), [warned, setWarned] = useState<StepId>();
+  // How far the reader has come: a step passed with nothing left is ticked, though a choice kept as it stood reads back nothing.
+  const [far, setFar] = useState(0);
   // A link to a box in another step opens that step first (the needs, a dash, Change, the check's lines).
   const linked = (e: MouseEvent) => {
     const a = (e.target as HTMLElement).closest?.('a[href^="#"]') as HTMLAnchorElement | null;
@@ -407,24 +408,16 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
   // The step last open comes back with the answers saved on this device, as they are picked up (Carry on, MODE2).
   const backToStep = () => { const t = savedStep(); if (t) flip(t, false); };
   // The paper: the document the PDF is written from (document.ts), a draft until the figures are checked.
-  const [today, setToday] = useState(''), [wide, setWide] = useState(true), [large, setLarge] = useState(false);
+  const [today, setToday] = useState(''), [large, setLarge] = useState(false);
   // The sheet over the page holds the companion (a phone's "See the report") or the paper itself ("Open the full report").
-  const [view, setView] = useState<'companion' | 'paper'>('companion'), viewed = useRef(view);
-  viewed.current = view;
+  const [view, setView] = useState<'companion' | 'paper'>('companion');
   const [paid, setOpen] = useState(false);
   // The worked example's paper shows whole, marked as the example on every page (EXAMPLE1): it is not the borrower's.
   const open = paid || ex.on;
   // The pages open on `?paper=open` or once this borrower's report is paid (PAY1), and as soon as the payment lands.
   const file = fileName(s, p, 'pdf');
   useEffect(() => { const f = () => setOpen(paperOpen(file)); f(); addEventListener('paid', f); return () => removeEventListener('paid', f); }, [file]);
-  useEffect(() => {
-    setToday(isoDate(new Date()));
-    // Widened, the companion stands beside the questions again: a sheet that held it closes; the paper stays open.
-    const m = matchMedia('(min-width: 64rem)'), set = () => { setWide(m.matches); if (m.matches && peek.current?.open && viewed.current === 'companion') peek.current.close(); };
-    set();
-    m.addEventListener('change', set);
-    return () => m.removeEventListener('change', set);
-  }, []);
+  useEffect(() => { setToday(isoDate(new Date())); }, []);
   const figures = !!p.view && !p.blocked;
   const paper = useMemo(() => { const d = paperDoc(s, p, today), m = ok || d.mark ? d : { ...d, mark: 'Draft' }; return ex.on ? markExample(m) : m; }, [s, p, today, ok, ex.on]);
   const pages = useMemo(() => sectionPages(paper), [paper]);
@@ -444,33 +437,45 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
   };
   const see = () => { setView('companion'); peek.current?.showModal(); };
   const openPaper = () => { setView('paper'); if (!peek.current?.open) peek.current?.showModal(); requestAnimationFrame(() => stand(false)); };
-  // The companion: beside the questions from 1024 px, in the sheet on a phone; a section of its outline opens its step.
+  // The companion: what the report reads, its outline and its pages small, behind "See the report" at every width (FLOW3:
+  // the case so far holds the right; the answer comes at the end). A section of its outline opens its step.
   const toStep = (id: StepId) => { if (peek.current?.open) peek.current.close(); go(id); };
-  // The check's answer: at the head of the check page on a phone; from 1024 px at the head of the panel, which keeps its
-  // column on every step (Rahul's desktop note, 15-11-2026: it gave way on the check, and the page jumped).
+  // The answer heads the report's own page at every width (FLOW3, D-UX-433: the answer at the end, as on the DSCR).
   const answerEl = <Answer s={s} p={p} cv={cv} update={update} used={used} counts={fixNote?.on === used ? fixNote.text : undefined} undo={undo}
-    keep={() => setUsed([])} answer={answer} toBox={toBox} ok={ok} beside={wide} pro={pro} />;
-  const companion = <Companion s={s} p={p} cv={cv} left={leftOf(s, p)} ok={ok} step={step} go={toStep} paper={paper} pages={pages} open={open} onOpen={openPaper} sheet={!wide}
-    check={wide && step === 'check' ? { answer: answerEl, parts: figures ? partsOf(p) : undefined } : undefined} />;
+    keep={() => setUsed([])} answer={answer} toBox={toBox} ok={ok} beside={false} pro={pro} />;
+  const companion = <Companion s={s} p={p} cv={cv} left={leftOf(s, p)} ok={ok} step={step} go={toStep} paper={paper} pages={pages} open={open} onOpen={openPaper} sheet />;
   // Locked (Rahul's review of NEW2; open only with ?paper=open until PAY1), the paper shows its first page, the rest blank.
   const sheets = <div data-testid="rep-paper"><Paper doc={paper} pages={pages} label="Your project report so far" only={open ? undefined : SAMPLE} /></div>;
-  const left = leftOf(s, p), at = STEPS.findIndex(([id]) => id === step), back = STEPS[at - 1], next = STEPS[at + 1];
+  // The steps this case is asked (steps.ts): PMEGP's only under PMEGP, none for security under Mudra.
+  const steps = stepsOf(s), left = leftOf(s, p), at = Math.max(0, steps.findIndex((x) => x.id === step)), back = steps[at - 1], next = steps[at + 1];
   // The answers the figures wait on, as the panel beside counts them ("The figures show once 13 more answers are in").
   const total = p.needs.length;
-  // What is left in all, as the heads count it: the figures' answers, the first page's facts and the write-up's.
-  const leftAll = STEPS.reduce((n, [id]) => n + left[id], 0);
-  // The answers given, under the step in hand (UX1b): a tap opens the step it was asked in, at its box.
-  const given = answersSoFar(s, Object.fromEntries(STEPS.map(([id, name]) => [id, name])), step), rows = answerRows(s);
+  // What is left in all, as the rail counts it: the figures' answers, the first page's facts and the write-up's.
+  const leftAll = steps.reduce((n, x) => n + left[x.id], 0);
+  const rows = answerRows(s);
   const toRow = (id: string) => { if (!document.getElementById(id)) return toPro(id)(new Event("click"));
     reach(id, (el) => { into.current(el); afterDraw(() => { el.scrollIntoView({ block: "center" }); focusBox(el, { preventScroll: true }); }); }); };
+  // A step: its question as the heading, one line of why, what Professional adds, then the boxes (the STEP1 demo).
   const stepOf = (id: StepId, body: ComponentChildren) => {
-    const i = STEPS.findIndex(([x]) => x === id);
+    if (!steps.some((x) => x.id === id)) return null;
+    const st = steps.find((x) => x.id === id)!;
     return pop.place(id, <section data-step={id} hidden={step !== id && pop.at !== id} aria-labelledby={`step-${id}-h`} class="@container">
-      <h2 id={`step-${id}-h`} tabIndex={-1} class={pop.at === id ? 'sr-only' : 'text-lg font-semibold text-ink outline-none new:text-title new:font-medium'}>{STEPS[i][1]}</h2>
-      {id !== 'check' && more(id)}
+      <h2 id={`step-${id}-h`} tabIndex={-1} class={pop.at === id ? 'sr-only' : 'text-lg font-semibold text-ink outline-none text-balance new:text-title new:font-medium'}>{st.q}</h2>
+      {st.why && pop.at !== id && <p class="mt-1 max-w-prose text-base text-ink-muted text-pretty">{st.why}</p>}
+      {(id === 'who' || id === 'cost' || id === 'loan' || id === 'security' || id === 'wc' || id === 'sales' || id === 'costs' || id === 'words') && more(id)}
       {body}
     </section>);
   };
+  const empties = warned === step ? emptyOf(s, p, step) : [];
+  useEffect(() => {
+    if (!push || step === 'check') return;
+    const bad = !!root.current?.querySelector(`[data-step="${step}"] [aria-invalid="true"]`);
+    if ((emptyOf(s, p, step).length || bad) && warned !== step) { setWarned(step); return; }
+    setWarned(undefined);
+    if (next) go(next.id);
+  }, [push]);
+  const toEmpty = (to: string) => { const el = document.getElementById(to)?.matches('input, select, textarea, button') ? document.getElementById(to) : document.querySelector<HTMLElement>(`#${CSS.escape(to)} input, #${CSS.escape(to)} button, #${CSS.escape(to)} textarea`);
+    if (el) { el.scrollIntoView({ block: 'center' }); focusBox(el as HTMLElement); } };
   // Where the reader stands, for the flow's rules (`worked/Flow.tsx`, FLOW2).
   const flow: Flow = { tool: 'report', at: step === 'check' ? 'answer' : 'form', way: pro ? 'pro' : 'simple', left: total };
   // The pill (MODE3, ledger UX-24.5 to .7): it shows or hides the Professional boxes and does nothing else. No answer is
@@ -487,212 +492,212 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
       {/* The two ways in, at the top of every step as in the other tools (UX-2.1), never after the questions. */}
       <ModeRow><FlowMark f={flow} /><ModeSwitch ways={MODE_WAYS} at={pro ? 'expert' : 'simple'} onPick={toWay} /></ModeRow>
       {ex.on ? <ExampleBand onClear={ex.clear} lib={LIB} onLoad={ex.load} /> : <><ClientBand f={cf} /><StartLine c={c}><ClientLink f={cf} /></StartLine><Resume held={held} onGo={backToStep} lines={keptReport && [keptReport.loan.amount.trim() ? `A loan of ₹${keptReport.loan.amount}` : undefined]} class="mt-3" />{!held.on && <ExampleLink lib={LIB} onLoad={ex.load} class="mt-3" />}</>}
-      {/* The journey (MODE3, ledger UX-24.2): what is left in all, then the heads on one line, each saying what it still needs
-          and ticked once its answers are in; a tap opens a head. The answers given sit under the head in hand, each a way back. */}
       </div>
-      {/* RAIL1: the case so far, every step with its answers as typed, each a tap back to its box (as the list under the step on a phone). */}
+      {/* FLOW3 (D-UX-433): the case so far on the right from 1024 px, every step with its answers as typed, each a tap back to
+          its box; on a phone a slim bar under the top bar that opens it as a sheet. */}
       <div data-rail-col class="builder-rail max-lg:contents">
-        <CaseRail heads={STEPS.map(([id, name, short]) => ({ id, name: short, full: name, left: left[id], done: left[id] === 0 && (id === 'check' ? ok : id !== 'words' || figures),
-          entries: (rows[id] ?? []).map(([label, text, box], k) => ({ key: box ?? `${id}-${k}`, label, text, go: () => { if (box) toRow(box); } })) }))}
-          at={at} onGo={(i) => go(STEPS[i][0])} label="Steps of the report" tid={(id) => `rep-head-${id}`} words={{ step: (i) => `Step ${i}`, done: 'done', left: (n) => `${n} left` }}
+        <CaseRail panel end={step === 'check'} strip={false} heads={steps.map((x) => ({ id: x.id, name: x.short, full: x.name, left: left[x.id],
+          done: left[x.id] === 0 && (x.id === 'check' ? ok : x.id === 'words' ? figures : (rows[x.id]?.length ?? 0) > 0 || STEP_IDS.indexOf(x.id) < far),
+          entries: (rows[x.id] ?? []).map(([label, text, box], k) => ({ key: box ?? `${x.id}-${k}`, label, text, go: () => { if (box) toRow(box); } })) }))}
+          at={at} onGo={(i) => go(steps[i].id)} label="Steps of the report" tid={(id) => `rep-head-${id}`} words={{ step: (i) => `Step ${i}`, done: 'done', left: (n) => `${n} left` }}
           left={leftAll} leftTid="rep-left" />
       </div>
       <div class="builder-steps">
       <div class="mt-6">
-        {stepOf('business', <>
-    <Choice name="fld-borrower" legend="Who is the borrower? It sets the tax." options={BORROWER_CHOICES} value={s.borrower} columns
-      onChange={(borrower) => update((x) => ({ ...x, borrower }))} />
-    <ExampleHint id="fld-borrower" class="mt-1" />
-    {/* UX-8.3: why the report and what kind of business, which decide the questions after them, as in Simple's walk. */}
-    <Choice name="fld-purpose" legend="What is the report for?" options={PURPOSE_CHOICES} value={s.purpose}
-      onChange={(p) => update((x) => withPurpose(x, p))} />
-    <Choice name="fld-kind" legend="What kind of business is it?" options={KIND_CHOICES} value={s.kind} columns
-      onChange={(kind) => update((x) => ({ ...x, kind }))} />
-    {/* T13 (LAW1b): a firm’s partners, in Professional only, so the default path keeps its count. */}
-    {pro && s.borrower === 'firm' && <PartnersBoxes id="fld-partners" class="mt-6 pro-slot" value={s.partners} onChange={(f) => update((x) => ({ ...x, partners: f(x.partners ?? {}) }))} />}
+        {stepOf('project', <Choice name="fld-purpose" legend="What is the report for?" quiet options={PURPOSE_CHOICES} value={s.purpose}
+          onChange={(p) => update((x) => withPurpose(x, p))} />)}
+        {stepOf('kind', <Choice name="fld-kind" legend="What kind of business is it?" quiet options={KIND_CHOICES} value={s.kind} columns
+          onChange={(kind) => update((x) => ({ ...x, kind }))} />)}
+        {stepOf('who', <>
+          <Choice name="fld-borrower" legend="Who is the borrower?" quiet options={BORROWER_CHOICES} value={s.borrower} columns
+            onChange={(borrower) => update((x) => ({ ...x, borrower }))} />
+          <ExampleHint id="fld-borrower" class="mt-1" />
+          {/* T13 (LAW1b): a firm’s partners, in Professional only, so the default path keeps its count. */}
+          {pro && s.borrower === 'firm' && <PartnersBoxes id="fld-partners" class="mt-6 pro-slot" value={s.partners} onChange={(f) => update((x) => ({ ...x, partners: f(x.partners ?? {}) }))} />}
+        </>)}
+        {stepOf('scheme', <>
+          <Choice name="fld-scheme" legend="A government scheme" quiet options={out.has('scheme:pmegp') ? SCHEME_CHOICES.filter((o) => o.value !== 'pmegp') : SCHEME_CHOICES} value={fs.scheme} columns
+            onChange={(scheme) => update((x) => ({ ...x, scheme }))} />
+          {out.has('scheme:pmegp') && <p data-testid="rep-no-pmegp" class={`mt-2 ${HINT}`}>{W.noPmegp}</p>}
+        </>)}
+        {stepOf('pmegp', <>
+          <p class={`mt-2 ${HINT}`}>The margin money is worked out by the scheme's rules, the guideline of 2023: {sureLower(PMEGP as Marked)}. {overdueNote(REPORT_REVIEW_BY, todayIso())}</p>
+          <Choice name="fld-category" legend="The borrower's category" options={CATEGORY_CHOICES} value={s.category}
+            onChange={(category) => update((x) => ({ ...x, category }))} />
+          <Choice name="fld-area" legend="Where the unit is" options={AREA_CHOICES} value={s.area} columns
+            onChange={(area) => update((x) => ({ ...x, area }))} />
+          {s.kind !== 'making' && s.kind !== 'service' && <Choice name="fld-activity" legend="What it does" options={ACTIVITY_CHOICES} value={activityOf(s)} columns
+            onChange={(activity) => update((x) => ({ ...x, activity }))} />}
+          <p class="mt-4 font-medium text-ink">PMEGP finances the project only if each of these holds:</p>
+          <ul data-testid="rep-pmegp-conditions" class="mt-2 list-disc space-y-1 pl-5 text-ink">{pmegpConditions(s).map((c) => <li key={c}>{c}</li>)}</ul>
+          {tick('fld-pmegp-confirmed', 'Each of these holds for my project', !!s.pmegpConfirmed, (x, pmegpConfirmed) => ({ ...x, pmegpConfirmed }))}
         </>)}
         {stepOf('cost', <Group id="cost">
-      <p class={`mt-2 ${HINT}`}>{W.cost}</p>
-      <div class="mt-4 grid gap-4 @md:grid-cols-2">
-        {HEADS.filter((h) => (pro || askedCost.includes(h.id)) && !(h.id === 'machinery' && out.has('machinery'))).map((h) => <Fragment key={h.id}>{amount(`fld-cost-${h.id}`, costLabel(s, h), s.cost[h.id], (x, t) => ({ ...x, cost: { ...x.cost, [h.id]: t } }),
-          h.id === 'building' && fs.scheme === 'pmegp' ? PMEGP_SHED : undefined, askedCost.includes(h.id) ? {} : PRO0)}</Fragment>)}
-      </div>
+          <div class="mt-4 grid gap-4 @md:grid-cols-2">
+            {HEADS.filter((h) => (pro || askedCost.includes(h.id)) && !(h.id === 'machinery' && out.has('machinery'))).map((h) => <Fragment key={h.id}>{amount(`fld-cost-${h.id}`, costLabel(s, h), s.cost[h.id], (x, t) => ({ ...x, cost: { ...x.cost, [h.id]: t } }),
+              h.id === 'building' && fs.scheme === 'pmegp' ? PMEGP_SHED : undefined, askedCost.includes(h.id) ? {} : PRO0)}</Fragment>)}
+          </div>
         </Group>)}
         {stepOf('loan', <>
           <Group id="finance">
-      <p class={`mt-2 ${HINT}`}>{W.promoters}</p>
-      <Choice name="fld-scheme" legend="A government scheme" options={out.has('scheme:pmegp') ? SCHEME_CHOICES.filter((o) => o.value !== 'pmegp') : SCHEME_CHOICES} value={fs.scheme} columns
-        onChange={(scheme) => update((x) => ({ ...x, scheme }))} />
-      {out.has('scheme:pmegp') && <p data-testid="rep-no-pmegp" class={`mt-2 ${HINT}`}>{W.noPmegp}</p>}
-      {fs.scheme === 'pmegp' && <>
-        <p class={`mt-2 ${HINT}`}>The margin money is worked out by the scheme's rules, the guideline of 2023: {sureLower(PMEGP as Marked)}. {overdueNote(REPORT_REVIEW_BY, todayIso())}</p>
-        <Choice name="fld-category" legend="The borrower's category" options={CATEGORY_CHOICES} value={s.category}
-          onChange={(category) => update((x) => ({ ...x, category }))} />
-        <Choice name="fld-area" legend="Where the unit is" options={AREA_CHOICES} value={s.area} columns
-          onChange={(area) => update((x) => ({ ...x, area }))} />
-        {s.kind !== 'making' && s.kind !== 'service' && <Choice name="fld-activity" legend="What it does" options={ACTIVITY_CHOICES} value={activityOf(s)} columns
-          onChange={(activity) => update((x) => ({ ...x, activity }))} />}
-        <p class="mt-4 font-medium text-ink">PMEGP finances the project only if each of these holds:</p>
-        <ul data-testid="rep-pmegp-conditions" class="mt-2 list-disc space-y-1 pl-5 text-ink">{pmegpConditions(s).map((c) => <li key={c}>{c}</li>)}</ul>
-        {tick('fld-pmegp-confirmed', 'Each of these holds for my project', !!s.pmegpConfirmed, (x, pmegpConfirmed) => ({ ...x, pmegpConfirmed }))}
-      </>}
-      {s.scheme === 'mudra' && <div data-testid="rep-mudra">
-        <p class={`mt-2 ${HINT}`}>Mudra lends up to ₹{tidyAmount(String(MUDRA.mostInAll))} in all, the term loan and the working-capital limit together, at the bank's own rate: {MUDRA.levels.map((v) => `${v.label} up to ₹${tidyAmount(String(v.upTo))}`).join(', ')}.</p>
-        <p data-testid="rep-mudra-level" class="mt-2 font-medium text-ink">{mudraLine(s)}</p>
-        <p data-testid="rep-mudra-collateral" class={`mt-2 ${HINT}`}>No collateral needed up to ₹{tidyAmount(String(MUDRA.collateralFreeUpTo))}: {CGFMU.label.split(',')[0]} guarantees the loan, for a fee of {CGFMU.ratePct}% a year, in the projections as a finance cost. Apply on <a class="text-link underline underline-offset-4" href={MUDRA.apply.url} target="_blank" rel="noopener noreferrer">{MUDRA.apply.label}</a>.</p>
-        {tarunAsked(s) && tick('fld-tarun', 'The borrower has taken and repaid a Tarun loan', !!s.tarunRepaid, (x, tarunRepaid) => ({ ...x, tarunRepaid }), `Only then Tarun Plus, above ₹${tidyAmount(String(MUDRA.levels[MUDRA.levels.length - 2].upTo))}.`)}
-      </div>}
-      <div class="mt-4 grid gap-4 @md:grid-cols-2">
-        {amount('fld-tl-amount', 'Term loan you will ask for', s.loan.amount, (x, t) => ({ ...x, loan: { ...x.loan, amount: t } }))}
-        {pro && !out.has('subsidy') && amount('fld-subsidy', 'Capital subsidy, if any', s.subsidy, (x, subsidy) => ({ ...x, subsidy }), undefined, PRO0)}
-        {pro && amount('fld-unsecured', 'Unsecured loans, if any', s.unsecured, (x, unsecured) => ({ ...x, unsecured }), undefined, PRO0)}
-        {pro && amount('fld-cashAtStart', 'Your own money kept in the business, if any', s.cashAtStart ?? '', (x, cashAtStart) => ({ ...x, cashAtStart }),
-          'Cash at the start, beyond your share of the project.', OPTIONAL)}
-        {pro && s.salesBy === 'expansion' && <div id="rep-running" class="pro-slot"><RunningLoans running={s.running} kept={s.existingEmis} onDone={(cards) => update((x) => ({ ...x, running: cards }))} /></div>}
-      </div>
+          {s.scheme === 'mudra' && <div data-testid="rep-mudra">
+            <p class={`mt-2 ${HINT}`}>Mudra lends up to ₹{tidyAmount(String(MUDRA.mostInAll))} in all, the term loan and the working-capital limit together, at the bank's own rate: {MUDRA.levels.map((v) => `${v.label} up to ₹${tidyAmount(String(v.upTo))}`).join(', ')}.</p>
+            <p data-testid="rep-mudra-level" class="mt-2 font-medium text-ink">{mudraLine(s)}</p>
+            <p data-testid="rep-mudra-collateral" class={`mt-2 ${HINT}`}>No collateral needed up to ₹{tidyAmount(String(MUDRA.collateralFreeUpTo))}: {CGFMU.label.split(',')[0]} guarantees the loan, for a fee of {CGFMU.ratePct}% a year, in the projections as a finance cost. Apply on <a class="text-link underline underline-offset-4" href={MUDRA.apply.url} target="_blank" rel="noopener noreferrer">{MUDRA.apply.label}</a>.</p>
+            {tarunAsked(s) && tick('fld-tarun', 'The borrower has taken and repaid a Tarun loan', !!s.tarunRepaid, (x, tarunRepaid) => ({ ...x, tarunRepaid }), `Only then Tarun Plus, above ₹${tidyAmount(String(MUDRA.levels[MUDRA.levels.length - 2].upTo))}.`)}
+          </div>}
+          <div class="mt-4 grid gap-4 @md:grid-cols-2">
+            {amount('fld-tl-amount', 'Term loan you will ask for', s.loan.amount, (x, t) => ({ ...x, loan: { ...x.loan, amount: t } }))}
+            {percent('fld-tl-rate', 'Interest rate (% a year)', s.loan.ratePct, (x, ratePct) => ({ ...x, loan: { ...x.loan, ratePct } }), '%')}
+            {/* The repayment after the holiday, in years, both ways (MODE3): its instalments follow from how it is repaid. */}
+            {percent('fld-years', 'Repayment period after the holiday (years)', s.years ?? '', (x, years) => ({ ...x, years }), 'years')}
+            {pro && !out.has('subsidy') && amount('fld-subsidy', 'Capital subsidy, if any', s.subsidy, (x, subsidy) => ({ ...x, subsidy }), undefined, PRO0)}
+            {pro && amount('fld-unsecured', 'Unsecured loans, if any', s.unsecured, (x, unsecured) => ({ ...x, unsecured }), undefined, PRO0)}
+            {pro && amount('fld-cashAtStart', 'Your own money kept in the business, if any', s.cashAtStart ?? '', (x, cashAtStart) => ({ ...x, cashAtStart }),
+              'Cash at the start, beyond your share of the project.', OPTIONAL)}
+          </div>
+          {pro && s.salesBy === 'expansion' && <div id="rep-running" class="mt-4 pro-slot"><RunningLoans running={s.running} kept={s.existingEmis} onDone={(cards) => update((x) => ({ ...x, running: cards }))} /></div>}
           </Group>
           <Group id="loan">
-      <div class="mt-4 grid gap-4 @md:grid-cols-2">
-        {percent('fld-tl-rate', 'Interest rate (% a year)', s.loan.ratePct, (x, ratePct) => ({ ...x, loan: { ...x.loan, ratePct } }), '%')}
-        {/* The repayment after the holiday, in years, both ways (MODE3): its instalments follow from how it is repaid. Professional
-            adds the month the loan is drawn and the holiday, each filled with what is assumed (D-UX-112, D-UX-174). */}
-        {percent('fld-years', 'Repayment period after the holiday (years)', s.years ?? '', (x, years) => ({ ...x, years }), 'years')}
-        {pro && <TextField id="fld-tl-disbursed" label="Month the loan is first drawn" type="month" value={s.loan.disbursed} pro byDefault={ASSUMED_IN.drawn()} keepBlank hint={reasonOf('simpleDrawn')}
-          said={s.loan.disbursed.trim() ? (parseMonth(s.loan.disbursed) ? monthText(parseMonth(s.loan.disbursed) as string) : 'Not understood. Type 2026-04 or Apr 2026.') : undefined}
-          onCommit={(disbursed) => update((x) => ({ ...x, loan: { ...x.loan, disbursed } }))} />}
-        {pro && <TextField id="fld-tl-moratorium" label="Holiday before the first instalment (months)" unit="months" pro byDefault={holidayAssumed(s)} keepBlank
-          hint={mark('fld-tl-moratorium', holidayAssumed(s) ? reasonOf('simpleMoratorium') : W.holidayOpen)} inputMode="decimal" value={s.loan.moratoriumMonths} invalid={bad(s.loan.moratoriumMonths, plainOf)}
-          said={notUnderstood(s.loan.moratoriumMonths, plainOf, 'a number, like 6')} onCommit={(moratoriumMonths) => update((x) => ({ ...x, loan: { ...x.loan, moratoriumMonths } }))} />}
-      </div>
-      {period && parts && <PeriodStrip parts={parts} checks={period.checks} />}
-      {/* A choice Professional adds stands at what is assumed until another is picked; picking the assumed one keeps nothing. */}
-      {pro && <ProSlot id="fld-tl-repayment" mine={!!s.loan.repayment && s.loan.repayment !== ASSUMED_IN.repayment} reason={reasonOf('simpleRepaid')}
-        onBack={() => update((x) => ({ ...x, loan: { ...x.loan, repayment: undefined } }))}>
-        <Choice name="fld-tl-repayment" legend="How it is repaid" options={REPAYMENT_CHOICES} value={s.loan.repayment ?? ASSUMED_IN.repayment}
-          onChange={(repayment) => update((x) => ({ ...x, loan: { ...x.loan, repayment: repayment === ASSUMED_IN.repayment ? undefined : repayment } }))} />
-      </ProSlot>}
-      {pro && !out.has('holidayInterest') && <ProSlot id="fld-tl-holiday-interest" mine={!!s.loan.holidayInterest && s.loan.holidayInterest !== ASSUMED_IN.holidayInterest} reason={reasonOf('holidayInterest')}
-        onBack={() => update((x) => ({ ...x, loan: { ...x.loan, holidayInterest: undefined } }))}>
-        <Choice name="fld-tl-holiday-interest" legend="Interest in the holiday" options={HOLIDAY_INTEREST_CHOICES} value={s.loan.holidayInterest ?? ASSUMED_IN.holidayInterest}
-          onChange={(holidayInterest) => update((x) => ({ ...x, loan: { ...x.loan, holidayInterest: holidayInterest === ASSUMED_IN.holidayInterest ? undefined : holidayInterest } }))} />
-      </ProSlot>}
-      {/* What backs the loan: one question, both ways (MODE3); Mudra asks none. */}
-      {s.scheme !== 'mudra' && <>
-        <Choice name="fld-security" legend="What backs the loan besides the project's own assets?" options={SECURITY_CHOICES} value={s.security}
-          onChange={(security) => update((x) => ({ ...x, security }))} />
-        <ExampleHint id="fld-security" class="mt-1" />
-        {withProperty(s) && <div class="mt-4 grid gap-4 @md:grid-cols-2">{collateralBox()}</div>}
-        {s.security === 'hybrid' && hybridBack}
-      </>}
-      {pro && g === 'cgtmse' && <ProSlot id="fld-concessions" mine={(s.concessions ?? []).some(Boolean)} reason={W.noConcession} onBack={() => update((x) => ({ ...x, concessions: undefined }))}>
-        <fieldset id="fld-concessions">
-          <legend class="font-medium text-ink">Concessions that apply, each {CGTMSE.concessionPct}% off the fee</legend>
-          {CGTMSE.groups.map((t, k) => <Fragment key={k}>{tick(`fld-concession-${k}`, t, !!s.concessions?.[k], (x, v) => ({ ...x, concessions: CGTMSE.groups.map((_, i) => (i === k ? v : !!x.concessions?.[i])) }))}</Fragment>)}
-        </fieldset>
-      </ProSlot>}
-      {pro && g && <div class="mt-4 grid gap-4 @md:grid-cols-2">
-        {percent('fld-feeRate', 'The guarantee fee, if the lender quotes another rate (% a year)', s.feeRate, (x, feeRate) => ({ ...x, feeRate }), '%', undefined,
-          g === 'cgfmu' ? `Left empty, CGFMU's ${CGFMU.ratePct}% a year.` : 'Left empty, CGTMSE’s rate for the loans in all, less the concessions ticked.', PRO)}
-      </div>}
-          </Group>
-          <Group id="wc" title="Working capital">
-      <Choice name="fld-wcBy" legend="The working-capital limit (cash credit)" options={WC_CHOICES} value={by} columns
-        onChange={(wcBy) => update((x) => ({ ...x, wcBy }))} />
-      <ExampleHint id="fld-wcBy" class="mt-1" />
-      {wbars && by === 'worked' ? <div data-testid="rep-worked" class="mt-3 max-w-md">
-        <p class="sr-only">{barsSaid}</p>
-        <div aria-hidden="true"><AmountBars unit={wbars.unit} rows={wbars.rows} /></div>
-      </div> : worked && <p data-testid="rep-worked" class="mt-2 text-ink">{worked}</p>}
-      <div class="mt-4 grid gap-4 @md:grid-cols-2">
-        {by === 'typed' && amount('fld-wcLimit', 'Working-capital limit you will ask for', s.wcLimit, (x, wcLimit) => ({ ...x, wcLimit }))}
-        {pro && by !== undefined && by !== 'none' && !out.has('wcRate') && percent('fld-wcRate', 'Its interest rate (% a year)', s.wcRate, (x, wcRate) => ({ ...x, wcRate }), '%', undefined, reasonOf('simpleWcRate'),
-          { pro: true, byDefault: s.loan.ratePct.trim() || undefined, keepBlank: true })}
-      </div>
-      {/* BAL1: the three days side by side, never two and one alone under them. */}
-      {pro && <div class="mt-4 grid gap-4 @md:grid-cols-3">
-        {(['stock', 'debtors', 'creditors'] as const).map((k) => <Fragment key={k}>
-          {percent(`fld-days-${k}`, `Days of ${k}`, s.days[k], (x, t) => ({ ...x, days: { ...x.days, [k]: t } }), 'days', EMPTY.days[k], undefined, PRO)}
-        </Fragment>)}
-      </div>}
-      {/* SIM22e: under a limit typed, what the days would support, drawn once; the sentence is read aloud and printed on the paper. */}
-      {beside && wbars && <div data-testid="rep-beside" class="mt-4 max-w-md">
-        <p class="sr-only">{beside}</p>
-        <div aria-hidden="true"><AmountBars unit={wbars.unit} rows={wbars.rows} />
-          <p class="mt-2 text-ink">Yours, as typed: ₹{tidyAmount(s.wcLimit)}.</p></div>
-      </div>}
-      {p.aboveGap && (() => { const v = aboveGapView(p.aboveGap); return <div data-testid="rep-above-gap-flag" class="mt-4 max-w-md">
-        <AmountBars unit={v.unit} rows={v.rows} />
-        <p data-testid="rep-above-gap-line" class="mt-2 text-ink">{v.line}</p>
-      </div>; })()}
+          {/* Professional adds the month the loan is drawn and the holiday, each filled with what is assumed (D-UX-112, D-UX-174). */}
+          {pro && <div class="mt-4 grid gap-4 @md:grid-cols-2">
+            <TextField id="fld-tl-disbursed" label="Month the loan is first drawn" type="month" value={s.loan.disbursed} pro byDefault={ASSUMED_IN.drawn()} keepBlank hint={reasonOf('simpleDrawn')}
+              said={s.loan.disbursed.trim() ? (parseMonth(s.loan.disbursed) ? monthText(parseMonth(s.loan.disbursed) as string) : 'Not understood. Type 2026-04 or Apr 2026.') : undefined}
+              onCommit={(disbursed) => update((x) => ({ ...x, loan: { ...x.loan, disbursed } }))} />
+            <TextField id="fld-tl-moratorium" label="Holiday before the first instalment (months)" unit="months" pro byDefault={holidayAssumed(s)} keepBlank
+              hint={mark('fld-tl-moratorium', holidayAssumed(s) ? reasonOf('simpleMoratorium') : W.holidayOpen)} inputMode="decimal" value={s.loan.moratoriumMonths} invalid={bad(s.loan.moratoriumMonths, plainOf)}
+              said={notUnderstood(s.loan.moratoriumMonths, plainOf, 'a number, like 6')} onCommit={(moratoriumMonths) => update((x) => ({ ...x, loan: { ...x.loan, moratoriumMonths } }))} />
+          </div>}
+          {period && parts && <PeriodStrip parts={parts} checks={period.checks} />}
+          {/* A choice Professional adds stands at what is assumed until another is picked; picking the assumed one keeps nothing. */}
+          {pro && <ProSlot id="fld-tl-repayment" mine={!!s.loan.repayment && s.loan.repayment !== ASSUMED_IN.repayment} reason={reasonOf('simpleRepaid')}
+            onBack={() => update((x) => ({ ...x, loan: { ...x.loan, repayment: undefined } }))}>
+            <Choice name="fld-tl-repayment" legend="How it is repaid" options={REPAYMENT_CHOICES} value={s.loan.repayment ?? ASSUMED_IN.repayment}
+              onChange={(repayment) => update((x) => ({ ...x, loan: { ...x.loan, repayment: repayment === ASSUMED_IN.repayment ? undefined : repayment } }))} />
+          </ProSlot>}
+          {pro && !out.has('holidayInterest') && <ProSlot id="fld-tl-holiday-interest" mine={!!s.loan.holidayInterest && s.loan.holidayInterest !== ASSUMED_IN.holidayInterest} reason={reasonOf('holidayInterest')}
+            onBack={() => update((x) => ({ ...x, loan: { ...x.loan, holidayInterest: undefined } }))}>
+            <Choice name="fld-tl-holiday-interest" legend="Interest in the holiday" options={HOLIDAY_INTEREST_CHOICES} value={s.loan.holidayInterest ?? ASSUMED_IN.holidayInterest}
+              onChange={(holidayInterest) => update((x) => ({ ...x, loan: { ...x.loan, holidayInterest: holidayInterest === ASSUMED_IN.holidayInterest ? undefined : holidayInterest } }))} />
+          </ProSlot>}
+          {/* Under Mudra there is no step for security: CGFMU's fee stands with the loan. */}
+          {pro && g && s.scheme === 'mudra' && feeBox}
           </Group>
         </>)}
+        {stepOf('security', <>
+          <Choice name="fld-security" legend="What backs the loan besides the project's own assets?" quiet options={SECURITY_CHOICES} value={s.security}
+            onChange={(security) => update((x) => ({ ...x, security }))} />
+          <ExampleHint id="fld-security" class="mt-1" />
+          {withProperty(s) && <div class="mt-4 grid gap-4 @md:grid-cols-2">{collateralBox()}</div>}
+          {s.security === 'hybrid' && hybridBack}
+          {pro && g === 'cgtmse' && <ProSlot id="fld-concessions" mine={(s.concessions ?? []).some(Boolean)} reason={W.noConcession} onBack={() => update((x) => ({ ...x, concessions: undefined }))}>
+            <fieldset id="fld-concessions">
+              <legend class="font-medium text-ink">Concessions that apply, each {CGTMSE.concessionPct}% off the fee</legend>
+              {CGTMSE.groups.map((t, k) => <Fragment key={k}>{tick(`fld-concession-${k}`, t, !!s.concessions?.[k], (x, v) => ({ ...x, concessions: CGTMSE.groups.map((_, i) => (i === k ? v : !!x.concessions?.[i])) }))}</Fragment>)}
+            </fieldset>
+          </ProSlot>}
+          {pro && g && feeBox}
+        </>)}
+        {stepOf('wc', <Group id="wc">
+          <Choice name="fld-wcBy" legend="The working-capital limit (cash credit)" quiet options={WC_CHOICES} value={by} columns
+            onChange={(wcBy) => update((x) => ({ ...x, wcBy }))} />
+          <ExampleHint id="fld-wcBy" class="mt-1" />
+          {wbars && by === 'worked' ? <div data-testid="rep-worked" class="mt-3 max-w-md">
+            <p class="sr-only">{barsSaid}</p>
+            <div aria-hidden="true"><AmountBars unit={wbars.unit} rows={wbars.rows} /></div>
+          </div> : worked && <p data-testid="rep-worked" class="mt-2 text-ink">{worked}</p>}
+          <div class="mt-4 grid gap-4 @md:grid-cols-2">
+            {by === 'typed' && amount('fld-wcLimit', 'Working-capital limit you will ask for', s.wcLimit, (x, wcLimit) => ({ ...x, wcLimit }))}
+            {pro && by !== undefined && by !== 'none' && !out.has('wcRate') && percent('fld-wcRate', 'Its interest rate (% a year)', s.wcRate, (x, wcRate) => ({ ...x, wcRate }), '%', undefined, reasonOf('simpleWcRate'),
+              { pro: true, byDefault: s.loan.ratePct.trim() || undefined, keepBlank: true })}
+          </div>
+          {/* BAL1: the three days side by side, never two and one alone under them. */}
+          {pro && <div class="mt-4 grid gap-4 @md:grid-cols-3">
+            {(['stock', 'debtors', 'creditors'] as const).map((k) => <Fragment key={k}>
+              {percent(`fld-days-${k}`, `Days of ${k}`, s.days[k], (x, t) => ({ ...x, days: { ...x.days, [k]: t } }), 'days', EMPTY.days[k], undefined, PRO)}
+            </Fragment>)}
+          </div>}
+          {/* SIM22e: under a limit typed, what the days would support, drawn once; the sentence is read aloud and printed on the paper. */}
+          {beside && wbars && <div data-testid="rep-beside" class="mt-4 max-w-md">
+            <p class="sr-only">{beside}</p>
+            <div aria-hidden="true"><AmountBars unit={wbars.unit} rows={wbars.rows} />
+              <p class="mt-2 text-ink">Yours, as typed: ₹{tidyAmount(s.wcLimit)}.</p></div>
+          </div>}
+          {p.aboveGap && (() => { const v = aboveGapView(p.aboveGap); return <div data-testid="rep-above-gap-flag" class="mt-4 max-w-md">
+            <AmountBars unit={v.unit} rows={v.rows} />
+            <p data-testid="rep-above-gap-line" class="mt-2 text-ink">{v.line}</p>
+          </div>; })()}
+        </Group>)}
         {stepOf('sales', <Group id="operations">
-      {pro && <ProSlot id="fld-salesBy" mine={s.salesBy !== ASSUMED_IN.salesBy(s)} reason={W.salesByWhy(s.purpose === 'grow')} onBack={() => update((x) => ({ ...x, salesBy: ASSUMED_IN.salesBy(x) }))}>
-        <Choice name="fld-salesBy" legend="Sales come from" options={SALES_BY} value={s.salesBy} columns
-          onChange={(salesBy) => update((x) => ({ ...x, salesBy }))} />
-      </ProSlot>}
-      {pro && out.has('scheme:pmegp') && s.scheme === 'pmegp' && <p data-testid="rep-pmegp-set-aside" class={`mt-2 ${HINT}`}>{W.pmegpSetAside}</p>}
-      {/* Sales typed, or today's beside a new line: asked both ways once sales come that way (MODE3). */}
-      {s.salesBy !== 'drivers' && <div class="mt-4 grid gap-4 @md:grid-cols-2">
-        {amount('fld-sales', s.salesBy === 'expansion' ? 'Today\'s sales in a full first year' : 'Sales in a full first year', s.sales, (x, sales) => ({ ...x, sales }),
-          s.salesBy === 'expansion' ? 'What the business sells now, every month of each year, without the new line.' : undefined)}
-        {percent('fld-salesGrowth', s.salesBy === 'expansion' ? 'Today\'s sales: growth a year (%)' : 'Sales: growth a year (%)', s.salesGrowth, (x, salesGrowth) => ({ ...x, salesGrowth }), '%')}
-      </div>}
-      {/* One line per product or service (D-UX-109): what it is, how many a month at full running, its price; they add up to sales. */}
-      {s.salesBy !== 'typed' && <>
-        {s.products.map((pr, k) => {
-          const set = (f: keyof typeof pr) => (x: ReportState, t: string) => ({ ...x, products: x.products.map((q, i) => (i === k ? { ...q, [f]: t } : q)) });
-          const u = soldBy(pr.unit);
-          return <fieldset key={k} data-testid={`rep-product-${k}`} class="mt-4">
-            <legend class="font-medium text-ink">{s.salesBy === 'expansion' ? (s.products.length > 1 ? `The new line: product or service ${k + 1}` : 'What the new line sells')
-              : s.products.length > 1 ? `Product or service ${k + 1}` : 'What it sells'}</legend>
-            {/* What it is sold by (OR6): the count and the price take its words; it changes no sum. */}
+          {pro && <ProSlot id="fld-salesBy" mine={s.salesBy !== ASSUMED_IN.salesBy(s)} reason={W.salesByWhy(s.purpose === 'grow')} onBack={() => update((x) => ({ ...x, salesBy: ASSUMED_IN.salesBy(x) }))}>
+            <Choice name="fld-salesBy" legend="Sales come from" options={SALES_BY} value={s.salesBy} columns
+              onChange={(salesBy) => update((x) => ({ ...x, salesBy }))} />
+          </ProSlot>}
+          {pro && out.has('scheme:pmegp') && s.scheme === 'pmegp' && <p data-testid="rep-pmegp-set-aside" class={`mt-2 ${HINT}`}>{W.pmegpSetAside}</p>}
+          {/* Sales typed, or today's beside a new line: asked both ways once sales come that way (MODE3). */}
+          {s.salesBy !== 'drivers' && <div class="mt-4 grid gap-4 @md:grid-cols-2">
+            {amount('fld-sales', s.salesBy === 'expansion' ? 'Today\'s sales in a full first year' : 'Sales in a full first year', s.sales, (x, sales) => ({ ...x, sales }),
+              s.salesBy === 'expansion' ? 'What the business sells now, every month of each year, without the new line.' : undefined)}
+            {percent('fld-salesGrowth', s.salesBy === 'expansion' ? 'Today\'s sales: growth a year (%)' : 'Sales: growth a year (%)', s.salesGrowth, (x, salesGrowth) => ({ ...x, salesGrowth }), '%')}
+          </div>}
+          {/* One line per product or service (D-UX-109): what it is, how many a month at full running, its price; they add up to sales. */}
+          {s.salesBy !== 'typed' && <>
+            {s.products.map((pr, k) => {
+              const set = (f: keyof typeof pr) => (x: ReportState, t: string) => ({ ...x, products: x.products.map((q, i) => (i === k ? { ...q, [f]: t } : q)) });
+              const u = soldBy(pr.unit);
+              return <fieldset key={k} data-testid={`rep-product-${k}`} class="mt-4">
+                <legend class="font-medium text-ink">{s.salesBy === 'expansion' ? (s.products.length > 1 ? `The new line: product or service ${k + 1}` : 'What the new line sells')
+                  : s.products.length > 1 ? `Product or service ${k + 1}` : 'What it sells'}</legend>
+                {/* What it is sold by (OR6): the count and the price take its words; it changes no sum. */}
+                <div class="mt-2 grid gap-4 @md:grid-cols-2">
+                  {hinted(`fld-product-${k}-name`, <TextField id={`fld-product-${k}-name`} label="What it is" value={pr.name} onCommit={(t) => update((x) => set('name')(x, t))} />)}
+                  {hinted(`fld-product-${k}-unit`, <SelectField id={`fld-product-${k}-unit`} label="Sold by" value={u.id} options={UNIT_PICKS} onChange={(t) => update((x) => set('unit')(x, t))} />)}
+                  {percent(`fld-product-${k}-units`, `How many ${u.many} a month at full running`, pr.units, set('units'))}
+                  {amount(`fld-product-${k}-price`, `Price ${u.per}`, pr.price, set('price'))}
+                </div>
+                {k > 0 && <button type="button" data-testid={`rep-product-remove-${k}`} class="mt-2 inline-flex min-h-11 items-center justify-center rounded-full bg-ink/6 px-4 text-sm font-medium text-ink hover:bg-ink/12"
+                  onClick={() => update((x) => ({ ...x, products: x.products.filter((_, i) => i !== k) }))}>Remove this line</button>}
+              </fieldset>;
+            })}
+            <button type="button" data-testid="rep-product-add" class="mt-2 inline-flex min-h-11 items-center justify-center rounded-full bg-ink/6 px-4 text-sm font-medium text-ink hover:bg-ink/12"
+              onClick={() => update((x) => ({ ...x, products: [...x.products, NO_PRODUCT] }))}>Add another product or service</button>
+          </>}
+          <div class="mt-4 grid gap-4 @md:grid-cols-2">
+            {hinted('fld-sellFrom', <TextField id="fld-sellFrom" label="When will you start selling?" type="month" value={s.sellFrom ?? ''}
+                hint={pro ? W.holiday : W.holidayTill}
+                said={s.sellFrom?.trim() ? (parseMonth(s.sellFrom) ? monthText(parseMonth(s.sellFrom) as string) : 'Not understood. Type 2027-03 or Mar 2027.') : undefined}
+                onCommit={(sellFrom) => update((x) => ({ ...x, sellFrom }))} />)}
+            {pro && s.salesBy !== 'typed' && <>
+              <TextField id="fld-utilisation" label={s.salesBy === 'expansion' ? 'The new line\'s use by year (%)' : 'Use of the capacity by year (%)'} unit="%" pro byDefault={EMPTY.utilisation || undefined}
+                hint={mark('fld-utilisation', 'One a year from the first sales, like 60, 70, 80; the last holds after.')} value={s.utilisation} onCommit={(utilisation) => update((x) => ({ ...x, utilisation }))} />
+              {percent('fld-priceGrowth', s.salesBy === 'expansion' ? 'The price: growth a year once the line is full (%)' : 'The price: growth a year (%)', s.priceGrowth, (x, priceGrowth) => ({ ...x, priceGrowth }), '%', EMPTY.priceGrowth, undefined, PRO)}
+            </>}
+          </div>
+        </Group>)}
+        {stepOf('costs', <Group id="running">
+          <div class="mt-4 grid gap-4 @md:grid-cols-2">
+            {hv ? sum('rep-variable-sum', hv) : percent('fld-variablePct', 'Materials and other variable costs (% of sales)', s.variablePct, (x, variablePct) => ({ ...x, variablePct }), '%')}
+            {/* A month's figure, both ways; a year's figure kept from before shows by the month and stands until it is typed over (`canon`). */}
+            {hf ? sum('rep-fixed-sum', hf) : amount('fld-fixedMonth', 'Fixed costs a month', fixedMonthText(s), (x, t) => (t === fixedMonthText(x) ? x : { ...x, fixedMonth: t, fixed: '' }), 'Salaries, rent and other overheads.')}
+            {/* DRAW (D-POL-52): a proprietor's drawings, asked in both modes: the one question a proprietor adds (rule 17). Beside the
+                business's own costs, once what it does and sells is known (REPORT9, ledger UX-20.11: never on the first step). */}
+            {s.borrower === 'proprietor' && amount('fld-drawings', 'What you take from the business a month to live on', s.drawings ?? '', (x, drawings) => ({ ...x, drawings }),
+              '0 if none. It comes out of the business’s cash before the loan is paid.')}
+            {pro && percent('fld-fixedGrowth', 'Fixed costs: growth a year (%)', s.fixedGrowth, (x, fixedGrowth) => ({ ...x, fixedGrowth }), '%', undefined, reasonOf('simpleFixedGrowth'),
+              { pro: true, byDefault: ASSUMED_IN.fixedGrowth || undefined, keepBlank: true })}
+          </div>
+          {pro && <fieldset id="rep-heads" class="mt-6 pro-slot">
+            <legend class="font-medium text-ink">Costs by head, if you have them</legend>
+            <p class={`mt-1 ${HINT}`}>{W.heads}</p>
             <div class="mt-2 grid gap-4 @md:grid-cols-2">
-              {hinted(`fld-product-${k}-name`, <TextField id={`fld-product-${k}-name`} label="What it is" value={pr.name} onCommit={(t) => update((x) => set('name')(x, t))} />)}
-              {hinted(`fld-product-${k}-unit`, <SelectField id={`fld-product-${k}-unit`} label="Sold by" value={u.id} options={UNIT_PICKS} onChange={(t) => update((x) => set('unit')(x, t))} />)}
-              {percent(`fld-product-${k}-units`, `How many ${u.many} a month at full running`, pr.units, set('units'))}
-              {amount(`fld-product-${k}-price`, `Price ${u.per}`, pr.price, set('price'))}
+              {COST_HEADS.variable.map((h) => <Fragment key={h.id}>{percent(`fld-head-${h.id}`, `${h.label} (% of sales)`, s.heads?.variable?.[h.id] ?? '',
+                (x, t) => ({ ...x, heads: { ...x.heads, variable: { ...x.heads?.variable, [h.id]: t } } }), '%', undefined, 'hint' in h ? h.hint : undefined)}</Fragment>)}
+              {COST_HEADS.fixed.map((h) => <Fragment key={h.id}>{amount(`fld-head-${h.id}`, `${h.label} a month`, s.heads?.fixed?.[h.id] ?? '',
+                (x, t) => ({ ...x, heads: { ...x.heads, fixed: { ...x.heads?.fixed, [h.id]: t } } }))}</Fragment>)}
             </div>
-            {k > 0 && <button type="button" data-testid={`rep-product-remove-${k}`} class="mt-2 inline-flex min-h-11 items-center justify-center rounded-full bg-ink/6 px-4 text-sm font-medium text-ink hover:bg-ink/12"
-              onClick={() => update((x) => ({ ...x, products: x.products.filter((_, i) => i !== k) }))}>Remove this line</button>}
-          </fieldset>;
-        })}
-        <button type="button" data-testid="rep-product-add" class="mt-2 inline-flex min-h-11 items-center justify-center rounded-full bg-ink/6 px-4 text-sm font-medium text-ink hover:bg-ink/12"
-          onClick={() => update((x) => ({ ...x, products: [...x.products, NO_PRODUCT] }))}>Add another product or service</button>
-      </>}
-      <div class="mt-4 grid gap-4 @md:grid-cols-2">
-        {hinted('fld-sellFrom', <TextField id="fld-sellFrom" label="When will you start selling?" type="month" value={s.sellFrom ?? ''}
-            hint={pro ? W.holiday : W.holidayTill}
-            said={s.sellFrom?.trim() ? (parseMonth(s.sellFrom) ? monthText(parseMonth(s.sellFrom) as string) : 'Not understood. Type 2027-03 or Mar 2027.') : undefined}
-            onCommit={(sellFrom) => update((x) => ({ ...x, sellFrom }))} />)}
-        {hv ? sum('rep-variable-sum', hv) : percent('fld-variablePct', 'Materials and other variable costs (% of sales)', s.variablePct, (x, variablePct) => ({ ...x, variablePct }), '%')}
-        {/* A month's figure, both ways; a year's figure kept from before shows by the month and stands until it is typed over (`canon`). */}
-        {hf ? sum('rep-fixed-sum', hf) : amount('fld-fixedMonth', 'Fixed costs a month', fixedMonthText(s), (x, t) => (t === fixedMonthText(x) ? x : { ...x, fixedMonth: t, fixed: '' }), 'Salaries, rent and other overheads.')}
-        {/* DRAW (D-POL-52): a proprietor's drawings, asked in both modes: the one question a proprietor adds (rule 17). Beside the
-            business's own costs, once what it does and sells is known (REPORT9, ledger UX-20.11: never on the first step). */}
-        {s.borrower === 'proprietor' && amount('fld-drawings', 'What you take from the business a month to live on', s.drawings ?? '', (x, drawings) => ({ ...x, drawings }),
-          '0 if none. It comes out of the business’s cash before the loan is paid.')}
-        {pro && percent('fld-fixedGrowth', 'Fixed costs: growth a year (%)', s.fixedGrowth, (x, fixedGrowth) => ({ ...x, fixedGrowth }), '%', undefined, reasonOf('simpleFixedGrowth'),
-          { pro: true, byDefault: ASSUMED_IN.fixedGrowth || undefined, keepBlank: true })}
-        {pro && s.salesBy !== 'typed' && <>
-          <TextField id="fld-utilisation" label={s.salesBy === 'expansion' ? 'The new line\'s use by year (%)' : 'Use of the capacity by year (%)'} unit="%" pro byDefault={EMPTY.utilisation || undefined}
-            hint={mark('fld-utilisation', 'One a year from the first sales, like 60, 70, 80; the last holds after.')} value={s.utilisation} onCommit={(utilisation) => update((x) => ({ ...x, utilisation }))} />
-          {percent('fld-priceGrowth', s.salesBy === 'expansion' ? 'The price: growth a year once the line is full (%)' : 'The price: growth a year (%)', s.priceGrowth, (x, priceGrowth) => ({ ...x, priceGrowth }), '%', EMPTY.priceGrowth, undefined, PRO)}
-        </>}
-      </div>
-      {pro && <fieldset id="rep-heads" class="mt-6 pro-slot">
-        <legend class="font-medium text-ink">Costs by head, if you have them</legend>
-        <p class={`mt-1 ${HINT}`}>{W.heads}</p>
-        <div class="mt-2 grid gap-4 @md:grid-cols-2">
-          {COST_HEADS.variable.map((h) => <Fragment key={h.id}>{percent(`fld-head-${h.id}`, `${h.label} (% of sales)`, s.heads?.variable?.[h.id] ?? '',
-            (x, t) => ({ ...x, heads: { ...x.heads, variable: { ...x.heads?.variable, [h.id]: t } } }), '%', undefined, 'hint' in h ? h.hint : undefined)}</Fragment>)}
-          {COST_HEADS.fixed.map((h) => <Fragment key={h.id}>{amount(`fld-head-${h.id}`, `${h.label} a month`, s.heads?.fixed?.[h.id] ?? '',
-            (x, t) => ({ ...x, heads: { ...x.heads, fixed: { ...x.heads?.fixed, [h.id]: t } } }))}</Fragment>)}
-        </div>
-      </fieldset>}
+          </fieldset>}
         </Group>)}
         {stepOf('words', <>
-          <p class={`mt-2 ${HINT}`}>The report’s chapters in words, as they will print: who runs the business, what it makes, who buys, how it works, what could go wrong. Read each, add what only you know, and confirm it. A chapter not yet confirmed prints a line saying so.</p>
           {/* The write-up is the document's own words, counted with them outside rule 17's ceiling (it sat in the download before NEW2). */}
           <div id="read"><Read s={s} p={p} update={update} /></div>
           <div id="words"><Words s={s} update={update} /></div>
@@ -701,7 +706,7 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
         </>)}
         {stepOf('check', <>
           <Result s={s} p={p} cv={cv} update={update} use={use} useWay={useWay} useRepay={useRepay} useFix={useFix} toField={toField} toCollateral={toCollateral}
-            state={ok ? 'done' : checked ? 'lapsed' : 'open'} top={wide ? undefined : answerEl} assumed={assumptionsOf(s).map((a) => {
+            state={ok ? 'done' : checked ? 'lapsed' : 'open'} top={answerEl} assumed={assumptionsOf(s).map((a) => {
               const to = ASSUMED_BOX[a.id];
               return { ...a, to, go: to && !pro && proOnly(s, to) ? toPro(to) : undefined };
             })}>
@@ -714,40 +719,32 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
           </Result>
         </>)}
       </div>
-      {/* Not on the check: its summary already holds every answer, each with its change (said once). */}
-      {/* On a phone, once the figures stand, the answer over the answers on every step: the panel beside is a sheet there (UX-32 B2). */}
-      {step !== 'check' && !wide && figures && <Reading r={readingOf(p, cv)} testid="rep-reading-here" class="mt-10 border-y border-line py-3 lg:hidden" />}
-      {step !== "check" && given.length > 0 && <div class="mt-10 lg:hidden"><AnswersRail pre="rep" class="text-base" groups={given} onRow={toRow} cue="Tap an answer to change it." /></div>}
-      {/* The answer on every step (D-UX-84), read out as it changes, with the way on: Back, the paper on a phone, Next. */}
+      {/* The way on, under the step: Continue names the empty boxes first; Back; the report so far. On the check, the files. */}
       {/* Its height is measured whenever it is drawn, for the sliders' score pinned just above it (barHeight, SIM0). */}
       <div data-builder-bar ref={barHeight} class="builder-bar">
-        <BarStatus s={s} p={p} />
-        {/* A red answer leads to its way forward from every step (RC-2): the ways to make it work open on the check. */}
-        {step !== 'check' && figures && mendable(p) && <a href="#make-it-work" data-testid="rep-bar-to-work" class="mt-1 inline-flex min-h-6 items-center text-sm font-medium text-link underline underline-offset-4"
-          onClick={(e) => { e.preventDefault(); flip('check'); afterDraw(() => toWork(e)); }}>{W.toWork}<span aria-hidden="true">&nbsp;→</span></a>}
-        <div class="mt-1.5 flex items-center gap-2">
-          {back && <button type="button" data-testid="rep-back" class={BUTTON} onClick={() => go(back[0])}>Back</button>}
-          {/* On the check the step itself reads the report: one way on, the confirm (Rahul's review of NEW2, point 9). */}
-          {step !== 'check' && <button type="button" data-testid="rep-peek" class={`${BUTTON} lg:hidden`} onClick={see}>See the report</button>}
+        {step === 'check' && <BarStatus s={s} p={p} />}
+        {step !== 'check' && empties.length > 0 && <Empties list={empties} onGo={toEmpty} testid="rep-empty" />}
+        <div class="mt-1.5 flex flex-wrap items-center gap-2">
+          {back && <button type="button" data-testid="rep-back" class={BUTTON} onClick={() => go(back.id)}>{GO.back}</button>}
+          {step !== 'check' && <button type="button" data-testid="rep-peek" class={BUTTON} onClick={see}>See the report</button>}
           {/* The report sample beside the way to the files (Rahul's review of the check, 16-11-2026, point 1). */}
           {step === 'check' && p.view && !p.blocked && may.report(flow) && <button type="button" data-testid="rep-sample" data-flow-report class={BUTTON} onClick={openPaper}><span>View<span class="max-sm:hidden"> report</span> sample</span></button>}
           {step === 'check' && p.view && !p.blocked && may.report(flow) && <button type="button" data-testid="rep-get" data-flow-report class={`ml-auto ${NEXT}`} onClick={toDownload}>{ok ? 'Download' : 'Get the report'}</button>}
-          {next && <button type="button" data-testid="rep-next" class={`ml-auto ${step === 'check' && figures && !ok ? BUTTON : NEXT}`} onClick={() => go(next[0])}>Next<span class="max-sm:sr-only">: {next[1]}</span></button>}
+          {next && <button type="button" data-testid="rep-next" class={`ml-auto ${NEXT}`} onClick={() => setPush((n) => n + 1)}>{warned === step ? GO.anyway : GO.next}</button>}
         </div>
       </div>
       </div>
     </div>
-    <div ref={pane} data-pinned={panePinned ? '' : undefined} class="builder-paper" role="region" aria-label="Your report">{wide && companion}</div>
     <dialog ref={peek} data-testid="rep-peek-sheet" aria-labelledby="peek-h" class="peek" onClose={() => { setView('companion'); setLarge(false); }}>
       <div class="peek-head">
         <h2 id="peek-h" class="mr-auto font-medium text-ink">{view === 'paper' ? (open ? 'Your report so far' : 'Report sample') : 'Your report'}</h2>
-        {view === 'paper' && !wide && <button type="button" data-testid="rep-peek-outline" class={BUTTON} onClick={() => setView('companion')}>Outline</button>}
+        {view === 'paper' && <button type="button" data-testid="rep-peek-outline" class={BUTTON} onClick={() => setView('companion')}>Outline</button>}
         {view === 'paper' && <button type="button" data-testid="rep-peek-size" class={BUTTON} aria-pressed={large} onClick={() => setLarge(!large)}>Larger</button>}
         <button type="button" data-testid="rep-peek-close" class={NEXT} onClick={() => peek.current?.close()}>Back to the questions</button>
       </div>
       {view === 'paper'
         ? <div data-paper-scroll class="peek-body"><div class={`peek-paper${large ? ' peek-large' : ''}`} onClick={zoom}>{sheets}</div></div>
-        : <div class="peek-body">{!wide && companion}</div>}
+        : <div class="peek-body">{companion}</div>}
     </dialog>
   </div></ExampleScope></>;
 }

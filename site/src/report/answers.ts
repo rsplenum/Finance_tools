@@ -8,6 +8,7 @@ import { monthText } from '../dscr/model';
 import type { AnswerGroup } from '../Fold';
 import { HEADS } from '../../../engine/report';
 import { ruledOut } from './choices';
+import { stepOfBox } from './steps';
 import { AREA_CHOICES, ACTIVITY_CHOICES, BORROWER_CHOICES, KIND_CHOICES, PURPOSE_CHOICES, activityOf, costLabel, CATEGORY_CHOICES, REPAYMENT_CHOICES, SCHEME_CHOICES, SECURITY_CHOICES, WC_CHOICES, fixedMonthText, tidyAmount, type ReportState } from './model';
 
 type Row = AnswerGroup['rows'][number];
@@ -17,8 +18,14 @@ const picked = <T extends string>(list: { value: T; label: string }[], v: T | un
 const row = (label: string, value: string | undefined, id: string): Row | undefined => (value ? [label, value, id] : undefined);
 const kept = (rows: (Row | undefined)[]) => rows.filter((r): r is Row => !!r);
 
-/** The rows each step holds, by the step's id; a step with nothing given has none. */
+/** The rows each step holds, by the step's id (steps.ts, by the box each answer is typed in); a step with nothing given has none. */
 export function answerRows(s: ReportState): Record<string, Row[]> {
+  const out: Record<string, Row[]> = {};
+  for (const r of Object.values(rowsOf(s)).flat()) (out[stepOfBox(r[2] ?? '', s)] ??= []).push(r);
+  return out;
+}
+
+function rowsOf(s: ReportState): Record<string, Row[]> {
   const f = s.doc, l = s.loan, fixed = fixedMonthText(s);
   const sales = s.salesBy === 'typed' ? kept([row('Sales in a full first year', rupees(s.sales), 'fld-sales'), row('Sales: growth a year', plain(s.salesGrowth, '%'), 'fld-salesGrowth')])
     : kept([

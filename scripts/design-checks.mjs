@@ -561,10 +561,11 @@ export const STATES = {
     provisional: async (page) => caseR(page, false),
     error: async (page) => { await page.check('field=Partnership firm or LLP'); await leave(page, 'field=Term loan you will ask for', 'seventy'); },
     // The answer in Simple (D-UX-112); the rest in Professional.
-    result: async (page) => caseRSimple(page),
-    expert: async (page) => caseR(page),
+    // FLOW3 (D-UX-433): the answer comes at the end, on Your report.
+    result: async (page) => { await caseRSimple(page); await page.getByTestId('rep-head-check').click(); },
+    expert: async (page) => { await caseR(page); await page.getByTestId('rep-head-check').click(); },
     // Case R with its sales cut to 70 lakh (tests/viable.test.ts): it misses a lender's levels (DESIGN-LESSONS 11, UX5c).
-    missed: async (page) => { await caseR(page); await leave(page, 'field=Sales in a full first year', '70 L'); },
+    missed: async (page) => { await caseR(page); await leave(page, 'field=Sales in a full first year', '70 L'); await page.getByTestId('rep-head-check').click(); },
     plan: async (page) => { await caseR(page); await page.getByTestId('rep-room-more').waitFor({ state: 'attached' }); await page.getByTestId('rep-room-more').locator('summary').click(); },
     download: async (page) => {
       await caseR(page);

@@ -5,7 +5,7 @@ import { ReportCalculator } from '../report/Report';
 import { W } from '../report/words';
 ---
 <Base name="Project report" description="A project report for a term loan with working capital: cost and finance, projected profit and loss, balance sheet and cash flow, DSCR, break-even and ratios." look="new">
-  <div data-tool data-measure="railed" class="mx-auto max-w-3xl px-4 pt-6 pb-16 sm:px-8 sm:pt-8 lg:max-w-[84rem] lg:px-14">
+  <div data-tool data-measure class="mx-auto max-w-3xl px-4 pt-6 pb-16 sm:px-8 sm:pt-8 lg:max-w-[77rem] lg:px-14">
   {/* One form in heads, from the first screen (MODE3, ledger UX-24): the page head stands over it. */}
   <div class="mt-2"><ReportCalculator client:load><ToolHead href="/project-report/" kind={W.kind} title={W.title} lead={W.lead} compact /></ReportCalculator></div>
   </div>

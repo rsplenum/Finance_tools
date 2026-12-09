@@ -14,7 +14,7 @@ import type { More } from '../worked/Assumed';
 import { ruledOut } from './choices';
 import { ASSUMED_IN, EMPTY, HEADS, guaranteeOf, simpleCostOf, wcByOf, type ReportState } from './model';
 
-export type ExtraHead = 'business' | 'cost' | 'loan' | 'sales' | 'words';
+export type ExtraHead = 'who' | 'cost' | 'loan' | 'security' | 'wc' | 'sales' | 'costs' | 'words';
 export interface Extra { id: string; head: ExtraHead; kind: 'assumed' | 'optional'; mine: boolean }
 
 const has = (t?: string) => !!t?.trim();
@@ -25,7 +25,7 @@ export function extrasOf(s: ReportState): Extra[] {
   // The cover, asked with the write-up (POL7): who it goes to and who made it, named only when given. The business: a firm's partners, when it has a deed.
   add('words', 'fld-rep-lender', has(s.doc.lender), 'optional');
   add('words', 'fld-rep-preparedBy', has(s.doc.preparedBy), 'optional');
-  if (s.borrower === 'firm') add('business', 'fld-partners', Object.values(s.partners ?? {}).some((v) => (typeof v === 'string' ? has(v) : !!v)), 'optional');
+  if (s.borrower === 'firm') add('who', 'fld-partners', Object.values(s.partners ?? {}).some((v) => (typeof v === 'string' ? has(v) : !!v)), 'optional');
   // The cost: the heads this kind of business is not asked, none until typed.
   const asked = simpleCostOf(s);
   for (const h of HEADS) if (!asked.includes(h.id)) add('cost', `fld-cost-${h.id}`, has(s.cost[h.id]));
@@ -38,19 +38,19 @@ export function extrasOf(s: ReportState): Extra[] {
   add('loan', 'fld-tl-moratorium', has(s.loan.moratoriumMonths));
   add('loan', 'fld-tl-repayment', !!s.loan.repayment && s.loan.repayment !== ASSUMED_IN.repayment);
   if (!out.has('holidayInterest')) add('loan', 'fld-tl-holiday-interest', !!s.loan.holidayInterest && s.loan.holidayInterest !== ASSUMED_IN.holidayInterest);
-  if (g === 'cgtmse') add('loan', 'fld-concessions', (s.concessions ?? []).some(Boolean));
-  if (g) add('loan', 'fld-feeRate', has(s.feeRate));
-  if (by !== 'none' && by !== undefined && !out.has('wcRate')) add('loan', 'fld-wcRate', has(s.wcRate));
-  for (const k of ['stock', 'debtors', 'creditors'] as const) add('loan', `fld-days-${k}`, s.days[k] !== EMPTY.days[k]);
+  if (g === 'cgtmse') add('security', 'fld-concessions', (s.concessions ?? []).some(Boolean));
+  if (g) add(s.scheme === 'mudra' ? 'loan' : 'security', 'fld-feeRate', has(s.feeRate));
+  if (by !== 'none' && by !== undefined && !out.has('wcRate')) add('wc', 'fld-wcRate', has(s.wcRate));
+  for (const k of ['stock', 'debtors', 'creditors'] as const) add('wc', `fld-days-${k}`, s.days[k] !== EMPTY.days[k]);
   // Sales and costs.
   add('sales', 'fld-salesBy', s.salesBy !== ASSUMED_IN.salesBy(s));
   if (s.salesBy !== 'typed') {
     add('sales', 'fld-utilisation', s.utilisation !== EMPTY.utilisation);
     add('sales', 'fld-priceGrowth', s.priceGrowth !== EMPTY.priceGrowth);
   }
-  add('sales', 'fld-fixedGrowth', has(s.fixedGrowth));
+  add('costs', 'fld-fixedGrowth', has(s.fixedGrowth));
   // The costs by head are one offer, however many heads are typed.
-  add('sales', 'rep-heads', [...Object.values(s.heads?.variable ?? {}), ...Object.values(s.heads?.fixed ?? {})].some(has), 'optional');
+  add('costs', 'rep-heads', [...Object.values(s.heads?.variable ?? {}), ...Object.values(s.heads?.fixed ?? {})].some(has), 'optional');
   return list;
 }
 

@@ -3965,11 +3965,6 @@
           "where": "the desk (POL5): the answer taking shape beside the DSCR, estimate and CMA heads"
         },
         {
-          "file": "site/src/report/Report.tsx",
-          "kind": "shared",
-          "where": "project report: the panel beside the steps"
-        },
-        {
           "file": "site/src/projections/Projections.tsx",
           "kind": "shared",
           "where": "projections: the answer beside the books"
