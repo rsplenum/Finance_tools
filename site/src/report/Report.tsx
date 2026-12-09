@@ -68,7 +68,7 @@ import { Downloads } from '../Downloads';
 import {
   CGFMU, CGTMSE, MUDRA, PMEGP, PMEGP_SHED, REPORT_REVIEW_BY, pmegpConditions, activityOf, costLabel, simpleCostOf, withPurpose, KIND_CHOICES, PURPOSE_CHOICES, ACTIVITY_CHOICES, AREA_CHOICES, BORROWER_CHOICES, CATEGORY_CHOICES, EMPTY, HEADS, NO_PRODUCT, REPAYMENT_CHOICES, HOLIDAY_INTEREST_CHOICES, SCHEME_CHOICES,
   COST_HEADS, MODE_WAYS, SECURITY_CHOICES, WC_CHOICES, ASSUMED_IN, canon, fixedMonthText, reasonOf, headsSum, holidayAssumed, periodLine, periodParts, repaymentView, wcByOf, workedBars, workedLine, aboveGapView, besideLine, type Mode,
-  AS_TYPED, COLLATERAL_HINT, withProperty, amountOf, applyPlan, applySolution, assumptionsOf, boardOf, applyWay, answerPending, PENDING, workView, guaranteeOf, mudraLine, plainOf, planOf, preview, sameLevers, statusText, tarunAsked, tidyAmount, undoPlan, viableOf,
+  AS_TYPED, COLLATERAL_HINT, withProperty, amountOf, applyPlan, applySolution, assumptionsOf, boardOf, applyWay, answerPending, pendingOf, workView, guaranteeOf, mudraLine, plainOf, planOf, preview, sameLevers, statusText, tarunAsked, tidyAmount, undoPlan, viableOf,
   checkKey, carryView, reportScenariosOf, heldOf, applyRepay, type CheckRow, type Repayment, type CarryView, type FixCard, type LeverId, type Levers, type PlanChange, type WorkCard, type WorkView, type PlanView, type ReportFacts, type ReportPreview, type ReportState,
   type ViableView, type ViewRow, type ViewTable,
 } from './model';
@@ -103,7 +103,7 @@ const BOXES: [string, string][] = [
   ['Materials', 'fld-variablePct'], ['Fixed costs in', 'fld-fixedMonth'], ['Fixed costs: growth', 'fld-fixedGrowth'], ['Days of stock', 'fld-days-stock'],
   ['Days of debtors', 'fld-days-debtors'], ['Days of creditors', 'fld-days-creditors'], ['The working-capital limit you will ask for', 'fld-wcLimit'],
   ['The working-capital limit: its', 'fld-wcRate'], ['The collateral', 'fld-collateral'], ['Your own money kept', 'fld-cashAtStart'], ['Loans already running', 'fld-running'], ['Loan already running', 'fld-running'],
-  ['The plant: what it can sell', 'fld-pending'], ['The larger plant: its cost', 'fld-pending'],
+  ['The plant: what it can sell', 'fld-pending'], ['The shop: what it can sell', 'fld-pending'], ['The larger plant: its cost', 'fld-pending'],
   ['The partners’ pay a year', 'fld-partners-pay'], ['The interest to partners', 'fld-partners-interest'], ['The rate of interest to partners', 'fld-partners-rate'], ['The partners’ limits', 'fld-partners-pay'],
   ['Mudra: the term loan and', 'fld-tl-amount'], ['The term loan, subsidy and unsecured loans', 'fld-tl-amount'], ['Mudra: the loans come', 'fld-tarun'], ['CGTMSE: the loans', 'fld-security'], ['CGTMSE: the collateral', 'fld-collateral'], ['The guarantee fee', 'fld-feeRate'],
 ];
@@ -220,7 +220,7 @@ const savedStep = (): StepId | undefined => {
 };
 const saveStep = (id: StepId) => { try { if (id === 'business') localStorage.removeItem(STEP_KEY); else localStorage.setItem(STEP_KEY, id); } catch { /* the step is a convenience */ } };
 /** The step a box is asked in, by its id, for the count on the progress line; a link finds its step in the page itself. */
-const stepOfBox = (id: string): StepId => /^(fld-rep-(note|blank|words|story|name|activity|address|lender|preparedBy)|rep-read)/.test(id) ? 'words' : /^fld-(rep-|borrower|drawings|partners)/.test(id) ? 'business' : id === 'cost' || id.startsWith('fld-cost-') ? 'cost' : id === 'fld-pending' ? 'check'
+const stepOfBox = (id: string): StepId => /^(fld-rep-(note|blank|words|story|name|activity|address|lender|preparedBy)|rep-read)/.test(id) ? 'words' : /^fld-(rep-|borrower|partners)/.test(id) ? 'business' : id === 'cost' || id.startsWith('fld-cost-') ? 'cost' : id === 'fld-pending' ? 'check'
   : /^fld-(tl-|years|scheme|category|area|activity|pmegp|tarun|subsidy|unsecured|cashAtStart|running|security|collateral|cgtmse|concession|feeRate|wc|days-)/.test(id) ? 'loan' : 'sales';
 /** What each step still needs: the engine's needs by their boxes, and the cover's facts with the write-up (POL7). */
 export function leftOf(s: ReportState, p: ReportPreview): Record<StepId, number> {
@@ -496,9 +496,6 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
     <Choice name="fld-borrower" legend="Who is the borrower? It sets the tax." options={BORROWER_CHOICES} value={s.borrower} columns
       onChange={(borrower) => update((x) => ({ ...x, borrower }))} />
     <ExampleHint id="fld-borrower" class="mt-1" />
-    {/* DRAW (D-POL-52): a proprietor's drawings, asked in both modes: the one question a proprietor adds (rule 17). */}
-    {s.borrower === 'proprietor' && <div class="mt-4 @md:max-w-sm">{amount('fld-drawings', 'What you take from the business a month to live on', s.drawings ?? '', (x, drawings) => ({ ...x, drawings }),
-      '0 if none. It comes out of the business’s cash before the loan is paid.')}</div>}
     {/* UX-8.3: why the report and what kind of business, which decide the questions after them, as in Simple's walk. */}
     <Choice name="fld-purpose" legend="What is the report for?" options={PURPOSE_CHOICES} value={s.purpose}
       onChange={(p) => update((x) => withPurpose(x, p))} />
@@ -510,7 +507,7 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
         {stepOf('cost', <Group id="cost">
       <p class={`mt-2 ${HINT}`}>{W.cost}</p>
       <div class="mt-4 grid gap-4 @md:grid-cols-2">
-        {HEADS.filter((h) => pro || askedCost.includes(h.id)).map((h) => <Fragment key={h.id}>{amount(`fld-cost-${h.id}`, costLabel(s, h), s.cost[h.id], (x, t) => ({ ...x, cost: { ...x.cost, [h.id]: t } }),
+        {HEADS.filter((h) => (pro || askedCost.includes(h.id)) && !(h.id === 'machinery' && out.has('machinery'))).map((h) => <Fragment key={h.id}>{amount(`fld-cost-${h.id}`, costLabel(s, h), s.cost[h.id], (x, t) => ({ ...x, cost: { ...x.cost, [h.id]: t } }),
           h.id === 'building' && fs.scheme === 'pmegp' ? PMEGP_SHED : undefined, askedCost.includes(h.id) ? {} : PRO0)}</Fragment>)}
       </div>
         </Group>)}
@@ -664,6 +661,10 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
         {hv ? sum('rep-variable-sum', hv) : percent('fld-variablePct', 'Materials and other variable costs (% of sales)', s.variablePct, (x, variablePct) => ({ ...x, variablePct }), '%')}
         {/* A month's figure, both ways; a year's figure kept from before shows by the month and stands until it is typed over (`canon`). */}
         {hf ? sum('rep-fixed-sum', hf) : amount('fld-fixedMonth', 'Fixed costs a month', fixedMonthText(s), (x, t) => (t === fixedMonthText(x) ? x : { ...x, fixedMonth: t, fixed: '' }), 'Salaries, rent and other overheads.')}
+        {/* DRAW (D-POL-52): a proprietor's drawings, asked in both modes: the one question a proprietor adds (rule 17). Beside the
+            business's own costs, once what it does and sells is known (REPORT9, ledger UX-20.11: never on the first step). */}
+        {s.borrower === 'proprietor' && amount('fld-drawings', 'What you take from the business a month to live on', s.drawings ?? '', (x, drawings) => ({ ...x, drawings }),
+          '0 if none. It comes out of the business’s cash before the loan is paid.')}
         {pro && percent('fld-fixedGrowth', 'Fixed costs: growth a year (%)', s.fixedGrowth, (x, fixedGrowth) => ({ ...x, fixedGrowth }), '%', undefined, reasonOf('simpleFixedGrowth'),
           { pro: true, byDefault: ASSUMED_IN.fixedGrowth || undefined, keepBlank: true })}
         {pro && s.salesBy !== 'typed' && <>
@@ -963,7 +964,7 @@ function Answer({ s, p, cv, update, used, counts, undo, keep, answer, toBox, ok,
 }) {
   const v = p.view, figures = !!v && !p.blocked, verdict = verdictOf(p), own = figures && !p.needs.length ? docNeeds(s.doc, s.words) : [];
   const result = p.blocked ? 'blocked' : p.needs.length ? 'provisional' : 'ready', ask = mendable(p);
-  const pending = s.pending ? PENDING[s.pending] : undefined;
+  const pending = s.pending ? pendingOf(s)[s.pending] : undefined;
   return <>
       {used.length > 0 && <div data-testid="rep-used" role="status" class="mb-3 border-l-2 border-ink py-1 pl-4">
         <p class="font-medium text-ink">Used: these figures changed.</p>

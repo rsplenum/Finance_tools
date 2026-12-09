@@ -301,7 +301,8 @@ const headOf = (s: ReportState, today: string) => {
  * titles, for the page's live paper only, never a file. What was typed is read back as typed; a part the engine has yet
  * to work out stands as faint lines (`ghost`) under one line that says what it waits for. No figure is worked out here.
  */
-export function draftDoc(s: ReportState, p: ReportPreview, today: string): Doc {
+export function draftDoc(typedState: ReportState, p: ReportPreview, today: string): Doc {
+  const s = fitted(typedState); // what the case rules out is off the draft too (FLOW1, REPORT9)
   const left = p.blocked ? [p.blocked] : p.needs, n = left.length;
   const waits = 'Worked out once the questions are answered.';
   const wait = (k: number, name: string, blocks: Block[], ghost: number, flow = false) =>

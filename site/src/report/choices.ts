@@ -25,7 +25,12 @@ export type ReportItem =
   /** Collateral's market value and the way to type it: Mudra lends without, or the borrower said no property backs it. */
   | 'collateral'
   /** DRAW (D-POL-52): the owner's drawings, asked of a proprietor only. */
-  | 'drawings';
+  | 'drawings'
+  /** REPORT9 (ledger UX-20.12, "I chose trader. Then why is it asking for plant & machinery?"): a trader's shop is fit-out,
+   * not machines, in Professional too. */
+  | 'machinery'
+  /** Make it work's "a larger plant", whose cost goes to the machinery: a shop has no plant to enlarge. */
+  | 'plant';
 
 export interface ReportRule {
   choice: string;
@@ -42,6 +47,13 @@ export const REPORT_CHOICES: ReportRule[] = [
   {
     choice: 'borrower', when: 'A firm or a company borrows', holds: (s) => !!s.borrower && s.borrower !== 'proprietor',
     rulesOut: [{ id: 'drawings', what: 'The owner’s drawings a month: a proprietor’s question' }],
+  },
+  {
+    choice: 'kind', when: 'Buying and selling', holds: (s) => s.kind === 'trading',
+    rulesOut: [
+      { id: 'machinery', what: 'Plant and machinery, on the page and the papers: a shop is fit-out, not machines' },
+      { id: 'plant', what: 'A larger plant among the ways to make it work' },
+    ],
   },
   {
     choice: 'salesBy', when: 'An expansion: a running business adds a line', holds: (s) => s.salesBy === 'expansion',
@@ -94,5 +106,6 @@ export function fitted(s: ReportState): ReportState {
   if (out.has('wcLimit') && x.wcLimit.trim()) x = { ...x, wcLimit: '' };
   if (out.has('wcRate') && x.wcRate.trim()) x = { ...x, wcRate: '' };
   if (out.has('drawings') && x.drawings?.trim()) x = { ...x, drawings: '' };
+  if (out.has('machinery') && x.cost.machinery.trim()) x = { ...x, cost: { ...x.cost, machinery: '' } };
   return x;
 }
