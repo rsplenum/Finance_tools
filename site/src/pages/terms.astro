@@ -2,6 +2,7 @@
 import Policy from '../Policy.astro';
 import { COURTS, FIRM } from '../site';
 import { DAYS, GST_PCT, HOW_MANY, LIVE, PRICE_LIST } from '../prices';
+import ACCOUNTS from '../../../engine/data/accounts.json';
 const sections = [
   { h: 'Who we are', p: [
     `Arthaganit is run by ${FIRM.name}, ${FIRM.kind}. By using this site you agree to these terms; if you do not, please do not use it.`,
@@ -18,6 +19,13 @@ const sections = [
   { h: 'Your part', p: [
     'You are responsible for the figures you type and for what you hand to a lender. Check every document before you sign it or hand it over.',
     'Do not use the tools to make a false document, to mislead a lender or to break the law. Do not try to break, overload or copy the site in bulk.',
+  ] },
+  // LOGS1 (D-BIZ-44): the accounts clause; what is kept is the privacy page's (site/src/privacy.ts, "If you make an account").
+  { h: 'If you make an account', p: [
+    'An account is yours to choose; every tool works without one. It keeps your clients in step on your own devices, sealed so we cannot read them. [Privacy](/privacy/#accounts) says what it keeps.',
+    'Keep your passkey and your recovery code safe, and share them only with people you would trust with your clients’ details. We cannot open your clients without one of them, so we cannot get them back for you if both are lost.',
+    `We keep a log of each sign-in and each other thing done to the account for ${ACCOUNTS.logDays} days, with the internet address it came from, sealed. We open it only to look into misuse of an account or when the law requires it, and we may close an account used against these terms.`,
+    'You may delete the account at any time. What it holds goes at once, save its log, which lapses on its own day.',
   ] },
   { h: 'Figures, not advice', p: [
     'The results are worked out from your figures, not advice, and they do not mean a loan will be sanctioned: each lender decides by its own rules. [Not advice](/not-advice/) says more.',

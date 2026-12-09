@@ -136,9 +136,13 @@ describe('the privacy page on accounts (SUBS7, D-BIZ-39)', () => {
     const log = safety.match(/CREATE TABLE IF NOT EXISTS account_log \(([\s\S]*?)\n\);/)![1];
     expect([...log.matchAll(/^\s+(\w+) (?:TEXT|INTEGER)/gm)].map((m) => m[1])).toEqual(['at', 'account', 'kind', 'device', 'notice']);
     expect([...safety.matchAll(/ADD COLUMN (\w+)/g)].map((m) => m[1])).toEqual(['passkey']);
-    expect(words(true)).toContain(`Each line is kept ${LOG_DAYS} days from its own event, then removed`);
+    // LOGS1 (D-BIZ-44): one more column, the address, and only sealed (worker/src/log-seal.ts).
+    expect([...read('worker/migrations-accounts/0003_logs.sql').matchAll(/ADD COLUMN (\w+)/g)].map((m) => m[1])).toEqual(['address']);
+    expect(read('worker/src/account.ts')).toMatch(/const addr = await sealAddress\(env\.LOG_SEAL, ip\);/);
+    expect(words(true)).toContain('and the internet address it came from, sealed with a key kept apart from the database, so the database alone never shows it. We open an address only to look into misuse of an account or when the law requires it.');
+    expect(words(true)).toContain(`Each line, its address with it, is kept ${LOG_DAYS} days from its own event, then removed`);
     expect(LOG_DAYS).toBe(366);
-    expect(words(true)).toMatch(/Never your address, your browser’s full name or anything you typed\./);
+    expect(words(true)).toMatch(/Never your browser’s full name or anything you typed\./);
     expect(words(true)).toMatch(/save those bare lines, which lapse on their own day/);
     expect(read('worker/src/account.ts')).toMatch(/DELETE FROM account_log WHERE at < \?'\)\.bind\(now - LOG_DAYS \* DAY\)/);
     // Each kind the page names is one the worker logs, and no other.

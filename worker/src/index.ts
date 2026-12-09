@@ -46,7 +46,7 @@ export default {
     // A missing binding is reported by name, never assumed present; `ai` names whose AI reads and drafts (READ1), or null
     // when no key is set, so a key saved on the wrong project shows here. Never the key itself.
     const missing = BINDINGS.filter((b) => !env[b]);
-    return json({ ok: missing.length === 0, missing, ai: providerOf(env) ?? null, capKey: !!(env as { CAP_SECRET?: string }).CAP_SECRET }, missing.length ? 503 : 200);
+    return json({ ok: missing.length === 0, missing, ai: providerOf(env) ?? null, capKey: !!(env as { CAP_SECRET?: string }).CAP_SECRET, logSeal: !!(env as { LOG_SEAL?: string }).LOG_SEAL }, missing.length ? 503 : 200);
   },
   async scheduled(_event, env) {
     await prune(env);

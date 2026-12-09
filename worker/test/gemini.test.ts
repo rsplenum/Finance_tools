@@ -95,9 +95,10 @@ describe('which AI', () => {
   });
   it('is named on /health, never the key; null with none', async () => {
     const health = async (over: Record<string, unknown>) => (await worker.fetch(new Request('https://api.test/health') as Parameters<typeof worker.fetch>[0], envOf(over))).json();
-    expect(await health({})).toEqual({ ok: true, missing: [], ai: 'gemini', capKey: false });
-    expect(await health({ GEMINI_API_KEY: undefined })).toEqual({ ok: true, missing: [], ai: null, capKey: false });
-    expect(await health({ ANTHROPIC_API_KEY: 'a-key' })).toEqual({ ok: true, missing: [], ai: 'anthropic', capKey: false });
-    expect(await health({ CAP_SECRET: 'never-shown' })).toEqual({ ok: true, missing: [], ai: 'gemini', capKey: true });
+    expect(await health({})).toEqual({ ok: true, missing: [], ai: 'gemini', capKey: false, logSeal: false });
+    expect(await health({ GEMINI_API_KEY: undefined })).toEqual({ ok: true, missing: [], ai: null, capKey: false, logSeal: false });
+    expect(await health({ ANTHROPIC_API_KEY: 'a-key' })).toEqual({ ok: true, missing: [], ai: 'anthropic', capKey: false, logSeal: false });
+    expect(await health({ CAP_SECRET: 'never-shown' })).toEqual({ ok: true, missing: [], ai: 'gemini', capKey: true, logSeal: false });
+    expect(await health({ LOG_SEAL: 'never-shown' })).toEqual({ ok: true, missing: [], ai: 'gemini', capKey: false, logSeal: true });
   });
 });
