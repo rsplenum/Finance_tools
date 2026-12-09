@@ -1652,6 +1652,8 @@ for (const [w, h] of [[390, 844], [1440, 900]]) {
     // Stuck at its own place under the bar (`[data-under-bar]`: the bar's foot and its gap), never under the bar.
     const [bar, rail, own] = await page.evaluate((sel) => { const el = document.querySelector(sel); return [Math.max(0, document.querySelector('[data-header]').getBoundingClientRect().bottom), el.getBoundingClientRect().top, parseFloat(getComputedStyle(el).top) || 0]; }, pinned);
     if (Math.abs(own - rail) > 1 || rail < bar - 1) v(`UX-28: reading ${dy > 0 ? 'down' : 'up'}, the step indicator sits at ${Math.round(rail)} px with the top bar's foot at ${Math.round(bar)} px`);
+    // UX-37: on a phone the bar runs across the page, so no gap of its own: a strip above it is the page showing through.
+    if (w < 1024 && rail > bar + 1) v(`UX-37: reading ${dy > 0 ? 'down' : 'up'}, a ${Math.round(rail - bar)} px strip of the page shows between the top bar and the case bar`);
   }
   if (await page.getByTestId('dscr-run').count() && !/^Your DSCR runs from FY 2023-24/.test((await page.getByTestId('dscr-run-line').textContent()) ?? '')) v('point 5: Professional does not name the years');
   await ctx.close();

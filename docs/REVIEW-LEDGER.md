@@ -25,6 +25,12 @@ Every point of every review, one line each, so none is lost and none need be sai
 
 ## Every tool
 
+**UX-37 (09-12-2026), Rahul in chat, a phone video of the estimate after FLOW3 (#463), dark, scrolling the first step:** "The persistent display bar is buggy and floating, look in the video". **Again**: UX-28 (the rail of heads sat 12 px under the top bar, the page showing through above it): the fix pinned every bar at `--pin` plus its own `--under-gap`, and the phone's case bar, inside the desktop rail (`max-lg:contents`), took that rail's 24 px gap by inheritance; UX-28's check measured the bar against its own `top`, so the gap passed.
+
+| # | Point | Answered | Skill |
+|---|---|---|---|
+| UX-37.1 | The case bar on a phone floats: a 24 px strip of the page shows above it as you scroll, and it slides with the top bar | **Done**: the phone's bar takes no gap (`[--under-gap:0px]` on `data-case-pin`, `worked/CaseRail.tsx`), flush under the top bar while it shows and at the top while it is away; UX-28's check now fails any strip between the top bar and the phone's bar. Shared: the DSCR, the project report and the estimate (`CaseRail`); the eligibility's bar (`Wizard.tsx`) checked, no gap | walk-and-space |
+
 **UX-36 (09-12-2026), Rahul in chat, after asking what happened to UX-35 and to the four design files (Vercel, Linear, Stripe, Apple, sent 07-12 and 08-12): "Save the files first, add the checks, consider my review done and finalize all merged rows as done. Whatever you can learn from the design md files, save it and apply it. Compare our own design MD and the four attached design compare discuss may be critically review each one of them and our own also hold a discussion. Start two agents to discuss it and come up with best fusion of design system. For now only add the persistent display. How will step by step flow work for other modules, I need demos before changing anything."** **Again**: UX-35.6 ("apply it to every UI/UX design on this website on every module"): the walk reached only the eligibility; the per-tool rows WIZ2 to WIZ6 were folded into FLOW3 at a merge and never started. The design files were never kept in the repo, and only Vercel's was used (EL-29).
 
 | # | Point | Answered | Skill |
