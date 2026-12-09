@@ -1091,11 +1091,6 @@
           "at": "MoreOptions, MoreName"
         },
         {
-          "file": "site/src/pages/estimate.astro",
-          "kind": "shared",
-          "where": "estimate: the full estimate under it"
-        },
-        {
           "file": "site/src/dscr/levers.ts",
           "kind": "copy",
           "where": "DSCR: words that point to it"
@@ -1133,20 +1128,13 @@
         "\\bProSlot\\b",
         "\\buseProWay\\b",
         "\\bextrasOf\\b",
-        "\\bPRO_TAG\\b",
-        "\\bpagesOf\\b",
-        "\\bPRO_PAGES\\b"
+        "\\bPRO_TAG\\b"
       ],
       "places": [
         {
           "file": "site/src/worked/ModeSwitch.tsx",
           "kind": "part",
           "where": "the switch between Simple and Professional, at the top past the first screen"
-        },
-        {
-          "file": "site/src/worked/pro-pages.ts",
-          "kind": "part",
-          "where": "Professional asks in fuller pages: the steps of one topic on one page, Continue and Back by the page, the empties named for the whole page (UX-38.1); the estimate and the project report use it, the DSCR and the CMA already ask Professional on their own pages"
         },
         {
           "file": "site/src/estimate/worked-words.ts",
@@ -3500,6 +3488,11 @@
           "file": "engine/architect.ts",
           "kind": "shared",
           "where": "the estimate: amounts to the paisa"
+        },
+        {
+          "file": "engine/estimate-links.ts",
+          "kind": "shared",
+          "where": "the estimate: linked fields, a figure in a misfit read to two places"
         },
         {
           "file": "engine/library.ts",

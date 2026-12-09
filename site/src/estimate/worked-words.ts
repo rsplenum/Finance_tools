@@ -35,6 +35,8 @@ export const E = {
   /** Before the six answers, under The rooms: what is assumed so far, and when the plan is drawn. */
   planLater: 'The plan is drawn to scale once the six questions are answered.',
   early: 'Assumed so far',
+  /** Professional's rows on a step (UX-39.2): the assumptions it makes that have no box, marked once over the list. */
+  alsoAssumed: 'Assumed here',
   download: 'Download the estimate',
   budget: 'Fit my budget',
   // MODE2b: the height and the plot drawn under The rooms are changed in their own boxes under The home, in Professional.

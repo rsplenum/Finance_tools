@@ -1,42 +1,50 @@
 /**
- * The construction or renovation estimate. What it is for sets the heads; then the building's area, the items (each
- * under a head: what it is, how much, the unit, the rate), where the rates come from, GST and contingency; then the
- * estimate as the engine works it out, provisional while anything is missing; last, the document's own facts and the
+ * A contractor's quotation, checked against the estimate (E4b). It shows only once the walk's questions are answered,
+ * and takes from the walk what it knows: the work, which sets the heads, a new house's built-up area and the paper's
+ * names (UX-39.4: never asked again). Then the items (each under a head: what it is, how much, the unit, the rate), each
+ * rate against the library, where the rates come from, GST and contingency; the estimate as the engine works it out; the
  * three downloads. Figures: engine/estimate.ts only, via model.ts.
  */
 import { useMemo, useState } from 'preact/hooks';
-import { autofill, answerRule, BUTTON, LINK_BUTTON, Choice, docLink, FILLED, goTo, HINT, Section, SelectField, STATE, TextField, Tick, InAppNote, useKept } from '../fields';
+import { autofill, answerRule, BUTTON, LINK_BUTTON, Choice, docLink, FILLED, goTo, HINT, MORE, Section, SelectField, STATE, TextField, Tick, InAppNote, useKept } from '../fields';
 import { boxSaid } from '../ids';
 import { Downloads } from '../Downloads';
 import { docNeeds, docStatus, estimateDoc, fileName } from './document';
 import {
-  EMPTY, FAMILY_CHOICES, KIND_CHOICES, QUOTE_GST, QUOTE_RULE, QUOTE_WHY, UNIT_CHOICES, blankItem, fromBill, headsOf, plainOf, preview, quoteView, rateOf, statusText, tidyRate, withHead,
+  EMPTY, FAMILY_CHOICES, QUOTE_GST, QUOTE_RULE, QUOTE_WHY, UNIT_CHOICES, blankItem, fromBill, fromWalk, headsOf, plainOf, preview, quoteView, rateOf, statusText, tidyRate, withHead,
   type EstimateFacts, type EstimatePreview, type EstimateState, type ItemText, type QuoteView,
 } from './model';
 import { sharedPlan, useSharedPlan } from './shared';
+import { KINDS } from '../../../engine/estimate';
 
 type Update = (f: (s: EstimateState) => EstimateState) => void;
 const MUTED = 'text-ink-muted';
 const bad = (t: string, read: (t: string) => unknown) => !!t.trim() && read(t) === undefined;
 
 export function EstimateCalculator() {
-  const [s, setS] = useState<EstimateState>(EMPTY);
-  useKept('quote', s, setS, EMPTY);
-  const update: Update = (f) => setS(f);
+  const [kept, setS] = useState<EstimateState>(EMPTY);
+  useKept('quote', kept, setS, EMPTY);
+  const { plan, left } = useSharedPlan(), ready = !!plan && left === 0;
+  const s = useMemo(() => fromWalk(kept, ready ? plan : null), [kept, plan, ready]);
+  // An edit sees the walk's facts (the work sets a head's usual unit) but keeps only its own: the walk stays theirs.
+  const update: Update = (f) => setS((x) => {
+    const w = fromWalk(x, ready ? plan : null), n = f(w);
+    return { ...n, kind: x.kind, area: x.area, doc: n.doc === w.doc ? x.doc : n.doc };
+  });
   const p = useMemo(() => preview(s), [s]);
   const q = useMemo(() => quoteView(s), [s]);
   // An item with its quantity and rate: the rates, GST and contingency, and the estimate, follow it (UX-38.2).
   const priced = s.items.some((it) => plainOf(it.quantity) !== undefined && rateOf(it.rate) !== undefined);
-  return <div>
+  // Only once the case exists (UX-39.4): before that there is nothing to check a quotation against.
+  if (!ready || !s.kind) return null;
+  return <details id="typed-path" class="mt-12">
+    <summary class={`${MORE} lg:max-w-[40rem]`}>Check a contractor’s quotation against this estimate</summary>
+    <div class="mt-2">
+    <p data-testid="quote-from-walk" class="mt-2 text-sm text-ink">From your answers: {KINDS[s.kind].label.toLowerCase()}
+      {s.area && <>, built-up area <span class="num">{s.area}</span> sq ft</>}.{' '}
+      <button type="button" data-testid="quote-to-walk" class={LINK_BUTTON} onClick={goTo('fld-work')}>Change</button></p>
     <FromBill s={s} update={update} />
-    <Choice name="fld-kind" legend="What is the estimate for?" options={KIND_CHOICES} columns value={s.kind}
-      onChange={(kind) => update((x) => ({ ...x, kind, items: x.items.map((it) => ({ ...it, head: headsOf(kind).some((h) => h.id === it.head) ? it.head : '' })) }))} />
-    {s.kind && <>
-      <Section id="building" title="The building">
-        <TextField id="fld-area" class="mt-4 max-w-xs" label={s.kind === 'construction' ? 'Built-up area (sq ft)' : 'Built-up area (sq ft), if the cost per sq ft is wanted'}
-          inputMode="decimal" value={s.area} placeholder="like 1200" invalid={bad(s.area, plainOf)} said={bad(s.area, plainOf) ? 'Not understood. Type a number, like 1200.' : undefined}
-          onCommit={(area) => update((x) => ({ ...x, area }))} />
-      </Section>
+    <>
       <Items s={s} update={update} p={p} q={q} />
       {q && <Against q={q} />}
       {/* A walk, not a wall (UX-38.2; smooth-flow 2): the rates, GST and contingency, and the estimate, once an item has an
@@ -56,8 +64,9 @@ export function EstimateCalculator() {
       <Result p={p} />
       </>}
       {p.view && !p.blocked && <Download s={s} p={p} update={update} />}
-    </>}
-  </div>;
+    </>
+    </div>
+  </details>;
 }
 
 /** The items, each a card: its head, what it is, the quantity and unit, the rate; its amount once the estimate works out. */
@@ -103,7 +112,6 @@ function Items({ s, update, p, q }: { s: EstimateState; update: Update; p: Estim
  */
 function FromBill({ s, update }: { s: EstimateState; update: Update }) {
   const [said, setSaid] = useState('');
-  const { plan, first, left } = useSharedPlan();
   const go = () => {
     const typed = s.items.some((it) => it.description.trim() || it.quantity.trim() || it.rate.trim());
     if (typed && !window.confirm('Replace the items typed so far with the bill’s lines?')) return;
@@ -113,12 +121,8 @@ function FromBill({ s, update }: { s: EstimateState; update: Update }) {
     update(() => next);
   };
   return <div class="mb-6">
-    {/* Until the planning estimate's questions are answered, the way to them, not an error after the click (review finding 7). */}
-    {plan && left === 0
-      ? <><p class={HINT}>Asked contractors to quote on the bill of quantities above? Start from it: its lines filled in, for you to type one contractor’s rates and see each against the library.</p>
-        <button type="button" data-testid="from-bill" class={`mt-2 ${BUTTON}`} onClick={go}>Start from the bill</button></>
-      : <p data-testid="from-bill-first" class="mt-2 text-sm text-ink">The bill is made from the planning estimate’s answers: {left || 'six'} still to answer.{' '}
-        {first && <button type="button" data-testid="from-bill-to-first" onClick={goTo(first)} class={LINK_BUTTON}>To the first</button>}</p>}
+    <p class={`mt-4 ${HINT}`}>Asked contractors to quote on the bill of quantities above? Start from it: its lines filled in, for you to type one contractor’s rates and see each against the library.</p>
+    <button type="button" data-testid="from-bill" class={`mt-2 ${BUTTON}`} onClick={go}>Start from the bill</button>
     {said && <p data-testid="from-bill-said" class="mt-2 text-sm text-warn">{said}</p>}
   </div>;
 }

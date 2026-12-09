@@ -27,6 +27,9 @@ export const BHKS: { id: Bhk; label: string }[] = [
 export const FLOORS: { n: number; label: string }[] = [{ n: 1, label: 'Ground only' }, { n: 2, label: 'G+1' }, { n: 3, label: 'G+2' }, { n: 4, label: 'G+3' }, { n: 5, label: 'G+4' }];
 /** Whether a new house of so many floors is counted with a lift: the rule's floors and up, never an extension's floors on top. */
 export const lifted = (floors: number, added = false): boolean => !added && floors >= R.house.lift.from;
+/** Whether a new house has a lift: the professional's own answer (UX-39.2), else the rule's floors and up; never an extension. */
+export const liftOn = (input: { kind?: WorkKind; floors?: number; lift?: boolean }): boolean =>
+  input.kind === 'build' && (input.lift ?? (isNum(input.floors) && lifted(input.floors)));
 /** The kg of steel for each sq ft of a house of so many floors: the tall house's rule from its floors up, else the rule of thumb. */
 export const steelFor = (floors: number, added = false): number => (!added && floors >= R.house.tall.from ? R.house.tall.steel : R.house.thumb.steel);
 /** An extension's floors being added on top (E5b): one or two. */
@@ -42,6 +45,8 @@ export const EXTRAS: ExtraKind[] = R.extras.map((x) => x.kind);
 export const BATHS = { min: 1, max: 8 };
 /** The sides a plot can take, in metres. */
 export const PLOT_SIDE = { min: 3, max: 300 };
+/** The steel a sq ft a box takes, in kg: wide, to catch a slip, never a rule; what fits the floors is `R.house.tall.bands` (UX-39.3). */
+export const STEEL = { min: 1, max: 10 };
 
 export const LEVEL_NAMES = R.levels.map((l) => l.name);
 
@@ -75,13 +80,13 @@ export function bathsOf(bhk: Bhk): (string | null)[] {
  * the built-up area less the outer walls', the stairs' and the lift's footprints (A5, A13). The plot is
  * the user's, or the outline with the rule's margins round it (E5).
  */
-export function houseOf(builtSqm: number, floors: number, H: number, own?: { l: number; b: number }, added = false): House {
+export function houseOf(builtSqm: number, floors: number, H: number, own?: { l: number; b: number }, added = false, mine: { lift?: boolean; steel?: number } = {}): House {
   const s = R.house, t = R.openings.walls.external / 1000, m = s.plot;
   const footprint = builtSqm / floors, l = Math.sqrt(footprint * s.shape.aspect), b = footprint / l;
-  const wall = 2 * t * (l + b) - 4 * t * t, stair = s.stair.w * s.stair.l, lift = lifted(floors, added) ? s.lift.w * s.lift.d : 0;
+  const wall = 2 * t * (l + b) - 4 * t * t, stair = s.stair.w * s.stair.l, lift = !added && (mine.lift ?? lifted(floors, added)) ? s.lift.w * s.lift.d : 0;
   const pl = own ? Math.max(own.l, own.b) : l + m.front + m.rear, pb = own ? Math.min(own.l, own.b) : b + 2 * m.side;
   const plot = { l: pl, b: pb, sqm: pl * pb, own: !!own, fits: l <= pl + 1e-9 && b <= pb + 1e-9 };
-  return { floors, added, builtSqm, footprint, l, b, wall, stair, lift, carpetSqm: builtSqm - floors * (wall + stair + lift), floorToFloor: H + s.slab.m, cabin: stair + lift, plot };
+  return { floors, added, steel: mine.steel ?? steelFor(floors, added), builtSqm, footprint, l, b, wall, stair, lift, carpetSqm: builtSqm - floors * (wall + stair + lift), floorToFloor: H + s.slab.m, cabin: stair + lift, plot };
 }
 
 /** What the estimate needs before it can be worked out, in the order asked. */
@@ -113,10 +118,12 @@ export function architectNeeds(input: ArchitectInput): string[] {
   if (input.extras !== undefined && !(Array.isArray(input.extras) && input.extras.every((x) => EXTRAS.includes(x)) && new Set(input.extras).size === input.extras.length))
     needs.push(`The added rooms: ${R.extras.map((x) => x.name.toLowerCase()).join(', ')}, each at most once`);
   const plotSide = (x: unknown) => isNum(x) && x >= PLOT_SIDE.min && x <= PLOT_SIDE.max;
+  if (input.lift !== undefined && typeof input.lift !== 'boolean') needs.push('The lift: in or out');
+  if (input.steel !== undefined && !(isNum(input.steel) && input.steel >= STEEL.min && input.steel <= STEEL.max)) needs.push(`Steel from ${STEEL.min} to ${STEEL.max} kg a sq ft`);
   if (input.plot && (!plotSide(input.plot.l) || !plotSide(input.plot.b))) needs.push(`Each side of the plot from ${PLOT_SIDE.min} to ${PLOT_SIDE.max} m`);
   if (build && floorsOk && areaOk && heightOk) {
     const sqm = input.areaUnit === 'sqm' ? (input.area as number) : (input.area as number) / SQFT_PER_SQM;
-    const h = houseOf(sqm, input.floors as number, input.heightM ?? R.height.m, undefined, extend);
+    const h = houseOf(sqm, input.floors as number, input.heightM ?? R.height.m, undefined, extend, { lift: input.lift, steel: input.steel });
     if (h.carpetSqm < sqm / 2) needs.push(`A larger built-up area: the outer walls and stairs of ${h.floors} floor${h.floors > 1 ? 's' : ''} take more than half of it`);
   }
   return needs;

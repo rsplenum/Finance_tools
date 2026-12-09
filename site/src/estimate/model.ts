@@ -9,6 +9,7 @@ import { FAMILIES } from '../../../engine/library';
 import { FAR_OUT, TYPED_UNIT, billFroms, quoteCheck, quoteContext, type BillFrom, type QuoteContext, type QuoteResult } from '../../../engine/quote';
 import { inputOf as planInput, planNeeds, type PlanState } from './plan-model';
 import { parseAmount } from '../../../engine/parse';
+import { sqftOf } from '../../../engine/units';
 import { inr } from '../../../engine/util';
 
 export interface ItemText {
@@ -145,6 +146,23 @@ export function fromBill(s: EstimateState, plan: PlanState | null): EstimateStat
     quantity: String(b.qty), unit: TYPED_UNIT[b.unit], rate: '', no: `${i + 1}.${j + 1}`, from: froms[i][j],
   })));
   return { ...s, kind, items, gst: 'included', quote: quoteContext(e), area: builds(e.kind) && plan.unit === 'sqft' ? plan.area : s.area };
+}
+
+/**
+ * What the typed quotation takes from the walk (UX-39.4, smooth-flow 8: never re-ask): the work, a new house's built-up
+ * area in sq ft (the engine's, from sq m when typed so), and the paper's names; each name typed on the quotation stays.
+ * The state as kept is left alone, so a change on the walk reaches the quotation at once.
+ */
+export function fromWalk(s: EstimateState, plan: PlanState | null): EstimateState {
+  if (!plan?.kind || planNeeds(plan).length) return s;
+  const kind: EstimateKind = builds(plan.kind) ? 'construction' : 'renovation', heads = headsOf(kind);
+  let area = '';
+  if (kind === 'construction') {
+    if (plan.unit === 'sqft') area = plan.area;
+    else { const e = architect(planInput(plan)); if ('total' in e && e.house) area = String(sqftOf(e.house.builtSqm)); }
+  }
+  const d = plan.doc, doc = { borrower: s.doc.borrower || d.owner, property: s.doc.property || d.property, lender: s.doc.lender || d.lender, preparedBy: s.doc.preparedBy || d.preparedBy };
+  return { ...s, kind, area, doc, items: s.items.map((it) => (it.head && !heads.some((h) => h.id === it.head) ? { ...it, head: '' } : it)) };
 }
 
 const UNIT_PER: Record<string, string> = { sqft: 'a sq ft', sqm: 'a sq m', rmt: 'a running metre', rft: 'a running ft', cum: 'a cu m', cft: 'a cu ft', kg: 'a kg', MT: 'a tonne', nos: 'each', set: 'a set', LS: 'a lot', bag: 'a bag', litre: 'a litre' };

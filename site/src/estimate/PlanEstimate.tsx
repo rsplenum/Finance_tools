@@ -28,9 +28,10 @@ import { sharePlan } from './shared';
 import { billDoc, billFileName, planDoc, planDocNeeds, planDocStatus, planFileName } from './plan-document';
 import {
   BHK_CHOICES, CITY_CHOICES, OTHER_CITY, EMPTY_PLAN, HOME_CHOICES, LEVEL_CHOICES, LEVEL_NAMES, RULE_HEIGHT, WORD_CHOICES, WORK_CHOICES, PART_CHOICES, areaLabel, builds, checkedLine, floorsQuestion, heightOf, plainOf, sideUnit,
-  withItem, withKind, withPart, withLevel, withPlotReset, withPlotSide, withAttached, withBalcony, withExtra, withBathAdded, withBathTakenOut, withBedroomAdded, withBedroomTakenOut, withBhk, withRoomLevel, withRoomReset, withRoomSide, withRoomWord, withSection, withSewer, withSlider, withUnit,
+  withItem, withKind, withPart, withLevel, withPlotReset, withPlotSide, withAttached, withBalcony, withExtra, withBathAdded, withBathTakenOut, withBedroomAdded, withBedroomTakenOut, withBhk, withRoomLevel, withRoomReset, withRoomSide, withRoomWord, withSection, withSewer, withSlider, withUnit, withHeight, withFloors, withLift, withSteel, withTake, steelOf, qtyText,
   type AreaUnit, type PlanFacts, type PlanState, groupKey, tooBig, AREA_BIG,
 } from './plan-state';
+import type { Misfit } from '../../../engine/estimate-links';
 import type { CompareCell, DrawerView, LineView, PlanPreview, PlanView, RoomView, RungView, SectionView, WhyView } from './plan-model';
 import { previewOf, useWork, WORKING, type Work } from './plan-work';
 import type { Bhk, ExtraKind, Level } from '../../../engine/architect';
@@ -100,7 +101,7 @@ export function Question({ id, s, update, toLevel, quiet }: { id: AskId; s: Plan
         </div>
       </fieldset>
     </div>;
-    case 'floors': return <div data-question><Choice name="fld-floors" legend={floorsQuestion(s.kind).legend} options={floorsQuestion(s.kind).options} value={s.floors ? String(s.floors) : undefined} columns onChange={(f) => update((x) => ({ ...x, floors: Number(f) }))} /></div>;
+    case 'floors': return <div data-question><Choice name="fld-floors" legend={floorsQuestion(s.kind).legend} options={floorsQuestion(s.kind).options} value={s.floors ? String(s.floors) : undefined} columns onChange={(f) => update((x) => withFloors(x, Number(f)))} /></div>;
     case 'home': return <div data-question><Choice name="fld-home" legend="Flat or house?" options={HOME_CHOICES} value={s.home} columns onChange={(home) => update((x) => ({ ...x, home }))} /></div>;
     // The six cities and another place as tiles of their own step (FLOW3, the STEP1 demo), never a list to open.
     case 'city': return <div data-question><Choice name="fld-city" legend="Which city?" quiet={quiet} columns value={s.city}
@@ -631,17 +632,30 @@ export const assumedRows = (v: PlanView): AssumedRow[] => v.assumed.map((a, i) =
  * the outline it is drawn round (the area and the floors): nothing missing is defaulted. Each is drawn in The rooms' plan.
  */
 export function HomeBoxes({ s, v, update, why }: { s: PlanState; v?: PlanView; update: Update; why: (what: string) => string | undefined }) {
-  const bad = heightOf(s.height) === null, unit = sideUnit(s.unit), plot = v?.plot;
+  const bad = heightOf(s.height) === null, unit = sideUnit(s.unit), plot = v?.plot, rule = v?.house, steelBad = steelOf(s.steel) === null;
+  const mis = (field: Misfit['field']) => v?.misfits.filter((m) => m.field === field).map((m) => <MisfitNote key={m.field} m={m} update={update} />);
   const plotSide = (which: 'l' | 'b') => plot && <TextField id={`fld-plot-${which}`} class="w-28" label={`Plot ${which === 'l' ? 'length' : 'width'}, ${unit}`} inputMode="decimal"
     value={plot[which]} placeholder={plot.planned[which]} invalid={!!plot.bad} onCommit={(t) => update((x) => withPlotSide(x, which, t))} />;
   return <>
     <div class="mt-8 max-w-xs"><TextField id="fld-height" pro label="Ceiling height, in metres" inputMode="decimal" value={s.height} byDefault={String(RULE_HEIGHT)} keepBlank invalid={bad}
-      hint={why('Ceiling height')} said={bad ? `Not understood. Type a height from 2 to 6 metres, like 3. Until then the estimate uses ${RULE_HEIGHT} m.` : undefined} onCommit={(t) => update((x) => ({ ...x, height: t }))} /></div>
+      hint={why('Ceiling height')} said={bad ? `Not understood. Type a height from 2 to 6 metres, like 3. Until then the estimate uses ${RULE_HEIGHT} m.` : undefined} onCommit={(t) => update((x) => withHeight(x, t))} />{mis('height')}</div>
     {s.kind === 'build' && plot && <div class="mt-8"><ProSlot id="pl-plot" mine={plot.own} reason={why('The plot')} onBack={() => update(withPlotReset)}>
       <h3 class="text-base font-semibold text-ink">The plot</h3>
       <div class="mt-2 flex flex-wrap items-end gap-x-3 gap-y-2">{plotSide('l')}{plotSide('b')}</div>
       {plot.bad && <p data-testid="pl-plot-bad" class="mt-1 text-sm text-bad">{plot.bad} Until then the planned plot is used.</p>}
+      {mis('plot')}
     </ProSlot></div>}
+    {/* The structure's two linked figures (UX-39.2): the lift, in or out, and the steel a sq ft; each the rule's for its floors until changed. */}
+    {s.kind === 'build' && rule && <div class="mt-8"><ProSlot id="pl-lift" mine={s.lift !== undefined} reason={why('Lift') ?? rule.liftWhy} onBack={() => update((x) => withLift(x, undefined))}>
+      <label for="fld-lift" class="flex min-h-6 items-center gap-2 text-base text-ink">
+        <input type="checkbox" id="fld-lift" checked={s.lift ?? rule.lift} onChange={(e) => update((x) => withLift(x, (e.currentTarget as HTMLInputElement).checked))} class="h-4 w-4 accent-ink" />
+        A lift
+      </label>
+      {mis('lift')}
+    </ProSlot></div>}
+    {s.kind === 'build' && rule && <div class="mt-8 max-w-xs"><TextField id="fld-steel" pro label="Steel, in kg a sq ft" inputMode="decimal" value={s.steel ?? ''} byDefault={rule.steel} keepBlank invalid={steelBad}
+      hint={`${why('Structure') ?? ''} ${rule.band} kg fits these floors.`.trim()} said={steelBad ? `Not understood. Type a figure from 1 to 10 kg, like 4. Until then the estimate uses ${rule.steel} kg.` : undefined}
+      onCommit={(t) => update((x) => withSteel(x, t))} />{mis('steel')}</div>}
     {s.kind === 'build' && <div class="mt-8"><ProSlot id="pl-sewer" mine={s.sewer} reason={why('Water')} onBack={() => update((x) => withSewer(x, false))}>
       <label for="fld-sewer" class="flex min-h-6 items-center gap-2 text-base text-ink">
         <input type="checkbox" id="fld-sewer" checked={s.sewer} onChange={(e) => update((x) => withSewer(x, (e.currentTarget as HTMLInputElement).checked))} class="h-4 w-4 accent-ink" />
@@ -649,6 +663,25 @@ export function HomeBoxes({ s, v, update, why }: { s: PlanState; v?: PlanView; u
       </label>
     </ProSlot></div>}
   </>;
+}
+
+/**
+ * A figure of the reader's that the rest of the case no longer fits (UX-39.3): why, the values that fit and one tap that puts
+ * one in. Shown on the field it is about in Professional, and in Simple under the home's questions (`Misfits`).
+ */
+export function MisfitNote({ m, update }: { m: Misfit; update: Update }) {
+  return <div role="status" data-testid={`pl-misfit-${m.field}`} class="mt-2 text-sm">
+    <p class="max-w-prose text-pretty text-bad">{m.why}</p>
+    <button type="button" data-testid={`pl-misfit-${m.field}-take`} class={`mt-2 ${LINK_BUTTON}`} onClick={() => update((x) => withTake(x, m.take))}>{m.takeText}</button>
+  </div>;
+}
+/** Simple's list of the reader's figures that no longer fit (UX-39.3): each with its fix, under the home's questions. */
+export function Misfits({ v, update }: { v?: PlanView; update: Update }) {
+  if (!v?.misfits.length) return null;
+  return <div data-testid="pl-misfits" class="mt-8 max-w-[40rem]">
+    <h3 class="text-base font-semibold text-ink">{v.misfits.length === 1 ? 'One of your own figures no longer fits' : `${v.misfits.length} of your own figures no longer fit`}</h3>
+    {v.misfits.map((m) => <div key={m.field}><p class="mt-3 text-sm font-medium text-ink">{m.what}</p><MisfitNote m={m} update={update} /></div>)}
+  </div>;
 }
 
 /** What can change the decision (V1), largest first: the verdict's one list to check; the rest are Professional's. */

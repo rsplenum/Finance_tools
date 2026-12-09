@@ -542,12 +542,13 @@ export const STATES = {
       await leave(page, '#fld-pl-property', 'Flat 4, Example Towers, Pune');
       await page.locator('#fld-pl-property').scrollIntoViewIfNeeded();
     },
-    // The typed quotation (scripts/site-check.mjs, P2): two lines, GST at 18%, no contingency yet.
+    // The contractor's quotation (scripts/site-check.mjs, P2) once the walk's new house exists (UX-39.4): two lines, GST at 18%, no contingency yet.
     typed: async (page) => {
+      await page.check('#fld-work-build'); await page.check('#fld-city-pune');
+      await estPast(page, '#fld-floors-2'); await page.check('#fld-floors-2');
+      await leave(page, '#fld-carpet', '1,200'); await page.check('#fld-bhk-3');
+      await page.getByTestId('est-next').click(); await page.check('#fld-level-1'); await page.getByTestId('reading-total').waitFor();
       await page.locator('#typed-path > summary').click();
-      await page.waitForSelector('#typed-path astro-island:not([ssr])', { state: 'attached' }); // client:visible (UXR7)
-      await page.check('field=New construction');
-      await leave(page, '#fld-area', '1,200');
       await page.selectOption('#fld-item-1-head', 'earthwork');
       await leave(page, '#fld-item-1-description', 'Excavation for foundations');
       await leave(page, '#fld-item-1-quantity', '45');

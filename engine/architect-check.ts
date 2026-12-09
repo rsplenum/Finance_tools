@@ -61,7 +61,8 @@ export function architectCheck(input: ArchitectInput, banded = false): Architect
     const ring = len * wide - (len - thick * 2) * (wide - thick * 2);
     const well = Q.house.stair.l * Q.house.stair.w, m = Q.house.plot;
     // A new house of the rule's floors and up: a lift's well on every floor, depth by width, never on an extension's floors.
-    const shaft = kind === 'build' && floors >= Q.house.lift.from ? Q.house.lift.d * Q.house.lift.w : 0;
+    // The professional's own lift, in or out, over the rule (UX-39.2), read here apart from the engine's.
+    const shaft = kind === 'build' && (input.lift ?? floors >= Q.house.lift.from) ? Q.house.lift.d * Q.house.lift.w : 0;
     carpet = typed - floors * ring - floors * well - floors * shaft;
     // The plot side by side: the user's two sides sorted, or the outline's breadth and length with the margins added.
     const own = input.plot ? [input.plot.l, input.plot.b].sort((a, b) => a - b) : null;
@@ -206,7 +207,7 @@ export function architectCheck(input: ArchitectInput, banded = false): Architect
     return false;
   };
   // A section with floors (the lift) is a new house's of so many floors and up.
-  const shown = (sec: string) => { const it = Q.sections.find((x) => x.id === sec), only = it?.kinds, from = it?.floors; return (only === undefined || only.includes(kind)) && (from === undefined || (shell !== null && shell.floors >= from)) && reaches(sec); };
+  const shown = (sec: string) => { const it = Q.sections.find((x) => x.id === sec), only = it?.kinds, from = it?.floors; return (only === undefined || only.includes(kind)) && (from === undefined || (shell !== null && (kind === 'build' && input.lift !== undefined ? input.lift : shell.floors >= from))) && reaches(sec); };
   // A section with no switch of its own takes the one it follows (the light fittings were Electrical’s until 08-12-2026).
   const switched = (sec: string) => { const by = Q.sections.find((x) => x.id === sec)?.follows; return input.sections?.[sec] ?? (by ? input.sections?.[by] : undefined); };
   const sectionOn = (sec: string) => shown(sec) && (switched(sec) ?? (job ? job.on : Q.kinds[kind].on).includes(sec));
@@ -256,7 +257,8 @@ export function architectCheck(input: ArchitectInput, banded = false): Architect
           // An extension's floors on the house's columns: the foundation's part of the structure taken away, the check's way.
           const sh = hs.stages.shares, half = (b: [number, number]) => b[0] + (b[1] - b[0]) / 2;
           // Steel for a new house of the tall rule's floors and up is that rule's, the check's way: looked up here, apart from the engine's.
-          const each = k === 'steel' && !shell.onTop && shell.floors >= hs.tall.from ? hs.tall.steel : (hs.thumb[k] as number);
+          // A steel typed over the rule (UX-39.2) is the professional's, for every floor alike.
+          const each = k === 'steel' && input.steel !== undefined ? input.steel : k === 'steel' && !shell.onTop && shell.floors >= hs.tall.from ? hs.tall.steel : (hs.thumb[k] as number);
           const away = shell.onTop ? (builtFeet * each * half(sh.foundation)) / (half(sh.foundation) + half(sh.frame) + half(sh.walls)) : 0;
           const n = each * builtFeet - away;
           return k === 'sand' || k === 'aggregate' ? n * FOOT * FOOT * FOOT : n;

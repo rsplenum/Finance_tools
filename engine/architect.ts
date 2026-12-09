@@ -17,7 +17,7 @@
  */
 import {
   R, LEVELS, SECTIONS, WORK_KINDS, PARTS, partOf, CITIES, SIZE_WORDS, BHKS, FLOORS, FLOORS_ADDED, builds, ROOM_SIDE, EXTRAS, BATHS, PLOT_SIDE, cityFactor, wordOf, sizeAt, bedroomsOf, bathsOf, houseOf, architectNeeds, wordName, levelName,
-  LEVEL_NAMES, WORD_AT, isNum, steelFor, extentsOf, extentSections, type ExtentRule,
+  LEVEL_NAMES, WORD_AT, isNum, steelFor, liftOn, extentsOf, extentSections, type ExtentRule,
 } from './architect-rules';
 import { CFT_PER_CUM, choices, ENTRIES, FAMILIES, FT_PER_M, LIBRARY_DATE, LIBRARY_STATUS, ladder, per, price, SQFT_PER_SQM, type Entry, type Family, type ItemKind, type Unit } from './library';
 import { inr, round2 as r2 } from './util';
@@ -101,12 +101,12 @@ export interface Rules {
   quote: { farOut: number } & Sourced;
   house: {
     floors: { open: number } & Sourced; shape: { aspect: number } & Sourced; slab: { m: number } & Sourced; parapet: { m: number } & Sourced; terraceUpturn: { m: number } & Sourced;
-    stair: { w: number; l: number; going: number; gap: number; flight: number; treads: number; landing: number } & Sourced;
+    stair: { w: number; l: number; going: number; gap: number; flight: number; treads: number; landing: number; riserMax: number } & Sourced;
     cabin: { h: number } & Sourced;
     /** A house of `from` floors and up has a lift (EST-G4): its well's width (the door's side) and depth, the door, the pit and the height over the top floor, in metres. */
-    lift: { from: number; w: number; d: number; door: number; pit: number; overhead: number } & Sourced;
+    lift: { from: number; /** The height in metres from which the bye-laws ask for a lift (UX-39.3). */ atM: number; w: number; d: number; door: number; pit: number; overhead: number } & Sourced;
     /** A house of `from` floors and up takes this much steel a sq ft, in place of the rule of thumb's (EST-G4). */
-    tall: { from: number; steel: number } & Sourced;
+    tall: { from: number; steel: number; /** The kg a sq ft that fits a house of up to `upTo` floors (the last band: any more), for a figure typed over the rule (UX-39.3). */ bands: { upTo?: number; low: number; high: number }[]; bandsWhy: string } & Sourced;
     thumb: { cement: number; steel: number; sand: number; aggregate: number; bricks: number } & Sourced;
     plot: { front: number; rear: number; side: number } & Sourced;
     outside: { wall: number; gate: { w: number; h: number } } & Sourced;
@@ -158,6 +158,10 @@ export interface ArchitectInput {
   plot?: { l: number; b: number };
   /** For a new house: the city's sewer reaches the plot, so a sewer connection takes the septic tank's place. */
   sewer?: boolean;
+  /** For a new house: a lift or none, over the rule's (a lift from its floors up); Professional's (UX-39.2). */
+  lift?: boolean;
+  /** For a new house or an extension: the kg of steel a sq ft, over the rule's; Professional's (UX-39.2). */
+  steel?: number;
 }
 
 export interface Room {
@@ -197,7 +201,7 @@ export interface Flag { text: string; decides: boolean; n: number }
 /** A new house's plot: its sides in metres (the longer one its length), whether they are the user's, and whether the outline fits in it. */
 export interface Plot { l: number; b: number; sqm: number; own: boolean; fits: boolean }
 /** A new house's outline: lengths in metres, areas in sq m, each floor alike; a stair on each floor and a cabin over the top one. */
-export interface House { floors: number; /** An extension's floors on top of a house (E5b), not a new house. */ added: boolean; builtSqm: number; footprint: number; l: number; b: number; wall: number; stair: number; /** The lift well's area on each floor, sq m; 0 with no lift. */ lift: number; carpetSqm: number; floorToFloor: number; cabin: number; plot: Plot }
+export interface House { floors: number; /** An extension's floors on top of a house (E5b), not a new house. */ added: boolean; /** The kg of steel a sq ft: the professional's, else the rule's (UX-39.2). */ steel: number; builtSqm: number; footprint: number; l: number; b: number; wall: number; stair: number; /** The lift well's area on each floor, sq m; 0 with no lift. */ lift: number; carpetSqm: number; floorToFloor: number; cabin: number; plot: Plot }
 /** A stage of a new house for a construction loan's payments: what is done by then, and its amount (E5). */
 export interface Stage { id: string; name: string; what: string; amount: number; share: number }
 /** A part of the carpet area: a room, the passage, or the inside walls (id 'walls'); its share of the carpet area. */
@@ -457,7 +461,7 @@ function switchOf(input: ArchitectInput, id: string): boolean | undefined {
 function sectionsOn(input: ArchitectInput): string[] {
   const kind = input.kind as WorkKind, part = partOf(input), floors = builds(kind) ? input.floors ?? null : null;
   const base = (part ? R.parts[part] : R.kinds[kind]).on;
-  return SECTIONS.filter((s) => sectionFor(s.id, kind, part, floors) && (switchOf(input, s.id) ?? base.includes(s.id))).map((s) => s.id);
+  return SECTIONS.filter((s) => sectionFor(s.id, kind, part, floors, liftOn(input)) && (switchOf(input, s.id) ?? base.includes(s.id))).map((s) => s.id);
 }
 /** The tier whose sections are the input’s, or null when the user’s own switches match none. */
 export function extentAt(input: ArchitectInput): string | null {
@@ -487,9 +491,10 @@ interface Ctx {
   on: (section: string) => boolean; levelOf: (section: string, r?: Room | null) => Level; house: House | null; bhk: Bhk;
 }
 /** Whether a section is shown for a kind of work; one with `floors` (the lift) only for a new house of so many floors. */
-export const sectionFor = (section: string, kind: WorkKind, part?: Part | null, floors?: number | null) => {
+export const sectionFor = (section: string, kind: WorkKind, part?: Part | null, floors?: number | null, lift?: boolean) => {
   const s = R.sections.find((x) => x.id === section), k = s?.kinds;
-  return (!k || k.includes(kind)) && (!s?.floors || (floors ?? 0) >= s.floors) && (!part || (PART_SECTIONS.get(part) as Set<string>).has(section));
+  // The lift's section follows the house's lift: the professional's answer, else its floors (UX-39.2).
+  return (!k || k.includes(kind)) && (!s?.floors || (lift ?? (floors ?? 0) >= s.floors)) && (!part || (PART_SECTIONS.get(part) as Set<string>).has(section));
 };
 /** The sections a part can reach: those of its rooms' slots and of the whole home's families it keeps, for a renovation;
  * of those only its own list when it has one (painting reaches every room but shows two). */
@@ -507,12 +512,12 @@ function work(input: ArchitectInput, banded = false): ArchitectEstimate {
   const factor = cityFactor(input.city as string);
   const city = factor ?? 1;
   const H = input.heightM ?? R.height.m;
-  const house = builds(kind) ? houseOf(typedSqm, input.floors as number, H, kind === 'build' ? input.plot : undefined, kind === 'extend') : null;
+  const house = builds(kind) ? houseOf(typedSqm, input.floors as number, H, kind === 'build' ? input.plot : undefined, kind === 'extend', { lift: input.lift, steel: input.steel }) : null;
   const carpetSqm = house ? house.carpetSqm : typedSqm;
   const rooms = ownRooms(planRooms(bhk, carpetSqm, input.roomWords, input, house), input), openings = planOpenings(rooms, !!house && !house.added);
   // A part takes its rooms only, and of the whole home's lines the ones it keeps, measured over those rooms (D-UX-276).
   const P = part ? R.parts[part] : null, scope = P?.rooms ? rooms.filter((r) => (P.rooms as RoomKind[]).includes(r.kind)) : rooms;
-  const on = (s: string) => sectionFor(s, kind, part, house?.floors) && (switchOf(input, s) ?? (P ?? R.kinds[kind]).on.includes(s));
+  const on = (s: string) => sectionFor(s, kind, part, house?.floors, house ? house.lift > 0 : undefined) && (switchOf(input, s) ?? (P ?? R.kinds[kind]).on.includes(s));
   const slider = (s: string) => R.sections.find((x) => x.id === s)?.slider ?? false;
   const levelOf = (s: string, r?: Room | null): Level => (slider(s) ? r?.level ?? input.sliders?.[s] ?? level : level);
   const ctx: Ctx = { input, kind, part, home, H, carpetSqm, rooms, scope, openings, on, levelOf, house, bhk };
@@ -564,7 +569,7 @@ function work(input: ArchitectInput, banded = false): ArchitectEstimate {
   for (const r of scope) for (const slot of R.templates[r.kind]) place(slot, r);
   for (const slot of R.templates.flat) if (!P || P.whole.includes(slot.family)) place(slot, null);
 
-  const sections: SectionTotal[] = R.sections.filter((s) => sectionFor(s.id, kind, part, house?.floors)).map((s) => {
+  const sections: SectionTotal[] = R.sections.filter((s) => sectionFor(s.id, kind, part, house?.floors, house ? house.lift > 0 : undefined)).map((s) => {
     const ls = lines.filter((l) => l.section === s.id);
     return { id: s.id, name: s.name, on: on(s.id), slider: s.slider, level: s.slider ? levelOf(s.id) : null, amount: r2(ls.reduce((t, l) => t + l.amount, 0)), lines: ls.length };
   });
@@ -858,7 +863,7 @@ function measureHouse(rule: string, h: House, ctx: Ctx): { base: number; how: st
   if (rule === 'plinth') return { base: h.footprint, how: `The ground floor's outline, ${f2(h.l)} × ${f2(h.b)} m: ${f2(h.footprint)} sq m` };
   if (rule.startsWith('struct:')) {
     // An extension's floors stand on the house's columns (E5b): the rules of thumb, a whole house's, less the foundation's share.
-    const keep = h.added ? 1 - stageShare('foundation') : 1, what = rule.slice(7) as 'cement' | 'steel' | 'sand' | 'aggregate' | 'bricks', each = what === 'steel' ? steelFor(h.floors, h.added) : s.thumb[what], n = each * sqft * keep;
+    const keep = h.added ? 1 - stageShare('foundation') : 1, what = rule.slice(7) as 'cement' | 'steel' | 'sand' | 'aggregate' | 'bricks', each = what === 'steel' ? h.steel : s.thumb[what], n = each * sqft * keep;
     const on = `${f2(sqft)} sq ft of built-up area and ${h.lift ? 'cabin' : 'stair cabin'}${h.added ? ` × ${(keep * 100).toFixed(2)}%, less the foundation and plinth's share of the structure` : ''}`;
     if (what === 'sand' || what === 'aggregate') return { base: n / CFT_PER_CUM, how: `${each} cft a sq ft × ${on} = ${f2(n)} cft = ${f2(n / CFT_PER_CUM)} cu m` };
     const word = what === 'cement' ? 'bags' : what === 'steel' ? 'kg' : 'bricks';
@@ -991,7 +996,7 @@ function assumptions(ctx: Ctx, bhk: Bhk, cityName: string, factor: number | null
   const baths = rs.filter((r) => r.kind === 'bath').length;
   const on = R.sections.filter((s) => ctx.on(s.id)).map((s) => s.name).join(', ');
   const h = ctx.house, typed = rs.filter((r) => r.typed).length;
-  const can = R.sections.filter((s) => sectionFor(s.id, ctx.kind, ctx.part, h?.floors)), nOn = can.filter((s) => ctx.on(s.id)).length, off = can.length - nOn;
+  const can = R.sections.filter((s) => sectionFor(s.id, ctx.kind, ctx.part, h?.floors, h ? h.lift > 0 : undefined)), nOn = can.filter((s) => ctx.on(s.id)).length, off = can.length - nOn;
   return [
     ...(h ? houseAssumed(ctx, h, side, m) : []),
     { what: 'Rooms', brief: `${counted(rs)}${typed ? `; ${typed} sized by you` : ''}`, shown: rooms,
@@ -1031,7 +1036,7 @@ export function assumedSoFar(input: Partial<ArchitectInput>): Assumption[] {
   const kind = input.kind, part = kind ? partOf(input as ArchitectInput) : null;
   if (kind) {
     const all = new Set(sectionsOn(input as ArchitectInput)), floors = builds(kind) ? input.floors ?? null : null;
-    const can = R.sections.filter((s) => sectionFor(s.id, kind, part, floors)), on = can.filter((s) => all.has(s.id));
+    const can = R.sections.filter((s) => sectionFor(s.id, kind, part, floors, liftOn(input))), on = can.filter((s) => all.has(s.id));
     out.push(sectionsRow(on.length, can.length - on.length, on.map((s) => s.name).join(', '), kind, part));
   }
   if (input.city) { const f = cityFactor(input.city); out.push(cityRow(R.cities.list.find((c) => c.id === input.city)?.name ?? 'Other', f)); }
@@ -1093,7 +1098,7 @@ function houseAssumed(ctx: Ctx, h: House, side: (x: number) => string, m: boolea
   const { people, sump, tank } = waterOf(ctx.bhk);
   const pct = (x: number) => `${(x * 100).toFixed(2)}%`, P = 2 * (h.plot.l + h.plot.b), wall = Math.max(0, P - hs.outside.gate.w);
   const plot = `${side(h.plot.l)} × ${side(h.plot.b)} ${unit}, ${area(h.plot.sqm)}`;
-  const steel = steelFor(h.floors, h.added), tall = steel !== th.steel;
+  const steel = h.steel, tall = steel !== th.steel, ownSteel = ctx.input.steel !== undefined;
   if (h.added) {
     // An extension (E5b): the new floors on the house, no plot, outside works, sump or septic tank of its own.
     const keep = 1 - stageShare('foundation'), x = hs.extension, frame = stageShare('frame') / (stageShare('frame') + stageShare('walls'));
@@ -1112,7 +1117,9 @@ function houseAssumed(ctx: Ctx, h: House, side: (x: number) => string, m: boolea
     ...(h.lift ? [{ what: 'Lift', brief: 'One, for 6 persons', reason: REASON.lift, shown: `One passenger lift serving all ${h.floors} floors, in a well ${hs.lift.w} m wide and ${hs.lift.d} m deep beside the stair's landing: the Indian Standard's well for 6 persons, with a ${hs.lift.door} m door, a pit ${hs.lift.pit} m deep and ${hs.lift.overhead} m over the top floor; ${ctx.on('lift') ? 'priced in the Lift section at its level' : 'the Lift section is switched off, so its well is kept and the lift is not priced'}`, why: hs.lift.why, src: hs.lift.src }] : []),
     { what: 'Floor to floor', brief: `${f2(h.floorToFloor)} m`, reason: REASON.floor, shown: `${f2(h.floorToFloor)} m: the ceiling and a ${hs.slab.m * 1000} mm slab; a ${f2(hs.parapet.m)} m parapet on the terrace`, why: `${hs.slab.why} ${hs.parapet.why}`, src: [...hs.slab.src, ...hs.parapet.src] },
     { what: 'The plot', brief: `${side(h.plot.l)} × ${side(h.plot.b)} ${unit}, ${area(h.plot.sqm)}`, reason: h.plot.own ? (h.plot.fits ? REASON.plotOwn : 'The size you typed, smaller than the house’s outline.') : REASON.plot, shown: h.plot.own ? `${plot}, your size${h.plot.fits ? '' : ', smaller than the house\'s outline'}` : `${plot}: the house's outline with ${hs.plot.front} m in front, ${hs.plot.rear} m behind and ${hs.plot.side} m on each side`, why: hs.plot.why, src: hs.plot.src },
-    tall
+    ownSteel
+      ? { what: 'Structure', brief: `Rules of thumb; ${steel} kg of steel a sq ft`, reason: 'The steel you typed; the rest by the rules of thumb.', shown: `For each sq ft of built-up area and of the cabin: ${th.cement} bags of cement, ${steel} kg of steel (your figure), ${th.sand} cft of sand, ${th.aggregate} cft of aggregate and ${th.bricks} bricks, and the labour by stage`, why: `${hs.tall.bandsWhy} ${th.why}`, src: [...new Set([...hs.tall.src, ...th.src])] }
+      : tall
       ? { what: 'Structure', brief: `Rules of thumb; ${steel} kg of steel a sq ft`, reason: REASON.tall, shown: `For each sq ft of built-up area and of the cabin: ${th.cement} bags of cement, ${steel} kg of steel (a house of ${hs.tall.from} floors; ${th.steel} kg for a lower one), ${th.sand} cft of sand, ${th.aggregate} cft of aggregate and ${th.bricks} bricks, and the labour by stage`, why: `${hs.tall.why} ${th.why}`, src: [...new Set([...hs.tall.src, ...th.src])] }
       : { what: 'Structure', brief: 'Rules of thumb a sq ft', reason: REASON.thumb, shown: `For each sq ft of built-up area and of the stair cabin: ${th.cement} bags of cement, ${th.steel} kg of steel, ${th.sand} cft of sand, ${th.aggregate} cft of aggregate and ${th.bricks} bricks, and the labour by stage`, why: th.why, src: th.src },
     { what: 'Outside works', brief: 'Wall, gate and paving', reason: REASON.outside, shown: `A brick compound wall ${f2(hs.outside.wall)} m high round the plot, ${f2(wall)} m with a ${f2(hs.outside.gate.w)} m gate, painted on both faces; the open ground round the house paved, ${area(Math.max(0, h.plot.sqm - h.footprint))}`, why: hs.outside.why, src: hs.outside.src },
@@ -1154,7 +1161,7 @@ function flags(ctx: Ctx, bhk: Bhk, carpetSqft: number, lines: Line[], unpriced: 
       : `The rooms are planned as one home of ${Math.round(carpetSqft)} sq ft of carpet area, the built-up area less the outer walls and the stair.`, inRooms);
     for (const r of ctx.rooms.filter((x) => x.id.startsWith('terrace-'))) check(`No room is on the ${floorName(r.floor)}: its ${Math.round(r.sqm * SQFT_PER_SQM)} sq ft is priced as an open terrace (waterproofing, anti-skid tiles, a drain and a light), with a door from its passage. Add a room, or build fewer floors.`, sum((l) => l.room === r.id));
     if (!h.added && ctx.rooms.some((r) => r.id === 'balcony')) note('A ground floor has no balcony: the balcony is the sit-out at the front door, open on its other sides.', sum((l) => l.room === 'balcony'));
-    if (riser > 0.19 + 1e-9) check(`The stairs' risers come to ${Math.round(riser * 1000)} mm, above the Code's 190 mm for a house: a floor this tall needs more steps than the rule's ${2 * (R.house.stair.treads + 1)}.`, section('exterior'));
+    if (riser > R.house.stair.riserMax + 1e-9) check(`The stairs' risers come to ${Math.round(riser * 1000)} mm, above the Code's 190 mm for a house: a floor this tall needs more steps than the rule's ${2 * (R.house.stair.treads + 1)}.`, section('exterior'));
     if (h.added) {
       // An extension (E5b): what a lender asks besides the estimate, and what stays the house's own. The cities' range is a
       // new house's, so it is not a check on the floors added.

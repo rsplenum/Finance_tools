@@ -2052,7 +2052,8 @@ for (const width of touched('/estimate/') ? [390, 1440] : []) {
 checkAll('estimate-3', '/estimate/', async () => {
 for (const scheme of touched('/estimate/') ? ['light', 'dark'] : []) {
   const { ctx, page, v } = await open('/estimate/', { scheme });
-  if (await page.locator('#typed-path').evaluate((d) => d.open)) v('the typed quotation is open on load');
+  // UX-39.4: the contractor's quotation shows only once the walk's case exists; never before, and never asking the work again.
+  if (await page.locator('#typed-path').count()) v('UX-39.4: the contractor\'s quotation shows before the walk is answered');
   await page.getByTestId('mode-pro').click();   // NEW4: every room, item and rate
   await ceiling(page, v, 7, 'the estimate in Professional', '#six-questions', EST_PRO);
   await estAnswer(page, { work: 'renovate', home: 'flat', area: '1,000', bhk: '2', level: '1' });
@@ -2131,7 +2132,7 @@ for (const scheme of touched('/estimate/') ? ['light', 'dark'] : []) {
   // above it, past the 20% allowed. "Door" fits more than one family, so it is not matched until the main door is picked;
   // its band at Basic, laminated, ₹5,830.85–32,323.42 each.
   await page.locator('#typed-path > summary').click();
-  await page.waitForSelector('#typed-path astro-island:not([ssr])', { state: 'attached' }); // client:visible (UXR7)
+  if (await page.locator('#fld-kind, #fld-area, [name="fld-kind"]').count()) v('UX-39.4: the quotation asks again what the walk knows');
   await page.getByTestId('from-bill').click();
   const billLines = billBook[0]?.data.filter((r) => typeof r[0] === 'string' && /^\d+\.\d+$/.test(r[0])).length ?? 0;
   const checks = await page.locator('[data-testid^="item-"][data-testid$="-check"]').allTextContents();
@@ -2359,13 +2360,13 @@ check('estimate-4', '/estimate/', async () => {
 
 // The construction estimate typed from a quotation (P2), the second path, by hand: excavation 45 cum × 350 = 15,750 and
 // RCC 28 cum × 9,500 = 2,66,000; works 2,81,750; GST at 18% 50,715; no contingency; total 3,32,465; per sq ft 3,32,465 ÷
-// 1,200 = 277.05.
+// 1,200 = 277.05. The house is the walk's: new, two floors, 1,200 sq ft built-up (UX-39.4).
 check('estimate-5', '/estimate/', async () => {
   const { ctx, page, v } = await open('/estimate/', { scheme: 'light' });
+  // UX-39.4: the work and the built-up area come from the walk, never asked again.
+  await estAnswer(page, { work: 'build', floors: '2', area: '1,200', bhk: '3', level: '1' });
   await page.locator('#typed-path > summary').click();
-  await page.waitForSelector('#typed-path astro-island:not([ssr])', { state: 'attached' }); // client:visible (UXR7)
-  await page.check('field=New construction');
-  await leave(page, '#fld-area', '1,200');
+  await expectFigures(page, v, 'quote-from-walk', '1,200', 'the quotation reads back the walk\'s area');
   await page.selectOption('#fld-item-1-head', 'earthwork');
   await expectValue(page, v, '#fld-item-1-unit', 'cum', "the head's usual unit");
   await leave(page, '#fld-item-1-description', 'Excavation for foundations');
@@ -4098,6 +4099,33 @@ check('estimate-8', '/estimate/', async () => {
   const plain = await open('/estimate/');
   if (await plain.page.getByTestId('pl-in-app').count()) plain.v('Q1: the in-app line shows in a phone\'s own browser');
   await plain.ctx.close();
+});
+
+// Linked assumptions (MODE1b, ledger UX-39.3, D-UX-435): Professional shows the home's assumptions on its step; a figure of
+// the reader's own that a later answer leaves behind is flagged under its box with the range that fits and one tap to take it;
+// Simple lists the same flags. Rahul's example: one floor to three, the steel typed for one floor no longer fits.
+check('estimate-9', '/estimate/', async () => {
+  const { ctx, page, v } = await open('/estimate/');
+  await page.getByTestId('mode-pro').click();
+  await estAnswer(page, { work: 'build', floors: '1', area: '5,000', bhk: '3', level: '1' });
+  if (!(await page.locator('[data-testid^="est-where-row-"]').count())) v('UX-39.2: Professional shows no assumption on the where step');
+  await page.getByTestId('est-head-home').click();
+  for (const id of ['#fld-steel', '#fld-lift', '#fld-height']) if (!(await page.locator(id).count())) v(`UX-39.2: Professional's home step has no ${id}`);
+  await leave(page, '#fld-steel', '3.2');
+  if (await page.locator('[data-testid^="pl-misfit-"][role]').count()) v('UX-39.3: 3.2 kg flagged on one floor, where 3 to 4 kg fits');
+  await page.check('#fld-floors-3');
+  const flag = page.getByTestId('pl-misfit-steel');
+  if (!(await flag.isVisible({ timeout: 3000 }).catch(() => false))) v('UX-39.3: three floors leave 3.2 kg of steel unflagged');
+  else {
+    await page.getByTestId('pl-misfit-steel-take').click();
+    if (await page.inputValue('#fld-steel') !== '3.5') v(`UX-39.3: the fix took ${await page.inputValue('#fld-steel')} kg, not 3.5`);
+    if (await flag.count()) v('UX-39.3: the steel flag stays after its fix');
+  }
+  await page.check('#fld-floors-5'); await page.uncheck('#fld-lift');
+  if (!(await page.getByTestId('pl-misfit-lift').isVisible({ timeout: 3000 }).catch(() => false))) v('UX-39.3: five floors with no lift are not flagged');
+  await page.getByTestId('mode-simple').click();
+  if (!(await page.getByTestId('pl-misfits').isVisible({ timeout: 3000 }).catch(() => false))) v('UX-39.3: Simple does not list the figures that no longer fit');
+  await ctx.close();
 });
 
 // Answers kept in the tab (UXR2, D-UX-157 to D-UX-162; the DSCR, now kept on the device, is checked with its page above): each tool, typed into, reloaded and opened from home's fictional

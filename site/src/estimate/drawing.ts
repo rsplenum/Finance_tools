@@ -465,7 +465,7 @@ export function drawnOf(e: ArchitectEstimate, ft: boolean, only: string[] | null
   // bathroom or a kitchen alone is cut through the home's, whose ceiling it shares).
   const lived = (rs: Room[]) => rs.filter((r) => r.kind === 'living' || r.kind === 'bedroom' || r.kind === 'study').sort((a, b) => b.l - a.l)[0];
   const biggest = lived(e.rooms.filter((r) => !only || only.includes(r.kind))) ?? lived(e.rooms) ?? e.rooms[0];
-  const added = !!e.house?.added, steel = e.house ? steelFor(e.house.floors, added) : R.house.thumb.steel;
+  const added = !!e.house?.added, steel = e.house ? e.house.steel : R.house.thumb.steel;
   return {
     plan: planView(e, ft, only),
     section: e.house ? houseSection(e, ft, sewer) : flatSection(e, biggest, ft),

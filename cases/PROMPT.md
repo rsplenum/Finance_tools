@@ -1270,6 +1270,10 @@ interface ArchitectInput {
   plot?: { l: number; b: number };
   /** For a new house: the city's sewer reaches the plot, so a sewer connection takes the septic tank's place. */
   sewer?: boolean;
+  /** For a new house: a lift or none, over the rule's (a lift from its floors up); Professional's (UX-39.2). */
+  lift?: boolean;
+  /** For a new house or an extension: the kg of steel a sq ft, over the rule's; Professional's (UX-39.2). */
+  steel?: number;
 }
 
 type WorkKind = 'build' | 'extend' | 'renovate' | 'interiors';
