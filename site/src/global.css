@@ -521,6 +521,17 @@ html:has(body[data-look='new']):has([data-steps]) { scroll-padding-top: calc(var
 @media (width >= 64rem) {
   /* MEASURE1: a step's 40rem and the companion 24rem, each giving way together below the full measure, never wider on a narrower screen. */
   .builder { display: grid; grid-template-columns: minmax(0, 40rem) minmax(20rem, 24rem); justify-content: space-between; column-gap: 3rem; align-items: start; }
+  /* RAIL1: the case so far down the left, as the Desk lays the other tools (worked/Desk.tsx): rail | step | companion. The
+     ask's three parts take their own places; on a phone they stay in order, the head, the case's bar, the step. */
+  .builder:has(> .builder-ask > .builder-rail) { grid-template-columns: 9.5rem minmax(0, 38rem) 19rem; grid-template-rows: auto 1fr; column-gap: 2rem; }
+  .builder-ask:has(> .builder-rail) { display: contents; }
+  .builder-head { grid-column: 2; grid-row: 1; min-width: 0; }
+  .builder-rail { grid-column: 1; grid-row: 1 / span 2; align-self: stretch; min-width: 0; }
+  .builder-steps { grid-column: 2; grid-row: 2; min-width: 0; }
+  .builder:has(> .builder-ask > .builder-rail) > .builder-paper { grid-column: 3; grid-row: 1 / span 2; }
+}
+@media (width >= 84rem) {
+  .builder:has(> .builder-ask > .builder-rail) { grid-template-columns: 11rem 38rem 22rem; column-gap: 3rem; }
 }
 @media (width >= 64rem) {
   /* Pinned only while it holds one screen (data-pinned, useFitsScreen in fields.tsx; UX-32 B1): taller, it flows with the page. */
@@ -637,11 +648,11 @@ html:has(body[data-look='new']):has([data-steps]) { scroll-padding-top: calc(var
   content: ''; position: absolute; z-index: 0; top: -0.375rem; left: calc((var(--i) + 0.5) * 100% / var(--n)); width: 2.5rem; height: 2.5rem; margin-left: -1.25rem;
   border-radius: 999px; background: color-mix(in oklch, var(--ink) 12%, transparent); pointer-events: none;
 }
-.steps li { position: relative; }
-.steps li + li::before { content: ''; position: absolute; top: 0.875rem; right: 50%; width: 100%; height: 2px; background: var(--line); }
-.steps li + li::after { content: ''; position: absolute; top: 0.875rem; right: 50%; width: 100%; height: 2px; background: var(--ink); transform: scaleX(0); transform-origin: left; }
-.steps li:has(~ li[data-state='now'])::after, .steps li[data-state='now']::after { transform: scaleX(1); }
-.steps button { position: relative; z-index: 1; display: flex; width: 100%; min-height: 2.75rem; flex-direction: column; align-items: center; gap: 0.25rem; border-radius: 0.75rem; color: var(--ink-muted); }
+.steps > li { position: relative; }
+.steps > li + li::before { content: ''; position: absolute; top: 0.875rem; right: 50%; width: 100%; height: 2px; background: var(--line); }
+.steps > li + li::after { content: ''; position: absolute; top: 0.875rem; right: 50%; width: 100%; height: 2px; background: var(--ink); transform: scaleX(0); transform-origin: left; }
+.steps > li:has(~ li[data-state='now'])::after, .steps > li[data-state='now']::after { transform: scaleX(1); }
+.steps > li > button { position: relative; z-index: 1; display: flex; width: 100%; min-height: 2.75rem; flex-direction: column; align-items: center; gap: 0.25rem; border-radius: 0.75rem; color: var(--ink-muted); }
 .step-dot { display: grid; width: 1.75rem; height: 1.75rem; place-items: center; border-radius: 999px; border: 2px solid var(--line); background: var(--canvas); font-size: 0.8125rem; font-weight: 600; font-variant-numeric: var(--num); }
 /* A name is one word or two and reads whole on one line, never folded or broken inside. Five of them on a screen
  * narrower than 360 px, and six (the DSCR's five heads and its answer, UX-30.1) narrower than 416 px, go a size down,
@@ -652,15 +663,15 @@ html:has(body[data-look='new']):has([data-steps]) { scroll-padding-top: calc(var
 /* Seven stops (the DSCR's heads, Your case, the answer, FLOW2) on a phone up to 375 px: at 360 px, 11 px names left
  * "Your case" under 4 px from "Answer" once the answer is in hand, its name bold. */
 @media (width < 23.5rem) { .steps:has(> :nth-child(7)) .step-name { font-size: 0.625rem; } }
-.steps li[data-state='done'] .step-dot { border-color: var(--ink); color: var(--ink); }
-.steps li[data-state='now'] .step-dot { border-color: var(--ink); background: var(--ink); color: var(--canvas); }
-.steps li[data-state='now'] button { color: var(--ink); font-weight: 600; }
-.steps button:hover .step-dot { border-color: var(--ink); }
+.steps > li[data-state='done'] .step-dot { border-color: var(--ink); color: var(--ink); }
+.steps > li[data-state='now'] .step-dot { border-color: var(--ink); background: var(--ink); color: var(--canvas); }
+.steps > li[data-state='now'] > button { color: var(--ink); font-weight: 600; }
+.steps > li > button:hover .step-dot { border-color: var(--ink); }
 @media (prefers-reduced-motion: no-preference) {
   .steps[style*='--i']::after { transition: left 0.35s cubic-bezier(0.2, 0.7, 0.2, 1); }
-  .steps li + li::after { transition: transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1); }
+  .steps > li + li::after { transition: transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1); }
   .step-dot { transition: background-color 0.25s, border-color 0.25s, color 0.25s; }
-  .steps li[data-state='now'] .step-dot { animation: step-pop 0.3s cubic-bezier(0.2, 0.7, 0.2, 1); }
+  .steps > li[data-state='now'] .step-dot { animation: step-pop 0.3s cubic-bezier(0.2, 0.7, 0.2, 1); }
   /* A step comes in from the side it is reached from: Next from the right, Back from the left. */
   .step-panel:not([hidden]), .builder [data-step]:not([hidden]) { animation: step-in 0.22s cubic-bezier(0.2, 0.7, 0.2, 1); }
   [data-back] > .step-panels > .step-panel:not([hidden]) { animation-name: step-in-back; }
@@ -1283,9 +1294,11 @@ body:has([data-answered]) [data-tool-intro] { display: none; }
   transform: translateY(-110%); visibility: hidden; transition: transform 0.25s ease-out, visibility 0s 0.25s, top 0.25s ease-out; }
 .ans-pin[data-on] { transform: none; visibility: visible; transition: transform 0.25s ease-out, top 0.25s ease-out; }
 .ans-pin p { max-width: 76rem; margin: 0 auto; text-wrap: balance; }
+/* RAIL1: from the desk up the pin is a tab inside the page, never a band across the window (space rule). */
+@media (min-width: 64rem) { .ans-pin { left: max(1.5rem, calc(50% - 38rem)); right: max(1.5rem, calc(50% - 38rem)); border: 1px solid var(--ink); border-top: 0; border-radius: 0 0 0.75rem 0.75rem; } }
 .ans-pin b { font-weight: 650; }
 @media (prefers-reduced-motion: reduce) { .ans-pin { transition: none; } }
-@media print { .ans-pin { display: none; } }
+@media print { .ans-pin, [data-case-pin] { display: none; } }
 /* POL5: every tool sits on the one desk, its left edge on the logo's; the answer page keeps its measure inside it (MEASURE). */
 .ans-wide { margin-top: 3.5rem; }
 @media (min-width: 64rem) { .ans-tail { margin-top: 2.75rem; padding-top: 0.25rem; border-top: 1px solid var(--ink); } }
@@ -1430,24 +1443,33 @@ body:has([data-answered]) [data-tool-intro] { display: none; }
   [data-rail-col] [data-steps] { margin-top: 0.5rem; margin-inline: 0; padding: 0.75rem 0; }
   [data-rail-col] .steps { grid-template-columns: minmax(0, 1fr); }
   [data-rail-col] .steps[style*='--i']::after { display: none; }
-  [data-rail-col] .steps li::before, [data-rail-col] .steps li::after { content: ''; position: absolute; top: 2.375rem; bottom: -0.5rem; left: 0.8125rem; right: auto; width: 2px; height: auto; background: var(--line); transform: none; }
-  [data-rail-col] .steps li::after { background: var(--ink); transform: scaleY(0); transform-origin: top; }
-  [data-rail-col] .steps li:has(~ li[data-state='now'])::after { transform: scaleY(1); }
-  [data-rail-col] .steps li[data-state='now']::after { transform: scaleY(0); }
-  [data-rail-col] .steps li:last-child::before, [data-rail-col] .steps li:last-child::after { content: none; }
-  [data-rail-col] .steps li:has(+ li[data-foot])::before, [data-rail-col] .steps li:has(+ li[data-foot])::after { bottom: -1.75rem; }
-  [data-rail-col] .steps li[data-foot] { margin-top: 1.25rem; }
-  [data-rail-col] .steps li[data-foot]::before { content: ''; }
-  [data-rail-col] .steps button { display: grid; grid-template-columns: 1.75rem minmax(0, 1fr); align-items: start; column-gap: 0.75rem; row-gap: 0.125rem; padding: 0.5rem 0.5rem 0.5rem 0; text-align: left; }
-  [data-rail-col] .steps button:hover { background: color-mix(in oklch, var(--ink) 5%, transparent); }
+  [data-rail-col] .steps > li::before, [data-rail-col] .steps > li::after { content: ''; position: absolute; top: 2.375rem; bottom: -0.5rem; left: 0.8125rem; right: auto; width: 2px; height: auto; background: var(--line); transform: none; }
+  [data-rail-col] .steps > li::after { background: var(--ink); transform: scaleY(0); transform-origin: top; }
+  [data-rail-col] .steps > li:has(~ li[data-state='now'])::after { transform: scaleY(1); }
+  [data-rail-col] .steps > li[data-state='now']::after { transform: scaleY(0); }
+  [data-rail-col] .steps > li:last-child::before, [data-rail-col] .steps > li:last-child::after { content: none; }
+  [data-rail-col] .steps > li:has(+ li[data-foot])::before, [data-rail-col] .steps > li:has(+ li[data-foot])::after { bottom: -1.75rem; }
+  [data-rail-col] .steps > li[data-foot] { margin-top: 1.25rem; }
+  [data-rail-col] .steps > li[data-foot]::before { content: ''; }
+  [data-rail-col] .steps > li > button { display: grid; grid-template-columns: 1.75rem minmax(0, 1fr); align-items: start; column-gap: 0.75rem; row-gap: 0.125rem; padding: 0.5rem 0.5rem 0.5rem 0; text-align: left; }
+  [data-rail-col] .steps > li > button:hover { background: color-mix(in oklch, var(--ink) 5%, transparent); }
   [data-rail-col] .steps .step-dot { grid-row: 1 / span 2; }
   [data-rail-col] .steps .step-name { grid-column: 2; text-align: left; white-space: normal; text-wrap: balance; font-size: 0.9375rem; line-height: 1.3; padding: 0.1875rem 0 0; }
   [data-rail-col] .steps .step-short { display: none; }
   [data-rail-col] .steps .step-full { display: block; }
   [data-rail-col] .steps .step-left { grid-column: 2; font-size: 0.8125rem; line-height: 1.3; }
+  /* RAIL1: a head's answers read back under its name, on the name's edge; the label small and muted, the answer in ink,
+     each the one button that changes it. Two lines at most, never past the rail's own width. */
+  [data-rail-col] .case-entries { display: block; margin: -0.25rem 0 0.375rem 2.5rem; }
+  [data-rail-col] .case-entry { display: flex; width: 100%; min-height: 2rem; flex-direction: column; justify-content: center; padding: 0.25rem 0.5rem 0.25rem 0; border-radius: 0.5rem; text-align: left; }
+  [data-rail-col] .case-entry:hover { background: color-mix(in oklch, var(--ink) 5%, transparent); }
+  [data-rail-col] .case-entry:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
 }
+.case-entries { display: none; }
+.case-entry-label { font-size: 0.75rem; line-height: 1rem; color: var(--ink-muted); overflow-wrap: anywhere; }
+.case-entry-text { font-size: 0.875rem; line-height: 1.25rem; font-weight: 500; color: var(--ink); font-variant-numeric: var(--num); overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 @media (width >= 64rem) and (prefers-reduced-motion: no-preference) {
-  [data-rail-col] .steps li::after { transition: transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1); }
+  [data-rail-col] .steps > li::after { transition: transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1); }
 }
 /* Your case (FLOW2, UX-33, D-UX-426): every fact in ruled tables, a head each, on the answer's measure. A row: the fact, its
  * value as taken, whose it is (with the reason for an assumption) and the one button that opens the sheet. Yours is ink with

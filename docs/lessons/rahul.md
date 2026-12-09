@@ -114,7 +114,9 @@ Rahul, for every module: "break the experience into a conversational, multi-step
 
 - Trust in a money tool comes from seeing your own answers: where you are, what you typed, and a way to change, add or delete any of it, on every step. A form that hides its answers once typed loses the borrower even when its maths is right.
 - A wide screen is room to frame the content, not to stretch it. A block pulled to the window's width says the page was made for another screen. Ask of each screen: drawn for this width, or stretched to fill it?
-- He is the reviewer of this by eye; a check comes only when he asks (UX-35.3). The how: skill `walk-and-space`.
+- He is the reviewer of this by eye; a check came when he asked (UX-35.3, then UX-36.2: "add the checks"). The how: skill `walk-and-space`.
+- **"Every module" means every module in this row** (UX-36, 09-12-2026). UX-35 said "apply it to every UI/UX design on this website on every module"; the walk reached one tool and the rest were folded into a later row at a merge, so Rahul had to ask again. When he says every, either build it on each tool now or show him the plan per tool (a demo) the same day; never fold per-tool rows into one later row without his word.
+- **A file Rahul uploads goes into the repo in the same session** (UX-36.1). The four design systems he sent on 07-12 and 08-12 lived only in the upload folder, and a later session could not find them. Save it under `docs/` first, say where, then use it.
 
 ## One site, both screens (23-11-2026)
 

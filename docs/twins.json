@@ -862,6 +862,11 @@
           "file": "site/src/eligibility/Wizard.tsx",
           "kind": "shared",
           "where": "eligibility Simple: Your case on a phone, and a link on the answer opening its step in the one sheet, the answer stays put (KIT1)"
+        },
+        {
+          "file": "site/src/worked/CaseRail.tsx",
+          "kind": "shared",
+          "where": "the case so far: the phone bar opens the whole case in the one sheet (RAIL1)"
         }
       ],
       "skip": [
@@ -1986,12 +1991,6 @@
           "where": "CMA"
         },
         {
-          "file": "site/src/cma/Front.tsx",
-          "kind": "shared",
-          "where": "CMA: the line at the top and each head's count on the rail, from heads.ts leftOf (MODE4c)",
-          "at": "questionsLeft"
-        },
-        {
           "file": "site/src/cma/model.ts",
           "kind": "shared",
           "where": "CMA: the model"
@@ -2093,6 +2092,11 @@
           "file": "site/src/estimate/Worked.tsx",
           "kind": "shared",
           "where": "estimate: the count and chips of answers left over the form, each opening its head (MODE4b)"
+        },
+        {
+          "file": "site/src/worked/CaseRail.tsx",
+          "kind": "shared",
+          "where": "the case so far: one count of what is left above the heads, the CMA’s among them (RAIL1)"
         }
       ]
     },
@@ -2182,6 +2186,11 @@
           "file": "site/src/estimate/Worked.tsx",
           "kind": "shared",
           "where": "estimate Simple: the top Download button lands on the download's first box (EST3)"
+        },
+        {
+          "file": "site/src/schedule/RepaySchedule.tsx",
+          "kind": "shared",
+          "where": "the schedule: a tap on an answer in the case so far opens its own box (RAIL1)"
         }
       ]
     },
@@ -2428,6 +2437,11 @@
           "file": "site/src/worked/Sheet.tsx",
           "kind": "shared",
           "where": "useStepPop: the box a link asked for takes the focus once its step is in the sheet"
+        },
+        {
+          "file": "site/src/worked/CaseRail.tsx",
+          "kind": "shared",
+          "where": "the case so far: closing the sheet hands the focus back to the bar"
         }
       ]
     },
@@ -2707,30 +2721,15 @@
       ],
       "places": [
         {
-          "file": "site/src/estimate/Worked.tsx",
-          "kind": "shared",
-          "where": "estimate Simple: the six questions, on the still screen"
-        },
-        {
           "file": "site/src/worked/Steps.tsx",
           "kind": "part",
           "where": "the part: named steps, under the shared rail (Rail)"
-        },
-        {
-          "file": "site/src/dscr/Worked.tsx",
-          "kind": "shared",
-          "where": "DSCR: the five heads on the shared rail, Back and Next (MODE4)"
         },
         {
           "file": "site/src/worked/Still.tsx",
           "kind": "part",
           "where": "the part: the steps left and the answer taking shape",
           "at": "StepsLeft, Taking"
-        },
-        {
-          "file": "site/src/report/Report.tsx",
-          "kind": "shared",
-          "where": "project report: the rail of six heads over the form (Rail, MODE3), each with its questions left, Back and Next in the bar, the Companion beside"
         },
         {
           "file": "site/src/worked/Rail.tsx",
@@ -2741,6 +2740,12 @@
           "file": "site/src/eligibility/Wizard.tsx",
           "kind": "copy",
           "where": "the eligibility’s steps (ELIG18): its own rail, the case so far with every entry read back, beside the step from 1024 px and a bar that opens the same list on a phone; FLOW3 brings it and the DSCR’s rail (worked/Rail.tsx) to one part"
+        },
+        {
+          "file": "site/src/worked/CaseRail.tsx",
+          "kind": "part",
+          "where": "the part: the case so far, the heads of every tool (DSCR, report, estimate, CMA, projections, schedule) with each answer read back under its head; the slim bar on a phone (RAIL1)",
+          "at": "CaseRail"
         }
       ],
       "skip": [
@@ -2751,11 +2756,6 @@
         {
           "file": "site/src/report/read.ts",
           "why": "Ask there is the type of a fact the owners write, not the step part"
-        },
-        {
-          "file": "site/src/cma/Front.tsx",
-          "kind": "shared",
-          "where": "CMA Simple: the way, the books, the sales (with GST taken out) and the limit today (CMA2), on the still screen (UX1b)"
         }
       ]
     },
@@ -3967,6 +3967,11 @@
           "file": "site/src/projections/Projections.tsx",
           "kind": "shared",
           "where": "projections: the answer beside the books"
+        },
+        {
+          "file": "site/src/worked/CaseRail.tsx",
+          "kind": "shared",
+          "where": "the case so far: folds to the head in hand when the whole case would not fit the window"
         }
       ]
     }

@@ -111,8 +111,8 @@ function Rail({ p, stops, cur, onGo, figure, roomy, more }: RailProps) {
   const at = stops.indexOf(cur), left = stops.reduce((n, s) => n + leftAt(s), 0), any = stops.some((s) => s.qs.some((q) => q.answered));
   const row = roomy ? 'min-h-11' : 'min-h-9';
   const many = stops.some((x) => x.who && x.who > 1);
-  return <nav data-testid="walk-rail" aria-label={cur.kind === 'answer' ? 'Your case' : 'Your case so far'} class={roomy ? '' : 'flex min-h-0 flex-1 flex-col'}>
-    <p data-testid="walk-rail-said" class="text-sm text-ink-muted">{any ? <>{cur.kind === 'answer' ? `Every answer, ${stops.length - 1} steps` : stepSaid(at, stops, more)}{left > 0 ? <>, <span class="text-warn">{left} to fill</span></> : ''}. Tap a line to change it.</> : 'Nothing yet. Every answer you give is kept here, to check and to change at any time.'}</p>
+  return <nav data-testid="walk-rail" data-case-rail aria-label={cur.kind === 'answer' ? 'Your case' : 'Your case so far'} class={roomy ? '' : 'flex min-h-0 flex-1 flex-col'}>
+    <p data-testid="walk-rail-said" class="text-sm text-ink-muted">{any ? <>{cur.kind === 'answer' ? `Every answer, ${stops.length - 1} steps` : stepSaid(at, stops, more)}{left > 0 ? <>, <span data-case-left class="text-warn">{left} to fill</span></> : ''}. Tap a line to change it.</> : 'Nothing yet. Every answer you give is kept here, to check and to change at any time.'}</p>
     {any && <ol data-rail-list class={`mt-3 ${roomy ? '' : '-ml-2 min-h-0 flex-1 overflow-y-auto pl-2 pr-3 [scrollbar-gutter:stable] [scrollbar-width:thin] py-2 [mask-image:linear-gradient(to_bottom,transparent,black_1rem,black_calc(100%-1rem),transparent)]'}`}>{stops.map((s, i) => {
       const n = leftAt(s), here = s === cur, done = !n && s.qs.some((q) => q.answered), under = many && !!s.who && s.kind !== 'applicant';
       const entries = railEntries(s, p);
@@ -125,7 +125,7 @@ function Rail({ p, stops, cur, onGo, figure, roomy, more }: RailProps) {
         </button>
         {(entries.length > 0 || s.kind === 'income') && <ul class="pb-2 pl-8.5">
           {s.kind === 'income' && <li data-testid="walk-rail-counted" class="py-0.5 text-sm text-ink-muted">{counted(line, s.income)}</li>}
-          {entries.map((x) => x.head ? <li key={x.k} class={`py-0.5 text-sm text-ink-muted text-pretty ${roomy ? 'pt-2' : ''}`}>{x.label}</li> : <li key={x.k}><button type="button" data-testid="walk-rail-entry" data-k={x.k} class={`grid w-full grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3 py-0.5 text-left text-sm hover:bg-ink/6 ${roomy ? 'min-h-11 items-center' : ''}`} onClick={() => onGo(s.id, x.k)}>
+          {entries.map((x) => x.head ? <li key={x.k} class={`py-0.5 text-sm text-ink-muted text-pretty ${roomy ? 'pt-2' : ''}`}>{x.label}</li> : <li key={x.k}><button type="button" data-testid="walk-rail-entry" data-case-entry data-k={x.k} class={`grid w-full grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3 py-0.5 text-left text-sm hover:bg-ink/6 ${roomy ? 'min-h-11 items-center' : ''}`} onClick={() => onGo(s.id, x.k)}>
             {x.label && <span class={`min-w-0 text-pretty text-ink-muted ${x.later ? 'pl-3' : ''}`}>{x.label}</span>}<span class={`truncate font-medium num text-ink ${x.label ? 'max-w-44 text-right' : 'col-span-2'}`} title={x.text}>{x.text}</span></button></li>)}
         </ul>}
       </li>;
@@ -152,11 +152,14 @@ function Loans({ p, q }: { p: SheetProps; q: Question }) {
 /** Which incomes an applicant has: those picked, each opening its own step, and every kind to add from. */
 function Pick({ p, s, stops, onGo }: { p: SheetProps; s: Stop; stops: Stop[]; onGo: (id: string) => void }) {
   const w = s.who!, mine = stops.filter((x) => x.kind === 'income' && x.who === w), you = p.many <= 1;
-  const add = (kind: IncomeKind) => p.edit((I) => {
+  // A delete can be undone (the wizard test, point 9): the income removed last, as it was and where it was, until the next add.
+  const [gone, setGone] = useState<{ title: string; at: number; line: IncomeLine }>();
+  const add = (kind: IncomeKind) => { setGone(undefined); p.edit((I) => {
     // Both ticks start off: a tick is the borrower's word (rule 14). A salary's variable pay and bonus are incomes of their own.
     while (I.applicants.length < w) I.applicants.push({ incomes: [] });
     I.applicants[w - 1].incomes.push({ kind, ...(ticksFor(kind) ? { verifiable: false, continuous: false } : {}), ...(kind === 'salary' ? { hasVariable: false, hasBonus: false } : {}) });
-  });
+  }); };
+  const undo = () => { const g = gone; if (!g) return; setGone(undefined); p.edit((I) => { while (I.applicants.length < w) I.applicants.push({ incomes: [] }); I.applicants[w - 1].incomes.splice(g.at, 0, g.line); }); };
   return <div data-testid="walk-incomes" class="mt-8">
     <h2 class="text-sub font-semibold text-ink">Where does {you ? 'your' : 'their'} income come from?{mine.length === 0 && <span class="text-warn" aria-hidden="true"> *</span>}</h2>
     <p class="mt-0.5 text-sm text-ink-muted text-pretty">Tap each one {you ? 'you have' : 'they have'}. Each gets a step of its own, next.</p>
@@ -164,8 +167,10 @@ function Pick({ p, s, stops, onGo }: { p: SheetProps; s: Stop; stops: Stop[]; on
       <button type="button" class="flex min-h-12 min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-3 py-1 text-left hover:bg-ink/6" onClick={() => onGo(x.id)}>
         <span class="text-base font-medium text-ink">{x.title}</span><span class="text-sm text-ink-muted">{leftAt(x) > 0 ? <span class="text-warn">{leftAt(x)} to fill</span> : counted(p.e?.lines.find((y) => y.who === w && y.line === x.line), x.income)}</span></button>
       <button type="button" data-testid="walk-remove-income" aria-label={`Remove ${x.title}`} class="inline-flex size-11 shrink-0 items-center justify-center rounded-full text-ink-muted hover:bg-ink/6 hover:text-ink"
-        onClick={() => p.edit((I) => { I.applicants[w - 1].incomes.splice(x.line!, 1); })}><svg aria-hidden="true" viewBox="0 0 16 16" class="size-4" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M4 4l8 8M12 4l-8 8" /></svg></button>
+        onClick={() => { const line = p.input.applicants[w - 1]?.incomes[x.line!]; if (line) setGone({ title: x.title, at: x.line!, line: structuredClone(line) }); p.edit((I) => { I.applicants[w - 1].incomes.splice(x.line!, 1); }); }}><svg aria-hidden="true" viewBox="0 0 16 16" class="size-4" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M4 4l8 8M12 4l-8 8" /></svg></button>
     </li>)}</ul>}
+    {gone && <p role="status" data-testid="walk-removed" class="mt-3 flex flex-wrap items-center gap-x-3 text-sm text-ink"><span class="[overflow-wrap:anywhere]">Removed {gone.title}.</span>
+      <button type="button" data-testid="walk-undo" class={QUIET_LINK} onClick={undo}>Undo</button></p>}
     <div data-testid="sheet-kinds" class="mt-4 grid gap-4">{STREAMS.groups.map((g) => <fieldset key={g.id}>
       <legend class="text-sm text-ink-muted">{g.label}</legend>
       <div class="mt-1.5 flex flex-wrap gap-2">{g.kinds.map((kind) => <button key={kind} type="button" data-testid={`stream-${kind}`} class="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-edge bg-field px-4 text-base text-ink hover:bg-ink/6" onClick={() => add(kind)}>
@@ -247,7 +252,7 @@ export function Wizard({ p, stops, cur, untouched, onGo, back, figure, kind, top
   return <div data-testid="elig-walk" class="lg:grid lg:grid-cols-[minmax(0,1fr)_21rem] lg:gap-x-12 xl:grid-cols-[40rem_24rem] xl:justify-between xl:gap-x-0">
     {/* On a phone the case so far is a bar under the top bar: the step, how many, the figure so far; a tap opens the list. */}
     {!untouched && <div data-under-bar class="sticky z-10 -mx-4 bg-canvas px-4 pt-1 pb-2 sm:mx-0 sm:px-0 lg:hidden">
-      <button type="button" data-testid="walk-bar" aria-haspopup="dialog" class="flex min-h-12 w-full items-center justify-between gap-3 rounded-control border border-edge bg-field px-3 text-left" onClick={() => setList(true)}>
+      <button type="button" data-testid="walk-bar" data-case-bar aria-haspopup="dialog" class="flex min-h-12 w-full items-center justify-between gap-3 rounded-control border border-edge bg-field px-3 text-left" onClick={() => setList(true)}>
         <span class="min-w-0"><span class="block text-xs text-ink-muted">{stepSaid(at, stops, more)}</span><span class="block truncate text-sm font-semibold text-ink">{cur.title}</span></span>
         <span class="flex shrink-0 items-center gap-2 text-sm text-ink">{shown ? <b class="font-semibold num">{shown.text}</b> : 'Your case'}
           <svg aria-hidden="true" viewBox="0 0 16 16" class="size-4 text-ink-muted" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M4 6l4 4 4-4" /></svg></span>

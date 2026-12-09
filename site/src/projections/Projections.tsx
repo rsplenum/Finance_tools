@@ -16,7 +16,7 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import {
   AnswerBar, autofill, BUTTON, useFitsScreen, CellInput, Choice, Counter, Folded, HINT, How, Ledger, LINK, LINK_BUTTON, Section, STATE, StartLine, TextField, Tick,
-  Verdict, answerRule, focusBox, goTo, keptDraft, keepDraft, reach, useHeld, useKept, useStart,
+  Verdict, afterDraw, answerRule, focusBox, goTo, keptDraft, keepDraft, reach, useHeld, useKept, useStart,
 } from '../fields';
 import { Downloads } from '../Downloads';
 import { boxSaid } from '../ids';
@@ -40,6 +40,7 @@ import { P } from './words';
 import { ClientBand, ClientLink, useClientFor } from '../clients/ForClient';
 import { booksOfProjections } from '../clients/books';
 import { ruledOut } from './choices';
+import { CaseRail, useHeadInView, type CaseEntry } from '../worked/CaseRail';
 
 type Update = (f: (s: ProjState) => ProjState) => void;
 const GROUP = 'pt-2 font-heading text-base font-semibold text-ink';
@@ -93,8 +94,14 @@ export function ProjectionsPage() {
     business: moreOf([opt(Object.values(s.intangibles).some((t) => t?.trim())), s.borrower === 'firm' ? opt(Object.values(s.partners ?? {}).some((t) => String(t ?? '').trim())) : undefined,
       opt(!!s.existingLimit.trim()), opt(s.quasi), opt(!!s.collateral.trim()), opt(s.limitCase === 'fresh')]),
   };
-  return <div ref={root} data-mode={pro ? 'pro' : 'simple'} class="lg:grid lg:grid-cols-[minmax(0,40rem)_minmax(20rem,24rem)] lg:justify-between lg:gap-x-12">
-    <div class="min-w-0 lg:col-start-1">
+  // RAIL1: the case so far beside the questions, each head with its answers as typed, each a tap to its own box.
+  const [at, goHead] = useHeadInView(RAIL.map((h) => h.id));
+  const box = (id: string) => () => { const now = document.getElementById(id); if (!now) { if (/^fld-proj-\w+-\w+$/.test(id) && reading) setReading(false); else setPro(true); }
+    afterDraw(() => goTo(id)(new Event('go')), now ? 1 : 2); };
+  const said = caseOf(s, box, today);
+  const lefts = p.needs.map((n) => headOf(needGo(n, s).to));
+  return <div ref={root} data-mode={pro ? 'pro' : 'simple'} class="lg:grid lg:grid-rows-[auto_auto_1fr] lg:grid-cols-[9.5rem_minmax(0,38rem)_19rem] lg:justify-between lg:gap-x-8 min-[84rem]:grid-cols-[11rem_38rem_22rem] min-[84rem]:gap-x-12">
+    <div class="min-w-0 lg:col-start-2 lg:row-start-1">
       <ModeRow><ModeSwitch ways={WAYS} at={pro ? 'pro' : 'simple'} onPick={(m) => toWay(m === 'pro')} /></ModeRow>
       <h1 class="text-page text-ink text-balance">{P.title}</h1>
       <p data-tool-intro class="mt-2 max-w-prose text-lg text-ink-muted text-pretty">{P.lead}</p>
@@ -102,6 +109,13 @@ export function ProjectionsPage() {
       <ClientBand f={cf} />
       <StartLine c={c}><ClientLink f={cf} />{fromCma && <button type="button" data-testid="proj-from-cma" class={LINK_BUTTON} onClick={bring}>{P.fromCma}</button>}</StartLine>
       {brought && <p role="status" class={HINT}>{P.fromCmaDone}</p>}
+    </div>
+    <div data-rail-col class="max-lg:contents lg:col-start-1 lg:row-span-3 lg:row-start-1">
+      <CaseRail heads={RAIL.map((h) => { const left = lefts.filter((x) => x === h.id).length; return { id: h.id, name: P[h.word], left, entries: said[h.id], done: !left && said[h.id].length > 0 }; })}
+        at={at} onGo={goHead} label={P.rail} tid={(id) => `proj-head-${id}`} words={{ step: (i) => `Part ${i}`, done: 'done', left: (n) => `${n} left` }}
+        left={p.needs.length} leftTid="proj-left" strip={false} />
+    </div>
+    <div class="min-w-0 lg:col-start-2 lg:row-start-2">
       <Head id="books" title={P.books} more={more.books} pro={pro} onTurn={turn}>
         {pro && <div class="mt-4"><ProSlot id="fld-proj-year" mine={s.startYear !== today} reason={P.yearToday} onBack={() => update((x) => ({ ...x, startYear: today }))}>
           <Choice name="fld-proj-year" legend={P.year} value={String(s.startYear)} onChange={(y) => update((x) => ({ ...x, startYear: Number(y) }))}
@@ -176,7 +190,7 @@ export function ProjectionsPage() {
       </Head>
     </div>
     <Result s={s} p={p} update={update} />
-    <div class="min-w-0 lg:col-span-2 lg:max-w-[56rem]">
+    <div class="min-w-0 lg:col-span-2 lg:col-start-2 lg:row-start-3 lg:max-w-[56rem]">
       {v && <>
         <RatioYears rows={v.ratios} id="proj-ratio-years" testid="proj-ratio-years" title={P.ratiosTitle} lede={P.ratiosLede} />
         <Funding years={v.funding} pct={v.marginPct} />
@@ -228,6 +242,31 @@ function BooksGrid({ s, update }: { s: ProjState; update: Update }) {
   </div>;
 }
 
+/** The four heads, as the page's sections name them. */
+const RAIL = [{ id: 'books', word: 'books' }, { id: 'growth', word: 'growth' }, { id: 'proj-loans', word: 'moreLoans' }, { id: 'proj-business', word: 'moreBusiness' }] as const;
+type RailId = (typeof RAIL)[number]['id'];
+/** The head a box sits under, by its id (`needGo`'s `to`). */
+const headOf = (id: string): RailId => (/^fld-proj-(growth|est)$/.test(id) ? 'growth' : /^fld-proj-(tlRate|wcRate|tlEmi)$/.test(id) ? 'proj-loans'
+  : /^fld-proj-(partners|intangibles|existing|quasi|collateral|fresh)/.test(id) ? 'proj-business' : 'books');
+/** Every answer given, read back as typed under its head (RAIL1); `box(id)` is the way to its box. */
+function caseOf(s: ProjState, box: (id: string) => () => void, today: number): Record<RailId, CaseEntry[]> {
+  const e = (key: string, label: string, text: string | false | undefined, id = `fld-proj-${key}`): CaseEntry[] => (text ? [{ key, label, text, go: box(id) }] : []);
+  const rs = (t: string | undefined) => !!t?.trim() && `₹${t.trim()}`, pc = (t: string) => !!t.trim() && `${t.trim()}%`;
+  const years = pastColumns(s);
+  return {
+    books: [...e('year', P.year, s.startYear !== today && projYears(s.startYear).est),
+      ...e('audited', P.booksShort, !!s.audited && P.audited.find((o) => o.value === s.audited)?.label),
+      ...e('borrower', P.borrowerShort, !!s.borrower && BORROWERS.find((b) => b.id === s.borrower)?.label),
+      ...years.flatMap((c) => { const row = s.books[c.id], n = HEADS.filter((h) => row[h.id].trim()).length;
+        return e(`books-${c.id}`, c.fy, !!n && (row.sales.trim() ? `${P.salesShort} ₹${row.sales.trim()}` : P.typedN(n)), `fld-proj-${c.id}-sales`); })],
+    growth: [...e('est', P.estShort, rs(s.estSales)), ...e('growth', P.growthQ, pc(s.growth))],
+    'proj-loans': [...e('tlRate', P.tlRate, pc(s.tlRate)), ...e('wcRate', P.wcRate, pc(s.wcRate)), ...e('tlEmi', P.tlEmiShort, rs(s.tlEmi))],
+    'proj-business': [...years.flatMap((c) => e(`intangibles-${c.id}`, P.intangiblesShort(c.fy), rs(s.intangibles[c.id]))),
+      ...e('existing', P.existingShort, rs(s.existingLimit)), ...e('quasi', P.quasiShort, s.quasi && P.yes),
+      ...e('collateral', P.collateralShort, rs(s.collateral)), ...e('fresh', P.freshShort, s.limitCase === 'fresh' && P.yes)],
+  };
+}
+
 /** Where the first thing still needed is answered: the books' choice, who runs the business, the growth, a box under More
  * options, or the books themselves. */
 function needGo(n: string, s: ProjState): { to: string; onClick?: (e: Event) => void } {
@@ -248,7 +287,7 @@ function Result({ s, p, update }: { s: ProjState; p: ProjPreview; update: Update
   const ready = !!v && !p.blocked;
   // Pinned beside the books only while it holds one screen (UX-32 B1).
   const [panel, pinned] = useFitsScreen<HTMLElement>();
-  return <div class="min-w-0 lg:col-start-2 lg:row-start-1"><section ref={panel} id="result" aria-labelledby="result-h" data-under-bar data-pinned={pinned ? '' : undefined} class="answer-panel mt-10 [--under-gap:1rem] lg:mt-4">
+  return <div class="min-w-0 lg:col-start-3 lg:row-span-2 lg:row-start-1"><section ref={panel} id="result" aria-labelledby="result-h" data-under-bar data-pinned={pinned ? '' : undefined} class="answer-panel mt-10 [--under-gap:1rem] lg:mt-4">
     <h2 id="result-h" tabIndex={-1} class="sr-only">{P.result}</h2>
     <div class="paper shadow-paper rounded-card p-4 sm:p-6">
       {ready && v && <Verdict q={P.asked} id={v.misses || v.gap.length ? 'proj-misses' : 'proj-verdict'} work={workWords(v.misses, v.checks.filter((k) => k.verdict === 'wait').length, v.cashRunsOut)}
