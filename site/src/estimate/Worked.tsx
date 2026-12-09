@@ -38,6 +38,7 @@ import { FlowMark, type Flow } from '../worked/Flow';
 import { headInView } from '../worked/Rail';
 import { MoreLine, ProSlot, keepPlace, type More } from '../worked/Assumed';
 import { questionsLeft } from '../verdict';
+import { pagesOf } from '../worked/pro-pages';
 import type { WorkKind } from '../../../engine/architect';
 
 /** The cases to load (UX-8.5): the Pune flat first, then flats and houses of each size and level (examples.ts). */
@@ -52,6 +53,9 @@ const Unit = (p: { v: string }) => <span class="font-normal text-ink-muted">{p.v
  * the reader reaches it; your estimate last, the verdict's own page with the papers under it (UX-30.1). */
 const HEADS: HeadId[] = ['work', 'where', 'home', 'finish', 'rooms', 'cost'];
 const LAST: HeadId = 'cost';
+/** Professional asks in fuller pages (UX-38.1, `worked/pro-pages.ts`): the work, where and the home on one page, with the
+ * ceiling, the plot and water; then the finish, the rooms and the cost, as in Simple. */
+const PRO_PAGES: HeadId[][] = [['work', 'where', 'home']];
 /** The six questions under their steps: a new house or an extension asks its floors where others ask flat or house. */
 const asksOf = (s: PlanState, h: HeadId): AskId[] =>
   h === 'work' ? ['work'] : h === 'where' ? ['city'] : h === 'home' ? [builds(s.kind) ? 'floors' : 'home', 'area', 'bhk'] : h === 'finish' ? ['level'] : [];
@@ -123,6 +127,7 @@ export function EstimateWorked() {
   const held = useHeld(), keptPlan = held.value<PlanState>('plan');
   useKept('plan', own, setOwn, EMPTY_PLAN, undefined, held);
   const [pro, setPro] = useProWay('estimate');
+  const pages = pagesOf(HEADS, PRO_PAGES, pro);
   const work = useWork(), p = useMemo(() => previewOf(s, work), [s, work]), v = p.view;
   // A worked example is never offered to the typed quotation as the owner's plan.
   if (!ex.on) sharePlan(s, { first: p.needs.map(askedIn).find(Boolean), left: p.needs.length });
@@ -132,7 +137,8 @@ export function EstimateWorked() {
   const record = (f: (x: PlanState) => PlanState) => {
     const prev = latest.current, next = f(prev);
     if (next === prev || JSON.stringify({ ...next, change: null }) === JSON.stringify({ ...prev, change: null })) return;
-    latest.current = next; setPast((x) => [...x.slice(-19), prev]); setS(next);
+    // A new answer after Start over: its Undo is the bar’s now, so the line’s own goes (UX-38.3, say it once).
+    latest.current = next; setPast((x) => [...x.slice(-19), prev]); setCleared(undefined); setS(next);
   };
   const change = (next: PlanState) => record(() => next);
   const undo = () => { const last = past[past.length - 1]; if (!last) return; setPast(past.slice(0, -1)); setS(last); };
@@ -184,7 +190,7 @@ export function EstimateWorked() {
     {ex.on && <ExampleHint id={id} class="mt-1" />}
   </div>);
   // A step (the STEP1 demo): its question as the heading, one line of why, what Professional adds, then the boxes.
-  const section = (h: HeadId) => h === LAST ? verdictPage() : pop.place(h, <section key={h} data-step={h} hidden={head !== h && pop.at !== h} aria-labelledby={`step-${h}-h`} class="@container">
+  const section = (h: HeadId) => h === LAST ? verdictPage() : pop.place(h, <section key={h} data-step={h} hidden={!pages.shows(h, head) && pop.at !== h} aria-labelledby={`step-${h}-h`} class={`@container ${pages.joined(h, head) && pop.at !== h ? 'mt-16' : ''}`}>
     <h2 id={`step-${h}-h`} tabIndex={-1} class={pop.at === h ? 'sr-only' : 'text-lg font-semibold text-ink outline-none text-balance new:text-title new:font-medium'}>{E.asks[h].q}</h2>
     {pop.at !== h && <p class="mt-1 max-w-prose text-base text-ink-muted text-pretty">{E.asks[h].why}</p>}
     <MoreLine pre={`est-${h}`} more={moreOf(h)} pro={pro} onTurn={() => toWay(!pro)} />
@@ -211,7 +217,7 @@ export function EstimateWorked() {
       </>}
     </div>)}
   </section>);
-  const at = HEADS.indexOf(head), prev = HEADS[at - 1], ahead = HEADS[at + 1];
+  const at = HEADS.indexOf(head), prev = pages.back(head), ahead = pages.next(head);
   // The verdict page (UX-30.1): the verdict first, the papers under it; no head before it shows either.
   const leftIn = (h: HeadId) => asksOf(s, h).filter((id) => !given(s, id)).length;
 
@@ -256,11 +262,13 @@ export function EstimateWorked() {
   // Continue (FLOW3; walk-and-space, repeat 2): it names the step's empty boxes first, one tap to each; a second press carries on.
   const [push, setPush] = useState(0), [warned, setWarned] = useState<HeadId>();
   const emptyOf = (h: HeadId) => asksOf(s, h).filter((id) => !given(s, id)).map((id) => ({ label: E.named[id], to: BOX[id] }));
-  const empties = warned === head ? emptyOf(head) : [];
+  // The page in hand: one step in Simple, the steps joined in Professional (UX-38.1).
+  const pageEmpty = () => pages.page(head).flatMap(emptyOf);
+  const empties = warned === head ? pageEmpty() : [];
   useEffect(() => {
     if (!push || head === LAST) return;
-    const bad = !!root.current?.querySelector(`[data-step="${head}"] [aria-invalid="true"]`);
-    if ((emptyOf(head).length || bad) && warned !== head) { setWarned(head); return; }
+    const bad = pages.page(head).some((h) => !!root.current?.querySelector(`[data-step="${h}"] [aria-invalid="true"]`));
+    if ((pageEmpty().length || bad) && warned !== head) { setWarned(head); return; }
     setWarned(undefined);
     if (ahead) goHead(ahead);
   }, [push]);

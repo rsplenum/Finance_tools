@@ -184,6 +184,8 @@ export function DscrWorked() {
     if (typing && t - last.current < 1500) { last.current = t; return; }
     last.current = typing ? t : 0;
     setPast((h) => [...h.slice(-19), x]);
+    // A new answer after Start over: its Undo is the bar’s now, so the line’s own goes (UX-38.3, say it once).
+    setCleared(undefined);
   };
   const write = (f: (x: Case) => Case, typing = false) => { remember(c, typing); setC(f); setUsed(undefined); setHeld(undefined); };
   const undo = () => { const h = past[past.length - 1]; if (!h) return; setPast(past.slice(0, -1)); setC(h); setUsed(undefined); last.current = 0; bump(); };

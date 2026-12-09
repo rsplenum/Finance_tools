@@ -98,6 +98,7 @@ function CmaOne({ example, onLoad, onClear }: { example: boolean; onLoad: () => 
     if (n === prev.s) return;
     latest.current = { ...prev, s: n };
     setPast((x) => [...x.slice(-19), prev]);
+    setCleared(undefined); // UX-38.3: after Start over, one Undo, never two
     setBoth((b) => (n === b.s ? b : { ...b, s: n }));
   };
   const setKept = (n: CmaState) => setBoth((b) => (n === b.s ? b : { ...b, s: n }));

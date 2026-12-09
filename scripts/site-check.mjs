@@ -1976,10 +1976,12 @@ check('dscr-17', '/dscr/', async () => {
 // second way by architectCheck); at Basic the living room's floor is 303.03 sq ft of tiles at ₹111.65 = ₹33,833 (worked by
 // hand in tests/architect.test.ts and tests/library.test.ts).
 const EST_PRO = '.pro-slot, [data-pro], [data-testid="pl-bar"], #pl-rooms';
+// UX-38.1: Professional asks the work, the place and the home on one page; Continue only where the next box is not in view.
+const estPast = async (page, box) => { if (!(await page.locator(box).isVisible())) await page.getByTestId('est-next').click(); };
 const estAnswer = async (page, { work, home, floors, city = 'pune', area, bhk, level }) => {
   await page.getByTestId('est-head-work').click();
   await page.check(`#fld-work-${work}`); await page.check(`#fld-city-${city}`);
-  await page.getByTestId('est-next').click();
+  await estPast(page, floors ? `#fld-floors-${floors}` : `#fld-home-${home}`);
   if (floors) await page.check(`#fld-floors-${floors}`); else await page.check(`#fld-home-${home}`);
   await leave(page, '#fld-carpet', area); await page.check(`#fld-bhk-${bhk}`);
   await page.getByTestId('est-next').click();
@@ -2259,7 +2261,7 @@ for (const scheme of touched('/estimate/') ? ['light', 'dark'] : []) {
   // A new house (A3, D-UX-23): the home head asks the floors and the area is the built-up area, still six questions; the
   // structure the same at every level; the PDF titled for construction, with its stages.
   await page.check('#fld-work-build');
-  await page.getByTestId('est-next').click();
+  await estPast(page, '#fld-floors-2');
   await ceiling(page, v, 7, 'the estimate for a new house', '#six-questions', EST_PRO);
   if ((await page.locator('#fld-floors-2').count()) !== 1 || (await page.locator('#fld-home-flat').count())) v('a new house does not ask its floors in place of flat or house');
   await page.check('#fld-floors-2');
@@ -2309,7 +2311,7 @@ for (const scheme of touched('/estimate/') ? ['light', 'dark'] : []) {
   // extension, its stages from the old terrace taken up to the overhead tank; no plot and no sewer to change.
   await page.getByTestId('est-head-work').click();
   await page.check('#fld-work-extend');
-  await page.getByTestId('est-next').click();
+  await estPast(page, '#fld-floors-1');
   await ceiling(page, v, 7, 'the estimate for an extension', '#six-questions', EST_PRO);
   if ((await page.locator('#fld-floors-1').count()) !== 1 || (await page.locator('#fld-floors-3').count())) v('an extension does not offer one floor and no third');
   await page.check('#fld-floors-1');
