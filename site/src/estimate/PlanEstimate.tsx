@@ -27,7 +27,7 @@ import { useExampleOn } from '../LoadExample';
 import { sharePlan } from './shared';
 import { billDoc, billFileName, planDoc, planDocNeeds, planDocStatus, planFileName } from './plan-document';
 import {
-  BHK_CHOICES, CITY_CHOICES, EMPTY_PLAN, HOME_CHOICES, LEVEL_CHOICES, LEVEL_NAMES, RULE_HEIGHT, WORD_CHOICES, WORK_CHOICES, PART_CHOICES, areaLabel, builds, checkedLine, floorsQuestion, heightOf, plainOf, sideUnit,
+  BHK_CHOICES, CITY_CHOICES, OTHER_CITY, EMPTY_PLAN, HOME_CHOICES, LEVEL_CHOICES, LEVEL_NAMES, RULE_HEIGHT, WORD_CHOICES, WORK_CHOICES, PART_CHOICES, areaLabel, builds, checkedLine, floorsQuestion, heightOf, plainOf, sideUnit,
   withItem, withKind, withPart, withLevel, withPlotReset, withPlotSide, withAttached, withBalcony, withExtra, withBathAdded, withBathTakenOut, withBedroomAdded, withBedroomTakenOut, withBhk, withRoomLevel, withRoomReset, withRoomSide, withRoomWord, withSection, withSewer, withSlider, withUnit,
   type AreaUnit, type PlanFacts, type PlanState, groupKey, tooBig, AREA_BIG,
 } from './plan-state';
@@ -83,10 +83,12 @@ export const askedIn = (need: string) => ASKED.find(([w]) => need.startsWith(w))
 export type AskId = 'work' | 'floors' | 'home' | 'city' | 'area' | 'bhk' | 'level';
 
 /** One of the six questions as its box on the form (A3, MODE4b): the same box in both views, under its head. */
-export function Question({ id, s, update, toLevel }: { id: AskId; s: PlanState; update: Update; toLevel: (l: Level) => void }) {
+export function Question({ id, s, update, toLevel, quiet }: { id: AskId; s: PlanState; update: Update; toLevel: (l: Level) => void;
+  /** The step's heading asks this question already (FLOW3): its legend is said to a screen reader only. */
+  quiet?: boolean }) {
   switch (id) {
     case 'work': return <div data-question>
-      <Choice name="fld-work" legend="What is the work?" options={WORK_CHOICES} value={s.part ? undefined : s.kind} columns onChange={(k) => update((x) => withKind(x, k))} />
+      <Choice name="fld-work" legend="What is the work?" quiet={quiet} options={WORK_CHOICES} value={s.part ? undefined : s.kind} columns onChange={(k) => update((x) => withKind(x, k))} />
       {/* One part of a renovation on its own, a quiet row under the four kinds: the same question, so one name (D-UX-276). */}
       <fieldset id="fld-part" class="mt-3 min-w-0">
         <legend class={`text-sm ${MUTED}`}>Or just one part</legend>
@@ -100,8 +102,10 @@ export function Question({ id, s, update, toLevel }: { id: AskId; s: PlanState; 
     </div>;
     case 'floors': return <div data-question><Choice name="fld-floors" legend={floorsQuestion(s.kind).legend} options={floorsQuestion(s.kind).options} value={s.floors ? String(s.floors) : undefined} columns onChange={(f) => update((x) => ({ ...x, floors: Number(f) }))} /></div>;
     case 'home': return <div data-question><Choice name="fld-home" legend="Flat or house?" options={HOME_CHOICES} value={s.home} columns onChange={(home) => update((x) => ({ ...x, home }))} /></div>;
-    case 'city': return <div data-question class="mt-6"><SelectField id="fld-city" label="Which city?" value={s.city ?? ''} placeholder="Choose a city" options={CITY_CHOICES}
-      onChange={(city) => update((x) => ({ ...x, city: city || undefined }))} /></div>;
+    // The six cities and another place as tiles of their own step (FLOW3, the STEP1 demo), never a list to open.
+    case 'city': return <div data-question><Choice name="fld-city" legend="Which city?" quiet={quiet} columns value={s.city}
+      options={CITY_CHOICES.map((c) => (c.value === OTHER_CITY ? { value: c.value, label: 'Another place', hint: 'The six cities’ average' } : c))}
+      onChange={(city) => update((x) => ({ ...x, city }))} /></div>;
     case 'area': {
       const badArea = plainOf(s.area) === null;
       return <div data-question class="mt-6">
@@ -128,7 +132,7 @@ export function Question({ id, s, update, toLevel }: { id: AskId; s: PlanState; 
         </label>)}
       </div>
     </fieldset></div>;
-    case 'level': return <div data-question><Choice name="fld-level" legend="Which level?" options={LEVEL_CHOICES} value={s.level ? String(s.level) : undefined} columns
+    case 'level': return <div data-question><Choice name="fld-level" legend="Which level?" quiet={quiet} options={LEVEL_CHOICES} value={s.level ? String(s.level) : undefined} columns
       onChange={(l) => toLevel(Number(l) as Level)} /></div>;
   }
 }
@@ -532,16 +536,41 @@ const roomsLead = (s: PlanState) => s.part === 'kitchen'
   : s.part === 'bathrooms'
     ? 'Each bathroom is sized as in a home of your carpet area and bedrooms. Pick a size for one, or type its own.'
     : 'The rooms share the carpet area: a room made larger takes its extra from the others, and a size you type moves no other room. To make them all larger, change the area.';
-export function Rooms({ s, v, update }: { s: PlanState; v: PlanView; update: Update }) {
+export function Rooms({ s, v, update, simple }: { s: PlanState; v: PlanView; update: Update;
+  /** Simple's rooms (FLOW3, the STEP1 demo): each room with its planned size, to take out or add; the sizes, the levels and
+   * the attached bathrooms are Professional's. */
+  simple?: boolean }) {
   const unit = sideUnit(s.unit);
   const levels = [{ value: '', label: 'As the sections' }, ...LEVEL_CHOICES.map((l) => ({ value: l.value, label: l.label }))];
   // Each field is named by its room for a screen reader; on screen the room's name is the heading above.
   const named = (r: RoomView, what: string) => <><span class="sr-only">{r.name}, </span>{what}</>;
   const side = (r: RoomView, which: 'l' | 'b') => <TextField id={`fld-room-${r.id}-${which}`} class="w-24" label={named(r, `${which === 'l' ? 'Length' : 'Breadth'}, ${unit}`)} inputMode="decimal"
     value={r[which]} placeholder={r.planned[which]} invalid={!!r.bad} onCommit={(t) => update((x) => withRoomSide(x, r.id, which, t, r.name))} />;
+  // Add a room, in both views: one row of the rooms the plan can take.
+  const adds = (v.add.bedroom || v.add.bath || v.add.balcony || v.add.extras.length > 0) && <div data-testid="pl-room-add" class="mt-2 flex flex-wrap gap-2">
+        {v.add.bedroom && <button type="button" data-testid="pl-room-add-bedroom" class={BUTTON} onClick={() => update(withBedroomAdded)}>+ Bedroom</button>}
+        {v.add.bath && <button type="button" data-testid="pl-room-add-bath" class={BUTTON} onClick={() => update(withBathAdded)}>+ Bathroom</button>}
+        {v.add.balcony && <button type="button" data-testid="pl-room-add-balcony" class={BUTTON} onClick={() => update((x) => withBalcony(x, true))}>+ Balcony</button>}
+        {v.add.extras.map((x) => <button key={x.kind} type="button" data-testid={`pl-room-add-${x.kind}`} class={BUTTON} onClick={() => update((y) => withExtra(y, x.kind, true))}>+ {x.name}</button>)}
+      </div>;
+  // Simple: a row a room, its area, and a × to take it out; one cue for the list, never a button's words on every row.
+  if (simple) return <div id="pl-rooms" data-testid="pl-rooms">
+    {v.rooms.some((r) => r.out) && <p class={`text-sm ${MUTED}`}>Tap × to take out a room you do not have. Undo brings it back.</p>}
+    <ul class="mt-2 divide-y divide-line">
+      {v.rooms.map((r) => <li key={r.id} data-testid={`pl-room-${r.id}`} class="flex min-h-12 items-center gap-3 py-1">
+        <span class={`min-w-0 flex-1 ${INK}`}>{r.name}</span>
+        <span data-testid={`pl-room-size-${r.id}`} class={`text-sm num ${MUTED}`}>{r.area}</span>
+        {r.out ? <button type="button" data-testid={`pl-room-out-${r.id}`} aria-label={`Take out ${r.name}`} title={`Take out ${r.name}`}
+          class="grid size-11 shrink-0 place-items-center rounded-full text-lg text-ink-muted hover:bg-ink/6 hover:text-ink"
+          onClick={() => update((x) => (r.id.startsWith('bedroom-') ? withBedroomTakenOut(x, r.id, r.name) : r.id.startsWith('bath-') ? withBathTakenOut(x, r.id, r.name) : r.id === 'balcony' ? withBalcony(x, false) : withExtra(x, r.id as ExtraKind, false)))}>
+          <span aria-hidden="true">×</span></button> : <span class="size-11 shrink-0" />}
+      </li>)}
+    </ul>
+    {adds}
+  </div>;
   return <div id="pl-rooms" data-testid="pl-rooms">
-      <p class={`text-sm ${MUTED}`}>{roomsLead(s)}</p>
-      {v.shares.length > 0 && <Shares v={v} />}
+      {!simple && <p class={`text-sm ${MUTED}`}>{roomsLead(s)}</p>}
+      {!simple && v.shares.length > 0 && <Shares v={v} />}
       {v.roomsNote && <p data-testid="pl-rooms-note" class="mt-3 text-sm text-warn">{v.roomsNote}</p>}
       <ul class="mt-2 divide-y divide-line">
         {v.rooms.map((r) => <li key={r.id} data-testid={`pl-room-${r.id}`} class="py-3">
@@ -549,7 +578,7 @@ export function Rooms({ s, v, update }: { s: PlanState; v: PlanView; update: Upd
             <h3 class={`font-medium ${INK}`}>{r.name}</h3>
             <p data-testid={`pl-room-size-${r.id}`} class={`text-sm num ${MUTED}`}>{r.size}, {r.area}{r.typed ? ', your size' : ''}{r.level ? `, ${LEVEL_NAMES[r.level - 1]}` : ''}</p>
           </div>
-          {r.word && <fieldset data-testid={`pl-room-words-${r.id}`} class="mt-2 min-w-0">
+          {!simple && r.word && <fieldset data-testid={`pl-room-words-${r.id}`} class="mt-2 min-w-0">
             <legend class="sr-only">{r.name}, size{r.typed ? ': your size for now' : ''}</legend>
             <div class="grid grid-cols-4 gap-1">
               {WORD_CHOICES.map((w) => <label key={w.value} for={`fld-roomword-${r.id}-${w.value}`} class={SEG}>
@@ -560,8 +589,8 @@ export function Rooms({ s, v, update }: { s: PlanState; v: PlanView; update: Upd
             </div>
           </fieldset>}
           {r.below && <p data-testid={`pl-room-below-${r.id}`} class="mt-1 text-sm text-warn">{r.below}</p>}
-          {(r.bedroom || r.out) && <div class="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-            {r.bedroom ? <label for={`fld-attached-${r.id}`} class={`flex min-h-11 cursor-pointer items-center gap-2 text-sm ${INK}`}>
+          {(simple ? r.out : r.bedroom || r.out) && <div class="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+            {r.bedroom && !simple ? <label for={`fld-attached-${r.id}`} class={`flex min-h-11 cursor-pointer items-center gap-2 text-sm ${INK}`}>
               <input type="checkbox" id={`fld-attached-${r.id}`} checked={r.attached} class={RADIO}
                 onChange={(ev) => update((x) => withAttached(x, r.id, (ev.currentTarget as HTMLInputElement).checked, r.name))} />
               <span><span class="sr-only">{r.name}: </span>Attached bathroom</span>
@@ -570,7 +599,7 @@ export function Rooms({ s, v, update }: { s: PlanState; v: PlanView; update: Upd
               onClick={() => update((x) => (r.id.startsWith('bedroom-') ? withBedroomTakenOut(x, r.id, r.name) : r.id.startsWith('bath-') ? withBathTakenOut(x, r.id, r.name) : r.id === 'balcony' ? withBalcony(x, false) : withExtra(x, r.id as ExtraKind, false)))}>× Take out</button>}
           </div>}
           {/* A size typed and a level of the room's own, behind one line (R1): open when either is set. */}
-          <details data-testid={`pl-room-more-${r.id}`} class="mt-2" open={r.typed || !!r.bad || r.level !== null}>
+          {!simple && <details data-testid={`pl-room-more-${r.id}`} class="mt-2" open={r.typed || !!r.bad || r.level !== null}>
             <summary class={SUMMARY}><span class="sr-only">{r.name}: </span>Your own size or level</summary>
             <div class="mt-1 flex flex-wrap items-end gap-x-3 gap-y-2">
               {side(r, 'l')}{side(r, 'b')}
@@ -579,15 +608,10 @@ export function Rooms({ s, v, update }: { s: PlanState; v: PlanView; update: Upd
               {r.typed && <button type="button" data-testid={`pl-room-reset-${r.id}`} class={BUTTON} onClick={() => update((x) => withRoomReset(x, r.id, r.name))}>Planned size</button>}
             </div>
             {r.bad && <p data-testid={`pl-room-bad-${r.id}`} class="mt-1 text-sm text-bad">{r.bad} Until then the planned size is used.</p>}
-          </details>
+          </details>}
         </li>)}
       </ul>
-      {(v.add.bedroom || v.add.bath || v.add.balcony || v.add.extras.length > 0) && <div data-testid="pl-room-add" class="mt-2 flex flex-wrap gap-2">
-        {v.add.bedroom && <button type="button" data-testid="pl-room-add-bedroom" class={BUTTON} onClick={() => update(withBedroomAdded)}>+ Bedroom</button>}
-        {v.add.bath && <button type="button" data-testid="pl-room-add-bath" class={BUTTON} onClick={() => update(withBathAdded)}>+ Bathroom</button>}
-        {v.add.balcony && <button type="button" data-testid="pl-room-add-balcony" class={BUTTON} onClick={() => update((x) => withBalcony(x, true))}>+ Balcony</button>}
-        {v.add.extras.map((x) => <button key={x.kind} type="button" data-testid={`pl-room-add-${x.kind}`} class={BUTTON} onClick={() => update((y) => withExtra(y, x.kind, true))}>+ {x.name}</button>)}
-      </div>}
+      {adds}
   </div>;
 }
 

@@ -9,9 +9,17 @@ export const E = {
   modes: 'How to see it',
   kept: 'Your answers are saved on this device, in this browser only, until you clear them.',
   /** The form in heads (MODE4b), the DSCR's rail (MODE4). */
-  heads: { work: 'The work', home: 'The home', finish: 'The finish', rooms: 'The rooms', cost: 'The cost' } as Record<string, string>,
-  short: { work: 'Work', home: 'Home', finish: 'Finish', rooms: 'Rooms', cost: 'Cost' } as Record<string, string>,
-  form: { rail: 'Steps of the estimate', step: (i: number) => `Step ${i}`, done: 'done', left: (n: number) => `${n} left`, back: 'Back', next: 'Next', see: 'See the cost' },
+  heads: { work: 'The work', where: 'Where', home: 'The home', finish: 'The finish', rooms: 'The rooms', cost: 'Your estimate' } as Record<string, string>,
+  short: { work: 'Work', where: 'Where', home: 'Home', finish: 'Finish', rooms: 'Rooms', cost: 'Estimate' } as Record<string, string>,
+  /** Each step's question, its heading, and one line of why under it (FLOW3, the STEP1 demo). */
+  asks: {
+    work: { q: 'What work is it?', why: 'It decides what the next steps ask: the floors for a new house, flat or house for the rest.' },
+    where: { q: 'Where is the home?', why: 'Rates differ city to city.' },
+    home: { q: 'What is the home like?', why: 'The rooms are laid out from its area and bedrooms.' },
+    finish: { q: 'What level of finish?', why: 'Every level is priced; the estimate shows all five side by side.' },
+    rooms: { q: 'Your rooms, as we have them.', why: 'Laid out from your bedrooms. Take out a room you do not have, or add one.' },
+  } as Record<string, { q: string; why: string }>,
+  form: { rail: 'Steps of the estimate', step: (i: number) => `Step ${i}`, done: 'done', left: (n: number) => `${n} left`, back: 'Back', next: 'Next', see: 'See your estimate' },
   /** The reading: the cost, then the level and the home in words. */
   reading: (what: string, total: string) => <const>[`${what}: about `, total],
   perSqft: (rate: string, per: string) => `₹${rate} a sq ft of ${per}.`,
@@ -34,7 +42,7 @@ export const E = {
   downloadTitle: 'Your estimate as PDF, Excel or Word',
   undo: 'Undo', over: 'Start over', overDone: 'Started over.',
   /** Each question by a short name, for what is still needed. */
-  named: { work: 'The work', floors: 'Floors', home: 'Flat or house', city: 'City', area: 'Area', bhk: 'Bedrooms', level: 'Level' } as Record<string, string>,
+  named: { work: 'The work', floors: 'Floors', home: 'Flat or house', city: 'City', area: 'Area', bhk: 'Bedrooms', level: 'Level', rooms: 'Rooms' } as Record<string, string>,
   wait: 'Working it out',
   still: 'Still to answer',
   typed: 'Have a contractor’s quotation?',

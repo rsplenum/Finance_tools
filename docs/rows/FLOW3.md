@@ -1,4 +1,4 @@
-# FLOW3: each tool in steps (the DSCR, then the project report)
+# FLOW3: each tool in steps (the DSCR, the project report, the estimate)
 
 Rahul, 09-12-2026: "Build row FLOW3 of docs/TODO.md, the DSCR first. My choices are in D-UX-433; compare against docs/rows/flow3/before/."
 
@@ -39,6 +39,20 @@ Checks: the site check's report-1 to report-11 walk the steps (`repTo` and `repW
 
 Before and after: `docs/rows/flow3/before/report-*` against `docs/rows/flow3/after/report-*` (`node scripts/flow3-shoot.mjs report partly result`).
 
+## The estimate (09-12-2026, the third tool)
+
+Rahul: "Build row FLOW3 of docs/TODO.md, the estimate next: its walk from its STEP1 demo, the case rail on the right from 1024 px, the answer at the end (D-UX-433)."
+
+- **The walk is the demo's six steps** (`site/src/estimate/Worked.tsx`, `HEADS`): The work, Where, The home, The finish, Your rooms, then Your estimate. Each asks one thing as a person would ("Where is the home?", "Rates differ city to city.") with its boxes under it; the extras of a step stay closed under one head. Where is its own step now, the city as tiles (`fld-city-*`, "Another place" for the six cities' average), no longer a select.
+- **The case rail on the right from 1024 px**, the shared `worked/CaseRail.tsx`: each step ticked or still needing, each answer read back; the rooms read back as the plan has them. On a phone the slim bar opens it as a sheet. An entry whose label repeats its head is said once (`worked/Rail.tsx`, shared: every tool gains it).
+- **The answer only at the end** ("See your estimate" on the rooms step): the Desk's answer column waits for the last step; the six questions above it, the ledger and the papers come after.
+- **Your rooms in Simple**: a short row a room (its name, its area, a × to take it out) under one cue line ("Tap × to take out a room you do not have. Undo brings it back."), the plan drawn above; Add room below. Professional keeps its full list.
+- **Continue lists the empty boxes first** (`Empties` from `worked/go.tsx`), a tap to each; the second press carries on. Back keeps every answer.
+
+Checks: the estimate's site check (22 checks, 0 findings; city by tile, the rooms reached through the rail on a phone with `tapHead`), the design checks and the wizard checks updated for the tiles; the 7-field ceiling and the six "still needed" chips hold.
+
+Before and after: `docs/rows/flow3/before/estimate-*` against `docs/rows/flow3/after/estimate-*` (partly filled and the result, 390 and 1440 px).
+
 ## Left for the next rows
 
-The estimate, the CMA (eight steps), the projections and the schedule, each from its demo, one a row.
+The CMA (eight steps, next), the projections and the schedule, each from its demo, one a row.

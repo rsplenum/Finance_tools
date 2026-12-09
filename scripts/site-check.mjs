@@ -781,7 +781,7 @@ async function drawnCheck(page, v, t, rooms, step, total) {
     await again.waitForLoadState('networkidle');
     await carryOn(again); // MODE2: the kept plan waits on its card
     // MODE4b: the visit after opens on the form's first head; the plan is the rooms head's.
-    await again.getByTestId('est-head-rooms').click().catch(() => {});
+    await tapHead(again, again.getByTestId('est-head-rooms')).catch(() => {}); // FLOW3: on a phone, in the case bar's sheet
     const plain = again.getByTestId(`${t}-plan-plain`);
     await plain.waitFor({ timeout: 15000 }).catch(() => {});
     if ((await plain.getAttribute('aria-pressed').catch(() => null)) !== 'true') v(`NEW4 review 8, ${step}: Plain is not kept between visits`);
@@ -1974,7 +1974,7 @@ check('dscr-17', '/dscr/', async () => {
 const EST_PRO = '.pro-slot, [data-pro], [data-testid="pl-bar"], #pl-rooms';
 const estAnswer = async (page, { work, home, floors, city = 'pune', area, bhk, level }) => {
   await page.getByTestId('est-head-work').click();
-  await page.check(`#fld-work-${work}`); await page.selectOption('#fld-city', city);
+  await page.check(`#fld-work-${work}`); await page.check(`#fld-city-${city}`);
   await page.getByTestId('est-next').click();
   if (floors) await page.check(`#fld-floors-${floors}`); else await page.check(`#fld-home-${home}`);
   await leave(page, '#fld-carpet', area); await page.check(`#fld-bhk-${bhk}`);
@@ -4106,7 +4106,7 @@ const stored = (page) => page.evaluate(() => ({ s: Object.keys(sessionStorage).m
 const KEPT = [
   { path: '/cma/', key: 'cma', clear: ['pl-clear'], device: true, fill: async (page) => { await page.getByTestId('cma-way-type').click(); await page.getByTestId('cma-next').click(); const boxes = page.locator('[data-step="books"] input[type="text"]:visible'); for (let i = 0; i < 4; i++) { await boxes.nth(i).fill('5'); await boxes.nth(i).press('Tab'); } } }, // CMA2: Start over, in the bar
   { path: '/project-report/', key: 'report', clear: ['rep-clear'], device: true, fill: async (page) => { await page.getByTestId('rep-head-words').click(); await page.fill('#fld-rep-name', 'My Unit'); await page.press('#fld-rep-name', 'Tab'); } }, // POL7: the first step has no text box now; the cover facts sit in the write-up
-  { path: '/estimate/', key: 'plan', device: true, fill: async (page) => { await page.check('#fld-work-renovate'); await page.selectOption('#fld-city', 'pune'); } }, // MODE4b: the form's first head
+  { path: '/estimate/', key: 'plan', device: true, fill: async (page) => { await page.check('#fld-work-renovate'); await page.check('#fld-city-pune'); } }, // MODE4b: the form's first head
 ];
 checkAll('kept', null, async () => {
 for (const t of KEPT.filter((t) => touched(t.path))) {
