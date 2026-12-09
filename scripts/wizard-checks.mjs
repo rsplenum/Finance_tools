@@ -109,6 +109,29 @@ export function proportionFindings([fig, title]) {
   return [...out, ...big.values()];
 }
 
+/** The two measures' own cases (as the clip measure has, clipOwn in scripts/design-checks.mjs): a blind or too keen
+ * measure fails before it passes a page. At 1440 px, a measure of 1232 px: three parts too wide, four on purpose; two
+ * sizes too large, two in proportion. */
+const OWN_CASES = `<style>body{margin:0;font:16px sans-serif}</style>
+<header data-header style="position:sticky;top:0;background:#fff"><div style="max-width:1232px;margin:auto">logo</div></header>
+<main><div data-testid="band" style="background:#eee;height:20px">a band across the window</div><hr>
+<div style="max-width:1400px"><button style="width:1300px">Too wide</button></div>
+<div style="height:20px">no surface, no matter how wide</div>
+<div style="width:600px;overflow-x:auto;border:1px solid #ccc"><table style="width:2000px"><tr><td>wide, in its box</td></tr></table></div>
+<div style="position:fixed;inset:0;background:rgba(0,0,0,.3)"></div>
+<h1 style="font-size:40px">Too big a title</h1><h1 style="font-size:36px">A title</h1><p style="font-size:60px">₹12,00,000</p>
+<p style="font-size:56px">₹9</p><span style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);font-size:80px">99 for a reader</span></main>`;
+export async function measuresOwn(browser) {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 800 } });
+  await page.setContent(OWN_CASES);
+  const room = await page.evaluate(spaceFindings), size = await page.evaluate(proportionFindings, [FIGURE_MAX, TITLE_MAX]);
+  await page.close();
+  const out = [];
+  if (room.length !== 3 || !['"band"', 'a rule, hr', 'Too wide'].every((w) => room.some((x) => x.text.includes(w)))) out.push(`space: the measure is blind or too keen; it saw ${JSON.stringify(room.map((x) => x.text))}`);
+  if (size.length !== 2 || !size.some((x) => x.includes('Too big')) || !size.some((x) => x.includes('12,00,000'))) out.push(`proportion: the measure is blind or too keen; it saw ${JSON.stringify(size)}`);
+  return out;
+}
+
 /** A figure typed as the reader types it ('5 L', '1.2 Cr', '25,00,000'), in rupees. */
 const amount = (t) => { const m = /^\s*([\d,]*\.?\d+)\s*(l|lakh|cr|crore)?\s*$/i.exec(String(t)); if (!m) return NaN; const n = parseFloat(m[1].replace(/,/g, '')); return n * ({ l: 1e5, lakh: 1e5, cr: 1e7, crore: 1e7 }[m[2]?.toLowerCase()] ?? 1); };
 /** Whether `text` reads back what was typed: a date by its year, a figure in any of its forms (₹25,00,000, 25 L, 25 lakh), words as typed. */
