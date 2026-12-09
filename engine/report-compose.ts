@@ -28,6 +28,7 @@ import { monthAfter, runningLoanTerms, type LoanTerms, type RunningTerms } from 
 import { checkHead, levelFor, type RatioId } from './ratios';
 import { GROUPS, ratioFigure, ratioRows, verdictWord } from './ratio-set';
 import { inr, LAKH } from './util';
+import { castReport } from './cast';
 import { firstYearMonthly, type FirstYear, type MonthFigures } from './report-month';
 import { numberWordIn } from './words-check';
 import type { PackPhrase, TradePack } from './report-trades';
@@ -198,9 +199,13 @@ class Composer {
    *  annexes keeping their letters (TIERS). */
   form: ChapterDef[] = [];
   nums = new Map<string, string>();
+  /** The report as its tables print it, in whole rupees adding up (CAST2, `engine/cast.ts`): a figure a sentence or an
+   *  annex quotes reads it, so the words never sit a rupee from the table; every reading and condition reads `r`. */
+  shown: Report;
 
   constructor(readonly x: ReportInput, readonly r: Report, readonly story: ReportStory, readonly trade: ComposeInput['trade'], readonly worth: Worth | { why: string }, readonly cases: CaseRun[], readonly statements: ComposeInput['statements'],
     readonly tier: LevelDef = LEVEL_BY.get(DEFAULT_LEVEL) as LevelDef, readonly months?: FirstYear | Blocked) {
+    this.shown = castReport(r);
     this.conds = this.conditions();
     const drop = new Set(this.tier.drop ?? []), defs: ChapterDef[] = [];
     for (const d of FORM.chapters) {
@@ -316,15 +321,16 @@ class Composer {
   }
 
   fillSlots() {
-    const { x, r, story, ys } = this, s = this.slots;
+    const { x, r, story, ys } = this, s = this.slots, sh = this.shown;
+    const idcShown = r.cost.some((l) => l.id === 'idc' && Math.abs(l.amount - r.idc.total) < 0.01) ? (sh.cost.find((l) => l.id === 'idc') as { amount: number }).amount : r.idc.total;
     const fig = (v: string): Slot => ({ t: 'fig', s: v }), typed = (v: string | undefined): Slot | undefined => (v && v.trim() ? { t: 'typed', s: v.trim() } : undefined);
     const low = r.lowest as { dscr: number; fy: string };
     Object.assign(s, {
-      cost: fig(lakh(r.projectCost)), loan: fig(lakh(r.finance.termLoan)), promoter: fig(lakh(r.finance.promoter)), 'promoter.pct': fig(p1(r.finance.promoterPct)),
-      wc: r.wcLimit > 0.5 ? fig(lakh(r.wcLimit)) : undefined, wcWorked: workedLimit(x) ? fig(lakh((workedLimit(x) as { limit: number }).limit)) : undefined, rate: fig(pct(x.loan.ratePct as number)), n: fig(String(x.loan.instalments)),
+      cost: fig(lakh(sh.projectCost)), loan: fig(lakh(sh.finance.termLoan)), promoter: fig(lakh(sh.finance.promoter)), 'promoter.pct': fig(p1(r.finance.promoterPct)),
+      wc: r.wcLimit > 0.5 ? fig(lakh(sh.wcLimit)) : undefined, wcWorked: workedLimit(x) ? fig(lakh((workedLimit(x) as { limit: number }).limit)) : undefined, rate: fig(pct(x.loan.ratePct as number)), n: fig(String(x.loan.instalments)),
       mor: fig(String(x.monthsToStart ?? 0)), drawn: fig(monthOf(x.loan.disbursed as string)), start: fig(monthOf(r.start)),
       first: (() => { const m = monthAfter(x.loan.disbursed as string, x.loan.moratoriumMonths ?? 0); return fig(monthName(m.year, m.month)); })(),
-      instalment: fig(`₹${inr(Math.round(r.firstInstalment))}`), idc: fig(lakh(r.idc.total)),
+      instalment: fig(`₹${inr(Math.round(r.firstInstalment))}`), idc: fig(lakh(idcShown)),
       'dscr.avg': fig(x2(r.average as number)), 'dscr.low': fig(x2(low.dscr)), 'dscr.low.fy': fig(low.fy),
       'dscr.avg.part': r.without ? fig(x2(r.without.average)) : undefined, 'dscr.part.fy': r.without ? fig(r.without.fy) : undefined,
       'level.avg': fig(x2(this.level('dscrAverage'))), 'level.low': fig(x2(this.level('dscrLowest'))), just: fig(x2(1)),
@@ -929,7 +935,7 @@ class Composer {
     }
     out.push({
       ...this.mark(wp), kind: 'table', no: nos.schedule, title: w('schedule'), head: [w('fy'), w('interest'), w('principal'), w('closing')],
-      rows: r.plan.schedule.map((d) => ({ cells: [fig(d.fy), fig(rupees(d.interest)), fig(rupees(d.principal)), fig(rupees(d.closing))] })),
+      rows: this.shown.plan.schedule.map((d) => ({ cells: [fig(d.fy), fig(rupees(d.interest)), fig(rupees(d.principal)), fig(rupees(d.closing))] })),
     });
     void ys;
     return out;
@@ -950,8 +956,10 @@ class Composer {
           const sum = lines.reduce((t, l) => t + lineOf(y, l), 0), want = y.ratioParts[w.id][k];
           if (Math.abs(sum - want) > 0.01) throw new Error(`report-compose: A.5 ${w.id} ${y.fy}: the ${k} lines add to ${sum}, the ratio's ${k} is ${want}.`);
         }
-        const rows: Row[] = lines.map((l) => ({ cells: [s(l as string), ...ys.map((y) => fig(rupees(lineOf(y, l))))] }));
-        if (lines.length > 1) rows.push({ kind: 'total', cells: [s(`${w.id}.${k}`), ...ys.map((y) => fig(rupees(y.ratioParts[w.id][k])))] });
+        // Each line as the statements print it (the cast), the total the sum of the lines printed (CAST2).
+        const shownYs = ys.map((y) => this.shown.years.find((v) => v.fy === y.fy) ?? y), printed = (y: ReportYear, l: Line) => Math.round(lineOf(y, l));
+        const rows: Row[] = lines.map((l) => ({ cells: [s(l as string), ...shownYs.map((y) => fig(rupees(printed(y, l))))] }));
+        if (lines.length > 1) rows.push({ kind: 'total', cells: [s(`${w.id}.${k}`), ...shownYs.map((y) => fig(rupees(lines.reduce((t, l) => t + printed(y, l), 0))))] });
         return rows;
       };
       const value = (y: ReportYear) => (w.id === 'dscr' ? y.dscr : (y[w.id] as number | undefined));

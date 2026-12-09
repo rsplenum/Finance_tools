@@ -16,7 +16,8 @@ import {
 } from '../../../engine/dscr';
 import { fitted, ruledOut } from './choices';
 import { LENDER, allBorrowings, auditedYear, breakPoints, cashCheck, promotersRepaid, rateStress, stressRoom, stressTests, wcPctFrom, type AuditedInput, type BreakPoints, type LenderYear, type Summary, type WcBooks } from '../../../engine/lender';
-import { PERIOD_MONTHS, ScheduleRefused, addedInterest, fyOf, instalmentsIn, monthAfter, stepOf, termMonths, type Frequency, type HolidayInterest, type LoanPurpose, type LoanTerms, type RunningTerms } from '../../../engine/loan';
+import { PERIOD_MONTHS, ScheduleRefused, addedInterest, fyOf, instalmentsIn, monthAfter, stepOf, termMonths, type Frequency, type HolidayInterest, type LoanPurpose, type LoanTerms, type YearDebt, type RunningTerms } from '../../../engine/loan';
+import { castSchedule, castStatement, type DscrFigures } from '../../../engine/cast-dscr';
 import type { DscrCase } from '../../../engine/dscr-plan';
 import { profitMoved } from '../../../engine/scenario';
 import { LEVER_REFUSED, TENURE_RANGE, groupRatio, leverFix, leverOf, leverText, leversSet, loanText, minus, plainNumber, scenarioName, type LeverBad, type LeverKey, signedPct, type ScenarioChange, type ScenarioText, type ScenarioView, type ScenariosView } from '../worked/scenarios';
@@ -1039,9 +1040,9 @@ const lower = (t: string) => t.charAt(0).toLowerCase() + t.slice(1);
  * year's profit, the profit taxed, any lapsed past its eight years, and carried forward. Memo lines: the sum runs from
  * profit before tax to profit after tax as before; these say why the tax is on less. None when no year has a loss.
  */
-export function lossLines(losses?: SetOffYear[]): Line[] {
+export function lossLines(losses?: SetOffYear[], shown?: SetOffYear[]): Line[] {
   if (!losses) return [];
-  const of = (k: 'brought' | 'setOff' | 'taxable' | 'lapsed' | 'carried') => ({ values: losses.map((y) => inr(y[k])), n: losses.map((y) => y[k]) });
+  const of = (k: 'brought' | 'setOff' | 'taxable' | 'lapsed' | 'carried') => ({ values: (shown ?? losses).map((y) => inr(y[k])), n: losses.map((y) => y[k]) });
   return [
     { label: LOSS_LINES.brought, ...of('brought'), kind: 'memo', id: 'lossBrought' },
     { label: LOSS_LINES.setOff, ...of('setOff'), kind: 'memo', id: 'lossSetOff' },
@@ -1058,11 +1059,13 @@ export function lossLines(losses?: SetOffYear[]): Line[] {
 /** Each year's term-loan debt service taken apart (DSCR row A): new term loans and loans already running. */
 interface SplitView { years: DebtSplit[]; total?: Omit<DebtSplit, 'fy'>; several: boolean }
 
-function statementView(st: Statement, t: Target, def: Definition, parts: YearFigures[], profit?: ProfitYear[], profitTotal?: ProfitTotals, split?: SplitView, losses?: SetOffYear[], owed: Owed = 'added'): StatementView {
+function statementView(st: Statement, t: Target, def: Definition, parts: YearFigures[], profit?: ProfitYear[], profitTotal?: ProfitTotals, split?: SplitView, losses?: SetOffYear[], owed: Owed = 'added', shown?: DscrFigures): StatementView {
   const ow = W.owed[owed];
   const sums = def.average === 'totals' && st.total && st.average !== undefined ? st.total : undefined;
-  const sum = (n?: number) => (sums && n !== undefined ? { total: { text: inr(n), n } } : {});
-  const amounts = (n: (number | undefined)[], total?: number) => ({ values: n.map((x) => inr(x)), n, ...sum(total) });
+  // CAST2: the words are the cast's whole rupees, each total the sum of the printed lines; `n` stays the engine's exact figure.
+  const sum = (n?: number, printed?: number) => (sums && n !== undefined ? { total: { text: inr(printed ?? n), n } } : {});
+  const amounts = (n: (number | undefined)[], total?: number, printed?: (number | undefined)[], printedTotal?: number) =>
+    ({ values: (printed ?? n).map((x) => inr(x)), n, ...sum(total, printedTotal) });
   // Existing EMIs, interest added to a loan and the new asset's income are lines only where they are not nil in every year.
   const some = (c: Component) => parts.some((y) => (y[c] ?? 0) !== 0), lines: Line[] = [];
   // DRAW2: a proprietor's drawings, the last line of the cash available, said as taken off (the engine holds them negative).
@@ -1072,7 +1075,7 @@ function statementView(st: Statement, t: Target, def: Definition, parts: YearFig
   // interest or instalments in some year (point 2).
   const newName = split?.several ? 'the new term loans' : 'the new term loan';
   const running = !!split && (split.years.some((y) => y.interestRunning !== 0 || y.principalRunning !== 0) || !!profit?.some((y) => y.interestRunning !== 0));
-  const sp = (k: Exclude<keyof DebtSplit, 'fy'>) => amounts((split as SplitView).years.map((y) => y[k]), split?.total?.[k]);
+  const sp = (k: Exclude<keyof DebtSplit, 'fy'>) => amounts((split as SplitView).years.map((y) => y[k]), split?.total?.[k], shown?.split?.map((y) => y[k]), shown?.splitTotal?.[k]);
   const termLines = (c: Component, add: string): Line[] => {
     if (!split || (c !== 'interestTL' && c !== 'principalTL')) return [];
     const [n, r] = c === 'interestTL' ? ['interestNew', 'interestRunning'] as const : ['principalNew', 'principalRunning'] as const;
@@ -1081,7 +1084,7 @@ function statementView(st: Statement, t: Target, def: Definition, parts: YearFig
     return [{ label: cap(name(newName)), ...sp(n) }, ...(running ? [{ label: cap(name('loans already running')), ...sp(r) }] : [])];
   };
   if (profit) {
-    const pc = (k: Exclude<keyof ProfitYear, 'fy'>) => amounts(profit.map((y) => y[k]), profitTotal?.[k]);
+    const pc = (k: Exclude<keyof ProfitYear, 'fy'>) => amounts(profit.map((y) => y[k]), profitTotal?.[k], shown?.profit?.map((y) => y[k]), shown?.profitTotal?.[k]);
     lines.push(
       { label: 'Profit', values: [], kind: 'head' },
       { label: PROJECTION_LABELS.pbdit, ...pc('pbdit'), id: 'pbdit' },
@@ -1110,24 +1113,25 @@ function statementView(st: Statement, t: Target, def: Definition, parts: YearFig
           { label: 'Less: depreciation the tax allows', ...pc('taxDepreciation') }] : []),
         { label: 'Profit for tax', ...pc('taxProfit'), kind: 'total', id: 'taxProfit' } as Line,
       ] : []),
-      ...lossLines(losses),
+      ...lossLines(losses, shown?.losses),
       { label: 'Less: tax', ...pc('tax'), id: 'tax' },
       { label: 'Profit after tax', ...pc('pat'), kind: 'total' },
     );
   }
-  const figure = (c: Component) => amounts(parts.map((y) => y[c]), sums?.figures[c]);
+  const shownSums = shown?.statement.total;
+  const figure = (c: Component) => amounts(parts.map((y) => y[c]), sums?.figures[c], shown?.years.map((y) => y[c]), shownSums?.figures[c]);
   const taken = (n?: number) => (n === undefined ? undefined : -n);
   lines.push({ label: 'Cash available for debt service', values: [], kind: 'head' });
   available.forEach((c, i) => lines.push(...(c === DRAWINGS
     // Its own label already says "Less", its figures as taken off, so the sum and the bridge read it as a bite.
-    ? [{ label: COMPONENTS[c], ...amounts(parts.map((y) => taken(y[c])), taken(sums?.figures[c])), id: 'drawings' as const }]
+    ? [{ label: COMPONENTS[c], ...amounts(parts.map((y) => taken(y[c])), taken(sums?.figures[c]), shown?.years.map((y) => taken(y[c])), taken(shownSums?.figures[c])), id: 'drawings' as const }]
     : i && termLines(c, 'Add: ').length ? termLines(c, 'Add: ') : [{ label: (x => (i ? `Add: ${lower(x)}` : x))(c === 'interestAdded' ? ow.part : COMPONENTS[c]), ...figure(c), ...(c === 'interestAdded' ? { id: 'added' as const } : {}) }])));
   lines.push(
-    { label: 'Cash available (A)', ...amounts(st.rows.map((r) => r.available), sums?.available), kind: 'total', id: 'available' },
+    { label: 'Cash available (A)', ...amounts(st.rows.map((r) => r.available), sums?.available, shown?.statement.rows.map((r) => r.available), shownSums?.available), kind: 'total', id: 'available' },
     { label: 'Debt service', values: [], kind: 'head' },
     ...service.flatMap((c): Line[] => (termLines(c, '').length ? termLines(c, '')
       : [{ label: c === 'existingEmis' && profit ? 'EMIs on loans already running (interest and principal)' : COMPONENTS[c], ...figure(c), ...(c === 'existingEmis' ? { id: 'emis' as const } : {}) }])),
-    { label: 'Debt service (B)', ...amounts(st.rows.map((r) => r.service), sums?.service), kind: 'total', id: 'service' },
+    { label: 'Debt service (B)', ...amounts(st.rows.map((r) => r.service), sums?.service, shown?.statement.rows.map((r) => r.service), shownSums?.service), kind: 'total', id: 'service' },
     {
       label: 'DSCR (A ÷ B)', values: st.rows.map((r) => (r.dscr === undefined ? '—' : ratioText(r.dscr, r.counted ? t.minimum : undefined))), n: st.rows.map((r) => r.dscr),
       kind: 'ratio', id: 'dscr', ...(sums ? { total: { text: ratioText(st.average as number, t.average), n: st.average as number } } : {}),
@@ -1194,7 +1198,7 @@ function pastInto(p: Preview, s: State, def: Definition, t: Target, projected: s
     fy: x.fy, pbdit: x.pbdit, assetIncome: 0, depreciation: x.depreciation, nonCash: x.nonCash, interestTL: x.interestTL, interestNew: 0,
     interestRunning: 0, interestOther: x.interestOther, pbt: x.pbt, interestAdded: 0, released: 0, taxProfit: x.pbt, tax: x.tax, pat: x.pat,
   }));
-  const st = r.statement, view = statementView(st, t, def, r.years, profit);
+  const st = r.statement, view = statementView(st, t, def, r.years, profit, undefined, undefined, undefined, 'added', castStatement({ statement: st, years: r.years, profit }, def));
   // In the books the rest of the finance cost is any other interest, not only on working capital.
   v.statement = { ...view, lines: view.lines.map((l) => (l.label === 'Less: interest on working capital' ? { ...l, label: 'Less: other interest' } : l)) };
   const skipped = st.rows.filter((x) => !x.counted).map((x) => x.fy);
@@ -1230,8 +1234,9 @@ function pastInto(p: Preview, s: State, def: Definition, t: Target, projected: s
   };
 }
 
-function fillStatement(p: Preview, st: Statement, t: Target, def: Definition, parts: YearFigures[], profit?: ProfitYear[], profitTotal?: ProfitTotals, split?: SplitView, losses?: SetOffYear[], owed: Owed = 'added') {
-  p.statement = { ...statementView(st, t, def, parts, profit, profitTotal, split, losses, owed), ...(owed !== 'added' ? { owed } : {}) };
+function fillStatement(p: Preview, st: Statement, t: Target, def: Definition, parts: YearFigures[], profit?: ProfitYear[], profitTotal?: ProfitTotals, split?: SplitView, losses?: SetOffYear[], owed: Owed = 'added', schedule?: { exact: YearDebt[]; printed: YearDebt[] }) {
+  const shown = castStatement({ statement: st, years: parts, profit, profitTotal, split: split?.years, splitTotal: split?.total, losses }, def, schedule);
+  p.statement = { ...statementView(st, t, def, parts, profit, profitTotal, split, losses, owed, shown), ...(owed !== 'added' ? { owed } : {}) };
   if (t.minimum !== undefined) p.marks = st.rows.filter((r) => r.dscr !== undefined)
     .map((r) => ({ fy: r.fy, dscr: ratioText(r.dscr as number, t.minimum), n: r.dscr as number, meets: (r.dscr as number) >= (t.minimum as number), counted: r.counted }));
   const skipped = st.rows.filter((r) => !r.counted).map((r) => r.fy);
@@ -1284,16 +1289,16 @@ export function preview(state: State, opt: { profitPct?: number; light?: boolean
 
   const loan = loanInput(s);
   // The repayment schedule needs only the loan terms, so it is shown before the projections are in.
-  const am = amortization(loan);
+  const am = amortization(loan), printed = 'months' in am ? castSchedule(am.years) : undefined;
   if ('months' in am) {
     const step = loan.style === 'stepped' ? stepOf(loan as LoanTerms) : 0;
-    p.schedule = scheduleView(am, s.loan.repayment, step, (loan as LoanTerms).moratoriumMonths, (loan as LoanTerms).holidayInterest === 'lump');
+    p.schedule = scheduleView(am, s.loan.repayment, step, (loan as LoanTerms).moratoriumMonths, (loan as LoanTerms).holidayInterest === 'lump', printed);
     // Only interest truly added to the loan: a holiday paid in one sum at its end (`lump`) marks each month's interest as
     // owed, but the loan stays as drawn and the whole sum is paid before any instalment, as chapter 1 says (review of #327).
-    const owed = (loan as LoanTerms).holidayInterest === 'added' ? addedInterest(am.years) : [], holiday = am.months.filter((m) => (m.added ?? 0) > 0);
+    const added = (loan as LoanTerms).holidayInterest === 'added', owed = added ? addedInterest(am.years) : [], owedShown = added ? addedInterest(printed ?? am.years) : [], holiday = am.months.filter((m) => (m.added ?? 0) > 0);
     if (owed.length && holiday.length) p.added = {
       months: `${monthShort(holiday[0].month)} to ${monthShort(holiday[holiday.length - 1].month)}`,
-      rows: owed.map((y) => ({ fy: y.fy, added: inr(y.added), released: inr(y.released), owed: inr(y.owed), n: { added: y.added, released: y.released, owed: y.owed } })),
+      rows: owed.map((y, i) => { const w = owedShown[i]?.fy === y.fy ? owedShown[i] : y; return { fy: y.fy, added: inr(w.added), released: inr(w.released), owed: inr(w.owed), n: { added: y.added, released: y.released, owed: y.owed } }; }),
     };
     const first = am.months.find((m) => m.instalment), perYear = loan.frequency === 'quarterly' ? 4 : 12;
     p.loanLine = {
@@ -1306,7 +1311,7 @@ export function preview(state: State, opt: { profitPct?: number; light?: boolean
   }
   else if ('blocked' in am) p.blocked = am.blocked;
   if ('months' in am && y.leading.length)
-    p.leadingInterest = am.years.filter((d) => y.leading.includes(d.fy)).map((d) => ({ fy: d.fy, amount: rs(d.interest) }));
+    p.leadingInterest = (printed ?? am.years).filter((d) => y.leading.includes(d.fy)).map((d) => ({ fy: d.fy, amount: rs(d.interest) }));
   // By who the borrower is, the tax is worked out for that borrower in place of a rate.
   const tax = rows.find((r) => r.key === 'taxPct'), taxBy = tax && modeOf(s, tax) === 'borrower' ? taxByOf(s) : undefined;
   // Losses carried in (TAX1) ride on the first year, as the engine reads them (lossesBeforeOf).
@@ -1322,7 +1327,7 @@ export function preview(state: State, opt: { profitPct?: number; light?: boolean
     p.needs.push(...oneRepaymentNeed(tenureNeeds(s, merged([...('needs' in r ? r.needs.filter((n) => y.years.length || n !== 'At least one year of figures') : []), ...pageNeeds]))));
   else if ('blocked' in r) p.blocked ??= r.blocked;
   else if (!y.startNeeded) {
-    fillStatement(p, r.statement, target, def, r.years, r.profit, r.profitTotal, { years: r.split, total: r.splitTotal, several: (s.newLoans ?? []).length > 0 }, r.losses, owedOf(s));
+    fillStatement(p, r.statement, target, def, r.years, r.profit, r.profitTotal, { years: r.split, total: r.splitTotal, several: (s.newLoans ?? []).length > 0 }, r.losses, owedOf(s), 'months' in am && printed ? { exact: am.years, printed } : undefined);
     if (!tNeeds.length) p.verdict = verdictOf(r.statement, target);
     // A scenario reads only the statement, the verdict and the loan's line (SUBS4): none of the page's other readings.
     if (opt.light) { p.scenario = r.statement; return p; }

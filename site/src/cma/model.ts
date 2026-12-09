@@ -8,6 +8,7 @@ import { ALL_ANSWERED, questionsLeft } from '../verdict';
 import { ratioRows, type RatioRow } from '../../../engine/ratio-set';
 import { levelsOf as levelsTyped } from '../board-model';
 import { ASSUMED_SET, ASSUMPTIONS, HEADS, TURNOVER, YEARS, cma, fyLabels, subtotalsOf, yearName, type Cma, type CmaInput, type CmaYear, type FlowYear, type HeadId, type Subtotals, type Turnover, type YearId, type YearKind } from '../../../engine/cma';
+import { castCma } from '../../../engine/cast-cma';
 import { parseAmount } from '../../../engine/parse';
 import { inr } from '../../../engine/util';
 import { inScale, scaleOf, whole } from '../money';
@@ -80,9 +81,10 @@ const ratio = (x?: number) => (x === undefined || !Number.isFinite(x) ? '—' : 
 const pct = (x?: number) => (x === undefined || !Number.isFinite(x) ? '—' : `${x.toFixed(2)}%`);
 const days = (x?: number) => (x === undefined || !Number.isFinite(x) ? '—' : x.toFixed(0));
 const head = (label: string): ViewRow => ({ label, values: [], kind: 'head' });
-function rowsOf<T>(items: T[]) {
+/** `shown`: the same items as printed (CAST2, `engine/cast-cma.ts`), whose words the amounts take; `n` stays the engine's. */
+function rowsOf<T>(items: T[], shown: T[] = items) {
   const line = (label: string, f: (y: T) => number, kind?: RowKind): ViewRow =>
-    ({ label, values: items.map((y) => whole(f(y))), n: items.map(f), ...(kind ? { kind } : {}) });
+    ({ label, values: shown.map((y) => whole(f(y))), n: items.map(f), ...(kind ? { kind } : {}) });
   const ratios = (label: string, f: (y: T) => number | undefined, show = ratio): ViewRow =>
     ({ label, values: items.map((y) => show(f(y))), n: items.map(f), fig: 'ratio' });
   return { line, ratios };
@@ -110,14 +112,15 @@ export interface CmaView { dscr?: DscrView; tables: ViewTable[]; key: { label: s
   /** Why the ratios are not yet read against the usual levels, while the case is not told. */
   ratiosWait?: string }
 
-export function viewOf(r: Cma, quasi: boolean, s?: Pick<CmaState, 'loanCase' | 'benchmarks'>): CmaView {
-  const ys = r.years, years = ys.map((y) => yearName(y.fy, y.kind)), { line, ratios } = rowsOf<CmaYear>(ys), f = (id: HeadId) => (y: CmaYear) => y.f[id];
+/** `printed`: `r` as the paper prints it (`castCma`), its parts adding to its totals; absent, each figure rounded alone. */
+export function viewOf(r: Cma, quasi: boolean, s?: Pick<CmaState, 'loanCase' | 'benchmarks'>, printed: Cma = r): CmaView {
+  const ys = r.years, py = printed.years, years = ys.map((y) => yearName(y.fy, y.kind)), { line, ratios } = rowsOf<CmaYear>(ys, py), f = (id: HeadId) => (y: CmaYear) => y.f[id];
   const formI: ViewTable = {
     id: 'form1', title: 'Form I. The working-capital limit', first: 'Limit', columns: ['Rupees'],
     rows: [
-      { label: 'Limit you have today, from all banks', values: [inr(r.existingLimit)], n: [r.existingLimit] },
-      { label: `Proposed: bank borrowing in the ${ys.at(-1)?.fy} balance sheet`, values: [inr(r.proposed)], n: [r.proposed] },
-      { label: `Assessed by the turnover method for ${ys.at(-1)?.fy}`, values: [inr(r.limit)], n: [r.limit], kind: 'total' },
+      { label: 'Limit you have today, from all banks', values: [inr(printed.existingLimit)], n: [r.existingLimit] },
+      { label: `Proposed: bank borrowing in the ${ys.at(-1)?.fy} balance sheet`, values: [inr(printed.proposed)], n: [r.proposed] },
+      { label: `Assessed by the turnover method for ${ys.at(-1)?.fy}`, values: [inr(printed.limit)], n: [r.limit], kind: 'total' },
     ],
   };
   const formII: ViewTable = {
@@ -175,7 +178,7 @@ export function viewOf(r: Cma, quasi: boolean, s?: Pick<CmaState, 'loanCase' | '
       line('Net working capital', (y) => y.nwc, 'total'), line('Bank borrowing for working capital', f('bankWc')),
     ],
   };
-  const t = rowsOf<Turnover>(r.turnover);
+  const t = rowsOf<Turnover>(r.turnover, printed.turnover);
   const T = TURNOVER;
   const formV: ViewTable = {
     id: 'form5', title: 'Form V. The limit by the turnover method', first: 'Rupees', columns: r.turnover.map((x) => yearName(x.fy, ys.find((y) => y.fy === x.fy)?.kind as YearKind)),
@@ -187,7 +190,8 @@ export function viewOf(r: Cma, quasi: boolean, s?: Pick<CmaState, 'loanCase' | '
       ...(r.turnover.some((x) => x.short > 0) ? [t.line('The margin is short by', (x) => x.short)] : []),
     ],
   };
-  const w = rowsOf<FlowYear>(r.flow), any = (k: keyof FlowYear) => r.flow.some((x) => (x[k] as number) > 0.005);
+  // A line shows when a year has it, exact or as printed: a rupee the cast moved into it is part of the total printed (CAST2).
+  const w = rowsOf<FlowYear>(r.flow, printed.flow), any = (k: keyof FlowYear) => [...r.flow, ...printed.flow].some((x) => (x[k] as number) > 0.005);
   const opt = (k: keyof FlowYear, what: string) => (any(k) ? [w.line(what, (x) => x[k] as number)] : []);
   const formVI: ViewTable = {
     id: 'form6', title: 'Form VI. Funds flow', first: 'Rupees', columns: r.flow.map((x) => x.fy),
@@ -218,7 +222,7 @@ export function viewOf(r: Cma, quasi: boolean, s?: Pick<CmaState, 'loanCase' | '
   // depreciation and the term-loan interest added back, less the drawings or dividend (DRAW3, D-POL-56: a line only
   // when a year has them); debt service (B) the same interest and the principal, the year
   // before's term-loan instalments due within 12 months. The first year given has no year before, so it is left out.
-  const owed = ys.filter((y) => y.dscr !== undefined), d = rowsOf<CmaYear>(owed);
+  const owed = ys.filter((y) => y.dscr !== undefined), d = rowsOf<CmaYear>(owed, py.filter((_, i) => ys[i].dscr !== undefined));
   const dscr: DscrView | undefined = owed.length ? {
     id: 'dscr', title: W.dscr.title, first: 'Rupees', columns: owed.map((y) => yearName(y.fy, y.kind)),
     keys: owed.map((y) => ({ key: y.id, fy: y.fy, kind: y.kind })),
@@ -243,10 +247,11 @@ export function viewOf(r: Cma, quasi: boolean, s?: Pick<CmaState, 'loanCase' | '
       { label: `Current ratio, ${last.fy}`, value: ratio(last.currentRatio) },
     ],
     flags: r.flags.map((x) => x.text),
-    funding: ys.map((y) => {
+    funding: ys.map((y, i) => {
       const gap = y.currentAssets - y.currentLiabilities + y.f.bankWc, t = r.turnover.find((x) => x.fy === y.fy);
+      const p = py[i], pt = printed.turnover.find((x) => x.fy === y.fy);
       return { year: yearName(y.fy, y.kind), kind: y.kind, gap, nwc: y.nwc, bank: y.f.bankWc, ...(t ? { margin: t.margin } : {}), short: !!t && t.short > 0,
-        texts: { gap: inr(gap), nwc: inr(y.nwc), bank: inr(y.f.bankWc), ...(t ? { margin: inr(t.margin) } : {}) } };
+        texts: { gap: inr(p.currentAssets - p.currentLiabilities + p.f.bankWc), nwc: inr(p.nwc), bank: inr(p.f.bankWc), ...(pt ? { margin: inr(pt.margin) } : {}) } };
     }),
     marginPct: TURNOVER.marginPct,
     ratios: ratioRows(ys.map((y) => y.books), 'cma', s?.loanCase || null, levelsTyped(s?.benchmarks)),
@@ -268,7 +273,7 @@ export function preview(s: CmaState): CmaPreview {
   const r = cma(inputOf(s));
   if ('blocked' in r) return { needs: [], blocked: r.blocked };
   if ('needs' in r) return { needs: r.needs };
-  return { needs: [], view: viewOf(r, s.quasi, s) };
+  return { needs: [], view: viewOf(r, s.quasi, s, castCma(r, s.quasi)) };
 }
 
 export const statusText = (p: CmaPreview, more = 0) =>

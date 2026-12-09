@@ -211,12 +211,14 @@ describe('one answer for several questions', () => {
     expect(keys('schedule-iii')).toEqual(['pat', 'depreciation', 'nonCash', 'interestTL', 'principalTL', 'interestOther', 'leaseRentals']);
   });
   it('who the borrower is sets the tax for every year: a company pays 25.168%', () => {
-    // Case A's profit before tax 1,59,000, 4,68,000, 5,86,000 and 6,41,000 at 25.168%.
+    // Case A's profit before tax 1,59,000, 4,68,000, 5,86,000 and 6,41,000 at 25.168%: 40,017.12, 1,17,786.24, 1,47,484.48 and
+    // 1,61,326.88, printed as the running total rounded less the last (CAST2): 40,017; 1,57,803 − 40,017 = 1,17,786;
+    // 3,05,288 − 1,57,803 = 1,47,485; 4,66,615 − 3,05,288 = 1,61,327.
     const s = withBorrower({ ...CASE_A, modes: { ...CASE_A.modes, taxPct: 'years' }, cells: { ...CASE_A.cells, taxPct: ['', '30'] } }, 'company');
     expect([s.borrower, s.modes.taxPct]).toEqual(['company', 'borrower']);
     const p = preview(s);
     expect(p.needs).toEqual(['A target DSCR for the average, the lowest year, or both']);
-    expect(line(p, 'tax')).toEqual(['40,017', '1,17,786', '1,47,484', '1,61,327']);
+    expect(line(p, 'tax')).toEqual(['40,017', '1,17,786', '1,47,485', '1,61,327']);
   });
   it('asks who the borrower is when the tax is to be worked out by it', () => {
     expect(preview({ ...CASE_A, modes: { ...CASE_A.modes, taxPct: 'borrower' } }).needs).toEqual(['Who the borrower is: it sets the tax', 'A target DSCR for the average, the lowest year, or both']);

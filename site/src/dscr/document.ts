@@ -378,7 +378,7 @@ function schedulePart(sch: ScheduleView, k: number, added?: Preview['added']): P
     blocks: [
       { kind: 'title', text: title, small: true },
       { kind: 'chart', chart: scheduleChart(sch) },
-      { kind: 'text', text: 'In rupees, rounded; totals use the exact figures.', small: true },
+      { kind: 'text', text: 'In whole rupees: each balance is last year’s less the principal printed; ratios use the exact figures.', small: true },
       { kind: 'heading', text: 'By year' },
       table({
         columns: [{ label: 'Year' }, { label: 'Interest' }, { label: 'Principal' }, { label: 'Balance at year end' }],

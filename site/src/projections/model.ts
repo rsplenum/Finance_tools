@@ -7,6 +7,7 @@
  */
 import { partnersIn, type PartnersText } from '../partners-in';
 import { HEADS, overLimit, subtotalsOf, type Cma, type CmaYear, type HeadId, type Subtotals } from '../../../engine/cma';
+import { castCma } from '../../../engine/cast-cma';
 import { AHEAD_IDS, pastAsked, project, projYearName, projYears, PROJ_DATA, type AheadId, type PastId, type ProjInput, type Projection } from '../../../engine/projections';
 import { LEVER_ORDER, projCollateralNeeded, projDiagnose, projFixes, type LeverId, type ProjFixes } from '../../../engine/projections-fix';
 import { inr } from '../../../engine/util';
@@ -134,7 +135,7 @@ function asCma(p: Projection, x: ProjInput): Cma {
 }
 
 function viewOfProj(p: Projection, x: ProjInput): ProjView {
-  const { key: _key, aboveNeed: _above, ...v } = viewOf(asCma(p, x), !!x.quasiEquity, { loanCase: p.case });
+  const c = asCma(p, x), { key: _key, aboveNeed: _above, ...v } = viewOf(c, !!x.quasiEquity, { loanCase: p.case }, castCma(c, !!x.quasiEquity));
   const t1 = p.turnover.find((t) => t.fy === p.limitFy);
   const byFy = new Map(p.years.map((y) => [y.fy, projYearName(y.fy, y.kind)]));
   const rename = (c: string) => byFy.get(c.slice(0, 7)) ?? c;

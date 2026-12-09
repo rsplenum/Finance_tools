@@ -156,10 +156,13 @@ describe('the project report’s paper, from the tree (PAPER2a)', () => {
   it('the first year as worked by hand, in Annex A and on the chart of chapter 8', () => {
     const lines = docText(made().doc).split('\n');
     expect(lines.find((l) => l.startsWith('Sales | 79,20,000 | '))).toBeDefined();
-    expect(lines.find((l) => l.startsWith('Debt service (B) | 4,58,936 | '))).toBeDefined();
-    // 10,60,357.64 by hand (the break points' test above, and `byHand`), printed to the rupee.
+    // 10,60,357.64 by hand (the break points' test above, and `byHand`), and 4,58,936.17. The paper prints the cast
+    // (CAST2): each total the sum of its printed lines, in A.4 and A.5 alike: profit after tax 5,21,041 + depreciation
+    // 3,72,462 + interest 1,66,854 = 10,60,357; principal 2,92,083 + interest 1,66,854 = 4,58,937.
     expect(byHand()[0].available.toFixed(2)).toBe('1060357.64');
-    expect(lines.find((l) => l.startsWith('Cash available (A) | 10,60,358 | '))).toBeDefined();
+    expect(lines.filter((l) => l.startsWith('Cash available (A) | 10,60,357 | '))).toHaveLength(2);
+    expect(lines.filter((l) => l.startsWith('Debt service (B) | 4,58,937 | '))).toHaveLength(2);
+    expect(lines).toContain('Profit after tax | 5,21,041 | 8,27,720 | 11,29,303 | 11,36,074 | 11,39,440 | 47,53,578');
     expect(lines.find((l) => l.startsWith('DSCR (A ÷ B) | 2.31 | '))).toBeDefined();
     expect(lines).toContain('2027-28: 2.31 | Benchmark 1.25');
   });
