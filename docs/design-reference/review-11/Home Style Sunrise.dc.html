@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zilla+Slab:ital,wght@0,300;0,400;0,500;1,600&display=swap" rel="stylesheet">
+<style>
+@font-face { font-family: 'Figtree'; font-weight: 300 900; font-display: swap; src: url('site/public/fonts/figtree-latin.woff2') format('woff2'); }
+body { margin: 0; background: #fdfaf2; font-family: 'Figtree', system-ui, sans-serif; color: #141a2b; -webkit-font-smoothing: antialiased; }
+a { color: oklch(0.55 0.17 38); text-underline-offset: 3px; }
+a:hover { color: oklch(0.45 0.15 38); }
+</style>
+</helmet>
+
+<nav style="max-width: 1180px; margin: 0 auto; padding: 22px 24px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px;">
+  <div style="display: flex; flex-wrap: wrap; gap: 6px 20px; font-size: 14px; white-space: nowrap;"><a href="#parts" style="color: #141a2b; text-decoration: none;">Tools</a><a href="#band" style="color: #141a2b; text-decoration: none;">Project report</a></div>
+  <span style="font-family: 'Zilla Slab', serif; font-style: italic; font-weight: 600; font-size: 30px; color: oklch(0.6 0.17 38);">Arthaganit</span>
+  <a href="#band" style="justify-self: end; display: inline-flex; align-items: center; height: 38px; padding: 0 16px; border: 1.5px solid #141a2b; border-radius: 6px; color: #141a2b; font-size: 14px; font-weight: 600; text-decoration: none;">Start</a>
+</nav>
+
+<section style="max-width: 1180px; margin: 0 auto; padding: 40px 24px 0; display: flex; flex-direction: column; align-items: center; gap: 18px; text-align: center;">
+  <h1 style="margin: 0; max-width: 760px; font-family: 'Zilla Slab', serif; font-weight: 300; font-size: clamp(42px, 5.6vw, 68px); line-height: 1.08; text-wrap: balance;">Know your loan before the bank does</h1>
+  <p style="margin: 0; max-width: 520px; font-size: 17px; line-height: 1.55; color: oklch(0.38 0.03 270); text-wrap: pretty;">Understand your business. Plan your finances. Prepare for funding.</p>
+  <a href="#band" style="display: inline-flex; align-items: center; gap: 10px; height: 50px; padding: 0 24px; border-radius: 8px; background: oklch(0.62 0.17 38); color: #fff; font-weight: 600; font-size: 16px; text-decoration: none;" style-hover="background: oklch(0.55 0.17 38); color: #fff;">Start a project report <span aria-hidden="true">›</span></a>
+  <svg viewBox="0 0 1000 380" style="display: block; width: 100%; max-width: 1000px; height: auto; margin-top: 12px;" aria-hidden="true">
+    <defs><path id="stamp" d="M140 120 m -40 0 a 40 40 0 1 1 80 0 a 40 40 0 1 1 -80 0"></path></defs>
+    <circle cx="500" cy="210" r="122" style="fill: #f2b632;"></circle>
+    <g style="stroke: #f2b632; stroke-width: 3; stroke-linecap: round;">
+      <path d="M360 210 L 326 210 M379 140 L 350 123 M430 89 L 413 60 M500 70 L 500 36 M570 89 L 587 60 M621 140 L 650 123 M640 210 L 674 210"></path>
+    </g>
+    <path d="M30 330 L 970 330" style="stroke: #141a2b; stroke-width: 2;"></path>
+    <g style="stroke: #141a2b; stroke-width: 2; stroke-linejoin: round;">
+      <path d="M110 330 C 96 292, 140 268, 168 286 C 180 246, 244 240, 258 282 C 282 262, 332 278, 326 330 Z" style="fill: oklch(0.6 0.09 190);"></path>
+      <path d="M690 330 C 684 280, 736 262, 760 284 C 776 246, 840 246, 852 284 C 880 270, 916 296, 904 330 Z" style="fill: oklch(0.6 0.09 190);"></path>
+      <path d="M150 312 C 170 300, 190 300, 206 312 M244 300 C 260 290, 280 292, 292 304 M730 308 C 750 296, 770 296, 786 308 M820 300 C 836 290, 856 292, 866 304" style="fill: none;"></path>
+    </g>
+    <g style="font-size: 12px; font-weight: 600;">
+      <rect x="590" y="130" width="112" height="26" rx="4" style="fill: #fdfaf2; stroke: #141a2b; stroke-width: 1.8;"></rect><text x="618" y="147" style="fill: #141a2b;">Estimate</text>
+      <rect x="590" y="160" width="112" height="26" rx="4" style="fill: oklch(0.9 0.05 190); stroke: #141a2b; stroke-width: 1.8;"></rect><text x="618" y="177" style="fill: #141a2b;">Loan</text>
+      <rect x="590" y="190" width="112" height="26" rx="4" style="fill: #fbe3a6; stroke: #141a2b; stroke-width: 1.8;"></rect><text x="618" y="207" style="fill: #141a2b;">Projections</text>
+      <rect x="590" y="220" width="112" height="26" rx="4" style="fill: #fdfaf2; stroke: #141a2b; stroke-width: 1.8;"></rect><text x="618" y="237" style="fill: #141a2b;">CMA data</text>
+      <rect x="590" y="250" width="112" height="26" rx="4" style="fill: oklch(0.9 0.05 190); stroke: #141a2b; stroke-width: 1.8;"></rect><text x="618" y="267" style="fill: #141a2b;">DSCR</text>
+      <rect x="590" y="280" width="112" height="26" rx="4" style="fill: #fbe3a6; stroke: #141a2b; stroke-width: 1.8;"></rect><text x="618" y="297" style="fill: #141a2b;">Repayment</text>
+    </g>
+    <g style="stroke: #141a2b; stroke-width: 2.4; stroke-linejoin: round;">
+      <rect x="404" y="322" width="196" height="10" style="fill: #fff;"></rect>
+      <rect x="400" y="112" width="208" height="212" rx="6" style="fill: #fff;"></rect>
+      <rect x="392" y="108" width="16" height="222" rx="3" style="fill: oklch(0.62 0.17 38);"></rect>
+      <path d="M432 196 L 580 196 M432 214 L 560 214 M432 232 L 572 232" style="fill: none; stroke-width: 1.6;"></path>
+      <rect x="432" y="258" width="16" height="44" style="fill: #fdfaf2; stroke-width: 1.6;"></rect><rect x="456" y="246" width="16" height="56" style="fill: oklch(0.62 0.17 38); stroke-width: 1.6;"></rect><rect x="480" y="236" width="16" height="66" style="fill: #fdfaf2; stroke-width: 1.6;"></rect>
+    </g>
+    <text x="432" y="168" style="font-family: 'Zilla Slab', serif; font-size: 27px; fill: #141a2b;">Project report</text>
+    <circle cx="140" cy="120" r="56" style="fill: #f2b632; stroke: #141a2b; stroke-width: 2;"></circle>
+    <circle cx="140" cy="120" r="30" style="fill: none; stroke: #141a2b; stroke-width: 1.4;"></circle>
+    <text style="font-size: 10.5px; font-weight: 700; letter-spacing: 2.6px; fill: #141a2b;"><textPath href="#stamp">FREE TOOLS · NO SIGN-UP ·</textPath></text>
+    <text x="140" y="129" text-anchor="middle" style="font-family: 'Zilla Slab', serif; font-style: italic; font-weight: 600; font-size: 26px; fill: #141a2b;">₹</text>
+  </svg>
+</section>
+<section id="parts" style="max-width: 1180px; margin: 0 auto; padding: 88px 24px 96px; display: flex; flex-direction: column; align-items: center; gap: 18px; text-align: center; border-top: 1px solid oklch(0.9 0.02 85);">
+  <span style="padding: 5px 14px; border-radius: 999px; background: oklch(0.94 0.04 85); font-size: 13px; font-weight: 600;">The parts</span>
+  <h2 style="margin: 0; max-width: 720px; font-family: 'Zilla Slab', serif; font-weight: 300; font-size: clamp(32px, 4.2vw, 50px); line-height: 1.12; text-wrap: balance;">A bank asks for one project report. Six tools fill it in.</h2>
+  <div style="width: 100%; margin-top: 40px; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 56px 40px;">
+    <div style="display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center;">
+      <svg viewBox="0 0 120 90" style="width: 112px; height: auto;" aria-hidden="true"><g style="fill: none; stroke: #141a2b; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; "><path d="M30 66 L 30 40 L 60 18 L 90 40 L 90 66 Z" style="fill: #fdfaf2;"></path><rect x="54" y="46" width="12" height="20" style="fill: #fdfaf2;"></rect><rect x="36" y="44" width="12" height="10" style="fill: oklch(0.62 0.17 38);"></rect><path d="M20 66 L 100 66 M30 78 L 90 78 M30 74 L 30 82 M90 74 L 90 82 M35 75 L 31 78 L 35 81 M85 75 L 89 78 L 85 81"></path></g></svg>
+      <h3 style="margin: 4px 0 0; font-family: 'Zilla Slab', serif; font-weight: 400; font-size: 22px;">Construction estimate</h3>
+      <p style="margin: 0; max-width: 260px; font-size: 15px; line-height: 1.5; color: oklch(0.38 0.03 270);">What should the building work cost?</p>
+      <a href="#band" style="font-size: 14px; font-weight: 600; text-decoration: none;">Fills in: Cost of the project ›</a>
+    </div>
+    <div style="display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center;">
+      <svg viewBox="0 0 120 90" style="width: 112px; height: auto;" aria-hidden="true"><g style="fill: none; stroke: #141a2b; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; "><path d="M34 12 L 38 78 L 82 78 L 86 12" style="fill: #fdfaf2;"></path><path d="M35 30 L 38 78 L 82 78 L 85 30 Z" style="fill: oklch(0.62 0.17 38); stroke: none;"></path><path d="M34 12 L 38 78 L 82 78 L 86 12"></path><path d="M24 30 L 96 30" style="stroke-dasharray: 5 5;"></path></g></svg>
+      <h3 style="margin: 4px 0 0; font-family: 'Zilla Slab', serif; font-weight: 400; font-size: 22px;">Loan eligibility</h3>
+      <p style="margin: 0; max-width: 260px; font-size: 15px; line-height: 1.5; color: oklch(0.38 0.03 270);">How much can I borrow?</p>
+      <a href="#band" style="font-size: 14px; font-weight: 600; text-decoration: none;">Fills in: The loan asked for ›</a>
+    </div>
+    <div style="display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center;">
+      <svg viewBox="0 0 120 90" style="width: 112px; height: auto;" aria-hidden="true"><g style="fill: none; stroke: #141a2b; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; "><rect x="26" y="58" width="14" height="16" style="fill: #fdfaf2;"></rect><rect x="46" y="48" width="14" height="26" style="fill: #fdfaf2;"></rect><rect x="66" y="36" width="14" height="38" style="fill: oklch(0.62 0.17 38);"></rect><rect x="86" y="24" width="14" height="50" style="fill: #fdfaf2; stroke-dasharray: 4 4;"></rect><path d="M16 74 L 106 74 M24 44 C 46 36, 66 24, 92 10 M84 9 L 92 10 L 89 18"></path></g></svg>
+      <h3 style="margin: 4px 0 0; font-family: 'Zilla Slab', serif; font-weight: 400; font-size: 22px;">Projections</h3>
+      <p style="margin: 0; max-width: 260px; font-size: 15px; line-height: 1.5; color: oklch(0.38 0.03 270);">How will the next three years look?</p>
+      <a href="#band" style="font-size: 14px; font-weight: 600; text-decoration: none;">Fills in: Projected accounts ›</a>
+    </div>
+    <div style="display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center;">
+      <svg viewBox="0 0 120 90" style="width: 112px; height: auto;" aria-hidden="true"><g style="fill: none; stroke: #141a2b; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; "><rect x="22" y="14" width="76" height="62" rx="4" style="fill: #fdfaf2;"></rect><rect x="50" y="44" width="48" height="16" style="fill: oklch(0.62 0.17 38); stroke: none;"></rect><path d="M22 28 L 98 28 M22 44 L 98 44 M22 60 L 98 60 M50 28 L 50 76"></path></g></svg>
+      <h3 style="margin: 4px 0 0; font-family: 'Zilla Slab', serif; font-weight: 400; font-size: 22px;">CMA data</h3>
+      <p style="margin: 0; max-width: 260px; font-size: 15px; line-height: 1.5; color: oklch(0.38 0.03 270);">What working-capital limit will the bank set?</p>
+      <a href="#band" style="font-size: 14px; font-weight: 600; text-decoration: none;">Fills in: Working capital ›</a>
+    </div>
+    <div style="display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center;">
+      <svg viewBox="0 0 120 90" style="width: 112px; height: auto;" aria-hidden="true"><g style="fill: none; stroke: #141a2b; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; "><path d="M78 38.8 A36 36 0 0 1 96 70" style="stroke: oklch(0.62 0.17 38); stroke-width: 7;"></path><path d="M24 70 A36 36 0 0 1 96 70"></path><path d="M60 34 L 60 42 M34.5 44.5 L 40 50 M85.5 44.5 L 80 50 M16 70 L 104 70"></path><path d="M60 70 L 80 46"></path><circle cx="60" cy="70" r="5" style="fill: #141a2b;"></circle></g></svg>
+      <h3 style="margin: 4px 0 0; font-family: 'Zilla Slab', serif; font-weight: 400; font-size: 22px;">DSCR statement</h3>
+      <p style="margin: 0; max-width: 260px; font-size: 15px; line-height: 1.5; color: oklch(0.38 0.03 270);">Can the business repay the loan?</p>
+      <a href="#band" style="font-size: 14px; font-weight: 600; text-decoration: none;">Fills in: DSCR and ratios ›</a>
+    </div>
+    <div style="display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center;">
+      <svg viewBox="0 0 120 90" style="width: 112px; height: auto;" aria-hidden="true"><g style="fill: none; stroke: #141a2b; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; "><rect x="22" y="18" width="76" height="60" rx="5" style="fill: #fdfaf2;"></rect><rect x="60" y="50" width="12" height="12" rx="2" style="fill: oklch(0.62 0.17 38); stroke: none;"></rect><path d="M22 32 L 98 32 M40 12 L 40 24 M80 12 L 80 24"></path><g style="fill: #141a2b; stroke: none;"><circle cx="34" cy="44" r="2.4"></circle><circle cx="50" cy="44" r="2.4"></circle><circle cx="66" cy="44" r="2.4"></circle><circle cx="82" cy="44" r="2.4"></circle><circle cx="34" cy="56" r="2.4"></circle><circle cx="50" cy="56" r="2.4"></circle><circle cx="66" cy="56" r="2.4"></circle><circle cx="82" cy="56" r="2.4"></circle><circle cx="34" cy="68" r="2.4"></circle><circle cx="50" cy="68" r="2.4"></circle><circle cx="66" cy="68" r="2.4"></circle></g></g></svg>
+      <h3 style="margin: 4px 0 0; font-family: 'Zilla Slab', serif; font-weight: 400; font-size: 22px;">Repayment schedule</h3>
+      <p style="margin: 0; max-width: 260px; font-size: 15px; line-height: 1.5; color: oklch(0.38 0.03 270);">What will each instalment be?</p>
+      <a href="#band" style="font-size: 14px; font-weight: 600; text-decoration: none;">Fills in: Repayment ›</a>
+    </div>
+  </div>
+</section>
+
+<section id="band" style="background: #f2b632; overflow: hidden;">
+  <div style="max-width: 1180px; margin: 0 auto; padding: 80px 24px 0; display: flex; flex-direction: column; align-items: center; gap: 16px; text-align: center;">
+    <h2 style="margin: 0; font-family: 'Zilla Slab', serif; font-weight: 400; font-size: clamp(32px, 4.4vw, 52px); line-height: 1.1; text-wrap: balance;">One report. Ready for the bank.</h2>
+    <p style="margin: 0; max-width: 520px; font-size: 17px; line-height: 1.55; text-wrap: pretty;">Will the project pay for itself? 14 pages, as one PDF, with Excel and Word copies.</p>
+    <a href="#" style="display: inline-flex; align-items: center; gap: 10px; height: 50px; padding: 0 24px; border-radius: 8px; background: oklch(0.62 0.17 38); color: #fff; font-weight: 600; font-size: 16px; text-decoration: none;" style-hover="background: oklch(0.55 0.17 38); color: #fff;">Start a project report <span aria-hidden="true">›</span></a>
+    <div aria-hidden="true" style="margin: 24px 0 -0.24em; font-family: 'Zilla Slab', serif; font-style: italic; font-weight: 600; font-size: clamp(90px, 19vw, 250px); line-height: 1; letter-spacing: -0.02em; color: oklch(0.62 0.17 38); white-space: nowrap;">Arthaganit</div>
+  </div>
+</section>
+
+<footer style="background: #141a2b; color: #fdfaf2;">
+  <div style="max-width: 1180px; margin: 0 auto; padding: 48px 24px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px 40px;">
+    <span style="font-family: 'Zilla Slab', serif; font-size: 24px;">Know your loan before the bank does.</span>
+    <p style="margin: 0; max-width: 500px; font-size: 14px; line-height: 1.6; color: oklch(0.85 0.01 85);">No sign-up: the figures you type stay in your browser; we count only which steps are used, never what you type. <a href="#" style="color: #f2b632;">How we handle them</a></p>
+  </div>
+</footer>
+</x-dc>
+</body>
+</html>

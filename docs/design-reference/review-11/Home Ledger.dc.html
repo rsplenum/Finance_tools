@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="styles.css">
+<style>
+body { margin: 0; background: #fbf7ee; color: #141a2b; font-family: 'Figtree', system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+a { color: #141a2b; text-underline-offset: 3px; }
+a:hover { color: oklch(0.42 0.12 265); }
+</style>
+</helmet>
+
+<svg width="0" height="0" style="position: absolute;" aria-hidden="true"><defs><filter id="rough" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="7" result="n"></feTurbulence><feDisplacementMap in="SourceGraphic" in2="n" scale="{{ wobble }}" xChannelSelector="R" yChannelSelector="G"></feDisplacementMap></filter></defs></svg>
+
+<header style="max-width: var(--page-max); margin: 0 auto; padding: 20px var(--page-gutter); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 28px;">
+  <span style="font-family: var(--font-display); font-size: 26px;">Arthaganit</span>
+  <nav style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 22px; font-size: 15px; white-space: nowrap;">
+    <a href="#parts" style="text-decoration: none;">Tools</a><a href="#bank" style="text-decoration: none;">The bank’s view</a><a href="#who" style="text-decoration: none;">Who it is for</a>
+    <a href="#parts" style="display: inline-flex; align-items: center; height: 42px; padding: 0 18px; border-radius: 999px; background: var(--ink); color: var(--paper); font-weight: 600; text-decoration: none;" style-hover="background: oklch(0.3 0.04 270); color: #fbf7ee;">Start a project report</a>
+  </nav>
+</header>
+
+<section style="position: relative; overflow: hidden; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule);">
+  <sc-if value="{{ ruled }}" hint-placeholder-val="{{ true }}"><div style="position: absolute; inset: 0; background: var(--bg-ledger); opacity: 0.7;" aria-hidden="true"></div></sc-if>
+  <div style="position: relative; max-width: var(--page-max); margin: 0 auto; padding: 64px var(--page-gutter) 72px 88px; display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); align-items: center; gap: 48px 56px;">
+    <div style="display: flex; flex-direction: column; gap: 22px;">
+      <span style="font-size: 13px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-2);">Free loan tools · No sign-up</span>
+      <h1 style="margin: 0; font-family: var(--font-display); font-weight: 400; font-size: var(--size-display-xl); line-height: 1.04; letter-spacing: -0.015em; text-wrap: balance;">Know your loan before the bank does</h1>
+      <p style="margin: 0; max-width: 480px; font-size: 19px; line-height: 1.5; text-wrap: pretty;">Understand your business. Plan your finances. Prepare for funding.</p>
+      <div style="display: flex; flex-wrap: wrap; gap: 12px;">
+        <a href="#parts" style="display: inline-flex; align-items: center; height: 50px; padding: 0 24px; border-radius: 999px; background: var(--ink); color: var(--paper); font-weight: 600; font-size: 16px; text-decoration: none; white-space: nowrap;" style-hover="background: oklch(0.3 0.04 270); color: #fbf7ee;">Start a project report</a>
+        <a href="#bank" style="display: inline-flex; align-items: center; height: 50px; padding: 0 24px; border-radius: 999px; border: 2px solid var(--ink); background: var(--sheet); font-weight: 600; font-size: 16px; text-decoration: none; white-space: nowrap;">See a sample report</a>
+      </div>
+    </div>
+    <div style="position: relative; width: 100%; max-width: 600px; aspect-ratio: 640 / 760; justify-self: center;">
+      <img src="assets/report/p01.jpg" alt="" style="position: absolute; left: 22%; top: 1%; width: 68%; border-radius: 4px; box-shadow: var(--shadow-sheet); transform: rotate(4deg);">
+      <img src="assets/report/p03.jpg" alt="Page 3 of a sample project report: the project at a glance, each ratio against its benchmark" style="position: absolute; left: 14%; top: 4%; width: 72%; border-radius: 4px; box-shadow: var(--shadow-sheet);">
+      <sc-if value="{{ notes }}" hint-placeholder-val="{{ true }}">
+        <svg viewBox="0 0 640 760" style="position: absolute; inset: 0; width: 100%; height: 100%; mix-blend-mode: multiply;" aria-hidden="true"><rect x="125" y="312" width="43" height="21" rx="2" style="fill: #f2b632;"></rect></svg>
+        <svg viewBox="0 0 640 760" style="position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible;" aria-hidden="true">
+          <defs><path id="hero-ring" d="M560 640 m -46 0 a 46 46 0 1 1 92 0 a 46 46 0 1 1 -92 0"></path></defs>
+          <g style="fill: none; stroke: #141a2b; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; filter: url(#rough);">
+            <path d="M129 354 C 160 351, 185 353, 204 350"></path>
+            <path d="M488 392 C 488 380, 530 377, 533 393 C 535 408, 490 411, 487 398 C 486 389, 496 383, 507 381"></path>
+            <path d="M52 296 C 64 318, 92 326, 118 322 M108 315 L 119 322 L 109 330"></path>
+            <path d="M584 452 C 586 430, 566 410, 538 400 M542 410 L 537 400 L 548 396"></path>
+          </g>
+          <g style="font-family: var(--font-note); font-size: 19px; fill: #141a2b;">
+            <text x="2" y="240">the bank</text><text x="2" y="262">looks here</text><text x="2" y="284">first</text>
+            <text x="556" y="474">the tightest</text><text x="556" y="496">year</text>
+          </g>
+          <g transform="rotate(-12 560 640)">
+            <circle cx="560" cy="640" r="62" style="fill: rgba(251, 247, 238, 0.9); stroke: #141a2b; stroke-width: 3; filter: url(#rough);"></circle>
+            <circle cx="560" cy="640" r="34" style="fill: none; stroke: #141a2b; stroke-width: 1.6; filter: url(#rough);"></circle>
+            <text style="font-family: var(--font-ui); font-weight: 700; font-size: 10.5px; letter-spacing: 2px; fill: #141a2b;"><textPath href="#hero-ring">MEETS 1.25 · LOWEST DSCR · 2027-28 ·</textPath></text>
+            <text x="560" y="649" text-anchor="middle" style="font-family: var(--font-ui); font-weight: 600; font-size: 25px; fill: #141a2b;">3.00</text>
+          </g>
+        </svg>
+      </sc-if>
+    </div>
+  </div>
+</section>
+
+<section id="parts" style="max-width: var(--page-max); margin: 0 auto; padding: 96px var(--page-gutter); display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); align-items: center; gap: 40px 64px;">
+  <svg viewBox="0 80 440 430" style="display: block; width: 100%; max-width: 480px; height: auto; justify-self: center;" role="img" aria-label="Six sheets, one for each tool, stacked into one project report"><g style="stroke: #141a2b; stroke-width: 1.3; stroke-linejoin: round;"><path d="M220 320 L 380 400 L 220 480 L 60 400 Z" style="fill: #fbf7ee;"></path><path d="M60 400 L 220 480 L 220 498 L 60 418 Z" style="fill: #f3ecdc;"></path><path d="M220 480 L 380 400 L 380 418 L 220 498 Z" style="fill: #e3d8bf;"></path></g><text transform="matrix(1 0.5 0 1 74 420)" style="font-family: var(--font-ui); font-size: 11px; font-weight: 600; fill: #141a2b;">Construction estimate</text><g style="stroke: #141a2b; stroke-width: 1.3; stroke-linejoin: round;"><path d="M220 284 L 380 364 L 220 444 L 60 364 Z" style="fill: #ffffff;"></path><path d="M60 364 L 220 444 L 220 462 L 60 382 Z" style="fill: #f3ecdc;"></path><path d="M220 444 L 380 364 L 380 382 L 220 462 Z" style="fill: #e3d8bf;"></path></g><text transform="matrix(1 0.5 0 1 74 384)" style="font-family: var(--font-ui); font-size: 11px; font-weight: 600; fill: #141a2b;">Loan eligibility</text><g style="stroke: #141a2b; stroke-width: 1.3; stroke-linejoin: round;"><path d="M220 248 L 380 328 L 220 408 L 60 328 Z" style="fill: #fbf7ee;"></path><path d="M60 328 L 220 408 L 220 426 L 60 346 Z" style="fill: #f3ecdc;"></path><path d="M220 408 L 380 328 L 380 346 L 220 426 Z" style="fill: #e3d8bf;"></path></g><text transform="matrix(1 0.5 0 1 74 348)" style="font-family: var(--font-ui); font-size: 11px; font-weight: 600; fill: #141a2b;">Projections</text><g style="stroke: #141a2b; stroke-width: 1.3; stroke-linejoin: round;"><path d="M220 212 L 380 292 L 220 372 L 60 292 Z" style="fill: #ffffff;"></path><path d="M60 292 L 220 372 L 220 390 L 60 310 Z" style="fill: #f3ecdc;"></path><path d="M220 372 L 380 292 L 380 310 L 220 390 Z" style="fill: #e3d8bf;"></path></g><text transform="matrix(1 0.5 0 1 74 312)" style="font-family: var(--font-ui); font-size: 11px; font-weight: 600; fill: #141a2b;">CMA data</text><g style="stroke: #141a2b; stroke-width: 1.3; stroke-linejoin: round;"><path d="M220 176 L 380 256 L 220 336 L 60 256 Z" style="fill: #fbf7ee;"></path><path d="M60 256 L 220 336 L 220 354 L 60 274 Z" style="fill: #f3ecdc;"></path><path d="M220 336 L 380 256 L 380 274 L 220 354 Z" style="fill: #e3d8bf;"></path></g><text transform="matrix(1 0.5 0 1 74 276)" style="font-family: var(--font-ui); font-size: 11px; font-weight: 600; fill: #141a2b;">DSCR statement</text><g style="stroke: #141a2b; stroke-width: 1.3; stroke-linejoin: round;"><path d="M220 140 L 380 220 L 220 300 L 60 220 Z" style="fill: #ffffff;"></path><path d="M60 220 L 220 300 L 220 318 L 60 238 Z" style="fill: #f3ecdc;"></path><path d="M220 300 L 380 220 L 380 238 L 220 318 Z" style="fill: #e3d8bf;"></path></g><text transform="matrix(1 0.5 0 1 74 240)" style="font-family: var(--font-ui); font-size: 11px; font-weight: 600; fill: #141a2b;">Repayment schedule</text><g style="stroke: #141a2b; stroke-width: 1.4; stroke-linejoin: round;"><path d="M220 98 L 380 178 L 220 258 L 60 178 Z" style="fill: #ffffff;"></path><path d="M60 178 L 220 258 L 220 268 L 60 188 Z" style="fill: #141a2b;"></path><path d="M220 258 L 380 178 L 380 188 L 220 268 Z" style="fill: #1c2338;"></path></g><g transform="matrix(1.6 0.8 -1.6 0.8 220 98)"><rect x="12" y="12" width="44" height="8" style="fill: #f2b632;"></rect><path d="M12 62 L 84 62 M12 73 L 72 73" style="stroke: #141a2b; stroke-width: 1.3; fill: none;"></path></g><text transform="matrix(1 0.5 -1 0.5 224 132)" style="font-family: var(--font-display); font-size: 15px; fill: #141a2b;">Project report</text></svg>
+  <div style="display: flex; flex-direction: column; gap: 20px;">
+    <h2 style="margin: 0; font-family: var(--font-display); font-weight: 400; font-size: var(--size-display-l); line-height: 1.08; text-wrap: balance;">Six tools, one project report</h2>
+    <p style="margin: 0; max-width: 520px; font-size: 18px; line-height: 1.5; color: var(--ink-2); text-wrap: pretty;">Use any one on its own. Each works out one part of the report a bank reads.</p>
+    <div style="display: flex; flex-direction: column; border-top: 2px solid #141a2b;">
+      <a href="#parts" style="display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; align-items: baseline; gap: 4px 16px; padding: 18px 8px; border-bottom: 1px solid var(--rule); text-decoration: none; color: #141a2b;" style-hover="background: #ffffff; color: #141a2b;">
+        <span style="font-family: var(--font-display); font-size: 20px; color: var(--ink-2);">1</span>
+        <span style="display: flex; flex-direction: column; gap: 3px;"><span style="font-family: var(--font-display); font-size: 22px; line-height: 1.2;">Construction estimate</span><span style="font-size: 15px; line-height: 1.45; color: var(--ink-2);">What should the building work cost?</span></span>
+        <span style="font-size: 14px; font-weight: 600; white-space: nowrap;">Cost of the project →</span>
+      </a>
+      <a href="#parts" style="display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; align-items: baseline; gap: 4px 16px; padding: 18px 8px; border-bottom: 1px solid var(--rule); text-decoration: none; color: #141a2b;" style-hover="background: #ffffff; color: #141a2b;">
+        <span style="font-family: var(--font-display); font-size: 20px; color: var(--ink-2);">2</span>
+        <span style="display: flex; flex-direction: column; gap: 3px;"><span style="font-family: var(--font-display); font-size: 22px; line-height: 1.2;">Loan eligibility</span><span style="font-size: 15px; line-height: 1.45; color: var(--ink-2);">How much can I borrow?</span></span>
+        <span style="font-size: 14px; font-weight: 600; white-space: nowrap;">The loan asked for →</span>
+      </a>
+      <a href="#parts" style="display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; align-items: baseline; gap: 4px 16px; padding: 18px 8px; border-bottom: 1px solid var(--rule); text-decoration: none; color: #141a2b;" style-hover="background: #ffffff; color: #141a2b;">
+        <span style="font-family: var(--font-display); font-size: 20px; color: var(--ink-2);">3</span>
+        <span style="display: flex; flex-direction: column; gap: 3px;"><span style="font-family: var(--font-display); font-size: 22px; line-height: 1.2;">Projections</span><span style="font-size: 15px; line-height: 1.45; color: var(--ink-2);">How will the next three years look?</span></span>
+        <span style="font-size: 14px; font-weight: 600; white-space: nowrap;">Projected accounts →</span>
+      </a>
+      <a href="#parts" style="display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; align-items: baseline; gap: 4px 16px; padding: 18px 8px; border-bottom: 1px solid var(--rule); text-decoration: none; color: #141a2b;" style-hover="background: #ffffff; color: #141a2b;">
+        <span style="font-family: var(--font-display); font-size: 20px; color: var(--ink-2);">4</span>
+        <span style="display: flex; flex-direction: column; gap: 3px;"><span style="font-family: var(--font-display); font-size: 22px; line-height: 1.2;">CMA data</span><span style="font-size: 15px; line-height: 1.45; color: var(--ink-2);">What working-capital limit will the bank set?</span></span>
+        <span style="font-size: 14px; font-weight: 600; white-space: nowrap;">Working capital →</span>
+      </a>
+      <a href="#parts" style="display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; align-items: baseline; gap: 4px 16px; padding: 18px 8px; border-bottom: 1px solid var(--rule); text-decoration: none; color: #141a2b;" style-hover="background: #ffffff; color: #141a2b;">
+        <span style="font-family: var(--font-display); font-size: 20px; color: var(--ink-2);">5</span>
+        <span style="display: flex; flex-direction: column; gap: 3px;"><span style="font-family: var(--font-display); font-size: 22px; line-height: 1.2;">DSCR statement</span><span style="font-size: 15px; line-height: 1.45; color: var(--ink-2);">Can the business repay the loan?</span></span>
+        <span style="font-size: 14px; font-weight: 600; white-space: nowrap;">DSCR and ratios →</span>
+      </a>
+      <a href="#parts" style="display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; align-items: baseline; gap: 4px 16px; padding: 18px 8px; border-bottom: 1px solid var(--rule); text-decoration: none; color: #141a2b;" style-hover="background: #ffffff; color: #141a2b;">
+        <span style="font-family: var(--font-display); font-size: 20px; color: var(--ink-2);">6</span>
+        <span style="display: flex; flex-direction: column; gap: 3px;"><span style="font-family: var(--font-display); font-size: 22px; line-height: 1.2;">Repayment schedule</span><span style="font-size: 15px; line-height: 1.45; color: var(--ink-2);">What will each instalment be?</span></span>
+        <span style="font-size: 14px; font-weight: 600; white-space: nowrap;">Repayment →</span>
+      </a>
+      <a href="#bank" style="display: grid; grid-template-columns: 36px minmax(0, 1fr); align-items: baseline; gap: 4px 16px; padding: 20px 8px; border-bottom: 2px solid #141a2b; text-decoration: none; color: #141a2b;" style-hover="background: #ffffff; color: #141a2b;">
+        <span style="font-family: var(--font-display); font-size: 22px;">=</span>
+        <span style="display: flex; flex-direction: column; gap: 3px;"><span style="align-self: flex-start; font-family: var(--font-display); font-size: 26px; line-height: 1.2; background: linear-gradient(transparent 14%, #f2b632 14%, #f2b632 90%, transparent 90%); padding: 0 4px;">Project report</span><span style="font-size: 15px; line-height: 1.45; color: var(--ink-2);">Will the project pay for itself? 14 pages, as one PDF for the bank.</span></span>
+      </a>
+    </div>
+  </div>
+</section>
+
+<section id="bank" style="background: var(--night); color: var(--on-night);">
+  <div style="max-width: var(--page-max); margin: 0 auto; padding: 96px var(--page-gutter); display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); align-items: center; gap: 48px 72px;">
+    <div style="display: flex; flex-direction: column; gap: 28px;">
+      <h2 style="margin: 0; font-family: var(--font-display); font-weight: 400; font-size: var(--size-display-l); line-height: 1.08; color: #fbf7ee; text-wrap: balance;">The bank’s side of the table</h2>
+      <div style="display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 14px;"><span style="display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; border: 2px solid #f2b632; font-family: var(--font-display); font-size: 17px; color: #fbf7ee;">1</span><span style="display: flex; flex-direction: column; gap: 4px;"><span style="font-family: var(--font-display); font-size: 23px; line-height: 1.2; color: #fbf7ee;">See it the way the bank will</span><span style="font-size: 16px; line-height: 1.5; color: var(--on-night-2);">Your figures, measured against each benchmark the bank uses.</span></span></div>
+      <div style="display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 14px;"><span style="display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; border: 2px solid #f2b632; font-family: var(--font-display); font-size: 17px; color: #fbf7ee;">2</span><span style="display: flex; flex-direction: column; gap: 4px;"><span style="font-family: var(--font-display); font-size: 23px; line-height: 1.2; color: #fbf7ee;">Fix what falls short</span><span style="font-size: 16px; line-height: 1.5; color: var(--on-night-2);">Change a figure and watch the verdict move.</span></span></div>
+      <div style="display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 14px;"><span style="display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; border: 2px solid #f2b632; font-family: var(--font-display); font-size: 17px; color: #fbf7ee;">3</span><span style="display: flex; flex-direction: column; gap: 4px;"><span style="font-family: var(--font-display); font-size: 23px; line-height: 1.2; color: #fbf7ee;">Leave with papers</span><span style="font-size: 16px; line-height: 1.5; color: var(--on-night-2);">The project report as one PDF, with Excel and Word copies.</span></span></div>
+    </div>
+    <div style="position: relative; padding: 8px 28px 16px; border-radius: var(--radius-card); background: var(--night-2); box-shadow: var(--shadow-band-card);">
+      <div style="padding: 18px 0 12px; border-bottom: 1px solid var(--night-line); font-size: 13px; color: var(--on-night-2);">Tripadi Enterprises · Project report, page 3</div>
+      <div style="display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 6px 16px; padding: 18px 0; border-bottom: 1px solid var(--night-line);"><span style="display: flex; flex-direction: column; gap: 2px;"><span style="font-size: 15px; font-weight: 600; color: #fbf7ee;">DSCR in the lowest year</span><span style="font-size: 13px; color: var(--on-night-2);">in 2027-28</span></span><span style="justify-self: end; font-size: 44px; font-weight: 600; line-height: 1; letter-spacing: -0.02em; font-variant-numeric: lining-nums tabular-nums; color: #141a2b; background: #f2b632; padding: 2px 8px; border-radius: 3px;">3.00</span><span style="grid-column: 1 / -1; justify-self: start; padding: 4px 10px; border-radius: 999px; background: var(--meets-soft); color: var(--meets); font-size: 13px; font-weight: 700; white-space: nowrap;">✓ Meets · 1.25 or more</span></div>
+      <div style="display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 6px 16px; padding: 18px 0; border-bottom: 1px solid var(--night-line);"><span style="display: flex; flex-direction: column; gap: 2px;"><span style="font-size: 15px; font-weight: 600; color: #fbf7ee;">Average DSCR</span><span style="font-size: 13px; color: var(--on-night-2);">over the loan</span></span><span style="justify-self: end; font-size: 44px; font-weight: 600; line-height: 1; letter-spacing: -0.02em; font-variant-numeric: lining-nums tabular-nums; color: #fbf7ee; ">6.56</span><span style="grid-column: 1 / -1; justify-self: start; padding: 4px 10px; border-radius: 999px; background: var(--meets-soft); color: var(--meets); font-size: 13px; font-weight: 700; white-space: nowrap;">✓ Meets · 1.50 or more</span></div>
+      <div style="display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 6px 16px; padding: 18px 0; border-bottom: 1px solid var(--night-line);"><span style="display: flex; flex-direction: column; gap: 2px;"><span style="font-size: 15px; font-weight: 600; color: #fbf7ee;">Current ratio</span><span style="font-size: 13px; color: var(--on-night-2);">in 2027-28</span></span><span style="justify-self: end; font-size: 44px; font-weight: 600; line-height: 1; letter-spacing: -0.02em; font-variant-numeric: lining-nums tabular-nums; color: #fbf7ee; ">1.18</span><span style="grid-column: 1 / -1; justify-self: start; padding: 4px 10px; border-radius: 999px; background: var(--meets-soft); color: var(--meets); font-size: 13px; font-weight: 700; white-space: nowrap;">✓ Meets · 1.10 or more</span></div>
+    </div>
+  </div>
+</section>
+
+<section id="who" style="max-width: var(--page-max); margin: 0 auto; padding: 96px var(--page-gutter); display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); align-items: center; gap: 48px 72px;">
+  <div style="display: flex; flex-direction: column; gap: 24px;">
+    <h2 style="margin: 0; font-family: var(--font-display); font-weight: 400; font-size: var(--size-display-l); line-height: 1.08;">Who it is for</h2>
+    <div style="display: flex; flex-direction: column; border-top: 2px solid #141a2b;">
+        <button onClick="{{ open0 }}" style="display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 20px 4px 12px; border: 0; background: none; color: #141a2b; font-family: var(--font-display); font-size: 24px; text-align: left; cursor: pointer;"><span>Entrepreneurs</span><span style="display: grid; place-items: center; width: 28px; height: 28px; border: 2px solid #141a2b; border-radius: 50%; font-family: var(--font-ui); font-size: 16px;">{{ sign0 }}</span></button>
+        <sc-if value="{{ is0 }}" hint-placeholder-val="{{ true }}"><p style="margin: 0; padding: 0 48px 20px 4px; font-size: 17px; line-height: 1.55; color: var(--ink-2);">A term loan or a cash-credit limit: the project report, DSCR and CMA data, from one set of figures.</p></sc-if>
+        <div style="height: 1px; background: var(--rule);"></div>
+        <button onClick="{{ open1 }}" style="display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 20px 4px 12px; border: 0; background: none; color: #141a2b; font-family: var(--font-display); font-size: 24px; text-align: left; cursor: pointer;"><span>Accountants</span><span style="display: grid; place-items: center; width: 28px; height: 28px; border: 2px solid #141a2b; border-radius: 50%; font-family: var(--font-ui); font-size: 16px;">{{ sign1 }}</span></button>
+        <sc-if value="{{ is1 }}" hint-placeholder-val="{{ false }}"><p style="margin: 0; padding: 0 48px 20px 4px; font-size: 17px; line-height: 1.55; color: var(--ink-2);">The papers for each client, with every figure shown alongside how it was worked out.</p></sc-if>
+        <div style="height: 1px; background: var(--rule);"></div>
+        <button onClick="{{ open2 }}" style="display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 20px 4px 12px; border: 0; background: none; color: #141a2b; font-family: var(--font-display); font-size: 24px; text-align: left; cursor: pointer;"><span>Families building a home</span><span style="display: grid; place-items: center; width: 28px; height: 28px; border: 2px solid #141a2b; border-radius: 50%; font-family: var(--font-ui); font-size: 16px;">{{ sign2 }}</span></button>
+        <sc-if value="{{ is2 }}" hint-placeholder-val="{{ false }}"><p style="margin: 0; padding: 0 48px 20px 4px; font-size: 17px; line-height: 1.55; color: var(--ink-2);">What the house will cost, how much the bank will lend, and every EMI.</p></sc-if>
+        <div style="height: 1px; background: var(--rule);"></div>
+    </div>
+  </div>
+  <div style="display: grid; justify-items: center;"><sc-if value="{{ showA }}" hint-placeholder-val="{{ true }}"><img src="assets/report/p03.jpg" alt="A page from a sample project report" style="display: block; width: 100%; max-width: 440px; justify-self: center; border-radius: var(--radius-sheet); box-shadow: var(--shadow-sheet); transform: rotate(-1.5deg);"></sc-if><sc-if value="{{ is1 }}" hint-placeholder-val="{{ false }}"><img src="assets/report/p13.jpg" alt="A page from a sample project report" style="display: block; width: 100%; max-width: 440px; justify-self: center; border-radius: var(--radius-sheet); box-shadow: var(--shadow-sheet); transform: rotate(-1.5deg);"></sc-if><sc-if value="{{ is2 }}" hint-placeholder-val="{{ false }}"><img src="assets/report/p05.jpg" alt="A page from a sample project report" style="display: block; width: 100%; max-width: 440px; justify-self: center; border-radius: var(--radius-sheet); box-shadow: var(--shadow-sheet); transform: rotate(-1.5deg);"></sc-if></div>
+</section>
+
+<section style="border-top: 1px solid var(--rule); overflow: hidden;">
+  <div style="max-width: var(--page-max); margin: 0 auto; padding: 80px var(--page-gutter) 0; display: flex; flex-direction: column; align-items: center; gap: 20px; text-align: center;">
+    <svg viewBox="0 0 160 160" style="width: 130px; height: 130px; transform: rotate(-10deg);" aria-hidden="true"><defs><path id="free-ring" d="M80 80 m -54 0 a 54 54 0 1 1 108 0 a 54 54 0 1 1 -108 0"></path></defs><circle cx="80" cy="80" r="74" style="fill: #f2b632; filter: url(#rough);"></circle><circle cx="80" cy="80" r="38" style="fill: none; stroke: #141a2b; stroke-width: 1.6; filter: url(#rough);"></circle><text style="font-family: var(--font-ui); font-weight: 700; font-size: 12px; letter-spacing: 3px; fill: #141a2b;"><textPath href="#free-ring">FREE TOOLS · NO SIGN-UP · FREE ·</textPath></text><text x="80" y="91" text-anchor="middle" style="font-family: var(--font-display); font-size: 32px; fill: #141a2b;">₹</text></svg>
+    <p style="margin: 0; max-width: 560px; font-size: 18px; line-height: 1.55; text-wrap: pretty;">No sign-up: the figures you type stay in your browser; we count only which steps are used, never what you type. <a href="#">How we handle them</a></p>
+    <div style="position: relative; margin-top: 24px;">
+      <div style="font-family: var(--font-display); font-size: clamp(76px, 15vw, 200px); line-height: 1; letter-spacing: -0.02em; white-space: nowrap;">Arthaganit</div>
+      <svg viewBox="0 0 600 40" style="display: block; width: 96%; height: auto; margin: 4px auto 0;" aria-hidden="true"><path d="M8 26 C 120 10, 260 30, 380 18 C 460 10, 540 14, 592 22" style="fill: none; stroke: #141a2b; stroke-width: 3; stroke-linecap: round; filter: url(#rough);"></path></svg>
+    </div>
+    <p style="margin: 8px 0 40px; font-size: 14px; color: var(--ink-2);">Free tools for entrepreneurs, accountants and families building a home.</p>
+  </div>
+</section>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;ruled&quot;: {&quot;editor&quot;: &quot;boolean&quot;, &quot;default&quot;: true, &quot;tsType&quot;: &quot;boolean&quot;, &quot;section&quot;: &quot;Paper&quot;}, &quot;notes&quot;: {&quot;editor&quot;: &quot;boolean&quot;, &quot;default&quot;: true, &quot;tsType&quot;: &quot;boolean&quot;, &quot;section&quot;: &quot;Paper&quot;}, &quot;wobble&quot;: {&quot;editor&quot;: &quot;range&quot;, &quot;default&quot;: 4, &quot;min&quot;: 0, &quot;max&quot;: 8, &quot;step&quot;: 0.5, &quot;tsType&quot;: &quot;number&quot;, &quot;section&quot;: &quot;Paper&quot;}}">
+class Component extends DCLogic {
+  state = { open: 0 };
+  renderVals() {
+    const o = this.state.open, set = (i) => () => this.setState({ open: o === i ? -1 : i });
+    return {
+      wobble: this.props.wobble ?? 4, ruled: this.props.ruled ?? true, notes: this.props.notes ?? true,
+      open0: set(0), open1: set(1), open2: set(2), is0: o === 0, is1: o === 1, is2: o === 2,
+      sign0: o === 0 ? '−' : '+', sign1: o === 1 ? '−' : '+', sign2: o === 2 ? '−' : '+',
+      showA: o === 0 || o < 0,
+    };
+  }
+}
+</script>
+</body>
+</html>

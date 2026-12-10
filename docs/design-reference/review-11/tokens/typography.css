@@ -1,0 +1,32 @@
+:root {
+  --font-display: 'Young Serif', Georgia, serif;
+  --font-ui: 'Figtree', system-ui, sans-serif;
+  --font-note: 'Kalam', 'Segoe Print', cursive;
+
+  --size-display-xl: clamp(44px, 6.4vw, 84px);
+  --size-display-l: clamp(34px, 4.4vw, 54px);
+  --size-display-m: clamp(26px, 3vw, 34px);
+  --size-title: 22px;
+  --size-body-l: 19px;
+  --size-body: 16px;
+  --size-small: 14px;
+  --size-caption: 13px;
+  --size-note: 21px;
+  --size-figure-xl: clamp(64px, 9vw, 120px);
+
+  --lh-display: 1.04;
+  --lh-title: 1.2;
+  --lh-body: 1.55;
+  --lh-note: 1.2;
+  --track-display: -0.015em;
+  --track-caps: 0.06em;
+
+  /* Money and ratios always use lining, tabular figures in Figtree */
+  --figures: lining-nums tabular-nums;
+
+  --text-display: 400 var(--size-display-xl) / var(--lh-display) var(--font-display);
+  --text-heading: 400 var(--size-display-l) / 1.08 var(--font-display);
+  --text-title: 400 var(--size-title) / var(--lh-title) var(--font-display);
+  --text-body-font: 400 var(--size-body) / var(--lh-body) var(--font-ui);
+  --text-note: 400 var(--size-note) / var(--lh-note) var(--font-note);
+}

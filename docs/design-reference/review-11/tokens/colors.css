@@ -1,0 +1,49 @@
+:root {
+  /* Paper: the ledger the whole brand is written on */
+  --paper: #fbf7ee;
+  --paper-2: #f3ecdc;
+  --sheet: #ffffff;
+  --rule: oklch(0.87 0.025 245);
+  --margin-red: oklch(0.6 0.17 25);
+
+  /* Ink: navy fountain-pen ink, the only text colour on paper */
+  --ink: #141a2b;
+  --ink-2: oklch(0.38 0.03 270);
+  --ink-3: oklch(0.55 0.02 270);
+
+  /* Highlighter: one job, marks what the bank will look at */
+  --marigold: #f2b632;
+  --marigold-soft: #fbe3a6;
+
+  /* Night: the bank's side of the table (dark bands, report pages in the film) */
+  --night: #141a2b;
+  --night-2: #1c2338;
+  --night-line: rgba(251, 247, 238, 0.14);
+  --on-night: #fbf7ee;
+  --on-night-2: rgba(251, 247, 238, 0.72);
+
+  /* Verdicts, as printed in the report */
+  --meets: oklch(0.5 0.12 155);
+  --meets-soft: oklch(0.94 0.04 155);
+  --short: oklch(0.55 0.19 25);
+  --short-soft: oklch(0.95 0.03 25);
+
+  /* Semantic aliases */
+  --surface-page: var(--paper);
+  --surface-panel: var(--paper-2);
+  --surface-sheet: var(--sheet);
+  --surface-band: var(--night);
+  --surface-band-card: var(--night-2);
+  --text-body: var(--ink);
+  --text-muted: var(--ink-2);
+  --text-hint: var(--ink-3);
+  --text-on-band: var(--on-night);
+  --text-on-band-muted: var(--on-night-2);
+  --border-ink: var(--ink);
+  --border-rule: var(--rule);
+  --accent-highlight: var(--marigold);
+  --action-bg: var(--ink);
+  --action-fg: var(--paper);
+  --link: var(--ink);
+  --link-hover: oklch(0.42 0.12 265);
+}

@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<meta name="design_doc_mode" content="canvas">
+<style>
+@font-face { font-family: 'Figtree'; font-weight: 300 900; font-display: swap; src: url('site/public/fonts/figtree-latin.woff2') format('woff2'); }
+@font-face { font-family: 'Anek'; font-weight: 500; font-stretch: 75% 125%; font-display: swap; src: url('site/public/fonts/anek-latin.woff2') format('woff2'); }
+body { margin: 0; background: oklch(0.93 0.01 85); font-family: 'Figtree', system-ui, sans-serif; color: oklch(0.255 0.065 270); -webkit-font-smoothing: antialiased; }
+a { color: oklch(0.255 0.065 270); }
+a:hover { color: oklch(0.56 0.2 27); }
+* { box-sizing: border-box; }
+@keyframes thump { 0% { opacity: 0; transform: scale(1.7) rotate(-22deg); } 70% { opacity: 1; transform: scale(.94) rotate(-8deg); } 100% { transform: scale(1) rotate(-9deg); } }
+@keyframes ring { 0% { box-shadow: 0 0 0 3px oklch(0.975 0.012 85), 0 0 0 4px oklch(0.82 0.15 76 / 0.9); } 100% { box-shadow: 0 0 0 3px oklch(0.975 0.012 85), 0 0 0 22px oklch(0.82 0.15 76 / 0); } }
+@keyframes stagein { from { opacity: 0; transform: translateY(10px); } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+</helmet>
+
+<section id="turn-7" style="width: max-content; padding: 72px; display: flex; flex-direction: column; gap: 44px;">
+  <div style="display: flex; flex-direction: column; gap: 10px; max-width: 1100px;">
+    <p style="margin: 0; font-family: 'Anek'; font-stretch: 87.5%; font-size: 15px; letter-spacing: 0.08em; text-transform: uppercase; color: oklch(0.46 0.045 268);">Turn 7 · Nothing for decoration · <a href="Home v6.dc.html">Turn 6</a> · <a href="Home Review.dc.html">Turns 1–5</a></p>
+    <h1 style="margin: 0; font-family: 'Anek'; font-weight: 500; font-size: 48px; line-height: 1.02; letter-spacing: -0.015em; text-wrap: balance;">What the page has to say, and the one job each element does to say it</h1>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(3, 420px); gap: 20px; align-items: start;">
+    <div style="padding: 28px; border-radius: 18px; background: #fff; display: flex; flex-direction: column; gap: 16px;">
+      <p style="margin: 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; letter-spacing: 0.06em; text-transform: uppercase; color: oklch(0.46 0.045 268);">What we have to say</p>
+      <p style="margin: 0; font-family: 'Anek'; font-weight: 500; font-size: 26px; line-height: 1.15;">Before you meet the bank, see your loan the way the bank will read it, fix what falls short, and leave with the papers.</p>
+      <div style="display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 10px 12px; font-size: 15px; line-height: 1.45;">
+        <span style="font-family: 'Anek'; color: oklch(0.56 0.2 27);">1</span><span>The bank reads your figures against fixed lines. <span style="color: oklch(0.46 0.045 268);">Carried by the red dashed line.</span></span>
+        <span style="font-family: 'Anek'; color: oklch(0.56 0.2 27);">2</span><span>Your three figures drive everything. <span style="color: oklch(0.46 0.045 268);">Every paper on the page is redrawn from them.</span></span>
+        <span style="font-family: 'Anek'; color: oklch(0.56 0.2 27);">3</span><span>If you fall short, there is a way to pass. <span style="color: oklch(0.46 0.045 268);">Carried by marigold.</span></span>
+        <span style="font-family: 'Anek'; color: oklch(0.56 0.2 27);">4</span><span>You leave with the papers, and your figures stay with you. <span style="color: oklch(0.46 0.045 268);">The red margin, and the note beside the figures.</span></span>
+      </div>
+    </div>
+
+    <div style="padding: 28px; border-radius: 18px; background: #fff; display: flex; flex-direction: column; gap: 14px;">
+      <p style="margin: 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; letter-spacing: 0.06em; text-transform: uppercase; color: oklch(0.46 0.045 268);">The vocabulary · one meaning each</p>
+      <div style="display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 12px 14px; align-items: center; font-size: 14.5px; line-height: 1.4;">
+        <span style="height: 0; border-top: 2px dashed oklch(0.56 0.2 27);"></span><span><strong>The bank's level.</strong> Above it passes, below it doesn't.</span>
+        <span style="height: 10px; background: oklch(0.255 0.065 270);"></span><span><strong>Your figures.</strong> What is true today.</span>
+        <span style="height: 10px; background: oklch(0.82 0.15 76);"></span><span><strong>Your move.</strong> Anything you can change, and the change that passes.</span>
+        <span style="height: 10px; background: oklch(0.56 0.2 27 / 0.75);"></span><span><strong>The bank's.</strong> Its cost, and where you fall short.</span>
+        <span style="height: 10px; background-image: linear-gradient(to right, oklch(0.56 0.2 27) 0 1px, transparent 1px 4px, oklch(0.56 0.2 27) 4px 5px, transparent 5px);"></span><span><strong>This becomes paper</strong> for the bank.</span>
+      </div>
+      <div style="padding-top: 12px; border-top: 1px solid oklch(0.9 0.015 85); display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 10px 14px; align-items: baseline; font-size: 14.5px; line-height: 1.4;">
+        <span style="font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px;">Mono</span><span>The bank speaking: its questions, its rules.</span>
+        <span style="font-family: 'Anek'; font-size: 20px;">Anek</span><span>The answer, in figures.</span>
+        <span style="font-size: 14px;">Figtree</span><span>Plain explanation.</span>
+        <span style="font-size: 14px; font-weight: 600;">Motion</span><span>Something moves only because a figure changed. Once, on load, the loan moves by itself to show it can be dragged.</span>
+      </div>
+    </div>
+
+    <div style="padding: 28px; border-radius: 18px; background: #fff; display: flex; flex-direction: column; gap: 12px; font-size: 14.5px; line-height: 1.45;">
+      <p style="margin: 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; letter-spacing: 0.06em; text-transform: uppercase; color: oklch(0.46 0.045 268);">What 6a got wrong</p>
+      <p style="margin: 0;"><strong style="color: oklch(0.56 0.2 27);">Cut.</strong> Floating, bobbing tool blocks: the motion says nothing. The ₹ and bank chips repeat the words beside them. The perspective floor, isometric grids, lavender and mint tints are texture with no meaning. The browser-window frame, the three-steps band and the roles section repeat what the page already does.</p>
+      <p style="margin: 0;"><strong style="color: oklch(0.255 0.065 270);">Changed.</strong> A drawing of "a DSCR" explains an idea. A chart of <em>your</em> DSCR answers your question. Every graphic is now drawn live from the visitor's figures. The trust claims moved to where doubt arises: privacy beside the figures, the rules beside the red lines.</p>
+      <p style="margin: 0;"><strong style="color: oklch(0.7 0.15 70);">Kept.</strong> The bank's question in mono, the stamp, the rolling figure, the fix buttons and the red double margin. Each one already said something.</p>
+    </div>
+  </div>
+
+  <div style="display: flex; align-items: center; gap: 14px;">
+    <button onClick="{{ toggleWhy }}" style="display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 18px 0 12px; border: 0; border-radius: 999px; background: oklch(0.55 0.2 255); color: #fff; font: inherit; font-weight: 600; font-size: 15px; cursor: pointer;"><span style="display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: #fff; color: oklch(0.55 0.2 255); font-size: 12px; font-weight: 700;">1</span>{{ whyLabel }}</button>
+    <span style="font-size: 15px; color: oklch(0.46 0.045 268);">The blue pins are review notes and aren't part of the design. Each number matches a note in the column beside the page.</span>
+  </div>
+
+  <div id="7a" style="flex: none; display: flex; gap: 32px; align-items: flex-start;">
+
+    <div style="flex: none; width: 1440px; display: flex; flex-direction: column; gap: 14px;">
+      <div style="display: flex; align-items: center; gap: 12px;"><span style="display: grid; place-items: center; min-width: 44px; height: 30px; padding: 0 10px; border-radius: 999px; background: oklch(0.255 0.065 270); color: oklch(0.82 0.15 76); font-weight: 700; font-size: 14px;">7a</span><span style="font-weight: 600; font-size: 16px;">Home · desktop 1440</span></div>
+      <div style="position: relative; border-radius: 16px; overflow: hidden; color: oklch(0.255 0.065 270); background-color: oklch(0.975 0.012 85); background-image: linear-gradient(to right, transparent 52px, oklch(0.56 0.2 27) 52px 53px, transparent 53px 56px, oklch(0.56 0.2 27) 56px 57px, transparent 57px); box-shadow: 0 30px 70px -30px oklch(0.2 0.05 270 / 0.35);">
+        <sc-if value="{{ why }}" hint-placeholder-val="{{ false }}"><span style="position: absolute; z-index: 5; left: 66px; top: 96px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: oklch(0.55 0.2 255); color: #fff; font-size: 12px; font-weight: 700;">9</span></sc-if>
+
+        <header style="display: flex; align-items: center; gap: 40px; height: 72px; padding: 0 64px 0 104px; border-bottom: 1px solid oklch(0.9 0.015 85);">
+          <span style="font-family: 'Anek'; font-weight: 500; font-size: 27px; letter-spacing: -0.01em;">Arthaganit</span>
+          <nav style="display: flex; align-items: center; gap: 26px; flex: 1; font-size: 15px;">
+            <sc-for list="{{ primary }}" as="p" hint-placeholder-count="4"><a href="#p-{{ p.id }}" style="text-decoration: none; white-space: nowrap;">{{ p.name }}</a></sc-for>
+            <button style="display: flex; align-items: center; gap: 6px; height: 38px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent; box-shadow: inset 0 0 0 1px oklch(0.88 0.02 85); font: inherit; font-weight: 500; color: oklch(0.255 0.065 270); cursor: pointer; white-space: nowrap;">More tools <span style="font-size: 10px;">▾</span></button>
+          </nav>
+        </header>
+
+        <section style="display: grid; grid-template-columns: minmax(0, 1fr) 660px; gap: 72px; padding: 64px 64px 88px 104px; align-items: start;">
+          <div style="padding-top: 8px;">
+            <p style="margin: 0; display: flex; align-items: center; gap: 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase; color: oklch(0.46 0.045 268);"><sc-if value="{{ why }}" hint-placeholder-val="{{ false }}"><span style="display: inline-grid; place-items: center; flex: none; width: 22px; height: 22px; margin-right: 10px; border-radius: 50%; background: oklch(0.55 0.2 255); color: #fff; font-family: 'Figtree'; font-size: 12px; font-weight: 700; letter-spacing: 0;">1</span></sc-if>The bank will ask · Q.1</p>
+            <p style="margin: 10px 0 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 22px; line-height: 1.35;">Can the business repay the loan?</p>
+            <h1 style="margin: 36px 0 0; font-family: 'Anek'; font-weight: 500; font-size: 100px; line-height: 0.93; letter-spacing: -0.035em;"><sc-if value="{{ why }}" hint-placeholder-val="{{ false }}"><span style="display: inline-grid; place-items: center; width: 22px; height: 22px; margin-right: 10px; vertical-align: 0.6em; border-radius: 50%; background: oklch(0.55 0.2 255); color: #fff; font-family: 'Figtree'; font-size: 12px; font-weight: 700; letter-spacing: 0;">2</span></sc-if>Know your loan before the bank does</h1>
+            <p style="margin: 26px 0 0; max-width: 480px; font-size: 20px; line-height: 1.4;">Understand your business. Plan your finances. Prepare for funding.</p>
+            <a href="#file" style="margin-top: 40px; display: inline-flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 600; font-size: 16px; text-underline-offset: 5px;">See all seven papers, drafted from your figures ↓</a>
+          </div>
+
+          <div>
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-bottom: 12px; border-bottom: 1.5px solid oklch(0.255 0.065 270);">
+              <span style="display: flex; align-items: center; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; letter-spacing: 0.06em; text-transform: uppercase;"><sc-if value="{{ why }}" hint-placeholder-val="{{ false }}"><span style="display: inline-grid; place-items: center; width: 22px; height: 22px; margin-right: 10px; border-radius: 50%; background: oklch(0.55 0.2 255); color: #fff; font-family: 'Figtree'; font-size: 12px; font-weight: 700;">3</span></sc-if>Your three figures</span>
+              <span style="display: flex; align-items: center; font-size: 13.5px; color: oklch(0.46 0.045 268);"><sc-if value="{{ why }}" hint-placeholder-val="{{ false }}"><span style="display: inline-grid; place-items: center; width: 22px; height: 22px; margin-right: 10px; border-radius: 50%; background: oklch(0.55 0.2 255); color: #fff; font-size: 12px; font-weight: 700;">4</span></sc-if>They stay in this browser. Nothing is sent.</span>
+            </div>
+            <p style="margin: 20px 0 0; font-family: 'Anek'; font-weight: 500; font-size: 30px; line-height: 1.3; letter-spacing: -0.01em; text-wrap: pretty;">A business with <span style="padding: 0 6px; border-radius: 5px; background: oklch(0.82 0.15 76 / 0.45);">{{ h.cashText }}</span> a year to spare asks for <span style="padding: 0 6px; border-radius: 5px; background: oklch(0.82 0.15 76 / 0.45);">{{ h.loanText }}</span> over <span style="padding: 0 6px; border-radius: 5px; background: oklch(0.82 0.15 76 / 0.45);">{{ h.term }}</span> months.</p>
+
+            <div style="margin-top: 20px; display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: 8px 18px; align-items: center;">
+              <span style="font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: oklch(0.46 0.045 268); white-space: nowrap;">Cash a year</span>
+              <div style="position: relative; height: 40px;">
+                <div style="position: absolute; left: 0; right: 0; top: 18px; height: 4px; background: oklch(0.88 0.02 85);"></div>
+                <div style="position: absolute; left: 0; top: 18px; height: 4px; width: {{ h.cashPct }}; background: oklch(0.255 0.065 270);"></div>
+                <div style="position: absolute; top: 8px; left: calc({{ h.cashPct }} - 12px); width: 24px; height: 24px; border-radius: 50%; background: oklch(0.82 0.15 76); box-shadow: 0 0 0 3px oklch(0.975 0.012 85), 0 0 0 4.5px oklch(0.255 0.065 270); pointer-events: none;"></div>
+                <input type="range" min="1" max="10" step="0.1" value="{{ h.cash }}" onChange="{{ setCash }}" aria-label="Cash a year to spare for the loan" style="position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: grab;">
+              </div>
+              <span style="padding-top: 20px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: oklch(0.46 0.045 268); white-space: nowrap;">Loan asked</span>
+              <div style="position: relative; height: 40px; margin-top: 20px;">
+                <div style="position: absolute; left: 0; right: 0; top: 18px; height: 4px; background: oklch(0.56 0.2 27 / 0.55);"></div>
+                <div style="position: absolute; left: 0; top: 18px; height: 4px; width: {{ h.maxPct }}; background: oklch(0.255 0.065 270); transition: width .3s;"></div>
+                <div style="position: absolute; top: 6px; bottom: 6px; left: {{ h.maxPct }}; border-left: 1.5px dashed oklch(0.56 0.2 27); transition: left .3s;"></div>
+                <div style="position: absolute; top: -16px; left: {{ h.maxPct }}; transform: translateX(-50%); white-space: nowrap; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10.5px; color: oklch(0.56 0.2 27); transition: left .3s;">The bank's limit · {{ h.maxText }}</div>
+                <div style="position: absolute; top: 8px; left: calc({{ h.loanPct }} - 12px); width: 24px; height: 24px; border-radius: 50%; background: oklch(0.82 0.15 76); box-shadow: 0 0 0 3px oklch(0.975 0.012 85), 0 0 0 4.5px oklch(0.255 0.065 270); animation: {{ h.ring }}; pointer-events: none;"></div>
+                <input type="range" min="2" max="40" step="0.5" value="{{ h.loan }}" onChange="{{ setLoan }}" aria-label="Loan asked" style="position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: grab;">
+              </div>
+              <span style="font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: oklch(0.46 0.045 268); white-space: nowrap;">Repay over</span>
+              <div style="display: flex; gap: 6px; padding: 4px 0;">
+                <sc-for list="{{ terms }}" as="m" hint-placeholder-count="4"><button onClick="{{ m.pick }}" style="height: 34px; padding: 0 14px; border: 0; border-radius: 999px; background: {{ m.bg }}; color: oklch(0.255 0.065 270); box-shadow: inset 0 0 0 1.5px {{ m.ring }}; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; cursor: pointer;">{{ m.m }} mo</button></sc-for>
+              </div>
+            </div>
+
+            <div style="margin-top: 24px; padding-top: 20px; border-top: 1px solid oklch(0.88 0.02 85); display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 18px; align-items: end;">
+              <div>
+                <span style="display: flex; align-items: center; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: oklch(0.46 0.045 268);"><sc-if value="{{ why }}" hint-placeholder-val="{{ false }}"><span style="display: inline-grid; place-items: center; width: 22px; height: 22px; margin-right: 10px; border-radius: 50%; background: oklch(0.55 0.2 255); color: #fff; font-family: 'Figtree'; font-size: 12px; font-weight: 700;">7</span></sc-if>Weakest year's cover · bank's level 1.25</span>
+                <div style="margin-top: 12px; display: flex; align-items: flex-end; font-family: 'Anek'; font-weight: 500; font-size: 112px; line-height: 1; letter-spacing: -0.03em; color: {{ h.verdictColor }}; transition: color .3s;">
+                  <sc-for list="{{ odo }}" as="c" hint-placeholder-count="4">
+                    <sc-if value="{{ c.d }}" hint-placeholder-val="{{ true }}"><span style="display: inline-block; height: 1em; overflow: hidden;"><span style="display: flex; flex-direction: column; transform: translateY({{ c.y }}); transition: transform .7s cubic-bezier(.3,1.25,.45,1);"><sc-for list="{{ digits }}" as="n" hint-placeholder-count="10"><span style="display: block; height: 1em; line-height: 1em;">{{ n }}</span></sc-for></span></span></sc-if>
+                    <sc-if value="{{ c.p }}" hint-placeholder-val="{{ false }}"><span style="display: inline-block; height: 1em; line-height: 1em;">.</span></sc-if>
+                  </sc-for>
+                  <span style="font-size: 0.5em; line-height: 1.6;">×</span>
+                </div>
+              </div>
+              <div style="padding: 0 6px 14px 0;">{{ stamp }}</div>
+            </div>
+            <p style="margin: 20px 0 0; font-size: 16px; line-height: 1.45; font-weight: 600;">{{ h.line }}</p>
+
+            <div style="position: relative; margin-top: 22px;">
+              <sc-if value="{{ why }}" hint-placeholder-val="{{ false }}"><span style="position: absolute; z-index: 2; left: -34px; top: 34px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: oklch(0.55 0.2 255); color: #fff; font-size: 12px; font-weight: 700;">5</span><span style="position: absolute; z-index: 2; left: -34px; top: 74px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: oklch(0.55 0.2 255); color: #fff; font-size: 12px; font-weight: 700;">6</span></sc-if>
+              <div style="position: relative; height: 110px; display: flex; align-items: flex-end; gap: 8px; border-bottom: 1.5px solid oklch(0.255 0.065 270);">
+                <div style="position: absolute; left: 0; right: 0; bottom: {{ h.levelPct }}; border-top: 1.5px dashed oklch(0.56 0.2 27);"></div>
+                <span style="position: absolute; right: 0; bottom: {{ h.levelPct }}; transform: translateY(-4px); padding-left: 6px; background: oklch(0.975 0.012 85); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10.5px; color: oklch(0.56 0.2 27);">Bank's level 1.25</span>
+                <sc-for list="{{ dBars }}" as="b" hint-placeholder-count="8"><div style="flex: 1; height: {{ b.h }}; border-radius: 2px 2px 0 0; background: {{ b.bg }}; transition: height .5s cubic-bezier(.3,1.4,.5,1), background .3s;"></div></sc-for>
+              </div>
+              <div style="display: flex; gap: 8px; margin-top: 6px;"><sc-for list="{{ dBars }}" as="b" hint-placeholder-count="8"><span style="flex: 1; text-align: center; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10.5px; color: oklch(0.46 0.045 268);">{{ b.label }}</span></sc-for></div>
+            </div>
+
+            <sc-if value="{{ hasFixes }}" hint-placeholder-val="{{ false }}">
+              <div style="margin-top: 20px; animation: stagein .45s cubic-bezier(.22,1,.36,1) both;">
+                <p style="margin: 0 0 8px; display: flex; align-items: center; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: oklch(0.46 0.045 268);"><sc-if value="{{ why }}" hint-placeholder-val="{{ false }}"><span style="display: inline-grid; place-items: center; width: 22px; height: 22px; margin-right: 10px; border-radius: 50%; background: oklch(0.55 0.2 255); color: #fff; font-family: 'Figtree'; font-size: 12px; font-weight: 700;">8</span></sc-if>{{ h.fixTitle }}</p>
+                <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+                  <sc-for list="{{ fixes }}" as="f" hint-placeholder-count="3"><button onClick="{{ f.apply }}" style="display: flex; align-items: center; gap: 12px; height: 44px; padding: 0 8px 0 16px; border: 0; border-radius: 999px; background: oklch(0.82 0.15 76 / 0.3); box-shadow: inset 0 0 0 1.5px oklch(0.82 0.15 76); font: inherit; font-weight: 600; font-size: 14.5px; color: oklch(0.255 0.065 270); cursor: pointer;" style-hover="background: oklch(0.82 0.15 76);">{{ f.k }}<span style="padding: 4px 10px; border-radius: 999px; background: oklch(0.975 0.012 85); font-family: 'Anek'; font-size: 15px;">{{ f.v }}</span></button></sc-for>
+                </div>
+              </div>
+            </sc-if>
+
+            <div style="margin-top: 26px; display: flex; align-items: center; gap: 20px;">
+              <a href="#" style="display: inline-flex; align-items: center; min-height: 54px; padding: 0 26px; border-radius: 999px; background: oklch(0.255 0.065 270); color: oklch(0.975 0.012 85); font-weight: 600; font-size: 15.5px; text-decoration: none;" style-hover="background: oklch(0.36 0.07 270); color: oklch(0.975 0.012 85);">{{ h.cta }}</a>
+              <span style="font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; color: oklch(0.46 0.045 268);">EMI {{ h.emi }} a month at 12%</span>
+            </div>
+          </div>
+        </section>
+
+        <section id="file" style="padding: 88px 64px 72px 104px; border-top: 1.5px solid oklch(0.255 0.065 270);">
+          <p style="margin: 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase; color: oklch(0.46 0.045 268);">Your file for the bank</p>
+          <div style="margin-top: 12px; display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 64px; align-items: end;">
+            <h2 style="margin: 0; font-family: 'Anek'; font-weight: 500; font-size: 72px; line-height: 0.95; letter-spacing: -0.03em; text-wrap: balance;">Seven papers, drafted from your three figures</h2>
+            <p style="margin: 0 0 6px; font-size: 18px; line-height: 1.5; color: oklch(0.46 0.045 268); text-wrap: pretty;">Change a figure above and every paper below redraws. Each one opens with your figures already in.</p>
+          </div>
+          <div style="margin-top: 48px;">
+            <sc-for list="{{ rows }}" as="r" hint-placeholder-count="7">
+              <article id="p-{{ r.id }}" style="display: grid; grid-template-columns: 150px minmax(0, 1fr) 420px 250px; gap: 36px; align-items: center; padding: 34px 0; border-top: 1px solid oklch(0.88 0.02 85);">
+                <div style="display: flex; flex-direction: column; gap: 6px;">
+                  <span style="display: flex; align-items: center; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: oklch(0.46 0.045 268);"><sc-if value="{{ r.p10 }}" hint-placeholder-val="{{ false }}"><span style="display: inline-grid; place-items: center; flex: none; width: 22px; height: 22px; margin-right: 8px; border-radius: 50%; background: oklch(0.55 0.2 255); color: #fff; font-family: 'Figtree'; font-size: 12px; font-weight: 700;">10</span></sc-if>Paper {{ r.n }} of 7</span>
+                  <span style="font-weight: 600; font-size: 16px; line-height: 1.25;">{{ r.name }}</span>
+                </div>
+                <div style="display: flex; flex-direction: column; gap: 6px;">
+                  <span style="font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13.5px; line-height: 1.4;">{{ r.ask }}</span>
+                  <span style="font-family: 'Anek'; font-weight: 500; font-size: 46px; line-height: 1; letter-spacing: -0.02em; color: {{ r.color }}; transition: color .3s;">{{ r.answer }}</span>
+                  <span style="font-size: 14.5px; line-height: 1.45; color: oklch(0.46 0.045 268); text-wrap: pretty;">{{ r.note }}</span>
+                </div>
+                <div style="position: relative; height: 128px;">
+                  <sc-if value="{{ r.isBars }}" hint-placeholder-val="{{ false }}">
+                    <div style="position: absolute; left: 0; right: 0; top: 14px; bottom: 20px; display: flex; align-items: flex-end; gap: {{ r.gap }}; border-bottom: 1.5px solid oklch(0.255 0.065 270);">
+                      <div style="position: absolute; left: 0; right: 0; bottom: {{ r.level }}; border-top: 1.5px dashed oklch(0.56 0.2 27); transition: bottom .4s;"></div>
+                      <sc-for list="{{ r.bars }}" as="b" hint-placeholder-count="8"><div style="flex: 1; height: {{ b.h }}; border-radius: 2px 2px 0 0; background: {{ b.bg }}; transition: height .5s cubic-bezier(.3,1.4,.5,1), background .3s;"></div></sc-for>
+                    </div>
+                    <span style="position: absolute; right: 0; top: -4px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10.5px; color: oklch(0.56 0.2 27);">{{ r.levelLabel }}</span>
+                    <div style="position: absolute; left: 0; right: 0; bottom: 0; display: flex; gap: {{ r.gap }};"><sc-for list="{{ r.bars }}" as="b" hint-placeholder-count="8"><span style="flex: 1; text-align: center; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px; color: oklch(0.46 0.045 268);">{{ b.label }}</span></sc-for></div>
+                  </sc-if>
+                  <sc-if value="{{ r.isElig }}" hint-placeholder-val="{{ false }}">
+                    <div style="position: absolute; left: 0; right: 0; top: 48px; height: 30px; background: oklch(0.255 0.065 270 / 0.06);">
+                      <div style="position: absolute; left: 0; top: 0; bottom: 0; width: {{ r.inW }}; background: oklch(0.255 0.065 270); transition: width .4s;"></div>
+                      <div style="position: absolute; top: 0; bottom: 0; left: {{ r.limW }}; width: {{ r.overW }}; background: oklch(0.56 0.2 27 / 0.75); transition: left .4s, width .4s;"></div>
+                      <div style="position: absolute; top: -14px; bottom: -14px; left: {{ r.limW }}; border-left: 1.5px dashed oklch(0.56 0.2 27); transition: left .4s;"></div>
+                    </div>
+                    <span style="position: absolute; top: 12px; left: {{ r.limW }}; transform: translateX(-50%); white-space: nowrap; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10.5px; color: oklch(0.56 0.2 27); transition: left .4s;">The bank's limit</span>
+                    <span style="position: absolute; top: 92px; left: 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10.5px; color: oklch(0.46 0.045 268);">You ask {{ r.askText }}</span>
+                  </sc-if>
+                  <sc-if value="{{ r.isSched }}" hint-placeholder-val="{{ false }}">
+                    <div style="position: absolute; left: 0; right: 0; top: 14px; bottom: 20px; display: flex; gap: 3px; border-bottom: 1.5px solid oklch(0.255 0.065 270);">
+                      <sc-for list="{{ r.cols }}" as="k" hint-placeholder-count="24"><div style="flex: 1; display: flex; flex-direction: column;"><div style="height: {{ k.i }}; background: oklch(0.56 0.2 27 / 0.75); transition: height .5s;"></div><div style="flex: 1; background: oklch(0.255 0.065 270);"></div></div></sc-for>
+                    </div>
+                    <span style="position: absolute; left: 0; top: -4px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10.5px; color: oklch(0.56 0.2 27);">Interest, the bank's</span>
+                    <span style="position: absolute; right: 0; top: -4px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10.5px;">Principal, yours</span>
+                    <span style="position: absolute; left: 0; bottom: 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px; color: oklch(0.46 0.045 268);">Month 1</span>
+                    <span style="position: absolute; right: 0; bottom: 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px; color: oklch(0.46 0.045 268);">Month {{ r.months }}</span>
+                  </sc-if>
+                  <sc-if value="{{ r.isReport }}" hint-placeholder-val="{{ false }}">
+                    <div style="position: absolute; left: 0; right: 0; top: 48px; height: 30px; display: flex;"><div style="width: 75%; background: oklch(0.255 0.065 270);"></div><div style="flex: 1; background: oklch(0.82 0.15 76);"></div></div>
+                    <div style="position: absolute; top: 34px; height: 58px; left: 75%; border-left: 1.5px dashed oklch(0.56 0.2 27);"></div>
+                    <span style="position: absolute; top: 12px; left: 75%; transform: translateX(-50%); white-space: nowrap; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10.5px; color: oklch(0.56 0.2 27);">Bank's share, assumed 75%</span>
+                    <span style="position: absolute; top: 92px; left: 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10.5px;">Bank lends {{ r.lendText }}</span>
+                    <span style="position: absolute; top: 92px; right: 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10.5px;">You put in {{ r.shareText }}</span>
+                  </sc-if>
+                  <sc-if value="{{ r.isNeeds }}" hint-placeholder-val="{{ false }}">
+                    <div style="position: absolute; inset: 12px 0; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 14px; border: 1.5px dashed oklch(0.46 0.045 268 / 0.55); border-radius: 4px; text-align: center;">
+                      <sc-if value="{{ r.p12 }}" hint-placeholder-val="{{ false }}"><span style="display: inline-grid; place-items: center; flex: none; width: 22px; height: 22px; border-radius: 50%; background: oklch(0.55 0.2 255); color: #fff; font-size: 12px; font-weight: 700;">12</span></sc-if>
+                      <span style="font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; line-height: 1.5; color: oklch(0.46 0.045 268);">{{ r.needs }}</span>
+                    </div>
+                  </sc-if>
+                </div>
+                <div style="display: flex; flex-direction: column; align-items: flex-start; gap: 8px;">
+                  <a href="#" style="display: inline-flex; align-items: center; min-height: 46px; padding: 0 20px; border-radius: 999px; box-shadow: inset 0 0 0 1.5px oklch(0.255 0.065 270); font-weight: 600; font-size: 14.5px; text-decoration: none; white-space: nowrap;" style-hover="background: oklch(0.255 0.065 270); color: oklch(0.975 0.012 85);">{{ r.go }}</a>
+                  <span style="display: flex; align-items: center; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10.5px; line-height: 1.4; color: oklch(0.46 0.045 268);"><sc-if value="{{ r.p11 }}" hint-placeholder-val="{{ false }}"><span style="display: inline-grid; place-items: center; flex: none; width: 22px; height: 22px; margin-right: 8px; border-radius: 50%; background: oklch(0.55 0.2 255); color: #fff; font-family: 'Figtree'; font-size: 12px; font-weight: 700;">11</span></sc-if>{{ r.from }}</span>
+                </div>
+              </article>
+            </sc-for>
+          </div>
+        </section>
+
+        <section style="padding: 88px 64px 88px 104px; border-top: 1.5px solid oklch(0.255 0.065 270); display: grid; grid-template-columns: 420px minmax(0, 1fr); gap: 72px; align-items: start;">
+          <div>
+            <p style="margin: 0; display: flex; align-items: center; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase; color: oklch(0.46 0.045 268);"><sc-if value="{{ why }}" hint-placeholder-val="{{ false }}"><span style="display: inline-grid; place-items: center; width: 22px; height: 22px; margin-right: 10px; border-radius: 50%; background: oklch(0.55 0.2 255); color: #fff; font-family: 'Figtree'; font-size: 12px; font-weight: 700; letter-spacing: 0;">13</span></sc-if>Where the red lines come from</p>
+            <h2 style="margin: 12px 0 0; font-family: 'Anek'; font-weight: 500; font-size: 60px; line-height: 0.95; letter-spacing: -0.03em;">Every line is a rule a lender uses</h2>
+            <p style="margin: 20px 0 0; font-size: 16.5px; line-height: 1.5; color: oklch(0.46 0.045 268); text-wrap: pretty;">Figures you can trust: every one follows a written rule and every rule is checked twice. Where this page has to assume a figure, it says so.</p>
+          </div>
+          <div style="border-top: 1.5px solid oklch(0.255 0.065 270);">
+            <sc-for list="{{ rules }}" as="u" hint-placeholder-count="5">
+              <div style="display: grid; grid-template-columns: 64px 200px 120px minmax(0, 1fr); gap: 20px; align-items: baseline; padding: 18px 0; border-bottom: 1px solid oklch(0.88 0.02 85);">
+                <sc-if value="{{ u.bank }}" hint-placeholder-val="{{ true }}"><span style="align-self: center; height: 0; border-top: 2px dashed oklch(0.56 0.2 27);"></span></sc-if>
+                <sc-if value="{{ u.assumed }}" hint-placeholder-val="{{ false }}"><span style="align-self: center; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; color: oklch(0.46 0.045 268);">Assumed</span></sc-if>
+                <span style="font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13.5px;">{{ u.rule }}</span>
+                <span style="font-family: 'Anek'; font-weight: 500; font-size: 28px; line-height: 1; color: {{ u.color }};">{{ u.level }}</span>
+                <span style="font-size: 14.5px; line-height: 1.45; color: oklch(0.46 0.045 268); text-wrap: pretty;">{{ u.what }}</span>
+              </div>
+            </sc-for>
+          </div>
+        </section>
+
+        <section style="padding: 88px 64px 96px 104px; border-top: 1.5px solid oklch(0.255 0.065 270); display: grid; grid-template-columns: 440px minmax(0, 1fr); gap: 80px; align-items: center;">
+          <div style="position: relative;">
+            <sc-if value="{{ why }}" hint-placeholder-val="{{ false }}"><span style="position: absolute; z-index: 2; left: -12px; top: -12px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: oklch(0.55 0.2 255); color: #fff; font-size: 12px; font-weight: 700;">14</span></sc-if>
+            <img src="assets/dscr-first-page.png" alt="DSCR statement, first page of the sample" style="display: block; width: 100%; height: auto; background: #fff; box-shadow: 0 1px 2px oklch(0.2 0.05 270 / 0.25), 0 30px 50px -24px oklch(0.2 0.05 270 / 0.45);">
+            <p style="margin: 12px 0 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; letter-spacing: 0.04em; color: oklch(0.46 0.045 268);">Sample · DSCR statement, page 1</p>
+          </div>
+          <div>
+            <p style="margin: 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase; color: oklch(0.46 0.045 268);">What you hand over</p>
+            <h2 style="margin: 12px 0 0; font-family: 'Anek'; font-weight: 500; font-size: 80px; line-height: 0.93; letter-spacing: -0.035em; text-wrap: balance;">Have the figures ready before you meet the lender</h2>
+            <p style="margin: 24px 0 0; max-width: 560px; font-size: 18px; line-height: 1.5; color: oklch(0.46 0.045 268); text-wrap: pretty;">Each paper opens with your figures already in. Finish it, then download it as PDF, Excel or Word, with signatory, date and place lines in each copy.</p>
+            <div style="margin-top: 32px; display: flex; align-items: center; gap: 22px;">
+              <a href="#" style="display: inline-flex; align-items: center; min-height: 54px; padding: 0 26px; border-radius: 999px; background: oklch(0.255 0.065 270); color: oklch(0.975 0.012 85); font-weight: 600; font-size: 15.5px; text-decoration: none;" style-hover="background: oklch(0.36 0.07 270); color: oklch(0.975 0.012 85);">{{ h.cta }}</a>
+              <a href="#" style="font-weight: 600; font-size: 15.5px; text-underline-offset: 5px;">Open the sample (PDF)</a>
+            </div>
+          </div>
+        </section>
+
+        <footer style="padding: 36px 64px 40px 104px; border-top: 1px solid oklch(0.88 0.02 85); display: flex; align-items: center; gap: 28px; flex-wrap: wrap;">
+          <span style="font-family: 'Anek'; font-weight: 500; font-size: 24px;">Arthaganit</span>
+          <sc-for list="{{ rows }}" as="r" hint-placeholder-count="7"><a href="#p-{{ r.id }}" style="font-size: 14px; text-decoration: none;">{{ r.name }}</a></sc-for>
+          <a href="#" style="margin-left: auto; font-size: 14px; text-underline-offset: 4px;">How we handle your figures</a>
+        </footer>
+      </div>
+    </div>
+
+    <div style="flex: none; width: 380px; display: flex; flex-direction: column; gap: 14px;">
+      <div style="display: flex; align-items: center; gap: 10px; height: 30px;"><span style="display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: oklch(0.55 0.2 255); color: #fff; font-size: 12px; font-weight: 700;">#</span><span style="font-weight: 600; font-size: 16px;">What each element says</span></div>
+      <div style="padding: 8px 22px; border-radius: 16px; background: #fff;">
+        <sc-for list="{{ notes }}" as="o" hint-placeholder-count="14">
+          <div style="display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 12px; padding: 14px 0; border-bottom: 1px solid oklch(0.92 0.01 85);">
+            <span style="display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: oklch(0.55 0.2 255); color: #fff; font-size: 11.5px; font-weight: 700;">{{ o.n }}</span>
+            <div style="display: flex; flex-direction: column; gap: 3px;"><span style="font-weight: 600; font-size: 14.5px; line-height: 1.3;">{{ o.el }}</span><span style="font-size: 14px; line-height: 1.45; color: oklch(0.46 0.045 268);">{{ o.says }}</span></div>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+
+    <div style="flex: none; width: 390px; display: flex; flex-direction: column; gap: 14px;">
+      <div style="display: flex; align-items: center; gap: 12px;"><span style="display: grid; place-items: center; min-width: 44px; height: 30px; padding: 0 10px; border-radius: 999px; background: oklch(0.255 0.065 270); color: oklch(0.82 0.15 76); font-weight: 700; font-size: 14px;">7a</span><span style="font-weight: 600; font-size: 16px;">Home · phone 390</span></div>
+      <div style="border-radius: 28px; overflow: hidden; color: oklch(0.255 0.065 270); background-color: oklch(0.975 0.012 85); background-image: linear-gradient(to right, transparent 14px, oklch(0.56 0.2 27) 14px 15px, transparent 15px 18px, oklch(0.56 0.2 27) 18px 19px, transparent 19px);">
+        <header style="display: flex; align-items: center; justify-content: space-between; height: 60px; padding: 0 10px 0 32px; border-bottom: 1px solid oklch(0.9 0.015 85);">
+          <span style="font-family: 'Anek'; font-weight: 500; font-size: 23px;">Arthaganit</span>
+          <button style="display: flex; align-items: center; gap: 6px; height: 44px; padding: 0 16px; border: 0; border-radius: 999px; background: transparent; box-shadow: inset 0 0 0 1px oklch(0.88 0.02 85); font: inherit; font-weight: 600; font-size: 15px; color: oklch(0.255 0.065 270);">Tools <span style="font-size: 10px;">▾</span></button>
+        </header>
+        <section style="padding: 28px 16px 40px 32px;">
+          <p style="margin: 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: oklch(0.46 0.045 268);">The bank will ask · Q.1</p>
+          <p style="margin: 6px 0 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 16px; line-height: 1.35;">Can the business repay the loan?</p>
+          <h1 style="margin: 20px 0 0; font-family: 'Anek'; font-weight: 500; font-size: 52px; line-height: 0.93; letter-spacing: -0.035em;">Know your loan before the bank does</h1>
+          <p style="margin: 14px 0 0; font-size: 16px; line-height: 1.4;">Understand your business. Plan your finances. Prepare for funding.</p>
+          <div style="margin-top: 28px; display: flex; flex-direction: column; gap: 4px; padding-bottom: 10px; border-bottom: 1.5px solid oklch(0.255 0.065 270);">
+            <span style="font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10.5px; letter-spacing: 0.06em; text-transform: uppercase;">Your three figures</span>
+            <span style="font-size: 12.5px; color: oklch(0.46 0.045 268);">They stay in this browser. Nothing is sent.</span>
+          </div>
+          <p style="margin: 14px 0 0; font-family: 'Anek'; font-weight: 500; font-size: 21px; line-height: 1.3;"><span style="padding: 0 5px; border-radius: 5px; background: oklch(0.82 0.15 76 / 0.45);">{{ h.cashText }}</span> a year, asks <span style="padding: 0 5px; border-radius: 5px; background: oklch(0.82 0.15 76 / 0.45);">{{ h.loanText }}</span> over <span style="padding: 0 5px; border-radius: 5px; background: oklch(0.82 0.15 76 / 0.45);">{{ h.term }}</span> months.</p>
+          <div style="position: relative; height: 44px; margin-top: 8px;">
+            <div style="position: absolute; left: 0; right: 0; top: 20px; height: 4px; background: oklch(0.88 0.02 85);"></div>
+            <div style="position: absolute; left: 0; top: 20px; height: 4px; width: {{ h.cashPct }}; background: oklch(0.255 0.065 270);"></div>
+            <div style="position: absolute; top: 10px; left: calc({{ h.cashPct }} - 12px); width: 24px; height: 24px; border-radius: 50%; background: oklch(0.82 0.15 76); box-shadow: 0 0 0 3px oklch(0.975 0.012 85), 0 0 0 4.5px oklch(0.255 0.065 270); pointer-events: none;"></div>
+            <input type="range" min="1" max="10" step="0.1" value="{{ h.cash }}" onChange="{{ setCash }}" aria-label="Cash a year" style="position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0;">
+          </div>
+          <div style="position: relative; height: 44px; margin-top: 4px;">
+            <div style="position: absolute; left: 0; right: 0; top: 20px; height: 4px; background: oklch(0.56 0.2 27 / 0.55);"></div>
+            <div style="position: absolute; left: 0; top: 20px; height: 4px; width: {{ h.maxPct }}; background: oklch(0.255 0.065 270); transition: width .3s;"></div>
+            <div style="position: absolute; top: 10px; bottom: 10px; left: {{ h.maxPct }}; border-left: 1.5px dashed oklch(0.56 0.2 27);"></div>
+            <div style="position: absolute; top: 10px; left: calc({{ h.loanPct }} - 12px); width: 24px; height: 24px; border-radius: 50%; background: oklch(0.82 0.15 76); box-shadow: 0 0 0 3px oklch(0.975 0.012 85), 0 0 0 4.5px oklch(0.255 0.065 270); animation: {{ h.ring }}; pointer-events: none;"></div>
+            <input type="range" min="2" max="40" step="0.5" value="{{ h.loan }}" onChange="{{ setLoan }}" aria-label="Loan asked" style="position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0;">
+          </div>
+          <div style="margin-top: 14px; display: flex; align-items: flex-end; justify-content: space-between;">
+            <div style="display: flex; align-items: flex-end; font-family: 'Anek'; font-weight: 500; font-size: 76px; line-height: 1; letter-spacing: -0.03em; color: {{ h.verdictColor }};">
+              <sc-for list="{{ odo }}" as="c" hint-placeholder-count="4">
+                <sc-if value="{{ c.d }}" hint-placeholder-val="{{ true }}"><span style="display: inline-block; height: 1em; overflow: hidden;"><span style="display: flex; flex-direction: column; transform: translateY({{ c.y }}); transition: transform .7s cubic-bezier(.3,1.25,.45,1);"><sc-for list="{{ digits }}" as="n" hint-placeholder-count="10"><span style="display: block; height: 1em; line-height: 1em;">{{ n }}</span></sc-for></span></span></sc-if>
+                <sc-if value="{{ c.p }}" hint-placeholder-val="{{ false }}"><span style="display: inline-block; height: 1em; line-height: 1em;">.</span></sc-if>
+              </sc-for>
+              <span style="font-size: 0.5em; line-height: 1.6;">×</span>
+            </div>
+            <div style="transform: scale(.72); transform-origin: right bottom; padding-bottom: 8px;">{{ stamp }}</div>
+          </div>
+          <p style="margin: 24px 0 0; font-size: 14px; line-height: 1.45; font-weight: 600;">{{ h.line }}</p>
+          <div style="position: relative; margin-top: 12px; height: 64px; display: flex; align-items: flex-end; gap: 5px; border-bottom: 1.5px solid oklch(0.255 0.065 270);">
+            <div style="position: absolute; left: 0; right: 0; bottom: {{ h.levelPct }}; border-top: 1.5px dashed oklch(0.56 0.2 27);"></div>
+            <sc-for list="{{ dBars }}" as="b" hint-placeholder-count="8"><div style="flex: 1; height: {{ b.h }}; border-radius: 2px 2px 0 0; background: {{ b.bg }}; transition: height .5s cubic-bezier(.3,1.4,.5,1);"></div></sc-for>
+          </div>
+          <sc-if value="{{ hasFixes }}" hint-placeholder-val="{{ false }}">
+            <div style="margin-top: 14px; display: flex; flex-direction: column; gap: 6px; animation: stagein .45s cubic-bezier(.22,1,.36,1) both;">
+              <p style="margin: 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10.5px; letter-spacing: 0.06em; text-transform: uppercase; color: oklch(0.46 0.045 268);">{{ h.fixTitle }}</p>
+              <sc-for list="{{ fixes }}" as="f" hint-placeholder-count="3"><button onClick="{{ f.apply }}" style="display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; padding: 0 6px 0 14px; border: 0; border-radius: 999px; background: oklch(0.82 0.15 76 / 0.3); box-shadow: inset 0 0 0 1.5px oklch(0.82 0.15 76); font: inherit; font-weight: 600; font-size: 14px; color: oklch(0.255 0.065 270); text-align: left;">{{ f.k }}<span style="flex: none; padding: 3px 9px; border-radius: 999px; background: oklch(0.975 0.012 85); font-family: 'Anek'; font-size: 14px;">{{ f.v }}</span></button></sc-for>
+            </div>
+          </sc-if>
+          <a href="#" style="margin-top: 16px; display: flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 12px; border-radius: 999px; background: oklch(0.255 0.065 270); color: oklch(0.975 0.012 85); font-weight: 600; font-size: 15px; text-decoration: none; text-align: center;">{{ h.cta }}</a>
+        </section>
+
+        <section style="padding: 40px 16px 24px 32px; border-top: 1.5px solid oklch(0.255 0.065 270);">
+          <p style="margin: 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: oklch(0.46 0.045 268);">Your file for the bank</p>
+          <h2 style="margin: 8px 0 0; font-family: 'Anek'; font-weight: 500; font-size: 40px; line-height: 0.95; letter-spacing: -0.03em;">Seven papers, drafted from your three figures</h2>
+          <div style="margin-top: 22px;">
+            <sc-for list="{{ rows }}" as="r" hint-placeholder-count="7">
+              <article style="padding: 24px 0; border-top: 1px solid oklch(0.88 0.02 85); display: flex; flex-direction: column; gap: 6px;">
+                <span style="font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10.5px; letter-spacing: 0.06em; text-transform: uppercase; color: oklch(0.46 0.045 268);">Paper {{ r.n }} of 7 · {{ r.name }}</span>
+                <span style="font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; line-height: 1.4;">{{ r.ask }}</span>
+                <span style="font-family: 'Anek'; font-weight: 500; font-size: 40px; line-height: 1; letter-spacing: -0.02em; color: {{ r.color }};">{{ r.answer }}</span>
+                <span style="font-size: 14px; line-height: 1.45; color: oklch(0.46 0.045 268);">{{ r.note }}</span>
+                <div style="position: relative; height: 108px; margin-top: 8px;">
+                  <sc-if value="{{ r.isBars }}" hint-placeholder-val="{{ false }}">
+                    <div style="position: absolute; left: 0; right: 0; top: 14px; bottom: 18px; display: flex; align-items: flex-end; gap: 4px; border-bottom: 1.5px solid oklch(0.255 0.065 270);">
+                      <div style="position: absolute; left: 0; right: 0; bottom: {{ r.level }}; border-top: 1.5px dashed oklch(0.56 0.2 27);"></div>
+                      <sc-for list="{{ r.bars }}" as="b" hint-placeholder-count="8"><div style="flex: 1; height: {{ b.h }}; border-radius: 2px 2px 0 0; background: {{ b.bg }}; transition: height .5s;"></div></sc-for>
+                    </div>
+                    <span style="position: absolute; right: 0; top: -2px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px; color: oklch(0.56 0.2 27);">{{ r.levelLabel }}</span>
+                    <div style="position: absolute; left: 0; right: 0; bottom: 0; display: flex; gap: 4px;"><sc-for list="{{ r.bars }}" as="b" hint-placeholder-count="8"><span style="flex: 1; text-align: center; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 9.5px; color: oklch(0.46 0.045 268);">{{ b.label }}</span></sc-for></div>
+                  </sc-if>
+                  <sc-if value="{{ r.isElig }}" hint-placeholder-val="{{ false }}">
+                    <div style="position: absolute; left: 0; right: 0; top: 40px; height: 26px; background: oklch(0.255 0.065 270 / 0.06);">
+                      <div style="position: absolute; left: 0; top: 0; bottom: 0; width: {{ r.inW }}; background: oklch(0.255 0.065 270);"></div>
+                      <div style="position: absolute; top: 0; bottom: 0; left: {{ r.limW }}; width: {{ r.overW }}; background: oklch(0.56 0.2 27 / 0.75);"></div>
+                      <div style="position: absolute; top: -12px; bottom: -12px; left: {{ r.limW }}; border-left: 1.5px dashed oklch(0.56 0.2 27);"></div>
+                    </div>
+                    <span style="position: absolute; top: 8px; left: 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px; color: oklch(0.56 0.2 27);">Dashed: the bank's limit</span>
+                    <span style="position: absolute; top: 80px; left: 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px; color: oklch(0.46 0.045 268);">You ask {{ r.askText }}</span>
+                  </sc-if>
+                  <sc-if value="{{ r.isSched }}" hint-placeholder-val="{{ false }}">
+                    <div style="position: absolute; left: 0; right: 0; top: 14px; bottom: 18px; display: flex; gap: 2px; border-bottom: 1.5px solid oklch(0.255 0.065 270);">
+                      <sc-for list="{{ r.cols }}" as="k" hint-placeholder-count="24"><div style="flex: 1; display: flex; flex-direction: column;"><div style="height: {{ k.i }}; background: oklch(0.56 0.2 27 / 0.75);"></div><div style="flex: 1; background: oklch(0.255 0.065 270);"></div></div></sc-for>
+                    </div>
+                    <span style="position: absolute; left: 0; top: -2px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px; color: oklch(0.56 0.2 27);">Interest, the bank's</span>
+                    <span style="position: absolute; right: 0; top: -2px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px;">Principal, yours</span>
+                  </sc-if>
+                  <sc-if value="{{ r.isReport }}" hint-placeholder-val="{{ false }}">
+                    <div style="position: absolute; left: 0; right: 0; top: 40px; height: 26px; display: flex;"><div style="width: 75%; background: oklch(0.255 0.065 270);"></div><div style="flex: 1; background: oklch(0.82 0.15 76);"></div></div>
+                    <div style="position: absolute; top: 28px; height: 50px; left: 75%; border-left: 1.5px dashed oklch(0.56 0.2 27);"></div>
+                    <span style="position: absolute; top: 8px; right: 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px; color: oklch(0.56 0.2 27);">Bank's share, assumed 75%</span>
+                    <span style="position: absolute; top: 80px; left: 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px;">Bank {{ r.lendText }}</span>
+                    <span style="position: absolute; top: 80px; right: 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px;">You {{ r.shareText }}</span>
+                  </sc-if>
+                  <sc-if value="{{ r.isNeeds }}" hint-placeholder-val="{{ false }}">
+                    <div style="position: absolute; inset: 8px 0; display: grid; place-items: center; padding: 12px; border: 1.5px dashed oklch(0.46 0.045 268 / 0.55); border-radius: 4px; text-align: center;"><span style="font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; line-height: 1.5; color: oklch(0.46 0.045 268);">{{ r.needs }}</span></div>
+                  </sc-if>
+                </div>
+                <a href="#" style="margin-top: 10px; display: flex; align-items: center; justify-content: center; min-height: 48px; border-radius: 999px; box-shadow: inset 0 0 0 1.5px oklch(0.255 0.065 270); font-weight: 600; font-size: 15px; text-decoration: none;">{{ r.go }}</a>
+                <span style="text-align: center; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px; color: oklch(0.46 0.045 268);">{{ r.from }}</span>
+              </article>
+            </sc-for>
+          </div>
+        </section>
+
+        <section style="padding: 40px 16px 40px 32px; border-top: 1.5px solid oklch(0.255 0.065 270);">
+          <p style="margin: 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: oklch(0.46 0.045 268);">Where the red lines come from</p>
+          <h2 style="margin: 8px 0 0; font-family: 'Anek'; font-weight: 500; font-size: 38px; line-height: 0.96; letter-spacing: -0.03em;">Every line is a rule a lender uses</h2>
+          <div style="margin-top: 18px; border-top: 1.5px solid oklch(0.255 0.065 270);">
+            <sc-for list="{{ rules }}" as="u" hint-placeholder-count="5">
+              <div style="padding: 14px 0; border-bottom: 1px solid oklch(0.88 0.02 85); display: flex; flex-direction: column; gap: 4px;">
+                <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 12px;"><span style="font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px;">{{ u.rule }}</span><span style="font-family: 'Anek'; font-weight: 500; font-size: 24px; line-height: 1; color: {{ u.color }};">{{ u.level }}</span></div>
+                <span style="font-size: 13.5px; line-height: 1.45; color: oklch(0.46 0.045 268);">{{ u.what }}</span>
+              </div>
+            </sc-for>
+          </div>
+        </section>
+
+        <section style="padding: 40px 16px 36px 32px; border-top: 1.5px solid oklch(0.255 0.065 270);">
+          <img src="assets/dscr-first-page.png" alt="DSCR statement, first page of the sample" style="display: block; width: 72%; height: auto; background: #fff; box-shadow: 0 20px 36px -20px oklch(0.2 0.05 270 / 0.45);">
+          <p style="margin: 10px 0 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10.5px; color: oklch(0.46 0.045 268);">Sample · DSCR statement, page 1</p>
+          <h2 style="margin: 24px 0 0; font-family: 'Anek'; font-weight: 500; font-size: 40px; line-height: 0.95; letter-spacing: -0.03em;">Have the figures ready before you meet the lender</h2>
+          <p style="margin: 12px 0 0; font-size: 15px; line-height: 1.5; color: oklch(0.46 0.045 268);">PDF, Excel or Word, ready to sign.</p>
+          <a href="#" style="margin-top: 18px; display: flex; align-items: center; justify-content: center; min-height: 52px; border-radius: 999px; background: oklch(0.255 0.065 270); color: oklch(0.975 0.012 85); font-weight: 600; font-size: 15px; text-decoration: none;">{{ h.cta }}</a>
+          <a href="#" style="margin-top: 20px; display: flex; align-items: center; min-height: 44px; font-size: 14px; text-underline-offset: 4px;">How we handle your figures</a>
+        </section>
+      </div>
+    </div>
+
+  </div>
+</section>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;demo&quot;: {&quot;editor&quot;: &quot;boolean&quot;, &quot;default&quot;: true, &quot;tsType&quot;: &quot;boolean&quot;, &quot;section&quot;: &quot;Hero&quot;}}">
+class Component extends DCLogic {
+  state = { cash: 3.2, loan: 12, term: 96, touched: false, why: true };
+  C = { ink: 'oklch(0.255 0.065 270)', mari: 'oklch(0.82 0.15 76)', red: 'oklch(0.56 0.2 27)', redSoft: 'oklch(0.56 0.2 27 / 0.75)', line: 'oklch(0.88 0.02 85)' };
+
+  componentDidMount() {
+    if ((this.props.demo ?? true) === false) return;
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    this._t = setTimeout(() => this.demo(), 1800);
+  }
+  componentWillUnmount() { this.stop = true; clearTimeout(this._t); cancelAnimationFrame(this._raf); }
+  demo() {
+    const seq = [[12, 17.5, 1400], [17.5, 17.5, 900], [17.5, 12, 1100]];
+    let i = 0;
+    const run = () => {
+      if (this.stop || i >= seq.length) return;
+      const [a, b, d] = seq[i++], t0 = performance.now();
+      const step = (t) => {
+        if (this.stop) return;
+        const p = Math.min(1, (t - t0) / d), e = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+        this.setState({ loan: Math.round((a + (b - a) * e) * 10) / 10 });
+        if (p < 1) this._raf = requestAnimationFrame(step); else run();
+      };
+      this._raf = requestAnimationFrame(step);
+    };
+    run();
+  }
+  touch() { this.stop = true; cancelAnimationFrame(this._raf); if (!this.state.touched) this.setState({ touched: true }); }
+  calc(cash, loan, m) { const r = 0.01, f = Math.pow(1 + r, m), emi = (loan * 1e5 * r * f) / (f - 1), debt = emi * 12; return { f, emi, debt, d: (cash * 1e5) / debt }; }
+  lak(x) { return x >= 1e7 ? `₹${(x / 1e7).toFixed(2)} Cr` : `₹${+(x / 1e5).toFixed(x >= 1e6 ? 1 : 2)} L`; }
+
+  renderVals() {
+    const s = this.state, C = this.C, n = s.term, r = 0.01, lak = (x) => this.lak(x), why = s.why;
+    const c = this.calc(s.cash, s.loan, n), meets = c.d >= 1.25 - 1e-9, P = s.loan * 1e5, cashR = s.cash * 1e5;
+    const pmax = ((cashR / 1.25) / 12) * (c.f - 1) / (r * c.f), lf = Math.floor(pmax / 1e5 / 0.5) * 0.5;
+    const pct = (v, a, b) => `${Math.max(0, Math.min(100, ((v - a) / (b - a)) * 100))}%`;
+    const ds = Math.min(c.d, 9.99).toFixed(2), emiText = `₹${Math.round(c.emi).toLocaleString('en-IN')}`;
+
+    const dBars = Array.from({ length: Math.ceil(n / 12) }, (_, t) => {
+      const v = (cashR * Math.pow(1.03, t)) / c.debt;
+      return { h: `${(Math.min(v, 3) / 3) * 100}%`, bg: v >= 1.25 - 1e-9 ? C.ink : C.redSoft, label: `Y${t + 1}` };
+    });
+
+    const fixes = [];
+    if (!meets) {
+      const t = [84, 96, 120].filter((m) => m > n).find((m) => this.calc(s.cash, s.loan, m).d >= 1.25);
+      if (t) fixes.push({ k: `Repay over ${t} months`, v: `${this.calc(s.cash, s.loan, t).d.toFixed(2)}×`, apply: () => { this.touch(); this.setState({ term: t }); } });
+      if (lf >= 2) fixes.push({ k: `Borrow ${lak(lf * 1e5)}`, v: `${this.calc(s.cash, lf, n).d.toFixed(2)}×`, apply: () => { this.touch(); this.setState({ loan: lf }); } });
+      const cf = Math.ceil((1.25 * c.debt) / 1e4) / 10;
+      if (cf <= 10) fixes.push({ k: `Show ${lak(cf * 1e5)} a year`, v: `${this.calc(cf, s.loan, n).d.toFixed(2)}×`, apply: () => { this.touch(); this.setState({ cash: cf }); } });
+    } else if (lf > s.loan + 0.4) {
+      fixes.push({ k: `Ask for ${lak(lf * 1e5)}, the most it carries`, v: `${this.calc(s.cash, lf, n).d.toFixed(2)}×`, apply: () => { this.touch(); this.setState({ loan: lf }); } });
+    }
+
+    const col = meets ? C.ink : C.red;
+    const stamp = React.createElement('div', { key: meets ? 'm' : 's', style: { display: 'inline-flex', flexDirection: 'column', alignItems: 'center', padding: '8px 16px 6px', border: `4px solid ${col}`, borderRadius: 10, color: col, boxShadow: `inset 0 0 0 2px oklch(0.975 0.012 85), inset 0 0 0 4px ${col}`, fontFamily: 'Anek', fontStretch: '75%', textTransform: 'uppercase', lineHeight: 0.9, transform: 'rotate(-9deg)', animation: 'thump .45s cubic-bezier(.3,1.5,.5,1) both' } },
+      React.createElement('span', { style: { fontSize: 44 } }, meets ? 'Meets' : 'Short'), React.createElement('span', { style: { fontSize: 13, letterSpacing: '0.14em', marginTop: 4 } }, 'Bank’s level 1.25'));
+
+    const from = `From ${lak(cashR)} a year · ${lak(P)} · ${n} months`;
+    const sc = Math.max(P, pmax) * 1.15;
+    const cols = Array.from({ length: 24 }, (_, j) => {
+      const m = Math.floor((j * n) / 24), g = Math.pow(1 + r, m), bal = P * g - c.emi * (g - 1) / r;
+      return { i: `${Math.max(0, Math.min(100, ((bal * r) / c.emi) * 100))}%` };
+    });
+    const projV = [0, 1, 2, 3].map((k) => cashR * Math.pow(1.03, k)), pScale = Math.max(projV[3], c.debt) * 1.18;
+    const cost = P / 0.75;
+
+    const rows = [
+      { id: 'dscr', name: 'DSCR statement', ask: 'Can the business repay the loan?', answer: `${ds}×`, color: meets ? C.ink : C.red, note: meets ? 'The weakest year clears the bank’s 1.25.' : 'The weakest year falls below the bank’s 1.25.', isBars: true, bars: dBars, level: `${(1.25 / 3) * 100}%`, levelLabel: 'Bank’s level 1.25', gap: '6px' },
+      { id: 'eligibility', name: 'Loan eligibility', ask: 'How much will the bank lend?', answer: lak(pmax), color: C.ink, note: s.loan * 1e5 <= pmax ? `The most this cash carries at 1.25. You ask ${lak(P)}, within it.` : `The most this cash carries at 1.25. You ask ${lak(P - pmax)} more than that.`, isElig: true, inW: `${(Math.min(P, pmax) / sc) * 100}%`, limW: `${(pmax / sc) * 100}%`, overW: `${(Math.max(0, P - pmax) / sc) * 100}%`, askText: lak(P) },
+      { id: 'schedule', name: 'Repayment schedule', ask: 'What will each instalment be?', answer: emiText, color: C.ink, note: `A month, for ${n} months. ${lak(c.emi * n - P)} of it is interest.`, isSched: true, cols, months: n },
+      { id: 'projections', name: 'Projections', ask: 'Will the next years hold up?', answer: lak(projV[3]), color: projV[0] >= c.debt * 1.25 ? C.ink : C.red, note: `Cash in year 3, at 3% growth, against ${lak(c.debt)} of instalments a year.`, isBars: true, bars: projV.map((v, k) => ({ h: `${(v / pScale) * 100}%`, bg: v >= c.debt * 1.25 ? C.ink : C.redSoft, label: k === 0 ? 'This year' : `Year ${k}` })), level: `${((c.debt * 1.25) / pScale) * 100}%`, levelLabel: 'Instalments × 1.25', gap: '16px' },
+      { id: 'report', name: 'Project report', ask: 'What will the project cost, and who pays?', answer: lak(cost), color: C.ink, note: `If the bank lends ${lak(P)} as 75% of the cost, you put in ${lak(cost - P)}.`, isReport: true, lendText: lak(P), shareText: lak(cost - P) },
+      { id: 'cma', name: 'CMA data', ask: 'What working-capital limit will the bank set?', answer: 'Needs your books', color: 'oklch(0.46 0.045 268)', note: 'This paper is built from balance sheets, not these three figures.', isNeeds: true, needs: 'Needs five years’ balance sheets: current assets, current liabilities, turnover.', p12: why },
+      { id: 'estimate', name: 'Construction estimate', ask: 'What should the building work cost?', answer: 'Needs your plan', color: 'oklch(0.46 0.045 268)', note: 'This paper is about a building, not a loan’s figures.', isNeeds: true, needs: 'Needs your plot area, rooms and quality level.' },
+    ].map((x, i) => ({ isBars: false, isElig: false, isSched: false, isReport: false, isNeeds: false, p12: false, ...x, n: i + 1, go: x.isNeeds ? `Open ${x.name.toLowerCase().startsWith('cma') ? 'CMA data' : 'the estimate'} →` : 'Open with these figures →', from: x.isNeeds ? 'Asks its own figures' : from, p10: why && i === 0, p11: why && i === 0 }));
+
+    return {
+      why, whyLabel: why ? 'Hide the pins' : 'Show the pins', toggleWhy: () => this.setState((st) => ({ why: !st.why })),
+      primary: rows.slice(0, 4),
+      h: {
+        cash: s.cash, loan: s.loan, term: n, cashText: lak(cashR), loanText: lak(P), verdictColor: meets ? C.ink : C.red, emi: emiText,
+        line: meets ? `Every year clears the bank’s 1.25, with room for ${lak(Math.max(0, pmax - P))} more.` : `Short by ${lak(1.25 * c.debt - cashR)} of cash a year.`,
+        cashPct: pct(s.cash, 1, 10), loanPct: pct(s.loan, 2, 40), maxPct: pct(pmax / 1e5, 2, 40), maxText: lak(pmax), levelPct: `${(1.25 / 3) * 100}%`,
+        cta: s.touched ? 'Take these figures into the statement →' : 'Make the full statement →',
+        ring: s.touched ? 'none' : 'ring 1.6s ease-out 1s 4',
+        fixTitle: meets ? 'Go further' : (fixes.length === 1 ? 'One way to pass' : `${['', 'One', 'Two', 'Three'][fixes.length]} ways to pass`),
+      },
+      dBars, stamp, fixes, hasFixes: fixes.length > 0,
+      odo: ds.split('').map((ch) => (ch === '.' ? { p: true, d: false } : { d: true, p: false, y: `${-Number(ch)}em` })),
+      digits: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
+      terms: [60, 84, 96, 120].map((m) => ({ m, bg: m === n ? 'oklch(0.82 0.15 76 / 0.45)' : 'transparent', ring: m === n ? C.mari : C.line, pick: () => { this.touch(); this.setState({ term: m }); } })),
+      setCash: (e) => { this.touch(); this.setState({ cash: Number(e.target.value) }); },
+      setLoan: (e) => { this.touch(); this.setState({ loan: Number(e.target.value) }); },
+      rows,
+      rules: [
+        { rule: 'Debt service coverage', level: '1.25', bank: true, assumed: false, color: C.red, what: 'Cash for the loan ÷ the year’s instalments. Many lenders look for 1.25 or more; each tool lets you set your lender’s own.' },
+        { rule: 'Current ratio', level: '1.33', bank: true, assumed: false, color: C.red, what: 'Current assets ÷ current liabilities: the level in the second method of lending used for working-capital limits.' },
+        { rule: 'Interest rate', level: '12%', bank: false, assumed: true, color: 'oklch(0.46 0.045 268)', what: 'Used on this page only. Each tool asks your own rate.' },
+        { rule: 'Growth in cash', level: '3% a year', bank: false, assumed: true, color: 'oklch(0.46 0.045 268)', what: 'Used on this page only, for the later years.' },
+        { rule: 'Bank’s share of a project', level: '75%', bank: false, assumed: true, color: 'oklch(0.46 0.045 268)', what: 'Used on this page only. Lenders set it case by case.' },
+      ],
+      notes: [
+        { n: 1, el: 'The question, in mono', says: 'The bank speaks in mono. This is the first question you’ll face.' },
+        { n: 2, el: 'The headline', says: 'The promise: the bank’s answer, before the bank gives it.' },
+        { n: 3, el: 'Marigold figures and handles', says: 'These three are yours. Marigold always means you can move it.' },
+        { n: 4, el: 'The privacy line', says: 'Said where the doubt arises: beside the figures you type.' },
+        { n: 5, el: 'Red dashed line', says: 'The level the bank holds you to. It means the same in every chart on the page.' },
+        { n: 6, el: 'Ink bars, red where short', says: 'Each year of the loan as the bank reads it. Red marks a year below the line.' },
+        { n: 7, el: 'Rolling figure and stamp', says: 'The verdict. It rolls only because your figures changed it.' },
+        { n: 8, el: 'Marigold buttons', says: 'The change that passes, with the cover it gives. Appears only when there is one.' },
+        { n: 9, el: 'Red double rule down the margin', says: 'Everything on this page is one file for the bank.' },
+        { n: 10, el: 'Paper 1 of 7', says: 'Your file, paper by paper, drafted from the same three figures.' },
+        { n: 11, el: 'From ₹3.2 L a year · ₹12 L · 96 months', says: 'Nothing to type twice: each paper opens with these figures.' },
+        { n: 12, el: 'Dashed empty box', says: 'These two papers need figures you haven’t given yet. The page says so instead of faking it.' },
+        { n: 13, el: 'The rules table', says: 'Where every red line comes from, and which figures are only assumed here.' },
+        { n: 14, el: 'The sample paper', says: 'What you hand over at the end.' },
+      ],
+    };
+  }
+}
+</script>
+</body>
+</html>

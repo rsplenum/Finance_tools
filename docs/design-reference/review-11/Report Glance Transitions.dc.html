@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<meta name="design_doc_mode" content="canvas">
+<style>
+@font-face { font-family: 'Figtree'; font-weight: 300 900; font-display: swap; src: url('site/public/fonts/figtree-latin.woff2') format('woff2'); }
+@font-face { font-family: 'Anek'; font-weight: 500; font-stretch: 75% 125%; font-display: swap; src: url('site/public/fonts/anek-latin.woff2') format('woff2'); }
+body { margin: 0; background: oklch(0.94 0.012 268); font-family: 'Figtree', system-ui, sans-serif; color: oklch(0.255 0.06 268); -webkit-font-smoothing: antialiased; }
+a { color: oklch(0.45 0.17 268); }
+a:hover { color: oklch(0.38 0.15 268); }
+* { box-sizing: border-box; }
+</style>
+</helmet>
+<section style="padding: 64px 64px 24px; display: flex; flex-direction: column; gap: 28px;">
+<div style="display: flex; flex-direction: column; gap: 8px; max-width: 980px;">
+<h2 style="margin: 0; font-size: 30px; font-weight: 650; letter-spacing: -0.02em;">Turn 3 · Page 1 v2, ending on the paper stack</h2>
+<p style="margin: 0; font-size: 16px; line-height: 1.5; color: oklch(0.42 0.03 268); text-wrap: pretty;">Page 1 now carries the loan’s EMI, the project and promoter IRR, NPV, payback, break-even, and five years of profit against the loan left. Every demo ends on the stack from <a href="#2c">2c</a>. The typed answers are real; the rest are sample figures until the engine is wired in.</p>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 48px; align-items: flex-start;">
+<sc-for list="{{ demos3 }}" as="d" hint-placeholder-count="3">
+<div id="{{ d.id }}" style="display: flex; flex-direction: column; gap: 14px; width: 1180px;">
+<div style="display: flex; align-items: center; gap: 14px;">
+<span style="background: oklch(0.45 0.17 268); color: white; font-size: 14px; font-weight: 700; padding: 4px 10px; border-radius: 5px;">{{ d.id }}</span>
+<span style="font-size: 22px; font-weight: 650; letter-spacing: -0.01em;">{{ d.title }}</span>
+<span style="font-size: 15px; color: oklch(0.42 0.03 268); flex: 1; min-width: 0;">{{ d.desc }}</span>
+<button onClick="{{ d.play }}" style="height: 38px; padding: 0 16px; border: 0; border-radius: 8px; background: oklch(0.255 0.06 268); color: white; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;">{{ d.playLabel }}</button>
+</div>
+<div style="position: relative; width: 1180px; height: 800px; background: oklch(0.995 0.003 268); border-radius: 8px; overflow: hidden; box-shadow: 0 1px 3px oklch(0.3 0.05 268 / 0.12);">
+<div style="position: absolute; left: 0; right: 0; top: 0; height: 52px; display: flex; align-items: center; gap: 16px; padding: 0 40px; border-bottom: 1px solid oklch(0.92 0.01 268);">
+<span style="font-family: 'Anek', 'Figtree', sans-serif; font-size: 20px; font-weight: 500;"><span>Artha</span><span style="color: oklch(0.55 0.2 25);">ganit</span></span>
+<span style="width: 1px; height: 20px; background: oklch(0.88 0.012 268);"></span>
+<span style="font-size: 16px; font-weight: 650;">Project report</span>
+<span style="font-size: 14px; color: oklch(0.45 0.03 268);">{{ d.note }}</span>
+<span style="margin-left: auto; display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600;">All answered<span style="width: 96px; height: 6px; border-radius: 3px; background: oklch(0.45 0.17 268); display: block;"></span></span>
+</div>
+<div style="position: absolute; left: 620px; top: 72px; width: 520px; height: 704px; background: oklch(0.95 0.01 268); border-radius: 12px; opacity: {{ d.panelOp }}; transition: opacity .5s;"></div>
+<div style="position: absolute; left: 40px; top: 92px; width: 520px; display: flex; flex-direction: column; gap: 22px; opacity: {{ d.formOp }}; transform: {{ d.formTf }}; transition: opacity .4s, transform .5s cubic-bezier(.2,.7,.2,1); pointer-events: {{ d.formPe }};">
+<div style="display: flex; flex-direction: column; gap: 8px;">
+<span style="font-size: 13px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: oklch(0.45 0.03 268);">Step 12 of 12</span>
+<h3 style="margin: 0; font-size: 30px; font-weight: 650; letter-spacing: -0.02em;">Your report</h3>
+</div>
+<p style="margin: 0; font-size: 17px; line-height: 1.5; text-wrap: pretty;">Every question is answered. The draft becomes page 1 of your report.</p>
+<div style="display: flex; gap: 12px;">
+<button style="height: 48px; padding: 0 18px; border: 1px solid oklch(0.84 0.015 268); background: white; border-radius: 8px; font: inherit; font-size: 16px; font-weight: 600; color: oklch(0.255 0.06 268);">Back</button>
+<button onClick="{{ d.play }}" style="height: 48px; padding: 0 22px; border: 0; background: oklch(0.255 0.06 268); color: white; border-radius: 8px; font: inherit; font-size: 16px; font-weight: 600; cursor: pointer;" style-hover="background: oklch(0.32 0.08 268);">Make my report</button>
+</div>
+</div>
+<div style="position: absolute; left: 56px; top: 120px; width: 250px; display: flex; flex-direction: column; gap: 16px; opacity: {{ d.actOp }}; transform: {{ d.actTf }}; transition: opacity .5s, transform .5s cubic-bezier(.2,.7,.2,1); pointer-events: {{ d.actPe }};">
+<span style="font-size: 13px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: oklch(0.45 0.03 268);">Your report</span>
+<h3 style="margin: 0; font-size: 26px; font-weight: 650; letter-spacing: -0.02em; line-height: 1.15;">Ready to download</h3>
+<div style="display: flex; flex-direction: column; gap: 10px; align-items: flex-start;">
+<button style="height: 48px; padding: 0 20px; border: 0; background: oklch(0.255 0.06 268); color: white; border-radius: 8px; font: inherit; font-size: 16px; font-weight: 600; cursor: pointer;">Download the report (PDF)</button>
+<button style="height: 44px; padding: 0 18px; border: 1px solid oklch(0.84 0.015 268); background: white; border-radius: 8px; font: inherit; font-size: 15px; font-weight: 600; color: oklch(0.255 0.06 268); cursor: pointer;">Excel copy</button>
+<button onClick="{{ d.reset }}" style="border: 0; background: none; padding: 6px 0; font: inherit; font-size: 15px; font-weight: 600; color: oklch(0.45 0.17 268); cursor: pointer;" style-hover="text-decoration: underline;">Change an answer</button>
+</div>
+</div>
+<sc-for list="{{ d.sheets }}" as="e">
+<div style="position: absolute; left: {{ e.left }}; top: {{ e.top }}; width: 499px; height: 706px; background: white; border: 1px solid oklch(0.87 0.012 268); border-radius: 3px; box-shadow: 0 1px 2px oklch(0.3 0.05 268 / 0.06); opacity: {{ e.op }}; transform: {{ e.tf }}; transition: opacity .35s {{ e.delay }}, transform .6s {{ e.delay }} cubic-bezier(.2,.75,.25,1);">
+<sc-if value="{{ e.tab }}">
+<div style="position: absolute; left: 496px; top: {{ e.tabTop }}; width: 170px; height: 30px; display: flex; align-items: center; gap: 8px; padding: 0 10px; background: white; border: 1px solid oklch(0.87 0.012 268); border-left: 0; border-radius: 0 6px 6px 0; font-size: 12.5px; white-space: nowrap;"><span style="font-weight: 700; color: oklch(0.45 0.17 268); font-variant-numeric: tabular-nums; width: 12px;">{{ e.n }}</span><span style="font-weight: 600;">{{ e.tab }}</span></div>
+</sc-if>
+</div>
+</sc-for>
+<div ref="{{ d.ref }}" style="position: absolute; left: {{ d.left }}; top: {{ d.top }}; width: 480px; height: 679px; transform: {{ d.tf }}; transition: left .8s cubic-bezier(.2,.7,.2,1), top .8s cubic-bezier(.2,.7,.2,1), transform .8s cubic-bezier(.2,.7,.2,1); box-shadow: {{ d.sh }}; border-radius: 3px;">
+<div data-face="draft" style="position: absolute; inset: 0; opacity: {{ d.draftOp }}; transition: opacity .5s; border-radius: 3px; overflow: hidden;">
+<dc-import name="Report Page One v2" face="draft" hint-size="480px,679px"></dc-import>
+</div>
+<div data-face="glance" style="position: absolute; inset: 0; opacity: {{ d.glanceOp }}; clip-path: {{ d.clip }}; transition: opacity .5s, clip-path {{ d.pass }} linear; border-radius: 3px; overflow: hidden;">
+<dc-import name="Report Page One v2" face="glance" reveal="{{ d.reveal }}" hide-tokens="{{ d.hideTok }}" hint-size="480px,679px"></dc-import>
+</div>
+<div style="position: absolute; left: -14px; right: -14px; top: {{ d.scanTop }}; height: 2px; background: oklch(0.45 0.17 268); box-shadow: 0 0 10px 2px oklch(0.6 0.17 268 / 0.55), 0 -18px 24px -6px oklch(0.6 0.17 268 / 0.18); opacity: {{ d.scanOp }}; transition: top {{ d.pass }} linear, opacity .3s; pointer-events: none;"></div>
+<sc-for list="{{ d.toks }}" as="t">
+<span style="position: absolute; left: {{ t.left }}; top: {{ t.top }}; font-size: {{ t.fs }}; font-weight: {{ t.fw }}; letter-spacing: {{ t.ls }}; line-height: 1.2; white-space: nowrap; color: oklch(0.255 0.06 268); background: {{ t.bg }}; padding: 0 3px; margin-left: -3px; border-radius: 3px; opacity: {{ t.op }}; transition: left .85s cubic-bezier(.5,0,.2,1), top .85s cubic-bezier(.5,0,.2,1), font-size .85s cubic-bezier(.5,0,.2,1), font-weight .85s, background .4s, opacity .25s; font-variant-numeric: tabular-nums lining-nums; pointer-events: none;">{{ t.text }}</span>
+</sc-for>
+</div>
+</div>
+</div>
+</sc-for>
+</div>
+</section>
+<section style="padding: 40px 64px 64px; display: flex; flex-direction: column; gap: 28px;">
+<div style="display: flex; flex-direction: column; gap: 8px; max-width: 980px;">
+<h2 style="margin: 0; font-size: 30px; font-weight: 650; letter-spacing: -0.02em;">From the last answer to page 1, at a glance</h2>
+<p style="margin: 0; font-size: 16px; line-height: 1.5; color: oklch(0.42 0.03 268); text-wrap: pretty;">The live draft the user watched grow becomes page 1 of the report. Three ways to make that turn; press <strong>Make my report</strong> or Play in each. The check results and the DSCR by year are sample figures; the cost split and where the sales go are worked from the example’s answers. Builds on <a href="Project Report Flow.dc.html">the prototype</a>.</p>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 48px; align-items: flex-start;">
+<sc-for list="{{ demos }}" as="d" hint-placeholder-count="3">
+<div id="{{ d.id }}" style="display: flex; flex-direction: column; gap: 14px; width: 1180px;">
+<div style="display: flex; align-items: center; gap: 14px;">
+<span style="background: oklch(0.255 0.06 268); color: white; font-size: 14px; font-weight: 700; padding: 4px 10px; border-radius: 5px;">{{ d.id }}</span>
+<span style="font-size: 22px; font-weight: 650; letter-spacing: -0.01em;">{{ d.title }}</span>
+<span style="font-size: 15px; color: oklch(0.42 0.03 268); flex: 1; min-width: 0;">{{ d.desc }}</span>
+<button onClick="{{ d.play }}" style="height: 38px; padding: 0 16px; border: 0; border-radius: 8px; background: oklch(0.255 0.06 268); color: white; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;">{{ d.playLabel }}</button>
+</div>
+<div style="position: relative; width: 1180px; height: 800px; background: oklch(0.995 0.003 268); border-radius: 8px; overflow: hidden; box-shadow: 0 1px 3px oklch(0.3 0.05 268 / 0.12); perspective: 2000px;">
+<div style="position: absolute; left: 0; right: 0; top: 0; height: 52px; display: flex; align-items: center; gap: 16px; padding: 0 40px; border-bottom: 1px solid oklch(0.92 0.01 268);">
+<span style="font-family: 'Anek', 'Figtree', sans-serif; font-size: 20px; font-weight: 500;"><span>Artha</span><span style="color: oklch(0.55 0.2 25);">ganit</span></span>
+<span style="width: 1px; height: 20px; background: oklch(0.88 0.012 268);"></span>
+<span style="font-size: 16px; font-weight: 650;">Project report</span>
+<span style="font-size: 14px; color: oklch(0.45 0.03 268);">{{ d.note }}</span>
+<span style="margin-left: auto; display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600;">All answered<span style="width: 96px; height: 6px; border-radius: 3px; background: oklch(0.45 0.17 268); display: block;"></span></span>
+</div>
+<div style="position: absolute; left: 620px; top: 72px; width: 520px; height: 704px; background: oklch(0.95 0.01 268); border-radius: 12px; opacity: {{ d.panelOp }}; transition: opacity .5s;"></div>
+<div style="position: absolute; left: 40px; top: 92px; width: 520px; display: flex; flex-direction: column; gap: 22px; opacity: {{ d.formOp }}; transform: {{ d.formTf }}; transition: opacity .4s, transform .5s cubic-bezier(.2,.7,.2,1); pointer-events: {{ d.formPe }};">
+<div style="display: flex; flex-direction: column; gap: 8px;">
+<span style="font-size: 13px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: oklch(0.45 0.03 268);">Step 12 of 12</span>
+<h3 style="margin: 0; font-size: 30px; font-weight: 650; letter-spacing: -0.02em;">Your report</h3>
+</div>
+<p style="margin: 0; font-size: 17px; line-height: 1.5; text-wrap: pretty;">Every question is answered. The draft becomes page 1 of your report.</p>
+<div style="display: flex; gap: 12px;">
+<button style="height: 48px; padding: 0 18px; border: 1px solid oklch(0.84 0.015 268); background: white; border-radius: 8px; font: inherit; font-size: 16px; font-weight: 600; color: oklch(0.255 0.06 268);">Back</button>
+<button onClick="{{ d.play }}" style="height: 48px; padding: 0 22px; border: 0; background: oklch(0.255 0.06 268); color: white; border-radius: 8px; font: inherit; font-size: 16px; font-weight: 600; cursor: pointer;" style-hover="background: oklch(0.32 0.08 268);">Make my report</button>
+</div>
+</div>
+<div style="position: absolute; left: {{ d.actL }}; top: {{ d.actT }}; width: {{ d.actW }}; display: flex; flex-direction: column; gap: 16px; opacity: {{ d.actOp }}; transform: {{ d.actTf }}; transition: opacity .5s, transform .5s cubic-bezier(.2,.7,.2,1); pointer-events: {{ d.actPe }};">
+<span style="font-size: 13px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: oklch(0.45 0.03 268);">Your report</span>
+<h3 style="margin: 0; font-size: 26px; font-weight: 650; letter-spacing: -0.02em; line-height: 1.15;">Ready to download</h3>
+<div style="display: flex; flex-direction: column; gap: 10px; align-items: flex-start;">
+<button style="height: 48px; padding: 0 20px; border: 0; background: oklch(0.255 0.06 268); color: white; border-radius: 8px; font: inherit; font-size: 16px; font-weight: 600; cursor: pointer;">Download the report (PDF)</button>
+<button style="height: 44px; padding: 0 18px; border: 1px solid oklch(0.84 0.015 268); background: white; border-radius: 8px; font: inherit; font-size: 15px; font-weight: 600; color: oklch(0.255 0.06 268); cursor: pointer;">Excel copy</button>
+<button onClick="{{ d.reset }}" style="border: 0; background: none; padding: 6px 0; font: inherit; font-size: 15px; font-weight: 600; color: oklch(0.45 0.17 268); cursor: pointer;" style-hover="text-decoration: underline;">Change an answer</button>
+</div>
+</div>
+<sc-for list="{{ d.stack }}" as="e">
+<div style="position: absolute; left: {{ e.left }}; top: {{ e.top }}; width: 499px; height: 706px; background: white; border: 1px solid oklch(0.88 0.012 268); border-radius: 3px; opacity: {{ e.op }}; transition: opacity .5s {{ e.delay }}, transform .5s {{ e.delay }} cubic-bezier(.2,.7,.2,1); transform: {{ e.tf }};"></div>
+</sc-for>
+<div style="position: absolute; left: {{ d.left }}; top: {{ d.top }}; width: 480px; height: 679px; transform: {{ d.tf }}; transform-style: preserve-3d; transition: left {{ d.dur }} cubic-bezier(.2,.7,.2,1), top {{ d.dur }} cubic-bezier(.2,.7,.2,1), transform {{ d.dur }} cubic-bezier(.3,.6,.2,1);">
+<div style="position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; opacity: {{ d.draftOp }}; transition: opacity .45s, box-shadow .6s; box-shadow: {{ d.sh }}; border-radius: 3px; overflow: hidden;">
+<dc-import name="Report Page One" face="draft" hint-size="480px,679px"></dc-import>
+</div>
+<div style="position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; transform: {{ d.backTf }}; opacity: {{ d.glanceOp }}; transition: opacity .45s, box-shadow .6s; box-shadow: {{ d.sh }}; border-radius: 3px; overflow: hidden;">
+<dc-import name="Report Page One" face="glance" reveal="{{ d.reveal }}" hint-size="480px,679px"></dc-import>
+</div>
+</div>
+</div>
+</div>
+</sc-for>
+</div>
+</section>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+const W = 480, H = 679;
+const geo = (vl, vt, s) => ({ left: vl - (W * (1 - s)) / 2, top: vt - (H * (1 - s)) / 2, s });
+const DRAFT = geo(664, 118, 0.9), LIFT = geo(650, 104, 0.95), CENTER = geo(340, 72, 1.04);
+const SH_REST = '0 1px 2px oklch(0.3 0.05 268 / 0.1), 0 6px 20px oklch(0.3 0.05 268 / 0.08)';
+const SH_UP = '0 2px 4px oklch(0.3 0.05 268 / 0.1), 0 24px 60px oklch(0.25 0.06 268 / 0.22)';
+const META = {
+  '2a': { title: 'Bring it forward', desc: 'The form steps aside; the draft glides to the centre and resolves into page 1.' },
+  '2b': { title: 'Set in place', desc: 'Nothing moves. The draft is rewritten block by block where the user watched it grow.' },
+  '2c': { title: 'Turn the page', desc: 'The draft turns over: page 1 is on its back, the rest of the report beneath it.' },
+};
+
+class Component extends DCLogic {
+  state = { '2a': { s: 0, r: 0 }, '2b': { s: 0, r: 0 }, '2c': { s: 0, r: 0 } };
+  timers = { '2a': [], '2b': [], '2c': [] };
+  componentWillUnmount() { Object.values(this.timers).flat().forEach(clearTimeout); }
+  put(id, v) { this.setState((st) => ({ [id]: { ...st[id], ...v } })); }
+  at(id, ms, v) { this.timers[id].push(setTimeout(() => this.put(id, v), ms)); }
+  reset(id) { this.timers[id].forEach(clearTimeout); this.timers[id] = []; this.put(id, { s: 0, r: 0 }); }
+  play(id) {
+    this.reset(id);
+    const steps = (from, gap) => [1, 2, 3, 4].forEach((r, i) => this.at(id, from + i * gap, { r }));
+    if (id === '2a') { this.at(id, 30, { s: 1 }); this.at(id, 760, { s: 2 }); steps(900, 170); this.at(id, 1700, { s: 3 }); }
+    if (id === '2b') { this.at(id, 30, { s: 1 }); this.at(id, 380, { s: 2 }); steps(750, 520); this.at(id, 2700, { s: 3 }); }
+    if (id === '2c') { this.at(id, 30, { s: 1 }); this.at(id, 380, { s: 2 }); steps(1350, 170); this.at(id, 1500, { s: 3 }); }
+  }
+  view(id) {
+    const { s, r } = this.state[id], side = id !== '2b';
+    const g = id === '2a' ? (s >= 1 ? CENTER : DRAFT) : id === '2c' ? (s >= 2 ? CENTER : s === 1 ? LIFT : DRAFT) : DRAFT;
+    const rot = id === '2c' && s >= 2 ? 180 : 0, flip = id === '2c';
+    return {
+      id, ...META[id], play: () => this.play(id), reset: () => this.reset(id), playLabel: s ? 'Play again' : 'Play',
+      note: s >= 2 ? 'Your report' : 'Step 12 of 12 · Your report',
+      formOp: s >= 1 ? 0 : 1, formTf: s >= 1 ? 'translateX(-28px)' : 'none', formPe: s >= 1 ? 'none' : 'auto',
+      panelOp: side && s >= 1 ? 0 : 1,
+      left: g.left + 'px', top: g.top + 'px', tf: 'scale(' + g.s + ') rotateY(' + rot + 'deg)', dur: id === '2c' ? '.95s' : '.8s',
+      sh: s >= 1 && side ? SH_UP : SH_REST,
+      draftOp: flip ? 1 : s >= 2 ? 0 : 1, glanceOp: flip ? 1 : s >= 2 ? 1 : 0, backTf: flip ? 'rotateY(180deg)' : 'none',
+      reveal: id === '2b' ? (s >= 2 ? r : 0) : r,
+      actL: side ? '56px' : '40px', actT: side ? '120px' : '92px', actW: side ? '250px' : '520px',
+      actOp: s >= 3 ? 1 : 0, actTf: s >= 3 ? 'none' : 'translateY(10px)', actPe: s >= 3 ? 'auto' : 'none',
+      stack: flip ? [3, 2, 1].map((k) => ({ left: 340 + k * 6 + 'px', top: 72 + k * 6 + 'px', op: s >= 3 ? 1 : 0, tf: s >= 3 ? 'none' : 'translate(-10px, -10px)', delay: (0.08 * (3 - k)).toFixed(2) + 's' })) : [],
+    };
+  }
+  // Turn 3: page 1 v2, each ending on the stack.
+  t3 = { '3a': [], '3b': [], '3c': [] }; refs3 = { '3a': React.createRef(), '3b': React.createRef(), '3c': React.createRef() };
+  get3(id) { return (this.state.t3 && this.state.t3[id]) || { s: 0, r: 0, n: 0, toks: [], land: false }; }
+  put3(id, v) { this.setState((st) => ({ t3: { ...(st.t3 || {}), [id]: { ...this.get3(id), ...((st.t3 || {})[id] || {}), ...(typeof v === 'function' ? v() : v) } } })); }
+  at3(id, ms, v) { this.t3[id].push(setTimeout(() => this.put3(id, v), ms)); }
+  reset3(id) { this.t3[id].forEach(clearTimeout); this.t3[id] = []; this.put3(id, { s: 0, r: 0, n: 0, toks: [], land: false }); }
+  measure(id) {
+    const el = this.refs3[id].current; if (!el) return [];
+    const box = el.getBoundingClientRect(), k = box.width / 480 || 1;
+    return ['name', 'loan', 'share', 'sales'].map((t) => {
+      const a = el.querySelector('[data-face="draft"] [data-tok="' + t + '"]'), b = el.querySelector('[data-face="glance"] [data-tok="' + t + '"]');
+      if (!a || !b) return null;
+      const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect(), ca = getComputedStyle(a), cb = getComputedStyle(b);
+      // Blocks not yet shown sit 8px low; the token lands where the block will settle.
+      return { text: a.textContent, sx: (ra.left - box.left) / k, sy: (ra.top - box.top) / k, sf: ca.fontSize, sw: ca.fontWeight, sl: ca.letterSpacing,
+        dx: (rb.left - box.left) / k, dy: (rb.top - box.top) / k - (t === 'name' ? 0 : 8), df: cb.fontSize, dw: cb.fontWeight, dl: cb.letterSpacing };
+    }).filter(Boolean);
+  }
+  play3(id) {
+    this.reset3(id);
+    const at = (ms, v) => this.at3(id, ms, v);
+    if (id === '3a') { at(30, { s: 1 }); at(850, { s: 2 }); [130, 300, 700, 910, 1310, 1540].forEach((t, i) => at(850 + t, { r: i + 1 })); [1, 2, 3, 4, 5].forEach((n) => at(850 + n * 300, { n })); at(2600, { s: 3 }); }
+    if (id === '3b') {
+      at(30, { s: 1 }); at(900, () => ({ s: 2, toks: this.measure(id) })); at(1000, { s: 3 });
+      [1, 2, 3, 4, 5, 6].forEach((r, i) => at(1150 + i * 170, { r })); at(1900, { land: true });
+      [1, 2, 3, 4, 5].forEach((n) => at(1950 + n * 110, { n })); at(2600, { s: 4 });
+    }
+    if (id === '3c') { at(30, { s: 1 }); for (let i = 0; i < 9; i++) at(850 + i * 150, { n: i + 1 }); at(2450, { s: 2 }); [1, 2, 3, 4, 5, 6].forEach((r, i) => at(2550 + i * 130, { r })); at(3400, { s: 3 }); }
+  }
+  view3(id) {
+    const { s, r, n, toks, land } = this.get3(id), META3 = {
+      '3a': ['Printed in one pass', 'The draft moves to the centre and a print line passes down it; page 1 is printed behind the line while sheets slide in beneath.'],
+      '3b': ['Your answers become the picture', 'The name, the loan, your share and the sales lift off the draft and land in their places on page 1; the rest inks in around them.'],
+      '3c': ['Dealt and squared', 'The chapters are dealt under the draft, each with its marker, then page 1 inks in on top of the pile.'] }[id];
+    const g = s >= 1 ? CENTER : DRAFT, done = id === '3a' ? s >= 3 : id === '3b' ? s >= 4 : s >= 3;
+    const CH = ['Introduction', 'The promoters', 'The project and its cost', 'Means of finance', 'Sales and running costs', 'Projected profit and loss', 'Balance sheet and cash flow', 'DSCR and key ratios', 'Repayment schedule'];
+    const sheets = id === '3c'
+      ? CH.map((t, i) => ({ c: i + 1, t })).reverse().map((x, j) => ({ left: 340 + x.c * 3 + 'px', top: 72 + x.c * 3 + 'px', op: n > j ? 1 : 0, tf: n > j ? 'none' : 'translate(420px, -70px) rotate(9deg)', delay: '0s', tab: x.t, n: String(x.c), tabTop: 28 + (x.c - 1) * 74 + 'px' }))
+      : [5, 4, 3, 2, 1].map((k) => ({ left: 340 + k * 5 + 'px', top: 72 + k * 5 + 'px', op: n >= k ? 1 : 0, tf: n >= k ? 'none' : 'translate(-28px, 0)', delay: '0s', tab: '', n: '', tabTop: '0px' }));
+    const tk = toks.map((t) => { const moved = s >= 3;
+      return { text: t.text, left: (moved ? t.dx : t.sx) + 'px', top: (moved ? t.dy : t.sy) + 'px', fs: moved ? t.df : t.sf, fw: moved ? t.dw : t.sw, ls: moved ? t.dl : t.sl, bg: moved ? 'transparent' : 'oklch(0.93 0.04 268)', op: land ? 0 : 1 }; });
+    return {
+      id, title: META3[0], desc: META3[1], play: () => this.play3(id), reset: () => this.reset3(id), playLabel: s ? 'Play again' : 'Play', ref: this.refs3[id],
+      note: done ? 'Your report' : 'Step 12 of 12 · Your report',
+      formOp: s >= 1 ? 0 : 1, formTf: s >= 1 ? 'translateX(-28px)' : 'none', formPe: s >= 1 ? 'none' : 'auto', panelOp: s >= 1 ? 0 : 1,
+      left: g.left + 'px', top: g.top + 'px', tf: 'scale(' + g.s + ')', sh: s >= 1 ? SH_UP : SH_REST,
+      draftOp: id === '3a' ? 1 : id === '3b' ? (s >= 3 ? 0 : s === 2 ? 0.3 : 1) : (s >= 2 ? 0 : 1),
+      glanceOp: id === '3a' ? 1 : id === '3b' ? (s >= 3 ? 1 : 0) : (s >= 2 ? 1 : 0),
+      clip: id === '3a' ? (s >= 2 ? 'inset(0 0 0% 0)' : 'inset(0 0 100% 0)') : 'none', pass: id === '3a' && s >= 2 ? '1.6s' : '0s',
+      scanTop: id === '3a' && s >= 2 ? '679px' : '0px', scanOp: id === '3a' && s === 2 ? 1 : 0,
+      reveal: r, hideTok: id === '3b' && !land, toks: id === '3b' ? tk : [], sheets,
+      actOp: done ? 1 : 0, actTf: done ? 'none' : 'translateY(10px)', actPe: done ? 'auto' : 'none',
+    };
+  }
+  renderVals() { return { demos: ['2a', '2b', '2c'].map((id) => this.view(id)), demos3: ['3a', '3b', '3c'].map((id) => this.view3(id)) }; }
+}
+</script>
+</body>
+</html>

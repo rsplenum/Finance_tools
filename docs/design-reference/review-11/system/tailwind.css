@@ -1,0 +1,92 @@
+/*
+ * Arthaganit System → Tailwind v4. For the codebase later: import after tokens.css, e.g.
+ *   @import "tailwindcss"; @import "./tokens.css"; @import "./tailwind.css";
+ * Every utility is a role (bg-card, text-fg-2, border-line), so dark mode needs no dark: twins.
+ * Not wired into site/ yet: the live site keeps site/src/global.css until a migration is agreed.
+ */
+@theme inline {
+  --breakpoint-md: 768px;
+  --breakpoint-lg: 1024px;
+  --breakpoint-xl: 1440px;
+  --breakpoint-2xl: 1920px;
+
+  --color-canvas: var(--bg-canvas);
+  --color-card: var(--bg-card);
+  --color-subtle: var(--bg-subtle);
+  --color-band: var(--bg-band);
+  --color-paper: var(--bg-paper);
+  --color-fg: var(--fg);
+  --color-fg-2: var(--fg-2);
+  --color-fg-3: var(--fg-3);
+  --color-on-band: var(--fg-on-band);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-edge: var(--edge);
+  --color-action: var(--action);
+  --color-on-action: var(--on-action);
+  --color-link: var(--link);
+  --color-focus: var(--focus);
+  --color-highlight: var(--highlight);
+  --color-margin: var(--margin);
+  --color-good: var(--good);
+  --color-good-tint: var(--good-tint);
+  --color-warn: var(--warn);
+  --color-warn-tint: var(--warn-tint);
+  --color-bad: var(--bad);
+  --color-bad-tint: var(--bad-tint);
+  --color-viz-1: var(--viz-1);
+  --color-viz-2: var(--viz-2);
+  --color-viz-3: var(--viz-3);
+
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
+  --font-brand: var(--font-brand);
+
+  --text-display-xl: var(--text-display-xl);
+  --text-display-xl--line-height: var(--lh-display-xl);
+  --text-display-xl--letter-spacing: var(--track-display-xl);
+  --text-display-lg: var(--text-display-lg);
+  --text-display-lg--line-height: var(--lh-display-lg);
+  --text-display-lg--letter-spacing: var(--track-display-lg);
+  --text-heading-lg: var(--text-heading-lg);
+  --text-heading-lg--line-height: var(--lh-heading-lg);
+  --text-heading-lg--letter-spacing: var(--track-heading-lg);
+  --text-heading-md: var(--text-heading-md);
+  --text-heading-md--line-height: var(--lh-heading-md);
+  --text-heading-md--letter-spacing: var(--track-heading-md);
+  --text-heading-sm: var(--text-heading-sm);
+  --text-heading-sm--line-height: var(--lh-heading-sm);
+  --text-heading-sm--letter-spacing: var(--track-heading-sm);
+  --text-body-lg: var(--text-body-lg);
+  --text-body-lg--line-height: var(--lh-body-lg);
+  --text-body: var(--text-body);
+  --text-body--line-height: var(--lh-body);
+  --text-body-sm: var(--text-body-sm);
+  --text-body-sm--line-height: var(--lh-body-sm);
+  --text-caption: var(--text-caption);
+  --text-caption--line-height: var(--lh-caption);
+  --text-figure-xl: var(--text-figure-xl);
+  --text-figure-xl--line-height: var(--lh-figure-xl);
+  --text-figure-lg: var(--text-figure-lg);
+  --text-figure-lg--line-height: var(--lh-figure-lg);
+
+  --radius-xs: var(--radius-xs);
+  --radius-sm: var(--radius-sm);
+  --radius-md: var(--radius-md);
+  --radius-lg: var(--radius-lg);
+  --radius-xl: var(--radius-xl);
+
+  --shadow-1: var(--shadow-1);
+  --shadow-2: var(--shadow-2);
+  --shadow-paper: var(--shadow-paper);
+
+  --container-text: var(--container-text);
+  --container-page: var(--container-page);
+  --container-wide: var(--container-wide);
+}
+
+@utility figure { font-variant-numeric: tabular-nums lining-nums; }
+@utility eyebrow { font-family: var(--font-mono); font-size: var(--text-eyebrow); line-height: var(--lh-eyebrow); letter-spacing: var(--track-eyebrow); text-transform: uppercase; font-weight: 500; }
+@utility page { width: 100%; max-width: calc(var(--container-page) + var(--page-margin) * 2); margin-inline: auto; padding-inline: var(--page-margin); }
+@utility grid-page { display: grid; grid-template-columns: repeat(var(--grid-cols), minmax(0, 1fr)); gap: var(--grid-gap); }
+@utility grid-tool { display: grid; grid-template-columns: var(--cols-tool); gap: var(--grid-gap); align-items: start; }

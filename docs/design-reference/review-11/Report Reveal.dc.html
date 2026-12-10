@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<meta name="design_doc_mode" content="canvas">
+<style>
+@font-face { font-family: 'Figtree'; font-weight: 300 900; font-display: swap; src: url('site/public/fonts/figtree-latin.woff2') format('woff2'); }
+@font-face { font-family: 'Anek'; font-weight: 500; font-stretch: 75% 125%; font-display: swap; src: url('site/public/fonts/anek-latin.woff2') format('woff2'); }
+body { margin: 0; background: oklch(0.94 0.012 268); font-family: 'Figtree', system-ui, sans-serif; color: oklch(0.255 0.06 268); -webkit-font-smoothing: antialiased; }
+a { color: oklch(0.45 0.17 268); }
+a:hover { color: oklch(0.38 0.15 268); }
+* { box-sizing: border-box; }
+</style>
+</helmet>
+<section style="padding: 64px; display: flex; flex-direction: column; gap: 24px;">
+<div style="display: flex; flex-direction: column; gap: 8px; max-width: 1040px;">
+<h2 style="margin: 0; font-size: 30px; font-weight: 650; letter-spacing: -0.02em;">Turn 4 · The engine works it out, page 1 draws itself, the report closes</h2>
+<p style="margin: 0; font-size: 16px; line-height: 1.5; color: oklch(0.42 0.03 268); text-wrap: pretty;">The answers fly from the draft into the engine; it works the sums and the five years; the figures fly onto page 1 and its charts draw; the top-left corner thumbs through the chapters; the cover closes. About 16 seconds, skippable. The answers are the example’s; every worked figure is a sample worked roughly from them, until the engine is wired in. Earlier turns: <a href="Report Glance Transitions.dc.html">2a–3c</a>.</p>
+</div>
+<div id="4a" style="display: flex; flex-direction: column; gap: 14px; width: 1280px;">
+<div style="display: flex; align-items: center; gap: 14px;">
+<span style="background: oklch(0.45 0.17 268); color: white; font-size: 14px; font-weight: 700; padding: 4px 10px; border-radius: 5px;">4a</span>
+<span style="font-size: 22px; font-weight: 650; letter-spacing: -0.01em;">Worked out, drawn, bound</span>
+<span style="font-size: 15px; color: oklch(0.42 0.03 268); flex: 1; min-width: 0;">{{ caption }}</span>
+<button onClick="{{ play }}" style="height: 38px; padding: 0 16px; border: 0; border-radius: 8px; background: oklch(0.255 0.06 268); color: white; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;">{{ playLabel }}</button>
+</div>
+<div ref="{{ artRef }}" style="position: relative; width: 1280px; height: 820px; background: oklch(0.995 0.003 268); border-radius: 8px; overflow: hidden; box-shadow: 0 1px 3px oklch(0.3 0.05 268 / 0.12); perspective: 2600px;">
+<div style="position: absolute; left: 0; right: 0; top: 0; height: 52px; display: flex; align-items: center; gap: 16px; padding: 0 40px; border-bottom: 1px solid oklch(0.92 0.01 268);">
+<span style="font-family: 'Anek', 'Figtree', sans-serif; font-size: 20px; font-weight: 500;"><span>Artha</span><span style="color: oklch(0.55 0.2 25);">ganit</span></span>
+<span style="width: 1px; height: 20px; background: oklch(0.88 0.012 268);"></span>
+<span style="font-size: 16px; font-weight: 650;">Project report</span>
+<span style="font-size: 14px; color: oklch(0.45 0.03 268);">{{ note }}</span>
+<span style="margin-left: auto; display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600;">All answered<span style="width: 96px; height: 6px; border-radius: 3px; background: oklch(0.45 0.17 268); display: block;"></span></span>
+</div>
+<div style="position: absolute; left: 700px; top: 72px; width: 520px; height: 704px; background: oklch(0.95 0.01 268); border-radius: 12px; opacity: {{ panelOp }}; transition: opacity .5s;"></div>
+<div style="position: absolute; left: 60px; top: 96px; width: 560px; display: flex; flex-direction: column; gap: 22px; opacity: {{ formOp }}; transform: {{ formTf }}; transition: opacity .4s, transform .5s cubic-bezier(.2,.7,.2,1); pointer-events: {{ formPe }};">
+<div style="display: flex; flex-direction: column; gap: 8px;">
+<span style="font-size: 13px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: oklch(0.45 0.03 268);">Step 12 of 12</span>
+<h3 style="margin: 0; font-size: 30px; font-weight: 650; letter-spacing: -0.02em;">Your report</h3>
+</div>
+<p style="margin: 0; font-size: 17px; line-height: 1.5; text-wrap: pretty;">Every question is answered. The draft becomes page 1 of your report.</p>
+<div style="display: flex; gap: 12px;">
+<button style="height: 48px; padding: 0 18px; border: 1px solid oklch(0.84 0.015 268); background: white; border-radius: 8px; font: inherit; font-size: 16px; font-weight: 600; color: oklch(0.255 0.06 268);">Back</button>
+<button onClick="{{ play }}" style="height: 48px; padding: 0 22px; border: 0; background: oklch(0.255 0.06 268); color: white; border-radius: 8px; font: inherit; font-size: 16px; font-weight: 600; cursor: pointer;" style-hover="background: oklch(0.32 0.08 268);">Make my report</button>
+</div>
+</div>
+<div style="position: absolute; left: 56px; top: 120px; width: 290px; display: flex; flex-direction: column; gap: 16px; opacity: {{ actOp }}; transform: {{ actTf }}; transition: opacity .6s, transform .6s cubic-bezier(.2,.7,.2,1); pointer-events: {{ actPe }};">
+<span style="font-size: 13px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: oklch(0.45 0.03 268);">Your report</span>
+<h3 style="margin: 0; font-size: 28px; font-weight: 650; letter-spacing: -0.02em; line-height: 1.12;">Bound and ready</h3>
+<div style="display: flex; flex-direction: column; gap: 10px; align-items: flex-start;">
+<button style="height: 48px; padding: 0 20px; border: 0; background: oklch(0.255 0.06 268); color: white; border-radius: 8px; font: inherit; font-size: 16px; font-weight: 600; cursor: pointer;">Download the report (PDF)</button>
+<button style="height: 44px; padding: 0 18px; border: 1px solid oklch(0.84 0.015 268); background: white; border-radius: 8px; font: inherit; font-size: 15px; font-weight: 600; color: oklch(0.255 0.06 268); cursor: pointer; white-space: nowrap;">Excel copy</button>
+<button onClick="{{ toggleCover }}" style="border: 0; background: none; padding: 6px 0; font: inherit; font-size: 15px; font-weight: 600; color: oklch(0.45 0.17 268); cursor: pointer;" style-hover="text-decoration: underline;">{{ coverLabel }}</button>
+<button onClick="{{ reset }}" style="border: 0; background: none; padding: 0; font: inherit; font-size: 15px; font-weight: 600; color: oklch(0.45 0.17 268); cursor: pointer;" style-hover="text-decoration: underline;">Change an answer</button>
+</div>
+</div>
+<div style="position: absolute; left: 528px; top: 72px; width: 712px; height: 704px; background: #141a2b; border-radius: 14px; color: #fbf7ee; padding: 26px 28px; display: flex; flex-direction: column; gap: 22px; opacity: {{ engOp }}; transform: {{ engTf }}; transition: opacity .6s, transform .7s cubic-bezier(.2,.7,.2,1);">
+<div style="display: flex; align-items: center; gap: 12px;">
+<span style="width: 8px; height: 8px; border-radius: 50%; background: #f2b632; box-shadow: 0 0 0 4px rgba(242, 182, 50, 0.18);"></span>
+<span style="font-size: 17px; font-weight: 650;">Working out your report</span>
+<span style="margin-left: auto; font-size: 13px; color: rgba(251, 247, 238, 0.72);">{{ engStep }}</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 10px;">
+<span style="font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: rgba(251, 247, 238, 0.6);">Your answers</span>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 14px;">
+<sc-for list="{{ slots }}" as="sl" hint-placeholder-count="8">
+<div style="display: flex; flex-direction: column; gap: 3px; padding: 9px 11px; border: 1px solid rgba(251, 247, 238, 0.14); border-radius: 8px;">
+<span style="font-size: 11px; color: rgba(251, 247, 238, 0.66);">{{ sl.label }}</span>
+<span data-slot="{{ sl.key }}" style="align-self: flex-start; font-size: 15px; font-weight: 650; font-variant-numeric: tabular-nums lining-nums; opacity: {{ slotOp }}; transition: opacity .2s;">{{ sl.value }}</span>
+</div>
+</sc-for>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px;">
+<span style="font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: rgba(251, 247, 238, 0.6);">The sums</span>
+<sc-for list="{{ sums }}" as="w" hint-placeholder-count="4">
+<div style="display: grid; grid-template-columns: 150px minmax(0, 1fr) 20px 150px; gap: 10px; align-items: baseline; padding: 6px 0; border-bottom: 1px solid rgba(251, 247, 238, 0.1); font-size: 14px; opacity: {{ w.op }}; transform: {{ w.tf }}; transition: opacity .35s, transform .35s cubic-bezier(.2,.7,.2,1);">
+<span style="color: rgba(251, 247, 238, 0.72);">{{ w.label }}</span>
+<span style="font-variant-numeric: tabular-nums lining-nums; color: rgba(251, 247, 238, 0.9);">{{ w.expr }}</span>
+<span style="color: rgba(251, 247, 238, 0.5); text-align: center; opacity: {{ w.rop }}; transition: opacity .3s;">=</span>
+<span style="text-align: right; font-weight: 650; font-variant-numeric: tabular-nums lining-nums; color: #f2b632; opacity: {{ w.rop }}; transform: {{ w.rtf }}; transition: opacity .3s, transform .3s;">{{ w.result }}</span>
+</div>
+</sc-for>
+</div>
+<div style="display: flex; flex-direction: column; gap: 4px;">
+<span style="font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: rgba(251, 247, 238, 0.6);">Five years</span>
+<div style="display: grid; grid-template-columns: 170px repeat(5, minmax(0, 1fr)); font-size: 13px; font-variant-numeric: tabular-nums lining-nums;">
+<span style="padding: 6px 0; color: rgba(251, 247, 238, 0.5);">₹, a year</span>
+<sc-for list="{{ heads }}" as="hd"><span style="padding: 6px 8px; text-align: right; color: rgba(251, 247, 238, 0.72); background: {{ hd.bg }}; border-radius: 6px 6px 0 0; transition: background .25s;">{{ hd.t }}</span></sc-for>
+</div>
+<sc-for list="{{ grid }}" as="row" hint-placeholder-count="8">
+<div style="display: grid; grid-template-columns: 170px repeat(5, minmax(0, 1fr)); font-size: 13px; font-variant-numeric: tabular-nums lining-nums; border-top: 1px solid rgba(251, 247, 238, 0.1);">
+<span style="padding: 5px 0; color: {{ row.lc }}; font-weight: {{ row.w }};">{{ row.label }}</span>
+<sc-for list="{{ row.cells }}" as="c"><span data-g="{{ c.g }}" style="padding: 5px 8px; text-align: right; color: {{ row.c }}; font-weight: {{ row.w }}; opacity: {{ c.op }}; background: {{ c.bg }}; transition: opacity .25s, background .25s;">{{ c.t }}</span></sc-for>
+</div>
+</sc-for>
+</div>
+</div>
+<sc-for list="{{ sheets }}" as="e">
+<div style="position: absolute; left: {{ e.left }}; top: {{ e.top }}; width: 499px; height: 706px; background: white; border: 1px solid oklch(0.87 0.012 268); border-radius: 3px; opacity: {{ e.op }}; transform: {{ e.tf }}; transition: opacity .3s, transform .55s cubic-bezier(.2,.75,.25,1);">
+<div style="position: absolute; left: 496px; top: {{ e.tabTop }}; width: 176px; height: 30px; display: flex; align-items: center; gap: 8px; padding: 0 10px; background: {{ e.tabBg }}; border: 1px solid oklch(0.87 0.012 268); border-left: 0; border-radius: 0 6px 6px 0; font-size: 12.5px; white-space: nowrap; transition: background .2s;"><span style="font-weight: 700; color: oklch(0.45 0.17 268); font-variant-numeric: tabular-nums; width: 12px;">{{ e.n }}</span><span style="font-weight: 600; color: {{ e.tabFg }};">{{ e.tab }}</span></div>
+</div>
+</sc-for>
+<div style="position: absolute; left: {{ under.left }}; top: {{ under.top }}; width: 480px; height: 679px; transform: {{ under.tf }}; opacity: {{ under.op }}; box-shadow: 0 2px 4px oklch(0.3 0.05 268 / 0.1), 0 24px 60px oklch(0.25 0.06 268 / 0.22); border-radius: 3px; overflow: hidden;">
+<dc-import name="Report Page One v3" face="chapter" chapter-n="{{ ch.n }}" chapter-t="{{ ch.t }}" hint-size="480px,679px"></dc-import>
+<div style="position: absolute; left: 0; top: 0; width: {{ fd }}; height: {{ fd }}; background: linear-gradient(135deg, transparent 28%, oklch(0.2 0.05 268 / 0.2) 50%); clip-path: polygon(0 0, 100% 0, 0 100%); transition: width {{ fT }}, height {{ fT }};"></div>
+</div>
+<div ref="{{ pageRef }}" style="position: absolute; left: {{ pg.left }}; top: {{ pg.top }}; width: 480px; height: 679px; transform: {{ pg.tf }}; clip-path: {{ pc }}; transition: left .9s cubic-bezier(.2,.7,.2,1), top .9s cubic-bezier(.2,.7,.2,1), transform .9s cubic-bezier(.2,.7,.2,1), clip-path {{ fT }}, box-shadow .6s; box-shadow: {{ pgSh }}; border-radius: 3px;">
+<div data-face="draft" style="position: absolute; inset: 0; opacity: {{ draftOp }}; transition: opacity .5s; overflow: hidden; border-radius: 3px;">
+<dc-import name="Report Page One v3" face="draft" hint-size="480px,679px"></dc-import>
+</div>
+<div data-face="glance" style="position: absolute; inset: 0; opacity: {{ glanceOp }}; transition: opacity .5s; overflow: hidden; border-radius: 3px; background: white;">
+<dc-import name="Report Page One v3" face="glance" reveal="{{ r }}" hide-tokens="{{ hideTok }}" hint-size="480px,679px"></dc-import>
+</div>
+<div style="position: absolute; left: 0; top: 0; width: {{ fd }}; height: {{ fd }}; filter: drop-shadow(3px 5px 6px oklch(0.2 0.05 268 / 0.28)); transition: width {{ fT }}, height {{ fT }}; pointer-events: none;">
+<div style="width: 100%; height: 100%; clip-path: polygon(100% 0, 100% 100%, 0 100%); background: linear-gradient(135deg, transparent 50%, oklch(0.88 0.008 268) 50%, oklch(0.99 0.002 268) 63%, white 72%, oklch(0.92 0.006 268) 100%);"></div>
+</div>
+</div>
+<div style="position: absolute; left: 388px; top: 70px; width: 503px; height: 710px; transform-origin: left center; transform: rotateY({{ cov.angle }}); transform-style: preserve-3d; opacity: {{ cov.op }}; transition: transform 1.3s cubic-bezier(.45,.05,.2,1), opacity .25s; pointer-events: none;">
+<div style="position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; border-radius: 2px 6px 6px 2px; overflow: hidden; box-shadow: 0 2px 4px oklch(0.2 0.04 50 / 0.25), 0 30px 70px oklch(0.2 0.04 50 / 0.3);">
+<div style="width: 480px; height: 679px; transform: scale(1.048, 1.0457); transform-origin: top left;"><dc-import name="Report Page One v3" face="cover" hint-size="480px,679px"></dc-import></div>
+<div style="position: absolute; inset: 0; background: linear-gradient(90deg, oklch(0.1 0.02 50 / 0.5), transparent); opacity: {{ cov.shade }}; transition: opacity 1.3s;"></div>
+</div>
+<div style="position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; transform: rotateY(180deg); border-radius: 6px 2px 2px 6px; overflow: hidden;">
+<div style="width: 480px; height: 679px; transform: scale(1.048, 1.0457); transform-origin: top left;"><dc-import name="Report Page One v3" face="inside" hint-size="480px,679px"></dc-import></div>
+</div>
+</div>
+<sc-for list="{{ toks }}" as="t">
+<span style="position: absolute; z-index: 30; left: {{ t.left }}; top: {{ t.top }}; font-size: {{ t.fs }}; font-weight: 650; line-height: 1.25; white-space: nowrap; color: oklch(0.255 0.06 268); background: oklch(0.93 0.045 268); box-shadow: 0 4px 14px oklch(0.25 0.06 268 / 0.25); padding: 1px 5px; margin-left: -5px; margin-top: -1px; border-radius: 4px; opacity: {{ t.op }}; transition: left .85s cubic-bezier(.55,0,.2,1) {{ t.delay }}, top .85s cubic-bezier(.55,0,.2,1) {{ t.delay }}, font-size .85s cubic-bezier(.55,0,.2,1) {{ t.delay }}, opacity .25s; font-variant-numeric: tabular-nums lining-nums; pointer-events: none;">{{ t.text }}</span>
+</sc-for>
+<sc-if value="{{ running }}">
+<button onClick="{{ skip }}" style="position: absolute; z-index: 40; right: 24px; bottom: 18px; height: 36px; padding: 0 14px; border: 1px solid oklch(0.84 0.015 268); background: white; border-radius: 8px; font: inherit; font-size: 14px; font-weight: 600; color: oklch(0.255 0.06 268); cursor: pointer;">Skip</button>
+</sc-if>
+</div>
+</div>
+</section>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+const W = 480, H = 679;
+const geo = (vl, vt, s) => ({ left: vl - (W * (1 - s)) / 2, top: vt - (H * (1 - s)) / 2, s });
+const G = { start: geo(744, 118, 0.9), left: geo(48, 100, 0.9), center: geo(390, 72, 1.04) };
+const SH_REST = '0 1px 2px oklch(0.3 0.05 268 / 0.1), 0 6px 20px oklch(0.3 0.05 268 / 0.08)';
+const SH_UP = '0 2px 4px oklch(0.3 0.05 268 / 0.1), 0 24px 60px oklch(0.25 0.06 268 / 0.22)';
+const SLOTS = [['p1', 'Roasted chana, a month', '₹6,60,000'], ['p2', 'Roasted peanuts, a month', '₹4,40,000'], ['mat', 'Materials', '68% of sales'], ['ovh', 'Overheads', '₹1,00,000 a month'],
+  ['cost', 'Assets', '₹26,00,000'], ['loan', 'Term loan', '₹18,00,000'], ['rate', 'Interest', '10% a year'], ['yrs', 'Repaid over', '5 years']].map(([key, label, value]) => ({ key, label, value }));
+const SUMS = [['Sales a year', '(₹6,60,000 + ₹4,40,000) × 12', '₹1,32,00,000'], ['EMI', '₹18,00,000 at 10% over 60 months', '₹38,245 a month'],
+  ['Materials', '68% of ₹1,32,00,000', '₹89,76,000'], ['Tax, first year', '31.2% of ₹14,32,000', '₹4,47,000']];
+const lakh = (n) => '₹' + (n >= 100 ? (n / 100).toFixed(2) + ' Cr' : n.toFixed(1) + ' L');
+const YEARS = [['27–28', 132.0, 89.8, 21.6, 6.3, 4.5, 9.9, 15.1, 3.3], ['28–29', 138.6, 94.2, 22.7, 5.5, 5.1, 11.2, 11.9, 3.41], ['29–30', 145.5, 98.9, 23.8, 4.7, 5.7, 12.5, 8.3, 3.52],
+  ['30–31', 152.8, 103.9, 25.0, 3.9, 6.2, 13.7, 4.4, 3.63], ['31–32', 160.4, 109.1, 26.3, 3.2, 6.8, 15.0, 0, 3.75]];
+const ROWS = [['Sales', 1, 'sales'], ['Materials', 2], ['Overheads and pay', 3], ['Interest and depreciation', 4], ['Tax', 5], ['Profit after tax', 6, '', 'pat'], ['Term loan left', 7], ['DSCR', 8, 'dscr', 'dscr']];
+const CH = ['Introduction', 'The promoters', 'The project and its cost', 'Means of finance', 'Sales and running costs', 'Projected profit and loss', 'Balance sheet and cash flow', 'DSCR and key ratios', 'Repayment schedule'];
+const FRESH = { s: 0, slotOn: false, sums: 0, results: 0, cols: 0, r: 0, hideTok: true, toks: [], dealt: 0, d: 0, ch: 0, flick: false, cover: 'hidden', done: false };
+
+class Component extends DCLogic {
+  state = { ...FRESH };
+  artRef = React.createRef(); pageRef = React.createRef(); timers = [];
+  componentWillUnmount() { this.clear(); }
+  clear() { this.timers.forEach(clearTimeout); this.timers = []; }
+  at(ms, v) { this.timers.push(setTimeout(() => this.setState(typeof v === 'function' ? v() : v), ms)); }
+  // Token positions in the artboard's own pixels, whatever the canvas zoom.
+  box(el) { const a = this.artRef.current.getBoundingClientRect(), k = a.width / 1280 || 1, r = el.getBoundingClientRect(); return { x: (r.left - a.left) / k, y: (r.top - a.top) / k, k }; }
+  fly(pairs, srcScale, dstScale, dyOff = 0) {
+    const art = this.artRef.current; if (!art) return [];
+    return pairs.map(([sSel, dSel], i) => { const a = art.querySelector(sSel), b = art.querySelector(dSel); if (!a || !b) return null;
+      const pa = this.box(a), pb = this.box(b);
+      return { text: a.textContent, sx: pa.x, sy: pa.y, sf: parseFloat(getComputedStyle(a).fontSize) * srcScale, dx: pb.x, dy: pb.y - dyOff, df: parseFloat(getComputedStyle(b).fontSize) * dstScale, delay: (i * 0.05).toFixed(2) + 's', moved: false, gone: false }; }).filter(Boolean);
+  }
+  move() { this.setState((st) => ({ toks: st.toks.map((t) => ({ ...t, moved: true })) })); }
+  play() {
+    this.clear(); this.setState({ ...FRESH }); const at = (ms, v) => this.at(ms, v);
+    at(40, { s: 1 });
+    at(1000, () => ({ toks: this.fly(SLOTS.map((x) => ['[data-face="draft"] [data-tok="' + x.key + '"]', '[data-slot="' + x.key + '"]']), 0.9, 1) }));
+    at(1080, () => { this.move(); return {}; });
+    at(2050, { slotOn: true, toks: [] });
+    SUMS.forEach((_, i) => { at(2250 + i * 480, { sums: i + 1 }); at(2550 + i * 480, { results: i + 1 }); });
+    [0, 1, 2, 3, 4].forEach((i) => at(4300 + i * 320, { cols: i + 1 }));
+    at(5950, { cols: 6, s: 2 });
+    at(6050, () => ({ toks: this.fly([0, 1, 2, 3, 4].flatMap((i) => [['[data-g="dscr-' + i + '"]', '[data-face="glance"] [data-tok="dscr-' + i + '"]'], ['[data-g="sales-' + i + '"]', '[data-face="glance"] [data-tok="sales-' + i + '"]']]), 1, 0.9, 7) }));
+    at(6130, () => { this.move(); return {}; });
+    at(6250, { r: 2 }); at(7000, { r: 4, hideTok: false, toks: [] }); at(7250, { r: 5 }); at(7450, { r: 6 }); at(7750, { r: 7 });
+    at(8450, { s: 3 });
+    for (let i = 0; i < 9; i++) at(8650 + i * 95, { dealt: i + 1 });
+    at(9900, { s: 4, d: 0, ch: 0 }); at(9960, { d: 270 });
+    for (let i = 1; i < 9; i++) { const t = 10500 + (i - 1) * 430; at(t, { flick: true }); at(t + 140, { ch: i, flick: false }); }
+    at(14100, { d: 0 });
+    at(14700, { s: 5, cover: 'open' }); at(14800, { cover: 'closed' });
+    at(16200, { s: 6, done: true });
+  }
+  skip() { this.clear(); this.setState({ ...FRESH, s: 6, slotOn: true, sums: 4, results: 4, cols: 6, r: 9, hideTok: false, dealt: 9, cover: 'closed', done: true }); }
+  renderVals() {
+    const st = this.state, s = st.s, g = s >= 3 ? G.center : s >= 1 ? G.left : G.start, d = st.flick ? 252 : st.d, thumbing = s === 4;
+    const tf = (x) => 'scale(' + x.s + ')';
+    return {
+      play: () => this.play(), skip: () => this.skip(), reset: () => { this.clear(); this.setState({ ...FRESH }); },
+      playLabel: s ? 'Play again' : 'Play', running: s > 0 && !st.done, artRef: this.artRef, pageRef: this.pageRef,
+      caption: 'Engine works it out → page 1 draws itself → thumb the chapters → the cover closes',
+      note: st.done ? 'Your report' : s >= 1 ? 'Making your report' : 'Step 12 of 12 · Your report',
+      formOp: s >= 1 ? 0 : 1, formTf: s >= 1 ? 'translateX(-28px)' : 'none', formPe: s >= 1 ? 'none' : 'auto', panelOp: s >= 1 ? 0 : 1,
+      engOp: s >= 1 && s < 3 ? 1 : 0, engTf: s >= 1 && s < 3 ? 'none' : s >= 3 ? 'translateX(60px)' : 'translateX(40px)',
+      engStep: st.cols >= 6 ? 'Drawing page 1' : st.cols ? 'Five years' : st.sums ? 'The sums' : 'Your answers',
+      slots: SLOTS, slotOp: st.slotOn ? 1 : 0,
+      sums: SUMS.map(([label, expr, result], i) => ({ label, expr, result, op: st.sums > i ? 1 : 0, tf: st.sums > i ? 'none' : 'translateY(6px)', rop: st.results > i ? 1 : 0, rtf: st.results > i ? 'none' : 'translateX(-8px)' })),
+      heads: YEARS.map((y, i) => ({ t: 'FY ' + y[0], bg: st.cols === i + 1 ? 'rgba(242, 182, 50, 0.16)' : 'transparent' })),
+      grid: ROWS.map(([label, idx, tok, kind]) => ({ label, c: kind === 'dscr' ? '#f2b632' : kind === 'pat' ? 'oklch(0.82 0.12 155)' : '#fbf7ee', lc: kind === 'dscr' ? '#f2b632' : 'rgba(251, 247, 238, 0.8)', w: kind ? 650 : 400,
+        cells: YEARS.map((y, i) => ({ g: tok ? tok + '-' + i : '', t: idx === 8 ? y[8].toFixed(2) : idx === 7 && !y[7] ? 'repaid' : lakh(y[idx]), op: st.cols > i ? 1 : 0, bg: st.cols === i + 1 ? 'rgba(242, 182, 50, 0.1)' : 'transparent' })) })),
+      toks: st.toks.map((t) => ({ text: t.text, left: (t.moved ? t.dx : t.sx) + 'px', top: (t.moved ? t.dy : t.sy) + 'px', fs: (t.moved ? t.df : t.sf) + 'px', op: 1, delay: t.delay })),
+      pg: { left: g.left + 'px', top: g.top + 'px', tf: tf(g) }, pgSh: s >= 1 ? SH_UP : SH_REST,
+      draftOp: s >= 2 ? 0 : 1, glanceOp: s >= 2 ? 1 : 0, r: st.r, hideTok: st.hideTok,
+      under: { left: G.center.left + 'px', top: G.center.top + 'px', tf: tf(G.center), op: thumbing ? 1 : 0 },
+      ch: { n: st.ch + 1, t: CH[st.ch] }, fd: (thumbing ? d : 0) + 'px', pc: thumbing ? 'polygon(' + d + 'px 0, 100% 0, 100% 100%, 0 100%, 0 ' + d + 'px)' : 'none', fT: st.flick ? '.14s ease-in' : '.55s cubic-bezier(.3,.7,.2,1)',
+      sheets: CH.map((t, i) => ({ c: i + 1, t })).reverse().map((x, j) => ({ left: 390 + x.c * 3 + 'px', top: 72 + x.c * 3 + 'px', op: st.dealt > j ? 1 : 0, tf: st.dealt > j ? 'none' : 'translate(380px, -50px) rotate(8deg)',
+        tab: x.t, n: String(x.c), tabTop: 28 + (x.c - 1) * 74 + 'px', tabBg: thumbing && st.ch === x.c - 1 ? 'oklch(0.94 0.04 268)' : 'white', tabFg: thumbing && st.ch === x.c - 1 ? 'oklch(0.45 0.17 268)' : 'oklch(0.255 0.06 268)' })),
+      cov: { angle: st.cover === 'closed' ? '0deg' : '-178deg', op: st.cover === 'hidden' ? 0 : 1, shade: st.cover === 'closed' ? 0 : 1 },
+      actOp: st.done ? 1 : 0, actTf: st.done ? 'none' : 'translateY(10px)', actPe: st.done ? 'auto' : 'none',
+      coverLabel: st.cover === 'closed' ? 'Open to page 1' : 'Close the cover',
+      toggleCover: () => { if (this.state.cover === 'closed') { this.setState({ cover: 'open' }); this.at(1350, { cover: 'hidden' }); } else { this.setState({ cover: 'open' }); this.at(60, { cover: 'closed' }); } },
+    };
+  }
+}
+</script>
+</body>
+</html>

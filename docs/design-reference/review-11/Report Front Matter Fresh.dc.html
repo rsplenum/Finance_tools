@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<meta name="design_doc_mode" content="canvas">
+<style>
+@font-face { font-family: 'Figtree'; font-weight: 300 900; src: url('fonts/figtree-latin.woff2') format('woff2'); }
+@font-face { font-family: 'Young Serif'; font-weight: 400; src: url('fonts/young-serif-400-latin.woff2') format('woff2'); }
+@font-face { font-family: 'Kalam'; font-weight: 400; src: url('fonts/kalam-400-latin.woff2') format('woff2'); }
+body { margin: 0; background: #f3ecdc; color: #141a2b; font-family: 'Figtree', sans-serif; -webkit-font-smoothing: antialiased; }
+a { color: #141a2b; } a:hover { color: oklch(0.42 0.12 265); }
+</style>
+</helmet>
+
+<section style="padding: 64px; display: flex; flex-direction: column; gap: 40px;">
+<div style="display: flex; flex-direction: column; gap: 10px; max-width: 900px;">
+<div style="font-family: 'Young Serif', serif; font-size: 40px; line-height: 1.1;">Front matter, from scratch</div>
+<div style="font-size: 18px; line-height: 1.5; color: oklch(0.38 0.03 270); text-wrap: pretty;">Three pages a bank officer sees before anything else: the cover, the answer, and the map of what follows. Printed on white A4 at any office printer; the phone gets its own layout, not a shrunk page. Figures are the Meera Foods sample.</div>
+</div>
+
+<div id="1a" style="display: flex; flex-direction: column; gap: 20px;">
+<div style="display: flex; align-items: center; gap: 14px; flex-wrap: wrap;">
+<div style="background: #141a2b; color: #fbf7ee; font-weight: 700; font-size: 14px; padding: 4px 10px; border-radius: 999px;">1a</div>
+<div style="font-size: 20px; font-weight: 600;">Printed · A4, white paper</div>
+<button onClick="{{ toggleCopy }}" style="font-family: 'Figtree', sans-serif; font-size: 14px; font-weight: 600; padding: 8px 16px; border-radius: 999px; border: 2px solid #141a2b; background: #fff; color: #141a2b; cursor: pointer;" style-hover="background: #fbe3a6;">{{ copyLabel }}</button>
+</div>
+
+<div style="display: flex; gap: 40px; align-items: flex-start; filter: {{ copyFilter }};">
+
+<div data-screen-label="Cover" style="width: 794px; height: 1123px; flex: none; background: #fff; box-shadow: 0 1px 2px rgba(20,26,43,.12), 0 12px 32px rgba(20,26,43,.10); padding: 56px; box-sizing: border-box; display: flex; flex-direction: column;">
+<div style="display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; letter-spacing: .16em; white-space: nowrap;">
+<span>PROJECT REPORT</span><span>DECEMBER 2026</span>
+</div>
+<div style="height: 2px; background: #141a2b; margin-top: 14px;"></div>
+<div style="font-family: 'Young Serif', serif; font-size: 96px; line-height: 1; letter-spacing: -.01em; margin-top: 72px;">Meera Foods</div>
+<div style="font-size: 22px; margin-top: 18px; color: oklch(0.38 0.03 270);">Roasted chana and peanuts · Example village, Nashik</div>
+<div style="margin-top: auto; display: flex; flex-direction: column; gap: 10px;">
+{{ grainArt }}
+<div style="display: flex; gap: 22px; font-size: 13px; color: oklch(0.38 0.03 270); align-items: center; flex-wrap: wrap;">
+<span style="display: flex; align-items: center; gap: 8px;"><svg width="14" height="11" viewBox="0 0 14 11"><ellipse cx="7" cy="5.5" rx="6" ry="4.5" fill="#f2b632" stroke="#141a2b" stroke-width="1"></ellipse></svg>repays the loan</span>
+<span style="display: flex; align-items: center; gap: 8px;"><svg width="14" height="11" viewBox="0 0 14 11"><ellipse cx="7" cy="5.5" rx="6" ry="4.5" fill="#fff" stroke="#141a2b" stroke-width="1"></ellipse></svg>stays with the business</span>
+<span>Each grain is ₹5,000 of profit, year by year</span>
+</div>
+</div>
+<div style="height: 1px; background: #141a2b; margin-top: 40px;"></div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 24px; margin-top: 18px;">
+<div style="display: flex; flex-direction: column; gap: 4px;"><span style="font-size: 13px; letter-spacing: .12em; color: oklch(0.38 0.03 270);">TERM LOAN ASKED</span><span style="font-size: 24px; font-weight: 600; font-variant-numeric: tabular-nums lining-nums;">₹18,00,000</span><span style="font-size: 14px; color: oklch(0.38 0.03 270);">5 years at 10%</span></div>
+<div style="display: flex; flex-direction: column; gap: 4px;"><span style="font-size: 13px; letter-spacing: .12em; color: oklch(0.38 0.03 270);">PROJECT COST</span><span style="font-size: 24px; font-weight: 600; font-variant-numeric: tabular-nums lining-nums;">₹29,10,000</span><span style="font-size: 14px; color: oklch(0.38 0.03 270);">₹11,10,000 their own</span></div>
+<div style="display: flex; flex-direction: column; gap: 4px;"><span style="font-size: 13px; letter-spacing: .12em; color: oklch(0.38 0.03 270);">PREPARED BY</span><span style="font-size: 18px; font-weight: 600;">The partners</span><span style="font-size: 14px; color: oklch(0.38 0.03 270);">A partnership firm</span></div>
+</div>
+</div>
+
+<div data-screen-label="At a glance" style="width: 794px; height: 1123px; flex: none; background: #fff; box-shadow: 0 1px 2px rgba(20,26,43,.12), 0 12px 32px rgba(20,26,43,.10); padding: 56px; box-sizing: border-box; display: flex; flex-direction: column;">
+<div style="display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; letter-spacing: .16em; white-space: nowrap;"><span>MEERA FOODS</span><span>AT A GLANCE · 1</span></div>
+<div style="height: 2px; background: #141a2b; margin-top: 14px;"></div>
+<div style="display: flex; gap: 32px; align-items: flex-start; margin-top: 28px;">
+<div style="flex: 1; display: flex; flex-direction: column; gap: 16px;">
+<div style="font-family: 'Young Serif', serif; font-size: 44px; line-height: 1.1; text-wrap: pretty;">The business can repay the loan, with room to spare.</div>
+<div style="font-size: 17px; line-height: 1.5; color: oklch(0.38 0.03 270); text-wrap: pretty;">It meets all five checks a bank makes. In its weakest year it earns ₹3.30 for every ₹1 of loan due; the bank asks for ₹1.25.</div>
+</div>
+<svg width="150" height="150" viewBox="0 0 150 150" style="flex: none; transform: rotate(-10deg);">
+<defs><path id="stampArc" d="M75,75 m-52,0 a52,52 0 1,1 104,0 a52,52 0 1,1 -104,0"></path></defs>
+<circle cx="75" cy="75" r="70" fill="none" stroke="#141a2b" stroke-width="3"></circle>
+<circle cx="75" cy="75" r="40" fill="none" stroke="#141a2b" stroke-width="1.5"></circle>
+<text font-family="Figtree" font-size="13" font-weight="700" letter-spacing="3.2" fill="#141a2b"><textPath href="#stampArc">MEETS ALL 5 CHECKS · DSCR 3.30 ·</textPath></text>
+<text x="75" y="84" text-anchor="middle" font-family="Young Serif" font-size="26" fill="#141a2b">✓</text>
+</svg>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 24px; margin-top: 28px; border-top: 1px solid #141a2b; padding-top: 16px;">
+<div style="display: flex; flex-direction: column; gap: 4px;"><span style="font-size: 13px; letter-spacing: .12em; color: oklch(0.38 0.03 270);">THE LOAN</span><span style="font-size: 28px; font-weight: 600; font-variant-numeric: tabular-nums lining-nums;">₹18,00,000</span><span style="font-size: 15px; color: oklch(0.38 0.03 270);">₹38,245 a month for 5 years</span></div>
+<div style="display: flex; flex-direction: column; gap: 4px;"><span style="font-size: 13px; letter-spacing: .12em; color: oklch(0.38 0.03 270);">THE PROJECT</span><span style="font-size: 28px; font-weight: 600; font-variant-numeric: tabular-nums lining-nums;">₹29,10,000</span>
+<div style="display: flex; height: 8px; margin-top: 4px; border: 1px solid #141a2b;"><div style="width: 62%; background: #141a2b;"></div><div style="flex: 1; background: repeating-linear-gradient(135deg, #fff 0 3px, #141a2b 3px 4px);"></div></div>
+<span style="font-size: 15px; color: oklch(0.38 0.03 270);">Loan 62% · own money 38%</span></div>
+<div style="display: flex; flex-direction: column; gap: 4px;"><span style="font-size: 13px; letter-spacing: .12em; color: oklch(0.38 0.03 270);">SALES</span><span style="font-size: 28px; font-weight: 600; font-variant-numeric: tabular-nums lining-nums;">₹1,32,00,000</span><span style="font-size: 15px; color: oklch(0.38 0.03 270);">a year, from April 2027</span></div>
+</div>
+
+<div style="margin-top: 30px; display: flex; flex-direction: column; gap: 14px;">
+<div style="display: flex; justify-content: space-between; align-items: baseline;"><span style="font-size: 13px; font-weight: 600; letter-spacing: .14em;">CAN IT REPAY, YEAR BY YEAR?</span><span style="font-size: 13px; color: oklch(0.38 0.03 270);">₹ earned for every ₹1 due (DSCR)</span></div>
+<svg width="682" height="236" viewBox="0 0 682 236">
+<line x1="0" y1="190" x2="682" y2="190" stroke="#141a2b" stroke-width="1.5"></line>
+<line x1="0" y1="140" x2="682" y2="140" stroke="#141a2b" stroke-width="1.2" stroke-dasharray="5 5"></line>
+<text x="682" y="117" text-anchor="end" font-family="Figtree" font-size="13" fill="#141a2b">bank</text>
+<text x="682" y="132" text-anchor="end" font-family="Figtree" font-size="13" fill="#141a2b">asks 1.25</text>
+<rect x="0" y="58.0" width="112" height="132.0" fill="#f2b632" stroke="#141a2b" stroke-width="1.5"></rect>
+<text x="56" y="50.0" text-anchor="middle" font-family="Figtree" font-size="17" font-weight="700" fill="#141a2b">3.30</text>
+<text x="56" y="210" text-anchor="middle" font-family="Figtree" font-size="14" fill="#141a2b">2027-28</text>
+<text x="56" y="231" text-anchor="middle" font-family="Figtree" font-size="13" fill="oklch(0.38 0.03 270)">₹15.1 L left</text>
+<rect x="122" y="53.6" width="112" height="136.4" fill="#141a2b"></rect>
+<text x="178" y="45.6" text-anchor="middle" font-family="Figtree" font-size="17" font-weight="700" fill="#141a2b">3.41</text>
+<text x="178" y="210" text-anchor="middle" font-family="Figtree" font-size="14" fill="#141a2b">2028-29</text>
+<text x="178" y="231" text-anchor="middle" font-family="Figtree" font-size="13" fill="oklch(0.38 0.03 270)">₹11.9 L left</text>
+<rect x="244" y="49.2" width="112" height="140.8" fill="#141a2b"></rect>
+<text x="300" y="41.2" text-anchor="middle" font-family="Figtree" font-size="17" font-weight="700" fill="#141a2b">3.52</text>
+<text x="300" y="210" text-anchor="middle" font-family="Figtree" font-size="14" fill="#141a2b">2029-30</text>
+<text x="300" y="231" text-anchor="middle" font-family="Figtree" font-size="13" fill="oklch(0.38 0.03 270)">₹8.3 L left</text>
+<rect x="366" y="44.8" width="112" height="145.2" fill="#141a2b"></rect>
+<text x="422" y="36.8" text-anchor="middle" font-family="Figtree" font-size="17" font-weight="700" fill="#141a2b">3.63</text>
+<text x="422" y="210" text-anchor="middle" font-family="Figtree" font-size="14" fill="#141a2b">2030-31</text>
+<text x="422" y="231" text-anchor="middle" font-family="Figtree" font-size="13" fill="oklch(0.38 0.03 270)">₹4.4 L left</text>
+<rect x="488" y="40.0" width="112" height="150.0" fill="#141a2b"></rect>
+<text x="544" y="32.0" text-anchor="middle" font-family="Figtree" font-size="17" font-weight="700" fill="#141a2b">3.75</text>
+<text x="544" y="210" text-anchor="middle" font-family="Figtree" font-size="14" fill="#141a2b">2031-32</text>
+<text x="544" y="231" text-anchor="middle" font-family="Figtree" font-size="13" fill="oklch(0.38 0.03 270)">repaid</text>
+</svg>
+</div>
+
+<div style="margin-top: 24px; display: flex; flex-direction: column;">
+<div style="font-size: 13px; font-weight: 600; letter-spacing: .14em; padding-bottom: 10px; border-bottom: 1px solid #141a2b;">THE FIVE CHECKS</div>
+<sc-for list="{{ checks }}" as="c" hint-placeholder-count="5">
+<div style="display: grid; grid-template-columns: minmax(0,1fr) 140px 80px 90px; align-items: baseline; padding: 7px 0; border-bottom: 1px solid oklch(0.87 0.025 245); font-size: 16px;">
+<span style="font-weight: 600;">{{ c.name }}</span>
+<span style="font-size: 14px; color: oklch(0.38 0.03 270);">{{ c.needs }}</span>
+<span style="font-weight: 700; text-align: right; font-variant-numeric: tabular-nums lining-nums;">{{ c.value }}</span>
+<span style="text-align: right; font-weight: 600; color: oklch(0.5 0.12 155);">✓ Meets</span>
+</div>
+</sc-for>
+</div>
+
+<div style="margin-top: auto; display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 24px; padding-top: 18px; border-top: 2px solid #141a2b;">
+<div style="display: flex; flex-direction: column; gap: 2px;"><span style="font-family: 'Young Serif', serif; font-size: 30px;">49.5%</span><span style="font-size: 14px; color: oklch(0.38 0.03 270);">return on the project (IRR)</span></div>
+<div style="display: flex; flex-direction: column; gap: 2px;"><span style="font-family: 'Young Serif', serif; font-size: 30px;">1 yr 10 mths</span><span style="font-size: 14px; color: oklch(0.38 0.03 270);">to earn back the cost</span></div>
+<div style="display: flex; flex-direction: column; gap: 2px;"><span style="font-family: 'Young Serif', serif; font-size: 30px;">66% of sales</span><span style="font-size: 14px; color: oklch(0.38 0.03 270);">to break even</span></div>
+</div>
+</div>
+
+<div data-screen-label="Contents" style="width: 794px; height: 1123px; flex: none; background: #fff; box-shadow: 0 1px 2px rgba(20,26,43,.12), 0 12px 32px rgba(20,26,43,.10); padding: 56px; box-sizing: border-box; display: flex; flex-direction: column;">
+<div style="display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; letter-spacing: .16em; white-space: nowrap;"><span>MEERA FOODS</span><span>CONTENTS</span></div>
+<div style="height: 2px; background: #141a2b; margin-top: 14px;"></div>
+<div style="display: flex; justify-content: space-between; align-items: flex-end; margin-top: 40px; gap: 24px;">
+<div style="display: flex; flex-direction: column; gap: 10px;">
+<div style="font-family: 'Young Serif', serif; font-size: 56px; line-height: 1;">Contents</div>
+<div style="font-size: 17px; color: oklch(0.38 0.03 270);">Ten chapters. Each answers one question a bank asks.</div>
+</div>
+<div style="display: flex; align-items: center; gap: 8px; font-size: 14px; flex: none;"><span style="width: 28px; height: 12px; background: #f2b632;"></span>read first by the bank</div>
+</div>
+<div style="margin-top: 32px; display: flex; flex-direction: column; border-top: 1px solid #141a2b;">
+<sc-for list="{{ chapters }}" as="ch" hint-placeholder-count="10">
+<div style="display: grid; grid-template-columns: 48px minmax(0,1fr) auto 40px; gap: 16px; align-items: baseline; padding: 13px 0; border-bottom: 1px solid oklch(0.87 0.025 245);">
+<span style="font-family: 'Young Serif', serif; font-size: 28px; line-height: 1;">{{ ch.n }}</span>
+<div style="display: flex; flex-direction: column; gap: 4px; align-items: flex-start;">
+<span style="font-size: 19px; font-weight: 600; padding: 0 4px; margin-left: -4px; background: {{ ch.hl }};">{{ ch.title }}</span>
+<span style="font-size: 15px; color: oklch(0.38 0.03 270);">{{ ch.q }}</span>
+</div>
+<span style="font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums lining-nums; text-align: right;">{{ ch.a }}</span>
+<span style="font-size: 15px; text-align: right; color: oklch(0.38 0.03 270); font-variant-numeric: tabular-nums;">{{ ch.p }}</span>
+</div>
+</sc-for>
+</div>
+<div style="margin-top: auto; font-size: 14px; color: oklch(0.38 0.03 270); display: flex; justify-content: space-between;"><span>Figures are projections from the answers given on 10 December 2026.</span><span>Made with Arthaganit</span></div>
+</div>
+
+</div>
+</div>
+
+<div id="1b" style="display: flex; flex-direction: column; gap: 20px;">
+<div style="display: flex; align-items: center; gap: 14px;">
+<div style="background: #141a2b; color: #fbf7ee; font-weight: 700; font-size: 14px; padding: 4px 10px; border-radius: 999px;">1b</div>
+<div style="font-size: 20px; font-weight: 600;">The cover is drawn from the business: same rules, another trade</div>
+</div>
+<div style="display: flex; gap: 40px; align-items: flex-start;">
+
+<div data-screen-label="Cover, Tripadi" style="width: 794px; height: 1123px; flex: none; background: #fff; box-shadow: 0 1px 2px rgba(20,26,43,.12), 0 12px 32px rgba(20,26,43,.10); padding: 56px; box-sizing: border-box; display: flex; flex-direction: column;">
+<div style="display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; letter-spacing: .16em; white-space: nowrap;"><span>PROJECT REPORT</span><span>NOVEMBER 2026</span></div>
+<div style="height: 2px; background: #141a2b; margin-top: 14px;"></div>
+<div style="font-family: 'Young Serif', serif; font-size: 84px; line-height: 1.02; letter-spacing: -.01em; margin-top: 72px;">Tripadi Enterprises</div>
+<div style="font-size: 22px; margin-top: 18px; color: oklch(0.38 0.03 270);">Manufacturing and exports of stainless steel handicrafts · Moradabad</div>
+<div style="margin-top: auto; display: flex; flex-direction: column; gap: 10px;">
+{{ ringArt }}
+<div style="font-size: 13px; color: oklch(0.38 0.03 270);">One ring for each year projected, like a plate spun on the lathe</div>
+</div>
+<div style="height: 1px; background: #141a2b; margin-top: 40px;"></div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 24px; margin-top: 18px;">
+<div style="display: flex; flex-direction: column; gap: 4px;"><span style="font-size: 13px; letter-spacing: .12em; color: oklch(0.38 0.03 270);">TERM LOAN ASKED</span><span style="font-size: 24px; font-weight: 600; font-variant-numeric: tabular-nums lining-nums;">₹2,00,00,000</span><span style="font-size: 14px; color: oklch(0.38 0.03 270);">and ₹1,00,00,000 working capital</span></div>
+<div style="display: flex; flex-direction: column; gap: 4px;"><span style="font-size: 13px; letter-spacing: .12em; color: oklch(0.38 0.03 270);">PROJECTIONS</span><span style="font-size: 24px; font-weight: 600; font-variant-numeric: tabular-nums lining-nums;">2027-28 to 2036-37</span><span style="font-size: 14px; color: oklch(0.38 0.03 270);">ten years</span></div>
+<div style="display: flex; flex-direction: column; gap: 4px;"><span style="font-size: 13px; letter-spacing: .12em; color: oklch(0.38 0.03 270);">PREPARED BY</span><span style="font-size: 18px; font-weight: 600;">Rahul Sharma</span><span style="font-size: 14px; color: oklch(0.38 0.03 270);">24-11-2026 · a company</span></div>
+</div>
+</div>
+
+<div style="width: 520px; display: flex; flex-direction: column; gap: 28px; padding-top: 8px;">
+<div style="display: flex; flex-direction: column; gap: 10px;">
+<div style="font-family: 'Young Serif', serif; font-size: 28px; line-height: 1.2;">One rule per trade, filled with the business's own figures</div>
+<div style="font-size: 16px; line-height: 1.55; color: oklch(0.38 0.03 270); text-wrap: pretty;">The cover picks a pattern from the kind of business, then draws it from the numbers the user typed. No stock picture; no two covers alike; nothing an illustrator has to make.</div>
+</div>
+<div style="display: flex; flex-direction: column; border-top: 1px solid #141a2b;">
+<sc-for list="{{ motifs }}" as="m" hint-placeholder-count="6">
+<div style="display: grid; grid-template-columns: 150px minmax(0,1fr); gap: 16px; padding: 12px 0; border-bottom: 1px solid oklch(0.87 0.025 245); font-size: 15px; line-height: 1.45;">
+<span style="font-weight: 600;">{{ m.trade }}</span>
+<span>{{ m.draw }}</span>
+</div>
+</sc-for>
+</div>
+<div style="display: flex; flex-direction: column; gap: 10px;">
+<div style="font-size: 13px; font-weight: 600; letter-spacing: .14em;">WHY IT PRINTS WELL</div>
+<sc-for list="{{ printRules }}" as="p" hint-placeholder-count="5">
+<div style="display: grid; grid-template-columns: 22px minmax(0,1fr); font-size: 15px; line-height: 1.5;"><span>✓</span><span style="text-wrap: pretty;">{{ p }}</span></div>
+</sc-for>
+</div>
+</div>
+
+</div>
+</div>
+<div id="1c" style="display: flex; flex-direction: column; gap: 20px;">
+<div style="display: flex; flex-direction: column; gap: 8px; max-width: 900px;">
+<div style="display: flex; align-items: center; gap: 14px;">
+<div style="background: #141a2b; color: #fbf7ee; font-weight: 700; font-size: 14px; padding: 4px 10px; border-radius: 999px;">1c</div>
+<div style="font-size: 20px; font-weight: 600;">On a phone: the same three pages, re-set for a thumb</div>
+</div>
+<div style="font-size: 16px; line-height: 1.5; color: oklch(0.38 0.03 270); text-wrap: pretty;">Not the A4 page shrunk. The cover becomes the opening screen, the answer reads top to bottom, and contents is a list you tap into. Each screen scrolls.</div>
+</div>
+<div style="display: flex; gap: 40px; align-items: flex-start; flex-wrap: wrap;">
+<div style="display: flex; flex-direction: column; gap: 12px; align-items: flex-start;">
+<div style="font-size: 15px; font-weight: 600; white-space: nowrap;">Cover</div>
+<div data-screen-label="Phone · Cover" style="width: 390px; height: 844px; flex: none; border: 10px solid #141a2b; border-radius: 48px; overflow: hidden; background: #fff; box-sizing: content-box; box-shadow: 0 12px 32px rgba(20,26,43,.12);">
+<div style="height: 100%; overflow-y: auto; display: flex; flex-direction: column;">
+<div style="height: 44px; flex: none; display: flex; justify-content: space-between; align-items: center; padding: 0 28px; font-size: 15px; font-weight: 600;"><span>9:41</span><span style="width: 24px; height: 11px; border: 1.5px solid #141a2b; border-radius: 3px;"></span></div>
+<div style="padding: 12px 24px 24px; display: flex; flex-direction: column; flex: 1;">
+<div style="display: flex; justify-content: space-between; font-size: 12px; font-weight: 600; letter-spacing: .16em; white-space: nowrap;"><span>PROJECT REPORT</span><span>DEC 2026</span></div>
+<div style="height: 2px; background: #141a2b; margin-top: 10px;"></div>
+<div style="font-family: 'Young Serif', serif; font-size: 52px; line-height: 1; margin-top: 36px;">Meera Foods</div>
+<div style="font-size: 17px; line-height: 1.4; margin-top: 12px; color: oklch(0.38 0.03 270);">Roasted chana and peanuts · Example village, Nashik</div>
+<div style="margin-top: auto; padding-top: 24px;">{{ grainArtSmall }}</div>
+<div style="font-size: 13px; line-height: 1.4; margin-top: 8px; color: oklch(0.38 0.03 270);">Each grain is ₹20,000 of profit. Marigold grains repay the loan.</div>
+<div style="display: flex; flex-direction: column; gap: 10px; margin-top: 20px;">
+<div style="height: 52px; border-radius: 999px; background: #141a2b; color: #fbf7ee; display: flex; align-items: center; justify-content: center; font-size: 17px; font-weight: 600;">See the answer</div>
+<div style="height: 52px; border-radius: 999px; border: 2px solid #141a2b; display: flex; align-items: center; justify-content: center; font-size: 17px; font-weight: 600; box-sizing: border-box;">Download the PDF</div>
+</div>
+</div>
+</div></div></div>
+<div style="display: flex; flex-direction: column; gap: 12px; align-items: flex-start;">
+<div style="font-size: 15px; font-weight: 600; white-space: nowrap;">At a glance</div>
+<div data-screen-label="Phone · At a glance" style="width: 390px; height: 844px; flex: none; border: 10px solid #141a2b; border-radius: 48px; overflow: hidden; background: #fff; box-sizing: content-box; box-shadow: 0 12px 32px rgba(20,26,43,.12);">
+<div style="height: 100%; overflow-y: auto; display: flex; flex-direction: column;">
+<div style="height: 44px; flex: none; display: flex; justify-content: space-between; align-items: center; padding: 0 28px; font-size: 15px; font-weight: 600;"><span>9:41</span><span style="width: 24px; height: 11px; border: 1.5px solid #141a2b; border-radius: 3px;"></span></div>
+<div style="padding: 12px 24px 32px; display: flex; flex-direction: column; gap: 24px;">
+<div style="display: flex; justify-content: space-between; font-size: 12px; font-weight: 600; letter-spacing: .16em; white-space: nowrap;"><span>MEERA FOODS</span><span>AT A GLANCE</span></div>
+<div style="display: flex; flex-direction: column; gap: 12px; border-top: 2px solid #141a2b; padding-top: 20px;">
+<div style="font-family: 'Young Serif', serif; font-size: 32px; line-height: 1.12;">The business can repay the loan, with room to spare.</div>
+<div style="font-size: 16px; line-height: 1.5; color: oklch(0.38 0.03 270);">It meets all five checks a bank makes. In its weakest year it earns ₹3.30 for every ₹1 due; the bank asks for ₹1.25.</div>
+</div>
+<div style="display: flex; flex-direction: column;">
+<div style="display: flex; justify-content: space-between; align-items: baseline; padding: 12px 0; border-top: 1px solid #141a2b; border-bottom: 1px solid oklch(0.87 0.025 245);"><span style="font-size: 15px; color: oklch(0.38 0.03 270); white-space: nowrap;">The loan</span><span style="display: flex; flex-direction: column; align-items: flex-end;"><span style="font-size: 20px; font-weight: 600;">₹18,00,000</span><span style="font-size: 13px; color: oklch(0.38 0.03 270);">₹38,245 a month, 5 years</span></span></div>
+<div style="display: flex; justify-content: space-between; align-items: baseline; padding: 12px 0; border-bottom: 1px solid oklch(0.87 0.025 245);"><span style="font-size: 15px; color: oklch(0.38 0.03 270); white-space: nowrap;">The project</span><span style="display: flex; flex-direction: column; align-items: flex-end;"><span style="font-size: 20px; font-weight: 600;">₹29,10,000</span><span style="font-size: 13px; color: oklch(0.38 0.03 270);">loan 62% · own 38%</span></span></div>
+<div style="display: flex; justify-content: space-between; align-items: baseline; padding: 12px 0; border-bottom: 1px solid oklch(0.87 0.025 245);"><span style="font-size: 15px; color: oklch(0.38 0.03 270);">Sales</span><span style="display: flex; flex-direction: column; align-items: flex-end;"><span style="font-size: 20px; font-weight: 600;">₹1,32,00,000</span><span style="font-size: 13px; color: oklch(0.38 0.03 270);">a year, from April 2027</span></span></div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 10px;">
+<div style="font-size: 12px; font-weight: 600; letter-spacing: .14em;">CAN IT REPAY, YEAR BY YEAR?</div>
+<svg viewBox="0 0 682 250" style="width: 100%; height: auto; display: block;">
+<line x1="0" y1="190" x2="682" y2="190" stroke="#141a2b" stroke-width="1.5"></line>
+<line x1="0" y1="140" x2="682" y2="140" stroke="#141a2b" stroke-width="1.2" stroke-dasharray="5 5"></line>
+<text x="682" y="109" text-anchor="end" font-family="Figtree" font-size="21" fill="#141a2b">bank</text>
+<text x="682" y="132" text-anchor="end" font-family="Figtree" font-size="21" fill="#141a2b">asks 1.25</text>
+<rect x="0" y="58.0" width="112" height="132.0" fill="#f2b632" stroke="#141a2b" stroke-width="1.5"></rect>
+<text x="56" y="50.0" text-anchor="middle" font-family="Figtree" font-size="26" font-weight="700" fill="#141a2b">3.30</text>
+<text x="56" y="217" text-anchor="middle" font-family="Figtree" font-size="21" fill="#141a2b">2027-28</text>
+<text x="56" y="246" text-anchor="middle" font-family="Figtree" font-size="21" fill="oklch(0.38 0.03 270)">₹15.1 L left</text>
+<rect x="122" y="53.6" width="112" height="136.4" fill="#141a2b"></rect>
+<text x="178" y="45.6" text-anchor="middle" font-family="Figtree" font-size="26" font-weight="700" fill="#141a2b">3.41</text>
+<text x="178" y="217" text-anchor="middle" font-family="Figtree" font-size="21" fill="#141a2b">2028-29</text>
+<text x="178" y="246" text-anchor="middle" font-family="Figtree" font-size="21" fill="oklch(0.38 0.03 270)">₹11.9 L left</text>
+<rect x="244" y="49.2" width="112" height="140.8" fill="#141a2b"></rect>
+<text x="300" y="41.2" text-anchor="middle" font-family="Figtree" font-size="26" font-weight="700" fill="#141a2b">3.52</text>
+<text x="300" y="217" text-anchor="middle" font-family="Figtree" font-size="21" fill="#141a2b">2029-30</text>
+<text x="300" y="246" text-anchor="middle" font-family="Figtree" font-size="21" fill="oklch(0.38 0.03 270)">₹8.3 L left</text>
+<rect x="366" y="44.8" width="112" height="145.2" fill="#141a2b"></rect>
+<text x="422" y="36.8" text-anchor="middle" font-family="Figtree" font-size="26" font-weight="700" fill="#141a2b">3.63</text>
+<text x="422" y="217" text-anchor="middle" font-family="Figtree" font-size="21" fill="#141a2b">2030-31</text>
+<text x="422" y="246" text-anchor="middle" font-family="Figtree" font-size="21" fill="oklch(0.38 0.03 270)">₹4.4 L left</text>
+<rect x="488" y="40.0" width="112" height="150.0" fill="#141a2b"></rect>
+<text x="544" y="32.0" text-anchor="middle" font-family="Figtree" font-size="26" font-weight="700" fill="#141a2b">3.75</text>
+<text x="544" y="217" text-anchor="middle" font-family="Figtree" font-size="21" fill="#141a2b">2031-32</text>
+<text x="544" y="246" text-anchor="middle" font-family="Figtree" font-size="21" fill="oklch(0.38 0.03 270)">repaid</text>
+</svg>
+</div>
+<div style="display: flex; flex-direction: column;">
+<div style="font-size: 12px; font-weight: 600; letter-spacing: .14em; padding-bottom: 8px; border-bottom: 1px solid #141a2b;">THE FIVE CHECKS</div>
+<sc-for list="{{ checks }}" as="c" hint-placeholder-count="5">
+<div style="display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid oklch(0.87 0.025 245);">
+<span style="display: flex; flex-direction: column;"><span style="font-size: 16px; font-weight: 600;">{{ c.name }}</span><span style="font-size: 13px; color: oklch(0.38 0.03 270);">{{ c.needs }}</span></span>
+<span style="font-size: 18px; font-weight: 700;">{{ c.value }} <span style="color: oklch(0.5 0.12 155);">✓</span></span>
+</div>
+</sc-for>
+</div>
+</div>
+</div></div></div>
+<div style="display: flex; flex-direction: column; gap: 12px; align-items: flex-start;">
+<div style="font-size: 15px; font-weight: 600; white-space: nowrap;">Contents</div>
+<div data-screen-label="Phone · Contents" style="width: 390px; height: 844px; flex: none; border: 10px solid #141a2b; border-radius: 48px; overflow: hidden; background: #fff; box-sizing: content-box; box-shadow: 0 12px 32px rgba(20,26,43,.12);">
+<div style="height: 100%; overflow-y: auto; display: flex; flex-direction: column;">
+<div style="height: 44px; flex: none; display: flex; justify-content: space-between; align-items: center; padding: 0 28px; font-size: 15px; font-weight: 600;"><span>9:41</span><span style="width: 24px; height: 11px; border: 1.5px solid #141a2b; border-radius: 3px;"></span></div>
+<div style="padding: 12px 24px 0; display: flex; flex-direction: column; flex: 1;">
+<div style="display: flex; justify-content: space-between; font-size: 12px; font-weight: 600; letter-spacing: .16em; white-space: nowrap;"><span>MEERA FOODS</span><span>CONTENTS</span></div>
+<div style="font-family: 'Young Serif', serif; font-size: 36px; line-height: 1; margin-top: 18px; padding-top: 18px; border-top: 2px solid #141a2b;">Contents</div>
+<div style="display: flex; align-items: center; gap: 8px; font-size: 14px; margin-top: 10px;"><span style="width: 22px; height: 10px; background: #f2b632;"></span>read first by the bank</div>
+<div style="display: flex; flex-direction: column; margin-top: 16px; border-top: 1px solid #141a2b;">
+<sc-for list="{{ chapters }}" as="ch" hint-placeholder-count="10">
+<div style="display: grid; grid-template-columns: 34px minmax(0,1fr) 16px; gap: 10px; align-items: center; min-height: 64px; padding: 8px 0; border-bottom: 1px solid oklch(0.87 0.025 245); box-sizing: border-box;">
+<span style="font-family: 'Young Serif', serif; font-size: 22px;">{{ ch.n }}</span>
+<span style="display: flex; flex-direction: column; gap: 2px; align-items: flex-start; min-width: 0;"><span style="font-size: 16px; font-weight: 600; padding: 0 4px; margin-left: -4px; background: {{ ch.hl }};">{{ ch.title }}</span><span style="font-size: 13px; color: oklch(0.38 0.03 270);">{{ ch.a }}</span></span>
+<span style="font-size: 18px;">›</span>
+</div>
+</sc-for>
+</div>
+</div>
+<div style="position: sticky; bottom: 0; background: #fff; padding: 12px 24px 24px; border-top: 1px solid oklch(0.87 0.025 245);"><div style="height: 52px; border-radius: 999px; background: #141a2b; color: #fbf7ee; display: flex; align-items: center; justify-content: center; font-size: 17px; font-weight: 600;">Download the report (PDF)</div></div>
+</div></div></div>
+</div>
+</div>
+
+<div id="1d" style="display: flex; flex-direction: column; gap: 20px;">
+<div style="display: flex; align-items: center; gap: 14px;">
+<div style="background: #141a2b; color: #fbf7ee; font-weight: 700; font-size: 14px; padding: 4px 10px; border-radius: 999px;">1d</div>
+<div style="font-size: 20px; font-weight: 600;">Transitions: every move says something about the loan</div>
+</div>
+<div style="display: flex; gap: 48px; align-items: flex-start; flex-wrap: wrap;">
+
+<div style="display: flex; flex-direction: column; gap: 14px; align-items: flex-start;">
+<div style="width: 390px; height: 844px; flex: none; border: 10px solid #141a2b; border-radius: 48px; overflow: hidden; background: #fff; position: relative; box-shadow: 0 12px 32px rgba(20,26,43,.12);">
+
+<div style="position: absolute; inset: 0; background: #fff; padding: 56px 24px 24px; display: flex; flex-direction: column;">
+<div style="display: flex; justify-content: space-between; font-size: 12px; font-weight: 600; letter-spacing: .16em; white-space: nowrap;"><span>MEERA FOODS</span><span>CONTENTS</span></div>
+<div style="font-family: 'Young Serif', serif; font-size: 36px; line-height: 1; margin-top: 18px; padding-top: 18px; border-top: 2px solid #141a2b;">Contents</div>
+<div style="display: flex; flex-direction: column; margin-top: 18px; border-top: 1px solid #141a2b;">
+<sc-for list="{{ demoRows }}" as="ch" hint-placeholder-count="10">
+<div onClick="{{ ch.open }}" style="display: grid; grid-template-columns: 34px minmax(0,1fr); gap: 10px; align-items: center; min-height: 58px; border-bottom: 1px solid oklch(0.87 0.025 245); cursor: pointer;">
+<span style="font-family: 'Young Serif', serif; font-size: 22px;">{{ ch.n }}</span>
+<span style="justify-self: start; font-size: 16px; font-weight: 600; padding: 1px 4px; margin-left: -4px; background-image: linear-gradient(#f2b632, #f2b632); background-repeat: no-repeat; background-size: {{ ch.hs }} 100%; transition: background-size 420ms cubic-bezier(.4,0,.2,1) {{ ch.d }};">{{ ch.title }}</span>
+</div>
+</sc-for>
+</div>
+</div>
+
+<div style="position: absolute; inset: 0; background: #fff; padding: 56px 24px 24px; display: flex; flex-direction: column; gap: 22px; transform: {{ glanceT }}; transition: transform 650ms cubic-bezier(.6,0,.2,1); box-shadow: 8px 0 24px rgba(20,26,43,.14);">
+<div style="display: flex; justify-content: space-between; font-size: 12px; font-weight: 600; letter-spacing: .16em; white-space: nowrap;"><span>MEERA FOODS</span><span>AT A GLANCE</span></div>
+<div style="display: flex; gap: 12px; align-items: flex-start; border-top: 2px solid #141a2b; padding-top: 20px;">
+<div style="flex: 1; font-family: 'Young Serif', serif; font-size: 30px; line-height: 1.12;">The business can repay the loan, with room to spare.</div>
+<svg width="84" height="84" viewBox="0 0 150 150" style="flex: none; transform: {{ stampT }}; opacity: {{ stampO }}; transition: transform 200ms cubic-bezier(.2,0,.2,1) {{ stampD }}, opacity 120ms linear {{ stampD }};">
+<defs><path id="stampArc2" d="M75,75 m-52,0 a52,52 0 1,1 104,0 a52,52 0 1,1 -104,0"></path></defs>
+<circle cx="75" cy="75" r="70" fill="none" stroke="#141a2b" stroke-width="4"></circle>
+<circle cx="75" cy="75" r="40" fill="none" stroke="#141a2b" stroke-width="2"></circle>
+<text font-family="Figtree" font-size="13" font-weight="700" letter-spacing="3.2" fill="#141a2b"><textPath href="#stampArc2">MEETS ALL 5 CHECKS · DSCR 3.30 ·</textPath></text>
+<text x="75" y="86" text-anchor="middle" font-family="Young Serif" font-size="30" fill="#141a2b">✓</text>
+</svg>
+</div>
+<div style="display: flex; flex-direction: column; gap: 10px;">
+<div style="font-size: 12px; font-weight: 600; letter-spacing: .14em;">CAN IT REPAY, YEAR BY YEAR?</div>
+<div style="position: relative; height: 190px; display: flex; align-items: flex-end; gap: 10px; border-bottom: 1.5px solid #141a2b;">
+<div style="position: absolute; left: 0; bottom: 50px; height: 0; border-top: 1.5px dashed #141a2b; width: {{ lineW }}; transition: width 500ms cubic-bezier(.4,0,.2,1) 250ms;"></div>
+<sc-for list="{{ demoBars }}" as="b" hint-placeholder-count="5">
+<div style="flex: 1; display: flex; flex-direction: column; align-items: stretch; justify-content: flex-end; height: 100%;">
+<div style="text-align: center; font-size: 15px; font-weight: 700; padding-bottom: 4px; opacity: {{ b.o }}; transition: opacity 200ms linear {{ b.d }};">{{ b.v }}</div>
+<div style="height: {{ b.h }}; background: {{ b.c }}; box-sizing: border-box; border: 1.5px solid #141a2b; border-bottom: 0; transition: height 520ms cubic-bezier(.3,0,.2,1) {{ b.d }};"></div>
+</div>
+</sc-for>
+</div>
+<div style="display: flex; justify-content: space-between; font-size: 13px; color: oklch(0.38 0.03 270);"><span>2027-28</span><span>dashed: bank asks 1.25</span><span>2031-32</span></div>
+</div>
+<div style="display: flex; flex-direction: column; border-top: 1px solid #141a2b;">
+<sc-for list="{{ checks }}" as="c" hint-placeholder-count="5">
+<div style="display: flex; justify-content: space-between; align-items: baseline; padding: 8px 0; border-bottom: 1px solid oklch(0.87 0.025 245); font-size: 15px;"><span style="font-weight: 600;">{{ c.name }}</span><span style="font-weight: 700;">{{ c.value }} <span style="color: oklch(0.5 0.12 155);">✓</span></span></div>
+</sc-for>
+</div>
+<div onClick="{{ toContents }}" style="margin-top: auto; height: 52px; border-radius: 999px; background: #141a2b; color: #fbf7ee; display: flex; align-items: center; justify-content: center; font-size: 17px; font-weight: 600; cursor: pointer;">See what is inside</div>
+</div>
+
+<div style="position: absolute; inset: 0; background: #fff; padding: 56px 24px 24px; display: flex; flex-direction: column; transform: {{ coverT }}; transition: transform 750ms cubic-bezier(.6,0,.2,1); box-shadow: 0 10px 30px rgba(20,26,43,.18); transform-origin: 50% 0;">
+<div style="display: flex; justify-content: space-between; font-size: 12px; font-weight: 600; letter-spacing: .16em; white-space: nowrap;"><span>PROJECT REPORT</span><span>DEC 2026</span></div>
+<div style="height: 2px; background: #141a2b; margin-top: 10px;"></div>
+<div style="font-family: 'Young Serif', serif; font-size: 52px; line-height: 1; margin-top: 36px;">Meera Foods</div>
+<div style="font-size: 17px; line-height: 1.4; margin-top: 12px; color: oklch(0.38 0.03 270);">Roasted chana and peanuts · Example village, Nashik</div>
+<div style="margin-top: auto; clip-path: inset({{ grainClip }} 0 0 0); transition: clip-path 1600ms cubic-bezier(.3,0,.2,1);">{{ grainArtSmall }}</div>
+<div style="font-size: 13px; line-height: 1.4; margin-top: 8px; color: oklch(0.38 0.03 270);">Each grain is ₹20,000 of profit. Marigold grains repay the loan.</div>
+<div onClick="{{ toGlance }}" style="margin-top: 20px; height: 52px; border-radius: 999px; background: #141a2b; color: #fbf7ee; display: flex; align-items: center; justify-content: center; font-size: 17px; font-weight: 600; cursor: pointer;">See the answer</div>
+</div>
+
+<div style="position: absolute; inset: 0; background: #efeadf; opacity: {{ deskO }}; pointer-events: {{ deskPE }}; transition: opacity 400ms linear;">
+<div style="position: absolute; left: 97.5px; top: 254px; width: 195px; height: 276px; box-sizing: border-box; background: #fff; border: 1px solid #141a2b; transform: rotate(-3.5deg);"></div>
+<div style="position: absolute; left: 97.5px; top: 254px; width: 195px; height: 276px; box-sizing: border-box; background: #fff; border: 1px solid #141a2b; transform: rotate(2.5deg);"></div>
+<div style="position: absolute; left: 24px; right: 24px; top: 566px; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; opacity: {{ capO }}; transition: opacity 300ms linear {{ capD }};">
+<div style="font-size: 16px; font-weight: 600;">Meera Foods project report.pdf</div>
+<div style="font-size: 14px; color: oklch(0.38 0.03 270);">A4, ready to print for the bank</div>
+</div>
+<div onClick="{{ backToChapter }}" style="position: absolute; left: 24px; right: 24px; bottom: 24px; height: 52px; border-radius: 999px; border: 2px solid #141a2b; box-sizing: border-box; display: flex; align-items: center; justify-content: center; font-size: 17px; font-weight: 600; cursor: pointer; opacity: {{ capO }}; transition: opacity 300ms linear {{ capD }};">Back to the report</div>
+</div>
+
+<div style="position: absolute; inset: 0; background: #fff; padding: 56px 24px 24px; display: flex; flex-direction: column; clip-path: {{ chClip }}; transform: {{ chT }}; transform-origin: 50% 0; visibility: {{ chVis }}; pointer-events: {{ chPE }}; transition: {{ chTr }};">
+<div style="position: absolute; left: 0; right: 0; top: 0; height: 552px; box-sizing: border-box; border: 2px solid #141a2b; opacity: {{ edgeO }}; transition: opacity 300ms linear; pointer-events: none;"></div>
+<div style="display: flex; justify-content: space-between; font-size: 12px; font-weight: 600; letter-spacing: .16em; white-space: nowrap; opacity: {{ bodyO }}; transition: {{ bodyT }};"><span>MEERA FOODS</span><span>CHAPTER {{ chN }}</span></div>
+<div ref="{{ headRef }}" style="display: grid; grid-template-columns: 34px minmax(0,1fr); gap: 10px; align-items: center; min-height: 58px; margin-top: 18px; transform: {{ headT }}; transition: {{ headTr }};">
+<span style="font-family: 'Young Serif', serif; font-size: 22px;">{{ chN }}</span>
+<span style="justify-self: start; font-size: 16px; font-weight: 600; padding: 1px 4px; margin-left: -4px; white-space: nowrap; background-color: {{ chHl }}; transform: {{ titleT }}; transform-origin: 0 50%; transition: {{ headTr }};">{{ chTitle }}</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 12px; margin-top: 14px; padding-top: 22px; border-top: 2px solid #141a2b; opacity: {{ bodyO }}; transition: {{ bodyT }};">
+<div style="font-family: 'Young Serif', serif; font-size: 36px; line-height: 1.1;">{{ chQ }}</div>
+<div style="font-size: 21px; font-weight: 600;">{{ chA }}</div>
+<div style="font-size: 14px; color: oklch(0.38 0.03 270);">Page {{ chP }} of the printed report</div>
+</div>
+<div style="margin-top: auto; display: flex; flex-direction: column; gap: 10px; opacity: {{ btnO }}; transition: {{ btnT }};">
+<div onClick="{{ toContents }}" style="height: 52px; border-radius: 999px; border: 2px solid #141a2b; box-sizing: border-box; display: flex; align-items: center; justify-content: center; font-size: 17px; font-weight: 600; cursor: pointer;">Back to contents</div>
+<div onClick="{{ toPaper }}" style="height: 52px; border-radius: 999px; background: #141a2b; color: #fbf7ee; display: flex; align-items: center; justify-content: center; font-size: 17px; font-weight: 600; cursor: pointer;">Download the PDF</div>
+</div>
+</div>
+
+</div>
+<button onClick="{{ replay }}" style="font-family: 'Figtree', sans-serif; font-size: 14px; font-weight: 600; padding: 8px 16px; border-radius: 999px; border: 2px solid #141a2b; background: #fff; color: #141a2b; cursor: pointer; white-space: nowrap;" style-hover="background: #fbe3a6;">Play again from the cover</button>
+</div>
+
+<div style="width: 560px; display: flex; flex-direction: column; border-top: 1px solid #141a2b;">
+<sc-for list="{{ moves }}" as="m" hint-placeholder-count="7">
+<div style="display: grid; grid-template-columns: 36px minmax(0,1fr); gap: 12px; padding: 16px 0; border-bottom: 1px solid oklch(0.87 0.025 245);">
+<span style="font-family: 'Young Serif', serif; font-size: 22px;">{{ m.n }}</span>
+<div style="display: flex; flex-direction: column; gap: 4px;">
+<div style="display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap;"><span style="font-size: 17px; font-weight: 600;">{{ m.name }}</span><span style="font-size: 13px; color: oklch(0.38 0.03 270);">{{ m.where }}</span></div>
+<span style="font-size: 15px; line-height: 1.5; color: oklch(0.38 0.03 270); text-wrap: pretty;">{{ m.how }}</span>
+</div>
+</div>
+</sc-for>
+</div>
+
+</div>
+</div>
+</section>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+class Component extends DCLogic {
+  state = { copy: false };
+  rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  grains(q = 1) {
+    const h = React.createElement, r = this.rng(7), z = q > 1 ? 2 : 1;
+    const total = [198, 224, 250, 274, 300].map(n => Math.round(n / q)), repay = [58, 64, 72, 78, 88].map(n => Math.round(n / q));
+    const years = ['2027-28', '2028-29', '2029-30', '2030-31', '2031-32'];
+    const colW = 118, gap = 27, per = q > 1 ? 5 : 9, px = colW / per, py = 10.6 * z, base = 392, out = [], gold = [], white = [];
+    total.forEach((n, i) => {
+      const x0 = i * (colW + gap);
+      const full = Math.floor(n / per), rest = n % per;
+      let k = 0;
+      for (let row = 0; row <= full; row++) {
+        const cnt = row < full ? per : rest;
+        const slots = Array.from({ length: per }, (_, s) => s).sort(() => r() - .5).slice(0, cnt).sort((a, b) => a - b);
+        slots.forEach(s => {
+          const off = row % 2 ? px / 2 - 2 : 2;
+          const cx = x0 + off + s * px + (r() - .5) * 3 * z + 4 * z, cy = base - row * py - 6 * z + (r() - .5) * 2.5 * z;
+          const rx = (5 + r() * 1.2) * z, ry = (3.7 + r() * .8) * z, th = r() * 70 - 35, c = Math.cos(th * Math.PI / 180) * rx, sn = Math.sin(th * Math.PI / 180) * rx;
+          const d = `M${(cx - c).toFixed(1)},${(cy - sn).toFixed(1)}A${rx.toFixed(1)},${ry.toFixed(1)} ${th.toFixed(0)} 1 0 ${(cx + c).toFixed(1)},${(cy + sn).toFixed(1)}A${rx.toFixed(1)},${ry.toFixed(1)} ${th.toFixed(0)} 1 0 ${(cx - c).toFixed(1)},${(cy - sn).toFixed(1)}Z`;
+          (k < repay[i] ? gold : white).push(d);
+          k++;
+        });
+      }
+      out.push(h('text', { key: 'y' + i, x: x0 + colW / 2, y: base + 24, textAnchor: 'middle', fontFamily: 'Figtree', fontSize: 14 * (q > 1 ? 1.9 : 1), fill: '#141a2b' }, q > 1 ? years[i].slice(2) : years[i]));
+    });
+    out.unshift(h('path', { key: 'w', d: white.join(''), fill: '#fff', stroke: '#141a2b', strokeWidth: 1.1 * z }), h('path', { key: 'g', d: gold.join(''), fill: '#f2b632', stroke: '#141a2b', strokeWidth: 1.1 * z }));
+    out.push(h('line', { key: 'base', x1: 0, x2: 698, y1: base + 2, y2: base + 2, stroke: '#141a2b', strokeWidth: 1.5 * z }));
+    if (q > 1) out.splice(out.length - 1, 0);
+    return q > 1 ? h('svg', { viewBox: '0 40 698 400', style: { display: 'block', width: '100%', height: 'auto' } }, out) : h('svg', { width: 682, height: 424, viewBox: '0 0 698 424', style: { display: 'block' } }, out);
+  }
+  rings() {
+    const h = React.createElement, cx = 349, cy = 396, out = [];
+    out.push(h('path', { key: 'sun', d: `M${cx - 34},${cy} A34,34 0 0 1 ${cx + 34},${cy} Z`, fill: '#f2b632', stroke: '#141a2b', strokeWidth: 1.5 }));
+    for (let y = 0; y < 10; y++) {
+      const r0 = 46 + y * 30;
+      [0, 5, 10, 15].forEach((d, j) => {
+        const r = r0 + d;
+        out.push(h('path', { key: y + '-' + j, d: `M${cx - r},${cy} A${r},${r} 0 0 1 ${cx + r},${cy}`, fill: 'none', stroke: '#141a2b', strokeWidth: j === 0 ? 1.6 : .9 }));
+      });
+    }
+    out.push(h('line', { key: 'b', x1: 0, x2: 698, y1: cy, y2: cy, stroke: '#141a2b', strokeWidth: 1.5 }));
+    [['2027-28', 46], ['2036-37', 316]].forEach(([t, r], i) => out.push(h('text', { key: 't' + i, x: cx + r + 8, y: cy + 20, textAnchor: 'middle', fontFamily: 'Figtree', fontSize: 13, fill: '#141a2b' }, t)));
+    return h('svg', { width: 682, height: 412, viewBox: '0 0 698 422', style: { display: 'block' } }, out);
+  }
+  openRow(i, e) {
+    if ((this.state.scr || 0) !== 2) return;
+    const r = e.currentTarget;
+    this.setState({ ch: i, rowTop: r.offsetTop, rowH: r.offsetHeight, H: r.offsetParent.clientHeight, headTop: this._head ? this._head.offsetTop : 0, snap: true },
+      () => requestAnimationFrame(() => requestAnimationFrame(() => this.setState({ snap: false, scr: 3 }))));
+  }
+  componentDidMount() { this._t = setTimeout(() => this.setState({ grown: true }), 600); }
+  componentWillUnmount() { clearTimeout(this._t); }
+  demo() {
+    const s = this.state.scr || 0, still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const bank = [0, 4, 8, 9], vals = [3.30, 3.41, 3.52, 3.63, 3.75];
+    const H = this.state.H || 844, rt = this.state.rowTop ?? 600, rh = this.state.rowH || 59, off = still || this.state.snap, ez = 'cubic-bezier(.6,0,.2,1)';
+    const titles = ['At a glance', 'Introduction', 'The promoters', 'The project and its cost', 'Means of finance', 'Sales and running costs', 'Projected profit and loss', 'Balance sheet and cash flow', 'DSCR and key ratios', 'Repayment schedule'];
+    return {
+      coverT: s >= 1 ? 'translateY(-108%) rotate(-4deg)' : 'none',
+      glanceT: s >= 2 ? 'translateX(-104%)' : 'none',
+      grainClip: this.state.grown || still ? '0%' : '100%',
+      stampT: s >= 1 ? 'scale(1) rotate(-10deg)' : 'scale(1.7) rotate(-10deg)',
+      stampO: s >= 1 ? 1 : 0, stampD: s >= 1 ? '1500ms' : '0ms',
+      lineW: s >= 1 ? '100%' : '0%',
+      demoBars: vals.map((v, i) => ({ v: v.toFixed(2), h: s >= 1 ? (v * 40) + 'px' : '0px', c: i ? '#141a2b' : '#f2b632', d: s >= 1 ? (700 + i * 90) + 'ms' : '0ms', o: s >= 1 ? 1 : 0 })),
+      demoRows: titles.map((t, i) => { const b = bank.indexOf(i); return { n: String(i + 1), title: t, hs: s >= 2 && b >= 0 ? '100%' : '0%', d: s >= 2 && b >= 0 ? (700 + b * 260) + 'ms' : '0ms', open: e => this.openRow(i, e) }; }),
+      chClip: s >= 4 ? `inset(0px 0px ${H - 552}px 0px)` : s === 3 ? 'inset(0px 0px 0px 0px)' : `inset(${rt}px 0px ${H - rt - rh}px 0px)`,
+      chT: s >= 4 ? 'translateY(254px) scale(.5)' : 'none',
+      chVis: s >= 3 ? 'visible' : 'hidden', chPE: s === 3 ? 'auto' : 'none',
+      chTr: off ? 'none' : `clip-path 560ms ${ez}, transform 760ms ${ez}, visibility 0s linear ${s >= 3 ? '0ms' : '560ms'}`,
+      headRef: el => { this._head = el; },
+      headT: s >= 3 ? 'none' : `translateY(${rt - (this.state.headTop ?? rt)}px)`,
+      titleT: s >= 3 ? 'scale(1.35)' : 'none',
+      headTr: off ? 'none' : `transform 560ms ${ez}`,
+      bodyO: s >= 3 ? 1 : 0, bodyT: off ? 'none' : s >= 3 ? 'opacity 260ms linear 300ms' : 'opacity 120ms linear',
+      btnO: s === 3 ? 1 : 0, btnT: off ? 'none' : s === 3 ? 'opacity 260ms linear 300ms' : 'opacity 120ms linear',
+      edgeO: s >= 4 ? 1 : 0,
+      deskO: s >= 4 ? 1 : 0, deskPE: s >= 4 ? 'auto' : 'none',
+      capO: s >= 4 ? 1 : 0, capD: s >= 4 ? '700ms' : '0ms',
+      toPaper: () => this.setState({ scr: 4 }),
+      backToChapter: () => this.setState({ scr: 3 }),
+      toGlance: () => this.setState({ scr: 1 }),
+      toContents: () => this.setState({ scr: 2 }),
+      replay: () => { this.setState({ scr: 0, grown: false }); clearTimeout(this._t); this._t = setTimeout(() => this.setState({ grown: true }), 800); },
+      moves: [
+        { n: '1', name: 'The heap', where: 'cover, on opening', how: 'The grains rise from the base line, year by year, marigold first: the loan is paid before anything is kept. In print it is the still final frame.' },
+        { n: '2', name: 'Lift the cover', where: 'cover to answer', how: 'The cover lifts off upward with a 4\u00b0 tilt, like a sheet taken off the desk. The answer is already lying underneath; nothing slides in.' },
+        { n: '3', name: 'Line first, then bars', where: 'at a glance', how: 'The bank\u2019s 1.25 line draws itself first, then the five bars rise past it, the weakest year in marigold. You see the margin, not just the number.' },
+        { n: '4', name: 'The stamp', where: 'at a glance', how: 'Once the sentence has had time to be read, the verdict stamp presses once: a short press, no bounce.' },
+        { n: '5', name: 'Turn the page', where: 'answer to contents', how: 'The answer turns away to the left like a page, uncovering the contents.' },
+        { n: '6', name: 'Highlighter', where: 'contents', how: 'A marigold pen sweeps left to right across the four chapters a bank reads first, one after another.' },
+        { n: '7', name: 'Row opens into chapter', where: 'contents to a chapter', how: 'Tap a row and the page opens out of it: the row slides up to become the chapter heading while the page unfolds around it. Back folds it home into the same row. On desktop the A4 pages sit side by side and the same row scrolls the page into view.' },
+        { n: '8', name: 'Settle into paper', where: 'download', how: 'On \u201cDownload the PDF\u201d the page crops to A4, shrinks and settles onto the stack, so the user sees what the bank will hold. Reduced motion shows final frames only.' }
+      ]
+    };
+  }
+  renderVals() {
+    const hl = '#f2b632';
+    if (!this._g) this._g = this.grains();
+    if (!this._r) this._r = this.rings();
+    const v = {
+      ...this.demo(),
+      grainArt: this._g,
+      ringArt: this._r,
+      grainArtSmall: this._gs || (this._gs = this.grains(4)),
+      motifs: [
+        { trade: 'Food and snacks', draw: 'Grains heaped by year. Each grain is a slice of profit; the marigold ones repay the loan.' },
+        { trade: 'Metal and handicrafts', draw: 'Rings of a spun plate, one per year projected.' },
+        { trade: 'Textiles and garments', draw: 'A weave; each thread is a month of sales, the weft thickens as they grow.' },
+        { trade: 'Building a home', draw: 'Brick courses laid row by row up to the floors in the estimate.' },
+        { trade: 'Shop or trading', draw: 'Ledger rules, one per month of the loan, the paid-off ones struck through.' },
+        { trade: 'Services and clinics', draw: 'A calendar grid of the instalments, the first year marked.' }
+      ],
+      printRules: [
+        'White A4 with 15 mm margins: no full bleed, so office printers that cannot print to the edge lose nothing.',
+        'Two inks only, navy and marigold, as flat vector shapes. No photographs, gradients or fine tints that band or blur.',
+        'Lines at 0.7 pt or heavier; text at 10 pt or larger.',
+        'Reads the same in a black-and-white photocopy, which is how the file travels inside the bank. Try the photocopy button above.',
+        'Little solid ink: the page stays flat and the toner lasts.'
+      ],
+      copyLabel: this.state.copy ? 'Back to colour' : 'Preview as a photocopy',
+      copyFilter: this.state.copy ? 'grayscale(1) contrast(1.35) brightness(1.04)' : 'none',
+      toggleCopy: () => this.setState(s => ({ copy: !s.copy })),
+      checks: [
+        { name: 'Average DSCR', needs: 'needs 1.50', value: '3.52' },
+        { name: 'Lowest DSCR', needs: 'needs 1.25', value: '3.30' },
+        { name: 'Interest cover', needs: 'needs 2.00', value: '6.34' },
+        { name: 'Current ratio', needs: 'needs 1.33', value: '1.62' },
+        { name: 'Term loan to net worth', needs: '3.00 at most', value: '0.72' }
+      ],
+      chapters: [
+        ['1', 'At a glance', 'Does the project work?', 'All 5 checks met', '1', 1],
+        ['2', 'Introduction', 'What is the business?', 'Roasted snacks, Nashik', '2'],
+        ['3', 'The promoters', 'Who runs it, and what do they bring?', '₹11,10,000 of their own', '3'],
+        ['4', 'The project and its cost', 'What will it cost to set up?', '₹29,10,000', '4'],
+        ['5', 'Means of finance', 'Who pays for it?', 'Loan 62% · own 38%', '5', 1],
+        ['6', 'Sales and running costs', 'What will it sell, and spend?', '₹1,32,00,000 a year', '6'],
+        ['7', 'Projected profit and loss', 'Will it make money?', '₹9.9 L, rising to ₹15.0 L', '7'],
+        ['8', 'Balance sheet and cash flow', 'Does the cash hold?', 'Loan repaid by 2032', '9'],
+        ['9', 'DSCR and key ratios', 'Can it repay?', 'Average DSCR 3.52', '11', 1],
+        ['10', 'Repayment schedule', 'How is the loan repaid?', '₹38,245 a month', '12', 1]
+      ].map(([n, title, q, a, p, f]) => ({ n, title, q, a, p, hl: f ? hl : 'transparent' }))
+    };
+    const c = v.chapters[this.state.ch ?? 8];
+    return { ...v, chN: c.n, chTitle: c.title, chQ: c.q, chA: c.a, chP: c.p, chHl: c.hl };
+  }
+}
+</script>
+</body>
+</html>

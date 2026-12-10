@@ -21,7 +21,8 @@ describe('no bank is named', () => {
       let text: string;
       try { text = readFileSync(f, 'utf8'); } catch { continue; }
       if (text.includes('\0')) continue;
-      text.split('\n').forEach((line, i) => { const m = line.match(BANK); if (m) hits.push(`${f}:${i + 1} names "${m[0]}"`); });
+      // A run of 40 or more base64 characters is an embedded image or font, not words (a bundled mock-up's "…0stPNbzuW…").
+      text.split('\n').forEach((line, i) => { const m = line.replace(/[A-Za-z0-9+/=]{40,}/g, ' ').match(BANK); if (m) hits.push(`${f}:${i + 1} names "${m[0]}"`); });
     }
     expect(hits, 'write "a bank" or "the lender" instead; the RBI is the only bank a file may name').toEqual([]);
   });

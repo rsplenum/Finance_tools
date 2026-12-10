@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="system/tokens.css?v=3">
+<style>
+html, body { margin: 0; background: var(--bg-canvas); color: var(--fg); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+* { box-sizing: border-box; }
+a { color: var(--link); text-decoration: underline; text-underline-offset: 0.2em; }
+a:hover { color: var(--link-hover); }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+</style>
+</helmet>
+<div style="min-height:100vh;background:var(--bg-canvas);color:var(--fg);font-family:var(--font-sans);font-size:var(--text-body);line-height:var(--lh-body)">
+
+<div style="position:sticky;top:0;z-index:20;background:var(--bg-canvas);border-bottom:1px solid var(--line)">
+  <div style="max-width:calc(var(--container-page) + var(--page-margin) * 2);margin:0 auto;padding:0 var(--page-margin);height:var(--nav-h);display:flex;align-items:center;gap:var(--space-3)">
+    <span style="font-family:var(--font-brand);font-weight:500;font-size:20px;letter-spacing:-0.01em;color:var(--fg)">Arthaganit</span>
+    <span style="font:500 var(--text-eyebrow)/var(--lh-eyebrow) var(--font-mono);letter-spacing:var(--track-eyebrow);text-transform:uppercase;color:var(--fg-3)">System</span>
+    <span style="flex:1"></span>
+    <span style="font:400 12px/16px var(--font-mono);color:var(--fg-2);font-variant-numeric:tabular-nums">{{ readout }}</span>
+    <button onClick="{{ toggleTheme }}" aria-label="Switch theme" style="height:32px;padding:0 10px;border-radius:var(--radius-sm);border:1px solid var(--line-strong);background:var(--bg-card);color:var(--fg);font:500 13px/1 var(--font-sans);cursor:pointer">{{ themeLabel }}</button>
+  </div>
+</div>
+
+<div data-screen-label="Cover" style="background:var(--bg-band);color:var(--fg-on-band)">
+  <div style="max-width:calc(var(--container-page) + var(--page-margin) * 2);margin:0 auto;padding:var(--section-y) var(--page-margin);display:grid;grid-template-columns:var(--cols-cover);gap:var(--space-12) var(--grid-gap);align-items:center">
+    <div style="display:flex;flex-direction:column;gap:var(--space-6)">
+      <span style="font:500 var(--text-eyebrow)/var(--lh-eyebrow) var(--font-mono);letter-spacing:var(--track-eyebrow);text-transform:uppercase;color:var(--fg-on-band-2)">Arthaganit System · v0.1</span>
+      <h1 style="margin:0;font-family:var(--font-brand);font-weight:500;font-size:var(--text-display-xl);line-height:var(--lh-display-xl);letter-spacing:var(--track-display-xl);text-wrap:balance">Every page ends on a sheet the bank can read.</h1>
+      <p style="margin:0;max-width:52ch;font-size:var(--text-body-lg);line-height:var(--lh-body-lg);color:var(--fg-on-band-2);text-wrap:pretty">Geist's structure, Apple's restraint, Linear's density on a desk, Stripe's way with money. The ledger sheet, the marker and the margin rule are Arthaganit's own.</p>
+    </div>
+    <div style="justify-self:center;width:100%;max-width:400px;transform:rotate(-1.5deg)">
+      <div style="background:var(--sheet-margin),var(--sheet-lines),var(--gray-0);background-position:0 0,0 12px,0 0;color:var(--gray-900);border-radius:var(--radius-xs);box-shadow:0 2px 4px oklch(0 0 0 / 0.3),0 30px 60px -20px oklch(0 0 0 / 0.6);padding:36px 24px 24px 48px;display:flex;flex-direction:column;gap:24px">
+        <div style="display:flex;justify-content:space-between;font:500 11px/24px var(--font-mono);letter-spacing:0.04em;text-transform:uppercase;color:var(--gray-600)"><span>DSCR statement</span><span>FY 2027–31</span></div>
+        <div style="display:flex;flex-direction:column">
+          <span style="font-family:var(--font-brand);font-weight:500;font-size:96px;line-height:96px;letter-spacing:-0.03em;font-variant-numeric:var(--figures)"><span style="background:var(--mark);padding:0 0.14em">1.41</span></span>
+          <span style="font-size:14px;line-height:24px;color:var(--gray-700)">Average over five years. The bank asks for 1.25.</span>
+        </div>
+        <div style="display:grid;grid-template-columns:auto minmax(0,1fr);font-size:14px;line-height:24px;font-variant-numeric:var(--figures)">
+          <span style="color:var(--gray-600)">Loan</span><span style="text-align:right">₹4,88,00,000</span>
+          <span style="color:var(--gray-600)">EMI</span><span style="text-align:right">₹6,18,183</span>
+          <span style="color:var(--gray-600)">Lowest year</span><span style="text-align:right;color:var(--red-700);font-weight:600">1.12</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="foundations" data-screen-label="Foundations" style="max-width:calc(var(--container-page) + var(--page-margin) * 2);margin:0 auto;padding:var(--section-y) var(--page-margin) 0">
+  <div style="display:flex;flex-direction:column;gap:var(--space-4);border-top:1px solid var(--fg);padding-top:var(--space-4)">
+    <span style="font:500 var(--text-eyebrow)/var(--lh-eyebrow) var(--font-mono);letter-spacing:var(--track-eyebrow);text-transform:uppercase;color:var(--fg-3)">01 · Foundations</span>
+    <h1 style="margin:0;max-width:22ch;font-family:var(--font-brand);font-weight:500;font-size:var(--text-display-lg);line-height:var(--lh-display-lg);letter-spacing:var(--track-display-lg);text-wrap:balance">One ink, one highlighter, and a grid that holds at every width.</h1>
+    <p style="margin:0;max-width:60ch;font-size:var(--text-body-lg);line-height:var(--lh-body-lg);color:var(--fg-2);text-wrap:pretty">Geist sets the structure: the type ladder, the 4px spacing, hairlines before shadows. Arthaganit sets the voice: indigo ink, marigold for what the bank reads first, Anek for headlines and the answer.</p>
+  </div>
+
+  <div style="margin-top:var(--space-12);display:flex;flex-direction:column;gap:var(--space-3)">
+    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:var(--space-4);flex-wrap:wrap">
+      <h2 style="margin:0;font-size:var(--text-heading-sm);line-height:var(--lh-heading-sm);letter-spacing:var(--track-heading-sm);font-weight:600">Grid</h2>
+      <span style="font:400 12px/16px var(--font-mono);color:var(--fg-3)">4 cols · 8 from 768 · 12 from 1024</span>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(var(--grid-cols),minmax(0,1fr));gap:var(--grid-gap);height:96px">
+      <div style="background:var(--highlight-tint);border-radius:var(--radius-xs);display:flex;align-items:flex-end;padding:6px;font:400 11px/1 var(--font-mono);color:var(--fg-2)">1</div>
+      <div style="background:var(--highlight-tint);border-radius:var(--radius-xs);display:flex;align-items:flex-end;padding:6px;font:400 11px/1 var(--font-mono);color:var(--fg-2)">2</div>
+      <div style="background:var(--highlight-tint);border-radius:var(--radius-xs);display:flex;align-items:flex-end;padding:6px;font:400 11px/1 var(--font-mono);color:var(--fg-2)">3</div>
+      <div style="background:var(--highlight-tint);border-radius:var(--radius-xs);display:flex;align-items:flex-end;padding:6px;font:400 11px/1 var(--font-mono);color:var(--fg-2)">4</div>
+      <div style="display:var(--from-md);background:var(--highlight-tint);border-radius:var(--radius-xs);padding:6px;font:400 11px/1 var(--font-mono);color:var(--fg-2);padding-top:78px">5</div>
+      <div style="display:var(--from-md);background:var(--highlight-tint);border-radius:var(--radius-xs);padding:6px;font:400 11px/1 var(--font-mono);color:var(--fg-2);padding-top:78px">6</div>
+      <div style="display:var(--from-md);background:var(--highlight-tint);border-radius:var(--radius-xs);padding:6px;font:400 11px/1 var(--font-mono);color:var(--fg-2);padding-top:78px">7</div>
+      <div style="display:var(--from-md);background:var(--highlight-tint);border-radius:var(--radius-xs);padding:6px;font:400 11px/1 var(--font-mono);color:var(--fg-2);padding-top:78px">8</div>
+      <div style="display:var(--from-lg);background:var(--highlight-tint);border-radius:var(--radius-xs);padding:6px;font:400 11px/1 var(--font-mono);color:var(--fg-2);padding-top:78px">9</div>
+      <div style="display:var(--from-lg);background:var(--highlight-tint);border-radius:var(--radius-xs);padding:6px;font:400 11px/1 var(--font-mono);color:var(--fg-2);padding-top:78px">10</div>
+      <div style="display:var(--from-lg);background:var(--highlight-tint);border-radius:var(--radius-xs);padding:6px;font:400 11px/1 var(--font-mono);color:var(--fg-2);padding-top:78px">11</div>
+      <div style="display:var(--from-lg);background:var(--highlight-tint);border-radius:var(--radius-xs);padding:6px;font:400 11px/1 var(--font-mono);color:var(--fg-2);padding-top:78px">12</div>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:var(--space-2);font:400 12px/16px var(--font-mono);color:var(--fg-2)">
+      <div style="display:flex;flex-direction:column;gap:2px;padding:var(--space-3);border-radius:var(--radius-sm);background:var(--bg-card);box-shadow:var(--shadow-1)"><span style="color:var(--fg-3)">text</span><span>680px · prose, lone forms</span></div>
+      <div style="display:flex;flex-direction:column;gap:2px;padding:var(--space-3);border-radius:var(--radius-sm);background:var(--bg-card);box-shadow:var(--shadow-1)"><span style="color:var(--fg-3)">page</span><span>1200px · every page</span></div>
+      <div style="display:flex;flex-direction:column;gap:2px;padding:var(--space-3);border-radius:var(--radius-sm);background:var(--bg-card);box-shadow:var(--shadow-1)"><span style="color:var(--fg-3)">wide</span><span>1440px · year grids</span></div>
+      <div style="display:flex;flex-direction:column;gap:2px;padding:var(--space-3);border-radius:var(--radius-sm);background:var(--bg-card);box-shadow:var(--shadow-1)"><span style="color:var(--fg-3)">margin</span><span>16 · 32 · 32 · 48 · 64</span></div>
+    </div>
+  </div>
+
+  <div style="margin-top:var(--space-12);display:flex;flex-direction:column;gap:var(--space-4)">
+    <h2 style="margin:0;font-size:var(--text-heading-sm);line-height:var(--lh-heading-sm);letter-spacing:var(--track-heading-sm);font-weight:600">Colour roles</h2>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:var(--space-4) var(--space-3)">
+      <div style="display:flex;flex-direction:column;gap:6px"><div style="height:48px;border-radius:var(--radius-sm);background:var(--bg-canvas);box-shadow:inset 0 0 0 1px var(--line-strong)"></div><span style="font:500 12px/16px var(--font-mono)">bg-canvas</span><span style="font-size:12px;line-height:16px;color:var(--fg-3)">the page</span></div>
+      <div style="display:flex;flex-direction:column;gap:6px"><div style="height:48px;border-radius:var(--radius-sm);background:var(--bg-card);box-shadow:inset 0 0 0 1px var(--line-strong)"></div><span style="font:500 12px/16px var(--font-mono)">bg-card</span><span style="font-size:12px;line-height:16px;color:var(--fg-3)">cards, fields, tables</span></div>
+      <div style="display:flex;flex-direction:column;gap:6px"><div style="height:48px;border-radius:var(--radius-sm);background:var(--bg-subtle)"></div><span style="font:500 12px/16px var(--font-mono)">bg-subtle</span><span style="font-size:12px;line-height:16px;color:var(--fg-3)">panels, wells</span></div>
+      <div style="display:flex;flex-direction:column;gap:6px"><div style="height:48px;border-radius:var(--radius-sm);background:var(--bg-band)"></div><span style="font:500 12px/16px var(--font-mono)">bg-band</span><span style="font-size:12px;line-height:16px;color:var(--fg-3)">night band</span></div>
+      <div style="display:flex;flex-direction:column;gap:6px"><div style="height:48px;border-radius:var(--radius-sm);background:var(--fg)"></div><span style="font:500 12px/16px var(--font-mono)">fg</span><span style="font-size:12px;line-height:16px;color:var(--fg-3)">ink: headings, figures</span></div>
+      <div style="display:flex;flex-direction:column;gap:6px"><div style="height:48px;border-radius:var(--radius-sm);background:var(--fg-2)"></div><span style="font:500 12px/16px var(--font-mono)">fg-2</span><span style="font-size:12px;line-height:16px;color:var(--fg-3)">body, secondary</span></div>
+      <div style="display:flex;flex-direction:column;gap:6px"><div style="height:48px;border-radius:var(--radius-sm);background:var(--fg-3)"></div><span style="font:500 12px/16px var(--font-mono)">fg-3</span><span style="font-size:12px;line-height:16px;color:var(--fg-3)">captions, hints</span></div>
+      <div style="display:flex;flex-direction:column;gap:6px"><div style="height:48px;border-radius:var(--radius-sm);background:var(--line)"></div><span style="font:500 12px/16px var(--font-mono)">line</span><span style="font-size:12px;line-height:16px;color:var(--fg-3)">hairline dividers</span></div>
+      <div style="display:flex;flex-direction:column;gap:6px"><div style="height:48px;border-radius:var(--radius-sm);background:var(--edge)"></div><span style="font:500 12px/16px var(--font-mono)">edge</span><span style="font-size:12px;line-height:16px;color:var(--fg-3)">a field's edge, 3:1</span></div>
+      <div style="display:flex;flex-direction:column;gap:6px"><div style="height:48px;border-radius:var(--radius-sm);background:var(--link)"></div><span style="font:500 12px/16px var(--font-mono)">link · focus</span><span style="font-size:12px;line-height:16px;color:var(--fg-3)">links, chosen option</span></div>
+      <div style="display:flex;flex-direction:column;gap:6px"><div style="height:48px;border-radius:var(--radius-sm);background:var(--highlight)"></div><span style="font:500 12px/16px var(--font-mono)">highlight</span><span style="font-size:12px;line-height:16px;color:var(--fg-3)">what the bank reads</span></div>
+      <div style="display:flex;flex-direction:column;gap:6px"><div style="height:48px;border-radius:var(--radius-sm);background:var(--margin)"></div><span style="font:500 12px/16px var(--font-mono)">margin</span><span style="font-size:12px;line-height:16px;color:var(--fg-3)">ledger rule only</span></div>
+      <div style="display:flex;flex-direction:column;gap:6px"><div style="height:48px;border-radius:var(--radius-sm);background:var(--good-tint);display:flex;align-items:center;padding:0 12px;color:var(--good);font-weight:600;font-size:14px">Meets</div><span style="font:500 12px/16px var(--font-mono)">good</span><span style="font-size:12px;line-height:16px;color:var(--fg-3)">verdicts only</span></div>
+      <div style="display:flex;flex-direction:column;gap:6px"><div style="height:48px;border-radius:var(--radius-sm);background:var(--warn-tint);display:flex;align-items:center;padding:0 12px;color:var(--warn);font-weight:600;font-size:14px">Close</div><span style="font:500 12px/16px var(--font-mono)">warn</span><span style="font-size:12px;line-height:16px;color:var(--fg-3)">verdicts only</span></div>
+      <div style="display:flex;flex-direction:column;gap:6px"><div style="height:48px;border-radius:var(--radius-sm);background:var(--bad-tint);display:flex;align-items:center;padding:0 12px;color:var(--bad);font-weight:600;font-size:14px">Short</div><span style="font:500 12px/16px var(--font-mono)">bad</span><span style="font-size:12px;line-height:16px;color:var(--fg-3)">verdicts, errors</span></div>
+      <div style="display:flex;flex-direction:column;gap:6px"><div style="height:48px;border-radius:var(--radius-sm);display:grid;grid-template-columns:1fr 1fr 1fr;overflow:hidden"><span style="background:var(--viz-1)"></span><span style="background:var(--viz-2)"></span><span style="background:var(--viz-3)"></span></div><span style="font:500 12px/16px var(--font-mono)">viz-1 · 2 · 3</span><span style="font-size:12px;line-height:16px;color:var(--fg-3)">series, in that order</span></div>
+    </div>
+  </div>
+
+  <div style="margin-top:var(--space-12);display:flex;flex-direction:column;gap:var(--space-4)">
+    <h2 style="margin:0;font-size:var(--text-heading-sm);line-height:var(--lh-heading-sm);letter-spacing:var(--track-heading-sm);font-weight:600">Type</h2>
+    <div style="display:flex;flex-direction:column;border-top:1px solid var(--line)">
+      <div style="display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--space-2) var(--space-6);padding:var(--space-4) 0;border-bottom:1px solid var(--line)"><span style="flex:0 0 168px;font:400 12px/16px var(--font-mono);color:var(--fg-3)">display-xl · Anek 500<br>40 → 76 fluid</span><span style="flex:1 1 320px;min-width:0;font-family:var(--font-brand);font-weight:500;font-size:var(--text-display-xl);line-height:var(--lh-display-xl);letter-spacing:var(--track-display-xl)">Know your loan before the bank does.</span></div>
+      <div style="display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--space-2) var(--space-6);padding:var(--space-4) 0;border-bottom:1px solid var(--line)"><span style="flex:0 0 168px;font:400 12px/16px var(--font-mono);color:var(--fg-3)">figure-xl · Anek 500<br>tabular</span><span style="flex:1 1 320px;min-width:0;font-family:var(--font-brand);font-weight:500;font-size:var(--text-figure-xl);line-height:var(--lh-figure-xl);font-variant-numeric:var(--figures)">1.41</span></div>
+      <div style="display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--space-2) var(--space-6);padding:var(--space-4) 0;border-bottom:1px solid var(--line)"><span style="flex:0 0 168px;font:400 12px/16px var(--font-mono);color:var(--fg-3)">heading-lg · Geist 600<br>32/40 −0.04em</span><span style="flex:1 1 320px;min-width:0;font-weight:600;font-size:var(--text-heading-lg);line-height:var(--lh-heading-lg);letter-spacing:var(--track-heading-lg)">Can the business repay the loan?</span></div>
+      <div style="display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--space-2) var(--space-6);padding:var(--space-4) 0;border-bottom:1px solid var(--line)"><span style="flex:0 0 168px;font:400 12px/16px var(--font-mono);color:var(--fg-3)">heading-md · 24/32</span><span style="flex:1 1 320px;min-width:0;font-weight:600;font-size:var(--text-heading-md);line-height:var(--lh-heading-md);letter-spacing:var(--track-heading-md)">How much can I borrow?</span></div>
+      <div style="display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--space-2) var(--space-6);padding:var(--space-4) 0;border-bottom:1px solid var(--line)"><span style="flex:0 0 168px;font:400 12px/16px var(--font-mono);color:var(--fg-3)">heading-sm · 20/28</span><span style="flex:1 1 320px;min-width:0;font-weight:600;font-size:var(--text-heading-sm);line-height:var(--lh-heading-sm);letter-spacing:var(--track-heading-sm)">What will each instalment be?</span></div>
+      <div style="display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--space-2) var(--space-6);padding:var(--space-4) 0;border-bottom:1px solid var(--line)"><span style="flex:0 0 168px;font:400 12px/16px var(--font-mono);color:var(--fg-3)">body-lg · 18/28<br>body · 16/24</span><span style="flex:1 1 320px;min-width:0;display:flex;flex-direction:column;gap:var(--space-2);max-width:var(--measure)"><span style="font-size:var(--text-body-lg);line-height:var(--lh-body-lg);color:var(--fg-2)">Six tools each work out one part of the project report, the paper a bank reads before it lends.</span><span style="font-size:var(--text-body);line-height:var(--lh-body);color:var(--fg-2)">No sign-up: the figures you type stay in your browser; we count only which steps are used, never what you type.</span></span></div>
+      <div style="display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--space-2) var(--space-6);padding:var(--space-4) 0;border-bottom:1px solid var(--line)"><span style="flex:0 0 168px;font:400 12px/16px var(--font-mono);color:var(--fg-3)">label · 14/20 500<br>caption · 12/16</span><span style="flex:1 1 320px;min-width:0;display:flex;flex-direction:column;gap:var(--space-1)"><span style="font-size:var(--text-label);line-height:var(--lh-label);letter-spacing:var(--track-label);font-weight:500">Loan amount</span><span style="font-size:var(--text-caption);line-height:var(--lh-caption);color:var(--fg-3)">Ratios to two decimals; amounts in Indian grouping.</span></span></div>
+      <div style="display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--space-2) var(--space-6);padding:var(--space-4) 0;border-bottom:1px solid var(--line)"><span style="flex:0 0 168px;font:400 12px/16px var(--font-mono);color:var(--fg-3)">eyebrow · Geist Mono<br>12/16 caps</span><span style="flex:1 1 320px;min-width:0;font:500 var(--text-eyebrow)/var(--lh-eyebrow) var(--font-mono);letter-spacing:var(--track-eyebrow);text-transform:uppercase;color:var(--fg-3)">Step 2 of 6 · Repayment</span></div>
+      <div style="display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--space-2) var(--space-6);padding:var(--space-4) 0;border-bottom:1px solid var(--line)"><span style="flex:0 0 168px;font:400 12px/16px var(--font-mono);color:var(--fg-3)">figures in tables<br>Geist tabular</span><span style="flex:1 1 320px;min-width:0;display:grid;grid-template-columns:auto auto;justify-content:start;gap:2px var(--space-6);font-variant-numeric:var(--figures);font-size:var(--text-body-sm)"><span style="color:var(--fg-3)">Loan</span><span style="text-align:right">₹4,88,00,000</span><span style="color:var(--fg-3)">EMI</span><span style="text-align:right">₹6,18,183</span><span style="color:var(--fg-3)">DSCR</span><span style="text-align:right;font-weight:600">1.41</span></span></div>
+    </div>
+  </div>
+
+  <div style="margin-top:var(--space-12);display:grid;grid-template-columns:var(--cols-cards);gap:var(--grid-gap)">
+    <div style="display:flex;flex-direction:column;gap:var(--space-3)">
+      <h2 style="margin:0;font-size:var(--text-heading-sm);line-height:var(--lh-heading-sm);letter-spacing:var(--track-heading-sm);font-weight:600">Spacing · 4px base</h2>
+      <div style="display:flex;flex-direction:column;gap:6px;font:400 11px/14px var(--font-mono);color:var(--fg-3)">
+        <div style="display:flex;align-items:center;gap:var(--space-3)"><span style="width:28px">4</span><span style="width:var(--space-1);height:10px;background:var(--fg)"></span></div>
+        <div style="display:flex;align-items:center;gap:var(--space-3)"><span style="width:28px">8</span><span style="width:var(--space-2);height:10px;background:var(--fg)"></span></div>
+        <div style="display:flex;align-items:center;gap:var(--space-3)"><span style="width:28px">12</span><span style="width:var(--space-3);height:10px;background:var(--fg)"></span></div>
+        <div style="display:flex;align-items:center;gap:var(--space-3)"><span style="width:28px">16</span><span style="width:var(--space-4);height:10px;background:var(--fg)"></span></div>
+        <div style="display:flex;align-items:center;gap:var(--space-3)"><span style="width:28px">24</span><span style="width:var(--space-6);height:10px;background:var(--fg)"></span></div>
+        <div style="display:flex;align-items:center;gap:var(--space-3)"><span style="width:28px">32</span><span style="width:var(--space-8);height:10px;background:var(--fg)"></span></div>
+        <div style="display:flex;align-items:center;gap:var(--space-3)"><span style="width:28px">48</span><span style="width:var(--space-12);height:10px;background:var(--fg)"></span></div>
+        <div style="display:flex;align-items:center;gap:var(--space-3)"><span style="width:28px">64</span><span style="width:var(--space-16);height:10px;background:var(--fg)"></span></div>
+        <div style="display:flex;align-items:center;gap:var(--space-3)"><span style="width:28px">96</span><span style="width:var(--space-24);height:10px;background:var(--fg)"></span></div>
+        <div style="display:flex;align-items:center;gap:var(--space-3)"><span style="width:28px">128</span><span style="width:var(--space-32);height:10px;background:var(--fg)"></span></div>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:var(--space-3)">
+      <h2 style="margin:0;font-size:var(--text-heading-sm);line-height:var(--lh-heading-sm);letter-spacing:var(--track-heading-sm);font-weight:600">Radii</h2>
+      <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--space-3);font:400 11px/14px var(--font-mono);color:var(--fg-3)">
+        <div style="display:flex;flex-direction:column;gap:6px"><div style="height:56px;border-radius:var(--radius-xs);background:var(--bg-card);box-shadow:var(--shadow-1)"></div>4 · paper</div>
+        <div style="display:flex;flex-direction:column;gap:6px"><div style="height:56px;border-radius:var(--radius-sm);background:var(--bg-card);box-shadow:var(--shadow-1)"></div>6 · controls</div>
+        <div style="display:flex;flex-direction:column;gap:6px"><div style="height:56px;border-radius:var(--radius-md);background:var(--bg-card);box-shadow:var(--shadow-1)"></div>12 · cards</div>
+        <div style="display:flex;flex-direction:column;gap:6px"><div style="height:56px;border-radius:var(--radius-lg);background:var(--bg-subtle)"></div>16 · panels</div>
+        <div style="display:flex;flex-direction:column;gap:6px"><div style="height:56px;border-radius:var(--radius-xl);background:var(--bg-subtle)"></div>24 · sheets</div>
+        <div style="display:flex;flex-direction:column;gap:6px"><div style="height:56px;border-radius:var(--radius-pill);background:var(--action)"></div>pill · CTA</div>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:var(--space-3)">
+      <h2 style="margin:0;font-size:var(--text-heading-sm);line-height:var(--lh-heading-sm);letter-spacing:var(--track-heading-sm);font-weight:600">Depth</h2>
+      <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-3);font:400 11px/14px var(--font-mono);color:var(--fg-3)">
+        <div style="display:flex;flex-direction:column;gap:6px"><div style="height:56px;border-radius:var(--radius-md);background:var(--bg-card);border:1px solid var(--line)"></div>0 · hairline</div>
+        <div style="display:flex;flex-direction:column;gap:6px"><div style="height:56px;border-radius:var(--radius-md);background:var(--bg-card);box-shadow:var(--shadow-1)"></div>1 · hover</div>
+        <div style="display:flex;flex-direction:column;gap:6px"><div style="height:56px;border-radius:var(--radius-md);background:var(--bg-card);box-shadow:var(--shadow-2)"></div>2 · menus, sheets</div>
+        <div style="display:flex;flex-direction:column;gap:6px"><div style="height:56px;border-radius:var(--radius-xs);background:var(--bg-paper);box-shadow:var(--shadow-paper)"></div>paper · the answer</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="components" data-screen-label="Components" style="max-width:calc(var(--container-page) + var(--page-margin) * 2);margin:0 auto;padding:var(--section-y) var(--page-margin) 0;display:flex;flex-direction:column;gap:var(--space-12)">
+  <div style="display:flex;flex-direction:column;gap:var(--space-4);border-top:1px solid var(--fg);padding-top:var(--space-4)">
+    <span style="font:500 var(--text-eyebrow)/var(--lh-eyebrow) var(--font-mono);letter-spacing:var(--track-eyebrow);text-transform:uppercase;color:var(--fg-3)">02 · Components</span>
+    <h1 style="margin:0;max-width:22ch;font-family:var(--font-brand);font-weight:500;font-size:var(--text-display-lg);line-height:var(--lh-display-lg);letter-spacing:var(--track-display-lg);text-wrap:balance">Pills sell, squares work.</h1>
+    <p style="margin:0;max-width:60ch;font-size:var(--text-body-lg);line-height:var(--lh-body-lg);color:var(--fg-2);text-wrap:pretty">Home and landing pages use pill buttons. Inside a tool every control is a 6px square, 44px tall on a phone and 40px from 1024px.</p>
+  </div>
+
+  <div style="display:flex;flex-direction:column;gap:var(--space-4)">
+    <h2 style="margin:0;font-size:var(--text-heading-sm);line-height:var(--lh-heading-sm);letter-spacing:var(--track-heading-sm);font-weight:600">Buttons</h2>
+    <div style="display:flex;flex-direction:column;gap:var(--space-2)">
+      <span style="font:400 12px/16px var(--font-mono);color:var(--fg-3)">marketing · pill · 48</span>
+      <div style="display:flex;flex-wrap:wrap;gap:var(--space-3);align-items:center">
+        <button style="height:var(--control-lg);padding:0 22px;border:0;border-radius:var(--radius-pill);background:var(--action);color:var(--on-action);font:500 16px/1 var(--font-sans);cursor:pointer" style-hover="background:var(--action-hover)">Start a project report</button>
+        <button style="height:var(--control-lg);padding:0 22px;border:1px solid var(--line-strong);border-radius:var(--radius-pill);background:var(--bg-card);color:var(--fg);font:500 16px/1 var(--font-sans);cursor:pointer" style-hover="background:var(--bg-hover)">See a sample report</button>
+        <a href="#" style="font-size:16px;font-weight:500">How it works →</a>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:var(--space-2)">
+      <span style="font:400 12px/16px var(--font-mono);color:var(--fg-3)">tool · 6px · control-md (44 phone / 40 desktop) · sm 32</span>
+      <div style="display:flex;flex-wrap:wrap;gap:var(--space-3);align-items:center">
+        <button style="height:var(--control-md);padding:0 16px;border:0;border-radius:var(--radius-sm);background:var(--action);color:var(--on-action);font:500 var(--text-ui)/1 var(--font-sans);cursor:pointer" style-hover="background:var(--action-hover)">Next: repayment</button>
+        <button style="height:var(--control-md);padding:0 16px;border:1px solid var(--line-strong);border-radius:var(--radius-sm);background:var(--bg-card);color:var(--fg);font:500 var(--text-ui)/1 var(--font-sans);cursor:pointer" style-hover="background:var(--bg-hover)">Back</button>
+        <button style="height:var(--control-md);padding:0 12px;border:0;border-radius:var(--radius-sm);background:transparent;color:var(--fg-2);font:500 var(--text-ui)/1 var(--font-sans);cursor:pointer" style-hover="background:var(--bg-hover);color:var(--fg)">Change</button>
+        <button style="height:var(--control-sm);padding:0 10px;border:1px solid var(--line-strong);border-radius:var(--radius-sm);background:var(--bg-card);color:var(--fg);font:500 13px/1 var(--font-sans);cursor:pointer">Download PDF</button>
+        <button disabled style="height:var(--control-md);padding:0 16px;border:0;border-radius:var(--radius-sm);background:var(--bg-subtle);color:var(--fg-disabled);font:500 var(--text-ui)/1 var(--font-sans);cursor:not-allowed">Next</button>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:var(--space-2)">
+      <span style="font:400 12px/16px var(--font-mono);color:var(--fg-3)">chips · pill · filters and choices</span>
+      <div style="display:flex;flex-wrap:wrap;gap:var(--space-2)">
+        <span style="display:inline-flex;align-items:center;height:32px;padding:0 14px;border-radius:var(--radius-pill);background:var(--action);color:var(--on-action);font:500 14px/1 var(--font-sans)">Term loan</span>
+        <span style="display:inline-flex;align-items:center;height:32px;padding:0 14px;border-radius:var(--radius-pill);border:1px solid var(--line-strong);background:var(--bg-card);color:var(--fg);font:500 14px/1 var(--font-sans)">Working capital</span>
+        <span style="display:inline-flex;align-items:center;height:32px;padding:0 14px;border-radius:var(--radius-pill);border:1px solid var(--line-strong);background:var(--bg-card);color:var(--fg);font:500 14px/1 var(--font-sans)">Home loan</span>
+      </div>
+    </div>
+  </div>
+
+  <div style="display:flex;flex-direction:column;gap:var(--space-4)">
+    <h2 style="margin:0;font-size:var(--text-heading-sm);line-height:var(--lh-heading-sm);letter-spacing:var(--track-heading-sm);font-weight:600">Forms</h2>
+    <div style="background:var(--bg-card);border:1px solid var(--line);border-radius:var(--radius-md);padding:var(--card-pad);display:grid;grid-template-columns:var(--cols-form);gap:var(--space-6) var(--grid-gap)">
+      <label style="display:flex;flex-direction:column;gap:6px">
+        <span style="font-size:var(--text-label);line-height:var(--lh-label);font-weight:500;color:var(--fg)">Loan amount</span>
+        <span style="position:relative;display:block"><span style="position:absolute;left:12px;top:0;bottom:0;display:flex;align-items:center;color:var(--fg-3);pointer-events:none">₹</span><input defaultValue="4,88,00,000" inputMode="numeric" style="width:100%;height:var(--control-md);border:1px solid var(--edge);border-radius:var(--radius-sm);background:var(--bg-card);padding:0 12px 0 30px;color:var(--fg);font:400 16px/1 var(--font-sans);font-variant-numeric:var(--figures)" style-focus="outline:none;border-color:var(--focus);box-shadow:0 0 0 1px var(--focus)"></span>
+        <span style="font-size:var(--text-caption);line-height:var(--lh-caption);color:var(--fg-3)">Four crore eighty-eight lakh</span>
+      </label>
+      <label style="display:flex;flex-direction:column;gap:6px">
+        <span style="font-size:var(--text-label);line-height:var(--lh-label);font-weight:500;color:var(--fg)">Interest rate</span>
+        <span style="display:flex;align-items:center;height:var(--control-md);border:1px solid var(--bad);border-radius:var(--radius-sm);background:var(--bg-card);padding:0 12px;gap:8px;box-shadow:0 0 0 1px var(--bad)"><input defaultValue="45" inputMode="decimal" style="flex:1;min-width:0;border:0;outline:0;background:transparent;color:var(--fg);font:400 16px/1 var(--font-sans);font-variant-numeric:var(--figures)"><span style="color:var(--fg-3)">% a year</span></span>
+        <span style="font-size:var(--text-caption);line-height:var(--lh-caption);color:var(--bad);font-weight:500">Enter a rate between 1% and 30%</span>
+      </label>
+      <div style="display:flex;flex-direction:column;gap:6px">
+        <span style="font-size:var(--text-label);line-height:var(--lh-label);font-weight:500;color:var(--fg)">Tenure</span>
+        <span style="position:relative;display:flex;align-items:center;height:var(--control-md);border:1px solid var(--edge);border-radius:var(--radius-sm);background:var(--bg-card);padding:0 36px 0 12px;font-size:16px;font-variant-numeric:var(--figures)">10 years<span style="position:absolute;right:14px;top:50%;width:7px;height:7px;border-right:1.5px solid var(--fg-2);border-bottom:1.5px solid var(--fg-2);transform:translateY(-70%) rotate(45deg)"></span></span>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:6px">
+        <span style="font-size:var(--text-label);line-height:var(--lh-label);font-weight:500;color:var(--fg)">Repayment</span>
+        <div role="radiogroup" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));height:var(--control-md);padding:3px;gap:3px;border-radius:var(--radius-sm);background:var(--bg-subtle)">
+          <sc-for list="{{ repayWays }}" as="w" hint-placeholder-count="3">
+            <button onClick="{{ w.pick }}" aria-pressed="{{ w.on }}" style="border:0;border-radius:4px;background:{{ w.bg }};box-shadow:{{ w.shadow }};color:{{ w.color }};font:500 var(--text-ui)/1.1 var(--font-sans);cursor:pointer;padding:0 6px">{{ w.label }}</button>
+          </sc-for>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div style="display:flex;flex-direction:column;gap:var(--space-4)">
+    <h2 style="margin:0;font-size:var(--text-heading-sm);line-height:var(--lh-heading-sm);letter-spacing:var(--track-heading-sm);font-weight:600">Cards, panels, paper</h2>
+    <div style="display:grid;grid-template-columns:var(--cols-cards);gap:var(--grid-gap)">
+      <a href="#" style="text-decoration:none;color:var(--fg);display:flex;flex-direction:column;gap:var(--space-2);background:var(--bg-card);border:1px solid var(--line);border-radius:var(--radius-md);padding:var(--card-pad);transition:box-shadow var(--dur-base) var(--ease-out),border-color var(--dur-base)" style-hover="border-color:var(--line-strong);box-shadow:var(--shadow-2)">
+        <span style="font:500 var(--text-eyebrow)/var(--lh-eyebrow) var(--font-mono);letter-spacing:var(--track-eyebrow);text-transform:uppercase;color:var(--fg-3)">Card · hairline · 12</span>
+        <span style="font-weight:600;font-size:var(--text-heading-sm);line-height:var(--lh-heading-sm);letter-spacing:var(--track-heading-sm)">DSCR statement</span>
+        <span style="font-size:var(--text-body-sm);line-height:var(--lh-body-sm);color:var(--fg-2)">Can the business repay the loan? Year by year, against the bank's 1.25.</span>
+        <span style="margin-top:var(--space-2);font-size:var(--text-body-sm);font-weight:500;color:var(--link)">Open the tool →</span>
+      </a>
+      <div style="display:flex;flex-direction:column;gap:var(--space-2);background:var(--bg-subtle);border-radius:var(--radius-lg);padding:var(--panel-pad)">
+        <span style="font:500 var(--text-eyebrow)/var(--lh-eyebrow) var(--font-mono);letter-spacing:var(--track-eyebrow);text-transform:uppercase;color:var(--fg-3)">Panel · fill · 16 · no border</span>
+        <span style="font-weight:600;font-size:var(--text-heading-sm);line-height:var(--lh-heading-sm);letter-spacing:var(--track-heading-sm)">What we assumed</span>
+        <span style="font-size:var(--text-body-sm);line-height:var(--lh-body-sm);color:var(--fg-2)">Groups what is read, never what is tapped. Holds rows and a Change link.</span>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:var(--space-2);background:var(--sheet-margin),var(--bg-paper);border-radius:var(--radius-xs);padding:var(--card-pad) var(--card-pad) var(--card-pad) 48px;box-shadow:var(--shadow-paper);position:relative">
+        
+        <span style="font:500 var(--text-eyebrow)/var(--lh-eyebrow) var(--font-mono);letter-spacing:var(--track-eyebrow);text-transform:uppercase;color:var(--fg-3)">Sheet · red margin · 4</span>
+        <span style="font-weight:600;font-size:var(--text-heading-sm);line-height:var(--lh-heading-sm);letter-spacing:var(--track-heading-sm)">The answer</span>
+        <span style="font-size:var(--text-body-sm);line-height:var(--lh-body-sm);color:var(--fg-2)">One per page. It is what goes to the bank, so it looks like a sheet.</span>
+      </div>
+    </div>
+  </div>
+
+  <div style="display:flex;flex-direction:column;gap:var(--space-4)">
+    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:var(--space-4);flex-wrap:wrap">
+      <h2 style="margin:0;font-size:var(--text-heading-sm);line-height:var(--lh-heading-sm);letter-spacing:var(--track-heading-sm);font-weight:600">Figures and verdicts</h2>
+      <span style="font:400 12px/16px var(--font-mono);color:var(--fg-3)">2 up on a phone · 4 from 768</span>
+    </div>
+    <div style="display:grid;grid-template-columns:var(--cols-stats);border:1px solid var(--line);border-radius:var(--radius-md);background:var(--bg-card);overflow:hidden;gap:1px;background-color:var(--line)">
+      <div style="display:flex;flex-direction:column;gap:var(--space-1);padding:var(--card-pad);background:var(--bg-card)"><span style="font-size:var(--text-caption);line-height:var(--lh-caption);color:var(--fg-3)">Average DSCR</span><span style="font-weight:600;font-size:var(--text-figure-lg);line-height:var(--lh-figure-lg);letter-spacing:-0.03em;font-variant-numeric:var(--figures)">1.41</span><span style="align-self:flex-start;display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px;border-radius:var(--radius-xs);background:var(--good-tint);color:var(--good);font:600 12px/1 var(--font-sans)">✓ Meets 1.25</span></div>
+      <div style="display:flex;flex-direction:column;gap:var(--space-1);padding:var(--card-pad);background:var(--bg-card)"><span style="font-size:var(--text-caption);line-height:var(--lh-caption);color:var(--fg-3)">Lowest year</span><span style="font-weight:600;font-size:var(--text-figure-lg);line-height:var(--lh-figure-lg);letter-spacing:-0.03em;font-variant-numeric:var(--figures)">1.12</span><span style="align-self:flex-start;display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:var(--radius-xs);background:var(--bad-tint);color:var(--bad);font:600 12px/1 var(--font-sans)">Short · year 1</span></div>
+      <div style="display:flex;flex-direction:column;gap:var(--space-1);padding:var(--card-pad);background:var(--bg-card)"><span style="font-size:var(--text-caption);line-height:var(--lh-caption);color:var(--fg-3)">Loan</span><span style="font-weight:600;font-size:var(--text-figure-lg);line-height:var(--lh-figure-lg);letter-spacing:-0.03em;font-variant-numeric:var(--figures)">₹4.88 Cr</span><span style="font-size:var(--text-caption);line-height:var(--lh-caption);color:var(--fg-3)">9% · 10 years</span></div>
+      <div style="display:flex;flex-direction:column;gap:var(--space-1);padding:var(--card-pad);background:var(--bg-card)"><span style="font-size:var(--text-caption);line-height:var(--lh-caption);color:var(--fg-3)">Monthly EMI</span><span style="font-weight:600;font-size:var(--text-figure-lg);line-height:var(--lh-figure-lg);letter-spacing:-0.03em;font-variant-numeric:var(--figures)">₹6,18,183</span><span style="font-size:var(--text-caption);line-height:var(--lh-caption);color:var(--fg-3)">120 instalments</span></div>
+    </div>
+  </div>
+
+  <div style="display:flex;flex-direction:column;gap:var(--space-4)">
+    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:var(--space-4);flex-wrap:wrap">
+      <h2 style="margin:0;font-size:var(--text-heading-sm);line-height:var(--lh-heading-sm);letter-spacing:var(--track-heading-sm);font-weight:600">Statement table</h2>
+      <span style="font:400 12px/16px var(--font-mono);color:var(--fg-3)">table from 768 · cards on a phone · row-h 48 / 40 / 36</span>
+    </div>
+    <div style="display:var(--from-md);border:1px solid var(--line);border-radius:var(--radius-md);background:var(--bg-card);overflow:hidden">
+      <table style="width:100%;border-collapse:collapse;font-size:var(--text-ui);font-variant-numeric:var(--figures)">
+        <thead><tr style="background:var(--bg-subtle)">
+          <th style="height:var(--row-h);padding:0 var(--space-4);text-align:left;font:500 var(--text-eyebrow)/1 var(--font-mono);letter-spacing:var(--track-eyebrow);text-transform:uppercase;color:var(--fg-3);border-bottom:1px solid var(--line)">Year</th>
+          <th style="height:var(--row-h);padding:0 var(--space-4);text-align:right;font:500 var(--text-eyebrow)/1 var(--font-mono);letter-spacing:var(--track-eyebrow);text-transform:uppercase;color:var(--fg-3);border-bottom:1px solid var(--line)">Cash to repay</th>
+          <th style="height:var(--row-h);padding:0 var(--space-4);text-align:right;font:500 var(--text-eyebrow)/1 var(--font-mono);letter-spacing:var(--track-eyebrow);text-transform:uppercase;color:var(--fg-3);border-bottom:1px solid var(--line)">Due to the bank</th>
+          <th style="height:var(--row-h);padding:0 var(--space-4);text-align:right;font:500 var(--text-eyebrow)/1 var(--font-mono);letter-spacing:var(--track-eyebrow);text-transform:uppercase;color:var(--fg-3);border-bottom:1px solid var(--line)">DSCR</th>
+        </tr></thead>
+        <tbody>
+          <sc-for list="{{ years }}" as="y" hint-placeholder-count="5">
+            <tr style="border-bottom:1px solid var(--line)">
+              <td style="height:var(--row-h);padding:0 var(--space-4);color:var(--fg-2)">{{ y.label }}</td>
+              <td style="height:var(--row-h);padding:0 var(--space-4);text-align:right">{{ y.cash }}</td>
+              <td style="height:var(--row-h);padding:0 var(--space-4);text-align:right">{{ y.debt }}</td>
+              <td style="height:var(--row-h);padding:0 var(--space-4);text-align:right;font-weight:600;color:{{ y.tone }}">{{ y.dscr }}</td>
+            </tr>
+          </sc-for>
+          <tr>
+            <td style="height:var(--row-h);padding:0 var(--space-4);font-weight:600;border-top:1px solid var(--rule-total)">Five years</td>
+            <td style="height:var(--row-h);padding:0 var(--space-4);text-align:right;font-weight:600;border-top:1px solid var(--rule-total)">₹5,21,49,918</td>
+            <td style="height:var(--row-h);padding:0 var(--space-4);text-align:right;font-weight:600;border-top:1px solid var(--rule-total)">₹3,70,90,980</td>
+            <td style="height:var(--row-h);padding:0 var(--space-4);text-align:right;font-weight:600;border-top:1px solid var(--rule-total)"><span style="background:var(--mark-sm);display:inline-block;line-height:1.25;padding:0 5px;color:var(--on-mark)">1.41</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div style="display:var(--below-md)">
+      <div style="display:flex;flex-direction:column;border:1px solid var(--line);border-radius:var(--radius-md);background:var(--bg-card)">
+        <sc-for list="{{ years }}" as="y" hint-placeholder-count="5">
+          <div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px var(--space-4);padding:var(--space-3) var(--space-4);border-bottom:1px solid var(--line);font-variant-numeric:var(--figures)">
+            <span style="font-weight:500">{{ y.label }}</span>
+            <span style="font-weight:600;text-align:right;color:{{ y.tone }}">{{ y.dscr }}</span>
+            <span style="font-size:var(--text-caption);line-height:var(--lh-caption);color:var(--fg-3)">{{ y.cash }} for {{ y.debt }} due</span>
+            <span style="font-size:var(--text-caption);line-height:var(--lh-caption);color:{{ y.tone }};text-align:right">{{ y.verdict }}</span>
+          </div>
+        </sc-for>
+        <div style="display:flex;justify-content:space-between;padding:var(--space-3) var(--space-4);font-weight:600;font-variant-numeric:var(--figures)"><span>Five years</span><span style="background:var(--mark-sm);display:inline-block;line-height:1.25;padding:0 5px;color:var(--on-mark)">1.41</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div style="display:flex;flex-direction:column;gap:var(--space-4)">
+    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:var(--space-4);flex-wrap:wrap">
+      <h2 style="margin:0;font-size:var(--text-heading-sm);line-height:var(--lh-heading-sm);letter-spacing:var(--track-heading-sm);font-weight:600">Chart · against a level</h2>
+      <span style="font:400 12px/16px var(--font-mono);color:var(--fg-3)">direct labels · no legend · benchmark a 2px marigold line</span>
+    </div>
+    <div style="background:var(--bg-card);border:1px solid var(--line);border-radius:var(--radius-md);padding:var(--card-pad);display:flex;flex-direction:column;gap:var(--space-3)">
+      <sc-for list="{{ years }}" as="y" hint-placeholder-count="5">
+        <div style="display:grid;grid-template-columns:56px minmax(0,1fr) 44px;align-items:center;gap:var(--space-3);font-size:var(--text-body-sm);font-variant-numeric:var(--figures)">
+          <span style="color:var(--fg-3)">{{ y.short }}</span>
+          <span style="position:relative;height:var(--bar-h-lg);border-radius:2px;background:var(--viz-track)">
+            <span style="position:absolute;left:0;top:0;bottom:0;width:{{ y.pct }};border-radius:2px;background:{{ y.bar }}"></span>
+            <span style="position:absolute;left:62.5%;top:-5px;bottom:-5px;width:2px;background:var(--viz-benchmark)"></span>
+          </span>
+          <span style="text-align:right;font-weight:600;color:{{ y.tone }}">{{ y.dscr }}</span>
+        </div>
+      </sc-for>
+      <div style="display:grid;grid-template-columns:56px minmax(0,1fr) 44px;gap:var(--space-3);font:400 11px/14px var(--font-mono);color:var(--fg-3)"><span></span><span style="position:relative;height:14px"><span style="position:absolute;left:62.5%;transform:translateX(-50%);white-space:nowrap">bank's level 1.25</span></span><span></span></div>
+    </div>
+  </div>
+
+</div>
+
+<div id="composition" data-screen-label="Composition" style="padding:var(--section-y) 0 var(--space-24)">
+  <div style="max-width:calc(var(--container-page) + var(--page-margin) * 2);margin:0 auto;padding:0 var(--page-margin) var(--space-8);display:flex;flex-direction:column;gap:var(--space-3)">
+    <span style="font:500 var(--text-eyebrow)/var(--lh-eyebrow) var(--font-mono);letter-spacing:var(--track-eyebrow);text-transform:uppercase;color:var(--fg-3);border-top:1px solid var(--fg);padding-top:var(--space-4);margin-bottom:var(--space-1)">03 · Composition</span>
+    <h1 style="margin:0;max-width:22ch;font-family:var(--font-brand);font-weight:500;font-size:var(--text-display-lg);line-height:var(--lh-display-lg);letter-spacing:var(--track-display-lg);text-wrap:balance;max-width:var(--container-text)">A tool page at this width.</h1>
+    <p style="margin:0;font-size:var(--text-body);line-height:var(--lh-body);color:var(--fg-2);max-width:var(--container-text)">Phone: the answer first, then the questions, a bar at the foot. 1024: questions left, answer pinned right. 1440: the steps rail joins on the left. 1920: the same page, wider margins.</p>
+  </div>
+
+  <div style="border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--bg-canvas)">
+    <div style="height:var(--nav-h);border-bottom:1px solid var(--line);background:var(--bg-card)">
+      <div style="max-width:calc(var(--container-page) + var(--page-margin) * 2);margin:0 auto;padding:0 var(--page-margin);height:100%;display:flex;align-items:center;gap:var(--space-6)">
+        <span style="font-family:var(--font-brand);font-weight:500;font-size:20px;letter-spacing:-0.01em">Arthaganit</span>
+        <div style="display:var(--from-lg)"><div style="display:flex;gap:var(--space-1)">
+          <a href="#" style="display:flex;align-items:center;height:32px;padding:0 10px;border-radius:var(--radius-pill);font-size:14px;color:var(--fg-2);text-decoration:none" style-hover="background:var(--bg-hover);color:var(--fg)">Estimate</a>
+          <a href="#" style="display:flex;align-items:center;height:32px;padding:0 10px;border-radius:var(--radius-pill);font-size:14px;color:var(--fg-2);text-decoration:none" style-hover="background:var(--bg-hover);color:var(--fg)">Eligibility</a>
+          <a href="#" style="display:flex;align-items:center;height:32px;padding:0 10px;border-radius:var(--radius-pill);font-size:14px;color:var(--fg-2);text-decoration:none" style-hover="background:var(--bg-hover);color:var(--fg)">Projections</a>
+          <a href="#" style="display:flex;align-items:center;height:32px;padding:0 10px;border-radius:var(--radius-pill);font-size:14px;color:var(--fg-2);text-decoration:none" style-hover="background:var(--bg-hover);color:var(--fg)">CMA</a>
+          <a href="#" style="display:flex;align-items:center;height:32px;padding:0 10px;border-radius:var(--radius-pill);font-size:14px;color:var(--fg);font-weight:500;background:var(--bg-subtle);text-decoration:none">DSCR</a>
+          <a href="#" style="display:flex;align-items:center;height:32px;padding:0 10px;border-radius:var(--radius-pill);font-size:14px;color:var(--fg-2);text-decoration:none" style-hover="background:var(--bg-hover);color:var(--fg)">Schedule</a>
+        </div></div>
+        <span style="flex:1"></span>
+        <div style="display:var(--below-lg)"><button aria-label="Menu" style="width:var(--touch-min);height:var(--touch-min);display:flex;flex-direction:column;justify-content:center;align-items:center;gap:5px;border:0;background:transparent;cursor:pointer;padding:0"><span style="width:18px;height:1.5px;background:var(--fg)"></span><span style="width:18px;height:1.5px;background:var(--fg)"></span></button></div>
+        <div style="display:var(--from-lg)"><button style="height:var(--control-sm);padding:0 12px;border:0;border-radius:var(--radius-sm);background:var(--action);color:var(--on-action);font:500 13px/1 var(--font-sans);cursor:pointer">Start a project report</button></div>
+      </div>
+    </div>
+
+    <div style="max-width:calc(var(--container-page) + var(--page-margin) * 2);margin:0 auto;padding:var(--space-8) var(--page-margin) var(--space-16);display:grid;grid-template-columns:var(--cols-tool);gap:var(--space-8) var(--grid-gap);align-items:start">
+
+      <div style="display:var(--from-xl);position:sticky;top:72px">
+        <div style="display:flex;flex-direction:column;gap:2px">
+          <span style="font:500 var(--text-eyebrow)/var(--lh-eyebrow) var(--font-mono);letter-spacing:var(--track-eyebrow);text-transform:uppercase;color:var(--fg-3);padding:0 10px 8px">DSCR · 6 steps</span>
+          <sc-for list="{{ steps }}" as="s" hint-placeholder-count="6">
+            <a href="#" style="display:flex;align-items:center;gap:10px;height:var(--control-sm);padding:0 10px;border-radius:var(--radius-sm);background:{{ s.bg }};color:{{ s.color }};font-size:14px;font-weight:{{ s.weight }};text-decoration:none" style-hover="background:var(--bg-hover)">
+              <span style="width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font:500 11px/1 var(--font-mono);border:1px solid {{ s.ring }};background:{{ s.dot }};color:{{ s.dotFg }}">{{ s.mark }}</span>{{ s.label }}
+            </a>
+          </sc-for>
+        </div>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:var(--space-6);min-width:0">
+        <div style="display:flex;flex-direction:column;gap:var(--space-2)">
+          <span style="font:500 var(--text-eyebrow)/var(--lh-eyebrow) var(--font-mono);letter-spacing:var(--track-eyebrow);text-transform:uppercase;color:var(--fg-3)">Step 3 of 6 · Repayment</span>
+          <h2 style="margin:0;font-weight:600;font-size:var(--text-heading-lg);line-height:var(--lh-heading-lg);letter-spacing:var(--track-heading-lg)">How is the loan repaid?</h2>
+        </div>
+        <div style="display:grid;grid-template-columns:var(--cols-form);gap:var(--space-6) var(--grid-gap)">
+          <label style="display:flex;flex-direction:column;gap:6px"><span style="font-size:var(--text-label);line-height:var(--lh-label);font-weight:500">Loan amount</span><span style="position:relative;display:block"><span style="position:absolute;left:12px;top:0;bottom:0;display:flex;align-items:center;color:var(--fg-3);pointer-events:none">₹</span><input defaultValue="4,88,00,000" inputMode="numeric" style="width:100%;height:var(--control-md);border:1px solid var(--edge);border-radius:var(--radius-sm);background:var(--bg-card);padding:0 12px 0 30px;color:var(--fg);font:400 16px/1 var(--font-sans);font-variant-numeric:var(--figures)" style-focus="outline:none;border-color:var(--focus);box-shadow:0 0 0 1px var(--focus)"></span></label>
+          <label style="display:flex;flex-direction:column;gap:6px"><span style="font-size:var(--text-label);line-height:var(--lh-label);font-weight:500">Interest rate</span><span style="position:relative;display:block"><input defaultValue="9" inputMode="decimal" style="width:100%;height:var(--control-md);border:1px solid var(--edge);border-radius:var(--radius-sm);background:var(--bg-card);padding:0 84px 0 12px;color:var(--fg);font:400 16px/1 var(--font-sans);font-variant-numeric:var(--figures)" style-focus="outline:none;border-color:var(--focus);box-shadow:0 0 0 1px var(--focus)"><span style="position:absolute;right:12px;top:0;bottom:0;display:flex;align-items:center;color:var(--fg-3);pointer-events:none">% a year</span></span></label>
+          <label style="display:flex;flex-direction:column;gap:6px"><span style="font-size:var(--text-label);line-height:var(--lh-label);font-weight:500">Tenure</span><span style="position:relative;display:block"><input defaultValue="10" inputMode="numeric" style="width:100%;height:var(--control-md);border:1px solid var(--edge);border-radius:var(--radius-sm);background:var(--bg-card);padding:0 64px 0 12px;color:var(--fg);font:400 16px/1 var(--font-sans);font-variant-numeric:var(--figures)" style-focus="outline:none;border-color:var(--focus);box-shadow:0 0 0 1px var(--focus)"><span style="position:absolute;right:12px;top:0;bottom:0;display:flex;align-items:center;color:var(--fg-3);pointer-events:none">years</span></span></label>
+          <label style="display:flex;flex-direction:column;gap:6px"><span style="font-size:var(--text-label);line-height:var(--lh-label);font-weight:500">Moratorium</span><span style="position:relative;display:block"><input defaultValue="6" inputMode="numeric" style="width:100%;height:var(--control-md);border:1px solid var(--edge);border-radius:var(--radius-sm);background:var(--bg-card);padding:0 72px 0 12px;color:var(--fg);font:400 16px/1 var(--font-sans);font-variant-numeric:var(--figures)" style-focus="outline:none;border-color:var(--focus);box-shadow:0 0 0 1px var(--focus)"><span style="position:absolute;right:12px;top:0;bottom:0;display:flex;align-items:center;color:var(--fg-3);pointer-events:none">months</span></span><span style="font-size:var(--text-caption);line-height:var(--lh-caption);color:var(--fg-3)">Interest only, before the first EMI</span></label>
+        </div>
+        <div style="background:var(--bg-subtle);border-radius:var(--radius-lg);padding:var(--panel-pad);display:flex;flex-direction:column">
+          <span style="font:500 var(--text-eyebrow)/var(--lh-eyebrow) var(--font-mono);letter-spacing:var(--track-eyebrow);text-transform:uppercase;color:var(--fg-3);padding-bottom:var(--space-2)">What we assumed</span>
+          <div style="display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:var(--space-3);min-height:var(--row-h);border-top:1px solid var(--line);font-size:var(--text-ui)"><span style="color:var(--fg-2)">Bank's level</span><span style="font-weight:500;font-variant-numeric:var(--figures)">1.25</span><a href="#" style="font-size:13px">Change</a></div>
+          <div style="display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:var(--space-3);min-height:var(--row-h);border-top:1px solid var(--line);font-size:var(--text-ui)"><span style="color:var(--fg-2)">Tax on profit</span><span style="font-weight:500;font-variant-numeric:var(--figures)">25.17%</span><a href="#" style="font-size:13px">Change</a></div>
+        </div>
+        <div style="display:var(--from-lg)"><div style="display:flex;gap:var(--space-3)">
+          <button style="height:var(--control-md);padding:0 16px;border:1px solid var(--line-strong);border-radius:var(--radius-sm);background:var(--bg-card);color:var(--fg);font:500 var(--text-ui)/1 var(--font-sans);cursor:pointer">Back</button>
+          <button style="height:var(--control-md);padding:0 16px;border:0;border-radius:var(--radius-sm);background:var(--action);color:var(--on-action);font:500 var(--text-ui)/1 var(--font-sans);cursor:pointer">Next: what if</button>
+        </div></div>
+      </div>
+
+      <div style="order:var(--answer-order);position:var(--answer-position);top:72px;min-width:0">
+        <div style="background:var(--sheet-margin),var(--bg-paper);border-radius:var(--radius-xs);box-shadow:var(--shadow-paper);padding:var(--card-pad) var(--card-pad) var(--card-pad) 48px;display:flex;flex-direction:column;gap:var(--space-4);position:relative">
+          
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:var(--space-3)">
+            <span style="font:500 var(--text-eyebrow)/var(--lh-eyebrow) var(--font-mono);letter-spacing:var(--track-eyebrow);text-transform:uppercase;color:var(--fg-3)">Your answer</span>
+            <span style="display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:var(--radius-xs);background:var(--good-tint);color:var(--good);font:600 12px/1 var(--font-sans)">✓ Meets 1.25</span>
+          </div>
+          <div style="display:flex;align-items:baseline;gap:var(--space-3);flex-wrap:wrap">
+            <span style="font-family:var(--font-brand);font-weight:500;font-size:var(--text-figure-xl);line-height:var(--lh-figure-xl);font-variant-numeric:var(--figures);letter-spacing:-0.02em"><span style="background:var(--mark);padding:0 0.14em;color:var(--on-mark)">1.41</span></span>
+            <span style="font-size:var(--text-body-sm);line-height:var(--lh-body-sm);color:var(--fg-2)">average DSCR over five years</span>
+          </div>
+          <p style="margin:0;font-size:var(--text-body-sm);line-height:var(--lh-body-sm);color:var(--fg-2);text-wrap:pretty">Limited by <strong style="color:var(--fg);font-weight:600">year 1 at 1.12</strong>: short of 1.25 by ₹9,64,365.</p>
+          <div style="display:flex;flex-direction:column;gap:6px">
+            <sc-for list="{{ years }}" as="y" hint-placeholder-count="5">
+              <div style="display:grid;grid-template-columns:24px minmax(0,1fr) 36px;align-items:center;gap:var(--space-2);font-size:12px;font-variant-numeric:var(--figures)">
+                <span style="color:var(--fg-3)">{{ y.short }}</span>
+                <span style="position:relative;height:var(--bar-h);border-radius:2px;background:var(--viz-track)"><span style="position:absolute;left:0;top:0;bottom:0;width:{{ y.pct }};border-radius:2px;background:{{ y.bar }}"></span><span style="position:absolute;left:62.5%;top:-4px;bottom:-4px;width:2px;background:var(--viz-benchmark)"></span></span>
+                <span style="text-align:right;font-weight:600;color:{{ y.tone }}">{{ y.dscr }}</span>
+              </div>
+            </sc-for>
+          </div>
+          <div style="display:flex;gap:var(--space-2);flex-wrap:wrap;padding-top:var(--space-3);border-top:1px solid var(--line)">
+            <button style="height:var(--control-sm);padding:0 12px;border:0;border-radius:var(--radius-sm);background:var(--action);color:var(--on-action);font:500 13px/1 var(--font-sans);cursor:pointer">Download PDF</button>
+            <button style="height:var(--control-sm);padding:0 12px;border:1px solid var(--line-strong);border-radius:var(--radius-sm);background:var(--bg-card);color:var(--fg);font:500 13px/1 var(--font-sans);cursor:pointer">Excel</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div style="display:var(--below-lg);position:sticky;bottom:0;z-index:5">
+      <div style="display:flex;align-items:center;gap:var(--space-3);padding:var(--space-2) var(--page-margin) calc(var(--space-2) + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--bg-card)">
+        <span style="flex:1;min-width:0;font-size:14px;line-height:1.3;font-variant-numeric:var(--figures)"><strong style="font-weight:600;color:var(--good)">1.41 · Meets</strong> <span style="color:var(--fg-3)">year 1 short</span></span>
+        <button style="height:var(--control-md);padding:0 14px;border:1px solid var(--line-strong);border-radius:var(--radius-sm);background:var(--bg-card);color:var(--fg);font:500 var(--text-ui)/1 var(--font-sans)">Back</button>
+        <button style="height:var(--control-md);padding:0 16px;border:0;border-radius:var(--radius-sm);background:var(--action);color:var(--on-action);font:500 var(--text-ui)/1 var(--font-sans)">Next</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+class Component extends DCLogic {
+  state = { readout: '', dark: false, way: 0 };
+  static YEARS = [[1.12, 8308380], [1.31, 9717837], [1.42, 10533838], [1.55, 11498204], [1.63, 12091659]];
+  inr(n) { return '₹' + n.toLocaleString('en-IN'); }
+  years() {
+    return Component.YEARS.map(([d, cash], i) => {
+      const ok = d >= 1.25;
+      return {
+        label: `Year ${i + 1}`, short: `Y${i + 1}`, cash: this.inr(cash), debt: this.inr(7418196),
+        dscr: d.toFixed(2), pct: `${Math.min(100, (d / 2) * 100)}%`,
+        tone: ok ? 'var(--fg)' : 'var(--bad)', bar: ok ? 'var(--viz-1)' : 'var(--viz-short)',
+        verdict: ok ? 'Meets 1.25' : 'Short of 1.25',
+      };
+    });
+  }
+  componentDidMount() {
+    const q = new URLSearchParams(location.search);
+    if (q.get('theme') === 'dark') this.setDark(true);
+    this.update = () => {
+      const cs = getComputedStyle(document.documentElement);
+      const v = (n) => cs.getPropertyValue(n).replace(/['"\s]/g, '');
+      this.setState({ readout: `${window.innerWidth}px · ${v('--bp')} · ${v('--grid-cols')} col · ctl ${v('--control-md')}` });
+    };
+    let tries = 0;
+    const wait = () => {
+      const bp = getComputedStyle(document.documentElement).getPropertyValue('--bp').trim();
+      if (bp || tries++ > 40) this.update(); else setTimeout(wait, 50);
+    };
+    wait();
+    window.addEventListener('resize', this.update);
+    if (location.hash) setTimeout(() => { const el = document.querySelector(location.hash); if (el) window.scrollTo(0, el.offsetTop - 64); }, 300);
+  }
+  componentWillUnmount() { window.removeEventListener('resize', this.update); }
+  setDark(d) { document.documentElement.classList.toggle('dark', d); this.setState({ dark: d }); }
+  renderVals() {
+    return {
+      readout: this.state.readout,
+      themeLabel: this.state.dark ? 'Light' : 'Dark',
+      toggleTheme: () => this.setDark(!this.state.dark),
+      years: this.years(),
+      steps: ['Business', 'Projections', 'Repayment', 'What if', 'Check', 'Report'].map((label, i) => {
+        const done = i < 2, now = i === 2;
+        return {
+          label, mark: done ? '✓' : String(i + 1),
+          bg: now ? 'var(--bg-subtle)' : 'transparent', color: now || done ? 'var(--fg)' : 'var(--fg-2)', weight: now ? 600 : 400,
+          ring: now || done ? 'var(--fg)' : 'var(--line-strong)', dot: now ? 'var(--fg)' : 'transparent', dotFg: now ? 'var(--bg-card)' : 'inherit',
+        };
+      }),
+      repayWays: ['EMI', 'Equal principal', 'Step-up'].map((label, i) => {
+        const on = this.state.way === i;
+        return { label, on, pick: () => this.setState({ way: i }), bg: on ? 'var(--bg-card)' : 'transparent', shadow: on ? 'var(--shadow-1)' : 'none', color: on ? 'var(--fg)' : 'var(--fg-2)' };
+      }),
+    };
+  }
+}
+</script>
+</body>
+</html>
