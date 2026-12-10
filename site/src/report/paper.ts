@@ -238,7 +238,7 @@ export function paperFromTree(c: Composed, meta: PaperMeta): Doc {
   const [front, ...coverRest] = c.cover;
   const facts = front?.kind === 'facts' ? front.rows.map(([k, v]) => [textOf(k), textOf(v)] as [string, string]) : [];
   const name = front?.kind === 'facts' ? textOf(front.title) : '';
-  const request = facts.find(([k]) => /request/i.test(k))?.[1] ?? '', version = facts.find(([k]) => /^report$/i.test(k))?.[1] ?? '';
+  const version =facts.find(([k]) => /^report$/i.test(k))?.[1] ?? '';
   const date = facts.find(([k]) => /^date$/i.test(k))?.[1] ?? '';
   const n = meta.needs.length, provisional = n ? { title: `Provisional: ${n} still needed`, text: 'What is still needed is listed at the head of The project in brief. The report is to be submitted once it is complete.' } : undefined;
   const coverParas = coverRest.filter((b) => b.kind === 'para').map((b) => ({ kind: 'text', text: textOf((b as Extract<TreeBlock, { kind: 'para' }>).spans), small: true }) as Block);
@@ -272,7 +272,8 @@ export function paperFromTree(c: Composed, meta: PaperMeta): Doc {
     workbookNote: 'Each cell holds the report’s figure as printed; the statements in Annex A hold the exact figures in whole rupees. There are no formulas.',
     parts: [
       { name: 'Cover', blocks: [
-        { kind: 'cover', kicker: 'Project report', title: name || 'Project report', lines: request ? [request] : [], facts: facts.filter(([k, v]) => v && !/request/i.test(k)), ...(provisional ? { mark: provisional } : {}) },
+        // No figure on the cover (D-UX-437): the request is At a glance's and the brief's, never said a third time.
+        { kind: 'cover', kicker: 'Project report', title: name || 'Project report', lines: [], facts: facts.filter(([k, v]) => v && !/request/i.test(k)), ...(provisional ? { mark: provisional } : {}) },
         ...coverParas,
         { kind: 'contents', title: contents?.kind === 'list' ? textOf(contents.title) || 'Contents' : 'Contents' },
       ] },

@@ -108,11 +108,12 @@ describe('the project report page', () => {
 describe('the project report to download', () => {
   const p = preview(R), doc = reportDoc(R, p, TODAY)!, text = docText(doc), lines = text.split('\n');
   it('the cover, the contents, the brief, chapters 1 to 12 and Annex A, in the tree’s order', () => {
-    expect(lines.slice(3, 10)).toEqual([
-      'Project report', 'Asha Packaging', 'A term loan of ₹25.00 lakh and a working-capital limit of ₹5.00 lakh, for a project costing ₹37.86 lakh',
+    // No figure on the cover (COVER1, D-UX-437): the loan asked is At a glance's.
+    expect(lines.slice(3, 9)).toEqual([
+      'Project report', 'Asha Packaging',
       'Projections for 2026-27 to 2030-31', 'Date: 2 October 2026', expect.stringMatching(/^Report: No\. FS-2026-[A-HJ-NP-Z2-9]{6}, version 1$/), 'Prepared by the partners. Made using Arthaganit',
     ]);
-    expect(lines.slice(10, 27)).toEqual([
+    expect(lines.slice(9, 26)).toEqual([
       'Contents', 'At a glance', 'The project in brief', '1. Who will run the business', '2. What it will make, and why here and now', '3. Who will buy, and at what price',
       '4. How the unit will work', '5. From the loan to the first sale', '6. What it costs and how it is paid for', '7. Sales and profit',
       '8. Can the business repay the loan?', '9. If things go worse', '10. What could go wrong, and what is done about it', '11. What the figures assume',

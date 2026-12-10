@@ -47,6 +47,7 @@ import { PlanLever, WayCard, Ways as WayList, type WayPart } from '../MakeItWork
 import { inSentence, listed } from '../board-model';
 import { boxSaid } from '../ids';
 import { sectionPages } from '../doc/layout';
+import { CoverPick } from './Cover';
 import { isoDate } from '../download';
 import { monthText } from '../dscr/model';
 import { overdueNote, todayIso } from '../../../engine/review';
@@ -722,6 +723,8 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
           <div id="words"><Words s={s} update={update} /></div>
           {/* The cover's facts last (POL7, UX-32 §6): the business's name and address are for the paper, asked once the figures stand. */}
           <Facts s={s} update={update} pro={pro} />
+          {/* The cover drawn from what the business makes, once it has a name to put under it (COVER1). */}
+          <CoverPick s={s} update={update} paper={paper} />
         </>)}
         {stepOf('check', <>
           <Result s={s} p={p} cv={cv} update={update} use={use} useWay={useWay} useRepay={useRepay} useFix={useFix} toField={toField} toCollateral={toCollateral}

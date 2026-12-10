@@ -1456,6 +1456,12 @@
           "at": "<h[23]\\b"
         },
         {
+          "file": "site/src/report/Cover.tsx",
+          "kind": "copy",
+          "where": "project report: a cover drawn from what you make",
+          "at": "<h[23]\\b"
+        },
+        {
           "file": "site/src/account/Account.tsx",
           "kind": "copy",
           "where": "your clients: the account sheet’s parts (space, devices, passkeys)",

@@ -286,6 +286,7 @@ function coverOf(s: ReportState, lines: string[], mark: { title: string; text: s
     lines: [...lines, lender ? `Submitted to ${lender}` : ''].filter(Boolean),
     facts: [['Address', ok(f.address) || 'Still needed'], ['Constitution', whoOf(s)?.label ?? ''], ...(by ? [['Prepared by', by] as [string, string]] : []), ['Prepared on', dmy(today)]],
     ...(mark ? { mark } : {}),
+    ...(s.cover ? { art: s.cover } : {}),
   };
 }
 /** Section 2's lines: who the business is, as typed. */
@@ -438,11 +439,11 @@ export function pageDoc(s: ReportState, p: ReportPreview, today: string): Doc | 
   const gid = guaranteeOf(s), words = wordsSections(s.words), who = BORROWERS.find((b) => b.id === s.borrower), period = `${v.years[0]} to ${v.years[v.years.length - 1]}`;
   // The figures as the page shows them, read off its tables by name: none worked out here.
   const shown = (id: string, label: (l: string) => boolean) => get(id).rows.find((r) => label(r.label));
-  const loan = shown('finance', (l) => l.startsWith('Term loan')), limit = shown('wc', (l) => l === 'Limit applied for'), promoters = shown('finance', (l) => l.startsWith('Promoters'));
-  const asks = [loan && `Term loan of ₹${loan.values[0]}`, limit && limit.n?.[0] ? `working-capital limit of ₹${limit.values[0]}` : ''].filter(Boolean).join(' and a ');
+  const promoters =shown('finance', (l) => l.startsWith('Promoters'));
   const n = numbered;
   const we = who?.id === 'proprietor' ? 'I' : 'We', our = who?.id === 'proprietor' ? 'my' : 'our';
-  const cover = coverOf(s, [asks ? `${asks}` : '', `Projections for ${period}`], needs.length ? { title: `Provisional: ${needs.length} still needed`, text: 'What is still needed is listed in section 1, The project at a glance. The report is to be submitted once it is complete.' } : undefined, today);
+  // No figure on the cover (D-UX-437): the loan asked is At a glance's, never said twice.
+  const cover = coverOf(s, [`Projections for ${period}`], needs.length ? { title: `Provisional: ${needs.length} still needed`, text: 'What is still needed is listed in section 1, The project at a glance. The report is to be submitted once it is complete.' } : undefined, today);
   const sec = (k: number, name: string, blocks: Block[], flow = false, title = TITLES[k - 1]) => ({ name, section: `${k}. ${title}`, blocks: [n(k, title), ...blocks], ...(flow ? { flow } : {}) });
   // A level without the ratio table (Basic) leaves it out of this paper too, and out of the section's name.
   const noRatios = leftOutAt(s, 'table.ratios');
@@ -623,6 +624,8 @@ export function reportDoc(s: ReportState, p: ReportPreview, today: string, previ
   });
   // The cover keeps the page's lines a reader looks for first: the years projected, and the lender's name when typed.
   const cover = paper.parts[0].blocks[0], lender = ok(f.lender);
+  // The drawing the borrower tapped (COVER1), on the paper that prints as on the draft.
+  if (cover.kind === 'cover' && s.cover) cover.art = s.cover;
   if (cover.kind === 'cover') cover.lines.push(`Projections for ${v.years[0]} to ${v.years[v.years.length - 1]}`, ...(lender ? [`Submitted to ${lender}`] : []), ...(by ? [`Prepared by ${by}`] : []));
   if (keep) stampPaper(s.doc.name, answers, ed, today, true, paper);
   return paper;
