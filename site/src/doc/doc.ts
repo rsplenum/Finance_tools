@@ -1,4 +1,5 @@
 import type { Firm } from './firm';
+import { glanceText, type Glance } from './glance';
 /**
  * A document to download, as plain blocks: built once from the page's words and the engine's figures, then written as a
  * PDF (pdf.ts), an Excel workbook (xlsx.ts) and a Word file (docx.ts). Nothing here computes a figure: a cell carries the
@@ -174,6 +175,8 @@ export type Block =
   /** A picture of words drawn in the PDF; the Word and Excel copies and the page's paper print `plain` (its title and table). */
   | { kind: 'drawing'; drawing: Drawing; plain: Block[] }
   | { kind: 'tiers'; tiers: TierDrawing }
+  /** At a glance (GLANCE1, glance.ts): drawn in the PDF and on the page's paper; the Word and Excel copies print `plain`. */
+  | { kind: 'glance'; glance: Glance; plain: Block[] }
   | { kind: 'signature'; lines: string[] };
 
 /** A part is a sheet in the Excel copy, and starts a new page in the PDF and the Word copy: the three files read alike. */
@@ -221,7 +224,7 @@ export function plainOf(b: Block): Block[] {
     columns: [{ label: 'Tested', wrap: 1 }, { label: b.figureName }, { label: b.targetName }, { label: 'Answer' }],
     rows: b.items.map((t) => ({ cells: [{ text: t.sub ? `${t.label}, ${t.sub}` : t.label }, ratio(t.n, t.value), ratio(t.targetN, t.target), { text: t.ok ? '' : t.word }] })),
   } }, ...(b.said ? [{ kind: 'text', text: b.said } as Block] : [])]; }
-  if (b.kind === 'drawing') return b.plain;
+  if (b.kind === 'drawing' || b.kind === 'glance') return b.plain;
   if (b.kind === 'limits') {
     if (b.drawn) return [];
     const l = b.limits, several = l.rows.length > 1;
@@ -251,6 +254,7 @@ export function docText(d: Doc): string {
     else if (b.kind === 'limits') out.push(b.limits.title, b.limits.unit, ...b.limits.rows.map((r) => `${r.label}: ${r.text}${r.sets && b.limits.rows.length > 1 ? ` (${b.limits.setsName})` : ''}`), b.limits.marker?.text ?? '');
     else if (b.kind === 'box') out.push(b.title, ...b.items);
     else if (b.kind === 'drawing') out.push(...drawingText(b.drawing));
+    else if (b.kind === 'glance') out.push(...glanceText(b.glance));
     else if (b.kind === 'tiers') out.push(b.tiers.title, ...b.tiers.rows.map((r) => `${r.label}: ${r.emiText}, ${r.countText}${r.surplusText ? `, surplus ${r.surplusText}` : ''}`), `${b.tiers.keys.set} | ${b.tiers.keys.worked} | ${b.tiers.keys.surplus}`);
     else if (b.kind === 'table') out.push(b.table.unit ?? '', b.table.columns.map((c) => c.label + (c.sub ? ` (${c.sub})` : '')).join(' | '), ...b.table.rows.map(cells));
     else out.push(...b.lines);

@@ -27,6 +27,9 @@ export interface PaperMeta {
   more?: Part[];
   /** The page's own answers to put in the brief after what is still needed: each ratio against its benchmark (D-DOC-31). */
   brief?: Block[];
+  /** At a glance (GLANCE1): the findings packed on one page after the cover, no prose: the key figures, the DSCR and the
+   *  profit and loss a bar a year, the returns; each ratio against its benchmark stays in the brief. */
+  glance?: Block[];
   /** What the owners are still to write for the story chapters (the tree drops each sentence that lacks one): listed in
    *  the brief, not counted as Provisional, since no figure waits on them. */
   toWrite?: string[];
@@ -230,7 +233,7 @@ function blocksOf(b: TreeBlock, c: Composed, exact?: Record<string, ExactTable>)
   }
 }
 
-/** The paper: the tree's cover, its summary as "The project in brief", each chapter and annex from a new page. */
+/** The paper: the tree's cover, the findings at a glance, its summary as "The project in brief", each chapter and annex from a new page. */
 export function paperFromTree(c: Composed, meta: PaperMeta): Doc {
   const [front, ...coverRest] = c.cover;
   const facts = front?.kind === 'facts' ? front.rows.map(([k, v]) => [textOf(k), textOf(v)] as [string, string]) : [];
@@ -273,6 +276,7 @@ export function paperFromTree(c: Composed, meta: PaperMeta): Doc {
         ...coverParas,
         { kind: 'contents', title: contents?.kind === 'list' ? textOf(contents.title) || 'Contents' : 'Contents' },
       ] },
+      ...(meta.glance?.length ? [{ name: 'At a glance', section: 'At a glance', blocks: [{ kind: 'title', text: 'At a glance', small: true }, ...meta.glance] } as Part] : []),
       brief, ...chapterParts.flatMap((p) => (p.section?.startsWith('Annex A.') ? [p, ...(meta.more ?? [])] : [p])),
       ...(chapterParts.some((p) => p.section?.startsWith('Annex A.')) ? [] : meta.more ?? []),
     ],

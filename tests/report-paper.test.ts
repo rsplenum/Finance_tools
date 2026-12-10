@@ -61,7 +61,7 @@ describe('the project report’s paper, from the tree (PAPER2a)', () => {
     // What the paper was made from, once, under "What this report is" in chapter 12; never on the footer (REC1 review).
     const close = doc.parts.find((x) => x.section?.startsWith('12. '))!.blocks.map((b) => ('text' in b ? b.text : ''));
     expect(close[close.indexOf('What this report is') + 2]).toMatch(/^This version was made from the answers [0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4} with the rules and wording [0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}\. /);
-    expect(sections.slice(0, 2)).toEqual(['The project in brief', '1. Who will run the business']);
+    expect(sections.slice(0, 3)).toEqual(['At a glance', 'The project in brief', '1. Who will run the business']);
     expect(sections).toContain('12. What is still to be done, and the declaration');
     expect(sections.indexOf('Annex A, continued. The loan month by month, and the rules used')).toBe(sections.indexOf('Annex A. Financial statements') + 1);
     const text = docText(doc);
@@ -165,6 +165,40 @@ describe('the project report’s paper, from the tree (PAPER2a)', () => {
     expect(lines).toContain('Profit after tax | 5,21,041 | 8,27,720 | 11,29,303 | 11,36,074 | 11,39,440 | 47,53,578');
     expect(lines.find((l) => l.startsWith('DSCR (A ÷ B) | 2.31 | '))).toBeDefined();
     expect(lines).toContain('2027-28: 2.31 | Benchmark 1.25');
+  });
+
+  it('at a glance (GLANCE1): a page after the cover, the DSCR and the profit and loss a bar a year, the returns, read back from all three files', async () => {
+    const { doc } = made(), at = doc.parts.find((x) => x.section === 'At a glance')!;
+    expect(doc.parts.map((x) => x.section).indexOf('At a glance')).toBe(1);
+    const g = at.blocks.find((b) => b.kind === 'glance');
+    if (g?.kind !== 'glance') throw new Error('no glance');
+    const d = g.glance.dscr!, pl = g.glance.pl!, y1 = byHand()[0];
+    // By hand (`byHand`): cash available 10,60,357.64 over debt service 4,58,936.17 = 2.3105; the cast prints 10,60,357
+    // and 4,58,937 (CAST2). Sales 5,000 × 12 × 60% × 220 = 79,20,000; PBDIT 79,20,000 × 32% − 12,00,000 = 13,34,400.
+    expect([y1.available.toFixed(2), y1.service.toFixed(2), (y1.available / y1.service).toFixed(2)]).toEqual(['1060357.64', '458936.17', '2.31']);
+    expect(d.rows[0]).toMatchObject({ label: '2027-28', cashText: '10,60,357', dueText: '4,58,937', ratio: '2.31' });
+    expect(d.rows.map((r) => r.ratio)).toEqual(['2.31', '2.80', '3.28', '3.13', '2.98']);
+    expect([y1.sales, y1.pbdit]).toEqual([7920000, 1334400]);
+    expect(pl.rows[0]).toMatchObject({ label: '2027-28', salesText: '79,20,000', ebitdaText: '13,34,400', patText: '5,21,041' });
+    // Each bar is the sales, cut whole: its parts and the profit after tax add back to the sales in every year (a
+    // second route to the statement's own sum, from the parts the bar is drawn of).
+    for (const r of pl.rows) expect(r.parts.reduce((a, x) => a + x.value, 0) + r.pat).toBeCloseTo(r.sales, 6);
+    // The returns: net margin 5,21,041 ÷ 79,20,000 = 6.58%; operating margin 13,34,400 ÷ 79,20,000 = 16.85%; break-even 70.1% (`byHand`).
+    const text = docText({ ...doc, parts: [at] }).split('\n');
+    expect(text.find((l) => l.startsWith('Net profit margin | '))).toMatch(/^Net profit margin \| 6\.6% \| /);
+    expect(text.find((l) => l.startsWith('Operating margin (EBITDA) | '))).toMatch(/^Operating margin \(EBITDA\) \| 16\.8% \| /);
+    expect(text.find((l) => l.startsWith('Break-even, share of sales | '))).toMatch(/^Break-even, share of sales \| 70\.1% \| /);
+    expect(text).not.toContain('Each ratio against its benchmark');
+    // The PDF draws it, the bars' figures under them; the Word and Excel copies keep the DSCR chart and the profit in brief.
+    const pages = await pdfPages(pdfOf(doc, MADE)), page = pages.find((x) => x.includes('At a glance\n'))!;
+    expect(page).toMatch(/Cash available \(A\) 10,60,357 /);
+    expect(page).toMatch(/Sales 79,20,000 92,40,000 1,05,60,000 /);
+    expect(page).toMatch(/Profit after tax 5,21,041 /);
+    expect(page).toMatch(/Return on capital employed \(ROCE\) /);
+    const { lines } = await docxLines(docxOf(doc, MADE));
+    expect(lines.find((l) => l.startsWith('Profit after tax | 5,21,041 | '))).toBeDefined();
+    const sheet = (await workbook(xlsxOf(doc, MADE))).find((x: { sheet: string }) => x.sheet === 'At a glance');
+    expect(sheet?.data.some((row: unknown[]) => row[0] === 'Sales' && row[1] === 7920000)).toBe(true);
   });
 
   it('the loan month by month in the annex, worked by hand; the year by year only once, as A.8 (PAPER2a review)', () => {
