@@ -22,3 +22,5 @@ Carried:
 - The report's head draws the bars against the lowest year's level when only the average misses: every bar can clear the line under a "missed" count.
 - Undo after Clear all brings the case back without its marks (all four tools).
 - The page says the one plan "meets every benchmark missed", not "meets all 8"; the Use button's hidden label has a stray space before its colon.
+
+End: merged #477, the projections' check and the marks kept on every tool, with UX-41 on every check. Carried: the five points above. For Rahul: look at the check on the projections, the eligibility, the DSCR and the report at 390 px (`docs/rows/mend1d/check-390.jpg` before you open them); done is your word.
