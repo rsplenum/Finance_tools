@@ -77,13 +77,24 @@ How a row runs (KEEP1, 05-12-2026): `npm run preflight -- <files>` before the fi
 | SIM1a | The Moradabad case flown month by month; a failing project told once, with its cause | L, high, Fable | `docs/rows/SIM.md`; brief-first, money-maths-checks, loan-cash-model |
 | READ | ChatGPT's next reading through the three gates, whenever Rahul brings one | S, high, Opus | `docs/READER.md`; money-maths-checks |
 
-## Then, in this order
+## Then, before the launch, in this order (Rahul, 10-12-2026, D-BIZ-52)
 
-1. **The simulator** (`docs/rows/SIM.md`, its order): SIM14 the instrument, SIM1b the money ladder (Fable), SIM3 the day the cash runs out (Fable), SIM1c how much loan before it stops working, SIM4, SIM15 the checkride, SIM2 the owner's own return, SIM17 the wait, SIM6 his odds, SIM5 the best plan (Fable), SIM16, SIM7, SIM8, SIM9 the lender's view, SIM10 every tool on one kernel, SIM11 (Fable), SIM18 (Fable), SIM19, SIM20, SIM12, SIM13. Small leftovers it carries: the proving ground's eight fixes (SIM21), the examiner's papers for the other tools (SIM22), each convention's source into its data file (SIM23), the DSCR's own tax depreciation (SIM1p).
-2. **The paid tier**, each started by Rahul: SUBS8 pay by Razorpay (M, Extra, Opus), SUBS9 share a paper by a sealed link, SUBS10 firm seats (`docs/rows/SUBS1.md`).
+The 27 rows above first, then:
+
+1. **The paid tier**, each started by Rahul: SUBS8 pay by Razorpay (M, Extra, Opus), SUBS9 share a paper by a sealed link, SUBS10 firm seats (`docs/rows/SUBS1.md`).
+2. **Homes in 3D** (`docs/rows/HOUSE.md`, D-UX-412): HOUSE1 to HOUSE5, HOUSE1 and HOUSE4 on Fable.
+3. **SEO** (`docs/SEO-PLAN.md`; SEO1, the plan, is done): SEO2 the guide pages (L), SEO3 the pages by business (needs the KVIC and NABARD model PDFs), SEO4 the rest. Then apply for AdSense.
+4. **ISCR** in the DSCR engine, for its guide page (S, high, Opus; money-maths-checks, loan-cash-model).
+
+## After the launch, in this order (Rahul, 10-12-2026, D-BIZ-52)
+
+1. **ANALYTICS1, reading what visitors do** (M, high, Opus; D-TECH-37, D-TECH-38). The counting is live since 19-10-2026 (UD1: page opened, a field changed by its id, a part opened, a button tapped, never what is typed, kept 400 days in D1) and `npm run usage` prints the funnels in a terminal; nothing yet reads them for Rahul. Build: a private page for Rahul, refreshed daily from D1, that shows per tool and per step where people stop, which boxes they change back, which closed parts they open, phone against desktop, and the page they came in on; each week the `researcher` agent turns it into ranked findings that become rows here. Never what is typed, no outside analytics, no cookie (the privacy page stays true).
+2. **The simulator** (`docs/rows/SIM.md`, its order): SIM14 the instrument, SIM1b the money ladder (Fable), SIM3 the day the cash runs out (Fable), SIM1c how much loan before it stops working, SIM4, SIM15 the checkride, SIM2 the owner's own return, SIM17 the wait, SIM6 his odds, SIM5 the best plan (Fable), SIM16, SIM7, SIM8, SIM9 the lender's view, SIM10 every tool on one kernel, SIM11 (Fable), SIM18 (Fable), SIM19, SIM20, SIM12, SIM13. Small leftovers it carries: the proving ground's eight fixes (SIM21), the examiner's papers for the other tools (SIM22), each convention's source into its data file (SIM23), the DSCR's own tax depreciation (SIM1p).
 3. **From the need** (`docs/rows/NEED.md`, D-UX-411): NEED0 to NEED11, NEED0 and NEED1 on Fable.
-4. **Homes in 3D** (`docs/rows/HOUSE.md`, D-UX-412): HOUSE1 to HOUSE5, HOUSE1 and HOUSE4 on Fable.
-5. **The rest**, one row each (M unless said; high, Opus):
+
+## Not yet placed by Rahul
+
+The rest, one row each (M unless said; high, Opus):
    - DSCR8f: the report's drawings, lump sum and company rate; the CMA's stresses (`docs/rows/DSCR8.md`).
    - FLOW2 and FLOW1 leftovers (`docs/rows/FLOW2.md`, `docs/rows/FLOW1.md`, "Left for later").
    - TAX1 leftovers and TAX1c (`docs/rows/TAX1.md`), S each.
@@ -94,7 +105,6 @@ How a row runs (KEEP1, 05-12-2026): `npm run preflight -- <files>` before the fi
    - HOME1's look on the seven tools, one row each (`docs/rows/HOME1.md`, "After HOME1").
    - TIERS leftovers: stock by material, a second term loan, more trades, seasons (L, Extra; `docs/rows/TIERS.md`).
    - CMA4: import, Tandon, drawing power, bank formats (L, Extra; `docs/rows/CMA4.md`; PR #302 paused).
-   - SEO2 the guide pages (L), then SEO3 (needs the model PDFs) and SEO4 (`docs/SEO-PLAN.md`); ISCR in the DSCR engine for its guide page (S).
    - New tools (`docs/PLAN.md`, "New modules"): a stock statement, a net worth statement, the loan file list, a bank statement reader, the banker's-eye monthly report, a scheme finder, the renewal pack, the borrower's one-page checklist.
    - The eligibility film, re-planned now the home has no hero film (was FILM5).
 
