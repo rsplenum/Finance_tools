@@ -288,12 +288,12 @@ function CmaOne({ example, onLoad, onClear }: { example: boolean; onLoad: () => 
       text={above ? (last.n > 0 ? F.readingAbove(last.text, lastFy, above) : F.readingAboveNil(lastFy, above)) : last.n > 0 ? F.reading(last.text, lastFy) : F.readingNil(lastFy)} banker={F.banker}>
       {penN > 0 && <p data-testid="cma-pencil" class={`${HINT} mt-3`}>{F.pencil(penN)}</p>}
       {above && <p data-testid="cma-above" class={`${HINT} mt-1`}>{F.above}</p>}
-      <div class="mt-6 max-w-xl"><AmountBars unit={F.sampleNote} rows={v.limits.filter((l) => !(noToday && l.key === 'today')).map((l) => ({ ...l, testid: `cma-front-${l.key}`, ...(l.key === 'limit' && last.n > 0 ? { said: true } : {}) }))} /></div>
+      <div class="mt-6 max-w-xl"><AmountBars short unit={F.sampleNote} rows={v.limits.filter((l) => !(noToday && l.key === 'today')).map((l) => ({ ...l, testid: `cma-front-${l.key}`, ...(l.key === 'limit' && last.n > 0 ? { said: true } : {}) }))} /></div>
     </Reading>
     : one ? <Reading q={F.asked} state="wait" pencil text={one.aboveLine ? F.firstAbove(rs(one.limit), rs(one.need)) : F.firstReading(rs(one.limit))} banker={F.firstBanker(rs(one.need), rs(one.margin))}>
       <p data-testid="cma-first-leaves" class={`${HINT} mt-3`}>{leaves}</p>
       {one.aboveLine && <p data-testid="cma-above" class={`${HINT} mt-1`}>{F.above}</p>}
-      <div class="mt-6 max-w-xl"><AmountBars unit={F.sampleNote} rows={[
+      <div class="mt-6 max-w-xl"><AmountBars short unit={F.sampleNote} rows={[
         { key: 'need', label: 'Working capital needed, 25% of sales', n: one.need, text: rs(one.need) },
         { key: 'margin', label: 'Yours, 5% of sales', n: one.margin, text: rs(one.margin) },
         { key: 'limit', label: 'The bank’s, the rest', n: one.limit, text: rs(one.limit), main: true, said: true },

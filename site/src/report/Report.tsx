@@ -621,7 +621,7 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
           <ExampleHint id="fld-wcBy" class="mt-1" />
           {wbars && by === 'worked' ? <div data-testid="rep-worked" class="mt-3 max-w-md">
             <p class="sr-only">{barsSaid}</p>
-            <div aria-hidden="true"><AmountBars unit={wbars.unit} rows={wbars.rows} /></div>
+            <div aria-hidden="true"><AmountBars short unit={wbars.unit} rows={wbars.rows} /></div>
           </div> : worked && <p data-testid="rep-worked" class="mt-2 text-ink">{worked}</p>}
           <div class="mt-4 grid gap-4 @md:grid-cols-2">
             {by === 'typed' && amount('fld-wcLimit', 'Working-capital limit you will ask for', s.wcLimit, (x, wcLimit) => ({ ...x, wcLimit }))}
@@ -637,11 +637,11 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
           {/* SIM22e: under a limit typed, what the days would support, drawn once; the sentence is read aloud and printed on the paper. */}
           {beside && wbars && <div data-testid="rep-beside" class="mt-4 max-w-md">
             <p class="sr-only">{beside}</p>
-            <div aria-hidden="true"><AmountBars unit={wbars.unit} rows={wbars.rows} />
+            <div aria-hidden="true"><AmountBars short unit={wbars.unit} rows={wbars.rows} />
               <p class="mt-2 text-ink">Yours, as typed: ₹{tidyAmount(s.wcLimit)}.</p></div>
           </div>}
           {p.aboveGap && (() => { const v = aboveGapView(p.aboveGap); return <div data-testid="rep-above-gap-flag" class="mt-4 max-w-md">
-            <AmountBars unit={v.unit} rows={v.rows} />
+            <AmountBars short unit={v.unit} rows={v.rows} />
             <p data-testid="rep-above-gap-line" class="mt-2 text-ink">{v.line}</p>
           </div>; })()}
         </Group>)}

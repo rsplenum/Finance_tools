@@ -6,6 +6,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { rs } from '../../../engine/util';
 import { keepYears } from '../fields';
+import { chartFigure, chartHead, chartScale } from '../money';
 import { QUIET } from '../worked/parts';
 import type { Preview } from './model';
 import { N } from './words';
@@ -103,13 +104,15 @@ export function Limits({ p, onAmount }: { p: Preview; onAmount: (n: number) => v
   if (!o || o.limits.length < 2 || p.blocked) return null;
   const top = Math.max(...o.limits.map((l) => l.amount), o.asked ?? 0) * 1.08 || 1, x = (n: number) => `${(n / top) * 100}%`;
   const fails = (v?.atAsked ?? []).filter((y) => !y.meets);
+  // The bars in lakh or crore, the unit said once in the head (UX-43.10); a screen reader hears the full rupees.
+  const s = chartScale(o.limits.map((l) => l.amount));
   return <section data-testid="limits" aria-labelledby="limits-h" class="mt-8">
-    <h2 id="limits-h" class="text-base text-ink-muted">{P.limits.title}</h2>
+    <h2 id="limits-h" class="flex items-baseline justify-between gap-x-3 text-base text-ink-muted">{P.limits.title}<span aria-hidden="true" class="shrink-0 text-xs">{chartHead(s)}</span></h2>
     <ul class="mt-3 space-y-3">
       {o.limits.map((l) => <li key={l.by} data-testid={`limit-${l.by}`} data-sets={l.by === o.by ? '' : undefined}>
         <div class="flex items-baseline justify-between gap-x-3 text-base">
           <span class={l.by === o.by ? 'font-semibold text-ink' : 'text-ink-muted'}>{P.limits.by[l.by](v?.ltv ?? '')}</span>
-          <span class={`shrink-0 num ${l.by === o.by ? 'font-semibold text-ink' : 'text-ink-muted'}`}>{rs(l.amount)}</span>
+          <span class={`shrink-0 num ${l.by === o.by ? 'font-semibold text-ink' : 'text-ink-muted'}`}><span aria-hidden="true">{chartFigure(l.amount, s)}</span><span class="sr-only">{rs(l.amount)}</span></span>
         </div>
         <div aria-hidden="true" class="relative mt-1 h-2.5 rounded-full bg-ink/6">
           <span class={`absolute inset-y-0 left-0 rounded-full ${l.by === o.by ? 'bg-ink' : 'bg-ink/25'}`} style={{ width: x(l.amount) }} />

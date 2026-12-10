@@ -27,7 +27,7 @@ describe('a word every row repeats, said once (FLOW1 point 4)', () => {
     expect(l.filter((x) => x === W.yearGroup.pastPaper)).toHaveLength(1);
     expect(past).toBeGreaterThan(-1);
     expect(ahead).toBe(past + 4);
-    expect(l[past + 1]).toBe('2023-24 (1.90): 11.40 | 11.26 | DSCR 1.01');
+    expect(l[past + 1]).toBe('2023-24 (1.90): 11.4 | 11.3 | DSCR 1.01'); // ₹ lakh to one place (UX-43.10): 11.40, 11.26
     for (const row of [...l.slice(past + 1, ahead), ...l.slice(ahead + 1, ahead + 5)]) expect(row).not.toMatch(/pro forma|projected/i);
   });
   it('with no past years there is no group to name: the projected years stand alone', () => {

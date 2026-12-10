@@ -4,7 +4,7 @@
  * of bars, and tables whose rows continue on the next page with their header, and whose columns split into further
  * tables when there are too many for the width. Pure: drawing operators in memory, no DOM.
  */
-import { limitScale, noteOf, shortOnTiles, type Block, type Chart, type Cover, type Doc, type Drawing, type Limits, type Part, type Row, type Table, type Test, type TierDrawing, signed, testsKey, tierScale, tightInKey } from './doc';
+import { limitScale, limitsShort, noteOf, shortOnTiles, type Block, type Chart, type Cover, type Doc, type Drawing, type Limits, type Part, type Row, type Table, type Test, type TierDrawing, signed, testsKey, tierScale, tightInKey } from './doc';
 import { levelShare } from '../worked/level-scale';
 import { glyphs, textWidth, wrap, type Font } from './face';
 import { glanceMarks, type Tone } from './glance';
@@ -643,11 +643,11 @@ function tests(L: Layout, b: { title: string; targetName: string; items: Test[];
 function limits(L: Layout, l: Limits) {
   const label = 150, fig = 78, span = WIDTH - label - fig - 8, x0 = LEFT + label, row = 23, bar = 8, tag = l.rows.length > 1;
   // One limit far past the rest would squash them to slivers: it is cut near its end, its figure beside it (limitScale).
-  const { share, broken } = limitScale(l), at = (v: number) => x0 + share(v) * span;
+  const { share, broken } = limitScale(l), at = (v: number) => x0 + share(v) * span, short = limitsShort(l);
   L.y -= 10;
   L.room(19 + l.rows.length * row + 22);
   L.text(LEFT, L.y - 11, l.title, 'B', 11);
-  L.right(LEFT + WIDTH, L.y - 11, l.unit, 'R', 8, MUTED);
+  L.right(LEFT + WIDTH, L.y - 11, short.unit, 'R', 8, MUTED);
   L.y -= 21;
   const first = L.y;
   for (const r of l.rows) {
@@ -658,7 +658,7 @@ function limits(L: Layout, l: Limits) {
     L.ops.push(`0.93 g ${num(x0)} ${num(b0)} ${num(span)} ${num(bar)} re f`);
     L.ops.push(`${r.sets ? INK : '0.66 g'} ${num(x0)} ${num(b0)} ${num(Math.max(1.5, end - x0))} ${num(bar)} re f`);
     if (broken(r.value)) L.ops.push(`q 1 g ${num(end - 12)} ${num(b0 - 1)} m ${num(end - 8.5)} ${num(b0 - 1)} l ${num(end - 5.5)} ${num(b0 + bar + 1)} l ${num(end - 9)} ${num(b0 + bar + 1)} l f Q`);
-    L.right(LEFT + WIDTH, mid - 3.3, r.text, r.sets ? 'B' : 'R', 9.5, r.sets ? INK : MUTED);
+    L.right(LEFT + WIDTH, mid - 3.3, short.text(r.value), r.sets ? 'B' : 'R', 9.5, r.sets ? INK : MUTED);
     L.y -= row;
   }
   if (l.marker) {

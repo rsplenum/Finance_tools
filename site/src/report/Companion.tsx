@@ -10,7 +10,7 @@ import { Paper, sheetCount } from '../Paper';
 import { Bars } from '../worked/Bars';
 import { FILLED } from '../fields';
 import { Fig } from '../worked/answer/Headline';
-import { chartRows, outlineOf, readingOf, togetherOf, type StepKey } from './companion';
+import { chartRows, chartUnit, outlineOf, readingOf, togetherOf, type StepKey } from './companion';
 import type { CarryView, ReportPreview, ReportState } from './model';
 import { levelFor } from '../../../engine/ratios';
 import { levelsOf } from '../board-model';
@@ -44,7 +44,7 @@ export function Companion({ s, p, cv, left, ok, step, go, paper, pages, open, on
     <Reading r={r} testid="rep-reading" class="mt-3 border-b border-line pb-3" />
     {rows.length > 0 && <div data-testid="rep-chart" class="mt-3 border-b border-line pb-3">
       <p class="mb-1 text-sm font-medium text-ink">Cash for the loan against what is due</p>
-      <Bars title="Cash for the loan against what is due, each year" aName="Cash for the loan" bName="Due on the loan" unit="₹ lakh" tightName={`below ${level}`} rows={rows} level={level} levelName={`Cash needed for ${level}`} />
+      <Bars title="Cash for the loan against what is due, each year" aName="Cash for the loan" bName="Due on the loan" unit={chartUnit(rows)} tightName={`below ${level}`} rows={rows} level={level} levelName={`Cash needed for ${level}`} />
     </div>}
     <h3 class="mt-4 text-sm font-semibold text-ink">What the report holds</h3>
     {/* Words more than three sections share said once, over the list, by their mark (REP1); a ready section's tick says it alone. */}

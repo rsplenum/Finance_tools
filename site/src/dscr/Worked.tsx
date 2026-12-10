@@ -320,7 +320,7 @@ export function DscrWorked() {
   const top = w ? Math.max(1, ...w.years.map((y) => Math.max(y.cash, y.due, w.level !== undefined ? w.level * y.due : 0))) * 1.04 : 1;
   const lineAt = (fy: string, id: string) => { const i = p.statement?.years.indexOf(fy) ?? -1; return i >= 0 ? p.statement!.lines.find((l) => l.id === id)?.values[i] : undefined; };
   const pastYear = !!atYear?.key.startsWith('past-'), lowAt = !!atYear && !pastYear && atYear.label === w?.low;
-  const figAt = (id: 'available' | 'service', lakh: string) => { const t = atYear && !pastYear ? lineAt(atYear.label, id) : undefined; return t ? rupees(t) : `₹${lakh} lakh`; };
+  const figAt = (id: 'available' | 'service', n: number) => { const t = atYear && !pastYear ? lineAt(atYear.label, id) : undefined; return rupees(t ?? inr(n)); };
   const yearNote = atYear && w?.notes.find((n) => n.startsWith(`${atYear.label}:`));
   const tile = story.room?.tile;
   const notes = w && <>
@@ -341,7 +341,7 @@ export function DscrWorked() {
     <div class="ans-why">
       <div class="min-w-0">
         {atYear && <Weigh row={atYear} top={top} level={w.level} title={lowAt ? S.why.key(atYear.label) : S.why.one(atYear.label, pastYear)}
-          cash={{ label: S.why.names.cash, value: figAt('available', atYear.cashText) }} due={{ label: S.why.names.due, value: figAt('service', atYear.dueText) }}
+          cash={{ label: S.why.names.cash, value: figAt('available', atYear.cash) }} due={{ label: S.why.names.due, value: figAt('service', atYear.due) }}
           gap={lowAt && k?.gap ? { label: (k.gap.short ? S.why.names.short : S.why.names.above)(w.levelText), value: k.gap.text, short: k.gap.short } : undefined}
           mark={w.levelText.trim() ? S.why.names.mark(w.levelText) : undefined} />}
         {tile && <Tile testid="dscr-reach" big={tile.big} line={tile.line} />}

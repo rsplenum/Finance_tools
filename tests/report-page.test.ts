@@ -24,6 +24,7 @@ import { diagnose } from '../engine/ratios';
 import { benchmarkFields, levelsOf, withBenchmark } from '../site/src/board-model';
 import { sameValue } from '../site/src/amount';
 import { SITE_NAME } from '../site/src/site';
+import { shortFigures } from './chart-sources';
 import { SOLD_BY, soldBy } from '../engine/sold-by';
 import { docxLines, formulaParts, pdfPages, workbook } from '../scripts/read-doc.mjs';
 
@@ -149,7 +150,8 @@ describe('the project report to download', () => {
   });
   it('holds no figure the tree, the page or the user did not give (rule 12)', () => {
     const tree = JSON.stringify(composeReport(treeInput(R, p, TODAY)));
-    const sources = [JSON.stringify(p), JSON.stringify(R), JSON.stringify(DATA), JSON.stringify(DEFAULTS), tree, '02-10-2026', SITE_NAME].join('\n');
+    // A chart's amounts in lakh or crore count only as the amount drawn, written short (UX-43.10, `shortFigures`).
+    const sources = [JSON.stringify(p), JSON.stringify(R), JSON.stringify(DATA), JSON.stringify(DEFAULTS), tree, '02-10-2026', SITE_NAME, ...shortFigures(doc)].join('\n');
     // Section and table numbers (1., A.4, Chapter 6) are the document's own, not figures; nor is a version's fingerprint
     // (310B-595A-1AF8), whatever digits it starts with.
     const figures = text.replace(/^(?:\d+\.)+\d* |^\d+ (?=[A-Z])|section \d+|Chapter \d+|^A\.\d+ |\b[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}\b/gm, '').match(/\d+(?:,\d+)*(?:\.\d+)?/g) ?? [];
