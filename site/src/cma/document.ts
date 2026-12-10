@@ -110,8 +110,8 @@ export function cmaDoc(s: CmaState, p: CmaPreview, today: string, ahead: boolean
           { kind: 'list', items: aheadRules(ahead === true ? undefined : ahead).map((r) => `${r.what}: ${r.shown}. ${r.why}.`) } as Block] : []),
         // How sure the rules are (D-DATA-25, TRUST1): a mark never changes a figure.
         { kind: 'heading', text: 'How sure the rules are' }, { kind: 'list', items: [
-          `The turnover method's shares: ${sureLower(CMA_FILE.turnover as Marked)}; lenders apply their own norms.`,
-          `The levels the ratios are read against: ${sureLower(RATIOS_FILE as Marked)}; each lender sets its own.`] },
+          `The turnover method's shares: ${sureLower(CMA_FILE.turnover as Marked)}.`,
+          `The levels the ratios are read against: ${sureLower(RATIOS_FILE as Marked)}.`] },
         // The accounting framework, as on the DSCR's paper (DSCR8e, D-12 point 16): the books', and the DSCR's cash the lenders' way.
         { kind: 'heading', text: 'Taken as given' }, { kind: 'list', items: [FRAMEWORK] }] },
     ],

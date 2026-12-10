@@ -7,6 +7,8 @@ description: How documents are made, checked and changed in this repo - the PDF 
 
 The paid product is the document a lender accepts on the first submission. It says only what the engine worked out and what the user typed, looks the same on every device, and can be checked as text.
 
+**No disclaimers** (Rahul, 10-12-2026, D-UX-439): never write that a paper is not a CA's certificate, gives no opinion, is not a valuation or an offer, is unchecked, or that the lender decides. It costs the paper its credibility. `tests/no-disclaimers.test.ts` fails on them; only Rahul adds one.
+
 ## How a document is built
 
 1. The engine's result reaches the page as views (`site/src/dscr/model.ts`). The statement and schedule views carry the words shown and the engine's exact figures (`n`).

@@ -36,6 +36,7 @@ export const READERS = {
   'tests/verdict.test.ts': under('site/src/'),
   'tests/keypad.test.ts': under('site/src/'), // every .tsx's inputMode and hints (RC-1)
   'tests/rahul-repeats.test.ts': under('site/src/'), // every .tsx's date boxes and buttons (EL-28)
+  'tests/no-disclaimers.test.ts': under('site/src/', 'engine/'), // every source line for a disclaimer (UX-42.4, D-UX-439)
   'tests/one-language.test.ts': under('site/src/'), // every .ts, .tsx, .astro and .css for the one number style (KIT2)
   'tests/privacy.test.ts': under('site/', 'worker/', 'engine/'),
   'site/src/home/films.ts': under('site/src/films/', 'site/public/film/'),
@@ -111,8 +112,8 @@ function selfTest() {
   const cases = [];
   const check = (name, got, want) => cases.push({ name, ok: JSON.stringify(got) === JSON.stringify(want), got });
   const here = () => true;
-  check('a data file: vitest finds the tests that import it; sure.test reads every data file; privacy reads engine/',
-    testsFor(['engine/data/defaults.json'], { exists: here }).related, ['engine/data/defaults.json', 'scripts/twins.mjs', 'tests/json-keys.test.ts', 'tests/no-bank-name.test.ts', 'tests/privacy.test.ts', 'tests/sure.test.ts']);
+  check('a data file: vitest finds the tests that import it; sure.test reads every data file; privacy and no-disclaimers read engine/',
+    testsFor(['engine/data/defaults.json'], { exists: here }).related, ['engine/data/defaults.json', 'scripts/twins.mjs', 'tests/json-keys.test.ts', 'tests/no-bank-name.test.ts', 'tests/no-disclaimers.test.ts', 'tests/privacy.test.ts', 'tests/sure.test.ts']);
   check('a test changed: that test, and the two that read every file',
     testsFor(['tests/dscr.test.ts'], { exists: here }).related, ['scripts/twins.mjs', 'tests/dscr.test.ts', 'tests/no-bank-name.test.ts']);
   check('a note only: no import reaches it, but the bank-name and figure sweeps read it',

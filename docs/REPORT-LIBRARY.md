@@ -344,7 +344,7 @@ Rule `ch.prices`.
 | Part | Words |
 |---|---|
 | `title` | Where the price sits against what buyers pay today |
-| `note` | Price bands from [one?{who}’s\|the partners’] own survey of who sells to these buyers today; not checked independently. |
+| `note` | Price bands from [one?{who}’s\|the partners’] own survey of who sells to these buyers today. |
 | `head.who` | Who sells to these buyers |
 | `head.band` | Price |
 | `head.note` | How it sells |
@@ -559,8 +559,6 @@ Rule `ch.close`.
 |---|---|
 | `is.title` | What this report is |
 | `is` | [one?The proprietor’s\|The partners’] own project report, made using Arthaganit. Arthaganit works out every figure from the facts [one?{who}\|the partners] gave; the words are [one?{who}’s\|the partners’] own or chosen for them, and confirmed by them. |
-| `not.title` | What it is not |
-| `not` | Not an opinion on the loan, a valuation, an audit or an independent study. Facts given as [one?{who}’s\|the partners’] own estimate are not checked by Arthaganit. The lender decides. |
 
 #### `declaration` version 2
 
@@ -743,7 +741,6 @@ Rule `summary.todo`.
 | Part | Words |
 |---|---|
 | `title` | Still to be done |
-| `close` | This summary states what the report finds. It gives no opinion on the loan: the lender decides. |
 
 Data: `{"see":"close"}`
 

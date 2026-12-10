@@ -150,7 +150,7 @@ describe('fictional case A′, complete: the statement for the lender', () => {
       'Short in 2027-28: ₹2,04,876 below the cash 1.25 needs', 'PBDIT must rise by: ₹2,97,785 54.1% more, in 2027-28',
       // Rahul's point 14: how much debt it can service, the one limit, against what is asked.
       'How much debt it can service', 'Largest loan, ₹', 'The years ahead: ₹7,61,539', 'You apply for ₹12,00,000',
-      'Cash available is before the stock and debtors growth ties up and worn machines replaced: no cash check of those is made. Each test is against the benchmarks set on the page. The lender decides on the loan.',
+      'Cash available is before the stock and debtors growth ties up and worn machines replaced: no cash check of those is made. Each test is against the benchmarks set on the page.',
     ]);
     expect(p.one!.limits).toHaveLength(1);
     // The engine's limit (tests/dscr.test.ts holds its second computation); the document only writes it in rupees.
@@ -279,7 +279,7 @@ describe('the PDF, read back by pdf.js', () => {
     // How far from the benchmark (DSCR8 B1), then how much debt it can service: the one limit, and the amount asked marked against it.
     expect(first.slice(pic + 15, pic + 18)).toEqual(['Short in 2027-28 PBDIT must rise by', '₹2,04,876 ₹2,97,785', 'below the cash 1.25 needs 54.1% more, in 2027-28']);
     expect(first.slice(pic + 18, pic + 24)).toEqual(['How much debt it can service Largest loan, ₹', 'The years ahead', '₹7,61,539', 'You apply for ₹12,00,000',
-      'Cash available is before the stock and debtors growth ties up and worn machines replaced: no cash check of those is made. Each test is', 'against the benchmarks set on the page. The lender decides on the loan.']);
+      'Cash available is before the stock and debtors growth ties up and worn machines replaced: no cash check of those is made. Each test is', 'against the benchmarks set on the page.']);
     expect(first.filter((l) => /^\d\. /.test(l)).map((l) => l.replace(/[ .]+(\d+)$/, ' … $1'))).toEqual(['1. Can the business repay the loan? … 2', '2. If things go worse … 3', '3. Where the figures come from … 4', '4. How the loan is repaid … 6']);
     const second = pages[1].split('\n');
     expect(second[1]).toBe('1. Can the business repay the loan?');
@@ -422,7 +422,7 @@ describe('the Word copy, read back by mammoth', () => {
       'In amber: 2026-27, 2027-28 and 2028-29, below the benchmark.',
       'Short in 2027-28 ₹2,04,876 below the cash 1.25 needs | PBDIT must rise by ₹2,97,785 54.1% more, in 2027-28',
       'How much debt it can service', 'Largest loan, ₹', 'Limit | Largest loan', 'The years ahead | ₹7,61,539', 'You apply for ₹12,00,000',
-      'Cash available is before the stock and debtors growth ties up and worn machines replaced: no cash check of those is made. Each test is against the benchmarks set on the page. The lender decides on the loan.',
+      'Cash available is before the stock and debtors growth ties up and worn machines replaced: no cash check of those is made. Each test is against the benchmarks set on the page.',
       'The questions this statement answers', '1. Can the business repay the loan? 2', '2. If things go worse 3', '3. Where the figures come from 4', '4. How the loan is repaid 6',
     ]);
     expect(lines).toContain('Amount | ₹12,00,000 | Interest rate | 12% a year');
@@ -439,7 +439,7 @@ describe('the Word copy, read back by mammoth', () => {
     expect(await zipPart(bytes, 'word/document.xml')).toMatch(/<w:pStyle w:val="Heading1"\/>/);
     // The header and footer on every page: the borrower, and the page number as Word counts it.
     expect(await docxPart(bytes, 'word/header1.xml')).toBe('DSCR statement · Asha Traders');
-    expect(await docxPart(bytes, 'word/footer1.xml')).toMatch(/^Made with .+ Not a CA's certificate\.\tPage \{PAGE\}1 of \{NUMPAGES\}1$/);
+    expect(await docxPart(bytes, 'word/footer1.xml')).toMatch(/^Made with .+ every figure worked out twice\.\tPage \{PAGE\}1 of \{NUMPAGES\}1$/);
   });
   it('fictional case A, provisional: "Provisional" in the header of every page, and what is still needed', async () => {
     const { doc } = build(CASE_A), bytes = docxOf(doc, MADE), { lines } = await docxLines(bytes);
@@ -561,7 +561,7 @@ describe('fictional case A with the lenders\' tests: the sensitivity analysis (D
     expect(lines).toContain('Margin (that profit ÷ sales) | 20.0% | 20.0%');
     expect(lines).toContain('Sales growth into 2026-27: +13.6%.');
     expect(text).toContain('In the lowest year the cash does not cover the debt service: Sales price 5% lower; Costs 10% higher;');
-    expect(text).toContain("A sensitivity analysis: our own tests beside the DSCR in chapter 1, not a lender's norm");
+    expect(text).toContain('A sensitivity analysis: the DSCR in chapter 1 tested under harder cases.');
     // The Excel copy's figures are the engine's, exact: the hand fractions above.
     const sens = rowsOf(doc, 'Sensitivity'), fig = (label: string) => sens.find((r) => r.cells[0].text === label)!.cells.slice(1).map((c) => c.figure?.value);
     expect(fig('Sales price 5% lower')[0]).toBeCloseTo(1740250 / 1506000, 10);
@@ -715,7 +715,7 @@ describe('fictional case H: the past years from the books before the projected o
 // above): lowest 4,10,250… 5,83,000 ÷ 5,02,000 = 1.16 in 2027-28, below 1.25; average 1.45, below 1.50: both fall short.
 describe('fictional case H then A, benchmarks typed: page 1 states the tests, the answers and the debt it can service, in every file', () => {
   const s: State = { ...WITH_H, target: { average: '1.5', minimum: '1.25' } }, { p, doc, lines } = build(s);
-  const said = ['The benchmarks tested', 'How much debt it can service', 'You apply for ₹12,00,000', 'Cash available is before the stock and debtors growth ties up and worn machines replaced: no cash check of those is made. Each test is against the benchmarks set on the page. The lender decides on the loan.'];
+  const said = ['The benchmarks tested', 'How much debt it can service', 'You apply for ₹12,00,000', 'Cash available is before the stock and debtors growth ties up and worn machines replaced: no cash check of those is made. Each test is against the benchmarks set on the page.'];
   it('in the text, before the contents', () => {
     const contents = lines.indexOf('The questions this statement answers');
     for (const l of [...said, 'Any one year (lowest year, 2027-28): 1.16 ≥ 1.25 Falls short',
@@ -741,7 +741,7 @@ describe('fictional case H then A, benchmarks typed: page 1 states the tests, th
   it('on page 1 of the PDF, in the Word copy, and in the Excel copy as exact figures with no formula', async () => {
     const first = (await pdfPages(pdfOf(doc, MADE)))[0], word = (await docxLines(docxOf(doc, MADE))).lines;
     // The closing line wraps in the PDF (DSCR8 C3 put the cash line in it): its end is read there.
-    for (const t of [...said.slice(0, 3), 'The lender decides on the loan.', '1.16 1.45', 'Falls short ≥ 1.25 Falls short ≥ 1.50', '₹9,76,352']) expect(first).toContain(t);
+    for (const t of [...said.slice(0, 3), '1.16 1.45', 'Falls short ≥ 1.25 Falls short ≥ 1.50', '₹9,76,352']) expect(first).toContain(t);
     for (const t of [...said, 'Any one year, lowest year, 2027-28 | 1.16 | ≥ 1.25 | Falls short', 'The years ahead | ₹9,76,352']) expect(word).toContain(t);
     const bytes = xlsxOf(doc, MADE), glance = sheetOf(await workbook(bytes), 'At a glance');
     expect(await formulaParts(bytes)).toEqual([]);

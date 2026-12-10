@@ -101,7 +101,7 @@ export function scheduleDoc(a: Answer | undefined, today: string): Doc | undefin
   ];
   return {
     title: 'Repayment schedule', header: `Repayment schedule · ${KIND_WORDS[a.kind].label}`, mark: 'Illustrative',
-    footer: `Made with ${SITE_NAME} on ${dmy(today)} from the figures entered; every figure worked out twice. A lender's own schedule may round and date differently.`,
+    footer: `Made with ${SITE_NAME} on ${dmy(today)} from the figures entered; every figure worked out twice.`,
     creator: SITE_NAME,
     parts: [
       { name: 'Schedule', section: '1. The loan and its life', blocks },

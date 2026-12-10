@@ -19,7 +19,8 @@ Everywhere brands show (the estimate, its downloads, the pSEO pages):
 2. The generic item name first; the brand after it, as an example, or in brackets when the line is that product.
 3. A price beside a brand comes from its source and date; an item named after one product is checked against a page, not "as reported".
 4. This notice, word for word, wherever brands show, in the same type as the rest:
-   > Brand names belong to their owners and are used here only to name their products. We are not linked to, paid by or endorsed by any of them. Each price comes from the source and date shown; where brands are listed as examples, the price is for the level, not a quote for any one brand. Prices change: check with a seller before you buy.
+   > Brand names belong to their owners and are used here only to name their products. We are not linked to, paid by or endorsed by any of them. Each price comes from the source and date shown; where brands are listed as examples, the price is for the level, not a quote for any one brand.
+   (The closing "Prices change: check with a seller before you buy." went with D-UX-439, 10-12-2026: no disclaimers.)
    Only where a brand shows (owner, 05-10-2026, D-BIZ-05): a line or an open drawer that names one, or a download that prints one. Where brands show without our prices, as on the bill of quantities, its first two sentences only.
 5. Never "official", "authorised", "dealer", "partner" or "offer" beside a brand.
 6. If a brand ever pays for a placement, or a link earns a commission, the page says so.

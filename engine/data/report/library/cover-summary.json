@@ -129,8 +129,7 @@
     {
       "id": "summary.todo", "v": 2, "rule": "summary.todo",
       "parts": {
-        "title": "Still to be done",
-        "close": "This summary states what the report finds. It gives no opinion on the loan: the lender decides."
+        "title": "Still to be done"
       },
       "data": { "see": "close" }
     }

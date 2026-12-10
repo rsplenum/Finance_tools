@@ -385,7 +385,7 @@ export function RepaySchedule() {
           <div id="download" class="mt-10">
             <Downloads pre="schedule" cards doc={(today) => scheduleDoc(a, today)} name={(k) => fileName(a, k)} />
           </div>
-          <p class={`${HINT} mt-6`}>Worked as most lenders do, said in full on the paper; a lender’s own schedule may round or date its instalments differently.</p>
+          <p class={`${HINT} mt-6`}>Worked as most lenders do, said in full on the paper.</p>
         </>}
       </section>
     </div>

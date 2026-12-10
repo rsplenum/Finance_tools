@@ -99,8 +99,8 @@ export function projDoc(s: ProjState, p: ProjPreview, today: string): Doc | unde
         { kind: 'heading', text: 'How the years ahead were built' }, { kind: 'list', items: rulesFor(s, p.p).map((r) => `${r.what}: ${r.shown}.`) },
         { kind: 'heading', text: 'How sure the rules are' }, { kind: 'list', items: [
           `The rules for the years ahead: ${sureLower(PROJ_DATA as Marked)}.`,
-          `The turnover method's shares: ${sureLower(CMA_FILE.turnover as Marked)}; lenders apply their own norms.`,
-          `The levels the ratios are read against: ${sureLower(RATIOS_FILE as Marked)}; each lender sets its own.`] }] },
+          `The turnover method's shares: ${sureLower(CMA_FILE.turnover as Marked)}.`,
+          `The levels the ratios are read against: ${sureLower(RATIOS_FILE as Marked)}.`] }] },
     ],
   };
 }

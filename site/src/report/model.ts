@@ -1572,7 +1572,7 @@ export function mendOf(s: ReportState): MendView | undefined {
 export interface CarryCloser { id: CloserId; text: string; reach: string; closes: boolean; change?: Change }
 /** `share` and `gapAt`: the bar's fill and the loan asked, as parts of its track (the larger of the two loans). */
 export interface CarryView {
-  line: string; bar: string; how: string; gap: boolean; share: number; asked: number;
+  line: string; bar: string; how: CauseView; gap: boolean; share: number; asked: number;
   closers: CarryCloser[]; after?: string; keepReady?: string;
   /** A smaller loan, at the typed repayment, that meets every benchmark ratio the largest loan does not (RC-3), in words. */
   passes?: string;
@@ -1602,23 +1602,26 @@ export function carryView(s: ReportState): CarryView | undefined {
     // Rahul's review of the check (16-11-2026, point 6): "Carries the … asked" read as jargon.
     const bar = c.carries <= 0 ? `Cannot repay a term loan yet` : c.gap > 0 ? (capped ? `Can borrow ${rs(c.carries)} of the ${rs(c.asked)} asked` : `Can repay ${rs(c.carries)} of the ${rs(c.asked)} loan`) : `Can repay the full ${rs(c.asked)} loan`;
     // RC-3: the year's figures are the ones at the loan carried; the tables' are at the loan asked, so say which.
-    const atLoan = c.carries > 0 && c.carries !== c.asked ? `At a loan of ${rs(c.carries)}, ` : '';
+    const atLoan = c.carries > 0 && c.carries !== c.asked ? `At a loan of ${rs(c.carries)}: ` : '';
     const lead = (t: string) => (atLoan ? atLoan + t[0].toLowerCase() + t.slice(1) : t);
     const l = c.limitedBy, h = c.how;
     // Nothing left for the loan is said in words (SIM0's walk: "has ₹-1,57,969 for the loan … can pay up to ₹-1,26,376"
     // on the Moradabad case, Rahul's video): the shortfall as a positive figure, and no "can pay up to" below nil.
-    const short = h.available <= 0, gone = short ? `nothing for the loan${h.available < 0 ? `: its cash falls ${rs(-h.available)} short before any instalment or interest` : ''}` : '';
-    const pays = `can pay up to ${rs(Math.floor(h.forInstalments))} of instalments and interest`;
+    // UX-41, UX-42.1: never an equation in a sentence. The year that stops it is the head; the cash, the bank's times and
+    // what that lets it pay stand a row each, the last under a rule, as the check's cause (`Cause` in worked/Mend.tsx).
+    const short = h.available <= 0;
     const why = (l.why ?? '').replace(/\.$/, '');
-    const how = l.check === 'cash' ? `A larger loan runs the cash short in ${l.fy}.`
-      // The project's cost caps it (Rahul's second look, 16-11-2026: "no more can be borrowed" under a larger figure read
-      // as a contradiction): the cost stops it, not the repaying; a larger loan leaves the promoters nothing to bring.
-      : l.check === 'cost' && /more than the cost of the project/.test(why) ? `The project’s cost stops it there, not the repaying: at ${rs(c.carries)} the loan, subsidy and unsecured loans pay the whole cost, and you would bring none of your own money.`
-      : l.check === 'cost' ? `No more can be borrowed: ${why.charAt(0).toLowerCase()}${why.slice(1)}.`
-      // D-POL-25: the average without the last part year stops it; the cash and the service are the years' before it.
-      : h.part ? lead(short ? `Over the years before ${h.part}, the last part year, the business has ${gone}.` : `Over the years before ${h.part}, the last part year, the business has ${rs(h.available)} for the loan; a bank wants ${h.level} times on average with that year and without it, so it ${pays} in those years.`)
-      : h.fy ? lead(short ? `In ${h.fy}, the year with the least to spare, the business has ${gone}.` : `In ${h.fy}, the year with the least to spare, the business has ${rs(h.available)} for the loan; a bank wants ${h.level} times what it pays, so it ${pays} that year.`)
-      : lead(short ? `Over the loan the business has ${gone}.` : `Over the loan the business has ${rs(h.available)} for it; a bank wants ${h.level} times on average, so it ${pays} in all.`);
+    const where = h.part ? `The years before ${h.part}, the last part year` : h.fy ? `${h.fy}, the year with the least to spare` : 'Over the whole loan';
+    const ledger: CauseView = short
+      ? { head: lead(where), rows: [{ label: 'Cash for the loan', value: h.available < 0 ? `${rs(-h.available)} short` : 'Nothing', bad: true }] }
+      : { head: lead(where), rows: [{ label: 'Cash for the loan', value: rs(h.available) }, { label: 'A bank wants', value: `${h.level} times what it pays${h.part || !h.fy ? ', on average' : ''}` }],
+          short: { label: 'Instalments and interest it can pay', value: rs(Math.floor(h.forInstalments)) } };
+    const how: CauseView = l.check === 'cash' ? { head: `A larger loan runs the cash short in ${l.fy}.`, rows: [] }
+      // The project's cost caps it (Rahul's second look, 16-11-2026): the cost stops it, not the repaying; the figure is
+      // the headline's, so it is not said again here.
+      : l.check === 'cost' && /more than the cost of the project/.test(why) ? { head: 'The project’s cost stops it, not the repaying: at this loan the loan, subsidy and unsecured loans pay the whole cost, and you bring none of your own money.', rows: [] }
+      : l.check === 'cost' ? { head: `No more can be borrowed: ${why.charAt(0).toLowerCase()}${why.slice(1)}.`, rows: [] }
+      : ledger;
     const textOf = (k: Carry['closers'][number]): string => {
       const y = k.input ?? x;
       switch (k.id) {

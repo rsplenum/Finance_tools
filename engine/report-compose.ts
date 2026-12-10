@@ -547,7 +547,6 @@ class Composer {
     out.push(this.findings('summary.watch', ['low', 'bep', 'down', 'severe', 'written', 'risk']));
     const td = this.piece('summary.todo') as Piece, see = this.no((td.data as { see: string }).see);
     out.push({ ...this.mark(td), kind: 'list', title: this.say('summary.todo', 'title'), items: this.story.open.map(([what, who, by]) => ({ spans: [typed(what), { t: 'text', s: ': ' }, typed(who), { t: 'text', s: ', ' }, typed(lc1(by))], see })) });
-    out.push({ ...this.mark(td), kind: 'para', spans: this.say('summary.todo', 'close') ?? [] });
     return out;
   }
   /** What is in the business's favour, or to watch: each finding whose condition holds, in order, at most `most`. */
@@ -907,7 +906,6 @@ class Composer {
       { ...this.mark(op), kind: 'table', title: t('title'), head: [t('head.what'), t('head.who'), t('head.by')], rows: this.story.open.map(([a, b, c], i, all) => ({ cells: [typedCell(a), dittoCell(b, all[i - 1]?.[1]), typedCell(c)] })) },
       { ...this.mark(pa), kind: 'table', title: q('title'), head: [q('head.what'), q('head.date')], rows: this.story.papers.map((k) => ({ cells: [typedCell(k.what), typedCell(k.date)] })) },
       this.para('is-and-is-not', 'is', { head: 'is.title' }),
-      this.para('is-and-is-not', 'not', { head: 'not.title' }),
       { ...this.mark(dp), kind: 'para', head: d('title'), spans: d('text') },
       { ...this.mark(dp), kind: 'facts', rows: [[d('place'), []]] },
     ];

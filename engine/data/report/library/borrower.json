@@ -86,7 +86,7 @@
       "id": "picture.price-ladder", "v": 1, "rule": "ch.prices",
       "parts": {
         "title": "Where the price sits against what buyers pay today",
-        "note": "Price bands from [one?{who}’s|the partners’] own survey of who sells to these buyers today; not checked independently.",
+        "note": "Price bands from [one?{who}’s|the partners’] own survey of who sells to these buyers today.",
         "head.who": "Who sells to these buyers",
         "head.band": "Price",
         "head.note": "How it sells",

@@ -11,7 +11,7 @@ export const SITE_NAME = 'Arthaganit';
  */
 /** Its first two sentences: where brands show without our prices, as on the bill of quantities (D-BIZ-05). */
 export const BRAND_NOTICE_SHORT = 'Brand names belong to their owners and are used here only to name their products. We are not linked to, paid by or endorsed by any of them.';
-export const BRAND_NOTICE = `${BRAND_NOTICE_SHORT} Each price comes from the source and date shown; where brands are listed as examples, the price is for the level, not a quote for any one brand. Prices change: check with a seller before you buy.`;
+export const BRAND_NOTICE = `${BRAND_NOTICE_SHORT} Each price comes from the source and date shown; where brands are listed as examples, the price is for the level, not a quote for any one brand.`;
 
 /**
  * `what`: what the tool is, in plain words for someone who has never met the term (about 15 words);

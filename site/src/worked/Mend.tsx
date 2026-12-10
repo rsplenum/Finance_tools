@@ -58,10 +58,11 @@ export interface MendHeadView { count: string; bars: Bar[]; level: number; cause
 export interface CauseRow { label: string; value: string; bad?: boolean }
 export interface CauseView { head: string; rows: CauseRow[]; short?: { label: string; value: string }; note?: string; why?: string }
 
-export function Cause({ c, id }: { c: CauseView; id: string }) {
+/** `plain`: the ledger of a figure that passes (the report's largest loan), its head without the red "Why". */
+export function Cause({ c, id, plain }: { c: CauseView; id: string; plain?: boolean }) {
   const row = 'flex items-baseline justify-between gap-6 py-2';
   return <div data-testid={`${id}-mend-cause`} class="mt-5 max-w-xl text-sm">
-    <p class="font-medium text-ink"><span class="text-bad">Why: </span>{c.head}</p>
+    <p class="font-medium text-ink">{!plain && <span class="text-bad">Why: </span>}{c.head}</p>
     <dl class="mt-1">
       {c.rows.map((r) => <div key={r.label} class={`${row} border-b border-line`}>
         <dt class="text-ink-muted">{r.label}</dt><dd class={`num shrink-0 text-right ${r.bad ? 'font-medium text-bad' : 'text-ink'}`}>{r.value}</dd></div>)}
