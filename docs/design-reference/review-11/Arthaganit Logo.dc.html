@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Latin:wdth,wght@75..125,300..700&amp;family=Anek+Devanagari:wdth,wght@75..125,300..700&amp;family=Anek+Tamil:wdth,wght@75..125,300..700&amp;family=Anek+Gujarati:wdth,wght@75..125,300..700&amp;display=swap">
+<style>
+@keyframes lgIn { from { transform: translateY(0.62em); opacity: 0; filter: blur(0.04em); } }
+@keyframes lgOut { to { transform: translateY(-0.62em); opacity: 0; filter: blur(0.04em); } }
+</style>
+</helmet>
+<span style="display: inline-flex; flex-direction: column; gap: 0.5em; line-height: 1;">{{ mark }}{{ cap }}</span>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:520,&quot;height&quot;:200},&quot;size&quot;:{&quot;editor&quot;:&quot;int&quot;,&quot;default&quot;:72,&quot;min&quot;:16,&quot;max&quot;:240,&quot;tsType&quot;:&quot;number&quot;},&quot;tone&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;light&quot;,&quot;dark&quot;],&quot;default&quot;:&quot;light&quot;,&quot;tsType&quot;:&quot;'light'|'dark'&quot;},&quot;mode&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;wordmark&quot;,&quot;icon&quot;],&quot;default&quot;:&quot;wordmark&quot;,&quot;tsType&quot;:&quot;'wordmark'|'icon'&quot;},&quot;caption&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;}}">
+class Component extends DCLogic {
+  SEQ = [['en','en'],['hi','en']];
+  A = { en: 'Artha', hi: 'अर्थ', mr: 'अर्थ', ta: 'அர்த்த', gu: 'અર્થ' };
+  G = { en: 'ganit', hi: 'गणित', mr: 'गणित', ta: 'கணித', gu: 'ગણિત' };
+  IA = { en: 'A', hi: 'अ', mr: 'अ', ta: 'அ', gu: 'અ' };
+  IG = { en: 'g', hi: 'ग', mr: 'ग', ta: 'க', gu: 'ગ' };
+  F = { en: "'Anek Latin', 'Anek'", hi: "'Anek Devanagari'", mr: "'Anek Devanagari'", ta: "'Anek Tamil'", gu: "'Anek Gujarati'" };
+  L = { en: 'English', hi: 'हिन्दी', mr: 'मराठी', ta: 'தமிழ்', gu: 'ગુજરાતી' };
+  STEP = 2600;
+  state = { i: 0, prev: null, w: {} };
+  mref = React.createRef();
+  componentDidMount() {
+    this.rm = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    const at = () => Math.floor(Date.now() / this.STEP) % this.SEQ.length;
+    this.setState({ i: this.rm ? 0 : at() });
+    this.t = setInterval(() => {
+      const i = at();
+      if (i !== this.state.i && !this.rm) {
+        this.setState((s) => ({ prev: s.i, i }));
+        clearTimeout(this.c); this.c = setTimeout(() => this.setState({ prev: null }), 760);
+      }
+    }, 120);
+    const measure = () => {
+      const el = this.mref.current; if (!el) return;
+      const w = {}; el.querySelectorAll('[data-k]').forEach((n) => { w[n.getAttribute('data-k')] = n.getBoundingClientRect().width; });
+      this.setState({ w });
+    };
+    (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(() => setTimeout(measure, 60));
+    setTimeout(measure, 1200);
+  }
+  componentWillUnmount() { clearInterval(this.t); clearTimeout(this.c); }
+  renderVals() {
+    const h = React.createElement, p = this.props, s = this.state;
+    const size = Number(p.size ?? 72), dark = (p.tone ?? 'light') === 'dark', mode = p.mode ?? 'wordmark';
+    const ink = dark ? 'oklch(0.975 0.012 85)' : 'oklch(0.255 0.065 270)', mari = 'oklch(0.82 0.15 76)', red = 'oklch(0.56 0.2 27)';
+    const cur = this.SEQ[s.i], old = s.prev == null ? null : this.SEQ[s.prev];
+    const E = '.72s cubic-bezier(.16,1,.3,1) both';
+    const txt = (kind, lang, extra) => h('span', { style: { fontFamily: this.F[lang], fontWeight: kind === 'a' ? 640 : 380, fontStretch: kind === 'a' ? '100%' : '92%', letterSpacing: lang === 'en' ? '-0.02em' : '0', whiteSpace: 'nowrap', ...extra } }, (kind === 'a' ? this.A : this.G)[lang]);
+    const slot = (kind, idx) => {
+      const lang = cur[idx], was = old && old[idx] !== lang ? old[idx] : null, w = s.w[kind + lang];
+      return h('span', { key: kind, style: { position: 'relative', display: 'inline-block', height: '1.6em', lineHeight: '1.6em', overflow: 'hidden', verticalAlign: 'bottom', padding: '0 0.02em', width: w ? w + 'px' : 'auto', transition: 'width .72s cubic-bezier(.16,1,.3,1)', color: kind === 'g' ? (dark ? mari : red) : ink } },
+        was ? h('span', { key: 'o' + s.prev, style: { position: 'absolute', left: '0.02em', top: 0, animation: 'lgOut ' + E } }, txt(kind, was)) : null,
+        h('span', { key: 'n' + lang + (was ? s.i : ''), style: { display: 'inline-block', animation: was ? 'lgIn ' + E : 'none' } }, txt(kind, lang)));
+    };
+    const measurer = h('span', { key: 'm', ref: this.mref, 'aria-hidden': true, style: { position: 'absolute', visibility: 'hidden', pointerEvents: 'none', left: 0, top: 0, fontSize: size, display: 'flex' } },
+      ['en', 'hi', 'ta', 'gu', 'mr'].flatMap((l) => [h('span', { key: 'a' + l, 'data-k': 'a' + l, style: { padding: '0 0.02em' } }, txt('a', l)), h('span', { key: 'g' + l, 'data-k': 'g' + l, style: { padding: '0 0.02em' } }, txt('g', l))]));
+    let mark;
+    if (mode === 'icon') {
+      const cell = (kind, idx, st) => {
+        const lang = cur[idx], was = old && old[idx] !== lang ? old[idx] : null, M = kind === 'a' ? this.IA : this.IG;
+        return h('span', { key: kind, style: { position: 'absolute', overflow: 'hidden', display: 'grid', placeItems: 'center', ...st } },
+          was ? h('span', { key: 'o' + s.prev, style: { gridArea: '1 / 1', fontFamily: this.F[was], animation: 'lgOut ' + E } }, M[was]) : null,
+          h('span', { key: 'n' + lang + (was ? s.i : ''), style: { gridArea: '1 / 1', fontFamily: this.F[lang], animation: was ? 'lgIn ' + E : 'none' } }, M[lang]));
+      };
+      mark = h('span', { key: 'i', role: 'img', 'aria-label': 'Arthaganit', style: { position: 'relative', display: 'block', width: size, height: size, borderRadius: size * 0.24, background: dark ? 'oklch(0.975 0.012 85)' : 'oklch(0.255 0.065 270)', overflow: 'hidden' } },
+        cell('a', 0, { left: '8%', top: '4%', width: '70%', height: '84%', fontSize: size * 0.66, fontWeight: 640, color: dark ? 'oklch(0.255 0.065 270)' : 'oklch(0.975 0.012 85)', lineHeight: 1 }),
+        cell('g', 1, { right: '9%', bottom: '8%', width: '36%', height: '36%', fontSize: size * 0.3, fontWeight: 500, color: 'oklch(0.255 0.065 270)', background: mari, borderRadius: '50%', lineHeight: 1 }));
+    } else {
+      mark = h('span', { key: 'w', role: 'img', 'aria-label': 'Arthaganit', style: { position: 'relative', display: 'inline-flex', alignItems: 'flex-end', fontSize: size, lineHeight: 1 } }, measurer, slot('a', 0), slot('g', 1));
+    }
+    const cap = p.caption ? h('span', { key: 'c', style: { display: 'flex', gap: '1.6em', fontFamily: "'Figtree', system-ui, sans-serif", fontSize: Math.max(13, size * 0.15), letterSpacing: '0.04em', color: dark ? 'oklch(0.8 0.03 268)' : 'oklch(0.46 0.045 268)' } },
+      h('span', { key: 'a' }, 'Artha · ' + this.L[cur[0]]), h('span', { key: 'g' }, 'ganit · ' + this.L[cur[1]])) : null;
+    return { mark, cap };
+  }
+}
+</script>
+</body>
+</html>

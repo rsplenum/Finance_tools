@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<meta name="design_doc_mode" content="canvas">
+<style>
+@font-face { font-family: 'Figtree'; font-weight: 300 900; font-display: swap; src: url('site/public/fonts/figtree-latin.woff2') format('woff2'); }
+@font-face { font-family: 'Anek'; font-weight: 500; font-stretch: 75% 125%; font-display: swap; src: url('site/public/fonts/anek-latin.woff2') format('woff2'); }
+@font-face { font-family: 'Young Serif'; font-weight: 400; font-display: swap; src: url('fonts/young-serif-400-latin.woff2') format('woff2'); }
+body { margin: 0; background: oklch(0.94 0.012 268); font-family: 'Figtree', system-ui, sans-serif; color: #141a2b; -webkit-font-smoothing: antialiased; }
+a { color: #141a2b; }
+a:hover { color: oklch(0.42 0.12 265); }
+* { box-sizing: border-box; }
+</style>
+</helmet>
+<section style="padding: 64px; display: flex; flex-direction: column; gap: 24px;">
+<div style="display: flex; flex-direction: column; gap: 8px; max-width: 1040px;">
+<h2 style="margin: 0; font-size: 30px; font-weight: 650; letter-spacing: -0.02em;">Turn 6 · The draft becomes the report</h2>
+<p style="margin: 0; font-size: 16px; line-height: 1.5; color: oklch(0.38 0.03 270); text-wrap: pretty;">No engine scene. The draft glides to the centre and settles into page 1; the chapters gather beneath it; the corner riffles through them; the cover closes and its chart inks itself in. About 13 seconds, skippable. Worked figures are samples. Earlier: <a href="Report Reveal v2.dc.html">5a</a>, <a href="Report Reveal.dc.html">4a</a>, <a href="Report Glance Transitions.dc.html">2a–3c</a>.</p>
+</div>
+<div id="6a" style="display: flex; flex-direction: column; gap: 14px; width: 1280px;">
+<div style="display: flex; align-items: center; gap: 14px;">
+<span style="background: #141a2b; color: #fbf7ee; font-size: 14px; font-weight: 700; padding: 4px 10px; border-radius: 5px;">6a</span>
+<span style="font-size: 22px; font-weight: 650; letter-spacing: -0.01em;">Settle, gather, riffle, close</span>
+<span style="flex: 1;"></span>
+<button onClick="{{ play }}" style="height: 38px; padding: 0 16px; border: 0; border-radius: 8px; background: #141a2b; color: #fbf7ee; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;">{{ playLabel }}</button>
+</div>
+<div style="position: relative; width: 1280px; height: 820px; background: #fbf7ee; border-radius: 8px; overflow: hidden; box-shadow: 0 1px 3px oklch(0.3 0.05 268 / 0.12); perspective: 2600px;">
+<div style="position: absolute; left: 0; right: 0; top: 0; height: 52px; display: flex; align-items: center; gap: 16px; padding: 0 40px; border-bottom: 1px solid oklch(0.87 0.025 245);">
+<span style="font-family: 'Anek', 'Figtree', sans-serif; font-size: 20px; font-weight: 500;"><span>Artha</span><span style="color: oklch(0.55 0.2 25);">ganit</span></span>
+<span style="width: 1px; height: 20px; background: oklch(0.87 0.025 245);"></span>
+<span style="font-size: 16px; font-weight: 650;">Project report</span>
+<span style="font-size: 14px; color: oklch(0.38 0.03 270);">{{ note }}</span>
+</div>
+<div style="position: absolute; left: 700px; top: 72px; width: 520px; height: 704px; background: #f3ecdc; border-radius: 12px; opacity: {{ panelOp }}; transition: opacity .9s cubic-bezier(0.45, 0, 0.2, 1);"></div>
+<div style="position: absolute; left: 60px; top: 96px; width: 560px; display: flex; flex-direction: column; gap: 22px; opacity: {{ formOp }}; transform: {{ formTf }}; filter: {{ formFl }}; transition: opacity .7s cubic-bezier(0.45, 0, 0.2, 1), transform .9s cubic-bezier(0.45, 0, 0.2, 1), filter .7s; pointer-events: {{ formPe }};">
+<div style="display: flex; flex-direction: column; gap: 8px;">
+<span style="font-size: 13px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: oklch(0.38 0.03 270);">Step 12 of 12</span>
+<h3 style="margin: 0; font-size: 30px; font-weight: 650; letter-spacing: -0.02em;">Your report</h3>
+</div>
+<p style="margin: 0; font-size: 17px; line-height: 1.5; text-wrap: pretty;">Every question is answered. The draft becomes page 1 of your report.</p>
+<div style="display: flex; gap: 12px;">
+<button style="height: 48px; padding: 0 18px; border: 1px solid oklch(0.87 0.025 245); background: white; border-radius: 8px; font: inherit; font-size: 16px; font-weight: 600; color: #141a2b;">Back</button>
+<button onClick="{{ play }}" style="height: 48px; padding: 0 22px; border: 0; background: #141a2b; color: #fbf7ee; border-radius: 8px; font: inherit; font-size: 16px; font-weight: 600; cursor: pointer;" style-hover="background: #1c2338;">Make my report</button>
+</div>
+</div>
+<div style="position: absolute; left: 60px; top: 120px; width: 280px; display: flex; flex-direction: column; gap: 14px; opacity: {{ actOp }}; transform: {{ actTf }}; filter: {{ actFl }}; transition: opacity 1s cubic-bezier(0.2, 0.8, 0.2, 1), transform 1.1s cubic-bezier(0.2, 0.8, 0.2, 1), filter 1s; pointer-events: {{ actPe }};">
+<span style="font-size: 13px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: oklch(0.38 0.03 270);">Your report</span>
+<h3 style="margin: 0; font-family: 'Young Serif', Georgia, serif; font-size: 34px; font-weight: 400; line-height: 1.08;">Ready for the bank</h3>
+<p style="margin: 0; font-size: 15px; line-height: 1.5; color: oklch(0.38 0.03 270);">10 pages: the cover, page 1 at a glance, and nine chapters.</p>
+<div style="display: flex; flex-direction: column; gap: 10px; align-items: flex-start; padding-top: 6px;">
+<button style="height: 48px; padding: 0 20px; border: 0; background: #141a2b; color: #fbf7ee; border-radius: 8px; font: inherit; font-size: 16px; font-weight: 600; cursor: pointer;">Download the report (PDF)</button>
+<button style="height: 44px; padding: 0 18px; border: 1px solid oklch(0.87 0.025 245); background: white; border-radius: 8px; font: inherit; font-size: 15px; font-weight: 600; color: #141a2b; cursor: pointer; white-space: nowrap;">Excel copy</button>
+<button onClick="{{ toggleCover }}" style="border: 0; background: none; padding: 6px 0 0; font: inherit; font-size: 15px; font-weight: 600; color: #141a2b; text-decoration: underline; text-decoration-color: #f2b632; text-decoration-thickness: 2px; text-underline-offset: 4px; cursor: pointer;">{{ coverLabel }}</button>
+<button onClick="{{ reset }}" style="border: 0; background: none; padding: 0; font: inherit; font-size: 15px; font-weight: 600; color: #141a2b; text-decoration: underline; text-decoration-color: #f2b632; text-decoration-thickness: 2px; text-underline-offset: 4px; cursor: pointer;">Change an answer</button>
+</div>
+</div>
+<sc-for list="{{ sheets }}" as="e">
+<div style="position: absolute; left: {{ e.left }}; top: {{ e.top }}; width: 499px; height: 706px; background: white; border: 1px solid oklch(0.87 0.025 245); border-radius: 3px; box-shadow: 0 1px 2px oklch(0.3 0.05 268 / 0.06); opacity: {{ e.op }}; transform: {{ e.tf }}; transition: {{ e.tr }};"></div>
+</sc-for>
+<sc-for list="{{ chLayers }}" as="c">
+<div style="position: absolute; left: {{ c.left }}; top: {{ c.top }}; width: 480px; height: 679px; transform: {{ c.tf }}; opacity: {{ c.op }};">
+<div style="position: absolute; inset: 0; background: white; overflow: hidden; clip-path: {{ c.clip }}; transition: clip-path {{ c.ct }};">
+<dc-import name="Report Page One v3" face="chapter" chapter-n="{{ c.n }}" hint-size="480px,679px"></dc-import>
+</div>
+<div style="position: absolute; left: 0; top: 0; width: {{ c.d }}; height: {{ c.d }}; clip-path: polygon(0 0, 100% 0, 0 100%); background: linear-gradient(135deg, transparent 26%, oklch(0.2 0.05 268 / 0.2) 50%, transparent 50%); opacity: {{ c.so }}; transition: width {{ c.ct }}, height {{ c.ct }}, opacity .3s; pointer-events: none;"></div>
+<div style="position: absolute; left: 0; top: 0; width: {{ c.d }}; height: {{ c.d }}; filter: {{ c.flt }}; transition: width {{ c.ct }}, height {{ c.ct }}; pointer-events: none;">
+<div style="width: 100%; height: 100%; clip-path: polygon(100% 0, 100% 100%, 0 100%); background: linear-gradient(135deg, transparent 50%, oklch(0.86 0.01 80) 50%, oklch(0.97 0.006 80) 57%, #fffdf8 72%, oklch(0.93 0.008 80) 100%);"></div>
+</div>
+</div>
+</sc-for>
+<div style="position: absolute; left: {{ pg.left }}; top: {{ pg.top }}; width: 480px; height: 679px; transform: {{ pg.tf }}; transition: left 1.3s cubic-bezier(0.45, 0, 0.2, 1), top 1.3s cubic-bezier(0.45, 0, 0.2, 1), transform 1.3s cubic-bezier(0.45, 0, 0.2, 1);">
+<div style="position: absolute; inset: 0; border-radius: 3px; box-shadow: {{ pgSh }}; clip-path: {{ pg.clip }}; transition: clip-path {{ pg.ct }}, box-shadow 1.3s cubic-bezier(0.45, 0, 0.2, 1);"></div>
+<div style="position: absolute; inset: 0; clip-path: {{ pg.clip }}; transition: clip-path {{ pg.ct }}; background: white; border-radius: 3px; overflow: hidden;">
+<div style="position: absolute; inset: 0; opacity: {{ draftOp }}; filter: {{ draftFl }}; transition: opacity .8s cubic-bezier(0.45, 0, 0.2, 1), filter .8s cubic-bezier(0.45, 0, 0.2, 1);">
+<dc-import name="Report Page One v3" face="draft" hint-size="480px,679px"></dc-import>
+</div>
+<div style="position: absolute; inset: 0; opacity: {{ glanceWrapOp }}; transition: opacity .3s;">
+<dc-import name="Report Page One v4" face="glance" on="{{ gOn }}" hint-size="480px,679px"></dc-import>
+</div>
+</div>
+<div style="position: absolute; left: 0; top: 0; width: {{ pg.d }}; height: {{ pg.d }}; clip-path: polygon(0 0, 100% 0, 0 100%); background: linear-gradient(135deg, transparent 26%, oklch(0.2 0.05 268 / 0.2) 50%, transparent 50%); opacity: {{ pg.so }}; transition: width {{ pg.ct }}, height {{ pg.ct }}, opacity .3s; pointer-events: none;"></div>
+<div style="position: absolute; left: 0; top: 0; width: {{ pg.d }}; height: {{ pg.d }}; filter: drop-shadow(3px 5px 7px oklch(0.2 0.05 268 / 0.26)); transition: width {{ pg.ct }}, height {{ pg.ct }}; pointer-events: none;">
+<div style="width: 100%; height: 100%; clip-path: polygon(100% 0, 100% 100%, 0 100%); background: linear-gradient(135deg, transparent 50%, oklch(0.86 0.01 80) 50%, oklch(0.97 0.006 80) 57%, #fffdf8 72%, oklch(0.93 0.008 80) 100%);"></div>
+</div>
+</div>
+<div style="position: absolute; left: 388px; top: 70px; width: 503px; height: 710px; transform-origin: left center; transform: rotateY({{ cov.angle }}); transform-style: preserve-3d; opacity: {{ cov.op }}; transition: transform 1.7s cubic-bezier(0.45, 0, 0.2, 1), opacity .3s; pointer-events: none;">
+<div style="position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; opacity: {{ cov.frontOp }}; transition: opacity 0s {{ cov.swap }}; border-radius: 2px 6px 6px 2px; overflow: hidden; box-shadow: 0 2px 4px oklch(0.2 0.04 268 / 0.25), 0 36px 80px oklch(0.2 0.04 268 / 0.32);">
+<div style="width: 480px; height: 679px; transform: scale(1.048, 1.0457); transform-origin: top left;"><dc-import name="Report Page One v4" face="cover" ink="{{ ink }}" hint-size="480px,679px"></dc-import></div>
+<div style="position: absolute; inset: 0; background: linear-gradient(90deg, rgba(0, 0, 0, 0.45), transparent); opacity: {{ cov.shade }}; transition: opacity 1.7s cubic-bezier(0.45, 0, 0.2, 1);"></div>
+</div>
+<div style="position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; transform: rotateY(180deg); opacity: {{ cov.insideOp }}; transition: opacity 0s {{ cov.swap }}; border-radius: 6px 2px 2px 6px; background: #1c2338;"></div>
+</div>
+<sc-if value="{{ running }}">
+<button onClick="{{ skip }}" style="position: absolute; z-index: 40; right: 24px; bottom: 18px; height: 34px; padding: 0 14px; border: 1px solid oklch(0.87 0.025 245); background: white; border-radius: 8px; font: inherit; font-size: 13px; font-weight: 600; color: #141a2b; cursor: pointer;">Skip</button>
+</sc-if>
+</div>
+</div>
+</section>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+const W = 480, H = 679, D = 300;
+const geo = (vl, vt, s) => ({ left: vl - (W * (1 - s)) / 2, top: vt - (H * (1 - s)) / 2, s });
+const G = { start: geo(744, 118, 0.9), center: geo(390, 72, 1.04) };
+const SETTLE = 'cubic-bezier(0.2, 0.8, 0.2, 1)', GLIDE = 'cubic-bezier(0.45, 0, 0.2, 1)';
+const SH_REST = '0 1px 2px oklch(0.3 0.05 268 / 0.1), 0 6px 20px oklch(0.3 0.05 268 / 0.08)';
+const SH_UP = '0 2px 4px oklch(0.3 0.05 268 / 0.08), 0 30px 70px oklch(0.25 0.06 268 / 0.2)';
+const CH_N = [9, 8, 7, 6, 5, 4, 3, 2, 1];
+const FRESH = { s: 0, draftOut: false, gOn: false, gather: false, pfold: 0, folded: 0, cover: 'hidden', ink: false, done: false };
+
+class Component extends DCLogic {
+  state = { ...FRESH };
+  timers = [];
+  componentWillUnmount() { this.clear(); }
+  clear() { this.timers.forEach(clearTimeout); this.timers = []; }
+  at(ms, v) { this.timers.push(setTimeout(() => this.setState(v), ms)); }
+  play() {
+    this.clear(); this.setState({ ...FRESH }); const at = (ms, v) => this.at(ms, v);
+    at(60, { s: 1 });
+    at(700, { draftOut: true });
+    at(1150, { gOn: true });
+    at(3700, { gather: true });
+    at(4700, { s: 2 }); at(4760, { pfold: D });
+    for (let k = 1; k <= 8; k++) at(5700 + (k - 1) * 640, { folded: k });
+    at(11000, { pfold: 0, folded: 0 });
+    at(11900, { s: 3, cover: 'open' }); at(12000, { cover: 'closed' });
+    at(13500, { ink: true }); at(14000, { done: true });
+  }
+  skip() { this.clear(); this.setState({ ...FRESH, s: 3, draftOut: true, gOn: true, gather: true, cover: 'closed', ink: true, done: true }); }
+  renderVals() {
+    const st = this.state, s = st.s, g = s >= 1 ? G.center : G.start, C = G.center;
+    const ct = '.62s ' + GLIDE, poly = (d) => 'polygon(' + d + 'px 0, 100% 0, 100% 100%, 0 100%, 0 ' + d + 'px)';
+    return {
+      play: () => this.play(), skip: () => this.skip(), reset: () => { this.clear(); this.setState({ ...FRESH }); },
+      playLabel: s ? 'Play again' : 'Play', running: s > 0 && !st.done,
+      note: st.done ? 'Your report' : s >= 1 ? 'Making your report' : 'Step 12 of 12 · Your report',
+      formOp: s >= 1 ? 0 : 1, formTf: s >= 1 ? 'translateX(-16px)' : 'none', formFl: s >= 1 ? 'blur(3px)' : 'blur(0px)', formPe: s >= 1 ? 'none' : 'auto', panelOp: s >= 1 ? 0 : 1,
+      pg: { left: g.left + 'px', top: g.top + 'px', tf: 'scale(' + g.s + ')', clip: poly(st.pfold), d: st.pfold + 'px', so: st.folded === 0 && st.pfold ? 1 : 0, ct: '.9s ' + SETTLE },
+      pgSh: s >= 1 ? SH_UP : SH_REST, draftOp: st.draftOut ? 0 : 1, draftFl: st.draftOut ? 'blur(6px)' : 'blur(0px)', gOn: st.gOn, glanceWrapOp: st.gOn ? 1 : 0,
+      sheets: [9, 8, 7, 6, 5, 4, 3, 2, 1].map((c, j) => ({ left: 390 + c * 3 + 'px', top: 72 + c * 3 + 'px', op: st.gather ? 1 : 0,
+        tf: st.gather ? 'none' : 'translate(' + -c * 3 + 'px, ' + -c * 3 + 'px)', tr: st.gather ? 'opacity .5s ' + SETTLE + ' ' + (8 - j) * 70 + 'ms, transform .9s ' + SETTLE + ' ' + (8 - j) * 70 + 'ms' : 'none' })),
+      chLayers: CH_N.map((n) => { const d = st.folded >= n ? D : 0, low = st.folded === n;
+        return { n, left: C.left + 'px', top: C.top + 'px', tf: 'scale(' + C.s + ')', op: s >= 2 ? 1 : 0, clip: poly(d), d: d + 'px', so: low ? 1 : 0, ct,
+          flt: low ? 'drop-shadow(2px 4px 6px oklch(0.2 0.05 268 / 0.22))' : 'none' }; }),
+      cov: { angle: st.cover === 'closed' ? '0deg' : '-178deg', op: st.cover === 'hidden' ? 0 : 1, shade: st.cover === 'closed' ? 0 : 1,
+        frontOp: st.cover === 'closed' ? 1 : 0, insideOp: st.cover === 'closed' ? 0 : 1, swap: '.85s' },
+      ink: st.ink,
+      actOp: st.done ? 1 : 0, actTf: st.done ? 'none' : 'translateY(8px)', actFl: st.done ? 'blur(0px)' : 'blur(4px)', actPe: st.done ? 'auto' : 'none',
+      coverLabel: st.cover === 'closed' ? 'Open to page 1' : 'Close the cover',
+      toggleCover: () => { if (this.state.cover === 'closed') { this.setState({ cover: 'open', ink: false }); this.at(1750, { cover: 'hidden' }); }
+        else { this.setState({ cover: 'open', ink: false }); this.at(60, { cover: 'closed' }); this.at(1600, { ink: true }); } },
+    };
+  }
+}
+</script>
+</body>
+</html>

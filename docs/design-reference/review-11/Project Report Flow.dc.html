@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+@font-face { font-family: 'Figtree'; font-weight: 300 900; font-display: swap; src: url('site/public/fonts/figtree-latin.woff2') format('woff2'); }
+@font-face { font-family: 'Anek'; font-weight: 500; font-stretch: 75% 125%; font-display: swap; src: url('site/public/fonts/anek-latin.woff2') format('woff2'); }
+html, body { margin: 0; height: 100%; overflow: hidden; }
+body { background: oklch(0.995 0.003 268); font-family: 'Figtree', system-ui, sans-serif; color: oklch(0.255 0.06 268); -webkit-font-smoothing: antialiased; }
+a { color: oklch(0.45 0.17 268); }
+a:hover { color: oklch(0.38 0.15 268); }
+* { box-sizing: border-box; }
+input::placeholder { color: oklch(0.62 0.02 268); }
+</style>
+</helmet>
+<div style="height: 100vh; display: flex; flex-direction: column; min-width: 0;">
+<header style="flex: none; display: flex; align-items: center; gap: 28px; padding: 0 40px; height: 56px; border-bottom: 1px solid oklch(0.92 0.01 268);">
+<div style="font-family: 'Anek', 'Figtree', sans-serif; font-size: 24px; font-weight: 500; letter-spacing: -0.01em;"><span>Artha</span><span style="color: oklch(0.55 0.2 25);">ganit</span></div>
+<nav style="display: flex; gap: 4px; font-size: 14px; flex-wrap: wrap;">
+<span style="padding: 7px 12px; background: oklch(0.94 0.02 268); border-radius: 99px; font-weight: 600;">Project report</span>
+<span style="padding: 7px 12px;">DSCR</span>
+<span style="padding: 7px 12px;">CMA data</span>
+<span style="padding: 7px 12px;">Estimate</span>
+<span style="padding: 7px 12px;">Eligibility</span>
+</nav>
+</header>
+<div style="flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; padding: 12px 40px; border-bottom: 1px solid oklch(0.92 0.01 268);">
+<sc-if value="{{ first }}" hint-placeholder-val="{{ true }}">
+<div style="flex-basis: 100%; display: flex; flex-direction: column; gap: 6px; padding: 10px 0 4px;">
+<h1 style="margin: 0; font-size: 34px; font-weight: 650; letter-spacing: -0.02em;">Project report</h1>
+<p style="margin: 0; font-size: 16px; line-height: 1.5; color: oklch(0.45 0.03 268); max-width: 720px; text-wrap: pretty;">Answer one question at a time. The draft on the right fills in as you go and becomes a report a bank can read: the cost, the loan, the projections and the checks a bank makes.</p>
+</div>
+</sc-if>
+<sc-if value="{{ notFirst }}">
+<div style="display: flex; align-items: baseline; gap: 10px; min-width: 0;">
+<span style="font-size: 18px; font-weight: 650; letter-spacing: -0.01em;">Project report</span>
+<span style="font-size: 14px; color: oklch(0.45 0.03 268);">{{ titleNote }}</span>
+</div>
+<span style="width: 1px; height: 22px; background: oklch(0.88 0.012 268);"></span>
+</sc-if>
+<div role="group" aria-label="How much to ask" style="display: flex; background: oklch(0.95 0.01 268); border-radius: 99px; padding: 3px; font-size: 14px;">
+<button onClick="{{ toSimple }}" style="border: 0; font: inherit; cursor: pointer; padding: 6px 14px; border-radius: 99px; background: {{ simpleBg }}; color: {{ simpleFg }}; font-weight: {{ simpleW }}; box-shadow: {{ simpleSh }};">Simple</button>
+<button onClick="{{ toPro }}" style="border: 0; font: inherit; cursor: pointer; padding: 6px 14px; border-radius: 99px; background: {{ proBg }}; color: {{ proFg }}; font-weight: {{ proW }}; box-shadow: {{ proSh }};">Professional</button>
+</div>
+<button onClick="{{ loadExample }}" style="border: 0; background: none; font: inherit; font-size: 14px; font-weight: 600; color: oklch(0.45 0.17 268); cursor: pointer; padding: 6px 4px;" style-hover="text-decoration: underline;">Load example</button>
+<button onClick="{{ clearAll }}" style="border: 0; background: none; font: inherit; font-size: 14px; font-weight: 600; color: oklch(0.45 0.17 268); cursor: pointer; padding: 6px 4px;" style-hover="text-decoration: underline;">Clear all</button>
+<sc-if value="{{ canUndo }}">
+<button onClick="{{ undo }}" style="border: 1px solid oklch(0.88 0.012 268); background: white; font: inherit; font-size: 13px; font-weight: 600; color: oklch(0.255 0.06 268); cursor: pointer; padding: 4px 10px; border-radius: 99px;">Undo</button>
+</sc-if>
+<div style="margin-left: auto; display: flex; align-items: center; gap: 10px; font-size: 14px;">
+<span style="font-weight: 600; font-variant-numeric: tabular-nums;">{{ leftText }}</span>
+<span style="width: 96px; height: 6px; border-radius: 3px; background: oklch(0.92 0.012 268); overflow: hidden; display: block;"><span style="display: block; height: 100%; width: {{ donePct }}; background: oklch(0.45 0.17 268); border-radius: 3px; transition: width .4s;"></span></span>
+</div>
+</div>
+<main style="flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 560px) 520px; justify-content: center; gap: 48px; padding: 0 40px;">
+<div ref="{{ formRef }}" onKeyDown="{{ onKey }}" style="min-height: 0; overflow: auto; padding: 28px 4px 64px;">
+<sc-if value="{{ isForm }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; gap: 24px;">
+<div style="display: flex; flex-direction: column; gap: 8px;">
+<span style="font-size: 13px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: oklch(0.45 0.03 268);">{{ stepEyebrow }}</span>
+<h2 style="margin: 0; font-size: 30px; font-weight: 650; letter-spacing: -0.02em; line-height: 1.15; text-wrap: balance;">{{ step.q }}</h2>
+<sc-if value="{{ step.why }}"><p style="margin: 0; font-size: 16px; line-height: 1.5; color: oklch(0.45 0.03 268); text-wrap: pretty;">{{ step.why }}</p></sc-if>
+</div>
+<div style="display: flex; flex-direction: column; gap: 22px;">
+<sc-for list="{{ fields }}" as="f" hint-placeholder-count="2">
+<div style="display: flex; flex-direction: column; gap: 10px;">
+<sc-if value="{{ f.groupLabel }}"><span style="font-size: 15px; font-weight: 600;">{{ f.groupLabel }}</span></sc-if>
+<sc-if value="{{ f.isChoice }}">
+<div style="display: flex; flex-direction: column; gap: 8px;">
+<sc-for list="{{ f.options }}" as="o" hint-placeholder-count="3">
+<button data-opt="1" onClick="{{ o.onClick }}" style="display: flex; gap: 14px; align-items: flex-start; text-align: left; width: 100%; padding: 13px 16px; border: 1.5px solid {{ o.border }}; background: {{ o.bg }}; border-radius: 10px; font: inherit; color: inherit; cursor: pointer;" style-focus="outline: 3px solid oklch(0.45 0.17 268 / 0.3); outline-offset: 1px;">
+<span style="flex: none; width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid {{ o.ring }}; margin-top: 2px; display: grid; place-items: center;"><span style="width: 8px; height: 8px; border-radius: 50%; background: {{ o.dot }};"></span></span>
+<span style="display: flex; flex-direction: column; gap: 2px;"><span style="font-size: 16px; font-weight: 600;">{{ o.label }}</span><sc-if value="{{ o.hint }}"><span style="font-size: 14px; line-height: 1.4; color: oklch(0.45 0.03 268);">{{ o.hint }}</span></sc-if></span>
+</button>
+</sc-for>
+</div>
+</sc-if>
+<sc-if value="{{ f.isText }}">
+<label style="display: flex; flex-direction: column; gap: 6px;">
+<span style="display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600;">{{ f.label }}<sc-if value="{{ f.isAssumed }}"><span style="font-size: 12px; font-weight: 500; color: oklch(0.45 0.03 268); border: 1px solid oklch(0.86 0.012 268); border-radius: 99px; padding: 1px 8px;">Assumed</span></sc-if></span>
+<span style="display: flex; align-items: center; gap: 10px;">
+<span style="position: relative; display: block; flex: 1; max-width: {{ f.maxW }};">
+<sc-if value="{{ f.prefix }}"><span style="position: absolute; left: 13px; top: 50%; transform: translateY(-50%); color: oklch(0.45 0.03 268); font-size: 16px;">{{ f.prefix }}</span></sc-if>
+<input type="{{ f.type }}" value="{{ f.value }}" placeholder="{{ f.placeholder }}" onChange="{{ f.onChange }}" onBlur="{{ f.onBlur }}" inputMode="{{ f.mode }}" style="width: 100%; height: 48px; border: 1px solid oklch(0.84 0.015 268); border-radius: 8px; padding: 0 14px 0 {{ f.padL }}; font: inherit; font-size: 17px; color: oklch(0.255 0.06 268); background: white; text-align: {{ f.align }}; font-variant-numeric: tabular-nums lining-nums; outline: none;" style-focus="border-color: oklch(0.45 0.17 268); box-shadow: 0 0 0 3px oklch(0.45 0.17 268 / 0.18);">
+</span>
+<sc-if value="{{ f.suffix }}"><span style="font-size: 15px; color: oklch(0.45 0.03 268); white-space: nowrap;">{{ f.suffix }}</span></sc-if>
+</span>
+<sc-if value="{{ f.hint }}"><span style="font-size: 14px; line-height: 1.4; color: oklch(0.45 0.03 268);">{{ f.hint }}</span></sc-if>
+<sc-if value="{{ f.isOwn }}"><button onClick="{{ f.reset }}" style="align-self: flex-start; border: 0; background: none; padding: 0; font: inherit; font-size: 14px; color: oklch(0.45 0.17 268); cursor: pointer;" style-hover="text-decoration: underline;">Use the assumed figure again</button></sc-if>
+</label>
+</sc-if>
+<sc-if value="{{ f.isSelect }}">
+<label style="display: flex; flex-direction: column; gap: 6px;">
+<span style="display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600;">{{ f.label }}<sc-if value="{{ f.isAssumed }}"><span style="font-size: 12px; font-weight: 500; color: oklch(0.45 0.03 268); border: 1px solid oklch(0.86 0.012 268); border-radius: 99px; padding: 1px 8px;">Assumed</span></sc-if></span>
+<select value="{{ f.value }}" onChange="{{ f.onChange }}" style="max-width: 360px; height: 48px; border: 1px solid oklch(0.84 0.015 268); border-radius: 8px; padding: 0 12px; font: inherit; font-size: 16px; color: oklch(0.255 0.06 268); background: white;" style-focus="border-color: oklch(0.45 0.17 268); box-shadow: 0 0 0 3px oklch(0.45 0.17 268 / 0.18); outline: none;">
+<sc-for list="{{ f.options }}" as="o"><option value="{{ o.value }}">{{ o.label }}</option></sc-for>
+</select>
+<sc-if value="{{ f.hint }}"><span style="font-size: 14px; color: oklch(0.45 0.03 268);">{{ f.hint }}</span></sc-if>
+</label>
+</sc-if>
+<sc-if value="{{ f.isLedger }}">
+<div style="display: flex; flex-direction: column; border-top: 1.5px solid oklch(0.255 0.06 268);">
+<div style="display: grid; grid-template-columns: minmax(0, 1fr) 190px; gap: 16px; padding: 8px 0; border-bottom: 1px solid oklch(0.9 0.01 268); font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: oklch(0.45 0.03 268);"><span>Head</span><span style="text-align: right; padding-right: 13px;">Rupees</span></div>
+<sc-for list="{{ f.rows }}" as="r" hint-placeholder-count="2">
+<label style="display: grid; grid-template-columns: minmax(0, 1fr) 190px; gap: 16px; align-items: center; padding: 7px 0; border-bottom: 1px solid oklch(0.9 0.01 268);">
+<span style="display: flex; flex-direction: column; gap: 1px;"><span style="font-size: 16px;">{{ r.label }}</span><sc-if value="{{ r.note }}"><span style="font-size: 13px; color: oklch(0.55 0.02 268);">{{ r.note }}</span></sc-if></span>
+<span style="position: relative; display: block;"><span style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: oklch(0.45 0.03 268);">₹</span><input value="{{ r.value }}" placeholder="{{ r.placeholder }}" onChange="{{ r.onChange }}" onBlur="{{ r.onBlur }}" inputMode="decimal" style="width: 100%; height: 42px; border: 1px solid oklch(0.84 0.015 268); border-radius: 7px; padding: 0 12px 0 28px; font: inherit; font-size: 16px; color: oklch(0.255 0.06 268); background: white; text-align: right; font-variant-numeric: tabular-nums lining-nums; outline: none;" style-focus="border-color: oklch(0.45 0.17 268); box-shadow: 0 0 0 3px oklch(0.45 0.17 268 / 0.18);"></span>
+</label>
+</sc-for>
+<div style="display: grid; grid-template-columns: minmax(0, 1fr) 190px; gap: 16px; align-items: center; padding: 10px 0; border-bottom: 1px solid oklch(0.9 0.01 268);">
+<span style="display: flex; flex-direction: column; gap: 1px;"><span style="font-size: 16px;">Working-capital margin</span><span style="font-size: 13px; color: oklch(0.55 0.02 268);">Added for you from the working capital</span></span>
+<span style="text-align: right; padding-right: 13px; font-size: 15px; color: oklch(0.55 0.02 268);">worked out</span>
+</div>
+<div style="display: grid; grid-template-columns: minmax(0, 1fr) 190px; gap: 16px; align-items: center; padding: 10px 0; font-weight: 700;">
+<span style="font-size: 16px;">Total, before the margin</span>
+<span style="text-align: right; padding-right: 13px; font-size: 17px; font-variant-numeric: tabular-nums lining-nums;">{{ f.total }}</span>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{ f.isProducts }}">
+<div style="display: flex; flex-direction: column; gap: 8px;">
+<div style="display: grid; grid-template-columns: minmax(0, 1fr) 92px 64px 104px 28px; gap: 8px; font-size: 13px; font-weight: 600; color: oklch(0.45 0.03 268);"><span>Product or service</span><span style="text-align: right;">A month</span><span>Unit</span><span style="text-align: right;">Price a unit, ₹</span><span></span></div>
+<sc-for list="{{ f.rows }}" as="p" hint-placeholder-count="1">
+<div style="display: grid; grid-template-columns: minmax(0, 1fr) 92px 64px 104px 28px; gap: 8px; align-items: center;">
+<input value="{{ p.name }}" onChange="{{ p.setName }}" aria-label="Product or service" style="min-width: 0; height: 46px; border: 1px solid oklch(0.84 0.015 268); border-radius: 8px; padding: 0 12px; font: inherit; font-size: 16px; color: oklch(0.255 0.06 268); background: white; outline: none;" style-focus="border-color: oklch(0.45 0.17 268); box-shadow: 0 0 0 3px oklch(0.45 0.17 268 / 0.18);">
+<input value="{{ p.units }}" onChange="{{ p.setUnits }}" inputMode="decimal" aria-label="How many a month" style="min-width: 0; height: 46px; border: 1px solid oklch(0.84 0.015 268); border-radius: 8px; padding: 0 10px; font: inherit; font-size: 16px; color: oklch(0.255 0.06 268); background: white; text-align: right; font-variant-numeric: tabular-nums; outline: none;" style-focus="border-color: oklch(0.45 0.17 268); box-shadow: 0 0 0 3px oklch(0.45 0.17 268 / 0.18);">
+<input value="{{ p.unit }}" onChange="{{ p.setUnit }}" aria-label="Unit" style="min-width: 0; height: 46px; border: 1px solid oklch(0.84 0.015 268); border-radius: 8px; padding: 0 10px; font: inherit; font-size: 16px; color: oklch(0.255 0.06 268); background: white; outline: none;" style-focus="border-color: oklch(0.45 0.17 268); box-shadow: 0 0 0 3px oklch(0.45 0.17 268 / 0.18);">
+<input value="{{ p.price }}" onChange="{{ p.setPrice }}" inputMode="decimal" aria-label="Price a unit" style="min-width: 0; height: 46px; border: 1px solid oklch(0.84 0.015 268); border-radius: 8px; padding: 0 10px; font: inherit; font-size: 16px; color: oklch(0.255 0.06 268); background: white; text-align: right; font-variant-numeric: tabular-nums; outline: none;" style-focus="border-color: oklch(0.45 0.17 268); box-shadow: 0 0 0 3px oklch(0.45 0.17 268 / 0.18);">
+<button onClick="{{ p.remove }}" aria-label="Remove this line" style="visibility: {{ p.vis }}; width: 28px; height: 28px; border: 0; background: none; font-size: 18px; color: oklch(0.45 0.03 268); cursor: pointer; border-radius: 6px;" style-hover="background: oklch(0.95 0.01 268);">×</button>
+</div>
+</sc-for>
+<div style="display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding-top: 4px;">
+<button onClick="{{ f.add }}" style="border: 0; background: none; padding: 0; font: inherit; font-size: 15px; font-weight: 600; color: oklch(0.45 0.17 268); cursor: pointer;" style-hover="text-decoration: underline;">+ Add a line</button>
+<span style="font-size: 14px; color: oklch(0.45 0.03 268); font-variant-numeric: tabular-nums;">{{ f.total }}</span>
+</div>
+</div>
+</sc-if>
+</div>
+</sc-for>
+<sc-if value="{{ isCheck }}">
+<div style="display: flex; flex-direction: column; gap: 14px;">
+<sc-if value="{{ hasLeft }}">
+<p style="margin: 0; font-size: 17px; line-height: 1.5;">{{ leftLine }}</p>
+<div style="display: flex; flex-direction: column; border-top: 1px solid oklch(0.9 0.01 268);">
+<sc-for list="{{ leftList }}" as="q" hint-placeholder-count="3">
+<button onClick="{{ q.go }}" style="display: flex; justify-content: space-between; gap: 12px; align-items: baseline; padding: 11px 2px; border: 0; border-bottom: 1px solid oklch(0.9 0.01 268); background: none; font: inherit; text-align: left; cursor: pointer; color: inherit;" style-hover="background: oklch(0.975 0.008 268);"><span style="font-size: 16px; color: oklch(0.45 0.17 268); font-weight: 600;">{{ q.label }}</span><span style="font-size: 13px; color: oklch(0.45 0.03 268);">{{ q.stepName }}</span></button>
+</sc-for>
+</div>
+</sc-if>
+<sc-if value="{{ allAnswered }}">
+<p style="margin: 0; font-size: 17px; line-height: 1.5; text-wrap: pretty;">Every question is answered. The draft becomes page 1 of your report, then each check a bank makes is worked out and shown.</p>
+</sc-if>
+</div>
+</sc-if>
+</div>
+<div style="display: flex; align-items: center; gap: 12px; padding-top: 8px;">
+<sc-if value="{{ canBack }}"><button onClick="{{ back }}" style="height: 48px; padding: 0 18px; border: 1px solid oklch(0.84 0.015 268); background: white; border-radius: 8px; font: inherit; font-size: 16px; font-weight: 600; color: oklch(0.255 0.06 268); cursor: pointer;">Back</button></sc-if>
+<sc-if value="{{ notCheck }}"><button onClick="{{ next }}" style="height: 48px; padding: 0 22px; border: 0; background: oklch(0.255 0.06 268); color: white; border-radius: 8px; font: inherit; font-size: 16px; font-weight: 600; cursor: pointer;" style-hover="background: oklch(0.32 0.08 268);">{{ nextLabel }}</button></sc-if>
+<sc-if value="{{ isCheck }}"><button onClick="{{ make }}" disabled="{{ hasLeft }}" style="height: 48px; padding: 0 22px; border: 0; background: oklch(0.255 0.06 268); color: white; border-radius: 8px; font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; opacity: {{ makeOpacity }};">Make my report</button></sc-if>
+<span style="font-size: 13px; color: oklch(0.55 0.02 268);">or press Enter</span>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{ isEnding }}">
+<div style="display: flex; flex-direction: column; gap: 20px;">
+<span style="font-size: 13px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: oklch(0.45 0.03 268);">Your report</span>
+<h2 style="margin: 0; font-size: 30px; font-weight: 650; letter-spacing: -0.02em;">{{ endingTitle }}</h2>
+<span style="font-size: 15px; color: oklch(0.45 0.03 268); font-variant-numeric: tabular-nums;">{{ pagesLine }}</span>
+<div style="display: flex; flex-direction: column; border-top: 1px solid oklch(0.9 0.01 268);">
+<sc-for list="{{ checkRows }}" as="c" hint-placeholder-count="5">
+<div style="display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 2px 12px; align-items: baseline; padding: 11px 0; border-bottom: 1px solid oklch(0.9 0.01 268); color: {{ c.color }}; transition: color .3s;">
+<span style="font-weight: 700; color: {{ c.markColor }};">{{ c.mark }}</span><span style="font-size: 16px; font-weight: 600;">{{ c.name }}</span><span></span><span style="font-size: 14px; font-variant-numeric: tabular-nums;">{{ c.status }}</span>
+</div>
+</sc-for>
+</div>
+<button onClick="{{ skip }}" style="align-self: flex-start; height: 44px; padding: 0 18px; border: 1px solid oklch(0.84 0.015 268); background: white; border-radius: 8px; font: inherit; font-size: 15px; font-weight: 600; color: oklch(0.255 0.06 268); cursor: pointer;">Skip to the result</button>
+</div>
+</sc-if>
+<sc-if value="{{ isDone }}">
+<div style="display: flex; flex-direction: column; gap: 20px;">
+<span style="font-size: 13px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: oklch(0.5 0.12 155);">Your report is ready</span>
+<h2 style="margin: 0; font-size: 34px; font-weight: 650; letter-spacing: -0.02em; line-height: 1.1;">It meets all 5 checks a bank makes.</h2>
+<p style="margin: 0; font-size: 16px; line-height: 1.5; color: oklch(0.45 0.03 268); text-wrap: pretty;">All 10 pages are written and stacked on the right. Click a page’s marker to lift it: the cover reads in full, the rest open with the download. Click a check to read it.</p>
+<div style="display: flex; flex-direction: column; border-top: 1px solid oklch(0.9 0.01 268);">
+<sc-for list="{{ checkRows }}" as="c" hint-placeholder-count="5">
+<div style="display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 2px 12px; align-items: baseline; padding: 10px 0; border-bottom: 1px solid oklch(0.9 0.01 268);">
+<span style="font-weight: 700; color: oklch(0.5 0.12 155);">✓</span><span style="font-size: 16px; font-weight: 600;">{{ c.name }}</span><span></span><span style="font-size: 14px; font-variant-numeric: tabular-nums; color: oklch(0.45 0.03 268);">{{ c.status }}</span>
+</div>
+</sc-for>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 10px;">
+<button style="height: 48px; padding: 0 22px; border: 0; background: oklch(0.255 0.06 268); color: white; border-radius: 8px; font: inherit; font-size: 16px; font-weight: 600; cursor: pointer;">Download the report (PDF)</button>
+<button style="height: 48px; padding: 0 18px; border: 1px solid oklch(0.84 0.015 268); background: white; border-radius: 8px; font: inherit; font-size: 16px; font-weight: 600; color: oklch(0.255 0.06 268); cursor: pointer;">Excel copy</button>
+</div>
+<div style="display: flex; gap: 20px; font-size: 15px;">
+<button onClick="{{ backToForm }}" style="border: 0; background: none; padding: 0; font: inherit; font-weight: 600; color: oklch(0.45 0.17 268); cursor: pointer;" style-hover="text-decoration: underline;">Change an answer</button>
+<button onClick="{{ make }}" style="border: 0; background: none; padding: 0; font: inherit; font-weight: 600; color: oklch(0.45 0.17 268); cursor: pointer;" style-hover="text-decoration: underline;">Show the checks again</button>
+</div>
+<p style="margin: 0; font-size: 13px; color: oklch(0.55 0.02 268);">Prototype: the figures in the checks are placeholders, not the engine’s.</p>
+</div>
+</sc-if>
+</div>
+<div style="position: relative; min-height: 0; margin: 16px 0; background: oklch(0.95 0.01 268); border-radius: 12px; overflow: hidden;">
+<div ref="{{ sheetRef }}" style="position: absolute; inset: 0; overflow: auto; padding: 20px 20px {{ padB }};">
+<div style="background: white; min-height: 679px; padding: 34px 38px 30px; border-radius: 3px; box-shadow: 0 1px 2px oklch(0.3 0.05 268 / 0.1), 0 6px 20px oklch(0.3 0.05 268 / 0.08); display: {{ pageDisplay }}; flex-direction: column; gap: 16px; transform: {{ pageT }}; opacity: {{ pageO }}; transition: transform .35s, opacity .35s;">
+<sc-if value="{{ isForm }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; justify-content: space-between; align-items: baseline; gap: 12px;">
+<span style="font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: oklch(0.45 0.03 268);">Draft · Project report</span>
+<span style="font-size: 11px; color: oklch(0.6 0.02 268);">Click a section to answer it</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 2px; padding-bottom: 4px;">
+<span style="font-size: 24px; font-weight: 650; letter-spacing: -0.015em; color: {{ draftNameColor }};">{{ draftName }}</span>
+<span style="font-size: 13px; color: oklch(0.45 0.03 268);">{{ draftSub }}</span>
+</div>
+<div style="display: flex; flex-direction: column;">
+<sc-for list="{{ sheet }}" as="sec" hint-placeholder-count="8">
+<div data-sec="{{ sec.id }}" onClick="{{ sec.go }}" style="position: relative; display: flex; flex-direction: column; gap: 3px; padding: 9px 12px 10px 14px; margin: 0 -12px 0 -14px; border-radius: 6px; border-top: 1px solid oklch(0.93 0.008 268); background: {{ sec.bg }}; cursor: pointer;" style-hover="background: oklch(0.975 0.014 268);">
+<span style="position: absolute; left: 0; top: 9px; bottom: 9px; width: 3px; border-radius: 2px; background: {{ sec.bar }};"></span>
+<div style="display: flex; align-items: baseline; gap: 8px; font-size: 11.5px;">
+<span style="width: 18px; color: oklch(0.6 0.02 268); font-variant-numeric: tabular-nums;">{{ sec.num }}</span>
+<span style="font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: {{ sec.headColor }};">{{ sec.name }}</span>
+<span style="margin-left: auto; font-weight: 600; color: {{ sec.statusColor }};">{{ sec.status }}</span>
+</div>
+<sc-for list="{{ sec.rows }}" as="r" hint-placeholder-count="1">
+<div style="display: flex; justify-content: space-between; gap: 12px; padding-left: 26px; font-size: 13.5px; line-height: 1.45; color: {{ r.color }}; font-weight: {{ r.weight }}; border-top: {{ r.top }}; margin-top: {{ r.mt }}; padding-top: {{ r.pt }};"><span>{{ r.label }}</span><span style="font-variant-numeric: tabular-nums lining-nums; white-space: nowrap;">{{ r.value }}</span></div>
+</sc-for>
+</div>
+</sc-for>
+</div>
+<div style="margin-top: auto; padding-top: 8px; border-top: 1px solid oklch(0.93 0.008 268); font-size: 11.5px; color: oklch(0.55 0.02 268);">Grey figures are assumed until you type over them.</div>
+</sc-if>
+</div>
+<sc-if value="{{ notForm }}">
+<div style="position: relative; height: 1039px; isolation: isolate;">
+<sc-for list="{{ pages }}" as="pg" hint-placeholder-count="10">
+<div style="position: absolute; left: 0; right: 0; top: {{ pg.top }}; height: 679px; z-index: {{ pg.z }}; background: white; border-radius: 3px; box-shadow: 0 -3px 10px oklch(0.3 0.05 268 / 0.1), 0 1px 2px oklch(0.3 0.05 268 / 0.12); transform: {{ pg.tf }}; opacity: {{ pg.op }}; transition: transform .45s cubic-bezier(.2,.7,.2,1), opacity .3s; overflow: hidden; display: flex; flex-direction: column;">
+<button onClick="{{ pg.lift }}" aria-label="{{ pg.aria }}" style="flex: none; height: 40px; display: flex; align-items: center; gap: 10px; padding: 0 16px; border: 0; border-bottom: 1px solid oklch(0.93 0.008 268); background: {{ pg.markBg }}; font: inherit; color: inherit; cursor: pointer; text-align: left;" style-hover="background: oklch(0.97 0.014 268);">
+<span style="min-width: 22px; height: 22px; padding: 0 6px; border-radius: 4px; background: {{ pg.badgeBg }}; color: white; font-size: 12px; font-weight: 700; display: grid; place-items: center; font-variant-numeric: tabular-nums;">{{ pg.badge }}</span>
+<span style="font-size: 13.5px; font-weight: 600;">{{ pg.name }}</span>
+<span style="margin-left: auto; font-size: 12px; color: oklch(0.45 0.03 268); font-variant-numeric: tabular-nums;">{{ pg.note }}</span>
+</button>
+<sc-if value="{{ pg.cover }}">
+<div style="flex: 1; padding: 24px 34px; display: flex; flex-direction: column; gap: 16px;">
+<div style="display: flex; flex-direction: column; gap: 4px; padding: 6px 0 4px;">
+<span style="font-size: 32px; font-weight: 650; letter-spacing: -0.02em; line-height: 1.1;">{{ p1.name }}</span>
+<span style="font-size: 14px; color: oklch(0.45 0.03 268);">{{ p1.sub }}</span>
+</div>
+<div style="display: flex; flex-direction: column; border-top: 1.5px solid oklch(0.255 0.06 268);">
+<sc-for list="{{ p1.rows }}" as="r" hint-placeholder-count="4">
+<div style="display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-bottom: 1px solid oklch(0.92 0.008 268); font-size: 13.5px;"><span>{{ r.label }}</span><span style="font-variant-numeric: tabular-nums lining-nums; font-weight: 600;">{{ r.value }}</span></div>
+</sc-for>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px; padding-top: 10px;">
+<span style="font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: oklch(0.45 0.03 268);">Contents</span>
+<sc-for list="{{ contents }}" as="c" hint-placeholder-count="8">
+<div style="display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 6px; font-size: 13.5px; line-height: 1.5;"><span style="color: oklch(0.55 0.02 268); font-variant-numeric: tabular-nums;">{{ c.n }}</span><span>{{ c.t }}</span></div>
+</sc-for>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{ pg.locked }}">
+<div style="position: relative; flex: 1;">
+<div aria-hidden="true" style="height: 100%; padding: 26px 32px; display: flex; flex-direction: column; gap: 9px; filter: blur(3.5px); user-select: none;">
+<span style="font-size: 22px; font-weight: 650; padding-bottom: 6px;">{{ pg.name }}</span>
+<sc-for list="{{ pg.rows }}" as="r" hint-placeholder-count="12">
+<div style="display: flex; justify-content: space-between; gap: 16px; padding: 4px 0; border-bottom: 1px solid oklch(0.93 0.008 268);"><span style="height: 9px; width: {{ r.w }}; background: oklch(0.8 0.02 268); border-radius: 2px;"></span><span style="height: 9px; width: {{ r.v }}; background: oklch(0.68 0.03 268); border-radius: 2px;"></span></div>
+</sc-for>
+</div>
+<span style="position: absolute; left: 50%; top: 150px; transform: translateX(-50%); padding: 8px 14px; border-radius: 99px; background: oklch(0.255 0.06 268); color: white; font-size: 13px; font-weight: 600; white-space: nowrap;">Opens with the download</span>
+</div>
+</sc-if>
+</div>
+</sc-for>
+</div>
+</sc-if>
+</div>
+<sc-if value="{{ showDock }}">
+<div style="position: absolute; z-index: 1; left: 0; right: 0; bottom: 0; height: 168px; background: oklch(0.91 0.014 268); border-top: 1px solid oklch(0.86 0.015 268); padding: 9px 16px; font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: oklch(0.45 0.03 268);">The checks a bank makes</div>
+<sc-for list="{{ cards }}" as="c" hint-placeholder-count="5">
+<div onClick="{{ c.open }}" style="position: absolute; left: {{ c.left }}; top: {{ c.top }}; width: 300px; height: 424px; transform: {{ c.tf }}; transform-origin: top left; opacity: {{ c.op }}; z-index: {{ c.z }}; transition: left .6s cubic-bezier(.2,.7,.2,1), top .6s cubic-bezier(.2,.7,.2,1), transform .6s cubic-bezier(.2,.7,.2,1), opacity .35s, box-shadow .6s; background: white; border-radius: 4px; box-shadow: {{ c.sh }}; padding: 28px 28px 26px; display: flex; flex-direction: column; gap: 12px; cursor: {{ c.cursor }};">
+<span style="font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: oklch(0.45 0.03 268);">Check {{ c.n }} of 5</span>
+<span style="font-size: 24px; font-weight: 650; letter-spacing: -0.01em; line-height: 1.15;">{{ c.name }}</span>
+<span style="font-size: 76px; font-weight: 600; letter-spacing: -0.03em; line-height: 1; font-variant-numeric: tabular-nums lining-nums; padding-top: 8px;">{{ c.fig }}</span>
+<span style="font-size: 16px; color: oklch(0.45 0.03 268);">Benchmark: {{ c.bench }}</span>
+<span style="align-self: flex-start; margin-top: 6px; border: 2.5px solid oklch(0.5 0.12 155); color: oklch(0.5 0.12 155); padding: 5px 14px; border-radius: 4px; font-size: 18px; font-weight: 800; letter-spacing: 0.12em; transform: rotate(-4deg);">MEETS</span>
+<span style="margin-top: auto; font-size: 14px; line-height: 1.45; color: oklch(0.45 0.03 268);">{{ c.line }}</span>
+</div>
+</sc-for>
+</sc-if>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;startWith&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;empty&quot;,&quot;example&quot;],&quot;default&quot;:&quot;empty&quot;,&quot;tsType&quot;:&quot;'empty' | 'example'&quot;},&quot;pace&quot;:{&quot;editor&quot;:&quot;range&quot;,&quot;min&quot;:500,&quot;max&quot;:2500,&quot;step&quot;:100,&quot;unit&quot;:&quot;ms&quot;,&quot;default&quot;:1100,&quot;tsType&quot;:&quot;number&quot;}}">
+const INK = 'oklch(0.255 0.06 268)', MUTED = 'oklch(0.45 0.03 268)', HINT = 'oklch(0.6 0.02 268)', PRI = 'oklch(0.45 0.17 268)', MEET = 'oklch(0.5 0.12 155)';
+const STEPS = [
+  { id: 'project', name: 'The project', q: 'What is the project?', why: 'It decides what the report asks next.' },
+  { id: 'kind', name: 'What it does', q: 'What will the business do?', why: 'It names the costs asked next.' },
+  { id: 'who', name: 'Who borrows', q: 'Who is the borrower?', why: 'It sets the tax.' },
+  { id: 'scheme', name: 'A scheme', q: 'Is it under a government scheme?', why: 'A scheme changes your own share and what backs the loan.' },
+  { id: 'cost', name: 'The cost', q: 'What will it cost to set up?', why: 'From the quotes you have. Leave a head empty if there is none; the working-capital margin is added for you.' },
+  { id: 'loan', name: 'The loan', q: 'How much will you borrow, and at what rate?', why: 'You bring in the rest of the cost.' },
+  { id: 'security', name: 'Security', q: 'What backs the loan besides the project’s own assets?' },
+  { id: 'wc', name: 'Working capital', q: 'And the working capital?', why: 'The money held in stock and in what buyers owe you.' },
+  { id: 'sales', name: 'What you sell', q: 'What will you sell?', why: 'One line for each product or service.' },
+  { id: 'costs', name: 'Running costs', q: 'What will it cost to run?', why: 'Materials as a share of sales, and the overheads each month.' },
+  { id: 'words', name: 'The write-up', q: 'Last, the words for the report.', why: 'For the cover. The chapters are drafted from your answers, for you to read and confirm.' },
+  { id: 'check', name: 'Your report', q: 'Your report' },
+];
+const PURPOSE = [
+  { value: 'new', label: 'Start a new business', hint: 'A unit, a shop or a practice that does not run yet' },
+  { value: 'grow', label: 'Grow a business I already run', hint: 'More of what it sells, or a new product or service beside it' },
+  { value: 'other', label: 'Something else', hint: 'Buy a business, replace machines, move: for now asked as a new project' }];
+const KIND = [
+  { value: 'making', label: 'Making goods', hint: 'A factory or workshop: boxes, food, garments, parts' },
+  { value: 'service', label: 'A service', hint: 'A clinic, a salon, repairs, transport, a lab' },
+  { value: 'trading', label: 'Buying and selling', hint: 'A shop, a wholesaler, a distributor' },
+  { value: 'profession', label: 'My own skill', hint: 'A freelancer or a profession: a consultant, a designer, a doctor' }];
+const BORROWER = [
+  { value: 'proprietor', label: 'A proprietor', hint: 'One person runs it in their own name' },
+  { value: 'firm', label: 'A partnership firm', hint: 'Two or more partners under a deed' },
+  { value: 'company', label: 'A company or an LLP' }];
+const SCHEME = [{ value: '', label: 'None' }, { value: 'pmegp', label: 'PMEGP', hint: 'The government’s margin money on part of the cost' }, { value: 'mudra', label: 'Mudra', hint: 'Loans up to ₹20 lakh with no collateral; no security step' }];
+const SECURITY = [
+  { value: 'property', label: 'Property', hint: 'Its market value counts in the security cover' },
+  { value: 'hybrid', label: 'Property for part, CGTMSE for the rest', hint: 'CGTMSE guarantees what the property does not back; its fee is on that part only' },
+  { value: 'cgtmse', label: 'A CGTMSE guarantee', hint: 'Its fee goes into the projections as a finance cost' }, { value: 'neither', label: 'Neither' }];
+const WC = [{ value: 'worked', label: 'Work it out for me' }, { value: 'typed', label: 'I will type my own' }, { value: 'none', label: 'None needed' }];
+const REPAY = [{ value: '', label: 'EMI every month' }, { value: 'monthly', label: 'Equal principal every month' }, { value: 'stepped', label: 'Stepped: less at first, rising each year' }, { value: 'quarterly', label: 'Equal principal every quarter' }];
+const HEADS = [{ id: 'land', label: 'Land' }, { id: 'building', label: 'Building and civil work' }, { id: 'machinery', label: 'Plant and machinery' }, { id: 'furniture', label: 'Furniture and fixtures' }, { id: 'other', label: 'Other fixed assets' }, { id: 'preop', label: 'Preliminary and pre-operative expenses' }];
+const KIND_LABEL = { service: { machinery: 'Equipment and machines' }, trading: { building: 'The shop or godown: civil work', furniture: 'Racks, counters and fit-out' }, profession: { furniture: 'The office: fit-out and furniture', other: 'Computers and equipment' } };
+const simpleCost = (k) => (k === 'trading' ? ['building', 'furniture'] : k === 'profession' ? ['furniture', 'other'] : ['machinery', 'building']);
+const headLabel = (k, h) => (KIND_LABEL[k] && KIND_LABEL[k][h.id]) || h.label;
+const CHECKS = [
+  { name: 'Average DSCR', fig: '2.05', bench: '1.50 or more', line: 'Cash for repayment over all the years, divided by all the repayments.' },
+  { name: 'Lowest DSCR', fig: '1.71', bench: '1.25 or more', line: 'The year with the least cash for each rupee of repayment.' },
+  { name: 'Interest cover', fig: '4.10', bench: '2.00 or more', line: 'Profit before interest, divided by the interest, in the first full year.' },
+  { name: 'Current ratio', fig: '1.52', bench: '1.33 or more', line: 'What the business holds against what it owes within a year.' },
+  { name: 'Term loan ÷ net worth', fig: '2.25', bench: '3.00 or less', line: 'How much of the business is the bank’s money against yours.' }];
+const CONTENTS = ['Introduction', 'The promoters', 'The project and its cost', 'Means of finance', 'Sales and running costs', 'Projected profit and loss', 'Balance sheet and cash flow', 'DSCR and key ratios', 'Repayment schedule'].map((t, i) => ({ n: String(i + 1), t }));
+const EMPTY = () => ({ purpose: '', kind: '', borrower: '', scheme: null, cost: { land: '', building: '', machinery: '', furniture: '', other: '', preop: '' },
+  loan: { amount: '', rate: '', years: '', drawn: '', holiday: '', repay: '' }, security: '', collateral: '', wcBy: '', wcLimit: '', wcRate: '',
+  products: [{ name: '', units: '', unit: '', price: '' }], sellFrom: '', variablePct: '', fixedMonth: '', fixedGrowth: '', doc: { name: '', activity: '', address: '' } });
+const sellFromEx = () => { const t = new Date(), d = new Date(t.getFullYear(), t.getMonth() + 3, 1); if (d.getMonth() < 3) d.setMonth(3); else if (d.getMonth() > 9) d.setMonth(15); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); };
+const EXAMPLE = () => Object.assign(EMPTY(), { purpose: 'new', kind: 'making', borrower: 'firm', scheme: '',
+  cost: { land: '', building: '6,00,000', machinery: '20,00,000', furniture: '', other: '', preop: '' },
+  loan: { amount: '18,00,000', rate: '10', years: '5', drawn: '', holiday: '', repay: '' }, security: 'neither', wcBy: 'worked',
+  products: [{ name: 'Roasted chana', units: '3,000', unit: 'kg', price: '220' }, { name: 'Roasted peanuts', units: '2,000', unit: 'kg', price: '220' }],
+  sellFrom: sellFromEx(), variablePct: '68', fixedMonth: '1,00,000', doc: { name: 'Meera Foods', activity: 'Roasted snacks', address: 'Example village, Nashik' } });
+const get = (o, p) => p.split('.').reduce((a, k) => (a == null ? a : a[k]), o);
+const num = (t) => { if (t == null || !String(t).trim()) return undefined; const m = String(t).replace(/,/g, '').trim().match(/^(\d+(?:\.\d+)?)\s*(l|lakh|lakhs|lac|cr|crore|crores)?$/i); if (!m) return NaN; let n = +m[1]; const u = (m[2] || '').toLowerCase(); if (u[0] === 'l') n *= 1e5; else if (u[0] === 'c') n *= 1e7; return n; };
+const inr = (n) => '₹' + Math.round(n).toLocaleString('en-IN');
+const money = (t) => { const n = num(t); return n === undefined ? '' : isNaN(n) ? t : inr(n); };
+const monthName = (ym) => { if (!/^\d{4}-\d{2}$/.test(ym || '')) return ym || ''; const [y, m] = ym.split('-'); return new Date(+y, +m - 1, 1).toLocaleString('en-IN', { month: 'long', year: 'numeric' }); };
+const nowName = () => new Date().toLocaleString('en-IN', { month: 'long', year: 'numeric' });
+const monthsTo = (ym) => { if (!/^\d{4}-\d{2}$/.test(ym || '')) return undefined; const t = new Date(), [y, m] = ym.split('-'); return (+y * 12 + +m - 1) - (t.getFullYear() * 12 + t.getMonth()); };
+
+class Component extends DCLogic {
+  state = { s: EMPTY(), mode: 'simple', step: 'project', phase: 'form', turning: false, cards: [], focus: -1, undo: null, dropped: 0, lift: -1 };
+  formRef = React.createRef(); sheetRef = React.createRef(); timers = []; _h = {}; noop = () => {};
+  componentDidMount() { if (this.props.startWith === 'example') this.setState({ s: EXAMPLE() }); }
+  componentWillUnmount() { this.clear(); }
+  componentDidUpdate() {
+    const ps = this._prev || { step: 'project', phase: 'form' }; this._prev = { step: this.state.step, phase: this.state.phase };
+    if ((ps.step !== this.state.step || ps.phase !== this.state.phase) && this.state.phase === 'form') {
+      const f = this.formRef.current, sh = this.sheetRef.current;
+      if (f) { f.scrollTop = 0; setTimeout(() => { const el = f.querySelector('input, select, button[data-opt]'); if (el) el.focus({ preventScroll: true }); }, 30); }
+      if (sh) { const el = sh.querySelector('[data-sec="' + this.state.step + '"]'); if (el) sh.scrollTo({ top: Math.max(0, el.getBoundingClientRect().top - sh.getBoundingClientRect().top + sh.scrollTop - 120), behavior: 'smooth' }); }
+    }
+    if (ps.phase === 'form' && this.state.phase !== 'form' && this.sheetRef.current) this.sheetRef.current.scrollTo({ top: 0 });
+  }
+  clear() { this.timers.forEach(clearTimeout); this.timers = []; }
+  later(fn, ms) { this.timers.push(setTimeout(fn, ms)); }
+  set(path, v) {
+    this.setState((st) => { const s = JSON.parse(JSON.stringify(st.s)), k = path.split('.'); let o = s; for (let i = 0; i < k.length - 1; i++) o = o[k[i]]; o[k[k.length - 1]] = v; return { s, undo: null }; });
+  }
+  h(path) { return this._h[path] || (this._h[path] = (e) => this.set(path, e && e.target ? e.target.value : e)); }
+  fmt(path) { const key = 'fmt:' + path; return this._h[key] || (this._h[key] = (e) => { const n = num(e.target.value); if (n !== undefined && !isNaN(n)) this.set(path, Math.round(n).toLocaleString('en-IN')); }); }
+  stepsOf(s) { return STEPS.filter((x) => x.id !== 'security' || s.scheme !== 'mudra'); }
+  go(id) { this.setState({ step: id, phase: 'form', cards: [], focus: -1, dropped: 0, lift: -1 }); this.clear(); }
+  move(d) { const st = this.stepsOf(this.state.s), i = st.findIndex((x) => x.id === this.state.step); const n = st[Math.max(0, Math.min(st.length - 1, i + d))]; if (n) this.go(n.id); }
+  reqs(s) {
+    const r = [], q = (step, label, done) => r.push({ step, label, done: !!(done && String(done).trim ? String(done).trim() : done) });
+    q('project', 'What the project is', s.purpose); q('kind', 'What the business will do', s.kind); q('who', 'Who the borrower is', s.borrower); q('scheme', 'Whether a scheme applies', s.scheme !== null);
+    q('cost', 'The cost of at least one asset', HEADS.some((h) => s.cost[h.id].trim()));
+    q('loan', 'The term loan', s.loan.amount); q('loan', 'Its interest rate', s.loan.rate); q('loan', 'Years to repay', s.loan.years);
+    if (s.scheme !== 'mudra') { q('security', 'What backs the loan', s.security); if (s.security === 'property' || s.security === 'hybrid') q('security', 'The property’s market value', s.collateral); }
+    q('wc', 'The working capital', s.wcBy); if (s.wcBy === 'typed') q('wc', 'The limit you will ask for', s.wcLimit);
+    const p = s.products[0]; q('sales', 'What you sell', p.name); q('sales', 'How many a month', p.units); q('sales', 'Its price', p.price); q('sales', 'When you will start selling', s.sellFrom);
+    q('costs', 'Materials as a share of sales', s.variablePct); q('costs', 'Overheads a month', s.fixedMonth);
+    q('words', 'The business’s name', s.doc.name); q('words', 'What it does, in a line', s.doc.activity); q('words', 'Its address', s.doc.address);
+    return r;
+  }
+  totals(s) {
+    const cost = HEADS.reduce((t, h) => { const n = num(s.cost[h.id]); return t + (n && !isNaN(n) ? n : 0); }, 0), loan = num(s.loan.amount);
+    const month = s.products.reduce((t, p) => { const u = num(p.units), pr = num(p.price); return t + (u && pr && !isNaN(u) && !isNaN(pr) ? u * pr : 0); }, 0);
+    return { cost, loan: loan && !isNaN(loan) ? loan : 0, month };
+  }
+  start() {
+    this.clear(); const pace = Math.max(500, this.props.pace ?? 1100);
+    this.setState({ turning: true, focus: -1, lift: -1, dropped: 0 });
+    this.later(() => this.setState({ phase: 'ending', turning: false, cards: CHECKS.map(() => 'hidden') }), 380);
+    const N = CONTENTS.length + 1, gap = 240, base = 520 + N * gap + 300;
+    for (let k = 0; k < N; k++) this.later(() => this.setState({ dropped: k + 1 }), 520 + k * gap);
+    CHECKS.forEach((c, i) => { const t0 = base + i * pace;
+      this.later(() => this.setState((st) => ({ cards: st.cards.map((x, j) => (j === i ? 'shown' : x)) })), t0);
+      this.later(() => this.setState((st) => ({ cards: st.cards.map((x, j) => (j === i ? 'docked' : x)) })), t0 + pace * 0.62); });
+    this.later(() => this.setState({ phase: 'done' }), base + CHECKS.length * pace + 200);
+  }
+  skip() { this.clear(); this.setState({ phase: 'done', turning: false, cards: CHECKS.map(() => 'docked'), focus: -1, dropped: CONTENTS.length + 1 }); }
+
+  fieldsFor(id, s, pro) {
+    const choice = (path, opts, groupLabel) => ({ isChoice: true, groupLabel, options: opts.map((o) => { const on = get(s, path) === o.value;
+      return { label: o.label, hint: o.hint || '', onClick: () => this.set(path, o.value), border: on ? PRI : 'oklch(0.88 0.012 268)', bg: on ? 'oklch(0.97 0.022 268)' : 'white', dot: on ? PRI : 'transparent', ring: on ? PRI : 'oklch(0.72 0.02 268)' }; }) });
+    const text = (path, label, o = {}) => { const v = get(s, path) || '', as = o.assumed;
+      return { isText: true, label, value: v, onChange: this.h(path), onBlur: o.money ? this.fmt(path) : this.noop, placeholder: as || o.ph || '', prefix: o.money ? '₹' : '', suffix: o.suffix || '',
+        padL: o.money ? '30px' : '14px', type: o.type || 'text', mode: o.money || o.num ? 'decimal' : 'text', align: o.money || o.num ? 'right' : 'left', maxW: o.w || '240px',
+        hint: as && !v ? o.why : (o.hint || ''), isAssumed: !!as && !v, isOwn: !!as && !!v, reset: () => this.set(path, '') }; };
+    const F = [];
+    if (id === 'project') F.push(choice('purpose', PURPOSE));
+    if (id === 'kind') F.push(choice('kind', KIND));
+    if (id === 'who') F.push(choice('borrower', BORROWER));
+    if (id === 'scheme') F.push(choice('scheme', SCHEME));
+    if (id === 'cost') { const asked = simpleCost(s.kind), heads = HEADS.filter((h) => pro || asked.includes(h.id) || s.cost[h.id].trim());
+      const t = this.totals(s).cost;
+      F.push({ isLedger: true, total: t ? inr(t) : '—', rows: heads.map((h) => { const extra = !asked.includes(h.id), v = s.cost[h.id];
+        return { label: headLabel(s.kind, h), value: v, onChange: this.h('cost.' + h.id), onBlur: this.fmt('cost.' + h.id), placeholder: extra ? '0' : 'e.g. 6 L', note: extra && !v ? 'None, assumed' : '' }; }) }); }
+    if (id === 'loan') {
+      F.push(text('loan.amount', 'Term loan', { money: true, ph: 'e.g. 18 L' }), text('loan.rate', 'Interest rate', { num: true, suffix: '% a year', w: '120px' }), text('loan.years', 'Repaid over', { num: true, suffix: 'years', w: '120px' }));
+      if (pro) { const m = monthsTo(s.sellFrom);
+        F.push(text('loan.drawn', 'Month the loan is first drawn', { assumed: nowName(), why: 'This month, until you type another.' }),
+          text('loan.holiday', 'Holiday before the first instalment', { num: true, suffix: 'months', w: '120px', assumed: m !== undefined && m >= 0 ? String(m) : '', why: 'The months to your first sale.' }),
+          { isSelect: true, label: 'How it is repaid', value: s.loan.repay, onChange: this.h('loan.repay'), options: REPAY, isAssumed: !s.loan.repay, hint: !s.loan.repay ? 'EMI every month, until you pick another.' : '' }); } }
+    if (id === 'security') { F.push(choice('security', SECURITY)); if (s.security === 'property' || s.security === 'hybrid') F.push(text('collateral', 'The property’s market value', { money: true })); }
+    if (id === 'wc') { F.push(choice('wcBy', WC)); if (s.wcBy === 'typed') F.push(text('wcLimit', 'The limit you will ask for', { money: true }));
+      if (pro && s.wcBy && s.wcBy !== 'none') F.push(text('wcRate', 'Its interest rate', { num: true, suffix: '% a year', w: '120px', assumed: s.loan.rate || '', why: 'The term loan’s rate, until you type one.' })); }
+    if (id === 'sales') { const t = this.totals(s).month;
+      F.push({ isProducts: true, total: t ? 'Sales a month at full running: ' + inr(t) : '', add: () => this.set('products', s.products.concat([{ name: '', units: '', unit: '', price: '' }])),
+        rows: s.products.map((p, i) => ({ name: p.name, units: p.units, unit: p.unit, price: p.price, setName: this.h('products.' + i + '.name'), setUnits: this.h('products.' + i + '.units'), setUnit: this.h('products.' + i + '.unit'), setPrice: this.h('products.' + i + '.price'),
+          vis: s.products.length > 1 ? 'visible' : 'hidden', remove: () => this.set('products', s.products.filter((_, j) => j !== i)) })) },
+        text('sellFrom', 'When you will start selling', { type: 'month' })); }
+    if (id === 'costs') { F.push(text('variablePct', 'Materials and other costs that move with sales', { num: true, suffix: '% of sales', w: '120px' }), text('fixedMonth', 'Overheads: rent, salaries, power', { money: true, suffix: 'a month' }));
+      if (pro) F.push(text('fixedGrowth', 'Overheads: growth a year', { num: true, suffix: '%', w: '120px', assumed: '5', why: 'Assumed for the prototype; the live page takes it from the report’s assumptions.' })); }
+    if (id === 'words') F.push(text('doc.name', 'The business’s name', { w: '100%', ph: 'e.g. Meera Foods' }), text('doc.activity', 'What it does, in a line', { w: '100%', ph: 'e.g. Roasted snacks' }), text('doc.address', 'Where it is', { w: '100%', ph: 'Village or town, district' }));
+    return F;
+  }
+
+  sheetFor(s, pro, steps, reqs, cur) {
+    const R = (label, value, tone) => ({ label, value: value || '', color: tone === 'muted' || tone === 'empty' ? HINT : INK, weight: tone === 'total' ? 700 : 400, top: tone === 'total' ? '1px solid ' + INK : '0', mt: tone === 'total' ? '3px' : '0', pt: tone === 'total' ? '3px' : '0' });
+    const E = (l) => R(l || 'Not answered yet', '', 'empty'), lab = (a, v) => (a.find((o) => o.value === v) || {}).label;
+    const T = this.totals(s), rows = {};
+    rows.project = [s.purpose ? R(lab(PURPOSE, s.purpose)) : E()];
+    rows.kind = [s.kind ? R(lab(KIND, s.kind)) : E()];
+    rows.who = [s.borrower ? R(lab(BORROWER, s.borrower)) : E()];
+    rows.scheme = [s.scheme !== null ? R(lab(SCHEME, s.scheme)) : E()];
+    const asked = simpleCost(s.kind);
+    rows.cost = HEADS.filter((h) => pro || asked.includes(h.id) || s.cost[h.id].trim()).map((h) => (s.cost[h.id].trim() ? R(headLabel(s.kind, h), money(s.cost[h.id])) : asked.includes(h.id) ? R(headLabel(s.kind, h), '—', 'empty') : R(headLabel(s.kind, h), 'none, assumed', 'muted')))
+      .concat([R('Working-capital margin', 'worked out', 'muted'), R('Total, before the margin', T.cost ? inr(T.cost) : '—', 'total')]);
+    const l = s.loan, m = monthsTo(s.sellFrom);
+    rows.loan = [l.amount ? R('Term loan', money(l.amount)) : E('Term loan'), l.rate ? R('Interest', l.rate + '% a year') : E('Interest'), l.years ? R('Repaid over', l.years + ' years') : E('Repaid over')];
+    if (T.cost && T.loan) rows.loan.push(R('Your share, before the margin', inr(T.cost - T.loan), 'total'));
+    if (pro) rows.loan.push(l.drawn ? R('First drawn', l.drawn) : R('First drawn', nowName(), 'muted'),
+      l.holiday ? R('Holiday', l.holiday + ' months') : R('Holiday', m !== undefined && m >= 0 ? m + ' months, to the first sale' : 'to the first sale', 'muted'),
+      l.repay ? R('Repaid by', lab(REPAY, l.repay)) : R('Repaid by', 'EMI every month', 'muted'));
+    rows.security = [s.security ? R(lab(SECURITY, s.security), s.collateral ? money(s.collateral) : '') : E()];
+    rows.wc = [s.wcBy ? R(lab(WC, s.wcBy), s.wcBy === 'typed' ? money(s.wcLimit) : '') : E()];
+    if (pro && s.wcBy && s.wcBy !== 'none') rows.wc.push(s.wcRate ? R('Its rate', s.wcRate + '% a year') : R('Its rate', l.rate ? l.rate + '% a year, the term loan’s' : 'the term loan’s', 'muted'));
+    rows.sales = s.products.filter((p) => p.name || p.units || p.price).map((p) => { const u = num(p.units), pr = num(p.price); return R((p.name || 'A product') + (p.units ? ' · ' + p.units + ' ' + (p.unit || '') + ' a month' : ''), u && pr ? inr(u * pr) + ' a month' : ''); });
+    if (!rows.sales.length) rows.sales.push(E());
+    rows.sales.push(s.sellFrom ? R('Sales start', monthName(s.sellFrom)) : E('Sales start'));
+    if (T.month) rows.sales.push(R('A full year', inr(T.month * 12), 'total'));
+    rows.costs = [s.variablePct ? R('Materials and costs that move with sales', s.variablePct + '% of sales') : E('Materials'), s.fixedMonth ? R('Overheads', money(s.fixedMonth) + ' a month') : E('Overheads')];
+    if (pro) rows.costs.push(s.fixedGrowth ? R('Overheads grow', s.fixedGrowth + '% a year') : R('Overheads grow', '5% a year', 'muted'));
+    rows.words = [s.doc.name ? R(s.doc.name) : E('Name'), s.doc.activity ? R(s.doc.activity) : E('What it does'), s.doc.address ? R(s.doc.address) : E('Where it is')];
+    const left = reqs.filter((r) => !r.done).length;
+    rows.check = [left ? R(left + (left === 1 ? ' question' : ' questions') + ' before it can be made', '', 'muted') : R('Ready to make')];
+    return steps.map((st, i) => { const n = reqs.filter((r) => r.step === st.id && !r.done).length, has = reqs.some((r) => r.step === st.id), on = st.id === cur;
+      return { id: st.id, num: String(i + 1), name: st.name, rows: rows[st.id] || [], go: () => this.go(st.id), bg: on ? 'oklch(0.965 0.022 268)' : 'transparent', bar: on ? PRI : 'transparent',
+        headColor: on ? PRI : INK, status: st.id === 'check' ? '' : has ? (n ? n + ' left' : '✓') : '', statusColor: n ? MUTED : MEET }; });
+  }
+
+  renderVals() {
+    const { s, mode, step, phase, turning, cards, focus } = this.state, pro = mode === 'expert';
+    const steps = this.stepsOf(s), idx = Math.max(0, steps.findIndex((x) => x.id === step)), cur = steps[idx];
+    const reqs = this.reqs(s), left = reqs.filter((r) => !r.done), total = reqs.length, T = this.totals(s);
+    const nxt = steps[idx + 1], segOn = { bg: 'white', fg: INK, w: 600, sh: '0 1px 2px oklch(0.3 0.05 268 / 0.15)' }, segOff = { bg: 'transparent', fg: MUTED, w: 500, sh: 'none' };
+    const sm = pro ? segOff : segOn, pm = pro ? segOn : segOff;
+    const cardsV = cards.map((c, i) => { const big = c === 'shown' || (phase === 'done' && focus === i);
+      return { n: String(i + 1), ...CHECKS[i], left: big ? 'calc(50% - 150px)' : c === 'docked' ? (16 + i * 98) + 'px' : 'calc(50% - 150px)', top: big ? 'max(12px, calc(50% - 296px))' : c === 'docked' ? 'calc(100% - 136px)' : 'max(28px, calc(50% - 280px))',
+        tf: big ? 'scale(1)' : c === 'docked' ? 'scale(0.3)' : 'scale(0.94)', op: c === 'hidden' ? 0 : 1, z: big ? 5 : 2, cursor: phase === 'done' ? 'pointer' : 'default',
+        sh: big ? '0 24px 60px oklch(0.25 0.06 268 / 0.28)' : '0 1px 3px oklch(0.25 0.06 268 / 0.2)', open: () => { if (this.state.phase === 'done') this.setState((st) => ({ focus: st.focus === i ? -1 : i })); } }; });
+    const checkRows = CHECKS.map((c, i) => { const st = cards[i] || 'hidden', done = st === 'docked' || phase === 'done';
+      return { name: c.name, mark: done ? '✓' : st === 'shown' ? '•' : '', markColor: done ? MEET : PRI, color: done || st === 'shown' ? INK : HINT, status: done ? c.fig + ' · needs ' + c.bench : st === 'shown' ? 'working it out' : 'waiting' }; });
+    const lab = (a, v) => (a.find((o) => o.value === v) || {}).label;
+    return {
+      first: phase === 'form' && idx === 0, notFirst: !(phase === 'form' && idx === 0),
+      titleNote: phase === 'form' ? 'Step ' + (idx + 1) + ' of ' + steps.length + ' · ' + cur.name : 'Your report',
+      toSimple: () => this.setState({ mode: 'simple' }), toPro: () => this.setState({ mode: 'expert' }),
+      simpleBg: sm.bg, simpleFg: sm.fg, simpleW: sm.w, simpleSh: sm.sh, proBg: pm.bg, proFg: pm.fg, proW: pm.w, proSh: pm.sh,
+      loadExample: () => { this.clear(); this.setState((st) => ({ undo: st.s, s: EXAMPLE(), phase: 'form', cards: [] })); },
+      clearAll: () => { this.clear(); this.setState((st) => ({ undo: st.s, s: EMPTY(), step: 'project', phase: 'form', cards: [] })); },
+      canUndo: !!this.state.undo, undo: () => this.setState((st) => ({ s: st.undo, undo: null })),
+      leftText: left.length ? left.length + (left.length === 1 ? ' question left' : ' questions left') : 'All answered', donePct: Math.round(((total - left.length) / total) * 100) + '%',
+      formRef: this.formRef, sheetRef: this.sheetRef,
+      onKey: (e) => { if (e.key === 'Enter' && e.target.tagName === 'INPUT' && this.state.phase === 'form') { e.preventDefault(); if (this.state.step === 'check') return; this.move(1); } },
+      isForm: phase === 'form', notForm: phase !== 'form', isEnding: phase === 'ending', isDone: phase === 'done',
+      step: cur, stepEyebrow: 'Step ' + (idx + 1) + ' of ' + steps.length, fields: this.fieldsFor(cur.id, s, pro),
+      isCheck: cur.id === 'check', notCheck: cur.id !== 'check', hasLeft: left.length > 0, allAnswered: left.length === 0,
+      leftLine: left.length + (left.length === 1 ? ' question is' : ' questions are') + ' left before the report can be made. Each opens its step.',
+      leftList: left.map((r) => ({ label: r.label, stepName: (steps.find((x) => x.id === r.step) || {}).name, go: () => this.go(r.step) })),
+      canBack: idx > 0, back: () => this.move(-1), next: () => this.move(1), nextLabel: nxt ? 'Next: ' + nxt.name : 'Next',
+      make: () => { if (this.reqs(this.state.s).every((r) => r.done)) this.start(); }, makeOpacity: left.length ? 0.4 : 1,
+      skip: () => this.skip(), backToForm: () => this.go('check'), checkRows,
+      padB: phase === 'form' ? '20px' : '188px', pageT: turning ? 'translateY(-14px) scale(0.98)' : 'none', pageO: turning ? 0 : 1,
+      draftName: s.doc.name || 'Your business', draftNameColor: s.doc.name ? INK : HINT,
+      draftSub: [s.doc.activity, s.doc.address].filter(Boolean).join(' · ') || 'Its name and place come from the last step',
+      sheet: this.sheetFor(s, pro, steps, reqs, cur.id),
+      p1: { name: s.doc.name || 'Your business', sub: [s.doc.activity, s.doc.address].filter(Boolean).join(' · '),
+        rows: [{ label: 'Cost of the project, before the margin', value: T.cost ? inr(T.cost) : '—' }, { label: 'Term loan', value: T.loan ? inr(T.loan) + ' at ' + s.loan.rate + '%, ' + s.loan.years + ' years' : '—' },
+          { label: 'Your share, before the margin', value: T.cost && T.loan ? inr(T.cost - T.loan) : '—' }, { label: 'Sales in a full year', value: T.month ? inr(T.month * 12) : '—' },
+          { label: 'Borrower', value: lab(BORROWER, s.borrower) || '—' }] },
+      contents: CONTENTS, showDock: phase !== 'form', cards: cardsV, pageDisplay: phase === 'form' ? 'flex' : 'none',
+      endingTitle: this.state.dropped < CONTENTS.length + 1 ? 'Writing your report' : 'Working out the checks a bank makes',
+      pagesLine: 'Writing the pages: ' + Math.min(this.state.dropped, CONTENTS.length + 1) + ' of ' + (CONTENTS.length + 1),
+      pages: [{ t: 'Cover and key figures', cover: true }].concat(CONTENTS.map((c) => ({ t: c.t, n: c.n }))).map((x, i) => { const on = i < this.state.dropped, up = this.state.lift === i;
+        return { name: x.t, badge: x.cover ? 'Cover' : x.n, note: 'page ' + (i + 1) + (x.cover ? '' : ' · locked'), cover: !!x.cover, locked: !x.cover, top: i * 40 + 'px', z: up ? 50 : i + 1,
+          tf: on ? 'none' : 'translateY(-28px)', op: on ? 1 : 0, markBg: up ? 'oklch(0.965 0.022 268)' : 'white', badgeBg: x.cover ? PRI : INK,
+          aria: (up ? 'Put back ' : 'Lift ') + x.t, lift: () => this.setState((st) => ({ lift: st.lift === i ? -1 : i })),
+          rows: Array.from({ length: 13 }, (_, k) => ({ w: (28 + ((i * 37 + k * 53) % 46)) + '%', v: (44 + ((k * 29 + i * 11) % 52)) + 'px' })) }; }),
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+:root {
+  /* One clock, no bounce. The camera glides; ink writes itself; the stamp presses once. */
+  --ease-glide: cubic-bezier(0.45, 0, 0.2, 1);
+  --ease-settle: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-press: cubic-bezier(0.3, 0, 0.1, 1);
+  --dur-hover: 180ms;
+  --dur-highlight: 600ms;
+  --dur-ink: 900ms;
+  --dur-stamp: 260ms;
+  --dur-sheet: 700ms;
+  --stagger: 120ms;
+}

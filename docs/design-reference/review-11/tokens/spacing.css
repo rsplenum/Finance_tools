@@ -1,0 +1,36 @@
+:root {
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 32px;
+  --space-8: 40px;
+  --space-9: 56px;
+  --space-10: 72px;
+  --space-11: 96px;
+  --page-max: 1180px;
+  --page-gutter: 24px;
+
+  /* Corners: paper is nearly square; cards and panels are soft */
+  --radius-sheet: 4px;
+  --radius-control: 10px;
+  --radius-card: 18px;
+  --radius-panel: 28px;
+  --radius-pill: 999px;
+
+  /* Lines */
+  --line-ink: 2px solid var(--ink);
+  --line-rule: 1px solid var(--rule);
+  --line-dashed: 1.5px dashed var(--rule);
+  --ledger-pitch: 32px;
+
+  /* Shadows: a sheet resting on the desk, and the ink offset on hover */
+  --shadow-sheet: 0 1px 0 rgba(20, 26, 43, 0.06), 0 22px 36px -22px rgba(20, 26, 43, 0.4);
+  --shadow-offset: 5px 5px 0 var(--ink);
+  --shadow-band-card: 0 30px 60px -28px rgba(0, 0, 0, 0.6);
+
+  /* Ruled ledger paper: faint rules every 32px, red margin line at 64px */
+  --bg-ledger: linear-gradient(90deg, transparent 63px, var(--margin-red) 63px, var(--margin-red) 64.5px, transparent 64.5px), repeating-linear-gradient(180deg, transparent 0 31px, var(--rule) 31px 32px);
+}

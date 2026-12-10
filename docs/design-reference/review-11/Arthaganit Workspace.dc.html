@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="system/tokens.css">
+<style>
+html, body { margin: 0; background: var(--bg-canvas); color: var(--fg); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+* { box-sizing: border-box; }
+a { color: var(--link); }
+a:hover { color: var(--link-hover); }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+</style>
+</helmet>
+<div style="min-height:100vh;background:var(--bg-canvas);color:var(--fg);font-family:var(--font-sans);font-size:var(--text-body);line-height:var(--lh-body)">
+
+<div style="position:sticky;top:0;z-index:20;background:var(--bg-canvas);border-bottom:1px solid var(--line)">
+  <div style="padding:0 var(--page-margin);height:var(--nav-h);display:flex;align-items:center;gap:12px">
+    <span style="font-family:var(--font-brand);font-weight:500;font-size:20px;letter-spacing:-0.01em">Arthaganit</span>
+    <span style="color:var(--fg-3)">/</span>
+    <span style="font-size:14px;font-weight:500">DSCR statement</span>
+    <span style="flex:1"></span>
+    <button onClick="{{ toggleTheme }}" style="height:32px;padding:0 10px;border-radius:var(--radius-sm);border:1px solid var(--line-strong);background:var(--bg-card);color:var(--fg);font:500 13px/1 var(--font-sans);cursor:pointer">{{ themeLabel }}</button>
+  </div>
+</div>
+
+<div style="padding:var(--space-8) var(--page-margin) var(--space-24)">
+  <div style="max-width:var(--ws-max);margin:0 auto;display:grid;grid-template-columns:var(--ws-cols, minmax(0, 1fr));grid-template-areas:var(--ws-areas, "ask" "sheet" "answer");justify-content:center;gap:var(--space-8) var(--grid-gap)">
+
+    <div style="grid-area:ask;position:var(--ws-ask-position);top:80px;align-self:start;display:flex;flex-direction:column;gap:var(--space-4);min-width:0">
+      <div style="display:flex;flex-direction:column;gap:var(--space-2)">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px"><span style="font-size:14px;font-weight:600">About the case</span><span style="font-size:13px;color:var(--fg-3);font-variant-numeric:var(--figures)">{{ progressLabel }}</span></div>
+        <div style="display:flex;gap:4px"><sc-for list="{{ progress }}" as="p" hint-placeholder-count="3"><span style="flex:1;height:3px;border-radius:2px;background:{{ p.bg }}"></span></sc-for></div>
+      </div>
+      <div style="display:flex;flex-direction:column">
+        <sc-for list="{{ answered }}" as="q" hint-placeholder-count="1">
+          <div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:10px 0;border-bottom:1px solid var(--line)">
+            <span style="font-size:13px;line-height:18px;color:var(--fg-3)">{{ q.q }}</span>
+            <button onClick="{{ q.change }}" style="grid-row:span 2;align-self:center;border:0;background:transparent;color:var(--link);font:500 13px/1 var(--font-sans);cursor:pointer;padding:10px 0">Change</button>
+            <span style="font-size:15px;line-height:20px;font-weight:500">{{ q.a }}</span>
+          </div>
+        </sc-for>
+      </div>
+      <sc-if value="{{ hasCurrent }}" hint-placeholder-val="{{ true }}">
+        <div style="background:var(--bg-card);border:1px solid var(--line);border-radius:var(--radius-md);padding:20px;display:flex;flex-direction:column;gap:10px;box-shadow:var(--shadow-1)">
+          <span style="font-size:13px;color:var(--fg-3)">{{ current.n }}</span>
+          <span style="font-weight:600;font-size:var(--text-heading-sm);line-height:var(--lh-heading-sm);letter-spacing:var(--track-heading-sm);text-wrap:balance">{{ current.q }}</span>
+          <span style="font-size:14px;line-height:20px;color:var(--fg-2);text-wrap:pretty">{{ current.hint }}</span>
+          <div style="display:flex;flex-direction:column;gap:8px;margin-top:6px">
+            <sc-for list="{{ current.opts }}" as="o" hint-placeholder-count="2">
+              <button onClick="{{ o.pick }}" style="min-height:var(--control-md);padding:10px 14px;text-align:left;border:1px solid var(--line-strong);border-radius:var(--radius-sm);background:var(--bg-card);color:var(--fg);font:500 15px/20px var(--font-sans);cursor:pointer" style-hover="border-color:var(--fg);background:var(--bg-hover)">{{ o.label }}</button>
+            </sc-for>
+          </div>
+        </div>
+      </sc-if>
+      <sc-if value="{{ done }}" hint-placeholder-val="{{ false }}">
+        <p style="margin:0;font-size:14px;line-height:20px;color:var(--fg-2);text-wrap:pretty">That is all we need to ask. Change any figure on the sheet and the answer updates as you type.</p>
+      </sc-if>
+    </div>
+
+    <div style="grid-area:sheet;min-width:0">
+      <div style="background:{{ paper.bg }};box-shadow:{{ paper.shadow }};border-radius:var(--radius-xs);color:var(--gray-900);padding:28px 20px 40px {{ paper.padL }}">
+        <div style="display:flex;flex-direction:column;gap:4px;padding-bottom:8px">
+          <span style="font-family:var(--font-brand);font-weight:500;font-size:28px;line-height:32px;letter-spacing:-0.01em">DSCR workings</span>
+          <span style="font-size:13px;line-height:18px;color:var(--gray-700)">Tap any figure to change it. Amounts in ₹ lakh unless shown.</span>
+        </div>
+
+        <div id="s-loan" style="scroll-margin-top:80px;padding-top:20px">
+          <div style="display:flex;align-items:baseline;gap:10px;padding-bottom:8px;border-bottom:1px solid {{ paper.rule }}"><span style="font:500 12px/1 var(--font-mono);color:var(--gray-600)">{{ nLoan }}</span><span style="font-size:14px;font-weight:600">Loan</span></div>
+          <sc-for list="{{ loanRows }}" as="r" hint-placeholder-count="3">
+            <label style="display:grid;grid-template-columns:minmax(0,1fr) 13ch 4.5rem;align-items:center;gap:10px;min-height:var(--control-md);padding:4px 0;border-bottom:1px solid {{ paper.rule }}">
+              <span style="display:flex;flex-direction:column;font-size:14px;line-height:18px;color:var(--gray-800)">{{ r.label }}<span style="font-size:12px;line-height:16px;color:var(--gray-600)">{{ r.hint }}</span></span>
+              <input value="{{ r.display }}" onChange="{{ r.onChange }}" onFocus="{{ r.onFocus }}" onBlur="{{ r.onBlur }}" inputMode="decimal" style="width:100%;height:32px;padding:0 8px;text-align:right;border:1px solid {{ paper.cell }};border-radius:4px;background:{{ paper.cellBg }};color:var(--gray-900);font:500 15px/1 var(--font-sans);font-variant-numeric:var(--figures)" style-hover="border-color:var(--gray-400)" style-focus="outline:none;border-color:var(--indigo-500);background:var(--gray-0);box-shadow:0 0 0 1px var(--indigo-500)">
+              <span style="font-size:13px;color:var(--gray-600)">{{ r.unit }}</span>
+            </label>
+          </sc-for>
+        </div>
+
+        <sc-if value="{{ hasOther }}" hint-placeholder-val="{{ false }}">
+          <div id="s-other" style="scroll-margin-top:80px;padding-top:28px">
+            <div style="display:flex;align-items:baseline;gap:10px;padding-bottom:8px;border-bottom:1px solid {{ paper.rule }}"><span style="font:500 12px/1 var(--font-mono);color:var(--gray-600)">{{ nOther }}</span><span style="font-size:14px;font-weight:600">Other loans</span></div>
+            <sc-for list="{{ otherRows }}" as="r" hint-placeholder-count="2">
+              <label style="display:grid;grid-template-columns:minmax(0,1fr) 13ch 4.5rem;align-items:center;gap:10px;min-height:var(--control-md);padding:4px 0;border-bottom:1px solid {{ paper.rule }}">
+                <span style="display:flex;flex-direction:column;font-size:14px;line-height:18px;color:var(--gray-800)">{{ r.label }}<span style="font-size:12px;line-height:16px;color:var(--gray-600)">{{ r.hint }}</span></span>
+                <input value="{{ r.display }}" onChange="{{ r.onChange }}" onFocus="{{ r.onFocus }}" onBlur="{{ r.onBlur }}" inputMode="decimal" style="width:100%;height:32px;padding:0 8px;text-align:right;border:1px solid {{ paper.cell }};border-radius:4px;background:{{ paper.cellBg }};color:var(--gray-900);font:500 15px/1 var(--font-sans);font-variant-numeric:var(--figures)" style-hover="border-color:var(--gray-400)" style-focus="outline:none;border-color:var(--indigo-500);background:var(--gray-0);box-shadow:0 0 0 1px var(--indigo-500)">
+                <span style="font-size:13px;color:var(--gray-600)">{{ r.unit }}</span>
+              </label>
+            </sc-for>
+          </div>
+        </sc-if>
+
+        <div id="s-years" style="scroll-margin-top:80px;padding-top:28px">
+          <div style="display:flex;align-items:baseline;gap:10px;padding-bottom:8px;border-bottom:1px solid {{ paper.rule }}"><span style="font:500 12px/1 var(--font-mono);color:var(--gray-600)">{{ nYears }}</span><span style="font-size:14px;font-weight:600">Profit and depreciation</span><span style="flex:1"></span><span style="font-size:12px;color:var(--gray-600)">₹ lakh</span></div>
+          <div style="overflow-x:auto">
+            <div style="min-width:420px">
+              <div style="display:grid;grid-template-columns:minmax(104px,1fr) repeat(5,60px);gap:6px;align-items:center;height:32px;border-bottom:1px solid {{ paper.rule }};font:500 12px/1 var(--font-mono);color:var(--gray-600)"><span></span><span style="text-align:right;padding-right:8px">Y1</span><span style="text-align:right;padding-right:8px">Y2</span><span style="text-align:right;padding-right:8px">Y3</span><span style="text-align:right;padding-right:8px">Y4</span><span style="text-align:right;padding-right:8px">Y5</span></div>
+              <sc-for list="{{ yearInputs }}" as="r" hint-placeholder-count="2">
+                <div style="display:grid;grid-template-columns:minmax(104px,1fr) repeat(5,60px);gap:6px;align-items:center;min-height:var(--control-md);border-bottom:1px solid {{ paper.rule }}">
+                  <span style="font-size:14px;line-height:18px;color:var(--gray-800)">{{ r.label }}</span>
+                  <sc-for list="{{ r.cells }}" as="c" hint-placeholder-count="5">
+                    <input value="{{ c.display }}" onChange="{{ c.onChange }}" inputMode="decimal" aria-label="{{ c.aria }}" style="width:100%;height:32px;padding:0 8px;text-align:right;border:1px solid {{ paper.cell }};border-radius:4px;background:{{ paper.cellBg }};color:var(--gray-900);font:500 15px/1 var(--font-sans);font-variant-numeric:var(--figures)" style-hover="border-color:var(--gray-400)" style-focus="outline:none;border-color:var(--indigo-500);background:var(--gray-0);box-shadow:0 0 0 1px var(--indigo-500)">
+                  </sc-for>
+                </div>
+              </sc-for>
+            </div>
+          </div>
+        </div>
+
+        <div id="s-check" style="scroll-margin-top:80px;padding-top:28px">
+          <div style="display:flex;align-items:baseline;gap:10px;padding-bottom:8px;border-bottom:1px solid {{ paper.rule }}"><span style="font:500 12px/1 var(--font-mono);color:var(--gray-600)">{{ nCheck }}</span><span style="font-size:14px;font-weight:600">Repayment check</span><span style="flex:1"></span><span style="font-size:12px;color:var(--gray-600)">worked out for you</span></div>
+          <div style="overflow-x:auto">
+            <div style="min-width:420px;font-variant-numeric:var(--figures)">
+              <sc-for list="{{ checkRows }}" as="r" hint-placeholder-count="5">
+                <div style="display:grid;grid-template-columns:minmax(104px,1fr) repeat(5,60px);gap:6px;align-items:center;min-height:36px;border-bottom:1px solid {{ paper.rule }};border-top:{{ r.rule }};font-weight:{{ r.weight }}">
+                  <span style="font-size:14px;line-height:18px;color:var(--gray-800)">{{ r.label }}</span>
+                  <sc-for list="{{ r.cells }}" as="c" hint-placeholder-count="5">
+                    <span style="text-align:right;padding-right:9px;font-size:14px;color:{{ c.color }}">{{ c.t }}</span>
+                  </sc-for>
+                </div>
+              </sc-for>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="answer" style="grid-area:answer;position:var(--answer-position);top:80px;align-self:start;min-width:0;scroll-margin-top:72px">
+      <div style="background:var(--bg-card);border:1px solid var(--line);border-radius:var(--radius-md);padding:24px;display:flex;flex-direction:column;gap:20px">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px">
+          <span style="font-size:14px;font-weight:600">The answer</span>
+          <span style="display:inline-flex;align-items:center;height:24px;padding:0 8px;border-radius:var(--radius-xs);background:{{ verdict.tint }};color:{{ verdict.fg }};font:600 12px/1 var(--font-sans)">{{ verdict.chip }}</span>
+        </div>
+        <span style="font-weight:600;font-size:22px;line-height:28px;letter-spacing:-0.02em;text-wrap:balance">{{ verdict.line }}</span>
+        <div style="display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap">
+          <span style="font-family:var(--font-brand);font-weight:500;font-size:72px;line-height:72px;letter-spacing:-0.02em;font-variant-numeric:var(--figures)"><span style="background:var(--mark);padding:0 0.14em;color:var(--on-mark)">{{ avg }}</span></span>
+          <span style="font-size:14px;line-height:20px;color:var(--fg-2);padding-bottom:6px">average DSCR, five years<br>the bank asks for 1.25</span>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:6px">
+          <div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;text-align:center;font-size:13px;line-height:16px;font-weight:600;font-variant-numeric:var(--figures)">
+            <sc-for list="{{ bars }}" as="b" hint-placeholder-count="5"><span style="color:{{ b.fg }}">{{ b.v }}</span></sc-for>
+          </div>
+          <div style="position:relative;height:120px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;align-items:end;border-bottom:1px solid var(--line-strong)">
+            <sc-for list="{{ bars }}" as="b" hint-placeholder-count="5">
+              <div style="height:{{ b.h }};background:{{ b.bg }};border-radius:3px 3px 0 0"></div>
+            </sc-for>
+            <span style="position:absolute;left:-6px;right:-6px;bottom:calc(120px * 0.625);border-top:2px solid var(--viz-benchmark)"></span>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;font:500 11px/14px var(--font-mono);color:var(--fg-3);text-align:center"><span>Y1</span><span>Y2</span><span>Y3</span><span>Y4</span><span>Y5</span></div>
+          <span style="display:flex;align-items:center;gap:6px;font-size:12px;line-height:16px;color:var(--fg-3)"><span style="width:14px;height:2px;background:var(--viz-benchmark)"></span>The bank's level, 1.25</span>
+        </div>
+        <p style="margin:0;font-size:14px;line-height:20px;color:var(--fg-2);text-wrap:pretty">{{ weakLine }}</p>
+        <div style="display:flex;flex-direction:column;border-top:1px solid var(--line)">
+          <sc-for list="{{ facts }}" as="f" hint-placeholder-count="3">
+            <div style="display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px;line-height:20px"><span style="color:var(--fg-3)">{{ f.k }}</span><span style="font-weight:500;text-align:right;font-variant-numeric:var(--figures)">{{ f.v }}</span></div>
+          </sc-for>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button style="height:var(--control-md);padding:0 16px;border:0;border-radius:var(--radius-sm);background:var(--action);color:var(--on-action);font:500 var(--text-ui)/1 var(--font-sans);cursor:pointer" style-hover="background:var(--action-hover)">Download PDF</button>
+          <button style="height:var(--control-md);padding:0 16px;border:1px solid var(--line-strong);border-radius:var(--radius-sm);background:var(--bg-card);color:var(--fg);font:500 var(--text-ui)/1 var(--font-sans);cursor:pointer" style-hover="background:var(--bg-hover)">Excel</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div style="display:var(--from-lg)">
+  <nav aria-label="Sheet sections" onMouseEnter="{{ railOn }}" onMouseLeave="{{ railOff }}" style="position:fixed;left:6px;top:50%;transform:translateY(-50%);z-index:15;display:flex;flex-direction:column;gap:2px;padding:8px 6px;border-radius:8px;background:{{ railBg }};box-shadow:{{ railShadow }}">
+    <sc-for list="{{ marks }}" as="k" hint-placeholder-count="4">
+      <button onClick="{{ k.go }}" aria-label="{{ k.label }}" title="{{ k.label }}" style="display:flex;align-items:center;gap:10px;height:22px;border:0;background:transparent;padding:0 4px;cursor:pointer">
+        <span style="flex:none;width:{{ k.w }};height:2px;border-radius:1px;background:{{ k.c }};transition:width var(--dur-base) var(--ease-out)"></span>
+        <span style="display:{{ k.show }};font:{{ k.fw }} 13px/1 var(--font-sans);white-space:nowrap;color:{{ k.c }}">{{ k.label }}</span>
+      </button>
+    </sc-for>
+  </nav>
+</div>
+
+<div style="display:var(--below-lg);position:sticky;bottom:0;z-index:10">
+  <div style="display:flex;align-items:center;gap:12px;padding:8px var(--page-margin) calc(8px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--bg-card)">
+    <span style="flex:1;min-width:0;font-size:14px;line-height:18px;font-variant-numeric:var(--figures)"><strong style="font-weight:600;color:{{ verdict.fg }}">{{ avg }} · {{ verdict.chip }}</strong></span>
+    <button onClick="{{ toAnswer }}" style="height:var(--control-md);padding:0 16px;border:0;border-radius:var(--radius-sm);background:var(--action);color:var(--on-action);font:500 var(--text-ui)/1 var(--font-sans);cursor:pointer">See the answer</button>
+  </div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;paper&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;Legal pad&quot;,&quot;A4 paper&quot;,&quot;Spreadsheet&quot;],&quot;default&quot;:&quot;Legal pad&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Sheet&quot;}}">
+class Component extends DCLogic {
+  state = {
+    a: { running: 'yes', other: null, mor: null },
+    v: { loan: '48800000', rate: '9', tenure: '10', mor: '6', otherEmi: '1200000', otherInt: '300000', pat: ['18', '34', '44', '55', '62'], dep: ['22', '20', '18', '16.5', '15'] },
+    focus: null, active: 's-loan', rail: false, dark: false,
+  };
+  static Q = [
+    { id: 'running', q: 'Is the business already running?', hint: 'A running business may already repay other loans from the same cash.', opts: [['yes', 'Yes, it has past accounts'], ['no', 'No, it starts with this loan']] },
+    { id: 'other', q: 'Does it repay any other loan now?', hint: 'Those instalments come out of the same cash as the new EMI.', opts: [['yes', 'Yes'], ['no', 'No']], when: (a) => a.running === 'yes' },
+    { id: 'mor', q: 'Will the EMIs start after a break?', hint: 'Banks often allow a few months of interest only while a unit starts.', opts: [['yes', 'Yes, a break of a few months'], ['no', 'No, from the first month']] },
+  ];
+  static PAPERS = {
+    'Legal pad': { bg: 'linear-gradient(to right, transparent 39px, oklch(0.63 0.17 25 / 0.7) 39px 40px, transparent 40px 43px, oklch(0.63 0.17 25 / 0.7) 43px 44px, transparent 44px), oklch(0.965 0.07 100)', rule: 'oklch(0.66 0.08 240 / 0.45)', padL: '60px', cell: 'transparent', cellBg: 'oklch(1 0 0 / 0.55)', shadow: 'var(--shadow-paper)' },
+    'A4 paper': { bg: 'var(--gray-0)', rule: 'var(--gray-200)', padL: '32px', cell: 'transparent', cellBg: 'var(--gray-50)', shadow: 'var(--shadow-paper)' },
+    'Spreadsheet': { bg: 'var(--gray-0)', rule: 'var(--gray-300)', padL: '20px', cell: 'var(--gray-300)', cellBg: 'var(--gray-0)', shadow: '0 0 0 1px var(--gray-300)' },
+  };
+  componentDidMount() {
+    if (new URLSearchParams(location.search).get('theme') === 'dark') this.setDark(true);
+    this.onScroll = () => {
+      let act = 's-loan';
+      for (const s of this.sections()) { const el = document.getElementById(s.id); if (el && el.getBoundingClientRect().top < innerHeight * 0.4) act = s.id; }
+      if (act !== this.state.active) this.setState({ active: act });
+    };
+    addEventListener('scroll', this.onScroll, { passive: true });
+  }
+  componentWillUnmount() { removeEventListener('scroll', this.onScroll); }
+  setDark(d) { document.documentElement.classList.toggle('dark', d); this.setState({ dark: d }); }
+  num(s) { const n = parseFloat(String(s).replace(/[^0-9.]/g, '')); return isFinite(n) ? n : 0; }
+  hasOther() { return this.state.a.running === 'yes' && this.state.a.other === 'yes'; }
+  sections() {
+    const s = [{ id: 's-loan', label: 'Loan' }];
+    if (this.hasOther()) s.push({ id: 's-other', label: 'Other loans' });
+    s.push({ id: 's-years', label: 'Profit and depreciation' }, { id: 's-check', label: 'Repayment check' });
+    return s;
+  }
+  go(id) { const el = document.getElementById(id); if (el) window.scrollTo({ top: el.getBoundingClientRect().top + scrollY - 72, behavior: 'smooth' }); }
+  setV(key, idx, raw) {
+    const clean = raw.replace(/[^0-9.]/g, '');
+    this.setState((s) => { const v = { ...s.v }; if (idx == null) v[key] = clean; else { v[key] = [...v[key]]; v[key][idx] = clean; } return { v }; });
+  }
+  field(key, label, o = {}) {
+    const raw = this.state.v[key];
+    const shown = o.money && this.state.focus !== key ? '₹' + Math.round(this.num(raw)).toLocaleString('en-IN') : raw;
+    return { label, hint: o.hint || '', unit: o.unit || '', display: shown, onChange: (e) => this.setV(key, null, e.target.value), onFocus: () => this.setState({ focus: key }), onBlur: () => this.setState({ focus: null }) };
+  }
+  calc() {
+    const { v, a } = this.state, n = (x) => this.num(x);
+    const P = n(v.loan), r = n(v.rate) / 1200, T = Math.max(1, Math.round(n(v.tenure) * 12));
+    const m = a.mor === 'yes' ? Math.min(Math.max(0, Math.round(n(v.mor))), T - 1) : 0;
+    const k = T - m;
+    const emi = r > 0 ? (P * r * Math.pow(1 + r, k)) / (Math.pow(1 + r, k) - 1) : P / k;
+    let bal = P, totInt = 0;
+    const yr = [0, 1, 2, 3, 4].map(() => ({ int: 0, prin: 0 }));
+    for (let i = 1; i <= T; i++) {
+      const it = bal * r, p = i <= m ? 0 : Math.min(bal, emi - it);
+      bal -= p; totInt += it;
+      const y = Math.floor((i - 1) / 12);
+      if (y < 5) { yr[y].int += it; yr[y].prin += p; }
+    }
+    const oe = this.hasOther() ? n(v.otherEmi) : 0, oi = this.hasOther() ? n(v.otherInt) : 0;
+    const years = yr.map((y, i) => {
+      const cash = n(v.pat[i]) * 1e5 + n(v.dep[i]) * 1e5 + y.int + oi, due = y.int + y.prin + oe;
+      return { ...y, cash, due, dscr: due > 0 ? cash / due : 0 };
+    });
+    const sc = years.reduce((s, y) => s + y.cash, 0), sd = years.reduce((s, y) => s + y.due, 0);
+    return { emi, m, k, totInt, years, oe, avg: sd > 0 ? sc / sd : 0 };
+  }
+  renderVals() {
+    const { a, v } = this.state;
+    const c = this.calc();
+    const L = (x) => (x / 1e5).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const inr = (x) => '₹' + Math.round(x).toLocaleString('en-IN');
+    const vis = Component.Q.filter((q) => !q.when || q.when(a));
+    const cur = vis.find((q) => a[q.id] == null);
+    const pick = (id, val) => () => this.setState((s) => ({ a: { ...s.a, [id]: val } }));
+    const secs = this.sections(), num = (id) => String(secs.findIndex((s) => s.id === id) + 1);
+    const short = (d) => d < 1.25;
+    const loanRows = [this.field('loan', 'Loan amount', { money: true }), this.field('rate', 'Interest rate', { unit: '% a year' }), this.field('tenure', 'Repayment period', { unit: 'years' })];
+    if (a.mor === 'yes') loanRows.push(this.field('mor', 'Interest-only months', { unit: 'months', hint: 'Before the first EMI' }));
+    const row = (label, cells, o = {}) => ({ label, cells: cells.map((t) => (typeof t === 'string' ? { t, color: 'var(--gray-800)' } : t)), weight: o.strong ? 600 : 400, rule: o.rule ? '1px solid var(--gray-900)' : 'none' });
+    const checkRows = [
+      row('Interest, this loan', c.years.map((y) => L(y.int))),
+      row('Principal, this loan', c.years.map((y) => L(y.prin))),
+      ...(this.hasOther() ? [row('Other loans', c.years.map(() => L(c.oe)))] : []),
+      row('Cash to repay', c.years.map((y) => L(y.cash)), { strong: true, rule: true }),
+      row('Due to banks', c.years.map((y) => L(y.due)), { strong: true }),
+      row('DSCR', c.years.map((y) => ({ t: y.dscr.toFixed(2), color: short(y.dscr) ? 'var(--red-700)' : 'var(--gray-900)' })), { strong: true, rule: true }),
+    ];
+    return {
+      themeLabel: this.state.dark ? 'Light' : 'Dark',
+      toggleTheme: () => this.setDark(!this.state.dark),
+      progressLabel: `${vis.length - (cur ? vis.filter((q) => a[q.id] == null).length : 0)} of ${vis.length}`,
+      progress: vis.map((q) => ({ bg: a[q.id] != null ? 'var(--fg)' : 'var(--line-strong)' })),
+      answered: vis.filter((q) => a[q.id] != null).map((q) => ({ q: q.q, a: q.opts.find((o) => o[0] === a[q.id])[1], change: pick(q.id, null) })),
+      hasCurrent: !!cur,
+      done: !cur,
+      current: cur ? { n: `Question ${vis.indexOf(cur) + 1} of ${vis.length}`, q: cur.q, hint: cur.hint, opts: cur.opts.map(([val, label]) => ({ label, pick: pick(cur.id, val) })) } : { opts: [] },
+      paper: Component.PAPERS[this.props.paper] || Component.PAPERS['Legal pad'],
+      nLoan: num('s-loan'), nOther: num('s-other'), nYears: num('s-years'), nCheck: num('s-check'),
+      hasOther: this.hasOther(),
+      loanRows,
+      otherRows: [this.field('otherEmi', 'Instalments a year', { money: true }), this.field('otherInt', 'Of that, interest', { money: true, hint: 'Added back to cash, as banks do' })],
+      yearInputs: [['pat', 'Profit after tax'], ['dep', 'Depreciation']].map(([key, label]) => ({ label, cells: v[key].map((d, i) => ({ display: d, aria: `${label}, year ${i + 1}`, onChange: (e) => this.setV(key, i, e.target.value) })) })),
+      checkRows,
+      ...this.answerVals(c, inr),
+      ...this.railVals(secs),
+    };
+  }
+  answerVals(c, inr) {
+    const ys = c.years, wi = ys.reduce((b, y, i) => (y.dscr < ys[b].dscr ? i : b), 0), w = ys[wi];
+    const shortYrs = ys.map((y, i) => i).filter((i) => ys[i].dscr < 1.25);
+    let verdict;
+    if (c.avg >= 1.25 && !shortYrs.length) verdict = { chip: 'Meets 1.25', line: 'The business can repay the loan.', fg: 'var(--good)', tint: 'var(--good-tint)' };
+    else if (c.avg >= 1.25) verdict = { chip: 'Close', line: shortYrs.length === 1 ? `It repays overall, but year ${shortYrs[0] + 1} falls short.` : `It repays overall, but ${shortYrs.length} years fall short.`, fg: 'var(--warn)', tint: 'var(--warn-tint)' };
+    else verdict = { chip: 'Short of 1.25', line: 'The cash falls short of what the bank asks.', fg: 'var(--bad)', tint: 'var(--bad-tint)' };
+    return {
+      verdict, avg: c.avg.toFixed(2),
+      bars: ys.map((y) => { const s = y.dscr < 1.25; return { h: `${Math.round(Math.min(1, y.dscr / 2) * 120)}px`, bg: s ? 'var(--viz-short)' : 'var(--viz-1)', fg: s ? 'var(--bad)' : 'var(--fg)', v: y.dscr.toFixed(2) }; }),
+      weakLine: w.dscr < 1.25 ? `Year ${wi + 1} is the weakest at ${w.dscr.toFixed(2)}: ${inr(1.25 * w.due - w.cash)} short of 1.25.` : `Even the weakest year, year ${wi + 1} at ${w.dscr.toFixed(2)}, clears 1.25.`,
+      facts: [
+        { k: 'Monthly EMI', v: inr(c.emi) },
+        { k: 'Instalments', v: c.m ? `${c.k}, after ${c.m} interest-only months` : String(c.k) },
+        { k: 'Interest over the loan', v: inr(c.totInt) },
+      ],
+      toAnswer: () => this.go('answer'),
+    };
+  }
+  railVals(secs) {
+    const open = this.state.rail;
+    return {
+      railOn: () => this.setState({ rail: true }), railOff: () => this.setState({ rail: false }),
+      railBg: open ? 'var(--bg-card)' : 'transparent', railShadow: open ? 'var(--shadow-2)' : 'none',
+      marks: secs.map((s) => { const on = s.id === this.state.active; return { label: s.label, go: () => this.go(s.id), w: on ? '24px' : '14px', c: on ? 'var(--fg)' : 'var(--fg-3)', fw: on ? 600 : 400, show: open ? 'inline' : 'none' }; }),
+    };
+  }
+}
+</script>
+</body>
+</html>

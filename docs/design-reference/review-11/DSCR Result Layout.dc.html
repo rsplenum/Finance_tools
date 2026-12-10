@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<meta name="design_doc_mode" content="canvas">
+<style>
+@font-face { font-family: 'Figtree'; font-weight: 300 900; font-display: swap; src: url('site/public/fonts/figtree-latin.woff2') format('woff2'); }
+@font-face { font-family: 'Anek'; font-weight: 500; font-stretch: 75% 125%; font-display: swap; src: url('site/public/fonts/anek-latin.woff2') format('woff2'); }
+body { margin: 0; background: oklch(0.94 0.012 268); font-family: 'Figtree', system-ui, sans-serif; color: oklch(0.255 0.06 268); -webkit-font-smoothing: antialiased; }
+a { color: oklch(0.45 0.17 268); }
+a:hover { color: oklch(0.38 0.15 268); }
+* { box-sizing: border-box; }
+</style>
+</helmet>
+<section style="padding: 64px; display: flex; flex-direction: column; gap: 24px;">
+<div style="display: flex; align-items: baseline; gap: 16px;">
+<h2 style="margin: 0; font-size: 28px; font-weight: 600;">DSCR result page: proposed layout</h2>
+<span style="font-size: 16px; color: oklch(0.45 0.03 268);">Simple mode, Kiran Precision Works example, step 2 of 5. Copy is the live site’s.</span>
+</div>
+<div style="display: flex; gap: 40px; align-items: flex-start; flex-wrap: wrap;">
+<div id="1a" style="flex: none; width: 1440px; background: oklch(0.995 0.003 268); border-radius: 6px; box-shadow: 0 1px 3px oklch(0.3 0.05 268 / 0.12); position: relative; overflow: hidden;">
+<div style="position: absolute; top: 12px; left: 12px; background: oklch(0.255 0.06 268); color: white; font-size: 13px; font-weight: 700; padding: 3px 9px; border-radius: 4px; z-index: 2;">1a</div>
+<header style="display: flex; align-items: center; gap: 28px; padding: 22px 56px; border-bottom: 1px solid oklch(0.92 0.01 268);">
+<div style="font-size: 26px; font-weight: 500; letter-spacing: -0.01em;"><span>Artha</span><span style="color: oklch(0.55 0.2 25);">ganit</span></div>
+<nav style="display: flex; gap: 6px; font-size: 14px;">
+<span style="padding: 8px 12px;">Project report</span>
+<span style="padding: 8px 12px; background: oklch(0.94 0.02 268); border-radius: 99px; font-weight: 600;">DSCR</span>
+<span style="padding: 8px 12px;">CMA data</span>
+<span style="padding: 8px 12px;">Estimate</span>
+<span style="padding: 8px 12px;">Projections</span>
+<span style="padding: 8px 12px;">Eligibility</span>
+<span style="padding: 8px 12px;">Schedule</span>
+</nav>
+</header>
+<div style="margin: 20px 56px 0; padding: 10px 16px; background: oklch(0.975 0.03 92); border: 1px solid oklch(0.86 0.08 85); border-radius: 6px; display: flex; justify-content: space-between; font-size: 14px;">
+<span style="font-weight: 600;">Worked example: Kiran Precision Works (fictional)</span>
+<span style="display: flex; gap: 20px;"><a href="#">Load another</a><a href="#">Clear and start my own</a></span>
+</div>
+<div style="padding: 28px 56px 0; display: flex; align-items: flex-end; justify-content: space-between; gap: 24px;">
+<div style="display: flex; flex-direction: column; gap: 8px;">
+<div style="display: flex; align-items: center; gap: 10px;">
+<h1 style="margin: 0; font-size: 40px; font-weight: 600; letter-spacing: -0.02em;">Can your business repay the loan?</h1></div>
+<p style="margin: 0; font-size: 16px; color: oklch(0.42 0.03 268); max-width: 640px; text-wrap: pretty;">Banks check it with the DSCR: the cash your business earns, divided by the loan repayments due each year. Most look for 1.50 or more.</p>
+</div>
+<div style="display: flex; background: oklch(0.95 0.01 268); border-radius: 99px; padding: 4px; font-size: 14px;">
+<span style="padding: 7px 16px; background: white; border-radius: 99px; font-weight: 600; box-shadow: 0 1px 2px oklch(0.3 0.05 268 / 0.15);">Simple</span>
+<span style="padding: 7px 16px; color: oklch(0.45 0.03 268);">Professional</span>
+</div>
+</div>
+<div style="display: grid; grid-template-columns: minmax(0, 1fr) 520px; gap: 64px; padding: 32px 56px 56px;">
+<div style="display: flex; flex-direction: column; gap: 28px;">
+<div style="display: flex; flex-direction: column; gap: 12px;">
+<div style="display: flex; justify-content: space-between; font-size: 13px; color: oklch(0.45 0.03 268);">
+<span style="display: flex; align-items: center; gap: 8px;">All questions answered</span>
+<span>✓ Saved on this device</span>
+</div>
+<div style="display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; font-size: 13px;">
+<div style="display: flex; flex-direction: column; gap: 6px;"><div style="height: 4px; border-radius: 2px; background: oklch(0.255 0.06 268);"></div><span>Who</span></div>
+<div style="display: flex; flex-direction: column; gap: 6px;"><div style="height: 4px; border-radius: 2px; background: oklch(0.255 0.06 268);"></div><span style="font-weight: 700;">Business</span></div>
+<div style="display: flex; flex-direction: column; gap: 6px;"><div style="height: 4px; border-radius: 2px; background: oklch(0.7 0.04 268);"></div><span>Loans now</span></div>
+<div style="display: flex; flex-direction: column; gap: 6px;"><div style="height: 4px; border-radius: 2px; background: oklch(0.7 0.04 268);"></div><span>New loan</span></div>
+<div style="display: flex; flex-direction: column; gap: 6px;"><div style="height: 4px; border-radius: 2px; background: oklch(0.7 0.04 268);"></div><span>Lender</span></div>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 16px;">
+<div style="display: flex; justify-content: space-between; align-items: baseline; gap: 16px;">
+<h3 style="margin: 0; font-size: 22px; font-weight: 600;">What do your audited accounts say?</h3>
+<span style="display: flex; align-items: center; gap: 8px; font-size: 14px;"><a href="#">Where to find it</a></span>
+</div>
+<p style="margin: 0; font-size: 15px; color: oklch(0.42 0.03 268);">FY 2025-26, latest audited. A loss or a tax credit? Type it with a minus.</p>
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px 20px;">
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px;">Profit before tax<span style="display: flex; justify-content: space-between; border: 1px solid oklch(0.82 0.02 268); border-radius: 6px; padding: 12px 14px; font-size: 17px;"><span>₹ 16,50,000</span><span style="color: oklch(0.5 0.03 268); font-size: 14px;">16.5 lakh</span></span></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px;">Tax<span style="display: flex; justify-content: space-between; border: 1px solid oklch(0.82 0.02 268); border-radius: 6px; padding: 12px 14px; font-size: 17px;"><span>₹ 1,35,200</span><span style="color: oklch(0.5 0.03 268); font-size: 14px;">1.35 lakh</span></span></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px;">Depreciation<span style="display: flex; justify-content: space-between; border: 1px solid oklch(0.82 0.02 268); border-radius: 6px; padding: 12px 14px; font-size: 17px;"><span>₹ 2,40,000</span><span style="color: oklch(0.5 0.03 268); font-size: 14px;">2.4 lakh</span></span></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px;">Interest on term loans<span style="display: flex; justify-content: space-between; border: 1px solid oklch(0.82 0.02 268); border-radius: 6px; padding: 12px 14px; font-size: 17px;"><span>₹ 67,962</span><span style="color: oklch(0.5 0.03 268); font-size: 14px;">0.68 lakh</span></span></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px;">Interest on working capital<span style="display: flex; justify-content: space-between; border: 1px solid oklch(0.82 0.02 268); border-radius: 6px; padding: 12px 14px; font-size: 17px;"><span>₹ 48,000</span><span style="color: oklch(0.5 0.03 268); font-size: 14px;">0.48 lakh</span></span></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px;">Term-loan principal repaid<span style="display: flex; justify-content: space-between; border: 1px solid oklch(0.82 0.02 268); border-radius: 6px; padding: 12px 14px; font-size: 17px;"><span>₹ 2,36,389</span><span style="color: oklch(0.5 0.03 268); font-size: 14px;">2.36 lakh</span></span></label>
+</div>
+<div style="display: flex; justify-content: space-between; padding: 12px 16px; background: oklch(0.965 0.01 268); border-radius: 6px; font-size: 15px;"><span>Before interest, depreciation and tax</span><span style="font-weight: 600; font-variant-numeric: tabular-nums;">₹20,05,962</span></div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 16px; padding-top: 8px; border-top: 1px solid oklch(0.92 0.01 268);">
+<h3 style="margin: 16px 0 0; font-size: 22px; font-weight: 600;">And the year ahead?</h3>
+<p style="margin: 0; font-size: 15px; color: oklch(0.42 0.03 268);">How much profit grows a year, from the business's own plan.</p>
+<div style="display: flex; gap: 12px; align-items: center;">
+<div style="display: flex; background: oklch(0.95 0.01 268); border-radius: 6px; padding: 4px; font-size: 14px;"><span style="padding: 8px 14px;">This year's estimate</span><span style="padding: 8px 14px; background: white; border-radius: 4px; font-weight: 600; box-shadow: 0 1px 2px oklch(0.3 0.05 268 / 0.15);">Growth a year</span></div>
+<span style="display: flex; justify-content: space-between; width: 140px; border: 1px solid oklch(0.82 0.02 268); border-radius: 6px; padding: 10px 14px; font-size: 17px;"><span>8</span><span style="color: oklch(0.5 0.03 268);">%</span></span>
+<span style="font-size: 14px; color: oklch(0.45 0.03 268);">FY 2026-27: ₹21.66 lakh</span>
+</div>
+</div>
+<div style="display: flex; justify-content: space-between; padding-top: 8px;">
+<span style="padding: 11px 20px; border-radius: 99px; background: oklch(0.95 0.01 268); font-size: 15px;">Back</span>
+<span style="padding: 11px 22px; border-radius: 99px; background: oklch(0.255 0.06 268); color: white; font-size: 15px; font-weight: 600;">Next: Loans now</span>
+</div>
+</div>
+<aside style="align-self: start; position: sticky; top: 24px; border: 1px solid oklch(0.9 0.015 268); border-radius: 10px; padding: 28px; display: flex; flex-direction: column; gap: 28px; background: white;">
+<div style="display: flex; flex-direction: column; gap: 10px;">
+<span style="font-size: 17px; color: oklch(0.42 0.03 268);">Can my business carry this loan?</span>
+<span style="font-family: 'Anek', 'Figtree', sans-serif; font-size: 76px; line-height: 0.9; font-weight: 500;">Yes.</span>
+<span style="font-size: 22px; line-height: 1.25; font-weight: 600; text-wrap: pretty;">Your business can carry up to about ₹65.63 lakh, more than the ₹24 lakh you asked for.</span>
+<div style="display: flex; flex-direction: column; gap: 6px; margin-top: 6px;">
+<div style="position: relative; height: 12px; border-radius: 2px; background: oklch(0.9 0.025 268);"><div style="position: absolute; inset: 0 auto 0 0; width: 36.57%; background: oklch(0.255 0.06 268); border-radius: 2px 0 0 2px;"></div></div>
+<div style="position: relative; height: 18px; font-size: 13px; color: oklch(0.42 0.03 268); font-variant-numeric: tabular-nums;"><span style="position: absolute; left: 0;">₹24 lakh asked</span><span style="position: absolute; right: 0;">₹65.63 lakh</span></div>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 12px; padding-top: 20px; border-top: 1px solid oklch(0.9 0.015 268);">
+<span style="font-size: 16px; line-height: 1.35; text-wrap: pretty;"><span style="color: oklch(0.42 0.03 268);">Why?</span> Even in the lowest year, 2027-28, the cash is ₹10,74,208 above the lender’s benchmark.</span>
+<div style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: oklch(0.42 0.03 268);">
+<span>Cash for the loan</span>
+<div style="position: relative; height: 22px; display: flex;"><div style="width: 49.15%; background: oklch(0.255 0.06 268);"></div><div style="flex: 1; background: repeating-linear-gradient(135deg, oklch(0.78 0.15 80) 0 5px, oklch(0.255 0.06 268) 5px 9px);"></div></div>
+<span>What the loan takes</span>
+<div style="position: relative; height: 22px;"><div style="width: 39.32%; height: 100%; background: oklch(0.82 0.02 300);"></div><div style="position: absolute; left: 49.15%; top: -36px; bottom: -4px; border-left: 2px solid oklch(0.62 0.14 75);"></div></div>
+</div>
+<div style="display: grid; grid-template-columns: 14px minmax(0,1fr) auto; gap: 6px 10px; align-items: center; font-size: 14px; font-variant-numeric: tabular-nums;">
+<span style="width: 12px; height: 12px; background: oklch(0.255 0.06 268);"></span><span>Cash for the loan</span><span>₹21,12,536</span>
+<span style="width: 12px; height: 12px; background: oklch(0.82 0.02 300);"></span><span>What the loan takes</span><span>₹8,30,662</span>
+<span style="width: 12px; height: 12px; background: repeating-linear-gradient(135deg, oklch(0.78 0.15 80) 0 3px, oklch(0.255 0.06 268) 3px 5px);"></span><span>Above the benchmark of 1.25</span><span>₹10,74,208</span>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 10px; padding-top: 20px; border-top: 1px solid oklch(0.9 0.015 268);">
+<div style="display: flex; flex-direction: column; gap: 2px;"><span style="font-size: 16px; font-weight: 600;">Every year</span><span style="font-size: 14px; color: oklch(0.42 0.03 268);">Cash for every ₹1 the loan takes. Tap a year to weigh it.</span></div>
+<div style="position: relative; display: grid; grid-template-columns: repeat(8, 1fr); gap: 8px; height: 152px; border-bottom: 1px solid oklch(0.8 0.02 268);">
+<div style="position: absolute; left: 0; right: 0; bottom: 18px; border-top: 1.5px dashed oklch(0.62 0.14 75);"></div>
+<span style="position: absolute; right: 0; bottom: 21px; font-size: 11px; color: oklch(0.5 0.12 70); background: white; padding: 0 3px;">1.25</span>
+<div style="display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; height: 100%;"><span style="font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums;">2.19</span><div style="width: 100%; height: 32px; border-radius: 3px 3px 0 0; background: repeating-linear-gradient(135deg, oklch(0.88 0.02 268) 0 3px, oklch(0.97 0.01 268) 3px 6px); border: 1px solid oklch(0.8 0.02 268); border-bottom: 0;"></div></div><div style="display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; height: 100%;"><span style="font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums;">4.08</span><div style="width: 100%; height: 60px; border-radius: 3px 3px 0 0; background: oklch(0.78 0.035 268);"></div></div><div style="display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; height: 100%;"><span style="font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums;">2.54</span><div style="width: 100%; height: 37px; border-radius: 3px 3px 0 0; background: oklch(0.255 0.06 268);"></div></div><div style="display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; height: 100%;"><span style="font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums;">4.26</span><div style="width: 100%; height: 62px; border-radius: 3px 3px 0 0; background: oklch(0.78 0.035 268);"></div></div><div style="display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; height: 100%;"><span style="font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums;">4.52</span><div style="width: 100%; height: 66px; border-radius: 3px 3px 0 0; background: oklch(0.78 0.035 268);"></div></div><div style="display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; height: 100%;"><span style="font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums;">4.79</span><div style="width: 100%; height: 70px; border-radius: 3px 3px 0 0; background: oklch(0.78 0.035 268);"></div></div><div style="display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; height: 100%;"><span style="font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums;">5.07</span><div style="width: 100%; height: 74px; border-radius: 3px 3px 0 0; background: oklch(0.78 0.035 268);"></div></div><div style="display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; height: 100%;"><span style="font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums;">8.05</span><div style="width: 100%; height: 118px; border-radius: 3px 3px 0 0; background: oklch(0.78 0.035 268);"></div></div></div>
+<div style="display: grid; grid-template-columns: repeat(8, 1fr); gap: 8px; font-size: 12px; text-align: center; color: oklch(0.42 0.03 268);"><span style="">25-26</span><span style="">26-27</span><span style="font-weight: 700;">27-28</span><span style="">28-29</span><span style="">29-30</span><span style="">30-31</span><span style="">31-32</span><span style="">32-33</span></div>
+<span style="font-size: 12px; color: oklch(0.42 0.03 268);">Striped: pro forma, from your books. Drawn to scale from 0.</span>
+</div>
+<div style="display: flex; flex-direction: column; padding-top: 20px; border-top: 1px solid oklch(0.9 0.015 268);">
+<div style="display: grid; grid-template-columns: minmax(0,1fr) 64px 48px 40px; gap: 8px; padding-bottom: 8px; font-size: 12px; color: oklch(0.42 0.03 268);"><span style="font-size: 15px; font-weight: 600; color: oklch(0.255 0.06 268);">The lender’s tests</span><span style="text-align: right; align-self: end;">Lenders look for</span><span style="text-align: right; align-self: end;">Yours</span><span></span></div>
+<div style="display: grid; grid-template-columns: minmax(0,1fr) 64px 48px 40px; gap: 8px; padding: 9px 0; border-top: 1px solid oklch(0.92 0.01 268); font-size: 14px; font-variant-numeric: tabular-nums;"><span>The lowest year, 2027-28</span><span style="text-align: right;">1.25</span><span style="text-align: right; font-weight: 600;">2.54</span><span style="text-align: right; font-weight: 700;">YES</span></div><div style="display: grid; grid-template-columns: minmax(0,1fr) 64px 48px 40px; gap: 8px; padding: 9px 0; border-top: 1px solid oklch(0.92 0.01 268); font-size: 14px; font-variant-numeric: tabular-nums;"><span>The average over the loan</span><span style="text-align: right;">1.50</span><span style="text-align: right; font-weight: 600;">4.44</span><span style="text-align: right; font-weight: 700;">YES</span></div><div style="display: grid; grid-template-columns: minmax(0,1fr) 64px 48px 40px; gap: 8px; padding: 9px 0; border-top: 1px solid oklch(0.92 0.01 268); font-size: 14px; font-variant-numeric: tabular-nums;"><span>The average without 2032-33, a part year</span><span style="text-align: right;">1.50</span><span style="text-align: right; font-weight: 600;">4.06</span><span style="text-align: right; font-weight: 700;">YES</span></div>
+</div>
+<div style="display: flex; align-items: center; gap: 16px; padding: 16px; background: oklch(0.965 0.01 268); border-radius: 6px;"><span style="font-size: 30px; font-weight: 600; font-variant-numeric: tabular-nums;">53.2%</span><span style="font-size: 14px; text-wrap: pretty;">Profit can fall this far, ₹12,45,439, before 2027-28 misses the benchmark.</span></div>
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 12px;">
+<div style="display: grid; grid-template-columns: auto auto; gap: 2px 14px; font-size: 14px; font-variant-numeric: tabular-nums;"><span style="color: oklch(0.42 0.03 268);">EMI</span><span>₹43,859.26 a month</span><span style="color: oklch(0.42 0.03 268);">Interest over the loan</span><span>₹7,57,867</span></div>
+<span style="padding: 12px 22px; border-radius: 99px; background: oklch(0.255 0.06 268); color: white; font-size: 15px; font-weight: 600;">Get the report</span>
+</div>
+<a href="#" style="font-size: 14px;">The bank's harder tests, and this loan taken other ways</a>
+</aside>
+</div>
+<div style="margin: 0 56px 56px; padding-top: 40px; border-top: 1px solid oklch(0.88 0.015 268); display: grid; grid-template-columns: 420px minmax(0, 1fr); gap: 56px;">
+<div style="background: white; border: 1px solid oklch(0.88 0.015 268); box-shadow: 0 10px 30px -12px oklch(0.3 0.05 268 / 0.25); border-radius: 3px; padding: 32px 28px; display: flex; flex-direction: column; gap: 18px; align-self: start;">
+<div style="display: flex; flex-direction: column; gap: 4px; padding-bottom: 12px; border-bottom: 2px solid oklch(0.255 0.06 268);"><span style="font-size: 16px; font-weight: 700;">Statement of debt service cover (DSCR)</span><span style="font-size: 11px; color: oklch(0.42 0.03 268); text-wrap: pretty;">A proprietor. A term loan of ₹24 lakh at 9.5% a year, repaid over 6 years, by EMI from Dec 2026.</span><span style="font-size: 11px; color: oklch(0.42 0.03 268);">Kiran Precision Works · for Any bank</span></div>
+<div style="display: grid; grid-template-columns: repeat(8, 1fr); gap: 3px; font-size: 10px; text-align: center; font-variant-numeric: tabular-nums;"><span style="color: oklch(0.42 0.03 268);">25-26</span><span style="color: oklch(0.42 0.03 268);">26-27</span><span style="color: oklch(0.42 0.03 268);">27-28</span><span style="color: oklch(0.42 0.03 268);">28-29</span><span style="color: oklch(0.42 0.03 268);">29-30</span><span style="color: oklch(0.42 0.03 268);">30-31</span><span style="color: oklch(0.42 0.03 268);">31-32</span><span style="color: oklch(0.42 0.03 268);">32-33</span><span style="padding: 4px 0; background: oklch(0.965 0.008 268); font-weight: 500;">2.19</span><span style="padding: 4px 0; background: oklch(0.965 0.008 268); font-weight: 500;">4.08</span><span style="padding: 4px 0; background: oklch(0.92 0.03 85); font-weight: 700;">2.54</span><span style="padding: 4px 0; background: oklch(0.965 0.008 268); font-weight: 500;">4.26</span><span style="padding: 4px 0; background: oklch(0.965 0.008 268); font-weight: 500;">4.52</span><span style="padding: 4px 0; background: oklch(0.965 0.008 268); font-weight: 500;">4.79</span><span style="padding: 4px 0; background: oklch(0.965 0.008 268); font-weight: 500;">5.07</span><span style="padding: 4px 0; background: oklch(0.965 0.008 268); font-weight: 500;">8.05</span></div>
+<div style="display: flex; flex-direction: column; gap: 4px; font-size: 11px;"><span style="font-weight: 700;">The lender’s tests</span><div style="display: grid; grid-template-columns: minmax(0,1fr) 30px 30px 26px; gap: 6px; padding: 4px 0; border-top: 1px solid oklch(0.92 0.01 268); font-variant-numeric: tabular-nums;"><span>The lowest year, 2027-28</span><span style="text-align: right;">1.25</span><span style="text-align: right;">2.54</span><span style="text-align: right; font-weight: 700;">YES</span></div><div style="display: grid; grid-template-columns: minmax(0,1fr) 30px 30px 26px; gap: 6px; padding: 4px 0; border-top: 1px solid oklch(0.92 0.01 268); font-variant-numeric: tabular-nums;"><span>The average over the loan</span><span style="text-align: right;">1.50</span><span style="text-align: right;">4.44</span><span style="text-align: right; font-weight: 700;">YES</span></div><div style="display: grid; grid-template-columns: minmax(0,1fr) 30px 30px 26px; gap: 6px; padding: 4px 0; border-top: 1px solid oklch(0.92 0.01 268); font-variant-numeric: tabular-nums;"><span>The average without 2032-33, a part year</span><span style="text-align: right;">1.50</span><span style="text-align: right;">4.06</span><span style="text-align: right; font-weight: 700;">YES</span></div></div>
+<div style="display: flex; flex-direction: column; gap: 4px; font-size: 11px;"><span style="font-weight: 700;">How it is worked out</span><span style="color: oklch(0.42 0.03 268);">7 years, line by line · page 2</span><span style="font-weight: 700; margin-top: 6px;">What we filled in</span><span style="color: oklch(0.42 0.03 268);">12 assumptions, each the usual way · page 3</span></div>
+</div><div style="display: flex; flex-direction: column; gap: 24px; max-width: 640px;">
+<h2 style="margin: 0; font-size: 30px; font-weight: 600; letter-spacing: -0.01em;"><span style="color: oklch(0.42 0.03 268);">What do I hand the lender?</span> This statement, as it stands.</h2>
+<p style="margin: 0; font-size: 16px; color: oklch(0.42 0.03 268); text-wrap: pretty;">PDF, Excel and Word, made in your browser.</p>
+<div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px;">
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px;">Borrower's name<span style="border: 1px solid oklch(0.82 0.02 268); border-radius: 6px; padding: 11px 14px; font-size: 16px;">Kiran Precision Works</span></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px;">Lender<span style="border: 1px solid oklch(0.82 0.02 268); border-radius: 6px; padding: 11px 14px; font-size: 16px;">Any bank</span></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px;">Prepared by<span style="border: 1px solid oklch(0.82 0.02 268); border-radius: 6px; padding: 11px 14px; font-size: 16px; color: oklch(0.6 0.02 268);">If not the borrower</span></label>
+</div>
+<div style="display: flex; align-items: center; gap: 20px; font-size: 15px;">
+<span style="padding: 13px 26px; border-radius: 99px; background: oklch(0.255 0.06 268); color: white; font-weight: 600;">Download PDF</span>
+<a href="#">Excel</a><a href="#">Word</a><a href="#">Print</a>
+</div>
+<div style="display: flex; gap: 24px; font-size: 15px;"><a href="#">How it is worked out</a><a href="#">What we filled in</a></div>
+</div>
+</div>
+</div>
+<div style="flex: none; width: 400px; display: flex; flex-direction: column; gap: 18px; font-size: 16px; line-height: 1.5;">
+<h3 style="margin: 0; font-size: 20px;">Changes from the live page</h3>
+<div style="display: flex; gap: 12px;"><span style="flex: none; width: 20px; font-weight: 700; font-variant-numeric: tabular-nums;">1</span><span style="text-wrap: pretty;">The verdict, the reason for it and the lender’s tests share one panel that stays on screen while the questions scroll. On the live page the verdict sits beside an empty column and the reason starts below the last question.</span></div>
+<div style="display: flex; gap: 12px;"><span style="flex: none; width: 20px; font-weight: 700; font-variant-numeric: tabular-nums;">2</span><span style="text-wrap: pretty;">The verdict panel no longer repeats the page title’s question as a second heading above “Yes.”</span></div>
+<div style="display: flex; gap: 12px;"><span style="flex: none; width: 20px; font-weight: 700; font-variant-numeric: tabular-nums;">3</span><span style="text-wrap: pretty;">Each block had its own Save button and “Saved” tick. One “Saved on this device” line by the steps replaces them.</span></div>
+<div style="display: flex; gap: 12px;"><span style="flex: none; width: 20px; font-weight: 700; font-variant-numeric: tabular-nums;">4</span><span style="text-wrap: pretty;">The line under each box repeated the figure in it. The lakh reading now sits inside the box, and “Where to find it” sits beside its question.</span></div>
+<div style="display: flex; gap: 12px;"><span style="flex: none; width: 20px; font-weight: 700; font-variant-numeric: tabular-nums;">5</span><span style="text-wrap: pretty;">The year strip and the paragraph of figures under it become one chart drawn to scale from 0, with the 1.25 benchmark marked and the lowest year in ink.</span></div>
+<div style="display: flex; gap: 12px;"><span style="flex: none; width: 20px; font-weight: 700; font-variant-numeric: tabular-nums;">6</span><span style="text-wrap: pretty;">The statement block shows what the lender receives, with one main download and Excel, Word and Print as links.</span></div>
+<div style="padding: 16px; background: oklch(0.97 0.03 25); border-radius: 6px; display: flex; flex-direction: column; gap: 8px;">
+<b>Professional page</b>
+<span style="text-wrap: pretty;">The sticky “Next: Loan” bar covers the second method card. The page needs bottom padding equal to the bar’s height.</span>
+<span style="text-wrap: pretty;">“Get the report” shows while 5 fields are empty. It should stay off until they are filled.</span>
+<span style="text-wrap: pretty;">“What we filled in (10)”, “How it adds up” and “The report” sit after a large empty gap, far from the answer.</span>
+</div>
+</div>
+</div>
+</section>
+</x-dc>
+</body>
+</html>

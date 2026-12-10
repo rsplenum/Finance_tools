@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="system/ag-tokens.css?v=1">
+<style>html,body{margin:0;height:100%;background:var(--ag-surface-2)}*{box-sizing:border-box}</style>
+</helmet>
+<div data-theme="{{ theme }}" style="height:100vh;display:flex;flex-direction:column;background:var(--ag-surface-2);color:var(--ag-text);font-family:var(--ag-font-sans)">
+  <div style="flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:10px 16px;background:var(--ag-surface);border-bottom:1px solid var(--ag-line)">
+    <span style="display:flex;align-items:center;gap:12px;white-space:nowrap">
+      <span style="width:24px;height:24px;border-radius:7px;background:var(--ag-accent);color:var(--ag-on-accent);display:grid;place-items:center;font:600 14px/1 var(--ag-font-deva);padding-bottom:2px">अ</span>
+      <span style="font:600 15px/1 var(--ag-font-sans);letter-spacing:-0.015em;color:var(--ag-ink)">Arthaganit</span>
+      <span style="font:var(--ag-eyebrow);text-transform:uppercase;letter-spacing:0.06em;color:var(--ag-mute)">Playground</span><span style="font:var(--ag-copy-13);color:var(--ag-mute)">Edit the loan in Components; every figure recomputes.</span>
+    </span>
+    <span style="flex:1"></span>
+    <div role="group" aria-label="Width" style="display:flex;padding:4px;gap:4px;border-radius:var(--ag-radius-sm);background:var(--ag-surface-2)">
+      <sc-for list="{{ sizes }}" as="v" hint-placeholder-count="6">
+        <button onClick="{{ v.pick }}" aria-pressed="{{ v.on }}" style="height:28px;padding:0 12px;border:0;border-radius:4px;background:{{ v.bg }};box-shadow:{{ v.shadow }};color:{{ v.color }};font:500 12px/1 var(--ag-font-mono);cursor:pointer;white-space:nowrap">{{ v.label }}</button>
+      </sc-for>
+    </div>
+    <div role="group" aria-label="Theme" style="display:flex;padding:4px;gap:4px;border-radius:var(--ag-radius-sm);background:var(--ag-surface-2)">
+      <sc-for list="{{ themes }}" as="t" hint-placeholder-count="2">
+        <button onClick="{{ t.pick }}" aria-pressed="{{ t.on }}" style="height:28px;padding:0 12px;border:0;border-radius:4px;background:{{ t.bg }};box-shadow:{{ t.shadow }};color:{{ t.color }};font:var(--ag-label-13);cursor:pointer">{{ t.label }}</button>
+      </sc-for>
+    </div>
+  </div>
+  <div data-ag-stage="1" style="flex:1;min-height:0;overflow:auto;padding:20px">
+    <div style="display:flex;gap:24px;align-items:flex-start;width:max-content;margin:0 auto">
+      <sc-for list="{{ frames }}" as="f" hint-placeholder-count="1">
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <div style="display:flex;justify-content:space-between;gap:12px;font:var(--ag-eyebrow);color:var(--ag-text)"><span>{{ f.label }}</span><span style="color:var(--ag-mute)">{{ f.scaleLabel }}</span></div>
+          <div style="width:{{ f.outerW }};height:{{ f.outerH }};overflow:hidden;border-radius:10px;background:var(--ag-surface);box-shadow:var(--ag-shadow-2)">
+            <iframe src="{{ f.src }}" title="{{ f.label }}" style="display:block;border:0;width:{{ f.w }};height:{{ f.h }};transform:{{ f.transform }};transform-origin:0 0"></iframe>
+          </div>
+        </div>
+      </sc-for>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;theme&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;light&quot;,&quot;dark&quot;],&quot;default&quot;:&quot;light&quot;,&quot;tsType&quot;:&quot;'light'|'dark'&quot;}}">
+class Component extends DCLogic {
+  static SIZES = [[390, 844, 'Phone'], [768, 1024, 'Tablet'], [1024, 768, 'Laptop'], [1440, 900, 'Desktop'], [1920, 1080, 'Wide']];
+  state = { size: 1440, theme: null, stageW: 1200, stageH: 800 };
+  componentDidMount() {
+    try { const s = JSON.parse(localStorage.getItem('ag-ds-playground-v1') || '{}'); this.setState(s); } catch (e) {}
+    this.ro = new ResizeObserver(() => requestAnimationFrame(() => this.measure()));
+    this.onR = () => this.measure();
+    window.addEventListener('resize', this.onR);
+    this.attach();
+    this.poll = setInterval(() => { this.attach(); this.measure(); }, 500);
+  }
+  stage() { return document.querySelector('[data-ag-stage]'); }
+  attach() {
+    const el = this.stage();
+    if (!el || el === this.observed) return;
+    if (this.observed) this.ro.unobserve(this.observed);
+    this.observed = el; this.ro.observe(el);
+    requestAnimationFrame(() => this.measure());
+  }
+  measure() {
+    const el = this.stage();
+    if (!el || !el.clientWidth) return;
+    const stageW = el.clientWidth - 40, stageH = el.clientHeight - 68;
+    if (stageW !== this.state.stageW || stageH !== this.state.stageH) this.setState({ stageW, stageH });
+  }
+  componentDidUpdate(prev) {
+    this.attach();
+    if (prev.theme !== this.props.theme && this.state.theme) this.set({ theme: null });
+  }
+  componentWillUnmount() { clearInterval(this.poll); if (this.ro) this.ro.disconnect(); window.removeEventListener('resize', this.onR); }
+  set(patch) {
+    this.setState(patch, () => { try { localStorage.setItem('ag-ds-playground-v1', JSON.stringify({ size: this.state.size, theme: this.state.theme })); } catch (e) {} });
+  }
+  seg(on) { return { bg: on ? 'var(--ag-surface)' : 'transparent', shadow: on ? 'var(--ag-shadow-1)' : 'none', color: on ? 'var(--ag-ink)' : 'var(--ag-mute)', on: on ? 'true' : 'false' }; }
+  renderVals() {
+    const theme = this.state.theme || this.props.theme || 'light';
+    const { size, stageW, stageH } = this.state;
+    const src = 'Arthaganit%20Design%20System.dc.html?theme=' + theme + '';
+    const list = size === 'all' ? Component.SIZES : Component.SIZES.filter(s => s[0] === size);
+    const sAll = Math.min(1, Math.max(0.2, stageH / 1080));
+    const frames = list.map(([w, h, name]) => {
+      let s, fh;
+      if (size === 'all') { s = sAll; fh = h; }
+      else { s = Math.min(1, Math.max(0.2, stageW / w)); fh = Math.max(h, Math.round(stageH / s)); }
+      return { label: `${w} · ${name}`, scaleLabel: s < 1 ? Math.round(s * 100) + '%' : '100%', w: w + 'px', h: fh + 'px', outerW: Math.round(w * s) + 'px', outerH: Math.round(fh * s) + 'px', transform: `scale(${s})`, src };
+    });
+    return {
+      theme, frames,
+      sizes: [390, 768, 1024, 1440, 1920, 'all'].map(v => ({ label: v === 'all' ? 'All' : String(v), pick: () => this.set({ size: v }), ...this.seg(size === v) })),
+      themes: ['light', 'dark'].map(t => ({ label: t === 'light' ? 'Light' : 'Dark', pick: () => this.set({ theme: t }), ...this.seg(theme === t) })),
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,150 @@
+/* Arthaganit Design System — global tokens (v1)
+   Foundation: Geist type/spacing/proportion discipline. Identity: ink + peacock. */
+@import url('https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&family=Noto+Sans+Devanagari:wght@600&display=swap');
+
+:root, [data-theme="light"] {
+  --ag-font-sans: 'Geist', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --ag-font-mono: 'Geist Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  --ag-font-deva: 'Noto Sans Devanagari', 'Geist', sans-serif;
+
+  /* Neutral ladder — cool, near-zero chroma */
+  --ag-gray-50: oklch(0.988 0.002 250);
+  --ag-gray-100: oklch(0.972 0.003 250);
+  --ag-gray-200: oklch(0.948 0.004 250);
+  --ag-gray-300: oklch(0.918 0.005 250);
+  --ag-gray-400: oklch(0.86 0.006 250);
+  --ag-gray-500: oklch(0.70 0.008 250);
+  --ag-gray-600: oklch(0.53 0.01 250);
+  --ag-gray-700: oklch(0.47 0.01 250);
+  --ag-gray-800: oklch(0.37 0.01 250);
+  --ag-gray-900: oklch(0.27 0.01 250);
+  --ag-gray-1000: oklch(0.19 0.01 250);
+
+  /* Roles */
+  --ag-bg: var(--ag-gray-50);
+  --ag-surface: oklch(1 0 0);
+  --ag-surface-2: var(--ag-gray-100);
+  --ag-line: var(--ag-gray-300);
+  --ag-line-strong: var(--ag-gray-400);
+  --ag-ink: var(--ag-gray-1000);
+  --ag-text: var(--ag-gray-800);
+  --ag-mute: var(--ag-gray-600);
+  --ag-faint: var(--ag-gray-500); /* non-text only: disabled, placeholders, decorative marks. Below 4.5:1 */
+  --ag-primary: var(--ag-gray-1000);
+  --ag-primary-hover: var(--ag-gray-900);
+  --ag-on-primary: oklch(1 0 0);
+
+  /* Brand accent — Peacock (links, focus, brand moments, series 1) */
+  --ag-accent: oklch(0.52 0.1 215);
+  --ag-accent-hover: oklch(0.46 0.1 215);
+  --ag-accent-ink: oklch(0.44 0.09 215);
+  --ag-accent-soft: oklch(0.96 0.022 215);
+  --ag-on-accent: oklch(1 0 0);
+  --ag-focus: 0 0 0 2px var(--ag-surface), 0 0 0 4px oklch(0.52 0.1 215 / 0.55);
+
+  /* Semantic */
+  --ag-positive: oklch(0.55 0.13 155);
+  --ag-positive-ink: oklch(0.45 0.11 155);
+  --ag-positive-soft: oklch(0.96 0.03 155);
+  --ag-negative: oklch(0.56 0.19 27);
+  --ag-negative-ink: oklch(0.48 0.17 27);
+  --ag-negative-soft: oklch(0.965 0.02 27);
+  --ag-warning: oklch(0.74 0.14 75);
+  --ag-warning-ink: oklch(0.48 0.1 65);
+  --ag-warning-soft: oklch(0.97 0.035 85);
+
+  /* Data viz — equal L/C, hue steps */
+  --ag-viz-1: oklch(0.56 0.1 215);
+  --ag-viz-2: oklch(0.62 0.12 75);
+  --ag-viz-3: oklch(0.56 0.12 300);
+  --ag-viz-4: oklch(0.6 0.12 155);
+  --ag-viz-5: oklch(0.6 0.13 15);
+  --ag-viz-muted: var(--ag-gray-400);
+  --ag-viz-grid: var(--ag-gray-200);
+
+  /* Type scale (size/line-height) */
+  --ag-display-1: 600 clamp(40px, 5.2vw, 72px)/1.02 var(--ag-font-sans);
+  --ag-display-2: 600 clamp(32px, 3.6vw, 48px)/1.08 var(--ag-font-sans);
+  --ag-heading-32: 600 32px/40px var(--ag-font-sans);
+  --ag-heading-24: 600 24px/32px var(--ag-font-sans);
+  --ag-heading-20: 600 20px/28px var(--ag-font-sans);
+  --ag-heading-16: 600 16px/24px var(--ag-font-sans);
+  --ag-label-14: 500 14px/20px var(--ag-font-sans);
+  --ag-label-13: 500 13px/18px var(--ag-font-sans);
+  --ag-label-12: 500 12px/16px var(--ag-font-sans);
+  --ag-copy-16: 400 16px/26px var(--ag-font-sans);
+  --ag-copy-14: 400 14px/22px var(--ag-font-sans);
+  --ag-copy-13: 400 13px/20px var(--ag-font-sans);
+  --ag-copy-12: 400 12px/16px var(--ag-font-sans);
+  --ag-label-16: 500 16px/24px var(--ag-font-sans);
+  --ag-eyebrow: 500 12px/16px var(--ag-font-mono);
+  --ag-mono-13: 400 13px/20px var(--ag-font-mono);
+  --ag-figure-40: 600 40px/44px var(--ag-font-sans);
+  --ag-figure-28: 600 28px/32px var(--ag-font-sans);
+
+  /* Space — 4px base */
+  --ag-space-1: 4px; --ag-space-2: 8px; --ag-space-3: 12px; --ag-space-4: 16px;
+  --ag-space-6: 24px; --ag-space-8: 32px; --ag-space-10: 40px; --ag-space-12: 48px;
+  --ag-space-16: 64px; --ag-space-24: 96px; --ag-space-32: 128px;
+
+  /* Radius */
+  --ag-radius-xs: 4px; --ag-radius-sm: 6px; --ag-radius-md: 10px; --ag-radius-lg: 14px; --ag-radius-full: 999px;
+
+  /* Elevation */
+  --ag-shadow-0: 0 0 0 1px var(--ag-line);
+  --ag-shadow-1: 0 0 0 1px var(--ag-line), 0 1px 2px oklch(0.2 0.01 250 / 0.05);
+  --ag-shadow-2: 0 0 0 1px var(--ag-line), 0 4px 8px -2px oklch(0.2 0.01 250 / 0.06), 0 12px 24px -8px oklch(0.2 0.01 250 / 0.1);
+  --ag-shadow-3: 0 0 0 1px var(--ag-line), 0 8px 16px -4px oklch(0.2 0.01 250 / 0.08), 0 24px 48px -12px oklch(0.2 0.01 250 / 0.18);
+
+  /* Control heights */
+  --ag-h-xs: 28px; --ag-h-sm: 32px; --ag-h-md: 40px; --ag-h-lg: 48px;
+
+  /* Layout */
+  --ag-margin: clamp(16px, 4vw, 32px);
+  --ag-container: clamp(1200px, 75vw, 1440px);
+  --ag-container-text: 680px;
+  --ag-sidebar: 240px;
+  --ag-inspector: 320px;
+  --ag-section-y: clamp(56px, 8vw, 112px);
+
+  /* Print — lender documents, A4 portrait */
+  --ag-print-margin: 16mm;
+  --ag-print-title: 600 16pt/20pt var(--ag-font-sans);
+  --ag-print-heading: 600 12pt/16pt var(--ag-font-sans);
+  --ag-print-body: 400 10pt/14pt var(--ag-font-sans);
+  --ag-print-table: 400 9pt/12pt var(--ag-font-sans);
+  --ag-print-note: 400 8pt/11pt var(--ag-font-sans);
+}
+
+[data-theme="dark"] {
+  --ag-bg: oklch(0.155 0.005 250);
+  --ag-surface: oklch(0.19 0.006 250);
+  --ag-surface-2: oklch(0.225 0.007 250);
+  --ag-line: oklch(0.28 0.008 250);
+  --ag-line-strong: oklch(0.36 0.01 250);
+  --ag-ink: oklch(0.97 0.003 250);
+  --ag-text: oklch(0.86 0.006 250);
+  --ag-mute: oklch(0.71 0.008 250);
+  --ag-faint: oklch(0.58 0.01 250);
+  --ag-primary: oklch(0.97 0.003 250);
+  --ag-primary-hover: oklch(0.88 0.004 250);
+  --ag-on-primary: oklch(0.17 0.006 250);
+  --ag-accent: oklch(0.74 0.1 215); --ag-accent-hover: oklch(0.8 0.09 215);
+  --ag-accent-ink: oklch(0.8 0.09 215); --ag-accent-soft: oklch(0.27 0.04 215);
+  --ag-on-accent: oklch(0.17 0.006 250);
+  --ag-positive: oklch(0.72 0.14 155); --ag-positive-ink: oklch(0.8 0.13 155); --ag-positive-soft: oklch(0.27 0.045 155);
+  --ag-negative: oklch(0.68 0.17 25); --ag-negative-ink: oklch(0.78 0.13 25); --ag-negative-soft: oklch(0.28 0.05 25);
+  --ag-warning: oklch(0.8 0.13 80); --ag-warning-ink: oklch(0.85 0.11 80); --ag-warning-soft: oklch(0.29 0.045 80);
+  --ag-viz-1: oklch(0.72 0.1 215); --ag-viz-2: oklch(0.76 0.12 75); --ag-viz-3: oklch(0.7 0.12 300);
+  --ag-viz-4: oklch(0.74 0.12 155); --ag-viz-5: oklch(0.72 0.13 15);
+  --ag-viz-muted: oklch(0.4 0.01 250); --ag-viz-grid: oklch(0.26 0.008 250);
+  --ag-shadow-1: 0 0 0 1px var(--ag-line);
+  --ag-shadow-2: 0 0 0 1px var(--ag-line), 0 12px 24px -8px oklch(0 0 0 / 0.5);
+  --ag-shadow-3: 0 0 0 1px var(--ag-line-strong), 0 24px 48px -12px oklch(0 0 0 / 0.6);
+  --ag-focus: 0 0 0 2px var(--ag-bg), 0 0 0 4px oklch(0.74 0.1 215 / 0.6);
+}
+
+html, body { margin: 0; background: var(--ag-bg); color: var(--ag-text); font-family: var(--ag-font-sans); -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; font-feature-settings: 'ss01'; }
+* { box-sizing: border-box; }
+a { color: var(--ag-accent-ink); text-decoration: none; }
+a:hover { color: var(--ag-accent-hover); text-decoration: underline; text-underline-offset: 3px; }

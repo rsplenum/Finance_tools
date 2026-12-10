@@ -115,6 +115,7 @@ Each is a line in `docs/DECISIONS.md`; the rows that waited on them go ahead.
 
 ## Rahul's to-dos
 
+- **Review 11** (your bundle of 10-12-2026, kept in `docs/design-reference/review-11/`, Claude's views in its `REVIEW.md`): say yes, no or change to three rows. **LIVE1** (M, high, Opus): the case rail becomes a live draft of the report that fills in as you answer, one section open at a time, the line just filled marked once, sums from the engine; the project report first, then the other tools. **FRONT1** (L, high, Opus): the front three pages (a white cover drawn from the business's own figures, at a glance, contents with answers) on paper and on the page. **STACK1** (M, high, Opus): a 3-second move from the draft into page 1, the pages stacked behind as the result with a tab to each chapter. And whether the site takes the Ledger look (cream paper, Young Serif) or keeps today's fonts and craft (D-UX-431).
 - **The eligibility's Professional sheet** (ELIG17's one page, kept on your word of 08-12-2026: "we will take a call on it later"): keep it as Professional, change it, or drop it. Until you say, it stays as it is (D-UX-429).
 
 - Create an Anthropic API key with a spend limit (about ₹2,000 a month) and add it in Cloudflare as the Worker `finance-tools-api`'s secret `ANTHROPIC_API_KEY`.

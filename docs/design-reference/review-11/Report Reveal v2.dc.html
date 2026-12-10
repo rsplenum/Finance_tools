@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<meta name="design_doc_mode" content="canvas">
+<style>
+@font-face { font-family: 'Figtree'; font-weight: 300 900; font-display: swap; src: url('site/public/fonts/figtree-latin.woff2') format('woff2'); }
+@font-face { font-family: 'Anek'; font-weight: 500; font-stretch: 75% 125%; font-display: swap; src: url('site/public/fonts/anek-latin.woff2') format('woff2'); }
+@keyframes fire { from { stroke-dashoffset: 9; } to { stroke-dashoffset: -100; } }
+@keyframes glow { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
+body { margin: 0; background: oklch(0.94 0.012 268); font-family: 'Figtree', system-ui, sans-serif; color: oklch(0.255 0.06 268); -webkit-font-smoothing: antialiased; }
+a { color: oklch(0.45 0.17 268); }
+a:hover { color: oklch(0.38 0.15 268); }
+* { box-sizing: border-box; }
+</style>
+</helmet>
+<section style="padding: 64px; display: flex; flex-direction: column; gap: 24px;">
+<div style="display: flex; flex-direction: column; gap: 8px; max-width: 1040px;">
+<h2 style="margin: 0; font-size: 30px; font-weight: 650; letter-spacing: -0.02em;">Turn 5 · The engine fires, page 1 draws itself, the corner riffles, the cover closes</h2>
+<p style="margin: 0; font-size: 16px; line-height: 1.5; color: oklch(0.42 0.03 268); text-wrap: pretty;">The answers flow into the engine as inputs; it fires through to the outputs, which settle one by one; those figures fly onto page 1; the top-left corner riffles through the finished chapters; the cover closes. About 17 seconds, skippable. Worked figures are samples, worked roughly from the example’s answers. Earlier: <a href="Report Reveal.dc.html">4a</a>, <a href="Report Glance Transitions.dc.html">2a–3c</a>.</p>
+</div>
+<div id="5a" style="display: flex; flex-direction: column; gap: 14px; width: 1280px;">
+<div style="display: flex; align-items: center; gap: 14px;">
+<span style="background: oklch(0.45 0.17 268); color: white; font-size: 14px; font-weight: 700; padding: 4px 10px; border-radius: 5px;">5a</span>
+<span style="font-size: 22px; font-weight: 650; letter-spacing: -0.01em;">Fired, drawn, riffled, bound</span>
+<span style="font-size: 15px; color: oklch(0.42 0.03 268); flex: 1; min-width: 0;">Answers in → the engine fires → outputs settle → page 1 draws → corner riffles the chapters → cover</span>
+<button onClick="{{ play }}" style="height: 38px; padding: 0 16px; border: 0; border-radius: 8px; background: oklch(0.255 0.06 268); color: white; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;">{{ playLabel }}</button>
+</div>
+<div ref="{{ artRef }}" style="position: relative; width: 1280px; height: 820px; background: oklch(0.995 0.003 268); border-radius: 8px; overflow: hidden; box-shadow: 0 1px 3px oklch(0.3 0.05 268 / 0.12); perspective: 2600px;">
+<div style="position: absolute; left: 0; right: 0; top: 0; height: 52px; display: flex; align-items: center; gap: 16px; padding: 0 40px; border-bottom: 1px solid oklch(0.92 0.01 268);">
+<span style="font-family: 'Anek', 'Figtree', sans-serif; font-size: 20px; font-weight: 500;"><span>Artha</span><span style="color: oklch(0.55 0.2 25);">ganit</span></span>
+<span style="width: 1px; height: 20px; background: oklch(0.88 0.012 268);"></span>
+<span style="font-size: 16px; font-weight: 650;">Project report</span>
+<span style="font-size: 14px; color: oklch(0.45 0.03 268);">{{ note }}</span>
+<span style="margin-left: auto; display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600;">All answered<span style="width: 96px; height: 6px; border-radius: 3px; background: oklch(0.45 0.17 268); display: block;"></span></span>
+</div>
+<div style="position: absolute; left: 700px; top: 72px; width: 520px; height: 704px; background: oklch(0.95 0.01 268); border-radius: 12px; opacity: {{ panelOp }}; transition: opacity .5s;"></div>
+<div style="position: absolute; left: 60px; top: 96px; width: 560px; display: flex; flex-direction: column; gap: 22px; opacity: {{ formOp }}; transform: {{ formTf }}; transition: opacity .4s, transform .5s cubic-bezier(.2,.7,.2,1); pointer-events: {{ formPe }};">
+<div style="display: flex; flex-direction: column; gap: 8px;">
+<span style="font-size: 13px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: oklch(0.45 0.03 268);">Step 12 of 12</span>
+<h3 style="margin: 0; font-size: 30px; font-weight: 650; letter-spacing: -0.02em;">Your report</h3>
+</div>
+<p style="margin: 0; font-size: 17px; line-height: 1.5; text-wrap: pretty;">Every question is answered. The draft becomes page 1 of your report.</p>
+<div style="display: flex; gap: 12px;">
+<button style="height: 48px; padding: 0 18px; border: 1px solid oklch(0.84 0.015 268); background: white; border-radius: 8px; font: inherit; font-size: 16px; font-weight: 600; color: oklch(0.255 0.06 268);">Back</button>
+<button onClick="{{ play }}" style="height: 48px; padding: 0 22px; border: 0; background: oklch(0.255 0.06 268); color: white; border-radius: 8px; font: inherit; font-size: 16px; font-weight: 600; cursor: pointer;" style-hover="background: oklch(0.32 0.08 268);">Make my report</button>
+</div>
+</div>
+<div style="position: absolute; left: 56px; top: 120px; width: 290px; display: flex; flex-direction: column; gap: 16px; opacity: {{ actOp }}; transform: {{ actTf }}; transition: opacity .6s, transform .6s cubic-bezier(.2,.7,.2,1); pointer-events: {{ actPe }};">
+<span style="font-size: 13px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: oklch(0.45 0.03 268);">Your report</span>
+<h3 style="margin: 0; font-size: 28px; font-weight: 650; letter-spacing: -0.02em; line-height: 1.12;">Bound and ready</h3>
+<div style="display: flex; flex-direction: column; gap: 10px; align-items: flex-start;">
+<button style="height: 48px; padding: 0 20px; border: 0; background: oklch(0.255 0.06 268); color: white; border-radius: 8px; font: inherit; font-size: 16px; font-weight: 600; cursor: pointer;">Download the report (PDF)</button>
+<button style="height: 44px; padding: 0 18px; border: 1px solid oklch(0.84 0.015 268); background: white; border-radius: 8px; font: inherit; font-size: 15px; font-weight: 600; color: oklch(0.255 0.06 268); cursor: pointer; white-space: nowrap;">Excel copy</button>
+<button onClick="{{ toggleCover }}" style="border: 0; background: none; padding: 6px 0; font: inherit; font-size: 15px; font-weight: 600; color: oklch(0.45 0.17 268); cursor: pointer;" style-hover="text-decoration: underline;">{{ coverLabel }}</button>
+<button onClick="{{ reset }}" style="border: 0; background: none; padding: 0; font: inherit; font-size: 15px; font-weight: 600; color: oklch(0.45 0.17 268); cursor: pointer;" style-hover="text-decoration: underline;">Change an answer</button>
+</div>
+</div>
+<div style="position: absolute; left: 528px; top: 72px; width: 712px; height: 704px; background: #121827; border-radius: 14px; color: #fbf7ee; opacity: {{ engOp }}; transform: {{ engTf }}; transition: opacity .6s, transform .7s cubic-bezier(.2,.7,.2,1); overflow: hidden;">
+<div style="position: absolute; left: 28px; right: 28px; top: 22px; display: flex; align-items: center; gap: 12px;">
+<span style="width: 8px; height: 8px; border-radius: 50%; background: #f2b632; box-shadow: 0 0 0 4px rgba(242, 182, 50, 0.18);"></span>
+<span style="font-size: 17px; font-weight: 650;">Working out your report</span>
+<span style="margin-left: auto; font-size: 13px; color: rgba(251, 247, 238, 0.72);">{{ engStep }}</span>
+</div>
+<div style="position: absolute; left: 28px; top: 54px; width: 656px; display: grid; grid-template-columns: 190px 1fr 286px; font-size: 10.5px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: rgba(251, 247, 238, 0.55);"><span>Your answers</span><span></span><span>Worked out</span></div>
+<div style="position: absolute; left: 28px; top: 82px; width: 656px; height: 600px;">
+{{ net }}
+<sc-for list="{{ hidNums }}" as="hn">
+<span style="position: absolute; left: {{ hn.x }}; top: {{ hn.y }}; transform: translateX(-50%); font-family: ui-monospace, Menlo, monospace; font-size: 9px; color: rgba(242, 182, 50, 0.75); opacity: {{ hn.op }}; transition: opacity .4s; white-space: nowrap;">{{ hn.t }}</span>
+</sc-for>
+<sc-for list="{{ slots }}" as="sl" hint-placeholder-count="8">
+<div style="position: absolute; left: 0; top: {{ sl.y }}; width: 190px; height: 56px; display: flex; flex-direction: column; justify-content: center; gap: 2px; padding: 0 11px; background: #18203a; border: 1px solid {{ sl.border }}; border-radius: 8px; transition: border-color .4s;">
+<span style="font-size: 10.5px; color: rgba(251, 247, 238, 0.62);">{{ sl.label }}</span>
+<span data-slot="{{ sl.key }}" style="align-self: flex-start; font-size: 14px; font-weight: 650; font-variant-numeric: tabular-nums lining-nums; opacity: {{ slotOp }}; transition: opacity .2s;">{{ sl.value }}</span>
+</div>
+</sc-for>
+<sc-for list="{{ outs }}" as="o" hint-placeholder-count="7">
+<div style="position: absolute; left: 370px; top: {{ o.y }}; width: 286px; height: 64px; display: flex; flex-direction: column; justify-content: center; gap: 3px; padding: 0 8px 0 10px; background: #18203a; border: 1px solid {{ o.border }}; border-radius: 8px; transition: border-color .5s, box-shadow .5s; box-shadow: {{ o.glow }};">
+<span style="font-size: 10.5px; color: rgba(251, 247, 238, 0.62);">{{ o.label }}</span>
+<sc-if value="{{ o.multi }}">
+<div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px;">
+<sc-for list="{{ o.vals }}" as="v"><span data-g="{{ v.g }}" style="justify-self: start; font-size: 9.5px; font-weight: 650; font-variant-numeric: tabular-nums lining-nums; white-space: nowrap; color: {{ o.color }};">{{ v.t }}</span></sc-for>
+</div>
+</sc-if>
+<sc-if value="{{ o.single }}"><span style="font-size: 18px; font-weight: 650; font-variant-numeric: tabular-nums lining-nums; line-height: 1.1; color: {{ o.color }};">{{ o.value }}</span></sc-if>
+</div>
+</sc-for>
+</div>
+</div>
+<sc-for list="{{ sheets }}" as="e">
+<div style="position: absolute; left: {{ e.left }}; top: {{ e.top }}; width: 499px; height: 706px; background: white; border: 1px solid oklch(0.87 0.012 268); border-radius: 3px; box-shadow: 0 1px 2px oklch(0.3 0.05 268 / 0.08); opacity: {{ e.op }}; transform: {{ e.tf }}; transition: opacity .3s, transform .55s cubic-bezier(.2,.75,.25,1);"></div>
+</sc-for>
+<sc-for list="{{ chLayers }}" as="c">
+<div style="position: absolute; left: {{ c.left }}; top: {{ c.top }}; width: 480px; height: 679px; transform: {{ c.tf }}; opacity: {{ c.op }};">
+<div style="position: absolute; inset: 0; background: white; overflow: hidden; clip-path: {{ c.clip }}; transition: clip-path {{ c.ct }};">
+<dc-import name="Report Page One v3" face="chapter" chapter-n="{{ c.n }}" hint-size="480px,679px"></dc-import>
+</div>
+<div style="position: absolute; left: 0; top: 0; width: {{ c.d }}; height: {{ c.d }}; clip-path: polygon(0 0, 100% 0, 0 100%); background: linear-gradient(135deg, transparent 30%, oklch(0.2 0.05 268 / 0.22) 50%, transparent 50%); opacity: {{ c.so }}; transition: width {{ c.ct }}, height {{ c.ct }}, opacity .2s; pointer-events: none;"></div>
+<div style="position: absolute; left: 0; top: 0; width: {{ c.d }}; height: {{ c.d }}; filter: {{ c.flt }}; transition: width {{ c.ct }}, height {{ c.ct }}; pointer-events: none;">
+<div style="width: 100%; height: 100%; clip-path: polygon(100% 0, 100% 100%, 0 100%); background: linear-gradient(135deg, transparent 50%, oklch(0.84 0.008 268) 50%, oklch(0.97 0.003 268) 58%, white 72%, oklch(0.92 0.006 268) 100%);"></div>
+</div>
+</div>
+</sc-for>
+<div ref="{{ pageRef }}" style="position: absolute; left: {{ pg.left }}; top: {{ pg.top }}; width: 480px; height: 679px; transform: {{ pg.tf }}; transition: left .9s cubic-bezier(.2,.7,.2,1), top .9s cubic-bezier(.2,.7,.2,1), transform .9s cubic-bezier(.2,.7,.2,1);">
+<div style="position: absolute; inset: 0; border-radius: 3px; box-shadow: {{ pgSh }}; clip-path: {{ pg.clip }}; transition: clip-path {{ pg.ct }}, box-shadow .6s;"></div>
+<div style="position: absolute; inset: 0; clip-path: {{ pg.clip }}; transition: clip-path {{ pg.ct }};">
+<div data-face="draft" style="position: absolute; inset: 0; opacity: {{ draftOp }}; transition: opacity .5s; overflow: hidden; border-radius: 3px;">
+<dc-import name="Report Page One v3" face="draft" hint-size="480px,679px"></dc-import>
+</div>
+<div data-face="glance" style="position: absolute; inset: 0; opacity: {{ glanceOp }}; transition: opacity .5s; overflow: hidden; border-radius: 3px; background: white;">
+<dc-import name="Report Page One v3" face="glance" reveal="{{ r }}" hide-tokens="{{ hideTok }}" hint-size="480px,679px"></dc-import>
+</div>
+</div>
+<div style="position: absolute; left: 0; top: 0; width: {{ pg.d }}; height: {{ pg.d }}; clip-path: polygon(0 0, 100% 0, 0 100%); background: linear-gradient(135deg, transparent 30%, oklch(0.2 0.05 268 / 0.22) 50%, transparent 50%); opacity: {{ pg.so }}; transition: width {{ pg.ct }}, height {{ pg.ct }}, opacity .2s; pointer-events: none;"></div>
+<div style="position: absolute; left: 0; top: 0; width: {{ pg.d }}; height: {{ pg.d }}; filter: drop-shadow(3px 5px 6px oklch(0.2 0.05 268 / 0.28)); transition: width {{ pg.ct }}, height {{ pg.ct }}; pointer-events: none;">
+<div style="width: 100%; height: 100%; clip-path: polygon(100% 0, 100% 100%, 0 100%); background: linear-gradient(135deg, transparent 50%, oklch(0.84 0.008 268) 50%, oklch(0.97 0.003 268) 58%, white 72%, oklch(0.92 0.006 268) 100%);"></div>
+</div>
+</div>
+<div style="position: absolute; left: 388px; top: 70px; width: 503px; height: 710px; transform-origin: left center; transform: rotateY({{ cov.angle }}); transform-style: preserve-3d; opacity: {{ cov.op }}; transition: transform 1.3s cubic-bezier(.45,.05,.2,1), opacity .25s; pointer-events: none;">
+<div style="position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; opacity: {{ cov.frontOp }}; transition: opacity 0s {{ cov.swap }}; border-radius: 2px 6px 6px 2px; overflow: hidden; box-shadow: 0 2px 4px oklch(0.2 0.04 50 / 0.25), 0 30px 70px oklch(0.2 0.04 50 / 0.3);">
+<div style="width: 480px; height: 679px; transform: scale(1.048, 1.0457); transform-origin: top left;"><dc-import name="Report Page One v3" face="cover" hint-size="480px,679px"></dc-import></div>
+<div style="position: absolute; inset: 0; background: linear-gradient(90deg, oklch(0.1 0.02 50 / 0.5), transparent); opacity: {{ cov.shade }}; transition: opacity 1.3s;"></div>
+</div>
+<div style="position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; transform: rotateY(180deg); opacity: {{ cov.insideOp }}; transition: opacity 0s {{ cov.swap }}; border-radius: 6px 2px 2px 6px; overflow: hidden;">
+<div style="width: 480px; height: 679px; transform: scale(1.048, 1.0457); transform-origin: top left;"><dc-import name="Report Page One v3" face="inside" hint-size="480px,679px"></dc-import></div>
+</div>
+</div>
+<sc-for list="{{ toks }}" as="t">
+<span style="position: absolute; z-index: 30; left: {{ t.left }}; top: {{ t.top }}; font-size: {{ t.fs }}; font-weight: 650; line-height: 1.25; white-space: nowrap; color: oklch(0.255 0.06 268); background: oklch(0.93 0.045 268); box-shadow: 0 4px 14px oklch(0.25 0.06 268 / 0.25); padding: 1px 5px; margin-left: -5px; margin-top: -1px; border-radius: 4px; transition: left .85s cubic-bezier(.55,0,.2,1) {{ t.delay }}, top .85s cubic-bezier(.55,0,.2,1) {{ t.delay }}, font-size .85s cubic-bezier(.55,0,.2,1) {{ t.delay }}; font-variant-numeric: tabular-nums lining-nums; pointer-events: none;">{{ t.text }}</span>
+</sc-for>
+<sc-if value="{{ running }}">
+<button onClick="{{ skip }}" style="position: absolute; z-index: 40; right: 24px; bottom: 18px; height: 36px; padding: 0 14px; border: 1px solid oklch(0.84 0.015 268); background: white; border-radius: 8px; font: inherit; font-size: 14px; font-weight: 600; color: oklch(0.255 0.06 268); cursor: pointer;">Skip</button>
+</sc-if>
+</div>
+</div>
+</section>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+const W = 480, H = 679, D = 300;
+const geo = (vl, vt, s) => ({ left: vl - (W * (1 - s)) / 2, top: vt - (H * (1 - s)) / 2, s });
+const G = { start: geo(744, 118, 0.9), left: geo(48, 100, 0.9), center: geo(390, 72, 1.04) };
+const SH_REST = '0 1px 2px oklch(0.3 0.05 268 / 0.1), 0 6px 20px oklch(0.3 0.05 268 / 0.08)';
+const SH_UP = '0 2px 4px oklch(0.3 0.05 268 / 0.1), 0 24px 60px oklch(0.25 0.06 268 / 0.22)';
+const AMBER = '#f2b632';
+const SLOTS = [['p1', 'Chana, a month', '₹6,60,000'], ['p2', 'Peanuts, a month', '₹4,40,000'], ['mat', 'Materials', '68% of sales'], ['ovh', 'Overheads', '₹1,00,000 a month'],
+  ['cost', 'Assets', '₹26,00,000'], ['loan', 'Term loan', '₹18,00,000'], ['rate', 'Interest', '10% a year'], ['yrs', 'Repaid over', '5 years']].map(([key, label, value], i) => ({ key, label, value, y: i * 71 + 'px' }));
+const lakh = (n) => '₹' + (n >= 100 ? (n / 100).toFixed(2) + ' Cr' : n.toFixed(1) + ' L');
+// fy, sales, materials, overheads and pay, interest and depreciation, tax, profit after tax, loan left (₹ lakh), DSCR. Samples.
+const YEARS = [['27–28', 132.0, 89.8, 21.6, 6.3, 4.5, 9.9, 15.1, 3.3], ['28–29', 138.6, 94.2, 22.7, 5.5, 5.1, 11.2, 11.9, 3.41], ['29–30', 145.5, 98.9, 23.8, 4.7, 5.7, 12.5, 8.3, 3.52],
+  ['30–31', 152.8, 103.9, 25.0, 3.9, 6.2, 13.7, 4.4, 3.63], ['31–32', 160.4, 109.1, 26.3, 3.2, 6.8, 15.0, 0, 3.75]];
+const OUTS = [
+  { label: 'Sales, year by year', vals: YEARS.map((y) => lakh(y[1])), g: 'sales' }, { label: 'Profit after tax', vals: YEARS.map((y) => lakh(y[6])) },
+  { label: 'DSCR', vals: YEARS.map((y) => y[8].toFixed(2)), g: 'dscr' }, { label: 'EMI a month', value: '₹38,245' }, { label: 'Project IRR', value: '49.5%' },
+  { label: 'NPV at 12%', value: '₹32,90,000' }, { label: 'Break-even', value: '66% of sales' }];
+const IN_P = SLOTS.map((_, i) => [190, i * 71 + 28]), H1 = Array.from({ length: 7 }, (_, j) => [246, 40 + j * 80]), H2 = Array.from({ length: 6 }, (_, j) => [316, 70 + j * 88]), OUT_P = OUTS.map((_, k) => [370, k * 82 + 32]);
+const pairs = (A, B) => A.flatMap((a) => B.map((b) => [a, b]));
+const EDGES = [pairs(IN_P, H1), pairs(H1, H2), pairs(H2, OUT_P)];
+let seed = 11; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+const TIMING = EDGES.map((E) => E.map(() => ({ dur: (0.7 + rnd() * 0.9).toFixed(2), delay: (rnd() * 1.6).toFixed(2) })));
+const HSEEDS = ['×12', '0.68', '38,245', '1.10', '0.312', '÷60', '5.0', '14.32', '0.0083', '1.645', '26.0', '×0.9', '3.30'];
+const scramble = (str, tick, salt) => str.replace(/\d/g, (d, i) => String(((tick + 3) * (i + 7) * 2654435761 + salt * 977) % 10));
+const CH_N = [9, 8, 7, 6, 5, 4, 3, 2, 1];
+const FRESH = { s: 0, slotOn: false, fire: 0, locked: 0, tick: 0, r: 0, hideTok: true, toks: [], dealt: 0, pfold: 0, folded: 0, cover: 'hidden', done: false };
+
+class Component extends DCLogic {
+  state = { ...FRESH };
+  artRef = React.createRef(); pageRef = React.createRef(); timers = []; iv = null;
+  componentWillUnmount() { this.clear(); }
+  clear() { this.timers.forEach(clearTimeout); this.timers = []; clearInterval(this.iv); this.iv = null; }
+  at(ms, v) { this.timers.push(setTimeout(() => this.setState(typeof v === 'function' ? v() : v), ms)); }
+  box(el) { const a = this.artRef.current.getBoundingClientRect(), k = a.width / 1280 || 1, r = el.getBoundingClientRect(); return { x: (r.left - a.left) / k, y: (r.top - a.top) / k }; }
+  fly(pairsSel, srcScale, dstScale, dyOff = 0) {
+    const art = this.artRef.current; if (!art) return [];
+    return pairsSel.map(([sSel, dSel], i) => { const a = art.querySelector(sSel), b = art.querySelector(dSel); if (!a || !b) return null; const pa = this.box(a), pb = this.box(b);
+      return { text: a.textContent, sx: pa.x, sy: pa.y, sf: parseFloat(getComputedStyle(a).fontSize) * srcScale, dx: pb.x, dy: pb.y - dyOff, df: parseFloat(getComputedStyle(b).fontSize) * dstScale, delay: (i * 0.05).toFixed(2) + 's', moved: false }; }).filter(Boolean);
+  }
+  move() { this.setState((st) => ({ toks: st.toks.map((t) => ({ ...t, moved: true })) })); return {}; }
+  play() {
+    this.clear(); this.setState({ ...FRESH }); const at = (ms, v) => this.at(ms, v);
+    at(40, { s: 1 });
+    at(1000, () => ({ toks: this.fly(SLOTS.map((x) => ['[data-face="draft"] [data-tok="' + x.key + '"]', '[data-slot="' + x.key + '"]']), 0.9, 1) }));
+    at(1080, () => this.move());
+    at(2000, { slotOn: true, toks: [] });
+    at(2150, () => { this.iv = setInterval(() => this.setState((st) => ({ tick: st.tick + 1 })), 90); return { fire: 1 }; });
+    at(2550, { fire: 2 }); at(2950, { fire: 3 });
+    OUTS.forEach((_, k) => at(3500 + k * 360, { locked: k + 1 }));
+    at(6000, () => { clearInterval(this.iv); this.iv = null; return {}; });
+    at(6200, { s: 2, fire: 4 });
+    at(6260, () => ({ toks: this.fly([0, 1, 2, 3, 4].flatMap((i) => [['[data-g="dscr-' + i + '"]', '[data-face="glance"] [data-tok="dscr-' + i + '"]'], ['[data-g="sales-' + i + '"]', '[data-face="glance"] [data-tok="sales-' + i + '"]']]), 1, 0.9, 7) }));
+    at(6340, () => this.move());
+    at(6450, { r: 2 }); at(7200, { r: 4, hideTok: false, toks: [] }); at(7450, { r: 5 }); at(7650, { r: 6 }); at(7950, { r: 7 });
+    at(8650, { s: 3 });
+    for (let i = 0; i < 9; i++) at(8850 + i * 95, { dealt: i + 1 });
+    at(10100, { s: 4 }); at(10180, { pfold: D });
+    for (let k = 1; k <= 8; k++) at(10900 + (k - 1) * 560, { folded: k });
+    at(15500, { pfold: 0, folded: 0 });
+    at(16150, { s: 5, cover: 'open' }); at(16250, { cover: 'closed' });
+    at(17650, { s: 6, done: true });
+  }
+  skip() { this.clear(); this.setState({ ...FRESH, s: 6, slotOn: true, fire: 4, locked: OUTS.length, r: 9, hideTok: false, dealt: 9, cover: 'closed', done: true }); }
+  net(fire) {
+    const h = React.createElement, live = fire >= 1 && fire < 4;
+    const line = (a, b, k, extra) => h('line', { key: k, x1: a[0], y1: a[1], x2: b[0], y2: b[1], ...extra });
+    const base = h('g', { key: 'base' }, EDGES.flat().map(([a, b], i) => line(a, b, i, { stroke: 'rgba(251, 247, 238, 0.07)', strokeWidth: 1 })));
+    const pulses = EDGES.map((E, gi) => h('g', { key: 'p' + gi, style: { opacity: fire > gi && fire < 4 ? 1 : 0, transition: 'opacity .5s' } },
+      E.map(([a, b], i) => line(a, b, i, { stroke: AMBER, strokeWidth: 1.5, strokeLinecap: 'round', pathLength: 100, strokeDasharray: '9 191',
+        style: { animation: 'fire ' + TIMING[gi][i].dur + 's linear -' + TIMING[gi][i].delay + 's infinite' } }))));
+    const nodes = h('g', { key: 'n' }, H1.concat(H2).map(([x, y], i) => h('circle', { key: i, cx: x, cy: y, r: 5, fill: live ? AMBER : 'rgba(251, 247, 238, 0.28)',
+      style: live ? { animation: 'glow ' + (0.6 + (i % 4) * 0.2).toFixed(1) + 's ease-in-out -' + (i * 0.13).toFixed(2) + 's infinite' } : {} })));
+    const ports = h('g', { key: 'ports' }, IN_P.concat(OUT_P).map(([x, y], i) => h('circle', { key: i, cx: x, cy: y, r: 3, fill: live ? AMBER : 'rgba(251, 247, 238, 0.3)' })));
+    return h('svg', { width: 656, height: 600, viewBox: '0 0 656 600', style: { position: 'absolute', left: 0, top: 0, overflow: 'visible' } }, [base, ...pulses, nodes, ports]);
+  }
+  renderVals() {
+    const st = this.state, s = st.s, g = s >= 3 ? G.center : s >= 1 ? G.left : G.start, live = st.fire >= 1 && st.fire < 4;
+    const ct = '.5s cubic-bezier(.45,.05,.3,1)', poly = (d) => 'polygon(' + d + 'px 0, 100% 0, 100% 100%, 0 100%, 0 ' + d + 'px)';
+    const C = G.center, ctf = 'scale(' + C.s + ')';
+    return {
+      play: () => this.play(), skip: () => this.skip(), reset: () => { this.clear(); this.setState({ ...FRESH }); },
+      playLabel: s ? 'Play again' : 'Play', running: s > 0 && !st.done, artRef: this.artRef, pageRef: this.pageRef,
+      note: st.done ? 'Your report' : s >= 1 ? 'Making your report' : 'Step 12 of 12 · Your report',
+      formOp: s >= 1 ? 0 : 1, formTf: s >= 1 ? 'translateX(-28px)' : 'none', formPe: s >= 1 ? 'none' : 'auto', panelOp: s >= 1 ? 0 : 1,
+      engOp: s >= 1 && s < 3 ? 1 : 0, engTf: s >= 1 && s < 3 ? 'none' : s >= 3 ? 'translateX(60px)' : 'translateX(40px)',
+      engStep: s >= 2 ? 'Drawing page 1' : st.fire ? 'Working out five years' : 'Reading your answers',
+      net: this.net(st.fire), slotOp: st.slotOn ? 1 : 0,
+      slots: SLOTS.map((x) => ({ ...x, border: st.slotOn && live ? 'rgba(242, 182, 50, 0.45)' : 'rgba(251, 247, 238, 0.12)' })),
+      hidNums: H1.concat(H2).map(([x, y], i) => ({ x: x + 'px', y: y - 20 + 'px', op: live ? 1 : 0, t: scramble(HSEEDS[i], st.tick, i) })),
+      outs: OUTS.map((o, k) => { const done = st.locked > k, running = st.fire >= 3 && !done, txt = (t, j) => (done ? t : running ? scramble(t, st.tick, k * 5 + j) : '—');
+        return { y: k * 82 + 'px', label: o.label, multi: !!o.vals, single: !o.vals, color: done ? '#fbf7ee' : 'rgba(251, 247, 238, 0.5)',
+          border: done ? 'rgba(242, 182, 50, 0.55)' : 'rgba(251, 247, 238, 0.12)', glow: done && st.locked === k + 1 && live ? '0 0 0 3px rgba(242, 182, 50, 0.18)' : 'none',
+          value: o.value ? txt(o.value, 0) : '', vals: (o.vals || []).map((v, j) => ({ t: txt(v, j), g: o.g ? o.g + '-' + j : '' })) }; }),
+      toks: st.toks.map((t) => ({ text: t.text, left: (t.moved ? t.dx : t.sx) + 'px', top: (t.moved ? t.dy : t.sy) + 'px', fs: (t.moved ? t.df : t.sf) + 'px', delay: t.delay })),
+      pg: { left: g.left + 'px', top: g.top + 'px', tf: 'scale(' + g.s + ')', clip: poly(st.pfold), d: st.pfold + 'px', so: st.folded === 0 && st.pfold ? 1 : 0, ct: '.65s cubic-bezier(.35,.1,.25,1)' },
+      pgSh: s >= 1 ? SH_UP : SH_REST, draftOp: s >= 2 ? 0 : 1, glanceOp: s >= 2 ? 1 : 0, r: st.r, hideTok: st.hideTok,
+      chLayers: CH_N.map((n) => { const d = st.folded >= n ? D : 0, low = st.folded === n;
+        return { n, left: C.left + 'px', top: C.top + 'px', tf: ctf, op: s >= 4 ? 1 : 0, clip: poly(d), d: d + 'px', so: low ? 1 : 0, ct,
+          flt: low ? 'drop-shadow(2px 4px 5px oklch(0.2 0.05 268 / 0.25))' : 'none' }; }),
+      sheets: [9, 8, 7, 6, 5, 4, 3, 2, 1].map((c, j) => ({ left: 390 + c * 3 + 'px', top: 72 + c * 3 + 'px', op: st.dealt > j ? 1 : 0, tf: st.dealt > j ? 'none' : 'translate(380px, -50px) rotate(8deg)' })),
+      cov: { angle: st.cover === 'closed' ? '0deg' : '-178deg', op: st.cover === 'hidden' ? 0 : 1, shade: st.cover === 'closed' ? 0 : 1, frontOp: st.cover === 'closed' ? 1 : 0, insideOp: st.cover === 'closed' ? 0 : 1, swap: '.65s' },
+      actOp: st.done ? 1 : 0, actTf: st.done ? 'none' : 'translateY(10px)', actPe: st.done ? 'auto' : 'none',
+      coverLabel: st.cover === 'closed' ? 'Open to page 1' : 'Close the cover',
+      toggleCover: () => { if (this.state.cover === 'closed') { this.setState({ cover: 'open' }); this.at(1350, { cover: 'hidden' }); } else { this.setState({ cover: 'open' }); this.at(60, { cover: 'closed' }); } },
+    };
+  }
+}
+</script>
+</body>
+</html>

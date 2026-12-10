@@ -1,0 +1,305 @@
+/*
+ * Arthaganit System — tokens (v0.1, separate from site/ and from the Ledger exploration).
+ * Foundation: Vercel Geist (type ladder, 4px spacing, hairline-first depth, bimodal radii).
+ * Layered on top: Apple's composition (fluid display, text measure, section rhythm), Linear's desktop density
+ * (32/36px rows and controls from 1024px), Stripe's financial figures (tabular, right-aligned, ruled totals),
+ * and Arthaganit's identity (indigo ink, marigold highlighter, ledger red, Anek for the brand voice).
+ * Breakpoints: base 390 · md 768 · lg 1024 · xl 1440 · 2xl 1920. Responsive tokens change on :root, so a
+ * component reads one var and reflows at every width.
+ */
+@import url('https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&family=Anek+Latin:wdth,wght@75..125,500&display=swap');
+
+:root {
+  /* ── Primitives: one gray ladder tinted to the brand ink (hue 268) ── */
+  --gray-0: oklch(1 0 0);
+  --gray-50: oklch(0.985 0.003 268);
+  --gray-100: oklch(0.967 0.005 268);
+  --gray-200: oklch(0.928 0.008 268);
+  --gray-300: oklch(0.87 0.012 268);
+  --gray-400: oklch(0.74 0.018 268);
+  --gray-500: oklch(0.6 0.024 268);
+  --gray-600: oklch(0.5 0.03 268);
+  --gray-700: oklch(0.42 0.038 268);
+  --gray-800: oklch(0.33 0.048 268);
+  --gray-900: oklch(0.255 0.06 268);   /* Arthaganit ink */
+  --gray-950: oklch(0.205 0.045 270);  /* night */
+  --gray-1000: oklch(0.165 0.038 270);
+
+  --indigo-100: oklch(0.95 0.03 268);
+  --indigo-300: oklch(0.8 0.09 268);
+  --indigo-400: oklch(0.66 0.13 268);
+  --indigo-500: oklch(0.5 0.19 268);
+  --indigo-600: oklch(0.45 0.17 268);
+  --marigold-100: oklch(0.96 0.05 85);
+  --marigold-400: oklch(0.82 0.15 76);
+  --marigold-700: oklch(0.52 0.11 70);
+  --red-100: oklch(0.95 0.03 25);
+  --red-500: oklch(0.56 0.2 27);
+  --red-700: oklch(0.5 0.19 27);
+  --green-100: oklch(0.95 0.04 155);
+  --green-700: oklch(0.48 0.12 155);
+
+  /* ── Semantic: surfaces ── */
+  --bg-canvas: var(--gray-50);        /* the page */
+  --bg-card: var(--gray-0);           /* cards, inputs, tables */
+  --bg-subtle: var(--gray-100);       /* panels, wells, table heads */
+  --bg-hover: var(--gray-100);
+  --bg-band: var(--gray-950);         /* full-bleed night band, both themes */
+  --bg-paper: var(--gray-0);          /* the answer's sheet: the only shadow */
+
+  /* ── Semantic: text ── */
+  --fg: var(--gray-900);              /* 15:1 on canvas */
+  --fg-2: var(--gray-700);            /* body, secondary: 8:1 */
+  --fg-3: var(--gray-600);            /* captions, hints: 5.3:1 */
+  --fg-disabled: var(--gray-400);
+  --fg-on-band: oklch(0.975 0.012 85);
+  --fg-on-band-2: oklch(0.84 0.03 268);
+
+  /* ── Semantic: lines ── */
+  --line: var(--gray-200);            /* hairline: groups, never a control's edge */
+  --line-strong: var(--gray-300);
+  --edge: var(--gray-500);            /* a field's edge: 3:1+ (WCAG 1.4.11) */
+  --rule-total: var(--gray-900);      /* totals in a statement */
+
+  /* ── Semantic: action and meaning ── */
+  --action: var(--gray-900);          /* primary button: ink, as Geist */
+  --on-action: var(--gray-0);
+  --action-hover: var(--gray-800);
+  --link: var(--indigo-600);
+  --link-hover: var(--indigo-500);
+  --focus: var(--indigo-500);
+  --highlight: var(--marigold-400);   /* "the bank looks here": a fill or a 2px line, never text */
+  --highlight-tint: var(--marigold-100);
+  --margin: var(--red-500);           /* ledger red: the margin rule only */
+  --rule-ledger: oklch(0.86 0.04 250 / 0.55);  /* the faint blue lines of a ledger sheet */
+  /* The marker: a crisp, slanted highlighter swipe across the lower half of a figure.
+     background: var(--mark); color: var(--on-mark); padding-inline: 0.14em. Once per view. */
+  --mark: linear-gradient(100deg, transparent 0.12em, var(--highlight) 0.12em, var(--highlight) calc(100% - 0.03em), transparent calc(100% - 0.03em)) no-repeat 0 86% / 100% 0.44em;
+  --on-mark: var(--fg);
+  /* Text under 24px: the swipe sits higher and covers more of the figure. */
+  --mark-sm: linear-gradient(100deg, transparent 0.12em, var(--highlight) 0.12em, var(--highlight) calc(100% - 0.03em), transparent calc(100% - 0.03em)) no-repeat 0 60% / 100% 0.62em;
+  /* The sheet: ledger lines every 24px and a double red margin rule 28px in. */
+  --sheet-lines: repeating-linear-gradient(to bottom, transparent 0 23px, var(--rule-ledger) 23px 24px);
+  --sheet-margin: linear-gradient(to right, transparent 27px, var(--margin) 27px 28px, transparent 28px 31px, var(--margin) 31px 32px, transparent 32px);
+  --good: var(--green-700);
+  --good-tint: var(--green-100);
+  --warn: var(--marigold-700);
+  --warn-tint: var(--marigold-100);
+  --bad: var(--red-700);
+  --bad-tint: var(--red-100);
+
+  /* ── Data visualisation ── */
+  --viz-1: var(--gray-900);           /* the series that matters */
+  --viz-2: var(--indigo-400);         /* a second series */
+  --viz-3: var(--gray-300);           /* context, past, the rest */
+  --viz-benchmark: var(--highlight);  /* the bank's level: a 2px line */
+  --viz-short: var(--bad);            /* a value below its level */
+  --viz-grid: var(--line);
+  --viz-track: var(--bg-subtle);
+
+  /* ── Type families ── */
+  --font-sans: 'Geist', 'Figtree', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-brand: 'Anek Latin', 'Geist', ui-sans-serif, system-ui, sans-serif;
+  --figures: tabular-nums lining-nums;
+
+  /* ── Type scale (Geist ladder; display fluid, Apple-style) ── */
+  --text-display-xl: clamp(2.5rem, 1.55rem + 3.9vw, 4.75rem);  /* 40 → 76 */
+  --lh-display-xl: 1.02;
+  --track-display-xl: -0.025em;
+  --text-display-lg: clamp(2rem, 1.5rem + 2.1vw, 3.25rem);     /* 32 → 52 */
+  --lh-display-lg: 1.06;
+  --track-display-lg: -0.02em;
+  --text-heading-lg: 2rem;     --lh-heading-lg: 2.5rem;  --track-heading-lg: -0.04em;   /* 32/40 */
+  --text-heading-md: 1.5rem;   --lh-heading-md: 2rem;    --track-heading-md: -0.03em;   /* 24/32 */
+  --text-heading-sm: 1.25rem;  --lh-heading-sm: 1.75rem; --track-heading-sm: -0.02em;   /* 20/28 */
+  --text-body-lg: 1.125rem;    --lh-body-lg: 1.75rem;    /* 18/28 lead */
+  --text-body: 1rem;           --lh-body: 1.5rem;        /* 16/24 */
+  --text-body-sm: 0.875rem;    --lh-body-sm: 1.25rem;    /* 14/20 */
+  --text-caption: 0.75rem;     --lh-caption: 1rem;       /* 12/16 */
+  --text-label: 0.875rem;      --lh-label: 1.25rem;      --track-label: -0.01em;        /* 14/20 500 */
+  --text-eyebrow: 0.75rem;     --lh-eyebrow: 1rem;       --track-eyebrow: 0.04em;       /* mono caps */
+  --text-figure-xl: clamp(3rem, 2.2rem + 3.2vw, 5rem);  --lh-figure-xl: 1;              /* the answer */
+  --text-figure-lg: 2rem;      --lh-figure-lg: 2.25rem;  /* stat tiles */
+  --text-figure-md: 1.25rem;   --lh-figure-md: 1.75rem;
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-strong: 600;
+  --measure: 68ch;             /* longest line of prose */
+
+  /* ── Spacing: 4px base, keys match Tailwind (n × 0.25rem) ── */
+  --space-1: 4px;  --space-2: 8px;  --space-3: 12px; --space-4: 16px;
+  --space-5: 20px; --space-6: 24px; --space-8: 32px; --space-10: 40px;
+  --space-12: 48px; --space-16: 64px; --space-24: 96px; --space-32: 128px;
+
+  /* ── Radii: tight for tools, pill for marketing ── */
+  --radius-xs: 4px;     /* sheets of paper, chips inside tables */
+  --radius-sm: 6px;     /* tool controls: buttons, inputs, segmented */
+  --radius-md: 12px;    /* cards */
+  --radius-lg: 16px;    /* panels */
+  --radius-xl: 24px;    /* marketing panels, bottom sheets */
+  --radius-pill: 9999px;/* marketing CTAs, filter chips */
+
+  /* ── Depth: hairline first ── */
+  --shadow-0: none;
+  --shadow-1: 0 1px 1px oklch(0.2 0.05 268 / 0.04), 0 0 0 1px var(--line);
+  --shadow-2: 0 2px 2px oklch(0.2 0.05 268 / 0.04), 0 8px 16px -4px oklch(0.2 0.05 268 / 0.1), 0 0 0 1px var(--line);
+  --shadow-paper: 0 1px 2px oklch(0.16 0.05 270 / 0.18), 0 10px 24px -12px oklch(0.1 0.05 270 / 0.32);
+
+  /* ── Containers ── */
+  --container-text: 680px;     /* prose, forms on their own */
+  --container-page: 1200px;    /* marketing and tool pages */
+  --container-wide: 1440px;    /* wide data: CMA years, schedules */
+
+  /* ── Component dimensions (fixed) ── */
+  --icon-sm: 16px; --icon-md: 20px; --icon-lg: 24px; --icon-stroke: 1.5px;
+  --control-sm: 32px;          /* dense desktop chrome only */
+  --control-lg: 48px;          /* marketing CTA */
+  --touch-min: 44px;
+  --answer-w: 400px;           /* the answer column from 1024 */
+  --rail-w: 240px;             /* the steps rail from 1440 */
+  --nav-h: 56px;
+  --bar-h: 6px;                /* bar thickness in small charts */
+  --bar-h-lg: 12px;
+
+  /* ── Motion ── */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-fast: 120ms; --dur-base: 200ms; --dur-slow: 400ms;
+
+  /* ── Responsive tokens: base = 390px phone ── */
+  --bp: 'base';
+  --page-margin: 16px;
+  --grid-cols: 4;
+  --grid-gap: 16px;
+  --section-y: 64px;
+  --card-pad: 16px;
+  --panel-pad: 20px;
+  --control-md: 44px;          /* a tap target on phones */
+  --row-h: 48px;               /* table row / list row */
+  --text-ui: 1rem;             /* app chrome text */
+  --cols-cards: minmax(0, 1fr);
+  --cols-stats: repeat(2, minmax(0, 1fr));
+  --cols-tool: minmax(0, 1fr);
+  --cols-form: minmax(0, 1fr);
+  --cols-footer: repeat(2, minmax(0, 1fr));
+  --cols-cover: minmax(0, 1fr);
+  --from-md: none;  --below-md: block;
+  --from-lg: none;  --below-lg: block;
+  --from-xl: none;
+  --answer-position: static;
+  --answer-order: -1;          /* phone: the answer comes first */
+  /* Workspace: ask · sheet · answer. Columns are capped so nothing stretches to fill a wide screen. */
+  --ws-cols: minmax(0, 1fr);
+  --ws-areas: "ask" "sheet" "answer";
+  --ws-max: 640px;
+  --ws-ask-position: static;
+}
+
+@media (min-width: 768px) {
+  :root {
+    --bp: 'md';
+    --page-margin: 32px;
+    --grid-cols: 8;
+    --grid-gap: 24px;
+    --section-y: 96px;
+    --card-pad: 24px;
+    --panel-pad: 24px;
+    --cols-cards: repeat(2, minmax(0, 1fr));
+    --cols-stats: repeat(4, minmax(0, 1fr));
+    --cols-form: repeat(2, minmax(0, 1fr));
+    --cols-footer: repeat(4, minmax(0, 1fr));
+    --from-md: block; --below-md: none;
+  }
+}
+
+@media (min-width: 1024px) {
+  :root {
+    --bp: 'lg';
+    --grid-cols: 12;
+    --control-md: 40px;        /* Geist/Linear density once a pointer is the input */
+    --row-h: 40px;
+    --text-ui: 0.875rem;
+    --cols-cards: repeat(3, minmax(0, 1fr));
+    --cols-tool: minmax(0, 1fr) var(--answer-w);
+    --cols-cover: minmax(0, 1.25fr) minmax(0, 1fr);
+    --from-lg: block; --below-lg: none;
+    --answer-position: sticky;
+    --answer-order: 0;
+    --ws-cols: minmax(0, 620px) 340px;
+    --ws-areas: "ask answer" "sheet answer";
+    --ws-max: none;
+  }
+}
+
+@media (min-width: 1440px) {
+  :root {
+    --bp: 'xl';
+    --page-margin: 48px;
+    --grid-gap: 32px;
+    --section-y: 128px;
+    --card-pad: 32px;
+    --panel-pad: 32px;
+    --row-h: 36px;
+    --answer-w: 440px;
+    --cols-tool: var(--rail-w) minmax(0, 1fr) var(--answer-w);
+    --from-xl: block;
+    --ws-cols: 272px minmax(0, 600px) 380px;
+    --ws-areas: "ask sheet answer";
+    --ws-ask-position: sticky;
+  }
+}
+
+@media (min-width: 1920px) {
+  :root {
+    --bp: '2xl';
+    --page-margin: 64px;
+    /* No new columns: the page stays at --container-page and margins grow. Wide data may use --container-wide. */
+  }
+}
+
+@media (pointer: coarse) {
+  :root { --control-md: 44px; --row-h: 48px; }
+}
+
+/* ── Dark: same roles, new values ── */
+.dark {
+  --bg-canvas: oklch(0.18 0.035 270);
+  --bg-card: oklch(0.215 0.04 270);
+  --bg-subtle: oklch(0.25 0.045 270);
+  --bg-hover: oklch(0.27 0.045 270);
+  --bg-band: oklch(0.145 0.035 270);
+  --bg-paper: oklch(0.235 0.045 270);
+  --fg: oklch(0.965 0.01 85);
+  --fg-2: oklch(0.86 0.022 268);
+  --fg-3: oklch(0.74 0.03 268);
+  --fg-disabled: oklch(0.5 0.03 268);
+  --line: oklch(0.3 0.04 270);
+  --line-strong: oklch(0.38 0.045 270);
+  --edge: oklch(0.6 0.04 268);
+  --rule-total: oklch(0.965 0.01 85);
+  --action: oklch(0.965 0.01 85);
+  --on-action: oklch(0.18 0.035 270);
+  --action-hover: oklch(0.88 0.015 85);
+  --link: var(--indigo-300);
+  --link-hover: oklch(0.88 0.06 268);
+  --focus: var(--marigold-400);
+  --highlight-tint: oklch(0.32 0.06 76);
+  --rule-ledger: oklch(0.5 0.05 250 / 0.28);
+  /* On a dark page a half swipe would leave light figures half on marigold: cover the whole figure, ink on top. */
+  --mark: linear-gradient(100deg, transparent 0.12em, var(--highlight) 0.12em, var(--highlight) calc(100% - 0.03em), transparent calc(100% - 0.03em)) no-repeat 0 60% / 100% 0.78em;
+  --on-mark: var(--gray-900);
+  --mark-sm: linear-gradient(100deg, transparent 0.12em, var(--highlight) 0.12em, var(--highlight) calc(100% - 0.03em), transparent calc(100% - 0.03em)) no-repeat 0 55% / 100% 1em;
+  --margin: oklch(0.62 0.17 25);
+  --good: oklch(0.78 0.13 155);
+  --good-tint: oklch(0.27 0.05 155);
+  --warn: oklch(0.85 0.13 80);
+  --warn-tint: oklch(0.3 0.05 76);
+  --bad: oklch(0.74 0.15 25);
+  --bad-tint: oklch(0.28 0.06 25);
+  --viz-1: oklch(0.965 0.01 85);
+  --viz-2: var(--indigo-300);
+  --viz-3: oklch(0.4 0.04 270);
+  --shadow-1: 0 0 0 1px var(--line);
+  --shadow-2: 0 8px 24px -6px oklch(0 0 0 / 0.5), 0 0 0 1px var(--line-strong);
+  --shadow-paper: inset 0 1px 0 oklch(1 0 0 / 0.06), 0 10px 24px -12px oklch(0 0 0 / 0.6);
+}

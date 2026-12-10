@@ -1,0 +1,45 @@
+// Arthaganit Design System — Tailwind preset. Pair with system/ag-tokens.css.
+// Mobile-first: base = 390 phone; md tablet; lg laptop; xl desktop; 2xl wide.
+module.exports = {
+  darkMode: ['selector', '[data-theme="dark"]'],
+  theme: {
+    screens: { md: '768px', lg: '1024px', xl: '1440px', '2xl': '1920px' },
+    container: { center: true, padding: { DEFAULT: '16px', md: '32px' }, screens: { xl: '1200px', '2xl': '1440px' } },
+    fontFamily: { sans: 'var(--ag-font-sans)', mono: 'var(--ag-font-mono)', deva: 'var(--ag-font-deva)' },
+    spacing: { 0: '0', px: '1px', 1: '4px', 2: '8px', 3: '12px', 4: '16px', 6: '24px', 8: '32px', 10: '40px', 12: '48px', 16: '64px', 24: '96px', 32: '128px' },
+    borderRadius: { none: '0', xs: '4px', sm: '6px', md: '10px', lg: '14px', full: '999px' },
+    extend: {
+      colors: {
+        bg: 'var(--ag-bg)', surface: 'var(--ag-surface)', 'surface-2': 'var(--ag-surface-2)',
+        line: 'var(--ag-line)', 'line-strong': 'var(--ag-line-strong)',
+        ink: 'var(--ag-ink)', text: 'var(--ag-text)', mute: 'var(--ag-mute)', faint: 'var(--ag-faint)',
+        primary: { DEFAULT: 'var(--ag-primary)', hover: 'var(--ag-primary-hover)', on: 'var(--ag-on-primary)' },
+        accent: { DEFAULT: 'var(--ag-accent)', hover: 'var(--ag-accent-hover)', ink: 'var(--ag-accent-ink)', soft: 'var(--ag-accent-soft)' },
+        positive: { DEFAULT: 'var(--ag-positive)', ink: 'var(--ag-positive-ink)', soft: 'var(--ag-positive-soft)' },
+        negative: { DEFAULT: 'var(--ag-negative)', ink: 'var(--ag-negative-ink)', soft: 'var(--ag-negative-soft)' },
+        warning: { DEFAULT: 'var(--ag-warning)', ink: 'var(--ag-warning-ink)', soft: 'var(--ag-warning-soft)' },
+        viz: { 1: 'var(--ag-viz-1)', 2: 'var(--ag-viz-2)', 3: 'var(--ag-viz-3)', 4: 'var(--ag-viz-4)', 5: 'var(--ag-viz-5)', muted: 'var(--ag-viz-muted)', grid: 'var(--ag-viz-grid)' },
+      },
+      fontSize: {
+        'display-1': ['clamp(40px,5.2vw,72px)', { lineHeight: '1.02', letterSpacing: '-0.045em', fontWeight: '600' }],
+        'display-2': ['clamp(32px,3.6vw,48px)', { lineHeight: '1.08', letterSpacing: '-0.035em', fontWeight: '600' }],
+        'heading-32': ['32px', { lineHeight: '40px', letterSpacing: '-0.025em', fontWeight: '600' }],
+        'heading-24': ['24px', { lineHeight: '32px', letterSpacing: '-0.02em', fontWeight: '600' }],
+        'heading-20': ['20px', { lineHeight: '28px', letterSpacing: '-0.015em', fontWeight: '600' }],
+        'heading-16': ['16px', { lineHeight: '24px', letterSpacing: '-0.01em', fontWeight: '600' }],
+        'label-14': ['14px', { lineHeight: '20px', fontWeight: '500' }],
+        'label-13': ['13px', { lineHeight: '18px', fontWeight: '500' }],
+        'label-12': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+        'copy-16': ['16px', { lineHeight: '26px' }],
+        'copy-14': ['14px', { lineHeight: '22px' }],
+        'copy-13': ['13px', { lineHeight: '20px' }],
+        'figure-40': ['40px', { lineHeight: '44px', letterSpacing: '-0.03em', fontWeight: '600' }],
+        'figure-28': ['28px', { lineHeight: '32px', letterSpacing: '-0.025em', fontWeight: '600' }],
+      },
+      height: { 'ctl-xs': '28px', 'ctl-sm': '32px', 'ctl-md': '40px', 'ctl-lg': '48px' },
+      width: { sidebar: '240px', inspector: '320px' },
+      maxWidth: { text: '680px' },
+      boxShadow: { 0: 'var(--ag-shadow-0)', 1: 'var(--ag-shadow-1)', 2: 'var(--ag-shadow-2)', 3: 'var(--ag-shadow-3)', focus: 'var(--ag-focus)' },
+    },
+  },
+};

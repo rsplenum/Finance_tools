@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+@font-face { font-family: 'Figtree'; font-weight: 300 900; font-display: swap; src: url('site/public/fonts/figtree-latin.woff2') format('woff2'); }
+@font-face { font-family: 'Anek'; font-weight: 500; font-stretch: 75% 125%; font-display: swap; src: url('site/public/fonts/anek-latin.woff2') format('woff2'); }
+* { box-sizing: border-box; }
+body { margin: 0; background: oklch(0.975 0.012 85); font-family: 'Figtree', system-ui, sans-serif; color: oklch(0.255 0.065 270); -webkit-font-smoothing: antialiased; }
+a { color: oklch(0.45 0.17 268); }
+a:hover { color: oklch(0.56 0.2 27); }
+</style>
+</helmet>
+<main style="display: flex; flex-direction: column;">
+  <section data-screen-label="01 Wordmark" style="min-height: 64vh; display: grid; place-items: center; padding: 72px 32px;">
+    <div style="display: flex; flex-direction: column; align-items: center; gap: 28px;">
+      <dc-import name="Arthaganit Logo" size="150" caption="{{ true }}" hint-size="720px,240px"></dc-import>
+    </div>
+  </section>
+  <section data-screen-label="02 Dark" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); background: oklch(0.255 0.065 270); color: oklch(0.975 0.012 85);">
+    <div style="display: grid; place-items: center; padding: 80px 32px;">
+      <dc-import name="Arthaganit Logo" size="88" tone="dark" hint-size="420px,120px"></dc-import>
+    </div>
+    <div style="display: flex; align-items: center; justify-content: center; gap: 28px; padding: 80px 32px;">
+      <dc-import name="Arthaganit Logo" mode="icon" size="160" tone="dark" hint-size="160px,160px"></dc-import>
+      <dc-import name="Arthaganit Logo" mode="icon" size="64" tone="dark" hint-size="64px,64px"></dc-import>
+      <dc-import name="Arthaganit Logo" mode="icon" size="32" tone="dark" hint-size="32px,32px"></dc-import>
+    </div>
+  </section>
+  <section data-screen-label="03 In use" style="display: flex; flex-direction: column; gap: 40px; padding: 72px 32px; max-width: 1180px; width: 100%; margin: 0 auto;">
+    <div style="display: flex; align-items: center; justify-content: space-between; gap: 24px; height: 80px; padding: 0 28px; border-radius: 20px; background: #fff; box-shadow: 0 20px 50px -30px oklch(0.2 0.05 270 / 0.5);">
+      <dc-import name="Arthaganit Logo" size="30" hint-size="170px,40px"></dc-import>
+      <span style="font-size: 15px; color: oklch(0.46 0.045 268);">Site header, 30px</span>
+    </div>
+    <div style="display: flex; align-items: center; gap: 28px; flex-wrap: wrap;">
+      <dc-import name="Arthaganit Logo" mode="icon" size="160" hint-size="160px,160px"></dc-import>
+      <dc-import name="Arthaganit Logo" mode="icon" size="64" hint-size="64px,64px"></dc-import>
+      <dc-import name="Arthaganit Logo" mode="icon" size="32" hint-size="32px,32px"></dc-import>
+      <p style="margin: 0; max-width: 440px; font-size: 16px; line-height: 1.55; text-wrap: pretty;">The icon carries the first letter of each half: the big letter is Artha, the marigold disc is ganit. Both follow the same order as the wordmark.</p>
+    </div>
+    <div style="display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 12px 24px; padding-top: 24px; border-top: 1px solid oklch(0.88 0.02 268); font-size: 16px; line-height: 1.5;">
+      <span style="font-weight: 600;">Order</span>
+      <span>Artha turns English → Hindi → Marathi → Tamil → Gujarati while ganit stays English. Then the reverse: Artha stays English while ganit turns. Then both halves change together into each language. 1.8 seconds a step; every logo on a page stays in step.</span>
+      <span style="font-weight: 600;">Type</span>
+      <span>Anek in Latin, Devanagari, Tamil and Gujarati: one family drawn for all the scripts, so the halves match whichever language shows. Artha in heavier ink, ganit lighter in red.</span>
+      <span style="font-weight: 600;">Still</span>
+      <span>With reduced motion turned on, the logo rests on "Arthaganit" in English.</span>
+    </div>
+  </section>
+</main>
+</x-dc>
+</body>
+</html>

@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="system/tokens.css?v=3">
+<style>
+html, body { margin: 0; height: 100%; background: var(--gray-100); color: var(--gray-900); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+* { box-sizing: border-box; }
+a { color: var(--indigo-600); }
+a:hover { color: var(--indigo-500); }
+</style>
+</helmet>
+<div style="height:100vh;display:flex;flex-direction:column;background:var(--gray-100)">
+  <div style="flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:10px 16px;background:var(--gray-0);border-bottom:1px solid var(--gray-200)">
+    <span style="display:flex;align-items:baseline;gap:8px;flex:none;white-space:nowrap"><span style="font-family:var(--font-brand);font-weight:500;font-size:18px">Arthaganit</span><span style="font:500 11px/1 var(--font-mono);letter-spacing:0.04em;text-transform:uppercase;color:var(--gray-600)">System playground</span></span>
+    <span style="flex:1"></span>
+    <div role="group" aria-label="Viewport" style="flex:none;display:flex;padding:3px;gap:2px;border-radius:var(--radius-sm);background:var(--gray-100)">
+      <sc-for list="{{ sizes }}" as="v" hint-placeholder-count="6">
+        <button onClick="{{ v.pick }}" aria-pressed="{{ v.on }}" style="height:28px;padding:0 10px;border:0;border-radius:4px;background:{{ v.bg }};box-shadow:{{ v.shadow }};color:{{ v.color }};font:500 12px/1 var(--font-mono);font-variant-numeric:tabular-nums;cursor:pointer;white-space:nowrap">{{ v.label }}</button>
+      </sc-for>
+    </div>
+    <div role="group" aria-label="Section" style="flex:none;display:flex;padding:3px;gap:2px;border-radius:var(--radius-sm);background:var(--gray-100)">
+      <sc-for list="{{ sections }}" as="s" hint-placeholder-count="3">
+        <button onClick="{{ s.pick }}" aria-pressed="{{ s.on }}" style="height:28px;padding:0 10px;border:0;border-radius:4px;background:{{ s.bg }};box-shadow:{{ s.shadow }};color:{{ s.color }};font:500 13px/1 var(--font-sans);cursor:pointer;white-space:nowrap">{{ s.label }}</button>
+      </sc-for>
+    </div>
+    <button onClick="{{ toggleTheme }}" style="flex:none;white-space:nowrap;height:34px;padding:0 12px;border:1px solid var(--gray-300);border-radius:var(--radius-sm);background:var(--gray-0);color:var(--gray-900);font:500 13px/1 var(--font-sans);cursor:pointer">{{ themeLabel }}</button>
+  </div>
+  <div ref="{{ stageRef }}" style="flex:1;min-height:0;overflow:auto;padding:20px">
+    <div style="display:flex;gap:24px;align-items:flex-start;width:max-content;margin:0 auto">
+      <sc-for list="{{ frames }}" as="f" hint-placeholder-count="1">
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <div style="display:flex;justify-content:space-between;gap:12px;font:500 12px/16px var(--font-mono);color:var(--gray-700);font-variant-numeric:tabular-nums"><span>{{ f.label }}</span><span style="color:var(--gray-500)">{{ f.scaleLabel }}</span></div>
+          <div style="width:{{ f.outerW }};height:{{ f.outerH }};overflow:hidden;border-radius:8px;background:var(--gray-0);box-shadow:0 0 0 1px var(--gray-300), 0 8px 24px -12px oklch(0.2 0.05 268 / 0.3)">
+            <iframe src="{{ f.src }}" title="{{ f.label }}" style="display:block;border:0;width:{{ f.w }};height:{{ f.h }};transform:{{ f.transform }};transform-origin:0 0"></iframe>
+          </div>
+        </div>
+      </sc-for>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+class Component extends DCLogic {
+  static SIZES = [390, 768, 1024, 1440, 1920];
+  state = { size: 1440, section: 'composition', dark: false, stageW: 1200, stageH: 800 };
+  stageRef = React.createRef();
+  componentDidMount() {
+    try { const s = JSON.parse(localStorage.getItem('ag-system-playground') || '{}'); this.setState(s); } catch (e) {}
+    this.ro = new ResizeObserver(() => { const el = this.stageRef.current; if (el) this.setState({ stageW: el.clientWidth - 40, stageH: el.clientHeight - 68 }); });
+    if (this.stageRef.current) this.ro.observe(this.stageRef.current);
+  }
+  componentWillUnmount() { if (this.ro) this.ro.disconnect(); }
+  set(patch) {
+    this.setState(patch, () => {
+      const { size, section, dark } = this.state;
+      localStorage.setItem('ag-system-playground', JSON.stringify({ size, section, dark }));
+    });
+  }
+  renderVals() {
+    const { size, section, dark, stageW, stageH } = this.state;
+    const seg = (on) => ({ bg: on ? 'var(--gray-0)' : 'transparent', shadow: on ? '0 0 0 1px var(--gray-200), 0 1px 1px oklch(0.2 0.05 268 / 0.06)' : 'none', color: on ? 'var(--gray-900)' : 'var(--gray-600)' });
+    const src = section === 'workspace'
+      ? `Arthaganit Workspace.dc.html?theme=${dark ? 'dark' : 'light'}`
+      : `Arthaganit System Specimen.dc.html?theme=${dark ? 'dark' : 'light'}&s=${section}#${section}`;
+    const list = size === 'all' ? Component.SIZES : [size];
+    const frames = list.map((w) => {
+      let scale, h;
+      if (size === 'all') { scale = Math.min(1, (300 + w * 0.17) / w); h = Math.round(Math.max(stageH, 400) / scale); }
+      else { scale = Math.min(1, Math.max(stageW, 320) / w); h = Math.round(Math.max(stageH, 400) / scale); }
+      return {
+        label: `${w}px`, scaleLabel: scale < 1 ? `${Math.round(scale * 100)}%` : '100%', src,
+        w: `${w}px`, h: `${h}px`, transform: `scale(${scale})`,
+        outerW: `${Math.round(w * scale)}px`, outerH: `${Math.round(h * scale)}px`,
+      };
+    });
+    return {
+      frames,
+      sizes: [...Component.SIZES, 'all'].map((v) => ({ label: v === 'all' ? 'All' : String(v), on: v === size, pick: () => this.set({ size: v }), ...seg(v === size) })),
+      sections: [['foundations', 'Foundations'], ['components', 'Components'], ['composition', 'Tool page'], ['workspace', 'Workspace']].map(([id, label]) => ({ label, on: id === section, pick: () => this.set({ section: id }), ...seg(id === section) })),
+      themeLabel: dark ? 'Dark' : 'Light',
+      toggleTheme: () => this.set({ dark: !dark }),
+      stageRef: this.stageRef,
+    };
+  }
+}
+</script>
+</body>
+</html>

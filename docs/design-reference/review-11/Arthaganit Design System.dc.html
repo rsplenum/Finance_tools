@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="system/ag-tokens.css?v=1">
+<style>html,body{margin:0;background:var(--ag-bg)}*{box-sizing:border-box}</style>
+</helmet>
+<div data-theme="{{ theme }}" style="min-height:100vh;background:var(--ag-bg);color:var(--ag-text);font-family:var(--ag-font-sans);font-variant-numeric:tabular-nums">
+
+  <header style="position:sticky;top:0;z-index:20;background:color-mix(in oklch, var(--ag-bg) 86%, transparent);backdrop-filter:saturate(1.4) blur(12px);-webkit-backdrop-filter:saturate(1.4) blur(12px);border-bottom:1px solid var(--ag-line)">
+    <div style="max-width:var(--ag-container);margin:0 auto;padding:0 var(--ag-margin);height:56px;display:flex;align-items:center;gap:12px">
+      <span style="display:flex;align-items:center;gap:12px">
+        <span style="width:28px;height:28px;border-radius:8px;background:var(--ag-accent);color:var(--ag-on-accent);display:grid;place-items:center;font:600 17px/1 var(--ag-font-deva);padding-bottom:2px">अ</span>
+        <span style="font:600 16px/1 var(--ag-font-sans);letter-spacing:-0.02em;color:var(--ag-ink)">Arthaganit</span>
+      </span>
+      <sc-if value="{{ notPhone }}" hint-placeholder-val="{{ true }}"><span style="font:var(--ag-eyebrow);color:var(--ag-mute);text-transform:uppercase;letter-spacing:0.06em">System 1.0</span></sc-if>
+      <span style="flex:1"></span>
+      <span style="display:flex;align-items:center;gap:8px;height:28px;padding:0 12px;border-radius:var(--ag-radius-full);background:var(--ag-surface);box-shadow:var(--ag-shadow-0);font:var(--ag-eyebrow);color:var(--ag-text);white-space:nowrap"><span style="width:8px;height:8px;border-radius:50%;background:var(--ag-accent)"></span>{{ bpChip }}</span>
+    </div>
+  </header>
+
+  <section data-screen-label="Intro" style="max-width:var(--ag-container);margin:0 auto;padding:var(--ag-section-y) var(--ag-margin) calc(var(--ag-section-y) * 0.6)">
+    <div style="font:var(--ag-eyebrow);text-transform:uppercase;letter-spacing:0.06em;color:var(--ag-accent-ink)">Design system</div>
+    <h1 style="margin:16px 0 0;max-width:16ch;font:var(--ag-display-1);letter-spacing:-0.045em;color:var(--ag-ink);text-wrap:balance">Every number, shown the same way.</h1>
+    <p style="margin:24px 0 0;max-width:var(--ag-container-text);font:var(--ag-copy-16);font-size:clamp(16px,1.3vw,20px);line-height:1.6;color:var(--ag-mute);text-wrap:pretty">The foundation for Arthaganit's loan, DSCR and project-report tools: quiet neutrals, one accent, dense desktop screens and figures a banker can check line by line.</p>
+    <div style="margin-top:clamp(40px,6vw,72px);display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:1px;background:var(--ag-line);border-radius:var(--ag-radius-lg);overflow:hidden;box-shadow:var(--ag-shadow-0)">
+      <div style="background:var(--ag-surface);padding:20px;display:flex;flex-direction:column;gap:8px">
+        <span style="font:var(--ag-heading-16);letter-spacing:-0.01em;color:var(--ag-ink)">Tokens and proportion</span>
+        <span style="font:var(--ag-copy-14);color:var(--ag-mute);text-wrap:pretty">4px spacing. Weights 400, 500, 600 only. Tracking tightens as size grows. Hairlines before shadows.</span>
+      </div>
+      <div style="background:var(--ag-surface);padding:20px;display:flex;flex-direction:column;gap:8px">
+        <span style="font:var(--ag-heading-16);letter-spacing:-0.01em;color:var(--ag-ink)">One idea per view</span>
+        <span style="font:var(--ag-copy-14);color:var(--ag-mute);text-wrap:pretty">The answer is the largest thing on screen. Space does the separating; nothing decorates.</span>
+      </div>
+      <div style="background:var(--ag-surface);padding:20px;display:flex;flex-direction:column;gap:8px">
+        <span style="font:var(--ag-heading-16);letter-spacing:-0.01em;color:var(--ag-ink)">Built for long sessions</span>
+        <span style="font:var(--ag-copy-14);color:var(--ag-mute);text-wrap:pretty">From 1024px: persistent sidebar, 32px rows, 13px labels, keyboard focus everywhere.</span>
+      </div>
+      <div style="background:var(--ag-surface);padding:20px;display:flex;flex-direction:column;gap:8px">
+        <span style="font:var(--ag-heading-16);letter-spacing:-0.01em;color:var(--ag-ink)">Figures you can audit</span>
+        <span style="font:var(--ag-copy-14);color:var(--ag-mute);text-wrap:pretty">Tabular digits, right-aligned amounts, Indian grouping (₹12,34,567), every delta signed and named.</span>
+      </div>
+      <div style="background:var(--ag-surface);padding:20px;display:flex;flex-direction:column;gap:8px">
+        <span style="font:var(--ag-heading-16);letter-spacing:-0.01em;color:var(--ag-ink)">Ink, Peacock, अ</span>
+        <span style="font:var(--ag-copy-14);color:var(--ag-mute);text-wrap:pretty">Ink for action, one accent for brand and focus, the Devanagari अ as the mark. Colour means state.</span>
+      </div>
+    </div>
+  </section>
+
+  <section data-screen-label="01 Color" style="border-top:1px solid var(--ag-line)">
+    <div style="max-width:var(--ag-container);margin:0 auto;padding:var(--ag-section-y) var(--ag-margin);display:flex;flex-direction:column;gap:40px">
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <span style="font:var(--ag-eyebrow);text-transform:uppercase;letter-spacing:0.06em;color:var(--ag-mute)">01 · Color</span>
+        <h2 style="margin:0;font:var(--ag-display-2);letter-spacing:-0.035em;color:var(--ag-ink)">Black and white, one accent.</h2>
+        <p style="margin:0;max-width:var(--ag-container-text);font:var(--ag-copy-16);color:var(--ag-mute);text-wrap:pretty">An eleven-step cool neutral ladder carries the interface. Peacock marks the brand, links and focus. Green, red and amber appear only when a figure passes, fails or needs a look.</p>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <span style="font:var(--ag-label-13);color:var(--ag-ink)">Neutral ladder</span>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(56px,1fr));gap:4px">
+          <sc-for list="{{ grays }}" as="g" hint-placeholder-count="11">
+            <div style="display:flex;flex-direction:column;gap:8px">
+              <div style="height:56px;border-radius:var(--ag-radius-sm);background:{{ g.v }};box-shadow:inset 0 0 0 1px oklch(0.5 0 0 / 0.08)"></div>
+              <span style="font:var(--ag-eyebrow);color:var(--ag-mute)">{{ g.n }}</span>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px">
+        <div style="border-radius:var(--ag-radius-lg);overflow:hidden;background:var(--ag-surface);box-shadow:var(--ag-shadow-1);display:flex;flex-direction:column">
+          <div style="background:var(--ag-accent);color:var(--ag-on-accent);padding:20px;min-height:128px;display:flex;flex-direction:column;justify-content:space-between">
+            <span style="font:var(--ag-label-13)">Brand accent</span>
+            <span style="font:var(--ag-figure-28);letter-spacing:-0.03em">Peacock</span>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr">
+            <div style="padding:12px 16px;background:var(--ag-accent-soft);color:var(--ag-accent-ink);font:var(--ag-label-12)">accent-soft</div>
+            <div style="padding:12px 16px;color:var(--ag-accent-ink);font:var(--ag-label-12)">accent-ink · links</div>
+          </div>
+        </div>
+        <div style="border-radius:var(--ag-radius-lg);background:var(--ag-surface);box-shadow:var(--ag-shadow-1);padding:20px;display:flex;flex-direction:column;gap:12px">
+          <span style="font:var(--ag-label-13);color:var(--ag-ink)">Roles</span>
+          <sc-for list="{{ roles }}" as="r" hint-placeholder-count="7">
+            <div style="display:flex;align-items:center;gap:12px">
+              <span style="width:24px;height:24px;flex:none;border-radius:var(--ag-radius-xs);background:{{ r.v }};box-shadow:inset 0 0 0 1px oklch(0.5 0 0 / 0.14)"></span>
+              <span style="font:var(--ag-mono-13);color:var(--ag-ink);min-width:96px">{{ r.n }}</span>
+              <span style="font:var(--ag-copy-13);color:var(--ag-mute)">{{ r.use }}</span>
+            </div>
+          </sc-for>
+        </div>
+        <div style="border-radius:var(--ag-radius-lg);background:var(--ag-surface);box-shadow:var(--ag-shadow-1);padding:20px;display:flex;flex-direction:column;gap:16px">
+          <span style="font:var(--ag-label-13);color:var(--ag-ink)">Status colours, always with a word</span>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px"><span style="display:inline-flex;align-items:center;gap:8px;height:24px;padding:0 8px;border-radius:var(--ag-radius-xs);background:var(--ag-positive-soft);color:var(--ag-positive-ink);font:var(--ag-label-12)"><span style="width:8px;height:8px;border-radius:50%;background:var(--ag-positive)"></span>Meets 1.25×</span><span style="font:var(--ag-copy-13);color:var(--ag-mute)">positive</span></div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px"><span style="display:inline-flex;align-items:center;gap:8px;height:24px;padding:0 8px;border-radius:var(--ag-radius-xs);background:var(--ag-negative-soft);color:var(--ag-negative-ink);font:var(--ag-label-12)"><span style="width:8px;height:8px;border-radius:50%;background:var(--ag-negative)"></span>Below norm</span><span style="font:var(--ag-copy-13);color:var(--ag-mute)">negative</span></div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px"><span style="display:inline-flex;align-items:center;gap:8px;height:24px;padding:0 8px;border-radius:var(--ag-radius-xs);background:var(--ag-warning-soft);color:var(--ag-warning-ink);font:var(--ag-label-12)"><span style="width:8px;height:8px;border-radius:50%;background:var(--ag-warning)"></span>Needed: turnover</span><span style="font:var(--ag-copy-13);color:var(--ag-mute)">warning</span></div>
+          <div style="height:1px;background:var(--ag-line)"></div>
+          <span style="font:var(--ag-label-13);color:var(--ag-ink)">Data series</span>
+          <div style="display:flex;gap:4px">
+            <sc-for list="{{ viz }}" as="c" hint-placeholder-count="6">
+              <span style="flex:1;height:28px;border-radius:var(--ag-radius-xs);background:{{ c }}"></span>
+            </sc-for>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section data-screen-label="02 Type" style="border-top:1px solid var(--ag-line)">
+    <div style="max-width:var(--ag-container);margin:0 auto;padding:var(--ag-section-y) var(--ag-margin);display:flex;flex-direction:column;gap:40px">
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <span style="font:var(--ag-eyebrow);text-transform:uppercase;letter-spacing:0.06em;color:var(--ag-mute)">02 · Typography</span>
+        <h2 style="margin:0;font:var(--ag-display-2);letter-spacing:-0.035em;color:var(--ag-ink)">Geist, set tight and tabular.</h2>
+        <p style="margin:0;max-width:var(--ag-container-text);font:var(--ag-copy-16);color:var(--ag-mute);text-wrap:pretty">Geist Sans for everything people read, Geist Mono for eyebrows and field ids. Weight is 400 for copy, 500 for labels, 600 for headings and figures. Every amount uses tabular digits.</p>
+      </div>
+      <div style="display:flex;flex-direction:column;border-top:1px solid var(--ag-line)">
+        <div style="display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 24px;padding:20px 0;border-bottom:1px solid var(--ag-line)"><span style="flex:0 0 180px;font:var(--ag-mono-13);color:var(--ag-mute)">display-1 · 40–72</span><span style="flex:1 1 280px;min-width:0;font:var(--ag-display-1);letter-spacing:-0.045em;color:var(--ag-ink)">₹25,00,000</span></div>
+        <div style="display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 24px;padding:20px 0;border-bottom:1px solid var(--ag-line)"><span style="flex:0 0 180px;font:var(--ag-mono-13);color:var(--ag-mute)">display-2 · 32–48</span><span style="flex:1 1 280px;min-width:0;font:var(--ag-display-2);letter-spacing:-0.035em;color:var(--ag-ink)">Will the bank say yes?</span></div>
+        <div style="display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 24px;padding:16px 0;border-bottom:1px solid var(--ag-line)"><span style="flex:0 0 180px;font:var(--ag-mono-13);color:var(--ag-mute)">heading-24</span><span style="flex:1 1 280px;font:var(--ag-heading-24);letter-spacing:-0.02em;color:var(--ag-ink)">Repayment schedule</span></div>
+        <div style="display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 24px;padding:16px 0;border-bottom:1px solid var(--ag-line)"><span style="flex:0 0 180px;font:var(--ag-mono-13);color:var(--ag-mute)">heading-16</span><span style="flex:1 1 280px;font:var(--ag-heading-16);letter-spacing:-0.01em;color:var(--ag-ink)">Debt service coverage</span></div>
+        <div style="display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 24px;padding:16px 0;border-bottom:1px solid var(--ag-line)"><span style="flex:0 0 180px;font:var(--ag-mono-13);color:var(--ag-mute)">figure-40 · tnum</span><span style="flex:1 1 280px;font:var(--ag-figure-40);letter-spacing:-0.03em;color:var(--ag-ink)">{{ loan.min }} · {{ loan.emi }}</span></div>
+        <div style="display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 24px;padding:16px 0;border-bottom:1px solid var(--ag-line)"><span style="flex:0 0 180px;font:var(--ag-mono-13);color:var(--ag-mute)">label-13 · 500</span><span style="flex:1 1 280px;font:var(--ag-label-13);color:var(--ag-ink)">Loan amount · Rate of interest · Tenure</span></div>
+        <div style="display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 24px;padding:16px 0;border-bottom:1px solid var(--ag-line)"><span style="flex:0 0 180px;font:var(--ag-mono-13);color:var(--ag-mute)">copy-16</span><span style="flex:1 1 280px;max-width:var(--ag-container-text);font:var(--ag-copy-16);color:var(--ag-text);text-wrap:pretty">Banks usually look for a DSCR of 1.25 or more in every year of the loan. When one year falls short, the page says by how much and what would close the gap.</span></div>
+        <div style="display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 24px;padding:16px 0;border-bottom:1px solid var(--ag-line)"><span style="flex:0 0 180px;font:var(--ag-mono-13);color:var(--ag-mute)">copy-13 · dense</span><span style="flex:1 1 280px;max-width:var(--ag-container-text);font:var(--ag-copy-13);color:var(--ag-text)">Interest is charged monthly on the reducing balance; EMI stays fixed for the tenure.</span></div>
+        <div style="display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 24px;padding:16px 0;border-bottom:1px solid var(--ag-line)"><span style="flex:0 0 180px;font:var(--ag-mono-13);color:var(--ag-mute)">eyebrow · mono</span><span style="flex:1 1 280px;font:var(--ag-eyebrow);text-transform:uppercase;letter-spacing:0.06em;color:var(--ag-mute)">DSCR · Year 1 of 7</span></div>
+        <div style="display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 24px;padding:16px 0;border-bottom:1px solid var(--ag-line)"><span style="flex:0 0 180px;font:var(--ag-mono-13);color:var(--ag-mute)">mark · radius 28% of size</span><span style="flex:1 1 280px;display:flex;align-items:center;gap:12px"><span style="width:40px;height:40px;border-radius:11px;background:var(--ag-accent);color:var(--ag-on-accent);display:grid;place-items:center;font:600 24px/1 var(--ag-font-deva);padding-bottom:3px">अ</span><span style="font:600 24px/1 var(--ag-font-sans);letter-spacing:-0.025em;color:var(--ag-ink)">Arthaganit</span></span></div>
+      </div>
+    </div>
+  </section>
+
+  <section data-screen-label="03 Space" style="border-top:1px solid var(--ag-line)">
+    <div style="max-width:var(--ag-container);margin:0 auto;padding:var(--ag-section-y) var(--ag-margin);display:flex;flex-direction:column;gap:40px">
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <span style="font:var(--ag-eyebrow);text-transform:uppercase;letter-spacing:0.06em;color:var(--ag-mute)">03 · Space, shape, depth</span>
+        <h2 style="margin:0;font:var(--ag-display-2);letter-spacing:-0.035em;color:var(--ag-ink)">Spacing and sizes on a 4px grid.</h2>
+        <p style="margin:0;max-width:var(--ag-container-text);font:var(--ag-copy-16);color:var(--ag-mute);text-wrap:pretty">Spacing, control heights and status dots step in 4px. Radii have their own scale, and the अ mark’s corner is always 28% of its size.</p>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px">
+        <div style="background:var(--ag-surface);border-radius:var(--ag-radius-lg);box-shadow:var(--ag-shadow-1);padding:20px;display:flex;flex-direction:column;gap:12px">
+          <span style="font:var(--ag-label-13);color:var(--ag-ink);margin-bottom:4px">Spacing</span>
+          <sc-for list="{{ spaces }}" as="s" hint-placeholder-count="11">
+            <div style="display:flex;align-items:center;gap:12px">
+              <span style="width:64px;flex:none;font:var(--ag-mono-13);color:var(--ag-ink)">{{ s.n }}</span>
+              <span style="height:10px;width:{{ s.w }};max-width:100%;border-radius:2px;background:var(--ag-accent)"></span>
+              <span style="font:var(--ag-mono-13);color:var(--ag-mute)">{{ s.px }}</span>
+            </div>
+          </sc-for>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:16px">
+          <div style="background:var(--ag-surface);border-radius:var(--ag-radius-lg);box-shadow:var(--ag-shadow-1);padding:20px;display:flex;flex-direction:column;gap:16px">
+            <span style="font:var(--ag-label-13);color:var(--ag-ink)">Radius</span>
+            <div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px">
+              <div style="display:flex;flex-direction:column;gap:8px"><div style="aspect-ratio:1;border:1.5px solid var(--ag-ink);border-radius:4px"></div><span style="font:var(--ag-label-12);color:var(--ag-ink)">4 · xs</span><span style="font:var(--ag-copy-12);color:var(--ag-mute)">Badges</span></div>
+              <div style="display:flex;flex-direction:column;gap:8px"><div style="aspect-ratio:1;border:1.5px solid var(--ag-ink);border-radius:6px"></div><span style="font:var(--ag-label-12);color:var(--ag-ink)">6 · sm</span><span style="font:var(--ag-copy-12);color:var(--ag-mute)">Controls</span></div>
+              <div style="display:flex;flex-direction:column;gap:8px"><div style="aspect-ratio:1;border:1.5px solid var(--ag-ink);border-radius:10px"></div><span style="font:var(--ag-label-12);color:var(--ag-ink)">10 · md</span><span style="font:var(--ag-copy-12);color:var(--ag-mute)">Cards</span></div>
+              <div style="display:flex;flex-direction:column;gap:8px"><div style="aspect-ratio:1;border:1.5px solid var(--ag-ink);border-radius:14px"></div><span style="font:var(--ag-label-12);color:var(--ag-ink)">14 · lg</span><span style="font:var(--ag-copy-12);color:var(--ag-mute)">Panels</span></div>
+              <div style="display:flex;flex-direction:column;gap:8px"><div style="aspect-ratio:1;border:1.5px solid var(--ag-ink);border-radius:999px"></div><span style="font:var(--ag-label-12);color:var(--ag-ink)">full</span><span style="font:var(--ag-copy-12);color:var(--ag-mute)">Site CTAs</span></div>
+            </div>
+          </div>
+          <div style="background:var(--ag-surface-2);border-radius:var(--ag-radius-lg);padding:20px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px">
+            <div style="aspect-ratio:1.2;border-radius:var(--ag-radius-md);background:var(--ag-surface);box-shadow:var(--ag-shadow-0);padding:12px;font:var(--ag-label-12);color:var(--ag-ink)">0<div style="font:var(--ag-copy-12);color:var(--ag-mute)">Hairline</div></div>
+            <div style="aspect-ratio:1.2;border-radius:var(--ag-radius-md);background:var(--ag-surface);box-shadow:var(--ag-shadow-1);padding:12px;font:var(--ag-label-12);color:var(--ag-ink)">1<div style="font:var(--ag-copy-12);color:var(--ag-mute)">Card</div></div>
+            <div style="aspect-ratio:1.2;border-radius:var(--ag-radius-md);background:var(--ag-surface);box-shadow:var(--ag-shadow-2);padding:12px;font:var(--ag-label-12);color:var(--ag-ink)">2<div style="font:var(--ag-copy-12);color:var(--ag-mute)">Popover</div></div>
+            <div style="aspect-ratio:1.2;border-radius:var(--ag-radius-md);background:var(--ag-surface);box-shadow:var(--ag-shadow-3);padding:12px;font:var(--ag-label-12);color:var(--ag-ink)">3<div style="font:var(--ag-copy-12);color:var(--ag-mute)">Sheet</div></div>
+          </div>
+          <div style="background:var(--ag-surface);border-radius:var(--ag-radius-lg);box-shadow:var(--ag-shadow-1);padding:20px;display:flex;flex-direction:column;gap:12px">
+            <span style="font:var(--ag-label-13);color:var(--ag-ink)">Control heights</span>
+            <div style="display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px">
+              <div style="display:flex;flex-direction:column;gap:8px"><span style="height:28px;width:72px;border-radius:var(--ag-radius-sm);box-shadow:var(--ag-shadow-0);background:var(--ag-surface-2)"></span><span style="font:var(--ag-label-12);color:var(--ag-ink)">28 · table</span></div>
+              <div style="display:flex;flex-direction:column;gap:8px"><span style="height:32px;width:72px;border-radius:var(--ag-radius-sm);box-shadow:var(--ag-shadow-0);background:var(--ag-surface-2)"></span><span style="font:var(--ag-label-12);color:var(--ag-ink)">32 · desktop</span></div>
+              <div style="display:flex;flex-direction:column;gap:8px"><span style="height:40px;width:72px;border-radius:var(--ag-radius-sm);box-shadow:var(--ag-shadow-0);background:var(--ag-surface-2)"></span><span style="font:var(--ag-label-12);color:var(--ag-ink)">40 · forms</span></div>
+              <div style="display:flex;flex-direction:column;gap:8px"><span style="height:48px;width:72px;border-radius:var(--ag-radius-sm);box-shadow:var(--ag-shadow-0);background:var(--ag-surface-2)"></span><span style="font:var(--ag-label-12);color:var(--ag-ink)">48 · touch</span></div>
+            </div>
+            <span style="font:var(--ag-copy-13);color:var(--ag-mute)">Below 768px every control is 48px and inputs are 16px, so phones never zoom.</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section data-screen-label="04 Grid" style="border-top:1px solid var(--ag-line)">
+    <div style="max-width:var(--ag-container);margin:0 auto;padding:var(--ag-section-y) var(--ag-margin);display:flex;flex-direction:column;gap:32px">
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <span style="font:var(--ag-eyebrow);text-transform:uppercase;letter-spacing:0.06em;color:var(--ag-mute)">04 · Grid and containers</span>
+        <h2 style="margin:0;font:var(--ag-display-2);letter-spacing:-0.035em;color:var(--ag-ink)">Five widths, one grid.</h2>
+        <p style="margin:0;max-width:var(--ag-container-text);font:var(--ag-copy-16);color:var(--ag-mute);text-wrap:pretty">Mobile first. The grid below is live: it shows the columns for the width you are viewing now.</p>
+      </div>
+      <div style="position:relative;height:120px;display:grid;grid-template-columns:repeat({{ grid.cols }},minmax(0,1fr));gap:{{ grid.gutter }}px">
+        <sc-for list="{{ grid.colList }}" as="c" hint-placeholder-count="12">
+          <div style="background:var(--ag-accent-soft);border-radius:var(--ag-radius-xs);box-shadow:inset 0 0 0 1px color-mix(in oklch, var(--ag-accent) 25%, transparent);display:flex;align-items:flex-end;justify-content:center;padding-bottom:8px;font:var(--ag-eyebrow);color:var(--ag-accent-ink)">{{ c }}</div>
+        </sc-for>
+      </div>
+      <div style="border-radius:var(--ag-radius-lg);background:var(--ag-surface);box-shadow:var(--ag-shadow-1);overflow:hidden">
+        <div style="display:grid;grid-template-columns:{{ bpCols }};gap:12px;padding:10px 16px;background:var(--ag-surface-2);border-bottom:1px solid var(--ag-line);font:var(--ag-label-12);color:var(--ag-mute)">
+          <span>Width</span><span>Name</span><span style="text-align:right">Cols</span><span style="text-align:right">Gutter</span><sc-if value="{{ notPhone }}" hint-placeholder-val="{{ true }}"><span style="text-align:right">Margin</span><span>Container</span><span>App shell</span></sc-if>
+        </div>
+        <sc-for list="{{ bpRows }}" as="b" hint-placeholder-count="5">
+          <div style="display:grid;grid-template-columns:{{ bpCols }};gap:12px;align-items:center;padding:0 16px;min-height:44px;border-bottom:1px solid var(--ag-line);background:{{ b.bg }};font:var(--ag-copy-13);color:var(--ag-text)">
+            <span style="font:var(--ag-mono-13);color:var(--ag-ink)">{{ b.w }}</span><span style="font:var(--ag-label-13);color:{{ b.nameColor }}">{{ b.name }}</span><span style="text-align:right">{{ b.cols }}</span><span style="text-align:right">{{ b.gutter }}</span><sc-if value="{{ notPhone }}" hint-placeholder-val="{{ true }}"><span style="text-align:right">{{ b.margin }}</span><span>{{ b.container }}</span><span style="color:var(--ag-mute)">{{ b.shell }}</span></sc-if>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+  </section>
+
+  <section data-screen-label="05 Components" style="border-top:1px solid var(--ag-line)">
+    <div style="max-width:var(--ag-container);margin:0 auto;padding:var(--ag-section-y) var(--ag-margin);display:flex;flex-direction:column;gap:40px">
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <span style="font:var(--ag-eyebrow);text-transform:uppercase;letter-spacing:0.06em;color:var(--ag-mute)">05 · Components</span>
+        <h2 style="margin:0;font:var(--ag-display-2);letter-spacing:-0.035em;color:var(--ag-ink)">Controls, cards and figures.</h2>
+        <p style="margin:0;max-width:var(--ag-container-text);font:var(--ag-copy-16);color:var(--ag-mute);text-wrap:pretty">Sample case: Sharma Traders, with seven years of projected cash. Change the loan amount, rate or tenure in the form and every figure on this page recomputes.</p>
+      </div>
+
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:16px">
+        <div style="background:var(--ag-surface);border-radius:var(--ag-radius-lg);box-shadow:var(--ag-shadow-1);display:flex;flex-direction:column">
+          <div style="padding:16px 20px;border-bottom:1px solid var(--ag-line);font:var(--ag-heading-16);letter-spacing:-0.01em;color:var(--ag-ink)">Buttons</div>
+          <div style="padding:20px;display:flex;flex-direction:column;gap:20px">
+            <div style="display:flex;flex-wrap:wrap;gap:8px">
+              <button style="height:{{ ctlH }};padding:0 16px;border:0;border-radius:var(--ag-radius-sm);background:var(--ag-primary);color:var(--ag-on-primary);font:var(--ag-label-14);cursor:pointer" style-hover="background:var(--ag-primary-hover)">Calculate</button>
+              <button style="height:{{ ctlH }};padding:0 16px;border:0;border-radius:var(--ag-radius-sm);background:var(--ag-surface);box-shadow:inset 0 0 0 1px var(--ag-line-strong);color:var(--ag-ink);font:var(--ag-label-14);cursor:pointer" style-hover="background:var(--ag-surface-2)">Download PDF</button>
+              <button style="height:{{ ctlH }};padding:0 12px;border:0;border-radius:var(--ag-radius-sm);background:transparent;color:var(--ag-ink);font:var(--ag-label-14);cursor:pointer" style-hover="background:var(--ag-surface-2)">Edit inputs</button>
+              <button style="height:{{ ctlH }};padding:0 16px;border:0;border-radius:var(--ag-radius-sm);background:var(--ag-negative);color:oklch(1 0 0);font:var(--ag-label-14);cursor:pointer">Delete case</button>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px">
+              <button style="height:32px;padding:0 12px;border:0;border-radius:var(--ag-radius-sm);background:var(--ag-primary);color:var(--ag-on-primary);font:var(--ag-label-13);cursor:pointer">32 · Dense</button>
+              <button style="height:40px;padding:0 16px;border:0;border-radius:var(--ag-radius-sm);background:var(--ag-primary);color:var(--ag-on-primary);font:var(--ag-label-14);cursor:pointer">40 · Default</button>
+              <button style="height:48px;padding:0 20px;border:0;border-radius:var(--ag-radius-sm);background:var(--ag-primary);color:var(--ag-on-primary);font:var(--ag-label-16);cursor:pointer">48 · Touch</button>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:12px">
+              <button style="height:48px;padding:0 24px;border:0;border-radius:var(--ag-radius-full);background:var(--ag-accent);color:var(--ag-on-accent);font:var(--ag-label-16);cursor:pointer" style-hover="background:var(--ag-accent-hover)">Check my DSCR</button>
+              <button style="height:40px;padding:0 16px;border:0;border-radius:var(--ag-radius-sm);background:var(--ag-primary);color:var(--ag-on-primary);font:var(--ag-label-14);box-shadow:var(--ag-focus);cursor:pointer">Focused</button>
+              <button disabled="disabled" style="height:40px;padding:0 16px;border:0;border-radius:var(--ag-radius-sm);background:var(--ag-surface-2);color:var(--ag-faint);font:var(--ag-label-14)">Disabled</button>
+            </div>
+            <span style="font:var(--ag-copy-13);color:var(--ag-mute);text-wrap:pretty">Ink for the one main action per view. The Peacock pill appears only on the public site.</span>
+          </div>
+        </div>
+
+        <div style="background:var(--ag-surface);border-radius:var(--ag-radius-lg);box-shadow:var(--ag-shadow-1);display:flex;flex-direction:column">
+          <div style="padding:16px 20px;border-bottom:1px solid var(--ag-line);font:var(--ag-heading-16);letter-spacing:-0.01em;color:var(--ag-ink)">Form fields</div>
+          <div style="padding:20px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:16px 12px">
+            <label style="display:flex;flex-direction:column;gap:8px">
+              <span style="font:var(--ag-label-13);color:var(--ag-ink)">Loan amount</span>
+              <span style="display:flex;align-items:center;flex:1;min-width:0;height:{{ ctlH }};padding:0 12px;gap:8px;border-radius:var(--ag-radius-sm);background:var(--ag-surface);box-shadow:{{ fAmt.shadow }}"><span style="color:var(--ag-mute);font-size:{{ ctlFont }}">₹</span><input value="{{ amtStr }}" onChange="{{ onAmt }}" onFocus="{{ fAmt.focus }}" onBlur="{{ fAmt.blur }}" inputMode="numeric" style="flex:1;width:100%;min-width:0;border:0;outline:0;background:transparent;font:400 {{ ctlFont }}/1 var(--ag-font-sans);font-variant-numeric:tabular-nums;color:var(--ag-ink)"></span>
+              <span style="font:var(--ag-copy-12);color:{{ fAmt.hintColor }}">{{ fAmt.hint }}</span>
+            </label>
+            <label style="display:flex;flex-direction:column;gap:8px">
+              <span style="font:var(--ag-label-13);color:var(--ag-ink)">Rate of interest</span>
+              <span style="display:flex;align-items:center;flex:1;min-width:0;height:{{ ctlH }};padding:0 12px;gap:8px;border-radius:var(--ag-radius-sm);background:var(--ag-surface);box-shadow:{{ fRate.shadow }}"><input value="{{ rateStr }}" onChange="{{ onRate }}" onFocus="{{ fRate.focus }}" onBlur="{{ fRate.blur }}" inputMode="decimal" style="flex:1;width:100%;min-width:0;border:0;outline:0;background:transparent;font:400 {{ ctlFont }}/1 var(--ag-font-sans);font-variant-numeric:tabular-nums;color:var(--ag-ink)"><span style="color:var(--ag-mute);font-size:{{ ctlFont }}">% p.a.</span></span>
+              <span style="font:var(--ag-copy-12);color:{{ fRate.hintColor }}">{{ fRate.hint }}</span>
+            </label>
+            <div style="display:flex;flex-direction:column;gap:8px">
+              <label style="font:var(--ag-label-13);color:var(--ag-ink)">Tenure</label>
+              <div style="display:flex;gap:8px">
+                <span style="display:flex;align-items:center;flex:1;min-width:0;height:{{ ctlH }};padding:0 12px;gap:8px;border-radius:var(--ag-radius-sm);background:var(--ag-surface);box-shadow:{{ fTen.shadow }}"><input value="{{ tenStr }}" aria-label="Tenure" onChange="{{ onTen }}" onFocus="{{ fTen.focus }}" onBlur="{{ fTen.blur }}" inputMode="decimal" style="flex:1;width:100%;min-width:0;border:0;outline:0;background:transparent;font:400 {{ ctlFont }}/1 var(--ag-font-sans);font-variant-numeric:tabular-nums;color:var(--ag-ink)"></span>
+                <span role="group" aria-label="Tenure unit" style="display:flex;flex:none;padding:4px;gap:4px;height:{{ ctlH }};border-radius:var(--ag-radius-sm);background:var(--ag-surface-2)"><sc-for list="{{ units }}" as="u" hint-placeholder-count="2"><button onClick="{{ u.pick }}" aria-pressed="{{ u.on }}" style="display:grid;place-items:center;padding:0 12px;border:0;border-radius:var(--ag-radius-xs);background:{{ u.bg }};box-shadow:{{ u.shadow }};font:var(--ag-label-13);color:{{ u.color }};cursor:pointer">{{ u.label }}</button></sc-for></span>
+              </div>
+              <span style="font:var(--ag-copy-12);color:{{ fTen.hintColor }}">{{ fTen.hint }}</span>
+            </div>
+            <label style="display:flex;flex-direction:column;gap:8px">
+              <span style="font:var(--ag-label-13);color:var(--ag-ink)">Annual turnover</span>
+              <span style="display:flex;align-items:center;height:{{ ctlH }};padding:0 12px;gap:8px;border-radius:var(--ag-radius-sm);background:var(--ag-surface);box-shadow:inset 0 0 0 1px var(--ag-negative)"><span style="color:var(--ag-mute);font-size:{{ ctlFont }}">₹</span><input defaultValue="8,000" inputMode="numeric" style="flex:1;min-width:0;border:0;outline:0;background:transparent;font:400 {{ ctlFont }}/1 var(--ag-font-sans);color:var(--ag-ink)"></span>
+              <span style="font:var(--ag-copy-12);color:var(--ag-negative-ink)">Enter an amount above ₹10,000</span>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:16px">
+        <div style="background:var(--ag-surface);border-radius:var(--ag-radius-lg);box-shadow:var(--ag-shadow-1);display:flex;flex-direction:column">
+          <div style="padding:16px 20px;border-bottom:1px solid var(--ag-line);font:var(--ag-heading-16);letter-spacing:-0.01em;color:var(--ag-ink)">Choice controls</div>
+          <div style="padding:20px;display:flex;flex-direction:column;gap:20px">
+            <div role="tablist" style="display:flex;gap:4px;border-bottom:1px solid var(--ag-line)">
+              <sc-for list="{{ tabs }}" as="t" hint-placeholder-count="3"><button role="tab" aria-selected="{{ t.on }}" onClick="{{ t.pick }}" style="height:{{ ctlH }};margin-bottom:-1px;padding:0 12px;border:0;background:transparent;box-shadow:{{ t.line }};color:{{ t.color }};font:var(--ag-label-14);cursor:pointer">{{ t.label }}</button></sc-for>
+            </div>
+            <span style="font:var(--ag-copy-14);color:var(--ag-text);text-wrap:pretty">{{ tabText }}</span>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:16px 12px">
+              <label style="display:flex;flex-direction:column;gap:8px"><span style="font:var(--ag-label-13);color:var(--ag-ink)">Repayment type</span><select style="height:{{ ctlH }};padding:0 12px;border:0;border-radius:var(--ag-radius-sm);background:var(--ag-surface);box-shadow:inset 0 0 0 1px var(--ag-line-strong);color:var(--ag-ink);font:400 {{ ctlFont }}/1 var(--ag-font-sans)"><option>Fixed EMI</option><option>Equal principal</option><option>Bullet</option></select></label>
+              <label style="display:flex;flex-direction:column;gap:8px"><span style="font:var(--ag-label-13);color:var(--ag-ink)">First EMI</span><input type="month" defaultValue="2027-04" style="height:{{ ctlH }};padding:0 12px;border:0;border-radius:var(--ag-radius-sm);background:var(--ag-surface);box-shadow:inset 0 0 0 1px var(--ag-line-strong);color:var(--ag-ink);font:400 {{ ctlFont }}/1 var(--ag-font-sans)"></label>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:12px 32px">
+              <div role="radiogroup" aria-label="Interest charged" style="display:flex;flex-direction:column;gap:4px"><span style="font:var(--ag-label-13);color:var(--ag-ink)">Interest charged</span><label style="display:flex;align-items:center;gap:8px;min-height:{{ ctlH }};font:var(--ag-copy-14);color:var(--ag-text);cursor:pointer"><input type="radio" name="ag-int" defaultChecked="{{ true }}" style="width:16px;height:16px;margin:0;accent-color:var(--ag-primary)">Monthly, reducing balance</label><label style="display:flex;align-items:center;gap:8px;min-height:{{ ctlH }};font:var(--ag-copy-14);color:var(--ag-text);cursor:pointer"><input type="radio" name="ag-int" style="width:16px;height:16px;margin:0;accent-color:var(--ag-primary)">Yearly, reducing balance</label></div>
+              <div style="display:flex;flex-direction:column;gap:4px"><span style="font:var(--ag-label-13);color:var(--ag-ink)">Report includes</span><label style="display:flex;align-items:center;gap:8px;min-height:{{ ctlH }};font:var(--ag-copy-14);color:var(--ag-text);cursor:pointer"><input type="checkbox" name="ag-rep1" defaultChecked="{{ true }}" style="width:16px;height:16px;margin:0;accent-color:var(--ag-primary)">Repayment schedule</label><label style="display:flex;align-items:center;gap:8px;min-height:{{ ctlH }};font:var(--ag-copy-14);color:var(--ag-text);cursor:pointer"><input type="checkbox" name="ag-rep2" style="width:16px;height:16px;margin:0;accent-color:var(--ag-primary)">Monthly rows</label></div>
+            </div>
+          </div>
+        </div>
+        <div style="background:var(--ag-surface);border-radius:var(--ag-radius-lg);box-shadow:var(--ag-shadow-1);display:flex;flex-direction:column">
+          <div style="padding:16px 20px;border-bottom:1px solid var(--ag-line);font:var(--ag-heading-16);letter-spacing:-0.01em;color:var(--ag-ink)">Feedback and states</div>
+          <div style="padding:20px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:24px 16px">
+            <div style="display:flex;flex-direction:column;gap:8px"><span style="font:var(--ag-label-12);color:var(--ag-mute)">Toast · bottom of screen, 4 seconds</span><div style="display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:var(--ag-radius-md);background:var(--ag-primary);color:var(--ag-on-primary);box-shadow:var(--ag-shadow-2);font:var(--ag-copy-13)"><span style="flex:1;min-width:0">PDF ready</span><span style="font:var(--ag-label-13);text-decoration:underline;text-underline-offset:3px;cursor:pointer">Open</span></div></div>
+            <div style="display:flex;flex-direction:column;gap:8px"><span style="font:var(--ag-label-12);color:var(--ag-mute)">Tooltip · on hover and focus</span><div style="display:flex;flex-direction:column;align-items:flex-start;gap:8px"><span style="display:inline-flex;align-items:center;gap:8px;font:var(--ag-label-13);color:var(--ag-ink)">DSCR<span style="width:16px;height:16px;border-radius:50%;box-shadow:inset 0 0 0 1px var(--ag-line-strong);display:grid;place-items:center;font:var(--ag-label-12);color:var(--ag-mute)">?</span></span><span style="max-width:240px;padding:8px 12px;border-radius:var(--ag-radius-sm);background:var(--ag-primary);color:var(--ag-on-primary);font:var(--ag-copy-12)">Cash available each year divided by that year’s interest and principal.</span></div></div>
+            <div style="display:flex;flex-direction:column;gap:8px"><span style="font:var(--ag-label-12);color:var(--ag-mute)">Loading · keep the layout still</span><div style="display:flex;flex-direction:column;align-items:flex-start;gap:8px"><span style="height:12px;width:40%;border-radius:var(--ag-radius-xs);background:var(--ag-surface-2)"></span><span style="height:28px;width:70%;border-radius:var(--ag-radius-xs);background:var(--ag-surface-2)"></span><button disabled="disabled" aria-busy="true" style="height:{{ ctlH }};padding:0 16px;border:0;border-radius:var(--ag-radius-sm);background:var(--ag-primary);color:var(--ag-on-primary);font:var(--ag-label-14);opacity:0.6">Preparing PDF…</button></div></div>
+            <div style="display:flex;flex-direction:column;gap:8px"><span style="font:var(--ag-label-12);color:var(--ag-mute)">Empty</span><div style="display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:16px;border-radius:var(--ag-radius-md);box-shadow:inset 0 0 0 1px var(--ag-line)"><span style="font:var(--ag-heading-16);color:var(--ag-ink)">No cases yet</span><span style="font:var(--ag-copy-13);color:var(--ag-mute);text-wrap:pretty">Start with the borrower’s name and loan amount.</span><button style="height:{{ ctlH }};padding:0 16px;border:0;border-radius:var(--ag-radius-sm);background:var(--ag-primary);color:var(--ag-on-primary);font:var(--ag-label-14);cursor:pointer">New case</button></div></div>
+            <div style="display:flex;flex-direction:column;gap:8px;grid-column:1/-1"><span style="font:var(--ag-label-12);color:var(--ag-mute)">Dialog · confirm before anything is lost</span><div style="display:grid;place-items:center;padding:24px 16px;border-radius:var(--ag-radius-md);background:linear-gradient(oklch(0.15 0.01 250 / 0.45), oklch(0.15 0.01 250 / 0.45)), var(--ag-surface-2)"><div role="dialog" aria-label="Delete case" style="width:100%;max-width:360px;padding:20px;border-radius:var(--ag-radius-lg);background:var(--ag-surface);box-shadow:var(--ag-shadow-3);display:flex;flex-direction:column;gap:8px"><span style="font:var(--ag-heading-16);color:var(--ag-ink)">Delete Sharma Traders?</span><span style="font:var(--ag-copy-14);color:var(--ag-mute);text-wrap:pretty">The case and its 3 reports will be removed. This cannot be undone.</span><div style="display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-top:12px"><button style="height:{{ ctlH }};padding:0 16px;border:0;border-radius:var(--ag-radius-sm);background:var(--ag-surface);box-shadow:inset 0 0 0 1px var(--ag-line-strong);color:var(--ag-ink);font:var(--ag-label-14);cursor:pointer">Cancel</button><button style="height:{{ ctlH }};padding:0 16px;border:0;border-radius:var(--ag-radius-sm);background:var(--ag-negative);color:oklch(1 0 0);font:var(--ag-label-14);cursor:pointer">Delete case</button></div></div></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:1px;background:var(--ag-line);border-radius:var(--ag-radius-lg);overflow:hidden;box-shadow:var(--ag-shadow-0)">
+        <div style="background:var(--ag-surface);padding:20px;display:flex;flex-direction:column;gap:8px">
+          <span style="font:var(--ag-label-13);color:var(--ag-mute)">Monthly EMI</span>
+          <span style="font:var(--ag-figure-28);letter-spacing:-0.025em;color:var(--ag-ink)">{{ loan.emi }}</span>
+          <span style="font:var(--ag-copy-13);color:var(--ag-mute)">{{ loan.instalments }}</span>
+        </div>
+        <div style="background:var(--ag-surface);padding:20px;display:flex;flex-direction:column;gap:8px">
+          <span style="font:var(--ag-label-13);color:var(--ag-mute)">Average DSCR</span>
+          <span style="font:var(--ag-figure-28);letter-spacing:-0.025em;color:var(--ag-ink)">{{ loan.avg }}</span>
+          <sc-if value="{{ loan.meets }}" hint-placeholder-val="{{ false }}"><span style="display:flex;align-items:center;gap:8px;font:var(--ag-copy-13);color:var(--ag-positive-ink)"><span style="width:8px;height:8px;border-radius:50%;background:var(--ag-positive)"></span>Above 1.25× norm</span></sc-if><sc-if value="{{ loan.fails }}" hint-placeholder-val="{{ true }}"><span style="font:var(--ag-copy-13);color:var(--ag-mute)">Banks judge the lowest year</span></sc-if>
+        </div>
+        <div style="background:var(--ag-surface);padding:20px;display:flex;flex-direction:column;gap:8px">
+          <span style="font:var(--ag-label-13);color:var(--ag-mute)">Lowest DSCR · {{ loan.minYear }}</span>
+          <span style="font:var(--ag-figure-28);letter-spacing:-0.025em;color:{{ loan.minColor }}">{{ loan.min }}</span>
+          <sc-if value="{{ loan.fails }}" hint-placeholder-val="{{ true }}"><span style="display:flex;align-items:center;gap:8px;font:var(--ag-copy-13);color:var(--ag-negative-ink)"><span style="width:8px;height:8px;border-radius:50%;background:var(--ag-negative)"></span>Short by {{ loan.gap }}</span></sc-if><sc-if value="{{ loan.meets }}" hint-placeholder-val="{{ false }}"><span style="display:flex;align-items:center;gap:8px;font:var(--ag-copy-13);color:var(--ag-positive-ink)"><span style="width:8px;height:8px;border-radius:50%;background:var(--ag-positive)"></span>Meets 1.25× norm</span></sc-if>
+        </div>
+        <div style="background:var(--ag-surface);padding:20px;display:flex;flex-direction:column;gap:8px">
+          <span style="font:var(--ag-label-13);color:var(--ag-mute)">Total interest</span>
+          <span style="font:var(--ag-figure-28);letter-spacing:-0.025em;color:var(--ag-ink)">{{ loan.totInt }}</span>
+          <span style="font:var(--ag-copy-13);color:var(--ag-mute)">{{ loan.overText }}</span>
+        </div>
+      </div>
+
+      <div style="background:var(--ag-surface);border-radius:var(--ag-radius-lg);box-shadow:var(--ag-shadow-1)">
+        <div style="padding:16px 20px;border-bottom:1px solid var(--ag-line);display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px">
+          <span style="font:var(--ag-heading-16);letter-spacing:-0.01em;color:var(--ag-ink)">DSCR by year</span>
+          <span style="flex:1"></span>
+          <span style="display:flex;align-items:center;gap:8px;font:var(--ag-label-12);color:var(--ag-mute)"><span style="width:12px;height:12px;border-radius:2px;background:var(--ag-mute)"></span>Meets</span>
+          <span style="display:flex;align-items:center;gap:8px;font:var(--ag-label-12);color:var(--ag-mute)"><span style="width:12px;height:12px;border-radius:2px;background:var(--ag-negative)"></span>Below</span>
+          <span style="display:flex;align-items:center;gap:8px;font:var(--ag-label-12);color:var(--ag-mute)"><span style="width:16px;border-top:1.5px dashed var(--ag-ink)"></span>Bank norm 1.25×</span>
+        </div>
+        <div style="padding:24px 20px 16px;display:flex;gap:12px">
+          <div style="position:relative;flex:1;margin-left:40px;height:220px;display:flex;align-items:flex-end;gap:{{ loan.barGap }};border-bottom:1px solid var(--ag-line-strong)">
+            <sc-for list="{{ loan.ticks }}" as="t" hint-placeholder-count="5"><div style="position:absolute;left:0;right:0;bottom:{{ t.pos }};border-top:1px solid var(--ag-viz-grid)"><span style="position:absolute;left:-40px;top:-8px;width:32px;text-align:right;font:var(--ag-eyebrow);color:var(--ag-mute)">{{ t.label }}</span></div></sc-for>
+            <div style="position:absolute;left:0;right:0;bottom:{{ loan.thresholdPos }};border-top:1.5px dashed var(--ag-ink);z-index:2"></div>
+            <sc-for list="{{ loan.bars }}" as="b" hint-placeholder-count="7">
+              <div style="flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:8px;position:relative">
+                <span style="font:var(--ag-label-12);color:{{ b.valColor }}">{{ b.val }}</span>
+                <div style="width:100%;max-width:48px;height:{{ b.h }};border-radius:4px 4px 0 0;background:{{ b.color }}"></div>
+                <span style="position:absolute;bottom:-24px;font:var(--ag-eyebrow);color:var(--ag-mute)">{{ b.label }}</span>
+              </div>
+            </sc-for>
+          </div>
+        </div>
+        <div style="height:24px"></div>
+      </div>
+
+      <div style="background:var(--ag-surface);border-radius:var(--ag-radius-lg);box-shadow:var(--ag-shadow-1);overflow:hidden">
+        <div style="padding:16px 20px;border-bottom:1px solid var(--ag-line);display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px">
+          <span style="font:var(--ag-heading-16);letter-spacing:-0.01em;color:var(--ag-ink)">Repayment schedule</span>
+          <span style="font:var(--ag-copy-13);color:var(--ag-mute)">Yearly · tables become cards below 768px</span>
+        </div>
+        <sc-if value="{{ notPhone }}" hint-placeholder-val="{{ true }}">
+          <div style="overflow-x:auto">
+            <div style="min-width:760px">
+              <div style="display:grid;grid-template-columns:{{ tableCols }};gap:12px;padding:0 20px;height:36px;align-items:center;background:var(--ag-surface-2);border-bottom:1px solid var(--ag-line);font:var(--ag-label-12);color:var(--ag-mute)">
+                <span>Year</span><span style="text-align:right">Opening</span><span style="text-align:right">Interest</span><span style="text-align:right">Principal</span><span style="text-align:right">Closing</span><span style="text-align:right">Cash available</span><span style="text-align:right">DSCR</span>
+              </div>
+              <sc-for list="{{ loan.rows }}" as="r" hint-placeholder-count="7">
+                <div style="display:grid;grid-template-columns:{{ tableCols }};gap:12px;padding:0 20px;height:40px;align-items:center;border-bottom:1px solid var(--ag-line);font:var(--ag-copy-13);color:var(--ag-text)" style-hover="background:var(--ag-surface-2)">
+                  <span style="font:var(--ag-label-13);color:var(--ag-ink)">{{ r.y }}</span><span style="text-align:right">{{ r.open }}</span><span style="text-align:right">{{ r.int }}</span><span style="text-align:right">{{ r.prin }}</span><span style="text-align:right">{{ r.close }}</span><span style="text-align:right">{{ r.cash }}</span>
+                  <span style="display:flex;justify-content:flex-end"><sc-if value="{{ r.low }}" hint-placeholder-val="{{ false }}"><span style="display:inline-flex;align-items:center;gap:8px;height:24px;padding:0 8px;border-radius:var(--ag-radius-xs);background:var(--ag-negative-soft);color:var(--ag-negative-ink);font:var(--ag-label-12)"><span style="width:8px;height:8px;border-radius:50%;background:var(--ag-negative)"></span>{{ r.dscr }} below</span></sc-if><sc-if value="{{ r.ok }}" hint-placeholder-val="{{ true }}"><span style="font:var(--ag-label-13);color:var(--ag-ink)">{{ r.dscr }}</span></sc-if></span>
+                </div>
+              </sc-for>
+            </div>
+          </div>
+        </sc-if>
+        <sc-if value="{{ isPhone }}" hint-placeholder-val="{{ false }}">
+          <div style="display:flex;flex-direction:column">
+            <sc-for list="{{ loan.rows }}" as="r" hint-placeholder-count="7">
+              <div style="padding:16px 20px;border-bottom:1px solid var(--ag-line);display:flex;flex-direction:column;gap:12px">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:12px"><span style="font:var(--ag-label-14);color:var(--ag-ink)">{{ r.y }}</span><sc-if value="{{ r.low }}" hint-placeholder-val="{{ false }}"><span style="display:inline-flex;align-items:center;gap:8px;height:24px;padding:0 8px;border-radius:var(--ag-radius-xs);background:var(--ag-negative-soft);color:var(--ag-negative-ink);font:var(--ag-label-12)"><span style="width:8px;height:8px;border-radius:50%;background:var(--ag-negative)"></span>DSCR {{ r.dscr }} below</span></sc-if><sc-if value="{{ r.ok }}" hint-placeholder-val="{{ true }}"><span style="font:var(--ag-label-13);color:var(--ag-ink)">DSCR {{ r.dscr }}</span></sc-if></div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px 16px;font:var(--ag-copy-13)">
+                  <span style="display:flex;flex-direction:column"><span style="font:var(--ag-copy-12);color:var(--ag-mute)">Interest</span><span style="color:var(--ag-ink)">{{ r.int }}</span></span>
+                  <span style="display:flex;flex-direction:column"><span style="font:var(--ag-copy-12);color:var(--ag-mute)">Principal</span><span style="color:var(--ag-ink)">{{ r.prin }}</span></span>
+                  <span style="display:flex;flex-direction:column"><span style="font:var(--ag-copy-12);color:var(--ag-mute)">Cash available</span><span style="color:var(--ag-ink)">{{ r.cash }}</span></span>
+                  <span style="display:flex;flex-direction:column"><span style="font:var(--ag-copy-12);color:var(--ag-mute)">Closing</span><span style="color:var(--ag-ink)">{{ r.close }}</span></span>
+                </div>
+              </div>
+            </sc-for>
+          </div>
+        </sc-if>
+      </div>
+    </div>
+  </section>
+
+  <section data-screen-label="06 Composition" style="border-top:1px solid var(--ag-line)">
+    <div style="max-width:var(--ag-container);margin:0 auto;padding:var(--ag-section-y) var(--ag-margin);display:flex;flex-direction:column;gap:32px">
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <span style="font:var(--ag-eyebrow);text-transform:uppercase;letter-spacing:0.06em;color:var(--ag-mute)">06 · Composition</span>
+        <h2 style="margin:0;font:var(--ag-display-2);letter-spacing:-0.035em;color:var(--ag-ink)">The same parts, at {{ bpName }} width.</h2>
+        <p style="margin:0;max-width:var(--ag-container-text);font:var(--ag-copy-16);color:var(--ag-mute);text-wrap:pretty">{{ shellNote }}</p>
+      </div>
+
+      <div style="display:flex;min-height:620px;border-radius:var(--ag-radius-lg);overflow:hidden;background:var(--ag-bg);box-shadow:var(--ag-shadow-2)">
+        <sc-if value="{{ isDesktop }}" hint-placeholder-val="{{ true }}">
+          <aside style="flex:none;width:var(--ag-sidebar);background:var(--ag-surface-2);border-right:1px solid var(--ag-line);padding:12px 8px;display:flex;flex-direction:column;gap:4px">
+            <div style="display:flex;align-items:center;gap:8px;height:36px;padding:0 8px;margin-bottom:8px">
+              <span style="width:24px;height:24px;border-radius:7px;background:var(--ag-accent);color:var(--ag-on-accent);display:grid;place-items:center;font:600 13px/1 var(--ag-font-deva);padding-bottom:2px">अ</span>
+              <span style="font:600 14px/1 var(--ag-font-sans);letter-spacing:-0.015em;color:var(--ag-ink)">Arthaganit</span>
+            </div>
+            <span style="padding:8px 8px 4px;font:var(--ag-label-12);color:var(--ag-mute)">Tools</span>
+            <sc-for list="{{ nav }}" as="n" hint-placeholder-count="5">
+              <span style="display:flex;align-items:center;justify-content:space-between;height:32px;padding:0 8px;border-radius:var(--ag-radius-sm);background:{{ n.bg }};box-shadow:{{ n.shadow }};font:var(--ag-label-13);color:{{ n.color }};cursor:pointer" style-hover="background:var(--ag-surface)">{{ n.label }}<span style="font:var(--ag-eyebrow);color:var(--ag-mute)">{{ n.key }}</span></span>
+            </sc-for>
+            <span style="flex:1"></span>
+            <span style="display:flex;align-items:center;gap:8px;height:36px;padding:0 8px;font:var(--ag-label-13);color:var(--ag-text)"><span style="width:24px;height:24px;border-radius:50%;background:var(--ag-line-strong);display:grid;place-items:center;font:600 12px/1 var(--ag-font-sans);color:var(--ag-ink)">RS</span>R. Sharma</span>
+          </aside>
+        </sc-if>
+
+        <div style="flex:1;min-width:0;display:flex;flex-direction:column">
+          <div style="flex:none;height:{{ barH }};display:flex;align-items:center;gap:12px;padding:0 {{ appPad }};border-bottom:1px solid var(--ag-line);background:var(--ag-surface)">
+            <sc-if value="{{ isMobileish }}" hint-placeholder-val="{{ false }}">
+              <span style="width:24px;height:24px;flex:none;border-radius:7px;background:var(--ag-accent);color:var(--ag-on-accent);display:grid;place-items:center;font:600 14px/1 var(--ag-font-deva);padding-bottom:2px">अ</span>
+            </sc-if>
+            <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:var(--ag-label-13);color:var(--ag-mute)">{{ crumb }} <span style="color:var(--ag-ink)">DSCR</span></span>
+            <span style="flex:1"></span>
+            <sc-if value="{{ isTabletUp }}" hint-placeholder-val="{{ true }}">
+              <button style="height:32px;padding:0 12px;border:0;border-radius:var(--ag-radius-sm);background:transparent;color:var(--ag-ink);font:var(--ag-label-13);cursor:pointer" style-hover="background:var(--ag-surface-2)">Share</button>
+              <button style="height:32px;padding:0 12px;border:0;border-radius:var(--ag-radius-sm);background:var(--ag-primary);color:var(--ag-on-primary);font:var(--ag-label-13);cursor:pointer">Download PDF</button>
+            </sc-if>
+            <sc-if value="{{ isPhone }}" hint-placeholder-val="{{ false }}">
+              <button style="height:48px;padding:0 12px;border:0;border-radius:var(--ag-radius-sm);background:transparent;color:var(--ag-ink);font:var(--ag-label-14);cursor:pointer">Menu</button>
+            </sc-if>
+          </div>
+
+          <div style="flex:1;display:flex;min-height:0">
+            <div style="flex:1;min-width:0;padding:{{ appPad }};display:flex;flex-direction:column;gap:16px">
+              <div style="background:var(--ag-surface);border-radius:var(--ag-radius-md);box-shadow:var(--ag-shadow-1);padding:clamp(16px,2vw,24px);display:flex;flex-wrap:wrap;align-items:flex-end;gap:20px 32px">
+                <div style="flex:1 1 280px;min-width:0;display:flex;flex-direction:column;gap:8px">
+                  <sc-if value="{{ loan.fails }}" hint-placeholder-val="{{ true }}"><span style="display:inline-flex;align-self:flex-start;align-items:center;gap:8px;height:24px;padding:0 8px;border-radius:var(--ag-radius-xs);background:var(--ag-negative-soft);color:var(--ag-negative-ink);font:var(--ag-label-12)"><span style="width:8px;height:8px;border-radius:50%;background:var(--ag-negative)"></span>Not yet bankable</span></sc-if><sc-if value="{{ loan.meets }}" hint-placeholder-val="{{ false }}"><span style="display:inline-flex;align-self:flex-start;align-items:center;gap:8px;height:24px;padding:0 8px;border-radius:var(--ag-radius-xs);background:var(--ag-positive-soft);color:var(--ag-positive-ink);font:var(--ag-label-12)"><span style="width:8px;height:8px;border-radius:50%;background:var(--ag-positive)"></span>Meets the bank norm</span></sc-if>
+                  <span style="font:var(--ag-heading-24);font-size:clamp(20px,2vw,24px);letter-spacing:-0.02em;color:var(--ag-ink);text-wrap:balance">{{ loan.vTitle }}</span>
+                  <span style="font:var(--ag-copy-14);color:var(--ag-mute);text-wrap:pretty">{{ loan.vNote }}</span>
+                </div>
+                <div style="display:flex;gap:24px;flex-wrap:wrap">
+                  <span style="display:flex;flex-direction:column;gap:4px"><span style="font:var(--ag-label-12);color:var(--ag-mute)">Lowest</span><span style="font:var(--ag-figure-28);letter-spacing:-0.025em;color:{{ loan.minColor }}">{{ loan.min }}</span></span>
+                  <span style="display:flex;flex-direction:column;gap:4px"><span style="font:var(--ag-label-12);color:var(--ag-mute)">Average</span><span style="font:var(--ag-figure-28);letter-spacing:-0.025em;color:var(--ag-ink)">{{ loan.avg }}</span></span>
+                  <span style="display:flex;flex-direction:column;gap:4px"><span style="font:var(--ag-label-12);color:var(--ag-mute)">EMI</span><span style="font:var(--ag-figure-28);letter-spacing:-0.025em;color:var(--ag-ink)">{{ loan.emi }}</span></span>
+                </div>
+              </div>
+
+              <div style="display:grid;grid-template-columns:{{ compGrid }};gap:16px;align-items:start">
+                <div style="background:var(--ag-surface);border-radius:var(--ag-radius-md);box-shadow:var(--ag-shadow-1)">
+                  <div style="padding:12px 16px;border-bottom:1px solid var(--ag-line);font:var(--ag-label-14);color:var(--ag-ink)">Inputs</div>
+                  <div style="padding:16px;display:grid;grid-template-columns:{{ inputGrid }};gap:12px">
+                    <sc-for list="{{ appFields }}" as="f" hint-placeholder-count="4">
+                      <label style="display:flex;flex-direction:column;gap:8px">
+                        <span style="font:var(--ag-label-13);color:var(--ag-ink)">{{ f.label }}</span>
+                        <span style="display:flex;align-items:center;gap:8px;height:{{ appH }};padding:0 12px;border-radius:var(--ag-radius-sm);background:var(--ag-surface);box-shadow:inset 0 0 0 1px var(--ag-line-strong);font:400 {{ appFont }}/1 var(--ag-font-sans);color:var(--ag-ink)"><span style="color:var(--ag-mute)">{{ f.pre }}</span><span style="flex:1">{{ f.v }}</span><span style="color:var(--ag-mute)">{{ f.post }}</span></span>
+                      </label>
+                    </sc-for>
+                  </div>
+                </div>
+                <div style="background:var(--ag-surface);border-radius:var(--ag-radius-md);box-shadow:var(--ag-shadow-1)">
+                  <div style="padding:12px 16px;border-bottom:1px solid var(--ag-line);display:flex;align-items:center;justify-content:space-between;gap:8px;font:var(--ag-label-14);color:var(--ag-ink)">DSCR by year<span style="display:flex;align-items:center;gap:8px;font:var(--ag-label-12);color:var(--ag-mute)"><span style="width:16px;border-top:1.5px dashed var(--ag-ink)"></span>1.25×</span></div>
+                  <div style="padding:20px 16px 36px">
+                    <div style="position:relative;height:160px;display:flex;align-items:flex-end;gap:{{ loan.barGap }};border-bottom:1px solid var(--ag-line-strong)">
+                      <div style="position:absolute;left:0;right:0;bottom:{{ loan.thresholdPos }};border-top:1.5px dashed var(--ag-ink);z-index:2"></div>
+                      <sc-for list="{{ loan.bars }}" as="b" hint-placeholder-count="7">
+                        <div style="flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;position:relative">
+                          <span style="font:var(--ag-label-12);color:{{ b.valColor }}">{{ b.val }}</span>
+                          <div style="width:100%;max-width:36px;height:{{ b.h }};border-radius:4px 4px 0 0;background:{{ b.color }}"></div>
+                          <span style="position:absolute;bottom:-24px;font:var(--ag-eyebrow);color:var(--ag-mute)">{{ b.label }}</span>
+                        </div>
+                      </sc-for>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <sc-if value="{{ isWide }}" hint-placeholder-val="{{ false }}">
+              <aside style="flex:none;width:var(--ag-inspector);border-left:1px solid var(--ag-line);background:var(--ag-surface);padding:16px;display:flex;flex-direction:column;gap:12px">
+                <span style="font:var(--ag-label-14);color:var(--ag-ink)">Assumptions</span>
+                <sc-for list="{{ assumptions }}" as="a" hint-placeholder-count="4">
+                  <div style="display:flex;flex-direction:column;gap:4px;padding-bottom:12px;border-bottom:1px solid var(--ag-line)">
+                    <span style="font:var(--ag-label-12);color:var(--ag-mute)">{{ a.k }}</span>
+                    <span style="font:var(--ag-copy-13);color:var(--ag-ink)">{{ a.v }}</span>
+                  </div>
+                </sc-for>
+              </aside>
+            </sc-if>
+          </div>
+
+          <sc-if value="{{ isPhone }}" hint-placeholder-val="{{ false }}">
+            <div style="flex:none;padding:12px 16px;border-top:1px solid var(--ag-line);background:var(--ag-surface);display:flex;gap:8px">
+              <button style="flex:1;height:48px;border:0;border-radius:var(--ag-radius-sm);background:var(--ag-primary);color:var(--ag-on-primary);font:var(--ag-label-16)">Download PDF</button>
+              <button style="height:48px;padding:0 16px;border:0;border-radius:var(--ag-radius-sm);background:var(--ag-surface);box-shadow:inset 0 0 0 1px var(--ag-line-strong);color:var(--ag-ink);font:var(--ag-label-16)">Share</button>
+            </div>
+          </sc-if>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section data-screen-label="07 Documents" style="border-top:1px solid var(--ag-line)">
+    <div style="max-width:var(--ag-container);margin:0 auto;padding:var(--ag-section-y) var(--ag-margin);display:flex;flex-direction:column;gap:40px">
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <span style="font:var(--ag-eyebrow);text-transform:uppercase;letter-spacing:0.06em;color:var(--ag-mute)">07 · Documents</span>
+        <h2 style="margin:0;font:var(--ag-display-2);letter-spacing:-0.035em;color:var(--ag-ink)">What the bank receives.</h2>
+        <p style="margin:0;max-width:var(--ag-container-text);font:var(--ag-copy-16);color:var(--ag-mute);text-wrap:pretty">Reports print on A4 in black ink. Same figures as the screen, set in points, and nothing needs colour to be read.</p>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:40px;align-items:flex-start">
+        <div style="flex:none;width:{{ docW }};height:{{ docH }};overflow:hidden;border-radius:var(--ag-radius-xs);box-shadow:var(--ag-shadow-2)">
+          <div style="width:794px;height:1123px;transform:{{ docScale }};transform-origin:0 0;background:oklch(1 0 0);color:oklch(0.18 0 0);padding:var(--ag-print-margin);display:flex;flex-direction:column;gap:16pt;font:var(--ag-print-body);font-variant-numeric:tabular-nums">
+            <div style="display:flex;align-items:center;gap:8pt;padding-bottom:8pt;border-bottom:1pt solid oklch(0.18 0 0)"><span style="width:16pt;height:16pt;border-radius:4.5pt;background:oklch(0.18 0 0);color:oklch(1 0 0);display:grid;place-items:center;font:600 10pt/1 var(--ag-font-deva);padding-bottom:1pt">अ</span><span style="font:600 11pt/1 var(--ag-font-sans)">Arthaganit</span><span style="flex:1"></span><span style="font:var(--ag-print-note);color:oklch(0.4 0 0)">DSCR report · Sharma Traders</span></div>
+            <div style="display:flex;flex-direction:column;gap:4pt"><span style="font:var(--ag-print-title)">Debt service coverage</span><span style="color:oklch(0.4 0 0)">Term loan {{ loan.amount }} at {{ loan.rateText }} over {{ loan.tenureText }} · EMI {{ loan.emi }} · Prepared {{ today }}</span></div>
+            <div style="display:flex;flex-direction:column;gap:2pt;padding:8pt 12pt;border:1pt solid oklch(0.18 0 0)"><span style="font:var(--ag-print-heading)">{{ loan.vTitle }}</span><span>{{ loan.vNote }}</span></div>
+            <div style="display:flex;flex-direction:column;font:var(--ag-print-table)">
+              <div style="display:grid;grid-template-columns:36pt repeat(5,minmax(0,1fr)) 60pt;gap:8pt;padding:4pt 0;border-bottom:1pt solid oklch(0.18 0 0);font-weight:600"><span>Year</span><span style="text-align:right">Opening</span><span style="text-align:right">Interest</span><span style="text-align:right">Principal</span><span style="text-align:right">Closing</span><span style="text-align:right">Cash available</span><span style="text-align:right">DSCR</span></div>
+              <sc-for list="{{ loan.rows }}" as="r" hint-placeholder-count="7"><div style="display:grid;grid-template-columns:36pt repeat(5,minmax(0,1fr)) 60pt;gap:8pt;padding:3pt 0;border-bottom:0.5pt solid oklch(0.82 0 0)"><span>{{ r.yn }}</span><span style="text-align:right">{{ r.open }}</span><span style="text-align:right">{{ r.int }}</span><span style="text-align:right">{{ r.prin }}</span><span style="text-align:right">{{ r.close }}</span><span style="text-align:right">{{ r.cash }}</span><span style="text-align:right;color:{{ r.docColor }};font-weight:{{ r.docWeight }}">{{ r.dscrDoc }}</span></div></sc-for>
+            </div>
+            <span style="font:var(--ag-print-note);color:oklch(0.4 0 0)">Cash available = profit after tax + depreciation + interest. Interest charged monthly on the reducing balance. Bank norm: DSCR of 1.25× in every year.</span>
+            <span style="flex:1"></span>
+            <div style="display:flex;justify-content:space-between;gap:8pt;padding-top:6pt;border-top:0.5pt solid oklch(0.82 0 0);font:var(--ag-print-note);color:oklch(0.4 0 0)"><span>Sharma Traders · DSCR report</span><span>Page 1 of 1</span></div>
+          </div>
+        </div>
+        <div style="flex:1 1 280px;min-width:0;display:flex;flex-direction:column;border-top:1px solid var(--ag-line)">
+        <div style="display:flex;flex-direction:column;gap:4px;padding:16px 0;border-bottom:1px solid var(--ag-line)"><span style="font:var(--ag-label-14);color:var(--ag-ink)">Page</span><span style="font:var(--ag-copy-14);color:var(--ag-mute);text-wrap:pretty">A4 portrait, 16mm margins. Case name and “Page x of y” on every page.</span></div>
+        <div style="display:flex;flex-direction:column;gap:4px;padding:16px 0;border-bottom:1px solid var(--ag-line)"><span style="font:var(--ag-label-14);color:var(--ag-ink)">Type</span><span style="font:var(--ag-copy-14);color:var(--ag-mute);text-wrap:pretty">Geist in points: title 16, headings 12, body 10, tables 9, notes 8. Nothing smaller.</span></div>
+        <div style="display:flex;flex-direction:column;gap:4px;padding:16px 0;border-bottom:1px solid var(--ag-line)"><span style="font:var(--ag-label-14);color:var(--ag-ink)">Ink</span><span style="font:var(--ag-copy-14);color:var(--ag-mute);text-wrap:pretty">Black on white. Red only for a failing figure, and always with the word “below”.</span></div>
+        <div style="display:flex;flex-direction:column;gap:4px;padding:16px 0;border-bottom:1px solid var(--ag-line)"><span style="font:var(--ag-label-14);color:var(--ag-ink)">Amounts</span><span style="font:var(--ag-copy-14);color:var(--ag-mute);text-wrap:pretty">Full rupees with Indian grouping (₹12,34,567). No lakh shorthand in tables.</span></div>
+        <div style="display:flex;flex-direction:column;gap:4px;padding:16px 0;border-bottom:1px solid var(--ag-line)"><span style="font:var(--ag-label-14);color:var(--ag-ink)">Tables</span><span style="font:var(--ag-copy-14);color:var(--ag-mute);text-wrap:pretty">Figures right-aligned. The header row repeats on every page; no row splits across pages.</span></div>
+        <div style="display:flex;flex-direction:column;gap:4px;padding:16px 0;border-bottom:1px solid var(--ag-line)"><span style="font:var(--ag-label-14);color:var(--ag-ink)">Sources</span><span style="font:var(--ag-copy-14);color:var(--ag-mute);text-wrap:pretty">Every report ends with its assumptions and the date it was prepared.</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer style="border-top:1px solid var(--ag-line)">
+    <div style="max-width:var(--ag-container);margin:0 auto;padding:32px var(--ag-margin);display:flex;flex-wrap:wrap;gap:8px 24px;font:var(--ag-copy-13);color:var(--ag-mute)">
+      <span>Arthaganit System 1.0</span><span>Tokens: system/ag-tokens.css</span><span>Tailwind: system/ag-tailwind.preset.js</span>
+    </div>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;theme&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;light&quot;,&quot;dark&quot;],&quot;default&quot;:&quot;light&quot;,&quot;tsType&quot;:&quot;'light'|'dark'&quot;}}">
+class Component extends DCLogic {
+  static CASH = [600000, 680000, 740000, 800000, 860000, 910000, 950000];
+  state = { w: window.innerWidth, theme: null, amt: '25,00,000', rate: '9.5', ten: '7', unit: 'y', focus: null, tab: 'Summary' };
+  ok = { P: 2500000, rate: 9.5, n: 84 };
+  componentDidMount() {
+    const q = new URLSearchParams(location.search);
+    this.setState({ theme: q.get('theme') });
+    this.onR = () => this.setState({ w: window.innerWidth });
+    window.addEventListener('resize', this.onR);
+    this.syncRoot();
+  }
+  componentDidUpdate() { this.syncRoot(); }
+  componentWillUnmount() { window.removeEventListener('resize', this.onR); }
+  syncRoot() { const d = document.documentElement.dataset; d.theme = this.theme(); delete d.accent; }
+  theme() { return this.state.theme || this.props.theme || 'light'; }
+  bp() {
+    const w = this.state.w;
+    if (w < 768) return 'phone';
+    if (w < 1024) return 'tablet';
+    if (w < 1440) return 'laptop';
+    if (w < 1920) return 'desktop';
+    return 'wide';
+  }
+  num(s) { const t = String(s).replace(/[^0-9.]/g, ''); return t === '' ? NaN : Number(t); }
+  inputs() {
+    const s = this.state, P = this.num(s.amt), rate = this.num(s.rate), t = this.num(s.ten);
+    const n = s.unit === 'y' ? Math.round(t * 12) : Math.round(t);
+    const err = {
+      amt: P >= 10000 && P <= 1e10 ? '' : 'Enter an amount from ₹10,000',
+      rate: rate > 0 && rate <= 30 ? '' : 'Enter a rate above 0% and up to 30%',
+      ten: n >= 12 && n <= 360 ? '' : (s.unit === 'y' ? 'Enter 1 to 30 years' : 'Enter 12 to 360 months'),
+    };
+    if (!err.amt) this.ok.P = P;
+    if (!err.rate) this.ok.rate = rate;
+    if (!err.ten) this.ok.n = n;
+    return { ...this.ok, err };
+  }
+  blur(k) {
+    const p = { focus: null };
+    if (k === 'amt') { const P = this.num(this.state.amt); if (P >= 10000) p.amt = Math.round(P).toLocaleString('en-IN'); }
+    this.setState(p);
+  }
+  pickUnit(u) {
+    if (u === this.state.unit) return;
+    const n = this.ok.n;
+    this.setState({ unit: u, ten: u === 'm' ? String(n) : String(+(n / 12).toFixed(2)) });
+  }
+  schedule(P, rate, n) {
+    const r = rate / 1200, f = Math.pow(1 + r, n), emi = P * r * f / (f - 1);
+    const C = Component.CASH, years = [];
+    let bal = P;
+    for (let y = 0; y * 12 < n; y++) {
+      const open = bal, months = Math.min(12, n - y * 12);
+      let int = 0, prin = 0;
+      for (let m = 0; m < months; m++) {
+        const i = bal * r, p = y * 12 + m === n - 1 ? bal : emi - i;
+        int += i; prin += p; bal -= p;
+      }
+      const cash = C[Math.min(y, C.length - 1)] * months / 12, ds = int + prin;
+      years.push({ y: y + 1, open, int, prin, close: Math.max(0, bal), cash, ds, dscr: cash / ds });
+    }
+    const sum = k => years.reduce((a, b) => a + b[k], 0);
+    const min = Math.min(...years.map(v => v.dscr));
+    return { emi, years, avg: sum('cash') / sum('ds'), min, minY: years.find(v => v.dscr === min), totInt: sum('int') };
+  }
+  seg(on) { return { bg: on ? 'var(--ag-surface)' : 'transparent', shadow: on ? 'var(--ag-shadow-1)' : 'none', color: on ? 'var(--ag-ink)' : 'var(--ag-mute)', on: on ? 'true' : 'false' }; }
+  renderVals() {
+    const bp = this.bp(), w = this.state.w;
+    const B = {
+      phone: { name: 'Phone', w: '390', cols: 4, gutter: 16, margin: 16, container: 'Fluid', shell: 'Top bar + sticky answer' },
+      tablet: { name: 'Tablet', w: '768', cols: 8, gutter: 24, margin: 32, container: 'Fluid', shell: 'Top bar, 2-up panels' },
+      laptop: { name: 'Laptop', w: '1024', cols: 12, gutter: 24, margin: 32, container: 'Fluid', shell: 'Sidebar 240 + content' },
+      desktop: { name: 'Desktop', w: '1440', cols: 12, gutter: 24, margin: 32, container: '1200', shell: 'Sidebar + split view' },
+      wide: { name: 'Wide', w: '1920', cols: 12, gutter: 32, margin: 32, container: '1440', shell: 'Sidebar + split + inspector' },
+    };
+    const cur = B[bp];
+    const grays = ['50','100','200','300','400','500','600','700','800','900','1000'].map(n => ({ n, v: `var(--ag-gray-${n})` }));
+    const roles = [
+      ['bg', 'Page canvas'], ['surface', 'Cards, inputs'], ['surface-2', 'Wells, table heads'], ['line', 'Every 1px border'],
+      ['ink', 'Headings, primary'], ['text', 'Body copy'], ['mute', 'Secondary, labels'],
+    ].map(([n, use]) => ({ n, use, v: `var(--ag-${n})` }));
+    const spaces = [1,2,3,4,6,8,10,12,16,24,32].map(k => ({ n: `space-${k}`, px: `${k*4}px`, w: `${k*4}px` }));
+    const isPhone = bp === 'phone';
+
+    const { P, rate, n, err } = this.inputs();
+    const L = this.schedule(P, rate, n);
+    const inr = x => '₹' + Math.round(x).toLocaleString('en-IN');
+    const lakh = x => '₹' + (x / 1e5).toFixed(2) + ' L';
+    const x2 = v => v.toFixed(2) + '×';
+    const words = x => x >= 1e7 ? +(x / 1e7).toFixed(2) + ' crore' : x >= 1e5 ? +(x / 1e5).toFixed(2) + ' lakh' : inr(x);
+    const tt = k => k % 12 === 0 ? (k / 12) + (k === 12 ? ' year' : ' years') : k + ' months';
+    const NORM = 1.25, fails = L.min < NORM, minY = L.minY;
+    const short = L.years.filter(v => v.dscr < NORM);
+    let fix = null;
+    if (fails) for (let k = n + 12; k <= 360; k += 12) { const S = this.schedule(P, rate, k); if (S.min >= NORM) { fix = { n: k, emi: S.emi }; break; } }
+    const gap = inr(NORM * minY.ds - minY.cash);
+    const vTitle = !fails ? 'Every year clears the 1.25× norm.' : short.length === 1 ? `Year ${minY.y} falls short of the 1.25× norm.` : `${short.length} years fall short of the 1.25× norm.`;
+    const vNote = !fails ? `Lowest is Year ${minY.y} at ${x2(L.min)}.`
+      : `Add ${gap} of cash in Year ${minY.y}${short.length > 1 ? ' and more in the other short years' : ''}, or `
+        + (fix ? `stretch the tenure to ${tt(fix.n)} (EMI ${inr(fix.emi)}).` : 'reduce the loan. Stretching the tenure to 30 years does not close the gap.');
+    const maxD = Math.max(...L.years.map(v => v.dscr));
+    const raw = Math.max(2.5, maxD * 1.1);
+    const step = [0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500].find(s => raw / s <= 5) || 1000;
+    const SCALE = Math.ceil(raw / step) * step;
+    const ticks = [];
+    for (let v = step; v <= SCALE + 1e-9; v += step) ticks.push({ pos: (v / SCALE * 100) + '%', label: step < 1 ? v.toFixed(1) : String(v) });
+    const many = L.years.length > 12;
+    const loan = {
+      emi: inr(L.emi), avg: x2(L.avg), min: x2(L.min), minYear: `Year ${minY.y}`, totInt: lakh(L.totInt), amount: inr(P), gap,
+      meets: !fails, fails, minColor: fails ? 'var(--ag-negative-ink)' : 'var(--ag-ink)', vTitle, vNote,
+      instalments: `${n} instalments`, overText: `Over ${tt(n)}`, rateText: `${rate}% p.a.`, tenureText: tt(n),
+      thresholdPos: (NORM / SCALE * 100) + '%', ticks, barGap: many ? '4px' : 'clamp(8px,2vw,24px)',
+      bars: L.years.map(v => {
+        const low = v.dscr < NORM;
+        return { label: !many || v.y === 1 || v.y % 5 === 0 ? 'Y' + v.y : '', h: (v.dscr / SCALE * 100) + '%', val: many ? '' : v.dscr.toFixed(2), color: low ? 'var(--ag-negative)' : 'var(--ag-mute)', valColor: low ? 'var(--ag-negative-ink)' : 'var(--ag-ink)' };
+      }),
+      rows: L.years.map(v => {
+        const low = v.dscr < NORM;
+        return { y: 'Year ' + v.y, yn: String(v.y), open: inr(v.open), int: inr(v.int), prin: inr(v.prin), close: inr(v.close), cash: inr(v.cash), dscr: x2(v.dscr), low, ok: !low,
+          dscrDoc: low ? x2(v.dscr) + ' below' : x2(v.dscr), docColor: low ? 'oklch(0.5 0.18 25)' : 'inherit', docWeight: low ? '600' : '400' };
+      }),
+    };
+    const fld = (k, e, hint) => {
+      const on = this.state.focus === k;
+      return {
+        shadow: on ? 'inset 0 0 0 1px var(--ag-accent), var(--ag-focus)' : e ? 'inset 0 0 0 1px var(--ag-negative)' : 'inset 0 0 0 1px var(--ag-line-strong)',
+        hint: e || hint, hintColor: e ? 'var(--ag-negative-ink)' : 'var(--ag-mute)',
+        focus: () => this.setState({ focus: k }), blur: () => this.blur(k),
+      };
+    };
+    const isDesktop = ['laptop', 'desktop', 'wide'].includes(bp);
+    const notes = {
+      phone: 'Phone: the answer comes first, inputs follow in one column, and the main action stays pinned to the bottom at 48px.',
+      tablet: 'Tablet: top bar with actions, answer across the top, inputs and chart stacked with two-up fields.',
+      laptop: 'Laptop: persistent 240px sidebar, 32px controls, inputs beside the chart.',
+      desktop: 'Desktop: sidebar and split view at compact density; the answer still leads.',
+      wide: 'Wide: a 320px inspector joins on the right with the assumptions behind the figures.',
+    };
+    const nav = [['Cases'], ['DSCR'], ['EMI'], ['CMA data'], ['Project report']].map(([label], i) => {
+      const on = label === 'DSCR';
+      return { label, key: `Alt+${i + 1}`, bg: on ? 'var(--ag-surface)' : 'transparent', shadow: on ? 'var(--ag-shadow-1)' : 'none', color: on ? 'var(--ag-ink)' : 'var(--ag-text)' };
+    });
+    const tabs = ['Summary', 'Schedule', 'Assumptions'].map(label => {
+      const on = this.state.tab === label;
+      return { label, on: on ? 'true' : 'false', pick: () => this.setState({ tab: label }), line: on ? 'inset 0 -2px 0 var(--ag-ink)' : 'none', color: on ? 'var(--ag-ink)' : 'var(--ag-mute)' };
+    });
+    const tabText = {
+      Summary: `EMI ${inr(L.emi)} for ${tt(n)}. Lowest DSCR ${x2(L.min)} in Year ${minY.y}.`,
+      Schedule: `${L.years.length} yearly rows, from ${inr(P)} down to ₹0.`,
+      Assumptions: 'Interest monthly on the reducing balance. Cash after Year 7 held at the Year 7 level.',
+    }[this.state.tab];
+    const margin = Math.min(32, Math.max(16, w * 0.04));
+    const ds = Math.max(0.3, Math.min(0.6, (w - 2 * margin) / 794));
+    return {
+      bpName: B[bp].w + 'px', shellNote: notes[bp], nav, tabs, tabText,
+      crumb: isPhone ? 'Sharma Traders /' : 'Cases / Sharma Traders /',
+      barH: isPhone ? '56px' : '48px', appPad: isPhone ? '16px' : '20px',
+      compGrid: isDesktop ? 'minmax(260px,320px) minmax(0,1fr)' : 'minmax(0,1fr)',
+      inputGrid: bp === 'tablet' ? '1fr 1fr' : '1fr',
+      appH: isDesktop ? '32px' : (isPhone ? '48px' : '40px'), appFont: isDesktop ? '13px' : (isPhone ? '16px' : '14px'),
+      appFields: [
+        { label: 'Loan amount', pre: '₹', v: Math.round(P).toLocaleString('en-IN'), post: '' },
+        { label: 'Rate of interest', pre: '', v: String(rate), post: '% p.a.' },
+        { label: 'Tenure', pre: '', v: n % 12 === 0 ? String(n / 12) : String(n), post: n % 12 === 0 ? 'years' : 'months' },
+        { label: 'Cash available, Year 1', pre: '₹', v: '6,00,000', post: '' },
+      ],
+      assumptions: [
+        { k: 'Bank norm', v: 'DSCR of 1.25× in every year' },
+        { k: 'Cash available', v: 'Profit after tax + depreciation + interest' },
+        { k: 'Interest', v: 'Monthly on reducing balance, fixed EMI' },
+        { k: 'Longer tenures', v: 'Cash after Year 7 held at the Year 7 level' },
+        { k: 'Data', v: 'Sample case for this system page' },
+      ],
+      amtStr: this.state.amt, rateStr: this.state.rate, tenStr: this.state.ten,
+      onAmt: e => this.setState({ amt: e.target.value }), onRate: e => this.setState({ rate: e.target.value }), onTen: e => this.setState({ ten: e.target.value }),
+      fAmt: fld('amt', err.amt, words(P)), fRate: fld('rate', err.rate, 'Per year, on the reducing balance'),
+      fTen: fld('ten', err.ten, this.state.unit === 'y' ? `${n} monthly instalments` : tt(n)),
+      units: [['y', 'Years'], ['m', 'Months']].map(([u, label]) => ({ label, pick: () => this.pickUnit(u), ...this.seg(this.state.unit === u) })),
+      loan, ctlH: isPhone ? '48px' : '40px', ctlFont: isPhone ? '16px' : '14px',
+      tableCols: 'minmax(64px,0.7fr) repeat(5,minmax(0,1fr)) 112px',
+      docScale: `scale(${ds})`, docW: Math.round(794 * ds) + 'px', docH: Math.round(1123 * ds) + 'px',
+      today: new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }),
+      theme: this.theme(),
+      bp, isPhone, notPhone: !isPhone, isTabletUp: bp !== 'phone', isDesktop, isWide: bp === 'wide', isMobileish: ['phone','tablet'].includes(bp),
+      bpChip: isPhone ? `${w} · ${cur.cols} col` : `${w}px · ${cur.name} · ${cur.cols} col`,
+      grays, roles, spaces,
+      viz: ['var(--ag-viz-1)','var(--ag-viz-2)','var(--ag-viz-3)','var(--ag-viz-4)','var(--ag-viz-5)','var(--ag-viz-muted)'],
+      grid: { cols: cur.cols, gutter: cur.gutter, colList: Array.from({ length: cur.cols }, (_, i) => i + 1) },
+      bpCols: isPhone ? '56px 1fr 40px 56px' : '64px 96px 48px 64px 64px 96px 1fr',
+      bpRows: Object.keys(B).map(k => ({ ...B[k], gutter: B[k].gutter + 'px', margin: B[k].margin + 'px', bg: k === bp ? 'var(--ag-accent-soft)' : 'transparent', nameColor: k === bp ? 'var(--ag-accent-ink)' : 'var(--ag-ink)' })),
+    };
+  }
+}
+</script>
+</body>
+</html>

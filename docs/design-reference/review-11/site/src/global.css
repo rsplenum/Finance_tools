@@ -1,0 +1,896 @@
+@import "tailwindcss" source(".");
+
+/* Tailwind's dark: variant keys on the `dark` class of <html>, set by theme.ts (and before first paint by THEME_BOOT). */
+@custom-variant dark (&:where(.dark, .dark *));
+/* A shared part styled for the new look only (UX3): the estimate and the report keep the old one until UX4. */
+@custom-variant new (&:where(body[data-look='new'] *));
+
+/*
+ * The design tokens (docs/DESIGN.md, "Tokens"; D-UX-58). Each is a role, not a colour: `text-ink`, `bg-canvas`,
+ * `border-edge`, `bg-accent`, and needs no dark: twin, since its value changes with the theme below. They map onto
+ * Tailwind's palette, so today's look is kept; UX2 sets the look by changing this mapping only. Raw palette classes
+ * (a palette shade by name) are counted by the site check and may not grow (scripts/design-baseline.json).
+ */
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-line: var(--line);
+  --color-edge: var(--edge);
+  --color-field: var(--field);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-on-accent: var(--on-accent);
+  --color-link: var(--link);
+  --color-focus: var(--focus);
+  --color-good: var(--good);
+  --color-warn: var(--warn);
+  --color-bad: var(--bad);
+  --color-good-tint: var(--good-tint);
+  --color-warn-tint: var(--warn-tint);
+  --color-bad-tint: var(--bad-tint);
+  --radius-control: var(--radius-md);
+  --radius-card: var(--radius-lg);
+  --color-stage: var(--stage);
+  --color-on-stage: var(--on-stage);
+  --color-spark-1: var(--spark-1);
+  --color-spark-2: var(--spark-2);
+  --color-spark-3: var(--spark-3);
+  --color-desk: var(--desk);
+  --color-on-desk: var(--on-desk);
+  --color-on-desk-muted: var(--on-desk-muted);
+  --color-paper: var(--paper);
+  --color-on-paper: var(--on-paper);
+  --color-paper-muted: var(--paper-muted);
+  --color-margin: var(--margin);
+  --color-marigold: var(--marigold);
+  /* The estimate's bar of room shares (R1): a chart's colours, checked for colour-blind separation, each part also named. */
+  --color-share-living: var(--share-living);
+  --color-share-bedroom: var(--share-bedroom);
+  --color-share-kitchen: var(--share-kitchen);
+  --color-share-bath: var(--share-bath);
+  --color-share-pooja: var(--share-pooja);
+  --color-share-study: var(--share-study);
+  --color-share-utility: var(--share-utility);
+  --color-share-store: var(--share-store);
+  --color-share-passage: var(--share-passage);
+  --color-share-walls: var(--share-walls);
+}
+
+/*
+ * The new look (AG1, D-UX-66; docs/DESIGN.md, "The forbidden list"): an open font of the reference's feel, served from
+ * here (never from Google), its type scale from 360 to 1440 px, the panel's radius. Pages in the new look set
+ * `data-look="new"` on <body> (Base.astro).
+ */
+@font-face {
+  font-family: 'Figtree'; font-style: normal; font-weight: 300 900; font-display: swap;
+  src: url('/fonts/figtree-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+/* Figtree has no rupee sign: "₹" alone comes from IBM Plex Sans (OFL, fonts/OFL-IBM-Plex.txt), the face the documents
+   embed (PAPER1, scripts/make-face.py), so the screen and the files print it alike and never fall back to "Rs.". */
+@font-face {
+  font-family: 'Figtree'; font-style: normal; font-weight: 300 500; font-display: swap;
+  src: url('/fonts/rupee-regular.woff2') format('woff2'); unicode-range: U+20B9;
+}
+@font-face {
+  font-family: 'Figtree'; font-style: normal; font-weight: 600 900; font-display: swap;
+  src: url('/fonts/rupee-semibold.woff2') format('woff2'); unicode-range: U+20B9;
+}
+/* FinSight's voice in type (AG2, D-UX-72): Ek Type's Anek Latin (OFL, from github.com/EkType/Anek), one weight, its width
+   axis kept: normal for the figures (D-UX-383), condensed for caps labels of one to three words. Cut to the glyphs below. */
+@font-face {
+  font-family: 'Anek'; font-style: normal; font-weight: 500; font-stretch: 75% 125%; font-display: swap;
+  /* Pinned to the font's own box as Chromium reads it, so the highlighter sits on the digits on every system (AG3). */
+  ascent-override: 89%; descent-override: 22%;
+  src: url('/fonts/anek-latin.woff2') format('woff2');
+  unicode-range: U+0020-007E, U+00A0, U+00A9, U+00B7, U+00D7, U+2010-2014, U+2018-201D, U+2022, U+2026, U+2032, U+20B9, U+2191, U+2193, U+2212;
+}
+@theme {
+  --font-display: 'Figtree', ui-sans-serif, system-ui, sans-serif;
+  --font-heading: 'Anek', 'Figtree', ui-sans-serif, system-ui, sans-serif;
+  /* Home's terminal intros (HOME1b, D-UX-115): the system's own mono, no font file. */
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --shadow-paper: 0 1px 2px oklch(0.16 0.05 270 / 0.28), 0 22px 44px -14px oklch(0.1 0.05 270 / 0.6);
+  --font-weight-book: 450;
+  --text-hero: clamp(2.75rem, 1.6rem + 4.6vw, 4.5rem);
+  --text-hero--line-height: 1.02;
+  --text-hero--letter-spacing: -0.02em;
+  --text-statement: clamp(2.125rem, 1.4rem + 3vw, 3.375rem);
+  --text-statement--line-height: 1.06;
+  --text-statement--letter-spacing: -0.018em;
+  --text-section: clamp(1.75rem, 1.2rem + 1.8vw, 2.625rem);
+  --text-section--line-height: 1.06;
+  --text-section--letter-spacing: -0.015em;
+  --text-title: clamp(1.5rem, 1.2rem + 0.8vw, 1.75rem);
+  --text-title--line-height: 1.1;
+  --text-lead: clamp(0.9375rem, 0.85rem + 0.4vw, 1.09375rem);
+  --text-lead--line-height: 1.45;
+  /* Sized for Arthaganit, 10 letters about 4.3 em wide (NAME3b): the word fits the column from 320 px to 1440 px. */
+  --text-wordmark: clamp(3rem, 20.5vw, 17rem);
+  --text-wordmark--line-height: 1.2;
+  --text-wordmark--letter-spacing: -0.03em;
+  --radius-panel: 1.5rem;
+}
+
+:root {
+  --canvas: var(--color-white);           /* the page */
+  --surface: var(--color-slate-50);       /* a panel set off from the page */
+  --ink: var(--color-slate-900);          /* text: 17.9:1 on canvas */
+  --ink-muted: var(--color-slate-600);    /* hints and secondary lines: 7.6:1 */
+  --line: var(--color-slate-200);         /* dividers that only group, never a control's edge */
+  --edge: var(--color-slate-500);         /* a field's edge: 4.8:1, WCAG 1.4.11 asks 3:1 */
+  --field: var(--color-white);            /* inside a field */
+  --accent: var(--color-teal-700);        /* the one accent: the main action, the chosen option */
+  --accent-hover: var(--color-teal-800);
+  --on-accent: var(--color-white);        /* text on the accent: 5.5:1 */
+  --link: var(--color-teal-800);
+  --focus: var(--color-teal-600);         /* the focus ring: 3.7:1 on canvas */
+  --good: var(--color-green-800);
+  --warn: var(--color-amber-900);
+  --bad: var(--color-red-700);
+  --good-tint: var(--color-green-50);
+  --warn-tint: var(--color-amber-50);
+  --bad-tint: var(--color-red-50);
+  --stage: var(--color-slate-950);        /* the closing panel, dark in both themes */
+  --on-stage: var(--color-white);
+  --spark-1: var(--color-teal-500);       /* the particles: drawn only, never text */
+  --spark-2: var(--color-sky-500);
+  --spark-3: var(--color-indigo-400);
+  --share-living: #2a78d6; --share-bedroom: #eb6834; --share-kitchen: #1baf7a; --share-bath: #eda100;
+  --share-pooja: #7a1f4f; --share-study: #5b2a86; --share-utility: #8a6440; --share-store: #e8d27a;
+  --share-passage: var(--color-slate-300); --share-walls: var(--color-slate-500);
+}
+
+.dark {
+  --canvas: var(--color-slate-950);       /* not pure black behind white text (docs/DESIGN.md, principle 9) */
+  --surface: var(--color-slate-900);
+  --ink: var(--color-slate-100);
+  --ink-muted: var(--color-slate-300);
+  --line: var(--color-slate-800);
+  --edge: var(--color-slate-400);         /* 7.9:1 on canvas, 5.7:1 on slate-800 */
+  --field: var(--color-slate-900);
+  --accent: var(--color-teal-400);
+  --accent-hover: var(--color-teal-300);
+  --on-accent: var(--color-slate-950);
+  --link: var(--color-teal-300);
+  --focus: var(--color-teal-400);
+  --good: var(--color-green-300);
+  --warn: var(--color-amber-200);
+  --bad: var(--color-red-300);
+  --good-tint: var(--color-green-950);
+  --warn-tint: var(--color-amber-950);
+  --bad-tint: var(--color-red-950);
+  --stage: var(--color-slate-900);        /* not pure black (principle 11) */
+  --on-stage: var(--color-slate-50);
+  --spark-1: var(--color-teal-300);
+  --spark-2: var(--color-sky-300);
+  --spark-3: var(--color-indigo-300);
+  --share-living: #3987e5; --share-bedroom: #d95926; --share-kitchen: #199e70; --share-bath: #c98500;
+  --share-pooja: #c06090; --share-study: #7444a8; --share-utility: #6e4a2a; --share-store: #d4bd5f;
+  --share-passage: var(--color-slate-600); --share-walls: var(--color-slate-400);
+}
+
+/*
+ * FinSight's palette (AG2, D-UX-68, D-UX-72; docs/design-reference/finsight.md): indigo ink, ledger red and marigold, on
+ * pages in the new look only, so the tool pages keep theirs until UX3. Ink is the text and the desks; red is the margin
+ * rule alone and never touches a figure; marigold says "look here, it is met". Home's scratch paper stays light, dimmed.
+ * Contrast measured by the design checks in both themes.
+ */
+body[data-look='new'] {
+  --canvas: oklch(1 0 0);
+  --surface: oklch(0.972 0.008 268);
+  --ink: oklch(0.255 0.06 268);           /* indigo ink: 15:1 on canvas */
+  --ink-muted: oklch(0.46 0.045 268);
+  --line: oklch(0.9 0.018 268);
+  --link: oklch(0.45 0.17 268);
+  --focus: oklch(0.5 0.19 268);
+  --desk: oklch(0.255 0.065 270);         /* the ink desk: the intros, the closing */
+  --on-desk: oklch(0.975 0.012 85);
+  --on-desk-muted: oklch(0.84 0.03 268);
+  --desk-rule: oklch(0.975 0.012 85 / 0.07);
+  --paper: oklch(1 0 0);                  /* a statement's page: the only thing that casts a shadow */
+  --on-paper: oklch(0.255 0.06 268);
+  --paper-muted: oklch(0.46 0.045 268);
+  --margin: oklch(0.56 0.2 27);           /* ledger red: the margin rule only */
+  --marigold: oklch(0.82 0.15 76);        /* the highlighter, the ticks, the glow */
+  --stage: var(--desk);
+  --on-stage: var(--on-desk);
+  --spark-1: oklch(0.5 0.12 268);         /* the dashes: ink, red, marigold; drawn only, never text */
+  --spark-2: var(--margin);
+  --spark-3: var(--marigold);
+  --accent: var(--link);                  /* the tool pages' chosen option and sliders: ink, never a fill (F5) */
+  --accent-hover: oklch(0.38 0.15 268);
+  --on-accent: oklch(1 0 0);
+  --edge: oklch(0.55 0.045 268);          /* a field's edge, inked: 3:1 or more */
+}
+.dark body[data-look='new'] {
+  --canvas: oklch(0.205 0.045 270);       /* the page turns ink; not black (principle 11) */
+  /* The desk keeps its light value, a step above the page: below it (0.15) the desks sank into the night page (D-UX-219). */
+  --surface: oklch(0.25 0.05 270);
+  --ink: oklch(0.965 0.012 85);
+  --ink-muted: oklch(0.84 0.03 268);
+  --line: oklch(0.34 0.05 270);
+  --link: oklch(0.84 0.09 268);
+  --focus: var(--marigold);
+  --paper: oklch(0.93 0.01 85);           /* paper, a little dimmed */
+  --margin: oklch(0.66 0.19 27);
+  --spark-1: oklch(0.56 0.09 268);       /* quieter on the dark page: the field sits behind the words */
+  --accent: var(--link);
+  --accent-hover: oklch(0.9 0.06 268);
+  --on-accent: oklch(0.205 0.045 270);
+  --edge: oklch(0.7 0.04 268);
+  --field: oklch(0.25 0.05 270);
+}
+/* A result lands as paper (UX3, D-UX-73): a sheet that casts the only shadow (F17). Light, inside it the light page's
+   values; in dark mode a sheet of ink a step above the page, so nothing on a tool page shines white (UX5b, D-UX-91). */
+body[data-look='new'] .paper { background-color: var(--paper); color: var(--on-paper); --ink: var(--on-paper); --canvas: var(--paper); --ink-muted: var(--paper-muted); }
+.dark body[data-look='new'] .paper {
+  --paper: oklch(0.29 0.05 270); --on-paper: oklch(0.965 0.012 85); --paper-muted: oklch(0.84 0.03 268);
+  --surface: oklch(0.34 0.05 270); --line: oklch(0.42 0.05 270); --field: oklch(0.24 0.045 270);
+}
+/* Only a sheet that casts the shadow takes it in dark mode too; its top edge catches the light. */
+.dark body[data-look='new'] .paper.shadow-paper { box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.07), var(--shadow-paper); }
+/* On a tool page (UX8, D-UX-106) one sheet casts it, the answer's, there from load, and a quieter one than home's: the
+   heavy one arriving with the first answer over a tall sheet (or nine of them on the CMA) read as a sudden dark smudge. */
+[data-tool] { --shadow-sheet: 0 1px 2px oklch(0.16 0.05 270 / 0.18), 0 10px 24px -12px oklch(0.1 0.05 270 / 0.32); }
+[data-tool] .shadow-paper { --tw-shadow: var(--shadow-sheet); }
+.dark body[data-look='new'] [data-tool] .paper.shadow-paper { box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.07), var(--shadow-sheet); }
+[data-desk] { --focus: var(--marigold); }
+/* A band of the ink desk across a page (DSCR-D): inside it the page's tokens turn to the desk's, so whatever is drawn with
+   them (a chart, a heading, a focus ring, the tightest year's amber) reads on ink, in both themes; in dark mode it is a
+   step above the page. Its colour runs to the window's edges by a shadow, with no wider box, so nothing scrolls sideways. */
+body[data-look='new'] .band-desk {
+  background-color: var(--desk); color: var(--on-desk); box-shadow: 0 0 0 100vmax var(--desk); clip-path: inset(0 -100vmax);
+  --ink: var(--on-desk); --ink-muted: var(--on-desk-muted); --canvas: var(--desk); --surface: oklch(0.31 0.06 270);
+  --line: oklch(0.4 0.05 270); --link: oklch(0.84 0.09 268); --accent: var(--link); --focus: var(--marigold);
+  --warn: var(--color-amber-200); --warn-tint: var(--color-amber-950); --bad: var(--color-red-300);
+}
+
+@layer base {
+  /* 16 px inputs, so phones do not zoom in on focus (scripts/site-check.mjs flags anything smaller). */
+  input, select, textarea { font-size: max(16px, 1rem); }
+  /* One focus for every control, 2 px at 3:1 or more in both themes (WCAG 2.4.7, 1.4.11; docs/DESIGN.md). */
+  :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  /* A control scrolled to by Tab stops above the DSCR page's sticky answer bar, 45 px tall (WCAG 2.4.11; the design check measures it). */
+  html { scroll-padding-bottom: 4rem; }
+  /* Every "Why?" and drawer summary is a target of 24 px at least (WCAG 2.5.8; docs/archive/DESIGN-LESSONS.md, lesson 1). */
+  summary { min-height: 1.5rem; }
+}
+
+/* The new look (AG1, AG2): the text in Figtree, headings and figures in Anek. */
+body[data-look='new'] { font-family: var(--font-display); }
+/* A field or button the browser scrolls to stops clear of the sticky top bar and of a tool page's answer bar at the foot
+   (WCAG 2.4.11; UX3). */
+html:has(body[data-look='new']) { scroll-padding-top: 5rem; }
+/* The phone bar runs to 77 px at 320 px wide with two lines (UX8's critic): a Tab stop is never half under it. */
+html:has([data-answer-echo]) { scroll-padding-bottom: 5.5rem; }
+/* A plan's pinned line rides 3rem above the bar on a phone: a control scrolled or tabbed to stays clear of both (UX8). */
+html:has([data-pinned-line]) { scroll-padding-bottom: 7rem; }
+@media (min-width: 64rem) { html:has([data-pinned-line]) { scroll-padding-bottom: 4rem; } }
+body[data-look='new'] :is(h1, h2, h3, [data-wordmark]) { font-family: var(--font-heading); font-weight: 500; }
+/* The new look's bar is 116 px tall on a phone (two rows; 156 under 384 px, where the tools take two), 68 px from lg; the
+   notice under it scrolls away (AG3c). */
+html:has(body[data-look='new']) { scroll-padding-top: 8.5rem; }
+@media (max-width: 23.99rem) { html:has(body[data-look='new']) { scroll-padding-top: 11rem; } }
+@media (min-width: 64rem) { html:has(body[data-look='new']) { scroll-padding-top: 5.5rem; } }
+
+/* A statement's marks (AG2, home's story only): figures wide and tabular, short labels in condensed caps, the rules. */
+/* Figures in Anek at its normal width, large and small (Rahul's sixth review, 22-11-2026, point 1: Newsreader too thin,
+   and the wide 125% looked squashed when set large; D-UX-383). */
+@utility figure { font-family: var(--font-heading); font-weight: 500; font-stretch: 100%; letter-spacing: 0; font-variant-numeric: tabular-nums lining-nums; }
+@utility caps { font-family: var(--font-heading); font-weight: 500; font-stretch: 87.5%; font-size: 1rem; line-height: 1.375rem; letter-spacing: 0.06em; text-transform: uppercase; }
+@utility rule-single { border-bottom: 1px solid currentColor; }
+@utility rule-double { border-bottom: 3px double currentColor; }
+/* The ledger rule: sections part on a thin line. Its red tick, the account book's margin rule crossing it, read as a cursor
+   or a glitch (UX9, review finding 10), so the margin rule stays on the desk and the paper alone. */
+[data-ledger] { height: 1px; background: var(--line); }
+/* The ink desk: ruled like a ledger's page, its double margin rule in red. Rules only, no texture. */
+[data-desk] {
+  --mx: 0.625rem; background-color: var(--desk); color: var(--on-desk);
+  background-image:
+    linear-gradient(to right, transparent var(--mx), var(--margin) var(--mx) calc(var(--mx) + 1px), transparent calc(var(--mx) + 1px) calc(var(--mx) + 4px), var(--margin) calc(var(--mx) + 4px) calc(var(--mx) + 5px), transparent calc(var(--mx) + 5px)),
+    repeating-linear-gradient(to bottom, transparent 0 calc(2rem - 1px), var(--desk-rule) calc(2rem - 1px) 2rem);
+}
+@media (min-width: 40rem) { [data-desk] { --mx: 1.5rem; } }
+/* The glow behind a tool's picture only: still, no blur that moves. */
+[data-glow] { --glow-warm: 34%; --glow-red: 16%; background-color: var(--surface); background-image: radial-gradient(60% 70% at 38% 74%, color-mix(in oklch, var(--marigold) var(--glow-warm), transparent), transparent 70%), radial-gradient(55% 60% at 78% 26%, color-mix(in oklch, var(--margin) var(--glow-red), transparent), transparent 70%), radial-gradient(70% 70% at 60% 60%, color-mix(in oklch, var(--spark-1) 16%, transparent), transparent 75%); }
+/* On the dark page a strong marigold over ink turns olive: less of it, and half the red, so it still reads as light. */
+.dark [data-glow] { --glow-warm: 18%; --glow-red: 8%; }
+
+/* The three verbs (D-UX-68): settle, tick, count. Each ends (WCAG 2.2.2) and none runs under reduced motion. Without the
+   `js` mark everything stands where it rests. Settle: a block falls onto its line and comes to rest with a small spring. */
+.js [data-settle] { opacity: 0; transform: translateY(-1.5rem); transition: opacity 0.5s ease-out, transform 0.8s cubic-bezier(0.3, 1.45, 0.55, 1); transition-delay: calc(var(--i, 0) * 70ms); }
+.js [data-settle].settled { opacity: 1; transform: none; }
+/* Rise (HOME4, Rahul, 27-11-2026, note 3, as antigravity.google): a block slides up softly into place as it comes into
+   view, no spring, in turn by `--i`. Home's titles, buttons, pictures and the tool marks; tool pages still settle. */
+.js [data-settle='rise'] { transform: translateY(1.5rem); transition: opacity 0.7s ease-out, transform 0.9s cubic-bezier(0.22, 1, 0.36, 1); transition-delay: calc(var(--i, 0) * 80ms); }
+/* Whole: a block of figures or words drops onto its line at full strength, never faded, since axe measures a half-faded
+   figure as low contrast (docs/GOTCHAS.md, UX3). Tick: the marigold line under a figure that clears its level, drawn once
+   the figure has landed. Grow: a chart's bars rise from nothing in turn toward their figures, which stand whole from the
+   start (D-UX-295); the chart itself stays put. */
+.js [data-settle][data-whole] { opacity: 1; }
+.js [data-settle] [data-tick] { transform: scaleX(0); transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1) calc(var(--i, 0) * 70ms + 0.55s); }
+.js [data-settle].settled [data-tick] { transform: none; }
+.js [data-settle][data-grow] { opacity: 1; transform: none; }
+/* A chart may set its own timing (ANIM1, D-UX-388: an example acts out its answer once): `--t` each bar's run, `--d` its
+   start, `--late` when a year below its level takes its colour; `data-up` grows a column from its base. */
+.js [data-grow] [data-bar] { transform: scaleX(0); transform-origin: left; transition: transform var(--t, 0.9s) cubic-bezier(0.22, 1, 0.36, 1) var(--d, calc(var(--i, 0) * 90ms)), width 0.3s ease-out, background-color 0.4s ease-out var(--late, 0s); }
+.js [data-grow] [data-bar][data-up] { transform: scaleY(0); transform-origin: bottom; }
+.js [data-grow].settled [data-bar] { transform: none; }
+.js [data-grow] [data-mark] { opacity: 0; scale: 1 0; transition: opacity 0.3s ease-out var(--d, calc(var(--i, 0) * 90ms + 0.3s)), scale 0.4s cubic-bezier(0.22, 1, 0.36, 1) var(--d, calc(var(--i, 0) * 90ms + 0.3s)); }
+.js [data-grow].settled [data-mark] { opacity: 1; scale: 1; }
+/* A year below its level grows in the calm colours and settles last, in its own. */
+@media screen {
+  .js [data-grow]:not(.settled) [data-late] { background-color: color-mix(in oklab, var(--ink) 30%, transparent); }
+  .js [data-grow]:not(.settled) [data-late][data-solid] { background-color: var(--ink); }
+}
+/* Print and a page saved mid-act see every chart whole. */
+@media print {
+  .js [data-grow] [data-bar] { transform: none !important; transition: none !important; }
+  .js [data-grow] [data-mark] { opacity: 1 !important; scale: 1 !important; transition: none !important; }
+}
+[data-header] { transition: transform 0.25s ease-out; }
+[data-header][data-away]:not(:focus-within) { transform: translateY(-100%); }
+/* The CMA's strip of years (UX9b) follows the top bar up when it hides, so no row scrolls above it; a box tabbed to, either
+   way, stops clear of both (88 + 48 px past the strip's foot at 125, the UX9b critic). */
+[data-years-strip] { transition: top 0.25s ease-out; }
+html:has([data-header][data-away]:not(:focus-within)) [data-years-strip] { top: 0; }
+/* Anything else pinned under the top bar (RC1): it stops below the bar while the bar shows and follows it up when it hides,
+   so the bar never covers it nor the focus in it (WCAG 2.4.11). Its own gap is --under-gap. The estimate's and CMA's
+   Edit answers on a phone, the DSCR's Professional answer and the projections' answer from 1024 px. */
+[data-under-bar] { top: calc(var(--bar-h, 4.25rem) + var(--under-gap, 0px)); transition: top 0.25s ease-out; }
+html:has([data-header][data-away]:not(:focus-within)) [data-under-bar] { top: var(--under-gap, 0px); }
+@container (min-width: 52rem) { [data-years-grid] :is(input, select) { scroll-margin-top: 3rem; } }
+/* Home's terminal intros (HOME1b, D-UX-114, D-UX-115; site/src/home/Intro.astro): a screen on the ink desk, unruled,
+   since a ledger rule through a line of type reads as a crossed figure (lesson 6). The desk is ink in both themes, so a
+   result that does not meet takes the dark theme's error colour (7:1 on the desk). With scripts and motion allowed, an
+   intro waits blank until it plays once (home.ts); without them, or once played, its finished state is the HTML's own. */
+[data-desk][data-intro] { background-image: none; --bad: var(--color-red-300); }
+.js [data-intro]:not([data-played]) :is([data-ln], [data-kv], [data-row], [data-mark]) { opacity: 0; }
+.js [data-intro]:not([data-played]) [data-bar] { transform: scaleX(0); }
+/* The hero's "how it works" (D-UX-115): blank until it draws, settles and pulses once on each visit. */
+.js [data-how]:not([data-played]) [data-box] { opacity: 0; }
+.js [data-how]:not([data-played]) [data-draw] { stroke-dashoffset: 1; }
+/* The name at the foot: its letters drop and settle onto a ledger rule. */
+[data-wordmark] { white-space: nowrap; }
+.js [data-wordmark] span { display: inline-block; opacity: 0; transform: translateY(-45%); transition: opacity 0.5s ease-out, transform 0.9s cubic-bezier(0.3, 1.45, 0.55, 1); transition-delay: calc(var(--i, 0) * 70ms); }
+.js [data-wordmark].settled span { opacity: 1; transform: none; }
+
+/* Reduced motion: nothing slides or spins (WCAG 2.3.3; the design check measures it). */
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+  .js [data-settle] { opacity: 1; transform: none; }
+}
+
+/* A label column, then three figures (the DSCR's changes, UX6): named here so no class carries an arbitrary value. */
+@utility grid-cols-label { grid-template-columns: 4.5rem 1fr 1fr 1fr; }
+/* Home's intros (HOME1b): an input's name, then its value; a bar's label, its track and its figure, each row on the same
+   tracks (the widths in ch, set on the chart from its longest label and figure; a long label wraps past 38%). */
+@utility grid-cols-kv { grid-template-columns: auto minmax(0, 1fr); }
+@utility grid-cols-kv2 { grid-template-columns: auto auto auto minmax(0, 1fr); }
+@utility grid-cols-bars { grid-template-columns: min(var(--lw), 38%) minmax(0, 1fr) var(--fw); }
+/* The tool pages side by side from 1024 px (UX8, D-UX-106): the questions left, the answer right, pinned under the top
+   bar and scrolling within itself when taller than the screen, with room for its sheet's shadow. */
+@utility grid-cols-tool { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+/* The CMA's and the report's: their grids of years need the width, so the answer takes a narrower column. */
+/* The ledger of what is assumed (UX9): what, the value, Change. */
+@utility grid-cols-ledger { grid-template-columns: minmax(0, 14rem) minmax(0, 1fr) 5rem; }
+/* The CMA's forms from 1024 px (UX9b): the heads, then the five years; the strip of years above takes the same tracks. */
+@utility grid-cols-years { grid-template-columns: minmax(10rem, 0.9fr) repeat(5, minmax(7rem, 1fr)); }
+@utility grid-cols-tool-grid { grid-template-columns: minmax(0, 1fr) 24rem; }
+@utility answer-panel {
+  @media (width >= 64rem) { position: sticky; top: 4.5rem; max-height: calc(100dvh - 5.5rem); overflow-y: auto; overscroll-behavior: contain; margin-inline: -1rem; padding: 0 1rem 2.5rem; }
+}
+@utility grid-cols-label-wide { grid-template-columns: 6rem 1fr 1fr 1fr; }
+/* The answers folded to a rail beside the answer (OR9, LOOP1c), and open to change them. */
+@utility grid-cols-rail { grid-template-columns: 15rem minmax(0, 1fr); }
+@utility grid-cols-rail-open { grid-template-columns: 24rem minmax(0, 1fr); }
+/* The rail's box under the sticky header, scrolling on its own (D-UX-231). */
+@utility max-h-rail { max-height: calc(100dvh - 5.5rem); }
+/* The phone's answer sheet: most of the screen, its foot clear of the home bar (D-UX-231). */
+@utility max-h-sheet { max-height: 86dvh; }
+@utility pb-safe { padding-bottom: max(1rem, env(safe-area-inset-bottom)); }
+
+/* The live paper (BUILD1, D-UX-340; Paper.tsx): each sheet scales with its own width, as a page does, so every size
+   inside is a share of the sheet. A4's shape; the PDF's margins and sizes (doc/pdf.ts) as shares of its 595 pt. */
+.sheets { display: grid; gap: 1.25rem; }
+.sheet { container-type: inline-size; border-radius: 2px; text-size-adjust: none; -webkit-text-size-adjust: none; --fresh: color-mix(in oklab, var(--marigold) 45%, transparent); }
+.sheet-in { display: flex; min-height: 141.4cqw; flex-direction: column; padding: 6cqw 7cqw 5cqw; font-size: 1.62cqw; line-height: 1.45; }
+.sheet-body { flex: 1; }
+.sheet-part + .sheet-part { margin-top: 3.2em; }
+.sheet-run { display: flex; justify-content: space-between; gap: 2em; margin-bottom: 2.4em; border-bottom: 1px solid var(--line); padding-bottom: 0.6em; font-size: 0.86em; color: var(--ink-muted); }
+.sheet-run strong { color: var(--ink); }
+.sheet-foot { margin: 2.4em 0 0; border-top: 1px solid var(--line); border-bottom: 0; padding: 0.6em 0 0; }
+.sheet-fresh { border-radius: 0.2em; }
+/* The page's charts on a sheet (Bars, Levels: Paper.tsx) take the sheet's type, in the PDF's shares (doc/layout.ts:
+   figures 7.5 to 8.5 pt on a 9.5 pt page), never the page's own size: a thumbnail spilled them (F-1 point 1). */
+.sheet figure { --spacing: 0.25em; --text-xs: 0.75em; --text-sm: 0.875em; --text-base: 1em; --text-lg: 1.125em; --text-xl: 1.25em; }
+/* On dark paper the highlighter is thinner, so the muted words on it keep their contrast while it fades. */
+.dark .sheet { --fresh: color-mix(in oklab, var(--marigold) 20%, transparent); }
+.sheet-muted { font-size: 0.9em; color: var(--ink-muted); }
+.sheet-text { margin-top: 0.7em; }
+.sheet-title { font-size: 1.9em; font-weight: 600; line-height: 1.15; letter-spacing: -0.01em; }
+.sheet-title-small { font-size: 1.5em; }
+.sheet-heading { margin-top: 1.5em; font-size: 1.12em; font-weight: 600; }
+.sheet-list { margin-top: 0.6em; list-style: disc; padding-left: 1.4em; }
+.sheet-list li + li { margin-top: 0.25em; }
+.sheet-pairs { margin-top: 0.9em; }
+.sheet-pairs > div, .sheet-cover-facts > div { display: grid; grid-template-columns: 34% 1fr; gap: 1.5em; border-bottom: 1px solid var(--line); padding: 0.45em 0; }
+.sheet-pairs dt, .sheet-cover-facts dt, .sheet-facts dt, .sheet-figures dt { color: var(--ink-muted); }
+.sheet-facts dl { display: flex; gap: 3em; border-bottom: 1px solid var(--line); padding: 0.45em 0; }
+.sheet-facts dl > div { flex: 1; }
+.sheet-figures { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.8em; margin-top: 1.2em; }
+.sheet-figures > div { border-radius: 0.3em; background-color: var(--surface); padding: 0.9em 1em; }
+.sheet-figure { font-size: 1.7em; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.2; }
+.sheet-tests .sheet-figures > div.sheet-short { background-color: color-mix(in oklab, var(--bad) 10%, transparent); }
+.sheet-tests dt .sheet-sub { display: block; font-size: 0.85em; }
+.sheet-answer { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35em 0.5em; margin-top: 0.3em; }
+.sheet-limits ul { margin-top: 0.6em; display: grid; gap: 0.7em; }
+.sheet-limits li { display: grid; grid-template-columns: 11em 1fr auto; align-items: center; gap: 0.8em; color: var(--ink-muted); }
+.sheet-limits li.sheet-sets { color: var(--ink); font-weight: 600; }
+.sheet-limits li em { display: block; font-style: normal; font-size: 0.8em; color: var(--ink); }
+.sheet-limits .sheet-unit { float: right; font-weight: 400; }
+.sheet-limit-bar { position: relative; height: 0.6em; border-radius: 1em; background-color: color-mix(in oklab, var(--ink) 6%, transparent); }
+.sheet-limit-bar i { position: absolute; inset: 0 auto 0 0; border-radius: 1em; background-color: color-mix(in oklab, var(--ink) 28%, transparent); }
+.sheet-sets .sheet-limit-bar i { background-color: var(--ink); }
+.sheet-limit-bar b { position: absolute; top: -0.3em; bottom: -0.3em; width: 2px; background-color: var(--marigold); }
+.sheet-limit-bar u { position: absolute; top: -1px; bottom: -1px; right: 0.6em; width: 0.3em; transform: skewX(-20deg); background-color: var(--paper, #fff); }
+.sheet-limit-figure { font-variant-numeric: tabular-nums; }
+.sheet-box { margin-top: 1.2em; border: 1px solid var(--ink-muted); border-radius: 0.3em; padding: 0.9em 1.1em; }
+.sheet-box-title { font-weight: 600; }
+.sheet-table-box { margin-top: 1em; }
+.sheet-unit { text-align: right; font-size: 0.86em; color: var(--ink-muted); }
+.sheet-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.sheet-small { font-size: 0.88em; }
+.sheet-table th, .sheet-table td { padding: 0.32em 0.5em; text-align: right; font-weight: 400; vertical-align: top; }
+.sheet-table .sheet-name { padding-left: 0; text-align: left; }
+.sheet-table thead th { border-bottom: 1px solid var(--ink); font-weight: 600; vertical-align: bottom; }
+.sheet-sub { display: block; font-weight: 400; color: var(--ink-muted); }
+.sheet-table tbody tr { border-bottom: 1px solid var(--line); }
+.sheet-row-head th { background-color: var(--surface); padding-left: 0.5em; text-align: left; font-weight: 600; }
+.sheet-row-total th, .sheet-row-total td { border-top: 1px solid var(--ink); font-weight: 600; }
+.sheet-row-ratio th, .sheet-row-ratio td { border-top: 1px solid var(--ink); border-bottom: 1px solid var(--ink); font-weight: 600; }
+.sheet-sign { margin-top: 3em; }
+.sheet-sign p { min-height: 1.45em; }
+.sheet-contents { margin-top: 1.4em; }
+.sheet-contents li { display: flex; align-items: baseline; gap: 0.6em; padding: 0.4em 0; }
+.sheet-leader { flex: 1; border-bottom: 1px dotted var(--ink-muted); }
+.sheet-cover { display: flex; min-height: 118cqw; flex-direction: column; padding-top: 14cqw; }
+.sheet-kicker { font-size: 0.95em; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-muted); }
+.sheet-cover-title { margin-top: 0.5em; font-size: 3.4em; font-weight: 600; line-height: 1.05; letter-spacing: -0.02em; overflow-wrap: anywhere; }
+.sheet-cover-sub { margin-top: 0.6em; font-size: 1.4em; color: var(--ink-muted); }
+.sheet-cover-lines { margin-top: 3em; font-size: 1.15em; }
+.sheet-cover-lines p + p { margin-top: 0.3em; }
+.sheet-cover-facts { margin-top: auto; }
+.sheet-ghost { display: grid; gap: 1.1em; margin-top: 1.6em; }
+.sheet-ghost span { height: 0.7em; border-radius: 0.35em; background-color: var(--surface); }
+.sheet-ghost span:nth-child(3n) { width: 72%; }
+.sheet-ghost span:nth-child(4n + 1) { width: 88%; }
+
+/* The builder (BUILD1, D-UX-340; NEW2): the questions hold the stage, a step at a time; beside them from 1024 px the
+   companion (what the report reads, its picture, its outline, its pages small), never the paper itself (WORKED-PAGE §7). */
+.builder-paper { display: none; }
+@media (width >= 64rem) {
+  .builder { display: grid; grid-template-columns: minmax(0, 1fr) clamp(20rem, 31vw, 28rem); column-gap: 2.5rem; align-items: start; }
+  .builder-paper { display: block; position: sticky; top: 4.5rem; max-height: calc(100dvh - 5.5rem); overflow-y: auto; overscroll-behavior: contain; border-radius: var(--radius-card); background: var(--surface); padding: 1.25rem; }
+}
+/* The check page (D-UX-372, D-UX-374). From 1024 px it takes the questions' column and the "Your report" panel keeps its
+   own, its place and its width (Rahul's desktop note, 15-11-2026: the panel gave way on the check and the page jumped
+   from the write-up); the panel's top then holds the answer, the check's parts as links and the pages. On a phone the
+   answer heads the page. */
+.builder-paper .companion[data-check] .text-title { font-size: 1.125rem; line-height: 1.4; }
+.builder-paper .check-outline-link { min-height: 1.75rem; }
+.check-outline ol { list-style: none; padding: 0; }
+.check-outline-link { display: flex; min-height: 2.25rem; align-items: center; gap: 0.25rem; border-left: 2px solid var(--color-line); padding-left: 0.75rem; color: var(--color-ink); font-size: 0.875rem; }
+.check-outline-link:hover { border-left-color: var(--color-ink); }
+.check-main > * { scroll-margin-top: 5rem; }
+.check-main > section:first-child { margin-top: 0; }
+.check-main { margin-top: 2rem; }
+
+/* The summary: a finished report set as a statement (Rahul, 15-11-2026: the dotted leaders, with an underline under each
+   figure, read as clutter): the words at the left, the figure at the right, a hairline between lines, totals under a rule.
+   A long figure wraps at the right, never under the words. */
+.sum-paper { padding: 0.5rem 1rem 1rem; }
+@media (width >= 40rem) { .sum-paper { padding: 0.75rem 1.5rem 1.25rem; } }
+.sum-section { padding-top: 0.875rem; transition: opacity 160ms ease; }
+.sum-section + .sum-section { border-top: 1px solid var(--color-line); margin-top: 0.75rem; }
+.sum-title { font-family: var(--font-heading); font-size: 0.8125rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--color-ink-muted); }
+.sum-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.5rem; padding: 0.5rem 0; font-size: 0.9375rem; color: var(--color-ink); }
+.sum-line + .sum-line { border-top: 1px solid var(--color-line); }
+.sum-label { flex: 0 1 auto; min-width: 0; }
+.sum-value { text-align: right; font-variant-numeric: tabular-nums; }
+.sum-line:not([data-open]) { display: grid; grid-template-columns: minmax(40%, 1fr) minmax(0, max-content); column-gap: 1rem; }
+@media (width >= 40rem) { .sum-line:not([data-open]) { column-gap: 1.5rem; } }
+.sum-line[data-total] { margin-top: 0.125rem; border-top: 1px solid var(--color-ink); font-weight: 600; }
+.sum-worked { color: var(--color-ink); }
+/* A figure that changes where it sits: the link colour and one thin underline, firm on hover. */
+/* Its box takes no height from the line (Rahul's review of the check, 16-11-2026, point 5: the rows that change stood
+ * taller than the rest): a 2 px pad cancelled by its margin, and on a touch screen a larger tap area drawn outside it. */
+.sum-edit { position: relative; margin: -0.125rem -0.375rem; border-radius: 0.375rem; padding: 0.125rem 0.375rem; color: var(--color-link); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.3em; text-decoration-color: color-mix(in oklab, currentColor 45%, transparent); cursor: text; }
+.sum-edit:hover { background: var(--color-surface); text-decoration-color: currentColor; }
+@media (pointer: coarse) { .sum-edit::after { content: ''; position: absolute; inset: -0.5rem -0.25rem; } }
+.sum-pencil { color: var(--color-warn); }
+.sum-pencil-tag { border: 1px dashed var(--color-warn); border-radius: 999px; padding: 0 0.5rem; font-size: 0.75rem; color: var(--color-warn); }
+.sum-line[data-pencil] > .sum-edit { text-decoration-color: var(--color-warn); }
+/* Editing in place: the line opens into its boxes, under a soft tint, the words above them. */
+.sum-line[data-open] { display: block; margin: 0.25rem -0.75rem; border-radius: var(--radius-control, 0.5rem); background: var(--color-surface); padding: 0.625rem 0.75rem 0.75rem; }
+.sum-line[data-open] > .sum-value { display: none; }
+.sum-line[data-open] > .sum-label { display: block; font-weight: 600; }
+.sum-editor { margin-top: 0.5rem; }
+.sum-boxes { display: grid; gap: 0.75rem; }
+@media (width >= 40rem) { .sum-boxes { grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); } }
+.sum-box-label { display: block; margin-bottom: 0.25rem; font-size: 0.8125rem; color: var(--color-ink-muted); }
+.sum-pick { display: flex; flex-wrap: wrap; gap: 0.5rem; border: 0; padding: 0; margin: 0; }
+.sum-chip { display: inline-flex; min-height: 2.75rem; align-items: center; border: 1px solid var(--color-edge); border-radius: 999px; background: var(--color-field); padding: 0 1rem; font-size: 0.9375rem; color: var(--color-ink); cursor: pointer; }
+.sum-chip[data-on] { border-color: var(--color-ink); background: var(--color-ink); color: var(--color-canvas); }
+.sum-chip:has(:focus-visible) { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+/* The answer beside what is changed, on a phone only: the top of the page is a screen away there. */
+.sum-live { display: none; }
+@media (width < 64rem) {
+  .sum-live { position: sticky; top: 3.5rem; z-index: 2; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.25rem 1rem; margin: 0 -1rem 0.5rem;
+    border-bottom: 1px solid var(--color-line); background: var(--color-paper, var(--color-canvas)); padding: 0.375rem 1rem; font-size: 0.8125rem; font-weight: 500; color: var(--color-ink); }
+}
+/* Focus by dimming (D-UX-372 (a)): on a touch screen narrower than 1024 px, while a figure is changed, the rest of the page
+   steps back so the line and its keyboard hold the eye; no blur (it smears the figures one reads against, and costs a
+   phone's frames). Not on a desktop: the answer in the panel must stay readable beside the line. */
+@media (width < 64rem) and (pointer: coarse) {
+  #report[data-editing] :is(.check-answer, .check-main > :not(#check), #check > :not(.sum-paper), .sum-section:not([data-here])) { opacity: 0.35; }
+  #report :is(.check-answer, .check-main > *, #check > *) { transition: opacity 160ms ease; }
+}
+
+/* The benchmark ratios: one table, the benchmark a tap to change, the row a change moved lit for a moment. */
+.ratio-table th, .ratio-table td { padding: 0.5rem 0.75rem; vertical-align: baseline; }
+.ratio-table thead th { border-bottom: 1px solid var(--color-ink); font-size: 0.75rem; font-weight: 600; color: var(--color-ink-muted); }
+.ratio-table tbody tr + tr > * { border-top: 1px solid var(--color-line); }
+.ratio-table tbody tr.bm-edit > td { border-top: 0; background: var(--color-surface); padding-top: 0.75rem; padding-bottom: 0.875rem; }
+.bm-cell { min-height: 2.75rem; min-width: 3.5rem; margin: -0.5rem -0.5rem; border-radius: 0.375rem; padding: 0.5rem; color: var(--color-link); font-variant-numeric: tabular-nums; text-decoration: underline dotted; text-underline-offset: 0.25em; }
+.bm-cell:hover, .bm-cell[aria-expanded="true"] { background: var(--color-surface); }
+.bm-cell[data-own] { font-weight: 600; }
+#benchmarks[data-emphasis] .bm-cell { outline: 1.5px solid var(--color-link); outline-offset: -2px; text-decoration: none; }
+.ratio-table tr[data-moved] > * { background: var(--color-warn-tint); }
+@media (prefers-reduced-motion: no-preference) {
+  .ratio-table tr > * { transition: background-color 600ms ease; }
+}
+
+/* The wheel: a column of figures that turns under the thumb, one at a time, the chosen one in the lens. */
+.wheel { position: relative; width: 6.5rem; }
+.wheel-track { height: calc(44px * 3); overflow-y: auto; scroll-snap-type: y mandatory; overscroll-behavior: contain; scrollbar-width: none; padding: 44px 0;
+  mask-image: linear-gradient(transparent, #000 35%, #000 65%, transparent); border-radius: 0.5rem; }
+.wheel-track::-webkit-scrollbar { display: none; }
+.wheel-track:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.wheel-item { height: 44px; display: flex; align-items: center; justify-content: center; scroll-snap-align: center; font-variant-numeric: tabular-nums; font-size: 1.125rem; color: var(--color-ink-muted); }
+.wheel-item[data-at] { color: var(--color-ink); font-weight: 600; }
+.wheel-lens { pointer-events: none; position: absolute; inset: 44px 0 auto; height: 44px; border-block: 1px solid var(--color-ink); }
+
+/* The pages as small pictures, four to a row: the paper's own sheets, or the first and blanks while locked. */
+.thumbs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.5rem; }
+.thumbs .sheets { display: contents; }
+.thumbs .sheet { overflow: hidden; }
+/* A thumbnail is a page's top: its foot fades, so a page that runs on never shows a line sliced in half (F-1 point 1). */
+.thumbs .sheet-in { max-height: 141.4cqw; overflow: hidden; mask-image: linear-gradient(to bottom, #000 calc(100% - 9cqw), transparent); }
+.thumbs .sheet-locked .sheet-ghost { gap: 4cqw; margin-top: 8cqw; }
+.thumbs .sheet-locked .sheet-ghost span { height: 2.6cqw; }
+.thumbs .sheet-lock { display: none; }
+/* A locked page in the paper itself: blank lines under the words that say when it opens. */
+.sheet-lock { margin: 0; font-weight: 600; color: var(--ink-muted); text-align: center; }
+.thumbs[data-locked] > .sheets > .sheet:not(.sheet-locked) { position: relative; }
+.thumbs[data-locked] > .sheets > .sheet:not(.sheet-locked)::after { content: 'Sample'; position: absolute; inset: auto 0 12% 0; background: var(--warn-tint); color: var(--ink); text-align: center; font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.04em; padding: 2px 0; }
+/* The progress line: six steps on one line, each a button; the one in hand filled, a finished one ticked. */
+/* The rail of steps (BUILD1; NEW1e, every tool's): a dot a step on a line, its name under it. The dot of the step in hand
+ * is filled and wears a ring that glides to it along the rail (`--i` of `--n`); a step left behind takes a tick and the
+ * line fills in up to the step in hand. */
+.steps { position: relative; display: grid; grid-template-columns: repeat(var(--n, 6), minmax(0, 1fr)); isolation: isolate; }
+.steps[style*='--i']::after {
+  content: ''; position: absolute; z-index: 0; top: -0.375rem; left: calc((var(--i) + 0.5) * 100% / var(--n)); width: 2.5rem; height: 2.5rem; margin-left: -1.25rem;
+  border-radius: 999px; background: color-mix(in oklch, var(--ink) 12%, transparent); pointer-events: none;
+}
+.steps li { position: relative; }
+.steps li + li::before { content: ''; position: absolute; top: 0.875rem; right: 50%; width: 100%; height: 2px; background: var(--line); }
+.steps li + li::after { content: ''; position: absolute; top: 0.875rem; right: 50%; width: 100%; height: 2px; background: var(--ink); transform: scaleX(0); transform-origin: left; }
+.steps li:has(~ li[data-state='now'])::after, .steps li[data-state='now']::after { transform: scaleX(1); }
+.steps button { position: relative; z-index: 1; display: flex; width: 100%; min-height: 2.75rem; flex-direction: column; align-items: center; gap: 0.25rem; border-radius: 0.75rem; color: var(--ink-muted); }
+.step-dot { display: grid; width: 1.75rem; height: 1.75rem; place-items: center; border-radius: 999px; border: 2px solid var(--line); background: var(--canvas); font-size: 0.8125rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+/* A name is one word or two and reads whole on one line, never folded or broken inside. Six of them on a screen
+ * narrower than 360 px go a size down, so that one name never touches the next. */
+.step-name { padding-inline: 0.125rem; text-align: center; font-size: 0.8125rem; line-height: 1.2; white-space: nowrap; }
+@media (width < 22.5rem) { .steps:has(> :nth-child(6)) .step-name { font-size: 0.6875rem; } }
+.steps li[data-state='done'] .step-dot { border-color: var(--ink); color: var(--ink); }
+.steps li[data-state='now'] .step-dot { border-color: var(--ink); background: var(--ink); color: var(--canvas); }
+.steps li[data-state='now'] button { color: var(--ink); font-weight: 600; }
+.steps button:hover .step-dot { border-color: var(--ink); }
+@media (prefers-reduced-motion: no-preference) {
+  .steps[style*='--i']::after { transition: left 0.35s cubic-bezier(0.2, 0.7, 0.2, 1); }
+  .steps li + li::after { transition: transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1); }
+  .step-dot { transition: background-color 0.25s, border-color 0.25s, color 0.25s; }
+  .steps li[data-state='now'] .step-dot { animation: step-pop 0.3s cubic-bezier(0.2, 0.7, 0.2, 1); }
+  /* A step comes in from the side it is reached from: Next from the right, Back from the left. */
+  .step-panel:not([hidden]), .builder [data-step]:not([hidden]) { animation: step-in 0.22s cubic-bezier(0.2, 0.7, 0.2, 1); }
+  [data-back] > .step-panels > .step-panel:not([hidden]) { animation-name: step-in-back; }
+}
+/* The question's help (Rahul, 21-11-2026): the highlighter sweeps once across the line that holds the answer. */
+.ask-mark { --hl: color-mix(in oklab, var(--marigold) 55%, transparent); background: linear-gradient(var(--hl), var(--hl)) no-repeat 0 0 / 100% 100%; }
+.dark .ask-mark { --hl: color-mix(in oklab, var(--marigold) 30%, transparent); }
+@media (prefers-reduced-motion: no-preference) {
+  .ask-mark { animation: ask-mark 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: calc(0.3s + var(--n, 0) * 0.2s); }
+}
+@keyframes ask-mark { from { background-size: 0 100%; } }
+@keyframes step-pop { 50% { scale: 1.15; } }
+@keyframes step-in { from { opacity: 0; translate: 1.25rem 0; } }
+@keyframes step-in-back { from { opacity: 0; translate: -1.25rem 0; } }
+.step-panels { overflow-x: clip; overflow-y: visible; padding-inline: 0.25rem; margin-inline: -0.25rem; }
+.step-panel > section { margin-top: 0.25rem; border: 0; padding-top: 0; }
+.step-panel [data-ledger] { display: none; }
+.step-count { margin-top: 1.5rem; width: fit-content; font-size: 0.875rem; font-weight: 600; letter-spacing: 0.02em; color: var(--ink-muted); outline: none; }
+.step-arrow { display: inline-block; margin-left: 0.35em; transition: translate 0.2s; }
+button:hover > .step-arrow { translate: 0.25rem 0; }
+.builder-bar { position: sticky; bottom: 0; z-index: 10; margin: 2.5rem -1rem 0; border-top: 1px solid var(--line); background: var(--canvas); padding: 0.5rem 1rem calc(0.625rem + env(safe-area-inset-bottom)); }
+@media (width >= 40rem) { .builder-bar { margin-inline: -2rem; padding-inline: 2rem; } }
+@media (width >= 64rem) {
+  .builder-bar { margin-inline: 0; padding-inline: 0; }
+  /* The check's bar in one row on a desktop: the answer, then Back and the way on, so it takes a line, not two. */
+  .builder[data-at="check"] .builder-bar { display: flex; align-items: center; gap: 1.5rem; }
+  .builder[data-at="check"] .builder-bar > [data-answer] { flex: 1 1 auto; min-width: 0; }
+  .builder[data-at="check"] .builder-bar > div { margin-top: 0; flex: none; }
+}
+html:has([data-builder-bar]) { scroll-padding-bottom: 7.5rem; }
+/* The sliders' score pins itself above the answer bar (CHECK1): a focused slider stays clear of both. */
+html:has([data-pinned-score]) { scroll-padding-bottom: calc(var(--builder-bar-h, 6rem) + 10rem); }
+/* The paper on a phone: the whole screen, one tap from any step, and one back. */
+.peek { width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; border: 0; padding: 0; background: var(--surface); color: var(--ink); }
+.peek[open] { display: flex; flex-direction: column; }
+.peek-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; border-bottom: 1px solid var(--line); background: var(--canvas); padding: 0.5rem 1rem; }
+.peek-body { flex: 1; overflow: auto; overscroll-behavior: contain; padding: 0.75rem; }
+.peek-paper { margin-inline: auto; max-width: 52rem; cursor: zoom-in; }
+.peek-paper.peek-large { width: 220%; max-width: none; cursor: zoom-out; }
+@media (width >= 64rem) { .peek-paper.peek-large { width: auto; max-width: 84rem; } }
+.peek-body > .companion { margin-inline: auto; max-width: 32rem; padding: 0.25rem 0.25rem 1.5rem; }
+
+
+/* What we filled in, as a term sheet (PIC2, `site/src/dscr/Worked.tsx`): a small head for each group, then a ruled line
+ * for each assumption, what it is left and as taken right; a tap opens its reason and Change under it, easing open where
+ * the browser can (`::details-content`), at once where motion is not wanted. Below 20rem the two stack. */
+.terms { display: grid; gap: 1.25rem; container-type: inline-size; }
+.terms-head { padding-bottom: 0.375rem; border-bottom: 1px solid color-mix(in oklch, var(--ink) 30%, transparent); font-size: 0.75rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-muted); }
+.terms-row { border-bottom: 1px solid var(--line); }
+.assumed { interpolate-size: allow-keywords; }
+.terms-line { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr) 1rem; align-items: baseline; gap: 0.25rem 0.75rem; min-height: 2.75rem; padding: 0.625rem 0; cursor: pointer; list-style: none; }
+.terms-line::-webkit-details-marker { display: none; }
+.terms-what { grid-row: span 2; color: var(--ink-muted); }
+.terms-value { font-weight: 500; color: var(--ink); font-variant-numeric: tabular-nums; }
+.terms-line:hover .terms-what, .assumed[open] .terms-what { color: var(--ink); }
+.assumed-chev { width: 1rem; height: 1rem; flex-shrink: 0; align-self: center; color: var(--ink-muted); }
+.assumed[open] .assumed-chev { rotate: 180deg; }
+/* A line's own control, opened under it by Change (Rahul, 21-11-2026): full width, on a lifted panel, a marigold rule
+   at its left edge to say where the change happens. */
+.terms-edit { margin: 0.25rem 0 1rem; padding: 1rem 1rem 1rem 1.25rem; border-radius: var(--radius-card); background: var(--surface); box-shadow: inset 3px 0 0 var(--marigold); }
+.check[open] .check-chev { rotate: 180deg; }
+.terms-why { padding: 0 1.75rem 0.5rem 0; font-size: 0.875rem; color: var(--ink-muted); }
+.terms-reason { grid-column: 2; font-size: 0.875rem; font-weight: 400; color: var(--ink-muted); }
+@container (width >= 20rem) { .terms-why { margin-left: calc((100% - 2.5rem) * 5 / 11 + 0.75rem); } }
+@container (width < 20rem) { .terms-line { grid-template-columns: minmax(0, 1fr) 1rem; } .terms-what { grid-row: 1; } .terms-value { grid-row: 2; } .terms-reason { grid-column: 1; grid-row: 3; } .assumed-chev { grid-row: 1 / span 2; grid-column: 2; } }
+@media (prefers-reduced-motion: no-preference) {
+  .assumed-chev { transition: rotate 0.2s ease-out; }
+  .assumed::details-content { block-size: 0; overflow-y: clip; transition: block-size 0.2s ease-out, content-visibility 0.2s allow-discrete; }
+  .assumed[open]::details-content { block-size: auto; }
+}
+
+/* The wordmark's lead word, for a name of more than one word (13-11-2026): small caps above the large name, aligned to its first letter. */
+.wordmark-lead { display: block; margin-bottom: -0.15em; padding-left: 0.06em; font-size: max(0.875rem, 0.16em); letter-spacing: 0.32em; text-transform: uppercase; color: var(--color-ink-muted); line-height: 1.2; }
+
+/* The answer bar's verdict (Rahul's review of the check, 16-11-2026, point 6): a tick, a cross or a dot in a tinted ring,
+ * the verdict's words strong, the rest quiet. */
+.bar-status { display: flex; align-items: center; gap: 0.625rem; font-size: 0.9375rem; line-height: 1.35; color: var(--color-ink); }
+.bar-icon { display: grid; flex: none; place-items: center; width: 1.75rem; height: 1.75rem; border-radius: 999px; background: var(--color-surface); color: var(--color-ink-muted); }
+.bar-status[data-tone="good"] .bar-icon { background: var(--color-good-tint); color: var(--color-good); box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--color-good) 35%, transparent); }
+.bar-status[data-tone="bad"] .bar-icon { background: var(--color-bad-tint); color: var(--color-bad); box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--color-bad) 35%, transparent); }
+.bar-status[data-tone="warn"] .bar-icon { background: var(--color-warn-tint); color: var(--color-warn); }
+.bar-head { font-weight: 650; }
+.bar-status[data-tone="good"] .bar-head { color: var(--color-good); }
+.bar-status[data-tone="bad"] .bar-head { color: var(--color-bad); }
+.bar-rest { color: var(--color-ink-muted); }
+.bar-status { max-height: 5rem; transition: max-height 0.24s ease, opacity 0.2s ease, transform 0.24s ease; }
+/* The verdict handed to the answer above while it is in view: the bar keeps only its buttons. */
+.bar-status[data-away] { max-height: 0; overflow: hidden; opacity: 0; transform: translateY(0.5rem); }
+.builder-bar:has(> .bar-status[data-away]) > div { margin-top: 0; }
+@media (prefers-reduced-motion: reduce) { .bar-status { transition: none; } }
+
+/* The project's worth under the largest loan (point 7, and Rahul's second look): ruled lines on a phone, the figure on
+ * the right; from 30rem three across, split by hairlines, flush with the answer's edges. No boxes, no inset. */
+.worth-wrap { container-type: inline-size; }
+.worth { margin: 0; border-top: 1px solid var(--color-line); border-bottom: 1px solid var(--color-line); }
+.worth-item { display: flex; align-items: baseline; justify-content: space-between; gap: 0.75rem; padding: 0.625rem 0; }
+.worth-item + .worth-item { border-top: 1px solid var(--color-line); }
+.worth-name { display: flex; min-width: 0; flex-direction: column; }
+.worth-label { font-size: 0.875rem; line-height: 1.3; color: var(--color-ink); }
+.worth-note { font-size: 0.75rem; line-height: 1.3; color: var(--color-ink-muted); }
+.worth-value { margin: 0; flex: none; font-size: 1.25rem; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.2; text-align: right; }
+.worth-unit { font-size: 0.75rem; font-weight: 400; color: var(--color-ink-muted); }
+@container (width >= 30rem) {
+  .worth { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); }
+  .worth-item { flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 0.125rem; padding: 0.75rem 1rem; }
+  .worth-name { display: contents; }
+  .worth-label { order: 1; } .worth-value { order: 2; } .worth-note { order: 3; }
+  .worth-item:first-child { padding-left: 0; }
+  .worth-item:last-child { padding-right: 0; }
+  .worth-item + .worth-item { border-top: 0; border-left: 1px solid var(--color-line); }
+  .worth-value { text-align: left; font-size: 1.5rem; }
+}
+
+/* The report sample's three pages on the check (point 1). */
+.sample-thumbs { grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 28rem; }
+
+/* The files as cards (point 1): what each is and who it is for, the lender's PDF first and filled. */
+.dl-cards { display: grid; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+@container (width >= 36rem) { .dl-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.dl-card { display: flex; width: 100%; min-height: 3.75rem; align-items: center; gap: 0.75rem; border: 1px solid var(--color-line); border-radius: var(--radius-card, 0.75rem);
+  background: var(--color-canvas); padding: 0.625rem 0.875rem; text-align: left; transition: background 120ms, border-color 120ms; }
+.dl-card:hover { border-color: var(--color-ink-muted); background: var(--color-surface); }
+.dl-card[data-main] { border-color: var(--color-ink); box-shadow: inset 0 0 0 1px var(--color-ink); }
+.dl-tag { display: grid; flex: none; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 0.5rem; background: var(--color-surface); font-size: 0.6875rem; font-weight: 700; letter-spacing: 0.04em; color: var(--color-ink); }
+.dl-card[data-main] .dl-tag { background: var(--color-ink); color: var(--color-canvas); }
+.dl-tag[data-kind="print"] { font-size: 1.125rem; font-weight: 400; }
+.dl-title { display: block; font-size: 0.9375rem; font-weight: 600; color: var(--color-ink); }
+.dl-use { display: block; font-size: 0.8125rem; color: var(--color-ink-muted); }
+.dl-arrow { flex: none; font-size: 1.125rem; color: var(--color-ink-muted); }
+
+/* How far each case can go, under it in What if (point 3): the break point, and how much of that room the test takes. */
+.room { display: block; margin-top: 0.25rem; font-size: 0.75rem; }
+.room-said { display: block; color: var(--color-ink); }
+.room-gauge { display: block; position: relative; margin-top: 0.25rem; max-width: 9rem; height: 0.375rem; border-radius: 999px; background: color-mix(in oklab, var(--color-good) 22%, transparent); }
+.room-fill { display: block; height: 100%; border-radius: 999px; background: var(--color-ink-muted); }
+.room-fill[data-over] { background: var(--color-bad); }
+
+/* Fine-tune as one list (point 4): three rows alike, each a line on what it holds; a row opens in place. */
+.tune-list { margin: 0; padding: 0; list-style: none; border: 1px solid var(--color-line); border-radius: var(--radius-card, 0.75rem); }
+.tune-list > li + li { border-top: 1px solid var(--color-line); }
+.tune-row { display: flex; min-height: 3.75rem; cursor: pointer; align-items: center; gap: 0.75rem; padding: 0.625rem 1rem; text-decoration: none; list-style: none; }
+.tune-row::-webkit-details-marker { display: none; }
+.tune-row:hover { background: var(--color-surface); }
+.tune-list > li:first-child .tune-row { border-radius: var(--radius-card, 0.75rem) var(--radius-card, 0.75rem) 0 0; }
+.tune-list > li:last-child > .tune-row, .tune-list > li:last-child > details:not([open]) > .tune-row { border-radius: 0 0 var(--radius-card, 0.75rem) var(--radius-card, 0.75rem); }
+summary.tune-row::after { content: ''; flex: none; width: 0.5rem; height: 0.5rem; margin-right: 0.25rem; border-right: 2px solid var(--color-ink-muted); border-bottom: 2px solid var(--color-ink-muted); rotate: 45deg; translate: 0 -0.125rem; transition: rotate 0.15s; }
+.tune-item[open] > summary.tune-row::after { rotate: 225deg; translate: 0 0.125rem; }
+.tune-go { flex: none; font-size: 1.125rem; color: var(--color-ink-muted); }
+.tune-body { padding: 0 1rem 1rem; }
+
+/* The ways to repay as cards (point 8): the way in use framed in ink and marked. */
+.way-cards { display: grid; gap: 0.625rem; margin: 0; padding: 0; list-style: none; }
+@container (width >= 40rem) { .way-cards { grid-template-columns: repeat(auto-fit, minmax(11.5rem, 1fr)); } }
+.way-card { display: flex; flex-direction: column; border: 1px solid var(--color-line); border-radius: var(--radius-card, 0.75rem); background: var(--color-canvas); padding: 0.75rem 0.875rem 0.875rem; }
+.way-card[data-now] { border-color: var(--color-ink); box-shadow: inset 0 0 0 1px var(--color-ink); }
+.way-card > button { margin-top: auto; }
+.way-badge { border-radius: 999px; background: var(--color-surface); padding: 0.0625rem 0.5rem; font-size: 0.75rem; font-weight: 600; color: var(--color-ink-muted); }
+.way-badge[data-kind="now"] { background: var(--color-ink); color: var(--color-canvas); }
+.way-badge[data-kind="good"] { background: var(--color-good-tint); color: var(--color-good); }
+.way-using { display: flex; align-items: center; gap: 0.375rem; margin-top: auto; padding-top: 0.75rem; font-size: 0.875rem; font-weight: 500; color: var(--color-ink); }
+
+/* The sheet (site/src/worked/Sheet.tsx; Rahul, 22-11-2026, point 4): one question at a time, rising from the foot of a
+   phone and riding on its keyboard (--kb, from the visual viewport), centred on a wider screen. Rahul's sixth review
+   (point 2, look B, D-UX-383): it floats a little in from the edges as a card with round corners, the marigold edge
+   inside, a soft shadow and the page dimmed behind; on the dark page the card is a step lighter than the page. The
+   answers' sheet on a phone (`AnswersSheet`, site/src/Fold.tsx) wears the same card. */
+:is(.ask-sheet, .answers-sheet) {
+  border: 0; border-radius: 1.75rem; background: var(--canvas); color: var(--ink);
+  box-shadow: inset 3px 0 0 var(--marigold), 0 1px 2px oklch(0 0 0 / 0.06), 0 12px 40px -4px oklch(0.16 0.05 270 / 0.32);
+}
+:is(.ask-sheet, .answers-sheet)::backdrop { background: oklch(0.12 0.02 270 / 0.34); }
+.dark body[data-look='new'] :is(.ask-sheet, .answers-sheet) { --canvas: oklch(0.265 0.05 270); }
+/* The keyboard's lift (Rahul's seventh review, b): env(keyboard-inset-height) where the keyboard overlays the page
+   (Android, Sheet.tsx), else the visual viewport's --kb (iPhone); whichever is set, one eased move, never two. */
+.ask-sheet {
+  --lift: max(var(--kb, 0px), env(keyboard-inset-height, 0px));
+  position: fixed; inset: auto 0.5rem calc(var(--lift) + max(0.5rem, env(safe-area-inset-bottom))) 0.5rem;
+  margin: 0 auto; padding: 0; width: auto; max-width: 34rem;
+  max-height: calc(var(--room, 100dvh) - env(keyboard-inset-height, 0px) - 1.5rem); overflow-y: auto; overscroll-behavior: contain;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ask-sheet { transition: bottom 0.3s cubic-bezier(0.2, 0.9, 0.25, 1), max-height 0.3s cubic-bezier(0.2, 0.9, 0.25, 1); }
+}
+.ask-sheet-grip { display: flex; justify-content: center; padding: 0.625rem 0 0.75rem; touch-action: none; cursor: grab; }
+.ask-sheet-grip span { width: 2.5rem; height: 0.3125rem; border-radius: 9999px; background: var(--line); }
+@media (min-width: 40rem) {
+  .ask-sheet { inset: 0; margin: auto; height: fit-content; }
+  .ask-sheet-grip { visibility: hidden; padding-bottom: 0.25rem; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ask-sheet[open] { animation: ask-sheet-rise 0.36s cubic-bezier(0.2, 0.9, 0.25, 1); }
+  :is(.ask-sheet, .answers-sheet)[open]::backdrop { animation: ask-sheet-dim 0.3s ease-out; }
+  @media (min-width: 40rem) { .ask-sheet[open] { animation-name: ask-sheet-pop; } }
+}
+@keyframes ask-sheet-rise { from { transform: translateY(calc(100% + 1rem)); } }
+@keyframes ask-sheet-pop { from { transform: scale(0.96); opacity: 0; } }
+@keyframes ask-sheet-dim { from { opacity: 0; } }
+
+/* Year card (Rahul's fifth review, point 6; the bridge, sixth review, point 5): as the wheel turns, each column grows or
+   shrinks from where it stood in the year left behind, and each figure rolls into its slot from the side the swipe came
+   from, in turn. Only the engine's figures move, never a figure between two years; never a fade, so a figure is never
+   half-faded (docs/GOTCHAS.md, UX3); none under reduced motion. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-card]:not([hidden]) [data-roll] { display: inline-block; animation: roll-on 0.5s cubic-bezier(0.2, 0.9, 0.25, 1) both; animation-delay: calc(var(--i, 0) * 24ms); }
+  [data-card][data-dir='back']:not([hidden]) [data-roll] { animation-name: roll-back; }
+  [data-card]:not([hidden]) [data-vmorph] { animation: vmorph 0.7s cubic-bezier(0.22, 1, 0.36, 1) both; animation-delay: calc(var(--i, 0) * 30ms); }
+}
+@keyframes roll-on { from { transform: translateY(105%); } to { transform: none; } }
+@keyframes roll-back { from { transform: translateY(-105%); } to { transform: none; } }
+@keyframes vmorph { from { height: var(--h0); bottom: var(--b0, 0); } to { height: var(--h); bottom: var(--b, 0); } }
+
+/* The loan's life (dscr/Schedule.tsx, Rahul's eighth review, point 3): once well in view, the balance is drawn from the
+   first month to the last and the months' payments rise after it, then all rests. Still under reduced motion (no `js`). */
+.js .life[data-settle] { opacity: 1; transform: none; }
+.js .life .life-land { clip-path: inset(0 100% 0 0); transition: clip-path 1.6s cubic-bezier(0.22, 1, 0.36, 1) 0.1s; }
+.js .life.settled .life-land { clip-path: inset(0 0 0 0); }
+.js .life .life-pay { transform: scaleY(0); transform-origin: 50% 100%; transform-box: fill-box; transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.9s; }
+.js .life.settled .life-pay { transform: none; }
+
+/* Words that type themselves (write.ts, HOME3, after antigravity.google): only a line marked `data-type` (a page's lead
+   line). Its ink is held back from the first paint, where the browser can type it and motion is on (the `js` mark), until
+   write.ts takes the hold over in the same frame (`data-typing`): it never paints whole and then vanishes (the flicker).
+   Each letter shows in full ink as it is typed, a thin caret leads and blinks twice when the line is done. Printing shows all. */
+@supports selector(::highlight(a)) { .js body[data-look='new'] [data-type]:not([data-typing]) { -webkit-text-fill-color: transparent; } }
+::highlight(unwritten) { color: transparent; }
+.caret { position: absolute; z-index: 30; width: 2px; border-radius: 1px; pointer-events: none; opacity: 0.9;
+  background: linear-gradient(to bottom, var(--spark-1), var(--marigold) 55%, var(--margin)); }
+/* The sky (sky.ts) is drawn behind everything and never printed. */
+@media print { [data-sky] { display: none; } }
+.caret.caret-rest { animation: caret-blink 1.2s steps(1, end) forwards; }
+@keyframes caret-blink { 0%, 50% { opacity: 0.8; } 25%, 75%, 100% { opacity: 0; } }
+@media print { ::highlight(unwritten) { color: inherit; } .js [data-type] { -webkit-text-fill-color: currentcolor !important; } .caret { display: none; } }
+/* Small text, swept (write.ts, HOME4): laid out whole from the start and held behind a mask from the first paint, where
+   motion is on, until write.ts shows it left to right under a soft edge; at rest no mask is left. Printing shows all. */
+@supports (mask-image: none) or (-webkit-mask-image: none) {
+  .js body[data-look='new'] [data-sweep]:not([data-sweeping]) { -webkit-mask-image: linear-gradient(transparent, transparent); mask-image: linear-gradient(transparent, transparent); }
+}
+@media print { .js [data-sweep] { -webkit-mask: none !important; mask: none !important; } }
+
+/* Home's six tool marks on a sine wave (home/ToolMarks.astro, wave.ts; HOME4): each stands on the wave's shape at rest,
+   y = A·sin(−2π·x/λ), its place across the row (three columns on a phone, six wider) giving x/λ; wave.ts floats them
+   from that same shape and leaves them where they rest. */
+[data-wave] { --amp: 12px; --cols: 3; }
+[data-wave] li { --c: var(--i3); }
+@media (min-width: 40rem) { [data-wave] { --amp: 22px; --cols: 6; } [data-wave] li { --c: var(--i6); } }
+[data-wave] [data-bob] { translate: 0 calc(var(--amp) * sin(calc((var(--c) + 0.5) / var(--cols) * -1turn))); }
+@media print { [data-wave] [data-bob] { translate: none !important; } }
+
+/* A picture of the work on a soft light (antigravity's product shots): a blurred wash of the three new-look colours just
+   behind the card's edge, still, never over its figures. */
+[data-aura] { position: relative; isolation: isolate; background: transparent; }
+/* The card's own surface sits on its own layer, so the light stays behind it and never tints the figures. */
+[data-aura]::after { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--surface); pointer-events: none; }
+[data-aura] { --aura-o: 0.6; }
+.dark [data-aura] { --aura-o: 0.32; }
+[data-aura]::before { content: ''; position: absolute; inset: -0.75rem; z-index: -2; border-radius: calc(var(--radius-panel, 1.5rem) + 0.75rem); filter: blur(22px); opacity: var(--aura-o); pointer-events: none;
+  background: conic-gradient(from 200deg, color-mix(in oklch, var(--spark-1) 55%, transparent), color-mix(in oklch, var(--marigold) 60%, transparent), color-mix(in oklch, var(--margin) 40%, transparent), color-mix(in oklch, var(--spark-1) 55%, transparent)); }
+@media print { [data-aura]::before { display: none; } }
+/* The glow means one thing (D-UX-388): the engine has just answered. Under a card whose chart acts (ANIM1) it waits dim,
+   brightens as the last mark lands and settles still by 1.5 s; without motion it simply stands at rest. */
+.js [data-aura]:has([data-grow]:not(.settled))::before { opacity: calc(var(--aura-o) * 0.35); }
+.js [data-aura]:has([data-grow].settled)::before { animation: aura-land 1.5s ease-out; }
+@keyframes aura-land { 0%, 50% { opacity: calc(var(--aura-o) * 0.35); } 75% { opacity: calc(var(--aura-o) * 1.55); } 100% { opacity: var(--aura-o); } }
+/* A verdict as it lands (ANIM1): the same light round its edge, never under its words (an outer shadow paints only
+   outside the box, so no figure loses contrast), bright for a moment once it first comes into view, then still and
+   faint. Never on a question; never printed. */
+[data-land] { position: relative; isolation: isolate; --land-o: 0.45; }
+.dark [data-land] { --land-o: 0.35; }
+[data-land]::before { content: ''; position: absolute; inset: -0.5rem -0.75rem; z-index: -1; border-radius: 1rem; pointer-events: none; opacity: var(--land-o);
+  box-shadow: -18px 10px 32px -6px color-mix(in oklch, var(--spark-1) 70%, transparent), 18px -10px 32px -6px color-mix(in oklch, var(--marigold) 75%, transparent), 0 14px 36px -10px color-mix(in oklch, var(--margin) 50%, transparent); }
+.js [data-land]:not([data-landed])::before { opacity: 0; }
+.js [data-land][data-landed]::before { animation: land 1.5s ease-out; }
+@keyframes land { 0% { opacity: 0; } 35% { opacity: calc(var(--land-o) * 2.2); } 100% { opacity: var(--land-o); } }
+@media print { [data-land]::before { display: none; } }
+/* A film or a picture on home sits on the page itself, set apart only by a soft colourful light round its edge (HOME5;
+   Rahul, 27-11-2026: "only differentiated by the colourful glow around it", as antigravity.google's films): no panel, no
+   frame. The light is the new look's colours with a sky between, blurred behind the edge; still, a little brighter while
+   its film plays, never under words, never printed. --halo-s sets how far it reaches (a paper's is closer than a film's). */
+[data-halo] { position: relative; isolation: isolate; --halo-o: 0.62; --halo-s: 1.25rem; --halo-b: 30px; --halo-r: var(--radius-panel, 1.5rem); }
+.dark [data-halo] { --halo-o: 0.5; }
+[data-halo]::before { content: ''; position: absolute; inset: calc(var(--halo-s) * -1); z-index: -1; border-radius: calc(var(--halo-r) + var(--halo-s)); filter: blur(var(--halo-b)); opacity: var(--halo-o); pointer-events: none;
+  background: conic-gradient(from 215deg, var(--spark-1), oklch(0.74 0.12 232), oklch(0.8 0.13 165), var(--marigold), var(--margin), var(--spark-1));
+  transition: opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1); }
+[data-halo='paper'] { --halo-s: 0.6rem; --halo-b: 20px; --halo-r: 0.25rem; --halo-o: 0.55; }
+.dark [data-halo='paper'] { --halo-o: 0.42; }
+[data-film][data-playing] [data-halo] { --halo-o: 0.9; }
+.dark [data-film][data-playing] [data-halo] { --halo-o: 0.7; }
+@media (prefers-reduced-motion: reduce) { [data-halo]::before { transition: none; } }
+@media print { [data-halo]::before { display: none; } }

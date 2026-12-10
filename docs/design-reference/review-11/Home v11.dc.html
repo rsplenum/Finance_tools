@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<meta name="design_doc_mode" content="canvas">
+<style>
+@font-face { font-family: 'Figtree'; font-weight: 300 900; font-display: swap; src: url('site/public/fonts/figtree-latin.woff2') format('woff2'); }
+@font-face { font-family: 'Anek'; font-weight: 500; font-stretch: 75% 125%; font-display: swap; src: url('site/public/fonts/anek-latin.woff2') format('woff2'); }
+body { margin: 0; background: oklch(0.94 0.006 268); font-family: 'Figtree', system-ui, sans-serif; color: oklch(0.2 0.03 270); -webkit-font-smoothing: antialiased; }
+a { color: oklch(0.2 0.03 270); }
+a:hover { color: oklch(0.45 0.17 268); }
+* { box-sizing: border-box; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
+</style>
+</helmet>
+
+<section id="turn-11" style="width: max-content; padding: 72px; display: flex; flex-direction: column; gap: 36px;">
+  <div style="display: flex; flex-direction: column; gap: 8px; max-width: 980px;">
+    <p style="margin: 0; font-size: 14px; letter-spacing: 0.06em; text-transform: uppercase; color: oklch(0.55 0.02 268);">Turn 11 · review fixes 4–6 · <a href="Home v10.dc.html">Turn 10</a> · <a href="Home v9.dc.html">9</a> · <a href="Home v8.dc.html">8</a> · <a href="Home v7.dc.html">7</a> · <a href="Home v6.dc.html">6</a> · <a href="Home Review.dc.html">1–5</a></p>
+    <h1 style="margin: 0; font-size: 40px; font-weight: 500; line-height: 1.15; letter-spacing: -0.02em; text-wrap: balance;">The papers are named first, and pointing at one turns the deck to it.</h1>
+    <p style="margin: 0; font-size: 17px; line-height: 1.5; color: oklch(0.5 0.02 268); text-wrap: pretty;">Changed from <a href="Home v10.dc.html">10a</a>: "Start with the DSCR statement" sits under the opening line, and the list of papers with the problem follows it. Point at a name (tap on the phone) and the deck below turns to that paper; click it and the page scrolls there. The opening line says "papers", like the rest of the page. Text that lights up on scroll starts at a readable grey. The footer's "Worked out to the rules lenders use" links to the report's "How it is worked out" page.</p>
+  </div>
+
+  <div id="11a" style="flex: none; display: flex; gap: 40px; align-items: flex-start;">
+
+    <div style="flex: none; width: 1440px; display: flex; flex-direction: column; gap: 14px;">
+      <div style="display: flex; align-items: center; gap: 12px;"><span style="display: grid; place-items: center; min-width: 44px; height: 30px; padding: 0 10px; border-radius: 999px; background: oklch(0.2 0.03 270); color: #fff; font-weight: 700; font-size: 14px;">11a</span><span style="font-weight: 600; font-size: 16px;">Home · desktop 1440 × 900, scrolls</span></div>
+      <div data-scroller="d" onScroll="{{ onScrollD }}" style="height: 900px; overflow-y: auto; overflow-anchor: none; border-radius: 16px; background: #fff; box-shadow: 0 30px 70px -30px oklch(0.2 0.05 270 / 0.35);">
+
+        <nav style="display: flex; align-items: center; justify-content: space-between; padding: 28px 40px;">
+          <span style="font-family: 'Anek'; font-weight: 500; font-size: 24px; letter-spacing: -0.01em;">Arthaganit</span>
+          <span style="display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 14px; border-radius: 999px; background: oklch(0.965 0.006 268); font-size: 14px; font-weight: 500;"><span style="width: 6px; height: 6px; border-radius: 50%; background: oklch(0.82 0.15 76);"></span>Free · No sign-up</span>
+        </nav>
+
+        <div style="max-width: 680px; margin: 112px auto 0;">
+          <p style="margin: 0; font-size: 40px; font-weight: 500; line-height: 1.22; letter-spacing: -0.022em; text-wrap: pretty;">Know your loan before the bank does. <span style="color: oklch(0.62 0.02 268);">Seven free papers a lender asks for, worked out from your figures the way a lender does.</span></p>
+          <a href="#" style="margin-top: 30px; display: inline-flex; align-items: center; min-height: 54px; padding: 0 28px; border-radius: 999px; background: oklch(0.2 0.03 270); color: #fff; font-weight: 600; font-size: 16px; text-decoration: none;" style-hover="background: oklch(0.32 0.04 270); color: #fff;">Start with the DSCR statement</a>
+        </div>
+
+        <div ref="{{ dR1 }}" style="max-width: 760px; margin: 112px auto 0;">
+          <p style="margin: 0; font-size: 40px; font-weight: 500; line-height: 1.22; letter-spacing: -0.022em;">A loan file takes many papers.</p>
+          <div style="margin-top: 16px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.12em 0.4em; font-size: 40px; font-weight: 500; line-height: 1.4; letter-spacing: -0.022em;">
+            <sc-for list="{{ listD }}" as="l" hint-placeholder-count="7">
+              <a href="#" onMouseEnter="{{ l.hover }}" onFocus="{{ l.hover }}" onClick="{{ l.go }}" style="display: inline-flex; align-items: baseline; color: oklch(0.2 0.03 270); text-decoration: none; opacity: {{ l.op }}; transition: opacity .4s;">
+                <sc-if value="{{ l.kD }}" hint-placeholder-val="{{ false }}">DSCR statement<span style="position: relative; display: inline-flex; align-items: flex-end; gap: 0.07em; width: 1.3em; height: 0.68em; margin-left: 0.2em; border-bottom: 0.045em solid oklch(0.2 0.03 270);"><span style="flex: 1; height: {{ l.b1 }}; background: oklch(0.2 0.03 270); transition: height .5s cubic-bezier(.3,1.4,.5,1);"></span><span style="flex: 1; height: {{ l.b2 }}; background: oklch(0.2 0.03 270); transition: height .5s cubic-bezier(.3,1.4,.5,1);"></span><span style="flex: 1; height: {{ l.b3 }}; background: oklch(0.2 0.03 270); transition: height .5s cubic-bezier(.3,1.4,.5,1);"></span><span style="flex: 1; height: {{ l.b4 }}; background: oklch(0.56 0.2 27); transition: height .5s cubic-bezier(.3,1.4,.5,1);"></span><span style="flex: 1; height: {{ l.b5 }}; background: oklch(0.2 0.03 270); transition: height .5s cubic-bezier(.3,1.4,.5,1);"></span><span style="position: absolute; left: -0.1em; right: -0.1em; bottom: 58%; border-top: 0.045em dashed oklch(0.56 0.2 27);"></span></span></sc-if>
+                <sc-if value="{{ l.kR }}" hint-placeholder-val="{{ false }}"><span style="padding: 0 0.12em 0 0.34em; background-image: linear-gradient(to right, transparent 0.06em, oklch(0.56 0.2 27) 0.06em 0.09em, transparent 0.09em 0.15em, oklch(0.56 0.2 27) 0.15em 0.18em, transparent 0.18em), repeating-linear-gradient(to bottom, transparent 0 0.44em, oklch(0.45 0.17 268 / 0.3) 0.44em 0.47em);">Project report</span></sc-if>
+                <sc-if value="{{ l.kC }}" hint-placeholder-val="{{ false }}"><span style="display: inline-flex; gap: 0.06em; margin-right: 0.24em; align-self: center;"><span style="display: inline-grid; place-items: center; width: 0.82em; height: 0.98em; box-shadow: inset 0 0 0 0.045em oklch(0.2 0.03 270); font-size: 0.82em;">C</span><span style="display: inline-grid; place-items: center; width: 0.82em; height: 0.98em; box-shadow: inset 0 0 0 0.045em oklch(0.2 0.03 270); font-size: 0.82em;">M</span><span style="display: inline-grid; place-items: center; width: 0.82em; height: 0.98em; box-shadow: inset 0 0 0 0.045em oklch(0.2 0.03 270); font-size: 0.82em;">A</span></span>data</sc-if>
+                <sc-if value="{{ l.kE }}" hint-placeholder-val="{{ false }}"><span style="position: relative; display: inline-block;">Construction estimate<span style="position: absolute; left: 0; right: 0; bottom: -0.14em; height: 0.2em; border-left: 0.04em solid oklch(0.45 0.17 268); border-right: 0.04em solid oklch(0.45 0.17 268);"><span style="position: absolute; left: 0; right: 0; top: 50%; border-top: 0.04em solid oklch(0.45 0.17 268);"></span><span style="position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 0 0.3em; background: #fff; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.3em; line-height: 1; letter-spacing: 0; color: oklch(0.45 0.17 268); white-space: nowrap;">room by room</span></span></span></sc-if>
+                <sc-if value="{{ l.kP }}" hint-placeholder-val="{{ false }}"><span style="display: inline-flex; align-items: baseline;"><sc-for list="{{ l.letters }}" as="g" hint-placeholder-count="11"><span style="display: inline-block; transform: translateY({{ g.y }}); transition: transform .5s cubic-bezier(.3,1.4,.5,1);">{{ g.ch }}</span></sc-for></span></sc-if>
+                <sc-if value="{{ l.kL }}" hint-placeholder-val="{{ false }}"><span style="position: relative; padding: 0 0.08em; background: linear-gradient(to right, oklch(0.82 0.15 76 / 0.55) 0 {{ l.fill }}, transparent {{ l.fill }}); transition: background .5s;">Loan eligibility<span style="position: absolute; top: -0.04em; bottom: -0.04em; left: 70%; border-left: 0.045em dashed oklch(0.56 0.2 27);"></span></span></sc-if>
+                <sc-if value="{{ l.kS }}" hint-placeholder-val="{{ false }}"><span style="background-image: linear-gradient(90deg, oklch(0.56 0.2 27) 0%, oklch(0.2 0.03 270) 78%); -webkit-background-clip: text; background-clip: text; color: transparent;">Repayment schedule</span></sc-if>
+                <span>.</span>
+              </a>
+            </sc-for>
+          </div>
+        </div>
+        <div ref="{{ dR2 }}" style="max-width: 680px; margin: 56px auto 0;">
+          <p style="margin: 0; font-size: 40px; font-weight: 500; line-height: 1.22; letter-spacing: -0.022em;"><sc-for list="{{ wAD }}" as="w" hint-placeholder-count="18"><span style="color: {{ w.c }}; transition: color .35s;">{{ w.t }}</span></sc-for></p>
+        </div>
+
+        <div ref="{{ dDeck }}" onPointerDown="{{ dragDeck }}" style="position: relative; margin-top: 80px; height: 440px; perspective: 1400px; cursor: grab; touch-action: pan-y; user-select: none;">
+          <sc-for list="{{ coversD }}" as="c" hint-placeholder-count="7">
+            <button onClick="{{ c.pick }}" aria-label="{{ c.name }}" style="position: absolute; left: 50%; top: 50%; width: 280px; height: 360px; padding: 0; border: 0; border-radius: 14px; overflow: hidden; cursor: pointer; background: {{ c.bg }}; color: {{ c.fg }}; transform: {{ c.tf }}; z-index: {{ c.z }}; opacity: {{ c.op }}; box-shadow: 0 1px 2px oklch(0.2 0.03 270 / 0.12), 0 30px 50px -24px oklch(0.2 0.03 270 / 0.45); transition: transform .6s cubic-bezier(.2,.8,.2,1), opacity .6s; text-align: left; font: inherit;">
+              <sc-if value="{{ c.img }}" hint-placeholder-val="{{ false }}">{{ c.imgEl }}</sc-if><sc-if value="{{ c.film }}" hint-placeholder-val="{{ false }}">{{ c.filmEl }}</sc-if>
+              <sc-if value="{{ c.type }}" hint-placeholder-val="{{ true }}">
+                <span style="position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-between; padding: 22px;">
+                  <span style="font-size: 12px; font-weight: 600; letter-spacing: 0.04em; opacity: {{ c.labOp }}; transition: opacity .3s;">{{ c.name }}</span>
+                  <span style="display: flex; flex-direction: column; gap: 10px;"><span style="font-family: 'Anek'; font-weight: 500; font-size: {{ c.size }}; line-height: 0.9; letter-spacing: -0.03em;">{{ c.big }}</span><span style="font-size: 14px; line-height: 1.35; opacity: 0.85;">{{ c.small }}</span></span>
+                </span>
+              </sc-if>
+            </button>
+          </sc-for>
+        </div>
+        <div style="margin-top: 22px; display: flex; flex-direction: column; align-items: center; gap: 14px;">
+          <span style="font-size: 17px;"><strong style="font-weight: 600;">{{ cur.name }}</strong><span style="margin: 0 10px; color: oklch(0.8 0.01 268);">|</span><span style="color: oklch(0.55 0.02 268);">{{ cur.q }}</span></span>
+          <div style="display: flex; align-items: center; gap: 10px;">
+            <button onClick="{{ prev }}" aria-label="Previous paper" style="width: 44px; height: 44px; border: 0; border-radius: 50%; background: oklch(0.965 0.006 268); font: inherit; font-size: 18px; color: oklch(0.2 0.03 270); cursor: pointer;" style-hover="background: oklch(0.92 0.01 268);">←</button>
+            <a href="#" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; font-weight: 600; font-size: 15px; text-decoration: none;">Open it →</a>
+            <button onClick="{{ next }}" aria-label="Next paper" style="width: 44px; height: 44px; border: 0; border-radius: 50%; background: oklch(0.965 0.006 268); font: inherit; font-size: 18px; color: oklch(0.2 0.03 270); cursor: pointer;" style-hover="background: oklch(0.92 0.01 268);">→</button>
+          </div>
+        </div>
+
+        <div ref="{{ dR0 }}" style="max-width: 680px; margin: 128px auto 0;">
+          <p style="margin: 0; font-size: 40px; font-weight: 500; line-height: 1.3; letter-spacing: -0.022em;">Every paper opens <span style="display: inline-flex; vertical-align: -0.12em; margin: 0 6px;"><sc-for list="{{ thumbsD }}" as="m" hint-placeholder-count="3">{{ m.imgEl }}</sc-for></span> <sc-for list="{{ wTeamD }}" as="w" hint-placeholder-count="16"><span style="color: {{ w.c }}; transition: color .35s;">{{ w.t }}</span></sc-for></p>
+          <div style="margin-top: 18px; display: flex; gap: 22px; font-size: 15px;">
+            <sc-for list="{{ thumbs }}" as="m" hint-placeholder-count="3"><span style="color: {{ m.cc }}; transition: color .3s;">{{ m.a }}<span style="margin: 0 6px; color: oklch(0.8 0.01 268);">|</span>{{ m.b }}</span></sc-for>
+          </div>
+        </div>
+
+        <div ref="{{ dF }}" style="max-width: 1040px; height: 585px; margin: 96px auto 0; border-radius: 24px; overflow: hidden; background: #141a2b; display: flex; align-items: center; justify-content: center; gap: 72px; transform: scale({{ fD }}); transition: transform .12s linear;">
+          <div style="position: relative; flex: none; width: 455px; height: 585px;">{{ bigFilmD }}</div>
+          <div style="flex: none; width: 300px; display: flex; flex-direction: column; align-items: flex-start; gap: 26px; color: #fbf7ee;">
+            <span style="display: flex; flex-direction: column; gap: 6px; font-size: 18px; line-height: 1.45;"><strong style="font-weight: 600;">Project report</strong><span style="color: rgba(251,247,238,0.72);">From a few plain answers to the 14 pages a bank asks for.</span></span>
+            <button onClick="{{ toggleBigD }}" style="display: flex; align-items: center; gap: 12px; height: 56px; padding: 0 24px 0 8px; border: 0; border-radius: 999px; background: #fbf7ee; color: #141a2b; font: inherit; font-weight: 600; font-size: 16px; cursor: pointer;"><span style="display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: #141a2b; color: #fbf7ee; font-size: 13px;">{{ bigIconD }}</span>{{ bigLabelD }}</button>
+          </div>
+        </div>
+
+        <div ref="{{ dR3 }}" style="max-width: 680px; margin: 140px auto 0;">
+          <p style="margin: 0; font-size: 40px; font-weight: 500; line-height: 1.22; letter-spacing: -0.022em;"><sc-for list="{{ wBD }}" as="w" hint-placeholder-count="20"><span style="color: {{ w.c }}; transition: color .35s;">{{ w.t }}</span></sc-for></p>
+          <p style="margin: 44px 0 0; font-size: 40px; font-weight: 500; line-height: 1.22; letter-spacing: -0.022em;">It's free, and there's nothing to sign up for.</p>
+        </div>
+
+        <div style="max-width: 680px; margin: 140px auto 0;">
+          <p style="margin: 0 0 14px; font-size: 15px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: oklch(0.62 0.02 268);">Try it · drag a figure, or press − and +</p>
+          <p style="margin: 0; font-size: 40px; font-weight: 500; line-height: 1.5; letter-spacing: -0.022em;">A business with
+            <span style="display: inline-flex; align-items: center; gap: 2px; padding: 4px; border-radius: 999px; background: oklch(0.965 0.006 268); vertical-align: 0.06em; line-height: 1;"><button onClick="{{ cashDn }}" aria-label="Less cash" style="width: 36px; height: 36px; border: 0; border-radius: 50%; background: #fff; font: inherit; font-size: 20px; color: oklch(0.2 0.03 270); cursor: pointer; box-shadow: 0 1px 2px oklch(0.2 0.03 270 / 0.15);">−</button><span onPointerDown="{{ scrubCash }}" style="padding: 0 10px; cursor: ew-resize; touch-action: none; user-select: none; border-bottom: 2px dotted oklch(0.82 0.15 76);">{{ t.cashText }}</span><button onClick="{{ cashUp }}" aria-label="More cash" style="width: 36px; height: 36px; border: 0; border-radius: 50%; background: #fff; font: inherit; font-size: 20px; color: oklch(0.2 0.03 270); cursor: pointer; box-shadow: 0 1px 2px oklch(0.2 0.03 270 / 0.15);">+</button></span>
+            a year to spare can repay
+            <span style="display: inline-flex; align-items: center; gap: 2px; padding: 4px; border-radius: 999px; background: oklch(0.965 0.006 268); vertical-align: 0.06em; line-height: 1;"><button onClick="{{ loanDn }}" aria-label="Smaller loan" style="width: 36px; height: 36px; border: 0; border-radius: 50%; background: #fff; font: inherit; font-size: 20px; color: oklch(0.2 0.03 270); cursor: pointer; box-shadow: 0 1px 2px oklch(0.2 0.03 270 / 0.15);">−</button><span onPointerDown="{{ scrubLoan }}" style="padding: 0 10px; cursor: ew-resize; touch-action: none; user-select: none; border-bottom: 2px dotted oklch(0.82 0.15 76);">{{ t.loanText }}</span><button onClick="{{ loanUp }}" aria-label="Larger loan" style="width: 36px; height: 36px; border: 0; border-radius: 50%; background: #fff; font: inherit; font-size: 20px; color: oklch(0.2 0.03 270); cursor: pointer; box-shadow: 0 1px 2px oklch(0.2 0.03 270 / 0.15);">+</button></span>
+            at
+            <span style="display: inline-flex; align-items: center; gap: 2px; padding: 4px; border-radius: 999px; background: oklch(0.965 0.006 268); vertical-align: 0.06em; line-height: 1;"><button onClick="{{ rateDn }}" aria-label="Lower interest rate" style="width: 36px; height: 36px; border: 0; border-radius: 50%; background: #fff; font: inherit; font-size: 20px; color: oklch(0.2 0.03 270); cursor: pointer; box-shadow: 0 1px 2px oklch(0.2 0.03 270 / 0.15);">−</button><span onPointerDown="{{ scrubRate }}" style="padding: 0 10px; cursor: ew-resize; touch-action: none; user-select: none; border-bottom: 2px dotted oklch(0.82 0.15 76);">{{ t.rateText }}</span><button onClick="{{ rateUp }}" aria-label="Higher interest rate" style="width: 36px; height: 36px; border: 0; border-radius: 50%; background: #fff; font: inherit; font-size: 20px; color: oklch(0.2 0.03 270); cursor: pointer; box-shadow: 0 1px 2px oklch(0.2 0.03 270 / 0.15);">+</button></span>
+            over
+            <span style="display: inline-flex; align-items: center; gap: 2px; padding: 4px; border-radius: 999px; background: oklch(0.965 0.006 268); vertical-align: 0.06em; line-height: 1;"><button onClick="{{ termDn }}" aria-label="Shorter term" style="width: 36px; height: 36px; border: 0; border-radius: 50%; background: #fff; font: inherit; font-size: 20px; color: oklch(0.2 0.03 270); cursor: pointer; box-shadow: 0 1px 2px oklch(0.2 0.03 270 / 0.15);">−</button><span onPointerDown="{{ scrubTerm }}" style="padding: 0 10px; cursor: ew-resize; touch-action: none; user-select: none; border-bottom: 2px dotted oklch(0.82 0.15 76);">{{ t.termText }}</span><button onClick="{{ termUp }}" aria-label="Longer term" style="width: 36px; height: 36px; border: 0; border-radius: 50%; background: #fff; font: inherit; font-size: 20px; color: oklch(0.2 0.03 270); cursor: pointer; box-shadow: 0 1px 2px oklch(0.2 0.03 270 / 0.15);">+</button></span>?
+          </p>
+          <p style="margin: 18px 0 0; font-size: 40px; font-weight: 500; line-height: 1.22; letter-spacing: -0.022em;"><span style="color: {{ t.vColor }}; transition: color .3s;">{{ t.verdict }}</span> <span style="color: oklch(0.62 0.02 268);">{{ t.more }}</span></p>
+          <a href="#" style="margin-top: 26px; display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; font-size: 17px; text-underline-offset: 5px;">Open the DSCR statement with these figures →</a>
+        </div>
+
+        <div style="max-width: 680px; margin: 160px auto 0;">
+          <p style="margin: 0; font-size: 40px; font-weight: 500; line-height: 1.22; letter-spacing: -0.022em;">Your loan deserves a better file.</p>
+          <a href="#" style="margin-top: 30px; display: inline-flex; align-items: center; min-height: 54px; padding: 0 28px; border-radius: 999px; background: oklch(0.2 0.03 270); color: #fff; font-weight: 600; font-size: 16px; text-decoration: none;" style-hover="background: oklch(0.32 0.04 270); color: #fff;">Start with the DSCR statement</a>
+        </div>
+
+        <footer style="max-width: 680px; margin: 160px auto 0; padding: 0 0 56px; display: flex; flex-direction: column; gap: 6px; font-size: 18px; line-height: 1.5; color: oklch(0.62 0.02 268);">
+          <span><a href="#how-it-is-worked-out" style="color: inherit; text-underline-offset: 4px;">Worked out to the rules lenders use.</a></span>
+          <span>The figures you type stay in your browser. <a href="#" style="text-underline-offset: 4px;">How we handle them.</a></span>
+          <span>© Arthaganit 2026</span>
+        </footer>
+      </div>
+    </div>
+
+    <div style="flex: none; width: 390px; display: flex; flex-direction: column; gap: 14px;">
+      <div style="display: flex; align-items: center; gap: 12px;"><span style="display: grid; place-items: center; min-width: 44px; height: 30px; padding: 0 10px; border-radius: 999px; background: oklch(0.2 0.03 270); color: #fff; font-weight: 700; font-size: 14px;">11a</span><span style="font-weight: 600; font-size: 16px;">Home · phone 390 × 844, scrolls</span></div>
+      <div data-scroller="m" onScroll="{{ onScrollM }}" style="height: 844px; overflow-y: auto; overflow-x: hidden; overflow-anchor: none; border-radius: 28px; background: #fff; box-shadow: 0 30px 70px -30px oklch(0.2 0.05 270 / 0.35);">
+        <nav style="display: flex; align-items: center; justify-content: space-between; padding: 18px 22px;">
+          <span style="font-family: 'Anek'; font-weight: 500; font-size: 21px;">Arthaganit</span>
+          <span style="display: flex; align-items: center; gap: 7px; height: 30px; padding: 0 12px; border-radius: 999px; background: oklch(0.965 0.006 268); font-size: 12.5px; font-weight: 500;"><span style="width: 5px; height: 5px; border-radius: 50%; background: oklch(0.82 0.15 76);"></span>Free · No sign-up</span>
+        </nav>
+        <div style="padding: 64px 22px 0;">
+          <p style="margin: 0; font-size: 28px; font-weight: 500; line-height: 1.22; letter-spacing: -0.02em;">Know your loan before the bank does. <span style="color: oklch(0.62 0.02 268);">Seven free papers a lender asks for, worked out from your figures the way a lender does.</span></p>
+          <a href="#" style="margin-top: 22px; display: flex; align-items: center; justify-content: center; min-height: 52px; border-radius: 999px; background: oklch(0.2 0.03 270); color: #fff; font-weight: 600; font-size: 15.5px; text-decoration: none;">Start with the DSCR statement</a>
+        </div>
+        <div ref="{{ mR1 }}" style="padding: 72px 22px 0;">
+          <p style="margin: 0; font-size: 28px; font-weight: 500; line-height: 1.22; letter-spacing: -0.02em;">A loan file takes many papers.</p>
+          <div style="margin-top: 12px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.16em 0.36em; font-size: 28px; font-weight: 500; line-height: 1.45; letter-spacing: -0.02em;">
+            <sc-for list="{{ listM }}" as="l" hint-placeholder-count="7">
+              <a href="#" onClick="{{ l.go }}" style="display: inline-flex; align-items: baseline; color: oklch(0.2 0.03 270); text-decoration: none; opacity: {{ l.op }}; transition: opacity .4s;">
+                <sc-if value="{{ l.kD }}" hint-placeholder-val="{{ false }}">DSCR statement<span style="position: relative; display: inline-flex; align-items: flex-end; gap: 0.07em; width: 1.3em; height: 0.68em; margin-left: 0.2em; border-bottom: 0.05em solid oklch(0.2 0.03 270);"><span style="flex: 1; height: {{ l.b1 }}; background: oklch(0.2 0.03 270); transition: height .5s;"></span><span style="flex: 1; height: {{ l.b2 }}; background: oklch(0.2 0.03 270); transition: height .5s;"></span><span style="flex: 1; height: {{ l.b3 }}; background: oklch(0.2 0.03 270); transition: height .5s;"></span><span style="flex: 1; height: {{ l.b4 }}; background: oklch(0.56 0.2 27); transition: height .5s;"></span><span style="flex: 1; height: {{ l.b5 }}; background: oklch(0.2 0.03 270); transition: height .5s;"></span><span style="position: absolute; left: -0.1em; right: -0.1em; bottom: 58%; border-top: 0.05em dashed oklch(0.56 0.2 27);"></span></span></sc-if>
+                <sc-if value="{{ l.kR }}" hint-placeholder-val="{{ false }}"><span style="padding: 0 0.12em 0 0.34em; background-image: linear-gradient(to right, transparent 0.06em, oklch(0.56 0.2 27) 0.06em 0.1em, transparent 0.1em 0.16em, oklch(0.56 0.2 27) 0.16em 0.2em, transparent 0.2em), repeating-linear-gradient(to bottom, transparent 0 0.44em, oklch(0.45 0.17 268 / 0.3) 0.44em 0.48em);">Project report</span></sc-if>
+                <sc-if value="{{ l.kC }}" hint-placeholder-val="{{ false }}"><span style="display: inline-flex; gap: 0.06em; margin-right: 0.24em; align-self: center;"><span style="display: inline-grid; place-items: center; width: 0.82em; height: 0.98em; box-shadow: inset 0 0 0 0.05em oklch(0.2 0.03 270); font-size: 0.82em;">C</span><span style="display: inline-grid; place-items: center; width: 0.82em; height: 0.98em; box-shadow: inset 0 0 0 0.05em oklch(0.2 0.03 270); font-size: 0.82em;">M</span><span style="display: inline-grid; place-items: center; width: 0.82em; height: 0.98em; box-shadow: inset 0 0 0 0.05em oklch(0.2 0.03 270); font-size: 0.82em;">A</span></span>data</sc-if>
+                <sc-if value="{{ l.kE }}" hint-placeholder-val="{{ false }}"><span style="position: relative; display: inline-block;">Construction estimate<span style="position: absolute; left: 0; right: 0; bottom: -0.14em; height: 0.2em; border-left: 0.05em solid oklch(0.45 0.17 268); border-right: 0.05em solid oklch(0.45 0.17 268);"><span style="position: absolute; left: 0; right: 0; top: 50%; border-top: 0.05em solid oklch(0.45 0.17 268);"></span><span style="position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 0 0.3em; background: #fff; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.36em; line-height: 1; letter-spacing: 0; color: oklch(0.45 0.17 268); white-space: nowrap;">room by room</span></span></span></sc-if>
+                <sc-if value="{{ l.kP }}" hint-placeholder-val="{{ false }}"><span style="display: inline-flex; align-items: baseline;"><sc-for list="{{ l.letters }}" as="g" hint-placeholder-count="11"><span style="display: inline-block; transform: translateY({{ g.y }}); transition: transform .5s cubic-bezier(.3,1.4,.5,1);">{{ g.ch }}</span></sc-for></span></sc-if>
+                <sc-if value="{{ l.kL }}" hint-placeholder-val="{{ false }}"><span style="position: relative; padding: 0 0.08em; background: linear-gradient(to right, oklch(0.82 0.15 76 / 0.55) 0 {{ l.fill }}, transparent {{ l.fill }});">Loan eligibility<span style="position: absolute; top: -0.04em; bottom: -0.04em; left: 70%; border-left: 0.05em dashed oklch(0.56 0.2 27);"></span></span></sc-if>
+                <sc-if value="{{ l.kS }}" hint-placeholder-val="{{ false }}"><span style="background-image: linear-gradient(90deg, oklch(0.56 0.2 27) 0%, oklch(0.2 0.03 270) 78%); -webkit-background-clip: text; background-clip: text; color: transparent;">Repayment schedule</span></sc-if>
+                <span>.</span>
+              </a>
+            </sc-for>
+          </div>
+        </div>
+        <div ref="{{ mR2 }}" style="padding: 32px 22px 0;">
+          <p style="margin: 0; font-size: 28px; font-weight: 500; line-height: 1.22; letter-spacing: -0.02em;"><sc-for list="{{ wAM }}" as="w" hint-placeholder-count="18"><span style="color: {{ w.c }}; transition: color .35s;">{{ w.t }}</span></sc-for></p>
+        </div>
+        <div ref="{{ mDeck }}" onPointerDown="{{ dragDeck }}" style="position: relative; margin-top: 56px; height: 290px; perspective: 900px; touch-action: pan-y; user-select: none;">
+          <sc-for list="{{ coversM }}" as="c" hint-placeholder-count="7">
+            <button onClick="{{ c.pick }}" aria-label="{{ c.name }}" style="position: absolute; left: 50%; top: 50%; width: 184px; height: 236px; padding: 0; border: 0; border-radius: 12px; overflow: hidden; background: {{ c.bg }}; color: {{ c.fg }}; transform: {{ c.tf }}; z-index: {{ c.z }}; opacity: {{ c.op }}; box-shadow: 0 20px 36px -18px oklch(0.2 0.03 270 / 0.45); transition: transform .6s cubic-bezier(.2,.8,.2,1), opacity .6s; text-align: left; font: inherit;">
+              <sc-if value="{{ c.img }}" hint-placeholder-val="{{ false }}">{{ c.imgEl }}</sc-if><sc-if value="{{ c.film }}" hint-placeholder-val="{{ false }}">{{ c.filmEl }}</sc-if>
+              <sc-if value="{{ c.type }}" hint-placeholder-val="{{ true }}">
+                <span style="position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-between; padding: 14px;">
+                  <span style="font-size: 10px; font-weight: 600; opacity: {{ c.labOp }}; transition: opacity .3s;">{{ c.name }}</span>
+                  <span style="display: flex; flex-direction: column; gap: 6px;"><span style="font-family: 'Anek'; font-weight: 500; font-size: {{ c.sizeM }}; line-height: 0.9; letter-spacing: -0.03em;">{{ c.big }}</span><span style="font-size: 11px; line-height: 1.35; opacity: 0.85;">{{ c.small }}</span></span>
+                </span>
+              </sc-if>
+            </button>
+          </sc-for>
+        </div>
+        <div style="margin-top: 14px; padding: 0 22px; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center;">
+          <span style="font-size: 14.5px; line-height: 1.4;"><strong style="font-weight: 600;">{{ cur.name }}</strong><span style="margin: 0 8px; color: oklch(0.8 0.01 268);">|</span><span style="color: oklch(0.55 0.02 268);">{{ cur.q }}</span></span>
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <button onClick="{{ prev }}" aria-label="Previous paper" style="width: 44px; height: 44px; border: 0; border-radius: 50%; background: oklch(0.965 0.006 268); font: inherit; font-size: 17px; color: oklch(0.2 0.03 270);">←</button>
+            <a href="#" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; font-weight: 600; font-size: 14.5px; text-decoration: none;">Open it →</a>
+            <button onClick="{{ next }}" aria-label="Next paper" style="width: 44px; height: 44px; border: 0; border-radius: 50%; background: oklch(0.965 0.006 268); font: inherit; font-size: 17px; color: oklch(0.2 0.03 270);">→</button>
+          </div>
+        </div>
+        <div ref="{{ mR0 }}" style="padding: 88px 22px 0;">
+          <p style="margin: 0; font-size: 28px; font-weight: 500; line-height: 1.32; letter-spacing: -0.02em;">Every paper opens <span style="display: inline-flex; vertical-align: -0.14em; margin: 0 4px;"><sc-for list="{{ thumbsM }}" as="m" hint-placeholder-count="3">{{ m.imgEl }}</sc-for></span> <sc-for list="{{ wTeamM }}" as="w" hint-placeholder-count="16"><span style="color: {{ w.c }}; transition: color .35s;">{{ w.t }}</span></sc-for></p>
+          <div style="margin-top: 14px; display: flex; flex-direction: column; gap: 4px; font-size: 13.5px;">
+            <sc-for list="{{ thumbs }}" as="m" hint-placeholder-count="3"><span style="color: {{ m.cc }};">{{ m.a }}<span style="margin: 0 6px; color: oklch(0.8 0.01 268);">|</span>{{ m.b }}</span></sc-for>
+          </div>
+        </div>
+        <div style="margin: 56px 14px 0; display: flex; flex-direction: column; align-items: center; gap: 16px;">
+          <div ref="{{ mF }}" style="position: relative; width: 100%; aspect-ratio: 280 / 360; border-radius: 18px; overflow: hidden; background: #141a2b; transform: scale({{ fM }}); transition: transform .12s linear;">{{ bigFilmM }}</div>
+          <button onClick="{{ toggleBigM }}" style="display: flex; align-items: center; gap: 10px; height: 50px; padding: 0 20px 0 8px; border: 0; border-radius: 999px; background: oklch(0.2 0.03 270); color: #fff; font: inherit; font-weight: 600; font-size: 14.5px; white-space: nowrap;"><span style="display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: #fff; color: oklch(0.2 0.03 270); font-size: 11px;">{{ bigIconM }}</span>{{ bigLabelM }}</button>
+        </div>
+        <div ref="{{ mR3 }}" style="padding: 88px 22px 0;">
+          <p style="margin: 0; font-size: 28px; font-weight: 500; line-height: 1.22; letter-spacing: -0.02em;"><sc-for list="{{ wBM }}" as="w" hint-placeholder-count="20"><span style="color: {{ w.c }}; transition: color .35s;">{{ w.t }}</span></sc-for></p>
+          <p style="margin: 32px 0 0; font-size: 28px; font-weight: 500; line-height: 1.22; letter-spacing: -0.02em;">It's free, and there's nothing to sign up for.</p>
+        </div>
+        <div style="padding: 96px 22px 0;">
+          <p style="margin: 0 0 10px; font-size: 13px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: oklch(0.62 0.02 268);">Try it · press − and +</p>
+          <p style="margin: 0; font-size: 26px; font-weight: 500; line-height: 1.7; letter-spacing: -0.02em;">A business with
+            <span style="display: inline-flex; align-items: center; gap: 2px; padding: 3px; border-radius: 999px; background: oklch(0.965 0.006 268); vertical-align: 0.04em; line-height: 1;"><button onClick="{{ cashDn }}" aria-label="Less cash" style="width: 40px; height: 40px; border: 0; border-radius: 50%; background: #fff; font: inherit; font-size: 18px; color: oklch(0.2 0.03 270); box-shadow: 0 1px 2px oklch(0.2 0.03 270 / 0.15);">−</button><span onPointerDown="{{ scrubCash }}" style="padding: 0 8px; touch-action: none; user-select: none;">{{ t.cashText }}</span><button onClick="{{ cashUp }}" aria-label="More cash" style="width: 40px; height: 40px; border: 0; border-radius: 50%; background: #fff; font: inherit; font-size: 18px; color: oklch(0.2 0.03 270); box-shadow: 0 1px 2px oklch(0.2 0.03 270 / 0.15);">+</button></span>
+            a year can repay
+            <span style="display: inline-flex; align-items: center; gap: 2px; padding: 3px; border-radius: 999px; background: oklch(0.965 0.006 268); vertical-align: 0.04em; line-height: 1;"><button onClick="{{ loanDn }}" aria-label="Smaller loan" style="width: 40px; height: 40px; border: 0; border-radius: 50%; background: #fff; font: inherit; font-size: 18px; color: oklch(0.2 0.03 270); box-shadow: 0 1px 2px oklch(0.2 0.03 270 / 0.15);">−</button><span onPointerDown="{{ scrubLoan }}" style="padding: 0 8px; touch-action: none; user-select: none;">{{ t.loanText }}</span><button onClick="{{ loanUp }}" aria-label="Larger loan" style="width: 40px; height: 40px; border: 0; border-radius: 50%; background: #fff; font: inherit; font-size: 18px; color: oklch(0.2 0.03 270); box-shadow: 0 1px 2px oklch(0.2 0.03 270 / 0.15);">+</button></span>
+            at
+            <span style="display: inline-flex; align-items: center; gap: 2px; padding: 3px; border-radius: 999px; background: oklch(0.965 0.006 268); vertical-align: 0.04em; line-height: 1;"><button onClick="{{ rateDn }}" aria-label="Lower interest rate" style="width: 40px; height: 40px; border: 0; border-radius: 50%; background: #fff; font: inherit; font-size: 18px; color: oklch(0.2 0.03 270); box-shadow: 0 1px 2px oklch(0.2 0.03 270 / 0.15);">−</button><span onPointerDown="{{ scrubRate }}" style="padding: 0 8px; touch-action: none; user-select: none;">{{ t.rateText }}</span><button onClick="{{ rateUp }}" aria-label="Higher interest rate" style="width: 40px; height: 40px; border: 0; border-radius: 50%; background: #fff; font: inherit; font-size: 18px; color: oklch(0.2 0.03 270); box-shadow: 0 1px 2px oklch(0.2 0.03 270 / 0.15);">+</button></span>
+            over
+            <span style="display: inline-flex; align-items: center; gap: 2px; padding: 3px; border-radius: 999px; background: oklch(0.965 0.006 268); vertical-align: 0.04em; line-height: 1;"><button onClick="{{ termDn }}" aria-label="Shorter term" style="width: 40px; height: 40px; border: 0; border-radius: 50%; background: #fff; font: inherit; font-size: 18px; color: oklch(0.2 0.03 270); box-shadow: 0 1px 2px oklch(0.2 0.03 270 / 0.15);">−</button><span onPointerDown="{{ scrubTerm }}" style="padding: 0 8px; touch-action: none; user-select: none;">{{ t.termText }}</span><button onClick="{{ termUp }}" aria-label="Longer term" style="width: 40px; height: 40px; border: 0; border-radius: 50%; background: #fff; font: inherit; font-size: 18px; color: oklch(0.2 0.03 270); box-shadow: 0 1px 2px oklch(0.2 0.03 270 / 0.15);">+</button></span>?
+          </p>
+          <p style="margin: 14px 0 0; font-size: 26px; font-weight: 500; line-height: 1.25; letter-spacing: -0.02em;"><span style="color: {{ t.vColor }};">{{ t.verdict }}</span> <span style="color: oklch(0.62 0.02 268);">{{ t.more }}</span></p>
+          <a href="#" style="margin-top: 18px; display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; font-size: 15.5px; text-underline-offset: 5px;">Open the DSCR statement with these figures →</a>
+        </div>
+        <div style="padding: 112px 22px 0;">
+          <p style="margin: 0; font-size: 28px; font-weight: 500; line-height: 1.22; letter-spacing: -0.02em;">Your loan deserves a better file.</p>
+          <a href="#" style="margin-top: 22px; display: flex; align-items: center; justify-content: center; min-height: 52px; border-radius: 999px; background: oklch(0.2 0.03 270); color: #fff; font-weight: 600; font-size: 15.5px; text-decoration: none;">Start with the DSCR statement</a>
+        </div>
+        <footer style="padding: 112px 22px 44px; display: flex; flex-direction: column; gap: 6px; font-size: 15px; line-height: 1.5; color: oklch(0.62 0.02 268);">
+          <span><a href="#how-it-is-worked-out" style="color: inherit; text-underline-offset: 4px;">Worked out to the rules lenders use.</a></span>
+          <span>The figures you type stay in your browser. <a href="#" style="text-underline-offset: 4px;">How we handle them.</a></span>
+          <span>© Arthaganit 2026</span>
+        </footer>
+      </div>
+    </div>
+
+  </div>
+</section>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+class Component extends DCLogic {
+  state = { active: 0, cash: 3.2, loan: 12, rate: 12, term: 96, bigD: false, bigM: false, hov: 0, thumb: 0, pd: [0, 0, 0, 0], pm: [0, 0, 0, 0], zd: 0, zm: 0, fd: 0, fm: 0 };
+  dR = [0, 1, 2, 3].map(() => React.createRef());
+  mR = [0, 1, 2, 3].map(() => React.createRef());
+  dF = React.createRef();
+  dDeck = React.createRef();
+  mDeck = React.createRef();
+  mF = React.createRef();
+  INK = 'oklch(0.2 0.03 270)';
+  DIM = 'oklch(0.66 0.02 268)';
+  TERMS = [36, 60, 84, 96, 120];
+  COVERS = [
+    { k: 'D', name: 'DSCR statement', q: 'Can the business repay the loan?', see: 'The bars are years. The dashed line is the bank’s 1.25; the red year falls short of it.', big: '1.36', size: '108px', sizeM: '70px', small: 'Cash for the loan against what falls due, year by year.', bg: 'oklch(0.965 0.006 268)', fg: 'oklch(0.2 0.03 270)' },
+    { k: 'R', name: 'Project report', q: 'Will the project pay for itself?', see: 'Ruled with a red margin, like the paper a lender reads.', big: 'Cost. Funding. Repayment.', size: '46px', sizeM: '30px', small: 'Projected profit and loss, balance sheet and cash flow.', bg: 'oklch(0.2 0.03 270)', fg: 'oklch(0.975 0.012 85)' },
+    { k: 'C', name: 'CMA data', q: 'What working-capital limit will the bank set?', see: 'Filled in box by box, like the bank’s forms.', big: 'I–VI', size: '108px', sizeM: '70px', small: 'The forms a bank uses to set a cash-credit limit.', bg: 'oklch(0.82 0.15 76)', fg: 'oklch(0.2 0.03 270)' },
+    { k: 'E', name: 'Construction estimate', q: 'What should the building work cost?', see: 'Measured like a drawing, room by room.', img: true, src: 'site/public/film/estimate.jpg', pos: '50% 30%', bg: '#fff' },
+    { k: 'P', name: 'Projections', q: 'How will the next three years look?', see: 'Each letter a step up: the years ahead, from last year’s books.', big: '3 years ahead', size: '72px', sizeM: '46px', small: 'From last year’s books and one growth rate.', bg: 'oklch(0.96 0.02 85)', fg: 'oklch(0.2 0.03 270)' },
+    { k: 'L', name: 'Loan eligibility', q: 'How much can I borrow?', see: 'Filled up to the dashed line: the most the bank will lend.', big: 'The largest loan', size: '60px', sizeM: '38px', small: 'Every kind of income, for up to four applicants.', bg: 'oklch(0.45 0.17 268)', fg: '#fff' },
+    { k: 'S', name: 'Repayment schedule', q: 'What will each instalment be?', see: 'Red fades to ink: early instalments are mostly interest, later ones mostly principal.', big: 'Every EMI', size: '72px', sizeM: '46px', small: 'Equal, stepped, balloon and more, month by month.', bg: 'oklch(0.56 0.2 27)', fg: 'oklch(0.975 0.012 85)' },
+  ];
+  THUMBS = [
+    { src: 'assets/dscr-first-page.png', pos: '50% 0%', a: 'DSCR statement', b: 'Page 1' },
+    { src: 'site/public/film/estimate.jpg', pos: '50% 50%', a: 'Construction estimate', b: 'On screen' },
+    { src: 'site/public/film/dscr.jpg', pos: '50% 35%', a: 'DSCR statement', b: 'On screen' },
+  ];
+  TEAM = 'with your figures already in, and every figure follows a written rule, checked twice.';
+  A = 'Putting them together usually means spreadsheets, rules you have to look up, and figures that don’t agree.';
+  B = 'Here you answer a few plain questions and see the answer as you type. The figures stay in your browser.';
+
+  componentDidMount() { this._m0 = setTimeout(() => ['d', 'm'].forEach((w) => { const el = (w === 'd' ? this.dR : this.mR)[1].current, box = el && el.closest('[data-scroller]'); if (box) this.measure(w, box); }), 60); }
+  toDeck(ref) { const el = ref.current, box = el && el.closest('[data-scroller]'); if (box) box.scrollTo({ top: box.scrollTop + el.getBoundingClientRect().top - box.getBoundingClientRect().top - 120, behavior: 'smooth' }); }
+  componentWillUnmount() { clearTimeout(this._m0); clearTimeout(this._qd); clearTimeout(this._qm); }
+  onScroll(which) {
+    return (e) => {
+      const box = e.currentTarget, k = '_q' + which;
+      if (this[k]) return;
+      this[k] = setTimeout(() => { this[k] = null; this.measure(which, box); }, 30);
+    };
+  }
+  measure(which, box) {
+      {
+        const refs = which === 'd' ? this.dR : this.mR, cr = box.getBoundingClientRect();
+        const p = refs.map((r) => { const el = r.current; if (!el) return 0; const b = el.getBoundingClientRect(); return Math.max(0, Math.min(1, (cr.bottom - b.top - cr.height * 0.12) / (b.height + cr.height * 0.3))); });
+        const key = which === 'd' ? 'pd' : 'pm', old = this.state[key];
+        const cl = (x) => Math.max(0, Math.min(1, x)), el0 = refs[0].current, zk = which === 'd' ? 'zd' : 'zm', fk = which === 'd' ? 'fd' : 'fm';
+        const r0 = el0 ? (el0.getBoundingClientRect().top - cr.top) / cr.height : 2;
+        const z = Math.min(cl((1 - r0) / 0.45), cl((r0 + 0.1) / 0.35));
+        const fEl = (which === 'd' ? this.dF : this.mF).current;
+        let f = 0;
+        if (fEl) { const fb = fEl.getBoundingClientRect(); f = 1 - Math.min(1, Math.abs((fb.top + fb.height / 2 - cr.top - cr.height / 2) / (cr.height * 0.6))); }
+        if (p.some((v, i) => Math.abs(v - old[i]) > 0.01) || Math.abs(z - this.state[zk]) > 0.004 || Math.abs(f - this.state[fk]) > 0.004) this.setState({ [key]: p, [zk]: z, [fk]: f });
+      }
+  }
+  drag(onStep, px) {
+    return (e) => {
+      let x0 = e.clientX;
+      const mv = (ev) => { const dx = ev.clientX - x0; if (Math.abs(dx) >= px) { onStep(dx > 0 ? -1 : 1, Math.round(dx / px)); x0 = ev.clientX; } };
+      const up = () => { window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); };
+      window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up);
+    };
+  }
+  words(text, prog) {
+    const w = text.split(' '), lit = Math.round(prog * w.length);
+    return w.map((t, i) => ({ t: t + (i < w.length - 1 ? ' ' : ''), c: i < lit ? this.INK : this.DIM }));
+  }
+  covers(sp, z, rot, scale) {
+    const a = this.state.active, N = this.COVERS.length;
+    return this.COVERS.map((c, i) => {
+      const o = ((i - a + N + 3) % N) - 3, ab = Math.abs(o);
+      return { ...c, imgEl: c.img ? React.createElement('img', { key: 'ci', src: c.src, alt: '', draggable: false, style: { display: 'block', width: '100%', height: '100%', objectFit: 'cover', objectPosition: c.pos || '50% 50%', pointerEvents: 'none' } }) : null, film: c.k === 'R', filmEl: c.k === 'R' ? React.createElement(this.Film, { key: 'film', scale, big: c.big, small: c.small, active: i === a, label: i === a, onDone: () => this.setState((x) => (x.active === i ? { active: (i + 1) % N } : null)) }) : null, img: !!c.img, type: !c.img && c.k !== 'R', fg: c.fg || this.INK, src: c.src || '', pos: c.pos || '50% 50%', size: c.size || '60px', sizeM: c.sizeM || '40px',
+        labOp: i === a ? 0.8 : 0, tf: `translate(-50%, -50%) translateX(${o * sp}px) translateZ(${-ab * z}px) rotateY(${-o * rot}deg)`, z: 10 - ab, op: ab === 3 ? 0.3 : 1, pick: () => this.setState({ active: i }) };
+    });
+  }
+  Film = (() => {
+    const h = React.createElement;
+    const INK = '#141a2b', CREAM = '#fbf7ee', MARI = '#f2b632', REDL = '#ee7a6a', CARD = '#1c2338';
+    const cr = (a) => `rgba(251,247,238,${a})`, ik = (a) => `rgba(20,26,43,${a})`, mr = (a) => `rgba(242,182,50,${a})`, rl = (a) => `rgba(238,122,106,${a})`;
+    const MONO = 'ui-monospace, SFMono-Regular, Menlo, monospace';
+    const cl = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
+    const seg = (t, a, d) => cl((t - a) / d);
+    const eO = (x) => 1 - Math.pow(1 - x, 3);
+    const eQ = (x) => 1 - Math.pow(1 - x, 5);
+    const eIO = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+    const eS = (x) => x * x * (3 - 2 * x);
+    const lerp = (a, b, x) => a + (b - a) * x;
+    let MOB = false, RES = null, KK = 2;
+    const F = (d, m) => (MOB ? m : d);
+    const font = (c, f, ls) => { c.font = f; c.letterSpacing = (ls || 0) + 'px'; };
+    const rise = (c, txt, x, y, lh, p, color, align) => {
+      if (p <= 0) return;
+      c.fillStyle = color; c.textAlign = align || 'left';
+      if (p >= 1) { c.fillText(txt, x, y); return; }
+      c.save(); c.beginPath(); c.rect(-1000, y - lh * 0.92, 3000, lh * 1.18); c.clip(); c.fillText(txt, x, y + (1 - p) * lh * 1.05); c.restore();
+    };
+    const wrap = (c, text, maxW) => { const lines = []; let line = ''; for (const w of text.split(' ')) { const tt = line ? line + ' ' + w : w; if (line && c.measureText(tt).width > maxW) { lines.push(line); line = w; } else line = tt; } if (line) lines.push(line); return lines; };
+    const B = (c, x, y, w, hh, col) => { if (w > 0.05 && hh > 0.05) { c.fillStyle = col; c.fillRect(x, y, w, hh); } };
+    const rr = (c, x, y, w, hh, r) => { r = Math.max(0, Math.min(r, hh / 2, w / 2)); c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + hh, r); c.arcTo(x + w, y + hh, x, y + hh, r); c.arcTo(x, y + hh, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); };
+    const dot = (c, x, y, r) => { if (RES) c.drawImage(RES.glow, x - r * 3, y - r * 3, r * 6, r * 6); c.fillStyle = MARI; c.beginPath(); c.arc(x, y, r, 0, 6.283); c.fill(); };
+
+    // The real Tripadi Enterprises report (uploads/…Tripadi Enterprises.pdf, the lender's name taken out), shown in a dark reading mode.
+    const N = 14, IMG = [], DK = [], DKH = [], HI = { 0: 1, 2: 1, 4: 1, 5: 1 };
+    const darken = (m, w) => {
+      const cv = document.createElement('canvas'); cv.width = w; cv.height = Math.round((w * m.naturalHeight) / m.naturalWidth);
+      const x = cv.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(m, 0, 0, cv.width, cv.height);
+      const id = x.getImageData(0, 0, cv.width, cv.height), d = id.data;
+      for (let i = 0; i < d.length; i += 4) {
+        const r = d[i], g = d[i + 1], b = d[i + 2], y = 0.299 * r + 0.587 * g + 0.114 * b, s = 255 - 2 * y;
+        d[i] = Math.max(27, Math.min(255, r + s) * 0.96); d[i + 1] = Math.max(34, Math.min(255, g + s) * 0.95); d[i + 2] = Math.max(54, Math.min(255, b + s) * 0.91);
+      }
+      x.putImageData(id, 0, 0); return cv;
+    };
+    const pg = (i, wantHi) => {
+      if (!IMG[i]) { const m = new Image(); m.decoding = 'async'; m.src = `assets/report/p${String(i + 1).padStart(2, '0')}.jpg`; IMG[i] = m; }
+      const m = IMG[i]; if (!(m.complete && m.naturalWidth)) return null;
+      if (!DK[i]) DK[i] = darken(m, 560);
+      if (wantHi && HI[i]) { if (!DKH[i]) DKH[i] = darken(m, 960); return DKH[i]; }
+      return DK[i];
+    };
+    const PW = 196, PH = 277.3, PX = 140 - PW / 2, PY = 196 - PH / 2, GAP = 18, IW = 1100, IH = 1556, PBG = '#1b2236';
+    const pY = (i) => PY + i * (PH + GAP);
+    const T = (i, ix, iy, z) => [PX + (ix / IW) * PW, pY(i) + (iy / IH) * PH + 31 / z, z];
+
+    const COVER_T = 2.0, CARD_T = 14.6, PAGE_T = 15.3, GRID_T = 37.6, END_T = 44.4, TEND = 48.9;
+    const FIELDS = [
+      { l: 'What will the project cost?', v: '₹4,88,00,000' }, { l: 'How much will the Bank lend?', v: '₹2,00,00,000 at 9% a year' }, { l: 'How will it be repaid?', v: '108 monthly instalments' },
+      { l: 'Sales in a full first year', v: '₹4,00,00,000, growing 15%' }, { l: 'What does it do?', c: ['Manufacturing', 'A service'], s: 0 },
+      { l: 'Sales worked out by', c: ['Each product', 'Sales I type', 'A new line'], s: 1 }, { l: 'Materials and other variable costs', v: '60% of sales' },
+      { l: 'Fixed costs, a full first year', v: '₹50,00,000, growing 5%' }, { l: 'Holiday before the first instalment', v: '12 months' },
+      { l: 'How it is repaid', c: ['EMI every month', 'Equal principal', 'Stepped'], s: 0 }, { l: 'The working-capital limit', c: ['Work it out for me', 'My own', 'None'], s: 0 },
+      { l: 'What backs the loan', c: ['Property', 'CGTMSE', 'Neither'], s: 0 }, { l: 'Collateral, market value', v: '₹3,00,00,000' },
+    ];
+    const rowT = (i) => (i < 3 ? 3.0 : 6.8 + (i - 3) * 0.55);
+    const valT = (i) => (i < 3 ? 3.4 + i * 0.85 : rowT(i) + 0.3);
+    const CT = 52, RY = 104, RH = 42, BTN = RY + FIELDS.length * RH + 10, CARDH = BTN + 44 - CT;
+    const scrollAt = (t) => 352 * eS(seg(t, 6.6, 6.4));
+
+    // Each page writes itself as the camera reaches it: [x0, y0, x1, y1, start, seconds, 'd'own | 'r'ight], page-image pixels.
+    const P3 = [[0, 0, 1100, 168, 18.0, 0.45, 'd']];
+    [[78, 274], [276, 464], [466, 653], [655, 843], [845, 1032]].forEach(([a, b], j) => P3.push([a, 186, b, 350, 18.9 + j * 0.34, 0.5, 'r']));
+    P3.push([0, 372, 1100, 412, 20.8, 0.4, 'r']);
+    [[78, 304], [318, 544], [558, 784], [798, 1024]].forEach(([a, b], col) => [[414, 597], [604, 768]].forEach(([y0, y1], row) => P3.push([a, y0, b, y1, 21.0 + (row * 4 + col) * 0.13, 0.38, 'd'])));
+    P3.push([0, 790, 1100, 860, 22.8, 0.35, 'r']);
+    for (let j = 0; j < 10; j++) { const y = 873 + j * 28.8; P3.push([60, y - 15, 1040, y + 14, 23.0 + j * 0.09, 0.45, 'r']); }
+    P3.push([0, 1150, 1100, 1556, 24.4, 0.5, 'd']);
+    const WRITE = {
+      0: [[0, 0, 1100, 1556, 15.4, 1.2, 'd']], 1: [[0, 0, 1100, 1556, 16.9, 0.7, 'd']], 2: P3, 3: [[0, 0, 1100, 1556, 26.1, 0.7, 'd']],
+      4: [[0, 0, 1100, 168, 26.6, 0.4, 'd'], [0, 186, 330, 310, 26.9, 0.4, 'd'], [350, 232, 870, 262, 27.2, 0.9, 'r'], [350, 280, 870, 305, 27.5, 0.8, 'r'], [870, 186, 1100, 310, 27.9, 0.4, 'd'], [0, 330, 1100, 1556, 28.4, 0.8, 'd']],
+      5: [[0, 0, 1100, 236, 29.8, 0.4, 'd'], [0, 236, 1100, 578, 30.3, 2.4, 'd'], [0, 578, 1100, 940, 32.6, 1.4, 'd'], [0, 940, 1100, 1556, 34.0, 0.4, 'd']],
+    };
+    for (let i = 6; i < 14; i++) WRITE[i] = [[0, 0, 1100, 1556, 34.6 + (i - 6) * 0.27, 0.4, 'd']];
+    const CAM = [
+      [0, 140, 196, 1], [16.6, 140, 196, 1], [17.6, ...T(1, 550, 560, 1.25)], [18.2, ...T(1, 550, 640, 1.28)],
+      [18.9, ...T(2, 450, 268, 2.0)], [20.5, ...T(2, 650, 268, 2.0)], [21.2, ...T(2, 550, 585, 1.65)], [22.5, ...T(2, 550, 595, 1.66)],
+      [23.2, ...T(2, 550, 950, 1.5)], [25.8, ...T(2, 550, 985, 1.52)], [26.9, ...T(4, 560, 245, 1.75)], [29.3, ...T(4, 560, 262, 1.78)],
+      [30.3, ...T(5, 330, 330, 2.2)], [32.2, ...T(5, 560, 450, 2.2)], [34.0, ...T(5, 790, 540, 2.2)],
+      [35.1, ...T(7, 550, 700, 0.8)], [36.1, ...T(10, 550, 700, 0.62)], [37.0, ...T(13, 550, 560, 0.95)], [TEND, ...T(13, 550, 560, 1.0)],
+    ];
+    // A smooth path through the keys: monotone cubic per axis (no overshoot), zoom in log space, so the camera never stops dead between shots.
+    const CK = CAM.map(([t, x, y, z]) => [t, x, y, Math.log(z)]);
+    const TG = CK.map((k, j) => [1, 2, 3].map((q) => {
+      if (j === 0 || j === CK.length - 1) return 0;
+      const d0 = (k[q] - CK[j - 1][q]) / (k[0] - CK[j - 1][0]), d1 = (CK[j + 1][q] - k[q]) / (CK[j + 1][0] - k[0]);
+      return d0 * d1 <= 0 ? 0 : (2 * d0 * d1) / (d0 + d1);
+    }));
+    const cam = (t) => {
+      let j = 0; while (j < CK.length - 2 && t >= CK[j + 1][0]) j++;
+      const a = CK[j], b = CK[j + 1], dt = b[0] - a[0], u = cl((t - a[0]) / dt), u2 = u * u, u3 = u2 * u;
+      const h00 = 2 * u3 - 3 * u2 + 1, h10 = u3 - 2 * u2 + u, h01 = -2 * u3 + 3 * u2, h11 = u3 - u2;
+      const r = [1, 2, 3].map((q, i) => h00 * a[q] + h10 * dt * TG[j][i] + h01 * b[q] + h11 * dt * TG[j + 1][i]);
+      return [r[0], r[1], Math.exp(r[2])];
+    };
+    const CAPS = [
+      [15.6, 17.9, 'From those answers, it writes the report the Bank asks for.'],
+      [18.6, 20.7, 'The project at a glance: its cost, DSCR and return.'],
+      [20.9, 22.7, 'Every ratio, against the Bank’s benchmark.'],
+      [23.4, 26.0, 'Year by year, the cash for the loan clears the Bank’s 1.25.'],
+      [26.9, 29.5, 'Who pays: the promoters ₹2.88 crore, the term loan ₹2 crore.'],
+      [30.6, 34.3, 'Ten years of profit and loss, printed line by line.'],
+      [34.8, 37.4, 'Then the balance sheet, cash flow, repayment and the declaration.'],
+      [40.9, 44.1, 'All 14 pages, as one PDF for the Bank.'],
+    ];
+
+    const coverLines = (c, big, small) => {
+      font(c, '500 46px Anek', -1.38); const bl = wrap(c, big || '', 236);
+      font(c, '400 14px Figtree', 0); const sl = wrap(c, small || '', 236);
+      const top = 360 - 22 - (bl.length * 41.4 + 10 + sl.length * 18.9);
+      return { bl, sl, top };
+    };
+    const cover = (c, t, big, small) => {
+      const { bl, sl, top } = coverLines(c, big, small);
+      const end = t >= END_T, a = end ? 1 : 1 - seg(t, COVER_T, 0.01);
+      if (!end && t > COVER_T + 1.3) return;
+      bl.forEach((ln, j) => {
+        const y = top + 35 + j * 41.4;
+        if (end) { const p = eQ(seg(t, END_T + 0.6 + j * 0.14, 1.1)); c.save(); c.beginPath(); c.rect(0, y - 38, 280, 48); c.clip(); font(c, '500 46px Anek', -1.38); c.fillStyle = CREAM; c.textAlign = 'left'; c.fillText(ln, 22, y + (1 - p) * 46); c.restore(); return; }
+        const u = eIO(seg(t, COVER_T + j * 0.08, 1.0));
+        if (u <= 0) { font(c, '500 46px Anek', -1.38); c.fillStyle = CREAM; c.textAlign = 'left'; c.fillText(ln, 22, y); return; }
+        const ty = RY + j * RH + 15, x = lerp(22, 28, u), yy = lerp(y, ty, u), s = lerp(1, F(9.5, 12.5) / 46, u);
+        c.save(); c.globalAlpha = 1 - seg(u, 0.4, 0.4); c.translate(x, yy); c.scale(s, s); font(c, '500 46px Anek', -1.38); c.fillStyle = CREAM; c.textAlign = 'left'; c.fillText(ln, 0, 0); c.restore();
+      });
+      const sa = end ? eS(seg(t, END_T + 1.2, 0.7)) : 1 - seg(t, COVER_T - 0.1, 0.35);
+      if (sa > 0) { font(c, '400 14px Figtree', 0); c.save(); c.globalAlpha = sa * a; c.fillStyle = cr(0.85); c.textAlign = 'left'; sl.forEach((ln, j) => c.fillText(ln, 22, top + bl.length * 41.4 + 24 + j * 18.9 + (end ? (1 - sa) * 6 : 0))); c.restore(); }
+    };
+
+    const form = (c, t) => {
+      if (t < COVER_T + 0.15 || t > PAGE_T + 0.2) return;
+      const scroll = scrollAt(t), app = eIO(seg(t, COVER_T + 0.15, 1.0)), mo = eIO(seg(t, CARD_T, 0.75)), ca = 1 - seg(t, CARD_T - 0.15, 0.3);
+      const CX = 14, CW = 252, L = CX + 14, R = CX + CW - 14, top = CT - scroll;
+      const shown = 3 + FIELDS.slice(3).filter((_, k) => t >= rowT(k + 3) - 0.4).length;
+      let hh = RY - CT + 3 * RH + 10;
+      if (shown > 3) hh = RY - CT + (shown - 1) * RH + 10 + RH * eIO(seg(t, rowT(shown - 1) - 0.4, 0.4));
+      if (t > 12.3) hh = lerp(hh, CARDH, eIO(seg(t, 12.3, 0.4)));
+      const bx = lerp(CX, PX, mo), by = lerp(top, PY, mo), bw = lerp(CW, PW, mo), bh = lerp(hh, PH, mo);
+      c.save(); c.globalAlpha = app;
+      if (RES) c.drawImage(RES.shadow, bx - 30, by - 18, bw + 60, bh + 60);
+      c.fillStyle = mo > 0 ? (mo < 1 ? CARD : PBG) : CARD; rr(c, bx, by, bw, bh, lerp(14, 2, mo)); c.fill();
+      c.strokeStyle = cr(0.08 * (1 - mo)); c.lineWidth = 1; c.stroke();
+      if (ca > 0) {
+        c.save(); rr(c, bx, by, bw, bh, 14); c.clip(); c.globalAlpha *= ca; c.translate(0, -scroll);
+        const ha = seg(t, COVER_T + 0.8, 0.5);
+        c.save(); c.globalAlpha *= ha;
+        font(c, `500 ${F(16, 15)}px Anek`, -0.2); c.fillStyle = CREAM; c.textAlign = 'left'; c.fillText('Project report', L, CT + 26);
+        const k = eIO(seg(t, 6.1, 0.5));
+        font(c, `600 ${F(9, 10)}px Figtree`, 0);
+        const w1 = c.measureText('Simple').width + F(16, 12), w2 = c.measureText('Professional').width + F(16, 12), tw = w1 + w2 + 4, tx = R - tw, ty = CT + 12;
+        c.fillStyle = cr(0.08); rr(c, tx, ty, tw, 20, 10); c.fill();
+        c.fillStyle = CREAM; rr(c, tx + 2 + lerp(0, w1, k), ty + 2, lerp(w1, w2, k), 16, 8); c.fill();
+        c.textAlign = 'center'; c.fillStyle = k < 0.5 ? INK : cr(0.6); c.fillText('Simple', tx + 2 + w1 / 2, ty + 13.5); c.fillStyle = k >= 0.5 ? INK : cr(0.6); c.fillText('Professional', tx + 2 + w1 + w2 / 2, ty + 13.5);
+        if (!MOB) { font(c, '400 8.5px Figtree', 0); c.textAlign = 'left'; c.save(); c.globalAlpha *= 1 - k; c.fillStyle = cr(0.55); c.fillText('The questions above; the rest assumed and listed', L, CT + 46); c.restore(); c.save(); c.globalAlpha *= k; c.fillStyle = cr(0.55); c.fillText('Every figure, and the costs by head, asked among them', L, CT + 46); c.restore(); }
+        c.restore();
+        FIELDS.forEach((f, i) => {
+          const a = rowT(i), y = RY + i * RH;
+          const ap = i < 3 ? 1 : eIO(seg(t, a - 0.4, 0.4)); if (ap <= 0) return;
+          c.save(); c.globalAlpha *= ap;
+          B(c, L, y, R - L, 0.8, cr(0.08 * ha));
+          font(c, `500 ${F(9.5, 12.5)}px Figtree`, 0); c.textAlign = 'left';
+          c.fillStyle = cr(0.55); if (i >= 3 || t > COVER_T + 0.6 + i * 0.08) { c.save(); c.globalAlpha *= i < 3 ? seg(t, COVER_T + 0.5 + i * 0.08, 0.4) : 1; c.fillText(f.l, L, y + 15); c.restore(); }
+          const v = valT(i);
+          if (f.v) {
+            font(c, `600 ${F(13, 16)}px Figtree`, 0);
+            const n = Math.floor(f.v.length * eS(seg(t, v, 0.6))), txt = f.v.slice(0, n);
+            c.fillStyle = CREAM; c.fillText(txt, L, y + 34);
+            if (t > v - 0.1 && t < v + 0.9) { const x2 = L + c.measureText(txt).width + 1.5, bl = t < v + 0.6 ? 1 : 0.5 + 0.5 * Math.cos((t - v) * 12); B(c, x2, y + 22, 1.2, 15, mr(bl)); }
+          } else if (MOB) {
+            font(c, `600 ${F(13, 16)}px Figtree`, 0); c.fillStyle = CREAM; c.globalAlpha *= seg(t, v, 0.3); c.fillText(f.c[f.s], L, y + 34);
+          } else {
+            font(c, '600 8.5px Figtree', 0);
+            let x = L; const pos = f.c.map((o) => { const w = c.measureText(o).width + 14, p = [x, w]; x += w + 5; return p; }).filter(([px, w]) => px + w <= R);
+            const sel = eIO(seg(t, v, 0.4)), fr = pos[0], to = pos[Math.min(f.s, pos.length - 1)];
+            pos.forEach(([px, w]) => { c.strokeStyle = cr(0.22); c.lineWidth = 0.8; rr(c, px + 0.4, y + 21.4, w - 0.8, 17.2, 8.6); c.stroke(); });
+            if (t > v) { c.save(); c.globalAlpha *= seg(t, v, 0.15); c.fillStyle = MARI; rr(c, lerp(fr[0], to[0], sel), y + 21, lerp(fr[1], to[1], sel), 18, 9); c.fill(); c.restore(); }
+            c.textAlign = 'center'; f.c.forEach((o, j) => { if (!pos[j]) return; const on = t > v + 0.2 && j === f.s; c.fillStyle = on ? INK : cr(0.85); c.fillText(o, pos[j][0] + pos[j][1] / 2, y + 33); });
+          }
+          c.restore();
+        });
+        const ba = eIO(seg(t, 12.4, 0.4));
+        if (ba > 0) {
+          const press = 1 - 0.03 * Math.sin(Math.PI * seg(t, 13.2, 0.25)), pr = eIO(seg(t, 13.35, 1.1)), bw2 = R - L;
+          c.save(); c.globalAlpha *= ba; c.translate(L + bw2 / 2, BTN + 17); c.scale(press, press); c.translate(-(L + bw2 / 2), -(BTN + 17));
+          c.fillStyle = CREAM; rr(c, L, BTN, bw2, 34, 17); c.fill();
+          if (pr > 0) { c.save(); rr(c, L, BTN, bw2, 34, 17); c.clip(); B(c, L, BTN, bw2 * pr, 34, MARI); c.restore(); }
+          font(c, `600 ${F(11.5, 14)}px Figtree`, 0); c.textAlign = 'center'; c.fillStyle = INK;
+          c.save(); c.globalAlpha *= 1 - seg(t, 13.3, 0.25); c.fillText('Work out the report', L + bw2 / 2, BTN + 21.5); c.restore();
+          c.save(); c.globalAlpha *= seg(t, 13.45, 0.3); c.fillText('Same figures in, same answer out', L + bw2 / 2, BTN + 21.5); c.restore();
+          c.restore();
+        }
+        c.restore();
+      }
+      c.restore();
+    };
+
+    const rectOf = (i, cx, cy, z) => [(PX - cx) * z + 140, (pY(i) - cy) * z + 196, PW * z, PH * z];
+    // What the report holds: the pages gather into its contents, each part landing with its name and page numbers.
+    const ROWS = [
+      [[0, 1], 'Cover and contents', 'The business, the loan, each part listed', '1–2'],
+      [[2, 3], 'The project at a glance', 'Cost, DSCR and return; the years in brief', '3–4'],
+      [[4], 'Cost and who pays', 'Promoters, the term loan, the collateral', '5'],
+      [[5, 6, 7], 'Ten years of accounts', 'Profit and loss, balance sheet, cash flow', '6–8'],
+      [[8, 9], 'DSCR, break-even, ratios', 'Each against the Bank’s benchmark', '9–10'],
+      [[10, 11], 'NPV, IRR, repayment', 'Every instalment of the term loan', '11–12'],
+      [[12, 13], 'How it is worked out', 'Each rule and its source; the declaration', '13–14'],
+    ];
+    const ROW_OF = []; ROWS.forEach(([ps], r) => ps.forEach((p, k) => (ROW_OF[p] = [r, k])));
+    const RY0 = 62, RH2 = 33, rowLand = (r) => GRID_T + r * 0.36;
+    const gridOf = (i) => { const [r, k] = ROW_OF[i]; return [22 + k * 4, RY0 + r * RH2 + 3 - k * 1.5, 20, 28.3]; };
+    const contents = (c, t) => {
+      if (t < GRID_T || t > END_T + 0.6) return;
+      const out = 1 - seg(t, END_T - 0.2, 0.45);
+      ROWS.forEach(([, a, b, n], r) => {
+        const y = RY0 + r * RH2, p = eQ(seg(t, rowLand(r) + 0.5, 0.7)); if (p <= 0) return;
+        c.save(); c.globalAlpha = out;
+        B(c, 60, y + RH2 - 1.5, 198 * eIO(seg(t, rowLand(r) + 0.45, 0.8)), 0.6, cr(0.1));
+        font(c, `600 ${F(11, 13.5)}px Figtree`, 0); rise(c, a, 60, y + F(13, 18), F(14, 17), p, CREAM);
+        font(c, `500 ${F(9, 11)}px Figtree`, 0); rise(c, n, 258, y + F(13, 18), F(14, 17), p, cr(0.45), 'right');
+        if (!MOB) { font(c, '400 9px Figtree', 0); rise(c, b, 60, y + 26, 12, eQ(seg(t, rowLand(r) + 0.62, 0.7)), cr(0.6)); }
+        c.restore();
+      });
+    };
+    const page = (c, i, x, y, w, hh, t) => {
+      B(c, x, y, w, hh, PBG);
+      const src = pg(i, true); if (!src) return;
+      const f = src.width / IW, rs = WRITE[i], sx = w / IW, sy = hh / IH;
+      if (!rs) { c.drawImage(src, x, y, w, hh); return; }
+      for (const [x0, y0, x1, y1, s, d, mode] of rs) {
+        const p = eS(seg(t, s, d)); if (p <= 0) continue;
+        const rw = mode === 'r' ? (x1 - x0) * p : x1 - x0, rh = mode === 'd' ? (y1 - y0) * p : y1 - y0;
+        c.drawImage(src, x0 * f, y0 * f, rw * f, rh * f, x + x0 * sx, y + y0 * sy, rw * sx, rh * sy);
+        if (p < 1) { c.fillStyle = mr(0.85); if (mode === 'r') c.fillRect(x + (x0 + rw) * sx - 0.4, y + y0 * sy, 0.8, rh * sy); else c.fillRect(x + x0 * sx, y + (y0 + rh) * sy - 0.4, rw * sx, 0.8); }
+      }
+    };
+    const pages = (c, t) => {
+      if (t < PAGE_T || t > END_T + 1.4) return;
+      const [cx, cy, z] = cam(t), g = eIO(seg(t, GRID_T, 1.4)), e = eIO(seg(t, END_T, 1.1));
+      for (let i = 0; i < N; i++) {
+        let r = rectOf(i, cx, cy, z);
+        if (t > GRID_T) { const q = gridOf(i), gi = eIO(seg(t, rowLand(ROW_OF[i][0]) + ROW_OF[i][1] * 0.08, 1.0)); r = r.map((v, j) => lerp(v, q[j], gi)); }
+        if (e > 0) { const q = [118, 150, 44, 62.2], ei = eIO(cl(e * 1.3 - (i / N) * 0.3)); r = r.map((v, j) => lerp(v, q[j], ei)); }
+        const [x, y, w, hh] = r;
+        if (y > 370 || y + hh < -10 || x > 290 || x + w < -10) continue;
+        c.save(); c.globalAlpha = 1 - seg(t, END_T + 0.5, 0.6);
+        if (RES && w > 60) c.drawImage(RES.shadow, x - 30 * (w / PW), y - 18 * (w / PW), (PW + 60) * (w / PW), (PH + 60) * (w / PW));
+        page(c, i, x, y, w, hh, t);
+        c.restore();
+      }
+      return [cx, cy, z];
+    };
+    const caption = (c, t) => {
+      for (const [a, b, txt] of CAPS) {
+        const v = seg(t, a, 0.45) * (1 - seg(t, b - 0.4, 0.4)); if (v <= 0) continue;
+        if (RES && a < GRID_T) { c.save(); c.globalAlpha = v; c.drawImage(RES.band, 0, 250, 280, 110); c.restore(); }
+        font(c, `600 ${F(13.5, 16.5)}px Figtree`, 0);
+        const lines = wrap(c, txt, 236), lh = F(17.5, 20), y0 = 342 - (lines.length - 1) * lh, p = eQ(seg(t, a, 0.7));
+        c.save(); c.globalAlpha = v; c.fillStyle = CREAM; c.textAlign = 'left'; lines.forEach((ln, j) => c.fillText(ln, 22, y0 + j * lh + (1 - p) * 10)); c.restore();
+      }
+    };
+
+    const makeRes = (k) => {
+      const mk = (w, hh, fn) => { const cv = document.createElement('canvas'); cv.width = Math.max(1, Math.round(w * k)); cv.height = Math.max(1, Math.round(hh * k)); const x = cv.getContext('2d'); x.scale(k, k); fn(x); return cv; };
+      return {
+        bg: mk(280, 360, (x) => { x.fillStyle = INK; x.fillRect(0, 0, 280, 360); let g = x.createRadialGradient(150, 120, 0, 150, 120, 260); g.addColorStop(0, 'rgba(58,79,184,0.22)'); g.addColorStop(1, 'rgba(58,79,184,0)'); x.fillStyle = g; x.fillRect(0, 0, 280, 360); g = x.createRadialGradient(140, 170, 110, 140, 180, 270); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,0.36)'); x.fillStyle = g; x.fillRect(0, 0, 280, 360); }),
+        top: mk(280, 64, (x) => { const g = x.createLinearGradient(0, 0, 0, 64); g.addColorStop(0, 'rgba(20,26,43,0.92)'); g.addColorStop(1, 'rgba(20,26,43,0)'); x.fillStyle = g; x.fillRect(0, 0, 280, 64); }),
+        band: mk(280, 110, (x) => { const g = x.createLinearGradient(0, 0, 0, 110); g.addColorStop(0, 'rgba(20,26,43,0)'); g.addColorStop(0.55, 'rgba(20,26,43,0.88)'); g.addColorStop(1, 'rgba(20,26,43,0.96)'); x.fillStyle = g; x.fillRect(0, 0, 280, 110); }),
+        shadow: mk(PW + 60, PH + 60, (x) => { x.shadowColor = 'rgba(0,0,0,0.55)'; x.shadowBlur = 24 * k; x.shadowOffsetY = 12 * k; x.fillStyle = '#000'; x.fillRect(30, 18, PW, PH); }),
+        glow: mk(24, 24, (x) => { const g = x.createRadialGradient(12, 12, 0, 12, 12, 12); g.addColorStop(0, mr(0.7)); g.addColorStop(1, mr(0)); x.fillStyle = g; x.fillRect(0, 0, 24, 24); }),
+      };
+    };
+    const draw = (c, t, k, big, small, bar, mob, res, lbl) => {
+      MOB = !!mob; RES = res; KK = k;
+      c.setTransform(k, 0, 0, k, 0, 0);
+      c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.shadowBlur = 0; c.setLineDash([]); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
+      c.drawImage(res.bg, 0, 0, 280, 360);
+      pages(c, t);
+      contents(c, t);
+      form(c, t);
+      caption(c, t);
+      cover(c, t, big, small);
+      c.drawImage(res.top, 0, 0, 280, 64);
+      if (lbl) { font(c, MOB ? '600 15.2px Figtree' : '600 12px Figtree', MOB ? 0.6 : 0.48); c.textAlign = 'left'; c.fillStyle = cr(0.8); c.fillText('Project report', 22, 34); }
+      if (bar) B(c, 0, 358.5, (280 * t) / TEND, 1.5, mr(0.7));
+    };
+
+    return function Film({ scale, big, small, active, onDone, label }) {
+      const ref = React.useRef(null), done = React.useRef(onDone);
+      done.current = onDone;
+      React.useEffect(() => {
+        const cv = ref.current; if (!cv) return undefined;
+        for (let i = 0; i < N; i++) pg(i, false);
+        const dpr = Math.min(3, window.devicePixelRatio || 1), k = dpr * scale, mob = scale < 1;
+        cv.width = Math.round(280 * k); cv.height = Math.round(360 * k);
+        const c = cv.getContext('2d', { alpha: false }), res = makeRes(k);
+        const still = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+        const rest = () => draw(c, TEND - 0.05, k, big, small, false, mob, res, label);
+        let raf = 0, dead = false;
+        if (still || !active) {
+          rest();
+          if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (!dead) rest(); });
+          return () => { dead = true; };
+        }
+        let t0 = -1;
+        const warm = () => { for (let i = 0; i < N; i++) { pg(i, false); pg(i, true); } };
+        const frame = (now) => {
+          if (dead) return;
+          if (t0 < 0) { warm(); t0 = now; }
+          const t = (now - t0) / 1000;
+          if (t >= TEND) { rest(); if (done.current) done.current(); return; }
+          draw(c, t, k, big, small, true, mob, res, label); raf = requestAnimationFrame(frame);
+        };
+        draw(c, 0, k, big, small, true, mob, res, label);
+        Promise.all(IMG.map((m) => (m && m.decode ? m.decode().catch(() => {}) : null))).then(() => { if (!dead) raf = requestAnimationFrame(frame); });
+        return () => { dead = true; cancelAnimationFrame(raf); };
+      }, [scale, big, small, active, label]);
+      return h('canvas', { ref, 'aria-hidden': true, style: { position: 'absolute', inset: 0, width: '100%', height: '100%', display: 'block' } });
+    };
+  })();
+  thumbList(z, desk) {
+    const e = z < 0.5 ? 4 * z * z * z : 1 - Math.pow(-2 * z + 2, 3) / 2, L = (a, b) => a + (b - a) * e;
+    const [w0, h0, w1, h1, m0, m1, r0, r1] = desk ? [52, 40, 210, 158, 12, 28, 10, 18] : [40, 30, 106, 80, 10, 14, 8, 12];
+    const rot = [-5, 2, -3], sel = this.state.thumb;
+    return this.THUMBS.map((m, i) => ({ ...m, w: `${L(w0, w1)}px`, h: `${L(h0, h1)}px`, ml: i ? `${-L(m0, m1)}px` : '0px', r: `${L(r0, r1)}px`,
+      tf: `${i === sel ? 'translateY(-6px) ' : ''}rotate(${rot[i] * e + (i === sel ? -2 : 0)}deg)`, hover: () => this.setState({ thumb: i }) })).map((o) => ({ ...o, imgEl: React.createElement('img', { key: 'ti', src: o.src, alt: `${o.a}, ${o.b}`, [desk ? 'onMouseEnter' : 'onClick']: o.hover, style: { width: o.w, height: o.h, marginLeft: o.ml, objectFit: 'cover', objectPosition: o.pos, borderRadius: o.r, boxShadow: desk ? '0 0 0 3px #fff, 0 12px 28px -12px oklch(0.2 0.03 270 / 0.45)' : '0 0 0 2.5px #fff, 0 10px 20px -10px oklch(0.2 0.03 270 / 0.45)', transform: o.tf, transition: 'transform .3s cubic-bezier(.3,1.4,.5,1), width .12s linear, height .12s linear, margin .12s linear' } }) }));
+  }
+  list(prog, deck) {
+    const N = this.COVERS.length, lit = Math.round(prog * N), h = this.state.active;
+    return this.COVERS.map((cv, i) => {
+      const on = i === h;
+      return {
+        name: cv.name, op: i < lit ? 1 : 0.5, hover: () => this.setState({ active: i }), go: (e) => { e.preventDefault(); this.setState({ active: i }); this.toDeck(deck); },
+        kD: cv.k === 'D', kR: cv.k === 'R', kC: cv.k === 'C', kE: cv.k === 'E', kP: cv.k === 'P', kL: cv.k === 'L', kS: cv.k === 'S',
+        b1: on && cv.k === 'D' ? '88%' : '78%', b2: on && cv.k === 'D' ? '72%' : '66%', b3: on && cv.k === 'D' ? '80%' : '72%', b4: on && cv.k === 'D' ? '38%' : '46%', b5: on && cv.k === 'D' ? '96%' : '86%',
+        fill: on && cv.k === 'L' ? '70%' : '52%',
+        letters: cv.k === 'P' ? 'Projections'.split('').map((ch, j) => ({ ch, y: `${-j * (on ? 0.05 : 0.025)}em` })) : [],
+      };
+    });
+  }
+  calc(cash, loan, m, rate) { const r = rate / 1200, f = Math.pow(1 + r, m), emi = (loan * 1e5 * r * f) / (f - 1); return { f, emi, debt: emi * 12, d: (cash * 1e5) / (emi * 12) }; }
+  lak(x) { return x >= 1e7 ? `₹${(x / 1e7).toFixed(2)} Cr` : `₹${+(x / 1e5).toFixed(x >= 1e6 ? 1 : 2)} lakh`; }
+
+  renderVals() {
+    const s = this.state, N = this.COVERS.length, T = this.TERMS;
+    const c = this.calc(s.cash, s.loan, s.term, s.rate), meets = c.d >= 1.25 - 1e-9;
+    const pmax = (((s.cash * 1e5) / 1.25) / 12) * (c.f - 1) / ((s.rate / 1200) * c.f);
+    const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+    const setV = (k, v, lo, hi, st) => this.setState({ [k]: Math.round(clamp(v, lo, hi) / st) * st });
+    const bump = (k, d, lo, hi, st) => () => setV(k, this.state[k] + d, lo, hi, st);
+    const ti = T.indexOf(s.term);
+    const stepTerm = (d) => { const i = T.indexOf(this.state.term); this.setState({ term: T[clamp(i + d, 0, T.length - 1)] }); };
+    return {
+      onScrollD: this.onScroll('d'), onScrollM: this.onScroll('m'),
+      dR0: this.dR[0], dR1: this.dR[1], dR2: this.dR[2], dR3: this.dR[3], mR0: this.mR[0], mR1: this.mR[1], mR2: this.mR[2], mR3: this.mR[3],
+      coversD: this.covers(150, 140, 24, 1), coversM: this.covers(62, 90, 22, 184 / 280),
+      cur: this.COVERS[s.active],
+      prev: () => this.setState((x) => ({ active: (x.active + N - 1) % N })),
+      next: () => this.setState((x) => ({ active: (x.active + 1) % N })),
+      dragDeck: this.drag((d) => this.setState((x) => ({ active: (x.active + d + N) % N })), 70),
+      dF: this.dF, mF: this.mF,
+      bigFilmD: React.createElement(this.Film, { key: 'bfd', scale: 455 / 280, big: this.COVERS[1].big, small: this.COVERS[1].small, active: s.bigD, label: false, onDone: () => this.setState({ bigD: false }) }),
+      bigFilmM: React.createElement(this.Film, { key: 'bfm', scale: 362 / 280, big: this.COVERS[1].big, small: this.COVERS[1].small, active: s.bigM, label: false, onDone: () => this.setState({ bigM: false }) }),
+      toggleBigD: () => this.setState((x) => ({ bigD: !x.bigD })), toggleBigM: () => this.setState((x) => ({ bigM: !x.bigM })),
+      bigIconD: s.bigD ? '■' : '▶', bigIconM: s.bigM ? '■' : '▶',
+      bigLabelD: s.bigD ? 'Stop the film' : 'Watch the Project report film', bigLabelM: s.bigM ? 'Stop the film' : 'Watch the Project report film', fD: (0.82 + 0.18 * (s.fd < 0.5 ? 4 * s.fd ** 3 : 1 - Math.pow(-2 * s.fd + 2, 3) / 2)).toFixed(4), fM: (0.82 + 0.18 * (s.fm < 0.5 ? 4 * s.fm ** 3 : 1 - Math.pow(-2 * s.fm + 2, 3) / 2)).toFixed(4),
+      thumbsD: this.thumbList(s.zd, true), thumbsM: this.thumbList(s.zm, false),
+      thumbs: this.THUMBS.map((m, i) => ({ ...m, ml: i ? '-12px' : '0px', mlM: i ? '-10px' : '0px', tf: i === s.thumb ? 'translateY(-4px) rotate(-3deg)' : 'none', cc: i === s.thumb ? this.INK : 'oklch(0.62 0.02 268)', hover: () => this.setState({ thumb: i }) })),
+      wTeamD: this.words(this.TEAM, s.pd[0]), wAD: this.words(this.A, s.pd[2]), wBD: this.words(this.B, s.pd[3]),
+      wTeamM: this.words(this.TEAM, s.pm[0]), wAM: this.words(this.A, s.pm[2]), wBM: this.words(this.B, s.pm[3]),
+      listD: this.list(s.pd[1], this.dDeck), listM: this.list(s.pm[1], this.mDeck), dDeck: this.dDeck, mDeck: this.mDeck,
+      t: {
+        cashText: this.lak(s.cash * 1e5), loanText: this.lak(s.loan * 1e5), rateText: `${+s.rate.toFixed(1)}%`, termText: `${s.term} months`,
+        verdict: meets ? `Yes. The cash covers the instalments ${c.d.toFixed(2)} times, above the bank’s 1.25.` : `Not yet. The cash covers the instalments ${c.d.toFixed(2)} times, below the bank’s 1.25.`,
+        vColor: meets ? this.INK : 'oklch(0.56 0.2 27)',
+        more: meets ? `The bank would lend up to ${this.lak(pmax)} on this.` : `On this cash, the bank would lend up to ${this.lak(pmax)}.`,
+      },
+      cashDn: bump('cash', -0.2, 1, 10, 0.1), cashUp: bump('cash', 0.2, 1, 10, 0.1),
+      loanDn: bump('loan', -1, 2, 40, 0.5), loanUp: bump('loan', 1, 2, 40, 0.5),
+      rateDn: bump('rate', -0.5, 7, 18, 0.5), rateUp: bump('rate', 0.5, 7, 18, 0.5),
+      termDn: () => stepTerm(-1), termUp: () => stepTerm(1),
+      scrubCash: this.drag((d, n) => setV('cash', this.state.cash + n * 0.1, 1, 10, 0.1), 14),
+      scrubLoan: this.drag((d, n) => setV('loan', this.state.loan + n * 0.5, 2, 40, 0.5), 12),
+      scrubRate: this.drag((d, n) => setV('rate', this.state.rate + n * 0.5, 7, 18, 0.5), 16),
+      scrubTerm: this.drag((d) => stepTerm(-d), 48),
+    };
+  }
+}
+</script>
+</body>
+</html>
