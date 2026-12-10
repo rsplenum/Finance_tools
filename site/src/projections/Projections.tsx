@@ -302,7 +302,7 @@ function ProjCheck({ m, cannot, onUse }: { m: ProjMendView; cannot: string[]; on
     <MendHead v={m.head} id="proj" part="" />
     {m.plans.length > 0 && <Locks id="proj" words={P.mend.locks} on={locks} set={(l) => setLocks(PROJ_LOCK_IDS.filter((x) => l.includes(x)))} />}
     {rows.length > 0 && <p class="mt-4 text-sm text-ink-muted">{P.mend.plans(rows.length, m.what)}</p>}
-    <Plans plans={rows} use={P.use} head={P.mend.head} onUse={(id) => { const o = left.find((x) => x.id === id); if (o) onUse(o); }} />
+    <Plans plans={rows} use={P.use} head={P.mend.table} onUse={(id) => { const o = left.find((x) => x.id === id); if (o) onUse(o); }} />
     {m.plans.length > 0 && !rows.length && <p data-testid="proj-mend-none" class="mt-4 text-sm text-ink">{P.mend.none}</p>}
     {cannot.length > 0 && <p data-testid="proj-cannot" class={`${HINT} mt-3`}>{P.cannot(cannot.join(', ').toLowerCase())}</p>}
   </>;

@@ -13,7 +13,7 @@ import type { Preview } from './model';
 import { barsOf, money, pastBarsOf, type OptionCard, type Reading } from './worked';
 import { MEND as M, N, STORY, W } from './words';
 import type { DscrMend } from './rounds';
-import type { MendHeadView } from '../worked/Mend';
+import { ratio, type CauseView, type MendHeadView } from '../worked/Mend';
 import { rupees } from '../money';
 
 /** A question and its answer: the heading of a block. `word` is the answer's one large word ("Yes."). */
@@ -158,18 +158,22 @@ export function storyOf(p: Preview, r: Reading, options: OptionCard[], bench: st
 export function mendViewOf(m: DscrMend, tests: TestRow[], b: NonNullable<Preview['reach']>['breaks'], years: YearRow[] = []): MendHeadView {
   const read = tests.filter((t) => t.ok !== undefined), missed = read.filter((t) => t.ok === false).length, c = m.cause;
   const level = m.level.toFixed(2);
-  const cause = c && ({
-    running: () => M.cause.running(c.fy, rupees(c.running), level),
-    heavy: () => M.cause.heavy(c.fy, rupees(c.service), rupees(c.serviceAverage)),
-    falls: () => M.cause.falls(c.fy, rupees(c.available), rupees(c.before?.available), c.before?.fy ?? ''),
-    thin: () => M.cause.thin(c.fy, c.available < c.service),
-  } as const)[c.kind]();
-  const rise = c && b?.fy === c.fy && b.pbdit?.way === 'rise' ? b.pbdit : undefined;
-  const worst = c && (rise ? M.profit(rise.by, rise.pct, level) : M.cash(rupees(c.short), level));
+  const C = M.cause, rise = c && b?.fy === c.fy && b.pbdit?.way === 'rise' ? b.pbdit : undefined;
+  const cause: CauseView | undefined = c && {
+    head: C.head(c.fy),
+    rows: [{ label: C.cash, value: rupees(c.available) }, { label: C.service, value: rupees(c.service) },
+      ...(c.kind === 'running' ? [{ label: C.running, value: rupees(c.running) }] : []),
+      ...(c.kind === 'heavy' ? [{ label: C.average, value: rupees(c.serviceAverage) }] : []),
+      ...(c.kind === 'falls' && c.before ? [{ label: C.before(c.before.fy), value: rupees(c.before.available) }] : []),
+      { label: C.times, value: ratio(c.dscr), bad: true }, { label: C.level, value: `${level} or more` }],
+    short: rise ? { label: M.profit, value: rise.by } : { label: M.cash, value: rupees(c.short) },
+    ...(rise?.pct ? { note: M.profitPct(rise.pct) } : {}),
+    why: c.kind === 'thin' ? C.why.thin(c.available < c.service) : C.why[c.kind],
+  };
   const past = years.filter((y) => y.key.startsWith('past-') && y.ratio !== undefined && Number.isFinite(Number(y.ratio)));
   const ahead = m.bars.map((x) => years.find((y) => !y.key.startsWith('past-') && y.label === x.fy));
   const cols = past.length && ahead.every(Boolean)
     ? [...past.map((y) => ({ key: y.key, spoken: y.spoken, group: y.group, past: true })), ...ahead.map((y) => ({ key: y!.key, spoken: y!.spoken, group: y!.group }))] : undefined;
   const bars = cols ? [...past.map((y) => ({ fy: y.label, dscr: Number(y.ratio), short: 0, months: 12 })), ...m.bars] : m.bars;
-  return { count: M.count(missed, read.length), bars, level: m.level, ...(cols ? { cols } : {}), ...(cause ? { cause } : {}), ...(worst ? { worst } : {}) };
+  return { count: M.count(missed, read.length), bars, level: m.level, ...(cols ? { cols } : {}), ...(cause ? { cause } : {}) };
 }

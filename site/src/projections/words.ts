@@ -69,23 +69,24 @@ export const P = {
   /** The check that makes it work (MEND1d; the DSCR's, the report's and the eligibility's carried). */
   mend: {
     title: 'What would make it work?',
-    count: (missed: number, read: number, names: string, funds: number) => {
+    /** How many missed, never their names: the answer above marks each once (UX-41.2). */
+    count: (missed: number, read: number, funds: number) => {
       const years = funds === 1 ? 'one year ahead' : `${funds} years ahead`;
-      return missed ? `${missed} of ${read} benchmarks missed: ${names}${funds ? `; and funds to find in ${years}` : ''}.` : `Every benchmark met, but funds to find in ${years}.`;
+      return missed ? `${missed} of ${read} benchmarks missed${funds ? `, and funds to find in ${years}` : ''}.` : `Every benchmark met, but funds to find in ${years}.`;
     },
-    year: (fy: string, cash: string, dscr: string, service: string, level: string, short: string) =>
-      `In ${fy}, the cash for the loan, ${cash}, is ${dscr} times its payments, ${service}; the benchmark is ${level}. It is ${short} short.`,
-    heavy: (avg: string) => ` That year’s payments are well above the average year’s, ${avg}.`,
-    falls: (from: string, fy: string) => ` The cash falls there from ${from} in ${fy}.`,
-    funds: (fy: string, n: string, bank: string) => `In ${fy}, the business needs ${n} more than the bank lends: its limit then is ${bank}.`,
-    ratio: (label: string, fy: string | undefined, worst: string | undefined, at: string, level: string, short: string, of: string) => fy
-      ? `In ${fy}, ${label} is ${worst} against ${at} ${level}: ${short} short of ${of}.`
-      : `${label}${worst ? ` is ${worst} over the years ahead,` : ''} against ${at} ${level}: ${short} short of ${of} in total.`,
+    /** The cause as a ledger (UX-41.1): its head in words, each figure on its own row, the short under a rule. */
+    head: (fy: string | undefined) => (fy ? `${fy}, the weakest year` : 'over the years ahead'),
+    cash: 'Cash for the loan', service: 'The loan’s payments', times: 'Times its payments', level: 'The benchmark', short: 'More cash needed',
+    average: 'An average year’s payments', before: (fy: string) => `Cash for the loan in ${fy}`,
+    heavy: 'That year’s payments are well above the average year’s.', falls: 'The cash for the loan falls that year.',
+    bank: 'The bank’s limit then', funds: 'Funds to find',
+    fundsWhy: 'The bank lends no more than its limit; the rest comes from the business.',
+    worst: (fy: string | undefined) => (fy ? 'That year' : 'Over the years ahead'), more: (noun: string) => `More ${noun} needed`,
     at: { least: 'at least', most: 'at most' },
     plans: (n: number, what: string) => (n === 1 ? `This one ${what}.` : `Each of these, alone, ${what}: the least change first.`),
     locks: { money: 'I cannot bring more money', trade: 'Debtors, stock and creditors stay as they are' },
     none: 'With what you hold, no plan here makes it work.',
-    head: { plan: 'Plan', loan: 'Now', own: 'Becomes', over: 'Limit then', each: 'Lowest DSCR then', extra: '', caption: 'Plans that make it work' },
+    table: { plan: 'Plan', loan: 'Now', own: 'Becomes', over: 'Limit then', each: 'Lowest DSCR then', extra: '', caption: 'Plans that make it work' },
     /** On the case rail, each change in use, as it stands and what it was (marked "Changed at the check"). */
     rail: { capitalIn: 'Capital brought in', drawingsPct: 'Drawings, of profit', bankWc: 'Bank borrowing used', debtorDays: 'Debtor days', stockDays: 'Stock days', creditorDays: 'Creditor days' },
   },

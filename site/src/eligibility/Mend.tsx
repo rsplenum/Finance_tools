@@ -9,9 +9,26 @@ import { useState } from 'preact/hooks';
 import { rs } from '../../../engine/util';
 import { ELIG_LOCK_IDS, eligPlansLeft, type EligCause, type EligLockId, type EligMend, type EligPlan, type EligPlanId } from '../../../engine/mend-elig';
 import type { WayId } from '../../../engine/eligibility';
-import { Locks } from '../worked/Mend';
+import { Cause, Locks, type CauseView } from '../worked/Mend';
 import { Plans, type Plan } from '../worked/answer/parts';
 import { WAY_NAME, pct, span } from './words';
+
+/** The tightest stretch as rows, every figure the engine's. */
+export function eligCause(c: EligCause): CauseView {
+  const C = MEND_E.cause, foir = c.foirNeeded !== undefined && c.foirAllowed !== undefined;
+  return {
+    head: C.head(MEND_E.period(c.from, c.to)),
+    rows: [
+      { label: C.income, value: rs(c.income) },
+      ...(c.kind === 'exit' && c.before ? [{ label: C.before, value: rs(c.before.income) }] : []),
+      ...(c.running > 0 ? [{ label: C.running, value: rs(c.running) }] : []),
+      { label: C.emi, value: rs(c.emi) },
+      ...(foir ? [{ label: C.takes, value: pct(c.foirNeeded!), bad: true }, { label: C.allows, value: pct(c.foirAllowed!) }] : []),
+    ],
+    short: { label: C.short, value: rs(c.short) },
+    ...((foir ? C.why[c.kind] : C.none) ? { why: (foir ? C.why[c.kind] : C.none)! } : {}),
+  };
+}
 
 export const MEND_E = {
   title: 'What would make it work?',
@@ -21,13 +38,13 @@ export const MEND_E = {
   line: (emi: string) => `the EMI, ${emi}`,
   period: (from: number, to: number) => (from === to ? `month ${from}` : (from - 1) % 12 === 0 && to % 12 === 0
     ? (to - from === 11 ? `year ${to / 12}` : `years ${(from - 1) / 12 + 1} to ${to / 12}`) : `months ${from} to ${to}`),
-  cause: (c: EligCause, period: string) => c.foirNeeded !== undefined && c.foirAllowed !== undefined
-    ? `In ${period}, the EMIs would take ${pct(c.foirNeeded)} of the income counted; the lender allows ${pct(c.foirAllowed)}. The room is ${rs(c.short)} a month short of the ${rs(c.emi)} EMI.`
-    : `In ${period}, no income is counted, so nothing is left for the ${rs(c.emi)} EMI.`,
-  why: {
-    running: (c: EligCause) => ` Your running EMIs, ${rs(c.running)} a month, take that room: without them it would fit.`,
-    exit: (c: EligCause) => ` The income counted falls there to ${rs(c.income)} a month, from ${rs(c.before?.income ?? 0)}.`,
-    thin: () => '',
+  /** The cause as a ledger (UX-41.1: never an equation in a sentence): a figure a row, the short under a rule. */
+  cause: {
+    head: (period: string) => `${period.replace(/^./, (x) => x.toUpperCase())}, the tightest stretch`,
+    income: 'Income counted, a month', before: 'Income counted before, a month', running: 'Your running EMIs, a month',
+    emi: 'The new EMI', takes: 'The EMIs would take of it', allows: 'The lender allows', short: 'Short of the EMI, a month',
+    none: 'No income is counted in these months.',
+    why: { running: 'Your running EMIs take that room: without them it would fit.', exit: 'The income counted falls in these months.', thin: undefined },
   },
   property: 'The loan is above what the property allows, so a longer tenure or another way cannot carry it.',
   locks: { money: 'I cannot bring more money', terms: 'The loan’s terms stay as asked' } satisfies Record<EligLockId, string>,
@@ -79,8 +96,7 @@ export function EligCheck({ m, wanted, onUse, rest }: { m: EligMend; wanted: num
   return <div data-testid="elig-mend" class="mt-2">
     <p data-testid="elig-mend-count" class="text-base font-medium text-ink">{MEND_E.count(m.misses.length, m.read, m.misses.map((x) => MEND_E.limit[x]).join(' and '))}</p>
     {m.misses.includes('income') && m.bars.length > 0 && <RoomBars m={m} />}
-    {c && <p data-testid="elig-mend-cause" class="mt-3 max-w-prose text-sm text-ink"><b class="font-medium text-bad">Why: </b>
-      {MEND_E.cause(c, MEND_E.period(c.from, c.to))}{MEND_E.why[c.kind](c)}</p>}
+    {c && <div class="mt-3"><Cause c={eligCause(c)} id="elig" /></div>}
     {m.misses.includes('property') && <p data-testid="elig-mend-property" class="mt-3 max-w-prose text-sm text-ink">{MEND_E.property}</p>}
     {m.plans.length > 0 && <Locks id="elig" words={MEND_E.locks} on={locks} set={(l) => setLocks(ELIG_LOCK_IDS.filter((x) => l.includes(x)))} />}
     {rows.length > 0 && <p class="mt-4 text-sm text-ink-muted">{MEND_E.plans(rows.length)}</p>}

@@ -180,6 +180,8 @@ export function DscrWorked() {
   // (MEND1d): written as it changes while that case shows, never the example's nor while kept answers wait on their card.
   const marksReady = useRef(false);
   useEffect(() => { if (!marksReady.current) { marksReady.current = true; return; } if (!ex.on && !held) keepMarks('dscr', used && { used, before: past[past.length - 1] }); }, [used]);
+  // Kept answers put aside by typing a new case: their marks go with them, never to come back on the new one (review MUST).
+  const release = () => { if (held && !ex.on) keepMarks('dscr', undefined); setHeld(undefined); };
   // For a client (SUBS2): who runs it, its latest year and that year's books from the card, over the borrower's own case.
   const cf = useClientFor<Case>('dscr', ownCase, setOwnCase, () => import('../clients/map-dscr').then((m) => m.toDscr), () => blankCase(thisMonth()));
   const p = useMemo(() => previewOf(c.s), [c.s]);
@@ -196,7 +198,7 @@ export function DscrWorked() {
     // A new answer after Start over: its Undo is the bar’s now, so the line’s own goes (UX-38.3, say it once).
     setCleared(undefined);
   };
-  const write = (f: (x: Case) => Case, typing = false) => { remember(c, typing); setC(f); setUsed(undefined); setHeld(undefined); };
+  const write = (f: (x: Case) => Case, typing = false) => { remember(c, typing); setC(f); setUsed(undefined); release(); };
   const undo = () => { const h = past[past.length - 1]; if (!h) return; setPast(past.slice(0, -1)); setC(h); setUsed(undefined); last.current = 0; bump(); };
   // A change in a Professional box: whatever fact it touched becomes the borrower's, and so does a question whose box the
   // reader's own way of giving the row has put away; one put back opens its question again, empty, if it holds nothing.
@@ -205,7 +207,7 @@ export function DscrWorked() {
     return { ...x, s, mine: withMine(x.mine, [...changedFacts(x.s, s), ...hid]).filter((id) => !open.includes(id)) };
   }, true);
   // A fix from the answer: one change, undone in one step.
-  const change: Update = (f) => { remember(c); setC((x) => { const s = f(x.s); return { ...x, s, mine: withMine(x.mine, changedFacts(x.s, s)) }; }); setHeld(undefined); bump(); };
+  const change: Update = (f) => { remember(c); setC((x) => { const s = f(x.s); return { ...x, s, mine: withMine(x.mine, changedFacts(x.s, s)) }; }); release(); bump(); };
   // A question's box: checked by the engine's own reading; a blank box never answers a question not yet answered, but
   // "None" does, where none is an answer (`none`: interest, depreciation, EMIs).
   const setFact = (id: FactId, t: string, none = false) => {
@@ -232,7 +234,7 @@ export function DscrWorked() {
     remember(c);
     const said = (id: FactId) => factsOf(c).find((x) => x.id === id)?.text ?? '';
     setUsed({ title: least && o.least ? `${o.title}, ${o.least.term}` : o.title, was: { amount: said('amount'), term: said('years') } });
-    setC(applyOption(c, least && o.least ? o.least : o)); setHeld(undefined); bump();
+    setC(applyOption(c, least && o.least ? o.least : o)); release(); bump();
   };
   const startOver = () => { setCleared(c); setPast([]); setUsed(undefined); setHeld(undefined); setC(blankCase(thisMonth())); bump(); flip('who'); };
   const scView = useCallback((l: ScenarioText[]) => scenariosOf({ ...c.s, scenarios: l }), [c.s]);
@@ -367,7 +369,7 @@ export function DscrWorked() {
     {mv && options.length > 0 && <Locks id="dscr" words={MEND.locks} on={locks} set={setLocks} />}
     {mv && (plansLine ? <p data-testid="dscr-plans-line" class="ans-note mt-6 text-ink">{plansLine}</p>
       : options.length > 0 && !open.length ? <p data-testid="dscr-locked" class="ans-note mt-6 text-ink">{MEND.locked}</p>
-      : story.fix.kind === 'none' || !mv.worst ? <p class="ans-note mt-6 text-ink">{story.fix.kind === 'profit' ? S.fix.profit(b?.fy ?? '', b?.pbdit?.by ?? '', b?.pbdit?.pct) : S.fix.none}</p> : null)}
+      : story.fix.kind === 'none' || !mv.cause?.short ? <p class="ans-note mt-6 text-ink">{story.fix.kind === 'profit' ? S.fix.profit(b?.fy ?? '', b?.pbdit?.by ?? '', b?.pbdit?.pct) : S.fix.none}</p> : null)}
     {mv && w?.loan && <div class="mt-6 max-w-sm"><Facts title={MEND.asked} rows={w.loan} tid={(id) => `dscr-${id}`} /></div>}
     <Plans plans={story.fix.plans} use={N.options.use} head={N.options.head} onUse={(id, least) => { const o = options.find((x) => x.id === id); if (o) useFix(o, least); }} />
     {!mv && whole && story.fix.kind === 'plans' && b?.pbdit?.way === 'rise' && <p class="ans-note">{S.room.profit(b.fy, b.pbdit.by, b.pbdit.pct)}</p>}

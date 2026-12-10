@@ -3607,7 +3607,9 @@ check('projections-1', '/projections/', async () => {
   await expectFigures(page, v, 'proj-gap', '… 2027-28 … 6,53,683 …', 'PROJ1b: case Q\'s funds to find beyond the limit, never borrowed');
   // MEND1d: the check's count and cause (TOL/TNW's net worth short, worked twice in tests/mend-proj.test.ts), the plan.
   await expectFigures(page, v, 'proj-mend-count', '2 8 …', 'MEND1d: case Q misses 2 of the 8 benchmarks read');
-  await expectFigures(page, v, 'proj-mend-cause', '… 2026-27 … 6,79,510 …', 'MEND1d: case Q\'s cause, TOL/TNW\'s net worth short');
+  await expectFigures(page, v, 'proj-mend-cause', '… 2026-27 … 9.61 … 6.00 … 6,79,510 …', 'MEND1d: case Q\'s cause, TOL/TNW\'s net worth short');
+  // UX-41.1: the cause a ledger, the short on its own row, never an equation in a sentence.
+  await expectFigures(page, v, 'proj-mend-short', '… 6,79,510', 'UX-41.1: case Q\'s short on its own row');
   await expectFigures(page, v, 'option-capitalIn', '… 6,79,510 …', 'PROJ1: case Q\'s capital, worked in closed form');
   await page.getByTestId('proj-lock-money').click().catch(() => v('MEND1d: no lock "I cannot bring more money" on the projections'));
   if (await page.getByTestId('option-capitalIn').count()) v('MEND1d: the money held, more capital is still offered');
@@ -4455,7 +4457,8 @@ check('eligibility-1', '/eligibility/', async () => {
   // 71.4% of 1,75,000), the plans least change first (the smaller loan last, as the answer repays it), a lock.
   await expectText(page, v, 'elig-mend-count', /^1 of 2 limits missed: what your income supports\.$/, 'MEND1c: case R1 short of the loan wanted');
   if (!(await page.getByTestId('elig-mend-chart').count())) v('MEND1c: case R1\'s check draws no room against the EMI');
-  await expectText(page, v, 'elig-mend-cause', /^Why: In years 1 to 15, the EMIs would take 112\.5% of the income counted; the lender allows 71\.4%\. The room is ₹71,948 a month short of the ₹1,96,948 EMI\.$/, 'MEND1c: case R1\'s cause');
+  await expectText(page, v, 'elig-mend-cause', /^Why: Years 1 to 15, the tightest stretch/, 'MEND1c: case R1\'s cause, a ledger (UX-41.1)');
+  await expectFigures(page, v, 'elig-mend-cause', '… 1,96,948 … 71,948', 'MEND1c: case R1\'s EMI and its room short');
   const plansOf = () => page.locator('[data-testid="elig-fix"] [data-testid^="use-"]').evaluateAll((b) => b.map((x) => x.dataset.testid));
   const ids = await plansOf();
   if (ids.at(-1) !== 'use-smaller') v(`MEND1c: case R1's plans read ${ids.join(', ')}, the smaller loan not last`);

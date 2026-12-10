@@ -11,3 +11,14 @@ What is built:
 Figures (case Q, Rahul's fictional firm, `tests/proj-cases.ts`): 2 of 8 benchmarks missed and funds to find in 2 years; the cause 2026-27, TOL/TNW 9.61 against at most 6.00, ₹6,79,510 of net worth short (TOL ÷ 6 − TNW, again from the heads in `tests/mend-proj.test.ts`); the one plan, ₹6,79,510 of capital, meets all 8. Case P with a heavier term loan: the DSCR's 2026-27 short is 1.25 × ₹11,90,000 − ₹11,92,931, worked two ways.
 
 Shots: `docs/rows/mend1d/` (390 dark, 1440 light).
+
+Rahul's review in the row (UX-41, `docs/REVIEW-LEDGER.md`): no equation in a sentence, and the locks looked awkward. Done on all four checks through the shared part (`Cause` and `Locks` in `site/src/worked/Mend.tsx`): the cause is a ledger, the weakest year or stretch named once, a figure a row, the short under a rule, the reason in words with at most one figure; the locks are rows of one width with a switch at the right edge. The stacked plan's Use this no longer sits indented (`.ans-plan-use`, every tool). `scripts/ux41-shots.mjs` shoots the eligibility's.
+
+Review (one fresh reviewer, the diff and the preview): the figures, the cause, the locks and the marks walked right on every tool. One MUST, fixed: on the DSCR, typing a new case instead of Carry on left the old marks kept, and a later Carry on brought the old case back under Undo; the marks now go when the kept answers are put aside (`release` in `site/src/dscr/Worked.tsx`).
+
+Carried:
+- A second Use of the same lever on the projections overwrites what it was (the report and eligibility keep the first).
+- Marks are kept per tool, not per case: a client's case swapped in (`useClientFor`) could show another case's marks.
+- The report's head draws the bars against the lowest year's level when only the average misses: every bar can clear the line under a "missed" count.
+- Undo after Clear all brings the case back without its marks (all four tools).
+- The page says the one plan "meets every benchmark missed", not "meets all 8"; the Use button's hidden label has a stray space before its colon.

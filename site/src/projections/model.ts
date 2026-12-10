@@ -19,7 +19,7 @@ import { rupees as rs } from '../money';
 import { projMendOf, type ProjCause } from '../../../engine/mend-proj';
 import type { Bar } from '../../../engine/mend';
 import { SHORT_OF, upRupees } from '../board-model';
-import { ratio, type MendHeadView } from '../worked/Mend';
+import { ratio, type CauseView, type MendHeadView } from '../worked/Mend';
 import { P } from './words';
 
 export { tidyAmount, amountOf };
@@ -142,13 +142,24 @@ export const leverText = (id: LeverId, n: number) => (LEVER_WORDS[id].kind === '
 /** A lever as typed, read back on the case rail. */
 export const leverTyped = (id: LeverId, t: string) => (LEVER_WORDS[id].kind === 'rs' ? `₹${t}` : LEVER_WORDS[id].kind === 'pct' ? `${t}%` : `${t} days`);
 const up = (n: number) => `₹${upRupees(n)}`;
-/** The cause in a sentence, every figure the engine's (engine/mend-proj.ts, worked twice there). */
-function causeWords(c: ProjCause, labels: Map<string, string>): string {
+/** The cause as a ledger (UX-41.1), every figure the engine's (engine/mend-proj.ts, worked twice there). */
+export function causeWords(c: ProjCause, labels: Map<string, string>): CauseView {
   const M = P.mend;
-  if (c.kind === 'funds') return M.funds(c.fy, up(c.short), rs(c.bank));
-  if (c.kind === 'ratio') return M.ratio(labels.get(c.id) ?? c.id, c.fy, c.worst === undefined ? undefined : against(c.worst, c.level, c.at), M.at[c.at], two(c.level), up(c.short), SHORT_OF[c.of]);
-  return M.year(c.fy, rs(c.available), ratio(c.dscr), rs(c.service), two(c.level), up(c.short))
-    + (c.kind === 'heavy' ? M.heavy(rs(c.serviceAverage)) : c.kind === 'falls' && c.before ? M.falls(rs(c.before.available), c.before.fy) : '');
+  if (c.kind === 'funds') return { head: M.head(c.fy), rows: [{ label: M.bank, value: rs(c.bank) }],
+    short: { label: M.funds, value: up(c.short) }, why: M.fundsWhy };
+  if (c.kind === 'ratio') {
+    const [noun, what] = SHORT_OF[c.of].split(' ('), name = labels.get(c.id) ?? c.id;
+    return { head: M.head(c.fy), rows: [
+      ...(c.worst !== undefined ? [{ label: name, value: against(c.worst, c.level, c.at), bad: true }] : []),
+      { label: c.worst !== undefined ? M.level : name, value: `${M.at[c.at]} ${two(c.level)}` }],
+      short: { label: M.more(noun), value: up(c.short) }, ...(what ? { note: `${noun.charAt(0).toUpperCase() + noun.slice(1)}: ${what.replace(/\)$/, '')}.` } : {}) };
+  }
+  return { head: M.head(c.fy), rows: [
+    { label: M.cash, value: rs(c.available) }, { label: M.service, value: rs(c.service) },
+    ...(c.kind === 'heavy' ? [{ label: M.average, value: rs(c.serviceAverage) }] : []),
+    ...(c.kind === 'falls' && c.before ? [{ label: M.before(c.before.fy), value: rs(c.before.available) }] : []),
+    { label: M.times, value: ratio(c.dscr), bad: true }, { label: M.level, value: `${two(c.level)} or more` }],
+    short: { label: M.short, value: up(c.short) }, ...(c.kind === 'heavy' ? { why: M.heavy } : c.kind === 'falls' && c.before ? { why: M.falls } : {}) };
 }
 const valueText = (id: LeverId, n: number) => (LEVER_WORDS[id].kind === 'rs' ? inr(n) : String(n));
 
@@ -196,8 +207,8 @@ function viewOfProj(p: Projection, x: ProjInput): ProjView {
   const dscrCause = !!m?.cause && m.cause.kind !== 'funds' && m.cause.kind !== 'ratio';
   const benchmarks = !!m?.misses.some((id) => id !== 'funds' && id !== 'securityCover');
   const mend: ProjMendView | undefined = m && {
-    head: { count: P.mend.count(m.misses.filter((id) => id !== 'funds').length, m.read, m.misses.filter((id) => id !== 'funds').map((id) => labels.get(id) ?? id).join(', '), m.funds.length),
-      bars: m.misses.some((id) => id === 'dscrLowest' || id === 'dscrAverage') ? m.bars : [], level: m.level, ...(m.cause ? { cause: causeWords(m.cause, labels) } : {}), why: !!m.cause },
+    head: { count: P.mend.count(m.misses.filter((id) => id !== 'funds').length, m.read, m.funds.length),
+      bars: m.misses.some((id) => id === 'dscrLowest' || id === 'dscrAverage') ? m.bars : [], level: m.level, ...(m.cause ? { cause: causeWords(m.cause, labels) } : {}) },
     plans: m.plans.map((o) => ({ id: o.id, title: LEVER_NAMES[o.id], now: leverText(o.id, o.now), becomes: leverText(o.id, o.needed), value: valueText(o.id, o.needed),
       limit: rs(o.limit), limitMoves: Math.abs(o.limit - p.limit) >= 1, ...(o.lowest !== undefined ? { lowest: ratio(o.lowest) } : {}), ...(dscrCause && o.bars.length ? { bars: o.bars } : {}) })),
     what: P.fixWhat(benchmarks, gap.length > 0), dscrCause,

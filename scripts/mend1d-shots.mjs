@@ -4,11 +4,13 @@
  * `SHOOT_OUT=<dir> node scripts/mend1d-shots.mjs` after `npm run build`; the fixed bars hidden.
  */
 import { mkdirSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { launch } from './browser.mjs';
 import { serveDist } from './serve-dist.mjs';
 import { leave, openAt, projectionsP } from './design-checks.mjs';
 
-const out = new URL(process.env.SHOOT_OUT ?? '../docs/rows/mend1d/', import.meta.url);
+const out = process.env.SHOOT_OUT ? pathToFileURL(resolve(process.env.SHOOT_OUT) + '/') : new URL('../docs/rows/mend1d/', import.meta.url);
 mkdirSync(out, { recursive: true });
 const Q = { wcInterest: 580000, tax: 307500, drawings: 645750, capital: 500000, reserves: 300000, promoterLoans: 200000, bankWc: 5800000, cash: 500000 };
 const QB = { sales: 18500000, otherIncome: 45000, materials: 12025000, otherDirect: 1850000, employees: 1300000, sga: 950000,
