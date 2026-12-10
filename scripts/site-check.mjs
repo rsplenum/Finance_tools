@@ -2601,6 +2601,16 @@ check('report-2', '/project-report/', async () => {
   await expectFigures(page, v, page.locator('[data-steps]'), '… 1,20,00,000 … 10% …', 'the check: the sales as typed, in the data review');
   if (await page.getByTestId('rep-confirm-cost').count()) v('CHECK2: the check repeats the data review in a summary of its own');
   await expectText(page, v, 'rep-glance', /^Project report.*1\. The project at a glance.*business.s name.*Cost of the project ?₹37,86,301/, 'CHECK2: the At a glance page itself, after the verdict');
+  // CHECK2 review: a figure on the glance tiles never spills past its tile and hides a digit, on a phone or a desktop.
+  const was = page.viewportSize();
+  for (const width of [360, 1440]) {
+  await page.setViewportSize({ width, height: was.height }); await page.waitForTimeout(150);
+  for (const f of await page.getByTestId('rep-glance').locator('.sheet-figures > div').evaluateAll((ds) => ds.map((d) => {
+    const t = d.getBoundingClientRect(), s = d.querySelector('.sheet-figure'), g = document.createRange();
+    g.selectNodeContents(s); return { text: s.textContent, out: g.getBoundingClientRect().right - t.right };
+  }))) if (f.out > 1) v(`CHECK2: the glance figure ${f.text} spills ${Math.round(f.out)} px past its tile at ${width} px`);
+  }
+  await page.setViewportSize(was);
   await expectFigures(page, v, 'rep-bm-dscrAverage', '1.50', 'the check: the benchmarks, in the ratio table (D-UX-372)');
   await confirmReport(page, v, 'case R');
   await expectText(page, v, 'rep-status-go', 'answer it', 'the status link after the check');

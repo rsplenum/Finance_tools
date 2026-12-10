@@ -426,7 +426,11 @@ html:has(body[data-look='new']):has([data-steps]) { scroll-padding-top: calc(var
    to a thumbnail; one white sheet with a hairline (one frame deep), as wide as its figures read well. */
 .sheet-live { max-width: 46rem; border: 1px solid var(--line); border-radius: 12px; }
 .sheet-live .sheet-in { min-height: 0; padding: 20px 16px 24px; font-size: 0.875rem; }
-.sheet-live .sheet-figures { grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr)); }
+.sheet-live .sheet-figures { grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); }
+/* Each tile is its own measure: a figure in crores shrinks to the tile, never spills into the next and hides a digit
+   (CHECK2 review: ₹2,67,86,301 read as ₹2,67,86,30). */
+.sheet-live .sheet-figures > div { container-type: inline-size; min-width: 0; }
+.sheet-live .sheet-figure { font-size: min(1.6em, 12.5cqi); white-space: nowrap; }
 /* A table wider than a phone scrolls in its own box, its years and figures each on one line (RC-4). */
 .sheet-live .sheet-table-box { overflow-x: auto; }
 .sheet-live .sheet-table th:not(.sheet-name), .sheet-live .sheet-table td:not(.sheet-name) { white-space: nowrap; }

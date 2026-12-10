@@ -131,9 +131,9 @@ export function Ratios({ s, p, update, head, w, emphasis, setEmphasis, collatera
     {changed && <button type="button" data-testid="rep-benchmarks-reset" class={`mt-3 ${BUTTON}`} onClick={() => update((t) => ({ ...t, benchmarks: undefined }))}>Reset to defaults</button>}
     {held.map((h) => <div key={h.cause} data-testid={`rep-cause-${h.cause}`} class="mt-4">
       <p class="font-medium text-bad">{h.head}</p>
-      <p class="text-sm text-ink">{h.text}</p>
+      <p class="text-sm text-ink">{keepYears(h.text)}</p>
       <ul class="mt-1 space-y-0.5 text-sm">{h.rows.filter((c) => c.short).map((c) => <li key={c.id} data-testid={`rep-short-${c.id}`} class="text-bad">
-        <span class="text-ink">{SHORT[c.id] ?? c.label}:</span> {c.short}</li>)}</ul>
+        <span class="text-ink">{SHORT[c.id] ?? c.label}:</span> {keepYears(c.short ?? '')}</li>)}</ul>
       {h.cause === 'earns' && w && w.years.length > 0 && <>
         <p class={`mt-1 text-xs ${MUTED}`}>{W.years} {w.dscrLevel}</p>
         <ul data-testid="rep-work-years" class="flex flex-wrap gap-x-4 gap-y-0.5 text-sm num">{w.years.map((y) => <li key={y.fy}>
