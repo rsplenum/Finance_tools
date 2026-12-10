@@ -10,7 +10,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { isoDate } from '../download';
 import { readBack as amountRead } from '../amount';
 import { SHARED, beyond, plain } from '../words';
-import { afterDraw, BUTTON, Choice, FILLED, focusBox, goTo, HINT, keepYears, LABEL, TextField, Tick } from '../fields';
+import { afterDraw, BUTTON, LINK_BUTTON, Choice, FILLED, focusBox, goTo, HINT, keepYears, LABEL, TextField, Tick } from '../fields';
 import { useWorkedKept, over } from '../worked/kept';
 import { MAIN, QUIET } from '../worked/parts';
 import { Asked, Facts, Paper, Pin, Plans, Tall, Tests, Tile, toBlock, Using, Weigh, YearStrip } from '../worked/answer/parts';
@@ -517,7 +517,14 @@ export function DscrWorked() {
     <FlowMark f={flow} />
     {ex.on ? <ExampleBand key="example" onClear={ex.clear} lib={LIB} onLoad={ex.load} /> : <ClientBand key="client" f={cf} />}
     <Desk label={SHARED.shaping} right wide={head === 'case' || head === LAST} head={<>
-    <ModeRow><ModeSwitch ways={WAYS} at={pro ? 'pro' : 'simple'} label={N.mode.label} onPick={(m) => toWay(m === 'pro')} /></ModeRow>
+    <ModeRow actions={<>
+      {!ex.on && !c.mine.length && !past.length && <ExampleLink lib={LIB} onLoad={ex.load} row />}
+      {past.length > 0 && <button type="button" data-testid="report-undo" class={LINK_BUTTON} onClick={undo}>{N.report.undo}</button>}
+      {!ex.on && c.mine.length > 0 && <button type="button" data-testid="clear" class={LINK_BUTTON} onClick={startOver}>{N.report.over}</button>}
+      {cleared && <p role="status" class="flex flex-wrap items-center gap-x-2 text-sm text-ink-muted">{N.report.overDone}
+        <button type="button" data-testid="clear-undo" class={LINK_BUTTON} onClick={() => { setC(cleared); setCleared(undefined); bump(); }}>{N.report.undo}</button></p>}
+      {!ex.on && !cf.client && cf.clients?.length ? <div class="text-sm"><ClientLink f={cf} /></div> : null}
+    </>}><ModeSwitch ways={WAYS} at={pro ? 'pro' : 'simple'} label={N.mode.label} onPick={(m) => toWay(m === 'pro')} /></ModeRow>
     <h1 id="dscr-title" tabIndex={-1} class="mt-1 text-page text-ink outline-none">{N.title}</h1>
     <p data-tool-intro data-testid="intro-lead" class="mt-2 max-w-prose text-sm text-ink-muted text-pretty">{N.intro.lead(target.average.trim() || '1.50')}</p>
     {/* Under the lead, as every tool's head puts it (ToolHead.astro), never at the page's foot (Rahul, UX-7.4). */}
@@ -530,14 +537,6 @@ export function DscrWorked() {
         flip(stepsOf(h.c.s).find((x) => stepLeft(h.c, x) > 0)?.id ?? LAST);
       }}
       onFresh={() => { setHeld(undefined); startOver(); setCleared(undefined); }} />}
-    {!ex.on && <ExampleLink lib={LIB} onLoad={ex.load} class="mt-4" />}
-    {!ex.on && !cf.client && cf.clients?.length ? <div class="text-base"><ClientLink f={cf} /></div> : null}
-    {cleared && <p role="status" class="mt-4 flex flex-wrap items-center gap-x-2 text-base text-ink-muted">{N.report.overDone}
-      <button type="button" data-testid="clear-undo" class={`${QUIET}`} onClick={() => { setC(cleared); setCleared(undefined); bump(); }}>{N.report.undo}</button></p>}
-    {(past.length > 0 || (!ex.on && c.mine.length > 0)) && <nav aria-label="Your answers" class="mt-2 -ml-3 flex flex-wrap items-center">
-      {past.length > 0 && <button type="button" data-testid="report-undo" class={QUIET} onClick={undo}>{N.report.undo}</button>}
-      {!ex.on && c.mine.length > 0 && <button type="button" data-testid="clear" class={QUIET} onClick={startOver}>{N.report.over}</button>}
-    </nav>}
     {/* MODE4: what a figure leaves out, once one shows; before that the rail's counts and the answer's chips say it. */}
     {mark && !waiting && head === LAST && <p data-testid="mark" class="mt-2 text-base text-ink-muted"><span class="mr-1.5 inline-flex items-center rounded-full bg-warn-tint px-2 py-0.5 text-sm font-semibold text-warn">{N.provisional}</span>{' '}{mark}</p>}
     <Pin watch="answer-h" state={r.state} word={story.can.word} a={needs ? r.text : story.can.a} />

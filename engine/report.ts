@@ -317,8 +317,9 @@ export function reportNeeds(x: ReportInput): string[] {
   const l = x.loan;
   if (!(isNum(l.amount) && l.amount > 0)) needs.push('The term loan: its amount');
   if (!isNum(l.ratePct)) needs.push('The term loan: its interest rate');
+  else if (l.ratePct < 0) needs.push('The term loan: its interest rate, 0% or more');
   if (!l.disbursed) needs.push('The term loan: the month it is first drawn');
-  if (!isNum(l.moratoriumMonths)) needs.push('The term loan: the moratorium in months (0 if none)');
+  if (!(isNum(l.moratoriumMonths) && l.moratoriumMonths >= 0)) needs.push('The term loan: the moratorium in months (0 if none)');
   if (!(isNum(l.instalments) && l.instalments > 0)) needs.push('The term loan: the number of instalments');
   if (!l.frequency || !l.style) needs.push('The term loan: how it is repaid');
   needs.push(...beyondSchedule(l).map((b) => b === 'rate' ? `The term loan: its interest rate, ${MOST.ratePct}% a year at most` : `The term loan: its repayment, ${MOST.tenureMonths / 12} years at most with the holiday`));
@@ -384,6 +385,9 @@ export function reportNeeds(x: ReportInput): string[] {
   if (!(isNum(c.variablePct) && c.variablePct >= 0 && c.variablePct < 100)) needs.push('Materials and other variable costs, as a share of sales (%), below 100');
   if (!isNum(c.fixedCosts)) needs.push('Fixed costs in a full first year');
   if (!isNum(x.fixedGrowthPct)) needs.push('Fixed costs: growth a year (%)');
+  // REVIEW1 (D-UX-438): a fall of all of it or more leaves nothing, and from there the sums turn over.
+  for (const [v, what] of [[x.salesGrowthPct, x.salesBy === 'expansion' ? 'Today\'s sales: growth' : 'Sales: growth'], [x.priceGrowthPct, x.salesBy === 'expansion' ? 'The new line: its price\'s growth' : 'The price: growth'], [x.fixedGrowthPct, 'Fixed costs: growth']] as const)
+    if (isNum(v) && v <= -100) needs.push(`${what} a year (%), above −100`);
   const d = x.days ?? {};
   for (const k of ['stock', 'debtors', 'creditors'] as const) if (!(isNum(d[k]) && (d[k] as number) >= 0 && (d[k] as number) <= 365)) needs.push(`Days of ${k}, 0 to 365`);
   if (!(isNum(x.wcLimit) && x.wcLimit >= 0)) needs.push('The working-capital limit you will ask for (0 if none)');

@@ -461,13 +461,12 @@ export function EligibilityTool() {
   const mode = <ModeSwitch ways={WAYS} at={pro ? 'pro' : 'simple'} onPick={(m) => setPro(m === 'pro')} />;
   return <ExampleScope c={caseIn(CASES, x.id)} on={x.on}>
     {x.on ? <ExampleBand onClear={x.clear} lib={CASES} onLoad={x.load} /> : <ClientBand f={cf} />}
-    {pro && <ModeRow>{mode}</ModeRow>}
+    {pro && <ModeRow actions={!x.on && <>{untouched && !held.on && <ExampleLink lib={CASES} onLoad={x.load} row />}<StartLine c={c} bare><ClientLink f={cf} /></StartLine></>}>{mode}</ModeRow>}
     {/* Simple (ELIG18, D-UX-428): steps of one topic each, the case so far in view, the answer the last step. */}
     {!pro && <Wizard p={{ steps, input, e, many, today: input.today!, def, put, edit }} stops={stops} cur={cur} untouched={untouched && !x.on} back={back} figure={figure} kind={W.kind}
       onGo={goTo} pop={pop} onPop={(id) => (id ? popTo(id) : setPop(undefined))}
-      top={<>{mode}{!x.on && <StartLine c={c} bare><ClientLink f={cf} /></StartLine>}</>}
+      top={<>{mode}{!x.on && untouched && !held.on && cur === stops[0] && <ExampleLink lib={CASES} onLoad={x.load} row />}{!x.on && <StartLine c={c} bare><ClientLink f={cf} /></StartLine>}</>}
       above={!x.on && <Resume held={held} />}
-      under={!x.on && untouched && !held.on && cur === stops[0] && <ExampleLink lib={CASES} class="mt-8" onLoad={x.load} />}
       answer={answerPane} />}
     {/* The sheet (ELIG13, EL-17): every box on one page, a rail of its sections beside it from 1280 px and a line of
         chips below; the answer beside the sheet from 1024 px, pinned while it fits one screen, under it on a phone with
@@ -477,11 +476,7 @@ export function EligibilityTool() {
         <p data-testid="tool-kind" class="caps text-ink-muted">{W.kind}</p>
         <h1 class="mt-3 text-balance text-page text-ink">{W.title}</h1>
         <p data-tool-intro class="mt-4 max-w-prose text-pretty text-ink-muted">{W.lead}</p>
-        {!x.on && <StartLine c={c}><ClientLink f={cf} /></StartLine>}
         {!x.on && <Resume held={held} />}
-        {!x.on && untouched && !held.on && <>
-          <ExampleLink lib={CASES} class="mt-6" onLoad={x.load} />
-        </>}
       </header>
 
       {/* The sheet (ELIG13): every box the engine asks for, a section a step, on the page at all times; the sections as a

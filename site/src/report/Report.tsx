@@ -18,7 +18,8 @@ import { FlowMark, may, type Flow } from '../worked/Flow';
 import { MoreLine, ProSlot, keepPlace } from '../worked/Assumed';
 import { barHeight } from '../worked/barHeight';
 import { answerRows } from './answers';
-import { CaseRail } from '../worked/CaseRail';
+import { Review } from './Review';
+import { limitsByBox } from './limits';
 import { extrasOf, moreOf, proOnly, type ExtraHead } from './extras';
 import { STEP_IDS, stepNamed, stepOfBox, stepsOf, type StepId } from './steps';
 import { headInView } from '../worked/Rail';
@@ -90,6 +91,7 @@ const ASSUMED_BOX: Record<string, string> = {
   // MODE2b: the fee's rate, its scheme's and other loans' under the guarantee are each changed by the sanction letter's rate.
   guaranteeFee: 'fld-feeRate', cgtmseRate: 'fld-feeRate', cgtmseOther: 'fld-feeRate',
 };
+const ASSUMED_BOXES = new Set(Object.values(ASSUMED_BOX));
 /** The box each of the engine's needs is typed in, by the first words of the need (engine/report.ts, and model.ts's words
  * in simple mode): each missing figure is a link to its box (UX8, review finding 2), turning Professional on when only it shows the box. */
 const BOXES: [string, string][] = [
@@ -344,15 +346,17 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
   // In the worked example, under each figure it filled: where it comes from in the borrower's papers (EXAMPLE1).
   const hinted = (id: string, el: ComponentChildren) => (ex.on && caseIn(LIB, ex.id).hints[id] ? <div>{el}<ExampleHint id={id} /></div> : el);
   // Each setter builds on the latest state (x), never on the one this render saw.
+  // REVIEW1 (D-UX-438): a hard limit the figures typed break is said under its box as it is typed, and flagged on its line in the review.
+  const lims = limitsByBox(s);
   const amount = (id: string, label: string, value: string, set: (x: ReportState, t: string) => ReportState, hint?: string, more: Partial<TextProps> = {}) => {
-    const at = p.needs.find((n) => SAID_AT.some((w) => n.startsWith(w)) && boxOf(n)?.[1] === id);
+    const at = p.needs.find((n) => SAID_AT.some((w) => n.startsWith(w)) && boxOf(n)?.[1] === id), lim = lims.get(id);
     return hinted(id, <TextField id={id} label={label} unit="₹" hint={mark(id, hint)} inputMode="decimal" value={value} tidy={tidyAmount}
-      invalid={bad(value, amountOf) || !!at} said={notUnderstood(value, amountOf, '10,00,000 or 10 L') ?? (at && `${at}.`)} onCommit={(t) => update((x) => set(x, t))} {...more} />);
+      invalid={bad(value, amountOf) || !!at || !!lim} said={notUnderstood(value, amountOf, '10,00,000 or 10 L') ?? lim ?? (at && `${at}.`)} onCommit={(t) => update((x) => set(x, t))} {...more} />);
   };
   // A figure with its unit in the box and no example there (UX9, review finding 6); one the page assumes says so in the box.
   const percent = (id: string, label: string, value: string, set: (x: ReportState, t: string) => ReportState, unit?: string, assumed?: string, hint?: string, more: Partial<TextProps> = {}) => hinted(id,
     <TextField id={id} label={label} unit={unit} byDefault={assumed || undefined} hint={mark(id, hint)} inputMode="decimal" value={value}
-      invalid={bad(value, plainOf)} said={notUnderstood(value, plainOf, 'a number, like 10')} onCommit={(t) => update((x) => set(x, t))} {...more} />);
+      invalid={bad(value, plainOf) || lims.has(id)} said={notUnderstood(value, plainOf, 'a number, like 10') ?? lims.get(id)} onCommit={(t) => update((x) => set(x, t))} {...more} />);
   // A Professional box (ledger UX-24.4): filled with what is assumed, in the marigold accent, until the reader types over it;
   // one with nothing assumed for it (optional) carries the accent alone.
   const PRO: Partial<TextProps> = { pro: true }, PRO0: Partial<TextProps> = { pro: true, byDefault: '0', keepBlank: true }, OPTIONAL: Partial<TextProps> = { class: 'pro-slot' };
@@ -457,6 +461,8 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
   // What is left in all, as the rail counts it: the figures' answers, the first page's facts and the write-up's.
   const leftAll = steps.reduce((n, x) => n + left[x.id], 0);
   const rows = answerRows(s);
+  // What we assumed, each with the box that changes it (Professional turned on first where only it shows the box).
+  const assumedRows = assumptionsOf(s).map((a) => { const to = ASSUMED_BOX[a.id]; return { ...a, to, go: to && !pro && proOnly(s, to) ? toPro(to) : undefined }; });
   const toRow = (id: string) => { if (!document.getElementById(id)) return toPro(id)(new Event("click"));
     reach(id, (el) => { into.current(el); afterDraw(() => { el.scrollIntoView({ block: "center" }); focusBox(el, { preventScroll: true }); }); }); };
   // A step: its question as the heading, one line of why, what Professional adds, then the boxes (the STEP1 demo).
@@ -494,17 +500,15 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
     <div class="builder-ask">
       <div class="builder-head">
       {/* The two ways in, at the top of every step as in the other tools (UX-2.1), never after the questions. */}
-      <ModeRow><FlowMark f={flow} /><ModeSwitch ways={MODE_WAYS} at={pro ? 'expert' : 'simple'} onPick={toWay} /></ModeRow>
-      {ex.on ? <ExampleBand onClear={ex.clear} lib={LIB} onLoad={ex.load} /> : <><ClientBand f={cf} /><StartLine c={c}><ClientLink f={cf} /></StartLine><Resume held={held} onGo={backToStep} lines={keptReport && [keptReport.loan.amount.trim() ? `A loan of ₹${keptReport.loan.amount}` : undefined]} class="mt-3" />{!held.on && <ExampleLink lib={LIB} onLoad={ex.load} class="mt-3" />}</>}
+      <ModeRow actions={!ex.on && <>{!held.on && !c.typed && !c.undoable && <ExampleLink lib={LIB} onLoad={ex.load} row />}<StartLine c={c} bare><ClientLink f={cf} /></StartLine></>}><FlowMark f={flow} /><ModeSwitch ways={MODE_WAYS} at={pro ? 'expert' : 'simple'} onPick={toWay} /></ModeRow>
+      {ex.on ? <ExampleBand onClear={ex.clear} lib={LIB} onLoad={ex.load} /> : <><ClientBand f={cf} /><Resume held={held} onGo={backToStep} lines={keptReport && [keptReport.loan.amount.trim() ? `A loan of ₹${keptReport.loan.amount}` : undefined]} class="mt-3" /></>}
       </div>
       {/* FLOW3 (D-UX-433): the case so far on the right from 1024 px, every step with its answers as typed, each a tap back to
           its box; on a phone a slim bar under the top bar that opens it as a sheet. */}
       <div data-rail-col class="builder-rail max-lg:contents">
-        <CaseRail panel end={step === 'check'} strip={false} heads={steps.map((x) => ({ id: x.id, name: x.short, full: x.name, left: left[x.id],
-          done: left[x.id] === 0 && (x.id === 'check' ? ok : x.id === 'words' ? figures : (rows[x.id]?.length ?? 0) > 0 || STEP_IDS.indexOf(x.id) < far),
-          entries: (rows[x.id] ?? []).map(([label, text, box], k) => ({ key: box ?? `${x.id}-${k}`, label, text, go: () => { if (box) toRow(box); } })) }))}
-          at={at} onGo={(i) => go(steps[i].id)} label="Steps of the report" tid={(id) => `rep-head-${id}`} words={{ step: (i) => `Step ${i}`, done: 'done', left: (n) => `${n} left` }}
-          left={leftAll} leftTid="rep-left" />
+        <Review s={s} p={p} pro={pro} steps={steps} at={at} left={left} total={leftAll} end={step === 'check'} rows={rows} toRow={toRow} onGo={(i) => go(steps[i].id)} limits={lims}
+          done={(id) => left[id] === 0 && (id === 'check' ? ok : id === 'words' ? figures : (rows[id]?.length ?? 0) > 0 || STEP_IDS.indexOf(id) < far)}
+          assumed={assumedRows} assumedBoxes={ASSUMED_BOXES} />
       </div>
       <div class="builder-steps">
       <div class="mt-6">
@@ -710,10 +714,7 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
         </>)}
         {stepOf('check', <>
           <Result s={s} p={p} cv={cv} update={update} use={use} useWay={useWay} useRepay={useRepay} useFix={useFix} toField={toField} toCollateral={toCollateral}
-            state={ok ? 'done' : checked ? 'lapsed' : 'open'} top={answerEl} assumed={assumptionsOf(s).map((a) => {
-              const to = ASSUMED_BOX[a.id];
-              return { ...a, to, go: to && !pro && proOnly(s, to) ? toPro(to) : undefined };
-            })}>
+            state={ok ? 'done' : checked ? 'lapsed' : 'open'} top={answerEl} assumed={assumedRows}>
           <Download s={s} p={p} ok={ok} lapsed={!!checked && !ok} onConfirm={confirm} onLevel={(level) => setS((x) => ({ ...x, level }))}
             sample={<Sample paper={paper} pages={pages} open={open} onOpen={openPaper} />} />
           {/* The statements on the screen only once the pages are open (PAY1; ?paper=open for now): locked, the report is not

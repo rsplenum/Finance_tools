@@ -102,12 +102,11 @@ export function ProjectionsPage() {
   const lefts = p.needs.map((n) => headOf(needGo(n, s).to));
   return <div ref={root} data-mode={pro ? 'pro' : 'simple'} class="lg:grid lg:grid-rows-[auto_auto_1fr] lg:grid-cols-[9.5rem_minmax(0,38rem)_19rem] lg:justify-between lg:gap-x-8 min-[84rem]:grid-cols-[11rem_38rem_22rem] min-[84rem]:gap-x-12">
     <div class="min-w-0 lg:col-start-2 lg:row-start-1">
-      <ModeRow><ModeSwitch ways={WAYS} at={pro ? 'pro' : 'simple'} onPick={(m) => toWay(m === 'pro')} /></ModeRow>
+      <ModeRow actions={<StartLine c={c} bare><ClientLink f={cf} />{fromCma && <button type="button" data-testid="proj-from-cma" class={LINK_BUTTON} onClick={bring}>{P.fromCma}</button>}</StartLine>}><ModeSwitch ways={WAYS} at={pro ? 'pro' : 'simple'} onPick={(m) => toWay(m === 'pro')} /></ModeRow>
       <h1 class="text-page text-ink text-balance">{P.title}</h1>
       <p data-tool-intro class="mt-2 max-w-prose text-lg text-ink-muted text-pretty">{P.lead}</p>
       <Resume held={held} lines={kept && [kept.doc?.name, kept.estSales.trim() ? `${P.estSales(projYears(kept.startYear).est)}: ₹${kept.estSales}` : undefined]} />
       <ClientBand f={cf} />
-      <StartLine c={c}><ClientLink f={cf} />{fromCma && <button type="button" data-testid="proj-from-cma" class={LINK_BUTTON} onClick={bring}>{P.fromCma}</button>}</StartLine>
       {brought && <p role="status" class={HINT}>{P.fromCmaDone}</p>}
     </div>
     <div data-rail-col class="max-lg:contents lg:col-start-1 lg:row-span-3 lg:row-start-1">

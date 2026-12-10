@@ -832,6 +832,24 @@ async function clipOwn({ browser, violations }) {
  * The site check's part: every page at 360 px and 1280 px, light and dark, as it loads and in its SITE_STATES, then 320 px and reduced motion.
  * Every line is a violation.
  */
+
+/**
+ * UX-40 (a repeat of EL-28 point 9): the start actions (Load a worked example, Undo, Clear all or Start over, and its
+ * Undo) sit in the mode row beside Simple and Professional, never stacked under it; from 390 px the row is one line.
+ */
+export const START_ACTIONS = '[data-testid=example-load], [data-testid$=-clear], [data-testid$=-clear-undo], [data-testid=undo], [data-testid=report-undo], [data-testid=pl-clear], [data-testid=clear]';
+export function startActions({ sel, oneLine }) {
+  const seen = (el) => { const b = el.getBoundingClientRect(); return b.width > 0 && b.height > 0 && getComputedStyle(el).visibility !== 'hidden'; };
+  const row = [...document.querySelectorAll('[data-mode-row]')].find(seen);
+  if (!row) return [];
+  const out = [...document.querySelectorAll(sel)].filter((el) => seen(el) && !row.contains(el) && !el.closest('dialog, [role=dialog], [data-example-band]'))
+    .map((el) => `start action not in the mode row: ${el.dataset.testid}`);
+  if (!oneLine) return out;
+  const parts = [...row.querySelectorAll('[role=radiogroup], button')].filter((el) => seen(el) && !el.parentElement.closest('[role=radiogroup]'));
+  const tops = new Set(parts.map((el) => Math.round(el.getBoundingClientRect().top / 8)));
+  return tops.size > 1 ? [...out, `mode row on ${tops.size} lines: ${parts.map((el) => el.dataset.testid ?? el.getAttribute('role')).join(', ')}`] : out;
+}
+
 export async function designChecks({ browser, BASE, pages, violations }) {
   const seen = new Map();
   const note = (key) => seen.set(key, (seen.get(key) ?? 0) + 1);
@@ -839,7 +857,7 @@ export async function designChecks({ browser, BASE, pages, violations }) {
     for (const width of ['phone', 'desktop']) {
       for (const scheme of ['light', 'dark']) {
         const { ctx, page } = await openAt(browser, BASE + path, { width, scheme });
-        for (const l of await measure(page, { phone: width === 'phone' })) note(`${path} ${width} ${scheme}: ${l}`);
+        for (const l of [...await measure(page, { phone: width === 'phone' }), ...await page.evaluate(startActions, { sel: START_ACTIONS, oneLine: width === 'desktop' })]) note(`${path} ${width} ${scheme}: ${l}`);
         await ctx.close();
       }
     }
@@ -848,10 +866,16 @@ export async function designChecks({ browser, BASE, pages, violations }) {
         for (const scheme of ['light', 'dark']) {
           const { ctx, page } = await openAt(browser, BASE + path, { width, scheme });
           await STATES[path][state](page);
-          for (const l of [...await lostFocus(page, state), ...await measure(page, { phone: width === 'phone' })]) note(`${path} ${state} ${width} ${scheme}: ${l}`);
+          for (const l of [...await lostFocus(page, state), ...await measure(page, { phone: width === 'phone' }), ...await page.evaluate(startActions, { sel: START_ACTIONS, oneLine: width === 'desktop' })]) note(`${path} ${state} ${width} ${scheme}: ${l}`);
           await ctx.close();
         }
       }
+    }
+    for (const state of ['', ...SITE_STATES.filter((s) => STATES[path]?.[s])]) {
+      const { ctx, page } = await openAt(browser, BASE + path, { width: { width: 390, height: 844 } });
+      if (state) await STATES[path][state](page);
+      for (const x of await page.evaluate(startActions, { sel: START_ACTIONS, oneLine: true })) note(`${path} ${state || 'start'} 390 px: ${x}`);
+      await ctx.close();
     }
     {
       const { ctx, page } = await openAt(browser, BASE + path, { width: { width: 320, height: 700 } });
