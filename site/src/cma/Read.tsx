@@ -247,7 +247,7 @@ export function ReadStatement({ s, update, title = 'Or read your audited stateme
           </li>)}{y.checks.filter((c) => !c.none).map((c) => <li key={c.id} data-state={c.state}>
             {/* A check not run is marked apart from one that fails. */}
             {c.state === 'ties' ? '✓ ' : c.state === 'waits' ? '… ' : c.state === 'missing' ? '○ ' : '✗ '}{c.what}
-            {c.state === 'differs' && `: off by ${rupees(Math.abs(c.diff ?? 0))} (${rupees(c.sum ?? 0)} against ${rupees(c.printed ?? 0)} printed). Look at these figures before ticking.`}
+            {c.state === 'differs' && `: ${rupees(c.sum ?? 0)} added ≠ ${rupees(c.printed ?? 0)} printed, off by ${rupees(Math.abs(c.diff ?? 0))}. Look at these figures before ticking.`}
             {c.state === 'missing' && unseen(c)}
             {c.state === 'waits' && (said.length ? ': not checked yet.' : `: waits for ${holdsText(c.waits ?? [])}.`)}
           </li>)}</ul>

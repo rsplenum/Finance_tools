@@ -8,6 +8,7 @@
  * Rahul read it (D-UX-358): a figure shows from the first fact, marked with what it leaves out.
  */
 import { inr, lakhCrore, rs } from '../../../engine/util';
+import { parseAmount } from '../../../engine/parse';
 import { pastBase, profitFromParts, runningNeeds, type PastYear } from '../../../engine/dscr';
 import { balanceAt, levelInstalment, monthAfter, months, monthsFrom, runningLoanTerms, type HolidayInterest, type RunningTerms } from '../../../engine/loan';
 import { parseMonth } from '../../../engine/parse';
@@ -283,7 +284,7 @@ export type ReadingState = 'carries' | 'short' | 'cannot' | 'wait';
 /** The answer drawn (Rahul, 22-11-2026, point 2): who, the few words before the one figure, the figure, the words after;
  * and the engine's two amounts for the bar under it (the most it carries, the amount asked). */
 /** `cash` (DSCR8 C3, D-12 points 6 and 25): the cash check named under the answer, its finding or that none is made. */
-export interface Hero { who: string; lead: string; figure: string; tail?: string; most?: number; asked: number; cash?: { text: string; checked: boolean; short?: boolean } }
+export interface Hero { who: string; lead: string; figure: string; tail?: string; most?: number; asked: number; signed?: boolean; cash?: { text: string; checked: boolean; short?: boolean } }
 export interface Reading { state: ReadingState; text: string; banker?: string; hero?: Hero }
 
 /** The page's preview: the engine's, with what the front door leaves unanswered listed as needed. */
@@ -297,6 +298,13 @@ export function readingOf(c: Case, p: Preview): Reading {
   if (!r.hero || !l) return r;
   return { ...r, hero: { ...r.hero, cash: { text: l.checked ? l.text : W.cashLine.pageOpen, checked: l.checked, ...(l.short ? { short: true } : {}) } } };
 }
+/** A sign between the most it supports and the amount asked only when the rounded figure, as printed, still stands on the
+ * same side of the exact amount (EQN1 review): about ₹12 lakh against ₹11,99,800 asked is said in words, never with `<`. */
+export function signedAgainst(most: number, asked: number): boolean {
+  const back = parseAmount(lakhCrore(most).replace(/^about /, '').replace(/[₹,]/g, ''));
+  return back !== undefined && back !== asked && most !== asked && (back > asked) === (most > asked);
+}
+
 function readingFrom(c: Case, p: Preview): Reading {
   const { s } = c;
   if (p.blocked) return { state: 'wait', text: p.blocked };
@@ -308,16 +316,17 @@ function readingFrom(c: Case, p: Preview): Reading {
     ? N.reading.banker(p.average, p.lowest, p.verdict.rows?.some((r) => r.id === 'minimum' && !r.ok) ? p.lowestYear ?? '' : '', t.average.trim() && t.minimum.trim() ? [t.average, t.minimum] : undefined) : undefined;
   // The figure as said (about ₹13.69 lakh): its "about" goes with the words before it, the figure stands alone.
   const said = (n: number) => { const t = lakhCrore(n); return t.startsWith('about ') ? { lead: ' about', figure: t.slice(6) } : { lead: '', figure: t }; };
+  const signed = (n: number) => signedAgainst(n, asked);
   if (p.verdict.meets && !(p.one && p.one.limits.length > 1 && p.one.amount < asked)) {
     if (most && most > asked) {
       const f = said(most);
-      return { state: 'carries', text: N.reading.carriesMore(who, lakhCrore(most), money(asked)), banker, hero: { who, lead: N.hero.upTo + f.lead, figure: f.figure, tail: N.hero.more(money(asked)), most, asked } };
+      return { state: 'carries', text: N.reading.carriesMore(who, lakhCrore(most), money(asked), signed(most)), banker, hero: { who, lead: N.hero.upTo + f.lead, figure: f.figure, tail: N.hero.more(money(asked)), most, asked, signed: signed(most) } };
     }
     return { state: 'carries', text: N.reading.carries(who, money(asked)), banker, hero: { who, lead: N.hero.carries, figure: money(asked), tail: N.hero.asked, ...(most ? { most } : {}), asked } };
   }
   if (most && most > 0) {
     const f = said(most);
-    return { state: 'short', text: N.reading.short(who, lakhCrore(most), money(asked)), banker, hero: { who, lead: N.hero.only + f.lead, figure: f.figure, tail: N.hero.of(money(asked)), most, asked } };
+    return { state: 'short', text: N.reading.short(who, lakhCrore(most), money(asked), signed(most)), banker, hero: { who, lead: N.hero.only + f.lead, figure: f.figure, tail: N.hero.of(money(asked)), most, asked, signed: signed(most) } };
   }
   return { state: 'cannot', text: N.reading.cannot(who), banker };
 }

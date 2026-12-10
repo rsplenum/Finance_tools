@@ -360,7 +360,7 @@ export function EligibilityTool() {
       {/* C (ELIG8, EL-14): the answer's way drawn large, what it pays a month against the room, and against one EMI. */}
       <section class={SEC} aria-labelledby="elig-room-h">
         <h3 id="elig-room-h" tabIndex={-1} class={H3}>{pick ? 'How the largest loan is repaid' : 'How you repay it'}<span class="font-sans text-base font-normal text-ink-muted"> · {mainRow ? rowName(mainRow) : WAY_NAME[main.id]}</span></h3>
-        {main.retire && <p data-testid="elig-retire-line" class="mt-1 text-sm text-ink text-pretty">At retirement, month {main.retire.month}: {rs(main.retire.prepaid)} of the {rs(main.retire.balance)} left is repaid{main.retire.lump > 0 ? `: ${rs(main.retire.fromBenefits)} from the retirement benefits and ${rs(main.retire.lump)}, the commuted pension’s lump sum` : ' from the retirement benefits'}{input.benefits ? (main.retire.byBenefits ? ', all they allow' : '') : ', so check they cover it'}; then {rs(main.tiers[1].first)} a month from the pension.</p>}
+        {main.retire && <p data-testid="elig-retire-line" class="mt-1 text-sm text-ink text-pretty">At retirement, month {main.retire.month}, {rs(main.retire.balance)} is left. Repaid then: {rs(main.retire.prepaid)}{main.retire.lump > 0 ? ` = ${rs(main.retire.fromBenefits)} from the retirement benefits + ${rs(main.retire.lump)}, the commuted pension’s lump sum` : ' from the retirement benefits'}{input.benefits ? (main.retire.byBenefits ? ', all they allow' : '') : ', so check they cover it'}; then {rs(main.tiers[1].first)} a month from the pension.</p>}
         {bulletNotes(main, e).map((t) => <p key={t} data-testid="elig-bullets-note" class="mt-1 text-sm text-bad text-pretty">{t}.</p>)}
         <div class="mt-4">{mainRow && <WayPicture r={mainRow} rows={rows} plan={repayPlan(main, e, many)} />}</div>
       </section>
@@ -437,7 +437,7 @@ export function EligibilityTool() {
         <span class="inline-flex items-center gap-1.5"><span aria-hidden="true" class="size-2.5 rounded-full bg-ink/30" />Price {rs(n.price)}</span>
         {n.card && <span class="inline-flex items-center gap-1.5"><span aria-hidden="true" class="size-2.5 rounded-full bg-warn" />GST on the interest {rs(n.gst)}</span>}
         <span class="inline-flex items-center gap-1.5"><span aria-hidden="true" class="size-2.5 rounded-full bg-ink" />Fee {rs(n.fee)}</span></p>
-      <p class="mt-4 text-ink text-pretty">The seller takes {rs(n.discount)} off the price to pay the lender’s interest, so the loan is {rs(n.loan)}. {n.card ? `On a credit card, GST of ${n.gstPct}% falls on each month’s interest.` : 'Not on a card: no GST on the interest.'} With the fee, it costs {pct(n.ratePct!, 2)} a year.</p>
+      <p class="mt-4 text-ink text-pretty">Loan = price {rs(n.price)} − {rs(n.discount)} the seller takes off to pay the lender’s interest = {rs(n.loan)}. {n.card ? `On a credit card, GST of ${n.gstPct}% falls on each month’s interest.` : 'Not on a card: no GST on the interest.'} With the fee, it costs {pct(n.ratePct!, 2)} a year.</p>
       {n.rows && <><h3 class={`mt-8 ${H3}`}>Each month</h3>
         {(() => {
           // Whole rupees, the unit once in the head, and a ruled total (POL3): each column cast (engine/cast.ts), so the months add to it.

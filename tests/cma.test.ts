@@ -84,8 +84,8 @@ describe('CMA, case K worked outside the engine', () => {
   });
   it('flags the projection against the borrower’s own past, and the short margin', () => {
     expect(r.flags.map((f) => f.id)).toEqual(['growth-proj', 'margin-2026-27', 'margin-2027-28']);
-    expect(r.flags[0].text).toBe('2027-28 (projection): sales grow 16.85%, faster than in any audited year (at most 15.00%)');
-    expect(r.flags[2].text).toBe('2027-28: the net working capital, ₹23,80,000, is below the borrower’s 5% margin of ₹26,00,000, short by ₹2,20,000; the limit is worked on the 5% margin');
+    expect(r.flags[0].text).toBe('2027-28 (projection): sales grow 16.85% > 15.00%, the most in any audited year');
+    expect(r.flags[2].text).toBe('2027-28: the borrower’s 5% margin ₹26,00,000 − net working capital ₹23,80,000 = ₹2,20,000 short; the limit is worked on the 5% margin');
   });
   it('counts promoters’ loans as the owners’ funds when told they stay in', () => {
     const q = ok({ ...CASE_K, quasiEquity: true });
@@ -141,7 +141,7 @@ describe('CMA, what it asks and refuses', () => {
     // Debtors up 32 L and cash down as much: still balanced, the same net working capital, debtor days of 63.
     const proj = { ...CASE_K.figures.proj, debtors: 9000000, cash: 2080000 } as Figures;
     const r = ok({ ...CASE_K, figures: { ...CASE_K.figures, proj } });
-    expect(r.flags.find((f) => f.id === 'debtorDays-proj')?.text).toBe('2027-28 (projection): debtor days of 63, against 40 on average in the audited years');
+    expect(r.flags.find((f) => f.id === 'debtorDays-proj')?.text).toBe('2027-28 (projection): debtor days 63 ≠ 40, the audited years’ average');
     expect(r.years[4].nwc).toBe(2380000);
     // 120 L borrowed from banks, the rest from cash: 16 L above the limit of 104 L.
     const more = { ...CASE_K.figures.proj, bankWc: 12000000, cash: 5280000 + 2500000 } as Figures;

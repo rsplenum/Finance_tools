@@ -67,7 +67,7 @@ describe('the example (a firm: ₹6 lakh a year, growing 5%; ₹12 lakh at 12% o
     // The answer drawn (Rahul's fifth review, point 2): the one figure large, the amount asked beside it.
     expect(r.hero).toMatchObject({ figure: '₹13.69 lakh' });
     expect({ ...r, hero: undefined }).toEqual({
-      hero: undefined, state: 'carries', text: 'Your business can support up to about ₹13.69 lakh, more than the ₹12 lakh asked.',
+      hero: undefined, state: 'carries', text: 'Your business can support up to about ₹13.69 lakh > ₹12 lakh asked.',
       banker: 'Banks call this the DSCR: 1.83 on average, 1.47 in the lowest year. Lenders often ask for 1.50 and 1.25.',
     });
   });
@@ -117,7 +117,7 @@ describe('when it falls short: the home page’s case S (₹4,50,000 a year, no 
     const r = readingOf(s, ps);
     expect(r.state).toBe('short');
     // The average without 2031-32, the last part year, binds: ₹9,11,229 (tests/dscr-plan.test.ts, worked by hand).
-    expect(r.text).toBe('Your business can support about ₹9.11 lakh of the ₹12 lakh asked.');
+    expect(r.text).toBe('Your business can support about ₹9.11 lakh < ₹12 lakh asked.');
   });
   it('whole options that work, as was → becomes; one applied meets, and its facts become the borrower’s', () => {
     const o = optionsFor(s.s, ps);

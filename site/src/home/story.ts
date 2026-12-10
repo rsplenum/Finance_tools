@@ -335,7 +335,7 @@ export const CMA_SCENE: ToolScene = (() => {
     beats: [
       { name: 'The bank\'s question', caption: `For a larger limit, the bank reads the current ratio of each year ahead: ${level.text} at least.` },
       { name: `${said(rows.length, true)} years’ figures`, caption: `You type ${said(rows.length)} years’ figures: ${said(audited)} from the audited accounts, ${said(rows.length - audited)} ahead.` },
-      { name: 'Every form worked out', caption: `Forms I to VI worked out: the weakest year ahead, ${r.worst.fy}, is ${r.worst.text} against ${level.text}.` },
+      { name: 'Every form worked out', caption: `Forms I to VI worked out: the weakest year ahead, ${r.worst.fy}, ${r.worst.text} < ${level.text}.` },
       { name: 'The change that passes', caption: `With ${lakhCrore(CMA_FIX.n)} more capital from the promoters, ${f.worst.fy} is ${f.worst.text}.` },
       { name: 'The CMA data for the bank', caption: 'The CMA data, ready to take to your bank: PDF and Excel.' },
     ],
@@ -370,7 +370,7 @@ export const REPORT_SCENE: ToolScene = (() => {
     chip: { typed: `Below benchmark ${level.text}`, fixed: `Meets ${level.text}` },
     statement: {
       title: 'Project report', sub: `${cover.sub}, ${period.replace(/^Projections for /, '')}`,
-      verdict: `Meets all ${said(tests.length)} tests a lender reads: the lowest DSCR is ${fixed.dscr} against ${level.text}; the project costs ${lc(fixed.cost)}.`,
+      verdict: `Meets all ${said(tests.length)} tests a lender reads: the lowest DSCR ${fixed.dscr} ≥ ${level.text}; the project costs ${lc(fixed.cost)}.`,
       lines: [
         { head: 'Worked out twice', text: 'Shown only when two workings agree.' },
         { head: `${said(rows.length, true)} years ahead`, text: 'Profit and loss, balance sheet and cash flow, with break-even and the key ratios.' },
@@ -381,7 +381,7 @@ export const REPORT_SCENE: ToolScene = (() => {
     beats: [
       { name: 'The lender\'s question', caption: `For a term loan, the lender asks: does the project’s cash cover the instalments ${level.text} times in every year, and ${average} on average?` },
       { name: 'What you type', caption: 'You type what the project costs, the loan, and a year’s sales and costs.' },
-      { name: `${said(rows.length, true)} years projected`, caption: `The first year, ${weak.years[weakestOf(rows, 'typed', 'least')].label}, is ${weak.dscr} against ${level.text}.` },
+      { name: `${said(rows.length, true)} years projected`, caption: `The first year, ${weak.years[weakestOf(rows, 'typed', 'least')].label}, ${weak.dscr} < ${level.text}.` },
       { name: 'The change that passes', caption: `With sales of ${lc(REPORT_FIX.sales)}, ${REPORT_FIX.move.replace(/^\+/, '')} more, it is ${fixed.dscr}, and all ${said(tests.length)} tests pass.` },
       { name: 'The report for the lender', caption: 'The project report, ready to take to your lender: PDF, Excel and Word.' },
     ],

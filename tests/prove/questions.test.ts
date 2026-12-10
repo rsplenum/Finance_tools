@@ -266,7 +266,7 @@ describe('the proof: the Moradabad paper before SIM1p, and today', () => {
     expect(ask(p).map((q) => q.n).filter((n) => [1, 2, 4, 5].includes(n))).toEqual([]);
     // SIM22b: the IRR's borrowing (9) mended and the only income (8) printed; SIM22d: the limit far above the gap printed
     // once, by Rahul's rule (D-POL-50), so 10 is quiet; fixed costs growing faster than the price (11) is still asked.
-    expect(p.aboveGap).toMatch(/^The limit asked, ₹50,00,000, is 2\.39 times the largest gap of any full year, ₹20,95,890 in 2028-29/);
+    expect(p.aboveGap).toMatch(/^Limit asked ₹50,00,000 ÷ ₹20,95,890, the largest gap of any full year \(2028-29, stock and debtors less creditors\) = 2\.39 times/);
     expect(ask(p).map((q) => q.n)).toEqual([11]);
     // READ (05-12-2026): the bridge from the books' profit to the tax's is printed; struck out, question 12 finds it.
     const bare = p.text.split('\n').filter((l) => !/^(Add: depreciation in the books|Less: depreciation the tax allows)\b/.test(l.trim())).join('\n');

@@ -119,21 +119,21 @@ export interface DscrBoard {
 export function dscrBoardOf(q: DscrPlanView, l: DscrLevers): DscrBoard {
   const c = q.c, a = c.loan.amount, n = c.loan.instalments, p = c.proj[0]?.pbdit ?? 0;
   const moves: Record<DscrLeverId, BoardMove> = {
-    cut: { move: l.cut ? `${rs(l.cut)} less` : 'As typed', to: `A loan of ${rs(a - l.cut)} (now ${rs(a)})`, max: Math.max(0, Math.floor(a) - 1, l.cut) },
-    more: { move: l.more ? `+${l.more} ${unit(l.more)}` : 'As typed', to: `${n + l.more} ${freq(c)} instalments, ${termText(months(c, l.more))} in all (now ${termText(months(c, 0))})`, max: Math.max(q.room, l.more) },
+    cut: { move: l.cut ? `${rs(l.cut)} less` : 'As typed', to: `Loan: ${rs(a)} → ${rs(a - l.cut)}`, max: Math.max(0, Math.floor(a) - 1, l.cut) },
+    more: { move: l.more ? `+${l.more} ${unit(l.more)}` : 'As typed', to: `${n + l.more} ${freq(c)} instalments, in all ${termText(months(c, 0))} → ${termText(months(c, l.more))}`, max: Math.max(q.room, l.more) },
     profit: {
-      move: l.profit ? `+${upPct((l.profit / p) * 100)}%` : 'As typed', to: `This year’s profit of ${rs(p + l.profit)} (now ${rs(p)})`,
+      move: l.profit ? `+${upPct((l.profit / p) * 100)}%` : 'As typed', to: `This year’s profit: ${rs(p)} → ${rs(p + l.profit)}`,
       max: Math.max(Math.ceil(p), 2 * (q.alone.profit.needed ?? 0), l.profit),
     },
   };
   const steps = [
-    l.cut && `A loan of ${rs(a - l.cut)}, ${rs(l.cut)} less: you bring the rest, or buy less.`,
-    l.more && `${n + l.more} ${freq(c)} instalments, ${termText(months(c, l.more))} in all (now ${termText(months(c, 0))}), if the lender agrees.`,
-    l.profit && `This year’s profit before interest, depreciation and tax of ${rs(p + l.profit)} (now ${rs(p)}), ${upPct((l.profit / p) * 100)}% higher, every later year in step: shown only, never written.`,
+    l.cut && `Loan = ${rs(a)} − ${rs(l.cut)} = ${rs(a - l.cut)}: you bring the rest, or buy less.`,
+    l.more && `${n + l.more} ${freq(c)} instalments, if the lender agrees: in all ${termText(months(c, 0))} → ${termText(months(c, l.more))}.`,
+    l.profit && `This year’s profit before interest, depreciation and tax, ${upPct((l.profit / p) * 100)}% higher: ${rs(p)} → ${rs(p + l.profit)}, every later year in step: shown only, never written.`,
   ].filter((x): x is string => !!x);
   const r = runDscr(c, l), over = q.most !== undefined && l.cut > q.most + 1e-6;
-  const own = l.cut ? `You bring ${rs(l.cut)} in place of the loan${q.most === undefined ? '' : over
-    ? `: ₹${upRupees(l.cut - q.most)} more than the ${rs(q.most)} you can` : `, within the ${rs(q.most)} you can`}.` : undefined;
+  const own = l.cut ? `You bring in place of the loan: ${rs(l.cut)}${q.most === undefined ? '' : over
+    ? ` > ${rs(q.most)}, the most you can: ${rs(Math.round(l.cut) - Math.round(q.most))} over` : ` ≤ ${rs(q.most)}, the most you can`}.` : undefined;
   if (!('statement' in r)) {
     const why = 'blocked' in r ? r.blocked : `No figures with these changes: ${r.needs.join('; ')}.`;
     return { checks: [], works: false, verdict: why, still: [], line: 'No figures', steps, moves, ...(own ? { own, over } : {}) };

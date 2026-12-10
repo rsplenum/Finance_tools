@@ -10,7 +10,7 @@ import DATA from './data/cma.json';
 import LEVELS from './data/ratios.json';
 import { cmaCheck, subtotalsCheck } from './cma-check';
 import type { Blocked, Needs } from './dscr';
-import { inr } from './util';
+import { apart, inr } from './util';
 import { fyOf } from './loan';
 import type { Partners } from './tax';
 import { workYear, type Books } from './ratio-set';
@@ -267,7 +267,7 @@ function flagsOf(years: CmaYear[], turnover: Turnover[], limit: number, proposed
   if (past.length) {
     const best = Math.max(...past);
     for (const y of ahead) if (isNum(y.growthPct) && y.growthPct > best + 1e-9)
-      flags.push({ id: `growth-${y.id}`, text: `${yearName(y.fy, y.kind)}: sales grow ${y.growthPct.toFixed(2)}%, faster than in any audited year (at most ${best.toFixed(2)}%)` });
+      flags.push({ id: `growth-${y.id}`, text: `${yearName(y.fy, y.kind)}: sales grow ${apart(y.growthPct, best).join('% > ')}%, the most in any audited year` });
   } else flags.push({ id: 'growth', text: 'Sales growth is not tested: it needs two audited years' });
   if (audited.length) for (const [k, what] of [['stockDays', 'stock'], ['debtorDays', 'debtor'], ['creditorDays', 'creditor']] as const) {
     const was = audited.map((y) => y[k]).filter(isNum);
@@ -276,7 +276,7 @@ function flagsOf(years: CmaYear[], turnover: Turnover[], limit: number, proposed
     for (const y of ahead) {
       const v = y[k];
       if (isNum(v) && Math.abs(v - avg) > band)
-        flags.push({ id: `${k}-${y.id}`, text: `${yearName(y.fy, y.kind)}: ${what} days of ${v.toFixed(0)}, against ${avg.toFixed(0)} on average in the audited years` });
+        flags.push({ id: `${k}-${y.id}`, text: `${yearName(y.fy, y.kind)}: ${what} days ${v.toFixed(0)} ≠ ${avg.toFixed(0)}, the audited years’ average` });
     }
   }
   flags.push(...marginFlags(turnover, rsText));
@@ -319,7 +319,7 @@ export const inYears = (xs: [string, string][]) => { const s = xs.map(([v, fy]) 
  */
 export function marginFlags(turnover: Turnover[], rs: (n: number) => string): Flag[] {
   const short = turnover.filter((t) => t.short > 0);
-  if (short.length <= 3) return short.map((t) => ({ id: `margin-${t.fy}`, text: `${t.fy}: the net working capital, ${rs(t.nwc)}, is below the borrower’s 5% margin of ${rs(t.margin)}, short by ${rs(t.short)}; the limit is worked on the 5% margin` }));
+  if (short.length <= 3) return short.map((t) => ({ id: `margin-${t.fy}`, text: `${t.fy}: the borrower’s 5% margin ${rs(t.margin)} − net working capital ${rs(t.nwc)} = ${rs(t.short)} short; the limit is worked on the 5% margin` }));
   return [{ id: 'margin', text: `The net working capital is below the borrower’s 5% margin in ${short.length} years, so the limit is worked on the 5% margin; short by ${inYears(short.map((t) => [rs(t.short), t.fy]))}` }];
 }
 

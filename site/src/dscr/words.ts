@@ -226,8 +226,9 @@ export const N = {
   reading: {
     yours: 'Your business',
     carries: (who: string, asked: string) => `${who} can support the ${asked} asked.`,
-    carriesMore: (who: string, most: string, asked: string) => `${who} can support up to ${most}, more than the ${asked} asked.`,
-    short: (who: string, most: string, asked: string) => `${who} can support ${most} of the ${asked} asked.`,
+    // As inequalities (EQN1), unless the rounding blurs the sign (`signed` false): then in words, never `₹12 lakh > ₹12 lakh`.
+    carriesMore: (who: string, most: string, asked: string, signed: boolean) => signed ? `${who} can support up to ${most} > ${asked} asked.` : `${who} can support up to ${most}, more than the ${asked} asked.`,
+    short: (who: string, most: string, asked: string, signed: boolean) => signed ? `${who} can support ${most} < ${asked} asked.` : `${who} can support ${most} of the ${asked} asked.`,
     cannot: (who: string) => `As it stands, ${who.replace(/^The /, 'the ').replace(/^Your /, 'your ')} cannot support this loan.`,
     banker: (avg: string, low: string, fy: string, target?: [string, string]) =>
       `Banks call this the DSCR: ${avg} on average, ${low} in the lowest year${fy ? `, ${fy}, below the benchmark` : ''}.${target ? ` Lenders often ask for ${target[0]} and ${target[1]}.` : ''}`,
@@ -686,6 +687,8 @@ export const STORY = {
     carries: (who: string, asked: string) => `${who} can support the ${asked} you asked for.`,
     // The reading's own parts, as one sentence: who, what it can carry, the figure, and how that sits with what was asked.
     said: (who: string, lead: string, figure: string, tail?: string) => `${who} ${lead} ${figure}${tail ? `${/^of /i.test(tail) ? '' : ','} ${tail.charAt(0).toLowerCase()}${tail.slice(1).replace(/\.$/, '')}` : ''}.`,
+    /** The figure it can support weighed against the one asked, as an inequality (EQN1): `about ₹9.11 lakh < ₹12 lakh`. */
+    weighed: (who: string, lead: string, figure: string, sign: '<' | '>', asked: string) => `${who} ${lead} ${figure} ${sign} ${asked} you asked for.`,
     cannot: 'As it stands, it cannot support this loan.',
     /** No benchmark is set (Professional mode): the ratios stand, the verdict waits for one. */
     open: 'There is no benchmark to hold it against yet.',

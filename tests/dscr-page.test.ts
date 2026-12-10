@@ -63,7 +63,7 @@ describe('fictional case A from the loan terms', () => {
   it('says what limits the result and offers the loan that meets the benchmark', () => {
     const p = preview({ ...CASE_A, target: TARGETS });
     expect(p.needs).toEqual([]);
-    expect(p.verdict).toMatchObject({ meets: false, missed: 2, text: 'Misses 2 of 2 benchmarks: the lowest year, 2027-28, is 1.16 against 1.20; the average is 1.45 against 1.50, and 1.23 without 2029-30, the last part year.',
+    expect(p.verdict).toMatchObject({ meets: false, missed: 2, text: 'Misses 2 of 2 benchmarks: the lowest year, 2027-28, 1.16 < 1.20; the average 1.45 < 1.50, and 1.23 without 2029-30, the last part year.',
       head: 'Misses 2 of 2 benchmarks', rows: [{ id: 'minimum', fy: '2027-28', text: '1.16', target: 1.2, targetText: '1.20', ok: false },
         { id: 'average', text: '1.45', target: 1.5, targetText: '1.50', ok: false, without: { fy: '2029-30', text: '1.23' } }] });
     // 2029-30 has 2 of 4 quarterly instalments, a last part year (D-POL-25): without it, 15,96,750 ÷ 12,97,000 = 1.2311, and
@@ -82,13 +82,13 @@ describe('fictional case A from the loan terms', () => {
     // (21,10,000 + 76,500 k) ÷ 15,06,000 k = 1.7728; without 2029-30, 1.50 (by hand). At ₹11,59,646 the lowest year
     // meets 1.20 but the average without 2029-30 is 1.27: it misses.
     const p = preview({ ...CASE_A, loan: { ...CASE_A.loan, amount: '9,76,352' }, target: TARGETS });
-    expect(p.verdict).toMatchObject({ meets: true, missed: 0, text: 'Meets both benchmarks: the lowest year is 1.42 against 1.20; the average is 1.77 against 1.50, and 1.50 without 2029-30, the last part year.',
+    expect(p.verdict).toMatchObject({ meets: true, missed: 0, text: 'Meets both benchmarks: the lowest year 1.42 ≥ 1.20; the average 1.77 ≥ 1.50, and 1.50 without 2029-30, the last part year.',
       head: 'Meets both benchmarks', rows: [{ id: 'minimum', fy: '2027-28', text: '1.42', ok: true }, { id: 'average', text: '1.77', ok: true, without: { fy: '2029-30', text: '1.50' } }] });
     const without = N.tiles.without('the average', '2029-30');
     expect(p.largest).toEqual({ text: `The largest loan your business can repay is ₹9,76,352. You asked ₹9,76,352. What sets it: ${without}.`,
       most: 976352, asked: 976352, limit: without });
     expect(preview({ ...CASE_A, loan: { ...CASE_A.loan, amount: '11,59,646' }, target: TARGETS }).verdict?.text)
-      .toBe('Misses 1 of 2 benchmarks: the average is 1.50 against 1.50, but 1.27 without 2029-30, the last part year.');
+      .toBe('Misses 1 of 2 benchmarks: the average 1.50 ≥ 1.50, but 1.27 without 2029-30, the last part year.');
     // The whole tenure, the holiday inside it (DSCR row C, point 6): 6 months + 12 quarters × 3 = 42 months.
     expect(p.fewest).toEqual({ text: 'The shortest repayment that works for ₹9,76,352: a tenure of 42 months: 12 quarterly instalments after the 6-month holiday.', fewest: 12, now: 12, per: 4, tenure: 42 });
   });
@@ -96,7 +96,7 @@ describe('fictional case A from the loan terms', () => {
     const p = preview({ ...CASE_A, target: { average: '', minimum: '1.2' } });
     // 6 months + 13 quarters × 3 = 45 months.
     expect(p.fewest).toEqual({ text: 'The shortest repayment that works for ₹12,00,000: a tenure of 45 months: 13 quarterly instalments after the 6-month holiday.', instalments: 13, fewest: 13, now: 12, per: 4, tenure: 45 });
-    expect(p.verdict?.text).toBe('Misses the benchmark: the lowest year, 2027-28, is 1.16 against 1.20.');
+    expect(p.verdict?.text).toBe('Misses the benchmark: the lowest year, 2027-28, 1.16 < 1.20.');
   });
   it('asks for a later year only once one is added, and the offers stay within the years given', () => {
     const more = { ...CASE_A, planYears: 5, target: TARGETS };
@@ -163,7 +163,7 @@ describe('own yearly figures', () => {
     expect(p.statement?.lines.some((l) => l.label === 'Profit')).toBe(false); // own figures start from profit after tax
     expect(line(p, 'available')).toEqual(['1,50,000', '1,60,000', '1,60,000']);
     expect(p.notCounted).toBe('Not counted: 2026-27 (no term-loan instalment).');
-    expect(p.verdict).toMatchObject({ meets: false, missed: 1, text: 'Misses the benchmark: the average is 1.23 against 1.50.', head: 'Misses the benchmark',
+    expect(p.verdict).toMatchObject({ meets: false, missed: 1, text: 'Misses the benchmark: the average 1.23 < 1.50.', head: 'Misses the benchmark',
       rows: [{ id: 'average', text: '1.23', target: 1.5, ok: false }] });
     expect(p.largest).toBeUndefined();
   });
