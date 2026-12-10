@@ -867,6 +867,11 @@
           "file": "site/src/worked/CaseRail.tsx",
           "kind": "shared",
           "where": "the case so far: the phone bar opens the whole case in the one sheet (RAIL1)"
+        },
+        {
+          "file": "site/src/report/Review.tsx",
+          "kind": "shared",
+          "where": "project report data review: the phone sheet from the slim bar (worked/Sheet.tsx)"
         }
       ],
       "skip": [
@@ -1041,6 +1046,16 @@
           "file": "site/src/dscr/case-view.ts",
           "kind": "shared",
           "where": "DSCR Your case: the term as typed, the holiday assumption listed"
+        },
+        {
+          "file": "site/src/report/limits.ts",
+          "kind": "copy",
+          "where": "project report: a holiday longer than the term flagged on its box as typed (engine/report-review.ts reportLimits)"
+        },
+        {
+          "file": "site/src/report/Review.tsx",
+          "kind": "copy",
+          "where": "project report data review: the loan chapter reads back the term and the holiday, a limit flagged on its line"
         }
       ],
       "skip": [
@@ -1255,6 +1270,11 @@
           "file": "site/src/eligibility/Eligibility.tsx",
           "kind": "shared",
           "where": "the eligibility (ELIG18, D-UX-429): Simple is the steps with the case so far in view (eligibility/Wizard.tsx), Professional the one sheet of ELIG17 (eligibility/Sheet.tsx), kept whole; one case under both, the shared switch on every screen"
+        },
+        {
+          "file": "site/src/report/Review.tsx",
+          "kind": "copy",
+          "where": "project report data review: Professional tags a typed-over assumption Yours"
         }
       ],
       "skip": [
@@ -1662,6 +1682,11 @@
           "kind": "copy",
           "where": "every tool: the case rail panel’s title, “Your case so far” (FLOW3)",
           "at": "<h[23]\\b"
+        },
+        {
+          "file": "site/src/report/Review.tsx",
+          "kind": "copy",
+          "where": "project report data review: the business name as the title, or a blank ruled line"
         }
       ]
     },
@@ -2099,6 +2124,11 @@
           "file": "site/src/worked/CaseRail.tsx",
           "kind": "shared",
           "where": "the case so far: one count of what is left above the heads, the CMA’s among them (RAIL1)"
+        },
+        {
+          "file": "site/src/report/Review.tsx",
+          "kind": "copy",
+          "where": "project report data review: one count at the top, each chapter its digit left, an empty chapter ruled"
         }
       ]
     },
@@ -3979,6 +4009,11 @@
           "file": "site/src/worked/CaseRail.tsx",
           "kind": "shared",
           "where": "the case so far: folds to the head in hand when the whole case would not fit the window"
+        },
+        {
+          "file": "site/src/report/Review.tsx",
+          "kind": "copy",
+          "where": "project report data review: replaces worked/CaseRail.tsx on the report, pinned at desktop, the sheet on a phone"
         }
       ]
     }
