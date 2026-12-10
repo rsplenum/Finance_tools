@@ -1155,7 +1155,9 @@ body:has([data-answered]) [data-tool-intro] { display: none; }
 /* A plan's own years, small, under its name (MEND1b): the check's chart at a glance, as wide as a name. */
 .ans-plan-bars { display: block; width: 8.5rem; font-weight: 400; }
 .ans-plans .ans-plan-least td { text-align: left; padding: 0 0 0.7rem; color: var(--ink-muted); font-size: 0.875rem; }
-@media (width < 40rem) {
+/* Stacked by the column it sits in, not the screen (MEND1c): the eligibility's answer column is narrow on a desktop. */
+.ans-plans-box { container: plans / inline-size; }
+@container plans (width < 40rem) {
   .ans-plans thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .ans-plans, .ans-plans tbody, .ans-plans tr, .ans-plans th, .ans-plans td { display: block; }
   .ans-plans tbody { padding: 0.85rem 0; border-bottom: 1px solid var(--line); }

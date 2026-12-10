@@ -1338,7 +1338,8 @@ check('dscr-7', '/dscr/', async () => {
   // DSCR8d C1: how far the loan reaches (the engine's break points, as on the paper's page 1), beside the lender's lines.
   // ANSWER2a: the room is its own block when the loan carries; when it falls short, the most it carries sits with the fixes.
   if (!(await page.getByTestId('dscr-reach').or(page.getByTestId('fix')).first().isVisible())) v('C1: every question answered, yet no "how far it reaches" block');
-  else if (!(await page.getByTestId('years-key').count())) v('C1: the lowest year has no key of its cash, its dues and its headroom');
+  // MEND1c: when the check shows, its cause line says the lowest year's shortfall in its place ("Why not?" said it again).
+  else if (!(await page.getByTestId('years-key').or(page.getByTestId('dscr-mend-cause')).count())) v('C1: the lowest year has no key of its cash, its dues and its headroom');
   // D1 (D-UX-47): the lenders' lines in the working, their inputs only in Professional mode; the questions still 8.
   if (!(await page.getByTestId('lender-ask').isVisible())) v('D1: no line asking for sales beside the DSCR');
   const avg = await page.getByTestId('dscr-average').textContent();
@@ -1597,20 +1598,20 @@ for (const [w, h] of [[390, 844], [1440, 900]]) {
   // The answer lands under the page's title and the switch (FLOW2, D-UX-414), still within the first third of the screen.
   if (top < 0 || top > h / 3) v(`point 7: the answer lands ${Math.round(top)} px from the top of the screen`);
   // Points 1 and 3: one year by year, the past years first, each pro forma with its actual; then the years ahead, projected.
-  const rows = await page.evaluate(() => [...document.querySelectorAll('[data-testid="years-band"] [data-testid^="yearbar-"]')].map((r) => r.getAttribute('aria-label')));
+  const rows = await page.evaluate(() => [...document.querySelectorAll(':is([data-testid="years-band"], [data-testid="dscr-mend-chart"]) [data-testid^="yearbar-"]')].map((r) => r.getAttribute('data-spoken') ?? r.getAttribute('aria-label')));
   const want = ['2023-24, pro forma · actual 1.91', '2024-25, pro forma · actual 2.07', '2025-26, pro forma · actual 2.18'];
   if (rows.slice(0, 3).map((r) => r?.split(':')[0]).join('|') !== want.join('|')) v(`points 1 and 3: the year by year opens on ${rows.slice(0, 3).join(' | ')}`);
   if (!/DSCR 1\.39$/.test(rows[2] ?? '')) v(`point 1: FY 2025-26 pro forma reads "${rows[2]}", want DSCR 1.39`);
   if (!/DSCR 1\.23, below 1\.25$/.test(rows[0] ?? '')) v(`point 1: FY 2023-24 pro forma reads "${rows[0]}", want DSCR 1.23, below 1.25`);
   if (!rows.slice(3).length || !rows.slice(3).every((r) => /^20\d\d-\d\d, projected/.test(r ?? ''))) v(`point 3: the years ahead are not each marked projected: ${rows.slice(3).join(' | ')}`);
   // FLOW1 point 4: "pro forma" and "projected" said once each, above their years, never in every row (the spoken label keeps them).
-  const groups = await page.locator('[data-testid="years-band"] [data-testid="yeargroup"]').allInnerTexts();
+  const groups = await page.locator(':is([data-testid="years-band"], [data-testid="dscr-mend-chart"]) [data-testid="yeargroup"]').allInnerTexts();
   if (groups.length !== 2 || !/^Pro forma/.test(groups[0]) || groups[1] !== 'Projected') v(`FLOW1 point 4: the year by year's headers read ${groups.join(' | ') || 'none'}`);
   // Rahul, 06-12-2026: "Pro forma" ran into "Projected"; each word stays over its own years, never touching the next.
-  const boxes = await page.locator('[data-testid="years-band"] [data-testid="yeargroup"]').evaluateAll((els) => els.map((e) => { const r = document.createRange(); r.selectNodeContents(e); const b = r.getBoundingClientRect(); return [b.left, b.right, b.top]; }));
+  const boxes = await page.locator(':is([data-testid="years-band"], [data-testid="dscr-mend-chart"]) [data-testid="yeargroup"]').evaluateAll((els) => els.map((e) => { const r = document.createRange(); r.selectNodeContents(e); const b = r.getBoundingClientRect(); return [b.left, b.right, b.top]; }));
   for (let k = 1; k < boxes.length; k++) if (boxes[k][2] === boxes[k - 1][2] && boxes[k][0] < boxes[k - 1][1] + 2) v(`the year groups' words touch: ${groups.join(' | ')}`);
   // The header sits over the first of its years (ANSWER2a): a year's own text is read without it.
-  const shown = await page.locator('[data-testid="years-band"] [data-testid^="yearbar-"]').evaluateAll((els) => els.map((e) => { const c = e.cloneNode(true); c.querySelectorAll('[data-testid="yeargroup"], .sr-only').forEach((x) => x.remove()); return c.textContent ?? ''; }));
+  const shown = await page.locator(':is([data-testid="years-band"], [data-testid="dscr-mend-chart"]) [data-testid^="yearbar-"]').evaluateAll((els) => els.map((e) => { const c = e.cloneNode(true); c.querySelectorAll('[data-testid="yeargroup"], .sr-only').forEach((x) => x.remove()); return c.textContent ?? ''; }));
   if (shown.some((r) => /pro forma|projected/i.test(r))) v('FLOW1 point 4: a year\'s row still says "pro forma" or "projected"');
   // Point 5: the years named, never "your figures start in".
   await expectText(page, v, 'years-run', /^Your DSCR runs from FY 2023-24, from your books\. The loan is drawn in FY 2026-27; repayment starts in FY 2027-28 after a 12-month holiday/, 'point 5');
@@ -1887,7 +1888,7 @@ check('dscr-17', '/dscr/', async () => {
   await answerAll(page, CASE_S);
   await expectText(page, v, 'dscr-left', /^all questions answered/i, 'MODE4, case S');
   await expectFigures(page, v, 'reading', `${FIG.sLakh}lakh 12lakh …`, 'MODE4, case S in Simple');
-  await verdictPage(page, v, 'dscr', 'repay', 'answer', ['reading', 'fix', 'years-band', 'paper'], 'the DSCR, case S, 390 px');
+  await verdictPage(page, v, 'dscr', 'repay', 'answer', ['reading', 'fix', 'paper'], 'the DSCR, case S, 390 px');
   await yourCase(page, v, 'case S, 390 px');
   if (await way() !== 'simple' || await page.locator('[data-pro]').count()) v('MODE4: the DSCR\'s Simple view shows Professional\'s boxes');
   // The pill keeps the answers, the figures and the head in hand, both ways, on two heads.
@@ -4437,8 +4438,18 @@ check('eligibility-1', '/eligibility/', async () => {
   await expectFigures(page, v, 'elig-largest', '1,40,52,000', 'case R1');
   await layout(page, v, 'case R1\'s answer, 390 px'); // UX-19.4: the answer's headline over the lines under it, among the rest
   // RC-2: R1 wants 2 Cr, more than any way carries: the answer lists what could carry it, each opening its question.
-  await expectText(page, v, 'elig-gap', /^What could support the ₹2,00,00,000/, 'RC-2: case R1 short of the loan wanted');
-  if (!(await page.getByTestId('elig-gap-wanted').count())) v('RC-2: the gap offers no smaller loan');
+  // MEND1c (RC-2 carried): the check that makes it work, the DSCR's carried; the count, the cause drawn (the 2 Cr as one
+  // EMI over the one-EMI tenure, 180 months, 1,96,948 against the room of 1,25,000: 71,948 short, and again 112.5% less
+  // 71.4% of 1,75,000), the plans least change first (the smaller loan last, as the answer repays it), a lock.
+  await expectText(page, v, 'elig-mend-count', /^1 of 2 limits missed: what your income supports\.$/, 'MEND1c: case R1 short of the loan wanted');
+  if (!(await page.getByTestId('elig-mend-chart').count())) v('MEND1c: case R1\'s check draws no room against the EMI');
+  await expectText(page, v, 'elig-mend-cause', /^Why: In years 1 to 15, the EMIs would take 112\.5% of the income counted; the lender allows 71\.4%\. The room is ₹71,948 a month short of the ₹1,96,948 EMI\.$/, 'MEND1c: case R1\'s cause');
+  const plansOf = () => page.locator('[data-testid="elig-fix"] [data-testid^="use-"]').evaluateAll((b) => b.map((x) => x.dataset.testid));
+  const ids = await plansOf();
+  if (ids.at(-1) !== 'use-smaller') v(`MEND1c: case R1's plans read ${ids.join(', ')}, the smaller loan not last`);
+  await page.getByTestId('elig-lock-money').click();
+  if ((await plansOf()).includes('use-smaller')) v('MEND1c: "I cannot bring more money" leaves the smaller loan');
+  await page.getByTestId('elig-lock-money').click();
   const text = async (l) => ((await l.first().textContent({ timeout: 3000 }).catch(() => '')) ?? '').replace(/\s+/g, ' ');
   const tiers = await text(page.getByTestId('elig-tiers'));
   if (!/Months 1 to 180.*1,25,000 a month.*Months 181 to 300.*59,999 a month.*The last EMI is ₹59,809/.test(tiers)) v(`case R1's tiers read "${tiers.slice(0, 200)}"`);

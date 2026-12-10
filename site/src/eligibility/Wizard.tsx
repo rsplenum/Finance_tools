@@ -13,6 +13,7 @@ import { LOANS, STREAMS, incomeRule, ticksFor, type CountedLine, type EligInput,
 import { rs } from '../../../engine/util';
 import { Sheet as Dialog } from '../worked/Sheet';
 import { MAIN, QUIET } from '../worked/parts';
+import { Changed } from '../worked/Rail';
 import { key, shown } from './ask';
 import { ADD, Boxes, Income, QUIET_LINK, Years, lower, placed, retires, secId, yearAt, yearNames, type SheetProps } from './Sheet';
 
@@ -87,11 +88,11 @@ interface RailProps { p: SheetProps; stops: Stop[]; cur: Stop; onGo: (id: string
 /** Where the reader is: with the total once the engine has asked everything, without it while an answer still decides the path. */
 const stepSaid = (at: number, stops: Stop[], more: boolean) => (more ? `Step ${at + 1}` : `Step ${at + 1} of ${stops.length}`);
 
-interface Entry { k: string; label: string; text: string; later?: boolean; head?: boolean }
+interface Entry { k: string; label: string; text: string; later?: boolean; head?: boolean; was?: string }
 /** A stop's entries as the rail reads them back: each box with what was typed. A name is said once: the one entry that
  * repeats its stop's name drops it, and a figure given for several years is its name once with a line a year under it. */
 function railEntries(s: Stop, p: SheetProps): Entry[] {
-  const all = s.qs.filter((q) => q.id !== 'streams').map((q) => { const d = p.def(q); return { k: key(q), label: d.short, text: shown(d, d.get()) }; }).filter((x) => x.text)
+  const all = s.qs.filter((q) => q.id !== 'streams').map((q) => { const d = p.def(q); const k = key(q), text = shown(d, d.get()), w = p.was?.[k]; return { k, label: d.short, text, ...(w !== undefined && w !== text ? { was: w } : {}) }; }).filter((x) => x.text)
     .map((x) => { const [, base, fy] = /^(.*), (FY \d{4}-\d{2})$/.exec(x.label) ?? []; return { ...x, base, fy }; });
   if (all.length === 1 && all[0].label === s.title) return [{ ...all[0], label: '' }];
   const out: Entry[] = [], said = new Set<string>();
@@ -126,7 +127,7 @@ function Rail({ p, stops, cur, onGo, figure, roomy, more }: RailProps) {
         {(entries.length > 0 || s.kind === 'income') && <ul class="pb-2 pl-8.5">
           {s.kind === 'income' && <li data-testid="walk-rail-counted" class="py-0.5 text-sm text-ink-muted">{counted(line, s.income)}</li>}
           {entries.map((x) => x.head ? <li key={x.k} class={`py-0.5 text-sm text-ink-muted text-pretty ${roomy ? 'pt-2' : ''}`}>{x.label}</li> : <li key={x.k}><button type="button" data-testid="walk-rail-entry" data-case-entry data-k={x.k} class={`grid w-full grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3 py-0.5 text-left text-sm hover:bg-ink/6 ${roomy ? 'min-h-11 items-center' : ''}`} onClick={() => onGo(s.id, x.k)}>
-            {x.label && <span class={`min-w-0 text-pretty text-ink-muted ${x.later ? 'pl-3' : ''}`}>{x.label}</span>}<span class={`truncate font-medium num text-ink ${x.label ? 'max-w-44 text-right' : 'col-span-2'}`} title={x.text}>{x.text}</span></button></li>)}
+            {x.label && <span class={`min-w-0 text-pretty text-ink-muted ${x.later ? 'pl-3' : ''}`}>{x.label}</span>}<span class={`truncate font-medium num text-ink ${x.label ? 'max-w-44 text-right' : 'col-span-2'}`} title={x.text}>{x.text}</span>{x.was !== undefined && <span class="col-span-2 text-right"><Changed was={x.was} /></span>}</button></li>)}
         </ul>}
       </li>;
     })}</ol>}

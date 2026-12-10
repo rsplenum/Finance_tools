@@ -576,6 +576,9 @@ export interface Eligibility {
     bullets?: number;
     /** One EMI's interest on the loan wanted, over its months. */
     interest: number;
+    /** The months it is repaid in (after any holiday to its last), merged where the income, the running EMIs and the room
+     * stay the same: the check draws each against the EMI and reads the tightest (MEND1c, `eligCauseOf`). */
+    stretches: Stretch[];
     /** The loan wanted in the tiered way's tiers (UX-22.10, the schedule's presets UX-20.13), when it fits them and no lump
      * sum is planned: `firstLow` the first tier as low as the loan allows, `leastInterest` repaid as early as the room
      * allows; each tier's EMI at most its room (the schedule's `tierAim`). */
@@ -1833,6 +1836,13 @@ export function eligibility(input: EligInput): Eligibility {
       const v = 1 / (1 + r), hol = M > 0 && interest === 'added' ? Math.pow(v, M) : 1;
       const pvb = !bl ? 0 : bl.mids.reduce((x, b) => x + (b.m <= T ? b.B * Math.pow(v, b.m - M) : 0), 0) + bl.end * Math.pow(v, T - M);
       const emi = bl ? Math.ceil(Math.max(0, i.wanted / hol - pvb) / annuityFactor(r, T - M) - 1e-9) : s.first;
+      // The loan's months of equal room, merged (MEND1c: the check draws them against the EMI); the tightest the first lowest.
+      const stretches: Stretch[] = [];
+      for (let k = M + 1; k <= T; k++) {
+        const x = L.at(k), last = stretches[stretches.length - 1];
+        if (last && last.room === x.room && last.income === x.income && last.running === x.running) last.to = k;
+        else stretches.push({ ...x });
+      }
       let low = L.at(M + 1);
       for (let k = M + 1; k <= T; k++) { const x = L.at(k); if (x.room < low.room) low = x; }
       const main = out.main ? out.ways[out.main]! : undefined;
@@ -1842,7 +1852,7 @@ export function eligibility(input: EligInput): Eligibility {
       const incomeNeeded = Math.ceil((lrd ? need / (leaseShare(i).pct / 100) : pl && k ? pensionFor(need, pl.taxPct, k.own ? k.keep : undefined) : incomeFor(need, ownKeep(i))) - 1e-6);
       const against = pl ? pl.gross : low.income;
       out.wanted = { amount: i.wanted, fits: Boolean(main && i.wanted <= main.largest), emi, months: T, need, incomeNeeded, ...(bl ? { bullets: pvb * hol } : {}),
-        more: Math.max(0, Math.ceil(incomeNeeded - against - 1e-9)), income: against, running: low.running,
+        more: Math.max(0, Math.ceil(incomeNeeded - against - 1e-9)), income: against, running: low.running, stretches,
         interest: s.interest, ...(cap && i.wanted > cap.amount ? { overCap: true } : {}) };
       // The tiers for the loan wanted (UX-22.10, as the schedule's presets): each tier's room its surplus, the schedule's
       // `tierAim` holding the later tiers at their room for the lowest first EMI, the earlier ones for the least interest.

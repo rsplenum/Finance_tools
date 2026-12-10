@@ -50,6 +50,8 @@ export interface SheetProps {
   put: (q: Question, v: unknown) => void;
   /** A change to the lists: an applicant, an income, a loan or a lump sum added, removed or ticked. */
   edit: (fn: (I: EligInput) => void) => void;
+  /** MEND1c: what a box read before a plan of the check was used (its key to the text), for the rail's "Changed at the check". */
+  was?: Record<string, string>;
   /** In the steps (ELIG18): a pick of more than three is tiles to tap, folded to its answer once picked, never a dropdown. */
   tiles?: boolean;
   /** In the steps: the key of the question the step's own head asks, so its box does not say it again. */

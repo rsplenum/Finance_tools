@@ -156,7 +156,7 @@ export function Plans(p: { plans: Plan[]; use: string; head: PlanHead; onUse: (i
   if (!p.plans.length) return null;
   const extra = p.plans.some((o) => o.extra), cols = extra ? 7 : 6;
   const fig = (c: PlanCell, label: string) => <td data-label={label} data-same={c.changed ? undefined : ''} class="ans-fig">{keepYears(c.text)}</td>;
-  return <table data-testid="options" class="ans-plans">
+  return <div class="ans-plans-box"><table data-testid="options" class="ans-plans">
     <caption class="sr-only">{p.head.caption}</caption>
     <thead><tr><th scope="col">{p.head.plan}</th><th scope="col">{p.head.loan}</th><th scope="col">{p.head.own}</th><th scope="col">{p.head.over}</th>
       <th scope="col">{p.head.each}</th>{extra && <th scope="col">{p.head.extra}</th>}<th scope="col"><span class="sr-only">{p.use}</span></th></tr></thead>
@@ -171,7 +171,7 @@ export function Plans(p: { plans: Plan[]; use: string; head: PlanHead; onUse: (i
       {o.least && <tr class="ans-plan-least"><td colSpan={cols}><span data-testid={`least-${o.id}`}>{keepYears(o.least.line)}</span><br />
         <button type="button" data-testid={`use-${o.id}-least`} class={`${LINK_BUTTON} mt-2`} onClick={() => p.onUse(o.id, true)}>{o.least.use}</button></td></tr>}
     </tbody>)}
-  </table>;
+  </table></div>;
 }
 
 /**
