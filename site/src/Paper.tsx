@@ -13,7 +13,8 @@ import { TierBlocks } from './worked/TierBlocks';
 import { Mark } from './dscr/Pictures';
 import { keepYears } from './fields';
 import { glanceMarks, glanceText, type Glance as GlanceData, type Tone } from './doc/glance';
-import { coverArt, FRAMES, paintArt, type CoverStyle, type Trade } from './doc/cover-art';
+import { coverArt, coverPlan, paintArt, type CoverStyle, type Trade } from './doc/cover-art';
+import { PAGE } from './doc/cover-pen';
 
 /** A part's place on the paper, by its name: what a step scrolls to. */
 export const sheetId = (part: string) => `sheet-${part.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
@@ -88,15 +89,22 @@ function TableOf({ t }: { t: Table }) {
 
 function BlockOf({ b, doc, pages }: { b: Block; doc: Doc; pages?: [string, number][] }) {
   switch (b.kind) {
-    case 'cover': return <div class={b.art ? `sheet-cover sheet-cover-${b.art.style}` : 'sheet-cover'} style={b.art ? { paddingTop: `calc(${num((FRAMES[b.art.style].top - 14) / PT)}cqw - 6cqw)` } : undefined}>
-      {b.art && <CoverArt art={b.art} />}
-      <p class="sheet-kicker">{b.kicker}</p>
-      <p class="sheet-cover-title"><Fresh text={b.title} /></p>
-      {b.sub && <p class="sheet-cover-sub"><Fresh text={b.sub} /></p>}
-      <div class="sheet-cover-lines">{b.lines.map((l, i) => <p key={i}><Fresh text={l} /></p>)}</div>
-      <dl class="sheet-cover-facts">{b.facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd><Fresh text={v} /></dd></div>)}</dl>
-      {b.mark && <div class="sheet-box"><p class="sheet-box-title"><Fresh text={b.mark.title} /></p><p>{b.mark.text}</p></div>}
-    </div>;
+    case 'cover': {
+      const words = <>
+        <p class="sheet-kicker">{b.kicker}</p>
+        <p class="sheet-cover-title" style={b.art ? { fontSize: `${num(titleSize(b.title, coverPlan(b.art.trade, b.art.style, b.title).text) / 9.64)}em` } : undefined}><Fresh text={b.title} /></p>
+        {b.sub && <p class="sheet-cover-sub"><Fresh text={b.sub} /></p>}
+        <div class="sheet-cover-lines">{b.lines.map((l, i) => <p key={i}><Fresh text={l} /></p>)}</div>
+        <dl class="sheet-cover-facts">{b.facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd><Fresh text={v} /></dd></div>)}</dl>
+        {b.mark && <div class="sheet-box"><p class="sheet-box-title"><Fresh text={b.mark.title} /></p><p>{b.mark.text}</p></div>}
+      </>;
+      if (!b.art) return <div class="sheet-cover">{words}</div>;
+      const { text } = coverPlan(b.art.trade, b.art.style, b.title);
+      return <div class={`sheet-cover-full sheet-cover-${b.art.style}`}>
+        <CoverArt art={b.art} name={b.title} />
+        <div class="sheet-cover-words" style={{ left: `${num(text.x / PT)}cqw`, top: `${num(text.y / PT)}cqw`, width: `${num(text.w / PT)}cqw`, height: `${num(text.h / PT)}cqw` }}>{words}</div>
+      </div>;
+    }
     case 'contents': return <div>
       <p class="sheet-title">{b.title}</p>
       <ol class="sheet-contents">{doc.parts.filter((x) => x.section).map((x) => {
@@ -169,22 +177,25 @@ function sheetsOf(doc: Doc): { parts: Part[]; cover: boolean }[] {
 /** Points to the sheet's width: A4 is 595.28 pt across, 100cqw. */
 const PT = 5.9528, num = (x: number) => Math.round(x * 1000) / 1000;
 
-/** The cover's drawing (COVER1) on a canvas set where the PDF draws it, in the sheet's own ink and paper; redrawn as the
- * sheet resizes or the theme turns. A picture of what the borrower makes, so the screen reader skips it. */
-function CoverArt({ art }: { art: { style: CoverStyle; trade: Trade } }) {
-  const ref = useRef<HTMLCanvasElement>(null), { box } = FRAMES[art.style];
+/** The title's size on the paper, near the PDF's (40 to 18 pt): stepped down as a long name would wrap past three lines. */
+const titleSize = (title: string, box: { w: number }) => [40, 34, 30, 26, 22, 18].find((s) => Math.ceil((title.length * 0.56 * s) / box.w) <= 2) ?? 18;
+
+/** The cover's drawing (COVER1, REV43b) on a canvas the size of the page, in the sheet's own ink and paper; redrawn as
+ * the sheet resizes or the theme turns. A picture of what the borrower makes, so the screen reader skips it. */
+function CoverArt({ art, name }: { art: { style: CoverStyle; trade: Trade }; name: string }) {
+  const ref = useRef<HTMLCanvasElement>(null);
   useLayoutEffect(() => {
     const el = ref.current, sheet = el?.closest('.sheet');
     if (!el || !sheet) return;
-    const items = coverArt(art.trade, art.style);
+    const items = coverArt(art.trade, art.style, name);
     const draw = () => {
       const w = el.clientWidth, dpr = window.devicePixelRatio || 1, ctx = el.getContext('2d');
       if (!w || !ctx) return;
       el.width = Math.round(w * dpr);
-      el.height = Math.round((w * box.h / box.w) * dpr);
+      el.height = Math.round((w * PAGE.h / PAGE.w) * dpr);
       const css = getComputedStyle(sheet), ink = css.color, paper = css.backgroundColor, marigold = css.getPropertyValue('--marigold').trim() || '#d99e33';
       ctx.clearRect(0, 0, el.width, el.height);
-      paintArt(ctx, items, el.width / box.w, box.x, box.y, (t) => (t === 'paper' ? paper : t === 'marigold' ? marigold : ink));
+      paintArt(ctx, items, el.width / PAGE.w, 0, 0, (t) => (t === 'paper' ? paper : t === 'marigold' ? marigold : ink));
     };
     draw();
     const ro = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(draw);
@@ -192,9 +203,8 @@ function CoverArt({ art }: { art: { style: CoverStyle; trade: Trade } }) {
     const mo = new MutationObserver(draw);
     mo.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
     return () => { ro?.disconnect(); mo.disconnect(); };
-  }, [art.trade, art.style]);
-  return <canvas ref={ref} class="sheet-cover-art" aria-hidden="true" data-art={`${art.trade} ${art.style}`}
-    style={{ left: `calc(${num(box.x / PT)}cqw - 7cqw)`, top: `calc(${num(box.y / PT)}cqw - 6cqw)`, width: `${num(box.w / PT)}cqw`, height: `${num(box.h / PT)}cqw` }} />;
+  }, [art.trade, art.style, name]);
+  return <canvas ref={ref} class="sheet-cover-art" aria-hidden="true" data-art={`${art.trade} ${art.style}`} />;
 }
 
 /** One part of the paper as its own sheet, live on the page (CHECK2): the check step shows At a glance itself, the page the
