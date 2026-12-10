@@ -373,9 +373,9 @@
           "where": "home: the report tile's film, its DSCR a year against the lender's level"
         },
         {
-          "file": "site/src/report/Mend.tsx",
-          "kind": "copy",
-          "where": "project report: Make it work's DSCR by year against the lowest year's benchmark, failing years and their gaps marked (MEND1), and each plan card's small copy"
+          "file": "site/src/worked/Mend.tsx",
+          "kind": "shared",
+          "where": "project report and DSCR: the check's DSCR by year against the benchmark, failing years and their gaps marked, and each plan's small copy (MEND1, MEND1b); the report's Mend.tsx wraps it"
         }
       ]
     },
@@ -1957,9 +1957,9 @@
           "at": "Cases"
         },
         {
-          "file": "site/src/report/Mend.tsx",
+          "file": "site/src/worked/Mend.tsx",
           "kind": "shared",
-          "where": "project report: Make it work's DSCR bars, on the shared `levelShare` scale (MEND1)"
+          "where": "project report and DSCR: the check's DSCR bars, on the shared `levelShare` scale (MEND1, MEND1b)"
         }
       ],
       "skip": [

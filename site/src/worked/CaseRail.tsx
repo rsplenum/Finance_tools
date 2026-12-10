@@ -22,7 +22,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { useFitsScreen } from '../fields';
 import { ALL_ANSWERED, questionsLeft } from '../verdict';
-import { Rail, type RailHead, type RailWords } from './Rail';
+import { Changed, Rail, type RailHead, type RailWords } from './Rail';
 import { Sheet } from './Sheet';
 
 export type { CaseEntry } from './Rail';
@@ -116,7 +116,7 @@ export function CaseRail(p: {
             </button>
             {h.entries && h.entries.length > 0 && <ul class="pb-2 pl-8.5">{h.entries.map((e) => <li key={e.key}>
               <button type="button" data-case-entry data-k={e.key} class="grid min-h-11 w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 py-0.5 text-left text-sm hover:bg-ink/6" onClick={() => close(e.go)}>
-                <span class="min-w-0 text-pretty text-ink-muted">{e.label}<span class="sr-only">: </span></span><span class="max-w-44 truncate text-right font-medium num text-ink" title={e.text}>{e.text}</span></button>
+                <span class="min-w-0 text-pretty text-ink-muted">{e.label}{e.was !== undefined && <Changed was={e.was} />}<span class="sr-only">: </span></span><span class="max-w-44 truncate text-right font-medium num text-ink" title={e.text}>{e.text}</span></button>
             </li>)}</ul>}
           </li>;
         })}</ol>

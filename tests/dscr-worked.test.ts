@@ -121,13 +121,14 @@ describe('when it falls short: the home page’s case S (₹4,50,000 a year, no 
   });
   it('whole options that work, as was → becomes; one applied meets, and its facts become the borrower’s', () => {
     const o = optionsFor(s.s, ps);
-    expect(o.map((x) => x.id)).toEqual(['longer', 'own', 'mix']);
+    // Least change first (MEND1b, `byStrain`): own money here strains less than the longer term.
+    expect(o.map((x) => x.id)).toEqual(['own', 'longer', 'mix']);
     // Whole years, as banks write a tenure (F-1 point 6): 8 years, EMI 19,503.41 by closed form (₹19,503 on screen, POL3); the shortest that works,
     // 94 EMIs (93 miss the average without 2034-35, D-POL-25), beside it: EMI 19,751.65 (₹19,752 on screen), its interest 6,56,655.35 against
     // 6,72,327.33, ₹15,672 less (closed form).
-    expect(o[0].rows.find((x) => x.label === 'Repay over')).toEqual({ label: 'Repay over', was: '5 years', now: '8 years' });
-    expect(o[0].least?.line).toBe('Shortest that works: 7 years 10 months at ₹19,752 a month, ₹15,672 less interest. Banks write a tenure in whole years.');
-    expect(o[0].least?.terms.instalments).toBe(94);
+    expect(o[1].rows.find((x) => x.label === 'Repay over')).toEqual({ label: 'Repay over', was: '5 years', now: '8 years' });
+    expect(o[1].least?.line).toBe('Shortest that works: 7 years 10 months at ₹19,752 a month, ₹15,672 less interest. Banks write a tenure in whole years.');
+    expect(o[1].least?.terms.instalments).toBe(94);
     expect(nextOf(s, readingOf(s, ps), o.length)).toEqual({ kind: 'options', label: 'See ways to make it work' });
     for (const x of o) {
       const after = applyOption(s, x), pa = previewOf(after.s);

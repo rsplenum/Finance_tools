@@ -11,6 +11,7 @@ import { inr, lakhCrore, rs } from '../../../engine/util';
 import { pastBase, profitFromParts, runningNeeds, type PastYear } from '../../../engine/dscr';
 import { balanceAt, levelInstalment, monthAfter, months, monthsFrom, runningLoanTerms, type HolidayInterest, type RunningTerms } from '../../../engine/loan';
 import { parseMonth } from '../../../engine/parse';
+import type { Bar as MendBar } from '../../../engine/mend';
 import {
   amountOf, BORROWER_CHOICES, changeLoan, estimateFy, frontDoor, growthOf, latestChoices, monthShort, numberOf, pastYearsOf, pctText, preview, runningOf, tenureText, tidyAmount, withBorrower,
   withFrontNeeds, withYears, yearsOf, yearsText,
@@ -350,6 +351,8 @@ export function pastBarsOf(p: Preview): PastBar[] {
 
 /** A whole option that works (D-UX-346), as was → becomes; applied in one tap. */
 export interface OptionCard { id: string; title: string; terms: LinkTerms; rows: { label: string; was?: string; now: string }[]; more: string; extra: string; least?: Least;
+  /** The plan's own DSCR by year and the level it is read against (MEND1b): a small copy of the check's chart. */
+  bars?: MendBar[]; level?: number;
   /** Why the plan's loan sits just under the largest the answer names (POL4b): the engine's figure, taken down to a whole step. */
   note?: string }
 export function optionsFor(s: State, p: Preview): OptionCard[] {
@@ -363,7 +366,7 @@ export function optionsFor(s: State, p: Preview): OptionCard[] {
   const most = p.one?.amount ?? p.largest?.amount;
   const under = (a: number) => (most !== undefined && a < most && most - a < STEP ? N.options.under(rs(a), lakhCrore(most), rs(STEP)) : undefined);
   return optionsOf(u, u.typed.amount).map((o) => ({
-    id: o.id, title: o.title, terms: o.terms, more: o.more, extra: o.extra, ...(o.least ? { least: o.least } : {}),
+    id: o.id, title: o.title, terms: o.terms, more: o.more, extra: o.extra, ...(o.least ? { least: o.least } : {}), bars: o.bars, ...(o.level !== undefined ? { level: o.level } : {}),
     ...(under(o.terms.amount) ? { note: under(o.terms.amount) } : {}),
     rows: o.lines.filter(([label]) => label !== 'Total you pay out').map(([label, now]) => ({ label, now, ...(was[label] && was[label] !== now ? { was: was[label] } : {}) })),
   }));

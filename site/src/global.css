@@ -1152,6 +1152,8 @@ body:has([data-answered]) [data-tool-intro] { display: none; }
 .ans-plans tbody > tr:last-child > * { border-bottom: 1px solid var(--line); }
 .ans-plans tbody:last-of-type > tr:last-child > * { border-bottom-color: var(--ink); }
 .ans-plans .ans-plan-use { vertical-align: middle; }
+/* A plan's own years, small, under its name (MEND1b): the check's chart at a glance, as wide as a name. */
+.ans-plan-bars { display: block; width: 8.5rem; font-weight: 400; }
 .ans-plans .ans-plan-least td { text-align: left; padding: 0 0 0.7rem; color: var(--ink-muted); font-size: 0.875rem; }
 @media (width < 40rem) {
   .ans-plans thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -1170,7 +1172,6 @@ body:has([data-answered]) [data-tool-intro] { display: none; }
   display: inline-flex; align-items: center; justify-content: center; text-align: center; transition: transform 0.12s cubic-bezier(0.16, 1, 0.3, 1); }
 .ans-btn:active { transform: translateY(1px); }
 .ans-btn[data-quiet] { background: transparent; color: var(--ink); }
-.ans-link { background: none; border: 0; padding: 0; min-height: 1.5rem; color: var(--link); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em; cursor: pointer; }
 .ans-using { margin-top: 1.5rem; padding: 0.75rem 1rem; border: 1px solid var(--line); background: var(--field); border-radius: var(--radius-card); display: flex; flex-wrap: wrap; gap: 0.2rem 0.9rem; justify-content: space-between; color: var(--ink); }
 
 /* Your figures: each changes where it stands, on a marigold rule; under it, what the engine says of it. */
@@ -1453,6 +1454,7 @@ body:has([data-answered]) [data-tool-intro] { display: none; }
   [data-rail-col] .case-entry:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
 }
 .case-entries { display: none; }
+.case-entry-changed { display: block; font-size: 0.75rem; line-height: 1rem; font-weight: 500; color: var(--warn); }
 .case-entry-label { font-size: 0.75rem; line-height: 1rem; color: var(--ink-muted); overflow-wrap: anywhere; }
 .case-entry-text { font-size: 0.875rem; line-height: 1.25rem; font-weight: 500; color: var(--ink); font-variant-numeric: var(--num); overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 @media (width >= 64rem) and (prefers-reduced-motion: no-preference) {

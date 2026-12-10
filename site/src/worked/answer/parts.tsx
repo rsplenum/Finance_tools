@@ -9,7 +9,9 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { YearRow } from '../YearChart';
-import { keepYears, yearsIn } from '../../fields';
+import { keepYears, LINK_BUTTON, yearsIn } from '../../fields';
+import { DscrBars, barsSaid } from '../Mend';
+import type { Bar } from '../../../../engine/mend';
 import { land } from '../../land';
 import { Fig as Figure, chars } from './Headline';
 
@@ -137,7 +139,7 @@ export function Tests(p: {
 /** A fix in use, said where the answer is: what is in use now, what was asked, and the one way back. */
 export function Using(p: { text: string; back: string; onBack: () => void }) {
   return <p role="status" data-testid="used" class="ans-using"><span>{p.text}</span>
-    <button type="button" data-testid="undo" class="ans-link" onClick={p.onBack}>{p.back}</button></p>;
+    <button type="button" data-testid="undo" class={LINK_BUTTON} onClick={p.onBack}>{p.back}</button></p>;
 }
 
 /**
@@ -146,7 +148,9 @@ export function Using(p: { text: string; back: string; onBack: () => void }) {
  * The shortest that works sits under its plan. Below 40rem each row is a card, each figure under its column's name.
  */
 export interface PlanCell { text: string; changed: boolean }
-export interface Plan { id: string; title: string; loan: PlanCell; own: PlanCell; over: PlanCell; each: PlanCell; extra: string; more?: string; least?: { line: string; use: string }; note?: string }
+export interface Plan { id: string; title: string; loan: PlanCell; own: PlanCell; over: PlanCell; each: PlanCell; extra: string; more?: string; least?: { line: string; use: string }; note?: string;
+  /** The plan's own DSCR by year against `level` (MEND1b): a small copy of the check's chart under its name. */
+  bars?: Bar[]; level?: number }
 export interface PlanHead { plan: string; loan: string; own: string; over: string; each: string; extra: string; caption: string }
 export function Plans(p: { plans: Plan[]; use: string; head: PlanHead; onUse: (id: string, least?: boolean) => void }) {
   if (!p.plans.length) return null;
@@ -158,14 +162,14 @@ export function Plans(p: { plans: Plan[]; use: string; head: PlanHead; onUse: (i
       <th scope="col">{p.head.each}</th>{extra && <th scope="col">{p.head.extra}</th>}<th scope="col"><span class="sr-only">{p.use}</span></th></tr></thead>
     {p.plans.map((o) => <tbody key={o.id}>
       <tr data-testid={`option-${o.id}`}>
-        <th scope="row">{o.title}</th>
+        <th scope="row">{o.title}{o.bars?.length && o.level !== undefined ? <div class="ans-plan-bars" data-testid={`bars-${o.id}`}><DscrBars small bars={o.bars} level={o.level} label={barsSaid(o.bars, o.level)} /></div> : null}</th>
         {fig(o.loan, p.head.loan)}{fig(o.own, p.head.own)}{fig(o.over, p.head.over)}{fig(o.each, p.head.each)}
         {extra && <td data-label={p.head.extra} class="ans-fig" title={o.more}>{o.extra || '–'}</td>}
         <td class="ans-plan-use"><button type="button" data-testid={`use-${o.id}`} data-quiet={p.plans.length > 1 || undefined} class="ans-btn" onClick={() => p.onUse(o.id)}>{p.use}<span class="sr-only">: {o.title}</span></button></td>
       </tr>
       {o.note && <tr class="ans-plan-least"><td colSpan={cols} data-testid={`note-${o.id}`}>{o.note}</td></tr>}
-      {o.least && <tr class="ans-plan-least"><td colSpan={cols}><span data-testid={`least-${o.id}`}>{keepYears(o.least.line)}</span>{' '}
-        <button type="button" data-testid={`use-${o.id}-least`} class="ans-link" onClick={() => p.onUse(o.id, true)}>{o.least.use}</button></td></tr>}
+      {o.least && <tr class="ans-plan-least"><td colSpan={cols}><span data-testid={`least-${o.id}`}>{keepYears(o.least.line)}</span><br />
+        <button type="button" data-testid={`use-${o.id}-least`} class={`${LINK_BUTTON} mt-2`} onClick={() => p.onUse(o.id, true)}>{o.least.use}</button></td></tr>}
     </tbody>)}
   </table>;
 }

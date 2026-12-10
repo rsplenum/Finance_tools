@@ -1727,6 +1727,14 @@ check('dscr-14', '/dscr/', async () => {
   await answerAll(page, CASE_S);
   await expectFigures(page, v, 'reading', `${FIG.sLakh}lakh 12lakh …`, 'case S');
   for (const id of ['longer', 'own', 'mix']) if (!(await page.getByTestId(`option-${id}`).isVisible())) v(`case S: no option ${id} under the reading`);
+  // MEND1b: the check's count and chart before the plans, the plans least change first, and the locks that set some aside.
+  await expectText(page, v, 'dscr-mend-count', /^\d+ of \d+ benchmarks miss\.$/, 'case S, the check');
+  if (!(await page.getByTestId('dscr-mend-chart').isVisible())) v('case S: the check draws no year by year');
+  const order = await page.$$eval('[data-testid^="option-"]', (e) => e.map((x) => x.dataset.testid));
+  if (order.join() !== 'option-own,option-longer,option-mix') v(`case S: the plans are not least change first (${order.join()})`);
+  await page.getByTestId('dscr-lock-money').click();
+  if (await page.getByTestId('option-own').isVisible() || await page.getByTestId('option-mix').isVisible()) v('case S: “I cannot bring more money” leaves a plan that asks for it');
+  await page.getByTestId('dscr-lock-money').click();
   await expectFigures(page, v, 'option-longer', `… 8 ${FIG.sLonger} …`, 'case S, repay over longer'); // the plan is a table row: the loan, own money, the term, then each instalment (POL3)
   await expectFigures(page, v, 'least-longer', `${nums(FIG.sLeast)} ${FIG.sLeastEmi} ${FIG.sLeastSaved}`, 'case S, the shortest that works beside it');
   await layout(page, v, 'case S, the ways that work, dark, 375 px');
@@ -1736,6 +1744,7 @@ check('dscr-14', '/dscr/', async () => {
   await page.getByTestId('undo').click();
   await page.getByTestId('use-longer').click();
   await expectText(page, v, 'used', /^Now using “Repay over longer”\./, 'case S, repay over longer used');
+  if (!(await page.locator('[data-testid="case-changed"]').count())) v('case S, repay over longer used: the case does not mark the term as changed at the check');
   await toLast(page, '[data-testid="paper-sheet"]');
   if (!(await page.getByTestId('paper-sheet').isVisible())) v('case S: once it works the paper is not on the page');
   await expectFigures(page, v, 'dscr-instalment', FIG.sLonger, 'case S, repay over longer used');
