@@ -12,10 +12,16 @@ What is built:
 
 Shots: `docs/rows/cover1/` (the picker at 390 dark and 1440 light; page 1 of four real PDFs).
 
+Review (one fresh reviewer, the diff and the preview): no rule broken, no figure on the cover, the PDF's text the same with and without a drawing. One MUST, fixed: a very long name with a lender, a preparer and the provisional box ran into the facts under the drawing; the cover now measures its words, steps the title from 30 pt to 26 and 22, and rises only past that (`cover` in `site/src/doc/layout.ts`, tested on all three styles, failing before the fix). Also fixed, as the borrower sees it at once: short stems matched inside longer words ("Roasted nuts" read as metal, "Paper mill" as food); they now match whole words, with the misfires as tests.
+
 Carried:
 - The Word copy's cover has no drawing yet (an image in the docx); the Excel copy needs none.
 - More trades: services, trading, salons, clinics, transport, construction; until then those businesses pick the nearest or "No drawing".
 - Matching by the AI drafting worker when it is switched on; word lists until then.
-- A guard for a very long business name with the provisional mark on the colour cover.
+- "No drawing" unmounts itself, so keyboard focus falls to the page (WCAG 2.4.3); move it to the style group.
+- The plain mark's navy is the firm's colour in the PDF but the sheet's ink on screen.
+- At 390 px the plain thumbnail's mark is tiny and the hints wrap to four lines; the PDF's "Provisional" stamp sits on the colour drawing.
+- "Until then the cover is plain" reads oddly beside the style named Plain; the live region holds the "No drawing" button.
+- A chosen cover keeps its trade when the business's words change to another trade; an unknown style or trade in a saved draft would throw (the draft check reads shape, not values).
 
 End: (filled at merge)

@@ -10,6 +10,8 @@ import { preview } from '../site/src/report/model';
 import { reportDoc } from '../site/src/report/document';
 import { reportExample } from '../site/src/report/example';
 import { pdfOf } from '../site/src/doc/pdf';
+import { lay } from '../site/src/doc/layout';
+import type { Doc } from '../site/src/doc/doc';
 import { pdfPages } from '../scripts/read-doc.mjs';
 
 describe('the trade, from the borrower’s words', () => {
@@ -19,6 +21,17 @@ describe('the trade, from the borrower’s words', () => {
     ['Readymade garments', 'textiles'], ['Commercial laundry', 'textiles'], ['Power loom weaving', 'textiles'],
     ['Steel fabrication', 'metal'], ['CNC machining of auto parts', 'metal'], ['Sheet metal works', 'metal'],
   ])('“%s” is %s', (words, trade) => expect(tradeOf([words])).toBe(trade));
+
+  // The review's misfires: a short stem inside a longer word named the wrong trade (COVER1 review).
+  it.each([
+    ['Roasted nuts', 'food'], ['Dry fruits and nuts', 'food'], ['Flour mill', 'food'], ['Nut bolt manufacturing', 'metal'],
+    ['Wire drawing', 'metal'], ['Steel re-rolling mill', 'metal'], ['Dress materials', 'textiles'],
+  ])('“%s” is %s', (words, trade) => expect(tradeOf([words])).toBe(trade));
+
+  it('reads no trade into a word that only starts like one', () => {
+    for (const w of ['Nutrition bars', 'Wireless routers', 'Rolling papers', 'Diesel generator repair', 'Paper mill', 'Saw mill',
+      'Trading in Gurugram', 'Pulse oximeters', 'Hair dressing salon']) expect(tradeOf([w]), w).toBeUndefined();
+  });
 
   it('names no trade where none fits, so the borrower picks one', () => {
     for (const w of ['Beauty salon', 'Photography studio', '', '   ']) expect(tradeOf([w])).toBeUndefined();
@@ -98,5 +111,26 @@ describe('on the report', () => {
       const s = { ...plain, cover: { style, trade: 'food' as const } };
       expect(await pdfPages(pdfOf(reportDoc(s, preview(s), today)!, made))).toEqual(pa);
     }
+  });
+});
+
+describe('a long name under a drawing', () => {
+  // The review's case: 102 letters of name, a lender, a preparer and the provisional box, under the colour drawing.
+  const cover = (style: 'colour' | 'line' | 'minimal'): Doc => ({
+    title: 'x', header: 'x', parts: [{ name: 'cover', blocks: [{
+      kind: 'cover', kicker: 'Project report', art: { style, trade: 'food' },
+      title: 'Shree Laxmi Narayan Agro Food Products and Roasted Snacks Manufacturing Private Limited, Unit Two, Nashik',
+      sub: 'Roasted snacks and namkeen', lines: ['Projections for 2027-28 to 2031-32'],
+      facts: [['To', 'The lender, its Nashik main branch office'], ['Prepared by', 'R. K. Associates, Chartered Accountants'], ['Date', '10 December 2026']],
+      mark: { title: 'Provisional', text: 'Two facts are still needed.' },
+    }] }],
+  } as unknown as Doc);
+  const baselines = (ops: string[]) => ops.flatMap((o) => { const m = /Tf(?: \S+ Tc)? \S+ (\S+) Td/.exec(o); return m ? [Number(m[1])] : []; });
+
+  for (const style of ['colour', 'line', 'minimal'] as const) it(`${style}: its words stay clear of the facts`, () => {
+    const ys = baselines(lay(cover(style)).L.pages[0]);
+    // Texts in order: the words, then each fact's name and value, then the box's title and its line.
+    const words = ys.slice(0, ys.length - 3 * 2 - 2), facts = ys.slice(ys.length - 3 * 2 - 2, -2);
+    expect(Math.min(...words) - Math.max(...facts)).toBeGreaterThanOrEqual(30);
   });
 });
