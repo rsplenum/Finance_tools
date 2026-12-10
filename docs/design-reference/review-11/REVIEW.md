@@ -2,6 +2,28 @@
 
 Rahul's bundle of 10-12-2026 ("Website UIUX review-11"), kept here whole but for one file. What it is, and Claude's views on it, for Rahul to decide on. Nothing here is built yet.
 
+## The plan, on Rahul's answers of 10-12-2026 (this replaces sections 1 to 5 where they differ)
+
+Rahul: "Say no to AI slop and always say no to the common minimum denominator option"; "as the user types, we organize the data in a very sleek paragraph, table, charts (as required) manner and that becomes the data review for the user and that is also a page in the report"; "instead of displaying it on the website we create an 'at a glance' page"; the cover "inspired by the business itself, the product and services it offers"; on failures: "This is our USP, we can suggest ways to make it work, the user can also fine tune it himself"; "There is no way that a plan can not work with any option. Unless the user is playing around and enters unworkable data"; "We need more robust failure handling, more robust data handling"; "Let's implement the plan". Decisions D-UX-436 to D-UX-439.
+
+The report, in the order the user meets it:
+
+1. **REVIEW1, the data review** (the row LIVE1 was). One page, one Simple | Professional switch (D-UX-435): Simple asks the few, assumes the rest; Professional asks more. Both fill the same data review: as each answer lands, it is set as a finished report page, each part in the form that suits it (a short paragraph, a table, a chart), every assumption marked Assumed until typed over. It is the borrower's check of their own figures, our check of the figures, and a page of the report: nothing typed twice. Sums from the engine. Section 1's fixes still bind (fits one screen, an empty part shows its shape, the phone's bar and sheet, one frame, the line just filled marked once, change in place).
+   **Robust data, at the line, as typed** (D-UX-438): every input has hard limits (what cannot be: a negative quantity, costs that move with sales above the sales, sales above the plant's capacity, a holiday longer than the term) worked by logic, no source needed, and the figure that breaks one is flagged where it shows on the data review with the one fix. Usual bands by trade (a price, a margin, a capacity used far outside the usual) come later, from dated, sourced data only (CLAUDE.md 13): a flag to confirm, never a block (row RANGE1).
+2. **MEND1, the check that makes it work** (the selling point). After the last answer, never before (D-UX-433): the engine checks every benchmark. Then, on one screen, the same on every tool:
+   - the verdict in one line ("Works", or "Does not work yet: 2 of 8 benchmarks miss");
+   - the cause shown on the At a glance chart itself: the DSCR bars by year with the benchmark line, the years that miss marked, the gap drawn on the bar, and one line of the real cause the engine finds (which input drives the miss);
+   - up to three whole plans that pass (`engine/solve.ts`; DSCR `dscr-plan.ts`; eligibility the room by year; projections `projections-fix.ts`), each showing only what changes, was to becomes, with a small copy of the chart all above the line; one tap applies, Undo always; least strain first (D-UX-176);
+   - fine-tune: sliders for the levers each within what is possible (capacity, scheme caps), the bars moving live; **locks** ("I cannot bring more money"): a locked lever stays, and the plans are worked again without it;
+   - the plan picked flows back: the data review's changed lines marked "changed at the check", so the report is what the borrower agreed;
+   - no plan passing means the data is unworkable or the engine has a gap (Rahul): the page names the figures that make it so and opens them; a case of sane data with no plan is an engine bug, caught by a test on Rahul's fictional failing cases before this row ships (each plan engine is first run on them).
+   The project report first; then the DSCR, eligibility and projections in the same shape.
+3. **GLANCE1, At a glance**: the findings as a page of the report, not explained on the website; the site shows the page itself. Packed and designed, no verdict prose: the DSCR as one bar a year (the cash for debt service its height, the debt service a band within it, the ratio on top); the P&L as one bar a year (sales its height, cut into materials, fixed costs, tax and profit after tax, EBITDA marked); IRR, NPV, ROE, ROCE and what else the case calls for. All from the engine (`engine/worth.ts`, `report-check.ts`).
+4. **COVER1, three covers drawn from the business**, never repeating At a glance (no figures on it): (a) bold, colour, the trade's own motifs at full creativity; (b) line and sketch, compelling on a black-and-white print; (c) sober, minimal, modern. HTML canvas. Motifs drawn in code, one set a trade, tested; the AI's only part is matching the borrower's own words for what they make to a motif, which they confirm with a tap (D-UX-437). Three or four trades first, then more.
+5. **STACK1, the move into the report**: about 3 seconds from these pages into the whole report stacked behind, a tab to each chapter, the downloads beside; skippable, instant after the first time and under reduced motion. Last, once the pages exist.
+
+The look: not the Ledger (cream paper, a serif display): too common on AI-made pages (D-UX-436). Our fonts and craft stay (D-UX-431); what sets the pages apart is their content and drawing.
+
 ## What is in the folder
 
 - `Project Report Flow.dc.html`: the live draft. The questions on the left, a draft of the report on the right that fills in as each answer is given.
