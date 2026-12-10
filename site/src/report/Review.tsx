@@ -35,7 +35,7 @@ const SAY = {
   loanShare: (p: number) => `The loan is ${p.toFixed(0)}% of the cost so far.`, salesYear: 'Sales in a full year', aYear: 'a year',
   per100: 'Of each ₹100 of sales', moves: 'costs that move with sales', left: 'left for fixed costs, the loan and profit',
   fixed: 'Fixed costs', aMonth: 'a month', wc: 'The limit worked from the days', wcOf: (need: string, turn: string) => `The lower of the gap, ${need}, and the turnover method’s ${turn}.`,
-  assumed: PRO_TAG.assumed, yours: PRO_TAG.mine, sheet: 'Your report so far', end: 'Your report',
+  assumed: PRO_TAG.assumed, yours: PRO_TAG.mine, changed: 'Changed at the check', was: (w: string) => `It was ${w || 'none'}.`, sheet: 'Your report so far', end: 'Your report',
 };
 
 export interface ReviewProps {
@@ -51,9 +51,11 @@ export interface ReviewProps {
   assumedBoxes: Set<string>;
   /** On "Your report": every chapter open. */
   end: boolean;
+  /** The boxes a way used at the check changed (MEND1), each with the figure it was before. */
+  changed?: Map<string, string>;
 }
 
-interface Line { key: string; label: string; text: string; sub?: string; limit?: string; yours?: boolean; go: () => void }
+interface Line { key: string; label: string; text: string; sub?: string; limit?: string; yours?: boolean; was?: string; go: () => void }
 
 export function Review(p: ReviewProps) {
   const [open, setOpen] = useState(false);
@@ -134,7 +136,8 @@ function linesOf(p: ReviewProps, id: StepId, run: (go: () => void) => void): Lin
     const key = box ?? `${id}-${k}`;
     const product = box && /^fld-product-(\d+)-/.exec(box);
     const limit = box ? p.limits.get(box) ?? (product ? p.limits.get(`fld-product-${product[1]}-units`) ?? p.limits.get(`fld-product-${product[1]}-price`) : undefined) : undefined;
-    return { key, label, text, limit, yours: p.pro && !!box && p.assumedBoxes.has(box), go: () => run(() => { if (box) p.toRow(box); }) };
+    const was = box ? p.changed?.get(box) : undefined;
+    return { key, label, text, limit, yours: p.pro && !!box && p.assumedBoxes.has(box), ...(was !== undefined ? { was } : {}), go: () => run(() => { if (box) p.toRow(box); }) };
   });
   // A limit on a box with no line read back (the days, the use of the capacity, the growths): said in its chapter all the same.
   const keys = new Set(out.map((l) => l.key));
@@ -169,7 +172,8 @@ function Chapter({ id, lines, sums, view, fresh, assumed, tagged }: { id: StepId
       return <li key={l.key}>
         <button type="button" data-case-entry data-k={l.key} title={`${l.label}: ${l.text || l.limit}`} onClick={l.go} aria-invalid={l.limit ? true : undefined}
           class={`review-line${l.limit ? ' is-off' : ''}${fresh === l.key ? ' review-fresh' : ''}`}>
-          <span class="review-label">{l.label}{s && <span class="review-sub">{l.text}</span>}{l.yours && <span class="review-tag is-yours">{SAY.yours}</span>}</span>
+          <span class="review-label">{l.label}{s && <span class="review-sub">{l.text}</span>}{l.yours && <span class="review-tag is-yours">{SAY.yours}</span>}
+            {l.was !== undefined && <span data-testid="review-changed" class="review-sub review-changed" title={SAY.was(l.was)}>{SAY.changed}<span class="sr-only">. {SAY.was(l.was)}</span></span>}</span>
           <span class="review-val">{s ? rs(s.year) : l.text}</span>
           {l.limit && <span class="review-fix">{l.limit}</span>}
         </button>

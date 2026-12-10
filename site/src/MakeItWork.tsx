@@ -9,7 +9,7 @@
 import type { ComponentChildren } from 'preact';
 import type { BoardMove, ViableLine } from './board-model';
 import { Said } from './Board';
-import { BUTTON } from './fields';
+import { BUTTON, LINK_BUTTON } from './fields';
 
 /** A line of a way: what moves, from what it was to what it becomes; `was` left out, a fact that stays. */
 export interface WayRow { label: string; was?: string; now: string }
@@ -23,11 +23,14 @@ export interface Way {
   brings?: string; passes?: string;
   /** The fewest that work, beside a way taken to whole years (D-POL-24): its line and its button's words. */
   least?: { line: string; use: string };
+  /** A small picture of what the way gives, under its title (the report's plans: their DSCR by year, MEND1). */
+  art?: ComponentChildren;
 }
 /** The parts of a card a test reads, each given its id by the tool. */
 export type WayPart = 'card' | 'rows' | 'text' | 'lines' | 'ask' | 'brings' | 'passes' | 'use' | 'least' | 'use-least';
 
-const LEAST = 'inline-flex min-h-11 items-center rounded-full px-3 text-sm text-ink underline decoration-1 underline-offset-[0.2em] hover:bg-ink/6';
+// An action, so a soft pill, never an underlined link (Rahul's repeat 4; MEND1).
+const LEAST = LINK_BUTTON;
 
 export function WayCard({ w, tid, use, onUse, onLeast, h }: {
   w: Way; tid: (part: WayPart, id: string) => string | undefined; use: string; onUse: () => void; onLeast?: () => void;
@@ -37,6 +40,7 @@ export function WayCard({ w, tid, use, onUse, onLeast, h }: {
   const t = (p: WayPart) => tid(p, w.id), Title = h ?? 'p';
   return <li data-testid={t('card')} class="rounded-card border border-line bg-field px-4 py-3">
     <Title class="font-semibold text-ink">{w.title}</Title>
+    {w.art}
     {w.rows && <dl data-testid={t('rows')} class="mt-2 space-y-1 text-sm">{w.rows.map((x) => <div key={x.label} class="flex flex-wrap justify-between gap-x-3">
       <dt class="text-ink-muted">{x.label}</dt>
       <dd class="text-right num text-ink">{x.was && <><span class="text-ink-muted line-through decoration-1">{x.was}</span><span aria-hidden="true" class="mx-1.5 text-ink-muted">→</span><span class="sr-only"> becomes </span></>}
@@ -61,7 +65,7 @@ export function Ways<W extends Way>({ ways, tid, use, onUse, onLeast, h, testid,
   ways: W[]; tid: (part: WayPart, id: string) => string | undefined; use: string; onUse: (w: W) => void; onLeast?: (w: W) => void;
   h?: 'h3' | 'h4' | 'h5'; testid?: string; class?: string; children?: ComponentChildren;
 }) {
-  return <ul data-testid={testid} class={`space-y-2 ${c}`}>
+  return <ul data-testid={testid} class={`${c.includes('grid') ? '' : 'space-y-2 '}${c}`}>
     {ways.map((w) => <WayCard key={w.id} w={w} tid={tid} use={use} {...(h ? { h } : {})} onUse={() => onUse(w)} {...(onLeast ? { onLeast: () => onLeast(w) } : {})} />)}
     {children}
   </ul>;

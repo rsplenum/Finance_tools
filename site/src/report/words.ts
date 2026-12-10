@@ -106,6 +106,7 @@ export const W = {
   mix: 'A mix of smaller changes',
   mixAsk: 'Show mixes of smaller changes',
   mixLead: 'Several small changes together, where one large change is too much.',
+  oneAlone: 'Or one change alone', plans: 'Plans that pass every check',
   mixOnly: 'No single change makes it work. These mixes do: each passes every check.',
   fixWait: 'Working it out…',
   fixNone: 'No plan can be worked out for these figures.',

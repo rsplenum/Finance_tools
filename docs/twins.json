@@ -371,6 +371,11 @@
           "file": "site/src/home/tile-films.ts",
           "kind": "copy",
           "where": "home: the report tile's film, its DSCR a year against the lender's level"
+        },
+        {
+          "file": "site/src/report/Mend.tsx",
+          "kind": "copy",
+          "where": "project report: Make it work's DSCR by year against the lowest year's benchmark, failing years and their gaps marked (MEND1), and each plan card's small copy"
         }
       ]
     },
@@ -1082,6 +1087,10 @@
         {
           "file": "site/src/doc/doc.ts",
           "why": "the paper model names the holiday band once over a month table's rows (REP1); it asks and draws nothing of the holiday itself"
+        },
+        {
+          "file": "site/src/report/Mend.tsx",
+          "why": "names the moratorium only as a lock's lever id (the terms lock holds the holiday and the instalments); asks and shows no tenure"
         }
       ]
     },
@@ -1946,6 +1955,11 @@
           "kind": "shared",
           "where": "every tool: If things go worse and the scenarios, a bar a case on the level scale",
           "at": "Cases"
+        },
+        {
+          "file": "site/src/report/Mend.tsx",
+          "kind": "shared",
+          "where": "project report: Make it work's DSCR bars, on the shared `levelShare` scale (MEND1)"
         }
       ],
       "skip": [

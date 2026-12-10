@@ -13,15 +13,19 @@ import { afterDraw, BUTTON, HINT } from '../fields';
 import { W } from './words';
 import { solvedOf, type FixCard, type FixView, type ReportState } from './model';
 import { Ways, type WayPart } from '../MakeItWork';
+import { DscrBars, ratio } from './Mend';
+import type { LockId } from '../../../engine/mend';
 
 /** The test ids of a plan's card, as the site check reads them. */
 const FIX_ID: Partial<Record<WayPart, string>> = { card: 'plan', lines: 'moves', brings: 'brings', passes: 'passes', use: 'use', least: 'least', 'use-least': 'use-least' };
 const FIX_TID = (part: WayPart, id: string) => (FIX_ID[part] ? `rep-fix-${FIX_ID[part]}-${id}` : undefined);
 
-export function FixIt({ s, useFix, toField, auto }: { s: ReportState; useFix: (c: FixCard) => void; toField: (id: string) => (e: Event) => void;
+export function FixIt({ s, useFix, toField, auto, locks = [] }: { s: ReportState; useFix: (c: FixCard) => void; toField: (id: string) => (e: Event) => void;
+  /** The sides the borrower holds (MEND1): the plans are worked without them. */
+  locks?: LockId[];
   /** No single way makes it work: the mixes are worked at once, and nothing takes the focus as they arrive. */
   auto?: boolean }) {
-  const on = useMemo(() => JSON.stringify(s), [s]);
+  const on = useMemo(() => JSON.stringify([s, locks]), [s, locks]);
   const [got, setGot] = useState<{ on: string; v: FixView | undefined }>();
   const [asked, setAsked] = useState<string>();
   const wanted = auto || asked === on;
@@ -30,7 +34,7 @@ export function FixIt({ s, useFix, toField, auto }: { s: ReportState; useFix: (c
     // Where the tap left the focus: the plans take it only if it is still there when they are drawn.
     const from = document.activeElement;
     const t = setTimeout(() => {
-      setGot({ on, v: solvedOf(s) });
+      setGot({ on, v: solvedOf(s, locks) });
       if (!auto) afterDraw(() => document.querySelector<HTMLElement>('[data-testid="rep-fix-plans"]')?.focus(), 1, from);
     }, 50);
     return () => clearTimeout(t);
@@ -45,8 +49,9 @@ export function FixIt({ s, useFix, toField, auto }: { s: ReportState; useFix: (c
   return <div data-testid="rep-fix-plans" tabIndex={-1} class="mt-4">
     {!f ? <p data-testid="rep-fix-none" class="text-sm text-ink">{W.fixNone}</p>
       : f.plans.length ? <>
-        {auto ? <p class="text-sm text-ink">{W.mixOnly}</p> : <h4 class="font-medium text-ink">{W.mix}</h4>}
-        <Ways class="mt-2" ways={f.plans.map((c) => ({ ...c, c }))} tid={FIX_TID} use={W.use} onUse={(w) => useFix(w.c)} onLeast={(w) => w.c.least && useFix(w.c.least.card)} />
+        <h4 class="mt-8 text-sub text-ink">{W.plans}</h4>
+        <Ways class="mend-plans mt-3 grid gap-3" ways={f.plans.map((c) => ({ ...c, c,
+          art: <DscrBars small bars={c.bars} level={c.level} label={`With this plan, the DSCR by year: ${c.bars.map((b) => ratio(b.dscr)).join(', ')}`} /> }))} tid={FIX_TID} use={W.use} onUse={(w) => useFix(w.c)} onLeast={(w) => w.c.least && useFix(w.c.least.card)} />
       </> : <div data-testid="rep-fix-nearest" class="rounded-card border border-line bg-field px-4 py-3">
         <p class="font-medium text-ink">{W.fixNearest}</p>
         <p class="mt-1 text-sm text-ink">{W.fixNearestLead}</p>
