@@ -1,6 +1,6 @@
 /**
- * The seven tiles on home (HOME1, docs/rows/HOME1.md; Rahul's demo, Turn 7a): each tool's name, its question, what it asks
- * and gives, its look, and one big figure: an answer from the tool's own fictional sample, worked by the engine (CLAUDE.md
+ * The seven tiles on home (HOME1, docs/rows/HOME1.md; Rahul's demo, Turn 7a): each tool's name, its link's words
+ * (UX-43.17: the write-up of what it asks and gives is gone), its look, and one big figure: an answer from the tool's own fictional sample, worked by the engine (CLAUDE.md
  * 12), never a count. Each tile's small film draws the same sample's own figures (home/tile-films.ts). The figures run
  * at build time; tests/home-tiles.test.ts holds each against a second computation by hand.
  */
@@ -33,7 +33,8 @@ export type FilmData =
   | { id: 'schedule'; years: string[]; interest: number[]; principal: number[] };
 
 export interface Tile extends Card {
-  what: string; asks: string; gives: string; forWhom: string; go: string;
+  /** The words of the one link that opens the tool. */
+  go: string;
   fig: Figure; film: FilmData;
 }
 
@@ -101,60 +102,39 @@ export function tiles(): Tile[] {
   const s = answerOf(SAMPLE_SCHEDULE_CASE);
   if ('needs' in s || !s.view) return fail('schedule');
 
-  const eligFig = amount(way.largest, 'The largest home loan two incomes support, in the sample');
+  const eligFig = amount(way.largest, 'The largest home loan two incomes support');
   const schedFig = /^(₹[\d,]+)$/.exec(s.hero.figure);
   if (!schedFig) return fail('schedule');
 
   return [
     { ...card('report'),
-      what: 'The report a lender reads before a term loan: what the project costs, how it is paid for, whether it can repay.',
-      asks: 'What the project costs, how you will fund it, the sales and costs you expect, and the loan’s terms.',
-      gives: 'Projected profit and loss, balance sheet and cash flow, every figure worked out twice, as PDF, Excel or Word.',
-      forWhom: 'For a business starting or growing a unit, and the CA who prepares its papers.', go: 'Open the project report',
-      fig: { big: irr.value, unit: irr.unit, label: 'The project’s return in the sample, its cost paid back and more', full: `${irr.value} ${irr.unit}` },
+      go: 'Open the project report',
+      fig: { big: irr.value, unit: irr.unit, label: 'The project’s return, its cost paid back and more', full: `${irr.value} ${irr.unit}` },
       film: { id: 'report', cost: cost.value, loan: row('Term loan'), own: row('Promoters'), years: ry, values: (rd.n as number[]).slice(0, ry.length), level: LEVEL } },
     { ...card('dscr'),
-      what: 'How many times a business’s yearly earnings cover its loan repayments.',
-      asks: 'Each year’s profit, depreciation and interest, and the loan’s amount, rate and term.',
-      gives: 'Each year’s cover, the weakest year and the largest loan that passes, as PDF, Excel or Word.',
-      forWhom: 'For a shop owner, a firm or its CA, before the bank sees it.', go: 'Open the DSCR statement',
-      fig: { big: d.lowest, unit: '×', label: `The weakest year’s cover, ${d.lowestYear}, in the sample`, full: `${d.lowest} in ${d.lowestYear}` },
+      go: 'Open the DSCR statement',
+      fig: { big: d.lowest, unit: '×', label: `The weakest year’s cover, ${d.lowestYear}`, full: `${d.lowest} in ${d.lowestYear}` },
       film: { id: 'dscr', years: d.statement.years, values: dn, part: d.statement.years.map((_, i) => i === 0 || i === dn.length - 1), level: LEVEL, lowest } },
     { ...card('cma'),
-      what: 'The forms a bank uses to set a working-capital limit, such as cash credit, from a business’s figures.',
-      asks: 'Five years of balance-sheet and profit-and-loss figures, and the limit you are asking for.',
-      gives: 'The bank’s full forms, I to VI, from five years of audited and planned figures: what a new limit or a large renewal needs.',
-      forWhom: 'For a business asking for cash credit or renewing it, and its CA.', go: 'Open CMA data',
-      fig: amount(cl.n, `The limit five years of forms set, ${cl.label.slice(-7)}, in the sample`),
+      go: 'Open CMA data',
+      fig: amount(cl.n, `The limit five years of forms set, ${cl.label.slice(-7)}`),
       film: { id: 'cma', bars: c.limits.map((l) => ({ label: l.key === 'limit' ? 'The limit, turnover method' : l.key === 'today' ? 'The limit today' : 'Bank borrowing planned', n: l.n, text: l.text, ...(l.main ? { main: true } : {}) })) } },
     { ...card('estimate'),
-      what: 'What your building, renovation or interior work should cost, before you collect contractors’ quotes.',
-      asks: 'Your city, the rooms and their sizes, and the quality level you want.',
-      gives: 'Room by room at five quality levels, a check of each quote against reported prices, and a bill of quantities.',
-      forWhom: 'For a family building, renovating or doing up interiors, before the contractors’ quotes.', go: 'Open the estimate',
-      fig: { ...amount(Number(e.total.replace(/[^\d]/g, '')), `${work(e.title)} of ${e.area.replace(/ \(.*\)$/, '')}, ${e.level.toLowerCase()} level, in the sample`, 1), full: `₹${e.total}` },
+      go: 'Open the estimate',
+      fig: { ...amount(Number(e.total.replace(/[^\d]/g, '')), `${work(e.title)} of ${e.area.replace(/ \(.*\)$/, '')}, ${e.level.toLowerCase()} level`, 1), full: `₹${e.total}` },
       film: { id: 'estimate', parts: e.bar.filter((b) => b.n > 0.5).map((b) => ({ name: b.name, n: b.n, text: `₹${b.amount}` })), total: `₹${e.total}` } },
     { ...card('projections'),
-      what: 'A business’s next three years in figures, from last year’s books and one growth rate, for a cash-credit renewal.',
-      asks: 'Last year’s books and one growth rate.',
-      gives: 'Three years ahead from one year’s books and one growth rate, the ratios against their benchmarks: a quick renewal, as PDF, Excel or Word.',
-      forWhom: 'For a business renewing its cash credit, and its CA.', go: 'Open projections',
-      fig: amount(p.view.limit.n, `The limit one year’s books support to ${p.view.limit.fy}, in the sample`, 1),
+      go: 'Open projections',
+      fig: amount(p.view.limit.n, `The limit one year’s books support to ${p.view.limit.fy}`, 1),
       film: { id: 'projections', years: py.map((y) => y.fy), sales: py.map((y) => y.books.sales), past: 1 } },
     { ...card('eligibility'),
-      what: 'The largest loan your income supports, from every kind of income.',
-      asks: 'Each applicant’s income by kind, the EMIs they already pay, and the loan’s rate and term.',
-      gives: 'Every income counted as a lender counts it, for up to four applicants, and the largest loan four ways, as PDF, Excel or Word.',
-      forWhom: 'For anyone about to ask for a loan, alone or with up to three co-applicants: salary, business, rent, pension or farm income.', go: 'Open loan eligibility',
+      go: 'Open loan eligibility',
       fig: eligFig,
       film: { id: 'eligibility', incomes: g.lines.map((l) => ({ label: l.kind === 'business' ? 'Business' : l.kind === 'profession' ? 'Fees' : l.label, text: `${lakhCrore(l.amount)} a ${l.period}` })),
         tiers: way.tiers.map((t) => ({ from: t.from, to: t.to, room: t.room, text: `${rs(t.room)} a month` })), largest: rs(way.largest) } },
     { ...card('schedule'),
-      what: 'Every instalment, its interest and principal, for any way of repaying: equal, stepped, balloon and more.',
-      asks: 'The amount, rate and term, how you want to repay, and any holiday, prepayment or rate change.',
-      gives: 'Month by month, with a holiday, prepayments and rate changes, as PDF, Excel or Word.',
-      forWhom: 'For a borrower weighing ways to repay, and the CA who plans them.', go: 'Open the schedule',
-      fig: { big: schedFig[1], label: `The EMI ${s.hero.per}, after a ${SAMPLE_SCHEDULE_CASE.holiday}-month holiday, in the sample`, full: `${s.hero.figure} ${s.hero.per}` },
+      go: 'Open the schedule',
+      fig: { big: schedFig[1], label: `The EMI ${s.hero.per}, after a ${SAMPLE_SCHEDULE_CASE.holiday}-month holiday`, full: `${s.hero.figure} ${s.hero.per}` },
       film: { id: 'schedule', years: s.view.years.map((y) => y.fy), interest: s.view.years.map((y) => y.n.interest), principal: s.view.years.map((y) => y.n.principal) } },
   ];
 }
