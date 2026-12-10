@@ -1617,8 +1617,9 @@ export function carryView(s: ReportState): CarryView | undefined {
     const where = h.part ? `The years before ${h.part}, the last part year` : h.fy ? `${h.fy}, the year with the least to spare` : 'Over the whole loan';
     const ledger: CauseView = short
       ? { head: lead(where), rows: [{ label: 'Cash for the loan', value: h.available < 0 ? `${rs(-h.available)} short` : 'Nothing', bad: true }] }
-      : { head: lead(where), rows: [{ label: 'Cash for the loan', value: rs(h.available) }, { label: 'A bank wants', value: `${h.level} times what it pays${h.part || !h.fy ? ', on average' : ''}` }],
-          short: { label: 'Instalments and interest it can pay', value: rs(Math.floor(h.forInstalments)) } };
+      : { head: lead(where), rows: [{ label: 'Cash for the loan', value: rs(h.available) }, { label: `÷ the cover a bank keeps${h.part || !h.fy ? ', on average' : ''}`, value: String(h.level) }],
+          // UX-43.7: read as one sum, cash ÷ cover = what it can pay; never "1.25 times what it pays".
+          short: { label: '= Instalments and interest it can pay', value: rs(Math.floor(h.forInstalments)) } };
     const how: CauseView = l.check === 'cash' ? { head: `A larger loan runs the cash short in ${l.fy}.`, rows: [] }
       // The project's cost caps it (Rahul's second look, 16-11-2026): the cost stops it, not the repaying; the figure is
       // the headline's, so it is not said again here.

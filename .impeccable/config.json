@@ -20,6 +20,24 @@
         ],
         "createdAt": "2026-12-02T12:09:09.310Z",
         "reason": "Rahul decided D-UX-405 (01-12-2026, 'Keep yellow edge'): the sheet's marigold left edge, docs/DECISIONS.md"
+      },
+      {
+        "rule": "low-contrast",
+        "value": "*",
+        "files": [
+          "docs/design-reference/ux43-demos/index.html"
+        ],
+        "createdAt": "2026-12-10T16:23:49.285Z",
+        "reason": "agent: the static check pairs light-dark() light inks with dark backgrounds; both themes checked by screenshot at 390 dark and 1440 light; the two real misses were fixed"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "docs/design-reference/ux43-demos/index.html"
+        ],
+        "createdAt": "2026-12-10T16:23:49.293Z",
+        "reason": "agent: the band's border-top is a section divider with 28-56px padding-block under it"
       }
     ]
   }
