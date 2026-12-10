@@ -4,6 +4,7 @@
  * show the same tables. Pure, no DOM. Figures: engine/report.ts only (with dscr.ts for profit, tax and DSCR).
  */
 import { taxedAsBooked } from '../../../engine/tax';
+import type { CoverStyle, Trade } from '../doc/cover-art';
 import { SHARED } from '../words';
 import { partnersIn, type PartnersText } from '../partners-in';
 import type { LevelId } from '../../../engine/report-compose';
@@ -97,6 +98,8 @@ export interface ReportState {
   /** The benchmarks the user changed (BEN1), as typed; a ratio left out takes its default. Not an input of the report. */
   benchmarks?: BenchmarkText;
   doc: ReportFacts;
+  /** The cover's drawing (COVER1, D-UX-437), set only by the borrower's tap on one; never guessed. Not an input of the report. */
+  cover?: { style: CoverStyle; trade: Trade };
   mode?: Mode;
   /** Simple mode's own questions: the month sales start (the moratorium matches it), the years to repay from then, and
    * the fixed costs a month. */

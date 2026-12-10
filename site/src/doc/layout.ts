@@ -8,6 +8,7 @@ import { limitScale, noteOf, type Block, type Chart, type Cover, type Doc, type 
 import { levelShare } from '../worked/level-scale';
 import { glyphs, textWidth, wrap, type Font } from './face';
 import { glanceMarks, type Tone } from './glance';
+import { coverArt, FRAMES, type Cmd, type Ink, type Item } from './cover-art';
 
 // ---- Pages ----
 
@@ -72,23 +73,43 @@ const SIZE = 9.5, LH = SIZE * 1.38;
 /** A table this short (its header and rows) is kept on one page, with its heading; a longer one runs on. */
 const KEEP = (TOP - BOTTOM) * 0.6;
 
+/** The cover's drawing (COVER1) as PDF paths, y turned up; the tokens in the paper's own colours, the plain mark in the firm's. */
+function art(L: Layout, items: Item[]) {
+  const tone = (i: Ink) => (i === 'ink' ? '0.1 0.1 0.1' : i === 'paper' ? '1 1 1' : i === 'marigold' ? '0.85 0.62 0.2' : i === 'navy' ? L.accent.fill.replace(/ rg$/, '')
+    : [1, 3, 5].map((k) => num(parseInt(i.slice(k, k + 2), 16) / 255)).join(' '));
+  const pt = (x: number, y: number) => `${num(x)} ${num(PAGE_H - y)}`;
+  const path = (d: Cmd[]) => d.map((c) => (c[0] === 'Z' ? 'h' : c[0] === 'C' ? `${pt(c[1], c[2])} ${pt(c[3], c[4])} ${pt(c[5], c[6])} c` : `${pt(c[1], c[2])} ${c[0] === 'M' ? 'm' : 'l'}`)).join(' ');
+  for (const i of items) {
+    if ('clip' in i) { L.ops.push(`q ${path(i.clip)} W n`); art(L, i.items); L.ops.push('Q'); continue; }
+    const stroke = i.stroke && i.w ? `${tone(i.stroke)} RG ${num(i.w)} w ` : '';
+    L.ops.push(`${i.fill ? `${tone(i.fill)} rg ` : ''}${stroke}${path(i.d)} ${i.fill && stroke ? 'B' : i.fill ? 'f' : 'S'}`);
+  }
+}
+
 /** The cover: the kind of document, the name large, what it is for, and its facts at the foot; then a new page. */
 function cover(L: Layout, c: Cover) {
   L.bare.add(L.pages.length - 1);
-  L.shade(0, PAGE_H, PAGE_W, 10, L.accent.fill);
-  let y = PAGE_H - 170;
+  const frame = c.art && FRAMES[c.art.style];
+  if (!frame || frame.band) L.shade(0, PAGE_H, PAGE_W, 10, L.accent.fill);
+  if (c.art) { L.ops.push('1 J 1 j'); art(L, coverArt(c.art.trade, c.art.style)); L.ops.push('0 J 0 j'); }
+  // The facts at the foot, above any mark: measured first, so the words above never run into them.
+  const key = 110, rows = c.facts.map(([k, v]) => ({ k, v: wrap(v, 'R', 10, WIDTH - key) }));
+  const markH = c.mark ? 18 + 13 * (1 + wrap(c.mark.text, 'R', 9.5, WIDTH - 24).length) : 0;
+  let f = BOTTOM + 20 + (markH ? markH + 22 : 0) + rows.reduce((a, r) => a + r.v.length * 14 + 5, 0);
+  // The words: a long name under a drawing steps its title down (30, 26, 22 pt); only past that do the words rise.
+  const sub = c.sub ? wrap(c.sub, 'R', 14, WIDTH) : [], lines = c.lines.flatMap((t) => wrap(t, 'R', 11, WIDTH));
+  const floor = f + 12 + 24, start = PAGE_H - (frame?.top ?? 170);
+  const height = (size: number) => 38 + wrap(c.title, 'B', size, WIDTH).length * Math.round(size * 37 / 30) + sub.length * 20 + 18 + lines.length * 16;
+  const size = [30, 26, 22].find((s) => start - height(s) >= floor) ?? 22;
+  let y = Math.min(Math.max(start, floor + height(size)), PAGE_H - 170);
   L.text(LEFT, y, c.kicker.toUpperCase(), 'B', 10, L.accent.fill, 2);
   y -= 16;
   L.ops.push(`${L.accent.line} 2 w ${num(LEFT)} ${num(y)} m ${num(LEFT + 46)} ${num(y)} l S`);
   y -= 22;
-  for (const line of wrap(c.title, 'B', 30, WIDTH)) { L.text(LEFT, y - 26, line, 'B', 30); y -= 37; }
-  if (c.sub) for (const line of wrap(c.sub, 'R', 14, WIDTH)) { L.text(LEFT, y - 16, line, 'R', 14, MUTED); y -= 20; }
+  for (const line of wrap(c.title, 'B', size, WIDTH)) { L.text(LEFT, y - Math.round(size * 26 / 30), line, 'B', size); y -= Math.round(size * 37 / 30); }
+  for (const line of sub) { L.text(LEFT, y - 16, line, 'R', 14, MUTED); y -= 20; }
   y -= 18;
-  for (const t of c.lines) for (const line of wrap(t, 'R', 11, WIDTH)) { L.text(LEFT, y - 11, line, 'R', 11); y -= 16; }
-  // The facts at the foot, above any mark: a rule, then each name and its value.
-  const key = 110, rows = c.facts.map(([k, v]) => ({ k, v: wrap(v, 'R', 10, WIDTH - key) }));
-  const markH = c.mark ? 18 + 13 * (1 + wrap(c.mark.text, 'R', 9.5, WIDTH - 24).length) : 0;
-  let f = BOTTOM + 20 + (markH ? markH + 22 : 0) + rows.reduce((a, r) => a + r.v.length * 14 + 5, 0);
+  for (const line of lines) { L.text(LEFT, y - 11, line, 'R', 11); y -= 16; }
   L.rule(LEFT, LEFT + WIDTH, f + 12, 0.6, 0.6);
   for (const r of rows) {
     L.text(LEFT, f - 10, r.k, 'R', 10, MUTED);

@@ -11,6 +11,7 @@ import { Levels } from './worked/Levels';
 import { TierBlocks } from './worked/TierBlocks';
 import { Mark } from './dscr/Pictures';
 import { glanceMarks, glanceText, type Glance as GlanceData, type Tone } from './doc/glance';
+import { coverArt, FRAMES, paintArt, type CoverStyle, type Trade } from './doc/cover-art';
 
 /** A part's place on the paper, by its name: what a step scrolls to. */
 export const sheetId = (part: string) => `sheet-${part.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
@@ -70,7 +71,8 @@ function TableOf({ t }: { t: Table }) {
 
 function BlockOf({ b, doc, pages }: { b: Block; doc: Doc; pages?: [string, number][] }) {
   switch (b.kind) {
-    case 'cover': return <div class="sheet-cover">
+    case 'cover': return <div class={b.art ? `sheet-cover sheet-cover-${b.art.style}` : 'sheet-cover'} style={b.art ? { paddingTop: `calc(${num((FRAMES[b.art.style].top - 14) / PT)}cqw - 6cqw)` } : undefined}>
+      {b.art && <CoverArt art={b.art} />}
       <p class="sheet-kicker">{b.kicker}</p>
       <p class="sheet-cover-title"><Fresh text={b.title} /></p>
       {b.sub && <p class="sheet-cover-sub"><Fresh text={b.sub} /></p>}
@@ -145,6 +147,37 @@ function sheetsOf(doc: Doc): { parts: Part[]; cover: boolean }[] {
     else out.push({ parts: [part], cover: false });
   }
   return out;
+}
+
+/** Points to the sheet's width: A4 is 595.28 pt across, 100cqw. */
+const PT = 5.9528, num = (x: number) => Math.round(x * 1000) / 1000;
+
+/** The cover's drawing (COVER1) on a canvas set where the PDF draws it, in the sheet's own ink and paper; redrawn as the
+ * sheet resizes or the theme turns. A picture of what the borrower makes, so the screen reader skips it. */
+function CoverArt({ art }: { art: { style: CoverStyle; trade: Trade } }) {
+  const ref = useRef<HTMLCanvasElement>(null), { box } = FRAMES[art.style];
+  useLayoutEffect(() => {
+    const el = ref.current, sheet = el?.closest('.sheet');
+    if (!el || !sheet) return;
+    const items = coverArt(art.trade, art.style);
+    const draw = () => {
+      const w = el.clientWidth, dpr = window.devicePixelRatio || 1, ctx = el.getContext('2d');
+      if (!w || !ctx) return;
+      el.width = Math.round(w * dpr);
+      el.height = Math.round((w * box.h / box.w) * dpr);
+      const css = getComputedStyle(sheet), ink = css.color, paper = css.backgroundColor, marigold = css.getPropertyValue('--marigold').trim() || '#d99e33';
+      ctx.clearRect(0, 0, el.width, el.height);
+      paintArt(ctx, items, el.width / box.w, box.x, box.y, (t) => (t === 'paper' ? paper : t === 'marigold' ? marigold : ink));
+    };
+    draw();
+    const ro = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(draw);
+    ro?.observe(el);
+    const mo = new MutationObserver(draw);
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+    return () => { ro?.disconnect(); mo.disconnect(); };
+  }, [art.trade, art.style]);
+  return <canvas ref={ref} class="sheet-cover-art" aria-hidden="true" data-art={`${art.trade} ${art.style}`}
+    style={{ left: `calc(${num(box.x / PT)}cqw - 7cqw)`, top: `calc(${num(box.y / PT)}cqw - 6cqw)`, width: `${num(box.w / PT)}cqw`, height: `${num(box.h / PT)}cqw` }} />;
 }
 
 /** How many sheets the paper runs to: the pages a reader sees, as small pictures or locked. */

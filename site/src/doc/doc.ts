@@ -1,3 +1,4 @@
+import type { CoverStyle, Trade } from './cover-art';
 import type { Firm } from './firm';
 import { glanceText, type Glance } from './glance';
 /**
@@ -150,7 +151,8 @@ export function drawingText(d: Drawing): string[] {
 }
 
 /** A cover page: no running header or footer on it, and the next block starts a new page. */
-export interface Cover { kicker: string; title: string; sub?: string; lines: string[]; facts: [string, string][]; mark?: { title: string; text: string } }
+/** `art`: the drawing from the business the borrower chose with a tap (COVER1, D-UX-437), in one of three styles; never a figure. */
+export interface Cover { kicker: string; title: string; sub?: string; lines: string[]; facts: [string, string][]; mark?: { title: string; text: string }; art?: { style: CoverStyle; trade: Trade } }
 
 export type Block =
   | ({ kind: 'cover' } & Cover)
