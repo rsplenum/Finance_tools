@@ -58,3 +58,16 @@ describe('at a glance, drawn', () => {
     ]);
   });
 });
+
+describe('the figures strip on the PDF (GLANCE1 review)', () => {
+  it('breaks seven wide figures into rows, so no figure runs into the next', async () => {
+    const { pdfOf } = await import('../site/src/doc/pdf');
+    const { pdfPages } = await import('../scripts/read-doc.mjs');
+    const items = ['₹29,33,403', '₹18,00,000', '0.75% a year', '2.90', '2.31', '34.34%', '58.46%'].map((value, i) => ({ label: `Figure ${i + 1}`, value }));
+    const doc = { title: 'Strip', header: 'Strip', footer: 'Strip', creator: 'Test', parts: [{ name: 'One', blocks: [{ kind: 'figures', items }] }] } as unknown as Parameters<typeof pdfOf>[0];
+    const text = (await pdfPages(pdfOf(doc, new Date(2026, 9, 15)))).join('\n');
+    const line = text.split('\n').find((l) => l.includes('₹29,33,403')) ?? '';
+    expect(line).not.toContain('58.46%');
+    expect(text).toContain('58.46%');
+  });
+});

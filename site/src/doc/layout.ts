@@ -202,24 +202,32 @@ function block(L: Layout, b: Block, next: Block | undefined, entries: string[]) 
       return;
     }
     case 'figures': {
-      // A shaded strip: each figure's name, the figure in large bold, the lender's level and its note.
-      const pad = 8, w = WIDTH / Math.max(1, b.items.length);
-      const notes = b.items.map((f) => [...(f.level ? wrap(f.level, 'B', 8, w - 2 * pad) : []), ...(f.note ? wrap(f.note, 'R', 8, w - 2 * pad) : [])]);
-      // A name too long for its share of the strip wraps, and every figure moves down with the longest (GLANCE1: five
-      // figures to a line ran "The promoters’ return (IRR)" past the strip's edge).
-      const labels = b.items.map((f) => wrap(f.label, 'R', 8, w - 2 * pad)), more = 10 * (Math.max(1, ...labels.map((l) => l.length)) - 1);
-      const h = 2 * pad + 11 + 17 + more + 10.5 * Math.max(0, ...notes.map((n) => n.length));
-      L.y -= 6;
-      L.room(h + 6);
-      L.shade(LEFT, L.y, WIDTH, h);
-      b.items.forEach((f, i) => {
-        const x = LEFT + i * w + pad;
-        labels[i].forEach((t, k) => L.text(x, L.y - pad - 8 - k * 10, t, 'R', 8, MUTED));
-        L.text(x, L.y - pad - 11 - 13 - more, f.value, 'B', 14);
-        const level = f.level ? wrap(f.level, 'B', 8, w - 2 * pad).length : 0;
-        notes[i].forEach((t, k) => L.text(x, L.y - pad - 28 - more - 8 - k * 10.5, t, k < level ? 'B' : 'R', 8, k < level ? INK : MUTED));
-      });
-      L.y -= h + 8;
+      // A shaded strip: each figure's name, the figure in large bold, the lender's level and its note. A strip whose
+      // figures cannot all stand side by side in 14 pt (a Mudra case's seven) breaks into even rows, so no figure runs
+      // into the next (GLANCE1 review).
+      const pad = 8, n = b.items.length, widest = Math.max(0, ...b.items.map((f) => textWidth(f.value, 'B', 14)));
+      let cols = Math.max(1, n);
+      while (cols > 1 && widest > WIDTH / cols - 2 * pad) cols--;
+      const rows = Math.ceil(n / cols), per = Math.ceil(n / rows);
+      for (let r = 0; r < rows; r++) {
+        const items = b.items.slice(r * per, (r + 1) * per), w = WIDTH / per;
+        const notes = items.map((f) => [...(f.level ? wrap(f.level, 'B', 8, w - 2 * pad) : []), ...(f.note ? wrap(f.note, 'R', 8, w - 2 * pad) : [])]);
+        // A name too long for its share of the strip wraps, and every figure moves down with the longest (GLANCE1: five
+        // figures to a line ran "The promoters’ return (IRR)" past the strip's edge).
+        const labels = items.map((f) => wrap(f.label, 'R', 8, w - 2 * pad)), more = 10 * (Math.max(1, ...labels.map((l) => l.length)) - 1);
+        const h = 2 * pad + 11 + 17 + more + 10.5 * Math.max(0, ...notes.map((x) => x.length));
+        L.y -= r ? 0 : 6;
+        L.room(h + 6);
+        L.shade(LEFT, L.y, WIDTH, h);
+        items.forEach((f, i) => {
+          const x = LEFT + i * w + pad;
+          labels[i].forEach((t, k) => L.text(x, L.y - pad - 8 - k * 10, t, 'R', 8, MUTED));
+          L.text(x, L.y - pad - 11 - 13 - more, f.value, 'B', 14);
+          const level = f.level ? wrap(f.level, 'B', 8, w - 2 * pad).length : 0;
+          notes[i].forEach((t, k) => L.text(x, L.y - pad - 28 - more - 8 - k * 10.5, t, k < level ? 'B' : 'R', 8, k < level ? INK : MUTED));
+        });
+        L.y -= h + (r < rows - 1 ? 2 : 8);
+      }
       return;
     }
     case 'box': {
