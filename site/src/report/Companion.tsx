@@ -10,7 +10,6 @@ import { Paper, sheetCount } from '../Paper';
 import { Bars } from '../worked/Bars';
 import { FILLED } from '../fields';
 import { Fig } from '../worked/answer/Headline';
-import { Outline } from './CheckPage';
 import { chartRows, outlineOf, readingOf, togetherOf, type StepKey } from './companion';
 import type { CarryView, ReportPreview, ReportState } from './model';
 import { levelFor } from '../../../engine/ratios';
@@ -29,7 +28,7 @@ export function Companion({ s, p, cv, left, ok, step, go, paper, pages, open, on
   sheet?: boolean;
   /** On the check from 1024 px (Rahul's desktop note, 15-11-2026; D-UX-374): the panel keeps its column and its place, and
    * its top holds the answer, then the check page's parts as links and the pages. The rest of the panel is the page beside. */
-  check?: { answer: ComponentChildren; parts?: { id: string; label: string; mark?: string }[] };
+  check?: { answer: ComponentChildren };
 }) {
   const head = <div class="flex items-center gap-2">
     {!sheet && <h2 class="text-base font-semibold text-ink">Your report</h2>}
@@ -38,8 +37,6 @@ export function Companion({ s, p, cv, left, ok, step, go, paper, pages, open, on
   if (check) return <div data-testid="rep-companion" data-check class="companion">
     {head}
     <div class="mt-3">{check.answer}</div>
-    {check.parts && <div class="mt-6"><Outline items={check.parts} /></div>}
-    {check.parts && <button type="button" data-testid="rep-pages" class={`mt-4 ${FILLED}`} onClick={onOpen}>{open ? 'See the pages' : SAMPLE_WORDS}</button>}
   </div>;
   const r = readingOf(p, cv), level = levelFor('dscrLowest', 'fresh', levelsOf(s.benchmarks)), rows = chartRows(p, level), items = outlineOf(s, p, left, ok, step), n = sheetCount(paper);
   return <div data-testid="rep-companion" class="companion">

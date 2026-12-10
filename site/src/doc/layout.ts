@@ -4,7 +4,7 @@
  * of bars, and tables whose rows continue on the next page with their header, and whose columns split into further
  * tables when there are too many for the width. Pure: drawing operators in memory, no DOM.
  */
-import { limitScale, noteOf, type Block, type Chart, type Cover, type Doc, type Drawing, type Limits, type Part, type Row, type Table, type Test, type TierDrawing, signed, testsKey, tierScale, tightInKey } from './doc';
+import { limitScale, noteOf, shortOnTiles, type Block, type Chart, type Cover, type Doc, type Drawing, type Limits, type Part, type Row, type Table, type Test, type TierDrawing, signed, testsKey, tierScale, tightInKey } from './doc';
 import { levelShare } from '../worked/level-scale';
 import { glyphs, textWidth, wrap, type Font } from './face';
 import { glanceMarks, type Tone } from './glance';
@@ -607,7 +607,8 @@ function tests(L: Layout, b: { title: string; targetName: string; items: Test[];
     const labels = row.map((t) => wrap(t.label, 'B', 8.5, w - 2 * pad).slice(0, 2)), labH = 10 * Math.max(1, ...labels.map((x) => x.length));
     const subs = row.map((t) => (t.sub ? wrap(t.sub, 'R', 7.5, w - 2 * pad) : [])), subH = 9.5 * Math.max(0, ...subs.map((x) => x.length));
     // A miss's benchmark beside its answer where it fits, else on a line of its own under it, the row alike.
-    const beside = (t: Test) => t.ok || pad + 15 + textWidth(t.word, 'B', 9.5) + 8 + textWidth(t.target, 'R', 8.5) <= w - pad, under = !row.every(beside);
+    const wd = (t: Test) => (shortOnTiles(b) ? t.word : ''), gapW = (t: Test) => (wd(t) ? textWidth(wd(t), 'B', 9.5) + 8 : 0);
+    const beside = (t: Test) => t.ok || pad + 15 + gapW(t) + textWidth(t.target, 'R', 8.5) <= w - pad, under = !row.every(beside);
     const h = pad + labH + subH + 25 + 15 + (under ? 11 : 0) + pad - 2, last = (r + 1) * cols >= items.length;
     // The key on the title's line, at its right, as a chart's unit sits (a line of its own only where both do not fit).
     const keyBeside = textWidth(title, 'B', 11) + 16 + textWidth(key, 'R', 8.5) <= WIDTH, top = keyBeside || !key ? 19 : 31;
@@ -625,8 +626,8 @@ function tests(L: Layout, b: { title: string; targetName: string; items: Test[];
       y -= 17;
       if (t.ok) { L.text(x + pad, y, t.target, 'R', 8.5, MUTED); return; }
       mark(L, x + pad + 5.5, y + 3, 5.5, false);
-      L.text(x + pad + 15, y, t.word, 'B', 9.5, BAD);
-      if (!under) L.text(x + pad + 15 + textWidth(t.word, 'B', 9.5) + 8, y, t.target, 'R', 8.5, MUTED);
+      if (wd(t)) L.text(x + pad + 15, y, wd(t), 'B', 9.5, BAD);
+      if (!under) L.text(x + pad + 15 + gapW(t), y, t.target, 'R', 8.5, MUTED);
       else L.text(x + pad, y - 12, wrap(t.target, 'R', 8.5, w - 2 * pad)[0], 'R', 8.5, MUTED);
     });
     L.y -= h + 6;

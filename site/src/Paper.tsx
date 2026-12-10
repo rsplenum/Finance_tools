@@ -4,12 +4,14 @@
  * read fill in beside the questions. It words and works out nothing: every line is the document's own. A part starts a
  * sheet as it starts a page in the PDF; a sheet here is as long as its part, so the page numbers are the PDF's (`pages`).
  */
-import { useLayoutEffect, useRef } from 'preact/hooks';
-import { limitScale, signed, testsKey, type Block, type Doc, type Part, type Row, type Table } from './doc/doc';
+import { createContext } from 'preact';
+import { useContext, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { limitScale, shortOnTiles, signed, testsKey, type Block, type Doc, type Part, type Row, type Table } from './doc/doc';
 import { Bars } from './worked/Bars';
 import { Levels } from './worked/Levels';
 import { TierBlocks } from './worked/TierBlocks';
 import { Mark } from './dscr/Pictures';
+import { keepYears } from './fields';
 import { glanceMarks, glanceText, type Glance as GlanceData, type Tone } from './doc/glance';
 import { coverArt, FRAMES, paintArt, type CoverStyle, type Trade } from './doc/cover-art';
 
@@ -26,7 +28,7 @@ function Fresh({ text }: { text: string }) {
     was.current = text;
     if (!still()) ref.current?.animate?.([{ backgroundColor: 'var(--fresh)' }, { backgroundColor: 'transparent' }], { duration: 1600, easing: 'ease-out' });
   }, [text]);
-  return <span ref={ref} class="sheet-fresh">{text}</span>;
+  return <span ref={ref} class="sheet-fresh">{keepYears(text)}</span>;
 }
 
 /** The glance's tones on the page's paper (GLANCE1): its ink mixed into its paper for the greys, so the dark paper reads as the light. */
@@ -35,9 +37,21 @@ const TONE: Record<Tone, string> = { ink: 'var(--ink)', muted: 'var(--ink-muted)
   paper: 'var(--paper, var(--canvas))', tint: 'var(--warn-tint)', warn: 'var(--warn)', bad: 'var(--bad)', rule: mix(40) };
 /** The PDF's width of a line of the page (layout.ts WIDTH): the glance is drawn in its points, so the sheet shows the page itself. */
 const GLANCE_W = 595.28 - 84;
-function Glance({ g }: { g: GlanceData }) {
-  const { h, marks } = glanceMarks(g, GLANCE_W);
-  return <svg class="sheet-glance" viewBox={`0 0 ${GLANCE_W} ${h}`} role="img" aria-label={glanceText(g).join('. ')}>
+/** `fit` (CHECK2): drawn for the width it has, never the A4's scaled down, so on a phone its 7 pt figures read at about
+ * 10 px: the same marks (glance.ts lays them out for any width), the bars and the key closer, the figures no smaller. */
+function Glance({ g, fit }: { g: GlanceData; fit?: boolean }) {
+  const ref = useRef<SVGSVGElement>(null), [w, setW] = useState(GLANCE_W);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!fit || !el) return;
+    const size = () => { const px = el.parentElement?.clientWidth ?? 0; if (px) setW(Math.round(Math.max(250, Math.min(GLANCE_W, px / 1.35)))); };
+    size();
+    const ro = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(size);
+    if (el.parentElement) ro?.observe(el.parentElement);
+    return () => ro?.disconnect();
+  }, [fit]);
+  const { h, marks } = glanceMarks(g, w);
+  return <svg ref={ref} class="sheet-glance" viewBox={`0 0 ${w} ${h}`} role="img" aria-label={glanceText(g).join('. ')}>
     {marks.map((m, i) => (m.k === 'rect' ? <rect key={i} x={m.x} y={m.y} width={m.w} height={m.h} fill={TONE[m.tone]} />
       : m.k === 'line' ? <line key={i} x1={m.x1} y1={m.y1} x2={m.x2} y2={m.y2} stroke={TONE[m.tone]} stroke-width={m.w} />
         : <text key={i} x={m.x} y={m.y} font-size={m.size} font-weight={m.bold ? 600 : 400} fill={TONE[m.tone]} text-anchor={m.anchor ?? 'start'}>{m.s}</text>))}
@@ -46,13 +60,16 @@ function Glance({ g }: { g: GlanceData }) {
 
 /** The most columns of figures a sheet holds beside the names; more run on in a second table, the names repeated, as the PDF does. */
 const MOST = 8;
+/** A part live on the page (CHECK2): a table wider than a phone scrolls in its box, which the keyboard reaches too (WCAG 2.1.1). */
+const Live = createContext(false);
 function TableOf({ t }: { t: Table }) {
+  const live = useContext(Live);
   const words = t.columns.some((c) => c.wrap), n = t.columns.length - 1;
   const runs: number[][] = [];
   if (words || n <= MOST) runs.push(t.columns.map((_, i) => i).slice(1));
   else for (let i = 1; i <= n; i += MOST) runs.push(Array.from({ length: Math.min(MOST, n - i + 1) }, (_, k) => i + k));
   const cell = (r: Row, i: number) => r.cells[i]?.text ?? '';
-  return <>{runs.map((run, k) => <div key={k} class="sheet-table-box">
+  return <>{runs.map((run, k) => <div key={k} class="sheet-table-box" {...(live ? { tabIndex: 0, role: 'region', 'aria-label': t.columns[0].label } : {})}>
     {t.unit && <p class="sheet-unit">{t.unit}</p>}
     <table class={`sheet-table${t.size === 'small' ? ' sheet-small' : ''}`}>
       <thead><tr>
@@ -102,7 +119,7 @@ function BlockOf({ b, doc, pages }: { b: Block; doc: Doc; pages?: [string, numbe
       <dl class="sheet-figures">{b.items.map((t) => <div key={t.label} class={t.ok ? '' : 'sheet-short'}>
         <dt>{t.label}{t.sub && <span class="sheet-sub">{t.sub}</span>}</dt>
         <dd class="sheet-figure"><Fresh text={t.value} /></dd>
-        <dd class="sheet-answer">{!t.ok && <><Mark ok={false} small /><strong>{t.word}</strong></>}<span class="sheet-muted">{t.target}</span></dd>
+        <dd class="sheet-answer">{!t.ok && <><Mark ok={false} small /><strong class={shortOnTiles(b) ? '' : 'sr-only'}>{t.word}</strong></>}<span class="sheet-muted">{t.target}</span></dd>
       </div>)}</dl>
       {b.said && <p class="sheet-text"><Fresh text={b.said} /></p>}
     </div>;
@@ -178,6 +195,20 @@ function CoverArt({ art }: { art: { style: CoverStyle; trade: Trade } }) {
   }, [art.trade, art.style]);
   return <canvas ref={ref} class="sheet-cover-art" aria-hidden="true" data-art={`${art.trade} ${art.style}`}
     style={{ left: `calc(${num(box.x / PT)}cqw - 7cqw)`, top: `calc(${num(box.y / PT)}cqw - 6cqw)`, width: `${num(box.w / PT)}cqw`, height: `${num(box.h / PT)}cqw` }} />;
+}
+
+/** One part of the paper as its own sheet, live on the page (CHECK2): the check step shows At a glance itself, the page the
+ * lender reads first, set at the screen's width rather than as a small A4 (its words at a reading size, its drawing fitted).
+ * Nothing is worded or worked out here: the blocks are the paper's own. */
+export function PaperPart({ doc, part, testid }: { doc: Doc; part: string; testid?: string }) {
+  const at = doc.parts.find((x) => x.name === part);
+  if (!at) return null;
+  return <div data-testid={testid} data-part={at.name} class="sheet sheet-live paper">
+    <div class="sheet-in">
+      <p class="sheet-run"><span>{doc.header}</span>{doc.mark && <strong>{doc.mark}</strong>}</p>
+      <div class="sheet-body sheet-part"><Live.Provider value>{at.blocks.map((b, i) => (b.kind === 'glance' ? <Glance key={i} g={b.glance} fit /> : <BlockOf key={i} b={b} doc={doc} />))}</Live.Provider></div>
+    </div>
+  </div>;
 }
 
 /** How many sheets the paper runs to: the pages a reader sees, as small pictures or locked. */

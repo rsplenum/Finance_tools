@@ -78,10 +78,12 @@ export const bound = (t: string) => t.replace(/^(.+?) or more$/, '≥ $1').repla
  */
 export function testsKey(b: { items: Test[]; targetName: string }, table = false): string | undefined {
   const name = b.targetName.toLowerCase(), n = b.items.length;
-  if (!b.items.every((t) => t.ok)) return table ? undefined : `Under each figure, its ${name}`;
+  if (!b.items.every((t) => t.ok)) return table ? undefined : `Under each figure, its ${name}${shortOnTiles(b) ? '' : '; the marked ones fall short'}`;
   const all = n === 1 ? 'Meets' : n === 2 ? 'Both meet' : `All ${n} meet`;
   return table ? `${all} the ${name}` : `${all} the ${name} under ${n === 1 ? 'it' : 'each'}`;
 }
+/** Say it once (CHECK2): more than three tiles short, their word is said once in the key and each keeps its mark alone. */
+export const shortOnTiles = (b: { items: Test[] }) => b.items.filter((t) => !t.ok).length <= 3;
 export interface Test { label: string; sub?: string; value: string; n?: number; target: string; targetN?: number; ok: boolean; word: string }
 /**
  * Amounts on one straight scale from nought (PAPER1f, "how much debt it can service"): one bar each, `sets` the one that

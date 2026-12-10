@@ -422,6 +422,16 @@ html:has(body[data-look='new']):has([data-steps]) { scroll-padding-top: calc(var
 .sheet { container-type: inline-size; border-radius: 2px; text-size-adjust: none; -webkit-text-size-adjust: none; --fresh: color-mix(in oklab, var(--marigold) 45%, transparent); }
 .sheet-in { display: flex; min-height: 141.4cqw; flex-direction: column; padding: 6cqw 7cqw 5cqw; font-size: 1.62cqw; line-height: 1.45; }
 .sheet-body { flex: 1; }
+/* A part live on the page (CHECK2, PaperPart): the page itself, set at a reading size for the screen it is on, not an A4 scaled
+   to a thumbnail; one white sheet with a hairline (one frame deep), as wide as its figures read well. */
+.sheet-live { max-width: 46rem; border: 1px solid var(--line); border-radius: 12px; }
+.sheet-live .sheet-in { min-height: 0; padding: 20px 16px 24px; font-size: 0.875rem; }
+.sheet-live .sheet-figures { grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr)); }
+/* A table wider than a phone scrolls in its own box, its years and figures each on one line (RC-4). */
+.sheet-live .sheet-table-box { overflow-x: auto; }
+.sheet-live .sheet-table th:not(.sheet-name), .sheet-live .sheet-table td:not(.sheet-name) { white-space: nowrap; }
+.sheet-live .sheet-table .sheet-name { min-width: 8rem; }
+@media (min-width: 40rem) { .sheet-live .sheet-in { padding: 32px 40px 40px; font-size: 0.9375rem; } }
 .sheet-part + .sheet-part { margin-top: 3.2em; }
 .sheet-run { display: flex; justify-content: space-between; gap: 2em; margin-bottom: 2.4em; border-bottom: 1px solid var(--line); padding-bottom: 0.6em; font-size: 0.86em; color: var(--ink-muted); }
 .sheet-run strong { color: var(--ink); }
