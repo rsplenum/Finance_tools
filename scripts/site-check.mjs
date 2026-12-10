@@ -3228,9 +3228,11 @@ check('home-3', '/', async () => {
   if (Math.abs(n1.g - n0.g) > 0.5) v(`"ganit" moves ${(n1.g - n0.g).toFixed(1)} px as the name turns; want it still (HOME3, UX-20.3)`);
   if (Math.abs(n0.hi / n0.en - 1) > 0.03) v(`अर्थ is ${Math.round((n0.hi / n0.en) * 100)}% of Artha's width; want it to fill Artha's space (HOME3, UX-20.3)`);
   if ((n0.hiOn ? n0 : n1).top < 0) v('अर्थ stands above its box, its mark cut; want it whole (HOME3)');
+  // Read just before pointing: the name turns by itself on its timer, so a reading from earlier can differ (a flake).
+  const before = (await name()).hiOn;
   await page.locator('header [data-logo]').hover();
   await page.waitForTimeout(900);
-  if ((await name()).hiOn !== n0.hiOn) v('pointing at the name turns it; want it held on the word on show (HOME3, UX-20.3)');
+  if ((await name()).hiOn !== before) v('pointing at the name turns it; want it held on the word on show (HOME3, UX-20.3)');
   await page.mouse.move(2, 400);
   const menu = await page.locator('[data-testid="menu"] a').evaluateAll((els) => els.map((a) => (a.querySelector('.tool-chip svg') ? '' : '!') + a.getAttribute('href')));
   if (menu.join() !== order.map((id) => TOOLS[id]).join()) v(`the tools menu lists ${menu.join(', ')}; want the seven in the tiles' order, each with its chip (UX-4.4)`);

@@ -518,10 +518,6 @@
       ],
       "skip": [
         {
-          "file": "site/src/home/tiles.ts",
-          "why": "home's tile names the schedule and reads one EMI from its sample; it draws no schedule (its film is home/tile-films.ts)"
-        },
-        {
           "file": "site/src/pages/index.astro",
           "why": "home names the tool in its description; it shows no schedule"
         },
@@ -1448,12 +1444,6 @@
           "file": "site/src/clients/Firm.tsx",
           "kind": "copy",
           "where": "your clients: Your firm on every paper",
-          "at": "<h[23]\\b"
-        },
-        {
-          "file": "site/src/report/Cover.tsx",
-          "kind": "copy",
-          "where": "project report: a cover drawn from what you make",
           "at": "<h[23]\\b"
         },
         {
@@ -2944,11 +2934,6 @@
           "file": "site/src/CheckStep.tsx",
           "kind": "part",
           "where": "the part"
-        },
-        {
-          "file": "site/src/report/Report.tsx",
-          "kind": "shared",
-          "where": "project report"
         },
         {
           "file": "site/src/report/model.ts",
