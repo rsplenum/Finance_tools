@@ -70,11 +70,15 @@ export function Review(p: ReviewProps) {
   }, []);
   const close = (then?: () => void) => { setOpen(false); if (then) requestAnimationFrame(() => then()); };
   const title = p.s.doc.name.trim();
-  const chapters = (sheet: boolean) => p.steps.map((st, i) => {
+  // "Assumed" is said once, on the first open chapter that holds one; the rest keep its dot and rule (docs/DESIGN.md, "Say it once").
+  const chapters = (sheet: boolean) => { let said = false; return p.steps.map((st, i) => {
     const here = i === p.at, done = !here && p.done(st.id), lines = linesOf(p, st.id, sheet ? (g) => close(g) : (g) => g());
     const shown = sheet ? lines.length > 0 || here : here || p.end;
     const key = keyOf(st.id, lines, sums, view);
     const left = p.done(st.id) ? 0 : p.left[st.id] ?? 0;
+    const assumed = shown ? p.assumed.filter((a) => chapterOf(a, p.s) === st.id) : [];
+    const tagged = assumed.length > 0 && !said;
+    if (assumed.length) said = true;
     const head = <button type="button" class="review-head" data-testid={sheet ? 'case-list-head' : `rep-head-${st.id}`} aria-current={here ? 'step' : undefined}
       onClick={() => (sheet ? close(() => p.onGo(i)) : p.onGo(i))}>
       <span class="sr-only">Step {i + 1}: </span>
@@ -85,11 +89,11 @@ export function Review(p: ReviewProps) {
     </button>;
     return <li key={st.id} data-state={here ? 'now' : done ? 'done' : lines.length ? 'some' : 'none'}>
       {head}
-      {shown ? <Chapter id={st.id} lines={lines} sums={sums} view={view} fresh={fresh} assumed={p.assumed.filter((a) => chapterOf(a, p.s) === st.id)} />
+      {shown ? <Chapter id={st.id} lines={lines} sums={sums} view={view} fresh={fresh} assumed={assumed} tagged={tagged} />
         // Folded: the lines stay for a reader to find, out of sight until the chapter opens.
         : lines.length > 0 && <div hidden>{lines.map((l) => <button key={l.key} type="button" data-case-entry data-k={l.key} title={`${l.label}: ${l.text}`} onClick={l.go}>{l.label}: {l.text}</button>)}</div>}
     </li>;
-  });
+  }); };
   const cur = p.steps[p.at];
   return <div ref={ref} data-case-rail data-case-panel data-under-bar class={`review max-lg:contents [--under-gap:1.5rem] ${fits ? 'lg:sticky' : ''}`}>
     <header class="max-lg:sr-only">
@@ -156,7 +160,7 @@ function keyOf(id: StepId, lines: Line[], sums: ReviewSums, view?: { tables: Vie
 }
 const totalOf = (view: { tables: ViewTable[] } | undefined, id: string) => view?.tables.find((t) => t.id === id)?.rows.find((r) => r.kind === 'total')?.n?.[0];
 
-function Chapter({ id, lines, sums, view, fresh, assumed }: { id: StepId; lines: Line[]; sums: ReviewSums; view?: { tables: ViewTable[] }; fresh?: string; assumed: Assumption[] }) {
+function Chapter({ id, lines, sums, view, fresh, assumed, tagged }: { id: StepId; lines: Line[]; sums: ReviewSums; view?: { tables: ViewTable[] }; fresh?: string; assumed: Assumption[]; tagged: boolean }) {
   const sales = id === 'sales' && sums.sales ? sums.sales : undefined;
   const sold = (l: Line) => sales?.lines.find((x) => l.key.startsWith('fld-product-') && (x.name === l.label));
   return <div class="review-body">
@@ -173,7 +177,7 @@ function Chapter({ id, lines, sums, view, fresh, assumed }: { id: StepId; lines:
     })}</ul> : <Ruled />}
     {sumsOf(id, sums, view, !!sales)}
     {assumed.length > 0 && <div class="review-assumed">
-      <p class="review-tag">{SAY.assumed}</p>
+      <p class="review-tag">{tagged ? SAY.assumed : <span class="sr-only">{SAY.assumed}</span>}</p>
       <ul>{assumed.map((a) => <li key={a.id}>{a.go ? <button type="button" class="review-line is-assumed" onClick={a.go}><span class="review-label">{a.what}</span><span class="review-val">{a.brief ?? a.shown}</span></button>
         : <p class="review-line is-assumed"><span class="review-label">{a.what}</span><span class="review-val">{a.brief ?? a.shown}</span></p>}</li>)}</ul>
     </div>}
