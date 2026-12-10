@@ -24,7 +24,7 @@ import { extrasOf, moreOf, proOnly, type ExtraHead } from './extras';
 import { STEP_IDS, stepNamed, stepOfBox, stepsOf, type StepId } from './steps';
 import { headInView } from '../worked/Rail';
 import { Empties, GO } from '../worked/go';
-import { Paper, sheetCount, sheetId, still } from '../Paper';
+import { Paper, PaperPart, sheetCount, sheetId, still } from '../Paper';
 import type { Doc } from '../doc/doc';
 import { Companion, SAMPLE, SAMPLE_WORDS, lockedWords } from './Companion';
 import { paperOpen } from './gate';
@@ -39,9 +39,7 @@ const LIB = libraryOf(REPORT_EXAMPLES);
 import { SHARED } from '../words';
 import { Fig, Headline, WordTick, head as wordHead, rest as wordRest } from '../worked/answer/Headline';
 import { AmountBars } from '../worked/Example';
-import { RatioYears } from '../worked/RatioYears';
 import { SideBySide, Y, YearByYear, type YearItem } from '../worked/YearByYear';
-import { Schedule } from '../dscr/Schedule';
 import { fitted, ruledOut } from './choices';
 import { PlanLever, WayCard, Ways as WayList, type WayPart } from '../MakeItWork';
 import { inSentence, listed } from '../board-model';
@@ -64,10 +62,9 @@ import { FixIt } from './FixIt';
 import { LOCK_LEVERS, Locks, MendHead } from './Mend';
 import { Cause } from '../worked/Mend';
 import type { LockId } from '../../../engine/mend';
-import { Live, Ratios, Summary, WhatIf, type Assumption } from './CheckPage';
+import { Ratios, WhatIf } from './CheckPage';
 import { Scenarios } from '../worked/Scenarios';
 import type { ScenarioText } from '../worked/scenarios';
-import type { CheckState } from '../CheckStep';
 import { withoutPencil } from './example';
 import { ClientBand, ClientLink, useClientFor } from '../clients/ForClient';
 import { Downloads } from '../Downloads';
@@ -727,8 +724,11 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
           <CoverPick s={s} update={update} paper={paper} />
         </>)}
         {stepOf('check', <>
-          <Result s={s} p={p} cv={cv} update={update} use={use} useWay={useWay} useRepay={useRepay} useFix={useFix} toField={toField} toCollateral={toCollateral}
-            state={ok ? 'done' : checked ? 'lapsed' : 'open'} top={answerEl} assumed={assumedRows}>
+          <Result s={s} p={p} update={update} use={use} useWay={useWay} useRepay={useRepay} useFix={useFix} toField={toField} toCollateral={toCollateral}
+            top={answerEl} glance={<section id="glance" aria-labelledby="glance-h" class="mt-6">
+              <h3 id="glance-h" class="sr-only">At a glance</h3>
+              <PaperPart doc={paper} part={PARTS.glance} testid="rep-glance" />
+            </section>}>
           <Download s={s} p={p} ok={ok} lapsed={!!checked && !ok} onConfirm={confirm} onLevel={(level) => setS((x) => ({ ...x, level }))}
             sample={<Sample paper={paper} pages={pages} open={open} onOpen={openPaper} />} />
           {/* The statements on the screen only once the pages are open (PAY1; ?paper=open for now): locked, the report is not
@@ -872,10 +872,11 @@ const mendable = (p: ReportPreview) => !!p.view && !p.blocked && (!!p.short || !
  * once, the misses first under their cause with the rupees short. Under the paper, "Make it work": every way in one list,
  * each with the same "Use this" and the same undo; then the fine-tuning, closed. The status shows only while a question
  * is left: "All questions answered" beside a miss read as a pass. */
-function Result({ s, p, cv, update, use, useWay, useRepay, useFix, toField, toCollateral, state, assumed, top, children }: {
-  s: ReportState; p: ReportPreview; cv?: CarryView; update: Update; use: (l: Levers) => void; useWay: (w: WorkCard) => void; useRepay: (r: RepayRow) => void;
+function Result({ s, p, update, use, useWay, useRepay, useFix, toField, toCollateral, glance, top, children }: {
+  s: ReportState; p: ReportPreview; update: Update; use: (l: Levers) => void; useWay: (w: WorkCard) => void; useRepay: (r: RepayRow) => void;
   useFix: (c: FixCard) => void; toField: (id: string) => (e: Event) => void; toCollateral: (e: Event) => void;
-  state: CheckState; assumed: Assumption[];
+  /** At a glance, the report's own page (GLANCE1), the first thing under the verdict (CHECK2). */
+  glance: ComponentChildren;
   /** The answer, at the head of the page on a phone; empty from 1024 px, where the panel beside the page holds it. */
   top?: ComponentChildren; children: ComponentChildren;
 }) {
@@ -904,11 +905,8 @@ function Result({ s, p, cv, update, use, useWay, useRepay, useFix, toField, toCo
     const r = ask ? ways?.rows.find((x) => x.proposed && !x.now) : undefined, q = r && preview(applyRepay(s, r.value).s);
     return q && q.view && !q.blocked && !q.misses && !q.short ? r : undefined;
   }, [ways, ask]);
-  // The figure being changed in place (D-UX-372): on a phone the rest of the page dims to it; a tap outside finishes it.
-  const [editing, setEditing] = useState<string>();
-  // Fine-tune's "Choose the benchmarks": the table's benchmarks stand out a moment as what to tap, until one is.
+  // Fine-tune's "Choose the benchmarks" row, open or closed: the ratio table sits in it (CHECK2).
   const [bm, setBm] = useState(false);
-  useEffect(() => { if (!bm) return; const t = setTimeout(() => setBm(false), 4000); return () => clearTimeout(t); }, [bm]);
   // How far sales can fall, costs rise and the rate climb (D-UX-50), in What if once every level meets (Rahul's review of
   // the check, 16-11-2026, point 3): the engine searches each break point, so it is worked after the figures rest.
   const [roomOn, setRoom] = useState<{ on: string; v: ViableView | undefined }>();
@@ -921,62 +919,37 @@ function Result({ s, p, cv, update, use, useWay, useRepay, useFix, toField, toCo
   const room = roomy && roomOn?.on === base && roomOn.v?.meets ? roomOn.v : undefined;
   // The sides the borrower holds (MEND1): the plans and the sliders are worked without them.
   const [locks, setLocks] = useState<LockId[]>([]);
-  const toBenchmarks = (e?: Event) => {
-    e?.preventDefault(); setBm(true);
-    afterDraw(() => {
-      const t = document.getElementById('benchmarks');
-      t?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
-      t?.focus({ preventScroll: true });
-    });
-  };
   // Met on the project's own assets, the cover reads once: no note, no ask (UX5b, the critic's finding 3).
   const collateral = (c: CheckRow) => (p.collateralNote || (!s.collateral.trim() && s.scheme !== 'mudra' && c.verdict !== 'meets')) && <p data-testid="rep-collateral-note" class={HINT}>
     {p.collateralNote}{!s.collateral.trim() && s.scheme !== 'mudra' && <>{p.collateralNote ? ' ' : ''}<a href="#fld-collateral" data-testid="rep-to-collateral" onClick={toCollateral}
       class="text-link underline underline-offset-4">Type its market value</a>.</>}</p>;
-  // What the scheme and the guarantee add, once (CHECK1), beside the scheme in the summary's business section.
+  // What the scheme and the guarantee add, once (CHECK1), under At a glance (the summary it stood in folded into the data review, CHECK2).
   const schemeNotes = figures && scheme.length > 0 && <dl data-testid="rep-scheme" class="mt-3 space-y-2 border-t border-line pt-3 text-sm">{scheme.map((k) => <div key={k.label}>
     <dt class="text-ink-muted">{k.label}</dt>
     <dd class="font-medium num text-ink">{k.value}</dd>
     <dd class={HINT}>{k.note}</dd>
   </div>)}</dl>;
   // On a phone the answer heads the page; from 1024 px it heads the "Your report" panel beside it (`top` is then empty).
-  return <section id="report" aria-labelledby="report-h" class="mt-4" data-editing={editing ? '' : undefined}>
+  // CHECK2 (UX-42.2): the step opens on the verdict, then the At a glance page itself, then Make it work, then the files.
+  // The old blocks fold in: the figures are on the data review beside (REVIEW1), the benchmarks, If things go worse and
+  // cases of your own are rows of Fine-tune, the schedule and every ratio are chapters of the report (see the sample).
+  const benchmarks = figures && verdict && p.checks ? <Ratios s={s} p={p} update={update} head={verdict.head} w={w} emphasis={false} setEmphasis={() => {}} collateral={collateral} folded /> : undefined;
+  const worse = figures && p.checks ? <WhatIf s={s} room={room} names={Object.fromEntries(p.checks.map((c) => [c.id, c.label]))} folded /> : undefined;
+  const own = figures && p.checks ? <Scenarios list={s.scenarios ?? []} view={scView} head="h4" onChange={(l) => update((x) => ({ ...x, scenarios: l }))} /> : undefined;
+  const tune = figures && <Tune s={s} p={p} base={base} ways={ways} update={update} use={use} bm={bm} setBm={setBm} benchmarks={benchmarks} worse={worse} own={own} locks={ask ? locks : undefined} />;
+  // On a phone the answer heads the page; from 1024 px it heads the "Your report" panel beside it (`top` is then empty).
+  return <section id="report" aria-labelledby="report-h" class="mt-4">
     <h2 id="report-h" tabIndex={-1} class="sr-only">The project report</h2>
     {top && <div class="check-answer">{top}</div>}
     <div class="check-main">
-      {figures && <Summary s={s} p={p} update={update} state={state} assumed={assumed} open={editing} setOpen={setEditing}
-        live={<Live cv={cv} work={verdict?.work} />} scheme={schemeNotes} toStep={toField} />}
-      {figures && verdict && p.checks && <Ratios s={s} p={p} update={update} head={verdict.head} w={w} emphasis={bm} setEmphasis={setBm} collateral={collateral} />}
-      {/* MEND1: while the report misses, the sliders sit in Make it work, under the plans and their locks; once it works,
-          in Try it, still the borrower's to tune. */}
-      {ask && <Work s={s} p={p} w={w} waiting={work?.on !== wbase} repay={repay} useWay={useWay} useRepay={useRepay} useFix={useFix} toField={toField}
-        locks={locks} setLocks={setLocks} tune={figures && <Tune s={s} p={p} base={base} ways={ways} update={update} use={use} toBenchmarks={toBenchmarks} locks={locks} />} />}
-      {/* One place to try things (POL7, UX-32 §6): the report with things worse, cases of your own and the sliders, under one
-          head after the fixes; each nothing to the report until it is used. */}
-      {figures && <section id="try-it" data-testid="rep-try" aria-labelledby="try-it-h" class="mt-12">
-        <h3 id="try-it-h" class="text-title text-ink">Try it</h3>
-        <p class={`max-w-prose ${HINT}`}>See how the report holds if things go worse, try cases of your own, or move the figures yourself. Nothing here changes your report until you use it.</p>
-        {p.checks && <WhatIf s={s} room={room} names={Object.fromEntries(p.checks.map((c) => [c.id, c.label]))} />}
-        {p.checks && <Scenarios list={s.scenarios ?? []} view={scView} head="h4" onChange={(l) => update((x) => ({ ...x, scenarios: l }))} />}
-        {!ask && <Tune s={s} p={p} base={base} ways={ways} update={update} use={use} toBenchmarks={toBenchmarks} />}
-      </section>}
-      {/* The loan's life (O2), as the DSCR draws it: what it costs, the balance falling, each payment's split, the years. */}
-      {figures && p.schedule && <div id="loan-life"><Schedule sch={p.schedule} /></div>}
-      {/* Every ratio, year by year (RATIOS): chapter 8's table on the papers, drawn. */}
-      {figures && p.ratios && <RatioYears rows={p.ratios} id="ratios-years" testid="rep-ratio-years" title="Every ratio, year by year"
-        lede="How the business stands each year: what it owes against what it owns, what it earns, how fast its money turns, and where it breaks even." />}
+      {figures && glance}
+      {schemeNotes}
+      {/* MEND1: while the report misses, Make it work, its plans and locks, with Fine-tune under them; once it works, Fine-tune alone. */}
+      {ask ? <Work s={s} p={p} w={w} waiting={work?.on !== wbase} repay={repay} useWay={useWay} useRepay={useRepay} useFix={useFix} toField={toField}
+        locks={locks} setLocks={setLocks} tune={tune} /> : tune}
       {children}
     </div>
   </section>;
-}
-
-/** The check page's parts as links, under the answer in the "Your report" panel on a desktop. */
-function partsOf(p: ReportPreview) {
-  return [
-    { id: 'check', label: 'Your figures' }, { id: 'benchmarks', label: 'The benchmark ratios' },
-    ...(mendable(p) ? [{ id: 'make-it-work', label: W.work }] : []), { id: 'try-it', label: 'Try it' },
-    ...(p.ratios?.length ? [{ id: 'ratios-years', label: 'Every ratio, year by year' }] : []), { id: 'download', label: 'Download' },
-  ];
 }
 
 /** The check's answer (D-UX-372; the answer as paper, Rahul, 15-11-2026): the largest loan, then the verdict in a word with
@@ -1130,8 +1103,10 @@ function Work({ s, p, w, waiting, repay, useWay, useRepay, useFix, toField, lock
  * above the slider that changed them (the owner's note 10). The ways to repay compared (OR5) as cards, the way in use
  * named on the row itself; the benchmarks (BEN1), changed in the ratio table. How far sales can fall (D-UX-50) is in
  * What if now. */
-function Tune({ s, p, base, ways, update, use, toBenchmarks, locks = [] }: {
-  s: ReportState; p: ReportPreview; base: string; ways?: ReturnType<typeof repaymentView>; update: Update; use: (l: Levers) => void; toBenchmarks: (e: Event) => void;
+function Tune({ s, p, base, ways, update, use, bm, setBm, benchmarks, worse, own, locks = [] }: {
+  s: ReportState; p: ReportPreview; base: string; ways?: ReturnType<typeof repaymentView>; update: Update; use: (l: Levers) => void;
+  /** CHECK2: the rows folded in from the old check page: the benchmark table (open or not), If things go worse, cases of your own. */
+  bm: boolean; setBm: (on: boolean) => void; benchmarks?: ComponentChildren; worse?: ComponentChildren; own?: ComponentChildren;
   /** MEND1: a held side's sliders stay at the figures as typed, so they are not shown. */
   locks?: LockId[];
 }) {
@@ -1213,9 +1188,20 @@ function Tune({ s, p, base, ways, update, use, toBenchmarks, locks = [] }: {
         {ways.notes.map((n) => <p key={n} class={HINT}>{n}</p>)}
       </div>
     </details></li>}
-    {/* The third way in (Rahul, 15-11-2026): the bank's own benchmarks, changed in the ratio table itself. */}
-    <li><a href="#benchmarks" data-testid="rep-to-benchmarks" onClick={toBenchmarks} class="tune-row tune-link">
-      <TuneHead title="Choose the benchmarks" sub="Your bank’s own levels, set in the ratio table above." /><span class="tune-go" aria-hidden="true">→</span></a></li>
+    {/* The bank's own benchmarks (Rahul, 15-11-2026), changed in the ratio table itself, which now sits here (CHECK2). */}
+    {benchmarks && <li><details data-testid="rep-to-benchmarks" class="tune-item" open={bm} onToggle={(e) => setBm((e.currentTarget as HTMLDetailsElement).open)}>
+      <summary class="tune-row"><TuneHead title="Choose the benchmarks" sub="Each bank sets its own levels: change any of them." /></summary>
+      <div class="tune-body">{benchmarks}</div>
+    </details></li>}
+    {/* If things go worse and cases of your own (POL7's Try it), folded in here (CHECK2): nothing changes the report until used. */}
+    {worse && <li><details data-testid="rep-worse" class="tune-item">
+      <summary class="tune-row"><TuneHead title="If things go worse" sub="Sales lower, costs higher, the rate up: how the report holds." /></summary>
+      <div class="tune-body">{worse}</div>
+    </details></li>}
+    {own && <li><details data-testid="rep-own" class="tune-item">
+      <summary class="tune-row"><TuneHead title="Cases of your own" sub="Take the report another way and see it beside the plan." /></summary>
+      <div class="tune-body">{own}</div>
+    </details></li>}
     </ul>
   </section>;
 }

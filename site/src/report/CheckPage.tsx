@@ -1,161 +1,25 @@
 /**
- * The check page's parts (Rahul's notes of 15-11-2026, D-UX-372): the report as one summary whose figures edit where
- * they sit; the one table of benchmark ratios, a benchmark changed in the table itself (a wheel on a phone); and What if.
+ * The check page's parts (Rahul's notes of 15-11-2026, D-UX-372; CHECK2): the one table of benchmark ratios, a benchmark
+ * changed in the table itself (a wheel on a phone), and What if, both rows of Fine-tune now. The summary that stood first
+ * ("Check your figures") is the data review beside the step (REVIEW1), so it is gone from here.
  * Every figure is the engine's, via model.ts, check.ts and engine/what-if.ts; nothing is worked out here.
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { parseMonth } from '../../../engine/parse';
 import { levelFor, type RatioId } from '../../../engine/ratios';
 import { whatIfTable, type WhatIfRow } from '../../../engine/what-if';
 import { Cases, type CaseLine } from '../worked/Cases';
 import { minus } from '../worked/scenarios';
 import { benchmarkFields, levelsOf, partNote, withBenchmark, type CheckRow, type ViableLine, type ViableView } from '../board-model';
-import { AssumedList, BUTTON, HINT, TextField, Tick, assumedOf, keepYears } from '../fields';
-import { SHARED } from '../words';
-import { summaryOf, type Box, type Pick, type SumLine, type SumSection } from './check';
-import { ASSUMED_SET, amountOf, heldOf, inputOf, plainOf, type CarryView, type ReportPreview, type ReportState, type WorkView } from './model';
+import { BUTTON, HINT, TextField, keepYears } from '../fields';
+import { heldOf, inputOf, type ReportPreview, type ReportState, type WorkView } from './model';
 import { PLAIN, SHORT, W } from './words';
-import { ID_SAID, idIn } from '../ids';
 
 type Update = (f: (s: ReportState) => ReportState) => void;
 const MUTED = 'text-ink-muted';
 
-/** Is a box's text understood: the read-back under it when not. */
-const misread = (b: Box, t: string) => {
-  if (!t.trim()) return undefined;
-  if (b.kind === 'text') return idIn(t) ? ID_SAID : undefined;
-  if (b.kind === 'amount') return amountOf(t) === undefined ? 'Not understood. Type 6,00,000 or 6 L.' : undefined;
-  if (b.kind === 'month') return parseMonth(t) ? undefined : 'Not understood. Type 2027-03 or Mar 2027.';
-  return b.key === 'utilisation' || plainOf(t) !== undefined ? undefined : 'Not understood. Type a number, like 10.';
-};
-
-/** A box in place of a figure: the one box every tool asks with (`TextField`, KIT2), opened in place under its line, its
- * label the figure's own words (read aloud only when the line says them), committed on leaving or Enter. */
-function InBox({ b, update, first, done, same }: { b: Box; update: Update; first: boolean; done: () => void; same?: string }) {
-  return <TextField id={`sum-${b.key}`} label={b.label} labelHidden={b.label === same} value={b.text} first={first} onDone={done}
-    type={b.kind === 'month' ? 'month' : 'text'} unit={b.kind === 'amount' ? '₹' : b.unit} inputMode={b.kind === 'text' || b.kind === 'month' ? undefined : 'decimal'}
-    said={b.kind === 'text' ? undefined : misread(b, b.text)} hint={b.text.trim() ? undefined : b.blank} onCommit={(t) => update((x) => b.set(x, t))} />;
-}
-
-/** A choice in place of a line's words: its options as chips, one tap. */
-function InPick({ k, update, done }: { k: Pick; update: Update; done: (keep: boolean) => void }) {
-  return <fieldset class="sum-pick">
-    <legend class="sr-only">{k.label}</legend>
-    {k.options.map((o) => <label key={o.value} class="sum-chip" data-on={o.value === k.value || undefined}>
-      <input type="radio" name={`sum-${k.key}`} value={o.value} checked={o.value === k.value} class="sr-only"
-        onChange={() => { update((x) => k.set(x, o.value)); done(k.key === 'wcBy' && o.value === 'typed'); }} />
-      {o.label}
-    </label>)}
-  </fieldset>;
-}
-
-/** One line of the summary: its words and figure; a figure that can change is a button, and tapped turns into its boxes. */
-function Line({ l, update, open, setOpen, swatch }: { l: SumLine; update: Update; open: boolean; setOpen: (id?: string) => void; swatch?: string }) {
-  const close = () => setOpen(undefined);
-  return <div data-testid={`rep-sum-${l.id}`} class="sum-line" data-total={l.total || undefined} data-open={open || undefined}>
-    <span class="sum-label">{swatch && <span aria-hidden="true" class={`mr-2 inline-block size-2.5 rounded-[2px] align-baseline ring-1 ring-ink/20 ring-inset ${swatch}`} />}{l.label}</span>
-    <span class="sr-only">: </span>
-    {l.edit && !open && <button type="button" class="sum-value sum-edit" aria-label={`${l.label}: ${l.value}. Change it`} onClick={() => setOpen(l.id)}>{l.value}</button>}
-    {(!l.edit || open) && <span class={`sum-value ${l.worked ? 'sum-worked' : ''}`}>{l.value}</span>}
-    {open && l.edit && <div class="sum-editor">
-      {l.edit.pick && <InPick k={l.edit.pick} update={update} done={(keep) => { if (!keep) close(); }} />}
-      {l.edit.boxes && <div class="sum-boxes">{l.edit.boxes.map((b, i) => <InBox key={b.key} b={b} same={l.label} update={update} first={i === 0 && !l.edit?.pick} done={i === (l.edit?.boxes?.length ?? 1) - 1 ? close : () => {}} />)}</div>}
-      <button type="button" data-testid="sum-done" class={`mt-2 ${BUTTON}`} onClick={close}>Done</button>
-    </div>}
-  </div>;
-}
-
-/**
- * Who pays for the project (O2c, show-dont-tell): the means of finance as one bar, a part for each source, the engine's
- * amounts as its lengths; each line below carries its part's swatch, so the lines are the key and nothing is said twice.
- * The borrower's own money darkest, the bank's lightest.
- */
-const TONES: [RegExp, string][] = [[/^Promoters/, 'bg-ink'], [/own earnings$/, 'bg-ink/75'], [/^(PMEGP|Capital subsidy)/, 'bg-ink/50'],
-  [/^Unsecured/, 'bg-ink/35'], [/^Term loan/, 'bg-ink/20'], [/added to the term loan$/, 'bg-ink/10']];
-export function payersOf(p: ReportPreview): { label: string; n: number; tone: string }[] {
-  const t = p.view?.tables.find((x) => x.id === 'finance');
-  if (!t) return [];
-  const total = t.rows.findIndex((r) => r.kind === 'total');
-  return t.rows.slice(0, total < 0 ? undefined : total).flatMap((r) => {
-    const tone = TONES.find(([re]) => re.test(r.label))?.[1], n = r.n?.[0];
-    return tone && n !== undefined && n > 0.005 ? [{ label: r.label, n, tone }] : [];
-  });
-}
-function WhoPays({ parts }: { parts: { label: string; n: number; tone: string }[] }) {
-  if (parts.length < 2) return null;
-  return <div data-testid="rep-who-pays" role="img" aria-label={`Who pays for the project: ${parts.map((x) => x.label.replace(/ \(.*\)$/, '')).join(', ')}, shown as one bar`}
-    class="mt-1 mb-2 flex h-4 gap-0.5 overflow-hidden rounded-[3px]">
-    {parts.map((x) => <span key={x.label} class={`h-full min-w-1 ring-1 ring-ink/20 ring-inset ${x.tone}`} style={{ flex: `${x.n} 1 0` }} />)}
-  </div>;
-}
-
-/** The answer in a line, beside what is being changed on a phone (the rest dims while a figure is edited): the verdict first,
- * in the words of the bar and the headline, the loan it carries after it as its detail (UX-32 §4, POL4: the line led with
- * "Can repay … of the … loan" beside a bar that said "4 ratios short", two verdicts in two wordings). */
-export const Live = ({ cv, work }: { cv?: CarryView; work?: string }) => <p data-testid="rep-live" aria-hidden="true" class="sum-live">
-  {work && <span class={work === 'Works' ? 'text-good' : 'text-bad'}>{work === 'Works' ? '✓ ' : ''}{work}</span>}{cv && <span class="num text-ink-muted">{cv.bar}</span>}
-</p>;
-
-/** "Check your figures" (Rahul, 15-11-2026): the whole report as one summary that reads as a finished one; touch a figure
- * to change it where it sits, never a trip back. */
-export function Summary({ s, p, update, state, open, setOpen, live, scheme, toStep, assumed }: {
-  s: ReportState; p: ReportPreview; update: Update; state: 'open' | 'lapsed' | 'done'; assumed: Assumption[];
-  open?: string; setOpen: (id?: string) => void; live: preact.ComponentChildren; scheme: preact.ComponentChildren; toStep: (to: string) => (e: Event) => void;
-}) {
-  const secs = summaryOf(s, p), root = useRef<HTMLDivElement>(null), parts = payersOf(p);
-  // A tap outside the line being changed finishes it (its box commits as it loses the focus).
-  useEffect(() => {
-    if (!open) return;
-    const away = (e: PointerEvent) => { if (!(e.target as HTMLElement).closest?.('[data-open]')) setOpen(undefined); };
-    document.addEventListener('pointerdown', away, true);
-    return () => document.removeEventListener('pointerdown', away, true);
-  }, [open]);
-  const section = (g: SumSection) => {
-    const here = g.lines.some((l) => l.id === open);
-    return <section key={g.id} data-testid={`rep-confirm-${g.id}`} aria-labelledby={`sum-${g.id}-h`} class="sum-section dim-able" data-here={here || undefined}>
-      {here && live}
-      <div class="mb-1 flex items-center justify-between gap-2">
-        {/* The section's name opens its step (REP1: "All of it" stood beside eight names of nine), said once in the hint. */}
-        <h4 id={`sum-${g.id}-h`} class="sum-title"><a href={`#${g.to}`} onClick={toStep(g.to)} class="inline-flex min-h-6 items-center underline decoration-line underline-offset-4 hover:decoration-current">{g.title}<span class="sr-only">, the whole step</span></a></h4>
-      </div>
-      {g.id === 'finance' && <WhoPays parts={parts} />}
-      {g.lines.map((l) => <Line key={l.id} l={l} update={update} open={open === l.id} setOpen={setOpen} swatch={g.id === 'finance' ? parts.find((x) => x.label === l.label)?.tone : undefined} />)}
-      {g.id === 'business' && scheme}
-    </section>;
-  };
-  return <section id="check" data-testid="rep-summary" aria-labelledby="check-h" class="mt-8">
-    <div class="flex flex-wrap items-baseline justify-between gap-x-3">
-      <h3 id="check-h" class="text-sub text-ink">Check your figures</h3>
-      {state === 'done' && <p data-testid="rep-confirmed" class={`flex items-center gap-1.5 text-sm font-medium text-ink`}><Tick />Checked</p>}
-    </div>
-    <p class={`max-w-prose ${HINT}`}>Your report in one page. Tap an underlined figure to change it here, or a section’s name for its whole step.</p>
-    <div ref={root} class="paper shadow-paper sum-paper mt-3 rounded-card">
-      {secs.map(section)}
-      <Assumed rows={assumed} />
-    </div>
-  </section>;
-}
-
 /** One thing the report assumes until changed (D-UX-32): what, its value in a few words, the whole of it, why in one
- * sentence (the data file's `reason`) and why in full. */
+ * sentence (the data file's `reason`) and why in full. Shown on the data review, in its chapter (REVIEW1). */
 export interface Assumption { id: string; what: string; brief?: string; shown: string; reason?: string; why: string; to?: string; go?: (e: Event) => void }
-
-/** What we assumed (Rahul, 15-11-2026: the list under "How this is worked out" opened into "a volcano of text"; 27-11-2026,
- * NEW4: each must read at a glance): the summary's last section, closed to its count. Each a line, its value in a few
- * words, tapped to change it where a box does; the reason in one sentence under it; the whole of it and its source on tap. */
-function Assumed({ rows }: { rows: Assumption[] }) {
-  if (!rows.length) return null;
-  const own = SHARED.ownSet(ASSUMED_SET);
-  return <section id="assumed" data-testid="rep-assumed-section" aria-labelledby="assumed-h" class="sum-section dim-able">
-    <details data-testid="rep-assumed" class="group">
-      <summary class="flex min-h-11 cursor-pointer items-center gap-2 [&::-webkit-details-marker]:hidden">
-        <h4 id="assumed-h" class="sum-title">{SHARED.assumed}: {rows.length}</h4>
-        <span class="ml-auto text-xs text-link underline underline-offset-4"><span class="group-open:hidden">{SHARED.show}</span><span class="hidden group-open:inline">{SHARED.hide}</span></span>
-      </summary>
-      <AssumedList rows={rows.map((r) => ({ ...assumedOf({ ...r, brief: r.brief ?? r.shown }), own }))} row="rep-assumed-" tapValue />
-    </details>
-  </section>;
-}
 
 // ——— The benchmark ratios ———
 
@@ -199,8 +63,10 @@ const short = (c: CheckRow) => c.level.replace(/ or more$/, '+').replace(/ or le
 /** The benchmark ratios (Rahul, 15-11-2026): one table, each ratio's benchmark, the business's figure and ✓ or ✗, in place
  * of the list at the top. A benchmark changes in the table itself; the row it moves lights up. What misses is said under
  * the table by its cause, with the rupees short (D-UX-237). */
-export function Ratios({ s, p, update, head, w, emphasis, setEmphasis, collateral }: {
+export function Ratios({ s, p, update, head, w, emphasis, setEmphasis, collateral, folded }: {
   s: ReportState; p: ReportPreview; update: Update; head: string; w?: WorkView; emphasis: boolean; setEmphasis: (on: boolean) => void; collateral: (c: CheckRow) => preact.ComponentChildren;
+  /** In Fine-tune's row (CHECK2): the row's head names it, so its own heading is for a screen reader only. */
+  folded?: boolean;
 }) {
   const checks = p.checks ?? [], [at, setAt] = useState<string>(), fields = benchmarkFields('fresh', s.benchmarks);
   const changed = fields.some((f) => f.value.trim());
@@ -221,12 +87,12 @@ export function Ratios({ s, p, update, head, w, emphasis, setEmphasis, collatera
   // Only a miss is marked (UX-32 §4, POL4): the line over the table says once that the rest meet ("Meets all 8
   // benchmarks", "Misses 2 of 8"), so a met row shows no tick and no word, its figure in plain ink; a screen reader, reading a row alone, still hears "Meets".
   const mark = (c: CheckRow) => (c.verdict === 'meets' ? ['', 'Meets', 'text-ink'] : c.verdict === 'misses' ? ['✗', 'Misses', 'text-bad'] : ['–', 'Not read yet', MUTED]);
-  return <section id="benchmarks" data-testid="rep-checks" tabIndex={-1} aria-labelledby="benchmarks-h" class="dim-able mt-10" data-emphasis={emphasis || undefined}>
+  return <section id="benchmarks" data-testid="rep-checks" tabIndex={-1} aria-labelledby="benchmarks-h" class={folded ? '' : 'dim-able mt-10'} data-emphasis={emphasis || undefined}>
     {/* No "Change the benchmarks" beside the heading (Rahul's review of the check, 16-11-2026, point 2): the line under it
         says to tap one. Fine-tune's link lights the benchmarks up a moment, until one is tapped. */}
-    <h3 id="benchmarks-h" class="text-sub text-ink">The benchmark ratios</h3>
+    <h3 id="benchmarks-h" class={folded ? 'sr-only' : 'text-sub text-ink'}>The benchmark ratios</h3>
     {/* The verdict as it first lands: a moment's glow round it, then still (ANIM1, D-UX-388); the line wraps its words only. */}
-    <p class="mt-1"><span data-testid={p.misses ? 'rep-misses' : 'rep-verdict'} data-land class={`inline-block font-medium ${p.misses ? 'text-bad' : 'text-ink'}`}>{head}</span></p>
+    <p class={folded ? '' : 'mt-1'}><span data-testid={p.misses ? 'rep-misses' : 'rep-verdict'} data-land class={`inline-block font-medium ${p.misses ? 'text-bad' : 'text-ink'}`}>{head}</span></p>
     <p class={HINT}>Each bank sets its own: tap a benchmark to change it.</p>
     {p.benchmarks && <p data-testid="rep-benchmarks-note" class="mt-1 text-sm text-warn">{p.benchmarks}</p>}
     <div class="paper mt-3 overflow-hidden rounded-card">
@@ -265,9 +131,9 @@ export function Ratios({ s, p, update, head, w, emphasis, setEmphasis, collatera
     {changed && <button type="button" data-testid="rep-benchmarks-reset" class={`mt-3 ${BUTTON}`} onClick={() => update((t) => ({ ...t, benchmarks: undefined }))}>Reset to defaults</button>}
     {held.map((h) => <div key={h.cause} data-testid={`rep-cause-${h.cause}`} class="mt-4">
       <p class="font-medium text-bad">{h.head}</p>
-      <p class="text-sm text-ink">{h.text}</p>
+      <p class="text-sm text-ink">{keepYears(h.text)}</p>
       <ul class="mt-1 space-y-0.5 text-sm">{h.rows.filter((c) => c.short).map((c) => <li key={c.id} data-testid={`rep-short-${c.id}`} class="text-bad">
-        <span class="text-ink">{SHORT[c.id] ?? c.label}:</span> {c.short}</li>)}</ul>
+        <span class="text-ink">{SHORT[c.id] ?? c.label}:</span> {keepYears(c.short ?? '')}</li>)}</ul>
       {h.cause === 'earns' && w && w.years.length > 0 && <>
         <p class={`mt-1 text-xs ${MUTED}`}>{W.years} {w.dscrLevel}</p>
         <ul data-testid="rep-work-years" class="flex flex-wrap gap-x-4 gap-y-0.5 text-sm num">{w.years.map((y) => <li key={y.fy}>
@@ -316,7 +182,7 @@ function Room({ l, by }: { l: ViableLine; by?: number }) {
     {share !== undefined && <span class="room-gauge" aria-hidden="true"><span class="room-fill" data-over={by !== undefined && by > l.at ? '' : undefined} style={{ width: `${share * 100}%` }} /></span>}
   </span>;
 }
-export function WhatIf({ s, names, room }: { s: ReportState; names: Record<string, string>; room?: ViableView }) {
+export function WhatIf({ s, names, room, folded }: { s: ReportState; names: Record<string, string>; room?: ViableView; folded?: boolean }) {
   const on = JSON.stringify({ ...s, promotersMost: '', plantSales: '', plantCost: '', doc: '', words: '', scenarios: '' });
   const t = useMemo(() => whatIfTable(inputOf(s), levelsOf(s.benchmarks)), [on]);
   if (!t) return null;
@@ -354,9 +220,9 @@ export function WhatIf({ s, names, room }: { s: ReportState; names: Record<strin
       more: lineOf(r.id) && <Room l={lineOf(r.id) as ViableLine} by={r.by} />,
     };
   };
-  return <section id="what-if" data-testid="rep-whatif" aria-labelledby="what-if-h" class="dim-able mt-6">
-    <h4 id="what-if-h" class="text-sub text-ink">If things go worse</h4>
-    <p class={`max-w-prose ${HINT}`}>{room ? 'Your report with one thing worse, then all three at once; under each, how far it can go before a benchmark misses.' : 'Your report with one thing worse, then all three at once.'}</p>
+  return <section id="what-if" data-testid="rep-whatif" aria-labelledby="what-if-h" class={folded ? '' : 'dim-able mt-6'}>
+    <h4 id="what-if-h" class={folded ? 'sr-only' : 'text-sub text-ink'}>If things go worse</h4>
+    <p class={`max-w-prose ${folded ? 'text-sm text-ink' : HINT}`}>{room ? 'Your report with one thing worse, then all three at once; under each, how far it can go before a benchmark misses.' : 'Your report with one thing worse, then all three at once.'}</p>
     <Cases level={low} lines={[t.typed, ...t.rows].map(line)} keyText={`The line: ${low.toFixed(2)} for the lowest year. The large figure is each case's lowest year; its average under it${t.typed.without ? `, the lower of with and without ${t.typed.without.fy}, a part year,` : ''} against ${avg.toFixed(2)}. A case marked ✕ misses what its line names; the rest meet every benchmark.`} />
     {/* The figures behind it (Rahul's second look, 16-11-2026: three sentences and a paragraph read as a load): one small
         table, each figure now and how far it holds, the same words once in a line under it. */}
@@ -375,12 +241,4 @@ export function WhatIf({ s, names, room }: { s: ReportState; names: Record<strin
       <p class={`mt-2 max-w-prose ${HINT}`}>Each alone, the rest as you typed, against {own ? 'your benchmarks' : 'the default benchmarks (a fresh loan’s, not yet checked against an RBI publication)'}. Plan only for what the business can really reach: a lender tests sales against the market and the capacity.</p>
     </details>}
   </section>;
-}
-
-/** The check page's parts, as links, under the answer in the "Your report" panel on a desktop. */
-export function Outline({ items }: { items: { id: string; label: string }[] }) {
-  return <nav aria-label="In this report" data-testid="rep-parts" class="check-outline">
-    <p class={`text-xs font-semibold tracking-wide uppercase ${MUTED}`}>In this report</p>
-    <ol class="mt-1">{items.map((i) => <li key={i.id}><a href={`#${i.id}`} class="check-outline-link">{i.label}</a></li>)}</ol>
-  </nav>;
 }

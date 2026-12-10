@@ -2442,12 +2442,15 @@ const mixes = async (page) => {
   await page.locator('[data-testid="rep-fix"], [data-testid="rep-fix-wait"], [data-testid="rep-fix-plans"]').first().waitFor({ state: 'attached' });
   if (await page.getByTestId('rep-fix').count()) await page.getByTestId('rep-fix').click();
 };
+// CHECK2: "These are right" sits by the downloads alone; once tapped, the downloads stand in its place.
 const confirmReport = async (page, v, why) => {
   const yes = page.getByTestId('rep-confirm');
   if (await yes.count()) await yes.click();
-  else if (!(await page.getByTestId('rep-confirmed').count())) return v(`the report has no check to confirm (${why})`);
-  await page.getByTestId('rep-confirmed').waitFor({ timeout: 5000 }).catch(() => v(`the report's check did not fold once confirmed (${why})`));
+  else if (!(await page.getByTestId('rep-download-pdf').count())) return v(`the report has no check to confirm (${why})`);
+  await page.getByTestId('rep-download-pdf').waitFor({ state: 'attached', timeout: 5000 }).catch(() => v(`the report's downloads did not come once confirmed (${why})`));
 };
+// A fold of Fine-tune it yourself (CHECK2: the benchmarks, if things go worse, cases of your own), opened to use what is in it.
+const openTune = (page, id) => page.getByTestId(id).evaluate((d) => { d.open = true; });
 // The project report's worked example (EXAMPLE1): Meera Foods, the page's own tested case (tests/report-example.test.ts,
 // tests/load-example.test.ts), opens on the check with its full paper; a figure changed on the cost step is never kept, the
 // paper made is marked on every page, and Clear puts the page and the draft back byte for byte from a draft; from empty it
@@ -2592,11 +2595,23 @@ check('report-2', '/project-report/', async () => {
   // Before the check (OR8, the owner's O13): what was collected and the benchmarks, the owner's line; no table, no download.
   if (await page.getByTestId('rep-pl').count() || await page.getByTestId('rep-download-pdf').count()) v('the report shows its tables or downloads before its check (OR8)');
   await expectText(page, v, 'rep-doc-wait', 'The PDF, an Excel copy and a Word copy come here once you confirm your figures.', 'the download before the check');
-  await expectFigures(page, v, 'rep-confirm-cost', '… 37,86,301 …', 'the check: the cost of the project');
-  await expectFigures(page, v, 'rep-confirm-sales', '… 1,20,00,000 … 10% …', 'the check: the sales as typed');
-  await expectText(page, v, 'rep-confirm-document', /Business’s name: Not given yet/, 'the check: the first page, not given yet');
+  // CHECK2 (UX-42.2): the figures are read back by the data review beside the step, never a second summary on the page;
+  // the page opens on the verdict, then the At a glance page itself, which lists what the cover still needs.
+  await expectFigures(page, v, page.locator('[data-steps]'), '… 37,86,301 …', 'the check: the cost of the project, in the data review');
+  await expectFigures(page, v, page.locator('[data-steps]'), '… 1,20,00,000 … 10% …', 'the check: the sales as typed, in the data review');
+  if (await page.getByTestId('rep-confirm-cost').count()) v('CHECK2: the check repeats the data review in a summary of its own');
+  await expectText(page, v, 'rep-glance', /^Project report.*1\. The project at a glance.*business.s name.*Cost of the project ?₹37,86,301/, 'CHECK2: the At a glance page itself, after the verdict');
+  // CHECK2 review: a figure on the glance tiles never spills past its tile and hides a digit, on a phone or a desktop.
+  const was = page.viewportSize();
+  for (const width of [360, 1440]) {
+  await page.setViewportSize({ width, height: was.height }); await page.waitForTimeout(150);
+  for (const f of await page.getByTestId('rep-glance').locator('.sheet-figures > div').evaluateAll((ds) => ds.map((d) => {
+    const t = d.getBoundingClientRect(), s = d.querySelector('.sheet-figure'), g = document.createRange();
+    g.selectNodeContents(s); return { text: s.textContent, out: g.getBoundingClientRect().right - t.right };
+  }))) if (f.out > 1) v(`CHECK2: the glance figure ${f.text} spills ${Math.round(f.out)} px past its tile at ${width} px`);
+  }
+  await page.setViewportSize(was);
   await expectFigures(page, v, 'rep-bm-dscrAverage', '1.50', 'the check: the benchmarks, in the ratio table (D-UX-372)');
-  if (await page.getByTestId('rep-confirm-benchmarks').count()) v('the benchmarks are listed twice: in the summary and in the ratio table (D-UX-372)');
   await confirmReport(page, v, 'case R');
   await expectText(page, v, 'rep-status-go', 'answer it', 'the status link after the check');
   const cells = async (table, label) => (await page.getByTestId(table).locator('tr', { has: page.locator('th', { hasText: label }) }).first().locator('td').allTextContents());
@@ -2615,6 +2630,7 @@ check('report-2', '/project-report/', async () => {
   if (await page.getByTestId('rep-checks').getByText('DSCR in the lowest year').count() > await page.locator('#benchmarks').getByText('DSCR in the lowest year').count()) v('the lowest DSCR is shown twice: on its key figure and as a bar (review finding 9)');
   // A benchmark changes in the table itself (D-UX-372): its box holds the default (OR4, O10); a changed one is tinted,
   // tagged, and says its default with a reset.
+  await openTune(page, 'rep-to-benchmarks');
   await page.getByTestId('rep-bm-dscrLowest').click();
   await expectValue(page, v, 'field=DSCR in the lowest year', '1.25', 'the lowest DSCR\'s benchmark box filled with its default');
   await leave(page, 'field=DSCR in the lowest year', '1.5');
@@ -2629,6 +2645,7 @@ check('report-2', '/project-report/', async () => {
   // How far it can go sits under each one-thing case in What if (Rahul's review of the check, 16-11-2026, point 3; tests/viable.test.ts
   // by hand): the figure under the case, each figure now and how far it holds under "The figures behind it"; the old "How far" button is gone.
   if (await page.getByTestId('rep-viable').count() || await page.getByTestId('rep-bm-edit').count()) v('the check keeps "How far" or "Change the benchmarks" (Rahul\'s review, 16-11-2026)');
+  await openTune(page, 'rep-worse');
   await expectFigures(page, v, 'rep-room-move-sales', '31.5%', 'how far sales can fall, under the sales case');
   await expectFigures(page, v, 'rep-room-move-costs', '13.8%', 'how far the costs can rise, under the costs case');
   await page.getByTestId('rep-room-more').locator('summary').click();
@@ -3372,7 +3389,8 @@ check('report-9', '/project-report/', async () => {
   if (!/^As planned/.test(await page.getByTestId('rep-whatif-typed').locator('[data-case-label]').textContent())) v('What if: the first row is not the plan "as planned" (Rahul, 15-11-2026)');
   if (!(await page.getByTestId('rep-sliders').count())) v('Fine-tune it yourself is missing (Rahul, 15-11-2026: always there)');
   // A scenario's name refuses an ID number as every box of words does (IDS1, D-BIZ-39 point 7): said under the box, never
-  // the sheet's title; Done with no lever set keeps nothing (SUBS4).
+  // the sheet's title; Done with no lever set keeps nothing (SUBS4). Cases of your own sit in a fold of Fine-tune (CHECK2).
+  await openTune(page, 'rep-own');
   await page.getByTestId('scenario-add').first().click();
   await page.locator('#fld-sc-name').fill('PAN ABCDE1234F');
   await expectText(page, v, 'fld-sc-name-said', 'A PAN, GSTIN, Udyam or Aadhaar number is not kept or printed here. Leave the number out.', "a PAN in a scenario's name");

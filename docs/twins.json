@@ -486,11 +486,6 @@
           "where": "DSCR: the words"
         },
         {
-          "file": "site/src/report/Report.tsx",
-          "kind": "shared",
-          "where": "project report, both modes"
-        },
-        {
           "file": "site/src/report/model.ts",
           "kind": "shared",
           "where": "project report: the model"
@@ -2216,11 +2211,6 @@
           "where": "project report: the check step"
         },
         {
-          "file": "site/src/report/CheckPage.tsx",
-          "kind": "shared",
-          "where": "project report: the result"
-        },
-        {
           "file": "site/src/cma/Cma.tsx",
           "kind": "shared",
           "where": "CMA"
@@ -2627,6 +2617,12 @@
           "file": "site/src/cma/Levels.tsx",
           "kind": "shared",
           "where": "CMA, both modes: the plan’s steps (\"Due within 12 months of 2026-27’s end\"), through keepYears"
+        },
+        {
+          "file": "site/src/Paper.tsx",
+          "kind": "shared",
+          "where": "the paper on the page, live or scaled: each text it prints (Fresh) through keepYears (CHECK2)",
+          "at": "Fresh"
         }
       ]
     },
@@ -2902,7 +2898,7 @@
         {
           "file": "site/src/report/CheckPage.tsx",
           "kind": "shared",
-          "where": "project report, both modes: under Try it, What if drawn through the ladder, the room under each case",
+          "where": "project report, both modes: in Fine-tune it yourself, What if drawn through the ladder, the room under each case (CHECK2)",
           "at": "WhatIf"
         },
         {
@@ -2920,6 +2916,12 @@
           "file": "site/src/dscr/Worked.tsx",
           "kind": "shared",
           "where": "DSCR: the room said once, as the answer to the third question and under the profit's row"
+        },
+        {
+          "file": "site/src/report/Report.tsx",
+          "kind": "shared",
+          "where": "project report: the closed row \"If things go worse\" of Fine-tune it yourself, holding What if (CHECK2)",
+          "at": "Tune"
         }
       ]
     },
@@ -3056,11 +3058,6 @@
           "file": "site/src/words.ts",
           "kind": "part",
           "where": "the words: Source, In full, From, our own assumption"
-        },
-        {
-          "file": "site/src/report/CheckPage.tsx",
-          "kind": "shared",
-          "where": "project report: the check page"
         },
         {
           "file": "site/src/estimate/Worked.tsx",
@@ -3757,11 +3754,6 @@
           "file": "site/src/report/read.ts",
           "kind": "shared",
           "where": "project report: the read-back boxes (whyNot), and a client's project name"
-        },
-        {
-          "file": "site/src/report/CheckPage.tsx",
-          "kind": "shared",
-          "where": "project report: the summary's text boxes"
         },
         {
           "file": "site/src/report/Words.tsx",
