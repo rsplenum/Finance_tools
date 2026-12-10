@@ -66,7 +66,8 @@ export function chartFigure(n: number | undefined, s: ChartScale): string {
 /** The unit and places for a chart that prints `values` (every figure it shows, all its series). */
 export function chartScale(values: readonly (number | undefined)[]): ChartScale {
   const fine = values.filter(ok), most = Math.max(0, ...fine.map(Math.abs));
-  const unit = +(most / LAKH).toFixed(1) >= 100 ? 'crore' : +(most / 1000).toFixed(1) >= 100 ? 'lakh' : 'thousand';
+  // Crore only from ten crore: below it a bar of profit would read 0.05, too small to say anything (lakh to 999.9).
+  const unit = +(most / LAKH).toFixed(1) >= 1000 ? 'crore' : +(most / 1000).toFixed(1) >= 100 ? 'lakh' : 'thousand';
   // Apart in whole rupees, never alike in print where two places can tell them apart: Rahul's "1 or 2 decimals".
   const apart = [...new Set(fine.map((n) => Math.round(n)))];
   // Crore to two, as the headline writes it (`scaleOf`): a tenth of a crore is ten lakh, too coarse for a bar's figure.

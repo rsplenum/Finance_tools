@@ -5,9 +5,11 @@
  * Worked by hand, apart from the helper:
  * - 99,999 ÷ 1,000 = 99.999, 100.0 thousand at one place, so the chart goes up to lakh: 99,999 ÷ 1,00,000 = 0.99999, "1.0".
  * - 99,949 ÷ 1,000 = 99.949, "99.9" thousand: the whole chart under a lakh stays in thousands.
- * - 99,99,999 ÷ 1,00,000 = 99.99999, 100.0 lakh at one place, so crore: ÷ 1,00,00,000 = 0.9999999, "1.00" (crore to two places, as the headline writes it).
+ * - 99,99,999 ÷ 1,00,000 = 99.99999, "100.0" lakh: a chart stays in lakh to 999.9, so a small year still reads (crore would print 5,30,000 as "0.05").
+ * - 9,99,99,999 ÷ 1,00,000 = 999.99999, 1,000.0 lakh at one place, so crore: ÷ 1,00,00,000 = 9.9999999, "10.00" (crore to two places, as the headline writes it).
+ * - 2,46,00,000 and 80,00,000 are 246.0 and 80.0 lakh; 24,60,00,000 and 8,00,00,000 are 24.60 and 8.00 crore.
  * - 12,34,000 and 12,31,000 are 12.3 lakh both at one place, so two: 12.34 and 12.31.
- * - 2,46,00,000 ÷ 1,00,00,000 = 2.46 crore; 80,00,000 is 0.80 crore. 2,46,10,000 and 2,46,40,000 are 2.46 both at two places, and stay so: two places at most.
+ * - 24,61,10,000 and 24,61,40,000 are 24.61 crore both at two places, and stay so: two places at most.
  * - 1 and 2 rupees beside 3,00,000 are 0.00 lakh both: two places at most, as Rahul asked ("1 or 2 decimals").
  */
 import { describe, expect, it } from 'vitest';
@@ -21,11 +23,13 @@ describe('a chart’s figures in lakh or crore', () => {
     expect(say([99949])).toEqual({ head: '₹ thousand', places: 1, figures: ['99.9'] });
     expect(say([100000])).toEqual({ head: '₹ lakh', places: 1, figures: ['1.0'] });
     expect(say([9994999, 500000])).toEqual({ head: '₹ lakh', places: 1, figures: ['99.9', '5.0'] });
-    expect(say([9999999])).toEqual({ head: '₹ crore', places: 2, figures: ['1.00'] });
-    expect(say([10000000, 4500000])).toEqual({ head: '₹ crore', places: 2, figures: ['1.00', '0.45'] });
-    expect(say([24600000, 8000000])).toEqual({ head: '₹ crore', places: 2, figures: ['2.46', '0.80'] });
+    expect(say([9999999])).toEqual({ head: '₹ lakh', places: 1, figures: ['100.0'] });
+    expect(say([10000000, 530000])).toEqual({ head: '₹ lakh', places: 1, figures: ['100.0', '5.3'] });
+    expect(say([24600000, 8000000])).toEqual({ head: '₹ lakh', places: 1, figures: ['246.0', '80.0'] });
+    expect(say([99999999])).toEqual({ head: '₹ crore', places: 2, figures: ['10.00'] });
+    expect(say([246000000, 80000000])).toEqual({ head: '₹ crore', places: 2, figures: ['24.60', '8.00'] });
     expect(say([12340000000])).toEqual({ head: '₹ crore', places: 2, figures: ['1,234.00'] });
-    expect(say([24610000, 24640000])).toEqual({ head: '₹ crore', places: 2, figures: ['2.46', '2.46'] });
+    expect(say([246110000, 246140000])).toEqual({ head: '₹ crore', places: 2, figures: ['24.61', '24.61'] });
   });
   it('writes a loss with its minus, and nought without one', () => {
     expect(say([-250000, 500000])).toEqual({ head: '₹ lakh', places: 1, figures: ['-2.5', '5.0'] });
