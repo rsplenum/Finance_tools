@@ -14,7 +14,10 @@ import { afterDraw, BUTTON, LINK_BUTTON, Choice, FILLED, focusBox, goTo, HINT, k
 import { useWorkedKept, over } from '../worked/kept';
 import { MAIN, QUIET } from '../worked/parts';
 import { Asked, Facts, Paper, Pin, Plans, Tall, Tests, Tile, toBlock, Using, Weigh, YearStrip } from '../worked/answer/parts';
-import { storyOf } from './answer';
+import { mendViewOf, storyOf } from './answer';
+import { dscrMendOf } from './rounds';
+import { Locks, MendHead } from '../worked/Mend';
+import { openOptions, type DscrLockId } from '../../../engine/mend';
 import { Rupee } from './Case';
 import { Scenarios } from '../worked/Scenarios';
 import type { ScenarioText } from '../worked/scenarios';
@@ -35,7 +38,7 @@ import { YourCase } from './YourCase';
 import { Sheet } from '../worked/Sheet';
 import { AheadAsk, BooksAsk, LoansAsk, RepayAsk, SizeAsk, YearsAsk } from './LoanAsk';
 import { Limits, Room } from './Pictures';
-import { N, STORY, W } from './words';
+import { MEND, N, STORY, W } from './words';
 import { ExampleBand, ExampleLink, ExampleScope, caseIn, entryOf, libraryOf, useExample } from '../LoadExample';
 import { DSCR_EXAMPLES } from './examples';
 import { ClientBand, ClientLink, useClientFor } from '../clients/ForClient';
@@ -132,6 +135,8 @@ export function DscrWorked() {
   // Start fresh (Rahul, 22-11-2026, point 1: nothing fills itself on opening).
   const [ownCase, setOwnCase] = useState<Case>(() => blankCase(thisMonth()));
   const [held, setHeld] = useState<Held>();
+  // The check's locks (MEND1b): what the borrower holds as it is; the plans it rules out are set aside, for the session.
+  const [locks, setLocks] = useState<DscrLockId[]>([]);
   const [past, setPast] = useState<Case[]>([]), last = useRef(0);
   const [used, setUsed] = useState<Fix>();
   const [cleared, setCleared] = useState<Case>();
@@ -282,7 +287,8 @@ export function DscrWorked() {
   const flow: Flow = { tool: 'dscr', at: whole ? 'answer' : 'form', way: pro ? 'pro' : 'simple',
     // The figures wait on the facts, never on the lender's target: with the facts in and no target they stand, provisional (D-UX-358).
     left: Math.max(p.statement && !p.blocked ? 0 : Math.max(1, p.needs.length), left.length) };
-  const story = storyOf(p, r, options, target.minimum), S = STORY;
+  const open = openOptions(options, locks), story = storyOf(p, r, open, target.minimum), S = STORY;
+  const mend = useMemo(() => (options.length ? dscrMendOf(c.s) : undefined), [c.s, options.length]);
   const run = runOf(c.s, yearsOf(c.s));
   const amountTo = (n: number) => change((x) => ({ ...x, loan: { ...x.loan, amount: inr(n) } }));
   // A fix used or taken back moves the answer: the answer takes the focus and comes into view, its status line saying the new sentence.
@@ -343,12 +349,21 @@ export function DscrWorked() {
 
   // 3. What would make it work? The ready plans, each one line and one "Use this"; said only when short.
   const b = p.reach?.breaks;
-  const fix = story.fix && <Asked id="fix" q={story.fix.q} a={story.fix.a}>
+  // The check's head (MEND1b, the project report's MEND1): the count, the loan as asked drawn year by year, why its weakest
+  // year misses and what reaches the benchmark (said here once), then the locks and the plans left, least change first.
+  const mv = whole && mend && story.why ? mendViewOf(mend, story.why.tests, b) : undefined;
+  const plansLine = story.fix?.kind === 'plans' ? (story.fix.plans.length === 1 ? MEND.plans.one : MEND.plans.some(story.fix.plans.length)) : undefined;
+  const fix = story.fix && <Asked id="fix" q={mv ? S.fix.q : story.fix.q} a={mv ? undefined : story.fix.a}>
+    {mv && <MendHead v={mv} id="dscr" part={MEND.part} />}
+    {mv && options.length > 0 && <Locks id="dscr" words={MEND.locks} on={locks} set={setLocks} />}
+    {mv && (plansLine ? <p data-testid="dscr-plans-line" class="ans-note mt-6 text-ink">{plansLine}</p>
+      : options.length > 0 && !open.length ? <p data-testid="dscr-locked" class="ans-note mt-6 text-ink">{MEND.locked}</p>
+      : story.fix.kind === 'none' || !mv.worst ? <p class="ans-note mt-6 text-ink">{story.fix.kind === 'profit' ? S.fix.profit(b?.fy ?? '', b?.pbdit?.by ?? '', b?.pbdit?.pct) : S.fix.none}</p> : null)}
     <Plans plans={story.fix.plans} use={N.options.use} head={N.options.head} onUse={(id, least) => { const o = options.find((x) => x.id === id); if (o) useFix(o, least); }} />
-    {whole && story.fix.kind === 'plans' && b?.pbdit?.way === 'rise' && <p class="ans-note">{S.room.profit(b.fy, b.pbdit.by, b.pbdit.pct)}</p>}
-    {pro && roomOf('amount')}
+    {!mv && whole && story.fix.kind === 'plans' && b?.pbdit?.way === 'rise' && <p class="ans-note">{S.room.profit(b.fy, b.pbdit.by, b.pbdit.pct)}</p>}
+    {pro && !locks.includes('money') && roomOf('amount')}
     {/* The shortest repayment that works, only where no plan above already offers a longer term. */}
-    {pro && !options.some((o) => o.id === 'longer') && roomOf('repay')}
+    {pro && !locks.includes('terms') && !open.some((o) => o.id === 'longer') && roomOf('repay')}
   </Asked>;
 
   // The bank's other tests and the loan taken other ways: open in Professional, one closed fold in Simple saying what it adds.
@@ -453,7 +468,8 @@ export function DscrWorked() {
     if (st.id === 'pl') { const y = booksOf(c.s).years[0];
       return y ? PL_KEYS.filter((k) => y[k].trim()).map((k) => ({ key: `pl-${k}`, label: N.size.lines[k], text: `₹${y[k]}`, go: () => goHead('pl') })) : []; }
     return view.sections.flatMap((x) => x.rows.filter((r) => r.whose === 'yours' && rowStep(r, x.id) === st.id))
-      .map((x) => ({ key: x.key, label: x.label, text: x.value, go: () => openRow(x) }));
+      .map((x) => { const was = used?.was && (x.key === 'amount' ? used.was.amount : x.key === 'years' ? used.was.term : undefined);
+        return { key: x.key, label: x.label, text: x.value, go: () => openRow(x), ...(was !== undefined && was !== x.value ? { was } : {}) }; });
   };
   // The answer's page (UX-30.1): the verdict first, then what would make it work, the years and the bank's other tests,
   // then the statement and its files (UX-29.1). The rail's Answer opens it; a loaded example and Carry on land here.

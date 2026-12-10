@@ -5,8 +5,9 @@
  * downloads.
  */
 import { amortization } from '../../../engine/dscr';
-import { dscrOptions, type DscrOption, type LinkTerms, type OptionId } from '../../../engine/dscr-linked';
+import { dscrOptions, linkedAt, type DscrOption, type LinkTerms, type OptionId } from '../../../engine/dscr-linked';
 import type { DscrCase } from '../../../engine/dscr-plan';
+import { byStrain, dscrBarsOf, dscrCauseOf, dscrPartYears, type Bar, type DscrCause } from '../../../engine/mend';
 import { inr } from '../../../engine/util';
 import { dscrCaseOf, withInstalments, type State } from './model';
 import { rupees as rs } from '../money';
@@ -42,10 +43,13 @@ export function setupOf(s: State): Setup | undefined {
 const TITLES: Record<OptionId, string> = { longer: 'Repay over longer', own: 'Bring your own money', mix: 'Some of both' };
 /** A plan over whole years carries the shortest that works when that is not whole years (F-1 point 6): its terms and term, and a line. */
 export interface Least { terms: LinkTerms; term: string; line: string }
-export interface OptionView { id: OptionId; title: string; terms: LinkTerms; lines: [string, string][]; more: string; extra: string; least?: Least }
-/** The ready plans in words: what each changes and its cost beside the plan as typed; none marked best (D-UX-229). */
+/** `bars`: the plan's own DSCR by year against the lowest year's benchmark, for a small copy of the chart (MEND1b). */
+export interface OptionView { id: OptionId; title: string; terms: LinkTerms; lines: [string, string][]; more: string; extra: string; least?: Least; bars: Bar[]; level?: number }
+/** The ready plans in words: what each changes and its cost beside the plan as typed; none marked best (D-UX-229), and
+ * the one that strains least first (MEND1b, as the project report's plans: engine/mend.ts `dscrStrain`). */
 export function optionsOf(u: Setup, most: number): OptionView[] {
-  return dscrOptions(u.c, { most, step: STEP }).map((o: DscrOption) => {
+  const level = u.c.target.minimum ?? u.c.target.average;
+  return byStrain(u.c, dscrOptions(u.c, { most, step: STEP })).map((o: DscrOption) => {
     const i = instalment(u.c, o.terms), d = o.interest - (u.typedInterest ?? o.interest);
     return {
       id: o.id, title: TITLES[o.id], terms: o.terms,
@@ -57,6 +61,7 @@ export function optionsOf(u: Setup, most: number): OptionView[] {
       // The same in a few words, for the plans' table (POL3): its column head says against what.
       extra: u.typedInterest === undefined ? '' : Math.round(d) === 0 ? 'the same' : `${rs(Math.abs(d))} ${d > 0 ? 'more' : 'less'}`,
       ...(o.least ? { least: leastOf(u, o, o.least) } : {}),
+      bars: level === undefined ? [] : dscrBarsOf(o.plan.statement, level, dscrPartYears({ ...u.c.loan, ...o.terms })), ...(level !== undefined ? { level } : {}),
     };
   });
 }
@@ -72,4 +77,17 @@ function leastOf(u: Setup, o: DscrOption, l: NonNullable<DscrOption['least']>): 
 /** The loan's three answers written back, as the borrower would type them. */
 export function writeTerms(s: State, t: LinkTerms): State {
   return { ...s, loan: { ...withInstalments(s.loan, String(t.instalments)), amount: inr(t.amount, Number.isInteger(t.amount) ? 0 : 2), ratePct: String(Number(t.ratePct.toFixed(2))) } };
+}
+
+/** The check's head on the DSCR (MEND1b, as the project report's MEND1): the loan as asked, its DSCR by year as bars against
+ * the lowest year's benchmark, and the cause of its weakest year, from the engine (engine/mend.ts); the words in words.ts
+ * `MEND`. `missed` and `read` are the lender's tests as the answer's table shows them, so the two readings agree. */
+export interface DscrMend { bars: Bar[]; level: number; cause?: DscrCause }
+export function dscrMendOf(s: State): DscrMend | undefined {
+  const u = setupOf(s), level = u?.c.target.minimum ?? u?.c.target.average;
+  if (!u || level === undefined) return undefined;
+  const plan = linkedAt(u.c, u.typed);
+  if (!('statement' in plan)) return undefined;
+  const parts = dscrPartYears(u.c.loan), cause = dscrCauseOf(plan, level, parts);
+  return { bars: dscrBarsOf(plan.statement, level, parts), level, ...(cause ? { cause } : {}) };
 }

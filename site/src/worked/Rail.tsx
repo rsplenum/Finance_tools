@@ -5,6 +5,11 @@
  * tool says its answers are in, never because it was visited, and a head with answers still to give says how many under
  * its name. Nothing is worked out here: the tool hands in each head's name, what is left and whether it is done.
  */
+/** MEND1b: an answer a plan at the check changed, marked under it with what it was, for the session (the one copy of the words). */
+export const CHANGED = { mark: 'Changed at the check', was: (w: string) => `It was ${w || 'none'}.` };
+export const Changed = ({ was }: { was: string }) =>
+  <span data-testid="case-changed" class="case-entry-changed" title={CHANGED.was(was)}>{CHANGED.mark}<span class="sr-only">. {CHANGED.was(was)}</span></span>;
+
 export interface RailHead {
   id: string; name: string; /** Answers still to give under it. */ left?: number; done?: boolean;
   /** The head's whole name, said where the rail runs down the left (FLOW2, from 1024 px); the short name across the top. */
@@ -15,7 +20,8 @@ export interface RailHead {
   entries?: CaseEntry[];
 }
 /** An answer read back on the rail: its label, what was typed in the borrower's words, and the tool's own way to change it. */
-export interface CaseEntry { key: string; label: string; text: string; go: () => void }
+/** `was`: the answer before a plan from the check changed it (MEND1b, as the report's Review): marked until the next change. */
+export interface CaseEntry { key: string; label: string; text: string; go: () => void; was?: string }
 export interface RailWords { step: (i: number) => string; done: string; left?: (n: number) => string }
 
 /**
@@ -76,7 +82,7 @@ export function Rail({ heads, at, onGo, label, tid, words, fit, pinned = true, s
           {h.entries && h.entries.length > 0 && !shut?.(i) && <div data-case-entries class="case-entries">{h.entries.map((e) =>
             <button key={e.key} type="button" data-case-entry data-k={e.key} class="case-entry" title={`${e.label}: ${e.text}`} onClick={e.go}>
               {/* A label that is the step's own name again is said once, to a screen reader only ("Say it once"). */}
-              <span class={e.label === h.full || e.label === h.name ? 'sr-only' : 'case-entry-label'}>{e.label}<span class="sr-only">: </span></span><span class="case-entry-text">{e.text}</span></button>)}</div>}
+              <span class={e.label === h.full || e.label === h.name ? 'sr-only' : 'case-entry-label'}>{e.label}<span class="sr-only">: </span></span><span class="case-entry-text">{e.text}</span>{e.was !== undefined && <Changed was={e.was} />}</button>)}</div>}
         </li>;
       })}
     </ol>

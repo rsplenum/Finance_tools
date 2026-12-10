@@ -774,3 +774,21 @@ export const STORY = {
     hints: 'Where each figure comes from',
   },
 };
+
+/** The check's head (MEND1b, the project report's MEND1 words where they say the same): the count of the lender's tests
+ * missed, the cause of the weakest year, what reaches the benchmark, and the locks. */
+export const MEND = {
+  count: (missed: number, read: number) => (missed ? `${missed} of ${read} benchmarks miss.` : 'Every benchmark is met.'),
+  part: 'A part year of instalments.',
+  cause: {
+    running: (fy: string, running: string, level: string) => `In ${fy} the loans already running take ${running}; without them the year would reach ${level}.`,
+    heavy: (fy: string, service: string, average: string) => `${fy} is the loan’s heaviest year: ${service}, against ${average} in a full year.`,
+    falls: (fy: string, cash: string, was: string, before: string) => `In ${fy} the cash for the loan falls to ${cash}, from ${was} in ${before}.`,
+    thin: (fy: string, below: boolean) => `In ${fy}, the lowest year, the business has ${below ? 'less' : 'only a little more'} for the loan than its payments take.`,
+  },
+  profit: (by: string, pct: string | undefined, level: string) => `${by} more profit that year${pct ? ` (${pct})` : ''} would reach ${level}.`,
+  cash: (short: string, level: string) => `${short} more cash that year would reach ${level}.`,
+  plans: { one: 'This plan works.', some: (n: number) => `Any of these ${['', '', 'two', 'three', 'four', 'five'][n] ?? n} works, the least change first.` },
+  locks: { money: 'I cannot bring more money', terms: 'The loan’s terms stay as asked' },
+  locked: 'Every plan changes what you hold as it is. Untick one to see them.',
+} as const;

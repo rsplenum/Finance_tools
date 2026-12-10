@@ -11,7 +11,10 @@ import type { PlanCell } from '../worked/answer/parts';
 import type { YearRow } from '../worked/YearChart';
 import type { Preview } from './model';
 import { barsOf, money, pastBarsOf, type OptionCard, type Reading } from './worked';
-import { N, STORY, W } from './words';
+import { MEND as M, N, STORY, W } from './words';
+import type { DscrMend } from './rounds';
+import type { MendHeadView } from '../worked/Mend';
+import { rupees } from '../money';
 
 /** A question and its answer: the heading of a block. `word` is the answer's one large word ("Yes."). */
 export interface Told { q: string; a: string; word?: string }
@@ -47,7 +50,8 @@ function planOf(o: OptionCard): PlanLine {
   const cell = (label: string): PlanCell => { const r = o.rows.find((x) => x.label === label); return { text: r?.now ?? '–', changed: Boolean(r?.was) }; };
   return { id: o.id, title: o.title, ...(o.more ? { more: o.more } : {}), extra: o.extra,
     loan: cell('The loan'), own: cell('Your own money'), over: cell('Repay over'), each: cell('Each instalment'),
-    ...(o.least ? { least: { line: o.least.line, use: N.options.useLeast(o.least.term) } } : {}), ...(o.note ? { note: o.note } : {}) };
+    ...(o.least ? { least: { line: o.least.line, use: N.options.useLeast(o.least.term) } } : {}), ...(o.note ? { note: o.note } : {}),
+    ...(o.bars?.length && o.level !== undefined ? { bars: o.bars, level: o.level } : {}) };
 }
 
 /** The years as one picture: the audited years as if the loan had run, then the years ahead, each with the engine's ratio. */
@@ -144,4 +148,21 @@ export function storyOf(p: Preview, r: Reading, options: OptionCard[], bench: st
     ...(why ? { why } : {}), ...(fix ? { fix } : {}), ...(room ? { room } : {}),
     paper: { q: S.paper.q, a: open ? S.paper.open : r.state === 'wait' ? S.paper.wait : r.state === 'carries' ? S.paper.carries : S.paper.short },
   };
+}
+
+/** The check's head in words (MEND1b): the count from the tests the answer's table shows, the chart's bars, and the cause
+ * of the weakest year with what reaches the benchmark: the profit the lowest year needs when the engine finds it (said
+ * here once, in place of a line of its own), else the cash short. */
+export function mendViewOf(m: DscrMend, tests: TestRow[], b: NonNullable<Preview['reach']>['breaks']): MendHeadView {
+  const read = tests.filter((t) => t.ok !== undefined), missed = read.filter((t) => t.ok === false).length, c = m.cause;
+  const level = m.level.toFixed(2);
+  const cause = c && ({
+    running: () => M.cause.running(c.fy, rupees(c.running), level),
+    heavy: () => M.cause.heavy(c.fy, rupees(c.service), rupees(c.serviceAverage)),
+    falls: () => M.cause.falls(c.fy, rupees(c.available), rupees(c.before?.available), c.before?.fy ?? ''),
+    thin: () => M.cause.thin(c.fy, c.available < c.service),
+  } as const)[c.kind]();
+  const rise = c && b?.fy === c.fy && b.pbdit?.way === 'rise' ? b.pbdit : undefined;
+  const worst = c && (rise ? M.profit(rise.by, rise.pct, level) : M.cash(rupees(c.short), level));
+  return { count: M.count(missed, read.length), bars: m.bars, level: m.level, ...(cause ? { cause } : {}), ...(worst ? { worst } : {}) };
 }
