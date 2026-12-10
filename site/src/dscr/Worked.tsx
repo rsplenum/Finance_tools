@@ -11,7 +11,7 @@ import { isoDate } from '../download';
 import { readBack as amountRead } from '../amount';
 import { SHARED, beyond, plain } from '../words';
 import { afterDraw, BUTTON, LINK_BUTTON, Choice, FILLED, focusBox, goTo, HINT, keepYears, LABEL, TextField, Tick } from '../fields';
-import { useWorkedKept, over } from '../worked/kept';
+import { keepMarks, keptMarks, useWorkedKept, over } from '../worked/kept';
 import { MAIN, QUIET } from '../worked/parts';
 import { Asked, Facts, Paper, Pin, Plans, Tall, Tests, Tile, toBlock, Using, Weigh, YearStrip } from '../worked/answer/parts';
 import { mendViewOf, storyOf } from './answer';
@@ -176,6 +176,10 @@ export function DscrWorked() {
   // Only the borrower's own answers are kept, in one shape: the view is never written with them (UX-24.6).
   useWorkedKept<Case>({ tool: 'dscr', version: KEPT_VERSION, blank: () => blankCase(thisMonth()), forward, isBlank },
     ownCase, (x) => setHeld({ c: canon(x), pro: !!(x as Case & { pro?: boolean }).pro }));
+  // The fix in use, with the case before it (so Take back still works), kept across a reload with the borrower's own case
+  // (MEND1d): written as it changes while that case shows, never the example's nor while kept answers wait on their card.
+  const marksReady = useRef(false);
+  useEffect(() => { if (!marksReady.current) { marksReady.current = true; return; } if (!ex.on && !held) keepMarks('dscr', used && { used, before: past[past.length - 1] }); }, [used]);
   // For a client (SUBS2): who runs it, its latest year and that year's books from the card, over the borrower's own case.
   const cf = useClientFor<Case>('dscr', ownCase, setOwnCase, () => import('../clients/map-dscr').then((m) => m.toDscr), () => blankCase(thisMonth()));
   const p = useMemo(() => previewOf(c.s), [c.s]);
@@ -554,11 +558,12 @@ export function DscrWorked() {
     {held && !ex.on && <Resume c={held.c} p={previewOf(held.c.s)} r={readingOf(held.c, previewOf(held.c.s))}
       onGo={() => {
         const h = held;
-        setHeld(undefined); setOwnCase(h.c); if (h.pro) setProWay(true); bump();
+        const m = keptMarks<{ used: Fix; before?: Case }>('dscr');
+        setHeld(undefined); setOwnCase(h.c); if (m?.used) { setUsed(m.used); if (m.before) setPast([canon(m.before)]); } if (h.pro) setProWay(true); bump();
         // Carry on comes back to the next question: the step that asks it, or the answer once all are in.
         flip(stepsOf(h.c.s).find((x) => stepLeft(h.c, x) > 0)?.id ?? LAST);
       }}
-      onFresh={() => { setHeld(undefined); startOver(); setCleared(undefined); }} />}
+      onFresh={() => { setHeld(undefined); startOver(); setCleared(undefined); keepMarks('dscr', undefined); }} />}
     {/* MODE4: what a figure leaves out, once one shows; before that the rail's counts and the answer's chips say it. */}
     {mark && !waiting && head === LAST && <p data-testid="mark" class="mt-2 text-base text-ink-muted"><span class="mr-1.5 inline-flex items-center rounded-full bg-warn-tint px-2 py-0.5 text-sm font-semibold text-warn">{N.provisional}</span>{' '}{mark}</p>}
     <Pin watch="answer-h" state={r.state} word={story.can.word} a={needs ? r.text : story.can.a} />

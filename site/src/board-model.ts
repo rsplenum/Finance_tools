@@ -37,7 +37,7 @@ export const ratioAt = (x: number, c: RatioCheck) => {
 export const inSentence = (label: string) => (/^[A-Z][A-Z]/.test(label) ? label : label[0].toLowerCase() + label.slice(1));
 export const listed = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
 /** What a ratio's shortfall is more of, in plain words (engine/ratios.ts's `short.of`). */
-const SHORT_OF: Record<Shortfall, string> = {
+export const SHORT_OF: Record<Shortfall, string> = {
   cash: 'cash to pay the loan', profit: 'profit before interest and tax', currentAssets: 'current assets (stock, debtors and cash)',
   netWorth: 'net worth (the promoters’ money and the profit kept)', fixedAssets: 'net fixed assets', security: 'security',
   pbdit: 'profit before interest, depreciation and tax',

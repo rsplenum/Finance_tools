@@ -3605,10 +3605,22 @@ check('projections-1', '/projections/', async () => {
   await expectFigures(page, v, 'proj-limit', '48,40,000', 'PROJ1: case Q\'s limit for 2027-28');
   if (!(await page.getByTestId('proj-misses').count())) v('PROJ1: case Q misses two benchmarks, but the verdict does not say so');
   await expectFigures(page, v, 'proj-gap', '… 2027-28 … 6,53,683 …', 'PROJ1b: case Q\'s funds to find beyond the limit, never borrowed');
-  await expectFigures(page, v, 'proj-fix-capitalIn', '6,79,510 …', 'PROJ1: case Q\'s capital, worked in closed form');
-  await page.getByTestId('proj-use-capitalIn').click();
+  // MEND1d: the check's count and cause (TOL/TNW's net worth short, worked twice in tests/mend-proj.test.ts), the plan.
+  await expectFigures(page, v, 'proj-mend-count', '2 8 …', 'MEND1d: case Q misses 2 of the 8 benchmarks read');
+  await expectFigures(page, v, 'proj-mend-cause', '… 2026-27 … 6,79,510 …', 'MEND1d: case Q\'s cause, TOL/TNW\'s net worth short');
+  await expectFigures(page, v, 'option-capitalIn', '… 6,79,510 …', 'PROJ1: case Q\'s capital, worked in closed form');
+  await page.getByTestId('proj-lock-money').click().catch(() => v('MEND1d: no lock "I cannot bring more money" on the projections'));
+  if (await page.getByTestId('option-capitalIn').count()) v('MEND1d: the money held, more capital is still offered');
+  if (!(await page.getByTestId('proj-mend-none').count())) v('MEND1d: the money held, the check does not say no plan is left');
+  await page.getByTestId('proj-lock-money').click().catch(() => {});
+  await page.getByTestId('use-capitalIn').click();
   if (!(await page.getByTestId('proj-verdict').count())) v('PROJ1: the capital used, case Q still misses');
   await expectFigures(page, v, 'proj-used', '6,79,510', 'PROJ1: the change in use');
+  // The mark on the rail stays across a reload (MEND1d): Carry on brings the case and the mark back.
+  await page.waitForTimeout(300);
+  await page.reload();
+  await page.getByTestId('resume-go').click({ timeout: 5000 }).catch(() => v('MEND1d: the projections are not offered back after a reload'));
+  if (!(await page.getByTestId('case-changed').count())) v('MEND1d: "Changed at the check" is gone from the projections\' rail after a reload');
   await leave(page, '#fld-proj-name', 'Sample Metals');
   const save = saver(page, v);
   const pdf = await save('proj-download-pdf');

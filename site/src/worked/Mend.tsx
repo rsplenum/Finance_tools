@@ -50,7 +50,9 @@ export const barsSaid = (bars: Bar[], level: number) =>
 
 /** `cols`, when given, one per bar: the year's key and words, and its kind said once above its run (the books' years
  * as if the loan had run, then the years ahead), so one chart holds every year the answer weighs (MEND1c). */
-export interface MendHeadView { count: string; bars: Bar[]; level: number; cause?: string; worst?: string; cols?: BarCol[] }
+export interface MendHeadView { count: string; bars: Bar[]; level: number; cause?: string; worst?: string; cols?: BarCol[];
+  /** "Why:" before the cause; by default only when a drawn year misses (the projections' cause may be a ratio, MEND1d). */
+  why?: boolean }
 
 /** The count, the chart and the cause: the first thing under Make it work's title. `id` prefixes the test ids
  * (`rep` on the report, `dscr` on the DSCR); `part` names what a starred year is short of. `tests`: which benchmarks
@@ -70,7 +72,7 @@ export function MendHead({ v, id, part, tests, notes }: { v: MendHeadView; id: s
       {starred && <p class="mt-1 text-xs text-ink-muted">* {part}</p>}
     </div>}
     {v.cause && <p data-testid={`${id}-mend-cause`} class="mt-3 max-w-prose text-sm text-ink">
-      {misses.length > 0 && <b class="font-medium text-bad">Why: </b>}{v.cause}{v.worst ? ` ${v.worst}` : ''}</p>}
+      {(v.why ?? misses.length > 0) && <b class="font-medium text-bad">Why: </b>}{v.cause}{v.worst ? ` ${v.worst}` : ''}</p>}
     {notes && <div class="ans-note mt-2 max-w-prose space-y-1">{notes}</div>}
   </div>;
 }

@@ -9,13 +9,18 @@ import { partnersIn, type PartnersText } from '../partners-in';
 import { HEADS, overLimit, subtotalsOf, type Cma, type CmaYear, type HeadId, type Subtotals } from '../../../engine/cma';
 import { castCma } from '../../../engine/cast-cma';
 import { AHEAD_IDS, pastAsked, project, projYearName, projYears, PROJ_DATA, type AheadId, type PastId, type ProjInput, type Projection } from '../../../engine/projections';
-import { LEVER_ORDER, projCollateralNeeded, projDiagnose, projFixes, type LeverId, type ProjFixes } from '../../../engine/projections-fix';
+import { LEVER_ORDER, projCollateralNeeded, projDiagnose, type LeverId, type ProjFixes } from '../../../engine/projections-fix';
 import { inr } from '../../../engine/util';
 import { borrowerOf, partnersTotal, withTaxedAsBooked } from '../../../engine/tax';
 import { questionsLeft, ALL_ANSWERED, verdictWords } from '../verdict';
 import { fitted } from './choices';
 import { amountOf, emptyState as cmaEmpty, tidyAmount, viewOf, type CmaState, type CmaView, type ViewTable } from '../cma/model';
 import { rupees as rs } from '../money';
+import { projMendOf, type ProjCause } from '../../../engine/mend-proj';
+import type { Bar } from '../../../engine/mend';
+import { SHORT_OF, upRupees } from '../board-model';
+import { ratio, type MendHeadView } from '../worked/Mend';
+import { P } from './words';
 
 export { tidyAmount, amountOf };
 export type Books = Record<HeadId, string>;
@@ -79,6 +84,11 @@ export function inputOf(s: ProjState): ProjInput {
 
 export interface LimitBar { key: string; label: string; n: number; text: string; main?: boolean }
 export interface FixView { id: LeverId; text: string; then: string; value: string }
+/** A plan of the check (MEND1d): the lever as it stands and as it becomes, the limit then and the lowest DSCR then. */
+export interface ProjPlanView { id: LeverId; title: string; now: string; becomes: string; value: string; limit: string; limitMoves: boolean; lowest?: string; bars?: Bar[] }
+/** The check that makes it work: its head (the count, the DSCR drawn, the cause), the plans least change first, and what
+ *  they do (meet the benchmarks missed, find the funds). */
+export interface ProjMendView { head: MendHeadView; plans: ProjPlanView[]; what: string; dscrCause: boolean }
 /** A benchmark in its worst year ahead. `na`: FLOW1, the ratio has nothing to read in this case (no term loan, no interest),
  * so it is not counted: its reason shown, never a figure. */
 export interface CheckView { id: string; label: string; level: string; worst: string; fy: string; verdict: 'meets' | 'misses' | 'wait' | 'na'; na?: string }
@@ -95,6 +105,8 @@ export interface ProjView extends Omit<CmaView, 'limits' | 'key' | 'aboveNeed'> 
   /** For the paper's facts: who runs the business (it sets the tax), and how the term loans are repaid, in a few words. */
   taxBy: string; repaid: string;
   fixes: FixView[]; cannot: string[]; collateral?: string;
+  /** The check, when a benchmark misses or funds are short (MEND1d). */
+  mend?: ProjMendView;
   /** The changes in use, each with what it was. */
   used: { id: LeverId; text: string }[];
   growth: { est: string; ahead: string };
@@ -125,6 +137,19 @@ const LEVER_WORDS: Record<LeverId, { fix: (n: number, now: number) => string; us
 export const LEVER_NAMES: Record<LeverId, string> = {
   capitalIn: 'More capital', drawingsPct: 'Lower drawings', bankWc: 'Less bank borrowing', debtorDays: 'Fewer debtor days', stockDays: 'Fewer stock days', creditorDays: 'More creditor days',
 };
+/** A lever's figure as it reads in a plan and on the case rail: none, rupees, a share or days. */
+export const leverText = (id: LeverId, n: number) => (LEVER_WORDS[id].kind === 'rs' ? (n ? rs(n) : 'None') : LEVER_WORDS[id].kind === 'pct' ? `${share(n)}%` : `${days(n)} days`);
+/** A lever as typed, read back on the case rail. */
+export const leverTyped = (id: LeverId, t: string) => (LEVER_WORDS[id].kind === 'rs' ? `₹${t}` : LEVER_WORDS[id].kind === 'pct' ? `${t}%` : `${t} days`);
+const up = (n: number) => `₹${upRupees(n)}`;
+/** The cause in a sentence, every figure the engine's (engine/mend-proj.ts, worked twice there). */
+function causeWords(c: ProjCause, labels: Map<string, string>): string {
+  const M = P.mend;
+  if (c.kind === 'funds') return M.funds(c.fy, up(c.short), rs(c.bank));
+  if (c.kind === 'ratio') return M.ratio(labels.get(c.id) ?? c.id, c.fy, c.worst === undefined ? undefined : against(c.worst, c.level, c.at), M.at[c.at], two(c.level), up(c.short), SHORT_OF[c.of]);
+  return M.year(c.fy, rs(c.available), ratio(c.dscr), rs(c.service), two(c.level), up(c.short))
+    + (c.kind === 'heavy' ? M.heavy(rs(c.serviceAverage)) : c.kind === 'falls' && c.before ? M.falls(rs(c.before.available), c.before.fy) : '');
+}
 const valueText = (id: LeverId, n: number) => (LEVER_WORDS[id].kind === 'rs' ? inr(n) : String(n));
 
 /** A year's kind for the CMA's forms: a past year is drawn as the CMA draws an audited one; its name is put back after. */
@@ -164,7 +189,19 @@ function viewOfProj(p: Projection, x: ProjInput): ProjView {
   const gap = AHEAD_IDS.filter((id) => p.gap[id] > 0).map((id) => { const y = p.years.find((t) => t.id === id) as Projection['years'][number]; return { fy: y.fy, n: p.gap[id], text: rs(p.gap[id]) }; });
   const verdict = `${verdictWords('benchmark', counted.length, misses, wait)}${missed.length ? `: ${missed.join(', ')}` : ''}.${gap.length
     ? ` The business needs more than the bank lends in ${gap.length === 1 ? 'one year' : `${gap.length} years`} ahead: funds to find.` : ''}`;
-  const f: ProjFixes | undefined = d.misses.some((id) => id !== 'securityCover') || gap.length ? projFixes(x) : undefined;
+  // The check (MEND1d): one run of every plan, read for the plans, the levers not enough alone and the fixes the paper lists.
+  const m = projMendOf(x, p), labels = new Map(checks.map((k) => [k.id, k.label]));
+  const f: Pick<ProjFixes, 'fixes' | 'cannot'> | undefined = m && (m.plans.length || m.cannot.length)
+    ? { fixes: m.plans.map((o) => ({ id: o.id, now: o.now, needed: o.needed, strain: o.strain, projection: { limit: o.limit } as Projection })), cannot: m.cannot } : undefined;
+  const dscrCause = !!m?.cause && m.cause.kind !== 'funds' && m.cause.kind !== 'ratio';
+  const benchmarks = !!m?.misses.some((id) => id !== 'funds' && id !== 'securityCover');
+  const mend: ProjMendView | undefined = m && {
+    head: { count: P.mend.count(m.misses.filter((id) => id !== 'funds').length, m.read, m.misses.filter((id) => id !== 'funds').map((id) => labels.get(id) ?? id).join(', '), m.funds.length),
+      bars: m.misses.some((id) => id === 'dscrLowest' || id === 'dscrAverage') ? m.bars : [], level: m.level, ...(m.cause ? { cause: causeWords(m.cause, labels) } : {}), why: !!m.cause },
+    plans: m.plans.map((o) => ({ id: o.id, title: LEVER_NAMES[o.id], now: leverText(o.id, o.now), becomes: leverText(o.id, o.needed), value: valueText(o.id, o.needed),
+      limit: rs(o.limit), limitMoves: Math.abs(o.limit - p.limit) >= 1, ...(o.lowest !== undefined ? { lowest: ratio(o.lowest) } : {}), ...(dscrCause && o.bars.length ? { bars: o.bars } : {}) })),
+    what: P.fixWhat(benchmarks, gap.length > 0), dscrCause,
+  };
   const sc = d.checks.find((k) => k.id === 'securityCover'), need = sc && sc.meets === false ? projCollateralNeeded(x) : undefined;
   const fixes: FixView[] = (f?.fixes ?? []).map((k) => ({ id: k.id, text: LEVER_WORDS[k.id].fix(k.needed, k.now), then: `Limit then ${rs(k.projection.limit)}`, value: valueText(k.id, k.needed) }));
   const used = LEVER_ORDER.filter((id) => x[id] !== undefined).map((id) => ({ id, text: LEVER_WORDS[id].used(x[id] as number) }));
@@ -182,7 +219,7 @@ function viewOfProj(p: Projection, x: ProjInput): ProjView {
     ],
     checks, misses, verdict, gap, ...(gap.length ? { cashRunsOut: gap[0].fy } : {}), fixes, cannot: (f?.cannot ?? []).map((id) => LEVER_NAMES[id]),
     ...(need ? { collateral: `Security cover: collateral with a market value of ${rs(need)} or more brings it to ${two(sc?.level ?? 0)}.` } : {}),
-    used,
+    used, ...(mend ? { mend } : {}),
     rates: { tl: `${p.rates.tlFrom === 'books' ? 'From your books' : 'Yours'}: ${share(p.rates.tl)}%`, wc: `${p.rates.wcFrom === 'books' ? 'From your books' : 'Yours'}: ${share(p.rates.wc)}%` },
     loans: p.loans.by === 'books' ? (p.loans.due > 0 ? `Blank: they repay ${rs(p.loans.due)} a year, as your books show due, until nothing is owed.` : 'Your books show no term loan owed.')
       : `They are repaid in ${p.loans.months} months at ${rs(p.loans.emi)} a month.`,

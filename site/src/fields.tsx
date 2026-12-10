@@ -3,7 +3,7 @@ import { beyond, plain, SHARED } from './words';
 import { sameValue } from './amount';
 import { ID_SAID, idIn, withoutIds } from './ids';
 import type { ComponentChildren } from 'preact';
-import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { overdueNote, todayIso } from '../../engine/review';
 import { inAppBrowser, intentUrl } from './in-app';
 import { Headline, WordTick, head, rest } from './worked/answer/Headline';
@@ -702,6 +702,15 @@ export function useKept<T>(tool: string, s: T, set: (s: T) => void, blank: T, br
       else store().setItem(key, JSON.stringify({ shape, s: withoutIds(s) }));
     } catch { /* storage full or blocked: the answers stay for this view only */ }
   }, [s]);
+}
+/** The marks a check leaves ("Changed at the check", MEND1d): kept on the device beside the tool's draft, under their own key
+ * so the draft's shape stays as it was (an older draft is never dropped for them), held on the same Carry on card and
+ * gone with the draft when the reader starts fresh. Kept whole as one string, so any marks fit the one shape. */
+export function useKeptMarks<T>(tool: string, blank: T, held?: Held, off = false): [T, (f: T | ((m: T) => T)) => void] {
+  const [m, setM] = useState<T>(blank), none = JSON.stringify(blank), text = JSON.stringify(m);
+  const kept = useMemo(() => ({ m: text === none ? '' : text }), [text]);
+  useKept(`${tool}-marks`, kept, (d) => setM(d.m ? JSON.parse(d.m) as T : blank), { m: '' }, undefined, held, off);
+  return [m, setM];
 }
 /** One tool's kept drafts waiting on its Carry on card (MODE2, ledger UX-20.4b): a tool may keep more than one (the CMA's three). */
 interface Waiting { v: unknown; go: () => void; drop: () => void }

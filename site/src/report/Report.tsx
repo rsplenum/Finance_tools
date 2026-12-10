@@ -29,7 +29,7 @@ import type { Doc } from '../doc/doc';
 import { Companion, SAMPLE, SAMPLE_WORDS, lockedWords } from './Companion';
 import { paperOpen } from './gate';
 import { wordsNeeds, wordsTrue } from './words';
-import { autofill, afterDraw, answerRule, BUTTON, reach, Choice, Counter, FILLED, focusBox, goTo, HINT, How, SelectField, STATE, TextField, Tick, InAppNote, useStart, StartLine, useHeld, useKept, keepYears, type TextProps } from '../fields';
+import { autofill, afterDraw, answerRule, BUTTON, reach, Choice, Counter, FILLED, focusBox, goTo, HINT, How, SelectField, STATE, TextField, Tick, InAppNote, useStart, StartLine, useHeld, useKept, useKeptMarks, keepYears, type TextProps } from '../fields';
 import { PLAIN, SHORT, W } from './words';
 import { ExampleBand, ExampleHint, ExampleLink, ExampleScope, caseIn, entryOf, libraryOf, markExample, useExample, useExampleOn } from '../LoadExample';
 import { REPORT_EXAMPLES } from './examples';
@@ -297,7 +297,10 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
   const [used, setUsed0] = useState<PlanChange[]>([]);
   // What a way used at the check changed (MEND1): marked "changed at the check" in the data review until undone or the
   // form starts afresh; the figure it was is the first one, however many ways were used on it since.
-  const [atCheck, setAtCheck] = useState<PlanChange[]>([]);
+  // Kept across a reload with the borrower's own case (MEND1d); the example's are its own, gone as it opens or closes.
+  const [keptAt, setKeptAt] = useKeptMarks<PlanChange[]>('report', [], held), [exAt, setExAt] = useState<PlanChange[]>([]);
+  useEffect(() => setExAt([]), [ex.on, ex.id]);
+  const atCheck = ex.on ? exAt : keptAt, setAtCheck = ex.on ? setExAt : setKeptAt;
   const setUsed = (u: PlanChange[]) => { setUsed0(u); setAtCheck((a) => [...a, ...u.filter((c) => c.key !== 'pending' && !a.some((x) => x.field === c.field))]); };
   const use = (l: Levers) => { const a = applyPlan(s, l); setS(a.s); setUsed(a.changes); focusNext('#report-h'); };
   // Make it work's Use this (OR11d): one way's figures, with the same undo.
