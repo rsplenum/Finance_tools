@@ -273,7 +273,7 @@ export function Wizard({ p, stops, cur, untouched, onGo, back, figure, kind, top
     </Dialog>}
 
     <div id="walk-top" class="min-w-0 scroll-mt-36 lg:scroll-mt-24">
-      {top && <div data-mode-row class="mb-6 flex max-w-[40rem] flex-wrap items-center justify-between gap-3">{top}</div>}
+      {top && <div data-mode-row class="mb-6 flex max-w-[40rem] flex-wrap items-center gap-x-3 gap-y-2">{top}</div>}
       {above}
       <section data-testid="walk-step" data-stop={cur.id} aria-labelledby="walk-h" class="max-w-[40rem]">
         {untouched && <p data-testid="tool-kind" class="mb-2 text-sm text-ink-muted">{kind}</p>}

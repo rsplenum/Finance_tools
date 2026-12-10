@@ -1624,3 +1624,10 @@ button.review-line:hover { background: color-mix(in oklch, var(--ink) 5%, transp
 /* Whose a Professional box is: Yours on one typed over (worked/Assumed.tsx). */
 .pro-tag { display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.02em; color: var(--ink-muted); }
 .pro-tag[data-mine] { color: var(--ink); }
+
+/* UX-40: on a phone the mode row's toggle and its start actions (the worked example, Undo, Clear all) share one line:
+   the pills a little narrower and closer there, as wide as their words. */
+@media (max-width: 639.98px) {
+  [data-mode-row] { column-gap: 0.5rem; }
+  [data-mode-row] button { padding-inline: 0.75rem; }
+}

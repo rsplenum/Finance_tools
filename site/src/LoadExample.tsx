@@ -140,14 +140,18 @@ export function ExampleList({ lib, at, onPick, id }: { lib: ExampleLibrary; at?:
  * with a library it opens the cases to pick from in the one pop-up (KIT1, UX-20.8: the list opened below the screen and
  * pushed the side panel down), in view on every screen, with nothing behind it moving.
  */
-export function ExampleLink({ c, lib, onLoad, class: cls = 'mt-8' }: { c?: ExampleCase; lib?: ExampleLibrary; onLoad: (id?: string) => void; class?: string }) {
+export function ExampleLink({ c, lib, onLoad, class: cls = 'mt-8', row }: { c?: ExampleCase; lib?: ExampleLibrary; onLoad: (id?: string) => void; class?: string;
+  /** In the mode row beside the pill (UX-40): the button alone, its line said to a screen reader and on hover, so the row stays one line. */
+  row?: boolean }) {
   const [open, setOpen] = useState(false);
   const many = !!lib && lib.length > 1, one = c ?? lib?.[0];
-  return <div data-testid="example-link" class={cls}>
+  const line = many ? `${lib!.length} fictional cases, each worked out in full: pick one to see what goes in and what comes out` : one?.line;
+  return <div data-testid="example-link" class={row ? undefined : cls}>
     <button type="button" data-testid="example-load" class="inline-flex min-h-11 items-center justify-center rounded-full bg-ink/6 px-4 text-sm font-medium text-ink hover:bg-ink/12"
-      aria-expanded={many ? open : undefined} aria-controls={many ? 'example-cases' : undefined}
-      onClick={() => (many ? setOpen(!open) : onLoad(one?.id))}>Load a worked example</button>
-    <p class="text-sm text-pretty text-ink-muted">{many ? `${lib!.length} fictional cases, each worked out in full: pick one to see what goes in and what comes out` : one?.line}</p>
+      aria-expanded={many ? open : undefined} aria-controls={many ? 'example-cases' : undefined} aria-describedby={row ? 'example-line' : undefined} title={row ? line : undefined}
+      aria-label={row ? 'Load a worked example' : undefined}
+      onClick={() => (many ? setOpen(!open) : onLoad(one?.id))}>{row ? <><span class="sm:hidden">Worked example</span><span class="hidden sm:inline">Load a worked example</span></> : 'Load a worked example'}</button>
+    <p id={row ? 'example-line' : undefined} class={row ? 'sr-only' : 'text-sm text-pretty text-ink-muted'}>{line}</p>
     {many && open && <Sheet title="Worked examples" testid="example-sheet" onClose={() => setOpen(false)}>
       <ExampleList id="example-cases" lib={lib!} onPick={(id) => { setOpen(false); onLoad(id); }} /></Sheet>}
   </div>;

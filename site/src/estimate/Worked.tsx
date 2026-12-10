@@ -295,18 +295,17 @@ export function EstimateWorked() {
     <FlowMark f={flow} />
     {ex.on && <ExampleBand key="example" onClear={ex.clear} lib={LIB} onLoad={ex.load} />}
     <Desk label={SHARED.shaping} right wide={head === LAST} head={<>
-    <ModeRow><ModeSwitch ways={[['simple', E.simple], ['pro', E.pro]]} at={pro ? 'pro' : 'simple'} label={E.modes} onPick={(m) => toWay(m === 'pro')} /></ModeRow>
+    <ModeRow actions={<>
+      {!ex.on && !held.on && !past.length && !cleared && JSON.stringify(s) === JSON.stringify(EMPTY_PLAN) && <ExampleLink lib={LIB} onLoad={ex.load} row />}
+      {past.length > 0 && <button type="button" data-testid="undo" class={LINK_BUTTON} onClick={undo}>{E.undo}</button>}
+      {!ex.on && JSON.stringify(s) !== JSON.stringify(EMPTY_PLAN) && <button type="button" data-testid="pl-clear" class={LINK_BUTTON} onClick={startOver}>{E.over}</button>}
+      {cleared && <p role="status" class="flex flex-wrap items-center gap-x-2 text-sm text-ink-muted">{E.overDone}
+        <button type="button" data-testid="pl-clear-undo" class={LINK_BUTTON} onClick={() => { setS(cleared.s); setCleared(undefined); }}>{E.undo}</button></p>}
+    </>}><ModeSwitch ways={[['simple', E.simple], ['pro', E.pro]]} at={pro ? 'pro' : 'simple'} label={E.modes} onPick={(m) => toWay(m === 'pro')} /></ModeRow>
     <h1 id="est-title" tabIndex={-1} class="mt-1 text-page text-ink outline-none">{E.title}</h1>
     <p data-tool-intro data-testid="intro-lead" class="mt-2 max-w-prose text-sm text-ink-muted text-pretty">{E.lead}</p>
     <p data-tool-intro data-testid="kept-line" class="mt-1 max-w-prose text-sm text-ink-muted text-pretty">{E.kept}</p>
     {!ex.on && <Resume held={held} lines={keptPlan && [keptPlan.city, keptPlan.area.trim() ? `${keptPlan.area} ${keptPlan.unit === 'sqm' ? 'sq m' : 'sq ft'}` : undefined]} class="mt-4" />}
-    {!ex.on && !held.on && <ExampleLink lib={LIB} onLoad={ex.load} class="mt-4" />}
-    {cleared && <p role="status" class="mt-4 flex flex-wrap items-center gap-x-2 text-base text-ink-muted">{E.overDone}
-      <button type="button" data-testid="pl-clear-undo" class={`${QUIET}`} onClick={() => { setS(cleared.s); setCleared(undefined); }}>{E.undo}</button></p>}
-    {(past.length > 0 || (!ex.on && JSON.stringify(s) !== JSON.stringify(EMPTY_PLAN))) && <nav aria-label="Your answers" class="mt-2 -ml-3 flex flex-wrap items-center">
-      {past.length > 0 && <button type="button" data-testid="undo" class={QUIET} onClick={undo}>{E.undo}</button>}
-      {!ex.on && <button type="button" data-testid="pl-clear" class={QUIET} onClick={startOver}>{E.over}</button>}
-    </nav>}
     </>} rail={
         // FLOW3 (D-UX-433): the case so far on the right from 1024 px, every step with its answers as chosen, the rooms as laid
         // out; a tap changes one where it is asked. On a phone a slim bar under the top bar opens it as a sheet.

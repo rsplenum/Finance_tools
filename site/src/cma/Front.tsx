@@ -12,7 +12,7 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { useStepPop } from '../worked/Sheet';
 import { type HeadId, type YearId } from '../../../engine/cma';
 import { withoutGst } from '../../../engine/gst';
-import { BUTTON, CellInput, FILLED, HINT, TextField, afterDraw, goTo, keptDraft, useHeld, useKept } from '../fields';
+import { BUTTON, LINK_BUTTON, CellInput, FILLED, HINT, TextField, afterDraw, goTo, keptDraft, useHeld, useKept } from '../fields';
 import { Resume } from '../worked/Resume';
 import { ModeRow, ModeSwitch } from '../worked/ModeSwitch';
 import { useProWay } from '../worked/ProFields';
@@ -348,22 +348,21 @@ function CmaOne({ example, onLoad, onClear }: { example: boolean; onLoad: () => 
   return <div ref={root} data-testid="report" data-across data-mode={pro ? 'pro' : 'simple'} class="pb-6" onClickCapture={linked} {...{ onreveal: (e: Event) => into(e.target as Element) }}>
     <FlowMark f={flow} />{pop.sheet}
     <Desk label={SHARED.shaping} side={shape} head={<>
-    <ModeRow><ModeSwitch ways={WAYS} at={pro ? 'pro' : 'simple'} label={F.modes} onPick={(m) => toWay(m === 'pro')} /></ModeRow>
+    <ModeRow actions={<>
+      {!example && !held.on && !cf.client && isBlank(s, way) && !past.length && !cleared && <ExampleLink c={CMA_CASE} onLoad={onLoad} row />}
+      {past.length > 0 && <button type="button" data-testid="undo" class={LINK_BUTTON} onClick={undo}>{F.undo}</button>}
+      {!isBlank(s, way) && <button type="button" data-testid="pl-clear" class={LINK_BUTTON} onClick={startOver}>{F.over}</button>}
+      {cleared && <p role="status" class="flex flex-wrap items-center gap-x-2 text-sm text-ink-muted">{F.overDone}
+        <button type="button" data-testid="pl-clear-undo" class={LINK_BUTTON} onClick={() => { setBoth({ s: cleared.s, pencil: cleared.pencil }); setWay(cleared.way); setCleared(undefined); }}>{F.undo}</button></p>}
+      {!cf.client && cf.clients?.length ? <div class="text-sm"><ClientLink f={cf} /></div> : null}
+    </>}><ModeSwitch ways={WAYS} at={pro ? 'pro' : 'simple'} label={F.modes} onPick={(m) => toWay(m === 'pro')} /></ModeRow>
     <h1 id="cma-title" tabIndex={-1} class="mt-1 text-page text-ink outline-none">{F.question}</h1>
     <p data-tool-intro data-testid="intro-lead" class="mt-2 max-w-prose text-sm text-ink-muted text-pretty">{F.lead}</p>
     <p data-tool-intro data-testid="kept-line" class="mt-1 max-w-prose text-sm text-ink-muted text-pretty">{F.kept}</p>
     {example ? <ExampleBand onClear={onClear} /> : <>
     <Resume held={held} lines={keptCma && [keptCma.doc.name, keptCma.existingLimit.trim() ? `Limit today ₹${keptCma.existingLimit}` : undefined]} class="mt-4" />
-    {!held.on && !cf.client && isBlank(s, way) && !past.length && !cleared && <ExampleLink c={CMA_CASE} onLoad={onLoad} class="mt-4" />}
     </>}
     <ClientBand f={cf} />
-    {!cf.client && cf.clients?.length ? <div class="text-base"><ClientLink f={cf} /></div> : null}
-    {cleared && <p role="status" class="mt-4 flex flex-wrap items-center gap-x-2 text-base text-ink-muted">{F.overDone}
-      <button type="button" data-testid="pl-clear-undo" class={`${QUIET}`} onClick={() => { setBoth({ s: cleared.s, pencil: cleared.pencil }); setWay(cleared.way); setCleared(undefined); }}>{F.undo}</button></p>}
-    {(past.length > 0 || !isBlank(s, way)) && <nav aria-label={F.nav} class="mt-2 -ml-3 flex flex-wrap items-center">
-      {past.length > 0 && <button type="button" data-testid="undo" class={QUIET} onClick={undo}>{F.undo}</button>}
-      {!isBlank(s, way) && <button type="button" data-testid="pl-clear" class={QUIET} onClick={startOver}>{F.over}</button>}
-    </nav>}
     </>} rail={
     // RAIL1: the case so far down the left, each head with what was given under it; a tap opens its box where it is asked.
     <CaseRail heads={stops.map((id) => id === LAST ? { id, name: F.shorts[id], full: F.heads[id], left: 0, done: whole }

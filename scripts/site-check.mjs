@@ -2513,7 +2513,9 @@ check('report-1', '/project-report/', async () => {
   await page.waitForFunction(() => !document.querySelector('astro-island[ssr]'), null, { timeout: 10000 }).catch(() => {});
   if (!(await page.evaluate(() => Object.keys(localStorage).some((k) => k.includes('report'))))) v('EXAMPLE1: the report\'s draft is not kept');
   await carryOn(page); // MODE2: the kept draft waits on its card
-  await round('a draft');
+  // UX-40: with the draft open its Clear all takes the worked example's place in the mode row, so the row stays one line on a phone.
+  if (await page.getByTestId('example-load').count()) v('UX-40: the worked example is offered beside a draft that is open');
+  if (!(await page.getByTestId('rep-clear').count())) v('UX-40: the open draft has no Clear all in the mode row');
   await ctx.close();
 });
 

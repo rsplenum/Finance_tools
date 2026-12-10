@@ -500,8 +500,8 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
     <div class="builder-ask">
       <div class="builder-head">
       {/* The two ways in, at the top of every step as in the other tools (UX-2.1), never after the questions. */}
-      <ModeRow><FlowMark f={flow} /><ModeSwitch ways={MODE_WAYS} at={pro ? 'expert' : 'simple'} onPick={toWay} /></ModeRow>
-      {ex.on ? <ExampleBand onClear={ex.clear} lib={LIB} onLoad={ex.load} /> : <><ClientBand f={cf} /><StartLine c={c}><ClientLink f={cf} /></StartLine><Resume held={held} onGo={backToStep} lines={keptReport && [keptReport.loan.amount.trim() ? `A loan of ₹${keptReport.loan.amount}` : undefined]} class="mt-3" />{!held.on && <ExampleLink lib={LIB} onLoad={ex.load} class="mt-3" />}</>}
+      <ModeRow actions={!ex.on && <>{!held.on && !c.typed && !c.undoable && <ExampleLink lib={LIB} onLoad={ex.load} row />}<StartLine c={c} bare><ClientLink f={cf} /></StartLine></>}><FlowMark f={flow} /><ModeSwitch ways={MODE_WAYS} at={pro ? 'expert' : 'simple'} onPick={toWay} /></ModeRow>
+      {ex.on ? <ExampleBand onClear={ex.clear} lib={LIB} onLoad={ex.load} /> : <><ClientBand f={cf} /><Resume held={held} onGo={backToStep} lines={keptReport && [keptReport.loan.amount.trim() ? `A loan of ₹${keptReport.loan.amount}` : undefined]} class="mt-3" /></>}
       </div>
       {/* FLOW3 (D-UX-433): the case so far on the right from 1024 px, every step with its answers as typed, each a tap back to
           its box; on a phone a slim bar under the top bar that opens it as a sheet. */}
