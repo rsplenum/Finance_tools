@@ -33,8 +33,8 @@ export function DscrBars({ bars, level, small = false, label }: { bars: Bar[]; l
       {bars.map((b) => {
         const miss = b.dscr < level;
         return <div key={b.fy} class="relative h-full">
-          {miss && <div aria-hidden="true" class="absolute inset-x-0 rounded-t-[3px] border-2 border-b-0 border-dashed border-bad" style={{ top: top(level), bottom: `${share(b.dscr) * 100}%` }} />}
-          <div aria-hidden="true" class={`absolute inset-x-0 bottom-0 rounded-t-[3px] border-t-2 ${miss ? 'border-bad bg-bad/10' : 'border-ink bg-ink/8'}`} style={{ height: `${share(b.dscr) * 100}%` }} />
+          {miss && <div aria-hidden="true" class="absolute inset-x-0 border-2 border-b-0 border-dashed border-bad" style={{ top: top(level), bottom: `${share(b.dscr) * 100}%` }} />}
+          <div aria-hidden="true" class={`absolute inset-x-0 bottom-0 border-t-2 ${miss ? 'border-bad bg-bad/10' : 'border-ink bg-ink/8'}`} style={{ height: `${share(b.dscr) * 100}%` }} />
           {!small && <span class={`absolute inset-x-0 text-center text-xs font-medium num ${miss ? 'text-bad' : 'text-ink'}`} style={{ bottom: `calc(${Math.max(share(b.dscr), miss ? line : 0) * 100}% + 4px)` }}>{ratio(b.dscr)}</span>}
         </div>;
       })}
