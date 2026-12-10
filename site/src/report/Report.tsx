@@ -1182,7 +1182,7 @@ function Tune({ s, p, base, ways, update, use, bm, setBm, benchmarks, worse, own
     </details></li>}
     {/* The bank's own benchmarks (Rahul, 15-11-2026), changed in the ratio table itself, which now sits here (CHECK2). */}
     {benchmarks && <li><details data-testid="rep-to-benchmarks" class="tune-item" open={bm} onToggle={(e) => setBm((e.currentTarget as HTMLDetailsElement).open)}>
-      <summary class="tune-row"><TuneHead title="Choose the benchmarks" sub="Each bank sets its own levels: change any of them." /></summary>
+      <summary class="tune-row"><TuneHead title="Choose the benchmarks" sub="Each bank sets its own levels: tap one to change it." /></summary>
       <div class="tune-body">{benchmarks}</div>
     </details></li>}
     {/* If things go worse and cases of your own (POL7's Try it), folded in here (CHECK2): nothing changes the report until used. */}

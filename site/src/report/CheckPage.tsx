@@ -94,7 +94,8 @@ export function Ratios({ s, p, update, head, w, emphasis, setEmphasis, collatera
     {/* The verdict as it first lands: a moment's glow round it, then still (ANIM1, D-UX-388); the line wraps its words only.
         Folded in Fine-tune, a line in a list: no glow (UX-43.5, the glow bug). */}
     <p class={folded ? '' : 'mt-1'}><span data-testid={p.misses ? 'rep-misses' : 'rep-verdict'} data-land={folded ? undefined : ''} class={`inline-block font-medium ${p.misses ? 'text-bad' : 'text-ink'}`}>{head}</span></p>
-    <p class={HINT}>Each bank sets its own: tap a benchmark to change it.</p>
+    {/* Folded, Fine-tune's row already says each bank sets its own (say it once). */}
+    {!folded && <p class={HINT}>Each bank sets its own: tap a benchmark to change it.</p>}
     {p.benchmarks && <p data-testid="rep-benchmarks-note" class="mt-1 text-sm text-warn">{p.benchmarks}</p>}
     <div class="paper mt-3 overflow-hidden rounded-card">
       <table class="ratio-table w-full border-collapse text-sm">
