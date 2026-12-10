@@ -2442,12 +2442,10 @@ const mixes = async (page) => {
   await page.locator('[data-testid="rep-fix"], [data-testid="rep-fix-wait"], [data-testid="rep-fix-plans"]').first().waitFor({ state: 'attached' });
   if (await page.getByTestId('rep-fix').count()) await page.getByTestId('rep-fix').click();
 };
-// CHECK2: "These are right" sits by the downloads alone; once tapped, the downloads stand in its place.
+// UX-43.15: nothing to accept: once the figures stand the downloads are there, with no "These are right" before them.
 const confirmReport = async (page, v, why) => {
-  const yes = page.getByTestId('rep-confirm');
-  if (await yes.count()) await yes.click();
-  else if (!(await page.getByTestId('rep-download-pdf').count())) return v(`the report has no check to confirm (${why})`);
-  await page.getByTestId('rep-download-pdf').waitFor({ state: 'attached', timeout: 5000 }).catch(() => v(`the report's downloads did not come once confirmed (${why})`));
+  if (await page.getByTestId('rep-confirm').count()) v(`UX-43.15: the report still asks to accept its figures (${why})`);
+  await page.getByTestId('rep-download-pdf').waitFor({ state: 'attached', timeout: 5000 }).catch(() => v(`the report's downloads did not come once its figures stood (${why})`));
 };
 // A fold of Fine-tune it yourself (CHECK2: the benchmarks, if things go worse, cases of your own), opened to use what is in it.
 const openTune = (page, id) => page.getByTestId(id).evaluate((d) => { d.open = true; });
@@ -2518,7 +2516,7 @@ check('report-1', '/project-report/', async () => {
   // Then in Professional, by the pill (ledger UX-24.5): the draft, the example and Clear hold the same with its boxes shown.
   await repPro(page);
   // A draft of the user's own (the business's name typed, then on to the cost), kept on the device and put back on reload.
-  await page.getByTestId('rep-head-words').click();   // POL7: the cover's facts are asked with the write-up
+  await page.getByTestId('rep-head-check').click();   // UX-43.14: the cover's facts are asked on Your report, at the end of the walk
   await leave(page, '#fld-rep-name', 'My Unit');
   await repTo(page, 'cost');
   await page.waitForTimeout(800);
@@ -2587,14 +2585,11 @@ check('report-2', '/project-report/', async () => {
   await expectText(page, v, 'rep-status-go', 'answer it', 'the status link before the check');
   await page.getByTestId('rep-status-go').click();
   if (await page.evaluate(() => document.activeElement?.id) !== 'fld-rep-name') v('"answer it" does not land on the business\'s name (the owner, 26-10-2026)');
-  // KIT1 (UX-20.7): from the check, "answer it" opens the words step in the one sheet over it; Done closes it, the check stays.
-  if (!(await page.locator('[data-testid="step-pop"] [data-pop="words"] #fld-rep-name').count())) v('KIT1: "answer it" on the check does not open the words step in the sheet over it');
-  await page.getByTestId('step-pop-done').click();
-  if (await page.getByTestId('step-pop').count()) v('KIT1: Done does not close the step\'s sheet');
-  if ((await page.locator('[data-builder]').getAttribute('data-at')) !== 'check') v('KIT1: closing the step\'s sheet leaves the check');
-  // Before the check (OR8, the owner's O13): what was collected and the benchmarks, the owner's line; no table, no download.
-  if (await page.getByTestId('rep-pl').count() || await page.getByTestId('rep-download-pdf').count()) v('the report shows its tables or downloads before its check (OR8)');
-  await expectText(page, v, 'rep-doc-wait', 'The PDF, an Excel copy and a Word copy come here once you confirm your figures.', 'the download before the check');
+  // UX-43.14: the cover's facts are asked at the end of the walk, on Your report itself, never a sheet over it.
+  if ((await page.locator('[data-builder]').getAttribute('data-at')) !== 'check') v('UX-43.14: "answer it" for the business\'s name does not land on Your report');
+  if (await page.getByTestId('step-pop').count()) v('UX-43.14: the cover\'s facts open in a sheet, not on Your report');
+  // The statements stay locked (OR8, PAY1): no table on the screen until the pages are open.
+  if (await page.getByTestId('rep-pl').count()) v('the report shows its tables before its pages are open (OR8)');
   // CHECK2 (UX-42.2): the figures are read back by the data review beside the step, never a second summary on the page;
   // the page opens on the verdict, then the At a glance page itself, which lists what the cover still needs.
   await expectFigures(page, v, page.locator('[data-steps]'), '… 37,86,301 …', 'the check: the cost of the project, in the data review');
@@ -2682,9 +2677,9 @@ check('report-2', '/project-report/', async () => {
   const after = await ranges.count();
   if (!slid || after !== slid) v(`Fine-tune it yourself: ${slid} sliders while it missed, ${after} once a way is used (Rahul, 15-11-2026: the same, regardless)`);
   await page.getByTestId('rep-levers').click();
-  // The figures changed since the check: it asks again; the tables stay, the downloads wait (OR8).
-  await expectText(page, v, 'rep-confirm-lapsed', 'Your figures changed since you checked them: check them again.', 'the check after a way is used');
-  if (!(await page.getByTestId('rep-pl').count()) || await page.getByTestId('rep-download-pdf').count()) v('after a change the tables went, or the downloads stayed (OR8)');
+  // The figures changed: nothing to check again (UX-43.15); the tables and the downloads stay, on the new figures.
+  if (await page.getByTestId('rep-confirm-lapsed').count()) v('UX-43.15: a change asks the figures to be accepted again');
+  if (!(await page.getByTestId('rep-pl').count()) || !(await page.getByTestId('rep-download-pdf').count())) v('after a change the tables or the downloads went (UX-43.15)');
   await expectFigures(page, v, page.locator('#fld-sales-hint'), '… 70,00,000 …', 'a field the way changed, marked');
   if (await page.getByTestId('rep-misses').count()) v('the way used still misses a level');
   await expectText(page, v, 'rep-needs', /The plant: what it can sell in a year, running full \(₹\)/, 'the question left keeps the report provisional (D-UX-252 (1))');
@@ -2848,8 +2843,8 @@ check('report-2', '/project-report/', async () => {
   await expectFigures(page, v, 'rep-paper', '… 3 …', 'BUILD1, the paper\'s words');
   await page.getByTestId('rep-peek-close').click();
   // "See the report" stands on every step but the Check (Rahul's review of NEW2): the words step for the companion and the phone's walk.
-  await repTo(page, 'words');
-  if (await panelAt() !== panelCheck) v(`FLOW3: the case rail moves between the write-up and the check at 1280 px (${await panelAt()}, then ${panelCheck})`);
+  await repTo(page, 'sales');
+  if (await panelAt() !== panelCheck) v(`FLOW3: the case rail moves between the sales and the check at 1280 px (${await panelAt()}, then ${panelCheck})`);
   await page.getByTestId('rep-peek').click();
   await page.locator('dialog[open] [data-testid="rep-companion"]').waitFor({ timeout: 5000 }).catch(() => v('FLOW3: "See the report" does not open the companion at 1280 px'));
   await page.locator('dialog[open] [data-testid="rep-open-paper"]').click();
@@ -3381,11 +3376,11 @@ check('report-9', '/project-report/', async () => {
   if (await page.getByTestId('rep-peek').count()) v('NEW2 review: "See the report" still stands on the Check step');
   // Read in place: the stepped page's isVisible would first walk to the step that holds it (scripts/stepped.mjs).
   if (await page.evaluate(() => !!document.getElementById('more-options')?.checkVisibility())) v('NEW2 review: More options still shows on the Check step');
-  if (await page.getByTestId('rep-confirm').textContent() !== 'These are right') v('NEW2 review: the confirm is not "These are right"');
+  if (await page.getByTestId('rep-confirm').count()) v('UX-43.15: the check still asks to accept its figures');
   // Rahul, 15-11-2026: the way to the report from anywhere on the check, the bar's own button, which finds the confirm
   // by the download before it and the download after; What if reads the plan "as planned"; the sliders are always there.
   await page.getByTestId('rep-get').click();
-  if (await page.evaluate(() => document.activeElement?.dataset.testid) !== 'rep-confirm') v('the bar\'s "Get the report" does not lead to the confirm (Rahul, 15-11-2026)');
+  if (await page.evaluate(() => document.activeElement?.dataset.testid) !== 'rep-download-pdf') v('the bar\'s Download does not lead to the PDF (Rahul, 15-11-2026; UX-43.15)');
   if (!/^As planned/.test(await page.getByTestId('rep-whatif-typed').locator('[data-case-label]').textContent())) v('What if: the first row is not the plan "as planned" (Rahul, 15-11-2026)');
   if (!(await page.getByTestId('rep-sliders').count())) v('Fine-tune it yourself is missing (Rahul, 15-11-2026: always there)');
   // A scenario's name refuses an ID number as every box of words does (IDS1, D-BIZ-39 point 7): said under the box, never
@@ -3489,7 +3484,7 @@ check('report-9', '/project-report/', async () => {
   // The sample's third page, at a glance, quotes the profit and the DSCR (Rahul's review, 16-11-2026); the balance sheet stays locked.
   if (/Total assets|Total liabilities/.test(await page.getByTestId('rep-paper').textContent())) v('NEW2 review: the locked paper still holds the statements');
   await page.getByTestId('rep-peek-close').click();
-  await repTo(page, 'words');
+  await repTo(page, 'sales');
   await expectText(page, v, 'rep-locked', /^Pages 1 to 3 show here\. The other \d+ open with the download\.$/, 'NEW2 review: the pages locked by default');
   await ctx.close();
 });
@@ -3513,7 +3508,7 @@ check('report-10', '/project-report/', async () => {
   if (await shown() !== 'sales') v(`UX-24.2: the rail's sales button shows ${await shown()}`);
   await page.getByTestId('rep-head-project').click();
   if (await shown() !== 'project') v(`UX-24.2: the rail's first step shows ${await shown()}`);
-  await page.getByTestId('rep-head-words').click();   // POL7: the cover's facts are asked with the write-up
+  await page.getByTestId('rep-head-check').click();   // UX-43.14: the cover's facts are asked on Your report, at the end of the walk
   await leave(page, 'field=Business’s name', 'Meera Foods');
   await page.getByTestId('rep-peek').click();
   await expectText(page, v, 'rep-thumbs', /Meera Foods/, 'BUILD1, the name typed on the pages');
@@ -4194,7 +4189,7 @@ const DRAFT_KEY = /^draft:(dscr|cma|cma-pencil|cma-way|report|plan|quote):v1$/;
 const stored = (page) => page.evaluate(() => ({ s: Object.keys(sessionStorage).map((k) => [k, sessionStorage.getItem(k) ?? '']), l: Object.keys(localStorage).map((k) => [k, localStorage.getItem(k) ?? '']) }));
 const KEPT = [
   { path: '/cma/', key: 'cma', clear: ['pl-clear'], device: true, fill: async (page) => { await page.getByTestId('cma-way-type').click(); await page.getByTestId('cma-next').click(); const boxes = page.locator('[data-step="books"] input[type="text"]:visible'); for (let i = 0; i < 4; i++) { await boxes.nth(i).fill('5'); await boxes.nth(i).press('Tab'); } } }, // CMA2: Start over, in the bar
-  { path: '/project-report/', key: 'report', clear: ['rep-clear'], device: true, fill: async (page) => { await page.getByTestId('rep-head-words').click(); await page.fill('#fld-rep-name', 'My Unit'); await page.press('#fld-rep-name', 'Tab'); } }, // POL7: the first step has no text box now; the cover facts sit in the write-up
+  { path: '/project-report/', key: 'report', clear: ['rep-clear'], device: true, fill: async (page) => { await page.getByTestId('rep-head-check').click(); await page.fill('#fld-rep-name', 'My Unit'); await page.press('#fld-rep-name', 'Tab'); } }, // UX-43.14: the cover's facts sit on Your report
   { path: '/estimate/', key: 'plan', device: true, fill: async (page) => { await page.check('#fld-work-renovate'); await page.check('#fld-city-pune'); } }, // MODE4b: the form's first head
 ];
 checkAll('kept', null, async () => {

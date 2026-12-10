@@ -572,7 +572,6 @@ export const STATES = {
     plan: async (page) => { await caseR(page); await page.getByTestId('rep-room-more').waitFor({ state: 'attached' }); await page.getByTestId('rep-worse').locator('summary').first().click(); await page.getByTestId('rep-room-more').locator('summary').click(); },
     download: async (page) => {
       await caseR(page);
-      await page.getByTestId('rep-confirm').click();
       await leave(page, 'field=Business’s name', 'Asha Packaging');
       await leave(page, 'field=What the business does', 'Manufacture of corrugated boxes');
       await page.locator('#download').scrollIntoViewIfNeeded();

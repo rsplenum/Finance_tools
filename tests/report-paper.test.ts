@@ -10,7 +10,7 @@ import { docText } from '../site/src/doc/doc';
 import { docxOf } from '../site/src/doc/docx';
 import { pdfOf } from '../site/src/doc/pdf';
 import { xlsxOf } from '../site/src/doc/xlsx';
-import { fileName, pageDoc, readNeeds, reportDoc, reportLevels, treeInput } from '../site/src/report/document';
+import { fileName, pageDoc, reportDoc, reportLevels, treeInput } from '../site/src/report/document';
 import { reportExample } from '../site/src/report/example';
 import { EMPTY, assumptionsOf, inputOf, preview } from '../site/src/report/model';
 import { ASSUMED_SET, projectReport, type Report } from '../engine/report';
@@ -327,8 +327,6 @@ describe('the project report’s paper, from the tree (PAPER2a)', () => {
       }
       const page = docText(pageDoc(s, p, TODAY)!);
       if (level === 'basic') expect(page).not.toContain(ratios); else expect(page).toContain(ratios);
-      const o = own(level), asked = readNeeds(o, preview(o)).join('\n');
-      for (const t of ['How the unit will work', 'From the loan to the first sale', 'If things go']) if (level === 'basic') expect(asked).not.toContain(t); else expect(asked).toContain(t);
     }
   }, 180_000);
 

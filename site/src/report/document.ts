@@ -42,7 +42,7 @@ import { drawingsWords } from '../../../engine/prove/paper';
 import { edition, fingerprint as answersPrint, recordLine } from '../../../engine/report-record';
 import type { Part } from '../doc/doc';
 import { DEFAULT_LEVEL, LEVEL_DEFS, composeReport, type ComposeInput, type Composed, type LevelId, type ReportStory, type Span, type StatementId, type StatementTable, type TradeRules } from '../../../engine/report-compose';
-import { READ_WAIT, fingerprint, isRead, readNeed, storyFrom, unread } from './read';
+import { fingerprint, isRead, storyFrom } from './read';
 import MANUFACTURING from '../../../engine/data/report/rules/manufacturing.json';
 import SERVICE from '../../../engine/data/report/rules/service.json';
 
@@ -72,7 +72,9 @@ export function docNeeds(f: ReportFacts, w?: ReportWords): string[] {
   ask(f.address, 'The business’s address');
   ask(f.lender, 'The lender', false);
   ask(f.preparedBy, 'Prepared by', false);
-  return [...needs, ...wordsNeeds(w)];
+  // The AI words (Words.tsx) are off the walk (UX-43.15): words drafted and never ticked do not print, so are no need;
+  // words ticked (kept from before) print, so what they still lack is asked.
+  return [...needs, ...(w?.confirmed ? wordsNeeds(w) : [])];
 }
 /**
  * The factory's tree for the page as it stands (engine/report-compose.ts), worked once a preview: the write-up step reads
@@ -89,14 +91,10 @@ export function treeOf(s: ReportState, p: ReportPreview): Composed | undefined {
 /** The words that change by themselves, left out of a chapter's fingerprint: the report's date (read.ts). */
 export const readSkip = (today: string) => [longDate(today)];
 /**
- * The chapters of words the owners have still to read and confirm as they now read (WRITE1, read.ts): none for the
- * example, which is ours; one line before the figures are worked out, as there are no chapters yet.
+ * The write-up is read, never accepted (UX-43.13): no chapter waits on the owners, so none is a need. Kept as a function
+ * for the callers that ask; a fact a chapter lacks is printed as still to be written in its place (rule 14).
  */
-export function readNeeds(s: ReportState, p: ReportPreview): string[] {
-  if (isExample(s)) return [];
-  const c = treeOf(s, p);
-  return c ? unread(c.chapters.filter(printedAt(s)), s.read, readSkip(todayIso())).map(readNeed) : [READ_WAIT];
-}
+export function readNeeds(_s: ReportState, _p: ReportPreview): string[] { return []; }
 /**
  * What the level chosen prints (TIERS, Rahul's rule of 28-11-2026: an early choice rules out what follows it): a chapter
  * the level drops is neither asked to be read nor counted, and a part it goes without leaves the page's paper too.
@@ -110,15 +108,8 @@ export function readAll(s: ReportState, p: ReportPreview): ReportState {
   return c ? { ...s, read: Object.fromEntries(c.chapters.filter((ch) => isRead(ch.id)).map((ch) => [ch.id, fingerprint(ch, readSkip(todayIso()))])) } : s;
 }
 export const allNeeds = (s: ReportState, p: ReportPreview) => [...p.needs, ...(p.short ? [p.short] : []), ...docNeeds(s.doc, s.words)];
-/**
- * The chapters left to confirm, in one line (WRITE1). Not a question and not a fact the paper lacks, so never in the
- * status, the answer bar or the provisional mark (rule 17, CHECK1): each unconfirmed chapter says so in its place on the
- * paper, and the write-up step, its step's count and the download say how many.
- */
-export const readLine = (s: ReportState, p: ReportPreview) => {
-  const n = readNeeds(s, p).filter((x) => x !== READ_WAIT).length;
-  return n ? 'The write-up is not yet accepted: accept it, or amend it first' : undefined;
-};
+/** Nothing left to confirm in the write-up (UX-43.13): no line. */
+export const readLine = (_s: ReportState, _p: ReportPreview): string | undefined => undefined;
 export const docStatus = (s: ReportState, p: ReportPreview) => {
   const own = docNeeds(s.doc, s.words).length;
   return own && statusText(p) === ALL_ANSWERED ? forDocument(own) : statusText(p, own);
@@ -583,15 +574,11 @@ export function reportDoc(s: ReportState, p: ReportPreview, today: string, previ
   if (!v || !old) return provisionalDraft(s, p, today);
   const input: ComposeInput = { ...treeInput(s, p, today), ...(s.level ? { level: s.level } : {}) }, first = composeReport(input);
   if ('needs' in first || 'blocked' in first) return old;
-  // The chapters are read and confirmed on the page at the standard level (the Read step's own tree), so another level's
-  // paper waits only on those of them it prints: a level chosen never lapses a chapter confirmed (TIERS).
-  const readAt = input.level && input.level !== DEFAULT_LEVEL ? composeReport({ ...input, level: undefined }) : first;
-  const prints = new Set(first.chapters.map((ch) => ch.id));
   // Every paper its own record (REC1): the answers' fingerprint and the edition, and, but for the worked example's fixed
   // number, the report's number and version from this device's record, kept once the paper is final. The free preview
   // (PAY1) is stamped as the paper would be, never kept: a paper marked PREVIEW is not a version handed to anyone.
-  // A chapter confirmed changes the paper as an answer does (WRITE1), so the chapters still waiting are part of the answers.
-  const waiting = isExample(s) || 'needs' in readAt || 'blocked' in readAt ? [] : unread(readAt.chapters, s.read, readSkip(today)).map((ch) => ch.id).filter((id) => prints.has(id));
+  // Nothing waits on the owners (UX-43.13): the write-up prints as drafted, a fact not given as still to be written.
+  const waiting: string[] = [];
   const needs = allNeeds(s, p), answers = answersPrint({ ...input, story: { ...input.story, report: undefined }, waiting });
   const ed = edition(first.used, input.trade.rules), example = isExample(s);
   // Read first, as the paper prints its number; kept once the paper is made, with it (the same answers, the same stamp).

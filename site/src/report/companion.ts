@@ -6,7 +6,7 @@
  */
 import type { BarRow } from '../worked/Bars';
 import type { CarryView, ReportPreview, ReportState } from './model';
-import { docNeeds, PARTS, readNeeds } from './document';
+import { docNeeds, PARTS } from './document';
 import { wordsNeeds } from './words';
 import { STEP_IDS, type StepId } from './steps';
 
@@ -65,25 +65,24 @@ export interface OutlineItem { part: string; title: string; step: StepKey; state
  * figures make wait on them together, said once over the list (`waits`), so their rows stay blank.
  */
 export function outlineOf(s: ReportState, p: ReportPreview, left: Record<StepKey, number>, ok: boolean, step: StepKey): OutlineItem[] {
-  const figures = !!p.view && !p.blocked, w = s.words, before = STEP_IDS.filter((k) => k !== 'words' && k !== 'check').reduce((n, k) => n + (left[k] ?? 0), 0);
+  const figures = !!p.view && !p.blocked, w = s.words, before = STEP_IDS.filter((k) => k !== 'check').reduce((n, k) => n + (left[k] ?? 0), 0);
   const money = (left.scheme ?? 0) + (left.pmegp ?? 0) + left.loan + (left.security ?? 0) + (left.wc ?? 0);
   const own = docNeeds(s.doc, w).length - wordsNeeds(w).length;
-  const figured = (_n: number) => (p.blocked ? 'Waits on the figures to agree' : !figures ? '' : ok ? 'Ready' : 'Check the figures');
+  const figured = (_n: number) => (p.blocked ? 'Waits on the figures to agree' : !figures ? '' : 'Ready');
   const inStep = (step: string, n: number) => (n ? `In ${step}` : 'Ready');
   const items: Omit<OutlineItem, 'state' | 'here'>[] = [
-    { part: PARTS.cover, title: 'Cover', step: 'words', text: inStep('Write-up', own) },
+    { part: PARTS.cover, title: 'Cover', step: 'check', text: inStep('Your report', own) },
     { part: PARTS.glance, title: 'At a glance', step: 'check', text: figured(before) },
-    // The chapters of words, read and confirmed (WRITE1), then the optional words, once the figures make the chapters.
-    { part: PARTS.business, title: 'The business', step: 'words', text: !figures ? figured(before) : readNeeds(s, p).length ? 'The write-up to accept'
-      : wordsNeeds(w).length ? 'Words to finish' : 'Ready' },
+    // The chapters of words, drafted from the answers and read on the report (UX-43.13): nothing to accept.
+    { part: PARTS.business, title: 'The business', step: 'check', text: figured(before) },
     { part: PARTS.cost, title: 'Cost and finance', step: 'cost', text: left.cost ? inStep('Cost', 1) : inStep('Loan', money) },
     { part: PARTS.basis, title: 'Basis of the figures', step: 'sales', text: left.sales ? inStep('Sales', 1) : inStep('Costs', left.costs ?? 0) },
     { part: PARTS.statements, title: 'Statements', step: 'check', text: figured(before) },
     { part: PARTS.ratios, title: 'DSCR and ratios', step: 'check', text: figured(before) },
     { part: PARTS.repayment, title: 'Repayment', step: 'loan', text: figured(before) },
   ];
-  // "You are here" once: at the first section the step in hand fills.
-  const at = items.findIndex((x) => x.step === step);
+  // "You are here" once: at the first section the step in hand fills; on the report, its glance, where the page opens.
+  const at = step === 'check' ? items.findIndex((x) => x.part === PARTS.glance) : items.findIndex((x) => x.step === step);
   const n = (t: string) => items.filter((x) => x.text === t).length;
   return items.map((x, i) => ({ ...x, here: i === at, state: x.text === 'Ready' ? 'ready' : x.text.endsWith('if you like') ? 'optional' : 'open',
     ...(x.text && x.text !== 'Ready' && n(x.text) > 3 ? { together: true } : {}) }));

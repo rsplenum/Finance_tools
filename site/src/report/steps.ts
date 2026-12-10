@@ -7,7 +7,7 @@
  */
 import type { ReportState } from './model';
 
-export type StepId = 'project' | 'kind' | 'who' | 'scheme' | 'pmegp' | 'cost' | 'loan' | 'security' | 'wc' | 'sales' | 'costs' | 'words' | 'check';
+export type StepId = 'project' | 'kind' | 'who' | 'scheme' | 'pmegp' | 'cost' | 'loan' | 'security' | 'wc' | 'sales' | 'costs' | 'check';
 
 export interface Step {
   id: StepId;
@@ -29,7 +29,6 @@ const ALL: Step[] = [
   { id: 'wc', name: 'Working capital', short: 'Working', q: 'And the working capital?', why: 'The money held in stock and in what buyers owe you.' },
   { id: 'sales', name: 'What you sell', short: 'Sales', q: 'What will you sell?', why: 'One line for each product or service.' },
   { id: 'costs', name: 'Running costs', short: 'Costs', q: 'What will it cost to run?', why: 'Materials as a share of sales, and the overheads each month.' },
-  { id: 'words', name: 'The write-up', short: 'Write-up', q: 'Last, the words for the report.', why: 'Its chapters as they will print, and the cover. Read each, add what only you know, and confirm it.' },
   { id: 'check', name: 'Your report', short: 'Report', q: 'Your report' },
 ];
 
@@ -45,7 +44,7 @@ export function stepsOf(s: ReportState): Step[] {
 
 /** The step a box is asked in, by its id: for the counts on the rail and to open its step from a link. */
 export function stepOfBox(id: string, s?: Pick<ReportState, 'scheme'>): StepId {
-  if (/^(fld-rep-(note|blank|words|story|name|activity|address|lender|preparedBy)|rep-read)/.test(id)) return 'words';
+  if (/^(fld-rep-(note|blank|words|story|name|activity|address|lender|preparedBy)|rep-read)/.test(id)) return 'check';
   if (/^fld-purpose/.test(id)) return 'project';
   if (/^fld-kind/.test(id)) return 'kind';
   if (/^fld-(rep-|borrower|partners)/.test(id)) return 'who';

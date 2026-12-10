@@ -9,7 +9,7 @@ import { EMPTY, preview } from '../site/src/report/model';
 import { reportExample } from '../site/src/report/example';
 import { chartRows, outlineOf, readingOf, type StepKey } from '../site/src/report/companion';
 
-const none: Record<StepKey, number> = { project: 0, kind: 0, who: 0, scheme: 0, pmegp: 0, cost: 0, loan: 0, security: 0, wc: 0, sales: 0, costs: 0, words: 0, check: 0 };
+const none: Record<StepKey, number> = { project: 0, kind: 0, who: 0, scheme: 0, pmegp: 0, cost: 0, loan: 0, security: 0, wc: 0, sales: 0, costs: 0, check: 0 };
 
 describe('the companion', () => {
   it('draws the DSCR table as bars, marking a year only below the level, the one the lowest-DSCR check names', () => {
@@ -41,15 +41,15 @@ describe('the companion', () => {
     expect(blank.wait).toMatch(/^The figures show/);
   });
 
-  it('sends each section to its step, ready only once the figures are confirmed', () => {
+  it('sends each section to its step, ready once the figures stand (no confirm, UX-43.11)', () => {
     const s = reportExample(new Date(2026, 9, 15)), p = preview(s);
     const before = outlineOf(s, p, none, false, 'check'), after = outlineOf(s, p, none, true, 'loan');
     expect(before.find((x) => x.title === 'At a glance')!.here).toBe(true);
-    expect(before.find((x) => x.title === 'Statements')).toMatchObject({ step: 'check', here: false, text: 'Check the figures', state: 'open', together: true });
+    expect(before.find((x) => x.title === 'Statements')).toMatchObject({ step: 'check', here: false, text: 'Ready', state: 'ready' });
     expect(after.find((x) => x.title === 'Statements')).toMatchObject({ here: false, text: 'Ready', state: 'ready' });
     expect(after.find((x) => x.title === 'Repayment')!.here).toBe(true);
     const empty = outlineOf(EMPTY, preview(EMPTY), { ...none, cost: 2, sales: 3 }, false, 'project');
-    expect(empty[0]).toMatchObject({ title: 'Cover', step: 'words', text: 'In Write-up', here: false });   // the cover's facts with the write-up (POL7)
+    expect(empty[0]).toMatchObject({ title: 'Cover', step: 'check', text: 'In Your report', here: false });   // the cover's facts on the report (UX-43.15)
     expect(empty.find((x) => x.title === 'Cost and finance')!.text).toBe('In Cost');
     expect(empty.find((x) => x.title === 'Statements')!.text).toBe('');
     // No count on any row: the rail holds the one count (POL4).

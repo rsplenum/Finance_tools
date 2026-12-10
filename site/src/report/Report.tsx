@@ -28,7 +28,6 @@ import { Paper, PaperPart, sheetCount, sheetId, still } from '../Paper';
 import type { Doc } from '../doc/doc';
 import { Companion, SAMPLE, SAMPLE_WORDS, lockedWords } from './Companion';
 import { paperOpen } from './gate';
-import { wordsNeeds, wordsTrue } from './words';
 import { autofill, afterDraw, answerRule, BUTTON, reach, Choice, Counter, FILLED, focusBox, goTo, HINT, SelectField, STATE, TextField, Tick, InAppNote, useStart, StartLine, useHeld, useKept, useKeptMarks, keepYears, type TextProps } from '../fields';
 import { PLAIN, SHORT, W } from './words';
 import { ExampleBand, ExampleHint, ExampleLink, ExampleScope, caseIn, entryOf, libraryOf, markExample, useExample, useExampleOn } from '../LoadExample';
@@ -50,13 +49,11 @@ import { isoDate } from '../download';
 import { monthText } from '../dscr/model';
 import { overdueNote, todayIso } from '../../../engine/review';
 import { sureLower, type Marked } from '../../../engine/sure';
-import { allNeeds, docNeeds, docStatus, fileName, paperDoc, PARTS, readLine, readNeeds, reportDoc, reportLevels, type LevelView } from './document';
+import { allNeeds, docNeeds, docStatus, fileName, paperDoc, PARTS, reportDoc, reportLevels, type LevelView } from './document';
 import { priceLine, priceOf } from '../../../engine/price';
 import { gateOn } from '../pay';
 import { DEFAULT_LEVEL, type LevelId } from '../../../engine/report-compose';
-import { readBox } from './read';
 import { Read } from './Read';
-import { Words } from './Words';
 import { RunningLoans } from './Running';
 import { FixIt } from './FixIt';
 import { LOCK_LEVERS, Locks, MendHead } from './Mend';
@@ -72,7 +69,7 @@ import {
   CGFMU, CGTMSE, MUDRA, PMEGP, PMEGP_SHED, REPORT_REVIEW_BY, pmegpConditions, activityOf, costLabel, simpleCostOf, withPurpose, KIND_CHOICES, PURPOSE_CHOICES, ACTIVITY_CHOICES, AREA_CHOICES, BORROWER_CHOICES, CATEGORY_CHOICES, EMPTY, HEADS, NO_PRODUCT, REPAYMENT_CHOICES, HOLIDAY_INTEREST_CHOICES, SCHEME_CHOICES,
   COST_HEADS, MODE_WAYS, SECURITY_CHOICES, WC_CHOICES, ASSUMED_IN, canon, fixedMonthText, reasonOf, headsSum, holidayAssumed, periodLine, periodParts, repaymentView, wcByOf, workedBars, workedLine, aboveGapView, besideLine, type Mode,
   AS_TYPED, COLLATERAL_HINT, withProperty, amountOf, applyPlan, applySolution, assumptionsOf, boardOf, applyWay, answerPending, pendingOf, workView, guaranteeOf, mudraLine, plainOf, planOf, preview, sameLevers, statusText, tarunAsked, tidyAmount, undoPlan, viableOf,
-  checkKey, carryView, reportScenariosOf, heldOf, applyRepay, type CheckRow, type Repayment, type CarryView, type FixCard, type LeverId, type Levers, type PlanChange, type WorkCard, type WorkView, type PlanView, type ReportFacts, type ReportPreview, type ReportState,
+  carryView, reportScenariosOf, heldOf, applyRepay, type CheckRow, type Repayment, type CarryView, type FixCard, type LeverId, type Levers, type PlanChange, type WorkCard, type WorkView, type PlanView, type ReportFacts, type ReportPreview, type ReportState,
   type ViableView, type ViewRow, type ViewTable,
 } from './model';
 import { mendOf } from './model';
@@ -221,23 +218,22 @@ const savedStep = (): StepId | undefined => {
   } catch { return undefined; }
 };
 const saveStep = (id: StepId) => { try { if (id === STEP_IDS[0]) localStorage.removeItem(STEP_KEY); else localStorage.setItem(STEP_KEY, id); } catch { /* the step is a convenience */ } };
-/** What each step still needs: the engine's needs by their boxes, and the cover's facts with the write-up (POL7). */
+/** What each step still needs: the engine's needs by their boxes, and the cover's facts on the report (UX-43.15). */
 export function leftOf(s: ReportState, p: ReportPreview): Record<StepId, number> {
   const out = Object.fromEntries(STEP_IDS.map((id) => [id, 0])) as Record<StepId, number>;
   for (const n of p.needs) { const b = boxOf(n); out[b ? stepOfBox(b[1], s) : 'sales']++; }
-  out.words = wordsNeeds(s.words).length + (p.view && !p.blocked && readNeeds(s, p).length ? 1 : 0) + docNeeds(s.doc, s.words).filter(docBox).length;
+  out.check += docNeeds(s.doc, s.words).filter(docBox).length;
   return out;
 }
 /** The step's empty boxes, named after Continue (walk-and-space, repeat 2): the engine's needs asked in it, each with its box. */
 
 function emptyOf(s: ReportState, p: ReportPreview, step: StepId): { label: string; to: string }[] {
-  if (step === 'words') return docNeeds(s.doc, s.words).flatMap((n) => { const to = docBox(n); return to ? [{ label: n, to }] : []; });
   return p.needs.flatMap((n) => { const b = boxOf(n); return b && stepOfBox(b[1], s) === step ? [{ label: n, to: b[1] }] : []; })
     .filter((x, i, all) => all.findIndex((y) => y.to === x.to) === i);
 }
 /** The part of the paper a step fills: where the paper stands while the step is open. */
 const partOf = (step: StepId, figures: boolean) => (({ project: PARTS.cover, kind: PARTS.cover, who: PARTS.cover, scheme: PARTS.cost, pmegp: PARTS.cost, cost: PARTS.cost,
-  loan: figures ? PARTS.repayment : PARTS.cost, security: PARTS.cost, wc: PARTS.cost, sales: PARTS.basis, costs: PARTS.basis, words: PARTS.business, check: PARTS.glance }) as Record<StepId, string>)[step];
+  loan: figures ? PARTS.repayment : PARTS.cost, security: PARTS.cost, wc: PARTS.cost, sales: PARTS.basis, costs: PARTS.basis, check: PARTS.glance }) as Record<StepId, string>)[step];
 /** The one filled button of a step: the way on. */
 const NEXT = FILLED.replace('sm:min-h-0', '');
 /** A group of questions in a step: named only where the step holds more than one. */
@@ -254,7 +250,7 @@ const OLD_MODE_KEY = 'report-mode';
 const BLANK: ReportState = { ...EMPTY, mode: 'simple' };
 
 /** What the worked example takes over on the page, kept on load and put back on Clear (EXAMPLE1). */
-type ExampleView = { step: StepId; used: PlanChange[]; fixNote?: { on: PlanChange[]; text: string }; checked?: string; seen: boolean };
+type ExampleView = { step: StepId; used: PlanChange[]; fixNote?: { on: PlanChange[]; text: string } };
 
 /** `children`: the page head (ToolHead, from the page), shown over the builder. */
 export function ReportCalculator({ children }: { children?: ComponentChildren }) {
@@ -322,24 +318,19 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
   const cv = live && carried?.on === cbase ? carried.v : undefined;
   // Its question answered: the line that said it was open gives way to what the answer wrote, under the same undo.
   const answer = (t: string) => { const a = answerPending(s, t); setS(a.s); setUsed0((u) => [...u.filter((c) => c.key !== 'pending'), ...a.changes]); };
-  // Check and confirm (OR8): the page's own state, never the draft's (a field there drops older drafts, useKept), so a
-  // reload asks again. The tables show once checked; a download only on the figures as checked.
-  const key = useMemo(() => checkKey(s), [s]);
-  const [checked, setChecked] = useState<string>();
-  const [seen, setSeen] = useState(false);
-  const ok = checked === key;
-  // The bar's way on at the check (Rahul, 15-11-2026): to the confirm, or once confirmed, to the files.
+  // No "These are right" (UX-43.11: "what is right?"): the files stand once the figures do; each figure is changed in place.
+  const ok = !!p.view && !p.blocked;
+  // The bar's way on at the check (Rahul, 15-11-2026): to the files.
   const toDownload = () => {
-    const t = document.querySelector<HTMLElement>(ok ? '[data-testid="rep-download-pdf"]' : '[data-testid="rep-confirm"]');
+    const t = document.querySelector<HTMLElement>('[data-testid="rep-download-pdf"]');
     t?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
     t?.focus({ preventScroll: true });
   };
-  const confirm = () => { setChecked(key); setSeen(true); focusNext('#download-h'); };
   const undo = () => { setS((x) => undoPlan(x, used)); setUsed0([]); setAtCheck((a) => a.filter((c) => !used.some((u) => u.field === c.field && u.was === c.was))); };
   // Clear all, with an undo until the next figure is typed (review finding 5), as on every tool (UXR5b, S16).
   // A cleared form starts at its first head (ledger UX-24.1), and its Undo brings back the head the reader was on.
   const clearedAt = useRef<StepId>();
-  const c0 = useStart('rep', own, setOwn, () => BLANK, () => { setUsed0([]); setAtCheck([]); setChecked(undefined); setSeen(false); clearedAt.current = step; flip('project'); });
+  const c0 = useStart('rep', own, setOwn, () => BLANK, () => { setUsed0([]); setAtCheck([]); clearedAt.current = step; flip('project'); });
   const c = { ...c0, undo: () => { c0.undo(); if (clearedAt.current) flip(clearedAt.current); clearedAt.current = undefined; } };
   // The security cover's row links to the collateral field (review finding 4); property is chosen first.
   const toCollateral = (e: Event) => { e.preventDefault(); if (!withProperty(s)) update((x) => ({ ...x, security: 'property' })); afterDraw(() => reach('fld-collateral', (el) => { into.current(el); focusBox(el); })); };
@@ -393,11 +384,11 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
   const [step, setStep] = useState<StepId>('project');
   const pop = useStepPop(NAMES);
   // The worked example opens on the check, its answer and its paper at once; Clear puts the step and the rest back.
-  view0.current = () => ({ step, used, fixNote, checked, seen });
-  enter0.current = () => { flip('check', false); setUsed0([]); setFixNote(undefined); setChecked(undefined); setSeen(false); };
+  view0.current = () => ({ step, used, fixNote });
+  enter0.current = () => { flip('check', false); setUsed0([]); setFixNote(undefined); };
   // Start again (UX-8.4): the first head, nothing of the example left.
   home0.current = () => { enter0.current(); flip('project', false); };
-  back0.current = (v) => { flip(v.step, false); setUsed0(v.used); setFixNote(v.fixNote); setChecked(v.checked); setSeen(v.seen); };
+  back0.current = (v) => { flip(v.step, false); setUsed0(v.used); setFixNote(v.fixNote); };
   // Shown at once, in the page itself, so a link's own jump and focus land on a box that is there; the state follows.
   const flip = (id: StepId, keep = true) => {
     root.current?.querySelectorAll<HTMLElement>('[data-step]').forEach((el) => { el.hidden = el.dataset.step !== id; });
@@ -481,7 +472,7 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
     return pop.place(id, <section data-step={id} hidden={id !== step && pop.at !== id} aria-labelledby={`step-${id}-h`} class="@container">
       <h2 id={`step-${id}-h`} tabIndex={-1} class={pop.at === id ? 'sr-only' : 'text-lg font-semibold text-ink outline-none text-balance new:text-title new:font-medium'}>{st.q}</h2>
       {st.why && pop.at !== id && <p class="mt-1 max-w-prose text-base text-ink-muted text-pretty">{st.why}</p>}
-      {(id === 'who' || id === 'cost' || id === 'loan' || id === 'security' || id === 'wc' || id === 'sales' || id === 'costs' || id === 'words') && more(id)}
+      {(id === 'who' || id === 'cost' || id === 'loan' || id === 'security' || id === 'wc' || id === 'sales' || id === 'costs') && more(id)}
       {body}
     </section>);
   };
@@ -516,7 +507,7 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
           its box; on a phone a slim bar under the top bar that opens it as a sheet. */}
       <div data-rail-col class="builder-rail max-lg:contents">
         <Review s={s} p={p} pro={pro} steps={steps} at={at} left={left} total={leftAll} end={step === 'check'} rows={rows} toRow={toRow} onGo={(i) => go(steps[i].id)} limits={lims}
-          done={(id) => left[id] === 0 && (id === 'check' ? ok : id === 'words' ? figures : (rows[id]?.length ?? 0) > 0 || STEP_IDS.indexOf(id) < far)}
+          done={(id) => left[id] === 0 && (id === 'check' ? ok : (rows[id]?.length ?? 0) > 0 || STEP_IDS.indexOf(id) < far)}
           assumed={assumedRows} assumedBoxes={ASSUMED_BOXES} changed={new Map(atCheck.map((c) => [c.field, c.was]))} />
       </div>
       <div class="builder-steps">
@@ -714,26 +705,28 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
             </div>
           </fieldset>}
         </Group>)}
-        {stepOf('words', <>
-          {/* The write-up is the document's own words, counted with them outside rule 17's ceiling (it sat in the download before NEW2). */}
-          <div id="read"><Read s={s} p={p} update={update} /></div>
-          <div id="words"><Words s={s} update={update} /></div>
-          {/* The cover's facts last (POL7, UX-32 §6): the business's name and address are for the paper, asked once the figures stand. */}
-          <Facts s={s} update={update} pro={pro} />
-          {/* The cover drawn from what the business makes, once it has a name to put under it (COVER1). */}
-          <CoverPick s={s} update={update} paper={paper} />
-        </>)}
         {stepOf('check', <>
           <Result s={s} p={p} update={update} use={use} useWay={useWay} useRepay={useRepay} useFix={useFix} toField={toField} toCollateral={toCollateral}
             top={answerEl} glance={<section id="glance" aria-labelledby="glance-h" class="mt-6">
               <h3 id="glance-h" class="sr-only">At a glance</h3>
               <PaperPart doc={paper} part={PARTS.glance} testid="rep-glance" />
             </section>}>
-          <Download s={s} p={p} ok={ok} lapsed={!!checked && !ok} onConfirm={confirm} onLevel={(level) => setS((x) => ({ ...x, level }))}
-            sample={<Sample paper={paper} pages={pages} open={open} onOpen={openPaper} />} />
+          {/* The end of the walk (UX-43.13 to .15, the demos' "end of the walk"): the write-up to read, a few lines in your own
+              words, the cover with its facts on it, the files. Nothing to accept, no jump back to the top. */}
+          {figures && <Group id="read" title="The write-up">
+            <p class={`mt-1 ${HINT}`}>{ex.on ? 'Drafted from the answers, as it prints.' : 'Drafted from your answers, as it will print. Tap a chapter to read it whole or to change its words.'}</p>
+            <Read s={s} p={p} update={update} />
+          </Group>}
+          <Group id="cover" title="The cover">
+            <p class={`mt-1 ${HINT}`}>Its facts first; then whole pages, the business’s name already on them, to pick from.</p>
+            <Facts s={s} update={update} pro={pro} />
+            <CoverPick s={s} update={update} paper={paper} />
+          </Group>
+          <Download s={s} p={p} onLevel={(level) => setS((x) => ({ ...x, level }))}
+            sample={open ? <Sample paper={paper} pages={pages} open={open} onOpen={openPaper} /> : undefined} />
           {/* The statements on the screen only once the pages are open (PAY1; ?paper=open for now): locked, the report is not
               shown whole to be copied (Rahul's review of NEW2, point 1). */}
-          {open && p.view && (ok || seen) && p.view.tables.map((t) => <ReportTable key={t.id} t={t} />)}
+          {open && figures && p.view!.tables.map((t) => <ReportTable key={t.id} t={t} />)}
           </Result>
         </>)}
       </div>
@@ -746,8 +739,8 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
           {back && <button type="button" data-testid="rep-back" class={BUTTON} onClick={() => go(back.id)}>{GO.back}</button>}
           {step !== 'check' && <button type="button" data-testid="rep-peek" class={BUTTON} onClick={see}>See the report</button>}
           {/* The report sample beside the way to the files (Rahul's review of the check, 16-11-2026, point 1). */}
-          {step === 'check' && p.view && !p.blocked && may.report(flow) && <button type="button" data-testid="rep-sample" data-flow-report class={BUTTON} onClick={openPaper}><span>View<span class="max-sm:hidden"> report</span> sample</span></button>}
-          {step === 'check' && p.view && !p.blocked && may.report(flow) && <button type="button" data-testid="rep-get" data-flow-report class={`ml-auto ${NEXT}`} onClick={toDownload}>{ok ? 'Download' : 'Get the report'}</button>}
+          {step === 'check' && open && p.view && !p.blocked && may.report(flow) && <button type="button" data-testid="rep-sample" data-flow-report class={BUTTON} onClick={openPaper}>Every page</button>}
+          {step === 'check' && p.view && !p.blocked && may.report(flow) && <button type="button" data-testid="rep-get" data-flow-report class={`ml-auto ${NEXT}`} onClick={toDownload}>Download</button>}
           {next && <button type="button" data-testid="rep-next" class={`ml-auto ${NEXT}`} onClick={() => setPush((n) => n + 1)}>{warned === step ? GO.anyway : GO.next}</button>}
         </div>
       </div>
@@ -758,7 +751,7 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
         <h2 id="peek-h" class="mr-auto font-medium text-ink">{view === 'paper' ? (open ? 'Your report so far' : 'Report sample') : 'Your report'}</h2>
         {view === 'paper' && <button type="button" data-testid="rep-peek-outline" class={BUTTON} onClick={() => setView('companion')}>Outline</button>}
         {view === 'paper' && <button type="button" data-testid="rep-peek-size" class={BUTTON} aria-pressed={large} onClick={() => setLarge(!large)}>Larger</button>}
-        <button type="button" data-testid="rep-peek-close" class={NEXT} onClick={() => peek.current?.close()}>Back to the questions</button>
+        <button type="button" data-testid="rep-peek-close" class={NEXT} onClick={() => peek.current?.close()}>{step === 'check' ? 'Close' : 'Back to the questions'}</button>
       </div>
       {view === 'paper'
         ? <div data-paper-scroll class="peek-body"><div class={`peek-paper${large ? ' peek-large' : ''}`} onClick={zoom}>{sheets}</div></div>
@@ -1290,23 +1283,13 @@ function Sample({ paper, pages, open, onOpen }: { paper: Doc; pages: [string, nu
 /** The files. A report that misses a benchmark, or runs out of cash, never reads as ready (the owner's note 12; D-UX-247):
  * the Check step's own words, the way to mend it first, the files after and quieter. Never blocked: the lender decides
  * (D-DOC-03), and its pages say the same. */
-function Download({ s, p, ok, lapsed, onConfirm, onLevel, sample }: { s: ReportState; p: ReportPreview; ok: boolean; lapsed: boolean; onConfirm: () => void; onLevel: (l: LevelId) => void; sample: ComponentChildren }) {
-  const own = docNeeds(s.doc, s.words), ready = !!p.view && !p.blocked && ok, reads = readLine(s, p), first = reads && readBox(readNeeds(s, p)[0]);
+function Download({ s, p, onLevel, sample }: { s: ReportState; p: ReportPreview; onLevel: (l: LevelId) => void; sample?: ComponentChildren }) {
+  const own = docNeeds(s.doc, s.words), ready = !!p.view && !p.blocked;
   // The levels are composed only once the files are offered: three reports' worth of work, kept while nothing changes.
   const levels = useMemo(() => (ready ? reportLevels(s, p, todayIso()) : undefined), [ready, s, p]);
   // Before the report shows figures the section is one line (UX8, review finding 9).
   if (!p.view || p.blocked) return <Group id="download"><p data-testid="rep-doc-wait" class={`mt-6 ${HINT}`}>{p.blocked
     ? 'No document while the two computations disagree.' : 'The PDF, an Excel copy and a Word copy come here, once the report shows figures.'}</p></Group>;
-  // The way to the files at the end of the page, where a reader who scrolled past everything lands (Rahul, 15-11-2026: at
-  // the bottom there was only "Works" and Back). The bar's "Get the report" comes here too.
-  if (!ready) return <Group id="download">
-    <h3 id="download-h" tabIndex={-1} class="mt-6 text-sub font-medium text-ink">Report sample</h3>
-    <p class={`mt-1 ${HINT}`}>The cover, the contents and the report at a glance, as the lender will read them.</p>
-    {sample}
-    <p data-testid="rep-doc-wait" class="mt-6 text-sm text-ink">The PDF, an Excel copy and a Word copy come here once you confirm your figures.</p>
-    {lapsed && <p role="status" data-testid="rep-confirm-lapsed" class="mt-2 text-sm font-medium text-warn">Your figures changed since you checked them: check them again.</p>}
-    <button type="button" data-testid="rep-confirm" class={`mt-3 ${FILLED}`} onClick={onConfirm}>These are right</button>
-  </Group>;
   const verdict = verdictOf(p), missed = !!verdict && (!!p.misses || !!p.runsOut), mend = mendable(p);
   return <Group id="download">
     <h3 id="download-h" tabIndex={-1} class="mt-6 text-sub font-medium text-ink">Download</h3>
@@ -1321,14 +1304,12 @@ function Download({ s, p, ok, lapsed, onConfirm, onLevel, sample }: { s: ReportS
       {(!missed || own.length > 0) && <p data-testid="rep-doc-status" class={`${missed ? 'mt-4 ' : ''}${STATE} ${own.length ? 'text-warn' : 'text-ink'}`}>{!allNeeds(s, p).length && <Tick />}{docStatus(s, p)}</p>}
       {p.runsOut && <p data-testid="rep-doc-why" class={`mt-1 ${HINT}`}>The file is marked provisional while cash runs out in {p.runsOut}, as the answer says.</p>}
       {own.length > 0 && <ul data-testid="rep-doc-needs" class="mt-1 list-disc space-y-0.5 pl-5 text-sm text-ink-muted">{own.map(docItem)}</ul>}
-      {/* The chapters to confirm are said here as what they are, never counted with the questions (WRITE1, CHECK1). */}
-      {reads && <p data-testid="rep-doc-read" class={`mt-2 ${HINT}`}>{reads}. {first && <a href={`#${first}`} onClick={goTo(first)} class="text-link underline underline-offset-4">Read the write-up</a>}</p>}
       {missed && <p data-testid="rep-doc-as" class="mt-4 text-sm text-ink-muted">{W.docAs}</p>}
       {levels && levels.length > 1 && <LevelChoice levels={levels} value={s.level ?? DEFAULT_LEVEL} onChange={onLevel} />}
       <Downloads pre="rep" level={s.level ?? DEFAULT_LEVEL} cards quiet={missed} doc={(today, preview) => reportDoc(s, p, today, preview)} name={(kind) => fileName(s, p, kind)} />
       <InAppNote id="rep-in-app" />
-      <h4 class="mt-6 text-sm font-medium text-ink">Report sample</h4>
-      {sample}
+      {/* Every page, only for the worked example or a paid report (UX-43.11): a real report shows its glance above alone. */}
+      {sample && <><h4 class="mt-6 text-sm font-medium text-ink">Every page</h4>{sample}</>}
     </div>
   </Group>;
 }
@@ -1341,7 +1322,7 @@ function Download({ s, p, ok, lapsed, onConfirm, onLevel, sample }: { s: ReportS
 /** Each level's price (PRICE2, engine/data/price.json), shown on its choice while the gate is on: Rahul's go live, or a preview with `?pay=on`. */
 const levelPrice = (l: LevelId) => priceOf('report', l);
 function LevelChoice({ levels, value, onChange }: { levels: LevelView[]; value: LevelId; onChange: (l: LevelId) => void }) {
-  return <div data-testid="rep-level"><Choice name="rep-level" legend="How full a report" value={value} onChange={onChange} options={levels.map((l) => ({
+  return <div data-testid="rep-level"><Choice name="rep-level" legend="Which report do you need?" value={value} onChange={onChange} options={levels.map((l) => ({
     value: l.id, label: l.label,
     hint: <>
       <span aria-hidden="true" class="mt-1 flex flex-wrap gap-0.5">{l.chapters.map((ch) => <span key={ch.id} class={`h-1.5 w-3 rounded-sm ${l.added.includes(ch.id) ? 'bg-marigold' : 'bg-ink/30'}`} />)}</span>
