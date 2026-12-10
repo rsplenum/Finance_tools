@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Eligibility, the answer as the stage</title>
+<meta name="claude:search" content="A demo of a home-loan eligibility walk where the answer fills the screen and grows with each reply, while one small question card sits below it and a summary of the case stays at the side. It replays one fictional worked case step by step, with today's screen shown beside it for comparison. Like a guided product finder or a step-by-step loan calculator.">
+<style>
+/* VOICE  calm, exact, a lender's desk: few words, the figure first.
+   IDEA   a product finder: the answer is the stage, the question a small card under it.
+   PICTURE the room for an EMI, then the loan's ways, drawn as bars that grow with each answer.
+   COLOUR arthaganit's indigo on white, ledger red only for "does not fit", marigold for the open item.
+   TYPE   Anek for headings and figures, Figtree for text; LAYOUT stage and card left, "Your case" rail right from 1024 px. */
+@font-face{font-family:Figtree;src:url(fonts/figtree-latin.woff2) format('woff2');font-weight:300 900;font-display:swap}
+@font-face{font-family:Anek;src:url(fonts/anek-latin.woff2) format('woff2');font-weight:100 800;font-display:swap}
+@font-face{font-family:Anek;src:url(fonts/anek-artha.woff2) format('woff2');font-weight:100 800;font-display:swap;unicode-range:U+20B9}
+:root{color-scheme:light dark;
+--bg:light-dark(oklch(1 0 0),oklch(0.205 0.045 270));
+--surface:light-dark(oklch(0.972 0.008 268),oklch(0.25 0.05 270));
+--ink:light-dark(oklch(0.255 0.06 268),oklch(0.96 0.01 268));
+--muted:light-dark(oklch(0.46 0.045 268),oklch(0.78 0.03 268));
+--line:light-dark(oklch(0.9 0.018 268),oklch(0.34 0.04 270));
+--accent:light-dark(oklch(0.45 0.17 268),oklch(0.74 0.13 268));
+--wash:light-dark(oklch(0.93 0.04 268),oklch(0.32 0.08 268));
+--red:light-dark(oklch(0.56 0.2 27),oklch(0.72 0.16 27));
+--gold:oklch(0.82 0.15 76);
+--focus:light-dark(oklch(0.5 0.19 268),oklch(0.8 0.13 268));
+--num:Anek,Figtree,system-ui,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.wrap{max-width:84rem;margin:0 auto;padding:24px 16px 64px}
+header{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px 24px;margin-bottom:24px}
+h1{font:600 clamp(2rem,1.8rem + .6vw,2.25rem)/1.1 var(--num);margin:0;text-wrap:balance}
+.note{color:var(--muted);font-size:14px;margin:0}
+.grid{display:grid;gap:32px}
+@media(min-width:1024px){.grid{grid-template-columns:minmax(0,1fr) 20rem;align-items:start}}
+.stage{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:32px clamp(16px,3vw,40px);min-height:23rem;display:flex;flex-direction:column;gap:24px}
+.label{font-size:15px;color:var(--muted);margin:0}
+.fig{font:600 clamp(3rem,2.6rem + 1.2vw,3.5rem)/.95 var(--num);letter-spacing:-.02em;margin:4px 0 0;font-variant-numeric:tabular-nums}
+.fig small{font:500 18px/1 Figtree,sans-serif;letter-spacing:0;color:var(--muted);margin-left:8px}
+.sub{margin:8px 0 0;max-width:60ch}
+.bars{display:grid;gap:12px;margin:0;padding:0;list-style:none}
+.bar{display:grid;grid-template-columns:minmax(0,11rem) minmax(0,1fr) auto;gap:12px;align-items:center;font-size:15px}
+.bar .t{height:28px;border-radius:6px;background:var(--bg);border:1px solid var(--line);position:relative;overflow:hidden}
+.bar .f{position:absolute;inset:0 auto 0 0;background:var(--wash);border-right:2px solid var(--accent);transition:width .6s cubic-bezier(.2,.7,.2,1)}
+.bar.main .f{background:var(--accent);border-color:var(--accent)}
+.bar.main{font-weight:600}
+.bar .v{font:500 16px var(--num);font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.bar.want .f{background:transparent;border:2px solid var(--red);border-radius:6px}
+.room .t{height:40px}
+.room .f{background:var(--accent)}
+.room .rest{position:absolute;inset:0 0 0 auto;background:repeating-linear-gradient(135deg,transparent 0 6px,var(--line) 6px 7px)}
+.needs{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:auto;font-size:14px;color:var(--muted)}
+.chip{border:1px solid var(--line);border-radius:999px;padding:4px 12px;background:var(--bg);color:var(--ink)}
+.chip.now{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}
+.verdict{border-left:3px solid var(--red);padding:4px 0 4px 12px;margin:0;max-width:60ch}
+.empty{display:grid;place-items:center;text-align:center;flex:1;color:var(--muted);gap:12px}
+.ghost{width:min(26rem,100%);height:40px;border-radius:6px;border:1px dashed var(--line)}
+/* the question card */
+.card{margin-top:16px;max-width:40rem;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:16px}
+.q{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+.q h2{font:600 20px/28px var(--num);margin:0}
+.step{font-size:14px;color:var(--muted);white-space:nowrap}
+.ans{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.opt{min-height:44px;padding:8px 16px;border-radius:12px;border:1px solid var(--line);background:var(--bg);cursor:pointer}
+.opt[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);font-weight:600}
+.typed{font:500 18px var(--num);min-height:44px;display:flex;align-items:center;padding:0 16px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.why{margin:0 0 12px;font-size:14px;color:var(--muted)}
+.why button{border:0;background:none;padding:0;color:var(--accent);cursor:pointer;font-size:14px}
+.nav{display:flex;gap:8px;justify-content:space-between}
+.nav button{min-height:44px;padding:0 20px;border-radius:999px;border:1px solid var(--line);background:var(--surface);cursor:pointer}
+.nav .go{background:var(--accent);border-color:var(--accent);color:var(--bg);font-weight:600}
+.nav button:disabled{opacity:.4;cursor:default}
+/* the rail */
+.rail{border:1px solid var(--line);border-radius:12px;padding:16px;background:var(--bg)}
+.rail h2{font:600 20px/28px var(--num);margin:0 0 4px}
+.rail ol{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:4px}
+.rail li button{width:100%;text-align:left;display:grid;grid-template-columns:20px minmax(0,1fr);gap:8px;padding:8px;border:0;border-radius:6px;background:none;cursor:pointer;min-height:44px}
+.rail li button:hover{background:var(--surface)}
+.rail .n{font-size:14px;color:var(--muted)}
+.rail .a{display:block;font-size:14px}
+.rail .tick{color:var(--accent);font-weight:700}
+.rail li.cur button{background:var(--wash)}
+.rail li.todo .n{opacity:.6}
+@media(max-width:1023px){.rail{order:-1}.rail ol{display:none}.rail.open ol{display:grid}.rail .toggle{display:inline-flex}}
+.rail .toggle{display:none;min-height:44px;align-items:center;border:1px solid var(--line);border-radius:999px;background:var(--surface);padding:0 16px;cursor:pointer;margin-top:8px}
+/* before and after */
+.cmp{margin-top:64px;max-width:77rem}
+.cmp h2{font:600 1.5rem/2rem var(--num);margin:0 0 8px}
+.cmp p{max-width:68ch;margin:0 0 16px}
+.shots{display:grid;gap:16px;grid-template-columns:minmax(0,3fr) minmax(0,1fr);align-items:start}
+.shots img{width:100%;height:auto;border:1px solid var(--line);border-radius:12px;display:block}
+.shots figcaption{font-size:14px;color:var(--muted);margin-top:8px}
+.shots figure{margin:0}
+@media(max-width:600px){.shots{grid-template-columns:minmax(0,1fr)}.bar{grid-template-columns:minmax(0,1fr) auto}.bar .t{grid-column:1/-1;grid-row:2}}
+@media(max-width:1023px){.card{position:sticky;bottom:8px;max-width:none}}
+@media(prefers-reduced-motion:reduce){.bar .f{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>How much can you borrow?</h1>
+  <p class="note">A demo. It replays one fictional worked case; every figure is the engine's own.</p>
+</header>
+<div class="grid">
+  <main>
+    <section class="stage" id="stage" aria-live="polite"></section>
+    <form class="card" id="card" onsubmit="return false"></form>
+  </main>
+  <aside class="rail" id="rail" aria-label="Your case"></aside>
+</div>
+
+<section class="cmp" aria-labelledby="cmp">
+  <h2 id="cmp">Today, for comparison</h2>
+  <p>On the live page the answer comes only at the end, and the summary stays empty until then. In the demo the answer is on screen from the first income, grows or shrinks with each reply, and says what it still waits for.</p>
+  <div class="shots">
+    <figure><img src="before/eligibility-1440.jpg" alt="Today's eligibility page at 1440 px: options to choose and an empty summary" loading="lazy"><figcaption>Today at 1440 px</figcaption></figure>
+    <figure><img src="before/eligibility-390.jpg" alt="Today's eligibility page on a phone" loading="lazy"><figcaption>Today at 390 px</figcaption></figure>
+  </div>
+</section>
+</div>
+
+<script>
+{
+/* Figures baked from the engine's checkedEligibility, fed case R1 one answer at a time (docs/design-reference/award-sites.md). */
+const S=[
+ {q:'What loan is it?',opts:['Home loan','Loan against property'],pick:0,read:'Home loan',why:'It sets the rules the engine applies.',st:{missing:['what for','income','running EMIs','the home','the rate']}},
+ {q:'What is the home for?',opts:['Buy a ready home','Build one','Let it out'],pick:0,read:'A ready home',why:'Lenders count a let home’s rent; a home to live in has none.',st:{missing:['income','running EMIs','the home','the rate']}},
+ {q:'The first applicant',typed:'50 years · business · ₹12,00,000 a year',read:'50, business, ₹12,00,000 a year',why:'Age sets how long they can repay; income sets the room for an EMI.',st:{room:60000,counted:100000,missing:['running EMIs','the home','the rate']}},
+ {q:'Anyone else on the loan?',typed:'60 years · profession · ₹9,00,000 a year',read:'60, profession, ₹9,00,000 a year',why:'A second income adds room; the older age shortens the term.',st:{room:125000,counted:175000,missing:['running EMIs','the home','the rate']}},
+ {q:'Any EMIs running now?',opts:['None','Yes'],pick:0,read:'None',why:'A running EMI comes out of the room first.',st:{room:125000,counted:175000,missing:['the home','the rate']}},
+ {q:'The home',typed:'Worth ₹5,00,00,000 · you put in 20%',read:'₹5,00,00,000, 20% from you',why:'A loan cannot pass the home’s value less your share.',st:{room:125000,counted:175000,missing:['the rate']}},
+ {q:'The interest rate',typed:'8.5% a year',read:'8.5%',why:'The rate turns the room a month into a loan.',st:{largest:14052000,first:125000,last:59809,t1:180,t2:120,ways:{emi:12693000,tiered:14052000,principal:10449000}}},
+ {q:'The loan you want, if you know it',typed:'₹2,00,00,000 · EMI rising 5% a year',read:'₹2,00,00,000, rising 5%',why:'Optional: it checks your figure against the largest.',st:{largest:14052000,first:125000,last:59809,t1:180,t2:120,ways:{emi:12693000,tiered:14052000,principal:10449000,step:16921000},wanted:{amount:20000000,emi:196948}}}
+];
+const NAME={emi:'One EMI',tiered:'Tiers by exit age',principal:'Equal principal',step:'Step-up EMI'};
+const rs=n=>'₹'+n.toLocaleString('en-IN');
+const yrs=m=>m%12?m+' months':(m/12)+' years';
+let at=0,done=-1,whyOpen=false;
+const stage=document.getElementById('stage'),card=document.getElementById('card'),rail=document.getElementById('rail');
+function needs(m){return m&&m.length?`<div class="needs">Still needs ${m.map((x,i)=>`<span class="chip${i==0?' now':''}">${x}</span>`).join('')}</div>`:''}
+function drawStage(){
+  const st=done>=0?S[done].st:null;
+  if(!st||(!st.room&&!st.largest)){
+    stage.innerHTML=`<div class="empty"><p class="label">Your answer grows here from the first income</p><div class="ghost"></div></div>${needs(st?st.missing:['the loan','what for','income','running EMIs','the home','the rate'])}`;return}
+  if(!st.largest){
+    const p=st.room/st.counted*100;
+    stage.innerHTML=`<div><p class="label">Room for a new EMI, so far</p><p class="fig">${rs(st.room)}<small>a month</small></p>
+    <p class="sub">Out of ${rs(st.counted)} a month the lender counts.</p></div>
+    <ul class="bars"><li class="bar room"><span>Room</span><span class="t"><span class="f" style="width:${p}%"></span><span class="rest" style="width:${100-p}%"></span></span><span class="v"></span></li></ul>
+    ${needs(st.missing)}`;return}
+  const ways=Object.entries(st.ways).sort((a,b)=>b[1]-a[1]),top=Math.max(...ways.map(w=>w[1]),st.wanted?st.wanted.amount:0);
+  stage.innerHTML=`<div><p class="label">The largest loan</p><p class="fig">${rs(st.largest)}</p>
+  <p class="sub">${rs(st.first)} a month for ${yrs(st.t1)}, then ${rs(st.last)} for ${yrs(st.t2)}, as the older applicant’s income stops.</p></div>
+  <ul class="bars" aria-label="The ways to repay">${ways.map(([k,v])=>`<li class="bar${k=='tiered'?' main':''}"><span>${NAME[k]}</span><span class="t"><span class="f" style="width:0" data-w="${v/top*100}"></span></span><span class="v">${rs(v)}</span></li>`).join('')}${st.wanted?`<li class="bar want"><span>You want</span><span class="t"><span class="f" style="width:0" data-w="${st.wanted.amount/top*100}"></span></span><span class="v">${rs(st.wanted.amount)}</span></li>`:''}</ul>
+  ${st.wanted?`<p class="verdict">The ${rs(st.wanted.amount)} you want does not fit: it needs an EMI of ${rs(st.wanted.emi)} a month, and the room is ${rs(st.first)}.</p>`:''}`;
+  requestAnimationFrame(()=>requestAnimationFrame(()=>stage.querySelectorAll('.f[data-w]').forEach(f=>f.style.width=f.dataset.w+'%')));
+}
+function drawCard(){
+  const s=S[at];
+  card.innerHTML=`<div class="q"><h2 id="qh">${s.q}</h2><span class="step">${at+1} of ${S.length}</span></div>
+  <div class="ans" role="group" aria-labelledby="qh">${s.opts?s.opts.map((o,i)=>`<button type="button" class="opt" aria-pressed="${i==s.pick}" ${i==s.pick?'':'disabled'}>${o}</button>`).join(''):`<span class="typed">${s.typed}</span>`}</div>
+  <p class="why">${whyOpen?s.why+' ':''}<button type="button" id="why" aria-expanded="${whyOpen}">${whyOpen?'Hide':'Why we ask'}</button></p>
+  <div class="nav"><button type="button" id="back" ${at==0?'disabled':''}>Back</button><button type="button" class="go" id="next">${at==S.length-1?(done==at?'Done':'See the answer'):'Next'}</button></div>`;
+}
+function drawRail(){
+  const left=S.length-1-done;
+  rail.innerHTML=`<h2>Your case</h2><p class="note">${left>0?`${left} of ${S.length} left`:'All answered'} · tap one to change it</p>
+  <button type="button" class="toggle" id="tog" aria-expanded="${rail.classList.contains('open')}">${rail.classList.contains('open')?'Hide answers':'Show answers'}</button>
+  <ol>${S.map((s,i)=>`<li class="${i==at?'cur':i>done?'todo':''}"><button type="button" data-i="${i}"><span class="${i<=done?'tick':'n'}">${i<=done?'✓':i+1}</span><span><span class="n">${s.q}</span>${i<=done?`<span class="a">${s.read}</span>`:''}</span></button></li>`).join('')}</ol>`;
+}
+function draw(){drawStage();drawCard();drawRail()}
+card.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.id=='why'){whyOpen=!whyOpen;drawCard();document.getElementById('why').focus();return}
+  if(b.id=='back'&&at>0){at--;whyOpen=false;draw();return}
+  if(b.id=='next'){done=Math.max(done,at);if(at<S.length-1)at++;whyOpen=false;draw();document.getElementById('next').focus()}});
+rail.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.id=='tog'){rail.classList.toggle('open');drawRail();document.getElementById('tog').focus();return}
+  if(b.dataset.i){const i=+b.dataset.i;if(i<=done+1){at=i;whyOpen=false;draw()}}});
+document.addEventListener('keydown',e=>{if(e.target.closest('input,textarea'))return;
+  if(e.key=='ArrowRight')document.getElementById('next').click();if(e.key=='ArrowLeft')document.getElementById('back').click()});
+draw();
+}
+</script>
+</body>
+</html>
