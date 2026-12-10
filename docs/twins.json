@@ -65,6 +65,12 @@
           "kind": "shared",
           "where": "eligibility: the check that makes it work, its plans on the part (MEND1c)",
           "at": "Plans"
+        },
+        {
+          "file": "site/src/projections/Projections.tsx",
+          "kind": "shared",
+          "where": "projections: the check that makes it work, its plans on the part (MEND1d)",
+          "at": "ProjCheck"
         }
       ]
     },
@@ -247,8 +253,14 @@
         },
         {
           "file": "site/src/projections/words.ts",
-          "kind": "copy",
-          "where": "projections: its own list of changes (Make it work, Use this, Undo), each priced by engine/projections-fix.ts; TWIN2 takes it onto the part"
+          "kind": "shared",
+          "where": "projections: the check's words (MEND1d)"
+        },
+        {
+          "file": "site/src/projections/Projections.tsx",
+          "kind": "shared",
+          "where": "projections: the check (MEND1d): the count of benchmarks missed, the DSCR drawn when it misses, the cause, the locks and the plans on the part, each priced by engine/projections-fix.ts through engine/mend-proj.ts",
+          "at": "ProjCheck"
         },
         {
           "file": "site/src/worked/answer/parts.tsx",
@@ -2255,7 +2267,7 @@
     {
       "id": "start",
       "name": "Carry on or start fresh",
-      "what": "Every tool keeps its answers on the device (MODE1, ledger UX-20.4b); kept answers wait on one card for Carry on or Start fresh (MODE2, `worked/Resume.tsx` over `useHeld`); the page never fills itself on opening; parts kept when switching.",
+      "what": "Every tool keeps its answers on the device (MODE1, ledger UX-20.4b), and its \"Changed at the check\" marks beside them under their own key (MEND1d, `useKeptMarks`; the DSCR's in `worked/kept.ts` `keepMarks`); kept answers wait on one card for Carry on or Start fresh (MODE2, `worked/Resume.tsx` over `useHeld`); the page never fills itself on opening; parts kept when switching.",
       "raised": [
         "D-3 8",
         "D-5 1"
@@ -2291,7 +2303,7 @@
           "file": "site/src/fields.tsx",
           "kind": "part",
           "where": "the part",
-          "at": "useStart, StartLine, useKept"
+          "at": "useStart, StartLine, useKept, useKeptMarks"
         },
         {
           "file": "site/src/ToolHead.astro",

@@ -782,14 +782,20 @@ export const MEND = {
   part: 'A part year of instalments.',
   /** The loan's own two figures over the plans, which say theirs against them. */
   asked: 'The loan as asked',
+  /** The cause as a ledger (UX-41.1: never an equation in a sentence): its head, a figure a row, the short under a rule,
+   * the reason in words. */
   cause: {
-    running: (fy: string, running: string, level: string) => `In ${fy} the loans already running take ${running}; without them the year would reach ${level}.`,
-    heavy: (fy: string, service: string, average: string) => `${fy} is the loan’s heaviest year: ${service}, against ${average} in a full year.`,
-    falls: (fy: string, cash: string, was: string, before: string) => `In ${fy} the cash for the loan falls to ${cash}, from ${was} in ${before}.`,
-    thin: (fy: string, below: boolean) => `In ${fy}, the lowest year, the business has ${below ? 'less' : 'only a little more'} for the loan than its payments take.`,
+    head: (fy: string) => `${fy}, the lowest year`,
+    cash: 'Cash for the loan', service: 'The loan’s payments', running: 'Of which, loans already running', average: 'A full year’s payments',
+    before: (fy: string) => `Cash for the loan in ${fy}`, times: 'Times its payments', level: 'The benchmark',
+    why: {
+      running: 'The loans already running take the room: without them the year would meet the benchmark.',
+      heavy: 'It is the loan’s heaviest year.', falls: 'The cash for the loan falls that year.',
+      thin: (below: boolean) => `The business has ${below ? 'less' : 'only a little more'} for the loan than its payments take.`,
+    },
   },
-  profit: (by: string, pct: string | undefined, level: string) => `${by} more profit that year${pct ? ` (${pct})` : ''} would reach ${level}.`,
-  cash: (short: string, level: string) => `${short} more cash that year would reach ${level}.`,
+  profit: 'More profit needed that year', cash: 'More cash needed that year',
+  profitPct: (pct: string) => `That is ${pct} more profit.`,
   plans: { one: 'This plan works.', some: (n: number) => `Any of these ${['', '', 'two', 'three', 'four', 'five'][n] ?? n} works, the least change first.` },
   locks: { money: 'I cannot bring more money', terms: 'The loan’s terms stay as asked' },
   locked: 'Every plan changes what you hold as it is. Untick one to see them.',

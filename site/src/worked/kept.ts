@@ -46,6 +46,16 @@ export function keptRead<C>(spec: KeptSpec<C>, raw: string): C | undefined {
   return d.v === spec.version ? over(spec.blank(), c) : spec.forward?.({ v: d.v, c });
 }
 
+/** The marks a check leaves ("Changed at the check", MEND1d), kept beside a tool's draft under their own key, so the draft's
+ * shape stays as it was: written while they stand, read back on Carry on, gone with them or on Start fresh. */
+const marksKey = (tool: string) => `worked:${tool}:marks`;
+export function keepMarks<T>(tool: string, m: T | undefined) {
+  try { if (m === undefined) localStorage.removeItem(marksKey(tool)); else localStorage.setItem(marksKey(tool), JSON.stringify(m)); } catch { /* the marks are a convenience */ }
+}
+export function keptMarks<T>(tool: string): T | undefined {
+  try { const raw = localStorage.getItem(marksKey(tool)); return raw ? JSON.parse(raw) as T : undefined; } catch { return undefined; }
+}
+
 /** Puts back what was kept once the page wakes (the page served stays empty), then keeps every change. */
 export function useWorkedKept<C>(spec: KeptSpec<C>, c: C, set: (c: C) => void) {
   const key = `worked:${spec.tool}`, ready = useRef(false);

@@ -50,14 +50,35 @@ export const barsSaid = (bars: Bar[], level: number) =>
 
 /** `cols`, when given, one per bar: the year's key and words, and its kind said once above its run (the books' years
  * as if the loan had run, then the years ahead), so one chart holds every year the answer weighs (MEND1c). */
-export interface MendHeadView { count: string; bars: Bar[]; level: number; cause?: string; worst?: string; cols?: BarCol[] }
+export interface MendHeadView { count: string; bars: Bar[]; level: number; cause?: CauseView; cols?: BarCol[] }
+
+/** The cause of the weakest year or stretch (Rahul, 10-12-2026, UX-41: "never write equations in paragraph form"): its
+ * name in a few words, then each figure weighed on its own row, the label at the left and the figure at the right edge,
+ * and what falls short under a rule; `note` says what the short is, `why` the reason in words, never two figures. */
+export interface CauseRow { label: string; value: string; bad?: boolean }
+export interface CauseView { head: string; rows: CauseRow[]; short?: { label: string; value: string }; note?: string; why?: string }
+
+export function Cause({ c, id }: { c: CauseView; id: string }) {
+  const row = 'flex items-baseline justify-between gap-6 py-2';
+  return <div data-testid={`${id}-mend-cause`} class="mt-5 max-w-xl text-sm">
+    <p class="font-medium text-ink"><span class="text-bad">Why: </span>{c.head}</p>
+    <dl class="mt-1">
+      {c.rows.map((r) => <div key={r.label} class={`${row} border-b border-line`}>
+        <dt class="text-ink-muted">{r.label}</dt><dd class={`num shrink-0 text-right ${r.bad ? 'font-medium text-bad' : 'text-ink'}`}>{r.value}</dd></div>)}
+      {c.short && <div data-testid={`${id}-mend-short`} class={`${row} border-t border-ink`}>
+        <dt class="font-medium text-ink">{c.short.label}</dt><dd class="num shrink-0 text-right text-base font-semibold text-bad">{c.short.value}</dd></div>}
+    </dl>
+    {c.note && <p class="text-xs text-ink-muted">{c.note}</p>}
+    {c.why && <p class="mt-2 max-w-prose text-ink">{c.why}</p>}
+  </div>;
+}
 
 /** The count, the chart and the cause: the first thing under Make it work's title. `id` prefixes the test ids
  * (`rep` on the report, `dscr` on the DSCR); `part` names what a starred year is short of. `tests`: which benchmarks
  * miss, under the count; `notes`: what the chart's years are (books, drawn, a holiday), under the cause. Said here, they
  * are said nowhere else on the answer (MEND1c: the DSCR's "Why not?" went, as it drew the same years again). */
 export function MendHead({ v, id, part, tests, notes }: { v: MendHeadView; id: string; part: string; tests?: ComponentChildren; notes?: ComponentChildren }) {
-  const misses = v.bars.filter((b) => b.dscr < v.level), starred = v.bars.some((b) => b.months < 12);
+  const starred = v.bars.some((b) => b.months < 12);
   return <div data-testid={`${id}-mend`} class="mt-2">
     <p data-testid={`${id}-mend-count`} class="text-base font-medium text-ink">{v.count}</p>
     {tests && <div class="max-w-xl">{tests}</div>}
@@ -69,23 +90,25 @@ export function MendHead({ v, id, part, tests, notes }: { v: MendHeadView; id: s
       <DscrBars bars={v.bars} level={v.level} label={barsSaid(v.bars, v.level)} testid={`${id}-mend-chart`} cols={v.cols} />
       {starred && <p class="mt-1 text-xs text-ink-muted">* {part}</p>}
     </div>}
-    {v.cause && <p data-testid={`${id}-mend-cause`} class="mt-3 max-w-prose text-sm text-ink">
-      {misses.length > 0 && <b class="font-medium text-bad">Why: </b>}{v.cause}{v.worst ? ` ${v.worst}` : ''}</p>}
+    {v.cause && <Cause c={v.cause} id={id} />}
     {notes && <div class="ans-note mt-2 max-w-prose space-y-1">{notes}</div>}
   </div>;
 }
 
-/** The locks as chips that hold down (aria-pressed): a tap holds that side, and the plans below are worked again. */
+/** The locks as rows of one width (UX-41.3, symmetry): the words at the left, a switch at the right edge, parted by
+ * hairlines as the plans' table under them is; a tap holds that side (aria-pressed), and the plans are worked again. */
 export function Locks<L extends string>({ id, words, on, set }: { id: string; words: Record<L, string>; on: L[]; set: (l: L[]) => void }) {
   return <div data-testid={`${id}-locks`} class="mt-6">
     <p id={`${id}-locks-h`} class="text-sm font-medium text-ink">Hold what you cannot change</p>
-    <div role="group" aria-labelledby={`${id}-locks-h`} class="mt-2 flex flex-wrap gap-2">
+    <div role="group" aria-labelledby={`${id}-locks-h`} class="mt-2 max-w-xl border-t border-line">
       {(Object.keys(words) as L[]).map((l) => {
         const pressed = on.includes(l);
         return <button key={l} type="button" data-testid={`${id}-lock-${l}`} aria-pressed={pressed}
-          class={`inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm ${pressed ? 'border-ink bg-ink text-canvas' : 'border-edge bg-field text-ink hover:border-ink'}`}
+          class="group flex min-h-12 w-full items-center justify-between gap-6 border-b border-line py-2 text-left text-sm text-ink"
           onClick={() => set(pressed ? on.filter((x) => x !== l) : [...on, l])}>
-          <span aria-hidden="true" class="text-xs">{pressed ? '●' : '○'}</span>{words[l]}</button>;
+          <span>{words[l]}</span>
+          <span aria-hidden="true" class={`relative h-6 w-10 shrink-0 rounded-full border transition-colors motion-reduce:transition-none ${pressed ? 'border-ink bg-ink' : 'border-edge bg-field group-hover:border-ink'}`}>
+            <span class={`absolute top-0.5 size-4 rounded-full transition-[left] motion-reduce:transition-none ${pressed ? 'left-[1.125rem] bg-canvas' : 'left-0.5 bg-ink-muted'}`} /></span></button>;
       })}
     </div>
   </div>;

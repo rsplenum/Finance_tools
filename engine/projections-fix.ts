@@ -33,6 +33,9 @@ export interface ProjFix {
   id: LeverId;
   /** The lever's value as it stands and as the fix needs it: rupees, per cent of profit, or days. */
   now: number; needed: number;
+  /** How far along its range the lever moves, 0 to 1 (the steps taken over the steps it has), as solve's strain: the
+   * plans are offered least first (MEND1d). */
+  strain: number;
   projection: Projection;
 }
 export interface ProjFixes {
@@ -107,7 +110,7 @@ export function projFixes(x: ProjInput, lv?: Levels): ProjFixes | undefined {
     const run = (k: number) => project({ ...x, [id]: g.at(k) });
     const k = least((k) => { const t = run(k); return isProj(t) && missesOf(t, x, lv).length === 0; }, g.steps);
     if (k === undefined) { cannot.push(id); continue; }
-    fixes.push({ id, now: g.now, needed: g.at(k), projection: run(k) as Projection });
+    fixes.push({ id, now: g.now, needed: g.at(k), strain: k / g.steps, projection: run(k) as Projection });
   }
   return { missed, fixes, cannot };
 }

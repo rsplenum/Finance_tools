@@ -5,7 +5,7 @@
  * each way to repay, the rate moved, what counts and for how long, what we assumed. Every figure is the engine's
  * (`engine/eligibility.ts`), worked twice (`eligibility-check.ts`); the page words them and adds nothing. It opens empty.
  */
-import { useMemo, useState } from 'preact/hooks';
+import { useEffect, useMemo, useState } from 'preact/hooks';
 import { rs } from '../../../engine/util';
 import { inScale, scaleOf } from '../money';
 import { castWithTotal } from '../../../engine/cast';
@@ -14,7 +14,7 @@ import { todayIso } from '../../../engine/review';
 import { ELIG_DATA, RENT_NIL, TAKE_HOME, PENSION_KEEP, PENSION_LOAN, PENSION_TAX, RUNNING_END, TIERS, LRD_SHARE, RETIRE_SHARE, OLD_PENSION, LAST_PAY, askedPlans, atRate, fyLabel, questions, waysFor, wayRows, type CountedLine, type EligInput, type Eligibility, type Question,  type WayFact, type WayId } from '../../../engine/eligibility';
 import { checkAtRate, checkedEligibility } from '../../../engine/eligibility-check';
 import { Resume } from '../worked/Resume';
-import { AnswerBar, AssumedList, BUTTON, LINK, LINK_BUTTON, SourceNote, StartLine, afterDraw, useFitsScreen, useHeld, useKept, useStart, yearsIn, type AssumedRow } from '../fields';
+import { AnswerBar, AssumedList, BUTTON, LINK, LINK_BUTTON, SourceNote, StartLine, afterDraw, useFitsScreen, useHeld, useKept, useKeptMarks, useStart, yearsIn, type AssumedRow } from '../fields';
 import { Downloads } from '../Downloads';
 import { ExampleBand, ExampleLink, ExampleScope, caseIn, useExample, type ExampleLibrary } from '../LoadExample';
 import { ClientBand, ClientLink, useClientFor } from '../clients/ForClient';
@@ -144,6 +144,9 @@ export function EligibilityTool() {
   // The answer beside the questions pins only while it fits one screen (UX-32 B1).
   const [side, pinned] = useFitsScreen<HTMLDivElement>(pro);
   useKept('eligibility', kept, (d) => setOwn(d.draft ? (JSON.parse(d.draft) as S) : blank()), { draft: '' }, undefined, held);
+  // "Changed at the check" on the rail: what a box read before a plan was used, kept across a reload with the borrower's
+  // own case (MEND1d); the example's marks are its own, gone as it opens or closes.
+  const [keptWas, setKeptWas] = useKeptMarks<Record<string, string>>('eligibility', {}, held), [exWas, setExWas] = useState<Record<string, string>>({});
   const [rate, setRate] = useState<number>();
   // The step in hand; none kept means the first with a box left (the first of all on an empty page, the answer on a full case).
   const [stop, setStop] = useState<string>(), [ret, setRet] = useState<string>();
@@ -152,7 +155,8 @@ export function EligibilityTool() {
   const view = () => { setRate(undefined); setStop(undefined); setRet(undefined); };
   const x = useExample(own, setOwn, { make: (id) => caseOf(id || 'tiers'), snap: () => null, restore: view, enter: view });
   const s = x.s, set = x.set;
-  const c = useStart('elig', own, setOwn, blank, view);
+  const c = useStart('elig', own, setOwn, blank, () => { view(); setKeptWas({}); });
+  useEffect(() => setExWas({}), [x.on]);
   // For a client (SUBS2): a proprietor's latest year from the card as the business income; for a firm's partner or a
   // company's director, their own income from it (SUBS2b), never the firm's or the company's profit.
   const cf = useClientFor<S>('eligibility', own, setOwn,
@@ -168,8 +172,7 @@ export function EligibilityTool() {
   const def = (q: Question) => D(q, look, input.today!);
   // MEND1c: the check that makes it work, when the loan wanted misses a limit; each plan is the engine run again.
   const mend = useMemo(() => (e ? eligMendOf(input, e) : undefined), [input, e]);
-  // "Changed at the check" on the rail: what a box read before a plan was used, held for the session (as the DSCR's).
-  const [was, setWas] = useState<Record<string, string>>({});
+  const was = x.on ? exWas : keptWas, setWas = x.on ? setExWas : setKeptWas;
   const F = flowOf(steps, [], undefined);
   const many = applicantsOf(input), loan = loanName(input.loan);
   const untouched = JSON.stringify(own) === BLANK;

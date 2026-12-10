@@ -30,6 +30,7 @@ import { LENDER } from '../../../engine/lender';
 import { BORROWERS, LOSS_LINES, type SetOffYear } from '../../../engine/tax';
 import { inr } from '../../../engine/util';
 import { rupees as rupeeText } from '../money';
+import type { CauseView } from '../worked/Mend';
 import { testedAverage } from '../../../engine/dscr';
 import { soldBy } from '../../../engine/sold-by';
 import { fitted, ruledOut } from './choices';
@@ -1529,7 +1530,7 @@ export const applySolution = (s: ReportState, card: FixCard) => applyWay(s, { ch
 
 /** The head of Make it work: how many benchmarks miss and when cash runs out, the DSCR by year against the lowest year's
  * level, and the cause of the weakest year in a line, its shortfall in rupees. Every figure is the engine's. */
-export interface MendView { count: string; bars: Bar[]; level: number; cause?: string; worst?: string }
+export interface MendView { count: string; bars: Bar[]; level: number; cause?: CauseView }
 let mended: { on: string; v: MendView | undefined } | undefined;
 /** A ratio cut, never rounded, to two places: 1.2496 reads 1.24 against a level of 1.25, never 1.25 (money-maths-checks). */
 const cut2 = (n: number) => (Math.floor(n * 100 + 1e-9) / 100).toFixed(2);
@@ -1542,14 +1543,23 @@ export function mendOf(s: ReportState): MendView | undefined {
     const d = diagnose(r, x, 'fresh', lv), n = benchCount(r, d), level = lowestLevel(lv), c = causeOf(r, d);
     const miss = n.read - n.met, cash = n.cashShort ? `cash runs out in ${n.cashShort}` : '';
     const count = n.works ? 'Every benchmark is met.' : `${miss ? `${miss} of ${n.read} benchmarks miss` : ''}${miss && cash ? ', and ' : ''}${cash}.`;
-    const cause = c && ({
-      part: `${c.fy} has ${c.months} months of sales, and the loan takes ₹${rupees(c.service)} in it.`,
-      ramp: `In ${c.fy} the plant runs at ${c.use}% of its capacity, against ${c.useLater}% later, and the loan takes ₹${rupees(c.service)}.`,
-      heavy: `${c.fy} is the loan’s heaviest year: ₹${rupees(c.service)}, against ₹${rupees(c.serviceAverage)} in an average year.`,
-      thin: `In ${c.fy} the business keeps ₹${cut2(c.keptPer100)} of each ₹100 of sales for the loan, which takes ₹${rupees(c.service)}.`,
-    } as const)[c.kind];
-    v = { count: count.charAt(0).toUpperCase() + count.slice(1), bars: barsOf(r, level), level,
-      ...(c ? { cause, worst: `Its cash covers the loan ${cut2(c.dscr)} times: ₹${upRupees(c.short)} more that year would reach ${c.level.toFixed(2)}.` } : {}) };
+    // UX-41.1: the cause as a ledger, a figure a row, never an equation in a sentence.
+    const cause: CauseView | undefined = c && {
+      head: `${c.fy}, the lowest year`,
+      rows: [
+        ...(c.kind === 'part' ? [{ label: 'Months of sales', value: `${c.months}` }] : []),
+        ...(c.kind === 'ramp' ? [{ label: 'Use of the capacity', value: `${c.use}%` }, { label: 'Use of the capacity later', value: `${c.useLater}%` }] : []),
+        ...(c.kind === 'thin' ? [{ label: 'Kept for the loan of each ₹100 of sales', value: `₹${cut2(c.keptPer100)}` }] : []),
+        { label: 'The loan’s payments', value: `₹${rupees(c.service)}` },
+        ...(c.kind === 'heavy' ? [{ label: 'An average year’s payments', value: `₹${rupees(c.serviceAverage)}` }] : []),
+        { label: 'Times its payments', value: cut2(c.dscr), bad: true },
+        { label: 'The benchmark', value: `${c.level.toFixed(2)} or more` },
+      ],
+      short: { label: 'More cash needed that year', value: `₹${upRupees(c.short)}` },
+      why: ({ part: 'The year has only some months of sales.', ramp: 'The plant is still running up.', heavy: 'It is the loan’s heaviest year.',
+        thin: 'The business keeps little of its sales for the loan.' } as const)[c.kind],
+    };
+    v = { count: count.charAt(0).toUpperCase() + count.slice(1), bars: barsOf(r, level), level, ...(cause ? { cause } : {}) };
   }
   mended = { on, v };
   return v;

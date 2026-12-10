@@ -66,6 +66,30 @@ export const P = {
   above: (need: string) => `The need, ${need}, is above the turnover method’s line: a lender works this limit another way.`,
   gapTitle: 'Funds to find, beyond the bank’s limit',
   gapLede: 'Cash falls below nil in these years: the bank lends no more than its limit.',
+  /** The check that makes it work (MEND1d; the DSCR's, the report's and the eligibility's carried). */
+  mend: {
+    title: 'What would make it work?',
+    /** How many missed, never their names: the answer above marks each once (UX-41.2). */
+    count: (missed: number, read: number, funds: number) => {
+      const years = funds === 1 ? 'one year ahead' : `${funds} years ahead`;
+      return missed ? `${missed} of ${read} benchmarks missed${funds ? `, and funds to find in ${years}` : ''}.` : `Every benchmark met, but funds to find in ${years}.`;
+    },
+    /** The cause as a ledger (UX-41.1): its head in words, each figure on its own row, the short under a rule. */
+    head: (fy: string | undefined) => (fy ? `${fy}, the weakest year` : 'over the years ahead'),
+    cash: 'Cash for the loan', service: 'The loan’s payments', times: 'Times its payments', level: 'The benchmark', short: 'More cash needed',
+    average: 'An average year’s payments', before: (fy: string) => `Cash for the loan in ${fy}`,
+    heavy: 'That year’s payments are well above the average year’s.', falls: 'The cash for the loan falls that year.',
+    bank: 'The bank’s limit then', funds: 'Funds to find',
+    fundsWhy: 'The bank lends no more than its limit; the rest comes from the business.',
+    worst: (fy: string | undefined) => (fy ? 'That year' : 'Over the years ahead'), more: (noun: string) => `More ${noun} needed`,
+    at: { least: 'at least', most: 'at most' },
+    plans: (n: number, what: string) => (n === 1 ? `This one ${what}.` : `Each of these, alone, ${what}: the least change first.`),
+    locks: { money: 'I cannot bring more money', trade: 'Debtors, stock and creditors stay as they are' },
+    none: 'With what you hold, no plan here makes it work.',
+    table: { plan: 'Plan', loan: 'Now', own: 'Becomes', over: 'Limit then', each: 'Lowest DSCR then', extra: '', caption: 'Plans that make it work' },
+    /** On the case rail, each change in use, as it stands and what it was (marked "Changed at the check"). */
+    rail: { capitalIn: 'Capital brought in', drawingsPct: 'Drawings, of profit', bankWc: 'Bank borrowing used', debtorDays: 'Debtor days', stockDays: 'Stock days', creditorDays: 'Creditor days' },
+  },
   fixTitle: 'Make it work',
   fixLede: (what: string) => `Each change below, alone, ${what}. Pick one; nothing changes until you do.`,
   fixWhat: (benchmarks: boolean, funds: boolean) => [benchmarks && 'meets every benchmark missed', funds && 'finds the funds short'].filter(Boolean).join(' and '),

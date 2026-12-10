@@ -1168,7 +1168,7 @@ body:has([data-answered]) [data-tool-intro] { display: none; }
   .ans-plans tbody th { padding: 0 0 0.35rem; }
   .ans-plans td[data-label] { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding: 0.15rem 0; }
   .ans-plans td[data-label]::before { content: attr(data-label); color: var(--ink-muted); font-family: var(--font-body, inherit); font-weight: 400; font-size: 0.875rem; }
-  .ans-plans .ans-plan-use { padding-top: 0.6rem; text-align: left; }
+  .ans-plans .ans-plan-use { padding: 0.6rem 0 0; text-align: left; }
   .ans-plans .ans-plan-least td { display: block; padding: 0.45rem 0 0; }
 }
 .ans-btn { background: var(--ink); color: var(--canvas); border: 1px solid var(--ink); border-radius: 6px; padding: 0.55rem 0.95rem; font-weight: 600; cursor: pointer; min-height: 2.75rem; text-decoration: none;

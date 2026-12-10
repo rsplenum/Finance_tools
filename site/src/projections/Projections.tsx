@@ -16,7 +16,7 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import {
   AnswerBar, autofill, BUTTON, useFitsScreen, CellInput, Choice, Counter, Folded, HINT, How, Ledger, LINK, LINK_BUTTON, Section, STATE, StartLine, TextField, Tick,
-  Verdict, afterDraw, answerRule, focusBox, goTo, keptDraft, keepDraft, reach, useHeld, useKept, useStart,
+  Verdict, afterDraw, answerRule, focusBox, goTo, keptDraft, keepDraft, reach, useHeld, useKept, useKeptMarks, useStart,
 } from '../fields';
 import { Downloads } from '../Downloads';
 import { boxSaid } from '../ids';
@@ -27,14 +27,17 @@ import { workWords } from '../verdict';
 import { BORROWERS } from '../../../engine/tax';
 import { HEADS, type HeadId } from '../../../engine/cma';
 import { projYears, type PastId } from '../../../engine/projections';
-import type { LeverId } from '../../../engine/projections-fix';
+import { LEVER_ORDER, type LeverId } from '../../../engine/projections-fix';
+import { PROJ_LOCK_IDS, projPlansLeft, type ProjLockId } from '../../../engine/mend-proj';
+import { Locks, MendHead } from '../worked/Mend';
+import { Plans, type Plan } from '../worked/answer/parts';
 import { emptyState as cmaBlank, startYearOf, type CmaState } from '../cma/model';
 import { ReadStatement } from '../cma/Read';
 import { DscrYears, FormTable, Funding } from '../cma/Cma';
 import { docNeeds, docStatus, fileName, projDoc } from './document';
 import {
-  amountOf, asksTermLoans, rulesFor, blankLevers, booksFromCma, booksTotals, cmaFrom, emptyState, pastColumns, preview, statusText, tidyAmount,
-  type ProjFacts, type ProjPreview, type ProjState,
+  amountOf, asksTermLoans, rulesFor, blankLevers, leverTyped, booksFromCma, booksTotals, cmaFrom, emptyState, pastColumns, preview, statusText, tidyAmount,
+  type ProjFacts, type ProjMendView, type ProjPlanView, type ProjPreview, type ProjState,
 } from './model';
 import { P } from './words';
 import { ClientBand, ClientLink, useClientFor } from '../clients/ForClient';
@@ -65,6 +68,11 @@ export function ProjectionsPage() {
   // Kept answers wait on the Carry on card (MODE2); the page opens blank until the reader picks them up.
   const held = useHeld(), kept = held.value<ProjState>('projections');
   useKept('projections', s, setS, blank(), undefined, held);
+  // The levers' values before a plan was used ("Changed at the check" on the rail), kept across a reload (MEND1d); a mark
+  // goes with its lever, whichever way the lever is cleared (Undo, Undo all, Clear all).
+  const [marks, setMarks] = useKeptMarks<Partial<Record<LeverId, string>>>('projections', {}, held);
+  useEffect(() => { const gone = (Object.keys(marks) as LeverId[]).filter((id) => !s.levers[id]?.trim());
+    if (gone.length) setMarks((m) => Object.fromEntries(Object.entries(m).filter(([id]) => !gone.includes(id as LeverId)))); }, [s.levers, marks]);
   // One form, two views (MODE2, ledger UX-24): Simple asks the books and the growth; Professional shows the year, the
   // rates, the instalment and the business's extras in their heads, what the page took filled and tagged.
   const [pro, setPro] = useProWay('projections'), root = useRef<HTMLDivElement>(null);
@@ -98,7 +106,7 @@ export function ProjectionsPage() {
   const [at, goHead] = useHeadInView(RAIL.map((h) => h.id));
   const box = (id: string) => () => { const now = document.getElementById(id); if (!now) { if (/^fld-proj-\w+-\w+$/.test(id) && reading) setReading(false); else setPro(true); }
     afterDraw(() => goTo(id)(new Event('go')), now ? 1 : 2); };
-  const said = caseOf(s, box, today);
+  const said = caseOf(s, box, today, marks);
   const lefts = p.needs.map((n) => headOf(needGo(n, s).to));
   return <div ref={root} data-mode={pro ? 'pro' : 'simple'} class="lg:grid lg:grid-rows-[auto_auto_1fr] lg:grid-cols-[9.5rem_minmax(0,38rem)_19rem] lg:justify-between lg:gap-x-8 min-[84rem]:grid-cols-[11rem_38rem_22rem] min-[84rem]:gap-x-12">
     <div class="min-w-0 lg:col-start-2 lg:row-start-1">
@@ -188,7 +196,7 @@ export function ProjectionsPage() {
         </div>}
       </Head>
     </div>
-    <Result s={s} p={p} update={update} />
+    <Result s={s} p={p} update={update} mark={(id, was) => setMarks((m) => ({ ...m, [id]: was }))} />
     <div class="min-w-0 lg:col-span-2 lg:col-start-2 lg:row-start-3 lg:max-w-[56rem]">
       {v && <>
         <RatioYears rows={v.ratios} id="proj-ratio-years" testid="proj-ratio-years" title={P.ratiosTitle} lede={P.ratiosLede} />
@@ -248,7 +256,7 @@ type RailId = (typeof RAIL)[number]['id'];
 const headOf = (id: string): RailId => (/^fld-proj-(growth|est)$/.test(id) ? 'growth' : /^fld-proj-(tlRate|wcRate|tlEmi)$/.test(id) ? 'proj-loans'
   : /^fld-proj-(partners|intangibles|existing|quasi|collateral|fresh)/.test(id) ? 'proj-business' : 'books');
 /** Every answer given, read back as typed under its head (RAIL1); `box(id)` is the way to its box. */
-function caseOf(s: ProjState, box: (id: string) => () => void, today: number): Record<RailId, CaseEntry[]> {
+function caseOf(s: ProjState, box: (id: string) => () => void, today: number, marks: Partial<Record<LeverId, string>>): Record<RailId, CaseEntry[]> {
   const e = (key: string, label: string, text: string | false | undefined, id = `fld-proj-${key}`): CaseEntry[] => (text ? [{ key, label, text, go: box(id) }] : []);
   const rs = (t: string | undefined) => !!t?.trim() && `₹${t.trim()}`, pc = (t: string) => !!t.trim() && `${t.trim()}%`;
   const years = pastColumns(s);
@@ -262,7 +270,10 @@ function caseOf(s: ProjState, box: (id: string) => () => void, today: number): R
     'proj-loans': [...e('tlRate', P.tlRate, pc(s.tlRate)), ...e('wcRate', P.wcRate, pc(s.wcRate)), ...e('tlEmi', P.tlEmiShort, rs(s.tlEmi))],
     'proj-business': [...years.flatMap((c) => e(`intangibles-${c.id}`, P.intangiblesShort(c.fy), rs(s.intangibles[c.id]))),
       ...e('existing', P.existingShort, rs(s.existingLimit)), ...e('quasi', P.quasiShort, s.quasi && P.yes),
-      ...e('collateral', P.collateralShort, rs(s.collateral)), ...e('fresh', P.freshShort, s.limitCase === 'fresh' && P.yes)],
+      ...e('collateral', P.collateralShort, rs(s.collateral)), ...e('fresh', P.freshShort, s.limitCase === 'fresh' && P.yes),
+      // The plans used at the check, each marked with what it was (MEND1d), a tap to the changes in use.
+      ...LEVER_ORDER.filter((id) => s.levers[id].trim()).map((id) => ({ key: `lever-${id}`, label: P.mend.rail[id], text: leverTyped(id, s.levers[id].trim()), go: box('proj-used'),
+        ...(marks[id] !== undefined ? { was: marks[id] } : {}) }))],
   };
 }
 
@@ -279,8 +290,26 @@ function needGo(n: string, s: ProjState): { to: string; onClick?: (e: Event) => 
   return more ? { to: more, onClick: toMore(more) } : { to: 'read' };
 }
 
+/** The check that makes it work (MEND1d; the DSCR's, the report's and the eligibility's carried): the count, the cause
+ * drawn when it is a year's DSCR, the cause in a line, the locks and the plans least change first, each the whole projection
+ * run again (engine/mend-proj.ts); the levers not enough alone said after. The locks hold for this view. */
+function ProjCheck({ m, cannot, onUse }: { m: ProjMendView; cannot: string[]; onUse: (o: ProjPlanView) => void }) {
+  const [locks, setLocks] = useState<ProjLockId[]>([]);
+  const left = projPlansLeft(m.plans, locks), cell = (text: string, changed: boolean) => ({ text, changed });
+  const rows: Plan[] = left.map((o) => ({ id: o.id, title: o.title, loan: cell(o.now, false), own: cell(o.becomes, true), over: cell(o.limit, o.limitMoves),
+    each: cell(o.lowest ?? '–', o.lowest !== undefined), extra: '', ...(o.bars ? { bars: o.bars, level: m.head.level } : {}) }));
+  return <>
+    <MendHead v={m.head} id="proj" part="" />
+    {m.plans.length > 0 && <Locks id="proj" words={P.mend.locks} on={locks} set={(l) => setLocks(PROJ_LOCK_IDS.filter((x) => l.includes(x)))} />}
+    {rows.length > 0 && <p class="mt-4 text-sm text-ink-muted">{P.mend.plans(rows.length, m.what)}</p>}
+    <Plans plans={rows} use={P.use} head={P.mend.table} onUse={(id) => { const o = left.find((x) => x.id === id); if (o) onUse(o); }} />
+    {m.plans.length > 0 && !rows.length && <p data-testid="proj-mend-none" class="mt-4 text-sm text-ink">{P.mend.none}</p>}
+    {cannot.length > 0 && <p data-testid="proj-cannot" class={`${HINT} mt-3`}>{P.cannot(cannot.join(', ').toLowerCase())}</p>}
+  </>;
+}
+
 /** The answer: the verdict, what is still needed, the limit against the borrowing and today's, and "Make it work". */
-function Result({ s, p, update }: { s: ProjState; p: ProjPreview; update: Update }) {
+function Result({ s, p, update, mark }: { s: ProjState; p: ProjPreview; update: Update; mark: (id: LeverId, was: string) => void }) {
   const v = p.view;
   const setLever = (id: LeverId, value: string) => update((x) => ({ ...x, levers: { ...x.levers, [id]: value } }));
   const ready = !!v && !p.blocked;
@@ -324,17 +353,12 @@ function Result({ s, p, update }: { s: ProjState; p: ProjPreview; update: Update
         <p class="mt-3"><a href="#download" onClick={goTo('download')} data-testid="proj-to-download" class="inline-flex min-h-11 items-center font-medium text-link">Go to the download</a></p>
       </div> : !p.blocked && <p data-testid="proj-wait" class={`${HINT} mt-4`}>{P.wait}</p>}
     </div>
-    {ready && v && (v.fixes.length > 0 || v.cannot.length > 0 || v.collateral) && <div data-testid="proj-fixes" class="mt-4 rounded-card border border-line bg-field p-4 sm:p-6">
-      <h3 class="text-sub font-semibold text-ink">{P.fixTitle}</h3>
-      <p class={HINT}>{P.fixLede(P.fixWhat(v.misses > 0, v.gap.length > 0))}</p>
-      <ul class="mt-3 space-y-3">{v.fixes.map((f) => <li key={f.id} data-testid={`proj-fix-${f.id}`} class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-        <span class="text-base text-ink">{f.text}<span class="block text-sm text-ink-muted">{f.then}</span></span>
-        <button type="button" data-testid={`proj-use-${f.id}`} class={BUTTON} onClick={() => setLever(f.id, f.value)}>{P.use}</button>
-      </li>)}</ul>
-      {v.cannot.length > 0 && <p data-testid="proj-cannot" class={`${HINT} mt-3`}>{P.cannot(v.cannot.join(', ').toLowerCase())}</p>}
+    {ready && v && (v.mend || v.collateral) && <section data-testid="proj-fixes" id="proj-fix" aria-labelledby="proj-fix-h" class="mt-4 rounded-card border border-line bg-field p-4 sm:p-6">
+      <h3 id="proj-fix-h" class="text-sub font-semibold text-ink">{P.mend.title}</h3>
+      {v.mend && <ProjCheck m={v.mend} cannot={v.cannot} onUse={(o) => { mark(o.id, o.now); setLever(o.id, o.value); }} />}
       {v.collateral && <p data-testid="proj-collateral" class="mt-3 text-base text-ink">{v.collateral}</p>}
-    </div>}
-    {v && v.used.length > 0 && <div data-testid="proj-used" role="status" class="mt-3 border-l-2 border-ink py-1 pl-4">
+    </section>}
+    {v && v.used.length > 0 && <div data-testid="proj-used" id="proj-used" tabIndex={-1} role="status" class="mt-3 border-l-2 border-ink py-1 pl-4">
       <p class="font-medium text-ink">{P.usedTitle}</p>
       <ul class="mt-1 space-y-1">{v.used.map((u) => <li key={u.id} class="flex flex-wrap items-center justify-between gap-2 text-sm text-ink num">{u.text}
         <button type="button" data-testid={`proj-undo-${u.id}`} class={BUTTON} onClick={() => setLever(u.id, '')}>{P.undo}</button></li>)}</ul>

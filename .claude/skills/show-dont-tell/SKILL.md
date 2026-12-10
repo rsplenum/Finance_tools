@@ -15,6 +15,7 @@ Space, symmetry and a block's width on a wide screen: skill `walk-and-space` (UX
 
 Start from the map, `docs/TWINS.md`: each repeated part's row names every place it shows, screen, mode and paper, shared or a copy. Then walk every page, both modes, every step and state, and the papers. Mark any block that is:
 
+- an **equation in a sentence** (Rahul, 10-12-2026, UX-41: "never write equations in paragraph form"): a figure weighed against another, a ratio against its benchmark, a need against what is held, the short: a ledger of rows, the result under a rule (`Cause` in `site/src/worked/Mend.tsx`, `docs/DESIGN.md` "No equations in a sentence")
 - a sentence holding **two or more figures or years** ("A company making 9.73 Cr … growing 5% … 2 loans running")
 - a **list of missing things** as prose ("still needed from the books …")
 - a **list of assumptions** where any row runs past two lines on a phone, or says its source before its point

@@ -230,7 +230,7 @@ const simple = async (page, way, sales) => {
 };
 // A CMA year's boxes are hidden on a phone until its year is picked (UXR6): the year's button first.
 // A box named by its label (`field=…, 2023-24`) picks its year by the button that reads it, as the site check does.
-const leave = async (page, sel, value) => {
+export const leave = async (page, sel, value) => {
   const year = /, (\d{4}-\d\d)$/.exec(sel)?.[1], y = /^#fld-cma-(a1|a2|a3|est|proj)-/.exec(sel)?.[1];
   const pick = y ? page.getByTestId(`cma-year-${y}`) : page.locator('[role="group"][aria-label="The year shown"] button:visible', { hasText: year ?? 'none' }).first();
   if ((year || y) && !(await page.locator(sel).isVisible()) && await pick.count()) await pick.click();
