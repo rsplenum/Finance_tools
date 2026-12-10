@@ -269,7 +269,7 @@ describe('projections: the term loans by their schedule (More options)', () => {
     // (16,12,462 − 11,28,723 + 5,10,000 + 2,28,689) ÷ (2,28,689 + 2,51,311) = 12,22,428 ÷ 4,80,000 = 2.546725.
     expect(yearOf(p, 'est').dscr).toBeCloseTo(2.546725, 5);
     expect(p.flags.map((f) => f.id)).toEqual(['tl-due']);
-    expect(p.flags[0].text).toBe('2026-27: the instalment repays ₹2,51,311 of the term loans, where last year’s books show ₹4,00,000 due within 12 months');
+    expect(p.flags[0].text).toBe('2026-27: the instalment repays ₹2,51,311 of the term loans ≠ ₹4,00,000 due within 12 months in last year’s books');
   });
 
   it('asks for an instalment above the interest, and never repays past what is owed', () => {
@@ -300,14 +300,14 @@ describe('projections: case Q, a firm with two unaudited years, levels missed', 
     // Sales grew 8.11% last year (1,85,00,000 to 2,00,00,000); 10% ahead is faster, each year. The two years join.
     // Past three years, a run is one flag (REP1, say it once): the four growths, the four margins short.
     expect(p.flags.map((f) => f.id)).toEqual(['growth', 'margin', 'gap-p1', 'gap-p2']);
-    expect(p.flags[0].text).toBe('2026-27 to 2029-30: sales grow 10.00% a year, faster than last year’s 8.11%');
+    expect(p.flags[0].text).toBe('2026-27 to 2029-30: sales grow 10.00% a year > 8.11%, last year’s');
     expect(p.flags[1].text).toBe('The net working capital is below the borrower’s 5% margin in 4 years, so the limit is worked on the 5% margin; short by ₹11,59,510 in 2026-27, ₹8,11,683 in 2027-28, ₹4,47,569 in 2028-29 and ₹69,861 in 2029-30');
   });
 
   it('says where two unaudited years do not join up', () => {
     const q = ok({ ...CASE_Q, past: { before: Q_BEFORE, last: { ...Q_LAST, capital: 700000, termLoans: 2600000, cash: 900000 } } });
-    expect(q.flags.find((f) => f.id === 'join-worth')!.text).toBe('2025-26: the capital and reserves, ₹10,00,000, do not follow from the year before’s ₹5,23,250 with the profit less drawings, ₹8,00,000: capital brought in or taken out, or a slip');
-    expect(q.flags.find((f) => f.id === 'join-loans')!.text).toBe('2025-26: the term loans, ₹26,00,000, do not follow from the year before’s ₹28,00,000 less the ₹4,00,000 then due, ₹24,00,000: a new loan, a prepayment, or a slip');
+    expect(q.flags.find((f) => f.id === 'join-worth')!.text).toBe('2025-26: capital and reserves ₹10,00,000 ≠ the year before’s ₹5,23,250 + profit − drawings = ₹8,00,000: capital brought in or taken out, or a slip');
+    expect(q.flags.find((f) => f.id === 'join-loans')!.text).toBe('2025-26: term loans ₹26,00,000 ≠ the year before’s ₹28,00,000 − ₹4,00,000 then due = ₹24,00,000: a new loan, a prepayment, or a slip');
   });
 
   it('names the levels missed and never bends to them', () => {

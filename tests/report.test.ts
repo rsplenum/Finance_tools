@@ -245,7 +245,7 @@ describe('fictional case Q: sales start in the next year, above the ceiling, cas
     expect(two([q.interestBeforeStart, q.scheme?.cost, q.scheme?.subsidy, q.finance.termLoan, q.projectCost, q.finance.promoter, q.scheme?.ownPct]))
       .toEqual(['122500.00', '3395890.41', '500000.00', '2100000.00', '3518390.41', '918390.41', '23.44']);
     expect(q.cost.find((c) => c.id === 'idc')?.amount).toBeCloseTo(122500, 6);
-    expect(q.scheme?.flags).toEqual([PMEGP.notice, 'The project cost of ₹33,95,890 is above PMEGP\'s ₹20,00,000 for a service: the margin money is worked on ₹20,00,000, and the bank may lend the rest without it.']);
+    expect(q.scheme?.flags).toEqual([PMEGP.notice, 'The project cost ₹33,95,890 > ₹20,00,000, PMEGP\'s most for a service. The margin money is worked on ₹20,00,000, and the bank may lend the rest without it.']);
     const a = q.years[0];
     expect([a.months, ...two([a.sales, a.pat, a.cash, a.dscr])]).toEqual([11, '3300000.00', '65167.11', '73056.00', '1.13']);
     expect([a.dscr?.toFixed(4), ...two([a.depreciation, a.taxDepreciation, a.preliminary, a.pbt, a.taxProfit, a.tax, q.idc.assets])])

@@ -1017,13 +1017,13 @@ function verdictOf(st: Statement, t: Target): Preview['verdict'] {
   const parts: { ok: boolean; text: string; row: TargetRow }[] = [];
   if (t.minimum !== undefined) {
     const ok = !shortfall(st, { minimum: t.minimum }), text = ratioText(st.minimum.dscr, t.minimum);
-    parts.push({ ok, text: `${ok ? 'the lowest year' : `the lowest year, ${st.minimum.fy},`} is ${text} against ${targetText(t.minimum)}`,
+    parts.push({ ok, text: `${ok ? 'the lowest year' : `the lowest year, ${st.minimum.fy},`} ${text} ${st.minimum.dscr >= t.minimum ? '≥' : '<'} ${targetText(t.minimum)}`,
       row: { id: 'minimum', fy: st.minimum.fy, value: st.minimum.dscr, text, target: t.minimum, targetText: targetText(t.minimum), ok } });
   }
   if (t.average !== undefined) {
     const ok = !shortfall(st, { average: t.average }), text = ratioText(st.average, t.average), w = st.without;
     const without = w ? { fy: w.fy, value: w.average, text: ratioText(w.average, t.average) } : undefined;
-    parts.push({ ok, text: `the average is ${text} against ${targetText(t.average)}${without ? `, ${(st.average ?? 0) >= t.average && w!.average < t.average ? 'but' : 'and'} ${N.tiles.without(without.text, without.fy)}` : ''}`,
+    parts.push({ ok, text: `the average ${text} ${(st.average ?? 0) >= t.average ? '≥' : '<'} ${targetText(t.average)}${without ? `, ${(st.average ?? 0) >= t.average && w!.average < t.average ? 'but' : 'and'} ${N.tiles.without(without.text, without.fy)}` : ''}`,
       row: { id: 'average', value: st.average, text, target: t.average, targetText: targetText(t.average), ok, ...(without ? { without } : {}) } });
   }
   const short = parts.filter((p) => !p.ok), rows = parts.map((p) => p.row);
@@ -1169,9 +1169,9 @@ function sizingInto(p: Preview, s: State, def: Definition, projected: string[]) 
     books: rs(r.books), security: rs(r.security), ...(r.asked !== undefined ? { asked: rs(r.asked) } : {}), amount: rs(r.amount), by: r.by,
     ltv: `${ltv}%`,
     ...(r.dscrAsked ? { atAsked: r.dscrAsked.map((d) => ({ fy: d.fy, dscr: d.dscr.toFixed(2), meets: d.dscr >= r.minimum - 1e-9 })) } : {}), n: { books: r.books, security: r.security, ...(r.asked !== undefined ? { asked: r.asked } : {}), amount: r.amount, perRupee: r.perRupee },
-    line: `Largest loan on the last audited years: ${rs(r.amount)}, the lowest of ${rs(r.books)} that keeps each of ${span(r.years.map((y) => y.fy))} at a DSCR of `
+    line: `Largest loan on the last audited years = lowest of (${rs(r.books)} that keeps each of ${span(r.years.map((y) => y.fy))} at a DSCR of `
       + `${v.minimum} or more with this loan's instalments in it, ${rs(r.security)} on the security at ${ltv}% of its value`
-      + `${r.asked !== undefined ? `, and ${rs(r.asked)} applied for` : ''}.`,
+      + `${r.asked !== undefined ? `, ${rs(r.asked)} applied for` : ''}) = ${rs(r.amount)}.`,
   });
 }
 
@@ -1672,7 +1672,7 @@ function lenderView(s: State, proj: ProjectionYear[], loan: LoanInput, def: Defi
   if ((byBooks ? booked : l.wcPct.trim()) || l.capex.trim()) {
     // Working capital from the last balance sheet (DSCR row C, point 7), worked by the engine; or the % typed.
     const fromBooks = byBooks ? wcPctFrom({ stock: amountOf(books.stock), debtors: amountOf(books.debtors), creditors: amountOf(books.creditors) }, amountOf(l.audited.sales)) : undefined;
-    if (fromBooks && 'pct' in fromBooks) v.wcWorked = `Working capital: ${rs(fromBooks.wc)}, stock and debtors less creditors, ${fromBooks.pct.toFixed(1)}% of last year's sales of ${rs(amountOf(l.audited.sales) as number)}. It grows with sales.`;
+    if (fromBooks && 'pct' in fromBooks) v.wcWorked = `Working capital (stock and debtors less creditors) ${rs(fromBooks.wc)} ÷ last year's sales ${rs(amountOf(l.audited.sales) as number)} = ${fromBooks.pct.toFixed(1)}%. It grows with sales.`;
     const wc = fromBooks ? ('pct' in fromBooks ? fromBooks.pct : undefined) : numberOf(l.wcPct);
     const c = fromBooks && !('pct' in fromBooks) ? fromBooks : cashCheck(plan, extra, wc, s.newBusiness ? 0 : amountOf(l.audited.sales));
     if ('blocked' in c) v.blocked ??= c.blocked;

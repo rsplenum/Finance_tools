@@ -37,6 +37,7 @@ export const READERS = {
   'tests/keypad.test.ts': under('site/src/'), // every .tsx's inputMode and hints (RC-1)
   'tests/rahul-repeats.test.ts': under('site/src/'), // every .tsx's date boxes and buttons (EL-28)
   'tests/no-disclaimers.test.ts': under('site/src/', 'engine/'), // every source line for a disclaimer (UX-42.4, D-UX-439)
+  'tests/no-equation-in-sentence.test.ts': (f) => /\.tsx?$/.test(f) && under('site/src/', 'engine/')(f), // every template's figures weighed in words (EQN1, UX-42.1)
   'tests/one-language.test.ts': under('site/src/'), // every .ts, .tsx, .astro and .css for the one number style (KIT2)
   'tests/privacy.test.ts': under('site/', 'worker/', 'engine/'),
   'site/src/home/films.ts': under('site/src/films/', 'site/public/film/'),

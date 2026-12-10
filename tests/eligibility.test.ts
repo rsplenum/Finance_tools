@@ -763,7 +763,7 @@ describe('ELIG5: part repaid at retirement, for an old-scheme pension (Rahul, 01
     const { docText } = await import('../site/src/doc/doc');
     const t = docText(eligibilityDoc(G1, checkedEligibility(G1), '2026-12-01')!);
     for (const f of ['₹1,21,13,000', 'EMI a month to retirement', '₹1,10,000', 'Repaid at retirement', '₹54,83,198', 'EMI a month from the pension', '₹53,996',
-      'At retirement, month 41, ₹54,83,198 of the ₹1,09,66,395 left', 'check that the gratuity', 'Part repaid at retirement (the answer)']) expect(t).toContain(f);
+      'At retirement, month 41, ₹1,09,66,395 is left. Repaid then: ₹54,83,198', 'check that the gratuity', 'Part repaid at retirement (the answer)']) expect(t).toContain(f);
   });
 });
 
@@ -905,7 +905,7 @@ describe('ELIG6b: rent let now, counted after its income tax', () => {
     const { lineWhy, rentNote } = await import('../site/src/eligibility/words');
     const l = checkedEligibility(XR({})).lines.find((x) => x.kind === 'rent')!;
     expect(rentNote(l)).toBe('. Less ₹57,464 income tax a year, its share of your tax');
-    expect(lineWhy(l)).toContain('its share of your income tax, ₹57,464 a year: the ₹5,95,833 tax on your whole income of ₹33,09,720');
+    expect(lineWhy(l)).toContain('Its share = ₹5,95,833 tax on your whole income × ₹3,19,200 rent (its value less 30%) ÷ ₹33,09,720 whole income = ₹57,464 a year');
   });
 });
 
@@ -934,7 +934,7 @@ describe('ELIG6c: incomes from the last ITR, each in all three years, after its 
     expect([by('exempt').counted, by('exempt').itr?.share]).toEqual([25000, 0]);
     expect([by('commission').counted, by('commission').out]).toEqual([0, 'unticked']);
     expect(itrNote(by('interest'))).toBe('. Less ₹12,500 income tax a year, its share of your last ITR’s');
-    expect(lineWhy(by('interest'))).toContain('less ₹12,500 a year, its share of the ₹2,50,000 tax in your last ITR: ₹1,00,000 of the ₹20,00,000 income in it');
+    expect(lineWhy(by('interest'))).toContain('less its share of the tax in your last ITR = ₹2,50,000 tax × ₹1,00,000 ÷ ₹20,00,000 income in it = ₹12,500 a year');
   });
   // EL-12 (Rahul, 01-12-2026, his own fictional case): the profit rose, the engine averaged, the words never said so.
   // By hand: FY 2025-26, 10,24,408 + 25,792 − 0 = 10,50,200; FY 2024-25, 4,48,063 + 28,697 − 0 = 4,76,760;
@@ -1156,7 +1156,7 @@ describe('ELIG9: the pension loan, on the guaranteed pension only (Rahul, D-POL-
     const { eligibilityDoc } = await import('../site/src/eligibility/document');
     const { docText } = await import('../site/src/doc/doc');
     const t = docText(eligibilityDoc(PL, checkedEligibility(PL), '2026-12-06')!);
-    expect(t).toContain('You keep 40% of the pension before tax');
+    expect(t).toContain('a month: 40% of the pension before tax');
     expect(t).toContain('₹24,000 a month');
   });
 });

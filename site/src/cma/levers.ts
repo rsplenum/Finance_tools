@@ -84,7 +84,7 @@ export function cmaViableOf(s: CmaState): ViableView | undefined {
   if (v.meets) {
     if (sl) lines.push({ by: 'borrower', id: 'sales', head: 'Sales can fall', ...none, ...(sl.tenths < 0 ? {
       move: pct(sl.tenths), bars: { now: sl.now, to: sl.needed, nowText: rs(sl.now), toText: `₹${upRupees(sl.needed)}` },
-      text: `Sales in ${sl.fy} can fall ${pct(sl.tenths)}, to ₹${upRupees(sl.needed)} (from ${rs(sl.now)}), and every ratio still meets its level.`,
+      text: `Sales in ${sl.fy} can fall ${pct(sl.tenths)}: ${rs(sl.now)} → ₹${upRupees(sl.needed)}, and every ratio still meets its level.`,
     } : { text: 'Sales cannot fall at all before a ratio misses its level.' }) });
   } else {
     lines.push(...boardLines(v, e));
@@ -105,17 +105,17 @@ function boardLines(v: CmaViability, e: string): ViableLine[] {
   const sl = v.sales;
   if (sl) push({ id: 'sales', head: HEAD.sales, move: `+${pct(sl.tenths)}`, ...chips(sl),
     bars: { now: sl.now, to: sl.needed, nowText: rs(sl.now), toText: rs(sl.needed) },
-    text: `Sales ${pct(sl.tenths)} higher in ${sl.fy}: ${rs(sl.needed)} instead of ${rs(sl.now)}, with costs, stock, debtors and creditors in step.` });
+    text: `Sales ${pct(sl.tenths)} higher in ${sl.fy}: ${rs(sl.now)} → ${rs(sl.needed)}, with costs, stock, debtors and creditors in step.` });
   else if (v.salesNone) push({ id: 'sales', head: HEAD.sales, text: v.salesNone, ...none });
   const cl = v.collateral;
   if (cl && cl.now !== undefined && cl.needed > cl.now) push({ id: 'collateral', head: HEAD.collateral, move: `+${rs(cl.needed - cl.now)}`,
     bars: { now: cl.now, to: cl.needed, nowText: rs(cl.now), toText: rs(cl.needed) },
-    text: `Collateral with a market value of ${rs(cl.needed)} (now ${rs(cl.now)}), for the security cover.`,
+    text: `Collateral’s market value: ${rs(cl.now)} → ${rs(cl.needed)}, for the security cover.`,
     fixes: [labelOf('securityCover')], still: v.diagnosis.misses.filter((id) => id !== 'securityCover').map(labelOf) });
   const m = v.months;
   if (m) push({ id: 'months', head: HEAD.months, move: monthsMore(m.needed), ...chips(m), ...(m.least ? { note: fewestLine(m.least.needed, rs(m.least.due)) } : {}),
     bars: { now: m.dueNow, to: m.due, nowText: rs(m.dueNow), toText: rs(m.due) },
-    text: `Every term loan’s remaining repayment over ${m.needed} months more: ${rs(m.due)} falls due within 12 months of ${e}’s end instead of ${rs(m.dueNow)}, the whole within ${LEVELS.term.longestMonths} months.` }, 'lender');
+    text: `Every term loan’s remaining repayment over ${m.needed} months more. Due within 12 months of ${e}’s end: ${rs(m.dueNow)} → ${rs(m.due)}, the whole within ${LEVELS.term.longestMonths} months.` }, 'lender');
   else if (v.monthsNone) push({ id: 'months', head: HEAD.months, text: v.monthsNone, ...none }, 'lender');
   return out;
 }
@@ -167,18 +167,18 @@ export function cmaBoardOf(q: CmaPlanView, l: CmaLevers, s: CmaState): CmaBoard 
   const E = fig(x, 'est'), P = fig(x, 'proj'), E2 = fig(y, 'est'), P2 = fig(y, 'proj');
   const moves: Record<CmaLeverId, BoardMove> = {
     quasi: { move: l.quasi ? 'Counted' : 'As typed', to: `${rs(P.promoterLoans)} in ${p}, ${l.quasi ? 'counted as the owners’ funds' : 'counted as loans'}`, max: 1 },
-    capital: { move: `+${rs(l.capital)}`, to: `Capital of ${rs(E2.capital)} in ${e} (now ${rs(E.capital)})`, max: q.most ?? Math.max(1000000, 2 * (q.alone.capital ?? 0)) },
-    sales: { move: `+${pct(l.sales)}`, to: `Sales of ${rs(P2.sales)} in ${p} (now ${rs(P.sales)})`, max: 1000 },
-    months: { move: monthsMore(l.months), to: `${rs(E2.tlDue12)} due within 12 months of ${e}’s end (now ${rs(E.tlDue12)})`, max: q.room },
+    capital: { move: `+${rs(l.capital)}`, to: `Capital in ${e}: ${rs(E.capital)} → ${rs(E2.capital)}`, max: q.most ?? Math.max(1000000, 2 * (q.alone.capital ?? 0)) },
+    sales: { move: `+${pct(l.sales)}`, to: `Sales in ${p}: ${rs(P.sales)} → ${rs(P2.sales)}`, max: 1000 },
+    months: { move: monthsMore(l.months), to: `Due within 12 months of ${e}’s end: ${rs(E.tlDue12)} → ${rs(E2.tlDue12)}`, max: q.room },
     collateral: { move: `+${rs(l.collateral)}`, to: `A market value of ${rs(had + l.collateral)}`, max: Math.max(1000000, 2 * (q.alone.collateral ?? 0), had) },
   };
   for (const id of CMA_LEVER_IDS) moves[id] = { ...moves[id], max: Math.max(0, moves[id].max, l[id]), ...(l[id] ? {} : { move: 'As typed' }) };
   const step: Record<CmaLeverId, () => string> = {
     quasi: () => `The promoters’ loans (${rs(P.promoterLoans)} in ${p}) kept in the business till the bank is repaid, counted as the owners’ funds.`,
     capital: () => `Capital of ${rs(l.capital)} more brought in by the end of ${e}, the bank’s working-capital borrowing less by as much.`,
-    sales: () => `Sales of ${rs(P2.sales)} in ${p} (now ${rs(P.sales)}), ${pct(l.sales)} higher, with costs, stock, debtors and creditors in step.`,
-    months: () => `Every term loan’s remaining repayment over ${l.months} months more: ${rs(E2.tlDue12)} due within 12 months of ${e}’s end (now ${rs(E.tlDue12)}), if the lender agrees.`,
-    collateral: () => `Collateral with a market value of ${rs(had + l.collateral)} (now ${had ? rs(had) : 'none'}).`,
+    sales: () => `Sales in ${p}, ${pct(l.sales)} higher: ${rs(P.sales)} → ${rs(P2.sales)}, with costs, stock, debtors and creditors in step.`,
+    months: () => `Every term loan’s remaining repayment over ${l.months} months more, if the lender agrees. Due within 12 months of ${e}’s end: ${rs(E.tlDue12)} → ${rs(E2.tlDue12)}.`,
+    collateral: () => `Collateral’s market value: ${had ? rs(had) : 'none'} → ${rs(had + l.collateral)}.`,
   };
   const steps = CMA_LEVER_IDS.filter((id) => l[id]).map((id) => step[id]()), r = cma(y);
   if ('needs' in r || 'blocked' in r) {
@@ -193,8 +193,8 @@ export function cmaBoardOf(q: CmaPlanView, l: CmaLevers, s: CmaState): CmaBoard 
     verdict: miss.length ? `With these changes it still misses ${miss.length === 1 ? 'one' : miss.length} of the ${ratiosWord(q.lv)}.`
       : `With these changes it meets every ${ratiosWord(q.lv).replace('ratios', 'ratio')}${checks.some((k) => k.verdict === 'wait') ? ' that can be read' : ''}.`,
     line: miss.length ? `Misses ${miss.length}: ${listed(miss.map((k) => inSentence(k.label)))}` : 'Meets every benchmark',
-    ...(l.capital ? { promoters: `The promoters bring ${rs(l.capital)} more as capital${q.most === undefined ? '' : over
-      ? `: ₹${upRupees(l.capital - q.most)} more than the ${rs(q.most)} they can` : `, within the ${rs(q.most)} they can`}.` } : {}),
+    ...(l.capital ? { promoters: `The promoters bring more as capital: ${rs(l.capital)}${q.most === undefined ? '' : over
+      ? ` > ${rs(q.most)}, the most they can: ${rs(Math.round(l.capital) - Math.round(q.most))} over` : ` ≤ ${rs(q.most)}, the most they can`}.` } : {}),
   };
 }
 export const sameCmaLevers = (a: CmaLevers, b: CmaLevers) => CMA_LEVER_IDS.every((id) => a[id] === b[id]);

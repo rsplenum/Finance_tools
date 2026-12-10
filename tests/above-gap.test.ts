@@ -44,7 +44,7 @@ describe('D-POL-50: a limit far above the gap it funds', () => {
     expect(a.times).toBeCloseTo(HAND.limit / HAND.gap, 6);
     expect(a.unused).toBeCloseTo(2904109.59, 2);
     expect(a.interest).toBeCloseTo(261369.86, 2);
-    expect(a.text).toBe('The limit asked, ₹50,00,000, is 2.39 times the largest gap of any full year, ₹20,95,890 in 2028-29 (stock and debtors less creditors). Drawn in full, as this report takes it, ₹29,04,110 of it is more than the business holds: it sits as cash and costs at least ₹2,61,370 a year in interest at 9%. The limit asked stands, and no figure here changes.');
+    expect(a.text).toBe('Limit asked ₹50,00,000 ÷ ₹20,95,890, the largest gap of any full year (2028-29, stock and debtors less creditors) = 2.39 times. Drawn in full, as this report takes it, the part beyond what the business holds = ₹50,00,000 − ₹20,95,890 = ₹29,04,110; it sits as cash and costs at least ₹29,04,110 × 9% = ₹2,61,370 a year in interest. The limit asked stands, and no figure here changes.');
   });
 
   it('either side of 1.5 times, by a rupee', () => {
@@ -52,7 +52,7 @@ describe('D-POL-50: a limit far above the gap it funds', () => {
     const just = flagOf(withLimit('31,43,837'));
     expect(just?.times).toBeCloseTo(3143837 / HAND.gap, 6);
     // 3143837 / 2095890.41 = 1.500001: printed to four places where two would read the level itself.
-    expect(just?.text).toMatch(/is 1\.5000 times/);
+    expect(just?.text).toMatch(/= 1\.5000 times/);
     // 1.2 times, as the examiner's made-up paper had it: quiet.
     expect(flagOf(withLimit('25,15,068'))).toBeUndefined();
   });

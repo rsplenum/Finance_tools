@@ -302,7 +302,7 @@ export function limitAboveGap(r: Report, x: ReportInput): AboveGap | undefined {
   const times = held > 0.005 ? limit / held : undefined, dp = times !== undefined && times.toFixed(2) === level.toFixed(2) ? 4 : 2;
   const rate = `${+ratePct.toFixed(2)}%`;
   const text = times !== undefined
-    ? `The limit asked, ₹${inr(limit)}, is ${times.toFixed(dp)} times the largest gap of any full year, ₹${inr(top.gap)} in ${top.fy} (stock and debtors less creditors). Drawn in full, as this report takes it, ₹${inr(unused)} of it is more than the business holds: it sits as cash and costs at least ₹${inr(interest)} a year in interest at ${rate}. The limit asked stands, and no figure here changes.`
+    ? `Limit asked ₹${inr(limit)} ÷ ₹${inr(top.gap)}, the largest gap of any full year (${top.fy}, stock and debtors less creditors) = ${times.toFixed(dp)} times. Drawn in full, as this report takes it, the part beyond what the business holds = ₹${inr(limit)} − ₹${inr(top.gap)} = ₹${inr(unused)}; it sits as cash and costs at least ₹${inr(unused)} × ${rate} = ₹${inr(interest)} a year in interest. The limit asked stands, and no figure here changes.`
     : `No full year holds a gap to fund (stock and debtors no more than creditors), yet the limit asked is ₹${inr(limit)}. Drawn in full, as this report takes it, all of it sits as cash and costs ₹${inr(interest)} a year in interest at ${rate}. The limit asked stands, and no figure here changes.`;
   return { limit, gap: top.gap, fy: top.fy, ...(times !== undefined ? { times } : {}), unused, interest, ratePct, level, text };
 }
@@ -357,8 +357,8 @@ export function reportNeeds(x: ReportInput): string[] {
   if (!(isNum(x.monthsToStart) && Number.isInteger(x.monthsToStart) && x.monthsToStart >= 0)) needs.push('Months from the loan to the first sales (0 if at once)');
   if (x.scheme?.id === 'mudra' && isNum(l.amount) && isNum(x.wcLimit)) {
     const total = l.amount + x.wcLimit, most = MUDRA.mostInAll, tarun = (MUDRA.levels.find((v) => v.id === 'tarun') as MudraLevel).upTo;
-    if (total > most) needs.push(`Mudra: the term loan and the working-capital limit come to ₹${inr(total)}, ₹${inr(total - most)} above the ₹${inr(most)} Mudra lends in all. Lower them by ₹${inr(total - most)}, the promoters bringing more, or choose no scheme: a loan to a small enterprise, which CGTMSE can guarantee`);
-    else if (total > tarun && !x.scheme.tarunRepaid) needs.push(`Mudra: the loans come to ₹${inr(total)}, above Tarun's ₹${inr(tarun)}. Tarun Plus, up to ₹${inr(most)}, is only for a borrower who has repaid a Tarun loan: tick that if so, or lower the loans to ₹${inr(tarun)}`);
+    if (total > most) needs.push(`Mudra: term loan + working-capital limit ₹${inr(total)} − ₹${inr(most)}, the most Mudra lends in all, = ₹${inr(total - most)} over. Lower them by ₹${inr(total - most)}, the promoters bringing more, or choose no scheme: a loan to a small enterprise, which CGTMSE can guarantee`);
+    else if (total > tarun && !x.scheme.tarunRepaid) needs.push(`Mudra: the loans ₹${inr(total)} > ₹${inr(tarun)}, Tarun's most. Tarun Plus, up to ₹${inr(most)}, is only for a borrower who has repaid a Tarun loan: tick that if so. Or lower the loans to ₹${inr(tarun)}`);
   }
   if (x.scheme?.id === 'mudra' && x.collateral !== undefined) needs.push('Mudra: a Mudra loan takes no collateral, so leave its market value empty');
   const g = x.guarantee;
@@ -366,11 +366,11 @@ export function reportNeeds(x: ReportInput): string[] {
   if (g?.ratePct !== undefined && !(isNum(g.ratePct) && g.ratePct >= 0)) needs.push('The guarantee fee: a rate of 0 or more (% a year)');
   if (g?.cgtmse && x.scheme?.id !== 'mudra' && g.ratePct === undefined && isNum(l.amount) && isNum(x.wcLimit) && cgtmseRate(l.amount + x.wcLimit, 0) === undefined) {
     const most = GUARANTEES.cgtmse.slabs[GUARANTEES.cgtmse.slabs.length - 1].upTo;
-    needs.push(`CGTMSE: the loans come to ₹${inr(l.amount + x.wcLimit)}, above the ₹${inr(most)} it guarantees in all; untick it`);
+    needs.push(`CGTMSE: the loans ₹${inr(l.amount + x.wcLimit)} > ₹${inr(most)}, the most it guarantees in all; untick it`);
   }
   // Beside collateral CGTMSE guarantees only the part it does not back (hybrid security): nothing, once it backs them all.
   if (g?.cgtmse && x.scheme?.id !== 'mudra' && isNum(l.amount) && isNum(x.wcLimit) && isNum(x.collateral) && x.collateral >= l.amount + x.wcLimit)
-    needs.push(`CGTMSE: the collateral's market value of ₹${inr(x.collateral)} backs the loans' ₹${inr(l.amount + x.wcLimit)} in full, leaving nothing for CGTMSE to guarantee: leave CGTMSE out, or lower the collateral to the part it backs`);
+    needs.push(`CGTMSE: the collateral's market value ₹${inr(x.collateral)} ≥ the loans' ₹${inr(l.amount + x.wcLimit)}, leaving nothing for CGTMSE to guarantee: leave CGTMSE out, or lower the collateral to the part it backs`);
   if (x.scheme?.id === 'pmegp') {
     const sc = x.scheme;
     if (!sc.category || !(sc.category in PMEGP.ownPct)) needs.push('PMEGP: the borrower\'s category');
@@ -576,9 +576,9 @@ export function projectReport(x: ReportInput): Report | Needs | Blocked {
     sc.ownPct = sc.cost > 0 ? (own / sc.cost) * 100 : 0;
     sc.flags.push(PMEGP.notice);
     if (!(x.scheme as PmegpInput).confirmed) sc.flags.push('PMEGP\'s conditions are not yet confirmed: the scheme finances the project only if each holds.');
-    if (sc.cost > sc.ceiling) sc.flags.push(`The project cost of ₹${inr(sc.cost)} is above PMEGP's ₹${inr(sc.ceiling)} for ${(x.scheme as PmegpInput).activity === 'service' ? 'a service' : 'manufacturing'}: the margin money is worked on ₹${inr(sc.ceiling)}, and the bank may lend the rest without it.`);
-    if (sc.ownPct < sc.ownMinPct - 1e-9) sc.flags.push(`The promoters bring ${sc.ownPct.toFixed(2)}% of PMEGP's project cost; the scheme asks at least ${sc.ownMinPct}%.`);
-    if (sc.workingCapitalPct > sc.workingCapitalMaxPct + 1e-9) sc.flags.push(`Working capital is ${sc.workingCapitalPct.toFixed(2)}% of PMEGP's project cost; the scheme allows at most ${sc.workingCapitalMaxPct}%.`);
+    if (sc.cost > sc.ceiling) sc.flags.push(`The project cost ₹${inr(sc.cost)} > ₹${inr(sc.ceiling)}, PMEGP's most for ${(x.scheme as PmegpInput).activity === 'service' ? 'a service' : 'manufacturing'}. The margin money is worked on ₹${inr(sc.ceiling)}, and the bank may lend the rest without it.`);
+    if (sc.ownPct < sc.ownMinPct - 1e-9) sc.flags.push(`The promoters bring ${sc.ownPct.toFixed(2)}% of PMEGP's project cost < ${sc.ownMinPct}%, the least the scheme asks.`);
+    if (sc.workingCapitalPct > sc.workingCapitalMaxPct + 1e-9) sc.flags.push(`Working capital is ${sc.workingCapitalPct.toFixed(2)}% of PMEGP's project cost > ${sc.workingCapitalMaxPct}%, the most the scheme allows.`);
   }
 
   const collateral = isNum(x.collateral) ? { market: x.collateral, rsv: (x.collateral * RATIOS.collateral.rsvPct) / 100, dsv: (x.collateral * RATIOS.collateral.dsvPct) / 100 } : undefined;

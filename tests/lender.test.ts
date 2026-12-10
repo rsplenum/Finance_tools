@@ -173,7 +173,7 @@ describe('on the page: the lines beside the DSCR, from the front door (fictional
     const books = { ...NO_LENDER, sales: ['50 L'], capex: '50,000', audited: { ...NO_LENDER.audited, sales: '50 L' } };
     const byBooks = preview({ ...A2, lender: { ...books, wcBy: 'books', books: { stock: '6 L', debtors: '8 L', creditors: '4 L' } } }).lender!;
     const byPct = preview({ ...A2, lender: { ...books, wcBy: 'pct', wcPct: '20' } }).lender!;
-    expect(byBooks.wcWorked).toBe("Working capital: ₹10,00,000, stock and debtors less creditors, 20.0% of last year's sales of ₹50,00,000. It grows with sales.");
+    expect(byBooks.wcWorked).toBe("Working capital (stock and debtors less creditors) ₹10,00,000 ÷ last year's sales ₹50,00,000 = 20.0%. It grows with sales.");
     // Sales 50,00,000 · 55,00,000 · 60,50,000 · 66,55,000 against last year's 50,00,000: growth nil, 5,00,000, 5,50,000,
     // 6,05,000; × 20% = nil, 1,00,000, 1,10,000, 1,21,000 tied up in working capital (by hand).
     const cash = byBooks.cash;

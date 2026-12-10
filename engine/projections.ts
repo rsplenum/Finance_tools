@@ -321,22 +321,22 @@ function flagsOf(p: FlagsIn, x: ProjInput, need: number): Flag[] {
   const was = past.map((y) => y.growthPct).filter(isNum), ahead = p.years.filter((y) => y.kind === 'estimate' || y.kind === 'projection');
   // Say it once (REP1): past three years, one flag for the run, never "sales grow" on four lines.
   const fast = was.length ? ahead.filter((y) => isNum(y.growthPct) && y.growthPct > was[0] + 1e-9) : [], pct = (y: ProjYear) => `${(y.growthPct as number).toFixed(2)}%`;
-  if (fast.length <= 3) for (const y of fast) flags.push({ id: `growth-${y.id}`, text: `${y.fy}: sales grow ${pct(y)}, faster than last year’s ${was[0].toFixed(2)}%` });
+  if (fast.length <= 3) for (const y of fast) flags.push({ id: `growth-${y.id}`, text: `${y.fy}: sales grow ${pct(y)} > ${was[0].toFixed(2)}%, last year’s` });
   else flags.push({ id: 'growth', text: fast.every((y) => pct(y) === pct(fast[0]))
-    ? `${fast[0].fy} to ${fast.at(-1)!.fy}: sales grow ${pct(fast[0])} a year, faster than last year’s ${was[0].toFixed(2)}%`
+    ? `${fast[0].fy} to ${fast.at(-1)!.fy}: sales grow ${pct(fast[0])} a year > ${was[0].toFixed(2)}%, last year’s`
     : `Sales grow faster than last year’s ${was[0].toFixed(2)}%: ${inYears(fast.map((y) => [pct(y), y.fy]))}` });
   // Two unaudited years must join up: last year's capital and reserves, and its term loans, from the year before.
   const P = x.past.before, L = x.past.last;
   if (x.audited === false && whole(P) && whole(L)) {
     const fyL = past.find((y) => y.id === 'last')?.fy ?? '', np = pbtOf(L) - L.tax, worth = P.capital + P.reserves + np - L.drawings;
     if (Math.abs(L.capital + L.reserves - worth) > 0.5)
-      flags.push({ id: 'join-worth', text: `${fyL}: the capital and reserves, ${rs(L.capital + L.reserves)}, do not follow from the year before’s ${rs(P.capital + P.reserves)} with the profit less drawings, ${rs(worth)}: capital brought in or taken out, or a slip` });
+      flags.push({ id: 'join-worth', text: `${fyL}: capital and reserves ${rs(L.capital + L.reserves)} ≠ the year before’s ${rs(P.capital + P.reserves)} + profit − drawings = ${rs(worth)}: capital brought in or taken out, or a slip` });
     if (L.termLoans > P.termLoans - P.tlDue12 + 0.5 || L.termLoans < P.termLoans - P.tlDue12 - 0.5)
-      flags.push({ id: 'join-loans', text: `${fyL}: the term loans, ${rs(L.termLoans)}, do not follow from the year before’s ${rs(P.termLoans)} less the ${rs(P.tlDue12)} then due, ${rs(P.termLoans - P.tlDue12)}: a new loan, a prepayment, or a slip` });
+      flags.push({ id: 'join-loans', text: `${fyL}: term loans ${rs(L.termLoans)} ≠ the year before’s ${rs(P.termLoans)} − ${rs(P.tlDue12)} then due = ${rs(P.termLoans - P.tlDue12)}: a new loan, a prepayment, or a slip` });
   }
   if (p.loans.by === 'schedule' && whole(L) && L.tlDue12 > 0 && Math.abs(p.repaid.est - L.tlDue12) > 0.5) {
     const est = ahead[0];
-    flags.push({ id: 'tl-due', text: `${est.fy}: the instalment repays ${rs(p.repaid.est)} of the term loans, where last year’s books show ${rs(L.tlDue12)} due within 12 months` });
+    flags.push({ id: 'tl-due', text: `${est.fy}: the instalment repays ${rs(p.repaid.est)} of the term loans ≠ ${rs(L.tlDue12)} due within 12 months in last year’s books` });
   }
   flags.push(...marginFlags(p.turnover, rs));
   const short = ahead.filter((y) => p.gap[y.id as AheadId] > 0);

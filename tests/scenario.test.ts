@@ -669,7 +669,7 @@ describe('O21\'s review of 3765fd9 (30-11-2026)', () => {
     const limit = ((12 * 5_000 * 220 * 0.6 * 30) / 365) * (0.75 - 0.25 * 0.68);
     expect(inIndia(5_00_000 + limit)).toBe('8,77,556');
     const r = reportScenariosOf({ ...reportExample(), security: 'hybrid', collateral: '12 L', scenarios: [{ id: 'a', name: 'A', amount: '5 L' }] })!.rows[0];
-    expect(r.bad).toEqual([{ key: 'amount', said: `CGTMSE: the collateral's market value of ₹12,00,000 backs the loans' ₹${inIndia(5_00_000 + limit)} in full, leaving nothing for CGTMSE to guarantee: leave CGTMSE out, or lower the collateral to the part it backs` }]);
+    expect(r.bad).toEqual([{ key: 'amount', said: `CGTMSE: the collateral's market value ₹12,00,000 ≥ the loans' ₹${inIndia(5_00_000 + limit)}, leaving nothing for CGTMSE to guarantee: leave CGTMSE out, or lower the collateral to the part it backs` }]);
   });
 
   it('C: the bank tests\' cash check reads below nil with a true minus', () => {

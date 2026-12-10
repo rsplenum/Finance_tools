@@ -45,7 +45,7 @@ describe('the DSCR as typed', () => {
       ['2026-27 2.07', '2027-28 1.09', '2028-29 1.06', '2029-30 1.03', '2030-31 1.00', '2031-32 1.94']));
   it('misses both levels, as worked by hand', () => {
     expect([STORY_TYPED.average, STORY_TYPED.lowest, STORY_TYPED.lowestYear, STORY_TYPED.meets]).toEqual(['1.24', '1.00', '2030-31', false]);
-    expect(STORY_TYPED.verdict).toBe('Misses 2 of 2 benchmarks: the lowest year, 2030-31, is 1.00 against 1.25; the average is 1.24 against 1.50, and 1.16 without 2031-32, the last part year.');
+    expect(STORY_TYPED.verdict).toBe('Misses 2 of 2 benchmarks: the lowest year, 2030-31, 1.00 < 1.25; the average 1.24 < 1.50, and 1.16 without 2031-32, the last part year.');
     expect(Math.min(...STORY_TYPED.years.map((y) => y.n))).toBeCloseTo(1.002861, 6);
   });
   it('the second computation agrees', () => {
@@ -105,7 +105,7 @@ describe('the DSCR scene', () => {
     expect((year(94, 78)[0] / year(94, 78)[1]).toFixed(6)).toBe('1.337006');
   });
   it('the statement beat: verdict, both computations, the basis, every instalment, the signature lines', () => {
-    expect(s.statement.verdict).toBe('Meets both benchmarks: the lowest year is 1.34 against 1.25; the average is 1.61 against 1.50, and 1.51 without 2034-35, the last part year.');
+    expect(s.statement.verdict).toBe('Meets both benchmarks: the lowest year 1.34 ≥ 1.25; the average 1.61 ≥ 1.50, and 1.51 without 2034-35, the last part year.');
     expect(s.statement.lines.map((l) => l.head)).toEqual(['Worked out twice', 'Every instalment', 'Ready to sign']);
     expect(s.statement.lines.map((l) => l.text).join(' ')).toMatch(/difference 0\.00\..*all 94 months\./);
     expect(s.statement.lines.map((l) => l.text).join(' ')).not.toMatch(/dated/i);
@@ -150,7 +150,7 @@ describe('the project report scene', () => {
     expect((year1(8211000)[0] / year1(8211000)[1]).toFixed(6)).toBe('1.250336');
   });
   it('the report beat: every test met, read off the report built for the case', () => {
-    expect(p.statement.verdict).toMatch(/^Meets all eight tests a lender reads: the lowest DSCR is 1\.25 against 1\.25; the project costs about ₹34\.75 lakh\.$/);
+    expect(p.statement.verdict).toMatch(/^Meets all eight tests a lender reads: the lowest DSCR 1\.25 ≥ 1\.25; the project costs about ₹34\.75 lakh\.$/);
     expect(reportPreview(REPORT_FIXED).checks?.map((c) => c.verdict)).toEqual(Array(8).fill('meets'));
     expect(p.statement.files).toEqual(['PDF', 'Excel', 'Word']);
   });

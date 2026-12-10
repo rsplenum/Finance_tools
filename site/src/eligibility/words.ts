@@ -174,7 +174,7 @@ export const NO_INCOME_LINE = 'No income to count: every income given is nil or 
 /** A pension loan's take-home in words (D-POL-55): the borrower's own, or ours on the gross pension. Figures the engine's. */
 export const pensionKeepWords = (p: NonNullable<Eligibility['pension']>) => p.own
   ? `You keep ${rs(p.keep)} a month, as you gave; the running EMIs and the new one may use the rest of the pension after its tax.`
-  : `You keep ${TAKE_HOME.pct}% of the pension before tax, up to ${lakhCrore(TAKE_HOME.upToYear, { about: false })} a year of it, and ${rs(TAKE_HOME.aboveMonth)} a month above that: ${rs(p.keep)} a month; the running EMIs and the new one may use the rest after its tax.`;
+  : `You keep ${rs(p.keep)} a month: ${TAKE_HOME.pct}% of the pension before tax, up to ${lakhCrore(TAKE_HOME.upToYear, { about: false })} a year of it, and ${rs(TAKE_HOME.aboveMonth)} a month above that; the running EMIs and the new one may use the rest after its tax.`;
 
 /** Nothing counts: only cash income, or future rent while the applicants live away from their own home. */
 export const NOTHING_LINE = 'A lender counts none of the income given: cash income never counts, as no record proves it, and future rent counts only when you live in a home you own. Add an income that bank entries, Form 26AS or an agreement prove.';
@@ -262,7 +262,7 @@ export function endsLine(e: Eligibility): string | undefined {
 export function working(i: EligInput, e: Eligibility, loan: string): string[] {
   const out: string[] = [e.pension ? pensionKeepWords(e.pension) : KEEP_RULE];
   const one = e.ways.emi, tiers = e.ways.tiered, eq = e.ways.principal, step = e.ways.step, main = e.main ? e.ways[e.main] : undefined;
-  if (e.room !== undefined) out.push(`In the first month of repayment: ${rs(e.counted)} counted, less ${rs(e.keep)} kept, less ${e.running === undefined ? 'running EMIs (not given yet)' : `${rs(e.running)} of running EMIs`}: ${rs(e.room)} of room.`);
+  if (e.room !== undefined) out.push(`In the first month of repayment, room = ${rs(e.counted)} counted − ${rs(e.keep)} kept − ${e.running === undefined ? 'running EMIs (not given yet)' : `${rs(e.running)} running EMIs`} = ${rs(e.room)}.`);
   if (e.horizon) out.push(`The loan may run ${span(e.horizon.months)}: ${horizonWhy(e, loan)}.`);
   if (e.hold > 0) out.push(`A moratorium: no instalment for the ${e.hold} months to possession; the interest is ${i.build?.interest === 'added' ? 'added to the loan' : 'paid each month'}.`);
   else if (buildsOn(i) && i.build?.moratorium === false) { const m = holdOf(i); out.push(`No moratorium: the EMIs start the month after the loan${m ? `, ${m} months before possession` : ''}.`); }
@@ -275,10 +275,10 @@ export function working(i: EligInput, e: Eligibility, loan: string): string[] {
   const rt = e.ways.retire;
   if (rt?.retire) {
     const r = rt.retire, t = rt.tiers;
-    out.push(`Part repaid at retirement: ${rs(t[0].first)} a month, the least room before retirement, for months ${t[0].from} to ${t[0].to}; at retirement ${pct(r.sharePct)} of the balance of ${rs(r.balance)}, ${rs(r.prepaid)}, is repaid from the retirement benefits${r.byBenefits ? ', held to the benefits given' : ''}; the rest is repaid from the pension at ${rs(t[1].first)} a month for months ${t[1].from} to ${t[1].to}, inside its least room of ${rs(t[1].room)}. Down to the thousand, ${rs(rt.largest)}${rt.lowered ? ', lowered so that each EMI fits' : ''}.`);
+    out.push(`Part repaid at retirement: ${rs(t[0].first)} a month, the least room before retirement, for months ${t[0].from} to ${t[0].to}; at retirement the retirement benefits repay ${rs(r.prepaid)}, ${pct(r.sharePct)} of the balance then${r.byBenefits ? ', held to the benefits given' : ''}; the rest is repaid from the pension for months ${t[1].from} to ${t[1].to} at ${rs(t[1].first)} a month ≤ ${rs(t[1].room)}, its least room. Down to the thousand, ${rs(rt.largest)}${rt.lowered ? ', lowered so that each EMI fits' : ''}.`);
   }
   if (eq) out.push(`Equal principal over ${eq.instalments} months: each instalment is the same principal and the interest on the balance, so the first of each stretch is its largest and must fit its room: ${rs(eq.largest)}, the first instalment ${rs(eq.first)}, the last ${rs(eq.last)}.`);
-  if (step) out.push(`Step-up at ${i.stepPct}% a year over ${step.instalments} months, the income counted taken to rise as much: ${rs(step.largest)}, the EMI from ${rs(step.first)} to ${rs(step.last)}.`);
+  if (step) out.push(`Step-up at ${i.stepPct}% a year over ${step.instalments} months, the income counted taken to rise as much: ${rs(step.largest)}; the EMI ${rs(step.first)} → ${rs(step.last)}.`);
   if (e.more !== undefined) out.push(`Tiers by exit age add ${rs(e.more)}, ${pct(e.morePct!)} of the one-EMI loan, for ${interestWords(e.moreInterest!)} over the loan: ${e.main === 'retire' ? `${e.morePct! >= TIERS.mainFromPct ? `${TIERS.mainFromPct}% or more` : `under ${TIERS.mainFromPct}%`}, but part repaid at retirement carries more than either, so the answer leads with it` : e.chosen ? `the answer leads with ${pickedName(e)}, as you picked` : e.main === 'tiered' ? `${TIERS.mainFromPct}% or more, so the answer leads with tiers` : `under ${TIERS.mainFromPct}%, so the answer leads with one EMI`}.`);
   // Fewer tiers than the most (EL-13): each count's loan, so the borrower sees what each tier adds.
   if (e.counts && e.counts.length > 2) out.push(`By the count of tiers: ${e.counts.map((c) => `${c.count === 1 ? 'one EMI' : `${c.count} tiers`} ${rs(c.largest)}`).join(', ')}; a tier more supports more only where an applicant’s income stops inside the loan.`);
@@ -288,7 +288,7 @@ export function working(i: EligInput, e: Eligibility, loan: string): string[] {
   if (en) out.push(en);
   if (e.wanted) {
     const w = e.wanted;
-    out.push(`The loan you want, ${rs(w.amount)}, over ${w.months - e.hold} months at ${i.ratePct}%: an EMI of ${rs(w.emi)}${w.fits ? `, inside the ${rs(main!.largest)} the income supports` : `. With the running EMIs of the month with the least to spare, ${rs(w.running)}, the EMIs come to ${rs(w.need)}; ${e.pension ? `the least pension before tax that leaves that after its tax and what is kept is ${rs(w.incomeNeeded)} a month, ${rs(w.more)} more than your ${rs(w.income)}` : `the least income that leaves that after what is kept is ${rs(w.incomeNeeded)} a month, ${rs(w.more)} more than the ${rs(w.income)} counted then`}`}.`);
+    out.push(`The loan you want, ${rs(w.amount)}, over ${w.months - e.hold} months at ${i.ratePct}%: an EMI of ${rs(w.emi)}${w.fits ? `; ${rs(w.amount)} ≤ ${rs(main!.largest)}, the most the income supports` : `. EMIs = ${rs(w.emi)} + ${rs(w.running)} running in the month with the least to spare = ${rs(w.need)}. ${e.pension ? `The least pension before tax that leaves that after its tax and what is kept: ${rs(w.incomeNeeded)} a month − ${rs(w.income)}, yours, = ${rs(w.more)} more` : `The least income that leaves that after what is kept: ${rs(w.incomeNeeded)} a month − ${rs(w.income)} counted then = ${rs(w.more)} more`}`}.`);
   }
   return out;
 }
@@ -297,11 +297,11 @@ export function working(i: EligInput, e: Eligibility, loan: string): string[] {
 /** The old scheme's pension in words (ELIG6): the share of the pay, the part commuted and its lump sum, the tax, and when
  * the commuted part comes back. Every figure the engine's (PensionParts). */
 export function pensionWords(p: NonNullable<CountedLine['pension']>, back?: number): string {
-  const head = p.by === 'pay' ? `${OLD_PENSION.sharePct}% of ${rs(p.pay)} is ${rs(p.gross)} a month` : `${rs(p.gross)} a month before tax`;
+  const head = p.by === 'pay' ? `Pension = ${OLD_PENSION.sharePct}% × ${rs(p.pay)} = ${rs(p.gross)} a month` : `${rs(p.gross)} a month before tax`;
   const cut = p.commutePct > 0
     ? `; ${p.commutePct}% of it, ${rs(p.commuted)}, commuted${p.factor !== undefined ? ` for a lump sum of ${rs(p.lump)} (${rs(p.commuted)} × 12 × ${p.factor}, the factor at age ${p.ageNext})` : `: its lump sum is left out, the age outside the table of factors, so the loan errs low`}, leaving ${rs(p.paid)}`
     : '; none commuted';
-  const tax = p.tax > 0 ? `. Tax on it ${rs(Math.round(p.tax))} a year, so ${rs(Math.round(p.net))} a month after tax` : '. No tax on it after the standard deduction and the rebate';
+  const tax = p.tax > 0 ? `. Tax on it: ${rs(Math.round(p.tax))} a year. After tax: ${rs(Math.round(p.net))} a month` : '. No tax on it after the standard deduction and the rebate';
   const restored = p.restored && back !== undefined ? `. From month ${back}, ${COMMUTE_YEARS} years on, the commuted part comes back: ${rs(Math.round(p.restored.net))} a month after tax` : '';
   return `${head}${cut}${tax}${restored}.`;
 }
@@ -309,9 +309,9 @@ export function pensionWords(p: NonNullable<CountedLine['pension']>, back?: numb
 /** Rent let now in words (ELIG6b): less the municipal taxes, the maintenance and its income tax, its share of the tax on the
  * whole income (D-POL-63: no tax is typed on an income). Every figure the engine's (RentParts). */
 export function rentWords(p: NonNullable<CountedLine['rent']>): string {
-  const head = `${rs(p.year)} a year less ${rs(p.taxes)} municipal taxes${p.upkeep > 0 ? ` and ${rs(p.upkeep)} maintenance` : ''}`;
+  const head = `${rs(p.year)} a year − ${rs(p.taxes)} municipal taxes${p.upkeep > 0 ? ` − ${rs(p.upkeep)} maintenance` : ''}`;
   if (!(p.tax > 0)) return `${head}; no income tax on it, as your whole income of ${rs(Math.round(p.total ?? 0))} is under the rebate's limit.`;
-  return `${head} and its share of your income tax, ${rs(Math.round(p.tax))} a year: the ${rs(Math.round(p.totalTax ?? 0))} tax on your whole income of ${rs(Math.round(p.total ?? 0))}, of which the rent is ${rs(Math.round(p.taxable))} (its value less 30%).`;
+  return `${head} − its share of your income tax. Its share = ${rs(Math.round(p.totalTax ?? 0))} tax on your whole income × ${rs(Math.round(p.taxable))} rent (its value less 30%) ÷ ${rs(Math.round(p.total ?? 0))} whole income = ${rs(Math.round(p.tax))} a year.`;
 }
 
 /** ELIG15: a salary as the sheet takes it, less its deductions and, when they hold no income tax, its share of the
@@ -342,7 +342,7 @@ export function lineWhy(l: CountedLine, books?: number): string {
  * income. Every figure the engine's (ItrShare). */
 export function itrWords(s: ItrShare, why: string): string {
   if (!(s.share > 0)) return `${why}. No tax on it in your last ITR.`;
-  return `${why}, less ${rs(Math.round(s.share))} a year, its share of the ${rs(Math.round(s.tax))} tax in your last ITR: ${rs(Math.round(s.part))} of the ${rs(Math.round(s.total))} income in it.`;
+  return `${why}, less its share of the tax in your last ITR = ${rs(Math.round(s.tax))} tax × ${rs(Math.round(s.part))} ÷ ${rs(Math.round(s.total))} income in it = ${rs(Math.round(s.share))} a year.`;
 }
 /** A profit in words (EL-1, ELIG6c, EL-12): each year's profit, depreciation and tax as the engine worked them, and,
  * with the years before, the borrower's pick said out (ELIG11). Every figure the engine's (ProfitParts); `books` the FY the latest figures are for. */
