@@ -1,18 +1,16 @@
 /**
- * Read and confirm (WRITE1, D-DOC-24, docs/REPORT-REVIEW.md §2): each chapter of words as it will print, made by the factory
- * from the owners' answers (engine/report-compose.ts), with what it still lacks named in place and a box for each fact only
- * the owners know, opened under a chapter's title. One accept for the whole write-up (UX-42.3); a change to a chapter's
- * words asks again for that chapter, a figure alone does not (read.ts). Nothing here is required (rule 17): a fact not
- * given is listed in the report as still to be written. Every word shown is the factory's; none is written here.
+ * The write-up to read (WRITE1, D-DOC-24; UX-43.13): each chapter of words as it will print, made by the factory from the
+ * owners' answers (engine/report-compose.ts), a tap to read it whole and one to change its words. Nothing to accept
+ * (UX-43.13: "it should just appear there for me to read"). Nothing here is required (rule 17): a fact not given is listed
+ * in the report as still to be written. Every word shown is the factory's; none is written here.
  */
 import { useState } from 'preact/hooks';
 import type { Chapter } from '../../../engine/report-compose';
-import { todayIso } from '../../../engine/review';
-import { afterDraw, BUTTON, FILLED, HINT, INPUT, LABEL, LINK_BUTTON, MORE, MoreName, SelectField, STATE, Tick, fine } from '../fields';
+import { afterDraw, BUTTON, HINT, INPUT, LABEL, LINK_BUTTON, MORE, MoreName, SelectField, fine } from '../fields';
 import { Blocks } from './SpecimenCopy';
-import { activityOf, preview, type ReportPreview, type ReportState, type StoryText } from './model';
-import { isExample, printedAt, readSkip, storyNeeds, tradeCases, treeOf } from './document';
-import { asksOf, blankOf, chapterTitle, coveredBy, fingerprint, gapsOf, getAt, heldOf, isRead, setAt, storyFrom, whyNot, type Ask, type ReadId, type StoryPart } from './read';
+import { activityOf, type ReportPreview, type ReportState, type StoryText } from './model';
+import { isExample, printedAt, storyNeeds, tradeCases, treeOf } from './document';
+import { asksOf, blankOf, chapterTitle, coveredBy, gapsOf, getAt, heldOf, isRead, setAt, storyFrom, whyNot, type Ask, type ReadId, type StoryPart } from './read';
 
 type Update = (f: (s: ReportState) => ReportState) => void;
 type Set = (path: string, v: unknown) => void;
@@ -88,75 +86,77 @@ function AskRow({ a, st, given, set }: { a: Ask; st: StoryText | undefined; give
   </li>;
 }
 
-type Shown = 'done' | 'lapsed' | 'open';
+/** The plain words of a chapter's first paragraph, for its line under the title while closed. */
+const firstWords = (ch: Chapter) => {
+  const b = ch.blocks.find((x) => x.kind === 'para') as Extract<Chapter['blocks'][number], { kind: 'para' }> | undefined;
+  return b ? b.spans.map((x) => (x.t === 'br' ? ' ' : x.s)).join('').replace(/\s+/g, ' ').trim() : '';
+};
+
 /**
- * One chapter as it prints (UX-42.3: "give one detailed write-up and ask the user to either amend it or accept it"): its
- * title is the one way in to amend it, its facts opened in place under the words; no tick or button a chapter. Only a
- * chapter changed since the write-up was accepted carries a mark, the exception and never the rule.
+ * One chapter as it prints (UX-43.13: "it should just appear there for me to read"): a row with its number, title and its
+ * first words; a tap opens the whole chapter as paper, and under it the one way to change its words. Nothing to accept.
  */
-function ChapterRead(p: { ch: Chapter; s: ReportState; given: StoryPart; state: Shown; example: boolean; set: Set }) {
-  const { ch, s, given, state, example } = p;
-  const [open, setOpen] = useState(false);
+function ChapterRead(p: { ch: Chapter; s: ReportState; given: StoryPart; example: boolean; set: Set }) {
+  const { ch, s, given, example } = p;
+  const [open, setOpen] = useState(false), [edit, setEdit] = useState(false);
   const asks = asksOf(ch.id as ReadId, tradeCases(s), activityOf(s) === 'service'), all = [...asks.here, ...asks.more];
   const gaps = [...gapsOf(asks.here, s.story, given), ...storyNeeds((ch.missing ?? []).filter((m) => !coveredBy(m, all)))];
-  const editId = `rep-read-ch${ch.no}-edit`, title = <><span class="mr-2 text-ink-muted">{ch.no}</span>{' '}{chapterTitle(ch)}</>;
-  const toggle = () => { setOpen(!open); if (!open) focusIn(`#${editId} :is(button, input, textarea, select)`); };
-  return <section id={`rep-read-ch${ch.no}`} tabIndex={-1} data-testid={`rep-read-${ch.id}`} aria-labelledby={`rep-read-ch${ch.no}-h`} class="outline-none">
-    <h3 id={`rep-read-ch${ch.no}-h`} tabIndex={-1} class="font-semibold text-ink outline-none">
-      {example || !all.length ? title
-        : <button type="button" data-testid="rep-read-amend" class="group flex min-h-11 w-full cursor-pointer items-baseline justify-between gap-x-3 text-left" aria-expanded={open} aria-controls={editId} onClick={toggle}>
-            <span class="min-w-0">{title}<span class="sr-only">: {open ? 'close' : 'amend'}</span></span>
-            <span aria-hidden="true" class="shrink-0 font-normal text-ink-muted transition-transform group-aria-expanded:rotate-90 motion-reduce:transition-none">›</span>
-          </button>}
+  const bodyId = `rep-read-ch${ch.no}-body`, editId = `rep-read-ch${ch.no}-edit`, lede = firstWords(ch);
+  const change = () => { setEdit(!edit); if (!edit) focusIn(`#${editId} :is(button, input, textarea, select)`); };
+  return <li id={`rep-read-ch${ch.no}`} data-testid={`rep-read-${ch.id}`} class="py-1">
+    <h3 id={`rep-read-ch${ch.no}-h`} class="text-base">
+      <button type="button" data-testid="rep-read-open" class="group grid min-h-11 w-full cursor-pointer grid-cols-[2rem_1fr_auto] items-baseline gap-x-2 py-2 text-left" aria-expanded={open} aria-controls={bodyId} onClick={() => setOpen(!open)}>
+        <span class="text-sm num text-ink-muted">{ch.no}</span>
+        <span class="min-w-0"><span class="font-semibold text-ink">{chapterTitle(ch)}</span>
+          {!open && lede && <span class="mt-0.5 line-clamp-2 block text-sm font-normal text-ink-muted">{lede}</span>}</span>
+        <span aria-hidden="true" class="shrink-0 text-ink-muted transition-transform group-aria-expanded:rotate-90 motion-reduce:transition-none">›</span>
+      </button>
     </h3>
-    {state === 'lapsed' && <p data-testid="rep-read-lapsed" class={`${STATE} text-ink-muted`}>Changed since you accepted</p>}
-    <div class="paper mt-2 space-y-4 rounded-sm p-4 text-sm sm:p-6">
-      {ch.blocks.length ? <Blocks blocks={ch.blocks} marked={false} topFirst={false} /> : <p>Nothing to print yet: add what is asked under its title.</p>}
-    </div>
-    {gaps.length > 0 && <div data-testid="rep-read-gaps" class="mt-3">
-      <p class="text-sm font-medium text-ink">Still to add</p>
-      <ul class="mt-1 list-disc space-y-0.5 pl-5 text-sm text-ink-muted">{gaps.map((g) => <li key={g}>{g}</li>)}</ul>
+    {open && <div id={bodyId} class="pb-4 sm:pl-10">
+      <div class="paper space-y-4 rounded-sm p-4 text-sm sm:p-6">
+        {ch.blocks.length ? <Blocks blocks={ch.blocks} marked={false} topFirst={false} /> : <p>Nothing to print yet.</p>}
+      </div>
+      {gaps.length > 0 && <p data-testid="rep-read-gaps" class="mt-2 text-sm text-ink-muted">Not in it yet: {gaps.map((g) => g.replace(/\.$/, '').replace(/: (none|not written) yet$/, '').toLowerCase()).join('; ')}.</p>}
+      {!example && all.length > 0 && <button type="button" data-testid="rep-read-amend" class={`mt-3 ${BUTTON}`} aria-expanded={edit} aria-controls={editId} onClick={change}>{edit ? 'Done' : 'Change its words'}</button>}
+      {!example && edit && <div id={editId}>
+        {asks.here.length > 0 && <ul class="mt-3 divide-y divide-line border-y border-line">{asks.here.map((a) => <AskRow key={a.path} a={a} st={s.story} given={given} set={p.set} />)}</ul>}
+        {asks.more.length > 0 && <details class="mt-3">
+          <summary class={MORE}><MoreName what={asks.more.map((a) => a.label.toLowerCase()).filter((x, i, xs) => xs.indexOf(x) === i).join(', ')} /></summary>
+          <ul class="divide-y divide-line">{asks.more.map((a) => <AskRow key={a.path} a={a} st={s.story} given={given} set={p.set} />)}</ul>
+        </details>}
+      </div>}
     </div>}
-    {!example && open && <div id={editId}>
-      {asks.here.length > 0 && <ul class="mt-3 divide-y divide-line border-y border-line">{asks.here.map((a) => <AskRow key={a.path} a={a} st={s.story} given={given} set={p.set} />)}</ul>}
-      {asks.more.length > 0 && <details class="mt-3">
-        <summary class={MORE}><MoreName what={asks.more.map((a) => a.label.toLowerCase()).filter((x, i, xs) => xs.indexOf(x) === i).join(', ')} /></summary>
-        <ul class="divide-y divide-line">{asks.more.map((a) => <AskRow key={a.path} a={a} st={s.story} given={given} set={p.set} />)}</ul>
-      </details>}
-      <button type="button" class={`mt-3 ${LINK_BUTTON}`} onClick={() => { setOpen(false); document.getElementById(`rep-read-ch${ch.no}-h`)?.focus(); }}>Done<span class="sr-only">: chapter {ch.no}</span></button>
-    </div>}
-  </section>;
+  </li>;
 }
 
+/** The few lines only the owners can write, asked as short boxes after the write-up (UX-43.14: never twelve in prose). */
+const SHORT_ASKS = ['why.this', 'market', 'why.here', 'why.now'];
+
+/**
+ * The write-up to read (UX-43.13, 43.14): the chapters as they print, drafted from the answers, nothing to accept; then at
+ * most three short lines only the owners can give, each taken into its chapter as it is left. A fact not given prints as
+ * still to be written (rule 14); none is required (rule 17).
+ */
 export function Read({ s, p, update }: { s: ReportState; p: ReportPreview; update: Update }) {
   const c = treeOf(s, p);
-  if (!c) return <p data-testid="rep-read-wait" class={`mt-4 ${HINT}`}>The write-up shows here, as it will print, once the figures are worked out: answer the questions in the steps before this one first.</p>;
-  const example = isExample(s), skip = readSkip(todayIso()), given = storyFrom(s.story);
-  // Only the chapters the level chosen prints (TIERS): Basic's paper has no unit, timeline or cases to confirm.
+  if (!c) return <p data-testid="rep-read-wait" class={`mt-4 ${HINT}`}>The write-up shows here, as it will print, once the figures are worked out.</p>;
+  const example = isExample(s), given = storyFrom(s.story);
+  // Only the chapters the level chosen prints (TIERS): Basic's paper has no unit, timeline or cases.
   const chapters = c.chapters.filter((ch) => isRead(ch.id) && printedAt(s)(ch));
-  const stateOf = (ch: Chapter): Shown => (example || s.read?.[ch.id] === fingerprint(ch, skip) ? 'done' : s.read?.[ch.id] ? 'lapsed' : 'open');
-  const left = chapters.filter((ch) => stateOf(ch) !== 'done'), changed = left.filter((ch) => stateOf(ch) === 'lapsed');
   const set: Set = (path, v) => update((x) => ({ ...x, story: setAt(x.story, path, v) }));
-  // One accept for the whole write-up, worked on the state as it then is, so words typed and left just before the tap
-  // are the ones accepted. Each chapter keeps its own fingerprint, so a later change asks again for that one alone.
-  const accept = () => {
-    update((x) => {
-      const now = treeOf(x, preview(x))?.chapters.filter((h) => isRead(h.id) && printedAt(x)(h)) ?? [];
-      return { ...x, read: { ...x.read, ...Object.fromEntries(now.map((h) => [h.id, fingerprint(h, readSkip(todayIso()))])) } };
-    });
-    afterDraw(() => document.getElementById('rep-read-state')?.focus());
-  };
-  return <div data-testid="rep-read" class="mt-4">
-    <p id="rep-read-state" tabIndex={-1} data-testid="rep-read-state" class={`${STATE} outline-none`}>
-      {example ? 'The example’s write-up, as it prints. Yours shows here once you start your own.'
-        : !left.length ? <><Tick />Accepted as it reads</>
-        : changed.length && changed.length < chapters.length ? `${changed.length === 1 ? '1 chapter' : `${changed.length} chapters`} changed since you accepted`
-        : 'Read it through. Tap a chapter’s title to amend it.'}</p>
-    <div class="mt-6 space-y-10">
-      {chapters.map((ch) => <ChapterRead key={ch.id} ch={ch} s={s} given={given} state={stateOf(ch)} example={example} set={set} />)}
-    </div>
-    {!example && left.length > 0 && <div class="mt-8">
-      <button type="button" data-testid="rep-read-confirm" class={FILLED} onClick={accept}>Accept the write-up</button>
-    </div>}
+  const texts = chapters.flatMap((ch) => { const a = asksOf(ch.id as ReadId, tradeCases(s), activityOf(s) === 'service'); return [...a.here, ...a.more]; })
+    .filter((a): a is Extract<Ask, { kind: 'text' }> => a.kind === 'text');
+  const short = SHORT_ASKS.flatMap((path) => texts.filter((a) => a.path === path)).slice(0, 3);
+  return <div data-testid="rep-read" class="mt-2">
+    <ol class="divide-y divide-line border-y border-line">
+      {chapters.map((ch) => <ChapterRead key={ch.id} ch={ch} s={s} given={given} example={example} set={set} />)}
+    </ol>
+    {!example && short.length > 0 && <section data-testid="rep-read-short" aria-labelledby="rep-read-short-h" class="mt-8">
+      <h3 id="rep-read-short-h" class="font-semibold text-ink">In your own words</h3>
+      <p class={HINT}>A line each, if you like: the write-up takes it in as you leave the box.</p>
+      <div class="grid gap-x-6 @2xl:grid-cols-2">
+        {short.map((a) => <Box key={a.path} id={idOf(a.path)} label={a.label} hint={a.hint} value={String(getAt(s.story, a.path) ?? '')} onCommit={(v) => set(a.path, v)} />)}
+      </div>
+    </section>}
   </div>;
 }

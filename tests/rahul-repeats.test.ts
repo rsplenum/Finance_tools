@@ -46,8 +46,8 @@ describe('an action is a button, never an underlined link', () => {
   });
   it('no button wears a class the stylesheet underlines (the answer\'s Undo and its shortest-that-works were, MEND1b)', () => {
     const css = readFileSync('site/src/global.css', 'utf8');
-    // A figure that opens its sheet keeps its dotted line (the row of figures above): the report's summary and benchmarks.
-    const figures = new Set(['sum-edit', 'bm-cell']);
+    // A figure that opens its sheet keeps its dotted line (the row of figures above): the report's summary. The benchmarks are pills now (UX-43.5).
+    const figures = new Set(['sum-edit']);
     const lined = [...css.matchAll(/\.([\w-]+)\s*\{[^}]*text-decoration:\s*underline/g)].map((m) => m[1]).filter((c) => !figures.has(c));
     const found = SITE.flatMap((f) => lined.filter((c) => new RegExp(`<button[^>]*class=\"[^\"]*\\b${c}\\b`).test(readFileSync(f, 'utf8'))).map((c) => `${f}: .${c}`));
     expect(found).toEqual([]);

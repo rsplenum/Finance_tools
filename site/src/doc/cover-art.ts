@@ -1,422 +1,274 @@
 /**
- * The cover's drawing (COVER1, D-UX-437, REVIEW.md "The plan" 4): what the business makes, drawn in code, in three ways:
- * `colour`, the trade's own motifs at full strength across the top of the page; `line`, the same things drawn in ink and
- * hatching, so a black-and-white print loses nothing; `minimal`, one small emblem and a lot of white. No figure is ever
- * drawn: the cover never repeats At a glance.
+ * The cover engine (COVER1, REV43b; D-UX-437): a full-page cover drawn by code from what the business makes, in three
+ * ways: `colour`, the trade's own colours; `line`, ink alone, so a black-and-white print loses nothing; `minimal`, the
+ * paper's navy, one marigold touch and a lot of white. No figure is ever drawn: the cover never repeats At a glance.
+ *
+ * Three parts: the trade, read from the borrower's own words (`tradeOf`) and confirmed by their tap; its motifs, small
+ * parametric drawings (cover-motifs.ts); and a composition that sets them over the whole A4 page (a pattern field under
+ * a card, one large motif bleeding off an edge, a band down the side, a mosaic of tiles), seeded from the business's name,
+ * so two businesses of one trade get different covers and each gets the same cover every time. Each composition keeps a
+ * box clear for the words (`text`): the name, what it does, the report's title and its facts are set there, on paper.
  *
  * Pure geometry, as glance.ts: the marks in PDF points on A4, y down from the page's top, the same for the PDF
- * (layout.ts) and the page's paper (Paper.tsx, on a canvas), so the page shows the paper itself. The trade comes from the
- * borrower's own words for what they make (`tradeOf`), and is drawn only once they tap a cover that shows it.
+ * (layout.ts) and the page's paper (Paper.tsx, on a canvas), so the page shows the paper itself.
  */
+import { Kit, PAGE, Pen, random, type Box, type Cmd, type Ink, type Item, type Motif, type Palette, type Shape } from './cover-pen';
+import { KITS } from './cover-motifs';
+
+export type { Box, Cmd, Ink, Item, Shape } from './cover-pen';
+export type { Clip } from './cover-pen';
 
 /** The three covers, in the order offered. */
 export type CoverStyle = 'colour' | 'line' | 'minimal';
 export const COVER_STYLES: { id: CoverStyle; label: string; hint: string }[] = [
   { id: 'colour', label: 'Colour', hint: 'What you make, in full colour' },
   { id: 'line', label: 'Line', hint: 'Drawn in ink: prints as well in black and white' },
-  { id: 'minimal', label: 'Plain', hint: 'One small mark and the name' },
+  { id: 'minimal', label: 'Plain', hint: 'One quiet mark and the name' },
 ];
 
-/** The trades drawn so far (three or four first, then more): each a set of motifs. */
-export type Trade = 'food' | 'packaging' | 'textiles' | 'metal';
-export const TRADES: { id: Trade; label: string; words: RegExp }[] = [
-  { id: 'food', label: 'Food and grain', words: /\b(food|snack|namkeen|farsan|chips|wafer|bakery|bakeries|biscuit|bread|cake|rusk|toast|flour|atta|besan|maida|chakki|(?:flour|rice|dal|atta|oil|spice|besan) ?mill|grain|wheat|rice|paddy|pulses\b|dal\b|dhal|lentil|gram|millet|spice|masala|chilli|chili|turmeric|haldi|papad|pickle|achar|sweet|mithai|namkin|poha|murmura|roast|cereal|food ?processing|ready ?to ?eat|noodle|pasta|jaggery|gur\b|sugar|confection|dry ?fruit|nuts?\b|cashew|peanut|groundnut|soya|edible)\w*/i },
+/** The trades drawn, each a set of motifs; `general` draws for any business the words do not place. A `weak` trade
+ * (shops, services) names the business only when no trade of what it makes does: "wholesale of rice" is food. */
+export type Trade = 'food' | 'bakery' | 'dairy' | 'farm' | 'textiles' | 'packaging' | 'printing' | 'plastics' | 'metal' | 'auto' | 'electrical'
+  | 'chemicals' | 'wood' | 'building' | 'transport' | 'retail' | 'hotel' | 'services' | 'general';
+export const TRADES: { id: Trade; label: string; words?: RegExp; weak?: boolean }[] = [
+  { id: 'food', label: 'Food and grain', words: /\b(food|agro|snack|namkeen|farsan|chips|wafer|flour|atta|besan|maida|chakki|(?:flour|rice|dal|atta|oil|spice|besan) ?mill|grain|wheat|rice|paddy|pulses\b|dal\b|dhal|lentil|gram\b|millet|spice|masala|chilli|chili|turmeric|haldi|papad|pickle|achar|namkin|poha|murmura|roast|cereal|ready ?to ?eat|noodle|pasta|jaggery|gur\b|sugar|dry ?fruit|nuts?\b|cashew|peanut|groundnut|soya|edible|oil ?expell|honey)\w*/i },
+  { id: 'bakery', label: 'Bakery and sweets', words: /\b(baker(?:y|ies)?\b|biscuit|cookie|bread|buns?\b|cake|pastry|pastries|rusk|toast|khari|confection|sweets?\b|sweet ?(?:shop|mart|house)|mithai|halwai|chocolate|cand(?:y|ies))\w*/i },
+  { id: 'dairy', label: 'Milk and dairy', words: /\b(dairy|dairies|milk|paneer|ghee|curd|dahi|butter|cheese|ice ?cream|khoa|khoya|lassi|yogh?urt|chilling ?(?:centre|center|plant))\w*/i },
+  { id: 'farm', label: 'Farming and agriculture', words: /\b(agri|farm|crop|seeds?\b|nursery|nurseries|horticultur|floricultur|greenhouse|polyhouse|orchard|plantation|irrigat|drip ?irrigat|poultry|hatcher|goat|sheep|fisher(?:y|ies)|fish ?farm|aqua|prawn|shrimp|mushroom|organic|vermi|compost|cattle|harvest|cold ?storage|tea ?garden|bee ?keep|apiar)\w*/i },
+  { id: 'textiles', label: 'Cloth and garments', words: /\b(textile|garment|apparel|cloth|fabric(?!at)|weav|loom|handloom|powerloom|power ?loom|spinning|yarn|thread|knit|hosiery|tailor|stitch|sewing|embroider|saree|sari|kurti|kurta|dress(?:es)?\b|dress ?material|shirt|uniform|denim|cotton|silk|wool|linen|dyeing|printing on fabric|readymade|boutique|bedsheet|towel|laundry|dry ?clean)\w*/i },
   { id: 'packaging', label: 'Boxes and packaging', words: /\b(corrugat|carton|box(?:es)?\b|packag|packing|paper ?bag|kraft|duplex board|paperboard|board ?box|mono ?carton|label|pouch|sack|bag making)\w*/i },
-  { id: 'textiles', label: 'Cloth and garments', words: /\b(textile|garment|apparel|cloth|fabric(?!at)|weav|loom|handloom|powerloom|spinning|yarn|thread|knit|hosiery|tailor|stitch|sewing|embroider|saree|sari|kurti|kurta|dress(?:es)?\b|dress ?material|shirt|uniform|denim|cotton|silk|wool|linen|dyeing|printing on fabric|readymade|boutique|bedsheet|towel|laundry|dry ?clean)\w*/i },
-  { id: 'metal', label: 'Metal and engineering', words: /\b(metal|steel|iron|alumin|brass|copper|fabricat|weld|machin|cnc|lathe|turning|forging|forge|casting|foundry|engineering|fastener|bolt|nut ?bolt|screw|gear|sheet ?metal|grill|gate|utensil|tool ?room|dies?\b|mould|mold|spare|auto ?part|component|pipe|tube|wires?\b|wire ?drawing|rolling ?mill|re-?rolling)\w*/i },
+  { id: 'printing', label: 'Printing and paper', words: /\b(printing|printers?\b|press\b|offset|flexo|screen ?print|book ?bind|binding|stationer|publish|notebook|exercise ?book|photocop|xerox|flex ?board|signage)\w*/i },
+  { id: 'plastics', label: 'Plastics and rubber', words: /\b(plastic|polymer|pvc|hdpe|ldpe|pet ?(?:bottle|jar|preform)|preform|injection ?mou?ld|blow ?mou?ld|moulded|molded|poly ?bag|polythene|polyethylene|polypropylene|pp ?(?:bag|woven)|woven ?sack|tarpaulin|rubber|foam|thermocol|acrylic|fib(?:re|er) ?glass)\w*/i },
+  { id: 'metal', label: 'Metal and engineering', words: /\b(metal|steel|iron|alumin|brass|copper|fabricat|weld|machin|cnc|lathe|turning|forging|forge|casting|foundry|engineering|fastener|bolt|nut ?bolt|screw|gear|sheet ?metal|grill|gate|utensil|tool ?room|dies?\b|mould|mold|component|pipe|tube|wires?\b|wire ?drawing|rolling ?mill|re-?rolling|tmt\b)\w*/i },
+  { id: 'auto', label: 'Vehicles and garages', words: /\b(automobile|automotive|auto ?(?:part|spare|garage|repair|workshop|service)|garage|motor ?(?:cycle|bike|vehicle|garage|works)|two ?wheeler|four ?wheeler|cars?\b|car ?(?:wash|care|repair|service|decor|accessor)|tyre|tire|vehicle|puncture|denting|spare ?part|bikes?\b)\w*/i },
+  { id: 'electrical', label: 'Electrical and electronics', words: /\b(electric|electronic|solar|inverter|ups\b|transformer|generator|wiring|cable|switch ?gear|switches|panel ?board|led\b|lighting|lamp|bulb|batter(?:y|ies)|motor ?rewind|mobile|phone|computer|laptop|cctv|router|pcb|semiconductor|appliance|fans?\b|air ?condition|refrigerat|wireless)\w*/i },
+  { id: 'chemicals', label: 'Medicines and chemicals', words: /\b(pharma|medicine|drug|tablet|capsule|syrup|ayurved|herbal|chemical|reagent|solvent|paint|pigment|dyes?\b|detergent|soap|cosmetic|perfume|fragrance|fertili[sz]|pesticide|insecticide|resin|adhesive|glue|sanitis|sanitiz|disinfect|phenyl|incense|agarbatti)\w*/i },
+  { id: 'wood', label: 'Wood and furniture', words: /\b(wood|timber|furniture|carpent|ply(?:wood|board)|veneer|laminate|saw ?mill|sofa|cabinet|bamboo|joinery|modular ?kitchen|interior)\w*/i },
+  { id: 'building', label: 'Building materials', words: /\b(construction|builders?\b|civil ?work|contractor|brick|cement|concrete|rmc\b|ready ?mix|tiles?\b|tiling|marble|granite|stone|aggregate|sand\b|gravel|paver|paving|block ?making|hollow ?block|fly ?ash|kiln|ceramic|sanitary ?ware|sanitaryware|hardware|scaffold|plaster|gypsum|quarry)\w*/i },
+  { id: 'transport', label: 'Transport and logistics', words: /\b(transport|logistic|truck|lorry|lorries|tempo|fleet|cargo|freight|courier|parcel|cold ?chain|warehous|godown|tanker|taxi|cabs?\b|bus\b|buses|travel|tours?\b|packers ?(?:and|&) ?movers|movers|shipping|forwarding|e-?rickshaw|auto ?rickshaw|ambulance)\w*/i },
+  { id: 'retail', label: 'Shops and trading', weak: true, words: /\b(shop|store|retail|kirana|grocer|supermarket|mart\b|trading|traders?\b|wholesale|distribut|dealers?\b|dealership|agenc(?:y|ies)|showroom|stockist|outlet|e-?commerce)\w*/i },
+  { id: 'hotel', label: 'Hotels and restaurants', words: /\b(hotel|restaurant|dhaba|cafe|café|canteen|catering|caterer|resort|guest ?house|lodge|lodging|homestay|banquet|tiffin|mess\b|cloud ?kitchen|food ?court|eatery|bar\b|pub\b|juice ?(?:bar|centre|center|shop)|tea ?stall)\w*/i },
+  { id: 'services', label: 'Clinics and services', weak: true, words: /\b(clinic|hospital|nursing ?home|diagnostic|patholog|dental|dentist|physio|health|medical|pharmacy|chemist|optical|optician|eye ?care|wellness|salon|parlou?r|spa\b|beauty|studio|photo|video|consult|software|it ?services|digital|coaching|tuition|school|academy|institute|training|education|events?\b|gym|fitness|repair|servic|office|design|advertis|marketing|security|cleaning|housekeeping)\w*/i },
+  { id: 'general', label: 'Any other business' },
 ];
 export const tradeLabel = (t: Trade) => TRADES.find((x) => x.id === t)?.label ?? t;
 
 /** The trade the borrower's own words name, the first words that name one deciding (what the business does, then its
- * products); none when no trade drawn so far fits. Never a guess past the words: the borrower confirms it with a tap. */
+ * products); none when no trade fits. Within the words, the trade named first wins ("corrugated boxes for food" is
+ * packaging), a longer name beating a shorter at the same place ("nut bolt" over "nut"), and a shop or a service only
+ * when nothing made is named. Never a guess past the words: the borrower confirms it with a tap. */
 export function tradeOf(words: string[]): Trade | undefined {
   for (const w of words) {
-    const hits = TRADES.filter((t) => t.words.test(w));
-    // "Corrugated boxes for food" names packaging, not food: a word of making beats a word of what it is made for.
-    if (hits.length) return (hits.find((t) => t.id !== 'food') ?? hits[0]).id;
+    const hits = TRADES.flatMap((t, order) => { const m = t.words?.exec(w); return m ? [{ id: t.id, at: m.index, len: m[0].length, weak: !!t.weak, order }] : []; });
+    const strong = hits.some((h) => !h.weak) ? hits.filter((h) => !h.weak) : hits;
+    strong.sort((a, b) => a.at - b.at || b.len - a.len || Number(a.id === 'food') - Number(b.id === 'food') || a.order - b.order);
+    if (strong.length) return strong[0].id;
   }
   return undefined;
 }
 
-/** An ink: a colour of the trade's own, or a token each paper maps to its own (the PDF's, the page's light or dark). */
-export type Ink = `#${string}` | 'ink' | 'paper' | 'navy' | 'marigold';
-export type Cmd = ['M', number, number] | ['L', number, number] | ['C', number, number, number, number, number, number] | ['Z'];
-export interface Shape { d: Cmd[]; fill?: Ink; stroke?: Ink; w?: number }
-/** What is drawn inside `clip` only (a face's hatching, the colour panel's edge). */
-export interface Clip { clip: Cmd[]; items: Item[] }
-export type Item = Shape | Clip;
-export interface Box { x: number; y: number; w: number; h: number }
+// ---- The compositions ----
 
-/** Where each cover's drawing sits on the page, and where its words start (the kicker's baseline, from the top). */
-export const FRAMES: Record<CoverStyle, { box: Box; top: number; band: boolean }> = {
-  colour: { box: { x: 0, y: 0, w: 595.28, h: 360 }, top: 412, band: false },
-  line: { box: { x: 42, y: 56, w: 511.28, h: 290 }, top: 400, band: true },
-  minimal: { box: { x: 42, y: 84, w: 104, h: 104 }, top: 248, band: true },
+/** How the motifs are set on the page: a pattern field under a card; one large motif bleeding off an edge; a band down
+ * the side; a mosaic of tiles across the top. */
+export type Composition = 'field' | 'hero' | 'band' | 'grid';
+export const COMPOSITIONS: Composition[] = ['field', 'hero', 'band', 'grid'];
+const W = PAGE.w, H = PAGE.h;
+
+/** A drawn cover: its marks, and the box its words are set in, kept clear of every mark but the paper under them. */
+export interface Plan { composition: Composition; items: Item[]; text: Box }
+
+const put = (k: Kit, m: Motif, x: number, y: number, size: number, rot = 0) => { k.p.save().at(x, y, rot, size / 100); m(k); k.p.restore(); };
+const inside = (b: Box, x: number, y: number, r: number) => x - r > b.x && x + r < b.x + b.w && y - r > b.y && y + r < b.y + b.h;
+
+interface Drawn { text: Box; card?: Box; frame?: Ink }
+type Compose = (p: Pen, pal: Palette, m: Motif[]) => Drawn;
+
+/** A pattern of the trade's motifs over the whole page, tone on tone, with a few in the accent; the words on a card. */
+const field: Record<CoverStyle, Compose> = {
+  colour(p, pal, m) {
+    p.rect(0, 0, W, H).fill(pal.deep);
+    const cardY = p.pick([300, 330, 360]), card = { x: 40, y: cardY, w: W - 80, h: H - 40 - cardY };
+    lattice(p, m, p.pick([64, 72, 80]), p.pick([0.56, 0.62]), card, (i, j, every) => new Kit(p, 'mono', pal, pal.deep, (i + 3 * j) % every ? pal.tone : pal.accent));
+    return { text: { x: card.x + 36, y: card.y + 40, w: card.w - 72, h: card.h - 76 }, card };
+  },
+  line(p, pal, m) {
+    const cardY = p.pick([300, 330, 360]), card = { x: 40, y: cardY, w: W - 80, h: H - 40 - cardY };
+    lattice(p, m, p.pick([80, 88]), 0.5, card, () => new Kit(p, 'line', pal, 'paper'));
+    return { text: { x: card.x + 36, y: card.y + 40, w: card.w - 72, h: card.h - 76 }, card, frame: 'ink' };
+  },
+  minimal(p, pal, m) {
+    // A dot grid, as on an engineer's paper, and one mark standing on it.
+    const top = 252, gap = p.pick([12, 14, 16]);
+    for (let y = gap; y < top - 6; y += gap) for (let x = 42; x <= W - 42 + 0.1; x += gap) p.circle(x, y, 0.9);
+    p.fill('navy');
+    const size = 104, x = p.pick([W - 42 - size / 2 - 14, 42 + size / 2 + 14]);
+    p.rect(x - size / 2 - 10, 126 - size / 2 - 10, size + 20, size + 20).fill('paper');
+    put(new Kit(p, 'plain', pal, 'paper'), m[0], x, 126, size);
+    p.M(42, top + 16).L(W - 42, top + 16).strokePt('navy', 0.75);
+    p.rect(42, top + 14.5, 48, 3).fill('marigold');
+    return { text: { x: 42, y: top + 48, w: W - 84, h: H - top - 48 - 60 } };
+  },
 };
 
-const K = 0.5523;
-type M6 = [number, number, number, number, number, number];
-
-/** A pen with a transform, building shapes in page points. */
-class Pen {
-  out: Item[] = [];
-  private m: M6 = [1, 0, 0, 1, 0, 0];
-  private stack: M6[] = [];
-  private d: Cmd[] = [];
-  /** Draw every outline a second time a little off its line: the hand of the line cover. */
-  sketch = false;
-  private rnd: () => number;
-  constructor(seed: string) { this.rnd = random(seed); }
-  r(a = 0, b = 1) { return a + (b - a) * this.rnd(); }
-  save() { this.stack.push([...this.m] as M6); return this; }
-  restore() { this.m = this.stack.pop() ?? [1, 0, 0, 1, 0, 0]; return this; }
-  at(x: number, y: number, rot = 0, s = 1) { this.translate(x, y); if (rot) this.rotate(rot); if (s !== 1) this.scale(s); return this; }
-  translate(x: number, y: number) { const [a, b, c, d, e, f] = this.m; this.m = [a, b, c, d, a * x + c * y + e, b * x + d * y + f]; }
-  rotate(t: number) { const [a, b, c, d, e, f] = this.m, cs = Math.cos(t), sn = Math.sin(t); this.m = [a * cs + c * sn, b * cs + d * sn, -a * sn + c * cs, -b * sn + d * cs, e, f]; }
-  scale(s: number, t = s) { const [a, b, c, d, e, f] = this.m; this.m = [a * s, b * s, c * t, d * t, e, f]; }
-  private get k() { const [a, b, c, d] = this.m; return Math.sqrt(Math.abs(a * d - b * c)); }
-  private p(x: number, y: number): [number, number] { const [a, b, c, d, e, f] = this.m; return [a * x + c * y + e, b * x + d * y + f]; }
-  M(x: number, y: number) { this.d.push(['M', ...this.p(x, y)]); return this; }
-  L(x: number, y: number) { this.d.push(['L', ...this.p(x, y)]); return this; }
-  C(a: number, b: number, c: number, d: number, x: number, y: number) { this.d.push(['C', ...this.p(a, b), ...this.p(c, d), ...this.p(x, y)]); return this; }
-  Z() { this.d.push(['Z']); return this; }
-  ellipse(cx: number, cy: number, rx: number, ry: number) {
-    return this.M(cx + rx, cy).C(cx + rx, cy + ry * K, cx + rx * K, cy + ry, cx, cy + ry).C(cx - rx * K, cy + ry, cx - rx, cy + ry * K, cx - rx, cy)
-      .C(cx - rx, cy - ry * K, cx - rx * K, cy - ry, cx, cy - ry).C(cx + rx * K, cy - ry, cx + rx, cy - ry * K, cx + rx, cy).Z();
-  }
-  circle(cx: number, cy: number, r: number) { return this.ellipse(cx, cy, r, r); }
-  rect(x: number, y: number, w: number, h: number) { return this.M(x, y).L(x + w, y).L(x + w, y + h).L(x, y + h).Z(); }
-  poly(pts: [number, number][], close = true) { pts.forEach(([x, y], i) => (i ? this.L(x, y) : this.M(x, y))); return close ? this.Z() : this; }
-  private take() { const d = this.d; this.d = []; return d; }
-  fill(ink: Ink) { this.out.push({ d: this.take(), fill: ink }); return this; }
-  stroke(ink: Ink, w: number) {
-    const d = this.take(), width = Math.max(0.75, w * this.k);
-    this.out.push({ d, stroke: ink, w: width });
-    if (this.sketch && d.length > 1) this.out.push({ d: this.jitter(d), stroke: ink, w: Math.max(0.75, width * 0.55) });
-    return this;
-  }
-  both(fill: Ink, ink: Ink, w: number) {
-    const d = this.take(), width = Math.max(0.75, w * this.k);
-    this.out.push({ d, fill, stroke: ink, w: width });
-    if (this.sketch && d.length > 1) this.out.push({ d: this.jitter(d), stroke: ink, w: Math.max(0.75, width * 0.55) });
-    return this;
-  }
-  /** Draw `draw`'s shapes inside the path built so far. */
-  clip(draw: () => void) {
-    const clip = this.take(), held = this.out;
-    this.out = [];
-    draw();
-    held.push({ clip, items: this.out });
-    this.out = held;
-    return this;
-  }
-  /** Lines `gap` apart at `angle` across a box (in the pen's own space), for hatching inside a clip. */
-  hatch(x: number, y: number, w: number, h: number, gap: number, angle: number, ink: Ink = 'ink', width = 0.75) {
-    const cx = x + w / 2, cy = y + h / 2, R = Math.hypot(w, h) / 2 + gap, cs = Math.cos(angle), sn = Math.sin(angle);
-    for (let t = -R; t <= R; t += gap) this.M(cx - cs * R - sn * t, cy - sn * R + cs * t).L(cx + cs * R - sn * t, cy + sn * R + cs * t);
-    return this.stroke(ink, width);
-  }
-  private jitter(d: Cmd[]): Cmd[] {
-    const j = () => this.r(-0.8, 0.8);
-    return d.map((c) => (c[0] === 'Z' ? c : c[0] === 'C' ? ['C', c[1] + j(), c[2] + j(), c[3] + j(), c[4] + j(), c[5] + j(), c[6] + j()] : [c[0], c[1] + j(), c[2] + j()]) as Cmd);
-  }
-}
-
-/** A repeatable random (mulberry32 on the words' hash): the same cover every time it is drawn. */
-function random(seed: string) {
-  let a = [...seed].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 2654435761) >>> 0, 1779033703);
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-/** How a motif is painted: in colour, in ink over paper, or in the plain cover's navy and marigold. */
-interface Look { line: boolean; fill: (c: Ink) => Ink; edge: Ink; w: number }
-const COLOUR: Look = { line: false, fill: (c) => c, edge: 'ink', w: 0 };
-/** A colour of the trade mixed with white by `t`: a sheen, solid, so the PDF needs no transparency. */
-const lighten = (c: Ink, t: number): Ink => (c.startsWith('#') ? `#${[1, 3, 5].map((i) => Math.round(parseInt(c.slice(i, i + 2), 16) + (255 - parseInt(c.slice(i, i + 2), 16)) * t).toString(16).padStart(2, '0')).join('')}` as Ink : c);
-const LINE: Look = { line: true, fill: () => 'paper', edge: 'ink', w: 1.3 };
-const PLAIN: Look = { line: true, fill: () => 'paper', edge: 'navy', w: 1.4 };
-const paint = (p: Pen, look: Look, colour: Ink, w = look.w) => (look.line ? p.both(look.fill(colour), look.edge, w) : p.fill(colour));
-
-// ---- Food and grain ----
-
-function grain(p: Pen, look: Look, x: number, y: number, len: number, rot: number, body: Ink, crease?: Ink) {
-  p.save().at(x, y, rot);
-  p.ellipse(0, 0, len / 2, len * 0.21);
-  paint(p, look, body, look.w * 0.75);
-  if (crease) p.M(-len * 0.3, 0).C(-len * 0.1, len * 0.06, len * 0.1, len * 0.06, len * 0.3, 0).stroke(look.line ? look.edge : crease, Math.max(0.75, len * 0.05));
-  p.restore();
-}
-
-/** An ear of wheat standing on its stalk's foot at (x, y), leaning `rot` from upright. */
-function wheat(p: Pen, look: Look, x: number, y: number, len: number, rot: number, body: Ink, stalk: Ink, awns = true) {
-  p.save().at(x, y, rot);
-  p.M(0, 0).C(len * 0.04, -len * 0.35, -len * 0.03, -len * 0.7, 0, -len * 0.86).stroke(look.line ? look.edge : stalk, look.line ? look.w : Math.max(1, len * 0.012));
-  const n = 7, g = len * 0.12;
-  for (let i = 0; i < n; i++) {
-    const t = 0.44 + i * 0.068, gl = g * (1 - i * 0.055), yy = -len * t;
-    for (const side of [-1, 1]) {
-      const a = -Math.PI / 2 + side * 0.5, gx = side * gl * 0.26;
-      if (awns) {
-        const ax = gx + Math.cos(a) * gl * 0.55, ay = yy + Math.sin(a) * gl * 0.55;
-        p.M(ax, ay).L(ax + Math.cos(a - side * 0.18) * len * 0.17, ay + Math.sin(a - side * 0.18) * len * 0.17).stroke(look.line ? look.edge : stalk, look.line ? 0.75 : Math.max(0.75, len * 0.005));
-      }
-      grain(p, look, gx, yy, gl, a, body, look.line ? undefined : stalk);
+/** Rows of motifs, every other row set half a cell along; none drawn wholly under the card. */
+function lattice(p: Pen, m: Motif[], cell: number, share: number, card: Box, kit: (i: number, j: number, every: number) => Kit) {
+  const size = cell * share, turn = p.pick([0, 1, 2]), every = p.pick([5, 7]), shift = p.pick([1, 2]), dy = cell * 0.88;
+  for (let j = 0, y = dy * 0.5; y < H + dy; j++, y += dy) {
+    for (let i = 0, x = (j % 2 ? cell / 2 : 0) - cell / 2; x < W + cell; i++, x += cell) {
+      if (inside(card, x, y, size / 2)) continue;
+      const rot = turn === 1 ? (j % 2 ? Math.PI : 0) : turn === 2 ? ((i + j) % 2 ? 0.32 : -0.32) : 0;
+      put(kit(i, j, every), m[(i + j * shift) % m.length], x, y, size, rot);
     }
   }
-  grain(p, look, 0, -len * 0.95, g * 0.8, -Math.PI / 2, body, look.line ? undefined : stalk);
-  if (awns) p.M(0, -len * 0.99).L(0, -len * 1.14).stroke(look.line ? look.edge : stalk, look.line ? 0.75 : Math.max(0.75, len * 0.005));
-  p.restore();
 }
 
-/** A chilli lying from its cap at (x, y) towards `rot`. */
-function chilli(p: Pen, look: Look, x: number, y: number, len: number, rot: number, body: Ink, cap: Ink) {
-  const w = len * 0.13;
-  p.save().at(x, y, rot);
-  p.M(0, -w).C(len * 0.4, -w * 1.35, len * 0.82, -w * 0.2, len, len * 0.26).C(len * 0.8, len * 0.1, len * 0.42, w * 1.45, 0, w).Z();
-  paint(p, look, body);
-  if (look.line) p.M(len * 0.12, -w * 0.45).C(len * 0.4, -w * 0.75, len * 0.65, -w * 0.25, len * 0.84, len * 0.1).stroke(look.edge, 0.75);
-  else p.M(len * 0.14, -w * 0.5).C(len * 0.4, -w * 0.8, len * 0.62, -w * 0.4, len * 0.78, 0).stroke(lighten(body, 0.3), Math.max(1, w * 0.22));
-  p.M(w * 0.5, -w * 1.15).C(w * 0.1, -w * 0.5, w * 0.1, w * 0.5, w * 0.5, w * 1.15).L(-w * 0.35, w * 0.9).C(-w * 0.6, w * 0.3, -w * 0.6, -w * 0.3, -w * 0.35, -w * 0.9).Z();
-  paint(p, look, cap);
-  p.M(-w * 0.4, 0).C(-w * 1.2, -w * 0.1, -w * 1.6, -w * 1.1, -w * 1.2, -w * 2.1).stroke(look.line ? look.edge : cap, look.line ? look.w * 1.4 : w * 0.38);
-  p.restore();
+/** One motif, large, bleeding off the top and a side; a frieze of small ones at the foot. */
+const hero: Record<CoverStyle, Compose> = {
+  colour(p, pal, m) {
+    const hh = p.pick([350, 372, 392]), right = p.pick([true, false]), size = p.pick([500, 560]);
+    p.rect(0, 0, W, hh).fill(pal.pale);
+    p.rect(0, 0, W, hh).clip(() => {
+      const big = new Kit(p, 'colour', pal, pal.pale);
+      put(big, m[0], right ? W * 0.64 : W * 0.36, hh * 0.5, size, p.pick([-0.1, 0, 0.1]));
+      if (m.length > 1 && p.r() < 0.7) put(big, m[1], right ? 92 : W - 92, hh - 92, 128, p.pick([-0.2, 0.2]));
+    });
+    p.rect(0, hh, W, 5).fill(pal.accent);
+    const fh = frieze(p, m, new Kit(p, 'mono', pal, pal.deep, pal.tone), pal.deep);
+    return { text: { x: 42, y: hh + 48, w: W - 84, h: H - fh - hh - 48 - 28 } };
+  },
+  line(p, pal, m) {
+    const hh = p.pick([350, 372, 392]), right = p.pick([true, false]), size = p.pick([480, 540]);
+    p.rect(0, 0, W, hh).clip(() => { p.sketch = true; put(new Kit(p, 'line', pal, 'paper'), m[0], right ? W * 0.64 : W * 0.36, hh * 0.52, size, p.pick([-0.1, 0, 0.1])); p.sketch = false; });
+    p.M(0, hh).L(W, hh).strokePt('ink', 1.4);
+    p.M(0, hh + 4).L(W, hh + 4).strokePt('ink', 0.75);
+    const fh = frieze(p, m, new Kit(p, 'line', pal, 'paper'));
+    return { text: { x: 42, y: hh + 48, w: W - 84, h: H - fh - hh - 48 - 28 } };
+  },
+  minimal(p, pal, m) {
+    const hh = 320, right = p.pick([true, false]);
+    p.rect(0, 0, W, hh).clip(() => put(new Kit(p, 'plain', pal, 'paper'), m[0], right ? W * 0.7 : W * 0.3, 140, p.pick([400, 440]), p.pick([-0.12, 0.12])));
+    p.M(42, hh).L(W - 42, hh).strokePt('navy', 0.75);
+    p.rect(42, hh - 1.5, 48, 3).fill('marigold');
+    return { text: { x: 42, y: hh + 40, w: W - 84, h: H - hh - 40 - 60 } };
+  },
+};
+
+/** A strip of small motifs across the foot of the page; its height. */
+function frieze(p: Pen, m: Motif[], k: Kit, ground?: Ink) {
+  const fh = 34, y = H - fh / 2, step = 38;
+  if (ground) p.rect(0, H - fh, W, fh).fill(ground);
+  else { p.M(0, H - fh).L(W, H - fh).strokePt('ink', 0.75); }
+  for (let i = 0, x = step / 2 + ((W % step) / 2); x < W; i++, x += step) put(k, m[i % m.length], x, y, ground ? 22 : 20);
+  return fh;
 }
 
-/** A bowl heaped with grain, its rim's middle at (cx, cy). */
-function bowl(p: Pen, look: Look, cx: number, cy: number, w: number, body: Ink, rim: Ink, heap: Ink, crease: Ink) {
-  // The heap first, behind the rim: rows of grain, the back rows drawn first.
-  const gl = w * 0.115;
-  for (let r = 3; r >= 0; r--) {
-    const span = w * (0.9 - r * 0.22), n = Math.max(2, Math.floor(span / (gl * 0.78))), yy = cy - 2 - r * gl * 0.62;
-    for (let i = 0; i < n; i++) grain(p, look, cx - span / 2 + (i + 0.5) * (span / n) + p.r(-1.5, 1.5), yy + p.r(-1.5, 1.5), gl, p.r(-0.9, 0.9) + (i % 2 ? 0.4 : -0.4), heap, look.line ? undefined : crease);
-  }
-  p.M(cx - w / 2, cy).C(cx - w / 2, cy + w * 0.44, cx + w / 2, cy + w * 0.44, cx + w / 2, cy).Z();
-  paint(p, look, body, look.w * 1.2);
-  if (look.line) p.save().M(cx - w / 2, cy).C(cx - w / 2, cy + w * 0.44, cx + w / 2, cy + w * 0.44, cx + w / 2, cy).Z().clip(() => p.hatch(cx - w / 2, cy, w, w * 0.4, 4.5, -0.7)).restore();
-  else p.M(cx - w * 0.36, cy + w * 0.08).C(cx - w * 0.3, cy + w * 0.22, cx - w * 0.12, cy + w * 0.29, cx + w * 0.04, cy + w * 0.3).stroke(lighten(body, 0.22), w * 0.03);
-  p.ellipse(cx, cy, w / 2, w * 0.06);
-  paint(p, look, rim, look.w);
-}
-
-function food(p: Pen, style: CoverStyle) {
-  if (style === 'colour') {
-    p.rect(0, 0, 595.28, 360).fill('#F5E4BE');
-    for (let i = 0; i < 70; i++) grain(p, COLOUR, p.r(0, 595), p.r(0, 360), p.r(9, 14), p.r(0, Math.PI), '#EAD29C');
-    p.circle(420, 150, 138).fill('#EDB040');
-    p.circle(420, 150, 104).fill('#F2C25A');
-    const ears = 7;
-    for (let i = 0; i < ears; i++) {
-      const a = -0.72 + (1.44 * i) / (ears - 1);
-      wheat(p, COLOUR, 300, 390, 290 + p.r(-12, 12), a, i % 2 ? '#B9832B' : '#D69A35', '#7A4A1C');
+/** A band down the side of the page, the motifs stacked in it; the words beside it. */
+const band: Record<CoverStyle, Compose> = {
+  colour(p, pal, m) {
+    const cw = p.pick([172, 188, 204]), n = p.pick([4, 5]), pitch = H / n, size = Math.min(cw * 0.64, pitch * 0.6), lit = p.int(0, n - 1);
+    p.rect(0, 0, cw, H).fill(pal.deep);
+    p.rect(cw, 0, 6, H).fill(pal.accent);
+    for (let i = 0; i < n; i++) put(new Kit(p, 'mono', pal, pal.deep, i === lit ? pal.accent : pal.tone), m[i % m.length], cw / 2, pitch * (i + 0.5), size);
+    return { text: { x: cw + 46, y: 112, w: W - cw - 46 - 42, h: H - 112 - 60 } };
+  },
+  line(p, pal, m) {
+    const cw = p.pick([172, 188, 204]), n = p.pick([4, 5]), pitch = H / n, size = Math.min(cw * 0.56, pitch * 0.54), k = new Kit(p, 'line', pal, 'paper'), hatched = p.int(0, n - 1);
+    for (let i = 0; i < n; i++) {
+      if (i === hatched) { p.rect(0, pitch * i, cw, pitch).clip(() => { for (let t = -H; t < cw + pitch; t += 5) p.M(t, pitch * i).L(t + pitch, pitch * (i + 1)); p.strokePt('ink', 0.75); }); p.circle(cw / 2, pitch * (i + 0.5), size * 0.62).fill('paper'); }
+      put(k, m[i % m.length], cw / 2, pitch * (i + 0.5), size);
+      if (i) { p.M(0, pitch * i).L(cw, pitch * i).strokePt('ink', 0.75); }
     }
-    bowl(p, COLOUR, 300, 268, 252, '#8E2420', '#B8352B', '#F6DC8E', '#A87628');
-    chilli(p, COLOUR, 70, 318, 128, -0.28, '#C9262C', '#3E7A35');
-    chilli(p, COLOUR, 118, 348, 104, 0.12, '#DD3B2A', '#3E7A35');
-    chilli(p, COLOUR, 548, 300, 118, Math.PI + 0.32, '#C9262C', '#3E7A35');
-    for (const [x, y] of [[440, 345], [452, 352], [462, 342], [176, 300], [168, 310]]) p.circle(x, y, 4.2).fill('#3A271B');
-  } else if (style === 'line') {
-    p.sketch = true;
-    p.M(18, 270).L(493, 270).stroke('ink', 1);
-    for (const [a, l] of [[-0.42, 236], [-0.14, 262], [0.16, 250], [0.44, 226]] as const) wheat(p, LINE, 255, 250, l, a, 'paper', 'ink');
-    bowl(p, LINE, 255, 214, 214, 'paper', 'paper', 'paper', 'ink');
-    chilli(p, LINE, 54, 250, 118, -0.12, 'paper', 'paper');
-    chilli(p, LINE, 462, 236, 104, Math.PI + 0.36, 'paper', 'paper');
-  } else {
-    for (const a of [-0.36, 0.36]) wheat(p, PLAIN, 36, 70, 52, a, 'paper', 'navy', false);
-    wheat(p, { ...PLAIN, fill: (c) => c }, 36, 70, 60, 0, 'marigold', 'navy', false);
+    p.M(cw, 0).L(cw, H).strokePt('ink', 1.4);
+    p.M(cw + 4, 0).L(cw + 4, H).strokePt('ink', 0.75);
+    return { text: { x: cw + 46, y: 112, w: W - cw - 46 - 42, h: H - 112 - 60 } };
+  },
+  minimal(p, pal, m) {
+    const bw = p.pick([10, 16, 24]), size = p.pick([60, 72, 84]);
+    p.rect(0, 0, bw, H).fill('navy');
+    p.rect(bw, 0, p.pick([2, 3, 4]), H).fill('marigold');
+    put(new Kit(p, 'plain', pal, 'paper'), m[0], 78 + size / 2, 156 - size / 2, size, p.pick([0, 0, -0.15, 0.15]));
+    return { text: { x: 78, y: 196, w: W - 78 - 42, h: H - 196 - 60 } };
+  },
+};
+
+/** A mosaic across the top: tiles of the trade's colours, most holding a motif, one block of four holding a large one. */
+const grid: Record<CoverStyle, Compose> = {
+  colour(p, pal, m) {
+    const t = W / 5, rows = 3, gh = t * rows, bc = p.int(0, 3), br = p.int(0, 1);
+    const grounds: (keyof Palette)[] = ['deep', 'deep', 'deep', 'tone', 'tone', 'pale', 'pale', 'soft', 'accent'];
+    let n = 0;
+    for (let r = 0; r < rows; r++) for (let c = 0; c < 5; c++) {
+      if (c >= bc && c <= bc + 1 && r >= br && r <= br + 1) continue;
+      const g = p.pick(grounds), x = c * t, y = r * t;
+      p.rect(x, y, t + 0.3, t + 0.3).fill(pal[g]);
+      if (p.r() < 0.28) continue;
+      const kit = g === 'pale' ? new Kit(p, 'colour', pal, pal.pale) : new Kit(p, 'mono', pal, pal[g], g === 'deep' ? pal.tone : pal.deep);
+      put(kit, m[n++ % m.length], x + t / 2, y + t / 2, t * 0.6, 0);
+    }
+    p.rect(bc * t, br * t, 2 * t, 2 * t).fill(pal.pale);
+    p.rect(bc * t, br * t, 2 * t, 2 * t).clip(() => put(new Kit(p, 'colour', pal, pal.pale), m[n % m.length], (bc + 1) * t, (br + 1) * t, t * 1.42));
+    return { text: { x: 42, y: gh + 48, w: W - 84, h: H - gh - 48 - 60 } };
+  },
+  line(p, pal, m) {
+    const t = W / 5, rows = 3, gh = t * rows, bc = p.int(0, 3), br = p.int(0, 1), k = new Kit(p, 'line', pal, 'paper');
+    let n = 0;
+    for (let r = 0; r < rows; r++) for (let c = 0; c < 5; c++) {
+      if (c >= bc && c <= bc + 1 && r >= br && r <= br + 1) continue;
+      const x = c * t, y = r * t, roll = p.r();
+      if (roll < 0.22) { p.rect(x, y, t, t).clip(() => { for (let s = -t; s < t; s += 5) p.M(x + s, y).L(x + s + t, y + t); p.strokePt('ink', 0.75); }); continue; }
+      if (roll < 0.34) continue;
+      put(k, m[n++ % m.length], x + t / 2, y + t / 2, t * 0.52);
+    }
+    p.rect(bc * t, br * t, 2 * t, 2 * t).clip(() => { p.sketch = true; put(k, m[n % m.length], (bc + 1) * t, (br + 1) * t, t * 1.36); p.sketch = false; });
+    for (let c = 1; c < 5; c++) { p.M(c * t, 0).L(c * t, gh); }
+    for (let r = 1; r < rows; r++) p.M(0, r * t).L(W, r * t);
+    p.strokePt('ink', 0.75);
+    p.M(0, gh).L(W, gh).strokePt('ink', 1.4);
+    return { text: { x: 42, y: gh + 48, w: W - 84, h: H - gh - 48 - 60 } };
+  },
+  minimal(p, pal, m) {
+    // A row of the trade's marks across the head of the page, like a letterhead's.
+    const k = new Kit(p, 'plain', pal, 'paper'), n = p.pick([3, 4, 5]), step = (W - 84) / n, size = p.pick([40, 46, 52]);
+    for (let i = 0; i < n; i++) put(k, m[i % m.length], 42 + step * (i + 0.5), 96, size);
+    p.M(42, 152).L(W - 42, 152).strokePt('navy', 0.75);
+    p.rect(42, 150.5, 48, 3).fill('marigold');
+    return { text: { x: 42, y: 188, w: W - 84, h: H - 188 - 60 } };
+  },
+};
+
+const COMPOSE: Record<Composition, Record<CoverStyle, Compose>> = { field, hero, band, grid };
+
+/** Which composition a business's cover takes in a style: seeded from its name, a different one in each style, so the
+ * three covers offered differ, and the same every time. */
+export const compositionOf = (style: CoverStyle, name = '') =>
+  COMPOSITIONS[(Math.floor(random(`composition:${name.trim().toLowerCase()}`)() * 4) + COVER_STYLES.findIndex((c) => c.id === style)) % COMPOSITIONS.length];
+
+const rect = (b: Box): Cmd[] => [['M', b.x, b.y], ['L', b.x + b.w, b.y], ['L', b.x + b.w, b.y + b.h], ['L', b.x, b.y + b.h], ['Z']];
+
+/** The whole cover for a business: `name` seeds the composition and its details. The marks are clipped to the page; a
+ * card's paper goes on last, its frame drawn along its edges, so nothing crosses the words. */
+export function coverPlan(trade: Trade, style: CoverStyle, name = ''): Plan {
+  const kit = KITS[trade] ?? KITS.general, seed = name.trim().toLowerCase(), composition = compositionOf(style, seed);
+  const p = new Pen(`${trade}:${style}:${seed}`), lead = p.pick(kit.motifs.slice(0, 2)), motifs = [lead, ...p.shuffle(kit.motifs.filter((m) => m !== lead))];
+  let drawn: Drawn = { text: { x: 42, y: 160, w: W - 84, h: H - 220 } };
+  p.rect(0, 0, W, H).clip(() => { drawn = COMPOSE[composition][style](p, kit.pal, motifs); });
+  const items: Item[] = p.out;
+  const { card, frame } = drawn;
+  if (card) {
+    items.push({ d: rect(card), fill: 'paper' });
+    if (frame) {
+      const { x, y, w, h } = card, i = 4;
+      const edges: [number, number, number, number, number][] = [[x, y, x + w, y, 1.2], [x + w, y, x + w, y + h, 1.2], [x + w, y + h, x, y + h, 1.2], [x, y + h, x, y, 1.2],
+        [x + i, y + i, x + w - i, y + i, 0.75], [x + w - i, y + i, x + w - i, y + h - i, 0.75], [x + w - i, y + h - i, x + i, y + h - i, 0.75], [x + i, y + h - i, x + i, y + i, 0.75]];
+      for (const [a, b, c, d, wd] of edges) items.push({ d: [['M', a, b], ['L', c, d]], stroke: frame, w: wd });
+    }
   }
+  return { composition, items, text: drawn.text };
 }
 
-// ---- Boxes and packaging ----
-
-/** A box in isometric, its front bottom corner at (x, y), each side `s`. */
-function box(p: Pen, look: Look, x: number, y: number, s: number, tone: [Ink, Ink, Ink], tape: Ink, hatch = false) {
-  const c = 0.866 * s, h = 0.5 * s;
-  const F: [number, number] = [x, y], R: [number, number] = [x + c, y - h], Lb: [number, number] = [x - c, y - h];
-  const Ft: [number, number] = [x, y - s], Rt: [number, number] = [x + c, y - h - s], Lt: [number, number] = [x - c, y - h - s], Bt: [number, number] = [x, y - 2 * s];
-  p.poly([F, Lb, Lt, Ft]); paint(p, look, tone[1]);
-  p.poly([F, R, Rt, Ft]); paint(p, look, tone[2]);
-  if (hatch) p.poly([F, R, Rt, Ft]).clip(() => p.hatch(x, y - h - s, c, s + h, 3.6, Math.PI / 2 + 0.52));
-  p.poly([Ft, Rt, Bt, Lt]); paint(p, look, tone[0]);
-  // The seam and its tape across the top, down the front.
-  const a: [number, number] = [(Ft[0] + Rt[0]) / 2, (Ft[1] + Rt[1]) / 2], b: [number, number] = [(Lt[0] + Bt[0]) / 2, (Lt[1] + Bt[1]) / 2], t = 0.07 * s;
-  if (look.line) {
-    p.M(...a).L(...b).stroke(tape, look === PLAIN ? 1.6 : 1.1);
-    p.M(a[0], a[1]).L(a[0], a[1] + s * 0.28).stroke(tape, look === PLAIN ? 1.6 : 1.1);
-  } else {
-    p.poly([[a[0] - t * 0.87, a[1] - t * 0.5], [b[0] - t * 0.87, b[1] - t * 0.5], [b[0] + t * 0.87, b[1] + t * 0.5], [a[0] + t * 0.87, a[1] + t * 0.5]]).fill(tape);
-    p.poly([[a[0] - t * 0.87, a[1] - t * 0.5], [a[0] + t * 0.87, a[1] + t * 0.5], [a[0] + t * 0.87, a[1] + t * 0.5 + s * 0.3], [a[0] - t * 0.87, a[1] - t * 0.5 + s * 0.3]]).fill(tape);
-  }
-}
-
-/** A corrugated board's cross-section: two liners and the flute between, `n` waves along `w`. */
-function flute(p: Pen, look: Look, x: number, y: number, w: number, h: number, n: number, board: Ink, ink: Ink) {
-  p.rect(x, y, w, h);
-  if (!look.line) p.fill(board);
-  else p.both('paper', ink, 0.75);
-  const hp = w / (2 * n);
-  p.M(x, y + h);
-  for (let j = 0; j < 2 * n; j++) {
-    const x0 = x + j * hp, [y0, y1] = j % 2 ? [y, y + h] : [y + h, y];
-    p.C(x0 + hp * 0.38, y0, x0 + hp * 0.62, y1, x0 + hp, y1);
-  }
-  p.stroke(ink, look.line ? 1 : Math.max(1, h * 0.06));
-  p.M(x, y).L(x + w, y).stroke(ink, look.line ? 1.3 : Math.max(1.5, h * 0.1));
-  p.M(x, y + h).L(x + w, y + h).stroke(ink, look.line ? 1.3 : Math.max(1.5, h * 0.1));
-}
-
-function arrows(p: Pen, x: number, y: number, s: number, ink: Ink) {
-  for (const dx of [0, s * 0.62]) {
-    p.rect(x + dx + s * 0.18, y + s * 0.32, s * 0.12, s * 0.62).fill(ink);
-    p.poly([[x + dx, y + s * 0.36], [x + dx + s * 0.24, y], [x + dx + s * 0.48, y + s * 0.36]]).fill(ink);
-  }
-  p.rect(x - s * 0.04, y + s * 1.04, s * 1.18, s * 0.1).fill(ink);
-}
-
-function packaging(p: Pen, style: CoverStyle) {
-  if (style === 'colour') {
-    p.rect(0, 0, 595.28, 360).fill('#EBD8B8');
-    for (const [y, a, h] of [[118, -0.36, 54], [338, -0.36, 40]] as const) { p.save().at(0, y, a); flute(p, COLOUR, -120, 0, 900, h, 13, '#DDBF92', '#9A6835'); p.restore(); }
-    const s = 64, x0 = 196, y0 = 352, c = 0.866 * s, h = 0.5 * s;
-    const kraft: [Ink, Ink, Ink][] = [['#E6C08C', '#C98F55', '#A86F3C'], ['#EDCB98', '#D29A5E', '#B27841']];
-    for (let r = 0; r < 3; r++) for (let k = 2 - r; k >= 0; k--) box(p, COLOUR, x0 + c * (k + r / 2), y0 - h * (k + r / 2) - s * r, s, kraft[(k + r) % 2], (k + r) % 2 ? '#2D4F86' : '#1F3A68');
-    arrows(p, 476, 52, 62, '#1F3A68');
-    p.rect(446, 240, 112, 10).fill('#C8432E');
-    p.rect(446, 258, 76, 10).fill('#C8432E');
-  } else if (style === 'line') {
-    p.sketch = true;
-    p.M(18, 270).L(493, 270).stroke('ink', 1);
-    const s = 56, x0 = 150, y0 = 262, c = 0.866 * s, h = 0.5 * s;
-    for (let r = 0; r < 3; r++) for (let k = 2 - r; k >= 0; k--) box(p, LINE, x0 + c * (k + r / 2), y0 - h * (k + r / 2) - s * r, s, ['paper', 'paper', 'paper'], 'ink', true);
-    flute(p, LINE, 336, 222, 150, 40, 6, 'paper', 'ink');
-    arrows(p, 410, 60, 46, 'ink');
-  } else box(p, PLAIN, 36, 70, 30, ['paper', 'paper', 'paper'], 'marigold');
-}
-
-// ---- Cloth and garments ----
-
-/** A woven cloth: warp running down, weft across, each crossing over or under in turn. */
-function weave(p: Pen, look: Look, x: number, y: number, cols: number, rows: number, band: number, gap: number, warp: Ink[], weft: Ink[]) {
-  const step = band + gap;
-  if (!look.line) for (let i = 0; i < cols; i++) p.rect(x + i * step, y - gap, band, rows * step + gap).fill(warp[i % warp.length]);
-  for (let j = 0; j < rows; j++) { p.rect(x - gap, y + j * step, cols * step + gap, band); paint(p, look, weft[j % weft.length], 1); }
-  for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) {
-    if ((i + j) % 2) continue;
-    p.rect(x + i * step, y + j * step - gap, band, band + 2 * gap);
-    paint(p, look, warp[i % warp.length], 1);
-    if (look.line) p.rect(x + i * step, y + j * step - gap, band, band + 2 * gap).clip(() => p.hatch(x + i * step, y + j * step - gap, band, band + 2 * gap, 3.4, Math.PI / 2));
-  }
-}
-
-/** A reel of thread, its middle at (cx, cy). */
-function spool(p: Pen, look: Look, cx: number, cy: number, w: number, h: number, thread: Ink, wound: Ink, wood: Ink) {
-  const fw = w / 2, fe = w * 0.15, bw = w * 0.37;
-  p.ellipse(cx, cy + h / 2, fw, fe); paint(p, look, wood);
-  p.rect(cx - bw, cy - h / 2, 2 * bw, h); paint(p, look, thread);
-  for (let yy = cy - h / 2 + 4; yy < cy + h / 2 - 2; yy += look.line ? 4.2 : 3.6) p.M(cx - bw, yy).C(cx - bw * 0.3, yy + 1.6, cx + bw * 0.3, yy + 1.6, cx + bw, yy).stroke(look.line ? look.edge : wound, 0.75);
-  p.ellipse(cx, cy - h / 2, fw, fe); paint(p, look, wood);
-  p.ellipse(cx, cy - h / 2, fw * 0.2, fe * 0.25); paint(p, look, look.line ? 'paper' : '#3A2A1E');
-}
-
-function needle(p: Pen, look: Look, x: number, y: number, len: number, rot: number, steel: Ink) {
-  p.save().at(x, y, rot);
-  p.M(0, -2.6).C(len * 0.3, -2.4, len * 0.8, -1.2, len, 0).C(len * 0.8, 1.2, len * 0.3, 2.4, 0, 2.6).C(-2, 2.6, -2, -2.6, 0, -2.6).Z();
-  paint(p, look, steel, 1);
-  p.ellipse(len * 0.06, 0, len * 0.04, 0.9); paint(p, look, look.line ? 'paper' : '#F2E9DF', 0.75);
-  p.restore();
-}
-
-function textiles(p: Pen, style: CoverStyle) {
-  if (style === 'colour') {
-    p.rect(0, 0, 595.28, 360).fill('#F3EADF');
-    p.rect(236, 0, 360, 360).clip(() => { p.save().at(420, 180, -0.22); weave(p, COLOUR, -260, -260, 18, 18, 22, 7, ['#2B3A86', '#1E7470'], ['#B3344A', '#E39E32', '#F3EADF']); p.restore(); });
-    p.M(268, 262).C(340, 150, 480, 300, 520, 96).stroke('#E39E32', 3);
-    needle(p, COLOUR, 512, 108, 96, -1.05, '#5E6B78');
-    spool(p, COLOUR, 92, 232, 98, 150, '#2B3A86', '#1D2963', '#C99B62');
-    spool(p, COLOUR, 186, 262, 84, 124, '#B3344A', '#86213A', '#D3A974');
-    spool(p, COLOUR, 268, 290, 70, 100, '#E39E32', '#B27318', '#C99B62');
-  } else if (style === 'line') {
-    p.sketch = true;
-    p.M(18, 270).L(493, 270).stroke('ink', 1);
-    weave(p, LINE, 290, 28, 7, 8, 18, 6, ['paper'], ['paper']);
-    p.M(214, 214).C(260, 120, 330, 250, 382, 64).stroke('ink', 1.1);
-    needle(p, LINE, 372, 78, 92, -1.2, 'paper');
-    spool(p, LINE, 92, 196, 104, 140, 'paper', 'ink', 'paper');
-    spool(p, LINE, 196, 220, 80, 96, 'paper', 'ink', 'paper');
-  } else {
-    p.M(52, 60).C(62, 50, 64, 30, 70, 18).stroke('marigold', 1.6);
-    spool(p, PLAIN, 30, 40, 40, 50, 'paper', 'navy', 'paper');
-  }
-}
-
-// ---- Metal and engineering ----
-
-/** A gear with `n` teeth around (cx, cy), turned by `rot`; its hub `hole` the ground's colour. */
-function gear(p: Pen, look: Look, cx: number, cy: number, r: number, n: number, rot: number, body: Ink, hole: Ink, hatch = false) {
-  const rr = r * 0.84, pitch = (2 * Math.PI) / n, pts: [number, number][] = [];
-  for (let i = 0; i < n; i++) {
-    const a = rot + i * pitch;
-    for (const [rad, da] of [[rr, -0.3], [r, -0.15], [r, 0.15], [rr, 0.3]] as const) pts.push([cx + Math.cos(a + da * pitch) * rad, cy + Math.sin(a + da * pitch) * rad]);
-  }
-  p.poly(pts); paint(p, look, body, look.w * 1.1);
-  if (hatch) p.poly(pts).clip(() => p.hatch(cx - r, cy - r, 2 * r, 2 * r, 4.2, -0.75));
-  p.circle(cx, cy, r * 0.62);
-  if (look.line) p.both(hatch ? 'paper' : look.fill(body), look.edge, look.w * 0.7);
-  else p.stroke(lighten(body, 0.2), Math.max(1, r * 0.03));
-  for (let i = 0; i < 5 && r > 40; i++) { const a = rot + (i * 2 * Math.PI) / 5; p.circle(cx + Math.cos(a) * r * 0.42, cy + Math.sin(a) * r * 0.42, r * 0.09); paint(p, look, hole, look.w * 0.7); }
-  p.circle(cx, cy, r * 0.2); paint(p, look, hole, look.w);
-}
-
-function nut(p: Pen, look: Look, cx: number, cy: number, r: number, rot: number, body: Ink, hole: Ink) {
-  p.poly(Array.from({ length: 6 }, (_, i) => [cx + Math.cos(rot + (i * Math.PI) / 3) * r, cy + Math.sin(rot + (i * Math.PI) / 3) * r] as [number, number]));
-  paint(p, look, body);
-  p.circle(cx, cy, r * 0.82).stroke(look.line ? look.edge : lighten(body, 0.18), look.line ? 0.75 : Math.max(1, r * 0.06));
-  p.circle(cx, cy, r * 0.45); paint(p, look, hole);
-}
-
-function metal(p: Pen, style: CoverStyle) {
-  if (style === 'colour') {
-    p.rect(0, 0, 595.28, 360).fill('#E1E6EA');
-    for (let r = 30; r < 260; r += 16) p.circle(470, 120, r).stroke('#CBD3DA', 5);
-    gear(p, COLOUR, 168, 214, 132, 14, 0.1, '#2C3843', '#E1E6EA');
-    const a1 = -0.55, d1 = 0.9 * (132 + 80), x2 = 168 + Math.cos(a1) * d1, y2 = 214 + Math.sin(a1) * d1;
-    gear(p, COLOUR, x2, y2, 80, 9, 0.32, '#3C6A98', '#E1E6EA');
-    const a2 = 0.95, d2 = 0.9 * (80 + 50), x3 = x2 + Math.cos(a2) * d2, y3 = y2 + Math.sin(a2) * d2;
-    gear(p, COLOUR, x3, y3, 50, 7, 0.1, '#E07A2C', '#E1E6EA');
-    nut(p, COLOUR, 520, 296, 30, 0.2, '#2C3843', '#E1E6EA');
-    nut(p, COLOUR, 566, 250, 18, 0.5, '#3C6A98', '#E1E6EA');
-    for (let i = 0; i < 18; i++) { const a = p.r(-2.6, -0.5), l = p.r(18, 56), x = 470, y = 330; p.M(x + Math.cos(a) * 8, y + Math.sin(a) * 8).L(x + Math.cos(a) * l, y + Math.sin(a) * l).stroke(i % 3 ? '#F0A23A' : '#E05A2A', p.r(1.2, 2.4)); }
-  } else if (style === 'line') {
-    p.sketch = true;
-    p.M(18, 270).L(493, 270).stroke('ink', 1);
-    for (let r = 20; r < 130; r += 12) p.circle(400, 120, r).stroke('ink', 0.75);
-    gear(p, LINE, 150, 150, 108, 13, 0.1, 'paper', 'paper', true);
-    const a1 = -0.3, d1 = 0.9 * (108 + 64), x2 = 150 + Math.cos(a1) * d1, y2 = 150 + Math.sin(a1) * d1;
-    gear(p, LINE, x2, y2, 64, 9, 0.2, 'paper', 'paper');
-    nut(p, LINE, 400, 232, 30, 0.2, 'paper', 'paper');
-    nut(p, LINE, 456, 244, 20, 0.6, 'paper', 'paper');
-  } else {
-    gear(p, PLAIN, 36, 36, 32, 10, 0.1, 'paper', 'paper');
-    p.circle(36, 36, 32 * 0.2).fill('marigold');
-  }
-}
-
-const DRAW: Record<Trade, (p: Pen, style: CoverStyle) => void> = { food, packaging, textiles, metal };
-
-/** The cover's drawing on the page, in its frame (`FRAMES`): the colour cover clipped to its panel. */
-export function coverArt(trade: Trade, style: CoverStyle): Item[] {
-  const { box } = FRAMES[style], p = new Pen(`${trade}:${style}`);
-  p.translate(box.x, box.y);
-  // The plain mark is drawn on a 72-point square and set at its frame's size, inside the frame's own clip.
-  p.rect(0, 0, box.w, box.h).clip(() => { p.save(); if (style === 'minimal') p.scale(box.w / 72); DRAW[trade](p, style); p.restore(); });
-  return p.out;
-}
+/** The cover's drawing on the page. */
+export const coverArt = (trade: Trade, style: CoverStyle, name = ''): Item[] => coverPlan(trade, style, name).items;
 
 /** Every ink a drawing uses: for the tests (the line cover is ink and paper alone). */
 export const inksOf = (items: Item[]): Set<Ink> => new Set(items.flatMap((i) => ('clip' in i ? [...inksOf(i.items)] : [i.fill, i.stroke].filter((x): x is Ink => !!x))));

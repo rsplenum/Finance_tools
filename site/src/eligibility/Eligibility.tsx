@@ -332,7 +332,7 @@ export function EligibilityTool() {
       {e.provisional && <><p class="mt-3 text-sm text-ink-muted">It leaves out:</p>{chips}</>}
       {open > 0 && <p class="mt-3 text-sm text-ink-muted">So far: <button type="button" data-testid="elig-open" class={LINK} onClick={goOpen}>{open === 1 ? '1 box' : `${open} boxes`} still to fill</button></p>}
 
-      <div class="mt-8"><AmountBars unit="To one scale: the lowest is the most you can borrow." rows={limits} /></div>
+      <div class="mt-8"><AmountBars short unit="To one scale: the lowest is the most you can borrow." rows={limits} /></div>
       <p data-testid="elig-say" class="mt-4 text-ink text-pretty">
         {e.limit === 'property' ? 'The limit is the property: your income alone would support more.' : cap ? 'The limit is your income: the property would allow more.' : 'The limit is your income.'}
         {e.wanted && (e.wanted.fits ? (pick ? ` The ${rs(e.wanted.amount)} you want fits.` : ` The ${rs(e.wanted.amount)} you want fits, at an EMI of ${rs(e.wanted.emi)}.`)

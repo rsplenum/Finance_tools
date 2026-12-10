@@ -44,3 +44,38 @@ export function inScale(n: number, s: Scale): string {
 }
 /** The unit's word for a head ("₹ lakh"), or "₹" for whole rupees. */
 export const unitHead = (s: Scale) => (s.unit === 'rupee' ? '₹' : `₹ ${s.unit}`);
+
+/**
+ * A chart's figures in the Indian short form (Rahul, review 10-12-2026, UX-43.10: "we can do figures in lakhs to save
+ * space or in crores"): the labels on the bars, axes and keys of every chart, page and papers alike. One unit a chart,
+ * from its largest figure: crore from a crore (after rounding), else lakh, thousand only when the whole chart is under a
+ * lakh; said once in the chart's head (`chartHead`), never on each bar. One place (crore two), or two where one would
+ * print two different amounts alike (never more: amounts a thousand rupees apart in lakh are the same bar). Tables, headlines and statements keep their forms above; screen-reader text
+ * keeps the whole rupee figure (`rupees`). It works nothing out: each figure is the engine's, written shorter.
+ */
+export interface ChartScale { unit: 'thousand' | 'lakh' | 'crore'; places: number }
+const PER = { thousand: 1000, lakh: LAKH, crore: CRORE } as const;
+/** What one of the chart's units is in rupees (100000 for lakh): the Word and Excel charts divide by it. */
+export const chartPer = (s: ChartScale) => PER[s.unit];
+/** The chart's figure alone in its unit: 12.3; a minus only where the figure printed is not nought. */
+export function chartFigure(n: number | undefined, s: ChartScale): string {
+  if (!ok(n)) return '—';
+  const t = inr(Math.abs(n) / PER[s.unit], s.places);
+  return `${n < 0 && /[1-9]/.test(t) ? '-' : ''}${t}`;
+}
+/** The unit and places for a chart that prints `values` (every figure it shows, all its series). */
+export function chartScale(values: readonly (number | undefined)[]): ChartScale {
+  const fine = values.filter(ok), most = Math.max(0, ...fine.map(Math.abs));
+  // Crore only from ten crore: below it a bar of profit would read 0.05, too small to say anything (lakh to 999.9).
+  const unit = +(most / LAKH).toFixed(1) >= 1000 ? 'crore' : +(most / 1000).toFixed(1) >= 100 ? 'lakh' : 'thousand';
+  // Apart in whole rupees, never alike in print where two places can tell them apart: Rahul's "1 or 2 decimals".
+  const apart = [...new Set(fine.map((n) => Math.round(n)))];
+  // Crore to two, as the headline writes it (`scaleOf`): a tenth of a crore is ten lakh, too coarse for a bar's figure.
+  let places = unit === 'crore' ? 2 : 1;
+  while (places < 2 && new Set(apart.map((n) => chartFigure(n, { unit, places }))).size < apart.length) places++;
+  return { unit, places };
+}
+/** The chart's unit, said once in its head: "₹ lakh". */
+export const chartHead = (s: ChartScale) => `₹ ${s.unit}`;
+/** A figure with its unit, where a chart's figure must stand alone in a line: "₹12.3 lakh". */
+export const chartAmount = (n: number | undefined, s: ChartScale) => (ok(n) ? `${n < 0 && chartFigure(n, s).startsWith('-') ? '-' : ''}₹${chartFigure(Math.abs(n), s)} ${s.unit}` : '—');

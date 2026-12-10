@@ -5,7 +5,7 @@
  * the tables are the page's (model.ts), every figure the engine's.
  */
 import type { Block, Cell, Chart, Doc, Table } from '../doc/doc';
-import { forDocument } from '../doc/doc';
+import { forDocument, inShort } from '../doc/doc';
 import { ALL_ANSWERED } from '../verdict';
 import { onPaper, textNeed } from '../ids';
 import { SITE_NAME } from '../site';
@@ -60,12 +60,12 @@ export function tableOf(v: ViewTable): Block[] {
 
 /** How each year's working-capital gap is met, as on the page (O2b): the borrower's own part and the bank's, a row a year. */
 const KIND_NAME = { audited: 'Audited', estimate: 'Estimate', projection: 'Projection' } as const;
-export const fundingChart = (v: Pick<CmaView, 'funding' | 'marginPct'>): Block => ({ kind: 'chart', chart: <Chart>{
-  title: 'How the working-capital gap is met', unit: 'Rupees, your own part (the net working capital) and the bank’s borrowing',
-  names: ['Yours', 'The bank’s'], tightName: `the ${v.marginPct}% margin short`, scale: 100000, decimals: 2,
+export const fundingChart = (v: Pick<CmaView, 'funding' | 'marginPct'>): Block => ({ kind: 'chart', chart: inShort(<Chart>{
+  title: 'How the working-capital gap is met', unit: '',
+  names: ['Yours', 'The bank’s'], tightName: `the ${v.marginPct}% margin short`,
   // The kind of year named once above its first, never beside each (REP1: "(audited)" stood on three years and the table's head).
   rows: v.funding.map((y) => ({ label: y.year.replace(/ \([^()]*\)$/, ''), group: KIND_NAME[y.kind], values: [y.nwc, y.bank] as [number, number], texts: [y.texts.nwc, y.texts.bank] as [string, string], ...(y.short ? { tight: true } : {}) })),
-} });
+}, ', your own part (the net working capital) and the bank’s borrowing') });
 
 /**
  * `ahead`: some figure of the years ahead is still the page's pencil (NEW3), so the paper says how they were carried; given

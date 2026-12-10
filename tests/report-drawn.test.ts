@@ -161,11 +161,8 @@ describe('a borrower’s own paper: drawn only where the owners confirmed, and n
   const X = reportExample(), OWN: ReportState = { ...X, doc: { ...X.doc, name: 'Asha Snacks', address: 'Plot 4, Sinnar' } };
   const made = (s: ReportState) => reportDoc(s, preview(s), TODAY)!;
 
-  it('a chapter not yet confirmed prints its line and no drawing; once confirmed, its drawing', () => {
-    const waiting = made(OWN);
-    expect(drawings(waiting)).toEqual([]);
-    expect(docText(waiting)).toContain(UNREAD_LINE);
-    const confirmed = made(readAll(OWN, preview(OWN)));
+  it('a chapter prints its words and drawing as drafted, nothing to confirm (UX-43.13)', () => {
+    const confirmed = made(OWN);
     expect(docText(confirmed)).not.toContain(UNREAD_LINE);
     // The trade's own steps, buyers' story and price bands reach only the specimens (WRITE1.md): the owners' paper draws
     // the months to the first sale.

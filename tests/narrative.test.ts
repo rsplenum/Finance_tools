@@ -186,14 +186,14 @@ const ch2 = (d: Doc) => d.parts.find((x) => x.section?.startsWith('2. '))!;
 
 describe('the words in the document', () => {
   const p = preview(R), words = drafted(R.words!, REPLY.draft, SENT);
-  it('drafted but not ticked: left out, and the document provisional until ticked', () => {
+  it('drafted but not ticked: left out, and no need, as the words are off the walk (UX-43.15)', () => {
     const s = { ...R, words };
     const d = reportDoc(s, p, TODAY)!;
     expect(d.parts.map((x) => x.name).slice(0, 5)).toEqual(['Cover', 'At a glance', 'In brief', '1 Who will run the business', '2 What it will make, and why he']);
     expect(docText({ ...d, parts: [ch2(d)] })).not.toMatch(/The market/);
     expect(wordsNeeds(words)).toEqual(['The report’s words: read them, then tick that they are true']);
-    expect(docStatus(s, p)).toBe('1 detail for the cover page');
-    expect(fileName(s, p, 'pdf')).toBe('Project report - Asha Packaging (provisional).pdf');
+    expect(docStatus(s, p)).toBe('All questions answered');
+    expect(fileName(s, p, 'pdf')).toBe('Project report - Asha Packaging.pdf');
   });
   it('ticked: in section 2, each under its numbered heading, with no figure but the user’s own', () => {
     const s = { ...R, words: { ...words, confirmed: true } }, d = reportDoc(s, p, TODAY)!;

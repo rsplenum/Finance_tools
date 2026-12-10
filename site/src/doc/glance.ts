@@ -20,6 +20,8 @@ export type Mark =
 
 export interface GlanceDscr {
   title: string;
+  /** The panel's own unit (UX-43.10: lakh or crore by its largest figure), said once in its head; else the drawing's. */
+  unit?: string;
   names: { cash: string; due: string; ratio: string; level?: string; tight: string };
   /** The benchmark the lowest year is tested against: its tick on each bar sits at the year's due times it. */
   level?: number;
@@ -30,18 +32,21 @@ export type Seg = 'variable' | 'fixed' | 'finance' | 'tax' | 'profit';
 export const SEGS: Seg[] = ['variable', 'fixed', 'finance', 'tax', 'profit'];
 export interface GlancePl {
   title: string;
+  /** The panel's own unit, as the DSCR's. */
+  unit?: string;
   names: Record<Seg, string> & { sales: string; ebitda: string };
   /** `parts`: the profit and loss's own lines, each in its group, in the statement's order; `pat` places the profit's part. */
-  rows: { label: string; sales: number; salesText: string; parts: { seg: Seg; value: number }[]; ebitdaText: string; patText: string; pat: number }[];
+  rows: { label: string; sales: number; salesText: string; parts: { seg: Seg; value: number }[]; ebitda?: number; ebitdaText: string; patText: string; pat: number }[];
 }
-export interface Glance { unit: string; dscr?: GlanceDscr; pl?: GlancePl }
+/** `spoken`: the drawing read aloud with every figure in whole rupees, where the marks print them shorter (UX-43.10). */
+export interface Glance { unit: string; dscr?: GlanceDscr; pl?: GlancePl; spoken?: string }
 
 /** The parts some year's bar is cut into, in the stack's order: what the key names. */
 const segsOf = (p: GlancePl) => SEGS.filter((k) => p.rows.some((r) => r.parts.some((x) => x.seg === k && x.value > 0)) || (k === 'profit' && p.rows.some((r) => r.pat > 0)));
 
 /** The words the drawing prints, in reading order: what `docText` reads for it. */
 export function glanceText(g: Glance): string[] {
-  const out: string[] = [g.unit];
+  const out: string[] = [(g.dscr ? g.dscr.unit : g.pl?.unit) ?? g.unit];
   if (g.dscr) {
     const d = g.dscr;
     out.push(d.title, [d.names.cash, d.names.due, d.names.level, d.names.ratio, d.rows.some((r) => r.tight) ? d.names.tight : ''].filter(Boolean).join(' | '),
@@ -49,6 +54,7 @@ export function glanceText(g: Glance): string[] {
   }
   if (g.pl) {
     const p = g.pl;
+    if (g.dscr && p.unit) out.push(p.unit);
     out.push(p.title, [...segsOf(p).map((k) => p.names[k]), p.names.ebitda].join(' | '),
       ...p.rows.map((r) => `${r.label}: ${[r.salesText, r.ebitdaText, r.patText].join(' | ')}`));
   }
@@ -168,7 +174,7 @@ function plPanel(marks: Mark[], p: GlancePl, top: number, width: number, unit?: 
 export function glanceMarks(g: Glance, width: number): { h: number; marks: Mark[] } {
   const marks: Mark[] = [];
   let y = 0;
-  if (g.dscr) y = dscrPanel(marks, g.dscr, y, width, g.unit) + 22;
-  if (g.pl) y = plPanel(marks, g.pl, y, width, g.dscr ? undefined : g.unit) + 22;
+  if (g.dscr) y = dscrPanel(marks, g.dscr, y, width, g.dscr.unit ?? g.unit) + 22;
+  if (g.pl) y = plPanel(marks, g.pl, y, width, g.pl.unit ?? (g.dscr ? undefined : g.unit)) + 22;
   return { h: Math.max(0, y - 18), marks };
 }

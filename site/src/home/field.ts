@@ -1,17 +1,23 @@
 /**
- * Home's living ground (HOME3; Rahul, 06-12-2026, UX-20.15: antigravity.google's background, "I want this kind of effect
- * but not the same, something inspired but unique"; "background on home page only"). Theirs is a cloud of coloured dashes
- * that gathers round the pointer: it says "a field you move". Ours is ledger paper: a faint grid of dots, ruled and
- * still, the ground every figure on this site is worked on. Where the reader is (the pointer, a finger, or the scroll),
- * the dots near a ring turn into short ticks laid round it, as the ticks of a dial, coloured from the new look's sparks
- * and marigold, and lean a little outward: the paper reading the hand over it. The ring breathes and its colours run
- * round it while the reader moves; within 4 s of the last move it settles where it is and stands still (WCAG 2.2.2,
- * scripts/forbidden-checks.mjs compares `canvas[data-field]` over time). On opening it drifts in from the right to rest
- * beside the headline. The ticks keep off the headline's words (the dots under a word are not drawn), so no line ever
- * runs through a letter. Under reduced motion it is drawn once, at rest. Drawn only, never text, no figure; behind every
- * card; not printed (global.css). The speck sky (sky.ts) is every other page's; home has this instead (look.ts).
+ * Home's living ground (HOME3; UX-43.18, Rahul, 10-12-2026, the third time: "it still looks nothing like the antigravity
+ * animation we took inspiration from"). Read again from antigravity.google's hero, frame by frame at 1440 and 390 px
+ * (10-12-2026): theirs is not a grid and not a ring of ticks. It is a loose field of specks over the whole screen; round a
+ * centre that follows the pointer (and wanders by itself) the specks gather into a wide, soft ring, a third of the screen
+ * across, where each grows into a short dash pointing at the centre, in colour, while far away and in the ring's hollow
+ * they stay grey pin-pricks. Ripples run out through the ring, so its dashes fall into rings within the ring, and its
+ * colours travel round it, blue into violet, red and yellow. Each speck trails a moment behind where it is called, so
+ * the ring re-forms like a shoal when the centre moves.
+ * Ours keeps that motion principle and wears our colours: the indigo of the ink, the ledger red and the marigold. Where
+ * we part from them on purpose: it arrives with energy and settles to stillness within 5 s of opening or of the
+ * reader's last move (WCAG 2.2.2, scripts/forbidden-checks.mjs compares `canvas[data-field]` over time), and stands
+ * still under reduced motion; no speck is drawn under a word of the headline, and near it the dashes go quiet, so no
+ * line ever crosses a letter. Drawn only, never text, no figure; behind every card; not printed (global.css). One frame
+ * loop, asleep once still or while the tab is hidden. The speck sky (sky.ts) is every other page's; home has this
+ * instead (look.ts).
  */
-const REST_BY = 3800;
+const REST_BY = 4200;
+
+interface Speck { hx: number; hy: number; x: number; y: number; k: number; s: number; ph: number }
 
 export function field() {
   const canvas = document.createElement('canvas');
@@ -22,17 +28,19 @@ export function field() {
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
   const motion = document.documentElement.classList.contains('js');
-  let w = 0, h = 0, gap = 26, R = 160, frame = 0, last = 0, wake = performance.now(), rot = 0, lift = 0;
-  let lx = 0, ly = 0, tx = 0, ty = 0, pointing = false;
+  let w = 0, h = 0, R = 300, frame = 0, last = 0, wake = performance.now(), rot = 0, wave = 0, born = performance.now();
+  let cx = 0, cy = 0, tx = 0, ty = 0, pointing = false;
   let dot = '', dark = false, hues: string[] = [];
+  let specks: Speck[] = [];
 
-  // The ring's colours: the sparks and marigold round a circle, sampled into 48 steps so neighbours blend.
+  // The ring's colours: mostly ink-blue, with the ledger red and marigold over its top (theirs: blue with red above),
+  // sampled into 48 steps so neighbours blend.
   const read = () => {
     const s = getComputedStyle(document.body);
     const v = (n: string) => s.getPropertyValue(n).trim();
     dark = document.documentElement.classList.contains('dark');
     dot = v('--ink-muted');
-    const stops = [v('--spark-1'), v('--spark-2'), v('--spark-3'), v('--marigold'), v('--spark-1')];
+    const stops = [v('--link'), v('--link'), v('--margin'), v('--marigold'), v('--link'), v('--link')];
     const c = document.createElement('canvas');
     c.width = 48; c.height = 1;
     const g = c.getContext('2d');
@@ -43,104 +51,153 @@ export function field() {
     const px = g.getImageData(0, 0, 48, 1).data;
     hues = Array.from({ length: 48 }, (_, i) => `rgb(${px[i * 4]},${px[i * 4 + 1]},${px[i * 4 + 2]})`);
   };
-  const rest = () => {
-    const phone = w < 640;
-    return [w * (phone ? 0.84 : 0.83), h * (phone ? 0.16 : 0.4) - lift];
+  const phone = () => w < 640;
+  // Where the ring rests: round the headline, so its words stand in the ring's hollow as theirs do; as the page scrolls
+  // it rises with the headline, then stays near the top of the screen.
+  const rest = (): [number, number] => {
+    const hl = [...document.querySelectorAll('[data-hl]')].map((n) => n.getBoundingClientRect()).find((q) => q.width > 0);
+    if (!hl) return [w * 0.5, h * 0.4];
+    return [hl.left + hl.width / 2, Math.max(h * 0.12, hl.top + hl.height / 2)];
   };
   const layout = () => {
     const dpr = Math.min(2, devicePixelRatio || 1);
     w = innerWidth; h = innerHeight;
     canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    gap = w < 640 ? 22 : 26;
-    R = Math.max(84, Math.min(172, Math.min(w, h) * 0.18 + 36));
+    R = phone() ? Math.max(170, w * 0.62) :Math.max(220, Math.min(w, h * 1.5) * 0.33);
+    // A loose field: a jittered grid, so no row or column shows, about one speck to every 31 px square (25 on a phone).
+    const gap = phone() ? 25 : 31;
+    let seed = 11;
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const was = specks;
+    specks = [];
+    for (let y = -gap; y < h + gap; y += gap) for (let x = -gap; x < w + gap; x += gap) {
+      const hx = x + rnd() * gap, hy = y + rnd() * gap;
+      specks.push({ hx, hy, x: hx, y: hy, k: 0.07 + rnd() * 0.09, s: 0.75 + rnd() * 0.5, ph: rnd() * 6.283 });
+    }
+    if (was.length === specks.length) specks.forEach((p, i) => { p.x = was[i].x; p.y = was[i].y; });
     [tx, ty] = pointing ? [tx, ty] : rest();
   };
 
-  const energy = (t: number) => Math.max(0, 1 - (t - wake) / REST_BY);
-  const paint = (t: number) => {
+  const energy = (t: number) => { const e = Math.max(0, 1 - (t - wake) / REST_BY); return e * e * (3 - 2 * e); };
+  // Where a speck is called: out along its line from the centre by the ripple, and a little round it while awake.
+  const target = (p: Speck, e: number, r: number, W: number): [number, number, number, number, number] => {
+    const dx = p.hx - cx, dy = p.hy - cy, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d;
+    const band = Math.exp(-(((d - r) / W) ** 2));
+    const ripple = band * (9 + 7 * e) * Math.sin(d * (6.283 / (r * 0.17)) - wave + p.ph * 0.1);
+    // The hollow: specks near the centre are pushed out a little, so the ring reads open in the middle.
+    const hollow = d < r * 0.62 ? (1 - d / (r * 0.62)) ** 2 * r * 0.16 : 0;
+    const swirl = band * e * 9 * Math.sin(p.ph + wave * 0.5);
+    const m = ripple + hollow;
+    return [p.hx + ux * m - uy * swirl, p.hy + uy * m + ux * swirl, ux, uy, band];
+  };
+
+  /** Paints the field at time t, each speck moving k frames toward its place (0: straight to it). */
+  const paint = (t: number, k: number) => {
     const e = energy(t);
     ctx.clearRect(0, 0, w, h);
-    const r = R * (1 + 0.05 * e * Math.sin(t * 0.0021));
-    const W = R * 0.32, reach = r + W * 2.6;
-    // The headline's words, line by line, with a little room: nothing is drawn under them.
+    // On opening the ring arrives wide and draws in to its size.
+    const open = motion ? Math.max(0, 1 - (t - born) / 2200) : 0;
+    const r = R * (1 + 0.5 * open * open), W = r * 0.36;
+    // The headline's words, line by line, with a little room: nothing is drawn under them; inside the headline's block
+    // the dashes stay small and faint.
     const words: DOMRect[] = [];
+    const blocks: DOMRect[] = [];
     for (const hl of document.querySelectorAll('[data-hl]')) {
       const box = hl.getBoundingClientRect();
       if (box.bottom < 0 || box.top > h) continue;
+      blocks.push(new DOMRect(box.left - 12, box.top - 12, box.width + 24, box.height + 24));
       const range = document.createRange();
       range.selectNodeContents(hl);
-      for (const q of range.getClientRects()) if (q.width > 1) words.push(new DOMRect(q.left - 4, q.top - 2, q.width + 8, q.height + 4));
+      for (const q of range.getClientRects()) if (q.width > 1) words.push(new DOMRect(q.left - 5, q.top - 3, q.width + 10, q.height + 6));
     }
-    const under = (x: number, y: number) => words.some((q) => x >= q.left && x <= q.right && y >= q.top && y <= q.bottom);
-    const ox = ((w % gap) + gap) / 2, oy = ((h % gap) + gap) / 2;
-    // The paper: one faint dot at every crossing away from the ring.
-    ctx.fillStyle = dot;
-    ctx.globalAlpha = dark ? 0.2 : 0.16;
-    ctx.beginPath();
-    const ticks: [number, number, number, number, number][] = [];
-    for (let y = oy; y < h; y += gap) {
-      for (let x = ox; x < w; x += gap) {
-        const dx = x - lx, dy = y - ly, d = Math.hypot(dx, dy);
-        const band = d < reach ? Math.exp(-(((d - r) / W) ** 2)) : 0;
-        if (under(x, y)) continue;
-        if (band < 0.06) { ctx.rect(x - 0.75, y - 0.75, 1.5, 1.5); continue; }
-        ticks.push([x, y, dx, dy, band]);
+    const inside = (qs: DOMRect[], x: number, y: number) => qs.some((q) => x >= q.left && x <= q.right && y >= q.top && y <= q.bottom);
+    // The specks, sorted into one path for each colour and strength.
+    const paths = new Map<number, Path2D>();
+    const add = (key: number) => { let p = paths.get(key); if (!p) { p = new Path2D(); paths.set(key, p); } return p; };
+    const pins = new Path2D();
+    let moving = false;
+    for (const p of specks) {
+      const [gx, gy, ux, uy, band] = target(p, e, r, W);
+      if (!k) { p.x = gx; p.y = gy; } else {
+        const f = 1 - (1 - p.k) ** k;
+        p.x += (gx - p.x) * f; p.y += (gy - p.y) * f;
+        if (Math.abs(gx - p.x) + Math.abs(gy - p.y) > 0.08) moving = true;
       }
+      if (p.x < -8 || p.x > w + 8 || p.y < -8 || p.y > h + 8) continue;
+      if (inside(words, p.x, p.y)) continue;
+      const quiet = inside(blocks, p.x, p.y);
+      const b = quiet ? band * 0.55 : band;
+      if (b < 0.1) { pins.rect(p.x - 0.6, p.y - 0.6, 1.2, 1.2); continue; }
+      // A dash pointing at the centre, longer and stronger where the ring runs, breathing while awake.
+      const len = (0.8 + b * (3.6 + 1.8 * e * (0.5 + 0.5 * Math.sin(p.ph + wave)))) * p.s;
+      const a = (((Math.atan2(uy, ux) / 6.283 + 0.5 + rot + Math.hypot(p.hx - cx, p.hy - cy) / (r * 5)) % 1) + 1) % 1;
+      const hue = Math.floor(a * hues.length) % hues.length, strong = b > 0.62 ? 2 : b > 0.3 ? 1 : 0;
+      const path = add(hue * 3 + strong);
+      path.moveTo(p.x - ux * len * 0.5, p.y - uy * len * 0.5);
+      path.lineTo(p.x + ux * len * 0.5, p.y + uy * len * 0.5);
     }
-    ctx.fill();
-    // The ring: each crossing near it a tick laid round the centre, leaning outward, longer and stronger where the
-    // ring runs, a slow wave travelling round it while the reader moves.
+    ctx.fillStyle = dot;
+    ctx.globalAlpha = dark ? 0.32 : 0.3;
+    ctx.fill(pins);
     ctx.lineCap = 'round';
-    ctx.lineWidth = w < 640 ? 1.4 : 1.6;
-    for (const [x, y, dx, dy, band] of ticks) {
-      const d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d, a = Math.atan2(dy, dx);
-      const wave = 1 + 0.35 * e * Math.sin(a * 3 - t * 0.003);
-      const len = (1.5 + band * 8.5) * wave, push = band * (5 + 3 * e);
-      const cx = x + ux * push, cy = y + uy * push;
-      if (under(cx, cy)) continue;
-      const at = (((a / (Math.PI * 2) + 0.5 + rot) % 1) + 1) % 1;
-      ctx.strokeStyle = hues[Math.floor(at * hues.length) % hues.length] ?? dot;
-      ctx.globalAlpha = Math.min(0.62, (dark ? 0.18 : 0.16) + band * (dark ? 0.5 : 0.56));
-      ctx.beginPath();
-      ctx.moveTo(cx + uy * len * 0.5, cy - ux * len * 0.5);
-      ctx.lineTo(cx - uy * len * 0.5, cy + ux * len * 0.5);
-      ctx.stroke();
+    for (const [key, path] of paths) {
+      const strong = key % 3;
+      ctx.strokeStyle = hues[(key - strong) / 3] ?? dot;
+      ctx.lineWidth = [1.5, 2, 2.5][strong] * (phone() ? 0.9 : 1);
+      ctx.globalAlpha = (dark ? [0.45, 0.7, 0.9] : [0.5, 0.76, 0.96])[strong];
+      ctx.stroke(path);
     }
     ctx.globalAlpha = 1;
+    return moving || e > 0 || open > 0;
   };
+
   const tick = (t: number) => {
     frame = 0;
-    const dt = last ? Math.min(48, t - last) : 16; last = t;
+    const dt = last ? Math.min(48, t - last) : 16;
     const k = dt / 16, e = energy(t);
-    const f = 1 - (1 - (pointing ? 0.12 : 0.045)) ** k;
-    lx += (tx - lx) * f; ly += (ty - ly) * f;
-    rot += 0.00009 * dt * e;
-    paint(t);
-    const still = e <= 0 && Math.abs(tx - lx) + Math.abs(ty - ly) < 0.3;
-    if (still) { lx = tx; ly = ty; paint(t); last = 0; return; }
+    // The centre trails the pointer, or drifts home; while awake and left alone it wanders a little round its place.
+    const f = 1 - (1 - (pointing ? 0.09 : 0.035)) ** k;
+    const roam = pointing ? 0 : e;
+    const [ax, ay] = [tx + Math.sin(t * 0.00063) * w * 0.035 * roam, ty + Math.cos(t * 0.00081) * h * 0.04 * roam];
+    cx += (ax - cx) * f; cy += (ay - cy) * f;
+    rot += 0.00006 * dt * e;
+    wave += 0.0042 * dt * e;
+    const busy = paint(t, k) || Math.abs(ax - cx) + Math.abs(ay - cy) > 0.3;
+    last = t;
+    if (!busy) { cx = ax; cy = ay; paint(t, 0); last = 0; return; }
     if (!document.hidden) frame = requestAnimationFrame(tick); else last = 0;
   };
   const run = () => { if (motion && !frame) frame = requestAnimationFrame(tick); };
 
   read(); layout();
-  if (motion) { lx = w + R * 1.4; ly = ty - h * 0.12; } else { lx = tx; ly = ty; }
-  paint(performance.now()); run();
+  if (motion) {
+    // It arrives from the right, the specks still where they lie, and gathers as it comes.
+    cx = w + R * 0.6; cy = ty + h * 0.08;
+    paint(performance.now(), 0);
+    for (const p of specks) { p.x = p.hx; p.y = p.hy; }
+  } else { cx = tx; cy = ty; born = -1e9; paint(performance.now(), 0); }
+  run();
+  // The headline settles once its font arrives: the ring's place follows it.
+  document.fonts?.ready.then(() => {
+    if (pointing) return;
+    [tx, ty] = rest();
+    if (!motion) { cx = tx; cy = ty; paint(performance.now(), 0); } else run();
+  });
 
   if (motion) {
     const go = (x: number, y: number) => { pointing = true; tx = x; ty = y; wake = performance.now(); run(); };
-    addEventListener('pointermove', (e) => go(e.clientX, e.clientY), { passive: true });
+    addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') go(e.clientX, e.clientY); }, { passive: true });
     addEventListener('pointerdown', (e) => go(e.clientX, e.clientY), { passive: true });
-    // The pointer gone (out of the window, or a finger lifted): the ring goes back to rest beside the headline.
+    // The pointer gone (out of the window, or a finger lifted): the ring drifts back to its place.
     const home = () => { pointing = false; [tx, ty] = rest(); wake = performance.now(); run(); };
     document.documentElement.addEventListener('pointerleave', home);
-    addEventListener('pointerup', (e) => { if (e.pointerType === 'touch') home(); }, { passive: true });
+    addEventListener('pointerup', (e) => { if (e.pointerType !== 'mouse') home(); }, { passive: true });
     let lastY = scrollY;
     addEventListener('scroll', () => {
-      // A scroll turns the ring's colours with it and lifts its resting place a little, for depth.
+      // A scroll turns the ring's colours with it and carries it up with the headline.
       const dy = scrollY - lastY; lastY = scrollY;
-      rot += dy * 0.0006;
-      lift = Math.min(h * 0.18, Math.max(0, scrollY * 0.2));
+      rot += dy * 0.0004;
       if (!pointing) [tx, ty] = rest();
       wake = performance.now(); run();
     }, { passive: true });
@@ -150,8 +207,8 @@ export function field() {
   addEventListener('resize', () => {
     const was = wide; wide = innerWidth;
     layout();
-    if (!motion || was !== innerWidth) { lx = tx; ly = ty; }
-    paint(performance.now()); run();
+    if (!motion || was !== innerWidth) { cx = tx; cy = ty; }
+    paint(performance.now(), 0); run();
   });
-  new MutationObserver(() => { read(); paint(performance.now()); }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+  new MutationObserver(() => { read(); if (!frame) paint(performance.now(), 0); }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
 }

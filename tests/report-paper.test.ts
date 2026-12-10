@@ -10,13 +10,14 @@ import { docText } from '../site/src/doc/doc';
 import { docxOf } from '../site/src/doc/docx';
 import { pdfOf } from '../site/src/doc/pdf';
 import { xlsxOf } from '../site/src/doc/xlsx';
-import { fileName, pageDoc, readNeeds, reportDoc, reportLevels, treeInput } from '../site/src/report/document';
+import { fileName, pageDoc, reportDoc, reportLevels, treeInput } from '../site/src/report/document';
 import { reportExample } from '../site/src/report/example';
 import { EMPTY, assumptionsOf, inputOf, preview } from '../site/src/report/model';
 import { ASSUMED_SET, projectReport, type Report } from '../engine/report';
 import { composeReport } from '../engine/report-compose';
 import { shown, textOf } from '../site/src/report/paper';
 import { SITE_NAME } from '../site/src/site';
+import { shortFigures } from './chart-sources';
 import DATA from '../engine/data/report.json';
 // The stated assumptions printed whole (DSCR8d) quote the law's own limits from the shared defaults (taxedAsBooked).
 import DEFAULTS from '../engine/data/defaults.json';
@@ -86,7 +87,7 @@ describe('the project report’s paper, from the tree (PAPER2a)', () => {
 
   it('holds no figure the tree, the page or the user did not give (rule 12)', () => {
     const { s, p, doc } = made(), text = docText(doc);
-    const sources = [JSON.stringify(composeReport(treeInput(s, p, TODAY))), JSON.stringify(p), JSON.stringify(s), JSON.stringify(DATA), JSON.stringify(DEFAULTS), SITE_NAME].join('\n');
+    const sources = [JSON.stringify(composeReport(treeInput(s, p, TODAY))), JSON.stringify(p), JSON.stringify(s), JSON.stringify(DATA), JSON.stringify(DEFAULTS), SITE_NAME, ...shortFigures(doc)].join('\n');
     const figures = text.replace(/\b[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}\b/g, '').replace(/^(?:\d+\.)+\d* |^\d+ (?=[A-Z])|Chapter \d+|^A\.\d+ /gm, '').match(/\d+(?:,\d+)*(?:\.\d+)?/g) ?? [];
     expect(figures.length).toBeGreaterThan(500);
     expect(figures.filter((f) => !sources.includes(f))).toEqual([]);
@@ -176,10 +177,14 @@ describe('the project report’s paper, from the tree (PAPER2a)', () => {
     // By hand (`byHand`): cash available 10,60,357.64 over debt service 4,58,936.17 = 2.3105; the cast prints 10,60,357
     // and 4,58,937 (CAST2). Sales 5,000 × 12 × 60% × 220 = 79,20,000; PBDIT 79,20,000 × 32% − 12,00,000 = 13,34,400.
     expect([y1.available.toFixed(2), y1.service.toFixed(2), (y1.available / y1.service).toFixed(2)]).toEqual(['1060357.64', '458936.17', '2.31']);
-    expect(d.rows[0]).toMatchObject({ label: '2027-28', cashText: '10,60,357', dueText: '4,58,937', ratio: '2.31' });
+    // The bars in lakh (UX-43.10): 10,60,357 and 4,58,937 are 10.60 and 4.59 lakh, two places where one would print two years alike.
+    expect(d.rows[0]).toMatchObject({ label: '2027-28', cashText: '10.60', dueText: '4.59', ratio: '2.31' });
     expect(d.rows.map((r) => r.ratio)).toEqual(['2.31', '2.80', '3.28', '3.13', '2.98']);
     expect([y1.sales, y1.pbdit]).toEqual([7920000, 1334400]);
-    expect(pl.rows[0]).toMatchObject({ label: '2027-28', salesText: '79,20,000', ebitdaText: '13,34,400', patText: '5,21,041' });
+    // In lakh, as the largest sales (1,05,60,000) are 105.6 lakh, under ten crore (UX-43.10): 79,20,000 ÷ 1,00,000 = 79.20;
+    // 13,34,400 is 13.34 and 5,21,041 is 5.21, two places as one would print two different years alike. The full rupees stay in the Word and Excel copies and in what is read aloud.
+    expect(pl.rows[0]).toMatchObject({ label: '2027-28', salesText: '79.20', ebitdaText: '13.34', patText: '5.21' });
+    expect(g.glance.spoken).toContain('2027-28: sales ₹79,20,000, EBITDA ₹13,34,400, profit after tax ₹5,21,041');
     // Each bar is the sales, cut whole: its parts and the profit after tax add back to the sales in every year (a
     // second route to the statement's own sum, from the parts the bar is drawn of).
     for (const r of pl.rows) expect(r.parts.reduce((a, x) => a + x.value, 0) + r.pat).toBeCloseTo(r.sales, 6);
@@ -191,9 +196,9 @@ describe('the project report’s paper, from the tree (PAPER2a)', () => {
     expect(text).not.toContain('Each ratio against its benchmark');
     // The PDF draws it, the bars' figures under them; the Word and Excel copies keep the DSCR chart and the profit in brief.
     const pages = await pdfPages(pdfOf(doc, MADE)), page = pages.find((x) => x.includes('At a glance\n'))!;
-    expect(page).toMatch(/Cash available \(A\) 10,60,357 /);
-    expect(page).toMatch(/Sales 79,20,000 92,40,000 1,05,60,000 /);
-    expect(page).toMatch(/Profit after tax 5,21,041 /);
+    expect(page).toMatch(/Cash available \(A\) 10\.60 /);
+    expect(page).toMatch(/Sales 79\.20 92\.40 105\.60 /);
+    expect(page).toMatch(/Profit after tax 5\.21 /);
     expect(page).toMatch(/Return on capital employed \(ROCE\) /);
     const { lines } = await docxLines(docxOf(doc, MADE));
     expect(lines.find((l) => l.startsWith('Profit after tax | 5,21,041 | '))).toBeDefined();
@@ -298,7 +303,7 @@ describe('the project report’s paper, from the tree (PAPER2a)', () => {
     expect(lines).toContain('Every month’s cash meets what falls due, and each month leaves the same after the loans, ₹0.70 lakh.');
     expect(fileName(s, p, 'xlsx')).toBe('Project report, Professional - Meera Foods.xlsx');
     // Rule 12 at this level too: no figure the tree, the page or the user did not give.
-    const sources = [JSON.stringify(composeReport({ ...treeInput(s, p, TODAY), level: 'professional' })), JSON.stringify(p), JSON.stringify(s), JSON.stringify(DATA), JSON.stringify(DEFAULTS), SITE_NAME].join('\n');
+    const sources = [JSON.stringify(composeReport({ ...treeInput(s, p, TODAY), level: 'professional' })), JSON.stringify(p), JSON.stringify(s), JSON.stringify(DATA), JSON.stringify(DEFAULTS), SITE_NAME, ...shortFigures(doc)].join('\n');
     const figures = docText(doc).replace(/\b[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}\b/g, '').replace(/^(?:\d+\.)+\d* |^\d+ (?=[A-Z])|Chapter \d+|^A\.\d+ /gm, '').match(/\d+(?:,\d+)*(?:\.\d+)?/g) ?? [];
     expect(figures.filter((f) => !sources.includes(f))).toEqual([]);
   });
@@ -327,8 +332,6 @@ describe('the project report’s paper, from the tree (PAPER2a)', () => {
       }
       const page = docText(pageDoc(s, p, TODAY)!);
       if (level === 'basic') expect(page).not.toContain(ratios); else expect(page).toContain(ratios);
-      const o = own(level), asked = readNeeds(o, preview(o)).join('\n');
-      for (const t of ['How the unit will work', 'From the loan to the first sale', 'If things go']) if (level === 'basic') expect(asked).not.toContain(t); else expect(asked).toContain(t);
     }
   }, 180_000);
 

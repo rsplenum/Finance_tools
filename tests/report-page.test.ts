@@ -24,6 +24,7 @@ import { diagnose } from '../engine/ratios';
 import { benchmarkFields, levelsOf, withBenchmark } from '../site/src/board-model';
 import { sameValue } from '../site/src/amount';
 import { SITE_NAME } from '../site/src/site';
+import { shortFigures } from './chart-sources';
 import { SOLD_BY, soldBy } from '../engine/sold-by';
 import { docxLines, formulaParts, pdfPages, workbook } from '../scripts/read-doc.mjs';
 
@@ -108,12 +109,12 @@ describe('the project report page', () => {
 describe('the project report to download', () => {
   const p = preview(R), doc = reportDoc(R, p, TODAY)!, text = docText(doc), lines = text.split('\n');
   it('the cover, the contents, the brief, chapters 1 to 12 and Annex A, in the tree’s order', () => {
-    // No figure on the cover (COVER1, D-UX-437): the loan asked is At a glance's.
-    expect(lines.slice(3, 9)).toEqual([
-      'Project report', 'Asha Packaging',
+    // No figure on the cover (COVER1, D-UX-437): the loan asked is At a glance's. What the business does under its name (REV43b).
+    expect(lines.slice(3, 10)).toEqual([
+      'Project report', 'Asha Packaging', 'Manufacture of corrugated boxes',
       'Projections for 2026-27 to 2030-31', 'Date: 2 October 2026', expect.stringMatching(/^Report: No\. FS-2026-[A-HJ-NP-Z2-9]{6}, version 1$/), 'Prepared by the partners. Made using Arthaganit',
     ]);
-    expect(lines.slice(9, 26)).toEqual([
+    expect(lines.slice(10, 27)).toEqual([
       'Contents', 'At a glance', 'The project in brief', '1. Who will run the business', '2. What it will make, and why here and now', '3. Who will buy, and at what price',
       '4. How the unit will work', '5. From the loan to the first sale', '6. What it costs and how it is paid for', '7. Sales and profit',
       '8. Can the business repay the loan?', '9. If things go worse', '10. What could go wrong, and what is done about it', '11. What the figures assume',
@@ -149,7 +150,8 @@ describe('the project report to download', () => {
   });
   it('holds no figure the tree, the page or the user did not give (rule 12)', () => {
     const tree = JSON.stringify(composeReport(treeInput(R, p, TODAY)));
-    const sources = [JSON.stringify(p), JSON.stringify(R), JSON.stringify(DATA), JSON.stringify(DEFAULTS), tree, '02-10-2026', SITE_NAME].join('\n');
+    // A chart's amounts in lakh or crore count only as the amount drawn, written short (UX-43.10, `shortFigures`).
+    const sources = [JSON.stringify(p), JSON.stringify(R), JSON.stringify(DATA), JSON.stringify(DEFAULTS), tree, '02-10-2026', SITE_NAME, ...shortFigures(doc)].join('\n');
     // Section and table numbers (1., A.4, Chapter 6) are the document's own, not figures; nor is a version's fingerprint
     // (310B-595A-1AF8), whatever digits it starts with.
     const figures = text.replace(/^(?:\d+\.)+\d* |^\d+ (?=[A-Z])|section \d+|Chapter \d+|^A\.\d+ |\b[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}\b/gm, '').match(/\d+(?:,\d+)*(?:\.\d+)?/g) ?? [];

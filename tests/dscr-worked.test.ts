@@ -74,7 +74,7 @@ describe('the example (a firm: ₹6 lakh a year, growing 5%; ₹12 lakh at 12% o
   it('the picture: cash against repayments, the tightest year marked', () => {
     const bars = barsOf(p);
     expect(bars.map((x) => `${x.fy} ${x.cashText} ${x.serviceText}${x.tight ? ' tight' : ''}`)).toEqual([
-      '2026-27 4.31 1.33', '2027-28 4.72 3.20 tight', '2028-29 4.86 3.20', '2029-30 5.00 3.20', '2030-31 5.14 3.20', '2031-32 5.29 1.87']);
+      '2026-27 4.3 1.3', '2027-28 4.7 3.2 tight', '2028-29 4.9 3.2', '2029-30 5.0 3.2', '2030-31 5.1 3.2', '2031-32 5.3 1.9']); // in lakh to one place (UX-43.10): 4.31, 1.33, 4.72, 3.20, 4.86, 5.00, 5.14, 5.29, 1.87 rounded
     expect(bars[0].part).toBe('part year, 5 of 12 instalments');
   });
   it('the facts as one sentence, every one the example’s; the mark; one next step', () => {

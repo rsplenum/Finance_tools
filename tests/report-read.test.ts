@@ -63,81 +63,30 @@ describe('the fingerprint of a chapter’s words', () => {
   });
 });
 
-describe('what read and confirm adds to the needs', () => {
-  it('none for the example, which is ours', () => {
-    expect(readNeeds(X, preview(X))).toEqual([]);
-  });
-  it('each chapter of words, by its number and title, until it is confirmed', () => {
-    const p = preview(OWN), c = treeOf(OWN, p)!;
-    const ids = c.chapters.filter((ch) => isRead(ch.id)).map((ch) => ch.id);
-    expect(ids).toEqual([...READ_CHAPTERS]);
-    const needs = readNeeds(OWN, p);
-    expect(needs.length).toBe(8);
-    for (const n of needs) expect(n).toMatch(/^Chapter \d+ read and confirmed: \S/);
-    const all = readAll(OWN, p), q = preview(all);
-    expect(readNeeds(all, q)).toEqual([]);
-    expect(allNeeds(all, q)).toEqual([]);
-  });
-  it('chapters to confirm are no question and no missing fact: the status stays answered, the file whole, the download counts them', () => {
+// UX-43.13 (Rahul, 10-12-2026): "why it should just appear there for me to read". Nothing to accept: no chapter waits,
+// none is a need, and the paper prints every chapter's words as drafted, a fact not given as still to be written.
+describe('the write-up, read and never accepted', () => {
+  it('asks no chapter to be confirmed, before the figures or after', () => {
+    for (const s of [OWN, X, EMPTY]) { expect(readNeeds(s, preview(s))).toEqual([]); expect(readLine(s, preview(s))).toBeUndefined(); }
     const p = preview(OWN);
     expect(docStatus(OWN, p)).toBe('All questions answered');
     expect(allNeeds(OWN, p)).toEqual([]);
     expect(fileName(OWN, p, 'pdf')).not.toContain('provisional');
-    expect(readLine(OWN, p)).toBe('The write-up is not yet accepted: accept it, or amend it first');
-    const one = { ...readAll(OWN, p), story: { why: { this: 'Six years at a counter' } } };
-    expect(readLine(one, preview(one))).toBe('The write-up is not yet accepted: accept it, or amend it first');
-    const all = readAll(OWN, p);
-    expect(readLine(all, preview(all))).toBeUndefined();
-    expect(readLine(EMPTY, preview(EMPTY))).toBeUndefined();
   });
-  it('one line before the figures are worked out, as there are no chapters yet', () => {
-    expect(readNeeds(EMPTY, preview(EMPTY))).toEqual([READ_WAIT]);
-    expect(readAll(EMPTY, preview(EMPTY))).toBe(EMPTY);
-  });
-  it('a story change asks again for its chapter alone; a figure change for none', () => {
-    const all = readAll(OWN, preview(OWN));
-    const s = { ...all, story: { why: { this: 'We have run a snacks counter for six years.' } } };
-    const no = chapter(s, 'what').no;
-    expect(readNeeds(s, preview(s))).toEqual(readNeeds(OWN, preview(OWN)).filter((n) => n.startsWith(`Chapter ${no} `)));
-    expect(readNeeds(s, preview(s)).length).toBe(1);
-    const f = { ...all, variablePct: '62' };
-    expect(readNeeds(f, preview(f))).toEqual([]);
-  });
-});
-
-describe('the paper, for a chapter not confirmed', () => {
-  it('keeps its number and title with one line saying so, and none of its words', () => {
-    const p = preview(OWN), confirmed = readAll(OWN, p);
-    const open = docText(reportDoc(OWN, p, TODAY)!), done = docText(reportDoc(confirmed, preview(confirmed), TODAY)!);
+  it('prints each chapter’s words as drafted, with no line saying it waits', () => {
+    const p = preview(OWN), text = docText(reportDoc(OWN, p, TODAY)!);
     const what = chapter(OWN, 'what'), words = what.blocks.flatMap((b) => ('spans' in b ? [b.spans.map((x) => (x.t === 'br' ? ' ' : x.s)).join('')] : []));
     expect(words.length).toBeGreaterThan(0);
-    expect(open.split('\n').filter((l) => l === UNREAD_LINE).length).toBe(8);
-    expect(done).not.toContain(UNREAD_LINE);
-    const first = words[0].slice(0, 40);
-    expect(done).toContain(first);
-    expect(open).not.toContain(first);
+    expect(text).not.toContain(UNREAD_LINE);
+    expect(text).toContain(words[0].slice(0, 40));
+    expect(text.split('\n').filter((l) => l.startsWith('This version was made from the answers '))).toHaveLength(1);
+    expect(docText(reportDoc(X, preview(X), TODAY)!)).not.toContain(UNREAD_LINE);
   });
-  it('still prints the words the owners ticked as true: the tick confirmed them', () => {
+  it('still prints the words the owners ticked as true', () => {
     const [first] = SECTIONS, said = 'Run by two partners with eight years in the trade.';
     const s: ReportState = { ...OWN, words: { notes: { promoter: 'x', process: '', market: '' }, draft: Object.fromEntries(SECTIONS.map((x) => [x.id, x === first ? said : ''])) as never, confirmed: true } };
     const lines = docText(reportDoc(s, preview(s), TODAY)!).split('\n'), at = lines.indexOf('In the owners’ own words');
-    expect(at).toBeGreaterThan(0);
-    expect(lines.slice(0, at).some((l) => l === UNREAD_LINE)).toBe(true);
     expect(lines.slice(at, at + 3)).toEqual(['In the owners’ own words', first.label, said]);
-  });
-  it('the example prints whole', () => {
-    expect(docText(reportDoc(X, preview(X), TODAY)!)).not.toContain(UNREAD_LINE);
-  });
-  it('still prints the record of how the paper was made, under the closing chapter’s line while it waits', () => {
-    const p = preview(OWN), confirmed = readAll(OWN, p);
-    const record = (t: string) => t.split('\n').filter((l) => l.startsWith('This version was made from the answers '));
-    const open = docText(reportDoc(OWN, p, TODAY)!).split('\n'), done = docText(reportDoc(confirmed, preview(confirmed), TODAY)!);
-    expect(record(done)).toHaveLength(1);
-    expect(record(open.join('\n'))).toHaveLength(1);
-    const at = open.findIndex((l) => l.startsWith('This version was made from the answers '));
-    expect(open[at - 1]).toBe(UNREAD_LINE);
-    // Confirming changes the paper, so it is a new version: the same record would name two different papers.
-    expect(record(done)).not.toEqual(record(open.join('\n')));
   });
 });
 

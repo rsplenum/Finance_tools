@@ -10,7 +10,8 @@
  * so the working is never cut.
  */
 import type { Block as TreeBlock, Composed, Row as TreeRow, Span } from '../../../engine/report-compose';
-import type { Block, Cell, Chart, Doc, Drawing, Part, Row, RowKind, Table } from '../doc/doc';
+import { inShort, type Block, type Cell, type Chart, type Doc, type Drawing, type Part, type Row, type RowKind, type Table } from '../doc/doc';
+import { CRORE, LAKH } from '../../../engine/util';
 import { monthName, monthsOf, priceOf, type Month, type Price } from './places';
 
 /** A table the page shows, with the engine's exact figures (model.ts `ViewTable`), matched to Annex A's by its rows. */
@@ -98,6 +99,14 @@ function drawn(b: Pic, c: Composed): Block[] | undefined {
     ({ label, values: [shown(value), shown(lvl)], texts: [value, `Benchmark ${lvl}`], ...(shown(value) < shown(lvl) ? { tight: true } : {}), ...(rowNote ? { note: rowNote } : {}) });
   const levelChart = (rows: Chart['rows']): Block => ({ kind: 'chart', chart: { kind: 'level', title, unit: 'Times', names: ['DSCR', 'Benchmark'], tightName: 'below the benchmark', rows } });
   const under = note ? [{ kind: 'text', text: note, small: true } as Block] : [];
+  // UX-43.10: a picture whose head says lakh (the composer's `lk`) stays in the composer's own lakh figures, unless its
+  // largest reaches a crore: then in crore, the unit said once in its head, its figures read back to rupees only to be
+  // written shorter, never worked anew. Never finer than the lakh figures it reads (no thousand from a lakh to two places).
+  const inLakh = /lakh/i.test(head[0] ?? ''), money = (c: Chart, tail = ''): Chart => {
+    if (!inLakh) return c;
+    const s = inShort({ ...c, rows: c.rows.map((r) => ({ ...r, values: [r.values[0] * LAKH, r.values[1] * LAKH] as [number, number] })) }, tail);
+    return s.scale === CRORE ? s : c;
+  };
   switch (b.name) {
     case 'cover-dial':
       return [levelChart(b.rows.map((r) => { const [l, v, lv] = cells(r); return levelRow(l, v, lv); })), ...under];
@@ -119,7 +128,8 @@ function drawn(b: Pic, c: Composed): Block[] | undefined {
       if (!sales || !need) return undefined;
       const rows = head.slice(1).flatMap((fy, i): Chart['rows'] => (sales[i + 1] && need[i + 1]
         ? [{ label: fy, values: [shown(sales[i + 1]), shown(need[i + 1])], texts: [sales[i + 1], need[i + 1]], ...(share?.[i + 1] ? { note: share[i + 1] } : {}) }] : []));
-      return [{ kind: 'chart', chart: { title, unit: share ? `${head[0]}; beside each year, ${share[0].toLowerCase()}` : head[0], names: [sales[0], need[0]], tightName: '', rows } }, ...under];
+      const tail = share ? `; beside each year, ${share[0].toLowerCase()}` : '';
+      return [{ kind: 'chart', chart: money({ title, unit: `${head[0]}${tail}`, names: [sales[0], need[0]], tightName: '', rows }, tail) }, ...under];
     }
     case 'months-cover': {
       // TIERS, the Professional report: each month's cash against what falls due, on one scale (the years' cover chart's
@@ -128,7 +138,7 @@ function drawn(b: Pic, c: Composed): Block[] | undefined {
       if (!cash || !due) return undefined;
       const rows = head.slice(1).flatMap((m, i): Chart['rows'] => (cash[i + 1] && due[i + 1]
         ? [{ label: m, values: [shown(cash[i + 1]), shown(due[i + 1])], texts: [cash[i + 1], due[i + 1]], ...(shown(cash[i + 1]) < shown(due[i + 1]) ? { tight: true } : {}) }] : []));
-      return [{ kind: 'chart', chart: { kind: 'cover', title, unit: head[0], names: [cash[0], due[0]], tightName: 'short of what is due', rows } }, ...under];
+      return [{ kind: 'chart', chart: money({ kind: 'cover', title, unit: head[0], names: [cash[0], due[0]], tightName: 'short of what is due', rows }) }, ...under];
     }
     default: {
       const d = drawingOf(b);

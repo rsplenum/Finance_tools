@@ -6,14 +6,16 @@
  */
 import { createContext } from 'preact';
 import { useContext, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { limitScale, shortOnTiles, signed, testsKey, type Block, type Doc, type Part, type Row, type Table } from './doc/doc';
+import { limitScale, limitsShort, shortOnTiles, signed, testsKey, type Block, type Doc, type Part, type Row, type Table } from './doc/doc';
 import { Bars } from './worked/Bars';
 import { Levels } from './worked/Levels';
 import { TierBlocks } from './worked/TierBlocks';
 import { Mark } from './dscr/Pictures';
 import { keepYears } from './fields';
+import { rupees } from './money';
 import { glanceMarks, glanceText, type Glance as GlanceData, type Tone } from './doc/glance';
-import { coverArt, FRAMES, paintArt, type CoverStyle, type Trade } from './doc/cover-art';
+import { coverArt, coverPlan, paintArt, type CoverStyle, type Trade } from './doc/cover-art';
+import { PAGE } from './doc/cover-pen';
 
 /** A part's place on the paper, by its name: what a step scrolls to. */
 export const sheetId = (part: string) => `sheet-${part.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
@@ -51,7 +53,7 @@ function Glance({ g, fit }: { g: GlanceData; fit?: boolean }) {
     return () => ro?.disconnect();
   }, [fit]);
   const { h, marks } = glanceMarks(g, w);
-  return <svg ref={ref} class="sheet-glance" viewBox={`0 0 ${w} ${h}`} role="img" aria-label={glanceText(g).join('. ')}>
+  return <svg ref={ref} class="sheet-glance" viewBox={`0 0 ${w} ${h}`} role="img" aria-label={g.spoken ?? glanceText(g).join('. ')}>
     {marks.map((m, i) => (m.k === 'rect' ? <rect key={i} x={m.x} y={m.y} width={m.w} height={m.h} fill={TONE[m.tone]} />
       : m.k === 'line' ? <line key={i} x1={m.x1} y1={m.y1} x2={m.x2} y2={m.y2} stroke={TONE[m.tone]} stroke-width={m.w} />
         : <text key={i} x={m.x} y={m.y} font-size={m.size} font-weight={m.bold ? 600 : 400} fill={TONE[m.tone]} text-anchor={m.anchor ?? 'start'}>{m.s}</text>))}
@@ -88,15 +90,22 @@ function TableOf({ t }: { t: Table }) {
 
 function BlockOf({ b, doc, pages }: { b: Block; doc: Doc; pages?: [string, number][] }) {
   switch (b.kind) {
-    case 'cover': return <div class={b.art ? `sheet-cover sheet-cover-${b.art.style}` : 'sheet-cover'} style={b.art ? { paddingTop: `calc(${num((FRAMES[b.art.style].top - 14) / PT)}cqw - 6cqw)` } : undefined}>
-      {b.art && <CoverArt art={b.art} />}
-      <p class="sheet-kicker">{b.kicker}</p>
-      <p class="sheet-cover-title"><Fresh text={b.title} /></p>
-      {b.sub && <p class="sheet-cover-sub"><Fresh text={b.sub} /></p>}
-      <div class="sheet-cover-lines">{b.lines.map((l, i) => <p key={i}><Fresh text={l} /></p>)}</div>
-      <dl class="sheet-cover-facts">{b.facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd><Fresh text={v} /></dd></div>)}</dl>
-      {b.mark && <div class="sheet-box"><p class="sheet-box-title"><Fresh text={b.mark.title} /></p><p>{b.mark.text}</p></div>}
-    </div>;
+    case 'cover': {
+      const words = <>
+        <p class="sheet-kicker">{b.kicker}</p>
+        <p class="sheet-cover-title" style={b.art ? { fontSize: `${num(titleSize(b.title, coverPlan(b.art.trade, b.art.style, b.title).text) / 9.64)}em` } : undefined}><Fresh text={b.title} /></p>
+        {b.sub && <p class="sheet-cover-sub"><Fresh text={b.sub} /></p>}
+        <div class="sheet-cover-lines">{b.lines.map((l, i) => <p key={i}><Fresh text={l} /></p>)}</div>
+        <dl class="sheet-cover-facts">{b.facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd><Fresh text={v} /></dd></div>)}</dl>
+        {b.mark && <div class="sheet-box"><p class="sheet-box-title"><Fresh text={b.mark.title} /></p><p>{b.mark.text}</p></div>}
+      </>;
+      if (!b.art) return <div class="sheet-cover">{words}</div>;
+      const { text } = coverPlan(b.art.trade, b.art.style, b.title);
+      return <div class={`sheet-cover-full sheet-cover-${b.art.style}`}>
+        <CoverArt art={b.art} name={b.title} />
+        <div class="sheet-cover-words" style={{ left: `${num(text.x / PT)}cqw`, top: `${num(text.y / PT)}cqw`, width: `${num(text.w / PT)}cqw`, height: `${num(text.h / PT)}cqw` }}>{words}</div>
+      </div>;
+    }
     case 'contents': return <div>
       <p class="sheet-title">{b.title}</p>
       <ol class="sheet-contents">{doc.parts.filter((x) => x.section).map((x) => {
@@ -124,26 +133,28 @@ function BlockOf({ b, doc, pages }: { b: Block; doc: Doc; pages?: [string, numbe
       {b.said && <p class="sheet-text"><Fresh text={b.said} /></p>}
     </div>;
     case 'limits': {
-      const l = b.limits, { share, broken } = limitScale(l), x = (n: number) => `${share(n) * 100}%`;
+      const l = b.limits, { share, broken } = limitScale(l), short = limitsShort(l), x = (n: number) => `${share(n) * 100}%`;
       return <div class="sheet-limits">
-        <p class="sheet-heading">{l.title}<span class="sheet-unit">{l.unit}</span></p>
+        <p class="sheet-heading">{l.title}<span class="sheet-unit">{short.unit}</span></p>
         <ul>{l.rows.map((r) => <li key={r.label} class={r.sets ? 'sheet-sets' : ''}>
           <span>{r.label}{r.sets && l.rows.length > 1 && <em>{l.setsName}</em>}</span>
           <span class="sheet-limit-bar" aria-hidden="true"><i style={{ width: x(r.value) }} />{broken(r.value) && <u />}{l.marker && <b style={{ left: x(l.marker.value) }} />}</span>
-          <span class="sheet-limit-figure"><Fresh text={r.text} /></span>
+          <span class="sheet-limit-figure"><span aria-hidden="true"><Fresh text={short.text(r.value)} /></span><span class="sr-only">{r.text}</span></span>
         </li>)}</ul>
         {l.marker && <p class="sheet-muted sheet-marker">{l.marker.text}</p>}
       </div>;
     }
     case 'chart': {
-      const c = b.chart;
+      const c = b.chart, short = c.unit.startsWith('₹');
+      // Amounts heard in full rupees: the bars write them short, the unit once in the head (UX-43.10).
+      const said = (r: (typeof c.rows)[number], k: 0 | 1) => (short ? rupees(r.values[k]) : r.texts[k]);
       if (c.kind === 'level') return <Levels title={c.title} level={c.rows[0]?.values[1] ?? 1} lineName={c.rows[0]?.texts[1] ?? ''}
         rows={c.rows.map((r) => ({ key: r.group ? `${r.group} ${r.label}` : r.label, label: r.label, n: r.values[0], text: r.texts[0], below: r.values[0] < r.values[1], ...(r.note ? { note: r.note } : {}),
           ...(r.group ? { group: r.group } : {}), spoken: `${r.group ? `${r.group}, ` : ''}${r.label}: ${c.names[0]} ${r.texts[0]}, ${r.texts[1]}` }))} />;
       return <Bars title={c.title} aName={c.names[0]} bName={c.names[1]} unit={c.unit} tightName={c.tightName}
         {...(c.kind === 'cover' && c.level ? { level: c.level, levelName: c.levelName } : {})}
         rows={c.rows.map((r) => ({ key: r.group ? `${r.group} ${r.label}` : r.label, label: r.label, a: r.values[0], b: r.values[1], aText: r.texts[0], bText: r.texts[1], tight: r.tight, note: r.note,
-          ...(r.group ? { group: r.group } : {}), spoken: `${r.group ? `${r.group}, ` : ''}${r.label}: ${c.names[0]} ${r.texts[0]}, ${c.names[1]} ${r.texts[1]}` }))} />;
+          ...(r.group ? { group: r.group } : {}), spoken: `${r.group ? `${r.group}, ` : ''}${r.label}: ${c.names[0]} ${said(r, 0)}, ${c.names[1]} ${said(r, 1)}` }))} />;
     }
     case 'tiers': return <TierBlocks d={b.tiers} />;
     case 'drawing': return <>{b.plain.map((x, i) => <BlockOf key={i} b={x} doc={doc} pages={pages} />)}</>;
@@ -169,22 +180,25 @@ function sheetsOf(doc: Doc): { parts: Part[]; cover: boolean }[] {
 /** Points to the sheet's width: A4 is 595.28 pt across, 100cqw. */
 const PT = 5.9528, num = (x: number) => Math.round(x * 1000) / 1000;
 
-/** The cover's drawing (COVER1) on a canvas set where the PDF draws it, in the sheet's own ink and paper; redrawn as the
- * sheet resizes or the theme turns. A picture of what the borrower makes, so the screen reader skips it. */
-function CoverArt({ art }: { art: { style: CoverStyle; trade: Trade } }) {
-  const ref = useRef<HTMLCanvasElement>(null), { box } = FRAMES[art.style];
+/** The title's size on the paper, near the PDF's (40 to 18 pt): stepped down as a long name would wrap past three lines. */
+const titleSize = (title: string, box: { w: number }) => [40, 34, 30, 26, 22, 18].find((s) => Math.ceil((title.length * 0.56 * s) / box.w) <= 2) ?? 18;
+
+/** The cover's drawing (COVER1, REV43b) on a canvas the size of the page, in the sheet's own ink and paper; redrawn as
+ * the sheet resizes or the theme turns. A picture of what the borrower makes, so the screen reader skips it. */
+function CoverArt({ art, name }: { art: { style: CoverStyle; trade: Trade }; name: string }) {
+  const ref = useRef<HTMLCanvasElement>(null);
   useLayoutEffect(() => {
     const el = ref.current, sheet = el?.closest('.sheet');
     if (!el || !sheet) return;
-    const items = coverArt(art.trade, art.style);
+    const items = coverArt(art.trade, art.style, name);
     const draw = () => {
       const w = el.clientWidth, dpr = window.devicePixelRatio || 1, ctx = el.getContext('2d');
       if (!w || !ctx) return;
       el.width = Math.round(w * dpr);
-      el.height = Math.round((w * box.h / box.w) * dpr);
+      el.height = Math.round((w * PAGE.h / PAGE.w) * dpr);
       const css = getComputedStyle(sheet), ink = css.color, paper = css.backgroundColor, marigold = css.getPropertyValue('--marigold').trim() || '#d99e33';
       ctx.clearRect(0, 0, el.width, el.height);
-      paintArt(ctx, items, el.width / box.w, box.x, box.y, (t) => (t === 'paper' ? paper : t === 'marigold' ? marigold : ink));
+      paintArt(ctx, items, el.width / PAGE.w, 0, 0, (t) => (t === 'paper' ? paper : t === 'marigold' ? marigold : ink));
     };
     draw();
     const ro = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(draw);
@@ -192,9 +206,8 @@ function CoverArt({ art }: { art: { style: CoverStyle; trade: Trade } }) {
     const mo = new MutationObserver(draw);
     mo.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
     return () => { ro?.disconnect(); mo.disconnect(); };
-  }, [art.trade, art.style]);
-  return <canvas ref={ref} class="sheet-cover-art" aria-hidden="true" data-art={`${art.trade} ${art.style}`}
-    style={{ left: `calc(${num(box.x / PT)}cqw - 7cqw)`, top: `calc(${num(box.y / PT)}cqw - 6cqw)`, width: `${num(box.w / PT)}cqw`, height: `${num(box.h / PT)}cqw` }} />;
+  }, [art.trade, art.style, name]);
+  return <canvas ref={ref} class="sheet-cover-art" aria-hidden="true" data-art={`${art.trade} ${art.style}`} />;
 }
 
 /** One part of the paper as its own sheet, live on the page (CHECK2): the check step shows At a glance itself, the page the

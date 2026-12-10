@@ -13,7 +13,7 @@ describe('the report’s answers so far', () => {
   });
   it('groups the worked example by step, newest step first, leaving out the step in hand', () => {
     const g = answersSoFar(reportExample(new Date('2026-12-02')), NAMES, 'loan');
-    expect(g.map((x) => x.title)).toEqual(['The write-up', 'Running costs', 'What you sell', 'Working capital', 'Security', 'The cost', 'Who borrows']);   // the cover's facts with the write-up (POL7)
+    expect(g.map((x) => x.title)).toEqual(['Your report', 'Running costs', 'What you sell', 'Working capital', 'Security', 'The cost', 'Who borrows']);   // the cover's facts on the report (UX-43.15)
     expect(g.flatMap((x) => x.rows).every(([, v, id]) => v.trim() !== '' && !!id)).toBe(true);
   });
   it('reads a typed amount back in rupees and a picked choice by its label', () => {
