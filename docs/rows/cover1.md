@@ -24,4 +24,4 @@ Carried:
 - "Until then the cover is plain" reads oddly beside the style named Plain; the live region holds the "No drawing" button.
 - A chosen cover keeps its trade when the business's words change to another trade; an unknown style or trade in a saved draft would throw (the draft check reads shape, not values).
 
-End: (filled at merge)
+End: merged #480, the report's cover drawn from what the business makes, four trades in three styles, picked by a tap, no figure on it. Carried: the points above. For Rahul: pick a cover on the project report (words step) and download the paper; done is your word.
