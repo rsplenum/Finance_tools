@@ -2,6 +2,8 @@
 // (Rahul, 29-11-2026: "Don't use any bank name at all"; CLAUDE.md 19 and 20, D-BIZ-01). The regulator is the one
 // exception: the Reserve Bank of India and its directions are the law the engine cites. A source that is a bank's page
 // is cited as "a bank's published policy", with its date, never its name or address. Text files only; binaries are skipped.
+// Rahul's own reference material under docs/design-reference/ is kept as given, names and all (Rahul, 10-12-2026, D-BIZ-51):
+// a bank's name is not unlawful, and it never reaches a page or a paper from there.
 import { execSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
@@ -15,7 +17,7 @@ const SKIP = new Set(['.claude/skills/impeccable/scripts/data/font-index.json', 
 
 describe('no bank is named', () => {
   it('in any tracked text file', () => {
-    const files = execSync('git ls-files', { encoding: 'utf8' }).split('\n').filter((f: string) => f && !BINARY.test(f) && !SKIP.has(f));
+    const files = execSync('git ls-files', { encoding: 'utf8' }).split('\n').filter((f: string) => f && !BINARY.test(f) && !SKIP.has(f) && !f.startsWith('docs/design-reference/'));
     const hits: string[] = [];
     for (const f of files) {
       let text: string;

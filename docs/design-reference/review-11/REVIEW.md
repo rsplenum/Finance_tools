@@ -13,7 +13,7 @@ Rahul's bundle of 10-12-2026 ("Website UIUX review-11"), kept here whole but for
 - `assets/report/p01–p14.jpg`: the pages of the Tripadi Enterprises sample report (already cleaned: page 1 says "Submitted to Bank").
 
 Changed on the way in:
-- **Left out: `uploads/Project report - Tripadi Enterprises.pdf`.** Its text names a real lender twice (page 1 and the last page). No bank is named anywhere in this repo (Rahul, 29-11-2026, ledger O12). The page images in `assets/report/` stand in for it.
+- `uploads/Project report - Tripadi Enterprises.pdf`: the sample report itself, as Rahul gave it (it names a lender on page 1 and the last page; reference material keeps its names, D-BIZ-51).
 - **Renamed: `CLAUDE.md` to `design-tool-notes.md`.** A file named `CLAUDE.md` in a folder is read as instructions by every AI session that works there; these notes were for the design tool, not for this repo.
 
 To view a `.dc.html` file, open it through a web server (they load each other with `fetch`, which a `file://` page cannot). The `*standalone*` and plain `.html` files open by themselves.
