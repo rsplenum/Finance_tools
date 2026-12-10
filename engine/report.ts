@@ -28,6 +28,8 @@ export const ASSUMPTIONS = DATA.assumptions.flatMap((a) => (a.id === 'tax' ? [a,
 /** The day the assumptions were set, as dd-mm-yyyy: said beside each, on tap (NEW4). */
 export const ASSUMED_SET = DATA.date.split('-').reverse().join('-');
 export const METHOD = DATA.method;
+/** The method as equations, name and working (UX-43.2): the paper's annex prints these, never the sentences. */
+export const EQUATIONS = DATA.equations as [string, string][];
 export type HeadId = (typeof DATA.heads)[number]['id'];
 /** Costs by head (expert mode, D-UX-112): those that vary with sales, as a % of sales; the rest in rupees a month. */
 export const COST_HEADS = DATA.costHeads;

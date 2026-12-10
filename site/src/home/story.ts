@@ -353,7 +353,7 @@ export const REPORT_SCENE: ToolScene = (() => {
   const doc = pageDoc(REPORT_FIXED, p, todayIso()), cover = blocksOf(doc, 'cover')[0], period = cover?.lines.find((x) => x.startsWith('Projections for '));
   // Its sections and their headings, without their numbers (DOC1: 5.1 Projected profit and loss).
   const heads = [...blocksOf(doc, 'heading'), ...blocksOf(doc, 'title')].map((h) => h.text.replace(/^(?:\d+\.)+\d* /, '')), has = (h: string) => heads.includes(h);
-  const twice = blocksOf(doc, 'list').some((b) => b.items.some((x) => /^Every figure in this report is worked out twice/.test(x)));
+  const twice = blocksOf(doc, 'text').some((b) => /^Every figure is worked out twice/.test(b.text));
   if (!doc || !cover?.sub || !period || !partOf(doc, 'Annex') || !blocksOf(doc, 'signature').length || !twice
     || !['Projected profit and loss', 'Projected balance sheet, at each year end', 'Projected cash flow', 'Repayment of the term loan', 'How the figures are worked out'].every(has))
     throw new Error('The report scene\'s document lacks a part it shows.');

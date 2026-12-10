@@ -56,6 +56,15 @@
     "status": "Our own reading, not a lender's norm: a lender may discount at its own cost of capital or a hurdle rate, and may count a longer life or another value at the end. Shown beside the largest loan and in the paper's ratios; it never changes the verdict",
     "sure": "illustrative",
     "rate": "The term loan's rate, as typed",
+    "equations": [
+      ["The project’s outflow","cost of the project − interest and guarantee fee before the first sale, at the first draw"],
+      ["The project’s inflow a year","cash available for debt service − working capital added from its own money"],
+      ["At the end of the last year","+ net fixed assets + its own working capital, at book value"],
+      ["Net present value","each flow ÷ (1 + rate)^(years since the first draw), added up"],
+      ["IRR","the rate at which the net present value = 0"],
+      ["The promoters’ flows","− their own money at the first draw; + each year’s net cash flow; + at the end, net worth − cash already counted − expenses not yet written off"],
+      ["Promoters’ IRR","the rate at which the promoters’ flows’ present value = 0"]
+    ],
     "method": [
       "The project's flows: out, its cost at the first draw less the interest and guarantee fee before sales start (they are the loan's cost, not the project's); in, each year's cash available for debt service (profit after tax, depreciation, write-off and the term loan's interest, as in the DSCR) less the working capital the business adds from its own money (stock and debtors less creditors, less the bank's limit counted only up to that gap: a limit above the gap is the bank's money held as cash, never the project's); at the end of the last year, the net fixed assets and the business's own working capital at their book value.",
       "The promoters' flows: out, their own money at the first draw; in, each year's net cash flow, as if paid out to them; at the end of the last year, the net worth less the cash already counted and the expenses still to be written off.",
@@ -176,6 +185,22 @@
       "sure": "verified", "read": "2026-10-26"
     }
   },
+  "equations": [
+    ["Sales","capacity × use × price a unit (or the sales typed) × (1 + growth) a year"],
+    ["Profit before interest, depreciation and tax","sales − variable costs − fixed costs"],
+    ["Depreciation","rate × written-down value"],
+    ["Preliminary expenses written off","preliminary expenses ÷ 5, in each of five years"],
+    ["Interest on working capital","the limit × its rate"],
+    ["Stock","a full year’s variable costs × days of stock ÷ 365"],
+    ["Debtors","a full year’s sales × days of debtors ÷ 365"],
+    ["Creditors","a full year’s variable costs × days of creditors ÷ 365"],
+    ["Margin for working capital","the first year’s stock + debtors − creditors − the bank’s limit"],
+    ["Promoters’ money","cost of the project − term loan − subsidy − unsecured loans"],
+    ["DSCR","(profit after tax + depreciation + preliminary expenses written off + term-loan interest) ÷ (principal + term-loan interest)"],
+    ["Average DSCR","total cash available ÷ total debt service, over the loan"],
+    ["Break-even, share of sales","(fixed costs + depreciation + write-off + interest + guarantee fee) ÷ (sales − variable costs)"],
+    ["Cash break-even","(fixed costs + interest + guarantee fee) ÷ (sales − variable costs)"]
+  ],
   "method": [
     "Sales are the capacity × its use × the price a unit (or the sales typed, growing by the percentage given), for the months after sales start in the first year; fixed costs likewise, growing by the percentage given; materials and other variable costs are the same share of sales every year.",
     "Profit before interest, depreciation and tax is sales less variable and fixed costs. Depreciation is on the written-down value; preliminary expenses are written off in five equal parts.",

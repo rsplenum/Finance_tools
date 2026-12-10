@@ -12,7 +12,7 @@ import { inr } from '../../../engine/util';
 import { parseMonth } from '../../../engine/parse';
 import { monthAfter } from '../../../engine/loan';
 import { sureLower, sureText, type Marked } from '../../../engine/sure';
-import { ASSUMED_SET, COST_HEADS, METHOD, MUDRA, PMEGP, REPORT_REVIEW_BY, WORKING_CAPITAL } from '../../../engine/report';
+import { ASSUMED_SET, COST_HEADS, EQUATIONS, MUDRA, PMEGP, REPORT_REVIEW_BY, WORKING_CAPITAL } from '../../../engine/report';
 import { ratioFigure } from '../../../engine/ratio-set';
 import { SEGS, type Glance, type GlanceDscr, type GlancePl, type Seg } from '../doc/glance';
 import { GUARANTEES } from '../../../engine/guarantee';
@@ -268,9 +268,9 @@ function assumedBlocks(s: ReportState, p: ReportPreview): Block[] {
   return items.length ? [{ kind: 'heading', text: `Assumed until changed, as set on ${ASSUMED_SET}` }, { kind: 'list', items }] : [];
 }
 
-/** The method as a lender reads it: the page's own guard ("or no figures are shown") is the site's, not the report's. */
-const method = () => [...METHOD.map((t) => t.replace(/, or no figures are shown\./, '.')),
-  'Every figure in this report is worked out twice, by two separate methods, and shown only when the two agree.'];
+/** The method as equations (UX-43.2, Rahul: "replace them with equations"): a name and its working, no sentences. */
+const equations = (worth: boolean): Block[] => [{ kind: 'pairs', pairs: [...EQUATIONS, ...(worth ? WORTH.equations as [string, string][] : [])] },
+  { kind: 'text', small: true, text: `Every figure is worked out twice, by two separate methods, and shown only when the two agree.${worth ? ` The net present value and the IRRs: ${WORTH.status[0].toLowerCase()}${WORTH.status.slice(1)}.` : ''}` }];
 
 /** The parts by name (a sheet in the Excel copy; a place on the page's live paper, Paper.tsx), and each section's title. */
 export const PARTS = { cover: 'Cover', glance: '1 At a glance', business: '2 Business', cost: '3 Cost and finance', basis: '4 Basis', statements: '5 Statements', ratios: '6 DSCR and ratios', repayment: '7 Repayment' } as const;
@@ -475,10 +475,10 @@ export function pageDoc(s: ReportState, p: ReportPreview, today: string): Doc | 
       sec(7, PARTS.repayment, [...(p.schedule ? [{ kind: 'chart', chart: scheduleChart(p.schedule) } as Block] : []), ...tableOf(get('schedule'), '')], true),
       { name: 'Annex', section: 'Annex. How the figures are worked out, and the rules’ sources', blocks: [
         { kind: 'title', text: 'Annex. How the figures are worked out, and the rules’ sources', small: true },
-        { kind: 'heading', text: 'How the figures are worked out' }, { kind: 'list', items: [...method(), ...(has('worth') ? [...WORTH.method, `${WORTH.status}.`] : [])] },
+        { kind: 'heading', text: 'How the figures are worked out' }, ...equations(has('worth')),
         // ChatGPT's reading of the Moradabad paper (SIM22b, Q8): "how has the security cover been calculated?" Each ratio's working,
         // the one the engine reads (engine/data/ratios.json), the security cover only where collateral is counted.
-        ...(noRatios ? [] : [{ kind: 'heading', text: 'How each ratio is worked out' } as Block, { kind: 'list', items: RATIOS.filter((r) => r.id !== 'securityCover' || has('collateral')).map((r) => `${r.label}: ${r.how}.`) } as Block]),
+        ...(noRatios ? [] : [{ kind: 'heading', text: 'How each ratio is worked out' } as Block, { kind: 'pairs', pairs: RATIOS.filter((r) => !r.id.startsWith('dscr') && (r.id !== 'securityCover' || has('collateral'))).map((r) => [r.label, r.how.replace(/, at each year's end$/, '')] as [string, string]) } as Block]),
         ...assumedBlocks(s, p),
         { kind: 'heading', text: 'The rules used, and how sure each is' }, { kind: 'list', items: sureRules(s) },
         ...(s.scheme === 'pmegp' ? [{ kind: 'heading', text: 'PMEGP: the rules used' } as Block, { kind: 'list', items: [...PMEGP.rules, PMEGP.ours,

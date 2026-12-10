@@ -29,7 +29,7 @@ import type { Doc } from '../doc/doc';
 import { Companion, SAMPLE, SAMPLE_WORDS, lockedWords } from './Companion';
 import { paperOpen } from './gate';
 import { wordsNeeds, wordsTrue } from './words';
-import { autofill, afterDraw, answerRule, BUTTON, reach, Choice, Counter, FILLED, focusBox, goTo, HINT, How, SelectField, STATE, TextField, Tick, InAppNote, useStart, StartLine, useHeld, useKept, useKeptMarks, keepYears, type TextProps } from '../fields';
+import { autofill, afterDraw, answerRule, BUTTON, reach, Choice, Counter, FILLED, focusBox, goTo, HINT, SelectField, STATE, TextField, Tick, InAppNote, useStart, StartLine, useHeld, useKept, useKeptMarks, keepYears, type TextProps } from '../fields';
 import { PLAIN, SHORT, W } from './words';
 import { ExampleBand, ExampleHint, ExampleLink, ExampleScope, caseIn, entryOf, libraryOf, markExample, useExample, useExampleOn } from '../LoadExample';
 import { REPORT_EXAMPLES } from './examples';
@@ -734,7 +734,6 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
           {/* The statements on the screen only once the pages are open (PAY1; ?paper=open for now): locked, the report is not
               shown whole to be copied (Rahul's review of NEW2, point 1). */}
           {open && p.view && (ok || seen) && p.view.tables.map((t) => <ReportTable key={t.id} t={t} />)}
-          <How><p>{SHARED.twice}</p><p>{W.bars}</p></How>
           </Result>
         </>)}
       </div>
