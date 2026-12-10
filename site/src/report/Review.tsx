@@ -34,7 +34,7 @@ const SAY = {
   projectCost: 'Total cost of the project', finance: 'Means of finance', rest: 'You bring in the rest',
   loanShare: (p: number) => `The loan is ${p.toFixed(0)}% of the cost so far.`, salesYear: 'Sales in a full year', aYear: 'a year',
   per100: 'Of each ₹100 of sales', moves: 'costs that move with sales', left: 'left for fixed costs, the loan and profit',
-  fixed: 'Fixed costs', aMonth: 'a month', wc: 'The limit worked from the days', wcOf: (need: string, turn: string) => `The lower of the gap, ${need}, and the turnover method’s ${turn}.`,
+  fixed: 'Fixed costs', aMonth: 'a month', wcGap: 'The gap the days leave', wcTurn: 'By the turnover method', wc: 'The limit, the lower of the two',
   assumed: PRO_TAG.assumed, yours: PRO_TAG.mine, changed: 'Changed at the check', was: (w: string) => `It was ${w || 'none'}.`, sheet: 'Your report so far', end: 'Your report',
 };
 
@@ -215,7 +215,7 @@ function sumsOf(id: StepId, sums: ReviewSums, view: { tables: ViewTable[] } | un
     return <>{sums.cost && <Stack title={SAY.finance} of={sums.cost.total} parts={sums.funds.lines.map((l) => ({ label: l.label, n: l.amount, text: rs(l.amount) }))} rest={SAY.rest} />}
       {sums.funds.loanSharePct !== undefined && <p class="review-note">{SAY.loanShare(sums.funds.loanSharePct)}</p>}</>;
   }
-  if (id === 'wc' && sums.wc) return <Total label={SAY.wc} value={rs(sums.wc.limit)} note={SAY.wcOf(rs(sums.wc.need), rs(sums.wc.turnover))} />;
+  if (id === 'wc' && sums.wc) return <><Total label={SAY.wcGap} value={rs(sums.wc.need)} quiet /><Total label={SAY.wcTurn} value={rs(sums.wc.turnover)} quiet /><Total label={SAY.wc} value={rs(sums.wc.limit)} /></>;
   if (id === 'sales' && salesShown && sums.sales) return <Total label={SAY.salesYear} value={rs(sums.sales.year)} />;
   if (id === 'costs' && sums.costs) {
     const c = sums.costs;

@@ -57,7 +57,6 @@ export function readingOf(p: ReportPreview, cv: CarryView | undefined): Reading 
 export interface OutlineItem { part: string; title: string; step: StepKey; state: 'ready' | 'open' | 'optional'; here: boolean; text: string;
   /** Its words are said once over the list, as more than three rows share them (REP1, docs/DESIGN.md "Say it once"). */
   together?: boolean }
-const many = (n: number, one: string, more: string) => (n === 1 ? `1 ${one}` : `${n} ${more}`);
 
 /**
  * The outline (REPORT-GRADE §6): each section of the paper, sent to the step that fills it. `left` is what each step
@@ -75,7 +74,7 @@ export function outlineOf(s: ReportState, p: ReportPreview, left: Record<StepKey
     { part: PARTS.cover, title: 'Cover', step: 'words', text: inStep('Write-up', own) },
     { part: PARTS.glance, title: 'At a glance', step: 'check', text: figured(before) },
     // The chapters of words, read and confirmed (WRITE1), then the optional words, once the figures make the chapters.
-    { part: PARTS.business, title: 'The business', step: 'words', text: !figures ? figured(before) : readNeeds(s, p).length ? many(readNeeds(s, p).length, 'chapter to confirm', 'chapters to confirm')
+    { part: PARTS.business, title: 'The business', step: 'words', text: !figures ? figured(before) : readNeeds(s, p).length ? 'The write-up to accept'
       : wordsNeeds(w).length ? 'Words to finish' : 'Ready' },
     { part: PARTS.cost, title: 'Cost and finance', step: 'cost', text: left.cost ? inStep('Cost', 1) : inStep('Loan', money) },
     { part: PARTS.basis, title: 'Basis of the figures', step: 'sales', text: left.sales ? inStep('Sales', 1) : inStep('Costs', left.costs ?? 0) },

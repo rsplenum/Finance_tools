@@ -58,7 +58,7 @@ export function dscrLevelsOf(s: State, lender?: LenderView): DscrLevelsView | un
   }));
   return { checks, misses, foot: FOOT };
 }
-const FOOT = 'The line is the benchmark (change it under More options; each lender sets its own). The lenders’ tests against 1.00 are our own and never decide the verdict.';
+const FOOT = 'The line is the benchmark; change it under More options.';
 
 /** Each lever alone, the rest as typed: the borrower's (the loan, the profit), then the lender's (the repayment). */
 export function dscrViableOf(s: State): ViableView | undefined {

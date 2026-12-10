@@ -117,7 +117,7 @@ export const allNeeds = (s: ReportState, p: ReportPreview) => [...p.needs, ...(p
  */
 export const readLine = (s: ReportState, p: ReportPreview) => {
   const n = readNeeds(s, p).filter((x) => x !== READ_WAIT).length;
-  return n ? `${n} ${n === 1 ? 'chapter' : 'chapters'} not yet confirmed: ${n === 1 ? 'it prints' : 'each prints'} as a line saying so` : undefined;
+  return n ? 'The write-up is not yet accepted: accept it, or amend it first' : undefined;
 };
 export const docStatus = (s: ReportState, p: ReportPreview) => {
   const own = docNeeds(s.doc, s.words).length;

@@ -144,7 +144,7 @@ export function eligibilityDoc(i: EligInput, e: Eligibility, today: string): Doc
     { kind: 'heading', text: 'How the loan is worked out' },
     { kind: 'list', items: working(i, e, name) },
     ...(i.ratePct !== undefined ? [{ kind: 'text' as const, small: true, text: `Interest at ${i.ratePct}% a year on the reducing balance, worked each month and rounded to the rupee; each EMI rounded up to the rupee, the last one closing the loan.` }] : []),
-    { kind: 'text', small: true, text: `The norms are common Indian banking practice as of ${dmy(ELIG_DATA.date)}, not any one lender’s policy; each lender sets its own and reads the documents behind each income. Every figure is worked out twice. An estimate, not an offer of a loan.` },
+    { kind: 'text', small: true, text: `The norms are common Indian banking practice as of ${dmy(ELIG_DATA.date)}. Every figure is worked out twice.` },
   ] };
   const answered = asked(i, i.today ?? today);
   const answers: Part | undefined = answered.length ? { name: 'Asked', flow: true, blocks: [

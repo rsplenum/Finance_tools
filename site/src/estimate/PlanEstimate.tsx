@@ -483,7 +483,7 @@ export function Stages({ v }: { v: PlanView }) {
   return <details data-testid="pl-stages" class="mt-2">
     <summary class={SUMMARY}>Stages for {v.loan === 'extension' ? 'an extension' : 'a construction'} loan</summary>
     <div class="@container mt-2">
-      <p class={`text-sm ${MUTED}`}>The structure split by published shares; the rest from the estimate's own items. For planning a loan's payments, not a lender's own schedule.</p>
+      <p class={`text-sm ${MUTED}`}>The structure split by published shares; the rest from the estimate's own items.</p>
       <ol class="mt-2 divide-y divide-line border-y border-line">
         {st.map((x) => {
           const from = before; before += x.part;

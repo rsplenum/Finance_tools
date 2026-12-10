@@ -434,7 +434,7 @@ function sensitivityPart(v: LenderView, years: string[], listed: boolean, basis:
   const lines = [...v.stress, ...v.rate, ...(v.all ? [v.all] : []), ...('line' in v.promoters ? [v.promoters.line] : [])];
   const blocks: Block[] = [
     { kind: 'title', text: SENSITIVITY_TITLE, small: true },
-    { kind: 'text', text: "A sensitivity analysis: our own tests beside the DSCR in chapter 1, not a lender's norm; each lender sets its own cases. They do not change that DSCR.", small: true },
+    { kind: 'text', text: "A sensitivity analysis: the DSCR in chapter 1 tested under harder cases.", small: true },
   ];
   if (v.blocked) blocks.push({ kind: 'box', title: 'Not shown', items: [v.blocked] });
   if (lines.length) {
@@ -631,7 +631,7 @@ export function statementDoc(s: State, p: Preview, today: string, cased?: CaseVi
   glance.push(...debtBlocks(p));
   // DSCR8 C3 (D-12 points 6, 25): cash available is not free cash; the cash check named on page 1, in the closing line.
   const cash = p.cashLine ? `${p.cashLine.text}${p.cashLine.checked && lender ? ` ${W.cashLine.paper}` : ''} ` : '';
-  if (repay || tests) glance.push({ kind: 'text', text: `${cash}${tests ? 'Each test is against the benchmarks set on the page. The lender decides on the loan.' : 'This summary gives no opinion on the loan: the lender decides.'}`, small: true });
+  if (repay || tests) { const close = `${cash}${tests ? 'Each test is against the benchmarks set on the page.' : ''}`.trim(); if (close) glance.push({ kind: 'text', text: close, small: true }); }
   else if (cash) glance.push({ kind: 'text', text: cash.trim(), small: true });
   else {
     if (key.length) glance.push({ kind: 'figures', items: key });
@@ -669,7 +669,7 @@ export function statementDoc(s: State, p: Preview, today: string, cased?: CaseVi
     title: `DSCR statement${borrower ? `, ${borrower}` : ''}`,
     header: `DSCR statement${borrower ? ` · ${borrower}` : ''}`,
     ...(needs.length ? { mark: 'Provisional' } : {}),
-    footer: `Made with ${SITE_NAME} on ${dmy(today)} from the figures entered; every figure worked out twice. Not a CA's certificate.`,
+    footer: `Made with ${SITE_NAME} on ${dmy(today)} from the figures entered; every figure worked out twice.`,
     workbookNote: 'Each cell holds the exact figure worked out on the page, shown in whole rupees; there are no formulas.',
     ...(by || borrower ? { author: by || borrower } : {}),
     creator: SITE_NAME,

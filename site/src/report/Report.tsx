@@ -61,6 +61,7 @@ import { Words } from './Words';
 import { RunningLoans } from './Running';
 import { FixIt } from './FixIt';
 import { LOCK_LEVERS, Locks, MendHead } from './Mend';
+import { Cause } from '../worked/Mend';
 import type { LockId } from '../../../engine/mend';
 import { Live, Ratios, Summary, WhatIf, type Assumption } from './CheckPage';
 import { Scenarios } from '../worked/Scenarios';
@@ -226,7 +227,7 @@ const saveStep = (id: StepId) => { try { if (id === STEP_IDS[0]) localStorage.re
 export function leftOf(s: ReportState, p: ReportPreview): Record<StepId, number> {
   const out = Object.fromEntries(STEP_IDS.map((id) => [id, 0])) as Record<StepId, number>;
   for (const n of p.needs) { const b = boxOf(n); out[b ? stepOfBox(b[1], s) : 'sales']++; }
-  out.words = wordsNeeds(s.words).length + (p.view && !p.blocked ? readNeeds(s, p).length : 0) + docNeeds(s.doc, s.words).filter(docBox).length;
+  out.words = wordsNeeds(s.words).length + (p.view && !p.blocked && readNeeds(s, p).length ? 1 : 0) + docNeeds(s.doc, s.words).filter(docBox).length;
   return out;
 }
 /** The step's empty boxes, named after Continue (walk-and-space, repeat 2): the engine's needs asked in it, each with its box. */
@@ -1067,7 +1068,8 @@ function Carries({ c, add, ready = true, said = false }: { c: CarryView; add: ()
       {c.gap && <div class="absolute inset-y-0 rounded-full border-2 border-dashed border-ink-muted" style={{ left: `${c.share}%`, width: `${c.asked - c.share}%` }} />}
       <div class="absolute -inset-y-1 w-0.5 bg-ink" style={{ left: `calc(${c.asked}% - 2px)` }} />
     </div>
-    <p data-testid="rep-carry-how" class="mt-1 text-sm text-ink-muted">{c.how}</p>
+    {c.how.rows.length ? <div data-testid="rep-carry-how"><Cause c={c.how} id="rep-carry" plain /></div>
+      : <p data-testid="rep-carry-how" class="mt-1 text-sm text-ink-muted">{c.how.head}</p>}
     {c.passes && <p data-testid="rep-carry-passes" class="mt-1 text-sm font-medium text-ink">{c.passes}</p>}
     {ready && c.keepReady && <p data-testid="rep-carry-ready" class="mt-1 text-sm font-medium text-warn">{c.keepReady}</p>}
     {c.addInterest && <p data-testid="rep-carry-add-interest" class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -1332,7 +1334,7 @@ function Download({ s, p, ok, lapsed, onConfirm, onLevel, sample }: { s: ReportS
       {p.runsOut && <p data-testid="rep-doc-why" class={`mt-1 ${HINT}`}>The file is marked provisional while cash runs out in {p.runsOut}, as the answer says.</p>}
       {own.length > 0 && <ul data-testid="rep-doc-needs" class="mt-1 list-disc space-y-0.5 pl-5 text-sm text-ink-muted">{own.map(docItem)}</ul>}
       {/* The chapters to confirm are said here as what they are, never counted with the questions (WRITE1, CHECK1). */}
-      {reads && <p data-testid="rep-doc-read" class={`mt-2 ${HINT}`}>{reads}. {first && <a href={`#${first}`} onClick={goTo(first)} class="text-link underline underline-offset-4">Read chapter {first.slice('rep-read-ch'.length)}</a>}</p>}
+      {reads && <p data-testid="rep-doc-read" class={`mt-2 ${HINT}`}>{reads}. {first && <a href={`#${first}`} onClick={goTo(first)} class="text-link underline underline-offset-4">Read the write-up</a>}</p>}
       {missed && <p data-testid="rep-doc-as" class="mt-4 text-sm text-ink-muted">{W.docAs}</p>}
       {levels && levels.length > 1 && <LevelChoice levels={levels} value={s.level ?? DEFAULT_LEVEL} onChange={onLevel} />}
       <Downloads pre="rep" level={s.level ?? DEFAULT_LEVEL} cards quiet={missed} doc={(today, preview) => reportDoc(s, p, today, preview)} name={(kind) => fileName(s, p, kind)} />

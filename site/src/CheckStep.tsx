@@ -12,7 +12,7 @@ export interface CheckGroup { id: string; title: string; to: string; lines: Chec
 export type CheckState = 'open' | 'lapsed' | 'done';
 
 /** The owner's words (O13). */
-export const STANDARD = 'These are standard; a bank’s credit manager, a CA or a DSA may change them.';
+export const STANDARD = 'These are standard.';
 
 // A link to its box: a fold that holds the box opens first.
 const toBox = (id: string) => (e: Event) => {

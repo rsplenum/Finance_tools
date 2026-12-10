@@ -83,9 +83,9 @@ describe('what read and confirm adds to the needs', () => {
     expect(docStatus(OWN, p)).toBe('All questions answered');
     expect(allNeeds(OWN, p)).toEqual([]);
     expect(fileName(OWN, p, 'pdf')).not.toContain('provisional');
-    expect(readLine(OWN, p)).toBe('8 chapters not yet confirmed: each prints as a line saying so');
+    expect(readLine(OWN, p)).toBe('The write-up is not yet accepted: accept it, or amend it first');
     const one = { ...readAll(OWN, p), story: { why: { this: 'Six years at a counter' } } };
-    expect(readLine(one, preview(one))).toBe('1 chapter not yet confirmed: it prints as a line saying so');
+    expect(readLine(one, preview(one))).toBe('The write-up is not yet accepted: accept it, or amend it first');
     const all = readAll(OWN, p);
     expect(readLine(all, preview(all))).toBeUndefined();
     expect(readLine(EMPTY, preview(EMPTY))).toBeUndefined();

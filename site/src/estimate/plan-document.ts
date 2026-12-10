@@ -149,7 +149,6 @@ export function planDoc(s: PlanState, p: PlanPreview, today: string): Doc | unde
       // ran to seven pages, three of them a third full); each is still its own sheet in the Excel copy.
       ...(stages ? [{ name: 'Stages', flow: true, blocks: [
         { kind: 'title' as const, text: 'Annex 2. Stages of construction', small: true },
-        { kind: 'text' as const, text: 'For planning the loan’s payments; not a lender’s own schedule.', small: true },
         // The same picture as the page (O2): each stage's share and the share paid by its end, climbing to the whole.
         { kind: 'chart' as const, chart: <Chart>{
           title: 'How the money goes out, stage by stage', unit: 'Per cent of the total, this stage / paid by its end',

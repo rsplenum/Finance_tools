@@ -68,7 +68,7 @@ export function scheduleView(a: Amortization, repayment?: RepaymentWay, step = 0
     count: paying.reduce((k, m) => Math.max(k, m.instalment ?? 0), 0),
     marks, ...(lump ? { lump: true as const } : {}),
     level: repayment === 'emi'
-      ? `EMI ${rupees(a.level)} a month, interest included, to the nearest rupee; a bank may round it up a rupee.`
+      ? `EMI ${rupees(a.level)} a month, interest included, to the nearest rupee.`
       : repayment === 'stepped' ? `${rupees(a.level)} a month in the first year, interest included, rising ${stepWords(step)} a year.`
       : `Principal ${rupees(a.level)} a ${repayment === 'quarterly' ? 'quarter' : 'month'}, and interest on the balance every month.`,
     years: a.years.map((y, k) => ({

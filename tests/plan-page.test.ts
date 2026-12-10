@@ -221,7 +221,7 @@ describe('a new house on the page (D-UX-23)', () => {
     expect(annex).toBeGreaterThan(lines.indexOf('Annex 1. Detailed estimate'));
     expect(lines.indexOf('Foundation and plinth | ' + st[0].amount + ' | ' + st[0].share + ' | ' + st[0].upTo)).toBeGreaterThan(annex);
     // UX-26.4: one line on what the stages are for; what each covers stays on the page.
-    expect(lines).toContain('For planning the loan’s payments; not a lender’s own schedule.');
+    expect(lines.join(' ')).not.toMatch(/lender’s own schedule/);
     expect(lines).not.toContain(`${st[0].name}: ${st[0].what}.`);
     expect(view(FLAT).stages).toBeUndefined();
   });
@@ -272,7 +272,7 @@ describe('E5b on the page: a floor added on a house', () => {
     const lines = docText(planDoc(EXT, planPreview(EXT), TODAY)!).split('\n');
     for (const want of ['Estimate of cost of an extension', 'The stages of construction, for an extension loan\'s payments, are in Annex 2.', 'Annex 2. Stages of construction'])
       expect(lines, want).toContain(want);
-    expect(lines).toContain('For planning the loan’s payments; not a lender’s own schedule.');
+    expect(lines.join(' ')).not.toMatch(/lender’s own schedule/);
   });
 });
 
