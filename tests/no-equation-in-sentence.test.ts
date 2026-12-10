@@ -56,3 +56,25 @@ describe('no equation in a sentence', () => {
     expect(hits).toEqual([]);
   });
 });
+
+// A sign must hold for the figures as printed (EQN1 review, MUST 1 and 2): rounding never leaves `10.00% > 10.00%`, or
+// `about ₹12 lakh < ₹11,99,800`. Worked by hand: 10 and 9.996 both read 10.00 to two places, apart at three (10.000,
+// 9.996); 1,000.4 and 999.9 both read 1,000 in whole rupees, apart at one place; 11,99,600 reads about ₹12 lakh, which
+// is above 11,99,800 though the figure is below it, so no sign; 13,43,000 reads ₹13.43 lakh, above ₹12 lakh, a sign.
+describe('a sign holds for the figures as printed', () => {
+  it('prints two figures to as many places as they need to read apart', async () => {
+    const { apart, inr } = await import('../engine/util');
+    expect(apart(10, 9.996)).toEqual(['10.000', '9.996']);
+    expect(apart(9.999, 10)).toEqual(['9.999', '10.000']);
+    expect(apart(12.5, 10)).toEqual(['12.50', '10.00']);
+    expect(apart(10, 10)).toEqual(['10.00', '10.00']);
+    expect(apart(1000.4, 999.9, 0, inr)).toEqual(['1,000.4', '999.9']);
+  });
+  it('weighs the most the DSCR supports against the amount asked only when rounding keeps the side', async () => {
+    const { signedAgainst } = await import('../site/src/dscr/worked');
+    expect(signedAgainst(11_99_600, 11_99_800)).toBe(false);
+    expect(signedAgainst(11_99_600, 12_00_000)).toBe(false);
+    expect(signedAgainst(13_43_000, 12_00_000)).toBe(true);
+    expect(signedAgainst(9_11_000, 12_00_000)).toBe(true);
+  });
+});

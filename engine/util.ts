@@ -104,6 +104,13 @@ export function lakhCrore(n: number, { places = 2, about = true }: { places?: nu
 /** Ratio as a percentage without float noise: 0.55 → '55%', 0.125 → '12.5%'. */
 export const pctOf = (ratio: number) => `${+(ratio * 100).toFixed(2)}%`;
 export const pct = (n?: number, d = 2) => (n === undefined ? '—' : `${n.toFixed(d)}%`);
+/** Two figures set against each other with a sign (EQN1): printed to `d` places, or to as many more (up to six) as it
+ * takes for the two to read apart, so a sign never stands between twins: 10.00% > 10.00% reads 10.000% > 9.996%. */
+export function apart(a: number, b: number, d = 2, show: (n: number, d: number) => string = (n, k) => n.toFixed(k)): [string, string] {
+  let k = d;
+  while (k < 6 && a !== b && show(a, k) === show(b, k)) k++;
+  return [show(a, k), show(b, k)];
+}
 
 const ONES = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve',
   'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen'];

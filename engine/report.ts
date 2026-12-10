@@ -16,7 +16,7 @@ import { guaranteeFeeCheck, pmegpCheck, reportCheck, workedLimitCheck } from './
 import { monthsCheck } from './dscr-check';
 import { soldBy } from './sold-by';
 import { borrowerOf, partnersNeeds, PROPRIETOR_TAX, TAXED_AS_BOOKED, type Partners } from './tax';
-import { castToTotal, inr } from './util';
+import { apart as readApart, castToTotal, inr } from './util';
 import RATIOS from './data/ratios.json';
 import { workYear, type Books } from './ratio-set';
 
@@ -577,8 +577,8 @@ export function projectReport(x: ReportInput): Report | Needs | Blocked {
     sc.flags.push(PMEGP.notice);
     if (!(x.scheme as PmegpInput).confirmed) sc.flags.push('PMEGP\'s conditions are not yet confirmed: the scheme finances the project only if each holds.');
     if (sc.cost > sc.ceiling) sc.flags.push(`The project cost ₹${inr(sc.cost)} > ₹${inr(sc.ceiling)}, PMEGP's most for ${(x.scheme as PmegpInput).activity === 'service' ? 'a service' : 'manufacturing'}. The margin money is worked on ₹${inr(sc.ceiling)}, and the bank may lend the rest without it.`);
-    if (sc.ownPct < sc.ownMinPct - 1e-9) sc.flags.push(`The promoters bring ${sc.ownPct.toFixed(2)}% of PMEGP's project cost < ${sc.ownMinPct}%, the least the scheme asks.`);
-    if (sc.workingCapitalPct > sc.workingCapitalMaxPct + 1e-9) sc.flags.push(`Working capital is ${sc.workingCapitalPct.toFixed(2)}% of PMEGP's project cost > ${sc.workingCapitalMaxPct}%, the most the scheme allows.`);
+    if (sc.ownPct < sc.ownMinPct - 1e-9) sc.flags.push(`The promoters bring ${readApart(sc.ownPct, sc.ownMinPct).join(`% of PMEGP's project cost < `)}%, the least the scheme asks.`);
+    if (sc.workingCapitalPct > sc.workingCapitalMaxPct + 1e-9) sc.flags.push(`Working capital is ${readApart(sc.workingCapitalPct, sc.workingCapitalMaxPct).join(`% of PMEGP's project cost > `)}%, the most the scheme allows.`);
   }
 
   const collateral = isNum(x.collateral) ? { market: x.collateral, rsv: (x.collateral * RATIOS.collateral.rsvPct) / 100, dsv: (x.collateral * RATIOS.collateral.dsvPct) / 100 } : undefined;

@@ -17,7 +17,7 @@ import { anyLoss, borrowerOf, partnersAddBack, partnersNeeds, setOffLosses, taxO
 import { lossesCheck, partnersCheck } from './dscr-check';
 import { isSchedule, repaymentSchedule, type Plan } from './schedule';
 import type { Blocked, Needs } from './dscr';
-import { inr } from './util';
+import { apart, inr } from './util';
 import { fyOf } from './loan';
 import { series } from './project';
 
@@ -321,9 +321,10 @@ function flagsOf(p: FlagsIn, x: ProjInput, need: number): Flag[] {
   const was = past.map((y) => y.growthPct).filter(isNum), ahead = p.years.filter((y) => y.kind === 'estimate' || y.kind === 'projection');
   // Say it once (REP1): past three years, one flag for the run, never "sales grow" on four lines.
   const fast = was.length ? ahead.filter((y) => isNum(y.growthPct) && y.growthPct > was[0] + 1e-9) : [], pct = (y: ProjYear) => `${(y.growthPct as number).toFixed(2)}%`;
-  if (fast.length <= 3) for (const y of fast) flags.push({ id: `growth-${y.id}`, text: `${y.fy}: sales grow ${pct(y)} > ${was[0].toFixed(2)}%, last year’s` });
+  const over = (y: ProjYear) => apart(y.growthPct as number, was[0]);
+  if (fast.length <= 3) for (const y of fast) flags.push({ id: `growth-${y.id}`, text: `${y.fy}: sales grow ${over(y)[0]}% > ${over(y)[1]}%, last year’s` });
   else flags.push({ id: 'growth', text: fast.every((y) => pct(y) === pct(fast[0]))
-    ? `${fast[0].fy} to ${fast.at(-1)!.fy}: sales grow ${pct(fast[0])} a year > ${was[0].toFixed(2)}%, last year’s`
+    ? `${fast[0].fy} to ${fast.at(-1)!.fy}: sales grow ${over(fast[0])[0]}% a year > ${over(fast[0])[1]}%, last year’s`
     : `Sales grow faster than last year’s ${was[0].toFixed(2)}%: ${inYears(fast.map((y) => [pct(y), y.fy]))}` });
   // Two unaudited years must join up: last year's capital and reserves, and its term loans, from the year before.
   const P = x.past.before, L = x.past.last;

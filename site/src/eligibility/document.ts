@@ -126,7 +126,7 @@ export function eligibilityDoc(i: EligInput, e: Eligibility, today: string): Doc
       ...(rows.length > 2 ? [{ kind: 'text' as const, text: mapLine(rows) }] : [])] : []),
     ...(e.wanted ? [{ kind: 'text' as const, text: e.wanted.fits
       ? `The loan wanted, ${rs(e.wanted.amount)}, fits inside the ${rs(main!.largest)} the income supports${main!.id === 'tiered' ? ', repaid in tiers' : ''}.`
-      : `The loan wanted, ${rs(e.wanted.amount)}, needs an EMI of ${rs(e.wanted.emi)} over ${span(e.wanted.months - e.hold)}. Income a lender would need to count: ${rs(e.wanted.incomeNeeded)} a month − ${rs(e.wanted.income)} counted in the month with the least to spare = ${rs(e.wanted.more)} more.` }] : []),
+      : `The loan wanted, ${rs(e.wanted.amount)}, needs an EMI of ${rs(e.wanted.emi)} over ${span(e.wanted.months - e.hold)}. Income a lender would need to count: ${rs(e.wanted.incomeNeeded)} a month ${e.wanted.more > 0 ? `− ${rs(e.wanted.income)} counted in the month with the least to spare = ${rs(e.wanted.more)} more` : `≤ ${rs(e.wanted.income)} counted in the month with the least to spare`}.` }] : []),
     ...askedPlansBlocks(i, e),
   ] };
   const income: Part = { name: 'Income', flow: true, blocks: [

@@ -142,7 +142,7 @@ export function storyOf(p: Preview, r: Reading, options: OptionCard[], bench: st
   const open = openOf(p);
   const a = open ? S.can.open : !h ? (r.state === 'cannot' ? S.can.cannot : r.text)
     : h.tail === N.hero.asked ? S.can.carries(h.who, asked)
-    : h.most !== undefined && h.most !== h.asked && h.figure !== asked ? S.can.weighed(h.who, h.lead, h.figure, h.most < h.asked ? '<' : '>', asked)
+    : h.most !== undefined && h.signed ? S.can.weighed(h.who, h.lead, h.figure, h.most < h.asked ? '<' : '>', asked)
     : S.can.said(h.who, h.lead, h.figure, h.tail);
   const why = whyOf(p, r, bench), fix = fixOf(p, r, options), room = roomOf(p, r);
   return {

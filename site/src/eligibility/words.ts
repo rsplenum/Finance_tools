@@ -288,7 +288,7 @@ export function working(i: EligInput, e: Eligibility, loan: string): string[] {
   if (en) out.push(en);
   if (e.wanted) {
     const w = e.wanted;
-    out.push(`The loan you want, ${rs(w.amount)}, over ${w.months - e.hold} months at ${i.ratePct}%: an EMI of ${rs(w.emi)}${w.fits ? `; ${rs(w.amount)} ≤ ${rs(main!.largest)}, the most the income supports` : `. EMIs = ${rs(w.emi)} + ${rs(w.running)} running in the month with the least to spare = ${rs(w.need)}. ${e.pension ? `The least pension before tax that leaves that after its tax and what is kept: ${rs(w.incomeNeeded)} a month − ${rs(w.income)}, yours, = ${rs(w.more)} more` : `The least income that leaves that after what is kept: ${rs(w.incomeNeeded)} a month − ${rs(w.income)} counted then = ${rs(w.more)} more`}`}.`);
+    out.push(`The loan you want, ${rs(w.amount)}, over ${w.months - e.hold} months at ${i.ratePct}%: an EMI of ${rs(w.emi)}${w.fits ? `; ${rs(w.amount)} ≤ ${rs(main!.largest)}, the most the income supports` : `. EMIs = ${rs(w.emi)} + ${rs(w.running)} running in the month with the least to spare = ${rs(w.need)}. ${e.pension ? `The least pension before tax that leaves that after its tax and what is kept: ${rs(w.incomeNeeded)} a month ${w.more > 0 ? `− ${rs(w.income)}, yours, = ${rs(w.more)} more` : `≤ ${rs(w.income)}, yours`}` : `The least income that leaves that after what is kept: ${rs(w.incomeNeeded)} a month ${w.more > 0 ? `− ${rs(w.income)} counted then = ${rs(w.more)} more` : `≤ ${rs(w.income)} counted then`}`}`}.`);
   }
   return out;
 }
