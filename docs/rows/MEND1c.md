@@ -1,0 +1,5 @@
+# MEND1c: the check that makes it work, on the eligibility
+
+- **Merged:** the eligibility's check (`engine/mend-elig.ts`, `site/src/eligibility/Mend.tsx`): the count of limits missed, the room month by month against the EMI, the cause in FOIR words worked twice, plans least change first (another way, a longer tenure in whole years, a smaller loan repaid the answer's own way), two locks, "Changed at the check" on the step-by-step rail. The DSCR says its year by year once: "Why not?" is gone when the check shows, the books' pro forma years drawn in the check's chart; the plans table stacks by its own column (a container query). Shots: `docs/rows/mend1c/`.
+- **Carried to MEND1d:** the projections (the CMA's DSCR and limit); the marks kept across a reload (session only now, on every tool); the eligibility's Professional sheet has no rail, so no mark there.
+- **For Rahul:** the eligibility's cause reads the loan wanted as one EMI over the one-EMI tenure (as the answer's "needs an EMI of" line always has); a smaller loan is the answer's own largest, repaid its own way. Say if a lender reads the gap another way.

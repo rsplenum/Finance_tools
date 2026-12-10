@@ -152,8 +152,10 @@ export function storyOf(p: Preview, r: Reading, options: OptionCard[], bench: st
 
 /** The check's head in words (MEND1b): the count from the tests the answer's table shows, the chart's bars, and the cause
  * of the weakest year with what reaches the benchmark: the profit the lowest year needs when the engine finds it (said
- * here once, in place of a line of its own), else the cash short. */
-export function mendViewOf(m: DscrMend, tests: TestRow[], b: NonNullable<Preview['reach']>['breaks']): MendHeadView {
+ * here once, in place of a line of its own), else the cash short. `years` (the answer's year by year, `yearsOf`): the
+ * books' years as if the loan had run join the chart before the years ahead, each kind said once above its run, so the
+ * chart is the answer's one year by year (MEND1c); their ratios are the engine's text. */
+export function mendViewOf(m: DscrMend, tests: TestRow[], b: NonNullable<Preview['reach']>['breaks'], years: YearRow[] = []): MendHeadView {
   const read = tests.filter((t) => t.ok !== undefined), missed = read.filter((t) => t.ok === false).length, c = m.cause;
   const level = m.level.toFixed(2);
   const cause = c && ({
@@ -164,5 +166,10 @@ export function mendViewOf(m: DscrMend, tests: TestRow[], b: NonNullable<Preview
   } as const)[c.kind]();
   const rise = c && b?.fy === c.fy && b.pbdit?.way === 'rise' ? b.pbdit : undefined;
   const worst = c && (rise ? M.profit(rise.by, rise.pct, level) : M.cash(rupees(c.short), level));
-  return { count: M.count(missed, read.length), bars: m.bars, level: m.level, ...(cause ? { cause } : {}), ...(worst ? { worst } : {}) };
+  const past = years.filter((y) => y.key.startsWith('past-') && y.ratio !== undefined && Number.isFinite(Number(y.ratio)));
+  const ahead = m.bars.map((x) => years.find((y) => !y.key.startsWith('past-') && y.label === x.fy));
+  const cols = past.length && ahead.every(Boolean)
+    ? [...past.map((y) => ({ key: y.key, spoken: y.spoken, group: y.group, past: true })), ...ahead.map((y) => ({ key: y!.key, spoken: y!.spoken, group: y!.group }))] : undefined;
+  const bars = cols ? [...past.map((y) => ({ fy: y.label, dscr: Number(y.ratio), short: 0, months: 12 })), ...m.bars] : m.bars;
+  return { count: M.count(missed, read.length), bars, level: m.level, ...(cols ? { cols } : {}), ...(cause ? { cause } : {}), ...(worst ? { worst } : {}) };
 }

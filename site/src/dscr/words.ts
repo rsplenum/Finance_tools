@@ -780,6 +780,8 @@ export const STORY = {
 export const MEND = {
   count: (missed: number, read: number) => (missed ? `${missed} of ${read} benchmarks miss.` : 'Every benchmark is met.'),
   part: 'A part year of instalments.',
+  /** The loan's own two figures over the plans, which say theirs against them. */
+  asked: 'The loan as asked',
   cause: {
     running: (fy: string, running: string, level: string) => `In ${fy} the loans already running take ${running}; without them the year would reach ${level}.`,
     heavy: (fy: string, service: string, average: string) => `${fy} is the loan’s heaviest year: ${service}, against ${average} in a full year.`,

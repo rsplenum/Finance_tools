@@ -59,6 +59,12 @@
           "kind": "shared",
           "where": "Schedule: the question and its answer through `Asked`, in the DSCR's headline style (UX-19.4)",
           "at": "Asked"
+        },
+        {
+          "file": "site/src/eligibility/Mend.tsx",
+          "kind": "shared",
+          "where": "eligibility: the check that makes it work, its plans on the part (MEND1c)",
+          "at": "Plans"
         }
       ]
     },
@@ -248,6 +254,12 @@
           "file": "site/src/worked/answer/parts.tsx",
           "kind": "part",
           "where": "the ways as sentences, each with its one button (`Plans`), and the one in use (`Using`)"
+        },
+        {
+          "file": "site/src/eligibility/Mend.tsx",
+          "kind": "shared",
+          "where": "eligibility: the check (MEND1c): the count of limits missed, the room drawn against the EMI, the cause, the locks and the plans on the part",
+          "at": "Plans"
         }
       ],
       "skip": [

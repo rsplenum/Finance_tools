@@ -25,7 +25,9 @@ import { ModeRow, ModeSwitch } from '../worked/ModeSwitch';
 import { useProWay } from '../worked/ProFields';
 import { Wizard, stopAt, stopsOf } from './Wizard';
 import { AmountBars } from '../worked/Example';
-import { D, applicantsOf,  flowOf, key,  pctWords } from './ask';
+import { eligMendOf, type EligPlan } from '../../../engine/mend-elig';
+import { EligCheck, MEND_E } from './Mend';
+import { D, applicantsOf,  flowOf, key,  pctWords, shown } from './ask';
 import { eligibilityDoc } from './document';
 import { Sheet, SheetNav, leftIn, secId } from './Sheet';
 import { AskedPlansTable, WayList, WayPicture, emiWords, mapLine, rowName } from './Ways';
@@ -164,6 +166,10 @@ export function EligibilityTool() {
   // The answers read from a copy: a question's reading may lay out the place its answer goes.
   const look = useMemo(() => structuredClone(input), [input]);
   const def = (q: Question) => D(q, look, input.today!);
+  // MEND1c: the check that makes it work, when the loan wanted misses a limit; each plan is the engine run again.
+  const mend = useMemo(() => (e ? eligMendOf(input, e) : undefined), [input, e]);
+  // "Changed at the check" on the rail: what a box read before a plan was used, held for the session (as the DSCR's).
+  const [was, setWas] = useState<Record<string, string>>({});
   const F = flowOf(steps, [], undefined);
   const many = applicantsOf(input), loan = loanName(input.loan);
   const untouched = JSON.stringify(own) === BLANK;
@@ -191,6 +197,13 @@ export function EligibilityTool() {
   const openRow = (k: string) => { const st = !pro && stops.find((z) => z.qs.some((q) => key(q) === k)); if (st) return cur.kind === 'answer' ? popTo(st.id, k) : goTo(st.id, k, true); afterDraw(() => { const c = document.querySelector<HTMLElement>(`[data-cell="${CSS.escape(k)}"]`); c?.scrollIntoView({ block: 'center' }); c?.querySelector<HTMLElement>('input, select, button')?.focus({ preventScroll: true }); }); };
   /** A way picked from the answer (ELIG8, EL-14 point 2): it becomes the answer in place; the focus stays on the list. */
   const pickWay = (r: { pick: number | WayId }) => edit((I) => { I.repay = r.pick; });
+  /** A plan from the check, used: its box changes in place and the rail marks it with what it read before. */
+  const usePlan = (p: EligPlan) => {
+    const id = p.id === 'way' ? 'repay' : p.id === 'longer' ? 'years' : 'wanted';
+    const q = F.all.find((z) => z.id === id);
+    if (q) { const k = key(q), d = def(q); setWas((w) => (k in w ? w : { ...w, [k]: shown(d, d.get()) })); }
+    edit((I) => { if (p.id === 'way') I.repay = p.way; else if (p.id === 'longer') I.years = p.years; else I.wanted = p.amount; });
+  };
   const openQ = (id: string) => { const q = F.all.find((z) => z.id === id); if (q) openRow(key(q)); };
 
 
@@ -267,12 +280,13 @@ export function EligibilityTool() {
     const asks = (id: string) => F.all.some((q) => q.id === id);
     const other = e.wanted && !e.wanted.fits ? rows.find((x) => !x.main && x.way.largest >= e.wanted!.amount) : undefined;
     const needs = ways.filter((id) => !e.ways[id] && e.needs[id]);
+    // With the check in view, its plans are the way, the tenure and the smaller loan: the gap keeps only what they do not say.
     const gap = !e.wanted || e.wanted.fits ? [] : [
-      ...(other ? [{ id: 'way', label: `${rowName(other)}: ${rs(other.way.largest)}`, go: () => pickWay(other) }] : []),
-      ...(e.horizon?.sets === 'asked' && asks('years') ? [{ id: 'years', label: 'A longer tenure', go: () => openQ('years') }] : []),
+      ...(other && !mend ? [{ id: 'way', label: `${rowName(other)}: ${rs(other.way.largest)}`, go: () => pickWay(other) }] : []),
+      ...(!mend && e.horizon?.sets === 'asked' && asks('years') ? [{ id: 'years', label: 'A longer tenure', go: () => openQ('years') }] : []),
       ...(many < 4 && asks('joint') ? [{ id: 'joint', label: 'Another applicant’s income', go: () => openQ('joint') }] : []),
       ...(input.anyRunning && asks('anyRunning') ? [{ id: 'running', label: 'A running loan closed first', go: () => openQ('anyRunning') }] : []),
-      ...(asks('wanted') ? [{ id: 'wanted', label: 'A smaller loan in mind', go: () => openQ('wanted') }] : []),
+      ...(!mend && asks('wanted') ? [{ id: 'wanted', label: 'A smaller loan in mind', go: () => openQ('wanted') }] : []),
     ];
     const assumed: AssumedRow[] = e.assumed.map((id) => id === 'retireShare'
       ? { id, what: 'Repaid at retirement', value: `${e.ways.retire?.retire?.sharePct ?? RETIRE_SHARE.value}% of the balance`, reason: 'The share a lender asks from the retirement benefits; the EMI is then reset on the rest.', own: 'Lender practice, not a regulation.', to: 'elig-flow', go: (ev: Event) => { ev.preventDefault(); openQ('retirePct'); } }
@@ -323,10 +337,14 @@ export function EligibilityTool() {
 </p>
       {/* Short of the loan wanted, the ways forward beside it (RC-2): another way that carries it, then the questions
           whose answers can close the gap, each opening its card. */}
-      {gap.length > 0 && <div data-testid="elig-gap" class="mt-3">
-        <p class="text-sm font-medium text-ink">What could support the {rs(e.wanted!.amount)}</p>
-        <ul class="mt-2 flex flex-wrap gap-2">{gap.map((g) => <li key={g.id}><button type="button" data-testid={`elig-gap-${g.id}`} class={BUTTON} onClick={g.go}>{g.label}</button></li>)}</ul>
-      </div>}
+      {(() => {
+        const ask = gap.length > 0 && <div data-testid="elig-gap" class="mt-6">
+          <p class="text-sm font-medium text-ink">{mend ? 'Or change your case' : `What could support the ${rs(e.wanted!.amount)}`}</p>
+          <ul class="mt-2 flex flex-wrap gap-2">{gap.map((g) => <li key={g.id}><button type="button" data-testid={`elig-gap-${g.id}`} class={BUTTON} onClick={g.go}>{g.label}</button></li>)}</ul>
+        </div>;
+        return mend ? <section data-testid="elig-fix" class="mt-8" aria-labelledby="elig-fix-h"><h3 id="elig-fix-h" class={H3}>{MEND_E.title}</h3>
+          <EligCheck m={mend} wanted={e.wanted!.amount} onUse={usePlan} rest={ask} /></section> : ask;
+      })()}
       {/* The loan wanted in the tiers, the schedule's presets (UX-22.10): the lowest first EMI and the least interest. */}
       {plans && plans.plans.length > 1 && <AskedPlansTable amount={e.wanted!.amount} plans={plans.plans} pick={plans.pick} matters={input.matters} onMatters={(m) => edit((I) => { I.matters = m; })} h3={H3} />}
 
@@ -463,7 +481,7 @@ export function EligibilityTool() {
     {x.on ? <ExampleBand onClear={x.clear} lib={CASES} onLoad={x.load} /> : <ClientBand f={cf} />}
     {pro && <ModeRow actions={!x.on && <>{untouched && !held.on && <ExampleLink lib={CASES} onLoad={x.load} row />}<StartLine c={c} bare><ClientLink f={cf} /></StartLine></>}>{mode}</ModeRow>}
     {/* Simple (ELIG18, D-UX-428): steps of one topic each, the case so far in view, the answer the last step. */}
-    {!pro && <Wizard p={{ steps, input, e, many, today: input.today!, def, put, edit }} stops={stops} cur={cur} untouched={untouched && !x.on} back={back} figure={figure} kind={W.kind}
+    {!pro && <Wizard p={{ steps, input, e, many, today: input.today!, def, put, edit, was }} stops={stops} cur={cur} untouched={untouched && !x.on} back={back} figure={figure} kind={W.kind}
       onGo={goTo} pop={pop} onPop={(id) => (id ? popTo(id) : setPop(undefined))}
       top={<>{mode}{!x.on && untouched && !held.on && cur === stops[0] && <ExampleLink lib={CASES} onLoad={x.load} row />}{!x.on && <StartLine c={c} bare><ClientLink f={cf} /></StartLine>}</>}
       above={!x.on && <Resume held={held} />}

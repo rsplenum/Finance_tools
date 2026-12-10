@@ -428,4 +428,11 @@ export async function wizardWalk(page, bad) {
   if ((await stopOf(page)) !== 'answer') bad('after adding and deleting an income, Done does not come back to the answer: a dead end (point 9)');
   else if (await figure() !== now) bad(`adding and deleting an income moved the answer from ${now} to ${await figure()} (point 9)`);
   if (!at) bad('case R1 walked step by step shows no figure at the answer');
+  // MEND1c: a plan used at the check changes its box in place, and the case so far marks it "Changed at the check".
+  const smaller = page.locator('[data-testid="elig-fix"] [data-testid="use-smaller"]');
+  if (!(await smaller.count())) { bad('case R1 at the answer: the check offers no smaller loan (MEND1c)'); return; }
+  await smaller.click(); await frames(page);
+  const mark = page.locator(RAIL).first().locator('[data-testid="case-changed"]');
+  if (!(await mark.count())) bad('a plan used at the check leaves no "Changed at the check" in the case so far (MEND1c)');
+  if (await page.getByTestId('elig-fix').count()) bad('the smaller loan used, the check still says the loan misses (MEND1c)');
 }

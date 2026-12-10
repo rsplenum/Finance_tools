@@ -317,7 +317,21 @@ export function DscrWorked() {
   const figAt = (id: 'available' | 'service', lakh: string) => { const t = atYear && !pastYear ? lineAt(atYear.label, id) : undefined; return t ? rupees(t) : `₹${lakh} lakh`; };
   const yearNote = atYear && w?.notes.find((n) => n.startsWith(`${atYear.label}:`));
   const tile = story.room?.tile;
-  const why = w && whole && <Asked id="why" testid="years-band" q={w.q} a={w.a}>
+  const notes = w && <>
+    {w.notes.slice(1).filter((n) => !/^\d{4}-\d\d: /.test(n)).map((n) => <p key={n}>{keepYears(n)}</p>)}
+    {run && <p data-testid="years-run">{W.start.run(run.past[0] ?? run.drawn, run.drawn, run.repay, run.holiday)}</p>}
+    {story.state === 'carries' && p.fewest && <p data-testid="dscr-fewest-line">{p.fewest.text}</p>}
+    {p.past?.reconcile && <p data-testid="years-reconcile" class="text-ink">{p.past.reconcile}</p>}
+  </>;
+  const tests = w && <Tests caption={story.open ? S.why.ratiosCaption : S.why.tests.caption} head={S.why.tests} yes={S.why.tests.yes} no={S.why.tests.no} rows={w.tests}
+    tid={(id) => ({ minimum: 'dscr-lowest', average: 'dscr-average', 'average-without': 'dscr-average-without' })[id]} />;
+  // 3. What would make it work? The check's head (MEND1b): the count, the loan as asked drawn year by year, why its
+  // weakest year misses and what reaches the benchmark; then the locks and the plans left, least change first. When it
+  // shows, "Why not?" does not (MEND1c): its year weighed and its strip drew the check's years again, so the check says it
+  // once, taking the tests, the years' notes and the loan's own figures with it.
+  const b = p.reach?.breaks;
+  const mv = whole && mend && story.why ? mendViewOf(mend, story.why.tests, b, w?.years) : undefined;
+  const why = w && whole && !(mv && story.fix) && <Asked id="why" testid="years-band" q={w.q} a={w.a}>
     <div class="ans-why">
       <div class="min-w-0">
         {atYear && <Weigh row={atYear} top={top} level={w.level} title={lowAt ? S.why.key(atYear.label) : S.why.one(atYear.label, pastYear)}
@@ -334,31 +348,23 @@ export function DscrWorked() {
         {w.years.length > 0 && atYear && <YearStrip rows={w.years} low={w.low} at={atYear.key} label={S.why.picture(w.years.length)} onPick={setYr} />}
         <div class="ans-note space-y-1">
           {yearNote && <p data-testid="part-line">{keepYears(yearNote)}</p>}
-          {w.notes.slice(1).filter((n) => !/^\d{4}-\d\d: /.test(n)).map((n) => <p key={n}>{keepYears(n)}</p>)}
           {pastYear && <p>{W.kindLead}</p>}
-          {run && <p data-testid="years-run">{W.start.run(run.past[0] ?? run.drawn, run.drawn, run.repay, run.holiday)}</p>}
-          {story.state === 'carries' && p.fewest && <p data-testid="dscr-fewest-line">{p.fewest.text}</p>}
-          {p.past?.reconcile && <p data-testid="years-reconcile" class="text-ink">{p.past.reconcile}</p>}
+          {notes}
         </div>
-        <Tests caption={story.open ? S.why.ratiosCaption : S.why.tests.caption} head={S.why.tests} yes={S.why.tests.yes} no={S.why.tests.no} rows={w.tests}
-          tid={(id) => ({ minimum: 'dscr-lowest', average: 'dscr-average', 'average-without': 'dscr-average-without' })[id]} />
+        {tests}
       </div>
     </div>
     {w.loan && <Facts title={S.why.loan.title} rows={w.loan} tid={(id) => `dscr-${id}`} />}
   </Asked>;
 
-  // 3. What would make it work? The ready plans, each one line and one "Use this"; said only when short.
-  const b = p.reach?.breaks;
-  // The check's head (MEND1b, the project report's MEND1): the count, the loan as asked drawn year by year, why its weakest
-  // year misses and what reaches the benchmark (said here once), then the locks and the plans left, least change first.
-  const mv = whole && mend && story.why ? mendViewOf(mend, story.why.tests, b) : undefined;
   const plansLine = story.fix?.kind === 'plans' ? (story.fix.plans.length === 1 ? MEND.plans.one : MEND.plans.some(story.fix.plans.length)) : undefined;
   const fix = story.fix && <Asked id="fix" q={mv ? S.fix.q : story.fix.q} a={mv ? undefined : story.fix.a}>
-    {mv && <MendHead v={mv} id="dscr" part={MEND.part} />}
+    {mv && <MendHead v={mv} id="dscr" part={MEND.part} tests={tests} notes={notes} />}
     {mv && options.length > 0 && <Locks id="dscr" words={MEND.locks} on={locks} set={setLocks} />}
     {mv && (plansLine ? <p data-testid="dscr-plans-line" class="ans-note mt-6 text-ink">{plansLine}</p>
       : options.length > 0 && !open.length ? <p data-testid="dscr-locked" class="ans-note mt-6 text-ink">{MEND.locked}</p>
       : story.fix.kind === 'none' || !mv.worst ? <p class="ans-note mt-6 text-ink">{story.fix.kind === 'profit' ? S.fix.profit(b?.fy ?? '', b?.pbdit?.by ?? '', b?.pbdit?.pct) : S.fix.none}</p> : null)}
+    {mv && w?.loan && <div class="mt-6 max-w-sm"><Facts title={MEND.asked} rows={w.loan} tid={(id) => `dscr-${id}`} /></div>}
     <Plans plans={story.fix.plans} use={N.options.use} head={N.options.head} onUse={(id, least) => { const o = options.find((x) => x.id === id); if (o) useFix(o, least); }} />
     {!mv && whole && story.fix.kind === 'plans' && b?.pbdit?.way === 'rise' && <p class="ans-note">{S.room.profit(b.fy, b.pbdit.by, b.pbdit.pct)}</p>}
     {pro && !locks.includes('money') && roomOf('amount')}
