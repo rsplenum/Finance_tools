@@ -7,7 +7,7 @@
 import type { ComponentChildren } from 'preact';
 import { partNote, type BenchmarkField, type CheckRow, type ViableLine } from './board-model';
 import { bound } from './doc/doc';
-import { BUTTON, HINT, TextField } from './fields';
+import { BUTTON, HINT, TextField, yearsIn } from './fields';
 
 const MUTED = 'text-ink-muted';
 const INK = { meets: 'text-good', misses: 'text-bad', wait: MUTED } as const;
@@ -99,7 +99,7 @@ export function Said({ l, alone, pre = 'rep' }: { l: ViableLine; alone?: boolean
       {l.fixes.map((f) => <li key={f} class="py-0.5 text-good">✓ {f}</li>)}
       {l.still.map((f) => <li key={f} class="py-0.5 text-bad">✗ {f}</li>)}
     </ul>}
-    <p class="mt-1.5 text-sm text-ink">{alone && <span class={MUTED}>Alone: </span>}<span data-testid={`${pre}-text-${l.id}`}>{l.text}</span></p>
+    <p class="mt-1.5 text-sm text-ink">{alone && <span class={MUTED}>Alone: </span>}<span data-testid={`${pre}-text-${l.id}`}>{yearsIn(l.text)}</span></p>
     {l.note && <p class={`mt-0.5 text-sm ${MUTED}`}>{l.note}</p>}
   </>;
 }

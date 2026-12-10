@@ -7,7 +7,7 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { Benchmarks, Checks, Lever } from '../Board';
 import { PlanLever } from '../MakeItWork';
-import { BUTTON, FILLED, HINT, TextField } from '../fields';
+import { BUTTON, FILLED, HINT, TextField, keepYears } from '../fields';
 import { amountOf, tidyAmount, type CmaState } from './model';
 import {
   CMA_AS_TYPED, cmaBoardOf, cmaPlanOf, cmaViableOf, levelsOf, sameCmaLevers,
@@ -93,7 +93,7 @@ function Viable({ s, misses, update, use }: { s: CmaState; misses: boolean; upda
         unit="₹" inputMode="decimal" value={s.promotersMost} tidy={tidyAmount} invalid={bad}
         said={bad ? 'Not understood. Type 10,00,000 or 10 L.' : undefined} onCommit={(promotersMost) => update((x) => ({ ...x, promotersMost }))} />
       {b.steps.length
-        ? <ol data-testid="cma-plan-steps" class="mt-3 list-decimal space-y-0.5 pl-5 text-sm text-ink">{b.steps.map((t) => <li key={t}>{t}</li>)}</ol>
+        ? <ol data-testid="cma-plan-steps" class="mt-3 list-decimal space-y-0.5 pl-5 text-sm text-ink">{b.steps.map((t) => <li key={t}>{keepYears(t)}</li>)}</ol>
         : <p data-testid="cma-plan-steps" class="mt-3 text-sm text-ink">No lever moves: nothing within its limit helps.</p>}
       {b.promoters && <p data-testid="cma-plan-promoters" class={`mt-1 text-sm ${b.over ? 'font-medium text-bad' : 'text-ink'}`}>{b.promoters}</p>}
       <p data-testid="cma-plan-verdict" class={`mt-2 text-sm font-medium ${tone(b.works)}`}>{b.verdict}</p>

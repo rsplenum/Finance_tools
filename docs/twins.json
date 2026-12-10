@@ -2616,6 +2616,11 @@
           "kind": "shared",
           "where": "the desk side (Shape, POL5): what the figure leaves out, through keepYears",
           "at": "Shape"
+        },
+        {
+          "file": "site/src/cma/Levels.tsx",
+          "kind": "shared",
+          "where": "CMA, both modes: the plan’s steps (\"Due within 12 months of 2026-27’s end\"), through keepYears"
         }
       ]
     },

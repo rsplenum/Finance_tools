@@ -2645,10 +2645,10 @@ check('report-2', '/project-report/', async () => {
   await leave(page, 'field=Sales in a full first year', '70 L');
   await expectText(page, v, 'rep-cause-earns', /^Earns too little for this loan/, 'Make it work: the cause');
   await expectText(page, v, 'rep-work-keep-h', 'Keep the loan you asked for', 'Make it work: the ways that pass alone, the loan kept first (FIX1, CHECK1)');
-  await expectFigures(page, v, 'rep-work-text-sales-0', '82,11,000 70,00,000', 'Make it work: more sales');
+  await expectFigures(page, v, 'rep-work-text-sales-0', '70,00,000 82,11,000', 'Make it work: more sales');
   await expectText(page, v, 'rep-work-lead', /^Each way below meets every benchmark/, 'Make it work: each way meets every level missed, said once (CHECK1)');
   await expectFigures(page, v, 'rep-work-ask-sales-0', '1,41,43,206', 'the plant asked inside its card');
-  await expectFigures(page, v, 'rep-work-text-fix-0', '9,35,000 25,00,000', 'Make it work: a smaller loan, by fix.ts');
+  await expectFigures(page, v, 'rep-work-text-fix-0', '25,00,000 9,35,000', 'Make it work: a smaller loan, by fix.ts');
   if (await page.getByTestId('rep-work-not').count() || await page.getByTestId('rep-work-change-not').count()) v('the ways that do not reach are still listed (FIX1, D-UX-352)');
   await shortOnce(page, v, 'case R at 70 lakh of sales');
   if (await page.getByTestId('rep-checks').getByText('Interest cover').count() > await page.locator('#benchmarks').getByText('Interest cover').count()) v('a ratio under a cause is listed again below it (D-UX-237)');
@@ -2708,7 +2708,7 @@ check('report-2', '/project-report/', async () => {
   await expectText(page, v, 'rep-plan-count', /^With these changes: /, 'CHECK1: the sliders\' score, said as the slider moves');
   // A step is a tenth of a per cent: 70,00,000 × 1.001 = 70,07,000.
   await expectFigures(page, v, 'rep-move-sales', '0.1%', 'the sales slider a step on');
-  await expectFigures(page, v, 'rep-plan-steps', '70,07,000 70,00,000 0.1%', 'a slider moved');
+  await expectFigures(page, v, 'rep-plan-steps', '70,00,000 70,07,000 0.1%', 'a slider moved');
   await expectFigures(page, v, 'rep-check-dscrLowest', '… misses …', 'the key figures above as typed');
   if (await page.inputValue('field=Sales in a full first year') !== '70,00,000') v('a slider changed a typed figure');
   await leave(page, 'field=The most the promoters can bring in all, if known', '12 L');
@@ -2939,8 +2939,8 @@ check('report-4', '/project-report/', async () => {
     ['#fld-product-0-price', '1,500'], ['field=When will you start selling?', '2026-11'], ['field=Materials and other variable costs (% of sales)', '60'], ['field=Fixed costs a month', '10 L'], ['field=Fixed costs: growth a year (%)', '5'], ['field=Working-capital limit you will ask for', '53 L'], ['field=Its interest rate (% a year)', '9.3'], ['#fld-drawings', '0']])
     await leave(page, id, value);
   await expectText(page, v, 'rep-cause-assets', /^The assets wear out faster than the loan is repaid/, 'case F\'s cause');
-  await expectFigures(page, v, 'rep-work-text-fix-0', '1,13,10,000 2,50,00,000', 'case F: the smaller loan over 15 years');
-  await expectFigures(page, v, 'rep-work-text-fix-1', '1,75,20,000 2,50,00,000 11 15', 'case F: the smaller loan over 11 years');
+  await expectFigures(page, v, 'rep-work-text-fix-0', '2,50,00,000 1,13,10,000', 'case F: the smaller loan over 15 years');
+  await expectFigures(page, v, 'rep-work-text-fix-1', '2,50,00,000 1,75,20,000 15 11', 'case F: the smaller loan over 11 years');
   await page.getByTestId('rep-work-use-fix-1').click();
   await expectFigures(page, v, 'rep-used', '… 1,75,20,000 … 180 … 132 …', 'case F\'s change used');
   if (await page.getByTestId('rep-misses').count()) v('case F still misses after Use this');
@@ -3054,7 +3054,7 @@ check('report-7', '/project-report/', async () => {
   await page.check('field=Property for part, CGTMSE for the rest…');
   await expectText(page, v, 'rep-needs', /The collateral: its market value, for the part CGTMSE does not guarantee/, 'hybrid security, the property\'s value not yet typed');
   await leave(page, 'field=Collateral: its market value', '5 L');
-  await expectFigures(page, v, 'rep-hybrid', '17,72,219 22,72,219 5,00,000', 'hybrid security');
+  await expectFigures(page, v, 'rep-hybrid', '22,72,219 5,00,000 17,72,219', 'hybrid security');
   await page.check('field=Neither');
   // The holiday runs to the first sales until typed, and the period reads back in all (D-UX-174). Its box is one of
   // Professional's (MODE3, ledger UX-24.3 and .4): shown there filled in, marked Assumed, with the other figures Simple
@@ -3755,7 +3755,7 @@ check('cma-4', '/cma/', async () => {
   await expectText(page, v, 'cma-ratio-years-currentRatio-2024-25', '1.097', 'RATIOS fix 2: an audited 1.0966 against at least 1.10 prints enough places to read below it');
   await page.getByTestId('cma-viable').click();
   await expectFigures(page, v, 'cma-move-sales', '8.4%', 'how far case K\'s sales can fall');
-  await expectFigures(page, v, 'cma-text-sales', '… 4,76,32,000 … 5,20,00,000 …', 'case K\'s sales at the edge');
+  await expectFigures(page, v, 'cma-text-sales', '… 5,20,00,000 … 4,76,32,000 …', 'case K\'s sales at the edge');
   await layout(page, v, 'the CMA example, 390 px');
   const viable = page.getByTestId('cma-viable');
   if (await viable.getAttribute('aria-expanded') !== 'true') v('the CMA\'s "How far can sales fall?" does not stay open');
@@ -3913,7 +3913,7 @@ check('cma-7', '/cma/', async () => {
   await expectFigures(page, v, 'cma-short-currentRatio', '… short … 5,60,000 …', 'case M\'s current ratio');
   // RC-2: the red verdict leads to its way forward, Make it viable, opened with its plan at the top.
   await page.getByTestId('cma-to-viable').click();
-  await expectFigures(page, v, 'cma-plan-steps', '… 2,66,88,000 … 2027-28 … 2,40,00,000 … 11.2% … 3,11,112 …', 'case M\'s plan');
+  await expectFigures(page, v, 'cma-plan-steps', '… 2027-28 … 11.2% … 2,40,00,000 … 2,66,88,000 … 3,11,112 …', 'case M\'s plan');
   await expectFigures(page, v, 'cma-plan-verdict', 'misses', 'case M\'s plan without the promoters\' most');
   if (await page.getByTestId('cma-plan-use').count()) v('RC-2: a plan that still misses offers "Use this plan"');
   await leave(page, 'field=The most the promoters can bring as capital, if known', '10 L');
