@@ -1570,6 +1570,8 @@ button.review-line:hover { background: color-mix(in oklch, var(--ink) 5%, transp
 .review-tag::before { content: ''; width: 0.5rem; height: 0.5rem; border-radius: 9999px; background: var(--marigold); }
 .review-tag.is-yours { margin-left: 0.5rem; font-weight: 500; color: var(--ink-muted); }
 .review-tag.is-yours::before { background: transparent; border: 1.5px solid var(--ink-muted); }
+/* MEND1: a line a plan changed at the check, under its label, in the good tone it was fixed with. */
+.review-changed { display: block; color: var(--good); font-weight: 500; }
 .review-assumed { margin-top: 0.75rem; padding-top: 0.5rem; border-top: 1px dashed var(--line); }
 .review-assumed ul { list-style: none; margin: 0.25rem 0 0; padding: 0; }
 .review-line.is-assumed .review-val { font-weight: 450; color: var(--ink-muted); }

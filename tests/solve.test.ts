@@ -39,6 +39,7 @@ function written(x: ReportInput, ms: Move[], one?: Move): ReportInput {
     if (m.id === 'use') y.utilisationPct = (x.utilisationPct as number[]).map((u) => (u >= most ? u : Math.min(most, r1(u + (m.to - m.from) - b / 10))));
     if (m.id === 'price') { const k = Math.round((m.to / m.from - 1) * 1000) - b; y.price = k ? Math.ceil((x.price as number) * (1 + k / 1000) * 100 - 1e-6) / 100 : x.price; }
     if (m.id === 'priceGrowth') y.priceGrowthPct = r1(m.to - b / 10);
+    if (m.id === 'sales') { const k = Math.round((m.to / m.from - 1) * 1000) - b; y.sales = k ? Math.ceil((m.from * (1 + k / 1000)) / 1000 - 1e-9) * 1000 : m.from; }
   }
   return y;
 }
@@ -324,6 +325,12 @@ describe('a plan that moves the repayment ends on whole years (D-POL-24)', () =>
     expect(q.least?.interestLess).toBeCloseTo(-(1438000 * 10 / 1200) * 7 / 2, 4);
   });
   it('a plan on whole years already, or with no repayment moved, has none beside it', () => {
-    for (const q of solved(x).plans) if (q.id !== 'borrowLess') expect(q.least).toBeUndefined();
+    // Balanced moves the loan and a holiday of 2, its 60 instalments kept: no instalment count moved, none beside it.
+    // Earn more raises typed sales (MEND1) by 2% to 76,50,000 with a holiday of 2 and 70 instalments, 72 months, six
+    // whole years; 65 instalments, the least that works, sits beside it.
+    for (const q of solved(x).plans) if (q.id === 'balanced') expect(q.least).toBeUndefined();
+    const em = by(solved(x), 'earnMore');
+    expect(moves(em)).toEqual([['moratorium', 0, 2], ['instalments', 60, 70], ['sales', 7500000, 7650000]]);
+    expect([termMonths(em.input) % 12, works(em.input), em.least && moves({ ...em, moves: em.least.moves })[1]]).toEqual([0, true, ['instalments', 60, 65]]);
   });
 });

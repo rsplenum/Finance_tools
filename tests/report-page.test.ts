@@ -779,19 +779,20 @@ describe('Fix it for me on the page (FIX1)', () => {
     const v = solvedOf(SM)!;
     expect(v.nearest).toBeUndefined();
     // The moves are tests/solve.test.ts's by hand; the use rises as many points in every year, held to 85% at most.
+    // Least strain first (MEND1, D-UX-176): each move's share of its way's room, added up (engine/solve.ts `strain`).
     expect(v.plans.map((c) => [c.id, c.title, c.lines, c.passes, c.counts])).toEqual([
-      ['borrowLess', 'Borrow less', ['Term loan: ₹75,00,000 → ₹54,03,000', 'Holiday before the first instalment: 6 months → 10 months'],
-        'Passes all 8 checks, and cash never runs out', 'Before: 4 of 8. Now: 8 of 8.'],
       ['earnMore', 'Earn more', ['Holiday before the first instalment: 6 months → 10 months', 'Use of the capacity by year: 50%, 65%, 80% → 53.6%, 68.6%, 83.6%'],
         'Passes all 8 checks, and cash never runs out', 'Before: 4 of 8. Now: 8 of 8.'],
       ['balanced', 'Balanced', ['Term loan: ₹75,00,000 → ₹71,45,000', 'Holiday before the first instalment: 6 months → 9 months', 'Use of the capacity by year: 50%, 65%, 80% → 55.3%, 70.3%, 85%'],
+        'Passes all 8 checks, and cash never runs out', 'Before: 4 of 8. Now: 8 of 8.'],
+      ['borrowLess', 'Borrow less', ['Term loan: ₹75,00,000 → ₹54,03,000', 'Holiday before the first instalment: 6 months → 10 months'],
         'Passes all 8 checks, and cash never runs out', 'Before: 4 of 8. Now: 8 of 8.']]);
     // By hand: Borrow less 54,03,000 × 11% × 7/12 = 3,46,692.50 of interest, no margin at 50% (debtors of 18,49,315.07 within
     // the limit), 26,81,250 less: 19,62,442.50; Earn more's debtors at 53.6%, 19,82,465.75, sit within the limit, so it
     // asks nothing more; Balanced 4,58,470.83 of interest and 45,342.47 of margin at 55.3%: 3,77,563.30. No plan keeps
     // cash at the start since D-POL-49 (the part year's current ratio, which asked for it, sets nothing).
-    const hand = [bringsByHand(5403000, 50, 0), bringsByHand(7500000, 53.6, 0), bringsByHand(7145000, 55.3, 0)];
-    expect(hand.map((h) => h.toFixed(2))).toEqual(['1962442.50', '0.00', '377563.30']);
+    const hand = [bringsByHand(7500000, 53.6, 0), bringsByHand(7145000, 55.3, 0), bringsByHand(5403000, 50, 0)];
+    expect(hand.map((h) => h.toFixed(2))).toEqual(['0.00', '377563.30', '1962442.50']);
     expect((30000000 * 0.536 * 45) / 365).toBeLessThan(2000000);
     v.plans.forEach((c, k) => {
       const more = Math.ceil(own(applySolution(SM, c).s) - own(SM) - 1e-6);
@@ -809,9 +810,9 @@ describe('Fix it for me on the page (FIX1)', () => {
       expect(inputOf(back)).toEqual(inputOf(SM));
       return changes.map((k) => `${k.label}: ${k.was} → ${k.now}`);
     });
-    expect(wrote).toEqual([['Term loan: 75 L → 54,03,000', 'Holiday: 6 → 10'],
-      ['Use of the capacity: 50, 65, 80 → 53.6, 68.6, 83.6', 'Holiday: 6 → 10'],
-      ['Use of the capacity: 50, 65, 80 → 55.3, 70.3, 85', 'Term loan: 75 L → 71,45,000', 'Holiday: 6 → 9']]);
+    expect(wrote).toEqual([['Use of the capacity: 50, 65, 80 → 53.6, 68.6, 83.6', 'Holiday: 6 → 10'],
+      ['Use of the capacity: 50, 65, 80 → 55.3, 70.3, 85', 'Term loan: 75 L → 71,45,000', 'Holiday: 6 → 9'],
+      ['Term loan: 75 L → 54,03,000', 'Holiday: 6 → 10']]);
   });
   it('keeps within the most the promoters can bring, and names what the nearest leaves short when none passes', () => {
     // The promoters bring ₹26,81,250 now (the cost of ₹1,01,81,250 less the loan). At ₹40,00,000 they can bring 13,18,750

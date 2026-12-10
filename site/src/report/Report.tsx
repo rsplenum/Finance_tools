@@ -60,6 +60,8 @@ import { Read } from './Read';
 import { Words } from './Words';
 import { RunningLoans } from './Running';
 import { FixIt } from './FixIt';
+import { LOCK_LEVERS, Locks, MendHead } from './Mend';
+import type { LockId } from '../../../engine/mend';
 import { Live, Ratios, Summary, WhatIf, type Assumption } from './CheckPage';
 import { Scenarios } from '../worked/Scenarios';
 import type { ScenarioText } from '../worked/scenarios';
@@ -74,6 +76,7 @@ import {
   checkKey, carryView, reportScenariosOf, heldOf, applyRepay, type CheckRow, type Repayment, type CarryView, type FixCard, type LeverId, type Levers, type PlanChange, type WorkCard, type WorkView, type PlanView, type ReportFacts, type ReportPreview, type ReportState,
   type ViableView, type ViewRow, type ViewTable,
 } from './model';
+import { mendOf } from './model';
 
 type Update = (f: (s: ReportState) => ReportState) => void;
 const MUTED = 'text-ink-muted';
@@ -291,7 +294,11 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
     requestAnimationFrame(look);
   };
   // "Use this plan" (MV3): the fields it wrote, each marked with what it was, until undone or kept.
-  const [used, setUsed] = useState<PlanChange[]>([]);
+  const [used, setUsed0] = useState<PlanChange[]>([]);
+  // What a way used at the check changed (MEND1): marked "changed at the check" in the data review until undone or the
+  // form starts afresh; the figure it was is the first one, however many ways were used on it since.
+  const [atCheck, setAtCheck] = useState<PlanChange[]>([]);
+  const setUsed = (u: PlanChange[]) => { setUsed0(u); setAtCheck((a) => [...a, ...u.filter((c) => c.key !== 'pending' && !a.some((x) => x.field === c.field))]); };
   const use = (l: Levers) => { const a = applyPlan(s, l); setS(a.s); setUsed(a.changes); focusNext('#report-h'); };
   // Make it work's Use this (OR11d): one way's figures, with the same undo.
   const useWay = (w: WorkCard) => { const a = applyWay(s, w); setS(a.s); setUsed(a.changes); focusNext('#report-h'); };
@@ -312,7 +319,7 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
   }, [cbase, live]);
   const cv = live && carried?.on === cbase ? carried.v : undefined;
   // Its question answered: the line that said it was open gives way to what the answer wrote, under the same undo.
-  const answer = (t: string) => { const a = answerPending(s, t); setS(a.s); setUsed((u) => [...u.filter((c) => c.key !== 'pending'), ...a.changes]); };
+  const answer = (t: string) => { const a = answerPending(s, t); setS(a.s); setUsed0((u) => [...u.filter((c) => c.key !== 'pending'), ...a.changes]); };
   // Check and confirm (OR8): the page's own state, never the draft's (a field there drops older drafts, useKept), so a
   // reload asks again. The tables show once checked; a download only on the figures as checked.
   const key = useMemo(() => checkKey(s), [s]);
@@ -326,11 +333,11 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
     t?.focus({ preventScroll: true });
   };
   const confirm = () => { setChecked(key); setSeen(true); focusNext('#download-h'); };
-  const undo = () => { setS((x) => undoPlan(x, used)); setUsed([]); };
+  const undo = () => { setS((x) => undoPlan(x, used)); setUsed0([]); setAtCheck((a) => a.filter((c) => !used.some((u) => u.field === c.field && u.was === c.was))); };
   // Clear all, with an undo until the next figure is typed (review finding 5), as on every tool (UXR5b, S16).
   // A cleared form starts at its first head (ledger UX-24.1), and its Undo brings back the head the reader was on.
   const clearedAt = useRef<StepId>();
-  const c0 = useStart('rep', own, setOwn, () => BLANK, () => { setUsed([]); setChecked(undefined); setSeen(false); clearedAt.current = step; flip('project'); });
+  const c0 = useStart('rep', own, setOwn, () => BLANK, () => { setUsed0([]); setAtCheck([]); setChecked(undefined); setSeen(false); clearedAt.current = step; flip('project'); });
   const c = { ...c0, undo: () => { c0.undo(); if (clearedAt.current) flip(clearedAt.current); clearedAt.current = undefined; } };
   // The security cover's row links to the collateral field (review finding 4); property is chosen first.
   const toCollateral = (e: Event) => { e.preventDefault(); if (!withProperty(s)) update((x) => ({ ...x, security: 'property' })); afterDraw(() => reach('fld-collateral', (el) => { into.current(el); focusBox(el); })); };
@@ -385,10 +392,10 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
   const pop = useStepPop(NAMES);
   // The worked example opens on the check, its answer and its paper at once; Clear puts the step and the rest back.
   view0.current = () => ({ step, used, fixNote, checked, seen });
-  enter0.current = () => { flip('check', false); setUsed([]); setFixNote(undefined); setChecked(undefined); setSeen(false); };
+  enter0.current = () => { flip('check', false); setUsed0([]); setFixNote(undefined); setChecked(undefined); setSeen(false); };
   // Start again (UX-8.4): the first head, nothing of the example left.
   home0.current = () => { enter0.current(); flip('project', false); };
-  back0.current = (v) => { flip(v.step, false); setUsed(v.used); setFixNote(v.fixNote); setChecked(v.checked); setSeen(v.seen); };
+  back0.current = (v) => { flip(v.step, false); setUsed0(v.used); setFixNote(v.fixNote); setChecked(v.checked); setSeen(v.seen); };
   // Shown at once, in the page itself, so a link's own jump and focus land on a box that is there; the state follows.
   const flip = (id: StepId, keep = true) => {
     root.current?.querySelectorAll<HTMLElement>('[data-step]').forEach((el) => { el.hidden = el.dataset.step !== id; });
@@ -447,7 +454,7 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
   const toStep = (id: StepId) => { if (peek.current?.open) peek.current.close(); go(id); };
   // The answer heads the report's own page at every width (FLOW3, D-UX-433: the answer at the end, as on the DSCR).
   const answerEl = <Answer s={s} p={p} cv={cv} update={update} used={used} counts={fixNote?.on === used ? fixNote.text : undefined} undo={undo}
-    keep={() => setUsed([])} answer={answer} toBox={toBox} ok={ok} beside={false} pro={pro} />;
+    keep={() => setUsed0([])} answer={answer} toBox={toBox} ok={ok} beside={false} pro={pro} />;
   const companion = <Companion s={s} p={p} cv={cv} left={leftOf(s, p)} ok={ok} step={step} go={toStep} paper={paper} pages={pages} open={open} onOpen={openPaper} sheet />;
   // Locked (Rahul's review of NEW2; open only with ?paper=open until PAY1), the paper shows its first page, the rest blank.
   const sheets = <div data-testid="rep-paper"><Paper doc={paper} pages={pages} label="Your project report so far" only={open ? undefined : SAMPLE} /></div>;
@@ -508,7 +515,7 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
       <div data-rail-col class="builder-rail max-lg:contents">
         <Review s={s} p={p} pro={pro} steps={steps} at={at} left={left} total={leftAll} end={step === 'check'} rows={rows} toRow={toRow} onGo={(i) => go(steps[i].id)} limits={lims}
           done={(id) => left[id] === 0 && (id === 'check' ? ok : id === 'words' ? figures : (rows[id]?.length ?? 0) > 0 || STEP_IDS.indexOf(id) < far)}
-          assumed={assumedRows} assumedBoxes={ASSUMED_BOXES} />
+          assumed={assumedRows} assumedBoxes={ASSUMED_BOXES} changed={new Map(atCheck.map((c) => [c.field, c.was]))} />
       </div>
       <div class="builder-steps">
       <div class="mt-6">
@@ -905,6 +912,8 @@ function Result({ s, p, cv, update, use, useWay, useRepay, useFix, toField, toCo
     return () => clearTimeout(t);
   }, [base, roomy]);
   const room = roomy && roomOn?.on === base && roomOn.v?.meets ? roomOn.v : undefined;
+  // The sides the borrower holds (MEND1): the plans and the sliders are worked without them.
+  const [locks, setLocks] = useState<LockId[]>([]);
   const toBenchmarks = (e?: Event) => {
     e?.preventDefault(); setBm(true);
     afterDraw(() => {
@@ -931,7 +940,10 @@ function Result({ s, p, cv, update, use, useWay, useRepay, useFix, toField, toCo
       {figures && <Summary s={s} p={p} update={update} state={state} assumed={assumed} open={editing} setOpen={setEditing}
         live={<Live cv={cv} work={verdict?.work} />} scheme={schemeNotes} toStep={toField} />}
       {figures && verdict && p.checks && <Ratios s={s} p={p} update={update} head={verdict.head} w={w} emphasis={bm} setEmphasis={setBm} collateral={collateral} />}
-      {ask && <Work s={s} p={p} w={w} waiting={work?.on !== wbase} repay={repay} useWay={useWay} useRepay={useRepay} useFix={useFix} toField={toField} />}
+      {/* MEND1: while the report misses, the sliders sit in Make it work, under the plans and their locks; once it works,
+          in Try it, still the borrower's to tune. */}
+      {ask && <Work s={s} p={p} w={w} waiting={work?.on !== wbase} repay={repay} useWay={useWay} useRepay={useRepay} useFix={useFix} toField={toField}
+        locks={locks} setLocks={setLocks} tune={figures && <Tune s={s} p={p} base={base} ways={ways} update={update} use={use} toBenchmarks={toBenchmarks} locks={locks} />} />}
       {/* One place to try things (POL7, UX-32 §6): the report with things worse, cases of your own and the sliders, under one
           head after the fixes; each nothing to the report until it is used. */}
       {figures && <section id="try-it" data-testid="rep-try" aria-labelledby="try-it-h" class="mt-12">
@@ -939,7 +951,7 @@ function Result({ s, p, cv, update, use, useWay, useRepay, useFix, toField, toCo
         <p class={`max-w-prose ${HINT}`}>See how the report holds if things go worse, try cases of your own, or move the figures yourself. Nothing here changes your report until you use it.</p>
         {p.checks && <WhatIf s={s} room={room} names={Object.fromEntries(p.checks.map((c) => [c.id, c.label]))} />}
         {p.checks && <Scenarios list={s.scenarios ?? []} view={scView} head="h4" onChange={(l) => update((x) => ({ ...x, scenarios: l }))} />}
-        <Tune s={s} p={p} base={base} ways={ways} update={update} use={use} toBenchmarks={toBenchmarks} />
+        {!ask && <Tune s={s} p={p} base={base} ways={ways} update={update} use={use} toBenchmarks={toBenchmarks} />}
       </section>}
       {/* The loan's life (O2), as the DSCR draws it: what it costs, the balance falling, each payment's split, the years. */}
       {figures && p.schedule && <div id="loan-life"><Schedule sch={p.schedule} /></div>}
@@ -1068,10 +1080,13 @@ const WORK_TID = (part: WayPart, id: string) => (part === 'card' ? `rep-work-${i
  * (D-UX-352), none marked best (D-UX-229). First the ways that keep the loan as asked, then those that change it, then
  * the mixes of smaller changes (FixIt). "Use this" writes a way into the answers, with an undo; a way's question (the
  * plant's sales, the larger plant's cost) is asked once it is used, at the top of the step (D-UX-252 (1)). */
-function Work({ s, p, w, waiting, repay, useWay, useRepay, useFix, toField }: {
+function Work({ s, p, w, waiting, repay, useWay, useRepay, useFix, toField, locks, setLocks, tune }: {
   s: ReportState; p: ReportPreview; w?: WorkView; waiting: boolean; repay?: RepayRow; useWay: (c: WorkCard) => void; useRepay: (r: RepayRow) => void;
   useFix: (c: FixCard) => void; toField: (id: string) => (e: Event) => void;
+  locks: LockId[]; setLocks: (l: LockId[]) => void; tune: ComponentChildren;
 }) {
+  // MEND1: the count and the cause on the DSCR chart first (one run of the report), then whole plans worked at once.
+  const mend = useMemo(() => mendOf(s), [s]);
   const keep = w?.keep ?? [], change = w?.change ?? [], single = keep.length + change.length + (repay ? 1 : 0), kept = keep.length > 0 || !!repay;
   // Each way on Make it work's card (TWIN2); a repayment taken to whole years has the fewest beside it (D-POL-24).
   const ways = (cs: WorkCard[]) => cs.map((c) => ({ id: c.key, title: c.head, text: c.text, notes: c.notes, ...(c.ask ? { ask: c.ask.note } : {}), ...(c.least ? { least: c.least } : {}), c }));
@@ -1079,20 +1094,24 @@ function Work({ s, p, w, waiting, repay, useWay, useRepay, useFix, toField }: {
     onUse={(w) => useWay(w.c)} onLeast={(w) => w.c.least && useWay({ ...w.c, change: w.c.least.change })}>{children}</WayList>;
   return <section id="make-it-work" data-testid="rep-work" tabIndex={-1} aria-labelledby="make-it-work-h" class="mt-8">
     <h3 id="make-it-work-h" class="text-sub text-ink">{W.work}</h3>
+    {mend && <MendHead v={mend} />}
+    <Locks on={locks} set={setLocks} />
+    <FixIt s={s} useFix={useFix} toField={toField} auto locks={locks} />
+    {tune}
     {waiting ? <p data-testid="rep-work-wait" role="status" class={`mt-2 ${HINT}`}>{W.workWait}</p> : <>
       {!w && <p data-testid="rep-work-wait" class={`mt-2 ${HINT}`}>{W.workNone}</p>}
+      {single > 0 && <h4 data-testid="rep-work-one-h" class="mt-10 text-sub text-ink">{W.oneAlone}</h4>}
       {single > 0 && <p data-testid="rep-work-lead" class="mt-1 text-sm text-ink">{p.misses ? (p.short ? W.workLeadBoth : W.workLead) : W.workLeadCash}</p>}
       {kept && <>
-        <h4 data-testid="rep-work-keep-h" class="mt-4 font-medium text-ink">{W.keep}</h4>
+        <h5 data-testid="rep-work-keep-h" class="mt-4 font-medium text-ink">{W.keep}</h5>
         {list(keep, 'rep-work-keep', repay && <WayCard w={{ id: 'repay', title: W.repay, text: `${repay.label}: interest over the loan ${repay.interest}; ${repay.instalments}.` }}
           tid={WORK_TID} use={W.use} onUse={() => useRepay(repay)} />)}
       </>}
       {change.length > 0 && <>
-        <h4 data-testid="rep-work-less-h" class="mt-4 font-medium text-ink">{kept ? W.less : W.lessOnly}</h4>
+        <h5 data-testid="rep-work-less-h" class="mt-4 font-medium text-ink">{kept ? W.less : W.lessOnly}</h5>
         {list(change, 'rep-work-less')}
       </>}
       {w?.useCannot && <p data-testid="rep-work-use-cannot" class="mt-2 text-sm text-ink">{w.useCannot}</p>}
-      <FixIt s={s} useFix={useFix} toField={toField} auto={!single} />
     </>}
   </section>;
 }
@@ -1103,9 +1122,12 @@ function Work({ s, p, w, waiting, repay, useWay, useRepay, useFix, toField }: {
  * above the slider that changed them (the owner's note 10). The ways to repay compared (OR5) as cards, the way in use
  * named on the row itself; the benchmarks (BEN1), changed in the ratio table. How far sales can fall (D-UX-50) is in
  * What if now. */
-function Tune({ s, p, base, ways, update, use, toBenchmarks }: {
+function Tune({ s, p, base, ways, update, use, toBenchmarks, locks = [] }: {
   s: ReportState; p: ReportPreview; base: string; ways?: ReturnType<typeof repaymentView>; update: Update; use: (l: Levers) => void; toBenchmarks: (e: Event) => void;
+  /** MEND1: a held side's sliders stay at the figures as typed, so they are not shown. */
+  locks?: LockId[];
 }) {
+  const held = new Set(locks.flatMap((l) => LOCK_LEVERS[l]));
   const [planned, setPlan] = useState<{ on: string; plan: PlanView | undefined }>();
   const [lv, setLv] = useState<Levers>(AS_TYPED);
   const [touched, setTouched] = useState<LeverId[]>([]);
@@ -1125,7 +1147,7 @@ function Tune({ s, p, base, ways, update, use, toBenchmarks }: {
   const b = useMemo(() => (plan ? boardOf(plan, lv) : undefined), [plan, lv]);
   const move = (id: LeverId, n: number) => { setLv((l) => ({ ...l, [id]: n })); if (!touched.includes(id)) setTouched([...touched, id]); };
   const cards = (by: 'borrower' | 'lender', title: string) => {
-    const cs = plan && b ? plan.cards.filter((c) => c.by === by) : [];
+    const cs = plan && b ? plan.cards.filter((c) => c.by === by && !held.has(c.id)) : [];
     return cs.length > 0 && b && <>
       <h5 class="mt-4 text-base font-semibold text-ink">{title}</h5>
       <ul class="mt-1 space-y-2">{cs.map((c) => <PlanLever key={c.id} id={c.id} head={c.head} m={b.moves[c.id]} value={lv[c.id]} set={(n) => move(c.id, n)} />)}</ul>

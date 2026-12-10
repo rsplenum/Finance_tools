@@ -18,6 +18,7 @@ import { makeViable, type Longer, type Outcome } from '../../../engine/viable';
 import { AS_TYPED, LEVER_IDS, makePlan, withLevers, type LeverId, type Levers } from '../../../engine/plan';
 import { CAUSE_OF, makeWork, plantMachinery, type Cause, type Change, type Way as WorkWay, type WayId } from '../../../engine/work';
 import { SOLVE, solve, type PlanId, type Solution } from '../../../engine/solve';
+import { barsOf, causeOf, lockedMoves, verdictOf as benchCount, type Bar, type LockId } from '../../../engine/mend';
 import { compareRepayments, periodOf, type Way } from '../../../engine/repayment';
 import { monthText, scheduleView, type RepaymentWay, type ScheduleView } from '../worked/schedule';
 import { PERIOD_MONTHS, STEPPED, ScheduleRefused, instalmentsIn, stepOf, type HolidayInterest, type LoanTerms } from '../../../engine/loan';
@@ -1440,6 +1441,8 @@ export function applyWay(s: ReportState, card: { change: Change; ask?: { id: 'pl
 /** A plan as a card: each move as "was → becomes", what the promoters bring, the checks it passes, and the figures "Use
  * this plan" writes; `counts` is the strip once it is used. */
 export interface FixCard { id: PlanId; title: string; lines: string[]; brings?: string; passes: string; counts: string; change: Change;
+  /** The plan's DSCR by year for its small chart (MEND1), at the lowest year's level; and how much of its room it uses. */
+  bars: Bar[]; level: number; strain: number;
   /** A plan whose repayment was taken to whole years (D-POL-24): the plan as found, its line and its button. */
   least?: { line: string; use: string; card: FixCard } }
 /** The plans that pass; or, when none does, the nearest and what it leaves short, each with the box that moves it. */
@@ -1455,24 +1458,27 @@ const changeOf = (p: Solution): Change => {
     ...(has('loan') ? { amount: y.loan.amount } : {}), ...(has('cash') ? { cashAtStart: y.cashAtStart } : {}), ...(has('wc') ? { wcLimit: y.wcLimit } : {}),
     ...(has('moratorium') ? { moratoriumMonths: y.loan.moratoriumMonths } : {}), ...(has('instalments') ? { instalments: y.loan.instalments } : {}),
     ...(has('use') ? { utilisationPct: y.utilisationPct } : {}), ...(has('priceGrowth') ? { priceGrowthPct: y.priceGrowthPct } : {}),
+    ...(has('sales') ? { sales: y.sales } : {}),
     ...(has('price') ? { products: (y.products ?? []).map((q) => ({ unitsMonth: q.unitsMonth as number, price: q.price as number })) } : {}),
   };
 };
 let fixed: { on: string; v: FixView | undefined } | undefined;
+/** The lowest year's DSCR level, the bank's own where typed (ratios.json), for a chart's line. */
+const lowestLevel = (lv?: Levels) => levelFor('dscrLowest', 'fresh', lv);
 /** Fix it for me on the page: none while the report has no figures or already works. Each plan is written into the
  * answers as typed text and run again; one that no longer passes there is not offered. Worked once for the same answers. */
-export function solvedOf(s: ReportState): FixView | undefined {
-  const on = JSON.stringify(s);
+export function solvedOf(s: ReportState, locks: readonly LockId[] = []): FixView | undefined {
+  const on = JSON.stringify([s, [...locks].sort()]);
   if (fixed?.on === on) return fixed.v;
   const x = inputOf(s), lv = levelsOf(s.benchmarks), most = amountOf(s.promotersMost);
-  const q = solve(x, { levels: lv, ...(most !== undefined && most >= 0 ? { promotersMost: most } : {}) });
+  const q = solve(x, { levels: lv, locked: lockedMoves(locks), ...(most !== undefined && most >= 0 ? { promotersMost: most } : {}) });
   const view = (): FixView | undefined => {
     if ('needs' in q || 'blocked' in q) return undefined;
     const read = (d: { checks: RatioCheck[] }) => d.checks.filter((c) => c.meets !== undefined), met = (d: { checks: RatioCheck[] }) => d.checks.filter((c) => c.meets).length;
     const before = `${met(q.base.diagnosis)} of ${read(q.base.diagnosis).length}`, names = s.products.map((r, i) => r.name.trim() || `line ${i + 1}`);
     const months = (n: number) => `${n} month${n === 1 ? '' : 's'}`, money = (n: number) => (n ? `₹${figText(n)}` : 'none');
     const perYear = x.loan.frequency === 'quarterly' ? 4 : 12, termOf = (y: ReportInput) => years((y.loan.moratoriumMonths ?? 0) + ((y.loan.instalments as number) * 12) / perYear, 12);
-    const cardOf = (p: Pick<Solution, 'id' | 'moves' | 'input' | 'promoters'>): FixCard | undefined => {
+    const cardOf = (p: Pick<Solution, 'id' | 'moves' | 'input' | 'promoters' | 'strain'>): FixCard | undefined => {
       const change = changeOf(p as Solution), y = inputOf(applyWay(s, { change }).s), r = projectReport(y);
       if ('needs' in r || 'blocked' in r) return undefined;
       const d = diagnose(r, y, 'fresh', lv);
@@ -1486,11 +1492,13 @@ export function solvedOf(s: ReportState): FixView | undefined {
           case 'instalments': return [`Instalments: ${m.from} → ${m.to}, a term of ${termOf(y)}`];
           case 'use': return [`Use of the capacity by year: ${usesOf(x.utilisationPct)} → ${usesOf(y.utilisationPct)}`];
           case 'price': return (y.products ?? []).map((n, i) => `Price${names.length > 1 ? `, ${names[i]}` : ''}: ${priceText(x.products?.[i]?.price as number)} → ${priceText(n.price as number)}`);
+          case 'sales': return [`${s.salesBy === 'expansion' ? 'Today’s sales' : 'Sales'} a year: ${money(m.from)} → ${money(m.to)}`];
           default: return [`Prices rise a year: ${pctOf(m.from)} → ${pctOf(m.to)}`];
         }
       });
       const more = r.finance.promoter + r.finance.kept - p.promoters.now, n = read(d).length;
-      return { id: p.id, title: SOLVE.plans.find((k) => k.id === p.id)?.label ?? p.id, lines, change,
+      const level = lowestLevel(lv);
+      return { id: p.id, title: SOLVE.plans.find((k) => k.id === p.id)?.label ?? p.id, lines, change, bars: barsOf(r, level), level, strain: p.strain,
         ...(Math.abs(more) >= 0.5 ? { brings: more > 0 ? `You bring ₹${upRupees(more)} more.` : `You bring ₹${rupees(-more)} less.` } : {}),
         passes: `Passes all ${n} checks${q.base.report.cashShort ? ', and cash never runs out' : ''}`, counts: `Before: ${before}. Now: ${met(d)} of ${n}.` };
     };
@@ -1502,7 +1510,8 @@ export function solvedOf(s: ReportState): FixView | undefined {
       return [{ ...c, ...(l && lc ? { least: { card: lc, use: `Use ${ln} instalments`,
         line: `${l.interestLess >= 0 ? 'Shortest' : 'Longest'} that works: ${ln} instalments, a term of ${termOf(l.input)}, ₹${rupees(Math.abs(l.interestLess))} ${l.interestLess >= 0 ? 'less' : 'more'} interest. Banks write a tenure in whole years.` } } : {}) }];
     });
-    if (plans.length) return { plans };
+    // The least strained first (D-UX-176): the plan that asks the least of its room leads.
+    if (plans.length) return { plans: plans.sort((a, b) => a.strain - b.strain) };
     const near = q.plans.find((p) => !p.works), sales: [string, string] = s.salesBy === 'typed' ? ['fld-sales', 'Sales'] : ['fld-utilisation', 'Use of the capacity'];
     const still = near ? [
       ...near.still.map((id) => { const [field, box] = FIX_BOX[id][0] ? FIX_BOX[id] : sales; const n = labelOf(id); return { text: `${n[0].toUpperCase()}${n.slice(1)} stays short`, field, box }; }),
@@ -1515,6 +1524,36 @@ export function solvedOf(s: ReportState): FixView | undefined {
 }
 /** "Use this plan": the plan's figures written into the answers, with what each was, for the banner and its undo. */
 export const applySolution = (s: ReportState, card: FixCard) => applyWay(s, { change: card.change });
+
+// ---- The check that makes it work (MEND1, D-UX-438): the count, the cause on the DSCR chart; engine/mend.ts ----
+
+/** The head of Make it work: how many benchmarks miss and when cash runs out, the DSCR by year against the lowest year's
+ * level, and the cause of the weakest year in a line, its shortfall in rupees. Every figure is the engine's. */
+export interface MendView { count: string; bars: Bar[]; level: number; cause?: string; worst?: string }
+let mended: { on: string; v: MendView | undefined } | undefined;
+/** A ratio cut, never rounded, to two places: 1.2496 reads 1.24 against a level of 1.25, never 1.25 (money-maths-checks). */
+const cut2 = (n: number) => (Math.floor(n * 100 + 1e-9) / 100).toFixed(2);
+export function mendOf(s: ReportState): MendView | undefined {
+  const on = JSON.stringify(s);
+  if (mended?.on === on) return mended.v;
+  const x = inputOf(s), r = projectReport(x), lv = levelsOf(s.benchmarks);
+  let v: MendView | undefined;
+  if (!('needs' in r) && !('blocked' in r)) {
+    const d = diagnose(r, x, 'fresh', lv), n = benchCount(r, d), level = lowestLevel(lv), c = causeOf(r, d);
+    const miss = n.read - n.met, cash = n.cashShort ? `cash runs out in ${n.cashShort}` : '';
+    const count = n.works ? 'Every benchmark is met.' : `${miss ? `${miss} of ${n.read} benchmarks miss` : ''}${miss && cash ? ', and ' : ''}${cash}.`;
+    const cause = c && ({
+      part: `${c.fy} has ${c.months} months of sales, and the loan takes ₹${rupees(c.service)} in it.`,
+      ramp: `In ${c.fy} the plant runs at ${c.use}% of its capacity, against ${c.useLater}% later, and the loan takes ₹${rupees(c.service)}.`,
+      heavy: `${c.fy} is the loan’s heaviest year: ₹${rupees(c.service)}, against ₹${rupees(c.serviceAverage)} in an average year.`,
+      thin: `In ${c.fy} the business keeps ₹${cut2(c.keptPer100)} of each ₹100 of sales for the loan, which takes ₹${rupees(c.service)}.`,
+    } as const)[c.kind];
+    v = { count: count.charAt(0).toUpperCase() + count.slice(1), bars: barsOf(r, level), level,
+      ...(c ? { cause, worst: `Its cash covers the loan ${cut2(c.dscr)} times: ₹${upRupees(c.short)} more that year would reach ${c.level.toFixed(2)}.` } : {}) };
+  }
+  mended = { on, v };
+  return v;
+}
 
 // ---- What the business can carry (CAP1, docs/CAPACITY-FIRST.md §5.1): engine/capacity.ts's figure, its limit and the
 // changes that close the gap, each alone, in words; Use this writes one as typed text, under the same undo as a plan. ----

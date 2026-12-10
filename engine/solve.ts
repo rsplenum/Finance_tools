@@ -13,11 +13,16 @@
  * - `wc`: a smaller working-capital limit, the promoters bringing the margin;
  * - `moratorium` and `instalments`: a shorter or longer holiday and repayment, the whole term within the longest;
  * - `use`: more use of the capacity, every year by as many points, none above the most a plan takes;
- * - `price`: a higher price a unit; `priceGrowth`: prices rising faster a year.
+ * - `price`: a higher price a unit; `priceGrowth`: prices rising faster a year;
+ * - `sales` (MEND1): typed sales (no capacity to read) higher in every year by the same share, at most `salesMostPct`.
  * Never a move: variable or fixed costs, the rate, the collateral.
  *
  * The plans differ by the moves they may use: Borrow less (the promoters' side and the loan's terms), Earn more (the
  * business's side and the loan's terms, the loan as typed), Balanced (both sides in turn).
+ *
+ * Locks (MEND1, D-UX-438): a move the borrower has locked ("I cannot bring more money") is never moved; the plans are
+ * worked again without it. Each plan's strain is the share of each move's room it uses, added up; the page shows the
+ * plans that work least strained first (D-UX-176).
  *
  * The search, the same for each plan and deterministic: a run's score is the sum over the levels missed of the rupees
  * the worst year is short, plus the cash shortfall, each as a share of the project's cost; 0 means it works. From the typed
@@ -33,7 +38,7 @@ import { diagnose, LEVELS, termMonths, wholeYearCounts, type Diagnosis, type Lev
 import { projectReport, type Report, type ReportInput } from './report';
 
 export const SOLVE = DATA;
-export const MOVE_IDS = ['loan', 'cash', 'wc', 'moratorium', 'instalments', 'use', 'price', 'priceGrowth'] as const;
+export const MOVE_IDS = ['loan', 'cash', 'wc', 'moratorium', 'instalments', 'use', 'price', 'priceGrowth', 'sales'] as const;
 export type MoveId = (typeof MOVE_IDS)[number];
 export type PlanId = 'borrowLess' | 'earnMore' | 'balanced';
 /** A move in its box's own unit: rupees, months, instalments, the first year's use (%), the price a unit (the first
@@ -48,6 +53,8 @@ export interface Solution {
   works: boolean; still: RatioId[]; runsOut?: string;
   /** The search's score (0 when it works) and the runs of the report it took. */
   score: number; runs: number;
+  /** How far the plan reaches into its moves' room: each move's share of its range, added up (D-UX-176). */
+  strain: number;
   report: Report; diagnosis: Diagnosis;
   /** The promoters' money in all: their share of the project and the cash they keep in the business. */
   promoters: { now: number; plan: number; more: number };
@@ -56,10 +63,12 @@ export interface Solution {
   least?: { moves: Move[]; input: ReportInput; interestLess: number };
 }
 export interface Solved { base: { report: Report; diagnosis: Diagnosis; score: number }; plans: Solution[] }
-export interface SolveInput { levels?: Levels; promotersMost?: number }
+export interface SolveInput { levels?: Levels; promotersMost?: number;
+  /** Moves the borrower has locked (MEND1): never moved by any plan. */
+  locked?: MoveId[] }
 
 const EPS = 1e-9, RUPEES = DATA.rounding.rupees;
-const SIDES: MoveId[][] = [['loan', 'cash', 'wc'], ['use', 'price', 'priceGrowth'], ['moratorium', 'instalments']];
+const SIDES: MoveId[][] = [['loan', 'cash', 'wc'], ['use', 'price', 'priceGrowth', 'sales'], ['moratorium', 'instalments']];
 const isReport = (r: Report | Needs | Blocked): r is Report => !('needs' in r) && !('blocked' in r);
 const round = (v: number, places: number) => Math.round(v * 10 ** places) / 10 ** places;
 const up = (v: number, places: number) => Math.ceil(v * 10 ** places - 1e-6) / 10 ** places;
@@ -103,6 +112,11 @@ export function axes(x: ReportInput, base: Report): Axis[] {
     const g0 = x.priceGrowthPct ?? 0;
     add('priceGrowth', 0, Math.round((DATA.priceGrowthMostPct - g0) * 10), (k) => round(g0 + k / 10, 1), (y, k) => { y.priceGrowthPct = round(g0 + k / 10, 1); });
   }
+  // Typed sales (MEND1): every year higher by k tenths of a per cent, written up to the thousand.
+  if (x.salesBy === 'typed' && typeof x.sales === 'number' && x.sales > 0) {
+    const s0 = x.sales, sales = (k: number) => (k ? Math.ceil((s0 * (1 + k / 1000)) / RUPEES - 1e-9) * RUPEES : s0);
+    add('sales', 0, Math.round(DATA.salesMostPct * 10), sales, (y, k) => { y.sales = sales(k); });
+  }
   return out;
 }
 
@@ -128,7 +142,7 @@ export function solve(x: ReportInput, o: SolveInput = {}): Solved | Needs | Bloc
   const works = (u: Run) => !u.d.misses.length && !u.r.cashShort;
   const start: Run = { y: x, r: first, d: d0, score: base.score };
   if (works(start)) return { base, plans: [] };
-  const all = axes(x, first), longest = LEVELS.term.longestMonths, now = first.finance.promoter + first.finance.kept;
+  const locked = new Set(o.locked ?? []), all = axes(x, first).filter((a) => !locked.has(a.id)), longest = LEVELS.term.longestMonths, now = first.finance.promoter + first.finance.kept;
   const memo = new Map<string, Run | undefined>();
   let runs = 0, left = 0;
   /** The run at `ks`, a count of units for each axis of `all`; none when the report cannot be made there, the term
@@ -218,9 +232,10 @@ export function solve(x: ReportInput, o: SolveInput = {}): Solved | Needs | Bloc
       }
     }
     const total = cur.r.finance.promoter + cur.r.finance.kept;
+    const strain = all.reduce((t, a, i) => t + (ks[i] > 0 ? ks[i] / a.hi : ks[i] < 0 ? ks[i] / a.lo : 0), 0);
     return {
       id, moves: movesAt(ks), input: cur.y, ...(least ? { least } : {}),
-      works: works(cur), still: cur.d.misses, ...(cur.r.cashShort ? { runsOut: cur.r.cashShort.first } : {}), score: cur.score, runs: spent(),
+      works: works(cur), still: cur.d.misses, ...(cur.r.cashShort ? { runsOut: cur.r.cashShort.first } : {}), score: cur.score, runs: spent(), strain,
       report: cur.r, diagnosis: cur.d, promoters: { now, plan: total, more: total - now },
     };
   };
@@ -232,6 +247,7 @@ export function solve(x: ReportInput, o: SolveInput = {}): Solved | Needs | Bloc
     const same = (q: Solution) => q.works === s.works && q.moves.length === s.moves.length && q.moves.every((m, i) => m.id === s.moves[i].id);
     if (s.moves.length && !plans.some(same)) plans.push(s);
   }
-  // Those that work first, in their order; then the nearest.
+  // Those that work first, in the order of the data; then the nearest. The page orders the working ones least strained
+  // first (D-UX-176), so a figure worked for one plan keeps its place here.
   return { base, plans: [...plans.filter((p) => p.works), ...plans.filter((p) => !p.works).sort((a, b) => a.score - b.score)] };
 }
