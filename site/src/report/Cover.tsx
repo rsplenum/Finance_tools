@@ -30,7 +30,7 @@ export function CoverPick({ s, update, paper }: { s: ReportState; update: Update
   const sample = (style: CoverStyle, t: Trade): Doc => ({ ...paper, mark: undefined, parts: [{ name: `cover-${style}`, blocks: [{ ...base, mark: undefined, art: { style, trade: t } }] }] });
 
   return <section id="cover-pick" data-testid="cover-pick" class="mt-10" aria-labelledby="cover-pick-h">
-    <h3 id="cover-pick-h" class="text-lg font-semibold text-ink">A cover drawn from what you make</h3>
+    <h4 id="cover-pick-h" class="font-medium text-ink">A cover drawn from what you make</h4>
     <p class={HINT}>{said && trade === guess ? <>From “{said}”: {TRADES.find((x) => x.id === guess)!.label.toLowerCase()}. Not right? Pick another.</>
       : guess || trade !== 'general' ? 'Drawn from what the business makes.' : 'Nothing in your words names a trade yet, so these are drawn for any business. Pick what it makes for its own.'}</p>
     <div role="group" aria-label="What the business makes" class="mt-3 flex flex-wrap gap-2">

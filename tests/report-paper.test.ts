@@ -181,9 +181,9 @@ describe('the project report’s paper, from the tree (PAPER2a)', () => {
     expect(d.rows[0]).toMatchObject({ label: '2027-28', cashText: '10.60', dueText: '4.59', ratio: '2.31' });
     expect(d.rows.map((r) => r.ratio)).toEqual(['2.31', '2.80', '3.28', '3.13', '2.98']);
     expect([y1.sales, y1.pbdit]).toEqual([7920000, 1334400]);
-    // In crore, as the largest sales (1,05,60,000) pass a crore (UX-43.10): 79,20,000 ÷ 1,00,00,000 = 0.792, 0.79;
-    // 13,34,400 is 0.13 and 5,21,041 is 0.05. The full rupees stay in the Word and Excel copies and in what is read aloud.
-    expect(pl.rows[0]).toMatchObject({ label: '2027-28', salesText: '0.79', ebitdaText: '0.13', patText: '0.05' });
+    // In lakh, as the largest sales (1,05,60,000) are 105.6 lakh, under ten crore (UX-43.10): 79,20,000 ÷ 1,00,000 = 79.20;
+    // 13,34,400 is 13.34 and 5,21,041 is 5.21, two places as one would print two different years alike. The full rupees stay in the Word and Excel copies and in what is read aloud.
+    expect(pl.rows[0]).toMatchObject({ label: '2027-28', salesText: '79.20', ebitdaText: '13.34', patText: '5.21' });
     expect(g.glance.spoken).toContain('2027-28: sales ₹79,20,000, EBITDA ₹13,34,400, profit after tax ₹5,21,041');
     // Each bar is the sales, cut whole: its parts and the profit after tax add back to the sales in every year (a
     // second route to the statement's own sum, from the parts the bar is drawn of).
@@ -197,8 +197,8 @@ describe('the project report’s paper, from the tree (PAPER2a)', () => {
     // The PDF draws it, the bars' figures under them; the Word and Excel copies keep the DSCR chart and the profit in brief.
     const pages = await pdfPages(pdfOf(doc, MADE)), page = pages.find((x) => x.includes('At a glance\n'))!;
     expect(page).toMatch(/Cash available \(A\) 10\.60 /);
-    expect(page).toMatch(/Sales 0\.79 0\.92 1\.06 /);
-    expect(page).toMatch(/Profit after tax 0\.05 /);
+    expect(page).toMatch(/Sales 79\.20 92\.40 105\.60 /);
+    expect(page).toMatch(/Profit after tax 5\.21 /);
     expect(page).toMatch(/Return on capital employed \(ROCE\) /);
     const { lines } = await docxLines(docxOf(doc, MADE));
     expect(lines.find((l) => l.startsWith('Profit after tax | 5,21,041 | '))).toBeDefined();
