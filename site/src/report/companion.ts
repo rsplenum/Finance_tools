@@ -9,11 +9,11 @@ import type { CarryView, ReportPreview, ReportState } from './model';
 import { docNeeds, PARTS } from './document';
 import { wordsNeeds } from './words';
 import { STEP_IDS, type StepId } from './steps';
+import { chartFigure, chartHead, chartScale, rupees } from '../money';
 
 /** The steps a report is made in, by id: the outline sends each section to the step that fills it. */
 export type StepKey = StepId;
 
-const inLakh = (n: number) => (n / 1e5).toFixed(2);
 
 /**
  * The picture (one chart, docs/WORKED-PAGE.md §4 part 3): the cash a year has for the loan (A) against what is due on it
@@ -27,16 +27,21 @@ export function chartRows(p: ReportPreview, level?: number): BarRow[] {
   const a = row('Cash available (A)'), b = row('Debt service (B)'), d = row('DSCR (A ÷ B)');
   if (!a?.n || !b?.n || !d?.n) return [];
   const years = t.columns.filter((c) => c !== 'Total');
+  // UX-43.10: in lakh or crore by the largest year's figure, the unit once in the chart's head (`chartUnit`).
+  const s = chartScale(years.flatMap((_, i) => [a.n![i], b.n![i]])), inLakh = (n: number) => chartFigure(n, s);
   return years.flatMap((fy, i) => {
     const cash = a.n![i], due = b.n![i];
     if (cash === undefined || due === undefined) return [];
     const x = d.n![i], tight = level !== undefined && due > 0 && x !== undefined && Number.isFinite(x) && x < level, note = due ? undefined : 'nothing due';
     return [{
       key: fy, label: fy, a: cash, b: due, aText: inLakh(cash), bText: inLakh(due), ...(tight ? { tight } : {}), ...(note ? { note } : {}),
-      spoken: `${fy}: cash for the loan ₹${inLakh(cash)} lakh, due ₹${inLakh(due)} lakh${tight ? `, below the benchmark ${level}` : ''}${note ? `, ${note}` : ''}`,
+      spoken: `${fy}: cash for the loan ${rupees(cash)}, due ${rupees(due)}${tight ? `, below the benchmark ${level}` : ''}${note ? `, ${note}` : ''}`,
     }];
   });
 }
+
+/** The chart's unit, said once in its head (UX-43.10): the rows' own scale. */
+export const chartUnit = (rows: BarRow[]) => chartHead(chartScale(rows.flatMap((r) => [r.a, r.b])));
 
 /** The reading at the side's head: the loan carried, then the lowest and the average DSCR beside the usual level. */
 export interface Reading { line?: string; figures: { label: string; value: string; level: string; ok: boolean }[]; wait?: string }

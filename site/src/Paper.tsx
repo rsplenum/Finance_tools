@@ -6,12 +6,13 @@
  */
 import { createContext } from 'preact';
 import { useContext, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { limitScale, shortOnTiles, signed, testsKey, type Block, type Doc, type Part, type Row, type Table } from './doc/doc';
+import { limitScale, limitsShort, shortOnTiles, signed, testsKey, type Block, type Doc, type Part, type Row, type Table } from './doc/doc';
 import { Bars } from './worked/Bars';
 import { Levels } from './worked/Levels';
 import { TierBlocks } from './worked/TierBlocks';
 import { Mark } from './dscr/Pictures';
 import { keepYears } from './fields';
+import { rupees } from './money';
 import { glanceMarks, glanceText, type Glance as GlanceData, type Tone } from './doc/glance';
 import { coverArt, FRAMES, paintArt, type CoverStyle, type Trade } from './doc/cover-art';
 
@@ -51,7 +52,7 @@ function Glance({ g, fit }: { g: GlanceData; fit?: boolean }) {
     return () => ro?.disconnect();
   }, [fit]);
   const { h, marks } = glanceMarks(g, w);
-  return <svg ref={ref} class="sheet-glance" viewBox={`0 0 ${w} ${h}`} role="img" aria-label={glanceText(g).join('. ')}>
+  return <svg ref={ref} class="sheet-glance" viewBox={`0 0 ${w} ${h}`} role="img" aria-label={g.spoken ?? glanceText(g).join('. ')}>
     {marks.map((m, i) => (m.k === 'rect' ? <rect key={i} x={m.x} y={m.y} width={m.w} height={m.h} fill={TONE[m.tone]} />
       : m.k === 'line' ? <line key={i} x1={m.x1} y1={m.y1} x2={m.x2} y2={m.y2} stroke={TONE[m.tone]} stroke-width={m.w} />
         : <text key={i} x={m.x} y={m.y} font-size={m.size} font-weight={m.bold ? 600 : 400} fill={TONE[m.tone]} text-anchor={m.anchor ?? 'start'}>{m.s}</text>))}
@@ -124,26 +125,28 @@ function BlockOf({ b, doc, pages }: { b: Block; doc: Doc; pages?: [string, numbe
       {b.said && <p class="sheet-text"><Fresh text={b.said} /></p>}
     </div>;
     case 'limits': {
-      const l = b.limits, { share, broken } = limitScale(l), x = (n: number) => `${share(n) * 100}%`;
+      const l = b.limits, { share, broken } = limitScale(l), short = limitsShort(l), x = (n: number) => `${share(n) * 100}%`;
       return <div class="sheet-limits">
-        <p class="sheet-heading">{l.title}<span class="sheet-unit">{l.unit}</span></p>
+        <p class="sheet-heading">{l.title}<span class="sheet-unit">{short.unit}</span></p>
         <ul>{l.rows.map((r) => <li key={r.label} class={r.sets ? 'sheet-sets' : ''}>
           <span>{r.label}{r.sets && l.rows.length > 1 && <em>{l.setsName}</em>}</span>
           <span class="sheet-limit-bar" aria-hidden="true"><i style={{ width: x(r.value) }} />{broken(r.value) && <u />}{l.marker && <b style={{ left: x(l.marker.value) }} />}</span>
-          <span class="sheet-limit-figure"><Fresh text={r.text} /></span>
+          <span class="sheet-limit-figure"><span aria-hidden="true"><Fresh text={short.text(r.value)} /></span><span class="sr-only">{r.text}</span></span>
         </li>)}</ul>
         {l.marker && <p class="sheet-muted sheet-marker">{l.marker.text}</p>}
       </div>;
     }
     case 'chart': {
-      const c = b.chart;
+      const c = b.chart, short = c.unit.startsWith('₹');
+      // Amounts heard in full rupees: the bars write them short, the unit once in the head (UX-43.10).
+      const said = (r: (typeof c.rows)[number], k: 0 | 1) => (short ? rupees(r.values[k]) : r.texts[k]);
       if (c.kind === 'level') return <Levels title={c.title} level={c.rows[0]?.values[1] ?? 1} lineName={c.rows[0]?.texts[1] ?? ''}
         rows={c.rows.map((r) => ({ key: r.group ? `${r.group} ${r.label}` : r.label, label: r.label, n: r.values[0], text: r.texts[0], below: r.values[0] < r.values[1], ...(r.note ? { note: r.note } : {}),
           ...(r.group ? { group: r.group } : {}), spoken: `${r.group ? `${r.group}, ` : ''}${r.label}: ${c.names[0]} ${r.texts[0]}, ${r.texts[1]}` }))} />;
       return <Bars title={c.title} aName={c.names[0]} bName={c.names[1]} unit={c.unit} tightName={c.tightName}
         {...(c.kind === 'cover' && c.level ? { level: c.level, levelName: c.levelName } : {})}
         rows={c.rows.map((r) => ({ key: r.group ? `${r.group} ${r.label}` : r.label, label: r.label, a: r.values[0], b: r.values[1], aText: r.texts[0], bText: r.texts[1], tight: r.tight, note: r.note,
-          ...(r.group ? { group: r.group } : {}), spoken: `${r.group ? `${r.group}, ` : ''}${r.label}: ${c.names[0]} ${r.texts[0]}, ${c.names[1]} ${r.texts[1]}` }))} />;
+          ...(r.group ? { group: r.group } : {}), spoken: `${r.group ? `${r.group}, ` : ''}${r.label}: ${c.names[0]} ${said(r, 0)}, ${c.names[1]} ${said(r, 1)}` }))} />;
     }
     case 'tiers': return <TierBlocks d={b.tiers} />;
     case 'drawing': return <>{b.plain.map((x, i) => <BlockOf key={i} b={x} doc={doc} pages={pages} />)}</>;

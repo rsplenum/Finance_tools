@@ -23,7 +23,8 @@ import { soldBy } from '../../../engine/sold-by';
 import { bound, HOLIDAY_BAND, INSTALMENTS_BAND, type Block, type Cell, type Chart, type Doc, type Row, type Table, type Test } from '../doc/doc';
 import { RATIOS, levelFor } from '../../../engine/ratios';
 import { inSentence, levelsOf, partNote } from '../board-model';
-import { forDocument } from '../doc/doc';
+import { forDocument, inShort } from '../doc/doc';
+import { chartFigure, chartHead, chartScale, rupees } from '../money';
 import { ALL_ANSWERED } from '../verdict';
 import { onPaper, textNeed } from '../ids';
 import { monthText } from '../dscr/model';
@@ -344,8 +345,9 @@ function coverChart(s: ReportState, p: ReportPreview): Chart | undefined {
     return [{ label: fy, values: [cash, due], texts: [a.values[i], b.values[i]], ...(due > 0 && x !== undefined && Number.isFinite(x) && x < level ? { tight: true } : {}),
       ...(due ? {} : { note: 'nothing due' }), ...(due > 0 && d.values[i] && d.values[i] !== '—' ? { ratio: d.values[i] } : {}) }];
   });
-  return rows.length ? { kind: 'cover', title: 'Year by year: cash for the loan, what is due, and the DSCR', unit: 'Rupees, cash / due', names: ['Cash available', 'Debt service'],
-    tightName: 'below the benchmark', scale: 100000, decimals: 2, level, levelName: `Cash needed for ${level.toFixed(2)}`, rows } : undefined;
+  // UX-43.10: the amounts in lakh or crore, one unit for the chart said once in its head.
+  return rows.length ? inShort({ kind: 'cover', title: 'Year by year: cash for the loan, what is due, and the DSCR', unit: '', names: ['Cash available', 'Debt service'],
+    tightName: 'below the benchmark', level, levelName: `Cash needed for ${level.toFixed(2)}`, rows }, ', cash / due') : undefined;
 }
 /**
  * At a glance (GLANCE1, review-11 "The plan" 3): the findings as one packed page, no verdict prose. The DSCR a bar a year
@@ -356,25 +358,32 @@ function coverChart(s: ReportState, p: ReportPreview): Chart | undefined {
 const VARIABLE = new Set(['Less: materials and other variable costs', ...COST_HEADS.variable.map((h: { label: string }) => `Less: ${h.label.toLowerCase()}`)]);
 function glanceOf(s: ReportState, p: ReportPreview): Glance | undefined {
   const chart = coverChart(s, p), t = p.view?.tables.find((x) => x.id === 'pl');
+  // UX-43.10: each panel in lakh or crore by its own largest figure, the unit once in its head; read aloud in rupees.
+  const head = (values: (number | undefined)[]) => chartHead(chartScale(values));
   const dscr: GlanceDscr | undefined = chart ? {
-    title: 'DSCR, year by year', level: chart.level,
+    title: 'DSCR, year by year', level: chart.level, unit: head(chart.rows.flatMap((r) => r.values)),
     names: { cash: 'Cash available (A)', due: 'Debt service (B)', ratio: 'DSCR (A ÷ B) on top', ...(chart.levelName ? { level: chart.levelName } : {}), tight: chart.tightName },
     rows: chart.rows.map((r) => ({ label: r.label, cash: r.values[0], due: r.values[1], cashText: r.texts?.[0] ?? '', dueText: r.texts?.[1] ?? '', ...(r.ratio ? { ratio: r.ratio } : {}), ...(r.tight ? { tight: true } : {}), ...(r.note ? { note: r.note } : {}) })),
   } : undefined;
-  let pl: GlancePl | undefined;
+  let pl: GlancePl | undefined, plSaid: string[] = [];
   const at = (label: string) => t?.rows.findIndex((r) => r.label === label) ?? -1;
   const iS = at('Sales'), iE = at('Profit before interest, depreciation and tax'), iB = at('Profit before tax'), iT = at('Less: tax'), iP = at('Profit after tax');
   if (t && iS >= 0 && iE > iS && iB > iE && iP > iB) {
     const segOf = (i: number): Seg | undefined => (i > iS && i < iE ? (VARIABLE.has(t.rows[i].label) ? 'variable' : 'fixed') : i > iE && i < iB && t.rows[i].label.startsWith('Less:') ? 'finance' : i === iT ? 'tax' : undefined);
-    const rows = t.columns.flatMap((label, j): GlancePl['rows'] => {
+    const cols = t.columns.flatMap((label, j) => {
       const sales = t.rows[iS].n?.[j], pat = t.rows[iP].n?.[j];
       if (sales === undefined || pat === undefined || !(sales > 0)) return [];
       const parts = SEGS.filter((seg) => seg !== 'profit').map((seg) => ({ seg, value: t.rows.reduce((sum, r, i) => (segOf(i) === seg ? sum + Math.max(0, r.n?.[j] ?? 0) : sum), 0) })).filter((x) => x.value > 0);
-      return [{ label, sales, salesText: t.rows[iS].values[j], parts, ebitdaText: t.rows[iE].values[j], patText: t.rows[iP].values[j], pat }];
+      return [{ label, sales, parts, pat, ebitda: t.rows[iE].n?.[j] }];
     });
-    if (rows.length) pl = { title: 'Profit and loss, year by year', rows, names: { sales: 'Sales', ebitda: 'EBITDA', variable: 'Materials and other variable costs', fixed: 'Fixed costs', finance: 'Depreciation, interest and other charges', tax: 'Tax', profit: 'Profit after tax' } };
+    const sc = chartScale(cols.flatMap((c) => [c.sales, c.pat, c.ebitda]));
+    const rows: GlancePl['rows'] = cols.map((c) => ({ ...c, salesText: chartFigure(c.sales, sc), ebitdaText: chartFigure(c.ebitda, sc), patText: chartFigure(c.pat, sc) }));
+    plSaid = cols.map((c) => `${c.label}: sales ${rupees(c.sales)}, EBITDA ${rupees(c.ebitda)}, profit after tax ${rupees(c.pat)}`);
+    if (rows.length) pl = { title: 'Profit and loss, year by year', unit: chartHead(sc), rows, names: { sales: 'Sales', ebitda: 'EBITDA', variable: 'Materials and other variable costs', fixed: 'Fixed costs', finance: 'Depreciation, interest and other charges', tax: 'Tax', profit: 'Profit after tax' } };
   }
-  return dscr || pl ? { unit: 'Rupees', ...(dscr ? { dscr } : {}), ...(pl ? { pl } : {}) } : undefined;
+  const spoken = [...(dscr && chart ? [dscr.title, ...chart.rows.map((r) => `${r.label}: cash available ${rupees(r.values[0])}, debt service ${rupees(r.values[1])}${r.ratio ? `, DSCR ${r.ratio}` : ''}`)] : []),
+    ...(pl ? [pl.title, ...plSaid] : [])].join('. ');
+  return dscr || pl ? { unit: 'Rupees', ...(dscr ? { dscr } : {}), ...(pl ? { pl } : {}), spoken } : undefined;
 }
 /** The returns and margins a lender reads beside the DSCR, a row a ratio, a column a year, as the engine words them. */
 const RETURNS = ['roce', 'roe', 'ebitdaMarginPct', 'netMarginPct', 'bepPct'];

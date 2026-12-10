@@ -25,7 +25,8 @@ import {
   targetOf, tenureText, tidyAmount, yearsOf, runOf, estimateFy, growthOf, pctText, reachItems,
   type DocFacts, type LoanText, type RunningTermsText, type LenderView, type OptionKey, type Preview, type ReachView, type RowDef, type RowMode, type ScheduleView, type State, type StatementView, type Years,
 } from './model';
-import { barsOf, pastBarsOf } from './worked';
+import { barsOf, barsScale, pastBarsOf } from './worked';
+import { chartHead, chartPer } from '../money';
 import { N, W } from './words';
 import type { CaseRow, CaseView } from './case-view';
 import { rs } from '../../../engine/util';
@@ -161,9 +162,11 @@ function coverOf(s: State, p: Preview, level?: number, levelText?: string): Char
   const st = p.statement, line = st?.lines.find((l) => l.id === 'dscr'), bars = barsOf(p), plan = s.source === 'plan';
   if (!st || !bars.length) return undefined;
   const below = (fy: string) => p.marks?.some((m) => m.fy === fy && m.counted && !m.meets) === true;
+  // UX-43.10: the amounts in lakh or crore as the bars write them (`barsOf`), one unit for the chart said once in its head.
+  const sc = barsScale(p);
   return {
-    kind: 'cover', title: 'Year by year: cash for the loan, what is due, and the DSCR', unit: '₹ lakh, cash / due',
-    names: ['Cash available', plan ? 'Due' : 'Debt service'], tightName: 'below the benchmark', scale: 100000, decimals: 2,
+    kind: 'cover', title: 'Year by year: cash for the loan, what is due, and the DSCR', unit: `${chartHead(sc)}, cash / due`, scale: chartPer(sc), decimals: sc.places,
+    names: ['Cash available', plan ? 'Due' : 'Debt service'], tightName: 'below the benchmark',
     ...(level !== undefined && Number.isFinite(level) && levelText ? { level, levelName: `Cash needed for ${levelText}` } : {}),
     // The audited years first, each pro forma with its actual beside (DSCR7, points 1 and 3, as the page draws them).
     rows: [...pastBarsOf(p).map((b) => ({ label: b.fy, values: [b.cash, b.service] as [number, number], texts: [b.cashText, b.serviceText] as [string, string],

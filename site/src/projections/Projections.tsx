@@ -331,7 +331,7 @@ function Result({ s, p, update, mark }: { s: ProjState; p: ProjPreview; update: 
         {/* As large as the column lets it stand on one line (MEASURE1: the side is 20rem at 1024 px), as the answers' figures (Headline.tsx). */}
         <p data-testid="proj-limit" class="figure text-figure whitespace-nowrap text-ink" style={{ fontSize: `min(var(--text-figure), ${(100 / (v.limit.text.length * 0.6)).toFixed(2)}cqi)` }}>{v.limit.text}</p>
         {v.aboveNeed && <p data-testid="proj-above" class={HINT}>{P.above(v.aboveNeed)}</p>}
-        {v.limits.length > 1 && <div class="mt-4"><AmountBars unit="" rows={v.limits.map((l) => ({ ...l, testid: `proj-bar-${l.key}` }))} /></div>}
+        {v.limits.length > 1 && <div class="mt-4"><AmountBars short unit="" rows={v.limits.map((l) => ({ ...l, testid: `proj-bar-${l.key}` }))} /></div>}
         {/* The words every row shares said once, in a header the rows line up under (FLOW1, as the DSCR's schedule); a
             screen reader hears each row whole. A benchmark with nothing to read in this case says so, never a figure. */}
         <div role="presentation" aria-hidden="true" class="mt-6 flex items-end justify-between gap-3 border-b border-line pb-1.5 text-xs font-medium text-ink-muted">

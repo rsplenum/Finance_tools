@@ -5,6 +5,7 @@
  * what counts of it, the room month by month, and every working line, the page's own (`working` in words.ts).
  */
 import type { Block, Cell, Doc, Part } from '../doc/doc';
+import { inShort } from '../doc/doc';
 import { SITE_NAME } from '../site';
 import { lakhCrore, rs } from '../../../engine/util';
 import { ELIG_DATA, WAYS, WAY_RULES, askedPlans, loanRule, questions, wayRows, type EligInput, type Eligibility, type Way } from '../../../engine/eligibility';
@@ -114,8 +115,8 @@ export function eligibilityDoc(i: EligInput, e: Eligibility, today: string): Doc
     // Each way to repay (ELIG8, EL-14), as the page lists them: one table, what each gives and costs against one EMI; the
     // loan and the interest of each drawn on one scale, the answer marked; and the ways another beats on both, named.
     ...(rows.length > 1 ? [{ kind: 'heading' as const, text: 'Each way to repay: what it gives, and what it costs' },
-      { kind: 'chart' as const, chart: { title: 'The largest loan and the interest in all, each way', unit: 'Rupees', names: ['Largest loan', 'Interest in all'] as [string, string], tightName: 'The answer',
-        rows: rows.map((r) => ({ label: rowName(r), values: [r.way.largest, r.way.interest] as [number, number], texts: [rs(r.way.largest), rs(r.way.interest)] as [string, string], tight: r.main })) } },
+      { kind: 'chart' as const, chart: inShort({ title: 'The largest loan and the interest in all, each way', unit: '', names: ['Largest loan', 'Interest in all'] as [string, string], tightName: 'The answer',
+        rows: rows.map((r) => ({ label: rowName(r), values: [r.way.largest, r.way.interest] as [number, number], texts: [rs(r.way.largest), rs(r.way.interest)] as [string, string], tight: r.main })) }) },
       // The ways' names wrap in a fifth of the width, so the seven columns fit one page across even with the answer marked.
       { kind: 'table' as const, table: { key: 0.2,
         columns: [{ label: 'Way', wrap: 30 }, { label: 'Largest loan' }, { label: 'EMI', wrap: 24 }, { label: 'Instalments' }, { label: 'Interest in all' }, { label: 'Repaid in all' }, { label: cost.head, wrap: 30 }],

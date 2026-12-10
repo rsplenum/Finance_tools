@@ -6,7 +6,7 @@
  */
 import type { Amortization } from '../../../engine/dscr';
 import type { YearDebt } from '../../../engine/loan';
-import type { Chart } from '../doc/doc';
+import { inShort, type Chart } from '../doc/doc';
 import { castWithTotal } from '../../../engine/cast';
 import { inr } from '../../../engine/util';
 import { rupees } from '../money';
@@ -88,11 +88,12 @@ export function scheduleView(a: Amortization, repayment?: RepaymentWay, step = 0
  * report's papers alike, above the tables.
  */
 export function scheduleChart(sch: ScheduleView): Chart {
-  return {
+  // UX-43.10: in lakh or crore, the balance on the same scale as the bars, the unit said once.
+  return inShort({
     // FLOW1, point 3: the words once, in the line above the rows; each row's note is the balance alone.
-    title: 'The loan year by year: what is repaid and the interest', unit: 'Rupees, repaid / interest; beside each year, the balance at its end',
+    title: 'The loan year by year: what is repaid and the interest', unit: '',
     names: ['Repaid', 'Interest'], tightName: '',
     rows: sch.years.map((y) => ({ label: y.fy, values: [y.n.principal, y.n.interest] as [number, number],
       texts: [y.principal, y.interest] as [string, string], note: y.closing })),
-  };
+  }, ', repaid / interest; beside each year, the balance at its end', { values: sch.years.map((y) => y.n.closing), note: (t) => t });
 }

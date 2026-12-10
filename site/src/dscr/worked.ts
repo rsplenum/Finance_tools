@@ -22,6 +22,7 @@ import { optionsOf, setupOf, STEP, termOf, termWords, writeTerms, type Least } f
 import type { LinkTerms } from '../../../engine/dscr-linked';
 import { N, STORY, W } from './words';
 import { AMOUNT_RANGE, RATE_RANGE, TENURE_RANGE } from '../worked/scenarios';
+import { chartFigure, chartScale } from '../money';
 
 /**
  * The facts, in the order Simple mode asks them: who borrows, the business, the loans it already repays, then the new loan.
@@ -333,12 +334,21 @@ function readingFrom(c: Case, p: Preview): Reading {
 
 /** One year of the picture: the cash the business has for the loan against what it must repay, on one scale. */
 export interface Bar { fy: string; cash: number; service: number; cashText: string; serviceText: string; tight: boolean; part?: string; counted: boolean }
-const inLakh = (n: number) => (n / 1e5).toFixed(2);
+/** The bars' figures (UX-43.10): in lakh or crore by the largest of every year's, audited and ahead, one unit for all. */
+export function barsScale(p: Preview) {
+  const st = p.statement, line = (id: string) => st?.lines.find((l) => l.id === id)?.n ?? [];
+  return chartScale([...line('available'), ...line('service'), ...Object.values(p.past?.proForma?.years ?? {}).flatMap((y) => [y.availableN, y.withN])]);
+}
+function shortOf(p: Preview) {
+  const s = barsScale(p);
+  return (n: number) => chartFigure(n, s);
+}
 export function barsOf(p: Preview): Bar[] {
   const st = p.statement;
   if (!st) return [];
   const cash = st.lines.find((l) => l.id === 'available'), service = st.lines.find((l) => l.id === 'service');
   if (!cash?.n || !service?.n) return [];
+  const inLakh = shortOf(p);
   return st.years.map((fy, i) => ({
     fy, cash: cash.n![i] ?? 0, service: service.n![i] ?? 0, cashText: inLakh(cash.n![i] ?? 0), serviceText: inLakh(service.n![i] ?? 0),
     tight: fy === p.lowestYear, part: p.partYears?.[fy], counted: st.counted[i] !== false,
@@ -347,11 +357,12 @@ export function barsOf(p: Preview): Bar[] {
 
 /** The audited years before the projected ones in the same bars (DSCR7, point 3): each year's cash as in the books against
  * its debt service with the new loan's fullest twelve months added, so its DSCR is the pro forma one, the actual beside it.
- * Every figure the engine's (engine/past-size.ts proFormaPast); only the lakh text is set here. */
+ * Every figure the engine's (engine/past-size.ts proFormaPast); only the short text is set here. */
 export interface PastBar extends Bar { ratio: string; actual?: string; meets?: boolean }
 export function pastBarsOf(p: Preview): PastBar[] {
   const pf = p.past?.proForma;
   if (!pf) return [];
+  const inLakh = shortOf(p);
   return Object.entries(pf.years).map(([fy, y]) => ({
     fy, cash: y.availableN, service: y.withN, cashText: inLakh(y.availableN), serviceText: inLakh(y.withN), tight: false, counted: true,
     ratio: y.proForma, ...(y.actual ? { actual: y.actual } : {}), ...(y.meets !== undefined ? { meets: y.meets } : {}),

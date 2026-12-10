@@ -1184,7 +1184,7 @@ check('dscr-5', '/dscr/', async () => {
   if (!(pages[1] ?? '').split('\n').some((l) => l.startsWith('Your case')) || at < 2) v(`the PDF's second page does not open Your case, or chapter 1 is on page ${at + 1}`);
   for (const want of ['Asha Traders', 'The benchmarks tested Under each figure, its benchmark', 'Falls short ≥ 1.25 Falls short ≥ 1.50', '0.84 1.16',
     'Year by year: cash for the loan, what is due, and the DSCR ₹ lakh, cash / due', '4.23 / 5.02 0.84', 'below the benchmark',
-    'How much debt it can service Largest loan, ₹'])
+    'How much debt it can service Largest loan, ₹ lakh'])
     if (!first.includes(want)) v(`the PDF's first page has no line "${want}"`);
   // A complete paper says every input is given and what a lender still asks for (DSCR8 B6).
   if (!first.some((l) => l.startsWith('Status Every input given'))) v("the PDF's first page does not say every input is given");

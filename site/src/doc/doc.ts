@@ -1,6 +1,7 @@
 import type { CoverStyle, Trade } from './cover-art';
 import type { Firm } from './firm';
 import { glanceText, type Glance } from './glance';
+import { chartFigure, chartHead, chartPer, chartScale } from '../money';
 /**
  * A document to download, as plain blocks: built once from the page's words and the engine's figures, then written as a
  * PDF (pdf.ts), an Excel workbook (xlsx.ts) and a Word file (docx.ts). Nothing here computes a figure: a cell carries the
@@ -53,6 +54,20 @@ export interface Chart {
     /** The kind of year, said once above the first row of its kind (FLOW1), never in every row. */
     group?: string }[];
 }
+/**
+ * A chart of amounts in the Indian short form (UX-43.10): its figures in one unit chosen from its largest (money.ts
+ * `chartScale`), said once in its head before `tail` ("₹ lakh, cash / due"), never on each bar; the Word and Excel charts
+ * divide by the same unit and show the same places. `more`: other amounts the chart prints (a balance beside each year),
+ * on the same scale; `note` writes each row's note from them. Each figure is the engine's, written shorter.
+ */
+export function inShort(c: Chart, tail = '', more?: { values: (number | undefined)[]; note: (text: string, i: number) => string }): Chart {
+  const s = chartScale([...c.rows.flatMap((r) => r.values), ...(more?.values ?? [])]);
+  return { ...c, unit: `${chartHead(s)}${tail}`, scale: chartPer(s), decimals: s.places,
+    rows: c.rows.map((r, i) => {
+      const extra = more?.values[i];
+      return { ...r, texts: [chartFigure(r.values[0], s), chartFigure(r.values[1], s)] as [string, string], ...(more && extra !== undefined ? { note: more.note(chartFigure(extra, s), i) } : {}) };
+    }) };
+}
 
 /**
  * A test against a benchmark (PAPER1f, point 2): what is tested (`label`, `sub` under it), the figure, the benchmark
@@ -96,6 +111,16 @@ export interface Limits { title: string; unit: string; setsName: string; rows: {
  * The limits' scale, for the PDF and the page's paper alike: straight from nought to a little past the largest; but when
  * one is over three times the next (or the amount asked), it runs to 1.6 times the next and that bar is cut near its end.
  */
+/**
+ * The limits drawn, in lakh or crore (UX-43.10): one unit for the drawing from its largest bar, said once in its head, and
+ * each bar's figure short. The block keeps the full rupees: the Word and Excel copies show it as a table, and a screen
+ * reader hears them.
+ */
+export function limitsShort(l: Limits) {
+  const s = chartScale(l.rows.map((r) => r.value)), head = chartHead(s);
+  return { unit: /₹$/.test(l.unit) ? l.unit.replace(/₹$/, head) : head, text: (v: number) => chartFigure(v, s) };
+}
+
 export function limitScale(l: Limits) {
   const all = [...l.rows.map((r) => r.value), l.marker?.value ?? 0].sort((a, b) => b - a), cut = all[0] > 3 * all[1] && all[1] > 0;
   const top = (cut ? all[1] * 1.6 : all[0] * 1.06) || 1;
