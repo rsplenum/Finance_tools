@@ -622,6 +622,8 @@ export function reportDoc(s: ReportState, p: ReportPreview, today: string, previ
   const cover = paper.parts[0].blocks[0], lender = ok(f.lender);
   // The drawing the borrower tapped (COVER1), on the paper that prints as on the draft.
   if (cover.kind === 'cover' && s.cover) cover.art = s.cover;
+  // What the business does, under its name (REV43b): the borrower's own words.
+  if (cover.kind === 'cover' && ok(f.activity) && !cover.sub) cover.sub = ok(f.activity);
   if (cover.kind === 'cover') cover.lines.push(`Projections for ${v.years[0]} to ${v.years[v.years.length - 1]}`, ...(lender ? [`Submitted to ${lender}`] : []), ...(by ? [`Prepared by ${by}`] : []));
   if (keep) stampPaper(s.doc.name, answers, ed, today, true, paper);
   return paper;

@@ -1,11 +1,12 @@
 /**
- * COVER1 (D-UX-437): three covers drawn from the business, never a figure on them. The matcher reads the borrower's own
- * words for what they make; the drawings are pure shapes in points, the same every time, inside their frame; the line
- * cover is ink and paper alone (it must print in black and white); and the report carries a drawing only once the
- * borrower has tapped one.
+ * COVER1 (D-UX-437) and REV43b: covers drawn from the business over the whole page, never a figure on them. The matcher
+ * reads the borrower's own words for what they make; the drawings are pure shapes in points, the same every time for
+ * one name and different between names, inside the page and clear of the box the words are set in; the line cover is
+ * ink and paper alone (it must print in black and white); and the report carries a drawing only once the borrower has
+ * tapped one.
  */
 import { describe, expect, it } from 'vitest';
-import { COVER_STYLES, FRAMES, TRADES, coverArt, inksOf, shapesOf, tradeOf, type Cmd, type Item } from '../site/src/doc/cover-art';
+import { COMPOSITIONS, COVER_STYLES, TRADES, coverArt, coverPlan, inksOf, shapesOf, tradeOf, type Box, type Cmd, type Item } from '../site/src/doc/cover-art';
 import { preview } from '../site/src/report/model';
 import { reportDoc } from '../site/src/report/document';
 import { reportExample } from '../site/src/report/example';
@@ -16,10 +17,14 @@ import { pdfPages } from '../scripts/read-doc.mjs';
 
 describe('the trade, from the borrower’s words', () => {
   it.each([
-    ['Roasted snacks', 'food'], ['Wholesale of rice and pulses', 'food'], ['Atta chakki', 'food'], ['Bakery', 'food'],
+    ['Roasted snacks', 'food'], ['Wholesale of rice and pulses', 'food'], ['Atta chakki', 'food'], ['Bakery', 'bakery'], ['Cake shop', 'bakery'],
     ['Manufacture of corrugated boxes', 'packaging'], ['Corrugated boxes for food companies', 'packaging'], ['Printed cartons', 'packaging'],
     ['Readymade garments', 'textiles'], ['Commercial laundry', 'textiles'], ['Power loom weaving', 'textiles'],
     ['Steel fabrication', 'metal'], ['CNC machining of auto parts', 'metal'], ['Sheet metal works', 'metal'],
+    ['Milk and paneer', 'dairy'], ['Ice cream parlour', 'dairy'], ['Poultry farm', 'farm'], ['Offset printing', 'printing'],
+    ['Injection moulding of plastic parts', 'plastics'], ['Car repair garage', 'auto'], ['Two wheeler service centre', 'auto'],
+    ['Solar inverters', 'electrical'], ['Ayurvedic medicines', 'chemicals'], ['Wooden furniture', 'wood'], ['Brick kiln', 'building'],
+    ['Truck transport', 'transport'], ['Kirana store', 'retail'], ['Restaurant', 'hotel'], ['Dental clinic', 'services'],
   ])('“%s” is %s', (words, trade) => expect(tradeOf([words])).toBe(trade));
 
   // The review's misfires: a short stem inside a longer word named the wrong trade (COVER1 review).
@@ -29,33 +34,61 @@ describe('the trade, from the borrower’s words', () => {
   ])('“%s” is %s', (words, trade) => expect(tradeOf([words])).toBe(trade));
 
   it('reads no trade into a word that only starts like one', () => {
-    for (const w of ['Nutrition bars', 'Wireless routers', 'Rolling papers', 'Diesel generator repair', 'Paper mill', 'Saw mill',
-      'Trading in Gurugram', 'Pulse oximeters', 'Hair dressing salon']) expect(tradeOf([w]), w).toBeUndefined();
+    for (const [w, not] of [['Nutrition bars', 'food'], ['Wireless routers', 'metal'], ['Rolling papers', 'metal'], ['Diesel generator repair', 'metal'],
+      ['Paper mill', 'food'], ['Saw mill', 'food'], ['Trading in Gurugram', 'food'], ['Pulse oximeters', 'food'], ['Hair dressing salon', 'textiles']])
+      expect(tradeOf([w]), w).not.toBe(not);
+  });
+
+  it('names a shop or a service only when nothing made is named', () => {
+    expect(tradeOf(['Wholesale of spices'])).toBe('food');
+    expect(tradeOf(['Mobile repair shop'])).toBe('electrical');
+    expect(tradeOf(['Trading in Gurugram'])).toBe('retail');
   });
 
   it('names no trade where none fits, so the borrower picks one', () => {
-    for (const w of ['Beauty salon', 'Photography studio', '', '   ']) expect(tradeOf([w])).toBeUndefined();
+    for (const w of ['Nutrition bars', 'Rolling papers', 'Paper mill', 'Pulse oximeters', '', '   ']) expect(tradeOf([w]), w).toBeUndefined();
   });
 
   it('reads what the business does first, then what it sells', () => {
     expect(tradeOf(['', 'Masala peanuts'])).toBe('food');
     expect(tradeOf(['Steel fabrication', 'Grain silos'])).toBe('metal');
   });
+
+  it('draws for any business: no trade named is never left without a cover', () => {
+    expect(TRADES.find((t) => t.id === 'general')?.words).toBeUndefined();
+    expect(shapesOf(coverArt('general', 'colour', 'Anand Associates')).length).toBeGreaterThan(20);
+  });
 });
 
 const points = (d: Cmd[]) => d.flatMap((c) => (c[0] === 'Z' ? [] : c[0] === 'C' ? [[c[1], c[2]], [c[3], c[4]], [c[5], c[6]]] : [[c[1], c[2]]]));
+const boundsOf = (d: Cmd[]): Box => {
+  const ps = points(d), xs = ps.map((p) => p[0]), ys = ps.map((p) => p[1]);
+  return { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) };
+};
+const cut = (a: Box, b: Box): Box | undefined => {
+  const x = Math.max(a.x, b.x), y = Math.max(a.y, b.y), r = Math.min(a.x + a.w, b.x + b.w), t = Math.min(a.y + a.h, b.y + b.h);
+  return r > x && t > y ? { x, y, w: r - x, h: t - y } : undefined;
+};
+/** Where each mark can show: its bounds (half its stroke out) within every clip around it; none when clipped away. */
+const marks = (items: Item[], within: Box = { x: -1e6, y: -1e6, w: 2e6, h: 2e6 }): { box: Box; ink: string; at: number }[] =>
+  items.flatMap((i, at) => {
+    if ('clip' in i) { const c = cut(within, boundsOf(i.clip)); return c ? marks(i.items, c).map((m) => ({ ...m, at })) : []; }
+    const b = boundsOf(i.d), half = i.stroke ? (i.w ?? 0) / 2 : 0, box = cut(within, { x: b.x - half, y: b.y - half, w: b.w + 2 * half, h: b.h + 2 * half });
+    return box ? [{ box, ink: String(i.fill ?? i.stroke), at }] : [];
+  });
+const covers = (inner: Box, outer: Box) => inner.x >= outer.x && inner.y >= outer.y && inner.x + inner.w <= outer.x + outer.w && inner.y + inner.h <= outer.y + outer.h;
+const PAGE: Box = { x: 0, y: 0, w: 595.28, h: 841.89 };
 
 describe('the drawings', () => {
-  for (const t of TRADES) for (const c of COVER_STYLES) {
-    const items = coverArt(t.id, c.id), box = FRAMES[c.id].box;
-    it(`${t.id}, ${c.id}: inside its frame, finite, and the same every time`, () => {
-      // One clip, the frame itself: nothing spills onto the words.
-      expect(items).toHaveLength(1);
-      const clip = items[0] as Extract<Item, { clip: Cmd[] }>;
-      for (const [x, y] of points(clip.clip)) {
-        expect(x).toBeGreaterThanOrEqual(box.x - 0.01); expect(x).toBeLessThanOrEqual(box.x + box.w + 0.01);
-        expect(y).toBeGreaterThanOrEqual(box.y - 0.01); expect(y).toBeLessThanOrEqual(box.y + box.h + 0.01);
-      }
+  const NAMES = ['Meera Foods', 'Shree Laxmi Narayan Agro Food Products Private Limited', 'A', ''];
+  for (const t of TRADES) for (const c of COVER_STYLES) it(`${t.id}, ${c.id}: inside the page, clear of the words, and the same every time`, () => {
+    for (const name of NAMES) {
+      const plan = coverPlan(t.id, c.id, name), { text } = plan, items = plan.items;
+      expect(COMPOSITIONS).toContain(plan.composition);
+      // The words' box: on the page, with room for the name and the facts.
+      expect(covers(text, { x: 30, y: 30, w: PAGE.w - 60, h: PAGE.h - 60 }), name).toBe(true);
+      expect(text.w).toBeGreaterThanOrEqual(280);
+      expect(text.h).toBeGreaterThanOrEqual(320);
       const shapes = shapesOf(items);
       expect(shapes.length).toBeGreaterThan(c.id === 'minimal' ? 2 : 20);
       for (const s of shapes) {
@@ -64,28 +97,41 @@ describe('the drawings', () => {
         // A hairline below 0.75 pt fades out in print.
         if (s.stroke) expect(s.w).toBeGreaterThanOrEqual(0.75);
       }
-      expect(coverArt(t.id, c.id)).toEqual(items);
-    });
-  }
+      // Every mark that shows is on the page; after the paper laid under the words (a card), none crosses them.
+      const all = marks(items);
+      for (const m of all) expect(covers(m.box, { x: -0.5, y: -0.5, w: PAGE.w + 1, h: PAGE.h + 1 }), `${name}: ${JSON.stringify(m.box)}`).toBe(true);
+      const card = items.reduce((k, i, at) => (!('clip' in i) && i.fill === 'paper' && covers(text, boundsOf(i.d)) ? at : k), -1);
+      for (const m of all.filter((x) => x.at > card)) expect(cut(m.box, text), `${name}: ${m.ink} ${JSON.stringify(m.box)}`).toBeUndefined();
+      expect(coverPlan(t.id, c.id, name)).toEqual(plan);
+    }
+  });
 
   it('the line cover is ink and paper alone, so it prints in black and white', () => {
-    for (const t of TRADES) expect([...inksOf(coverArt(t.id, 'line'))].sort()).toEqual(['ink', 'paper']);
+    for (const t of TRADES) for (const n of ['Meera Foods', 'Kaveri Textiles', 'Om Pharma', 'Sai Electricals'])
+      expect([...inksOf(coverArt(t.id, 'line', n))].sort(), `${t.id} ${n}`).toEqual(['ink', 'paper']);
   });
 
   it('the plain cover keeps to the paper’s navy, one marigold touch and white', () => {
-    for (const t of TRADES) {
-      const inks = inksOf(coverArt(t.id, 'minimal'));
-      expect([...inks].every((i) => ['navy', 'marigold', 'paper'].includes(i))).toBe(true);
+    for (const t of TRADES) for (const n of ['Meera Foods', 'Kaveri Textiles', 'Om Pharma', 'Sai Electricals']) {
+      const inks = inksOf(coverArt(t.id, 'minimal', n));
+      expect([...inks].every((i) => ['navy', 'marigold', 'paper'].includes(i)), `${t.id} ${n}`).toBe(true);
       expect(inks.has('marigold')).toBe(true);
     }
   });
 
   it('each trade looks its own: no two trades draw the same cover', () => {
-    for (const c of COVER_STYLES) expect(new Set(TRADES.map((t) => JSON.stringify(coverArt(t.id, c.id)))).size).toBe(TRADES.length);
+    for (const c of COVER_STYLES) expect(new Set(TRADES.map((t) => JSON.stringify(coverArt(t.id, c.id, 'Meera Foods')))).size).toBe(TRADES.length);
   });
 
-  it('draws the plain mark well clear of the words under it', () => {
-    for (const c of COVER_STYLES) expect(FRAMES[c.id].top).toBeGreaterThan(FRAMES[c.id].box.y + FRAMES[c.id].box.h + 30);
+  it('two businesses of one trade get different covers, and the three offered to one take three compositions', () => {
+    const names = ['Meera Foods', 'Annapurna Snacks', 'Shree Ganesh Masala', 'Patil Agro', 'Gupta Namkeen', 'Royal Spices'];
+    for (const c of COVER_STYLES) expect(new Set(names.map((n) => JSON.stringify(coverArt('food', c.id, n)))).size).toBe(names.length);
+    for (const n of names) expect(new Set(COVER_STYLES.map((c) => coverPlan('food', c.id, n).composition)).size).toBe(3);
+    expect(new Set(names.flatMap((n) => COVER_STYLES.map((c) => coverPlan('food', c.id, n).composition))).size).toBe(COMPOSITIONS.length);
+  });
+
+  it('the name seeds the cover however it is typed', () => {
+    expect(coverArt('metal', 'colour', ' Precision Gears ')).toEqual(coverArt('metal', 'colour', 'precision gears'));
   });
 });
 

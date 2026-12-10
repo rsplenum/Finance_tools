@@ -512,10 +512,14 @@ html:has(body[data-look='new']):has([data-steps]) { scroll-padding-top: calc(var
 .sheet-contents li { display: flex; align-items: baseline; gap: 0.6em; padding: 0.4em 0; }
 .sheet-leader { flex: 1; border-bottom: 1px dotted var(--ink-muted); }
 .sheet-cover { position: relative; display: flex; min-height: 118cqw; flex-direction: column; padding-top: 14cqw; }
-/* The drawing from the business (COVER1): where the PDF draws it, the sheet's padding taken back. */
-.sheet-cover-art { position: absolute; display: block; pointer-events: none; }
-/* A cover to pick (report/Cover.tsx): the top of its sheet, where the drawing and the name are. */
-.cover-thumb { aspect-ratio: 595 / 540; overflow: hidden; border-radius: 2px; }
+/* The drawn cover (COVER1, REV43b): the whole page, the sheet's padding taken back; the words in the box the drawing keeps clear. */
+.sheet-cover-full { position: relative; margin: -6cqw -7cqw -5cqw; height: 141.42cqw; overflow: hidden; }
+.sheet-cover-art { position: absolute; inset: 0; display: block; width: 100%; height: 100%; pointer-events: none; }
+.sheet-cover-words { position: absolute; display: flex; flex-direction: column; }
+.sheet-cover-words .sheet-kicker { margin-top: 0.2em; }
+.sheet-cover-words .sheet-cover-lines { margin-top: 2em; }
+/* A cover to pick (report/Cover.tsx): the whole page, small. */
+.cover-thumb { display: block; aspect-ratio: 595 / 842; overflow: hidden; border-radius: 2px; }
 .cover-thumb .sheet { box-shadow: none; }
 .sheet-kicker { font-size: 0.95em; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-muted); }
 .sheet-cover-title { margin-top: 0.5em; font-size: 3.4em; font-weight: 600; line-height: 1.05; letter-spacing: -0.02em; overflow-wrap: anywhere; }
