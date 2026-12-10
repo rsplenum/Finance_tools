@@ -112,14 +112,14 @@ describe('the project report to download', () => {
       'Project report', 'Asha Packaging', 'A term loan of ₹25.00 lakh and a working-capital limit of ₹5.00 lakh, for a project costing ₹37.86 lakh',
       'Projections for 2026-27 to 2030-31', 'Date: 2 October 2026', expect.stringMatching(/^Report: No\. FS-2026-[A-HJ-NP-Z2-9]{6}, version 1$/), 'Prepared by the partners. Made using Arthaganit',
     ]);
-    expect(lines.slice(10, 26)).toEqual([
-      'Contents', 'The project in brief', '1. Who will run the business', '2. What it will make, and why here and now', '3. Who will buy, and at what price',
+    expect(lines.slice(10, 27)).toEqual([
+      'Contents', 'At a glance', 'The project in brief', '1. Who will run the business', '2. What it will make, and why here and now', '3. Who will buy, and at what price',
       '4. How the unit will work', '5. From the loan to the first sale', '6. What it costs and how it is paid for', '7. Sales and profit',
       '8. Can the business repay the loan?', '9. If things go worse', '10. What could go wrong, and what is done about it', '11. What the figures assume',
       '12. What is still to be done, and the declaration', 'Annex A. Financial statements', 'Annex A, continued. The loan month by month, and the rules used',
     ]);
     expect(doc.footer).toMatch(/^Report no\. FS-2026-[A-HJ-NP-Z2-9]{6}, version 1 · 2 October 2026$/);
-    expect(doc.parts.map((x) => x.name).slice(0, 3)).toEqual(['Cover', 'In brief', '1 Who will run the business']);
+    expect(doc.parts.map((x) => x.name).slice(0, 4)).toEqual(['Cover', 'At a glance', 'In brief', '1 Who will run the business']);
     expect(doc.parts.map((x) => x.name).slice(-2)).toEqual(['Annex A', 'Annex A, more']);
     expect(text).not.toMatch(/this page|click/i);
     expect(docStatus(R, p)).toBe('All questions answered');
@@ -127,7 +127,7 @@ describe('the project report to download', () => {
   });
   it('the page complete: no Provisional mark; the story the page does not ask yet is listed in plain words', () => {
     expect(doc.mark).toBeUndefined();
-    const brief = docText({ ...doc, parts: [doc.parts[1]] }).split('\n');
+    const brief = docText({ ...doc, parts: doc.parts.filter((x) => x.name === 'In brief') }).split('\n');
     expect(brief).toContain('Still to be written by the owners');
     expect(brief).toContain('Why this business');
     expect(brief.filter((l) => /\{|\}|\.text|summary\./.test(l))).toEqual([]);

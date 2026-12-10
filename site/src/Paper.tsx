@@ -10,6 +10,7 @@ import { Bars } from './worked/Bars';
 import { Levels } from './worked/Levels';
 import { TierBlocks } from './worked/TierBlocks';
 import { Mark } from './dscr/Pictures';
+import { glanceMarks, glanceText, type Glance as GlanceData, type Tone } from './doc/glance';
 
 /** A part's place on the paper, by its name: what a step scrolls to. */
 export const sheetId = (part: string) => `sheet-${part.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
@@ -25,6 +26,21 @@ function Fresh({ text }: { text: string }) {
     if (!still()) ref.current?.animate?.([{ backgroundColor: 'var(--fresh)' }, { backgroundColor: 'transparent' }], { duration: 1600, easing: 'ease-out' });
   }, [text]);
   return <span ref={ref} class="sheet-fresh">{text}</span>;
+}
+
+/** The glance's tones on the page's paper (GLANCE1): its ink mixed into its paper for the greys, so the dark paper reads as the light. */
+const mix = (p: number) => `color-mix(in oklab, var(--ink) ${p}%, var(--paper, var(--canvas)))`;
+const TONE: Record<Tone, string> = { ink: 'var(--ink)', muted: 'var(--ink-muted)', navy: 'var(--ink)', marigold: 'var(--marigold)', g1: mix(18), g2: mix(34), g3: mix(50), g4: mix(66),
+  paper: 'var(--paper, var(--canvas))', tint: 'var(--warn-tint)', warn: 'var(--warn)', bad: 'var(--bad)', rule: mix(40) };
+/** The PDF's width of a line of the page (layout.ts WIDTH): the glance is drawn in its points, so the sheet shows the page itself. */
+const GLANCE_W = 595.28 - 84;
+function Glance({ g }: { g: GlanceData }) {
+  const { h, marks } = glanceMarks(g, GLANCE_W);
+  return <svg class="sheet-glance" viewBox={`0 0 ${GLANCE_W} ${h}`} role="img" aria-label={glanceText(g).join('. ')}>
+    {marks.map((m, i) => (m.k === 'rect' ? <rect key={i} x={m.x} y={m.y} width={m.w} height={m.h} fill={TONE[m.tone]} />
+      : m.k === 'line' ? <line key={i} x1={m.x1} y1={m.y1} x2={m.x2} y2={m.y2} stroke={TONE[m.tone]} stroke-width={m.w} />
+        : <text key={i} x={m.x} y={m.y} font-size={m.size} font-weight={m.bold ? 600 : 400} fill={TONE[m.tone]} text-anchor={m.anchor ?? 'start'}>{m.s}</text>))}
+  </svg>;
 }
 
 /** The most columns of figures a sheet holds beside the names; more run on in a second table, the names repeated, as the PDF does. */
@@ -112,6 +128,7 @@ function BlockOf({ b, doc, pages }: { b: Block; doc: Doc; pages?: [string, numbe
     }
     case 'tiers': return <TierBlocks d={b.tiers} />;
     case 'drawing': return <>{b.plain.map((x, i) => <BlockOf key={i} b={x} doc={doc} pages={pages} />)}</>;
+    case 'glance': return <Glance g={b.glance} />;
     default: return <div class="sheet-sign">{b.lines.map((l, i) => <p key={i}>{l || ' '}</p>)}</div>;
   }
 }

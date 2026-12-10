@@ -447,6 +447,7 @@ html:has(body[data-look='new']):has([data-steps]) { scroll-padding-top: calc(var
 .sheet-figures { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.8em; margin-top: 1.2em; }
 .sheet-figures > div { border-radius: 0.3em; background-color: var(--surface); padding: 0.9em 1em; }
 .sheet-figure { font-size: 1.7em; font-weight: 600; font-variant-numeric: var(--num); line-height: 1.2; }
+.sheet-glance { display: block; width: 100%; height: auto; margin-top: 1.4em; overflow: visible; font-variant-numeric: var(--num); }
 .sheet-tests .sheet-figures > div.sheet-short { background-color: color-mix(in oklab, var(--bad) 10%, transparent); }
 .sheet-tests dt .sheet-sub { display: block; font-size: 0.85em; }
 .sheet-answer { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35em 0.5em; margin-top: 0.3em; }

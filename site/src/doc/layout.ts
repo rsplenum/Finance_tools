@@ -7,6 +7,7 @@
 import { limitScale, noteOf, type Block, type Chart, type Cover, type Doc, type Drawing, type Limits, type Part, type Row, type Table, type Test, type TierDrawing, signed, testsKey, tierScale, tightInKey } from './doc';
 import { levelShare } from '../worked/level-scale';
 import { glyphs, textWidth, wrap, type Font } from './face';
+import { glanceMarks, type Tone } from './glance';
 
 // ---- Pages ----
 
@@ -201,21 +202,32 @@ function block(L: Layout, b: Block, next: Block | undefined, entries: string[]) 
       return;
     }
     case 'figures': {
-      // A shaded strip: each figure's name, the figure in large bold, the lender's level and its note.
-      const pad = 8, w = WIDTH / Math.max(1, b.items.length);
-      const notes = b.items.map((f) => [...(f.level ? wrap(f.level, 'B', 8, w - 2 * pad) : []), ...(f.note ? wrap(f.note, 'R', 8, w - 2 * pad) : [])]);
-      const h = 2 * pad + 11 + 17 + 10.5 * Math.max(0, ...notes.map((n) => n.length));
-      L.y -= 6;
-      L.room(h + 6);
-      L.shade(LEFT, L.y, WIDTH, h);
-      b.items.forEach((f, i) => {
-        const x = LEFT + i * w + pad;
-        L.text(x, L.y - pad - 8, f.label, 'R', 8, MUTED);
-        L.text(x, L.y - pad - 11 - 13, f.value, 'B', 14);
-        const level = f.level ? wrap(f.level, 'B', 8, w - 2 * pad).length : 0;
-        notes[i].forEach((t, k) => L.text(x, L.y - pad - 28 - 8 - k * 10.5, t, k < level ? 'B' : 'R', 8, k < level ? INK : MUTED));
-      });
-      L.y -= h + 8;
+      // A shaded strip: each figure's name, the figure in large bold, the lender's level and its note. A strip whose
+      // figures cannot all stand side by side in 14 pt (a Mudra case's seven) breaks into even rows, so no figure runs
+      // into the next (GLANCE1 review).
+      const pad = 8, n = b.items.length, widest = Math.max(0, ...b.items.map((f) => textWidth(f.value, 'B', 14)));
+      let cols = Math.max(1, n);
+      while (cols > 1 && widest > WIDTH / cols - 2 * pad) cols--;
+      const rows = Math.ceil(n / cols), per = Math.ceil(n / rows);
+      for (let r = 0; r < rows; r++) {
+        const items = b.items.slice(r * per, (r + 1) * per), w = WIDTH / per;
+        const notes = items.map((f) => [...(f.level ? wrap(f.level, 'B', 8, w - 2 * pad) : []), ...(f.note ? wrap(f.note, 'R', 8, w - 2 * pad) : [])]);
+        // A name too long for its share of the strip wraps, and every figure moves down with the longest (GLANCE1: five
+        // figures to a line ran "The promoters’ return (IRR)" past the strip's edge).
+        const labels = items.map((f) => wrap(f.label, 'R', 8, w - 2 * pad)), more = 10 * (Math.max(1, ...labels.map((l) => l.length)) - 1);
+        const h = 2 * pad + 11 + 17 + more + 10.5 * Math.max(0, ...notes.map((x) => x.length));
+        L.y -= r ? 0 : 6;
+        L.room(h + 6);
+        L.shade(LEFT, L.y, WIDTH, h);
+        items.forEach((f, i) => {
+          const x = LEFT + i * w + pad;
+          labels[i].forEach((t, k) => L.text(x, L.y - pad - 8 - k * 10, t, 'R', 8, MUTED));
+          L.text(x, L.y - pad - 11 - 13 - more, f.value, 'B', 14);
+          const level = f.level ? wrap(f.level, 'B', 8, w - 2 * pad).length : 0;
+          notes[i].forEach((t, k) => L.text(x, L.y - pad - 28 - more - 8 - k * 10.5, t, k < level ? 'B' : 'R', 8, k < level ? INK : MUTED));
+        });
+        L.y -= h + (r < rows - 1 ? 2 : 8);
+      }
       return;
     }
     case 'box': {
@@ -249,6 +261,9 @@ function block(L: Layout, b: Block, next: Block | undefined, entries: string[]) 
       return;
     case 'tiers':
       tierDrawing(L, b.tiers);
+      return;
+    case 'glance':
+      glance(L, b, entries);
       return;
     case 'chart':
       if (b.chart.kind === 'level') levelChart(L, b.chart);
@@ -681,6 +696,31 @@ function tierDrawing(L: Layout, d: TierDrawing) {
   L.y = base - below - key;
 }
 
+
+// ---- At a glance (GLANCE1, glance.ts) ----
+
+/** Each tone as a fill; a stroke is the same colour in capitals. Greys a step apart a photocopy keeps; navy and marigold the only colours. */
+const FILL: Record<Tone, string> = { ink: INK, muted: MUTED, navy: NAVY, marigold: '0.85 0.62 0.2 rg', g1: '0.84 g', g2: '0.68 g', g3: '0.52 g', g4: '0.38 g',
+  paper: '1 g', tint: WARN_TINT, warn: WARN, bad: '0.72 0.17 0.12 rg', rule: '0.6 g' };
+const stroke = (t: Tone) => FILL[t].replace(/ rg$/, ' RG').replace(/ g$/, ' G');
+
+/** The glance's marks (glance.ts) from the cursor down, kept on one page; its plain tables instead where they would not fit. */
+function glance(L: Layout, b: Extract<Block, { kind: 'glance' }>, entries: string[]) {
+  const { h, marks } = glanceMarks(b.glance, WIDTH);
+  if (h > TOP - BOTTOM - 20) { b.plain.forEach((x, i) => block(L, x, b.plain[i + 1], entries)); return; }
+  L.y -= 12;
+  L.room(h);
+  const top = L.y, X = (x: number) => LEFT + x, Y = (y: number) => top - y;
+  for (const m of marks) {
+    if (m.k === 'rect') L.ops.push(`q ${FILL[m.tone]} ${num(X(m.x))} ${num(Y(m.y + m.h))} ${num(m.w)} ${num(m.h)} re f Q`);
+    else if (m.k === 'line') L.ops.push(`q ${stroke(m.tone)} ${num(m.w)} w ${num(X(m.x1))} ${num(Y(m.y1))} m ${num(X(m.x2))} ${num(Y(m.y2))} l S Q`);
+    else {
+      const font: Font = m.bold ? 'B' : 'R', w = textWidth(m.s, font, m.size);
+      L.text(X(m.x) - (m.anchor === 'middle' ? w / 2 : m.anchor === 'end' ? w : 0), Y(m.y), m.s, font, m.size, FILL[m.tone]);
+    }
+  }
+  L.y -= h + 8;
+}
 
 // ---- Drawings of words (PAPER2b, after SPEC4's chapters 3 to 5 and Annex B) ----
 
