@@ -452,14 +452,15 @@ export function placeOf(names: string[], e: ArchitectEstimate): string {
   return text[0].toUpperCase() + text.slice(1);
 }
 
-/** Annex 1 by item (REP4): the engine's abstract, numbered as the sections are on page 1. */
+/** Annex 1 by item (REP4): the engine's abstract, numbered as the sections are on page 1. A line's own level is bound to
+ * its item by a no-break space, so a narrow item column never wraps "(Luxury)" onto a row of its own (INK1b). */
 function abstractView(s: PlanState, e: ArchitectEstimate, sections: SectionView[]): AbstractView[] {
   return abstractOf(e, s.brands).map((x) => {
     const no = sections.find((t) => t.id === x.id)?.no ?? 0;
     return {
       no, name: x.name, amount: rupees(x.amount), n: x.amount,
       lines: x.lines.map((l, j) => ({
-        no: `${no}.${j + 1}`, item: `${l.item}${l.brand ? `, ${l.brand}` : ''}${l.level !== null && l.level !== e.level ? ` (${levelName(l.level)})` : ''}`,
+        no: `${no}.${j + 1}`, item: `${l.item}${l.brand ? `, ${l.brand}` : ''}${l.level !== null && l.level !== e.level ? `\u00a0(${levelName(l.level)})` : ''}`,
         qty: lineQty(l.qty, l.unit), unit: unitText(l.unit), u: l.unit, rate: rateText(l.rate), amount: rupees(l.amount), n: { qty: l.qty, rate: l.rate, amount: l.amount },
       })),
     };
