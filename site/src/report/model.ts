@@ -42,7 +42,7 @@ import type { Draft, Dropped, NoteId, SectionId } from '../../../engine/narrativ
 import type { CheckGroup, CheckLine } from '../CheckStep';
 import {
   inSentence, labelOf, listed, ratioAt, rowOf, upPct, upRupees, type BoardMove, type CheckRow, type ViableLine, type ViableView,
-  benchmarksNote, levelsOf, ratiosWord, type BenchmarkText,
+  benchmarksNote, lakhFig, levelsOf, ratiosWord, type BenchmarkText,
 } from '../board-model';
 
 export type Repayment = 'emi' | 'monthly' | 'stepped' | 'quarterly';
@@ -1278,7 +1278,7 @@ export function boardOf(q: PlanView, l: Levers): BoardView {
   const room = (x.loan.amount as number) - q.leastLoan, typed = x.salesBy === 'typed', pct = (t: number) => `${(t / 10).toFixed(1)}%`;
   const uses = (u?: number[]) => (u ?? []).map((p) => `${p}%`).join(', ');
   // The figure each slider sets, short, over its upright slider (UX-43c): money in lakh, as Rahul's dock drew it.
-  const lakh = (n?: number) => ({ n: `₹${((n ?? 0) / 1e5).toFixed((n ?? 0) >= 1e7 ? 0 : 1)}`, unit: 'lakh' });
+  const lakh = lakhFig;
   const moves: Record<LeverId, BoardMove> = {
     wc: { move: `${rs(l.wc)} less`, to: `A limit of ${rs(y.wcLimit)}`, max: x.wcLimit ?? 0, fig: lakh(y.wcLimit) },
     promoters: { move: `${rs(l.promoters)} less`, to: `A term loan of ${rs(y.loan.amount)}`, max: room - l.unsecured, fig: lakh(y.loan.amount as number) },

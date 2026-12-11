@@ -6,8 +6,8 @@
  */
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { Benchmarks, Checks, Lever } from '../Board';
-import { PlanLever } from '../MakeItWork';
-import { BUTTON, FILLED, HINT, TextField, keepYears } from '../fields';
+import { Desk } from '../MakeItWork';
+import { BUTTON, FILLED, HINT, LINK_BUTTON, TextField, keepYears } from '../fields';
 import { amountOf, tidyAmount, type CmaState } from './model';
 import {
   CMA_AS_TYPED, cmaBoardOf, cmaPlanOf, cmaViableOf, levelsOf, sameCmaLevers,
@@ -17,8 +17,10 @@ import { benchmarkFields, withBenchmark, type ViableView } from '../board-model'
 
 type Update = (f: (s: CmaState) => CmaState) => void;
 const MUTED = 'text-ink-muted';
-const ALONE: Record<CmaLeverId, string> = { quasi: 'quasi', capital: 'capital', sales: 'sales', months: 'months', collateral: 'collateral' };
 const tone = (ok: boolean) => (ok ? 'text-good' : 'text-bad');
+// The desk's two-word names (REV43d, as the report's dock, UX-43c.3): the promoters' loans are "Self loan" by Rahul's word.
+const DOCK_NAME: Record<CmaLeverId, string> = { quasi: 'Self loan', capital: 'Capital', sales: 'Sales', collateral: 'Colla\u00adteral', months: 'Longer term' };
+const MONEY = new Set<CmaLeverId>(['capital', 'collateral']);
 
 export function Levels({ s, update, use }: { s: CmaState; update: Update; use: (l: CmaLevers) => void }) {
   const lv = useMemo(() => levelsOf(s), [s]);
@@ -62,16 +64,18 @@ function Viable({ s, misses, update, use }: { s: CmaState; misses: boolean; upda
       <ul class="mt-1 space-y-2">{ls.map((l) => <Lever key={l.id} l={l} pre="cma" />)}</ul>
     </>;
   };
-  const cards = (by: 'borrower' | 'lender', title: string) => {
-    const cs = plan && b ? plan.cards.filter((c) => c.by === by) : [];
-    return cs.length > 0 && b && <>
-      <h4 class="mt-4 text-base font-semibold text-ink">{title}</h4>
-      <ul class="mt-1 space-y-2">{cs.map((c) => <PlanLever key={c.id} id={c.id} head={c.head} m={b.moves[c.id]} value={lv[c.id]} set={(n) => move(c.id, n)}
-        pre="cma" toggle={c.toggle} alone={v?.lines.find((l) => l.id === ALONE[c.id])}
-        // The fewest months beside the whole years, while the slider stands where the plan put it (D-POL-24).
-        {...(c.id === 'months' && plan?.least && lv.months === plan.levers.months ? { least: { line: plan.least.line, use: `Use ${plan.least.months} months`, value: plan.least.months } } : {})} />)}</ul>
-    </>;
+  // The levers on one desk, as the report's (REV43d): the borrower's under "Yours to change", the lender's under "If the
+  // lender agrees", each with the figure it sets above it, worked by the engine (BoardMove.fig).
+  const desk = () => {
+    if (!plan || !b) return false;
+    const group = (by: 'borrower' | 'lender') => plan.cards.filter((c) => c.by === by).map((c) => ({ id: c.id, head: c.head, short: DOCK_NAME[c.id],
+      m: b.moves[c.id], value: lv[c.id], set: (n: number) => move(c.id, n), step: MONEY.has(c.id) ? 1000 : 1 }));
+    const yours = group('borrower'), theirs = group('lender');
+    return yours.length + theirs.length > 0 && <Desk testid="cma-dock" pre="cma" head="Slide up for more, down for less."
+      groups={[{ id: 'borrower', name: 'Yours to change', levers: yours }, { id: 'lender', name: 'If the lender agrees', levers: theirs }]} />;
   };
+  // The fewest months beside the whole years, while the slider stands where the plan put it (D-POL-24).
+  const least = plan?.least && lv.months === plan.levers.months ? plan.least : undefined;
   const bad = !!s.promotersMost.trim() && amountOf(s.promotersMost) === undefined;
   return <>
     {/* The button stays and closes what it opened (the owner, 01-11-2026: it disappeared after clicking). */}
@@ -92,11 +96,18 @@ function Viable({ s, misses, update, use }: { s: CmaState; misses: boolean; upda
       <TextField id="fld-cma-promotersMost" class="mt-3" label="The most the promoters can bring as capital, if known" hint="Without it, no more of their money is assumed."
         unit="₹" inputMode="decimal" value={s.promotersMost} tidy={tidyAmount} invalid={bad}
         said={bad ? 'Not understood. Type 10,00,000 or 10 L.' : undefined} onCommit={(promotersMost) => update((x) => ({ ...x, promotersMost }))} />
+      {desk()}
+      {least && <div class="mt-2 flex flex-wrap items-center gap-x-3">
+        <p data-testid="cma-least-months" class="text-sm text-ink-muted">{least.line}</p>
+        <button type="button" data-testid="cma-use-least-months" class={LINK_BUTTON} onClick={() => move('months', least.months)}>{`Use ${least.months} months`}</button>
+      </div>}
+      {/* The verdict, said once (REV43d): the score under the desk, pinned while a slider is in view, says which levels still miss. */}
+      <p data-testid="cma-plan-verdict" data-pinned-line aria-live="polite" class={`sticky bottom-12 lg:bottom-0 z-[5] mt-3 border-y border-line bg-canvas py-2 text-sm font-medium ${tone(b.works)}`}>With these changes: {b.line}</p>
+      {!b.checks && <p class={HINT}>{b.verdict}</p>}
       {b.steps.length
         ? <ol data-testid="cma-plan-steps" class="mt-3 list-decimal space-y-0.5 pl-5 text-sm text-ink">{b.steps.map((t) => <li key={t}>{keepYears(t)}</li>)}</ol>
         : <p data-testid="cma-plan-steps" class="mt-3 text-sm text-ink">No lever moves: nothing within its limit helps.</p>}
       {b.promoters && <p data-testid="cma-plan-promoters" class={`mt-1 text-sm ${b.over ? 'font-medium text-bad' : 'text-ink'}`}>{b.promoters}</p>}
-      <p data-testid="cma-plan-verdict" class={`mt-2 text-sm font-medium ${tone(b.works)}`}>{b.verdict}</p>
       {b.still.length > 0 && <ul data-testid="cma-plan-still" class="mt-0.5 list-disc space-y-0.5 pl-5 text-sm text-bad">{b.still.map((t) => <li key={t}>{t}</li>)}</ul>}
       <p data-testid="cma-plan-limits" class={HINT}>{plan.limits}{plan.atLimit ? ` ${plan.atLimit}` : ''}</p>
       <div class="mt-3 flex flex-wrap gap-2">
@@ -109,9 +120,6 @@ function Viable({ s, misses, update, use }: { s: CmaState; misses: boolean; upda
         <p class="text-sm font-medium text-ink">With these changes</p>
         <Checks checks={b.checks} pre="cma-plan" />
       </div>}
-      {cards('borrower', 'Your changes')}
-      {cards('lender', 'The lender’s, if it agrees')}
-      <p data-testid="cma-plan-line" data-pinned-line aria-live="polite" class={`sticky bottom-12 lg:bottom-0 mt-2 border-t border-line bg-canvas py-2 text-sm font-medium ${tone(b.works)}`}>With these changes: {b.line}</p>
       <p class={HINT}>{v.foot}</p>
     </div>}
   </>;
