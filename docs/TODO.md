@@ -83,10 +83,11 @@ How a row runs (KEEP1, 05-12-2026): `npm run preflight -- <files>` before the fi
 | SIM0b | `npm run walk` for the DSCR, estimate, CMA, projections and eligibility | S, high, Opus | `docs/rows/SIM.md` SIM0 |
 | SIM1a | The Moradabad case flown month by month; a failing project told once, with its cause | L, high, Fable | `docs/rows/SIM.md`; brief-first, money-maths-checks, loan-cash-model |
 | READ | ChatGPT's next reading through the three gates, whenever Rahul brings one | S, high, Opus | `docs/READER.md`; money-maths-checks |
+| INK1 (proposed, 11-12-2026) | The papers calm, after the A4 business sheet Rahul shared (11-12-2026): bold only on totals, a dark hairline under each head and a light one above each total, and nothing else; no shaded bands on head rows, no shaded strip, no boxes (today `head` rows sit on a shaded band and the strip and the `box` block are shaded, `site/src/doc/doc.ts`, `pdf.ts`); one ink for figures, a grey for labels, one colour kept for what falls short; a short size scale (body, labels, key figures, title), nothing under 10 pt; figures in tabular digits, right-aligned, never wrapped. On every paper (DSCR, project report, estimate, CMA, eligibility, schedule, projections), PDF and Word alike; the page's `PaperPart` follows. Never drops a line of the working. | M, medium, Opus | `lender-documents`, `show-dont-tell` |
 
 ## Then, before the launch, in this order (Rahul, 10-12-2026, D-BIZ-52)
 
-The 27 rows above first, then:
+The 28 rows above first, then:
 
 1. **The paid tier**, each started by Rahul: SUBS8 pay by Razorpay (M, Extra, Opus), SUBS9 share a paper by a sealed link, SUBS10 firm seats (`docs/rows/SUBS1.md`).
 2. **Homes in 3D** (`docs/rows/HOUSE.md`, D-UX-412): HOUSE1 to HOUSE5, HOUSE1 and HOUSE4 on Fable.
