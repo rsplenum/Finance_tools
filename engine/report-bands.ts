@@ -26,8 +26,13 @@ export interface BandRow {
   usual: [number, number];
   /** The side that flatters the case: a figure past this edge asks to be confirmed. */
   ask: 'above' | 'below';
-  /** Who the band is usual for, in a few plain words. */
-  who: string;
+  /** How far past the edge asks (our own rule, its reason in `why`): 1 at the edge, 2 at twice it. */
+  far: number;
+  /** The use of the capacity: only the first year of sales is asked. */
+  years?: 'first';
+  why: string;
+  /** What the band says to a figure past it, in plain words and no figure (rule 12). */
+  says: string;
   source: string;
 }
 export const BANDS = DATA as unknown as { date: string; reviewBy: string; sources: BandSource[]; bands: BandRow[] };
@@ -35,11 +40,14 @@ export const BANDS = DATA as unknown as { date: string; reviewBy: string; source
 export interface BandFlag {
   id: BandRow['id'];
   field: string;
-  /** The figure set against the band (%), and the year it is in where it is a year's. */
-  typed: number; year?: number;
+  /** The figure set against the band (%). */
+  typed: number;
   usual: [number, number];
-  /** What it says under the box and on the review line: the figure, the band and who it is usual for, and the question;
-   * the source is shown beside it, a tap away. */
+  /** The figure against its band as an inequality (EQN1): `First year’s use 90% > usual 74.8 to 75.5%`. */
+  eq: string;
+  /** The band's own words (no figure), and the one question. */
+  says: string; question: string;
+  /** All three, for the review line; the source is shown beside it. */
   text: string;
   /** The source, shown beside the question. */
   source: BandSource;
@@ -49,18 +57,20 @@ export interface BandFlag {
 
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 const pct = (v: number) => `${Math.round(v * 10) / 10}%`;
-const past = (b: BandRow, v: number) => (b.ask === 'above' ? v > b.usual[1] : v < b.usual[0]);
+/** The edge a figure must pass to ask: the band's own edge, or `far` times it. */
+export const edgeOf = (b: BandRow) => (b.ask === 'above' ? b.usual[1] * b.far : b.usual[0] / b.far);
+const past = (b: BandRow, v: number) => (b.ask === 'above' ? v > edgeOf(b) : v < edgeOf(b));
 
 /** The report's best full-year margin (%), worked two ways; none until the report can be worked or when they disagree. */
-export function bestMargin(x: ReportInput): { pct: number; year: number } | undefined {
+export function bestMargin(x: ReportInput): { pct: number; fy: string } | undefined {
   const r = projectReport(x);
   if (!('years' in r)) return undefined;
-  let best: { pct: number; year: number } | undefined;
-  r.years.forEach((y, k) => {
+  let best: { pct: number; fy: string } | undefined;
+  r.years.forEach((y) => {
     if (y.months < 12 || !(y.sales > 0)) return;
     const a = (y.pbdit / y.sales) * 100, b = ((y.sales - y.variable - y.fixed) / y.sales) * 100;
     if (Math.abs(a - b) > 1e-6) return;
-    if (!best || a > best.pct) best = { pct: a, year: k + 1 };
+    if (!best || a > best.pct) best = { pct: a, fy: y.fy };
   });
   return best;
 }
@@ -72,23 +82,24 @@ export function reportBands(x: ReportInput, kind: BandKind | undefined): BandFla
   for (const b of BANDS.bands) {
     if (!b.kinds.includes(kind)) continue;
     const source = BANDS.sources.find((s) => s.id === b.source) as BandSource;
-    const flag = (typed: number, text: string, year?: number) =>
-      out.push({ id: b.id, field: b.field, typed, ...(year ? { year } : {}), usual: b.usual, text, source, key: `${b.id}:${b.usual.join('-')}:${typed}` });
-    const band = `${b.usual[0] === b.usual[1] ? pct(b.usual[0]) : `${b.usual[0]} to ${pct(b.usual[1])}`}`;
+    // The figure against its band as an inequality (EQN1), then the band's own words, then the one question.
+    const flag = (label: string, typed: number, question: string) => {
+      const usual = `usual ${b.usual[0]} to ${pct(b.usual[1])}`, sign = b.ask === 'above' ? '>' : '<';
+      const eq = `${label} ${pct(typed)} ${sign} ${b.far === 1 ? usual : `${b.far} × ${usual}`}`;
+      out.push({ id: b.id, field: b.field, typed, usual: b.usual, eq, says: b.says, question, text: `${eq}. ${b.says} ${question}`, source, key: `${b.id}:${b.usual.join('-')}:${typed}` });
+    };
     if (b.id === 'use') {
-      const u = x.utilisationPct ?? [];
+      const u = (x.utilisationPct ?? []).slice(0, b.years === 'first' ? 1 : undefined);
       const k = u.findIndex((v) => isNum(v) && v >= 0 && v <= 100 && past(b, v));
-      if (k >= 0) flag(u[k], `Year ${k + 1} at ${pct(u[k])} is above the usual: ${b.who} used ${band} of their capacity. Is ${pct(u[k])} right?`, k + 1);
+      if (k >= 0) flag(k === 0 ? 'First year’s use' : `Year ${k + 1}’s use`, u[k], `Is ${pct(u[k])} right?`);
     } else if (b.id === 'margin') {
       const v = costsOf(x).variablePct;
       if (!isNum(v) || v < 0 || v >= 100) continue;
       const m = bestMargin(x);
-      if (m && past(b, m.pct)) flag(Math.round(m.pct * 10) / 10, `A margin of ${pct(m.pct)} in year ${m.year} is above the usual: ${b.who} kept ${band} of sales before interest, depreciation and tax. Are the costs right?`, m.year);
+      if (m && past(b, m.pct)) flag(`Margin in ${m.fy}`, Math.round(m.pct * 10) / 10, 'Are the costs right?');
     } else {
       const v = b.id === 'price' ? x.priceGrowthPct : x.fixedGrowthPct;
-      if (isNum(v) && v > -100 && past(b, v)) flag(v, b.ask === 'above'
-        ? `${pct(v)} a year is above the usual: ${b.who} is ${band} a year. Is ${pct(v)} right?`
-        : `${pct(v)} a year is below the usual: ${b.who} is ${band} a year. Is ${pct(v)} right?`);
+      if (isNum(v) && v > -100 && past(b, v)) flag(b.id === 'price' ? 'The price: growth a year' : 'Fixed costs: growth a year', v, `Is ${pct(v)} right?`);
     }
   }
   return out;

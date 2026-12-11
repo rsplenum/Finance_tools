@@ -36,7 +36,7 @@ const SAY = {
   loanShare: (p: number) => `The loan is ${p.toFixed(0)}% of the cost so far.`, salesYear: 'Sales in a full year', aYear: 'a year',
   per100: 'Of each ₹100 of sales', moves: 'costs that move with sales', left: 'left for fixed costs, the loan and profit',
   fixed: 'Fixed costs', aMonth: 'a month', wcGap: 'The gap the days leave', wcTurn: 'By the turnover method', wc: 'The limit, the lower of the two',
-  sure: (b: BandAsk) => `You said ${b.typed}% is right; the usual is ${b.usual[0]} to ${b.usual[1]}%.`, source: (b: BandAsk) => `Source: ${b.source.what}.`,
+  sure: (b: BandAsk) => `${b.eq}: you said it is right.`, source: (b: BandAsk) => `Source: ${b.source.what}.`,
   assumed: PRO_TAG.assumed, yours: PRO_TAG.mine, changed: 'Changed at the check', was: (w: string) => `It was ${w || 'none'}.`, sheet: 'Your report so far', end: 'Your report',
 };
 
