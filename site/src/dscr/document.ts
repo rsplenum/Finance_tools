@@ -193,7 +193,8 @@ function repayPicture(s: State, p: Preview): { chart: Chart; said: string } | un
   return { chart, said: `In its lowest year, ${p.lowestYear}, the business has ${p.lowest} times the cash it must pay its lenders, and ${p.average} times on average. ${l.lowest.own || l.average.own ? `The benchmarks: ${l.lowest.figure} in any one year, ${l.average.figure} on average.` : `Lenders usually look for ${l.lowest.figure} in any one year and ${l.average.figure} on average.`}${barsOf(p).some((b) => b.part) ? ` ${N.years.partLine}` : ''}` };
 }
 
-const answer = (ok: boolean) => (ok ? 'Meets' : 'Falls short');
+// A miss by less than the near share of its benchmark reads "Near" (D-POL-66).
+const answer = (ok: boolean, near?: boolean) => (ok ? 'Meets' : near ? 'Near' : 'Falls short');
 
 /**
  * How far from the benchmark (DSCR8 B1; D-12 points 3, 4, 5): the lowest year's headroom in rupees and the break points
@@ -220,7 +221,7 @@ function benchmarkTests(def: Definition, p: Preview): Block | undefined {
   const items: Test[] = v.rows.map((r) => ({
     label: r.id === 'minimum' ? 'Any one year' : 'On average',
     sub: r.id === 'minimum' ? `lowest year, ${r.fy}` : `${lower(choiceLabel(def, 'average'))}${r.without ? `; ${N.tiles.without(r.without.text, r.without.fy)}` : ''}`,
-    value: r.text, n: r.value, target: `≥ ${r.targetText}`, targetN: r.target, ok: r.ok, word: answer(r.ok),
+    value: r.text, n: r.value, target: `≥ ${r.targetText}`, targetN: r.target, ok: r.ok, word: answer(r.ok, r.near),
   }));
   return { kind: 'tests', title: 'The benchmarks tested', figureName: 'DSCR', targetName: 'Benchmark', items };
 }
@@ -240,7 +241,7 @@ function debtBlocks(p: Preview): Block[] {
   };
   const out: Block[] = [{ kind: 'limits', limits }];
   if (v?.atAsked?.length && o.asked !== undefined) out.push({ kind: 'tests', title: P.years(rs(o.asked)), figureName: 'DSCR', targetName: 'Benchmark',
-    items: v.atAsked.map((y) => ({ label: y.fy, value: y.dscr, target: `≥ ${v.minimum}`, ok: y.meets, word: answer(y.meets) })) });
+    items: v.atAsked.map((y) => ({ label: y.fy, value: y.dscr, target: `≥ ${v.minimum}`, ok: y.meets, word: answer(y.meets, y.near) })) });
   return out;
 }
 

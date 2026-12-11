@@ -9,6 +9,7 @@ import { partnersIn, type PartnersText } from '../partners-in';
 import { HEADS, overLimit, subtotalsOf, type Cma, type CmaYear, type HeadId, type Subtotals } from '../../../engine/cma';
 import { castCma } from '../../../engine/cast-cma';
 import { AHEAD_IDS, pastAsked, project, projYearName, projYears, PROJ_DATA, type AheadId, type PastId, type ProjInput, type Projection } from '../../../engine/projections';
+import { nearCheck } from '../../../engine/ratios';
 import { LEVER_ORDER, projCollateralNeeded, projDiagnose, type LeverId, type ProjFixes } from '../../../engine/projections-fix';
 import { inr } from '../../../engine/util';
 import { borrowerOf, partnersTotal, withTaxedAsBooked } from '../../../engine/tax';
@@ -91,7 +92,7 @@ export interface ProjPlanView { id: LeverId; title: string; now: string; becomes
 export interface ProjMendView { head: MendHeadView; plans: ProjPlanView[]; what: string; dscrCause: boolean }
 /** A benchmark in its worst year ahead. `na`: FLOW1, the ratio has nothing to read in this case (no term loan, no interest),
  * so it is not counted: its reason shown, never a figure. */
-export interface CheckView { id: string; label: string; level: string; worst: string; fy: string; verdict: 'meets' | 'misses' | 'wait' | 'na'; na?: string }
+export interface CheckView { id: string; label: string; level: string; worst: string; fy: string; verdict: 'meets' | 'misses' | 'wait' | 'na'; na?: string; near?: boolean }
 export interface ProjView extends Omit<CmaView, 'limits' | 'key' | 'aboveNeed'> {
   /** The first projected year's need, as rupee text, when it is above the turnover method's line; else absent. */
   aboveNeed?: string;
@@ -190,7 +191,7 @@ function viewOfProj(p: Projection, x: ProjInput): ProjView {
   const d = projDiagnose(p, x), checks: CheckView[] = d.checks.map((k) => ({
     id: k.id, label: k.label, level: `${k.at === 'least' ? '≥' : '≤'} ${two(k.level)}`,
     ...(k.na && k.meets === undefined ? { worst: '', fy: '', verdict: 'na' as const, na: k.na }
-      : { worst: k.worst === undefined ? '—' : against(k.worst, k.level, k.at), fy: k.fy ?? '', verdict: k.meets === undefined ? 'wait' as const : k.meets ? 'meets' as const : 'misses' as const }),
+      : { worst: k.worst === undefined ? '—' : against(k.worst, k.level, k.at), fy: k.fy ?? '', verdict: k.meets === undefined ? 'wait' as const : k.meets ? 'meets' as const : 'misses' as const, ...(nearCheck(k) ? { near: true } : {}) }),
   }));
   // A benchmark with nothing to read in this case is not counted (FLOW1): the verdict is over the ones that apply.
   const counted = checks.filter((c) => c.verdict !== 'na');

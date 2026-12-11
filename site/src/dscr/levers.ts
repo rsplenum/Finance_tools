@@ -11,14 +11,15 @@ import {
   type DscrCase, type DscrLeverId, type DscrLevers, type DscrViability,
 } from '../../../engine/dscr-plan';
 import { LENDER } from '../../../engine/lender';
-import { LEVELS } from '../../../engine/ratios';
+import { isNear, LEVELS } from '../../../engine/ratios';
 import { inr } from '../../../engine/util';
 import { lakhFig, listed, upPct, upRupees, type BoardMove, type CheckRow, type ViableLine, type ViableView } from '../board-model';
 import { amountOf, dscrCaseOf, numberOf, withInstalments, type LenderView, type State } from './model';
 import { rupees as rs } from '../money';
 
 /** A ratio to two places, or four when two would read as meeting a level it misses (1.4996 against 1.50). */
-const ratio = (x: number, level: number) => ((Number(x.toFixed(2)) >= level) === (x >= level) ? x.toFixed(2) : x.toFixed(4));
+// Two places, or four where two would cross the benchmark or the edge of near (D-POL-66).
+const ratio = (x: number, level: number) => { const p = Number(x.toFixed(2)); return (p >= level) === (x >= level) && isNear(p, level, 'least') === isNear(x, level, 'least') ? x.toFixed(2) : x.toFixed(4); };
 /** Where the bar ends: the level at the middle, full past twice the level. */
 const bar = (x: number | undefined, level: number) => (x === undefined ? 0 : Math.max(0, Math.min(100, (x / (2 * level)) * 100)));
 const AVERAGE = 'Average DSCR', LOWEST = 'Lowest year’s DSCR';
@@ -35,6 +36,7 @@ function targetRows(st: Statement, t: Target, c: DscrCase): CheckRow[] {
   const row = (id: string, label: string, level: number, x: number | undefined, where: string, short?: string): CheckRow => ({
     id, label, level: `${level.toFixed(2)} or more`, worst: x === undefined ? '—' : `${ratio(x, level)} ${where}`,
     verdict: x === undefined ? 'wait' : x >= level ? 'meets' : 'misses', bar: bar(x, level), at: 'least', ...(short ? { short } : {}),
+    ...(x !== undefined && isNear(x, level, 'least') ? { near: true } : {}),
     // The ratio alone, for the score under the desk (REV43e).
     ...(x === undefined ? {} : { value: ratio(x, level) }),
   });

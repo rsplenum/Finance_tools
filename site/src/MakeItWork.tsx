@@ -138,7 +138,7 @@ export function Score({ checks, line, ok, pre, lineId, bottom = 'var(--builder-b
   pin?: string;
   names?: Record<string, string>;
 }) {
-  const mark = (c: CheckRow) => (c.verdict === 'meets' ? ['✓', 'Meets', 'text-good'] : c.verdict === 'misses' ? ['✗', 'Misses', 'text-bad'] : ['–', 'Not read yet', 'text-ink-muted']);
+  const mark = (c: CheckRow) => (c.verdict === 'meets' ? ['✓', 'Meets', 'text-good'] : c.near ? ['≈', 'Near', 'text-warn'] : c.verdict === 'misses' ? ['✗', 'Misses', 'text-bad'] : ['–', 'Not read yet', 'text-ink-muted']);
   return <div data-testid={`${pre}-plan-line`} data-pinned-score class={`score @container sticky z-[5] mt-3 border-y border-line bg-canvas py-2 ${pin ?? ''}`} style={pin ? undefined : { bottom }}>
     <p data-testid={lineId ?? `${pre}-plan-count`} aria-live="polite" class={`text-sm font-medium ${ok ? 'text-good' : 'text-bad'}`}>With these changes: {line}</p>
     {checks && checks.length > 0 && <table class="plan-table mt-1 w-full border-collapse text-xs">

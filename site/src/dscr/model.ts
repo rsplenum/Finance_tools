@@ -21,7 +21,7 @@ import { castSchedule, castStatement, type DscrFigures } from '../../../engine/c
 import type { DscrCase } from '../../../engine/dscr-plan';
 import { profitMoved } from '../../../engine/scenario';
 import { LEVER_REFUSED, TENURE_RANGE, groupRatio, leverFix, leverOf, leverText, leversSet, loanText, minus, plainNumber, scenarioName, type LeverBad, type LeverKey, signedPct, type ScenarioChange, type ScenarioText, type ScenarioView, type ScenariosView } from '../worked/scenarios';
-import { LEVELS } from '../../../engine/ratios';
+import { isNear, LEVELS, NEAR_PCT } from '../../../engine/ratios';
 import { emisByYear, fromMonth, impliedGrowth, series, type RunningLoan } from '../../../engine/project';
 import { PAST_SIZING, SIZING_AUDITED, SIZING_LABELS, oneLargest, pastSizing, proFormaPast, reconcileRunning, type LimitBy, type SizingBy } from '../../../engine/past-size';
 import { parseAmount, parseMonth } from '../../../engine/parse';
@@ -870,7 +870,7 @@ export interface SizingView {
   years?: { fy: string; cash: string; service: string; most: string; dscr: string }[];
   books?: string; security?: string; asked?: string; amount?: string; by?: SizingBy; ltv?: string;
   /** Each audited year's DSCR with this loan's EMI at the amount applied for, and whether it reaches the minimum. */
-  atAsked?: { fy: string; dscr: string; meets: boolean }[];
+  atAsked?: { fy: string; dscr: string; meets: boolean; near?: boolean }[];
   n?: { books: number; security: number; asked?: number; amount: number; perRupee: number };
   line?: string;
 }
@@ -904,7 +904,7 @@ export interface ProFormaView {
 
 /** One target in the verdict's picture: its figure (`value`, `text`) against the level (`target`, `targetText`). */
 /** `without`: the average without a last part year (D-POL-25); `ok` then holds only when both meet the benchmark. */
-export interface TargetRow { id: 'minimum' | 'average'; fy?: string; value: number; text: string; target: number; targetText: string; ok: boolean; without?: { fy: string; value: number; text: string } }
+export interface TargetRow { id: 'minimum' | 'average'; fy?: string; value: number; text: string; target: number; targetText: string; ok: boolean; near?: boolean; without?: { fy: string; value: number; text: string } }
 
 /** A DSCR line beside the borrower's: average and lowest year, `below` under 1.00 (the cash does not cover the debt service). */
 export interface LenderLine {
@@ -983,8 +983,9 @@ export const targetText = (t: number) => (Math.abs(t * 100 - Math.round(t * 100)
 
 /** A DSCR to two decimals, or four where two would put it on the wrong side of the target (1.4996 against 1.50). */
 export function ratioText(x: number, target?: number): string {
-  const two = x.toFixed(2);
-  return groupRatio(target !== undefined && Number.isFinite(target) && x < target !== Number(two) < target ? x.toFixed(4) : two);
+  const two = x.toFixed(2), sided = (edge: number) => x < edge !== Number(two) < edge;
+  // the printed figure keeps its side of the benchmark and of the near edge (D-POL-66): 1.1874 never prints 1.19
+  return groupRatio(target !== undefined && Number.isFinite(target) && (sided(target) || sided(target * (1 - NEAR_PCT / 100))) ? x.toFixed(4) : two);
 }
 
 /**
@@ -1018,13 +1019,13 @@ function verdictOf(st: Statement, t: Target): Preview['verdict'] {
   if (t.minimum !== undefined) {
     const ok = !shortfall(st, { minimum: t.minimum }), text = ratioText(st.minimum.dscr, t.minimum);
     parts.push({ ok, text: `${ok ? 'the lowest year' : `the lowest year, ${st.minimum.fy},`} ${text} ${st.minimum.dscr >= t.minimum ? '≥' : '<'} ${targetText(t.minimum)}`,
-      row: { id: 'minimum', fy: st.minimum.fy, value: st.minimum.dscr, text, target: t.minimum, targetText: targetText(t.minimum), ok } });
+      row: { id: 'minimum', fy: st.minimum.fy, value: st.minimum.dscr, text, target: t.minimum, targetText: targetText(t.minimum), ok, ...(!ok && isNear(st.minimum.dscr, t.minimum, 'least') ? { near: true } : {}) } });
   }
   if (t.average !== undefined) {
     const ok = !shortfall(st, { average: t.average }), text = ratioText(st.average, t.average), w = st.without;
     const without = w ? { fy: w.fy, value: w.average, text: ratioText(w.average, t.average) } : undefined;
     parts.push({ ok, text: `the average ${text} ${(st.average ?? 0) >= t.average ? '≥' : '<'} ${targetText(t.average)}${without ? `, ${(st.average ?? 0) >= t.average && w!.average < t.average ? 'but' : 'and'} ${N.tiles.without(without.text, without.fy)}` : ''}`,
-      row: { id: 'average', value: st.average, text, target: t.average, targetText: targetText(t.average), ok, ...(without ? { without } : {}) } });
+      row: { id: 'average', value: st.average, text, target: t.average, targetText: targetText(t.average), ok, ...(!ok && isNear(Math.min(st.average, w?.average ?? Infinity), t.average, 'least') ? { near: true } : {}), ...(without ? { without } : {}) } });
   }
   const short = parts.filter((p) => !p.ok), rows = parts.map((p) => p.row);
   const head = verdictWords('benchmark', parts.length, short.length);
@@ -1168,7 +1169,7 @@ function sizingInto(p: Preview, s: State, def: Definition, projected: string[]) 
     years: r.years.map((y, i) => ({ fy: y.fy, cash: rs(y.available), service: rs(y.service), most: rs(y.most), dscr: r.dscrAt[i].dscr.toFixed(2) })),
     books: rs(r.books), security: rs(r.security), ...(r.asked !== undefined ? { asked: rs(r.asked) } : {}), amount: rs(r.amount), by: r.by,
     ltv: `${ltv}%`,
-    ...(r.dscrAsked ? { atAsked: r.dscrAsked.map((d) => ({ fy: d.fy, dscr: d.dscr.toFixed(2), meets: d.dscr >= r.minimum - 1e-9 })) } : {}), n: { books: r.books, security: r.security, ...(r.asked !== undefined ? { asked: r.asked } : {}), amount: r.amount, perRupee: r.perRupee },
+    ...(r.dscrAsked ? { atAsked: r.dscrAsked.map((d) => ({ fy: d.fy, dscr: d.dscr.toFixed(2), meets: d.dscr >= r.minimum - 1e-9, ...(isNear(d.dscr, r.minimum, 'least') ? { near: true } : {}) })) } : {}), n: { books: r.books, security: r.security, ...(r.asked !== undefined ? { asked: r.asked } : {}), amount: r.amount, perRupee: r.perRupee },
     line: `Largest loan on the last audited years = lowest of (${rs(r.books)} that keeps each of ${span(r.years.map((y) => y.fy))} at a DSCR of `
       + `${v.minimum} or more with this loan's instalments in it, ${rs(r.security)} on the security at ${ltv}% of its value`
       + `${r.asked !== undefined ? `, ${rs(r.asked)} applied for` : ''}) = ${rs(r.amount)}.`,

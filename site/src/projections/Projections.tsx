@@ -341,8 +341,8 @@ function Result({ s, p, update, mark }: { s: ProjState; p: ProjPreview; update: 
           {v.checks.map((k) => <li key={k.id} data-testid={`proj-check-${k.id}`} class="flex min-h-11 items-center justify-between gap-3 py-1.5">
             <span class="text-ink">{k.label}<span class="block text-ink-muted">{k.na ?? <><span class="sr-only">{P.checksSay.level} </span>{k.level}</>}</span></span>
             {k.verdict === 'na' ? <span class="shrink-0 text-right text-xs font-medium text-ink-muted">{P.notCounted}</span>
-            : <span class={`shrink-0 text-right font-semibold num ${k.verdict === 'misses' ? 'text-bad' : 'text-ink'}`}>{k.worst}
-              <span class="block text-xs font-medium">{k.fy && <><span class="sr-only">{P.checksSay.fy} </span>{k.fy}{k.verdict === 'meets' ? '' : ' · '}</>}{k.verdict === 'meets' ? <span class="sr-only">Meets</span> : k.verdict === 'misses' ? 'Falls short' : 'Not read yet'}</span></span>}
+            : <span class={`shrink-0 text-right font-semibold num ${k.near ? 'text-warn' : k.verdict === 'misses' ? 'text-bad' : 'text-ink'}`}>{k.worst}
+              <span class="block text-xs font-medium">{k.fy && <><span class="sr-only">{P.checksSay.fy} </span>{k.fy}{k.verdict === 'meets' ? '' : ' · '}</>}{k.verdict === 'meets' ? <span class="sr-only">Meets</span> : k.verdict === 'misses' ? (k.near ? 'Near' : 'Falls short') : 'Not read yet'}</span></span>}
           </li>)}
         </ul>
         {v.gap.length > 0 && <div data-testid="proj-gap" class="mt-6">
