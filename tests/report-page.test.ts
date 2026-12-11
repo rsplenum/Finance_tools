@@ -325,6 +325,8 @@ describe('the lender\'s levels and make it viable, in words', () => {
   it('the collateral typed: its values in the report, the security cover read, and the collateral it needs', () => {
     const s = { ...R, wcLimit: '20 L', collateral: '3 L' }, p = preview(s), v = viableOf(s);
     expect(p.checks?.at(-1)).toEqual({ id: 'securityCover', label: 'Security cover', level: '1.20 or more', worst: '1.17 in 2026-27', value: '1.17', verdict: 'misses', at: 'least',
+      // Near (D-POL-66): the edge 1.20 × 0.95 = 1.14, and 1.17 is above it.
+      near: true,
       bar: expect.closeTo(48.7, 1), short: expect.stringMatching(/^Short by ₹1,22,60[34] of security in 2026-27\.$/) });
     expect(p.view?.tables.find((t) => t.id === 'collateral')?.rows.map((r) => r.values[0])).toEqual(['3,00,000', '2,70,000', '2,40,000']);
     expect(v?.lines.find((l) => l.id === 'collateral')?.text).toBe('Collateral at market value: ₹3,00,000 → ₹4,36,226, for the security cover.');

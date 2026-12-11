@@ -3,7 +3,7 @@
  * (report/model.ts) and the CMA (cma/viable.ts): each ratio as a bar against its level, each lever's card and slider.
  * Words only: every figure comes from the engine (engine/ratios.ts, engine/cma-plan.ts).
  */
-import { LEVELS, type Case, type Levels, type RatioCheck, type RatioId, type Shortfall } from '../../engine/ratios';
+import { isNear, LEVELS, nearCheck, type Case, type Levels, type RatioCheck, type RatioId, type Shortfall } from '../../engine/ratios';
 import { inr } from '../../engine/util';
 
 const rupees = (x: number) => inr(x);
@@ -11,6 +11,8 @@ const rupees = (x: number) => inr(x);
 /** A ratio against its level (D-UX-51), in words: the level, its worst year, and whether it meets. */
 export interface CheckRow {
   id: string; label: string; level: string; worst: string; verdict: 'meets' | 'misses' | 'wait';
+  /** A miss by less than the near share of its benchmark (D-POL-66): still `misses`, its chip "Near". */
+  near?: boolean;
   /** The ratio alone, as `worst` begins: the figure its verdict is on (`decides`; for the average DSCR with a last part
    * year the lower of its two readings, D-POL-25), for a score in a few words (the report's sliders). None while it cannot be read. */
   value?: string;
@@ -37,7 +39,8 @@ export const levelText = (c: RatioCheck) => `${c.level.toFixed(2)} or ${c.at ===
 /** A ratio to two places, or four (or six) when fewer would read as meeting a level it misses (1.0996 against 1.10). */
 export const ratioAt = (x: number, c: RatioCheck) => {
   // Two places, or as many more as it takes (1.24998 reads 1.2500 at four, against 1.25: OR2b's shorter repayment).
-  const reads = (p: number) => { const v = Number(x.toFixed(p)); return (c.at === 'least' ? v >= c.level : v <= c.level) === !!c.meets; };
+  // And the places that keep it near or not (D-POL-66): 1.18749 is not near 1.25, so it never prints 1.19.
+  const reads = (p: number) => { const v = Number(x.toFixed(p)); return (c.at === 'least' ? v >= c.level : v <= c.level) === !!c.meets && isNear(v, c.level, c.at) === isNear(x, c.level, c.at); };
   return x.toFixed([2, 4, 6].find(reads) ?? 6);
 };
 /** A label inside a sentence: lower case, but DSCR stays DSCR. */
@@ -82,6 +85,7 @@ export const rowOf = (k: RatioCheck, over = 'over the loan'): CheckRow => ({
   id: k.id, label: k.label, level: levelText(k),
   worst: k.na ? k.na : k.why ? `Net worth at or below nil in ${k.fy}${partFirstText(k)}` : k.worst === undefined ? (k.id === 'securityCover' ? 'Type the collateral’s value' : '—') : k.without ? averageText(k, k.without, over) : `${ratioAt(k.worst, k)}${k.fy ? ` in ${k.fy}` : ` ${over}`}${k.own ? ' on the project’s own assets' : ''}${partFirstText(k)}`,
   verdict: k.meets === undefined ? 'wait' : k.meets ? 'meets' : 'misses', bar: barOf(k), at: k.at,
+  ...(nearCheck(k) ? { near: true } : {}),
   ...(k.na || k.why || k.worst === undefined ? {} : { value: ratioAt(decides(k) as number, k) }),
   ...(k.without && k.worst !== undefined && k.without.average < k.worst ? { part: k.without.fy } : {}),
   ...(shortText(k, over) ? { short: shortText(k, over) } : {}),

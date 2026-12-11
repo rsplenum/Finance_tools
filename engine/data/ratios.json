@@ -9,6 +9,13 @@
     "fresh": "A fresh or enhanced loan",
     "renewal": "An existing loan on review or renewal"
   },
+  "near": {
+    "pct": 5,
+    "why": "A ratio that falls short of its benchmark by less than this share of it reads Near, not Falls short: still a miss, and counted as one, but one a lender may talk about. Against a DSCR benchmark of 1.25, 1.19 to 1.24 is near and 1.18 falls short. The same share for every ratio, over a ceiling as under a floor (TOL/TNW up to 5.25 against at most 5)",
+    "source": "Rahul's decision, 11-12-2026 (REV43d, D-POL-66): within 5% of the benchmark, one value for every ratio",
+    "date": "2026-12-11",
+    "sure": "illustrative"
+  },
   "ratios": [
     { "id": "currentRatio", "label": "Current ratio", "at": "least", "fresh": 1.10, "renewal": 1.00, "how": "(stock + debtors + cash) ÷ (the working-capital limit + creditors), at each year's end", "cmaHow": "current assets ÷ current liabilities (the bank's working-capital borrowing, creditors, term loans due within 12 months and the rest), at each year's end", "source": "The owner's level (11-10-2026) for MSME limits. For comparison, the Tandon Committee's second method of lending (RBI, 1975), which the assessment already uses (report.json `mpbfSharePct`, 75%), leaves current assets at 1.33 times current liabilities once the bank lends its most: current assets ÷ (0.75 × current assets). A lender who reads the second method strictly may ask 1.33", "date": "2026-10-11", "sure": "illustrative", "lenderSpecific": true },
     { "id": "tolTnw", "label": "Total outside liabilities ÷ tangible net worth", "at": "most", "fresh": 5, "renewal": 6, "how": "(unsecured loans + the term loan + the working-capital limit + creditors) ÷ (net worth − preliminary expenses not yet written off)", "cmaHow": "all outside liabilities ÷ net worth, read as the tangible net worth (cma.json `tnw`)", "source": "The owner's level (11-10-2026), on the tangible net worth (RATIOS, 27-11-2026): the net worth less preliminary expenses not written off and any intangible asset. No public source found; each lender sets its own", "date": "2026-10-11", "sure": "illustrative", "lenderSpecific": true },

@@ -86,7 +86,8 @@ export function Ratios({ s, p, update, head, w, emphasis, setEmphasis, collatera
   const set = (id: string, t: string) => update((u) => ({ ...u, benchmarks: withBenchmark(u.benchmarks, id, t) }));
   // Only a miss is marked (UX-32 §4, POL4): the line over the table says once that the rest meet ("Meets all 8
   // benchmarks", "Misses 2 of 8"), so a met row shows no tick and no word, its figure in plain ink; a screen reader, reading a row alone, still hears "Meets".
-  const mark = (c: CheckRow) => (c.verdict === 'meets' ? ['', 'Meets', 'text-ink'] : c.verdict === 'misses' ? ['✗', 'Misses', 'text-bad'] : ['–', 'Not read yet', MUTED]);
+  // A near miss (D-POL-66) keeps its cross, in the warning's amber, and says "Near" under its figure.
+  const mark = (c: CheckRow) => (c.verdict === 'meets' ? ['', 'Meets', 'text-ink'] : c.near ? ['✗', 'Near', 'text-warn'] : c.verdict === 'misses' ? ['✗', 'Misses', 'text-bad'] : ['–', 'Not read yet', MUTED]);
   return <section id="benchmarks" data-testid="rep-checks" tabIndex={-1} aria-labelledby="benchmarks-h" class={folded ? '' : 'dim-able mt-10'} data-emphasis={emphasis || undefined}>
     {/* No "Change the benchmarks" beside the heading (Rahul's review of the check, 16-11-2026, point 2): the line under it
         says to tap one. Fine-tune's link lights the benchmarks up a moment, until one is tapped. */}
@@ -113,7 +114,7 @@ export function Ratios({ s, p, update, head, w, emphasis, setEmphasis, collatera
                 class="bm-cell" data-own={c.byDefault !== undefined || undefined} onClick={() => { setAt(open ? undefined : c.id); setEmphasis(false); }}>{short(c)}</button>
               {c.byDefault !== undefined && <span class={`block text-xs ${c.looser ? 'text-warn' : MUTED}`}>yours; {c.byDefault}{c.looser ? ', looser' : ''}</span>}
             </td>
-            <td class={`text-right num ${ink}`}>{said && <span class="sr-only">{said}: </span>}{figOf(c.worst)[0]}{figOf(c.worst)[1] && <span class={`block text-xs ${MUTED}`}>{keepYears(figOf(c.worst)[1])}</span>}</td>
+            <td class={`text-right num ${ink}`}>{said && <span class="sr-only">{said}: </span>}{figOf(c.worst)[0]}{c.near && <span aria-hidden="true" data-testid={`rep-near-${c.id}`} class="ml-1.5 rounded-full bg-warn-tint px-1.5 py-px text-xs font-semibold">Near</span>}{figOf(c.worst)[1] && <span class={`block text-xs ${MUTED}`}>{keepYears(figOf(c.worst)[1])}</span>}</td>
             <td class={`text-center text-base font-semibold ${ink}`} aria-hidden="true">{sign}</td>
           </tr>,
           open && f && <tr key={`${c.id}-edit`} class="bm-edit"><td colSpan={4}>

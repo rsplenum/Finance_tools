@@ -66,7 +66,7 @@ export function projDoc(s: ProjState, p: ProjPreview, today: string): Doc | unde
   const checks: Table = {
     columns: [{ label: 'Ratio' }, { label: 'Benchmark' }, { label: 'Worst year ahead' }, ...(said ? [{ label: 'Reading' }] : [])],
     rows: v.checks.map((k) => ({ cells: [{ text: k.label }, { text: k.level }, { text: k.na ?? (k.fy ? `${k.worst} (${k.fy})` : k.worst) },
-      ...(said ? [{ text: k.verdict === 'meets' ? '' : READ[k.verdict] }] : [])] })),
+      ...(said ? [{ text: k.verdict === 'meets' ? '' : k.near ? 'Near' : READ[k.verdict] }] : [])] })),
   };
   const first: Block[] = [
     { kind: 'title', text: name || 'Projections', sub: `Projected financial statements for a cash-credit limit, ${span}` },

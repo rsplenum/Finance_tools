@@ -4,6 +4,7 @@
  * line; then one small bar a year on the ratio's own scale with its figure under it. A benchmark ratio's bars stand on the
  * level scale (level-scale.ts), the level a firm line across them, a bar past the cap cut with a break (POL6); a year that misses it is told three ways, never by
  * colour alone: its bar and figure in the warning colour and an arrow beside the figure (↓ under a least, ↑ over a most).
+ * A ratio whose every miss is by less than NEAR_PCT of its benchmark (D-POL-66) reads "Near", its near years in amber.
  * A ratio with no level draws each year against its largest, from a middle line when a year is below nil. A dash says
  * why under the row. Every figure and verdict is the engine's (engine/ratio-set.ts), as the papers print them; nothing is
  * worked out here but each bar's share of its box. Shared by the project report and the CMA (and PROJ1's projections).
@@ -11,12 +12,12 @@
  * RATIOS fix 4: eighteen rows ran about 2,900 px on a phone. The block now leads with the verdict and the ratios a lender
  * holds a level for, the ones that miss first; the rest (margins, returns, days, break-even) sit under one closed fold.
  */
-import { GROUPS, ratioFigure, verdictWord, type RatioRow } from '../../../engine/ratio-set';
+import { GROUPS, NEAR_PCT, ratioFigure, verdictWord, type RatioRow } from '../../../engine/ratio-set';
 import { levelShare } from './level-scale';
 import { keepYears } from '../fields';
 
 const TONE: Record<RatioRow['verdict'], string> = {
-  meets: 'bg-good-tint text-good', short: 'bg-bad-tint text-bad',
+  meets: 'bg-good-tint text-good', near: 'bg-warn-tint text-warn', short: 'bg-bad-tint text-bad',
   rising: 'bg-ink/6 text-ink', falling: 'bg-ink/6 text-ink', steady: 'bg-ink/6 text-ink', varies: 'bg-ink/6 text-ink', one: 'bg-ink/6 text-ink-muted',
 };
 const UNIT: Record<RatioRow['unit'], string> = { times: 'times', pct: '%', days: 'days' };
@@ -47,9 +48,12 @@ const missNames = (rows: RatioRow[]) => rows.length > 2 ? `${rows.length} ratios
 export function RatioYears({ rows, id, title, lede, wait, testid = 'ratio-years' }: { rows: RatioRow[]; id: string; title: string; lede: string; wait?: string; testid?: string }) {
   if (!rows.length) return null;
   const fys = rows[0].years.map((y) => y.fy);
-  const short = rows.filter((w) => w.verdict === 'short').length, read = rows.filter((w) => w.level !== undefined).length;
-  // The lead: the ratios read against a usual level, those that miss first; the rest under one fold.
-  const lead = [...rows.filter((w) => w.verdict === 'short'), ...rows.filter((w) => w.level !== undefined && w.verdict !== 'short')];
+  // A near ratio still misses (D-POL-66): counted with those that fall short, after them.
+  const missing = (w: RatioRow) => w.verdict === 'short' || w.verdict === 'near';
+  const short = rows.filter(missing).length, read = rows.filter((w) => w.level !== undefined).length;
+  const allNear = short > 0 && rows.filter(missing).every((w) => w.verdict === 'near');
+  // The lead: the ratios read against a usual level, those that fall short first, then the near ones; the rest under one fold.
+  const lead = [...rows.filter((w) => w.verdict === 'short'), ...rows.filter((w) => w.verdict === 'near'), ...rows.filter((w) => w.level !== undefined && !missing(w))];
   const rest = rows.filter((w) => !lead.includes(w));
   // A year no ratio reads against its level (the CMA's audited years) stands for the trend, its bars muted: the count
   // names the first year read, so "every year" never covers a year that was not judged.
@@ -59,8 +63,8 @@ export function RatioYears({ rows, id, title, lede, wait, testid = 'ratio-years'
     <h3 id={`${id}-h`} class="text-sub text-ink">{title}</h3>
     <p class="mt-1 text-ink">{lede}</p>
     {wait && !read && <p data-testid={`${testid}-wait`} class="mt-1 text-sm text-ink-muted">{wait}</p>}
-    {read > 0 && <p data-testid={`${testid}-count`} class={`mt-1 text-sm font-medium ${short ? 'text-bad' : 'text-ink-muted'}`}>
-      {short ? `${missNames(lead.slice(0, short))} ${short === 1 ? 'misses its' : 'miss their'} benchmark in a year or more` : 'Every ratio with a benchmark meets it in every year'}{fromYear}.
+    {read > 0 && <p data-testid={`${testid}-count`} class={`mt-1 text-sm font-medium ${allNear ? 'text-warn' : short ? 'text-bad' : 'text-ink-muted'}`}>
+      {short ? `${missNames(lead.slice(0, short))} ${short === 1 ? 'misses its' : 'miss their'} benchmark${allNear ? ` by under ${NEAR_PCT}%` : ''} in a year or more` : 'Every ratio with a benchmark meets it in every year'}{fromYear}.
       {from && ' The years before are shown for the trend, not judged.'}</p>}
     {lead.length > 0 && <div data-testid={`${testid}-lead`} class="paper mt-3 rounded-card px-4 py-2 sm:px-5">
       <Groups rows={lead} fys={fys} judged={judged} testid={testid} />
@@ -94,7 +98,7 @@ function Groups({ rows, fys, judged, testid }: { rows: RatioRow[]; fys: string[]
         {of.map((w) => {
           const b = barsOf(w), why = [...new Set(w.years.filter((y) => y.value === undefined).map((y) => y.none as string))];
           const arrow = w.at === 'most' ? '↑' : '↓', lv = usual(w), said = verdictWord(w.verdict);
-          const spoken = `${w.label}: ${said}${lv ? `, ${lv}` : ''}. ${w.years.map((y) => `${y.fy}, ${y.value === undefined ? `none, ${y.none}` : ratioFigure(w, y.value)}${y.below ? ', misses' : ''}${y.value !== undefined && !judged.includes(y.fy) && w.level !== undefined ? ', not judged' : ''}`).join('; ')}.`;
+          const spoken = `${w.label}: ${said}${lv ? `, ${lv}` : ''}. ${w.years.map((y) => `${y.fy}, ${y.value === undefined ? `none, ${y.none}` : ratioFigure(w, y.value)}${y.near ? `, misses by under ${NEAR_PCT}%` : y.below ? ', misses' : ''}${y.value !== undefined && !judged.includes(y.fy) && w.level !== undefined ? ', not judged' : ''}`).join('; ')}.`;
           return <li key={w.id} data-testid={`${testid}-${w.id}`} data-verdict={w.verdict} aria-label={spoken}
             class="grid gap-x-4 border-t border-line/60 py-2.5 first:border-t-0 sm:grid-cols-[15rem_minmax(0,1fr)]">
             <div aria-hidden="true">
@@ -118,11 +122,11 @@ function Groups({ rows, fys, judged, testid }: { rows: RatioRow[]; fys: string[]
                         scale's cap is cut with a break, so 6.95 and 45.15 never stand alike unmarked; the level a firm line ringed in the
                         sheet's colour, never a hairline. */}
                     <span class="relative block h-12 w-full max-w-10">
-                      {bar && <span data-testid={y.value !== undefined && b.broken(y.value) ? `${testid}-${w.id}-${y.fy}-cut` : undefined} class={`absolute inset-x-1.5 overflow-hidden rounded-t-[3px] ${y.below ? 'bg-bad' : muted || (y.value !== undefined && y.value < 0) ? 'bg-ink-muted/60' : 'bg-accent'}`}
+                      {bar && <span data-testid={y.value !== undefined && b.broken(y.value) ? `${testid}-${w.id}-${y.fy}-cut` : undefined} class={`absolute inset-x-1.5 overflow-hidden rounded-t-[3px] ${y.near ? 'bg-warn' : y.below ? 'bg-bad' : muted || (y.value !== undefined && y.value < 0) ? 'bg-ink-muted/60' : 'bg-accent'}`}
                         style={{ bottom: `${bar.bottom}%`, height: `${Math.max(bar.height, 3)}%` }}>{y.value !== undefined && b.broken(y.value) && <span class="absolute inset-x-0 top-2 h-1 -skew-y-[20deg] bg-canvas" />}</span>}
                       {b.line !== undefined && <span class={`absolute inset-x-0 rounded-full ${w.level !== undefined ? 'h-[3px] bg-ink shadow-[0_0_0_1.5px_var(--canvas)]' : 'h-0.5 bg-line'}`} style={{ bottom: `calc(${b.line}% - 1px)` }} />}
                     </span>
-                    <span data-testid={`${testid}-${w.id}-${y.fy}`} class={`mt-1 text-xs whitespace-nowrap num ${y.below ? 'font-semibold text-bad' : y.value === undefined || muted ? 'text-ink-muted' : 'text-ink'}`}>
+                    <span data-testid={`${testid}-${w.id}-${y.fy}`} class={`mt-1 text-xs whitespace-nowrap num ${y.near ? 'font-semibold text-warn' : y.below ? 'font-semibold text-bad' : y.value === undefined || muted ? 'text-ink-muted' : 'text-ink'}`}>
                       {y.below && <span>{arrow}</span>}{y.value === undefined ? '–' : ratioFigure(w, y.value, true)}</span>
                   </div>;
                 })}

@@ -35,7 +35,7 @@ export function Bar({ c, pre = 'rep', plain, slim, children }: { c: CheckRow; pr
       {off && <div data-testid={`${pre}-off-${c.id}`} class="absolute inset-y-0 right-2.5 flex gap-0.5"><span class="h-3 w-0.5 skew-x-[-20deg] bg-canvas" /><span class="h-3 w-0.5 skew-x-[-20deg] bg-canvas" /></div>}
     </div>}
     <div class="mt-0.5 flex items-baseline justify-between gap-3">
-      <p class="text-sm"><span class={`num ${INK[c.verdict]}`}>{c.verdict === 'misses' ? 'Misses: ' : c.verdict === 'meets' ? <span class="sr-only">Meets: </span> : ''}{c.worst}</span>
+      <p class="text-sm"><span class={`num ${c.near ? 'text-warn' : INK[c.verdict]}`}>{c.verdict === 'misses' ? (c.near ? 'Near: ' : 'Misses: ') : c.verdict === 'meets' ? <span class="sr-only">Meets: </span> : ''}{c.worst}</span>
         <span class={`text-xs ${MUTED}`}> · {targetOf(c)}{c.at === 'most' && !slim ? ', a shorter bar is better' : ''}</span>{off && <span class="sr-only">, off the scale</span>}</p>
     </div>
     {c.short && <p data-testid={`${pre}-short-${c.id}`} class="text-sm font-medium text-bad">{c.short}</p>}

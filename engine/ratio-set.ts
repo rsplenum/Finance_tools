@@ -16,6 +16,17 @@ export type Levels = Partial<Record<RatioId, number>>;
 const BENCH = LEVELS.ratios;
 
 /** A ratio's benchmark: the user's when it is a figure above nil, else the default for the case. */
+/**
+ * Near (REV43d, Rahul 11-12-2026, D-POL-66): a figure on the wrong side of its benchmark by less than `near.pct` of it
+ * (engine/data/ratios.json): 1.19 to 1.24 against at least 1.25, 5.01 to 5.25 against at most 5. Still a miss, counted
+ * as one; the chip says "Near" in place of "Falls short". A figure that meets is never near, nor a dash that fails.
+ */
+export const NEAR_PCT: number = LEVELS.near.pct;
+export function isNear(v: number, level: number, at: 'least' | 'most'): boolean {
+  const band = (level * NEAR_PCT) / 100;
+  return at === 'least' ? v < level - EPS && v >= level - band - EPS : v > level + EPS && v <= level + band + EPS;
+}
+
 export function levelFor(id: RatioId, c: Case, lv?: Levels): number {
   const v = lv?.[id];
   return v !== undefined && Number.isFinite(v) && v > 0 ? v : (BENCH.find((d) => d.id === id) as (typeof BENCH)[number])[c];
@@ -115,8 +126,9 @@ export function workYear(b: Books): Partial<Record<SetId, Worked>> {
 }
 
 export type Tool = 'report' | 'cma';
-export type Verdict = 'meets' | 'short' | 'rising' | 'falling' | 'steady' | 'varies' | 'one';
-export interface RatioCell { fy: string; value?: number; none?: string; below?: boolean; months?: number; read: boolean }
+export type Verdict = 'meets' | 'near' | 'short' | 'rising' | 'falling' | 'steady' | 'varies' | 'one';
+/** `below`: the year misses its benchmark; `near` with it when it misses by less than `NEAR_PCT` of it. */
+export interface RatioCell { fy: string; value?: number; none?: string; below?: boolean; near?: boolean; months?: number; read: boolean }
 export interface RatioRow {
   id: SetId; group: Group; unit: Unit; label: string; what: string; how: string;
   /** The benchmark, when the ratio has one: its level, which side meets, and the default it replaced when the user changed it. */
@@ -162,11 +174,13 @@ export function ratioRows(books: Books[], tool: Tool, c: Case | null = 'fresh', 
     const years: RatioCell[] = books.map((b, k) => {
       const x = worked[k][id], read = b.read !== false && !!x;
       const below = level !== undefined && read && (x?.value !== undefined ? (at === 'least' ? x.value < level - EPS : x.value > level + EPS) : !!w.noneFails);
-      return { fy: b.fy, ...(x?.value !== undefined ? { value: x.value } : { none: x?.none ?? 'not read this year' }), ...(level !== undefined ? { below } : {}), ...(b.months !== undefined ? { months: b.months } : {}), read };
+      const near = below && x?.value !== undefined && isNear(x.value, level as number, at as 'least' | 'most');
+      return { fy: b.fy, ...(x?.value !== undefined ? { value: x.value } : { none: x?.none ?? 'not read this year' }), ...(level !== undefined ? { below } : {}), ...(near ? { near } : {}), ...(b.months !== undefined ? { months: b.months } : {}), read };
     });
     const shortIn = years.filter((y) => y.below).map((y) => y.fy);
     const run = level !== undefined ? undefined : direction(years);
-    const verdict: Verdict = level !== undefined ? (shortIn.length ? 'short' : 'meets') : (run as Run).verdict;
+    // Near only when every year that misses misses by less than NEAR_PCT; one year further off reads Falls short.
+    const verdict: Verdict = level !== undefined ? (!shortIn.length ? 'meets' : years.every((y) => !y.below || y.near) ? 'near' : 'short') : (run as Run).verdict;
     rows.push({
       id, group: w.group as Group, unit: w.unit as Unit, ...ratioWords(id, tool),
       ...(level !== undefined && bench && c ? { level, at, ...(Math.abs(level - bench[c]) > EPS ? { byDefault: bench[c] } : {}) } : {}),
@@ -210,7 +224,7 @@ export function ratioFigure(row: Pick<RatioRow, 'unit' | 'level' | 'at'>, v: num
   if (row.unit === 'pct') return `${v.toFixed(1)}${bare ? '' : SET.units.pct}`;
   const lv = row.level;
   if (lv === undefined) return v.toFixed(2);
-  const off = (x: number) => (row.at === 'most' ? x > lv + EPS : x < lv - EPS);
-  for (let places = 2; places < 8; places++) if (off(Number(v.toFixed(places))) === off(v)) return v.toFixed(places);
+  const off = (x: number) => (row.at === 'most' ? x > lv + EPS : x < lv - EPS), near = (x: number) => isNear(x, lv, row.at ?? 'least');
+  for (let places = 2; places < 8; places++) { const p = Number(v.toFixed(places)); if (off(p) === off(v) && near(p) === near(v)) return v.toFixed(places); }
   return v.toFixed(8);
 }
