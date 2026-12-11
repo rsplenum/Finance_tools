@@ -14,7 +14,7 @@
 --bg:light-dark(#ffffff,oklch(0.205 0.045 270));--ink:light-dark(oklch(0.255 0.06 268),oklch(0.965 0.012 85));
 --muted:light-dark(oklch(0.46 0.045 268),oklch(0.84 0.03 268));--line:light-dark(oklch(0.9 0.018 268),oklch(0.34 0.05 270));
 --field:light-dark(oklch(0.985 0.004 268),oklch(0.25 0.05 270));--desk:light-dark(oklch(0.955 0.008 268),oklch(0.17 0.04 270));
---mark:oklch(0.82 0.15 76);--paperface:'Source Serif 4',Georgia,serif}
+--mark:oklch(0.82 0.15 76);--paperface:'IBM Plex Sans',ui-sans-serif,system-ui,sans-serif}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,ui-sans-serif,system-ui,sans-serif;overflow-x:clip}
@@ -56,6 +56,13 @@ button{font:inherit;color:inherit}
 .pg{flex:1;display:flex;flex-direction:column;padding:7.5cqw 8cqw 6cqw;font-family:var(--paperface);font-size:max(2.6cqw,11px);line-height:1.42;font-variant-numeric:lining-nums tabular-nums;font-feature-settings:"kern"}
 .rh{display:flex;justify-content:space-between;gap:4cqw;font-size:2.1cqw;color:#555;border-bottom:.25cqw solid #000;padding-bottom:1.2cqw;margin-bottom:4cqw}
 .bd{flex:1;overflow:hidden}
+.one .bd{column-count:2;column-gap:5cqw;column-rule:.12cqw solid #d6d6d6;column-fill:auto}
+.one .bd>*{break-inside:avoid}.one .bd>.h,.one .bd>.th{break-after:avoid}
+.one .bd>[data-k=title]{column-span:all;margin-bottom:1cqw}
+.one .kv{grid-template-columns:50% 1fr;gap:1.6cqw;padding:.6cqw 0}
+.one .h{margin:3cqw 0 .8cqw}.one .bd>.h:first-of-type,.one [data-k=title]+.h{margin-top:1cqw}
+.one .th>*,.one .tr>*{padding:.6cqw 1cqw}.one .th>:first-child,.one .tr>:first-child{padding-left:0}
+.one .doc-meta{margin:2cqw 0 1cqw}
 .ft{display:flex;justify-content:space-between;align-items:end;gap:4cqw;font-size:2.05cqw;color:#555;border-top:.15cqw solid #bbb;padding-top:1.2cqw;margin-top:2cqw}
 .doc-kind{font-size:2.2cqw;color:#555;margin:0}
 .doc-name{font-size:5.6cqw;line-height:1.12;font-weight:600;letter-spacing:-.01em;margin:.8cqw 0 .6cqw;min-height:1.12em}
@@ -95,7 +102,7 @@ button{font:inherit;color:inherit}
   <div><h1>The A4 sheet, beside the walk</h1>
   <p>Kavya Beauty Studio, the report's fictional worked example. Press Next to answer each step and watch the sheet fill in its place. Tap any line on the sheet to go back and change it; the words on the last step can be edited here, the figures are the engine's.</p></div>
   <div class="ctl">
-    <span class="seg" role="group" aria-label="The paper's typeface"><button class="pill" id="f-serif" aria-pressed="true">Serif</button><button class="pill" id="f-sans" aria-pressed="false">Sans</button></span>
+    <span class="seg" role="group" aria-label="How the sheet is set"><button class="pill" id="m-one" aria-pressed="true">One page</button><button class="pill" id="m-pages" aria-pressed="false">A4 pages</button></span>
     <button class="pill" id="empty">Start empty</button><button class="pill" id="all">Answer all</button>
   </div>
 </header>
@@ -135,7 +142,7 @@ const STEPS = [
   { id: 'report', name: 'Your report', q: 'Whose report is it?', f: [['Business’s name', 'name', 1], ['What it does', 'act', 1], ['Address', 'addr', 1]] },
 ];
 const idx = (id) => STEPS.findIndex((s) => s.id === id);
-let at = 0, answered = new Set(), face = 'serif', seen = new Map(), firstPaint = true;
+let at = 0, answered = new Set(), mode = 'one', seen = new Map(), firstPaint = true;
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const has = (id) => answered.has(id);
 
@@ -241,6 +248,22 @@ function pageShell(n, name) {
   s.innerHTML = `<div class="pg">${n > 1 ? `<div class="rh"><span>${name ? esc(name) : ''}</span><span>Business information sheet</span></div>` : ''}<div class="bd"></div><div class="ft"><span class="fn"></span><span class="pn"></span></div></div>`;
   return s;
 }
+// One A4: every block on one sheet in two columns; the type steps down until the case fits, never below 8 px.
+function onePage(B, into) {
+  into.innerHTML = '';
+  const page = pageShell(1, ''); page.classList.add('one'); into.appendChild(page);
+  const body = page.querySelector('.bd'), pg = page.querySelector('.pg');
+  B.forEach((b) => body.appendChild(frag(b.html)));
+  // scale the body as a whole (every size on the paper is in cqw) until nothing runs past the second column
+  const over = () => { const r = body.getBoundingClientRect();
+    return [...body.children].some((c) => { const q = c.getBoundingClientRect(); return q.right > r.right + 1 || q.bottom > r.bottom + 1; }); };
+  let z = 1; body.style.zoom = z;
+  while (over() && z > 0.5) { z -= 0.02; body.style.zoom = z; }
+  const px = parseFloat(getComputedStyle(body.querySelector('.kv') || body).fontSize) * z;
+  page.querySelector('.pn').textContent = 'Page 1 of 1';
+  if (page.querySelector('.dag')) page.querySelector('.fn').textContent = '† Assumed, not given.';
+  $('railHead').textContent += ` Type on the sheet: ${px.toFixed(1)} px.`;
+}
 function paginate(B, into) {
   into.innerHTML = '';
   const name = has('report') ? V.name : '';
@@ -276,7 +299,9 @@ function render() {
   const left = STEPS.length - answered.size;
   $('railHead').textContent = left ? `Step ${at + 1} of ${STEPS.length}, ${left} ${left === 1 ? 'step' : 'steps'} left. Tap a line to change it.` : 'Every step answered. Tap a line to change it.';
   const B = blocks();
-  paginate(B, $('desk'));
+  // a phone is too narrow for two columns: there the sheet runs onto A4 pages
+  if (mode === 'one' && $('desk').clientWidth >= 480) onePage(B, $('desk'));
+  else { paginate(B, $('desk')); if (mode === 'one') $('railHead').textContent += ' On a phone the sheet runs onto A4 pages.'; }
   // mark what changed since the last paint
   const now = new Map(B.filter((b) => b.k).map((b) => [b.k, b.sig]));
   let first;
@@ -293,9 +318,8 @@ document.addEventListener('click', (e) => {
   else if (t.dataset.go) { at = +t.dataset.go; render(); }
   else if (t.id === 'empty') { answered = new Set(); at = 0; seen = new Map(); firstPaint = true; render(); }
   else if (t.id === 'all') { STEPS.forEach((s) => answered.add(s.id)); at = STEPS.length - 1; firstPaint = true; render(); }
-  else if (t.id === 'f-serif' || t.id === 'f-sans') { face = t.id.slice(2);
-    document.documentElement.style.setProperty('--paperface', face === 'serif' ? "'Source Serif 4',Georgia,serif" : "'IBM Plex Sans',ui-sans-serif,system-ui,sans-serif");
-    $('f-serif').setAttribute('aria-pressed', face === 'serif'); $('f-sans').setAttribute('aria-pressed', face === 'sans'); firstPaint = true; render(); }
+  else if (t.id === 'm-one' || t.id === 'm-pages') { mode = t.id.slice(2);
+    $('m-one').setAttribute('aria-pressed', mode === 'one'); $('m-pages').setAttribute('aria-pressed', mode === 'pages'); firstPaint = true; render(); }
   else if (t.dataset.step && t.closest('#desk')) { at = idx(t.dataset.step); render(); const inp = $('q').querySelector('input'); if (inp) inp.focus({ preventScroll: false }); }
 });
 document.addEventListener('input', (e) => { const k = e.target.dataset?.k; if (!k) return; V[k] = e.target.value;
