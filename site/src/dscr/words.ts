@@ -325,6 +325,7 @@ export const N = {
   /** The one form (MODE4, ledger UX-24): its heads on the rail, the way along them, and a box's save line. */
   form: {
     rail: 'Steps of the DSCR', step: (i: number) => `Step ${i}`, done: 'done', left: (n: number) => `${n} left`,
+    untitled: 'The borrower’s name, not given yet', sheet: 'Your case so far', end: 'Your case', loanPart: 'The loan', interestPart: 'Interest over the whole loan',
     back: 'Back', next: 'Next', see: 'See the answer', answer: 'The answer', answerShort: 'Answer', save: 'Save', saved: 'Saved', help: 'Where to find it', where: 'Where to find these', useTotal: 'Use this total',
     lender: (avg: string, min: string) => (avg.trim() && min.trim()
       ? `Filled for you: a DSCR of ${avg} or more on average, and no year below ${min}. Change it if your lender asks for another.`

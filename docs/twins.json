@@ -898,12 +898,12 @@
         {
           "file": "site/src/worked/CaseRail.tsx",
           "kind": "shared",
-          "where": "the case so far: the phone bar opens the whole case in the one sheet (RAIL1)"
+          "where": "the case so far: the phone bar opens the whole case in the one sheet (RAIL1) (now the projections and the repayment schedule only; REVIEW3 moves them to the data review)"
         },
         {
-          "file": "site/src/report/Review.tsx",
+          "file": "site/src/worked/Review.tsx",
           "kind": "shared",
-          "where": "project report data review: the phone sheet from the slim bar (worked/Sheet.tsx)"
+          "where": "the data review (REVIEW1, REVIEW2), on the project report, the DSCR, the estimate and the CMA: the phone sheet from the slim bar (worked/Sheet.tsx)"
         }
       ],
       "skip": [
@@ -1308,9 +1308,9 @@
           "where": "the eligibility (ELIG18, D-UX-429): Simple is the steps with the case so far in view (eligibility/Wizard.tsx), Professional the one sheet of ELIG17 (eligibility/Sheet.tsx), kept whole; one case under both, the shared switch on every screen"
         },
         {
-          "file": "site/src/report/Review.tsx",
+          "file": "site/src/worked/Review.tsx",
           "kind": "copy",
-          "where": "project report data review: Professional tags a typed-over assumption Yours"
+          "where": "the data review (REVIEW1, REVIEW2), on the project report, the DSCR, the estimate and the CMA: Professional tags a typed-over assumption Yours"
         }
       ],
       "skip": [
@@ -1716,13 +1716,13 @@
         {
           "file": "site/src/worked/CaseRail.tsx",
           "kind": "copy",
-          "where": "every tool: the case rail panel’s title, “Your case so far” (FLOW3)",
+          "where": "every tool: the case rail panel’s title, “Your case so far” (FLOW3) (now the projections and the repayment schedule only; REVIEW3 moves them to the data review)",
           "at": "<h[23]\\b"
         },
         {
-          "file": "site/src/report/Review.tsx",
+          "file": "site/src/worked/Review.tsx",
           "kind": "copy",
-          "where": "project report data review: the business name as the title, or a blank ruled line"
+          "where": "the data review (REVIEW1, REVIEW2), on the project report, the DSCR, the estimate and the CMA: the business name as the title, or a blank ruled line"
         }
       ]
     },
@@ -2174,12 +2174,12 @@
         {
           "file": "site/src/worked/CaseRail.tsx",
           "kind": "shared",
-          "where": "the case so far: one count of what is left above the heads, the CMA’s among them (RAIL1)"
+          "where": "the case so far: one count of what is left above the heads, the CMA’s among them (RAIL1) (now the projections and the repayment schedule only; REVIEW3 moves them to the data review)"
         },
         {
-          "file": "site/src/report/Review.tsx",
+          "file": "site/src/worked/Review.tsx",
           "kind": "copy",
-          "where": "project report data review: one count at the top, each chapter its digit left, an empty chapter ruled"
+          "where": "the data review (REVIEW1, REVIEW2), on the project report, the DSCR, the estimate and the CMA: one count at the top, each chapter its digit left, an empty chapter ruled"
         }
       ]
     },
@@ -2524,7 +2524,7 @@
         {
           "file": "site/src/worked/CaseRail.tsx",
           "kind": "shared",
-          "where": "the case so far: closing the sheet hands the focus back to the bar"
+          "where": "the case so far: closing the sheet hands the focus back to the bar (now the projections and the repayment schedule only; REVIEW3 moves them to the data review)"
         }
       ]
     },
@@ -4056,12 +4056,12 @@
         {
           "file": "site/src/worked/CaseRail.tsx",
           "kind": "shared",
-          "where": "the case so far: folds to the head in hand when the whole case would not fit the window"
+          "where": "the case so far: folds to the head in hand when the whole case would not fit the window (now the projections and the repayment schedule only; REVIEW3 moves them to the data review)"
         },
         {
-          "file": "site/src/report/Review.tsx",
+          "file": "site/src/worked/Review.tsx",
           "kind": "copy",
-          "where": "project report data review: replaces worked/CaseRail.tsx on the report, pinned at desktop, the sheet on a phone"
+          "where": "the data review (REVIEW1, REVIEW2), on the project report, the DSCR, the estimate and the CMA: replaces worked/CaseRail.tsx on the report, pinned at desktop, the sheet on a phone"
         }
       ]
     }

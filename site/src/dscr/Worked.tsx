@@ -47,7 +47,7 @@ import { ModeRow, ModeSwitch } from '../worked/ModeSwitch';
 import { useProWay } from '../worked/ProFields';
 import { FlowMark, may, type Flow } from '../worked/Flow';
 import { headInView } from '../worked/Rail';
-import { CaseRail } from '../worked/CaseRail';
+import { DataReview, Stack, type ReviewChapter, type ReviewLine } from '../worked/Review';
 import { StepBar } from '../worked/StepBar';
 import { Empties, GO } from '../worked/go';
 import { Desk, MEASURE } from '../worked/Desk';
@@ -479,14 +479,35 @@ export function DscrWorked() {
   </section>;
   const at = Math.max(0, STOPS.findIndex(([x]) => x === head)), prev = STOPS[at - 1], ahead = STOPS[at + 1];
   const rowStep = (r: CaseRow, h: HeadId): StepId => (r.edit.kind === 'fact' ? stepOf(c.s, r.edit.id) : r.edit.kind === 'slot' ? stepOfSlot(c.s, r.edit.id) : lastOfHead(c.s, h)) ?? 'repay';
-  const entriesOf = (st: Step) => {
+  // REVIEW2: a step's chapter in the data review. Its answers as typed, each opening the one sheet; a figure the engine
+  // cannot take (D-UX-438) on its line as typed, with its fix, a tap back to its box; the assumptions it holds; on the
+  // loan's last step, what the loan costs from the engine's schedule.
+  // The fix said on the line is the one said under its box (the amount's own reading there).
+  const problemOf = (id: FactId | undefined, bd: { t: string; problem: string }) => (id === 'amount' && bd.t.trim() ? amountRead(bd.t) : undefined) ?? bd.problem;
+  const linesOf = (st: Step): ReviewLine[] => {
     // The profit and tax read back from the books as typed, each a tap back to its step.
     if (st.id === 'pl') { const y = booksOf(c.s).years[0];
       return y ? PL_KEYS.filter((k) => y[k].trim()).map((k) => ({ key: `pl-${k}`, label: N.size.lines[k], text: `₹${y[k]}`, go: () => goHead('pl') })) : []; }
-    return view.sections.flatMap((x) => x.rows.filter((r) => r.whose === 'yours' && rowStep(r, x.id) === st.id))
-      .map((x) => { const was = used?.was && (x.key === 'amount' ? used.was.amount : x.key === 'years' ? used.was.term : undefined);
-        return { key: x.key, label: x.label, text: x.value, go: () => openRow(x), ...(was !== undefined && was !== x.value ? { was } : {}) }; });
+    const rows = view.sections.flatMap((x) => x.rows.filter((r) => r.whose === 'yours' && rowStep(r, x.id) === st.id));
+    const out: ReviewLine[] = rows.map((x) => { const was = used?.was && (x.key === 'amount' ? used.was.amount : x.key === 'years' ? used.was.term : undefined);
+      const bd = x.edit.kind === 'fact' ? bad[x.edit.id] : undefined;
+      return { key: x.key, label: x.label, text: bd?.t ?? x.value, go: () => openRow(x), ...(bd ? { limit: problemOf(x.edit.kind === 'fact' ? x.edit.id : undefined, bd) } : {}),
+        ...(pro && x.edit.kind === 'slot' ? { yours: true } : {}), ...(was !== undefined && was !== x.value ? { was } : {}) }; });
+    for (const id of st.facts) { const bd = bad[id];
+      if (bd && !rows.some((r) => r.edit.kind === 'fact' && r.edit.id === id)) out.push({ key: `bad-${id}`, label: SHORT[id] ?? questionOf(c, id).question, text: bd.t, limit: problemOf(id, bd),
+        go: () => { goHead(st.id); afterDraw(() => focusBox(document.getElementById(`fld-fd-${id}`))); } }); }
+    return out;
   };
+  const loanEnd = steps.some((x) => x.id === 'repay') ? 'repay' : 'loan';
+  const chapters: ReviewChapter[] = STOPS.map(([id, , short]) => {
+    if (id === 'answer') return { id, name: short, left: 0, done: whole, lines: [], stop: true };
+    if (id === 'case') return { id, name: short, left: 0, done: !pencil, lines: [], stop: true };
+    const st = steps.find((x) => x.id === id)!, n = stepLeft(c, st);
+    const assumed = view.sections.flatMap((x) => x.rows.filter((r) => r.whose === 'assumed' && rowStep(r, x.id) === id)).map((x) => ({ id: x.key, what: x.label, shown: x.value, go: () => openRow(x) }));
+    const s = id === loanEnd && p.schedule;
+    return { id, name: short, left: n, done: n === 0 && (st.facts.length > 0 || !!st.keys), lines: linesOf(st), assumed,
+      ...(s ? { sums: <Stack title={s.level} testid="dscr-review-loan" parts={[{ label: N.form.loanPart, n: s.n.loan, text: `₹${s.loan}` }, { label: N.form.interestPart, n: s.n.interest, text: `₹${s.interest}` }]} /> } : {}) };
+  });
   // The answer's page (UX-30.1): the verdict first, then what would make it work, the years and the bank's other tests,
   // then the statement and its files (UX-29.1). The rail's Answer opens it; a loaded example and Carry on land here.
   const answerPage = <section key={LAST} data-step={LAST} hidden={head !== LAST} aria-labelledby={`step-${LAST}-h`} class="ans-page">
@@ -575,15 +596,9 @@ export function DscrWorked() {
     {mark && !waiting && head === LAST && <p data-testid="mark" class="mt-2 text-base text-ink-muted"><span class="mr-1.5 inline-flex items-center rounded-full bg-warn-tint px-2 py-0.5 text-sm font-semibold text-warn">{N.provisional}</span>{' '}{mark}</p>}
     <Pin watch="answer-h" state={r.state} word={story.can.word} a={needs ? r.text : story.can.a} />
     </>} rail={
-        // RAIL1: the case so far, each head with what was typed under it, each answer opening the one sheet (as on Your case).
-        <CaseRail panel end={head === 'case' || head === LAST} heads={STOPS.map(([id, name, short]) => {
-          if (id === 'answer') return { id, name: short, full: name, left: 0, done: whole };
-          if (id === 'case') return { id, name: short, full: name, left: 0, done: !pencil, foot: true };
-          const st = steps.find((x) => x.id === id)!, n = stepLeft(c, st);
-          return { id, name: short, full: name, left: n, done: n === 0 && (st.facts.length > 0 || !!st.keys), entries: entriesOf(st) };
-        })}
-          at={at} onGo={(i) => goHead(STOPS[i][0])} label={N.form.rail} tid={(id) => `dscr-head-${id}`} words={{ step: N.form.step, done: N.form.done, left: N.form.left }} fit="max-w-3xl"
-          left={left.length} leftTid="dscr-left" strip={false} />}>
+        // REVIEW2: the data review, each step a chapter of the case as typed, each answer opening the one sheet (as on Your case).
+        <DataReview chapters={chapters} at={at} onGo={(i) => goHead(STOPS[i][0])} all={head === 'case' || head === LAST} title={c.s.doc.borrower} untitled={N.form.untitled}
+          label={N.form.rail} tid={(id) => `dscr-head-${id}`} left={left.length} leftTid="dscr-left" sheet={N.form.sheet} end={N.form.end} />}>
         <div class="mt-6 lg:mt-8">{steps.map(section)}{casePage}{answerPage}</div>
         {caseSheet}
         {/* Continue, then Back, under the boxes on the left (the STEP1 demo); past the questions, the way on to the answer. */}
