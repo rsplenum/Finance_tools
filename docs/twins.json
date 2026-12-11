@@ -1890,6 +1890,11 @@
           "file": "site/src/cma/Cma.tsx",
           "kind": "copy",
           "where": "the CMA’s forms on a phone: the cards’ scroll, still under reduced motion (POL3)"
+        },
+        {
+          "file": "site/src/worked/Stack.tsx",
+          "kind": "copy",
+          "where": "the project report's download (STACK1): the pages gather into a pile once a device, about 3 s, ended by any tap, key or scroll; still after and under reduced motion"
         }
       ]
     },

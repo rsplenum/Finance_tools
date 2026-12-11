@@ -2456,8 +2456,9 @@ const openTune = (page, id) => page.getByTestId(id).evaluate((d) => { d.open = t
 // first screen to go back to, which was UX-8.4's "it should take you back to the first screen").
 check('report-1', '/project-report/', async () => {
   const { ctx, page, v } = await open('/project-report/', { scheme: 'light', at: NOV });
+  // STACK1's one flag, that the pages have gathered once on this device, is no answer: the example may leave it (the privacy page names it).
   const state = () => page.evaluate(() => ({
-    device: JSON.stringify(Object.entries(localStorage).sort()), tab: JSON.stringify(Object.entries(sessionStorage).sort()),
+    device: JSON.stringify(Object.entries(localStorage).filter(([k]) => k !== 'stack-seen').sort()), tab: JSON.stringify(Object.entries(sessionStorage).sort()),
     text: document.querySelector('main')?.innerText ?? '',
     fields: JSON.stringify([...document.querySelectorAll('main input, main select, main textarea')].map((e) => [e.id, e.type === 'radio' || e.type === 'checkbox' ? e.checked : e.value])),
   }));
@@ -3432,6 +3433,11 @@ check('report-9', '/project-report/', async () => {
   for (const t of (await page.evaluate(audit)).joined) v(`the check at 1280 px: words run together: ${t}`);
   // UX-43.11: a real report shows At a glance, never every page; the whole sample is the worked example's or a paid report's.
   if (await page.getByTestId('rep-sample').count()) v('UX-43.11: a real report offers every page before it is paid for');
+  // STACK1: the report's pages stand as a stack, a tab a chapter, each tab named; a chapter past the sample opens only with the download.
+  const tabs = await page.getByTestId('rep-stack-tab').evaluateAll((ts) => ts.map((t) => t.textContent.trim()));
+  if (tabs.length < 9 || !tabs.some((t) => /The project at a glance/.test(t))) v(`STACK1: the stack's tabs do not name the chapters (${tabs.join(' | ')})`);
+  await page.getByTestId('rep-stack-tab').filter({ hasText: /Cost of the project/ }).first().click();
+  if (!(await page.getByTestId('rep-stack-locked').count()) || await page.getByTestId('rep-stack-read').count()) v('STACK1 with UX-43.11: a real report opens a chapter past At a glance from its stack before it is paid for');
   await repTo(page, 'sales');
   await expectText(page, v, 'rep-locked', /^Pages 1 to 3 show here\. The other \d+ open with the download\.$/, 'NEW2 review: the pages locked by default');
   await ctx.close();
