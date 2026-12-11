@@ -131,7 +131,7 @@ export function ProjectionsPage() {
     {/* Its column runs the questions' and the answer's height, so the review stays pinned beside them. */}
     <div data-rail-col class="max-lg:contents lg:col-start-2 lg:row-span-2 lg:row-start-2 lg:mt-8">
       <DataReview chapters={chapters} at={at} onGo={goHead} title={s.doc.name} untitled={P.untitled} label={P.rail} tid={(id) => `proj-head-${id}`}
-        left={p.needs.length} leftTid="proj-left" sheet={P.sheet} end={P.end} all={at === RAIL.length} />
+        counted left={p.needs.length} leftTid="proj-left" sheet={P.sheet} end={P.end} all={at === RAIL.length} />
     </div>
     <div class="min-w-0 lg:col-start-1 lg:row-start-2">
       <Head id="books" title={P.books} more={more.books} pro={pro} onTurn={turn}>
@@ -280,7 +280,7 @@ function caseOf(s: ProjState, box: (id: string) => () => void, today: number, ma
       ...e('borrower', P.borrowerShort, !!s.borrower && BORROWERS.find((b) => b.id === s.borrower)?.label),
       ...years.flatMap((c) => { const row = s.books[c.id], n = HEADS.filter((h) => row[h.id].trim()).length;
         const wrong = HEADS.filter((h) => bad(row[h.id])), first = wrong[0]?.id ?? 'sales';
-        return e(`books-${c.id}`, c.fy, !!n && (row.sales.trim() ? `${P.salesShort} ₹${row.sales.trim()}` : P.typedN(n)), `fld-proj-${c.id}-${first}`,
+        return e(`books-${c.id}`, c.fy, !!n && (row.sales.trim() ? `${P.salesShort} ${rs(row.sales)}` : P.typedN(n)), `fld-proj-${c.id}-${first}`,
           wrong.length ? FIX.cells(wrong.map((h) => h.label)) : undefined); })],
     growth: [...e('est', P.estShort, rs(s.estSales), undefined, amt(s.estSales)), ...e('growth', P.growthQ, pc(s.growth), undefined, pct(s.growth))],
     'proj-loans': [...e('tlRate', P.tlRate, pc(s.tlRate), undefined, pct(s.tlRate)), ...e('wcRate', P.wcRate, pc(s.wcRate), undefined, pct(s.wcRate)),

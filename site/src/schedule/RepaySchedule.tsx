@@ -240,9 +240,11 @@ function caseOf(f: Facts, needs: [string, string][], box: (id: string) => () => 
   const limitOf = (id: string) => needs.find(([, to]) => to === id || (row(to) !== to && row(to) === row(id)))?.[0];
   const e = (key: string, label: string, text: string | undefined | false, id = `fld-${key}`): ReviewLine[] => { const limit = text ? limitOf(id) : undefined;
     return text ? [{ key, label, text, go: box(id), ...(limit ? { limit } : {}) }] : []; };
-  const rs = (t: string) => t.trim() && `₹${t.trim()}`, pc = (t: string) => t.trim() && `${t.replace(/%/g, '').trim()}%`;
+  // A figure that does not read as one is read back as typed, never dressed as rupees or a rate (REVIEW3).
+  const rs = (t: string) => t.trim() && (say(t) ? `₹${t.trim()}` : t.trim());
+  const pc = (t: string) => t.trim() && (/^\s*\d+(\.\d+)?\s*%?\s*$/.test(t) ? `${t.replace(/%/g, '').trim()}%` : t.trim());
   const pairs = (xs: TierPair[], name: string, pre: string) => xs.flatMap((x, k) => e(`${pre}-${k}`, `${name} ${k + 1}`,
-    [x.count.trim() && `${x.count.trim()} instalments`, x.amount.trim() && `₹${x.amount.trim()}`, (x.surplus ?? '').trim() && `surplus ₹${x.surplus!.trim()}`].filter(Boolean).join(', '), `fld-${pre}-${k}-count`));
+    [x.count.trim() && `${x.count.trim()} instalments`, rs(x.amount), (x.surplus ?? '').trim() && `surplus ${rs(x.surplus!)}`].filter(Boolean).join(', '), `fld-${pre}-${k}-count`));
   return {
     loan: [...e('amount', 'Loan amount', rs(f.amount)), ...e('rate', 'Rate of interest', pc(f.rate)), ...e('tenure', 'Whole tenure', f.tenure.trim() && (months(f.tenure) ?? f.tenure.trim())),
       ...e('holiday', 'Holiday', f.holiday.trim() && (months(f.holiday) ?? f.holiday.trim())),
@@ -315,7 +317,7 @@ export function RepaySchedule() {
     <div class="mt-6 lg:grid lg:grid-cols-[minmax(0,40rem)_minmax(20rem,24rem)] lg:justify-between lg:gap-x-12">
       <div data-rail-col class="max-lg:contents lg:col-start-2 lg:row-span-2 lg:row-start-1">
         <DataReview chapters={chapters} at={at} onGo={goHead} title={say(f.amount) && `A loan of ${say(f.amount)}`} untitled="The loan, not given yet" label="Parts of the schedule"
-          tid={(id) => `sched-head-${id}`} left={needs.length} leftTid="sched-left" sheet="Your schedule so far" end="Your schedule" all={at === HEADS.length} />
+          tid={(id) => `sched-head-${id}`} counted left={needs.length} leftTid="sched-left" sheet="Your schedule so far" end="Your schedule" all={at === HEADS.length} />
       </div>
       <form onSubmit={(e) => e.preventDefault()} class="min-w-0 max-lg:mt-4 lg:col-start-1 lg:row-start-1">
         <FormHead id="loan" title="The loan" more={more.loan} pro={pro} onTurn={turn}>

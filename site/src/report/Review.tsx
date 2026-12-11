@@ -61,7 +61,7 @@ export function Review(p: ReviewProps) {
       assumed: p.assumed.filter((a) => chapterOf(a, p.s) === st.id).map((a) => ({ id: a.id, what: a.what, shown: a.brief ?? a.shown, ...(a.go ? { go: a.go } : {}) })) };
   });
   return <DataReview chapters={chapters} at={p.at} onGo={p.onGo} title={p.s.doc.name} untitled={SAY.noName} label="Steps of the report"
-    tid={(id) => `rep-head-${id}`} left={p.total} leftTid="rep-left" sheet={SAY.sheet} end={SAY.end} all={p.end} />;
+    tid={(id) => `rep-head-${id}`} counted left={p.total} leftTid="rep-left" sheet={SAY.sheet} end={SAY.end} all={p.end} />;
 }
 
 /** The chapter a row of "What we assumed" sits in: the step of the box that changes it, else the report's own. */

@@ -32,6 +32,8 @@ import { Sheet } from './Sheet';
 export interface ReviewLine {
   key: string; label: string; text: string; go: () => void;
   sub?: string; value?: string; limit?: string; note?: { text: string; quiet?: boolean; testid?: string }; yours?: boolean; was?: string;
+  /** The tool's own count already holds this flagged line (it counts the figure as not given); else the review adds it. */
+  counted?: boolean;
 }
 /** An assumption in its chapter: what, and its value in a few words; `go` opens the box that changes it. */
 export interface ReviewAssumed { id: string; what: string; shown: string; go?: (e: Event) => void }
@@ -60,6 +62,8 @@ export function DataReview(p: {
   sheet: string; end: string;
   /** Every chapter open (the paper's last stop). */
   all?: boolean;
+  /** The tool's count holds every flagged line already (its engine needs each such figure): none is added. */
+  counted?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [ref, fits] = useFitsScreen<HTMLDivElement>();
@@ -76,11 +80,11 @@ export function DataReview(p: {
     if (el.scrollHeight > innerHeight - top - 32) setFolded({ stop, level: level + 1 });
   });
   const all = p.all && level === 0, bare = level >= 2;
-  // A figure typed wrong and kept in its box counts as left (REVIEW3), on every tool: the engine holds the last good figure,
-  // so a tool's own count may not hold it. A chapter counts at least its flagged lines, never one twice where the tool's
-  // count already holds it (a box left unreadable from the start is one the tool counts as missing).
-  const leftOf = (ch: ReviewChapter) => Math.max(ch.done ? 0 : ch.left, ch.lines.filter((l) => l.limit).length);
-  const left = p.left + p.chapters.reduce((k, ch) => k + leftOf(ch) - (ch.done ? 0 : ch.left), 0);
+  // A figure typed wrong and kept in its box counts as left (REVIEW3), on every tool: where the engine holds the last good
+  // figure the tool's count misses it, so each flagged line adds one, unless the tool's count already holds it (`counted`).
+  const extra = (ch: ReviewChapter) => ch.lines.filter((l) => l.limit && !(p.counted || l.counted)).length;
+  const leftOf = (ch: ReviewChapter) => (ch.done ? 0 : ch.left) + extra(ch);
+  const left = p.left + p.chapters.reduce((k, ch) => k + extra(ch), 0);
   const n = p.chapters.length, count = left ? questionsLeft(left) : ALL_ANSWERED, cur = p.chapters[p.at];
   const fresh = useFresh(p.chapters);
   // The sheet closes on a wider screen, where the review stands beside the step.

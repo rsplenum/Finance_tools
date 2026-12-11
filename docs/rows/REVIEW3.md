@@ -10,7 +10,7 @@ The last two tools on the old case rail now read their case through the shared d
 - **The repayment schedule**: the loan, repaying, along the way, and the schedule. Under repaying, the instalment as the engine works it; at the stop, the loan repaid and the interest as one bar, and the count of instalments.
 - **The right-hand desk on both** (D-UX-433): the review beside the questions from 1024 px, the whole answer under them; their old pinned answer panel goes, and the answer bar keeps to the phone (from 1024 px the review's last chapter says the answer: `AnswerBar`'s `desk`).
 - **Hard limits flagged as typed** (D-UX-438): the projections' estimate, growth, rates, instalment, intangibles, the limit now and the collateral, and each book year's cells; the schedule's amount, rate, tenure and holiday. Each is flagged on its line with the fix its box says, read back as typed (never "₹two crore"), and every projections box now says its fix (smooth-flow 1).
-- **A figure typed wrong and kept in its box counts as left, on every tool**: in the shared review, a chapter's count is the larger of what the engine still needs there and its flagged lines. So the DSCR, the project report, the estimate and the CMA count it too.
+- **A figure typed wrong and kept in its box counts as left, on every tool**: in the shared review, a flagged line adds one to its chapter and to the whole count, unless the tool's own count already holds it (`counted` on the review or the line: the projections, the schedule, the project report and the CMA count every wrong box themselves, the estimate its area, the DSCR a box never filled right). Walked: one wrong box is one more left on the DSCR (from blank or from a good figure), the CMA and the schedule. The CMA's books line reads a wrong sales figure back as typed too.
 - The projections' needs for a typed figure go to that figure's box (the estimate, the growth, the limit now, the collateral), no longer to the books.
 
 ## Kept
@@ -19,7 +19,15 @@ The check contract of the old rail: `[data-rail-col] > [data-case-rail]` pinned 
 
 ## Carried
 
-(filled after the review)
+From the one review (its three MUSTs fixed in this PR: the DSCR's count, and "₹lots" and "nine%" read back on the projections' books and the schedule):
+
+- SHOULD: at 1440 the schedule's review stop repeats the answer's instalment line and its loan-and-interest bar beside the same in the answer; on a phone the repaying chapter's instalment repeats the hero. Say it once.
+- SHOULD: a folded chapter shows a figure typed wrong as its key in plain ink ("two crore odd"); fold to the flag instead.
+- SHOULD: the schedule's fix under a flagged figure gives the "over the limit" words to words that are not a number ("nine", "forever"); say "type it as a number" there.
+- SHOULD: the project report counts one wrong box twice (on main before this row: a bad cost moves 16 left to 17, its chapter 1 to 2).
+- MINOR: the projections' books line paints good sales in the warning colour when another cell of that year is wrong.
+- MINOR: the schedule says "3 facts left for the schedule" on the bar and "3 questions left" in the review: one wording.
+- MINOR: at 1440 about 208 px lies between the 640 px column and the 384 px review (`justify-between`); a set gap may read better.
 
 ## End
 
