@@ -3,7 +3,7 @@
  * by others: pdf.js, JSZip), the look kept as one record, and each project's latest PDF kept for the client's zip.
  */
 import { beforeEach, describe, expect, it } from 'vitest';
-import { LOGO_GAP, NAME_SIZE, contrastOnWhite, firmProblems, firmReady, logoBox, logoBytes, nameSize, type Firm } from '../site/src/doc/firm';
+import { LOGO_GAP, NAME_SIZE, contrastOnWhite, firmProblems, firmReady, logoBox, logoBytes, markBeside, nameSize, type Firm } from '../site/src/doc/firm';
 import { textWidth } from '../site/src/doc/face';
 import { WIDTH } from '../site/src/doc/layout';
 import { docText, type Doc } from '../site/src/doc/doc';
@@ -116,9 +116,12 @@ describe('the band on every paper', () => {
   const WIDE = 'Preview · Worked example: fictional';
   const LONG: Firm = { ...FIRM, name: longest((n) => 'M'.repeat(n), 'name'), address: longest((n) => 'W'.repeat(n), 'address') };
   it('never lets the longest name run into the widest mark', () => {
+    // Never under 10 pt (INK1): a name too long to share its line with the mark puts the mark on the line under.
     const used = logoBox(LONG.logo!).w + LOGO_GAP, size = nameSize(LONG, WIDE);
-    expect(size).toBeLessThan(NAME_SIZE);
-    expect(used + textWidth(LONG.name, 'B', size) + 12 + textWidth(WIDE, 'B', 8)).toBeLessThanOrEqual(WIDTH + 1e-6);
+    expect(size).toBeGreaterThanOrEqual(10);
+    if (markBeside(LONG, WIDE)) expect(used + textWidth(LONG.name, 'B', size) + 12 + textWidth(WIDE, 'B', 8)).toBeLessThanOrEqual(WIDTH + 1e-6);
+    else expect(used + textWidth(LONG.name, 'B', size)).toBeLessThanOrEqual(WIDTH + 1e-6);
+    expect(markBeside(FIRM, WIDE)).toBe(true);
     expect(nameSize(FIRM, 'Provisional')).toBe(NAME_SIZE);
   });
   it('keeps the Excel header within the 255 characters Excel reads, the paper’s own header giving way', () => {

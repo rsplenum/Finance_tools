@@ -34,8 +34,7 @@ const FONTS = ['<sz val="11"/>', '<b/><sz val="11"/>', '<b/><sz val="16"/>', '<s
   '<b/><sz val="10"/><color rgb="FF1C335C"/>', '<b/><sz val="22"/>', '<u/><sz val="11"/><color rgb="FF1C335C"/>']
   .map((f) => `<font>${f}<name val="Calibri"/><family val="2"/></font>`);
 const FILLS = ['<patternFill patternType="none"/>', '<patternFill patternType="gray125"/>',
-  '<patternFill patternType="solid"><fgColor rgb="FFECECEC"/><bgColor indexed="64"/></patternFill>',
-  '<patternFill patternType="solid"><fgColor rgb="FFFFF4DC"/><bgColor indexed="64"/></patternFill>'].map((f) => `<fill>${f}</fill>`);
+  ].map((f) => `<fill>${f}</fill>`);
 const RULE = '<color rgb="FF444444"/>';
 const BORDERS = [['', ''], [`<top style="thin">${RULE}</top>`, ''], ['', `<bottom style="thin">${RULE}</bottom>`], [`<top style="thin">${RULE}</top>`, `<bottom style="thin">${RULE}</bottom>`]]
   .map(([top, bottom]) => `<border><left/><right/>${top || '<top/>'}${bottom || '<bottom/>'}<diagonal/></border>`);
@@ -47,14 +46,15 @@ const style = (x: Xf) => xfs.push(x) - 1;
 const S = {
   plain: style({}), bold: style({ font: 1 }), title: style({ font: 2 }), muted: style({ font: 3 }), annex: style({ font: 4 }),
   wrap: style({ wrap: true }), mutedWrap: style({ font: 3, wrap: true }), boldWrap: style({ font: 1, wrap: true }),
-  headLeft: style({ font: 1, border: 2 }), headRight: style({ font: 1, border: 2, align: 'right', wrap: true }),
-  group: style({ font: 1, fill: 2 }), right: style({ align: 'right' }), ratioLabel: style({ font: 1, border: 3 }), ratioRight: style({ font: 1, border: 3, align: 'right' }),
-  figLabel: style({ font: 3, fill: 2 }), figValue: style({ font: 5, fill: 2 }), figNote: style({ font: 3, fill: 2 }),
-  boxTitle: style({ font: 1, fill: 3 }), boxItem: style({ fill: 3, wrap: true }),
+  // INK1, as the PDF: heads in grey over a rule, a group's name plain over one, totals and ratios in bold under one; no shading.
+  headLeft: style({ font: 3, border: 2 }), headRight: style({ font: 3, border: 2, align: 'right', wrap: true }),
+  group: style({ border: 2 }), right: style({ align: 'right' }), ratioLabel: style({ font: 1, border: 1 }), ratioRight: style({ font: 1, border: 1, align: 'right' }),
+  figLabel: style({ font: 3 }), figValue: style({ font: 5 }), figNote: style({ font: 3 }),
+  boxTitle: style({ font: 1 }), boxItem: style({ wrap: true }),
 };
-/** A figure's style: its number format, plain, in bold under a rule (a total), or in bold between two (a ratio). */
-const NUMBER = NUMBER_FORMATS.map((fmt) => [style({ fmt }), style({ fmt, font: 1, border: 1 }), style({ fmt, font: 1, border: 3 })]);
-const C = { kicker: style({ font: 6 }), title: style({ font: 7 }), link: style({ font: 8 }), unit: style({ font: 3, align: 'right' }), level: style({ font: 1, fill: 2, wrap: true }) };
+/** A figure's style: its number format, plain, or in bold under a rule (a total or a ratio). */
+const NUMBER = NUMBER_FORMATS.map((fmt) => [style({ fmt }), style({ fmt, font: 1, border: 1 }), style({ fmt, font: 1, border: 1 })]);
+const C = { kicker: style({ font: 6 }), title: style({ font: 7 }), link: style({ font: 8 }), unit: style({ font: 3, align: 'right' }), level: style({ wrap: true }) };
 
 const STYLES = () => `${HEAD}<styleSheet xmlns="${MAIN}">
 <numFmts count="${FORMATS.length}">${FORMATS.map((f, i) => `<numFmt numFmtId="${164 + i}" formatCode="${xml(f)}"/>`).join('')}</numFmts>
@@ -143,7 +143,7 @@ function sheetRows(blocks: Block[], notes: string[] = [], links: [string, string
   return rows;
 }
 
-/** A group's name shaded across the table; a ratio between rules; totals in bold under a rule. */
+/** A group's name over a rule across the table; totals and ratios in bold under one (INK1). */
 const tableRow = (r: Row, width: number, columns: Column[]): XCell[] => r.kind === 'head'
   ? [{ text: r.cells[0]?.text ?? '', style: S.group }, ...Array.from({ length: width - 1 }, () => ({ style: S.group }))]
   : r.cells.map((c, i) => (i && !columns[i]?.wrap ? numberCell(c, r.kind) : { text: c.text, style: r.kind === 'ratio' ? S.ratioLabel : r.kind ? S.boldWrap : S.wrap }));

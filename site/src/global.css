@@ -430,14 +430,14 @@ html:has(body[data-look='new']):has([data-steps]) { scroll-padding-top: calc(var
 /* Each tile is its own measure: a figure in crores shrinks to the tile, never spills into the next and hides a digit
    (CHECK2 review: ₹2,67,86,301 read as ₹2,67,86,30). */
 .sheet-live .sheet-figures > div { container-type: inline-size; min-width: 0; }
-.sheet-live .sheet-figure { font-size: min(1.6em, 12.5cqi); white-space: nowrap; }
+.sheet-live .sheet-figure { font-size: min(1.33em, 12.5cqi); white-space: nowrap; }
 /* A table wider than a phone scrolls in its own box, its years and figures each on one line (RC-4). */
 .sheet-live .sheet-table-box { overflow-x: auto; }
 .sheet-live .sheet-table th:not(.sheet-name), .sheet-live .sheet-table td:not(.sheet-name) { white-space: nowrap; }
 .sheet-live .sheet-table .sheet-name { min-width: 8rem; }
 @media (min-width: 40rem) { .sheet-live .sheet-in { padding: 32px 40px 40px; font-size: 0.9375rem; } }
 .sheet-part + .sheet-part { margin-top: 3.2em; }
-.sheet-run { display: flex; justify-content: space-between; gap: 2em; margin-bottom: 2.4em; border-bottom: 1px solid var(--line); padding-bottom: 0.6em; font-size: 0.86em; color: var(--ink-muted); }
+.sheet-run { display: flex; justify-content: space-between; gap: 2em; margin-bottom: 2.4em; border-bottom: 1px solid var(--line); padding-bottom: 0.6em; font-size: 0.95em; color: var(--ink-muted); }
 .sheet-run strong { color: var(--ink); }
 .sheet-foot { margin: 2.4em 0 0; border-top: 1px solid var(--line); border-bottom: 0; padding: 0.6em 0 0; }
 .sheet-fresh { border-radius: 0.2em; }
@@ -446,29 +446,31 @@ html:has(body[data-look='new']):has([data-steps]) { scroll-padding-top: calc(var
 .sheet figure { --spacing: 0.25em; --text-xs: 0.75em; --text-sm: 0.875em; --text-base: 1em; --text-lg: 1.125em; --text-xl: 1.25em; }
 /* On dark paper the highlighter is thinner, so the muted words on it keep their contrast while it fades. */
 .dark .sheet { --fresh: color-mix(in oklab, var(--marigold) 20%, transparent); }
-.sheet-muted { font-size: 0.9em; color: var(--ink-muted); }
+/* INK1, as the papers: body 10.5 pt (1em), labels 10 (0.95em), key figures 14 (1.33em), titles 18 (1.71em). */
+.sheet-muted { font-size: 0.95em; color: var(--ink-muted); }
 .sheet-text { margin-top: 0.7em; }
-.sheet-title { font-size: 1.9em; font-weight: 600; line-height: 1.15; letter-spacing: -0.01em; }
-.sheet-title-small { font-size: 1.5em; }
-.sheet-heading { margin-top: 1.5em; font-size: 1.12em; font-weight: 600; }
+.sheet-title { font-size: 1.71em; font-weight: 600; line-height: 1.15; letter-spacing: -0.01em; }
+.sheet-title-small { font-size: 1.33em; }
+.sheet-heading { margin-top: 1.5em; font-size: 1.33em; font-weight: 600; }
 .sheet-list { margin-top: 0.6em; list-style: disc; padding-left: 1.4em; }
 .sheet-list li + li { margin-top: 0.25em; }
 .sheet-pairs { margin-top: 0.9em; }
 .sheet-pairs > div, .sheet-cover-facts > div { display: grid; grid-template-columns: 34% 1fr; gap: 1.5em; border-bottom: 1px solid var(--line); padding: 0.45em 0; }
-.sheet-pairs dt, .sheet-cover-facts dt, .sheet-facts dt, .sheet-figures dt { color: var(--ink-muted); }
+.sheet-pairs dt, .sheet-cover-facts dt, .sheet-facts dt, .sheet-figures dt { font-size: 0.95em; color: var(--ink-muted); }
 .sheet-facts dl { display: flex; gap: 3em; border-bottom: 1px solid var(--line); padding: 0.45em 0; }
 .sheet-facts dl > div { flex: 1; }
 .sheet-figures { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.8em; margin-top: 1.2em; }
-.sheet-figures > div { border-radius: 0.3em; background-color: var(--surface); padding: 0.9em 1em; }
-.sheet-figure { font-size: 1.7em; font-weight: 600; font-variant-numeric: var(--num); line-height: 1.2; }
+.sheet-figures > div { padding: 0.6em 0; }
+.sheet-figures dd:not(.sheet-figure) { font-size: 0.95em; }
+.sheet-figure { font-size: 1.33em; font-weight: 600; font-variant-numeric: var(--num); line-height: 1.2; }
 .sheet-glance { display: block; width: 100%; height: auto; margin-top: 1.4em; overflow: visible; font-variant-numeric: var(--num); }
-.sheet-tests .sheet-figures > div.sheet-short { background-color: color-mix(in oklab, var(--bad) 10%, transparent); }
-.sheet-tests dt .sheet-sub { display: block; font-size: 0.85em; }
+.sheet-tests .sheet-short .sheet-figure { color: var(--bad); }
+.sheet-tests dt .sheet-sub { display: block; font-size: 1em; }
 .sheet-answer { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35em 0.5em; margin-top: 0.3em; }
 .sheet-limits ul { margin-top: 0.6em; display: grid; gap: 0.7em; }
 .sheet-limits li { display: grid; grid-template-columns: 11em 1fr auto; align-items: center; gap: 0.8em; color: var(--ink-muted); }
 .sheet-limits li.sheet-sets { color: var(--ink); font-weight: 600; }
-.sheet-limits li em { display: block; font-style: normal; font-size: 0.8em; color: var(--ink); }
+.sheet-limits li em { display: block; font-style: normal; font-size: 0.95em; color: var(--ink); }
 .sheet-limits .sheet-unit { float: right; font-weight: 400; }
 .sheet-limit-bar { position: relative; height: 0.6em; border-radius: 1em; background-color: color-mix(in oklab, var(--ink) 6%, transparent); }
 .sheet-limit-bar i { position: absolute; inset: 0 auto 0 0; border-radius: 1em; background-color: color-mix(in oklab, var(--ink) 28%, transparent); }
@@ -492,20 +494,19 @@ html:has(body[data-look='new']):has([data-steps]) { scroll-padding-top: calc(var
 .tiers-swatch { display: inline-block; width: 0.9em; height: 0.9em; border: 1.5px solid var(--ink); background: color-mix(in oklab, var(--ink) 5%, transparent); }
 .tiers-swatch[data-set] { background: var(--ink); }
 .tiers-swatch-line { display: inline-block; width: 1.4em; border-top: 2px dashed var(--tier-line); }
-.sheet-box { margin-top: 1.2em; border: 1px solid var(--ink-muted); border-radius: 0.3em; padding: 0.9em 1.1em; }
-.sheet-box-title { font-weight: 600; }
+.sheet-box { margin-top: 1.2em; }
+.sheet-box-title { border-bottom: 1px solid var(--ink); padding-bottom: 0.3em; color: var(--bad); }
 .sheet-table-box { margin-top: 1em; }
-.sheet-unit { text-align: right; font-size: 0.86em; color: var(--ink-muted); }
-.sheet-table { width: 100%; border-collapse: collapse; font-variant-numeric: var(--num); }
-.sheet-small { font-size: 0.88em; }
+.sheet-unit { text-align: right; font-size: 0.95em; color: var(--ink-muted); }
+.sheet-table { width: 100%; border-collapse: collapse; font-size: 0.95em; font-variant-numeric: var(--num); }
 .sheet-table th, .sheet-table td { padding: 0.32em 0.5em; text-align: right; font-weight: 400; vertical-align: top; }
 .sheet-table .sheet-name { padding-left: 0; text-align: left; }
-.sheet-table thead th { border-bottom: 1px solid var(--ink); font-weight: 600; vertical-align: bottom; }
+.sheet-table thead th { border-bottom: 1px solid var(--ink); color: var(--ink-muted); vertical-align: bottom; }
 .sheet-sub { display: block; font-weight: 400; color: var(--ink-muted); }
-.sheet-table tbody tr { border-bottom: 1px solid var(--line); }
-.sheet-row-head th { background-color: var(--surface); padding-left: 0.5em; text-align: left; font-weight: 600; }
-.sheet-row-total th, .sheet-row-total td { border-top: 1px solid var(--ink); font-weight: 600; }
-.sheet-row-ratio th, .sheet-row-ratio td { border-top: 1px solid var(--ink); border-bottom: 1px solid var(--ink); font-weight: 600; }
+/* INK1: a dark hairline under each head, a light one above each total or ratio in bold, nothing else. */
+.sheet-row-head th { border-bottom: 1px solid var(--ink); padding-top: 0.9em; padding-left: 0; text-align: left; }
+.sheet-row-total td, .sheet-row-ratio td { border-top: 1px solid var(--line); }
+.sheet-row-total th, .sheet-row-total td, .sheet-row-ratio th, .sheet-row-ratio td { font-weight: 600; }
 .sheet-sign { margin-top: 3em; }
 .sheet-sign p { min-height: 1.45em; }
 .sheet-contents { margin-top: 1.4em; }

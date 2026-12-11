@@ -34,10 +34,10 @@ describe('at a glance, drawn', () => {
       if (m.k === 'text') expect(m.size).toBeGreaterThanOrEqual(5.5);
     }
   });
-  it('a year below the benchmark is shaded and its ratio marked; a year with nothing due says so, with no ratio', () => {
+  it('a year below the benchmark: its ratio in the colour for what falls short, no band behind it (INK1); a year with nothing due says so', () => {
     expect(texts(marks).find((t) => t.s === '0.80')?.tone).toBe('warn');
     expect(texts(marks).find((t) => t.s === '3.00')?.tone).toBe('ink');
-    expect(marks.filter((m) => m.k === 'rect' && m.tone === 'tint')).toHaveLength(2); // the key's swatch and the year
+    expect(marks.filter((m) => m.k === 'rect' && m.tone === 'tint')).toHaveLength(0); // no tinted band (INK1)
     expect(texts(marks).some((t) => t.s === 'nothing due')).toBe(true);
     // Due above the cash: a white line where the cash ends, across the band.
     expect(lines(marks).filter((l) => l.tone === 'paper' && l.x2 - l.x1 > 10).length).toBeGreaterThanOrEqual(1);
