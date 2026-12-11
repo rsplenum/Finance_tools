@@ -19,7 +19,7 @@ type Update = (f: (s: CmaState) => CmaState) => void;
 const MUTED = 'text-ink-muted';
 const tone = (ok: boolean) => (ok ? 'text-good' : 'text-bad');
 // The desk's two-word names (REV43d, as the report's dock, UX-43c.3): the promoters' loans are "Self loan" by Rahul's word.
-const DOCK_NAME: Record<CmaLeverId, string> = { quasi: 'Self loan', capital: 'Capital', sales: 'Sales', collateral: 'Colla\u00adteral', months: 'Longer term' };
+const DOCK_NAME: Record<CmaLeverId, string> = { quasi: 'Self loan', capital: 'Own capital', sales: 'Sales', collateral: 'Colla\u00adteral', months: 'Longer term' };
 const MONEY = new Set<CmaLeverId>(['capital', 'collateral']);
 
 export function Levels({ s, update, use }: { s: CmaState; update: Update; use: (l: CmaLevers) => void }) {
