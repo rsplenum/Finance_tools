@@ -3301,7 +3301,7 @@ for (const path of ['/dscr/', '/project-report/', '/estimate/', '/cma/'].filter(
 });
 checkAll('empty-2', null, async () => {
 for (const [path, draft, id, want, step] of [['/estimate/', 'estimateHome', 'est-verdict', /A Standard renovation: about ₹[\d.]+ lakh/, 'the Pune flat'],
-  ['/project-report/', 'reportHome', 'rep-answer-bar', /^Does not work yet: [^·]+$/, 'case R at 70 lakh of sales, every question answered'], ['/cma/', 'cmaHome', 'cma-left', 'All questions answered', 'case W']]
+  ['/project-report/', 'reportHome', 'rep-answer-bar', /^Does not work yet: [^·]+$/, 'case R at 70 lakh of sales, every question answered'], ['/cma/', 'cmaHome', 'cma-left', /^all questions answered/i, 'case W']]
   .filter(([path]) => touched('/') || touched(path))) {
   const { ctx, page, v } = await open(path, { scheme: 'light', draft });
   if (path === "/estimate/") await page.getByTestId("mode-pro").click(); // NEW4: the figures stand in Professional
@@ -3523,7 +3523,7 @@ check('estimate-7', '/estimate/', async () => {
 check('cma-1', '/cma/', async () => {
   const { ctx, page, v } = await open('/cma/', { scheme: 'dark', draft: 'cmaHome' });
   await page.getByTestId('report').waitFor();
-  await expectText(page, v, 'cma-left', 'All questions answered', 'MODE4c: case W, a saved draft, in Simple');
+  await expectText(page, v, 'cma-left', /^all questions answered/i, 'MODE4c: case W, a saved draft, in Simple');
   if (await page.locator('[data-testid="cma-answer-bar"], [data-testid="cma-rail"], [data-testid="start"], [data-testid="start-pro"], [data-testid="to-pro"], [data-testid="pro"]').count()) v('MODE4c: the answer bar, its rail, a way in or the old Professional view is still drawn');
   for (let i = 0; i < 30 && await page.locator('[data-step="check"]').isHidden(); i++) await page.waitForTimeout(100);
   if (await page.locator('[data-step="check"]').isHidden()) v('MODE4c: case W, every question answered, does not open at the answer');
@@ -3643,7 +3643,7 @@ check('cma-2', '/cma/', async () => {
   await expectFigures(page, v, 'cma-left', '1', 'MODE4c: case K in Simple, fresh or renewal left');
   await toPro(page);
   await page.locator('#fld-cma-case-fresh, [name="fld-cma-case"][value="fresh"]').first().check();
-  await expectText(page, v, 'cma-left', 'All questions answered', 'MODE4c: case K answered');
+  await expectText(page, v, 'cma-left', /^all questions answered/i, 'MODE4c: case K answered');
   await page.getByTestId('mode-simple').click();
   await verdictPage(page, v, 'cma', 'limit', 'check', ['reading', 'cma-front-limit', 'cma-assumed', 'download'], 'MODE4c: case K by the form');
   await ceiling(page, v, CMA_SIMPLE, 'MODE4c: case K answered, Simple', '[data-testid="report"]', `${CMA_SKIP}, [data-step="check"]`);
@@ -3690,7 +3690,7 @@ check('cma-4', '/cma/', async () => {
   const { ctx, page, v } = await open('/cma/', { scheme: 'light', draft: 'cmaK' });
   // MODE4c: a whole draft opens on its check, in Simple, never scrolled; the forms stand on the check in both ways.
   await page.getByTestId('report').waitFor();
-  await expectText(page, v, 'cma-left', 'All questions answered', 'the CMA example');
+  await expectText(page, v, 'cma-left', /^all questions answered/i, 'the CMA example');
   if (await cmaOpen(page) !== 'check') v(`MODE4c: case K's draft opens on ${await cmaOpen(page)}, want check`);
   if (await page.evaluate(() => scrollY) > 0) v('MODE4c: case K\'s draft opens scrolled (smooth-flow 1)');
   await verdictPage(page, v, 'cma', 'limit', 'check', ['reading', 'cma-front-limit', 'cma-assumed', 'download'], 'MODE4c: case K\'s draft');

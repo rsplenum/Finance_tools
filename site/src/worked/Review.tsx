@@ -63,6 +63,12 @@ export function DataReview(p: {
 }) {
   const [open, setOpen] = useState(false);
   const [ref, fits] = useFitsScreen<HTMLDivElement>();
+  // Every chapter open only while the whole case fits the window; past it, the review folds to the chapter in hand and
+  // stays pinned (the old rail did the same, RAIL1).
+  const [fold, setFold] = useState(false);
+  useEffect(() => setFold(false), [p.all]);
+  useEffect(() => { if (p.all && !fits && !fold) setFold(true); }, [p.all, fits, fold]);
+  const all = p.all && !fold;
   const n = p.chapters.length, count = p.left ? questionsLeft(p.left) : ALL_ANSWERED, cur = p.chapters[p.at];
   const fresh = useFresh(p.chapters);
   // The sheet closes on a wider screen, where the review stands beside the step.
@@ -77,7 +83,7 @@ export function DataReview(p: {
   // "Assumed" is said once, on the first open chapter that holds one; the rest keep its dot and rule (docs/DESIGN.md, "Say it once").
   const list = (sheet: boolean) => { let said = false; return p.chapters.map((ch, i) => {
     const here = i === p.at, done = !here && ch.done, run = sheet ? (g: () => void) => close(g) : (g: () => void) => g();
-    const shown = sheet ? ch.lines.length > 0 || here : here || !!p.all;
+    const shown = sheet ? ch.lines.length > 0 || here : here || !!all;
     const key = ch.key ?? ch.lines.find((l) => l.text)?.text;
     const left = ch.done ? 0 : ch.left;
     const assumed = shown ? ch.assumed ?? [] : [];
