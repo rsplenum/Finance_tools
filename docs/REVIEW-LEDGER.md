@@ -25,6 +25,14 @@ Every point of every review, one line each, so none is lost and none need be sai
 
 ## Every tool
 
+**UX-43c (11-12-2026), Rahul in chat on PR #486 (REV43c), before it merged: "I like our at a glance page. Give me demos first before changing anything. The sliders is the html file I gave, they were good."** PR #486 is held as a draft and not merged.
+
+| # | Point | Answered | Skill |
+|---|---|---|---|
+| UX-43c.1 | "I like our at a glance page" | Open. My reading: At a glance stays as it is on main; REV43c's new head, ratios and takeaways (`doc/glance.ts`, `report/document.ts`) come out. To be confirmed by Rahul | show |
+| UX-43c.2 | "Give me demos first before changing anything". **Again**: `brief-first` §3, "Before and after first" (HOME1) | Open. Every change the customer sees goes first as a demo Rahul can open (the page at 390 and 1440, before and after), then onto the site on his word | review |
+| UX-43c.3 | "The sliders is the html file I gave, they were good" | Open. The dock is to follow `docs/design-reference/ux43-demos/index.html` (A, Dock zoom) as drawn: a bordered desk of equal columns, a 200 px rail with a mixer knob, the figure in lakhs above and the label below, and the zoom only while a slider is held. REV43c's native upright range and its hover zoom fell short of that | show |
+
 **UX-43 (10-12-2026), Rahul in chat with ten phone screenshots of the project report's worked example (Patil Grain Traders: the PDF's cover and contents, the annex in dark, step 12's answer card, Fine-tune, the stresses, the benchmarks, At a glance and the report sample), a 54-second and a 21-second recording of the end of step 12 (the write-up, the words, the cover, "How full a report", the download) and a 17-second reference clip (an "On this page" list whose line bends toward the item under the pointer). "Do all this in two sessions."** Session 1 (REV43a): this ledger, the journey walked in a browser (`docs/reviews/UX-43-journey.md`), the demos and the fixes that need no choice. Session 2 (REV43b): what Rahul picks from the demos, the end of the report's walk rebuilt, covers, the home.
 
 | # | Point | Answered | Skill |
