@@ -16,7 +16,7 @@ function scaleOf(b: BandAsk) {
 }
 
 export function BandLine({ b }: { b: BandAsk }) {
-  const s = scaleOf(b), wide = Math.max(s.hi - s.lo, 1.5);
+  const s = scaleOf(b), wide = Math.max(s.hi - s.lo, 2);
   return <span aria-hidden="true" data-testid={`${b.box}-band-line`} class="band-line">
     <span class="band-line-track" />
     <span class="band-line-usual" style={{ left: `${s.lo}%`, width: `${wide}%` }} />
