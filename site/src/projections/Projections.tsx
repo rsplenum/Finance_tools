@@ -28,6 +28,7 @@ import { BORROWERS } from '../../../engine/tax';
 import { HEADS, type HeadId } from '../../../engine/cma';
 import { projYears, type PastId } from '../../../engine/projections';
 import { LEVER_ORDER, type LeverId } from '../../../engine/projections-fix';
+import { ProjTune } from './Tune';
 import { PROJ_LOCK_IDS, projPlansLeft, type ProjLockId } from '../../../engine/mend-proj';
 import { Locks, MendHead } from '../worked/Mend';
 import { Plans, type Plan } from '../worked/answer/parts';
@@ -358,6 +359,7 @@ function Result({ s, p, update, mark }: { s: ProjState; p: ProjPreview; update: 
       {v.mend && <ProjCheck m={v.mend} cannot={v.cannot} onUse={(o) => { mark(o.id, o.now); setLever(o.id, o.value); }} />}
       {v.collateral && <p data-testid="proj-collateral" class="mt-3 text-base text-ink">{v.collateral}</p>}
     </section>}
+    {ready && <div class="mt-4"><ProjTune s={s} use={(cs) => { for (const c of cs) mark(c.id, c.was); update((x) => ({ ...x, levers: { ...x.levers, ...Object.fromEntries(cs.map((c) => [c.id, c.value])) } })); }} /></div>}
     {v && v.used.length > 0 && <div data-testid="proj-used" id="proj-used" tabIndex={-1} role="status" class="mt-3 border-l-2 border-ink py-1 pl-4">
       <p class="font-medium text-ink">{P.usedTitle}</p>
       <ul class="mt-1 space-y-1">{v.used.map((u) => <li key={u.id} class="flex flex-wrap items-center justify-between gap-2 text-sm text-ink num">{u.text}

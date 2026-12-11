@@ -13,7 +13,7 @@ import {
 import { LENDER } from '../../../engine/lender';
 import { LEVELS } from '../../../engine/ratios';
 import { inr } from '../../../engine/util';
-import { listed, upPct, upRupees, type BoardMove, type CheckRow, type ViableLine, type ViableView } from '../board-model';
+import { lakhFig, listed, upPct, upRupees, type BoardMove, type CheckRow, type ViableLine, type ViableView } from '../board-model';
 import { amountOf, dscrCaseOf, numberOf, withInstalments, type LenderView, type State } from './model';
 import { rupees as rs } from '../money';
 
@@ -35,6 +35,8 @@ function targetRows(st: Statement, t: Target, c: DscrCase): CheckRow[] {
   const row = (id: string, label: string, level: number, x: number | undefined, where: string, short?: string): CheckRow => ({
     id, label, level: `${level.toFixed(2)} or more`, worst: x === undefined ? '—' : `${ratio(x, level)} ${where}`,
     verdict: x === undefined ? 'wait' : x >= level ? 'meets' : 'misses', bar: bar(x, level), at: 'least', ...(short ? { short } : {}),
+    // The ratio alone, for the score under the desk (REV43e).
+    ...(x === undefined ? {} : { value: ratio(x, level) }),
   });
   if (t.average !== undefined) out.push(row('average', AVERAGE, t.average, st.average, 'over the loan',
     k.average ? `Short by ₹${upRupees(k.average)} of cash to pay the loan, in total over the loan.` : undefined));
@@ -119,11 +121,12 @@ export interface DscrBoard {
 export function dscrBoardOf(q: DscrPlanView, l: DscrLevers): DscrBoard {
   const c = q.c, a = c.loan.amount, n = c.loan.instalments, p = c.proj[0]?.pbdit ?? 0;
   const moves: Record<DscrLeverId, BoardMove> = {
-    cut: { move: l.cut ? `${rs(l.cut)} less` : 'As typed', to: `Loan: ${rs(a)} → ${rs(a - l.cut)}`, max: Math.max(0, Math.floor(a) - 1, l.cut) },
-    more: { move: l.more ? `+${l.more} ${unit(l.more)}` : 'As typed', to: `${n + l.more} ${freq(c)} instalments, in all ${termText(months(c, 0))} → ${termText(months(c, l.more))}`, max: Math.max(q.room, l.more) },
+    cut: { move: l.cut ? `${rs(l.cut)} less` : 'As typed', to: `Loan: ${rs(a)} → ${rs(a - l.cut)}`, max: Math.max(0, Math.floor(a) - 1, l.cut), fig: lakhFig(a - l.cut) },
+    more: { move: l.more ? `+${l.more} ${unit(l.more)}` : 'As typed', to: `${n + l.more} ${freq(c)} instalments, in all ${termText(months(c, 0))} → ${termText(months(c, l.more))}`, max: Math.max(q.room, l.more),
+      fig: { n: `${n + l.more}`, unit: 'in all' } },
     profit: {
       move: l.profit ? `+${upPct((l.profit / p) * 100)}%` : 'As typed', to: `This year’s profit: ${rs(p)} → ${rs(p + l.profit)}`,
-      max: Math.max(Math.ceil(p), 2 * (q.alone.profit.needed ?? 0), l.profit),
+      max: Math.max(Math.ceil(p), 2 * (q.alone.profit.needed ?? 0), l.profit), fig: lakhFig(p + l.profit),
     },
   };
   const steps = [

@@ -184,7 +184,7 @@
         "H-1 12",
         "F-1 6"
       ],
-      "merge": "One part (TWIN2): the ways that work as cards (`Ways`, `WayCard`) and the levers by hand on one desk of upright sliders (`Desk`, `Fader`), on the DSCR, the project report (its ways, mixes and sliders) and the CMA (its plan). A repayment taken to whole years has the fewest that work beside it (D-POL-24). The old DSCR board is gone.",
+      "merge": "One part (TWIN2): the ways that work as cards (`Ways`, `WayCard`) and the levers by hand on one desk of upright sliders (`Desk`, `Fader`), on the DSCR, the project report (its ways, mixes and sliders), the CMA (its plan) and the projections; under every desk the one score table (`Score`, REV43e). A repayment taken to whole years has the fewest that work beside it (D-POL-24). The old DSCR board is gone.",
       "signatures": [
         "Make it work",
         "\\bMakeItWork\\b",
@@ -272,6 +272,18 @@
           "kind": "shared",
           "where": "eligibility: the check (MEND1c): the count of limits missed, the room drawn against the EMI, the cause, the locks and the plans on the part",
           "at": "Plans"
+        },
+        {
+          "file": "site/src/dscr/Tune.tsx",
+          "kind": "shared",
+          "where": "DSCR, both modes: the desk and its score once the answer is whole",
+          "at": "DscrTune"
+        },
+        {
+          "file": "site/src/projections/Tune.tsx",
+          "kind": "shared",
+          "where": "projections: the desk of the six levers and its score",
+          "at": "ProjTune"
         }
       ],
       "skip": [

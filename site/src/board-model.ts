@@ -26,6 +26,13 @@ export interface CheckRow {
   partFirst?: string;
 }
 
+/** Each ratio in two or three words, for the score under every desk (the report, the CMA, the DSCR, the projections; REV43e). */
+export const RATIO_SHORT: Record<string, string> = {
+  dscrAverage: 'Repays, on average', dscrLowest: 'Repays, every year', interestCover: 'Interest cover', tolTnw: 'All debts',
+  debtEquity: 'Long-term loans', facr: 'Assets to loan', currentRatio: 'Short-term cushion', securityCover: 'Security',
+  average: 'Repays, on average', lowest: 'Repays, every year',
+};
+
 export const levelText = (c: RatioCheck) => `${c.level.toFixed(2)} or ${c.at === 'least' ? 'more' : 'less'}`;
 /** A ratio to two places, or four (or six) when fewer would read as meeting a level it misses (1.0996 against 1.10). */
 export const ratioAt = (x: number, c: RatioCheck) => {

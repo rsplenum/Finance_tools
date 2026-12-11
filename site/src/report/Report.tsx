@@ -29,7 +29,7 @@ import type { Doc } from '../doc/doc';
 import { Companion, SAMPLE, SAMPLE_WORDS, lockedWords } from './Companion';
 import { paperOpen } from './gate';
 import { autofill, afterDraw, answerRule, BUTTON, reach, Choice, Counter, FILLED, focusBox, goTo, HINT, SelectField, STATE, TextField, Tick, InAppNote, useStart, StartLine, useHeld, useKept, useKeptMarks, keepYears, type TextProps } from '../fields';
-import { PLAIN, SHORT, W } from './words';
+import { PLAIN, W } from './words';
 import { ExampleBand, ExampleHint, ExampleLink, ExampleScope, caseIn, entryOf, libraryOf, markExample, useExample, useExampleOn } from '../LoadExample';
 import { REPORT_EXAMPLES } from './examples';
 
@@ -40,7 +40,7 @@ import { Fig, Headline, WordTick, head as wordHead, rest as wordRest } from '../
 import { AmountBars } from '../worked/Example';
 import { SideBySide, Y, YearByYear, type YearItem } from '../worked/YearByYear';
 import { fitted, ruledOut } from './choices';
-import { Desk, WayCard, Ways as WayList, type WayPart } from '../MakeItWork';
+import { Desk, Score, WayCard, Ways as WayList, type DeskLever, type WayPart } from '../MakeItWork';
 import { inSentence, listed } from '../board-model';
 import { boxSaid } from '../ids';
 import { sectionPages } from '../doc/layout';
@@ -1092,8 +1092,8 @@ function Work({ s, p, w, waiting, repay, useWay, useRepay, useFix, toField, lock
 /** Each lever's two-word name under its upright slider (REV43c); its whole head is its accessible name. The levers that
  * lower the figure the knob shows, and those in rupees, moved a thousand a key press (UX-43c). */
 const DOWN = new Set<LeverId>(['wc', 'promoters', 'fixed']), MONEY = new Set<LeverId>(['wc', 'promoters', 'unsecured', 'collateral']);
-const DOCK_NAME: Record<LeverId, string> = { wc: 'Working capital', promoters: 'Term loan', unsecured: 'Self loan', fixed: 'Fixed costs',
-  sales: 'Sales', moratorium: 'Holiday', instalments: 'EMIs', collateral: 'Colla\u00adteral' };
+const DOCK_NAME: Record<LeverId, string> = { wc: 'Work\u00ading capital', promoters: 'Term loan', unsecured: 'Self loan', fixed: 'Fixed costs',
+  sales: 'Sales', moratorium: 'Holi\u00adday', instalments: 'EMIs', collateral: 'Colla\u00adteral' };
 
 /** Fine-tune it yourself (CHECK1): what a careful hand may still want, as one list of three, each closed until asked
  * (Rahul's review of the check, 16-11-2026, point 4: the benchmarks read as a heading of their own). The sliders, from
@@ -1131,11 +1131,14 @@ function Tune({ s, p, base, ways, update, use, bm, setBm, benchmarks, worse, own
     if (!plan || !b) return false;
     const group = (by: 'borrower' | 'lender') => plan.cards.filter((c) => c.by === by && !held.has(c.id)).map((c) => ({ id: c.id, head: c.head, short: DOCK_NAME[c.id],
       m: b.moves[c.id], value: lv[c.id], set: (n: number) => move(c.id, n), down: DOWN.has(c.id), step: MONEY.has(c.id) ? 1000 : 1 }));
-    const yours = group('borrower'), theirs = group('lender');
+    // Own capital (Rahul, UX-43d.1): the promoters' own money up, the term loan less by as much. One lever (`promoters`)
+    // under two knobs, so the Term loan's knob moves with it; its figure the promoters' money in all, the engine's.
+    const yours: DeskLever[] = group('borrower'), tl = yours.findIndex((x) => x.id === 'promoters');
+    if (tl >= 0) yours.splice(tl, 0, { ...yours[tl], id: 'own', head: 'More of the promoters’ own money, the term loan less by as much', short: 'Own capital', m: b.own, down: false });
+    const theirs = group('lender');
     return yours.length + theirs.length > 0 && <Desk testid='rep-dock' head='Slide up for more, down for less.'
       groups={[{ id: 'borrower', name: 'Yours to change', levers: yours }, { id: 'lender', name: 'If the lender agrees', levers: theirs }]} />;
   };
-  const mark = (c: CheckRow) => (c.verdict === 'meets' ? ['✓', 'Meets', 'text-good'] : c.verdict === 'misses' ? ['✗', 'Misses', 'text-bad'] : ['–', 'Not read yet', MUTED]);
   const inUse = ways?.rows.find((r) => r.now);
   return <section id="fine-tune" data-testid="rep-tune" aria-labelledby="rep-tune-h" class="mt-8">
     <h4 id="rep-tune-h" class="text-sub text-ink">{W.tune}</h4>
@@ -1149,24 +1152,8 @@ function Tune({ s, p, base, ways, update, use, bm, setBm, benchmarks, worse, own
           unit="₹" inputMode="decimal" value={s.promotersMost} tidy={tidyAmount} invalid={bad(s.promotersMost, amountOf)}
           said={notUnderstood(s.promotersMost, amountOf, '10,00,000 or 10 L')} onCommit={(promotersMost) => update((x) => ({ ...x, promotersMost }))} />
         {desk()}
-        {/* The score, pinned above the page's answer bar while a slider is on the screen: every benchmark's figure as it
-            moves, in two or three words each. Only its first line is read out as it changes. */}
-        <div data-testid="rep-plan-line" data-pinned-score class="sticky z-[5] mt-3 border-y border-line bg-canvas py-2" style={{ bottom: 'var(--builder-bar-h, 0px)' }}>
-          <p data-testid="rep-plan-count" aria-live="polite" class={`text-sm font-medium ${tone(b.works && !b.cash)}`}>With these changes: {b.count}</p>
-          {/* The ratio table follows the sliders down (Rahul, 15-11-2026): each benchmark, its figure as they move, ✓ or ✗. */}
-          {b.checks && <table class="plan-table mt-1 w-full border-collapse text-xs">
-            <thead class="sr-only"><tr><th scope="col">Ratio</th><th scope="col">Benchmark</th><th scope="col">With these changes</th></tr></thead>
-            <tbody class="grid grid-cols-1 gap-x-6 sm:grid-cols-2">{b.checks.map((c) => {
-              const [sign, said, ink] = mark(c);
-              return <tr key={c.id} data-testid={`rep-plan-chip-${c.id}`} class="flex items-baseline gap-2">
-                <th scope="row" class={`min-w-0 flex-1 truncate text-left font-normal ${MUTED}`}>{SHORT[c.id] ?? c.label}</th>
-                <td class={`num ${MUTED}`}>{c.level.replace(/ or more$/, '+').replace(/ or less$/, ' max')}</td>
-                <td class={`w-14 text-right font-medium num ${ink}`}><span class="sr-only">{said}: </span>{c.value ?? '—'}</td>
-                <td aria-hidden="true" class={`w-3 ${ink}`}>{sign}</td>
-              </tr>;
-            })}</tbody>
-          </table>}
-        </div>
+        {/* The score, pinned above the page's answer bar while a slider is on the screen (the shared part, REV43e). */}
+        <Score pre="rep" checks={b.checks} line={b.count} ok={b.works && !b.cash} />
         {b.steps.length > 0 && <ol data-testid="rep-plan-steps" class="mt-3 list-decimal space-y-0.5 pl-5 text-sm text-ink">{b.steps.map((t) => <li key={t}>{t}</li>)}</ol>}
         {b.promoters && <p data-testid="rep-plan-promoters" class={`mt-1 text-sm ${b.over ? 'font-medium text-bad' : 'text-ink'}`}>{b.promoters}</p>}
         {b.still.length > 0 && <ul data-testid="rep-plan-still" class="mt-2 list-disc space-y-0.5 pl-5 text-sm text-bad">{b.still.map((t) => <li key={t}>{keepYears(t)}</li>)}</ul>}

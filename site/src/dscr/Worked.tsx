@@ -50,6 +50,7 @@ import { headInView } from '../worked/Rail';
 import { CaseRail } from '../worked/CaseRail';
 import { Empties, GO } from '../worked/go';
 import { Desk, MEASURE } from '../worked/Desk';
+import { DscrTune } from './Tune';
 import { MoreLine, ProSlot, keepPlace } from '../worked/Assumed';
 import { canon, extrasOf, factShown, hiddenFacts, moreIn, skipOf, slotsOf, type HeadId, type Slot } from './heads';
 import { booksOpen, lastOfHead, LB_KEYS, PL_KEYS, stepLeft, stepOf, stepOfSlot, stepsOf, type Step, type StepId } from './steps';
@@ -383,6 +384,8 @@ export function DscrWorked() {
     {p.lender && <section aria-label={W.worse} class="mt-8"><LenderLines v={p.lender} edit={{ s: c.s, update }} head="h3" level={Number.isFinite(levelN) ? { n: levelN, text: target.minimum } : undefined} /></section>}
     <Scenarios list={c.s.scenarios ?? []} view={scView} head="h3" quiet onChange={(l) => change((x) => ({ ...x, scenarios: l }))} />
   </>;
+  // The desk and its score, as on the project report (REV43e): in view in both modes once the answer is whole, never inside the closed fold.
+  const tune = whole && <DscrTune s={c.s} change={change} />;
   const more = others && (pro ? others : <details data-testid="more-tests" class="ans-fold"><summary>{S.room.more}</summary>{others}</details>);
   // The one next step once the figures stand: the paper (FLOW2, ledger UX-9.2).
   const step = may.report(flow) && <div class="mt-8"><button type="button" data-testid="next" data-next="paper" data-flow-report="" class={MAIN} onClick={() => { flip(LAST); afterDraw(() => toBlock('paper')); }}>{N.report.paper}</button></div>;
@@ -489,7 +492,7 @@ export function DscrWorked() {
     <h2 id={`step-${LAST}-h`} tabIndex={-1} class="sr-only">{N.form.answer}</h2>
     <div class={MEASURE}>
       <div class="max-w-3xl">{can}</div>
-      {fix}{why}{more}{step}
+      {fix}{why}{tune}{more}{step}
       {head === LAST && paper}
     </div>
   </section>;
