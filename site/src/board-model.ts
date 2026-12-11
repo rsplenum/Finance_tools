@@ -141,4 +141,6 @@ export interface ViableLine {
 }
 export interface ViableView { meets: boolean; title: string; lines: ViableLine[]; foot: string }
 /** Each lever at the slider: how far it moves, the figure it gives, and the slider's end. */
-export interface BoardMove { move: string; to: string; max: number; min?: number }
+export interface BoardMove { move: string; to: string; max: number; min?: number;
+  /** The figure the slider sets, short, over an upright slider (UX-43c): "₹6.93" over "lakh", "6" over "months". */
+  fig?: { n: string; unit: string } }

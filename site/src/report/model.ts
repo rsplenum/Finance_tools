@@ -1278,15 +1278,20 @@ export function boardOf(q: PlanView, l: Levers): BoardView {
   const x = q.x, y = withLevers(x, l), rs = (n?: number) => `₹${rupees(n ?? 0)}`, had = x.collateral ?? 0;
   const room = (x.loan.amount as number) - q.leastLoan, typed = x.salesBy === 'typed', pct = (t: number) => `${(t / 10).toFixed(1)}%`;
   const uses = (u?: number[]) => (u ?? []).map((p) => `${p}%`).join(', ');
+  // The figure each slider sets, short, over its upright slider (UX-43c): money in lakh, as Rahul's dock drew it.
+  const lakh = (n?: number) => ({ n: `₹${((n ?? 0) / 1e5).toFixed((n ?? 0) >= 1e7 ? 1 : 2)}`, unit: 'lakh' });
   const moves: Record<LeverId, BoardMove> = {
-    wc: { move: `${rs(l.wc)} less`, to: `A limit of ${rs(y.wcLimit)}`, max: x.wcLimit ?? 0 },
-    promoters: { move: `${rs(l.promoters)} less`, to: `A term loan of ${rs(y.loan.amount)}`, max: room - l.unsecured },
-    unsecured: { move: `${rs(l.unsecured)} more`, to: `Unsecured loans of ${rs(y.unsecured)}, a term loan of ${rs(y.loan.amount)}`, max: room - l.promoters },
-    fixed: { move: `${pct(l.fixed)} lower`, to: `${rs(y.fixedCosts)} in a full first year`, max: FIXED_MOST },
-    sales: { move: `+${pct(l.sales)}`, to: typed ? `${rs(y.sales)} in a full first year` : `The use of the capacity at ${uses(y.utilisationPct)}`, max: q.salesMost ?? Math.max(GRID_UP, q.levers.sales) },
-    collateral: { move: `${rs(l.collateral)} more`, to: `A market value of ${rs(had + l.collateral)}`, max: Math.max(1000000, 2 * q.levers.collateral, had) },
-    moratorium: { move: `+${l.moratorium} month${l.moratorium === 1 ? '' : 's'}`, to: `A holiday of ${y.loan.moratoriumMonths} months`, max: q.termRoom - l.instalments * q.monthsEach },
-    instalments: { move: l.instalments < 0 ? `${-l.instalments} fewer` : `+${l.instalments}`, to: `${y.loan.instalments} instalments`, max: Math.floor((q.termRoom - l.moratorium) / q.monthsEach), min: q.fewest },
+    wc: { move: `${rs(l.wc)} less`, to: `A limit of ${rs(y.wcLimit)}`, max: x.wcLimit ?? 0, fig: lakh(y.wcLimit) },
+    promoters: { move: `${rs(l.promoters)} less`, to: `A term loan of ${rs(y.loan.amount)}`, max: room - l.unsecured, fig: lakh(y.loan.amount as number) },
+    unsecured: { move: `${rs(l.unsecured)} more`, to: `Unsecured loans of ${rs(y.unsecured)}, a term loan of ${rs(y.loan.amount)}`, max: room - l.promoters, fig: lakh(y.unsecured) },
+    fixed: { move: `${pct(l.fixed)} lower`, to: `${rs(y.fixedCosts)} in a full first year`, max: FIXED_MOST, fig: lakh(y.fixedCosts) },
+    sales: { move: `+${pct(l.sales)}`, to: typed ? `${rs(y.sales)} in a full first year` : `The use of the capacity at ${uses(y.utilisationPct)}`, max: q.salesMost ?? Math.max(GRID_UP, q.levers.sales),
+      fig: typed ? lakh(y.sales) : { n: `${y.utilisationPct?.[0] ?? 0}%`, unit: 'in year 1' } },
+    collateral: { move: `${rs(l.collateral)} more`, to: `A market value of ${rs(had + l.collateral)}`, max: Math.max(1000000, 2 * q.levers.collateral, had), fig: lakh(had + l.collateral) },
+    moratorium: { move: `+${l.moratorium} month${l.moratorium === 1 ? '' : 's'}`, to: `A holiday of ${y.loan.moratoriumMonths} months`, max: q.termRoom - l.instalments * q.monthsEach,
+      fig: { n: `${y.loan.moratoriumMonths}`, unit: y.loan.moratoriumMonths === 1 ? 'month' : 'months' } },
+    instalments: { move: l.instalments < 0 ? `${-l.instalments} fewer` : `+${l.instalments}`, to: `${y.loan.instalments} instalments`, max: Math.floor((q.termRoom - l.moratorium) / q.monthsEach), min: q.fewest,
+      fig: { n: `${y.loan.instalments}`, unit: 'in all' } },
   };
   for (const id of LEVER_IDS) {
     const m = moves[id];

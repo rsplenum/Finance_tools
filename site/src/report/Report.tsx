@@ -41,7 +41,7 @@ import { AnswerFigures, LeastSum } from '../worked/answer/Card';
 import { AmountBars } from '../worked/Example';
 import { SideBySide, Y, YearByYear, type YearItem } from '../worked/YearByYear';
 import { fitted, ruledOut } from './choices';
-import { DockLever, WayCard, Ways as WayList, type WayPart } from '../MakeItWork';
+import { Desk, WayCard, Ways as WayList, type WayPart } from '../MakeItWork';
 import { inSentence, listed } from '../board-model';
 import { boxSaid } from '../ids';
 import { sectionPages } from '../doc/layout';
@@ -1092,7 +1092,9 @@ function Work({ s, p, w, waiting, repay, useWay, useRepay, useFix, toField, lock
   </section>;
 }
 
-/** Each lever's two-word name under its upright slider (REV43c); its whole head is its accessible name. */
+/** Each lever's two-word name under its upright slider (REV43c); its whole head is its accessible name. The levers that
+ * lower the figure the knob shows, and those in rupees, moved a thousand a key press (UX-43c). */
+const DOWN = new Set<LeverId>(['wc', 'promoters', 'fixed']), MONEY = new Set<LeverId>(['wc', 'promoters', 'unsecured', 'collateral']);
 const DOCK_NAME: Record<LeverId, string> = { wc: 'Working capital', promoters: 'Term loan', unsecured: 'Unsecured loans', fixed: 'Fixed costs',
   sales: 'Sales', moratorium: 'Holiday', instalments: 'Instalments', collateral: 'Collateral' };
 
@@ -1128,16 +1130,12 @@ function Tune({ s, p, base, ways, update, use, bm, setBm, benchmarks, worse, own
   useEffect(() => { if (plan) replan(touched, lv); }, [s.promotersMost]);
   const b = useMemo(() => (plan ? boardOf(plan, lv) : undefined), [plan, lv]);
   const move = (id: LeverId, n: number) => { setLv((l) => ({ ...l, [id]: n })); if (!touched.includes(id)) setTouched([...touched, id]); };
-  // The column in hand, per row of the dock: its whole name and where it takes the figure, said once under the row.
-  const [hand, setHand] = useState<Partial<Record<'borrower' | 'lender', LeverId>>>({});
   const cards = (by: 'borrower' | 'lender', title: string) => {
     const cs = plan && b ? plan.cards.filter((c) => c.by === by && !held.has(c.id)) : [];
-    const at = cs.find((c) => c.id === hand[by]) ?? cs[0];
     return cs.length > 0 && b && <>
       <h5 class="mt-4 text-base font-semibold text-ink">{title}</h5>
-      <ul data-testid={`rep-dock-${by}`} class="dock">{cs.map((c) => <DockLever key={c.id} id={c.id} head={c.head} short={DOCK_NAME[c.id]} m={b.moves[c.id]} value={lv[c.id]}
-        set={(n) => move(c.id, n)} on={(id) => setHand((h) => (h[by] === id ? h : { ...h, [by]: id as LeverId }))} />)}</ul>
-      {at && <p aria-hidden="true" data-testid={`rep-dock-said-${by}`} class="dock-said"><span class="font-medium">{at.head}:</span> {b.moves[at.id].to}</p>}
+      <Desk testid={`rep-dock-${by}`} levers={cs.map((c) => ({ id: c.id, head: c.head, short: DOCK_NAME[c.id], m: b.moves[c.id], value: lv[c.id],
+        set: (n: number) => move(c.id, n), down: DOWN.has(c.id), step: MONEY.has(c.id) ? 1000 : 1 }))} />
     </>;
   };
   const mark = (c: CheckRow) => (c.verdict === 'meets' ? ['✓', 'Meets', 'text-good'] : c.verdict === 'misses' ? ['✗', 'Misses', 'text-bad'] : ['–', 'Not read yet', MUTED]);

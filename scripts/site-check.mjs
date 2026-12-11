@@ -2910,7 +2910,7 @@ check('report-4', '/project-report/', async () => {
   await page.getByTestId('rep-undo').click();
   await page.getByTestId('rep-levers').click();
   await page.locator('#rep-slider-instalments').waitFor({ timeout: 3000 }).catch(() => {});
-  if (await page.locator('#rep-slider-instalments').getAttribute('min', { timeout: 1000 }).catch(() => null) !== '-163') v('the repayment slider does not shorten to 17 instalments, where the term loan as typed reaches its bound (tests/fix.test.ts)');
+  if (await page.locator('#rep-slider-instalments').getAttribute('aria-valuemin', { timeout: 1000 }).catch(() => null) !== '-163') v('the repayment slider does not shorten to 17 instalments, where the term loan as typed reaches its bound (tests/fix.test.ts)');
   await leave(page, 'field=The most the promoters can bring in all, if known', '2 Cr');
   await expectFigures(page, v, 'rep-plan-promoters', '… 2,00,00,000 …', 'the promoters within their most');
   await ctx.close();

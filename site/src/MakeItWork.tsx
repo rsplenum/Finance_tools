@@ -8,6 +8,7 @@
  */
 import type { ComponentChildren } from 'preact';
 import type { BoardMove, ViableLine } from './board-model';
+import { useRef, useState } from 'preact/hooks';
 import { Said } from './Board';
 import { BUTTON, LINK_BUTTON } from './fields';
 
@@ -71,25 +72,51 @@ export function Ways<W extends Way>({ ways, tid, use, onUse, onLeast, h, testid,
   </ul>;
 }
 
-/** A lever as one upright column of a dock (REV43c, Rahul's third concept): how far it moves above, the slider standing
- * up, a two-word name under it; the whole head and where it takes the figure are read to a screen reader and said in the
- * dock's one line under the row while the column is in hand. The dock zoom is CSS (`.dock` in global.css): the column in
- * hand grows, its neighbours a little, none of it under reduced motion. */
-export function DockLever({ id, head, short, m, value, set, pre = 'rep', on }: {
-  id: string; head: string; short: string; m: BoardMove; value: number; set: (n: number) => void; pre?: string;
-  /** This column is in hand: its line is the one the dock says. */
-  on: (id: string) => void;
-}) {
-  const live = m.max > (m.min ?? 0);
-  return <li data-testid={`${pre}-lever-${id}`} class="dock-item" onPointerEnter={() => on(id)} onFocusIn={() => on(id)}>
-    {/* "As typed" on every column said it five times: a still column shows a dash, the words read to a screen reader. */}
-    <span data-testid={`${pre}-move-${id}`} class="dock-move num">{m.move === 'As typed' ? <><span aria-hidden="true" class="text-ink-muted">–</span><span class="sr-only">{m.move}</span></> : m.move}</span>
-    {live ? <input id={`${pre}-slider-${id}`} type="range" min={m.min ?? 0} max={m.max} step={1} value={value} aria-label={head} aria-valuetext={`${m.move}: ${m.to}`}
-      onInput={(e) => { on(id); set(Number((e.currentTarget as HTMLInputElement).value)); }} class="dock-range accent-ink" />
-      : <span aria-hidden="true" class="dock-range dock-still" />}
-    <label for={`${pre}-slider-${id}`} class="dock-name">{short}</label>
+/** One lever of the desk (UX-43c, Rahul's dock, `docs/design-reference/ux43-demos/index.html`, A): the figure it sets
+ * above (in lakh for money), an upright 200 px rail with a mixer knob, the name below. The knob stands as high as the
+ * figure: a lever that lowers a figure (`down`: the limit, the term loan, the fixed costs) starts at the top. Its whole
+ * head and where it takes the figure are its accessible name and value. */
+export interface DeskLever { id: string; head: string; short: string; m: BoardMove; value: number; set: (n: number) => void;
+  /** The lever lowers the figure the knob shows. */ down?: boolean; /** One key press, in the lever's own unit. */ step?: number }
+
+function Fader({ x, pre, z, hold }: { x: DeskLever; pre: string; z: number; hold: (on: boolean) => void }) {
+  const { id, head, short, m, value, set, down = false, step = 1 } = x;
+  const lo = m.min ?? 0, hi = m.max, live = hi > lo, rail = useRef<HTMLDivElement>(null);
+  const clamp = (n: number) => Math.min(hi, Math.max(lo, n));
+  // Where the knob stands, 0 at the foot and 1 at the top; and back, to a whole step.
+  const t = live ? (down ? (hi - value) / (hi - lo) : (value - lo) / (hi - lo)) : 1;
+  const of = (k: number) => { const r = Math.min(1, Math.max(0, k)), raw = down ? hi - r * (hi - lo) : lo + r * (hi - lo); return clamp(lo + Math.round((raw - lo) / step) * step); };
+  const at = (e: PointerEvent) => { const r = rail.current!.getBoundingClientRect(); set(of(1 - (e.clientY - r.top) / r.height)); };
+  const by = (k: number) => set(clamp(value + (down ? -k : k)));
+  const page = Math.max(step, Math.round((hi - lo) / 10 / step) * step);
+  const keys: Record<string, () => void> = { ArrowUp: () => by(step), ArrowRight: () => by(step), ArrowDown: () => by(-step), ArrowLeft: () => by(-step),
+    PageUp: () => by(page), PageDown: () => by(-page), Home: () => set(down ? hi : lo), End: () => set(down ? lo : hi) };
+  return <li data-testid={`${pre}-lever-${id}`} class="fader" data-z={z}>
+    <span aria-hidden="true" class="fader-val num">{m.fig?.n ?? m.move}<small>{m.fig?.unit ?? ' '}</small></span>
+    <div ref={rail} id={`${pre}-slider-${id}`} class="fader-rail" role="slider" aria-orientation="vertical" aria-label={head}
+      aria-valuemin={lo} aria-valuemax={hi} aria-valuenow={down ? hi + lo - value : value} aria-valuetext={`${m.move}: ${m.to}`}
+      {...(live ? { tabIndex: 0 } : { 'aria-disabled': 'true' })}
+      onPointerDown={live ? (e) => { rail.current!.setPointerCapture(e.pointerId); hold(true); at(e); } : undefined}
+      onPointerMove={live ? (e) => { if (rail.current!.hasPointerCapture(e.pointerId)) at(e); } : undefined}
+      onPointerUp={() => hold(false)} onPointerCancel={() => hold(false)} onFocus={() => hold(true)} onBlur={() => hold(false)}
+      onKeyDown={live ? (e) => { const k = keys[e.key]; if (k) { e.preventDefault(); hold(true); k(); } } : undefined}>
+      <span class="fader-fill" style={{ height: `${t * 100}%` }} /><span class="fader-knob" style={{ bottom: `${t * 100}%` }} />
+    </div>
+    <span aria-hidden="true" class="fader-name">{short}</span>
+    <span data-testid={`${pre}-move-${id}`} class="sr-only">{m.move}</span>
     <span data-testid={`${pre}-to-${id}`} class="sr-only">{m.to}</span>
   </li>;
+}
+
+/** The desk: the levers side by side in equal columns in one framed panel, as a mixing desk. The dock zoom only while a
+ * slider is held (by a finger, the pointer or the keys): the one in hand 1.14, its neighbours 1.05, grown from the foot;
+ * none under reduced motion (global.css `.fader-desk`). */
+export function Desk({ levers, pre = 'rep', testid }: { levers: DeskLever[]; pre?: string; testid?: string }) {
+  const [hand, setHand] = useState<number>();
+  return <ul data-testid={testid} class="fader-desk" style={{ '--n': levers.length }}>
+    {levers.map((x, i) => { const d = hand === undefined ? 9 : Math.abs(hand - i);
+      return <Fader key={x.id} x={x} pre={pre} z={d === 0 ? 2 : d === 1 ? 1 : 0} hold={(on) => setHand((h) => (on ? i : h === i ? undefined : h))} />; })}
+  </ul>;
 }
 
 /** A lever by hand (MV3): its slider, set where the plan puts it; how far it moves and the figure it gives, live; what
