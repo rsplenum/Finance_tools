@@ -90,6 +90,7 @@ describe('the figure', () => {
     expect(c.carries).toBe(800000);                    // Bodmer's 800, in thousands
     expect(2 * (600000 / 1.5)).toBe(800000);           // the second way: two periods of 600 ÷ 1.5
     expect(c.gap).toBe(200000);
+    expect([c.room, c.roomPct]).toEqual([0, 0]);      // short of the ask: no headroom (REV43c)
     expect(c.how).toMatchObject({ level: 1.5 });
     expect(Math.round(c.how.available)).toBe(600000);
     expect(Math.round(c.how.forInstalments)).toBe(400000);
@@ -302,5 +303,17 @@ describe('invariants over random fictional units', () => {
       expect(fits(x, c.carries)).toBe(true);
       expect(fits(x, Math.max(c.carries, Math.ceil(c.carries / 1000) * 1000) + (c.carries % 1000 ? 0 : 1000))).toBe(false);
     }
+  });
+});
+
+describe('the headroom (REV43c)', () => {
+  it('is the largest less the loan asked, and that as a share of the ask, worked from a fresh run', () => {
+    const c = got(H);
+    expect(c.carries).toBeGreaterThan(c.asked);
+    // Second way: the largest re-read from a fresh run that fits at it, then the difference and share by hand.
+    expect(fits(H, c.carries)).toBe(true);
+    const asked = H.loan.amount as number;
+    expect(c.room).toBe(c.carries - asked);
+    expect(c.roomPct).toBeCloseTo(((c.carries - asked) * 100) / asked, 9);
   });
 });

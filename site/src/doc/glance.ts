@@ -12,11 +12,11 @@
  */
 
 /** A mark's colour, named by its job: each paper maps it to its own (the PDF's greys, the page's ink mixed into its paper). */
-export type Tone = 'ink' | 'muted' | 'navy' | 'marigold' | 'g1' | 'g2' | 'g3' | 'g4' | 'paper' | 'tint' | 'warn' | 'bad' | 'rule';
+export type Tone = 'ink' | 'muted' | 'navy' | 'marigold' | 'g1' | 'g2' | 'g3' | 'g4' | 'paper' | 'tint' | 'warn' | 'bad' | 'rule' | 'wash';
 export type Mark =
   | { k: 'rect'; x: number; y: number; w: number; h: number; tone: Tone }
   | { k: 'line'; x1: number; y1: number; x2: number; y2: number; tone: Tone; w: number }
-  | { k: 'text'; x: number; y: number; s: string; size: number; bold?: boolean; tone: Tone; anchor?: 'start' | 'middle' | 'end' };
+  | { k: 'text'; x: number; y: number; s: string; size: number; bold?: boolean; tone: Tone; anchor?: 'start' | 'middle' | 'end'; tip?: string };
 
 export interface GlanceDscr {
   title: string;
@@ -38,15 +38,47 @@ export interface GlancePl {
   /** `parts`: the profit and loss's own lines, each in its group, in the statement's order; `pat` places the profit's part. */
   rows: { label: string; sales: number; salesText: string; parts: { seg: Seg; value: number }[]; ebitda?: number; ebitdaText: string; patText: string; pat: number }[];
 }
+/** The head box (REV43c, Rahul's image 2): the cost and the NPV, the NPV drawn against the cost, the view in words and
+ * the returns. `n` only scales the two bars; the texts are the engine's figures as its tables print them. */
+export interface GlanceHead {
+  word: string; ok: boolean; say: string;
+  cost: { label: string; text: string; n: number };
+  npv?: { label: string; text: string; n: number };
+  returns: { label: string; text: string }[];
+}
+/** A ratio's row: its years place the strip's bars (`one` a single figure, drawn as one bar across), the level the
+ * benchmark's line; `value` and `levelText` are the engine's words; `tip` its working, behind a tap on the page. */
+export interface GlanceRatio {
+  label: string; tip?: string; years: { fy: string; v?: number }[]; one?: number;
+  level?: number; at?: 'least' | 'most'; value: string; levelText: string; verdict?: 'meets' | 'misses';
+}
+export interface GlanceRatios {
+  names: { ratio: string; years: string; value: string; level: string; view: string; meets: string; misses: string };
+  groups: { label: string; question: string; rows: GlanceRatio[] }[];
+}
 /** `spoken`: the drawing read aloud with every figure in whole rupees, where the marks print them shorter (UX-43.10). */
-export interface Glance { unit: string; dscr?: GlanceDscr; pl?: GlancePl; spoken?: string }
+export interface Glance {
+  unit: string; head?: GlanceHead; ratios?: GlanceRatios; takeaways?: { title: string; items: { ok: boolean; text: string }[] };
+  dscr?: GlanceDscr; pl?: GlancePl; spoken?: string;
+}
 
 /** The parts some year's bar is cut into, in the stack's order: what the key names. */
 const segsOf = (p: GlancePl) => SEGS.filter((k) => p.rows.some((r) => r.parts.some((x) => x.seg === k && x.value > 0)) || (k === 'profit' && p.rows.some((r) => r.pat > 0)));
 
 /** The words the drawing prints, in reading order: what `docText` reads for it. */
 export function glanceText(g: Glance): string[] {
-  const out: string[] = [(g.dscr ? g.dscr.unit : g.pl?.unit) ?? g.unit];
+  const out: string[] = [];
+  if (g.head) {
+    const h = g.head;
+    out.push(`${h.word}: ${h.say}`, `${h.cost.label}: ${h.cost.text}`, ...(h.npv ? [`${h.npv.label}: ${h.npv.text}`] : []), ...h.returns.map((r) => `${r.label}: ${r.text}`));
+  }
+  if (g.ratios) {
+    const n = g.ratios.names;
+    out.push([n.ratio, n.years, n.value, n.level, n.view].join(' | '));
+    for (const gr of g.ratios.groups) out.push(`${gr.label}: ${gr.question}`, ...gr.rows.map((r) => `${r.label}: ${[r.value, r.levelText, r.verdict === 'misses' ? n.misses : ''].filter(Boolean).join(' | ')}`));
+  }
+  if (g.takeaways) out.push(g.takeaways.title, ...g.takeaways.items.map((t) => t.text));
+  if (g.dscr || g.pl) out.push((g.dscr ? g.dscr.unit : g.pl?.unit) ?? g.unit);
   if (g.dscr) {
     const d = g.dscr;
     out.push(d.title, [d.names.cash, d.names.due, d.names.level, d.names.ratio, d.rows.some((r) => r.tight) ? d.names.tight : ''].filter(Boolean).join(' | '),
@@ -170,10 +202,141 @@ function plPanel(marks: Mark[], p: GlancePl, top: number, width: number, unit?: 
   ]);
 }
 
-/** The marks, and the height they take, for a drawing `width` points wide: the DSCR's panel over the profit and loss's. */
+/** Lines of words no wider than `w` at `size`: the drawing's own wrap, rough widths, never splitting a word. */
+function lines(t: string, size: number, w: number, bold = false): string[] {
+  const out: string[] = [];
+  for (const word of t.split(' ')) {
+    const last = out[out.length - 1];
+    if (last !== undefined && roughWidth(`${last} ${word}`, size, bold) <= w) out[out.length - 1] = `${last} ${word}`;
+    else out.push(word);
+  }
+  return out;
+}
+
+/** The head box: on the tint, the view in words and the returns at the left; the cost and the NPV with their bars at the
+ * right, the NPV's bar to the cost's scale. Narrow, the two halves stack. */
+function headPanel(marks: Mark[], h: GlanceHead, top: number, width: number): number {
+  const pad = 12, wide = width >= 400, half = wide ? width * 0.46 : width - 2 * pad;
+  const start = marks.length;
+  let y = top + pad + 13;
+  marks.push({ k: 'text', x: pad, y, s: h.word, size: 15, bold: true, tone: h.ok ? 'navy' : 'bad' });
+  for (const l of lines(h.say, 8, half - 4)) { y += 11; marks.push({ k: 'text', x: pad, y, s: l, size: 8, tone: 'muted' }); }
+  y += 6;
+  for (const r of h.returns) {
+    y += 12;
+    marks.push({ k: 'text', x: pad, y, s: r.label, size: 8, tone: 'muted' }, { k: 'text', x: pad + half - 4, y, s: r.text, size: 9, bold: true, tone: 'ink', anchor: 'end' });
+  }
+  const leftEnd = y;
+  // The cost and the NPV: a figure each, and one bar each on the cost's scale.
+  const bx = wide ? width * 0.54 : pad, bw = wide ? width * 0.46 - pad : width - 2 * pad;
+  let r = wide ? top + pad + 2 : leftEnd + 14;
+  const most = Math.max(1, h.cost.n, h.npv ? Math.abs(h.npv.n) : 0);
+  for (const f of [h.cost, ...(h.npv ? [h.npv] : [])]) {
+    r += 11;
+    marks.push({ k: 'text', x: bx, y: r, s: f.label, size: 8, tone: 'muted' }, { k: 'text', x: bx + bw, y: r, s: f.text, size: 10, bold: true, tone: f === h.cost ? 'ink' : f.n < 0 ? 'bad' : 'navy', anchor: 'end' });
+    r += 5;
+    marks.push({ k: 'rect', x: bx, y: r, w: Math.max(1.5, (Math.abs(f.n) / most) * bw), h: 7, tone: f === h.cost ? 'g2' : f.n < 0 ? 'bad' : 'navy' });
+    r += 13;
+  }
+  const end = Math.max(leftEnd, r - 6) + pad;
+  marks.splice(start, 0, { k: 'rect', x: 0, y: top, w: width, h: end - top, tone: 'wash' });
+  return end;
+}
+
+const RH = 21, NAME = 8, SMALL = 7;
+/** The ratios in their groups: the name (its working behind a tap), the years as a strip of bars with the benchmark's line,
+ * the figure, the benchmark and the lender's word. Narrow, the strip and the benchmark take a second line. */
+function ratiosPanel(marks: Mark[], t: GlanceRatios, top: number, width: number): number {
+  const wide = width >= 400;
+  const c = wide
+    ? { strip: [width * 0.33, width * 0.57], value: width * 0.68, level: width * 0.83, chip: width * 0.86 }
+    : { strip: [0, width * 0.5], value: width * 0.7, level: width, chip: width * 0.73 };
+  const chipW = width - c.chip, n = t.names;
+  let y = top + 8;
+  const head = (x: number, s: string, anchor: 'start' | 'middle' | 'end' = 'start') => marks.push({ k: 'text', x, y, s, size: SMALL, tone: 'muted', anchor });
+  head(0, n.ratio);
+  if (wide) { head(c.strip[0], n.years); head(c.level, n.level, 'end'); }
+  head(c.value, n.value, 'end'); head(c.chip + chipW / 2, n.view, 'middle');
+  y += 6;
+  for (const g of t.groups) {
+    y += 8;
+    marks.push({ k: 'line', x1: 0, y1: y, x2: width, y2: y, tone: 'ink', w: 0.75 });
+    y += 13;
+    marks.push({ k: 'text', x: 0, y, s: g.label, size: 9, bold: true, tone: 'navy' });
+    const q = roughWidth(g.label, 9, true) + 8;
+    if (wide && q + roughWidth(g.question, SMALL) < width) marks.push({ k: 'text', x: q, y, s: g.question, size: SMALL, tone: 'muted' });
+    else { y += 10; marks.push({ k: 'text', x: 0, y, s: g.question, size: SMALL, tone: 'muted' }); }
+    y += 2;
+    g.rows.forEach((r, i) => {
+      if (i) marks.push({ k: 'line', x1: 0, y1: y, x2: width, y2: y, tone: 'rule', w: 0.5 });
+      const base = y + (wide ? RH / 2 + 3 : 12);
+      marks.push({ k: 'text', x: 0, y: base, s: r.label, size: NAME, tone: 'ink', ...(r.tip ? { tip: r.tip } : {}) });
+      marks.push({ k: 'text', x: c.value, y: base, s: r.value, size: 9, bold: true, tone: r.verdict === 'misses' ? 'bad' : 'ink', anchor: 'end' });
+      // The lender's chip: a tick where it meets, the words only on the exception (Say it once, docs/DESIGN.md).
+      if (r.verdict === 'meets') {
+        const cx = c.chip + 1 + chipW / 2;
+        marks.push({ k: 'rect', x: cx - 11, y: base - 9, w: 22, h: 12, tone: 'g1' },
+          { k: 'line', x1: cx - 4, y1: base - 3.5, x2: cx - 1.2, y2: base - 1, tone: 'navy', w: 1.4 }, { k: 'line', x1: cx - 1.2, y1: base - 1, x2: cx + 4, y2: base - 7, tone: 'navy', w: 1.4 });
+      } else if (r.verdict) {
+        marks.push({ k: 'rect', x: c.chip + 2, y: base - 9, w: chipW - 2, h: 12, tone: 'tint' });
+        marks.push({ k: 'text', x: c.chip + 1 + chipW / 2, y: base - 0.5, s: n.misses, size: SMALL, bold: true, tone: 'bad', anchor: 'middle' });
+      }
+      const sTop = wide ? y + 4 : base + 6, sH = wide ? RH - 8 : 13;
+      strip(marks, r, c.strip[0], sTop, c.strip[1] - c.strip[0], sH);
+      marks.push({ k: 'text', x: c.level, y: wide ? base : sTop + sH - 2, s: r.levelText, size: SMALL, tone: 'muted', anchor: 'end' });
+      y = wide ? y + RH : sTop + sH + 4;
+    });
+  }
+  return y;
+}
+
+/** A ratio's years as a strip: a bar a year from nought, the benchmark a marigold line across; a year on the wrong side
+ * of it in the warning red. One figure (`one`) is one bar lying across the strip, the benchmark a tick on it. */
+function strip(marks: Mark[], r: GlanceRatio, x: number, top: number, w: number, h: number) {
+  const vals = r.years.map((y) => y.v).filter((v): v is number => v !== undefined && Number.isFinite(v));
+  const most = Math.max(1e-9, ...(r.one !== undefined ? [r.one] : vals), r.level ?? 0) * 1.12;
+  const bad = (v: number) => r.level !== undefined && (r.at === 'most' ? v > r.level + 1e-9 : v < r.level - 1e-9);
+  if (r.one !== undefined) {
+    const mid = top + h / 2;
+    marks.push({ k: 'rect', x, y: mid - 3, w: Math.max(1.5, (Math.max(0, r.one) / most) * w), h: 6, tone: bad(r.one) ? 'bad' : 'g3' });
+    if (r.level !== undefined) marks.push({ k: 'line', x1: x + (r.level / most) * w, y1: mid - 6, x2: x + (r.level / most) * w, y2: mid + 6, tone: 'marigold', w: 1.5 });
+    return;
+  }
+  const n = Math.max(1, r.years.length), cw = w / n, bw = Math.min(cw * 0.55, 12);
+  r.years.forEach((yr, i) => {
+    const cx = x + cw * (i + 0.5);
+    if (yr.v === undefined || !Number.isFinite(yr.v)) { marks.push({ k: 'line', x1: cx - bw / 2, y1: top + h, x2: cx + bw / 2, y2: top + h, tone: 'rule', w: 0.75 }); return; }
+    const bh = Math.max(1, (Math.max(0, yr.v) / most) * h);
+    marks.push({ k: 'rect', x: cx - bw / 2, y: top + h - bh, w: bw, h: bh, tone: bad(yr.v) ? 'bad' : 'g3' });
+  });
+  marks.push({ k: 'line', x1: x, y1: top + h, x2: x + w, y2: top + h, tone: 'rule', w: 0.5 });
+  if (r.level !== undefined) { const ly = top + h - (r.level / most) * h; marks.push({ k: 'line', x1: x, y1: ly, x2: x + w, y2: ly, tone: 'marigold', w: 1.2 }); }
+}
+
+/** The key takeaways: a tick for each that holds, a cross for each that does not. */
+function takeawaysPanel(marks: Mark[], t: NonNullable<Glance['takeaways']>, top: number, width: number): number {
+  let y = top + 10;
+  marks.push({ k: 'text', x: 0, y, s: t.title, size: 9.5, bold: true, tone: 'ink' });
+  y += 4;
+  for (const it of t.items) {
+    const ls = lines(it.text, 8, width - 16);
+    y += 13;
+    if (it.ok) marks.push({ k: 'line', x1: 1, y1: y - 3.5, x2: 3.8, y2: y - 1, tone: 'navy', w: 1.4 }, { k: 'line', x1: 3.8, y1: y - 1, x2: 8.5, y2: y - 7, tone: 'navy', w: 1.4 });
+    else marks.push({ k: 'line', x1: 1.5, y1: y - 7, x2: 7.5, y2: y - 1, tone: 'bad', w: 1.4 }, { k: 'line', x1: 7.5, y1: y - 7, x2: 1.5, y2: y - 1, tone: 'bad', w: 1.4 });
+    ls.forEach((l, i) => marks.push({ k: 'text', x: 16, y: y + i * 10.5, s: l, size: 8, tone: 'ink' }));
+    y += (ls.length - 1) * 10.5;
+  }
+  return y;
+}
+
+/** The marks, and the height they take, for a drawing `width` points wide: the head box, the ratios in their groups and
+ * the takeaways (REV43c), then the DSCR's panel over the profit and loss's. */
 export function glanceMarks(g: Glance, width: number): { h: number; marks: Mark[] } {
   const marks: Mark[] = [];
   let y = 0;
+  if (g.head) y = headPanel(marks, g.head, y, width) + 22;
+  if (g.ratios) y = ratiosPanel(marks, g.ratios, y, width) + 22;
+  if (g.takeaways) y = takeawaysPanel(marks, g.takeaways, y, width) + 26;
   if (g.dscr) y = dscrPanel(marks, g.dscr, y, width, g.dscr.unit ?? g.unit) + 22;
   if (g.pl) y = plPanel(marks, g.pl, y, width, g.pl.unit ?? (g.dscr ? undefined : g.unit)) + 22;
   return { h: Math.max(0, y - 18), marks };

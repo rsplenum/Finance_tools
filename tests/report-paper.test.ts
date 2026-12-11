@@ -171,7 +171,7 @@ describe('the project report’s paper, from the tree (PAPER2a)', () => {
   it('at a glance (GLANCE1): a page after the cover, the DSCR and the profit and loss a bar a year, the returns, read back from all three files', async () => {
     const { doc } = made(), at = doc.parts.find((x) => x.section === 'At a glance')!;
     expect(doc.parts.map((x) => x.section).indexOf('At a glance')).toBe(1);
-    const g = at.blocks.find((b) => b.kind === 'glance');
+    const g = at.blocks.find((b) => b.kind === 'glance' && !!b.glance.dscr);
     if (g?.kind !== 'glance') throw new Error('no glance');
     const d = g.glance.dscr!, pl = g.glance.pl!, y1 = byHand()[0];
     // By hand (`byHand`): cash available 10,60,357.64 over debt service 4,58,936.17 = 2.3105; the cast prints 10,60,357
@@ -189,13 +189,15 @@ describe('the project report’s paper, from the tree (PAPER2a)', () => {
     // second route to the statement's own sum, from the parts the bar is drawn of).
     for (const r of pl.rows) expect(r.parts.reduce((a, x) => a + x.value, 0) + r.pat).toBeCloseTo(r.sales, 6);
     // The returns: net margin 5,21,041 ÷ 79,20,000 = 6.58%; operating margin 13,34,400 ÷ 79,20,000 = 16.85%; break-even 70.1% (`byHand`).
-    const text = docText({ ...doc, parts: [at] }).split('\n');
-    expect(text.find((l) => l.startsWith('Net profit margin | '))).toMatch(/^Net profit margin \| 6\.6% \| /);
-    expect(text.find((l) => l.startsWith('Operating margin (EBITDA) | '))).toMatch(/^Operating margin \(EBITDA\) \| 16\.8% \| /);
-    expect(text.find((l) => l.startsWith('Break-even, share of sales | '))).toMatch(/^Break-even, share of sales \| 70\.1% \| /);
+    // The margins left At a glance for the ratios' chapter (REV43c: only the return on capital stays, over the years).
+    const text = docText({ ...doc, parts: [at] }).split('\n'), all = docText(doc).split('\n');
+    expect(all.find((l) => l.startsWith('Net profit margin | '))).toMatch(/^Net profit margin \| 6\.58% \| /);
+    expect(all.find((l) => l.startsWith('Operating margin (EBITDA) | '))).toMatch(/^Operating margin \(EBITDA\) \| 16\.85% \| /);
+    expect(text.find((l) => l.startsWith('Net profit margin'))).toBeUndefined();
     expect(text).not.toContain('Each ratio against its benchmark');
     // The PDF draws it, the bars' figures under them; the Word and Excel copies keep the DSCR chart and the profit in brief.
-    const pages = await pdfPages(pdfOf(doc, MADE)), page = pages.find((x) => x.includes('At a glance\n'))!;
+    // Two pages now (REV43c): the view, the ratios and the takeaways; then the DSCR and the profit and loss a bar a year.
+    const pages = await pdfPages(pdfOf(doc, MADE)), from = pages.findIndex((x) => x.includes('At a glance\n')), page = pages.slice(from, from + 2).join('\n');
     expect(page).toMatch(/Cash available \(A\) 10\.60 /);
     expect(page).toMatch(/Sales 79\.20 92\.40 105\.60 /);
     expect(page).toMatch(/Profit after tax 5\.21 /);

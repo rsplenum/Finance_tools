@@ -36,7 +36,7 @@ function Fresh({ text }: { text: string }) {
 /** The glance's tones on the page's paper (GLANCE1): its ink mixed into its paper for the greys, so the dark paper reads as the light. */
 const mix = (p: number) => `color-mix(in oklab, var(--ink) ${p}%, var(--paper, var(--canvas)))`;
 const TONE: Record<Tone, string> = { ink: 'var(--ink)', muted: 'var(--ink-muted)', navy: 'var(--ink)', marigold: 'var(--marigold)', g1: mix(18), g2: mix(34), g3: mix(50), g4: mix(66),
-  paper: 'var(--paper, var(--canvas))', tint: 'var(--warn-tint)', warn: 'var(--warn)', bad: 'var(--bad)', rule: mix(40) };
+  paper: 'var(--paper, var(--canvas))', tint: 'var(--warn-tint)', warn: 'var(--warn)', bad: 'var(--bad)', rule: mix(40), wash: mix(6) };
 /** The PDF's width of a line of the page (layout.ts WIDTH): the glance is drawn in its points, so the sheet shows the page itself. */
 const GLANCE_W = 595.28 - 84;
 /** `fit` (CHECK2): drawn for the width it has, never the A4's scaled down, so on a phone its 7 pt figures read at about
@@ -52,12 +52,19 @@ function Glance({ g, fit }: { g: GlanceData; fit?: boolean }) {
     if (el.parentElement) ro?.observe(el.parentElement);
     return () => ro?.disconnect();
   }, [fit]);
-  const { h, marks } = glanceMarks(g, w);
-  return <svg ref={ref} class="sheet-glance" viewBox={`0 0 ${w} ${h}`} role="img" aria-label={g.spoken ?? glanceText(g).join('. ')}>
+  const { h, marks } = glanceMarks(g, w), [tip, setTip] = useState<number>();
+  const tips = marks.some((m) => m.k === 'text' && m.tip), said = tip !== undefined ? marks[tip] : undefined;
+  const pick = (i: number) => setTip((t) => (t === i ? undefined : i));
+  const svg = <svg ref={ref} class="sheet-glance" viewBox={`0 0 ${w} ${h}`} role={tips ? 'group' : 'img'} aria-label={g.spoken ?? glanceText(g).join('. ')}>
     {marks.map((m, i) => (m.k === 'rect' ? <rect key={i} x={m.x} y={m.y} width={m.w} height={m.h} fill={TONE[m.tone]} />
       : m.k === 'line' ? <line key={i} x1={m.x1} y1={m.y1} x2={m.x2} y2={m.y2} stroke={TONE[m.tone]} stroke-width={m.w} />
-        : <text key={i} x={m.x} y={m.y} font-size={m.size} font-weight={m.bold ? 600 : 400} fill={TONE[m.tone]} text-anchor={m.anchor ?? 'start'}>{m.s}</text>))}
+        // A ratio's name opens its working (REV43c, the info tap): a tap or Enter, said in the line under the drawing.
+        : m.tip ? <text key={i} x={m.x} y={m.y} font-size={m.size} font-weight={m.bold ? 600 : 400} fill={TONE[m.tone]} text-anchor={m.anchor ?? 'start'}
+          class="sheet-glance-tip" tabIndex={0} role="button" aria-expanded={tip === i} data-testid="glance-tip"
+          onClick={() => pick(i)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(i); } }}>{m.s}</text>
+          : <text key={i} x={m.x} y={m.y} font-size={m.size} font-weight={m.bold ? 600 : 400} fill={TONE[m.tone]} text-anchor={m.anchor ?? 'start'}>{m.s}</text>))}
   </svg>;
+  return tips ? <div class="sheet-glance-box">{svg}<p class="sheet-glance-said" aria-live="polite" data-testid="glance-said" {...(said?.k === 'text' ? { style: { top: `${((said.y + 7) / h) * 100}%` } } : { hidden: true })}>{said?.k === 'text' ? said.tip : ''}</p></div> : svg;
 }
 
 /** The most columns of figures a sheet holds beside the names; more run on in a second table, the names repeated, as the PDF does. */

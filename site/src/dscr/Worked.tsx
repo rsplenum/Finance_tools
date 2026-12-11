@@ -18,6 +18,8 @@ import { mendViewOf, storyOf } from './answer';
 import { dscrMendOf } from './rounds';
 import { Locks, MendHead } from '../worked/Mend';
 import { openOptions, type DscrLockId } from '../../../engine/mend';
+import { roomOf as headroom } from '../../../engine/capacity';
+import { AnswerFigures, answerFigures } from '../worked/answer/Card';
 import { Rupee } from './Case';
 import { Scenarios } from '../worked/Scenarios';
 import type { ScenarioText } from '../worked/scenarios';
@@ -306,10 +308,15 @@ export function DscrWorked() {
     onAmount={amountTo} onFewest={(n) => change((x) => ({ ...x, loan: withInstalments(x.loan, String(n)) }))} />;
   // 1. Can my business carry this loan? The one word, the one sentence; what is still needed in its place while it waits.
   const needs = r.state === 'wait' && !p.blocked;
+  const cardMost = p.one?.amount ?? p.largest?.most, cardAsked = p.one?.asked ?? p.largest?.asked;
   const can = <Asked id="answer" testid="reading" first fig="sentence" q={story.can.q} word={story.can.word} a={needs ? undefined : story.can.a} state={r.state} pencil={pencil} spoken={r.text}>
     {needs && <Needs c={c} p={p} go={toBox} />}
     {used && <Using text={used.was ? S.fix.using(used.title, used.was.amount, used.was.term) : N.options.used(used.title)} back={S.fix.back} onBack={takeBack} />}
     {!waiting && <Limits p={p} onAmount={amountTo} />}
+    {/* The answer card's figures (REV43c), the report's own part: the largest, the ask, the headroom and the bar; with two
+        limits or more, Limits above draws them all on one scale instead. */}
+    {!waiting && !needs && cardMost !== undefined && cardAsked !== undefined && cardMost > 0 && (p.one?.limits.length ?? 0) < 2
+      && <AnswerFigures v={answerFigures(cardMost, cardAsked, headroom(cardMost, cardAsked))} testid="dscr-card" from={2} />}
     {pro && story.state === 'carries' && whole && roomOf('amount')}
   </Asked>;
 

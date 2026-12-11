@@ -14,7 +14,7 @@ import { monthAfter } from '../../../engine/loan';
 import { sureLower, sureText, type Marked } from '../../../engine/sure';
 import { ASSUMED_SET, COST_HEADS, EQUATIONS, MUDRA, PMEGP, REPORT_REVIEW_BY, WORKING_CAPITAL } from '../../../engine/report';
 import { ratioFigure } from '../../../engine/ratio-set';
-import { SEGS, type Glance, type GlanceDscr, type GlancePl, type Seg } from '../doc/glance';
+import { SEGS, glanceText, type Glance, type GlanceDscr, type GlancePl, type GlanceRatio, type GlanceRatios, type Seg } from '../doc/glance';
 import { GUARANTEES } from '../../../engine/guarantee';
 import { WORTH } from '../../../engine/worth';
 import { overdueNote, todayIso } from '../../../engine/review';
@@ -25,7 +25,7 @@ import { RATIOS, levelFor } from '../../../engine/ratios';
 import { inSentence, levelsOf, partNote } from '../board-model';
 import { forDocument, inShort } from '../doc/doc';
 import { chartFigure, chartHead, chartScale, rupees } from '../money';
-import { ALL_ANSWERED } from '../verdict';
+import { ALL_ANSWERED, verdictWords, workWords } from '../verdict';
 import { onPaper, textNeed } from '../ids';
 import { monthText } from '../dscr/model';
 import { breakFigures, forLender } from '../dscr/document';
@@ -327,13 +327,6 @@ export const paperDoc = (s: ReportState, p: ReportPreview, today: string): Doc =
  * loan against what is due, from the DSCR table the engine fills, where the cash must reach for the lowest-year benchmark
  * marked; At a glance draws it (`glanceOf`). Nothing worked out here.
  */
-function testsOf(p: ReportPreview): Block | undefined {
-  const items: Test[] = (p.checks ?? []).filter((c) => c.verdict !== 'wait' && c.value).map((c) => {
-    const rest = c.worst.slice((c.value as string).length).trim().replace(/^in /, '');
-    return { label: c.label, ...(rest ? { sub: rest } : {}), value: c.value as string, n: Number(c.value), target: bound(c.level), ok: c.verdict === 'meets', word: c.verdict === 'meets' ? 'Meets' : 'Falls short' };
-  });
-  return items.length ? { kind: 'tests', title: 'Each ratio against its benchmark', figureName: 'Figure', targetName: 'Benchmark', items, ...(p.misses || partNote(p.checks ?? []) ? { said: [p.misses, partNote(p.checks ?? [])].filter(Boolean).join(' ') } : {}) } : undefined;
-}
 function coverChart(s: ReportState, p: ReportPreview): Chart | undefined {
   const t = p.view?.tables.find((x) => x.id === 'dscr'), row = (label: string) => t?.rows.find((r) => r.label === label);
   const a = row('Cash available (A)'), b = row('Debt service (B)'), d = row('DSCR (A ÷ B)');
@@ -385,23 +378,102 @@ function glanceOf(s: ReportState, p: ReportPreview): Glance | undefined {
     ...(pl ? [pl.title, ...plSaid] : [])].join('. ');
   return dscr || pl ? { unit: 'Rupees', ...(dscr ? { dscr } : {}), ...(pl ? { pl } : {}), spoken } : undefined;
 }
-/** The returns and margins a lender reads beside the DSCR, a row a ratio, a column a year, as the engine words them. */
-const RETURNS = ['roce', 'roe', 'ebitdaMarginPct', 'netMarginPct', 'bepPct'];
-function returnsOf(p: ReportPreview): Block[] {
-  const rows = RETURNS.flatMap((id) => p.ratios?.filter((r) => r.id === id) ?? []);
-  if (!rows.length) return [];
-  const years = rows[0].years.map((y) => y.fy);
-  return [{ kind: 'heading', text: 'Returns and margins, year by year' }, { kind: 'table', table: { size: 'small', unit: 'Per cent', columns: [{ label: 'Ratio' }, ...years.map((label) => ({ label }))],
-    rows: rows.map((r) => ({ cells: [{ text: r.label }, ...years.map((fy): Cell => { const y = r.years.find((c) => c.fy === fy); return { text: y?.value === undefined ? y?.none ?? '—' : ratioFigure(r, y.value) }; })] })) } }];
+/** At a glance's three groups (REV43c, Rahul's image 2), each with the question it answers; a benchmark the engine adds
+ * later and no group names joins Solvency. Words only: the rows are the engine's checks. */
+const GLANCE_GROUPS = [
+  { label: 'Repayment capacity', question: 'Can the business pay the loan from what it earns?', ids: ['dscrLowest', 'dscrAverage', 'interestCover'] },
+  { label: 'Solvency', question: 'Does it owe too much against its own money?', ids: ['tolTnw', 'debtEquity', 'facr', 'securityCover'] },
+  { label: 'Liquidity', question: 'Can it meet what falls due within a year?', ids: ['currentRatio'] },
+];
+const RATIO_NAMES: GlanceRatios['names'] = { ratio: 'Ratio', years: 'Year by year', value: 'Figure', level: 'Benchmark', view: 'Lender’s view', meets: 'Meets', misses: 'Falls short' };
+
+/** The top of At a glance (REV43c): the view and the returns beside the cost and the NPV, the ratios in their groups with
+ * their years, and the takeaways, each line from an engine verdict. Every figure is a text the engine's tables print. */
+function glanceTop(s: ReportState, p: ReportPreview): Pick<Glance, 'head' | 'ratios' | 'takeaways'> {
+  const checks = (p.checks ?? []).filter((c) => c.verdict !== 'wait' || c.value), lv = levelsOf(s.benchmarks);
+  const tiles = p.worthTiles?.tiles ?? [], npv = tiles.find((t) => t.id === 'npv');
+  const costRow = p.view?.tables.find((t) => t.id === 'cost')?.rows.find((r) => r.kind === 'total'), cost = costRow?.n?.[0];
+  const missed = checks.filter((c) => c.verdict === 'misses'), wait = checks.filter((c) => c.verdict === 'wait');
+  const out: Pick<Glance, 'head' | 'ratios' | 'takeaways'> = {};
+  if (cost !== undefined && checks.length) {
+    const word = workWords(missed.length, wait.length, p.runsOut).split(':')[0];
+    out.head = {
+      word, ok: !missed.length && !p.runsOut, say: `${verdictWords('benchmark', checks.length, missed.length, wait.length)}${p.runsOut ? `; cash runs out in ${p.runsOut}` : ''}`,
+      cost: { label: 'Cost of the project', text: `₹${costRow?.values[0] ?? rupees(cost)}`, n: cost },
+      ...(npv?.n !== undefined ? { npv: { label: npv.note.replace(/, the loan’s rate$/, ''), text: npv.n < 0 ? `-${npv.value}` : npv.value, n: npv.n } } : {}),
+      returns: tiles.filter((t) => t.id !== 'npv').map((t) => ({ label: `${t.label} (${t.note})`, text: t.value })),
+    };
+  }
+  const yearsOf = (id: string) => p.ratios?.find((r) => r.id === id);
+  const rowOf = (c: NonNullable<ReportPreview['checks']>[number]): GlanceRatio => {
+    const rr = yearsOf(c.id === 'dscrLowest' ? 'dscr' : c.id), def = RATIOS.find((k) => k.id === c.id);
+    const years = (rr?.years ?? []).map((y) => ({ fy: y.fy, ...(y.value !== undefined ? { v: y.value } : {}) }));
+    const read = years.filter((y) => y.v !== undefined), n = Number(c.value);
+    const level = rr?.level ?? (def ? levelFor(c.id as never, 'fresh', lv) : undefined), at = rr?.at ?? (def?.at as 'least' | 'most' | undefined);
+    return {
+      label: c.label, ...(def?.how ? { tip: `${c.label} = ${def.how}` } : rr?.how ? { tip: `${c.label} = ${rr.how}` } : {}),
+      years: c.id === 'dscrAverage' || read.length < 2 ? [] : years, ...(c.id === 'dscrAverage' || read.length < 2 ? (Number.isFinite(n) ? { one: n } : {}) : {}),
+      ...(level !== undefined ? { level } : {}), ...(at ? { at } : {}),
+      value: c.value ?? '—', levelText: bound(c.level), ...(c.verdict !== 'wait' ? { verdict: c.verdict } : {}),
+    };
+  };
+  if (checks.length) {
+    const placed = new Set(GLANCE_GROUPS.flatMap((g) => g.ids));
+    const groups = GLANCE_GROUPS.map((g, i) => ({ label: g.label, question: g.question,
+      rows: checks.filter((c) => g.ids.includes(c.id) || (i === 1 && !placed.has(c.id))).sort((a, b) => g.ids.indexOf(a.id) - g.ids.indexOf(b.id)).map(rowOf) })).filter((g) => g.rows.length);
+    // Profitability: the return on the capital, its years and its weakest, where the level prints the ratios.
+    const roce = leftOutAt(s, 'table.ratios') ? undefined : yearsOf('roce'), rv = roce?.years.filter((y) => y.value !== undefined) ?? [];
+    if (roce && rv.length) {
+      const low = Math.min(...rv.map((y) => y.value as number));
+      groups.push({ label: 'Profitability', question: 'What it earns on the money in it, at its weakest', rows: [{ label: roce.label, tip: `${roce.label} = ${roce.how}`,
+        years: roce.years.map((y) => ({ fy: y.fy, ...(y.value !== undefined ? { v: y.value } : {}) })), value: ratioFigure(roce, low), levelText: '—' }] });
+    }
+    out.ratios = { names: RATIO_NAMES, groups };
+    // The takeaways: a line a group from its verdicts; a miss says its figure as the engine words it.
+    const of = (ids: string[]) => checks.filter((c) => ids.includes(c.id));
+    const items: { ok: boolean; text: string }[] = [];
+    const say = (ids: string[], good: string) => { const g = of(ids); if (!g.length) return; const bad = g.filter((c) => c.verdict === 'misses');
+      if (bad.length) bad.forEach((c) => items.push({ ok: false, text: `${c.label} falls short: ${c.worst}, against ${c.level}` }));
+      else if (g.every((c) => c.verdict === 'meets')) items.push({ ok: true, text: good }); };
+    const tol = yearsOf('tolTnw')?.years.map((y) => y.value).filter((v): v is number => v !== undefined) ?? [];
+    say(GLANCE_GROUPS[0].ids, 'Its cash pays the loan in every year, above the bank’s cover');
+    say(GLANCE_GROUPS[1].ids, tol.length > 1 && tol.every((v, i) => !i || v < tol[i - 1]) ? 'Owes less against its own money each year' : 'Owes within the bank’s limits against its own money');
+    say(GLANCE_GROUPS[2].ids, 'Can meet what falls due within a year');
+    if (p.runsOut) items.push({ ok: false, text: `Cash runs out in ${p.runsOut}` });
+    if (npv?.n !== undefined) items.push({ ok: npv.n >= 0, text: npv.n >= 0 ? 'Earns more than its money costs, at the loan’s rate' : 'Earns less than its money costs, at the loan’s rate' });
+    if (items.length) out.takeaways = { title: 'Key takeaways', items };
+  }
+  return out;
 }
-/** The glance as a block: drawn in the PDF and on the page; the Word and Excel copies keep the DSCR chart and a small table. */
+/** The top's copy for Word and Excel: the figures, one table of the ratios and their years, and the takeaways. */
+function glanceTopPlain(g: Pick<Glance, 'head' | 'ratios' | 'takeaways'>): Block[] {
+  const out: Block[] = [];
+  if (g.head) out.push({ kind: 'figures', items: [{ label: g.head.word, value: g.head.say }, { label: g.head.cost.label, value: g.head.cost.text },
+    ...(g.head.npv ? [{ label: g.head.npv.label, value: g.head.npv.text }] : []), ...g.head.returns.map((r) => ({ label: r.label, value: r.text }))] });
+  if (g.ratios) {
+    const years = [...new Set(g.ratios.groups.flatMap((gr) => gr.rows.flatMap((r) => r.years.map((y) => y.fy))))], n = g.ratios.names;
+    const fig = (r: GlanceRatio, v?: number) => (v === undefined ? '' : r.value.endsWith('%') ? `${v.toFixed(1)}%` : v.toFixed(2));
+    out.push({ kind: 'table', table: { size: 'small', columns: [{ label: n.ratio }, ...years.map((label) => ({ label })), { label: n.value }, { label: n.level }, { label: n.view }],
+      rows: g.ratios.groups.flatMap((gr): Row[] => [{ kind: 'head', cells: [{ text: `${gr.label}: ${gr.question}` }] },
+        ...gr.rows.map((r): Row => ({ cells: [{ text: r.label }, ...years.map((fy) => ({ text: fig(r, r.years.find((y) => y.fy === fy)?.v) })), { text: r.value }, { text: r.levelText },
+          { text: r.verdict === 'meets' ? '✓' : r.verdict ? n.misses : '' }] }))]) } });
+  }
+  if (g.takeaways) out.push({ kind: 'heading', text: g.takeaways.title }, { kind: 'list', items: g.takeaways.items.map((t) => `${t.ok ? '✓' : '✗'} ${t.text}`) });
+  return out;
+}
+/** The glance as two blocks, each kept on its page: the view, the ratios and the takeaways; then the DSCR and the profit
+ * and loss a bar a year. The Word and Excel copies keep their tables, the DSCR chart and a small profit and loss. */
 function glanceBlocks(s: ReportState, p: ReportPreview): Block[] {
-  const g = glanceOf(s, p), chart = coverChart(s, p), t = p.view?.tables.find((x) => x.id === 'pl');
-  if (!g) return [];
+  const g = glanceOf(s, p), top = glanceTop(s, p), chart = coverChart(s, p), t = p.view?.tables.find((x) => x.id === 'pl');
   const pick = (labels: string[]) => labels.flatMap((l) => t?.rows.filter((r) => r.label === l) ?? []);
-  const plain: Block[] = [...(chart ? [{ kind: 'chart', chart } as Block] : []),
-    ...(t ? tableOf({ id: 'pl', title: 'Profit and loss in brief', first: t.first, columns: t.columns, rows: pick(['Sales', 'Profit before interest, depreciation and tax', 'Profit after tax']) }) : [])];
-  return [{ kind: 'glance', glance: g, plain }];
+  const out: Block[] = [];
+  if (top.head || top.ratios) {
+    const g1: Glance = { unit: 'Rupees', ...top };
+    out.push({ kind: 'glance', glance: { ...g1, spoken: glanceText(g1).join('. ') }, plain: glanceTopPlain(top) });
+  }
+  if (g) out.push({ kind: 'glance', glance: g, plain: [...(chart ? [{ kind: 'chart', chart } as Block] : []),
+    ...(t ? tableOf({ id: 'pl', title: 'Profit and loss in brief', first: t.first, columns: t.columns, rows: pick(['Sales', 'Profit before interest, depreciation and tax', 'Profit after tax']) }) : [])] });
+  return out;
 }
 /** Section 3's picture: who pays for the project, a bar a source on one scale, the promoters' share named (the page's bar). */
 function whoPays(v: NonNullable<ReportPreview['view']>): Block | undefined {
@@ -456,10 +528,7 @@ export function pageDoc(s: ReportState, p: ReportPreview, today: string): Doc | 
       sec(1, PARTS.glance, [
         ...(needs.length ? [{ kind: 'box', title: `Provisional: ${needs.length} still needed`, items: needs } as Block] : []),
         ...(p.flags.length ? [{ kind: 'box', title: 'PMEGP: to look at', items: p.flags } as Block] : []),
-        { kind: 'figures', items: v.key.map(({ label, value, note }) => (label === 'Average DSCR' ? { label, value } : { label, value, ...(note ? { note } : {}) })) },
         ...glanceBlocks(s, p),
-        ...(noRatios ? [] : returnsOf(p)),
-        ...(testsOf(p) ? [testsOf(p) as Block] : []),
         { kind: 'heading', text: '1.1 The proposal' },
         { kind: 'pairs', pairs: [...(promoters ? [[promoters.label, `₹${promoters.values[0]}`] as [string, string]] : []), ...proposal(s)] },
         ...(p.beforeSale ? [{ kind: 'text', text: p.beforeSale } as Block] : []),
@@ -614,9 +683,8 @@ export function reportDoc(s: ReportState, p: ReportPreview, today: string, previ
     title: `Project report${name ? `, ${name}` : ''}`, header: name ? `${name} · Project report` : 'Project report', creator: SITE_NAME, ...(by || name ? { author: by || name } : {}),
     needs, toWrite, exact, more, words: wordsSections(s.words), record: recordLine({ answers, edition: ed }),
     unread: waiting,
-    brief: [...(p.flags.length ? [{ kind: 'box', title: 'PMEGP: to look at', items: p.flags } as Block] : []), { kind: 'heading', text: 'The proposal, as asked' }, { kind: 'pairs', pairs: proposal(s) }, ...aboveGapBlocks(p), ...(testsOf(p) ? [testsOf(p) as Block] : []), ...readingBlocks(p)],
-    glance: [{ kind: 'figures', items: v.key.map(({ label, value, note }) => (label === 'Average DSCR' ? { label, value } : { label, value, ...(note ? { note } : {}) })) },
-      ...glanceBlocks(s, p), ...(leftOutAt(s, 'table.ratios') ? [] : returnsOf(p))],
+    brief: [...(p.flags.length ? [{ kind: 'box', title: 'PMEGP: to look at', items: p.flags } as Block] : []), { kind: 'heading', text: 'The proposal, as asked' }, { kind: 'pairs', pairs: proposal(s) }, ...aboveGapBlocks(p), ...readingBlocks(p)],
+    glance: glanceBlocks(s, p),
   });
   // The cover keeps the page's lines a reader looks for first: the years projected, and the lender's name when typed.
   const cover = paper.parts[0].blocks[0], lender = ok(f.lender);

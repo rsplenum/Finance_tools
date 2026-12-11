@@ -726,7 +726,7 @@ function tierDrawing(L: Layout, d: TierDrawing) {
 
 /** Each tone as a fill; a stroke is the same colour in capitals. Greys a step apart a photocopy keeps; navy and marigold the only colours. */
 const FILL: Record<Tone, string> = { ink: INK, muted: MUTED, navy: NAVY, marigold: '0.85 0.62 0.2 rg', g1: '0.84 g', g2: '0.68 g', g3: '0.52 g', g4: '0.38 g',
-  paper: '1 g', tint: WARN_TINT, warn: WARN, bad: '0.72 0.17 0.12 rg', rule: '0.6 g' };
+  paper: '1 g', tint: WARN_TINT, warn: WARN, bad: '0.72 0.17 0.12 rg', rule: '0.6 g', wash: '0.955 g' };
 const stroke = (t: Tone) => FILL[t].replace(/ rg$/, ' RG').replace(/ g$/, ' G');
 
 /** The glance's marks (glance.ts) from the cursor down, kept on one page; its plain tables instead where they would not fit. */

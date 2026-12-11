@@ -30,6 +30,8 @@ export interface Closer { id: CloserId; from: number; to?: number; closes: boole
 export interface Carry {
   /** Rupees: the loan asked, the largest carried, and the gap (0 when it carries). */
   asked: number; carries: number; gap: number;
+  /** The headroom: how much more than the loan asked it can repay, in rupees and as a share of the loan asked (REV43c); 0 when it falls short. */
+  room: number; roomPct: number;
   /** What stops a larger loan: a DSCR (its year; '' for the average, which is over the loan), the cash (its first short
    * year), or the cost of the project itself (`why`: the report's words, when a larger loan cannot be worked at all).
    * `part`: the average stops it only without that year, the last part year (D-POL-25). */
@@ -54,6 +56,12 @@ export interface Carry {
   also: RatioCheck[];
   /** The report at the loan asked. */
   report: Report;
+}
+/** The headroom of a loan asked under the largest it can repay (REV43c): the rupees more it could carry and that as a
+ * percentage of the loan asked; nil when the largest is below the ask or nothing was asked. One helper for the report and the DSCR. */
+export function roomOf(largest: number, asked: number): { room: number; roomPct: number } {
+  const room = Math.max(0, largest - asked);
+  return { room, roomPct: asked > 0 ? (room / asked) * 100 : 0 };
 }
 export interface CarryInput { levels?: Levels; promotersMost?: number }
 
@@ -120,7 +128,7 @@ export function carry(x: ReportInput, o: CarryInput = {}): Carry | Needs | Block
       : { fy: year.fy, available: year.available, level: low, forInstalments: year.available / low };
   const also = diagnose(base, x, 'fresh', lv).checks.filter((c) => c.id !== 'dscrLowest' && c.id !== 'dscrAverage');
   const keepReady = base.cashShort && cashOwn(x) ? base.cashShort.need : undefined;
-  const out: Carry = { asked, carries, gap, limitedBy: limit, how, closers: [], verdict: 'carries', also, report: base, ...(keepReady !== undefined ? { keepReady } : {}) };
+  const out: Carry = { asked, carries, gap, ...roomOf(carries, asked), limitedBy: limit, how, closers: [], verdict: 'carries', also, report: base, ...(keepReady !== undefined ? { keepReady } : {}) };
   if (keepReady !== undefined && x.loan.holidayInterest !== 'added' && base.idc.promoters > 0.005) {
     const y: ReportInput = { ...x, loan: { ...x.loan, holidayInterest: 'added' } }, r = run(y), most = largest(y);
     const less = isReport(r) ? base.finance.promoter + keepReady - (r.finance.promoter + (r.cashShort?.need ?? 0)) : 0;

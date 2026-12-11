@@ -37,10 +37,11 @@ import { REPORT_EXAMPLES } from './examples';
 const LIB = libraryOf(REPORT_EXAMPLES);
 import { SHARED } from '../words';
 import { Fig, Headline, WordTick, head as wordHead, rest as wordRest } from '../worked/answer/Headline';
+import { AnswerFigures, LeastSum } from '../worked/answer/Card';
 import { AmountBars } from '../worked/Example';
 import { SideBySide, Y, YearByYear, type YearItem } from '../worked/YearByYear';
 import { fitted, ruledOut } from './choices';
-import { PlanLever, WayCard, Ways as WayList, type WayPart } from '../MakeItWork';
+import { DockLever, WayCard, Ways as WayList, type WayPart } from '../MakeItWork';
 import { inSentence, listed } from '../board-model';
 import { boxSaid } from '../ids';
 import { sectionPages } from '../doc/layout';
@@ -985,7 +986,8 @@ function Answer({ s, p, cv, update, used, counts, undo, keep, answer, toBox, ok,
           answered attrs={{ 'data-answer': true }}>
           <b data-verdict-head class={verdict.work.startsWith('Does not') ? 'text-bad' : undefined}>{verdict.work === 'Works' && <WordTick />}{wordHead(verdict.work)}</b>
           {wordRest(verdict.work) && <span class="ans-rest"><span class="sr-only">:</span>{wordRest(verdict.work)}</span>}
-          {cv && <><span class="sr-only">. </span><span data-testid="rep-carry-line"><Fig text={cv.line} /></span></>}
+          {/* The card's three figures say the largest and the ask (REV43c): the sentence stays only when there are none. */}
+          {cv && !cv.card && <><span class="sr-only">. </span><span data-testid="rep-carry-line"><Fig text={cv.line} /></span></>}
         </Headline>}
         {verdict && figures && p.checks && verdict.work.startsWith('Does not') && <a href="#benchmarks" data-testid="rep-to-ratios" class="mt-1 inline-block py-0.5 text-sm text-link underline underline-offset-4">Scroll to find out<span aria-hidden="true"> ↓</span></a>}
         {cv && <Carries c={cv} ready={false} said={!!verdict} add={() => update((x) => ({ ...x, loan: { ...x.loan, holidayInterest: 'added' } }))} />}
@@ -1030,13 +1032,14 @@ function Carries({ c, add, ready = true, said = false }: { c: CarryView; add: ()
   /** Its line is already the verdict's sentence, in the headline above (UX-19.4): the bar and the why alone here. */
   said?: boolean }) {
   return <div data-testid="rep-carry" class={said ? 'mt-3 mb-4' : 'mb-4'}>
+    {c.card ? <AnswerFigures v={c.card} testid="rep-carry-line" /> : <>
     {!said && <p data-testid="rep-carry-line" class="text-title text-ink">{c.line}</p>}
     <div aria-hidden="true" class="relative mt-2 h-3 rounded-full bg-surface">
       <div class="h-3 rounded-full bg-ink-muted" style={{ width: `${c.share}%` }} />
       {c.gap && <div class="absolute inset-y-0 rounded-full border-2 border-dashed border-ink-muted" style={{ left: `${c.share}%`, width: `${c.asked - c.share}%` }} />}
       <div class="absolute -inset-y-1 w-0.5 bg-ink" style={{ left: `calc(${c.asked}% - 2px)` }} />
-    </div>
-    {c.how.rows.length ? <div data-testid="rep-carry-how"><Cause c={c.how} id="rep-carry" plain /></div>
+    </div></>}
+    {c.sum ? <LeastSum head={c.sum.head} parts={c.sum.parts} testid="rep-carry-how" /> : c.how.rows.length ? <div data-testid="rep-carry-how"><Cause c={c.how} id="rep-carry" plain /></div>
       : <p data-testid="rep-carry-how" class="mt-1 text-sm text-ink-muted">{c.how.head}</p>}
     {c.passes && <p data-testid="rep-carry-passes" class="mt-1 text-sm font-medium text-ink">{c.passes}</p>}
     {ready && c.keepReady && <p data-testid="rep-carry-ready" class="mt-1 text-sm font-medium text-warn">{c.keepReady}</p>}
@@ -1089,6 +1092,10 @@ function Work({ s, p, w, waiting, repay, useWay, useRepay, useFix, toField, lock
   </section>;
 }
 
+/** Each lever's two-word name under its upright slider (REV43c); its whole head is its accessible name. */
+const DOCK_NAME: Record<LeverId, string> = { wc: 'Working capital', promoters: 'Term loan', unsecured: 'Unsecured loans', fixed: 'Fixed costs',
+  sales: 'Sales', moratorium: 'Holiday', instalments: 'Instalments', collateral: 'Collateral' };
+
 /** Fine-tune it yourself (CHECK1): what a careful hand may still want, as one list of three, each closed until asked
  * (Rahul's review of the check, 16-11-2026, point 4: the benchmarks read as a heading of their own). The sliders, from
  * the figures as typed (D-UX-182 retired), with the score in view as they move: on a phone the benchmarks sat a screen
@@ -1121,11 +1128,16 @@ function Tune({ s, p, base, ways, update, use, bm, setBm, benchmarks, worse, own
   useEffect(() => { if (plan) replan(touched, lv); }, [s.promotersMost]);
   const b = useMemo(() => (plan ? boardOf(plan, lv) : undefined), [plan, lv]);
   const move = (id: LeverId, n: number) => { setLv((l) => ({ ...l, [id]: n })); if (!touched.includes(id)) setTouched([...touched, id]); };
+  // The column in hand, per row of the dock: its whole name and where it takes the figure, said once under the row.
+  const [hand, setHand] = useState<Partial<Record<'borrower' | 'lender', LeverId>>>({});
   const cards = (by: 'borrower' | 'lender', title: string) => {
     const cs = plan && b ? plan.cards.filter((c) => c.by === by && !held.has(c.id)) : [];
+    const at = cs.find((c) => c.id === hand[by]) ?? cs[0];
     return cs.length > 0 && b && <>
       <h5 class="mt-4 text-base font-semibold text-ink">{title}</h5>
-      <ul class="mt-1 space-y-2">{cs.map((c) => <PlanLever key={c.id} id={c.id} head={c.head} m={b.moves[c.id]} value={lv[c.id]} set={(n) => move(c.id, n)} />)}</ul>
+      <ul data-testid={`rep-dock-${by}`} class="dock">{cs.map((c) => <DockLever key={c.id} id={c.id} head={c.head} short={DOCK_NAME[c.id]} m={b.moves[c.id]} value={lv[c.id]}
+        set={(n) => move(c.id, n)} on={(id) => setHand((h) => (h[by] === id ? h : { ...h, [by]: id as LeverId }))} />)}</ul>
+      {at && <p aria-hidden="true" data-testid={`rep-dock-said-${by}`} class="dock-said"><span class="font-medium">{at.head}:</span> {b.moves[at.id].to}</p>}
     </>;
   };
   const mark = (c: CheckRow) => (c.verdict === 'meets' ? ['✓', 'Meets', 'text-good'] : c.verdict === 'misses' ? ['✗', 'Misses', 'text-bad'] : ['–', 'Not read yet', MUTED]);

@@ -168,6 +168,11 @@
           "file": "site/src/report/Companion.tsx",
           "kind": "shared",
           "where": "project report: the reading (the line and the two DSCRs) beside the steps, and over the answers on a phone (UX-32 B2)"
+        },
+        {
+          "file": "site/src/report/document.ts",
+          "kind": "shared",
+          "where": "project report papers: At a glance's head, the benchmarks met or missed (REV43c)"
         }
       ]
     },

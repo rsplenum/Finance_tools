@@ -70,8 +70,10 @@ describe('the sample papers', () => {
 
   it('the project report: the lowest DSCR in its first year, as worked by hand', async () => {
     const glance = (await read('report')).find((p) => p.includes('1. The project at a glance\n'))!;
-    expect(glance).toMatch(/\n₹34,74,877 1\.84 1\.25 /);
-    expect(glance).toContain('in 2026-27');
+    // At a glance (REV43c): the cost in the head box, each DSCR in its row against its benchmark.
+    expect(glance).toContain('Cost of the project ₹34,74,877');
+    expect(glance).toMatch(/DSCR in the lowest year 1\.25 ≥ 1\.25/);
+    expect(glance).toMatch(/Average DSCR 1\.84 ≥ 1\.50/);
     expect((9_09_098.80 / 7_27_083.33).toFixed(2)).toBe('1.25');
   });
 
