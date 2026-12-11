@@ -134,10 +134,8 @@ export const PLAIN: Record<string, string> = {
   currentRatio: 'Stock and dues against bills to pay', securityCover: 'Security against the loans',
 };
 /** The same in two or three words, for the score that stays in view under the sliders. */
-export const SHORT: Record<string, string> = {
-  dscrAverage: 'Repays, on average', dscrLowest: 'Repays, every year', interestCover: 'Interest cover', tolTnw: 'All debts',
-  debtEquity: 'Long-term loans', facr: 'Assets to loan', currentRatio: 'Short-term cushion', securityCover: 'Security',
-};
+/** Each ratio in two or three words, for the score under the sliders: one copy, in the shared words (REV43e). */
+export { RATIO_SHORT as SHORT } from '../board-model';
 
 /**
  * The worked example as the page names it (EXAMPLE1): Meera Foods, the case in `example.ts`. Under each figure it fills,

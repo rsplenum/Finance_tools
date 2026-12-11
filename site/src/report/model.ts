@@ -1271,6 +1271,8 @@ export interface BoardView {
   /** The score in a few words, for the line that stays in view under the sliders: how many miss, and cash when it runs out. */
   count: string; cash?: string;
   steps: string[]; promoters?: string; over?: boolean; moves: Record<LeverId, BoardMove>;
+  /** The Own capital knob (UX-43d.1): the `promoters` lever read the other way, the promoters' money in all over it. */
+  own: BoardMove;
 }
 
 export function boardOf(q: PlanView, l: Levers): BoardView {
@@ -1307,16 +1309,21 @@ export function boardOf(q: PlanView, l: Levers): BoardView {
     instalments: () => `Instalments: ${x.loan.instalments} → ${y.loan.instalments}${l.instalments > 0 ? ', if the lender agrees' : ''}.`,
   };
   const steps = LEVER_IDS.filter((id) => l[id]).map((id) => step[id]()), r = projectReport(y);
+  // Own capital: the term loan's lever read upward, its figure the promoters' money in all from the engine's run.
+  const fin = 'needs' in r || 'blocked' in r ? undefined : r.finance.promoter;
+  const { fig: _tl, ...tlMove } = moves.promoters;
+  const own: BoardMove = { ...tlMove, move: l.promoters ? `${rs(l.promoters)} more` : 'As typed',
+    to: fin === undefined ? moves.promoters.to : `The promoters bring ${rs(fin)} in all, a term loan of ${rs(y.loan.amount)}`, ...(fin === undefined ? {} : { fig: lakh(fin) }) };
   if ('needs' in r || 'blocked' in r) {
     const why = 'blocked' in r ? r.blocked : `No figures with these changes: ${r.needs.join('; ')}.`;
-    return { works: false, verdict: why, still: [], line: 'No figures', count: 'No figures', steps, moves };
+    return { works: false, verdict: why, still: [], line: 'No figures', count: 'No figures', steps, moves, own };
   }
   const d = diagnose(r, y, 'fresh', q.lv), checks = d.checks.map((k) => rowOf(k)), miss = checks.filter((c) => c.verdict === 'misses');
   const p = r.finance.promoter, over = q.most !== undefined && p > q.most + 1e-6, cash = r.cashShort;
   const still = [...miss.map((c) => `${c.label}: ${c.worst}, benchmark ${c.level}.${c.short ? ` ${c.short}` : ''}`),
     ...(cash ? [runsOut(cash, upRupees)] : [])];
   return {
-    checks, works: !miss.length, still, steps, moves, over,
+    checks, works: !miss.length, still, steps, moves, own, over,
     verdict: miss.length ? `With these changes it still does not work as structured: it misses ${miss.length === 1 ? 'one' : miss.length} of the ${ratiosWord(q.lv)}.`
       : `With these changes it meets every ${ratiosWord(q.lv).replace('ratios', 'ratio')}${checks.some((c) => c.verdict === 'wait') ? ' that can be read' : ''}.`,
     line: miss.length ? `Misses ${miss.length}: ${listed(miss.map((c) => inSentence(c.label)))}` : 'Meets every benchmark',

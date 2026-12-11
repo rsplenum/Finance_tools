@@ -53,7 +53,7 @@ const missesOf = (p: Projection, x: ProjInput, lv?: Levels): MissId[] =>
   [...projDiagnose(p, x, lv).misses.filter((id) => id !== 'securityCover'), ...(funds(p) ? ['funds' as const] : [])];
 
 /** The lever as it stands in `x` and `p`, and how far it may go: one step a rupee, a tenth of a per cent, or a day. */
-function range(id: LeverId, x: ProjInput, p: Projection): { now: number; at: (k: number) => number; steps: number } | undefined {
+export function leverRange(id: LeverId, x: ProjInput, p: Projection): { now: number; at: (k: number) => number; steps: number } | undefined {
   const first = ahead(p)[0];
   switch (id) {
     case 'capitalIn': {
@@ -103,7 +103,7 @@ export function projFixes(x: ProjInput, lv?: Levels): ProjFixes | undefined {
   const fixes: ProjFix[] = [], cannot: LeverId[] = [];
   // More creditor days only free money: tried when funds are short, as they meet no ratio by themselves.
   for (const id of LEVER_ORDER.filter((id) => id !== 'creditorDays' || missed.includes('funds'))) {
-    const g = range(id, x, p);
+    const g = leverRange(id, x, p);
     // FLOW1: a lever with nothing to move in this case (no drawings, no bank borrowing, no days) is not offered at all;
     // "not enough alone" is only for a lever that applies and falls short.
     if (!g) continue;

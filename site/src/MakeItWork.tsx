@@ -7,7 +7,7 @@
  * words and the part works out none (rule 12). Test ids come from the tool (`tid`), so each keeps its own.
  */
 import type { ComponentChildren } from 'preact';
-import type { BoardMove } from './board-model';
+import { RATIO_SHORT, type BoardMove, type CheckRow } from './board-model';
 import { useRef, useState } from 'preact/hooks';
 import { BUTTON, LINK_BUTTON } from './fields';
 
@@ -122,4 +122,50 @@ export function Desk({ groups, pre = 'rep', testid, head }: {
       {g.levers.map((x) => <Fader key={x.id} x={x} pre={pre} />)}
     </div>)}
   </div>;
+}
+
+/** The score under a desk (REV43e, Rahul's UX-43d.2: "the sliders and ratios" on every tool, one part): pinned above the
+ * page's bottom bar while the desk is on the screen, the count in a few words first (the only line read out as it
+ * changes), then every benchmark, its level and its figure at the sliders, ✓ or ✗. Every figure is the engine's, in
+ * words (`CheckRow`); the part works out none. One copy for the report, the CMA, the DSCR and the projections. */
+export function Score({ checks, line, ok, pre, lineId, bottom = 'var(--builder-bar-h, 0px)', pin, names = RATIO_SHORT }: {
+  checks?: CheckRow[]; line: string; ok: boolean; pre: string;
+  /** The count line's test id, where a tool's checks already read it (the report's `rep-plan-count`, the CMA's `cma-plan-verdict`). */
+  lineId?: string;
+  /** How far above the window's foot it pins: above the tool's own bottom bar. */
+  bottom?: string;
+  /** Or the pin as classes, where it changes with the width (the CMA: above its bar on a phone, at the foot from 1024 px). */
+  pin?: string;
+  names?: Record<string, string>;
+}) {
+  const mark = (c: CheckRow) => (c.verdict === 'meets' ? ['✓', 'Meets', 'text-good'] : c.verdict === 'misses' ? ['✗', 'Misses', 'text-bad'] : ['–', 'Not read yet', 'text-ink-muted']);
+  return <div data-testid={`${pre}-plan-line`} data-pinned-score class={`score @container sticky z-[5] mt-3 border-y border-line bg-canvas py-2 ${pin ?? ''}`} style={pin ? undefined : { bottom }}>
+    <p data-testid={lineId ?? `${pre}-plan-count`} aria-live="polite" class={`text-sm font-medium ${ok ? 'text-good' : 'text-bad'}`}>With these changes: {line}</p>
+    {checks && checks.length > 0 && <table class="plan-table mt-1 w-full border-collapse text-xs">
+      <thead class="sr-only"><tr><th scope="col">Ratio</th><th scope="col">Benchmark</th><th scope="col">With these changes</th></tr></thead>
+      <tbody class="grid grid-cols-1 gap-x-6 @lg:grid-cols-2">{checks.map((c) => {
+        const [sign, said, ink] = mark(c);
+        return <tr key={c.id} data-testid={`${pre}-plan-chip-${c.id}`} class="flex items-baseline gap-2">
+          <th scope="row" class="min-w-0 flex-1 truncate text-left font-normal text-ink-muted">{names[c.id] ?? c.label}</th>
+          <td class="num text-ink-muted">{c.level.replace(/ or more$/, '+').replace(/ or less$/, ' max')}</td>
+          <td class={`w-14 text-right font-medium num ${ink}`}><span class="sr-only">{said}: </span>{c.value ?? '—'}</td>
+          <td aria-hidden="true" class={`w-3 ${ink}`}>{sign}</td>
+        </tr>;
+      })}</tbody>
+    </table>}
+  </div>;
+}
+
+/** The desk's fold (REV43e), as the report's Fine-tune row: one closed row, its title and what it does under it; the
+ * desk, its score and its buttons inside. Nothing opens by itself (smooth-flow 1). */
+export function DeskFold({ title, sub, testid, open, onToggle, children }: {
+  title: string; sub: string; testid: string; open?: boolean; onToggle?: (open: boolean) => void; children?: ComponentChildren;
+}) {
+  return <ul class="tune-list mt-6"><li><details data-testid={testid} class="tune-item" open={open}
+    onToggle={onToggle ? (e) => onToggle((e.currentTarget as HTMLDetailsElement).open) : undefined}>
+    <summary data-testid={`${testid}-open`} class="tune-row"><span class="min-w-0 flex-1">
+      <span class="block font-medium text-ink">{title}</span><span class="block text-sm text-ink-muted">{sub}</span>
+    </span></summary>
+    {open !== false && <div class="tune-body">{children}</div>}
+  </details></li></ul>;
 }

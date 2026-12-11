@@ -6,7 +6,7 @@
  */
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { Benchmarks, Checks, Lever } from '../Board';
-import { Desk } from '../MakeItWork';
+import { Desk, Score } from '../MakeItWork';
 import { BUTTON, FILLED, HINT, LINK_BUTTON, TextField, keepYears } from '../fields';
 import { amountOf, tidyAmount, type CmaState } from './model';
 import {
@@ -17,7 +17,6 @@ import { benchmarkFields, withBenchmark, type ViableView } from '../board-model'
 
 type Update = (f: (s: CmaState) => CmaState) => void;
 const MUTED = 'text-ink-muted';
-const tone = (ok: boolean) => (ok ? 'text-good' : 'text-bad');
 // The desk's two-word names (REV43d, as the report's dock, UX-43c.3): the promoters' loans are "Self loan" by Rahul's word.
 const DOCK_NAME: Record<CmaLeverId, string> = { quasi: 'Self loan', capital: 'Own capital', sales: 'Sales', collateral: 'Colla\u00adteral', months: 'Longer term' };
 const MONEY = new Set<CmaLeverId>(['capital', 'collateral']);
@@ -101,8 +100,8 @@ function Viable({ s, misses, update, use }: { s: CmaState; misses: boolean; upda
         <p data-testid="cma-least-months" class="text-sm text-ink-muted">{least.line}</p>
         <button type="button" data-testid="cma-use-least-months" class={LINK_BUTTON} onClick={() => move('months', least.months)}>{`Use ${least.months} months`}</button>
       </div>}
-      {/* The verdict, said once (REV43d): the score under the desk, pinned while a slider is in view, says which levels still miss. */}
-      <p data-testid="cma-plan-verdict" data-pinned-line aria-live="polite" class={`sticky bottom-12 lg:bottom-0 z-[5] mt-3 border-y border-line bg-canvas py-2 text-sm font-medium ${tone(b.works)}`}>With these changes: {b.line}</p>
+      {/* The verdict, said once: the score under the desk, pinned while a slider is in view, every benchmark at the sliders (REV43e). */}
+      <Score pre="cma" lineId="cma-plan-verdict" pin="bottom-12 lg:bottom-0" checks={b.checks} line={b.line} ok={b.works} />
       {!b.checks && <p class={HINT}>{b.verdict}</p>}
       {b.steps.length
         ? <ol data-testid="cma-plan-steps" class="mt-3 list-decimal space-y-0.5 pl-5 text-sm text-ink">{b.steps.map((t) => <li key={t}>{keepYears(t)}</li>)}</ol>
@@ -116,10 +115,6 @@ function Viable({ s, misses, update, use }: { s: CmaState; misses: boolean; upda
         {touched.length > 0 && <button type="button" data-testid="cma-plan-rest" class={BUTTON} onClick={() => replan(touched, lv)}>Work out the rest</button>}
         {(touched.length > 0 || !sameCmaLevers(lv, plan.levers)) && <button type="button" data-testid="cma-plan-back" class={BUTTON} onClick={() => replan([], CMA_AS_TYPED)}>Back to the engine’s plan</button>}
       </div>
-      {b.checks && <div data-testid="cma-plan-checks" class="mt-3">
-        <p class="text-sm font-medium text-ink">With these changes</p>
-        <Checks checks={b.checks} pre="cma-plan" />
-      </div>}
       <p class={HINT}>{v.foot}</p>
     </div>}
   </>;

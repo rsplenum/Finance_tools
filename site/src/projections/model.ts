@@ -126,7 +126,7 @@ const against = (n: number, level: number, at: 'least' | 'most') => {
 const share = (n: number) => String(Number(n.toFixed(2)));
 /** Days as they stand, to a tenth: 80.4. */
 const days = (n: number) => String(Number(n.toFixed(1)));
-const LEVER_WORDS: Record<LeverId, { fix: (n: number, now: number) => string; used: (n: number) => string; kind: 'rs' | 'pct' | 'days' }> = {
+export const LEVER_WORDS: Record<LeverId, { fix: (n: number, now: number) => string; used: (n: number) => string; kind: 'rs' | 'pct' | 'days' }> = {
   capitalIn: { fix: (n) => `Bring in ${rs(n)} of capital this year`, used: (n) => `Capital brought in this year: ${rs(n)}`, kind: 'rs' },
   drawingsPct: { fix: (n, now) => `Draw ${share(n)}% of each year’s profit, not ${share(now)}%`, used: (n) => `Drawings: ${share(n)}% of each year’s profit`, kind: 'pct' },
   bankWc: { fix: (n, now) => `Use ${rs(n)} of bank borrowing, not ${rs(now)}`, used: (n) => `Bank borrowing used: ${rs(n)}`, kind: 'rs' },
@@ -161,7 +161,7 @@ export function causeWords(c: ProjCause, labels: Map<string, string>): CauseView
     { label: M.times, value: ratio(c.dscr), bad: true }, { label: M.level, value: `${two(c.level)} or more` }],
     short: { label: M.short, value: up(c.short) }, ...(c.kind === 'heavy' ? { why: M.heavy } : c.kind === 'falls' && c.before ? { why: M.falls } : {}) };
 }
-const valueText = (id: LeverId, n: number) => (LEVER_WORDS[id].kind === 'rs' ? inr(n) : String(n));
+export const valueText = (id: LeverId, n: number) => (LEVER_WORDS[id].kind === 'rs' ? inr(n) : String(n));
 
 /** A year's kind for the CMA's forms: a past year is drawn as the CMA draws an audited one; its name is put back after. */
 function asCma(p: Projection, x: ProjInput): Cma {
