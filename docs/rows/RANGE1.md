@@ -26,4 +26,12 @@ On the project report, a figure far from what is usual for this kind of business
 
 ## Review findings carried
 
-(filled at the review)
+One review, 11-12-2026: no MUST (figures the engine's, no broken path, no private data).
+
+- SHOULD: after "Yes, it’s right" the button goes and focus falls to the page; move it to the box or leave a short "Kept" (`AskBand.tsx`, `Report.tsx`).
+- SHOULD: `bands.json` says "the four latest quarters" but quotes Q4 2024-25, Q2, Q3, Q4 2025-26 (Q1 2025-26 left out); 75.2 may not be seasonally adjusted like the rest.
+- SHOULD: the listed companies' source is `checked: true` while its Table 2B definition is unread; split "quote checked" from "definition checked", and the test with it.
+- SHOULD: the ask's live region mounts with its text (often not announced); `aria-describedby` reads the button's words too; the margin ask is tied to neither cost box.
+- MINOR: a negative growth is drawn at the track's start; the margin's line draws the plain band while the words say 2 × it.
+- MINOR: "Margin in 2031-32 98.5%" wants a colon after the year; the review line repeats its label before the inequality.
+- MINOR, older, its own row: a use of "0, 100" makes `engine/report-compose.ts` throw (netMarginPct) and the page sticks on What you sell, bands or not.
