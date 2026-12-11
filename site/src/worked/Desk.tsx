@@ -35,13 +35,16 @@ export const MEASURE = 'max-w-[56rem]';
 export function Desk(p: { head?: ComponentChildren; side?: ComponentChildren; rail?: ComponentChildren; label: string; children: ComponentChildren; testid?: string;
   /** FLOW3 (D-UX-433): the case rail on the right from 1024 px, as on the eligibility; the head above both, no side. `wide`: a
    * stop with no question (Your case, the answer) takes the room left of the rail, up to the page's measure. */
-  right?: boolean; wide?: boolean }) {
-  if (p.right) return <div data-tool-desk data-railed="right" class={`lg:grid lg:grid-rows-[auto_1fr] lg:gap-x-12 ${p.wide ? 'lg:grid-cols-[minmax(0,1fr)_minmax(20rem,24rem)]' : 'lg:grid-cols-[minmax(0,40rem)_minmax(20rem,24rem)] lg:justify-between'}`}>
-    <div class="min-w-0 lg:col-span-2 lg:row-start-1">{p.head}</div>
+  right?: boolean; wide?: boolean;
+  /** UX-43.4: the step bar (`StepBar.tsx`), the steps' index on the left from 84rem; the head and the step move one column right. */
+  bar?: ComponentChildren }) {
+  if (p.right) return <div data-tool-desk data-railed="right" data-barred={p.bar ? '' : undefined} data-wide={p.wide ? '' : undefined} class={`lg:grid lg:grid-rows-[auto_1fr] lg:gap-x-12 ${p.wide ? 'lg:grid-cols-[minmax(0,1fr)_minmax(20rem,24rem)]' : 'lg:grid-cols-[minmax(0,40rem)_minmax(20rem,24rem)] lg:justify-between'}`}>
+    <div data-desk-head class="min-w-0 lg:col-span-2 lg:row-start-1">{p.head}</div>
+    {p.bar && <div data-bar-col>{p.bar}</div>}
     {/* The rail first in reading order, so the phone's bar stands under the head; the grid sets it beside the step. Its column runs the
         step's whole height (no self-start), so the rail inside can stay pinned while the page scrolls. */}
     <div data-rail-col class="max-lg:contents lg:col-start-2 lg:row-start-2 lg:mt-8">{p.rail}</div>
-    <div class="min-w-0 lg:col-start-1 lg:row-start-2">{p.children}</div>
+    <div data-desk-main class="min-w-0 lg:col-start-1 lg:row-start-2">{p.children}</div>
   </div>;
   const on = p.side !== undefined && p.side !== null && p.side !== false, railed = p.rail !== undefined && p.rail !== null && p.rail !== false;
   const [ref, fits] = useFitsScreen<HTMLElement>(on);

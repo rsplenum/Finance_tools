@@ -48,6 +48,7 @@ import { useProWay } from '../worked/ProFields';
 import { FlowMark, may, type Flow } from '../worked/Flow';
 import { headInView } from '../worked/Rail';
 import { CaseRail } from '../worked/CaseRail';
+import { StepBar } from '../worked/StepBar';
 import { Empties, GO } from '../worked/go';
 import { Desk, MEASURE } from '../worked/Desk';
 import { DscrTune } from './Tune';
@@ -547,7 +548,8 @@ export function DscrWorked() {
   return <ExampleScope c={caseIn(LIB, ex.id)} on={ex.on}><div ref={root} data-testid="report" data-across data-mode={pro ? 'pro' : 'simple'} data-example={ex.on || undefined} class="pb-6" onClickCapture={linked}>
     <FlowMark f={flow} />
     {ex.on ? <ExampleBand key="example" onClear={ex.clear} lib={LIB} onLoad={ex.load} /> : <ClientBand key="client" f={cf} />}
-    <Desk label={SHARED.shaping} right wide={head === 'case' || head === LAST} head={<>
+    <Desk label={SHARED.shaping} right wide={head === 'case' || head === LAST}
+      bar={<StepBar steps={STOPS.map(([id, name, short]) => ({ id, name: short, full: name }))} at={at} onGo={(i) => goHead(STOPS[i][0])} tid={(id) => `dscr-bar-${id}`} />} head={<>
     <ModeRow actions={<>
       {!ex.on && !c.mine.length && !past.length && <ExampleLink lib={LIB} onLoad={ex.load} row />}
       {past.length > 0 && <button type="button" data-testid="report-undo" class={LINK_BUTTON} onClick={undo}>{N.report.undo}</button>}

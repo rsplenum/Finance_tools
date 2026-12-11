@@ -28,6 +28,7 @@ import { ESTIMATE_EXAMPLES } from './examples';
 import { Compare, ExtentColumns, ExtentParts, Flags, HomeBoxes, LevelColumns, Misfits, Notes, PlanDownload, Question, Rooms, SectionLedger, Sections, Stages, askedIn, assumedRows, toTyped, type AskId } from './PlanEstimate';
 import { BHK_CHOICES, CITY_CHOICES, EMPTY_PLAN, HOME_CHOICES, LEVEL_CHOICES, PART_CHOICES, WORK_CHOICES, builds, floorsQuestion, plainOf, withExtent, withLevel, type PlanState } from './plan-state';
 import { CaseRail } from '../worked/CaseRail';
+import { StepBar } from '../worked/StepBar';
 import { previewOf, useWork } from './plan-work';
 import { sharePlan } from './shared';
 import type { BudgetView } from './budget-view';
@@ -294,7 +295,8 @@ export function EstimateWorked() {
   return <ExampleScope c={caseIn(LIB, ex.id)} on={ex.on}><div ref={root} data-testid="report" data-across data-mode={pro ? 'pro' : 'simple'} data-example={ex.on || undefined} class="pb-6">
     <FlowMark f={flow} />
     {ex.on && <ExampleBand key="example" onClear={ex.clear} lib={LIB} onLoad={ex.load} />}
-    <Desk label={SHARED.shaping} right wide={head === LAST} head={<>
+    <Desk label={SHARED.shaping} right wide={head === LAST}
+      bar={<StepBar steps={HEADS.map((h) => ({ id: h, name: E.short[h], full: E.heads[h] }))} at={at} onGo={(i) => goHead(HEADS[i])} tid={(id) => `est-bar-${id}`} />} head={<>
     <ModeRow actions={<>
       {!ex.on && !held.on && !past.length && !cleared && JSON.stringify(s) === JSON.stringify(EMPTY_PLAN) && <ExampleLink lib={LIB} onLoad={ex.load} row />}
       {past.length > 0 && <button type="button" data-testid="undo" class={LINK_BUTTON} onClick={undo}>{E.undo}</button>}

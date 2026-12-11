@@ -23,6 +23,7 @@ import { limitsByBox } from './limits';
 import { extrasOf, moreOf, proOnly, type ExtraHead } from './extras';
 import { STEP_IDS, stepNamed, stepOfBox, stepsOf, type StepId } from './steps';
 import { headInView } from '../worked/Rail';
+import { StepBar } from '../worked/StepBar';
 import { Empties, GO } from '../worked/go';
 import { Paper, PaperPart, sheetCount, sheetId, still } from '../Paper';
 import type { Doc } from '../doc/doc';
@@ -496,7 +497,7 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
   const more = (id: ExtraHead) => <MoreLine pre={`rep-${id}`} more={moreOf(extras, id)} pro={pro} onTurn={turnWay} />;
 
   return <>{children}<ExampleScope c={caseIn(LIB, ex.id)} on={ex.on}>{pop.sheet}
-  <div ref={root} data-builder data-at={step} class="builder" onClickCapture={linked}>
+  <div ref={root} data-builder data-at={step} data-barred class="builder" onClickCapture={linked}>
     <div class="builder-ask">
       <div class="builder-head">
       {/* The two ways in, at the top of every step as in the other tools (UX-2.1), never after the questions. */}
@@ -505,6 +506,8 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
       </div>
       {/* FLOW3 (D-UX-433): the case so far on the right from 1024 px, every step with its answers as typed, each a tap back to
           its box; on a phone a slim bar under the top bar that opens it as a sheet. */}
+      {/* UX-43.4: the steps' index on the left from 84rem, a click to any step (worked/StepBar.tsx). */}
+      <div data-bar-col><StepBar steps={steps} at={at} onGo={(i) => go(steps[i].id)} tid={(id) => `rep-bar-${id}`} /></div>
       <div data-rail-col class="builder-rail max-lg:contents">
         <Review s={s} p={p} pro={pro} steps={steps} at={at} left={left} total={leftAll} end={step === 'check'} rows={rows} toRow={toRow} onGo={(i) => go(steps[i].id)} limits={lims}
           done={(id) => left[id] === 0 && (id === 'check' ? ok : (rows[id]?.length ?? 0) > 0 || STEP_IDS.indexOf(id) < far)}
