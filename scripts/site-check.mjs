@@ -2663,7 +2663,7 @@ check('report-2', '/project-report/', async () => {
   await shortOnce(page, v, 'case R at 70 lakh of sales');
   if (await page.getByTestId('rep-checks').getByText('Interest cover').count() > await page.locator('#benchmarks').getByText('Interest cover').count()) v('a ratio under a cause is listed again below it (D-UX-237)');
   // The sliders as when it missed (Rahul, 15-11-2026: "there regardless", as they are when the project fails).
-  const ranges = page.locator('[data-testid="rep-plan"] input[type="range"]');
+  const ranges = page.locator('[data-testid="rep-plan"] [role="slider"]');
   await page.getByTestId('rep-levers').click();
   await ranges.first().waitFor({ timeout: 5000 }).catch(() => {});
   const slid = await ranges.count();
