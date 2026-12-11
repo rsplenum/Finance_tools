@@ -45,11 +45,14 @@ try {
       // The desk as the screen shows it: its top under the heading, whatever stays pinned over it in view too.
       const desk = page.locator('.fader-desk, .dock, [data-testid="rep-plan"] ul').first();
       const shoot = async (name) => {
-        await desk.evaluate((e) => { const r = e.getBoundingClientRect(); scrollBy(0, r.top - 160); });
+        await desk.evaluate((e) => { const r = e.getBoundingClientRect(); scrollBy(0, r.top - 120); });
         await page.waitForTimeout(500);
-        const r = await desk.boundingBox(), vw = page.viewportSize().width, vh = page.viewportSize().height;
-        const y = Math.max(0, r.y - 110), h = Math.min(vh - y, r.height + 260);
-        await page.screenshot({ path: `${out}/${name}-${w}.png`, clip: { x: 0, y, width: vw, height: h } });
+        await page.screenshot({ path: `${out}/${name}-${w}.png` });
+        // All in one screen (Rahul's seven sliders): the desk inside the window, and no figure or name wider than its column.
+        console.log(name, w, JSON.stringify(await desk.evaluate((e) => { const r = e.getBoundingClientRect(), cols = [...e.querySelectorAll('.fader')];
+          return { levers: cols.length, top: Math.round(r.top), bottom: Math.round(r.bottom), vh: innerHeight, width: Math.round(r.width),
+            col: Math.round(cols[0]?.getBoundingClientRect().width ?? 0),
+            over: cols.flatMap((c) => [...c.querySelectorAll('.fader-val,.fader-name')].filter((t) => t.scrollWidth > c.clientWidth + 1).map((t) => t.textContent)) }; })));
       };
       await shoot('sliders');
       // Held: the pointer down on the first rail and drawn a little lower; the zoom shows while it is held.
@@ -59,8 +62,8 @@ try {
         await page.mouse.move(...at(0.02)); await page.mouse.down();
         await page.mouse.move(...at(0.35), { steps: 4 });
         await page.waitForTimeout(400);
-        await shoot('sliders-held');
         await page.mouse.up();
+        await shoot('sliders-moved');
       }
       console.log('shot', w);
     } catch (e) { console.log('FAILED', w, String(e).split('\n')[0]); }

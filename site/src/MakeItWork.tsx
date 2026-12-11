@@ -72,51 +72,57 @@ export function Ways<W extends Way>({ ways, tid, use, onUse, onLeast, h, testid,
   </ul>;
 }
 
-/** One lever of the desk (UX-43c, Rahul's dock, `docs/design-reference/ux43-demos/index.html`, A): the figure it sets
- * above (in lakh for money), an upright 200 px rail with a mixer knob, the name below. The knob stands as high as the
- * figure: a lever that lowers a figure (`down`: the limit, the term loan, the fixed costs) starts at the top. Its whole
- * head and where it takes the figure are its accessible name and value. */
+/** One lever of the desk (UX-43c, Rahul's seven sliders, `docs/design-reference/ux43-demos/seven-sliders.html`): the
+ * figure it sets above (in lakh for money), a short upright track with a square knob, the name below. The knob stands
+ * as high as the figure: a lever that lowers a figure (`down`: the limit, the term loan, the fixed costs) starts at the
+ * top. Its whole head and where it takes the figure are its accessible name and value. */
 export interface DeskLever { id: string; head: string; short: string; m: BoardMove; value: number; set: (n: number) => void;
   /** The lever lowers the figure the knob shows. */ down?: boolean; /** One key press, in the lever's own unit. */ step?: number }
 
-function Fader({ x, pre, z, hold }: { x: DeskLever; pre: string; z: number; hold: (on: boolean) => void }) {
+function Fader({ x, pre }: { x: DeskLever; pre: string }) {
   const { id, head, short, m, value, set, down = false, step = 1 } = x;
   const lo = m.min ?? 0, hi = m.max, live = hi > lo, rail = useRef<HTMLDivElement>(null);
   const clamp = (n: number) => Math.min(hi, Math.max(lo, n));
-  // Where the knob stands, 0 at the foot and 1 at the top; and back, to a whole step.
+  // Where the knob stands, 0 at the foot of the track and 1 at its top; and back, to a whole step.
   const t = live ? (down ? (hi - value) / (hi - lo) : (value - lo) / (hi - lo)) : 1;
   const of = (k: number) => { const r = Math.min(1, Math.max(0, k)), raw = down ? hi - r * (hi - lo) : lo + r * (hi - lo); return clamp(lo + Math.round((raw - lo) / step) * step); };
-  const at = (e: PointerEvent) => { const r = rail.current!.getBoundingClientRect(); set(of(1 - (e.clientY - r.top) / r.height)); };
+  const at = (e: PointerEvent) => {
+    const el = rail.current!, r = el.getBoundingClientRect(), pad = parseFloat(getComputedStyle(el).getPropertyValue('--pad')) || 0;
+    set(of((r.bottom - pad - e.clientY) / (r.height - 2 * pad)));
+  };
   const by = (k: number) => set(clamp(value + (down ? -k : k)));
   const page = Math.max(step, Math.round((hi - lo) / 10 / step) * step);
   const keys: Record<string, () => void> = { ArrowUp: () => by(step), ArrowRight: () => by(step), ArrowDown: () => by(-step), ArrowLeft: () => by(-step),
     PageUp: () => by(page), PageDown: () => by(-page), Home: () => set(down ? hi : lo), End: () => set(down ? lo : hi) };
-  return <li data-testid={`${pre}-lever-${id}`} class="fader" data-z={z}>
-    <span aria-hidden="true" class="fader-val num">{m.fig?.n ?? m.move}<small>{m.fig?.unit ?? ' '}</small></span>
+  return <div role="listitem" data-testid={`${pre}-lever-${id}`} class="fader">
+    <span aria-hidden="true" class="fader-val num">{m.fig?.n ?? m.move}<small>{m.fig?.unit ?? ' '}</small></span>
     <div ref={rail} id={`${pre}-slider-${id}`} class="fader-rail" role="slider" aria-orientation="vertical" aria-label={head}
       aria-valuemin={lo} aria-valuemax={hi} aria-valuenow={down ? hi + lo - value : value} aria-valuetext={`${m.move}: ${m.to}`}
       {...(live ? { tabIndex: 0 } : { 'aria-disabled': 'true' })}
-      onPointerDown={live ? (e) => { rail.current!.setPointerCapture(e.pointerId); hold(true); at(e); } : undefined}
+      onPointerDown={live ? (e) => { rail.current!.setPointerCapture(e.pointerId); at(e); } : undefined}
       onPointerMove={live ? (e) => { if (rail.current!.hasPointerCapture(e.pointerId)) at(e); } : undefined}
-      onPointerUp={() => hold(false)} onPointerCancel={() => hold(false)} onFocus={() => hold(true)} onBlur={() => hold(false)}
-      onKeyDown={live ? (e) => { const k = keys[e.key]; if (k) { e.preventDefault(); hold(true); k(); } } : undefined}>
-      <span class="fader-fill" style={{ height: `${t * 100}%` }} /><span class="fader-knob" style={{ bottom: `${t * 100}%` }} />
+      onKeyDown={live ? (e) => { const k = keys[e.key]; if (k) { e.preventDefault(); k(); } } : undefined}>
+      <span class="fader-knob" style={{ bottom: `calc(var(--pad) + ${t} * (100% - 2 * var(--pad)))` }} />
     </div>
     <span aria-hidden="true" class="fader-name">{short}</span>
     <span data-testid={`${pre}-move-${id}`} class="sr-only">{m.move}</span>
     <span data-testid={`${pre}-to-${id}`} class="sr-only">{m.to}</span>
-  </li>;
+  </div>;
 }
 
-/** The desk: the levers side by side in equal columns in one framed panel, as a mixing desk. The dock zoom only while a
- * slider is held (by a finger, the pointer or the keys): the one in hand 1.14, its neighbours 1.05, grown from the foot;
- * none under reduced motion (global.css `.fader-desk`). */
-export function Desk({ levers, pre = 'rep', testid }: { levers: DeskLever[]; pre?: string; testid?: string }) {
-  const [hand, setHand] = useState<number>();
-  return <ul data-testid={testid} class="fader-desk" style={{ '--n': levers.length }}>
-    {levers.map((x, i) => { const d = hand === undefined ? 9 : Math.abs(hand - i);
-      return <Fader key={x.id} x={x} pre={pre} z={d === 0 ? 2 : d === 1 ? 1 : 0} hold={(on) => setHand((h) => (on ? i : h === i ? undefined : h))} />; })}
-  </ul>;
+/** The desk: every lever side by side in equal columns in one framed panel, all in one phone screen (Rahul's seven
+ * sliders), each group named over its own columns; one line in its head says which way is more. */
+export function Desk({ groups, pre = 'rep', testid, head }: {
+  groups: { id: string; name: string; levers: DeskLever[] }[]; pre?: string; testid?: string; head?: string;
+}) {
+  const live = groups.filter((g) => g.levers.length > 0), n = live.reduce((k, g) => k + g.levers.length, 0);
+  return <div data-testid={testid} class="fader-desk" style={{ '--n': n }}>
+    {head && <p class="fader-head">{head}</p>}
+    {live.map((g) => <div key={g.id} role="list" aria-labelledby={`${pre}-desk-${g.id}`} data-testid={`${testid}-${g.id}`} class="fader-group">
+      <p id={`${pre}-desk-${g.id}`} class="fader-group-name" style={{ gridRow: head ? 2 : 1, gridColumn: `span ${g.levers.length}` }}>{g.name}</p>
+      {g.levers.map((x) => <Fader key={x.id} x={x} pre={pre} />)}
+    </div>)}
+  </div>;
 }
 
 /** A lever by hand (MV3): its slider, set where the plan puts it; how far it moves and the figure it gives, live; what

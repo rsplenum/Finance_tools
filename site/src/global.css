@@ -777,64 +777,38 @@ html:has([data-pinned-score]) { scroll-padding-bottom: calc(var(--builder-bar-h,
 
 /* The project's worth under the largest loan (point 7, and Rahul's second look): ruled lines on a phone, the figure on
  * the right; from 30rem three across, split by hairlines, flush with the answer's edges. No boxes, no inset. */
-/* The answer card (REV43c, worked/answer/Card.tsx): three figures in a row, the ask against the largest, the year with
-   least to spare as one sum. One frame deep: hairlines part the blocks, never a box in a box. */
-.card-figs { container-type: inline-size; margin-top: 1rem; }
-.card-figs-row { margin: 0; display: grid; grid-template-columns: 1fr; border-top: 1px solid var(--color-line); border-bottom: 1px solid var(--color-line); }
-.card-fig { display: grid; grid-template-columns: 1fr auto; column-gap: 0.75rem; align-items: baseline; padding: 0.625rem 0; }
-.card-fig + .card-fig { border-top: 1px solid var(--color-line); }
-.card-fig-label { font-size: 0.875rem; line-height: 1.3; color: var(--color-ink-muted); }
-.card-fig-value { margin: 0; font-size: 1.25rem; font-weight: 600; line-height: 1.2; text-align: right; }
-.card-fig-note { margin: 0; grid-column: 1 / -1; font-size: 0.75rem; line-height: 1.3; color: var(--color-ink-muted); text-align: right; }
-@container (width >= 30rem) {
-  .card-figs-row { grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); }
-  .card-fig { display: flex; flex-direction: column; gap: 0.125rem; padding: 0.75rem 1rem; }
-  .card-fig + .card-fig { border-top: 0; border-left: 1px solid var(--color-line); }
-  .card-fig:first-child { padding-left: 0; }
-  .card-fig-value { text-align: left; font-size: 1.5rem; }
-  .card-fig-note { text-align: left; }
-}
-.card-compare { margin-top: 1rem; }
-.card-compare-head { font-size: 0.875rem; color: var(--color-ink-muted); }
-.card-bar { position: relative; margin-top: 0.5rem; height: 0.75rem; border-radius: 999px; background: color-mix(in oklab, var(--color-ink) 6%, transparent); }
-.card-bar-most { position: absolute; inset-block: 0; left: 0; border-radius: 999px; background: var(--color-ink-muted); }
-.card-bar-gap { position: absolute; inset-block: 0; border: 2px dashed var(--color-bad); border-radius: 0 999px 999px 0; }
-.card-bar-ask { position: absolute; inset-block: -0.25rem; width: 3px; border-radius: 2px; background: var(--marigold, var(--color-warn)); }
-.card-bar-keys { margin-top: 0.375rem; display: flex; gap: 1rem; font-size: 0.75rem; color: var(--color-ink-muted); }
-.card-bar-keys span { display: inline-flex; align-items: center; gap: 0.375rem; }
-.card-key-most { display: inline-block; width: 0.75rem; height: 0.5rem; border-radius: 999px; background: var(--color-ink-muted); }
-.card-key-ask { display: inline-block; width: 3px; height: 0.75rem; border-radius: 2px; background: var(--marigold, var(--color-warn)); }
-.card-sum { margin-top: 1.25rem; }
-.card-sum-head { font-size: 0.875rem; font-weight: 500; color: var(--color-ink); }
-.card-sum-row { margin-top: 0.5rem; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0.5rem 0.75rem; }
-.card-sum-part { display: inline-flex; align-items: flex-start; gap: 0.75rem; }
-.card-sum-op { font-size: 1.125rem; line-height: 1.6rem; color: var(--color-ink-muted); }
-.card-sum-cell { display: inline-flex; flex-direction: column; }
-.card-sum-value { font-size: 1.125rem; line-height: 1.6rem; }
-.card-sum-label { font-size: 0.75rem; line-height: 1.3; color: var(--color-ink-muted); max-width: 11rem; }
-/* Fine-tune's desk (UX-43c, Rahul's dock: docs/design-reference/ux43-demos/index.html, A): the levers in equal columns in
-   one framed panel, the figure in lakh above, a 200 px rail with a mixer knob, the name below. No wider than its columns
-   need on a desktop. The zoom only while a slider is held: the one in hand 1.14, its neighbours 1.05, from the foot. */
-.fader-desk { display: grid; grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); gap: 6px; max-width: calc(var(--n, 4) * 7.5rem);
-  margin: 0.5rem 0 0; padding: 40px 6px 14px; list-style: none; border: 1px solid var(--line, var(--color-line)); border-radius: 12px;
+/* Fine-tune's desk (UX-43c, Rahul's seven sliders: docs/design-reference/ux43-demos/seven-sliders.html): every lever in
+   one framed panel, equal columns, all in one phone screen; the figure above, a short upright track with a square knob,
+   the two-word name below. Up is more of the figure shown, down is less, on every track. No wider than its columns
+   need on a desktop. Nothing moves by itself. */
+.fader-desk { display: grid; grid-template-columns: repeat(var(--n, 7), minmax(0, 1fr)); column-gap: 3px; max-width: calc(var(--n, 7) * 6rem);
+  margin: 0.5rem 0 0; padding: 12px 6px 12px; border: 1px solid var(--line, var(--color-line)); border-radius: 12px;
   background: var(--field, var(--color-canvas)); }
-.fader { display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 0; transform-origin: 50% 100%; transition: transform 0.18s ease; }
-.fader[data-z='2'] { transform: scale(1.14); }
-.fader[data-z='1'] { transform: scale(1.05); }
-.fader-val { margin-bottom: 8px; font-size: 15px; font-weight: 700; line-height: 1.15; white-space: nowrap; text-align: center; color: var(--ink, var(--color-ink)); }
-.fader-val small { display: block; font-size: 12.5px; font-weight: 500; color: var(--ink-muted, var(--color-ink-muted)); }
-.fader-name { min-height: 2.5em; font-size: 12.5px; line-height: 1.25; text-align: center; color: var(--ink-muted, var(--color-ink-muted)); }
-.fader-rail { position: relative; width: 44px; height: 200px; margin-bottom: 6px; touch-action: none; cursor: grab; }
+.fader-head { grid-column: 1 / -1; margin: 0 4px 10px; padding-bottom: 10px; border-bottom: 1px solid var(--line, var(--color-line));
+  font-size: 12px; line-height: 1.3; color: var(--ink-muted, var(--color-ink-muted)); }
+.fader-group { display: contents; }
+.fader-group-name { align-self: end; margin: 0 2px 8px; padding-bottom: 4px; border-bottom: 1px solid var(--line, var(--color-line)); font-size: 11px; line-height: 1.25;
+  font-weight: 600; color: var(--ink, var(--color-ink)); }
+.fader { grid-row: 3; display: flex; flex-direction: column; align-items: center; min-width: 0; }
+.fader-val { font-size: clamp(11px, 3.1vw, 14px); font-weight: 650; line-height: 1.35; letter-spacing: -0.03em; white-space: nowrap; text-align: center;
+  color: var(--ink, var(--color-ink)); }
+.fader-val small { display: block; font-size: 10px; font-weight: 400; letter-spacing: 0; line-height: 1.3; color: var(--ink-muted, var(--color-ink-muted)); }
+.fader-rail { --pad: 13.5px; position: relative; width: 100%; max-width: 44px; height: 139px; margin: 2px 0 4px; touch-action: none; cursor: grab; }
 .fader-rail:active { cursor: grabbing; }
-.fader-rail::before { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; width: 6px; transform: translateX(-50%); border-radius: 3px;
-  background: color-mix(in oklch, var(--ink, var(--color-ink)) 12%, transparent); }
-.fader-fill { position: absolute; left: 50%; bottom: 0; width: 6px; transform: translateX(-50%); border-radius: 3px; background: var(--ink, var(--color-ink)); }
-.fader-knob { position: absolute; left: 50%; width: 40px; height: 22px; transform: translate(-50%, 50%); border-radius: 7px;
-  background: var(--field, var(--color-canvas)); border: 2px solid var(--ink, var(--color-ink)); box-shadow: 0 1px 0 var(--line, var(--color-line)); }
-.fader-knob::after { content: ''; position: absolute; left: 9px; right: 9px; top: 8px; height: 2px; border-radius: 1px; background: var(--ink, var(--color-ink)); }
-.fader-rail:focus-visible { outline: 3px solid var(--focus, var(--color-ink)); outline-offset: 4px; border-radius: 8px; }
+/* The track: 2 px, 112 px of travel, the knob's centre on it from end to end. */
+.fader-rail::before { content: ''; position: absolute; left: 50%; top: var(--pad); bottom: var(--pad); width: 2px; transform: translateX(-50%); border-radius: 2px;
+  background: color-mix(in oklch, var(--ink, var(--color-ink)) 28%, transparent); }
+.fader-knob { position: absolute; left: 50%; width: 21px; height: 21px; transform: translate(-50%, 50%); border-radius: 6px;
+  background: var(--ink, var(--color-ink)); border: 2px solid var(--field, var(--color-canvas)); box-shadow: 0 1px 5px rgb(0 0 0 / 0.35); }
+.fader-name { min-height: 2.6em; font-size: 10.5px; line-height: 1.25; font-weight: 550; text-align: center; hyphens: manual; overflow-wrap: anywhere;
+  color: var(--ink, var(--color-ink)); }
+.fader-rail:focus-visible { outline: 2px solid var(--focus, var(--color-ink)); outline-offset: 2px; border-radius: 6px; }
 .fader-rail[aria-disabled='true'] { cursor: default; opacity: 0.45; }
-@media (prefers-reduced-motion: reduce) { .fader, .fader[data-z] { transform: none; transition: none; } }
+@media (min-width: 430px) {
+  .fader-desk { column-gap: 7px; padding-inline: 12px; }
+  .fader-rail { --pad: 15px; height: 150px; }
+  .fader-name { font-size: 11.5px; }
+}
 .worth-wrap { container-type: inline-size; }
 .worth { margin: 0; border-top: 1px solid var(--color-line); border-bottom: 1px solid var(--color-line); }
 .worth-item { display: flex; align-items: baseline; justify-content: space-between; gap: 0.75rem; padding: 0.625rem 0; }

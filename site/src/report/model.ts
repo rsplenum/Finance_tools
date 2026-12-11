@@ -32,7 +32,6 @@ import { BORROWERS, LOSS_LINES, type SetOffYear } from '../../../engine/tax';
 import { apart, inr } from '../../../engine/util';
 import { rupees as rupeeText } from '../money';
 import type { CauseView } from '../worked/Mend';
-import { answerFigures, type AnswerFiguresView, type CardFigure } from '../worked/answer/Card';
 import { testedAverage } from '../../../engine/dscr';
 import { soldBy } from '../../../engine/sold-by';
 import { fitted, ruledOut } from './choices';
@@ -613,7 +612,7 @@ export function worthLine(w: Worth | { why: string }): string {
 /** The worth as three tiles beside the largest loan (Rahul's review of the check, 16-11-2026, point 7: the line read as
  * a load of text): the project's return, the promoters' own, and its value at the loan's rate; a figure the engine does
  * not give stays out, and why it is not given goes under the tiles. */
-export interface WorthTile { id: 'irr' | 'own' | 'npv'; label: string; value: string; unit?: string; note: string; tone?: 'good' | 'bad'; /** The engine's figure, to scale a bar by. */ n?: number }
+export interface WorthTile { id: 'irr' | 'own' | 'npv'; label: string; value: string; unit?: string; note: string; tone?: 'good' | 'bad' }
 export function worthTiles(w: Worth | { why: string }): { tiles: WorthTile[]; why: string[] } | undefined {
   if ('why' in w) return undefined;
   const p = w.project, q = w.promoters, tiles: WorthTile[] = [], why: string[] = [];
@@ -624,7 +623,7 @@ export function worthTiles(w: Worth | { why: string }): { tiles: WorthTile[]; wh
   if (q.irrPct !== undefined) tiles.push({ id: 'own', label: 'Your own money’s return', value: `${q.irrPct.toFixed(1)}%`, unit: 'a year', note: 'promoters’ IRR' });
   else why.push(`Your own money’s return is not given: ${q.why}.`);
   if (p.npv !== undefined) tiles.push({ id: 'npv', label: p.npv < 0 ? 'Worth less than it costs' : 'Worth more than it costs', value: `₹${rupees(Math.abs(p.npv))}`,
-    note: `NPV at ${w.ratePct}%, the loan’s rate`, tone: p.npv < 0 ? 'bad' : 'good', n: p.npv });
+    note: `NPV at ${w.ratePct}%, the loan’s rate`, tone: p.npv < 0 ? 'bad' : 'good' });
   return tiles.length ? { tiles, why } : undefined;
 }
 
@@ -1279,7 +1278,7 @@ export function boardOf(q: PlanView, l: Levers): BoardView {
   const room = (x.loan.amount as number) - q.leastLoan, typed = x.salesBy === 'typed', pct = (t: number) => `${(t / 10).toFixed(1)}%`;
   const uses = (u?: number[]) => (u ?? []).map((p) => `${p}%`).join(', ');
   // The figure each slider sets, short, over its upright slider (UX-43c): money in lakh, as Rahul's dock drew it.
-  const lakh = (n?: number) => ({ n: `₹${((n ?? 0) / 1e5).toFixed((n ?? 0) >= 1e7 ? 1 : 2)}`, unit: 'lakh' });
+  const lakh = (n?: number) => ({ n: `₹${((n ?? 0) / 1e5).toFixed((n ?? 0) >= 1e7 ? 0 : 1)}`, unit: 'lakh' });
   const moves: Record<LeverId, BoardMove> = {
     wc: { move: `${rs(l.wc)} less`, to: `A limit of ${rs(y.wcLimit)}`, max: x.wcLimit ?? 0, fig: lakh(y.wcLimit) },
     promoters: { move: `${rs(l.promoters)} less`, to: `A term loan of ${rs(y.loan.amount)}`, max: room - l.unsecured, fig: lakh(y.loan.amount as number) },
@@ -1582,10 +1581,6 @@ export interface CarryCloser { id: CloserId; text: string; reach: string; closes
 /** `share` and `gapAt`: the bar's fill and the loan asked, as parts of its track (the larger of the two loans). */
 export interface CarryView {
   line: string; bar: string; how: CauseView; gap: boolean; share: number; asked: number;
-  /** The answer card's three figures and bar (REV43c), from the engine's largest loan, the ask and the headroom. */
-  card?: AnswerFiguresView;
-  /** The year with least to spare as one sum (UX-43.7), when the repaying sets the loan. */
-  sum?: { head: string; parts: [CardFigure, CardFigure, CardFigure] };
   closers: CarryCloser[]; after?: string; keepReady?: string;
   /** A smaller loan, at the typed repayment, that meets every benchmark ratio the largest loan does not (RC-3), in words. */
   passes?: string;
@@ -1679,13 +1674,7 @@ export function carryView(s: ReportState): CarryView | undefined {
     // the repayment as typed, is said under the headline (engine/fix.ts, the same figure as Make it work's "Borrow less").
     const fx = c.carries > 0 && c.also.some((k) => !k.meets && k.id !== 'securityCover') ? fixOf(x, lv)?.fixes.find((k) => k.instalments.needed === k.instalments.now) : undefined;
     const passes = fx && fx.loan.needed < Math.min(c.carries, c.asked) ? `Repaying is not all a lender weighs: every benchmark ratio is met at a smaller loan, ${rs(fx.loan.needed)}, as in Make it work’s Borrow less.` : undefined;
-    // The answer card (REV43c): the largest, the ask and the engine's headroom; the least-to-spare year as one sum when
-    // the repaying sets the loan (the ledger's own rows, so the figures are said once).
-    const card = c.carries > 0 ? answerFigures(c.carries, c.asked, { room: c.room, roomPct: c.roomPct }, capped ? { mostLabel: 'Most it can borrow' } : {}) : undefined;
-    const sum = how === ledger && !short && ledger.short ? { head: ledger.head, parts: [{ label: ledger.rows[0].label, value: ledger.rows[0].value },
-      { label: `Cover a bank keeps${h.part || !h.fy ? ', on average' : ''}`, value: ledger.rows[1].value },
-      { label: 'Instalments and interest it can pay', value: ledger.short.value }] as [CardFigure, CardFigure, CardFigure] } : undefined;
-    return { line, bar, how, ...(card ? { card } : {}), ...(sum ? { sum } : {}), ...(passes ? { passes } : {}), gap: c.gap > 0, share: top > 0 ? (100 * c.carries) / top : 0, asked: top > 0 ? (100 * c.asked) / top : 0, closers,
+    return { line, bar, how, ...(passes ? { passes } : {}), gap: c.gap > 0, share: top > 0 ? (100 * c.carries) / top : 0, asked: top > 0 ? (100 * c.asked) / top : 0, closers,
       ...(after ? { after } : {}),
       ...(c.keepReady !== undefined ? { keepReady: `Cash runs short before the sales come in, whatever the loan: keep ₹${upRupees(c.keepReady)} more of your own ready.` } : {}),
       ...(c.addInterest ? { addInterest: { text: `Add the holiday’s interest to the loan: ${rs(c.addInterest.less)} less of your own money in all`,
