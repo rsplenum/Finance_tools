@@ -578,13 +578,14 @@ export function useFitsScreen<T extends HTMLElement>(shown = true, given?: { cur
  * From 1024 px the words come back while the panel is out of view, without the arrow: a control there and gone by
  * the scroll is one a Tab walk misses (UX9). On a phone the arrow is "See the answer" (OR11's O2): once the answer is
  * ready (`onSee`) it folds the questions too, the one way to the answer from anywhere in them. */
-export function AnswerBar(p: { to: string; testid: string; text: string; onSee?: () => void }) {
+/** `desk`: from 1024 px the data review beside the questions says the answer (REVIEW3), so the bar never floats there. */
+export function AnswerBar(p: { to: string; testid: string; text: string; onSee?: () => void; desk?: boolean }) {
   const place = useAnswerPlace(p.to), out = place !== 'in';
   // From 1024 px the bar shows over the window's foot, out of the page's flow (UX-20.14): in the flow, showing it made the
   // questions taller, which pinned the answer again, which hid it, every scroll event at the page's end: the page flickered.
   // While the answer is in view the bar goes quiet on a phone too (UX-32 §4, POL4: it said the card under it again): its
   // words fade and its rule goes, its height kept so nothing under it moves (UX-20.14's loop); a screen reader still hears it.
-  return <div data-quiet={out ? undefined : ''} class={`${out ? `${BAR.replace(' lg:sr-only', '')} ${BAR_OUT}` : `${BAR} max-lg:border-transparent`} lg:col-span-2 transition-colors motion-reduce:transition-none`}>
+  return <div data-quiet={out ? undefined : ''} class={`${out ? (p.desk ? BAR : `${BAR.replace(' lg:sr-only', '')} ${BAR_OUT}`) : `${BAR} max-lg:border-transparent`} lg:col-span-2 transition-colors motion-reduce:transition-none`}>
     <p data-testid={p.testid} data-answer-echo aria-live="polite" class={`flex-1 py-2 text-sm font-medium text-ink transition-opacity duration-200 motion-reduce:transition-none ${out ? '' : 'max-lg:opacity-0'}`}>{p.text}</p>
     <a href={`#${p.to}`} data-testid={`${p.testid}-see`} aria-label={SEE} onClick={seeOr(p.onSee)} class={`${BAR_ARROW} ${out ? '' : 'pointer-events-none opacity-0 focus-visible:opacity-100'}`}><span aria-hidden="true">{place === 'above' ? '↑' : '↓'}</span></a>
   </div>;

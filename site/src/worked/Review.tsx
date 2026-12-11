@@ -14,7 +14,7 @@
  * never a small scroll box. Below, a slim bar under the site's bar says the step and the count left, and opens the same
  * chapters in the one sheet (`Sheet.tsx`); a tap there closes the sheet, then runs the tool's own change.
  *
- * Marks for the checks, as the rail it replaces had them (`CaseRail.tsx`): `data-case-rail`, `data-case-entry`,
+ * Marks for the checks, as the case rail before it had them: `data-case-rail`, `data-case-entry`,
  * `data-case-left`, `[data-case-bar]` (`<leftTid>-bar`), the sheet `<leftTid>-sheet` whose heads are `case-list-head`,
  * `nav[data-steps]` with a head `tid(id)` a chapter and its count `tid(id)-left`, a line a plan changed `case-changed`.
  * Nothing here works out a figure: the tool hands in its lines, its sums drawn, and its counts.
@@ -32,6 +32,8 @@ import { Sheet } from './Sheet';
 export interface ReviewLine {
   key: string; label: string; text: string; go: () => void;
   sub?: string; value?: string; limit?: string; note?: { text: string; quiet?: boolean; testid?: string }; yours?: boolean; was?: string;
+  /** The tool's own count already holds this flagged line (it counts the figure as not given); else the review adds it. */
+  counted?: boolean;
 }
 /** An assumption in its chapter: what, and its value in a few words; `go` opens the box that changes it. */
 export interface ReviewAssumed { id: string; what: string; shown: string; go?: (e: Event) => void }
@@ -60,6 +62,8 @@ export function DataReview(p: {
   sheet: string; end: string;
   /** Every chapter open (the paper's last stop). */
   all?: boolean;
+  /** The tool's count holds every flagged line already (its engine needs each such figure): none is added. */
+  counted?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [ref, fits] = useFitsScreen<HTMLDivElement>();
@@ -76,7 +80,12 @@ export function DataReview(p: {
     if (el.scrollHeight > innerHeight - top - 32) setFolded({ stop, level: level + 1 });
   });
   const all = p.all && level === 0, bare = level >= 2;
-  const n = p.chapters.length, count = p.left ? questionsLeft(p.left) : ALL_ANSWERED, cur = p.chapters[p.at];
+  // A figure typed wrong and kept in its box counts as left (REVIEW3), on every tool: where the engine holds the last good
+  // figure the tool's count misses it, so each flagged line adds one, unless the tool's count already holds it (`counted`).
+  const extra = (ch: ReviewChapter) => ch.lines.filter((l) => l.limit && !(p.counted || l.counted)).length;
+  const leftOf = (ch: ReviewChapter) => (ch.done ? 0 : ch.left) + extra(ch);
+  const left = p.left + p.chapters.reduce((k, ch) => k + extra(ch), 0);
+  const n = p.chapters.length, count = left ? questionsLeft(left) : ALL_ANSWERED, cur = p.chapters[p.at];
   const fresh = useFresh(p.chapters);
   // The sheet closes on a wider screen, where the review stands beside the step.
   useEffect(() => {
@@ -89,11 +98,10 @@ export function DataReview(p: {
   const title = p.title?.trim();
   // "Assumed" is said once, on the first open chapter that holds one; the rest keep its dot and rule (docs/DESIGN.md, "Say it once").
   const list = (sheet: boolean) => { let said = false; return p.chapters.map((ch, i) => {
-    const here = i === p.at, done = !here && ch.done, run = sheet ? (g: () => void) => close(g) : (g: () => void) => g();
+    const left = leftOf(ch), here = i === p.at, done = !here && ch.done && !left, run = sheet ? (g: () => void) => close(g) : (g: () => void) => g();
     const shown = sheet ? ch.lines.length > 0 || here : here || !!all;
     const lean = bare && !sheet;
     const key = ch.key ?? ch.lines.find((l) => l.text)?.text;
-    const left = ch.done ? 0 : ch.left;
     const assumed = shown && !lean ? ch.assumed ?? [] : [];
     const tagged = assumed.length > 0 && !said;
     if (assumed.length) said = true;
@@ -114,7 +122,7 @@ export function DataReview(p: {
   return <div ref={ref} data-case-rail data-case-panel data-under-bar class={`review max-lg:contents [--under-gap:1.5rem] ${fits ? 'lg:sticky' : ''}`}>
     <header class="max-lg:sr-only">
       <h2 class="review-title">{title || <><span aria-hidden="true" class="review-blank" /><span class="sr-only">{p.untitled}</span></>}</h2>
-      <p class="mt-2 text-sm text-ink-muted text-pretty"><span class="num">{SAY.of(p.at + 1, n)}</span>, <span data-case-left data-testid={p.leftTid} aria-live="polite" class={p.left ? 'font-medium text-warn' : 'font-medium text-ink'}>{count.toLowerCase()}</span>. {SAY.tap}</p>
+      <p class="mt-2 text-sm text-ink-muted text-pretty"><span class="num">{SAY.of(p.at + 1, n)}</span>, <span data-case-left data-testid={p.leftTid} aria-live="polite" class={left ? 'font-medium text-warn' : 'font-medium text-ink'}>{count.toLowerCase()}</span>. {SAY.tap}</p>
     </header>
     {/* On a phone: the step and the count left, under the site's bar on every step; a tap opens the case so far. */}
     <div data-case-pin data-under-bar class="sticky z-10 [--under-gap:0px] -mx-4 mt-4 bg-canvas px-4 py-1.5 sm:mx-0 sm:px-0 lg:hidden">
@@ -122,7 +130,7 @@ export function DataReview(p: {
         class="flex min-h-11 w-full items-center justify-between gap-3 rounded-control border border-edge bg-field px-3 py-1 text-left hover:bg-ink/6 focus-visible:outline-2 focus-visible:outline-focus">
         <span class="min-w-0"><span class="block text-xs text-ink-muted num">{SAY.of(p.at + 1, n)}</span><span class="block truncate text-sm font-semibold text-ink">{cur?.name}</span></span>
         <span class="flex shrink-0 items-center gap-2 text-sm text-ink">
-          {p.left > 0 ? <span data-case-left class="rounded-full bg-warn-tint px-2 py-0.5 text-xs font-medium num text-warn">{p.left} left</span> : <span data-case-left>{p.end}</span>}
+          {left > 0 ? <span data-case-left class="rounded-full bg-warn-tint px-2 py-0.5 text-xs font-medium num text-warn">{left} left</span> : <span data-case-left>{p.end}</span>}
           <svg aria-hidden="true" viewBox="0 0 16 16" class="size-4 text-ink-muted" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M4 6l4 4 4-4" /></svg></span>
       </button>
     </div>
@@ -130,7 +138,7 @@ export function DataReview(p: {
     {open && <Sheet title={p.sheet} testid={`${p.leftTid}-sheet`} onClose={() => close()}>
       <div data-case-rail class="review review-in-sheet">
         {title && <p class="review-title">{title}</p>}
-        <p class="mt-1 text-sm text-ink-muted text-pretty"><span class="num">{SAY.of(p.at + 1, n)}</span>, <span data-case-left class={p.left ? 'text-warn' : ''}>{count.toLowerCase()}</span>. {SAY.tap}</p>
+        <p class="mt-1 text-sm text-ink-muted text-pretty"><span class="num">{SAY.of(p.at + 1, n)}</span>, <span data-case-left class={left ? 'text-warn' : ''}>{count.toLowerCase()}</span>. {SAY.tap}</p>
         <ol class="review-steps mt-3">{list(true)}</ol>
       </div>
     </Sheet>}
@@ -193,4 +201,35 @@ function useFresh(chapters: ReviewChapter[]): string | undefined {
     setFresh(changed.length === 1 ? changed[0][0] : undefined);
   }, [sig]);
   return fresh;
+}
+
+/**
+ * The head in hand on a page of heads one under the other (the projections, the schedule): the last whose top has passed
+ * a third of the way down the screen. A tap on a chapter of the review brings its section up.
+ */
+export function useHeadInView(ids: string[]): [number, (i: number) => void] {
+  const [at, setAt] = useState(0), key = ids.join(' ');
+  useEffect(() => {
+    let frame = 0;
+    const look = () => { frame = 0;
+      const line = innerHeight / 3;
+      let i = 0;
+      ids.forEach((id, k) => { const el = document.getElementById(id); if (el && el.getBoundingClientRect().top <= line) i = k; });
+      setAt(i);
+    };
+    const soon = () => { frame ||= requestAnimationFrame(look); };
+    look();
+    addEventListener('scroll', soon, { passive: true });
+    addEventListener('resize', soon);
+    return () => { removeEventListener('scroll', soon); removeEventListener('resize', soon); cancelAnimationFrame(frame); };
+  }, [key]);
+  const go = (i: number) => {
+    const el = document.getElementById(ids[i]);
+    if (!el) return;
+    el.scrollIntoView({ block: 'start' });
+    const h = el.querySelector<HTMLElement>('h2, h3');
+    if (h) { if (!h.hasAttribute('tabindex')) h.tabIndex = -1; h.focus({ preventScroll: true }); }
+    setAt(i);
+  };
+  return [at, go];
 }

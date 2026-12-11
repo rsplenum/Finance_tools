@@ -15,7 +15,7 @@ import { Resume } from '../worked/Resume';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import {
-  AnswerBar, autofill, BUTTON, useFitsScreen, CellInput, Choice, Counter, Folded, HINT, How, Ledger, LINK, LINK_BUTTON, Section, STATE, StartLine, TextField, Tick,
+  AnswerBar, autofill, BUTTON, CellInput, Choice, Counter, Folded, HINT, How, Ledger, LINK, LINK_BUTTON, Section, STATE, StartLine, TextField, Tick,
   Verdict, afterDraw, answerRule, focusBox, goTo, keptDraft, keepDraft, reach, useHeld, useKept, useKeptMarks, useStart,
 } from '../fields';
 import { Downloads } from '../Downloads';
@@ -44,7 +44,7 @@ import { P } from './words';
 import { ClientBand, ClientLink, useClientFor } from '../clients/ForClient';
 import { booksOfProjections } from '../clients/books';
 import { ruledOut } from './choices';
-import { CaseRail, useHeadInView, type CaseEntry } from '../worked/CaseRail';
+import { DataReview, Total, useHeadInView, type ReviewChapter, type ReviewLine } from '../worked/Review';
 
 type Update = (f: (s: ProjState) => ProjState) => void;
 const GROUP = 'pt-2 font-heading text-base font-semibold text-ink';
@@ -60,6 +60,9 @@ function Head({ id, title, more, pro, onTurn, children }: { id: string; title: s
   return <Section id={id} title={title}><MoreLine pre={`head-${id}`} more={more} pro={pro} onTurn={onTurn} />{children}</Section>;
 }
 const bad = (t: string) => !!t.trim() && amountOf(t) === undefined;
+/** What to type, said under the box and on its line in the review (REVIEW3). */
+const FIX = { amount: 'Not understood. Type 2,75,00,000 or 2.75 Cr.', pct: 'Not understood. Type 10 for 10%.',
+  cells: (heads: string[]) => `Not understood: ${heads.join(', ').toLowerCase()}. Type 2,75,00,000 or 2.75 Cr.` };
 const badPct = (t: string) => !!t.trim() && !/^\s*-?\d+(\.\d+)?\s*%?\s*$/.test(t);
 const CHIP = 'inline-flex min-h-9 items-center rounded-full border border-dashed border-edge px-3.5 text-sm text-ink';
 
@@ -103,14 +106,21 @@ export function ProjectionsPage() {
     business: moreOf([opt(Object.values(s.intangibles).some((t) => t?.trim())), s.borrower === 'firm' ? opt(Object.values(s.partners ?? {}).some((t) => String(t ?? '').trim())) : undefined,
       opt(!!s.existingLimit.trim()), opt(s.quasi), opt(!!s.collateral.trim()), opt(s.limitCase === 'fresh')]),
   };
-  // RAIL1: the case so far beside the questions, each head with its answers as typed, each a tap to its own box.
-  const [at, goHead] = useHeadInView(RAIL.map((h) => h.id));
+  // REVIEW3: the data review beside the questions (REVIEW2's part), each part a chapter with its answers as typed, each a tap
+  // to its own box, the engine's sums under them, and the answer its last stop.
+  const [at, goHead] = useHeadInView([...RAIL.map((h) => h.id), 'result']);
   const box = (id: string) => () => { const now = document.getElementById(id); if (!now) { if (/^fld-proj-\w+-\w+$/.test(id) && reading) setReading(false); else setPro(true); }
     afterDraw(() => goTo(id)(new Event('go')), now ? 1 : 2); };
   const said = caseOf(s, box, today, marks);
   const lefts = p.needs.map((n) => headOf(needGo(n, s).to));
-  return <div ref={root} data-mode={pro ? 'pro' : 'simple'} class="lg:grid lg:grid-rows-[auto_auto_1fr] lg:grid-cols-[9.5rem_minmax(0,38rem)_19rem] lg:justify-between lg:gap-x-8 min-[84rem]:grid-cols-[11rem_38rem_22rem] min-[84rem]:gap-x-12">
-    <div class="min-w-0 lg:col-start-2 lg:row-start-1">
+  const ready = !!v && !p.blocked;
+  const chapters: ReviewChapter[] = [...RAIL.map((h) => { const left = lefts.filter((x) => x === h.id).length;
+    return { id: h.id, name: P[h.word], left, lines: said[h.id], done: !left && said[h.id].length > 0, ...sumsOf(h.id, s, v, toMore) }; }),
+    { id: 'result', name: P.result, left: 0, done: ready, lines: [], stop: true, key: ready ? v.limit.text : undefined,
+      sums: ready && <>{v.limits.map((l) => <Total key={l.key} label={l.label} value={l.text} quiet={!l.main} testid={l.main ? 'proj-review-limit' : undefined} />)}
+        <p class="review-note mt-2">{v.verdict}</p></> }];
+  return <div ref={root} data-mode={pro ? 'pro' : 'simple'} class="lg:grid lg:grid-cols-[minmax(0,40rem)_minmax(20rem,24rem)] lg:justify-between lg:gap-x-12">
+    <div class="min-w-0 lg:col-span-2 lg:row-start-1">
       <ModeRow actions={<StartLine c={c} bare><ClientLink f={cf} />{fromCma && <button type="button" data-testid="proj-from-cma" class={LINK_BUTTON} onClick={bring}>{P.fromCma}</button>}</StartLine>}><ModeSwitch ways={WAYS} at={pro ? 'pro' : 'simple'} onPick={(m) => toWay(m === 'pro')} /></ModeRow>
       <h1 class="text-page text-ink text-balance">{P.title}</h1>
       <p data-tool-intro class="mt-2 max-w-prose text-lg text-ink-muted text-pretty">{P.lead}</p>
@@ -118,12 +128,12 @@ export function ProjectionsPage() {
       <ClientBand f={cf} />
       {brought && <p role="status" class={HINT}>{P.fromCmaDone}</p>}
     </div>
-    <div data-rail-col class="max-lg:contents lg:col-start-1 lg:row-span-3 lg:row-start-1">
-      <CaseRail heads={RAIL.map((h) => { const left = lefts.filter((x) => x === h.id).length; return { id: h.id, name: P[h.word], left, entries: said[h.id], done: !left && said[h.id].length > 0 }; })}
-        at={at} onGo={goHead} label={P.rail} tid={(id) => `proj-head-${id}`} words={{ step: (i) => `Part ${i}`, done: 'done', left: (n) => `${n} left` }}
-        left={p.needs.length} leftTid="proj-left" strip={false} />
+    {/* Its column runs the questions' and the answer's height, so the review stays pinned beside them. */}
+    <div data-rail-col class="max-lg:contents lg:col-start-2 lg:row-span-2 lg:row-start-2 lg:mt-8">
+      <DataReview chapters={chapters} at={at} onGo={goHead} title={s.doc.name} untitled={P.untitled} label={P.rail} tid={(id) => `proj-head-${id}`}
+        counted left={p.needs.length} leftTid="proj-left" sheet={P.sheet} end={P.end} all={at === RAIL.length} />
     </div>
-    <div class="min-w-0 lg:col-start-2 lg:row-start-2">
+    <div class="min-w-0 lg:col-start-1 lg:row-start-2">
       <Head id="books" title={P.books} more={more.books} pro={pro} onTurn={turn}>
         {pro && <div class="mt-4"><ProSlot id="fld-proj-year" mine={s.startYear !== today} reason={P.yearToday} onBack={() => update((x) => ({ ...x, startYear: today }))}>
           <Choice name="fld-proj-year" legend={P.year} value={String(s.startYear)} onChange={(y) => update((x) => ({ ...x, startYear: Number(y) }))}
@@ -152,9 +162,9 @@ export function ProjectionsPage() {
       <Section id="growth" title={P.growth}>
         <div class="mt-4 grid max-w-xl gap-4 sm:grid-cols-2">
           <TextField id="fld-proj-est" label={P.estSales(fy.est)} hint={P.estHint} unit="₹" inputMode="decimal" value={s.estSales} tidy={tidyAmount}
-            invalid={bad(s.estSales)} said={bad(s.estSales) ? 'Not understood. Type 2,75,00,000 or 2.75 Cr.' : undefined} onCommit={(estSales) => update((x) => ({ ...x, estSales }))} />
+            invalid={bad(s.estSales)} said={bad(s.estSales) ? FIX.amount : undefined} onCommit={(estSales) => update((x) => ({ ...x, estSales }))} />
           <TextField id="fld-proj-growth" label={P.growthQ} hint={P.growthHint} unit="%" inputMode="decimal" value={s.growth}
-            invalid={badPct(s.growth)} said={badPct(s.growth) ? 'Not understood. Type 10 for 10%.' : undefined} onCommit={(growth) => update((x) => ({ ...x, growth: growth.replace(/%/g, '').trim() }))} />
+            invalid={badPct(s.growth)} said={badPct(s.growth) ? FIX.pct : undefined} onCommit={(growth) => update((x) => ({ ...x, growth: growth.replace(/%/g, '').trim() }))} />
         </div>
       </Section>
       <Head id="proj-loans" title={P.moreLoans} more={more.loans} pro={pro} onTurn={turn}>
@@ -163,15 +173,15 @@ export function ProjectionsPage() {
         {pro && <div class="mt-4 max-w-xl space-y-6">
           {tl && <ProSlot id="fld-proj-tlRate" mine={!!s.tlRate.trim()} reason={v?.rates.tl} onBack={() => update((x) => ({ ...x, tlRate: '' }))}>
             <TextField id="fld-proj-tlRate" label={P.tlRate} hint={P.rateHint} unit="%" inputMode="decimal" value={s.tlRate}
-              invalid={badPct(s.tlRate)} onCommit={(tlRate) => update((x) => ({ ...x, tlRate: tlRate.replace(/%/g, '').trim() }))} />
+              invalid={badPct(s.tlRate)} said={badPct(s.tlRate) ? FIX.pct : undefined} onCommit={(tlRate) => update((x) => ({ ...x, tlRate: tlRate.replace(/%/g, '').trim() }))} />
           </ProSlot>}
           <ProSlot id="fld-proj-wcRate" mine={!!s.wcRate.trim()} reason={v?.rates.wc} onBack={() => update((x) => ({ ...x, wcRate: '' }))}>
             <TextField id="fld-proj-wcRate" label={P.wcRate} hint={P.rateHint} unit="%" inputMode="decimal" value={s.wcRate}
-              invalid={badPct(s.wcRate)} onCommit={(wcRate) => update((x) => ({ ...x, wcRate: wcRate.replace(/%/g, '').trim() }))} />
+              invalid={badPct(s.wcRate)} said={badPct(s.wcRate) ? FIX.pct : undefined} onCommit={(wcRate) => update((x) => ({ ...x, wcRate: wcRate.replace(/%/g, '').trim() }))} />
           </ProSlot>
           {tl && <ProSlot id="fld-proj-tlEmi" mine={!!s.tlEmi.trim()} reason={v?.loans} onBack={() => update((x) => ({ ...x, tlEmi: '' }))}>
             <TextField id="fld-proj-tlEmi" label={P.tlEmi} hint={P.tlEmiHint} unit="₹" inputMode="decimal" value={s.tlEmi} tidy={tidyAmount}
-            invalid={bad(s.tlEmi)} onCommit={(tlEmi) => update((x) => ({ ...x, tlEmi }))} />
+            invalid={bad(s.tlEmi)} said={bad(s.tlEmi) ? FIX.amount : undefined} onCommit={(tlEmi) => update((x) => ({ ...x, tlEmi }))} />
           </ProSlot>}
         </div>}
       </Head>
@@ -179,17 +189,17 @@ export function ProjectionsPage() {
         {pro && <div class="mt-4 space-y-5">
           <div class="grid max-w-xl gap-4 sm:grid-cols-2">{pastColumns(s).map((c) =>
             <TextField key={c.id} id={`fld-proj-intangibles-${c.id}`} label={P.intangibles(c.name)} hint={P.intangiblesHint} unit="₹" inputMode="decimal" value={s.intangibles[c.id]} tidy={tidyAmount}
-              invalid={bad(s.intangibles[c.id])} onCommit={(t) => update((x) => ({ ...x, intangibles: { ...x.intangibles, [c.id]: t } }))} />)}</div>
+              invalid={bad(s.intangibles[c.id])} said={bad(s.intangibles[c.id]) ? FIX.amount : undefined} onCommit={(t) => update((x) => ({ ...x, intangibles: { ...x.intangibles, [c.id]: t } }))} />)}</div>
           {/* T13 (LAW1b): a firm’s partners, only once the business is said to be a firm. */}
           {s.borrower === 'firm' && <PartnersBoxes id="fld-proj-partners" class="max-w-xl" value={s.partners} onChange={(f) => update((x) => ({ ...x, partners: f(x.partners ?? {}) }))} />}
           <div class="max-w-sm"><TextField id="fld-proj-existing" label={P.existing} unit="₹" inputMode="decimal" value={s.existingLimit} tidy={tidyAmount}
-            invalid={bad(s.existingLimit)} onCommit={(existingLimit) => update((x) => ({ ...x, existingLimit }))} /></div>
+            invalid={bad(s.existingLimit)} said={bad(s.existingLimit) ? FIX.amount : undefined} onCommit={(existingLimit) => update((x) => ({ ...x, existingLimit }))} /></div>
           <label class="flex items-start gap-2 text-ink">
             <input id="fld-proj-quasi" type="checkbox" class="mt-1" checked={s.quasi} onChange={(e) => { const quasi = (e.currentTarget as HTMLInputElement).checked; update((x) => ({ ...x, quasi })); }} />
             <span>{P.quasi}<span class="block text-sm text-ink-muted">{P.quasiHint}</span></span>
           </label>
           <div class="max-w-sm"><TextField id="fld-proj-collateral" label={P.collateral} unit="₹" inputMode="decimal" value={s.collateral} tidy={tidyAmount}
-            invalid={bad(s.collateral)} onCommit={(collateral) => update((x) => ({ ...x, collateral }))} /></div>
+            invalid={bad(s.collateral)} said={bad(s.collateral) ? FIX.amount : undefined} onCommit={(collateral) => update((x) => ({ ...x, collateral }))} /></div>
           <label class="flex items-start gap-2 text-ink">
             <input id="fld-proj-fresh" type="checkbox" class="mt-1" checked={s.limitCase === 'fresh'} onChange={(e) => { const on = (e.currentTarget as HTMLInputElement).checked; update((x) => ({ ...x, limitCase: on ? 'fresh' : '' })); }} />
             <span>{P.fresh}<span class="block text-sm text-ink-muted">{P.freshHint}</span></span>
@@ -198,7 +208,7 @@ export function ProjectionsPage() {
       </Head>
     </div>
     <Result s={s} p={p} update={update} mark={(id, was) => setMarks((m) => ({ ...m, [id]: was }))} />
-    <div class="min-w-0 lg:col-span-2 lg:col-start-2 lg:row-start-3 lg:max-w-[56rem]">
+    <div class="min-w-0 lg:col-span-2 lg:col-start-1 lg:row-start-4 lg:max-w-[56rem]">
       {v && <>
         <RatioYears rows={v.ratios} id="proj-ratio-years" testid="proj-ratio-years" title={P.ratiosTitle} lede={P.ratiosLede} />
         <Funding years={v.funding} pct={v.marginPct} />
@@ -218,7 +228,7 @@ export function ProjectionsPage() {
         <a href="/cma/" data-testid="proj-make-cma" class={`${LINK} mt-2`} onClick={() => { keepDraft('cma', cmaFrom(s, p.p)); keepDraft('cma-way', 'type'); }}>{P.toCma}</a>
       </section>}
     </div>
-    <AnswerBar to="result" testid="proj-answer-bar" text={v ? `${P.limitLabel(v.limit.fy)}: ${v.limit.text}. ${v.verdict}` : statusText(p)} />
+    <AnswerBar desk to="result" testid="proj-answer-bar" text={v ? `${P.limitLabel(v.limit.fy)}: ${v.limit.text}. ${v.verdict}` : statusText(p)} />
   </div>;
 }
 
@@ -257,25 +267,49 @@ type RailId = (typeof RAIL)[number]['id'];
 const headOf = (id: string): RailId => (/^fld-proj-(growth|est)$/.test(id) ? 'growth' : /^fld-proj-(tlRate|wcRate|tlEmi)$/.test(id) ? 'proj-loans'
   : /^fld-proj-(partners|intangibles|existing|quasi|collateral|fresh)/.test(id) ? 'proj-business' : 'books');
 /** Every answer given, read back as typed under its head (RAIL1); `box(id)` is the way to its box. */
-function caseOf(s: ProjState, box: (id: string) => () => void, today: number, marks: Partial<Record<LeverId, string>>): Record<RailId, CaseEntry[]> {
-  const e = (key: string, label: string, text: string | false | undefined, id = `fld-proj-${key}`): CaseEntry[] => (text ? [{ key, label, text, go: box(id) }] : []);
-  const rs = (t: string | undefined) => !!t?.trim() && `₹${t.trim()}`, pc = (t: string) => !!t.trim() && `${t.trim()}%`;
+function caseOf(s: ProjState, box: (id: string) => () => void, today: number, marks: Partial<Record<LeverId, string>>): Record<RailId, ReviewLine[]> {
+  const e = (key: string, label: string, text: string | false | undefined, id = `fld-proj-${key}`, limit?: string): ReviewLine[] => (text ? [{ key, label, text, go: box(id), ...(limit ? { limit } : {}) }] : []);
+  // A figure typed wrong and kept in its box (REVIEW3): flagged on its line with the fix its box says.
+  const amt = (t: string | undefined) => (bad(t ?? '') ? FIX.amount : undefined), pct = (t: string) => (badPct(t) ? FIX.pct : undefined);
+  // A figure the engine cannot read is read back as typed, never dressed as rupees or a rate (REVIEW3).
+  const rs = (t: string | undefined) => !!t?.trim() && (bad(t) ? t.trim() : `₹${t.trim()}`), pc = (t: string) => !!t.trim() && (badPct(t) ? t.trim() : `${t.trim()}%`);
   const years = pastColumns(s);
   return {
     books: [...e('year', P.year, s.startYear !== today && projYears(s.startYear).est),
       ...e('audited', P.booksShort, !!s.audited && P.audited.find((o) => o.value === s.audited)?.label),
       ...e('borrower', P.borrowerShort, !!s.borrower && BORROWERS.find((b) => b.id === s.borrower)?.label),
       ...years.flatMap((c) => { const row = s.books[c.id], n = HEADS.filter((h) => row[h.id].trim()).length;
-        return e(`books-${c.id}`, c.fy, !!n && (row.sales.trim() ? `${P.salesShort} ₹${row.sales.trim()}` : P.typedN(n)), `fld-proj-${c.id}-sales`); })],
-    growth: [...e('est', P.estShort, rs(s.estSales)), ...e('growth', P.growthQ, pc(s.growth))],
-    'proj-loans': [...e('tlRate', P.tlRate, pc(s.tlRate)), ...e('wcRate', P.wcRate, pc(s.wcRate)), ...e('tlEmi', P.tlEmiShort, rs(s.tlEmi))],
-    'proj-business': [...years.flatMap((c) => e(`intangibles-${c.id}`, P.intangiblesShort(c.fy), rs(s.intangibles[c.id]))),
-      ...e('existing', P.existingShort, rs(s.existingLimit)), ...e('quasi', P.quasiShort, s.quasi && P.yes),
-      ...e('collateral', P.collateralShort, rs(s.collateral)), ...e('fresh', P.freshShort, s.limitCase === 'fresh' && P.yes),
+        const wrong = HEADS.filter((h) => bad(row[h.id])), first = wrong[0]?.id ?? 'sales';
+        return e(`books-${c.id}`, c.fy, !!n && (row.sales.trim() ? `${P.salesShort} ${rs(row.sales)}` : P.typedN(n)), `fld-proj-${c.id}-${first}`,
+          wrong.length ? FIX.cells(wrong.map((h) => h.label)) : undefined); })],
+    growth: [...e('est', P.estShort, rs(s.estSales), undefined, amt(s.estSales)), ...e('growth', P.growthQ, pc(s.growth), undefined, pct(s.growth))],
+    'proj-loans': [...e('tlRate', P.tlRate, pc(s.tlRate), undefined, pct(s.tlRate)), ...e('wcRate', P.wcRate, pc(s.wcRate), undefined, pct(s.wcRate)),
+      ...e('tlEmi', P.tlEmiShort, rs(s.tlEmi), undefined, amt(s.tlEmi))],
+    'proj-business': [...years.flatMap((c) => e(`intangibles-${c.id}`, P.intangiblesShort(c.fy), rs(s.intangibles[c.id]), undefined, amt(s.intangibles[c.id]))),
+      ...e('existing', P.existingShort, rs(s.existingLimit), undefined, amt(s.existingLimit)), ...e('quasi', P.quasiShort, s.quasi && P.yes),
+      ...e('collateral', P.collateralShort, rs(s.collateral), undefined, amt(s.collateral)), ...e('fresh', P.freshShort, s.limitCase === 'fresh' && P.yes),
       // The plans used at the check, each marked with what it was (MEND1d), a tap to the changes in use.
       ...LEVER_ORDER.filter((id) => s.levers[id].trim()).map((id) => ({ key: `lever-${id}`, label: P.mend.rail[id], text: leverTyped(id, s.levers[id].trim()), go: box('proj-used'),
         ...(marks[id] !== undefined ? { was: marks[id] } : {}) }))],
   };
+}
+
+/** A chapter's sums and assumptions, the engine's figures as the view says them (rule 12): each year's net profit and where the
+ * balance sheet stands, this year's growth from the estimate, and the rates and repayment the page took where none was typed. */
+function sumsOf(id: RailId, s: ProjState, v: ProjPreview['view'], more: (id: string) => (e: Event) => void): Pick<ReviewChapter, 'sums' | 'assumed'> {
+  if (id === 'books') {
+    const rows = pastColumns(s).map((c) => ({ c, x: booksTotals(s, c.id) })).filter(({ x }) => x.netProfit !== undefined);
+    return rows.length ? { sums: <>{rows.map(({ c, x }) => <Total key={c.id} quiet label={`${P.netProfit}, ${c.fy}`} value={`₹${tidyAmount(String(x.netProfit))}`}
+      note={x.differs ? P.differsShort(`₹${tidyAmount(String(Math.abs(x.differs)))}`) : undefined} />)}</> } : {};
+  }
+  if (!v) return {};
+  if (id === 'growth') return s.estSales.trim() && !bad(s.estSales) ? { sums: <Total quiet label={P.growthThis} value={v.growth.est} /> } : {};
+  if (id === 'proj-loans') return { assumed: [
+    ...(asksTermLoans(s) && !s.tlRate.trim() ? [{ id: 'tlRate', what: P.tlRate, shown: v.rates.tl, go: more('fld-proj-tlRate') }] : []),
+    ...(!s.wcRate.trim() ? [{ id: 'wcRate', what: P.wcRate, shown: v.rates.wc, go: more('fld-proj-wcRate') }] : []),
+    ...(asksTermLoans(s) && !s.tlEmi.trim() ? [{ id: 'tlEmi', what: P.tlEmiShort, shown: v.repaid, go: more('fld-proj-tlEmi') }] : []),
+  ] };
+  return {};
 }
 
 /** Where the first thing still needed is answered: the books' choice, who runs the business, the growth, a box under More
@@ -283,11 +317,14 @@ function caseOf(s: ProjState, box: (id: string) => () => void, today: number, ma
 function needGo(n: string, s: ProjState): { to: string; onClick?: (e: Event) => void } {
   if (n.startsWith('Whether')) return { to: 'fld-proj-audited' };
   if (n.startsWith('Who runs')) return { to: 'fld-proj-borrower' };
-  if (/growth rate/.test(n) && !s.growth.trim()) return { to: 'fld-proj-growth' };
+  // A figure typed and kept that the engine cannot read goes to its own box, never to the books (REVIEW3).
+  if (/growth rate/.test(n)) return { to: 'fld-proj-growth' };
+  if (n.startsWith('This year’s sales')) return { to: 'fld-proj-est' };
   if (n.startsWith('How the term loans')) return { to: 'fld-proj-last-tlDue12' };
   const more = n.startsWith('The term loans’ rate') ? 'fld-proj-tlRate' : n.startsWith('The cash-credit rate') ? 'fld-proj-wcRate'
     : n.startsWith('The partners’') ? 'fld-proj-partners-pay' : n.startsWith('The interest to partners') ? 'fld-proj-partners-interest' : n.startsWith('The rate of interest to partners') ? 'fld-proj-partners-rate'
-    : /instalment/.test(n) ? 'fld-proj-tlEmi' : n.startsWith('The intangible') ? 'fld-proj-intangibles-last' : n.startsWith('The year') ? 'fld-proj-year' : undefined;
+    : /instalment/.test(n) ? 'fld-proj-tlEmi' : n.startsWith('The intangible') ? 'fld-proj-intangibles-last' : n.startsWith('The limit you have now') ? 'fld-proj-existing'
+    : n.startsWith('The collateral') ? 'fld-proj-collateral' : n.startsWith('The year') ? 'fld-proj-year' : undefined;
   return more ? { to: more, onClick: toMore(more) } : { to: 'read' };
 }
 
@@ -314,9 +351,8 @@ function Result({ s, p, update, mark }: { s: ProjState; p: ProjPreview; update: 
   const v = p.view;
   const setLever = (id: LeverId, value: string) => update((x) => ({ ...x, levers: { ...x.levers, [id]: value } }));
   const ready = !!v && !p.blocked;
-  // Pinned beside the books only while it holds one screen (UX-32 B1).
-  const [panel, pinned] = useFitsScreen<HTMLElement>();
-  return <div class="min-w-0 lg:col-start-3 lg:row-span-2 lg:row-start-1"><section ref={panel} id="result" aria-labelledby="result-h" data-under-bar data-pinned={pinned ? '' : undefined} class="answer-panel mt-10 [--under-gap:1rem] lg:mt-4">
+  // Under the questions (REVIEW3), the data review beside it holding the case.
+  return <div class="min-w-0 lg:col-start-1 lg:row-start-3"><section id="result" aria-labelledby="result-h" class="mt-16 scroll-mt-24">
     <h2 id="result-h" tabIndex={-1} class="sr-only">{P.result}</h2>
     <div class="paper shadow-paper rounded-card p-4 sm:p-6">
       {ready && v && <Verdict q={P.asked} id={v.misses || v.gap.length ? 'proj-misses' : 'proj-verdict'} work={workWords(v.misses, v.checks.filter((k) => k.verdict === 'wait').length, v.cashRunsOut)}

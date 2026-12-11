@@ -243,7 +243,7 @@ export function EstimateWorked() {
         ...(r.bad ? { limit: r.bad } : { note: { text: r.below!, quiet: true } }) }))] : [];
     const out: ReviewLine[] = asksOf(s, h).filter((id) => given(s, id)).map((id) => ({ key: id, label: E.named[id], text: saidOf(s, id), go: () => goAsk(id) }));
     const area = areaProblem(s.area);
-    if (area && asksOf(s, h).includes('area')) out.push({ key: 'area', label: E.named.area, text: s.area, limit: area, go: () => goAsk('area') });
+    if (area && asksOf(s, h).includes('area')) out.push({ key: 'area', label: E.named.area, text: s.area, limit: area, counted: true, go: () => goAsk('area') });
     return out;
   };
   const sumsIn = (h: HeadId) => {

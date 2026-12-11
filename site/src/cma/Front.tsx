@@ -333,7 +333,7 @@ function CmaOne({ example, onLoad, onClear }: { example: boolean; onLoad: () => 
     if (id === 'figures') return way ? [{ key: 'way', label: F.shorts.figures, text: F.ways.find((w) => w.value === way)?.title ?? '', go: () => openHead('figures') }] : [];
     if (id === 'books') return way === 'read' || way === 'type' ? columnsOf(s.startYear).filter((c) => c.kind === 'audited').flatMap((c) => {
       const row = s.figures[c.id], n = HEADS.filter((h) => row[h.id].trim()).length, off = HEADS.filter((h) => cellBad(row[h.id]));
-      return n ? [{ key: c.id, label: c.fy, text: row.sales.trim() ? `${F.salesShort} ₹${row.sales.trim()}` : F.typedN(n), go: () => openHead('books'),
+      return n ? [{ key: c.id, label: c.fy, text: row.sales.trim() ? `${F.salesShort} ${cellBad(row.sales) ? row.sales.trim() : `₹${row.sales.trim()}`}` : F.typedN(n), go: () => openHead('books'),
         ...(off.length ? { limit: F.cellsOff(off.map((h) => h.label)) } : {}) }] : [];
     }) : [];
     if (id === 'sales') return salesBad ? [{ key: 'sales', label: F.salesLabel, text: salesBad.t, limit: salesBad.problem, go: () => toBox('fld-cma-proj-sales') }]
@@ -375,7 +375,7 @@ function CmaOne({ example, onLoad, onClear }: { example: boolean; onLoad: () => 
     </>} rail={
     // REVIEW2 (D-UX-433): the case so far on the right from 1024 px, the CMA as it is being made; on a phone a slim bar opens it.
     <DataReview chapters={chapters} at={at} onGo={(i) => goHead(stops[i])} all={head === LAST} title={fit.doc.name} untitled={F.review.untitled}
-      label={F.form.rail} tid={(id) => `cma-head-${id}`} left={total} leftTid="cma-left" sheet={F.review.sheet} end={F.review.end} />}>
+      label={F.form.rail} tid={(id) => `cma-head-${id}`} counted left={total} leftTid="cma-left" sheet={F.review.sheet} end={F.review.end} />}>
     <div class="mt-6">{stops.filter((x): x is Exclude<Stop, 'check'> => x !== LAST).map(section)}{answerPage}</div>
     <div class="mt-10 flex max-w-3xl items-center gap-2">
       {prev && <button type="button" data-testid="cma-back" class={BUTTON} onClick={() => goHead(prev)}>{F.form.back}</button>}

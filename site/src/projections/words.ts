@@ -6,7 +6,9 @@ export const P = {
   lead: 'Last year’s books and one growth rate: this year’s estimate and three years ahead, every ratio against its benchmark, and the limit.',
   books: 'Your books',
   // The case so far on the rail (RAIL1): each answer's short name, read back beside what was typed.
-  rail: 'Parts of the projections', booksShort: 'Books', borrowerShort: 'Who runs it', salesShort: 'Sales', typedN: (n: number) => `${n} figure${n === 1 ? '' : 's'} given`,
+  rail: 'Parts of the projections', untitled: 'The business’s name, not given yet', sheet: 'Your projections so far', end: 'Your projections',
+  growthThis: 'Growth this year, from your estimate', differsShort: (t: string) => `The two sides of the balance sheet differ by ${t}`,
+  booksShort: 'Books', borrowerShort: 'Who runs it', salesShort: 'Sales', typedN: (n: number) => `${n} figure${n === 1 ? '' : 's'} given`,
   estShort: 'Sales this year', tlEmiShort: 'Term-loan instalment', intangiblesShort: (fy: string) => `Intangibles, ${fy}`, existingShort: 'Limit today',
   quasiShort: 'Promoters’ loans as own funds', collateralShort: 'Collateral', freshShort: 'Fresh or enhanced limit', yes: 'Yes',
   // The verdict's question, above its word in the DSCR's headline type (UX-19.4).

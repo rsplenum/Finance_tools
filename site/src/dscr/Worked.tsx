@@ -491,11 +491,12 @@ export function DscrWorked() {
     const rows = view.sections.flatMap((x) => x.rows.filter((r) => r.whose === 'yours' && rowStep(r, x.id) === st.id));
     const out: ReviewLine[] = rows.map((x) => { const was = used?.was && (x.key === 'amount' ? used.was.amount : x.key === 'years' ? used.was.term : undefined);
       const bd = x.edit.kind === 'fact' ? bad[x.edit.id] : undefined;
-      return { key: x.key, label: x.label, text: bd?.t ?? x.value, go: () => openRow(x), ...(bd ? { limit: problemOf(x.edit.kind === 'fact' ? x.edit.id : undefined, bd) } : {}),
+      // A wrong figure in a box never filled right is still asked for (`left`): counted once, not again for its flag.
+      return { key: x.key, label: x.label, text: bd?.t ?? x.value, go: () => openRow(x), ...(bd ? { limit: problemOf(x.edit.kind === 'fact' ? x.edit.id : undefined, bd), counted: x.edit.kind === 'fact' && left.includes(x.edit.id) } : {}),
         ...(pro && x.edit.kind === 'slot' ? { yours: true } : {}), ...(was !== undefined && was !== x.value ? { was } : {}) }; });
     for (const id of st.facts) { const bd = bad[id];
-      if (bd && !rows.some((r) => r.edit.kind === 'fact' && r.edit.id === id)) out.push({ key: `bad-${id}`, label: SHORT[id] ?? questionOf(c, id).question, text: bd.t, limit: problemOf(id, bd),
-        go: () => { goHead(st.id); afterDraw(() => focusBox(document.getElementById(`fld-fd-${id}`))); } }); }
+      if (bd && !rows.some((r) => r.edit.kind === 'fact' && r.edit.id === id)) out.push({ key: `bad-${id}`, label: SHORT[id] ?? questionOf(c, id).question, text: bd.t, limit: problemOf(id, bd), counted: left.includes(id),
+        go:() => { goHead(st.id); afterDraw(() => focusBox(document.getElementById(`fld-fd-${id}`))); } }); }
     return out;
   };
   const loanEnd = steps.some((x) => x.id === 'repay') ? 'repay' : 'loan';
