@@ -684,11 +684,11 @@ html:has(body[data-look='new']):has([data-steps]) { scroll-padding-top: calc(var
 .stack-pile { position: relative; aspect-ratio: 1 / 1.4142; margin-right: 1.25rem; margin-bottom: 0.5rem; cursor: zoom-in; isolation: isolate; }
 .stack-pile .sheets { display: block; position: absolute; inset: 0; }
 .stack-pile .sheet { position: absolute; inset: 0; overflow: hidden; transform-origin: 50% 100%; will-change: transform; }
-/* The sheet is the A4 frame; a page that runs on is cut by it, and moved up inside it when a tab asks for its second chapter. */
-.stack-pile .sheet-in { transition: transform 0.42s cubic-bezier(.3,.7,.2,1); }
-@media (prefers-reduced-motion: reduce) { .stack-pile .sheet-in { transition: none; } }
-/* A page longer than A4 (a part that flows on) fades into its own paper at the foot, never into the page under it. */
-.stack-pile .sheet::after { content: ''; position: absolute; inset: auto 0 0; height: 9cqw; background: linear-gradient(transparent, var(--paper)); pointer-events: none; }
+/* The A4 frame: a page that runs on fades out at its foot into its own paper (the sheet behind the mask), and its lines move up
+ * inside it when a tab asks for the second chapter on the sheet. */
+.stack-pile .sheet-in { max-height: 141.4cqw; overflow: hidden; mask-image: linear-gradient(to bottom, #000 calc(100% - 9cqw), transparent); }
+.stack-pile .sheet-in > * { transform: translateY(var(--shift, 0)); transition: transform 0.42s cubic-bezier(.3,.7,.2,1); }
+@media (prefers-reduced-motion: reduce) { .stack-pile .sheet-in > * { transition: none; } }
 /* At a pile's size a year in a table head can tip onto two lines at its hyphen (RC-4): the cells hold their line. */
 .stack-pile .sheet-table :is(th, td) { white-space: nowrap; }
 .stack-pile .sheet-locked .sheet-ghost { gap: 4cqw; margin-top: 8cqw; }
@@ -707,9 +707,9 @@ html:has(body[data-look='new']):has([data-steps]) { scroll-padding-top: calc(var
 .stack-tab:hover { color: var(--ink); background: var(--paper, var(--surface)); }
 .stack-tab[aria-pressed='true'] { color: var(--on-paper, var(--ink)); background: var(--paper, var(--surface)); box-shadow: inset 3px 0 0 var(--marigold); font-weight: 600; }
 .stack-tab:focus-visible { outline: 2px solid var(--focus, var(--color-focus)); outline-offset: 1px; }
-/* A narrow tab shows the number; its name is still its name to a screen reader. */
+/* A tab shows the chapter's number, so the pile keeps its size; its name is its name to a screen reader and on hover, and the
+ * line under the pile names the page on top. */
 .stack-tab-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-@container (min-width: 27rem) { .stack-tab-short { display: none; } .stack-tab-name { position: static; width: auto; height: auto; clip-path: none; text-overflow: ellipsis; } }
 .stack-say { margin-top: 0.5rem; max-width: 23rem; }
 .stack-say > * + * { margin-top: 0.25rem; }
 /* The files read their own column: beside the pile, one card under another. */

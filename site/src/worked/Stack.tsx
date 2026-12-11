@@ -79,7 +79,7 @@ export function Stack({ doc, pages, only, total, onRead, tid, children }: {
     all.forEach((el, i) => { el.dataset.z = String(n - depth(n, i)); });
     // A chapter that flows on under another on its sheet (the basis under the cost) is brought to the page's top edge.
     const inner = all[top]?.querySelector<HTMLElement>('.sheet-in'), at = inner?.querySelector<HTMLElement>(`[data-part="${CSS.escape(chapter?.part ?? '')}"]`);
-    if (inner) inner.style.transform = at && at.previousElementSibling ? `translateY(${-(at.offsetTop - inner.clientWidth * 0.06)}px)` : '';
+    if (inner) inner.style.setProperty('--shift', at && at.previousElementSibling ? `${-(at.offsetTop - inner.clientWidth * 0.06)}px` : '0px');
     was.current = top;
   }, [top, doc, chapter?.part]);
 
