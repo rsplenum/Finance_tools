@@ -38,4 +38,6 @@ No MUST as marked; two SHOULDs taken as MUSTs, as each put a wrong figure or a t
 
 ## End
 
-(filled at the merge)
+- Merged: PR #496, the project report's linked fields flagged where they are asked and listed with "Take all" on the check (a holiday that ends before the first sale, PMEGP's years outside 3 to 7, a holiday and years past 180 months), and the cover's activity drawn from the products named.
+- Carried: the nine items above, for a later polish row.
+- For Rahul: walk the report on Meera's case with a 3-month holiday and 16 years (the shots in `docs/rows/mode3c/`), and say whether the notes read better than silence.
