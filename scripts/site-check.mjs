@@ -3140,7 +3140,7 @@ check('report-8', '/project-report/', async () => {
   const wide = await open('/project-report/', { scheme: 'light', draft: 'reportExample', width: 1440 });
   const wideAt = () => wide.page.locator('[data-builder]').getAttribute('data-at');
   if (await wide.page.locator('[data-pro]').count()) wide.v('UX-24.3, 1440 px: Simple shows Professional\'s boxes');
-  await wide.page.getByTestId('rep-head-loan').click();
+  await wide.page.getByTestId('rep-bar-loan').click();
   await repPro(wide.page);
   if (await wideAt() !== 'loan' || !(await wide.page.locator('[data-pro]').count())) wide.v(`UX-24.5, 1440 px: Professional on at the loan shows ${await wideAt()}, with ${await wide.page.locator('[data-pro]').count()} of its boxes`);
   await layout(wide.page, wide.v, 'MODE3, the loan in Professional, 1440 px');

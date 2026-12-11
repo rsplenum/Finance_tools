@@ -28,3 +28,5 @@ Brief: `docs/briefs/sheet/README.md` (Rahul's recording, 12-12-2026). Branched o
 
 ## For Rahul
 - Does the sheet read as your recording's? Walk it at 390 and 1440 on the preview: blank, half-filled, the Meera Foods example.
+
+Rahul, 11-12-2026: "remove this" (the panel's step line, count and dots). From 84rem, where the step bar names the steps on the left, the panel is the sheet alone (the count stays for a screen reader); from 1024 to 1343 px the step bar is hidden, so the dots stay there as the only way to the steps. Scripts that tap a step at 1440 use the step bar (`tapHead` in `scripts/stepped.mjs`).

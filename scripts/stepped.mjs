@@ -78,6 +78,9 @@ const steppedLocator = (page, loc) => new Proxy(loc, { get(t, k) {
 export const tapHead = async (page, head) => {
   if (await head.isVisible()) { await head.click(); return; }
   const i = await head.evaluate((x) => [...x.closest('ol').children].indexOf(x.closest('li')));
+  // From 84rem the report's panel is the sheet alone (SHEET1): the step bar on the left names the steps, in the same order.
+  const bar = page.locator('[data-bar-col] button').nth(i);
+  if (await bar.isVisible().catch(() => false)) { await bar.click(); return; }
   await page.locator('[data-case-bar]').first().click();
   await page.getByTestId('case-list-head').nth(i).click();
 };
