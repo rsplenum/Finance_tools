@@ -19,7 +19,7 @@
  * `nav[data-steps]` with a head `tid(id)` a chapter and its count `tid(id)-left`, a line a plan changed `case-changed`.
  * Nothing here works out a figure: the tool hands in its lines, its sums drawn, and its counts.
  */
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
 import { PRO_TAG, useFitsScreen } from '../fields';
 import { ALL_ANSWERED, questionsLeft } from '../verdict';
@@ -63,12 +63,19 @@ export function DataReview(p: {
 }) {
   const [open, setOpen] = useState(false);
   const [ref, fits] = useFitsScreen<HTMLDivElement>();
-  // Every chapter open only while the whole case fits the window; past it, the review folds to the chapter in hand and
-  // stays pinned (the old rail did the same, RAIL1).
-  const [fold, setFold] = useState(false);
-  useEffect(() => setFold(false), [p.all]);
-  useEffect(() => { if (p.all && !fits && !fold) setFold(true); }, [p.all, fits, fold]);
-  const all = p.all && !fold;
+  // The review stays pinned beside the step (RAIL1): while the whole of it does not fit the window under the site's bar it
+  // folds, a stage at a time before the paint: first every chapter but the one in hand (where all were open), then that
+  // chapter's sums and assumptions, which stay on the step itself. A new step or a new stop starts unfolded.
+  const stop = `${p.at}|${p.all ? 1 : 0}`;
+  const [folded, setFolded] = useState({ stop, level: 0 });
+  const level = folded.stop === stop ? folded.level : 0;
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || level >= 2 || !matchMedia('(min-width: 64rem)').matches) return;
+    const top = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--bar-h')) || 68;
+    if (el.scrollHeight > innerHeight - top - 32) setFolded({ stop, level: level + 1 });
+  });
+  const all = p.all && level === 0, bare = level >= 2;
   const n = p.chapters.length, count = p.left ? questionsLeft(p.left) : ALL_ANSWERED, cur = p.chapters[p.at];
   const fresh = useFresh(p.chapters);
   // The sheet closes on a wider screen, where the review stands beside the step.
@@ -84,9 +91,10 @@ export function DataReview(p: {
   const list = (sheet: boolean) => { let said = false; return p.chapters.map((ch, i) => {
     const here = i === p.at, done = !here && ch.done, run = sheet ? (g: () => void) => close(g) : (g: () => void) => g();
     const shown = sheet ? ch.lines.length > 0 || here : here || !!all;
+    const lean = bare && !sheet;
     const key = ch.key ?? ch.lines.find((l) => l.text)?.text;
     const left = ch.done ? 0 : ch.left;
-    const assumed = shown ? ch.assumed ?? [] : [];
+    const assumed = shown && !lean ? ch.assumed ?? [] : [];
     const tagged = assumed.length > 0 && !said;
     if (assumed.length) said = true;
     return <li key={ch.id} data-state={here ? 'now' : done ? 'done' : ch.lines.length ? 'some' : 'none'}>
@@ -98,7 +106,7 @@ export function DataReview(p: {
         {!shown && (key ? <span class="review-key">{key}</span> : !done && !ch.stop && <span aria-hidden="true" class="review-rule" />)}
         {left > 0 && <span data-testid={sheet ? undefined : `${p.tid(ch.id)}-left`} class="review-left"><span class="sr-only">, </span><span aria-hidden="true">{left}</span><span class="sr-only"> left</span></span>}
       </button>
-      {shown ? <Chapter ch={ch} run={run} fresh={fresh} assumed={assumed} tagged={tagged} />
+      {shown ? <Chapter ch={lean ? { ...ch, sums: undefined } : ch} run={run} fresh={fresh} assumed={assumed} tagged={tagged} />
         // Folded: the lines stay for a reader to find, out of sight until the chapter opens.
         : ch.lines.length > 0 && <div hidden>{ch.lines.map((l) => <button key={l.key} type="button" data-case-entry data-k={l.key} title={`${l.label}: ${l.text}`} onClick={() => run(l.go)}>{l.label}: {l.text}</button>)}</div>}
     </li>;

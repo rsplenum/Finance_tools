@@ -346,12 +346,13 @@ function CmaOne({ example, onLoad, onClear }: { example: boolean; onLoad: () => 
   const sumsOf = (id: Stop) => {
     if (id === 'sales' && one) return <>
       <Total label={F.review.need} value={rs(one.need)} quiet /><Total label={F.review.margin} value={rs(one.margin)} quiet />
-      <Total label={F.review.bank} value={rs(one.limit)} note={leaves} testid="cma-review-first" /></>;
-    if (id === LAST && byBooks) return <>{v.limits.filter((l) => !(noToday && l.key === 'today')).map((l) => <Total key={l.key} label={l.label} value={l.text} quiet={l.key !== 'limit'} testid={l.key === 'limit' ? 'cma-review-limit' : undefined} />)}</>;
+      <Total label={F.review.bank} value={rs(one.limit)} note={one.aboveLine ? `${F.firstAbove(rs(one.limit), rs(one.need))}. ${F.above}` : leaves} testid="cma-review-first" /></>;
+    if (id === LAST && byBooks) return <>{v.limits.filter((l) => !(noToday && l.key === 'today')).map((l) => <Total key={l.key} label={l.label} value={l.text} quiet={l.key !== 'limit'} testid={l.key === 'limit' ? 'cma-review-limit' : undefined}
+      note={l.key !== 'limit' ? undefined : above ? `${last.n > 0 ? F.readingAbove(last.text, lastFy, above) : F.readingAboveNil(lastFy, above)}. ${F.above}` : penN > 0 ? F.pencil(penN) : undefined} />)}</>;
     return undefined;
   };
   const chapters: ReviewChapter[] = stops.map((id) => id === LAST
-    ? { id, name: F.shorts[id], left: 0, done: whole, lines: [], stop: true, sums: sumsOf(id), ...(byBooks ? { key: last.text } : one ? { key: rs(one.limit) } : {}) }
+    ? { id, name: F.shorts[id], left: 0, done: whole, lines: [], stop: true, sums: sumsOf(id), ...(byBooks ? (above ? {} : { key: last.text }) : one && !one.aboveLine ? { key: rs(one.limit) } : {}) }
     : { id, name: F.shorts[id], left: lefts[id].length, done: doneOf(id, lefts, { fit, way, whole: books }), lines: linesOf(id), sums: sumsOf(id) });
   return <div ref={root} data-testid="report" data-across data-mode={pro ? 'pro' : 'simple'} class="pb-6" onClickCapture={linked} {...{ onreveal: (e: Event) => into(e.target as Element) }}>
     <FlowMark f={flow} />{pop.sheet}

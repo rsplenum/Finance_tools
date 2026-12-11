@@ -20,3 +20,6 @@ The check contract of the old rail: `[data-rail-col] > [data-case-rail]` pinned 
 
 - The projections and the repayment schedule still use `worked/CaseRail.tsx`; REVIEW3 moves them and deletes it.
 - With a figure typed wrong and kept in its box, the count still says all is answered (the last good figure holds in the engine).
+- From the one review. The MUSTs are fixed here: the panel folds in stages so it stays pinned on long DSCR steps, and the CMA's first figure and limit keep their "over ₹5 crore" and pencil warnings (no bare figure folded then). Carried:
+  - SHOULD: tapping a flagged DSCR line focuses the step's heading, not the box (`dscr/Worked.tsx`, the case rows' go); the estimate's assumptions in the review take no tap (`estimate/Worked.tsx`, no `go`); the estimate in Simple reads exact rupees in the review while the answer says "about ₹21 lakh".
+  - MINOR: `Shape` and Desk's `side` unused now; the `form.step`, `done`, `left` words unused in the three words files; the CMA's Figures chapter repeats its name as its line's label; "25% of sales" and "5% of sales" typed into the words, not read from the engine's dated data (as before, `Front.tsx`); the fold does not undo when the window widens.
