@@ -23,6 +23,7 @@ import { projectReport, type Report, type ReportInput } from '../engine/report';
 import { diagnose } from '../engine/ratios';
 import { benchmarkFields, levelsOf, withBenchmark } from '../site/src/board-model';
 import { sameValue } from '../site/src/amount';
+import { answerRows } from '../site/src/report/answers';
 import { SITE_NAME } from '../site/src/site';
 import { shortFigures } from './chart-sources';
 import { SOLD_BY, soldBy } from '../engine/sold-by';
@@ -149,9 +150,10 @@ describe('the project report to download', () => {
     expect(text).not.toMatch(/Tandon|Nayak|MPBF/i);
   });
   it('holds no figure the tree, the page or the user did not give (rule 12)', () => {
+    // The sheet reads typed answers back as the page's rail does (`answerRows`, SHEET1): "1 L" prints as ₹1,00,000.
     const tree = JSON.stringify(composeReport(treeInput(R, p, TODAY)));
     // A chart's amounts in lakh or crore count only as the amount drawn, written short (UX-43.10, `shortFigures`).
-    const sources = [JSON.stringify(p), JSON.stringify(R), JSON.stringify(DATA), JSON.stringify(DEFAULTS), tree, '02-10-2026', SITE_NAME, ...shortFigures(doc)].join('\n');
+    const sources = [JSON.stringify(p), JSON.stringify(R), JSON.stringify(answerRows(R)), JSON.stringify(DATA), JSON.stringify(DEFAULTS), tree, '02-10-2026', SITE_NAME, ...shortFigures(doc)].join('\n');
     // Section and table numbers (1., A.4, Chapter 6) are the document's own, not figures; nor is a version's fingerprint
     // (310B-595A-1AF8), whatever digits it starts with.
     const figures = text.replace(/^(?:\d+\.)+\d* |^\d+ (?=[A-Z])|section \d+|Chapter \d+|^A\.\d+ |\b[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}\b/gm, '').match(/\d+(?:,\d+)*(?:\.\d+)?/g) ?? [];

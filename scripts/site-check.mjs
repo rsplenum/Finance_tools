@@ -2591,8 +2591,9 @@ check('report-2', '/project-report/', async () => {
   if (await page.getByTestId('step-pop').count()) v('UX-43.14: the cover\'s facts open in a sheet, not on Your report');
   // CHECK2 (UX-42.2): the figures are read back by the data review beside the step, never a second summary on the page;
   // the page opens on the verdict, then the At a glance page itself, which lists what the cover still needs.
-  await expectFigures(page, v, page.locator('[data-steps]'), '… 37,86,301 …', 'the check: the cost of the project, in the data review');
-  await expectFigures(page, v, page.locator('[data-steps]'), '… 1,20,00,000 … 10% …', 'the check: the sales as typed, in the data review');
+  // SHEET1: the review beside the step is Rahul's business sheet, its figures in the rail (`[data-case-rail]`), not the step dots.
+  await expectFigures(page, v, page.locator('[data-case-rail]').first(), '… 37,86,301 …', 'the check: the cost of the project, in the business sheet');
+  await expectFigures(page, v, page.locator('[data-case-rail]').first(), '… 1,20,00,000 … 10% …', 'the check: the sales as typed, in the business sheet');
   if (await page.getByTestId('rep-confirm-cost').count()) v('CHECK2: the check repeats the data review in a summary of its own');
   await expectText(page, v, 'rep-glance', /^Project report.*1\. The project at a glance.*business.s name.*Cost of the project ?₹37,86,301/, 'CHECK2: the At a glance page itself, after the verdict');
   // CHECK2 review: a figure on the glance tiles never spills past its tile and hides a digit, on a phone or a desktop.
@@ -3139,7 +3140,7 @@ check('report-8', '/project-report/', async () => {
   const wide = await open('/project-report/', { scheme: 'light', draft: 'reportExample', width: 1440 });
   const wideAt = () => wide.page.locator('[data-builder]').getAttribute('data-at');
   if (await wide.page.locator('[data-pro]').count()) wide.v('UX-24.3, 1440 px: Simple shows Professional\'s boxes');
-  await wide.page.getByTestId('rep-head-loan').click();
+  await wide.page.getByTestId('rep-bar-loan').click();
   await repPro(wide.page);
   if (await wideAt() !== 'loan' || !(await wide.page.locator('[data-pro]').count())) wide.v(`UX-24.5, 1440 px: Professional on at the loan shows ${await wideAt()}, with ${await wide.page.locator('[data-pro]').count()} of its boxes`);
   await layout(wide.page, wide.v, 'MODE3, the loan in Professional, 1440 px');

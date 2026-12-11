@@ -190,7 +190,9 @@ export interface Report {
   cost: CostLine[]; fixedAssets: number; marginMoney: number; projectCost: number;
   /** The means of finance: the term loan as drawn; `interestAdded`, the interest before the first sale added to it;
    * `earnings`, the part of that interest an expansion pays from the business's own earnings; the promoters the rest. */
-  finance: { termLoan: number; interestAdded: number; earnings: number; subsidy: number; unsecured: number; promoter: number; total: number; promoterPct: number; kept: number };
+  finance: { termLoan: number; interestAdded: number; earnings: number; subsidy: number; unsecured: number; promoter: number; total: number; promoterPct: number;
+    /** The term loan’s share of the cost (SHEET1): the loan and any interest added to it, over the project cost; per cent. */
+    loanPct: number; kept: number };
   /** The interest on the term loan before the first sale (the cost's `idc` line, D-POL-13, IDC1) by who pays it: added to
    * the loan, the promoters (a new unit), the business's own earnings (an expansion). `later`: the holiday's interest
    * after the first sale added to the loan, a cost of its year never paid in cash, deducted for tax only as the
@@ -707,7 +709,7 @@ export function projectReport(x: ReportInput): Report | Needs | Blocked {
       ...(feeBeforeStart > 0 ? [{ id: 'fee' as const, label: 'Guarantee fee before sales start', amount: feeBeforeStart }] : []),
       ...(marginMoney > 0 ? [{ id: 'margin' as const, label: 'Margin for working capital', amount: marginMoney }] : [])],
     fixedAssets, marginMoney, projectCost, ...(collateral ? { collateral } : {}),
-    finance: { termLoan, interestAdded, earnings, subsidy, unsecured, promoter, total: termLoan + interestAdded + earnings + subsidy + unsecured + promoter, promoterPct: (promoter / projectCost) * 100, kept },
+    finance: { termLoan, interestAdded, earnings, subsidy, unsecured, promoter, total: termLoan + interestAdded + earnings + subsidy + unsecured + promoter, promoterPct: (promoter / projectCost) * 100, loanPct: ((termLoan + interestAdded) / projectCost) * 100, kept },
     idc,
     wcLimit: limit, years: out, ...(plan.statement.average !== undefined ? { average: plan.statement.average } : {}),
     ...(plan.statement.minimum ? { lowest: plan.statement.minimum } : {}), ...(plan.statement.without ? { without: plan.statement.without } : {}), plan,

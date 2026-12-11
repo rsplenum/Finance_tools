@@ -38,6 +38,12 @@ describe('fictional case R, year 1 (2026-27) by hand', () => {
     expect([r.finance.promoter.toFixed(2), r.finance.promoterPct.toFixed(2), r.finance.total.toFixed(2)]).toEqual(['1286301.37', '33.97', '3786301.37']);
     expect(r.cost.map((c) => c.label)).toEqual(['Building and civil works', 'Plant and machinery', 'Furniture and fixtures', 'Preliminary and pre-operative expenses', 'Margin for working capital']);
   });
+  // SHEET1: the loan's share 25,00,000 ÷ 37,86,301.37 = 66.03%; a second route, the rest of the cost once the promoters'
+  // 33.97% is taken out (no subsidy, no unsecured loans, no interest from earnings here): 100 − 33.9725 = 66.0275.
+  it('the term loan’s share of the cost', () => {
+    expect(r.finance.loanPct.toFixed(2)).toBe('66.03');
+    expect(r.finance.loanPct + r.finance.promoterPct).toBeCloseTo(100, 9);
+  });
   // Sources 12,86,301.37 + 25,00,000 + 11,54,406.67 + 4,20,000 + 20,000 + 5,00,000 + 6,41,095.89 = 65,21,803.93; uses
   // 32,00,000 + 1,00,000 + 6,41,095.89 + 9,86,301.37 + 5,00,000 = 54,27,397.26; cash 10,94,406.67.
   it('the cash flow', () => {

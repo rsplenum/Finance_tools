@@ -34,6 +34,7 @@ import { SITE_NAME } from '../site';
 import { ACTIVITY_CHOICES, AREA_CHOICES, CATEGORY_CHOICES, CGTMSE, HEADS, REPAYMENT_CHOICES, besideLine, guaranteeOf, plainOf, pmegpConditions, statusText, tidyAmount, wcByOf, withMode, type ReportFacts, type ReportPreview, type ReportState, type ReportWords, type ViewTable } from './model';
 import { wordsNeeds, wordsSections } from './words';
 import { activityOf, assumptionsOf, factsOf, inputOf, tarunAsked } from './model';
+import { sheetBlocks, sheetOf } from './sheet';
 import { fitted } from './choices';
 import { reportExample } from './example';
 import { specimenInput } from './specimen';
@@ -327,12 +328,14 @@ export const paperDoc = (s: ReportState, p: ReportPreview, today: string): Doc =
  * loan against what is due, from the DSCR table the engine fills, where the cash must reach for the lowest-year benchmark
  * marked; At a glance draws it (`glanceOf`). Nothing worked out here.
  */
+/** What the ratios leave unsaid: the benchmarks missed and the years not counted, as the check says them. */
+const saidOf = (p: ReportPreview) => [p.misses, partNote(p.checks ?? [])].filter(Boolean).join(' ') || undefined;
 function testsOf(p: ReportPreview): Block | undefined {
   const items: Test[] = (p.checks ?? []).filter((c) => c.verdict !== 'wait' && c.value).map((c) => {
     const rest = c.worst.slice((c.value as string).length).trim().replace(/^in /, '');
     return { label: c.label, ...(rest ? { sub: rest } : {}), value: c.value as string, n: Number(c.value), target: bound(c.level), ok: c.verdict === 'meets', word: c.verdict === 'meets' ? 'Meets' : c.near ? 'Near' : 'Falls short' };
   });
-  return items.length ? { kind: 'tests', title: 'Each ratio against its benchmark', figureName: 'Figure', targetName: 'Benchmark', items, ...(p.misses || partNote(p.checks ?? []) ? { said: [p.misses, partNote(p.checks ?? [])].filter(Boolean).join(' ') } : {}) } : undefined;
+  return items.length ? { kind: 'tests', title: 'Each ratio against its benchmark', figureName: 'Figure', targetName: 'Benchmark', items, ...(saidOf(p) ? { said: saidOf(p) } : {}) } : undefined;
 }
 function coverChart(s: ReportState, p: ReportPreview): Chart | undefined {
   const t = p.view?.tables.find((x) => x.id === 'dscr'), row = (label: string) => t?.rows.find((r) => r.label === label);
@@ -437,9 +440,6 @@ export function pageDoc(s: ReportState, p: ReportPreview, today: string): Doc | 
   const f = factsOf(s), needs = allNeeds(s, p), name = ok(f.name);
   const has = (id: string) => v.tables.some((t) => t.id === id), get = (id: string) => v.tables.find((t) => t.id === id) as ViewTable;
   const gid = guaranteeOf(s), words = wordsSections(s.words), who = BORROWERS.find((b) => b.id === s.borrower), period = `${v.years[0]} to ${v.years[v.years.length - 1]}`;
-  // The figures as the page shows them, read off its tables by name: none worked out here.
-  const shown = (id: string, label: (l: string) => boolean) => get(id).rows.find((r) => label(r.label));
-  const promoters =shown('finance', (l) => l.startsWith('Promoters'));
   const n = numbered;
   const we = who?.id === 'proprietor' ? 'I' : 'We', our = who?.id === 'proprietor' ? 'my' : 'our';
   // No figure on the cover (D-UX-437): the loan asked is At a glance's, never said twice.
@@ -456,12 +456,13 @@ export function pageDoc(s: ReportState, p: ReportPreview, today: string): Doc | 
       sec(1, PARTS.glance, [
         ...(needs.length ? [{ kind: 'box', title: `Provisional: ${needs.length} still needed`, items: needs } as Block] : []),
         ...(p.flags.length ? [{ kind: 'box', title: 'PMEGP: to look at', items: p.flags } as Block] : []),
-        { kind: 'figures', items: v.key.map(({ label, value, note }) => (label === 'Average DSCR' ? { label, value } : { label, value, ...(note ? { note } : {}) })) },
+        // SHEET1: Rahul's business sheet heads the page, its ratios with their verdicts (D-DOC-31); the charts and the
+        // returns after it, and the proposal's terms the sheet does not carry (the month drawn, the guarantee) last.
+        ...sheetBlocks(sheetOf(s, p, dmy(today)), saidOf(p)),
         ...glanceBlocks(s, p),
         ...(noRatios ? [] : returnsOf(p)),
-        ...(testsOf(p) ? [testsOf(p) as Block] : []),
         { kind: 'heading', text: '1.1 The proposal' },
-        { kind: 'pairs', pairs: [...(promoters ? [[promoters.label, `₹${promoters.values[0]}`] as [string, string]] : []), ...proposal(s)] },
+        { kind: 'pairs', pairs: proposal(s) },
         ...(p.beforeSale ? [{ kind: 'text', text: p.beforeSale } as Block] : []),
       ]),
       sec(2, PARTS.business, [
@@ -615,8 +616,7 @@ export function reportDoc(s: ReportState, p: ReportPreview, today: string, previ
     needs, toWrite, exact, more, words: wordsSections(s.words), record: recordLine({ answers, edition: ed }),
     unread: waiting,
     brief: [...(p.flags.length ? [{ kind: 'box', title: 'PMEGP: to look at', items: p.flags } as Block] : []), { kind: 'heading', text: 'The proposal, as asked' }, { kind: 'pairs', pairs: proposal(s) }, ...aboveGapBlocks(p), ...(testsOf(p) ? [testsOf(p) as Block] : []), ...readingBlocks(p)],
-    glance: [{ kind: 'figures', items: v.key.map(({ label, value, note }) => (label === 'Average DSCR' ? { label, value } : { label, value, ...(note ? { note } : {}) })) },
-      ...glanceBlocks(s, p), ...(leftOutAt(s, 'table.ratios') ? [] : returnsOf(p))],
+    glance: [...sheetBlocks(sheetOf(s, p, dmy(today)), saidOf(p)), ...glanceBlocks(s, p), ...(leftOutAt(s, 'table.ratios') ? [] : returnsOf(p))],
   });
   // The cover keeps the page's lines a reader looks for first: the years projected, and the lender's name when typed.
   const cover = paper.parts[0].blocks[0], lender = ok(f.lender);

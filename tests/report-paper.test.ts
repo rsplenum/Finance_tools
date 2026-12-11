@@ -18,6 +18,7 @@ import { composeReport } from '../engine/report-compose';
 import { shown, textOf } from '../site/src/report/paper';
 import { SITE_NAME } from '../site/src/site';
 import { shortFigures } from './chart-sources';
+import { answerRows } from '../site/src/report/answers';
 import DATA from '../engine/data/report.json';
 // The stated assumptions printed whole (DSCR8d) quote the law's own limits from the shared defaults (taxedAsBooked).
 import DEFAULTS from '../engine/data/defaults.json';
@@ -87,7 +88,7 @@ describe('the project report’s paper, from the tree (PAPER2a)', () => {
 
   it('holds no figure the tree, the page or the user did not give (rule 12)', () => {
     const { s, p, doc } = made(), text = docText(doc);
-    const sources = [JSON.stringify(composeReport(treeInput(s, p, TODAY))), JSON.stringify(p), JSON.stringify(s), JSON.stringify(DATA), JSON.stringify(DEFAULTS), SITE_NAME, ...shortFigures(doc)].join('\n');
+    const sources = [JSON.stringify(composeReport(treeInput(s, p, TODAY))), JSON.stringify(p), JSON.stringify(s), JSON.stringify(answerRows(s)), JSON.stringify(DATA), JSON.stringify(DEFAULTS), SITE_NAME, ...shortFigures(doc)].join('\n');
     const figures = text.replace(/\b[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}\b/g, '').replace(/^(?:\d+\.)+\d* |^\d+ (?=[A-Z])|Chapter \d+|^A\.\d+ /gm, '').match(/\d+(?:,\d+)*(?:\.\d+)?/g) ?? [];
     expect(figures.length).toBeGreaterThan(500);
     expect(figures.filter((f) => !sources.includes(f))).toEqual([]);
@@ -195,8 +196,8 @@ describe('the project report’s paper, from the tree (PAPER2a)', () => {
     expect(text.find((l) => l.startsWith('Break-even, share of sales | '))).toMatch(/^Break-even, share of sales \| 70\.1% \| /);
     expect(text).not.toContain('Each ratio against its benchmark');
     // The PDF draws it, the bars' figures under them; the Word and Excel copies keep the DSCR chart and the profit in brief.
-    // At 10 pt (INK1) the returns run onto the glance's second page.
-    const pages = await pdfPages(pdfOf(doc, MADE)), first = pages.findIndex((x) => x.includes('At a glance\n')), page = pages.slice(first, first + 2).join('\n');
+    // At 10 pt (INK1), after the business sheet (SHEET1), the charts and the returns run onto the glance's third page.
+    const pages = await pdfPages(pdfOf(doc, MADE)), first = pages.findIndex((x) => x.includes('At a glance\n')), page = pages.slice(first, first + 3).join('\n');
     expect(page).toMatch(/Cash available \(A\) 10\.60 /);
     expect(page).toMatch(/Sales 79\.20 92\.40 105\.60 /);
     expect(page).toMatch(/Profit after tax 5\.21 /);
@@ -304,7 +305,7 @@ describe('the project report’s paper, from the tree (PAPER2a)', () => {
     expect(lines).toContain('Every month’s cash meets what falls due, and each month leaves the same after the loans, ₹0.70 lakh.');
     expect(fileName(s, p, 'xlsx')).toBe('Project report, Professional - Meera Foods.xlsx');
     // Rule 12 at this level too: no figure the tree, the page or the user did not give.
-    const sources = [JSON.stringify(composeReport({ ...treeInput(s, p, TODAY), level: 'professional' })), JSON.stringify(p), JSON.stringify(s), JSON.stringify(DATA), JSON.stringify(DEFAULTS), SITE_NAME, ...shortFigures(doc)].join('\n');
+    const sources = [JSON.stringify(composeReport({ ...treeInput(s, p, TODAY), level: 'professional' })), JSON.stringify(p), JSON.stringify(s), JSON.stringify(answerRows(s)), JSON.stringify(DATA), JSON.stringify(DEFAULTS), SITE_NAME, ...shortFigures(doc)].join('\n');
     const figures = docText(doc).replace(/\b[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}\b/g, '').replace(/^(?:\d+\.)+\d* |^\d+ (?=[A-Z])|Chapter \d+|^A\.\d+ /gm, '').match(/\d+(?:,\d+)*(?:\.\d+)?/g) ?? [];
     expect(figures.filter((f) => !sources.includes(f))).toEqual([]);
   });
@@ -332,7 +333,8 @@ describe('the project report’s paper, from the tree (PAPER2a)', () => {
         for (const t of holds) expect(text, `${level} ${kind}: ${t}`).toContain(t);
       }
       const page = docText(pageDoc(s, p, TODAY)!);
-      if (level === 'basic') expect(page).not.toContain(ratios); else expect(page).toContain(ratios);
+      // The table by its title on a line of its own: the business sheet's "Key ratios and returns" (SHEET1) is not it.
+      expect(new RegExp(ratios + '$', 'm').test(page), level).toBe(level !== 'basic');
     }
   }, 180_000);
 

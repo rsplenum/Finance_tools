@@ -69,9 +69,12 @@ describe('the sample papers', () => {
   });
 
   it('the project report: the lowest DSCR in its first year, as worked by hand', async () => {
-    const glance = (await read('report')).find((p) => p.includes('1. The project at a glance\n'))!;
-    expect(glance).toMatch(/\n₹34,74,877 1\.84 1\.25 /);
-    expect(glance).toContain('in 2026-27');
+    // The sheet's ratios may run onto At a glance's second page.
+    const pages = await read('report'), at = pages.findIndex((p) => p.includes('1. The project at a glance\n')), glance = pages.slice(at, at + 2).join('\n');
+    // The business sheet (SHEET1): the cost first among its key figures, the DSCRs in its ratios against their benchmarks.
+    expect(glance).toMatch(/Cost of the project Term loan\n₹34,74,877 /);
+    expect(glance).toMatch(/\nAverage DSCR 1\.84 ≥ 1\.50\n/);
+    expect(glance).toMatch(/\nDSCR in the lowest year, 2026-27 1\.25 ≥ 1\.25\n/);
     expect((9_09_098.80 / 7_27_083.33).toFixed(2)).toBe('1.25');
   });
 

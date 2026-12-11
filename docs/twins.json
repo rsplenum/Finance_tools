@@ -899,6 +899,11 @@
           "file": "site/src/worked/Review.tsx",
           "kind": "shared",
           "where": "the data review (REVIEW1 to REVIEW3), on the project report, the DSCR, the estimate, the CMA, the projections and the repayment schedule: the phone sheet from the slim bar (worked/Sheet.tsx)"
+        },
+        {
+          "file": "site/src/report/SheetRail.tsx",
+          "kind": "shared",
+          "where": "project report on a phone: the step bar opens the whole business sheet in the one sheet, its steps and every entry (SHEET1)"
         }
       ],
       "skip": [
@@ -1080,14 +1085,14 @@
           "where": "project report: a holiday longer than the term flagged on its box as typed (engine/report-review.ts reportLimits)"
         },
         {
-          "file": "site/src/report/Review.tsx",
-          "kind": "copy",
-          "where": "project report data review: the loan chapter reads back the term and the holiday, a limit flagged on its line"
-        },
-        {
           "file": "site/src/dscr/Misfits.tsx",
           "kind": "copy",
           "where": "DSCR, both modes: a holiday the tenure no longer holds, flagged with its fix"
+        },
+        {
+          "file": "site/src/report/sheet.ts",
+          "kind": "copy",
+          "where": "project report business sheet: the holiday's interest marked on its cost line, pointing to its note (SHEET1)"
         }
       ],
       "skip": [
@@ -1311,6 +1316,11 @@
           "file": "site/src/worked/Review.tsx",
           "kind": "copy",
           "where": "the data review (REVIEW1, REVIEW2), on the project report, the DSCR, the estimate and the CMA: Professional tags a typed-over assumption Yours"
+        },
+        {
+          "file": "site/src/report/BusinessSheet.tsx",
+          "kind": "shared",
+          "where": "project report business sheet: a line Professional assumed carries the Yours tag (SHEET1)"
         }
       ],
       "skip": [
@@ -1729,6 +1739,11 @@
           "kind": "copy",
           "where": "project report, Your report: the misfits' heading, as the DSCR's",
           "at": "<h[23]\\b"
+        },
+        {
+          "file": "site/src/report/BusinessSheet.tsx",
+          "kind": "copy",
+          "where": "project report business sheet: the business's name as the sheet's heading, its trade and place grey under it (SHEET1)"
         }
       ]
     },
@@ -1901,6 +1916,11 @@
           "file": "site/src/worked/Stack.tsx",
           "kind": "copy",
           "where": "the project report's download (STACK1): the pages gather into a pile once a device, about 3 s, ended by any tap, key or scroll; still after and under reduced motion"
+        },
+        {
+          "file": "site/src/report/SheetRail.tsx",
+          "kind": "copy",
+          "where": "project report rail: the sheet scrolls to the part in hand, smooth unless reduced motion; a part just written fades in (SHEET1)"
         }
       ]
     },
@@ -2181,6 +2201,11 @@
           "file": "site/src/worked/Review.tsx",
           "kind": "copy",
           "where": "the data review (REVIEW1 to REVIEW3), on the project report, the DSCR, the estimate, the CMA, the projections and the repayment schedule: one count at the top, each chapter its digit left, an empty chapter ruled"
+        },
+        {
+          "file": "site/src/report/SheetRail.tsx",
+          "kind": "shared",
+          "where": "project report rail: the count left, by step on the dots, and the parts written (SHEET1)"
         }
       ]
     },

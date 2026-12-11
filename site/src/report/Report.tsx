@@ -18,7 +18,8 @@ import { FlowMark, may, type Flow } from '../worked/Flow';
 import { MoreLine, ProSlot, keepPlace } from '../worked/Assumed';
 import { barHeight } from '../worked/barHeight';
 import { answerRows } from './answers';
-import { Review } from './Review';
+import { SheetRail } from './SheetRail';
+import { sheetOf } from './sheet';
 import { bandsByBox, confirmBand, limitsByBox } from './limits';
 import { AskBand } from './AskBand';
 import { extrasOf, moreOf, proOnly, type ExtraHead } from './extras';
@@ -430,6 +431,8 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
   useEffect(() => { const f = () => setOpen(paperOpen(file)); f(); addEventListener('paid', f); return () => removeEventListener('paid', f); }, [file]);
   useEffect(() => { setToday(isoDate(new Date())); }, []);
   const figures = !!p.view && !p.blocked;
+  // The business sheet (SHEET1): the panel beside the steps and the paper's At a glance, from one model.
+  const sheet = useMemo(() => sheetOf(s, p, today.split('-').reverse().join('-')), [s, p, today]);
   const paper = useMemo(() => { const d = paperDoc(s, p, today), m = ok || d.mark ? d : { ...d, mark: 'Draft' }; return ex.on ? markExample(m) : m; }, [s, p, today, ok, ex.on]);
   const pages = useMemo(() => sectionPages(paper), [paper]);
   // The paper stands at the part the step fills.
@@ -520,9 +523,11 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
       {/* UX-43.4: the steps' index on the left from 84rem, a click to any step (worked/StepBar.tsx). */}
       <div data-bar-col><StepBar steps={steps} at={at} onGo={(i) => go(steps[i].id)} tid={(id) => `rep-bar-${id}`} /></div>
       <div data-rail-col class="builder-rail max-lg:contents">
-        <Review s={s} p={p} pro={pro} steps={steps} at={at} left={left} total={leftAll} end={step === 'check'} rows={rows} toRow={toRow} onGo={(i) => go(steps[i].id)} limits={lims} bands={bands}
+        <SheetRail m={sheet} steps={steps} at={at} onGo={(i) => go(steps[i].id)} total={leftAll} left={left} go={toRow}
           done={(id) => left[id] === 0 && (id === 'check' ? ok : (rows[id]?.length ?? 0) > 0 || STEP_IDS.indexOf(id) < far)}
-          assumed={assumedRows} assumedBoxes={ASSUMED_BOXES} changed={new Map(atCheck.map((c) => [c.field, c.was]))} />
+          flags={{ limits: lims, bands: new Map([...bands].map(([k, b]) => [k, { text: b.confirmed ? `${b.eq}: you said it is right.` : `${b.text} Source: ${b.source.what}.`, confirmed: !!b.confirmed }])),
+            changed: new Map(atCheck.map((c) => [c.field, c.was])), ...(pro ? { yours: ASSUMED_BOXES } : {}) }}
+          notesGo={new Map(assumedRows.flatMap((a) => { const g = a.go ?? (a.to ? () => toRow(a.to!) : undefined); return g ? [[a.id, g] as [string, (e: Event) => void]] : []; }))} />
       </div>
       <div class="builder-steps">
       <div class="mt-6">

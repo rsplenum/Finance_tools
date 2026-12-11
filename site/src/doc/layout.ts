@@ -242,7 +242,7 @@ function block(L: Layout, b: Block, next: Block | undefined, entries: string[]) 
       // figures cannot all stand side by side in 14 pt (a Mudra case's seven) breaks into even rows, so no figure runs
       // into the next (GLANCE1 review).
       const pad = 8, n = b.items.length, widest = Math.max(0, ...b.items.map((f) => textWidth(f.value, 'B', TYPE.key)));
-      let cols = Math.max(1, n);
+      let cols = Math.max(1, b.cols ? Math.min(b.cols, n) : n);
       while (cols > 1 && widest > WIDTH / cols - 2 * pad) cols--;
       const rows = Math.ceil(n / cols), per = Math.ceil(n / rows);
       for (let r = 0; r < rows; r++) {
