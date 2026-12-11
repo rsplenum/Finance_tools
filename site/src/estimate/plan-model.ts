@@ -403,6 +403,15 @@ function changeText(c: Change & { what: string }): ChangeView {
   return { text: `${c.what}: ${others}${by}${still}`, n: c.by, items: names.length ? `${names.slice(0, 3).join(' · ')}${names.length > 3 ? ` · and ${names.length - 3} more` : ''}` : '' };
 }
 
+/** Words that carry meaning in a name, lower case, without punctuation or the small words of grammar. */
+const GRAMMAR = new Set(['a', 'an', 'the', 'of', 'on', 'and', 'with', 'in', 'to', 'for', 'or']);
+const wordsOf = (t: string) => t.toLowerCase().split(/[^\p{L}\p{N}×–-]+/u).filter((w) => w && !GRAMMAR.has(w));
+/** Whether a specification says every word of its item's name (INK1b): the bill then prints the specification alone. */
+export function restates(spec: string, item: string): boolean {
+  const said = new Set(wordsOf(spec));
+  return spec.toLowerCase().startsWith(item.split(',')[0].toLowerCase()) || wordsOf(item).every((w) => said.has(w));
+}
+
 /** The bill's lines in words (E4a): the item and its specification, its brands or the one chosen, then where it goes. */
 function billView(s: PlanState, e: ArchitectEstimate): BillView[] {
   return billOf(e, s.brands).map((x, i) => {
@@ -410,9 +419,10 @@ function billView(s: PlanState, e: ArchitectEstimate): BillView[] {
     const placed = x.lines.map((l) => ({ l, where: placeOf(l.rooms, e) })), order = [...new Set(placed.map((p) => p.where))];
     placed.sort((a, b) => (a.where ? 1 + order.indexOf(a.where) : 0) - (b.where ? 1 + order.indexOf(b.where) : 0));
     const lines = placed.map(({ l, where }, j) => ({
-      // The specification alone where it starts by naming the item ("Deep cleaning. Deep cleaning of the whole home …"); the
-      // brands as examples, which the paper's top line says any make of the same quality may replace (REP4: "or equivalent" once).
-      no: `${i + 1}.${j + 1}`, item: [l.spec.toLowerCase().startsWith(l.item.split(',')[0].toLowerCase()) ? '' : l.item, l.spec, l.brand ? `Brand: ${l.brand}` : l.brands.length ? `Such as ${l.brands.join(', ').replace(/, ([^,]*)$/, ' or $1')}` : ''].filter(Boolean).join('. '),
+      // The specification alone where it says the item's whole name again ("Deep cleaning. Deep cleaning of the whole home …",
+      // "Matt porcelain slabs, 800 × 1600 mm. Large matt porcelain slabs 800 × 1600 mm …": INK1b, say it once); the brands as
+      // examples, which the paper's top line says any make of the same quality may replace (REP4: "or equivalent" once).
+      no: `${i + 1}.${j + 1}`, item: [restates(l.spec, l.item) ? '' : l.item, l.spec, l.brand ? `Brand: ${l.brand}` : l.brands.length ? `Such as ${l.brands.join(', ').replace(/, ([^,]*)$/, ' or $1')}` : ''].filter(Boolean).join('. '),
       where, qty: lineQty(l.qty, l.unit), unit: unitText(l.unit), u: l.unit, n: { qty: l.qty },
     }));
     // Every line to the same rooms: said once, in the head (REP4); the whole home is the paper's blank.

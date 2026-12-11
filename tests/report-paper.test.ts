@@ -195,8 +195,9 @@ describe('the project report’s paper, from the tree (PAPER2a)', () => {
     expect(text.find((l) => l.startsWith('Break-even, share of sales | '))).toMatch(/^Break-even, share of sales \| 70\.1% \| /);
     expect(text).not.toContain('Each ratio against its benchmark');
     // The PDF draws it, the bars' figures under them; the Word and Excel copies keep the DSCR chart and the profit in brief.
-    // At 10 pt (INK1) the returns run onto the glance's second page.
-    const pages = await pdfPages(pdfOf(doc, MADE)), first = pages.findIndex((x) => x.includes('At a glance\n')), page = pages.slice(first, first + 2).join('\n');
+    // On one page, the returns too (INK1b: at 10 pt they had run onto a second); the brief opens the next.
+    const pages = await pdfPages(pdfOf(doc, MADE)), first = pages.findIndex((x) => x.includes('At a glance\n')), page = pages[first];
+    expect(pages[first + 1]).toMatch(/The project in brief/);
     expect(page).toMatch(/Cash available \(A\) 10\.60 /);
     expect(page).toMatch(/Sales 79\.20 92\.40 105\.60 /);
     expect(page).toMatch(/Profit after tax 5\.21 /);

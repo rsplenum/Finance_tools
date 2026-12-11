@@ -67,7 +67,8 @@ export const roughWidth = (s: string, size: number, bold = false) =>
 
 const TONES: Record<Seg, Tone> = { variable: 'g1', fixed: 'g2', finance: 'g3', tax: 'g4', profit: 'navy' };
 // INK1: words and figures at 10 pt (a phone's narrow drawing may close its figures up, never the A4's), titles at 14.
-const PH = 92, ROW = 13, FIG = 10, LABEL = 10, TITLE = 14;
+// INK1b: the plots 72 pt tall, not 92, so At a glance keeps its returns table on its one page.
+const PH = 72, ROW = 13, FIG = 10, LABEL = 10, TITLE = 14;
 /** The names' column, as wide as the longest name of the drawing (set by glanceMarks for each drawing). */
 let GUTTER = 66;
 
