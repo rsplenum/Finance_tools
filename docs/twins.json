@@ -1755,6 +1755,11 @@
           "where": "every page: what moves and when"
         },
         {
+          "file": "site/src/worked/StepBar.tsx",
+          "kind": "copy",
+          "where": "the step bar (UX-43.4) on the DSCR, the project report and the estimate from 1344 px: the line eased by its own frames, at once under reduced motion"
+        },
+        {
           "file": "site/src/global.css",
           "kind": "part",
           "where": "every page: how it moves, and still under reduced motion"
