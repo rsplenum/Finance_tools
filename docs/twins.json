@@ -184,12 +184,12 @@
         "H-1 12",
         "F-1 6"
       ],
-      "merge": "One part (TWIN2): the ways that work as cards (`Ways`, `WayCard`) and the levers by hand (`PlanLever`), on the DSCR, the project report (its ways, mixes and sliders) and the CMA (its plan). A repayment taken to whole years has the fewest that work beside it (D-POL-24). The old DSCR board is gone.",
+      "merge": "One part (TWIN2): the ways that work as cards (`Ways`, `WayCard`) and the levers by hand on one desk of upright sliders (`Desk`, `Fader`), on the DSCR, the project report (its ways, mixes and sliders) and the CMA (its plan). A repayment taken to whole years has the fewest that work beside it (D-POL-24). The old DSCR board is gone.",
       "signatures": [
         "Make it work",
         "\\bMakeItWork\\b",
         "\\bFixIt\\b",
-        "\\bPlanLever\\b",
+        "\\bDeskLever\\b",
         "Ways that work",
         "Use this",
         "<Options\\b",
