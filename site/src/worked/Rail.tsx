@@ -16,7 +16,7 @@ export interface RailHead {
   full?: string;
   /** The first of the stops past the questions (Your case, the answer): set apart at the rail's foot when it runs down the left. */
   foot?: boolean;
-  /** Its answers read back under its name where the rail runs down the left (RAIL1, `CaseRail.tsx`): each the button that changes it. */
+  /** Its answers read back under its name where the rail runs down the left (RAIL1; `Review.tsx` draws its own lines since REVIEW3): each the button that changes it. */
   entries?: CaseEntry[];
 }
 /** An answer read back on the rail: its label, what was typed in the borrower's words, and the tool's own way to change it. */
@@ -50,7 +50,7 @@ export function headInView(root: HTMLElement | null | undefined, id: string, fir
 
 export function Rail({ heads, at, onGo, label, tid, words, fit, pinned = true, shut }: {
   heads: RailHead[]; at: number; onGo: (i: number) => void; label: string;
-  /** Pinned under the site's bar (the default). The case's rail (`CaseRail.tsx`) pins its whole column instead, and its bar on a phone. */
+  /** Pinned under the site's bar (the default). The data review (`Review.tsx`) pins its whole column instead, and its bar on a phone. */
   pinned?: boolean;
   /** A head whose answers stay folded (RAIL1: when the whole case would not fit one screen, only the head in hand opens). */
   shut?: (i: number) => boolean;

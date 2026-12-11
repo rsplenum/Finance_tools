@@ -473,7 +473,7 @@ const YEARS_A = ['2026-27', '2027-28', '2028-29', '2029-30'];
 async function repTo(page, id) {
   if ((await page.locator('[data-builder]').getAttribute('data-at')) === id) return;
   await tapHead(page, page.getByTestId(`rep-head-${id}`));
-  // On a phone the step moves a frame after the bar's sheet closes (CaseRail): wait for it to land.
+  // On a phone the step moves a frame after the bar's sheet closes (worked/Review.tsx): wait for it to land.
   await page.waitForFunction((to) => document.querySelector('[data-builder]')?.getAttribute('data-at') === to, id, { timeout: 5000 }).catch(() => { throw new Error(`repTo: did not reach ${id}`); });
 }
 
@@ -1635,7 +1635,7 @@ for (const [w, h] of [[390, 844], [1440, 900]]) {
   await expectText(page, v, 'dscr-reconcile', /^Your books for FY 2025-26 show ₹5,50,000/, 'point 6, in the working');
   // Point 7 and 5 in Professional: a step indicator that stays in sight, and the years named in place of the start question.
   // MODE4: the rail of heads (site/src/worked/Rail.tsx) is the step indicator, in place of the old board's `step-now`.
-  // RAIL1: what stays pinned is the case so far (worked/CaseRail.tsx): its column from 1024 px, its bar below; the row of
+  // RAIL1: what stays pinned is the case so far (worked/Review.tsx since REVIEW3): its column from 1024 px, its bar below; the row of
   // heads across the top of a phone now scrolls with the page under that bar.
   const pinned = w < 1024 ? '[data-case-pin]' : '[data-rail-col] > [data-case-rail]';
   await page.getByTestId('mode-pro').click();
@@ -3448,7 +3448,7 @@ check('report-9', '/project-report/', async () => {
 // empties the device's copy.
 check('report-10', '/project-report/', async () => {
   const { ctx, page, v } = await open('/project-report/', { scheme: 'light' });
-  // A step tapped on the bar's sheet moves a frame after it closes (CaseRail): read once the steps settle.
+  // A step tapped on the bar's sheet moves a frame after it closes (worked/Review.tsx): read once the steps settle.
   const shown = async () => { await page.waitForTimeout(150); return page.evaluate(() => [...document.querySelectorAll('[data-step]')].filter((x) => !x.hidden).map((x) => x.dataset.step).join()); };
   const kept = () => page.evaluate(() => [localStorage.getItem('draft:report:v1') !== null, sessionStorage.getItem('draft:report:v1') !== null, localStorage.getItem('report-step')]);
   const names = await page.locator('[data-steps] button').allTextContents();
