@@ -21,6 +21,7 @@ import { CAUSE_OF, makeWork, plantMachinery, type Cause, type Change, type Way a
 import { SOLVE, solve, type PlanId, type Solution } from '../../../engine/solve';
 import { barsOf, causeOf, lockedMoves, verdictOf as benchCount, type Bar, type LockId } from '../../../engine/mend';
 import { compareRepayments, periodOf, type Way } from '../../../engine/repayment';
+import { reportMisfits, type ReportMisfit } from '../../../engine/report-links';
 import { monthText, scheduleView, type RepaymentWay, type ScheduleView } from '../worked/schedule';
 import { PERIOD_MONTHS, STEPPED, ScheduleRefused, instalmentsIn, stepOf, type HolidayInterest, type LoanTerms } from '../../../engine/loan';
 import { termsOfCard, type LoanCard } from '../dscr/worked';
@@ -242,6 +243,22 @@ export const costLabel = (s: { kind?: Kind }, h: { id: HeadId; label: string }) 
 /** PMEGP's kind of unit, read from the kind of business when it says one, so it is never asked twice. */
 export const activityOf = (s: { kind?: Kind; activity?: Activity }): Activity | undefined =>
   s.activity ?? (s.kind === 'making' ? 'manufacturing' : s.kind === 'service' ? 'service' : undefined);
+
+/** A name inside a sentence: its first letter small, unless it reads as an acronym (CNC parts, LED lamps). */
+const inWords = (t: string) => (/^\p{Lu}{2}/u.test(t) ? t : t.charAt(0).toLowerCase() + t.slice(1));
+const joined = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
+/** What the business does, from the walk (MODE3c: the cover never asks again what the kind of business and its products
+ * already said): "Manufacture of corrugated boxes", "Trading in cement and steel", or the services by name. None while
+ * no product is named, or when sales are typed whole (no products asked). Words only: no figure. */
+export function drawnActivity(s: Pick<ReportState, 'kind' | 'products' | 'salesBy'>): string | undefined {
+  const names = s.salesBy === 'typed' ? [] : s.products.map((p) => p.name.trim()).filter(Boolean);
+  if (!names.length) return undefined;
+  const list = joined(names.map(inWords));
+  return s.kind === 'making' ? `Manufacture of ${list}` : s.kind === 'trading' ? `Trading in ${list}` : list.charAt(0).toUpperCase() + list.slice(1);
+}
+/** The report's own facts as the papers read them: what the business does as typed, else as the walk draws it. */
+export const factsOf = (s: Pick<ReportState, 'doc' | 'kind' | 'products' | 'salesBy'>): ReportFacts =>
+  s.doc.activity.trim() ? s.doc : { ...s.doc, activity: drawnActivity(s) ?? '' };
 export const ACTIVITY_CHOICES: { value: Activity; label: string }[] = [{ value: 'manufacturing', label: 'Manufacturing' }, { value: 'service', label: 'A service' }];
 /** The assumptions listed on the page: the use of the capacity and the price only while sales come from the drivers. */
 // Each still standing, and the days only those not typed over (review finding 8: the ledger never lists a value changed).
@@ -922,12 +939,12 @@ function hybridLine(r: Report): string | undefined {
 
 /** The loan period read back under its boxes (D-UX-174): the holiday and the repayment in all, each limit on it within or
  * not (engine/repayment.ts); undefined until both are known. It says once what a loan past the longest is. */
-export function periodLine(s: ReportState): { text: string; checks: { text: string; within: boolean }[] } | undefined {
+export function periodLine(s: ReportState): { text: string; checks: { text: string; within: boolean; by: 'pmegp' | 'msme' }[] } | undefined {
   const p = periodOf(inputOf(s));
   if (!p) return undefined;
   const repaid = years(p.repayment, 12);
   const text = `Loan period: ${years(p.months, 12)} in all: ${p.holiday ? `a holiday of ${p.holiday} month${p.holiday === 1 ? '' : 's'}, then` : 'no holiday,'} ${repaid} of instalments.`;
-  const checks = p.limits.map((l) => ({ within: l.within, text: l.by === 'pmegp'
+  const checks = p.limits.map((l) => ({ within: l.within, by: l.by, text: l.by === 'pmegp'
     ? `PMEGP repays over ${(l.least as number) / 12} to ${l.most / 12} years after the holiday: ${repaid} is ${l.within ? 'within' : 'outside'}.`
     : l.within ? `Within the ${l.most} months lenders commonly allow a small business.`
       : `Longer than the ${l.most} months lenders commonly allow a small business: a shorter holiday or repayment brings it within.` }));
@@ -943,6 +960,23 @@ export function periodParts(s: ReportState): { holiday: number; repayment: numbe
   const most = p.limits.find((l) => l.by === 'msme')?.most ?? p.months;
   return { holiday: p.holiday, repayment: p.repayment, months: p.months, most, inAll: `${years(p.months, 12)} in all`,
     holidayText: p.holiday ? `${p.holiday} month${p.holiday === 1 ? '' : 's'}` : 'none', repaid: years(p.repayment, 12) };
+}
+
+/** The loan terms the borrower typed that no longer fit the case (MODE3c, engine/report-links.ts): a holiday ending before
+ * the first sale, a PMEGP repayment outside its band, a loan longer than the longest. Notes, never enforced. */
+export function reportMisfitsOf(s: ReportState): ReportMisfit[] {
+  const x = inputOf(s), p = periodOf(x);
+  return reportMisfits({
+    holidayMonths: x.loan.moratoriumMonths, holidayTyped: !!s.loan.moratoriumMonths.trim(), toStartMonths: x.monthsToStart, monthsEach: PERIOD_MONTHS[x.loan.frequency ?? 'monthly'],
+    repaymentMonths: p?.repayment, pmegp: x.scheme?.id === 'pmegp',
+  });
+}
+/** A misfit's one tap: the fitting holiday or years put in the box, as if typed. */
+export function takeReportMisfit(s: ReportState, m: ReportMisfit): ReportState {
+  const t = m.take;
+  if (!t) return s;
+  // The holiday left blank follows the first sale (`holidayAssumed`), so it keeps fitting when the sale moves.
+  return 'holiday' in t ? { ...s, loan: { ...s.loan, moratoriumMonths: '' } } : { ...s, years: String(t.years) };
 }
 
 /** A way to repay as the comparison shows it: the engine's figures in words, none worked out here. `lines`: the ratios in
@@ -1778,7 +1812,7 @@ export function checkOf(s0: ReportState, p: ReportPreview): CheckGroup[] {
     { id: 'sales', title: 'Production and sales', to: 'operations', lines: sales },
     { id: 'costs', title: 'Variable and fixed costs', to: 'running', lines: costs },
     { id: 'wc', title: 'Working capital', to: 'wc', lines: wc },
-    { id: 'document', title: 'For the report’s first page', to: 'facts', lines: facts(s.doc) },
+    { id: 'document', title: 'For the report’s first page', to: 'facts', lines: facts(factsOf(s)) },
   ];
 }
 

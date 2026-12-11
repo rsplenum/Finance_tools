@@ -8,7 +8,7 @@ import { BORROWERS } from '../../../engine/tax';
 import { PMEGP } from '../../../engine/report';
 import { printable } from '../doc/face';
 import { idIn, withoutId, withoutIds } from '../ids';
-import { AREA_CHOICES, CATEGORY_CHOICES, HEADS, guaranteeOf, type ReportState, type ReportWords } from './model';
+import { AREA_CHOICES, CATEGORY_CHOICES, HEADS, factsOf, guaranteeOf, type ReportState, type ReportWords } from './model';
 
 export const NO_NOTES = Object.fromEntries(NOTES.map((n) => [n.id, ''])) as Record<NoteId, string>;
 export const wordsOf = (s: ReportState): ReportWords => s.words ?? { notes: NO_NOTES };
@@ -28,7 +28,7 @@ export function narrativeOf(s: ReportState): NarrativeInput {
   ];
   // No ID number ever leaves the device for the AI (D-BIZ-39 point 7): taken out of every text sent.
   return withoutIds({
-    name: s.doc.name.trim(), activity: s.doc.activity.trim(), address: s.doc.address.trim(),
+    name: s.doc.name.trim(), activity: factsOf(s).activity.trim(), address: s.doc.address.trim(),
     constitution: BORROWERS.find((b) => b.id === s.borrower)?.label ?? '', scheme,
     stage: s.salesBy === 'expansion' ? 'expansion' : 'new',
     products: s.salesBy !== 'typed' ? s.products.map((p) => p.name.trim()).filter(Boolean) : [],
