@@ -491,7 +491,7 @@ async function expectText(page, v, what, want, step) {
  * A figure is a number with its commas, decimals, year range, % or lakh/crore; the verdict words meets, misses and short
  * count too. `want` lists them in order, a space between; `…` stands for any run of them. No `…` means these and no others.
  */
-const TOKEN = /(?<![\d,])(?<!\d\.)[-−]?\d+(?:,\d+)*(?:\.\d+)?(?:-\d\d\b)?(?:%|\s?(?:lakh|crore)\b)?|\b(?:meets|misses|short)\b/gi;
+const TOKEN = /(?<![\d,])(?<!\d\.)[-−]?\d+(?:,\d+)*(?:\.\d+)?(?:-\d\d\b)?(?:%|\s?(?:lakh|crore)\b)?|\b(?:meets|misses|near|short)\b/gi;
 const figures = (t) => (t.replace(/\s+/g, ' ').match(TOKEN) ?? []).map((x) => x.replace(/\s+/g, '').toLowerCase());
 async function expectFigures(page, v, what, want, step) {
   const at = typeof what === 'string' ? page.getByTestId(what).first() : what, name = typeof what === 'string' ? what : String(what);
@@ -2735,7 +2735,7 @@ check('report-2', '/project-report/', async () => {
   // What backs the loan is one choice both ways (MODE3): property, and its value's box shows.
   await page.check('#fld-security-property');
   await leave(page, 'field=Collateral: its market value', '3 L');
-  await expectFigures(page, v, 'rep-check-securityCover', '… misses … 1.17 … 2026-27 …', 'the security cover with the collateral');
+  await expectFigures(page, v, 'rep-check-securityCover', '… near … 1.17 … 2026-27 …', 'the security cover with the collateral');
   await expectFigures(page, v, 'rep-collateral-note', '… 4,36,226 …', 'the collateral that meets');
   if (await page.getByTestId('rep-work').count()) v('Make it work shown for the security cover alone, which the collateral meets');
   await page.getByTestId('rep-levers').click();
