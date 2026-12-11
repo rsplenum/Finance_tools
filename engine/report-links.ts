@@ -64,11 +64,13 @@ export function reportMisfits(c: ReportLinkCase): ReportMisfit[] {
   // instalment falls `h + e - 1` months after the drawing (engine/loan.ts: the holiday, then a period of instalments), the
   // first sale `t` months after it. The fix leaves the holiday to follow the first sale, as a holiday left blank does.
   const e = c.monthsEach ?? 1;
-  if (c.holidayTyped && h !== undefined && t !== undefined && t > 0 && h + e - 1 < t) {
-    const before = Math.ceil((t - (h + e - 1)) / e);
+  const holidayOff = !!c.holidayTyped && h !== undefined && t !== undefined && t > 0 && h + e - 1 < t;
+  if (holidayOff) {
+    // Never more than the loan has: a short loan can be repaid whole before the first sale (MODE3c review).
+    const all = r !== undefined ? Math.ceil(r / e) : Infinity, before = Math.min(Math.ceil((t - (h + e - 1)) / e), all);
     out.push({
       field: 'holiday', what: 'Holiday',
-      why: `A holiday of ${monthsText(h)} ends before your first sale, ${monthsText(t)} after the loan is drawn: ${before === 1 ? 'an instalment falls' : `${before} instalments fall`} before any sales.`,
+      why: `A holiday of ${monthsText(h)} ends before your first sale, ${monthsText(t)} after the loan is drawn: ${before === 1 ? 'an instalment falls' : before === all ? `all ${before} instalments fall` : `${before} instalments fall`} before any sales.`,
       fits: { low: Math.max(0, t - e + 1), unit: 'months' }, take: { holiday: t }, takeText: `Take ${monthsText(t)}, to your first sale`,
     });
   }
@@ -89,12 +91,13 @@ export function reportMisfits(c: ReportLinkCase): ReportMisfit[] {
   // The holiday and the repayment together, against the longest lenders commonly allow a small business (`ratios.json` term).
   const longest = RATIOS.term.longestMonths;
   if (h !== undefined && r !== undefined && h + r > longest) {
-    const room = Math.floor((longest - h) / 12), band = c.pmegp ? Math.min(room, PMEGP_REPAYMENT.mostYears) : room;
+    // The years that fit are worked from the holiday that fits, so taking both lands within the longest (MODE3c review).
+    const room = Math.floor((longest - (holidayOff ? (t as number) : h)) / 12), band = c.pmegp ? Math.min(room, PMEGP_REPAYMENT.mostYears) : room;
     const fits = c.pmegp ? band >= PMEGP_REPAYMENT.leastYears : band >= 1;
     out.push({
       field: 'term', what: 'Loan period',
       why: `A holiday of ${monthsText(h)} and ${yearsText(asYears(r))} of instalments run ${monthsText(h + r)}, past the ${longest} lenders commonly allow a small business.`,
-      fits: { low: 1, high: Math.max(room, 0), unit: 'years' },
+      fits: { low: c.pmegp ? PMEGP_REPAYMENT.leastYears : 1, high: Math.max(band, 0), unit: 'years' },
       ...(fits ? { take: { years: band }, takeText: `Repay over ${yearsText(band)}` } : {}),
     });
   }

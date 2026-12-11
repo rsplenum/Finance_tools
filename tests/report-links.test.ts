@@ -66,6 +66,22 @@ describe('the report link map', () => {
     // A holiday that leaves less than a year: nothing to take.
     expect(reportMisfits({ holidayMonths: 175, repaymentMonths: 12 })[0].take).toBeUndefined();
   });
+
+  it('never counts more instalments than the loan has (the review)', () => {
+    // No holiday, the first sale 24 months on, 12 monthly instalments: at months 0 to 11, all before the sale (not 24).
+    const [m] = reportMisfits({ holidayMonths: 0, holidayTyped: true, toStartMonths: 24, monthsEach: 1, repaymentMonths: 12 });
+    expect(m.why).toMatch(/all 12 instalments fall before any sales\.$/);
+    // Three instalments, the sale 4 months on: months 0, 1 and 2, all three.
+    expect(reportMisfits({ holidayMonths: 0, holidayTyped: true, toStartMonths: 4, monthsEach: 1, repaymentMonths: 3 })[0].why).toMatch(/all 3 instalments fall/);
+  });
+
+  it('works the years that fit from the holiday that fits, so Take all lands within 180 (the review)', () => {
+    // Holiday 3 typed, the first sale 13 months on, 15 years: 3 + 180 = 183. The holiday's take is 13, so the years that
+    // fit are (180 − 13) ÷ 12 = 13.9, 13 whole: 13 + 156 = 169 ≤ 180 (14 would give 13 + 168 = 181, still past).
+    const ms = reportMisfits({ holidayMonths: 3, holidayTyped: true, toStartMonths: 13, monthsEach: 1, repaymentMonths: 180 });
+    expect(ms.map((m) => m.take)).toEqual([{ holiday: 13 }, { years: 13 }]);
+    expect(reportMisfits({ holidayMonths: 13, holidayTyped: true, toStartMonths: 13, monthsEach: 1, repaymentMonths: 13 * 12 })).toEqual([]);
+  });
 });
 
 describe('the misfits on the page', () => {

@@ -17,14 +17,23 @@ Figures checked by hand (each again in `tests/report-links.test.ts` through the 
 
 `Words.tsx` stays in the tree, off the walk (it is read by the privacy page's list of what is kept); the holiday's own "Ours: 4 months. Put it back" under its box stays beside the flag, which adds why.
 
-## The review (once)
+## The review (once, on de49e7a)
 
-(filled after the review)
+No MUST as marked; two SHOULDs taken as MUSTs, as each put a wrong figure or a take that does not fit before a customer:
+
+- Fixed: the holiday's note could count more instalments than the loan has (no holiday, the first sale 24 months on, 12 instalments read "24 instalments fall"); the count now stops at the loan's, "all 12 instalments fall". The reviewer's sweep (holiday 0 to 14, sale 1 to 30 months, monthly and quarterly) matched the engine's `months()` in every other case.
+- Fixed: Take all could leave a term past 180 (holiday 3, first sale 13 months on, 15 years: the years were worked from the typed 3, then the holiday's take made it 13, 13 + 168 = 181). The years that fit are now worked from the holiday that fits: 13 years, 13 + 156 = 169. Both in `tests/report-links.test.ts`.
 
 ## Carried
 
 - `Words.tsx` and its state (`s.words`) could go entirely now that nothing asks them; that touches the privacy page and the kept drafts, so a later row.
 - The instalment line under the loan's terms (MODE2c's "EMI … worked from these terms") is not built on the report: its EMI shows in the schedule on Your report.
+- From the review (MINOR): a holiday typed as 0 reads "A holiday of 0 months"; "With no holiday" would read better.
+- From the review (MINOR): the holiday's note hides the answer's "before your first sale" line with its rupees and month; the note keeps only the count.
+- From the review (MINOR): a term past 180 with no take (PMEGP, holiday 175) also hides the bar's "a shorter holiday or repayment brings it within", leaving no next step.
+- From the review (MINOR): after a take the tapped button goes and the focus falls to the page; it should land on the box changed.
+- From the review (MINOR): the drawn activity lowercases a product's first letter ("Manufacture of amul ghee").
+- A holiday within 180 with the typed years that the holiday's take then pushes past 180 shows the term's note only after the take.
 - The flag's notes on the loan's step and on Your report share their test ids (`rep-misfit-holiday`): one shows at a time, but a reader of the page must scope to the step.
 
 ## End
