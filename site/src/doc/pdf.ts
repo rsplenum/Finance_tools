@@ -8,7 +8,7 @@ import { CHARS, GLYPHS, METRICS, ADVANCES, type Font } from './face-metrics';
 import { FACE_FILES } from './face-bytes';
 import { textWidth, wrap } from './face';
 import { Layout, lay, LEFT, MUTED, PAGE_H, PAGE_W, TOP, WIDTH, num } from './layout';
-import { ADDRESS_SIZE, LOGO_GAP, LOGO_H, logoBox, nameSize, rgbOf } from './firm';
+import { ADDRESS_SIZE, LOGO_GAP, LOGO_H, logoBox, markBeside, nameSize, rgbOf } from './firm';
 
 const utf16 = (t: string) => `<FEFF${[...t].map((ch) => {
   const c = ch.codePointAt(0) ?? 63;
@@ -37,15 +37,16 @@ export function pdfOf(doc: Doc, made: Date): Uint8Array<ArrayBuffer> {
   // The contents' lines: each section, a leader of dots, and the page it starts on; each line a link to its part.
   const links = new Map<number, { rect: number[]; page: number; y: number }[]>();
   if (L.contents) {
-    const on = L.contents.page, at = new Layout([L.pages[on]]), { ys, size } = L.contents;
+    const on = L.contents.page, at = new Layout([L.pages[on]]), { ys, size, xs } = L.contents, w = L.contents.w ?? WIDTH;
     sections.forEach((x, i) => {
       const page = String((starts.get(x) ?? 0) + 1), t = x.section as string, top = /^\d/.test(t);
-      at.text(LEFT, ys[i], t, top ? 'B' : 'R', size);
-      const from = LEFT + textWidth(t, top ? 'B' : 'R', size) + 8, to = LEFT + WIDTH - textWidth(page, 'R', size) - 8, dot = textWidth('.', 'R', size) + 2.2;
+      const x0 = xs?.[i] ?? LEFT;
+      at.text(x0, ys[i], t, top ? 'B' : 'R', size);
+      const from = x0 + textWidth(t, top ? 'B' : 'R', size) + 8, to = x0 + w - textWidth(page, 'R', size) - 8, dot = textWidth('.', 'R', size) + 2.2;
       if (to > from) at.text(from, ys[i], '.'.repeat(Math.floor((to - from) / dot)), 'R', size, MUTED, 2.2);
-      at.right(LEFT + WIDTH, ys[i], page, 'R', size);
+      at.right(x0 + w, ys[i], page, 'R', size);
       const target = L.tops.get(x);
-      if (target) links.set(on, [...(links.get(on) ?? []), { rect: [LEFT, ys[i] - size * 0.35, LEFT + WIDTH, ys[i] + size * 0.95], ...target }]);
+      if (target) links.set(on, [...(links.get(on) ?? []), { rect: [x0, ys[i] - size * 0.35, x0 + w, ys[i] + size * 0.95], ...target }]);
     });
   }
   // What every page carries but a cover: the header (cut to one line before its mark), the footer and the page number. A
@@ -62,8 +63,10 @@ export function pdfOf(doc: Doc, made: Date): Uint8Array<ArrayBuffer> {
     if (logo) at.ops.push(`q ${num(logo.w)} 0 0 ${num(logo.h)} ${num(LEFT)} ${num(PAGE_H - 20 - LOGO_H + (LOGO_H - logo.h) / 2)} cm /Logo Do Q`);
     at.text(textX, PAGE_H - 30, firm.name.trim(), 'B', nameSize(firm, doc.mark), `${colour} rg`);
     if (firm.address.trim()) at.text(textX, PAGE_H - 42, firm.address.trim(), 'R', ADDRESS_SIZE, MUTED);
-    if (doc.mark) at.right(LEFT + WIDTH, PAGE_H - 30, doc.mark, 'B', 8);
-    if (!bare) at.right(LEFT + WIDTH, PAGE_H - 42, head, 'R', 8, MUTED);
+    // A name too long to share its line puts the mark on the line under, in the paper's header's place.
+    const up = !doc.mark || markBeside(firm, doc.mark);
+    if (doc.mark) at.right(LEFT + WIDTH, PAGE_H - (up ? 30 : 42), doc.mark, 'B', 8);
+    if (!bare && up) at.right(LEFT + WIDTH, PAGE_H - 42, head, 'R', 8, MUTED);
     at.ops.push(`${colour} RG 0.8 w ${num(LEFT)} ${num(PAGE_H - 49)} m ${num(LEFT + WIDTH)} ${num(PAGE_H - 49)} l S`);
   };
   L.pages.forEach((ops, i) => {
@@ -77,7 +80,7 @@ export function pdfOf(doc: Doc, made: Date): Uint8Array<ArrayBuffer> {
       at.rule(LEFT, LEFT + WIDTH, PAGE_H - 42, 0.5, 0.7);
     }
     at.rule(LEFT, LEFT + WIDTH, 44, 0.5, 0.7);
-    foot.forEach((line, k) => at.text(LEFT, 34 - k * 9.5, line, 'R', 7.5, MUTED));
+    foot.forEach((line, k) => at.text(LEFT, 34 - k * 11.5, line, 'R', 7.5, MUTED));
     at.right(LEFT + WIDTH, 34, `Page ${i + 1} of ${n}`, 'R', 7.5, MUTED);
   });
 

@@ -10,7 +10,7 @@
  * letters the PDF's face cannot print, and a colour too light to read on white (WCAG 2.2 AA, 4.5 to 1), are asked again.
  */
 import { idIn } from '../ids';
-import { printable, textWidth } from './face';
+import { FLOOR, printable, textWidth } from './face';
 import { WIDTH } from './layout';
 
 /** The logo as a JPEG, in base64, and its size in pixels. */
@@ -32,9 +32,15 @@ export const NAME_W = WIDTH - LOGO_W - LOGO_GAP - 70, ADDRESS_W = 300;
  * margin where another program sets the type (the Word copy).
  */
 export function nameSize(f: Firm, mark?: string, room = 1): number {
-  const used = (f.logo ? logoBox(f.logo).w + LOGO_GAP : 0) + (mark ? textWidth(mark, 'B', 8) + 12 : 0);
+  const beside = mark && markBeside(f, mark, room) ? mark : undefined;
+  const used = (f.logo ? logoBox(f.logo).w + LOGO_GAP : 0) + (beside ? textWidth(beside, 'B', 8) + 12 : 0);
   const w = textWidth(f.name.trim(), 'B', NAME_SIZE);
-  return w ? Math.min(NAME_SIZE, (NAME_SIZE * (WIDTH - used) * room) / w) : NAME_SIZE;
+  return w ? Math.max(FLOOR, Math.min(NAME_SIZE, (NAME_SIZE * (WIDTH - used) * room) / w)) : NAME_SIZE;
+}
+/** Whether the mark stands beside the name: never under 10 pt (INK1), a name too long for both puts the mark on the address line. */
+export function markBeside(f: Firm, mark: string, room = 1): boolean {
+  const used = (f.logo ? logoBox(f.logo).w + LOGO_GAP : 0) + textWidth(mark, 'B', 8) + 12;
+  return textWidth(f.name.trim(), 'B', FLOOR) <= (WIDTH - used) * room;
 }
 /** The logo's size on the paper, in points: its own shape, inside the box. */
 export function logoBox(l: Logo): { w: number; h: number } {

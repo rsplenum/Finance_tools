@@ -15,6 +15,7 @@ import { DSCR_EXAMPLES } from '../site/src/dscr/examples';
 import { ESTIMATE_EXAMPLES } from '../site/src/estimate/examples';
 import { EMPTY_PLAN, planPreview, type PlanState } from '../site/src/estimate/plan-model';
 import { planDoc, billDoc } from '../site/src/estimate/plan-document';
+import { withExtent } from '../site/src/estimate/plan-state';
 import { emptyState, exampleState as cmaExample, preview as cmaPreview } from '../site/src/cma/model';
 import { cmaDoc } from '../site/src/cma/document';
 import { reportExample } from '../site/src/report/example';
@@ -66,6 +67,12 @@ describe('say it once on paper (REP1)', () => {
   it('the bill of quantities of the site check\'s flat', async () => {
     const s = { ...EMPTY_PLAN, kind: 'renovate', home: 'flat', city: 'pune', area: '1,000', bhk: '2', level: 1, doc: { owner: 'Asha Rao', property: 'Flat 4, Example Towers, Pune', lender: '', preparedBy: '' } } as PlanState;
     expect(await pdfRepeats(pdfOf(billDoc(s, planPreview(s), TODAY)!, MADE))).toEqual([]);
+  }, 60000);
+  // The site check's new house (scripts/site-check.mjs): at Premium with a bathroom at Luxury, "(Luxury)" wrapped onto a row
+  // of its own five times on the detailed estimate's page once its item column narrowed (INK1b).
+  it('the detailed estimate of the site check\'s new house, a bathroom at its own level', async () => {
+    const s = withExtent({ ...EMPTY_PLAN, kind: 'build', floors: 2, city: 'pune', area: '2,000', bhk: '3', level: 3, roomLevels: { 'bath-1': 4 }, doc: { owner: 'Asha Rao', property: 'Plot 4, Example Nagar, Pune', lender: '', preparedBy: '' } } as PlanState, 'finished');
+    expect(await pdfRepeats(pdfOf(planDoc(s, planPreview(s), TODAY)!, MADE))).toEqual([]);
   }, 60000);
   // REP4: a year table split into column groups said the DSCR's profit after tax four times on a page.
   it.each(DSCR_EXAMPLES.map((x) => [x.case.id, x] as const))('the DSCR\'s example %s', async (_, x) => {
