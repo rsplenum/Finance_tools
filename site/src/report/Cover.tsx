@@ -11,13 +11,13 @@ import { COVER_STYLES, TRADES, tradeOf, type CoverStyle, type Trade } from '../d
 import type { Block, Doc } from '../doc/doc';
 import { Paper } from '../Paper';
 import { BUTTON, HINT } from '../fields';
-import type { ReportState } from './model';
+import { factsOf, type ReportState } from './model';
 
 type Update = (f: (s: ReportState) => ReportState) => void;
 const chip = (on: boolean, small = false) => `min-h-11 rounded-full border ${small ? 'px-3 text-sm' : 'px-4 text-base'} lg:min-h-10 ${on ? 'border-ink bg-ink font-medium text-canvas' : 'border-edge bg-field text-ink hover:bg-ink/6'}`;
 
 /** The words the trade is read from: what the business does, then what it sells. */
-export const coverWords = (s: ReportState) => [s.doc.activity, ...s.products.map((p) => p.name)].map((t) => t.trim()).filter(Boolean);
+export const coverWords = (s: ReportState) => [factsOf(s).activity, ...s.products.map((p) => p.name)].map((t) => t.trim()).filter(Boolean);
 
 export function CoverPick({ s, update, paper }: { s: ReportState; update: Update; paper: Doc }) {
   const words = coverWords(s), guess = tradeOf(words), [picked, setPicked] = useState<Trade | undefined>(undefined), [more, setMore] = useState(false);

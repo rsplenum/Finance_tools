@@ -6,6 +6,7 @@
  */
 import type { BarRow } from '../worked/Bars';
 import type { CarryView, ReportPreview, ReportState } from './model';
+import { factsOf } from './model';
 import { docNeeds, PARTS } from './document';
 import { wordsNeeds } from './words';
 import { STEP_IDS, type StepId } from './steps';
@@ -72,7 +73,7 @@ export interface OutlineItem { part: string; title: string; step: StepKey; state
 export function outlineOf(s: ReportState, p: ReportPreview, left: Record<StepKey, number>, ok: boolean, step: StepKey): OutlineItem[] {
   const figures = !!p.view && !p.blocked, w = s.words, before = STEP_IDS.filter((k) => k !== 'check').reduce((n, k) => n + (left[k] ?? 0), 0);
   const money = (left.scheme ?? 0) + (left.pmegp ?? 0) + left.loan + (left.security ?? 0) + (left.wc ?? 0);
-  const own = docNeeds(s.doc, w).length - wordsNeeds(w).length;
+  const own = docNeeds(factsOf(s), w).length - wordsNeeds(w).length;
   const figured = (_n: number) => (p.blocked ? 'Waits on the figures to agree' : !figures ? '' : 'Ready');
   const inStep = (step: string, n: number) => (n ? `In ${step}` : 'Ready');
   const items: Omit<OutlineItem, 'state' | 'here'>[] = [

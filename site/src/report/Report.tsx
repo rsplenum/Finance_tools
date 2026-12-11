@@ -75,7 +75,8 @@ import {
   carryView, reportScenariosOf, heldOf, applyRepay, type CheckRow, type Repayment, type CarryView, type FixCard, type LeverId, type Levers, type PlanChange, type WorkCard, type WorkView, type PlanView, type ReportFacts, type ReportPreview, type ReportState,
   type ViableView, type ViewRow, type ViewTable,
 } from './model';
-import { mendOf } from './model';
+import { drawnActivity, factsOf, mendOf, reportMisfitsOf } from './model';
+import { MisfitNote, Misfits } from './Misfits';
 
 type Update = (f: (s: ReportState) => ReportState) => void;
 const MUTED = 'text-ink-muted';
@@ -138,7 +139,7 @@ function goOf(s: ReportState, p: ReportPreview, toBox: (need: string) => (e: Eve
   const n = p.needs.find((x) => boxOf(x));
   if (n) return { to: (boxOf(n) as [string, string])[1], what: n, onClick: toBox(n) };
   if (p.needs.length || !p.view || p.blocked) return undefined;
-  const d = docNeeds(s.doc, s.words)[0], to = d && (docBox(d) ?? (ok ? 'download' : undefined));
+  const d = docNeeds(factsOf(s), s.words)[0], to = d && (docBox(d) ?? (ok ? 'download' : undefined));
   if (to) return { to, what: d, onClick: goTo(to) };
   // All questions answered, the status leaves the screen (CHECK1): the check is a step of its own, not a question left.
   return undefined;
@@ -161,7 +162,7 @@ function verdictOf(p: ReportPreview): { head: string; work: string; text: string
  * document's own facts as its file does (UXR3, UXR1's S4). The loan the business can carry leads the Check step, said once. */
 function barText(s: ReportState, p: ReportPreview) {
   if (p.blocked || !p.view) return statusText(p);
-  const said = p.checks?.length ? verdictOf(p)?.work : undefined, left = p.needs.length + docNeeds(s.doc, s.words).length > 0;
+  const said = p.checks?.length ? verdictOf(p)?.work : undefined, left = p.needs.length + docNeeds(factsOf(s), s.words).length > 0;
   return [said, (left || !said) && docStatus(s, p)].filter(Boolean).join(' · ');
 }
 
@@ -225,7 +226,7 @@ const saveStep = (id: StepId) => { try { if (id === STEP_IDS[0]) localStorage.re
 export function leftOf(s: ReportState, p: ReportPreview): Record<StepId, number> {
   const out = Object.fromEntries(STEP_IDS.map((id) => [id, 0])) as Record<StepId, number>;
   for (const n of p.needs) { const b = boxOf(n); out[b ? stepOfBox(b[1], s) : 'sales']++; }
-  out.check += docNeeds(s.doc, s.words).filter(docBox).length;
+  out.check += docNeeds(factsOf(s), s.words).filter(docBox).length;
   return out;
 }
 /** The step's empty boxes, named after Continue (walk-and-space, repeat 2): the engine's needs asked in it, each with its box. */
@@ -273,7 +274,7 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
   const update: Update = (f) => setS(f);
   const p = useMemo(() => preview(s), [s]);
 
-  const period = useMemo(() => periodLine(s), [s]), parts = useMemo(() => periodParts(s), [s]);
+  const period = useMemo(() => periodLine(s), [s]), parts = useMemo(() => periodParts(s), [s]), misfits = useMemo(() => reportMisfitsOf(s), [s]);
   // Only the borrower's own case is kept: nothing done in the example is written to the draft. A draft kept the old
   // Professional way is carried over as it is read (`canon`).
   // Kept answers wait on the Carry on card (MODE2): the form opens blank until the reader picks them up.
@@ -589,7 +590,9 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
               hint={mark('fld-tl-moratorium', holidayAssumed(s) ? reasonOf('simpleMoratorium') : W.holidayOpen)} inputMode="decimal" value={s.loan.moratoriumMonths} invalid={bad(s.loan.moratoriumMonths, plainOf)}
               said={notUnderstood(s.loan.moratoriumMonths, plainOf, 'a number, like 6')} onCommit={(moratoriumMonths) => update((x) => ({ ...x, loan: { ...x.loan, moratoriumMonths } }))} />
           </div>}
-          {period && parts && <PeriodStrip parts={parts} checks={period.checks} />}
+          {/* A limit a misfit names is said once, in the misfit with its tap (MODE3c); the strip keeps the rest. */}
+          {period && parts && <PeriodStrip parts={parts} checks={period.checks.filter((c) => c.within || !misfits.some((m) => m.field === (c.by === 'pmegp' ? 'years' : 'term')))} />}
+          {misfits.map((m) => <MisfitNote key={m.field} m={m} update={update} />)}
           {/* A choice Professional adds stands at what is assumed until another is picked; picking the assumed one keeps nothing. */}
           {pro && <ProSlot id="fld-tl-repayment" mine={!!s.loan.repayment && s.loan.repayment !== ASSUMED_IN.repayment} reason={reasonOf('simpleRepaid')}
             onBack={() => update((x) => ({ ...x, loan: { ...x.loan, repayment: undefined } }))}>
@@ -732,6 +735,7 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
             <p class={`mt-1 ${HINT}`}>{ex.on ? 'Drafted from the answers, as it prints.' : 'Drafted from your answers, as it will print. Tap a chapter to read it whole or to change its words.'}</p>
             <Read s={s} p={p} update={update} />
           </Group>}
+          <Misfits ms={misfits} update={update} />
           <Group id="cover" title="The cover">
             <p class={`mt-1 ${HINT}`}>Its facts first; then whole pages, the business’s name already on them, to pick from.</p>
             <Facts s={s} update={update} pro={pro} />
@@ -971,7 +975,7 @@ function Answer({ s, p, cv, update, used, counts, undo, keep, answer, toBox, ok,
   /** Professional: the project's worth (IRR, NPV) beside the loan; Simple keeps to what the borrower needs (POL7). */
   pro: boolean;
 }) {
-  const v = p.view, figures = !!v && !p.blocked, verdict = verdictOf(p), own = figures && !p.needs.length ? docNeeds(s.doc, s.words) : [];
+  const v = p.view, figures = !!v && !p.blocked, verdict = verdictOf(p), own = figures && !p.needs.length ? docNeeds(factsOf(s), s.words) : [];
   const result = p.blocked ? 'blocked' : p.needs.length ? 'provisional' : 'ready', ask = mendable(p);
   const pending = s.pending ? pendingOf(s)[s.pending] : undefined;
   return <>
@@ -1019,7 +1023,7 @@ function Answer({ s, p, cv, update, used, counts, undo, keep, answer, toBox, ok,
         </Counter>}
         {p.blocked && <p role="alert" class={`mt-3 ${answerRule(true)} text-ink`}>{p.blocked}</p>}
         {p.ready && <p data-testid="rep-idc-ready" class="mt-3 text-sm text-ink">{p.ready}</p>}
-        {p.beforeSale && <p data-testid="rep-before-sale" class="mt-3 text-sm text-ink">{p.beforeSale}</p>}
+        {p.beforeSale && !reportMisfitsOf(s).some((m) => m.field === 'holiday') && <p data-testid="rep-before-sale" class="mt-3 text-sm text-ink">{p.beforeSale}</p>}
         {p.flags.length > 0 && <ul data-testid="rep-flags" class="mt-3 list-disc space-y-0.5 pl-5 text-sm text-warn">{p.flags.map((n) => <li key={n}>{n}</li>)}</ul>}
       </div>
   </>;
@@ -1258,14 +1262,17 @@ function Facts({ s, update, pro }: { s: ReportState; update: Update; pro: boolea
   const f = s.doc, set = (patch: Partial<ReportFacts>) => update((x) => ({ ...x, doc: { ...x.doc, ...patch } }));
   // In the worked example, under each fact it filled: where it comes from in the borrower's papers (EXAMPLE1).
   const ex = useExampleOn();
-  const field = (id: keyof ReportFacts, label: string, hint?: string, cls?: string) => {
-    const box = <TextField class={cls} id={`fld-rep-${id}`} autoComplete={autofill(id)} label={label} hint={hint} value={f[id]} said={boxSaid(f[id])} invalid={!!boxSaid(f[id])} onCommit={(t) => set({ [id]: t })} />;
+  // What the business does, drawn from the kind of business and its products (MODE3c): shown in the box until typed over.
+  const drawn = drawnActivity(s);
+  const field = (id: keyof ReportFacts, label: string, hint?: string, cls?: string, byDefault?: string) => {
+    const box = <TextField class={cls} id={`fld-rep-${id}`} autoComplete={autofill(id)} label={label} hint={hint} value={f[id]} said={boxSaid(f[id])} invalid={!!boxSaid(f[id])}
+      byDefault={byDefault} keepBlank={byDefault !== undefined} onCommit={(t) => set({ [id]: t })} />;
     return ex?.hints[`fld-rep-${id}`] ? <div>{box}<ExampleHint id={`fld-rep-${id}`} /></div> : box;
   };
   return <Group id="facts">
     <div class="mt-4 grid gap-4 @md:grid-cols-2">
       {field('name', 'Business’s name')}
-      {field('activity', 'What the business does', 'Like “Manufacture of corrugated boxes”.')}
+      {field('activity', 'What the business does', drawn ? 'From your answers. Change it to the words of your Udyam registration, if they differ.' : 'Like “Manufacture of corrugated boxes”.', undefined, drawn)}
       {field('address', 'Business’s address')}
       {/* Named on the cover only when given: Professional's, as nothing stands in for them (MODE3). */}
       {pro && field('lender', 'Lender', SHARED.lender, 'pro-slot')}
@@ -1282,7 +1289,7 @@ function Facts({ s, update, pro }: { s: ReportState; update: Update; pro: boolea
 function Download({ s, p, onLevel, stack }: { s: ReportState; p: ReportPreview; onLevel: (l: LevelId) => void;
   /** The report as a stack of its pages, the files beside it (STACK1). */
   stack: (files: ComponentChildren) => ComponentChildren }) {
-  const own = docNeeds(s.doc, s.words), ready = !!p.view && !p.blocked;
+  const own = docNeeds(factsOf(s), s.words), ready = !!p.view && !p.blocked;
   // The levels are composed only once the files are offered: three reports' worth of work, kept while nothing changes.
   const levels = useMemo(() => (ready ? reportLevels(s, p, todayIso()) : undefined), [ready, s, p]);
   // Before the report shows figures the section is one line (UX8, review finding 9).

@@ -33,7 +33,7 @@ import { LENDER } from '../../../engine/lender';
 import { SITE_NAME } from '../site';
 import { ACTIVITY_CHOICES, AREA_CHOICES, CATEGORY_CHOICES, CGTMSE, HEADS, REPAYMENT_CHOICES, besideLine, guaranteeOf, plainOf, pmegpConditions, statusText, tidyAmount, wcByOf, withMode, type ReportFacts, type ReportPreview, type ReportState, type ReportWords, type ViewTable } from './model';
 import { wordsNeeds, wordsSections } from './words';
-import { activityOf, assumptionsOf, inputOf, tarunAsked } from './model';
+import { activityOf, assumptionsOf, factsOf, inputOf, tarunAsked } from './model';
 import { fitted } from './choices';
 import { reportExample } from './example';
 import { specimenInput } from './specimen';
@@ -108,11 +108,11 @@ export function readAll(s: ReportState, p: ReportPreview): ReportState {
   const c = treeOf(s, p);
   return c ? { ...s, read: Object.fromEntries(c.chapters.filter((ch) => isRead(ch.id)).map((ch) => [ch.id, fingerprint(ch, readSkip(todayIso()))])) } : s;
 }
-export const allNeeds = (s: ReportState, p: ReportPreview) => [...p.needs, ...(p.short ? [p.short] : []), ...docNeeds(s.doc, s.words)];
+export const allNeeds = (s: ReportState, p: ReportPreview) => [...p.needs, ...(p.short ? [p.short] : []), ...docNeeds(factsOf(s), s.words)];
 /** Nothing left to confirm in the write-up (UX-43.13): no line. */
 export const readLine = (_s: ReportState, _p: ReportPreview): string | undefined => undefined;
 export const docStatus = (s: ReportState, p: ReportPreview) => {
-  const own = docNeeds(s.doc, s.words).length;
+  const own = docNeeds(factsOf(s), s.words).length;
   return own && statusText(p) === ALL_ANSWERED ? forDocument(own) : statusText(p, own);
 };
 export function fileName(s: ReportState, p: ReportPreview, ext: string): string {
@@ -272,7 +272,7 @@ const whoOf = (s: ReportState) => BORROWERS.find((b) => b.id === s.borrower);
 const numbered = (k: number, t: string) => ({ kind: 'title', text: `${k}. ${t}`, small: true }) as Block;
 /** The cover, from the report's own facts: `lines` under the name, the lender's after them; `mark` while anything is open. */
 function coverOf(s: ReportState, lines: string[], mark: { title: string; text: string } | undefined, today: string): Block {
-  const f = s.doc, name = ok(f.name), by = ok(f.preparedBy), lender = ok(f.lender), activity = ok(f.activity);
+  const f = factsOf(s), name = ok(f.name), by = ok(f.preparedBy), lender = ok(f.lender), activity = ok(f.activity);
   return {
     kind: 'cover', kicker: 'Project report', title: name || 'Project report', ...(activity ? { sub: activity } : {}),
     lines: [...lines, lender ? `Submitted to ${lender}` : ''].filter(Boolean),
@@ -283,7 +283,7 @@ function coverOf(s: ReportState, lines: string[], mark: { title: string; text: s
 }
 /** Section 2's lines: who the business is, as typed. */
 const businessPairs = (s: ReportState): [string, string][] => {
-  const f = s.doc, lender = ok(f.lender);
+  const f = factsOf(s), lender = ok(f.lender);
   return [['Name', ok(f.name) || 'Still needed'], ['Constitution', whoOf(s)?.label ?? ''], ['Activity', ok(f.activity) || 'Still needed'], ['Address', ok(f.address) || 'Still needed'], ...(lender ? [['Lender', lender] as [string, string]] : [])];
 };
 const headOf = (s: ReportState, today: string) => {
@@ -434,7 +434,7 @@ function aboveGapBlocks(p: ReportPreview): Block[] {
 export function pageDoc(s: ReportState, p: ReportPreview, today: string): Doc | undefined {
   const v = p.view;
   if (!v || p.blocked) return undefined;
-  const f = s.doc, needs = allNeeds(s, p), name = ok(f.name);
+  const f = factsOf(s), needs = allNeeds(s, p), name = ok(f.name);
   const has = (id: string) => v.tables.some((t) => t.id === id), get = (id: string) => v.tables.find((t) => t.id === id) as ViewTable;
   const gid = guaranteeOf(s), words = wordsSections(s.words), who = BORROWERS.find((b) => b.id === s.borrower), period = `${v.years[0]} to ${v.years[v.years.length - 1]}`;
   // The figures as the page shows them, read off its tables by name: none worked out here.
@@ -509,7 +509,7 @@ const longDate = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString
  * Not yet numbered: the record's number comes with REC1.
  */
 function storyOf(s: ReportState, today: string, p?: ReportPreview): ReportStory {
-  const f = s.doc;
+  const f = factsOf(s);
   return {
     name: ok(f.name), address: ok(f.address), oneLine: ok(f.activity), report: { no: 'not yet numbered', version: 1, date: longDate(today) } /* numbered by REC1 in reportDoc */,
     ...storyFrom(s.story),
@@ -609,7 +609,7 @@ export function reportDoc(s: ReportState, p: ReportPreview, today: string, previ
       ...(annex?.blocks.slice(1) ?? []),
     ] }];
   const toWrite = storyNeeds(c.missing);
-  const f = s.doc, name = ok(f.name), by = ok(f.preparedBy);
+  const f = factsOf(s), name = ok(f.name), by = ok(f.preparedBy);
   const paper = paperFromTree(c, {
     title: `Project report${name ? `, ${name}` : ''}`, header: name ? `${name} · Project report` : 'Project report', creator: SITE_NAME, ...(by || name ? { author: by || name } : {}),
     needs, toWrite, exact, more, words: wordsSections(s.words), record: recordLine({ answers, edition: ed }),

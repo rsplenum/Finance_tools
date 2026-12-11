@@ -1723,6 +1723,12 @@
           "kind": "copy",
           "where": "DSCR answer page: the misfits' heading, as the estimate's",
           "at": "<h[23]\\b"
+        },
+        {
+          "file": "site/src/report/Misfits.tsx",
+          "kind": "copy",
+          "where": "project report, Your report: the misfits' heading, as the DSCR's",
+          "at": "<h[23]\\b"
         }
       ]
     },

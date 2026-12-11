@@ -339,7 +339,7 @@ describe('the lender\'s levels and make it viable, in words', () => {
     // 12 months' holiday and 170 monthly instalments: 182 months, 15 years 2 months; the instalments 14 years 2 months.
     expect(periodLine({ ...R, loan: { ...R.loan, moratoriumMonths: '12', instalments: '170' } })).toEqual({
       text: 'Loan period: 15 years 2 months in all: a holiday of 12 months, then 14 years 2 months of instalments.',
-      checks: [{ within: false, text: 'Longer than the 180 months lenders commonly allow a small business: a shorter holiday or repayment brings it within.' }] });
+      checks: [{ within: false, by: 'msme', text: 'Longer than the 180 months lenders commonly allow a small business: a shorter holiday or repayment brings it within.' }] });
     expect(periodLine(R)?.text).toBe('Loan period: 5 years in all: no holiday, 5 years of instalments.');
     expect(periodLine({ ...R, loan: { ...R.loan, instalments: '' } })).toBeUndefined();
   });
@@ -682,7 +682,7 @@ describe('check and confirm (OR8)', () => {
   it('reads back the first page’s facts, a needed one not given said so, one that may be left out only once typed (D-UX-216)', () => {
     expect(lines(P).document).toEqual(['Business’s name: Meera Foods', 'What the business does: Roasted snacks', 'Business’s address: Example village, Nashik']);
     expect(lines({ ...S, doc: { name: '', activity: '', address: '', lender: 'Example Bank, Pune', preparedBy: '' } }).document)
-      .toEqual(['Business’s name: Not given yet', 'What the business does: Not given yet', 'Business’s address: Not given yet', 'Lender: Example Bank, Pune']);
+      .toEqual(['Business’s name: Not given yet', 'What the business does: Roasted chana and roasted peanuts', 'Business’s address: Not given yet', 'Lender: Example Bank, Pune']);
   });
   it('has nothing to read back before the report has figures', () => {
     expect(checkOf(EMPTY, preview(EMPTY))).toEqual([]);

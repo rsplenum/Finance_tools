@@ -2858,7 +2858,8 @@ check('report-3', '/project-report/', async () => {
   // never a question left (OR11a); the document stays provisional.
   await expectFigures(page, v, 'rep-short', '… 2026-27 … 48,67,333 … short … 2030-31 …', 'cash running out');
   await expectFigures(page, v, 'rep-misses-work', '… short … 2026-27 …', 'OR11a2: the first year cash runs out in the verdict');
-  await expectFigures(page, v, 'rep-status', '3', 'the report with cash running out');
+  // Two cover facts left, not three: what the business does is drawn from the products named (MODE3c, `drawnActivity`).
+  await expectFigures(page, v, 'rep-status', '2', 'the report with cash running out');
   await expectFigures(page, v, 'rep-misses', '… misses …', 'the DSCR below the level');
   // Make it work (OR11d, D-UX-251): more use cannot carry it; a higher price or a larger plant at 85% use can, the plant's
   // cost asked inside its card; no change of the loan alone. The larger plant's cost of 40 L, less the building's 6 L,
