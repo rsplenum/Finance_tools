@@ -193,7 +193,9 @@ export function writeFact(s: State, id: FactId, t: string): State {
     case 'amount': return { ...s, loan: { ...s.loan, amount: tidyAmount(t) } };
     case 'rate': return { ...s, loan: { ...s.loan, ratePct: t.replace(/%\s*$/, '').trim() } };
     case 'years': return { ...s, loan: withYears(s.loan, t) };
-    case 'borrower': return withBorrower(s, t);
+    // MODE2c (UX-39.6): a tax rate the borrower set after naming who borrows is theirs, kept through a change of who
+    // borrows and flagged where it no longer fits (`misfitsOf`), never put back unasked.
+    case 'borrower': return s.borrower && s.modes.taxPct !== 'borrower' ? { ...s, borrower: t } : withBorrower(s, t);
     // A new business has no audited year: its figures are this year's, from its plan (REV7).
     case 'fy': { if (t.trim() === NEW_BUSINESS) { const { latestFy: _, ...rest } = s; return { ...rest, newBusiness: true }; } return { ...s, latestFy: t.trim(), newBusiness: false }; }
     case 'sizing': case 'books': case 'ahead': return s;

@@ -6,7 +6,7 @@
  * lender-check.ts works every change a second way; nothing is returned unless both agree. Nothing here changes the verdict.
  */
 import DATA from './data/dscr.json';
-import { amortization, planStatement, type Definition, type Needs, type Blocked, type Plan, type ProjectionYear, type LoanInput, type Row, type Without } from './dscr';
+import { amortization, pastBase, pastInterest, planStatement, type PastYear, type Definition, type Needs, type Blocked, type Plan, type ProjectionYear, type LoanInput, type Row, type Without } from './dscr';
 import { planCheck } from './dscr-check';
 import { allBorrowingsCheck, auditedCheck, cashCheckTotal, promotersCheck, rateCheck, stressCheck, wcBooksCheck } from './lender-check';
 import { fyOf, type LoanTerms } from './loan';
@@ -321,6 +321,23 @@ export function wcPctFrom(b: WcBooks, sales: number | undefined): { pct: number;
   if (wc < 0) return { needs: ['Creditors are more than stock and debtors: type the working capital needed as a % of sales (0 if none)'] };
   const pct = (wc / (sales as number)) * 100;
   return money(pct, wcBooksCheck(x, sales as number)) ? { pct, wc } : blocked('working capital as a % of sales');
+}
+
+/**
+ * The last audited year's four lines from the books the walk already holds (MODE2c: never asked again): the profit before
+ * interest, depreciation and tax, the depreciation, all the interest charged and the tax. Its profit is the books' profit
+ * before tax with the depreciation and the whole finance cost added back, non-cash charges left out, so the check's profit
+ * before tax (`auditedYear`) is the books' own. Worked a second way from the profit after tax, and withheld if they differ.
+ */
+export function auditedOfBooks(y: PastYear): Required<Omit<AuditedInput, 'sales'>> | Needs | Blocked {
+  // The principal repaid reads into none of the four lines, so the books' base is asked without it.
+  const base = pastBase({ ...y, principalTL: y.principalTL ?? 0 });
+  if (!('pbdit' in base)) return base;
+  const { financeCost } = pastInterest(y), p = y as Required<PastYear>;
+  const pbdit = base.pbdit - (y.nonCash ?? 0);
+  // The second route: profit after tax, its tax, the working capital's interest, the term loans' and the depreciation.
+  const again = (p.pbt - p.tax) + p.tax + base.interestOther + (financeCost - base.interestOther) + base.depreciation;
+  return money(pbdit, again) ? { pbdit, depreciation: base.depreciation, interest: financeCost, tax: p.tax } : blocked('the last audited year');
 }
 
 /** The last audited year from its five figures, and the first year of figures beside it. A projected margin above it is flagged. */
