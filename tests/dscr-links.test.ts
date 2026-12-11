@@ -7,7 +7,7 @@ import { DSCR_LINKS, dscrMisfits, taxBand } from '../engine/dscr-links';
 //   company (115BAA, s.200): 22% with 10% surcharge from the first rupee, cess 4%: 22 × 1.10 × 1.04 = 25.168 (one rate)
 //   company at 25%: 25 × 1.04 = 26; 25 × 1.12 × 1.04 = 29.12. Company at 30%: 31.2 to 34.944, as the firm.
 //   a company with no regime given: the lowest and highest of the three, 25.168 to 34.944
-//   proprietor: first slab nil, top slab 30% with the top surcharge 25%, cess 4%: 0; 30 × 1.25 × 1.04 = 39
+//   proprietor: first slab nil, 0; the new regime's top 30 × 1.25 × 1.04 = 39, the old regime's (tax.json highest) 30 × 1.37 × 1.04 = 42.744, the higher
 const near = (got: { low: number; high: number } | undefined, low: number, high: number) => {
   expect(got?.low).toBeCloseTo(low, 9);
   expect(got?.high).toBeCloseTo(high, 9);
@@ -25,7 +25,7 @@ describe('the DSCR links', () => {
     near(taxBand('company', 'company-25'), 26, 29.12);
     near(taxBand('company', 'company-30'), 31.2, 34.944);
     near(taxBand('company'), 25.168, 34.944);
-    near(taxBand('proprietor'), 0, 39);
+    near(taxBand('proprietor'), 0, 42.744);
     expect(taxBand('nobody')).toBeUndefined();
   });
 });
@@ -48,7 +48,8 @@ describe('the DSCR misfits', () => {
 
   it('flags any one of the yearly rates that falls outside, and a rate above a proprietor\'s top', () => {
     expect(dscrMisfits({ borrower: 'company', regime: 'company-25', taxTyped: [26, 29.12, 30] })[0].why).toMatch(/^30% is above what a company pays: 26% to 29\.12%/);
-    expect(dscrMisfits({ borrower: 'proprietor', taxTyped: [40] })[0].why).toMatch(/^40% is above what a proprietor pays: 0% to 39%/);
+    expect(dscrMisfits({ borrower: 'proprietor', taxTyped: [40] })).toEqual([]);
+    expect(dscrMisfits({ borrower: 'proprietor', taxTyped: [45] })[0].why).toMatch(/^45% is above what a proprietor pays: 0% to 42\.74%/);
   });
 
   it('lets a company with no regime given type any of the three regimes\' rates', () => {

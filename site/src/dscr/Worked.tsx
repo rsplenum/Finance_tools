@@ -481,7 +481,7 @@ export function DscrWorked() {
     {pro && st.slots.map((id) => slotsOf(c.s).find((x) => x.id === id)).filter((x): x is Slot => !!x && !(sheet?.edit.kind === 'slot' && sheet.edit.id === x.id)).map(slot)}
     {/* The EMI follows the amount, the rate and the years (MODE2c's links): said where they are typed, worked by the engine. */}
     {st.id === 'loan' && p.loanLine && <p data-testid="dscr-loan-follows" class="mt-4 text-sm text-ink-muted">{N.form.follows(p.loanLine.instalment)}</p>}
-    {misfits.filter((m) => MISFIT_STEP[m.field] === st.id).map((m) => <MisfitNote key={m.field} m={m} update={update} />)}
+    {misfits.filter((m) => MISFIT_STEP[m.field] === st.id).map((m) => <MisfitNote key={m.field} m={m} update={change} />)}
   </section>;
   const at = Math.max(0, STOPS.findIndex(([x]) => x === head)), prev = STOPS[at - 1], ahead = STOPS[at + 1];
   const rowStep = (r: CaseRow, h: HeadId): StepId => (r.edit.kind === 'fact' ? stepOf(c.s, r.edit.id) : r.edit.kind === 'slot' ? stepOfSlot(c.s, r.edit.id) : lastOfHead(c.s, h)) ?? 'repay';

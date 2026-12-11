@@ -12,6 +12,7 @@
  */
 import { BORROWERS, COMPANY_REGULAR, borrowerOf, type Borrower } from './tax';
 import RATIOS from './data/ratios.json';
+import TAX from './data/tax.json';
 import { round2 } from './util';
 
 /** A field that follows others. */
@@ -60,7 +61,8 @@ function bandOfOne(b: Borrower): { low: number; high: number } {
 /**
  * The tax rates that fit a borrower (`data/tax.json`): from the first slab's rate with any surcharge charged from the
  * first rupee, to the top slab's with the top surcharge, both with the cess. A company with no regime given may be on
- * any of the three, so its band runs from the lowest to the highest of them.
+ * any of the three, so its band runs from the lowest to the highest of them. A proprietor may be on the old regime, outside
+ * section 202, whose top is the law's highest (`tax.json` `highest`, 42.744%), so the band runs up to it.
  */
 export function taxBand(borrower: string, regime?: string): { low: number; high: number; label: string } | undefined {
   const own = borrowerOf(regime && borrower === 'company' ? regime : borrower);
@@ -69,7 +71,12 @@ export function taxBand(borrower: string, regime?: string): { low: number; high:
     const all = [own, ...COMPANY_REGULAR].map(bandOfOne);
     return { low: Math.min(...all.map((x) => x.low)), high: Math.max(...all.map((x) => x.high)), label: own.label };
   }
-  return { ...bandOfOne(own), label: BORROWERS.find((b) => b.id === borrower)?.label ?? own.label };
+  const band = bandOfOne(own), label = BORROWERS.find((b) => b.id === borrower)?.label ?? own.label;
+  if (borrower === 'proprietor') {
+    const h = TAX.highest;
+    return { low: band.low, high: Math.max(band.high, pctOf(h.slab, h.surcharge, h.cess)), label };
+  }
+  return { ...band, label };
 }
 
 const pctText = (n: number) => `${String(round2(n))}%`;
