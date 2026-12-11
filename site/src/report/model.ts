@@ -72,6 +72,9 @@ export interface ReportState {
    * report? So that we can ask only the questions that are relevant to them"), asked right after who borrows. The full set of
    * needs is NEED's (`docs/rows/NEED.md`); these two decide what the walk asks now. */
   purpose?: Purpose; kind?: Kind;
+  /** RANGE1: the figures past a usual band the borrower said are right, each by its band and figure (`engine/report-bands.ts`
+   * `key`): a change in the figure asks again. Not an input of the report. */
+  confirmed?: string[];
   /** PMEGP's conditions confirmed; on Mudra, a Tarun loan repaid (only then Tarun Plus, above ₹10 lakh). */
   pmegpConfirmed?: boolean; tarunRepaid?: boolean;
   /** CGTMSE's guarantee ticked, on a loan not under Mudra, and its concessions ticked (CGTMSE.groups, in order); a fee

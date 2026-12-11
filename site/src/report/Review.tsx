@@ -23,6 +23,7 @@ import { PRO_TAG, useFitsScreen } from '../fields';
 import { ALL_ANSWERED, questionsLeft } from '../verdict';
 import { Sheet } from '../worked/Sheet';
 import type { Assumption } from './CheckPage';
+import type { BandAsk } from './limits';
 import { stepOfBox, type Step, type StepId } from './steps';
 import { inputOf, type ReportPreview, type ReportState, type ViewTable } from './model';
 
@@ -35,6 +36,7 @@ const SAY = {
   loanShare: (p: number) => `The loan is ${p.toFixed(0)}% of the cost so far.`, salesYear: 'Sales in a full year', aYear: 'a year',
   per100: 'Of each ₹100 of sales', moves: 'costs that move with sales', left: 'left for fixed costs, the loan and profit',
   fixed: 'Fixed costs', aMonth: 'a month', wcGap: 'The gap the days leave', wcTurn: 'By the turnover method', wc: 'The limit, the lower of the two',
+  sure: (b: BandAsk) => `You said ${b.typed}% is right; the usual is ${b.usual[0]} to ${b.usual[1]}%.`, source: (b: BandAsk) => `Source: ${b.source.what}.`,
   assumed: PRO_TAG.assumed, yours: PRO_TAG.mine, changed: 'Changed at the check', was: (w: string) => `It was ${w || 'none'}.`, sheet: 'Your report so far', end: 'Your report',
 };
 
@@ -47,6 +49,8 @@ export interface ReviewProps {
   assumed: Assumption[];
   /** The hard limits broken, by box (`limits.ts`). */
   limits: Map<string, string>;
+  /** RANGE1: the figures past a usual band, by box (`limits.ts`), asked or confirmed. */
+  bands?: Map<string, BandAsk>;
   /** The boxes an assumption stands in for: a line typed in one reads Yours in Professional. */
   assumedBoxes: Set<string>;
   /** On "Your report": every chapter open. */
@@ -55,7 +59,7 @@ export interface ReviewProps {
   changed?: Map<string, string>;
 }
 
-interface Line { key: string; label: string; text: string; sub?: string; limit?: string; yours?: boolean; was?: string; go: () => void }
+interface Line { key: string; label: string; text: string; sub?: string; limit?: string; band?: BandAsk; yours?: boolean; was?: string; go: () => void }
 
 export function Review(p: ReviewProps) {
   const [open, setOpen] = useState(false);
@@ -137,7 +141,8 @@ function linesOf(p: ReviewProps, id: StepId, run: (go: () => void) => void): Lin
     const product = box && /^fld-product-(\d+)-/.exec(box);
     const limit = box ? p.limits.get(box) ?? (product ? p.limits.get(`fld-product-${product[1]}-units`) ?? p.limits.get(`fld-product-${product[1]}-price`) : undefined) : undefined;
     const was = box ? p.changed?.get(box) : undefined;
-    return { key, label, text, limit, yours: p.pro && !!box && p.assumedBoxes.has(box), ...(was !== undefined ? { was } : {}), go: () => run(() => { if (box) p.toRow(box); }) };
+    const band = box ? p.bands?.get(box) : undefined;
+    return { key, label, text, limit, ...(band ? { band } : {}), yours: p.pro && !!box && p.assumedBoxes.has(box), ...(was !== undefined ? { was } : {}), go: () => run(() => { if (box) p.toRow(box); }) };
   });
   // A limit on a box with no line read back (the days, the use of the capacity, the growths): said in its chapter all the same.
   const keys = new Set(out.map((l) => l.key));
@@ -145,11 +150,16 @@ function linesOf(p: ReviewProps, id: StepId, run: (go: () => void) => void): Lin
     if (keys.has(box) || stepOfBox(box, p.s) !== id || /^fld-product-/.test(box) && out.some((l) => l.key.startsWith(box.replace(/-(units|price)$/, '')))) continue;
     out.push({ key: box, label: labelOfBox(box), text: '', limit: text, go: () => run(() => p.toRow(box)) });
   }
+  // A band past on a box with no line read back (the use, the growths, the margin): said in its chapter all the same.
+  for (const [box, band] of p.bands ?? []) {
+    if (keys.has(box) || out.some((l) => l.key === box) || stepOfBox(box, p.s) !== id) continue;
+    out.push({ key: box, label: labelOfBox(box), text: '', band, go: () => run(() => p.toRow(box)) });
+  }
   return out;
 }
 const BOX_NAME: Record<string, string> = {
   'fld-days-stock': 'Days of stock', 'fld-days-debtors': 'Days buyers take to pay', 'fld-days-creditors': 'Days you take to pay', 'fld-utilisation': 'Use of the capacity',
-  'fld-salesGrowth': 'Sales: growth a year', 'fld-priceGrowth': 'The price: growth a year', 'fld-fixedGrowth': 'Fixed costs: growth a year', 'fld-wcRate': 'Working capital’s rate',
+  'fld-salesGrowth': 'Sales: growth a year', 'fld-priceGrowth': 'The price: growth a year', 'fld-fixedGrowth': 'Fixed costs: growth a year', 'fld-wcRate': 'Working capital’s rate', 'fld-variablePct': 'The margin the costs leave',
   'fld-cashAtStart': 'Your own money kept', 'fld-tl-amount': 'Term loan', 'fld-tl-rate': 'Interest rate', 'fld-tl-moratorium': 'Holiday', 'fld-years': 'Repayment after it',
 };
 const labelOfBox = (box: string) => BOX_NAME[box] ?? 'This figure';
@@ -175,7 +185,8 @@ function Chapter({ id, lines, sums, view, fresh, assumed, tagged }: { id: StepId
           <span class="review-label">{l.label}{s && <span class="review-sub">{l.text}</span>}{l.yours && <span class="review-tag is-yours">{SAY.yours}</span>}
             {l.was !== undefined && <span data-testid="review-changed" class="review-sub review-changed" title={SAY.was(l.was)}>{SAY.changed}<span class="sr-only">. {SAY.was(l.was)}</span></span>}</span>
           <span class="review-val">{s ? rs(s.year) : l.text}</span>
-          {l.limit && <span class="review-fix">{l.limit}</span>}
+          {l.limit ? <span class="review-fix">{l.limit}</span>
+            : l.band && <span data-testid="review-band" class={`review-fix${l.band.confirmed ? ' is-note' : ''}`}>{l.band.confirmed ? SAY.sure(l.band) : `${l.band.text} ${SAY.source(l.band)}`}</span>}
         </button>
       </li>;
     })}</ul> : <Ruled />}

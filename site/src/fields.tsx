@@ -61,6 +61,8 @@ export interface TextProps {
   /** Shown under the field in the hint's slot: a read-back or what is wrong. */
   said?: string;
   invalid?: boolean;
+  /** RANGE1: a figure past a usual band, asked to be confirmed under the read-back; never marks the box wrong nor blocks. */
+  ask?: ComponentChildren;
   type?: 'text' | 'month';
   inputMode?: 'decimal' | 'numeric' | 'text';
   /** The browser's fill for the user's own details (WCAG 1.3.5, RC1): `autofill(fact)`; off unless given. */
@@ -121,16 +123,19 @@ export function TextField(p: TextProps) {
       {pre && <span id={`${p.id}-pre`} class={`${UNIT} left-3`}>₹</span>}
       {after && <span id={`${p.id}-unit`} class={`${UNIT} right-3 text-sm`}>{after}</span>}
       <input id={p.id} type={p.type ?? 'text'} inputMode={keypad(p.unit, p.inputMode)} autocomplete={p.autoComplete ?? 'off'} spellcheck={false} enterkeyhint="done"
-        placeholder={p.placeholder} aria-invalid={bad || undefined} aria-describedby={[pre && `${p.id}-pre`, after && `${p.id}-unit`, slot && `${p.id}-${slot}`].filter(Boolean).join(' ') || undefined}
+        placeholder={p.placeholder} aria-invalid={bad || undefined} aria-describedby={[pre && `${p.id}-pre`, after && `${p.id}-unit`, slot && `${p.id}-${slot}`, p.ask && `${p.id}-ask`].filter(Boolean).join(' ') || undefined}
         data-changed={changed ? 'own' : undefined} {...d} onKeyDown={keys} class={`${INPUT.replace('px-3', pad)} ${bad ? BAD : BORDER} ${p.pro ? (mine ? '' : 'pro-assumed') : changed ? 'bg-warn-tint' : ''}`} />
     </div>
     {/* The read-back, or the error beside its field in the error colour (GOV.UK Error message), tied to the field for a screen reader. */}
+    <div>
     {said ? <p id={`${p.id}-said`} data-testid={`${p.id}-said`} aria-live="polite" class={`mt-1 text-sm break-words ${bad ? 'text-bad' : 'text-ink-muted'}`}>{yearsIn(said)}{mine && !bad && <>{' '}{putBack}</>}</p>
       : mine ? <p id={`${p.id}-default`} data-testid={`${p.id}-default`} class={HINT}>{fixed !== undefined && <>{PRO_TAG.ours}: {fixed}{p.unit && p.unit !== '₹' ? ` ${p.unit}` : ''}.{' '}</>}
         {putBack}</p>
       : changed ? <p id={`${p.id}-default`} data-testid={`${p.id}-default`} class={HINT}>Default {fixed}{p.unit && p.unit !== '₹' ? ` ${p.unit}` : ''}.{' '}
         <button type="button" data-testid={`${p.id}-reset`} class="text-link underline underline-offset-4" onClick={() => commit(fixed!)}>Reset<span class="sr-only"> {typeof p.label === 'string' ? p.label : ''} to the default</span></button></p>
       : p.hint && <p id={`${p.id}-hint`} class={HINT}>{yearsIn(p.hint)}</p>}
+    {p.ask && <div id={`${p.id}-ask`} data-testid={`${p.id}-ask`} aria-live="polite" class="mt-1 text-sm text-warn">{p.ask}</div>}
+    </div>
   </div>;
 }
 

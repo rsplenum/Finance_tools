@@ -19,7 +19,8 @@ import { MoreLine, ProSlot, keepPlace } from '../worked/Assumed';
 import { barHeight } from '../worked/barHeight';
 import { answerRows } from './answers';
 import { Review } from './Review';
-import { limitsByBox } from './limits';
+import { bandsByBox, confirmBand, limitsByBox } from './limits';
+import { AskBand } from './AskBand';
 import { extrasOf, moreOf, proOnly, type ExtraHead } from './extras';
 import { STEP_IDS, stepNamed, stepOfBox, stepsOf, type StepId } from './steps';
 import { headInView } from '../worked/Rail';
@@ -350,6 +351,8 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
   // Each setter builds on the latest state (x), never on the one this render saw.
   // REVIEW1 (D-UX-438): a hard limit the figures typed break is said under its box as it is typed, and flagged on its line in the review.
   const lims = limitsByBox(s);
+  // RANGE1: a figure past a usual band asks once, under its box, never marking it wrong; a Yes keeps it.
+  const bands = bandsByBox(s), ask = (id: string) => { const b = bands.get(id); return b && !b.confirmed ? <AskBand b={b} onYes={() => update((x) => confirmBand(x, b))} /> : undefined; };
   const amount = (id: string, label: string, value: string, set: (x: ReportState, t: string) => ReportState, hint?: string, more: Partial<TextProps> = {}) => {
     const at = p.needs.find((n) => SAID_AT.some((w) => n.startsWith(w)) && boxOf(n)?.[1] === id), lim = lims.get(id);
     return hinted(id, <TextField id={id} label={label} unit="₹" hint={mark(id, hint)} inputMode="decimal" value={value} tidy={tidyAmount}
@@ -358,7 +361,7 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
   // A figure with its unit in the box and no example there (UX9, review finding 6); one the page assumes says so in the box.
   const percent = (id: string, label: string, value: string, set: (x: ReportState, t: string) => ReportState, unit?: string, assumed?: string, hint?: string, more: Partial<TextProps> = {}) => hinted(id,
     <TextField id={id} label={label} unit={unit} byDefault={assumed || undefined} hint={mark(id, hint)} inputMode="decimal" value={value}
-      invalid={bad(value, plainOf) || lims.has(id)} said={notUnderstood(value, plainOf, 'a number, like 10') ?? lims.get(id)} onCommit={(t) => update((x) => set(x, t))} {...more} />);
+      invalid={bad(value, plainOf) || lims.has(id)} said={notUnderstood(value, plainOf, 'a number, like 10') ?? lims.get(id)} ask={id === 'fld-variablePct' ? undefined : ask(id)} onCommit={(t) => update((x) => set(x, t))} {...more} />);
   // A Professional box (ledger UX-24.4): filled with what is assumed, in the marigold accent, until the reader types over it;
   // one with nothing assumed for it (optional) carries the accent alone.
   const PRO: Partial<TextProps> = { pro: true }, PRO0: Partial<TextProps> = { pro: true, byDefault: '0', keepBlank: true }, OPTIONAL: Partial<TextProps> = { class: 'pro-slot' };
@@ -516,7 +519,7 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
       {/* UX-43.4: the steps' index on the left from 84rem, a click to any step (worked/StepBar.tsx). */}
       <div data-bar-col><StepBar steps={steps} at={at} onGo={(i) => go(steps[i].id)} tid={(id) => `rep-bar-${id}`} /></div>
       <div data-rail-col class="builder-rail max-lg:contents">
-        <Review s={s} p={p} pro={pro} steps={steps} at={at} left={left} total={leftAll} end={step === 'check'} rows={rows} toRow={toRow} onGo={(i) => go(steps[i].id)} limits={lims}
+        <Review s={s} p={p} pro={pro} steps={steps} at={at} left={left} total={leftAll} end={step === 'check'} rows={rows} toRow={toRow} onGo={(i) => go(steps[i].id)} limits={lims} bands={bands}
           done={(id) => left[id] === 0 && (id === 'check' ? ok : (rows[id]?.length ?? 0) > 0 || STEP_IDS.indexOf(id) < far)}
           assumed={assumedRows} assumedBoxes={ASSUMED_BOXES} changed={new Map(atCheck.map((c) => [c.field, c.was]))} />
       </div>
@@ -687,7 +690,7 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
                 onCommit={(sellFrom) => update((x) => ({ ...x, sellFrom }))} />)}
             {pro && s.salesBy !== 'typed' && <>
               <TextField id="fld-utilisation" label={s.salesBy === 'expansion' ? 'The new line\'s use by year (%)' : 'Use of the capacity by year (%)'} unit="%" pro byDefault={EMPTY.utilisation || undefined}
-                hint={mark('fld-utilisation', 'One a year from the first sales, like 60, 70, 80; the last holds after.')} value={s.utilisation} onCommit={(utilisation) => update((x) => ({ ...x, utilisation }))} />
+                hint={mark('fld-utilisation', 'One a year from the first sales, like 60, 70, 80; the last holds after.')} value={s.utilisation} ask={ask('fld-utilisation')} onCommit={(utilisation) => update((x) => ({ ...x, utilisation }))} />
               {percent('fld-priceGrowth', s.salesBy === 'expansion' ? 'The price: growth a year once the line is full (%)' : 'The price: growth a year (%)', s.priceGrowth, (x, priceGrowth) => ({ ...x, priceGrowth }), '%', EMPTY.priceGrowth, undefined, PRO)}
             </>}
           </div>
@@ -704,6 +707,8 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
             {pro && percent('fld-fixedGrowth', 'Fixed costs: growth a year (%)', s.fixedGrowth, (x, fixedGrowth) => ({ ...x, fixedGrowth }), '%', undefined, reasonOf('simpleFixedGrowth'),
               { pro: true, byDefault: ASSUMED_IN.fixedGrowth || undefined, keepBlank: true })}
           </div>
+          {/* RANGE1: the margin the costs leave, set against the usual for this kind of business: one ask under both boxes. */}
+          {ask('fld-variablePct') && <div data-testid="rep-margin-ask" aria-live="polite" class="mt-3 max-w-[40rem] text-sm text-warn">{ask('fld-variablePct')}</div>}
           {pro && <fieldset id="rep-heads" class="mt-6 pro-slot">
             <legend class="font-medium text-ink">Costs by head, if you have them</legend>
             <p class={`mt-1 ${HINT}`}>{W.heads}</p>

@@ -4,7 +4,8 @@
  * only maps the input's field to the page's box.
  */
 import { reportLimits } from '../../../engine/report-review';
-import { inputOf, type ReportState } from './model';
+import { reportBands, type BandFlag } from '../../../engine/report-bands';
+import { EMPTY, inputOf, type ReportState } from './model';
 
 const BOX: Record<string, string> = {
   'loan.amount': 'fld-tl-amount', 'loan.ratePct': 'fld-tl-rate', 'loan.moratoriumMonths': 'fld-tl-moratorium', 'loan.instalments': 'fld-years',
@@ -33,3 +34,27 @@ export function limitsByBox(s: ReportState): Map<string, string> {
   }
   return out;
 }
+
+/**
+ * RANGE1 (D-UX-438): the figures past a usual band (`engine/report-bands.ts`), by the box they are typed in. A band never
+ * marks a box wrong nor blocks: it asks once, under the box and on the review line, and a "Yes" keeps the figure, said
+ * quietly after. A figure the page assumed is ours with its reason, never asked of the borrower; the margin is always
+ * theirs, worked from the costs they typed.
+ */
+const BAND_BOX: Record<string, string> = { utilisationPct: 'fld-utilisation', variablePct: 'fld-variablePct', priceGrowthPct: 'fld-priceGrowth', fixedGrowthPct: 'fld-fixedGrowth' };
+const TYPED: Record<string, (s: ReportState) => boolean> = {
+  utilisationPct: (s) => s.utilisation.trim() !== EMPTY.utilisation, priceGrowthPct: (s) => s.priceGrowth.trim() !== EMPTY.priceGrowth,
+  fixedGrowthPct: (s) => s.fixedGrowth.trim() !== '', variablePct: () => true,
+};
+export interface BandAsk extends BandFlag { box: string; confirmed: boolean }
+export function bandsByBox(s: ReportState): Map<string, BandAsk> {
+  const out = new Map<string, BandAsk>(), ok = new Set(s.confirmed ?? []);
+  for (const b of reportBands(inputOf(s), s.kind)) {
+    const box = BAND_BOX[b.field];
+    if (box && TYPED[b.field]?.(s) && !out.has(box)) out.set(box, { ...b, box, confirmed: ok.has(b.key) });
+  }
+  return out;
+}
+/** The state with a band's figure confirmed; its earlier keys for the same band dropped. */
+export const confirmBand = (s: ReportState, b: BandFlag): ReportState =>
+  ({ ...s, confirmed: [...(s.confirmed ?? []).filter((k) => !k.startsWith(`${b.id}:`)), b.key] });
