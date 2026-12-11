@@ -20,9 +20,9 @@ import { FlowMark, type Flow } from '../worked/Flow';
 import { AmountBars } from '../worked/Example';
 import { Fold, MAIN, QUIET, Reading } from '../worked/parts';
 import { headInView } from '../worked/Rail';
-import { CaseRail, type CaseEntry } from '../worked/CaseRail';
+import { DataReview, Total, type ReviewChapter, type ReviewLine } from '../worked/Review';
 import { MoreLine, keepPlace } from '../worked/Assumed';
-import { CaseBox, CmaHow, CollateralBox, Download, ExistingBox, Forms, Grid, IntangiblesBox, Lead, QuasiBox, Result, TaxByBox, YearBox, type Was } from './Cma';
+import { cellBad, existingProblem, CaseBox, CmaHow, CollateralBox, Download, ExistingBox, Forms, Grid, IntangiblesBox, Lead, QuasiBox, Result, TaxByBox, YearBox, type Was } from './Cma';
 import { ReadStatement, TypeOrNil } from './Read';
 import { FULL, gapWords, gapsOf } from './gaps';
 import { fitted, rulesFor, type CmaWay } from './choices';
@@ -34,7 +34,7 @@ import { HEADS, amountOf, columnsOf, emptyState, exampleState, preview, startYea
 import { ClientBand, ClientLink, useClientFor } from '../clients/ForClient';
 import { booksOfCma, lowerFirst } from '../clients/books';
 import { F } from './front-words';
-import { Desk, MEASURE, Shape } from '../worked/Desk';
+import { Desk, MEASURE } from '../worked/Desk';
 import { SHARED } from '../words';
 import { rupees as rs } from '../money';
 
@@ -300,14 +300,6 @@ function CmaOne({ example, onLoad, onClear }: { example: boolean; onLoad: () => 
       ]} /></div>
     </Reading>
     : <p data-testid="reading-wait" role="status" class="text-lg text-ink-muted">{F.waitSales}</p>;
-  // POL5: beside the questions from 1024 px, the limit taking shape: by the books, else a first figure from the sales
-  // alone marked with what it leaves out, else what it waits on. Never on the check itself (D-UX-423).
-  const shapeText = v && last && books ? (above ? (last.n > 0 ? F.readingAbove(last.text, lastFy, above) : F.readingAboveNil(lastFy, above)) : last.n > 0 ? F.reading(last.text, lastFy) : F.readingNil(lastFy))
-    : one ? (one.aboveLine ? F.firstAbove(rs(one.limit), rs(one.need)) : F.firstReading(rs(one.limit))) : undefined;
-  const shape = head !== LAST && <Shape q={F.asked} state={v && last && books ? (above ? 'wait' : last.n > 0 ? 'carries' : 'cannot') : 'wait'}
-    a={shapeText ?? F.waitSales} mark={v && last && books ? (penN > 0 ? F.pencil(penN) : undefined) : one ? leaves : undefined}
-    provisional={(v && last && books ? penN > 0 : !!one) ? SHARED.provisional : undefined}
-    see={shapeText ? { label: F.form.see, go: () => goHead(LAST) } : undefined} />;
   const toBooks = (w: Way) => { setWay(w); if (head === LAST) pop.open('books'); else { flip('books'); afterDraw(() => headInView(root.current, 'books')); } };
   const answerPage = <section key={LAST} data-step={LAST} hidden={head !== LAST} aria-labelledby={`step-${LAST}-h`} class="ans-page">
     <h2 id={`step-${LAST}-h`} tabIndex={-1} class="sr-only">{F.heads.check}</h2>
@@ -332,22 +324,38 @@ function CmaOne({ example, onLoad, onClear }: { example: boolean; onLoad: () => 
   </section>;
 
   const at = Math.max(0, stops.indexOf(head)), prev = stops[at - 1], ahead = stops[at + 1];
-  // RAIL1: each head's answers as given, in the borrower's own words and figures (nothing worked out here, rule 12). A tap
-  // opens its head, or from the answer the head in the one sheet over it (`useStepPop`), as the page's own links do.
+  // REVIEW2: each head a chapter of the data review, its answers as given in the borrower's own words and figures; a figure
+  // the engine cannot read on its line as typed with its fix (D-UX-438); under the sales, the first figure from the sales
+  // alone, marked with what it leaves out (D-UX-358); at the check, the limits by the books. Nothing worked out here (rule 12).
+  // A tap opens its head, or from the answer the head in the one sheet over it (`useStepPop`), as the page's own links do.
   const openHead = (id: Exclude<Stop, 'check'>) => (head === LAST ? pop.open(id) : goHead(id));
-  const entriesOf = (id: Stop): CaseEntry[] => {
+  const linesOf = (id: Stop): ReviewLine[] => {
     if (id === 'figures') return way ? [{ key: 'way', label: F.shorts.figures, text: F.ways.find((w) => w.value === way)?.title ?? '', go: () => openHead('figures') }] : [];
     if (id === 'books') return way === 'read' || way === 'type' ? columnsOf(s.startYear).filter((c) => c.kind === 'audited').flatMap((c) => {
-      const row = s.figures[c.id], n = HEADS.filter((h) => row[h.id].trim()).length;
-      return n ? [{ key: c.id, label: c.fy, text: row.sales.trim() ? `${F.salesShort} ₹${row.sales.trim()}` : F.typedN(n), go: () => openHead('books') }] : [];
+      const row = s.figures[c.id], n = HEADS.filter((h) => row[h.id].trim()).length, off = HEADS.filter((h) => cellBad(row[h.id]));
+      return n ? [{ key: c.id, label: c.fy, text: row.sales.trim() ? `${F.salesShort} ₹${row.sales.trim()}` : F.typedN(n), go: () => openHead('books'),
+        ...(off.length ? { limit: F.cellsOff(off.map((h) => h.label)) } : {}) }] : [];
     }) : [];
-    if (id === 'sales') return salesNow.trim() && !salesPen ? [{ key: 'sales', label: F.salesLabel, text: `₹${salesNow.trim()}`, go: () => toBox('fld-cma-proj-sales') }] : [];
-    if (id === 'limit') return fit.existingLimit.trim() ? [{ key: 'existing', label: F.limitToday, text: fit.existingLimit.trim() === '0' ? F.ask.none : `₹${fit.existingLimit.trim()}`, go: () => toBox('fld-cma-existing') }] : [];
+    if (id === 'sales') return salesBad ? [{ key: 'sales', label: F.salesLabel, text: salesBad.t, limit: salesBad.problem, go: () => toBox('fld-cma-proj-sales') }]
+      : salesNow.trim() && !salesPen ? [{ key: 'sales', label: F.salesLabel, text: `₹${salesNow.trim()}`, go: () => toBox('fld-cma-proj-sales') }] : [];
+    if (id === 'limit') { const t = fit.existingLimit.trim(), off = existingProblem(t);
+      return t ? [{ key: 'existing', label: F.limitToday, text: off ? t : t === '0' ? F.ask.none : `₹${t}`, go: () => toBox('fld-cma-existing'), ...(off ? { limit: off } : {}) }] : []; }
     return [];
   };
+  const byBooks = v && last && books;
+  const sumsOf = (id: Stop) => {
+    if (id === 'sales' && one) return <>
+      <Total label={F.review.need} value={rs(one.need)} quiet /><Total label={F.review.margin} value={rs(one.margin)} quiet />
+      <Total label={F.review.bank} value={rs(one.limit)} note={leaves} testid="cma-review-first" /></>;
+    if (id === LAST && byBooks) return <>{v.limits.filter((l) => !(noToday && l.key === 'today')).map((l) => <Total key={l.key} label={l.label} value={l.text} quiet={l.key !== 'limit'} testid={l.key === 'limit' ? 'cma-review-limit' : undefined} />)}</>;
+    return undefined;
+  };
+  const chapters: ReviewChapter[] = stops.map((id) => id === LAST
+    ? { id, name: F.shorts[id], left: 0, done: whole, lines: [], stop: true, sums: sumsOf(id), ...(byBooks ? { key: last.text } : one ? { key: rs(one.limit) } : {}) }
+    : { id, name: F.shorts[id], left: lefts[id].length, done: doneOf(id, lefts, { fit, way, whole: books }), lines: linesOf(id), sums: sumsOf(id) });
   return <div ref={root} data-testid="report" data-across data-mode={pro ? 'pro' : 'simple'} class="pb-6" onClickCapture={linked} {...{ onreveal: (e: Event) => into(e.target as Element) }}>
     <FlowMark f={flow} />{pop.sheet}
-    <Desk label={SHARED.shaping} side={shape} head={<>
+    <Desk label={SHARED.shaping} right wide={head === LAST} head={<>
     <ModeRow actions={<>
       {!example && !held.on && !cf.client && isBlank(s, way) && !past.length && !cleared && <ExampleLink c={CMA_CASE} onLoad={onLoad} row />}
       {past.length > 0 && <button type="button" data-testid="undo" class={LINK_BUTTON} onClick={undo}>{F.undo}</button>}
@@ -364,11 +372,9 @@ function CmaOne({ example, onLoad, onClear }: { example: boolean; onLoad: () => 
     </>}
     <ClientBand f={cf} />
     </>} rail={
-    // RAIL1: the case so far down the left, each head with what was given under it; a tap opens its box where it is asked.
-    <CaseRail heads={stops.map((id) => id === LAST ? { id, name: F.shorts[id], full: F.heads[id], left: 0, done: whole }
-      : { id, name: F.shorts[id], full: F.heads[id], left: lefts[id].length, done: doneOf(id, lefts, { fit, way, whole: books }), entries: entriesOf(id) })}
-      at={at} onGo={(i) => goHead(stops[i])} label={F.form.rail} tid={(id) => `cma-head-${id}`} words={{ step: F.form.step, done: F.form.done, left: F.form.left }} fit="max-w-3xl"
-      left={total} leftTid="cma-left" figure={shapeText ? { q: F.asked, text: shapeText, prov: v && last && books ? penN > 0 : !!one } : undefined} />}>
+    // REVIEW2 (D-UX-433): the case so far on the right from 1024 px, the CMA as it is being made; on a phone a slim bar opens it.
+    <DataReview chapters={chapters} at={at} onGo={(i) => goHead(stops[i])} all={head === LAST} title={fit.doc.name} untitled={F.review.untitled}
+      label={F.form.rail} tid={(id) => `cma-head-${id}`} left={total} leftTid="cma-left" sheet={F.review.sheet} end={F.review.end} />}>
     <div class="mt-6">{stops.filter((x): x is Exclude<Stop, 'check'> => x !== LAST).map(section)}{answerPage}</div>
     <div class="mt-10 flex max-w-3xl items-center gap-2">
       {prev && <button type="button" data-testid="cma-back" class={BUTTON} onClick={() => goHead(prev)}>{F.form.back}</button>}

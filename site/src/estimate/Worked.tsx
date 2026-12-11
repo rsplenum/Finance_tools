@@ -25,9 +25,9 @@ import { Empties, GO } from '../worked/go';
 import { SHARED } from '../words';
 import { ExampleBand, ExampleHint, ExampleLink, ExampleScope, caseIn, entryOf, libraryOf, useExample } from '../LoadExample';
 import { ESTIMATE_EXAMPLES } from './examples';
-import { Compare, ExtentColumns, ExtentParts, Flags, HomeBoxes, LevelColumns, Misfits, Notes, PlanDownload, Question, Rooms, SectionLedger, Sections, Stages, askedIn, assumedRows, toTyped, type AskId } from './PlanEstimate';
+import { Compare, ExtentColumns, ExtentParts, Flags, HomeBoxes, LevelColumns, Misfits, Notes, PlanDownload, Question, Rooms, SectionLedger, Sections, Stages, areaProblem, askedIn, assumedRows, toTyped, type AskId } from './PlanEstimate';
 import { BHK_CHOICES, CITY_CHOICES, EMPTY_PLAN, HOME_CHOICES, LEVEL_CHOICES, PART_CHOICES, WORK_CHOICES, builds, floorsQuestion, plainOf, withExtent, withLevel, type PlanState } from './plan-state';
-import { CaseRail } from '../worked/CaseRail';
+import { DataReview, Stack, Total, type ReviewChapter, type ReviewLine } from '../worked/Review';
 import { StepBar } from '../worked/StepBar';
 import { previewOf, useWork } from './plan-work';
 import { sharePlan } from './shared';
@@ -233,9 +233,31 @@ export function EstimateWorked() {
       </>}
     </div>)}
   </section>);
+  const leftIn = (h: HeadId) => asksOf(s, h).filter((id) => !given(s, id)).length;
+  // REVIEW2: each step a chapter of the data review. Its answers as chosen, a tap changing one where it is asked; the area
+  // the engine cannot take on its line as typed, with its fix (D-UX-438); a room whose typed size is not used, flagged
+  // with why; the step's assumptions; the rooms' shares of the carpet area and the sections to the ruled total, the engine's.
+  const linesIn = (h: HeadId): ReviewLine[] => {
+    if (h === 'rooms') return v ? [{ key: 'rooms', label: E.named.rooms, text: roomsSaid(v), go: () => goHead('rooms') },
+      ...v.rooms.filter((r) => r.bad || r.below).map((r) => ({ key: `room-${r.id}`, label: r.name, text: r.size, go: () => goHead('rooms'),
+        ...(r.bad ? { limit: r.bad } : { note: { text: r.below!, quiet: true } }) }))] : [];
+    const out: ReviewLine[] = asksOf(s, h).filter((id) => given(s, id)).map((id) => ({ key: id, label: E.named[id], text: saidOf(s, id), go: () => goAsk(id) }));
+    const area = areaProblem(s.area);
+    if (area && asksOf(s, h).includes('area')) out.push({ key: 'area', label: E.named.area, text: s.area, limit: area, go: () => goAsk('area') });
+    return out;
+  };
+  const sumsIn = (h: HeadId) => {
+    if (!v) return undefined;
+    if (h === 'rooms' && v.shares.length) return <Stack title={E.form.shares} testid="est-review-shares" parts={v.shares.map((x) => ({ label: x.name, n: x.width, text: x.share }))} />;
+    if (h === LAST) return <>{v.sections.filter((x) => x.on && x.n > 0).map((x) => <Total key={x.id} label={x.name} value={`₹${x.amount}`} quiet />)}
+      <Total label={E.form.total} value={`₹${v.sectionsTotal}`} testid="est-review-total" /></>;
+    return undefined;
+  };
+  const chapters: ReviewChapter[] = HEADS.map((h) => ({ id: h, name: E.short[h], left: leftIn(h), done: h === 'rooms' || h === LAST ? !!v : !leftIn(h),
+    lines: linesIn(h), sums: sumsIn(h), stop: h === LAST, ...(h === LAST && v ? { key: `₹${v.total}` } : {}),
+    assumed: rowsOf(h).map((r) => ({ id: `${h}-${r.id}`, what: r.what, shown: r.value })) }));
   const at = HEADS.indexOf(head), prev = HEADS[at - 1], ahead = HEADS[at + 1];
   // The verdict page (UX-30.1): the verdict first, the papers under it; no head before it shows either.
-  const leftIn = (h: HeadId) => asksOf(s, h).filter((id) => !given(s, id)).length;
 
   // The verdict (UX-26.1): the cost and its rate; how much work and how good, each a column to take; what can change the
   // decision; the papers and Fit my budget. Before the six answers, what is still needed, each a chip to its box.
@@ -311,11 +333,8 @@ export function EstimateWorked() {
     </>} rail={
         // FLOW3 (D-UX-433): the case so far on the right from 1024 px, every step with its answers as chosen, the rooms as laid
         // out; a tap changes one where it is asked. On a phone a slim bar under the top bar opens it as a sheet.
-        <CaseRail panel end={head === LAST} strip={false} heads={HEADS.map((h) => ({ id: h, name: E.short[h], full: E.heads[h], left: leftIn(h), done: h === 'rooms' || h === LAST ? !!v : !leftIn(h),
-          entries: h === 'rooms' ? (v ? [{ key: 'rooms', label: E.named.rooms, text: roomsSaid(v), go: () => goHead('rooms') }] : [])
-            : asksOf(s, h).filter((id) => given(s, id)).map((id) => ({ key: id, label: E.named[id], text: saidOf(s, id), go: () => goAsk(id) })) }))}
-          at={at} onGo={(i) => goHead(HEADS[i])} label={E.form.rail} tid={(id) => `est-head-${id}`} words={{ step: E.form.step, done: E.form.done, left: E.form.left }} fit="max-w-3xl"
-          left={missing.length} leftTid="est-left" />}>
+        <DataReview chapters={chapters} at={at} onGo={(i) => goHead(HEADS[i])} all={head === LAST} title={v?.title} untitled={E.form.untitled}
+          label={E.form.rail} tid={(id) => `est-head-${id}`} left={missing.length} leftTid="est-left" sheet={E.form.sheet} end={E.form.end} />}>
         <div id="six-questions" class="mt-6 lg:mt-8">{HEADS.filter((h) => h !== LAST).map(section)}</div>{pop.sheet}
         {verdictPage()}
         {/* Continue, then Back, under the boxes (the STEP1 demo); on the rooms, the way on to your estimate. */}

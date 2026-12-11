@@ -68,6 +68,9 @@ const SHARE_COLOR: Record<string, string> = {
 };
 
 /** The typed quotation, the estimate's More options at the foot of the page (its own island): opened, and its first box in focus (UXR1's P12). */
+/** The area as typed, when the engine cannot take it (D-UX-438): what is wrong and what to type; said under its box and on its line in the review. */
+export const areaProblem = (t: string): string | undefined => plainOf(t) === null ? (tooBig(t) ? AREA_BIG : 'Not understood. Type a number, like 850.') : undefined;
+
 export function toTyped(e: Event) {
   const d = document.getElementById('typed-path') as HTMLDetailsElement | null;
   if (!d) return;
@@ -110,12 +113,12 @@ export function Question({ id, s, update, toLevel, quiet }: { id: AskId; s: Plan
       options={CITY_CHOICES.map((c) => (c.value === OTHER_CITY ? { value: c.value, label: 'Another place', hint: 'The six cities’ average' } : c))}
       onChange={(city) => update((x) => ({ ...x, city }))} /></div>;
     case 'area': {
-      const badArea = plainOf(s.area) === null;
+      const badArea = areaProblem(s.area);
       return <div data-question class="mt-6">
         <label for="fld-carpet" class={LABEL}>How big? {areaLabel(s.kind)}</label>
         <div class="mt-1 flex flex-wrap items-start gap-3">
           <TextField id="fld-carpet" class="w-40 [&>label]:sr-only" label={builds(s.kind) ? 'Built-up area' : 'Carpet area'} inputMode="decimal" value={s.area} placeholder={s.kind === 'build' ? 'like 2000' : s.kind === 'extend' ? 'like 1000' : 'like 850'}
-            invalid={badArea} said={badArea ? (tooBig(s.area) ? AREA_BIG : 'Not understood. Type a number, like 850.') : undefined} onCommit={(area) => update((x) => ({ ...x, area }))} />
+            invalid={!!badArea} said={badArea} onCommit={(area) => update((x) => ({ ...x, area }))} />
           <fieldset class="mt-2 flex gap-2">
             <legend class="sr-only">Unit of the area</legend>
             {(['sqft', 'sqm'] as AreaUnit[]).map((u) => <label key={u} for={`fld-carpetUnit-${u}`} class={CHIP}>

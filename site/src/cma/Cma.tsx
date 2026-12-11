@@ -45,10 +45,14 @@ const yearsLine = (cols: { fy: string; kind: keyof typeof KIND }[]) => cols.filt
   return `${run.map((x) => x.fy).join(', ')}, ${KIND[c.kind]}`;
 }).join('; ');
 const bad = (t: string) => !!t.trim() && amountOf(t) === undefined;
+/** A figure of the books typed that the engine cannot read: kept as typed, flagged (D-UX-438). */
+export const cellBad = bad;
+/** The limit today as typed, when it cannot be taken: what is wrong and what to type, under its box and on its line in the review. */
+export const existingProblem = (t: string): string | undefined => { const n = amountOf(t); return !t.trim() ? undefined : n === undefined ? 'Not understood. Type 70,00,000 or 70 L.' : n < 0 ? 'Type a figure of 0 or more.' : undefined; };
 
 /** The limit held today, from all banks: the one figure of the limit head Simple asks too. */
 export function ExistingBox({ s, update, onNone }: { s: CmaState; update: Update; onNone?: () => void }) {
-  const n = amountOf(s.existingLimit), say = !s.existingLimit.trim() ? undefined : n === undefined ? 'Not understood. Type 70,00,000 or 70 L.' : n < 0 ? 'Type a figure of 0 or more.' : undefined;
+  const say = existingProblem(s.existingLimit);
   return <div class="mt-4 max-w-sm">
     <TextField id="fld-cma-existing" label={W.existing} hint={W.existingHint} unit="₹" inputMode="decimal" value={s.existingLimit}
       tidy={tidyAmount} invalid={!!say} said={say}
