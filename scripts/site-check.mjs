@@ -3666,7 +3666,10 @@ check('cma-3', '/cma/', async () => {
   await expectFigures(page, v, 'cma-years', '… 2023-24 … 2024-25 … 2025-26 …', 'the CMA years');
   const shown = () => page.evaluate(() => ['II', 'III'].map((f) => [...document.querySelectorAll(`[data-testid^="cma-input-${f}-"]`)].filter((e) => /-(a\d|est|proj)$/.test(e.dataset.testid) && e.checkVisibility()).map((e) => e.dataset.testid.split('-').at(-1)).join('+')).join(' '));
   const focused = () => page.evaluate(() => document.activeElement?.id);
-  if (await shown() !== 'a3 a3') v(`UXR6: the CMA's books on a phone show ${await shown()}, want a3 a3, the latest year first`);
+  // The step opens a frame after the sheet closes (REVIEW2), so the cards are read once they settle, up to 3 s.
+  let books = await shown();
+  for (let i = 0; i < 15 && books !== 'a3 a3'; i++) { await page.waitForTimeout(200); books = await shown(); }
+  if (books !== 'a3 a3') v(`UXR6: the CMA's books on a phone show ${books}, want a3 a3, the latest year first`);
   await page.getByTestId('cma-year-a1').click();
   if (await shown() !== 'a1 a1' || await page.getByTestId('cma-year-a1').getAttribute('aria-current') !== 'true') v(`UXR6: the CMA's 2023-24 button shows ${await shown()}, want a1 a1 and itself current`);
   await page.getByTestId('cma-year-III-a2').click();
