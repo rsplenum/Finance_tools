@@ -584,7 +584,9 @@ const ratios = (ys: ReportYear[], label: string, f: (y: ReportYear) => number | 
   ({ label, values: ys.map((y) => show(f(y))), n: ys.map(f), fig: 'ratio' });
 
 /** `key`: the answer's figures; `check`, the lender's ratio (CheckRow's id) a figure is read against, said beside it on the page. */
-export interface ReportView { tables: ViewTable[]; key: { label: string; value: string; note?: string; check?: string }[]; years: string[] }
+export interface ReportView { tables: ViewTable[]; key: { label: string; value: string; note?: string; check?: string }[]; years: string[];
+  /** The business sheet’s facts (SHEET1), the engine’s, as words: each share of the cost, the limit, the rates as taken, the first sale’s month. */
+  facts: { loanPct: string; promoterPct: string; wcLimit?: string; wcRatePct?: string; loanRatePct?: string; start: string } }
 
 /** The costs in the profit and loss: by head where typed (D-UX-112), each side's total otherwise. */
 const costRows = (ys: ReportYear[]): ViewRow[] => {
@@ -825,6 +827,8 @@ export function viewOf(r: Report, x?: ReportInput, exact: Report = r): ReportVie
     }),
   };
   return {
+    facts: { loanPct: `${exact.finance.loanPct.toFixed(2)}%`, promoterPct: `${exact.finance.promoterPct.toFixed(2)}%`, ...(r.wcLimit > 0.5 ? { wcLimit: `₹${rupees(r.wcLimit)}`, ...(x?.wcRatePct !== undefined ? { wcRatePct: `${x.wcRatePct}%` } : {}) } : {}),
+      ...(x?.loan.ratePct !== undefined ? { loanRatePct: `${x.loan.ratePct}%` } : {}), start: monthText(r.start) },
     years, tables: [cost, finance, ...(collateral ? [collateral] : []), ...(sales ? [sales] : []), pl, bs, cf, dscr, bep, keyRatios, ...(worth ? [worthTable(worth)] : []), wc, schedule],
     key: [
       { label: 'Cost of the project', value: `₹${rupees(r.projectCost)}` },

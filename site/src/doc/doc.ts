@@ -193,7 +193,7 @@ export type Block =
   | { kind: 'pairs'; pairs: [string, string][] }
   /** Facts two to a line where they are short; a line with one fact runs across the page. */
   | { kind: 'facts'; lines: [string, string][][] }
-  | { kind: 'figures'; items: KeyFigure[] }
+  | { kind: 'figures'; items: KeyFigure[]; /** At most this many to a line (the business sheet: two, SHEET1). */ cols?: number }
   | { kind: 'box'; title: string; items: string[] }
   | { kind: 'table'; table: Table }
   | { kind: 'chart'; chart: Chart }

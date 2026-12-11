@@ -209,12 +209,13 @@ function block(b: Block, newPage: boolean, entries: [string, number][], charts: 
         : pair(line[0][0], line[0][1], 3, TEXT_W - key))), 0) + spacer(120);
     }
     case 'figures': {
-      const w = Math.floor(TEXT_W / Math.max(1, b.items.length));
-      return spacer(120) + table(b.items.map(() => w), [row(b.items.map((f) => cell(
+      const per = Math.max(1, b.cols ? Math.min(b.cols, b.items.length) : b.items.length), w = Math.floor(TEXT_W / per);
+      const lines = Array.from({ length: Math.ceil(b.items.length / per) }, (_, k) => b.items.slice(k * per, (k + 1) * per));
+      return spacer(120) + table(Array.from({ length: per }, () => w), lines.map((items) => row(items.map((f) => cell(
         para(run(f.label, { size: LABEL, color: MUTED }), { before: 100, after: 0 }) + para(run(f.value, { bold: true, size: KEY }), { after: 0 })
           + (f.level ? para(run(f.level, { size: LABEL }), { after: 0 }) : '')
           + para(run(f.note ?? '', { size: LABEL, color: MUTED }), { after: 100 }),
-        { width: w })).join(''))], 0) + spacer(160);
+        { width: w })).join('') + (items.length < per ? cell(para(''), { width: w * (per - items.length), span: per - items.length }) : ''))), 0) + spacer(160);
     }
     case 'box':
       // INK1: no fill and no box; the title in the one red, a dark hairline under it, as the PDF.
