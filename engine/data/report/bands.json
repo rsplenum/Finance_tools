@@ -1,0 +1,40 @@
+{
+  "title": "Usual bands by trade (RANGE1, D-UX-438): a figure past one asks the borrower to confirm it, never blocks",
+  "date": "2026-12-11",
+  "reviewBy": "2027-06-30",
+  "status": "Each band is the source's own published figure, quoted below with its page and date; none is a lender's norm. How far past a band asks to be confirmed is our own rule, stated on each band with its reason ('far'). A kind of business no source here speaks for is never asked. Only the side that flatters the case asks: a lower use, a thinner margin or a slower price rise is the careful side.",
+  "sources": [
+    {
+      "id": "obicus",
+      "what": "RBI’s survey of factories (OBICUS), 2024-25 to 2025-26",
+      "where": "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=62864",
+      "date": "2026-06-05",
+      "quote": "capacity utilisation (CU) of the manufacturing sector at 75.2 per cent in Q4:2025-26 was above the long-term average of 74.0 per cent. [prid=62515, 08-04-2026: seasonally adjusted ... 75.5 per cent in Q3:2025-26; prid=62170, 06-02-2026: seasonally adjusted ... 74.8 per cent in Q2:2025-26; prid=60605, 06-06-2025: seasonally adjusted ... 75.5 per cent in Q4:2024-25]",
+      "checked": true
+    },
+    {
+      "id": "corporate",
+      "what": "RBI, listed companies’ results, 2024-25 and 2025-26",
+      "where": "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=63008",
+      "date": "2026-06-24",
+      "quote": "During 2025-26, operating profit margin declined by 30 basis points (bps) and 210 bps to 13.9 per cent and 20.0 per cent, respectively, for manufacturing and non-IT services companies [prid=60711, 26-06-2025: During 2024-25, operating profit margin moderated ... to 14.2 per cent, 21.9 per cent and 22.1 per cent, respectively, for manufacturing, IT and non-IT services companies]",
+      "checked": true,
+      "note": "The releases' Table 2B, which defines the operating profit, could not be opened (rbidocs.rbi.org.in did not answer); we read it as profit before interest, depreciation and tax, unverified until the table is read. The companies are listed private companies, larger than most borrowers here."
+    },
+    {
+      "id": "inflation",
+      "what": "RBI, the inflation target, 2026 to 2031",
+      "where": "https://www.rbi.org.in/Scripts/FS_Overview.aspx?fn=2752",
+      "date": "2026-03-25",
+      "quote": "4 per cent Consumer Price Index (CPI) inflation as the target ... with the upper tolerance limit of 6 per cent and the lower tolerance limit of 2 per cent. ... In its second review, on March 25, 2026, the Central Government retained the inflation target and the tolerance band for the next 5-year period – April 1, 2026 to March 31, 2031.",
+      "checked": true
+    }
+  ],
+  "bands": [
+    { "id": "use", "field": "utilisationPct", "kinds": ["making"], "years": "first", "usual": [74.8,75.5], "ask": "above", "far": 1, "source": "obicus", "why": "The four latest quarters quoted. A running factory's average; a new unit usually starts below it, so a first year above it asks. Later years are not asked: our own assumption reaches 80%, and an average is no ceiling for a full unit.", "says": "Above what factories across India used; a new unit usually starts below it." },
+    { "id": "margin", "field": "variablePct", "kinds": ["making"], "usual": [13.9,14.2], "ask": "above", "far": 2, "source": "corporate", "why": "The two latest years. An average, not a ceiling: a margin above twice it is far enough from the usual to be worth a second look at the costs.", "says": "Far above what listed manufacturers kept of their sales before interest, depreciation and tax." },
+    { "id": "margin", "field": "variablePct", "kinds": ["service"], "usual": [20,22.1], "ask": "above", "far": 2, "source": "corporate", "why": "As for manufacturers: twice the average asks.", "says": "Far above what listed services companies kept of their sales before interest, depreciation and tax." },
+    { "id": "price", "field": "priceGrowthPct", "kinds": ["making","service","trading","profession"], "usual": [2,6], "ask": "above", "far": 1, "source": "inflation", "why": "A price rising faster than the band, year after year, lifts sales in every later year; our own assumption holds the price flat.", "says": "Above the band the RBI aims to keep inflation within." },
+    { "id": "fixed", "field": "fixedGrowthPct", "kinds": ["making","service","trading","profession"], "usual": [2,6], "ask": "below", "far": 1, "source": "inflation", "why": "Salaries and rent rising slower than the band keep the costs low in every later year; our own assumption is 5% a year.", "says": "Below the band the RBI aims to keep inflation within; salaries and rent usually rise with it." }
+  ]
+}
