@@ -111,7 +111,7 @@ describe('the figure', () => {
     // However long: the interest alone on ₹80,00,000 takes the whole ₹8,00,000.
     expect(A / r).toBeCloseTo(8000000, 6);
     expect(got(loanOnly(1000000, { ratePct: 10, instalments: 180, amount: 10000000, style: 'emi' }), { dscrAverage: 1.25 }).carries).toBeLessThan(8000000);
-  });
+  }, 30000); // two full searches: ~2 s alone, past the 5 s default when CI runs every file at once (it timed out on main too, run 48628875694)
 
   it('at the figure a fresh run fits, and one rounding step more misses', () => {
     for (const x of [S, H, { ...S, wcLimit: 0 }]) {

@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Seven-lever mobile control study</title>
+<style>
+:root{--bg:#101114;--panel:#191b20;--panel2:#202329;--line:#343840;--muted:#9299a3;--text:#f2f3f5;--accent:#e5e8ec}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+.page{width:min(100%,520px);margin:0 auto;padding:20px 14px 30px}
+.kicker{font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:#aab0b9;margin-bottom:9px}
+h1{font-size:25px;line-height:1.08;letter-spacing:-.045em;font-weight:580;margin:0}
+.sub{font-size:12px;line-height:1.45;color:var(--muted);margin:9px 0 19px;max-width:390px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:15px 10px 13px}
+.panelhead{display:flex;justify-content:space-between;align-items:center;padding:0 5px 13px;border-bottom:1px solid var(--line);gap:8px}
+.panelhead strong{font-size:12px;font-weight:600}
+.live{font-size:9px;color:#cbd6ce;white-space:nowrap}
+.live:before{content:"";display:inline-block;width:5px;height:5px;border-radius:50%;background:#b8c9bd;margin:0 6px 1px 0}
+.levers{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;padding-top:14px}
+.lever{min-width:0;display:flex;flex-direction:column;align-items:center;position:relative}
+.num{font-size:9px;color:#818995;letter-spacing:.08em;margin-bottom:5px}
+.value{font-size:clamp(10px,3.1vw,13px);font-weight:650;letter-spacing:-.045em;font-variant-numeric:tabular-nums;white-space:nowrap;min-height:19px}
+.unit{font-size:8px;color:#858c96;white-space:nowrap;height:13px}
+.trackzone{height:139px;width:100%;display:flex;align-items:center;justify-content:center;position:relative;margin:1px 0 4px}
+.trackzone:before{content:"";position:absolute;width:2px;height:112px;background:#454b55;border-radius:3px}
+input[type=range]{appearance:none;-webkit-appearance:none;position:absolute;width:116px;height:30px;transform:rotate(-90deg);background:transparent;margin:0;touch-action:pan-x;cursor:pointer;z-index:2}
+input[type=range]::-webkit-slider-runnable-track{height:3px;background:transparent;border-radius:4px}
+input[type=range]::-moz-range-track{height:3px;background:transparent;border-radius:4px}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:21px;height:21px;border-radius:6px;background:#e7e9ec;border:2px solid #fff;box-shadow:0 1px 5px #0009;margin-top:-9px}
+input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:6px;background:#e7e9ec;border:2px solid #fff;box-shadow:0 1px 5px #0009}
+input[type=range]:focus-visible{outline:2px solid #aeb9c8;outline-offset:2px}
+.ends{position:absolute;right:1px;top:12px;bottom:12px;display:flex;flex-direction:column;justify-content:space-between;color:#747c87;font-size:8px;pointer-events:none}
+.name{height:29px;display:flex;flex-direction:column;justify-content:flex-start;align-items:center;text-align:center;font-size:9px;line-height:1.22;font-weight:550;letter-spacing:-.02em;color:#d8dbe0;overflow-wrap:anywhere}
+.name span{display:block}
+.readout{margin-top:13px;padding:11px 12px;border:1px solid #343b42;border-radius:9px;background:#1d2223;display:flex;gap:9px;align-items:flex-start}
+.readout .icon{width:20px;height:20px;border:1px solid #59635d;border-radius:6px;display:grid;place-items:center;color:#d9e2db;flex:none;font-size:11px}
+.readout b{font-size:10px;display:block;margin-bottom:3px}
+.readout p{font-size:10px;color:#aab3ad;line-height:1.4;margin:0}
+.legend{display:flex;justify-content:space-between;padding:12px 5px 0;color:#818894;font-size:9px}
+.below{margin-top:17px;border-top:1px solid var(--line);padding-top:14px}
+.below h2{font-size:12px;margin:0 0 6px;font-weight:600}
+.below p{font-size:11px;color:var(--muted);line-height:1.5;margin:0}
+.buttons{display:flex;gap:8px;margin-top:15px}
+button{border-radius:8px;padding:9px 12px;font:inherit;font-size:10px}
+.reset{background:transparent;border:1px solid var(--line);color:#c7ccd3}
+.apply{background:#e4e7ea;color:#15171a;border:0;font-weight:650}
+.note{font-size:9px;color:#737b86;margin-top:12px;line-height:1.4}
+@media(max-width:370px){
+ .page{padding-left:9px;padding-right:9px}
+ .panel{padding-left:7px;padding-right:7px}
+ .levers{gap:1px}
+ .trackzone{height:130px}
+ input[type=range]{width:108px}
+ .trackzone:before{height:104px}
+ .name{font-size:8.5px}
+ .ends{font-size:7px}
+}
+@media(min-width:430px){
+ .page{padding-left:18px;padding-right:18px}
+ .panel{padding-left:14px;padding-right:14px}
+ .levers{gap:7px}
+ .trackzone{height:150px}
+ input[type=range]{width:126px}
+ .trackzone:before{height:120px}
+}
+</style>
+</head>
+<body>
+<div class="page">
+ <div class="kicker">Arthaganit / Mobile interaction study</div>
+ <h1>Seven levers.<br>One clear view.</h1>
+ <p class="sub">A compact control surface designed to keep every assumption visible, readable and adjustable without scrolling sideways.</p>
+ <section class="panel">
+  <div class="panelhead"><strong>Adjust your assumptions</strong><span class="live">Live scenario</span></div>
+  <div class="levers" id="levers">
+   <div class="lever"><div class="num">01</div><div class="value" id="val0">₹75.0</div><div class="unit">Lakh</div><div class="trackzone"><div class="ends"><span>High</span><span>Low</span></div><input aria-label="Project Cost" id="r0" type="range" min="40" max="140" value="75"></div><div class="name"><span>Project</span><span>Cost</span></div></div>
+   <div class="lever"><div class="num">02</div><div class="value" id="val1">₹52.0</div><div class="unit">Lakh</div><div class="trackzone"><div class="ends"><span>High</span><span>Low</span></div><input aria-label="Term Loan" id="r1" type="range" min="20" max="110" value="52"></div><div class="name"><span>Term</span><span>Loan</span></div></div>
+   <div class="lever"><div class="num">03</div><div class="value" id="val2">₹18.0</div><div class="unit">Lakh</div><div class="trackzone"><div class="ends"><span>High</span><span>Low</span></div><input aria-label="Working Capital" id="r2" type="range" min="0" max="50" value="18"></div><div class="name"><span>Working</span><span>Capital</span></div></div>
+   <div class="lever"><div class="num">04</div><div class="value" id="val3">10.5%</div><div class="unit">Annual</div><div class="trackzone"><div class="ends"><span>High</span><span>Low</span></div><input aria-label="Interest Rate" id="r3" type="range" min="7" max="16" step=".25" value="10.5"></div><div class="name"><span>Interest</span><span>Rate</span></div></div>
+   <div class="lever"><div class="num">05</div><div class="value" id="val4">7 yr</div><div class="unit">Years</div><div class="trackzone"><div class="ends"><span>High</span><span>Low</span></div><input aria-label="Loan Tenure" id="r4" type="range" min="3" max="15" value="7"></div><div class="name"><span>Loan</span><span>Tenure</span></div></div>
+   <div class="lever"><div class="num">06</div><div class="value" id="val5">12%</div><div class="unit">Annual</div><div class="trackzone"><div class="ends"><span>High</span><span>Low</span></div><input aria-label="Sales Growth" id="r5" type="range" min="0" max="30" value="12"></div><div class="name"><span>Sales</span><span>Growth</span></div></div>
+   <div class="lever"><div class="num">07</div><div class="value" id="val6">16%</div><div class="unit">Margin</div><div class="trackzone"><div class="ends"><span>High</span><span>Low</span></div><input aria-label="Profit Margin" id="r6" type="range" min="5" max="35" value="16"></div><div class="name"><span>Profit</span><span>Margin</span></div></div>
+  </div>
+  <div class="legend"><span>↓ Lower value</span><span>Higher value ↑</span></div>
+ </section>
+ <div class="readout"><div class="icon">↗</div><div><b id="headline">All seven controls stay in view</b><p id="summary">Move any slider. Its value remains directly above the thumb, while the two-word label stays anchored below it.</p></div></div>
+ <div class="below"><h2>Why this arrangement works</h2><p>Equal-width columns create a predictable scan pattern. Values sit above the tracks; two-word labels sit below. The track has a generous vertical travel distance, while the thumb remains easy to target. The complete control group stays together as one visual unit.</p>
+  <div class="buttons"><button class="reset" id="reset">↺ Reset values</button><button class="apply" id="show">Show selected values</button></div>
+  <div class="note">Illustrative lever names and values only. Replace these with the seven actual financial assumptions. Test on target devices before production; browser-native slider behaviour varies.</div>
+ </div>
+</div>
+<script>
+const defs=[
+ {id:'r0',out:'val0',fmt:v=>'₹'+(+v).toFixed(1)},
+ {id:'r1',out:'val1',fmt:v=>'₹'+(+v).toFixed(1)},
+ {id:'r2',out:'val2',fmt:v=>'₹'+(+v).toFixed(1)},
+ {id:'r3',out:'val3',fmt:v=>(+v).toFixed(2)+'%'},
+ {id:'r4',out:'val4',fmt:v=>v+' yr'},
+ {id:'r5',out:'val5',fmt:v=>v+'%'},
+ {id:'r6',out:'val6',fmt:v=>v+'%'}
+];
+const initial=[75,52,18,10.5,7,12,16];
+function update(){
+ defs.forEach(d=>document.getElementById(d.out).textContent=d.fmt(document.getElementById(d.id).value));
+ const changed=defs.some((d,i)=>+document.getElementById(d.id).value!==initial[i]);
+ document.getElementById('headline').textContent=changed?'Scenario assumptions updated':'All seven controls stay in view';
+ document.getElementById('summary').textContent=changed?'Your selected values are visible above each slider. The labels remain fixed below, so you can compare and adjust all seven levers without losing context.':'Move any slider. Its value remains directly above the thumb, while the two-word label stays anchored below it.';
+}
+defs.forEach(d=>document.getElementById(d.id).addEventListener('input',update));
+document.getElementById('reset').onclick=()=>{defs.forEach((d,i)=>document.getElementById(d.id).value=initial[i]);update()};
+document.getElementById('show').onclick=()=>{let s=defs.map((d,i)=>`${i+1}. ${document.querySelectorAll('.name')[i].innerText.replace('\n',' ')}: ${document.getElementById(d.out).textContent}`).join('   ·   ');document.getElementById('summary').textContent=s};
+update();
+</script>
+</body>
+</html>

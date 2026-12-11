@@ -2663,7 +2663,7 @@ check('report-2', '/project-report/', async () => {
   await shortOnce(page, v, 'case R at 70 lakh of sales');
   if (await page.getByTestId('rep-checks').getByText('Interest cover').count() > await page.locator('#benchmarks').getByText('Interest cover').count()) v('a ratio under a cause is listed again below it (D-UX-237)');
   // The sliders as when it missed (Rahul, 15-11-2026: "there regardless", as they are when the project fails).
-  const ranges = page.locator('[data-testid="rep-plan"] input[type="range"]');
+  const ranges = page.locator('[data-testid="rep-plan"] [role="slider"]');
   await page.getByTestId('rep-levers').click();
   await ranges.first().waitFor({ timeout: 5000 }).catch(() => {});
   const slid = await ranges.count();
@@ -2910,7 +2910,7 @@ check('report-4', '/project-report/', async () => {
   await page.getByTestId('rep-undo').click();
   await page.getByTestId('rep-levers').click();
   await page.locator('#rep-slider-instalments').waitFor({ timeout: 3000 }).catch(() => {});
-  if (await page.locator('#rep-slider-instalments').getAttribute('min', { timeout: 1000 }).catch(() => null) !== '-163') v('the repayment slider does not shorten to 17 instalments, where the term loan as typed reaches its bound (tests/fix.test.ts)');
+  if (await page.locator('#rep-slider-instalments').getAttribute('aria-valuemin', { timeout: 1000 }).catch(() => null) !== '-163') v('the repayment slider does not shorten to 17 instalments, where the term loan as typed reaches its bound (tests/fix.test.ts)');
   await leave(page, 'field=The most the promoters can bring in all, if known', '2 Cr');
   await expectFigures(page, v, 'rep-plan-promoters', '… 2,00,00,000 …', 'the promoters within their most');
   await ctx.close();

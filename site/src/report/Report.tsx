@@ -40,7 +40,7 @@ import { Fig, Headline, WordTick, head as wordHead, rest as wordRest } from '../
 import { AmountBars } from '../worked/Example';
 import { SideBySide, Y, YearByYear, type YearItem } from '../worked/YearByYear';
 import { fitted, ruledOut } from './choices';
-import { PlanLever, WayCard, Ways as WayList, type WayPart } from '../MakeItWork';
+import { Desk, WayCard, Ways as WayList, type WayPart } from '../MakeItWork';
 import { inSentence, listed } from '../board-model';
 import { boxSaid } from '../ids';
 import { sectionPages } from '../doc/layout';
@@ -1089,6 +1089,12 @@ function Work({ s, p, w, waiting, repay, useWay, useRepay, useFix, toField, lock
   </section>;
 }
 
+/** Each lever's two-word name under its upright slider (REV43c); its whole head is its accessible name. The levers that
+ * lower the figure the knob shows, and those in rupees, moved a thousand a key press (UX-43c). */
+const DOWN = new Set<LeverId>(['wc', 'promoters', 'fixed']), MONEY = new Set<LeverId>(['wc', 'promoters', 'unsecured', 'collateral']);
+const DOCK_NAME: Record<LeverId, string> = { wc: 'Working capital', promoters: 'Term loan', unsecured: 'Self loan', fixed: 'Fixed costs',
+  sales: 'Sales', moratorium: 'Holiday', instalments: 'EMIs', collateral: 'Colla\u00adteral' };
+
 /** Fine-tune it yourself (CHECK1): what a careful hand may still want, as one list of three, each closed until asked
  * (Rahul's review of the check, 16-11-2026, point 4: the benchmarks read as a heading of their own). The sliders, from
  * the figures as typed (D-UX-182 retired), with the score in view as they move: on a phone the benchmarks sat a screen
@@ -1121,12 +1127,13 @@ function Tune({ s, p, base, ways, update, use, bm, setBm, benchmarks, worse, own
   useEffect(() => { if (plan) replan(touched, lv); }, [s.promotersMost]);
   const b = useMemo(() => (plan ? boardOf(plan, lv) : undefined), [plan, lv]);
   const move = (id: LeverId, n: number) => { setLv((l) => ({ ...l, [id]: n })); if (!touched.includes(id)) setTouched([...touched, id]); };
-  const cards = (by: 'borrower' | 'lender', title: string) => {
-    const cs = plan && b ? plan.cards.filter((c) => c.by === by && !held.has(c.id)) : [];
-    return cs.length > 0 && b && <>
-      <h5 class="mt-4 text-base font-semibold text-ink">{title}</h5>
-      <ul class="mt-1 space-y-2">{cs.map((c) => <PlanLever key={c.id} id={c.id} head={c.head} m={b.moves[c.id]} value={lv[c.id]} set={(n) => move(c.id, n)} />)}</ul>
-    </>;
+  const desk = () => {
+    if (!plan || !b) return false;
+    const group = (by: 'borrower' | 'lender') => plan.cards.filter((c) => c.by === by && !held.has(c.id)).map((c) => ({ id: c.id, head: c.head, short: DOCK_NAME[c.id],
+      m: b.moves[c.id], value: lv[c.id], set: (n: number) => move(c.id, n), down: DOWN.has(c.id), step: MONEY.has(c.id) ? 1000 : 1 }));
+    const yours = group('borrower'), theirs = group('lender');
+    return yours.length + theirs.length > 0 && <Desk testid='rep-dock' head='Slide up for more, down for less.'
+      groups={[{ id: 'borrower', name: 'Yours to change', levers: yours }, { id: 'lender', name: 'If the lender agrees', levers: theirs }]} />;
   };
   const mark = (c: CheckRow) => (c.verdict === 'meets' ? ['✓', 'Meets', 'text-good'] : c.verdict === 'misses' ? ['✗', 'Misses', 'text-bad'] : ['–', 'Not read yet', MUTED]);
   const inUse = ways?.rows.find((r) => r.now);
@@ -1141,8 +1148,7 @@ function Tune({ s, p, base, ways, update, use, bm, setBm, benchmarks, worse, own
         <TextField id="fld-promotersMost" class="mt-3" label="The most the promoters can bring in all, if known" hint={W.most}
           unit="₹" inputMode="decimal" value={s.promotersMost} tidy={tidyAmount} invalid={bad(s.promotersMost, amountOf)}
           said={notUnderstood(s.promotersMost, amountOf, '10,00,000 or 10 L')} onCommit={(promotersMost) => update((x) => ({ ...x, promotersMost }))} />
-        {cards('borrower', 'Your changes')}
-        {cards('lender', 'The lender’s, if it agrees')}
+        {desk()}
         {/* The score, pinned above the page's answer bar while a slider is on the screen: every benchmark's figure as it
             moves, in two or three words each. Only its first line is read out as it changes. */}
         <div data-testid="rep-plan-line" data-pinned-score class="sticky z-[5] mt-3 border-y border-line bg-canvas py-2" style={{ bottom: 'var(--builder-bar-h, 0px)' }}>
