@@ -1,0 +1,309 @@
+<title>Business information sheet demo</title>
+<meta name="claude:search" content="A demo of a loan project report questionnaire whose side panel is a printed A4 business information sheet. Answer each step of a fictional salon's case and the sheet fills in: the proposal, cost of the project, means of finance, the term loan, working capital, sales, running costs, tax and accounts, in ruled tables with Indian rupee figures, running onto further A4 pages. Two typefaces to compare.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a lender's paper beside a borrower's walk
+   IDEA the paper itself: a pre-printed A4 information sheet, its sections and ruled tables in place from the start, filled in as each answer lands
+   PICTURE the A4 pages, true 210 x 297, scaled to the rail; a new entry inks in left to right as if written
+   COLOUR the site's white and indigo around; the paper only black, dark grey and hairline grey
+   TYPE the site in Figtree; the paper in Source Serif 4 (or IBM Plex Sans, to compare)
+   LAYOUT laptop: steps | the question | the pages, sticky and the height of the screen; phone: the question, then the pages */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,oklch(0.205 0.045 270));--ink:light-dark(oklch(0.255 0.06 268),oklch(0.965 0.012 85));
+--muted:light-dark(oklch(0.46 0.045 268),oklch(0.84 0.03 268));--line:light-dark(oklch(0.9 0.018 268),oklch(0.34 0.05 270));
+--field:light-dark(oklch(0.985 0.004 268),oklch(0.25 0.05 270));--desk:light-dark(oklch(0.955 0.008 268),oklch(0.17 0.04 270));
+--mark:oklch(0.82 0.15 76);--paperface:'Source Serif 4',Georgia,serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,ui-sans-serif,system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit}
+.top{padding:20px max(4vw,16px,env(safe-area-inset-left,0px)) 12px;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between}
+.top h1{margin:0;font-size:26px;line-height:1.15;letter-spacing:-.015em}
+.top p{margin:4px 0 0;color:var(--muted);font-size:15px;max-width:68ch}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.pill{min-height:40px;padding:0 14px;border-radius:999px;border:0;background:color-mix(in oklch,var(--ink) 7%,transparent);font-weight:500;font-size:14px;cursor:pointer}
+.pill:hover{background:color-mix(in oklch,var(--ink) 13%,transparent)}
+.pill[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.seg{display:inline-flex;padding:3px;border-radius:999px;background:color-mix(in oklch,var(--ink) 7%,transparent)}
+.seg .pill{background:transparent;min-height:34px}.seg .pill[aria-pressed=true]{background:var(--bg);color:var(--ink);box-shadow:0 0 0 1px var(--line)}
+.page-grid{display:grid;grid-template-columns:180px minmax(0,480px) minmax(0,580px);gap:40px;justify-content:center;padding:28px max(4vw,16px) 40px}
+@media(max-width:1180px){.page-grid{grid-template-columns:minmax(0,440px) minmax(0,560px);gap:32px}.index{display:none}}
+@media(max-width:900px){.page-grid{grid-template-columns:minmax(0,1fr);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}}
+.index ol{list-style:none;margin:0;padding:0 0 0 14px;border-left:2px solid var(--line)}
+.index li button{display:block;width:100%;text-align:left;border:0;background:none;padding:7px 0;color:var(--muted);cursor:pointer;font-size:15px}
+.index li button[aria-current=step]{color:var(--ink);font-weight:600}
+.index li.done button::after{content:" ✓";color:var(--muted);font-weight:400}
+.q h2{font-size:30px;line-height:1.15;letter-spacing:-.02em;margin:6px 0 20px;max-width:22ch}
+.q .step{color:var(--muted);font-size:14px}
+.f{display:grid;gap:6px;margin-bottom:16px}
+.f label{font-weight:500;font-size:15px}
+.f input{font:inherit;font-size:16px;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--field);color:var(--ink);width:100%;max-width:26rem}
+.f input[readonly]{color:var(--muted)}
+.prod{border-top:1px solid var(--line);padding-top:14px;margin-top:6px}
+.nav{display:flex;gap:10px;margin-top:24px}
+.go{min-height:44px;padding:0 22px;border-radius:999px;border:0;background:var(--ink);color:var(--bg);font-weight:600;cursor:pointer}
+.say{color:var(--muted);font-size:14px;margin-top:18px;max-width:52ch}
+/* the rail: the pages on a desk, as tall as the screen */
+.rail{position:sticky;top:16px;align-self:start;height:calc(100svh - 32px);display:flex;flex-direction:column;gap:10px}
+@media(max-width:900px){.rail{position:static;height:auto}}
+.rail-head{font-size:14px;color:var(--muted)}
+.desk{flex:1;overflow:auto;scrollbar-gutter:stable;background:var(--desk);border-radius:12px;padding:20px;display:flex;flex-direction:column;align-items:center;gap:20px}
+@media(max-width:900px){.desk{overflow:visible;padding:12px}}
+/* ---- the paper: everything in cqw so it is true A4 at any width ---- */
+.sheet{width:100%;max-width:520px;aspect-ratio:210/297;background:#fff;color:#000;container-type:inline-size;box-shadow:0 0 0 1px rgb(0 0 0/.08),0 2px 6px rgb(0 0 0/.06);flex:none;display:flex}
+.pg{flex:1;display:flex;flex-direction:column;padding:7.5cqw 8cqw 6cqw;font-family:var(--paperface);font-size:max(2.6cqw,11px);line-height:1.42;font-variant-numeric:lining-nums tabular-nums;font-feature-settings:"kern"}
+.rh{display:flex;justify-content:space-between;gap:4cqw;font-size:2.1cqw;color:#555;border-bottom:.25cqw solid #000;padding-bottom:1.2cqw;margin-bottom:4cqw}
+.bd{flex:1;overflow:hidden}
+.ft{display:flex;justify-content:space-between;align-items:end;gap:4cqw;font-size:2.05cqw;color:#555;border-top:.15cqw solid #bbb;padding-top:1.2cqw;margin-top:2cqw}
+.doc-kind{font-size:2.2cqw;color:#555;margin:0}
+.doc-name{font-size:5.6cqw;line-height:1.12;font-weight:600;letter-spacing:-.01em;margin:.8cqw 0 .6cqw;min-height:1.12em}
+.doc-sub{margin:0;color:#333}
+.doc-meta{display:grid;grid-template-columns:1fr 1fr;border-top:.25cqw solid #000;border-bottom:.15cqw solid #bbb;margin:3.4cqw 0 1cqw;font-size:2.2cqw}
+.doc-meta div{padding:1cqw 0}.doc-meta div+div{border-left:.15cqw solid #bbb;padding-left:2.4cqw}
+.doc-meta span{display:block;color:#555}
+.h{display:flex;gap:2.4cqw;align-items:baseline;font-size:3cqw;font-weight:600;margin:4.4cqw 0 1.2cqw;padding-bottom:.8cqw;border-bottom:.25cqw solid #000}
+.h b{font-weight:600;min-width:3cqw}
+.h i{font-style:normal;font-weight:400;font-size:2.2cqw;color:#555;margin-left:auto}
+.kv{display:grid;grid-template-columns:44% 1fr;gap:2.4cqw;padding:.9cqw 0;border-bottom:.12cqw solid #d6d6d6;cursor:pointer}
+.kv .l{color:#4a4a4a}.kv .v{font-weight:500}
+.kv:hover,.tr:hover{background:#f4f4f4}
+.blank{display:inline-block;width:70%;height:1em;border-bottom:.15cqw dotted #9a9a9a;vertical-align:-.2em}
+.dag{font-weight:400;color:#666;font-size:.8em;vertical-align:.35em;margin-left:.4cqw}
+.th,.tr{display:grid;border-bottom:.12cqw solid #d6d6d6}
+.h+.th{border-top:0}
+.th{border-top:.25cqw solid #000;border-bottom:.15cqw solid #000;font-size:2.15cqw;color:#333;font-weight:500}
+.th>*,.tr>*{padding:.9cqw 1.6cqw}
+.th>*+*,.tr>*+*{border-left:.12cqw solid #cfcfcf}
+.th>:first-child,.tr>:first-child{padding-left:0}
+.tr{cursor:pointer}
+.tr.total{border-top:.25cqw solid #000;border-bottom:.25cqw solid #000;font-weight:600;cursor:default}
+.tr.total:hover{background:none}
+.tr.sub{color:#4a4a4a}
+.n{text-align:right;white-space:nowrap}
+.cell-sub{display:block;font-size:2.1cqw;color:#555;font-weight:400}
+.cont{font-size:2.1cqw;color:#555;margin:0 0 1cqw}
+.note{font-size:2.15cqw;color:#4a4a4a;margin:1cqw 0 0}
+.fresh{animation:ink .55s ease-out both}
+@keyframes ink{from{clip-path:inset(0 100% 0 0);background:color-mix(in oklch,var(--mark) 30%,#fff)}70%{clip-path:inset(0 0 0 0)}to{clip-path:inset(0 0 0 0);background:transparent}}
+@media(prefers-reduced-motion:reduce){.fresh{animation:none}}
+#measure{position:absolute;left:-9999px;top:0;width:520px;visibility:hidden}
+</style>
+
+<header class="top">
+  <div><h1>The A4 sheet, beside the walk</h1>
+  <p>Kavya Beauty Studio, the report's fictional worked example. Press Next to answer each step and watch the sheet fill in its place. Tap any line on the sheet to go back and change it; the words on the last step can be edited here, the figures are the engine's.</p></div>
+  <div class="ctl">
+    <span class="seg" role="group" aria-label="The paper's typeface"><button class="pill" id="f-serif" aria-pressed="true">Serif</button><button class="pill" id="f-sans" aria-pressed="false">Sans</button></span>
+    <button class="pill" id="empty">Start empty</button><button class="pill" id="all">Answer all</button>
+  </div>
+</header>
+
+<main class="page-grid">
+  <nav class="index" aria-label="Steps of the report"><ol id="index"></ol></nav>
+  <section class="q" id="q" aria-live="polite"></section>
+  <aside class="rail" aria-label="Your business information sheet">
+    <p class="rail-head" id="railHead"></p>
+    <div class="desk" id="desk"></div>
+  </aside>
+</main>
+<div id="measure"></div>
+
+<script>
+{
+// The worked example's answers as typed, and the engine's sums as the page shows them today (no figure is worked out here).
+const V = { purpose: 'Start a new business', kind: 'A service', who: 'Proprietor', scheme: 'None',
+  build: '6,00,000', mach: '8,00,000', soFar: '14,00,000', intBefore: '38,500', margin: '91,541', total: '15,30,041',
+  tl: '11,00,000', rate: '10.5% a year', yrs: '5 years', own: '4,30,041', ownPct: '28.11%', sec: 'Neither',
+  wcBy: 'Worked out from the days', gap: '2,01,390', turn: '7,12,800', limit: '2,01,390',
+  p0: 'Haircuts and styling', p1: 'Skin and beauty treatments', from: 'April 2027', salesYear: '59,40,000',
+  varPct: '25% of sales', fixedM: '₹1,80,000 a month', fixedY: '₹21,60,000 a year', draw: '₹10,000 a month',
+  name: 'Kavya Beauty Studio', act: 'Salon and beauty services', addr: 'Example road, Indore' };
+const PRODUCTS = [{ k: 'p0', unit: 'Job', month: '900', rate: '250', year: '27,00,000' }, { k: 'p1', unit: 'Job', month: '300', rate: '900', year: '32,40,000' }];
+const STEPS = [
+  { id: 'project', name: 'The project', q: 'What is the report for?', f: [['Purpose', 'purpose']] },
+  { id: 'does', name: 'What it does', q: 'What kind of business is it?', f: [['Kind of business', 'kind']] },
+  { id: 'who', name: 'Who borrows', q: 'Who borrows?', f: [['Borrower', 'who']] },
+  { id: 'scheme', name: 'A scheme', q: 'Is the loan under a government scheme?', f: [['Scheme', 'scheme']] },
+  { id: 'cost', name: 'The cost', q: 'What will the project cost?', f: [['Building and civil works, ₹', 'build'], ['Equipment and machines, ₹', 'mach']] },
+  { id: 'loan', name: 'The loan', q: 'What is the loan?', f: [['Term loan, ₹', 'tl'], ['Interest rate', 'rate'], ['Repayment after the holiday', 'yrs']] },
+  { id: 'security', name: 'Security', q: 'What backs the loan?', f: [['Backed by', 'sec']] },
+  { id: 'wc', name: 'Working capital', q: 'How should working capital be found?', f: [['Working capital', 'wcBy']] },
+  { id: 'sales', name: 'What you sell', q: 'What will you sell?', f: [['First service', 'p0', 1], ['Second service', 'p1', 1], ['Selling from', 'from']] },
+  { id: 'costs', name: 'Running costs', q: 'What does it cost to run?', f: [['Costs that move with sales', 'varPct'], ['Fixed costs', 'fixedM'], ['Your drawings', 'draw']] },
+  { id: 'report', name: 'Your report', q: 'Whose report is it?', f: [['Business’s name', 'name', 1], ['What it does', 'act', 1], ['Address', 'addr', 1]] },
+];
+const idx = (id) => STEPS.findIndex((s) => s.id === id);
+let at = 0, answered = new Set(), face = 'serif', seen = new Map(), firstPaint = true;
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const has = (id) => answered.has(id);
+
+// ---- the sheet as blocks, in the document's order; each answer has its fixed place ----
+function blocks() {
+  const B = [], blank = '<span class="blank"></span>';
+  const val = (k, text, step, dag) => { const shown = has(step) ? esc(text) + (dag ? '<sup class="dag">†</sup>' : '') : blank; return { k, shown, live: has(step) }; };
+  const kv = (label, k, text, step, dag) => { const v = val(k, text, step, dag); B.push({ t: 'kv', step, k, html: `<div class="kv" data-step="${step}" data-k="${k}"><span class="l">${label}</span><span class="v">${v.shown}</span></div>`, sig: v.live ? text : '' }); };
+  const h = (n, title, side) => B.push({ t: 'h', keep: true, html: `<h3 class="h"><b>${n}</b>${title}${side ? `<i>${side}</i>` : ''}</h3>` });
+  const th = (tpl, cols) => { const html = `<div class="th" style="grid-template-columns:${tpl}">${cols.map((c, i) => `<span class="${i ? 'n' : ''}">${c}</span>`).join('')}</div>`; B.push({ t: 'th', keep: true, html, head: html }); return html; };
+  const tr = (tpl, cells, step, k, cls = '', head) => B.push({ t: 'tr', step, k, head, sig: has(step) ? cells.join('|') : '', html: `<div class="tr ${cls}" style="grid-template-columns:${tpl}" data-step="${step}" data-k="${k}">${cells.map((c, i) => `<span class="${i ? 'n' : ''}">${c}</span>`).join('')}</div>` });
+  const blankRow = (tpl, n, step) => tr(tpl, Array.from({ length: n }, (_, i) => i ? '' : blank), step, step + '-blank');
+
+  B.push({ t: 'title', keep: true, sig: has('report') ? V.name + V.act + V.addr : '', k: 'title', step: 'report', html:
+    `<div data-step="report" data-k="title" style="cursor:pointer"><p class="doc-kind">Business information sheet</p>
+     <p class="doc-name">${has('report') ? esc(V.name) : blank}</p>
+     <p class="doc-sub">${has('report') ? esc(V.act) + ', ' + esc(V.addr) : '&nbsp;'}</p>
+     <div class="doc-meta"><div><span>Prepared on</span>11 December 2026</div><div><span>For</span>A project report for a term loan</div></div></div>` });
+
+  h(1, 'The proposal');
+  kv('Purpose of the report', 'purpose', V.purpose, 'project');
+  kv('Nature of the business', 'kind', V.kind, 'does');
+  kv('Constitution', 'who', V.who, 'who');
+  kv('Government scheme', 'scheme', V.scheme, 'scheme');
+
+  const C2 = '1fr 30%';
+  h(2, 'Cost of the project', 'Amount in ₹');
+  const ch = th(C2, ['Item', 'Amount']);
+  if (has('cost')) {
+    tr(C2, ['Building and civil works', V.build], 'cost', 'build', '', ch);
+    tr(C2, ['Equipment and machines', V.mach], 'cost', 'mach', '', ch);
+    if (has('wc')) {
+      tr(C2, ['Interest on the term loan before sales start', V.intBefore], 'loan', 'intBefore', 'sub', ch);
+      tr(C2, ['Margin for working capital', V.margin], 'wc', 'margin', 'sub', ch);
+      tr(C2, ['Total cost of the project', V.total], 'wc', 'total', 'total', ch);
+    } else tr(C2, ['Total so far<span class="cell-sub">Before the margin for working capital and the interest before sales</span>', V.soFar], 'cost', 'soFar', 'total', ch);
+    B.push({ t: 'note', html: `<p class="note">Other heads of cost: none<sup class="dag">†</sup></p>` });
+  } else blankRow(C2, 2, 'cost');
+
+  h(3, 'Means of finance', 'Amount in ₹');
+  const fh = th(C2, ['Source', 'Amount']);
+  if (has('loan')) {
+    tr(C2, ['Term loan', V.tl], 'loan', 'fin-tl', '', fh);
+    if (has('wc')) { tr(C2, [`Promoters’ contribution<span class="cell-sub">${V.ownPct} of the cost</span>`, V.own], 'loan', 'fin-own', '', fh);
+      tr(C2, ['Total', V.total], 'loan', 'fin-total', 'total', fh); }
+    else tr(C2, ['Promoters’ contribution<span class="cell-sub">The rest of the cost</span>', ''], 'loan', 'fin-own', '', fh);
+    B.push({ t: 'note', html: `<p class="note">Other funds: none<sup class="dag">†</sup></p>` });
+  } else blankRow(C2, 2, 'loan');
+
+  h(4, 'The term loan');
+  kv('Amount', 'tl', '₹' + V.tl, 'loan');
+  kv('Rate of interest', 'rate', V.rate, 'loan');
+  kv('Repayment after the holiday', 'yrs', V.yrs, 'loan');
+  kv('Instalments', 'emi', 'EMI, monthly', 'loan', 1);
+  kv('Holiday before the first instalment', 'hol', 'Until sales start', 'loan', 1);
+  kv('Interest in the holiday', 'holInt', 'Paid each month', 'loan', 1);
+  kv('Collateral or guarantee', 'sec', V.sec, 'security');
+
+  h(5, 'Working capital');
+  kv('Assessed', 'wcBy', V.wcBy, 'wc');
+  kv('Stock, debtors and creditors', 'days', '30 days each', 'wc', 1);
+  const W3 = '1fr 30%';
+  if (has('wc')) {
+    const wh = th(W3, ['Method', 'Amount, ₹']);
+    tr(W3, ['The gap the days leave', V.gap], 'wc', 'gap', '', wh);
+    tr(W3, ['By the turnover method', V.turn], 'wc', 'turn', '', wh);
+    tr(W3, ['The limit, the lower of the two', V.limit], 'wc', 'limit', 'total', wh);
+  }
+  kv('Rate of interest', 'wcRate', 'As the term loan', 'wc', 1);
+  kv('Use of the limit', 'wcUse', 'Fully used', 'wc', 1);
+
+  const S5 = '1fr 11% 12% 12% 22%';
+  h(6, 'Sales', 'A month at full capacity');
+  const sh = th(S5, ['Service', 'Billed', 'Jobs', 'Rate, ₹', 'A full year, ₹']);
+  if (has('sales')) {
+    PRODUCTS.forEach((p) => tr(S5, [esc(V[p.k]), p.unit, p.month, p.rate, p.year], 'sales', p.k, '', sh));
+    tr(S5, ['Sales in a full year', '', '', '', V.salesYear], 'sales', 'salesYear', 'total', sh);
+  } else blankRow(S5, 5, 'sales');
+  kv('Selling from', 'from', V.from, 'sales');
+  kv('Use of the capacity', 'use', '60%, 70%, then 80%', 'sales', 1);
+  kv('Price a unit', 'price', 'Held flat', 'sales', 1);
+
+  h(7, 'Running costs');
+  kv('Costs that move with sales', 'varPct', V.varPct, 'costs');
+  kv('Fixed costs', 'fixedM', V.fixedM, 'costs');
+  kv('Fixed costs in a year', 'fixedY', V.fixedY, 'costs');
+  kv('Growth of fixed costs', 'fixedG', '5% a year', 'costs', 1);
+  kv('Owner’s drawings', 'draw', V.draw + ', flat', 'costs');
+
+  h(8, 'Tax and accounts');
+  kv('The proprietor’s tax', 'tax', 'New regime’s slabs', 'who', 1);
+  kv('Profit the tax sees', 'taxBase', 'As the books give it', 'who', 1);
+  kv('Tax', 'taxPaid', 'Paid when due', 'report', 1);
+  kv('A year’s loss', 'loss', 'Set off later', 'report', 1);
+  kv('Depreciation, books and tax', 'dep', 'Each its own', 'report', 1);
+  kv('Interest before the first sale', 'idc', 'In the assets’ cost', 'report', 1);
+  return B;
+}
+
+// ---- lay the blocks into A4 pages: a heading or a table's head never ends a page; a table carries its head over ----
+function pageShell(n, name) {
+  const s = document.createElement('div'); s.className = 'sheet';
+  s.innerHTML = `<div class="pg">${n > 1 ? `<div class="rh"><span>${name ? esc(name) : ''}</span><span>Business information sheet</span></div>` : ''}<div class="bd"></div><div class="ft"><span class="fn"></span><span class="pn"></span></div></div>`;
+  return s;
+}
+function paginate(B, into) {
+  into.innerHTML = '';
+  const name = has('report') ? V.name : '';
+  let page = pageShell(1, name), body; into.appendChild(page); body = page.querySelector('.bd');
+  const over = () => body.scrollHeight > body.clientHeight + 1;
+  for (let i = 0; i < B.length; i++) {
+    const b = B[i];
+    const el = frag(b.html); body.appendChild(el);
+    if (!over()) continue;
+    // move this block, and the headings or table heads kept with it, to a new page
+    const moved = [el]; let j = i - 1;
+    while (j >= 0 && B[j].keep && body.lastElementChild && body.children.length > moved.length) { moved.unshift(body.children[body.children.length - moved.length - 1]); j--; }
+    if (moved.length >= body.children.length) continue; // a block taller than a page stays
+    page = pageShell(into.children.length + 1, name); into.appendChild(page); body = page.querySelector('.bd');
+    if (b.t === 'tr' && b.head && moved[0] === el) { body.appendChild(frag('<p class="cont">continued</p>')); body.appendChild(frag(b.head)); }
+    moved.forEach((m) => body.appendChild(m));
+  }
+  const pages = [...into.children];
+  pages.forEach((p, k) => { p.querySelector('.pn').textContent = `Page ${k + 1} of ${pages.length}`;
+    if (p.querySelector('.dag')) p.querySelector('.fn').innerHTML = '† Assumed, not given.'; });
+}
+const frag = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
+
+// ---- render: the steps, the question, the sheet; the entry that changed inks in ----
+const $ = (id) => document.getElementById(id);
+function render() {
+  $('index').innerHTML = STEPS.map((s, i) => `<li class="${has(s.id) && i !== at ? 'done' : ''}"><button data-go="${i}" ${i === at ? 'aria-current="step"' : ''}>${s.name}</button></li>`).join('');
+  const s = STEPS[at];
+  $('q').innerHTML = `<p class="step">Step ${at + 1} of ${STEPS.length}, ${s.name.toLowerCase()}</p><h2>${s.q}</h2>` +
+    s.f.map(([label, k, edit]) => `<div class="f"><label for="in-${k}">${label}</label><input id="in-${k}" data-k="${k}" value="${esc(V[k])}" ${edit ? '' : 'readonly'}></div>`).join('') +
+    `<div class="nav">${at ? '<button class="pill" id="back">Back</button>' : ''}<button class="go" id="next">${at === STEPS.length - 1 ? 'Done' : 'Next'}</button></div>` +
+    `<p class="say">In this demo the answers are the worked example's. On the site you type them; each lands on the sheet as you press Next.</p>`;
+  const left = STEPS.length - answered.size;
+  $('railHead').textContent = left ? `Step ${at + 1} of ${STEPS.length}, ${left} ${left === 1 ? 'step' : 'steps'} left. Tap a line to change it.` : 'Every step answered. Tap a line to change it.';
+  const B = blocks();
+  paginate(B, $('desk'));
+  // mark what changed since the last paint
+  const now = new Map(B.filter((b) => b.k).map((b) => [b.k, b.sig]));
+  let first;
+  if (!firstPaint) for (const [k, sig] of now) if (sig && seen.get(k) !== sig) {
+    const el = $('desk').querySelector(`[data-k="${k}"]`); if (el) { el.classList.add('fresh'); first ||= el; } }
+  seen = now; firstPaint = false;
+  if (first) { const d = $('desk'), r = first.getBoundingClientRect(), dr = d.getBoundingClientRect();
+    if (r.top < dr.top || r.bottom > dr.bottom) d.scrollBy({ top: r.top - dr.top - 80, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }
+}
+document.addEventListener('click', (e) => {
+  const t = e.target.closest('button, [data-step]'); if (!t) return;
+  if (t.id === 'next') { answered.add(STEPS[at].id); if (at < STEPS.length - 1) at++; render(); }
+  else if (t.id === 'back') { at--; render(); }
+  else if (t.dataset.go) { at = +t.dataset.go; render(); }
+  else if (t.id === 'empty') { answered = new Set(); at = 0; seen = new Map(); firstPaint = true; render(); }
+  else if (t.id === 'all') { STEPS.forEach((s) => answered.add(s.id)); at = STEPS.length - 1; firstPaint = true; render(); }
+  else if (t.id === 'f-serif' || t.id === 'f-sans') { face = t.id.slice(2);
+    document.documentElement.style.setProperty('--paperface', face === 'serif' ? "'Source Serif 4',Georgia,serif" : "'IBM Plex Sans',ui-sans-serif,system-ui,sans-serif");
+    $('f-serif').setAttribute('aria-pressed', face === 'serif'); $('f-sans').setAttribute('aria-pressed', face === 'sans'); firstPaint = true; render(); }
+  else if (t.dataset.step && t.closest('#desk')) { at = idx(t.dataset.step); render(); const inp = $('q').querySelector('input'); if (inp) inp.focus({ preventScroll: false }); }
+});
+document.addEventListener('input', (e) => { const k = e.target.dataset?.k; if (!k) return; V[k] = e.target.value;
+  const pos = e.target.selectionStart; render(); const again = $('in-' + k); if (again) { again.focus(); again.setSelectionRange(pos, pos); } });
+// half-filled to start: the first five steps answered, the loan in hand
+['project', 'does', 'who', 'scheme', 'cost'].forEach((id) => answered.add(id)); at = 5;
+let rt; new ResizeObserver(() => { clearTimeout(rt); rt = setTimeout(() => { firstPaint = true; render(); }, 120); }).observe($('desk'));
+(document.fonts ? document.fonts.ready : Promise.resolve()).then(() => { firstPaint = true; render(); });
+render();
+}
+</script>
