@@ -31,4 +31,6 @@ From the one review (its three MUSTs fixed in this PR: the DSCR's count, and "â‚
 
 ## End
 
-(filled at the merge)
+- Merged: PR #494, the projections and the repayment schedule on the shared data review with their own chapters and engine sums, hard limits flagged as typed, `CaseRail.tsx` gone, and one figure typed wrong counted once as left on all six tools.
+- Carried: the four SHOULDs and three MINORs above, for a later polish row.
+- For Rahul: walk the projections and the schedule at 390 and 1440 (the shots in `docs/rows/review3/after/`) and say whether the review beside the questions reads better than the old rail.
