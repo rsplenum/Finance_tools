@@ -3876,7 +3876,7 @@ check('cma-7', '/cma/', async () => {
   // RC-2: the red verdict leads to its way forward, Make it viable, opened with its plan at the top.
   await page.getByTestId('cma-to-viable').click();
   await expectFigures(page, v, 'cma-plan-steps', '… 2027-28 … 11.2% … 2,40,00,000 … 2,66,88,000 … 3,11,112 …', 'case M\'s plan');
-  await expectFigures(page, v, 'cma-plan-verdict', 'misses', 'case M\'s plan without the promoters\' most');
+  await expectFigures(page, v, 'cma-plan-verdict', '… misses …', 'case M\'s plan without the promoters\' most');
   if (await page.getByTestId('cma-plan-use').count()) v('RC-2: a plan that still misses offers "Use this plan"');
   await leave(page, 'field=The most the promoters can bring as capital, if known', '10 L');
   await expectFigures(page, v, 'cma-plan-steps', '… 5,45,455 … 2026-27 …', 'case M\'s plan with 10 L from the promoters');

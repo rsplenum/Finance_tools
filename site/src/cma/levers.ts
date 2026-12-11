@@ -14,7 +14,7 @@ import {
 import { LEVELS, type Levels, type RatioCheck } from '../../../engine/ratios';
 import { inr } from '../../../engine/util';
 import {
-  benchmarksNote, inSentence, labelOf, listed, levelsOf as benchLevels, ratiosWord, rowOf, upRupees, type BoardMove, type CheckRow, type ViableLine, type ViableView,
+  benchmarksNote, inSentence, labelOf, lakhFig, listed, levelsOf as benchLevels, ratiosWord, rowOf, upRupees, type BoardMove, type CheckRow, type ViableLine, type ViableView,
 } from '../board-model';
 import { HEADS, amountOf, columnsOf, inputOf, type CmaState } from './model';
 import { rupees as rs } from '../money';
@@ -165,12 +165,15 @@ export interface CmaBoard {
 export function cmaBoardOf(q: CmaPlanView, l: CmaLevers, s: CmaState): CmaBoard {
   const x = q.x, y = withCmaLevers(x, l), { e, p } = q.fy, had = x.collateral ?? 0;
   const E = fig(x, 'est'), P = fig(x, 'proj'), E2 = fig(y, 'est'), P2 = fig(y, 'proj');
+  // `fig`: the figure each slider sets, short, over its upright slider on the desk (UX-43c, REV43d), money in lakh.
   const moves: Record<CmaLeverId, BoardMove> = {
-    quasi: { move: l.quasi ? 'Counted' : 'As typed', to: `${rs(P.promoterLoans)} in ${p}, ${l.quasi ? 'counted as the owners’ funds' : 'counted as loans'}`, max: 1 },
-    capital: { move: `+${rs(l.capital)}`, to: `Capital in ${e}: ${rs(E.capital)} → ${rs(E2.capital)}`, max: q.most ?? Math.max(1000000, 2 * (q.alone.capital ?? 0)) },
-    sales: { move: `+${pct(l.sales)}`, to: `Sales in ${p}: ${rs(P.sales)} → ${rs(P2.sales)}`, max: 1000 },
-    months: { move: monthsMore(l.months), to: `Due within 12 months of ${e}’s end: ${rs(E.tlDue12)} → ${rs(E2.tlDue12)}`, max: q.room },
-    collateral: { move: `+${rs(l.collateral)}`, to: `A market value of ${rs(had + l.collateral)}`, max: Math.max(1000000, 2 * (q.alone.collateral ?? 0), had) },
+    quasi: { move: l.quasi ? 'Counted' : 'As typed', to: `${rs(P.promoterLoans)} in ${p}, ${l.quasi ? 'counted as the owners’ funds' : 'counted as loans'}`, max: 1,
+      fig: { n: l.quasi ? 'Yes' : 'No', unit: 'own funds' } },
+    capital: { move: `+${rs(l.capital)}`, to: `Capital in ${e}: ${rs(E.capital)} → ${rs(E2.capital)}`, max: q.most ?? Math.max(1000000, 2 * (q.alone.capital ?? 0)), fig: lakhFig(E2.capital) },
+    sales: { move: `+${pct(l.sales)}`, to: `Sales in ${p}: ${rs(P.sales)} → ${rs(P2.sales)}`, max: 1000, fig: lakhFig(P2.sales) },
+    months: { move: monthsMore(l.months), to: `Due within 12 months of ${e}’s end: ${rs(E.tlDue12)} → ${rs(E2.tlDue12)}`, max: q.room,
+      fig: { n: l.months ? `+${l.months}` : '0', unit: l.months === 1 ? 'month' : 'months' } },
+    collateral: { move: `+${rs(l.collateral)}`, to: `A market value of ${rs(had + l.collateral)}`, max: Math.max(1000000, 2 * (q.alone.collateral ?? 0), had), fig: lakhFig(had + l.collateral) },
   };
   for (const id of CMA_LEVER_IDS) moves[id] = { ...moves[id], max: Math.max(0, moves[id].max, l[id]), ...(l[id] ? {} : { move: 'As typed' }) };
   const step: Record<CmaLeverId, () => string> = {
