@@ -25,9 +25,9 @@ import { STEP_IDS, stepNamed, stepOfBox, stepsOf, type StepId } from './steps';
 import { headInView } from '../worked/Rail';
 import { StepBar } from '../worked/StepBar';
 import { Empties, GO } from '../worked/go';
-import { Paper, PaperPart, sheetCount, sheetId, still } from '../Paper';
+import { Paper, PaperPart, sheetId, still } from '../Paper';
 import type { Doc } from '../doc/doc';
-import { Companion, SAMPLE, SAMPLE_WORDS, lockedWords } from './Companion';
+import { Companion, SAMPLE } from './Companion';
 import { paperOpen } from './gate';
 import { autofill, afterDraw, answerRule, BUTTON, reach, Choice, Counter, FILLED, focusBox, goTo, HINT, SelectField, STATE, TextField, Tick, InAppNote, useStart, StartLine, useHeld, useKept, useKeptMarks, keepYears, type TextProps } from '../fields';
 import { PLAIN, W } from './words';
@@ -44,7 +44,8 @@ import { fitted, ruledOut } from './choices';
 import { Desk, Score, WayCard, Ways as WayList, type DeskLever, type WayPart } from '../MakeItWork';
 import { inSentence, listed } from '../board-model';
 import { boxSaid } from '../ids';
-import { sectionPages } from '../doc/layout';
+import { lay, sectionPages } from '../doc/layout';
+import { Stack } from '../worked/Stack';
 import { CoverPick } from './Cover';
 import { isoDate } from '../download';
 import { monthText } from '../dscr/model';
@@ -443,6 +444,12 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
   };
   const see = () => { setView('companion'); peek.current?.showModal(); };
   const openPaper = () => { setView('paper'); if (!peek.current?.open) peek.current?.showModal(); requestAnimationFrame(() => stand(false)); };
+  // A page of the stack opened to read (STACK1): the paper at that part.
+  const readAt = (part: string) => { setView('paper'); if (!peek.current?.open) peek.current?.showModal();
+    requestAnimationFrame(() => { const box = peek.current?.querySelector<HTMLElement>('[data-paper-scroll]'), el = document.getElementById(sheetId(part));
+      if (box && el) box.scrollTo({ top: box.scrollTop + el.getBoundingClientRect().top - box.getBoundingClientRect().top - 12 }); }); };
+  // The PDF's page count, said under the stack.
+  const pageTotal = useMemo(() => (figures ? lay(paper).L.pages.length : undefined), [paper, figures]);
   // The companion: what the report reads, its outline and its pages small, behind "See the report" at every width (FLOW3:
   // the case so far holds the right; the answer comes at the end). A section of its outline opens its step.
   const toStep = (id: StepId) => { if (peek.current?.open) peek.current.close(); go(id); };
@@ -726,7 +733,7 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
             <CoverPick s={s} update={update} paper={paper} />
           </Group>
           <Download s={s} p={p} onLevel={(level) => setS((x) => ({ ...x, level }))}
-            sample={open ? <Sample paper={paper} pages={pages} open={open} onOpen={openPaper} /> : undefined} />
+            stack={(files) => <Stack doc={paper} pages={pages} only={open ? undefined : SAMPLE} total={pageTotal} onRead={readAt} tid="rep-stack">{files}</Stack>} />
           {/* The statements on the screen only once the pages are open (PAY1; ?paper=open for now): locked, the report is not
               shown whole to be copied (Rahul's review of NEW2, point 1). */}
           {open && figures && p.view!.tables.map((t) => <ReportTable key={t.id} t={t} />)}
@@ -1264,22 +1271,12 @@ function Facts({ s, update, pro }: { s: ReportState; update: Update; pro: boolea
 
 /** The report sample on the check page (Rahul's review of the check, 16-11-2026, point 1): its first three pages, the
  * cover, the contents and the report at a glance, as small pictures; a tap or the button opens them large. */
-function Sample({ paper, pages, open, onOpen }: { paper: Doc; pages: [string, number][]; open: boolean; onOpen: () => void }) {
-  return <div data-testid="rep-sample-box" class="mt-3">
-    <div class="thumbs sample-thumbs cursor-zoom-in" data-locked={open ? undefined : ''} aria-hidden="true" onClick={onOpen}>
-      <Paper doc={paper} pages={pages} label="" bare only={SAMPLE} cut />
-    </div>
-    <div class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1">
-      <button type="button" data-testid="rep-sample-open" class={BUTTON} onClick={onOpen}>{open ? 'See every page' : SAMPLE_WORDS}</button>
-      {!open && <span class={`text-sm ${MUTED}`}>{lockedWords(sheetCount(paper))}</span>}
-    </div>
-  </div>;
-}
-
 /** The files. A report that misses a benchmark, or runs out of cash, never reads as ready (the owner's note 12; D-UX-247):
  * the Check step's own words, the way to mend it first, the files after and quieter. Never blocked: the lender decides
  * (D-DOC-03), and its pages say the same. */
-function Download({ s, p, onLevel, sample }: { s: ReportState; p: ReportPreview; onLevel: (l: LevelId) => void; sample?: ComponentChildren }) {
+function Download({ s, p, onLevel, stack }: { s: ReportState; p: ReportPreview; onLevel: (l: LevelId) => void;
+  /** The report as a stack of its pages, the files beside it (STACK1). */
+  stack: (files: ComponentChildren) => ComponentChildren }) {
   const own = docNeeds(s.doc, s.words), ready = !!p.view && !p.blocked;
   // The levels are composed only once the files are offered: three reports' worth of work, kept while nothing changes.
   const levels = useMemo(() => (ready ? reportLevels(s, p, todayIso()) : undefined), [ready, s, p]);
@@ -1287,6 +1284,7 @@ function Download({ s, p, onLevel, sample }: { s: ReportState; p: ReportPreview;
   if (!p.view || p.blocked) return <Group id="download"><p data-testid="rep-doc-wait" class={`mt-6 ${HINT}`}>{p.blocked
     ? 'No document while the two computations disagree.' : 'The PDF, an Excel copy and a Word copy come here, once the report shows figures.'}</p></Group>;
   const verdict = verdictOf(p), missed = !!verdict && (!!p.misses || !!p.runsOut), mend = mendable(p);
+  // The verdict and the level first, since the level picks the chapters; then the pages as a stack, the files beside.
   return <Group id="download">
     <h3 id="download-h" tabIndex={-1} class="mt-6 text-sub font-medium text-ink">Download</h3>
     <p class={`mt-1 ${HINT}`}>{SHARED.files}</p>
@@ -1302,11 +1300,11 @@ function Download({ s, p, onLevel, sample }: { s: ReportState; p: ReportPreview;
       {own.length > 0 && <ul data-testid="rep-doc-needs" class="mt-1 list-disc space-y-0.5 pl-5 text-sm text-ink-muted">{own.map(docItem)}</ul>}
       {missed && <p data-testid="rep-doc-as" class="mt-4 text-sm text-ink-muted">{W.docAs}</p>}
       {levels && levels.length > 1 && <LevelChoice levels={levels} value={s.level ?? DEFAULT_LEVEL} onChange={onLevel} />}
+    </div>
+    {stack(<>
       <Downloads pre="rep" level={s.level ?? DEFAULT_LEVEL} cards quiet={missed} doc={(today, preview) => reportDoc(s, p, today, preview)} name={(kind) => fileName(s, p, kind)} />
       <InAppNote id="rep-in-app" />
-      {/* Every page, only for the worked example or a paid report (UX-43.11): a real report shows its glance above alone. */}
-      {sample && <><h4 class="mt-6 text-sm font-medium text-ink">Every page</h4>{sample}</>}
-    </div>
+    </>)}
   </Group>;
 }
 

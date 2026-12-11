@@ -673,6 +673,48 @@ html:has(body[data-look='new']):has([data-steps]) { scroll-padding-top: calc(var
 .sheet-lock { margin: 0; font-weight: 600; color: var(--ink-muted); text-align: center; }
 .thumbs[data-locked] > .sheets > .sheet:not(.sheet-locked) { position: relative; }
 .thumbs[data-locked] > .sheets > .sheet:not(.sheet-locked)::after { content: 'Sample'; position: absolute; inset: auto 0 12% 0; background: var(--warn-tint); color: var(--ink); text-align: center; font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.04em; padding: 2px 0; }
+/* The report as a stack (STACK1, worked/Stack.tsx): its real pages piled as paper, a tab out of the pile's edge for each
+ * chapter, the downloads beside once the step has room. The pile is A4 at a width that leaves the tabs their column; each
+ * page under the top rests a little lower and to the right (Stack.tsx `rest`), so the edges say how much report there is. */
+.stack-wrap { display: grid; gap: 1.5rem 2rem; align-items: start; margin-top: 1.5rem; }
+@container (min-width: 36rem) { .stack-wrap { grid-template-columns: minmax(0, 22rem) minmax(12rem, 1fr); } }
+/* The pile and its tabs read their own width, not the step's: beside the files on a desktop they are narrower than alone on a phone. */
+.stack-side { container-type: inline-size; min-width: 0; }
+.stack { display: grid; grid-template-columns: minmax(0, 1fr) auto; max-width: 23rem; }
+.stack-pile { position: relative; aspect-ratio: 1 / 1.4142; margin-right: 1.25rem; margin-bottom: 0.5rem; cursor: zoom-in; isolation: isolate; }
+.stack-pile .sheets { display: block; position: absolute; inset: 0; }
+.stack-pile .sheet { position: absolute; inset: 0; overflow: hidden; transform-origin: 50% 100%; will-change: transform; }
+/* The A4 frame: a page that runs on fades out at its foot into its own paper (the sheet behind the mask), and its lines move up
+ * inside it when a tab asks for the second chapter on the sheet. */
+.stack-pile .sheet-in { max-height: 141.4cqw; overflow: hidden; mask-image: linear-gradient(to bottom, #000 calc(100% - 9cqw), transparent); }
+.stack-pile .sheet-in > * { transform: translateY(var(--shift, 0)); transition: transform 0.42s cubic-bezier(.3,.7,.2,1); }
+@media (prefers-reduced-motion: reduce) { .stack-pile .sheet-in > * { transition: none; } }
+/* At a pile's size a year in a table head can tip onto two lines at its hyphen (RC-4): the cells hold their line. */
+.stack-pile .sheet-table :is(th, td) { white-space: nowrap; }
+.stack-pile .sheet-locked .sheet-ghost { gap: 4cqw; margin-top: 8cqw; }
+.stack-pile .sheet-locked .sheet-ghost span { height: 2.6cqw; }
+.stack-pile .sheet-lock { font-size: 3.2cqw; margin-top: 30cqw; }
+/* Only the top page and the two under it cast a shadow: a pile of ten shadows reads as smoke, not paper. */
+[data-tool] .stack-pile .sheet:not([data-top]) { box-shadow: 0 0 0 1px var(--line); }
+[data-tool] .stack-pile .sheet[data-top] { box-shadow: 0 0 0 1px var(--line), 0 18px 36px -18px oklch(0.2 0.05 270 / 0.45); }
+/* The tabs: index tabs out of the pile's right edge, one a chapter, down its height. A narrow tab holds the chapter's
+ * number (or Cover, Contents, Annex); from the step's 30rem its name too. The one whose page is on top is paper, marked
+ * in marigold, and reads in ink; the rest sit back. */
+.stack-tabs { display: flex; flex-direction: column; gap: 3px; padding-top: 6%; margin-left: -1.25rem; overflow: hidden; padding-right: 2px; }
+.stack-tab { position: relative; display: flex; align-items: center; gap: 0.4rem; min-height: 1.75rem; min-width: 2.75rem; max-width: 11rem; padding: 0.2rem 0.6rem 0.2rem 1.6rem;
+  border: 1px solid var(--line); border-left: 0; border-radius: 0 6px 6px 0; background: transparent;
+  color: var(--ink-muted); font-size: 0.75rem; line-height: 1.2; text-align: left; font-variant-numeric: var(--num); cursor: pointer; }
+.stack-tab:hover { color: var(--ink); background: var(--paper, var(--surface)); }
+.stack-tab[aria-pressed='true'] { color: var(--on-paper, var(--ink)); background: var(--paper, var(--surface)); box-shadow: inset 3px 0 0 var(--marigold); font-weight: 600; }
+.stack-tab:focus-visible { outline: 2px solid var(--focus, var(--color-focus)); outline-offset: 1px; }
+/* A tab shows the chapter's number, so the pile keeps its size; its name is its name to a screen reader and on hover, and the
+ * line under the pile names the page on top. */
+.stack-tab-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.stack-say { margin-top: 0.5rem; max-width: 23rem; }
+.stack-say > * + * { margin-top: 0.25rem; }
+/* The files read their own column: beside the pile, one card under another. */
+.stack-files { container-type: inline-size; min-width: 0; }
+.stack-files > :first-child { margin-top: 0; }
 /* The progress line: six steps on one line, each a button; the one in hand filled, a finished one ticked. */
 /* The rail of steps (BUILD1; NEW1e, every tool's): a dot a step on a line, its name under it. The dot of the step in hand
  * is filled and wears a ring that glides to it along the rail (`--i` of `--n`); a step left behind takes a tick and the

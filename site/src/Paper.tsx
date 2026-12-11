@@ -227,6 +227,13 @@ export function PaperPart({ doc, part, testid }: { doc: Doc; part: string; testi
 /** How many sheets the paper runs to: the pages a reader sees, as small pictures or locked. */
 export const sheetCount = (doc: Doc) => sheetsOf(doc).length;
 
+/** The sheet each part lands on (STACK1): a part that flows on (`flow`) shares the sheet before it, as in the PDF. */
+export function sheetOfPart(doc: Doc): Map<string, number> {
+  const at = new Map<string, number>();
+  sheetsOf(doc).forEach((sh, i) => sh.parts.forEach((p) => at.set(p.name, i)));
+  return at;
+}
+
 /** `pages`: each section's page in the PDF, for the contents; `label` names the region for a screen reader; `only`: the
  * first so many sheets, while the pages are locked, the rest blank sheets that say they open with the download
  * (Rahul's review of NEW2: no page past the first is there to copy); `bare`: no ids, for a second copy on the page (the
