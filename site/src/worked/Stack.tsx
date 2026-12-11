@@ -79,7 +79,11 @@ export function Stack({ doc, pages, only, total, onRead, tid, children }: {
     all.forEach((el, i) => { el.dataset.z = String(n - depth(n, i)); });
     // A chapter that flows on under another on its sheet (the basis under the cost) is brought to the page's top edge.
     const inner = all[top]?.querySelector<HTMLElement>('.sheet-in'), at = inner?.querySelector<HTMLElement>(`[data-part="${CSS.escape(chapter?.part ?? '')}"]`);
-    if (inner) inner.style.setProperty('--shift', at && at.previousElementSibling ? `${-(at.offsetTop - inner.clientWidth * 0.06)}px` : '0px');
+    // Its depth in the page, summed up the offset parents to the page (offsets leave out the shift already on it).
+    let y = 0, e: HTMLElement | null = at && at.previousElementSibling ? at : null;
+    while (e && inner && e !== inner && inner.contains(e)) { y += e.offsetTop; e = e.offsetParent as HTMLElement | null; }
+    if (inner && e && e !== inner) y -= inner.offsetTop;
+    if (inner) inner.style.setProperty('--shift', y ? `${-(y - inner.clientWidth * 0.06)}px` : '0px');
     was.current = top;
   }, [top, doc, chapter?.part]);
 
