@@ -83,18 +83,18 @@ describe('on the page: the links read from the case, and each tap', async () => 
   const firm = writeFact(frontDoor('2026-10'), 'borrower', 'firm');
   const own = { ...firm, modes: { ...firm.modes, taxPct: 'same' as const }, cells: { ...firm.cells, taxPct: ['25'] } };
 
-  it('takes the borrower\'s tax the first time who borrows is said; keeps a rate set after that, and flags it', () => {
+  it('flags a typed rate outside the band of who borrows; saying who borrows again sets the tax in one tap', () => {
     expect(firm.modes.taxPct).toBe('borrower');
     expect(misfitsOf(firm)).toEqual([]);
-    expect(misfitsOf(own).map((m) => m.field)).toEqual(['tax']);
-    const co = writeFact(own, 'borrower', 'company');
-    expect(co.modes.taxPct).toBe('same');
-    expect(co.cells.taxPct).toEqual(['25']);
-    // A company with no regime given pays 25.168% to 34.944%: 25% is below it, so it is still flagged.
-    expect(misfitsOf(co)[0].why).toBe('25% is below what a company pays: 25.17% to 34.94%, surcharge and cess in.');
-    const taken = takeMisfit(co, misfitsOf(co)[0]);
+    // A firm pays 31.2% to 34.944% (30%, the 12% surcharge above ₹1 crore, 4% cess): 25% typed is below it.
+    expect(misfitsOf(own)[0].why).toBe('25% is below what a partnership firm or LLP pays: 31.2% to 34.94%, surcharge and cess in.');
+    const taken = takeMisfit(own, misfitsOf(own)[0]);
     expect(taken.modes.taxPct).toBe('borrower');
     expect(misfitsOf(taken)).toEqual([]);
+    // Who borrows sets the tax for every year in one tap (the site check's rule): a change of borrower takes the band.
+    const co = writeFact(own, 'borrower', 'company');
+    expect(co.modes.taxPct).toBe('borrower');
+    expect(misfitsOf(co)).toEqual([]);
   });
 
   it('flags a holiday the tenure no longer holds, and the tap keeps the tenure', () => {
