@@ -493,8 +493,9 @@ export function measure(t: Table) {
   // Where the figures leave room on one line (a few years), the names take up to 260 pt of it, so fewer of them wrap.
   const room = WIDTH - colW.reduce((a, w) => a + w, 0) - pad, most = colW.some((w) => !w) ? 190 : Math.max(190, Math.min(260, room));
   const want = t.key ? Math.floor(WIDTH * t.key) : Math.min(most, Math.max(52, textWidth(t.columns[0].label, 'R', size), ...body.map((r) => textWidth(r.cells[0]?.text ?? '', bold(r), size)))) + pad;
-  // Rather than split off a column or two (a lone Total), the names wrap narrower, down to 120 pt.
-  let keyW = !t.key && !shares(t) && want + sum(colW) > WIDTH && sum(colW) + 120 <= WIDTH ? Math.floor(WIDTH - sum(colW)) : want;
+  // Rather than split off a column or two (a lone Total), the names wrap narrower, down to 100 pt (INK1b: the estimate's
+  // detailed estimate, four units headed and the rest, split its Rate and Amount off at 120).
+  let keyW = !t.key && !shares(t) && want + sum(colW) > WIDTH && sum(colW) + 100 <= WIDTH ? Math.floor(WIDTH - sum(colW)) : want;
   // Columns of words share what the others leave, so the table fits the width; never narrower than their longest word or
   // figure, for a figure never wraps (INK1). Where that still runs past the width, the names wrap narrower first.
   const shared = shares(t);
