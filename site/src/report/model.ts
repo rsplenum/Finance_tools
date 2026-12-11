@@ -1285,7 +1285,7 @@ export function boardOf(q: PlanView, l: Levers): BoardView {
     unsecured: { move: `${rs(l.unsecured)} more`, to: `Unsecured loans of ${rs(y.unsecured)}, a term loan of ${rs(y.loan.amount)}`, max: room - l.promoters, fig: lakh(y.unsecured) },
     fixed: { move: `${pct(l.fixed)} lower`, to: `${rs(y.fixedCosts)} in a full first year`, max: FIXED_MOST, fig: lakh(y.fixedCosts) },
     sales: { move: `+${pct(l.sales)}`, to: typed ? `${rs(y.sales)} in a full first year` : `The use of the capacity at ${uses(y.utilisationPct)}`, max: q.salesMost ?? Math.max(GRID_UP, q.levers.sales),
-      fig: typed ? lakh(y.sales) : { n: `${y.utilisationPct?.[0] ?? 0}%`, unit: 'in year 1' } },
+      fig: typed ? lakh(y.sales) : { n: `${y.utilisationPct?.[0] ?? 0}%`, unit: 'year 1' } },
     collateral: { move: `${rs(l.collateral)} more`, to: `A market value of ${rs(had + l.collateral)}`, max: Math.max(1000000, 2 * q.levers.collateral, had), fig: lakh(had + l.collateral) },
     moratorium: { move: `+${l.moratorium} month${l.moratorium === 1 ? '' : 's'}`, to: `A holiday of ${y.loan.moratoriumMonths} months`, max: q.termRoom - l.instalments * q.monthsEach,
       fig: { n: `${y.loan.moratoriumMonths}`, unit: y.loan.moratoriumMonths === 1 ? 'month' : 'months' } },

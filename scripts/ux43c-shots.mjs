@@ -64,6 +64,15 @@ try {
         await page.waitForTimeout(400);
         await page.mouse.up();
         await shoot('sliders-moved');
+        // Eight levers (collateral shown): a copy of the widest money column added, then nothing may spill.
+        console.log('eight', w, JSON.stringify(await desk.evaluate((e) => {
+          const cols = [...e.querySelectorAll('.fader')], wide = cols.find((c) => c.textContent.includes('₹1')) ?? cols[0];
+          wide.parentElement.appendChild(wide.cloneNode(true)); e.style.setProperty('--n', String(cols.length + 1));
+          const all = [...e.querySelectorAll('.fader')];
+          return { levers: all.length, col: Math.round(all[0].getBoundingClientRect().width), right: Math.round(e.getBoundingClientRect().right), vw: innerWidth,
+            over: all.flatMap((c) => [...c.querySelectorAll('.fader-val,.fader-name')].filter((t) => t.scrollWidth > c.clientWidth + 1).map((t) => t.textContent)) };
+        })));
+        await page.screenshot({ path: `${out}/sliders-eight-${w}.png` });
       }
       console.log('shot', w);
     } catch (e) { console.log('FAILED', w, String(e).split('\n')[0]); }

@@ -1092,8 +1092,8 @@ function Work({ s, p, w, waiting, repay, useWay, useRepay, useFix, toField, lock
 /** Each lever's two-word name under its upright slider (REV43c); its whole head is its accessible name. The levers that
  * lower the figure the knob shows, and those in rupees, moved a thousand a key press (UX-43c). */
 const DOWN = new Set<LeverId>(['wc', 'promoters', 'fixed']), MONEY = new Set<LeverId>(['wc', 'promoters', 'unsecured', 'collateral']);
-const DOCK_NAME: Record<LeverId, string> = { wc: 'Working capital', promoters: 'Term loan', unsecured: 'Unse\u00adcured loans', fixed: 'Fixed costs',
-  sales: 'Sales', moratorium: 'Holiday', instalments: 'Instal\u00adments', collateral: 'Colla\u00adteral' };
+const DOCK_NAME: Record<LeverId, string> = { wc: 'Working capital', promoters: 'Term loan', unsecured: 'Self loan', fixed: 'Fixed costs',
+  sales: 'Sales', moratorium: 'Holiday', instalments: 'EMIs', collateral: 'Colla\u00adteral' };
 
 /** Fine-tune it yourself (CHECK1): what a careful hand may still want, as one list of three, each closed until asked
  * (Rahul's review of the check, 16-11-2026, point 4: the benchmarks read as a heading of their own). The sliders, from
