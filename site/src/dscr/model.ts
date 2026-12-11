@@ -15,10 +15,11 @@ import {
   type Target, type YearFigures, type Plan, type DebtSplit, BUSINESS_LOSS_YEARS, lossesBeforeNeeds, coverageYear,
 } from '../../../engine/dscr';
 import { fitted, ruledOut } from './choices';
-import { LENDER, allBorrowings, auditedYear, breakPoints, cashCheck, promotersRepaid, rateStress, stressRoom, stressTests, wcPctFrom, type AuditedInput, type BreakPoints, type LenderYear, type Summary, type WcBooks } from '../../../engine/lender';
+import { LENDER, allBorrowings, auditedOfBooks, auditedYear, breakPoints, cashCheck, promotersRepaid, rateStress, stressRoom, stressTests, wcPctFrom, type AuditedInput, type BreakPoints, type LenderYear, type Summary, type WcBooks } from '../../../engine/lender';
 import { PERIOD_MONTHS, ScheduleRefused, addedInterest, fyOf, instalmentsIn, monthAfter, stepOf, termMonths, type Frequency, type HolidayInterest, type LoanPurpose, type LoanTerms, type YearDebt, type RunningTerms } from '../../../engine/loan';
 import { castSchedule, castStatement, type DscrFigures } from '../../../engine/cast-dscr';
 import type { DscrCase } from '../../../engine/dscr-plan';
+import { dscrMisfits, type DscrMisfit } from '../../../engine/dscr-links';
 import { profitMoved } from '../../../engine/scenario';
 import { LEVER_REFUSED, TENURE_RANGE, groupRatio, leverFix, leverOf, leverText, leversSet, loanText, minus, plainNumber, scenarioName, type LeverBad, type LeverKey, signedPct, type ScenarioChange, type ScenarioText, type ScenarioView, type ScenariosView } from '../worked/scenarios';
 import { isNear, LEVELS, NEAR_PCT } from '../../../engine/ratios';
@@ -218,6 +219,17 @@ function pastInput(t: PastText, years: string[], leases: boolean): PastYear[] {
     }
     return y;
   });
+}
+
+/**
+ * The last audited year's profit, depreciation, interest and tax for the bank's check (MODE2c, UX-39.5: what the walk knows
+ * is never asked again): on the audited walk, the books' latest year, worked by the engine (`auditedOfBooks`); undefined on
+ * the plan's walk (a new business, the example), which asks no books, so the check asks its five figures there.
+ */
+export function auditedOfWalk(s: State): ReturnType<typeof auditedOfBooks> | undefined {
+  if (!s.latestFy || !isFy(s.latestFy) || s.newBusiness) return undefined;
+  if (!s.past?.count) return { needs: [`Your accounts for ${s.latestFy}, at the step "Profit and tax"`] };
+  return auditedOfBooks(pastInput(s.past, [s.latestFy], false)[0]);
 }
 
 /**
@@ -487,6 +499,23 @@ export const BORROWER_CHOICES = BORROWERS.map((b) => ({ id: b.id, label: b.label
 export const emisAsk = (s: State) => EMIS_BY[s.borrower ?? '']?.ask ?? DSCR.existingEmis.unknown;
 /** Saying who the borrower is works out the tax for that borrower, in place of a rate. */
 export const withBorrower = (s: State, id: string): State => ({ ...s, borrower: id, modes: { ...s.modes, taxPct: 'borrower' } });
+
+/**
+ * The figures the borrower set that no longer fit the rest of the case (MODE2c, D-UX-435; the engine's map,
+ * `engine/dscr-links.ts`): a tax rate of their own outside what this borrower pays, a holiday that leaves less than a year
+ * of instalments. Flagged where each shows, never enforced: the DSCR is worked from the figures as they stand.
+ */
+export function misfitsOf(s: State): DscrMisfit[] {
+  const mode = s.modes.taxPct, cells = s.cells.taxPct ?? [];
+  const typed = s.borrower && mode && mode !== 'borrower'
+    ? (mode === 'years' ? cells : cells.slice(0, 1)).map((t) => numberOf(t)).filter((n): n is number => n !== undefined && Number.isFinite(n)) : [];
+  return dscrMisfits({ borrower: s.borrower, regime: s.companyRegime, taxTyped: typed, tenureMonths: numberOf(tenureText(s.loan)), holidayMonths: numberOf(s.loan.moratoriumMonths) });
+}
+/** One misfit's tap: the tax by who borrows, or the longest holiday that fits, the tenure kept. */
+export function takeMisfit(s: State, m: DscrMisfit): State {
+  if ('tax' in m.take) return { ...s, modes: { ...s.modes, taxPct: 'borrower' } };
+  return { ...s, loan: changeLoan(s.loan, { moratoriumMonths: String(m.take.holiday) }) };
+}
 
 /** How often a loan's instalments fall, from the one answer for how it is repaid. */
 const frequencyOf = (r?: Repayment): Frequency | undefined => (r === 'quarterly' ? 'quarterly' : r ? 'monthly' : undefined);
@@ -1689,8 +1718,11 @@ function lenderView(s: State, proj: ProjectionYear[], loan: LoanInput, def: Defi
         : `Cash covers the instalments every year, after working capital and replacement capex${c.lowest ? `: lowest cover ${minus(ratioText(c.lowest.cover, LENDER.floor.value))} in ${c.lowest.fy}` : ''}.`,
     };
   }
-  if (Object.values(l.audited).some((t) => t.trim())) {
-    const typed = Object.fromEntries(Object.entries(l.audited).map(([k, t]) => [k, amountOf(t)])) as AuditedInput;
+  const walked = auditedOfWalk(s);
+  if (walked && 'blocked' in walked) v.blocked ??= walked.blocked;
+  else if (walked ? l.audited.sales.trim() : Object.values(l.audited).some((t) => t.trim())) {
+    if (walked && 'needs' in walked) { v.audited = { needs: walked.needs }; return v; }
+    const typed = walked ? { ...walked, sales: amountOf(l.audited.sales) } : Object.fromEntries(Object.entries(l.audited).map(([k, t]) => [k, amountOf(t)])) as AuditedInput;
     const first = plan.years[0], i = y.years.indexOf(first?.fy ?? '');
     const a = auditedYear(typed, first && { fy: first.fy, pbdit: proj[i]?.pbdit, sales: sales[i] });
     if ('blocked' in a) v.blocked ??= a.blocked;
@@ -1698,7 +1730,7 @@ function lenderView(s: State, proj: ProjectionYear[], loan: LoanInput, def: Defi
     else {
       const n = a.next, f = proj[i];
       v.audited = {
-        fy: a.fy, ...(n ? { nextFy: n.fy } : {}), flags: a.flags,
+        fy: walked ? (s.latestFy as string) : a.fy, ...(n ? { nextFy: n.fy } : {}), flags: a.flags,
         rows: [
           { id: 'sales', label: 'Sales', audited: rsm(a.sales), n: a.sales, ...(n ? { next: `${rs(sales[i] as number)} (${n.salesGrowth >= 0 ? '+' : ''}${pct1(n.salesGrowth)})`, nNext: sales[i] as number } : {}) },
           { id: 'pbdit', label: PROJECTION_LABELS.pbdit, audited: rsm(a.pbdit), n: a.pbdit, ...(n && f ? { next: rsm(f.pbdit as number), nNext: f.pbdit as number } : {}) },

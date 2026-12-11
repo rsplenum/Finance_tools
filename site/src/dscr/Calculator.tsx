@@ -33,7 +33,7 @@ import {
   ASSUMED, BORROWER_CHOICES, dscrMarks, GROUP_TITLES, NO_LENDER, NO_PAST, NO_SIZING, latestChoices, type SizingText, definitionOf, PAST_KEYS, pastCell, pastYearsOf, type PastKey, type PastText, OPTION_KEYS, NO_RUNNING_TERMS, amountOf, choicesOf, emisAsk, modeOf, monthText, numberOf,
   preview, rowValues, rowsOf, sureLine, tidyAmount, withFrontNeeds, FRONT, frontAt, withPlanStart, yearsOf,
   changeLoan, runOf, tenureText, wcByOf, growthOf, lossYearsBefore, lossRowsOf, type LossesText, type LossYearText,
-  type DocFacts, type PastView, type ProFormaView, type LenderLine, type LenderText, type LenderView, type Line, type LoanText, type DrawText, type Preview, type RowDef, type RowMode, type RunningText, type RunningTermsText, type State, type StatementView, type Years, EXAMPLE_TARGETS} from './model';
+  type DocFacts, type PastView, type ProFormaView, type LenderLine, type LenderText, type LenderView, type Line, type LoanText, type DrawText, type Preview, type RowDef, type RowMode, type RunningText, type RunningTermsText, type State, type StatementView, type Years, EXAMPLE_TARGETS, auditedOfWalk} from './model';
 import { checksFor, clearCheck, lenderTyped, ruledOut, type CheckId } from './choices';
 import { Schedule } from './Schedule';
 import { N, STORY, W } from './words';
@@ -784,6 +784,18 @@ function LenderPart({ k, s, update, y, p, pre = '' }: { k: CheckId; s: State; up
   if (k === 'audited') {
     const aud = (key: keyof LenderText['audited'], label: string) => <TextField id={`${pre}fld-lender-audited-${key}`} label={label} unit="₹" inputMode="decimal" value={l.audited[key]} tidy={tidyAmount}
       onCommit={(t) => set((x) => ({ ...x, audited: { ...x.audited, [key]: t } }))} />;
+    // MODE2c (UX-39.5): on the audited walk the books already hold the year's profit, depreciation, interest and tax;
+    // only its sales are asked, the rest read back from the engine's reading of the books.
+    if (auditedOfWalk(s)) {
+      const a = p?.lender?.audited, back = a && 'rows' in a ? a.rows.filter((r) => ['pbdit', 'depreciation', 'interest', 'tax'].includes(r.id)) : [];
+      return <div>
+        <p class={HINT}>{C.audited.fromBooks(s.latestFy as string)}</p>
+        <div class="mt-2 grid gap-3 sm:grid-cols-2">{aud('sales', 'Sales')}</div>
+        {back.length > 0 && <dl data-testid="lender-audited-books" class="mt-3 grid max-w-md grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-sm">
+          {back.map((r) => <Fragment key={r.id}><dt class="text-ink-muted">{r.label}</dt><dd class="text-right">{r.audited}</dd></Fragment>)}
+        </dl>}
+      </div>;
+    }
     return <div>
       <p class={HINT}>{C.audited.when}</p>
       <div class="mt-2 grid gap-3 sm:grid-cols-2">
@@ -817,7 +829,7 @@ function LenderPart({ k, s, update, y, p, pre = '' }: { k: CheckId; s: State; up
 function LenderChecks({ s, update, y, p, pre = '', open }: { s: State; update: Update; y: Years; p: Preview; pre?: string; open?: CheckId }) {
   const l = s.lender ?? NO_LENDER;
   const added: Record<CheckId, boolean> = {
-    sales: filled(l.sales), promoters: filled(l.promoters), audited: filled(Object.values(l.audited)),
+    sales: filled(l.sales), promoters: filled(l.promoters), audited: filled(auditedOfWalk(s) ? [l.audited.sales] : Object.values(l.audited)),
     cash: filled([l.wcPct, l.capex, ...Object.values(l.books ?? {})]),
   };
   const tests = LENDER.stress.map((t) => t.label.charAt(0).toLowerCase() + t.label.slice(1)).join(', and ');
@@ -884,7 +896,8 @@ export function DownloadSection({ s, p: page, update, asked = [], bare, cased }:
           <div class="grid gap-4 pt-2 pb-4 sm:grid-cols-2">
             {field('activity', 'What the business does', 'Like makes auto parts for car makers.')}
             {field('address', 'Address', 'The business’s address.')}
-            {field('purpose', 'Purpose of the loan', 'Like a new CNC machine.')}
+            {/* MODE2c: the loan's step already said what it buys; the paper's line names it, never asks again. */}
+            {field('purpose', 'Purpose of the loan', s.loan.purpose === 'new-asset' ? 'You said it buys an asset first used after the holiday: name it, like a new CNC machine.' : 'Like a new CNC machine.')}
           </div>
         </details>
         <div class="mt-6">

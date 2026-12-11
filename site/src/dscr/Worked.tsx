@@ -31,8 +31,9 @@ import {
   writeFact, writeLoans, writeRepayment, writeSizing, writeYears, booksOf, booksProblems, sizingYears,
   tallOf, type SizingKey, type Case, type FactId, type OptionCard,
 } from './worked';
-import { amountOf, runOf, yearsOf } from './model';
+import { amountOf, misfitsOf, runOf, yearsOf } from './model';
 import { AskHelp } from './AskHelp';
+import { MISFIT_STEP, MisfitNote, Misfits } from './Misfits';
 import { caseOf, VARIANTS, type CaseRow } from './case-view';
 import { YourCase } from './YourCase';
 import { Sheet } from '../worked/Sheet';
@@ -187,6 +188,8 @@ export function DscrWorked() {
   // For a client (SUBS2): who runs it, its latest year and that year's books from the card, over the borrower's own case.
   const cf = useClientFor<Case>('dscr', ownCase, setOwnCase, () => import('../clients/map-dscr').then((m) => m.toDscr), () => blankCase(thisMonth()));
   const p = useMemo(() => previewOf(c.s), [c.s]);
+  // MODE2c: the borrower's figures a later answer left behind, flagged on their step and together on the answer page.
+  const misfits = useMemo(() => misfitsOf(c.s), [c.s]);
   const r = readingOf(c, p);
   const options = useMemo(() => (r.state === 'short' || r.state === 'cannot' ? optionsFor(c.s, p) : []), [c.s, p, r.state]);
   const now = thisMonth();
@@ -476,6 +479,9 @@ export function DscrWorked() {
     {(st.keys || st.facts.length > 0) && <button type="button" data-testid={`dscr-where-${st.id}`} aria-pressed={where} class={`${QUIET} mt-3`} onClick={() => setWhere((w) => !w)}>{N.form.where}</button>}
     {st.keys && !st.facts.length ? <div id="fld-fd-pl" data-fact="pl" class="mt-4">{booksAsk(st.keys, true)}{help('books', false)}</div> : shownIn(st).map((f) => box(f))}
     {pro && st.slots.map((id) => slotsOf(c.s).find((x) => x.id === id)).filter((x): x is Slot => !!x && !(sheet?.edit.kind === 'slot' && sheet.edit.id === x.id)).map(slot)}
+    {/* The EMI follows the amount, the rate and the years (MODE2c's links): said where they are typed, worked by the engine. */}
+    {st.id === 'loan' && p.loanLine && <p data-testid="dscr-loan-follows" class="mt-4 text-sm text-ink-muted">{N.form.follows(p.loanLine.instalment)}</p>}
+    {misfits.filter((m) => MISFIT_STEP[m.field] === st.id).map((m) => <MisfitNote key={m.field} m={m} update={change} />)}
   </section>;
   const at = Math.max(0, STOPS.findIndex(([x]) => x === head)), prev = STOPS[at - 1], ahead = STOPS[at + 1];
   const rowStep = (r: CaseRow, h: HeadId): StepId => (r.edit.kind === 'fact' ? stepOf(c.s, r.edit.id) : r.edit.kind === 'slot' ? stepOfSlot(c.s, r.edit.id) : lastOfHead(c.s, h)) ?? 'repay';
@@ -515,7 +521,7 @@ export function DscrWorked() {
     <h2 id={`step-${LAST}-h`} tabIndex={-1} class="sr-only">{N.form.answer}</h2>
     <div class={MEASURE}>
       <div class="max-w-3xl">{can}</div>
-      {fix}{why}{tune}{more}{step}
+      {fix}<Misfits ms={misfits} update={change} />{why}{tune}{more}{step}
       {head === LAST && paper}
     </div>
   </section>;

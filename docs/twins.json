@@ -1083,6 +1083,11 @@
           "file": "site/src/report/Review.tsx",
           "kind": "copy",
           "where": "project report data review: the loan chapter reads back the term and the holiday, a limit flagged on its line"
+        },
+        {
+          "file": "site/src/dscr/Misfits.tsx",
+          "kind": "copy",
+          "where": "DSCR, both modes: a holiday the tenure no longer holds, flagged with its fix"
         }
       ],
       "skip": [
@@ -1712,6 +1717,12 @@
           "file": "site/src/worked/Review.tsx",
           "kind": "copy",
           "where": "the data review (REVIEW1 to REVIEW3), on the project report, the DSCR, the estimate, the CMA, the projections and the repayment schedule: the business name as the title, or a blank ruled line"
+        },
+        {
+          "file": "site/src/dscr/Misfits.tsx",
+          "kind": "copy",
+          "where": "DSCR answer page: the misfits' heading, as the estimate's",
+          "at": "<h[23]\\b"
         }
       ]
     },
@@ -3626,6 +3637,11 @@
           "kind": "shared",
           "where": "a case's difference from the engine, to the paisa (CASES1)",
           "at": "r2"
+        },
+        {
+          "file": "engine/dscr-links.ts",
+          "kind": "shared",
+          "where": "the DSCR: linked fields, a tax rate in a misfit read to two places"
         }
       ],
       "skip": [

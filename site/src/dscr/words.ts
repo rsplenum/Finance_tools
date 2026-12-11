@@ -324,6 +324,8 @@ export const N = {
   mode: { label: 'Mode', simple: 'Simple', pro: 'Professional' },
   /** The one form (MODE4, ledger UX-24): its heads on the rail, the way along them, and a box's save line. */
   form: {
+    /** MODE2c: the instalment follows the amount, the rate and the years; said under them, never asked. */
+    follows: (instalment: string) => `${instalment}, worked from these terms.`,
     rail: 'Steps of the DSCR', step: (i: number) => `Step ${i}`, done: 'done', left: (n: number) => `${n} left`,
     untitled: 'The borrower’s name, not given yet', sheet: 'Your case so far', end: 'Your case', loanPart: 'The loan', interestPart: 'Interest over the whole loan',
     back: 'Back', next: 'Next', see: 'See the answer', answer: 'The answer', answerShort: 'Answer', save: 'Save', saved: 'Saved', help: 'Where to find it', where: 'Where to find these', useTotal: 'Use this total',
@@ -612,7 +614,9 @@ export const N = {
       sales: { title: 'Sales', what: (tests: string) => `Your DSCR again with ${tests}.` },
       promoters: { title: 'Owners’ loans', what: 'Whether money the owners lent the business is paid back before this loan.',
         ask: 'Will any of it be paid back before this loan ends?', no: 'No, it stays in', yes: 'Yes, some', byYear: 'Type what is paid back each year; leave a year empty for none.' },
-      audited: { title: 'The last audited year', what: 'Five figures from your last audited accounts, set beside your first year.',
+      audited: { title: 'The last audited year', what: 'Your last audited accounts, set beside your first year.',
+        /** MODE2c: on the audited walk only its sales are asked; the rest is read back from the books. */
+        fromBooks: (fy: string) => `Its profit, depreciation, interest and tax come from your ${fy} accounts. Only its sales are new here.`,
         when: 'The year before your first year of figures. Its sales also start the cash check.' },
       cash: { title: 'The cash check', what: 'Whether the cash left after stock, unpaid bills and worn machines still pays the EMIs.',
         /** FLOW1: a new business has no balance sheet, and nothing tied up before its first year. */
