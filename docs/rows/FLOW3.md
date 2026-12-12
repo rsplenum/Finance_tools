@@ -68,6 +68,16 @@ Checks: `tests/cma-steps.test.ts` (6), the CMA tests and `flow-cma` pass.
 
 Before and after: `docs/rows/flow3/before/cma-*` against `docs/rows/flow3/after/cma-*` (partly filled, a book step and the result, 390 and 1440 px).
 
+Review (one fresh agent): two MUSTs fixed: the Undo beside "FY … removed" now puts back that year whatever was typed since; a book figure typed before the first question is answered makes the way "typed", so its boxes are checked, read back and counted.
+
+### Carried (SHOULD and MINOR, for a later row)
+
+- The rail shows earlier years only as a count under Sales; an earlier year's unreadable figure is not flagged there.
+- In Simple, the intangibles box shows only while the engine refuses its figure; once right it is reachable only under More options.
+- In read mode, the read-from-your-statement line shows on the book steps before any file is read.
+- `yearB`, `BOOKS` and ReadStatement's `asks`/`onOpen` are now unused.
+- No browser test yet for remove-year and its Undo, Continue listing empty boxes, or skipping the first question.
+
 ## Left for the next rows
 
 The projections and the schedule, each from its demo, one a row. The CMA's walk used this row's budget, so they were not started here.

@@ -93,7 +93,9 @@ function CmaOne({ example, onLoad, onClear }: { example: boolean; onLoad: () => 
   // A sales figure typed that the engine cannot read: kept in its box with what is wrong, never written.
   const [salesBad, setSalesBad] = useState<{ t: string; problem: string }>();
   // How many audited years the book steps show (FLOW3): the latest, and each earlier one added; a year with a figure always shows.
-  const [years, setYears] = useState(1), [removed, setRemoved] = useState<string>();
+  const [years, setYears] = useState(1);
+  // The year last removed, with what it held, so its own Undo puts back that year whatever was typed since.
+  const [removed, setRemoved] = useState<{ fy: string; y: YearId; fig: CmaState['figures'][YearId]; intan: string }>();
   // The year each narrow grid shows, a card a year (UXR6): the books' and the years ahead's.
   const [yearB, setYearB] = useState<YearId>(LATEST), [yearA, setYearA] = useState<YearId>('est');
   // "Use this plan" (MV4): the fields it wrote, each marked with what it was, until undone or kept.
@@ -201,6 +203,9 @@ function CmaOne({ example, onLoad, onClear }: { example: boolean; onLoad: () => 
     woke.current = true;
     flip(openAt(stops, lefts));
   }, [s, way, past.length, held.on]);
+  // A book figure typed with no way chosen yet (Continue anyway past the first question) makes the way "typed", so its
+  // boxes are checked, read back on the rail and counted, never left unchecked.
+  useEffect(() => { if (!way && woke.current) { const w = keptWay('', s); if (w) setWay(w); } }, [s, way]);
 
   const startOver = () => {
     setCleared({ ...latest.current, way }); setPast([]); setBoth({ s: blank(), pencil: {} }); setWay(''); setGstParts(undefined);
@@ -232,8 +237,11 @@ function CmaOne({ example, onLoad, onClear }: { example: boolean; onLoad: () => 
   const fyOf = (y: YearId) => columnsOf(s.startYear).find((c) => c.id === y)?.fy ?? '';
   const addYear = () => setYears(nYears + 1);
   // Remove takes the earliest year shown off every book step, its figures with it, under the page's one Undo.
-  const removeYear = () => { const y = AUD[nYears - 1]; setS((x) => ({ ...x, figures: { ...x.figures, [y]: Object.fromEntries(HEADS.map((h) => [h.id, ''])) as CmaState['figures'][YearId] },
-    intangibles: { ...x.intangibles, [y]: '' } })); setYears(nYears - 1); setRemoved(fyOf(y)); };
+  const removeYear = () => { const y = AUD[nYears - 1]; setRemoved({ fy: fyOf(y), y, fig: s.figures[y], intan: s.intangibles[y] ?? '' });
+    setS((x) => ({ ...x, figures: { ...x.figures, [y]: Object.fromEntries(HEADS.map((h) => [h.id, ''])) as CmaState['figures'][YearId] },
+    intangibles: { ...x.intangibles, [y]: '' } })); setYears(nYears - 1); };
+  const putBack = () => { const r = removed; if (!r) return; setS((x) => ({ ...x, figures: { ...x.figures, [r.y]: r.fig }, intangibles: { ...x.intangibles, [r.y]: r.intan } }));
+    setYears(AUD.indexOf(r.y) + 1); setRemoved(undefined); };
   const intangiblesAsked = pAll.needs.some((n) => /intangible/.test(n));
   const rules = rulesFor(way, shown.ahead);
   const grids = (years: YearId[], year: YearId, pick: (y: YearId) => void, sfx = '') => <div class="mt-6" {...{ onreveal: (e: Event) => showYear(yearOf((e.target as HTMLElement).id)) }}>
@@ -252,8 +260,8 @@ function CmaOne({ example, onLoad, onClear }: { example: boolean; onLoad: () => 
       foot={!pro && <div class="mt-4 -ml-1 flex flex-wrap items-center gap-2">
         {nYears < 3 && <button type="button" data-testid="cma-add-year" class={QUIET} onClick={addYear}>{F.addYear(fyOf(AUD[nYears]))}</button>}
         {nYears > 1 && <button type="button" data-testid="cma-remove-year" class={LINK_BUTTON} onClick={removeYear}>{F.removeYear(fyOf(AUD[nYears - 1]))}</button>}
-        {removed && <p role="status" class="flex flex-wrap items-center gap-x-2 text-sm text-ink-muted">{F.removed(removed)}
-          <button type="button" data-testid="cma-remove-undo" class={LINK_BUTTON} onClick={() => { undo(); setRemoved(undefined); }}>{F.undo}</button></p>}
+        {removed && <p role="status" class="flex flex-wrap items-center gap-x-2 text-sm text-ink-muted">{F.removed(removed.fy)}
+          <button type="button" data-testid="cma-remove-undo" class={LINK_BUTTON} onClick={putBack}>{F.undo}</button></p>}
       </div>}>
       {b === 'b-fixed' && (pro || intangiblesAsked) && <div class="mt-6"><IntangiblesBox s={s} update={update} years={shownYears} /></div>}
     </BookLedger>])) as Record<BookStop, () => preact.ComponentChildren>),
