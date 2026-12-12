@@ -304,18 +304,45 @@ export function tierWeight(p: Plan, t: number): number {
  * `balance` by instalment `n` at `q` a period. Present values summed instalment by instalment (the check has closed forms).
  */
 export function levelFrom(p: Plan, balance: number, j0: number, n: number, q: number): number {
-  let fixed = 0, weights = 0, v = 1;
+  // The discount factors and their sums carried with the digits they round away (PROVE2): divided by 1 + q again each
+  // month and added plainly, they put about 1 part in 10^14 into the level, and the loan's last instalment takes that
+  // times (1 + q)^n ÷ q, 42,000 times at 36% over 360 months (a year ₹2.78 off on ₹3,500 crore, now ₹0.04). 1 + q itself rounds, so the factor
+  // is grown as g + g × q, never raised from a rounded 1 + q.
+  const fixed = sumOf(), weights = sumOf();
+  let gh = 1, gl = 0, v = 1;
   for (let j = j0; j <= n; j++) {
-    v /= 1 + q;
+    const t = gh * q, tl = productLoss(gh, q, t) + gl * q, h = gh + t;
+    gl += sumLoss(gh, t, h) + tl; gh = h + gl; gl -= gh - h;
+    // 1 ÷ (gh + gl), to the last digit: the plain quotient less its own remainder.
+    const vh = 1 / gh, pr = gh * vh;
+    v = vh - vh * (pr - 1 + productLoss(gh, vh, pr) + gl * vh);
     const s = shapeOf(p, j);
-    if (s.fixed !== undefined) fixed += s.fixed * v; else weights += s.weight * v;
+    if (s.fixed !== undefined) fixed.add(s.fixed * v); else weights.add(s.weight * v);
     // Planned lump sums (ELIG12) still to come, each with its instalment, before the end: repaid by them, not the level.
-    if (p.planned) for (const x of p.prepay ?? []) if (x.at === j && x.then === 'smaller' && j < n) fixed += x.amount * v;
+    if (p.planned) for (const x of p.prepay ?? []) if (x.at === j && x.then === 'smaller' && j < n) fixed.add(x.amount * v);
   }
   // The balloon falls with the tenure's last instalment only: a level worked to a nearer end (a prepayment kept the
   // instalment) has none in it.
-  const balloon = lumpAt(p, n, count(p)) * v;
-  return weights > 0 ? (balance - fixed - balloon) / weights : 0;
+  const balloon = lumpAt(p, n, count(p)) * v, w = weights.value();
+  return w > 0 ? (balance - fixed.value() - balloon) / w : 0;
+}
+
+/** What a + b = s lost to rounding, exactly (Knuth's two-sum): a + b is s plus this. */
+const sumLoss = (a: number, b: number, s: number) => { const bb = s - a; return a - (s - bb) + (b - bb); };
+/** What a × b = p lost to rounding, exactly (Dekker's product on Veltkamp's halves). */
+function productLoss(a: number, b: number, p: number): number {
+  const half = (x: number) => { const c = 134217729 * x, h = c - (c - x); return [h, x - h]; };
+  const [ah, al] = half(a), [bh, bl] = half(b);
+  return ah * bh - p + ah * bl + al * bh + al * bl;
+}
+
+/** A sum that keeps the digits each addition rounds away (Neumaier's), so a long sum is as exact as its last addition. */
+function sumOf() {
+  let s = 0, c = 0;
+  return {
+    add(x: number) { const t = s + x; c += Math.abs(s) >= Math.abs(x) ? s - t + x : x - t + s; s = t; },
+    value: () => s + c,
+  };
 }
 
 /** A principal kind's principal at instalment `j`, on the base `base` (the balance when the holiday ends). */
@@ -434,35 +461,51 @@ function work(p: Plan, deep: boolean, pay?: number[]): Result {
     return roundI(balance - planned);
   };
   let paidCount = 0;
+  // Worked exact, the balance carries the digits each month's sums round away (`lo`, PROVE2): run forward, a rounding
+  // left in the balance grows with it at the rate, so at 36% over 360 months it was 42,000 times larger at the end and
+  // the last instalment took it (₹0.84 on ₹3,500 crore). The lender's rounding (not exact) is the schedule itself: none kept.
+  let lo = 0;
+  const keep = Boolean(p.exact);
   for (let j = 1; j <= n && balance > (p.exact ? 1e-7 : 0); j++) {
     const rate = rateAt(p, j);
     if (j > 1 && rate !== rateAt(p, j - 1) && level) solve(j);
-    let accrued = 0;
+    // `accrued` and the interest it leaves out (`short`): the period's interest is (balance + lo) × the month's rate.
+    let accrued = 0, short = 0;
     for (let m = 1; m <= every; m++) {
-      const k = H + (j - 1) * every + m, opening = balance, i = roundI((balance * rate) / 1200);
+      const k = H + (j - 1) * every + m, opening = balance;
+      let i: number;
+      if (keep) {
+        const q = rate / 1200, hi = balance * q, low = productLoss(balance, q, hi) + lo * q;
+        i = hi + low;
+        short += low - (i - hi);
+      } else i = roundI((balance * rate) / 1200);
       const row: Row = { k, month: monthName(p, k), year: yearName(p, k), opening, interest: i, principal: 0, paid: 0, closing: balance, ratePct: rate };
-      if (monthly) row.paid = i; else accrued += i;
+      if (monthly) row.paid = i; else { const a = accrued + i; if (keep) short += sumLoss(accrued, i, a); accrued = a; }
       if (m === every) {
         // The instalment: a level kind's amount pays the period's interest first; a principal kind's adds it.
         const last = j === end;
-        let principal: number;
+        let principal: number, over = 0;
         if (level) {
-          const due = dueAt(j);
+          const due = dueAt(j), lump = lumpAt(p, j, n);
           dues[j] = due;
-          principal = due - accrued + lumpAt(p, j, n);
-          if (last) endGap = balance - principal;
+          const t = due - accrued;
+          principal = t + lump;
+          // What the principal's own sums lost, less the interest `accrued` left out: the principal truly repaid is `over` more.
+          if (keep) over = sumLoss(due, -accrued, t) + sumLoss(t, lump, principal) - short;
+          if (last) endGap = balance + lo - principal;
         } else principal = plannedPrincipal(j);
-        if (last || principal >= balance) principal = balance;
+        if (last || principal >= balance) { principal = balance + lo; lo = 0; over = 0; }
         if (principal < 0) grows.push(k);
-        balance -= principal;
+        const left = balance - principal;
+        if (keep) { lo += sumLoss(balance, -principal, left) - over; balance = left + lo; lo -= balance - left; } else balance = left;
         row.principal = principal;
         row.paid += principal + accrued;
         row.instalment = j;
         paidCount = j;
         const pre = (p.prepay ?? []).filter((x) => x.at === j);
         for (const x of pre) {
-          const amt = Math.min(x.amount, balance);
-          balance -= amt;
+          const amt = Math.min(x.amount, balance), left = balance - amt;
+          if (keep) { lo += sumLoss(balance, -amt, left); balance = left + lo; lo -= balance - left; } else balance = left;
           planned -= amt;
           row.prepaid = (row.prepaid ?? 0) + amt;
           if (x.then === 'sooner' && balance > 0 && level && j < n) end = endFrom(j + 1);

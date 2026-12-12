@@ -16,6 +16,9 @@ export interface Breach { rule: string; fy?: string; text: string }
 const near = (a: number, b: number, tol = 1) => Math.abs(a - b) <= tol + 1e-9 * Math.max(Math.abs(a), Math.abs(b));
 const yearNo = (fy: string) => Number(fy.slice(0, 4));
 const f2 = (x: number) => x.toFixed(2);
+/** More than another by over a paisa and a billionth of the larger (PROVE2): two routes to a figure of ₹1.5 lakh crore part
+ * by a few paise in its last digits, as T2 found; `near`'s allowance, one way. */
+const above = (a: number, b: number) => a > b + 0.01 + 1e-9 * Math.max(Math.abs(a), Math.abs(b));
 
 /** A year's tax as the tools show it: the profit it is on after any loss set off, and the tax. */
 export interface TaxYear { fy: string; taxable: number; tax: number }
@@ -121,8 +124,8 @@ export function setOffLaw(input: LossInput[], set: SetOffYear[], before: LossesB
   const arose: { from: number; amount: number }[] = (before.business ?? []).filter((b) => b.amount > 0).map((b) => ({ from: yearNo(b.fy), amount: b.amount }));
   set.forEach((s, i) => {
     const y = input[i], fy = s.fy, profit = Math.max(0, y.pbt), business = Math.max(0, y.pbt - Math.max(0, y.other ?? 0));
-    if (s.setOff > profit + 0.01) out.push({ rule: 'T14', fy, text: `set off ${f2(s.setOff)} against a profit of ${f2(profit)}` });
-    if (s.setOffBusiness > business + 0.01) out.push({ rule: 'T14', fy, text: `a business loss of ${f2(s.setOffBusiness)} set off against business profit of ${f2(business)}` });
+    if (above(s.setOff, profit)) out.push({ rule: 'T14', fy, text: `set off ${f2(s.setOff)} against a profit of ${f2(profit)}` });
+    if (above(s.setOffBusiness, business)) out.push({ rule: 'T14', fy, text: `a business loss of ${f2(s.setOffBusiness)} set off against business profit of ${f2(business)}` });
     if (s.setOffDepreciation > 0.01 && s.setOffBusiness + 0.01 < Math.min(s.broughtBusiness, business))
       out.push({ rule: 'T14', fy, text: 'unabsorbed depreciation set off before the business loss brought forward' });
     if (!near(s.taxable, profit - s.setOff, 0.01) || s.taxable < -0.005) out.push({ rule: 'T14', fy, text: `taxable ${f2(s.taxable)}, not profit ${f2(profit)} less set off ${f2(s.setOff)}` });
@@ -133,7 +136,7 @@ export function setOffLaw(input: LossInput[], set: SetOffYear[], before: LossesB
     if (y.pbt < 0 && !near(s.loss, -y.pbt, 0.01)) out.push({ rule: 'T14', fy, text: `a loss of ${f2(-y.pbt)} carried as ${f2(s.loss)}` });
     if (s.lossBusiness > 0) arose.push({ from: yearNo(fy), amount: s.lossBusiness });
     const old = arose.filter((a) => a.from + limit <= yearNo(fy)).reduce((t, a) => t + a.amount, 0);
-    if (s.lapsed > old + 0.01) out.push({ rule: 'T14', fy, text: `${f2(s.lapsed)} lapsed, but only ${f2(old)} of business loss is past its ${limit} years` });
+    if (above(s.lapsed, old)) out.push({ rule: 'T14', fy, text: `${f2(s.lapsed)} lapsed, but only ${f2(old)} of business loss is past its ${limit} years` });
   });
   return out;
 }

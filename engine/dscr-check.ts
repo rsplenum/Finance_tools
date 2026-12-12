@@ -68,8 +68,9 @@ function closedForm(t: LoanTerms) {
     if (stepped) return stepped.balance(j);
     if (t.style === 'equal-principal') return (A * (n - j)) / n;
     if (r === 0) return A - emi * j;
-    const g = Math.pow(1 + r, j);
-    return A * g - (emi * (g - 1)) / r;
+    // The value of the instalments still to come (PROVE2): the loan grown less the instalments grown subtracts two figures
+    // (1 + r)^j times the loan, 42,000 times it at 36% over 360 months, and lost the late balances' last digits.
+    return (emi * -Math.expm1((j - n) * Math.log1p(r))) / r;
   };
   /** The balance bearing interest in month k, its draws in: in the holiday each draw so far, grown for its months when
    * added; after it, the balance after the instalments paid. */
