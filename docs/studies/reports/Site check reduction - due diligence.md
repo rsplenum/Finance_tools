@@ -11,14 +11,14 @@
 | 3 | No download made in a browser | Yes. Worse: on DSCR, eligibility, the estimate and the report, "Example" opens a list and smoke loaded nothing | Smoke picks the first worked case and takes the PDF, Excel and Word copy on all 7 tools, each checked by its first bytes (21 files) |
 | 4 | Storage never checked for a PAN at run time | Partly: the worked cases hold no PAN, so a check on them proves nothing; a real check needs the CMA's `/api/read` flow stubbed | Not now: a row if Rahul wants it |
 | 5 | `/404.html` skipped; `/clients/` never used | 404: yes. `/clients/` is opened (it is an `index.html`); it just has no worked example | 404 now opened |
-| 6 | `tests/no-disclaimers.test.ts` deleted | Yes (CHK5 counted it among the word tests). It guards Rahul's D-UX-439, not a look | Waits on Rahul: restoring it reopens CHK5 |
-| 7 | No overflow or accessibility check | Yes, by Rahul's own pick in D-TECH-141 ("accessibility ... dropped too, on Rahul's pick") | Not restored: settled, and only Rahul reopens it |
+| 6 | `tests/no-disclaimers.test.ts` deleted | Yes (CHK5 counted it among the word tests). It guards Rahul's D-UX-439, not a look | Back, on Rahul's word (D-TECH-142); green |
+| 7 | No overflow or accessibility check | Yes, by Rahul's own pick in D-TECH-141 | Back, on Rahul's word (D-TECH-142): axe (WCAG 2.2 A, AA) at 390 px light and 1440 px dark, as each page opens and with its example in; nothing past the screen's edge at 320, 390 and 1440 px. `main` clips (`overflow-x-clip`), so the old "page scrolls sideways" measure could never fire: each element is measured instead. Green today; planted faults caught |
 
 ## Where the report is out of date or goes too far
 
 - **`npm test` is 131 s on `main` now, not 180 s** (PROVE4 sped it up). Running fewer DSCR simulation seeds on a pull request would let a money bug merge and be caught only on `main`; the money tests are the ones Rahul kept on purpose. Not done.
 - **macOS friction** (`Scenarios.tsx` beside `scenarios.ts`, `%20` in `worker/test/d1.ts`): real on a Mac, not met in these cloud sessions or in CI. Not done.
-- The time figures are modelled; this PR measured: smoke 16 s → 20 s for 21 real files and the ads check.
+- The time figures are modelled; this PR measured: smoke 16 s → 20 s for 21 real files and the ads check, → 64 s with axe and the edge check on 18 pages at two widths.
 
 ## Proof
 
