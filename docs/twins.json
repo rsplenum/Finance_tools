@@ -352,12 +352,6 @@
           "where": "DSCR: its heading and the lead for past years"
         },
         {
-          "file": "site/src/report/Report.tsx",
-          "kind": "shared",
-          "where": "project report: the DSCR year by year",
-          "at": "DscrYears"
-        },
-        {
           "file": "site/src/cma/Cma.tsx",
           "kind": "shared",
           "where": "CMA: the DSCR year by year",
@@ -651,6 +645,11 @@
           "file": "site/src/report/document.ts",
           "kind": "shared",
           "where": "project report: the paper’s record printed on it (REC1)"
+        },
+        {
+          "file": "site/src/cma/Front.tsx",
+          "kind": "copy",
+          "where": "the Antigravity edits (PR #505): its own code for this, not yet merged with the part"
         }
       ]
     },
@@ -733,6 +732,16 @@
           "file": "site/src/cma/Front.tsx",
           "kind": "shared",
           "where": "CMA: the link on the empty page opens the worked example as a page of its own beside the borrower’s, keeping nothing"
+        },
+        {
+          "file": "site/src/projections/Projections.tsx",
+          "kind": "copy",
+          "where": "the Antigravity edits (PR #505): its own code for this, not yet merged with the part"
+        },
+        {
+          "file": "site/src/schedule/RepaySchedule.tsx",
+          "kind": "copy",
+          "where": "the Antigravity edits (PR #505): its own code for this, not yet merged with the part"
         }
       ]
     },
@@ -899,6 +908,21 @@
           "file": "site/src/worked/Review.tsx",
           "kind": "shared",
           "where": "the data review (REVIEW1 to REVIEW3), on the project report, the DSCR, the estimate, the CMA, the projections and the repayment schedule: the phone sheet from the slim bar (worked/Sheet.tsx)"
+        },
+        {
+          "file": "site/src/worked/LiveSheet.tsx",
+          "kind": "copy",
+          "where": "the Antigravity edits (PR #505): its own code for this, not yet merged with the part"
+        },
+        {
+          "file": "site/src/worked/ModuleShell.tsx",
+          "kind": "copy",
+          "where": "the Antigravity edits (PR #505): its own code for this, not yet merged with the part"
+        },
+        {
+          "file": "site/src/worked/Stack.tsx",
+          "kind": "copy",
+          "where": "the Antigravity edits (PR #505): its own code for this, not yet merged with the part"
         }
       ],
       "skip": [
@@ -1311,6 +1335,11 @@
           "file": "site/src/worked/Review.tsx",
           "kind": "copy",
           "where": "the data review (REVIEW1, REVIEW2), on the project report, the DSCR, the estimate and the CMA: Professional tags a typed-over assumption Yours"
+        },
+        {
+          "file": "site/src/worked/LiveSheet.tsx",
+          "kind": "copy",
+          "where": "the Antigravity edits (PR #505): its own code for this, not yet merged with the part"
         }
       ],
       "skip": [
@@ -1523,11 +1552,6 @@
           "at": "<h[23]\\b"
         },
         {
-          "file": "site/src/pages/project-report.astro",
-          "kind": "shared",
-          "where": "project report: the page head"
-        },
-        {
           "file": "site/src/CheckStep.tsx",
           "kind": "shared",
           "where": "project report: the check step"
@@ -1674,11 +1698,6 @@
           "where": "the answer taking shape beside the questions: its name over it, quiet"
         },
         {
-          "file": "site/src/home/Tiles.astro",
-          "kind": "copy",
-          "where": "home: an open tile's question"
-        },
-        {
           "file": "site/src/LoadExample.tsx",
           "kind": "copy",
           "where": "every tool: the example library's group names (an h3 each)",
@@ -1729,6 +1748,16 @@
           "kind": "copy",
           "where": "project report, Your report: the misfits' heading, as the DSCR's",
           "at": "<h[23]\\b"
+        },
+        {
+          "file": "site/src/worked/LiveSheet.tsx",
+          "kind": "copy",
+          "where": "the Antigravity edits (PR #505): its own code for this, not yet merged with the part"
+        },
+        {
+          "file": "site/src/worked/Stack.tsx",
+          "kind": "copy",
+          "where": "the Antigravity edits (PR #505): its own code for this, not yet merged with the part"
         }
       ]
     },
@@ -1759,11 +1788,6 @@
           "file": "site/src/look.ts",
           "kind": "part",
           "where": "every page: what moves and when"
-        },
-        {
-          "file": "site/src/worked/StepBar.tsx",
-          "kind": "copy",
-          "where": "the step bar (UX-43.4) on the DSCR, the project report and the estimate from 1344 px: the line eased by its own frames, at once under reduced motion"
         },
         {
           "file": "site/src/global.css",
@@ -1873,11 +1897,6 @@
           "where": "estimate Professional: Compare's five-column rows grow in view through look.ts (EST3)"
         },
         {
-          "file": "site/src/home/clock.ts",
-          "kind": "copy",
-          "where": "home: one clock scrubs the headline marks and the tiles' films while the reader scrolls or points, still under reduced motion"
-        },
-        {
           "file": "site/src/home/home.css",
           "kind": "copy",
           "where": "home: the tiles' film keyframes, paused and scrubbed, each on its last frame by 2.6 s"
@@ -1901,6 +1920,31 @@
           "file": "site/src/worked/Stack.tsx",
           "kind": "copy",
           "where": "the project report's download (STACK1): the pages gather into a pile once a device, about 3 s, ended by any tap, key or scroll; still after and under reduced motion"
+        },
+        {
+          "file": "site/src/report/Read.tsx",
+          "kind": "copy",
+          "where": "the Antigravity edits (PR #505): its own code for this, not yet merged with the part"
+        },
+        {
+          "file": "site/src/top-nav.css",
+          "kind": "copy",
+          "where": "the Antigravity edits (PR #505): its own code for this, not yet merged with the part"
+        },
+        {
+          "file": "site/src/worked/LiveSheet.tsx",
+          "kind": "copy",
+          "where": "the Antigravity edits (PR #505): its own code for this, not yet merged with the part"
+        },
+        {
+          "file": "site/src/worked/track.ts",
+          "kind": "copy",
+          "where": "the Antigravity edits (PR #505): its own code for this, not yet merged with the part"
+        },
+        {
+          "file": "site/src/worked/workspace.css",
+          "kind": "copy",
+          "where": "the Antigravity edits (PR #505): its own code for this, not yet merged with the part"
         }
       ]
     },
@@ -2003,6 +2047,11 @@
           "file": "site/src/worked/Mend.tsx",
           "kind": "shared",
           "where": "project report and DSCR: the check's DSCR bars, on the shared `levelShare` scale (MEND1, MEND1b)"
+        },
+        {
+          "file": "site/src/report/Report.tsx",
+          "kind": "copy",
+          "where": "the Antigravity edits (PR #505): its own code for this, not yet merged with the part"
         }
       ],
       "skip": [
@@ -2181,6 +2230,16 @@
           "file": "site/src/worked/Review.tsx",
           "kind": "copy",
           "where": "the data review (REVIEW1 to REVIEW3), on the project report, the DSCR, the estimate, the CMA, the projections and the repayment schedule: one count at the top, each chapter its digit left, an empty chapter ruled"
+        },
+        {
+          "file": "site/src/worked/LiveSheet.tsx",
+          "kind": "copy",
+          "where": "the Antigravity edits (PR #505): its own code for this, not yet merged with the part"
+        },
+        {
+          "file": "site/src/worked/ModuleShell.tsx",
+          "kind": "copy",
+          "where": "the Antigravity edits (PR #505): its own code for this, not yet merged with the part"
         }
       ]
     },
@@ -2503,11 +2562,6 @@
           "where": "Your clients, the firm: Change takes the focus after Undo puts the firm back"
         },
         {
-          "file": "site/src/home/clock.ts",
-          "kind": "copy",
-          "where": "home: a tile opens in place, focus goes in and back, Escape closes"
-        },
-        {
           "file": "site/src/schedule/RepaySchedule.tsx",
           "kind": "copy",
           "where": "repayment schedule: a preset tapped before its facts are in hands the focus to the first missing box; only after that tap"
@@ -2527,6 +2581,11 @@
           "kind": "shared",
           "where": "the part: the data review, the case so far on every tool in steps (DSCR, report, estimate, CMA, projections, schedule), each answer read back in its chapter, the engine’s sums under them; the slim bar and the sheet on a phone (REVIEW1 to REVIEW3)",
           "at": "DataReview"
+        },
+        {
+          "file": "site/src/worked/InlineEdit.tsx",
+          "kind": "copy",
+          "where": "the Antigravity edits (PR #505): its own code for this, not yet merged with the part"
         }
       ]
     },
@@ -2637,6 +2696,11 @@
           "kind": "shared",
           "where": "the paper on the page, live or scaled: each text it prints (Fresh) through keepYears (CHECK2)",
           "at": "Fresh"
+        },
+        {
+          "file": "site/src/worked/Levels.tsx",
+          "kind": "copy",
+          "where": "the Antigravity edits (PR #505): its own code for this, not yet merged with the part"
         }
       ]
     },
@@ -2752,6 +2816,16 @@
           "file": "site/src/worked/Scenarios.tsx",
           "kind": "shared",
           "where": "the scenario sheet's levers, through keypad; a lever that may go down the full keyboard"
+        },
+        {
+          "file": "site/src/eligibility/Wizard.tsx",
+          "kind": "copy",
+          "where": "the Antigravity edits (PR #505): its own code for this, not yet merged with the part"
+        },
+        {
+          "file": "site/src/worked/InlineEdit.tsx",
+          "kind": "copy",
+          "where": "the Antigravity edits (PR #505): its own code for this, not yet merged with the part"
         }
       ]
     },
@@ -2831,11 +2905,6 @@
           "file": "site/src/worked/Rail.tsx",
           "kind": "part",
           "where": "the part: the rail of heads above a form, each tappable, the one in hand marked, a tick when done and a count of what is left (MODE3, ledger UX-24.2)"
-        },
-        {
-          "file": "site/src/eligibility/Wizard.tsx",
-          "kind": "copy",
-          "where": "the eligibility’s steps (ELIG18): its own rail, the case so far with every entry read back, beside the step from 1024 px and a bar that opens the same list on a phone; FLOW3 brings it and the DSCR’s rail (worked/Rail.tsx) to one part"
         }
       ],
       "skip": [
@@ -4053,6 +4122,11 @@
           "file": "site/src/worked/Review.tsx",
           "kind": "copy",
           "where": "the data review (REVIEW1 to REVIEW3), on the project report, the DSCR, the estimate, the CMA, the projections and the repayment schedule: pinned at desktop, the sheet on a phone"
+        },
+        {
+          "file": "site/src/worked/LiveSheet.tsx",
+          "kind": "copy",
+          "where": "the Antigravity edits (PR #505): its own code for this, not yet merged with the part"
         }
       ]
     }
