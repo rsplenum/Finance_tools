@@ -23,7 +23,7 @@ export function previewStackDoc(
   doc: Doc | undefined,
   meta: { kicker: string; title?: string; sub?: string; facts?: [string, string][] },
 ): Doc {
-  if (!doc) return { parts: [] };
+  if (!doc) return { title: '', header: '', footer: '', creator: '', parts: [] };
   const hasCover = !!doc.parts[0]?.blocks.some((b) => b.kind === 'cover');
   if (hasCover) return doc;
 

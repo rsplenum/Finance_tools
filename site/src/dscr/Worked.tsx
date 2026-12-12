@@ -505,7 +505,7 @@ export function DscrWorked() {
     }
     if (id === 'years') {
       return (done) => <InlineText label={q.question} unit="years" inputMode="decimal" value={c.s.loan.instalments ? String(Math.round(Number(c.s.loan.instalments) / 12)) : ''}
-        onCommit={(t) => { const n = Number(t); if (Number.isFinite(n) && n > 0) write((x) => ({ ...x, s: writeYears(x.s, { years: String(n), months: '' }), mine: withMine(x.mine, ['years']) })); }} done={done} />;
+        onCommit={(t) => { const n = Number(t); if (Number.isFinite(n) && n > 0) write((x) => ({ ...x, s: writeYears(x.s, { years: String(n), holiday: x.s.loan.moratoriumMonths || '0', ...(x.s.loan.holidayInterest ? { holidayInterest: x.s.loan.holidayInterest } : {}) }), mine: withMine(x.mine, ['years']) })); }} done={done} />;
     }
     if (id === 'repayment') {
       return (done) => <InlineChoice label={q.question} value={c.s.loan.repayment ?? 'emi'}
@@ -615,16 +615,16 @@ export function DscrWorked() {
   }, [push]);
   const toEmpty = (to: string) => { const el = document.getElementById(to) ?? document.querySelector<HTMLElement>(`#${to} input, #${to} button`); if (el) { el.scrollIntoView({ block: 'center' }); focusBox(el as HTMLElement); } };
 
-  const factText = (id: FactId) => {
+  const shownFact = (id: FactId) => {
     const t = factsOf(c).find((f) => f.id === id)?.text?.trim();
     return t && t !== '—' ? t : undefined;
   };
   const loanAmt = (c.s.loan.amount ?? '').trim();
   const loanRate = (c.s.loan.ratePct ?? '').trim();
-  const loanYears = factText('years');
+  const loanYears = shownFact('years');
   const dscrKpis: SheetKpi[] = [
-    { id: 'borrower', label: 'Borrower', value: c.s.borrower ? BORROWER_CHOICES.find((b) => b.value === c.s.borrower)?.label : undefined },
-    { id: 'loan', label: 'Loan asked', value: factText('amount') ? `₹${factText('amount')}` : (loanAmt && loanAmt !== '—' ? `₹${loanAmt}` : undefined) },
+    { id: 'borrower', label: 'Borrower', value: c.s.borrower ? BORROWER_CHOICES.find((b) => b.id === c.s.borrower)?.label : undefined },
+    { id: 'loan', label: 'Loan asked', value: shownFact('amount') ? `₹${shownFact('amount')}` : (loanAmt && loanAmt !== '—' ? `₹${loanAmt}` : undefined) },
     { id: 'rate', label: 'Rate', value: loanRate ? `${loanRate}%` : undefined },
     { id: 'tenure', label: 'Tenure', value: loanYears },
   ];
@@ -632,7 +632,7 @@ export function DscrWorked() {
   const maxLoanAmt = p.one?.amount ?? p.largest?.most;
   const dscrFindings: SheetFindings | undefined = head === LAST && !p.blocked && p.statement ? {
     verdict: {
-      ok: !p.misses?.length && r.state === 'carries',
+      ok: p.verdict?.meets !== false && r.state === 'carries',
       headline: story.can.word,
       summary: story.can.a || r.text,
     },
@@ -659,7 +659,7 @@ export function DscrWorked() {
         chapters,
         title: c.s.doc.borrower,
         untitled: N.form.untitled,
-        subtitle: c.s.borrower ? `${BORROWER_CHOICES.find((b) => b.value === c.s.borrower)?.label ?? c.s.borrower}${loanYears ? ` · ${loanYears}` : ''}` : 'DSCR business information sheet',
+        subtitle: c.s.borrower ? `${BORROWER_CHOICES.find((b) => b.id === c.s.borrower)?.label ?? c.s.borrower}${loanYears ? ` · ${loanYears}` : ''}` : 'DSCR business information sheet',
         kicker: 'Business information sheet',
         endKicker: 'At a glance · DSCR findings',
         label: N.form.rail,
