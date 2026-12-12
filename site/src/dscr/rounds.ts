@@ -14,10 +14,8 @@ import { rupees as rs } from '../money';
 
 export const STEP = 10000;
 const per = (c: DscrCase) => (c.loan.frequency === 'quarterly' ? 3 : 1);
-export function termWords(months: number): string {
-  const y = Math.floor(months / 12), m = months % 12;
-  return [y && `${y} year${y === 1 ? '' : 's'}`, m && `${m} month${m === 1 ? '' : 's'}`].filter(Boolean).join(' ') || '0 months';
-}
+export { termWords } from '../term';
+import { termWords } from '../term';
 /** The whole term of `k` instalments, the holiday inside it, as the tenure is asked (D-POL-20, `instalmentsIn`). */
 export const termOf = (c: DscrCase, k: number) => termWords(c.loan.moratoriumMonths + k * per(c));
 const typedOf = (c: DscrCase): LinkTerms => ({ amount: c.loan.amount, instalments: c.loan.instalments, ratePct: c.loan.ratePct });
