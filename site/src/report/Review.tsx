@@ -158,8 +158,12 @@ export function buildReportSheet(p: ReviewProps & ReportReviewExtras): Omit<Live
 
   // Filter rows already shown in sideTables so Ops & Terms never repeats cost heads or loan/subsidy/unsecured lines
   const tabledKeys = new Set([...leftRows, ...rightRows].map((r) => r.key));
+  // A head's figure is said once (UX-46.5): not beside its head when the head's own total or one of the five figures says it.
+  const glance = glanceKpis(p.s, p.p), said = new Set(glance.map((k) => k.value).filter(Boolean));
   const chapters: SheetSection[] = p.steps.map((st) => {
     const lines = linesOf(p, st.id), salesShown = st.id === 'sales' && !!sums.sales;
+    const showsSums = !sideTables || (st.id !== 'cost' && st.id !== 'loan');
+    const key = keyOf(st.id, lines, sums, view), keySaid = !!key && (said.has(key) || (showsSums && ((st.id === 'cost' && !!sums.cost) || (st.id === 'sales' && !!sums.sales) || (st.id === 'wc' && !!sums.wc))));
     const filteredLines = sideTables
       ? lines.filter((l) => !tabledKeys.has(l.key))
       : lines;
@@ -168,14 +172,14 @@ export function buildReportSheet(p: ReviewProps & ReportReviewExtras): Omit<Live
       name: st.name,
       left: p.done(st.id) ? 0 : p.left[st.id] ?? 0,
       done: p.done(st.id),
-      key: keyOf(st.id, lines, sums, view),
+      key: keySaid ? undefined : key,
       lines: filteredLines.map((l) => {
         const sold = salesShown ? sums.sales!.lines.find((x) => l.key.startsWith('fld-product-') && x.name === l.label) : undefined;
         const inline = p.inlineFor?.(l.key);
         const base = sold ? { ...l, sub: l.text, value: rs(sold.year) } : l;
         return inline ? { ...base, inline } : base;
       }),
-      sums: !sideTables || (st.id !== 'cost' && st.id !== 'loan') ? sumsOf(st.id, sums, view, salesShown) : undefined,
+      sums: showsSums ? sumsOf(st.id, sums, view, salesShown) : undefined,
       assumed: p.assumed.filter((a) => chapterOf(a, p.s) === st.id).map((a) => {
         const inline = p.inlineAssumedFor?.(a);
         return { id: a.id, what: a.what, shown: a.brief ?? a.shown, ...(a.go ? { go: a.go } : {}), ...(inline ? { inline } : {}) };
@@ -191,7 +195,7 @@ export function buildReportSheet(p: ReviewProps & ReportReviewExtras): Omit<Live
     wc: p.inlineFor?.('fld-wcLimit') ?? p.inlineFor?.('fld-wcBy-worked'),
     sales: p.inlineFor?.('fld-sales') ?? p.inlineFor?.('fld-product-0-units'),
   };
-  const kpis: SheetKpi[] = glanceKpis(p.s, p.p).map((k) => ({ ...k, inline: inlineOf[k.id] }));
+  const kpis: SheetKpi[] = glance.map((k) => ({ ...k, inline: inlineOf[k.id] }));
 
   // Build borderless Ratios list for Right Column of Operations & Viability
   const ratioRows: SheetRatioRow[] = [];
@@ -342,7 +346,7 @@ function sumsOf(id: StepId, sums: ReviewSums, view: { tables: ViewTable[] } | un
       <div aria-hidden="true" class="review-bar"><span class="is-wash" style={{ width: `${c.variablePct}%` }} /><span style={{ width: `${c.leftPer100}%` }} /></div>
       <p class="review-legend"><span><b class="num">₹{c.variablePct}</b> {SAY.moves}</span><span><b class="num">₹{c.leftPer100}</b> {SAY.left}</span></p>
     </div>}
-    {c.fixedYear !== undefined && c.fixedMonth !== undefined && <Total label={SAY.fixed} value={`${rs(c.fixedYear)} ${SAY.aYear}`} note={`${rs(c.fixedMonth)} ${SAY.aMonth}`} quiet />}</>;
+    {c.fixedYear !== undefined && c.fixedMonth !== undefined && <Total label={SAY.fixed} value={`${rs(c.fixedYear)} ${SAY.aYear}`} quiet />}</>;
   }
   return null;
 }

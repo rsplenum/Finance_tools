@@ -2739,7 +2739,7 @@ check('report-2', '/project-report/', async () => {
   const pages = await pdfPages(pdf.bytes).catch((e) => [`(not read: ${e.message})`]);
   if (!/1\. Who will run the business[ .]*\d/.test(pages.slice(0, 2).join('\n')) || !pages.join('\n').includes('DSCR (A ÷ B) 2.51') || !pages.join('\n').includes('Total assets 55,81,804')) v('the report PDF does not read back its contents, its DSCR and its balance sheet');
   const book = await workbook((await save('rep-download-xlsx')).bytes).catch((e) => v(`the report's Excel copy is not read: ${e.message}`)) ?? [];
-  if (!/^Cover\|At a glance\|In brief\|1 Who will run the business\|.*\|Annex A\|Annex A, more$/.test(book.map((x) => x.sheet).join('|'))) v(`the report's Excel copy holds ${JSON.stringify(book.map((x) => x.sheet))}`);
+  if (!/^Cover\|At a glance\|Findings\|1 Who will run the business\|.*\|Annex A\|Annex A, more$/.test(book.map((x) => x.sheet).join('|'))) v(`the report's Excel copy holds ${JSON.stringify(book.map((x) => x.sheet))}`);
   const { lines, messages } = await docxLines((await save('rep-download-docx')).bytes).catch((e) => ({ lines: [], messages: [{ message: e.message }] }));
   if (messages.length || !lines.some((l) => l.startsWith('Total assets | 55,81,804'))) v(`the report's Word copy reads back ${JSON.stringify(lines.slice(0, 4))} ${JSON.stringify(messages).slice(0, 120)}`);
   // TIERS: how full a report, beside the downloads (inside #download, so the fields' count stands): three levels, each

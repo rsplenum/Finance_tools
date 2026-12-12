@@ -1169,11 +1169,6 @@
           "file": "site/src/dscr/words.ts",
           "kind": "copy",
           "where": "DSCR: the words"
-        },
-        {
-          "file": "site/src/report/Read.tsx",
-          "kind": "shared",
-          "where": "project report: the write-up step"
         }
       ]
     },
@@ -1905,11 +1900,6 @@
           "file": "site/src/worked/Stack.tsx",
           "kind": "copy",
           "where": "the project report's download (STACK1): the pages gather into a pile once a device, about 3 s, ended by any tap, key or scroll; still after and under reduced motion"
-        },
-        {
-          "file": "site/src/report/Read.tsx",
-          "kind": "copy",
-          "where": "the Antigravity edits (PR #505): its own code for this, not yet merged with the part"
         },
         {
           "file": "site/src/top-nav.css",

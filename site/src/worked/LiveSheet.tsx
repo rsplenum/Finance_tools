@@ -433,7 +433,7 @@ export function PhoneCaseBar({
           {activeKey && <span class="text-ink-muted"> · {activeKey}</span>}
         </span>
         <span data-case-left={!left ? undefined : ''} class="shrink-0 font-medium text-link">
-          {left ? `${count} · View sheet` : `${endWord} · At a glance`}
+          {left ? `${count} · View sheet` : endWord === stepName ? 'At a glance' : `${endWord} · At a glance`}
         </span>
       </button>
     </div>
