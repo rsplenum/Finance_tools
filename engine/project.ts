@@ -7,7 +7,7 @@
  */
 import type { Blocked, Needs } from './dscr';
 import { emisCheck, fromMonthCheck, seriesCheck } from './dscr-check';
-import { monthAfter } from './loan';
+import { monthNameAfter } from './loan';
 
 export type SeriesKind = 'same' | 'grow' | 'fall';
 export interface Rule { kind: SeriesKind; first?: number; pct?: number }
@@ -54,9 +54,15 @@ export function impliedGrowth(base: number | undefined, estimate: number | undef
     : { blocked: `The two computations disagree on ${label}'s growth, so no figures are shown. Please report this.` };
 }
 
-/** The twelve months of financial year '2026-27', April to March, as 'YYYY-MM'. */
-export function monthsOf(fy: string): string[] {
-  return Array.from({ length: 12 }, (_, k) => { const m = monthAfter(`${fy.slice(0, 4)}-04`, k); return `${m.year}-${String(m.month).padStart(2, '0')}`; });
+/** The twelve months of financial year '2026-27', April to March, as 'YYYY-MM': kept once made, frozen (PROVE4). */
+const FY_MONTHS = new Map<string, readonly string[]>();
+export function monthsOf(fy: string): readonly string[] {
+  let m = FY_MONTHS.get(fy);
+  if (!m) {
+    if (FY_MONTHS.size > 5000) FY_MONTHS.clear();
+    FY_MONTHS.set(fy, m = Object.freeze(Array.from({ length: 12 }, (_, k) => monthNameAfter(`${fy.slice(0, 4)}-04`, k))));
+  }
+  return m;
 }
 
 /**

@@ -4,7 +4,7 @@
  */
 import DATA from './data/dscr.json';
 import { MOST, isSchedule, repaymentSchedule, type Plan } from './schedule';
-import { least } from './util';
+import { keptBy, least } from './util';
 
 export type Frequency = 'monthly' | 'quarterly';
 /** Equal instalments of principal, an EMI, or stepped: an instalment that rises by a step each year (OR5). */
@@ -102,10 +102,20 @@ export function fyOf(year: number, month: number): string {
 
 /** Calendar month `k` months after 'YYYY-MM'. */
 export function monthAfter(ym: string, k: number): { year: number; month: number } {
-  const [y, m] = ym.split('-').map(Number);
-  const t = y * 12 + (m - 1) + k;
+  const t = monthIndex(ym) + k;
   return { year: Math.floor(t / 12), month: (t % 12) + 1 };
 }
+
+// The names of months, kept once made (PROVE4): a search for the largest loan works the report some hundreds of times,
+// and each run named every month of every schedule afresh, a third of its time. Pure: a month's name never changes.
+const INDEX = new Map<string, number>(), YM = new Map<number, string>(), FY = new Map<number, string>();
+const kept = <K, V>(m: Map<K, V>, k: K, make: () => V) => { let v = m.get(k); if (v === undefined) { if (m.size > 50000) m.clear(); v = make(); m.set(k, v); } return v; };
+/** 'YYYY-MM' as months from January of year 0. */
+const monthIndex = (ym: string) => kept(INDEX, ym, () => { const [y, m] = ym.split('-').map(Number); return y * 12 + (m - 1); });
+/** The month `k` months after 'YYYY-MM', as 'YYYY-MM'. */
+export const monthNameAfter = (ym: string, k: number): string => kept(YM, monthIndex(ym) + k, () => { const m = monthAfter(ym, k); return `${m.year}-${String(m.month).padStart(2, '0')}`; });
+/** The financial year of the month `k` months after 'YYYY-MM'. */
+export const fyAfter = (ym: string, k: number): string => kept(FY, monthIndex(ym) + k, () => { const m = monthAfter(ym, k); return fyOf(m.year, m.month); });
 
 /** Level instalment repaying `principal` in `n` periods at rate `r` a period (Excel's PMT, not rounded). */
 export function annuity(principal: number, r: number, n: number): number {
@@ -230,14 +240,14 @@ export class ScheduleRefused extends Error {}
 
 /** The loan month by month, from the month it is drawn to the last instalment: the schedule engine's rows
  * (engine/schedule.ts), the one engine since ENGINE1. Terms it cannot work are an error: loanNeeds asks for them first. */
-export function months(t: LoanTerms): MonthRow[] {
+export const months = keptBy((t: LoanTerms): MonthRow[] => {
   const s = repaymentSchedule(planOf(t));
   if (!isSchedule(s)) throw new ScheduleRefused(`The loan's terms are not ones the schedule can work: ${s.needs.join(', ')}`);
   return releasing(s.rows.map((m) => ({
     month: m.month as string, fy: m.year, opening: m.opening, interest: m.interest, principal: m.principal, paid: m.paid, closing: m.closing,
     ...(m.instalment ? { instalment: m.instalment } : {}), ...(m.added ? { added: m.added } : {}),
   })));
-}
+});
 
 /**
  * Interest added to the loan is repaid by the instalments, and only then deducted for tax (Income-tax Act 2025 s.37(1),
@@ -256,7 +266,7 @@ function releasing(rows: MonthRow[]): MonthRow[] {
 }
 
 /** The schedule totalled by financial year. */
-export function schedule(t: LoanTerms): YearDebt[] {
+export const schedule = keptBy((t: LoanTerms): YearDebt[] => {
   const years = new Map<string, YearDebt>();
   for (const m of months(t)) {
     let row = years.get(m.fy);
@@ -268,7 +278,7 @@ export function schedule(t: LoanTerms): YearDebt[] {
     row.closing = m.closing;
   }
   return [...years.values()];
-}
+});
 
 /** A year of interest added in the holiday (DSCR8 B5, D-12 points 17 and 38): added to the loan in the year, repaid by
  * the year's instalments (deducted for tax then, D-POL-29), and still owed at the year's end. */

@@ -6,6 +6,7 @@
  */
 import TAX from './data/tax.json';
 import DSCR from './data/dscr.json';
+import { keptBy } from './util';
 import { stepOf, type LoanTerms, type RunningTerms, type YearDebt } from './loan';
 import type { Definition, PastYear, ProjectionYear, YearFigures } from './dscr';
 import type { Borrower, LossesBefore, Partners } from './tax';
@@ -14,12 +15,22 @@ export interface CheckRow { fy: string; available: number; service: number; coun
 /** `total`: the years counted added up, a loop of its own (the Total column, dscr.ts). */
 export interface CheckResult { rows: CheckRow[]; average?: number; minimum?: { dscr: number; fy: string }; total?: { available: number; service: number; pbt: number; tax: number }; without?: { fy: string; average: number }; withoutFirst?: { fy: string; average: number }; withoutBoth?: { fy: string; average: number } }
 
-function fyLabel(ym: string, k: number): string {
-  const [y, m] = ym.split('-').map(Number);
-  const d = new Date(Date.UTC(y, m - 1 + k, 1));
-  const start = d.getUTCMonth() < 3 ? d.getUTCFullYear() - 1 : d.getUTCFullYear();
-  return `${start}-${String(start + 1).slice(-2)}`;
+/** The month `k` months after 'YYYY-MM' by Date arithmetic, apart from loan.ts's count of months: its 'YYYY-MM' and its
+ * financial year. Kept once made (PROVE4): a search works the check some hundreds of times over the same months. */
+const NAMED = new Map<string, { month: string; fy: string }[]>();
+function named(ym: string, k: number): { month: string; fy: string } {
+  let list = NAMED.get(ym);
+  if (!list) { if (NAMED.size > 5000) NAMED.clear(); NAMED.set(ym, list = []); }
+  let n = list[k];
+  if (!n) {
+    const [y, m] = ym.split('-').map(Number);
+    const d = new Date(Date.UTC(y, m - 1 + k, 1));
+    const start = d.getUTCMonth() < 3 ? d.getUTCFullYear() - 1 : d.getUTCFullYear();
+    n = list[k] = { month: d.toISOString().slice(0, 7), fy: `${start}-${String(start + 1).slice(-2)}` };
+  }
+  return n;
 }
+const fyLabel = (ym: string, k: number): string => named(ym, k).fy;
 
 /** Σ q^y for y from a to b, in closed form. */
 const geo = (q: number, a: number, b: number) => (b < a ? 0 : Math.abs(q - 1) < 1e-15 ? b - a + 1 : (Math.pow(q, a) - Math.pow(q, b + 1)) / (1 - q));
@@ -103,19 +114,19 @@ export const levelCheck = (t: LoanTerms) => { const c = closedForm(t); return t.
 export interface MonthCheck { month: string; opening: number; interest: number; principal: number; paid: number; closing: number; added: number }
 
 /** Every month from the closed-form balances, the month named by Date arithmetic. */
-export function monthsCheck(t: LoanTerms): MonthCheck[] {
-  const { r, months, at, bear, close, addedIn, lumpIn } = closedForm(t), [y, m] = t.disbursed.split('-').map(Number);
+export const monthsCheck = keptBy((t: LoanTerms): MonthCheck[] => {
+  const { r, months, at, bear, close, addedIn, lumpIn } = closedForm(t);
   return Array.from({ length: months }, (_, k) => {
     const opening = at(k), closing = close(k), added = addedIn(k), interest = r * bear(k);
     // Paid in the month: the fall in the balance plus the month's interest, less any of it added to the balance. A
     // holiday month repays nothing, by the terms, but the lump at its end; worked as a difference, an added holiday's
     // would leave rounding behind.
     const principal = k < t.moratoriumMonths ? lumpIn(k) : opening - closing + added;
-    return { month: new Date(Date.UTC(y, m - 1 + k, 1)).toISOString().slice(0, 7), opening, interest, principal, paid: principal + interest - added, closing, added };
+    return { month: named(t.disbursed, k).month, opening, interest, principal, paid: principal + interest - added, closing, added };
   });
-}
+});
 
-export function scheduleCheck(t: LoanTerms): YearDebt[] {
+export const scheduleCheck = keptBy((t: LoanTerms): YearDebt[] => {
   const { r, months, at, bear, close, addedIn, lumpIn } = closedForm(t);
   const out: YearDebt[] = [];
   let opening = t.amount, added = 0, lumpY = 0;
@@ -137,7 +148,7 @@ export function scheduleCheck(t: LoanTerms): YearDebt[] {
     if (added > 0) row.added = added;
   }
   return out;
-}
+});
 
 function summarise(rows: CheckRow[], def: Definition, part?: string, first?: string): CheckResult {
   const used = rows.filter((x) => x.counted);
