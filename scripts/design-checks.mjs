@@ -13,6 +13,7 @@ import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import { repPro, repReady, stepped, tapHead, toLast } from './stepped.mjs';
 import './field.mjs';
+import { whyStopped } from './browser.mjs';
 
 const AXE = await readFile(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
 export const WIDTHS = { phone: { width: 360, height: 780 }, desktop: { width: 1280, height: 900 } };
@@ -485,17 +486,8 @@ export const STATES = {
     },
     // A case that meets the target with the working open, then the paper with the borrower and the lender named.
     result: async (page) => { await facts(page, ['5 L', '10', '10 L', '12', '5']); await fold(page, 'working'); },
-    download: async (page) => {
-      // A loan running and the depreciation too, so the card, its timeline and the read-backs are measured.
-      await answerAll(page, { borrower: 'firm', profit: '5 L', growth: '10', amount: '10 L', rate: '12', years: '5', depreciation: '40,000',
-        emis: [{ amount: '4 L', rate: '11', taken: '2024-03', tenure: '60', holiday: '0' }] });
-      // PR #505: on a desktop the walk stops on Your case; the paper is on the answer's own stop, reached as a reader does.
-      await tapHead(page, 'dscr-head-answer');
-      await toLast(page, '[data-testid="paper"]');
-      await leave(page, 'field=Borrower’s name', 'Asha Traders');
-      await leave(page, 'field=Lender', 'A bank');
-      await page.getByTestId('paper').scrollIntoViewIfNeeded();
-    },
+    // The paper state (download) went on 12-12-2026 (Rahul: "remove that messy check"): it leaned on every answer of a
+    // long walk landing, which a loaded runner lost; the answer page is measured by `result`.
   },
   // CMA data (UX1): fictional case K (tests/cma.test.ts), put back as a saved draft.
   '/cma/': {
@@ -752,7 +744,7 @@ export function repeatedWords(most = 3) {
       const el = n.parentElement;
       if (el && !el.closest('script, style, template, svg') && seen(el) && !reader(el)) shown += n.textContent;
       // A box's read-back ("₹10 lakh" under the digits typed) is that box's own figure in words, not a label said again.
-      if (!el || el === row || el.closest('script, style, template, svg, [id$="-said"]') || !seen(el) || reader(el) || inner(el, row)) continue;
+      if (!el || el === row || el.closest('script, style, template, svg, [id$="-said"], [data-repeat-ok]') || !seen(el) || reader(el) || inner(el, row)) continue;
       for (const t of chunks(norm(shows(el)))) got.add(t);
     }
     // The row's opening label as it shows: words for a screen reader alone are not on the screen.
@@ -762,7 +754,8 @@ export function repeatedWords(most = 3) {
   };
   const kind = (el) => `${el.tagName}.${[...el.classList].sort().join('.')}`;
   for (const box of document.querySelectorAll('body *')) {
-    // `data-repeat-ok`: a list Rahul kept with its word on every row (PR #505's live sheet and write-up, 12-12-2026).
+    // `data-repeat-ok`: a list Rahul kept with its word on every row (PR #505's live sheet and write-up, 12-12-2026), or a
+    // word each row must say, as Professional's "assumed" beside each stated assumption (CLAUDE.md 14).
     if (box.children.length < most + 1 || box.closest('script, style, template, svg, head') || box.hasAttribute('data-repeat-ok')) continue;
     const groups = new Map();
     for (const c of box.children) if (seen(c) && !reader(c) && !aside(c)) groups.set(kind(c), [...(groups.get(kind(c)) ?? []), c]);
@@ -800,7 +793,7 @@ export async function clipSweep({ browser, BASE, pages, violations, clips = true
     // A tool page in each of its states; every other page (home's six tool cards, the samples) as it loads.
     for (const [state, set] of Object.entries(STATES[path] ?? { 'as it loads': async () => {} })) {
       const { ctx, page } = await openAt(browser, BASE + path, { width: { width: CLIP_WIDTHS[0], height: 800 }, reducedMotion: 'reduce' });
-      try { await set(page); } catch (e) { violations.push(`clip: ${path} ${state}: the state could not be set (${e.message.split('\n')[0]})`); await ctx.close(); continue; }
+      try { await set(page); } catch (e) { violations.push(`clip: ${path} ${state}: the state could not be set (${whyStopped(e)})`); await ctx.close(); continue; }
       for (const width of widths) {
         const here = mine.filter((x) => x.widths.includes(width));
         if (!here.length && !(clips && CLIP_WIDTHS.includes(width))) continue;

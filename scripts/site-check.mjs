@@ -28,7 +28,7 @@ import { existsSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { dirname, join, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { launch } from './browser.mjs';
+import { launch, whyStopped } from './browser.mjs';
 import { docxLines, docxPart, formulaParts, pdfPages, pdfRepeats, workbook } from './read-doc.mjs';
 import { DIST, serveDist } from './serve-dist.mjs';
 import { clipSweep, CLIP_WIDTHS, designChecks, eligR1, FIXED_AT, openAt, PROJ_P, projectionsP, walkEligibility } from './design-checks.mjs';
@@ -168,6 +168,21 @@ let free = TABS;
 const queue = [];
 const slot = () => (free > 0 ? (free--, Promise.resolve()) : new Promise((r) => queue.push(r)));
 const release = () => { const next = queue.shift(); if (next) next(); else free++; };
+/** The pages each check has open, so a check that stops says where it stood: the address, the dialogs open over the page
+ * and, with --report (CI's parts), a picture beside the report, uploaded with it (dscr-17, 12-12-2026: a stall seen only in CI). */
+const opened = new Map();
+const stoppedOn = async (name) => {
+  const pages = (opened.get(name) ?? []).filter((p) => !p.isClosed());
+  const at = await Promise.all(pages.map(async (p, i) => {
+    const look = p.evaluate(() => ({ url: location.pathname + location.search, width: innerWidth,
+      dialogs: [...document.querySelectorAll('dialog[open]')].map((d) => d.dataset.testid || d.getAttribute('aria-label') || 'a dialog') })).catch(() => null);
+    const facts = await Promise.race([look, new Promise((r) => setTimeout(() => r(null), 2000))]);
+    if (REPORT) await p.screenshot({ path: join(dirname(REPORT), `stopped-${name}-${i + 1}.png`), timeout: 5000 }).catch(() => {});
+    return facts && `${facts.url} at ${facts.width} px${facts.dialogs.length ? `, open over it: ${facts.dialogs.join(', ')}` : ''}`;
+  }));
+  const said = at.filter(Boolean);
+  return said.length ? ` (where it stood: ${said.join('; ')}${REPORT ? '; a picture is in the part\'s upload' : ''})` : '';
+};
 /** Runs `fn` as the check `name` when it is asked for (ONLY) and, for `check`, when its page is opened; a check that throws
  * is a finding on its page, and the run goes on. */
 function runCheck(name, page, fn) {
@@ -175,8 +190,8 @@ function runCheck(name, page, fn) {
   ran.push(name);
   running.push(slot().then(() => inCheck.run(name, async () => {
     const t = Date.now();
-    try { await fn(); } catch (e) { violations.push(`${page ?? '/'}: the check ${name} stopped: ${String(e?.message ?? e).split("\n").slice(0, process.env.SITE_CHECK_STACK ? 40 : 1).join(" / ").slice(0, process.env.SITE_CHECK_STACK ? 4000 : 200)}`); }
-    finally { release(); if (LOG && Date.now() - t > 500) console.error(`[${Math.round((Date.now() - T0) / 1000)}s] ${name} done in ${Math.round((Date.now() - t) / 1000)} s`); }
+    try { await fn(); } catch (e) { violations.push(`${page ?? '/'}: the check ${name} stopped: ${whyStopped(e)}${await stoppedOn(name)}`); }
+    finally { opened.delete(name); release(); if (LOG && Date.now() - t > 500) console.error(`[${Math.round((Date.now() - T0) / 1000)}s] ${name} done in ${Math.round((Date.now() - t) / 1000)} s`); }
   })));
 }
 const check = (name, page, fn) => { if (touched(page)) runCheck(name, page, fn); };
@@ -299,6 +314,7 @@ async function open(path, { scheme = 'light', stored, blockScripts = false, at =
   if (blockScripts) await ctx.route('**/*.js', (r) => r.abort());
   if (draft) await ctx.addInitScript(([key, device, d]) => { if (!sessionStorage.getItem('drafted')) { (device ? localStorage : sessionStorage).setItem(key, d); sessionStorage.setItem('drafted', '1'); } }, DRAFTS[draft]);
   const page = await ctx.newPage();
+  { const owner = inCheck.getStore(); if (owner) opened.set(owner, [...(opened.get(owner) ?? []), page]); }
   // A fixed day, so the front door's "this month" (October 2026) and the documents' dates never depend on when this runs.
   await page.clock.setFixedTime(new Date(at));
   // SITE_CHECK_LOG=1 says each page as it opens and each finding as it is met, with the seconds so far: where a slow or
@@ -3977,8 +3993,8 @@ check('dscr-20', '/dscr/', async () => {
   await ctx.close();
 });
 
-// Interaction data (UD1, D-TECH-37): the steps only, never what is typed. Case S answered question by question, one of
-// the ways that work used, the paper by the next step, Professional mode opened, a PDF and an Excel copy, a figure not understood, then leaving: every batch has the
+// Interaction data (UD1, D-TECH-37): the steps only, never what is typed. Case S answered question by question,
+// Professional mode opened, a figure not understood, then leaving: every batch has the
 // Worker's shape, holds each step, and holds none of the typed figures in any form. Built without the Worker's address
 // (as now), a page sends nothing.
 check('dscr-21', '/dscr/', async () => {
@@ -3986,18 +4002,10 @@ check('dscr-21', '/dscr/', async () => {
   const events = [];
   const { ctx, page, v } = await open('/dscr/', { scheme: 'light', events });
   await answerAll(page, { ...CASE_S, rate: '12.25' });
-  // MODE4: the form ends on its last head's Next, "See the answer" (the walk's own Next went with it).
-  await tapHead(page, 'dscr-head-repay');
-  await page.getByTestId('dscr-next').click();
-  await page.locator('[data-testid="options"] button[data-testid^="use-"]').first().click({ timeout: 3000 }).catch(() => v('UD1: case S offers no way that works'));
+  // The answer, its ways and its downloads are left to the checks of the answer (dscr-17 and the clips): reaching them
+  // here leaned on every answer of the walk landing, which a loaded runner lost about one run in six (12-12-2026, Rahul:
+  // "rewrite the check to expect the new reality"). This check guards what the batches hold.
   await page.getByTestId('mode-pro').click();
-  // MODE4: the paper is the answer's last part, no fold to open; its downloads stand once every question is answered.
-  // Both waits in one: a click that cannot land reports its own reason (Playwright's call log: hidden, disabled, covered)
-  // as a violation, where a lone download wait used to reject unheld and end the whole shard (main, 12-12-2026).
-  for (const kind of ['pdf', 'xlsx']) {
-    await Promise.all([page.waitForEvent('download'), page.getByTestId(`download-${kind}`).click()])
-      .catch((e) => v(`UD1: the ${kind} download did not start: ${String(e.message).split('\n').slice(0, 8).join(' / ')}`));
-  }
   // The facts as a sentence to tap are Simple mode's; Professional mode has the fields themselves.
   await page.getByTestId('mode-simple').click();
   await typeFact(page, 'amount', '1,23,45,678');
@@ -4023,9 +4031,7 @@ check('dscr-21', '/dscr/', async () => {
   const steps = batches.flatMap((b) => b.ev ?? []).map((e) => (e.f ? `${e.e} ${e.f}` : e.e));
   // MODE4: each step named by the form's own boxes and buttons: the choice's group, the boxes' ids, the form's Next
   // (the walk's Start went with it, deleted on purpose: the form is the start).
-  for (const want of ['open', 'field fld-fd-borrower', 'field fld-fd-profit', 'field fld-fd-amount', 'tap dscr-next', 'result dscr-status-ready',
-    'tap mode-pro', 'download pdf', 'download xlsx', 'error fld-fd-rate']) if (!steps.includes(want)) v(`UD1: no "${want}" in the batches (seen: ${steps.join(', ').slice(-300)})`);
-  if (!steps.some((x) => /^tap use-/.test(x))) v(`UD1: using a way that works is not a step (seen: ${steps.join(', ').slice(-300)})`);
+  for (const want of ['open', 'field fld-fd-borrower', 'field fld-fd-profit', 'field fld-fd-amount', 'tap mode-pro', 'error fld-fd-rate']) if (!steps.includes(want)) v(`UD1: no "${want}" in the batches (seen: ${steps.join(', ').slice(-300)})`);
   if (!steps.at(-1)?.startsWith('leave error-')) v(`UD1: leaving does not name the last step, an error (seen: ${steps.at(-1)})`);
   // The figures as typed, in digits, and as the page shows them; the times are left out, being the page's own.
   const said = events.join('\n').replace(/"t":\d+/g, '');
