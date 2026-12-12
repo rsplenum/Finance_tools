@@ -2939,12 +2939,15 @@ html:has([data-module-shell]) {
 .ls-ratio-key { padding-right: 12px; color: var(--ls-ink-2); }
 .ls-ratio-meta { font-size: var(--ls-fs); color: var(--ls-ink-2); }
 .ls-ratio-bench { color: var(--ink-muted); opacity: 1; }
-.ls-notes-grid { column-gap: 20px; row-gap: 3px; }
+.ls-notes-grid { column-gap: 20px; row-gap: 0; }
 .ls-note-item { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 4px; align-items: start; font-size: 0.6875rem; line-height: 1.38; color: var(--ink-muted); }
-/* A button lines up by its last line, so the number sits at the top, level with the first line, by the same 1px. */
-.ls-note-num { color: var(--ink-muted); text-align: right; font-variant-numeric: tabular-nums; padding-top: 1px; }
+/* A button lines up by its last line, so the number sits at the top, level with the first line, by the button's padding;
+   a line that is not a button takes the same padding, so every row keeps one pitch. */
+.ls-note-body:not(:has(.ls-note-btn)) { padding-block: 4.5px; }
+.ls-note-num { color: var(--ink-muted); text-align: right; font-variant-numeric: tabular-nums; padding-top: 4.5px; }
 .ls-note-what { color: var(--ls-ink-2); }
-.ls-note-btn { display: inline; padding-block: 1px; }
+/* WCAG 2.2 target size (the smoke check's axe): each line at least 24 px tall, so the lines sit a little looser than the mockup. */
+.ls-note-btn { display: inline; padding-block: 4.5px; }
 @container (max-width: 28.99rem) {
   .ls-doc { --ls-fs: 0.8125rem; }
   .ls-title { font-size: 1.1875rem; }
@@ -2954,7 +2957,6 @@ html:has([data-module-shell]) {
   .ls-chapters-clean[data-final] .ls-ops-item-label .ls-ops-item-sub { display: block; margin: 1px 0 0; white-space: normal; }
   .ls-ratio-key { padding-right: 0; color: var(--ink); }
   .ls-ratio-meta { font-size: 0.71875rem; color: var(--ink-muted); }
-  .ls-notes-grid { row-gap: 4px; }
   .ls-note-item { font-size: 0.71875rem; }
 }
 
@@ -2989,7 +2991,7 @@ html:has([data-module-shell]) {
   .ls-shell .ls-sums .review-total { padding-block: 3px; }
   .ls-shell .ls-ratio-key, .ls-shell .ls-ratio-fig, .ls-shell .ls-ratio-meta { font-size: 10.5px; }
   .ls-shell .ls-notes-grid { row-gap: 0; }
-  .ls-shell .ls-note-item, .ls-shell .ls-note-btn, .ls-shell .ls-note-num { font-size: 9.5px; line-height: 1.3; padding-block: 0; min-height: 0; }
+  .ls-shell .ls-note-item, .ls-shell .ls-note-btn, .ls-shell .ls-note-num, .ls-shell .ls-note-body { font-size: 9.5px; line-height: 1.3; padding-block: 0; min-height: 0; }
   .ls-shell .ls-ch-clean, .ls-shell .ls-ratio-item-wrap, .ls-shell .ls-fin-grid, .ls-shell .ls-returns, .ls-shell .ls-kpis { break-inside: avoid; }
   .ls-shell .ls-sec-head { break-after: avoid; }
 }

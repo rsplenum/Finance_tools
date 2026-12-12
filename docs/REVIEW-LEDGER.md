@@ -25,6 +25,16 @@ Every point of every review, one line each, so none is lost and none need be sai
 
 ## Every tool
 
+**UX-47 (12-12-2026), Rahul in chat on PR #519 (REV47, the At a glance sheet after his v2 mockup).**
+
+| # | Point | Status | Skill |
+|---|---|---|---|
+| UX-47.1 | "remove the benchmarks verdict line" (the "✓ Meets all 8 benchmarks" line above Key ratios, which the mockup does not have) | Open | show-dont-tell |
+| UX-47.2 | "our font is different keep that in mind, the same size may or may not be sufficient" | Open: size by what the eye sees (x-height), not by the mockup's pixel numbers | frontend-design |
+| UX-47.3 | "all light headings should be slightly darker, so that it is easy to make out." (section heads, column heads, labels and subs in the muted grey) | Open: every tool's sheet, the shared part | show-dont-tell |
+| UX-47.4 | "this sheet will be made or broke with font size … i checked the fonts and they are smsll, i there is a problem with our fonts then we should look for other font that can be sufficiently large but still take less space around it." | Open: compare Figtree with faces of a larger x-height and narrower set for the sheet's figures and labels; Rahul picks | frontend-design, walk-and-space |
+| UX-47.5 | On "the PDF's At a glance is not changed yet, next row REV47b": "no no, we keep the uncommon parts in that but keep all common parts from at a glance we just did." The paper's At a glance takes every part it shares with the sheet in REV47 itself; only what the paper alone has stays its own | Open, in REV47 (REV47b folded in) | lender-documents, show-dont-tell |
+
 **UX-46 (12-12-2026), Rahul in chat on PR #505, two phone screenshots (the eligibility's At a glance sheet for a home loan; the project report's "Your report" with Meera Foods): "Get the right side section right: it should use space efficiently, do not repeat stuff, be highly professional." … "Are you working in silos?" … "This is me getting extremely frustrated."** Before shots: `docs/reviews/ux46/before/`.
 
 | # | Point | Answered | Skill |
