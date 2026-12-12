@@ -376,11 +376,6 @@ function CmaOne({ example, onLoad, onClear }: { example: boolean; onLoad: () => 
     { id: 'limit', label: 'Existing limit', value: s.existingLimit.trim() ? `₹${s.existingLimit.trim()}` : undefined },
   ];
   const cmaFindings: SheetFindings | undefined = head === LAST && pAll.view ? {
-    verdict: {
-      ok: !cmaLv?.misses && !pAll.view.over,
-      headline: last ? `CC Limit: ${last.text}` : 'CMA summary worked out',
-      summary: cmaLv?.misses || pAll.view.flags[0] || (cmaLv?.checks ? `${cmaLv.counted ?? cmaLv.checks.length} benchmarks checked` : 'CMA projections worked out'),
-    },
     kpis: [
       { id: 'cc-limit', label: 'Assessed limit', value: last?.text, tone: 'good' },
       { id: 'verdict', label: 'Benchmarks', value: cmaMissesCount ? `${cmaMissesCount} short` : 'All met', tone: cmaMissesCount ? 'bad' : 'good' },

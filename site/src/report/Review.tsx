@@ -211,14 +211,6 @@ export function buildReportSheet(p: ReviewProps & ReportReviewExtras): Omit<Live
   let findings: SheetFindings | undefined;
   if (view && (p.end || ratioRows.length > 0)) {
     findings = {
-      ...(p.end && p.verdict ? {
-        verdict: {
-          ok: p.verdict.tone === 'good',
-          warn: p.verdict.tone === 'warn',
-          headline: p.verdict.head,
-          summary: p.verdict.text || p.verdict.work,
-        },
-      } : {}),
       ratios: ratioRows,
       ratiosTitle: 'Key ratios',
     };

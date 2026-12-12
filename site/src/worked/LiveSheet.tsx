@@ -9,6 +9,7 @@
  * All figures come strictly from the caller's deterministic `engine/` via props (CLAUDE.md rule 12).
  */
 import type { ComponentChildren } from 'preact';
+import { fractionOf } from '../doc/doc';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { PRO_TAG, useFitsScreen, yearsIn } from '../fields';
 import { ALL_ANSWERED, questionsLeft } from '../verdict';
@@ -66,7 +67,6 @@ export interface SheetSection extends ReviewChapter {
 }
 
 export interface SheetFindings {
-  verdict?: { ok: boolean; warn?: boolean; headline: string; summary?: string };
   kpis?: SheetKpi[];
   /** Optional engine visual part (kept compact for non-table tools). */
   glance?: ComponentChildren;
@@ -251,9 +251,9 @@ function printGlance() {
 
 /** REV47: a ratio written with "÷" set as a stacked fraction, its qualifier beside it; read aloud as "divided by". */
 export function RatioLabel({ label }: { label: string }) {
-  const m = /^(.+?)\s*÷\s*(.+?)(?:\s*(\([^)]*\)))?$/.exec(label);
-  if (!m) return <>{label}</>;
-  const [, top, under, note] = m;
+  const f = fractionOf(label);
+  if (!f) return <>{label}</>;
+  const { top, den: under, note } = f;
   const den = under.charAt(0).toUpperCase() + under.slice(1);
   return (
     <span class="ls-frac-wrap">
@@ -454,8 +454,7 @@ export function LiveSheet(p: LiveSheetProps) {
   const title = p.title?.trim();
   const activeKpiInline = visibleKpis.find((k) => editing === `kpi:${k.id}`)?.inline;
   const ratioList = p.findings?.ratios ?? [];
-  const hasVerdict = atEnd && !!p.findings?.verdict;
-  const hasRightOpsCol = ratioList.length > 0 || hasVerdict || (p.findings?.takeaways?.length ?? 0) > 0;
+  const hasRightOpsCol = ratioList.length > 0 || (p.findings?.takeaways?.length ?? 0) > 0;
   const hasOpsBlock = activeChapters.length > 0 || hasRightOpsCol;
   const hasAnyContent = Boolean(title) || visibleKpis.length > 0 || Boolean(p.sideTables) || hasOpsBlock;
   const showAssumptions = (atEnd || (totalLeft === 0 && hasAnyContent)) && allAssumptions.length > 0;
@@ -662,16 +661,6 @@ export function LiveSheet(p: LiveSheetProps) {
                 <h3 class="ls-section-title">{p.findings?.ratiosTitle ?? 'Key ratios'}</h3>
                 <div class="ls-rule-mid" />
               </div>
-              {hasVerdict && p.findings?.verdict && (
-                <div class="ls-verdict-row">
-                  <span class="ls-verdict-badge" data-ok={p.findings.verdict.ok ? 'true' : 'false'}>
-                    {p.findings.verdict.ok ? '✓' : '✕'} {yearsIn(p.findings.verdict.headline)}
-                  </span>
-                  {p.findings.verdict.summary && p.findings.verdict.summary.replace(/\.$/, "") !== p.findings.verdict.headline.replace(/\.$/, "") && (
-                    <p class="ls-verdict-summary">{yearsIn(p.findings.verdict.summary)}</p>
-                  )}
-                </div>
-              )}
               {ratioList.length > 0 && (
                 <div class="ls-ratio-list ls-guides" role="list">
                   {ratioList.map((r) => {

@@ -604,7 +604,6 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
     preparedText: today ? `Prepared ${today}` : undefined,
     done: (id) => left[id] === 0 && (id === 'check' ? ok : (rows[id]?.length ?? 0) > 0 || STEP_IDS.indexOf(id) < far),
     assumed: assumedRows, assumedBoxes: ASSUMED_BOXES, changed: new Map(atCheck.map((c) => [c.field, c.was])),
-    verdict: verdictOf(p),
   });
 
   return <><h1 class="sr-only">{W.title}</h1><ExampleScope c={caseIn(LIB, ex.id)} on={ex.on}>{pop.sheet}

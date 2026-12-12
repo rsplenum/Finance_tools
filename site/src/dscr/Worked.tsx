@@ -633,11 +633,6 @@ export function DscrWorked() {
   const dscrDoc = useMemo(() => (head === LAST && p.statement && !p.blocked ? statementDoc(c.s, p, isoDate(new Date()), view) : undefined), [head, c.s, p, view]);
   const maxLoanAmt = p.one?.amount ?? p.largest?.most;
   const dscrFindings: SheetFindings | undefined = head === LAST && !p.blocked && p.statement ? {
-    verdict: {
-      ok: p.verdict?.meets !== false && r.state === 'carries',
-      headline: story.can.word,
-      summary: story.can.a || r.text,
-    },
     kpis: [
       { id: 'avg', label: 'Avg DSCR', value: p.average, tone: p.verdict?.rows?.find((x) => x.id === 'average')?.ok === false ? 'bad' : 'good' },
       { id: 'low', label: 'Lowest DSCR', value: p.lowest, sub: p.lowestYear, tone: p.verdict?.rows?.find((x) => x.id === 'minimum')?.ok === false ? 'bad' : 'good' },
