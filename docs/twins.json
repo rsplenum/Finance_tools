@@ -905,14 +905,9 @@
           "where": "eligibility Simple: Your case on a phone, and a link on the answer opening its step in the one sheet, the answer stays put (KIT1)"
         },
         {
-          "file": "site/src/worked/Review.tsx",
-          "kind": "shared",
-          "where": "the data review (REVIEW1 to REVIEW3), on the project report, the DSCR, the estimate, the CMA, the projections and the repayment schedule: the phone sheet from the slim bar (worked/Sheet.tsx)"
-        },
-        {
           "file": "site/src/worked/LiveSheet.tsx",
-          "kind": "copy",
-          "where": "the Antigravity edits (PR #505): its own code for this, not yet merged with the part"
+          "kind": "shared",
+          "where": "the live sheet in ModuleShell (UX-44.5, which took the old data review’s place), on the project report, the DSCR, the estimate, the CMA, the projections and the repayment schedule: the phone sheet from the slim bar (worked/Sheet.tsx)"
         },
         {
           "file": "site/src/worked/ModuleShell.tsx",
@@ -1332,14 +1327,9 @@
           "where": "the eligibility (ELIG18, D-UX-429): Simple is the steps with the case so far in view (eligibility/Wizard.tsx), Professional the one sheet of ELIG17 (eligibility/Sheet.tsx), kept whole; one case under both, the shared switch on every screen"
         },
         {
-          "file": "site/src/worked/Review.tsx",
-          "kind": "copy",
-          "where": "the data review (REVIEW1, REVIEW2), on the project report, the DSCR, the estimate and the CMA: Professional tags a typed-over assumption Yours"
-        },
-        {
           "file": "site/src/worked/LiveSheet.tsx",
           "kind": "copy",
-          "where": "the Antigravity edits (PR #505): its own code for this, not yet merged with the part"
+          "where": "the live sheet in ModuleShell (UX-44.5, which took the old data review’s place), on the project report, the DSCR, the estimate and the CMA: Professional tags a typed-over assumption Yours"
         }
       ],
       "skip": [
@@ -1733,9 +1723,9 @@
           "at": "<h[23]\\b"
         },
         {
-          "file": "site/src/worked/Review.tsx",
+          "file": "site/src/worked/LiveSheet.tsx",
           "kind": "copy",
-          "where": "the data review (REVIEW1 to REVIEW3), on the project report, the DSCR, the estimate, the CMA, the projections and the repayment schedule: the business name as the title, or a blank ruled line"
+          "where": "the live sheet in ModuleShell (UX-44.5, which took the old data review’s place), on the project report, the DSCR, the estimate, the CMA, the projections and the repayment schedule: the business name as the title, or a blank ruled line"
         },
         {
           "file": "site/src/dscr/Misfits.tsx",
@@ -1748,11 +1738,6 @@
           "kind": "copy",
           "where": "project report, Your report: the misfits' heading, as the DSCR's",
           "at": "<h[23]\\b"
-        },
-        {
-          "file": "site/src/worked/LiveSheet.tsx",
-          "kind": "copy",
-          "where": "the Antigravity edits (PR #505): its own code for this, not yet merged with the part"
         },
         {
           "file": "site/src/worked/Stack.tsx",
@@ -2227,14 +2212,9 @@
           "where": "estimate: the count and chips of answers left over the form, each opening its head (MODE4b)"
         },
         {
-          "file": "site/src/worked/Review.tsx",
-          "kind": "copy",
-          "where": "the data review (REVIEW1 to REVIEW3), on the project report, the DSCR, the estimate, the CMA, the projections and the repayment schedule: one count at the top, each chapter its digit left, an empty chapter ruled"
-        },
-        {
           "file": "site/src/worked/LiveSheet.tsx",
           "kind": "copy",
-          "where": "the Antigravity edits (PR #505): its own code for this, not yet merged with the part"
+          "where": "the live sheet in ModuleShell (UX-44.5, which took the old data review’s place), on the project report, the DSCR, the estimate, the CMA, the projections and the repayment schedule: one count at the top, each chapter its digit left, an empty chapter ruled"
         },
         {
           "file": "site/src/worked/ModuleShell.tsx",
@@ -2424,6 +2404,11 @@
           "kind": "part",
           "where": "the Carry on card",
           "at": "Resume"
+        },
+        {
+          "file": "site/src/worked/ModuleShell.tsx",
+          "kind": "shared",
+          "where": "every tool in the shell (report, estimate, CMA, projections, schedule, DSCR): the line under the head that says the answers stay on this device (KEPT_LINE, or the tool’s own kept line)"
         }
       ]
     },
@@ -2575,12 +2560,6 @@
           "file": "site/src/worked/Sheet.tsx",
           "kind": "shared",
           "where": "useStepPop: the box a link asked for takes the focus once its step is in the sheet"
-        },
-        {
-          "file": "site/src/worked/Review.tsx",
-          "kind": "shared",
-          "where": "the part: the data review, the case so far on every tool in steps (DSCR, report, estimate, CMA, projections, schedule), each answer read back in its chapter, the engine’s sums under them; the slim bar and the sheet on a phone (REVIEW1 to REVIEW3)",
-          "at": "DataReview"
         },
         {
           "file": "site/src/worked/InlineEdit.tsx",
@@ -4119,14 +4098,9 @@
           "where": "the desk (POL5): the answer taking shape beside the DSCR, estimate and CMA heads"
         },
         {
-          "file": "site/src/worked/Review.tsx",
-          "kind": "copy",
-          "where": "the data review (REVIEW1 to REVIEW3), on the project report, the DSCR, the estimate, the CMA, the projections and the repayment schedule: pinned at desktop, the sheet on a phone"
-        },
-        {
           "file": "site/src/worked/LiveSheet.tsx",
           "kind": "copy",
-          "where": "the Antigravity edits (PR #505): its own code for this, not yet merged with the part"
+          "where": "the live sheet in ModuleShell (UX-44.5, which took the old data review’s place), on the project report, the DSCR, the estimate, the CMA, the projections and the repayment schedule: pinned at desktop, the sheet on a phone"
         }
       ]
     }

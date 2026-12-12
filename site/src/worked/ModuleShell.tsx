@@ -13,6 +13,7 @@ import { ALL_ANSWERED, questionsLeft } from '../verdict';
 import { StepBar, type BarStep } from './StepBar';
 import { LiveSheet, PhoneCaseBar, type LiveSheetProps, type SheetSection } from './LiveSheet';
 import { Sheet } from './Sheet';
+import { KEPT_LINE } from '../fields';
 import './workspace.css';
 
 export interface ModuleShellProps {
@@ -38,6 +39,8 @@ export interface ModuleShellProps {
   onReveal?: (e: Event) => void;
   rootRef?: { current: HTMLDivElement | null };
   hidePhoneBar?: boolean;
+  /** The line on what is kept (UXR2, privacy): shown once under the head on every tool; a tool may word it its own way. */
+  kept?: ComponentChildren;
 }
 
 export function ModuleShell(p: ModuleShellProps) {
@@ -74,6 +77,7 @@ export function ModuleShell(p: ModuleShellProps) {
       {/* Column 2, Row 1: Tool header & controls */}
       <div data-desk-head class="min-w-0">
         {p.head}
+        <p data-tool-intro data-testid="kept-line" class="mt-1 max-w-prose text-sm text-ink-muted text-pretty">{p.kept ?? KEPT_LINE}</p>
       </div>
 
       {/* Mobile sticky bar stays direct child of ModuleShell so it sticks across the entire form scroll height */}

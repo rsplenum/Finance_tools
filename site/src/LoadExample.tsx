@@ -142,7 +142,7 @@ export function ExampleList({ lib, at, onPick, id }: { lib: ExampleLibrary; at?:
  */
 export function ExampleLink({ c, lib, onLoad, onClear, class: cls = 'mt-8', row }: {
   c?: ExampleCase; lib?: ExampleLibrary; onLoad: (id?: string) => void; onClear?: () => void; class?: string;
-  /** In the mode row beside the pill (UX-40): morphs in place between "Load a worked example" and the 3-part active pill. */
+  /** In the mode row beside the pill (UX-40): morphs in place between "Worked example" and the active pill: its name (a tap picks another, with a library) and Clear. */
   row?: boolean;
 }) {
   const active = useExampleOn();

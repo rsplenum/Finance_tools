@@ -648,7 +648,7 @@ export function DscrWorked() {
   return <ExampleScope c={caseIn(LIB, ex.id)} on={ex.on}><div ref={root} data-testid="report" data-across data-mode={pro ? 'pro' : 'simple'} data-example={ex.on || undefined} class="pb-6" onClickCapture={linked}>
     <FlowMark f={flow} />
     {!ex.on && <ClientBand key="client" f={cf} />}
-    <ModuleShell
+    <ModuleShell kept={<Kept />}
       wide={head === 'case' || head === LAST}
       steps={STOPS.map(([id, name, short], idx) => ({ id, name: short, full: name, done: !!chapters[idx]?.done }))}
       at={at}

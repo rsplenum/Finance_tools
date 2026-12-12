@@ -10,7 +10,7 @@
  */
 import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { PRO_TAG, useFitsScreen } from '../fields';
+import { PRO_TAG, useFitsScreen, yearsIn } from '../fields';
 import { ALL_ANSWERED, questionsLeft } from '../verdict';
 import { CHANGED } from './Rail';
 import { Sheet } from './Sheet';
@@ -536,7 +536,7 @@ export function LiveSheet(p: LiveSheetProps) {
                 </span>
               </button>
               {ch.lines.length === 0 && !ch.sums ? (
-                <span class="ls-blank-rows" aria-hidden="true"><span /><span /></span>
+                <span class="review-ruled" aria-hidden="true"><span /><span /></span>
               ) : <SheetRows
                 ch={ch}
                 fresh={fresh}
@@ -572,7 +572,7 @@ export function LiveSheet(p: LiveSheetProps) {
                 </>
               )}
               {hasFindings && !inSheet && (
-                <button type="button" class="ls-print-btn" onClick={() => window.print()} aria-label="Print sheet">
+                <button type="button" class="ls-print-btn" onClick={() => window.print()}>
                   Print A4
                 </button>
               )}
@@ -686,10 +686,10 @@ export function LiveSheet(p: LiveSheetProps) {
                   {hasVerdict && p.findings?.verdict && (
                     <div class="ls-verdict-row">
                       <span class="ls-verdict-badge" data-ok={p.findings.verdict.ok ? 'true' : 'false'}>
-                        {p.findings.verdict.ok ? '✓' : '✕'} {p.findings.verdict.headline}
+                        {p.findings.verdict.ok ? '✓' : '✕'} {yearsIn(p.findings.verdict.headline)}
                       </span>
                       {p.findings.verdict.summary && (
-                        <p class="ls-verdict-summary">{p.findings.verdict.summary}</p>
+                        <p class="ls-verdict-summary">{yearsIn(p.findings.verdict.summary)}</p>
                       )}
                     </div>
                   )}
@@ -708,12 +708,12 @@ export function LiveSheet(p: LiveSheetProps) {
                                 onClick={() => setEditing(isEditing ? null : rId)}
                               >
                                 <span class="ls-ratio-key">{r.label}</span>
-                                <span class={`ls-ratio-val num ${r.alert ? 'alert' : ''}`}>{r.value}</span>
+                                <span class={`ls-ratio-val num ${r.alert ? 'alert' : ''}`}>{yearsIn(r.value)}</span>
                               </button>
                             ) : (
                               <div class="ls-ratio-row">
                                 <span class="ls-ratio-key">{r.label}</span>
-                                <span class={`ls-ratio-val num ${r.alert ? 'alert' : ''}`}>{r.value}</span>
+                                <span class={`ls-ratio-val num ${r.alert ? 'alert' : ''}`}>{yearsIn(r.value)}</span>
                               </div>
                             )}
                             {isEditing && r.inline && (
@@ -728,7 +728,7 @@ export function LiveSheet(p: LiveSheetProps) {
                   )}
                   {p.findings?.takeaways && p.findings.takeaways.length > 0 && (
                     <ul class="ls-takeaways">
-                      {p.findings.takeaways.map((t, idx) => <li key={idx}>{t}</li>)}
+                      {p.findings.takeaways.map((t, idx) => <li key={idx}>{yearsIn(t)}</li>)}
                     </ul>
                   )}
                 </div>
@@ -765,7 +765,7 @@ export function LiveSheet(p: LiveSheetProps) {
                           aria-expanded={isEditing}
                           onClick={() => setEditing(isEditing ? null : aid)}
                         >
-                          <span class="ls-note-what">{a.what}:</span> {a.shown}
+                          <span class="ls-note-what">{a.what}:</span> {yearsIn(a.shown)}
                         </button>
                       ) : a.go ? (
                         <button
@@ -773,10 +773,10 @@ export function LiveSheet(p: LiveSheetProps) {
                           class="ls-note-btn"
                           onClick={(e) => closeThen(() => a.go?.(e))}
                         >
-                          <span class="ls-note-what">{a.what}:</span> {a.shown}
+                          <span class="ls-note-what">{a.what}:</span> {yearsIn(a.shown)}
                         </button>
                       ) : (
-                        <span><span class="ls-note-what">{a.what}:</span> {a.shown}</span>
+                        <span><span class="ls-note-what">{a.what}:</span> {yearsIn(a.shown)}</span>
                       )}
                       {isEditing && a.inline && (
                         <div class="ls-inline-edit" data-testid={`inline-assumed-${a.id}`} onClick={(e) => e.stopPropagation()}>
