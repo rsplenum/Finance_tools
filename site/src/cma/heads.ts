@@ -13,9 +13,35 @@ import type { More } from '../worked/Assumed';
 import type { LevelsView } from './levers';
 import { F } from './front-words';
 
-export type Stop = 'figures' | 'books' | 'sales' | 'limit' | 'check';
-/** The heads in order; with no audited books yet there are no books to give and no limit today to weigh against. */
-export const stopsOf = (way: CmaWay | ''): Stop[] => (way === 'none' ? ['figures', 'sales', 'check'] : ['figures', 'books', 'sales', 'limit', 'check']);
+/**
+ * The books in eight steps by the accounts' own sections (FLOW3, D-UX-433; the step demo's `BOOKS`): the profit and loss in
+ * three, the balance sheet's liabilities in three and its assets in two. Every head of the 25 sits in one step.
+ */
+export const BOOK_STEPS = [
+  { id: 'b-in', part: 'pl', heads: ['sales', 'otherIncome'] },
+  { id: 'b-cost', part: 'pl', heads: ['materials', 'otherDirect', 'employees', 'sga'] },
+  { id: 'b-int', part: 'pl', heads: ['depreciation', 'wcInterest', 'tlInterest', 'tax'] },
+  { id: 'b-own', part: 'bs', heads: ['capital', 'reserves', 'promoterLoans', 'drawings'] },
+  { id: 'b-loans', part: 'bs', heads: ['termLoans', 'tlDue12', 'bankWc'] },
+  { id: 'b-trade', part: 'bs', heads: ['creditors', 'otherCl'] },
+  { id: 'b-fixed', part: 'bs', heads: ['netBlock', 'nonCurrent'] },
+  { id: 'b-current', part: 'bs', heads: ['stock', 'debtors', 'cash', 'otherCa'] },
+] as const satisfies readonly { id: string; part: 'pl' | 'bs'; heads: readonly HeadId[] }[];
+export type BookStop = (typeof BOOK_STEPS)[number]['id'];
+export const BOOK_IDS: BookStop[] = BOOK_STEPS.map((b) => b.id);
+export const isBook = (x: string): x is BookStop => (BOOK_IDS as string[]).includes(x);
+/** The step that asks a head. */
+export const bookOf = (h: HeadId): BookStop => BOOK_STEPS.find((b) => (b.heads as readonly string[]).includes(h))!.id;
+export const headsOf = (b: BookStop): readonly HeadId[] => BOOK_STEPS.find((x) => x.id === b)!.heads;
+
+export type Stop = 'figures' | 'statement' | BookStop | 'sales' | 'limit' | 'check';
+/**
+ * The steps in order (12; 13 when reading, a step for the file; 4 with no books). With no audited books yet there are no
+ * books to give and no limit today to weigh against; before the way is chosen, the walk a borrower with books takes.
+ */
+export const stopsOf = (way: CmaWay | ''): Stop[] => (way === 'none' ? ['figures', 'sales', 'check']
+  : ['figures', ...(way === 'read' ? ['statement' as const] : []), ...BOOK_IDS, 'sales', 'limit', 'check']);
+const noLefts = (): Lefts => Object.fromEntries((['figures', 'statement', ...BOOK_IDS, 'sales', 'limit', 'check'] as Stop[]).map((x) => [x, []])) as unknown as Lefts;
 /** One thing still to answer: its words, and the box that answers it (Professional's own boxes turn Professional on). */
 export interface Left { what: string; to?: string }
 export type Lefts = Record<Stop, Left[]>;
@@ -31,9 +57,9 @@ const yearOfNeed = (s: CmaState, n: string) => columnsOf(s.startYear).find((c) =
  * figures (fresh or renewal, the collateral). Each box named is the one the way in hand shows.
  */
 export function leftOf(o: { fit: CmaState; way: CmaWay | ''; pro: boolean; whole: boolean; ahead?: string[]; needs: string[]; waits: { to: string; what: string }[];
-  /** A statement is open in Simple's reader: its own boxes ask the gaps. */ reading?: boolean }): Lefts {
-  const { fit: s, way, pro, whole } = o;
-  const out: Lefts = { figures: [], books: [], sales: [], limit: [], check: [] };
+  }): Lefts {
+  const { fit: s, way, whole } = o;
+  const out = noLefts();
   if (!way) out.figures.push({ what: F.wayQ, to: 'fld-cma-way-read' });
   // The years ahead's own needs that are no year's: a firm's partners, asked with who runs the business; the sales they
   // wait on, which the sales head asks; and what they wait on in the books, named there when nothing else is.
@@ -43,13 +69,14 @@ export function leftOf(o: { fit: CmaState; way: CmaWay | ''; pro: boolean; whole
     if (/partners/i.test(n)) out.figures.push({ what: n, to: 'fld-cma-partners' });
     else if (!/sales you expect/i.test(n) && (way === 'read' || way === 'type')) fromBooks.push({ what: n });
   }
+  // Each blank or refused head of the books, under the step that asks it, its box the year's cell there.
   if (way === 'read' || way === 'type') {
     const gaps = gapsOf(s);
-    const box = (y: string, h: string) => (pro ? `fld-cma-${y}-${h}` : way === 'type' && y === LATEST ? `fld-cma-${y}-${h}` : o.reading ? 'read' : `cma-gap-${y}-${h}`);
     if (!gaps) {
-      if (way === 'type') out.books.push(...HEADS.map((h) => ({ what: `${columnsOf(s.startYear).find((c) => c.id === LATEST)?.fy}: ${h.label}`, to: `fld-cma-${LATEST}-${h.id}` })));
-      else out.books.push({ what: F.readQ, to: 'read-file' });
-    } else for (const g of gaps) for (const h of g.heads) out.books.push({ what: `${g.fy}: ${FULL[h]}`, to: box(g.year, h) });
+      const fy = columnsOf(s.startYear).find((c) => c.id === LATEST)?.fy;
+      if (way === 'type') for (const st of BOOK_STEPS) for (const h of st.heads) out[st.id].push({ what: `${fy}: ${HEADS.find((x) => x.id === h)!.label}`, to: `fld-cma-${LATEST}-${h}` });
+      else out.statement.push({ what: F.readQ, to: 'read-file' });
+    } else for (const g of gaps) for (const st of BOOK_STEPS) for (const h of st.heads) if (g.heads.includes(h)) out[st.id].push({ what: `${g.fy}: ${FULL[h]}`, to: `fld-cma-${g.year}-${h}` });
   }
   // The engine's needs beyond a blank box: a year that does not balance, more due within 12 months than owed, intangibles.
   for (const n of o.needs) {
@@ -58,16 +85,17 @@ export function leftOf(o: { fit: CmaState; way: CmaWay | ''; pro: boolean; whole
     const audited = c.kind === 'audited';
     if (audited && way === 'none') continue;
     if (!audited && (!whole || way === 'none')) continue;
+    const at: Stop = /intangible/.test(n) ? 'b-fixed' : /due within 12 months/.test(n) ? 'b-loans' : 'b-current';
     const to = /intangible/.test(n) ? `fld-cma-intangibles-${c.id}`
       : !audited ? 'form-II-ahead'
-      : /due within 12 months/.test(n) ? (pro || (way === 'type' && c.id === LATEST) ? `fld-cma-${c.id}-tlDue12` : 'read')
-      : /does not balance/.test(n) ? (pro ? `cma-input-III-${c.id}` : way === 'type' && c.id === LATEST ? 'cma-books-balance' : 'read')
+      : /due within 12 months/.test(n) ? `fld-cma-${c.id}-tlDue12`
+      : /does not balance/.test(n) ? `cma-books-balance-${c.id}`
       : undefined;
     // A blank or unread box is the books' gap above, named once.
     if (audited && !to) continue;
-    (audited ? out.books : out.sales).push({ what: n, to });
+    (audited ? out[at] : out.sales).push({ what: n, to });
   }
-  if (!out.books.length) out.books.push(...fromBooks);
+  if (!BOOK_IDS.some((b) => out[b].length)) out['b-current'].push(...fromBooks);
   if (!usable(salesText(s), 1e-9)) out.sales.unshift({ what: F.salesQ, to: 'fld-cma-proj-sales' });
   if (way !== 'none') {
     if (!usable(s.existingLimit)) out.limit.push({ what: F.todayQ, to: 'fld-cma-existing' });
@@ -88,7 +116,9 @@ export function doneOf(stop: Stop, l: Lefts, o: { fit: CmaState; way: CmaWay | '
   if (l[stop].length) return false;
   switch (stop) {
     case 'figures': return !!o.way;
-    case 'books': return o.way === 'read' || o.way === 'type' ? !!gapsOf(o.fit) : false;
+    case 'statement': return o.way === 'read' && !!gapsOf(o.fit);
+    case 'b-in': case 'b-cost': case 'b-int': case 'b-own': case 'b-loans': case 'b-trade': case 'b-fixed': case 'b-current':
+      return o.way === 'read' || o.way === 'type' ? !!gapsOf(o.fit) : false;
     case 'sales': return usable(salesText(o.fit), 1e-9);
     case 'limit': return usable(o.fit.existingLimit);
     case 'check': return o.whole;
@@ -106,9 +136,9 @@ export function moreOf(stop: Stop, s: CmaState, o: { way: CmaWay | ''; today: nu
       put(s.startYear !== o.today, true);
       put(!!s.taxBy);
       break;
-    case 'books':
+    // An earlier year is one tap on every book step, both ways; Professional adds the intangibles beside the fixed assets.
+    case 'b-fixed':
       if (o.way !== 'read' && o.way !== 'type') break;
-      put(typed(cols.filter((c) => c.kind === 'audited' && c.id !== LATEST).map((c) => c.id)));
       put(cols.some((c) => c.kind === 'audited' && s.intangibles[c.id].trim()));
       break;
     case 'sales':
