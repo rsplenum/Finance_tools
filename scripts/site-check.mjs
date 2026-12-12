@@ -2571,7 +2571,8 @@ check('report-2', '/project-report/', async () => {
     ['field=Term loan you will ask for', '25 L'], ['field=Interest rate (% a year)', '10'], ['field=Month the loan is first drawn', '2026-04'], ['#fld-tl-moratorium', '0'], ['field=When will you start selling?', '2026-04'],
     ['field=Sales in a full first year', '1.2 Cr'], ['field=Sales: growth a year (%)', '10'], ['field=Materials and other variable costs (% of sales)', '65'], ['field=Fixed costs a month', '1.5 L'], ['field=Fixed costs: growth a year (%)', '5'], ['field=Working-capital limit you will ask for', '5 L'], ['field=Its interest rate (% a year)', '11']])
     await leave(page, id, value);
-  await expectFigures(page, v, 'rep-status', '1', 'the report before the repayment period');
+  // One count, the rail's (UX-44.2): the one answer the figures wait on and the first page's three facts.
+  await expectFigures(page, v, 'rep-status', '4', 'the report before the repayment period');
   await leave(page, 'field=Repayment period after the holiday (years)', '5');
   await expectFigures(page, v, 'rep-status', '3', 'the report, before its facts (UXR3, S4)');
   // The first page's questions stand among the others (the owner, 26-10-2026: three left that could not be seen): the
@@ -3108,6 +3109,10 @@ check('report-8', '/project-report/', async () => {
   const lefts = await blank.page.locator('nav[data-steps] [data-testid^="rep-head-"][data-testid$="-left"]').allTextContents();
   const sum = lefts.reduce((n, t) => n + Number(t.match(/\d+/)?.[0] ?? 0), 0), all = Number((await blank.page.getByTestId('rep-left').textContent().catch(() => '')).match(/(\d+) (?:question|fact)/)?.[1] ?? NaN); // PR #505: the line may start with the date prepared
   if (!(sum > 0) || sum !== all) blank.v(`UX-24.2: the heads' questions left add up to ${sum}, the line above them says ${all}`);
+  // The bare case at its last step: the status line says the rail's number, not the figures' alone (UX-44.2, one count).
+  await tapHead(blank.page, 'rep-head-check');
+  const status = Number((await blank.page.getByTestId('rep-status').first().textContent({ timeout: 5000 }).catch(() => '')).match(/(\d+) question/)?.[1] ?? NaN);
+  if (status !== all) blank.v(`UX-44.2: the bare case's last step says ${status} questions left, the rail says ${all}`);
   await blank.ctx.close();
   // The view kept by the page before MODE3 is read once and kept as the others are (UX-24.5).
   const old = await open('/project-report/', { scheme: 'light', device: { 'report-mode': 'expert' } });
