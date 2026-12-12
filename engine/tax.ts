@@ -37,6 +37,17 @@ export const COMPANY_REGULAR = TAX.companyRegular.rates as unknown as Borrower[]
 export const COMPANY_REGULAR_WHAT = TAX.companyRegular.what;
 export const borrowerOf = (id?: string) => BORROWERS.find((b) => b.id === id) ?? COMPANY_REGULAR.find((b) => b.id === id);
 
+/**
+ * CONV4 (docs/CONVENTIONS.md row 53): the DSCR's stated rate (defaults.json `tax`, 31.2%) is a firm's, 30% with the 4%
+ * cess. Above Rs. 1,00,00,000 of profit a firm pays its 12% surcharge too, with marginal relief, so while the stated rate
+ * stands it is taxed as a firm is: the firm's one slab set so that with its cess it gives the rate (30% at 31.2%), its
+ * surcharge, relief and cess kept.
+ */
+export function assumedFirm(pct: number): Borrower {
+  const f = borrowerOf('firm') as Borrower;
+  return { ...f, slabs: [[0, pct / (1 + f.cess / 100)]] };
+}
+
 /** The slab rates by the ready reckoner: the tax up to the start of the income's slab, then that slab's rate on the rest. */
 function slabTax(income: number, slabs: Band[]): number {
   let k = 0, upTo = 0;

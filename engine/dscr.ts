@@ -13,7 +13,7 @@ import {
 } from './loan';
 import { MOST } from './schedule';
 import { holidayCheck, levelCheck, monthsCheck, pastCheck, planCheck, runningCheck, scheduleCheck, statementCheck, type CheckResult } from './dscr-check';
-import { anyLoss, borrowerOf, LOSSES, partnersAddBack, partnersNeeds, setOffLosses, taxOn, type LossesBefore, type Partners, type SetOffYear } from './tax';
+import { anyLoss, assumedFirm, borrowerOf, LOSSES, partnersAddBack, partnersNeeds, setOffLosses, taxOn, type LossesBefore, type Partners, type SetOffYear } from './tax';
 
 type Data = typeof DATA;
 type Options = Data['options'];
@@ -50,6 +50,9 @@ export interface ProjectionYear {
   /** A tax rate, or instead who the borrower is (`taxBy`, an id in engine/data/tax.json), which sets the tax. */
   taxPct?: number;
   taxBy?: string;
+  /** CONV4: the rate is the stated assumption (defaults.json `tax`), a firm's: above Rs. 1 crore its surcharge is added
+   * (`assumedFirm`, engine/tax.ts). A rate the borrower types is their own, taken flat. */
+  taxAssumed?: boolean;
   /** Losses from before the first year, still to be set off (TAX1, D-POL-28): read from the first year that carries it.
    * Never assumed: without it, no loss is brought into the first year (a stated assumption, defaults.json `losses`). */
   lossesBefore?: LossesBefore;
@@ -124,7 +127,7 @@ export const BENCHMARKS = DATA.benchmarks;
 export const OPTIONS = DATA.options;
 export const COMPONENTS = DATA.components;
 
-export const PROJECTION_LABELS: Record<Exclude<keyof ProjectionYear, 'fy' | 'taxBy' | 'interestFromCost' | 'addedFromCost' | 'taxDepreciation' | 'lossesBefore' | 'partners' | 'drawings'>, string> = {
+export const PROJECTION_LABELS: Record<Exclude<keyof ProjectionYear, 'fy' | 'taxBy' | 'taxAssumed' | 'interestFromCost' | 'addedFromCost' | 'taxDepreciation' | 'lossesBefore' | 'partners' | 'drawings'>, string> = {
   pbdit: 'Profit before interest, depreciation and tax',
   assetIncome: 'Extra income from the new asset',
   depreciation: 'Depreciation',
@@ -553,7 +556,7 @@ function plan(all: ProjectionYear[], loan: LoanTerms, def: Definition, start?: s
   const drawn = proj.some((y) => (y.drawings ?? 0) > 0);
   const years: YearFigures[] = parts.map(({ y, p, n, u, interestNew, interestRunning, interestTL, principalTL, addedNew, added, released, pbt, taxProfit, partnersAdded, beforeUsePaid, beforeUseDep, taxDep }, i) => {
     const taxable = losses[i].taxable;
-    const by = borrowerOf(y.taxBy), tax = by ? taxOn(taxable, by) : taxable > 0 ? taxable * p.taxPct / 100 : 0, pat = pbt - tax;
+    const by = borrowerOf(y.taxBy), tax = by ? taxOn(taxable, by) : y.taxAssumed ? taxOn(taxable, assumedFirm(p.taxPct)) : taxable > 0 ? taxable * p.taxPct / 100 : 0, pat = pbt - tax;
     profit.push({ fy: y.fy, pbdit: p.pbdit, assetIncome: p.assetIncome, depreciation: p.depreciation, nonCash: p.nonCash, interestTL, interestNew, interestRunning, interestOther: p.interestOther, pbt, interestAdded: added, released, partnersAdded, ...(use.never.some(Boolean) ? { beforeUse: beforeUsePaid, beforeUseDepreciation: beforeUseDep } : {}), ...(apart ? { taxDepreciation: taxDep } : {}), taxProfit, tax, pat });
     split.push({ fy: y.fy, interestNew: interestNew - addedNew, interestRunning: interestRunning - u.added, principalNew: n.principal, principalRunning: u.principal + p.otherLoansPrincipal });
     return {

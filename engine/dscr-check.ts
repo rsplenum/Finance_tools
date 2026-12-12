@@ -286,7 +286,8 @@ export function planCheck(proj: ProjectionYear[], loan: LoanTerms, def: Definiti
     const profitBeforeTax = earned - p.depreciation - p.nonCash - tl - p.interestOther;
     const schedule = [...TAX.borrowers, ...TAX.companyRegular.rates].find((b) => b.id === y.taxBy) as Borrower | undefined;
     const { taxable, carried, lapsed } = set[i];
-    const tax = y.taxBy === undefined ? taxable * p.taxPct / 100 : schedule ? taxCheck(taxable, schedule) : NaN;
+    // CONV4: the stated rate is a firm's, its surcharge above Rs. 1 crore by the firm's own bands (taxCheck, below).
+    const tax = y.taxBy === undefined ? (y.taxAssumed ? taxCheck(taxable, firmAt(p.taxPct)) : taxable * p.taxPct / 100) : schedule ? taxCheck(taxable, schedule) : NaN;
     const lease = def.leases === 'yes' ? y.leaseRentals ?? 0 : 0;
     const available = earned - tax
       - (def.interest === 'all-borrowings' ? 0 : p.interestOther)
@@ -400,6 +401,11 @@ export function partnersCheck(fy: string, profit: number, p: Partners | undefine
   return above + (pay > allowed ? pay - allowed : 0);
 }
 
+/** CONV4, again from tax.json: the firm's bands with its rate before cess taken as the stated rate ÷ (1 + cess). */
+function firmAt(pct: number): Borrower {
+  const f = TAX.borrowers.find((x) => x.id === 'firm') as unknown as Borrower;
+  return { ...f, slabs: [[0, (pct * 100) / (100 + f.cess)]] };
+}
 export function taxCheck(income: number, b: Borrower): number {
   if (income <= 0) return 0;
   const slab = (x: number) => b.slabs.reduce((t, [from, pct], k) => {
