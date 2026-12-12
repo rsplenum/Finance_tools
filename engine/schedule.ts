@@ -18,7 +18,7 @@
  * monthly while principal falls less often (principal kinds), part-prepayments and rate changes from an instalment.
  */
 import DATA from './data/schedule.json';
-import { fyOf, monthAfter } from './loan';
+import { fyAfter, monthNameAfter } from './loan';
 import { leastWhole } from './util';
 
 export type Kind = 'emi' | 'equal-principal' | 'step' | 'tiered' | 'staggered' | 'balloon' | 'bullet' | 'negotiated';
@@ -366,16 +366,8 @@ export function principalOf(p: Plan, base: number, j: number, n: number): number
   return 0;
 }
 
-const yearName = (p: Plan, k: number) => {
-  if (!p.start) return `Year ${Math.ceil(k / 12)}`;
-  const { year, month } = monthAfter(p.start, k - 1);
-  return fyOf(year, month);
-};
-const monthName = (p: Plan, k: number) => {
-  if (!p.start) return undefined;
-  const { year, month } = monthAfter(p.start, k - 1);
-  return `${year}-${String(month).padStart(2, '0')}`;
-};
+const yearName = (p: Plan, k: number) => (p.start ? fyAfter(p.start, k - 1) : `Year ${Math.ceil(k / 12)}`);
+const monthName = (p: Plan, k: number) => (p.start ? monthNameAfter(p.start, k - 1) : undefined);
 
 /** The schedule, or the facts it waits for. */
 export function repaymentSchedule(p: Plan): Result {

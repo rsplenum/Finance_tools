@@ -2,27 +2,6 @@
   "note": "Where each finding of the proving ground and the journeys stands (docs/PROVE.md, docs/FINDINGS.md): the row in docs/TODO.md that will mend it, or \"right\" when a person judged the tool right to give it. A break, a disagreement or a jump not listed here fails the short run (tests/prove/prove.sim.test.ts). A page finding's kind is \"page:<rule>\" and its check \"<way> <screen>: <note>\", ending in … to match the start.",
   "open": [
     {
-      "kind": "breaks",
-      "tool": "dscr",
-      "check": "the largest loan: too slow",
-      "row": "PROVE4",
-      "why": "past five seconds with 40 loans and a 40-year holiday, both past the ends"
-    },
-    {
-      "kind": "breaks",
-      "tool": "dscr",
-      "check": "the largest loan, checked: too slow",
-      "row": "PROVE4",
-      "why": "the same business, its largest loan worked again"
-    },
-    {
-      "kind": "breaks",
-      "tool": "report",
-      "check": "the largest loan carried: too slow",
-      "row": "PROVE4",
-      "why": "four to five seconds on a sensible business, past five on a busy machine"
-    },
-    {
       "kind": "silent",
       "tool": "report",
       "check": "what would mend it: a level is missed and no change is offered",
