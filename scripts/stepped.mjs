@@ -74,7 +74,10 @@ const steppedLocator = (page, loc) => new Proxy(loc, { get(t, k) {
   const val = t[k];
   if (typeof val !== 'function') return val;
   // A rail head on a phone, where the rail is its slim bar alone (FLOW3): tapped in the bar's sheet.
-  if (k === 'click') return async (...a) => { if ((await t.count()) === 1 && await t.evaluate((el) => !!el.closest('[data-steps]') && !el.checkVisibility())) return tapHead(page, t); await stepTo(page, t); return val.apply(t, a); };
+  // The head is waited for, never counted once: the live sheet redraws its heads as the case fills, and a head counted in
+  // that gap was clicked as it stood, hidden on a phone, so the click waited 30 s for it to show (dscr-17, red on main
+  // 12-12-2026, about one run in twelve). Waited up to 10 s, as stepTo does, it is tapped as a reader reaches it there.
+  if (k === 'click') return async (...a) => { if (await t.first().evaluate((el) => !!el.closest('[data-steps]') && !el.checkVisibility(), undefined, { timeout: 10000 }).catch(() => false)) return tapHead(page, t); await stepTo(page, t); return val.apply(t, a); };
   if (STEP_ACTS.has(k)) return async (...a) => { if (k !== 'waitFor' || !a[0]?.state || a[0].state === 'visible') await stepTo(page, t); return val.apply(t, a); };
   return (...a) => { const out = val.apply(t, a); return isLocator(out) ? steppedLocator(page, out) : out; };
 } });

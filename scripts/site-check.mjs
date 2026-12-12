@@ -4005,7 +4005,7 @@ check('dscr-21', '/dscr/', async () => {
   // MODE4: the form ends on its last head's Next, "See the answer" (the walk's own Next went with it).
   await tapHead(page, 'dscr-head-repay');
   await page.getByTestId('dscr-next').click();
-  await page.locator('[data-testid="options"] button[data-testid^="use-"]').first().click({ timeout: 3000 }).catch(() => v('UD1: case S offers no way that works'));
+  await page.locator('[data-testid="options"] button[data-testid^="use-"]').first().click({ timeout: 3000 }).catch(async () => v(`UD1: case S offers no way that works (${await page.evaluate(() => { const at = [...document.querySelectorAll('section[data-step]')].filter((x) => !x.hidden).map((x) => x.dataset.step); const empty = document.querySelector('[data-testid="dscr-empty"]')?.textContent?.trim().slice(0, 160); return `shown: ${at.join(', ') || 'none'}; ${document.querySelector('[data-testid^="dscr-status-"]')?.dataset.testid ?? 'no status'}${empty ? `; said empty: ${empty}` : ''}`; }).catch(() => 'not read')})`));
   await page.getByTestId('mode-pro').click();
   // MODE4: the paper is the answer's last part, no fold to open; its downloads stand once every question is answered.
   // Both waits in one: a click that cannot land reports its own reason (Playwright's call log: hidden, disabled, covered)
