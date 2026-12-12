@@ -51,7 +51,7 @@ function rowsOf(s: ReportState): Record<string, Row[]> {
       row('Holiday', plain(l.moratoriumMonths, ' months'), 'fld-tl-moratorium'),
       row('Repayment after it', plain(s.years, ' years'), 'fld-years'),
       row('How it is repaid', picked(REPAYMENT_CHOICES, l.repayment), `fld-tl-repayment-${l.repayment}`),
-      row('Backed by', s.scheme !== 'mudra' ? picked(SECURITY_CHOICES, s.security) : undefined, `fld-security-${s.security}`),
+      row('Security', s.scheme !== 'mudra' ? picked(SECURITY_CHOICES, s.security) : undefined, `fld-security-${s.security}`),
       row('Collateral’s value', rupees(s.collateral), 'fld-collateral'),
       row('Working capital', picked(WC_CHOICES, s.wcBy), `fld-wcBy-${s.wcBy}`), row('Limit asked', rupees(s.wcLimit), 'fld-wcLimit'),
     ]),

@@ -31,6 +31,8 @@ export interface SheetFinRow {
   label: string;
   sup?: string;
   amount: string;
+  /** A line beside the sum, not in it (under the means of finance: what the promoters' contribution holds): set muted. */
+  memo?: boolean;
   inline?: (done: () => void) => ComponentChildren;
 }
 
@@ -48,7 +50,12 @@ export interface SheetFinPair {
 export interface SheetRatioRow {
   id: string;
   label: string;
+  /** The whole reading in one string, for a tool that gives no parts. */
   value: string;
+  /** REV47: the figure alone ("1.65"), then its year or span ("in 2027-28") and its benchmark ("(1.10+)"), set apart. */
+  figure?: string;
+  meta?: string;
+  bench?: string;
   alert?: boolean;
   inline?: (done: () => void) => ComponentChildren;
 }
@@ -89,6 +96,8 @@ export interface LiveSheetProps {
   all?: boolean;
   counted?: boolean;
   kpis?: SheetKpi[];
+  /** REV47: the returns and worth under the five figures (project and promoters' IRR, NPV). */
+  returns?: { id: string; label: string; value: string; sub?: string }[];
   sideTables?: SheetFinPair;
   findings?: SheetFindings;
   phoneBarSlot?: (bar: ComponentChildren) => ComponentChildren;
@@ -166,50 +175,27 @@ function WordWrite({ text, active }: { text: string; active: boolean }) {
   );
 }
 
-function FinRowCell({
-  row,
-  isEditing,
-  onToggle,
-}: {
-  row?: SheetFinRow;
-  isEditing: boolean;
-  onToggle: () => void;
-}) {
-  if (!row) return <><td /><td class="amt num" /></>;
+function FinRow({ row, isEditing, onToggle }: { row: SheetFinRow; isEditing: boolean; onToggle: () => void }) {
+  const label = <>{row.label}{row.sup && <sup>{row.sup}</sup>}</>;
   return (
-    <>
-      <td>
-        {row.inline ? (
-          <button
-            type="button"
-            data-case-entry=""
-            data-k={row.key}
-            class={`ls-fin-edit-btn ${isEditing ? 'is-editing' : ''}`}
-            aria-expanded={isEditing}
-            onClick={onToggle}
-          >
-            {row.label}{row.sup && <sup>{row.sup}</sup>}
-          </button>
-        ) : (
-          <span>{row.label}{row.sup && <sup>{row.sup}</sup>}</span>
-        )}
-      </td>
-      <td class="amt num">
-        {row.inline ? (
-          <button
-            type="button"
-            class={`ls-fin-edit-btn is-amt ${isEditing ? 'is-editing' : ''}`}
-            aria-expanded={isEditing}
-            onClick={onToggle}
-          >
-            {row.amount}
-          </button>
-        ) : row.amount}
-      </td>
-    </>
+    <div role="listitem" class={`ls-row ${row.memo ? 'is-memo' : ''}`}>
+      {row.inline ? (
+        <button type="button" data-case-entry="" data-k={row.key} class={`ls-row-btn ${isEditing ? 'is-editing' : ''}`} aria-expanded={isEditing} onClick={onToggle}>
+          <span class="ls-row-label">{label}</span>
+          <span class="ls-row-val num">{row.amount}</span>
+        </button>
+      ) : (
+        <>
+          <span class="ls-row-label">{label}</span>
+          <span class="ls-row-val num">{row.amount}</span>
+        </>
+      )}
+    </div>
   );
 }
 
+/** REV47: the cost of the project and the means of finance side by side, each its own column of rows, their totals on one
+ *  line at the foot; one column under the other on a narrow sheet. One markup at every width. */
 function SideTables({
   pair,
   editing,
@@ -219,99 +205,32 @@ function SideTables({
   editing: string | null;
   setEditing: (k: string | null) => void;
 }) {
-  const rowCount = Math.max(pair.leftRows.length, pair.rightRows.length);
-  const pairs = Array.from({ length: rowCount }, (_, i) => ({
-    left: pair.leftRows[i],
-    right: pair.rightRows[i],
-  }));
-
   const activeSideRow =
     pair.leftRows.find((r) => `fin:${r.key}` === editing) ??
     pair.rightRows.find((r) => `fin:${r.key}` === editing);
-
+  const cols = [
+    { title: pair.leftTitle, unit: pair.leftUnit ?? 'Amount (₹)', rows: pair.leftRows, total: pair.leftTotal },
+    { title: pair.rightTitle, unit: pair.rightUnit ?? 'Amount (₹)', rows: pair.rightRows, total: pair.rightTotal },
+  ];
   return (
     <section class="ls-sec-block" aria-label={`${pair.leftTitle} and ${pair.rightTitle}`}>
-      {/* Desktop unified 4-col table */}
-      <table class="ls-fin-desktop">
-        <thead>
-          <tr>
-            <th class="col-label">{pair.leftTitle}</th>
-            <th class="col-amt amt">{pair.leftUnit ?? 'Amount (₹)'}</th>
-            <th class="col-gutter" aria-hidden="true" />
-            <th class="col-label">{pair.rightTitle}</th>
-            <th class="col-amt amt">{pair.rightUnit ?? 'Amount (₹)'}</th>
-          </tr>
-          <tr class="rule-row">
-            <td colSpan={2}><div class="ls-rule-mid" /></td>
-            <td class="col-gutter" />
-            <td colSpan={2}><div class="ls-rule-mid" /></td>
-          </tr>
-        </thead>
-        <tbody>
-          {pairs.map(({ left, right }, idx) => (
-            <tr key={left?.key ?? right?.key ?? idx}>
-              <FinRowCell
-                row={left}
-                isEditing={!!left && editing === `fin:${left.key}`}
-                onToggle={() => left && setEditing(editing === `fin:${left.key}` ? null : `fin:${left.key}`)}
-              />
-              <td class="col-gutter" aria-hidden="true" />
-              <FinRowCell
-                row={right}
-                isEditing={!!right && editing === `fin:${right.key}`}
-                onToggle={() => right && setEditing(editing === `fin:${right.key}` ? null : `fin:${right.key}`)}
-              />
-            </tr>
-          ))}
-          <tr class="rule-row above-total">
-            <td colSpan={2}><div class="ls-rule-mid" /></td>
-            <td class="col-gutter" />
-            <td colSpan={2}><div class="ls-rule-mid" /></td>
-          </tr>
-          <tr class="ls-fin-total">
-            <td>{pair.leftTotal.label}</td>
-            <td class="amt num">{pair.leftTotal.amount}</td>
-            <td class="col-gutter" aria-hidden="true" />
-            <td>{pair.rightTotal.label}</td>
-            <td class="amt num">{pair.rightTotal.amount}</td>
-          </tr>
-        </tbody>
-      </table>
-
-      {/* Mobile stacked tables */}
-      <div class="ls-fin-mobile">
-        {[
-          { title: pair.leftTitle, unit: pair.leftUnit ?? 'Amount (₹)', rows: pair.leftRows, total: pair.leftTotal },
-          { title: pair.rightTitle, unit: pair.rightUnit ?? 'Amount (₹)', rows: pair.rightRows, total: pair.rightTotal },
-        ].map((tbl) => (
-          <table key={tbl.title} class="ls-fin-subtable">
-            <thead>
-              <tr>
-                <th>{tbl.title}</th>
-                <th class="amt">{tbl.unit}</th>
-              </tr>
-              <tr class="rule-row"><td colSpan={2}><div class="ls-rule-mid" /></td></tr>
-            </thead>
-            <tbody>
-              {tbl.rows.map((r) => (
-                <tr key={r.key}>
-                  <FinRowCell
-                    row={r}
-                    isEditing={editing === `fin:${r.key}`}
-                    onToggle={() => setEditing(editing === `fin:${r.key}` ? null : `fin:${r.key}`)}
-                  />
-                </tr>
-              ))}
-              <tr class="rule-row above-total"><td colSpan={2}><div class="ls-rule-mid" /></td></tr>
-              <tr class="ls-fin-total">
-                <td>{tbl.total.label}</td>
-                <td class="amt num">{tbl.total.amount}</td>
-              </tr>
-            </tbody>
-          </table>
-        ))}
+      <div class="ls-fin-grid">
+        {cols.map((c) => {
+          const row = (r: SheetFinRow) => (
+            <FinRow key={r.key} row={r} isEditing={editing === `fin:${r.key}`}
+              onToggle={() => setEditing(editing === `fin:${r.key}` ? null : `fin:${r.key}`)} />
+          );
+          const memo = c.rows.filter((r) => r.memo);
+          return (
+            <div key={c.title} class="ls-fin-col">
+              <h3 class="ls-col-head"><span>{c.title}</span><span class="ls-col-unit">{c.unit}</span></h3>
+              <div role="list" class="ls-fin-rows ls-guides">{c.rows.filter((r) => !r.memo).map(row)}</div>
+              <div class="ls-fin-total"><span>{c.total.label}</span><span class="num">{c.total.amount}</span></div>
+              <div role="list" class="ls-fin-memo">{memo.map(row)}</div>
+            </div>
+          );
+        })}
       </div>
-
       {activeSideRow?.inline && (
         <div class="ls-inline-edit" data-testid={`inline-${activeSideRow.key}`} onClick={(e) => e.stopPropagation()}>
           {activeSideRow.inline(() => setEditing(null))}
@@ -321,18 +240,47 @@ function SideTables({
   );
 }
 
+/** REV47: "Print A4" prints the sheet alone, whatever the page around it shows at the paper's width; the mark comes off after. */
+function printGlance() {
+  const root = document.documentElement;
+  root.dataset.printGlance = '';
+  const done = () => { delete root.dataset.printGlance; window.removeEventListener('afterprint', done); };
+  window.addEventListener('afterprint', done);
+  window.print();
+}
+
+/** REV47: a ratio written with "÷" set as a stacked fraction, its qualifier beside it; read aloud as "divided by". */
+export function RatioLabel({ label }: { label: string }) {
+  const m = /^(.+?)\s*÷\s*(.+?)(?:\s*(\([^)]*\)))?$/.exec(label);
+  if (!m) return <>{label}</>;
+  const [, top, under, note] = m;
+  const den = under.charAt(0).toUpperCase() + under.slice(1);
+  return (
+    <span class="ls-frac-wrap">
+      <span class="sr-only">{`${top} divided by ${under}${note ? ` ${note}` : ''}`}</span>
+      <span class="ls-frac" aria-hidden="true">
+        <span class="ls-frac-num">{top}</span>
+        <span class="ls-frac-den">{den}</span>
+      </span>
+      {note && <span class="ls-frac-note" aria-hidden="true">{note}</span>}
+    </span>
+  );
+}
+
 function SheetRows({
   ch,
   fresh,
   onCloseThen,
   editing,
   setEditing,
+  atEnd = false,
 }: {
   ch: SheetSection;
   fresh: Set<string>;
   onCloseThen: (fn: () => void) => void;
   editing: string | null;
   setEditing: (key: string | null) => void;
+  atEnd?: boolean;
 }) {
   const hasLines = ch.lines.length > 0;
   if (!hasLines && !ch.sums) return null;
@@ -363,12 +311,14 @@ function SheetRows({
                     <span class="ls-ops-item-label">
                       {l.label}
                       {l.yours && <span class="ls-yours-badge"> · {SAY.yours}</span>}
+                      {/* REV47: at the end the line's detail rides beside its label ("3,000 a month at ₹220"). */}
+                      {atEnd && l.sub && <span class="ls-ops-item-sub">{l.sub}</span>}
                     </span>
                     <span class={`ls-ops-item-val ${isFresh ? 'ls-fresh' : ''}`}>
                       <WordWrite text={valText || '—'} active={isFresh} />
                     </span>
                   </span>
-                  {l.sub && <span class="ls-ops-item-sub">{l.sub}</span>}
+                  {!atEnd && l.sub && <span class="ls-ops-item-sub">{l.sub}</span>}
                   {l.limit && <span class="ls-row-warn">{l.limit}</span>}
                   {l.note && !l.limit && (
                     <span class={`ls-row-warn ${l.note.quiet ? 'is-note' : ''}`} data-testid={l.note.testid}>
@@ -513,7 +463,8 @@ export function LiveSheet(p: LiveSheetProps) {
   const renderOpsChapters = (inSheet = false) => (
     <nav aria-label={p.label} data-steps>
       {/* Each head says its own count ("3 left"): kept as Antigravity drew it (Rahul, 12-12-2026); the "say it once" check lets it be. */}
-      <ol class="ls-chapters-clean" data-repeat-ok>
+      {/* REV47: at the end the heads step back (each line still opens its step); before it they are the outline. */}
+      <ol class="ls-chapters-clean ls-guides" data-repeat-ok data-final={atEnd ? 'true' : undefined}>
         {activeChapters.map((ch) => {
           const i = p.chapters.indexOf(ch);
           const isHere = i === p.at;
@@ -547,6 +498,7 @@ export function LiveSheet(p: LiveSheetProps) {
                 onCloseThen={closeThen}
                 editing={editing}
                 setEditing={setEditing}
+                atEnd={atEnd}
               />}
             </li>
           );
@@ -577,7 +529,7 @@ export function LiveSheet(p: LiveSheetProps) {
                 </>
               )}
               {hasFindings && !inSheet && (
-                <button type="button" class="ls-print-btn" onClick={() => window.print()}>
+                <button type="button" class="ls-print-btn" onClick={printGlance}>
                   Print A4
                 </button>
               )}
@@ -664,6 +616,21 @@ export function LiveSheet(p: LiveSheetProps) {
           </section>
         )}
 
+        {/* REV47: the returns and worth, right under the five figures, never down among the ratios. */}
+        {p.returns && p.returns.length > 0 && (
+          <section class="ls-sec-block ls-returns" aria-label="Returns and worth">
+            <dl class="ls-returns-band">
+              {p.returns.map((r) => (
+                <div key={r.id} class="ls-ret-item" data-id={r.id}>
+                  <dt class="ls-ret-label">{r.label}</dt>
+                  <dd class="ls-ret-val num">{once(r.value)}</dd>
+                  {r.sub && <dd class="ls-ret-sub">{r.sub}</dd>}
+                </div>
+              ))}
+            </dl>
+          </section>
+        )}
+
         {/* Stage 3: Side-by-Side Cost of Project & Means of Finance */}
         {p.sideTables && (
           <SideTables pair={p.sideTables} editing={editing} setEditing={setEditing} />
@@ -671,6 +638,7 @@ export function LiveSheet(p: LiveSheetProps) {
 
         {/* Stage 4: Operations, Facility & Viability (2-Col Borderless) */}
         {hasOpsBlock ? (
+          <>
           <section
             class="ls-sec-block"
             data-testid={hasFindings ? `${p.leftTid}-findings` : undefined}
@@ -681,71 +649,76 @@ export function LiveSheet(p: LiveSheetProps) {
               <div class="ls-rule-mid" />
             </div>}
 
-            {hasRightOpsCol ? (
-              <div class="ls-ops-grid">
-                <div class="ls-ops-col">
-                  {activeChapters.length > 0 && renderOpsChapters(inSheet)}
-                </div>
-                <div class="ls-ops-col">
-                  <div class="ls-ops-subhead">{p.findings?.ratiosTitle ?? 'Key ratios & returns'}</div>
-                  {hasVerdict && p.findings?.verdict && (
-                    <div class="ls-verdict-row">
-                      <span class="ls-verdict-badge" data-ok={p.findings.verdict.ok ? 'true' : 'false'}>
-                        {p.findings.verdict.ok ? '✓' : '✕'} {yearsIn(p.findings.verdict.headline)}
-                      </span>
-                      {p.findings.verdict.summary && p.findings.verdict.summary.replace(/\.$/, "") !== p.findings.verdict.headline.replace(/\.$/, "") && (
-                        <p class="ls-verdict-summary">{yearsIn(p.findings.verdict.summary)}</p>
-                      )}
-                    </div>
-                  )}
-                  {ratioList.length > 0 && (
-                    <div class="ls-ratio-list">
-                      {ratioList.map((r) => {
-                        const rId = `ratio:${r.id}`;
-                        const isEditing = editing === rId;
-                        return (
-                          <div key={r.id} class="ls-ratio-item-wrap">
-                            {r.inline ? (
-                              <button
-                                type="button"
-                                class={`ls-ratio-row ls-ratio-btn ${isEditing ? 'is-editing' : ''}`}
-                                aria-expanded={isEditing}
-                                onClick={() => setEditing(isEditing ? null : rId)}
-                              >
-                                <span class="ls-ratio-key">{r.label}</span>
-                                <span class={`ls-ratio-val num ${r.alert ? 'alert' : ''}`}>{yearsIn(r.value)}</span>
-                              </button>
-                            ) : (
-                              <div class="ls-ratio-row">
-                                <span class="ls-ratio-key">{r.label}</span>
-                                <span class={`ls-ratio-val num ${r.alert ? 'alert' : ''}`}>{yearsIn(r.value)}</span>
-                              </div>
-                            )}
-                            {isEditing && r.inline && (
-                              <div class="ls-inline-edit" data-testid={`inline-ratio-${r.id}`} onClick={(e) => e.stopPropagation()}>
-                                {r.inline(() => setEditing(null))}
-                              </div>
-                            )}
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
-                  {p.findings?.takeaways && p.findings.takeaways.length > 0 && (
-                    <ul class="ls-takeaways">
-                      {p.findings.takeaways.map((t, idx) => <li key={idx}>{yearsIn(t)}</li>)}
-                    </ul>
-                  )}
-                </div>
-              </div>
-            ) : (
-              renderOpsChapters(inSheet)
-            )}
-
+            {activeChapters.length > 0 && renderOpsChapters(inSheet)}
             {hasFindings && p.findings?.glance && (
               <div class="ls-glance-embed">{p.findings.glance}</div>
             )}
           </section>
+
+          {/* REV47: the key ratios, a section of their own across the sheet: each one line, its figure, then its year and benchmark. */}
+          {hasRightOpsCol && (
+            <section class="ls-sec-block" aria-label={p.findings?.ratiosTitle ?? 'Key ratios'}>
+              <div class="ls-section-head-wrap">
+                <h3 class="ls-section-title">{p.findings?.ratiosTitle ?? 'Key ratios'}</h3>
+                <div class="ls-rule-mid" />
+              </div>
+              {hasVerdict && p.findings?.verdict && (
+                <div class="ls-verdict-row">
+                  <span class="ls-verdict-badge" data-ok={p.findings.verdict.ok ? 'true' : 'false'}>
+                    {p.findings.verdict.ok ? '✓' : '✕'} {yearsIn(p.findings.verdict.headline)}
+                  </span>
+                  {p.findings.verdict.summary && p.findings.verdict.summary.replace(/\.$/, "") !== p.findings.verdict.headline.replace(/\.$/, "") && (
+                    <p class="ls-verdict-summary">{yearsIn(p.findings.verdict.summary)}</p>
+                  )}
+                </div>
+              )}
+              {ratioList.length > 0 && (
+                <div class="ls-ratio-list ls-guides" role="list">
+                  {ratioList.map((r) => {
+                    const rId = `ratio:${r.id}`;
+                    const isEditing = editing === rId;
+                    const cells = (
+                      <>
+                        <span class="ls-ratio-key"><RatioLabel label={r.label} /></span>
+                        <span class={`ls-ratio-fig num ${r.alert ? 'alert' : ''}`}>{yearsIn(r.figure ?? r.value)}</span>
+                        {r.figure !== undefined && (r.meta || r.bench) && (
+                          <span class="ls-ratio-meta">
+                            {r.meta && yearsIn(r.meta)}{r.meta && r.bench ? ' ' : ''}
+                            {r.bench && <span class="ls-ratio-bench">{r.bench}</span>}
+                          </span>
+                        )}
+                      </>
+                    );
+                    return (
+                      <div key={r.id} role="listitem" class="ls-ratio-item-wrap">
+                        {r.inline ? (
+                          <button
+                            type="button"
+                            class={`ls-ratio-row ls-ratio-btn ${isEditing ? 'is-editing' : ''}`}
+                            aria-expanded={isEditing}
+                            onClick={() => setEditing(isEditing ? null : rId)}
+                          >{cells}</button>
+                        ) : (
+                          <div class="ls-ratio-row">{cells}</div>
+                        )}
+                        {isEditing && r.inline && (
+                          <div class="ls-inline-edit" data-testid={`inline-ratio-${r.id}`} onClick={(e) => e.stopPropagation()}>
+                            {r.inline(() => setEditing(null))}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+              {p.findings?.takeaways && p.findings.takeaways.length > 0 && (
+                <ul class="ls-takeaways">
+                  {p.findings.takeaways.map((t, idx) => <li key={idx}>{yearsIn(t)}</li>)}
+                </ul>
+              )}
+            </section>
+          )}
+          </>
         ) : null}
 
         {/* Stage 5: Assumptions (Numbered Notes at Foot, appear once questions are complete) */}
