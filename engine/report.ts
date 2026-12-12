@@ -18,6 +18,7 @@ import { soldBy } from './sold-by';
 import { borrowerOf, partnersNeeds, PROPRIETOR_TAX, TAXED_AS_BOOKED, type Partners } from './tax';
 import { apart as readApart, castToTotal, inr } from './util';
 import RATIOS from './data/ratios.json';
+import { oddLimit, type Odd } from './odd';
 import { workYear, type Books } from './ratio-set';
 
 export const HEADS = DATA.heads;
@@ -187,6 +188,8 @@ export interface Report {
    * shown, worked on its own months, and judged from the next year, the first full one; an 11-month year is still a part
    * year. None for an expansion, whose business sells all year. */
   partFirst?: { fy: string; months: number };
+  /** PROVE1: odd answers, said beside the answer and never refused (engine/odd.ts). */
+  odd?: Odd[];
   cost: CostLine[]; fixedAssets: number; marginMoney: number; projectCost: number;
   /** The means of finance: the term loan as drawn; `interestAdded`, the interest before the first sale added to it;
    * `earnings`, the part of that interest an expansion pays from the business's own earnings; the promoters the rest. */
@@ -407,6 +410,11 @@ export function reportNeeds(x: ReportInput): string[] {
   return needs;
 }
 
+/** PROVE1: the start of the need when a holiday ends a year or more before the first sale; the page links it to the holiday. */
+export const HOLIDAY_BEFORE_SALES = 'The term loan: the holiday ends before the first sales';
+const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+/** A month written like 2027-01 in words: January 2027. */
+const monthWords = (ym: string) => `${MONTH_NAMES[+ym.slice(5, 7) - 1]} ${ym.slice(0, 4)}`;
 /** An expansion's question on its loans already running, unanswered (O3). */
 export const RUNNING_NEED = 'Loans already running: none, or each by its terms';
 /** DRAW (D-POL-52): a proprietor's drawings, unanswered. */
@@ -422,6 +430,11 @@ export function projectReport(x: ReportInput): Report | Needs | Blocked {
   const start = `${at.year}-${String(at.month).padStart(2, '0')}`, startFy = fyOf(at.year, at.month);
   const fys = when.years.filter((fy) => fy >= startFy), n = fys.length, first = fys[0];
   if (!n || !isFy(first)) return { needs: ['Months from the loan to the first sales: sales would start after the loan is repaid'] };
+  // PROVE1: a holiday that ends a year or more before the first sale leaves an instalment in a year with no sales, which
+  // the report cannot set against anything. Said in plain words on the holiday's box, with its two cures: a holiday to the
+  // first sale (as a holiday left blank takes), or the first sale by the first instalment. Never assumed away (CLAUDE.md 14).
+  const due = when.firstInstalment, dueFy = fyOf(+due.slice(0, 4), +due.slice(5, 7));
+  if (dueFy < first) return { needs: [`${HOLIDAY_BEFORE_SALES}, so an instalment falls due in a year with no sales to set it against. Mend it with a holiday of ${x.monthsToStart} months, to the first sales in ${monthWords(start)}, or the first sales by ${monthWords(due)}, the first instalment.`] };
   const months = fys.map((fy) => monthsOf(fy).filter((ym) => ym >= start).length);
   // A full year's sales at each year's rate, from the drivers or as typed; a year's own figure is a twelfth of its rate for
   // each month of sales in it. In an expansion today's business sells every month of each year; only its new line starts
@@ -707,6 +720,9 @@ export function projectReport(x: ReportInput): Report | Needs | Blocked {
     ...(earnings > 0.005 && spare < earnings - 0.005 ? { short: { fy: fys[0], spare } } : {}) };
   // Cash below nil: the promoters' money more, brought in at the start, that keeps every year's cash at nil or above. It
   // lifts each year's cash by the same amount and changes no profit, so it is the lowest cash turned positive.
+  // PROVE1 (rule 16): odd answers said once beside the answer, never refused: a holiday past the longest whole loan (the
+  // plan's), a limit above a full first year's sales (engine/odd.ts).
+  const fullYear = out.find((y) => y.months === 12), odd = [...(plan.odd ?? []), oddLimit(limit, fullYear?.sales, fullYear?.fy)].filter((o): o is Odd => !!o);
   const low = out.reduce((m, y) => (y.cash < m.cash ? y : m)), lowCheck = Math.min(...check.map((c) => c.cash));
   if (!money(low.cash, lowCheck)) return blocked('the lowest cash');
   return {
@@ -727,6 +743,6 @@ export function projectReport(x: ReportInput): Report | Needs | Blocked {
     planInput: { proj, loan: planLoan, def: DSCR_METHOD, ...(planStart ? { start: planStart } : {}) },
     loanInterest: debt.totalInterest, firstInstalment: debt.months.find((m) => m.instalment === 1)?.paid ?? 0,
     lastInstalment: debt.months.find((m) => m.instalment === loan.instalments)?.paid ?? 0,
-    debt, loanTerms: loan,
+    debt, loanTerms: loan, ...(odd.length ? { odd } : {}),
   };
 }

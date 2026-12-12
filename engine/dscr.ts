@@ -12,6 +12,7 @@ import {
   type LoanDraw, type LoanTerms, type MonthRow, type RunningTerms, type YearDebt,
 } from './loan';
 import { MOST } from './schedule';
+import { oddHoliday, type Odd } from './odd';
 import { holidayCheck, levelCheck, monthsCheck, pastCheck, planCheck, runningCheck, scheduleCheck, statementCheck, type CheckResult } from './dscr-check';
 import { anyLoss, assumedFirm, borrowerOf, LOSSES, partnersAddBack, partnersNeeds, setOffLosses, taxOn, type LossesBefore, type Partners, type SetOffYear } from './tax';
 
@@ -103,7 +104,7 @@ export interface DebtSplit { fy: string; interestNew: number; interestRunning: n
  * the new loan's own (the one the solvers move); `split` takes each year's term-loan debt service apart. */
 /** `losses`: each year's loss brought forward, set off and carried on, by the tax law (TAX1, D-POL-28); only when a loss
  * arises or is brought in, so a run with none is as before. The tax is on `taxable`, profit before tax less the loss set off. */
-export interface Plan { schedule: YearDebt[]; years: YearFigures[]; profit: ProfitYear[]; statement: Statement; beforeStart: BeforeStart[]; split: DebtSplit[]; profitTotal?: ProfitTotals; splitTotal?: Omit<DebtSplit, 'fy'>; losses?: SetOffYear[] }
+export interface Plan { schedule: YearDebt[]; years: YearFigures[]; profit: ProfitYear[]; statement: Statement; beforeStart: BeforeStart[]; split: DebtSplit[]; profitTotal?: ProfitTotals; splitTotal?: Omit<DebtSplit, 'fy'>; losses?: SetOffYear[]; /** PROVE1: odd answers, said and never refused (engine/odd.ts). */ odd?: Odd[] }
 /** The repayment schedule month by month, its totals by financial year, the level instalment (EMI or principal), and the interest over the whole loan. */
 /** `holiday` (DSCR8 B1), when the holiday's interest is added to the loan: the interest added, the principal repaid after
  * it, and the rate in effect over a year with each month's interest added to the balance (compounded monthly). */
@@ -578,9 +579,12 @@ function plan(all: ProjectionYear[], loan: LoanTerms, def: Definition, start?: s
     || losses.map((x, i) => (money(x.taxable, pc.rows[i]?.taxable ?? NaN) && money(x.carried, pc.rows[i]?.carried ?? NaN) && money(x.lapsed, pc.rows[i]?.lapsed ?? NaN) ? '' : `the loss carried forward in ${x.fy}`)).find(Boolean)
     || split.map((x, i) => (money(x.interestRunning, pc.rows[i]?.interestRunning ?? NaN) && money(x.principalRunning, pc.rows[i]?.principalRunning ?? NaN) ? '' : `the loans already running in ${x.fy}`)).find(Boolean)
     || profitTotalOff(profitTotal, statement, pc) || splitTotalOff(splitTotal, statement);
+  // PROVE1 (rule 16): a holiday past the longest whole loan is said once beside the answer, never refused (engine/odd.ts).
+  const odd = [own, ...extra].map((l, i) => oddHoliday(l.moratoriumMonths, extra.length ? `New term loan ${i + 1}` : undefined)).filter((o): o is Odd => !!o);
+  if (odd.length) statement.notes = [...statement.notes, ...odd.map((o) => o.text)];
   return where ? blocked(where) : {
     schedule: debt, years, profit, statement, split, beforeStart: beforeStartOf(early), ...(profitTotal ? { profitTotal } : {}), ...(splitTotal ? { splitTotal } : {}),
-    ...(anyLoss(losses) ? { losses } : {}),
+    ...(anyLoss(losses) ? { losses } : {}), ...(odd.length ? { odd } : {}),
   };
 }
 

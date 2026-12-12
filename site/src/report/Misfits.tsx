@@ -6,7 +6,7 @@
  */
 import type { ReportMisfit } from '../../../engine/report-links';
 import { LINK_BUTTON } from '../fields';
-import { takeReportMisfit, type ReportState } from './model';
+import { takeReportMisfit, takeReportMisfitAlt, type ReportState } from './model';
 
 type Update = (f: (s: ReportState) => ReportState) => void;
 
@@ -16,6 +16,7 @@ export function MisfitNote({ m, update }: { m: ReportMisfit; update: Update }) {
     <p class="font-medium text-ink">{m.what}</p>
     <p class="mt-1 text-pretty text-ink-muted">{m.why}</p>
     {m.take && <button type="button" data-testid={`rep-misfit-${m.field}-take`} class={`mt-2 ${LINK_BUTTON}`} onClick={() => update((s) => takeReportMisfit(s, m))}>{m.takeText}</button>}
+    {m.alt && <button type="button" data-testid={`rep-misfit-${m.field}-alt`} class={`mt-2 ml-4 ${LINK_BUTTON}`} onClick={() => update((s) => takeReportMisfitAlt(s, m))}>{m.alt.takeText}</button>}
   </div>;
 }
 

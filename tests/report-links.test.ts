@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import { REPORT_LINKS, reportMisfits } from '../engine/report-links';
 import { monthAfter, months } from '../engine/loan';
-import { EMPTY, canon, drawnActivity, factsOf, reportMisfitsOf, takeReportMisfit, type ReportState } from '../site/src/report/model';
+import { EMPTY, canon, drawnActivity, factsOf, reportMisfitsOf, takeReportMisfit, takeReportMisfitAlt, type ReportState } from '../site/src/report/model';
 import { docNeeds } from '../site/src/report/document';
 
 /** The instalments the engine's schedule puts before the first sale, `t` months after a January 2027 drawing. */
@@ -43,6 +43,17 @@ describe('the report link map', () => {
     expect(beforeSale(3, 6, 'quarterly')).toBe(1);
     expect(beforeSale(4, 6, 'quarterly')).toBe(0);
     expect(reportMisfits({ holidayMonths: 4, holidayTyped: true, toStartMonths: 6, monthsEach: 3, repaymentMonths: 60 })).toEqual([]);
+  });
+
+  it('offers a second cure: the first sale moved to the month of the first instalment (PROVE1)', () => {
+    // Monthly, a holiday of 3: the first instalment 3 + 1 − 1 = 3 months after a January drawing, April 2027; selling from
+    // April puts no instalment before a sale. Quarterly: 3 + 3 − 1 = 5 months on, June 2027.
+    const [m] = reportMisfits({ holidayMonths: 3, holidayTyped: true, toStartMonths: 6, monthsEach: 1, repaymentMonths: 60, drawn: '2027-01' });
+    expect(m.alt).toEqual({ take: { toStart: 3 }, takeText: 'Or start selling in April 2027, with the first instalment' });
+    expect(beforeSale(3, 3, 'monthly')).toBe(0);
+    const [q] = reportMisfits({ holidayMonths: 3, holidayTyped: true, toStartMonths: 6, monthsEach: 3, repaymentMonths: 60 });
+    expect(q.alt).toEqual({ take: { toStart: 5 }, takeText: 'Or start selling 5 months after the loan is drawn' });
+    expect(beforeSale(3, 5, 'quarterly')).toBe(0);
   });
 
   it('never flags a holiday left to follow the first sale', () => {
@@ -92,6 +103,15 @@ describe('the misfits on the page', () => {
     expect(ms.map((m) => m.field)).toEqual(['holiday']);
     const t = takeReportMisfit(S, ms[0]);
     expect(t.loan.moratoriumMonths).toBe('');
+    expect(reportMisfitsOf(t)).toEqual([]);
+  });
+
+  it('takes the second cure: the first sale on the first instalment', () => {
+    // Drawn January 2027, a holiday of 3: the first instalment in April 2027, so the sale moves there and nothing is left.
+    const [m] = reportMisfitsOf(S);
+    const t = takeReportMisfitAlt(S, m);
+    expect(t.sellFrom).toBe('2027-04');
+    expect(t.loan.moratoriumMonths).toBe('3');
     expect(reportMisfitsOf(t)).toEqual([]);
   });
 
