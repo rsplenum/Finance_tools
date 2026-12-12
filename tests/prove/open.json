@@ -2,65 +2,16 @@
   "note": "Where each finding of the proving ground and the journeys stands (docs/PROVE.md, docs/FINDINGS.md): the row in docs/TODO.md that will mend it, or \"right\" when a person judged the tool right to give it. A break, a disagreement or a jump not listed here fails the short run (tests/prove/prove.sim.test.ts). A page finding's kind is \"page:<rule>\" and its check \"<way> <screen>: <note>\", ending in … to match the start.",
   "open": [
     {
-      "kind": "breaks",
-      "tool": "dscr",
-      "check": "the largest loan: too slow",
-      "row": "PROVE4",
-      "why": "past five seconds with 40 loans and a 40-year holiday, both past the ends"
-    },
-    {
-      "kind": "breaks",
-      "tool": "dscr",
-      "check": "the largest loan, checked: too slow",
-      "row": "PROVE4",
-      "why": "the same business, its largest loan worked again"
-    },
-    {
-      "kind": "breaks",
-      "tool": "report",
-      "check": "the largest loan carried: too slow",
-      "row": "PROVE4",
-      "why": "four to five seconds on a sensible business, past five on a busy machine"
-    },
-    {
-      "kind": "disagrees",
-      "tool": "report",
-      "check": "the report: law T14 (engine/laws.ts)",
-      "row": "PROVE2",
-      "why": "4 paise on ₹1.5 lakh crore crore in 2064-65: the law’s allowance for a loss set off takes no account of size"
-    },
-    {
-      "kind": "silent",
-      "tool": "dscr",
-      "check": "the DSCR answers with this past any end we could think of, and says nothing of it: the repayment holiday",
-      "row": "PROVE5",
-      "why": "Rahul’s word: a word on the answer, never a refusal (rule 16)"
-    },
-    {
-      "kind": "silent",
-      "tool": "report",
-      "check": "the report answers with this past any end we could think of, and says nothing of it: the repayment holiday",
-      "row": "PROVE5",
-      "why": "Rahul’s word, as for the DSCR"
-    },
-    {
-      "kind": "silent",
-      "tool": "report",
-      "check": "the report answers with this past any end we could think of, and says nothing of it: the working-capital limit as a share of a full year's sales",
-      "row": "PROVE5",
-      "why": "Rahul’s word: a limit twice the sales"
-    },
-    {
       "kind": "silent",
       "tool": "report",
       "check": "what would mend it: a level is missed and no change is offered",
-      "row": "PROVE5",
+      "row": "PROVE6",
       "why": "a verdict with nothing the user can do about it"
     },
     {
       "kind": "refuses",
       "tool": "report",
-      "check": "the report asks for: Figures for FY: an instalment falls due then",
+      "check": "the report asks for: The term loan: the holiday ends before the first sales, so an instalment falls due in a year with no sales to set it against. Mend it with a holiday o",
       "row": "FIND2",
       "why": "an ordinary business whose first instalment falls before its first sale (11 months to build, a 6-month holiday) is asked for that year's figures instead of having it projected"
     },
@@ -98,48 +49,6 @@
       "check": "1. What binds: the test and the year that set each suggestion",
       "row": "FIND2",
       "why": "a sales target doubled to mend the DSCR of a part first year (6 months of sales)"
-    },
-    {
-      "kind": "refuses",
-      "tool": "report",
-      "check": "the report withholds: The two computations disagree on FY, so no figures are shown. Please report this.",
-      "row": "PROVE2",
-      "why": "36% over 360 months with a holiday"
-    },
-    {
-      "kind": "refuses",
-      "tool": "dscr",
-      "check": "the DSCR withholds: The two computations disagree on FY, so no figures are shown. Please report this.",
-      "row": "PROVE2",
-      "why": "the same business on the DSCR"
-    },
-    {
-      "kind": "refuses",
-      "tool": "report",
-      "check": "the report withholds: The two computations disagree on the repayment schedule in FY, so no figures are shown. Please report this.",
-      "row": "PROVE2",
-      "why": "36% over 360 months on ₹28.7 crore"
-    },
-    {
-      "kind": "refuses",
-      "tool": "dscr",
-      "check": "the DSCR withholds: The two computations disagree on the loan schedule in FY, so no figures are shown. Please report this.",
-      "row": "PROVE2",
-      "why": "36% over 360 months on ₹2,077 crore"
-    },
-    {
-      "kind": "refuses",
-      "tool": "dscr",
-      "check": "the largest loan withholds: The two computations disagree on FY, so no figures are shown. Please report this.",
-      "row": "PROVE2",
-      "why": "the largest loan of a business with no sales and the holiday's interest added"
-    },
-    {
-      "kind": "asks",
-      "tool": "report",
-      "check": "9. The project's return counts only the project's money",
-      "row": "PROVE2",
-      "why": "₹2 on ₹21 lakh crore crore in 2060-61: a tolerance that takes no account of size"
     },
     {
       "kind": "refuses",

@@ -24,6 +24,9 @@ import { borrowerOf, setOffLosses } from '../tax';
 import { LAKH } from '../util';
 import { addedInterestLaw, balanceLaw, cashLaw, dscrLaw, financeLaw, profitLaw, scheduleLaw, setOffLaw, taxLaw, type Breach } from '../laws';
 import { beyondOf, inputsOf, moneyOf, withFact, FACTS, TARGET, type Inputs, type World } from './world';
+import type { Odd, OddId } from '../odd';
+/** The proving ground's fact each odd answer speaks of (PROVE1). */
+const ODD_FACT: Record<OddId, string> = { holiday: 'holiday', limit: 'wcPct' };
 
 export type FindingKind = 'breaks' | 'disagrees' | 'refuses' | 'silent' | 'jumps' | 'asks' | 'odd';
 export const KINDS: FindingKind[] = ['breaks', 'disagrees', 'refuses', 'silent', 'jumps', 'asks', 'odd'];
@@ -103,7 +106,8 @@ export function examine(w: World, o: Depth = {}): Seen {
   };
   const laws = (tool: Tool, name: string, bs: Breach[]) => { for (const b of bs) hit('disagrees', tool, `${name}: law ${b.rule} (engine/laws.ts)`); };
   /** A business that cannot be, answered as if it could: the tool was silent where it should have spoken. */
-  const cannotBe = (tool: Tool, name: string, facts: string[]) => { for (const f of beyond) if (facts.includes(f)) hit('silent', tool, `${name} answers with this past any end we could think of, and says nothing of it: ${wordsOf(f)}`); };
+  // A fact the tool said once beside its answer (PROVE1, engine/odd.ts) is spoken of, never silent.
+  const cannotBe = (tool: Tool, name: string, facts: string[], odd: Odd[] = []) => { const said = odd.map((o) => ODD_FACT[o.id]); for (const f of beyond) if (facts.includes(f) && !said.includes(f)) hit('silent', tool, `${name} answers with this past any end we could think of, and says nothing of it: ${wordsOf(f)}`); };
 
   if (on('report')) reportChecks();
   if (on('dscr')) dscrChecks();
@@ -126,7 +130,7 @@ export function examine(w: World, o: Depth = {}): Seen {
   function reportChecks() {
     const T: Tool = 'report', rep = outcome(T, 'the report', run(T, 'the report', () => projectReport(x.report))) as Report | undefined;
     if (!rep) return;
-    cannotBe(T, 'the report', ['cost', 'plantPct', 'ratePct', 'holiday', 'instalments', 'salesTimes', 'marginPct', 'startMonth', 'wcPct', 'stockDays', 'debtorDays', 'creditorDays']);
+    cannotBe(T, 'the report', ['cost', 'plantPct', 'ratePct', 'holiday', 'instalments', 'salesTimes', 'marginPct', 'startMonth', 'wcPct', 'stockDays', 'debtorDays', 'creditorDays'], rep.odd);
     if (m.loan <= 0) hit('silent', T, 'the report: answers a loan of no amount');
     run(T, 'the report\'s laws', () => {
       planLaws(T, 'the report', rep.plan, rep.planInput.proj[0]);
@@ -234,7 +238,7 @@ export function examine(w: World, o: Depth = {}): Seen {
     const T: Tool = 'dscr', d = x.dscr, single = !d.loan.alongside;
     const plan = outcome(T, 'the DSCR', run(T, 'the DSCR', () => planStatement(d.proj, d.loan, d.def))) as Plan | undefined;
     if (!plan) return;
-    cannotBe(T, 'the DSCR', ['ratePct', 'holiday', 'instalments', 'startMonth']);
+    cannotBe(T, 'the DSCR', ['ratePct', 'holiday', 'instalments', 'startMonth'], plan.odd);
     if (m.loan <= 0) hit('silent', T, 'the DSCR: answers a loan of no amount');
     run(T, 'the DSCR\'s laws', () => {
       planLaws(T, 'the DSCR', plan, d.proj[0], single && d.proj.length < 90 ? d.loan.amount : undefined);

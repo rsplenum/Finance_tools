@@ -12,7 +12,8 @@ import {
   type LoanDraw, type LoanTerms, type MonthRow, type RunningTerms, type YearDebt,
 } from './loan';
 import { MOST } from './schedule';
-import { holidayCheck, levelCheck, monthsCheck, pastCheck, planCheck, runningCheck, scheduleCheck, statementCheck, type CheckResult } from './dscr-check';
+import { oddHoliday, type Odd } from './odd';
+import { holidayCheck, levelCheck, monthsCheck, pastCheck, planCheck, runningCheck, scheduleCheck, statementCheck, type CheckResult, type CheckRow } from './dscr-check';
 import { anyLoss, assumedFirm, borrowerOf, LOSSES, partnersAddBack, partnersNeeds, setOffLosses, taxOn, type LossesBefore, type Partners, type SetOffYear } from './tax';
 
 type Data = typeof DATA;
@@ -103,7 +104,7 @@ export interface DebtSplit { fy: string; interestNew: number; interestRunning: n
  * the new loan's own (the one the solvers move); `split` takes each year's term-loan debt service apart. */
 /** `losses`: each year's loss brought forward, set off and carried on, by the tax law (TAX1, D-POL-28); only when a loss
  * arises or is brought in, so a run with none is as before. The tax is on `taxable`, profit before tax less the loss set off. */
-export interface Plan { schedule: YearDebt[]; years: YearFigures[]; profit: ProfitYear[]; statement: Statement; beforeStart: BeforeStart[]; split: DebtSplit[]; profitTotal?: ProfitTotals; splitTotal?: Omit<DebtSplit, 'fy'>; losses?: SetOffYear[] }
+export interface Plan { schedule: YearDebt[]; years: YearFigures[]; profit: ProfitYear[]; statement: Statement; beforeStart: BeforeStart[]; split: DebtSplit[]; profitTotal?: ProfitTotals; splitTotal?: Omit<DebtSplit, 'fy'>; losses?: SetOffYear[]; /** PROVE1: odd answers, said and never refused (engine/odd.ts). */ odd?: Odd[] }
 /** The repayment schedule month by month, its totals by financial year, the level instalment (EMI or principal), and the interest over the whole loan. */
 /** `holiday` (DSCR8 B1), when the holiday's interest is added to the loan: the interest added, the principal repaid after
  * it, and the rate in effect over a year with each month's interest added to the balance (compounded monthly). */
@@ -332,12 +333,19 @@ const money = (a: number, b: number) => Math.abs(a - b) <= Math.max(0.01, 1e-9 *
 const ratio = (a?: number, b?: number) =>
   a === undefined || b === undefined ? a === b : Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(a), Math.abs(b));
 const blocked = (where: string): Blocked => ({ blocked: `The two computations disagree on ${where}, so no figures are shown. Please report this.` });
+/** A year's DSCRs agree to a billionth, or by the cash they part by against the profit it is worked from (PROVE2): with
+ * no sales and a ₹1 loan (the largest loan's first try), the engine's cash, profit after tax with ₹23 lakh of interest
+ * and depreciation added back, rounds to ₹0.0000000002 and the check's is nil; over 18 paise of service that crumb is a
+ * DSCR of 0.0000000013, past a billionth. Cash parted by under a millionth of a millionth of the profit is its last
+ * digits rounding; on a usual loan that is tighter than a billionth of the DSCR, which caught this row's drift (₹0.00035). */
+const yearRatio = (a: Row, b: CheckRow) => ratio(a.dscr, b.dscr) || (a.dscr !== undefined && b.dscr !== undefined
+  && Math.abs(a.dscr - b.dscr) * Math.min(a.service, b.service) <= 1e-12 * Math.max(Math.abs(b.pbt ?? 0), Math.abs(a.available), Math.abs(b.available)));
 
 function disagreement(s: Statement, c: CheckResult): string {
   if (s.rows.length !== c.rows.length) return 'the number of years';
   for (let i = 0; i < s.rows.length; i++) {
     const a = s.rows[i], b = c.rows[i];
-    if (a.fy !== b.fy || a.counted !== b.counted || !money(a.available, b.available) || !money(a.service, b.service) || !ratio(a.dscr, b.dscr)) return a.fy;
+    if (a.fy !== b.fy || a.counted !== b.counted || !money(a.available, b.available) || !money(a.service, b.service) || !yearRatio(a, b)) return a.fy;
   }
   if (!ratio(s.average, c.average)) return 'the average';
   if (s.without?.fy !== c.without?.fy || !ratio(s.without?.average, c.without?.average)) return 'the average without the last part year';
@@ -578,9 +586,12 @@ function plan(all: ProjectionYear[], loan: LoanTerms, def: Definition, start?: s
     || losses.map((x, i) => (money(x.taxable, pc.rows[i]?.taxable ?? NaN) && money(x.carried, pc.rows[i]?.carried ?? NaN) && money(x.lapsed, pc.rows[i]?.lapsed ?? NaN) ? '' : `the loss carried forward in ${x.fy}`)).find(Boolean)
     || split.map((x, i) => (money(x.interestRunning, pc.rows[i]?.interestRunning ?? NaN) && money(x.principalRunning, pc.rows[i]?.principalRunning ?? NaN) ? '' : `the loans already running in ${x.fy}`)).find(Boolean)
     || profitTotalOff(profitTotal, statement, pc) || splitTotalOff(splitTotal, statement);
+  // PROVE1 (rule 16): a holiday past the longest whole loan is said once beside the answer, never refused (engine/odd.ts).
+  const odd = [own, ...extra].map((l, i) => oddHoliday(l.moratoriumMonths, extra.length ? `New term loan ${i + 1}` : undefined)).filter((o): o is Odd => !!o);
+  if (odd.length) statement.notes = [...statement.notes, ...odd.map((o) => o.text)];
   return where ? blocked(where) : {
     schedule: debt, years, profit, statement, split, beforeStart: beforeStartOf(early), ...(profitTotal ? { profitTotal } : {}), ...(splitTotal ? { splitTotal } : {}),
-    ...(anyLoss(losses) ? { losses } : {}),
+    ...(anyLoss(losses) ? { losses } : {}), ...(odd.length ? { odd } : {}),
   };
 }
 

@@ -37,6 +37,8 @@ export interface ReportLinkCase {
   monthsEach?: number;
   repaymentMonths?: number;
   pmegp?: boolean;
+  /** The month the loan is drawn (2026-07), to name the month a sooner first sale falls in. */
+  drawn?: string;
 }
 
 /** A term that no longer fits the rest of the case: what, why, the values that fit and the one tap that fixes it. */
@@ -48,12 +50,17 @@ export interface ReportMisfit {
   /** The fix: a holiday of so many months, or a repayment of so many years after it; none when no repayment fits. */
   take?: { holiday: number } | { years: number };
   takeText?: string;
+  /** A second cure (PROVE1): the first sale moved to the month of the first instalment, so many months after the drawing. */
+  alt?: { take: { toStart: number }; takeText: string };
 }
 
 const monthsText = (n: number) => `${n} month${n === 1 ? '' : 's'}`;
 const yearsText = (n: number) => `${n} year${n === 1 ? '' : 's'}`;
 /** Months as years, to two places at most, as the years box shows them. */
 const asYears = (m: number) => +(m / 12).toFixed(2);
+const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+/** The month so many months after one written like 2026-07, in words: January 2027. */
+const monthAfterWords = (ym: string, n: number) => { const k = +ym.slice(0, 4) * 12 + +ym.slice(5, 7) - 1 + n; return `${MONTH_NAMES[k % 12]} ${Math.floor(k / 12)}`; };
 
 /** The terms the borrower set that no longer fit the case, in the order the walk asks them. Empty for a case with none. */
 export function reportMisfits(c: ReportLinkCase): ReportMisfit[] {
@@ -72,6 +79,8 @@ export function reportMisfits(c: ReportLinkCase): ReportMisfit[] {
       field: 'holiday', what: 'Holiday',
       why: `A holiday of ${monthsText(h)} ends before your first sale, ${monthsText(t)} after the loan is drawn: ${before === 1 ? 'an instalment falls' : before === all ? `all ${before} instalments fall` : `${before} instalments fall`} before any sales.`,
       fits: { low: Math.max(0, t - e + 1), unit: 'months' }, take: { holiday: t }, takeText: `Take ${monthsText(t)}, to your first sale`,
+      // The other cure (PROVE1): the first sale by the month the first instalment falls in, the holiday kept as typed.
+      alt: { take: { toStart: h + e - 1 }, takeText: c.drawn && /^\d{4}-(0[1-9]|1[0-2])$/.test(c.drawn) ? `Or start selling in ${monthAfterWords(c.drawn, h + e - 1)}, with the first instalment` : `Or start selling ${monthsText(h + e - 1)} after the loan is drawn` },
     });
   }
 

@@ -1,6 +1,6 @@
 # Cases run: `samples.json`
 
-Run through the engine on 2026-12-06. ✅ matches: 2 · • no expectation: 5.
+Run through the engine on 2026-12-12. ✅ matches: 2 · • no expectation: 5.
 
 Every figure in **the engine says** is the engine's; every figure in **the case says** is the case's own working, to be checked. A ⚠️ is a question for both of us, not a verdict on either.
 
@@ -214,8 +214,11 @@ The engine's outcome: **answer**.
     "keep": 24000,
     "running": 0,
     "emi": 35998,
-    "left": 2
+    "left": 2,
+    "income": 60000,
+    "keepBy": "pension"
   },
+  "foir": 59.99666666666666,
   "carries": 2724000
 }
 ```
@@ -2543,7 +2546,7 @@ The engine's outcome: **answer**.
 - the estimate and projection years worked by the engine from the audited years
 - 1 audited year given of the three asked, so the projection is tested against less of the past
 - Sales growth is not tested: it needs two audited years
-- 2026-27: the net working capital, ₹2,45,068, is below the borrower’s 5% margin of ₹6,49,519, short by ₹4,04,451; the limit is worked on the 5% margin
+- 2026-27: the borrower’s 5% margin ₹6,49,519 − net working capital ₹2,45,068 = ₹4,04,451 short; the limit is worked on the 5% margin
 
 <details><summary>The case as run</summary>
 
@@ -2976,7 +2979,7 @@ The engine's outcome: **answer**.
     },
     {
       "id": "margin-2026-27",
-      "text": "2026-27: the net working capital, ₹2,45,068, is below the borrower’s 5% margin of ₹6,49,519, short by ₹4,04,451; the limit is worked on the 5% margin"
+      "text": "2026-27: the borrower’s 5% margin ₹6,49,519 − net working capital ₹2,45,068 = ₹4,04,451 short; the limit is worked on the 5% margin"
     }
   ],
   "aboveLine": false
@@ -3028,7 +3031,7 @@ The engine's outcome: **answer**.
 
 **What the tool says**
 
-- 2026-27: the net working capital, ₹3,36,629, is below the borrower’s 5% margin of ₹6,75,000, short by ₹3,38,371; the limit is worked on the 5% margin
+- 2026-27: the borrower’s 5% margin ₹6,75,000 − net working capital ₹3,36,629 = ₹3,38,371 short; the limit is worked on the 5% margin
 
 <details><summary>The case as run</summary>
 
@@ -3861,7 +3864,7 @@ The engine's outcome: **answer**.
   "flags": [
     {
       "id": "margin-2026-27",
-      "text": "2026-27: the net working capital, ₹3,36,629, is below the borrower’s 5% margin of ₹6,75,000, short by ₹3,38,371; the limit is worked on the 5% margin"
+      "text": "2026-27: the borrower’s 5% margin ₹6,75,000 − net working capital ₹3,36,629 = ₹3,38,371 short; the limit is worked on the 5% margin"
     }
   ],
   "aboveLine": false
@@ -3895,7 +3898,8 @@ The engine's outcome: **answer**.
 | `section.bathrooms` | Bathrooms (₹) | 2,17,750.95 |
 | `section.kitchen` | Kitchen (₹) | 2,74,361.04 |
 | `section.doors` | Doors and windows (₹) | 1,37,989.18 |
-| `section.electrical` | Electrical and lights (₹) | 86,244.20 |
+| `section.electrical` | Electrical (₹) | 75,651.56 |
+| `section.decor` | Lights and decoration (₹) | 10,592.64 |
 | `section.plumbing` | Plumbing (₹) | 56,847.90 |
 | `section.outside` | Outside works (₹) | 2,90,783.90 |
 | `section.water` | Water (₹) | 1,84,159.82 |
@@ -4013,6 +4017,15 @@ The engine's outcome: **answer**.
       "lines": 5
     },
     {
+      "id": "gas",
+      "name": "Piped gas",
+      "on": false,
+      "slider": false,
+      "level": null,
+      "amount": 0,
+      "lines": 0
+    },
+    {
       "id": "wardrobes",
       "name": "Wardrobes and storage",
       "on": false,
@@ -4032,23 +4045,14 @@ The engine's outcome: **answer**.
     },
     {
       "id": "electrical",
-      "name": "Electrical and lights",
+      "name": "Electrical",
       "on": true,
       "slider": true,
       "level": 1,
-      "amount": 86244.2,
-      "lines": 31
+      "amount": 75651.56,
+      "lines": 20
     },
-    {
-      "id": "plumbing",
-      "name": "Plumbing",
-      "on": true,
-      "slider": false,
-      "level": null,
-      "amount": 56847.9,
-      "lines": 9
-    },
-    "… 6 more"
+    "… 10 more"
   ],
   "stages": [
     {
@@ -4102,10 +4106,10 @@ The engine's outcome: **answer**.
     "Outside works: A brick compound wall 1.50 m high round the plot, 48.79 m with a 3.00 m gate, painted on both faces; the open ground round the house paved, 746 sq ft",
     "Water: 5 people at 135 litres a day: a sump of 3,000 litres (3 days), an overhead tank of 750 litres (a day), a septic tank of 7,250 litres with a soak pit, and a rainwater recharge pit",
     "Stages: The structure split 23.81% to the foundation and plinth, 42.86% to the frame and slabs, alike for each floor, and 33.33% to the walls and plaster; the finishes, outside works and water from the estimate's own lines",
-    "Rooms: Living and dining 463 sq ft; Main bedroom 204 sq ft; Bedroom 2 166 sq ft; Bedroom 3 166 sq ft; Kitchen 139 sq ft; Bathroom 2 (attached) 66 sq ft; Bathroom 3 66 sq ft; Bathroom 1 65 sq ft; Passage and foyer 79 sq ft; Passage (first floor) 79 sq ft; Sit-out 115 sq ft",
+    "Rooms: In sq ft: Living and dining 463; Main bedroom 204; Bedroom 2 166; Bedroom 3 166; Kitchen 139; Bathroom 2 (attached) 66; Bathroom 3 66; Bathroom 1 65; Passage and foyer 79; Passage (first floor) 79; Sit-out 115",
     "Bathrooms: 3",
     "Ceiling height: 2.90 m",
-    "Sections: Structure, Waterproofing, Terrace, exterior and stairs, Flooring, Walls and paint, Ceiling, Bathrooms, Kitchen, Doors and windows, Electrical and lights, Plumbing, Outside works, Water",
+    "Sections: Structure, Waterproofing, Terrace, exterior and stairs, Flooring, Walls and paint, Ceiling, Bathrooms, Kitchen, Doors and windows, Electrical, Lights and decoration, Plumbing, Outside works, Water",
     "City: Pune: labour and fitted rates × 0.915",
     "… 3 more"
   ],

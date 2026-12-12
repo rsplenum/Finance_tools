@@ -146,17 +146,19 @@ export function ask(p: Paper, r: Rules = RULES): Question[] {
   // holds of its own, as the project's flows imply it (the margin at the first draw, then each year's cash available less
   // its flow), never below the gap's own floor, nil, or the gap itself when creditors exceed stock and debtors. Below it,
   // borrowing beyond the need is counted as the project's inflow.
+  // A rupee, or a billionth of the largest figure added (PROVE2): at ₹21 lakh crore crore a double holds no figure closer
+  // than ₹4, and ₹2 was raised.
   if (p.worth) {
-    let own = p.worth.margin, said = false;
+    let own = p.worth.margin, said = false, size = 0;
     for (const f of p.worth.flows) {
       const y = p.years.find((k) => k.fy === f.fy);
       if (!y || y.available === undefined || !y.wc) break;
-      own += y.available - f.amount;
+      own += y.available - f.amount; size = Math.max(size, Math.abs(y.available), Math.abs(f.amount));
       const beyond = Math.min(0, y.wc.gap) - own;
-      if (beyond > r.worth.nearRupees) { raise('worth', `In ${f.fy} the project's flow is ₹${rupees(f.amount)} against cash available of ₹${rupees(y.available)}: ₹${rupees(beyond)} of the bank's limit beyond the gap (stock and debtors less creditors, ₹${rupees(y.wc.gap)}) is counted as the project's own money.`, f.fy); said = true; break; }
+      if (beyond > r.worth.nearRupees + 1e-9 * size) { raise('worth', `In ${f.fy} the project's flow is ₹${rupees(f.amount)} against cash available of ₹${rupees(y.available)}: ₹${rupees(beyond)} of the bank's limit beyond the gap (stock and debtors less creditors, ₹${rupees(y.wc.gap)}) is counted as the project's own money.`, f.fy); said = true; break; }
     }
     const lastY = p.years[p.years.length - 1], beyondEnd = lastY?.wc ? Math.min(0, lastY.wc.gap) - (p.worth.end - p.worth.netBlock) : 0;
-    if (!said && lastY?.wc && beyondEnd > r.worth.nearRupees) raise('worth', `The project's value at the end, ₹${rupees(p.worth.end)}, is ₹${rupees(beyondEnd)} below its net fixed assets and the gap's own floor: the bank's limit beyond the gap is taken off the project's value.`, lastY.fy);
+    if (!said && lastY?.wc && beyondEnd > r.worth.nearRupees + 1e-9 * Math.max(size, Math.abs(p.worth.end))) raise('worth', `The project's value at the end, ₹${rupees(p.worth.end)}, is ₹${rupees(beyondEnd)} below its net fixed assets and the gap's own floor: the bank's limit beyond the gap is taken off the project's value.`, lastY.fy);
   }
 
   // 10. A working-capital limit far above the gap it funds (SIM22b (b)): the largest limit against the largest gap of any

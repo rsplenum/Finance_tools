@@ -181,3 +181,27 @@ export function castToTotal(parts: number[], total = parts.reduce((t, x) => t + 
   }
   return out;
 }
+
+/**
+ * A pure function of loan terms with its answers kept, by the JSON of the terms (PROVE4): a search for the largest loan
+ * works the report some hundreds of times, and each run worked the same schedule and its check up to six times. The
+ * rows are frozen, so a caller that changed one would throw rather than change the next caller's. Each route keeps its
+ * own answers: a kept answer is never another route's.
+ */
+export function keptBy<A, R extends readonly object[]>(f: (a: A) => R, most = 64): (a: A) => R {
+  const kept = new Map<string, R>();
+  return (a: A) => {
+    // JSON writes NaN, ±Infinity and null alike, and −0 as 0: each keeps its own key here, so terms with a broken figure
+    // never take the answer of terms without one.
+    const key = JSON.stringify(a, (_k, v) => (typeof v === 'number' && (!Number.isFinite(v) || Object.is(v, -0)) ? `\u0000${Object.is(v, -0) ? '-0' : v}` : v));
+    let r = kept.get(key);
+    if (r === undefined) {
+      r = f(a);
+      for (const row of r) Object.freeze(row);
+      Object.freeze(r);
+      if (kept.size >= most) kept.delete(kept.keys().next().value as string);
+      kept.set(key, r);
+    }
+    return r;
+  };
+}

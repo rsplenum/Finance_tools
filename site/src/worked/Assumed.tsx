@@ -23,7 +23,7 @@ export function ProSlot({ id, mine, reason, onBack, children }: {
   return <div data-pro={mine ? 'mine' : 'assumed'} class="pro-slot pro-slot-wide">
     {children}
     <p data-testid={`${id}-pro`} class="pro-note">
-      <span class="pro-tag" data-mine={mine || undefined}>{mine ? <><Tick />{PRO_TAG.mine}</> : PRO_TAG.assumed}</span>
+      <span class="pro-tag" data-mine={mine || undefined} data-repeat-ok>{mine ? <><Tick />{PRO_TAG.mine}</> : PRO_TAG.assumed}</span>
       {mine ? onBack && <button type="button" data-testid={`${id}-reset`} class="inline-flex min-h-6 items-center text-link underline underline-offset-4" onClick={onBack}>{PRO_TAG.back}</button>
         : reason && <span>{reason}</span>}
     </p>

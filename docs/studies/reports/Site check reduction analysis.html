@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Site Check Reduction Analysis &amp; Irreducible Architecture — Project FinSight</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --fg: #18181b;
+      --muted: #52525b;
+      --line: #d4d4d8;
+      --line-strong: #27272a;
+      --surface: #fafafa;
+      --accent: #0f766e;
+      --warn: #b45309;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0f1115;
+        --fg: #f4f4f5;
+        --muted: #a1a1aa;
+        --line: #27272a;
+        --line-strong: #d4d4d8;
+        --surface: #18181b;
+        --accent: #2dd4bf;
+        --warn: #f59e0b;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 2rem 1.25rem 4rem;
+      background: var(--bg);
+      color: var(--fg);
+      font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      font-variant-numeric: tabular-nums;
+    }
+    main { max-width: 56rem; margin: 0 auto; }
+    h1 { font-size: 1.9rem; line-height: 1.2; margin: 0 0 0.75rem; letter-spacing: -0.02em; }
+    h2 {
+      font-size: 1.3rem;
+      line-height: 1.3;
+      margin: 2.25rem 0 0.75rem;
+      padding-bottom: 0.35rem;
+      border-bottom: 1.5px solid var(--line-strong);
+    }
+    h3 { font-size: 1.05rem; margin: 1.4rem 0 0.5rem; }
+    p, li { margin: 0.45rem 0; }
+    ul, ol { padding-left: 1.35rem; }
+    a { color: var(--accent); text-underline-offset: 2px; }
+    hr { border: 0; border-top: 1px solid var(--line); margin: 1.75rem 0; }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.88em;
+      background: var(--surface);
+      padding: 0.1rem 0.3rem;
+      border-radius: 3px;
+      border: 1px solid var(--line);
+    }
+    .toc {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 1rem 1.25rem;
+      margin: 1.25rem 0 1.75rem;
+    }
+    .toc h2 { margin: 0 0 0.5rem; font-size: 0.9rem; text-transform: uppercase; letter-spacing: 0.04em; border: 0; padding: 0; color: var(--muted); }
+    .toc ol { margin: 0; padding-left: 1.2rem; columns: 2; column-gap: 2rem; }
+    @media (max-width: 640px) { .toc ol { columns: 1; } }
+    .table-wrap { overflow-x: auto; margin: 1rem 0 1.25rem; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+    th, td {
+      text-align: left;
+      vertical-align: top;
+      padding: 0.5rem 0.65rem;
+      border-bottom: 1px solid var(--line);
+    }
+    thead th {
+      border-bottom: 1.5px solid var(--line-strong);
+      font-weight: 600;
+      color: var(--fg);
+    }
+    .tag {
+      display: inline-block;
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      padding: 0.05rem 0.35rem;
+      border-radius: 3px;
+      border: 1px solid var(--line);
+      vertical-align: middle;
+    }
+    .tag-read { color: var(--accent); border-color: var(--accent); }
+    .tag-search { color: var(--warn); border-color: var(--warn); }
+    .tag-repo { color: var(--muted); }
+    .tag-calc { font-weight: 700; }
+    @media print {
+      body { padding: 0; background: #fff; color: #000; font-size: 10.5pt; }
+      a { color: #000; text-decoration: none; }
+      .toc { break-inside: avoid; }
+      h2 { break-after: avoid; }
+      table { font-size: 9pt; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1 id="critical-analysis-of-finsight-site-checks-post-chk5-minimum-restoration-architecture">Critical Analysis of FinSight Site Checks (Post-<code>CHK5</code>) &amp; Minimum Restoration Architecture</h1>
+    <p><strong>Date:</strong> 13-12-2026 <em>(Updated after <code>CHK5</code> commit <code>dc0bd732</code> / <code>D-TECH-141</code> and <code>PROVE1</code> <code>bb8476ea</code>)</em><br><strong>Scope:</strong> Re-audit of the entire verification stack (<code>scripts/</code>, <code>.github/workflows/ci.yml</code>, <code>tests/</code>, <code>worker/test/</code>), critical evaluation of Rahul's decision to remove UI/UX checks, and design of the <strong>restored minimum</strong> preserving both rapid UI evolution and non-negotiable quality/performance. Study only — zero source, test, script, or workflow files modified.<br><strong>Authoritative Verification Model:</strong> Pure TypeScript script <a href="../scripts/site-check-audit.ts" target="_blank" rel="noopener noreferrer"><code>docs/studies/scripts/site-check-audit.ts</code></a> (<code>npx tsc --strict</code> + <code>node</code> verified).</p>
+    <nav class="toc" aria-label="Contents">
+      <h2>Contents</h2>
+      <ol>
+        <li><a href="#executive-summary">Executive Summary</a></li>
+<li><a href="#1-full-re-audit-of-the-current-stack-main-at-bb8476ea">1. Full Re-Audit of the Current Stack (<code>main</code> at <code>bb8476ea</code>)</a></li>
+<li><a href="#2-critical-analysis-where-chk5-helped-vs-where-it-broke-safety">2. Critical Analysis: Where <code>CHK5</code> Helped vs Where It Broke Safety</a></li>
+<li><a href="#3-recommended-post-chk5-minimum-architecture-restored-quality-faster-ci">3. Recommended Post-<code>CHK5</code> Minimum Architecture (Restored Quality + Faster CI)</a></li>
+<li><a href="#supporting-artifacts-research-notes">Supporting Artifacts &amp; Research Notes</a></li>
+      </ol>
+    </nav>
+    <h2 id="executive-summary">Executive Summary</h2>
+    <p>Following the initial audit, Rahul executed <strong><code>CHK5</code> (<code>D-TECH-141</code>, commit <code>dc0bd732</code>)</strong>: deleting <strong><code>75</code> files / <code>10,069</code> lines</strong> (<code>site-check.mjs</code>, <code>design-checks.mjs</code>, <code>forbidden-checks.mjs</code>, <code>wizard-checks.mjs</code>, <code>load-measure.mjs</code>, <code>site-pages.mjs</code>, <code>19+</code> screenshot scripts, <code>axe-core</code>, <code>docs-sweep.yml</code>, and <strong><code>16</code> Vitest test files</strong>) and consolidating CI from <strong><code>8</code> jobs (<code>442s</code> / <code>7m 22s</code> wall clock, <code>2,120s</code> / <code>35.3 min</code> runner CPU)</strong> in <code>run 49013835126</code> into <strong><code>1</code> main job (<code>285s</code> / <code>4m 45s</code> wall clock, <code>278s</code> / <code>4.6 min</code> runner CPU, <code>-87%</code> runner compute)</strong> centered on <code>scripts/smoke.mjs</code> (<code>70</code> lines, <code>17</code> pages in <strong><code>16s</code></strong>) <span class="tag tag-repo">REPO</span>.</p>
+    <h3 id="two-part-verdict">Two-Part Verdict</h3>
+    <ol>
+<li><strong>Rahul was RIGHT (<code>~90%</code> of the deletion should stay permanently deleted):</strong> Transcript telemetry (<code>scripts/check-cost.mjs</code>, <code>docs/rows/CHK5.md</code>) proved checks burned <strong><code>59%</code> of session hours (<code>71h</code> / <code>119h</code>)</strong> and <strong><code>23.5%</code> of tokens (<code>262M</code> / <code>1,120M</code>)</strong>. Cutting rigid UI/taste policing (<code>proportion</code>, <code>space</code>, <code>103</code> copy assertions, <code>flow-words</code>, <code>one-language</code>, <code>44px</code> AAA phone rules, <code>questionsCheck</code> field ceilings, <code>37</code> CDP <code>CPUx4</code> throttled exports, <code>7s/68s</code> blind motion sleeps, and <code>5</code> CI shards) was the correct engineering move while UI/UX is iterating rapidly.</li>
+<li><strong>However, cutting <code>site-check.mjs</code> wholesale into <code>70</code>-line <code>smoke.mjs</code> left <code>7</code> critical non-taste blind spots</strong> (dead AdSense built-HTML check <code>checkBuiltAds</code>, zero browser <code>?pay=on</code> Razorpay tests, zero live Chrome PDF/XLSX/DOCX export verification, zero runtime <code>localStorage</code> <code>PAN</code> redaction / <code>Carry on</code> / <code>Clear all -&gt; Undo</code> tests, skipped <code>/404.html</code> and <code>/clients/</code>, deleted <code>no-disclaimers</code> law guard, and zero <code>390px</code> horizontal overflow / minimal WCAG 2.2 AA accessibility guard).</li>
+<li><strong>Meanwhile, <code>npm test</code> (<code>180s</code> = <code>68%</code> of CI) replaced Playwright as the true bottleneck <span class="tag tag-repo">REPO</span> <span class="tag tag-calc">CALC</span>:</strong> Profiling all <strong><code>157</code> Vitest files</strong> (<code>148</code> in <code>tests/</code> + <code>9</code> in <code>worker/test/</code>, <code>1,125s</code> total thread CPU) reveals <strong><code>35%</code> of all Vitest compute sits in <code>4</code> files</strong> (<code>dscr.sim.test.ts</code>, <code>prove.sim.test.ts</code>, <code>capacity.test.ts</code>, <code>report-page.test.ts</code>).</li>
+</ol>
+    <p><strong>Recommendation:</strong> Keep all UI/taste cuts deleted, <strong>restore only the <code>7</code> non-taste safety gates cleanly (<code>+18s</code> browser time)</strong>, and trim the top-4 Vitest heavyweights on PR runs (<strong><code>-105s</code></strong>). Result: <strong>zero blind spots AND <code>-38%</code> faster CI (<code>177s</code> vs today's <code>285s</code>)</strong>, scaling flat at <strong><code>180s</code></strong> even after <strong><code>86</code> <code>SEO2–4</code> pages (<code>N=104</code>)</strong> launch!</p>
+    <div class="table-wrap"><table><thead><tr><th>Architecture Profile <span class="tag tag-calc">CALC</span></th><th>Routes (<code>N</code>)</th><th>Browser Contexts</th><th>Blind Spots</th><th>Browser Time</th><th>Vitest Time</th><th>CI Wall Clock</th><th>CI Runner CPU</th></tr></thead><tbody>
+<tr><td><strong>Pre-<code>CHK5</code> Legacy (<code>run 49013835126</code>)</strong></td><td><code>18</code></td><td><code>518</code></td><td><code>0</code></td><td><code>~1,087s</code></td><td><code>194s</code></td><td><strong><code>442s</code> (<code>7m 22s</code>)</strong></td><td><strong><code>2,120s</code> (<code>35.3m</code>)</strong></td></tr>
+<tr><td><strong>Current Post-<code>CHK5</code> (<code>run 49019376297</code>)</strong></td><td><code>18</code></td><td><code>17</code></td><td><strong><code>7</code></strong></td><td><strong><code>16s</code></strong></td><td><strong><code>180s</code></strong></td><td><strong><code>285s</code> (<code>4m 45s</code>)</strong></td><td><strong><code>278s</code> (<code>4.6m</code>)</strong></td></tr>
+<tr><td><strong>Recommended Restoration (<code>N=18</code>)</strong></td><td><code>18</code></td><td><code>20</code></td><td><strong><code>0</code></strong></td><td><strong><code>34s</code></strong></td><td><strong><code>75s</code></strong></td><td><strong><code>177s</code> (<code>2m 57s</code>)</strong></td><td><strong><code>177s</code> (<code>3.0m</code>)</strong></td></tr>
+<tr><td><strong>Current <code>CHK5</code> Post-<code>SEO2–4</code></strong></td><td><code>104</code></td><td><code>103</code></td><td><strong><code>7</code></strong></td><td><code>97s</code></td><td><code>180s</code></td><td><code>347s</code> (<code>5m 47s</code>)</td><td><code>347s</code> (<code>5.8m</code>)</td></tr>
+<tr><td><strong>Recommended Restoration Post-<code>SEO2–4</code></strong></td><td><code>104</code></td><td><strong><code>22</code></strong></td><td><strong><code>0</code></strong></td><td><strong><code>36s</code></strong></td><td><strong><code>75s</code></strong></td><td><strong><code>180s</code> (<code>3m 00s</code>)</strong></td><td><strong><code>180s</code> (<code>3.0m</code>)</strong></td></tr>
+</tbody></table></div>
+    <hr>
+    <h2 id="1-full-re-audit-of-the-current-stack-main-at-bb8476ea">1. Full Re-Audit of the Current Stack (<code>main</code> at <code>bb8476ea</code>) <span class="tag tag-repo">REPO</span></h2>
+    <p>Empirical timings from GitHub Actions <code>run 49019376297</code> (<code>PROVE1</code>, single CI job) and local inspection show:</p>
+    <ul>
+<li><strong><code>scripts/</code> (<code>34</code> files, <code>5,041</code> lines):</strong> <code>scripts/verify.mjs</code> (<code>47</code> lines) now runs only <code>no-python.mjs --tracked</code>, <code>npm run typecheck</code>, <code>npx vitest run</code>, and under <code>--smoke</code>: <code>npm run build</code> + <code>node scripts/smoke.mjs</code>.</li>
+<li><strong><code>tests/</code> (<code>148</code> files, <code>27,718</code> lines) + <code>worker/test/</code> (<code>9</code> files):</strong> <strong><code>157</code> Vitest files, <code>3,124+</code> tests (<code>180s</code> in Linux CI)</strong>. Top 4 CPU consumers out of <code>1,124,935 ms</code> cumulative thread time: <code>dscr.sim.test.ts</code> (<code>146.3s</code>), <code>prove/prove.sim.test.ts</code> (<code>96.9s</code>), <code>capacity.test.ts</code> (<code>89.3s</code>), <code>report-page.test.ts</code> (<code>64.3s</code>) — together <strong><code>35%</code> of total Vitest compute</strong> (<code>top 15 = 66%</code>).</li>
+<li><strong>Local macOS Friction Discovered <span class="tag tag-repo">REPO</span>:</strong> Running <code>npm run verify -- --smoke</code> locally fails on case-insensitive APFS (<code>site/src/worked/Scenarios.tsx</code> colliding with <code>scenarios.ts</code> as <code>TS1149</code>) and in <code>worker/test/d1.ts</code> (<code>new URL(..., import.meta.url).pathname</code> leaving <code>%20</code> in repo paths with spaces). Both pass in Linux CI (<code>/home/runner/work/</code>).</li>
+<li><strong><code>scripts/smoke.mjs</code> (<code>70</code> lines, <code>16s</code> CI):</strong> Opens <code>17</code> <code>*/index.html</code> directories in <code>site/dist/</code> at <code>390x844</code>, stubs <code>**/api/** -&gt; 204</code>, asserts <code>HTTP === 200</code>, origin <code>=== BASE</code>, zero <code>pageerror</code>/<code>console.error</code>/<code>&gt;=400</code> responses, <code>&lt;astro-island[ssr]&gt;</code> hydration, and clicks the first visible <code>[data-testid="example-load"]</code> on <code>7</code> tools (<code>/cma/</code>, <code>/dscr/</code>, <code>/eligibility/</code>, <code>/estimate/</code>, <code>/project-report/</code>, <code>/projections/</code>, <code>/repayment-schedule/</code>).</li>
+</ul>
+    <hr>
+    <h2 id="2-critical-analysis-where-chk5-helped-vs-where-it-broke-safety">2. Critical Analysis: Where <code>CHK5</code> Helped vs Where It Broke Safety</h2>
+    <h3 id="what-was-right-to-cut-forever">What Was Right to Cut Forever</h3>
+    <ul>
+<li><strong>Subjective design/copy checks:</strong> <code>design-checks.mjs</code> (<code>914</code> lines), <code>wizard-checks.mjs</code> (<code>440</code> lines), <code>load-measure.mjs</code> (<code>369</code> lines), <code>look-report.mjs</code>, <code>design-review.mjs</code>, <code>words-dump.mjs</code>, <code>19</code> orphaned <code>*-shots.mjs</code> scripts, and <code>15</code> of the <code>16</code> deleted Vitest word/layout specs (<code>assumed-words</code>, <code>cma-ways</code>, <code>cover-art</code>, <code>dscr-in-place</code>, <code>dscr-ways</code>, <code>flow-words</code>, <code>home-film</code>, <code>home-films</code>, <code>no-equation-in-sentence</code>, <code>one-language</code>, <code>rahul-repeats</code>, <code>report-answers</code>, <code>report-companion</code>, <code>say-it-once</code>, <code>verdict</code>).</li>
+<li><strong>CI runner waste &amp; flaky throttles:</strong> <code>5</code>-shard matrix overhead, unconditional <code>forbiddenChecks</code> sleeps (<code>7s</code>/<code>68s</code>), and <code>37</code> <code>CPUx4</code> CDP downloads.</li>
+</ul>
+    <h3 id="seven-critical-non-taste-blind-spots-introduced-by-chk5">Seven Critical Non-Taste Blind Spots Introduced by <code>CHK5</code> <span class="tag tag-repo">REPO</span></h3>
+    <ol>
+<li><strong>Orphaned Built-HTML AdSense Gate (<code>checkBuiltAds</code>):</strong> <code>tests/ads.test.ts</code> only tests synthetic HTML strings <code>page(...)</code>. <code>scripts/ads-check.mjs:checkBuiltAds()</code> — the sole check guarding real <code>site/dist/**/*.html</code> against misplaced AdSense slots — has <strong>zero callers</strong> in <code>verify.mjs</code> or <code>ci.yml</code>.</li>
+<li><strong>Zero Browser Paywall Testing (<code>PAY1</code>):</strong> <code>site/src/pay.ts</code> has zero Chromium test (<code>?pay=on</code>, preview <code>PREVIEW</code> PDF stamp, missing-name block, <code>/api/pay/done</code> retry, <code>paid until</code> unlock, borrower isolation). Toggling <code>engine/data/price.json</code> <code>"live": true</code> carries unverified payment-UI risk.</li>
+<li><strong>Zero Live Browser Document Exports + <code>eligibility/document.ts</code> Coverage Gap:</strong> <code>smoke.mjs</code> never clicks <code>Download PDF</code> / <code>XLSX</code> / <code>DOCX</code> in Chromium, leaving browser <code>Blob</code>/CSP/polyfill regressions invisible; <code>site/src/eligibility/document.ts</code> also has zero standalone Vitest <code>pdfOf</code>/<code>xlsxOf</code>/<code>docxOf</code> test outside <code>home-samples.test.ts</code>.</li>
+<li><strong>Static-Only Privacy Check Misses Runtime <code>localStorage</code> (<code>PRIV1</code>, <code>D-BIZ-07</code>, <code>S16</code>):</strong> <code>tests/privacy.test.ts</code> greps source text, never running <code>/api/read</code> in Chromium or checking <code>localStorage</code> for raw <code>PAN</code>, <code>%PDF</code>, <code>&lt;20KB</code> size cap, reload <code>Carry on</code>, or <code>Clear all -&gt; Undo</code>.</li>
+<li><strong>Silent <code>example-load</code> Clicks + Uncovered <code>/404.html</code> &amp; <code>/clients/</code>:</strong> <code>smoke.mjs</code> skips <code>/404.html</code> (<code>17</code> of <code>18</code> HTML files), never asserts computed DOM output after clicking <code>example-load</code>, and never exercises <code>/clients/</code>.</li>
+<li><strong>Law/Credibility Disclaimer Guard Deleted (<code>tests/no-disclaimers.test.ts</code>):</strong> <code>36</code> lines (<code>&lt;5ms</code>) that prevented banned <code>"not a CA's"</code> / <code>"not a valuation"</code> phrases from slipping back into lender-facing PDFs (<code>D-UX-439</code>).</li>
+<li><strong>Zero Functional Mobile Overflow or Minimal WCAG 2.2 AA Check:</strong> Cutting rigid aesthetic checks (<code>proportion</code>, <code>space</code>, <code>44px</code> AAA) makes sense; cutting <code>scrollWidth &lt;= innerWidth + 2</code> (buttons pushed off-screen on <code>390px</code> phones) and minimal <code>axe-core</code> label/contrast/keyboard focus checks (<code>~0.25s/page</code> in the <em>already-open</em> <code>smoke.mjs</code> tab) sacrifices essential accessibility and broken-layout protection for negligible time savings (<code>~4s</code>).</li>
+</ol>
+    <hr>
+    <h2 id="3-recommended-post-chk5-minimum-architecture-restored-quality-faster-ci">3. Recommended Post-<code>CHK5</code> Minimum Architecture (Restored Quality + Faster CI)</h2>
+    <p>Keep all UI/UX taste checks deleted; implement these four lightweight changes:</p>
+    <ol>
+<li><strong>Add <code>site-static</code> Node pass (<code>~0.4s</code>, <code>0</code> browser boots):</strong> Run existing <code>checkBuiltAds</code> across <strong>100% of <code>site/dist/**/*.html</code></strong> (<code>N=18</code> today / <code>N=104</code> post-<code>SEO2–4</code>), check external origins (<code>&lt;script&gt;</code>/<code>&lt;link&gt;</code>/<code>&lt;iframe&gt;</code>) &amp; <code>PAN</code> inputs, enforce JS/font bundle byte budgets (<code>Q1</code>), restore <code>tests/no-disclaimers.test.ts</code> (<code>&lt;5ms</code>), and add one <code>eligibility/document.ts</code> export test.</li>
+<li><strong>Upgrade <code>scripts/smoke.mjs</code> (<code>16s -&gt; ~26s</code> in 1 tab per template; capped at <code>20</code> pages post-<code>SEO2–4</code>):</strong> Include <code>/404.html</code>, assert computed DOM text updates after <code>example-load</code>, click <code>Download PDF</code> once unthrottled on core exporters (<code>9</code> exports, <code>~0.15s</code> each), smoke-check <code>/clients/</code>, and run fast non-taste <code>scrollWidth &lt;= innerWidth + 2</code> + <code>&lt;16px</code> input + focused WCAG <code>axe-core</code> (<code>label</code>, <code>button-name</code>, <code>color-contrast</code>, <code>aria-valid-attr</code>) inside the <em>already-open</em> <code>390x844</code> page (<code>+0</code> context boots!).</li>
+<li><strong>Add <code>2</code> focused non-UI flows (<code>~8s</code>):</strong> <code>pay-gate</code> (<code>?pay=on</code> Razorpay stub + preview + <code>/api/pay/done</code> retry + borrower isolation) and <code>storage-and-privacy</code> (CMA <code>/api/read</code> + runtime <code>localStorage</code> <code>PAN</code>/size/<code>Carry on</code>/<code>Clear all -&gt; Undo</code> + <code>/</code> dark inline boot).</li>
+<li><strong>Fix the <code>180s</code> Vitest bottleneck &amp; macOS friction (<code>180s -&gt; ~75s</code>):</strong> Run <code>2</code> PR seeds vs <code>8</code> <code>main</code> seeds in <code>tests/dscr.sim.test.ts</code>, reuse compiled fixture docs inside <code>tests/report-page.test.ts</code> &amp; <code>capacity.test.ts</code>, rename colliding <code>site/src/worked/Scenarios.tsx</code> vs <code>scenarios.ts</code>, and decode <code>fileURLToPath</code> in <code>worker/test/d1.ts</code>.</li>
+</ol>
+    <p><strong>Net Impact:</strong> Restores <strong>100% of money, law, privacy, payment, export, and WCAG AA accessibility protection (<code>0</code> blind spots)</strong> while cutting CI wall clock <strong><code>-38%</code></strong> below current <code>CHK5</code> (<strong><code>177s</code> vs <code>285s</code></strong>, and <strong><code>180s</code></strong> post-<code>SEO2–4</code>).</p>
+    <hr>
+    <h2 id="supporting-artifacts-research-notes">Supporting Artifacts &amp; Research Notes</h2>
+    <ul>
+<li><strong>Verification &amp; Model Script:</strong> <a href="../scripts/site-check-audit.ts" target="_blank" rel="noopener noreferrer"><code>docs/studies/scripts/site-check-audit.ts</code></a> — run <code>npx tsc --ignoreConfig --noEmit --target ES2022 --module ESNext --strict docs/studies/scripts/site-check-audit.ts &amp;&amp; node docs/studies/scripts/site-check-audit.ts</code></li>
+<li><strong>Post-<code>CHK5</code> Inventory, Vitest Profile &amp; Blind Spots:</strong> <a href="../research_notes/Site%20check%20reduction/check_inventory_and_overlap.md" target="_blank" rel="noopener noreferrer"><code>check_inventory_and_overlap.md</code></a></li>
+<li><strong>Evaluation &amp; Restored Minimum Design:</strong> <a href="../research_notes/Site%20check%20reduction/irreducible_minimum_architecture.md" target="_blank" rel="noopener noreferrer"><code>irreducible_minimum_architecture.md</code></a></li>
+</ul>
+  </main>
+</body>
+</html>

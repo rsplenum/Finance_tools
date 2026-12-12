@@ -16,7 +16,7 @@ const under = (...dirs) => (f) => dirs.some((d) => f.startsWith(d));
 /** Shared: any change here means every test. */
 const SHARED = [
   /^package(-lock)?\.json$/, /^vitest\.config\./, /^tsconfig[^/]*\.json$/, /^site\/tsconfig[^/]*\.json$/, /^tests\/[^/]+\.d\.ts$/,
-  /^scripts\/(test-pick|verify|site-pages)\.mjs$/, /^\.github\/workflows\//,
+  /^scripts\/(test-pick|verify|smoke)\.mjs$/, /^\.github\/workflows\//,
 ];
 
 /** The files that read other files by path, from a test or a module a test imports, and what each reads. A test runs
@@ -33,14 +33,8 @@ export const READERS = {
   'tests/report-compose.test.ts': (f) => f === 'engine/report-compose.ts',
   'tests/sure.test.ts': under('engine/data/'),
   'tests/json-keys.test.ts': (f) => f.endsWith('.json') && ['engine/data/', 'site/src/', 'docs/', 'tests/prove/', 'tests/fixtures/'].some((d) => f.startsWith(d)), // a key twice (DUP1)
-  'tests/verdict.test.ts': under('site/src/'),
   'tests/keypad.test.ts': under('site/src/'), // every .tsx's inputMode and hints (RC-1)
-  'tests/rahul-repeats.test.ts': under('site/src/'), // every .tsx's date boxes and buttons (EL-28)
-  'tests/no-disclaimers.test.ts': under('site/src/', 'engine/'), // every source line for a disclaimer (UX-42.4, D-UX-439)
-  'tests/no-equation-in-sentence.test.ts': (f) => /\.tsx?$/.test(f) && under('site/src/', 'engine/')(f), // every template's figures weighed in words (EQN1, UX-42.1)
-  'tests/one-language.test.ts': under('site/src/'), // every .ts, .tsx, .astro and .css for the one number style (KIT2)
   'tests/privacy.test.ts': under('site/', 'worker/', 'engine/'),
-  'site/src/home/films.ts': under('site/src/films/', 'site/public/film/'),
   'scripts/ads-check.mjs': (f) => f === 'site/src/ads.json' || f === 'site/src/site.ts', // and the built site (ADS1)
   'site/ads.mjs': (f) => f === 'site/src/ads.json', // ads.txt at build (ADS1)
   'tests/ads.test.ts': (f) => ['site/src/site.ts', 'site/public/_headers', 'site/sitemap.mjs'].includes(f),
@@ -50,7 +44,7 @@ export const READERS = {
 };
 
 /** Writes only, or reads only what it wrote itself (a temporary folder): no file of the repo. */
-const NO_READS = new Set(['tests/read.test.ts', 'tests/home-films.test.ts']);
+const NO_READS = new Set(['tests/read.test.ts']);
 
 const READS = /\b(readFileSync|readFile|readdirSync|readdir|existsSync|statSync|lstatSync|opendirSync|createReadStream|execSync|execFileSync|spawnSync|globSync)\s*\(|import\.meta\.glob|\bimport\s*\(\s*`|\brequire\s*\(|['"]\.{1,2}\/[^'"]*\?(raw|url)['"]/;
 const NOTE = /\.md$/;
@@ -113,8 +107,8 @@ function selfTest() {
   const cases = [];
   const check = (name, got, want) => cases.push({ name, ok: JSON.stringify(got) === JSON.stringify(want), got });
   const here = () => true;
-  check('a data file: vitest finds the tests that import it; sure.test reads every data file; privacy and no-disclaimers read engine/',
-    testsFor(['engine/data/defaults.json'], { exists: here }).related, ['engine/data/defaults.json', 'scripts/twins.mjs', 'tests/json-keys.test.ts', 'tests/no-bank-name.test.ts', 'tests/no-disclaimers.test.ts', 'tests/privacy.test.ts', 'tests/sure.test.ts']);
+  check('a data file: vitest finds the tests that import it; sure.test reads every data file; privacy reads engine/',
+    testsFor(['engine/data/defaults.json'], { exists: here }).related, ['engine/data/defaults.json', 'scripts/twins.mjs', 'tests/json-keys.test.ts', 'tests/no-bank-name.test.ts', 'tests/privacy.test.ts', 'tests/sure.test.ts']);
   check('a test changed: that test, and the two that read every file',
     testsFor(['tests/dscr.test.ts'], { exists: here }).related, ['scripts/twins.mjs', 'tests/dscr.test.ts', 'tests/no-bank-name.test.ts']);
   check('a note only: no import reaches it, but the bank-name and figure sweeps read it',
@@ -124,9 +118,8 @@ function selfTest() {
   check('the map of figures: the tests of figures, through figures.mjs and twins.mjs',
     testsFor(['docs/twins.json'], { exists: here }).related.filter((f) => f.startsWith('scripts/')), ['scripts/figures.mjs', 'scripts/twins.mjs']);
   check('a fixture read by path: its test', testsFor(['tests/fixtures/drafts.json'], { exists: here }).related.includes('tests/drafts.test.ts'), true);
-  check('a film added: films.ts, and so every test that imports it', testsFor(['site/public/film/new.mp4'], { exists: here }).related.includes('site/src/home/films.ts'), true);
-  check('a page of the site: verdict.test and privacy.test read site/src by path',
-    ['tests/verdict.test.ts', 'tests/privacy.test.ts'].every((t) => testsFor(['site/src/cma/Read.tsx'], { exists: here }).related.includes(t)), true);
+  check('a page of the site: privacy.test reads site/src by path',
+    ['tests/privacy.test.ts'].every((t) => testsFor(['site/src/cma/Read.tsx'], { exists: here }).related.includes(t)), true);
   for (const f of ['package.json', 'package-lock.json', 'vitest.config.ts', 'tsconfig.json', 'scripts/test-pick.mjs', 'scripts/verify.mjs', 'tests/node-fs.d.ts'])
     check(`a shared file means every test: ${f}`, testsFor(['docs/a.md', f], { exists: here }).all, true);
   check('a code file gone means every test', testsFor(['engine/old.ts'], { exists: () => false }), { all: true, why: 'a file gone: engine/old.ts' });
@@ -138,7 +131,7 @@ function selfTest() {
 
   // This repo: the walk reaches the tests, and every file there that reads by path is in a table.
   const walked = reached();
-  check('the walk reaches the tests and what they import', ['tests/dscr.test.ts', 'tests/map.test.ts', 'scripts/twins.mjs', 'site/src/home/films.ts'].every((f) => walked.includes(f)), true);
+  check('the walk reaches the tests and what they import', ['tests/dscr.test.ts', 'tests/map.test.ts', 'scripts/twins.mjs'].every((f) => walked.includes(f)), true);
   check('every file the tests reach that reads by path is in a table', unknownReaders(), []);
   check('every reader in the table is still there and still reached', Object.keys(READERS).filter((f) => !walked.includes(f)), []);
   const planted = readFileSync(join(ROOT, 'tests/dscr.test.ts'), 'utf8');

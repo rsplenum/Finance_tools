@@ -1,0 +1,37 @@
+{
+ "id": "report-worth-huge",
+ "found": "docs/FINDINGS.md F9386: 1 of 20,000 businesses",
+ "kind": "asks",
+ "tool": "report",
+ "check": "9. The project's return counts only the project's money",
+ "world": {
+  "seed": 10931,
+  "who": "company",
+  "year": 2026,
+  "style": "emi",
+  "holidayInterest": "paid",
+  "eligLoan": "home",
+  "facts": {
+   "cost": 5000000,
+   "plantPct": 60,
+   "loanPct": 70,
+   "loans": 1,
+   "ratePct": 10.5,
+   "holiday": 360,
+   "instalments": 72,
+   "salesTimes": 1.09,
+   "marginPct": 30,
+   "fixedPct": 12,
+   "growthPct": 100,
+   "monthsToStart": 3,
+   "stockDays": 10,
+   "debtorDays": 0,
+   "creditorDays": 20,
+   "wcPct": 10,
+   "runningPct": 0,
+   "startMonth": 7,
+   "ownerAge": 40
+  }
+ },
+ "mended": "Question 9 allows a rupee and a billionth of the largest figure it adds: at ₹21 lakh crore crore a double holds no figure closer than ₹4 (`engine/prove/questions.ts`)"
+}
