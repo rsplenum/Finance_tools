@@ -53,6 +53,37 @@ Checks: the estimate's site check (22 checks, 0 findings; city by tile, the room
 
 Before and after: `docs/rows/flow3/before/estimate-*` against `docs/rows/flow3/after/estimate-*` (partly filled and the result, 390 and 1440 px).
 
+## The CMA (12-12-2026, the fourth tool)
+
+Rahul: "for the next tool left: the CMA (its books in eight steps by the accounts' own sections, the case rail on the right, D-UX-433)".
+
+- **The books in eight steps by the accounts' own sections** (`BOOK_STEPS` in `site/src/cma/heads.ts`): Sales, Running costs, Interest, depreciation and tax, The owners' money, Borrowings, Owed to others, Fixed assets, Stock, debtors and cash. Each of the 25 heads sits in exactly one step (`tests/cma-steps.test.ts`). The 25-box grid is gone.
+- **The walk**: Your figures, The statement (only when reading one), the eight book steps, Sales next year, Limit today, Your CMA: 12 steps typed, 13 read. With no books it stays three (figures, sales, the CMA): the choice map already rules out today's limit there, so the demo's fourth step does not show.
+- **Each book step is a ledger** (`BookLedger` in `Front.tsx`): the heads down the side, a box an audited year, the year said once over its column; the engine's subtotal closes the step it completes (gross profit after the costs, net profit after interest and tax, all it owes and owns, all it has, and whether the two sides balance, year by year). The label sits beside its boxes only when the ledger's own width leaves room (a container query), else over them as on a phone.
+- **Years are added and removed on any book step** (+ Add FY …, Remove FY … with Undo); Professional asks all three.
+- **The case rail on the right**, each book step read back with the latest year's figures, each changed in place; earlier years counted.
+- **Continue lists the empty boxes first** (`Empties`), a tap to each; the second press carries on. A head the engine refuses (intangibles, due within 12 months, a balance that does not hold) is routed to the step that asks it.
+
+Checks: `tests/cma-steps.test.ts` (6), the CMA tests and `flow-cma` pass.
+
+Before and after: `docs/rows/flow3/before/cma-*` against `docs/rows/flow3/after/cma-*` (partly filled, a book step and the result, 390 and 1440 px).
+
+Review (one fresh agent): two MUSTs fixed: the Undo beside "FY … removed" now puts back that year whatever was typed since; a book figure typed before the first question is answered makes the way "typed", so its boxes are checked, read back and counted.
+
+### Carried (SHOULD and MINOR, for a later row)
+
+- The rail shows earlier years only as a count under Sales; an earlier year's unreadable figure is not flagged there.
+- In Simple, the intangibles box shows only while the engine refuses its figure; once right it is reachable only under More options.
+- In read mode, the read-from-your-statement line shows on the book steps before any file is read.
+- `yearB`, `BOOKS` and ReadStatement's `asks`/`onOpen` are now unused.
+- No browser test yet for remove-year and its Undo, Continue listing empty boxes, or skipping the first question.
+
 ## Left for the next rows
 
-The CMA (eight steps, next), the projections and the schedule, each from its demo, one a row.
+The projections and the schedule, each from its demo, one a row. The CMA's walk used this row's budget, so they were not started here.
+
+## End of the CMA row (12-12-2026)
+
+- Merged: PR #521, the CMA's books in eight steps by the accounts' own sections, a ledger a step, the case rail on the right.
+- Carried: the five points under "Carried" above; the projections and the schedule are the next rows of FLOW3.
+- For Rahul: nothing waits on you; walk the CMA at the branch preview and say if it is better.

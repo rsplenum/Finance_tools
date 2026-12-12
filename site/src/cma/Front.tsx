@@ -29,12 +29,13 @@ import { PaperPart } from '../Paper';
 import { isoDate } from '../download';
 import { MoreLine, countMore, keepPlace } from '../worked/Assumed';
 import { cellBad, existingProblem, CaseBox, CmaHow, CollateralBox, Download, ExistingBox, Grid, IntangiblesBox, Lead, QuasiBox, Result, TaxByBox, YearBox, type Was } from './Cma';
-import { ReadStatement, TypeOrNil } from './Read';
-import { FULL, gapWords, gapsOf } from './gaps';
+import { ReadStatement } from './Read';
+import { Empties, GO } from '../worked/go';
+import { FULL, gapWords, gapsOf, type Gap } from './gaps';
 import { fitted, rulesFor, type CmaWay } from './choices';
 import { first, isPencil, MOST, pencilCount, salesText, withAhead, type Pencil } from './ahead';
 import { applyCmaPlan, levelsOf, undoCmaPlan, type CmaChange, type CmaLevers } from './levers';
-import { cellInto, doneOf, keptWay, leftOf, moreOf, openAt, salesInto, stopsOf, waitsOn, type Left, type Stop } from './heads';
+import { BOOK_IDS, BOOK_STEPS, cellInto, doneOf, headsOf, isBook, keptWay, leftOf, moreOf, openAt, salesInto, stopsOf, waitsOn, type BookStop, type Left, type Stop } from './heads';
 import { ExampleLink, ExampleScope, type ExampleCase } from '../LoadExample';
 import { HEADS, amountOf, columnsOf, emptyState, exampleState, preview, startYearOf, subtotals, tidyAmount, type CmaState } from './model';
 import { ClientBand, ClientLink, useClientFor } from '../clients/ForClient';
@@ -91,8 +92,10 @@ function CmaOne({ example, onLoad, onClear }: { example: boolean; onLoad: () => 
   const pop = useStepPop(F.heads as Record<string, string>);
   // A sales figure typed that the engine cannot read: kept in its box with what is wrong, never written.
   const [salesBad, setSalesBad] = useState<{ t: string; problem: string }>();
-  // Whether a statement is open in the reader: its own boxes then ask what it left out (said once).
-  const [reading, setReading] = useState(false);
+  // How many audited years the book steps show (FLOW3): the latest, and each earlier one added; a year with a figure always shows.
+  const [years, setYears] = useState(1);
+  // The year last removed, with what it held, so its own Undo puts back that year whatever was typed since.
+  const [removed, setRemoved] = useState<{ fy: string; y: YearId; fig: CmaState['figures'][YearId]; intan: string }>();
   // The year each narrow grid shows, a card a year (UXR6): the books' and the years ahead's.
   const [yearB, setYearB] = useState<YearId>(LATEST), [yearA, setYearA] = useState<YearId>('est');
   // "Use this plan" (MV4): the fields it wrote, each marked with what it was, until undone or kept.
@@ -142,7 +145,7 @@ function CmaOne({ example, onLoad, onClear }: { example: boolean; onLoad: () => 
   const p = useMemo(() => preview(noToday ? { ...fit, existingLimit: '0' } : fit), [fit, noToday]);
   const pAll = useMemo(() => (noToday ? preview(fit) : p), [fit, noToday, p]);
   const lv = pAll.view && !pAll.blocked ? levelsOf(fit) : undefined;
-  const lefts = leftOf({ fit, way, pro, whole: books, ahead: shown.needs, needs: pAll.needs, waits: waitsOn(lv), reading: reading && way === 'read' && !pro });
+  const lefts = leftOf({ fit, way, pro, whole: books, ahead: shown.needs, needs: pAll.needs, waits: waitsOn(lv), });
   const stops = stopsOf(way);
   const all: Left[] = stops.flatMap((x) => lefts[x]), total = all.length;
   const one = books ? undefined : first(fit, ink);
@@ -161,7 +164,7 @@ function CmaOne({ example, onLoad, onClear }: { example: boolean; onLoad: () => 
   // The heads: one open at a time, the others drawn and hidden, so a link or a missing answer can open its head.
   const flip = (id: Stop) => {
     root.current?.querySelectorAll<HTMLElement>('[data-step]').forEach((el) => { el.hidden = el.dataset.step !== id; });
-    setHead(id);
+    setHead(id); setRemoved(undefined);
   };
   const into = (el: Element) => { const at = el.closest<HTMLElement>('[data-step]'); if (!at?.hidden) return; if (head === LAST) pop.open(at.dataset.step!, el.id || undefined); else flip(at.dataset.step as Stop); };
   const goHead = (id: Stop) => { flip(id); afterDraw(() => headInView(root.current, id, id === LAST)); };
@@ -200,13 +203,16 @@ function CmaOne({ example, onLoad, onClear }: { example: boolean; onLoad: () => 
     woke.current = true;
     flip(openAt(stops, lefts));
   }, [s, way, past.length, held.on]);
+  // A book figure typed with no way chosen yet (Continue anyway past the first question) makes the way "typed", so its
+  // boxes are checked, read back on the rail and counted, never left unchecked.
+  useEffect(() => { if (!way && woke.current) { const w = keptWay('', s); if (w) setWay(w); } }, [s, way]);
 
   const startOver = () => {
     setCleared({ ...latest.current, way }); setPast([]); setBoth({ s: blank(), pencil: {} }); setWay(''); setGstParts(undefined);
     setUsed([]); setSalesBad(undefined); flip('figures');
   };
   const undo = () => { const last = past[past.length - 1]; if (!last) return; setPast(past.slice(0, -1)); setBoth(last); setSalesBad(undefined); };
-  const pickWay = (w: Way) => { setWay(w); if (w === 'none' && (head === 'books' || head === 'limit')) flip('figures'); };
+  const pickWay = (w: Way) => { setWay(w); if ((w === 'none' && (isBook(head) || head === 'limit')) || (w !== 'read' && head === 'statement')) flip('figures'); };
 
   // Where the reader stands, for the rules every tool shares (worked/Flow.tsx).
   const flow: Flow = { tool: 'cma', at: whole ? 'answer' : 'form', way: pro ? 'pro' : 'simple', left: total };
@@ -223,9 +229,20 @@ function CmaOne({ example, onLoad, onClear }: { example: boolean; onLoad: () => 
   };
   const salesNow = salesText(fit), salesPen = isPencil(s, pencil, 'proj', 'sales');
   const gaps = way === 'read' || way === 'type' ? gapsOf(fit) : undefined;
-  // Simple's gaps card: the reader's own boxes ask a statement's gaps while it is open, and the latest year typed is the card's.
-  const asked = pro ? undefined : (way === 'read' && !reading ? gaps : way === 'type' ? gaps?.filter((g) => g.year !== LATEST) : undefined);
-  const askedN = asked?.reduce((n, g) => n + g.heads.length, 0) ?? 0;
+  // The audited years the book steps show, the oldest first: the latest, those added, and any year holding a figure; all three in Professional.
+  const AUD: YearId[] = ['a3', 'a2', 'a1'];
+  const deepest = Math.max(1, ...AUD.map((y, k) => (HEADS.some((h) => s.figures[y][h.id]?.trim()) || s.intangibles[y].trim() ? k + 1 : 0)));
+  const nYears = pro ? 3 : Math.min(3, Math.max(years, deepest));
+  const shownYears = AUD.slice(0, nYears).reverse();
+  const fyOf = (y: YearId) => columnsOf(s.startYear).find((c) => c.id === y)?.fy ?? '';
+  const addYear = () => setYears(nYears + 1);
+  // Remove takes the earliest year shown off every book step, its figures with it, under the page's one Undo.
+  const removeYear = () => { const y = AUD[nYears - 1]; setRemoved({ fy: fyOf(y), y, fig: s.figures[y], intan: s.intangibles[y] ?? '' });
+    setS((x) => ({ ...x, figures: { ...x.figures, [y]: Object.fromEntries(HEADS.map((h) => [h.id, ''])) as CmaState['figures'][YearId] },
+    intangibles: { ...x.intangibles, [y]: '' } })); setYears(nYears - 1); };
+  const putBack = () => { const r = removed; if (!r) return; setS((x) => ({ ...x, figures: { ...x.figures, [r.y]: r.fig }, intangibles: { ...x.intangibles, [r.y]: r.intan } }));
+    setYears(AUD.indexOf(r.y) + 1); setRemoved(undefined); };
+  const intangiblesAsked = pAll.needs.some((n) => /intangible/.test(n));
   const rules = rulesFor(way, shown.ahead);
   const grids = (years: YearId[], year: YearId, pick: (y: YearId) => void, sfx = '') => <div class="mt-6" {...{ onreveal: (e: Event) => showYear(yearOf((e.target as HTMLElement).id)) }}>
     <Grid form="II" title="Profit and loss (Form II)" s={s} update={update} was={was} year={year} pick={pick} pencil={pen} years={years} sfx={sfx} />
@@ -235,26 +252,19 @@ function CmaOne({ example, onLoad, onClear }: { example: boolean; onLoad: () => 
 
   const body: Record<Exclude<Stop, 'check'>, () => preact.ComponentChildren> = {
     figures: () => <>
-      <p class={`mt-1 ${HINT}`}>{F.wayHint}</p>
       <div class="mt-4"><WayCards way={way} onPick={pickWay} /></div>
       {pro && <div class="mt-8 grid gap-6"><YearBox s={s} update={update} /><TaxByBox s={s} update={update} was={was} /></div>}
     </>,
-    books: () => <>
-      {!way && !pro && <p data-testid="cma-books-way" class="mt-3 text-base text-ink-muted">{F.booksFirst}{' '}
-        <a href="#step-figures-h" class="font-medium text-link underline underline-offset-4" onClick={(e) => { e.preventDefault(); goHead('figures'); }}>{F.toFigures}</a></p>}
-      {way === 'read' && <div class="mt-2"><ReadStatement s={s} update={update} title={F.readTitle} asks={!pro} onOpen={setReading} /></div>}
-      {way === 'type' && !pro && <div id="read" class="mt-4"><p class={HINT}>{F.typeHint}</p><div class="mt-4"><BooksCard s={s} update={update} fy={fy} /></div></div>}
-      {asked && asked.length > 0 && <div data-testid="cma-books-gaps" class="mt-8 rounded-card border border-line bg-field p-6">
-        <h3 class="text-sub font-semibold text-ink">{F.gapsTitle(asked.length === 1 ? asked[0].fy : undefined)}</h3>
-        <p class="mt-1 text-base text-ink-muted text-pretty">{F.gapsLine(way === 'read' && !asked.some((g) => Object.keys(g.why).length), askedN)}</p>
-        {asked.map((g) => <div key={g.year} data-testid={`cma-gaps-${g.year}`}>
-          {asked.length > 1 && <h4 class="mt-4 text-sm font-semibold text-ink">{g.fy}</h4>}
-          <ul class="mt-1 divide-y divide-line">{g.heads.map((h) => <TypeOrNil key={h} id={`cma-gap-${g.year}-${h}`} label={FULL[h]} fy={g.fy} value={s.figures[g.year][h]} why={g.why[h]}
-            put={(t) => update((x) => cellInto(x, g.year, h, t))} />)}</ul>
-        </div>)}
-      </div>}
-      {pro && grids(BOOKS, yearB, setYearB)}
-    </>,
+    statement: () => <div class="mt-2"><ReadStatement s={s} update={update} title={F.readTitle} /></div>,
+    ...(Object.fromEntries(BOOK_IDS.map((b) => [b, () => <BookLedger s={s} update={update} step={b} years={shownYears} fyOf={fyOf} gaps={gaps}
+      foot={!pro && <div class="mt-4 -ml-1 flex flex-wrap items-center gap-2">
+        {nYears < 3 && <button type="button" data-testid="cma-add-year" class={QUIET} onClick={addYear}>{F.addYear(fyOf(AUD[nYears]))}</button>}
+        {nYears > 1 && <button type="button" data-testid="cma-remove-year" class={LINK_BUTTON} onClick={removeYear}>{F.removeYear(fyOf(AUD[nYears - 1]))}</button>}
+        {removed && <p role="status" class="flex flex-wrap items-center gap-x-2 text-sm text-ink-muted">{F.removed(removed.fy)}
+          <button type="button" data-testid="cma-remove-undo" class={LINK_BUTTON} onClick={putBack}>{F.undo}</button></p>}
+      </div>}>
+      {b === 'b-fixed' && (pro || intangiblesAsked) && <div class="mt-6"><IntangiblesBox s={s} update={update} years={shownYears} /></div>}
+    </BookLedger>])) as Record<BookStop, () => preact.ComponentChildren>),
     sales: () => <>
       {pro && way !== 'none' ? grids(AHEAD, yearA, setYearA, '-ahead') : <>
         <div class="mt-4 max-w-sm">
@@ -275,8 +285,11 @@ function CmaOne({ example, onLoad, onClear }: { example: boolean; onLoad: () => 
       {pro && <div class="mt-8 grid gap-6"><CaseBox s={s} update={update} /><QuasiBox s={s} update={update} was={was} /><CollateralBox s={s} update={update} was={was} /></div>}
     </>,
   };
+  const whyOf = (id: Stop) => id === 'figures' ? F.wayHint : id === 'statement' ? F.statementWhy
+    : isBook(id) ? (way === 'read' ? F.bookWhy.read : F.bookWhy[BOOK_STEPS.find((b) => b.id === id)!.part]) : undefined;
   const section = (id: Exclude<Stop, 'check'>) => pop.place(id, <section key={id} data-step={id} hidden={head !== id && pop.at !== id} aria-labelledby={`step-${id}-h`} class="@container max-w-3xl">
     <h2 id={`step-${id}-h`} tabIndex={-1} class={pop.at === id ? 'sr-only' : 'text-lg font-semibold text-ink outline-none new:text-title new:font-medium'}>{F.heads[id]}</h2>
+    {whyOf(id) && <p class="mt-1 max-w-prose text-base text-ink-muted text-pretty">{whyOf(id)}</p>}
     <MoreLine pre={`cma-${id}`} more={more(id)} pro={pro} onTurn={() => toWay(!pro)} />
     {body[id]()}
   </section>);
@@ -307,7 +320,7 @@ function CmaOne({ example, onLoad, onClear }: { example: boolean; onLoad: () => 
       ]} /></div>
     </Reading>
     : <p data-testid="reading-wait" role="status" class="text-lg text-ink-muted">{F.waitSales}</p>;
-  const toBooks = (w: Way) => { setWay(w); if (head === LAST) pop.open('books'); else { flip('books'); afterDraw(() => headInView(root.current, 'books')); } };
+  const toBooks = (w: Way) => { setWay(w); const to = w === 'read' ? 'statement' : 'b-in'; if (head === LAST) pop.open(to); else { flip(to); afterDraw(() => headInView(root.current, to)); } };
   const answerPage = <section key={LAST} data-step={LAST} hidden={head !== LAST} aria-labelledby={`step-${LAST}-h`} class="ans-page">
     <h2 id={`step-${LAST}-h`} tabIndex={-1} class="sr-only">{F.heads.check}</h2>
     <div class={MEASURE}>
@@ -330,6 +343,17 @@ function CmaOne({ example, onLoad, onClear }: { example: boolean; onLoad: () => 
   </section>;
 
   const at = Math.max(0, stops.indexOf(head)), prev = stops[at - 1], ahead = stops[at + 1];
+  // Continue (FLOW3; walk-and-space, repeat 2): the step's empty boxes named first, one tap to each; a second press carries on.
+  const [push, setPush] = useState(0), [warned, setWarned] = useState<Stop>();
+  const pageEmpty = () => lefts[head].filter((l): l is Left & { to: string } => !!l.to && !!root.current?.querySelector(`[data-step="${head}"] #${CSS.escape(l.to)}`)).map((l) => ({ label: l.what, to: l.to }));
+  const empties = warned === head ? pageEmpty() : [];
+  useEffect(() => {
+    if (!push || head === LAST) return;
+    const bad = !!root.current?.querySelector(`[data-step="${head}"] [aria-invalid="true"]`);
+    if ((pageEmpty().length || bad) && warned !== head) { setWarned(head); return; }
+    setWarned(undefined);
+    if (ahead) goHead(ahead);
+  }, [push]);
   // REVIEW2: each head a chapter of the data review, its answers as given in the borrower's own words and figures; a figure
   // the engine cannot read on its line as typed with its fix (D-UX-438); under the sales, the first figure from the sales
   // alone, marked with what it leaves out (D-UX-358); at the check, the limits by the books. Nothing worked out here (rule 12).
@@ -338,12 +362,14 @@ function CmaOne({ example, onLoad, onClear }: { example: boolean; onLoad: () => 
   const linesOf = (id: Stop): ReviewLine[] => {
     if (id === 'figures') return way ? [{ key: 'way', label: F.shorts.figures, text: F.ways.find((w) => w.value === way)?.title ?? '', go: () => openHead('figures'),
       inline: (done) => <InlineChoice label={F.shorts.figures} value={way} options={F.ways.map((w) => ({ value: w.value, label: w.title }))} onPick={(w) => setWay(w as Way)} done={done} /> }] : [];
-    if (id === 'books') return way === 'read' || way === 'type' ? columnsOf(s.startYear).filter((c) => c.kind === 'audited').flatMap((c) => {
-      const row = s.figures[c.id], n = HEADS.filter((h) => row[h.id].trim()).length, off = HEADS.filter((h) => cellBad(row[h.id]));
-      return n ? [{ key: c.id, label: c.fy, text: row.sales.trim() ? `${F.salesShort} ${cellBad(row.sales) ? row.sales.trim() : `₹${row.sales.trim()}`}` : F.typedN(n), go: () => openHead('books'),
-        inline: (done) => <InlineText label={`${c.fy} sales`} unit="₹" inputMode="decimal" value={row.sales} onCommit={(t) => setS((x) => ({ ...x, figures: { ...x.figures, [c.id]: { ...x.figures[c.id], sales: t } } }))} done={done} />,
-        ...(off.length ? { limit: F.cellsOff(off.map((h) => h.label)) } : {}) }] : [];
-    }) : [];
+    if (isBook(id)) return way === 'read' || way === 'type' ? [
+      ...headsOf(id).flatMap((h): ReviewLine[] => { const v = s.figures[LATEST][h].trim(), label = HEADS.find((x) => x.id === h)!.label;
+        return v ? [{ key: h, label, text: cellBad(v) ? v : `₹${v}`, go: () => toBox(`fld-cma-${LATEST}-${h}`),
+          inline: (done) => <InlineText label={`${label}, ${fy}`} unit="₹" inputMode="decimal" value={v} onCommit={(t) => setS((x) => cellInto(x, LATEST, h, t.trim() ? tidyAmount(t) : ''))} done={done} />,
+          ...(cellBad(v) ? { limit: F.cellsOff([label]) } : {}) }] : []; }),
+      ...(id === 'b-in' ? shownYears.filter((y) => y !== LATEST).flatMap((y) => { const n = HEADS.filter((h) => s.figures[y][h.id].trim()).length;
+        return n ? [{ key: y, label: fyOf(y), text: F.typedN(n), go: () => openHead('b-in') }] : []; }) : []),
+    ] : [];
     if (id === 'sales') {
       const inline = (done: () => void) => <InlineText label={F.salesLabel} unit="₹" inputMode="decimal" value={salesNow} onCommit={(t) => setS((x) => ({ ...x, projectedSales: t }))} done={done} />;
       return salesBad ? [{ key: 'sales', label: F.salesLabel, text: salesBad.t, limit: salesBad.problem, go: () => toBox('fld-cma-proj-sales'), inline }]
@@ -425,11 +451,15 @@ function CmaOne({ example, onLoad, onClear }: { example: boolean; onLoad: () => 
     <ClientBand f={cf} />
     </>}>
     <div class="mt-6">{stops.filter((x): x is Exclude<Stop, 'check'> => x !== LAST).map(section)}{answerPage}</div>
-    <div class="mt-10 flex max-w-3xl items-center gap-2">
-      {prev && <button type="button" data-testid="cma-back" class={BUTTON} onClick={() => goHead(prev)}>{F.form.back}</button>}
-      {ahead === LAST ? <button type="button" data-testid="cma-next" class={`ml-auto ${NEXT}`} onClick={() => goHead(LAST)}>{F.form.see}</button>
-        : ahead && <button type="button" data-testid="cma-next" class={`ml-auto ${NEXT}`} onClick={() => goHead(ahead)}>{F.form.next}<span class="max-sm:sr-only">: {F.shorts[ahead]}</span></button>}
-    </div>
+    {head !== LAST && <div class="no-print mt-10 max-w-[40rem]">
+      <Empties list={empties} onGo={toBox} testid="cma-empty" />
+      <div class="flex flex-wrap items-center gap-2">
+        {ahead === LAST ? <button type="button" data-testid="cma-next" class={NEXT} onClick={() => goHead(LAST)}>{F.form.see}</button>
+          : ahead && <button type="button" data-testid="cma-next" class={NEXT} onClick={() => setPush((n) => n + 1)}>{warned === head ? GO.anyway : GO.next}</button>}
+        {prev && <button type="button" data-testid="cma-back" class={BUTTON} onClick={() => { setWarned(undefined); goHead(prev); }}>{F.form.back}</button>}
+      </div>
+    </div>}
+    {head === LAST && prev && <div class="no-print mt-10"><button type="button" data-testid="cma-back" class={BUTTON} onClick={() => goHead(prev)}>{F.form.back}</button></div>}
     </ModuleShell>
   </div>;
 }
@@ -501,30 +531,50 @@ function WayMark({ way }: { way: Way }) {
   </svg>;
 }
 
-/** Last audited year typed on one card: the profit and loss, then both sides of the balance sheet, each with the engine's
- * subtotals as they come, and whether the sides balance (compared, never made to balance). */
-function BooksCard({ s, update, fy }: { s: CmaState; update: (f: (x: CmaState) => CmaState) => void; fy: string }) {
-  const t = subtotals(s, LATEST);
-  const set = (h: HeadId, v: string) => update((x) => cellInto(x, LATEST, h, v));
-  const rows = (ids: readonly (typeof HEADS)[number][]) => ids.map((h) => { const id = `fld-cma-${LATEST}-${h.id}`;
-    return <div key={h.id} class="flex min-h-12 items-center gap-3 border-b border-line py-1">
-      <label for={id} class="flex-1 text-base text-ink">{h.label}</label>
-      <div class="w-40 shrink-0"><CellInput id={id} name={`${h.label}, ${fy}`} value={s.figures[LATEST][h.id]} onCommit={(v) => set(h.id as HeadId, v)} tidy={tidyAmount} decimal /></div>
-    </div>; });
-  const sub = (label: string, n?: number, testid?: string) => <div data-testid={testid} class="flex min-h-11 items-center justify-between gap-4 bg-ink/6 px-3 py-1 text-base font-semibold text-ink">
-    <span>{label}</span><span class="num">{n === undefined ? '—' : rs(n)}</span></div>;
-  const ii = HEADS.filter((h) => h.form === 'II'), iii = HEADS.filter((h) => h.form === 'III');
-  const owe = iii.slice(0, iii.findIndex((h) => h.id === 'netBlock')), own = iii.slice(owe.length);
-  const d = t.differs;
-  return <div data-testid="cma-books" class="space-y-8">
-    <section aria-labelledby="cma-books-pl"><h3 id="cma-books-pl" class="text-sub font-semibold text-ink">{F.pl}, {fy}</h3>
-      <div class="mt-2">{rows(ii)}</div>{sub(F.grossProfit, t.grossProfit)}{sub(F.netProfit, t.netProfit, 'cma-books-np')}</section>
-    <section aria-labelledby="cma-books-bs"><h3 id="cma-books-bs" class="text-sub font-semibold text-ink">{F.bs}, {fy}</h3>
-      <h4 class="mt-3 text-base font-semibold text-ink-muted">{F.liabilities}</h4><div>{rows(owe)}</div>{sub(F.liabilities, t.liabilities)}
-      <h4 class="mt-6 text-base font-semibold text-ink-muted">{F.assets}</h4><div>{rows(own)}</div>{sub(F.assets, t.assets)}
-      <p id="cma-books-balance" data-testid="cma-books-balance" role="status" tabIndex={-1} class={`mt-3 text-base font-medium outline-none ${d === undefined ? 'text-ink-muted' : !d ? 'text-ink' : 'text-bad'}`}>
-        {d === undefined ? F.sidesWait(HEADS.filter((h) => !s.figures[LATEST][h.id]?.trim()).length) : !d ? F.balances(rs(t.assets as number)) : F.differs(rs(Math.abs(d)), d > 0)}</p>
-      {t.blocked && <p class="mt-1 text-sm text-bad">{t.blocked}</p>}
-    </section>
+/**
+ * One book step (FLOW3, the step demo's ledger): its heads down the side and a box for each audited year shown, the year
+ * said once over its column; on a phone each head over its boxes. The engine's subtotals close the step that completes
+ * them (gross profit after the costs, net profit after interest and tax, what it owes and owns, what it has), and the last
+ * says whether the two sides balance, compared, never made to balance. A box the engine refuses says why under it.
+ */
+function BookLedger({ s, update, step, years, fyOf, gaps, foot, children }: { s: CmaState; update: (f: (x: CmaState) => CmaState) => void; step: BookStop; years: YearId[];
+  fyOf: (y: YearId) => string; gaps?: Gap[]; foot?: preact.ComponentChildren; children?: preact.ComponentChildren }) {
+  const n = years.length;
+  // The label sits beside its boxes only when the ledger's own width leaves it room (a container query, not the window's:
+  // between the step bar and the rail the column is narrow on a wide screen too); else it stands over them, as on a phone.
+  const W = n === 1 ? { cols: 'grid-cols-1 @md:grid-cols-[minmax(0,1fr)_10rem]', one: '@md:col-span-1', gap: 'hidden @md:block' }
+    : n === 2 ? { cols: 'grid-cols-2 @min-[34rem]:grid-cols-[minmax(0,1fr)_repeat(2,9rem)]', one: '@min-[34rem]:col-span-1', gap: 'hidden @min-[34rem]:block' }
+    : { cols: 'grid-cols-3 @min-[39rem]:grid-cols-[minmax(0,1fr)_repeat(3,8.5rem)]', one: '@min-[39rem]:col-span-1', gap: 'hidden @min-[39rem]:block' };
+  const cols = W.cols;
+  const row = `grid items-start gap-x-2 gap-y-1 ${cols}`;
+  const whyAt = (y: YearId, h: HeadId) => gaps?.find((g) => g.year === y)?.why[h];
+  const t = Object.fromEntries(years.map((y) => [y, subtotals(s, y)])) as Record<YearId, ReturnType<typeof subtotals>>;
+  const sub = (label: string, pick: (y: YearId) => number | undefined, testid?: string) => <div data-testid={testid} class={`${row} mt-2 rounded-control bg-ink/4 px-2 py-2 text-base font-semibold text-ink`}>
+    <span class={`col-span-full ${W.one}`}>{label}</span>{years.map((y) => { const v = pick(y);
+      return <span key={y} data-testid={testid && `${testid}-${y}`} class="num text-right">{v === undefined ? '—' : rs(v)}</span>; })}</div>;
+  return <div data-testid={`cma-ledger-${step}`} class="@container mt-6 max-w-[40rem]">
+    <div aria-hidden="true" class={`${row} border-b border-line pb-2`}>
+      <span class={W.gap} />{years.map((y) => <span key={y} class="text-right text-sm font-medium text-ink-muted">{F.fyHead(fyOf(y))}</span>)}
+    </div>
+    {headsOf(step).map((h) => { const head = HEADS.find((x) => x.id === h)!, hint = 'hint' in head ? head.hint : undefined;
+      return <div key={h} class={`${row} border-b border-line py-3`}>
+        <label for={`fld-cma-${years[n - 1]}-${h}`} class={`col-span-full self-center text-base text-ink ${W.one}`}>{head.label}
+          {hint && <span class="block text-sm text-ink-muted">{hint}</span>}</label>
+        {years.map((y) => { const why = whyAt(y, h);
+          return <div key={y}><CellInput id={`fld-cma-${y}-${h}`} name={`${head.label}, ${fyOf(y)}`} value={s.figures[y][h]} onCommit={(v) => update((x) => cellInto(x, y, h, v))}
+            tidy={tidyAmount} decimal invalid={!!why} wrong={why === 'below' ? F.whyBelow : F.whyUnread} /></div>; })}
+      </div>; })}
+    {step === 'b-cost' && sub(F.grossProfit, (y) => t[y].grossProfit)}
+    {step === 'b-int' && sub(F.netProfit, (y) => t[y].netProfit, 'cma-books-np')}
+    {step === 'b-trade' && sub(F.liabilitiesTotal, (y) => t[y].liabilities)}
+    {step === 'b-current' && <>{sub(F.assetsTotal, (y) => t[y].assets)}
+      <ul class="mt-3 space-y-1">{years.map((y) => { const d = t[y].differs, left = HEADS.filter((h) => !s.figures[y][h.id]?.trim()).length;
+        return <li key={y} id={`cma-books-balance-${y}`} data-testid={y === LATEST ? 'cma-books-balance' : `cma-books-balance-${y}`} role="status" tabIndex={-1}
+          class={`text-base font-medium outline-none ${d === undefined ? 'text-ink-muted' : !d ? 'text-ink' : 'text-bad'}`}>
+          {n > 1 && <span class="font-semibold">{F.fyHead(fyOf(y))}: </span>}
+          {d === undefined ? F.sidesWait(left) : !d ? F.balances(rs(t[y].assets as number)) : F.differs(rs(Math.abs(d)), d > 0)}
+          {t[y].blocked && <span class="block text-sm text-bad">{t[y].blocked}</span>}</li>; })}</ul></>}
+    {children}
+    {foot}
   </div>;
 }
