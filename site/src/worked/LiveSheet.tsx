@@ -509,7 +509,8 @@ export function LiveSheet(p: LiveSheetProps) {
 
   const renderOpsChapters = (inSheet = false) => (
     <nav aria-label={p.label} data-steps>
-      <ol class="ls-chapters-clean">
+      {/* Each head says its own count ("3 left"): kept as Antigravity drew it (Rahul, 12-12-2026); the "say it once" check lets it be. */}
+      <ol class="ls-chapters-clean" data-repeat-ok>
         {activeChapters.map((ch) => {
           const i = p.chapters.indexOf(ch);
           const isHere = i === p.at;

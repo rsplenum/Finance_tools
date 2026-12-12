@@ -157,7 +157,8 @@ export function Read({ s, p, update }: { s: ReportState; p: ReportPreview; updat
         </div>
       </div>
     )}
-    <ol class="divide-y divide-line border-y border-line">
+    {/* Every chapter open, each with its own "Change its words": kept as Antigravity drew it (Rahul, 12-12-2026). */}
+    <ol data-repeat-ok class="divide-y divide-line border-y border-line">
       {chapters.map((ch) => <ChapterRead key={ch.id} ch={ch} s={s} given={given} example={example} set={set} />)}
     </ol>
     <div data-testid="rep-writeup-approval" class="flex flex-wrap items-center justify-between gap-3 rounded-card border border-line bg-field px-4 py-3">

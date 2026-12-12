@@ -149,7 +149,7 @@ export function Question({ id, s, update, toLevel, quiet }: { id: AskId; s: Plan
 export function LevelColumns({ strip, pick }: { strip: PlanView['strip']; pick: (l: Level) => void }) {
   const inside = (x: PlanView['strip'][number]) => <>
     <span class="block overflow-hidden rounded-sm"><FloorGlyph name={x.floor} current={x.current} /></span>
-    <span class={`mt-1 block truncate text-[11px] leading-tight sm:text-[13px] ${x.current ? 'font-semibold' : ''} ${INK}`}>{x.name}</span>
+    <span class={`mt-1 block text-balance text-[11px] leading-tight sm:text-[13px] lg:text-[11px] xl:text-[13px] ${x.current ? 'font-semibold' : ''} ${INK}`}>{x.name}</span>
     <span class={`block truncate text-[11px] leading-tight num sm:text-[13px] ${MUTED}`}>{x.total}<span class="sr-only"> (₹{x.full}){x.floor ? `, floors like ${x.floor}` : ''}</span></span>
   </>;
   {/* Edged, never filled: the chosen level takes an edge in ink (UX7: the accent is for links alone) (principle 6; F4 asks a filled control to be a pill).
@@ -171,7 +171,7 @@ export function ExtentColumns({ tiers, pick }: { tiers: PlanView['extent']; pick
     {tiers.map((x) => <button key={x.id} type="button" data-testid={`pl-extent-${x.id}`} aria-pressed={x.current} title={x.means} onClick={() => pick(x.id)}
       class={`min-h-11 min-w-0 overflow-hidden rounded-control px-1 pb-1 text-center ${x.current ? 'border-2 border-ink pt-1' : 'border border-edge pt-1.25'}`}>
       <TierGlyph on={x.on} adds={x.adds} current={x.current} />
-      <span class={`mt-1 block truncate text-[11px] leading-tight sm:text-[13px] ${x.current ? 'font-semibold' : ''} ${INK}`}>{x.name}</span>
+      <span class={`mt-1 block text-balance text-[11px] leading-tight sm:text-[13px] lg:text-[11px] xl:text-[13px] ${x.current ? 'font-semibold' : ''} ${INK}`}>{x.name}</span>
       <span class={`block truncate text-[11px] leading-tight num sm:text-[13px] ${MUTED}`}>{x.total}<span class="sr-only"> (₹{x.full}): {x.means}</span></span>
     </button>)}
   </div>;

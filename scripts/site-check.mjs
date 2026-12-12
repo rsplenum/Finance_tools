@@ -472,7 +472,7 @@ const YEARS_A = ['2026-27', '2027-28', '2028-29', '2029-30'];
 /** The report's step `id`, reached as a reader does (FLOW3): its line on the case rail, tapped (on a phone in the bar's sheet). */
 async function repTo(page, id) {
   if ((await page.locator('[data-builder]').getAttribute('data-at')) === id) return;
-  await tapHead(page, page.getByTestId(`rep-head-${id}`));
+  await tapHead(page, `rep-head-${id}`);
   // On a phone the step moves a frame after the bar's sheet closes (worked/Review.tsx): wait for it to land.
   await page.waitForFunction((to) => document.querySelector('[data-builder]')?.getAttribute('data-at') === to, id, { timeout: 5000 }).catch(() => { throw new Error(`repTo: did not reach ${id}`); });
 }
@@ -1419,7 +1419,7 @@ check('dscr-9', '/dscr/', async () => {
     if ((await lines()).filter((t, i) => t && t !== plain[i]).length < 5) v(`${step}: the filled figures carry no line on where each comes from`);
     if ((await state()).device !== before.device) v(`${step}: loading wrote to the device`);
     // A figure changed in place moves the answer, and is never kept.
-    await page.getByTestId('dscr-head-loan').click();
+    await tapHead(page, 'dscr-head-loan');
     await page.locator('#fld-fd-amount').fill('20 L');
     await page.locator('#fld-fd-amount').press('Enter');
     await expectFigures(page, v, 'reading', `${FIG.exampleLakh}lakh 20lakh …`, `${step}, ₹20 lakh asked`);
@@ -1567,7 +1567,7 @@ for (const [w, h] of [[390, 844], [1440, 900]]) {
   await page.waitForTimeout(400);
   // Point 7: the walk ends in Simple, at the answer. MODE4: the form ends on its last head's "See the answer".
   if (await page.getByTestId('report').getAttribute('data-mode') !== 'simple') v('point 7: the walk ends outside Simple');
-  await page.getByTestId('dscr-head-repay').click();
+  await tapHead(page, 'dscr-head-repay');
   await page.getByTestId('dscr-next').click();
   // A blank box on the step is named on the first press (Rahul's repeat 2); the second carries on.
   await page.waitForTimeout(200);
@@ -1620,7 +1620,8 @@ for (const [w, h] of [[390, 844], [1440, 900]]) {
   // MODE4: the rail of heads (site/src/worked/Rail.tsx) is the step indicator, in place of the old board's `step-now`.
   // RAIL1: what stays pinned is the case so far (worked/Review.tsx since REVIEW3): its column from 1024 px, its bar below; the row of
   // heads across the top of a phone now scrolls with the page under that bar.
-  const pinned = w < 1024 ? '[data-case-pin]' : w >= 1200 ? '[data-bar-col] [data-step-bar]' : '[data-rail-col] > [data-case-rail]';
+  // PR #505: on a phone the sheet's slim bar (`.ls-phone-bar`, holding `[data-case-bar]`) is what stays pinned.
+  const pinned = w < 1024 ? '.ls-phone-bar' : w >= 1200 ? '[data-bar-col] [data-step-bar]' : '[data-rail-col] > [data-case-rail]';
   await page.getByTestId('mode-pro').click();
   // FLOW3: below 1024 px the slim bar alone says the step and the count left (the strip of steps went: progress said once).
   await page.locator(w < 1024 ? '[data-case-bar]' : 'nav[data-steps]').first().waitFor({ timeout: 3000 }).catch(() => v('point 7: Professional shows no step indicator'));
@@ -1676,7 +1677,7 @@ check('dscr-13', '/dscr/', async () => {
   // moves the rail and takes the focus to it.
   if (await page.locator('[data-testid="report"] section[data-step]:not([hidden])').count() !== 1) v('Professional: not one head shown at a time');
   if (await page.locator('[data-testid^="dscr-head-"]:not([data-testid$="-left"])').count() < 9) v('Professional: not the steps, Your case and the answer\'s page on the DSCR\'s rail (FLOW3)');
-  await page.getByTestId('dscr-head-running').click();
+  await tapHead(page, 'dscr-head-running');
   if ((await page.getByTestId('dscr-next').textContent()).replace(/\s+/g, ' ').trim() !== 'Continue') v('Professional: a step\'s way on does not say Continue (FLOW3)');
   // An empty step names its blank boxes on the first press (Rahul's repeat 2); the second carries on.
   await page.getByTestId('dscr-next').click();
@@ -1807,7 +1808,7 @@ async function yourCase(page, v, step) {
   const tops = await page.locator('nav[data-step-bar] li').evaluateAll((es) => es.map((e) => Math.round(e.getBoundingClientRect().top)));
   if (w < 1024 && !(await page.locator('[data-case-bar]').first().isVisible().catch(() => false))) v(`FLOW2, ${step}: no case bar under the top bar`);
   if (w >= 1024 && (tops.length < 2 || tops.some((t, i) => i && t <= tops[i - 1]))) v(`FLOW2, ${step}: the step bar does not run down the left`);
-  await page.getByTestId('dscr-head-case').click();
+  await tapHead(page, 'dscr-head-case');
   await page.waitForTimeout(300);
   const rows = await page.locator('[data-testid="your-case"] tr[data-whose]').evaluateAll((es) => es.map((e) => [e.dataset.testid, e.dataset.whose]));
   const keys = rows.map((r) => r[0]);
@@ -1830,12 +1831,12 @@ async function yourCase(page, v, step) {
   await page.getByTestId('case-sheet-done').click();
   const row = (await page.getByTestId('case-row-amount').textContent()) ?? '';
   if (!/9 lakh|9,00,000/.test(row)) v(`FLOW2, ${step}: the amount changed in the sheet does not show on its row (${row.trim()})`);
-  await page.getByTestId('dscr-head-answer').click();
+  await tapHead(page, 'dscr-head-answer');
   await page.waitForTimeout(300);
   const reading = (await page.getByTestId('reading').first().textContent()) ?? '';
   if (!/9 ?lakh/.test(reading.replace(/\s+/g, ' '))) v(`FLOW2, ${step}: the amount changed in Your case does not reach the answer`);
   // Put it back as it was, for the checks after.
-  await page.getByTestId('dscr-head-case').click();
+  await tapHead(page, 'dscr-head-case');
   await page.getByTestId('case-edit-amount').click();
   await box.fill(was); await box.press('Tab');
   await page.getByTestId('case-sheet-done').click();
@@ -1857,7 +1858,7 @@ check('dscr-17', '/dscr/', async () => {
   // What the answer says, read on any head from its own page (UX-30.1): the reading and the DSCR. The line on its state is
   // the working's, drawn on the answer's page alone with the statement (UX-29.1): read there.
   const reads = async () => JSON.stringify(await Promise.all(['reading', 'dscr-average'].map(said)));
-  const state = async () => { await page.getByTestId('dscr-head-answer').click(); return said('dscr-status'); };
+  const state = async () => { await tapHead(page, 'dscr-head-answer'); return said('dscr-status'); };
   const way = async () => ((await page.getByTestId('mode-pro').getAttribute('aria-pressed')) === 'true' ? 'pro' : 'simple');
   const turn = async (to) => { await page.getByTestId(`mode-${to}`).click(); await page.locator(`[data-testid="mode-${to}"][aria-pressed="true"]`).waitFor({ timeout: 3000 }).catch(() => {}); };
   const resume = async (where) => {
@@ -1909,7 +1910,7 @@ check('dscr-17', '/dscr/', async () => {
   };
   await countsMatch('as assumed');
   // A box typed over is Yours, with a way back: the lender's average DSCR, 1.50 as assumed (engine/data/dscr.json).
-  await page.getByTestId('dscr-head-repay').click();
+  await tapHead(page, 'dscr-head-repay');
   if (await page.inputValue(target) !== '1.50' || await page.locator(`[data-pro="assumed"]:has(${target})`).count() !== 1) v(`MODE4: the lender's average reads ${await page.inputValue(target)}, want 1.50, marked Assumed`);
   await leave(page, target, '1.75');
   const own = page.locator(`[data-pro="mine"]:has(${target})`);
@@ -1917,6 +1918,8 @@ check('dscr-17', '/dscr/', async () => {
   const mine175 = await reads();
   if (mine175 === base) v('MODE4: an average of 1.75 in place of 1.50 changed nothing on the answer');
   await countsMatch('with a box typed over');
+  // The pill counts the boxes beyond Simple on the step in hand, so the count is read on the step that asks them.
+  await tapHead(page, page.getByTestId('dscr-head-repay'));
   if (!/\d/.test(await page.getByTestId('pro-extra-count').textContent({ timeout: 3000 }).catch(() => ''))) v('MODE4: the lender\'s boxes beyond Simple are not counted on the Professional pill');
   await turn('simple');
   if (await reads() !== mine175) v(`MODE4: with the reader's own average, Simple reads ${await reads()}, Professional ${mine175}`);
@@ -1942,12 +1945,13 @@ check('dscr-17', '/dscr/', async () => {
   await turn('simple');
   const yours = (await page.locator('[data-more]').allTextContents()).filter((t) => /yours/.test(t));
   if (yours.length) v(`MODE4: nothing is the reader's own, and a head says: ${yours.join(' | ')}`);
-  // The line under a head opens Professional's boxes in place, and puts them away again.
-  await page.getByTestId('dscr-head-repay').click();
-  await page.getByTestId('dscr-repay-more-see').click();
-  if (await way() !== 'pro' || await at() !== 'repay' || !(await page.locator(target).isVisible())) v(`MODE4: "See them" on the lender leaves the ${await way()} view on ${await at()}`);
-  await page.getByTestId('dscr-repay-more-hide').click();
-  if (await way() !== 'simple' || await at() !== 'repay' || await page.locator('[data-pro]').count()) v(`MODE4: "Hide them" on the lender leaves the ${await way()} view on ${await at()}`);
+  // The pill opens Professional's boxes in place, and Simple puts them away again, the step kept. PR #505: the line under
+  // each head ("See them", "Hide them") gave way to the count on the Professional pill.
+  await tapHead(page, page.getByTestId('dscr-head-repay'));
+  await turn('pro');
+  if (await way() !== 'pro' || await at() !== 'repay' || !(await page.locator(target).isVisible())) v(`MODE4: Professional on the lender leaves the ${await way()} view on ${await at()}`);
+  await turn('simple');
+  if (await way() !== 'simple' || await at() !== 'repay' || await page.locator('[data-pro]').count()) v(`MODE4: Simple on the lender leaves the ${await way()} view on ${await at()}`);
   await layout(page, v, 'MODE4, the lender in Simple, 390 px');
   await turn('pro');
   await layout(page, v, 'MODE4, the lender in Professional, 390 px');
@@ -1955,7 +1959,7 @@ check('dscr-17', '/dscr/', async () => {
   // An empty page: the questions left on the rail's heads add up to the count above them; and the form at 1440 px.
   const blank = await open('/dscr/', { scheme: 'light', width: 1440 });
   const lefts = await blank.page.locator('nav[data-steps] [data-testid^="dscr-head-"][data-testid$="-left"]').allTextContents();
-  const sum = lefts.reduce((n, t) => n + Number(t.match(/\d+/)?.[0] ?? 0), 0), all = Number((await blank.page.getByTestId('dscr-left').textContent().catch(() => '')).match(/\d+/)?.[0] ?? NaN);
+  const sum = lefts.reduce((n, t) => n + Number(t.match(/\d+/)?.[0] ?? 0), 0), all = Number((await blank.page.getByTestId('dscr-left').textContent().catch(() => '')).match(/(\d+) (?:question|fact)/)?.[1] ?? NaN); // PR #505: the line may start with the date prepared
   if (!(sum > 0) || sum !== all) blank.v(`MODE4: the heads' questions left add up to ${sum}, the line above them says ${all}`);
   await layout(blank.page, blank.v, 'MODE4, the empty form in Simple, 1440 px');
   await blank.page.getByTestId('mode-pro').click();
@@ -1973,7 +1977,7 @@ const EST_PRO = '.pro-slot, [data-pro], [data-testid="pl-bar"], #pl-rooms';
 // UX-38.1: Professional asks the work, the place and the home on one page; Continue only where the next box is not in view.
 const estPast = async (page, box) => { if (!(await page.locator(box).isVisible())) await page.getByTestId('est-next').click(); };
 const estAnswer = async (page, { work, home, floors, city = 'pune', area, bhk, level }) => {
-  await page.getByTestId('est-head-work').click();
+  await tapHead(page, 'est-head-work');
   await page.check(`#fld-work-${work}`); await page.check(`#fld-city-${city}`);
   await estPast(page, floors ? `#fld-floors-${floors}` : `#fld-home-${home}`);
   if (floors) await page.check(`#fld-floors-${floors}`); else await page.check(`#fld-home-${home}`);
@@ -1997,7 +2001,7 @@ check('estimate-1', '/estimate/', async () => {
   await layout(page, v, 'MODE4b: the estimate\'s Simple verdict, 390 px');
   // UX-29.1, UX-30.1: the verdict and the files are the Cost page's alone, the verdict first, never under a head before it.
   await verdictPage(page, v, 'est', 'rooms', 'cost', ['reading', 'est-levels', 'est-download'], 'the estimate, the Pune flat, 390 px');
-  await page.getByTestId('est-head-rooms').click();
+  await tapHead(page, 'est-head-rooms');
   await drawnCheck(page, v, 'est-drawn', /^2 bedrooms, living and dining, kitchen, 2 bathrooms, balcony/, 'Simple, 390 px', 'reading-total');
   const said = await page.locator('main').innerText();
   const code = said.match(/.{0,40}(\(D-[A-Z]+-\d|\b[\w/-]+\.(?:md|json)\b|architect).{0,40}/i);
@@ -2018,7 +2022,7 @@ check('estimate-1', '/estimate/', async () => {
   await page.getByTestId('undo').click();
   await expectText(page, v, 'reading-total', '₹18.3 lakh', 'NEW4: an edit on Professional undone');
   await page.getByTestId('mode-simple').click();
-  await page.getByTestId('est-head-work').click();
+  await tapHead(page, 'est-head-work');
   await page.check('#fld-work-build');
   await page.getByTestId('est-next').click();
   if (!(await page.locator('#fld-floors-2').isVisible()) || await page.locator('#fld-home-flat').count()) v('NEW4: a new house chosen does not ask its floors in place of flat or house');
@@ -2153,7 +2157,7 @@ for (const scheme of touched('/estimate/') ? ['light', 'dark'] : []) {
   await layout(page, v, 'the quotation against the library, 390 px');
 
   // An item of one's own makes the section Mixed; the slider moves the whole section again; What changed at the form's foot.
-  await page.getByTestId('est-head-finish').click();
+  await tapHead(page, 'est-head-finish');
   await page.getByTestId('pl-choices-1').locator('label', { hasText: 'Kota stone' }).click();
   await expectFigures(page, v, 'pl-level-flooring', '1', 'an item of one\'s own');
   const slider = page.locator('#fld-slider-flooring');
@@ -2181,7 +2185,7 @@ for (const scheme of touched('/estimate/') ? ['light', 'dark'] : []) {
     v(`Compare shows ${compared} amounts with ${marked} total marked`);
   await layout(page, v, 'Compare open, 390 px');
   // The rooms (A8), Professional's under the plan in the rooms head: a size of one's own in feet, and a bathroom at its own level (A4).
-  await page.getByTestId('est-head-rooms').click();
+  await tapHead(page, 'est-head-rooms');
   await page.getByTestId('pl-rooms').waitFor();
   // R1: the bar of shares and four size buttons on each room. A word moves the room's share along its range, the other
   // rooms share what is left, and What changed names the knock-on; the arrow keys move along the buttons.
@@ -2238,7 +2242,7 @@ for (const scheme of touched('/estimate/') ? ['light', 'dark'] : []) {
   await layout(page, v, 'the rooms by buttons, 390 px');
   // One part on its own (D-UX-276): a chip under the four kinds, the same question; the kitchen's one room, its cost a sq
   // ft of its own floor; painting alone; still six questions. The work is changed on its head, as a reader would.
-  await page.getByTestId('est-head-work').click();
+  await tapHead(page, 'est-head-work');
   await page.check('#fld-work-kitchen');
   await ceiling(page, v, 7, 'the estimate with one part chosen', '#six-questions', EST_PRO);
   if (await page.isChecked('#fld-work-renovate')) v('with a part chosen, Repair or renovate stays chosen');
@@ -2283,7 +2287,7 @@ for (const scheme of touched('/estimate/') ? ['light', 'dark'] : []) {
   if (pdfB.length > 6) v(`a new house's PDF runs to ${pdfB.length} pages, over six (UX-26.4)`);
   // E5: the stages for a construction loan, closed in the finish, adding up to the total; the plot and the sewer on the
   // home head, each read in What changed.
-  await page.getByTestId('est-head-finish').click();
+  await tapHead(page, 'est-head-finish');
   if (!((await page.getByTestId('pl-card-structure').textContent()) ?? '').includes('The same at every level')) v('the structure is not the same at every level');
   if (await page.getByTestId('pl-stages').evaluate((d) => d.open)) v('the stages are open on load');
   await page.getByTestId('pl-stages').locator(':scope > summary').click();
@@ -2292,20 +2296,20 @@ for (const scheme of touched('/estimate/') ? ['light', 'dark'] : []) {
   const slab2 = await cells('pl-stage-slab-2'), last = await cells('pl-stage-outside');
   if (!slab2[0].startsWith('First floor roof slab') || !/^[\d,]+$/.test(slab2[1]) || !/^\d+\.\d%$/.test(slab2[2]) || !/^\d+\.\d%$/.test(slab2[3])) v(`the second slab's stage reads ${slab2.join(' | ')}`);
   if (!last[0].startsWith('Outside works and water') || last[3] !== '100.0%') v(`the last stage reads ${last.join(' | ')} (want the outside works and water, 100.0% by then)`);
-  await page.getByTestId('est-head-home').click();
+  await tapHead(page, 'est-head-home');
   await leave(page, '#fld-plot-l', '40');
   await leave(page, '#fld-plot-b', '30');
   await expectFigures(page, v, 'pl-what-changed', '… 40 … 30 …', 'what the plot changed');
   await page.check('#fld-sewer');
   // The septic tank's 84,680 out (tests/architect.test.ts); Pune's own sewer charge is still to be found, so it is said.
   await expectFigures(page, v, 'pl-what-changed', '… 84,680 …', 'what the sewer changed');
-  await page.getByTestId('est-head-rooms').click();
+  await tapHead(page, 'est-head-rooms');
   await expectFigures(page, v, 'est-drawn-plot-facts', '40 30 1,200 …', 'the plot of your own, over its drawing');
   if (!(await page.getByTestId('est-drawn-plot-sketch').getAttribute('aria-label'))?.includes('40 ft by 30 ft, your size')) v('the plot of your own is not drawn at its sides');
   await layout(page, v, 'the estimate as a new house, 390 px');
   // E5b: a floor added on the house: the home head asks the floors being added, still six questions; the PDF titled for an
   // extension, its stages from the old terrace taken up to the overhead tank; no plot and no sewer to change.
-  await page.getByTestId('est-head-work').click();
+  await tapHead(page, 'est-head-work');
   await page.check('#fld-work-extend');
   await estPast(page, '#fld-floors-1');
   await ceiling(page, v, 7, 'the estimate for an extension', '#six-questions', EST_PRO);
@@ -2317,7 +2321,7 @@ for (const scheme of touched('/estimate/') ? ['light', 'dark'] : []) {
   const pdfX = await pdfPages((await save('pl-download-pdf')).bytes).catch((e) => [`(not read: ${e.message})`]);
   if (!pdfX[0].includes('Estimate of cost of an extension') || !pdfX.join(' ').includes('Stages of construction')) v(`an extension's PDF reads "${pdfX[0].slice(0, 160)}"`);
   if (await page.locator('#fld-sewer').count() || await page.locator('#fld-plot-l').count()) v('an extension offers the sewer or the plot');
-  await page.getByTestId('est-head-finish').click();
+  await tapHead(page, 'est-head-finish');
   if (!(await page.getByTestId('pl-stages').evaluate((d) => d.open))) await page.getByTestId('pl-stages').locator(':scope > summary').click();
   const stagesX = await page.locator('[data-testid^="pl-stage-"]').count(), firstX = await cells('pl-stage-terrace'), lastX = await cells('pl-stage-water');
   if (stagesX !== 5 || !firstX[0]?.startsWith('Old terrace taken up') || !lastX[0]?.startsWith('Overhead tank') || lastX[3] !== '100.0%') v(`an extension shows ${stagesX} stages (want 5), the first ${firstX.join(' | ')}, the last ${lastX.join(' | ')}`);
@@ -2502,7 +2506,7 @@ check('report-1', '/project-report/', async () => {
   // Then in Professional, by the pill (ledger UX-24.5): the draft, the example and Clear hold the same with its boxes shown.
   await repPro(page);
   // A draft of the user's own (the business's name typed, then on to the cost), kept on the device and put back on reload.
-  await page.getByTestId('rep-head-check').click();   // UX-43.14: the cover's facts are asked on Your report, at the end of the walk
+  await tapHead(page, 'rep-head-check');   // UX-43.14: the cover's facts are asked on Your report, at the end of the walk
   await leave(page, '#fld-rep-name', 'My Unit');
   await repTo(page, 'cost');
   await page.waitForTimeout(800);
@@ -2579,22 +2583,13 @@ check('report-2', '/project-report/', async () => {
   // UX-43.14: the cover's facts are asked at the end of the walk, on Your report itself, never a sheet over it.
   if ((await page.locator('[data-builder]').getAttribute('data-at')) !== 'check') v('UX-43.14: "answer it" for the business\'s name does not land on Your report');
   if (await page.getByTestId('step-pop').count()) v('UX-43.14: the cover\'s facts open in a sheet, not on Your report');
-  // CHECK2 (UX-42.2): the figures are read back by the data review beside the step, never a second summary on the page;
-  // the page opens on the verdict, then the At a glance page itself, which lists what the cover still needs.
-  await expectFigures(page, v, page.locator('[data-steps]'), '… 37,86,301 …', 'the check: the cost of the project, in the data review');
-  await expectFigures(page, v, page.locator('[data-steps]'), '… 1,20,00,000 … 10% …', 'the check: the sales as typed, in the data review');
-  if (await page.getByTestId('rep-confirm-cost').count()) v('CHECK2: the check repeats the data review in a summary of its own');
-  await expectText(page, v, 'rep-glance', /^Project report.*1\. The project at a glance.*business.s name.*Cost of the project ?₹37,86,301/, 'CHECK2: the At a glance page itself, after the verdict');
-  // CHECK2 review: a figure on the glance tiles never spills past its tile and hides a digit, on a phone or a desktop.
-  const was = page.viewportSize();
-  for (const width of [360, 1440]) {
-  await page.setViewportSize({ width, height: was.height }); await page.waitForTimeout(150);
-  for (const f of await page.getByTestId('rep-glance').locator('.sheet-figures > div').evaluateAll((ds) => ds.map((d) => {
-    const t = d.getBoundingClientRect(), s = d.querySelector('.sheet-figure'), g = document.createRange();
-    g.selectNodeContents(s); return { text: s.textContent, out: g.getBoundingClientRect().right - t.right };
-  }))) if (f.out > 1) v(`CHECK2: the glance figure ${f.text} spills ${Math.round(f.out)} px past its tile at ${width} px`);
-  }
-  await page.setViewportSize(was);
+  // CHECK2 (UX-42.2): the figures are read back by the live sheet beside the step, never a second summary on the page.
+  // PR #505: the cost of the project is the sheet's own table beside its heads (`[data-case-rail]`, not inside `[data-steps]`),
+  // and the At a glance page left the check: the whole paper opens from "See the report" once the cover's facts are in
+  // (NEW2), and what the cover still needs is named above (`rep-doc-left`).
+  await expectFigures(page, v, page.locator('[data-case-rail]').first(), '… 37,86,301 …', 'the check: the cost of the project, in the live sheet');
+  await expectFigures(page, v, page.locator('[data-case-rail]').first(), '… 1,20,00,000 … 10% …', 'the check: the sales as typed, in the live sheet');
+  if (await page.getByTestId('rep-confirm-cost').count()) v('CHECK2: the check repeats the live sheet in a summary of its own');
   await expectFigures(page, v, 'rep-bm-dscrAverage', '1.50', 'the check: the benchmarks, in the ratio table (D-UX-372)');
   await confirmReport(page, v, 'case R');
   await expectText(page, v, 'rep-status-go', 'answer it', 'the status link after the check');
@@ -3024,6 +3019,8 @@ check('report-7', '/project-report/', async () => {
   await repPro(page);
   if (!(await page.isChecked('field=Stepped: less at first, rising each year'))) v('Professional after Simple does not show the stepped way taken');
   // PR #505: Simple's line under the head ("1 yours") gave way to the count on the Professional pill.
+  // The pill counts the boxes beyond Simple on the step in hand: read it on the loan, where the ways are asked in Professional.
+  await repTo(page, 'loan');
   if (!/\d/.test(await page.getByTestId('pro-extra-count').textContent({ timeout: 3000 }).catch(() => ''))) v('the loan\'s boxes beyond Simple are not counted on the Professional pill');
   await repSimple(page);
   await ctx.close();
@@ -3073,6 +3070,8 @@ check('report-8', '/project-report/', async () => {
   if (await own.count() !== 1 || !/Yours/.test(await own.first().textContent().catch(() => '')) || await page.getByTestId('fld-days-stock-reset').count() !== 1) v('UX-24.4: a box typed over is not marked Yours with "Put it back"');
   const pro45 = await reads();
   if (pro45 === base) v('UX-24.4: 45 days of stock in place of 30 changed no figure on the check');
+  // The pill counts the boxes beyond Simple on the step in hand (reads() ends on the check): read it on the working capital.
+  await repTo(page, 'wc');
   if (!/\d/.test(await page.getByTestId('pro-extra-count').textContent({ timeout: 3000 }).catch(() => ''))) v('UX-24.4: the working capital\'s boxes beyond Simple are not counted on the Professional pill');
   await repSimple(page);
   if (await reads() !== pro45) v(`UX-24.5: with the reader's own days, Simple reads ${await reads()}, Professional ${pro45}`);
@@ -3093,12 +3092,13 @@ check('report-8', '/project-report/', async () => {
   await repSimple(page);
   const mine = (await page.locator('[data-more]').allTextContents()).filter((t) => /yours/.test(t));
   if (mine.length) v(`UX-24.4: nothing is the reader's own, and a head says: ${mine.join(' | ')}`);
-  // The line under a step opens Professional's boxes in place, and puts them away again (the days, on the working capital).
+  // The pill opens Professional's boxes in place, and Simple puts them away again, the step kept (the days, on the working
+  // capital). PR #505: the line under each step ("See them", "Hide them") gave way to the count on the Professional pill.
   await repTo(page, 'wc');
-  await page.getByTestId('rep-wc-more-see').click();
-  if (await way() !== 'pro' || await at() !== 'wc' || !(await page.locator(stock).isVisible())) v(`UX-24.4: "See them" on the working capital leaves the ${await way()} view on ${await at()}`);
-  await page.getByTestId('rep-wc-more-hide').click();
-  if (await way() !== 'simple' || await at() !== 'wc' || await page.locator('[data-pro]').count()) v(`UX-24.4: "Hide them" on the working capital leaves the ${await way()} view on ${await at()}`);
+  await repPro(page);
+  if (await way() !== 'pro' || await at() !== 'wc' || !(await page.locator(stock).isVisible())) v(`UX-24.4: Professional on the working capital leaves the ${await way()} view on ${await at()}`);
+  await repSimple(page);
+  if (await way() !== 'simple' || await at() !== 'wc' || await page.locator('[data-pro]').count()) v(`UX-24.4: Simple on the working capital leaves the ${await way()} view on ${await at()}`);
   await layout(page, v, 'MODE3, the loan in Simple, 390 px');
   await repPro(page);
   await layout(page, v, 'MODE3, the loan in Professional, 390 px');
@@ -3106,7 +3106,7 @@ check('report-8', '/project-report/', async () => {
   // An empty page: the questions left on the rail's heads add up to the count above them.
   const blank = await open('/project-report/', { scheme: 'light' });
   const lefts = await blank.page.locator('nav[data-steps] [data-testid^="rep-head-"][data-testid$="-left"]').allTextContents();
-  const sum = lefts.reduce((n, t) => n + Number(t.match(/\d+/)?.[0] ?? 0), 0), all = Number((await blank.page.getByTestId('rep-left').textContent().catch(() => '')).match(/\d+/)?.[0] ?? NaN);
+  const sum = lefts.reduce((n, t) => n + Number(t.match(/\d+/)?.[0] ?? 0), 0), all = Number((await blank.page.getByTestId('rep-left').textContent().catch(() => '')).match(/(\d+) (?:question|fact)/)?.[1] ?? NaN); // PR #505: the line may start with the date prepared
   if (!(sum > 0) || sum !== all) blank.v(`UX-24.2: the heads' questions left add up to ${sum}, the line above them says ${all}`);
   await blank.ctx.close();
   // The view kept by the page before MODE3 is read once and kept as the others are (UX-24.5).
@@ -3119,7 +3119,7 @@ check('report-8', '/project-report/', async () => {
   const wide = await open('/project-report/', { scheme: 'light', draft: 'reportExample', width: 1440 });
   const wideAt = () => wide.page.locator('[data-builder]').getAttribute('data-at');
   if (await wide.page.locator('[data-pro]').count()) wide.v('UX-24.3, 1440 px: Simple shows Professional\'s boxes');
-  await wide.page.getByTestId('rep-head-loan').click();
+  await tapHead(wide.page, 'rep-head-loan');
   await repPro(wide.page);
   if (await wideAt() !== 'loan' || !(await wide.page.locator('[data-pro]').count())) wide.v(`UX-24.5, 1440 px: Professional on at the loan shows ${await wideAt()}, with ${await wide.page.locator('[data-pro]').count()} of its boxes`);
   await layout(wide.page, wide.v, 'MODE3, the loan in Professional, 1440 px');
@@ -3427,17 +3427,17 @@ check('report-10', '/project-report/', async () => {
   // stands behind the form, so the first head has no Back at the top either; the rail above the form leads to any head
   // and back to the first, as Back did.
   if (await page.locator('[data-testid="rep-back-top"], [data-testid^="rep-door"]').count()) v('UX-24.1: the first head still offers a way back to a first screen');
-  await page.getByTestId('rep-head-sales').click();
+  await tapHead(page, 'rep-head-sales');
   if (await shown() !== 'sales') v(`UX-24.2: the rail's sales button shows ${await shown()}`);
-  await page.getByTestId('rep-head-project').click();
+  await tapHead(page, 'rep-head-project');
   if (await shown() !== 'project') v(`UX-24.2: the rail's first step shows ${await shown()}`);
-  await page.getByTestId('rep-head-check').click();   // UX-43.14: the cover's facts are asked on Your report, at the end of the walk
+  await tapHead(page, 'rep-head-check');   // UX-43.14: the cover's facts are asked on Your report, at the end of the walk
   await leave(page, 'field=Business’s name', 'Meera Foods');
   // PR #505: the name typed heads the live sheet beside the steps (the companion's pages, which carried it, went).
   await repTo(page, 'project');
   if (!(await page.evaluate(() => [...document.querySelectorAll('.ls-doc')].some((d) => /Meera Foods/.test(d.textContent ?? ''))))) v('BUILD1: the name typed does not head the sheet');
   // FLOW3 (walk-and-space, repeat 2): Continue names the step's empty boxes first, one tap to each; a second press carries on.
-  await page.getByTestId('rep-head-cost').click();
+  await tapHead(page, 'rep-head-cost');
   await page.getByTestId('rep-next').click();
   if (await shown() !== 'cost' || !(await page.getByTestId('rep-empty').count())) v(`FLOW3: Continue on an empty cost step shows ${await shown()}, with ${await page.getByTestId('rep-empty').count()} list of the empty boxes`);
   if ((await page.getByTestId('rep-next').textContent()) !== 'Carry on anyway') v(`FLOW3: after the empty boxes are named, Continue reads ${await page.getByTestId('rep-next').textContent()}`);
@@ -3476,11 +3476,12 @@ check('report-11', '/project-report/', async () => {
 check('estimate-7', '/estimate/', async () => {
   const { ctx, page, v } = await open('/estimate/', { scheme: 'light', draft: 'estimateHome' });
   await page.setViewportSize({ width: 1280, height: 900 });
-  // On a desktop the download stands beside the verdict, after it in reading order (UX-30.1); the column below runs in turn.
+  // On a desktop the download follows the verdict, after it in reading order (UX-30.1). PR #505: the live sheet holds the
+  // right column, so the download stands under the verdict and its levels in the steps' column, after them.
   await verdictPage(page, v, 'est', 'finish', 'cost', ['reading', 'est-levels'], 'the estimate, a saved draft, 1280 px');
-  const beside = await page.evaluate(() => { const r = document.querySelector('[data-testid="reading"]')?.getBoundingClientRect(), d = document.getElementById('est-download')?.getBoundingClientRect();
-    return !!r && !!d && d.left >= r.right - 1 && d.top < innerHeight; });
-  if (!beside) v('UX-30.1, the estimate, a saved draft, 1280 px: the download is not beside the verdict on the first screen');
+  const at = await page.evaluate(() => { const r = document.querySelector('[data-testid="reading"]')?.getBoundingClientRect(), d = document.getElementById('est-download')?.getBoundingClientRect();
+    return { ok: !!r && !!d && (d.left >= r.right - 1 || d.top >= r.bottom - 1), r: r && [r.left, r.top, r.right, r.bottom].map(Math.round), d: d && [d.left, d.top, d.right, d.bottom].map(Math.round) }; });
+  if (!at.ok) v(`UX-30.1, the estimate, a saved draft, 1280 px: the download does not follow the verdict (verdict ${at.r}, download ${at.d})`);
   await layout(page, v, 'the estimate\'s Cost page, 1280 px');
   await ctx.close();
 });
@@ -3628,7 +3629,7 @@ check('cma-3', '/cma/', async () => {
   const { ctx, page, v } = await open('/cma/', { scheme: 'light' });
   await toPro(page);
   await page.getByTestId('cma-way-type').click();
-  await page.getByTestId('cma-head-books').click();
+  await tapHead(page, 'cma-head-books');
   // The books head names the audited years; the years ahead are the sales head's (MODE4c).
   await expectFigures(page, v, 'cma-years', '… 2023-24 … 2024-25 … 2025-26 …', 'the CMA years');
   const shown = () => page.evaluate(() => ['II', 'III'].map((f) => [...document.querySelectorAll(`[data-testid^="cma-input-${f}-"]`)].filter((e) => /-(a\d|est|proj)$/.test(e.dataset.testid) && e.checkVisibility()).map((e) => e.dataset.testid.split('-').at(-1)).join('+')).join(' '));
@@ -3644,10 +3645,10 @@ check('cma-3', '/cma/', async () => {
   await page.getByTestId('cma-year-a1').click();
   await page.getByTestId('cma-next-year').click();
   await page.waitForFunction(() => document.activeElement?.id === 'fld-cma-a2-sales', null, { timeout: 3000 }).catch(() => v('UXR6: the CMA\'s "Next year" does not land on 2024-25\'s net sales'));
-  await page.getByTestId('cma-head-sales').click();
+  await tapHead(page, 'cma-head-sales');
   await page.getByTestId('cma-year-proj').click();
   if (await shown() !== 'proj proj') v(`UXR6: the CMA's years ahead on a phone show ${await shown()} for 2027-28, want proj proj`);
-  await page.getByTestId('cma-head-check').click();
+  await tapHead(page, 'cma-head-check');
   await page.locator('[data-testid="cma-key-0"] a').first().click();
   await page.waitForTimeout(300);
   const at = await focused(), seen = await page.evaluate(() => document.activeElement?.checkVisibility() ?? false);
@@ -3733,7 +3734,7 @@ check('cma-5', '/cma/', async () => {
   await expectText(page, v, 'reading-text', /^By the turnover method about ₹6,00,00,000, but this business needs ₹7,50,00,000 of working capital, over ₹5 crore/, 'NEW3: the first limit above ₹5 crore');
   if (!(await page.getByTestId('cma-above').count())) v('NEW3: above ₹5 crore the CMA does not say it works the turnover method only');
   // A figure is changed where it is asked: the sales head again, by its GST parts this time; Next comes back to the answer.
-  await page.getByTestId('cma-head-sales').click();
+  await tapHead(page, 'cma-head-sales');
   await page.locator('[data-testid="cma-gst"] > summary').click();
   await leave(page, '#fld-cma-gst-0', '1.18 Cr');
   await leave(page, '#fld-cma-gst-1', '18');
@@ -3759,7 +3760,7 @@ check('cma-5', '/cma/', async () => {
   await page.getByTestId('step-pop-done').click();
   if (await page.getByTestId('step-pop').count()) v('KIT1: Done does not close the books\' sheet');
   // Back on the check; the sales head, a step of the rail, moves to it as before.
-  await page.getByTestId('cma-head-sales').click();
+  await tapHead(page, 'cma-head-sales');
   await leave(page, '#fld-cma-proj-sales', '121 L');
   await page.getByTestId('cma-next').click();
   if (!(await page.locator('#fld-cma-existing').isVisible())) v('NEW3: the limit today is not asked once the books are in');
@@ -3773,7 +3774,7 @@ check('cma-5', '/cma/', async () => {
   await expectValue(page, v, '#fld-cma-proj-cash', '25,62,167', 'NEW3: case M\'s 2027-28 cash, in pencil');
   // Ink wins at speed too: a cell typed after the render of the one before it, but before the page writes its pencil,
   // keeps its figure (CI, 27-11-2026: case M lost a typed cell to the pencil this way and missed 3 levels, not 5).
-  await page.getByTestId('cma-head-sales').click();
+  await tapHead(page, 'cma-head-sales');
   if (!(await page.locator('#fld-cma-proj-sales').isVisible())) await page.getByTestId('cma-year-proj').click();
   const quick = await page.evaluate(async () => {
     const set = (id, t) => { const e = document.getElementById(id); e.focus(); e.value = t; e.dispatchEvent(new Event('input', { bubbles: true })); e.blur(); };
@@ -3832,7 +3833,7 @@ check('cma-7', '/cma/', async () => {
   await expectText(page, v, 'cma-levels-ask', /whether the limit is fresh or enhanced, or a renewal/, 'case M before fresh or renewal');
   await page.locator('field=A fresh or enhanced limit…').check();
   await leave(page, 'field=Collateral’s market value (0 if none)', '0');
-  await page.getByTestId('cma-head-check').click();
+  await tapHead(page, 'cma-head-check');
   await expectFigures(page, v, 'cma-misses', '… misses … 6 … 8 …', 'case M fresh');
   await expectFigures(page, v, 'cma-short-currentRatio', '… short … 5,60,000 …', 'case M\'s current ratio');
   // RC-2: the red verdict leads to its way forward, Make it viable, opened with its plan at the top.
@@ -3911,7 +3912,7 @@ check('cma-9', '/cma/', async () => {
   const filled = () => page.locator('[id^="fld-cma-"]').evaluateAll((es) => es.filter((e) => /^fld-cma-(a\d|est|proj)-/.test(e.id) && e.value.trim() && !e.dataset.pencil).length);
   await page.getByTestId('cma-way-read').click();
   await toPro(page);
-  await page.getByTestId('cma-head-books').click();
+  await tapHead(page, 'cma-head-books');
   await page.setInputFiles('#read-file', fixture('sheet-k-units.xlsx'));
   if (!(await page.getByTestId('read-result').waitFor({ timeout: 15000 }).then(() => true, () => false))) v('statement K\'s workbook was not read');
   else {
@@ -3981,7 +3982,7 @@ check('dscr-21', '/dscr/', async () => {
   const { ctx, page, v } = await open('/dscr/', { scheme: 'light', events });
   await answerAll(page, { ...CASE_S, rate: '12.25' });
   // MODE4: the form ends on its last head's Next, "See the answer" (the walk's own Next went with it).
-  await page.getByTestId('dscr-head-repay').click();
+  await tapHead(page, 'dscr-head-repay');
   await page.getByTestId('dscr-next').click();
   await page.locator('[data-testid="options"] button[data-testid^="use-"]').first().click({ timeout: 3000 }).catch(() => v('UD1: case S offers no way that works'));
   await page.getByTestId('mode-pro').click();
@@ -4060,23 +4061,23 @@ check('estimate-9', '/estimate/', async () => {
   await page.getByTestId('mode-pro').click();
   await estAnswer(page, { work: 'build', floors: '1', area: '5,000', bhk: '3', level: '1' });
   if (!(await page.locator('[data-testid^="est-where-row-"]').count())) v('UX-39.2: Professional shows no assumption on the where step');
-  await page.getByTestId('est-head-home').click();
+  await tapHead(page, 'est-head-home');
   for (const id of ['#fld-steel', '#fld-lift', '#fld-height']) if (!(await page.locator(id).count())) v(`UX-39.2: Professional's home step has no ${id}`);
   await leave(page, '#fld-steel', '3.2');
   await page.check('#fld-floors-3');
   if (await page.locator('[data-step="home"] [data-testid^="pl-misfit-"]').count()) v('UX-39.6: a figure outside the usual rules is flagged on the step, not only at the end');
   const all = page.getByTestId('est-misfits');
-  await page.getByTestId('est-head-cost').click();
+  await tapHead(page, 'est-head-cost');
   if (!(await page.getByTestId('pl-misfit-steel').waitFor({ timeout: 5000 }).then(() => true, () => false))) v('UX-39.3: three floors leave 3.2 kg of steel unsaid on the estimate\'s page');
   else {
     await page.getByTestId('pl-misfit-steel-take').click();
     if (await all.waitFor({ state: 'detached', timeout: 5000 }).then(() => false, () => true)) v('UX-39.3: the steel note stays after taking the usual figure');
   }
-  await page.getByTestId('est-head-home').click();
+  await tapHead(page, 'est-head-home');
   if (await page.inputValue('#fld-steel') !== '3.5') v(`UX-39.3: the usual figure took ${await page.inputValue('#fld-steel')} kg, not 3.5`);
   await page.check('#fld-floors-5'); await page.uncheck('#fld-lift'); await leave(page, '#fld-height', '3.5');
   await page.getByTestId('mode-simple').click();
-  await page.getByTestId('est-head-cost').click();
+  await tapHead(page, 'est-head-cost');
   if (!(await all.waitFor({ timeout: 5000 }).then(() => true, () => false))) v('UX-39.6: Simple\'s estimate page does not list the figures outside the usual rules');
   else {
     const n = await all.locator('[role="status"]').count();
@@ -4100,7 +4101,7 @@ const DRAFT_KEY = /^draft:(dscr|cma|cma-pencil|cma-way|report|plan|quote):v1$/;
 const stored = (page) => page.evaluate(() => ({ s: Object.keys(sessionStorage).map((k) => [k, sessionStorage.getItem(k) ?? '']), l: Object.keys(localStorage).map((k) => [k, localStorage.getItem(k) ?? '']) }));
 const KEPT = [
   { path: '/cma/', key: 'cma', clear: ['pl-clear'], device: true, fill: async (page) => { await page.getByTestId('cma-way-type').click(); await page.getByTestId('cma-next').click(); const boxes = page.locator('[data-step="books"] input[type="text"]:visible'); for (let i = 0; i < 4; i++) { await boxes.nth(i).fill('5'); await boxes.nth(i).press('Tab'); } } }, // CMA2: Start over, in the bar
-  { path: '/project-report/', key: 'report', clear: ['rep-clear'], device: true, fill: async (page) => { await page.getByTestId('rep-head-check').click(); await page.fill('#fld-rep-name', 'My Unit'); await page.press('#fld-rep-name', 'Tab'); } }, // UX-43.14: the cover's facts sit on Your report
+  { path: '/project-report/', key: 'report', clear: ['rep-clear'], device: true, fill: async (page) => { await tapHead(page, 'rep-head-check'); await page.fill('#fld-rep-name', 'My Unit'); await page.press('#fld-rep-name', 'Tab'); } }, // UX-43.14: the cover's facts sit on Your report
   { path: '/estimate/', key: 'plan', device: true, fill: async (page) => { await page.check('#fld-work-renovate'); await page.check('#fld-city-pune'); } }, // MODE4b: the form's first head
 ];
 checkAll('kept', null, async () => {

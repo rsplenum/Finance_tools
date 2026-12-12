@@ -188,7 +188,8 @@ function inView(sel) {
   const el = [...document.querySelectorAll(sel)].find((e) => e.checkVisibility({ visibilityProperty: true, opacityProperty: true }) && e.getBoundingClientRect().height > 0);
   if (!el) return null;
   const head = document.querySelector('header[data-header]');
-  const top = head && /sticky|fixed/.test(getComputedStyle(head).position) ? head.getBoundingClientRect().bottom : 0;
+  // A top bar on its way out (`data-away`, scrolling down) covers nothing once it has slid: it is not counted mid-slide.
+  const top = head && !head.hasAttribute('data-away') && /sticky|fixed/.test(getComputedStyle(head).position) ? head.getBoundingClientRect().bottom : 0;
   const r = el.getBoundingClientRect();
   return { shown: Math.round(Math.max(0, Math.min(r.bottom, innerHeight) - Math.max(r.top, top))), height: Math.round(r.height) };
 }
@@ -234,7 +235,8 @@ export async function caseSummary(path, open, bad) {
           const end = await page.evaluate(inView, railSel);
           if (!end || end.shown < Math.min(80, end.height)) bad(`1440 px: with the step scrolled to its end the case so far (${CASE.rail}) is out of view (${end?.shown ?? 0} px of it shows): it should stay beside the step`);
         }
-        const entries = await page.locator(CASE.entry).evaluateAll((es) => es.map((e) => e.getAttribute('title') || e.textContent));
+        // PR #505: a line of a table in the sheet names its box and holds the figure in the cell beside it: the row reads back.
+        const entries = await page.locator(CASE.entry).evaluateAll((es) => es.map((e) => e.getAttribute('title') || (e.closest('tr') ?? e).textContent));
         if (!entries.length) bad(`1440 px: the case so far holds no ${CASE.entry} after the first answer (the wizard test, point 6: every entry read back)`);
         else if (!entries.some((t) => readsBack(t, typed))) bad(`1440 px: "${typed}" typed is not read back in any ${CASE.entry} (they read ${JSON.stringify(entries.slice(0, 4).map((t) => t.replace(/\s+/g, ' ').trim().slice(0, 40)))})`);
         const left = await page.locator(CASE.left).evaluateAll((es) => es.filter((e) => e.checkVisibility()).map((e) => e.textContent.replace(/\s+/g, ' ').trim()));
