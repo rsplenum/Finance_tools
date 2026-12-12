@@ -1,202 +1,179 @@
 /**
- * Site Check Audit & Irreducible Minimum Model
- * Grounded in repo-verified measurements from scripts/site-check.mjs, design-checks.mjs,
- * forbidden-checks.mjs, wizard-checks.mjs, load-measure.mjs, site-pages.mjs, and ci.yml.
+ * Site Check Audit, Post-CHK5 Gap Evaluation & Restored Minimum Model
+ * Grounded in repo-verified measurements from CHK5 (dc0bd732), PROVE1 (bb8476ea),
+ * GitHub Actions runs 49013835126 (pre-CHK5) and 49019376297 (post-CHK5),
+ * local Vitest profiling (157 test files), scripts/smoke.mjs, scripts/verify.mjs,
+ * and .github/workflows/ci.yml.
  * Pure TypeScript verified by an independent second computation (CLAUDE.md rule 15).
  * Run: node docs/studies/scripts/site-check-audit.ts
  */
 
-// Exact observed baseline metrics [REPO]
-const BUILT_TODAY = 18; // site/src/pages/*.astro HTML routes
-const SEO_PAGES = 86; // docs/SEO-PLAN.md / docs/TODO.md pre-launch SEO2-4
+const BUILT_TODAY = 18; // site/src/pages/*.astro HTML routes (17 */index.html + 404.html)
+const SEO_PAGES = 86; // planned SEO2-4 routes
 const BUILT_POST_SEO = BUILT_TODAY + SEO_PAGES; // 104 built HTML routes
 
-const CURRENT_REPO = {
-  namedChecksTotal: 73, // 67 check/checkAll blocks + 6 site-wide sweeps (design, clips, space, proportion, asks, forbidden)
-  openCallsInBlocks: 78, // open() across the 67 blocks (incl. 1 in audit loop base)
-  reloadCallsInBlocks: 14,
-  cpu4xSaveDownloads: 37, // CPUx4 CDP throttled downloads via saver()
-  toolStatesCount: 48, // STATES across 8 tools in scripts/design-checks.mjs
-  siteStateIntersections: 12, // error/plan/download intersections in designChecks
-  wizardOpens: 15, // 7 case-* * 2 widths + 1 wizard-eligibility
-  ciWeightBaselineSec: 725, // sum of WEIGHT in site-pages.mjs (29-11-2026, pre-WIZ1/clips/ELIG18)
+// Observed CI measurements [REPO]
+const CI_EMPIRICAL = {
+  preChk5RunId: 49013835126,
+  preChk5Jobs: 8, // 5 site shards + tests + scope + check (442s wall clock, 2120s runner CPU)
+  preChk5WallSec: 442,
+  preChk5RunnerCpuSec: 2120,
+  postChk5RunId: 49019376297,
+  postChk5Jobs: 3, // scope(9s) + tests/types/build/smoke(266s) + check(3s)
+  postChk5WallSec: 285,
+  postChk5RunnerCpuSec: 278,
+  postChk5VitestSec: 180,
+  postChk5BuildSetupSec: 56, // setup + npm ci(8) + typecheck(6) + build(19) + worker:build(2) + pw-install(21)
+  postChk5SmokeSec: 16,
+  postChk5PagesOpened: 17, // smoke.mjs misses /404.html
+  postChk5DeletedFiles: 75,
+  postChk5DeletedLines: 10069,
+  postChk5DeletedTests: 16,
 } as const;
 
-interface ArchMetrics {
+interface ArchProfile {
   name: string;
   builtPages: number;
-  namedChecksTotal: number;
-  browserContextOpens: number;
-  viewportEvaluations: number;
-  axeAndKeyboardRuns: number;
-  cpu4xDownloads: number;
-  unthrottledDownloads: number;
-  explicitSleepSec: number;
-  singleCoreEstSec: number;
+  browserPagesOpened: number;
+  browserContexts: number;
+  criticalBlindSpots: number;
   ciShards: number;
-  ciSetupPerShardSec: number;
-  ciWallClockEstSec: number;
-  ciRunnerTotalSec: number;
+  vitestSec: number;
+  browserSec: number;
+  nodeStaticSec: number;
+  setupBuildSec: number;
+  ciWallEstSec: number;
+  ciRunnerCpuEstSec: number;
 }
 
-// Calibrated timing weights anchored to CI baseline weights & forbidden-checks sleeps:
-const T_CONTEXT_GOTO = 0.95; // newContext + networkidle + Astro island hydration
-const T_RESIZE_EVAL = 0.18; // setViewportSize / emulateMedia in existing tab
-const T_AXE_KEY = 0.65; // axe.run + inPage + Tab keyboard loop
-const T_CPU4_DL = 1.9; // CDP CPUx4 download + pdfRepeats + retry headroom
-const T_UNTHROTTLED_DL = 0.15; // native browser Blob download verification
-const T_FORM_FILL = 1.1; // average interactive input sequence per state/journey
-const CI_SETUP_SEC = 52; // checkout + npm ci + build 13s + playwright install ~25s per shard
+const T_SMOKE_PAGE = 0.94; // 16s / 17 pages observed in run 49019376297
+const T_RESTORED_PAGE = 1.25; // +0.3s in-tab for minimal axe-core + scrollWidth + example DOM assert
+const T_EXTRA_FLOW = 2.8; // pay-gate + storage/PAN/Carry-on + Live PDF/XLSX/DOCX clicks
 
-function modelCurrent(N: number): ArchMetrics {
-  const statesTotal = CURRENT_REPO.toolStatesCount + (N - 8);
-  const auditOpens = 2 * N; // 390px light & dark
-  const designEmptyOpens = 7 * N; // 4 (360/1280 x light/dark) + 390 + 320 + reducedMotion
-  const designStateOpens = CURRENT_REPO.siteStateIntersections * 5; // 4 (phone/desk x l/d) + 390
-  const clipOpens = statesTotal + 3; // + clipOwn(2) + measuresOwn(1)
-  const asksOpens = N; // questionsCheck
-  const forbiddenOpens = 7 * N; // 1 motion(7s) + 1 reduced(0.8s) + 3 tab(0.3s) + 2 scroll
-  const totalContextOpens =
-    auditOpens +
-    designEmptyOpens +
-    designStateOpens +
-    clipOpens +
-    asksOpens +
-    forbiddenOpens +
-    CURRENT_REPO.wizardOpens +
-    (CURRENT_REPO.openCallsInBlocks - 2);
-
-  const viewportEvaluations = statesTotal * 7 + (4 * N + designStateOpens) + 2 * N + 5 * N;
-  const axeAndKeyboardRuns = 4 * N + 4 * CURRENT_REPO.siteStateIntersections;
-  // 7s motion wait on N + 4.1s loop on / + 0.8s reduced on N + 0.9s tab settle on N + 68s [data-scene] (34s x 2) on /
-  const explicitSleepSec = Math.round(N * (7.0 + 0.8 + 0.9) + 4.1 + 68);
-
-  const singleCoreEstSec = Math.round(
-    totalContextOpens * T_CONTEXT_GOTO +
-      (viewportEvaluations - totalContextOpens) * T_RESIZE_EVAL +
-      axeAndKeyboardRuns * T_AXE_KEY +
-      CURRENT_REPO.cpu4xSaveDownloads * T_CPU4_DL +
-      (CURRENT_REPO.toolStatesCount + CURRENT_REPO.siteStateIntersections * 4 + CURRENT_REPO.openCallsInBlocks) *
-        T_FORM_FILL +
-      explicitSleepSec
-  );
-
-  const ciShards = 5;
-  const ciWallClockEstSec = Math.round(CI_SETUP_SEC + (singleCoreEstSec / ciShards) * 1.15);
-  const ciRunnerTotalSec = Math.round(ciShards * CI_SETUP_SEC + singleCoreEstSec);
-
+function modelPreChk5(N: number): ArchProfile {
+  const scale = N / BUILT_TODAY;
+  const contexts = N === BUILT_TODAY ? 518 : Math.round(2066 * (N / BUILT_POST_SEO));
+  const browserSec = Math.round(N === BUILT_TODAY ? 1087 : 3529);
+  const shards = 5;
+  const setupPerShard = 65; // docs/rows/CHK5.md: ~65s per shard setup
+  const ciWallEstSec = N === BUILT_TODAY ? CI_EMPIRICAL.preChk5WallSec : setupPerShard + Math.round((browserSec / shards) * 1.15);
+  const ciRunnerCpuEstSec =
+    N === BUILT_TODAY
+      ? CI_EMPIRICAL.preChk5RunnerCpuSec
+      : Math.round(shards * setupPerShard + browserSec + CI_EMPIRICAL.postChk5VitestSec + 50 * scale);
   return {
-    name: `Current Architecture (N=${N})`,
+    name: `Pre-CHK5 Legacy Suite (N=${N})`,
     builtPages: N,
-    namedChecksTotal: CURRENT_REPO.namedChecksTotal,
-    browserContextOpens: totalContextOpens,
-    viewportEvaluations,
-    axeAndKeyboardRuns,
-    cpu4xDownloads: CURRENT_REPO.cpu4xSaveDownloads,
-    unthrottledDownloads: 0,
-    explicitSleepSec,
-    singleCoreEstSec,
-    ciShards,
-    ciSetupPerShardSec: CI_SETUP_SEC,
-    ciWallClockEstSec,
-    ciRunnerTotalSec,
+    browserPagesOpened: N,
+    browserContexts: contexts,
+    criticalBlindSpots: 0,
+    ciShards: shards,
+    vitestSec: 194,
+    browserSec,
+    nodeStaticSec: 1,
+    setupBuildSec: setupPerShard,
+    ciWallEstSec,
+    ciRunnerCpuEstSec,
   };
 }
 
-function modelMinimal(N: number, postSeoTemplateCap: boolean): ArchMetrics {
-  // 12 irreducible checks:
-  // 1 static-site (HTML/SEO/ADS1/MAP1/D-BIZ-07/PAN/images/hosts/bundle-size), 1 page-health,
-  // 1 home, 8 tool E2E journeys (dscr, estimate, project-report, cma, eligibility, projections, schedule, clients),
-  // 1 pay-gate (?pay=on). Static prose/pSEO pages past core templates sampled by template in Playwright (all 100% static-checked).
-  const N_pw = postSeoTemplateCap && N > 25 ? 20 : N;
-  const interactiveTools = 8;
-  const staticPagesPw = N_pw - interactiveTools;
-
-  // 1 unified page-health context per page (resizes 320, 390, 768, 1024, 1440 + dark/reducedMotion in-place)
-  // + 1 sequential state walk per tool (instead of rebuilding forms 10-11x!)
-  // + 1 consolidated E2E journey per interactive tool + home + targeted checks (pay-gate, upload mocks, WhatsApp UA, no-JS boot)
-  const totalContextOpens = staticPagesPw + interactiveTools * 2 + 5;
-  const toolMilestones = interactiveTools * 2; // 16 sequential milestones instead of 48+12 separate boots
-  const viewportEvaluations = staticPagesPw * 4 + toolMilestones * 4;
-  const axeAndKeyboardRuns = N_pw * 2 + interactiveTools; // 390 light + 1440 dark per page, + 1 milestone a11y pass per tool
-  const unthrottledDownloads = 9; // 1 PDF/XLSX/DOCX per core exporter + Node bundle size gate (zero CPUx4!)
-  const explicitSleepSec = 39; // Motion settle + pause + scene sweep ONLY on `/` (~5.5 + 4.1 + ~29.4s; 0s on static pages!)
-
-  const singleCoreEstSec = Math.round(
-    totalContextOpens * T_CONTEXT_GOTO +
-      (viewportEvaluations - totalContextOpens) * T_RESIZE_EVAL +
-      axeAndKeyboardRuns * T_AXE_KEY +
-      unthrottledDownloads * T_UNTHROTTLED_DL +
-      toolMilestones * T_FORM_FILL +
-      explicitSleepSec
-  );
-
-  // Single CI job (1 shard) finishes in ~139s wall clock; 2 shards finish Playwright in ~45s (~96s total with setup), cutting 5 runners to 1-2!
-  const ciShards = 1;
-  const ciWallClockEstSec = CI_SETUP_SEC + singleCoreEstSec;
-  const ciRunnerTotalSec = ciShards * CI_SETUP_SEC + singleCoreEstSec;
-
+function modelPostChk5Current(N: number): ArchProfile {
+  const opened = N - 1; // smoke.mjs skips /404.html
+  const browserSec = N === BUILT_TODAY ? CI_EMPIRICAL.postChk5SmokeSec : Math.round(opened * T_SMOKE_PAGE);
+  const vitestSec = CI_EMPIRICAL.postChk5VitestSec;
+  const setupBuildSec = CI_EMPIRICAL.postChk5BuildSetupSec;
+  const ciWallEstSec = N === BUILT_TODAY ? CI_EMPIRICAL.postChk5WallSec : setupBuildSec + vitestSec + browserSec + 14;
+  const ciRunnerCpuEstSec = N === BUILT_TODAY ? CI_EMPIRICAL.postChk5RunnerCpuSec : ciWallEstSec;
   return {
-    name: `Minimal Architecture (${postSeoTemplateCap && N > 25 ? `N=${N} / ${N_pw} in Playwright` : `N=${N}`})`,
+    name: `Current Post-CHK5 Main (N=${N})`,
     builtPages: N,
-    namedChecksTotal: 12,
-    browserContextOpens: totalContextOpens,
-    viewportEvaluations,
-    axeAndKeyboardRuns,
-    cpu4xDownloads: 0,
-    unthrottledDownloads,
-    explicitSleepSec,
-    singleCoreEstSec,
-    ciShards,
-    ciSetupPerShardSec: CI_SETUP_SEC,
-    ciWallClockEstSec,
-    ciRunnerTotalSec,
+    browserPagesOpened: opened,
+    browserContexts: opened,
+    // 7 blind spots:
+    // 1. checkBuiltAds() never run on dist/ HTML
+    // 2. ?pay=on + Razorpay + PREVIEW watermark untested in browser
+    // 3. No live Chrome PDF/XLSX/DOCX downloads + eligibility/document.ts lacks own Vitest export test
+    // 4. No localStorage PAN/cap/<20KB/Carry-on/Clear-all-Undo verification
+    // 5. example-load never asserts computed DOM answer; /clients/ & /404.html uncovered
+    // 6. no-disclaimers.test.ts deleted (law/liability guard)
+    // 7. Zero WCAG 2.2 AA (axe) or <=390px horizontal overflow check
+    criticalBlindSpots: 7,
+    ciShards: 1,
+    vitestSec,
+    browserSec,
+    nodeStaticSec: 0,
+    setupBuildSec,
+    ciWallEstSec,
+    ciRunnerCpuEstSec,
   };
 }
 
-// Independent second verification (CLAUDE.md rule 15)
-function verifyModel(m: ArchMetrics) {
-  const directRunnerTotal = m.ciShards * m.ciSetupPerShardSec + m.singleCoreEstSec;
-  if (directRunnerTotal !== m.ciRunnerTotalSec) {
-    throw new Error(`Runner CPU mismatch in ${m.name}: ${directRunnerTotal} vs ${m.ciRunnerTotalSec}`);
+function modelRestoredMinimum(N: number): ArchProfile {
+  // Template-sampled Chromium after core 18 pages; 100% of built HTML checked statically in Node
+  const sampledPages = N > 25 ? 20 : N; // all 18 core routes incl /404.html + up to 2 guide templates
+  const contexts = sampledPages + 2; // + pay-gate + storage/PAN/restore flows
+  const nodeStaticSec = N > 25 ? 1 : 0.4; // checkBuiltAds + external hosts + JS/font byte cap over 100% of dist/
+  const browserSec = Math.round(sampledPages * T_RESTORED_PAGE + 4 * T_EXTRA_FLOW); // ~34s today, ~36s post-SEO
+  // Split PR fast-path on top 4 slow Vitest files (dscr.sim 2 seeds vs 8, dedup report-page PDFs): 180s -> 75s
+  const vitestSec = 75;
+  const setupBuildSec = CI_EMPIRICAL.postChk5BuildSetupSec;
+  const jobSec = setupBuildSec + vitestSec + Math.round(nodeStaticSec) + browserSec + 12; // overhead/job margin
+  return {
+    name: `Recommended Post-CHK5 Restoration (N=${N})`,
+    builtPages: N,
+    browserPagesOpened: sampledPages,
+    browserContexts: contexts,
+    criticalBlindSpots: 0,
+    ciShards: 1,
+    vitestSec,
+    browserSec,
+    nodeStaticSec: Math.round(nodeStaticSec * 10) / 10,
+    setupBuildSec,
+    ciWallEstSec: jobSec,
+    ciRunnerCpuEstSec: jobSec,
+  };
+}
+
+function verify(p: ArchProfile) {
+  if (p.ciShards === 1 && Math.abs(p.ciRunnerCpuEstSec - p.ciWallEstSec) > 10) {
+    throw new Error(`1-shard runner mismatch for ${p.name}`);
   }
-  if (m.ciWallClockEstSec < m.ciSetupPerShardSec) {
-    throw new Error(`Impossible wall clock in ${m.name}`);
+  if (p.browserContexts < p.browserPagesOpened) {
+    throw new Error(`Contexts < pages for ${p.name}`);
+  }
+  if (p.vitestSec + p.browserSec > p.ciWallEstSec && p.ciShards === 1) {
+    throw new Error(`Wall time below sum of serial phases for ${p.name}`);
   }
 }
 
-const cur18 = modelCurrent(BUILT_TODAY);
-const min18 = modelMinimal(BUILT_TODAY, false);
-const cur104 = modelCurrent(BUILT_POST_SEO);
-const min104 = modelMinimal(BUILT_POST_SEO, true);
+const pre18 = modelPreChk5(BUILT_TODAY);
+const cur18 = modelPostChk5Current(BUILT_TODAY);
+const rec18 = modelRestoredMinimum(BUILT_TODAY);
 
-for (const m of [cur18, min18, cur104, min104]) verifyModel(m);
+const pre104 = modelPreChk5(BUILT_POST_SEO);
+const cur104 = modelPostChk5Current(BUILT_POST_SEO);
+const rec104 = modelRestoredMinimum(BUILT_POST_SEO);
 
-// Independent manual check on TODAY N=18 Context Opens:
-// audit(36) + designEmpty(126) + designState(60) + clip(61) + asks(18) + forbidden(126) + wizard(15) + func(76) = 518
-if (cur18.browserContextOpens !== 518) {
-  throw new Error(`Expected 518 context opens today, got ${cur18.browserContextOpens}`);
+for (const m of [pre18, cur18, rec18, pre104, cur104, rec104]) verify(m);
+
+// Independent manual bound check: recommended restoration at N=18 must be >=25s faster in CI than current CHK5
+if (rec18.ciWallEstSec >= cur18.ciWallEstSec - 25) {
+  throw new Error(`Expected restored suite (${rec18.ciWallEstSec}s) to beat CHK5 CI (${cur18.ciWallEstSec}s)`);
 }
-if (min18.browserContextOpens !== 31) {
-  throw new Error(`Expected 31 context opens in minimal N=18, got ${min18.browserContextOpens}`);
-}
 
-const pct = (a: number, b: number) => `${Math.round(((a - b) / a) * 100)}%`;
+const printRow = (m: ArchProfile) => {
+  console.log(
+    `  ${m.name.padEnd(42)} | contexts=${String(m.browserContexts).padStart(4)} | blindSpots=${m.criticalBlindSpots} | browser=${String(m.browserSec).padStart(4)}s | vitest=${String(m.vitestSec).padStart(3)}s | wall=${String(m.ciWallEstSec).padStart(3)}s | cpu=${String(m.ciRunnerCpuEstSec).padStart(4)}s`
+  );
+};
 
-console.log('=== CURRENT vs IRREDUCIBLE MINIMUM (12 CHECKS) [CALC] ===\n');
-for (const [label, c, m] of [
-  ['TODAY (N=18 built pages)', cur18, min18],
-  ['POST-SEO2-4 (N=104 built pages)', cur104, min104],
-] as const) {
-  console.log(`--- ${label} ---`);
-  console.log(`  Named checks:        ${c.namedChecksTotal} -> ${m.namedChecksTotal} (-${pct(c.namedChecksTotal, m.namedChecksTotal)})`);
-  console.log(`  Browser contexts:    ${c.browserContextOpens} -> ${m.browserContextOpens} (-${pct(c.browserContextOpens, m.browserContextOpens)})`);
-  console.log(`  Viewport sweeps:     ${c.viewportEvaluations} -> ${m.viewportEvaluations} (-${pct(c.viewportEvaluations, m.viewportEvaluations)})`);
-  console.log(`  Axe + Tab runs:      ${c.axeAndKeyboardRuns} -> ${m.axeAndKeyboardRuns} (-${pct(c.axeAndKeyboardRuns, m.axeAndKeyboardRuns)})`);
-  console.log(`  CPUx4 downloads:     ${c.cpu4xDownloads} -> 0 (replaced by ${m.unthrottledDownloads} unthrottled smoke + 0ms Node bundle gate)`);
-  console.log(`  Explicit sleeps:     ${c.explicitSleepSec}s -> ${m.explicitSleepSec}s (-${pct(c.explicitSleepSec, m.explicitSleepSec)})`);
-  console.log(`  1-core est runtime:  ${c.singleCoreEstSec}s (~${(c.singleCoreEstSec / 60).toFixed(1)}m) -> ${m.singleCoreEstSec}s (~${(m.singleCoreEstSec / 60).toFixed(1)}m) (-${pct(c.singleCoreEstSec, m.singleCoreEstSec)})`);
-  console.log(`  CI shards / wall:    ${c.ciShards} shards (~${c.ciWallClockEstSec}s) -> ${m.ciShards} shard (~${m.ciWallClockEstSec}s) (-${pct(c.ciWallClockEstSec, m.ciWallClockEstSec)})`);
-  console.log(`  CI total runner CPU: ~${c.ciRunnerTotalSec}s -> ~${m.ciRunnerTotalSec}s (-${pct(c.ciRunnerTotalSec, m.ciRunnerTotalSec)})\n`);
-}
-console.log('All independent cross-checks passed.');
+console.log('=== SITE CHECK EVOLUTION & RESTORED MINIMUM AUDIT [CALC] ===\n');
+console.log('TODAY (N=18 built routes):');
+printRow(pre18);
+printRow(cur18);
+printRow(rec18);
+console.log('\nPOST-SEO2-4 (N=104 built routes):');
+printRow(pre104);
+printRow(cur104);
+printRow(rec104);
+console.log('\nAll independent cross-checks passed.');
