@@ -382,14 +382,25 @@ function schedulePart(sch: ScheduleView, k: number, added?: Preview['added']): P
     blocks: [
       { kind: 'title', text: title, small: true },
       { kind: 'chart', chart: scheduleChart(sch) },
-      { kind: 'text', text: 'In whole rupees: each balance is last year’s less the principal printed; ratios use the exact figures.', small: true },
+      { kind: 'text', text: added
+        ? `In whole rupees: each balance is last year’s, plus the holiday’s interest ${added.lump ? 'owed' : 'added'} in the year (the table under it), less the principal printed; ratios use the exact figures.`
+        : 'In whole rupees: each balance is last year’s less the principal printed; ratios use the exact figures.', small: true },
       { kind: 'heading', text: 'By year' },
       table({
         columns: [{ label: 'Year' }, { label: 'Interest' }, { label: 'Principal' }, { label: 'Balance at year end' }],
         rows: sch.years.map((y) => ({ cells: [{ text: y.fy }, money(y.interest, y.n.interest), money(y.principal, y.n.principal), money(y.closing, y.n.closing)] })),
       }),
       // DSCR8 B5 (D-12 points 17, 38): the holiday's added interest as its own part of the loan, followed to its repayment.
-      ...(added ? [
+      // CAST3: a holiday paid in one sum at its end owes its interest until then, so each balance in the holiday holds it;
+      // its own table, in its own words (owed and paid, never added to the loan), lets the balances be cast as printed.
+      ...(added?.lump ? [
+        { kind: 'heading', text: 'Interest owed in the holiday' } as Block,
+        { kind: 'text', text: `${added.months}: each month's interest is owed and bears none. The holiday's last month pays it all in one sum, and tax deducts it then.`, small: true } as Block,
+        table({
+          columns: [{ label: 'Year' }, { label: 'Owed in the year' }, { label: 'Paid in one sum' }, { label: 'Still owed at year end' }],
+          rows: added.rows.map((y) => ({ cells: [{ text: y.fy }, money(y.added, y.n.added), money(y.released, y.n.released), money(y.owed, y.n.owed)] })),
+        }),
+      ] : added ? [
         { kind: 'heading', text: 'Interest added in the holiday' } as Block,
         { kind: 'text', text: `${added.months}: each month's interest is added to the loan, none paid. The instalments repay it first, earliest first, and tax deducts it only then.`, small: true } as Block,
         table({

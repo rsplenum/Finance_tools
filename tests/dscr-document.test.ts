@@ -928,8 +928,17 @@ describe('Tripadi repaid by the quarter: the holiday is the 12 months asked, not
 describe('Tripadi with the holiday\'s interest paid in one sum at its end: never told as added to the loan', () => {
   const { p, lines } = build({ ...TRIPADI, loan: { ...TRIPADI.loan, holidayInterest: 'lump' } });
   it('chapter 4 has no table of interest added; the loan stays as drawn and Nov 2027 pays the whole 38,00,700', () => {
-    expect(p.added).toBeUndefined();
+    expect(p.added?.lump).toBe(true);
     expect(lines).not.toContain('Interest added in the holiday');
+    // CAST3: the interest owed has its own table, so each balance casts as printed; 4 and 8 months × 3,16,725 owed by
+    // year, the 12 paid in one sum in Nov 2027 (2027-28), nothing owed after.
+    const at = lines.indexOf('Interest owed in the holiday');
+    expect(at).toBeGreaterThan(0);
+    expect(lines.slice(at + 1, at + 5)).toEqual([
+      "Dec 2026 to Nov 2027: each month's interest is owed and bears none. The holiday's last month pays it all in one sum, and tax deducts it then.",
+      'Year | Owed in the year | Paid in one sum | Still owed at year end',
+      '2026-27 | 12,66,900 | 0 | 12,66,900', '2027-28 | 25,33,800 | 38,00,700 | 0']);
+    expect(lines).toContain('In whole rupees: each balance is last year’s, plus the holiday’s interest owed in the year (the table under it), less the principal printed; ratios use the exact figures.');
     expect(lines.filter((l) => /added to the loan/.test(l))).toEqual([]);
     // Its own words: owed in the holiday, a cost then (4 and 8 months × 3,16,725 = 12,66,900 and 25,33,800), deducted
     // for tax when the one sum is paid in Nov 2027 (12 × 3,16,725 = 38,00,700).
