@@ -281,6 +281,8 @@ export function assumptionsOf(s0: ReportState, years?: TaxYears) {
     guaranteeFee: !!g && own, guaranteeFirst: !!g, cgtmseOther: g === 'cgtmse' && own, cgtmseRate: g === 'cgtmse' && own,
     cgtmseWc: g === 'cgtmse' && limit, cgtmsePmegp: g === 'cgtmse' && s.scheme === 'pmegp', cgtmseHybrid: g === 'cgtmse' && !!collateralText(s).trim(),
     runningOutside: s.salesBy === 'expansion' && !!s.running?.length,
+    // CONV1: a subsidy comes off the assets' cost for the tax: said only while there is one, PMEGP's in its own words.
+    subsidyTax: s.scheme !== 'pmegp' && (amountOf(s.subsidy) ?? 0) > 0, pmegpTax: s.scheme === 'pmegp',
     // TAX1: a new unit has no loss from before its first year; an expansion's is not asked yet, so none is taken.
     lossesBefore: s.salesBy === 'expansion' && years?.taxed !== false,
     losses: years?.loss !== false,

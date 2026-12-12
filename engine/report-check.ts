@@ -14,6 +14,9 @@ import { monthsCheck, scheduleCheck } from './dscr-check';
 export interface ReportCheckIn {
   /** `beforeStart`: the interest before the first sale put to the assets' cost, shared here among the heads but land. */
   cost: Record<string, number>; beforeStart?: number; promoter: number; subsidy: number; unsecured: number; limit: number;
+  /** CONV1: the cost the subsidy was worked on, when a scheme says (PMEGP's project cost); else it is shared here over the
+   * heads that wear out. Each head's share comes off its cost for the tax alone (s.39(1)(d), s.39(3)). */
+  subsidyOver?: number;
   /** A full year's sales at each year's rate (typed), or the drivers to work it out afresh; the months of sales a year. */
   run: number[]; months: number[];
   /** The month of the first sales ('YYYY-MM'): the books depreciate a first year for its months; the tax takes half under 180 days. */
@@ -42,15 +45,18 @@ export function reportCheck(x: ReportCheckIn): ReportCheckYear[] {
   // Each head's cost with its part of the interest before the first sale, by its cost among the heads but land.
   const heads = DATA.heads.filter((h) => h.id !== 'preliminary'), base = heads.reduce((t, h) => t + (h.id === 'land' ? 0 : x.cost[h.id] ?? 0), 0);
   const costOf = (id: string) => (x.cost[id] ?? 0) + (id !== 'land' && base > 0 ? ((x.beforeStart ?? 0) / base) * (x.cost[id] ?? 0) : 0);
+  // The tax's cost: the head's cost less its share of the subsidy, the share as its cost to the whole the subsidy was on.
+  const over = x.subsidyOver ?? base;
+  const taxCostOf = (id: string) => { const c = costOf(id), share = id === 'land' || !(over > 0) ? 0 : (x.cost[id] ?? 0) / over * x.subsidy; return c - (share > c ? c : share); };
   let profits = 0;
   return x.fys.map((fy, k) => {
     profits += x.pat[k];
     let depreciation = 0, taxDepreciation = 0, netBlock = 0;
     for (const h of heads) {
-      const c = costOf(h.id), r = h.depreciationPct / 100;
+      const c = costOf(h.id), ct = taxCostOf(h.id), r = h.depreciationPct / 100;
       // The first year at its share of the rate; each later year on what the first left, in closed form.
-      const year = (f: number) => (k ? c * (1 - r * f) * r * Math.pow(1 - r, k - 1) : c * r * f);
-      depreciation += year(books); taxDepreciation += year(share);
+      const year = (f: number, on: number) => (k ? on * (1 - r * f) * r * Math.pow(1 - r, k - 1) : on * r * f);
+      depreciation += year(books, c); taxDepreciation += year(share, ct);
       netBlock += c * (1 - r * books) * Math.pow(1 - r, k);
     }
     // By the drivers: each product's units a year at the year's use, times its price that year, summed; else as typed. An

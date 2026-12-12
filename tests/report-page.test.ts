@@ -56,7 +56,7 @@ describe('the project report page', () => {
     expect(EMPTY.days).toEqual({ stock: '30', debtors: '30', creditors: '30' });
     // SIM1p (D-POL-47): the interest before the first sale in the assets' cost (`beforeSales`, before the tax), and the
     // books' and the tax's depreciation each their own (`booksAndTax`, after it), stated on every report.
-    expect(DATA.assumptions.map((a) => a.id)).toEqual(['simpleCost', 'simpleFunds', 'simpleDrawn', 'simpleRepaid', 'simpleMoratorium', 'simpleFixedGrowth', 'simpleWcRate', 'holidayInterest', 'days', 'wcUsed', 'runningOutside', 'drawings', 'drawingsFlat', 'beforeSales', 'tax', 'booksAndTax', 'lossesBefore', 'utilisation', 'price',
+    expect(DATA.assumptions.map((a) => a.id)).toEqual(['simpleCost', 'simpleFunds', 'simpleDrawn', 'simpleRepaid', 'simpleMoratorium', 'simpleFixedGrowth', 'simpleWcRate', 'holidayInterest', 'days', 'wcUsed', 'runningOutside', 'drawings', 'drawingsFlat', 'beforeSales', 'tax', 'booksAndTax', 'subsidyTax', 'pmegpTax', 'lossesBefore', 'utilisation', 'price',
       'guaranteeFee', 'guaranteeFirst', 'cgtmseOther', 'cgtmseRate', 'cgtmseWc', 'cgtmseHybrid', 'cgtmsePmegp']);
     // TAX1: the tax law's set-off of a loss (defaults.json `losses`, the DSCR's words) follows the tax; an expansion adds none carried in.
     // LAW1 (T6, T13): the profit the tax sees (defaults.json `taxedAsBooked`) follows them. 9 before SIM1p's two.
@@ -64,6 +64,11 @@ describe('the project report page', () => {
     expect(assumptionsOf({ ...EMPTY, salesBy: 'typed' }).map((a) => a.id)).toEqual(['holidayInterest', 'days', 'wcUsed', 'drawings', 'beforeSales', 'tax', 'losses', 'taxedAsBooked', 'booksAndTax']);
     expect(assumptionsOf({ ...EMPTY, salesBy: 'expansion' }).map((a) => a.id)).toContain('lossesBefore');
     expect(assumptionsOf(EMPTY).map((a) => a.id)).not.toContain('lossesBefore');
+    // CONV1 (s. 39(1)(d)): a subsidy comes off the assets' cost for the tax, said only while there is one; PMEGP's in its own words.
+    const ids = (x: ReportState) => assumptionsOf(x).map((a) => a.id).filter((id) => id === 'subsidyTax' || id === 'pmegpTax');
+    expect(ids(EMPTY)).toEqual([]);
+    expect(ids({ ...EMPTY, subsidy: '5 L' })).toEqual(['subsidyTax']);
+    expect(ids(P)).toEqual(['pmegpTax']);
   });
   it('case R as typed: the hand-worked first year in every table', () => {
     const p = preview(R);

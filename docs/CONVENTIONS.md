@@ -12,13 +12,13 @@ Dated 03-12-2026. Every accounting, tax and lending convention the engines use: 
 
 | | Right | Wrong | A choice | Not sure | Rows |
 |---|---|---|---|---|---|
-| The project report | 11 | 6 | 18 | 7 | 42 |
-| The DSCR | 6 | 2 | 10 | 1 | 19 |
+| The project report | 12 | 5 | 18 | 7 | 42 |
+| The DSCR | 7 | 1 | 10 | 1 | 19 |
 | The CMA | 3 | 2 | 7 | 1 | 13 |
 | The projections | 2 | 0 | 3 | 0 | 5 |
 | The eligibility | 2 | 0 | 5 | 0 | 7 |
 | The tax, shared | 4 | 0 | 3 | 2 | 9 |
-| **All** | **28** | **10** | **46** | **11** | **95** |
+| **All** | **30** | **8** | **46** | **11** | **95** |
 
 A row with two words is counted by its first.
 
@@ -45,7 +45,7 @@ A row with two words is counted by its first.
 | 17 | The tax's half rate | Half a year's on every head when sales start with under 180 days left | IT s.33(4): "restricted to 50% of the prescribed rate, if such asset … is (a) acquired … during the tax year; and (b) put to use" under 180 days (T8). An asset bought in an earlier year than its first use is not "acquired during the tax year" | Right when bought and used in one year; else not sure (CA-6), break 9 |
 | 18 | No depreciation on land, none before use | So | IT s.33(1): "used wholly and exclusively for the purposes of the business" (T9) | Right |
 | 19 | The extra 20% on new plant for a manufacturer | Not given to anyone | IT s.33(8), (9): "20% of the actual cost of the new machinery or plant"; refused to the 22% company (s.200(1)(a)(iii) with s.205(1)(a)) and to the new-regime individual (s.202(2)(a)(vi)) | Right for a company and a proprietor as modelled; a firm that makes goods: a choice, ask (Q3). Leaving it out errs careful |
-| 20 | A subsidy and the tax's depreciation | The full cost is depreciated; the subsidy is not income either | IT s.39(1)(d): actual cost is "reduced by … subsidy, grant or reimbursement … relatable to the acquisition of the asset"; s.39(3): a share A×(B/C) when "not directly relatable"; s.2 income (w): any other subsidy is income | **Wrong**: CONV1. Tax too low, the DSCR too high, wherever a subsidy pays part of the cost |
+| 20 | A subsidy and the tax's depreciation | Since CONV1 (12-12-2026): the tax depreciates each asset on its cost less its share of the subsidy, from the first day; a typed capital subsidy shared by cost over the assets that wear out (land and working capital none: the least depreciation, careful), PMEGP's margin money by its own project cost (s.39(3)); the books keep the whole cost (AS 12); `report.json` `subsidyTax`, `pmegpTax`. The DSCR asks no subsidy (its depreciation is typed): n/a there. Was: the full cost depreciated | IT s.39(1)(d): actual cost is "reduced by … subsidy, grant or reimbursement … relatable to the acquisition of the asset"; s.39(3): a share A×(B/C) when "not directly relatable"; s.2 income (w): any other subsidy is income | Right for the share off the assets (CONV1); the share that comes off no asset (working capital, preliminary) is neither taxed as income (s.2 income (w)) nor said, and when PMEGP's deposit counts is the CA's point 7 |
 | 21 | A subsidy in the books | Whole in net worth from the start | AS 12 para 10.1: a grant "with reference to the total investment in an undertaking" is "treated as capital reserve"; para 16: "part of shareholders' funds". Paras 8.2 to 8.4: a grant for a specific asset is taken off its cost or spread as income | Right for a subsidy on the whole project (PMEGP); for one tied to a machine not sure (CA-7) |
 | 22 | PMEGP: interest on the loan | On the loan less the subsidy, from day one | PMEGP para 11.20: "no interest will be charged on loan disbursed for the corresponding amount of TDR/SRF" | Right |
 | 23 | PMEGP: the loan in the balance sheet | Shown less the subsidy from day one | PMEGP para 11.20: the deposit is held "for three years" and "adjusted in the loan account … after completion of 3 years lock in period" | A choice, said: until then the loan and a deposit both stand; the ratios are the same either way only if the lender nets them |
@@ -83,7 +83,7 @@ A row with two words is counted by its first.
 | 50 | The EMI | Exact, not rounded up to the rupee | Practice | A choice, said |
 | 51 | Tax on profit after interest and depreciation | So | IT s.32(b) (T1) | Right |
 | 52 | Which depreciation the tax sees | The books', unless the year's tax depreciation is given (it is not asked on the page) | IT s.33(3): the tax takes its own (T7) | **Wrong**: LAW1 (break 6) |
-| 53 | The flat rate when the borrower is not said | 31.2%, called careful; a typed rate takes no surcharge or cess | T11: a firm above ₹1,00,00,000 of income pays 30% + 12% + 4%, which is 34.944% | **Wrong** above ₹1 crore: CONV4 |
+| 53 | The flat rate when the borrower is not said | Since CONV4 (12-12-2026): the stated 31.2% is a firm's, so above ₹1,00,00,000 it takes the firm's 12% surcharge with marginal relief (`ProjectionYear.taxAssumed`, `assumedFirm` in `engine/tax.ts`; worked again in `engine/dscr-check.ts`), said in `defaults.json` `tax`; a typed rate is the borrower's own, flat. Was: 31.2% flat at any profit | T11: a firm above ₹1,00,00,000 of income pays 30% + 12% + 4%, which is 34.944% | Right (CONV4) |
 | 54 | Interest before an asset is first used | Added to cost; depreciated at 15% whatever was bought | IT s.32(b)(i): to that asset's cost, so at its own rate (a building's is lower) | A choice, ask (Q9) |
 | 55 | Losses | A business loss carried 8 years, then the depreciation not absorbed, without limit | IT s.112(1): "not more than eight tax years"; s.33(11)(b) (T14, T15) | Right; `planning` rule 5 said the opposite and is mended here |
 | 56 | Partners' pay and interest | Above the limits, added back before tax | IT s.35(e) (T13) | Right |
@@ -180,10 +180,10 @@ A row with two words is counted by its first.
 
 | Row | What | Size |
 |---|---|---|
-| CONV1 | **A subsidy lowers the cost the tax depreciates** (row 20): the report, and the DSCR where a subsidy is typed; a worked case by hand, with and without | S, high (money) |
+| CONV1 (done, 12-12-2026) | **Done** with CONV4, see `docs/rows/CONV1.md`. Was: **A subsidy lowers the cost the tax depreciates** (row 20): the report, and the DSCR where a subsidy is typed; a worked case by hand, with and without | S, high (money) |
 | CONV2 | **One definition a ratio, in the report and the CMA** (rows 40 to 42): the instalments due within 12 months in current liabilities; interest cover on Rahul's answer to Q8; debt to equity. Moves worked figures: `npm run map:take` | M, high |
 | CONV3 | **The limit and its interest grow with the business** (rows 34, 71): the report's limit worked again each year; the CMA plan's interest moving with its borrowing | M, high |
-| CONV4 | **The flat rate above ₹1 crore** (row 53): the surcharge, or words that say the rate is a firm's below ₹1 crore | S |
+| CONV4 (done in CONV1, 12-12-2026) | **Done**: the surcharge. Was: **The flat rate above ₹1 crore** (row 53): the surcharge, or words that say the rate is a firm's below ₹1 crore | S |
 | LAW1 | Rows 10 and 52 are its breaks 3 and 6: already its row | (its own) |
 | TAX1 | Row 72 is in its Left | (its own) |
 
