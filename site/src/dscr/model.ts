@@ -498,6 +498,9 @@ export const BORROWER_CHOICES = BORROWERS.map((b) => ({ id: b.id, label: b.label
 /** What to give as EMIs a month, by who the borrower is (D-POL-06). */
 export const emisAsk = (s: State) => EMIS_BY[s.borrower ?? '']?.ask ?? DSCR.existingEmis.unknown;
 /** Saying who the borrower is works out the tax for that borrower, in place of a rate. */
+/** CONV4: the stated rate (defaults.json `tax`) stands: a firm's, so the engine adds its surcharge above Rs. 1 crore
+ * (`ProjectionYear.taxAssumed`). The same test that lists the assumption, so the two never part. */
+export const taxAssumedIn = (s: State) => s.source === 'plan' && s.modes.taxPct === ASSUMED_MODES.taxPct && numberOf(s.cells.taxPct?.[0]) === assumedValue<number>('tax');
 export const withBorrower = (s: State, id: string): State => ({ ...s, borrower: id, modes: { ...s.modes, taxPct: 'borrower' } });
 
 /**
@@ -786,7 +789,7 @@ export function assumedIn(s: State, y: Years = yearsOf(s)): AssumedLine[] {
   const holds: Record<string, boolean> = {
     method: s.method === assumedValue<string>('method'),
     target: numberOf(s.target.average) === target.average && numberOf(s.target.minimum) === target.minimum,
-    tax: plan && at('taxPct') && numberOf(s.cells.taxPct?.[0]) === assumedValue<number>('tax'),
+    tax: taxAssumedIn(s),
     proprietorTax: plan && s.modes.taxPct === 'borrower' && s.borrower === 'proprietor',
     // Q2 (D-POL-30): a company with no regime given is taxed at the concessional rate of section 200, said as an assumption.
     companyTax: plan && s.modes.taxPct === 'borrower' && s.borrower === 'company' && !s.companyRegime,
@@ -1351,7 +1354,7 @@ export function preview(state: State, opt: { profitPct?: number; light?: boolean
   // Losses carried in (TAX1) ride on the first year, as the engine reads them (lossesBeforeOf).
   const before = lossesBeforeIn(s), partners = partnersOfState(s, taxBy);
   // A scenario's profit lever (SUBS4) moves every year's profit before interest, depreciation and tax; the rest is worked again.
-  const proj = profitMoved(y.years.map((fy, i) => ({ fy, ...figures(i), ...(taxBy ? { taxBy } : {}), ...(partners ? { partners } : {}), ...drawingsIn(s), ...(i === 0 && before ? { lossesBefore: before } : {}) }) as ProjectionYear), opt.profitPct ?? 0);
+  const proj = profitMoved(y.years.map((fy, i) => ({ fy, ...figures(i), ...(taxBy ? { taxBy } : taxAssumedIn(s) ? { taxAssumed: true } : {}), ...(partners ? { partners } : {}), ...drawingsIn(s), ...(i === 0 && before ? { lossesBefore: before } : {}) }) as ProjectionYear), opt.profitPct ?? 0);
   const r = planStatement(proj, loan, def, y.start), pageNeeds = [...runningPageNeeds(s), ...drawingsNeeds(s)];
   // A first year with interest only may come before the operations the figures describe: which year the figures start in
   // decides what the first year's figure means: it is asked, unless the loan's first year is assumed (D-UX-08).
@@ -1498,7 +1501,7 @@ function projFor(s: State, years: string[]): ProjectionYear[] | undefined {
   if (vals.some((v) => v.needs.length || v.blocked)) return undefined;
   const tax = rows.find((r) => r.key === 'taxPct'), taxBy = tax && modeOf(s, tax) === 'borrower' ? taxByOf(s) : undefined;
   const partners = partnersOfState(s, taxBy);
-  return years.map((fy, i) => ({ fy, ...Object.fromEntries(rows.map((r, k) => [r.key, vals[k].values[i]])), ...(taxBy ? { taxBy } : {}), ...(partners ? { partners } : {}), ...drawingsIn(s) }) as ProjectionYear);
+  return years.map((fy, i) => ({ fy, ...Object.fromEntries(rows.map((r, k) => [r.key, vals[k].values[i]])), ...(taxBy ? { taxBy } : taxAssumedIn(s) ? { taxAssumed: true } : {}), ...(partners ? { partners } : {}), ...drawingsIn(s) }) as ProjectionYear);
 }
 
 /** The case "Make it viable" works on: the projections through the last year a 180-month term could reach (only the

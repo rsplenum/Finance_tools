@@ -190,7 +190,8 @@ export function breakPoints(proj: ProjectionYear[], loan: LoanInput, def: Defini
 
   // The flat tax rate in every year, only when each year used types its own rate.
   if (years.every((p) => typeof p.taxPct === 'number' && p.taxBy === undefined)) {
-    const taxed = (t: number) => proj.map((p) => (years.includes(p) ? { ...p, taxPct: t } : p));
+    // A flat rate, the surcharge left out (CONV4): the break point is the one rate on every rupee the plan can take.
+    const taxed = (t: number) => proj.map((p) => (years.includes(p) ? { ...p, taxPct: t, taxAssumed: undefined } : p));
     const k = (t: number) => (lowest(planStatement(taxed(t), loan, def, start)) ?? NaN) - bench;
     if (k(0) >= 0 && k(100) < 0) {
       const pct = halve(k, 0, 100), c = planCheck(used(taxed(pct), start), terms, def);

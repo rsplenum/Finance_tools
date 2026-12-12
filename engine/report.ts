@@ -205,6 +205,9 @@ export interface Report {
      * `after` it (in the profit and loss), adding to the schedule's figure for the year. Worked twice: the months of the
      * engine's schedule and of the closed form; the profit's own interest on the new loan. */
     years: { fy: string; before: number; after: number; /** The two to the rupee, adding to the year's interest to the rupee (`castToTotal`). */ shown: [number, number] }[] };
+  /** CONV1: the subsidy's part of the assets that wear out, taken off their cost for the tax's depreciation alone (s.39(1)(d)):
+   * `off` in all, shared by cost over `over`, PMEGP's project cost (`by` 'project') or the assets that wear out ('assets'). */
+  subsidyTax?: { off: number; over: number; by: 'project' | 'assets' };
   /** The collateral's market value, realisable sale value and distress sale value (engine/data/ratios.json). */
   collateral?: { market: number; rsv: number; dsv: number };
   wcLimit: number; years: ReportYear[]; average?: number; lowest?: { dscr: number; fy: string }; plan: Plan;
@@ -517,10 +520,19 @@ export function projectReport(x: ReportInput): Report | Needs | Blocked {
   const built = HEADS.reduce((t, h) => t + (h.id === 'preliminary' || h.id === 'land' ? 0 : cost[h.id]), 0), toAssets = built > 0 ? interestBeforeStart : 0;
   const prelimAll = prelim + interestBeforeStart - toAssets + feeBeforeStart, years = DATA.preliminaryYears, blockCost = fixedAssets + toAssets;
   const basis = (id: string) => cost[id] + (id === 'land' || !built ? 0 : (toAssets * cost[id]) / built);
+  // CONV1: the tax's cost of an asset is its cost less the subsidy met it (Income-tax Act 2025 s.39(1)(d); 1961 Act s.43(1),
+  // Explanation 10). A subsidy on the whole project is not tied to one asset, so each takes the share its cost bears to all
+  // the assets the subsidy was worked on (s.39(3), A × B/C): PMEGP's margin money on its project cost (fixed assets but land,
+  // the preliminary expenses, working capital); a typed capital subsidy on the assets that wear out alone, the careful side
+  // (report.json `subsidyTax`, `pmegpTax`). From the first day, never below nil. The books keep the whole cost (AS 12).
+  const subsidyAll = scheme ? scheme.subsidy : x.subsidy ?? 0, subsidyOver = scheme ? scheme.cost : built;
+  const offTax = (id: string) => (id === 'land' || !(subsidyAll > 0) || !(subsidyOver > 0) ? 0 : Math.min(basis(id), (subsidyAll * cost[id]) / subsidyOver));
+  const subsidyOffTax = HEADS.reduce((t, h) => t + (h.id === 'preliminary' ? 0 : offTax(h.id)), 0);
 
   // Profit before interest, depreciation and tax; depreciation on the written-down value, head by head: the books' and the
   // tax's apart, two written-down values, never one adjusted.
-  const wdv = new Map(HEADS.filter((h) => h.id !== 'preliminary').map((h) => [h.id, basis(h.id)])), taxWdv = new Map(wdv);
+  const wdv = new Map(HEADS.filter((h) => h.id !== 'preliminary').map((h) => [h.id, basis(h.id)]));
+  const taxWdv = new Map(HEADS.filter((h) => h.id !== 'preliminary').map((h) => [h.id, basis(h.id) - offTax(h.id)]));
   const rows = fys.map((fy, k) => {
     // An expansion's business runs all year: today's sales and the fixed costs whole, the new line for its months.
     const line = expansion ? part(lineS[k], k) : 0, sales = expansion ? today[k] + line : part(runS[k], k), variable = (sales * v) / 100;
@@ -661,7 +673,7 @@ export function projectReport(x: ReportInput): Report | Needs | Blocked {
   const unbalanced = out.find((y) => !money(y.assets, y.liabilities));
   if (unbalanced) return blocked(`the balance sheet for ${unbalanced.fy}`);
   const check = reportCheck({
-    cost: { ...cost, preliminary: prelimAll }, beforeStart: toAssets, promoter: capital, subsidy, unsecured, limit, run: runS, months, start, variablePct: v, fixed: rows.map((r) => r.fixed), days,
+    cost: { ...cost, preliminary: prelimAll }, beforeStart: toAssets, promoter: capital, subsidy, ...(scheme ? { subsidyOver: scheme.cost } : {}), unsecured, limit, run: runS, months, start, variablePct: v, fixed: rows.map((r) => r.fixed), days,
     ...(drivers ? { drivers: { ...(x.products ? { products: x.products.map((p) => ({ unitsMonth: p.unitsMonth as number, price: p.price as number })) } : { capacity: x.capacity as number, price: x.price as number }),
       utilisationPct: util, priceGrowthPct: x.priceGrowthPct as number, fullAt } } : {}),
     ...(expansion ? { today: { sales: x.sales as number, growthPct: x.salesGrowthPct as number } } : {}),
@@ -708,7 +720,7 @@ export function projectReport(x: ReportInput): Report | Needs | Blocked {
       ...(marginMoney > 0 ? [{ id: 'margin' as const, label: 'Margin for working capital', amount: marginMoney }] : [])],
     fixedAssets, marginMoney, projectCost, ...(collateral ? { collateral } : {}),
     finance: { termLoan, interestAdded, earnings, subsidy, unsecured, promoter, total: termLoan + interestAdded + earnings + subsidy + unsecured + promoter, promoterPct: (promoter / projectCost) * 100, kept },
-    idc,
+    idc, ...(subsidyOffTax > 0.005 ? { subsidyTax: { off: subsidyOffTax, over: subsidyOver, by: scheme ? 'project' as const : 'assets' as const } } : {}),
     wcLimit: limit, years: out, ...(plan.statement.average !== undefined ? { average: plan.statement.average } : {}),
     ...(plan.statement.minimum ? { lowest: plan.statement.minimum } : {}), ...(plan.statement.without ? { without: plan.statement.without } : {}), plan,
     ...(plan.statement.withoutFirst ? { withoutFirst: plan.statement.withoutFirst } : {}), ...(plan.statement.withoutBoth ? { withoutBoth: plan.statement.withoutBoth } : {}),

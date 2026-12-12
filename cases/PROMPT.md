@@ -483,6 +483,9 @@ interface ProjectionYear {
   /** A tax rate, or instead who the borrower is (`taxBy`, an id in engine/data/tax.json), which sets the tax. */
   taxPct?: number;
   taxBy?: string;
+  /** CONV4: the rate is the stated assumption (defaults.json `tax`), a firm's: above Rs. 1 crore its surcharge is added
+   * (`assumedFirm`, engine/tax.ts). A rate the borrower types is their own, taken flat. */
+  taxAssumed?: boolean;
   /** Losses from before the first year, still to be set off (TAX1, D-POL-28): read from the first year that carries it.
    * Never assumed: without it, no loss is brought into the first year (a stated assumption, defaults.json `losses`). */
   lossesBefore?: LossesBefore;
