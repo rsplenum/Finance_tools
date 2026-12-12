@@ -14,8 +14,8 @@ import { PRO_TAG, useFitsScreen, yearsIn } from '../fields';
 import { ALL_ANSWERED, questionsLeft } from '../verdict';
 import { CHANGED } from './Rail';
 import { Sheet } from './Sheet';
+import { still } from '../still';
 import type { ReviewChapter } from './Review';
-import './workspace.css';
 
 export interface SheetKpi {
   id: string;
@@ -134,7 +134,7 @@ function WordWrite({ text, active }: { text: string; active: boolean }) {
   const timer = useRef<number>();
   useEffect(() => {
     window.clearInterval(timer.current);
-    if (!active || !text || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (!active || !text || still()) {
       setShown(text);
       return;
     }

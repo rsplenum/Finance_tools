@@ -9,6 +9,7 @@ import type { Block, Doc, Part } from '../doc/doc';
 import { Paper, sheetId, sheetOfPart, still } from '../Paper';
 import { useExampleOn } from '../LoadExample';
 import { BUTTON } from '../fields';
+import { Peek } from './Sheet';
 
 /** A chapter's tab: its name, the short form a narrow tab holds, the sheet it opens and its first page in the PDF. */
 export interface Chapter { name: string; short: string; part: string; sheet: number; page?: number }
@@ -102,7 +103,6 @@ export function Stack({ doc, pages = [], only = 3, total, onRead, tid, previewOn
   const previewCap = previewOnly ? (only ?? 3) : undefined;
   const chapters = useMemo(() => chaptersOf(doc, pages, previewCap), [doc, pages, previewCap]);
   const [pick, setPick] = useState(0);
-  const [large, setLarge] = useState(false);
   const chapter = chapters[Math.min(pick, Math.max(0, chapters.length - 1))];
   const top = chapter?.sheet ?? 0;
   const pile = useRef<HTMLDivElement>(null), tabs = useRef<HTMLDivElement>(null), was = useRef<number>();
@@ -194,18 +194,7 @@ export function Stack({ doc, pages = [], only = 3, total, onRead, tid, previewOn
     </div>
     {children && <div class="stack-files">{children}</div>}
     {!onRead && (
-      <dialog ref={dialogRef} aria-labelledby={`${tid}-peek-h`} class="peek" onClose={() => setLarge(false)}>
-        <div class="peek-head">
-          <h2 id={`${tid}-peek-h`} class="mr-auto font-medium text-ink">Report preview</h2>
-          <button type="button" class={BUTTON} aria-pressed={large} onClick={() => setLarge(!large)}>Larger</button>
-          <button type="button" class={BUTTON} onClick={() => dialogRef.current?.close()}>Close</button>
-        </div>
-        <div data-paper-scroll class="peek-body">
-          <div class={`peek-paper${large ? ' peek-large' : ''}`}>
-            <Paper doc={doc} pages={pages} label="Report preview" only={only} />
-          </div>
-        </div>
-      </dialog>
+      <Peek dialogRef={dialogRef} tid={`${tid}-peek`} title="Report preview" paper={<Paper doc={doc} pages={pages} label="Report preview" only={only} />} />
     )}
   </div>;
 }
