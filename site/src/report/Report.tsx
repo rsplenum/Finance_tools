@@ -10,7 +10,7 @@ import { Fragment, type ComponentChildren } from 'preact';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { parseMonth } from '../../../engine/parse';
 import { SOLD_BY, soldBy } from '../../../engine/sold-by';
-import { verdictWords, workWords } from '../verdict';
+import { ALL_ANSWERED, questionsLeft, verdictWords, workWords } from '../verdict';
 import { ModeRow, ModeSwitch } from '../worked/ModeSwitch';
 import { Resume } from '../worked/Resume';
 import { useProWay } from '../worked/ProFields';
@@ -28,7 +28,7 @@ import { ModuleShell } from '../worked/ModuleShell';
 import { Empties, GO } from '../worked/go';
 import { InlineChoice, InlineText } from '../worked/InlineEdit';
 import { Paper, PaperPart, sheetId, still } from '../Paper';
-import type { Doc } from '../doc/doc';
+import { forDocument, type Doc } from '../doc/doc';
 import { Companion, SAMPLE } from './Companion';
 import { paperOpen } from './gate';
 import { autofill, afterDraw, answerRule, BUTTON, reach, Choice, Counter, FILLED, focusBox, goTo, HINT, SelectField, STATE, TextField, Tick, InAppNote, useStart, StartLine, useHeld, useKept, useKeptMarks, keepYears, type TextProps } from '../fields';
@@ -52,7 +52,7 @@ import { isoDate } from '../download';
 import { monthText } from '../dscr/model';
 import { overdueNote, todayIso } from '../../../engine/review';
 import { sureLower, type Marked } from '../../../engine/sure';
-import { allNeeds, docNeeds, docStatus, fileName, paperDoc, PARTS, reportDoc, reportLevels, type LevelView } from './document';
+import { allNeeds, docNeeds, fileName, paperDoc, PARTS, reportDoc, reportLevels, type LevelView } from './document';
 import { priceLine, priceOf } from '../../../engine/price';
 import { gateOn } from '../pay';
 import { DEFAULT_LEVEL, type LevelId } from '../../../engine/report-compose';
@@ -161,9 +161,9 @@ function verdictOf(p: ReportPreview): { head: string; work: string; text: string
 /** The answer bar's words (D-UX-84; CHECK1): whether the report works, and the questions left while any is, counting the
  * document's own facts as its file does (UXR3, UXR1's S4). The loan the business can carry leads the Check step, said once. */
 function barText(s: ReportState, p: ReportPreview) {
-  if (p.blocked || !p.view) return statusText(p);
-  const said = p.checks?.length ? verdictOf(p)?.work : undefined, left = p.needs.length + docNeeds(factsOf(s), s.words).length > 0;
-  return [said, (left || !said) && docStatus(s, p)].filter(Boolean).join(' · ');
+  if (p.blocked || !p.view) return leftText(s, p);
+  const said = p.checks?.length ? verdictOf(p)?.work : undefined, left = leftCount(s, p) > 0;
+  return [said, (left || !said) && leftText(s, p)].filter(Boolean).join(' · ');
 }
 
 /** The verdict in one place at a time (Rahul, 16-11-2026: "Works" twice on the screen at the top of the check): while the
@@ -228,6 +228,17 @@ export function leftOf(s: ReportState, p: ReportPreview): Record<StepId, number>
   for (const n of p.needs) { const b = boxOf(n); out[b ? stepOfBox(b[1], s) : 'sales']++; }
   out.check += docNeeds(factsOf(s), s.words).filter(docBox).length;
   return out;
+}
+/** What is left, counted once as the rail counts it (UX-44.2, "pick one"): the figures' answers on this case's steps and
+ * the first page's facts. The status line, the answer bar and the rail all read it, so a bare case says one number. */
+export function leftCount(s: ReportState, p: ReportPreview) {
+  const left = leftOf(s, p);
+  return stepsOf(s).reduce((n, x) => n + left[x.id], 0);
+}
+function leftText(s: ReportState, p: ReportPreview) {
+  if (p.blocked) return statusText(p);
+  const n = leftCount(s, p);
+  return !n ? ALL_ANSWERED : p.needs.length ? questionsLeft(n) : forDocument(n);
 }
 /** The step's empty boxes, named after Continue (walk-and-space, repeat 2): the engine's needs asked in it, each with its box. */
 
@@ -471,7 +482,7 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
   // The answers the figures wait on, as the panel beside counts them ("The figures show once 13 more answers are in").
   const total = p.needs.length;
   // What is left in all, as the rail counts it: the figures' answers, the first page's facts and the write-up's.
-  const leftAll = steps.reduce((n, x) => n + left[x.id], 0);
+  const leftAll = leftCount(s, p);
   const rows = answerRows(s);
   // What we assumed, each with the box that changes it (Professional turned on first where only it shows the box).
   const assumedRows = assumptionsOf(s).map((a) => { const to = ASSUMED_BOX[a.id]; return { ...a, to, go: to && !pro && proOnly(s, to) ? toPro(to) : undefined }; });
@@ -982,7 +993,7 @@ function Answer({ s, p, cv, update, used, counts, undo, keep, answer, toBox, ok,
   /** Professional: the project's worth (IRR, NPV) beside the loan; Simple keeps to what the borrower needs (POL7). */
   pro: boolean;
 }) {
-  const v = p.view, figures = !!v && !p.blocked, verdict = verdictOf(p), own = figures && !p.needs.length ? docNeeds(factsOf(s), s.words) : [];
+  const v = p.view, figures = !!v && !p.blocked, verdict = verdictOf(p), own = docNeeds(factsOf(s), s.words);
   const result = p.blocked ? 'blocked' : p.needs.length ? 'provisional' : 'ready', ask = mendable(p);
   const pending = s.pending ? pendingOf(s)[s.pending] : undefined;
   return <>
@@ -1020,13 +1031,14 @@ function Answer({ s, p, cv, update, used, counts, undo, keep, answer, toBox, ok,
         {figures && pro && (p.worthTiles ? <WorthTiles w={p.worthTiles} /> : p.worth && <p data-testid="rep-worth" class={`-mt-2 mb-4 text-sm ${MUTED}`}>{p.worth}</p>)}
         {cv?.keepReady && <p data-testid="rep-carry-ready" class="mt-2 font-medium text-warn">{cv.keepReady}</p>}
         {ask && <a href="#make-it-work" data-testid="rep-to-work" class={`mt-3 inline-flex items-center ${FILLED}`} onClick={toWork}>{W.toWork}</a>}
-        {(!figures || p.needs.length > 0 || own.length > 0) && <Counter id="rep-status" result={result} text={v ? docStatus(s, p) : statusText(p)} rule={!verdict} answer={!verdict}
+        {(!figures || p.needs.length > 0 || own.length > 0) && <Counter id="rep-status" result={result} text={leftText(s, p)} rule={!verdict} answer={!verdict}
           class={verdict ? 'mt-3' : ''} plain={!!verdict} go={goOf(s, p, toBox, ok)}>
           {/* One child, so the status stays one line when nothing is left (Counter reads any child as a list). */}
+          {/* The list names what the count counts: the figures' answers, then the first page's facts. */}
           {p.needs.length > 0 ? <ul data-testid="rep-needs" class="mt-1 list-disc space-y-0.5 pl-5 text-sm text-ink-muted">{p.needs.map((n) => {
             const b = boxOf(n);
             return <li key={n}>{b ? <a href={`#${b[1]}`} onClick={toBox(n)} class="inline-flex min-h-6 items-center text-link">{n}</a> : n}</li>;
-          })}</ul> : own.length > 0 && <ul data-testid="rep-doc-left" class="mt-1 list-disc space-y-0.5 pl-5 text-sm text-ink-muted">{own.map(docItem)}</ul>}
+          })}{own.map(docItem)}</ul> : own.length > 0 && <ul data-testid="rep-doc-left" class="mt-1 list-disc space-y-0.5 pl-5 text-sm text-ink-muted">{own.map(docItem)}</ul>}
         </Counter>}
         {p.blocked && <p role="alert" class={`mt-3 ${answerRule(true)} text-ink`}>{p.blocked}</p>}
         {p.ready && <p data-testid="rep-idc-ready" class="mt-3 text-sm text-ink">{p.ready}</p>}
@@ -1329,7 +1341,7 @@ function Download({ s, p, onLevel, stack }: { s: ReportState; p: ReportPreview; 
         <a href={mend ? '#make-it-work' : '#report'} data-testid="rep-doc-work" class={`mt-2 inline-flex items-center ${FILLED}`} onClick={mend ? toWork : undefined}>{mend ? W.work : 'Go to Check'}</a>
       </div>}
       {/* No tick while the file is marked provisional, as when cash runs out (D-UX-49); a quiet line says why (D-UX-247). */}
-      {(!missed || own.length > 0) && <p data-testid="rep-doc-status" class={`${missed ? 'mt-4 ' : ''}${STATE} ${own.length ? 'text-warn' : 'text-ink'}`}>{!allNeeds(s, p).length && <Tick />}{docStatus(s, p)}</p>}
+      {(!missed || own.length > 0) && <p data-testid="rep-doc-status" class={`${missed ? 'mt-4 ' : ''}${STATE} ${own.length ? 'text-warn' : 'text-ink'}`}>{!allNeeds(s, p).length && <Tick />}{leftText(s, p)}</p>}
       {p.runsOut && <p data-testid="rep-doc-why" class={`mt-1 ${HINT}`}>The file is marked provisional while cash runs out in {p.runsOut}, as the answer says.</p>}
       {own.length > 0 && <ul data-testid="rep-doc-needs" class="mt-1 list-disc space-y-0.5 pl-5 text-sm text-ink-muted">{own.map(docItem)}</ul>}
       {missed && <p data-testid="rep-doc-as" class="mt-4 text-sm text-ink-muted">{W.docAs}</p>}
