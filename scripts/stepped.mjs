@@ -17,7 +17,7 @@ async function stepTo(page, loc) {
     const st = el.closest('[data-step]');
     // A form in heads (the DSCR's MODE4, the estimate's MODE4b, the CMA's MODE4c): the rail's button for the head, or the
     // verdict's own page (UX-30.1), that holds the box.
-    for (const pre of ['dscr', 'est', 'cma']) if (st && st.hidden && document.querySelector(`[data-testid="${pre}-head-${st.dataset.step}"]`)) return `${pre}-head-${st.dataset.step}`;
+    for (const pre of ['dscr', 'est', 'cma', 'proj', 'sched']) if (st && st.hidden && document.querySelector(`[data-testid="${pre}-head-${st.dataset.step}"]`)) return `${pre}-head-${st.dataset.step}`;
     if (st) return st.hidden && document.querySelector('[data-builder]') ? `rep:${st.dataset.step}` : null;
     return el.closest('[hidden]') && document.querySelector('[data-builder]') ? 'rep:project' : null;
   });
@@ -89,7 +89,7 @@ export const toLast = async (page, sel, wait = 0) => {
   const at = typeof sel === 'string' ? page.locator(sel) : sel;
   if (wait) await at.first().waitFor({ state: 'attached', timeout: wait }).catch(() => {});
   if (await at.count()) return;
-  for (const t of ['dscr-head-answer', 'est-head-cost', 'cma-head-check']) {
+  for (const t of ['dscr-head-answer', 'est-head-cost', 'cma-head-check', 'proj-head-result', 'sched-head-answer']) {
     const b = page.getByTestId(t);
     if (await b.count()) { await tapHead(page, b.first()); break; }
   }

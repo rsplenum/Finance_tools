@@ -296,7 +296,7 @@ describe('the planning estimate to download', () => {
   const tiles = p.view!.sections.flatMap((x) => x.lines).filter((l) => l.item.startsWith('Double-charge vitrified tiles') && l.key.endsWith(':floor:floor-skirting'));
   const tileSum = tiles.reduce((t, l) => t + Math.round(l.n.qty * 100), 0) / 100;
   it('Annex 1: each item once under its section, its quantity in its unit\'s column, rate and amount (UX-26.4, REP4); the floor tiles as worked by hand', () => {
-    expect(lines).toContain('Item | Quantity (nos) | Quantity (sq ft) | Quantity (set) | Quantity (other) | Rate | Amount');
+    expect(lines).toContain('Item | Quantity (nos) | Quantity (sq ft) | Quantity (set) | Quantity (other, with unit) | Rate | Amount');
     // The living room's 303.03 sq ft (architect.test.ts) and the other rooms' added, by hand from the page's lines:
     // 934.45 sq ft × ₹111.65 = 93,445 + 10,886.34 = 1,04,331.34, shown as 1,04,331.
     expect([tiles[0].room, tiles[0].n.qty, tileSum]).toEqual(['Living and dining', 303.03, 934.45]);

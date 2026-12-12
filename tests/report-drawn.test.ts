@@ -104,12 +104,11 @@ describe('the drawings on the example’s paper (PAPER2b)', () => {
     const onPage = (b: DrawingBlock) => { const p = words(pageOf(b.drawing.title)); return words(drawingText(b.drawing).join(' ')).filter((w) => !p.includes(w)); };
     for (const b of drawings(doc)) expect(onPage(b), b.drawing.kind).toEqual([]);
     expect(pageOf('Firmer')).toMatch(/Firmer Looser/);
-    expect(pageOf('Roasting').replace(/\n/g, ' ')).toContain('Slowest step: sets'); // the flag wraps in its box at 10 pt (INK1)
+    expect(pageOf('Roasting')).toContain('Slowest step: sets');
     const { lines } = await docxLines(docxOf(doc, MADE));
     // The buyers' table is wide, so Word splits it in two, the first column kept on both (as before the drawing).
     expect(lines).toContain('Written order · A dated order, with a quantity | A wholesaler in Nashik city');
-    expect(lines).toContain('Written order · A dated order, with a quantity | Trial order of 300 kg a month for three months from the first sale'); // in three at 10 pt (INK1)
-    expect(lines).toContain('Written order · A dated order, with a quantity | 02-11-2026');
+    expect(lines).toContain('Written order · A dated order, with a quantity | Trial order of 300 kg a month for three months from the first sale | 02-11-2026');
     expect(lines).toContain('October 2026 | Loan first drawn');
     expect(lines).toContain('Roasting | Batch by batch, by heat and time · Slowest step: sets the day’s output');
     expect(lines).toContain('• The plot at Example village · To be added by the borrower');

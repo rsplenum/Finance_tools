@@ -2,7 +2,6 @@
 import { COMMUTATION, EXIT, FUTURE_HAIRCUT, FUTURE_RENT, OLD_PENSION, TAKE_HOME, TIERS, buildsOn, fyLabel, holdOf, lastFyEnd, loanRule, type CountedLine, type AskedPlan, type Grows, type ItrShare, type SalaryParts, type ProfitParts, type EligInput, type Eligibility, type Missing, type Way, type WayId, type WayRow } from '../../../engine/eligibility';
 import { lakhCrore, rs } from '../../../engine/util';
 import { figureIn, inScale, scaleOf } from '../money';
-import type { Cell, Column } from '../doc/doc';
 
 export const W = {
   kind: 'Loan eligibility',
@@ -425,20 +424,18 @@ export function costLine(r: WayRow): string {
 }
 
 /**
- * The paper's two columns of costLine (REP1, say it once; INK1b): what more loan and what more interest each way gives
- * against one EMI, each a signed bare figure under its own head, the scale said once there ("₹ lakh"),
- * never "more", "loan" or "lakh" on every row. One EMI's own row reads nought: it is what the others are set against.
+ * The paper's column of costLine (REP1, say it once): one scale for the column, named once in its head ("Against one EMI,
+ * ₹ lakh"), each cell the bare figures, never "lakh" on every row. The scale fits the largest difference.
  */
-export function costColumns(rows: WayRow[]): { heads: [Column, Column]; cells: (r: WayRow) => [Cell, Cell] } {
+export function costColumn(rows: WayRow[]): { head: string; cell: (r: WayRow) => string } {
   const most = Math.max(0, ...rows.flatMap((r) => (r.vs ? [Math.abs(r.vs.loan), Math.abs(r.vs.interest)] : []))), s = scaleOf(most);
-  const per = s.unit === 'rupee' ? 1 : s.unit === 'lakh' ? 1e5 : 1e7, places = s.unit === 'rupee' ? 0 : s.places;
-  const sub = s.unit === 'rupee' ? '₹' : `₹ ${s.unit}`;
-  const signed = (n: number): Cell => {
-    const t = figureIn(Math.abs(n), s), zero = +t.replace(/,/g, '') === 0;
-    return { text: `${zero ? '' : n > 0 ? '+' : '−'}${t}`, figure: { value: zero ? 0 : +(n / per).toFixed(places), kind: 'amount', decimals: places } };
-  };
-  return { heads: [{ label: 'More loan', sub }, { label: 'More interest', sub }],
-    cells: (r) => (r.vs ? [signed(r.vs.loan), signed(r.vs.interest)] : r.id === 'emi' ? [signed(0), signed(0)] : [{ text: '' }, { text: '' }]) };
+  if (s.unit === 'rupee') return { head: 'Against one EMI', cell: costLine };
+  const bare = (n: number) => figureIn(Math.abs(n), s);
+  return { head: `Against one EMI, ₹ ${s.unit}`, cell: (r) => {
+    if (!r.vs || (Math.abs(r.vs.loan) < 1000 && Math.abs(r.vs.interest) < 1000)) return costLine(r);
+    const { loan, interest } = r.vs;
+    return `${bare(loan)} ${loan >= 0 ? 'more' : 'less'} loan for ${bare(interest)} ${interest >= 0 ? 'more' : 'less'} interest`;
+  } };
 }
 
 /** D's one line: the ways another way beats on both, named. */

@@ -1,69 +1,104 @@
 ---
 /**
- * The headline (HOME1, Rahul's words of 02-12-2026; demo 7a): each tool a phrase, plain text in full ink (HOME3, UX-20.2:
- * "Remove links from the hero text & bottom text, it is making it fluctuate between lighter & darker font"): no link, no
- * line under it, no word paler than another, nothing that changes as the pointer passes. The tiles under it and the
- * Tools menu open the tools. One reading head runs through the sentence with the scroll (`--p`, home/clock.ts), in step
- * with it both ways, and moves one thing only:
- * - The tool's own object (UX-6.4, "I wanted it this way but done better", after reboot.studio; UX-10, the same site
- *   recorded whole): as the head reaches a phrase's end, room opens in the line, eased with the scroll, and the thing
- *   the phrase names lands in it and acts its answer once (home/objects.ts): pages that take a tick, a ring that
- *   sweeps to the cover, a calendar that turns its year. It is tied to the phrase's last word, so it never wraps alone,
- *   and goes again on the way back (home.css; data-in, clock.ts).
- * Without script, or under reduced motion, `--p` stays 1: every object whole and still.
+ * The headline (`home/Headline.astro`): plain text illuminating smoothly from pale to full ink on scroll
+ * (`clock.ts`), with inline scroll-triggered SVG micro-stories (`home/objects.ts`).
+ *
+ * Hero (`which="hero"`): opening paragraph with all 6 integrated tool animations:
+ *   report, dscr, cma, eligibility, renovation, newhome.
+ * Night (`which="night"`): closing paragraph with upgraded cma, schedule, report, and lender micro-stories.
  */
 import type { Tile, TileId } from './tiles';
-import { headObject } from './objects';
+import { headObject, type ObjectKind } from './objects';
 
-interface Seg { w: string; tool?: TileId; tail?: string }
+interface Seg { w: string; tool?: TileId; obj?: ObjectKind; tail?: string; nowrap?: boolean; smNowrap?: boolean; groupStart?: boolean; groupEnd?: boolean }
 
-/** `stage`: the page's first headline; its reading head runs from the top of the page as the reader scrolls it up the screen (clock.ts). */
 interface Props { which: 'hero' | 'night'; tiles: Tile[]; tag?: 'h1' | 'h2'; class?: string; id?: string; stage?: boolean }
 const { which, tiles, tag = 'h1', class: cls = '', id, stage = false } = Astro.props;
 const T = new Map(tiles.map((t) => [t.id, t]));
 
-// Rahul's sentences, word for word (docs/rows/HOME1.md, 02-12-2026).
 const SEGS: Seg[] = which === 'hero' ? [
   { w: 'Make the' },
-  { w: 'project report', tool: 'report' },
+  { w: 'project report', tool: 'report', obj: 'report' },
   { w: 'your bank reads', tail: ',' },
-  { w: 'show a new loan can be repaid', tool: 'dscr', tail: ',' },
-  { w: 'get your' },
-  { w: 'cash credit renewed', tool: 'projections' },
-  { w: 'and work out' },
-  { w: 'the home loan you can get', tool: 'eligibility', tail: '.' },
+  { w: 'show a new loan can be repaid', tool: 'dscr', obj: 'dscr', tail: ',' },
+  { w: 'get your credit facility renewed', tool: 'cma', obj: 'cma', tail: ',' },
+  { w: 'find out the home loan you can get', tool: 'eligibility', obj: 'eligibility' },
+  { w: 'and work out the estimate for upgrading' },
+  { w: 'your home', tool: 'estimate', obj: 'renovation', groupStart: true },
+  { w: 'or' },
+  { w: 'building a new', tool: 'estimate', obj: 'newhome', tail: '.', nowrap: true, groupEnd: true },
 ] : [
-  { w: 'Read your business’s figures', tool: 'cma', tail: ',' },
-  { w: 'know your loan', tool: 'schedule', tail: ',' },
+  { w: 'Read your business’s figures', tool: 'cma', obj: 'cma', tail: ',' },
+  { w: 'know your loan', tool: 'schedule', obj: 'schedule', tail: ',' },
   { w: 'and' },
-  { w: 'have the papers ready', tool: 'report' },
-  { w: 'before you meet the lender', tail: '.' },
+  { w: 'have the papers ready', tool: 'report', obj: 'report' },
+  { w: 'before you meet the lender', obj: 'lender', tail: '.', smNowrap: true },
 ];
-// The words read on landing: the hero's opening clause, so the first screen opens on a sentence begun, not a pale page.
-const LEAD = which === 'hero' ? 7 : 0;
 
-// Each word its place in the reading order (--i). A tool phrase's word carries the space after it, so the line under the
-// phrase runs on unbroken from word to word; its last word holds the tile and the comma or stop after it, so none of them
-// ever starts a line alone (a tile, like any inline box, would otherwise let the line break on either side of it).
+// On hero, the opening clause ("Make the project report [report] your bank reads,") stands lit at landing;
+// on night, every word waits in muted ink until scrolled into view.
+const LEAD = which === 'hero' ? 6 : -1;
+
 let n = 0;
 const parts = SEGS.map((g) => {
   const ws = g.w.split(' ');
-  const words = ws.map((w, k) => ({ i: n + k, last: k === ws.length - 1, text: g.tool && k !== ws.length - 1 ? `${w} ` : w }));
+  const words = ws.map((w, k) => ({ i: n + k, last: k === ws.length - 1, text: (g.tool || g.obj || g.nowrap) && k !== ws.length - 1 ? `${w} ` : w }));
   n += ws.length;
   return { ...g, words, end: n - 1 };
 });
+
+// Group contiguous spans inside a single `sm:whitespace-nowrap` line-lock when requested (`your home ... or building a new.`)
+type Block = { grouped: boolean; items: typeof parts };
+const blocks: Block[] = [];
+let cur: typeof parts | null = null;
+for (const p of parts) {
+  if (p.groupStart) {
+    cur = [p];
+  } else if (cur) {
+    cur.push(p);
+    if (p.groupEnd) {
+      blocks.push({ grouped: true, items: cur });
+      cur = null;
+    }
+  } else {
+    blocks.push({ grouped: false, items: [p] });
+  }
+}
+if (cur) blocks.push({ grouped: false, items: cur });
+
 const NN = n + 2;
-// A tile stands in from the first frame where the clause read on landing has passed it, so nothing springs on landing.
-const TILE_IN = 1.2;
-const O = new Map(parts.filter((g) => g.tool).map((g) => [g.end, headObject(T.get(g.tool!)!, which)]));
+const TILE_IN = 0.45;
+const O = new Map(parts.filter((g) => g.tool || g.obj).map((g) => [g.end, headObject(g.tool ? T.get(g.tool) : undefined, which, g.obj)]));
 const Tag = tag;
 ---
 <Tag id={id} data-scroll={stage ? 'stage' : ''} data-hl={which} class={`hl ${cls}`} data-lead={LEAD} data-nn={NN} data-tin={TILE_IN} style={`--nn:${NN};--lead:${LEAD}`}>
-  {parts.map((g) => g.tool ? (
-    <><span data-to={g.tool} class="hl-ph">{g.words.map((w) => w.last ? (
-      <span class="whitespace-nowrap"><span class="w" style={`--i:${w.i}`}>{w.text}</span><span class="hl-room" aria-hidden="true" data-room={w.i} data-obj={g.tool} data-in={LEAD - w.i >= TILE_IN ? '' : undefined} style={`--i:${w.i};--w:${O.get(w.i)!.w}`}><svg class="hl-obj" viewBox={`0 0 ${O.get(w.i)!.w} 48`} set:html={O.get(w.i)!.svg} /></span>{g.tail && <span class="w hl-tail" style={`--i:${g.end}`}>{g.tail}</span>}</span>
-    ) : <span class="w" style={`--i:${w.i}`}>{w.text}</span>)}</span>{' '}</>
-  ) : (
-    <>{g.words.map((w) => <><span class="w" style={`--i:${w.i}`}>{w.text}</span>{w.last ? '' : ' '}</>)}{g.tail && <span class="w" style={`--i:${g.end}`}>{g.tail}</span>}{' '}</>
-  ))}
+  {blocks.map((b) => {
+    const body = b.items.map((g, gi) => {
+      const space = gi < b.items.length - 1 || !b.grouped ? ' ' : '';
+      if (g.tool || g.obj) {
+        const obj = O.get(g.end)!;
+        const objNode = (i: number) => <span class="hl-room" aria-hidden="true" data-room={i} data-obj={g.obj ?? g.tool} data-in={LEAD - i >= TILE_IN ? '' : undefined} style={`--i:${i};--w:${obj.w}`}><svg class="hl-obj" viewBox={`0 0 ${obj.w} 48`} set:html={obj.svg} /></span>;
+        if (g.smNowrap) {
+          const keep = Math.min(3, g.words.length);
+          const head = g.words.slice(0, -keep);
+          const tailWords = g.words.slice(-keep);
+          return <><span data-to={g.tool} class="hl-ph sm:whitespace-nowrap">{head.map((w) => <span class="w" data-lit={w.i <= LEAD ? '' : undefined} style={`--i:${w.i}`}>{w.text}</span>)}<span class="whitespace-nowrap">{tailWords.map((w) => w.last ? (
+            <><span class="w" data-lit={w.i <= LEAD ? '' : undefined} style={`--i:${w.i}`}>{w.text}</span>{objNode(w.i)}{g.tail && <span class="w hl-tail" data-lit={g.end <= LEAD ? '' : undefined} style={`--i:${g.end}`}>{g.tail}</span>}</>
+          ) : <span class="w" data-lit={w.i <= LEAD ? '' : undefined} style={`--i:${w.i}`}>{w.text}</span>)}</span></span>{space}</>;
+        }
+        return <><span data-to={g.tool} class="hl-ph">{g.nowrap ? (
+          <span class="whitespace-nowrap">{g.words.map((w) => w.last ? (
+            <><span class="w" data-lit={w.i <= LEAD ? '' : undefined} style={`--i:${w.i}`}>{w.text}</span>{objNode(w.i)}{g.tail && <span class="w hl-tail" data-lit={g.end <= LEAD ? '' : undefined} style={`--i:${g.end}`}>{g.tail}</span>}</>
+          ) : <span class="w" data-lit={w.i <= LEAD ? '' : undefined} style={`--i:${w.i}`}>{w.text}</span>)}</span>
+        ) : g.words.map((w) => w.last ? (
+          <span class="whitespace-nowrap"><span class="w" data-lit={w.i <= LEAD ? '' : undefined} style={`--i:${w.i}`}>{w.text}</span>{objNode(w.i)}{g.tail && <span class="w hl-tail" data-lit={g.end <= LEAD ? '' : undefined} style={`--i:${g.end}`}>{g.tail}</span>}</span>
+        ) : <span class="w" data-lit={w.i <= LEAD ? '' : undefined} style={`--i:${w.i}`}>{w.text}</span>)}</span>{space}</>;
+      }
+      if (g.smNowrap) {
+        return <><span class="sm:whitespace-nowrap">{g.words.slice(0, -1).map((w) => <><span class="w" data-lit={w.i <= LEAD ? '' : undefined} style={`--i:${w.i}`}>{w.text}</span>{' '}</>)}<span class="whitespace-nowrap"><span class="w" data-lit={g.words.at(-1)!.i <= LEAD ? '' : undefined} style={`--i:${g.words.at(-1)!.i}`}>{g.words.at(-1)!.text}</span>{g.tail && <span class="w hl-tail" data-lit={g.end <= LEAD ? '' : undefined} style={`--i:${g.end}`}>{g.tail}</span>}</span></span>{space}</>;
+      }
+      return <>{g.words.map((w) => <><span class="w" data-lit={w.i <= LEAD ? '' : undefined} style={`--i:${w.i}`}>{w.text}</span>{w.last ? '' : ' '}</>)}{g.tail && <span class="w hl-tail" data-lit={g.end <= LEAD ? '' : undefined} style={`--i:${g.end}`}>{g.tail}</span>}{space}</>;
+    });
+    return b.grouped ? <><span class="sm:whitespace-nowrap">{body}</span>{' '}</> : body;
+  })}
 </Tag>

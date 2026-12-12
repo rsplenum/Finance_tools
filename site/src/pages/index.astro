@@ -1,45 +1,72 @@
 ---
 /**
- * The home (HOME1, docs/rows/HOME1.md; Rahul's demo 7a in docs/design-reference/home1/Home Review.dc.html, built "as you
- * recommend", 02-12-2026). It replaces HOME4's wave, fan, typed statement and side-swapping rows.
- * - The headline (home/Headline.astro): Rahul's sentence, each tool a phrase in plain words (no link, HOME3) that ends on a
- *   small object acting its answer (home/objects.ts, UX-10), read and rewound by the scroll, at the scroll's own pace. The line under it is gone (UX-7.2): the closing sentence says
- *   the same three things, better.
- * - Seven tiles (home/Tiles.astro): each a small film of its fictional case and one big figure, the engine's answer for
- *   it (home/tiles.ts); a tap opens the film itself, large, under the tile's row, with the tool's name and one link to the
- *   tool, and nothing else (UX-43.17); the tile stays in place (UX-16.4).
- * - A band to close: Rahul's closing sentence, its phrases the menu again. Its seven buttons are gone (UX-7.3): the tiles
- *   just above and the Tools menu already list them.
- * - Behind it all, home's own ground (home/field.ts, HOME3, UX-43.18): a field of specks that gathers into a wide ring
- *   of dashes round the headline (or the pointer), every dash pointing at the centre, its colours running round it, as antigravity.google's.
- * One clock moves it all, only while the reader does (home/clock.ts). Without scripts or under reduced motion the page
- * stands finished on every last frame; scripts/forbidden-checks.mjs holds what a page must never do.
+ * The home (`/`): pure `reboot.studio` homepage editorial composition — zero Tiles grid, zero dashboard card,
+ * zero modal drawers. All seven tools stay reachable from the vertical signature-wave `Tools` dropdown at the top
+ * and appear cleanly beside `Arthaganit` in the header bar as you scroll toward the bottom.
  */
 import Base from '../Base.astro';
 import Headline from '../home/Headline.astro';
-import Tiles from '../home/Tiles.astro';
 import { tiles } from '../home/tiles';
 import '../home/home.css';
 
 const T = tiles();
-const SIDE = 'px-4 sm:px-8 lg:px-14';
-// On a desktop the page is read from a seat, not the front row (Rahul, UX-17): one column of 70rem, centred.
-const WIDE = 'mx-auto max-w-[90rem] lg:max-w-[77rem]';
-// 40 px at 390, 48 px from 1024 (UX-17 sets aside 7a's 80 px at 1440): on a desktop the lines open to 1.5 and the
-// objects stand taller than the words (home.css).
-const H1 = 'text-[clamp(2.5rem,2.192rem+1.262vw,3rem)] leading-[1.08] tracking-[-0.03em] lg:leading-[1.5] lg:tracking-[-0.025em]';
-const H2 = 'text-[clamp(2.5rem,2.192rem+1.262vw,3rem)] leading-[1.06] tracking-[-0.03em] lg:leading-[1.5] lg:tracking-[-0.025em]';
+const SIDE = 'px-5 sm:px-8 lg:px-14';
+const WIDE = 'mx-auto max-w-[64rem]';
+const PROSE = 'max-w-[56rem]';
+const TYPE = 'text-[clamp(1.625rem,1.25rem+1.55vw,2.5rem)] leading-[1.58] tracking-[-0.02em] font-heading font-medium';
 ---
 <Base look="new" description="Free tools for borrowers and their accountants: project reports, DSCR statements, CMA data, projections, loan eligibility, repayment schedules and construction estimates, in the format lenders expect.">
-  <section data-home="hero" class={`${WIDE} ${SIDE} pt-11 pb-7 lg:pt-24 lg:pb-20`}>
-    <Headline which="hero" stage tiles={T} class={`m-0 max-w-[82.5rem] font-heading font-medium text-pretty text-ink lg:max-w-[56rem] ${H1}`} />
-    <Tiles tiles={T} />
+  {/* Beat 1: Hero scroll-illuminated paragraph with all 6 integrated tool animations */}
+  <section data-home="hero" class={`${WIDE} ${SIDE} pt-10 pb-8 sm:pt-14 sm:pb-10 lg:pt-16 lg:pb-12`}>
+    <Headline which="hero" stage tiles={T} class={`m-0 ${PROSE} text-ink ${TYPE}`} />
   </section>
 
+  {/* Beat 2: Typographic disciplines showcase (reboot.studio editorial craft) */}
+  <section aria-label="What a loan file covers" class={`${WIDE} ${SIDE} py-8 lg:py-10`}>
+    <p data-beat-scroll data-lead="-1" data-nn="18" class={`beat-hl m-0 ${PROSE} text-ink ${TYPE} leading-[1.68] sm:leading-[1.62]`}>
+      <span class="bw" style="--i:0">A</span> <span class="bw" style="--i:1">bank-ready</span> <span class="bw" style="--i:2">loan</span> <span class="bw" style="--i:3">file</span> <span class="bw" style="--i:4">covers</span> <span class="bw" style="--i:5">every</span> <span class="bw" style="--i:6">angle.</span>{' '}
+      <span data-disc-word style="--i:7" class="disc-word disc-cash">Cash flow.</span>{' '}
+      <span data-disc-word style="--i:9" class="disc-word disc-ratios">Ratios.<span aria-hidden="true" class="disc-tag">1.36×</span></span>{' '}
+      <span data-disc-word style="--i:11" class="disc-word disc-proj">Projections.</span>{' '}
+      <span data-disc-word style="--i:12" class="disc-word disc-cma">CMA forms.<span aria-hidden="true" class="disc-dot disc-dot-tl"></span><span aria-hidden="true" class="disc-dot disc-dot-tr"></span><span aria-hidden="true" class="disc-dot disc-dot-bl"></span><span aria-hidden="true" class="disc-dot disc-dot-br"></span></span>{' '}
+      <span data-disc-word style="--i:14" class="disc-word disc-sched">Schedules.</span>{' '}
+      <span data-disc-word style="--i:15" class="disc-word disc-elig">Eligibility.</span>{' '}
+      <span data-disc-word style="--i:16" class="disc-word disc-est">Estimates.<svg aria-hidden="true" viewBox="0 0 18 18" class="disc-cursor"><path d="M3 2l11 6.5-5 1.7-2.2 4.8z" fill="currentColor" /></svg></span>
+    </p>
+  </section>
+
+  {/* Beat 3: Precision & five-year statement speed */}
+  <section aria-label="How every figure is checked" class={`${WIDE} ${SIDE} py-8 lg:py-10`}>
+    <p data-beat-scroll data-lead="-1" data-nn="17" class={`beat-hl m-0 ${PROSE} text-ink ${TYPE}`}>
+      <span class="bw" style="--i:0">Built</span> <span class="bw" style="--i:1">on</span> <span class="bw" style="--i:2">your</span> <span class="bw" style="--i:3">own</span> <span class="bw" style="--i:4">numbers,</span> <span class="bw" style="--i:5">checked</span> <span class="bw" style="--i:6">twice</span>
+      <span data-disc-word style="--i:7" aria-hidden="true" class="beat-badge">
+        <svg viewBox="0 0 40 40" class="size-[1.28em] overflow-visible"><circle cx="20" cy="20" r="18.5" fill="oklch(0.43 0.11 158)" stroke="oklch(1 0 0 / 0.34)" stroke-width="1.5" /><circle cx="20" cy="20" r="15.5" fill="none" stroke="oklch(1 0 0 / 0.18)" stroke-width="0.9" /><text x="20" y="24.5" text-anchor="middle" fill="#fff" font-family="Anek, Figtree, sans-serif" font-weight="700" font-size="14">2×</text></svg>
+      </span>{' '}
+      <span class="bw" style="--i:8">with</span> <span class="bw" style="--i:9">zero</span> <span class="bw" style="--i:10">guesswork.</span>{' '}
+      <span class="bw" style="--i:11">Five-year</span> <span class="bw" style="--i:12">statements</span>
+      <span data-disc-word style="--i:13" aria-hidden="true" class="beat-badge">
+        <svg viewBox="0 0 42 42" class="size-[1.28em] overflow-visible" style="transform:rotate(5deg)"><rect x="3" y="3" width="36" height="36" rx="7" fill="#fff" stroke="oklch(0.255 0.065 270 / 0.18)" stroke-width="1.2" /><path d="M3 10a7 7 0 0 1 7-7h22a7 7 0 0 1 7 7v5H3z" fill="var(--t-red)" /><text x="21" y="12.5" text-anchor="middle" fill="#fff" font-family="Figtree, sans-serif" font-weight="700" font-size="7.5" letter-spacing="0.4">5 YRS</text><text x="21" y="30" text-anchor="middle" fill="oklch(0.255 0.065 270)" font-family="Anek, Figtree, sans-serif" font-weight="700" font-size="12">PDF</text></svg>
+      </span>{' '}
+      <span class="bw" style="--i:14">ready</span> <span class="bw" style="--i:15">in</span> <span class="bw" style="--i:16">minutes.</span>
+    </p>
+  </section>
+
+  {/* Beat 4: Closing headline (`night`) + underlined primary CTA */}
   <section data-home="night" data-night aria-labelledby="night-head" class="text-ink">
-    <div class={`${WIDE} px-[18px] pt-11 pb-11 sm:px-8 lg:px-14 lg:pt-28 lg:pb-28`}>
-      <Headline which="night" tiles={T} tag="h2" id="night-head" class={`m-0 max-w-[82.5rem] font-heading font-medium text-pretty lg:max-w-[56rem] ${H2}`} />
+    <div class={`${WIDE} ${SIDE} pt-8 pb-24 lg:pt-10 lg:pb-24`}>
+      <Headline which="night" tiles={T} tag="h2" id="night-head" class={`m-0 ${PROSE} ${TYPE}`} />
+      <p class={`mt-6 lg:mt-8 ${PROSE}`}>
+        <a href="/project-report/" class="close-cta inline-flex min-h-11 items-center gap-2.5 font-heading text-[clamp(1.5rem,1.2rem+1.25vw,2.25rem)] font-medium tracking-[-0.02em] text-ink">
+          <span>Start your project report</span>
+          <span aria-hidden="true" class="close-cta-hand inline-flex items-center">
+            <svg viewBox="0 0 28 28" class="size-[0.95em]">
+              <circle cx="14" cy="14" r="13" fill="var(--t-marigold)" />
+              <path d="M9.5 14h9M15 10l4 4-4 4" fill="none" stroke="oklch(0.22 0.05 270)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </span>
+        </a>
+      </p>
     </div>
   </section>
 </Base>
-<script>import { homeClock, openTiles } from '../home/clock'; import { field } from '../home/field'; field(); openTiles(); homeClock();</script>
+<script>import { homeClock } from '../home/clock'; import { field } from '../home/field'; field(); homeClock();</script>

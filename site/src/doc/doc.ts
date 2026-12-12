@@ -14,7 +14,7 @@ import { chartFigure, chartHead, chartPer, chartScale } from '../money';
  */
 export interface Figure { value: number; kind: 'amount' | 'ratio' | 'count' | 'quantity'; decimals: number }
 export interface Cell { text: string; figure?: Figure }
-/** `head` names a group of rows, a dark hairline under it; `total` and `ratio` rows are in bold under a light one (INK1). */
+/** `head` names a group of rows, on a shaded band; `total` rows are in bold under a rule, and a `ratio` row between two. */
 export type RowKind = 'head' | 'total' | 'ratio';
 export interface Row { cells: Cell[]; kind?: RowKind }
 /** `wrap`: a column of words, left-aligned and wrapped, taking this share of the width the other columns leave. */

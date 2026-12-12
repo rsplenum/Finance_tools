@@ -78,7 +78,7 @@ describe('statement K read into the CMA heads', () => {
     expect(r.figures).toHaveLength(50);
     for (const f of r.figures) expect([f.head, f.year, f.value]).toEqual([f.head, f.year, Math.round(EXAMPLE.rows[f.head][f.year === 'a3' ? 2 : 1] * L)]);
     const materials = r.figures.find((f) => f.head === 'materials' && f.year === 'a3')!;
-    expect(materials.at.map((a) => [a.page, a.line, a.raw])).toEqual([[2, 8, '256.00'], [2, 9, '(3.00)']]); // 256 − 3 = 253 L
+    expect(materials.at.map((a) => [a.page, a.line, a.raw])).toEqual([[2, 7, '256.00'], [2, 8, '(3.00)']]); // 256 − 3 = 253 L
   });
   it('ties every check to the totals the statement prints', () => {
     for (const y of r.years) {

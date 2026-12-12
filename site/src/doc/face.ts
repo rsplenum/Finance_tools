@@ -44,18 +44,14 @@ function units(t: string, font: Font): number {
   return w;
 }
 
-/** Nothing on a paper under 10 pt (INK1): every size is raised to it when measured and when drawn, so a picture still lines up. */
-export const FLOOR = 10;
-export const pt = (size: number) => Math.max(FLOOR, size);
-
 /** The width of text in points (also how the Word copy sizes its columns). */
 export function textWidth(t: string, font: Font, size: number): number {
-  return (units(t, font) * pt(size)) / 1000;
+  return (units(t, font) * size) / 1000;
 }
 
 /** Lines no wider than `max`: words stay whole unless one alone is wider than the line. */
 export function wrap(t: string, font: Font, size: number, max: number): string[] {
-  const lines: string[] = [], space = units(' ', font), fits = (u: number) => (u * pt(size)) / 1000 <= max;
+  const lines: string[] = [], space = units(' ', font), fits = (u: number) => (u * size) / 1000 <= max;
   for (const para of t.split('\n')) {
     let line = '', w = 0;
     for (const word of para.split(/ +/)) {

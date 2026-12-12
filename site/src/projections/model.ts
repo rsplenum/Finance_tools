@@ -51,6 +51,26 @@ export const emptyState = (startYear: number): ProjState => ({
   borrower: '', tlRate: '', tlEmi: '', wcRate: '', intangibles: { before: '', last: '' }, existingLimit: '', quasi: false, collateral: '', limitCase: '', levers: blankLevers(), doc: { name: '', lender: '', preparedBy: '' },
 });
 
+/** A worked example (fictional case P, ₹2 crore last year, ₹2.16 crore this year, 10% growth). */
+export function exampleState(startYear: number): ProjState {
+  const b = emptyState(startYear);
+  const vals: Record<HeadId, string> = {
+    sales: '2,00,00,000', otherIncome: '50,000', materials: '1,30,00,000', otherDirect: '20,00,000',
+    employees: '14,00,000', sga: '10,00,000', depreciation: '6,00,000', wcInterest: '3,50,000',
+    tlInterest: '2,40,000', tax: '3,65,000', drawings: '7,66,500',
+    capital: '15,00,000', reserves: '10,00,000', promoterLoans: '5,00,000', termLoans: '24,00,000',
+    tlDue12: '4,00,000', bankWc: '35,00,000', creditors: '22,00,000', otherCl: '4,00,000',
+    netBlock: '34,00,000', nonCurrent: '1,00,000', stock: '34,00,000', debtors: '36,00,000',
+    cash: '2,00,000', otherCa: '8,00,000',
+  };
+  return {
+    ...b, audited: 'yes', borrower: 'proprietor',
+    books: { ...b.books, last: vals },
+    estSales: '2,16,00,000', growth: '10', existingLimit: '35,00,000',
+    doc: { name: 'Meera Steels', lender: 'Any bank', preparedBy: '' },
+  };
+}
+
 /** A figure typed but not understood is NaN, so the engine asks it again; a blank stays blank (as the CMA). */
 const num = (t: string) => (t.trim() ? amountOf(t) ?? NaN : undefined);
 const pct = (t: string) => { const c = t.replace(/%/g, '').trim(); if (!c) return undefined; const n = Number(c); return Number.isFinite(n) ? n : NaN; };

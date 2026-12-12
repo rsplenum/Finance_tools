@@ -10,7 +10,7 @@ import { SITE_NAME } from '../site';
 import { lakhCrore, rs } from '../../../engine/util';
 import { ELIG_DATA, WAYS, WAY_RULES, askedPlans, loanRule, questions, wayRows, type EligInput, type Eligibility, type Way } from '../../../engine/eligibility';
 import { D, applicantsOf, shown, stepName } from './ask';
-import { PLAN_NAME, planLine, growsShort, growsWords, vsEmiWords, bulletNotes, repayPlan, MISSING, NO_INCOME_LINE, NOTHING_LINE, PER, WAY_HOW, booksYear, interestWords, WAY_NAME, lineWhy, noRoomLine, noTenureLine, pct, span, whose, working, endsLine, tierWhere, costColumns, emiWords, mapLine, rowName } from './words';
+import { PLAN_NAME, planLine, growsShort, growsWords, vsEmiWords, bulletNotes, repayPlan, MISSING, NO_INCOME_LINE, NOTHING_LINE, PER, WAY_HOW, booksYear, interestWords, WAY_NAME, lineWhy, noRoomLine, noTenureLine, pct, span, whose, working, endsLine, tierWhere, costColumn, emiWords, mapLine, rowName } from './words';
 
 /** The fact each way asks, from the data. */
 const ASKS = Object.fromEntries(WAY_RULES.map((w) => [w.id, w.asks ?? undefined])) as Partial<Record<string, keyof EligInput>>;
@@ -85,7 +85,7 @@ export function eligibilityDoc(i: EligInput, e: Eligibility, today: string): Doc
   const loan = i.loan ? loanRule(i.loan).label : 'Loan', name = loan.toLowerCase(), many = i.applicants.length;
   // ELIG15: a plan picked under "what matters most" leads page 1, as it leads the page; the largest loan stays beside it.
   const plans = askedPlans(e, i.matters), pk = plans && plans.plans.length > 1 && i.matters && i.matters !== 'loan' ? plans.pick : undefined;
-  const main = e.main ? e.ways[e.main] : undefined, one = e.ways.emi, tiers = e.ways.tiered, rows = main ? wayRows(e).filter((r) => r.id !== 'ends' || r.main) : [], cost = costColumns(rows);
+  const main = e.main ? e.ways[e.main] : undefined, one = e.ways.emi, tiers = e.ways.tiered, rows = main ? wayRows(e).filter((r) => r.id !== 'ends' || r.main) : [], cost = costColumn(rows);
   const head: Part = { name: 'Eligibility', blocks: [
     { kind: 'title', text: `${loan}: eligibility from income`, sub: `Prepared on ${dmy(today)}${many > 1 ? ` for ${many} applicants` : ''}` },
     ...(e.missing.length ? [{ kind: 'box' as const, title: 'Provisional: still to give', items: e.missing.map((m) => MISSING[m]) }] : []),
@@ -117,13 +117,12 @@ export function eligibilityDoc(i: EligInput, e: Eligibility, today: string): Doc
     ...(rows.length > 1 ? [{ kind: 'heading' as const, text: 'Each way to repay: what it gives, and what it costs' },
       { kind: 'chart' as const, chart: inShort({ title: 'The largest loan and the interest in all, each way', unit: '', names: ['Largest loan', 'Interest in all'] as [string, string], tightName: 'The answer',
         rows: rows.map((r) => ({ label: rowName(r), values: [r.way.largest, r.way.interest] as [number, number], texts: [rs(r.way.largest), rs(r.way.interest)] as [string, string], tight: r.main })) }) },
-      // The ways' names wrap in a fifth of the width, so the eight columns fit one page across even with the answer marked;
-      // what each gives and costs against one EMI in two signed columns, the scale said once in their heads (INK1b).
+      // The ways' names wrap in a fifth of the width, so the seven columns fit one page across even with the answer marked.
       { kind: 'table' as const, table: { key: 0.2,
-        columns: [{ label: 'Way', wrap: 30 }, { label: 'Largest loan' }, { label: 'EMI', wrap: 24 }, { label: 'Instalments' }, { label: 'Interest in all' }, { label: 'Repaid in all' }, ...cost.heads],
+        columns: [{ label: 'Way', wrap: 30 }, { label: 'Largest loan' }, { label: 'EMI', wrap: 24 }, { label: 'Instalments' }, { label: 'Interest in all' }, { label: 'Repaid in all' }, { label: cost.head, wrap: 30 }],
         rows: [...rows.map((r) => ({ cells: [{ text: `${rowName(r)}${r.main ? ` (the answer${e.chosen ? ', as picked' : ''})` : ''}${r.way.grows && !r.main ? `. ${growsShort(r.way.grows)}` : ''}` }, money(r.way.largest),
-          { text: emiWords(r.way) }, { text: String(r.way.instalments), figure: { value: r.way.instalments, kind: 'count', decimals: 0 } }, money(r.way.interest), money(r.repaid), ...cost.cells(r)] as Cell[] })),
-          ...missingWays(i, e).map((id) => ({ cells: [{ text: WAY_NAME[id] }, { text: ASKS[id] && i[ASKS[id]!] === undefined ? 'Its fact not given' : id === 'step' || id === 'down' ? 'No room at that change' : 'Adds nothing here' }, { text: WAY_HOW[id] }, ...Array.from({ length: 5 }, () => ({ text: '' }))] as Cell[] }))],
+          { text: emiWords(r.way) }, { text: String(r.way.instalments), figure: { value: r.way.instalments, kind: 'count', decimals: 0 } }, money(r.way.interest), money(r.repaid), { text: cost.cell(r) }] as Cell[] })),
+          ...missingWays(i, e).map((id) => ({ cells: [{ text: WAY_NAME[id] }, { text: ASKS[id] && i[ASKS[id]!] === undefined ? 'Its fact not given' : id === 'step' || id === 'down' ? 'No room at that change' : 'Adds nothing here' }, { text: '' }, { text: '' }, { text: '' }, { text: '' }, { text: `${WAY_HOW[id]}` }] as Cell[] }))],
       } },
       ...(rows.length > 2 ? [{ kind: 'text' as const, text: mapLine(rows) }] : [])] : []),
     ...(e.wanted ? [{ kind: 'text' as const, text: e.wanted.fits

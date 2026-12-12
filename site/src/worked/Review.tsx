@@ -31,12 +31,13 @@ import { Sheet } from './Sheet';
  * `note`: a word to confirm or a quiet note (RANGE1's bands). `was`: the figure before a plan at the check changed it. */
 export interface ReviewLine {
   key: string; label: string; text: string; go: () => void;
+  inline?: (done: () => void) => ComponentChildren;
   sub?: string; value?: string; limit?: string; note?: { text: string; quiet?: boolean; testid?: string }; yours?: boolean; was?: string;
   /** The tool's own count already holds this flagged line (it counts the figure as not given); else the review adds it. */
   counted?: boolean;
 }
-/** An assumption in its chapter: what, and its value in a few words; `go` opens the box that changes it. */
-export interface ReviewAssumed { id: string; what: string; shown: string; go?: (e: Event) => void }
+/** An assumption in its chapter: what, and its value in a few words; `go` opens the box that changes it, `inline` edits in place. */
+export interface ReviewAssumed { id: string; what: string; shown: string; go?: (e: Event) => void; inline?: (done: () => void) => ComponentChildren }
 export interface ReviewChapter {
   id: string; name: string; left: number; done: boolean; lines: ReviewLine[];
   /** The one figure a folded chapter shows on its line; else its first answer. */
@@ -182,8 +183,8 @@ export function Stack({ title, parts, of, rest, testid }: { title: string; parts
   return <div data-testid={testid} class="review-chart">
     <p class="review-note">{title}</p>
     <div aria-hidden="true" class="review-bar">{parts.map((x, k) => <span key={x.label} class={`is-part-${k % 3}`} style={{ width: `${(x.n / whole) * 100}%` }} />)}</div>
-    <ul class="review-legend">{parts.map((x, k) => <li key={x.label}><i aria-hidden="true" class={`is-part-${k % 3}`} />{x.label} <b class="num">{x.text}</b></li>)}
-      {rest && of !== undefined && of > sum && <li><i aria-hidden="true" />{rest}</li>}</ul>
+    <div role="list" class="review-legend">{parts.map((x, k) => <div key={x.label} role="listitem" class="inline-flex items-baseline gap-1"><i aria-hidden="true" class={`is-part-${k % 3}`} />{x.label} <b class="num">{x.text}</b></div>)}
+      {rest && of !== undefined && of > sum && <div role="listitem" class="inline-flex items-baseline gap-1"><i aria-hidden="true" />{rest}</div>}</div>
   </div>;
 }
 

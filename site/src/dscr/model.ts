@@ -846,7 +846,7 @@ export interface Preview {
   /** The holiday's interest added to the loan, followed to its repayment (DSCR8 B5, D-12 points 17 and 38): the holiday's
    * months, then a row a year: added, repaid (deducted for tax then, D-POL-29) and still owed at the year's end, each in
    * words with the engine's figure in `n` (`addedInterest`, engine/loan.ts). Only when the holiday's interest is added. */
-  added?: { /** CAST3: owed through the holiday and paid in one sum at its end, never added to the loan. */ lump?: true; months: string; rows: { fy: string; added: string; released: string; owed: string; n: { added: number; released: number; owed: number } }[] };
+  added?: { months: string; rows: { fy: string; added: string; released: string; owed: string; n: { added: number; released: number; owed: number } }[] };
   average?: string;
   lowest?: string;
   lowestYear?: string;
@@ -1325,12 +1325,8 @@ export function preview(state: State, opt: { profitPct?: number; light?: boolean
     p.schedule = scheduleView(am, s.loan.repayment, step, (loan as LoanTerms).moratoriumMonths, (loan as LoanTerms).holidayInterest === 'lump', printed);
     // Only interest truly added to the loan: a holiday paid in one sum at its end (`lump`) marks each month's interest as
     // owed, but the loan stays as drawn and the whole sum is paid before any instalment, as chapter 1 says (review of #327).
-    // CAST3: paid in one sum, the interest owed still sits in each year end's balance until that sum is paid, so the paper
-    // gives it its own table too, in its own words (owed and paid, never added), or a lender's pencil cannot reach the balance.
-    const how = (loan as LoanTerms).holidayInterest, unpaid = how === 'added' || how === 'lump';
-    const owed = unpaid ? addedInterest(am.years) : [], owedShown = unpaid ? addedInterest(printed ?? am.years) : [], holiday = am.months.filter((m) => (m.added ?? 0) > 0);
+    const added = (loan as LoanTerms).holidayInterest === 'added', owed = added ? addedInterest(am.years) : [], owedShown = added ? addedInterest(printed ?? am.years) : [], holiday = am.months.filter((m) => (m.added ?? 0) > 0);
     if (owed.length && holiday.length) p.added = {
-      ...(how === 'lump' ? { lump: true as const } : {}),
       months: `${monthShort(holiday[0].month)} to ${monthShort(holiday[holiday.length - 1].month)}`,
       rows: owed.map((y, i) => { const w = owedShown[i]?.fy === y.fy ? owedShown[i] : y; return { fy: y.fy, added: inr(w.added), released: inr(w.released), owed: inr(w.owed), n: { added: y.added, released: y.released, owed: y.owed } }; }),
     };

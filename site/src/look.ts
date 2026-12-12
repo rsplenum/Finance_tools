@@ -55,10 +55,12 @@ function settling() {
 function header() {
   const bar = document.querySelector<HTMLElement>('[data-header]');
   if (!bar) return;
+  const isHome = !!bar.querySelector('[data-home-bar]');
   // Its height, for what pins under it (the DSCR's Professional strip, global.css): one row or three as the width allows.
   new ResizeObserver(() => document.documentElement.style.setProperty('--bar-h', `${bar.offsetHeight}px`)).observe(bar);
   let last = scrollY;
   addEventListener('scroll', () => {
+    if (isHome) { delete bar.dataset.away; return; }
     const y = scrollY;
     if (y > last + 4 && y > 240) bar.dataset.away = '';
     else if (y < last - 4) delete bar.dataset.away;

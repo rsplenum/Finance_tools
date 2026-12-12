@@ -66,57 +66,54 @@ export const roughWidth = (s: string, size: number, bold = false) =>
   [...s].reduce((a, c) => a + (/[0-9]/.test(c) ? 0.6 : /[,.:;' ]/.test(c) ? 0.28 : /[A-Z₹%]/.test(c) ? 0.66 : 0.52), 0) * size * (bold ? 1.05 : 1);
 
 const TONES: Record<Seg, Tone> = { variable: 'g1', fixed: 'g2', finance: 'g3', tax: 'g4', profit: 'navy' };
-// INK1: words and figures at 10 pt (a phone's narrow drawing may close its figures up, never the A4's), titles at 14.
-// INK1b: the plots 72 pt tall, not 92, so At a glance keeps its returns table on its one page.
-const PH = 72, ROW = 13, FIG = 10, LABEL = 10, TITLE = 14;
-/** The names' column, as wide as the longest name of the drawing (set by glanceMarks for each drawing). */
-let GUTTER = 66;
+const PH = 92, GUTTER = 66, ROW = 10, FIG = 7;
 
 /** A key: each swatch and its words, flowing on as many lines as the width needs. */
 function key(marks: Mark[], top: number, width: number, items: { tone: Tone; kind: 'box' | 'tick' | 'bracket' | 'none'; text: string }[]) {
   let x = 0, y = top;
   for (const it of items) {
-    const w = (it.kind === 'none' ? 0 : 13) + roughWidth(it.text, LABEL) + 14;
-    if (x && x + w > width) { x = 0; y += 14; }
+    const w = (it.kind === 'none' ? 0 : 13) + roughWidth(it.text, 7.5) + 12;
+    if (x && x + w > width) { x = 0; y += 11; }
     if (it.kind === 'box') marks.push({ k: 'rect', x, y: y - 6.5, w: 9, h: 7, tone: it.tone });
     if (it.kind === 'tick') marks.push({ k: 'line', x1: x, y1: y - 3, x2: x + 10, y2: y - 3, tone: it.tone, w: 1.5 });
     if (it.kind === 'bracket') marks.push({ k: 'line', x1: x + 4, y1: y - 7.5, x2: x + 4, y2: y + 0.5, tone: it.tone, w: 1.3 },
       { k: 'line', x1: x + 1.5, y1: y - 7.5, x2: x + 4, y2: y - 7.5, tone: it.tone, w: 1 }, { k: 'line', x1: x + 1.5, y1: y + 0.5, x2: x + 4, y2: y + 0.5, tone: it.tone, w: 1 });
-    marks.push({ k: 'text', x: x + (it.kind === 'none' ? 0 : 13), y, s: it.text, size: LABEL, tone: it.tone === 'warn' ? 'warn' : 'muted' });
+    marks.push({ k: 'text', x: x + (it.kind === 'none' ? 0 : 13), y, s: it.text, size: 7.5, tone: 'muted' });
     x += w;
   }
   return y;
 }
 
-/** A figure's size in its column: 10 pt, smaller only where a phone's column is too narrow for the widest of them (the PDF raises it to 10). */
-const fitSize = (texts: string[], cw: number, bold = false) => Math.max(6, Math.min(FIG, ...texts.map((t) => (FIG * (cw - 4)) / Math.max(1, roughWidth(t, FIG, bold)))));
+/** A figure's size in its column: 7 pt, smaller only where the column is too narrow for the widest of them. */
+const fitSize = (texts: string[], cw: number, bold = false) => Math.max(5.5, Math.min(FIG, ...texts.map((t) => (FIG * (cw - 4)) / Math.max(1, roughWidth(t, FIG, bold)))));
 
 /** The rows of figures under a panel's years: the row's name at the left, each year's figure under its bar. */
 function figureRows(marks: Mark[], top: number, cw: number, lines: { name: string; texts: string[]; tones?: Tone[]; bold?: boolean }[]) {
   lines.forEach((l, j) => {
     const y = top + j * ROW, size = fitSize(l.texts, cw, l.bold);
     if (j) marks.push({ k: 'line', x1: 0, y1: y - ROW + 2.5, x2: GUTTER + cw * l.texts.length, y2: y - ROW + 2.5, tone: 'rule', w: 0.75 });
-    marks.push({ k: 'text', x: 0, y, s: l.name, size: LABEL, tone: 'muted' });
+    marks.push({ k: 'text', x: 0, y, s: l.name, size: 7, tone: 'muted' });
     l.texts.forEach((t, i) => marks.push({ k: 'text', x: GUTTER + cw * (i + 0.5), y, s: t, size, bold: l.bold, tone: l.tones?.[i] ?? 'ink', anchor: 'middle' }));
   });
   return top + (lines.length - 1) * ROW;
 }
 
 function dscrPanel(marks: Mark[], d: GlanceDscr, top: number, width: number, unit?: string): number {
-  marks.push({ k: 'text', x: 0, y: top + 12, s: d.title, size: TITLE, bold: true, tone: 'ink' });
-  if (unit) marks.push({ k: 'text', x: width, y: top + 12, s: unit, size: LABEL, tone: 'muted', anchor: 'end' });
+  marks.push({ k: 'text', x: 0, y: top + 10, s: d.title, size: 9.5, bold: true, tone: 'ink' });
+  if (unit) marks.push({ k: 'text', x: width, y: top + 10, s: unit, size: 7.5, tone: 'muted', anchor: 'end' });
   const tight = d.rows.some((r) => r.tight);
-  const kEnd = key(marks, top + 32, width, [
+  const kEnd = key(marks, top + 24, width, [
     { tone: 'g1', kind: 'box', text: d.names.cash }, { tone: 'navy', kind: 'box', text: d.names.due },
     ...(d.level !== undefined && d.names.level ? [{ tone: 'marigold' as Tone, kind: 'tick' as const, text: d.names.level }] : []),
     { tone: 'ink', kind: 'none', text: d.names.ratio },
-    ...(tight ? [{ tone: 'warn' as Tone, kind: 'none' as const, text: d.names.tight }] : []),
+    ...(tight ? [{ tone: 'tint' as Tone, kind: 'box' as const, text: d.names.tight }] : []),
   ]);
   const n = d.rows.length, cw = (width - GUTTER) / Math.max(1, n), bw = Math.min(cw * 0.46, 40), plot = kEnd + 18, base = plot + PH;
   const top0 = Math.max(1, ...d.rows.map((r) => Math.max(r.cash, r.due, d.level !== undefined ? r.due * d.level : 0)));
   const y = (v: number) => base - (Math.max(0, v) / top0) * PH;
   d.rows.forEach((r, i) => {
     const cx = GUTTER + cw * (i + 0.5), x = cx - bw / 2;
+    if (r.tight) marks.push({ k: 'rect', x: cx - cw / 2 + 1.5, y: plot - 14, w: cw - 3, h: base - plot + 14 + 2 * ROW + 6, tone: 'tint' });
     if (r.cash > 0) marks.push({ k: 'rect', x, y: y(r.cash), w: bw, h: base - y(r.cash), tone: 'g1' });
     if (r.due > 0) marks.push({ k: 'rect', x, y: y(r.due), w: bw, h: base - y(r.due), tone: 'navy' });
     // Due above the cash (a DSCR under 1): where the cash ends, a white line across the band.
@@ -124,20 +121,20 @@ function dscrPanel(marks: Mark[], d: GlanceDscr, top: number, width: number, uni
     const tick = d.level !== undefined && r.due > 0 ? y(r.due * d.level) : base;
     if (tick < base) marks.push({ k: 'line', x1: x - 3, y1: tick, x2: x + bw + 3, y2: tick, tone: 'marigold', w: 1.5 });
     const head = Math.min(y(r.cash), y(r.due), tick) - 4;
-    if (r.ratio) marks.push({ k: 'text', x: cx, y: head, s: r.ratio, size: LABEL, bold: true, tone: r.tight ? 'warn' : 'ink', anchor: 'middle' });
-    else if (r.note) marks.push({ k: 'text', x: cx, y: head, s: r.note, size: LABEL, tone: 'muted', anchor: 'middle' });
+    if (r.ratio) marks.push({ k: 'text', x: cx, y: head, s: r.ratio, size: 9, bold: true, tone: r.tight ? 'warn' : 'ink', anchor: 'middle' });
+    else if (r.note) marks.push({ k: 'text', x: cx, y: head, s: r.note, size: 6.5, tone: 'muted', anchor: 'middle' });
   });
   marks.push({ k: 'line', x1: GUTTER - 4, y1: base, x2: width, y2: base, tone: 'muted', w: 0.75 });
-  const years = base + 13;
+  const years = base + 10;
   d.rows.forEach((r, i) => marks.push({ k: 'text', x: GUTTER + cw * (i + 0.5), y: years, s: r.label, size: fitSize(d.rows.map((x) => x.label), cw, true), bold: true, tone: 'ink', anchor: 'middle' }));
   return figureRows(marks, years + ROW + 1, cw, [{ name: d.names.cash, texts: d.rows.map((r) => r.cashText) }, { name: d.names.due, texts: d.rows.map((r) => r.dueText) }]);
 }
 
 function plPanel(marks: Mark[], p: GlancePl, top: number, width: number, unit?: string): number {
-  marks.push({ k: 'text', x: 0, y: top + 12, s: p.title, size: TITLE, bold: true, tone: 'ink' });
-  if (unit) marks.push({ k: 'text', x: width, y: top + 12, s: unit, size: LABEL, tone: 'muted', anchor: 'end' });
+  marks.push({ k: 'text', x: 0, y: top + 10, s: p.title, size: 9.5, bold: true, tone: 'ink' });
+  if (unit) marks.push({ k: 'text', x: width, y: top + 10, s: unit, size: 7.5, tone: 'muted', anchor: 'end' });
   const present = segsOf(p);
-  const kEnd = key(marks, top + 32, width, [...present.map((k) => ({ tone: TONES[k], kind: 'box' as const, text: p.names[k] })), { tone: 'marigold', kind: 'bracket', text: p.names.ebitda }]);
+  const kEnd = key(marks, top + 24, width, [...present.map((k) => ({ tone: TONES[k], kind: 'box' as const, text: p.names[k] })), { tone: 'marigold', kind: 'bracket', text: p.names.ebitda }]);
   const n = p.rows.length, cw = (width - GUTTER) / Math.max(1, n), bw = Math.min(cw * 0.46, 40), plot = kEnd + 14, base = plot + PH;
   // The stack, bottom up: each line's part, then the profit's where there is one.
   const stacks = p.rows.map((r) => [...r.parts.filter((x) => x.value > 0), ...(r.pat > 0 ? [{ seg: 'profit' as Seg, value: r.pat }] : [])]);
@@ -164,7 +161,7 @@ function plPanel(marks: Mark[], p: GlancePl, top: number, width: number, unit?: 
     if (at > r.sales + 0.5) marks.push({ k: 'line', x1: x - 4, y1: y(r.sales), x2: x + bw + 4, y2: y(r.sales), tone: 'bad', w: 1.2 });
   });
   marks.push({ k: 'line', x1: GUTTER - 4, y1: base, x2: width, y2: base, tone: 'muted', w: 0.75 });
-  const years = base + 13;
+  const years = base + 10;
   p.rows.forEach((r, i) => marks.push({ k: 'text', x: GUTTER + cw * (i + 0.5), y: years, s: r.label, size: fitSize(p.rows.map((x) => x.label), cw, true), bold: true, tone: 'ink', anchor: 'middle' }));
   return figureRows(marks, years + ROW + 1, cw, [
     { name: p.names.sales, texts: p.rows.map((r) => r.salesText) },
@@ -177,8 +174,6 @@ function plPanel(marks: Mark[], p: GlancePl, top: number, width: number, unit?: 
 export function glanceMarks(g: Glance, width: number): { h: number; marks: Mark[] } {
   const marks: Mark[] = [];
   let y = 0;
-  const names = [...(g.dscr ? [g.dscr.names.cash, g.dscr.names.due] : []), ...(g.pl ? [g.pl.names.sales, g.pl.names.ebitda, g.pl.names.profit] : [])];
-  GUTTER = Math.min(width * 0.3, Math.max(66, ...names.map((n) => roughWidth(n, LABEL) + 8)));
   if (g.dscr) y = dscrPanel(marks, g.dscr, y, width, g.dscr.unit ?? g.unit) + 22;
   if (g.pl) y = plPanel(marks, g.pl, y, width, g.pl.unit ?? (g.dscr ? undefined : g.unit)) + 22;
   return { h: Math.max(0, y - 18), marks };

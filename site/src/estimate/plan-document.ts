@@ -47,17 +47,16 @@ const ok = onPaper;
 const branded = (v: NonNullable<PlanPreview['view']>) => v.sections.some((x) => x.no > 0 && (x.brands || x.lines.some((l) => l.brand)));
 /**
  * Each unit said once (REP4, docs/DESIGN.md "Say it once"): a quantity column headed by each unit on more than three
- * rows, most used first, however many there are (INK1b: a fourth, "set", once fell to the rest and was said on four
- * rows); the rest in one column with their unit beside the figure.
+ * rows, most used first, three at most; the rest in one column with their unit beside the figure.
  */
 type Qty = { qty: string; unit: string; n: { qty: number } };
 function unitColumns(lines: Qty[]) {
   const count = new Map<string, number>();
   for (const l of lines) count.set(l.unit, (count.get(l.unit) ?? 0) + 1);
-  const heads = [...count].filter(([, n]) => n > 3).sort((a, b) => b[1] - a[1]).map(([u]) => u);
+  const heads = [...count].filter(([, n]) => n > 3).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([u]) => u);
   const other = lines.some((l) => !heads.includes(l.unit));
   return {
-    columns: [...heads.map((u) => ({ label: 'Quantity', sub: u })), ...(other ? [{ label: 'Quantity', sub: heads.length ? 'other' : 'with unit' }] : [])],
+    columns: [...heads.map((u) => ({ label: 'Quantity', sub: u })), ...(other ? [{ label: 'Quantity', sub: heads.length ? 'other, with unit' : 'with unit' }] : [])],
     cells: (l: Qty): Cell[] => [...heads.map((u) => (l.unit === u ? cell(l.qty, l.n.qty, 'quantity') : { text: '' })), ...(other ? [{ text: heads.includes(l.unit) ? '' : `${l.qty} ${l.unit}` }] : [])],
     blank: heads.length + (other ? 1 : 0),
   };

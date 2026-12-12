@@ -23,6 +23,7 @@ import { BORROWERS, COMPANY_REGULAR, TAX_STATUS, borrowerOf } from '../../../eng
 import TAX_FILE from '../../../engine/data/tax.json';
 import { autofill, BUTTON, CellInput, Choice, docLink, focusBox, Folded, HINT, Section, SelectField, SourceNote, STATE, TextField, Tick, InAppNote, yearsIn } from '../fields';
 import { Downloads } from '../Downloads';
+import { Stack, previewStackDoc } from '../worked/Stack';
 import { boxSaid } from '../ids';
 import { isoDate } from '../download';
 import { Cases } from '../worked/Cases';
@@ -502,7 +503,7 @@ function YearSpark({ id, years, values, steps }: { id: string; years: string[]; 
 }
 
 /** The lender's two levels: the average and the lowest year. */
-function TargetFields({ s, update }: { s: State; update: Update }) {
+export function TargetFields({ s, update }: { s: State; update: Update }) {
   const t = s.target, set = (patch: Partial<State['target']>) => update((x) => ({ ...x, target: { ...x.target, ...patch } }));
   return <div class="grid gap-4 sm:grid-cols-2">
     <TextField id="fld-targetAverage" label="Average" hint="Like 1.50." inputMode="decimal" value={t.average} byDefault={s.assume ? ASSUMED.target.average : undefined}
@@ -906,8 +907,24 @@ export function DownloadSection({ s, p: page, update, asked = [], bare, cased }:
         </p>
         {provisional && <p class={HINT}>The document says so on every page and lists what is still needed{own.length ? ':' : '.'}</p>}
         {own.length > 0 && <ul data-testid="doc-needs" class="mt-1 list-disc space-y-0.5 pl-5 text-sm text-ink-muted">{own.map(DOC_LINK)}</ul>}
-        <Downloads pre="" doc={(today) => statementDoc(s, p, today, cased)} name={(kind) => fileName(s, p, kind)} />
-        <InAppNote id="in-app" />
+        <Stack
+          doc={previewStackDoc(statementDoc(s, p, isoDate(new Date()), cased), {
+            kicker: 'DSCR statement',
+            title: f.borrower?.trim() || 'DSCR Statement',
+            sub: f.purpose?.trim() || undefined,
+            facts: [
+              ['Borrower', f.borrower ?? ''],
+              ['Lender', f.lender ?? ''],
+              ['Prepared by', f.preparedBy ?? ''],
+            ],
+          })}
+          pages={[]}
+          only={3}
+          tid="dscr-stack"
+        >
+          <Downloads pre="" cards doc={(today) => statementDoc(s, p, today, cased)} name={(kind) => fileName(s, p, kind)} />
+          <InAppNote id="in-app" />
+        </Stack>
         </div>
       </div>
       : null}

@@ -74,7 +74,7 @@ export function footings(text: string): Miss[] {
   const pl = own.find((t) => /profit and loss/i.test(t.title)), bs = own.find((t) => /balance sheet/i.test(t.title));
   const cf = own.find((t) => /cash flow/i.test(t.title)), dscrs = own.filter((t) => /\(DSCR\)|repay the loan\?$/.test(t.title)), dscr = dscrs[0];
   const cost = own.find((t) => /Cost of the project/i.test(t.title)), means = own.find((t) => /Means of finance/i.test(t.title));
-  const sched = own.find((t) => t.cols[0] === 'Interest' && t.cols[1] === 'Principal'), added = own.find((t) => /^(Added to the loan|Owed in the year)/.test(t.cols[0] ?? '')), wc = own.find((t) => /Working capital$/i.test(t.title));
+  const sched = own.find((t) => t.cols[0] === 'Interest' && t.cols[1] === 'Principal'), added = own.find((t) => /^Added to the loan/.test(t.cols[0] ?? '')), wc = own.find((t) => /Working capital$/i.test(t.title));
   const sales = own.find((t) => /Sales by product/i.test(t.title));
 
   if (pl) {
@@ -149,8 +149,7 @@ export function footings(text: string): Miss[] {
     for (let i = 0; i < sched.rows.length; i++) {
       const r = sched.rows[i];
       if (/^\d{4}-\d{2}$/.test(r.label)) {
-        // A holiday's interest added to the loan, or owed until one sum pays it (CAST3), raises the balance by what its own
-        // table says was added or owed that year.
+        // A holiday's interest added to the loan raises the balance by what its own table says was added that year.
         if (bal !== undefined) miss(sched, `Balance at the end of ${r.label}`, undefined, r.v[2], bal - (r.v[1] ?? 0) + addedIn(r.label));
         bal = r.v[2];
         const of = [];

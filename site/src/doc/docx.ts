@@ -21,9 +21,7 @@ const xml = (t: string) => t.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g
 
 /** Points to twentieths of a point (twips); the page's text is as wide as the PDF's. */
 const tw = (pt: number) => Math.round(pt * 20);
-const TEXT_W = tw(WIDTH), MUTED = '666666', NAVY = '1C335C', SIZE = 21; // half-points: 10.5 pt, as the PDF (INK1)
-/** INK1, as the PDF: labels at 10 pt in grey, key figures at 14, titles at 18; one red for what falls short. */
-const LABEL = 20, KEY = 28, SHORT = 'B82B1F';
+const TEXT_W = tw(WIDTH), MUTED = '545454', SHADE = 'ECECEC', NAVY = '1C335C', SIZE = 19; // half-points: 9.5 pt, as the PDF
 
 // ---- Runs and paragraphs ----
 
@@ -33,11 +31,10 @@ function run(text: string, r: Run = {}): string {
   const props = `${r.bold ? '<w:b/>' : ''}${r.color ? `<w:color w:val="${r.color}"/>` : ''}${r.spacing ? `<w:spacing w:val="${r.spacing}"/>` : ''}${r.size ? `<w:sz w:val="${r.size}"/><w:szCs w:val="${r.size}"/>` : ''}`;
   return `<w:r>${props ? `<w:rPr>${props}</w:rPr>` : ''}<w:t xml:space="preserve">${xml(text)}</w:t></w:r>`;
 }
-interface Para { style?: string; keepNext?: boolean; pageBreak?: boolean; before?: number; after?: number; hanging?: number; right?: boolean; gap?: number; under?: boolean }
-/** A paragraph; its properties in the schema's order (style, keep with next, page break, border, spacing, indent, alignment). */
+interface Para { style?: string; keepNext?: boolean; pageBreak?: boolean; before?: number; after?: number; hanging?: number; right?: boolean; gap?: number }
+/** A paragraph; its properties in the schema's order (style, keep with next, page break, spacing, indent, alignment). */
 function para(runs: string, p: Para = {}): string {
   const props = (p.style ? `<w:pStyle w:val="${p.style}"/>` : '') + (p.keepNext ? '<w:keepNext/>' : '') + (p.pageBreak ? '<w:pageBreakBefore/>' : '')
-    + (p.under ? '<w:pBdr><w:bottom w:val="single" w:sz="4" w:space="3" w:color="404040"/></w:pBdr>' : '')
     + (p.before !== undefined || p.after !== undefined ? `<w:spacing${p.before !== undefined ? ` w:before="${p.before}"` : ''}${p.after !== undefined ? ` w:after="${p.after}"` : ''}/>` : '')
     + (p.hanging || p.gap ? `<w:ind${p.hanging ? ` w:left="${p.hanging}" w:hanging="${p.hanging}"` : ''}${p.gap ? ` w:right="${p.gap}"` : ''}/>` : '') + (p.right ? '<w:jc w:val="right"/>' : '');
   return `<w:p>${props ? `<w:pPr>${props}</w:pPr>` : ''}${runs}</w:p>`;
@@ -66,25 +63,24 @@ const row = (cells: string, opts: { header?: boolean } = {}) => `<w:tr><w:trPr><
 
 /** The space kept between a label and its value where a table has no padding: a long label wraps, never runs into the value. */
 const LABEL_GAP = 160;
-/** INK1: a dark hairline under each head, a light one above each total, nothing else. */
-const LIGHT = 'w:sz="4" w:space="0" w:color="B3B3B3"', UNDER = 'w:sz="4" w:space="0" w:color="404040"';
+const RULE = 'w:sz="4" w:space="0" w:color="8C8C8C"', HEAVY = 'w:sz="8" w:space="0" w:color="4D4D4D"', UNDER = 'w:sz="6" w:space="0" w:color="595959"';
 
 /** A table of figures, split into the PDF's column groups, the first column repeated; its header repeats on each page. */
 function figuresTable(t: Table): string {
-  const m = measure(t), size = LABEL, out: string[] = [];
+  const m = measure(t), size = t.size === 'small' ? 16 : 17, out: string[] = [];
   m.groups.forEach((g, gi) => {
     const spare = WIDTH - m.keyW - g.reduce((a, j) => a + m.colW[j], 0), extra = Math.max(0, Math.min(22, spare / g.length));
     const widths = [tw(m.keyW), ...g.map((j) => tw(m.colW[j] + extra))], all = widths.reduce((a, x) => a + x, 0);
     const text = (s: string, r: Run = {}, right = false) => para(run(s, { size, ...r }), { right, after: 0 });
-    const head = row(cell(text(t.columns[0].label, { color: MUTED }), { width: widths[0], bottom: UNDER })
+    const head = row(cell(text(t.columns[0].label, { bold: true }), { width: widths[0], bottom: UNDER })
       + g.map((j, k) => {
         const c = t.columns[j + 1];
-        return cell(text(c.label, { color: MUTED }, !c.wrap) + (c.sub ? text(c.sub, { color: MUTED }, !c.wrap) : ''), { width: widths[k + 1], bottom: UNDER });
+        return cell(text(c.label, { bold: true }, !c.wrap) + (c.sub ? text(c.sub, { color: MUTED, size: size - 2 }, !c.wrap) : ''), { width: widths[k + 1], bottom: UNDER });
       }).join(''), { header: true });
     const body = t.rows.map((r: Row) => {
-      if (r.kind === 'head') return row(cell(text(r.cells[0]?.text ?? ''), { width: all, span: g.length + 1, bottom: UNDER }));
-      const strong = !!r.kind;
-      const edge = (num: boolean) => (r.kind && num ? { top: LIGHT } : {});
+      if (r.kind === 'head') return row(cell(text(r.cells[0]?.text ?? '', { bold: true }), { width: all, span: g.length + 1, fill: SHADE }));
+      const strong = !!r.kind, ratio = r.kind === 'ratio';
+      const edge = (num: boolean) => (ratio ? { top: HEAVY, bottom: HEAVY } : r.kind && num ? { top: RULE } : {});
       return row(cell(text(r.cells[0]?.text ?? '', { bold: strong }), { width: widths[0], ...edge(false) })
         + g.map((j, k) => cell(text(r.cells[j + 1]?.text ?? '', { bold: strong }, !t.columns[j + 1].wrap), { width: widths[k + 1], ...edge(true) })).join(''));
     });
@@ -107,8 +103,8 @@ function cover(c: Cover): string {
     + (c.sub ? para(run(c.sub, { size: 28, color: MUTED }), { after: 360 }) : '')
     + c.lines.map((l) => para(run(l, { size: 22 }), { after: 80 })).join('')
     + spacer(1600)
-    + table([key, TEXT_W - key], c.facts.map(([k, v], i) => row(cell(para(run(k, { size: 20, color: MUTED }), { before: 40, after: 60, gap: LABEL_GAP }), { width: key, ...(i ? {} : { top: LIGHT }) })
-      + cell(para(run(v, { size: 20 }), { before: 40, after: 60 }), { width: TEXT_W - key, ...(i ? {} : { top: LIGHT }) }))), 0)
+    + table([key, TEXT_W - key], c.facts.map(([k, v], i) => row(cell(para(run(k, { size: 20, color: MUTED }), { before: 40, after: 60, gap: LABEL_GAP }), { width: key, ...(i ? {} : { top: RULE }) })
+      + cell(para(run(v, { size: 20 }), { before: 40, after: 60 }), { width: TEXT_W - key, ...(i ? {} : { top: RULE }) }))), 0)
     + (c.mark ? spacer(240) + block({ kind: 'box', title: c.mark.title, items: [c.mark.text] }, false, [], []) : '')
     + pageBreak;
 }
@@ -128,7 +124,7 @@ function chart(c: Chart, k: number): string {
   return spacer(80) + `<w:p><w:pPr><w:keepNext/><w:spacing w:after="40"/></w:pPr><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0">`
     + `<wp:extent cx="${emu(w)}" cy="${emu(h)}"/><wp:effectExtent l="0" t="0" r="0" b="0"/><wp:docPr id="${k + 1}" name="Chart ${k + 1}" descr="${xml(alt)}"/>`
     + `<wp:cNvGraphicFramePr/><a:graphic xmlns:a="${DML}"><a:graphicData uri="${CHART_URI}"><c:chart xmlns:c="${CHART_URI}" r:id="rIdChart${k + 1}"/></a:graphicData></a:graphic>`
-    + '</wp:inline></w:drawing></w:r></w:p>' + (tight ? para(run(tight, { size: LABEL, color: MUTED }), { after: 120 }) : spacer(120));
+    + '</wp:inline></w:drawing></w:r></w:p>' + (tight ? para(run(tight, { size: 16, color: MUTED }), { after: 120 }) : spacer(120));
 }
 
 /**
@@ -156,7 +152,7 @@ function tierTable(d: TierDrawing): string {
   const line = `w:val="single" w:sz="12" w:space="0" w:color="${NAVY}"`, base = `w:val="single" w:sz="8" w:space="0" w:color="${NAVY}"`;
   const dash = 'w:val="dashed" w:sz="12" w:space="0" w:color="D99E33"';
   const row = (each: (i: number) => string, gap: () => string, h?: number) => tr(d.rows.map((_, i) => (i ? gap() : '') + each(i)).join(''), h);
-  const out: string[] = [row((i) => tc(widths[i], centred(run(d.rows[i].emiText, { bold: true, size: LABEL })), {}), () => tc(GAP, tiny, {}))];
+  const out: string[] = [row((i) => tc(widths[i], centred(run(d.rows[i].emiText, { bold: true, size: 16 })), {}), () => tc(GAP, tiny, {}))];
   levels.slice(0, -1).forEach((hi, k) => {
     const lo = levels[k + 1], last = lo === 0;
     out.push(row((i) => {
@@ -168,13 +164,13 @@ function tierTable(d: TierDrawing): string {
       return tc(widths[i], tiny, edges, inside ? (r.set ? NAVY : 'F3F4F6') : undefined);
     }, () => tc(GAP, tiny, last ? { bottom: base } : {}), hi - lo));
   });
-  out.push(row((i) => tc(widths[i], centred(run(d.rows[i].label, { bold: true, size: LABEL })) + centred(run(d.rows[i].countText, { size: LABEL, color: MUTED })), {}), () => tc(GAP, tiny, {})));
+  out.push(row((i) => tc(widths[i], centred(run(d.rows[i].label, { bold: true, size: 16 })) + centred(run(d.rows[i].countText, { size: 15, color: MUTED })), {}), () => tc(GAP, tiny, {})));
   const tbl = `<w:tbl><w:tblPr><w:tblW w:w="${cols.reduce((a, x) => a + x, 0)}" w:type="dxa"/><w:tblLayout w:type="fixed"/>`
     + '<w:tblCellMar><w:left w:w="0" w:type="dxa"/><w:right w:w="0" w:type="dxa"/></w:tblCellMar></w:tblPr>'
     + `<w:tblGrid>${cols.map((x) => `<w:gridCol w:w="${x}"/>`).join('')}</w:tblGrid>${out.join('')}</w:tbl>`;
-  const key = run('■ ', { color: NAVY }) + run(`${d.keys.set}     `, { size: LABEL, color: MUTED }) + run('□ ', { color: NAVY }) + run(`${d.keys.worked}`, { size: LABEL, color: MUTED })
-    + (sur.some((x) => x !== undefined) ? run('     - - - ', { bold: true, color: 'D99E33' }) + run(d.keys.surplus, { size: LABEL, color: MUTED }) : '');
-  return para(run(d.title, { bold: true, size: KEY }), { keepNext: true, before: 200, after: 80 }) + tbl + para(key, { before: 80, after: 160 });
+  const key = run('■ ', { color: NAVY }) + run(`${d.keys.set}     `, { size: 16, color: MUTED }) + run('□ ', { color: NAVY }) + run(`${d.keys.worked}`, { size: 16, color: MUTED })
+    + (sur.some((x) => x !== undefined) ? run('     - - - ', { bold: true, color: 'D99E33' }) + run(d.keys.surplus, { size: 16, color: MUTED }) : '');
+  return para(run(d.title, { bold: true, size: 22 }), { keepNext: true, before: 200, after: 80 }) + tbl + para(key, { before: 80, after: 160 });
 }
 
 /** One block; `newPage` for the first block of every part after the first; `entries`, the contents' lines; `charts`, the charts so far. */
@@ -190,9 +186,9 @@ function block(b: Block, newPage: boolean, entries: [string, number][], charts: 
     case 'heading':
       return para(run(b.text), { style: 'Heading2' });
     case 'text':
-      return para(run(b.text, b.small ? { size: LABEL, color: MUTED } : {}), { after: 60 });
+      return para(run(b.text, b.small ? { size: 16, color: MUTED } : {}), { after: 60 });
     case 'list':
-      return b.items.map((i) => bullet(i, b.small ? { size: LABEL, color: MUTED } : {})).join('') + spacer(60);
+      return b.items.map((i) => bullet(i, b.small ? { size: 16, color: MUTED } : {})).join('') + spacer(60);
     case 'pairs': {
       const key = tw(132);
       return table([key, TEXT_W - key], b.pairs.map(([k, v]) => row(cell(para(run(k, { color: MUTED }), { after: 40, gap: LABEL_GAP }), { width: key })
@@ -211,17 +207,16 @@ function block(b: Block, newPage: boolean, entries: [string, number][], charts: 
     case 'figures': {
       const w = Math.floor(TEXT_W / Math.max(1, b.items.length));
       return spacer(120) + table(b.items.map(() => w), [row(b.items.map((f) => cell(
-        para(run(f.label, { size: LABEL, color: MUTED }), { before: 100, after: 0 }) + para(run(f.value, { bold: true, size: KEY }), { after: 0 })
-          + (f.level ? para(run(f.level, { size: LABEL }), { after: 0 }) : '')
-          + para(run(f.note ?? '', { size: LABEL, color: MUTED }), { after: 100 }),
-        { width: w })).join(''))], 0) + spacer(160);
+        para(run(f.label, { size: 16, color: MUTED }), { before: 100, after: 0 }) + para(run(f.value, { bold: true, size: 28 }), { after: 0 })
+          + (f.level ? para(run(f.level, { bold: true, size: 17 }), { after: 0 }) : '')
+          + para(run(f.note ?? '', { size: 16, color: MUTED }), { after: 100 }),
+        { width: w, fill: SHADE })).join(''))], 160) + spacer(160);
     }
     case 'box':
-      // INK1: no fill and no box; the title in the one red, a dark hairline under it, as the PDF.
-      return table([TEXT_W], [row(cell(para(run(b.title, { color: SHORT }), { before: 80, after: 80, under: true }) + b.items.map((i) => bullet(i)).join('') + para('', { after: 40 }),
-        { width: TEXT_W }))], 0) + spacer(160);
+      return table([TEXT_W], [row(cell(para(run(b.title, { bold: true }), { before: 80, after: 40 }) + b.items.map((i) => bullet(i)).join('') + para('', { after: 40 }),
+        { width: TEXT_W, fill: 'FFF4DC', top: 'w:sz="6" w:space="0" w:color="D99E33"', bottom: 'w:sz="6" w:space="0" w:color="D99E33"' }))], 160) + spacer(160);
     case 'table':
-      return spacer(80) + (b.table.unit ? para(run(b.table.unit, { size: LABEL, color: MUTED }), { keepNext: true, right: true, after: 40 }) : '')
+      return spacer(80) + (b.table.unit ? para(run(b.table.unit, { size: 15, color: MUTED }), { keepNext: true, right: true, after: 40 }) : '')
         + figuresTable(signed(b.table)) + spacer(80);
     case 'chart':
       return chart(b.chart, charts.push(b.chart) - 1);
@@ -242,11 +237,11 @@ const STYLES = (sectioned: boolean) => `${HEAD}<w:styles xmlns:w="${W}">
 <w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:eastAsia="Arial" w:cs="Arial"/><w:sz w:val="${SIZE}"/><w:szCs w:val="${SIZE}"/><w:lang w:val="en-IN"/></w:rPr></w:rPrDefault>
 <w:pPrDefault><w:pPr><w:spacing w:after="0" w:line="252" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>
 <w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style>
-<w:style w:type="paragraph" w:styleId="Title"><w:name w:val="Title"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:spacing w:after="40"/></w:pPr><w:rPr><w:b/><w:sz w:val="36"/><w:szCs w:val="36"/></w:rPr></w:style>
+<w:style w:type="paragraph" w:styleId="Title"><w:name w:val="Title"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:spacing w:after="40"/></w:pPr><w:rPr><w:b/><w:sz w:val="34"/><w:szCs w:val="34"/></w:rPr></w:style>
 <w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/>${sectioned ? `<w:pBdr><w:bottom w:val="single" w:sz="6" w:space="3" w:color="${NAVY}"/></w:pBdr>` : ''}<w:spacing w:after="200"/><w:outlineLvl w:val="0"/></w:pPr><w:rPr><w:b/>${sectioned ? `<w:color w:val="${NAVY}"/>` : ''}<w:sz w:val="28"/><w:szCs w:val="28"/></w:rPr></w:style>
 ${sectioned ? `<w:style w:type="paragraph" w:styleId="TOCHeading"><w:name w:val="TOC Heading"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:pPr><w:keepNext/><w:spacing w:after="360"/></w:pPr><w:rPr><w:b/><w:sz w:val="34"/><w:szCs w:val="34"/></w:rPr></w:style>
 <w:style w:type="paragraph" w:styleId="TOC1"><w:name w:val="toc 1"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:pPr><w:tabs><w:tab w:val="right" w:leader="dot" w:pos="${TEXT_W}"/></w:tabs><w:spacing w:after="200"/></w:pPr><w:rPr><w:sz w:val="22"/><w:szCs w:val="22"/></w:rPr></w:style>` : ''}
-<w:style w:type="paragraph" w:styleId="Heading2"><w:name w:val="heading 2"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:spacing w:before="200" w:after="100"/><w:outlineLvl w:val="1"/></w:pPr><w:rPr><w:b/><w:sz w:val="28"/><w:szCs w:val="28"/></w:rPr></w:style>
+<w:style w:type="paragraph" w:styleId="Heading2"><w:name w:val="heading 2"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:spacing w:before="200" w:after="100"/><w:outlineLvl w:val="1"/></w:pPr><w:rPr><w:b/><w:sz w:val="24"/><w:szCs w:val="24"/></w:rPr></w:style>
 <w:style w:type="table" w:default="1" w:styleId="TableNormal"><w:name w:val="Normal Table"/><w:tblPr><w:tblInd w:w="0" w:type="dxa"/><w:tblCellMar><w:top w:w="0" w:type="dxa"/><w:left w:w="108" w:type="dxa"/><w:bottom w:w="0" w:type="dxa"/><w:right w:w="108" w:type="dxa"/></w:tblCellMar></w:tblPr></w:style>
 </w:styles>`;
 
@@ -254,10 +249,10 @@ ${sectioned ? `<w:style w:type="paragraph" w:styleId="TOCHeading"><w:name w:val=
 function band(kind: 'hdr' | 'ftr', text: string, right: string): string {
   const edge = kind === 'hdr' ? `<w:bottom w:val="single" w:sz="4" w:space="4" w:color="B3B3B3"/>` : `<w:top w:val="single" w:sz="4" w:space="4" w:color="B3B3B3"/>`;
   return `${HEAD}<w:${kind} xmlns:w="${W}" xmlns:r="${R}"><w:p><w:pPr><w:pBdr>${edge}</w:pBdr><w:tabs><w:tab w:val="right" w:pos="${TEXT_W}"/></w:tabs></w:pPr>`
-    + `${run(text, { size: LABEL, color: MUTED })}${right}</w:p></w:${kind}>`;
+    + `${run(text, { size: 15, color: MUTED })}${right}</w:p></w:${kind}>`;
 }
-const field = (code: string) => `<w:r><w:rPr><w:sz w:val="20"/></w:rPr><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:rPr><w:sz w:val="20"/></w:rPr><w:instrText xml:space="preserve"> ${code} </w:instrText></w:r>`
-  + `<w:r><w:rPr><w:sz w:val="20"/></w:rPr><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:rPr><w:sz w:val="20"/></w:rPr><w:t>1</w:t></w:r><w:r><w:rPr><w:sz w:val="20"/></w:rPr><w:fldChar w:fldCharType="end"/></w:r>`;
+const field = (code: string) => `<w:r><w:rPr><w:sz w:val="15"/></w:rPr><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:rPr><w:sz w:val="15"/></w:rPr><w:instrText xml:space="preserve"> ${code} </w:instrText></w:r>`
+  + `<w:r><w:rPr><w:sz w:val="15"/></w:rPr><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:rPr><w:sz w:val="15"/></w:rPr><w:t>1</w:t></w:r><w:r><w:rPr><w:sz w:val="15"/></w:rPr><w:fldChar w:fldCharType="end"/></w:r>`;
 /**
  * The firm's band (SUBS6, firm.ts) as the header: the logo and the name in its colour, the mark at the right; the address
  * line under it, the paper's own header at the right (none on a cover); a rule in its colour under both.
@@ -270,9 +265,9 @@ function firmBand(f: Firm, header: string, mark: string | undefined, cover: bool
     + `<pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="${id}" name="logo.jpeg"/><pic:cNvPicPr/></pic:nvPicPr>`
     + `<pic:blipFill><a:blip r:embed="rIdLogo"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${emu(box.w)}" cy="${emu(box.h)}"/></a:xfrm>`
     + '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>' : '';
-  const top = `<w:p><w:pPr>${tabs}<w:spacing w:after="0"/></w:pPr>${pic}${run(f.name.trim(), { bold: true, size: Math.floor(nameSize(f, mark, 0.92) * 2), color: colour })}${mark ? `${tab(LABEL)}${run(mark, { bold: true, size: LABEL })}` : ''}</w:p>`;
+  const top = `<w:p><w:pPr>${tabs}<w:spacing w:after="0"/></w:pPr>${pic}${run(f.name.trim(), { bold: true, size: Math.floor(nameSize(f, mark, 0.92) * 2), color: colour })}${mark ? `${tab(15)}${run(mark, { bold: true, size: 15 })}` : ''}</w:p>`;
   const under = `<w:p><w:pPr><w:pBdr><w:bottom w:val="single" w:sz="8" w:space="4" w:color="${colour}"/></w:pBdr>${tabs}</w:pPr>`
-    + `${run(f.address.trim(), { size: LABEL, color: MUTED })}${cover ? '' : `${tab(LABEL)}${run(header, { size: LABEL, color: MUTED })}`}</w:p>`;
+    + `${run(f.address.trim(), { size: 15, color: MUTED })}${cover ? '' : `${tab(15)}${run(header, { size: 15, color: MUTED })}`}</w:p>`;
   return `${HEAD}<w:hdr xmlns:w="${W}" xmlns:r="${R}" xmlns:wp="${WP}">${top}${under}</w:hdr>`;
 }
 const tab = (size: number) => `<w:r><w:rPr><w:sz w:val="${size}"/></w:rPr><w:tab/></w:r>`;
@@ -316,9 +311,9 @@ export function docxOf(doc: Doc, made: Date): Uint8Array<ArrayBuffer> {
       + '</Relationships>') },
     { name: 'word/document.xml', data: enc(`${HEAD}<w:document xmlns:w="${W}" xmlns:r="${R}" xmlns:wp="${WP}"><w:body>${body}${sect}</w:body></w:document>`) },
     { name: 'word/styles.xml', data: enc(STYLES(entries.length > 0)) },
-    { name: 'word/header1.xml', data: enc(f ? firmBand(f, doc.header, doc.mark, false) : band('hdr', doc.header, doc.mark ? `${tab(LABEL)}${run(doc.mark, { bold: true, size: LABEL })}` : '')) },
-    { name: 'word/footer1.xml', data: enc(band('ftr', doc.footer, `${tab(LABEL)}${run('Page ', { size: LABEL, color: MUTED })}${field('PAGE')}${run(' of ', { size: LABEL, color: MUTED })}${field('NUMPAGES')}`)) },
-    ...(covered ? [{ name: 'word/header2.xml', data: enc(f ? firmBand(f, doc.header, doc.mark, true) : doc.mark ? `${HEAD}<w:hdr xmlns:w="${W}" xmlns:r="${R}"><w:p><w:pPr><w:jc w:val="right"/></w:pPr>${run(doc.mark, { bold: true, size: LABEL })}</w:p></w:hdr>` : blank('hdr')) }, { name: 'word/footer2.xml', data: enc(blank('ftr')) }] : []),
+    { name: 'word/header1.xml', data: enc(f ? firmBand(f, doc.header, doc.mark, false) : band('hdr', doc.header, doc.mark ? `${tab(15)}${run(doc.mark, { bold: true, size: 15 })}` : '')) },
+    { name: 'word/footer1.xml', data: enc(band('ftr', doc.footer, `${tab(15)}${run('Page ', { size: 15, color: MUTED })}${field('PAGE')}${run(' of ', { size: 15, color: MUTED })}${field('NUMPAGES')}`)) },
+    ...(covered ? [{ name: 'word/header2.xml', data: enc(f ? firmBand(f, doc.header, doc.mark, true) : doc.mark ? `${HEAD}<w:hdr xmlns:w="${W}" xmlns:r="${R}"><w:p><w:pPr><w:jc w:val="right"/></w:pPr>${run(doc.mark, { bold: true, size: 15 })}</w:p></w:hdr>` : blank('hdr')) }, { name: 'word/footer2.xml', data: enc(blank('ftr')) }] : []),
     ...charts.map((c, k) => ({ name: `word/charts/chart${k + 1}.xml`, data: enc(chartXml(c)) })),
     ...(logo ? [{ name: 'word/media/logo.jpeg', data: logo }, ...['header1', ...(covered ? ['header2'] : [])].map((h) => ({ name: `word/_rels/${h}.xml.rels`,
       data: enc(`${HEAD}<Relationships xmlns="${PKG}"><Relationship Id="rIdLogo" Type="${R}/image" Target="media/logo.jpeg"/></Relationships>`) }))] : []),

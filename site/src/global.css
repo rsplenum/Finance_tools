@@ -430,14 +430,14 @@ html:has(body[data-look='new']):has([data-steps]) { scroll-padding-top: calc(var
 /* Each tile is its own measure: a figure in crores shrinks to the tile, never spills into the next and hides a digit
    (CHECK2 review: ₹2,67,86,301 read as ₹2,67,86,30). */
 .sheet-live .sheet-figures > div { container-type: inline-size; min-width: 0; }
-.sheet-live .sheet-figure { font-size: min(1.33em, 12.5cqi); white-space: nowrap; }
+.sheet-live .sheet-figure { font-size: min(1.6em, 12.5cqi); white-space: nowrap; }
 /* A table wider than a phone scrolls in its own box, its years and figures each on one line (RC-4). */
 .sheet-live .sheet-table-box { overflow-x: auto; }
 .sheet-live .sheet-table th:not(.sheet-name), .sheet-live .sheet-table td:not(.sheet-name) { white-space: nowrap; }
 .sheet-live .sheet-table .sheet-name { min-width: 8rem; }
 @media (min-width: 40rem) { .sheet-live .sheet-in { padding: 32px 40px 40px; font-size: 0.9375rem; } }
 .sheet-part + .sheet-part { margin-top: 3.2em; }
-.sheet-run { display: flex; justify-content: space-between; gap: 2em; margin-bottom: 2.4em; border-bottom: 1px solid var(--line); padding-bottom: 0.6em; font-size: 0.95em; color: var(--ink-muted); }
+.sheet-run { display: flex; justify-content: space-between; gap: 2em; margin-bottom: 2.4em; border-bottom: 1px solid var(--line); padding-bottom: 0.6em; font-size: 0.86em; color: var(--ink-muted); }
 .sheet-run strong { color: var(--ink); }
 .sheet-foot { margin: 2.4em 0 0; border-top: 1px solid var(--line); border-bottom: 0; padding: 0.6em 0 0; }
 .sheet-fresh { border-radius: 0.2em; }
@@ -446,31 +446,29 @@ html:has(body[data-look='new']):has([data-steps]) { scroll-padding-top: calc(var
 .sheet figure { --spacing: 0.25em; --text-xs: 0.75em; --text-sm: 0.875em; --text-base: 1em; --text-lg: 1.125em; --text-xl: 1.25em; }
 /* On dark paper the highlighter is thinner, so the muted words on it keep their contrast while it fades. */
 .dark .sheet { --fresh: color-mix(in oklab, var(--marigold) 20%, transparent); }
-/* INK1, as the papers: body 10.5 pt (1em), labels 10 (0.95em), key figures 14 (1.33em), titles 18 (1.71em). */
-.sheet-muted { font-size: 0.95em; color: var(--ink-muted); }
+.sheet-muted { font-size: 0.9em; color: var(--ink-muted); }
 .sheet-text { margin-top: 0.7em; }
-.sheet-title { font-size: 1.71em; font-weight: 600; line-height: 1.15; letter-spacing: -0.01em; }
-.sheet-title-small { font-size: 1.33em; }
-.sheet-heading { margin-top: 1.5em; font-size: 1.33em; font-weight: 600; }
+.sheet-title { font-size: 1.9em; font-weight: 600; line-height: 1.15; letter-spacing: -0.01em; }
+.sheet-title-small { font-size: 1.5em; }
+.sheet-heading { margin-top: 1.5em; font-size: 1.12em; font-weight: 600; }
 .sheet-list { margin-top: 0.6em; list-style: disc; padding-left: 1.4em; }
 .sheet-list li + li { margin-top: 0.25em; }
 .sheet-pairs { margin-top: 0.9em; }
 .sheet-pairs > div, .sheet-cover-facts > div { display: grid; grid-template-columns: 34% 1fr; gap: 1.5em; border-bottom: 1px solid var(--line); padding: 0.45em 0; }
-.sheet-pairs dt, .sheet-cover-facts dt, .sheet-facts dt, .sheet-figures dt { font-size: 0.95em; color: var(--ink-muted); }
+.sheet-pairs dt, .sheet-cover-facts dt, .sheet-facts dt, .sheet-figures dt { color: var(--ink-muted); }
 .sheet-facts dl { display: flex; gap: 3em; border-bottom: 1px solid var(--line); padding: 0.45em 0; }
 .sheet-facts dl > div { flex: 1; }
 .sheet-figures { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.8em; margin-top: 1.2em; }
-.sheet-figures > div { padding: 0.6em 0; }
-.sheet-figures dd:not(.sheet-figure) { font-size: 0.95em; }
-.sheet-figure { font-size: 1.33em; font-weight: 600; font-variant-numeric: var(--num); line-height: 1.2; }
+.sheet-figures > div { border-radius: 0.3em; background-color: var(--surface); padding: 0.9em 1em; }
+.sheet-figure { font-size: 1.7em; font-weight: 600; font-variant-numeric: var(--num); line-height: 1.2; }
 .sheet-glance { display: block; width: 100%; height: auto; margin-top: 1.4em; overflow: visible; font-variant-numeric: var(--num); }
-.sheet-tests .sheet-short .sheet-figure { color: var(--bad); }
-.sheet-tests dt .sheet-sub { display: block; font-size: 1em; }
+.sheet-tests .sheet-figures > div.sheet-short { background-color: color-mix(in oklab, var(--bad) 10%, transparent); }
+.sheet-tests dt .sheet-sub { display: block; font-size: 0.85em; }
 .sheet-answer { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35em 0.5em; margin-top: 0.3em; }
 .sheet-limits ul { margin-top: 0.6em; display: grid; gap: 0.7em; }
 .sheet-limits li { display: grid; grid-template-columns: 11em 1fr auto; align-items: center; gap: 0.8em; color: var(--ink-muted); }
 .sheet-limits li.sheet-sets { color: var(--ink); font-weight: 600; }
-.sheet-limits li em { display: block; font-style: normal; font-size: 0.95em; color: var(--ink); }
+.sheet-limits li em { display: block; font-style: normal; font-size: 0.8em; color: var(--ink); }
 .sheet-limits .sheet-unit { float: right; font-weight: 400; }
 .sheet-limit-bar { position: relative; height: 0.6em; border-radius: 1em; background-color: color-mix(in oklab, var(--ink) 6%, transparent); }
 .sheet-limit-bar i { position: absolute; inset: 0 auto 0 0; border-radius: 1em; background-color: color-mix(in oklab, var(--ink) 28%, transparent); }
@@ -494,19 +492,20 @@ html:has(body[data-look='new']):has([data-steps]) { scroll-padding-top: calc(var
 .tiers-swatch { display: inline-block; width: 0.9em; height: 0.9em; border: 1.5px solid var(--ink); background: color-mix(in oklab, var(--ink) 5%, transparent); }
 .tiers-swatch[data-set] { background: var(--ink); }
 .tiers-swatch-line { display: inline-block; width: 1.4em; border-top: 2px dashed var(--tier-line); }
-.sheet-box { margin-top: 1.2em; }
-.sheet-box-title { border-bottom: 1px solid var(--ink); padding-bottom: 0.3em; color: var(--bad); }
+.sheet-box { margin-top: 1.2em; border: 1px solid var(--ink-muted); border-radius: 0.3em; padding: 0.9em 1.1em; }
+.sheet-box-title { font-weight: 600; }
 .sheet-table-box { margin-top: 1em; }
-.sheet-unit { text-align: right; font-size: 0.95em; color: var(--ink-muted); }
-.sheet-table { width: 100%; border-collapse: collapse; font-size: 0.95em; font-variant-numeric: var(--num); }
+.sheet-unit { text-align: right; font-size: 0.86em; color: var(--ink-muted); }
+.sheet-table { width: 100%; border-collapse: collapse; font-variant-numeric: var(--num); }
+.sheet-small { font-size: 0.88em; }
 .sheet-table th, .sheet-table td { padding: 0.32em 0.5em; text-align: right; font-weight: 400; vertical-align: top; }
 .sheet-table .sheet-name { padding-left: 0; text-align: left; }
-.sheet-table thead th { border-bottom: 1px solid var(--ink); color: var(--ink-muted); vertical-align: bottom; }
+.sheet-table thead th { border-bottom: 1px solid var(--ink); font-weight: 600; vertical-align: bottom; }
 .sheet-sub { display: block; font-weight: 400; color: var(--ink-muted); }
-/* INK1: a dark hairline under each head, a light one above each total or ratio in bold, nothing else. */
-.sheet-row-head th { border-bottom: 1px solid var(--ink); padding-top: 0.9em; padding-left: 0; text-align: left; }
-.sheet-row-total td, .sheet-row-ratio td { border-top: 1px solid var(--line); }
-.sheet-row-total th, .sheet-row-total td, .sheet-row-ratio th, .sheet-row-ratio td { font-weight: 600; }
+.sheet-table tbody tr { border-bottom: 1px solid var(--line); }
+.sheet-row-head th { background-color: var(--surface); padding-left: 0.5em; text-align: left; font-weight: 600; }
+.sheet-row-total th, .sheet-row-total td { border-top: 1px solid var(--ink); font-weight: 600; }
+.sheet-row-ratio th, .sheet-row-ratio td { border-top: 1px solid var(--ink); border-bottom: 1px solid var(--ink); font-weight: 600; }
 .sheet-sign { margin-top: 3em; }
 .sheet-sign p { min-height: 1.45em; }
 .sheet-contents { margin-top: 1.4em; }
@@ -557,19 +556,25 @@ html:has(body[data-look='new']):has([data-steps]) { scroll-padding-top: calc(var
    Below that it is not drawn (the case rail names every step). The head stands over the step and the rail, the bar beside
    both from the top, its left edge on the logo's. */
 [data-bar-col] { display: none; }
-@media (width >= 84rem) {
+@media (width >= 75rem) {
   [data-bar-col] { display: block; grid-column: 1; grid-row: 1 / span 2; align-self: stretch; min-width: 0; }
-  [data-tool-desk][data-barred] { grid-template-columns: 10rem minmax(0, 40rem) minmax(20rem, 24rem); column-gap: 2.5rem; }
-  [data-tool-desk][data-barred][data-wide] { grid-template-columns: 10rem minmax(0, 1fr) minmax(20rem, 24rem); }
-  [data-tool-desk][data-barred] > [data-desk-head] { grid-column: 2 / span 2; }
+  [data-tool-desk][data-barred] { grid-template-columns: 9.5rem minmax(0, 36rem) minmax(21.5rem, 26rem); column-gap: 1.75rem; }
+  [data-tool-desk][data-barred][data-wide] { grid-template-columns: 9.5rem minmax(0, 1fr) minmax(22rem, 28rem); }
+  [data-tool-desk][data-barred] > [data-desk-head] { grid-column: 2; }
   [data-tool-desk][data-barred] > [data-desk-main] { grid-column: 2; }
   [data-tool-desk][data-barred] > [data-rail-col] { grid-column: 3; }
-  .builder[data-barred] { grid-template-columns: 10rem minmax(0, 40rem) minmax(20rem, 24rem); column-gap: 2.5rem; }
-  .builder[data-barred][data-at='check'] { grid-template-columns: 10rem minmax(0, 1fr) minmax(20rem, 24rem); }
+  .builder[data-barred] { grid-template-columns: 9.5rem minmax(0, 36rem) minmax(21.5rem, 26rem); column-gap: 1.75rem; }
+  .builder[data-barred][data-at='check'] { grid-template-columns: 9.5rem minmax(0, 1fr) minmax(22rem, 28rem); }
   .builder[data-barred] .builder-head, .builder[data-barred] .builder-steps { grid-column: 2; }
   .builder[data-barred] .builder-rail { grid-column: 3; }
 }
-.step-bar { position: sticky; z-index: 5; display: grid; grid-template-columns: 1.625rem minmax(0, 1fr); padding-block: 0.25rem; --under-gap: 1.5rem; }
+@media (width >= 84rem) {
+  [data-tool-desk][data-barred] { grid-template-columns: 10rem minmax(0, 40rem) minmax(24rem, 29rem); column-gap: 2.5rem; }
+  [data-tool-desk][data-barred][data-wide] { grid-template-columns: 10rem minmax(0, 1fr) minmax(25rem, 30rem); }
+  .builder[data-barred] { grid-template-columns: 10rem minmax(0, 40rem) minmax(24rem, 29rem); column-gap: 2.5rem; }
+  .builder[data-barred][data-at='check'] { grid-template-columns: 10rem minmax(0, 1fr) minmax(25rem, 30rem); }
+}
+.step-bar { position: sticky; top: calc(var(--pin, 4rem) + var(--under-gap, 1.5rem)); align-self: start; z-index: 5; display: grid; grid-template-columns: 1.625rem minmax(0, 1fr); padding-block: 0.25rem; --under-gap: 1.5rem; }
 .step-bar-line { grid-column: 1; grid-row: 1; overflow: visible; }
 .step-bar-rest { stroke: color-mix(in oklch, var(--ink) 42%, transparent); }
 .step-bar-here { stroke: var(--link); }
@@ -690,8 +695,9 @@ html:has(body[data-look='new']):has([data-steps]) { scroll-padding-top: calc(var
 .stack-pile .sheet-in { max-height: 141.4cqw; overflow: hidden; mask-image: linear-gradient(to bottom, #000 calc(100% - 9cqw), transparent); }
 .stack-pile .sheet-in > * { transform: translateY(var(--shift, 0)); transition: transform 0.42s cubic-bezier(.3,.7,.2,1); }
 @media (prefers-reduced-motion: reduce) { .stack-pile .sheet-in > * { transition: none; } }
-/* At a pile's size a year in a table head can tip onto two lines at its hyphen (RC-4): the cells hold their line. */
-.stack-pile .sheet-table :is(th, td) { white-space: nowrap; }
+/* At a pile's size a year in a table head keeps its line (RC-4), while labels and notes wrap inside the sheet. */
+.stack-pile .sheet-table thead th:not(.sheet-name) { white-space: nowrap; }
+.stack-pile .sheet-table :is(.sheet-name, td) { white-space: normal; overflow-wrap: break-word; }
 .stack-pile .sheet-locked .sheet-ghost { gap: 4cqw; margin-top: 8cqw; }
 .stack-pile .sheet-locked .sheet-ghost span { height: 2.6cqw; }
 .stack-pile .sheet-lock { font-size: 3.2cqw; margin-top: 30cqw; }
@@ -1085,18 +1091,50 @@ summary.tune-row::after { content: ''; flex: none; width: 0.5rem; height: 0.5rem
    the word turns and "ganit" never moves (HOME3). अर्थ is scaled (`--hs`, logo.ts) to Artha's width, on Artha's baseline;
    its line is held to Artha's so the bar's height does not change. The box clips above and below, where the words slide in
    and out, with room (`--lc`) for अर्थ's mark above its line. */
-.logo-a { --lc: 0.35em; position: relative; display: inline-grid; align-items: baseline; overflow-x: visible; overflow-y: clip;
+.logo-a { --lc: 0.35em; position: relative; display: inline-grid; align-items: baseline; overflow: visible;
   vertical-align: bottom; padding-block: var(--lc); margin-block: calc(var(--lc) * -1); }
-.logo-a > span { grid-area: 1 / 1; justify-self: start; white-space: nowrap; transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1), visibility 0s 0.6s; }
-/* The box clips the word that slides out, and once it is out it is hidden, so it is never half-faded text a reader (or the
-   contrast check) meets. */
-.logo-a > [lang='hi'] { font-family: 'Anek Artha', var(--font-heading); font-size: calc(var(--hs, 1.27) * 1em);
-  line-height: calc(1em / var(--hs, 1.27)); transform: translateY(calc(100% + var(--lc) * 2)); visibility: hidden; }
-[data-logo][data-hi] .logo-a > [lang='en'] { transform: translateY(calc(-100% - var(--lc) * 2)); visibility: hidden; }
-[data-logo][data-hi] .logo-a > [lang='hi'] { transform: none; visibility: visible; transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1), visibility 0s; }
-[data-logo]:not([data-hi]) .logo-a > [lang='en'] { transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1), visibility 0s; }
+/* Sleek ink-writing reveal: the incoming word writes itself smoothly left-to-right while the outgoing word softly fades out. */
+.logo-a > span { grid-area: 1 / 1; justify-self: start; white-space: nowrap; will-change: clip-path, opacity; }
+.logo-a > [lang='en'] {
+  clip-path: inset(-0.35em -0.05em -0.35em 0);
+  opacity: 1;
+  visibility: visible;
+  transition:
+    clip-path 0.58s cubic-bezier(0.22, 1, 0.36, 1) 0.04s,
+    opacity 0.24s ease-out,
+    visibility 0s 0.04s;
+}
+.logo-a > [lang='hi'] {
+  font-family: 'Anek Artha', var(--font-heading);
+  font-size: calc(var(--hs, 1.27) * 1em);
+  line-height: calc(1em / var(--hs, 1.27));
+  clip-path: inset(-0.35em 100% -0.35em 0);
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    clip-path 0.34s ease-in,
+    opacity 0.26s ease-out,
+    visibility 0s 0.34s;
+}
+[data-logo][data-hi] .logo-a > [lang='en'] {
+  clip-path: inset(-0.35em -0.05em -0.35em 0);
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.24s ease-out,
+    visibility 0s 0.24s;
+}
+[data-logo][data-hi] .logo-a > [lang='hi'] {
+  clip-path: inset(-0.35em -0.05em -0.35em 0);
+  opacity: 1;
+  visibility: visible;
+  transition:
+    clip-path 0.58s cubic-bezier(0.22, 1, 0.36, 1) 0.04s,
+    opacity 0.22s ease-out 0.04s,
+    visibility 0s 0.04s;
+}
 
-@media (prefers-reduced-motion: reduce) { .logo-a, .logo-a > span { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { .logo-a, .logo-a > span { transition: none !important; clip-path: none !important; transform: none !important; } }
 
 /* The quiet theme button's sign (ThemeToggle.astro): only the choice's own. */
 [data-pref] .theme-sign g { display: none; }
@@ -1143,19 +1181,17 @@ body[data-look='new'] { --logo-2: oklch(0.56 0.2 27); }
   .tool-chip { display: inline-grid; place-items: center; flex: none; background: var(--bg); color: var(--fg); box-shadow: var(--ring, none); }
   .dark body[data-look='new'] .tool-chip[data-look-t='ink'] { box-shadow: inset 0 0 0 1.5px oklch(0.975 0.012 85 / 0.3); }
 }
-.tools-sheet { z-index: 50; padding: 1rem 0.75rem 0.875rem; background: var(--color-canvas); border-bottom: 1px solid var(--color-line);
+.tools-sheet { z-index: 50; padding: 0.5rem 0.625rem; background: var(--color-canvas); border: 1px solid var(--color-line); border-radius: 18px;
   box-shadow: 0 24px 48px -24px oklch(0.2 0.05 270 / 0.35); }
 @media (min-width: 40rem) {
-  .tools-sheet { margin-top: 0.5rem; padding: 1.25rem 1rem 1rem; border: 1px solid var(--color-line); border-radius: 22px; }
+  .tools-sheet { margin-top: 0.5rem; padding: 0.5rem 0.625rem; border-radius: 18px; }
 }
 .tools-sheet > p { padding-inline: 0.625rem; }
 .tools-row { transition: background-color 0.2s ease-out; }
 .tools-row:hover { background: var(--color-surface); }
 .tools-row .tools-go { transition: translate 0.25s cubic-bezier(0.16, 1, 0.3, 1); }
 .tools-row:hover .tools-go { translate: 3px 0; color: var(--color-ink); }
-.tool-link .tool-chip { transition: scale 0.25s cubic-bezier(0.16, 1, 0.3, 1); }
-.tool-link:hover .tool-chip { scale: 1.08; }
-@media (prefers-reduced-motion: reduce) { .tools-row .tools-go, .tool-link .tool-chip { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .tools-row .tools-go { transition: none; } }
 
 
 /* ---- Across the desk (UX-14, Rahul, 05-12-2026: "the fonts and colors and shadows, everything as in the artifact") ----
@@ -1628,7 +1664,7 @@ body:has([data-answered]) [data-tool-intro] { display: none; }
 .case-val { text-align: left; font: inherit; color: var(--ink); text-decoration: underline dotted; text-decoration-thickness: 1px; text-underline-offset: 0.3em; text-decoration-color: color-mix(in oklab, currentColor 55%, transparent); }
 .case-val::after, .case-add::after { content: ''; position: absolute; inset: 0; }
 tr:hover .case-val { color: var(--link, var(--ink)); text-decoration-style: solid; text-decoration-color: currentColor; }
-.case-val:focus-visible, .case-add:focus-visible { outline: none; }
+.case-val:focus-visible, .case-add:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 0.25rem; }
 .case-table > tbody > tr:has(:focus-visible) { box-shadow: inset 0 0 0 2px var(--ink); border-radius: 0.375rem; }
 .case-add { display: inline-flex; align-items: center; min-height: 2rem; padding: 0 0.875rem; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--edge, var(--line)); color: var(--ink); font-size: 0.875rem; font-weight: 600; }
 tr:hover .case-add { box-shadow: inset 0 0 0 1.5px var(--ink); }
