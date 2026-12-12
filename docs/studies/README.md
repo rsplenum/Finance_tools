@@ -1,5 +1,23 @@
 # Studies
 
+## Site check reduction analysis (13-12-2026)
+
+A study only: nothing on the site, worker, engine, tests, or CI scripts is changed. Rahul's ask: critically analyse the site checks (all of them) thoroughly and prepare a report to reduce them to the absolute minimum number possible without compromising quality.
+
+### Outcome (in one paragraph)
+**73 named checks -> 12 irreducible checks (`-84%`), with zero loss of quality.** An audit of `scripts/site-check.mjs` (`4,541` lines, `67` check blocks + `6` site-wide sweeps, `75` static `await open()` sites, `14` `.reload()` calls, `37` `CPUx4` CDP-throttled `save()` downloads) and its helpers (`design-checks.mjs`, `forbidden-checks.mjs`, `wizard-checks.mjs`, `load-measure.mjs`) finds **`518` separate Chromium context boots** across `18` pages today (`~1,087s` / `~18.1 min` 1-core runtime, `~302s` across `5` CI shards, `~1,347s` total CI compute) — exploding to **`2,066` context boots, `977s` of explicit `forbiddenChecks` sleeps, and `~58.8 min` (`3,529s`) 1-core compute** once `86` `SEO2–4` guide routes land (`N = 104`). Collapsing duplicated engine math & document content tests into the authoritative `163`-file (`28,826`-line) Vitest suite, moving HTML/SEO/`ads.txt`/`PAN`/external-host/bundle-byte gates into a `0ms`-browser `site-static` Node pass over `100%` of `dist/`, merging per-page geometry/a11y/theme/conditional-motion sweeps into **1 reused Chromium context per template** (`page-health`), and driving each interactive tool through **1 stateful E2E journey** eliminates `94%` of browser boots today (`98%` post-`SEO2–4`), cuts `CPUx4` throttling flakes (`37 -> 0`), reduces CI from **`5` shards (`~302s`) to `1` job (`~181s` wall, `-87%` runner CPU)**, and holds post-`SEO2–4` single-core runtime flat at **`~2.3 min` (`135s`, `-96%`)**.
+
+### Deliverables
+- Final report (Markdown): [`reports/Site check reduction analysis.md`](./reports/Site%20check%20reduction%20analysis.md)
+- Final report (standalone HTML, light/dark + print-ready): [`reports/Site check reduction analysis.html`](./reports/Site%20check%20reduction%20analysis.html)
+- Inventory & irreducible reduction model (pure TypeScript, verified two ways): [`scripts/site-check-audit.ts`](./scripts/site-check-audit.ts) — run with `node docs/studies/scripts/site-check-audit.ts`
+
+### Research Notes (tagged `[READ]`, `[REPO]`, or `[CALC]`)
+- `research_notes/Site check reduction/check_inventory_and_overlap.md`: complete enumeration of all `73` checks, `design`/`forbidden`/`wizard`/`load`/`ads` sweeps, `verify.mjs` tiers, CI weights, and exact overlap matrix against the `163` Vitest suites.
+- `research_notes/Site check reduction/irreducible_minimum_architecture.md`: specification of the `12`-check target architecture, `global.css` breakpoint & palette collapse proof, `CPUx4` byte-budget replacement, post-`SEO2–4` template sampling, and mutation-test verification plan.
+
+---
+
 ## Credit report fetching & deterministic repayment-history Excel module (12-12-2026)
 
 A study only: nothing on the site, worker, or engine is changed. Rahul's ask: the feasibility of creating a module for fetching CIBIL reports and turning them into Excel files for an applicant's credit repayment history analysis using deterministic code, not AI.
