@@ -3992,10 +3992,11 @@ check('dscr-21', '/dscr/', async () => {
   await page.locator('[data-testid="options"] button[data-testid^="use-"]').first().click({ timeout: 3000 }).catch(() => v('UD1: case S offers no way that works'));
   await page.getByTestId('mode-pro').click();
   // MODE4: the paper is the answer's last part, no fold to open; its downloads stand once every question is answered.
+  // Both waits in one: a click that cannot land reports its own reason (Playwright's call log: hidden, disabled, covered)
+  // as a violation, where a lone download wait used to reject unheld and end the whole shard (main, 12-12-2026).
   for (const kind of ['pdf', 'xlsx']) {
-    const saved = page.waitForEvent('download');
-    await page.getByTestId(`download-${kind}`).click();
-    await saved;
+    await Promise.all([page.waitForEvent('download'), page.getByTestId(`download-${kind}`).click()])
+      .catch((e) => v(`UD1: the ${kind} download did not start: ${String(e.message).split('\n').slice(0, 8).join(' / ')}`));
   }
   // The facts as a sentence to tap are Simple mode's; Professional mode has the fields themselves.
   await page.getByTestId('mode-simple').click();

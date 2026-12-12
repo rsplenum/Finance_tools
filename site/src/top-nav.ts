@@ -4,7 +4,8 @@
  * On the homepage, the header stays clean at the top and reveals all seven module links
  * alongside the logo as the reader scrolls down toward the bottom.
  */
-import { leanFor, prefersReducedMotion, trackPaths } from './worked/track';
+import { leanFor, trackPaths } from './worked/track';
+import { still } from './still';
 
 const H = 14;
 const Y0 = 11;
@@ -85,7 +86,7 @@ export function topToolsBar() {
     };
 
     const tick = () => {
-      const k = prefersReducedMotion() ? 1 : 0.22;
+      const k = still() ? 1 : 0.22;
       let moving = false;
       for (const key of ['aPos', 'aAmp', 'hPos', 'hAmp'] as const) {
         const dv = tgt[key] - st[key];
@@ -97,7 +98,7 @@ export function topToolsBar() {
     };
 
     const kick = () => {
-      if (prefersReducedMotion()) {
+      if (still()) {
         st.aPos = tgt.aPos; st.aAmp = tgt.aAmp; st.hPos = tgt.hPos; st.hAmp = tgt.hAmp;
         draw();
         return;

@@ -20,7 +20,8 @@ import { PAGE } from './doc/cover-pen';
 /** A part's place on the paper, by its name: what a step scrolls to. */
 export const sheetId = (part: string) => `sheet-${part.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
 
-export const still = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return true; } };
+export { still } from './still';
+import { still } from './still';
 
 /** Words or a figure that light up once when they change, never when first drawn: the paper answering the hand. */
 function Fresh({ text }: { text: string }) {

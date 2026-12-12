@@ -59,7 +59,3 @@ export function leanFor(center: number, st: TrackState, sigma: number): number {
   return Math.max(a, h);
 }
 
-export function prefersReducedMotion(): boolean {
-  try { return matchMedia('(prefers-reduced-motion: reduce)').matches; }
-  catch { return true; }
-}

@@ -4,7 +4,7 @@
  * costs; working capital. Then the report as the engine works it out, provisional while anything is missing, table by
  * table; what it assumes until changed; and the three downloads. Figures: engine/report.ts only, via model.ts.
  */
-import { useStepPop } from '../worked/Sheet';
+import { Peek, useStepPop } from '../worked/Sheet';
 import { PartnersBoxes } from '../Partners';
 import { Fragment, type ComponentChildren } from 'preact';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
@@ -430,7 +430,7 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
   // The step last open comes back with the answers saved on this device, as they are picked up (Carry on, MODE2).
   const backToStep = () => { const t = savedStep(); if (t) flip(t, false); };
   // The paper: the document the PDF is written from (document.ts), a draft until the figures are checked.
-  const [today, setToday] = useState(''), [large, setLarge] = useState(false);
+  const [today, setToday] = useState('');
   // The sheet over the page holds the companion (a phone's "See the report") or the paper itself ("Open the full report").
   const [view, setView] = useState<'companion' | 'paper'>('companion');
   const [paid, setOpen] = useState(false);
@@ -449,14 +449,6 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
     if (box && el) box.scrollTo({ top: box.scrollTop + el.getBoundingClientRect().top - box.getBoundingClientRect().top - 12, behavior: smooth && !still() ? 'smooth' : 'auto' });
   };
   useEffect(() => { stand(true); }, [step, view, figures]);
-  /** A tap on the paper brings it close where it was tapped, and a second tap takes it back: the phone's way to read a line. */
-  const zoom = (e: MouseEvent) => {
-    const box = (e.currentTarget as HTMLElement).parentElement!, sheet = (e.currentTarget as HTMLElement).getBoundingClientRect();
-    const fx = (e.clientX - sheet.left) / sheet.width, fy = (e.clientY - sheet.top) / sheet.height, x = e.clientX - box.getBoundingClientRect().left, y = e.clientY - box.getBoundingClientRect().top;
-    const inner = e.currentTarget as HTMLElement;
-    setLarge(!large);
-    requestAnimationFrame(() => { const r = inner.getBoundingClientRect(); box.scrollTo({ left: Math.max(0, fx * r.width - x + 12), top: Math.max(0, fy * r.height - y + 12) }); });
-  };
   const see = () => { setView('companion'); peek.current?.showModal(); };
   const openPaper = () => { setView('paper'); if (!peek.current?.open) peek.current?.showModal(); requestAnimationFrame(() => stand(false)); };
   // A page of the stack opened to read (STACK1): the paper at that part.
@@ -867,17 +859,9 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
       </div>
       </div>
     </ModuleShell>
-    <dialog ref={peek} data-testid="rep-peek-sheet" aria-labelledby="peek-h" class="peek" onClose={() => { setView('companion'); setLarge(false); }}>
-      <div class="peek-head">
-        <h2 id="peek-h" class="mr-auto font-medium text-ink">{view === 'paper' ? (open ? 'Your report so far' : 'Report sample') : 'Your report'}</h2>
-        {view === 'paper' && <button type="button" data-testid="rep-peek-outline" class={BUTTON} onClick={() => setView('companion')}>Outline</button>}
-        {view === 'paper' && <button type="button" data-testid="rep-peek-size" class={BUTTON} aria-pressed={large} onClick={() => setLarge(!large)}>Larger</button>}
-        <button type="button" data-testid="rep-peek-close" class={NEXT} onClick={() => peek.current?.close()}>{step === 'check' ? 'Close' : 'Back to the questions'}</button>
-      </div>
-      {view === 'paper'
-        ? <div data-paper-scroll class="peek-body"><div class={`peek-paper${large ? ' peek-large' : ''}`} onClick={zoom}>{sheets}</div></div>
-        : <div class="peek-body">{companion}</div>}
-    </dialog>
+    <Peek dialogRef={peek} tid="rep-peek" title={view === 'paper' ? (open ? 'Your report so far' : 'Report sample') : 'Your report'} onClose={() => setView('companion')}
+      tools={view === 'paper' && <button type="button" data-testid="rep-peek-outline" class={BUTTON} onClick={() => setView('companion')}>Outline</button>}
+      close={step === 'check' ? 'Close' : 'Back to the questions'} closeClass={NEXT} paper={view === 'paper' && sheets}>{companion}</Peek>
   </ExampleScope></>;
 }
 

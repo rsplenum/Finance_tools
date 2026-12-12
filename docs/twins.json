@@ -648,8 +648,8 @@
         },
         {
           "file": "site/src/cma/Front.tsx",
-          "kind": "copy",
-          "where": "the Antigravity edits (PR #505): its own code for this, not yet merged with the part"
+          "kind": "shared",
+          "where": "CMA Simple: the file named by its date through the part (isoDate from download.ts)"
         }
       ]
     },
@@ -735,13 +735,13 @@
         },
         {
           "file": "site/src/projections/Projections.tsx",
-          "kind": "copy",
-          "where": "the Antigravity edits (PR #505): its own code for this, not yet merged with the part"
+          "kind": "shared",
+          "where": "projections: the worked example through the part (LoadExample)"
         },
         {
           "file": "site/src/schedule/RepaySchedule.tsx",
-          "kind": "copy",
-          "where": "the Antigravity edits (PR #505): its own code for this, not yet merged with the part"
+          "kind": "shared",
+          "where": "repayment schedule: the worked example through the part (LoadExample)"
         }
       ]
     },
@@ -827,7 +827,7 @@
         "D-6 2",
         "D-7 b"
       ],
-      "merge": "The project report opens its own dialog and the running summary its own sheet: both on worked/Sheet.tsx.",
+      "merge": "The project report opens its own dialog and the running summary its own sheet: both on worked/Sheet.tsx. The two paper dialogs (the stack’s and the project report’s) are one Peek since TWIN-AG.",
       "signatures": [
         "<Sheet\\b",
         "function Sheet\\b",
@@ -856,12 +856,12 @@
         {
           "file": "site/src/worked/Sheet.tsx",
           "kind": "part",
-          "where": "the part: its head (grip, title, close) pinned at the top while the boxes scroll, so the close button stays on screen; the title wraps a long word; the marigold edge down its side (D-UX-405, Rahul kept it)"
+          "where": "the part: its head (grip, title, close) pinned at the top while the boxes scroll, so the close button stays on screen; the title wraps a long word; the marigold edge down its side (D-UX-405, Rahul kept it); and Peek, the paper opened to read (its title, Larger, a tap to bring a line close), for the stack and the project report (TWIN-AG)"
         },
         {
           "file": "site/src/report/Report.tsx",
-          "kind": "copy",
-          "where": "project report: its own dialog (the peek); a link from the check opens its step in the one sheet (KIT1, useStepPop)",
+          "kind": "shared",
+          "where": "project report: the paper and the outline in the one Peek (TWIN-AG); a link from the check opens its step in the one sheet (KIT1, useStepPop)",
           "at": "showModal"
         },
         {
@@ -911,13 +911,13 @@
         },
         {
           "file": "site/src/worked/ModuleShell.tsx",
-          "kind": "copy",
-          "where": "the Antigravity edits (PR #505): its own code for this, not yet merged with the part"
+          "kind": "shared",
+          "where": "every tool’s frame (UX-44.5): the live sheet’s whole summary opens in the one Sheet"
         },
         {
           "file": "site/src/worked/Stack.tsx",
-          "kind": "copy",
-          "where": "the Antigravity edits (PR #505): its own code for this, not yet merged with the part"
+          "kind": "shared",
+          "where": "the stack of pages under each download: Read this page opens the paper in the one Peek (TWIN-AG)"
         }
       ],
       "skip": [
@@ -1733,11 +1733,6 @@
           "kind": "copy",
           "where": "project report, Your report: the misfits' heading, as the DSCR's",
           "at": "<h[23]\\b"
-        },
-        {
-          "file": "site/src/worked/Stack.tsx",
-          "kind": "copy",
-          "where": "the Antigravity edits (PR #505): its own code for this, not yet merged with the part"
         }
       ]
     },
@@ -1770,9 +1765,14 @@
           "where": "every page: what moves and when"
         },
         {
+          "file": "site/src/still.ts",
+          "kind": "part",
+          "where": "every script: whether the reader asked for less motion, the one check (TWIN-AG)"
+        },
+        {
           "file": "site/src/global.css",
           "kind": "part",
-          "where": "every page: how it moves, and still under reduced motion"
+          "where": "every page: how it moves, and still under reduced motion; with the top bar’s tools row and menu and the tools’ workspace, moved in from top-nav.css and workspace.css (TWIN-AG)"
         },
         {
           "file": "site/src/Base.astro",
@@ -1902,24 +1902,24 @@
           "where": "the project report's download (STACK1): the pages gather into a pile once a device, about 3 s, ended by any tap, key or scroll; still after and under reduced motion"
         },
         {
-          "file": "site/src/top-nav.css",
-          "kind": "copy",
-          "where": "the Antigravity edits (PR #505): its own code for this, not yet merged with the part"
-        },
-        {
           "file": "site/src/worked/LiveSheet.tsx",
-          "kind": "copy",
-          "where": "the Antigravity edits (PR #505): its own code for this, not yet merged with the part"
+          "kind": "shared",
+          "where": "the live sheet (UX-44.5): a changed answer writes itself in, still under reduced motion (still.ts)"
         },
         {
-          "file": "site/src/worked/track.ts",
-          "kind": "copy",
-          "where": "the Antigravity edits (PR #505): its own code for this, not yet merged with the part"
+          "file": "site/src/worked/StepBar.tsx",
+          "kind": "shared",
+          "where": "every tool: the step bar’s bending line, still under reduced motion (still.ts)"
         },
         {
-          "file": "site/src/worked/workspace.css",
-          "kind": "copy",
-          "where": "the Antigravity edits (PR #505): its own code for this, not yet merged with the part"
+          "file": "site/src/top-nav.ts",
+          "kind": "shared",
+          "where": "every page: the tools row’s bending line, still under reduced motion (still.ts)"
+        },
+        {
+          "file": "site/src/menu.ts",
+          "kind": "shared",
+          "where": "every page on a phone: the menu’s bending line, still under reduced motion (still.ts)"
         }
       ]
     },
@@ -2026,7 +2026,7 @@
         {
           "file": "site/src/report/Report.tsx",
           "kind": "copy",
-          "where": "the Antigravity edits (PR #505): its own code for this, not yet merged with the part"
+          "where": "project report: a benchmark changed in place from the live sheet, through the CMA’s bar model (benchmarkFields, withBenchmark in board-model.ts), itself a copy to merge with level-scale.ts"
         }
       ],
       "skip": [
@@ -2208,8 +2208,8 @@
         },
         {
           "file": "site/src/worked/ModuleShell.tsx",
-          "kind": "copy",
-          "where": "the Antigravity edits (PR #505): its own code for this, not yet merged with the part"
+          "kind": "shared",
+          "where": "every tool’s frame (UX-44.5): the count of questions left through the part (questionsLeft from verdict.ts)"
         }
       ]
     },
@@ -2554,7 +2554,7 @@
         {
           "file": "site/src/worked/InlineEdit.tsx",
           "kind": "copy",
-          "where": "the Antigravity edits (PR #505): its own code for this, not yet merged with the part"
+          "where": "every tool’s live sheet (UX-44.5): the box opened by a tap on its row takes the focus at once, the tap having asked for it"
         }
       ]
     },
@@ -2668,8 +2668,8 @@
         },
         {
           "file": "site/src/worked/Levels.tsx",
-          "kind": "copy",
-          "where": "the Antigravity edits (PR #505): its own code for this, not yet merged with the part"
+          "kind": "shared",
+          "where": "the benchmark bars on paper: a year kept whole through the part (keepYears from fields.tsx)"
         }
       ]
     },
@@ -2788,13 +2788,13 @@
         },
         {
           "file": "site/src/eligibility/Wizard.tsx",
-          "kind": "copy",
-          "where": "the Antigravity edits (PR #505): its own code for this, not yet merged with the part"
+          "kind": "shared",
+          "where": "the eligibility’s live sheet: its boxes open through InlineText, so the part’s keypad (keypad from fields.tsx)"
         },
         {
           "file": "site/src/worked/InlineEdit.tsx",
-          "kind": "copy",
-          "where": "the Antigravity edits (PR #505): its own code for this, not yet merged with the part"
+          "kind": "shared",
+          "where": "every tool’s live sheet (UX-44.5): the box changed in place opens its keypad through the part (keypad from fields.tsx; a ₹ box the full keyboard, RC-1)"
         }
       ]
     },

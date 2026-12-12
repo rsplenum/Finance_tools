@@ -3,6 +3,7 @@
  * collected figures and choices right where they see them, without leaving their current step.
  */
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { keypad } from '../fields';
 
 export interface InlineTextProps {
   label: string;
@@ -36,6 +37,7 @@ export function InlineText({
     setDraft(value);
   }, [value]);
 
+  // The box opened by a tap on its row takes the focus at once: the tap asked for it (D-UX-383 holds).
   useEffect(() => {
     const el = inputRef.current;
     if (!el) return;
@@ -65,7 +67,7 @@ export function InlineText({
           <input
             ref={inputRef}
             type="text"
-            inputMode={inputMode}
+            inputMode={keypad(unit, inputMode)}
             value={draft}
             placeholder={placeholder}
             aria-label={label}
