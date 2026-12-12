@@ -16,3 +16,7 @@ The review (one fresh agent, 12-12-2026): one MUST, fixed: the tax-rate break po
 ## For Rahul
 
 Whether the part of a subsidy that pays for working capital is income for tax: a CA's question (with CA-7).
+
+## Merged
+
+PR #504 (12-12-2026): rows 20 and 53 Right, the report's tax on the cost less the subsidy and the stated rate's surcharge above ₹1 crore. Its first CI run failed once on site check 2's rail at 1440 px dark (FLOW2, `dscr-16`), which passed on this head locally: a runner flake, not this change.
