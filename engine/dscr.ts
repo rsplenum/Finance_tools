@@ -13,7 +13,7 @@ import {
 } from './loan';
 import { MOST } from './schedule';
 import { oddHoliday, type Odd } from './odd';
-import { holidayCheck, levelCheck, monthsCheck, pastCheck, planCheck, runningCheck, scheduleCheck, statementCheck, type CheckResult } from './dscr-check';
+import { holidayCheck, levelCheck, monthsCheck, pastCheck, planCheck, runningCheck, scheduleCheck, statementCheck, type CheckResult, type CheckRow } from './dscr-check';
 import { anyLoss, assumedFirm, borrowerOf, LOSSES, partnersAddBack, partnersNeeds, setOffLosses, taxOn, type LossesBefore, type Partners, type SetOffYear } from './tax';
 
 type Data = typeof DATA;
@@ -333,12 +333,19 @@ const money = (a: number, b: number) => Math.abs(a - b) <= Math.max(0.01, 1e-9 *
 const ratio = (a?: number, b?: number) =>
   a === undefined || b === undefined ? a === b : Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(a), Math.abs(b));
 const blocked = (where: string): Blocked => ({ blocked: `The two computations disagree on ${where}, so no figures are shown. Please report this.` });
+/** A year's DSCRs agree to a billionth, or by the cash they part by against the profit it is worked from (PROVE2): with
+ * no sales and a ₹1 loan (the largest loan's first try), the engine's cash, profit after tax with ₹23 lakh of interest
+ * and depreciation added back, rounds to ₹0.0000000002 and the check's is nil; over 18 paise of service that crumb is a
+ * DSCR of 0.0000000013, past a billionth. Cash parted by under a millionth of a millionth of the profit is its last
+ * digits rounding; on a usual loan that is tighter than a billionth of the DSCR, which caught this row's drift (₹0.00035). */
+const yearRatio = (a: Row, b: CheckRow) => ratio(a.dscr, b.dscr) || (a.dscr !== undefined && b.dscr !== undefined
+  && Math.abs(a.dscr - b.dscr) * Math.min(a.service, b.service) <= 1e-12 * Math.max(Math.abs(b.pbt ?? 0), Math.abs(a.available), Math.abs(b.available)));
 
 function disagreement(s: Statement, c: CheckResult): string {
   if (s.rows.length !== c.rows.length) return 'the number of years';
   for (let i = 0; i < s.rows.length; i++) {
     const a = s.rows[i], b = c.rows[i];
-    if (a.fy !== b.fy || a.counted !== b.counted || !money(a.available, b.available) || !money(a.service, b.service) || !ratio(a.dscr, b.dscr)) return a.fy;
+    if (a.fy !== b.fy || a.counted !== b.counted || !money(a.available, b.available) || !money(a.service, b.service) || !yearRatio(a, b)) return a.fy;
   }
   if (!ratio(s.average, c.average)) return 'the average';
   if (s.without?.fy !== c.without?.fy || !ratio(s.without?.average, c.without?.average)) return 'the average without the last part year';

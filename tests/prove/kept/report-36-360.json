@@ -1,0 +1,37 @@
+{
+ "id": "report-36-360",
+ "found": "docs/PROVE.md: 14 of the first 20,000 businesses",
+ "kind": "refuses",
+ "tool": "report",
+ "check": "the report withholds: The two computations disagree on FY, so no figures are shown. Please report this.",
+ "world": {
+  "seed": 0,
+  "who": "company",
+  "year": 2026,
+  "style": "emi",
+  "holidayInterest": "paid",
+  "eligLoan": "home",
+  "facts": {
+   "cost": 5000000,
+   "plantPct": 60,
+   "loanPct": 70,
+   "loans": 1,
+   "ratePct": 36,
+   "holiday": 6,
+   "instalments": 360,
+   "salesTimes": 2.5,
+   "marginPct": 30,
+   "fixedPct": 12,
+   "growthPct": 8,
+   "monthsToStart": 3,
+   "stockDays": 30,
+   "debtorDays": 30,
+   "creditorDays": 20,
+   "wcPct": 10,
+   "runningPct": 0,
+   "startMonth": 11,
+   "ownerAge": 40
+  }
+ },
+ "mended": "The schedule carries each month’s interest and balance with the digits they round away, and the level instalment from discount factors grown as g + g × q (`engine/schedule.ts` `work`, `levelFrom`); the check takes a late balance as the value of the instalments still to come, never the loan grown less the instalments grown (`engine/dscr-check.ts` `closedForm`)"
+}
