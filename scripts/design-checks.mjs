@@ -486,17 +486,8 @@ export const STATES = {
     },
     // A case that meets the target with the working open, then the paper with the borrower and the lender named.
     result: async (page) => { await facts(page, ['5 L', '10', '10 L', '12', '5']); await fold(page, 'working'); },
-    download: async (page) => {
-      // A loan running and the depreciation too, so the card, its timeline and the read-backs are measured.
-      await answerAll(page, { borrower: 'firm', profit: '5 L', growth: '10', amount: '10 L', rate: '12', years: '5', depreciation: '40,000',
-        emis: [{ amount: '4 L', rate: '11', taken: '2024-03', tenure: '60', holiday: '0' }] });
-      // PR #505: on a desktop the walk stops on Your case; the paper is on the answer's own stop, reached as a reader does.
-      await tapHead(page, 'dscr-head-answer');
-      await toLast(page, '[data-testid="paper"]');
-      await leave(page, 'field=Borrower’s name', 'Asha Traders');
-      await leave(page, 'field=Lender', 'A bank');
-      await page.getByTestId('paper').scrollIntoViewIfNeeded();
-    },
+    // The paper state (download) went on 12-12-2026 (Rahul: "remove that messy check"): it leaned on every answer of a
+    // long walk landing, which a loaded runner lost; the answer page is measured by `result`.
   },
   // CMA data (UX1): fictional case K (tests/cma.test.ts), put back as a saved draft.
   '/cma/': {
