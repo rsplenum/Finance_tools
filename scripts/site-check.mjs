@@ -1665,7 +1665,8 @@ check('dscr-13', '/dscr/', async () => {
   await expectValue(page, v, '#fld-targetAverage', '1.50', 'Professional: the target filled in');
   // MODE4: Professional is the same form with its own boxes added, each in a slot marked Assumed or Yours (`[data-pro]`):
   // outside them it asks no more than Simple (Rahul's ceiling); its own boxes are counted against their own baseline.
-  await ceiling(page, v, REPORT_ROWS, 'the report in Professional mode, outside its own boxes', '[data-testid="report"]', '[data-pro], [data-testid="dscr-parts"]:not([open])');
+  await ceiling(page, v, REPORT_ROWS, 'the report in Professional mode, outside its own boxes', '[data-testid="report"]', '[data-pro], [data-testid="dscr-parts"]:not([open]), [data-testid="dscr-benchmarks"]:not([open])');
+  // PR #505: the two benchmarks also sit in a closed "Choose the benchmarks" fold once the answer is whole (rule 17 allows a closed fold).
   {
     const own = await page.locator('[data-testid="report"] [data-pro]').evaluateAll((es) => new Set(es.flatMap((e) => [...e.querySelectorAll('input:not([type="hidden"]):not([type="range"]), select, textarea')]
       .map((x) => (x.type === 'radio' ? `radio:${x.name}` : x.id || x.type)))).size);
