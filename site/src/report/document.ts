@@ -38,7 +38,7 @@ import { fitted } from './choices';
 import { reportExample } from './example';
 import { specimenInput } from './specimen';
 import { paperFromTree } from './paper';
-import { glanceFacts, glanceKpis } from './glance';
+import { glanceFacts, glanceKpis, glanceReturns } from './glance';
 import { stampPaper } from './record';
 import { drawingsWords } from '../../../engine/prove/paper';
 import { edition, fingerprint as answersPrint, recordLine } from '../../../engine/report-record';
@@ -333,7 +333,7 @@ function testsOf(p: ReportPreview): Block | undefined {
     const rest = c.worst.slice((c.value as string).length).trim().replace(/^in /, '');
     return { label: c.label, ...(rest ? { sub: rest } : {}), value: c.value as string, n: Number(c.value), target: bound(c.level), ok: c.verdict === 'meets', word: c.verdict === 'meets' ? 'Meets' : c.near ? 'Near' : 'Falls short' };
   });
-  return items.length ? { kind: 'tests', title: 'Each ratio against its benchmark', figureName: 'Figure', targetName: 'Benchmark', items, ...(p.misses || partNote(p.checks ?? []) ? { said: [p.misses, partNote(p.checks ?? [])].filter(Boolean).join(' ') } : {}) } : undefined;
+  return items.length ? { kind: 'tests', rows: true, title: 'Key ratios', figureName: 'Figure', targetName: 'Benchmark', items, ...(p.misses || partNote(p.checks ?? []) ? { said: [p.misses, partNote(p.checks ?? [])].filter(Boolean).join(' ') } : {}) } : undefined;
 }
 function coverChart(s: ReportState, p: ReportPreview): Chart | undefined {
   const t = p.view?.tables.find((x) => x.id === 'dscr'), row = (label: string) => t?.rows.find((r) => r.label === label);
@@ -444,11 +444,16 @@ function sideBySide(v: NonNullable<ReportPreview['view']>): Block[] {
   const cost = v.tables.find((t) => t.id === 'cost'), fin = v.tables.find((t) => t.id === 'finance');
   if (!cost || !fin) return [];
   const cell = (r: ViewTable['rows'][number], label = r.label): Cell[] => [{ text: label }, r.n?.[0] !== undefined && Number.isFinite(r.n[0]) ? { text: r.values[0], figure: { value: r.n[0], kind: 'amount', decimals: 0 } } : { text: r.values[0] ?? '' }];
-  const part = (t: ViewTable, head: string, totalLabel: string): Row[] => [
-    { kind: 'head', cells: [{ text: head }, { text: '' }] },
-    ...t.rows.filter((r) => r.kind !== 'total' && r.kind !== 'head').map((r) => ({ cells: cell(r) })),
-    ...t.rows.filter((r) => r.kind === 'total').map((r) => ({ kind: 'total' as const, cells: cell(r, totalLabel) })),
-  ];
+  // A line under the total (what the promoters’ contribution holds) stays under it, muted, as the sheet sets it (UX-47.5).
+  const part = (t: ViewTable, head: string, totalLabel: string): Row[] => {
+    const end = t.rows.findIndex((r) => r.kind === 'total'), line = (r: ViewTable['rows'][number], k: number) => r.kind !== 'total' && r.kind !== 'head' && (end < 0 || k < end);
+    return [
+      { kind: 'head', cells: [{ text: head }, { text: '' }] },
+      ...t.rows.filter(line).map((r) => ({ cells: cell(r) })),
+      ...t.rows.filter((r) => r.kind === 'total').map((r) => ({ kind: 'total' as const, cells: cell(r, totalLabel) })),
+      ...(end < 0 ? [] : t.rows.slice(end + 1).filter((r) => r.kind !== 'head' && r.kind !== 'total').map((r) => ({ note: true, cells: cell(r) }))),
+    ];
+  };
   return [{ kind: 'table', table: { unit: 'Amounts in rupees', columns: [{ label: 'The project' }, { label: 'Amount' }],
     rows: [...part(cost, 'Cost of the project', 'Total cost of the project'), ...part(fin, 'Means of finance', 'Total means of finance')] } }];
 }
@@ -465,11 +470,14 @@ export function glanceParts(s: ReportState, p: ReportPreview, download = false):
   // A key figure the head already shows, under its own name or another ("Cost of the project"), is not shown again.
   // A DSCR the benchmark tiles already show with its benchmark is not shown again among the key figures.
   const tests = testsOf(p), tiled = tests?.kind === 'tests' ? tests.items.filter((i) => /DSCR/.test(i.label)).map((i) => i.value) : [];
-  const returns = v.key.filter(({ label, value }) => !kpis.some((k) => k.label === label || k.value === value || k.value === `₹${value}`) && !(/DSCR/.test(label) && tiled.includes(value)));
+  // The returns and worth stand under the five figures, as on the sheet (UX-47.5); the findings do not say them again.
+  const worth = glanceReturns(p);
+  const returns = v.key.filter(({ label, value }) => !(worth && /return \(IRR\)/.test(label)) && !kpis.some((k) => k.label === label || k.value === value || k.value === `₹${value}`) && !(/DSCR/.test(label) && tiled.includes(value)));
   const assumed = assumptionsOf(s, p.taxYears).map((a) => `${a.what}: ${a.shown}`);
   return {
     glance: [
       ...(kpis.length ? [{ kind: 'figures', items: kpis.map(({ label, value, sub }) => ({ label, value: value!, ...(sub ? { note: sub } : {}) })) } as Block] : []),
+      ...(worth ? [{ kind: 'figures', items: worth.map(({ label, value, sub }) => ({ label, value, note: sub })) } as Block] : []),
       ...tables,
       // The proposal as asked, the loan's facts in full; a limit far above its gap said just under it (D-POL-50). The page's
       // paper says that beside the working capital in section 6, so only the download carries it here.

@@ -204,11 +204,6 @@ export function ProjectionsPage() {
   ];
   const projDocument = useMemo(() => (step === 'result' && ready ? projDoc(s, p, isoDate(new Date())) : undefined), [step, ready, s, p]);
   const projFindings: SheetFindings | undefined = step === 'result' && ready && v ? {
-    verdict: {
-      ok: !v.misses && !v.gap.length,
-      headline: `${P.limitLabel(v.limit.fy)}: ${v.limit.text}`,
-      summary: v.verdict,
-    },
     kpis: [
       { id: 'cc-limit', label: `Limit ${v.limit.fy}`, value: v.limit.text, tone: 'good' },
       { id: 'verdict', label: 'Benchmarks', value: v.misses ? `${v.misses} short` : 'All met', tone: v.misses ? 'bad' : 'good' },

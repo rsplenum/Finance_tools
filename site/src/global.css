@@ -87,8 +87,25 @@
   src: url('/fonts/anek-latin.woff2') format('woff2');
   unicode-range: U+0020-007E, U+00A0, U+00A9, U+00B7, U+00D7, U+2010-2014, U+2018-201D, U+2022, U+2026, U+2032, U+20B9, U+2191, U+2193, U+2212;
 }
+/* The At a glance sheet's face (UX-47.2, .4): Inter Tight (OFL, fonts/OFL-Inter-Tight.txt), its letters 9% taller than
+   Figtree's at one size and its lines 4% narrower, so the sheet's type can grow without taking more room. "₹" from IBM Plex
+   Sans, as for Figtree. One token: another face is a one-line change here. */
+@font-face {
+  font-family: 'Inter Tight'; font-style: normal; font-weight: 400 700; font-display: swap;
+  src: url('/fonts/inter-tight-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Inter Tight'; font-style: normal; font-weight: 400 500; font-display: swap;
+  src: url('/fonts/rupee-regular.woff2') format('woff2'); unicode-range: U+20B9;
+}
+@font-face {
+  font-family: 'Inter Tight'; font-style: normal; font-weight: 600 700; font-display: swap;
+  src: url('/fonts/rupee-semibold.woff2') format('woff2'); unicode-range: U+20B9;
+}
 @theme {
   --font-display: 'Figtree', ui-sans-serif, system-ui, sans-serif;
+  --font-sheet: 'Inter Tight', 'Figtree', ui-sans-serif, system-ui, sans-serif;
   --font-heading: 'Anek', 'Figtree', ui-sans-serif, system-ui, sans-serif;
   /* Home's terminal intros (HOME1b, D-UX-115): the system's own mono, no font file. */
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -158,11 +175,11 @@
   --share-passage: var(--color-slate-300); --share-walls: var(--color-slate-500);
   /* The live sheet (At a glance) and its pills (TWIN-AG: Antigravity's look, #505, kept as drawn, its values named here). */
   --sheet-white: #ffffff;
-  --sheet-muted: oklch(0.38 0.04 268);
+  --sheet-muted: oklch(0.32 0.045 268); /* UX-47.3: a step darker, so small heads and labels are easy to make out */
   --shadow-sheet-lift: 0 12px 36px rgba(15, 23, 42, 0.08), 0 1px 3px rgba(15, 23, 42, 0.05);
   --sheet-night: oklch(0.24 0.045 270);       /* the sheet in dark mode, a step above the page */
   --sheet-night-ink: oklch(0.97 0.01 85);
-  --sheet-night-muted: oklch(0.86 0.025 268);
+  --sheet-night-muted: oklch(0.9 0.022 268);
   --sheet-night-line: oklch(0.42 0.045 270);
   --sheet-night-field: oklch(0.19 0.04 270);
   --sheet-night-good: oklch(0.84 0.14 150);
@@ -223,7 +240,7 @@ body[data-look='new'] {
   --desk-rule: oklch(0.975 0.012 85 / 0.07);
   --paper: oklch(1 0 0);                  /* a statement's page: the only thing that casts a shadow */
   --on-paper: oklch(0.255 0.06 268);
-  --paper-muted: oklch(0.46 0.045 268);
+  --paper-muted: oklch(0.38 0.045 268); /* UX-47.3 */
   --margin: oklch(0.56 0.2 27);           /* ledger red: the margin rule only */
   --marigold: oklch(0.82 0.15 76);        /* the highlighter, the ticks, the glow */
   --stage: var(--desk);
@@ -258,7 +275,7 @@ body[data-look='new'] {
    values; in dark mode a sheet of ink a step above the page, so nothing on a tool page shines white (UX5b, D-UX-91). */
 body[data-look='new'] .paper { background-color: var(--paper); color: var(--on-paper); --ink: var(--on-paper); --canvas: var(--paper); --ink-muted: var(--paper-muted); }
 .dark body[data-look='new'] .paper {
-  --paper: oklch(0.29 0.05 270); --on-paper: oklch(0.965 0.012 85); --paper-muted: oklch(0.84 0.03 268);
+  --paper: oklch(0.29 0.05 270); --on-paper: oklch(0.965 0.012 85); --paper-muted: oklch(0.88 0.025 268);
   --surface: oklch(0.34 0.05 270); --line: oklch(0.42 0.05 270); --field: oklch(0.24 0.045 270);
 }
 /* Only a sheet that casts the shadow takes it in dark mode too; its top edge catches the light. */
@@ -481,6 +498,17 @@ html:has(body[data-look='new']):has([data-steps]) { scroll-padding-top: calc(var
 .sheet-figure { font-size: 1.33em; font-weight: 600; font-variant-numeric: var(--num); line-height: 1.2; }
 .sheet-glance { display: block; width: 100%; height: auto; margin-top: 1.4em; overflow: visible; font-variant-numeric: var(--num); }
 .sheet-tests .sheet-short .sheet-figure { color: var(--bad); }
+/* UX-47.5: Key ratios a line each, as the live sheet sets them: the name, the figure, its year and benchmark. */
+.sheet-tests .sheet-heading .sheet-unit { float: right; font-weight: 400; }
+.sheet-ratio-rows { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); margin-top: 0.6em; }
+.sheet-ratio-rows > div { display: contents; }
+.sheet-ratio-rows dt, .sheet-ratio-rows dd { padding: 0.45em 0; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 0.35em; }
+.sheet-ratio-rows dt { padding-right: 0.9em; }
+.sheet-ratio-rows dd:last-child { padding-left: 0.9em; flex-wrap: wrap; }
+.sheet-ratio-rows { --ls-frac: var(--ink-muted); }
+.sheet-ratio-rows .ls-frac, .sheet-ratio-rows .ls-frac-note { font-size: 0.9em; }
+.sheet-ratio-rows .sheet-figure { justify-content: flex-end; font-weight: 600; font-variant-numeric: tabular-nums; }
+.sheet-ratio-rows > div:last-child > * { border-bottom: 0; }
 .sheet-tests dt .sheet-sub { display: block; font-size: 1em; }
 .sheet-answer { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35em 0.5em; margin-top: 0.3em; }
 .sheet-limits ul { margin-top: 0.6em; display: grid; gap: 0.7em; }
@@ -522,6 +550,7 @@ html:has(body[data-look='new']):has([data-steps]) { scroll-padding-top: calc(var
 /* INK1: a dark hairline under each head, a light one above each total or ratio in bold, nothing else. */
 .sheet-row-head th { border-bottom: 1px solid var(--ink); padding-top: 0.9em; padding-left: 0; text-align: left; }
 .sheet-row-total td, .sheet-row-ratio td { border-top: 1px solid var(--line); }
+.sheet-row-note th, .sheet-row-note td { color: var(--paper-muted, var(--ink-muted)); }
 .sheet-row-total th, .sheet-row-total td, .sheet-row-ratio th, .sheet-row-ratio td { font-weight: 600; }
 .sheet-sign { margin-top: 3em; }
 .sheet-sign p { min-height: 1.45em; }
@@ -2062,6 +2091,14 @@ html:has([data-module-shell]) {
 .ls-in-sheet {
   container-type: inline-size;
 }
+/* UX-47.2, .4: the sheet's one face and one size factor. Every size on the sheet is its mockup size times --ls-k, so the
+   type grows by what the eye sees (the letters' x-height), never by the mockup's pixel numbers: 1.08 in Inter Tight reads
+   18% taller than the mockup's sizes did in Figtree. */
+.ls-shell,
+.ls-in-sheet {
+  --ls-k: 1.08;
+  font-family: var(--font-sheet);
+}
 .ls-shell {
   container-type: inline-size;
   background: var(--paper, var(--sheet-white));
@@ -2070,7 +2107,7 @@ html:has([data-module-shell]) {
   border: 1px solid color-mix(in oklch, var(--ink) 12%, transparent);
   border-radius: 0.25rem;
   box-shadow: var(--shadow-sheet-lift);
-  padding: 1.5rem 1.75rem;
+  padding: 1.5rem; /* UX-47: 24 px a side, so the larger type keeps each total on one line */
   font-variant-numeric: var(--num);
   font-weight: 400;
   line-height: 1.45;
@@ -2098,7 +2135,7 @@ html:has([data-module-shell]) {
 }
 .ls-shell sup,
 .ls-in-sheet sup {
-  font-size: 0.6875rem;
+  font-size: calc(0.6875rem * var(--ls-k, 1));
   line-height: 0;
   vertical-align: super;
   color: var(--ink-muted);
@@ -2140,7 +2177,7 @@ html:has([data-module-shell]) {
   justify-content: space-between;
   align-items: baseline;
   gap: 0.25rem 0.75rem;
-  font-size: 0.71875rem; /* 11.5px - crisp & readable */
+  font-size: calc(0.71875rem * var(--ls-k, 1)); /* 11.5px - crisp & readable */
   color: var(--ink-muted);
   margin-bottom: 0.375rem;
 }
@@ -2165,7 +2202,7 @@ html:has([data-module-shell]) {
   gap: 0.625rem;
 }
 .ls-kicker-right {
-  font-size: 0.71875rem;
+  font-size: calc(0.71875rem * var(--ls-k, 1));
   color: var(--ink-muted);
 }
 .ls-print-btn {
@@ -2177,7 +2214,7 @@ html:has([data-module-shell]) {
   border-radius: 0.375rem;
   background: transparent;
   color: var(--ink);
-  font-size: 0.71875rem;
+  font-size: calc(0.71875rem * var(--ls-k, 1));
   cursor: pointer;
 }
 .ls-print-btn:hover {
@@ -2186,7 +2223,7 @@ html:has([data-module-shell]) {
 .ls-title {
   margin: 0 0 0.25rem;
   font-family: var(--font-heading);
-  font-size: 1.375rem; /* 22px */
+  font-size: calc(1.375rem * var(--ls-k, 1)); /* 22px */
   line-height: 1.2;
   letter-spacing: -0.02em;
   color: var(--ink);
@@ -2197,13 +2234,13 @@ html:has([data-module-shell]) {
 }
 .ls-subtitle {
   margin: 0 0 0.625rem;
-  font-size: 0.75rem; /* 12px */
+  font-size: calc(0.75rem * var(--ls-k, 1)); /* 12px */
   line-height: 1.4;
   color: var(--ink-muted);
 }
 @container (max-width: 28rem) {
   .ls-title {
-    font-size: 1.25rem;
+    font-size: calc(1.25rem * var(--ls-k, 1));
   }
 }
 
@@ -2220,12 +2257,6 @@ html:has([data-module-shell]) {
   width: 100%;
   background: var(--line);
   transform-origin: left center;
-}
-.ls-fin-desktop thead .ls-rule-mid,
-.ls-fin-desktop tbody tr.above-total .ls-rule-mid,
-.ls-fin-subtable thead .ls-rule-mid,
-.ls-fin-subtable tbody tr.above-total .ls-rule-mid {
-  background: var(--ink);
 }
 @keyframes ls-rule-draw {
   from { transform: scaleX(0); }
@@ -2257,13 +2288,13 @@ html:has([data-module-shell]) {
   min-width: 0;
 }
 .ls-kpi-label {
-  font-size: 0.6875rem; /* 11px */
+  font-size: calc(0.6875rem * var(--ls-k, 1)); /* 11px */
   line-height: 1.3;
   color: var(--ink-muted);
 }
 .ls-kpi-val {
   overflow-wrap: anywhere;
-  font-size: 0.96875rem; /* 15.5px */
+  font-size: calc(0.96875rem * var(--ls-k, 1)); /* 15.5px */
   line-height: 1.25;
   letter-spacing: -0.01em;
   color: var(--ink);
@@ -2273,7 +2304,7 @@ html:has([data-module-shell]) {
 .ls-kpi-val[data-tone='bad'] { color: var(--bad); }
 .ls-kpi-val[data-tone='warn'] { color: var(--warn); }
 .ls-kpi-sub {
-  font-size: 0.6875rem; /* 11px */
+  font-size: calc(0.6875rem * var(--ls-k, 1)); /* 11px */
   line-height: 1.3;
   color: var(--ink-muted);
   margin: 0;
@@ -2298,86 +2329,131 @@ html:has([data-module-shell]) {
   color: var(--link);
 }
 
-/* --- Stage 3: Unified Side-by-Side Finance Table (Desktop 4-col, Mobile stacked) --- */
-.ls-fin-desktop {
-  width: 100%;
-  border-collapse: collapse;
-  table-layout: fixed;
+/* --- Stage 3 (REV47): cost of the project | means of finance, two columns of rows, totals on one line; stacked on a phone --- */
+.ls-shell,
+.ls-in-sheet {
+  /* The guides that tie a row's label to its figure: a whisper line between rows and a faint tint on every other one. */
+  --ls-hair: color-mix(in oklch, var(--ink) 7.5%, transparent);
+  --ls-guide: color-mix(in oklch, var(--ink) 4.5%, transparent);
+  --ls-tint: color-mix(in oklch, var(--ink) 2.8%, transparent);
+  --ls-frac: color-mix(in oklch, var(--ink) 60%, transparent);
 }
-.ls-fin-desktop .col-label { width: 33.5%; }
-.ls-fin-desktop .col-amt { width: 14%; }
-.ls-fin-desktop .col-gutter { width: 5%; }
-.ls-fin-desktop th,
-.ls-fin-subtable th {
-  text-align: left;
-  font-size: 0.71875rem; /* 11.5px */
-  letter-spacing: 0.03em;
+.dark body[data-look='new'] .ls-shell,
+.dark body[data-look='new'] .ls-in-sheet {
+  --ls-hair: color-mix(in oklch, var(--ink) 12%, transparent);
+  --ls-guide: color-mix(in oklch, var(--ink) 8%, transparent);
+  --ls-tint: color-mix(in oklch, var(--ink) 4.5%, transparent);
+}
+.ls-fin-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: auto 1fr auto auto;
+  column-gap: 1.25rem;
+}
+.ls-fin-col { display: contents; }
+.ls-fin-col:nth-child(2) > * { grid-column: 2; }
+.ls-fin-col > .ls-col-head { grid-row: 1; }
+.ls-fin-col > .ls-fin-rows { grid-row: 2; }
+.ls-fin-col > .ls-fin-total { grid-row: 3; }
+.ls-fin-col > .ls-fin-memo { grid-row: 4; }
+.ls-col-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0 2px 5px;
+  border-bottom: 1px solid var(--ink);
+  font-size: calc(0.6875rem * var(--ls-k, 1));
+  letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--ink);
-  padding: 0 0 0.375rem 0;
-  vertical-align: bottom;
+  color: var(--ink-muted);
 }
-.ls-fin-desktop th.amt,
-.ls-fin-desktop td.amt,
-.ls-fin-subtable th.amt,
-.ls-fin-subtable td.amt {
-  text-align: right;
+.ls-col-unit { text-transform: none; letter-spacing: 0; white-space: nowrap; }
+.ls-fin-rows { display: flex; flex-direction: column; padding-top: 2px; }
+.ls-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.75rem;
+  padding: 3.5px 6px;
+  margin-inline: -4px;
+  font-size: calc(0.75rem * var(--ls-k, 1));
+  line-height: 1.4;
 }
-.ls-fin-desktop td,
-.ls-fin-subtable td {
-  font-size: 0.75rem; /* 12px */
-  color: var(--ink);
-  padding: 0.3125rem 0;
-  vertical-align: baseline;
-}
-.ls-fin-desktop tr.rule-row td,
-.ls-fin-subtable tr.rule-row td {
-  padding: 0;
-  height: 1px;
-}
-.ls-fin-desktop tr.rule-row.above-total td,
-.ls-fin-subtable tr.rule-row.above-total td {
-  padding-top: 0.35rem;
-  padding-bottom: 0;
-}
-.ls-fin-desktop tr.ls-fin-total td,
-.ls-fin-subtable tr.ls-fin-total td {
-  padding-top: 0.45rem;
-  padding-bottom: 0.125rem;
-  font-weight: 700 !important;
-  color: var(--ink);
-}
-.ls-fin-edit-btn {
+.ls-row-btn {
   appearance: none;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.75rem;
+  width: 100%;
+  margin: 0;
+  padding: 0;
   border: 0;
-  padding: 0.0625rem 0;
   background: transparent;
   font: inherit;
   color: inherit;
   text-align: left;
   cursor: pointer;
-  border-bottom: 1px dashed transparent;
 }
-.ls-fin-edit-btn.is-amt {
-  text-align: right;
+.ls-row-btn:hover .ls-row-val,
+.ls-row-btn.is-editing .ls-row-val { color: var(--link); }
+.ls-row-label { min-width: 0; color: var(--ink-muted); overflow-wrap: break-word; }
+.ls-row-val { flex: none; color: var(--ink); text-align: right; white-space: nowrap; }
+.ls-fin-total {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.75rem;
+  margin-top: 2px;
+  padding: 5px 2px 0;
+  border-top: 1px solid var(--ink);
+  font-size: calc(0.75rem * var(--ls-k, 1));
+  color: var(--ink);
 }
-.ls-fin-edit-btn:hover,
-.ls-fin-edit-btn.is-editing {
-  color: var(--link);
-  border-bottom-color: var(--link);
+.ls-fin-memo { display: flex; flex-direction: column; padding-top: 4px; }
+.ls-fin-memo:empty { padding: 0; }
+.ls-row.is-memo { font-size: calc(0.6875rem * var(--ls-k, 1)); line-height: 1.35; padding-block: 2px; }
+.ls-row.is-memo .ls-row-label,
+.ls-row.is-memo .ls-row-val { color: var(--ink-muted); }
+@container (max-width: 28.99rem) {
+  .ls-fin-grid { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
+  .ls-fin-col > *, .ls-fin-col:nth-child(2) > * { grid-column: 1; grid-row: auto; }
+  .ls-fin-col + .ls-fin-col > .ls-col-head { margin-top: 0.875rem; }
 }
-.ls-fin-mobile {
-  display: none;
-  flex-direction: column;
-  gap: 1rem;
+
+/* REV47, alternating tint: a whisper line between ordinary rows and a faint tint on every other one; never under the last
+   row of a group (the total's rule or the next head sits there). */
+.ls-fin-rows > .ls-row:nth-child(even),
+.ls-lines > .ls-ops-item-wrap:nth-child(even) > .ls-ops-item,
+.ls-ratio-list > .ls-ratio-item-wrap:nth-child(even) > .ls-ratio-row {
+  background: var(--ls-tint);
 }
-.ls-fin-subtable {
-  width: 100%;
-  border-collapse: collapse;
+.ls-fin-rows > .ls-row:not(:last-child),
+.ls-lines > .ls-ops-item-wrap:not(:last-child),
+.ls-ratio-list > .ls-ratio-item-wrap:not(:last-child) {
+  border-bottom: 1px solid var(--ls-guide);
 }
-@container (max-width: 27.99rem) {
-  .ls-fin-desktop { display: none; }
-  .ls-fin-mobile { display: flex; }
+
+/* REV47: the returns and worth under the five figures, parted from them by a hairline. */
+.ls-returns { margin-top: -0.375rem; }
+.ls-returns-band {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem 1rem;
+  margin: 0;
+  padding-top: 0.625rem;
+  border-top: 1px solid var(--ls-hair);
+}
+.ls-ret-item { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.ls-ret-label { font-size: calc(0.6875rem * var(--ls-k, 1)); line-height: 1.3; color: var(--ink-muted); }
+.ls-ret-val { margin: 0; font-size: calc(0.90625rem * var(--ls-k, 1)); line-height: 1.3; color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ls-ret-sub { margin: 0; font-size: calc(0.65625rem * var(--ls-k, 1)); line-height: 1.3; color: var(--ink-muted); }
+@container (max-width: 28.99rem) {
+  .ls-returns-band { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ls-ret-item[data-id='npv'] { grid-column: 1 / -1; }
+  .ls-ret-val { font-size: calc(0.96875rem * var(--ls-k, 1)); }
 }
 
 /* --- Stage 4: Section Headers & Borderless 2-Col Operations & Ratios --- */
@@ -2389,34 +2465,17 @@ html:has([data-module-shell]) {
 .ls-section-title {
   margin: 0;
   font-family: var(--font-heading);
-  font-size: 0.75rem; /* 12px */
+  font-size: calc(0.75rem * var(--ls-k, 1)); /* 12px */
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--ink);
 }
-.ls-ops-grid {
-  display: grid;
-  grid-template-columns: 1.06fr 0.94fr;
-  gap: 1.5rem;
-  align-items: start;
-}
-@container (max-width: 28rem) {
-  .ls-ops-grid {
-    grid-template-columns: 1fr;
-    gap: 1rem;
-  }
-}
-.ls-ops-col {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  min-width: 0;
-}
 .ls-ops-subhead {
-  font-size: 0.6875rem; /* 11px */
+  font-size: calc(0.6875rem * var(--ls-k, 1)); /* 11px */
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--ink-muted);
+  color: var(--ls-head, var(--ink-muted));
+  font-weight: 500;
 }
 
 .ls-chapters-clean {
@@ -2447,7 +2506,7 @@ html:has([data-module-shell]) {
   color: var(--link);
 }
 .ls-ch-state {
-  font-size: 0.6875rem;
+  font-size: calc(0.6875rem * var(--ls-k, 1));
   color: var(--ink-muted);
   white-space: nowrap;
 }
@@ -2494,7 +2553,7 @@ html:has([data-module-shell]) {
   flex: 0 1 auto;
   min-width: 4.5rem;
   max-width: 48%;
-  font-size: 0.71875rem; /* 11.5px */
+  font-size: calc(0.71875rem * var(--ls-k, 1)); /* 11.5px */
   line-height: 1.4;
   color: var(--ink-muted);
   overflow-wrap: break-word;
@@ -2505,7 +2564,7 @@ html:has([data-module-shell]) {
 .ls-ops-item-val {
   flex: 1 1 0%;
   min-width: 0;
-  font-size: 0.75rem; /* 12px */
+  font-size: calc(0.75rem * var(--ls-k, 1)); /* 12px */
   line-height: 1.4;
   color: var(--ink);
   text-align: right;
@@ -2515,93 +2574,112 @@ html:has([data-module-shell]) {
   color: var(--warn);
 }
 .ls-ops-item-sub {
-  font-size: 0.6875rem;
+  font-size: calc(0.6875rem * var(--ls-k, 1));
   color: var(--ink-muted);
 }
 .ls-row-warn {
-  font-size: 0.71875rem;
+  font-size: calc(0.71875rem * var(--ls-k, 1));
   color: var(--warn);
 }
 .ls-row-warn.is-note {
   color: var(--ink-muted);
 }
 .ls-row-changed {
-  font-size: 0.71875rem;
+  font-size: calc(0.71875rem * var(--ls-k, 1));
   color: var(--good);
 }
 .ls-sums {
   margin-top: 0.25rem;
 }
+/* REV47: at the end the micro-heads step back (each line still opens its step; a head shows again on keyboard focus), and
+   the groups part by space alone. */
+.ls-chapters-clean[data-final] .ls-ch-head:not(:focus-visible) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.ls-chapters-clean[data-final] { gap: 6px; }
+/* The rail's own spacing for its steps stops at the sheet's edge: the outline sits right under its section's rule. */
+.ls-doc nav[data-steps] { margin-top: 0; padding: 0; }
+.ls-chapters-clean[data-final] .ls-lines { gap: 0; }
+.ls-chapters-clean[data-final] .ls-sums { margin-top: 0; }
+.ls-chapters-clean[data-final] .ls-ops-item { padding: 3.5px 6px; margin-inline: -4px; width: calc(100% + 8px); border-radius: 0; }
+.ls-chapters-clean[data-final] .ls-ops-item-label { max-width: 62%; }
+/* A sum on the sheet reads as the mockup's total: one ink rule above, the figure bold, no double rule. */
+.ls-sums .review-total { margin-top: 2px; padding: 5px 2px 0; font-size: calc(0.75rem * var(--ls-k, 1)); border-top: 1px solid var(--ink); }
+.ls-sums .review-total .review-label,
+.ls-sums .review-total .review-val { font-size: calc(0.75rem * var(--ls-k, 1)); line-height: 1.4; max-width: none; }
+.ls-sums .review-total .review-label { font-weight: 700 !important; color: var(--ink); }
+.ls-sums .review-total .review-val { font-weight: 700 !important; border-bottom: 0; padding-bottom: 0; }
+.ls-sums .review-total.is-quiet { padding: 3.5px 2px; border-top: 1px solid var(--ls-guide); }
+.ls-sums .review-total.is-quiet .review-label { font-weight: 400 !important; color: var(--ink-muted); }
+.ls-sums .review-total.is-quiet .review-val { font-weight: 400 !important; }
+.ls-sums .review-chart { margin: 7px 2px 4px; }
+.ls-sums .review-note { font-size: calc(0.71875rem * var(--ls-k, 1)); line-height: 1.35; }
+.ls-sums .review-bar { height: 7px; border: 0; border-radius: 3px; }
+.ls-sums .review-legend { font-size: calc(0.6875rem * var(--ls-k, 1)); gap: 4px 18px; }
 
 /* Ratio list (Right col of Operations & Viability) */
-.ls-verdict-row {
-  display: flex;
-  flex-direction: column;
-  gap: 0.125rem;
-  padding-bottom: 0.25rem;
-}
-.ls-verdict-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  font-size: 1rem;
-  font-weight: 700 !important;
-  color: var(--good);
-}
-.ls-verdict-badge[data-ok='false'] {
-  color: var(--bad);
-}
-.ls-verdict-summary {
-  margin: 0;
-  font-size: 0.71875rem;
-  line-height: 1.4;
-  color: var(--ink-muted);
-}
-.ls-ratio-list {
-  display: flex;
-  flex-direction: column;
-  gap: 0.3125rem;
-}
+/* REV47: a key ratio on one line: its name, its figure, then its year and benchmark; on a phone the year and benchmark go under. */
+.ls-ratio-list { display: flex; flex-direction: column; }
 .ls-ratio-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 0.625rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-areas: 'label figure meta';
+  align-items: center;
+  column-gap: 6px;
   width: 100%;
-  font-size: 0.75rem; /* 12px */
+  padding: 4px 6px;
+  margin-inline: -4px;
+  width: calc(100% + 8px);
+  font-size: calc(0.75rem * var(--ls-k, 1));
   line-height: 1.4;
+  border-radius: 2px;
 }
 .ls-ratio-btn {
   appearance: none;
   border: 0;
-  padding: 0.125rem 0.25rem;
-  margin-inline: -0.25rem;
-  border-radius: 0.25rem;
   background: transparent;
+  font-family: inherit;
+  color: inherit;
   text-align: left;
   cursor: pointer;
 }
 .ls-ratio-btn:hover,
 .ls-ratio-btn.is-editing {
-  background: color-mix(in oklch, var(--ink) 5%, transparent);
+  background: color-mix(in oklch, var(--ink) 6%, transparent) !important;
 }
-.ls-ratio-key {
-  color: var(--ink-muted);
-  min-width: 0;
-  flex: 1 1 52%;
-}
-.ls-ratio-val {
-  color: var(--ink);
-  text-align: right;
-  flex: 0 1 48%;
-}
-.ls-ratio-val.alert {
-  color: var(--bad);
+.ls-ratio-key { grid-area: label; min-width: 0; color: var(--ink-muted); }
+.ls-ratio-fig { grid-area: figure; color: var(--ink); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ls-ratio-fig.alert { color: var(--bad); }
+.ls-ratio-meta { grid-area: meta; padding-left: 4px; color: var(--ink-muted); white-space: nowrap; font-size: calc(0.71875rem * var(--ls-k, 1)); }
+.ls-ratio-bench { color: var(--ink-muted); }
+/* A ratio written "A ÷ B" as a true fraction, its qualifier beside it. */
+.ls-frac-wrap { display: inline-flex; align-items: center; gap: 7px; vertical-align: middle; }
+.ls-frac { display: inline-flex; flex-direction: column; align-items: stretch; text-align: center; font-size: calc(0.71875rem * var(--ls-k, 1)); line-height: 1.18; }
+.ls-frac-num { padding: 0 3px 2px; border-bottom: 1px solid var(--ls-frac); }
+.ls-frac-den { padding: 2px 3px 0; }
+.ls-frac-note { font-size: calc(0.71875rem * var(--ls-k, 1)); color: var(--ink-muted); white-space: nowrap; }
+@container (max-width: 28.99rem) {
+  .ls-ratio-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: 'label figure' 'meta meta';
+    row-gap: 2px;
+    column-gap: 12px;
+    padding-block: 6px;
+  }
+  .ls-ratio-key { color: var(--ink); }
+  .ls-ratio-fig { font-size: calc(0.84375rem * var(--ls-k, 1)); }
+  .ls-ratio-meta { text-align: left; white-space: normal; line-height: 1.3; }
+  .ls-frac-wrap { flex-wrap: wrap; gap: 4px 6px; }
 }
 .ls-takeaways {
   margin: 0.25rem 0 0;
   padding-left: 1rem;
-  font-size: 0.75rem;
+  font-size: calc(0.75rem * var(--ls-k, 1));
   line-height: 1.42;
   color: var(--ink);
   display: grid;
@@ -2609,7 +2687,7 @@ html:has([data-module-shell]) {
 }
 .ls-empty-hint {
   margin: 0.25rem 0;
-  font-size: 0.78125rem;
+  font-size: calc(0.78125rem * var(--ls-k, 1));
   line-height: 1.45;
   color: var(--ink-muted);
 }
@@ -2632,7 +2710,7 @@ html:has([data-module-shell]) {
 .ls-inline-label {
   display: grid;
   gap: 0.25rem;
-  font-size: 0.75rem;
+  font-size: calc(0.75rem * var(--ls-k, 1));
   color: var(--ink-muted);
 }
 .ls-inline-field {
@@ -2650,20 +2728,20 @@ html:has([data-module-shell]) {
   outline-offset: 1px;
 }
 .ls-inline-unit {
-  font-size: 0.875rem;
+  font-size: calc(0.875rem * var(--ls-k, 1));
   color: var(--ink-muted);
 }
 .ls-inline-input {
   width: 100%;
   min-width: 0;
   background: transparent;
-  font-size: 0.875rem;
+  font-size: calc(0.875rem * var(--ls-k, 1));
   color: var(--ink);
   outline: none;
 }
 .ls-inline-hint {
   margin: 0;
-  font-size: 0.71875rem;
+  font-size: calc(0.71875rem * var(--ls-k, 1));
   color: var(--ink-muted);
 }
 .ls-inline-opts {
@@ -2679,7 +2757,7 @@ html:has([data-module-shell]) {
   border-radius: 9999px;
   border: 1px solid var(--edge);
   background: var(--field);
-  font-size: 0.78125rem;
+  font-size: calc(0.78125rem * var(--ls-k, 1));
   color: var(--ink);
   cursor: pointer;
 }
@@ -2703,7 +2781,7 @@ html:has([data-module-shell]) {
   border-radius: 9999px;
   background: var(--ink);
   color: var(--canvas);
-  font-size: 0.78125rem;
+  font-size: calc(0.78125rem * var(--ls-k, 1));
   font-weight: 600 !important;
   cursor: pointer;
 }
@@ -2712,7 +2790,7 @@ html:has([data-module-shell]) {
   align-items: center;
   min-height: 2rem;
   padding: 0 0.5rem;
-  font-size: 0.78125rem;
+  font-size: calc(0.78125rem * var(--ls-k, 1));
   color: var(--ink-muted);
   cursor: pointer;
 }
@@ -2778,7 +2856,7 @@ html:has([data-module-shell]) {
   display: flex;
   align-items: flex-start;
   gap: 0.375rem;
-  font-size: 0.6875rem; /* 11px - high contrast & readable */
+  font-size: calc(0.6875rem * var(--ls-k, 1)); /* 11px - high contrast & readable */
   line-height: 1.48;
   color: var(--ink-muted);
 }
@@ -2841,6 +2919,64 @@ html:has([data-module-shell]) {
   }
 }
 
+/* REV47, the sheet's type to Rahul's mockup (at-a-glance-redesign-v2): rows 12.5 px (13 on a narrow sheet), labels a step
+   lighter than the figures, heads 11 px. */
+.ls-doc {
+  --ls-fs: calc(0.78125rem * var(--ls-k, 1));
+  --ls-ink-2: color-mix(in oklch, var(--ink) 70%, var(--ink-muted));
+  /* UX-47.3: the small caps heads (sections, columns) in near-ink and a touch heavier, never the light grey. */
+  --ls-head: color-mix(in oklch, var(--ink) 80%, var(--ink-muted));
+  gap: 1rem;
+}
+.ls-kicker-row { font-size: calc(0.6875rem * var(--ls-k, 1)); }
+.ls-title { font-size: calc(1.3125rem * var(--ls-k, 1)); }
+.ls-header .ls-rule-strong { margin-top: 0.25rem; background: var(--line); animation: none; }
+.ls-kpi-band { gap: 0.5rem 0.75rem; }
+.ls-kpi-val { font-size: calc(0.9375rem * var(--ls-k, 1)); line-height: 1.2; letter-spacing: -0.015em; }
+.ls-kpi-sub { font-size: calc(0.65625rem * var(--ls-k, 1)); line-height: 1.25; }
+.ls-returns-band { gap: 0.5rem 1rem; padding-top: 9px; }
+.ls-col-head { letter-spacing: 0.05em; border-bottom-color: var(--line); color: var(--ls-head); font-weight: 500; }
+.ls-col-unit { font-weight: 400; color: var(--ink-muted); }
+.ls-col-unit { font-size: calc(0.65625rem * var(--ls-k, 1)); letter-spacing: 0.02em; }
+.ls-row, .ls-fin-total { font-size: var(--ls-fs); }
+.ls-row-label { color: var(--ls-ink-2); }
+.ls-row.is-memo { font-size: calc(0.6875rem * var(--ls-k, 1)); line-height: 1.3; padding-top: 4px; }
+.ls-row.is-memo .ls-row-label { color: var(--ls-ink-2); }
+.ls-section-head-wrap { gap: 5px; }
+.ls-doc .ls-section-title { font-family: inherit; font-weight: 500; font-size: calc(0.6875rem * var(--ls-k, 1)); letter-spacing: 0.05em; color: var(--ls-head); }
+.ls-chapters-clean[data-final] .ls-ops-item-label { font-size: var(--ls-fs); color: var(--ls-ink-2); }
+.ls-chapters-clean[data-final] .ls-ops-item-val { font-size: var(--ls-fs); }
+.ls-chapters-clean[data-final] .ls-ops-item-label .ls-ops-item-sub { margin-left: 6px; font-size: calc(0.71875rem * var(--ls-k, 1)); color: var(--ink-muted); white-space: nowrap; }
+.ls-sums .review-total .review-label,
+.ls-sums .review-total .review-val { font-size: var(--ls-fs); }
+.ls-sums .review-total.is-quiet .review-label { color: var(--ls-ink-2); }
+.ls-sums .review-chart > .review-note:first-child { font-size: calc(0.71875rem * var(--ls-k, 1)); color: var(--ls-ink-2); }
+.ls-sums .review-total { margin-top: 3px; padding-top: 4.5px; }
+.ls-ratio-row { font-size: var(--ls-fs); }
+.ls-ratio-key { padding-right: 12px; color: var(--ls-ink-2); }
+.ls-ratio-meta { font-size: var(--ls-fs); color: var(--ls-ink-2); }
+.ls-ratio-bench { color: var(--ink-muted); }
+.ls-notes-grid { column-gap: 20px; row-gap: 0; }
+.ls-note-item { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 4px; align-items: start; font-size: calc(0.6875rem * var(--ls-k, 1)); line-height: 1.38; color: var(--ink-muted); }
+/* A button lines up by its last line, so the number sits at the top, level with the first line, by the button's padding;
+   a line that is not a button takes the same padding, so every row keeps one pitch. */
+.ls-note-body:not(:has(.ls-note-btn)) { padding-block: 4.5px; }
+.ls-note-num { color: var(--ink-muted); text-align: right; font-variant-numeric: tabular-nums; padding-top: 4.5px; }
+.ls-note-what { color: var(--ls-ink-2); }
+/* WCAG 2.2 target size (the smoke check's axe): each line at least 24 px tall, so the lines sit a little looser than the mockup. */
+.ls-note-btn { display: inline; padding-block: 4.5px; }
+@container (max-width: 28.99rem) {
+  .ls-doc { --ls-fs: calc(0.8125rem * var(--ls-k, 1)); }
+  .ls-title { font-size: calc(1.1875rem * var(--ls-k, 1)); }
+  .ls-kpi-band { gap: 0.625rem 0.875rem; }
+  .ls-kpi-val { font-size: calc(1rem * var(--ls-k, 1)); }
+  .ls-returns-band { gap: 0.625rem 0.875rem; padding-top: 10px; }
+  .ls-chapters-clean[data-final] .ls-ops-item-label .ls-ops-item-sub { display: block; margin: 1px 0 0; white-space: normal; }
+  .ls-ratio-key { padding-right: 0; color: var(--ink); }
+  .ls-ratio-meta { font-size: calc(0.71875rem * var(--ls-k, 1)); color: var(--ink-muted); }
+  .ls-note-item { font-size: calc(0.71875rem * var(--ls-k, 1)); }
+}
+
 @media print {
   [data-bar-col], [data-desk-head], [data-desk-main], .ls-phone-bar, .ls-print-btn, .ls-supporting > summary {
     display: none !important;
@@ -2849,7 +2985,40 @@ html:has([data-module-shell]) {
     border: 0 !important;
     box-shadow: none !important;
     padding: 0 !important;
+    page: glance;
+    font-size: 10.5px;
+    line-height: 1.3;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
   }
+  /* REV47: one A4 page, the type a step smaller, groups kept whole. */
+  .ls-shell .ls-doc { gap: 8px; }
+  .ls-shell .ls-title { font-size: 18px; }
+  .ls-shell .ls-kpi-val { font-size: 13.5px; }
+  .ls-shell .ls-ret-val { font-size: 13px; }
+  .ls-shell .ls-row, .ls-shell .ls-ratio-row, .ls-shell .ls-ops-item, .ls-shell .ls-chapters-clean[data-final] .ls-ops-item { padding-block: 1.5px; }
+  .ls-shell .ls-frac { font-size: 9.5px; }
+  .ls-shell .ls-notes-grid { font-size: 9.5px; }
+  .ls-shell .ls-doc { --ls-fs: 10.5px; }
+  /* The operations run in two columns on paper, so the whole sheet keeps to one A4 page. */
+  .ls-shell .ls-chapters-clean[data-final] { display: block; columns: 2; column-gap: 28px; }
+  .ls-shell .ls-chapters-clean[data-final] > .ls-ch-clean { break-inside: avoid; margin-bottom: 3px; }
+  .ls-shell .ls-chapters-clean[data-final] .ls-ops-item-sub, .ls-shell .ls-ret-sub, .ls-shell .ls-kpi-sub { font-size: 9.5px; }
+  .ls-shell .ls-sums { gap: 2px; }
+  .ls-shell .ls-sums .review-total { padding-block: 3px; }
+  .ls-shell .ls-ratio-key, .ls-shell .ls-ratio-fig, .ls-shell .ls-ratio-meta { font-size: 10.5px; }
+  .ls-shell .ls-notes-grid { row-gap: 0; }
+  .ls-shell .ls-note-item, .ls-shell .ls-note-btn, .ls-shell .ls-note-num, .ls-shell .ls-note-body { font-size: 9.5px; line-height: 1.3; padding-block: 0; min-height: 0; }
+  .ls-shell .ls-ch-clean, .ls-shell .ls-ratio-item-wrap, .ls-shell .ls-fin-grid, .ls-shell .ls-returns, .ls-shell .ls-kpis { break-inside: avoid; }
+  .ls-shell .ls-sec-head { break-after: avoid; }
+}
+@page glance { size: A4 portrait; margin: 10mm 12mm; }
+/* REV47: Print A4 puts the sheet alone on the page: every box that does not hold it goes, every box that does shows, even the
+   desk's column a narrow page hides. */
+@media print {
+  html[data-print-glance] :is(body, body *):has(aside.ls-shell[data-glance]) > :not(:has(aside.ls-shell[data-glance])):not(aside.ls-shell[data-glance]) { display: none !important; }
+  html[data-print-glance] :is(body *):has(aside.ls-shell[data-glance]):not(astro-island) { display: block !important; margin: 0 !important; padding: 0 !important; max-width: none !important; width: auto !important; }
+  html[data-print-glance] aside.ls-shell[data-glance] { position: static !important; display: block !important; width: auto !important; }
 }
 
 /* ---- Equal-sized Toggle & Worked Example Pills ---- */

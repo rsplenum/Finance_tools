@@ -4,7 +4,7 @@
  * of bars, and tables whose rows continue on the next page with their header, and whose columns split into further
  * tables when there are too many for the width. Pure: drawing operators in memory, no DOM.
  */
-import { limitScale, limitsShort, noteOf, shortOnTiles, type Block, type Chart, type Cover, type Doc, type Drawing, type Limits, type Part, type Row, type Table, type Test, type TierDrawing, signed, testsKey, tierScale, tightInKey } from './doc';
+import { fractionOf, limitScale, limitsShort, noteOf, rowsKey, shortOnTiles, type Block, type Chart, type Cover, type Doc, type Drawing, type Limits, type Part, type Row, type Table, type Test, type TierDrawing, signed, testsKey, tierScale, tightInKey } from './doc';
 import { levelShare } from '../worked/level-scale';
 import { glyphs, pt, textWidth, wrap, type Font } from './face';
 import { glanceMarks, type Tone } from './glance';
@@ -20,7 +20,7 @@ export const PAGE_W = 595.28, PAGE_H = 841.89, LEFT = 42, WIDTH = PAGE_W - 2 * L
  */
 export const TYPE = { label: 10, body: 10.5, key: 14, title: 18 } as const;
 export const SHORT = '0.72 0.17 0.12 rg';
-export const INK = '0.1 g', MUTED = '0.4 g', SHADE = '0.925 g', NAVY = '0.11 0.2 0.36 rg', NAVY_LINE = '0.11 0.2 0.36 RG';
+export const INK = '0.1 g', MUTED = '0.32 g', SHADE = '0.925 g', NAVY = '0.11 0.2 0.36 rg', NAVY_LINE = '0.11 0.2 0.36 RG';
 export const num = (x: number) => String(Math.round(x * 100) / 100);
 /** Text as the face's glyph numbers, two bytes each (Identity-H). */
 const hex = (t: string) => glyphs(t).map((g) => g.toString(16).padStart(4, '0')).join('');
@@ -578,10 +578,11 @@ function table(L: Layout, t: Table) {
       if (L.y - rowHeight(t, r, m, end - LEFT) < BOTTOM) { L.newPage(); header(); }
       // A total in bold under a light hairline across its figures; a ratio is a total too (INK1).
       if (r.kind) { L.rule(LEFT + keyW, end, L.y, 0.5, 0.7); L.y -= 3; }
-      lines.forEach((line, i) => L.text(LEFT, L.y - size - i * lh, line, f, size));
+      const ink = r.note ? MUTED : INK;
+      lines.forEach((line, i) => L.text(LEFT, L.y - size - i * lh, line, f, size, ink));
       g.forEach((j, k) => {
         const text = r.cells[j + 1]?.text ?? '';
-        if (!t.columns[j + 1].wrap) return L.right(rights[k] - pad, L.y - size, text, f, size);
+        if (!t.columns[j + 1].wrap) return L.right(rights[k] - pad, L.y - size, text, f, size, ink);
         wrap(text, f, size, colW[j] - 2 * pad).forEach((line, i) => L.text(rights[k] - colW[j] - extra + pad, L.y - size - i * lh, line, f, size));
       });
       L.y -= rowLines(t, r, m) * lh;
@@ -641,7 +642,8 @@ function mark(L: Layout, cx: number, cy: number, r: number, ok: boolean) {
  * benchmark as a sign ("≥ 1.25"), named once in the line under the title (`testsKey`). Say it once (REP1): only a tile
  * that falls short says so, with its mark, on the warning tint under an amber edge; the tiles that meet stand quiet.
  */
-function tests(L: Layout, b: { title: string; targetName: string; items: Test[]; said?: string }) {
+function tests(L: Layout, b: { title: string; targetName: string; items: Test[]; said?: string; rows?: boolean }) {
+  if (b.rows) return testRows(L, b);
   const { title, items, said } = b, key = testsKey(b) ?? '';
   // Four tiles to a row at most (the project report tests eight ratios, O2c), all rows on the same columns.
   const gap = 8, cols = Math.min(4, Math.max(1, items.length)), w = (WIDTH - gap * (cols - 1)) / cols, pad = 9;
@@ -676,6 +678,50 @@ function tests(L: Layout, b: { title: string; targetName: string; items: Test[];
     });
     L.y -= h + 6;
   }
+  if (saidLines.length) L.lines(saidLines, LEFT, SIZE, 'R', INK);
+  L.y -= 2;
+}
+
+/**
+ * Tests a line each, as the live sheet sets its Key ratios (UX-47.5): the name (a "÷" name as a stacked fraction, its
+ * qualifier beside it), the figure, then its year and benchmark in grey; a miss in the colour for what falls short, marked.
+ */
+function testRows(L: Layout, b: { title: string; targetName: string; items: Test[]; said?: string }) {
+  const { title, items, said } = b, key = rowsKey(b) ?? '', small = LABEL, fig = LEFT + WIDTH * 0.5, meta = fig + 12;
+  const saidLines = said ? wrap(said, 'R', SIZE, WIDTH) : [];
+  // The year beside the figure, wrapped where a long one would run past the benchmark ("2027-28 on the project’s own assets").
+  const lead = (t: Test) => (t.ok ? 0 : 12 + (shortOnTiles(b) ? textWidth(t.word, 'R', LABEL) + 8 : 0));
+  const subLines = (t: Test) => (t.sub ? wrap(t.sub, 'R', LABEL, LEFT + WIDTH - meta - lead(t) - textWidth(t.target, 'R', LABEL) - 10) : []);
+  const height = (t: Test) => Math.max(fractionOf(t.label) ? 2 * small + 13 : 21, subLines(t).length * 12.5 + 8);
+  L.y -= 10;
+  const keyBeside = textWidth(title, 'B', TYPE.key) + 16 + textWidth(key, 'R', LABEL) <= WIDTH, top = keyBeside || !key ? 24 : 37;
+  L.room(top + height(items[0]) * Math.min(3, items.length));
+  L.text(LEFT, L.y - TYPE.key, title, 'B', TYPE.key);
+  if (keyBeside) L.right(LEFT + WIDTH, L.y - TYPE.key, key, 'R', LABEL, MUTED); else L.text(LEFT, L.y - 30, key, 'R', LABEL, MUTED);
+  L.rule(LEFT, LEFT + WIDTH, L.y - top + 4, 0.6, 0.25);
+  L.y -= top - 2;
+  items.forEach((t, i) => {
+    const h = height(t), mid = L.y - h / 2, f = fractionOf(t.label);
+    L.room(h + (i === items.length - 1 ? saidLines.length * LH : 0));
+    if (f) {
+      // The top over the bottom, a hairline between, each centred on the wider; the qualifier after, in grey.
+      const den = f.den.charAt(0).toUpperCase() + f.den.slice(1), w = Math.max(textWidth(f.top, 'R', small), textWidth(den, 'R', small)) + 6;
+      L.text(LEFT + (w - textWidth(f.top, 'R', small)) / 2, mid + 3, f.top, 'R', small);
+      L.rule(LEFT, LEFT + w, mid, 0.5, 0.35);
+      L.text(LEFT + (w - textWidth(den, 'R', small)) / 2, mid - 3 - small * 0.78, den, 'R', small);
+      if (f.note) L.text(LEFT + w + 6, mid - 3.5, f.note, 'R', small, MUTED);
+    } else L.text(LEFT, mid - 3.5, t.label, 'R', LABEL);
+    L.right(fig, mid - 3.5, t.value, 'B', 11, t.ok ? INK : SHORT);
+    let x = meta;
+    if (!t.ok) { mark(L, x + 4.5, mid, 4.5, false); x += 12; if (shortOnTiles(b)) { L.text(x, mid - 3.5, t.word, 'R', LABEL, SHORT); x += textWidth(t.word, 'R', LABEL) + 8; } }
+    const sl = subLines(t), y0 = mid - 3.5 + ((sl.length - 1) * 12.5) / 2;
+    sl.forEach((line, k) => L.text(x, y0 - k * 12.5, line, 'R', LABEL, MUTED));
+    if (sl.length) x += Math.max(...sl.map((line) => textWidth(line, 'R', LABEL))) + 10;
+    L.text(x, mid - 3.5, t.target, 'R', LABEL, MUTED);
+    L.y -= h;
+    if (i < items.length - 1) L.rule(LEFT, LEFT + WIDTH, L.y, 0.4, 0.85);
+  });
+  L.y -= 8;
   if (saidLines.length) L.lines(saidLines, LEFT, SIZE, 'R', INK);
   L.y -= 2;
 }

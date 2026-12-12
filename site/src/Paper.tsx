@@ -6,11 +6,12 @@
  */
 import { createContext } from 'preact';
 import { useContext, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { limitScale, limitsShort, shortOnTiles, signed, testsKey, type Block, type Doc, type Part, type Row, type Table } from './doc/doc';
+import { limitScale, limitsShort, rowsKey, shortOnTiles, signed, testsKey, type Block, type Doc, type Part, type Row, type Table } from './doc/doc';
 import { Bars } from './worked/Bars';
 import { Levels } from './worked/Levels';
 import { TierBlocks } from './worked/TierBlocks';
 import { Mark } from './dscr/Pictures';
+import { RatioLabel } from './worked/LiveSheet';
 import { keepYears } from './fields';
 import { rupees } from './money';
 import { glanceMarks, glanceText, type Glance as GlanceData, type Tone } from './doc/glance';
@@ -81,7 +82,7 @@ function TableOf({ t }: { t: Table }) {
       </tr></thead>
       <tbody>{t.rows.map((r, j) => r.kind === 'head'
         ? <tr key={j} class="sheet-row-head"><th scope="colgroup" colSpan={run.length + 1}>{cell(r, 0)}</th></tr>
-        : <tr key={j} class={r.kind ? `sheet-row-${r.kind}` : ''}>
+        : <tr key={j} class={r.kind ? `sheet-row-${r.kind}` : r.note ? 'sheet-row-note' : ''}>
           <th scope="row" class="sheet-name">{cell(r, 0)}</th>
           {run.map((i) => <td key={i} class={t.columns[i].wrap ? 'sheet-name' : ''}><Fresh text={cell(r, i)} /></td>)}
         </tr>)}</tbody>
@@ -123,7 +124,17 @@ function BlockOf({ b, doc, pages }: { b: Block; doc: Doc; pages?: [string, numbe
     case 'figures': return <dl class="sheet-figures">{b.items.map((f) => <div key={f.label}><dt>{f.label}</dt><dd class="sheet-figure"><Fresh text={f.value} /></dd>{f.level && <dd class="sheet-text">{f.level}</dd>}{f.note && <dd class="sheet-muted">{f.note}</dd>}</div>)}</dl>;
     case 'box': return <div class="sheet-box"><p class="sheet-box-title"><Fresh text={b.title} /></p><ul class="sheet-list">{b.items.map((t, i) => <li key={i}>{t}</li>)}</ul></div>;
     case 'table': return <TableOf t={signed(b.table)} />;
-    case 'tests': return <div class="sheet-tests">
+    case 'tests': if (b.rows) return <div class="sheet-tests">
+      <p class="sheet-heading">{keepYears(b.title)}<span class="sheet-unit">{keepYears(rowsKey(b) ?? '')}</span></p>
+      {/* UX-47.5: a line a ratio, as the live sheet sets its Key ratios. */}
+      <dl class="sheet-ratio-rows">{b.items.map((t) => <div key={t.label} class={t.ok ? '' : 'sheet-short'}>
+        <dt><RatioLabel label={t.label} /></dt>
+        <dd class="sheet-figure"><Fresh text={t.value} /></dd>
+        <dd class="sheet-muted">{!t.ok && <><Mark ok={false} small /><strong class={shortOnTiles(b) ? '' : 'sr-only'}>{t.word}</strong> </>}{t.sub && <>{keepYears(t.sub)} </>}{t.target}</dd>
+      </div>)}</dl>
+      {b.said && <p class="sheet-text"><Fresh text={b.said} /></p>}
+    </div>;
+    return <div class="sheet-tests">
       <p class="sheet-heading">{keepYears(b.title)}</p>
       <p class="sheet-muted">{keepYears(testsKey(b) ?? '')}</p>
       <dl class="sheet-figures">{b.items.map((t) => <div key={t.label} class={t.ok ? '' : 'sheet-short'}>

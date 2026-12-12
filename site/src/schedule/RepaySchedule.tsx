@@ -405,11 +405,6 @@ export function RepaySchedule() {
   ];
   const schedDoc = useMemo(() => (step === 'answer' && ok ? scheduleDoc(a, isoDate(new Date())) : undefined), [step, ok, a]);
   const schedFindings: SheetFindings | undefined = step === 'answer' && ok ? {
-    verdict: {
-      ok: true,
-      headline: `${a.hero.label}: ${a.hero.figure}`,
-      summary: a.hero.per,
-    },
     kpis: [
       { id: 'inst', label: a.hero.label, value: a.hero.figure, tone: 'good' },
       { id: 'interest', label: 'Total interest', value: `₹${a.view.interest}` },

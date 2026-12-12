@@ -496,11 +496,6 @@ export function EligibilityTool() {
     { id: 'wanted', label: 'Wanted', value: input.wanted !== undefined ? rs(input.wanted) : undefined },
   ];
   const eligFindings: SheetFindings | undefined = ready && e ? {
-    verdict: {
-      ok: input.loan === 'nce' ? !!e.noCost : !e.wanted || e.wanted.fits,
-      headline: input.loan === 'nce' && e.noCost ? `No-cost EMI: ${rs(e.noCost.emi)} a month` : main ? `Largest ${loan}: ${rs(main.largest)}` : 'Eligibility worked out',
-      summary: bar,
-    },
     kpis: input.loan === 'nce' && e.noCost ? [
       { id: 'emi', label: 'EMI a month', value: rs(e.noCost.emi), tone: 'good' },
       { id: 'total-int', label: 'Effective cost', value: rs(e.noCost.cost) },

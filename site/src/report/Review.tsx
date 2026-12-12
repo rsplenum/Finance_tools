@@ -17,7 +17,7 @@ import type { Assumption } from './CheckPage';
 import type { BandAsk } from './limits';
 import { stepOfBox, type Step, type StepId } from './steps';
 import { inputOf, type ReportPreview, type ReportState, type ViewTable } from './model';
-import { glanceKpis, type GlanceKpi } from './glance';
+import { glanceKpis, glanceReturns, ratioParts, type GlanceKpi } from './glance';
 
 type Row = [string, string, string?, string?];
 const rs = (n: number) => `₹${inr(n)}`;
@@ -99,7 +99,9 @@ export function buildReportSheet(p: ReviewProps & ReportReviewExtras): Omit<Live
         ...(inline ? { inline } : {}),
       });
     }
-    for (const r of finTable.rows) {
+    // A line under the total (what the promoters' contribution holds, the cash kept) is a memo beside the sum, set muted.
+    const finEnd = finTable.rows.findIndex((r) => r.kind === 'total');
+    for (const [k, r] of finTable.rows.entries()) {
       if (r.kind === 'total') continue;
       const boxKey = finKeyFor(r.label);
       const inline = boxKey ? p.inlineFor?.(boxKey) : undefined;
@@ -107,6 +109,7 @@ export function buildReportSheet(p: ReviewProps & ReportReviewExtras): Omit<Live
         key: boxKey ?? `fin-${r.label}`,
         label: r.label,
         amount: r.values[0] ? `₹${r.values[0]}` : '—',
+        ...(finEnd >= 0 && k > finEnd ? { memo: true } : {}),
         ...(inline ? { inline } : {}),
       });
     }
@@ -197,40 +200,19 @@ export function buildReportSheet(p: ReviewProps & ReportReviewExtras): Omit<Live
   };
   const kpis: SheetKpi[] = glance.map((k) => ({ ...k, inline: inlineOf[k.id] }));
 
-  // Build borderless Ratios list for Right Column of Operations & Viability
-  const ratioRows: SheetRatioRow[] = [];
-  if (p.p.checks?.length) {
-    for (const c of p.p.checks) {
-      const inline = p.benchInlineFor?.(c.id);
-      ratioRows.push({
-        id: c.id,
-        label: c.label,
-        value: `${c.worst}${c.level ? ` (${c.level.replace(/ or more$/, '+').replace(/ or less$/, ' max')})` : ''}`,
-        alert: c.verdict === 'misses',
-        ...(inline ? { inline } : {}),
-      });
-    }
-  }
-  for (const k of view?.key ?? []) {
-    if (ratioRows.some((r) => k.label.toLowerCase().includes(r.label.toLowerCase()))) continue;
-    if (/(IRR|NPV|Break-even|Payback)/i.test(k.label)) {
-      ratioRows.push({ id: `key-${k.label}`, label: k.label, value: k.value });
-    }
-  }
+  // Key ratios (REV47): each lender's ratio as its figure, then its year and benchmark; the returns stand at the top, never here.
+  const ratioRows: SheetRatioRow[] = (p.p.checks ?? []).map((c) => {
+    const inline = p.benchInlineFor?.(c.id), part = ratioParts(c);
+    return { id: c.id, label: c.label, value: `${c.worst} ${part.bench}`.trim(), figure: part.figure, meta: part.meta, bench: part.bench,
+      alert: c.verdict === 'misses', ...(inline ? { inline } : {}) };
+  });
+  const returns = glanceReturns(p.p);
 
   let findings: SheetFindings | undefined;
   if (view && (p.end || ratioRows.length > 0)) {
     findings = {
-      ...(p.end && p.verdict ? {
-        verdict: {
-          ok: p.verdict.tone === 'good',
-          warn: p.verdict.tone === 'warn',
-          headline: p.verdict.head,
-          summary: p.verdict.text || p.verdict.work,
-        },
-      } : {}),
       ratios: ratioRows,
-      ratiosTitle: 'Key ratios & returns',
+      ratiosTitle: 'Key ratios',
     };
   }
 
@@ -244,7 +226,7 @@ export function buildReportSheet(p: ReviewProps & ReportReviewExtras): Omit<Live
     titleInline: p.inlineFor?.('fld-rep-name'),
     subtitle: subParts.length ? subParts.join(' · ') : undefined,
     subtitleInline: p.inlineFor?.('fld-rep-activity'),
-    section: 'Operations, facility and viability',
+    section: 'Operations & facility',
     preparedText: p.preparedText,
     label: 'Steps of the report',
     tid: (id) => `rep-head-${id}`,
@@ -255,6 +237,7 @@ export function buildReportSheet(p: ReviewProps & ReportReviewExtras): Omit<Live
     endWord: SAY.end,
     all: p.end || ratioRows.length > 0,
     kpis,
+    ...(returns ? { returns } : {}),
     sideTables,
     findings,
   };
