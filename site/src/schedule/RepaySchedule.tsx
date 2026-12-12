@@ -81,6 +81,7 @@ function Pairs({ id, rows, set, count, amount, last, lists }: { id: string; rows
 type ListKey = 'prepay' | 'rates' | 'tiers' | 'runs';
 interface Lists { drop: (list: ListKey, k: number, name: string) => void; undo: () => void; added: () => void; gone?: { list: ListKey; at: number; item: unknown; name: string } }
 /** One item's remove, a cross on its row with its name read out (as the eligibility's incomes have it). */
+const ROW_TID: Record<ListKey, string> = { prepay: 'lump-row', rates: 'rate-row', tiers: 'tier-row', runs: 'run-row' };
 function RemoveOne({ name, tid, onClick }: { name: string; tid: string; onClick: () => void }) {
   return <button type="button" data-testid={tid} aria-label={`Remove ${name}`} onClick={onClick}
     class="col-start-3 row-start-2 inline-flex size-11 shrink-0 items-center justify-center self-center rounded-full text-ink-muted hover:bg-ink/6 hover:text-ink">
@@ -88,8 +89,11 @@ function RemoveOne({ name, tid, onClick }: { name: string; tid: string; onClick:
 }
 /** The line after a remove: what went, and Undo, until the next add or remove. */
 function Removed({ lists, list }: { lists: Lists; list: ListKey }) {
+  // Focus goes to Undo, never back to the top of the page (smooth-flow 10).
+  const undo = useRef<HTMLButtonElement>(null), on = lists.gone?.list === list;
+  useEffect(() => { if (on) undo.current?.focus(); }, [on, lists.gone]);
   return lists.gone?.list === list ? <p role="status" data-testid={`${list}-removed`} class="mt-3 flex flex-wrap items-center gap-x-3 text-sm text-ink">
-    <span>Removed {lists.gone.name}.</span><button type="button" data-testid={`${list}-undo`} class={LINK_BUTTON} onClick={lists.undo}>Undo</button></p> : null;
+    <span>Removed {lists.gone.name}.</span><button type="button" ref={undo} data-testid={`${list}-undo`} class={LINK_BUTTON} onClick={lists.undo}>Undo</button></p> : null;
 }
 
 /** Each set-by choice's line: which EMIs are typed, and what the surplus does then. */
@@ -321,7 +325,9 @@ export function RepaySchedule() {
     gone, added: () => setGone(undefined),
     drop: (list, k, name) => { const xs = f[list] as unknown[]; setGone({ list, at: k, item: xs[k], name }); put({ [list]: xs.filter((_, j) => j !== k), ...(list === 'tiers' ? { aim: '' } : {}) } as Partial<Facts>); },
     undo: () => { const g = gone; if (!g) return; setGone(undefined);
-      setF((x) => { const xs = [...(x[g.list] as unknown[])]; xs.splice(Math.min(g.at, xs.length), 0, g.item); return { ...x, [g.list]: xs, ...(g.list === 'tiers' ? { aim: '' } : {}) } as Facts; }); },
+      setF((x) => { const xs = [...(x[g.list] as unknown[])]; xs.splice(Math.min(g.at, xs.length), 0, g.item); return { ...x, [g.list]: xs, ...(g.list === 'tiers' ? { aim: '' } : {}) } as Facts; });
+      // Focus lands on the row put back, in its first box.
+      requestAnimationFrame(() => (root.current?.querySelectorAll(`[data-testid="${ROW_TID[g.list]}"]`)[g.at]?.querySelector('input, select, button') as HTMLElement | null)?.focus()); },
   };
   // One form, two views (MODE2, ledger UX-24): Simple asks what no one can assume; Professional shows every box, the
   // assumed ones filled and tagged. The view is never written into the answers, and turning it never moves the reader.
@@ -407,7 +413,7 @@ export function RepaySchedule() {
     kpis: [
       { id: 'inst', label: a.hero.label, value: a.hero.figure, tone: 'good' },
       { id: 'interest', label: 'Total interest', value: `₹${a.view.interest}` },
-      { id: 'paid', label: 'Total paid', value: `₹${a.view.total}` },
+      { id: 'paid', label: 'Total paid', value: `₹${a.view.paid ?? ""}` },
       { id: 'count', label: 'Instalments', value: String(a.view.count) },
     ],
     glance: schedDoc ? <PaperPart doc={schedDoc} part="Schedule" testid="sched-glance" /> : undefined,

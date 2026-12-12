@@ -28,6 +28,8 @@ export interface ScheduleView {
   loan: string; interest: string; n: { loan: number; interest: number };
   /** The year table's ruled total (POL3): what is repaid and the interest over the loan, the years' printed figures adding to it. */
   total: { principal: string; interest: string };
+  /** Everything paid over the loan, instalments and lump sums, from the engine (the schedule tool's Total paid). */
+  paid?: string;
   /** Instalments in all. */
   count: number;
   marks: ScheduleMark[];

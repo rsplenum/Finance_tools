@@ -337,7 +337,7 @@ export function viewOf(s: Schedule, plan: Plan, level: string): ScheduleView {
   const col = (c: { parts: number[]; total: number }, xs: number[], k?: number) => (exact ? words(k === undefined ? sum(xs) : xs[k], true) : inr(k === undefined ? c.total : c.parts[k]));
   const ps = s.years.map((y) => y.principal), is = s.years.map((y) => y.interest);
   return {
-    level: `${level}.`, loan: words(loan, exact), interest: words(s.interest, exact), n: { loan, interest: s.interest }, count: s.count,
+    level: `${level}.`, loan: words(loan, exact), interest: words(s.interest, exact), paid: words(s.paid + s.prepaid, exact), n: { loan, interest: s.interest }, count: s.count,
     total: { principal: col(rp, ps), interest: col(ip, is) },
     marks: [...mark('first', first), ...(cross && cross !== first ? mark('cross', cross) : []), ...mark('half', half), ...mark('last', paying[paying.length - 1])]
       .sort((a, b) => Number(a.ym) - Number(b.ym)),
