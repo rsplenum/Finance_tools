@@ -552,8 +552,6 @@ export function EligibilityTool() {
         title: input.loan ? loanRule(input.loan).label : undefined,
         untitled: 'Loan eligibility, not started yet',
         subtitle: many > 1 ? `${many} applicants` : undefined,
-        kicker: 'Eligibility information sheet',
-        endKicker: 'At a glance · Loan eligibility',
         label: 'Sections of the eligibility',
         tid: (id) => `elig-head-${id}`,
         counted: true,

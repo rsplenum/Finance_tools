@@ -403,8 +403,6 @@ export function RepaySchedule() {
         title: say(f.amount) && `A loan of ${say(f.amount)}`,
         untitled: 'The loan, not given yet',
         subtitle: kind ? `${KIND_WORDS[kind].label}${f.rate.trim() ? ` · ${f.rate.replace(/%/g, '').trim()}%` : ''}` : undefined,
-        kicker: 'Loan information sheet',
-        endKicker: 'At a glance · Repayment schedule',
         label: 'Parts of the schedule',
         tid: (id) => `sched-head-${id}`,
         counted: true,

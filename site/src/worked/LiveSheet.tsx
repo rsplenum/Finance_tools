@@ -77,8 +77,8 @@ export interface LiveSheetProps {
   titleInline?: (done: () => void) => ComponentChildren;
   subtitle?: string;
   subtitleInline?: (done: () => void) => ComponentChildren;
-  kicker?: string;
-  endKicker?: string;
+  /** The tool's own head over its steps and findings (the report's "Operations, facility and viability"); none when its steps are the heads (REV46). */
+  section?: string;
   preparedText?: string;
   label: string;
   tid: (id: string) => string;
@@ -564,7 +564,8 @@ export function LiveSheet(p: LiveSheetProps) {
           <div class="ls-kicker-row">
             <span class="ls-kicker">
               <span class="ls-kicker-dot" aria-hidden="true" />
-              {hasFindings ? (p.endKicker ?? 'Business information sheet') : (p.kicker ?? 'Business information sheet')}
+              {/* REV46: one name on every tool, the desk's panel, the phone's drop-down and the paper's first pages alike. */}
+              At a glance
             </span>
             <div class="ls-meta-actions">
               {!inSheet && (
@@ -673,12 +674,12 @@ export function LiveSheet(p: LiveSheetProps) {
           <section
             class="ls-sec-block"
             data-testid={hasFindings ? `${p.leftTid}-findings` : undefined}
-            aria-label="Operations, facility and viability"
+            aria-label={p.section ?? p.label}
           >
-            <div class="ls-section-head-wrap">
-              <h3 class="ls-section-title">Operations, facility and viability</h3>
+            {p.section && <div class="ls-section-head-wrap">
+              <h3 class="ls-section-title">{p.section}</h3>
               <div class="ls-rule-mid" />
-            </div>
+            </div>}
 
             {hasRightOpsCol ? (
               <div class="ls-ops-grid">
@@ -692,7 +693,7 @@ export function LiveSheet(p: LiveSheetProps) {
                       <span class="ls-verdict-badge" data-ok={p.findings.verdict.ok ? 'true' : 'false'}>
                         {p.findings.verdict.ok ? '✓' : '✕'} {yearsIn(p.findings.verdict.headline)}
                       </span>
-                      {p.findings.verdict.summary && (
+                      {p.findings.verdict.summary && p.findings.verdict.summary.replace(/\.$/, "") !== p.findings.verdict.headline.replace(/\.$/, "") && (
                         <p class="ls-verdict-summary">{yearsIn(p.findings.verdict.summary)}</p>
                       )}
                     </div>

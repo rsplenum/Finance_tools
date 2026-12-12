@@ -237,8 +237,6 @@ export function ProjectionsPage() {
         untitled: P.untitled,
         titleInline: (done) => <InlineText label={P.name} value={s.doc.name} onCommit={(name) => update((x) => ({ ...x, doc: { ...x.doc, name } }))} done={done} />,
         subtitle: `${fy.est} to ${fy.p3}${s.borrower ? ` · ${BORROWERS.find((b) => b.id === s.borrower)?.label ?? s.borrower}` : ''}`,
-        kicker: 'Business information sheet',
-        endKicker: 'At a glance · Projections summary',
         label: P.rail,
         tid: (id) => `proj-head-${id}`,
         counted: true,

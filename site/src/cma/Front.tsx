@@ -403,8 +403,6 @@ function CmaOne({ example, onLoad, onClear }: { example: boolean; onLoad: () => 
         title: fit.doc.name,
         untitled: F.review.untitled,
         subtitle: way ? (way === 'none' ? 'New / no audited books' : 'Audited financial statements') : undefined,
-        kicker: 'CMA business information sheet',
-        endKicker: 'At a glance · CMA summary',
         label: F.form.rail,
         tid: (id) => `cma-head-${id}`,
         counted: true,

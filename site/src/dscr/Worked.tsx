@@ -662,8 +662,6 @@ export function DscrWorked() {
         title: c.s.doc.borrower,
         untitled: N.form.untitled,
         subtitle: c.s.borrower ? `${BORROWER_CHOICES.find((b) => b.id === c.s.borrower)?.label ?? c.s.borrower}${loanYears ? ` · ${loanYears}` : ''}` : undefined,
-        kicker: 'Business information sheet',
-        endKicker: 'At a glance · DSCR findings',
         label: N.form.rail,
         tid: (id) => `dscr-head-${id}`,
         left: left.length,

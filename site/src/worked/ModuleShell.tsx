@@ -97,8 +97,8 @@ export function ModuleShell(p: ModuleShellProps) {
         {p.children}
       </div>
 
-      {/* Column 3 (Right on desktop >= 1024px; shown inline below Col 2 on phone when at end) */}
-      <div data-rail-col data-inline-end={atEnd ? 'true' : 'false'} class="builder-rail min-w-0">
+      {/* Column 3 (Right on desktop >= 1024px; on a phone the sheet opens from the bar, REV46) */}
+      <div data-rail-col class="builder-rail min-w-0">
         <LiveSheet {...sh} at={p.at} onGo={p.onGo} hidePhoneBar />
       </div>
 

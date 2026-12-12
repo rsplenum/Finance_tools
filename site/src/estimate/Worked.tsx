@@ -362,8 +362,6 @@ export function EstimateWorked() {
         title: v?.title,
         untitled: E.form.untitled,
         subtitle: s.area.trim() ? `${s.area.trim()} ${s.unit === 'sqm' ? 'sq m' : 'sq ft'}` : undefined,
-        kicker: 'Estimate information sheet',
-        endKicker: 'At a glance · Cost estimate',
         label: E.form.rail,
         tid: (id) => `est-head-${id}`,
         left: missing.length,

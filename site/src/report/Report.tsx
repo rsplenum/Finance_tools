@@ -828,13 +828,12 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
           {/* The end of the walk (UX-43.13 to .15, the demos' "end of the walk"): the write-up to read, a few lines in your own
               words, the cover with its facts on it, the files. Nothing to accept, no jump back to the top. */}
           {figures && <Group id="read" title="The write-up">
-            <p class={`mt-1 ${HINT}`}>{ex.on ? 'Drafted from the answers as it prints.' : 'Written in full from your answers. Edit anything in your own words or amend individual chapters, then approve it to choose a cover and download.'}</p>
+            <p class={`mt-1 ${HINT}`}>{ex.on ? 'Drafted from the answers as it prints.' : 'Written from your answers. Tap a chapter to read it; change its words under “Change the words”.'}</p>
             <Read s={s} p={p} update={update} />
           </Group>}
           <Misfits ms={misfits} update={update} />
           <Group id="cover" title="Choose a cover">
             <p class={`mt-1 ${HINT}`}>Its facts first; then choose a cover style with your business’s details on it.</p>
-            {!ex.on && !s.writeupApproved && <p data-testid="rep-cover-wait" class={`mt-1 text-sm text-warn`}>Approve the write-up above before finalising your cover and downloading.</p>}
             <Facts s={s} update={update} pro={pro} />
             <CoverPick s={s} update={update} paper={paper} />
           </Group>

@@ -92,7 +92,7 @@ interface Entry { k: string; label: string; text: string; later?: boolean; head?
 /** A stop's entries as the rail reads them back: each box with what was typed. A name is said once: the one entry that
  * repeats its stop's name drops it, and a figure given for several years is its name once with a line a year under it. */
 function railEntries(s: Stop, p: SheetProps): Entry[] {
-  const all = s.qs.filter((q) => q.id !== 'streams').map((q) => { const d = p.def(q); const k = key(q), text = shown(d, d.get()), w = p.was?.[k]; return { k, label: d.short, text, ...(w !== undefined && w !== text ? { was: w } : {}) }; }).filter((x) => x.text)
+  const all = s.qs.filter((q) => q.id !== 'streams').map((q) => { const d = p.def(q); const k = key(q), text = shown(d, d.get()), w = p.was?.[k]; return { k, label: d.short, text, nil: q.optional && d.get() === 0, ...(w !== undefined && w !== text ? { was: w } : {}) }; }).filter((x) => x.text && !x.nil)
     .map((x) => { const [, base, fy] = /^(.*), (FY \d{4}-\d{2})$/.exec(x.label) ?? []; return { ...x, base, fy }; });
   if (all.length === 1 && all[0].label === s.title) return [{ ...all[0], label: '' }];
   const out: Entry[] = [], said = new Set<string>();
@@ -170,14 +170,15 @@ export function buildEligChapters(stops: Stop[], p: SheetProps, at: number, onGo
           return {
             key: x.k,
             label: x.label || s.title,
-            ...(x.base && x.base !== s.title ? { sub: x.base } : {}),
+            // A label is said once (UX-46.5): a year's row names its figure under it only when the label does not already.
+            ...(x.base && x.base !== s.title && !(x.label ?? "").includes(x.base) ? { sub: x.base } : {}),
             text: x.text,
             ...(x.was !== undefined ? { was: x.was } : {}),
             ...(inline ? { inline } : {}),
             go: () => onGo(s.id, x.k),
           };
         }),
-      ...(countWord ? { sums: <p data-testid="walk-rail-counted" class="mt-1 text-xs text-ink-muted">{countWord}</p> } : {}),
+      // What an income counts for is said once, in its head (UX-46.5), never again under its lines.
     };
   });
 }
@@ -312,8 +313,6 @@ export function Wizard({ p, stops, cur, untouched, onGo, back, figure, kind, top
         title: sheetTitle,
         untitled: 'Loan eligibility, not started yet',
         subtitle: sheetSub,
-        kicker: 'Eligibility information sheet',
-        endKicker: 'At a glance · Loan eligibility',
         label: 'Your steps',
         tid: (id) => `elig-head-${id}`,
         counted: true,

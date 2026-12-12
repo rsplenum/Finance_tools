@@ -17,6 +17,7 @@ import { compareRepayments } from '../engine/repayment';
 import { inr } from '../engine/util';
 import { makePlan, withLevers } from '../engine/plan';
 import { REPORT_HOME } from '../site/src/report/home-case';
+import { answerRows } from '../site/src/report/answers';
 import { F } from './fix.test';
 import SAMPLE from './fixtures/solve-part-year.json';
 import { projectReport, type Report, type ReportInput } from '../engine/report';
@@ -113,32 +114,40 @@ describe('the project report page', () => {
 // The download is the report factory's paper (PAPER2a): the tree (engine/report-compose.ts) printed by paper.ts.
 describe('the project report to download', () => {
   const p = preview(R), doc = reportDoc(R, p, TODAY)!, text = docText(doc), lines = text.split('\n');
-  it('the cover, the contents, the brief, chapters 1 to 12 and Annex A, in the tree’s order', () => {
+  it('the cover, the contents, At a glance and its findings, chapters 1 to 12 and Annex A, in the tree’s order', () => {
     // No figure on the cover (COVER1, D-UX-437): the loan asked is At a glance's. What the business does under its name (REV43b).
     expect(lines.slice(3, 10)).toEqual([
       'Project report', 'Asha Packaging', 'Manufacture of corrugated boxes',
       'Projections for 2026-27 to 2030-31', 'Date: 2 October 2026', expect.stringMatching(/^Report: No\. FS-2026-[A-HJ-NP-Z2-9]{6}, version 1$/), 'Prepared by the partners. Made using Arthaganit',
     ]);
-    expect(lines.slice(10, 27)).toEqual([
-      'Contents', 'At a glance', 'The project in brief', '1. Who will run the business', '2. What it will make, and why here and now', '3. Who will buy, and at what price',
-      '4. How the unit will work', '5. From the loan to the first sale', '6. What it costs and how it is paid for', '7. Sales and profit',
-      '8. Can the business repay the loan?', '9. If things go worse', '10. What could go wrong, and what is done about it', '11. What the figures assume',
-      '12. What is still to be done, and the declaration', 'Annex A. Financial statements', 'Annex A, continued. The loan month by month, and the rules used',
+    // UX-46.4: what it makes, who buys and what could go wrong have nothing from case R's answers, so they are not printed
+    // and the rest are numbered without a gap.
+    expect(lines.slice(10, 24)).toEqual([
+      'Contents', 'At a glance', 'At a glance: the findings', '1. Who will run the business',
+      '2. How the unit will work', '3. From the loan to the first sale', '4. What it costs and how it is paid for', '5. Sales and profit',
+      '6. Can the business repay the loan?', '7. If things go worse', '8. What the figures assume',
+      '9. What is still to be done, and the declaration', 'Annex A. Financial statements', 'Annex A, continued. The loan month by month, and the rules used',
     ]);
     expect(doc.footer).toMatch(/^Report no\. FS-2026-[A-HJ-NP-Z2-9]{6}, version 1 · 2 October 2026$/);
-    expect(doc.parts.map((x) => x.name).slice(0, 4)).toEqual(['Cover', 'At a glance', 'In brief', '1 Who will run the business']);
+    expect(doc.parts.map((x) => x.name).slice(0, 4)).toEqual(['Cover', 'At a glance', 'Findings', '1 Who will run the business']);
     expect(doc.parts.map((x) => x.name).slice(-2)).toEqual(['Annex A', 'Annex A, more']);
     expect(text).not.toMatch(/this page|click/i);
     expect(docStatus(R, p)).toBe('All questions answered');
     expect(fileName(R, p, 'pdf')).toBe('Project report - Asha Packaging.pdf');
   });
-  it('the page complete: no Provisional mark; the story the page does not ask yet is listed in plain words', () => {
+  // REV46 (UX-46): we write the write-up, so no list of what is still to be written; page 1 is the case, page 2 the findings.
+  it('the page complete: no Provisional mark; At a glance the case as asked, then the findings, nothing still to write', () => {
     expect(doc.mark).toBeUndefined();
-    const brief = docText({ ...doc, parts: doc.parts.filter((x) => x.name === 'In brief') }).split('\n');
-    expect(brief).toContain('Still to be written by the owners');
-    expect(brief).toContain('Why this business');
-    expect(brief.filter((l) => /\{|\}|\.text|summary\./.test(l))).toEqual([]);
-    expect(brief).toContain('The proposal, as asked');
+    const at = (name: string) => docText({ ...doc, parts: doc.parts.filter((x) => x.name === name) }).split('\n');
+    const glance = at('At a glance'), findings = at('Findings');
+    expect(glance).toContain('Who borrows');
+    // The cost over the means of finance, one table of two columns (four split in the PDF's width).
+    expect(glance.some((l) => l.startsWith('The project | Amount'))).toBe(true);
+    expect(glance.filter((l) => /^(Cost of the project|Means of finance) \| $/.test(l))).toHaveLength(2);
+    // The verdict in words, from the tree's summary; the assumptions are Chapter 11's, not repeated here.
+    expect(findings).toContain('In its favour');
+    expect(findings).not.toContain('What is assumed');
+    for (const l of [...glance, ...findings]) expect(l).not.toMatch(/\{|\}|\.text|summary\.|Still to be written/);
   });
   it('the lender’s working: A and B above the DSCR that divides them, in Annex A.4', () => {
     const a4 = lines.indexOf('A.4 Debt service coverage, as the lender works it'), at = lines.findIndex((l, i) => i > a4 && l.startsWith('DSCR (A ÷ B) | '));
@@ -156,7 +165,7 @@ describe('the project report to download', () => {
   it('holds no figure the tree, the page or the user did not give (rule 12)', () => {
     const tree = JSON.stringify(composeReport(treeInput(R, p, TODAY)));
     // A chart's amounts in lakh or crore count only as the amount drawn, written short (UX-43.10, `shortFigures`).
-    const sources = [JSON.stringify(p), JSON.stringify(R), JSON.stringify(DATA), JSON.stringify(DEFAULTS), tree, '02-10-2026', SITE_NAME, ...shortFigures(doc)].join('\n');
+    const sources = [JSON.stringify(p), JSON.stringify(R), JSON.stringify(answerRows(R)), JSON.stringify(DATA), JSON.stringify(DEFAULTS), tree, '02-10-2026', SITE_NAME, ...shortFigures(doc)].join('\n');
     // Section and table numbers (1., A.4, Chapter 6) are the document's own, not figures; nor is a version's fingerprint
     // (310B-595A-1AF8), whatever digits it starts with.
     const figures = text.replace(/^(?:\d+\.)+\d* |^\d+ (?=[A-Z])|section \d+|Chapter \d+|^A\.\d+ |\b[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}\b/gm, '').match(/\d+(?:,\d+)*(?:\.\d+)?/g) ?? [];

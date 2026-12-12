@@ -138,13 +138,10 @@ html:has([data-module-shell]) {
     top: calc(var(--pin, var(--bar-h, 4rem)) + var(--under-gap, 0.5rem));
   }
 }
+/* REV46: on a phone the sheet lives in its drop-down (the bar under the top bar), at the end too: never a second copy under the answer. */
 @media (width < 64rem) {
-  [data-rail-col][data-inline-end="false"] {
+  [data-rail-col] {
     display: none;
-  }
-  [data-rail-col][data-inline-end="true"] {
-    display: block;
-    margin-top: 1.5rem;
   }
 }
 
@@ -281,6 +278,7 @@ html:has([data-module-shell]) {
   color: var(--ink-muted);
 }
 .ls-kpi-val {
+  overflow-wrap: anywhere;
   font-size: 0.96875rem; /* 15.5px */
   line-height: 1.25;
   letter-spacing: -0.01em;

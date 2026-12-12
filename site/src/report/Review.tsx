@@ -17,6 +17,7 @@ import type { Assumption } from './CheckPage';
 import type { BandAsk } from './limits';
 import { stepOfBox, type Step, type StepId } from './steps';
 import { inputOf, type ReportPreview, type ReportState, type ViewTable } from './model';
+import { glanceKpis, type GlanceKpi } from './glance';
 
 type Row = [string, string, string?, string?];
 const rs = (n: number) => `₹${inr(n)}`;
@@ -182,46 +183,15 @@ export function buildReportSheet(p: ReviewProps & ReportReviewExtras): Omit<Live
     };
   });
 
-  const loanPct = costNum && loanLine ? `${((loanLine / costNum) * 100).toFixed(1)}%` : undefined;
-  const ownPct = costNum && ownNum !== undefined ? `${((ownNum / costNum) * 100).toFixed(1)}% margin` : undefined;
-  const rateSub = p.s.loan.ratePct.trim() ? `${p.s.loan.ratePct.trim()}% p.a.` : undefined;
-  const kpis: SheetKpi[] = [
-    {
-      id: 'cost',
-      label: 'Project cost',
-      value: costNum !== undefined ? rs(costNum) : undefined,
-      sub: costNum !== undefined ? 'Total outlay' : undefined,
-      inline: p.inlineFor?.('fld-cost-machinery') ?? p.inlineFor?.('fld-cost-building') ?? p.inlineFor?.('fld-cost-land'),
-    },
-    {
-      id: 'loan',
-      label: 'Term loan',
-      value: loanLine !== undefined ? rs(loanLine) : undefined,
-      sub: [loanPct, rateSub].filter(Boolean).join(' · ') || undefined,
-      inline: p.inlineFor?.('fld-tl-amount'),
-    },
-    {
-      id: 'own',
-      label: 'Promoters’ share',
-      value: ownNum !== undefined ? rs(ownNum) : undefined,
-      sub: ownPct,
-      inline: p.inlineFor?.('fld-cashAtStart') ?? p.inlineFor?.('fld-unsecured'),
-    },
-    {
-      id: 'wc',
-      label: 'Working capital limit',
-      value: sums.wc ? rs(sums.wc.limit) : undefined,
-      sub: p.s.wcRate.trim() ? `${p.s.wcRate.trim()}% p.a.` : undefined,
-      inline: p.inlineFor?.('fld-wcLimit') ?? p.inlineFor?.('fld-wcBy-worked'),
-    },
-    {
-      id: 'sales',
-      label: 'A year’s sales',
-      value: sums.sales ? rs(sums.sales.year) : undefined,
-      sub: p.s.utilisation.trim() ? `${p.s.utilisation.trim().split(',')[0]}% capacity` : undefined,
-      inline: p.inlineFor?.('fld-sales') ?? p.inlineFor?.('fld-product-0-units'),
-    },
-  ];
+  // REV46: the five figures from the one At a glance (glance.ts), the paper's first page reading the same.
+  const inlineOf: Record<GlanceKpi['id'], ((done: () => void) => ComponentChildren) | undefined> = {
+    cost: p.inlineFor?.('fld-cost-machinery') ?? p.inlineFor?.('fld-cost-building') ?? p.inlineFor?.('fld-cost-land'),
+    loan: p.inlineFor?.('fld-tl-amount'),
+    own: p.inlineFor?.('fld-cashAtStart') ?? p.inlineFor?.('fld-unsecured'),
+    wc: p.inlineFor?.('fld-wcLimit') ?? p.inlineFor?.('fld-wcBy-worked'),
+    sales: p.inlineFor?.('fld-sales') ?? p.inlineFor?.('fld-product-0-units'),
+  };
+  const kpis: SheetKpi[] = glanceKpis(p.s, p.p).map((k) => ({ ...k, inline: inlineOf[k.id] }));
 
   // Build borderless Ratios list for Right Column of Operations & Viability
   const ratioRows: SheetRatioRow[] = [];
@@ -270,8 +240,7 @@ export function buildReportSheet(p: ReviewProps & ReportReviewExtras): Omit<Live
     titleInline: p.inlineFor?.('fld-rep-name'),
     subtitle: subParts.length ? subParts.join(' · ') : undefined,
     subtitleInline: p.inlineFor?.('fld-rep-activity'),
-    kicker: 'Business information sheet',
-    endKicker: 'Business information sheet',
+    section: 'Operations, facility and viability',
     preparedText: p.preparedText,
     label: 'Steps of the report',
     tid: (id) => `rep-head-${id}`,
