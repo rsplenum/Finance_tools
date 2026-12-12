@@ -502,7 +502,7 @@ Rule `ch.assume`.
 | `use.backs` | when `assumed.utilisation`: Assumed: see Annex A, continued<br>else: [one?The proprietor’s\|The partners’] own plan |
 | `prices` | Prices |
 | `prices.value` | {price} a {unit}, {product} |
-| `prices.backs` | [one?The proprietor’s\|The partners’] price, set against what buyers pay today (Chapter 3); [pricesFlat?held flat in every year\|rising by {price.growth} a year] |
+| `prices.backs` | [one?The proprietor’s\|The partners’] price[sellers?, set against what buyers pay today (Chapter 3)\|]; [pricesFlat?held flat in every year\|rising by {price.growth} a year] |
 | `variable` | Materials and other costs that move with sales |
 | `variable.value` | {var} of sales |
 | `variable.backs` | [one?The proprietor’s\|The partners’] own estimate; not yet on quotations |

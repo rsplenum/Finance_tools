@@ -557,19 +557,25 @@ html:has(body[data-look='new']):has([data-steps]) { scroll-padding-top: calc(var
    Below that it is not drawn (the case rail names every step). The head stands over the step and the rail, the bar beside
    both from the top, its left edge on the logo's. */
 [data-bar-col] { display: none; }
-@media (width >= 84rem) {
+@media (width >= 75rem) {
   [data-bar-col] { display: block; grid-column: 1; grid-row: 1 / span 2; align-self: stretch; min-width: 0; }
-  [data-tool-desk][data-barred] { grid-template-columns: 10rem minmax(0, 40rem) minmax(20rem, 24rem); column-gap: 2.5rem; }
-  [data-tool-desk][data-barred][data-wide] { grid-template-columns: 10rem minmax(0, 1fr) minmax(20rem, 24rem); }
-  [data-tool-desk][data-barred] > [data-desk-head] { grid-column: 2 / span 2; }
+  [data-tool-desk][data-barred] { grid-template-columns: 9.5rem minmax(0, 36rem) minmax(21.5rem, 26rem); column-gap: 1.75rem; }
+  [data-tool-desk][data-barred][data-wide] { grid-template-columns: 9.5rem minmax(0, 1fr) minmax(22rem, 28rem); }
+  [data-tool-desk][data-barred] > [data-desk-head] { grid-column: 2; }
   [data-tool-desk][data-barred] > [data-desk-main] { grid-column: 2; }
   [data-tool-desk][data-barred] > [data-rail-col] { grid-column: 3; }
-  .builder[data-barred] { grid-template-columns: 10rem minmax(0, 40rem) minmax(20rem, 24rem); column-gap: 2.5rem; }
-  .builder[data-barred][data-at='check'] { grid-template-columns: 10rem minmax(0, 1fr) minmax(20rem, 24rem); }
+  .builder[data-barred] { grid-template-columns: 9.5rem minmax(0, 36rem) minmax(21.5rem, 26rem); column-gap: 1.75rem; }
+  .builder[data-barred][data-at='check'] { grid-template-columns: 9.5rem minmax(0, 1fr) minmax(22rem, 28rem); }
   .builder[data-barred] .builder-head, .builder[data-barred] .builder-steps { grid-column: 2; }
   .builder[data-barred] .builder-rail { grid-column: 3; }
 }
-.step-bar { position: sticky; z-index: 5; display: grid; grid-template-columns: 1.625rem minmax(0, 1fr); padding-block: 0.25rem; --under-gap: 1.5rem; }
+@media (width >= 84rem) {
+  [data-tool-desk][data-barred] { grid-template-columns: 10rem minmax(0, 40rem) minmax(24rem, 29rem); column-gap: 2.5rem; }
+  [data-tool-desk][data-barred][data-wide] { grid-template-columns: 10rem minmax(0, 1fr) minmax(25rem, 30rem); }
+  .builder[data-barred] { grid-template-columns: 10rem minmax(0, 40rem) minmax(24rem, 29rem); column-gap: 2.5rem; }
+  .builder[data-barred][data-at='check'] { grid-template-columns: 10rem minmax(0, 1fr) minmax(25rem, 30rem); }
+}
+.step-bar { position: sticky; top: calc(var(--pin, 4rem) + var(--under-gap, 1.5rem)); align-self: start; z-index: 5; display: grid; grid-template-columns: 1.625rem minmax(0, 1fr); padding-block: 0.25rem; --under-gap: 1.5rem; }
 .step-bar-line { grid-column: 1; grid-row: 1; overflow: visible; }
 .step-bar-rest { stroke: color-mix(in oklch, var(--ink) 42%, transparent); }
 .step-bar-here { stroke: var(--link); }
@@ -690,8 +696,9 @@ html:has(body[data-look='new']):has([data-steps]) { scroll-padding-top: calc(var
 .stack-pile .sheet-in { max-height: 141.4cqw; overflow: hidden; mask-image: linear-gradient(to bottom, #000 calc(100% - 9cqw), transparent); }
 .stack-pile .sheet-in > * { transform: translateY(var(--shift, 0)); transition: transform 0.42s cubic-bezier(.3,.7,.2,1); }
 @media (prefers-reduced-motion: reduce) { .stack-pile .sheet-in > * { transition: none; } }
-/* At a pile's size a year in a table head can tip onto two lines at its hyphen (RC-4): the cells hold their line. */
-.stack-pile .sheet-table :is(th, td) { white-space: nowrap; }
+/* At a pile's size a year in a table head keeps its line (RC-4), while labels and notes wrap inside the sheet. */
+.stack-pile .sheet-table thead th:not(.sheet-name) { white-space: nowrap; }
+.stack-pile .sheet-table :is(.sheet-name, td) { white-space: normal; overflow-wrap: break-word; }
 .stack-pile .sheet-locked .sheet-ghost { gap: 4cqw; margin-top: 8cqw; }
 .stack-pile .sheet-locked .sheet-ghost span { height: 2.6cqw; }
 .stack-pile .sheet-lock { font-size: 3.2cqw; margin-top: 30cqw; }
@@ -1085,18 +1092,50 @@ summary.tune-row::after { content: ''; flex: none; width: 0.5rem; height: 0.5rem
    the word turns and "ganit" never moves (HOME3). अर्थ is scaled (`--hs`, logo.ts) to Artha's width, on Artha's baseline;
    its line is held to Artha's so the bar's height does not change. The box clips above and below, where the words slide in
    and out, with room (`--lc`) for अर्थ's mark above its line. */
-.logo-a { --lc: 0.35em; position: relative; display: inline-grid; align-items: baseline; overflow-x: visible; overflow-y: clip;
+.logo-a { --lc: 0.35em; position: relative; display: inline-grid; align-items: baseline; overflow: visible;
   vertical-align: bottom; padding-block: var(--lc); margin-block: calc(var(--lc) * -1); }
-.logo-a > span { grid-area: 1 / 1; justify-self: start; white-space: nowrap; transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1), visibility 0s 0.6s; }
-/* The box clips the word that slides out, and once it is out it is hidden, so it is never half-faded text a reader (or the
-   contrast check) meets. */
-.logo-a > [lang='hi'] { font-family: 'Anek Artha', var(--font-heading); font-size: calc(var(--hs, 1.27) * 1em);
-  line-height: calc(1em / var(--hs, 1.27)); transform: translateY(calc(100% + var(--lc) * 2)); visibility: hidden; }
-[data-logo][data-hi] .logo-a > [lang='en'] { transform: translateY(calc(-100% - var(--lc) * 2)); visibility: hidden; }
-[data-logo][data-hi] .logo-a > [lang='hi'] { transform: none; visibility: visible; transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1), visibility 0s; }
-[data-logo]:not([data-hi]) .logo-a > [lang='en'] { transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1), visibility 0s; }
+/* Sleek ink-writing reveal: the incoming word writes itself smoothly left-to-right while the outgoing word softly fades out. */
+.logo-a > span { grid-area: 1 / 1; justify-self: start; white-space: nowrap; will-change: clip-path, opacity; }
+.logo-a > [lang='en'] {
+  clip-path: inset(-0.35em -0.05em -0.35em 0);
+  opacity: 1;
+  visibility: visible;
+  transition:
+    clip-path 0.58s cubic-bezier(0.22, 1, 0.36, 1) 0.04s,
+    opacity 0.24s ease-out,
+    visibility 0s 0.04s;
+}
+.logo-a > [lang='hi'] {
+  font-family: 'Anek Artha', var(--font-heading);
+  font-size: calc(var(--hs, 1.27) * 1em);
+  line-height: calc(1em / var(--hs, 1.27));
+  clip-path: inset(-0.35em 100% -0.35em 0);
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    clip-path 0.34s ease-in,
+    opacity 0.26s ease-out,
+    visibility 0s 0.34s;
+}
+[data-logo][data-hi] .logo-a > [lang='en'] {
+  clip-path: inset(-0.35em -0.05em -0.35em 0);
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.24s ease-out,
+    visibility 0s 0.24s;
+}
+[data-logo][data-hi] .logo-a > [lang='hi'] {
+  clip-path: inset(-0.35em -0.05em -0.35em 0);
+  opacity: 1;
+  visibility: visible;
+  transition:
+    clip-path 0.58s cubic-bezier(0.22, 1, 0.36, 1) 0.04s,
+    opacity 0.22s ease-out 0.04s,
+    visibility 0s 0.04s;
+}
 
-@media (prefers-reduced-motion: reduce) { .logo-a, .logo-a > span { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { .logo-a, .logo-a > span { transition: none !important; clip-path: none !important; transform: none !important; } }
 
 /* The quiet theme button's sign (ThemeToggle.astro): only the choice's own. */
 [data-pref] .theme-sign g { display: none; }
@@ -1143,19 +1182,17 @@ body[data-look='new'] { --logo-2: oklch(0.56 0.2 27); }
   .tool-chip { display: inline-grid; place-items: center; flex: none; background: var(--bg); color: var(--fg); box-shadow: var(--ring, none); }
   .dark body[data-look='new'] .tool-chip[data-look-t='ink'] { box-shadow: inset 0 0 0 1.5px oklch(0.975 0.012 85 / 0.3); }
 }
-.tools-sheet { z-index: 50; padding: 1rem 0.75rem 0.875rem; background: var(--color-canvas); border-bottom: 1px solid var(--color-line);
+.tools-sheet { z-index: 50; padding: 0.5rem 0.625rem; background: var(--color-canvas); border: 1px solid var(--color-line); border-radius: 18px;
   box-shadow: 0 24px 48px -24px oklch(0.2 0.05 270 / 0.35); }
 @media (min-width: 40rem) {
-  .tools-sheet { margin-top: 0.5rem; padding: 1.25rem 1rem 1rem; border: 1px solid var(--color-line); border-radius: 22px; }
+  .tools-sheet { margin-top: 0.5rem; padding: 0.5rem 0.625rem; border-radius: 18px; }
 }
 .tools-sheet > p { padding-inline: 0.625rem; }
 .tools-row { transition: background-color 0.2s ease-out; }
 .tools-row:hover { background: var(--color-surface); }
 .tools-row .tools-go { transition: translate 0.25s cubic-bezier(0.16, 1, 0.3, 1); }
 .tools-row:hover .tools-go { translate: 3px 0; color: var(--color-ink); }
-.tool-link .tool-chip { transition: scale 0.25s cubic-bezier(0.16, 1, 0.3, 1); }
-.tool-link:hover .tool-chip { scale: 1.08; }
-@media (prefers-reduced-motion: reduce) { .tools-row .tools-go, .tool-link .tool-chip { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .tools-row .tools-go { transition: none; } }
 
 
 /* ---- Across the desk (UX-14, Rahul, 05-12-2026: "the fonts and colors and shadows, everything as in the artifact") ----
@@ -1628,7 +1665,7 @@ body:has([data-answered]) [data-tool-intro] { display: none; }
 .case-val { text-align: left; font: inherit; color: var(--ink); text-decoration: underline dotted; text-decoration-thickness: 1px; text-underline-offset: 0.3em; text-decoration-color: color-mix(in oklab, currentColor 55%, transparent); }
 .case-val::after, .case-add::after { content: ''; position: absolute; inset: 0; }
 tr:hover .case-val { color: var(--link, var(--ink)); text-decoration-style: solid; text-decoration-color: currentColor; }
-.case-val:focus-visible, .case-add:focus-visible { outline: none; }
+.case-val:focus-visible, .case-add:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 0.25rem; }
 .case-table > tbody > tr:has(:focus-visible) { box-shadow: inset 0 0 0 2px var(--ink); border-radius: 0.375rem; }
 .case-add { display: inline-flex; align-items: center; min-height: 2rem; padding: 0 0.875rem; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--edge, var(--line)); color: var(--ink); font-size: 0.875rem; font-weight: 600; }
 tr:hover .case-add { box-shadow: inset 0 0 0 1.5px var(--ink); }
@@ -1668,29 +1705,8 @@ tr[data-whose='needed'] .case-value { color: var(--ink-muted); }
    rule; answers as ledger lines, the engine's totals under the accountant's rule with the double rule under the figure. */
 @media (width >= 64rem) {
   [data-rail-col] > .review { border: 1px solid var(--line); border-radius: 0.75rem; background: var(--field); padding: 1.5rem; }
-  [data-rail-col] .review-steps[data-steps] { margin: 1rem 0 0; padding: 0; background: transparent; }
 }
-.review-title { font-family: var(--font-heading); font-weight: 500; font-size: 1.25rem; line-height: 1.75rem; color: var(--ink); text-wrap: balance; overflow-wrap: anywhere; }
-.review-blank { display: block; width: 70%; height: 1.75rem; border-bottom: 1px solid var(--line); }
-.review-steps ol, ol.review-steps { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
-.review-steps li { border-bottom: 1px solid var(--line); }
-.review-head { display: grid; grid-template-columns: 1.5rem auto minmax(0, 1fr) auto; align-items: center; column-gap: 0.5rem; width: 100%; min-height: 2.75rem; padding: 0.375rem 0.25rem 0.375rem 0; text-align: left; border-radius: 0.5rem; }
-.review-head:hover { background: color-mix(in oklch, var(--ink) 4%, transparent); }
-.review-head:focus-visible, .review-line:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
-.review-num { font-family: var(--font-heading); font-weight: 500; font-size: 0.875rem; color: var(--ink-muted); font-variant-numeric: var(--num); text-align: left; }
-.review-name { font-size: 0.9375rem; line-height: 1.3; color: var(--ink); text-wrap: balance; }
-.review-steps li[data-state='now'] .review-name { font-weight: 600; }
-.review-steps li[data-state='now'] .review-num { color: var(--ink); }
-.review-steps li[data-state='none'] .review-name { color: var(--ink-muted); }
-.review-key { justify-self: end; min-width: 0; max-width: 100%; text-align: end; text-wrap: balance; overflow-wrap: anywhere; font-size: 0.875rem; font-weight: 500; color: var(--ink); font-variant-numeric: var(--num); }
-.review-rule { align-self: center; height: 0; margin-inline: 0.25rem; border-bottom: 1px dashed color-mix(in oklch, var(--line) 80%, transparent); }
-.review-left { justify-self: end; grid-column: 4; border-radius: 9999px; background: var(--warn-tint); color: var(--warn); padding: 0 0.375rem; font-size: 0.75rem; font-weight: 500; font-variant-numeric: var(--num); }
-.review-body { padding: 0 0 1rem 2rem; }
-.review-lines { list-style: none; margin: 0; padding: 0; }
-.review-line { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; column-gap: 0.75rem; width: calc(100% + 1rem); min-height: 2.25rem; margin-inline: -0.5rem; padding: 0.3125rem 0.5rem; border-radius: 0.5rem; text-align: left; }
-button.review-line:hover { background: color-mix(in oklch, var(--ink) 5%, transparent); }
 .review-label { min-width: 0; font-size: 0.875rem; line-height: 1.25rem; color: var(--ink-muted); overflow-wrap: anywhere; }
-.review-sub { display: block; font-size: 0.75rem; line-height: 1rem; }
 .review-val { max-width: 12rem; text-align: right; font-size: 0.875rem; line-height: 1.25rem; font-weight: 500; color: var(--ink); font-variant-numeric: var(--num); overflow-wrap: anywhere; }
 .review-fix { grid-column: 1 / -1; margin-top: 0.125rem; font-size: 0.8125rem; line-height: 1.25rem; color: var(--warn); text-wrap: pretty; }
 .review-fix.is-note { color: var(--ink-muted); }
@@ -1701,17 +1717,7 @@ button.review-line:hover { background: color-mix(in oklch, var(--ink) 5%, transp
 .band-line-usual { position: absolute; top: 0.125rem; bottom: 0.125rem; border-radius: 2px; background: var(--ink-muted); opacity: 0.45; min-width: 4px; }
 .band-line-yours { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--warn); }
 
-.review-line.is-off { background: var(--warn-tint); }
-.review-line.is-off .review-val { color: var(--warn); }
-.review-tag { display: inline-flex; align-items: center; gap: 0.375rem; font-size: 0.75rem; line-height: 1rem; font-weight: 600; color: var(--ink); }
-.review-tag::before { content: ''; width: 0.5rem; height: 0.5rem; border-radius: 9999px; background: var(--marigold); }
-.review-tag.is-yours { margin-left: 0.5rem; font-weight: 500; color: var(--ink-muted); }
-.review-tag.is-yours::before { background: transparent; border: 1.5px solid var(--ink-muted); }
 /* MEND1: a line a plan changed at the check, under its label, in the good tone it was fixed with. */
-.review-changed { display: block; color: var(--good); font-weight: 500; }
-.review-assumed { margin-top: 0.75rem; padding-top: 0.5rem; border-top: 1px dashed var(--line); }
-.review-assumed ul { list-style: none; margin: 0.25rem 0 0; padding: 0; }
-.review-line.is-assumed .review-val { font-weight: 450; color: var(--ink-muted); }
 .review-total { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; column-gap: 0.75rem; margin-top: 0.25rem; padding-top: 0.5rem; border-top: 1px solid var(--ink); }
 .review-total .review-label { color: var(--ink); font-weight: 600; }
 .review-total .review-val { font-weight: 600; border-bottom: 3px double var(--ink); padding-bottom: 1px; }
@@ -1732,14 +1738,13 @@ button.review-line:hover { background: color-mix(in oklch, var(--ink) 5%, transp
 .review-legend li, .review-legend > span { display: inline-flex; align-items: baseline; gap: 0.25rem; }
 .review-legend i, .review-legend > span::before { content: ''; display: inline-block; flex: none; width: 0.5rem; height: 0.5rem; border-radius: 0.125rem; border: 1px solid var(--line); }
 .review-legend b { color: var(--ink); font-weight: 500; }
-.review-ruled { display: grid; gap: 0.75rem; padding: 0.5rem 0 0.75rem; }
+/* A head not yet answered: faint ruled lines, the sheet's own outline (UX-44.1). */
+.review-ruled { display: grid; gap: 0.375rem; padding: 0.25rem 0 0.25rem; }
 .review-ruled span { height: 0; border-bottom: 1px dashed var(--line); }
 .review-ruled span:nth-child(2) { width: 80%; }
 .review-ruled span:nth-child(3) { width: 55%; }
 /* The line just filled: one marigold sweep, as on the question's help; none under reduced motion. */
 @media (prefers-reduced-motion: no-preference) {
-  .review-fresh { --hl: color-mix(in oklab, var(--marigold) 40%, transparent); background: linear-gradient(var(--hl), var(--hl)) no-repeat 0 0 / 100% 100%; animation: ask-mark 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
-  .dark .review-fresh { --hl: color-mix(in oklab, var(--marigold) 25%, transparent); }
 }
 /* Printed (FLOW2): Your case alone, on A4, its sections whole; the site's bar, the rail, the side and every button off the paper. */
 @media print {

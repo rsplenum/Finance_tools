@@ -308,3 +308,10 @@ Traps met in earlier sessions, moved out of `docs/HANDOFF.md` on 04-10-2026 so t
 - **A paper's table: figures never wrap, the names give way first** (INK1, `measure` in `site/src/doc/layout.ts`): a word column is never narrower than its longest word or figure; the first column shrinks to its longest entry, and to its longest word where the table would split (even with `key` set); a head wraps to its longest word only where the full heads would crowd the width. Rather than split off a lone Total, the names wrap down to 120 pt.
 - **Page 1's contents is two columns, read down then across** (INK1, `contents` in `layout.ts`, `pdf.ts`): a test reading its lines gets two entries a line; split at the page numbers. Its room is measured as drawn (title, gaps, the last line), not a gap after the last line: 0.06 pt sent Tripadi's contents to page 2.
 - **The DSCR's signature is a CA's** (INK1, `signature` in `layout.ts`): the lines before "For …" across the page, "For …" to "Authorised signatory" at the right, "Date: Place:" at the left level with the signatory, so pdf.js reads "Date: Place: Authorised signatory" as one line.
+
+## REV46 (12-12-2026): At a glance and the report's tree
+- One At a glance: `glanceKpis`/`glanceFacts` (`site/src/report/glance.ts`) and `glanceParts` (`report/document.ts`) feed the sheet, the page's paper and the download. Change it there, never in one of the three.
+- A four-column table splits in the PDF's width and sets one table's figures against the other's names: put two tables one over the other in a single two-column table with head rows.
+- `composeReport` drops a chapter with no blocks and renumbers the rest; `keep` keeps one (the owners' ticked words). A "(Chapter N)" to a chapter that can drop must sit under its own condition, or compose throws.
+- The rail (`[data-rail-col]`) is hidden under 64 rem: the phone reads the case through the At a glance bar.
+- The paper's findings take only the summary's "In its favour" and "To watch" (matched by `piece` with its `@version`); its money, dial and first year repeat the head.

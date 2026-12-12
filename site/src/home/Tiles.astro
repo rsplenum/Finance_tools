@@ -1,15 +1,7 @@
 ---
 /**
- * The seven tools as tiles (HOME1, Rahul's demo 7a): each its name, a small film of its sample on white and one big
- * figure, every figure the engine's answer for that sample (tiles.ts). The report first and two wide (Rahul, UX-4.5), on
- * a desktop four across, on a phone two. A film plays while pointed at, or on a phone as its tile comes into view, and rests on its last
- * frame (home/clock.ts). A tile opens in place (home/clock.ts): it stays where it is, marked open, and its panel opens
- * the whole width under its own row (`--r2`, `--r4`: the row it stands on, two across and four across), so the grid
- * keeps no hole and no lone tile (Rahul's review 6, UX-16.4). The panel is the film itself (Rahul, UX-43.17: "when the
- * user clicks the animation opens"): the tool's name, the same film drawn large on its sheet, played from the top as it
- * opens, and one link that opens the tool; no write-up, no "2 of 7", no "sample". On a phone it is short enough that the
- * tile and its film stand whole on screen together (clock.ts `settle`). All seven alike (UX-16.5: no video in the DSCR's).
- * The close button stands apart from the link. Without script a tile is a link to its tool.
+ * The seven tools as crisp engine-worked tiles: each its name, a live SVG preview of its sample
+ * on paper, and one big calculated answer. Clicking any tile goes straight to that tool.
  */
 import { filmSvg } from './tile-films';
 import { iconSvg } from './tile-icons';
@@ -19,38 +11,26 @@ import { lookVars } from '../tool-cards';
 interface Props { tiles: Tile[] }
 const { tiles } = Astro.props;
 const span = (t: Tile) => (t.id === 'report' ? 2 : 1);
-/** The row each tile stands on when the grid is `cols` across. */
 const rows = (cols: number) => { let at = 0; return tiles.map((t) => { const s = span(t); if ((at % cols) + s > cols) at += cols - (at % cols); const r = Math.floor(at / cols); at += s; return r; }); };
 const R2 = rows(2), R4 = rows(4);
 const vars = (t: Tile, k: number) => `${lookVars(t.look)}--r2:${R2[k]};--r4:${R4[k]};`;
-const figText = (t: Tile) => `${t.fig.about ? 'about ' : ''}${t.fig.big}${t.fig.unit ? (t.fig.unit === '×' ? '×' : ` ${t.fig.unit}`) : ''}`;
-
 ---
-<div id="tools" data-tiles class="tiles mt-6 scroll-mt-24 lg:mt-16">
-  {tiles.map((t, k) => { const wide = span(t) === 2; return (<>
-    <a href={t.href} data-tile={t.id} data-f data-look-t={t.look.bg} aria-controls={`open-${t.id}`} data-ring={t.look.ring ? '' : undefined}
-      class:list={['tile flex flex-col gap-2.5 overflow-hidden rounded-[18px] p-3 lg:rounded-[20px] no-underline lg:gap-3 lg:p-4',
+<div id="tools" data-tiles class="tiles mt-6 scroll-mt-12 lg:mt-8">
+  {tiles.map((t, k) => { const wide = span(t) === 2; return (
+    <a href={t.href} data-tile={t.id} data-f data-look-t={t.look.bg} data-ring={t.look.ring ? '' : undefined}
+      class:list={['tile group flex flex-col gap-2.5 overflow-hidden rounded-[18px] p-3.5 lg:rounded-[20px] no-underline lg:gap-3 lg:p-4',
         wide && 'col-span-2 lg:grid lg:grid-cols-[minmax(10rem,1fr)_minmax(0,2fr)] lg:grid-rows-[auto_minmax(0,1fr)] lg:gap-x-5']} style={`${vars(t, k)}view-transition-name:tile-${t.id}`}>
       <span class:list={['flex items-center justify-between gap-2.5', wide && 'lg:col-span-2']}>
         <span class="flex min-w-0 items-center gap-2 text-[14px] leading-tight font-semibold lg:text-[15px]"><Fragment set:html={iconSvg(t.id, 'size-[18px]')} />{t.name}</span>
-        <span aria-hidden="true" class="tile-plus grid size-7 shrink-0 place-items-center rounded-full text-[15px] shadow-[inset_0_0_0_1.5px_currentColor] lg:size-8">+</span>
+        <span aria-hidden="true" class="tile-arrow grid size-7 shrink-0 place-items-center rounded-full text-[15px] shadow-[inset_0_0_0_1.5px_currentColor] lg:size-8">→</span>
       </span>
-      <span data-reel class:list={['tile-film grid flex-1 items-center rounded-[10px] px-2 pt-2 pb-1 lg:rounded-xl lg:px-3.5 lg:pt-3 lg:pb-2', wide && 'lg:col-start-2 lg:row-start-2']} set:html={filmSvg(t.film, '').replace(' role="img" aria-label=""', ' aria-hidden="true"')} />
-      <span class:list={['flex flex-col gap-1 lg:gap-2', wide && 'lg:col-start-1 lg:row-start-2 lg:self-end lg:pb-1']}>
-        <span class:list={['tile-fig shrink-0 font-heading text-[34px] leading-[0.85] tracking-[-0.03em] whitespace-nowrap', wide ? 'lg:text-[46px]' : 'lg:text-[36px]']} data-fig={t.id}>
-          {t.fig.about && <><small class="text-[0.4em] tracking-normal">about</small>{' '}</>}{t.fig.big}{t.fig.unit && (t.fig.unit === '×' ? <small class="ml-1 text-[0.45em] tracking-normal">×</small> : <>{' '}<small class="text-[0.45em] tracking-normal">{t.fig.unit}</small></>)}
+      <span data-reel class:list={['tile-film grid flex-1 items-center rounded-[12px] px-2 pt-2 pb-1 lg:rounded-xl lg:px-3.5 lg:pt-3 lg:pb-2', wide && 'lg:col-start-2 lg:row-start-2']} set:html={filmSvg(t.film, '').replace(' role="img" aria-label=""', ' aria-hidden="true"')} />
+      <span class:list={['flex flex-col gap-1 lg:gap-1.5', wide && 'lg:col-start-1 lg:row-start-2 lg:self-end lg:pb-1']}>
+        <span class:list={['tile-fig shrink-0 font-heading text-[32px] leading-[0.88] tracking-[-0.03em] whitespace-nowrap', wide ? 'lg:text-[42px]' : 'lg:text-[34px]']} data-fig={t.id}>
+          {t.fig.about && <><small class="text-[0.42em] tracking-normal">about</small>{' '}</>}{t.fig.big}{t.fig.unit && (t.fig.unit === '×' ? <small class="ml-1 text-[0.45em] tracking-normal">×</small> : <>{' '}<small class="text-[0.45em] tracking-normal">{t.fig.unit}</small></>)}
         </span>
         <span class:list={['text-[12.5px] leading-snug font-medium text-pretty lg:text-[13px]', !wide && 'lg:min-h-[2lh]']}>{t.fig.label}</span>
       </span>
     </a>
-    <section id={`open-${t.id}`} data-panel={t.id} data-f hidden aria-labelledby={`q-${t.id}`} data-look-t={t.look.bg} data-ring={t.look.ring ? '' : undefined}
-      class="tile-open relative col-span-full grid scroll-mt-24 gap-3 rounded-[18px] p-3 pb-3.5 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:grid-rows-[auto_minmax(0,1fr)] lg:gap-x-8 lg:gap-y-6 lg:rounded-[20px] lg:p-5 lg:pr-[76px] lg:pl-8" style={vars(t, k)}>
-      <h3 id={`q-${t.id}`} class="m-0 flex min-h-11 items-center gap-2.5 pr-14 pl-1 font-heading text-[19px] leading-tight font-semibold lg:col-start-1 lg:row-start-1 lg:pt-3 lg:pr-0 lg:pl-0 lg:text-[28px] lg:leading-[1.15]"><Fragment set:html={iconSvg(t.id, 'size-[22px] shrink-0 lg:size-7')} />{t.name}</h3>
-      <figure class="sheet m-0 rounded-[6px] py-2.5 pr-3 pl-10 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:py-5 lg:pr-6 lg:pl-14">
-        <div data-reel set:html={filmSvg(t.film, `${t.name}: ${figText(t)}. ${t.fig.label}.`)} />
-      </figure>
-      <a href={t.href} data-go={t.id} class="tile-go inline-flex min-h-[52px] items-center justify-center rounded-full px-7 text-base font-semibold no-underline lg:col-start-1 lg:row-start-2 lg:mb-3 lg:self-end lg:justify-self-start">{t.go} →</a>
-      <button type="button" data-close={t.id} aria-label={`Close ${t.name}`} class="absolute top-3 right-3 grid size-11 cursor-pointer place-items-center rounded-full text-xl shadow-[inset_0_0_0_1.5px_currentColor] lg:top-4 lg:right-4">×</button>
-    </section>
-  </>); })}
+  ); })}
 </div>

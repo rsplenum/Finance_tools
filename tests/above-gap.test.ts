@@ -93,13 +93,13 @@ describe('D-POL-50: a limit far above the gap it funds', () => {
     expect(page && once(docText(page))).toBe(1);
   });
 
-  it('the composed paper says it once, in brief, just under the limit asked', () => {
-    // The worked example with a typed limit of ₹1 crore: the tree's paper (In brief, chapters, annexes), not the page's.
+  it('the composed paper says it once, At a glance, just under the limit asked', () => {
+    // The worked example with a typed limit of ₹1 crore: the tree's paper (At a glance, chapters, annexes), not the page's.
     const s = { ...reportExample(), wcBy: 'typed' as const, wcLimit: '1 Cr' }, p = preview(s), a = p.aboveGap as NonNullable<typeof p.aboveGap>;
     const d = reportDoc(s, p, '2026-10-15') as NonNullable<ReturnType<typeof reportDoc>>, t = docText(d);
-    expect(d.parts.some((x) => x.name === 'In brief')).toBe(true);
+    expect(d.parts.some((x) => x.name === 'At a glance')).toBe(true);
     expect(t.split(a.text).length - 1).toBe(1);
-    const brief = docText({ ...d, parts: d.parts.filter((x) => x.name === 'In brief') });
+    const brief = docText({ ...d, parts: d.parts.filter((x) => x.name === 'At a glance') });
     const at = brief.indexOf('Working-capital limit applied for: ₹1,00,00,000');
     expect(at).toBeGreaterThan(-1);
     expect(brief.indexOf('The working-capital limit against the gap it funds')).toBeGreaterThan(at);

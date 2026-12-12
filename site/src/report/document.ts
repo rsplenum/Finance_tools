@@ -38,6 +38,7 @@ import { fitted } from './choices';
 import { reportExample } from './example';
 import { specimenInput } from './specimen';
 import { paperFromTree } from './paper';
+import { glanceFacts, glanceKpis } from './glance';
 import { stampPaper } from './record';
 import { drawingsWords } from '../../../engine/prove/paper';
 import { edition, fingerprint as answersPrint, recordLine } from '../../../engine/report-record';
@@ -430,6 +431,67 @@ function aboveGapBlocks(p: ReportPreview): Block[] {
   ];
 }
 
+/**
+ * One At a glance (REV46, UX-46.1): the same as the desk's panel and the phone's drop-down, on the paper's first two pages
+ * after the cover. Page 1 the case, organised: the five key figures, the cost of the project over the means of finance,
+ * then the answers by their heads, two to a line. Page 2 the findings: each ratio against its benchmark, the key figures of
+ * the return, the DSCR and the profit and loss a bar a year, the returns, and what is assumed in brief. Read off the page's
+ * tables and answers; nothing worked out here.
+ */
+function sideBySide(v: NonNullable<ReportPreview['view']>): Block[] {
+  // One table of two columns, the cost over the means of finance, each with its total: four columns side by side split
+  // in the PDF's narrow width and set one table's figures against the other's names (REV46 walk).
+  const cost = v.tables.find((t) => t.id === 'cost'), fin = v.tables.find((t) => t.id === 'finance');
+  if (!cost || !fin) return [];
+  const cell = (r: ViewTable['rows'][number], label = r.label): Cell[] => [{ text: label }, r.n?.[0] !== undefined && Number.isFinite(r.n[0]) ? { text: r.values[0], figure: { value: r.n[0], kind: 'amount', decimals: 0 } } : { text: r.values[0] ?? '' }];
+  const part = (t: ViewTable, head: string, totalLabel: string): Row[] => [
+    { kind: 'head', cells: [{ text: head }, { text: '' }] },
+    ...t.rows.filter((r) => r.kind !== 'total' && r.kind !== 'head').map((r) => ({ cells: cell(r) })),
+    ...t.rows.filter((r) => r.kind === 'total').map((r) => ({ kind: 'total' as const, cells: cell(r, totalLabel) })),
+  ];
+  return [{ kind: 'table', table: { unit: 'Amounts in rupees', columns: [{ label: 'The project' }, { label: 'Amount' }],
+    rows: [...part(cost, 'Cost of the project', 'Total cost of the project'), ...part(fin, 'Means of finance', 'Total means of finance')] } }];
+}
+/** The answers the proposal states in full (scheme, the loan's terms, the limit, collateral): its lines stand in for them;
+ *  and the business’s name, trade and address, which the cover and Chapter 2 already say; and the sales typed, the head’s. */
+const PROPOSED = /^fld-(scheme-|category-|area-|activity-|tl-|subsidy$|unsecured$|years$|collateral$|wcBy-|wcLimit$|sales$|rep-(?:name|activity|address)$)/;
+export function glanceParts(s: ReportState, p: ReportPreview, download = false): { glance: Block[]; findings: Block[] } {
+  const v = p.view;
+  if (!v || p.blocked) return { glance: [], findings: [] };
+  const kpis = glanceKpis(s, p).filter((k) => k.value);
+  const tables = sideBySide(v);
+  const facts = glanceFacts(s, tables.length > 0, PROPOSED).map(({ head, rows }): Block[] => [{ kind: 'heading', text: head },
+    { kind: 'facts', lines: rows.reduce<[string, string][][]>((out, x, i) => (i % 2 ? (out[out.length - 1].push(x), out) : [...out, [x]]), []) }]).flat();
+  // A key figure the head already shows, under its own name or another ("Cost of the project"), is not shown again.
+  // A DSCR the benchmark tiles already show with its benchmark is not shown again among the key figures.
+  const tests = testsOf(p), tiled = tests?.kind === 'tests' ? tests.items.filter((i) => /DSCR/.test(i.label)).map((i) => i.value) : [];
+  const returns = v.key.filter(({ label, value }) => !kpis.some((k) => k.label === label || k.value === value || k.value === `₹${value}`) && !(/DSCR/.test(label) && tiled.includes(value)));
+  const assumed = assumptionsOf(s, p.taxYears).map((a) => `${a.what}: ${a.shown}`);
+  return {
+    glance: [
+      ...(kpis.length ? [{ kind: 'figures', items: kpis.map(({ label, value, sub }) => ({ label, value: value!, ...(sub ? { note: sub } : {}) })) } as Block] : []),
+      ...tables,
+      // The proposal as asked, the loan's facts in full; a limit far above its gap said just under it (D-POL-50). The page's
+      // paper says that beside the working capital in section 6, so only the download carries it here.
+      { kind: 'heading', text: 'The proposal, as asked' }, { kind: 'pairs', pairs: proposal(s) },
+      ...(download ? aboveGapBlocks(p) : []),
+      ...facts,
+    ],
+    findings: [
+      ...(p.flags.length ? [{ kind: 'box', title: 'PMEGP: to look at', items: p.flags } as Block] : []),
+      ...(tests ? [tests] : []),
+      ...(returns.length ? [{ kind: 'figures', items: returns.map(({ label, value, note }) => (label === 'Average DSCR' ? { label, value } : { label, value, ...(note ? { note } : {}) })) } as Block] : []),
+      ...glanceBlocks(s, p),
+      ...(leftOutAt(s, 'table.ratios') ? [] : returnsOf(p)),
+      // The page's paper prints the readings beside the DSCR in section 6; the download's findings carry them here.
+      ...(download ? readingBlocks(p) : []),
+      ...(p.beforeSale ? [{ kind: 'text', text: p.beforeSale } as Block] : []),
+      // The download prints them whole in Chapter 11; only the page's paper lists them here.
+      ...(assumed.length && !download ? [{ kind: 'heading', text: 'What is assumed' } as Block, { kind: 'list', items: assumed, small: true } as Block] : []),
+    ],
+  };
+}
+
 /** The page's own paper, beside the questions (Paper.tsx), laid out by the page's tables (DOC1); the download is `reportDoc`. */
 export function pageDoc(s: ReportState, p: ReportPreview, today: string): Doc | undefined {
   const v = p.view;
@@ -453,16 +515,10 @@ export function pageDoc(s: ReportState, p: ReportPreview, today: string): Doc | 
     workbookNote: 'Each cell holds the exact figure of the report, shown in whole rupees; there are no formulas.',
     parts: [
       { name: PARTS.cover, blocks: [cover, { kind: 'contents', title: 'Contents' }] },
+      // REV46: the one At a glance, the case then the findings, as the download and the sheet show it.
       sec(1, PARTS.glance, [
         ...(needs.length ? [{ kind: 'box', title: `Provisional: ${needs.length} still needed`, items: needs } as Block] : []),
-        ...(p.flags.length ? [{ kind: 'box', title: 'PMEGP: to look at', items: p.flags } as Block] : []),
-        { kind: 'figures', items: v.key.map(({ label, value, note }) => (label === 'Average DSCR' ? { label, value } : { label, value, ...(note ? { note } : {}) })) },
-        ...glanceBlocks(s, p),
-        ...(noRatios ? [] : returnsOf(p)),
-        ...(testsOf(p) ? [testsOf(p) as Block] : []),
-        { kind: 'heading', text: '1.1 The proposal' },
-        { kind: 'pairs', pairs: [...(promoters ? [[promoters.label, `₹${promoters.values[0]}`] as [string, string]] : []), ...proposal(s)] },
-        ...(p.beforeSale ? [{ kind: 'text', text: p.beforeSale } as Block] : []),
+        ...glanceParts(s, p).glance, ...glanceParts(s, p).findings,
       ]),
       sec(2, PARTS.business, [
         { kind: 'pairs', pairs: businessPairs(s) },
@@ -525,7 +581,7 @@ export function treeInput(s: ReportState, p: ReportPreview, today: string): Comp
   }
   const statements: Partial<Record<StatementId, StatementTable>> = {};
   for (const t of p.view?.tables ?? []) if (['pl', 'bs', 'cf', 'dscr', 'wc'].includes(t.id)) statements[t.id as StatementId] = { title: t.title, first: t.first, columns: t.columns, rows: t.rows.map((w) => ({ label: w.label, values: w.values, kind: w.kind })) };
-  return { input: inputOf(s), story: storyOf(s, today, p), statements, trade: { rules: rulesOf(s) } };
+  return { input: inputOf(s), story: storyOf(s, today, p), statements, trade: { rules: rulesOf(s) }, ...(wordsSections(s.words).length ? { keep: ['what'] } : {}) };
 }
 
 /** The levels of report for the page's choice (TIERS): each with this report's own chapters at that level, as the engine
@@ -608,15 +664,13 @@ export function reportDoc(s: ReportState, p: ReportPreview, today: string, previ
       ...(p.schedule ? monthsOf(p.schedule, 'A.11') : []),
       ...(annex?.blocks.slice(1) ?? []),
     ] }];
-  const toWrite = storyNeeds(c.missing);
   const f = factsOf(s), name = ok(f.name), by = ok(f.preparedBy);
   const paper = paperFromTree(c, {
     title: `Project report${name ? `, ${name}` : ''}`, header: name ? `${name} · Project report` : 'Project report', creator: SITE_NAME, ...(by || name ? { author: by || name } : {}),
-    needs, toWrite, exact, more, words: wordsSections(s.words), record: recordLine({ answers, edition: ed }),
+    needs, exact, more, words: wordsSections(s.words), record: recordLine({ answers, edition: ed }),
     unread: waiting,
-    brief: [...(p.flags.length ? [{ kind: 'box', title: 'PMEGP: to look at', items: p.flags } as Block] : []), { kind: 'heading', text: 'The proposal, as asked' }, { kind: 'pairs', pairs: proposal(s) }, ...aboveGapBlocks(p), ...(testsOf(p) ? [testsOf(p) as Block] : []), ...readingBlocks(p)],
-    glance: [{ kind: 'figures', items: v.key.map(({ label, value, note }) => (label === 'Average DSCR' ? { label, value } : { label, value, ...(note ? { note } : {}) })) },
-      ...glanceBlocks(s, p), ...(leftOutAt(s, 'table.ratios') ? [] : returnsOf(p))],
+    // REV46: one At a glance, the sheet's, on pages 1 and 2; no brief repeating it.
+    ...(() => { const g = glanceParts(s, p, true); return { glance: g.glance, findings: g.findings }; })(),
   });
   // The cover keeps the page's lines a reader looks for first: the years projected, and the lender's name when typed.
   const cover = paper.parts[0].blocks[0], lender = ok(f.lender);

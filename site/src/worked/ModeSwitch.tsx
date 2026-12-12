@@ -12,16 +12,26 @@ import type { ComponentChildren } from 'preact';
  * example, Clear all or its Undo, the step's Undo, a client's link. Never stacked under it, never pinned to the far edge.
  */
 export const ModeRow = ({ children, actions, class: cls = 'mb-2 sm:mt-1 sm:mb-4' }: { children: ComponentChildren; actions?: ComponentChildren; class?: string }) =>
-  <div data-mode-row class={`${cls} flex flex-wrap items-center gap-x-3 gap-y-2`}>{children}{actions}</div>;
+  <div data-mode-row class={`${cls} flex flex-wrap items-center gap-x-2 gap-y-2 sm:gap-x-3`}>{children}{actions}</div>;
 
-export function ModeSwitch<M extends string>({ ways, at, onPick, label = 'How much to ask', tight }: {
+export function ModeSwitch<M extends string>({ ways, at, onPick, label = 'How much to ask', tight, extraCount }: {
   ways: readonly (readonly [M, string])[]; at: M; onPick: (m: M) => void; label?: string;
   /** On a phone's question screen, where the box and Next must stay above the keyboard: a shorter pill, the same switch. */
   tight?: boolean;
+  /** Number of extra fields added on the current page in Professional mode (shown only while Professional is selected). */
+  extraCount?: number;
 }) {
-  return <div role="group" aria-label={label} data-mode-switch class="inline-flex rounded-full bg-ink/6 p-1">
-    {ways.map(([m, name]) => <button key={m} type="button" data-testid={`mode-${m}`} aria-pressed={at === m}
-      class={`${tight ? 'min-h-9 px-3 text-sm sm:min-h-11 sm:px-4 sm:text-base' : 'min-h-11 px-4 text-base'} rounded-full text-ink ${at === m ? 'bg-canvas font-semibold shadow-sm' : 'font-normal text-ink-muted hover:bg-ink/6'}`}
-      onClick={() => at !== m && onPick(m)}>{name}</button>)}
+  const showCount = extraCount !== undefined && extraCount > 0;
+  return <div role="group" aria-label={label} data-mode-switch class="inline-flex shrink-0 items-center rounded-full bg-ink/6 p-[3px] sm:p-1">
+    {ways.map(([m, name]) => {
+      const isPro = m === 'pro' || m === 'expert';
+      const active = at === m;
+      return <button key={m} type="button" data-testid={`mode-${m}`} aria-pressed={active}
+        class={`${tight ? 'min-h-9 px-3 text-sm sm:min-h-11 sm:px-4 sm:text-base' : 'min-h-11 px-3 text-base sm:px-4'} inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full leading-tight text-ink transition-colors ${active ? 'bg-canvas font-medium shadow-sm' : 'font-normal text-ink-muted hover:bg-ink/6'}`}
+        onClick={() => !active && onPick(m)}>
+        <span>{name}</span>
+        {isPro && active && showCount && <span data-testid="pro-extra-count" class="pro-pill-badge" aria-label={`${extraCount} additional fields`}>{extraCount}</span>}
+      </button>;
+    })}
   </div>;
 }

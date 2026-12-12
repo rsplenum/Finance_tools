@@ -7,6 +7,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { docText } from '../site/src/doc/doc';
+import { answerRows } from '../site/src/report/answers';
 import { docxOf } from '../site/src/doc/docx';
 import { pdfOf } from '../site/src/doc/pdf';
 import { xlsxOf } from '../site/src/doc/xlsx';
@@ -62,7 +63,7 @@ describe('the project report’s paper, from the tree (PAPER2a)', () => {
     // What the paper was made from, once, under "What this report is" in chapter 12; never on the footer (REC1 review).
     const close = doc.parts.find((x) => x.section?.startsWith('12. '))!.blocks.map((b) => ('text' in b ? b.text : ''));
     expect(close[close.indexOf('What this report is') + 2]).toMatch(/^This version was made from the answers [0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4} with the rules and wording [0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}\. /);
-    expect(sections.slice(0, 3)).toEqual(['At a glance', 'The project in brief', '1. Who will run the business']);
+    expect(sections.slice(0, 3)).toEqual(['At a glance', 'At a glance: the findings', '1. Who will run the business']);
     expect(sections).toContain('12. What is still to be done, and the declaration');
     expect(sections.indexOf('Annex A, continued. The loan month by month, and the rules used')).toBe(sections.indexOf('Annex A. Financial statements') + 1);
     const text = docText(doc);
@@ -87,7 +88,7 @@ describe('the project report’s paper, from the tree (PAPER2a)', () => {
 
   it('holds no figure the tree, the page or the user did not give (rule 12)', () => {
     const { s, p, doc } = made(), text = docText(doc);
-    const sources = [JSON.stringify(composeReport(treeInput(s, p, TODAY))), JSON.stringify(p), JSON.stringify(s), JSON.stringify(DATA), JSON.stringify(DEFAULTS), SITE_NAME, ...shortFigures(doc)].join('\n');
+    const sources = [JSON.stringify(composeReport(treeInput(s, p, TODAY))), JSON.stringify(p), JSON.stringify(s), JSON.stringify(answerRows(s)), JSON.stringify(DATA), JSON.stringify(DEFAULTS), SITE_NAME, ...shortFigures(doc)].join('\n');
     const figures = text.replace(/\b[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}\b/g, '').replace(/^(?:\d+\.)+\d* |^\d+ (?=[A-Z])|Chapter \d+|^A\.\d+ /gm, '').match(/\d+(?:,\d+)*(?:\.\d+)?/g) ?? [];
     expect(figures.length).toBeGreaterThan(500);
     expect(figures.filter((f) => !sources.includes(f))).toEqual([]);
@@ -169,7 +170,8 @@ describe('the project report’s paper, from the tree (PAPER2a)', () => {
   });
 
   it('at a glance (GLANCE1): a page after the cover, the DSCR and the profit and loss a bar a year, the returns, read back from all three files', async () => {
-    const { doc } = made(), at = doc.parts.find((x) => x.section === 'At a glance')!;
+    // REV46: page 1 is the case as asked, page 2 the findings, where the glance block sits.
+    const { doc } = made(), at = doc.parts.find((x) => x.section === 'At a glance: the findings')!;
     expect(doc.parts.map((x) => x.section).indexOf('At a glance')).toBe(1);
     const g = at.blocks.find((b) => b.kind === 'glance');
     if (g?.kind !== 'glance') throw new Error('no glance');
@@ -193,18 +195,20 @@ describe('the project report’s paper, from the tree (PAPER2a)', () => {
     expect(text.find((l) => l.startsWith('Net profit margin | '))).toMatch(/^Net profit margin \| 6\.6% \| /);
     expect(text.find((l) => l.startsWith('Operating margin (EBITDA) | '))).toMatch(/^Operating margin \(EBITDA\) \| 16\.8% \| /);
     expect(text.find((l) => l.startsWith('Break-even, share of sales | '))).toMatch(/^Break-even, share of sales \| 70\.1% \| /);
-    expect(text).not.toContain('Each ratio against its benchmark');
     // The PDF draws it, the bars' figures under them; the Word and Excel copies keep the DSCR chart and the profit in brief.
-    // On one page, the returns too (INK1b: at 10 pt they had run onto a second); the brief opens the next.
-    const pages = await pdfPages(pdfOf(doc, MADE)), first = pages.findIndex((x) => x.includes('At a glance\n')), page = pages[first];
-    expect(pages[first + 1]).toMatch(/The project in brief/);
+    // REV46: the findings take two pages after At a glance, the benchmarks and the verdict in words on the first, the bars
+    // and the returns on the second; the chapters open the page after.
+    const pages = await pdfPages(pdfOf(doc, MADE)), first = pages.findIndex((x) => x.includes('At a glance: the findings\n')), page = pages[first] + pages[first + 1];
+    expect(pages[first]).toMatch(/Each ratio against its benchmark/);
+    expect(pages[first]).toMatch(/In its favour/);
+    expect(pages[first + 2]).toMatch(/^.*\n1\. Who will run the business/);
     expect(page).toMatch(/Cash available \(A\) 10\.60 /);
     expect(page).toMatch(/Sales 79\.20 92\.40 105\.60 /);
     expect(page).toMatch(/Profit after tax 5\.21 /);
     expect(page).toMatch(/Return on capital employed \(ROCE\) /);
     const { lines } = await docxLines(docxOf(doc, MADE));
     expect(lines.find((l) => l.startsWith('Profit after tax | 5,21,041 | '))).toBeDefined();
-    const sheet = (await workbook(xlsxOf(doc, MADE))).find((x: { sheet: string }) => x.sheet === 'At a glance');
+    const sheet = (await workbook(xlsxOf(doc, MADE))).find((x: { sheet: string }) => x.sheet === 'Findings');
     expect(sheet?.data.some((row: unknown[]) => row[0] === 'Sales' && row[1] === 7920000)).toBe(true);
   });
 
@@ -233,10 +237,10 @@ describe('the project report’s paper, from the tree (PAPER2a)', () => {
     expect(rows[rows.length - 1]).toBe('Over the loan: 2.90 | Benchmark 1.50');
   });
 
-  it('a borrower’s own report: no heading over an empty list or table; the names still to be written are listed', () => {
+  it('a borrower’s own report: no heading over an empty list or table; nothing listed as still to be written (REV46)', () => {
     const s0 = reportExample(), s = { ...s0, doc: { ...s0.doc, name: 'Asha Snacks', address: 'Plot 4, Sinnar' } }, doc = reportDoc(s, preview(s), TODAY)!;
     const text = docText(doc);
-    expect(text).toMatch(/Still to be written by the owners\n(?:.+\n)*?The name of the owner or the first partner\n/);
+    expect(text).not.toMatch(/Still to be written/);
     expect(text).not.toMatch(/^(?:Still to be done|Papers with this report)$/m);
     for (const part of doc.parts) part.blocks.forEach((b, i) => {
       if (b.kind !== 'heading') return;
@@ -305,7 +309,7 @@ describe('the project report’s paper, from the tree (PAPER2a)', () => {
     expect(lines).toContain('Every month’s cash meets what falls due, and each month leaves the same after the loans, ₹0.70 lakh.');
     expect(fileName(s, p, 'xlsx')).toBe('Project report, Professional - Meera Foods.xlsx');
     // Rule 12 at this level too: no figure the tree, the page or the user did not give.
-    const sources = [JSON.stringify(composeReport({ ...treeInput(s, p, TODAY), level: 'professional' })), JSON.stringify(p), JSON.stringify(s), JSON.stringify(DATA), JSON.stringify(DEFAULTS), SITE_NAME, ...shortFigures(doc)].join('\n');
+    const sources = [JSON.stringify(composeReport({ ...treeInput(s, p, TODAY), level: 'professional' })), JSON.stringify(p), JSON.stringify(s), JSON.stringify(answerRows(s)), JSON.stringify(DATA), JSON.stringify(DEFAULTS), SITE_NAME, ...shortFigures(doc)].join('\n');
     const figures = docText(doc).replace(/\b[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}\b/g, '').replace(/^(?:\d+\.)+\d* |^\d+ (?=[A-Z])|Chapter \d+|^A\.\d+ /gm, '').match(/\d+(?:,\d+)*(?:\.\d+)?/g) ?? [];
     expect(figures.filter((f) => !sources.includes(f))).toEqual([]);
   });
