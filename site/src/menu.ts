@@ -4,7 +4,8 @@
  * - Vertical Gaussian bending-line signature wave track (`[data-menu-track]`) running down the left margin
  *   using the shared `trackPaths` / `leanFor` curve from `worked/track.ts`.
  */
-import { leanFor, prefersReducedMotion, trackPaths } from './worked/track';
+import { leanFor, trackPaths } from './worked/track';
+import { still } from './still';
 
 const W = 16;
 const X0 = 4;
@@ -100,7 +101,7 @@ export function menus() {
     };
 
     const tick = () => {
-      const k = prefersReducedMotion() ? 1 : 0.24;
+      const k = still() ? 1 : 0.24;
       let moving = false;
       for (const key of ['aPos', 'aAmp', 'hPos', 'hAmp'] as const) {
         const dv = tgt[key] - st[key];
@@ -112,7 +113,7 @@ export function menus() {
     };
 
     const kick = () => {
-      if (prefersReducedMotion()) {
+      if (still()) {
         st.aPos = tgt.aPos; st.aAmp = tgt.aAmp; st.hPos = tgt.hPos; st.hAmp = tgt.hAmp;
         draw();
         return;

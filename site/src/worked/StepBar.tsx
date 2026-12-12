@@ -3,7 +3,8 @@
  * powered by the shared Gaussian track geometry in `./track`.
  */
 import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
-import { leanFor, prefersReducedMotion, trackPaths } from './track';
+import { leanFor, trackPaths } from './track';
+import { still } from '../still';
 
 export interface BarStep {
   id: string;
@@ -60,7 +61,7 @@ export function StepBar({ steps, at, onGo, label = LABEL, tid }: {
   };
 
   const tick = () => {
-    const k = prefersReducedMotion() ? 1 : 0.22;
+    const k = still() ? 1 : 0.22;
     let moving = false;
     for (const key of ['ay', 'hy', 'hA'] as const) {
       const dv = tgt.current[key] - st.current[key];
@@ -72,7 +73,7 @@ export function StepBar({ steps, at, onGo, label = LABEL, tid }: {
   };
 
   const go = () => {
-    if (prefersReducedMotion()) {
+    if (still()) {
       st.current.ay = tgt.current.ay;
       st.current.hy = tgt.current.hy;
       st.current.hA = tgt.current.hA;

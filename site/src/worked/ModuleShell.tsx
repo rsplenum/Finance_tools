@@ -14,7 +14,6 @@ import { StepBar, type BarStep } from './StepBar';
 import { LiveSheet, PhoneCaseBar, type LiveSheetProps, type SheetSection } from './LiveSheet';
 import { Sheet } from './Sheet';
 import { KEPT_LINE } from '../fields';
-import './workspace.css';
 
 export interface ModuleShellProps {
   /** Root attributes preserved for tool test harnesses (e.g. `data-builder` on Project Report). */
