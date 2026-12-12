@@ -4,7 +4,7 @@
  * engine's, only formatted (rule 12).
  */
 import { parseAmount } from '../../../engine/parse';
-import { compared, count, isSchedule, isLevel, repaymentSchedule, repaymentYears, tierAim, tierLargest, TIERS_MOST, type Every, type Kind, type TierAim, tierTyped, type Need, type Plan, type Schedule, type TierLine, type TierSet } from '../../../engine/schedule';
+import { compared, count, isSchedule, isLevel, repaymentSchedule, repaymentYears, tierAim, tierLargest, type Every, type Kind, type TierAim, tierTyped, type Need, type Plan, type Schedule, type TierLine, type TierSet } from '../../../engine/schedule';
 import { checkLargest, checkSchedule } from '../../../engine/schedule-check';
 import { castWithTotal, sum } from '../../../engine/cast';
 import { inr, rs } from '../../../engine/util';
@@ -76,14 +76,15 @@ export const EVERY_OPTIONS = [
   { value: '1', label: 'Every month' }, { value: '3', label: 'Every quarter' }, { value: '6', label: 'Every half year' }, { value: '12', label: 'Every year' },
 ];
 export const KIND_WORDS: Record<Kind, { label: string; hint: string }> = {
-  emi: { label: 'EMI', hint: 'The same instalment every time, interest and principal together.' },
-  'equal-principal': { label: 'Equal principal', hint: 'The same principal every time, the interest on top: the instalment falls.' },
-  step: { label: 'Stepped', hint: 'Progressive: the instalment rises each year by a step. A negative step makes it fall.' },
-  tiered: { label: 'Tiered', hint: `Up to ${TIERS_MOST} tiers, each with its own EMI: set them all, or the first or the last, the rest following each tier’s surplus.` },
-  staggered: { label: 'Staggered', hint: 'Each year repays its own share of the loan: 10%, 20%, 30%, 40%.' },
-  balloon: { label: 'Balloon', hint: 'Smaller instalments, and a large payment with the last one.' },
-  bullet: { label: 'Bullet', hint: 'Interest only, and the whole loan repaid in one payment at the end.' },
-  negotiated: { label: 'Negotiated', hint: 'The principal of each instalment as agreed with the lender.' },
+  // One short line each (SCHED3, EL-17 point 8): the shape beside it says the rest. No count of tiers (EL-15 point 2).
+  emi: { label: 'EMI', hint: 'The same instalment every time.' },
+  'equal-principal': { label: 'Equal principal', hint: 'The same principal, so the instalment falls.' },
+  step: { label: 'Stepped', hint: 'The instalment rises each year by a step.' },
+  tiered: { label: 'Tiered', hint: 'Its own EMI for each stretch of the loan.' },
+  staggered: { label: 'Staggered', hint: 'Each year repays its own share of the loan.' },
+  balloon: { label: 'Balloon', hint: 'Smaller instalments, a large last payment.' },
+  bullet: { label: 'Bullet', hint: 'Interest only; the loan repaid at the end.' },
+  negotiated: { label: 'Negotiated', hint: 'The principal of each run, as agreed.' },
 };
 
 /** What each missing or wrong fact asks, in plain words, and the field it points to. */
@@ -92,7 +93,7 @@ export const NEED_WORDS: Record<Need, [string, string]> = {
   holiday: ['The holiday before the first instalment (0 for none)', 'fld-holiday'], holidayInterest: ['Whether the holiday’s interest is paid or added to the loan', 'fld-holidayInterest'],
   every: ['How often an instalment falls', 'fld-every'], kind: ['How the loan is repaid', 'fld-kind'],
   fit: ['A tenure that, after the holiday, is a whole number of instalment periods', 'fld-tenure'],
-  step: ['The yearly step, in %', 'fld-step'], tiers: [`Two to ${TIERS_MOST} tiers`, 'fld-tier-0-count'],
+  step: ['The yearly step, in %', 'fld-step'], tiers: ['Two tiers or more', 'fld-tier-0-count'],
   tierCount: ['Tiers whose instalments add up to all the instalments', 'fld-tier-0-count'], tierAmount: ['The EMI of each tier you set', 'fld-tier-0-amount'],
   tierSet: ['Which tiers’ EMI you set', 'fld-tierSet'], tierSurplus: ['The surplus of each tier worked out, more than nil', 'fld-tier-0-surplus'],
   tierFree: ['One tier left empty, to be worked out', 'fld-tier-0-amount'],
