@@ -10,8 +10,8 @@ async function stepTo(page, loc) {
   // The answer page keeps the bank's harder tests and the loan's other ways in one closed fold under the figures
   // (ANSWER2c): a box inside it is reached as a reader reaches it, by opening the fold.
   // PR #505: the live sheet redraws its heads as the case fills, so a box counted here can be gone a moment later; it is
-  // then left to the act itself (and tapHead's step bar) rather than waited on for 30 s.
-  const gone = await loc.first().evaluate((el) => { const d = el.closest('details[data-testid="more-tests"]:not([open])'); if (d) d.open = true; }, undefined, { timeout: 2000 }).then(() => false, () => true);
+  // waited on up to 10 s (it comes back once the answer is worked, slower on CI), then left to the act and tapHead's step bar.
+  const gone = await loc.first().evaluate((el) => { const d = el.closest('details[data-testid="more-tests"]:not([open])'); if (d) d.open = true; }, undefined, { timeout: 10000 }).then(() => false, () => true);
   if (gone) return;
   const id = await loc.first().evaluate((el) => {
     // The DSCR's guided steps (NEW1e, site/src/worked/Steps.tsx): the rail's button for the step that holds the box.
@@ -24,7 +24,7 @@ async function stepTo(page, loc) {
     for (const pre of ['dscr', 'est', 'cma', 'proj', 'sched']) for (const k of ['head', 'bar']) if (st && st.hidden && document.querySelector(`[data-testid="${pre}-${k}-${st.dataset.step}"]`)) return `${pre}-${k}-${st.dataset.step}`;
     if (st) return st.hidden && document.querySelector('[data-builder]') ? `rep:${st.dataset.step}` : null;
     return el.closest('[hidden]') && document.querySelector('[data-builder]') ? 'rep:project' : null;
-  }, undefined, { timeout: 2000 }).catch(() => null);
+  }, undefined, { timeout: 10000 }).catch(() => null);
   if (!id) return;
   if (id.startsWith('rep:')) await repWalk(page, id.slice(4));
   else await tapHead(page, page.getByTestId(id));
@@ -89,7 +89,7 @@ export const tapHead = async (page, head) => {
     await head.first().click({ timeout: 5000 }).catch(() => id && page.evaluate((x) => document.querySelector(`[data-testid="${x}"]`)?.click(), id)); return; }
   // PR #505 (the Antigravity layout): a head is the sheet's (`x-head-id`) or the step bar's (`x-bar-id`); the one in sight is
   // tapped. On a phone the step bar is put away and the sheet opens from the case bar, its heads found by their step.
-  const tid = given ?? (await head.count() ? await head.first().getAttribute('data-testid') : '') ?? '';
+  const tid = given ?? (await head.count() ? await head.first().getAttribute('data-testid', { timeout: 10000 }).catch(() => '') : '') ?? '';
   const m = /^([a-z]+)-(?:head|bar)-(.+)$/.exec(tid);
   if (m) for (const k of ['head', 'bar']) { const o = page.getByTestId(`${m[1]}-${k}-${m[2]}`); if (await o.count() && await o.first().isVisible()) { await o.first().click(); return; } }
   const step = m?.[2] ?? (await head.count() ? await head.first().evaluate((x) => x.closest('li')?.dataset.sec ?? '') : '');
