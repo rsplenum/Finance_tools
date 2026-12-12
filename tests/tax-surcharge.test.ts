@@ -6,6 +6,7 @@
  */
 import { describe, it, expect } from 'vitest';
 import { planStatement, type Definition, type Plan, type ProjectionYear } from '../engine/dscr';
+import { breakPoints } from '../engine/lender';
 import { taxOn, assumedFirm, borrowerOf, type Borrower } from '../engine/tax';
 import { ASSUMED, taxAssumedIn, withBorrower } from '../site/src/dscr/model';
 import type { LoanTerms } from '../engine/loan';
@@ -48,6 +49,17 @@ describe('the stated rate takes a firm\'s surcharge above ₹1 crore', () => {
   it('the stated rate is exactly a firm\'s', () => {
     const firm = borrowerOf('firm') as Borrower;
     for (const x of [500000, 10000000, 10200000, 10542168, 12475000, 50000000]) expect(taxOn(x, assumedFirm(31.2))).toBeCloseTo(taxOn(x, firm), 6);
+  });
+  // The review's case: 3 crore at 12% by 60 monthly EMIs, PBDIT 1,55,00,000 flat, depreciation 10 lakh, the stated rate:
+  // with the surcharge the lowest year fails 1.35, so the rate the plan can take must sit below 31.2%, never above it
+  // (flat it would read 33.49%, against a verdict that fails). Put back with the surcharge, it meets 1.35.
+  it('the tax-rate break point keeps the surcharge, so it agrees with the verdict', () => {
+    const loan: LoanTerms = { amount: 30000000, ratePct: 12, disbursed: '2026-04', moratoriumMonths: 0, instalments: 60, frequency: 'monthly', style: 'emi' };
+    const proj = ['2026-27', '2027-28', '2028-29', '2029-30', '2030-31'].map((fy) => year(fy, 15500000, 1000000, { interestOther: 0, taxAssumed: true }));
+    expect((planStatement(proj, loan, COMMON) as Plan).statement.minimum!.dscr).toBeLessThan(1.35);
+    const pct = (breakPoints(proj, loan, COMMON, 1.35) as { tax?: { pct: number } }).tax!.pct;
+    expect(pct).toBeLessThan(31.2);
+    expect((planStatement(proj.map((y) => ({ ...y, taxPct: pct })), loan, COMMON) as Plan).statement.minimum!.dscr).toBeCloseTo(1.35, 3);
   });
   it('the page marks the years only while the stated rate stands', () => {
     expect(taxAssumedIn(ASSUMED)).toBe(true);

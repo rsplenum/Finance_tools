@@ -29,7 +29,7 @@
       "what": "Tax rate",
       "value": 31.2,
       "shown": "31.2%, a firm's: 30% and the 4% cess, with its 12% surcharge above ₹1 crore of profit",
-      "why": "A firm or LLP pays 30% and the 4% cess, 31.2%, and above ₹1,00,00,000 of profit a 12% surcharge as well, 34.944%, with marginal relief just above the line (Part III of the First Schedule to the Finance Act, 2026, Paragraphs C and F; engine/data/tax.json, firm), so the surcharge is added there (row CONV4, 12-12-2026). A proprietor pays less on a small profit and more above ₹50 lakh, where their surcharge starts; a company on the concessional rate pays 25.168%. Say who the borrower is to work out the tax for that borrower",
+      "why": "A firm or LLP pays 30% and the 4% cess, 31.2%, and above ₹1,00,00,000 of profit a 12% surcharge as well, 34.944%, with marginal relief just above the line (Part III of the First Schedule to the Finance Act, 2026, Paragraphs C and F; engine/data/tax.json, firm), so the surcharge is added there (row CONV4, 12-12-2026). A proprietor pays less on a small profit, and more on each rupee above ₹50 lakh, where their surcharge starts; a company on the concessional rate pays 25.168%. Say who the borrower is to work out the tax for that borrower",
       "reason": "A firm's rate, its surcharge above ₹1 crore: say who the borrower is for their own tax."
     },
     {
