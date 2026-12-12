@@ -3,7 +3,7 @@
  * clip sweep counts in each tool state: every word on more than three rows of a list, at 390 and 1440 px. Reads the built
  * site (`npm run build` first). Prints each one; exits 1 when any is found.
  */
-import { launch } from './browser.mjs';
+import { launch, whyStopped } from './browser.mjs';
 import { serveDist } from './serve-dist.mjs';
 import { openAt, repeatedWords, REPEAT_MOST, REPEAT_WIDTHS, settled, STATES } from './design-checks.mjs';
 
@@ -15,7 +15,7 @@ for (const [path, states] of Object.entries(STATES)) {
   if (only.length && !only.includes(path)) continue;
   for (const [state, set] of Object.entries(states)) {
     const { ctx, page } = await openAt(browser, BASE + path, { width: { width: 360, height: 800 }, reducedMotion: 'reduce' });
-    try { await set(page); } catch (e) { found.push(`${path} ${state}: the state could not be set (${e.message.split('\n')[0]})`); await ctx.close(); continue; }
+    try { await set(page); } catch (e) { found.push(`${path} ${state}: the state could not be set (${whyStopped(e)})`); await ctx.close(); continue; }
     for (const width of REPEAT_WIDTHS) {
       await page.setViewportSize({ width, height: 800 });
       await page.evaluate(settled);

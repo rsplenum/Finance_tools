@@ -13,6 +13,7 @@ import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import { repPro, repReady, stepped, tapHead, toLast } from './stepped.mjs';
 import './field.mjs';
+import { whyStopped } from './browser.mjs';
 
 const AXE = await readFile(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
 export const WIDTHS = { phone: { width: 360, height: 780 }, desktop: { width: 1280, height: 900 } };
@@ -800,7 +801,7 @@ export async function clipSweep({ browser, BASE, pages, violations, clips = true
     // A tool page in each of its states; every other page (home's six tool cards, the samples) as it loads.
     for (const [state, set] of Object.entries(STATES[path] ?? { 'as it loads': async () => {} })) {
       const { ctx, page } = await openAt(browser, BASE + path, { width: { width: CLIP_WIDTHS[0], height: 800 }, reducedMotion: 'reduce' });
-      try { await set(page); } catch (e) { violations.push(`clip: ${path} ${state}: the state could not be set (${e.message.split('\n')[0]})`); await ctx.close(); continue; }
+      try { await set(page); } catch (e) { violations.push(`clip: ${path} ${state}: the state could not be set (${whyStopped(e)})`); await ctx.close(); continue; }
       for (const width of widths) {
         const here = mine.filter((x) => x.widths.includes(width));
         if (!here.length && !(clips && CLIP_WIDTHS.includes(width))) continue;

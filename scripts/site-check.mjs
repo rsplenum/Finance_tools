@@ -28,7 +28,7 @@ import { existsSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { dirname, join, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { launch } from './browser.mjs';
+import { launch, whyStopped } from './browser.mjs';
 import { docxLines, docxPart, formulaParts, pdfPages, pdfRepeats, workbook } from './read-doc.mjs';
 import { DIST, serveDist } from './serve-dist.mjs';
 import { clipSweep, CLIP_WIDTHS, designChecks, eligR1, FIXED_AT, openAt, PROJ_P, projectionsP, walkEligibility } from './design-checks.mjs';
@@ -175,7 +175,7 @@ function runCheck(name, page, fn) {
   ran.push(name);
   running.push(slot().then(() => inCheck.run(name, async () => {
     const t = Date.now();
-    try { await fn(); } catch (e) { violations.push(`${page ?? '/'}: the check ${name} stopped: ${String(e?.message ?? e).split("\n").slice(0, process.env.SITE_CHECK_STACK ? 40 : 1).join(" / ").slice(0, process.env.SITE_CHECK_STACK ? 4000 : 200)}`); }
+    try { await fn(); } catch (e) { violations.push(`${page ?? '/'}: the check ${name} stopped: ${whyStopped(e)}`); }
     finally { release(); if (LOG && Date.now() - t > 500) console.error(`[${Math.round((Date.now() - T0) / 1000)}s] ${name} done in ${Math.round((Date.now() - t) / 1000)} s`); }
   })));
 }
