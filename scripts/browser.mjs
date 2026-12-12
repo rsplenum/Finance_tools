@@ -20,7 +20,7 @@ export const CHROMIUM = process.env.CHROMIUM_PATH || (existsSync(CONTAINER) ? CO
  * ("<div …> intercepts pointer events", "element is not visible"), so a stall seen only in CI says which click and why
  * (dscr-17, 12-12-2026: red on main with "locator.click: Timeout 30000ms exceeded" alone). SITE_CHECK_STACK gives it whole. */
 export const whyStopped = (e) => {
-  const lines = String(e?.message ?? e).split('\n');
+  const lines = String(e?.message ?? e).replace(/\u001b\[[0-9;]*m/g, '').split('\n');
   if (process.env.SITE_CHECK_STACK) return lines.slice(0, 40).join(' / ').slice(0, 4000);
   const log = lines.slice(lines.findIndex((l) => /^Call log:/.test(l)) + 1).map((l) => l.trim()).filter(Boolean);
   if (!lines.some((l) => /^Call log:/.test(l)) || !log.length) return lines[0].slice(0, 200);

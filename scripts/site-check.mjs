@@ -168,6 +168,21 @@ let free = TABS;
 const queue = [];
 const slot = () => (free > 0 ? (free--, Promise.resolve()) : new Promise((r) => queue.push(r)));
 const release = () => { const next = queue.shift(); if (next) next(); else free++; };
+/** The pages each check has open, so a check that stops says where it stood: the address, the dialogs open over the page
+ * and, with --report (CI's parts), a picture beside the report, uploaded with it (dscr-17, 12-12-2026: a stall seen only in CI). */
+const opened = new Map();
+const stoppedOn = async (name) => {
+  const pages = (opened.get(name) ?? []).filter((p) => !p.isClosed());
+  const at = await Promise.all(pages.map(async (p, i) => {
+    const look = p.evaluate(() => ({ url: location.pathname + location.search, width: innerWidth,
+      dialogs: [...document.querySelectorAll('dialog[open]')].map((d) => d.dataset.testid || d.getAttribute('aria-label') || 'a dialog') })).catch(() => null);
+    const facts = await Promise.race([look, new Promise((r) => setTimeout(() => r(null), 2000))]);
+    if (REPORT) await p.screenshot({ path: join(dirname(REPORT), `stopped-${name}-${i + 1}.png`), timeout: 5000 }).catch(() => {});
+    return facts && `${facts.url} at ${facts.width} px${facts.dialogs.length ? `, open over it: ${facts.dialogs.join(', ')}` : ''}`;
+  }));
+  const said = at.filter(Boolean);
+  return said.length ? ` (where it stood: ${said.join('; ')}${REPORT ? '; a picture is in the part\'s upload' : ''})` : '';
+};
 /** Runs `fn` as the check `name` when it is asked for (ONLY) and, for `check`, when its page is opened; a check that throws
  * is a finding on its page, and the run goes on. */
 function runCheck(name, page, fn) {
@@ -175,8 +190,8 @@ function runCheck(name, page, fn) {
   ran.push(name);
   running.push(slot().then(() => inCheck.run(name, async () => {
     const t = Date.now();
-    try { await fn(); } catch (e) { violations.push(`${page ?? '/'}: the check ${name} stopped: ${whyStopped(e)}`); }
-    finally { release(); if (LOG && Date.now() - t > 500) console.error(`[${Math.round((Date.now() - T0) / 1000)}s] ${name} done in ${Math.round((Date.now() - t) / 1000)} s`); }
+    try { await fn(); } catch (e) { violations.push(`${page ?? '/'}: the check ${name} stopped: ${whyStopped(e)}${await stoppedOn(name)}`); }
+    finally { opened.delete(name); release(); if (LOG && Date.now() - t > 500) console.error(`[${Math.round((Date.now() - T0) / 1000)}s] ${name} done in ${Math.round((Date.now() - t) / 1000)} s`); }
   })));
 }
 const check = (name, page, fn) => { if (touched(page)) runCheck(name, page, fn); };
@@ -299,6 +314,7 @@ async function open(path, { scheme = 'light', stored, blockScripts = false, at =
   if (blockScripts) await ctx.route('**/*.js', (r) => r.abort());
   if (draft) await ctx.addInitScript(([key, device, d]) => { if (!sessionStorage.getItem('drafted')) { (device ? localStorage : sessionStorage).setItem(key, d); sessionStorage.setItem('drafted', '1'); } }, DRAFTS[draft]);
   const page = await ctx.newPage();
+  { const owner = inCheck.getStore(); if (owner) opened.set(owner, [...(opened.get(owner) ?? []), page]); }
   // A fixed day, so the front door's "this month" (October 2026) and the documents' dates never depend on when this runs.
   await page.clock.setFixedTime(new Date(at));
   // SITE_CHECK_LOG=1 says each page as it opens and each finding as it is met, with the seconds so far: where a slow or
