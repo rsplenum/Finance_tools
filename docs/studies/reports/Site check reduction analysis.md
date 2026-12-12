@@ -1,107 +1,72 @@
-# Critical Analysis & Irreducible Minimum Reduction of Site Checks
+# Critical Analysis of FinSight Site Checks (Post-`CHK5`) & Minimum Restoration Architecture
 
-**Date:** 13-12-2026
-**Scope:** Study & architectural analysis only — no changes to `scripts/`, `site/`, `engine/`, `worker/`, `tests/`, or `.github/workflows/`.
+**Date:** 13-12-2026 *(Updated after `CHK5` commit `dc0bd732` / `D-TECH-141` and `PROVE1` `bb8476ea`)*
+**Scope:** Re-audit of the entire verification stack (`scripts/`, `.github/workflows/ci.yml`, `tests/`, `worker/test/`), critical evaluation of Rahul's decision to remove UI/UX checks, and design of the **restored minimum** preserving both rapid UI evolution and non-negotiable quality/performance. Study only — zero source, test, script, or workflow files modified.
 **Authoritative Verification Model:** Pure TypeScript script [`docs/studies/scripts/site-check-audit.ts`](../scripts/site-check-audit.ts) (`npx tsc --strict` + `node` verified).
 
 ---
 
 ## Executive Summary
 
-FinSight's browser verification suite (`scripts/site-check.mjs`, `4,541` lines; plus helper modules totaling `13,265` lines across `66` `.mjs` scripts) currently orchestrates **`73` named checks** (`67` `check`/`checkAll` blocks + `6` `siteWide` sweeps: `design`, `clips`, `space`, `proportion`, `asks`, `forbidden`) alongside **`163` Vitest test files (`28,826` lines)** and **`22` static `INSTANT` commands** in `scripts/verify.mjs` `[REPO]`.
+Following the initial audit, Rahul executed **`CHK5` (`D-TECH-141`, commit `dc0bd732`)**: deleting **`75` files / `10,069` lines** (`site-check.mjs`, `design-checks.mjs`, `forbidden-checks.mjs`, `wizard-checks.mjs`, `load-measure.mjs`, `site-pages.mjs`, `19+` screenshot scripts, `axe-core`, `docs-sweep.yml`, and **`16` Vitest test files**) and consolidating CI from **`8` jobs (`442s` / `7m 22s` wall clock, `2,120s` / `35.3 min` runner CPU)** in `run 49013835126` into **`1` main job (`285s` / `4m 45s` wall clock, `278s` / `4.6 min` runner CPU, `-87%` runner compute)** centered on `scripts/smoke.mjs` (`70` lines, `17` pages in **`16s`**) `[REPO]`.
 
-Through an exhaustive audit of every check, viewport sweep, color-scheme pass, explicit sleep, CDP CPU-throttled export, CI shard configuration, and Vitest overlap:
-- Today's `18` built `.astro` routes trigger **`518` separate Playwright browser context boots** (`75` static `await open()` call sites expanding via loops + `audit` + `designChecks` + `clipSweep` + `asks` + `forbiddenChecks` + `wizardChecks`) and **`229s` of explicit `forbiddenChecks` sleeps** — taking an estimated **`~1,087s` (~`18.1 min`) single-core equivalent** (`~302s` CI wall clock across **`5` parallel shards**, consuming **`~1,347s` total CI runner time** per push because each shard re-runs checkout, `npm ci`, Astro build, and Chromium setup) `[REPO]` `[CALC]`.
-- Worse, once the **`86` guide/pSEO pages planned under `SEO2–4`** land (`N = 18 -> 104` built routes), the current architecture explodes linearly to **`2,066` browser contexts**, **`977s` (`16.3 min`) of pure animation/scroll sleeps**, **`~3,529s` (`~58.8 min`) single-core compute**, and **`~864s` (`~14.4 min`) 5-shard CI wall clock** `[CALC]`.
+### Two-Part Verdict
+1. **Rahul was RIGHT (`~90%` of the deletion should stay permanently deleted):** Transcript telemetry (`scripts/check-cost.mjs`, `docs/rows/CHK5.md`) proved checks burned **`59%` of session hours (`71h` / `119h`)** and **`23.5%` of tokens (`262M` / `1,120M`)**. Cutting rigid UI/taste policing (`proportion`, `space`, `103` copy assertions, `flow-words`, `one-language`, `44px` AAA phone rules, `questionsCheck` field ceilings, `37` CDP `CPUx4` throttled exports, `7s/68s` blind motion sleeps, and `5` CI shards) was the correct engineering move while UI/UX is iterating rapidly.
+2. **However, cutting `site-check.mjs` wholesale into `70`-line `smoke.mjs` left `7` critical non-taste blind spots** (dead AdSense built-HTML check `checkBuiltAds`, zero browser `?pay=on` Razorpay tests, zero live Chrome PDF/XLSX/DOCX export verification, zero runtime `localStorage` `PAN` redaction / `Carry on` / `Clear all -> Undo` tests, skipped `/404.html` and `/clients/`, deleted `no-disclaimers` law guard, and zero `390px` horizontal overflow / minimal WCAG 2.2 AA accessibility guard).
+3. **Meanwhile, `npm test` (`180s` = `68%` of CI) replaced Playwright as the true bottleneck `[REPO]` `[CALC]`:** Profiling all **`157` Vitest files** (`148` in `tests/` + `9` in `worker/test/`, `1,125s` total thread CPU) reveals **`35%` of all Vitest compute sits in `4` files** (`dscr.sim.test.ts`, `prove.sim.test.ts`, `capacity.test.ts`, `report-page.test.ts`).
 
-**Verdict:** All **`73`** checks collapse cleanly into **`12` irreducible, zero-overlap checks** (`site-static`, `page-health`, `home`, `8` cohesive interactive tool journeys, and `pay-gate`) with **zero loss of defect detection**:
+**Recommendation:** Keep all UI/taste cuts deleted, **restore only the `7` non-taste safety gates cleanly (`+18s` browser time)**, and trim the top-4 Vitest heavyweights on PR runs (**`-105s`**). Result: **zero blind spots AND `-38%` faster CI (`177s` vs today's `285s`)**, scaling flat at **`180s`** even after **`86` `SEO2–4` pages (`N=104`)** launch!
 
-| Metric `[CALC]` | Current (`N=18`) | Irreducible (`N=18`) | Delta (`N=18`) | Current (`N=104` Post-`SEO2–4`) | Irreducible (`N=104` Post-`SEO2–4`) | Delta (`N=104`) |
-|---|---|---|---|---|---|---|
-| **Named checks** | `73` | **`12`** | **`-84%`** | `73` | **`12`** | **`-84%`** |
-| **Browser context boots** | `518` | **`31`** | **`-94%`** | `2,066` | **`33`** | **`-98%`** |
-| **Viewport sweeps** | `664` | **`104`** | **`-84%`** | `2,212` | **`112`** | **`-95%`** |
-| **`axe` WCAG 2.2 AA + Tab runs** | `120` | **`44`** | **`-63%`** | `464` | **`48`** | **`-90%`** |
-| **`CPUx4` CDP downloads (`saver()`)** | `37` | **`0`** *(9 unthrottled + Node byte gate)* | **`-100%`** | `37` | **`0`** | **`-100%`** |
-| **Explicit sleeps (`forbiddenChecks`)** | `229s` | **`39s`** | **`-83%`** | `977s` | **`39s`** | **`-96%`** |
-| **1-core runtime estimate** | `1,087s` (`~18.1m`) | **`129s` (`~2.1m`)** | **`-88%`** | `3,529s` (`~58.8m`) | **`135s` (`~2.3m`)** | **`-96%`** |
-| **CI shards & wall clock** | `5` shards (`~302s`) | **`1` job (`~181s`)** | **`-40%`** wall | `5` shards (`~864s`) | **`1` job (`~187s`)** | **`-78%`** wall |
-| **CI total runner compute** | `~1,347s` | **`~181s`** | **`-87%`** | `~3,789s` | **`~187s`** | **`-95%`** |
+| Architecture Profile `[CALC]` | Routes (`N`) | Browser Contexts | Blind Spots | Browser Time | Vitest Time | CI Wall Clock | CI Runner CPU |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| **Pre-`CHK5` Legacy (`run 49013835126`)** | `18` | `518` | `0` | `~1,087s` | `194s` | **`442s` (`7m 22s`)** | **`2,120s` (`35.3m`)** |
+| **Current Post-`CHK5` (`run 49019376297`)** | `18` | `17` | **`7`** | **`16s`** | **`180s`** | **`285s` (`4m 45s`)** | **`278s` (`4.6m`)** |
+| **Recommended Restoration (`N=18`)** | `18` | `20` | **`0`** | **`34s`** | **`75s`** | **`177s` (`2m 57s`)** | **`177s` (`3.0m`)** |
+| **Current `CHK5` Post-`SEO2–4`** | `104` | `103` | **`7`** | `97s` | `180s` | `347s` (`5m 47s`) | `347s` (`5.8m`) |
+| **Recommended Restoration Post-`SEO2–4`** | `104` | **`22`** | **`0`** | **`36s`** | **`75s`** | **`180s` (`3m 00s`)** | **`180s` (`3.0m`)** |
 
 ---
 
-## 1. Current System Inventory & Empirically Measured Baseline `[REPO]`
+## 1. Full Re-Audit of the Current Stack (`main` at `bb8476ea`) `[REPO]`
 
-FinSight currently spreads verification across three overlapping tiers:
-1. **`scripts/verify.mjs`** (`215` lines): Runs `22` `INSTANT` static/type/self-test commands (spawning `14` child Node processes via `--self-test`), then `vitest run` (`163` test files, `28,826` lines), `simulation`, Astro build, and unsharded `site-check.mjs`.
-2. **Vitest (`tests/*.test.ts`)**: `110` of the `163` test files directly validate `site/src/` components, SSR/HTML behavior (`[SSR]`), CSS/accessibility helpers, privacy rules (`tests/privacy.test.ts`), `ads.txt` (`tests/ads.test.ts`), repeated wording (`tests/rahul-repeats.test.ts`, `tests/say-it-once.test.ts`), and PDF/XLSX/DOCX output (`[DOC]`), sharing the exact same `scripts/read-doc.mjs` (`118` lines) inspector used by Playwright.
-3. **`scripts/site-check.mjs` & Helper Sweeps (`dist/` over localhost):**
-   - **`6` site-wide sweeps** (`site-check.mjs:4488–4520`): `design` (`scripts/design-checks.mjs`, `921` lines), `clips`, `space`, `proportion` (`scripts/wizard-checks.mjs`, `440` lines), `asks` (`scripts/load-measure.mjs`, `369` lines), and `forbidden` (`scripts/forbidden-checks.mjs`, `153` lines).
-   - **`67` named functional blocks** (`site-check.mjs:417–4483`): `audit`, `home-1..4`, `dscr-1..17/19..21` (`20`), `estimate-1..5/7..9` (`8`), `report-1..11` (`11`), `cma-1..10` (`10`), `eligibility-1..3` + `wizard-eligibility` (`4`), `schedule-1..3` (`3`), `projections-1`, and `5` cross-tool contract suites (`empty-1`, `empty-2`, `kept`, `same-papers`, `pay`).
-   - **CI Sharding (`scripts/site-pages.mjs`, `.github/workflows/ci.yml`):** Splits `18` routes across `5` Ubuntu runners using `WEIGHT` (`725s` total recorded on 29-11-2026 *before* `WIZ1`/`clips`/`space`/`proportion`/`ELIG18` arrived: `/project-report/` `180s`, `/dscr/` `124s`, `/estimate/` `107s`, `/cma/` `75s`, `/` `61s`, `/project-report/specimen/` `37s`, `/projections/` `19s`, `/eligibility/` `18s`, `/repayment-schedule/` `14s`, and `9 x 10s`).
+Empirical timings from GitHub Actions `run 49019376297` (`PROVE1`, single CI job) and local inspection show:
+- **`scripts/` (`34` files, `5,041` lines):** `scripts/verify.mjs` (`47` lines) now runs only `no-python.mjs --tracked`, `npm run typecheck`, `npx vitest run`, and under `--smoke`: `npm run build` + `node scripts/smoke.mjs`.
+- **`tests/` (`148` files, `27,718` lines) + `worker/test/` (`9` files):** **`157` Vitest files, `3,124+` tests (`180s` in Linux CI)**. Top 4 CPU consumers out of `1,124,935 ms` cumulative thread time: `dscr.sim.test.ts` (`146.3s`), `prove/prove.sim.test.ts` (`96.9s`), `capacity.test.ts` (`89.3s`), `report-page.test.ts` (`64.3s`) — together **`35%` of total Vitest compute** (`top 15 = 66%`).
+- **Local macOS Friction Discovered `[REPO]`:** Running `npm run verify -- --smoke` locally fails on case-insensitive APFS (`site/src/worked/Scenarios.tsx` colliding with `scenarios.ts` as `TS1149`) and in `worker/test/d1.ts` (`new URL(..., import.meta.url).pathname` leaving `%20` in repo paths with spaces). Both pass in Linux CI (`/home/runner/work/`).
+- **`scripts/smoke.mjs` (`70` lines, `16s` CI):** Opens `17` `*/index.html` directories in `site/dist/` at `390x844`, stubs `**/api/** -> 204`, asserts `HTTP === 200`, origin `=== BASE`, zero `pageerror`/`console.error`/`>=400` responses, `<astro-island[ssr]>` hydration, and clicks the first visible `[data-testid="example-load"]` on `7` tools (`/cma/`, `/dscr/`, `/eligibility/`, `/estimate/`, `/project-report/`, `/projections/`, `/repayment-schedule/`).
 
 ---
 
-## 2. Six Root Causes of Redundancy & Slowness `[REPO]` `[CALC]`
+## 2. Critical Analysis: Where `CHK5` Helped vs Where It Broke Safety
 
-### Root Cause 1 — Browser Context Boot Explosion (`28.8` boots per page!)
-A single HTML page is booted separately in Chromium by `audit` (`2` boots), `designChecks` (`7` empty boots + state boots), `clipSweep`, `asks` (`1` boot), `forbiddenChecks` (`7` boots), `wizardChecks`, and individual functional checks. Because each `browser.newContext()` + `page.goto(..., { waitUntil: 'networkidle' })` + `<astro-island>` hydration settles at `~0.95s`, opening **`518` separate contexts** burns **`~492s` purely booting tabs**, even though Chromium can resize viewports and flip `emulateMedia({ colorScheme, reducedMotion })` inside **1 reused context per page** (`31` total boots).
+### What Was Right to Cut Forever
+- **Subjective design/copy checks:** `design-checks.mjs` (`914` lines), `wizard-checks.mjs` (`440` lines), `load-measure.mjs` (`369` lines), `look-report.mjs`, `design-review.mjs`, `words-dump.mjs`, `19` orphaned `*-shots.mjs` scripts, and `15` of the `16` deleted Vitest word/layout specs (`assumed-words`, `cma-ways`, `cover-art`, `dscr-in-place`, `dscr-ways`, `flow-words`, `home-film`, `home-films`, `no-equation-in-sentence`, `one-language`, `rahul-repeats`, `report-answers`, `report-companion`, `say-it-once`, `verdict`).
+- **CI runner waste & flaky throttles:** `5`-shard matrix overhead, unconditional `forbiddenChecks` sleeps (`7s`/`68s`), and `37` `CPUx4` CDP downloads.
 
-### Root Cause 2 — Unconditional `forbiddenChecks` Sleeps (`229s -> 977s`)
-`scripts/forbidden-checks.mjs` opens **`7` tabs per built page** unconditionally:
-- `7,000 ms` animation wait + `800 ms` `reducedMotion` check + `900 ms` across 3 `tabAgainstEye` widths (`360`, `1024`, `1280`) + `2` scroll passes (including **`34s x 2 = 68s`** on `/`'s `[data-scene]`).
-- Running this blindly on Markdown prose pages (`/about/`, `/privacy/`, `/terms/`, `/refunds/`, `/not-advice/`, `/contact/`, `/site-map/`, `/404/`) — and soon on `86` `SEO2–4` guide pages — wastes `8.7s+` per static page doing zero-value sleeps (`977s` at `N=104`).
-- External host checks (`hosts !== BASE`) require zero sleep: static HTML parsing + a passive `page.on('request')` listener on existing page visits catch every external asset in `0ms`.
-
-### Root Cause 3 — Multiplicative Viewport & `axe.run()` Matrix
-Auditing `site/src/global.css` (`2,964` lines, `23` unique `@media` expressions) shows layout breakpoints cluster cleanly at `<360px` (`22.5rem`), `390px` (`<26rem` / `430px`), `640px` (`40rem`), `1024px` (`64rem`), and `1280px–1344px` (`80–84rem`). Yet today:
-- `designChecks` runs `axe.run()` + Tab keyboard checks `4` times per page (`360` light, `360` dark, `1280` light, `1280` dark) + `48` extra runs on `12` `SITE_STATES` (`120` full WCAG + Tab runs!).
-- `audit` executes a second custom `<canvas>` pixel-sampling `lowContrast` sweep across `36` tabs despite `axe-core` already auditing WCAG contrast.
-- `reducedMotion` is loaded independently by `designChecks` (`N`), `asks` (`N`), and `forbiddenChecks` (`N`) = `3N` redundant boots.
-
-Collapsing `axe` + Tab checks to **`390` Light + `1440` Dark** tests every mobile rule in Light mode and every desktop rule in Dark mode, with CSS color-token inversions verified globally, while in-place resizes (`320`, `768`, `1024`) guard all remaining CSS widths at `~0.18s` each.
-
-### Root Cause 4 — `37` CPU-Throttled (`CPUx4`) Browser Downloads (`saver()`)
-`scripts/site-check.mjs:545` throttles Chrome's CPU `4x` via CDP for **`37` live exports** (`home-2`: 5, `dscr-5/8/9`: 9, `estimate-3/5`: 11, `report-1/2`: 5, `cma-4`: 3, `eligibility-1`: 3, `projections-1`: 1) against wall-clock thresholds (`1500ms` / `2000ms`). This causes `~70s` of slow execution and CI runner variance (`CI-1`, `SIM21`, `SIM22`), even though:
-1. JS chunk & font byte budgets in Node statically prevent accidental bloat in **`0ms`** with zero variance.
-2. `9` **unthrottled** smoke exports across all tool exporters verify browser `Blob` compilation and downloadable bytes, while Vitest `tests/*-document.test.ts` + `tests/say-it-once.test.ts` already check deep PDF/XLSX/DOCX structures in milliseconds using the same `read-doc.mjs`.
-
-### Root Cause 5 — Fragmented Per-Formula Browser Checks Duplicating Vitest
-Out of `67` functional checks (`4,125` lines), blocks such as `dscr-1..4,6,7,10..13,19`, `report-3..7`, `cma-1,3,5,6,7,10`, `schedule-1,2`, and `eligibility-2,3` re-boot Chrome `30+` times solely to enter alternative numbers whose exact arithmetic is already proved across `163` Vitest suites (`28,826` lines). Separating those tests adds browser startup cost without testing any new DOM binding or event handler. Similarly, `empty-1`, `empty-2`, `kept`, and `same-papers` boot standalone sessions just to verify reload/`Carry on`/`Clear all -> Undo` mechanics that belong inline inside each interactive tool's single journey.
-
-### Root Cause 6 — Linear Uncapped Playwright Loops Ahead of `SEO2–4`
-Looping Playwright over all `N` HTML files scales `O(N)` when `86` static programmatic/guide pages share the identical `<Base>` Astro shell, CSS, and header/footer. Running **100% Node static HTML validation** across all `104` built pages (`<0.5s`) while bounding Playwright `page-health` to **all `18` core routes + representative/git-changed guide templates (`20` pages total)** keeps end-to-end runtime flat at `~2.3 min` permanently.
+### Seven Critical Non-Taste Blind Spots Introduced by `CHK5` `[REPO]`
+1. **Orphaned Built-HTML AdSense Gate (`checkBuiltAds`):** `tests/ads.test.ts` only tests synthetic HTML strings `page(...)`. `scripts/ads-check.mjs:checkBuiltAds()` — the sole check guarding real `site/dist/**/*.html` against misplaced AdSense slots — has **zero callers** in `verify.mjs` or `ci.yml`.
+2. **Zero Browser Paywall Testing (`PAY1`):** `site/src/pay.ts` has zero Chromium test (`?pay=on`, preview `PREVIEW` PDF stamp, missing-name block, `/api/pay/done` retry, `paid until` unlock, borrower isolation). Toggling `engine/data/price.json` `"live": true` carries unverified payment-UI risk.
+3. **Zero Live Browser Document Exports + `eligibility/document.ts` Coverage Gap:** `smoke.mjs` never clicks `Download PDF` / `XLSX` / `DOCX` in Chromium, leaving browser `Blob`/CSP/polyfill regressions invisible; `site/src/eligibility/document.ts` also has zero standalone Vitest `pdfOf`/`xlsxOf`/`docxOf` test outside `home-samples.test.ts`.
+4. **Static-Only Privacy Check Misses Runtime `localStorage` (`PRIV1`, `D-BIZ-07`, `S16`):** `tests/privacy.test.ts` greps source text, never running `/api/read` in Chromium or checking `localStorage` for raw `PAN`, `%PDF`, `<20KB` size cap, reload `Carry on`, or `Clear all -> Undo`.
+5. **Silent `example-load` Clicks + Uncovered `/404.html` & `/clients/`:** `smoke.mjs` skips `/404.html` (`17` of `18` HTML files), never asserts computed DOM output after clicking `example-load`, and never exercises `/clients/`.
+6. **Law/Credibility Disclaimer Guard Deleted (`tests/no-disclaimers.test.ts`):** `36` lines (`<5ms`) that prevented banned `"not a CA's"` / `"not a valuation"` phrases from slipping back into lender-facing PDFs (`D-UX-439`).
+7. **Zero Functional Mobile Overflow or Minimal WCAG 2.2 AA Check:** Cutting rigid aesthetic checks (`proportion`, `space`, `44px` AAA) makes sense; cutting `scrollWidth <= innerWidth + 2` (buttons pushed off-screen on `390px` phones) and minimal `axe-core` label/contrast/keyboard focus checks (`~0.25s/page` in the *already-open* `smoke.mjs` tab) sacrifices essential accessibility and broken-layout protection for negligible time savings (`~4s`).
 
 ---
 
-## 3. The Irreducible `12`-Check Target Specification (`73 -> 12`) `[CALC]`
+## 3. Recommended Post-`CHK5` Minimum Architecture (Restored Quality + Faster CI)
 
-Every defect class guarded by the original `73` checks maps cleanly onto `12` disjoint owners:
+Keep all UI/UX taste checks deleted; implement these four lightweight changes:
+1. **Add `site-static` Node pass (`~0.4s`, `0` browser boots):** Run existing `checkBuiltAds` across **100% of `site/dist/**/*.html`** (`N=18` today / `N=104` post-`SEO2–4`), check external origins (`<script>`/`<link>`/`<iframe>`) & `PAN` inputs, enforce JS/font bundle byte budgets (`Q1`), restore `tests/no-disclaimers.test.ts` (`<5ms`), and add one `eligibility/document.ts` export test.
+2. **Upgrade `scripts/smoke.mjs` (`16s -> ~26s` in 1 tab per template; capped at `20` pages post-`SEO2–4`):** Include `/404.html`, assert computed DOM text updates after `example-load`, click `Download PDF` once unthrottled on core exporters (`9` exports, `~0.15s` each), smoke-check `/clients/`, and run fast non-taste `scrollWidth <= innerWidth + 2` + `<16px` input + focused WCAG `axe-core` (`label`, `button-name`, `color-contrast`, `aria-valid-attr`) inside the *already-open* `390x844` page (`+0` context boots!).
+3. **Add `2` focused non-UI flows (`~8s`):** `pay-gate` (`?pay=on` Razorpay stub + preview + `/api/pay/done` retry + borrower isolation) and `storage-and-privacy` (CMA `/api/read` + runtime `localStorage` `PAN`/size/`Carry on`/`Clear all -> Undo` + `/` dark inline boot).
+4. **Fix the `180s` Vitest bottleneck & macOS friction (`180s -> ~75s`):** Run `2` PR seeds vs `8` `main` seeds in `tests/dscr.sim.test.ts`, reuse compiled fixture docs inside `tests/report-page.test.ts` & `capacity.test.ts`, rename colliding `site/src/worked/Scenarios.tsx` vs `scenarios.ts`, and decode `fileURLToPath` in `worker/test/d1.ts`.
 
-1. **`site-static`** *(Node over `100%` of `dist/` HTML/assets; `0` browser opens; `<0.5s`)*: `<title>`, meta description, canonical/robots/sitemap, `h1 === 1`, heading hierarchy, broken year hyphens (`2025-26`), `ads.txt` & ad-slot density (`ads-check.mjs`), zero forbidden external `<script>`/`<img>`/`<iframe>`/font hosts, `PAN` input ban (`D-BIZ-47`), sample link integrity, and deterministic Vite JS/CSS/font byte-size budgets.
-2. **`page-health`** *(1 reused Chromium context per in-scope page; `18` today / `20` post-`SEO2–4`)*: Covers `home-1` no-flash `<head>` theme boot (`blockScripts: true`), passive `console`/`pageerror`/`request` host guard, `asks` visible question baseline (`390` light), `axe.run()` + `keyboard` Tab loop (`390` light + `1440` dark), in-place overflow/clip/`space`/`proportion` resizes (`320`, `768`, `1024`, `1440`), `reducedMotion` check, and **conditional** `forbiddenChecks` motion timing (`39s` on `/`'s `[data-scene]`, **`0s`** on static prose pages).
-3. **`home`** *(1 context)*: Landing cards, showcase previews, `?case=home` links, WhatsApp URL encoding, and HTTP `200`/magic-byte verification for the `5` sample downloads (`%PDF` / `PK`).
-4. **`dscr`** *(2 contexts)*: Empty boot -> invalid input alerts -> complete SME case -> Simple/Professional binding -> `Carry on` reload -> `Clear all -> Undo` -> `/api/e` telemetry stub -> WhatsApp desktop UA fallback -> unthrottled PDF/XLSX/DOCX Blob export.
-5. **`estimate`** *(2 contexts)*: City/work selection -> Simple reading -> `Professional` toggle -> SVG floor-plan touch/drag interaction -> contractor `More options` drawer -> `Carry on` reload -> rapid `S16` `Clear all -> Undo -> Clear all` race -> unthrottled PDF/XLSX/DOCX export.
-6. **`project-report`** *(2 contexts)*: Multi-step tab progression -> sector preset -> 5-year ratios -> `Professional` toggle -> `Carry on` reload + `UX-24.1` cleared step reset -> rapid `S16` undo race -> unthrottled PDF/XLSX/DOCX export (plus specimen layout in `page-health`).
-7. **`cma`** *(2 contexts)*: `/api/read` upload extraction stub + strict `PAN` redaction check (zero PAN in `localStorage`) -> Simple/Professional tabs -> `localStorage` `<20KB` draft cap -> `Carry on` reload -> rapid `S16` undo -> unthrottled PDF/XLSX/DOCX export.
-8. **`eligibility`** *(2 contexts)*: Multi-step `wizardWalk` + co-applicant input -> milestone `space`/`proportion` check (`390` & `1440`) -> unthrottled PDF/XLSX/DOCX export.
-9. **`projections`** *(1 context)*: 5-year P&L/BS/CF input binding, persistence, and unthrottled export.
-10. **`repayment-schedule`** *(1 context)*: Default loan metrics, moratorium/step-up/prepayment toggle, and unthrottled PDF/XLSX export.
-11. **`clients`** *(1 context)*: Client register add/edit/filter/reload persistence and responsive table geometry (`390` & `1440`).
-12. **`pay-gate`** *(1 context)*: Covers `/cma/?pay=on` + checks `/estimate/?pay=on` & `/repayment-schedule/?pay=on` stay free; Razorpay modal stub, `PREVIEW`-stamped preview PDF, missing-name guard, `/api/pay/done` retry after cut reply, `paid until +30 days` unlock, and borrower-name isolation across `390` & `1440`.
-
----
-
-## 4. Implementation & CI Consolidation Plan (Next Steps Only After Sign-Off)
-
-1. **Collapse `.github/workflows/ci.yml` from `5` Playwright shards to `1` job (`~181s` wall clock vs `~302s`)** — removing `scripts/site-pages.mjs` weight balancing/sharding overhead and slashing GitHub Actions runner minutes by **`87%` (`1,347s -> 181s`)** (`95%` after `SEO2–4`).
-2. **Consolidate `scripts/verify.mjs` `INSTANT` self-tests** into one fast Vitest invocation so `--quick` completes in `<5s`.
-3. **Mutation-verify zero regression before retiring old checks:** Inject `5` synthetic bugs (`axe` contrast break, `320px` overflow, broken PDF generator, unredacted `PAN` in `localStorage`, bypassed `?pay=on` gate) against both the `73`-check suite and the `12`-check suite to confirm **100% identical catch rate** before deleting legacy check blocks.
+**Net Impact:** Restores **100% of money, law, privacy, payment, export, and WCAG AA accessibility protection (`0` blind spots)** while cutting CI wall clock **`-38%`** below current `CHK5` (**`177s` vs `285s`**, and **`180s`** post-`SEO2–4`).
 
 ---
 
 ## Supporting Artifacts & Research Notes
-- **Verification & Math Model:** [`docs/studies/scripts/site-check-audit.ts`](../scripts/site-check-audit.ts) — run `npx tsc --ignoreConfig --noEmit --target ES2022 --module ESNext --strict docs/studies/scripts/site-check-audit.ts && node docs/studies/scripts/site-check-audit.ts`
-- **Inventory & Overlap Matrix:** [`check_inventory_and_overlap.md`](../research_notes/Site%20check%20reduction/check_inventory_and_overlap.md)
-- **Irreducible Architecture Proof:** [`irreducible_minimum_architecture.md`](../research_notes/Site%20check%20reduction/irreducible_minimum_architecture.md)
+- **Verification & Model Script:** [`docs/studies/scripts/site-check-audit.ts`](../scripts/site-check-audit.ts) — run `npx tsc --ignoreConfig --noEmit --target ES2022 --module ESNext --strict docs/studies/scripts/site-check-audit.ts && node docs/studies/scripts/site-check-audit.ts`
+- **Post-`CHK5` Inventory, Vitest Profile & Blind Spots:** [`check_inventory_and_overlap.md`](../research_notes/Site%20check%20reduction/check_inventory_and_overlap.md)
+- **Evaluation & Restored Minimum Design:** [`irreducible_minimum_architecture.md`](../research_notes/Site%20check%20reduction/irreducible_minimum_architecture.md)
