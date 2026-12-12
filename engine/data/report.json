@@ -30,6 +30,13 @@
       "why": "A limit more than half as much again as the largest gap of any full year (stock and debtors less creditors) funds more than the business holds: drawn in full, as this report takes it, the rest sits as cash and pays interest. Said once, with the gap and that interest beside the limit; the limit asked stands and no figure changes.",
       "source": "Ours: Rahul's rule, 05-12-2026 (D-POL-50), on the examiner's question 10 (SIM22b (b)); the level as the examiner set it from its made-up papers (2.4 times raises it, 1.2 times does not). A flag, never a lender's norm.",
       "sure": "illustrative"
+    },
+    "aboveSales": {
+      "times": 1,
+      "date": "2026-12-12",
+      "why": "A cash-credit limit is drawn against stock and debtors, and both are a part of a year’s sales; a limit above a full first year’s sales asks the bank for more than the business turns over in a year. Said once, on the answer, as an odd answer to look at; the report is worked as typed and nothing is refused (rule 16).",
+      "source": "Ours: PROVE1 (12-12-2026), from the proving ground’s odd answers (a limit twice the sales, docs/PROVE.md); a flag, never a lender’s norm.",
+      "sure": "illustrative"
     }
   },
   "costHeads": {

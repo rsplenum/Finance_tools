@@ -31,36 +31,15 @@
     },
     {
       "kind": "silent",
-      "tool": "dscr",
-      "check": "the DSCR answers with this past any end we could think of, and says nothing of it: the repayment holiday",
-      "row": "PROVE5",
-      "why": "Rahul’s word: a word on the answer, never a refusal (rule 16)"
-    },
-    {
-      "kind": "silent",
-      "tool": "report",
-      "check": "the report answers with this past any end we could think of, and says nothing of it: the repayment holiday",
-      "row": "PROVE5",
-      "why": "Rahul’s word, as for the DSCR"
-    },
-    {
-      "kind": "silent",
-      "tool": "report",
-      "check": "the report answers with this past any end we could think of, and says nothing of it: the working-capital limit as a share of a full year's sales",
-      "row": "PROVE5",
-      "why": "Rahul’s word: a limit twice the sales"
-    },
-    {
-      "kind": "silent",
       "tool": "report",
       "check": "what would mend it: a level is missed and no change is offered",
-      "row": "PROVE5",
+      "row": "PROVE6",
       "why": "a verdict with nothing the user can do about it"
     },
     {
       "kind": "refuses",
       "tool": "report",
-      "check": "the report asks for: Figures for FY: an instalment falls due then",
+      "check": "the report asks for: The term loan: the holiday ends before the first sales, so an instalment falls due in a year with no sales to set it against. Mend it with a holiday o",
       "row": "FIND2",
       "why": "an ordinary business whose first instalment falls before its first sale (11 months to build, a 6-month holiday) is asked for that year's figures instead of having it projected"
     },

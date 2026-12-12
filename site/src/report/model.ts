@@ -901,7 +901,7 @@ export function preview(s0: ReportState): ReportPreview {
     ? `Security cover: the project’s own assets reach ${sc.level.toFixed(2)} without collateral.`
     : `Security cover: collateral with a market value of ₹${rupees(need)} or more brings it to ${sc.level.toFixed(2)}.`;
   return {
-    needs: open, view: viewOf(shown, x, r), schedule: lifeOf(shown), taxYears: taxYearsOf(shown.years), ...worthOf2(r, x), ratios: ratioRows(r.years.map((y) => y.books), 'report', 'fresh', lv), flags: [...r.scheme?.flags ?? [], ...(r.idc.short ? [`Interest before the new line’s first sale, from the business’s own earnings: ₹${apart(r.idc.business, Math.max(0, r.idc.short.spare), 0, inr).join(' > ₹')} to spare in ${r.idc.short.fy} after its loans.`] : [])], checks,
+    needs: open, view: viewOf(shown, x, r), schedule: lifeOf(shown), taxYears: taxYearsOf(shown.years), ...worthOf2(r, x), ratios: ratioRows(r.years.map((y) => y.books), 'report', 'fresh', lv), flags: [...r.scheme?.flags ?? [], ...(r.odd ?? []).map((o) => o.text), ...(r.idc.short ? [`Interest before the new line’s first sale, from the business’s own earnings: ₹${apart(r.idc.business, Math.max(0, r.idc.short.spare), 0, inr).join(' > ₹')} to spare in ${r.idc.short.fy} after its loans.`] : [])], checks,
     ...beforeSaleOf(r),
     ...(limitAboveGap(r, x) ? { aboveGap: limitAboveGap(r, x) } : {}),
     ...(r.idc.promoters > 0.005 ? { ready: `Keep ₹${rupees(shown.idc.promoters)} ready for interest before your first sale: it is part of your share of the cost.` } : {}),
@@ -970,12 +970,20 @@ export function reportMisfitsOf(s: ReportState): ReportMisfit[] {
   const x = inputOf(s), p = periodOf(x);
   return reportMisfits({
     holidayMonths: x.loan.moratoriumMonths, holidayTyped: !!s.loan.moratoriumMonths.trim(), toStartMonths: x.monthsToStart, monthsEach: PERIOD_MONTHS[x.loan.frequency ?? 'monthly'],
-    repaymentMonths: p?.repayment, pmegp: x.scheme?.id === 'pmegp',
+    repaymentMonths: p?.repayment, pmegp: x.scheme?.id === 'pmegp', ...(x.loan.disbursed ? { drawn: x.loan.disbursed } : {}),
   });
 }
 /** A misfit's one tap: the fitting holiday or years put in the box, as if typed. */
 export function takeReportMisfit(s: ReportState, m: ReportMisfit): ReportState {
-  const t = m.take;
+  return takeOf(s, m.take);
+}
+/** A misfit's second tap (PROVE1): the first sale moved to the month of the first instalment, in the box it is typed in. */
+export function takeReportMisfitAlt(s: ReportState, m: ReportMisfit): ReportState {
+  const k = m.alt?.take.toStart, drawn = simpleTerms(s).drawn;
+  if (k === undefined) return s;
+  return s.monthsToStart.trim() ? { ...s, monthsToStart: String(k) } : drawn ? { ...s, sellFrom: addMonths(drawn, k) } : s;
+}
+function takeOf(s: ReportState, t: ReportMisfit['take']): ReportState {
   if (!t) return s;
   // The holiday left blank follows the first sale (`holidayAssumed`), so it keeps fitting when the sale moves.
   return 'holiday' in t ? { ...s, loan: { ...s.loan, moratoriumMonths: '' } } : { ...s, years: String(t.years) };
