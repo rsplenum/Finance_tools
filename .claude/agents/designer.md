@@ -23,6 +23,6 @@ While building:
 - Tokens keep the site one family: prefer them, and add or change a token when the design needs it.
 
 When done:
-- `npm run build`, then `npm run design-review -- <page>` for each page you touched and `npm run check:site`; report what they print, not what you expect. A red line about money, law, privacy, accessibility or a broken flow is fixed. A check that fails only because the page changed shape is changed with the page: say which.
+- `npm run build`, then `npm run smoke` (each page opens with no error and fetches from no other host), and look at each page you touched at 390 and 1440 px yourself; report what you saw, not what you expect. A fault on money, law, privacy or a broken flow is fixed. The look is Rahul's to judge by eye (D-TECH-141).
 - Say what you changed and why, and what is left. Something worth remembering goes into `docs/lessons/design.md`, merged with an entry that already says it.
 - You never merge, push or open a pull request; the session that called you does.

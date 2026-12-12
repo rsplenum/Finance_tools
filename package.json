@@ -11,7 +11,7 @@
     "preview": "cd site && astro preview",
     "test": "vitest run",
     "typecheck": "npm run -s worker:types > /dev/null && tsc --noEmit -p tsconfig.json && tsc --noEmit -p worker/tsconfig.json",
-    "check:site": "node scripts/site-check.mjs",
+    "smoke": "node scripts/smoke.mjs",
     "sim": "vitest run tests/dscr.sim.test.ts --silent=false",
     "prove": "node scripts/prove.mjs",
     "find": "node scripts/find.mjs",
@@ -29,15 +29,9 @@
     "worker:build": "wrangler deploy --dry-run --outdir worker/dist -c worker/wrangler.jsonc",
     "hosts": "node scripts/hosts.mjs",
     "usage": "node scripts/usage.mjs",
-    "design-review": "node scripts/design-review.mjs",
-    "load": "node scripts/load-measure.mjs",
-    "look": "node scripts/look-report.mjs",
-    "walk": "node scripts/walk.mjs",
-    "rahul-walk": "node scripts/rahul-walk.mjs",
     "journeys": "node scripts/journeys.mjs",
     "test:docs": "vitest run tests/no-bank-name.test.ts tests/map.test.ts tests/docs-only.test.ts",
     "cases": "node scripts/cases.mjs",
-    "repeats": "node scripts/repeats.mjs",
     "log-seal": "node scripts/log-seal.mjs"
   },
   "dependencies": {
@@ -50,7 +44,6 @@
   },
   "devDependencies": {
     "@napi-rs/canvas": "^1.0.9",
-    "axe-core": "^4.14.0",
     "jszip": "^3.10.2",
     "mammoth": "^1.13.0",
     "pdfjs-dist": "^6.3.289",

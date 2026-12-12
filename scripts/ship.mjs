@@ -2,9 +2,8 @@
  * `npm run ship -- "<message>"` (SHIP1): the end of every change in one command, never left to memory (CLAUDE.md 18).
  *   0. Writes the maps afresh (`npm run twins`, `npm run rules-doc`), so a map CI checks is never stale: CI-1 (Rahul,
  *      06-12-2026, "wasting time"): two red runs in a week were maps the change had moved and nobody rewrote.
- *   1. `npm run verify -- --quick`: the instant checks first, and a check that passed on the same files is skipped and
- *      named (D-TECH-118); on a failure it stops and prints only the failing lines. `npm run ship -- --failed "<message>"`
- *      reruns only what failed (verify's `--failed`).
+ *   1. `npm run verify`: no Python, the typecheck and every test (CHK5, D-TECH-141: money, privacy and law, never the
+ *      look); on a failure it stops and prints only the failing lines. `--site` adds the build and the smoke check.
  *   2. Commits only the files the change touched: tracked changes, and new files under a folder the repo already
  *      tracks; never `git add -A`, never `.env`, `.dev.vars`, a key, scratch or `.claude/settings.local.json`. The
  *      message is taken whole, so the session gives its own attribution lines. A file taken off git but kept on disk
@@ -68,7 +67,7 @@ export const parseArgs = (args) => ({ failed: args.includes('--failed'), site: a
 
 /** The whole ship; gives back { code, out } for the caller to print. `verify` stands in for the checks. */
 const REGEN = (cwd) => { for (const s of ['twins', 'rules-doc']) spawnSync('npm', ['run', '-s', s], { cwd, encoding: 'utf8', maxBuffer: 64 << 20 }); };
-export function ship({ cwd = ROOT, regen = cwd === ROOT ? REGEN : () => {}, message, failed = false, site = false, verify = () => spawnSync('npm', ['run', '-s', 'verify', '--', '--quick', ...(failed ? ['--failed'] : []), ...(site ? ['--site'] : ['--no-site'])], { cwd, encoding: 'utf8', maxBuffer: 1 << 28 }), push, wait } = {}) {
+export function ship({ cwd = ROOT, regen = cwd === ROOT ? REGEN : () => {}, message, failed = false, site = false, verify = () => spawnSync('npm', ['run', '-s', 'verify', ...(site ? ['--', '--smoke'] : [])], { cwd, encoding: 'utf8', maxBuffer: 1 << 28 }), push, wait } = {}) {
   if (!message?.trim()) return { code: 2, out: 'ship: give the commit message whole: npm run ship -- "<message>"' };
   const git = gitIn(cwd);
   const branch = git('rev-parse', '--abbrev-ref', 'HEAD').stdout.trim();

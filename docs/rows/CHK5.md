@@ -2,6 +2,19 @@
 
 Rahul, 12-12-2026: "Why are DSCR checks so time consuming? Do a critical review of the whole suite of site checks and reduce redundancy and repetitive checks and irrelevant checks, obsolete checks. I also want information on how much tokens are wasted on checks and how much time is wasted on checks, both on local machine, on Cloudflare, and on GitHub. Because I think I'm spending only a quarter of my time on work and 3/4 on checking. I would like to reverse that."
 
+## Rahul's decision, and what was done (12-12-2026, D-TECH-141)
+
+Rahul, on this review: "I want to get rid of all optional checks, I want only the minimum no of tests that keep the system functioning well. The UI/UX checks have not served me well at all. We frequently change UI/UX it's an evolving paradigm. The arithmetic, accounting, formulas, math test are important." Asked about the two UI checks CLAUDE.md made gates, accessibility and the count of questions, Rahul dropped both. So the cuts below, which kept every check and made it faster, were set aside for a smaller set:
+
+- **Kept, and a merge waits on it**: every vitest test of figures (the engine, the papers' text and cast, the simulations, the worked cases), privacy and law (`privacy`, `ids`, `no-bank-name`, `csp`, `ads`), the typecheck, the build, the worker's build, and `scripts/smoke.mjs`: each built page opened once at 390 px, failing only on HTTP not 200, a script or console error, a missing file, a part that never starts, or a request to another host (the privacy promise, carried over from `forbidden-checks.mjs`); each tool's worked example loaded. 17 pages in 16 s; a planted script error on /dscr/ was caught.
+- **Gone**: `site-check.mjs` (4,540 lines) and its helpers (design, wizard, forbidden, load measure, site pages and KEEP1's memory, stepped, field), the look, walk, repeats, words-dump, speed and design-review tools, 19 one-off screenshot scripts and `ux46-shots`, the tests of words and look (assumed-words, cover-art, dscr-in-place, dscr-ways, cma-ways, flow-words, home-film, home-films, no-disclaimers, no-equation-in-sentence, one-language, rahul-repeats, say-it-once, verdict, report-answers, report-companion), the rules-doc, twins and doc-ids gates in CI, `docs-sweep.yml`, axe-core. All in git history.
+- **Kept on purpose though they touch a page**: any test holding an engine figure (the flow tests of the CMA, the estimate, the report and the lender; the page models; the home's tiles and story), `drafts.test` (the fixture `part-first` reads).
+- **Left as tools, never run on a change**: `npm run prove`, `find` and `journeys` (the study runs), `twins` and `rules-doc` (ship still writes them), `review-dates`, `doc-ids`.
+- **Measured after**: `npm run verify` 88 s here (typecheck and 3,190 tests); CI one job instead of six.
+- **Not done, from the plan below**: the hooks' notes (skills-first and the cost guard on every prompt) are unchanged: they are not checks.
+
+The review as written before Rahul's decision follows.
+
 ## What was measured (12-12-2026)
 
 **Sessions** (183 transcripts on this machine, 30-11 to 12-12; `scripts/check-cost.mjs`): a step is "checking" when it runs or reads a check (`verify`, `ship`, vitest, the site check, typecheck, a self-test), reads CI on GitHub, or waits for one.

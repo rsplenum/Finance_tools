@@ -8,7 +8,7 @@
  *   C. a figure typed over an assumption is used, and is counted as the reader's in both ways;
  *   D. the lines that count what Simple leaves out add up to the boxes Professional adds.
  *
- * The page's side (the boxes drawn, the toggle, the reload) is the site check's (scripts/site-check.mjs, "MODE3").
+ * The page's side (the boxes drawn, the toggle, the reload) is Rahul's to see by eye (the site check went, D-TECH-141).
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { moreWords } from '../site/src/worked/Assumed';
