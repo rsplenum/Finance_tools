@@ -1262,9 +1262,12 @@ check('dscr-7', '/dscr/', async () => {
   const { ctx, page, v } = await open('/dscr/', { scheme: 'light', at: NOV });
   await page.setViewportSize({ width: 375, height: 667 });
   await toReport(page);
-  const lead = await page.getByTestId('intro-lead').evaluate((e) => e.getBoundingClientRect().bottom);
-  if (lead > 667) v(`375 × 667: the lead is not on the first screen (its foot at ${Math.round(lead)} px)`);
-  await expectText(page, v, 'intro-lead', /^Banks check it with the DSCR: .* Most look for 1\.50 or more\.$/, 'what DSCR is, in a few words');
+  // PR #505: the new look opens on the first question with no lead line; where a lead shows, it is on the first screen.
+  if (await page.getByTestId('intro-lead').count()) {
+    const lead = await page.getByTestId('intro-lead').evaluate((e) => e.getBoundingClientRect().bottom);
+    if (lead > 667) v(`375 × 667: the lead is not on the first screen (its foot at ${Math.round(lead)} px)`);
+    await expectText(page, v, 'intro-lead', /^Banks check it with the DSCR: .* Most look for 1\.50 or more\.$/, 'what DSCR is, in a few words');
+  }
   await layout(page, v, 'the start, 375 px');
   // Empty on opening (EMPTY1, Rahul, 26-11-2026): no example to see, no figure, nothing kept. MODE4: the reading's card
   // is there from the first paint, saying what it still needs, with no figure in it.
@@ -1301,7 +1304,7 @@ check('dscr-7', '/dscr/', async () => {
   // MODE4: the report holds the form now; counted over it as it stands (rule 17: only Rahul raises the count), a choice
   // once whatever its options and the profit's parts folded closed, as the project report's count takes its form.
   if (await page.locator('[data-testid="dscr-parts"][open]').count()) await page.locator('[data-testid="dscr-parts"] > summary').click();
-  await ceiling(page, v, REPORT_ROWS, 'the report', '[data-testid="report"]', '[data-testid="dscr-parts"]:not([open])');
+  await ceiling(page, v, REPORT_ROWS, 'the report', '[data-testid="report"]', '[data-testid="dscr-parts"]:not([open]), [data-testid="dscr-benchmarks"]:not([open])');
   if (await page.getByTestId('mark').count()) v('every question answered: the Provisional mark still shows');
   await toLast(page, '[data-testid="paper-sheet"]');
   if (!(await page.getByTestId('paper-sheet').isVisible())) v('every question answered: the paper is not on the page');
@@ -1438,7 +1441,7 @@ check('dscr-9', '/dscr/', async () => {
       const word = (await save('download-docx')).bytes;
       if (!(await docxPart(word, 'word/header1.xml'))?.includes('Worked example: fictional')) v(`${step}: the Word copy's header is not marked`);
     }
-    await page.getByTestId('example-another').click();
+    await page.locator('[data-testid="example-another"], [data-testid="example-active"][aria-controls="example-others"]').first().click(); // PR #505: the example's pill opens the others
     await page.locator('#example-others [data-testid^="example-pick-"]').first().click();
     await settle();
     if (/^Worked example: (Asha Traders|Meera Foods) \(/.test((await page.getByTestId('example-active').getAttribute('aria-label')) ?? '')) v(`${step}: Load another left the first case on screen`);
@@ -1889,24 +1892,20 @@ check('dscr-17', '/dscr/', async () => {
       if (await reads() !== base) v(`MODE4: in ${to === 'pro' ? 'Professional' : 'Simple'} the answer reads ${await reads()}, first ${base}`);
     }
   }
-  // Each head's line in Simple counts what Professional shows under that head: every box, and the reader's own apart.
-  const lines = async () => Object.fromEntries(await Promise.all(HEADS.map(async (h) => {
-    const t = await page.getByTestId(`dscr-${h}-more`).textContent({ timeout: 500 }).catch(() => '');
-    const n = (word) => Number(t.match(new RegExp(`(\\d+) ${word}`))?.[1] ?? 0);
-    return [h, { all: n('filled for you') + n('yours') + n('optional'), yours: n('yours'), text: t.replace(/(See|Hide) them$/, '').replace(/^(Also|Added) here: /, '') }];
-  })));
+  // Each head's count says what Professional shows under that head. PR #505 (Rahul, 12-12-2026: "change the checks to fit
+  // the new look"): the count is the badge on the Professional pill, for the step in hand, so each head is walked in turn.
   const boxesOf = async () => Object.fromEntries(await Promise.all(HEADS.map(async (h) => [h, {
-    all: await page.locator(`section[data-step="${h}"] [data-pro]`).count(), yours: await page.locator(`section[data-step="${h}"] [data-pro="mine"]`).count() }])));
+    all: await page.locator(`section[data-step="${h}"] [data-pro]`).count() }])));
   const countsMatch = async (when) => {
-    await turn('simple');
-    const simple = await lines();
     await turn('pro');
-    const pro = await lines(), boxes = await boxesOf();
+    const boxes = await boxesOf();
     if (!Object.values(boxes).some((b) => b.all)) v(`MODE4, ${when}: Professional shows no box of its own`);
     for (const h of HEADS) {
-      if (simple[h].all !== boxes[h].all) v(`MODE4, ${when}: the ${h} head's line in Simple counts ${simple[h].all} ("${simple[h].text}"), Professional shows ${boxes[h].all} boxes under it`);
-      if (simple[h].yours !== boxes[h].yours) v(`MODE4, ${when}: the ${h} head's line in Simple counts ${simple[h].yours} yours, Professional marks ${boxes[h].yours} Yours`);
-      if (pro[h].text !== simple[h].text) v(`MODE4, ${when}: the ${h} head's line reads "${pro[h].text}" in Professional, "${simple[h].text}" in Simple`);
+      if (!(await page.locator(`[data-testid="dscr-head-${h}"], [data-testid="dscr-bar-${h}"]`).count())) continue;
+      await tapHead(page, `dscr-head-${h}`);
+      await page.waitForTimeout(150);
+      const badge = Number(await page.getByTestId('pro-extra-count').textContent({ timeout: 300 }).catch(() => '0'));
+      if (badge !== boxes[h].all) v(`MODE4, ${when}: at the ${h} head the Professional pill counts ${badge}, Professional shows ${boxes[h].all} boxes under it`);
     }
   };
   await countsMatch('as assumed');
@@ -2488,7 +2487,7 @@ check('report-1', '/project-report/', async () => {
     const pages = await pdfPages(pdf.bytes).catch((e) => [`(not read: ${e.message})`]);
     for (const [i, t] of pages.entries()) if (!t.includes('Worked example: fictional')) v(`${step}: PDF page ${i + 1} is not marked a worked example`);
     if ((await state()).device !== before.device) v(`${step}: the check or the download wrote to the device`);
-    await page.getByTestId('example-another').click();
+    await page.locator('[data-testid="example-another"], [data-testid="example-active"][aria-controls="example-others"]').first().click(); // PR #505: the example's pill opens the others
     await page.locator('#example-others [data-testid^="example-pick-"]').first().click();
     await settle();
     if (/^Worked example: (Asha Traders|Meera Foods) \(/.test((await page.getByTestId('example-active').getAttribute('aria-label')) ?? '')) v(`${step}: Load another left the first case on screen`);

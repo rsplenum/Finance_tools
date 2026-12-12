@@ -824,6 +824,9 @@ html:has([data-module-shell]) {
   color: inherit;
   text-align: left;
   cursor: pointer;
+  /* WCAG 2.2 target size: at least 24 px tall, the text where it was. */
+  display: inline-block;
+  padding-block: 4px;
 }
 .ls-note-btn:hover,
 .ls-note-btn.is-editing {

@@ -391,7 +391,7 @@ export function DscrWorked() {
   // The bank's other tests, benchmark controls, and the loan taken other ways: in view once the answer is whole.
   const others = whole && <>
     {p.lender && <section aria-label={W.worse} class="mt-8"><LenderLines v={p.lender} edit={{ s: c.s, update }} head="h3" level={Number.isFinite(levelN) ? { n: levelN, text: target.minimum } : undefined} /></section>}
-    <details data-testid="dscr-benchmarks" class="ans-fold mt-4"><summary>Choose the benchmarks</summary><div class="mt-3"><TargetFields s={c.s} update={change} /></div></details>
+    <details data-testid="dscr-benchmarks" class="ans-fold mt-4"><summary>Choose the benchmarks</summary><div class="mt-3"><TargetFields s={c.s} update={change} id="bench" /></div></details>
     <Scenarios list={c.s.scenarios ?? []} view={scView} head="h3" quiet onChange={(l) => change((x) => ({ ...x, scenarios: l }))} />
   </>;
   // The desk and its score, as on the project report (REV43e): in view in both modes once the answer is whole, never inside the closed fold.

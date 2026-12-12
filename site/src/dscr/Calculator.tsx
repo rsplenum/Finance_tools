@@ -502,13 +502,13 @@ function YearSpark({ id, years, values, steps }: { id: string; years: string[]; 
   </figure>;
 }
 
-/** The lender's two levels: the average and the lowest year. */
-export function TargetFields({ s, update }: { s: State; update: Update }) {
+/** The lender's two levels: the average and the lowest year. `id` names a second copy's boxes apart (ids are one a page). */
+export function TargetFields({ s, update, id = 'target' }: { s: State; update: Update; id?: string }) {
   const t = s.target, set = (patch: Partial<State['target']>) => update((x) => ({ ...x, target: { ...x.target, ...patch } }));
   return <div class="grid gap-4 sm:grid-cols-2">
-    <TextField id="fld-targetAverage" label="Average" hint="Like 1.50." inputMode="decimal" value={t.average} byDefault={s.assume ? ASSUMED.target.average : undefined}
+    <TextField id={`fld-${id}Average`} label="Average" hint="Like 1.50." inputMode="decimal" value={t.average} byDefault={s.assume ? ASSUMED.target.average : undefined}
       onCommit={(v) => set({ average: v })} said={notUnderstood(t.average, numberOf, '1.50')} />
-    <TextField id="fld-targetMinimum" label="Lowest year" hint="Like 1.20." inputMode="decimal" value={t.minimum} byDefault={s.assume ? ASSUMED.target.minimum : undefined}
+    <TextField id={`fld-${id}Minimum`} label="Lowest year" hint="Like 1.20." inputMode="decimal" value={t.minimum} byDefault={s.assume ? ASSUMED.target.minimum : undefined}
       onCommit={(v) => set({ minimum: v })} said={notUnderstood(t.minimum, numberOf, '1.20')} />
   </div>;
 }

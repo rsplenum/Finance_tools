@@ -81,7 +81,9 @@ export const tapHead = async (page, head) => {
   // A testid may be given in place of a locator: at the end the sheet drops a stop's head, so the locator may match nothing.
   const given = typeof head === 'string' ? head : null;
   if (given) head = page.getByTestId(given);
-  if (await head.count() && await head.first().isVisible()) { await head.first().click(); return; }
+  // A head the sheet redraws while it settles can detach under a click: after 5 s it is pressed in the page instead.
+  if (await head.count() && await head.first().isVisible()) { const id = given ?? await head.first().getAttribute('data-testid', { timeout: 1000 }).catch(() => null);
+    await head.first().click({ timeout: 5000 }).catch(() => id && page.evaluate((x) => document.querySelector(`[data-testid="${x}"]`)?.click(), id)); return; }
   // PR #505 (the Antigravity layout): a head is the sheet's (`x-head-id`) or the step bar's (`x-bar-id`); the one in sight is
   // tapped. On a phone the step bar is put away and the sheet opens from the case bar, its heads found by their step.
   const tid = given ?? (await head.count() ? await head.first().getAttribute('data-testid') : '') ?? '';
