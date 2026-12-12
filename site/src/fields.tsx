@@ -215,7 +215,9 @@ export function SelectField(p: { id: string; label: ComponentChildren; value: st
   </div>;
 }
 
-export interface Option<T extends string> { value: T; label: string; hint?: ComponentChildren }
+export interface Option<T extends string> { value: T; label: string; hint?: ComponentChildren;
+  /** A small picture on the label's line, at its right (the schedule's ways to repay: SCHED3), so the card stays short. */
+  aside?: ComponentChildren }
 
 /** One choice from a few, as cards; `name` is the field id, each card fld-<name>-<value>. */
 /** Two across from 28rem of its own box, and an odd last card the width of both, never one alone beside a hole (BAL1). */
@@ -232,8 +234,9 @@ export function Choice<T extends string>(p: { name: string; legend: string; opti
         class="flex cursor-pointer items-start gap-3 rounded-card border border-edge bg-field p-3 has-checked:border-accent has-checked:bg-accent/10 new:border-line new:bg-field new:px-4 new:py-3 new:has-checked:border-ink new:has-checked:bg-field new:has-checked:ring-1 new:has-checked:ring-ink">
         <input type="radio" id={`${p.name}-${o.value}`} name={p.name} value={o.value} checked={p.value === o.value}
           onChange={() => p.onChange(o.value)} class="mt-1 size-4 shrink-0 accent-ink" />
-        <span class="min-w-0">
-          <span class="block text-ink">{typeof o.label === 'string' ? keepYears(o.label) : o.label}</span>
+        <span class="min-w-0 flex-1">
+          {o.aside ? <span class="flex items-center justify-between gap-3"><span class="text-ink">{keepYears(o.label)}</span>{o.aside}</span>
+            : <span class="block text-ink">{typeof o.label === 'string' ? keepYears(o.label) : o.label}</span>}
           {o.hint && <span class="mt-0.5 block text-sm text-ink-muted">{o.hint}</span>}
         </span>
       </label>)}
