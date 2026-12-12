@@ -50,7 +50,7 @@ Ask only for facts the page does not already have (such as the borrower's name a
 ## Tests: text, not screenshots
 
 - Read files back with readers written by others (`scripts/read-doc.mjs`): pdf.js for the PDF, read-excel-file for the workbook, mammoth for the Word copy's body and JSZip for its header and footer. Assert lines and cells, and compare the figures with hand-worked cases.
-- The site check downloads each file at 390 px (Playwright's `download` event) and reads it back.
+- The papers' tests (vitest) build each file and read it back (`scripts/read-doc.mjs`); no browser check downloads them since D-TECH-141.
 - Only for a layout question, look at a page image. Render a PDF page with pdf.js and `@napi-rs/canvas` in Node (`standardFontDataUrl` pointing to `node_modules/pdfjs-dist/standard_fonts/`). The container's LibreOffice is only its core: `apt-get install libreoffice-writer libreoffice-calc`, then `soffice --headless -env:UserInstallation=file://<scratch>/lo --convert-to pdf` prints a .docx or .xlsx to a PDF to look at.
 
 ## Tradeoffs to tell the owner when documents change

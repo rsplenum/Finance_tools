@@ -4,7 +4,7 @@
  *
  * Walks every early choice in each tool's choice map (`site/src/dscr/choices.ts`) with every later item it rules out
  * typed in first, as a user who changed their mind would leave it, and fails any ruled-out item that is still offered,
- * counted or printed. The site check walks the new business on the page (`scripts/site-check.mjs`).
+ * counted or printed. The page itself is Rahul's to walk by eye (D-TECH-141).
  * Figures: fictional case A (docs/GOLDEN-CASES.md), and the sales below, worked by hand in the comments.
  */
 import { describe, it, expect } from 'vitest';

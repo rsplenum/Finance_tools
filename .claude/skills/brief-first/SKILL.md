@@ -42,7 +42,7 @@ Make the real thing end to end in the same session: for a tool, form, engine, re
 ## 4. Keep the default path to the contract
 
 - Ask only the contract's inputs by default. Everything else is an assumption shown in one line with a way to change it, or sits under one closed "More options".
-- Count the fields on the default path and assert the count in the site check, so any growth is seen.
+- Count the fields on the default path and say the count when handing over, so any growth is seen (Rahul checks it by eye, D-TECH-141).
 - Keep "More options" one closed section, grouped inside (for the DSCR page: the loan, the business, the method), so it does not become a pile of twenty fields.
 - Show the answer first: the results the owner named above the tables, visible on a phone without opening "More options".
 - Use the owner's words on screen. Keep a CA's terms for the document, where lenders expect them.
