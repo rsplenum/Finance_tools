@@ -317,7 +317,9 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   else {
     const file = memoryFile();
     const { failed } = runTiers({
-      last: readJson(file) ?? {}, quick: process.argv.includes('--quick'), failed: process.argv.includes('--failed'), noSite: process.argv.includes('--no-site'),
+      last: readJson(file) ?? {}, quick: process.argv.includes('--quick'), failed: process.argv.includes('--failed'), // D-TECH-140 (Rahul, 12-12-2026): no full site check while coding; it runs once, in CI at ship. `--site` asks for it here;
+      // one page or a few checks: SITE_CHECK_PART=/dscr/ or SITE_CHECK_ONLY=dscr-13 node scripts/site-check.mjs.
+      noSite: !process.argv.includes('--site'),
       run: runCheck, snapshot: () => snapshot(), since: (a, b) => changedSince(a, b),
       save: (m) => { try { writeFileSync(file, JSON.stringify(m, null, 1) + '\n'); } catch { /* memory is a convenience: a run never fails on it */ } },
     });

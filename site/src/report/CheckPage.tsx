@@ -231,7 +231,7 @@ export function WhatIf({ s, names, room, folded }: { s: ReportState; names: Reco
         table, each figure now and how far it holds, the same words once in a line under it. */}
     {room && spans.length > 0 && <details data-testid="rep-room-more" class="mt-2">
       <summary class="cursor-pointer py-1 text-sm font-medium text-link underline underline-offset-4">The figures behind it</summary>
-      <div class="paper mt-2 overflow-hidden rounded-card">
+      <div class="paper mt-2 overflow-x-auto rounded-card">
         <table class="ratio-table span-table w-full border-collapse text-sm">
           <thead><tr><th scope="col" class="text-left"><span class="sr-only">Figure</span></th><th scope="col" class="text-right">Now</th><th scope="col" class="text-right">Holds to</th></tr></thead>
           <tbody>{spans.map((x) => <tr key={x.id} data-testid={`rep-span-${x.id}`}>

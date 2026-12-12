@@ -6,6 +6,7 @@
  * under each figure). One series: the title names it and the caption names the line. Drawn from rows the tool's view builder hands in; nothing worked out here but each
  * bar's share of the scale.
  */
+import { keepYears } from '../fields';
 import { levelShare } from './level-scale';
 
 /** The page's scale, as CSS widths (level-scale.ts). */
@@ -22,8 +23,8 @@ export function Levels(p: { title: string; level: number; lineName: string; belo
   const { at, broken } = levelScale(p.level, p.rows.map((r) => r.n));
   return <figure data-testid="levels" class="m-0">
     <figcaption class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-      <span class="text-base font-semibold text-ink">{p.title}</span>
-      <span class="inline-flex items-center gap-1.5 text-sm text-ink-muted"><span aria-hidden="true" class="h-3.5 w-0.5 rounded-full bg-ink" />{p.lineName}</span>
+      <span class="text-base font-semibold text-ink">{keepYears(p.title)}</span>
+      <span class="inline-flex items-center gap-1.5 text-sm text-ink-muted"><span aria-hidden="true" class="h-3.5 w-0.5 rounded-full bg-ink" />{keepYears(p.lineName)}</span>
       {p.belowLine && <span data-testid="levels-below" class="w-full text-sm font-medium text-bad"><span aria-hidden="true">↓ </span>{p.belowLine}</span>}
     </figcaption>
     <ul class="mt-2 space-y-1.5">

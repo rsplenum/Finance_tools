@@ -5,6 +5,7 @@ import tailwindcss from '@tailwindcss/vite';
 import sitemap from './sitemap.mjs';
 import ads from './ads.mjs';
 import csp from './csp.mjs';
+import { exactCaseResolve } from '../scripts/exact-case-vite.mjs';
 
 export default defineConfig({
   output: 'static',
@@ -12,5 +13,5 @@ export default defineConfig({
   site: 'https://arthaganit.com',
   // ads.txt once Rahul's AdSense publisher ID is set (ADS1, site/src/ads.json); the CSP into _headers (ACCT2).
   integrations: [preact(), sitemap(), ads(), csp()],
-  vite: { plugins: [tailwindcss()] },
+  vite: { plugins: [exactCaseResolve(), tailwindcss()] },
 });

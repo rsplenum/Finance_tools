@@ -13,7 +13,7 @@ import { SHARED, beyond, plain } from '../words';
 import { afterDraw, BUTTON, LINK_BUTTON, Choice, FILLED, focusBox, goTo, HINT, keepYears, LABEL, TextField, Tick } from '../fields';
 import { keepMarks, keptMarks, useWorkedKept, over } from '../worked/kept';
 import { MAIN, QUIET } from '../worked/parts';
-import { Asked, Facts, Paper, Pin, Plans, Tall, Tests, Tile, toBlock, Using, Weigh, YearStrip } from '../worked/answer/parts';
+import { Asked, Facts, Paper, Pin, Plans, Tests, Tile, toBlock, Using, Weigh, YearStrip } from '../worked/answer/parts';
 import { mendViewOf, storyOf } from './answer';
 import { dscrMendOf } from './rounds';
 import { Locks, MendHead } from '../worked/Mend';
@@ -21,7 +21,8 @@ import { openOptions, type DscrLockId } from '../../../engine/mend';
 import { Rupee } from './Case';
 import { Scenarios } from '../worked/Scenarios';
 import type { ScenarioText } from '../worked/scenarios';
-import { changedInPlace, DownloadSection, InPlace, LenderLines, needLinks, PastTable, StatementSheet, type Update } from './Calculator';
+import { changedInPlace, DownloadSection, InPlace, LenderLines, needLinks, TargetFields, type Update } from './Calculator';
+import { InlineChoice, InlineText } from '../worked/InlineEdit';
 import DEFAULTS_FILE from '../../../engine/data/defaults.json';
 import { inr } from '../../../engine/util';
 import { ASSUMED_SET, BORROWER_CHOICES, frontDoor, scenariosOf, latestChoices, statusText, tidyAmount, withInstalments, type AssumedLine, type Preview, type State } from './model';
@@ -29,7 +30,7 @@ import {
   applyOption, blankCase, cardsOf, changedFacts, unanswered, unansweredNeeds, withoutExample, factProblem, factsOf, factText,
   GIVES, interestProblem, markOf, money, NEW_BUSINESS, NONE_FACTS, optionsFor, previewOf, profitParts, readingOf, walkOf, withMine, writeAhead, writeBooks,
   writeFact, writeLoans, writeRepayment, writeSizing, writeYears, booksOf, booksProblems, sizingYears,
-  tallOf, type SizingKey, type Case, type FactId, type OptionCard,
+  type SizingKey, type Case, type FactId, type OptionCard,
 } from './worked';
 import { amountOf, misfitsOf, runOf, yearsOf } from './model';
 import { AskHelp } from './AskHelp';
@@ -40,7 +41,7 @@ import { Sheet } from '../worked/Sheet';
 import { AheadAsk, BooksAsk, LoansAsk, RepayAsk, SizeAsk, YearsAsk } from './LoanAsk';
 import { Limits, Room } from './Pictures';
 import { MEND, N, STORY, W } from './words';
-import { ExampleBand, ExampleLink, ExampleScope, caseIn, entryOf, libraryOf, useExample } from '../LoadExample';
+import { ExampleLink, ExampleScope, caseIn, entryOf, libraryOf, useExample } from '../LoadExample';
 import { DSCR_EXAMPLES } from './examples';
 import { ClientBand, ClientLink, useClientFor } from '../clients/ForClient';
 import { flagged } from '../account/local';
@@ -48,10 +49,14 @@ import { ModeRow, ModeSwitch } from '../worked/ModeSwitch';
 import { useProWay } from '../worked/ProFields';
 import { FlowMark, may, type Flow } from '../worked/Flow';
 import { headInView } from '../worked/Rail';
-import { DataReview, Stack, type ReviewChapter, type ReviewLine } from '../worked/Review';
-import { StepBar } from '../worked/StepBar';
+import { Stack, type ReviewChapter, type ReviewLine } from '../worked/Review';
+import { ModuleShell } from '../worked/ModuleShell';
+import type { SheetFindings, SheetKpi } from '../worked/LiveSheet';
+import { statementDoc } from './document';
+import { PaperPart } from '../Paper';
 import { Empties, GO } from '../worked/go';
-import { Desk, MEASURE } from '../worked/Desk';
+import { MEASURE } from '../worked/Desk';
+void MEASURE;
 import { DscrTune } from './Tune';
 import { MoreLine, ProSlot, keepPlace } from '../worked/Assumed';
 import { canon, extrasOf, factShown, hiddenFacts, moreIn, skipOf, slotsOf, type HeadId, type Slot } from './heads';
@@ -383,9 +388,10 @@ export function DscrWorked() {
     {pro && !locks.includes('terms') && !open.some((o) => o.id === 'longer') && roomOf('repay')}
   </Asked>;
 
-  // The bank's other tests and the loan taken other ways: open in Professional, one closed fold in Simple saying what it adds.
+  // The bank's other tests, benchmark controls, and the loan taken other ways: in view once the answer is whole.
   const others = whole && <>
     {p.lender && <section aria-label={W.worse} class="mt-8"><LenderLines v={p.lender} edit={{ s: c.s, update }} head="h3" level={Number.isFinite(levelN) ? { n: levelN, text: target.minimum } : undefined} /></section>}
+    <details data-testid="dscr-benchmarks" class="ans-fold mt-4"><summary>Choose the benchmarks</summary><div class="mt-3"><TargetFields s={c.s} update={change} id="bench" /></div></details>
     <Scenarios list={c.s.scenarios ?? []} view={scView} head="h3" quiet onChange={(l) => change((x) => ({ ...x, scenarios: l }))} />
   </>;
   // The desk and its score, as on the project report (REV43e): in view in both modes once the answer is whole, never inside the closed fold.
@@ -402,8 +408,7 @@ export function DscrWorked() {
   const paper = <Asked id="paper" q={story.paper.q} a={may.working(flow) ? story.paper.a : undefined} class="ans-wide">
     {!may.working(flow) ? <p class="ans-note"><span data-testid="doc-wait">{SHARED.wait}</span></p> : <div data-flow-working>
       <Paper title={S.paper.sheet} sub={paperSub}>
-        <details id="working" class="ans-fold2" ref={openOnDesk}><summary><span>{S.paper.working}<small>{S.paper.workingSub(p.statement?.years.length ?? 0)}</small></span></summary>
-          <Working p={p} s={c.s} /></details>
+        <Working p={p} s={c.s} />
         {p.assumed.length > 0 && <details id="filled-fold" class="ans-fold2"><summary><span>{S.paper.filled}<small>{S.paper.filledSub(p.assumed.length)}</small></span></summary>
           <Filled p={p} onChange={toBox} edit={{ s: c.s, update }} pro={pro} /></details>}
         <div class="ans-take"><DownloadSection s={c.s} p={p} update={update} asked={unansweredNeeds(c)} bare cased={view} /></div>
@@ -490,18 +495,47 @@ export function DscrWorked() {
   // loan's last step, what the loan costs from the engine's schedule.
   // The fix said on the line is the one said under its box (the amount's own reading there).
   const problemOf = (id: FactId | undefined, bd: { t: string; problem: string }) => (id === 'amount' && bd.t.trim() ? amountRead(bd.t) : undefined) ?? bd.problem;
+  const factInline = (id: FactId): ((done: () => void) => preact.ComponentChildren) | undefined => {
+    const q = questionOf(c, id);
+    if (q.choices) {
+      return (done) => <InlineChoice label={q.question} value={q.value || undefined} options={q.choices!} onPick={(v) => setFact(id, v)} done={done} />;
+    }
+    if (!CUSTOM.has(id)) {
+      return (done) => <InlineText label={SHORT[id] ?? q.question} unit={q.unit} inputMode="decimal" value={bad[id]?.t ?? q.value} onCommit={(t) => setFact(id, t)} done={done} />;
+    }
+    if (id === 'years') {
+      return (done) => <InlineText label={q.question} unit="years" inputMode="decimal" value={c.s.loan.instalments ? String(Math.round(Number(c.s.loan.instalments) / 12)) : ''}
+        onCommit={(t) => { const n = Number(t); if (Number.isFinite(n) && n > 0) write((x) => ({ ...x, s: writeYears(x.s, { years: String(n), holiday: x.s.loan.moratoriumMonths || '0', ...(x.s.loan.holidayInterest ? { holidayInterest: x.s.loan.holidayInterest } : {}) }), mine: withMine(x.mine, ['years']) })); }} done={done} />;
+    }
+    if (id === 'repayment') {
+      return (done) => <InlineChoice label={q.question} value={c.s.loan.repayment ?? 'emi'}
+        options={[{ value: 'emi', label: 'EMI' }, { value: 'equal-principal', label: 'Equal principal' }, { value: 'stepped', label: 'Stepped' }]}
+        onPick={(v) => write((x) => ({ ...x, s: { ...x.s, loan: { ...x.s.loan, repayment: v as State['loan']['repayment'] } }, mine: withMine(x.mine, ['repayment']) }))} done={done} />;
+    }
+    return undefined;
+  };
   const linesOf = (st: Step): ReviewLine[] => {
-    // The profit and tax read back from the books as typed, each a tap back to its step.
+    // The profit and tax read back from the books as typed, each editable right in place.
     if (st.id === 'pl') { const y = booksOf(c.s).years[0];
-      return y ? PL_KEYS.filter((k) => y[k].trim()).map((k) => ({ key: `pl-${k}`, label: N.size.lines[k], text: `₹${y[k]}`, go: () => goHead('pl') })) : []; }
+      return y ? PL_KEYS.filter((k) => y[k].trim()).map((k) => ({ key: `pl-${k}`, label: N.size.lines[k], text: `₹${y[k]}`, go: () => goHead('pl'),
+        inline: (done) => <InlineText label={N.size.lines[k]} unit="₹" inputMode="decimal" value={y[k]}
+          onCommit={(t) => write((x) => { const b = booksOf(x.s); return { ...x, s: writeBooks(x.s, { ...b, years: b.years.map((yr, idx) => (idx === 0 ? { ...yr, [k]: t } : yr)) }) }; })} done={done} /> })) : []; }
     const rows = view.sections.flatMap((x) => x.rows.filter((r) => r.whose === 'yours' && rowStep(r, x.id) === st.id));
     const out: ReviewLine[] = rows.map((x) => { const was = used?.was && (x.key === 'amount' ? used.was.amount : x.key === 'years' ? used.was.term : undefined);
       const bd = x.edit.kind === 'fact' ? bad[x.edit.id] : undefined;
+      const inline = x.edit.kind === 'fact' ? factInline(x.edit.id) : x.key === 'target' ? (done: () => void) => (
+        <div class="space-y-3">
+          <InlineText label="Average DSCR target" inputMode="decimal" value={c.s.target.average} onCommit={(average) => update((s) => ({ ...s, target: { ...s.target, average } }))} done={done} />
+          <InlineText label="Lowest year DSCR target" inputMode="decimal" value={c.s.target.minimum} onCommit={(minimum) => update((s) => ({ ...s, target: { ...s.target, minimum } }))} done={done} />
+        </div>
+      ) : undefined;
       // A wrong figure in a box never filled right is still asked for (`left`): counted once, not again for its flag.
-      return { key: x.key, label: x.label, text: bd?.t ?? x.value, go: () => openRow(x), ...(bd ? { limit: problemOf(x.edit.kind === 'fact' ? x.edit.id : undefined, bd), counted: x.edit.kind === 'fact' && left.includes(x.edit.id) } : {}),
+      return { key: x.key, label: x.label, text: bd?.t ?? x.value, go: () => openRow(x), ...(inline ? { inline } : {}), ...(bd ? { limit: problemOf(x.edit.kind === 'fact' ? x.edit.id : undefined, bd), counted: x.edit.kind === 'fact' && left.includes(x.edit.id) } : {}),
         ...(pro && x.edit.kind === 'slot' ? { yours: true } : {}), ...(was !== undefined && was !== x.value ? { was } : {}) }; });
     for (const id of st.facts) { const bd = bad[id];
+      const inline = factInline(id);
       if (bd && !rows.some((r) => r.edit.kind === 'fact' && r.edit.id === id)) out.push({ key: `bad-${id}`, label: SHORT[id] ?? questionOf(c, id).question, text: bd.t, limit: problemOf(id, bd), counted: left.includes(id),
+        ...(inline ? { inline } : {}),
         go:() => { goHead(st.id); afterDraw(() => focusBox(document.getElementById(`fld-fd-${id}`))); } }); }
     return out;
   };
@@ -510,7 +544,15 @@ export function DscrWorked() {
     if (id === 'answer') return { id, name: short, left: 0, done: whole, lines: [], stop: true };
     if (id === 'case') return { id, name: short, left: 0, done: !pencil, lines: [], stop: true };
     const st = steps.find((x) => x.id === id)!, n = stepLeft(c, st);
-    const assumed = view.sections.flatMap((x) => x.rows.filter((r) => r.whose === 'assumed' && rowStep(r, x.id) === id)).map((x) => ({ id: x.key, what: x.label, shown: x.value, go: () => openRow(x) }));
+    const assumed = view.sections.flatMap((x) => x.rows.filter((r) => r.whose === 'assumed' && rowStep(r, x.id) === id)).map((x) => ({
+      id: x.key, what: x.label, shown: x.value, go: () => openRow(x),
+      ...(x.key === 'target' ? { inline: (done: () => void) => (
+        <div class="space-y-3">
+          <InlineText label="Average DSCR target" inputMode="decimal" value={c.s.target.average} onCommit={(average) => update((s) => ({ ...s, target: { ...s.target, average } }))} done={done} />
+          <InlineText label="Lowest year DSCR target" inputMode="decimal" value={c.s.target.minimum} onCommit={(minimum) => update((s) => ({ ...s, target: { ...s.target, minimum } }))} done={done} />
+        </div>
+      ) } : {}),
+    }));
     const s = id === loanEnd && p.schedule;
     return { id, name: short, left: n, done: n === 0 && (st.facts.length > 0 || !!st.keys), lines: linesOf(st), assumed,
       ...(s ? { sums: <Stack title={s.level} testid="dscr-review-loan" parts={[{ label: N.form.loanPart, n: s.n.loan, text: `₹${s.loan}` }, { label: N.form.interestPart, n: s.n.interest, text: `₹${s.interest}` }]} /> } : {}) };
@@ -573,23 +615,73 @@ export function DscrWorked() {
   }, [push]);
   const toEmpty = (to: string) => { const el = document.getElementById(to) ?? document.querySelector<HTMLElement>(`#${to} input, #${to} button`); if (el) { el.scrollIntoView({ block: 'center' }); focusBox(el as HTMLElement); } };
 
+  const shownFact = (id: FactId) => {
+    const t = factsOf(c).find((f) => f.id === id)?.text?.trim();
+    return t && t !== '—' ? t : undefined;
+  };
+  // The read-back already carries its ₹ or % (factsOf); a typed figure may too: each mark said once ("₹₹10 lakh", PR #505).
+  const rupee = (t: string) => (t.startsWith('₹') ? t : `₹${t}`), pct = (t: string) => (t.endsWith('%') ? t : `${t}%`);
+  const loanAmt = (c.s.loan.amount ?? '').trim();
+  const loanRate = (c.s.loan.ratePct ?? '').trim();
+  const loanYears = shownFact('years');
+  const dscrKpis: SheetKpi[] = [
+    { id: 'borrower', label: 'Borrower', value: c.s.borrower ? BORROWER_CHOICES.find((b) => b.id === c.s.borrower)?.label : undefined },
+    { id: 'loan', label: 'Loan asked', value: shownFact('amount') ? rupee(shownFact('amount')!) : (loanAmt && loanAmt !== '—' ? rupee(loanAmt) : undefined) },
+    { id: 'rate', label: 'Rate', value: loanRate ? pct(loanRate) : undefined },
+    { id: 'tenure', label: 'Tenure', value: loanYears },
+  ];
+  const dscrDoc = useMemo(() => (head === LAST && p.statement && !p.blocked ? statementDoc(c.s, p, isoDate(new Date()), view) : undefined), [head, c.s, p, view]);
+  const maxLoanAmt = p.one?.amount ?? p.largest?.most;
+  const dscrFindings: SheetFindings | undefined = head === LAST && !p.blocked && p.statement ? {
+    verdict: {
+      ok: p.verdict?.meets !== false && r.state === 'carries',
+      headline: story.can.word,
+      summary: story.can.a || r.text,
+    },
+    kpis: [
+      { id: 'avg', label: 'Avg DSCR', value: p.average, tone: p.verdict?.rows?.find((x) => x.id === 'average')?.ok === false ? 'bad' : 'good' },
+      { id: 'low', label: 'Lowest DSCR', value: p.lowest, sub: p.lowestYear, tone: p.verdict?.rows?.find((x) => x.id === 'minimum')?.ok === false ? 'bad' : 'good' },
+      { id: 'max', label: 'Largest loan', value: maxLoanAmt !== undefined ? `₹${inr(maxLoanAmt)}` : undefined },
+      { id: 'target', label: 'Benchmark', value: `≥ ${target.minimum}` },
+    ],
+    glance: dscrDoc ? <PaperPart doc={dscrDoc} part="At a glance" testid="dscr-glance" /> : undefined,
+  } : undefined;
+
   return <ExampleScope c={caseIn(LIB, ex.id)} on={ex.on}><div ref={root} data-testid="report" data-across data-mode={pro ? 'pro' : 'simple'} data-example={ex.on || undefined} class="pb-6" onClickCapture={linked}>
     <FlowMark f={flow} />
-    {ex.on ? <ExampleBand key="example" onClear={ex.clear} lib={LIB} onLoad={ex.load} /> : <ClientBand key="client" f={cf} />}
-    <Desk label={SHARED.shaping} right wide={head === 'case' || head === LAST}
-      bar={<StepBar steps={STOPS.map(([id, name, short]) => ({ id, name: short, full: name }))} at={at} onGo={(i) => goHead(STOPS[i][0])} tid={(id) => `dscr-bar-${id}`} />} head={<>
+    {!ex.on && <ClientBand key="client" f={cf} />}
+    <ModuleShell kept={<Kept />}
+      wide={head === 'case' || head === LAST}
+      steps={STOPS.map(([id, name, short], idx) => ({ id, name: short, full: name, done: !!chapters[idx]?.done }))}
+      at={at}
+      onGo={(i) => goHead(STOPS[i][0])}
+      barLabel="Steps of the DSCR"
+      barTid={(id) => `dscr-bar-${id}`}
+      sheet={{
+        chapters,
+        title: c.s.doc.borrower,
+        untitled: N.form.untitled,
+        subtitle: c.s.borrower ? `${BORROWER_CHOICES.find((b) => b.id === c.s.borrower)?.label ?? c.s.borrower}${loanYears ? ` · ${loanYears}` : ''}` : undefined,
+        label: N.form.rail,
+        tid: (id) => `dscr-head-${id}`,
+        left: left.length,
+        leftTid: 'dscr-left',
+        sheet: N.form.sheet,
+        endWord: N.form.end,
+        all: head === 'case' || head === LAST,
+        kpis: dscrKpis,
+        findings: dscrFindings,
+      }}
+      head={<>
     <ModeRow actions={<>
-      {!ex.on && !c.mine.length && !past.length && <ExampleLink lib={LIB} onLoad={ex.load} row />}
+      {(ex.on || (!c.mine.length && !past.length)) && <ExampleLink lib={LIB} onLoad={ex.load} onClear={ex.clear} row />}
       {past.length > 0 && <button type="button" data-testid="report-undo" class={LINK_BUTTON} onClick={undo}>{N.report.undo}</button>}
       {!ex.on && c.mine.length > 0 && <button type="button" data-testid="clear" class={LINK_BUTTON} onClick={startOver}>{N.report.over}</button>}
       {cleared && <p role="status" class="flex flex-wrap items-center gap-x-2 text-sm text-ink-muted">{N.report.overDone}
         <button type="button" data-testid="clear-undo" class={LINK_BUTTON} onClick={() => { setC(cleared); setCleared(undefined); bump(); }}>{N.report.undo}</button></p>}
       {!ex.on && !cf.client && cf.clients?.length ? <div class="text-sm"><ClientLink f={cf} /></div> : null}
-    </>}><ModeSwitch ways={WAYS} at={pro ? 'pro' : 'simple'} label={N.mode.label} onPick={(m) => toWay(m === 'pro')} /></ModeRow>
-    <h1 id="dscr-title" tabIndex={-1} class="mt-1 text-page text-ink outline-none">{N.title}</h1>
-    <p data-tool-intro data-testid="intro-lead" class="mt-2 max-w-prose text-sm text-ink-muted text-pretty">{N.intro.lead(target.average.trim() || '1.50')}</p>
-    {/* Under the lead, as every tool's head puts it (ToolHead.astro), never at the page's foot (Rahul, UX-7.4). */}
-    <p data-tool-intro data-testid="kept-line" class="mt-1 max-w-prose text-sm text-ink-muted text-pretty"><Kept /></p>
+    </>}><ModeSwitch ways={WAYS} at={pro ? 'pro' : 'simple'} label={N.mode.label} extraCount={(() => { const st = steps.find((x) => x.id === head); if (!st) return 0; const m = moreIn(st.slots, extras); return m.assumed + m.yours + m.optional; })()} onPick={(m) => toWay(m === 'pro')} /></ModeRow>
+    <h1 id="dscr-title" tabIndex={-1} class="sr-only outline-none">{N.title}</h1>
     {held && !ex.on && <Resume c={held.c} p={previewOf(held.c.s)} r={readingOf(held.c, previewOf(held.c.s))}
       onGo={() => {
         const h = held;
@@ -601,11 +693,8 @@ export function DscrWorked() {
       onFresh={() => { setHeld(undefined); startOver(); setCleared(undefined); keepMarks('dscr', undefined); }} />}
     {/* MODE4: what a figure leaves out, once one shows; before that the rail's counts and the answer's chips say it. */}
     {mark && !waiting && head === LAST && <p data-testid="mark" class="mt-2 text-base text-ink-muted"><span class="mr-1.5 inline-flex items-center rounded-full bg-warn-tint px-2 py-0.5 text-sm font-semibold text-warn">{N.provisional}</span>{' '}{mark}</p>}
-    <Pin watch="answer-h" state={r.state} word={story.can.word} a={needs ? r.text : story.can.a} />
-    </>} rail={
-        // REVIEW2: the data review, each step a chapter of the case as typed, each answer opening the one sheet (as on Your case).
-        <DataReview chapters={chapters} at={at} onGo={(i) => goHead(STOPS[i][0])} all={head === 'case' || head === LAST} title={c.s.doc.borrower} untitled={N.form.untitled}
-          label={N.form.rail} tid={(id) => `dscr-head-${id}`} left={left.length} leftTid="dscr-left" sheet={N.form.sheet} end={N.form.end} />}>
+    {head === LAST && !waiting && <Pin watch="answer-h" state={r.state} word={story.can.word} a={needs ? r.text : story.can.a} />}
+    </>}>
         <div class="mt-6 lg:mt-8">{steps.map(section)}{casePage}{answerPage}</div>
         {caseSheet}
         {/* Continue, then Back, under the boxes on the left (the STEP1 demo); past the questions, the way on to the answer. */}
@@ -617,7 +706,7 @@ export function DscrWorked() {
             {prev && <button type="button" data-testid="dscr-back" class={BUTTON} onClick={() => { setWarned(undefined); goHead(prev[0]); }}>{N.form.back}</button>}
           </div>
         </div>
-    </Desk>
+    </ModuleShell>
   </div></ExampleScope>;
 }
 
@@ -686,26 +775,12 @@ function Needs({ c, p, go }: { c: Case; p: Preview; go: (to: string) => void }) 
 }
 
 
-/** The full statement opens by itself from 1024 px, where it has the room (POL7, UX-32 §6); once, so a reader's close stands. */
-const openOnDesk = (d: HTMLDetailsElement | null) => {
-  if (!d || d.dataset.opened) return;
-  d.dataset.opened = '1';
-  if (typeof matchMedia === 'function' && matchMedia('(min-width: 64rem)').matches) d.open = true;
-};
-
 function Working({ s, p }: { s: State; p: Preview }) {
-  // On a phone the statement is a row a year; on a desk every line against every year. Both are the engine's figures.
-  const tall = p.statement ? tallOf(p.statement, p.partYears) : undefined, T = STORY.paper.tall;
-  const below = new Set((p.marks ?? []).filter((m) => m.counted && !m.meets).map((m) => m.fy)), avg = (p.verdict?.rows ?? []).find((x) => x.id === 'average');
-  return <div>
+  return <div class="mb-4">
     <p data-testid="dscr-status" data-result={p.blocked ? 'blocked' : p.needs.length ? 'provisional' : 'ready'} class="ans-status mb-1 text-base text-ink">{statusText(p)}</p>
     {p.needs.length > 0 && <ul data-testid="dscr-needs" aria-label={N.todo.label} class="mb-3 flex flex-wrap gap-2">{needLinks(s, p).map((l) => <li key={l.full} title={l.full} class={`${EMPTY} text-sm`}>{l.text}</li>)}</ul>}
     {p.blocked && <p data-testid="dscr-blocked" role="alert" class="text-bad">{p.blocked}</p>}
-    {tall && <Tall unit={tall.unit} tight={tall.tight} cols={tall.cols} all={T.all} total={tall.total && { ...tall.total, bad: avg?.ok === false }}
-      rows={tall.rows.map((y) => ({ ...y, low: y.fy === p.lowestYear, bad: below.has(y.fy) }))} />}
-    <div class={tall ? 'ans-wide-only' : undefined}><StatementSheet st={p.statement} parts={p.partYears} past={p.past} low={p.lowestYear} below={below} /></div>
-    {tall && <p class="ans-foot ans-tall-only">{tall.rows.some((y) => y.part) ? `${STORY.paper.part} ` : ''}{T.foot}</p>}
-    <PastTable p={p} />
+    {p.past?.reconcile && <p data-testid="dscr-reconcile" class="mt-2 text-sm text-ink-muted">{keepYears(p.past.reconcile)}</p>}
     {p.beforeStart && <p data-testid="dscr-before-start" class="mt-2 text-sm text-ink-muted">{p.beforeStart}</p>}
     {p.notCounted && <p data-testid="dscr-not-counted" class="mt-2 text-sm text-ink-muted">{p.notCounted}</p>}
     {p.notes.length > 0 && <ul data-testid="dscr-notes" class="mt-2 space-y-0.5 text-sm text-warn">{p.notes.map((n) => <li key={n}>{n}</li>)}</ul>}

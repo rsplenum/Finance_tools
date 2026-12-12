@@ -37,15 +37,17 @@ export const moreWords = (m: More): string | undefined => {
   const parts = [m.assumed ? `${m.assumed} filled for you` : '', m.yours ? `${m.yours} yours` : '', m.optional ? `${m.optional} optional` : ''].filter(Boolean);
   return parts.length ? parts.join(', ') : undefined;
 };
+/**
+ * Helper count for extra Professional questions under a head or across a tool.
+ * The inline "Added here / Also here" text banner has been replaced by the count badge inside the Professional pill.
+ */
+export const countMore = (m?: More): number => (m ? m.assumed + m.yours + m.optional : 0);
+
 export function MoreLine({ pre, more, pro, onTurn }: { pre: string; more: More; pro: boolean;
   /** The other way, from the head in hand: Professional's boxes shown in place, or put away again. */
   onTurn: () => void }) {
-  const w = moreWords(more);
-  if (!w) return null;
-  return <p data-testid={`${pre}-more`} data-more class="pro-more">
-    <span>{pro ? MORE_WORDS.pro : MORE_WORDS.simple}: {w}.</span>
-    <button type="button" data-testid={`${pre}-more-${pro ? 'hide' : 'see'}`} class="inline-flex min-h-6 items-center font-medium text-link underline underline-offset-4" onClick={onTurn}>{pro ? MORE_WORDS.hide : MORE_WORDS.see}</button>
-  </p>;
+  void pre; void more; void pro; void onTurn;
+  return null;
 }
 
 /** Turn the way without moving the reader (UX-24.5): the first named thing in sight that is still there afterwards

@@ -11,25 +11,31 @@ import { inScale, scaleOf } from '../money';
 import { castWithTotal } from '../../../engine/cast';
 import { IN_RUPEES, whole } from '../money';
 import { todayIso } from '../../../engine/review';
-import { ELIG_DATA, RENT_NIL, TAKE_HOME, PENSION_KEEP, PENSION_LOAN, PENSION_TAX, RUNNING_END, TIERS, LRD_SHARE, RETIRE_SHARE, OLD_PENSION, LAST_PAY, askedPlans, atRate, fyLabel, questions, waysFor, wayRows, type CountedLine, type EligInput, type Eligibility, type Question,  type WayFact, type WayId } from '../../../engine/eligibility';
+import { ELIG_DATA, RENT_NIL, TAKE_HOME, PENSION_KEEP, PENSION_LOAN, PENSION_TAX, RUNNING_END, TIERS, LRD_SHARE, RETIRE_SHARE, OLD_PENSION, LAST_PAY, askedPlans, atRate, fyLabel, loanRule, questions, waysFor, wayRows, type CountedLine, type EligInput, type Eligibility, type Question,  type WayFact, type WayId } from '../../../engine/eligibility';
 import { checkAtRate, checkedEligibility } from '../../../engine/eligibility-check';
 import { Resume } from '../worked/Resume';
 import { AnswerBar, AssumedList, BUTTON, LINK, LINK_BUTTON, SourceNote, StartLine, afterDraw, useFitsScreen, useHeld, useKept, useKeptMarks, useStart, yearsIn, type AssumedRow } from '../fields';
 import { Downloads } from '../Downloads';
-import { ExampleBand, ExampleLink, ExampleScope, caseIn, useExample, type ExampleLibrary } from '../LoadExample';
+import { Stack, previewStackDoc } from '../worked/Stack';
+import { ExampleLink, ExampleScope, caseIn, useExample, type ExampleLibrary } from '../LoadExample';
 import { ClientBand, ClientLink, useClientFor } from '../clients/ForClient';
 import type { Client } from '../clients/client';
 import { Headline, chars } from '../worked/answer/Headline';
 import { Outline } from '../worked/Outline';
 import { ModeRow, ModeSwitch } from '../worked/ModeSwitch';
 import { useProWay } from '../worked/ProFields';
-import { Wizard, stopAt, stopsOf } from './Wizard';
+import { Wizard, buildEligChapters, leftAt, stopAt, stopsOf } from './Wizard';
+import { ModuleShell } from '../worked/ModuleShell';
+import type { SheetFindings, SheetKpi } from '../worked/LiveSheet';
+import { PaperPart } from '../Paper';
 import { AmountBars } from '../worked/Example';
 import { eligMendOf, type EligPlan } from '../../../engine/mend-elig';
 import { EligCheck, MEND_E } from './Mend';
 import { D, applicantsOf,  flowOf, key,  pctWords, shown } from './ask';
 import { eligibilityDoc } from './document';
-import { Sheet, SheetNav, leftIn, secId } from './Sheet';
+import { Sheet, SheetNav, leftIn, secId, sections } from './Sheet';
+void SheetNav;
+void leftIn;
 import { AskedPlansTable, WayList, WayPicture, emiWords, mapLine, rowName } from './Ways';
 import { PLAN_NAME, MISSING, NO_INCOME_LINE, NOTHING_LINE, PER, booksYear, commuteNote, futureNote, tierTurn, itrNote, profitNote, rentNote, W, WAY_HOW, WAY_NAME, lineWhy, loanName, noRoomLine, noTenureLine, pct, span,  working, endsLine, bulletNotes, repayPlan } from './words';
 
@@ -153,7 +159,7 @@ export function EligibilityTool() {
   // KIT1: the step opened from the answer, drawn in the pop-up over it.
   const [pop, setPop] = useState<{ id: string }>();
   const view = () => { setRate(undefined); setStop(undefined); setRet(undefined); };
-  const x = useExample(own, setOwn, { make: (id) => caseOf(id || 'tiers'), snap: () => null, restore: view, enter: view });
+  const x = useExample(own, setOwn, { make: (id) => caseOf(id || 'tiers'), snap: () => null, restore: view, enter: view, blank: (k) => JSON.stringify(k) === BLANK, home: view });
   const s = x.s, set = x.set;
   const c = useStart('elig', own, setOwn, blank, () => { view(); setKeptWas({}); });
   useEffect(() => setExWas({}), [x.on]);
@@ -451,6 +457,7 @@ export function EligibilityTool() {
   }
 
   const ready = !!(e?.check.ok && (main || (input.loan === 'nce' && e.noCost?.cost !== undefined)));
+  const eligDocument = useMemo(() => (ready && e ? eligibilityDoc(input, e, input.today!) : undefined), [ready, e, input]);
   const answerPane = <>
     {/* One card with a hairline from 640 px, its 32 px inside; on a phone the answer is the page itself, every pixel of the column its own (EL-29). */}
     <section id="elig-answer" data-testid="elig-answer" class="scroll-mt-24 sm:rounded-panel sm:border sm:border-line sm:bg-field sm:p-8">
@@ -459,61 +466,115 @@ export function EligibilityTool() {
       <p data-testid="elig-spoken" aria-live="polite" class="sr-only">{bar}</p>
       {answer}
     </section>
-    {ready && main && e && <details id="how" class="mt-6">
-      <summary class="flex min-h-11 cursor-pointer items-center font-medium text-ink">How this is worked out</summary>
-      <h3 class="mt-3 text-sm font-medium text-ink">Each income, and what a lender counts</h3>
-      <table data-testid="elig-lines" class="mt-2 w-full text-sm">
-        <thead><tr class="text-left text-ink-muted"><th class="py-1 font-normal">Income</th><th class="py-1 text-right font-normal">Counted a month</th></tr></thead>
-        <tbody>{e.lines.map((l, k) => <tr key={k} class="border-t border-line align-top"><td class="py-1.5 pr-3">
-          {many > 1 && <span class="text-ink-muted">Applicant {l.who}: </span>}{l.label}, {rs(l.amount)} {PER[l.period]}
-          <span class="block text-ink-muted text-pretty">{yearsIn(lineWhy(l, booksYear(input)))}</span></td><td class="py-1.5 text-right num">{rs(l.counted)}</td></tr>)}</tbody>
-      </table>
-      <ol data-testid="elig-working" class="mt-6 list-decimal space-y-2 pl-5 text-sm text-pretty">{working(input, e, loan).map((t, k) => <li key={k}>{t}</li>)}</ol>
-      <SourceNote what="Where these norms come from" reviewBy={ELIG_DATA.reviewBy}>{ELIG_DATA.status} Source: {ELIG_DATA.source}, as of {ELIG_DATA.date.split('-').reverse().join('-')}.</SourceNote>
-    </details>}
-    {ready && main && e && <section class="mt-6" data-testid="elig-downloads">
+    {ready && main && e && eligDocument && <section class="mt-6" data-testid="elig-downloads">
       <h2 class="font-medium text-ink">Take it to the lender</h2>
-      <Downloads pre="elig" cards doc={(t) => eligibilityDoc(input, e, t)} name={(k) => `${loan.replace(/\s+/g, '-')}-eligibility.${k}`} />
+      <Stack
+        doc={previewStackDoc(eligDocument, {
+          kicker: 'Loan eligibility',
+          title: loanRule(input.loan ?? 'home').label,
+          sub: many > 1 ? `${many} applicants` : undefined,
+          facts: [
+            ['Rate', input.ratePct !== undefined ? `${input.ratePct}%` : ''],
+            ['Tenure', input.years !== undefined ? `${input.years} yrs` : ''],
+          ],
+        })}
+        pages={[]}
+        only={3}
+        tid="elig-stack"
+      >
+        <Downloads pre="elig" cards doc={(t) => eligibilityDoc(input, e, t)} name={(k) => `${loan.replace(/\s+/g, '-')}-eligibility.${k}`} />
+      </Stack>
     </section>}
   </>;
   // The figure the case so far supports, for the rail: the engine's, marked while a box is left.
   const figure = !e?.check.ok ? undefined : input.loan === 'nce' ? (e.noCost ? { label: 'No-cost EMI', text: `${rs(e.noCost.emi)} a month`, prov } : undefined)
     : main ? { label: `Largest ${loan}${prov ? ' so far' : ''}`, text: rs(main.largest), prov } : undefined;
+  const eligKpis: SheetKpi[] = [
+    { id: 'loan-type', label: 'Loan', value: input.loan ? loanRule(input.loan).label : undefined },
+    { id: 'rate', label: 'Rate', value: input.ratePct !== undefined ? `${input.ratePct}%` : undefined },
+    { id: 'years', label: 'Tenure', value: input.years !== undefined ? `${input.years} yrs` : undefined },
+    { id: 'wanted', label: 'Wanted', value: input.wanted !== undefined ? rs(input.wanted) : undefined },
+  ];
+  const eligFindings: SheetFindings | undefined = ready && e ? {
+    verdict: {
+      ok: input.loan === 'nce' ? !!e.noCost : !e.wanted || e.wanted.fits,
+      headline: input.loan === 'nce' && e.noCost ? `No-cost EMI: ${rs(e.noCost.emi)} a month` : main ? `Largest ${loan}: ${rs(main.largest)}` : 'Eligibility worked out',
+      summary: bar,
+    },
+    kpis: input.loan === 'nce' && e.noCost ? [
+      { id: 'emi', label: 'EMI a month', value: rs(e.noCost.emi), tone: 'good' },
+      { id: 'total-int', label: 'Effective cost', value: rs(e.noCost.cost) },
+      { id: 'months', label: 'Months', value: String(input.noCost?.months ?? '') },
+    ] : main ? [
+      { id: 'largest', label: 'Largest loan', value: rs(main.largest), tone: 'good' },
+      { id: 'emi', label: main.tiers.length > 1 ? 'First EMI' : 'Monthly EMI', value: rs(main.first) },
+      { id: 'counted', label: 'Counted income', value: e.counted !== undefined ? rs(e.counted) : undefined },
+      { id: 'room', label: 'EMI room', value: e.room !== undefined ? rs(e.room) : undefined },
+    ] : [],
+    glance: eligDocument ? <PaperPart doc={eligDocument} part="Eligibility" testid="elig-glance" /> : undefined,
+  } : undefined;
+  const proStops = sections(steps, many);
+  const proBarSteps = [...proStops.map((sec) => ({ id: sec.id, name: sec.title })), { id: 'elig-answer', name: 'The answer' }];
+  const proProps = { steps, input, e, many, today: input.today!, def, put, edit, was };
+  const proChapters = buildEligChapters(stops, proProps, stops.length - 1, (id, k) => openRow(k ?? id));
+
   const mode = <ModeSwitch ways={WAYS} at={pro ? 'pro' : 'simple'} onPick={(m) => setPro(m === 'pro')} />;
+  void side;
+  void pinned;
   return <ExampleScope c={caseIn(CASES, x.id)} on={x.on}>
-    {x.on ? <ExampleBand onClear={x.clear} lib={CASES} onLoad={x.load} /> : <ClientBand f={cf} />}
-    {pro && <ModeRow actions={!x.on && <>{untouched && !held.on && <ExampleLink lib={CASES} onLoad={x.load} row />}<StartLine c={c} bare><ClientLink f={cf} /></StartLine></>}>{mode}</ModeRow>}
+    <h1 class="sr-only">{W.title}</h1>
+    {!x.on && <ClientBand f={cf} />}
     {/* Simple (ELIG18, D-UX-428): steps of one topic each, the case so far in view, the answer the last step. */}
     {!pro && <Wizard p={{ steps, input, e, many, today: input.today!, def, put, edit, was }} stops={stops} cur={cur} untouched={untouched && !x.on} back={back} figure={figure} kind={W.kind}
       onGo={goTo} pop={pop} onPop={(id) => (id ? popTo(id) : setPop(undefined))}
-      top={<>{mode}{!x.on && untouched && !held.on && cur === stops[0] && <ExampleLink lib={CASES} onLoad={x.load} row />}{!x.on && <StartLine c={c} bare><ClientLink f={cf} /></StartLine>}</>}
+      sheetTitle={input.loan ? loanRule(input.loan).label : undefined}
+      sheetSub={many > 1 ? `${many} applicants` : undefined}
+      sheetKpis={eligKpis}
+      findings={eligFindings}
+      top={<>{mode}{(x.on || (untouched && !held.on && cur === stops[0])) && <ExampleLink lib={CASES} onLoad={x.load} onClear={x.clear} row />}{!x.on && <StartLine c={c} bare><ClientLink f={cf} /></StartLine>}</>}
       above={!x.on && <Resume held={held} />}
       answer={answerPane} />}
-    {/* The sheet (ELIG13, EL-17): every box on one page, a rail of its sections beside it from 1280 px and a line of
-        chips below; the answer beside the sheet from 1024 px, pinned while it fits one screen, under it on a phone with
-        its line in the bar at the foot. */}
-    {pro && <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_23rem] lg:gap-x-10 xl:grid-cols-[9.5rem_minmax(0,1fr)_23rem]">
-      <header class="lg:col-span-full lg:max-w-3xl">
-        <p data-testid="tool-kind" class="caps text-ink-muted">{W.kind}</p>
-        <h1 class="mt-3 text-balance text-page text-ink">{W.title}</h1>
-        <p data-tool-intro class="mt-4 max-w-prose text-pretty text-ink-muted">{W.lead}</p>
+    {/* Pro mode shares the exact same 3-column ModuleShell (Left StepBar | Middle Sheet & Answer | Right LiveSheet -> At a glance). */}
+    {pro && <ModuleShell
+      wide
+      steps={proBarSteps}
+      at={0}
+      onGo={(i) => {
+        const target = proBarSteps[i];
+        if (!target) return;
+        const el = document.getElementById(target.id);
+        if (el) { el.scrollIntoView({ block: 'start', behavior: 'instant' }); el.focus?.({ preventScroll: true }); }
+      }}
+      barLabel="Sections of the loan eligibility"
+      barTid={(id) => `elig-bar-${id}`}
+      sheet={{
+        chapters: proChapters,
+        title: input.loan ? loanRule(input.loan).label : undefined,
+        untitled: 'Loan eligibility, not started yet',
+        subtitle: many > 1 ? `${many} applicants` : undefined,
+        label: 'Sections of the eligibility',
+        tid: (id) => `elig-head-${id}`,
+        counted: true,
+        left: stops.reduce((m, s) => m + leftAt(s), 0),
+        leftTid: 'elig-left',
+        sheet: 'Your case so far',
+        endWord: 'Your answer',
+        all: ready,
+        kpis: eligKpis,
+        findings: eligFindings,
+      }}
+      head={<header>
+        <ModeRow actions={<>{(x.on || (untouched && !held.on)) && <ExampleLink lib={CASES} onLoad={x.load} onClear={x.clear} row />}{!x.on && <StartLine c={c} bare><ClientLink f={cf} /></StartLine>}</>}>{mode}</ModeRow>
         {!x.on && <Resume held={held} />}
-      </header>
-
-      {/* The sheet (ELIG13): every box the engine asks for, a section a step, on the page at all times; the sections as a
-          rail beside it on a desktop and one line of chips on a phone; the answer beside it, a bar at the foot on a phone. */}
-      <div data-under-bar class="sticky z-10 -mx-4 min-w-0 bg-canvas px-4 py-2 [--under-gap:0px] sm:mx-0 sm:px-0 lg:col-span-full xl:col-span-1 xl:self-start xl:py-0 xl:[--under-gap:1.5rem]"><SheetNav steps={steps} many={many} /></div>
-      <div id="elig-flow" data-testid="elig-flow" class="min-w-0 scroll-mt-24">
+      </header>}
+    >
+      <div id="elig-flow" data-testid="elig-flow" class="mt-4 min-w-0 scroll-mt-24">
+        <div class="mb-4 xl:sr-only"><SheetNav steps={steps} many={many} /></div>
         <Sheet steps={steps} input={input} e={e} many={many} today={input.today!} def={def} put={put} edit={edit} />
-        {bar && <AnswerBar to="elig-answer" testid="elig-bar" text={bar} />}
+        {bar && <AnswerBar desk to="elig-answer" testid="elig-bar" text={bar} />}
+        <div class="mt-8">{answerPane}</div>
       </div>
-
-      {/* On a desktop the answer stays in view beside the questions while it fits one screen (ELIG8, UX-32 B1); taller,
-          it flows with the page and the answer bar carries its line, never a scroll of its own that nothing announces. */}
-      <div ref={side} data-under-bar data-pinned={pinned ? '' : undefined} class={`min-w-0 [--under-gap:1.5rem] lg:self-start ${pinned ? 'lg:sticky' : ''}`}>
-        {answerPane}
-      </div>
-    </div>}
+    </ModuleShell>}
   </ExampleScope>;
 }
 

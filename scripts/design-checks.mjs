@@ -11,7 +11,7 @@ import { readFile } from 'node:fs/promises';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
-import { repPro, repReady, stepped, toLast } from './stepped.mjs';
+import { repPro, repReady, stepped, tapHead, toLast } from './stepped.mjs';
 import './field.mjs';
 
 const AXE = await readFile(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
@@ -186,11 +186,16 @@ export async function measure(page, { phone, keys = true } = {}) {
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
     // And at rest, as `settled` judges words (UX-19.4): the scroll to the top can bring the report's verdict into view, and
     // the answer bar then fades its own verdict out; axe read it mid-fade, at 0.8 opacity, as text too faint.
+    // The name turns Artha to अर्थ on a clock (site/src/logo.ts): held as a pointer holds it, so no turn starts while axe
+    // reads; a turn already under way ends in the wait below (axe read अर्थ mid-fade as text too faint, PR #505).
+    const names = [...document.querySelectorAll('[data-logo]')];
+    for (const a of names) a.dispatchEvent(new PointerEvent('pointerenter'));
     await Promise.race([new Promise((r) => setTimeout(r, 3000)),
       Promise.all(document.getAnimations().filter((a) => a.effect?.getComputedTiming().endTime !== Infinity).map((a) => a.finished.catch(() => {})))]);
     const found = (await window.axe.run(document, {
       runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] }, resultTypes: ['violations'],
     })).violations.map((x) => `${x.id} (${x.impact}, ${x.nodes.length}): ${x.nodes[0]?.target.join(' ')}`);
+    for (const a of names) a.dispatchEvent(new PointerEvent('pointerleave'));
     stuck.forEach((el, k) => was[k].forEach(([p, v, i]) => (v ? el.style.setProperty(p, v, i) : el.style.removeProperty(p))));
     scrollTo({ top: y, behavior: 'instant' });
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
@@ -467,8 +472,8 @@ export const STATES = {
     error: async (page) => { await page.check('#fld-fd-borrower-firm'); await page.check('#fld-fd-fy-new'); await page.fill('#fld-fd-profit', 'seventy'); await page.press('#fld-fd-profit', 'Tab'); },
     // Fictional case S (tests/dscr-worked.test.ts): short of the target, the ways that work under the reading.
     // UX-30.1: the verdict and its ways have their own page, the rail's last stop.
-    plan: async (page) => { await facts(page, ['4.5 L', '0', '12 L', '12', '5']); await page.getByTestId('dscr-head-answer').click(); },
-    used: async (page) => { await facts(page, ['4.5 L', '0', '12 L', '12', '5']); await page.getByTestId('use-longer').click(); },
+    plan: async (page) => { await facts(page, ['4.5 L', '0', '12 L', '12', '5']); await tapHead(page, 'dscr-head-answer'); },
+    used: async (page) => { await facts(page, ['4.5 L', '0', '12 L', '12', '5']); await tapHead(page, 'dscr-head-answer'); await page.getByTestId('use-longer').click(); },
     // Professional (MODE4: the pill's view of the same form), case A′'s quick path typed in (tests/dscr-page.test.ts):
     // 12 L at 12% over 42 months with a 6-month holiday whose interest is paid, drawn April 2026 and repaid quarterly;
     // 5 L of profit growing 10% a year.
@@ -484,6 +489,8 @@ export const STATES = {
       // A loan running and the depreciation too, so the card, its timeline and the read-backs are measured.
       await answerAll(page, { borrower: 'firm', profit: '5 L', growth: '10', amount: '10 L', rate: '12', years: '5', depreciation: '40,000',
         emis: [{ amount: '4 L', rate: '11', taken: '2024-03', tenure: '60', holiday: '0' }] });
+      // PR #505: on a desktop the walk stops on Your case; the paper is on the answer's own stop, reached as a reader does.
+      await tapHead(page, 'dscr-head-answer');
       await toLast(page, '[data-testid="paper"]');
       await leave(page, 'field=Borrower’s name', 'Asha Traders');
       await leave(page, 'field=Lender', 'A bank');
@@ -524,7 +531,7 @@ export const STATES = {
     empty: async () => {},
     partly: async (page) => { await estHome(page); },
     // Five of six answered: the Cost page's provisional figure, marked with what it leaves out (UX-30.1: its own page).
-    provisional: async (page) => { await sixQuestions(page, false); await page.getByTestId('est-head-cost').click(); },
+    provisional: async (page) => { await sixQuestions(page, false); await tapHead(page, 'est-head-cost'); },
     error: async (page) => { await estHome(page); await leave(page, '#fld-carpet', 'seventy'); },
     result: async (page) => sixQuestions(page),
     // MODE4b: Simple's form, its six answered, and the verdict on its Cost page (UX-30.1).
@@ -565,10 +572,10 @@ export const STATES = {
     error: async (page) => { await page.check('field=Partnership firm or LLP'); await leave(page, 'field=Term loan you will ask for', 'seventy'); },
     // The answer in Simple (D-UX-112); the rest in Professional.
     // FLOW3 (D-UX-433): the answer comes at the end, on Your report.
-    result: async (page) => { await caseRSimple(page); await page.getByTestId('rep-head-check').click(); },
-    expert: async (page) => { await caseR(page); await page.getByTestId('rep-head-check').click(); },
+    result: async (page) => { await caseRSimple(page); await tapHead(page, 'rep-head-check'); },
+    expert: async (page) => { await caseR(page); await tapHead(page, 'rep-head-check'); },
     // Case R with its sales cut to 70 lakh (tests/viable.test.ts): it misses a lender's levels (DESIGN-LESSONS 11, UX5c).
-    missed: async (page) => { await caseR(page); await leave(page, 'field=Sales in a full first year', '70 L'); await page.getByTestId('rep-head-check').click(); },
+    missed: async (page) => { await caseR(page); await leave(page, 'field=Sales in a full first year', '70 L'); await tapHead(page, 'rep-head-check'); },
     plan: async (page) => { await caseR(page); await page.getByTestId('rep-room-more').waitFor({ state: 'attached' }); await page.getByTestId('rep-worse').locator('summary').first().click(); await page.getByTestId('rep-room-more').locator('summary').click(); },
     download: async (page) => {
       await caseR(page);
@@ -623,7 +630,7 @@ export async function openAt(browser, url, { width = 'phone', scheme = 'light', 
   await page.waitForFunction(() => ![...document.querySelectorAll('astro-island[ssr]')].some((i) => !i.closest('details:not([open])')), null, { timeout: 10000 }).catch(() => {});
   // The report opens on its form, Simple's boxes shown (MODE3, ledger UX-24.1): no first screen to pass.
   if (/^\/project-report\/$/.test(new URL(url).pathname)) await repReady(page);
-  return { ctx, page: /^\/(project-report|dscr|estimate|cma)\//.test(new URL(url).pathname) ? stepped(page) : page };
+  return { ctx, page: /^\/(project-report|dscr|projections|repayment-schedule|estimate|cma)\//.test(new URL(url).pathname) ? stepped(page) : page };
 }
 
 /** The measure's own cases: five cut (each a way F-1 saw or could), five hidden or whole on purpose. */
@@ -755,7 +762,8 @@ export function repeatedWords(most = 3) {
   };
   const kind = (el) => `${el.tagName}.${[...el.classList].sort().join('.')}`;
   for (const box of document.querySelectorAll('body *')) {
-    if (box.children.length < most + 1 || box.closest('script, style, template, svg, head')) continue;
+    // `data-repeat-ok`: a list Rahul kept with its word on every row (PR #505's live sheet and write-up, 12-12-2026).
+    if (box.children.length < most + 1 || box.closest('script, style, template, svg, head') || box.hasAttribute('data-repeat-ok')) continue;
     const groups = new Map();
     for (const c of box.children) if (seen(c) && !reader(c) && !aside(c)) groups.set(kind(c), [...(groups.get(kind(c)) ?? []), c]);
     for (const rows of groups.values()) {
@@ -834,7 +842,9 @@ async function clipOwn({ browser, violations }) {
 
 /**
  * UX-40 (a repeat of EL-28 point 9): the start actions (Load a worked example, Undo, Clear all or Start over, and its
- * Undo) sit in the mode row beside Simple and Professional, never stacked under it; from 390 px the row is one line.
+ * Undo) sit in the mode row beside Simple and Professional, never stacked under it. On a desktop the row is one line;
+ * at 390 px, with the pills at Rahul's 16 px (UX-45.5), the row may wrap, but Simple and Professional stay whole on its
+ * first line (D-TECH-140: the check bends to the look, never the look to the check).
  */
 export const START_ACTIONS = '[data-testid=example-load], [data-testid$=-clear], [data-testid$=-clear-undo], [data-testid=undo], [data-testid=report-undo], [data-testid=pl-clear], [data-testid=clear]';
 export function startActions({ sel, oneLine }) {
@@ -845,8 +855,25 @@ export function startActions({ sel, oneLine }) {
     .map((el) => `start action not in the mode row: ${el.dataset.testid}`);
   if (!oneLine) return out;
   const parts = [...row.querySelectorAll('[role=radiogroup], button')].filter((el) => seen(el) && !el.parentElement.closest('[role=radiogroup]'));
-  const tops = new Set(parts.map((el) => Math.round(el.getBoundingClientRect().top / 8)));
-  return tops.size > 1 ? [...out, `mode row on ${tops.size} lines: ${parts.map((el) => el.dataset.testid ?? el.getAttribute('role')).join(', ')}`] : out;
+  // A line is a run of parts that overlap in height: a pill a few px taller (the Professional count, PR #505) is no new line.
+  const lineOf = (els) => {
+    const boxes = els.map((el) => el.getBoundingClientRect()).sort((p, q) => p.top - q.top);
+    let lines = 0, foot = -Infinity;
+    for (const b of boxes) { if (b.top >= foot - 1) { lines++; foot = b.bottom; } else foot = Math.max(foot, b.bottom); }
+    return lines;
+  };
+  const named = (els) => els.map((el) => el.dataset.testid ?? el.getAttribute('role')).join(', ');
+  if (oneLine === 'switch') {
+    const sw = row.querySelector('[data-mode-switch], [role=radiogroup]');
+    if (!sw || !seen(sw)) return out;
+    const keys = [...sw.querySelectorAll('button')].filter(seen);
+    if (lineOf(keys) > 1) return [...out, `mode switch split over lines: ${named(keys)}`];
+    const top = sw.getBoundingClientRect().top;
+    const above = parts.filter((el) => !sw.contains(el) && el.getBoundingClientRect().bottom <= top + 1);
+    return above.length ? [...out, `mode switch not on the row's first line, under: ${named(above)}`] : out;
+  }
+  const lines = lineOf(parts);
+  return lines > 1 ? [...out, `mode row on ${lines} lines: ${named(parts)}`] : out;
 }
 
 export async function designChecks({ browser, BASE, pages, violations }) {
@@ -873,7 +900,7 @@ export async function designChecks({ browser, BASE, pages, violations }) {
     for (const state of ['', ...SITE_STATES.filter((s) => STATES[path]?.[s])]) {
       const { ctx, page } = await openAt(browser, BASE + path, { width: { width: 390, height: 844 } });
       if (state) await STATES[path][state](page);
-      for (const x of await page.evaluate(startActions, { sel: START_ACTIONS, oneLine: true })) note(`${path} ${state || 'start'} 390 px: ${x}`);
+      for (const x of await page.evaluate(startActions, { sel: START_ACTIONS, oneLine: 'switch' })) note(`${path} ${state || 'start'} 390 px: ${x}`);
       await ctx.close();
     }
     {

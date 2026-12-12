@@ -189,7 +189,8 @@ describe('the words in the document', () => {
   it('drafted but not ticked: left out, and no need, as the words are off the walk (UX-43.15)', () => {
     const s = { ...R, words };
     const d = reportDoc(s, p, TODAY)!;
-    expect(d.parts.map((x) => x.name).slice(0, 5)).toEqual(['Cover', 'At a glance', 'In brief', '1 Who will run the business', '2 What it will make, and why he']);
+    // Chapter 2 has nothing from the answers and no ticked words: not printed (UX-46.4).
+    expect(d.parts.map((x) => x.name).slice(0, 5)).toEqual(['Cover', 'At a glance', 'Findings', '1 Who will run the business', '2 How the unit will work']);
     expect(docText({ ...d, parts: [ch2(d)] })).not.toMatch(/The market/);
     expect(wordsNeeds(words)).toEqual(['The report’s words: read them, then tick that they are true']);
     expect(docStatus(s, p)).toBe('All questions answered');
@@ -197,7 +198,7 @@ describe('the words in the document', () => {
   });
   it('ticked: in section 2, each under its numbered heading, with no figure but the user’s own', () => {
     const s = { ...R, words: { ...words, confirmed: true } }, d = reportDoc(s, p, TODAY)!;
-    expect(d.parts.map((x) => x.name).slice(0, 5)).toEqual(['Cover', 'At a glance', 'In brief', '1 Who will run the business', '2 What it will make, and why he']);
+    expect(d.parts.map((x) => x.name).slice(0, 5)).toEqual(['Cover', 'At a glance', 'Findings', '1 Who will run the business', '2 What it will make, and why he']);
     expect(docStatus(s, p)).toBe('All questions answered');
     const part = docText({ ...d, parts: [ch2(d)] }).split('\n');
     expect(part).toContain('2. What it will make, and why here and now');
@@ -211,7 +212,7 @@ describe('the words in the document', () => {
   it('a section the borrower empties stays out; words not in English letters are asked for', () => {
     const s = { ...R, words: { ...words, confirmed: true, draft: { ...words.draft!, market: '', products: 'डिब्बे बनाएगी।' } } };
     const d = reportDoc(s, p, TODAY)!;
-    expect(docText({ ...d, parts: d.parts.filter((x) => x.name === 'In brief') })).toMatch(/The report’s words, in English letters/);
+    expect(docText({ ...d, parts: d.parts.filter((x) => x.name === 'At a glance') })).toMatch(/The report’s words, in English letters/);
     expect(wordsNeeds(s.words)).toEqual(['The report’s words, in English letters']);
     const ok = { ...s, words: { ...s.words, draft: { ...s.words.draft, products: 'Boxes.' } } }, d2 = reportDoc(ok, p, TODAY)!;
     expect(docText({ ...d2, parts: [ch2(d2)] })).not.toMatch(/The market/);

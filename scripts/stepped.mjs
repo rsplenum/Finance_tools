@@ -9,7 +9,10 @@ async function stepTo(page, loc) {
   if (!(await loc.count())) return;
   // The answer page keeps the bank's harder tests and the loan's other ways in one closed fold under the figures
   // (ANSWER2c): a box inside it is reached as a reader reaches it, by opening the fold.
-  await loc.first().evaluate((el) => { const d = el.closest('details[data-testid="more-tests"]:not([open])'); if (d) d.open = true; });
+  // PR #505: the live sheet redraws its heads as the case fills, so a box counted here can be gone a moment later; it is
+  // waited on up to 10 s (it comes back once the answer is worked, slower on CI), then left to the act and tapHead's step bar.
+  const gone = await loc.first().evaluate((el) => { const d = el.closest('details[data-testid="more-tests"]:not([open])'); if (d) d.open = true; }, undefined, { timeout: 10000 }).then(() => false, () => true);
+  if (gone) return;
   const id = await loc.first().evaluate((el) => {
     // The DSCR's guided steps (NEW1e, site/src/worked/Steps.tsx): the rail's button for the step that holds the box.
     const tab = el.closest('[data-step-panel]');
@@ -17,10 +20,11 @@ async function stepTo(page, loc) {
     const st = el.closest('[data-step]');
     // A form in heads (the DSCR's MODE4, the estimate's MODE4b, the CMA's MODE4c): the rail's button for the head, or the
     // verdict's own page (UX-30.1), that holds the box.
-    for (const pre of ['dscr', 'est', 'cma']) if (st && st.hidden && document.querySelector(`[data-testid="${pre}-head-${st.dataset.step}"]`)) return `${pre}-head-${st.dataset.step}`;
+    // PR #505: the sheet's head (`-head-`), or the step bar's button (`-bar-`), which holds every stop at every width.
+    for (const pre of ['dscr', 'est', 'cma', 'proj', 'sched']) for (const k of ['head', 'bar']) if (st && st.hidden && document.querySelector(`[data-testid="${pre}-${k}-${st.dataset.step}"]`)) return `${pre}-${k}-${st.dataset.step}`;
     if (st) return st.hidden && document.querySelector('[data-builder]') ? `rep:${st.dataset.step}` : null;
     return el.closest('[hidden]') && document.querySelector('[data-builder]') ? 'rep:project' : null;
-  });
+  }, undefined, { timeout: 10000 }).catch(() => null);
   if (!id) return;
   if (id.startsWith('rep:')) await repWalk(page, id.slice(4));
   else await tapHead(page, page.getByTestId(id));
@@ -34,7 +38,8 @@ async function stepTo(page, loc) {
  */
 async function repWalk(page, to) {
   if ((await page.locator('[data-builder]').getAttribute('data-at')) === to) return;
-  const head = page.getByTestId(`rep-head-${to}`);
+  let head = page.getByTestId(`rep-head-${to}`);
+  if (!(await head.count())) head = page.getByTestId(`rep-bar-${to}`);
   if (!(await head.count())) return;
   await tapHead(page, head.first());
   await page.waitForFunction((id) => document.querySelector('[data-builder]')?.getAttribute('data-at') === id, to, { timeout: 5000 }).catch(() => {});
@@ -76,10 +81,25 @@ const steppedLocator = (page, loc) => new Proxy(loc, { get(t, k) {
 /** A head of the rail tapped. FLOW3: on a phone the DSCR's case rail is its slim bar alone (no numbered strip), so the
  * head is reached as a reader reaches it there: the bar opened, the head tapped in its sheet. */
 export const tapHead = async (page, head) => {
-  if (await head.isVisible()) { await head.click(); return; }
-  const i = await head.evaluate((x) => [...x.closest('ol').children].indexOf(x.closest('li')));
+  // A testid may be given in place of a locator: at the end the sheet drops a stop's head, so the locator may match nothing.
+  const given = typeof head === 'string' ? head : null;
+  if (given) head = page.getByTestId(given);
+  // A head the sheet redraws while it settles can detach under a click: after 5 s it is pressed in the page instead.
+  if (await head.count() && await head.first().isVisible()) { const id = given ?? await head.first().getAttribute('data-testid', { timeout: 1000 }).catch(() => null);
+    await head.first().click({ timeout: 5000 }).catch(() => id && page.evaluate((x) => document.querySelector(`[data-testid="${x}"]`)?.click(), id)); return; }
+  // PR #505 (the Antigravity layout): a head is the sheet's (`x-head-id`) or the step bar's (`x-bar-id`); the one in sight is
+  // tapped. On a phone the step bar is put away and the sheet opens from the case bar, its heads found by their step.
+  const tid = given ?? (await head.count() ? await head.first().getAttribute('data-testid', { timeout: 10000 }).catch(() => '') : '') ?? '';
+  const m = /^([a-z]+)-(?:head|bar)-(.+)$/.exec(tid);
+  if (m) for (const k of ['head', 'bar']) { const o = page.getByTestId(`${m[1]}-${k}-${m[2]}`); if (await o.count() && await o.first().isVisible()) { await o.first().click(); return; } }
+  const step = m?.[2] ?? (await head.count() ? await head.first().evaluate((x) => x.closest('li')?.dataset.sec ?? '') : '');
   await page.locator('[data-case-bar]').first().click();
-  await page.getByTestId('case-list-head').nth(i).click();
+  const inSheet = page.locator(`li[data-sec="${step}"] [data-testid="case-list-head"]`);
+  if (await inSheet.count()) { await inSheet.first().click(); return; }
+  // At the end the sheet holds only the heads with lines, the verdict's stop not among them: the reader's Next takes them
+  // there; a script presses the step bar's button for it, which is in the page though put away on a phone.
+  await page.keyboard.press('Escape');
+  await page.evaluate((id) => document.querySelector(`[data-testid="${id}"]`)?.click(), m ? `${m[1]}-bar-${m[2]}` : tid);
 };
 /** A form in heads keeps its verdict and papers on its last stop alone (UX-29.1, UX-30.1): a fold or box there, or a
  * figure of the DSCR's working (its state line, its statement, what was filled in), is reached by opening that stop first,
@@ -89,7 +109,7 @@ export const toLast = async (page, sel, wait = 0) => {
   const at = typeof sel === 'string' ? page.locator(sel) : sel;
   if (wait) await at.first().waitFor({ state: 'attached', timeout: wait }).catch(() => {});
   if (await at.count()) return;
-  for (const t of ['dscr-head-answer', 'est-head-cost', 'cma-head-check']) {
+  for (const t of ['dscr-head-answer', 'est-head-cost', 'cma-head-check', 'proj-head-result', 'sched-head-answer', 'dscr-bar-answer', 'est-bar-cost', 'cma-bar-check', 'proj-bar-result', 'sched-bar-answer']) {
     const b = page.getByTestId(t);
     if (await b.count()) { await tapHead(page, b.first()); break; }
   }

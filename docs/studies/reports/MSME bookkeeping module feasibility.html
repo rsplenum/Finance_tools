@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MSME Bookkeeping &amp; Accounting Module: Feasibility Study — Project FinSight</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --fg: #18181b;
+      --muted: #52525b;
+      --line: #d4d4d8;
+      --line-strong: #27272a;
+      --surface: #fafafa;
+      --accent: #0f766e;
+      --warn: #b45309;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0f1115;
+        --fg: #f4f4f5;
+        --muted: #a1a1aa;
+        --line: #27272a;
+        --line-strong: #d4d4d8;
+        --surface: #18181b;
+        --accent: #2dd4bf;
+        --warn: #f59e0b;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 2rem 1.25rem 4rem;
+      background: var(--bg);
+      color: var(--fg);
+      font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      font-variant-numeric: tabular-nums;
+    }
+    main { max-width: 56rem; margin: 0 auto; }
+    h1 { font-size: 1.9rem; line-height: 1.2; margin: 0 0 0.75rem; letter-spacing: -0.02em; }
+    h2 {
+      font-size: 1.3rem;
+      line-height: 1.3;
+      margin: 2.25rem 0 0.75rem;
+      padding-bottom: 0.35rem;
+      border-bottom: 1.5px solid var(--line-strong);
+    }
+    h3 { font-size: 1.05rem; margin: 1.4rem 0 0.5rem; }
+    p, li { margin: 0.45rem 0; }
+    ul, ol { padding-left: 1.35rem; }
+    a { color: var(--accent); text-underline-offset: 2px; }
+    hr { border: 0; border-top: 1px solid var(--line); margin: 1.75rem 0; }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.88em;
+      background: var(--surface);
+      padding: 0.1rem 0.3rem;
+      border-radius: 3px;
+      border: 1px solid var(--line);
+    }
+    .toc {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 1rem 1.25rem;
+      margin: 1.25rem 0 1.75rem;
+    }
+    .toc h2 { margin: 0 0 0.5rem; font-size: 0.9rem; text-transform: uppercase; letter-spacing: 0.04em; border: 0; padding: 0; color: var(--muted); }
+    .toc ol { margin: 0; padding-left: 1.2rem; columns: 2; column-gap: 2rem; }
+    @media (max-width: 640px) { .toc ol { columns: 1; } }
+    .table-wrap { overflow-x: auto; margin: 1rem 0 1.25rem; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+    th, td {
+      text-align: left;
+      vertical-align: top;
+      padding: 0.5rem 0.65rem;
+      border-bottom: 1px solid var(--line);
+    }
+    thead th {
+      border-bottom: 1.5px solid var(--line-strong);
+      font-weight: 600;
+      color: var(--fg);
+    }
+    .tag {
+      display: inline-block;
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      padding: 0.05rem 0.35rem;
+      border-radius: 3px;
+      border: 1px solid var(--line);
+      vertical-align: middle;
+    }
+    .tag-read { color: var(--accent); border-color: var(--accent); }
+    .tag-search { color: var(--warn); border-color: var(--warn); }
+    .tag-repo { color: var(--muted); }
+    .tag-calc { font-weight: 700; }
+    @media print {
+      body { padding: 0; background: #fff; color: #000; font-size: 10.5pt; }
+      a { color: #000; text-decoration: none; }
+      .toc { break-inside: avoid; }
+      h2 { break-after: avoid; }
+      table { font-size: 9pt; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1 id="msme-bookkeeping-accounting-module-feasibility-study">MSME Bookkeeping &amp; Accounting Module: Feasibility Study</h1>
+    <p><strong>Prepared for:</strong> Rahul (Project FinSight / Arthaganit)<br><strong>Date:</strong> 12 December 2026<br><strong>Scope:</strong> Study only — nothing on the site or in the engine is built.<br><strong>Evidence key:</strong> Every external fact is marked <strong><span class="tag tag-read">READ</span></strong> (read directly from the primary page or PDF in this session or in the 06-12-2026 note), <strong><span class="tag tag-search">SEARCH</span></strong> (search summary only, where a host timed out or required JS/login), <strong><span class="tag tag-repo">REPO</span></strong> (verified in <code>Finance_tools</code>), or <strong><span class="tag tag-calc">CALC</span></strong> (worked in <code>docs/studies/scripts/cost-return-model.ts</code> and verified two independent ways).</p>
+    <nav class="toc" aria-label="Contents">
+      <h2>Contents</h2>
+      <ol>
+        <li><a href="#executive-verdict-in-plain-words">Executive Verdict (In Plain Words)</a></li>
+<li><a href="#1-first-principles-what-makes-bookkeeping-all-about-accuracy-and-precision">1. First Principles: What Makes Bookkeeping "All About Accuracy and Precision"</a></li>
+<li><a href="#2-the-law-on-books-of-account-in-india">2. The Law on Books of Account in India</a></li>
+<li><a href="#3-accounting-standards-from-the-horse-s-mouth">3. Accounting Standards "From the Horse's Mouth"</a></li>
+<li><a href="#4-technical-architecture-gst-tds-plumbing-cloudflare-reality">4. Technical Architecture, GST/TDS Plumbing &amp; Cloudflare Reality</a></li>
+<li><a href="#5-rivals-ui-ux-switching-drivers-and-marketing-strategy">5. Rivals, UI/UX Switching Drivers, and Marketing Strategy</a></li>
+<li><a href="#6-mobile-app-feasibility-android-ios">6. Mobile App Feasibility (Android &amp; iOS)</a></li>
+<li><a href="#7-cost-time-tokens-and-return-model-calc">7. Cost, Time, Tokens, and Return Model</a></li>
+<li><a href="#8-recommended-sequence-for-rahul">8. Recommended Sequence for Rahul</a></li>
+<li><a href="#9-research-files-verification-artifacts">9. Research Files &amp; Verification Artifacts</a></li>
+      </ol>
+    </nav>
+    <h2 id="executive-verdict-in-plain-words">Executive Verdict (In Plain Words)</h2>
+    <ol>
+<li><strong>Do NOT build a full horizontal GST/TDS bookkeeping module (a "second Tally or Vyapar").</strong><ul><li><strong>The market reality:</strong> Free and VC-subsidised rivals give away core bookkeeping and still lose money — <strong>Vyapar</strong> posted <strong>₹63 crore net loss on ₹69 crore operating revenue in FY25</strong> (<code><span class="tag tag-read">READ</span></code>), <strong>OkCredit</strong> lost <strong>₹23.2 crore on ₹23.3 crore revenue</strong> (<code><span class="tag tag-read">READ</span></code>), <strong>Zoho Books</strong> is <strong>₹0 forever</strong> under ₹25 lakh revenue (<code><span class="tag tag-read">READ</span></code>), and <strong>TallyPrime</strong> locks in the CA layer across <strong>2.7 million+ businesses</strong> (<code><span class="tag tag-read">READ</span></code>).</li><li><strong>The legal &amp; technical reality:</strong> Building statutory books triggers <strong>CGST Rule 56(8)</strong> (non-erasable edit log for <em>every</em> GST-registered MSME), <strong>Companies Rule 3(1) &amp; 3(5)</strong> (non-disableable audit trail + daily backups on servers <strong>physically located in India</strong>), <strong>Income-tax Rules 2026 Rule 46(8)</strong> (<code><span class="tag tag-search">SEARCH</span></code> India-server daily backup), <strong>DPDP Rules 2025</strong> (up to ₹250 crore safeguard penalty for cleartext PII/financial records), <strong>GSTN GSP 5.0</strong> restrictions, and <strong>RBI's Account Aggregator FIU gate</strong> (non-regulated SaaS cannot pull AA bank feeds directly). Crucially, <strong>Cloudflare D1 and R2 do NOT offer India data residency</strong> (only <code>eu</code>, <code>us</code>, <code>fedramp</code> — <code><span class="tag tag-read">READ</span></code>), and FinSight's current zero-knowledge sealed-blob sync cannot enforce server-side ledger invariants.</li><li><strong>The financial reality (<code><span class="tag tag-calc">CALC</span></code>):</strong> Full bookkeeping (Option C) costs ~<strong>24 sessions (~3,584 AI steps, 72 founder hours, ₹1.85 lakh cash outlay)</strong> to build and <strong>~367 hours/year + ₹1.06 lakh/year</strong> in ongoing GST/Budget/India-DB upkeep — yielding <strong>7× lower return per founder hour</strong> in Conservative mode (<code>₹1,661/hr</code> vs <code>₹11,825/hr</code>) while stalling FinSight's already-designed paid launch (<code>SUBS8</code>, <code>SEO2–4</code>).</li></ul></li>
+<li><strong>DO build the missing half that fits FinSight like a glove: a "Banker's-Eye Book Reader &amp; Monthly Lender Pack" (Option B), after launching <code>SUBS8</code> and <code>SEO2–4</code>.</strong><ul><li>Instead of replacing Tally or Vyapar, <strong>read their outputs</strong> (Tally Excel/XML, Zoho/CSV, GSTR-1/2B JSON, and uploaded bank statements) and run them through FinSight's existing deterministic engine (<code>engine/</code>) to show what <strong>no rival offers</strong>: <em>What a bank credit officer sees in your books</em> (live DSCR, Tandon/Nayak working-capital eligibility, monthly Stock &amp; Drawing Power statement, s. 37(2)(g)/43B(h) overdue micro-supplier flags, ICAI Non-Corporate financial statements, and audit-trailed lender packs).</li><li><strong>Economics (<code><span class="tag tag-calc">CALC</span></code>):</strong> Reuses ~60–70% of <code>engine/</code>, <code>site/src/doc/</code>, and <code>worker/</code>. Builds in <strong>11 sessions (~₹59,276 cash outlay, 22 founder hours)</strong>, keeps upkeep light (<strong>~74 hours/yr, ₹10,349/yr</strong>), breaks even at <strong>4–7 paid users</strong>, and projects <strong>₹28.1 lakh (Conservative) to ₹1.11 crore (Base) 3-year net cash after build</strong> — <strong>₹11,825 to ₹46,746 per founder hour</strong>.</li><li><strong>Smallest first step (Option A):</strong> A 4-row <strong>Monthly Stock &amp; Drawing-Power Statement</strong> (<code>₹18,784</code> cash outlay, <code>6</code> founder hours) can ship even earlier as a recurring retention hook for Cash Credit borrowers.</li></ul></li>
+<li><strong>Mobile Apps Verdict: PWA now; Android TWA later; NO native iOS/Capacitor app for now.</strong><ul><li>Apple App Review <strong>Guideline 4.2</strong> rejects repackaged websites (<code><span class="tag tag-read">READ</span></code>), iOS WebViews evict <code>IndexedDB</code>/<code>localStorage</code> under storage pressure (<code><span class="tag tag-read">READ</span></code>), and native iOS maintenance (Xcode 26+, <code>$99/yr</code>, Privacy Manifests, native SQLite plugins) fails the <strong>"pursue only if the upkeep is light"</strong> test. An installable <strong>PWA</strong> costs almost zero upkeep; an <strong>Android TWA</strong> on Google Play (<code>$25</code> one-time, ~1–2 days/yr for August Android SDK 36+ bumps) is worth adding only <em>after</em> monthly web habit is proven.</li></ul></li>
+</ol>
+    <hr>
+    <h2 id="1-first-principles-what-makes-bookkeeping-all-about-accuracy-and-precision">1. First Principles: What Makes Bookkeeping "All About Accuracy and Precision"</h2>
+    <p>Before picking features or hosting, we start from first principles: what makes a bookkeeping ledger <em>trustworthy</em> to an owner, a Chartered Accountant, and a bank credit officer?</p>
+    <h3 id="1-1-the-five-mathematical-engineering-invariants">1.1 The Five Mathematical &amp; Engineering Invariants</h3>
+    <ol>
+<li><strong>Double-entry conservation (<code>Debits = Credits</code>):</strong> Every financial event moves value from a source to a destination (<code>Assets + Expenses = Liabilities + Equity + Income</code>). Single-entry "khata" apps track only receivables/payables; they cannot prove nothing was dropped or double-counted.</li>
+<li><strong>Integer paise arithmetic (never floating-point):</strong> In JavaScript/IEEE-754, <code>0.1 + 0.2 !== 0.3</code>. Every ledger line must store integer <strong>paise</strong> (<code>₹1 = 100 paise</code>) and apply explicit statutory rounding rules (CGST s. 170 / IT Act s. 288B) with an explicit <code>Rounding Difference</code> ledger account — matching the discipline FinSight already uses in <code>engine/cast.ts</code> and <code>engine/prove/footing.ts</code> (<code><span class="tag tag-repo">REPO</span></code>).</li>
+<li><strong>Immutable append-only journal (no <code>UPDATE</code> or <code>DELETE</code>):</strong> Once a voucher is posted, editing or deleting it in place destroys reconciliation and breaks Indian law. Corrections must post a <strong>reversal entry + superseding entry</strong> (<code>supersedes_id</code>) linked by an unbroken hash-chained edit log (<code>prev_hash</code>, <code>row_hash</code>).</li>
+<li><strong>Sub-ledger parity (<code>Control Account == Sum of Parties/Items</code>):</strong> Total Sundry Debtors on the Balance Sheet must equal the sum of every customer ledger to the paisa; Stock-in-Hand must equal the sum of item-level FIFO/weighted-average valuation lots.</li>
+<li><strong>AI extracts, deterministic code computes, humans confirm (<code>CLAUDE.md</code> rule 12):</strong> AI (Gemini/Claude) may read a PDF bank statement or bill photo and suggest a classification (<code>Xero</code> auto-reconciles ~60% of bank lines at ~96% uncorrected accuracy; <code>TallyPrime Docs by Ira</code> mandates human review — <code><span class="tag tag-read">READ</span></code>). <strong>AI must never compute a tax, balance, total, or ledger posting.</strong></li>
+</ol>
+    <h3 id="1-2-why-cheap-bookkeeping-apps-lose-trust">1.2 Why Cheap Bookkeeping Apps Lose Trust</h3>
+    <p>User reviews read in <code>ux_features_switching.md</code> (<code><span class="tag tag-read">READ</span></code>) show the exact trust failure mode: <em>"when we show a basic flaw in system, basic accounting error they tell us to adjust it manually so we can tally our books properly."</em> An accurate engine never lets an unbalanced voucher save, never silently alters past periods after a GST return is filed (requiring <strong>period locks</strong>), and prints a visible <strong>"Books Balance + Audit Trail Verified"</strong> proof on every output.</p>
+    <hr>
+    <h2 id="2-the-law-on-books-of-account-in-india">2. The Law on Books of Account in India</h2>
+    <p>An MSME bookkeeping product does not face one law — it sits at the intersection of <strong>five statutes</strong> depending on entity form and turnover:</p>
+    <div class="table-wrap"><table><thead><tr><th>Regime</th><th>Who it binds</th><th>Core bookkeeping &amp; technical rules</th><th>Primary status</th></tr></thead><tbody>
+<tr><td><strong>Income-tax Act, 2025</strong> (<code>s. 62, 63, 58, 276–277, 37(2)(g)</code>) <em>(effective 1 Apr 2026)</em></td><td>Specified professions (any turnover); Businesses/other professions above <strong>₹10L turnover or ₹1.2L profit</strong> (<strong>₹25L / ₹2.5L</strong> for individuals/HUFs). Audit (<code>s. 63</code>) above <strong>₹1 Cr</strong> (<strong>₹10 Cr</strong> if cash ≤ 5%), or <strong>₹50L</strong> professions, or below presumptive <code>s. 58</code>.</td><td>Must enable AO to compute total income; <strong>cash or mercantile</strong> method consistently applied + <strong>ICDS</strong> (<code>s. 276–277</code>); <strong>15/45-day micro/small supplier disallowance</strong> (<code>s. 37(2)(g)</code> / old <code>43B(h)</code>) with no post-year-end grace period.</td><td><strong><span class="tag tag-read">READ</span></strong> (<code>PRS Bill PDF</code>)</td></tr>
+<tr><td><strong>Income-tax Rules, 2026</strong> (<code>Rule 46, Rule 47 / Form 26</code>)</td><td>Taxpayers maintaining electronic books u/s 62 &amp; 63</td><td>Requires electronic books accessible in India and <strong>daily backups stored on servers physically located in India</strong> (<code>Rule 46(8)</code>); tax-audit Form 26 discloses software, IP, and storage location.</td><td><strong><span class="tag tag-search">SEARCH</span></strong> <em>(primary gazette PDF not curled)</em></td></tr>
+<tr><td><strong>Companies Act, 2013</strong> (<code>s. 128</code>) &amp; <strong>Companies (Accounts) Rules, 2014</strong> (<code>Rule 3(1), 3(5), 3(6)</code>)</td><td><strong>Every</strong> Pvt Ltd, OPC, or Section 8 company (zero turnover exemption)</td><td>Must use <strong>accrual basis + double-entry</strong>, retain <strong>8 years</strong>; software must record a <strong>non-disableable audit trail / edit log</strong> of every change with timestamps (<code>Rule 3(1)</code> proviso, mandatory from 1 Apr 2023; auditor reports under <code>Rule 11(g)</code>); <strong>daily backups on servers physically located in India</strong> (<code>Rule 3(5)</code>).</td><td><strong><span class="tag tag-search">SEARCH</span></strong> (<code>indiacode.nic.in</code> timed out)</td></tr>
+<tr><td><strong>LLP Act, 2008</strong> (<code>s. 34</code>)</td><td>All Limited Liability Partnerships</td><td>Double-entry books on <strong>cash or accrual</strong> basis; Statement of Account &amp; Solvency within 6 months of FY end.</td><td><strong><span class="tag tag-search">SEARCH</span></strong> + <strong><span class="tag tag-read">READ</span></strong> in ICAI NCE Note</td></tr>
+<tr><td><strong>CGST Act, 2017 (<code>s. 35–36</code>) &amp; CGST Rules (<code>Rule 56–57</code>)</strong></td><td><strong>Every GST-registered MSME</strong> (including sole proprietors &amp; partnerships)</td><td><strong>Rule 56(8):</strong> <em>"where the registers and other documents are maintained electronically, a log of every entry edited or deleted shall be maintained."</em> <strong>Rule 56(2),(12),(13):</strong> Quantitative stock registers (opening, receipts, sales, scrap/wastage, lost/gift) + monthly production/service input accounts (non-composition). <strong>72-month</strong> retention; must produce passwords/codes on demand (<code>Rule 57(3)</code>).</td><td><strong><span class="tag tag-read">READ</span></strong> (<code>CBIC PDF</code>)</td></tr>
+<tr><td><strong>DPDP Act, 2023 &amp; DPDP Rules, 2025</strong> <em>(notified 14 Nov 2025)</em></td><td>Any cloud Data Fiduciary storing personal data of users, customers, suppliers, or employees</td><td>18-month phased rollout (~May 2027 full enforcement); standalone consent notice; prompt plain-language breach notice; <strong>up to ₹250 Cr penalty</strong> for lacking reasonable security safeguards and <strong>₹200 Cr</strong> for breach non-notification; <strong>1-year access/security log retention</strong>.</td><td><strong><span class="tag tag-read">READ</span></strong> (<code>PIB Backgrounder</code>)</td></tr>
+</tbody></table></div>
+    <h3 id="legal-boundaries-for-finsight">Legal Boundaries for FinSight</h3>
+    <ul>
+<li><strong>Why FinSight's current privacy stance cannot host full cloud books (<code><span class="tag tag-repo">REPO</span></code>):</strong> <code>site/src/privacy.ts</code> currently promises <em>"no PAN, GSTIN, Udyam or Aadhaar"</em> and <em>"sealed so that we still cannot read them"</em>. Statutory GST invoices, TDS registers, and multi-user CA access <em>require</em> GSTINs, PANs, party addresses, and server-verifiable audit logs — turning FinSight from a zero-knowledge calculator into a full <strong>DPDP Data Fiduciary</strong> carrying statutory compliance risk.</li>
+<li><strong>"Not Advice / CA Sign-Off" Boundary:</strong> Software can prepare trial balances, schedules, and draft returns, but statutory tax audits (<code>s. 63</code> / Form 26 / Form 3CB-3CD) and company audits (<code>Rule 11(g)</code>) require a practising Chartered Accountant. Positioning beside the CA rather than replacing the CA avoids unauthorised-practice risk and eliminates the CA's veto.</li>
+</ul>
+    <hr>
+    <h2 id="3-accounting-standards-from-the-horse-s-mouth">3. Accounting Standards "From the Horse's Mouth"</h2>
+    <p>Every authoritative Indian accounting standard is published free online by ICAI, MCA, and CBDT. <strong>The single biggest finding for MSME feasibility is ICAI's August 2024 overhaul</strong> (effective for accounting periods starting <strong>on or after 1 April 2024</strong>), which collapsed the old 4-tier non-corporate classification into just <strong>two tiers</strong> and codified standardised financial statement formats for proprietorships and partnerships (<code><span class="tag tag-read">READ</span></code>):</p>
+    <ol>
+<li><strong>ICAI Non-Company Entities (NCE) Classification (<code><span class="tag tag-read">READ</span></code> <a href="https://resource.cdn.icai.org/89094asb-aps2918-app1.pdf" target="_blank" rel="noopener noreferrer">ICAI Appendix I, Apr 2025</a>, pp. 11–12):</strong><ul><li><strong>MSMEs:</strong> Unlisted, non-bank/FI/insurer, not a holding/subsidiary of a Large entity, with prior-year turnover <strong>≤ ₹250 crore</strong> and borrowings <strong>≤ ₹50 crore</strong> (covers ~99.9%+ of Indian MSMEs).</li><li><strong>Large Entities:</strong> Everything else (full AS compliance).</li></ul></li>
+<li><strong>Exact Exemptions for MSME Non-Corporate Entities (<code><span class="tag tag-read">READ</span></code> Appendix I, pp. 5–8):</strong><ul><li><em>Completely exempt for all MSMEs:</em> <strong>AS 3</strong> (Cash Flow Statement — encouraged), <strong>AS 17</strong> (Segment Reporting), <strong>AS 20</strong> (EPS), <strong>AS 24</strong> (Discontinuing Operations).</li><li><em>Completely exempt for MSMEs ≤ ₹50 Cr turnover &amp; ≤ ₹10 Cr borrowings:</em> <strong>AS 18</strong> (Related Party Disclosures) and <strong>AS 28</strong> (Impairment of Assets).</li><li><em>Major simplification:</em> <strong>AS 22</strong> requires <strong>Current Tax only</strong> (MSMEs do <strong>not</strong> have to calculate Deferred Tax Assets/Liabilities); <strong>AS 15</strong> permits rational employee-benefit accrual without actuarial valuation.</li></ul></li>
+<li><strong>Standardised Formats for Proprietors &amp; Firms (<code><span class="tag tag-read">READ</span></code> <a href="https://resource.cdn.icai.org/75516asb61093-a.pdf" target="_blank" rel="noopener noreferrer">ICAI Guidance Note on Financial Statements of Non-Corporate Entities</a>):</strong><ul><li>Effective 1 April 2024 (superseding the 2022 Technical Guide; LLPs scoped out to their own Guidance Note).</li><li>Prescribes an official Balance Sheet using <strong>"Owners' Funds"</strong> (Capital + Current Account + Reserves) and Note 6A (opening capital, introduced, remuneration, interest, drawings, profit share, closing), plus a structured Statement of Profit &amp; Loss.</li></ul></li>
+<li><strong>Authoritative Source Directory &amp; Maintenance Cadence:</strong></li>
+</ol>
+    <div class="table-wrap"><table><thead><tr><th>Authority &amp; Source</th><th>What it governs</th><th>Primary URL ("Horse's mouth")</th><th>Update frequency</th></tr></thead><tbody>
+<tr><td><strong>ICAI ASB — AS Portal &amp; 2025 Compendium</strong></td><td>AS 1–29, NCE exemptions, formats</td><td><a href="https://www.icai.org/post/accounting-standards-as" target="_blank" rel="noopener noreferrer">icai.org/post/accounting-standards-as</a> · <a href="https://www.icai.org/post/accounting-standards-as-on-april2025" target="_blank" rel="noopener noreferrer">2025 Compendium</a> · <a href="https://resource.cdn.icai.org/89094asb-aps2918-app1.pdf" target="_blank" rel="noopener noreferrer">Appendix I PDF</a></td><td><strong>Low</strong> (1–2 updates/yr)</td></tr>
+<tr><td><strong>ICAI ASB — NCE Guidance Note &amp; Templates</strong></td><td>Proprietor / Partnership BS &amp; P&amp;L</td><td><a href="https://resource.cdn.icai.org/75516asb61093-a.pdf" target="_blank" rel="noopener noreferrer">Guidance Note PDF</a> · <a href="https://resource.cdn.icai.org/75640asb61187a.xlsx" target="_blank" rel="noopener noreferrer">Excel Templates</a></td><td><strong>Low</strong> (major revamp Apr 2024)</td></tr>
+<tr><td><strong>ICAI AASB — Auditing &amp; Tax Audit</strong></td><td>SAs &amp; Form 3CD/Form 26 guidance</td><td><a href="https://www.icai.org/category/accounting-standards" target="_blank" rel="noopener noreferrer">icai.org/category/accounting-standards</a></td><td><strong>Annual</strong></td></tr>
+<tr><td><strong>CBDT / Parliament — IT Act 2025 &amp; ICDS</strong></td><td>Books s. 62, audit s. 63, ICDS s. 276, TDS s. 393</td><td><a href="https://prsindia.org/files/bills_acts/bills_parliament/2025/Bill_as_passed_by_LS_Income_Tax_(No.2" target="_blank" rel="noopener noreferrer">IT Bill 2025 PRS PDF</a>_Bill.pdf) · <code>incometaxindia.gov.in</code></td><td><strong>Annual</strong> (every Finance Act / Budget)</td></tr>
+<tr><td><strong>CBIC — CGST Act, Rules &amp; Rate Notifications</strong></td><td>Rule 56–58 records, IMS, e-Invoice, HSN</td><td><a href="https://cbic-gst.gov.in/pdf/01062021-CGST-Rules-2017-Part-A-Rules.pdf" target="_blank" rel="noopener noreferrer">CBIC CGST Rules PDF</a> · <code>cbic-gst.gov.in</code></td><td><strong>Continuous</strong> (GST Council every 2–3 months)</td></tr>
+<tr><td><strong>MCA — Companies Act 2013 &amp; Rules</strong></td><td>s. 128, Rule 3(1) edit log, Schedules II &amp; III</td><td><code>mca.gov.in</code> · <code>indiacode.nic.in</code> <em>(Rules 2021 summarised in ICAI App I)</em></td><td><strong>Occasional</strong> (rules amendments)</td></tr>
+<tr><td><strong>RBI — Master Directions</strong></td><td>NBFC-AA (FIU rules), MSME Credit, Prudential norms</td><td><code>rbi.org.in</code> · <a href="https://sahamati.org.in/financial-information-user-fiu/" target="_blank" rel="noopener noreferrer">Sahamati FIU Docs</a></td><td><strong>Periodic</strong></td></tr>
+</tbody></table></div>
+    <hr>
+    <h2 id="4-technical-architecture-gst-tds-plumbing-cloudflare-reality">4. Technical Architecture, GST/TDS Plumbing &amp; Cloudflare Reality</h2>
+    <h3 id="4-1-why-full-bookkeeping-breaks-finsight-s-current-cloudflare-stack">4.1 Why Full Bookkeeping Breaks FinSight's Current Cloudflare Stack</h3>
+    <p>FinSight currently runs on <strong>Astro + Preact + Tailwind 4 (Cloudflare Pages)</strong>, a <strong>1,077-line Worker</strong> (<code>worker/src/</code>), <strong>D1 (<code>arthaganit-accounts</code> sealed E2EE blobs)</strong>, and <strong>KV</strong> (<code><span class="tag tag-repo">REPO</span></code>). Turning that into a full bookkeeping system hits four hard walls:</p>
+    <ol>
+<li><strong>India Data Residency Blocker (<code><span class="tag tag-read">READ</span></code>):</strong> Cloudflare's official D1 and R2 documentation confirms that jurisdictional restrictions support <strong>only <code>eu</code>, <code>fedramp</code>, and <code>us</code></strong> (<code><span class="tag tag-read">READ</span></code> <a href="https://developers.cloudflare.com/d1/configuration/data-location/" target="_blank" rel="noopener noreferrer">D1 Data Location</a>, <a href="https://developers.cloudflare.com/r2/buckets/data-location/" target="_blank" rel="noopener noreferrer">R2 Data Location</a>). <code>apac</code> is merely a latency hint, <em>not</em> a residency guarantee. Therefore, <strong>D1 alone cannot satisfy Companies Rule 3(5) or Income-tax Rules 2026 Rule 46(8) ("daily backup on servers physically located in India")</strong>. Any cloud ledger of record requires either an automated daily encrypted export to AWS S3 / GCP <strong>Mumbai (<code>ap-south-1</code> / <code>asia-south1</code>)</strong> or hosting the relational database directly in Mumbai (e.g., RDS/Neon/Supabase + Cloudflare Hyperdrive).</li>
+<li><strong>E2EE Sealed Blobs vs Server Invariants (<code><span class="tag tag-repo">REPO</span></code>):</strong> FinSight's <code>arthaganit-accounts</code> D1 stores opaque client-encrypted blobs (<code>max 1.4 MB/row</code>). In a multi-user accounting ledger (Owner + Staff + CA), sealed blobs prevent SQL trial-balance enforcement, server-side tamper-proof audit trails (<code>Rule 3(1)</code>), and shared CA workflows.</li>
+<li><strong>GSTN GSP &amp; Account Aggregator Gates (<code><span class="tag tag-read">READ</span></code>):</strong><ul><li>Becoming a direct <strong>GSP (Batch 5.0)</strong> requires a Company/LLP/PSU with ₹50L+ average 3-year turnover (or MSME-IT certificate + 3 years audited accounts) and passing 11 technical evaluations including IRN e-Invoicing and DSC signing. Buying third-party ASP/GSP APIs (e.g., Sandbox.co.in) adds recurring platform minimums + per-call fees (<code>~₹0.50–₹1/call</code> <code><span class="tag tag-search">SEARCH</span></code>).</li><li>Direct bank feeds via <strong>RBI Account Aggregator</strong> are restricted strictly to <strong>RBI/SEBI/IRDAI/PFRDA-regulated FIUs</strong> (<code><span class="tag tag-read">READ</span></code> Sahamati). Unregulated SaaS must rely on <strong>user-uploaded bank statements</strong> (CSV/XLSX/PDF).</li></ul></li>
+<li><strong>TDS Complexity Under the 2025 Act (<code><span class="tag tag-read">READ</span></code>):</strong> Effective 1 April 2026, <code>s. 393(1)</code> changed key thresholds and rates (e.g., commission <strong>2% above ₹20,000</strong>; professional fees <strong>10% above ₹50,000</strong>; rent <strong>₹50,000/month</strong>; purchase of goods <strong>0.1% above ₹50L</strong> for ₹10 Cr+ buyers) and replaced Form 26Q with Form 140 &amp; 4-digit payment codes (<code><span class="tag tag-search">SEARCH</span></code>). Tracking vendor-wise cumulative FY thresholds + 206AB/lower-deduction certificates adds heavy annual maintenance.</li>
+</ol>
+    <h3 id="4-2-what-cloudflare-can-run-cleanly-and-what-finsight-can-reuse">4.2 What Cloudflare <em>Can</em> Run Cleanly (and What FinSight Can Reuse)</h3>
+    <ul>
+<li><strong>Cloudflare D1 Scaling &amp; Price (<code><span class="tag tag-read">READ</span></code>):</strong> On Workers Paid (<code>$5/mo</code>), Cloudflare includes <strong>100,000 separate D1 databases</strong>, <strong>25B rows read/mo</strong>, <strong>50M rows written/mo</strong>, and <strong>5 GB storage</strong> (<code>+$0.75/GB-mo</code>). Database-per-tenant eliminates noisy-neighbour SQLite locks and keeps every MSME well below the 10 GB/DB cap.</li>
+<li><strong>High Code Reuse for Option B (<code><span class="tag tag-repo">REPO</span></code>):</strong> FinSight already owns <strong>22,662 lines of pure TS engine code</strong> (<code>report.ts</code>, <code>dscr.ts</code>, <code>cma.ts</code>, <code>tax.ts</code>, <code>gst.ts</code>, <code>ratios.ts</code>, <code>lender.ts</code>), <strong>zero-dependency browser PDF/XLSX/DOCX exporters</strong> (<code>site/src/doc/</code>), <strong>Excel/CSV &amp; AI-assisted PDF statement readers</strong> (<code>engine/read-sheet.ts</code>, <code>worker/src/read.ts</code>), and <strong>Razorpay + Passkey auth</strong> (<code>worker/src/pay.ts</code>, <code>account.ts</code>). None of the core loan-math or document-generation code needs rewriting to power a <strong>Banker's-Eye Book Reader</strong>.</li>
+</ul>
+    <hr>
+    <h2 id="5-rivals-ui-ux-switching-drivers-and-marketing-strategy">5. Rivals, UI/UX Switching Drivers, and Marketing Strategy</h2>
+    <h3 id="5-1-what-the-competitor-landscape-proves-verified-dec-2026">5.1 What the Competitor Landscape Proves (Verified Dec 2026)</h3>
+    <div class="table-wrap"><table><thead><tr><th>Product</th><th>Entry / Standard Price (excl. GST)</th><th>Core strength</th><th>Financial / Market Reality</th></tr></thead><tbody>
+<tr><td><strong>TallyPrime</strong></td><td><strong>₹22,500</strong> once (+₹4,500/yr TSS) or <strong>₹750/mo</strong> Silver; <strong>₹67,500</strong> Gold (<code><span class="tag tag-read">READ</span></code>)</td><td>2.7M+ Indian businesses; every CA knows it; local data ownership</td><td><strong>₹622.9 Cr FY24 / ₹710 Cr FY25</strong> rev (<code><span class="tag tag-search">SEARCH</span></code>) — profitable CA monopoly</td></tr>
+<tr><td><strong>Zoho Books</strong></td><td><strong>₹0 Free</strong> (&lt; ₹25L rev, 1,000 inv/yr, 1 user + 1 CA); Standard <strong>₹749/mo</strong> (<code><span class="tag tag-read">READ</span></code>)</td><td>Complete GST + IMS + banking + 7 Indian languages + "no third-party data sharing"</td><td>Cross-subsidised by Zoho Corp; requires internet (no offline billing)</td></tr>
+<tr><td><strong>myBillBook</strong></td><td>Plus <strong>₹3,490/yr</strong>; Pro <strong>₹3,990/yr</strong> (+desktop); Pro Max <strong>₹570/mo</strong> (<code><span class="tag tag-read">READ</span></code>)</td><td>Mobile-first GST billing + offline + Tally export + CA login</td><td><strong>₹38.9 Cr rev, ₹4.1 Cr PAT</strong> in FY24 (rev down 13.3% YoY; $44M raised — <code><span class="tag tag-read">READ</span></code>)</td></tr>
+<tr><td><strong>Vyapar</strong></td><td>Free Android core; Gold ~<strong>₹3,399/yr</strong> (<code><span class="tag tag-search">SEARCH</span></code>); TaxOne (Suvit) for CAs (<code><span class="tag tag-read">READ</span></code>)</td><td>Offline desktop/mobile billing, 7-day phone support, 1.5 Cr+ claimed</td><td><strong>₹69 Cr rev, ₹63 Cr net loss</strong> in FY25; cash down 93% (<code><span class="tag tag-read">READ</span></code>)</td></tr>
+<tr><td><strong>BUSY</strong></td><td>BUSY 21 <strong>₹11k–₹22k</strong> (+₹4k–₹7.5k/yr BLS); Magic <strong>₹5k–₹50k/yr</strong> (<code><span class="tag tag-read">READ</span></code>)</td><td>Strong wholesale/manufacturing inventory &amp; multi-branch SQL</td><td>6,00,000+ businesses claimed; owned by IndiaMART (<code><span class="tag tag-read">READ</span></code>)</td></tr>
+<tr><td><strong>Khatabook / OkCredit</strong></td><td><strong>100% Free</strong> mobile khata (<code><span class="tag tag-read">READ</span></code>)</td><td>2-button simplicity, 10–13 Indian languages, WhatsApp/SMS reminders</td><td>OkCredit <strong>₹23.2 Cr loss on ₹23.3 Cr rev</strong> in FY25 (<code><span class="tag tag-read">READ</span></code>)</td></tr>
+</tbody></table></div>
+    <h3 id="5-2-why-owners-and-accountants-switch-from-ux-features-switching-md">5.2 Why Owners and Accountants Switch (from <code>ux_features_switching.md</code>)</h3>
+    <ol>
+<li><strong>The Accountant's Veto is #1:</strong> Any tool that fights Tally fails. Newcomers win only by <strong>coexisting beside Tally</strong> (clean Tally XML/Excel import &amp; export + a dedicated CA view).</li>
+<li><strong>Fear of Data Loss, Wrong Books &amp; Shutdown:</strong> Users leave over manual "adjustments" to fix broken books (<code>Vyapar</code> reviews) and fear SaaS shutdowns (<code>Bench</code>, 35k users shut Dec 2024). Visible mathematical proof ("Books Balance") + one-click full export (Excel/Tally/PDF) replaces a big brand name.</li>
+<li><strong>The Unclaimed Wedge (#1 in <code>ux_features_switching.md</code>):</strong> <strong>Loan-ready books with a banker's-eye health check.</strong> Public sector banks sanctioned ₹52,300+ crore across 3.96 lakh MSME loans in Apr–Dec 2025 using digital bank/GST/ITR trails (<code><span class="tag tag-read">READ</span></code>), yet <strong>no accounting rival shows the owner what a bank's credit officer will flag before they apply</strong>.</li>
+<li><strong>Minimum Lovable Product (4 Screens):</strong> (1) Bring in (bank statement + bills/Tally Excel); (2) Confirm only unmatched lines (1 question each); (3) Owed &amp; owing (with native WhatsApp share); (4) Lender's view (profit, cash, drawing power, DSCR, ratios, each tracing to source lines + full export).</li>
+</ol>
+    <h3 id="5-3-marketing-without-burning-cash">5.3 Marketing Without Burning Cash</h3>
+    <ul>
+<li><strong>Never buy paid ads for generic bookkeeping</strong> (<code>₹15.53/click</code> CPC in <code>docs/SEO-PLAN.md</code> vs ₹0 Zoho Free kills unit economics).</li>
+<li><strong>Ride three organic loops:</strong><ul><li><strong>FinSight's 86-page pSEO funnel</strong> (<code>docs/SEO-PLAN.md</code>) capturing high-intent borrowers searching <code>dscr</code>, <code>cma</code>, <code>project report</code>, <code>stock statement</code>, and <code>drawing power</code>.</li><li><strong>The CA / DSA / Loan-Consultant B2B2C multiplier</strong> (<code>SUBS10</code> firm seats at ₹3,999–₹6,500/yr): one consultant brings 10–100 borrowers and acts as first-line support.</li><li><strong>WhatsApp &amp; PDF product-led sharing:</strong> Every clean lender pack, stock statement, or payment reminder shared on WhatsApp uses the owner's own WhatsApp app (<strong>₹0 Meta fee</strong>) and carries a quiet attribution line.</li></ul></li>
+</ul>
+    <hr>
+    <h2 id="6-mobile-app-feasibility-android-ios">6. Mobile App Feasibility (Android &amp; iOS)</h2>
+    <p>Rahul's rule: <em>"pursue only if the upkeep is light."</em></p>
+    <div class="table-wrap"><table><thead><tr><th>Approach</th><th>Upkeep &amp; Store Friction</th><th>Key Technical Facts (<code><span class="tag tag-read">READ</span></code>)</th><th>Verdict</th></tr></thead><tbody>
+<tr><td><strong>Installable PWA (Web)</strong></td><td><strong>Near zero</strong> (instant Cloudflare Pages deploy; ₹0 store fees)</td><td>Works on all modern phones; offline entry possible on Android Chrome via IndexedDB/OPFS</td><td><strong>Ship this.</strong></td></tr>
+<tr><td><strong>Android TWA (Google Play)</strong></td><td><strong>Light</strong> (~1–2 days/yr: bump <code>targetSdk</code> to <strong>API 36 / Android 16</strong> by Aug 2026; <strong>$25 one-time</strong>; 14-day/20-tester gate on personal Play accounts)</td><td>Wraps <code>arthaganit.com</code> in Chrome Custom Tab via Bubblewrap; zero duplicate UI code</td><td><strong>Optional Phase 2</strong>, only after recurring monthly mobile usage exists.</td></tr>
+<tr><td><strong>Capacitor (Android + iOS native shells)</strong></td><td><strong>Heavy</strong> (~6–12 days/yr: Xcode 26+, <strong>$99/yr</strong>, <code>PrivacyInfo.xcprivacy</code>, plugin breakages)</td><td><strong>Apple Guideline 4.2</strong> rejects website wrappers without native utility; <strong>iOS evicts <code>IndexedDB</code>/<code>localStorage</code></strong> under low storage, forcing <code>@capacitor-community/sqlite</code> migration</td><td><strong>Reject for now</strong> — fails the light-upkeep filter.</td></tr>
+<tr><td><strong>React Native / Flutter</strong></td><td><strong>Very Heavy</strong> (rewrite 46,606 lines of UI; maintain 2–3 codebases)</td><td>Overkill for a solo founder</td><td><strong>Reject.</strong></td></tr>
+</tbody></table></div>
+    <hr>
+    <h2 id="7-cost-time-tokens-and-return-model-calc">7. Cost, Time, Tokens, and Return Model (<code><span class="tag tag-calc">CALC</span></code>)</h2>
+    <p>All figures below are computed in TypeScript (<code>docs/studies/scripts/cost-return-model.ts</code>) using <strong>FinSight's own 33 logged sessions</strong> in <code>docs/BUDGETS.md</code> (<code>S = 95.9 steps / 0.43 AI hrs</code>, <code>M = 128.7 steps / 0.57 AI hrs</code>, <code>L = 191.3 steps / 0.84 AI hrs</code>), verified Cloudflare/Razorpay/Meta pricing, and independently cross-checked by two separate formulas (<code>USD 1 = ₹86</code>).</p>
+    <h3 id="7-1-build-annual-upkeep-comparison">7.1 Build &amp; Annual Upkeep Comparison</h3>
+    <div class="table-wrap"><table><thead><tr><th>Metric</th><th>Option A: Stock &amp; Drawing-Power Statement</th><th>Option B: Banker's-Eye Book Reader &amp; Lender Pack <em>(Recommended)</em></th><th>Option C: Full Double-Entry GST + TDS Cloud Bookkeeping (+ Capacitor)</th></tr></thead><tbody>
+<tr><td><strong>Build scope (S / M / L rows)</strong></td><td><strong>4 rows</strong> (<code>2S, 2M</code>)</td><td><strong>11 rows</strong> (<code>3S, 5M, 3L</code>)</td><td><strong>24 rows</strong> (<code>4S, 10M, 10L</code>)</td></tr>
+<tr><td><strong>AI steps &amp; hours</strong></td><td>~449 steps (<code>2.0 AI hrs</code>)</td><td>~1,505 steps (<code>6.7 AI hrs</code>)</td><td>~3,584 steps (<code>15.8 AI hrs</code>)</td></tr>
+<tr><td><strong>Rahul's active hours (spec, QA, CA)</strong></td><td><strong>6 hrs</strong> (<code>8 hrs</code> total)</td><td><strong>22 hrs</strong> (<code>28.7 hrs</code> total)</td><td><strong>72 hrs</strong> (<code>87.8 hrs</code> total)</td></tr>
+<tr><td><strong>Build cash outlay</strong> <em>(API tokens + CA/legal)</em></td><td><strong>₹18,784</strong> (<code>$44</code> tokens + <code>₹15k</code> CA)</td><td><strong>₹59,276</strong> (<code>$166</code> tokens + <code>₹45k</code> CA/legal)</td><td><strong>₹1,85,432</strong> (<code>$412</code> tokens + <code>₹1.5L</code> CA/legal/VAPT)</td></tr>
+<tr><td><strong>Annual upkeep time (AI + Rahul)</strong></td><td><strong>24.9 hrs/yr</strong> (<code>~2 hrs/mo</code>, 192 steps)</td><td><strong>74.4 hrs/yr</strong> (<code>~6 hrs/mo</code>, 545 steps)</td><td><strong>366.8 hrs/yr</strong> (<code>~30 hrs/mo</code>, 1,538 steps)</td></tr>
+<tr><td><strong>Annual fixed infra + upkeep tokens</strong></td><td><strong>₹6,536/yr</strong> (<code>CF Paid</code>)</td><td><strong>₹10,349/yr</strong> (<code>CF Paid</code> + Play amortised)</td><td><strong>₹1,05,778/yr</strong> (<code>CF Paid</code> + Mumbai DB/backup + ASP base + Apple <code>$99</code> + tokens)</td></tr>
+<tr><td><strong>Variable cost / paid user / yr</strong> <em>(incl. 4× free AI reads, Razorpay 2.36%, GSP/WA)</em></td><td>₹39–₹42/yr</td><td>₹140–₹157/yr</td><td>₹470–₹477/yr <em>(incl. GSP calls + ₹13.80 WhatsApp)</em></td></tr>
+</tbody></table></div>
+    <h3 id="7-2-three-year-financial-returns-across-scenarios-calc">7.2 Three-Year Financial Returns Across Scenarios (<code><span class="tag tag-calc">CALC</span></code>)</h3>
+    <p><em>Assumptions: Revenue shown ex-GST; Razorpay charges <code>2.36%</code> on GST-inclusive receipts; cash basis excludes Rahul's own salary and then divides 3-year net cash after build by Rahul's total 3-year hours (<code>build + 3 × annual upkeep</code>) to show true return on founder time.</em></p>
+    <div class="table-wrap"><table><thead><tr><th>Scenario</th><th>Metric</th><th>Option A</th><th>Option B <em>(Recommended)</em></th><th>Option C <em>(Full Books)</em></th></tr></thead><tbody>
+<tr><td><strong>Conservative</strong> <em>(Y1→Y3 users: A 150→600; B 200→1,000; C 120→600)</em></td><td>ARPU (ex-GST) / Break-even users</td><td>₹600/yr · <strong>12 users</strong></td><td>₹1,800/yr · <strong>7 users</strong></td><td>₹2,800/yr · <strong>46 users</strong></td></tr>
+<tr><td></td><td>Year 1 Revenue / EBITDA</td><td>₹90,000 / ₹77,658</td><td>₹3,60,000 / ₹3,21,626</td><td>₹3,36,000 / ₹1,73,009</td></tr>
+<tr><td></td><td>3-Year Revenue / <strong>Net Cash After Build</strong></td><td>₹6,60,000 / <strong>₹5,79,029</strong></td><td>₹31,50,000 / <strong>₹28,14,456</strong></td><td>₹29,12,000 / <strong>₹19,13,388</strong></td></tr>
+<tr><td></td><td><strong>Return per Founder Hour (3Y)</strong></td><td><strong>₹7,423/hr</strong> (78 hrs)</td><td><strong>₹11,825/hr</strong> (238 hrs)</td><td><strong>₹1,661/hr</strong> (1,152 hrs)</td></tr>
+<tr><td><strong>Base</strong> <em>(Y1→Y3 users: A 350→1,500; B 500→3,000; C 300→1,800)</em></td><td>ARPU (ex-GST) · Break-even users</td><td>₹750/yr · <strong>10 users</strong></td><td>₹2,400/yr · <strong>5 users</strong></td><td>₹3,400/yr · <strong>37 users</strong></td></tr>
+<tr><td></td><td>Year 1 Revenue / EBITDA</td><td>₹2,62,500 / ₹2,40,954</td><td>₹12,00,000 / ₹11,11,233</td><td>₹10,20,000 / ₹7,66,177</td></tr>
+<tr><td></td><td>3-Year Revenue / <strong>Net Cash After Build</strong></td><td>₹20,25,000 / <strong>₹18,70,816</strong></td><td>₹1,20,00,000 / <strong>₹1,11,25,500</strong></td><td>₹1,02,00,000 / <strong>₹82,16,784</strong></td></tr>
+<tr><td></td><td><strong>Return per Founder Hour (3Y)</strong></td><td><strong>₹23,985/hr</strong> (78 hrs)</td><td><strong>₹46,746/hr</strong> (238 hrs)</td><td><strong>₹7,133/hr</strong> (1,152 hrs)</td></tr>
+<tr><td><strong>Optimistic</strong> <em>(Y1→Y3 users: A 700→3,000; B 1,100→6,500; C 700→4,200)</em></td><td>ARPU (ex-GST) · Break-even users</td><td>₹900/yr · <strong>8 users</strong></td><td>₹3,000/yr · <strong>4 users</strong></td><td>₹3,990/yr · <strong>31 users</strong></td></tr>
+<tr><td></td><td>3-Year Revenue / <strong>Net Cash After Build</strong></td><td>₹48,60,000 / <strong>₹45,94,467</strong></td><td>₹3,24,00,000 / <strong>₹3,06,51,402</strong></td><td>₹2,75,31,000 / <strong>₹2,37,85,831</strong></td></tr>
+<tr><td></td><td><strong>Return per Founder Hour (3Y)</strong></td><td><strong>₹58,903/hr</strong> (78 hrs)</td><td><strong>₹1,28,787/hr</strong> (238 hrs)</td><td><strong>₹20,647/hr</strong> (1,152 hrs)</td></tr>
+</tbody></table></div>
+    <p><strong>Why Option B dominates Option C:</strong> Option B captures higher retention and CA/DSA willingness-to-pay (<code>₹2,400–₹6,500/yr</code> via firm packs + renewal reports) at <strong>1/5th the founder hours</strong>, <strong>1/10th the fixed annual overhead</strong>, and <strong>zero</strong> GSP/TDS/India-DB regulatory drag — while strengthening FinSight's core lending moat instead of fighting Zoho Free and Tally head-on.</p>
+    <hr>
+    <h2 id="8-recommended-sequence-for-rahul">8. Recommended Sequence for Rahul</h2>
+    <ol>
+<li><strong>Stay on the pre-launch order first (<code>docs/TODO.md</code> / <code>docs/HANDOFF.md</code>):</strong> Finish <code>TWIN-AG</code>, <code>CONV2–3</code>, <code>PROVE1–4</code>, <strong><code>SUBS8</code> (Razorpay revenue)</strong>, and <strong><code>SEO2–4</code> (86 pSEO pages)</strong>. Nothing beats validating real paying conversion on the loan tools already built.</li>
+<li><strong>Validate the bookkeeping wedge cheaply with Option A (<code>4 rows</code>, ~₹19k cash outlay):</strong> Add the <strong>Monthly Stock &amp; Drawing-Power Statement</strong> (<code>docs/PLAN.md</code> #1) — it turns Cash Credit borrowers into monthly repeat users and tests whether borrowers/CAs will pay for ongoing post-loan reporting.</li>
+<li><strong>If monthly retention and CA demand hold, build Option B (<code>11 rows</code>, ~₹59k cash outlay):</strong><ul><li><strong>Bring in:</strong> Tally XML/Excel export, Zoho/CSV Trial Balance, GSTR-1/2B JSON (offline file upload — zero GSP API cost), and uploaded bank statements (CSV/XLSX/PDF via <code>worker/src/read.ts</code>).</li><li><strong>Confirm:</strong> Unmatched bank lines in 1 question each; deterministic double-entry Trial Balance check; ICAI Non-Corporate Entities P&amp;L &amp; Balance Sheet formats; s. 37(2)(g) (43B(h)) 15/45-day payable alerts.</li><li><strong>Lender's View &amp; Export:</strong> Live DSCR, CMA, Tandon/Nayak working capital limit, ratio dashboard, and calm A4 PDF/XLSX/DOCX packs + clean WhatsApp share.</li><li><strong>Mobile:</strong> Keep as an installable <strong>PWA</strong>; consider an <strong>Android TWA</strong> only once monthly active mobile users justify the 20-tester Play Store hoop.</li></ul></li>
+<li><strong>Revisit Option C (full invoicing &amp; GST/TDS books) only if</strong> Option B users repeatedly ask to raise invoices inside FinSight <em>and</em> revenue justifies hiring support + standing up India-resident PostgreSQL (<code>ap-south-1</code>).</li>
+</ol>
+    <hr>
+    <h2 id="9-research-files-verification-artifacts">9. Research Files &amp; Verification Artifacts</h2>
+    <ul>
+<li><code>docs/studies/research_notes/MSME bookkeeping module feasibility/ux_features_switching.md</code> (UI/UX, switching costs, 4-screen MLP — 06-12-2026)</li>
+<li><code>docs/studies/research_notes/MSME bookkeeping module feasibility/law_and_accounting_standards.md</code> (Laws, ICAI 2024 NCE overhaul, primary source directory)</li>
+<li><code>docs/studies/research_notes/MSME bookkeeping module feasibility/gst_tds_and_ledger_design.md</code> (GSP 5.0, AA FIU gate, IT Act 2025 s. 393 TDS, Cloudflare D1/R2 residency &amp; double-entry design)</li>
+<li><code>docs/studies/research_notes/MSME bookkeeping module feasibility/rivals_marketing_and_returns.md</code> (Competitor pricing &amp; financials, distribution, unit economics)</li>
+<li><code>docs/studies/research_notes/MSME bookkeeping module feasibility/mobile_apps_and_repo_costs.md</code> (PWA/TWA/Capacitor/RN analysis, <code>docs/BUDGETS.md</code> empirical averages, reuse audit)</li>
+<li><code>docs/studies/scripts/cost-return-model.ts</code> (TypeScript financial model with independent two-route checks)</li>
+</ul>
+  </main>
+</body>
+</html>

@@ -1,44 +1,93 @@
 /*
- * Home (HOME1, Rahul's demo 7a in docs/design-reference/home1/Home Review.dc.html): the headline is the menu, each tool a
- * phrase whose mark plays and rewinds with the scroll (--p, home/clock.ts); seven tiles, each a film of its sample that
- * plays while pointed at (--fp) and rests on its last frame; a night band to close. With no script, or under reduced
- * motion, --p and --fp stay 1: every mark and film shows its last frame and nothing moves.
+ * Home (`HOME1` + pure `reboot.studio` homepage editorial flow):
+ * - Single calm reading canvas (`--canvas`), generous alignment (`--page-w: 62rem`), 40px editorial prose rhythm.
+ * - Words illuminate smoothly between accessible muted ink (`--ink-pale`) and full ink (`--ink`) on scroll.
+ * - Inline headline objects (`objects.ts`) open snug space in the line and land on a soft spring.
+ * - Disciplines beat showcases bespoke typographic accents (underline sweep, ratio pill frame, selection handles, cursor).
  */
 
 @layer components {
-/* The tiles' colours (--t-…) live in global.css: the tools menu on every page wears them too (UX-4.4). */
+html:has([data-home]) { --page-w: 64rem; }
+
 .dark [data-night] { --focus: var(--t-marigold); }
 
-/* ---- The headline ---- */
-/* One reading head runs through the sentence with the scroll: --h, in words, from the clause read on landing (--lead) at
-   --p 0 to past the last word at --p 1. */
-.hl { --p: 1; --h: calc(var(--lead, 0) + var(--p) * (var(--nn) - var(--lead, 0))); }
-.js .hl { --p: 0; }
-/* Plain text in full ink (HOME3, UX-20.2): no link, no line under a phrase, no word paler than another, nothing that
-   changes under the pointer. Only the objects move with the reading head. */
+/* Accessible pale-to-ink editorial sweep (opacity stays 1, contrasts cleanly at large scale >= 3:1 AA) */
+:root { --ink-pale: oklch(0.56 0.025 270); }
+.dark { --ink-pale: oklch(0.60 0.03 265); }
+
+.hl,
+.beat-hl {
+  --p: 1;
+  --h: calc(var(--lead, 0) + var(--p) * (var(--nn) - var(--lead, 0)));
+}
+.js .hl,
+.js .beat-hl {
+  --p: 0;
+}
+
 .hl-ph { position: relative; }
-/* The tool's own object (UX-6.4: the room opening in the line, "done better"; UX-10: reboot.studio recorded whole, where
-   each small thing is what its sentence names, doing what it says). As the head nears a phrase's end, room opens after
-   its last word, eased with the scroll (--x, a smoothstep over the head's next word), so the words after it slide on
-   rather than jump. Once the room is two-thirds open, clock.ts marks it data-in and the object (home/objects.ts) lands
-   on its own clock: up from nothing with a slight turn, overshooting a little and settling (a damped spring, --spring),
-   and then its parts act its answer once, each at its own --d: pages fan, a ring sweeps, a leaf turns, bars rise.
-   Back up the page it drops away fast, its parts reset unseen, and the room closes with the scroll. A soft shadow under
-   it and a contact shadow on the line that stays put while it turns. A picture (aria-hidden). */
-.hl { --spring: linear(0, 0.074, 0.244, 0.45, 0.649, 0.817, 0.944, 1.028, 1.075, 1.094, 1.092, 1.078, 1.06, 1.04, 1.023, 1.009, 1, 0.994, 0.992, 0.991, 0.992, 0.994, 0.996, 0.997, 1); --oh: 1.04em; }
+
+.hl .w,
+.beat-hl .bw,
+.beat-hl [data-disc-word] {
+  color: var(--ink);
+  transition: color 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.js .hl .w:not([data-lit]),
+.js .beat-hl .bw:not([data-lit]),
+.js .beat-hl [data-disc-word]:not([data-lit]) {
+  color: var(--ink-pale);
+}
+.js .hl .w[data-lit],
+.js .beat-hl .bw[data-lit],
+.js .beat-hl [data-disc-word][data-lit] {
+  color: var(--ink);
+}
+
+/* ---- Inline headline objects: snug room in the line with soft contact shadow ---- */
+.hl { --spring: linear(0, 0.074, 0.244, 0.45, 0.649, 0.817, 0.944, 1.028, 1.075, 1.094, 1.092, 1.078, 1.06, 1.04, 1.023, 1.009, 1, 0.994, 0.992, 0.991, 0.992, 0.994, 0.996, 0.997, 1); --oh: 1.08em; }
 @supports not (transition-timing-function: linear(0, 1)) { .hl { --spring: cubic-bezier(0.34, 1.5, 0.64, 1); } }
-.hl-room { --x: clamp(0, calc((var(--h) - var(--i) - 0.55) / 0.95), 1); --ow: calc(var(--w) / 48 * var(--oh)); position: relative; display: inline-block;
-  width: calc(var(--x) * var(--x) * (3 - 2 * var(--x)) * (var(--ow) + 0.2em)); height: var(--oh); vertical-align: -0.19em;
-  transition: filter 0.6s cubic-bezier(0.16, 1, 0.3, 1); }
-.hl-room::after { content: ""; position: absolute; left: calc(0.15em + var(--ow) / 2); bottom: -0.07em; width: calc(var(--ow) * 0.86); height: 0.15em; translate: -50% 0;
-  border-radius: 50%; background: radial-gradient(closest-side, oklch(0.2 0.04 268 / 0.3), transparent); scale: 0.3 1; opacity: 0;
-  transition: scale 0.2s ease-in, opacity 0.2s ease-in; pointer-events: none; }
-.hl-obj { --shade: drop-shadow(0 0.025em 0.03em oklch(0.2 0.04 268 / 0.26)) drop-shadow(0 0.09em 0.14em oklch(0.2 0.04 268 / 0.2));
-  position: absolute; left: 0.15em; bottom: 0; width: var(--ow); height: var(--oh); overflow: visible; transform-origin: 50% 90%;
-  filter: var(--shade); transform: translateY(0.12em) scale(0) rotate(-16deg); opacity: 0;
-  transition: transform 0.22s cubic-bezier(0.5, 0, 0.9, 0.4), opacity 0s linear 0.22s; }
+
+.hl-room {
+  --x: clamp(0, calc((var(--h) - var(--i) - 0.28) / 0.52), 1);
+  --ow: calc(var(--w) / 48 * var(--oh));
+  position: relative;
+  display: inline-block;
+  width: calc(var(--x) * var(--x) * (3 - 2 * var(--x)) * (var(--ow) + 0.1em));
+  height: var(--oh);
+  vertical-align: -0.22em;
+  transition: filter 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.hl-room::after {
+  content: "";
+  position: absolute;
+  left: calc(0.08em + var(--ow) / 2);
+  bottom: -0.07em;
+  width: calc(var(--ow) * 0.82);
+  height: 0.14em;
+  translate: -50% 0;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, oklch(0.2 0.04 268 / 0.26), transparent);
+  scale: 0.3 1;
+  opacity: 0;
+  transition: scale 0.2s ease-in, opacity 0.2s ease-in;
+  pointer-events: none;
+}
+.hl-obj {
+  --shade: drop-shadow(0 0.03em 0.04em oklch(0.2 0.04 268 / 0.22)) drop-shadow(0 0.1em 0.18em oklch(0.2 0.04 268 / 0.18));
+  position: absolute;
+  left: 0.08em;
+  bottom: 0;
+  width: var(--ow);
+  height: var(--oh);
+  overflow: visible;
+  transform-origin: 50% 85%;
+  filter: var(--shade);
+  transform: translateY(0.1em) scale(0) rotate(-14deg);
+  opacity: 0;
+  transition: transform 0.22s cubic-bezier(0.5, 0, 0.9, 0.4), opacity 0s linear 0.22s;
+}
 .hl-obj .o-fig { font-family: var(--font-heading); font-weight: 700; font-variant-numeric: var(--num); letter-spacing: -0.02em; }
-/* The parts, before they act: each waits where it starts, and goes back there at once, unseen, when the object leaves. */
 .hl-obj [class^='o-'] { transform-box: fill-box; transition: none; }
 .hl-obj .o-rise { transform-origin: 50% 100%; scale: 1 0; }
 .hl-obj .o-draw-x { transform-origin: 0 50%; scale: 0 1; }
@@ -49,29 +98,35 @@
 .hl-obj .o-slide { translate: -15px 5px; opacity: 0; }
 .hl-obj .o-turn { transform-origin: 50% 0; scale: 1 1; }
 .hl-obj .o-spin { transform-origin: 50% 50%; rotate: -210deg; }
-/* Landed: the object springs in, then each part acts once and stands. */
-.hl-room[data-in] .hl-obj { transform: none; opacity: 1; transition: transform 0.85s var(--spring), opacity 0s; }
-.hl-room[data-in]::after { scale: 1 1; opacity: 1; transition: scale 0.6s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.3s ease-out; }
-.hl-room[data-in] .o-rise, .hl-room[data-in] .o-draw-x, .hl-room[data-in] .o-pop { scale: 1; transition: scale 0.7s var(--spring) var(--d, 0s); }
-.hl-room[data-in] .o-draw { stroke-dashoffset: 0; transition: stroke-dashoffset 0.4s cubic-bezier(0.3, 0.7, 0.2, 1) var(--d, 0s); }
-.hl-room[data-in] .o-sweep { stroke-dashoffset: calc(1 - var(--f, 1)); transition: stroke-dashoffset 0.95s cubic-bezier(0.2, 0.9, 0.25, 1) var(--d, 0s); }
-.hl-room[data-in] .o-fan { rotate: var(--a, 0deg); transition: rotate 0.8s var(--spring) var(--d, 0s); }
-.hl-room[data-in] .o-drop, .hl-room[data-in] .o-slide { translate: 0 0; opacity: 1; transition: translate 0.75s var(--spring) var(--d, 0s), opacity 0.2s ease-out var(--d, 0s); }
-.hl-room[data-in] .o-turn { scale: 1 0; transition: scale 0.5s cubic-bezier(0.6, 0, 0.3, 1) var(--d, 0s); }
-.hl-room[data-in] .o-spin { rotate: 0deg; transition: rotate 0.9s cubic-bezier(0.2, 0.9, 0.25, 1) var(--d, 0s); }
-.dark .hl-obj { --shade: drop-shadow(0 0.025em 0.03em oklch(0 0 0 / 0.45)) drop-shadow(0 0.09em 0.16em oklch(0 0 0 / 0.4)); }
+
+.hl-room[data-in] .hl-obj { transform: none; opacity: 1; transition: transform 0.8s var(--spring), opacity 0s; }
+.hl-room[data-in]::after { scale: 1 1; opacity: 1; transition: scale 0.55s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.25s ease-out; }
+.hl-room[data-in] .o-rise, .hl-room[data-in] .o-draw-x, .hl-room[data-in] .o-pop { scale: 1; transition: scale 0.68s var(--spring) var(--d, 0s); }
+.hl-room[data-in] .o-draw { stroke-dashoffset: 0; transition: stroke-dashoffset 0.38s cubic-bezier(0.3, 0.7, 0.2, 1) var(--d, 0s); }
+.hl-room[data-in] .o-sweep { stroke-dashoffset: calc(1 - var(--f, 1)); transition: stroke-dashoffset 0.9s cubic-bezier(0.2, 0.9, 0.25, 1) var(--d, 0s); }
+.hl-room[data-in] .o-fan { rotate: var(--a, 0deg); transition: rotate 0.75s var(--spring) var(--d, 0s); }
+.hl-room[data-in] .o-drop, .hl-room[data-in] .o-slide { translate: 0 0; opacity: 1; transition: translate 0.7s var(--spring) var(--d, 0s), opacity 0.2s ease-out var(--d, 0s); }
+.hl-room[data-in] .o-turn { scale: 1 0; transition: scale 0.48s cubic-bezier(0.6, 0, 0.3, 1) var(--d, 0s); }
+.hl-room[data-in] .o-spin { rotate: 0deg; transition: rotate 0.85s cubic-bezier(0.2, 0.9, 0.25, 1) var(--d, 0s); }
+
+@media (hover: hover) {
+  .hl-room[data-in]:hover .hl-obj { transform: translateY(-0.08em) scale(1.06); }
+}
+
+.dark .hl-obj {
+  --shade: drop-shadow(0 0.03em 0.04em oklch(0 0 0 / 0.45)) drop-shadow(0 0.1em 0.18em oklch(0 0 0 / 0.4));
+  --dscr-top: oklch(0.39 0.09 268);
+  --dscr-bot: oklch(0.29 0.065 270);
+}
 .dark .hl-obj .o-disc { stroke: oklch(1 0 0 / 0.3); stroke-width: 0.8; }
-/* The house's roof is ink on a light page; on the night page it takes the wall's own colour, lit, so it still reads. */
-.dark .hl-obj .o-roof { stroke: color-mix(in oklch, var(--t-indigo), white 42%); }
+.dark .hl-obj .o-roof[fill="none"] { stroke: color-mix(in oklch, var(--t-sky), white 28%); }
 .dark .hl-room::after { background: radial-gradient(closest-side, oklch(0 0 0 / 0.55), transparent); }
-/* On a desktop the page is read from a seat (Rahul, UX-17): the bar and the foot keep the home's column, and in the
-   smaller sentence each object stands taller than its words, its room one line high so no line is pushed apart. */
+
 @media (min-width: 64rem) {
-  :root:has([data-home]) { --page-w: 77rem; }
-  .hl { --oh: 1.5em; }
+  .hl { --oh: 1.55em; }
   .hl-room { height: 1em; vertical-align: -0.42em; }
 }
-/* Without script or under reduced motion each object stands whole and still, its answer shown. */
+
 html:not(.js) .hl-obj { transform: none; opacity: 1; transition: none; }
 html:not(.js) .hl-room::after { scale: 1 1; opacity: 1; transition: none; }
 html:not(.js) .hl-obj :is(.o-rise, .o-draw-x, .o-pop) { scale: 1; }
@@ -82,84 +137,179 @@ html:not(.js) .hl-obj :is(.o-drop, .o-slide) { translate: 0 0; opacity: 1; }
 html:not(.js) .hl-obj .o-turn { scale: 1 0; }
 html:not(.js) .hl-obj .o-spin { rotate: 0deg; }
 
-/* ---- The tiles ---- */
-.tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(10.5rem, auto); gap: 0.5rem; }
-@media (min-width: 64rem) { .tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: minmax(16rem, auto); gap: 0.75rem; } }
-/* A tile keeps its place when it opens; its panel takes the whole width under the tile's own row (Tiles.astro, --r2 and
-   --r4: the row two across and four across), so the grid keeps no hole and no lone tile (UX-16.4). */
-.tile { order: calc(var(--r2) * 2); }
-.tile-open { order: calc(var(--r2) * 2 + 1); }
-@media (min-width: 64rem) { .tile { order: calc(var(--r4) * 2); } .tile-open { order: calc(var(--r4) * 2 + 1); } }
-.tile-plus { transition: rotate 0.5s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.3s, color 0.3s; }
-.tile[aria-expanded='true'] .tile-plus { rotate: 45deg; background: var(--fg); color: var(--bg); }
-/* Focus this page moved after a click draws no ring (clock.ts; UX-16.6). */
-[data-quiet]:focus-visible { outline: none; }
-.tile { background: var(--bg); color: var(--fg); box-shadow: var(--ring, none); transition: translate 0.6s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.6s cubic-bezier(0.16, 1, 0.3, 1); }
-@media (hover: hover) { a.tile:hover { translate: 0 -6px; } }
-.tile-fig { color: var(--fig); }
-/* The small words by a figure (about, lakh, a year) take the tile's own colour: at their size the figure's colour may not read. */
-.tile { --tc: var(--fg); }
-.tile-fig small { color: var(--tc); }
-.tile-film { background: #fff; color: oklch(0.255 0.065 270); box-shadow: 0 12px 26px -16px oklch(0.05 0.05 270 / 0.55); }
-/* Words in a film show where it is wide enough to read them: on a phone's small tile the shapes speak. */
-.tile-film { container-type: inline-size; }
-.tile .ft { display: none; }
-@container (min-width: 21rem) { .tile .ft { display: inline; } }
-.tile-open .ft, .sheet .ft { display: inline; }
-/* What stands in for the words on a small tile (the estimate's shares as bars) shows only there. */
-[data-fs] { display: none; }
-.tile [data-fs] { display: inline; }
-@container (min-width: 21rem) { .tile [data-fs] { display: none; } }
-.tile-open { background: var(--bg); color: var(--fg); box-shadow: var(--ring, none); view-transition-name: tile-open; }
-/* The notch that points at the panel's tile (--notch, clock.ts). */
-.tile-open::before { content: ""; position: absolute; top: -0.45rem; left: calc(var(--notch, 50%) - 0.5rem); width: 1rem; height: 1rem; rotate: 45deg; border-top-left-radius: 3px; background: var(--bg); }
-.tile-open[data-ring]::before { box-shadow: inset 2px 2px 0 var(--t-ring); }
-.tile-go { background: var(--fg); color: var(--bg); }
-.tile-go:hover { opacity: 0.88; }
-.sheet { background-color: #fff; color: oklch(0.255 0.065 270); box-shadow: 0 1px 2px oklch(0.16 0.05 270 / 0.2), 0 30px 60px -24px oklch(0.05 0.05 270 / 0.55);
-  background-image: linear-gradient(to right, transparent 28px, oklch(0.56 0.2 27) 28px 29px, transparent 29px 32px, oklch(0.56 0.2 27) 32px 33px, transparent 33px); }
-.sheet .ink { color: oklch(0.255 0.065 270); }
-.sheet .muted { color: oklch(0.46 0.045 268); }
-/* Opening and closing: the rows below slide, the panel is uncovered from its top; what stands under the tiles slides
-   with them, so nothing on the page shows twice (UX-16.4). */
-[data-home='night'] { view-transition-name: home-night; }
-body:has([data-home]) footer { view-transition-name: home-foot; }
-::view-transition-group(*) { animation-duration: 0.55s; animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1); }
-::view-transition-new(tile-open):only-child { animation: panel-in 0.55s cubic-bezier(0.16, 1, 0.3, 1) both; }
-::view-transition-old(tile-open):only-child { animation: panel-out 0.45s cubic-bezier(0.16, 1, 0.3, 1) both; }
-@keyframes panel-in { from { clip-path: inset(0 0 100% 0); opacity: 0.3; } to { clip-path: inset(-1rem 0 0 0); opacity: 1; } }
-@keyframes panel-out { from { clip-path: inset(-1rem 0 0 0); } to { clip-path: inset(0 0 100% 0); opacity: 0; } }
-
-/* ---- The films: paused, and scrubbed by the tile's --fp (0 to 1 over 2.6 s); 1 is the last frame. ---- */
-[data-reel] [class*='a-'] {
-  animation-duration: 0.9s; animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); animation-fill-mode: both;
-  animation-play-state: paused; animation-delay: calc(var(--d, 0s) - var(--fp, 1) * 2.6s);
-  transform-box: fill-box;
+/* ---- Disciplines typographic showcase (reboot.studio Beat 2 craft) ---- */
+.disc-word {
+  position: relative;
+  display: inline-block;
+  transition: color 0.4s cubic-bezier(0.22, 1, 0.36, 1), transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
 }
-[data-reel] .a-gy { animation-name: gy; transform-origin: 50% 100%; }
-[data-reel] .a-gx { animation-name: gx; transform-origin: 0 50%; }
-[data-reel] .a-up { animation-name: up; animation-duration: 0.6s; }
-[data-reel] .a-pop { animation-name: pop; animation-duration: 0.6s; transform-origin: 50% 50%; }
-[data-reel] .a-draw { animation-name: draw; animation-duration: 0.8s; }
-[data-reel] .a-deal { animation-name: deal; animation-duration: 0.7s; transform-origin: 50% 100%; }
-@keyframes gy { from { transform: scaleY(0); } }
-@keyframes gx { from { transform: scaleX(0); } }
-@keyframes up { from { opacity: 0; transform: translateY(8px); } }
-@keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
-@keyframes deal { from { opacity: 0; transform: translate(-40px, 30px) rotate(-14deg); } }
-@keyframes pop { 0% { transform: scale(0.6); opacity: 0; } 60% { transform: scale(1.08); } 100% { transform: scale(1); opacity: 1; } }
+.disc-cash[data-lit]::after,
+html:not(.js) .disc-cash::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0.14em;
+  bottom: 0.08em;
+  height: 0.1em;
+  border-radius: 999px;
+  background: var(--t-green);
+  transform-origin: left;
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  transform: scaleX(1);
+}
+.js .disc-cash:not([data-lit])::after { transform: scaleX(0); }
+
+.disc-ratios {
+  line-height: 1.24;
+  padding-inline: 0.16em;
+  margin-inline: 0.04em;
+  border: 1px solid transparent;
+  border-radius: 0.16em;
+  transition: border-color 0.35s ease-out, color 0.4s;
+}
+.disc-ratios[data-lit],
+html:not(.js) .disc-ratios {
+  border-color: color-mix(in oklch, var(--ink) 42%, transparent);
+}
+.disc-tag {
+  position: absolute;
+  top: -0.58em;
+  right: -0.45em;
+  border-radius: 999px;
+  padding: 0.15em 0.45em;
+  font-size: 0.3em;
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: 0;
+  background: var(--t-marigold);
+  color: oklch(0.22 0.05 270);
+  -webkit-text-stroke: 0;
+  opacity: 0;
+  transform: translateY(4px) scale(0.85);
+  transition: opacity 0.35s ease-out 0.15s, transform 0.45s cubic-bezier(0.34, 1.5, 0.64, 1) 0.15s;
+}
+.disc-word[data-lit] .disc-tag,
+html:not(.js) .disc-tag {
+  opacity: 1;
+  transform: none;
+}
+
+.disc-proj[data-lit] { color: var(--t-sky) !important; }
+.dark .disc-proj[data-lit] { color: oklch(0.74 0.12 232) !important; }
+
+.disc-cma {
+  line-height: 1.24;
+  padding-inline: 0.14em;
+  margin-inline: 0.04em;
+  border: 1px solid transparent;
+  border-radius: 0.16em;
+  transition: border-color 0.35s ease-out, color 0.4s;
+}
+.disc-cma[data-lit],
+html:not(.js) .disc-cma {
+  border-color: color-mix(in oklch, var(--t-sky) 65%, transparent);
+}
+.disc-dot {
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  background: var(--canvas);
+  border: 1.5px solid var(--t-sky);
+  opacity: 0;
+  transition: opacity 0.3s ease-out 0.12s;
+}
+.disc-cma[data-lit] .disc-dot,
+html:not(.js) .disc-dot { opacity: 1; }
+.disc-dot-tl { top: -3px; left: -3px; }
+.disc-dot-tr { top: -3px; right: -3px; }
+.disc-dot-bl { bottom: -3px; left: -3px; }
+.disc-dot-br { bottom: -3px; right: -3px; }
+
+.disc-sched[data-lit]::after,
+html:not(.js) .disc-sched::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0.14em;
+  bottom: 0.1em;
+  height: 2px;
+  background: repeating-linear-gradient(90deg, var(--t-amber) 0 6px, transparent 6px 10px);
+  opacity: 0.9;
+}
+
+.disc-elig[data-lit],
+html:not(.js) .disc-elig {
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  box-shadow: inset 0 -0.22em 0 color-mix(in oklch, var(--t-marigold) 55%, transparent);
+}
+
+.disc-cursor {
+  position: absolute;
+  right: -0.5em;
+  bottom: -0.02em;
+  width: 0.44em;
+  height: 0.44em;
+  color: var(--t-link);
+  opacity: 0;
+  transform: translate(-6px, 6px);
+  transition: opacity 0.35s ease-out 0.15s, transform 0.45s cubic-bezier(0.16, 1, 0.3, 1) 0.15s;
+}
+.disc-est[data-lit] .disc-cursor,
+html:not(.js) .disc-cursor {
+  opacity: 1;
+  transform: none;
+}
+
+/* ---- Inline sculptural verification & ledger badges (Beat 3) ---- */
+.beat-badge {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: -0.22em;
+  margin-inline: 0.08em;
+  transform: scale(0.84) translateY(0.06em);
+  filter: grayscale(1) opacity(0.45);
+  transition: transform 0.6s cubic-bezier(0.34, 1.5, 0.64, 1), filter 0.4s ease-out;
+}
+.beat-badge[data-lit],
+html:not(.js) .beat-badge {
+  transform: none;
+  filter: drop-shadow(0 4px 10px oklch(0.2 0.04 270 / 0.16));
+}
+
+/* ---- Closing CTA link (reboot.studio underlined closing action) ---- */
+.close-cta {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.22em;
+  text-decoration-color: color-mix(in oklch, var(--ink) 45%, transparent);
+  transition: text-decoration-color 0.2s ease-out, color 0.2s ease-out;
+}
+.close-cta:hover,
+.close-cta:focus-visible {
+  text-decoration-color: var(--ink);
+}
+.close-cta-hand {
+  display: inline-flex;
+  align-items: center;
+  transition: transform 0.35s cubic-bezier(0.34, 1.5, 0.64, 1);
+}
+.close-cta:hover .close-cta-hand {
+  transform: translateX(4px) rotate(6deg);
+}
 
 @media (prefers-reduced-motion: reduce) {
-  .tile, .hl-ph, .hl-ph .w, .hl-room, .hl-obj, .hl-obj [class^='o-'], .hl-room::after { transition: none; }
-  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none; }
+  .hl, .beat-hl { --p: 1; }
+  .hl-room, .hl-room::after, .hl-obj, .hl-obj [class^='o-'] { transition: none; }
+  .disc-word, .disc-tag, .disc-dot, .disc-cursor, .beat-badge, .close-cta, .close-cta-hand { transition: none; opacity: 1; transform: none; }
+  .hl-obj { transform: none; opacity: 1; }
+  .hl-room::after { scale: 1 1; opacity: 1; }
+  .hl-obj :is(.o-rise, .o-draw-x, .o-pop) { scale: 1; }
+  .hl-obj .o-draw { stroke-dashoffset: 0; }
+  .hl-obj .o-sweep { stroke-dashoffset: calc(1 - var(--f, 1)); }
+  .hl-obj .o-fan { rotate: var(--a, 0deg); }
+  .hl-obj :is(.o-drop, .o-slide) { translate: 0 0; opacity: 1; }
+  .hl-obj .o-turn { scale: 1 0; }
+  .hl-obj .o-spin { rotate: 0deg; }
 }
 }
-
-/* On a phone the report's tile runs two wide; its film keeps the height of its neighbours' rather than growing with the width. */
-@media (max-width: 63.99rem) { [data-tile='report'] .tile-film > svg { max-height: 8.5rem; width: auto; margin-inline: auto; } }
-
-/* The hero is read as it is scrolled (Rahul, UX-10, after reboot.studio): the headline is no longer pinned with the tiles
-   rising over it (UX-4.1's stage). It goes up the screen at the scroll's own pace, its reading head in step (--p,
-   clock.ts), and the tiles follow it. clock.ts holds its height at the height it has with every room open, so a word
-   carried to a new line by an opening room never moves the tiles; the browser is told not to hold its place by it. */
-[data-scroll='stage'] { overflow-anchor: none; }

@@ -26,7 +26,6 @@ const on = (href: string) => (here.startsWith(href) ? ('page' as const) : undefi
 const counting = COUNTING;
 // The new look's motion waits for this mark, so a page without scripts, or under reduced motion, shows everything still.
 const MOTION_BOOT = "matchMedia('(prefers-reduced-motion: reduce)').matches||document.documentElement.classList.add('js')";
-const PRIVACY = 'The figures you type stay in your browser: they are not sent to us, and we cannot see them.';
 const COUNTED = 'We count which steps are used (the page, which fields change by name, downloads, errors), never what you type, to make the tools better. The tools set no cookies.';
 ---
 <!doctype html>
@@ -56,11 +55,17 @@ const COUNTED = 'We count which steps are used (the page, which fields change by
     <a href="#main" class={`sr-only px-3 py-2 focus:not-sr-only ${fresh ? 'focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:px-4 focus:py-2.5 rounded-full bg-ink text-canvas' : 'focus:absolute focus:top-2 focus:left-2 rounded-control bg-accent text-on-accent'}`}>Skip to content</a>
     {fresh ? (<>
       <header data-header class="sticky top-0 z-40 bg-canvas">
-        <div class="mx-auto flex h-15 max-w-[var(--page-w,90rem)] items-center gap-6 pr-3 pl-5 sm:px-8 lg:h-20 lg:gap-11 lg:px-14">
-          {/* The name (HOME1; UX-4.2): "Artha" turns to अर्थ and back on its own clock, or as the reader points at it (logo.ts); "ganit" stays, in the second colour. */}
-          <Logo class="min-w-0 text-[26px] tracking-[-0.02em] text-ink lg:text-[30px]" />
-          {/* The tools (UX-4.4): from 1280 px a tool page lists them here, below that one ink "Tools" opens them (ToolsMenu.astro). */}
-          <ToolsMenu part="list" />
+        <div class:list={['mx-auto flex max-w-[var(--page-w,90rem)] items-center gap-4 pr-3 pl-5 sm:px-8 lg:gap-6 lg:px-14', here === '/' ? 'h-16 lg:h-20' : 'h-15 lg:h-20']}>
+          {/* On home at landing the header stays calm (reboot.studio); scrolling to the bottom brings in the seven module links beside Arthaganit with the signature wave track. */}
+          <div data-tools-bar data-home-bar={here === '/' ? '' : undefined} class="tools-bar-wrap">
+            <Logo current={here === '/'} navItem class="min-w-0 text-[25px] tracking-[-0.02em] text-ink lg:text-[28px]" />
+            <ToolsMenu part="list" />
+            <svg aria-hidden="true" data-tools-track class="tools-track" height="14">
+              <defs><clipPath id="top-nav-now"><rect x="0" y="0" width="0" height="14" /></clipPath></defs>
+              <path class="step-bar-rest" fill="none" stroke-width="1.5" stroke-linecap="round" />
+              <path class="step-bar-here" fill="none" stroke-width="2.5" stroke-linecap="round" clip-path="url(#top-nav-now)" />
+            </svg>
+          </div>
           <div class="ml-auto flex items-center gap-2">
             <ToolsMenu part="button" />
             <ThemeToggle quiet />
@@ -77,13 +82,10 @@ const COUNTED = 'We count which steps are used (the page, which fields change by
     )}
     <main id="main" class={fresh ? 'overflow-x-clip' : 'mx-auto max-w-3xl px-4 py-8'}><slot /></main>
     {fresh ? (
-      <footer class="site-foot mx-auto max-w-[var(--page-w,90rem)] px-5 pb-8 sm:px-8 lg:px-14 lg:pb-10">
-        {/* One quiet strip (Rahul's review 4, UX-7.3: "a complete mess of repetitions"): the promise about the figures, then
-            the name once, the year, the policies and the site map. The tools are the top bar's menu; the big name, the slogan
-            and the "All tools" button are gone. */}
+      <footer class:list={['site-foot mx-auto max-w-[var(--page-w,90rem)] px-5 sm:px-8 lg:px-14', here === '/' ? 'pb-10 lg:pb-14' : 'pb-8 lg:pb-10']}>
         <div class="border-t border-line pt-6 lg:pt-8">
-          <p class="max-w-prose text-[15px] leading-normal text-ink">{PRIVACY}{counting && <span data-testid="counted" class="mt-2 block text-ink-muted">{COUNTED}</span>}</p>
-          <div class="mt-6 flex flex-wrap items-center justify-between gap-x-8 gap-y-4 lg:mt-8">
+          {counting && <p data-testid="counted" class="mb-6 max-w-prose text-[15px] leading-normal text-ink-muted">{COUNTED}</p>}
+          <div class="flex flex-wrap items-center justify-between gap-x-8 gap-y-4">
             <p class="flex items-center gap-2 text-sm text-ink-muted"><Logo class="text-[22px] tracking-[-0.02em] text-ink" /><span>{new Date().getFullYear()}</span></p>
             <Policies><li><a href="/site-map/" data-site-map aria-current={on('/site-map/')} class={`inline-flex min-h-6 items-center text-sm ${on('/site-map/') ? 'font-semibold text-ink' : 'text-ink-muted hover:text-ink'}`}>Site map</a></li></Policies>
           </div>
@@ -91,12 +93,11 @@ const COUNTED = 'We count which steps are used (the page, which fields change by
       </footer>
     ) : (
       <footer class="mx-auto max-w-3xl border-t border-line px-4 py-6 text-sm text-ink-muted">
-        {PRIVACY}
-        {counting && <span data-testid="counted"> {COUNTED}</span>}
+        {counting && <span data-testid="counted">{COUNTED} </span>}
         <Policies />
         <a href="/site-map/" data-site-map class="inline-flex min-h-6 items-center hover:text-ink">Site map</a>
       </footer>
     )}
-    <script>import { start } from './events'; import { look } from './look'; import { themeToggles } from './theme'; import { menus } from './menu'; import { logo } from './logo'; start(); logo(); themeToggles(); menus(); look();</script>
+    <script>import { start } from './events'; import { look } from './look'; import { themeToggles } from './theme'; import { menus } from './menu'; import { topToolsBar } from './top-nav'; import { logo } from './logo'; if (!document.querySelector('[data-home]')) for (const c of document.querySelectorAll('canvas[data-field]')) c.remove(); start(); logo(); themeToggles(); menus(); topToolsBar(); look();</script>
   </body>
 </html>

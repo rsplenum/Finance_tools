@@ -68,7 +68,7 @@ export const parseArgs = (args) => ({ failed: args.includes('--failed'), site: a
 
 /** The whole ship; gives back { code, out } for the caller to print. `verify` stands in for the checks. */
 const REGEN = (cwd) => { for (const s of ['twins', 'rules-doc']) spawnSync('npm', ['run', '-s', s], { cwd, encoding: 'utf8', maxBuffer: 64 << 20 }); };
-export function ship({ cwd = ROOT, regen = cwd === ROOT ? REGEN : () => {}, message, failed = false, site = false, verify = () => spawnSync('npm', ['run', '-s', 'verify', '--', '--quick', ...(failed ? ['--failed'] : []), ...(site ? [] : ['--no-site'])], { cwd, encoding: 'utf8', maxBuffer: 1 << 28 }), push, wait } = {}) {
+export function ship({ cwd = ROOT, regen = cwd === ROOT ? REGEN : () => {}, message, failed = false, site = false, verify = () => spawnSync('npm', ['run', '-s', 'verify', '--', '--quick', ...(failed ? ['--failed'] : []), ...(site ? ['--site'] : ['--no-site'])], { cwd, encoding: 'utf8', maxBuffer: 1 << 28 }), push, wait } = {}) {
   if (!message?.trim()) return { code: 2, out: 'ship: give the commit message whole: npm run ship -- "<message>"' };
   const git = gitIn(cwd);
   const branch = git('rev-parse', '--abbrev-ref', 'HEAD').stdout.trim();

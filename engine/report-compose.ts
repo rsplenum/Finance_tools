@@ -84,6 +84,8 @@ export interface ComposeInput {
   trade: { rules: TradeRules; pack?: TradePack };
   /** The level of report (engine/data/report/rules/levels.json, TIERS): Advanced, the standard form, unless another is chosen. */
   level?: LevelId;
+  /** Chapters printed though the answers give them nothing to say: the owners' own words go in them (chapter 2's). */
+  keep?: string[];
 }
 /** The levels of report, from the short to the fullest: one engine, each level choosing its chapters and parts. */
 export type LevelId = 'basic' | 'advanced' | 'professional';
@@ -204,7 +206,7 @@ class Composer {
   shown: Report;
 
   constructor(readonly x: ReportInput, readonly r: Report, readonly story: ReportStory, readonly trade: ComposeInput['trade'], readonly worth: Worth | { why: string }, readonly cases: CaseRun[], readonly statements: ComposeInput['statements'],
-    readonly tier: LevelDef = LEVEL_BY.get(DEFAULT_LEVEL) as LevelDef, readonly months?: FirstYear | Blocked) {
+    readonly tier: LevelDef = LEVEL_BY.get(DEFAULT_LEVEL) as LevelDef, readonly months?: FirstYear | Blocked, readonly skip: ReadonlySet<string> = new Set()) {
     this.shown = castReport(r);
     this.conds = this.conditions();
     const drop = new Set(this.tier.drop ?? []), defs: ChapterDef[] = [];
@@ -212,7 +214,7 @@ class Composer {
       if (!drop.has(d.id)) defs.push(d);
       for (const a of this.tier.add ?? []) if (a.after === d.id) defs.push({ no: '', id: a.id, title: a.title });
     }
-    this.form = defs.filter((d) => this.all(d.when));
+    this.form = defs.filter((d) => this.all(d.when) && !skip.has(d.id));
     let n = 0;
     for (const d of this.form) this.nums.set(d.id, /^[A-Z]$/.test(d.no) ? d.no : String(++n));
     this.fillSlots();
@@ -603,15 +605,16 @@ class Composer {
     }));
     // No buyer named is a fact still to write, never a table of "None yet" (rule 14); no seller named, no price ladder.
     if (!this.story.buyers.length) this.need(`${id}: {buyer.1}`);
-    return [
-      this.para('lede.buyers'),
-      this.story.buyers.length ? { ...this.mark(p), kind: 'picture', name: 'buyers-by-firmness', title: s('title'), note: s('note'), head: [s('head.firm'), s('head.who'), s('head.said'), s('head.date')], rows, axis: [s('firmer'), s('looser')] } : undefined,
+    const body = [
+      this.story.buyers.length ? { ...this.mark(p), kind: 'picture', name: 'buyers-by-firmness', title: s('title'), note: s('note'), head: [s('head.firm'), s('head.who'), s('head.said'), s('head.date')], rows, axis: [s('firmer'), s('looser')] } as Block : undefined,
       this.para('pack.buyers'),
       this.para('pack.terms'),
-      this.story.sellers.length ? { ...this.mark(pl), kind: 'picture', name: 'price-ladder', title: l('title'), note: l('note'), head: [l('head.who'), l('head.band'), l('head.note')], rows: [...this.story.sellers.map((v): Row => ({ cells: [typedCell(v.who), typedCell(v.band), typedCell(v.note)] })), ...ours] } : undefined,
+      this.story.sellers.length ? { ...this.mark(pl), kind: 'picture', name: 'price-ladder', title: l('title'), note: l('note'), head: [l('head.who'), l('head.band'), l('head.note')], rows: [...this.story.sellers.map((v): Row => ({ cells: [typedCell(v.who), typedCell(v.band), typedCell(v.note)] })), ...ours] } as Block : undefined,
       this.para('market.reading'),
-      this.para('market.limit'),
     ];
+    // REV46 (UX-46.4): nothing from the answers, no chapter: the lede and the limit alone would be a page of what is not there.
+    if (!body.some(Boolean)) return [];
+    return [this.para('lede.buyers'), ...body, this.para('market.limit')];
   }
   unit(): (Block | undefined)[] {
     const pid = 'picture.process', p = this.piece(pid) as Piece, s = (k: string) => this.say(pid, k) ?? [];
@@ -1028,8 +1031,14 @@ function prepare(c: ComposeInput): Composer | Needs | Blocked {
 export function composeReport(c: ComposeInput): Composed | Needs | Blocked {
   const m = prepare(c);
   if (!(m instanceof Composer)) return m;
-  const cover = m.cover(), summary = m.summary().filter((b) => !hollow(b)), chapters = m.chapterDefs().map((d) => m.chapter(d));
-  return { cover, summary, chapters, reading: m.conds['reading.comfortable'] ? 'comfortable' : m.conds['reading.tight'] ? 'tight' : 'short', used: [...m.used].sort(), missing: m.needs };
+  const first = m.chapterDefs().map((d) => m.chapter(d));
+  // REV46 (UX-46.4): a chapter with nothing to say from the answers is not printed, and the rest are numbered without a gap:
+  // put together again without it, so every "Chapter 6" in the words names the chapter as printed. Its needs still stand.
+  const empty = first.filter((ch) => !ch.blocks.length && !/^[A-Z]$/.test(ch.no) && !c.keep?.includes(ch.id)).map((ch) => ch.id);
+  const k = empty.length ? new Composer(m.x, m.r, m.story, m.trade, m.worth, m.cases, m.statements, m.tier, m.months, new Set(empty)) : m;
+  const cover = k.cover(), summary = k.summary().filter((b) => !hollow(b)), chapters = k === m ? first : k.chapterDefs().map((d) => k.chapter(d));
+  if (k !== m) for (const n of m.needs) if (!k.needs.includes(n)) k.needs.push(n);
+  return { cover, summary, chapters, reading: k.conds['reading.comfortable'] ? 'comfortable' : k.conds['reading.tight'] ? 'tight' : 'short', used: [...k.used].sort(), missing: k.needs };
 }
 
 /** Which of the words' conditions hold for these facts: for the tests, and for the marked copy. */

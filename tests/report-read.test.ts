@@ -17,7 +17,8 @@ import { ID_SAID } from '../site/src/ids';
 const TODAY = new Date().toISOString().slice(0, 10);
 // The example's facts under another name: the owners' own report, so its chapters are theirs to read.
 const X = reportExample(), OWN: ReportState = { ...X, doc: { ...X.doc, name: 'Asha Snacks', address: 'Plot 4, Sinnar' } };
-const tree = (s: ReportState, today = TODAY) => composeReport(treeInput(s, preview(s), today)) as Composed;
+// Every chapter kept, empty or not, to read what each would say: the paper leaves out one with nothing to say (UX-46.4).
+const tree = (s: ReportState, today = TODAY) => composeReport({ ...treeInput(s, preview(s), today), keep: [...READ_CHAPTERS] }) as Composed;
 const chapter = (s: ReportState, id: string, today = TODAY) => tree(s, today).chapters.find((c) => c.id === id)!;
 const fp = (s: ReportState, id: string, today = TODAY) => fingerprint(chapter(s, id, today), readSkip(today));
 // Records as the page keeps them: every field there, '' until typed.
@@ -150,6 +151,13 @@ describe('nothing empty on the paper', () => {
     expect(people.missing).toEqual(['fact.promoter: {past}']);
     const named = { ...S, story: { promoters: [owner('Asha Patil')] } }, only = chapter(named, 'people').blocks.find((b) => b.kind === 'facts' && b.title?.[0]?.t === 'typed');
     expect(only && only.kind === 'facts' && only.rows).toEqual([]);
+  });
+  it('a chapter with nothing to say is not printed, the rest numbered without a gap; its needs still stand (UX-46.4)', () => {
+    const c = composeReport(treeInput(S, preview(S), TODAY)) as Composed;
+    expect(c.chapters.map((ch) => ch.id)).not.toContain('buyers');
+    expect(c.chapters.filter((ch) => !/^[A-Z]$/.test(ch.no)).map((ch) => ch.no)).toEqual(c.chapters.filter((ch) => !/^[A-Z]$/.test(ch.no)).map((_, i) => String(i + 1)));
+    expect(c.missing).toContain('picture.buyers-by-firmness: {buyer.1}');
+    expect(c.chapters.every((ch) => ch.blocks.length > 0)).toBe(true);
   });
   it('no buyer named: no table of “None yet”, no sentence pointing at it, and the buyers named as missing', () => {
     const buyers = chapter(S, 'buyers'), text = JSON.stringify(buyers.blocks);

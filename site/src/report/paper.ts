@@ -1,6 +1,6 @@
 /**
- * The project report's paper, made from the report factory's document tree (PAPER2a, D-DOC-24): the cover, the project
- * in brief, chapters 1 to 12, Annex A (the statements, the ratios worked out, the return, the repayment) and Annex B, in
+ * The project report's paper, made from the report factory's document tree (PAPER2a, D-DOC-24): the cover,
+ * At a glance (the case, then the findings), chapters 1 to 12, Annex A (the statements, the ratios worked out, the return, the repayment) and Annex B, in
  * the tree's own order and words, written as one `Doc` that the three writers print (site/src/doc/: PDF, Excel, Word).
  *
  * Nothing here writes a sentence or works out a figure (rule 12): every word and figure is the tree's (engine/
@@ -26,14 +26,11 @@ export interface PaperMeta {
   exact?: Record<string, ExactTable>;
   /** Parts the page adds after Annex A: the working the tree does not print yet (the month-by-month schedule, the rules). */
   more?: Part[];
-  /** The page's own answers to put in the brief after what is still needed: each ratio against its benchmark (D-DOC-31). */
-  brief?: Block[];
-  /** At a glance (GLANCE1): the findings packed on one page after the cover, no prose: the key figures, the DSCR and the
-   *  profit and loss a bar a year, the returns; each ratio against its benchmark stays in the brief. */
+  /** At a glance (REV46, the sheet's): page 1 the case organised, the key figures, the cost beside the means of finance and
+   *  the answers by head. */
   glance?: Block[];
-  /** What the owners are still to write for the story chapters (the tree drops each sentence that lacks one): listed in
-   *  the brief, not counted as Provisional, since no figure waits on them. */
-  toWrite?: string[];
+  /** At a glance, page 2: the findings, each ratio against its benchmark, the returns, the year-by-year pictures. */
+  findings?: Block[];
   /** The borrower's own words, as ticked on the page, printed after chapter 2 under their own headings. */
   words?: [string, string][];
   /** The chapters of words the owners have not yet read and confirmed (WRITE1): each keeps its number and title, and
@@ -243,18 +240,19 @@ function blocksOf(b: TreeBlock, c: Composed, exact?: Record<string, ExactTable>)
   }
 }
 
-/** The paper: the tree's cover, the findings at a glance, its summary as "The project in brief", each chapter and annex from a new page. */
+/** The paper: the tree's cover, At a glance on two pages (the case, then the findings, closed by its summary), each chapter and annex from a new page. */
 export function paperFromTree(c: Composed, meta: PaperMeta): Doc {
   const [front, ...coverRest] = c.cover;
   const facts = front?.kind === 'facts' ? front.rows.map(([k, v]) => [textOf(k), textOf(v)] as [string, string]) : [];
   const name = front?.kind === 'facts' ? textOf(front.title) : '';
   const version =facts.find(([k]) => /^report$/i.test(k))?.[1] ?? '';
   const date = facts.find(([k]) => /^date$/i.test(k))?.[1] ?? '';
-  const n = meta.needs.length, provisional = n ? { title: `Provisional: ${n} still needed`, text: 'What is still needed is listed at the head of The project in brief. The report is to be submitted once it is complete.' } : undefined;
+  const n = meta.needs.length, provisional = n ? { title: `Provisional: ${n} still needed`, text: 'What is still needed is listed at the head of At a glance. The report is to be submitted once it is complete.' } : undefined;
   const coverParas = coverRest.filter((b) => b.kind === 'para').map((b) => ({ kind: 'text', text: textOf((b as Extract<TreeBlock, { kind: 'para' }>).spans), small: true }) as Block);
   const contents = coverRest.find((b) => b.kind === 'list');
   const words: Block[] = (meta.words ?? []).flatMap(([label, text]): Block[] => [{ kind: 'heading', text: label }, { kind: 'text', text }]);
-  const chapterParts: Part[] = c.chapters.map((ch) => {
+  // UX-46.4: a chapter with nothing to say from the answers is not printed: no page with only its title.
+  const chapterParts: Part[] = c.chapters.filter((ch) => meta.unread?.includes(ch.id) || ch.blocks.length > 0 || (ch.id === 'what' && words.length > 0)).map((ch) => {
     const title = textOf(ch.title), annex = /^[A-Z]$/.test(ch.no), section = annex ? `Annex ${ch.no}. ${title}` : `${ch.no}. ${title}`;
     const unread = meta.unread?.includes(ch.id), own = ch.blocks.flatMap((b) => blocksOf(b, c, meta.exact));
     const blocks: Block[] = [{ kind: 'title', text: section, small: true }, ...(unread ? [{ kind: 'text', text: UNREAD_LINE } as Block] : own)];
@@ -266,29 +264,30 @@ export function paperFromTree(c: Composed, meta: PaperMeta): Doc {
     if (meta.record && (is >= 0 || own.some(isRecord))) blocks.splice(is >= 0 ? is + 2 : 2, 0, { kind: 'text', text: meta.record, small: true });
     return { name: annex ? `Annex ${ch.no}` : `${ch.no} ${title}`.slice(0, 31), section, blocks };
   });
-  const brief: Part = {
-    name: 'In brief', section: 'The project in brief',
-    blocks: [
-      { kind: 'title', text: 'The project in brief', small: true },
-      ...(n ? [{ kind: 'box', title: `Provisional: ${n} still needed`, items: meta.needs } as Block] : []),
-      ...(meta.toWrite?.length ? [{ kind: 'box', title: 'Still to be written by the owners', items: meta.toWrite } as Block] : []),
-      ...(meta.brief ?? []),
-      ...c.summary.flatMap((b) => blocksOf(b, c, meta.exact)),
-    ],
-  };
+  // REV46: one At a glance on pages 1 and 2, the case then the findings; the tree's summary closes the findings with only
+  // what it alone says, in its favour and to watch. Its request, first year, money and dial repeat the head's figures and
+  // the bars above, and its list of what is still to be done is Chapter 12's: each said once (UX-46.5).
+  const ownWords = c.summary.filter((b) => /^summary\.(favour|watch)@/.test(b.piece)).flatMap((b) => blocksOf(b, c, meta.exact));
+  // The verdict in words straight under the benchmarks it reads, before the bars.
+  const found = meta.findings ?? [], at = found.findIndex((b) => b.kind === 'tests') + 1;
+  const glance: Part[] = [
+    { name: 'At a glance', section: 'At a glance', blocks: [{ kind: 'title', text: 'At a glance', small: true },
+      ...(n ? [{ kind: 'box', title: `Provisional: ${n} still needed`, items: meta.needs } as Block] : []), ...(meta.glance ?? [])] },
+    { name: 'Findings', section: 'At a glance: the findings', blocks: [{ kind: 'title', text: 'At a glance: the findings', small: true },
+      ...found.slice(0, at), ...ownWords, ...found.slice(at)] },
+  ];
   return {
     title: meta.title, header: meta.header, footer: [version && `Report ${version.replace(/^No\. /, 'no. ')}`, date].filter(Boolean).join(' · '),
     ...(n ? { mark: 'Provisional' } : {}), ...(meta.author ? { author: meta.author } : {}), creator: meta.creator,
     workbookNote: 'Each cell holds the report’s figure as printed; the statements in Annex A hold the exact figures in whole rupees. There are no formulas.',
     parts: [
       { name: 'Cover', blocks: [
-        // No figure on the cover (D-UX-437): the request is At a glance's and the brief's, never said a third time.
+        // No figure on the cover (D-UX-437): the request is At a glance's, never said twice.
         { kind: 'cover', kicker: 'Project report', title: name || 'Project report', lines: [], facts: facts.filter(([k, v]) => v && !/request/i.test(k)), ...(provisional ? { mark: provisional } : {}) },
         ...coverParas,
         { kind: 'contents', title: contents?.kind === 'list' ? textOf(contents.title) || 'Contents' : 'Contents' },
       ] },
-      ...(meta.glance?.length ? [{ name: 'At a glance', section: 'At a glance', blocks: [{ kind: 'title', text: 'At a glance', small: true }, ...meta.glance] } as Part] : []),
-      brief, ...chapterParts.flatMap((p) => (p.section?.startsWith('Annex A.') ? [p, ...(meta.more ?? [])] : [p])),
+      ...glance, ...chapterParts.flatMap((p) => (p.section?.startsWith('Annex A.') ? [p, ...(meta.more ?? [])] : [p])),
       ...(chapterParts.some((p) => p.section?.startsWith('Annex A.')) ? [] : meta.more ?? []),
     ],
   };

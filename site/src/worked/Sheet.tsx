@@ -12,7 +12,8 @@
  * eased the same way.
  */
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { Component, h, render, type ComponentChildren, type VNode } from 'preact';
+import { Component, h, render, type ComponentChildren, type RefObject, type VNode } from 'preact';
+import { BUTTON } from '../fields';
 
 /** The VirtualKeyboard API (Chromium on Android); absent elsewhere. */
 type Keyboard = { overlaysContent: boolean };
@@ -125,4 +126,39 @@ export function useStepPop(names: Record<string, string>, done = 'Done') {
     <div class="mt-6"><button type="button" data-testid="step-pop-done" class="inline-flex min-h-11 items-center rounded-full bg-ink px-5 text-base font-semibold text-canvas hover:bg-ink/85" onClick={close}>{done}</button></div>
   </Sheet>;
   return { at: at?.id, open, close, place, sheet };
+}
+
+/**
+ * The paper opened to read (TWIN-AG: the stack's preview and the project report's were one dialog written twice). A modal
+ * with its title, the caller's own buttons, Larger and a close; the paper scrolls in its body ([data-paper-scroll], which the
+ * caller scrolls to a part) and a tap on it brings it close where it was tapped, a second tap takes it back: the phone's way
+ * to read a line. Without `paper`, the children sit in a plain body. Larger is let go when it closes. Test ids: `${tid}-sheet`,
+ * `${tid}-size`, `${tid}-close`.
+ */
+export function Peek({ dialogRef, tid, title, paper, tools, close = 'Close', closeClass = BUTTON, onClose, children }: {
+  dialogRef: RefObject<HTMLDialogElement>; tid: string; title: string;
+  /** The paper to read; when absent, the children in a plain body and no Larger. */
+  paper?: ComponentChildren;
+  /** Buttons before Larger. */
+  tools?: ComponentChildren;
+  close?: string; closeClass?: string; onClose?: () => void; children?: ComponentChildren;
+}) {
+  const [large, setLarge] = useState(false);
+  const zoom = (e: MouseEvent) => {
+    const inner = e.currentTarget as HTMLElement, box = inner.parentElement!, sheet = inner.getBoundingClientRect(), at = box.getBoundingClientRect();
+    const fx = (e.clientX - sheet.left) / sheet.width, fy = (e.clientY - sheet.top) / sheet.height, x = e.clientX - at.left, y = e.clientY - at.top;
+    setLarge(!large);
+    requestAnimationFrame(() => { const r = inner.getBoundingClientRect(); box.scrollTo({ left: Math.max(0, fx * r.width - x + 12), top: Math.max(0, fy * r.height - y + 12) }); });
+  };
+  return <dialog ref={dialogRef} data-testid={`${tid}-sheet`} aria-labelledby={`${tid}-h`} class="peek" onClose={() => { setLarge(false); onClose?.(); }}>
+    <div class="peek-head">
+      <h2 id={`${tid}-h`} class="mr-auto font-medium text-ink">{title}</h2>
+      {tools}
+      {paper && <button type="button" data-testid={`${tid}-size`} class={BUTTON} aria-pressed={large} onClick={() => setLarge(!large)}>Larger</button>}
+      <button type="button" data-testid={`${tid}-close`} class={closeClass} onClick={() => dialogRef.current?.close()}>{close}</button>
+    </div>
+    {paper
+      ? <div data-paper-scroll class="peek-body"><div class={`peek-paper${large ? ' peek-large' : ''}`} onClick={zoom}>{paper}</div></div>
+      : <div class="peek-body">{children}</div>}
+  </dialog>;
 }

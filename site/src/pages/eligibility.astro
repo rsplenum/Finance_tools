@@ -4,7 +4,7 @@ import Base from '../Base.astro';
 import { EligibilityTool } from '../eligibility/Eligibility';
 ---
 <Base name="Loan eligibility" description="How much loan can your income support? Every income counted the way a lender counts it, for up to four applicants: the largest loan four ways (one EMI, tiers as each applicant retires, equal principal, a rising EMI), and what a wanted loan needs." look="new">
-  <div data-tool data-measure class="mx-auto max-w-3xl px-4 pt-8 pb-16 sm:px-8 sm:pt-14 lg:max-w-[77rem] lg:px-14">
+  <div data-tool data-measure="railed" class="mx-auto max-w-3xl px-4 pt-2 pb-16 sm:px-8 sm:pt-3 lg:max-w-[84rem] lg:px-14">
     <EligibilityTool client:load />
   </div>
 </Base>

@@ -250,10 +250,10 @@ export function Pin(p: { watch: string; state: State; word: string; a: string })
   const [on, setOn] = useState(false), seen = useRef(false);
   useEffect(() => {
     const el = document.getElementById(p.watch);
-    if (!el || typeof IntersectionObserver === 'undefined') return;
+    if (!el || typeof IntersectionObserver === 'undefined') { setOn(false); seen.current = false; return; }
     const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) seen.current = true; setOn(seen.current && !e.isIntersecting && e.boundingClientRect.top < 0); });
     io.observe(el);
-    return () => io.disconnect();
+    return () => { io.disconnect(); setOn(false); seen.current = false; };
   }, [p.watch]);
   return <div data-testid="answer-pin" data-on={on || undefined} data-state={p.state} data-under-bar aria-hidden="true" class="ans-pin">
     <p><b class={p.state === 'short' || p.state === 'cannot' ? 'text-bad' : undefined}>{p.word}</b> {keepYears(p.a)}</p>

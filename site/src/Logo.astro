@@ -7,7 +7,7 @@
  */
 import { SITE_NAME } from './site';
 
-interface Props { class?: string }
-const { class: cls = '' } = Astro.props;
+interface Props { class?: string; current?: boolean; navItem?: boolean }
+const { class: cls = '', current, navItem = false } = Astro.props;
 ---
-<a href="/" data-logo class:list={['logo font-heading leading-none font-medium no-underline', cls]}><span class="sr-only">{SITE_NAME}</span><span aria-hidden="true"><span class="logo-a"><span lang="en">Artha</span><span lang="hi">अर्थ</span></span><span class="logo-g">ganit</span></span></a>
+<a href="/" data-logo aria-current={current ? 'page' : undefined} class:list={['logo font-heading leading-none font-medium no-underline', navItem && 'logo-nav', cls]}><span class="sr-only">{SITE_NAME}</span><span aria-hidden="true"><span class="logo-a"><span lang="en">Artha</span><span lang="hi">अर्थ</span></span><span class="logo-g">ganit</span></span></a>

@@ -9,6 +9,8 @@
 import { PartnersBoxes } from '../Partners';
 import { autofill, afterDraw, BUTTON, keepYears, CellInput, Choice, Counter, Dash, FILLED, focusBox, Folded, HINT, How, Ledger, Section, STATE, TextField, Tick, InAppNote, Verdict, answerRule, LINK_BUTTON, goTo } from '../fields';
 import { Downloads } from '../Downloads';
+import { isoDate } from '../download';
+import { Stack, previewStackDoc } from '../worked/Stack';
 import { boxSaid } from '../ids';
 import { cmaDoc, docNeeds, docStatus, fileName } from './document';
 import { Levels } from './Levels';
@@ -446,8 +448,24 @@ export function Download({ s, p, update, ahead, way }: { s: CmaState; p: CmaPrev
       ? <div class="mt-6">
         <p data-testid="cma-doc-status" class={`${STATE} ${own.length ? 'text-warn' : 'text-ink'}`}>{!own.length && <Tick />}{docStatus(s, p)}</p>
         {own.length > 0 && <ul data-testid="cma-doc-needs" class="mt-1 list-disc space-y-0.5 pl-5 text-sm text-ink-muted">{own.map(docItem)}</ul>}
-        <Downloads pre="cma" doc={(today) => cmaDoc(s, p, today, ahead, way)} name={(kind) => fileName(s, p, kind)} />
-        <InAppNote id="cma-in-app" />
+        <Stack
+          doc={previewStackDoc(cmaDoc(s, p, isoDate(new Date()), ahead, way), {
+            kicker: 'CMA Data',
+            title: f.name?.trim() || 'CMA Data Report',
+            sub: way === 'none' ? 'New / no audited books' : 'Credit Monitoring Arrangement',
+            facts: [
+              ['Business', f.name ?? ''],
+              ['Lender', f.lender ?? ''],
+              ['Prepared by', f.preparedBy ?? ''],
+            ],
+          })}
+          pages={[]}
+          only={3}
+          tid="cma-stack"
+        >
+          <Downloads pre="cma" cards doc={(today) => cmaDoc(s, p, today, ahead, way)} name={(kind) => fileName(s, p, kind)} />
+          <InAppNote id="cma-in-app" />
+        </Stack>
       </div>
       : null}
   </Section>;
