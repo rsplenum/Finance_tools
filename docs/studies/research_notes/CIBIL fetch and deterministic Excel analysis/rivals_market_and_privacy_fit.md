@@ -1,0 +1,32 @@
+# Competitors, Market Demand, Privacy Conflict & Distribution
+
+*Prepared 12-12-2026. Tags: `[READ]` (fetched directly from competitor websites), `[SEARCH]` (search summaries), `[REPO]` (verified inside `Finance_tools`).*
+
+## 1. Competitive Landscape in India (Verified Dec 2026)
+
+| Competitor | Scope & Parsing Method | Verified Pricing (`[READ]`) | Strengths & Weakness vs FinSight |
+|---|---|---|---|
+| **Precisa (`[READ]` `precisa.in/pricing/`, `precisa.in/credit-bureau-report-analysis/`)** | Bank Statement + GSTR + ITR + **Credit Bureau Analyser** (3 DPD windows `0–6m`, `7–12m`, prior; EMI-vs-bank debit gap; 0–1,000 Precisa Score; Excel + CAM export; AA connector). Uses AI-powered extraction (`[READ]`). | **Free Trial:** `₹0` (7 days, 3 accounts). **Pay-Per-Use:** `₹100/bank account`. **Pay-As-You-Go:** `₹14,000/yr` (200 bank accounts). **Credit Bureau Analysis + AA + API:** **Custom enterprise plan only (`[READ]`).** | Strongest B2B analytical rival for NBFCs/banks/CAs — **locks Credit Bureau analysis behind Custom enterprise quotes**, leaving solo DSAs, CAs, and applicants unserved at self-serve pricing. |
+| **StatementIQ (`[READ]` `statementiq.in/pricing`, `/financial-documents`)** | Bank Statement + **CIBIL Bureau PDF** ("score, facilities, enquiries") + ITR + GST + Salary -> `Applicant 360` Excel/PDF CAM, FOIR, eligibility. Markets **AI Statement Intelligence (`[READ]`)**. | **Personal:** First statement `₹0` (web view), **`₹99` Excel/PDF export**, `₹249/mo` (10 reports), `₹499/mo` (25 reports). **B2B (CA/DSA/NBFC):** Basic `₹4,999/mo` (`₹49,990/yr`, 5 seats), Pro **`₹14,999/mo`** (`₹1,49,990/yr`, **CIBIL merge view**, Parse API), Enterprise `₹49,999/mo`. | Closest full-stack rival! Notice it charges `₹99` for single Excel/PDF download and reserves **CIBIL + GST/ITR merge views for `₹14,999/mo` Pro**, AND uploads files to its server ("files purged after 30 days" `[READ]`). |
+| **ScoreMe (`[READ]` `scoreme.in`)** | Enterprise AI platform: **Bureau Data Analyzer** + Bank/GSTR/ITR/Legal Data Analyzers (`200+ Financial Institutions`, `30L+ Cr AUM` claimed). | Enterprise custom pricing only (`[SEARCH]` / `[READ]` demo-gated). | Built for large institutional lenders, not self-serve borrowers, CAs, or micro-DSAs. |
+| **Parsify (`[READ]` `parsify.in`)** | AI bank statement PDF-to-Excel/Tally converter (`2,400+ finance teams`, `60-min auto-purge`, `5 free trial pages`). | SaaS pay-per-page/plan (`[READ]`). | Focused on bank statements into Tally, not specialized 36M DPD repayment history analysis. |
+| **FinBox (`[READ]` `finbox.in`)** | Enterprise credit infrastructure (`$40M Series B`, `BankConnect`, `Sentinel` BRE + bureau orchestration). | Enterprise B2B API contracts. | Regulated lender infrastructure — zero overlap with self-serve PDF-to-Excel tools. |
+
+## 2. Why "Deterministic Client-Side (No AI, Zero Server Upload)" Is a Real Differentiator
+1. **Trust & Privacy Compliance:** Every B2B rival (`StatementIQ` 7–30 day storage, `Parsify` 60-min server purge, `Precisa` cloud processing) requires **uploading raw financial/credit PDFs to third-party servers**. Under DPDP Act 2023 and RBI secrecy sensitivities, CAs, loan officers, and borrowers actively distrust uploading unmasked PAN + full CIBIL histories onto unknown cloud SaaS sites. Running **`pdfjs-dist` + deterministic TS + `xlsx.ts` inside the user's browser** guarantees **0 bytes uploaded** — a concrete, testable security moat.
+2. **No "AI Hallucination" Risk on Repayment Grids:** Credit managers distrust AI/LLMs reading `000` vs `030` vs `XXX` tables without deterministic guarantees. Fail-closed deterministic geometry parsing with an explicit **`QA & Page-Line Trace` sheet** beats opaque AI scores.
+3. **Price & Latency Disruption:** Zero server LLM/compute per PDF means FinSight can keep unit margins near **~97.6%** (only Razorpay `2.36%` fee) while offering a generous free preview (matching `price.json`'s watermarked-preview / `₹99–₹249` single clean export DNA) and undercutting `StatementIQ`'s `₹14,999/mo` CIBIL Pro tier cleanly for solo CAs and DSAs.
+
+## 3. Who Pays & How It Connects to FinSight's Existing Funnel (`[REPO]`)
+- **Primary Buyers:**
+  1. **Independent DSAs / Loan Consultants (`SUBS10` firm seats):** Handle 10–100 loan files/month (`HL`, `LAP`, `BL`, `CC`). Manually checking a 25-page CIBIL PDF for hidden `030` DPDs, overlimit cards, and `Joint` vs `Individual` EMIs wastes 30–45 minutes per applicant; a 10-second `.xlsx` repayment workbook + FOIR feed saves real billable hours.
+  2. **Chartered Accountants & MSME Borrowers preparing for bank sanctions:** Need to check why a `CMR-7` or `030` DPD happened 14 months ago before filing a CMA / Project Report on FinSight (`D-BIZ-47`, `ELIG4`).
+- **Secondary Buyers (Retail Borrowers):** Individual applicants preparing for home/business loans paying ₹99–₹199 once to audit their own free annual FFCR report and pre-fill `/eligibility/`.
+- **Wait — Strategic Warning on Priority (`D-BIZ-52`, `[REPO]`):** `docs/DECISIONS.md` (`D-BIZ-52`) already locks the pre-launch build queue (`27` open `TODO.md` rows + `SUBS8–10` + `HOUSE1–5` + `SEO2–4` + `ISCR`). Building Option 1 right *after* `SUBS8` & `ELIG4` cleanly extends `ELIG4` (`docs/rows/ELIG2.md`) — whereas chasing Option 2/3 live fetching today would derail the launch for CISA audits and Mumbai servers.
+
+## 4. Privacy, Decision-Log & Trademark Alignment Required
+- **If Option 1 (Recommended) is chosen:**
+  - Keeps `site/src/privacy.ts` *"No tool asks for a PAN..."* intact because no server API call collects PAN! Still add an explicit `CIBIL Report Analyser` note confirming the PDF is unlocked, parsed, masked, and converted to `.xlsx` solely inside the browser without ever leaving the device (`D-BIZ-47`).
+  - Converts **`ELIG4` (`docs/TODO.md`)** from an AI-pointer read (`worker/src/read.ts`) into a shared deterministic library usable by both `/eligibility/` and a standalone `/cibil-to-excel/` (named `/credit-report-analyser/` per `docs/TRADEMARKS.md` rule 7!).
+- **Trademark Compliance (`docs/TRADEMARKS.md` rules 1, 5, 7, 10):**
+  - URL slug and page `<title>` must **NOT** be `/cibil-...` or `"CIBIL Analyser"` (Rule 7: *"No brand in the domain, the site name, a page's address or its title"*). Instead use `/credit-report-to-excel/` or `"Credit Report Repayment Analyser (CIBIL, Experian formats)"` with plain-text trademark notice (`Rule 4`, first two sentences) and zero Google Ads bidding on `"CIBIL"` (`Rule 10`).
