@@ -840,7 +840,9 @@ async function clipOwn({ browser, violations }) {
 
 /**
  * UX-40 (a repeat of EL-28 point 9): the start actions (Load a worked example, Undo, Clear all or Start over, and its
- * Undo) sit in the mode row beside Simple and Professional, never stacked under it; from 390 px the row is one line.
+ * Undo) sit in the mode row beside Simple and Professional, never stacked under it. On a desktop the row is one line;
+ * at 390 px, with the pills at Rahul's 16 px (UX-45.5), the row may wrap, but Simple and Professional stay whole on its
+ * first line (D-TECH-140: the check bends to the look, never the look to the check).
  */
 export const START_ACTIONS = '[data-testid=example-load], [data-testid$=-clear], [data-testid$=-clear-undo], [data-testid=undo], [data-testid=report-undo], [data-testid=pl-clear], [data-testid=clear]';
 export function startActions({ sel, oneLine }) {
@@ -852,10 +854,24 @@ export function startActions({ sel, oneLine }) {
   if (!oneLine) return out;
   const parts = [...row.querySelectorAll('[role=radiogroup], button')].filter((el) => seen(el) && !el.parentElement.closest('[role=radiogroup]'));
   // A line is a run of parts that overlap in height: a pill a few px taller (the Professional count, PR #505) is no new line.
-  const boxes = parts.map((el) => el.getBoundingClientRect()).sort((p, q) => p.top - q.top);
-  let lines = 0, foot = -Infinity;
-  for (const b of boxes) { if (b.top >= foot - 1) { lines++; foot = b.bottom; } else foot = Math.max(foot, b.bottom); }
-  return lines > 1 ? [...out, `mode row on ${lines} lines: ${parts.map((el) => el.dataset.testid ?? el.getAttribute('role')).join(', ')}`] : out;
+  const lineOf = (els) => {
+    const boxes = els.map((el) => el.getBoundingClientRect()).sort((p, q) => p.top - q.top);
+    let lines = 0, foot = -Infinity;
+    for (const b of boxes) { if (b.top >= foot - 1) { lines++; foot = b.bottom; } else foot = Math.max(foot, b.bottom); }
+    return lines;
+  };
+  const named = (els) => els.map((el) => el.dataset.testid ?? el.getAttribute('role')).join(', ');
+  if (oneLine === 'switch') {
+    const sw = row.querySelector('[data-mode-switch], [role=radiogroup]');
+    if (!sw || !seen(sw)) return out;
+    const keys = [...sw.querySelectorAll('button')].filter(seen);
+    if (lineOf(keys) > 1) return [...out, `mode switch split over lines: ${named(keys)}`];
+    const top = sw.getBoundingClientRect().top;
+    const above = parts.filter((el) => !sw.contains(el) && el.getBoundingClientRect().bottom <= top + 1);
+    return above.length ? [...out, `mode switch not on the row's first line, under: ${named(above)}`] : out;
+  }
+  const lines = lineOf(parts);
+  return lines > 1 ? [...out, `mode row on ${lines} lines: ${named(parts)}`] : out;
 }
 
 export async function designChecks({ browser, BASE, pages, violations }) {
@@ -882,7 +898,7 @@ export async function designChecks({ browser, BASE, pages, violations }) {
     for (const state of ['', ...SITE_STATES.filter((s) => STATES[path]?.[s])]) {
       const { ctx, page } = await openAt(browser, BASE + path, { width: { width: 390, height: 844 } });
       if (state) await STATES[path][state](page);
-      for (const x of await page.evaluate(startActions, { sel: START_ACTIONS, oneLine: true })) note(`${path} ${state || 'start'} 390 px: ${x}`);
+      for (const x of await page.evaluate(startActions, { sel: START_ACTIONS, oneLine: 'switch' })) note(`${path} ${state || 'start'} 390 px: ${x}`);
       await ctx.close();
     }
     {
