@@ -753,7 +753,7 @@ export function repeatedWords(most = 3) {
       const el = n.parentElement;
       if (el && !el.closest('script, style, template, svg') && seen(el) && !reader(el)) shown += n.textContent;
       // A box's read-back ("₹10 lakh" under the digits typed) is that box's own figure in words, not a label said again.
-      if (!el || el === row || el.closest('script, style, template, svg, [id$="-said"]') || !seen(el) || reader(el) || inner(el, row)) continue;
+      if (!el || el === row || el.closest('script, style, template, svg, [id$="-said"], [data-repeat-ok]') || !seen(el) || reader(el) || inner(el, row)) continue;
       for (const t of chunks(norm(shows(el)))) got.add(t);
     }
     // The row's opening label as it shows: words for a screen reader alone are not on the screen.
@@ -763,7 +763,8 @@ export function repeatedWords(most = 3) {
   };
   const kind = (el) => `${el.tagName}.${[...el.classList].sort().join('.')}`;
   for (const box of document.querySelectorAll('body *')) {
-    // `data-repeat-ok`: a list Rahul kept with its word on every row (PR #505's live sheet and write-up, 12-12-2026).
+    // `data-repeat-ok`: a list Rahul kept with its word on every row (PR #505's live sheet and write-up, 12-12-2026), or a
+    // word each row must say, as Professional's "assumed" beside each stated assumption (CLAUDE.md 14).
     if (box.children.length < most + 1 || box.closest('script, style, template, svg, head') || box.hasAttribute('data-repeat-ok')) continue;
     const groups = new Map();
     for (const c of box.children) if (seen(c) && !reader(c) && !aside(c)) groups.set(kind(c), [...(groups.get(kind(c)) ?? []), c]);
