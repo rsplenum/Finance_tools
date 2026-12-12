@@ -268,7 +268,7 @@ export function buildReportSheet(p: ReviewProps & ReportReviewExtras): Omit<Live
     title: p.s.doc.name,
     untitled: SAY.noName,
     titleInline: p.inlineFor?.('fld-rep-name'),
-    subtitle: subParts.length ? subParts.join(' · ') : 'Project report business information sheet',
+    subtitle: subParts.length ? subParts.join(' · ') : undefined,
     subtitleInline: p.inlineFor?.('fld-rep-activity'),
     kicker: 'Business information sheet',
     endKicker: 'Business information sheet',

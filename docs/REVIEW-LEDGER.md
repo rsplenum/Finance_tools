@@ -25,6 +25,16 @@ Every point of every review, one line each, so none is lost and none need be sai
 
 ## Every tool
 
+**UX-44 (12-12-2026), Rahul in chat on PR #505 (the Antigravity layout): "fix all this as well, if antigravity created overlapping files then you should fix that."**
+
+| # | Point | Answered | Skill |
+|---|---|---|---|
+| UX-44.1 | "The empty sheet explains itself instead of showing itself. Before the first answer it's a paragraph ('This sheet writes itself…'). It would read better as the sheet's own outline (heads and empty lines) that fills in as you go." | Open | show-dont-tell |
+| UX-44.2 | "The phone shows two different counts in one bar: 'Step 1 of 11' and '16 questions left'. Pick one." **Again**: walk-and-space repeat 6, "Say it once" | Open | walk-and-space |
+| UX-44.3 | "'Worked Example' should be 'Worked example' to match the rest. The sheet's subtitle repeats its label ('Business information sheet' / 'DSCR business information sheet')." **Again**: "Say it once" | Open | show-dont-tell |
+| UX-44.4 | "Desktop feels top-heavy. The sheet panel is short at the start, so the lower half of the screen is empty." | Open | walk-and-space |
+| UX-44.5 | "Antigravity wrote its own styles (about 1,000 lines) and its own versions of parts the site already had: 15 copies now on the map. A future fix to one of those parts has to be made twice until they're merged." **Again**: O15 | Open | take-a-review (twins) |
+
 **UX-43d (11-12-2026), Rahul in chat, with a phone video of the report's Fine-tune desk, after seeing the CMA's desk on disk (REV43d).**
 
 | # | Point | Answered | Skill |

@@ -361,7 +361,7 @@ export function EstimateWorked() {
         chapters,
         title: v?.title,
         untitled: E.form.untitled,
-        subtitle: s.area.trim() ? `${s.area.trim()} ${s.unit === 'sqm' ? 'sq m' : 'sq ft'}` : 'Construction estimate sheet',
+        subtitle: s.area.trim() ? `${s.area.trim()} ${s.unit === 'sqm' ? 'sq m' : 'sq ft'}` : undefined,
         kicker: 'Estimate information sheet',
         endKicker: 'At a glance · Cost estimate',
         label: E.form.rail,

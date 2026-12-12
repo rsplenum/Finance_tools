@@ -91,7 +91,6 @@ export interface LiveSheetProps {
   kpis?: SheetKpi[];
   sideTables?: SheetFinPair;
   findings?: SheetFindings;
-  emptyHint?: string;
   phoneBarSlot?: (bar: ComponentChildren) => ComponentChildren;
   hidePhoneBar?: boolean;
   inSheet?: boolean;
@@ -428,8 +427,9 @@ export function PhoneCaseBar({
         class="flex min-h-11 w-full items-center justify-between gap-3 text-left text-sm"
       >
         <span class="min-w-0 leading-snug">
-          <span class="font-semibold text-ink">{SAY.of(at + 1, n)}</span>
-          <span class="text-ink-muted"> · {stepName}</span>
+          {/* UX-44.2: one count in the bar, the sheet's questions left; the step goes by its name. */}
+          <span class="sr-only">{SAY.of(at + 1, n)}: </span>
+          <span class="font-semibold text-ink">{stepName}</span>
           {activeKey && <span class="text-ink-muted"> · {activeKey}</span>}
         </span>
         <span data-case-left={!left ? undefined : ''} class="shrink-0 font-medium text-link">
@@ -488,10 +488,11 @@ export function LiveSheet(p: LiveSheetProps) {
     }
   });
 
-  // Only populated / flagged chapters render — zero blank dashed placeholder clutter or dead vertical space.
-  const activeChapters = p.chapters.filter(
-    (ch) => !ch.stop && (ch.lines.length > 0 || Boolean(ch.sums))
-  );
+  // UX-44.1: before the end the sheet is its own outline, every head from the first paint with empty lines under the
+  // heads not yet answered, filling in as the walk goes; at the end only the heads that hold something stay.
+  const activeChapters = atEnd
+    ? p.chapters.filter((ch) => !ch.stop && (ch.lines.length > 0 || Boolean(ch.sums)))
+    : p.chapters;
 
   const visibleKpis = activeKpis.filter((k) => {
     const val = k.value?.trim();
@@ -506,7 +507,7 @@ export function LiveSheet(p: LiveSheetProps) {
   const hasAnyContent = Boolean(title) || visibleKpis.length > 0 || Boolean(p.sideTables) || hasOpsBlock;
   const showAssumptions = (atEnd || (totalLeft === 0 && hasAnyContent)) && allAssumptions.length > 0;
 
-  const renderOpsChapters = () => (
+  const renderOpsChapters = (inSheet = false) => (
     <nav aria-label={p.label} data-steps>
       <ol class="ls-chapters-clean">
         {activeChapters.map((ch) => {
@@ -524,7 +525,7 @@ export function LiveSheet(p: LiveSheetProps) {
             >
               <button
                 type="button"
-                data-testid={p.tid(ch.id)}
+                data-testid={inSheet ? 'case-list-head' : p.tid(ch.id)}
                 aria-current={isHere ? 'step' : undefined}
                 onClick={() => closeThen(() => p.onGo(i))}
                 class="ls-ch-head"
@@ -534,13 +535,15 @@ export function LiveSheet(p: LiveSheetProps) {
                   {chLeft > 0 ? `${chLeft} left` : showKey ? ch.key : ''}
                 </span>
               </button>
-              <SheetRows
+              {ch.lines.length === 0 && !ch.sums ? (
+                <span class="ls-blank-rows" aria-hidden="true"><span /><span /></span>
+              ) : <SheetRows
                 ch={ch}
                 fresh={fresh}
                 onCloseThen={closeThen}
                 editing={editing}
                 setEditing={setEditing}
-              />
+              />}
             </li>
           );
         })}
@@ -676,7 +679,7 @@ export function LiveSheet(p: LiveSheetProps) {
             {hasRightOpsCol ? (
               <div class="ls-ops-grid">
                 <div class="ls-ops-col">
-                  {activeChapters.length > 0 && renderOpsChapters()}
+                  {activeChapters.length > 0 && renderOpsChapters(inSheet)}
                 </div>
                 <div class="ls-ops-col">
                   <div class="ls-ops-subhead">{p.findings?.ratiosTitle ?? 'Key ratios & returns'}</div>
@@ -731,27 +734,14 @@ export function LiveSheet(p: LiveSheetProps) {
                 </div>
               </div>
             ) : (
-              renderOpsChapters()
+              renderOpsChapters(inSheet)
             )}
 
             {hasFindings && p.findings?.glance && (
               <div class="ls-glance-embed">{p.findings.glance}</div>
             )}
           </section>
-        ) : (
-          !p.sideTables && visibleKpis.length === 0 && (
-            <div class="ls-empty-guide" data-testid="ls-empty-guide">
-              <p class="ls-empty-lead">
-                {p.emptyHint ?? 'This sheet writes itself word by word as you answer on the left.'}
-              </p>
-              <ul class="ls-empty-lines">
-                <li><strong>Key figures</strong> — your loan, outlay, margin and sales at a glance.</li>
-                <li><strong>Structured details</strong> — tap any item directly here to edit in place without leaving your step.</li>
-                <li><strong>Assumptions &amp; verdict</strong> — appear once all questions are answered.</li>
-              </ul>
-            </div>
-          )
-        )}
+        ) : null}
 
         {/* Stage 5: Assumptions (Numbered Notes at Foot, appear once questions are complete) */}
         {showAssumptions && (

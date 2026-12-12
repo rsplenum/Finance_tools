@@ -4262,7 +4262,9 @@ for (const [path, pre, dl, draft] of [['/cma/', 'cma', 'cma-', 'cmaK'], ['/estim
 // 84 months with a 6-month holiday, interest paid: 78 instalments, EMI 44,358.10 by the annuity formula, 44,359 rounded up.
 check('schedule-1', '/repayment-schedule/', async () => {
   const { ctx, page, v } = await open('/repayment-schedule/');
-  await page.getByTestId('schedule-needs').waitFor();
+  // UX-44 (PR #505): what is still needed is the sheet's one count on opening, not a second list.
+  await page.getByTestId('sched-left').waitFor({ state: 'attached' });
+  if (!/\d+ (question|fact)s? left/i.test((await page.getByTestId('sched-left').textContent()) ?? '')) v('schedule: the sheet does not say what is left on opening');
   await ceiling(page, v, 8, 'the repayment schedule');
   await ctx.close();
   // EMPTY1: the page opens empty, so the worked case comes back as a saved draft.

@@ -165,7 +165,7 @@ export function ExampleLink({ c, lib, onLoad, onClear, class: cls = 'mt-8', row 
           type="button"
           data-testid={active ? 'example-active' : 'example-load'}
           title={active ? (many ? `${active.name} (fictional) — tap to switch example` : `${active.name} (fictional)`) : undefined}
-          aria-label={active ? `Worked Example: ${active.name} (fictional)` : 'Worked Example'}
+          aria-label={active ? `Worked example: ${active.name} (fictional)` : 'Worked example'}
           aria-expanded={many ? open : undefined}
           aria-controls={many ? (active ? 'example-others' : 'example-cases') : undefined}
           aria-describedby={active ? undefined : 'example-line'}
@@ -179,7 +179,7 @@ export function ExampleLink({ c, lib, onLoad, onClear, class: cls = 'mt-8', row 
             }
           }}
         >
-          Worked Example
+          Worked example
         </button>
         <span class="ex-pill-clear-slot" aria-hidden={!active}>
           <span class="ex-pill-clear-inner">
@@ -212,7 +212,7 @@ export function ExampleLink({ c, lib, onLoad, onClear, class: cls = 'mt-8', row 
   return <div data-testid="example-link" class={cls}>
     <button type="button" data-testid="example-load" class="inline-flex min-h-11 items-center justify-center rounded-full bg-ink/6 px-4 text-sm font-medium text-ink hover:bg-ink/12"
       aria-expanded={many ? open : undefined} aria-controls={many ? 'example-cases' : undefined}
-      onClick={() => (many ? setOpen(!open) : onLoad(one?.id))}>Worked Example</button>
+      onClick={() => (many ? setOpen(!open) : onLoad(one?.id))}>Worked example</button>
     <p class="text-sm text-pretty text-ink-muted">{line}</p>
     {many && open && <Sheet title="Worked examples" testid="example-sheet" onClose={() => setOpen(false)}>
       <ExampleList id="example-cases" lib={lib!} onPick={(id) => { setOpen(false); onLoad(id); }} /></Sheet>}
