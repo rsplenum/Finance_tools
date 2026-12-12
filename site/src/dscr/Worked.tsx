@@ -619,13 +619,15 @@ export function DscrWorked() {
     const t = factsOf(c).find((f) => f.id === id)?.text?.trim();
     return t && t !== '—' ? t : undefined;
   };
+  // The read-back already carries its ₹ or % (factsOf); a typed figure may too: each mark said once ("₹₹10 lakh", PR #505).
+  const rupee = (t: string) => (t.startsWith('₹') ? t : `₹${t}`), pct = (t: string) => (t.endsWith('%') ? t : `${t}%`);
   const loanAmt = (c.s.loan.amount ?? '').trim();
   const loanRate = (c.s.loan.ratePct ?? '').trim();
   const loanYears = shownFact('years');
   const dscrKpis: SheetKpi[] = [
     { id: 'borrower', label: 'Borrower', value: c.s.borrower ? BORROWER_CHOICES.find((b) => b.id === c.s.borrower)?.label : undefined },
-    { id: 'loan', label: 'Loan asked', value: shownFact('amount') ? `₹${shownFact('amount')}` : (loanAmt && loanAmt !== '—' ? `₹${loanAmt}` : undefined) },
-    { id: 'rate', label: 'Rate', value: loanRate ? `${loanRate}%` : undefined },
+    { id: 'loan', label: 'Loan asked', value: shownFact('amount') ? rupee(shownFact('amount')!) : (loanAmt && loanAmt !== '—' ? rupee(loanAmt) : undefined) },
+    { id: 'rate', label: 'Rate', value: loanRate ? pct(loanRate) : undefined },
     { id: 'tenure', label: 'Tenure', value: loanYears },
   ];
   const dscrDoc = useMemo(() => (head === LAST && p.statement && !p.blocked ? statementDoc(c.s, p, isoDate(new Date()), view) : undefined), [head, c.s, p, view]);

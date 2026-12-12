@@ -9,7 +9,10 @@ async function stepTo(page, loc) {
   if (!(await loc.count())) return;
   // The answer page keeps the bank's harder tests and the loan's other ways in one closed fold under the figures
   // (ANSWER2c): a box inside it is reached as a reader reaches it, by opening the fold.
-  await loc.first().evaluate((el) => { const d = el.closest('details[data-testid="more-tests"]:not([open])'); if (d) d.open = true; });
+  // PR #505: the live sheet redraws its heads as the case fills, so a box counted here can be gone a moment later; it is
+  // then left to the act itself (and tapHead's step bar) rather than waited on for 30 s.
+  const gone = await loc.first().evaluate((el) => { const d = el.closest('details[data-testid="more-tests"]:not([open])'); if (d) d.open = true; }, undefined, { timeout: 2000 }).then(() => false, () => true);
+  if (gone) return;
   const id = await loc.first().evaluate((el) => {
     // The DSCR's guided steps (NEW1e, site/src/worked/Steps.tsx): the rail's button for the step that holds the box.
     const tab = el.closest('[data-step-panel]');
@@ -21,7 +24,7 @@ async function stepTo(page, loc) {
     for (const pre of ['dscr', 'est', 'cma', 'proj', 'sched']) for (const k of ['head', 'bar']) if (st && st.hidden && document.querySelector(`[data-testid="${pre}-${k}-${st.dataset.step}"]`)) return `${pre}-${k}-${st.dataset.step}`;
     if (st) return st.hidden && document.querySelector('[data-builder]') ? `rep:${st.dataset.step}` : null;
     return el.closest('[hidden]') && document.querySelector('[data-builder]') ? 'rep:project' : null;
-  });
+  }, undefined, { timeout: 2000 }).catch(() => null);
   if (!id) return;
   if (id.startsWith('rep:')) await repWalk(page, id.slice(4));
   else await tapHead(page, page.getByTestId(id));

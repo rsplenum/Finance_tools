@@ -459,7 +459,10 @@ export function LiveSheet(p: LiveSheetProps) {
   const atEnd = !!p.all;
 
   const sigMap = new Map<string, string>();
-  const activeKpis = (atEnd && p.findings?.kpis?.length ? p.findings.kpis : p.kpis) ?? [];
+  // A tool puts its ₹ or % before a figure the reader may have typed with one: on every tool's sheet each mark is said once
+  // ("₹₹10 lakh", PR #505).
+  const once = (v?: string) => v?.replace(/₹(\s*₹)+/g, '₹').replace(/%(\s*%)+/g, '%');
+  const activeKpis = ((atEnd && p.findings?.kpis?.length ? p.findings.kpis : p.kpis) ?? []).map((k) => ({ ...k, value: once(k.value) }));
   for (const k of activeKpis) if (k.value) sigMap.set(`kpi:${k.id}`, k.value);
   for (const ch of p.chapters) {
     for (const l of ch.lines) {

@@ -11,16 +11,18 @@ html:has([data-module-shell]) {
 [data-bar-col] {
   display: none;
 }
+/* 1024 to 1199 px: the questions keep the larger share (24rem at least) and the sheet 22 to 26rem; before, the sheet took its
+   36rem first and left the questions 304 px at 1024 (PR #505, eligibility's paper clipped). */
 @media (width >= 64rem) {
   [data-module-shell] {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(26rem, 36rem);
+    grid-template-columns: minmax(24rem, 1fr) minmax(22rem, 26rem);
     grid-template-rows: auto 1fr;
     column-gap: 2rem;
     align-items: start;
   }
   [data-module-shell][data-wide] {
-    grid-template-columns: minmax(0, 1fr) minmax(26rem, 36rem);
+    grid-template-columns: minmax(24rem, 1fr) minmax(22rem, 26rem);
   }
   [data-module-shell] > [data-desk-head] { grid-column: 1; grid-row: 1; min-width: 0; }
   [data-module-shell] > [data-desk-main] { grid-column: 1; grid-row: 2; min-width: 0; }
