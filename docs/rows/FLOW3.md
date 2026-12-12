@@ -81,3 +81,9 @@ Review (one fresh agent): two MUSTs fixed: the Undo beside "FY … removed" now 
 ## Left for the next rows
 
 The projections and the schedule, each from its demo, one a row. The CMA's walk used this row's budget, so they were not started here.
+
+## End of the CMA row (12-12-2026)
+
+- Merged: PR #521, the CMA's books in eight steps by the accounts' own sections, a ledger a step, the case rail on the right.
+- Carried: the five points under "Carried" above; the projections and the schedule are the next rows of FLOW3.
+- For Rahul: nothing waits on you; walk the CMA at the branch preview and say if it is better.
