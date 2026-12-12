@@ -25,6 +25,18 @@ Every point of every review, one line each, so none is lost and none need be sai
 
 ## Every tool
 
+**UX-45 (12-12-2026), Rahul in chat on PR #505, on the phone view: "I had worked with antigravity only on the desktop view, that's why the mobile view looks so lacking. I went for minimalism. Maybe that was a mistake, it looked nice, as you can see in desktop view."**
+
+| # | Point | Answered | Skill |
+|---|---|---|---|
+| UX-45.1 | "On phone screen there is no indicator for which module a user is working on, I suggest the tools pill changes to the name of the module the user is working on and it has a curved line underneath indicating that this is a menu." | Done: on a module page below 1024 px the pill reads the module's short name with a marigold bending line under it (the step bar's curve), which turns over when the menu opens; home keeps "Tools" (`ToolsMenu.astro`, `top-nav.css`). Shared by every module | walk-and-space |
+| UX-45.2 | "The text on the homepage and the animations are also smaller than intended, or am I mistaken?" | Not mistaken: Antigravity's one size took the phone headline from 40 px to 26 px, and the drawings, sized in em, with it. Phone now 36 px with tighter leading, the drawings grow with it; desktop kept at Rahul's 40 px (`pages/index.astro`) | walk-and-space |
+| UX-45.3 | "Change 'Worked example' to 'Example'." | Done: the pill, its pop-up title and its screen-reader names on every tool (`LoadExample.tsx`, shared). The papers' mark "Worked example: fictional" and the file names kept, to Rahul's word | show-dont-tell |
+| UX-45.4 | "The start over and clear perform the same function on CMA module, remove the start over." | Done: while the example is on, only its Clear shows, as the DSCR and the estimate already did; Start over shows only for your own figures, where it is the one way to clear (`cma/Front.tsx`) | smooth-flow |
+| UX-45.5 | "Why has the font size in simple/professional toggle and other pills become smaller?" | Antigravity cut them on phones from 16 to 13 px and 44 to 36 px tall, to keep the row on one line. Back to 16 px and 44 px on every width; the row wraps when it must, and "Example" is shorter (`ModeSwitch.tsx`, `workspace.css` .ex-pill) | walk-and-space |
+| UX-45.6 | "What is the downside to abandoning these browser based site checks … these checks must stop, they don't add any value … It should be site review. Run only the affected pages while coding … The full run would happen once, at ship. Record this as a rule." | Rule D-TECH-140 and CLAUDE.md rule 18: while coding the site check opens only the touched page or checks; `npm run verify` runs none unless `--site`; the full run once, in CI. Answered in chat on what dropping them would lose. "Site review" in its place waits on Rahul's word | take-a-review |
+| UX-45.7 | "Give me a demo of" (the message ends there) | Asked Rahul what of | |
+
 **UX-44 (12-12-2026), Rahul in chat on PR #505 (the Antigravity layout): "fix all this as well, if antigravity created overlapping files then you should fix that."**
 
 | # | Point | Answered | Skill |

@@ -1398,7 +1398,7 @@ check('dscr-9', '/dscr/', async () => {
   const round = async (from) => {
     const step = `the worked example, loaded from ${from}`;
     await page.getByTestId('example-load').waitFor();
-    if (!/^(Load a worked example|Worked example)$/.test((await page.getByTestId('example-load').innerText()).trim()) || !/fictional cases/.test((await page.locator('#example-line').textContent()) ?? '')) v(`${step}: the mode-row pill and its screen-reader description are missing`);
+    if (!/^(Load a worked example|Worked example|Example)$/.test((await page.getByTestId('example-load').innerText()).trim()) || !/fictional cases/.test((await page.locator('#example-line').textContent()) ?? '')) v(`${step}: the mode-row pill and its screen-reader description are missing`);
     await settle();
     const before = await state(), plain = await lines();
     // UX-8.5: the link opens the cases in groups, each a card; the first is the tool's long-standing case.
@@ -1412,7 +1412,7 @@ check('dscr-9', '/dscr/', async () => {
     await page.getByTestId('example-band').waitFor();
     await settle();
     if (await focused() !== 'example-band') v(`${step}: focus is on ${await focused()}, not the band`);
-    if (!/^Worked example\s+Clear$/.test((await page.getByTestId('example-band').innerText()).trim()) || !/Asha Traders/.test((await page.getByTestId('example-active').getAttribute('aria-label')) ?? '')) v(`${step}: the morphed pill reads "${await page.getByTestId('example-band').innerText()}"`);
+    if (!/^Example\s+Clear$/.test((await page.getByTestId('example-band').innerText()).trim()) || !/Asha Traders/.test((await page.getByTestId('example-active').getAttribute('aria-label')) ?? '')) v(`${step}: the morphed pill reads "${await page.getByTestId('example-band').innerText()}"`);
     await expectFigures(page, v, 'reading', `${FIG.exampleLakh}lakh 12lakh …`, step);
     if (!(await page.getByTestId('years-chart').isVisible())) v(`${step}: no DSCR by year`);
     // UX-29.2, UX-30.1: every answer is in, so it opens on the answer's own page, the rail's last stop, with its statement
@@ -1444,7 +1444,7 @@ check('dscr-9', '/dscr/', async () => {
     await page.locator('[data-testid="example-another"], [data-testid="example-active"][aria-controls="example-others"]').first().click(); // PR #505: the example's pill opens the others
     await page.locator('#example-others [data-testid^="example-pick-"]').first().click();
     await settle();
-    if (/^Worked example: (Asha Traders|Meera Foods) \(/.test((await page.getByTestId('example-active').getAttribute('aria-label')) ?? '')) v(`${step}: Load another left the first case on screen`);
+    if (/^Example: (Asha Traders|Meera Foods) \(/.test((await page.getByTestId('example-active').getAttribute('aria-label')) ?? '')) v(`${step}: Load another left the first case on screen`);
     if (await page.getByTestId('example-list').count()) v(`${step}: the list stayed open after a case was picked`);
     await page.getByTestId('example-clear').click();
     await page.getByTestId('example-load').waitFor();
@@ -2456,7 +2456,7 @@ check('report-1', '/project-report/', async () => {
   const round = async (from) => {
     const step = `the project report's worked example, loaded from ${from}`;
     await page.getByTestId('example-load').waitFor();
-    if (!/^(Load a worked example|Worked example)$/.test((await page.getByTestId('example-load').innerText()).trim()) || !/fictional cases/.test((await page.locator('#example-line').textContent()) ?? '')) v(`${step}: the mode-row pill and its screen-reader description are missing`);
+    if (!/^(Load a worked example|Worked example|Example)$/.test((await page.getByTestId('example-load').innerText()).trim()) || !/fictional cases/.test((await page.locator('#example-line').textContent()) ?? '')) v(`${step}: the mode-row pill and its screen-reader description are missing`);
     await settle();
     const before = await state();
     // UX-8.5: the link opens the cases in groups, each a card; the first is the tool's long-standing case.
@@ -2468,7 +2468,7 @@ check('report-1', '/project-report/', async () => {
     await page.getByTestId('example-band').waitFor();
     await settle();
     if (await focused() !== 'example-band') v(`${step}: focus is on ${await focused()}, not the band`);
-    if (!/^Worked example\s+Clear$/.test((await page.getByTestId('example-band').innerText()).trim()) || !/Meera Foods/.test((await page.getByTestId('example-active').getAttribute('aria-label')) ?? '')) v(`${step}: the morphed pill reads "${await page.getByTestId('example-band').innerText()}"`);
+    if (!/^Example\s+Clear$/.test((await page.getByTestId('example-band').innerText()).trim()) || !/Meera Foods/.test((await page.getByTestId('example-active').getAttribute('aria-label')) ?? '')) v(`${step}: the morphed pill reads "${await page.getByTestId('example-band').innerText()}"`);
     if (await page.locator('[data-builder]').getAttribute('data-at') !== 'check') v(`${step}: it does not open on the check`);
     if (await page.getByTestId('example-hint').count() < 15) v(`${step}: the filled figures carry no line on where each comes from`);
     if ((await state()).device !== before.device) v(`${step}: loading wrote to the device`);
@@ -2490,7 +2490,7 @@ check('report-1', '/project-report/', async () => {
     await page.locator('[data-testid="example-another"], [data-testid="example-active"][aria-controls="example-others"]').first().click(); // PR #505: the example's pill opens the others
     await page.locator('#example-others [data-testid^="example-pick-"]').first().click();
     await settle();
-    if (/^Worked example: (Asha Traders|Meera Foods) \(/.test((await page.getByTestId('example-active').getAttribute('aria-label')) ?? '')) v(`${step}: Load another left the first case on screen`);
+    if (/^Example: (Asha Traders|Meera Foods) \(/.test((await page.getByTestId('example-active').getAttribute('aria-label')) ?? '')) v(`${step}: Load another left the first case on screen`);
     if (await page.getByTestId('example-list').count()) v(`${step}: the list stayed open after a case was picked`);
     await page.getByTestId('example-clear').click();
     await page.getByTestId('example-load').waitFor();

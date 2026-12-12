@@ -420,7 +420,7 @@ function CmaOne({ example, onLoad, onClear }: { example: boolean; onLoad: () => 
     <ModeRow actions={<>
       {(example || (!held.on && !cf.client && isBlank(s, way) && !past.length && !cleared)) && <ExampleLink c={CMA_CASE} onLoad={onLoad} onClear={onClear} row />}
       {past.length > 0 && <button type="button" data-testid="undo" class={LINK_BUTTON} onClick={undo}>{F.undo}</button>}
-      {!isBlank(s, way) && <button type="button" data-testid="pl-clear" class={LINK_BUTTON} onClick={startOver}>{F.over}</button>}
+      {!example && !isBlank(s, way) && <button type="button" data-testid="pl-clear" class={LINK_BUTTON} onClick={startOver}>{F.over}</button>}
       {cleared && <p role="status" class="flex flex-wrap items-center gap-x-2 text-sm text-ink-muted">{F.overDone}
         <button type="button" data-testid="pl-clear-undo" class={LINK_BUTTON} onClick={() => { setBoth({ s: cleared.s, pencil: cleared.pencil }); setWay(cleared.way); setCleared(undefined); }}>{F.undo}</button></p>}
       {!cf.client && cf.clients?.length ? <div class="text-sm"><ClientLink f={cf} /></div> : null}

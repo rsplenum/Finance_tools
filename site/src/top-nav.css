@@ -157,3 +157,30 @@
   .tool-link,
   .tools-row { transform: none; transition: none; }
 }
+
+/* The phone's pill on a module page (UX-45.2): the module's name, with a bending line under it, the step bar's own curve,
+   that says the name opens a menu. Open, the line bends the other way. */
+.tools-here {
+  position: relative;
+  display: inline-block;
+  padding-bottom: 0.3125rem;
+  line-height: 1.1;
+}
+.tools-here-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -0.125rem;
+  width: 100%;
+  height: 0.5rem;
+  overflow: visible;
+  fill: none;
+  stroke: var(--marigold);
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.tools-here-line path { vector-effect: non-scaling-stroke; }
+details[open] .tools-here-line { transform: scaleY(-1); }
+@media (prefers-reduced-motion: reduce) { .tools-here-line { transition: none; } }

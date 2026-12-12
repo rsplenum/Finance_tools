@@ -119,7 +119,7 @@ export function ExampleList({ lib, at, onPick, id }: { lib: ExampleLibrary; at?:
     if (row) row[1].push(c); else groups.push([g, [c]]);
   }
   return <div id={id} data-testid="example-list" class="grid gap-6">
-    {groups.map(([g, cs]) => <section key={g} aria-label={g || 'Worked examples'}>
+    {groups.map(([g, cs]) => <section key={g} aria-label={g || 'Examples'}>
       {g && <h3 class="caps text-ink-muted">{g}</h3>}
       <ul class="mt-2 grid gap-2 sm:grid-cols-2" role="list">
         {cs.map((c) => <li key={c.id}>{c.id === at
@@ -142,7 +142,7 @@ export function ExampleList({ lib, at, onPick, id }: { lib: ExampleLibrary; at?:
  */
 export function ExampleLink({ c, lib, onLoad, onClear, class: cls = 'mt-8', row }: {
   c?: ExampleCase; lib?: ExampleLibrary; onLoad: (id?: string) => void; onClear?: () => void; class?: string;
-  /** In the mode row beside the pill (UX-40): morphs in place between "Worked example" and the active pill: its name (a tap picks another, with a library) and Clear. */
+  /** In the mode row beside the pill (UX-40): morphs in place between "Example" and the active pill: its name (a tap picks another, with a library) and Clear. */
   row?: boolean;
 }) {
   const active = useExampleOn();
@@ -158,14 +158,14 @@ export function ExampleLink({ c, lib, onLoad, onClear, class: cls = 'mt-8', row 
         data-example-band={active ? '' : undefined}
         tabIndex={active ? -1 : undefined}
         role={active ? 'region' : undefined}
-        aria-label={active ? `Worked example: ${active.name} (fictional)` : undefined}
+        aria-label={active ? `Example: ${active.name} (fictional)` : undefined}
         class={`ex-pill outline-none ${active ? 'is-on' : ''}`}
       >
         <button
           type="button"
           data-testid={active ? 'example-active' : 'example-load'}
           title={active ? (many ? `${active.name} (fictional) — tap to switch example` : `${active.name} (fictional)`) : undefined}
-          aria-label={active ? `Worked example: ${active.name} (fictional)` : 'Worked example'}
+          aria-label={active ? `Example: ${active.name} (fictional)` : 'Example'}
           aria-expanded={many ? open : undefined}
           aria-controls={many ? (active ? 'example-others' : 'example-cases') : undefined}
           aria-describedby={active ? undefined : 'example-line'}
@@ -179,7 +179,7 @@ export function ExampleLink({ c, lib, onLoad, onClear, class: cls = 'mt-8', row 
             }
           }}
         >
-          Worked example
+          Example
         </button>
         <span class="ex-pill-clear-slot" aria-hidden={!active}>
           <span class="ex-pill-clear-inner">
@@ -196,7 +196,7 @@ export function ExampleLink({ c, lib, onLoad, onClear, class: cls = 'mt-8', row 
         </span>
         {!active && <p id="example-line" class="sr-only">{line}</p>}
         {many && open && (
-          <Sheet title="Worked examples" testid="example-sheet" onClose={() => setOpen(false)}>
+          <Sheet title="Examples" testid="example-sheet" onClose={() => setOpen(false)}>
             <ExampleList
               id={active ? 'example-others' : 'example-cases'}
               lib={lib!}
@@ -212,9 +212,9 @@ export function ExampleLink({ c, lib, onLoad, onClear, class: cls = 'mt-8', row 
   return <div data-testid="example-link" class={cls}>
     <button type="button" data-testid="example-load" class="inline-flex min-h-11 items-center justify-center rounded-full bg-ink/6 px-4 text-sm font-medium text-ink hover:bg-ink/12"
       aria-expanded={many ? open : undefined} aria-controls={many ? 'example-cases' : undefined}
-      onClick={() => (many ? setOpen(!open) : onLoad(one?.id))}>Worked example</button>
+      onClick={() => (many ? setOpen(!open) : onLoad(one?.id))}>Example</button>
     <p class="text-sm text-pretty text-ink-muted">{line}</p>
-    {many && open && <Sheet title="Worked examples" testid="example-sheet" onClose={() => setOpen(false)}>
+    {many && open && <Sheet title="Examples" testid="example-sheet" onClose={() => setOpen(false)}>
       <ExampleList id="example-cases" lib={lib!} onPick={(id) => { setOpen(false); onLoad(id); }} /></Sheet>}
   </div>;
 }
@@ -241,15 +241,15 @@ export function ExampleBand({ onClear, lib, onLoad }: { onClear: () => void; lib
   if (!c) return null;
   const many = !!lib && lib.length > 1 && !!onLoad;
   return <div data-testid="example-top">
-    <Band testid="example-band" label="Worked example">
-      <p tabIndex={-1} class="text-base font-semibold outline-none focus-visible:underline">Worked example: {c.name} (fictional)</p>
+    <Band testid="example-band" label="Example">
+      <p tabIndex={-1} class="text-base font-semibold outline-none focus-visible:underline">Example: {c.name} (fictional)</p>
       <span class="flex flex-wrap items-center gap-x-4">
         {many && <button type="button" data-testid="example-another" class={BAND_BUTTON} aria-expanded={open} aria-controls="example-others"
           onClick={() => setOpen(!open)}>Load another</button>}
         <button type="button" data-testid="example-clear" class={BAND_BUTTON} onClick={onClear}>Clear and start my own</button>
       </span>
     </Band>
-    {many && open && <Sheet title="Worked examples" testid="example-sheet" onClose={() => setOpen(false)}>
+    {many && open && <Sheet title="Examples" testid="example-sheet" onClose={() => setOpen(false)}>
       <ExampleList id="example-others" lib={lib!} at={c.id} onPick={(id) => { setOpen(false); onLoad!(id); }} /></Sheet>}
   </div>;
 }
