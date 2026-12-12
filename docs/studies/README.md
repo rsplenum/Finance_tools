@@ -1,5 +1,25 @@
 # Studies
 
+## Credit report fetching & deterministic repayment-history Excel module (12-12-2026)
+
+A study only: nothing on the site, worker, or engine is changed. Rahul's ask: the feasibility of creating a module for fetching CIBIL reports and turning them into Excel files for an applicant's credit repayment history analysis using deterministic code, not AI.
+
+### Outcome (in one paragraph)
+**NO-GO** on automated backend CIBIL fetching (Options 2 & 3). Becoming a **Specified User** under **RBI CIC Directions, 2025 (`para. 14(3)`, updated 01 Jul 2026)** requires an Indian-incorporated company with `₹2 crore+` net worth, `≤ 26%` promoter shareholding, 3+ years experience, half-yearly **CISA** IS audits, and India-only hosting (impossible for a sole proprietorship per `D-BIZ-48` and unsupported on Cloudflare D1/R2); even consent-based third-party retrieval (`para. 24`) triggers annual CISA audits (`~₹1.5L/yr`), India storage, `357` break-even users, and `-₹2.70L` 3-year Conservative loss, while API aggregators (`Surepass`, `Decentro`) enforce caller authorization (`error_unauthorized_provider`), AA excludes credit bureaus, ULI excludes non-REs, and `PAN` collection breaks `site/src/privacy.ts` and `D-BIZ-47`. **GO (right after `SUBS8` & `SEO2–4`, upgrading `ELIG4`)** on **Option 1: On-Device Deterministic Bureau PDF -> 5-Sheet Repayment-History Excel**, reading borrower-uploaded `FFCR` (`para. 21(7)` free annual full report), `myCIBIL`, or Member CIR PDFs completely in-browser via FinSight's existing `pdfjs-dist` coordinate pipeline (`site/src/cma/pdf-lines.ts`) and `xlsx.ts` workbook generator (`site/src/doc/xlsx.ts`), refusing scanned PDFs and quarantining ambiguous blocks onto a `QA_Audit_Trace` tab. Build takes **5 rows (`₹16,364` outlay, `10` founder hrs)**, upkeep **~25 hrs/yr (`₹7,740/yr`)**, breaking even at **7–13 users** with **₹9.27L–₹37.93L** 3-year net cash (**₹11,308–₹46,258/hr**).
+
+### Deliverables
+- Final report (Markdown): [`reports/CIBIL fetch and deterministic Excel analysis.md`](./reports/CIBIL%20fetch%20and%20deterministic%20Excel%20analysis.md)
+- Final report (standalone HTML, light/dark + print-ready): [`reports/CIBIL fetch and deterministic Excel analysis.html`](./reports/CIBIL%20fetch%20and%20deterministic%20Excel%20analysis.html)
+- Cost, compliance & 3-year return model (pure TypeScript, verified two ways): [`scripts/cibil-excel-model.ts`](./scripts/cibil-excel-model.ts) — run with `node docs/studies/scripts/cibil-excel-model.ts`
+
+### Research Notes (tagged `[READ]`, `[SEARCH]`, `[REPO]`, or `[CALC]`)
+- `research_notes/CIBIL fetch and deterministic Excel analysis/cicra_law_and_cibil_access.md`: CICRA 2005, RBI CIC Directions 2025 (`para. 14(3)`, `15(1)`, `21(7)`, `24`), Outsourcing Directions 2025, `privacy.ts`, `D-BIZ-47`, and `TRADEMARKS.md`.
+- `research_notes/CIBIL fetch and deterministic Excel analysis/bureau_apis_aa_and_tsp_aggregators.md`: TransUnion CIBIL API gate, Decentro/Surepass/Sandbox audit, Sahamati AA FIP scope, and RBIH ULI restrictions.
+- `research_notes/CIBIL fetch and deterministic Excel analysis/deterministic_pdf_parser_and_excel_design.md`: Browser `(x, y)` geometry extraction, password unlock, scanned-PDF refusal, calendar-aligned 36M DPD matrix, invariant checks, and 5-sheet `xlsx.ts` architecture.
+- `research_notes/CIBIL fetch and deterministic Excel analysis/rivals_market_and_privacy_fit.md`: Verified pricing/gaps (`Precisa`, `StatementIQ`, `ScoreMe`, `Parsify`, `FinBox`), client-side zero-upload moat, and `ELIG4` / `TRADEMARKS.md` alignment.
+
+---
+
 ## MSME bookkeeping module feasibility (begun 06-12-2026, completed 12-12-2026)
 
 A study only: nothing on the site or in the engine is changed. Rahul's ask: the feasibility and the technical, accuracy, legal and accounting study of a bookkeeping and accounting module for MSMEs ("all about accuracy and precision"); the cost in time and tokens to create, maintain and constantly update it; the return to expect; the UI/UX and features compelling enough for users to shift; the sources of accounting standards "from the horse's mouth"; how to market it; and the technical feasibility of turning the website into an Android and iOS app, to pursue only if the upkeep is light.

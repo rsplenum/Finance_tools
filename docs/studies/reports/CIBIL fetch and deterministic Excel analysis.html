@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Credit Report Fetching &amp; Deterministic Repayment-History Excel Module: Feasibility Study — Project FinSight</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --fg: #18181b;
+      --muted: #52525b;
+      --line: #d4d4d8;
+      --line-strong: #27272a;
+      --surface: #fafafa;
+      --accent: #0f766e;
+      --warn: #b45309;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0f1115;
+        --fg: #f4f4f5;
+        --muted: #a1a1aa;
+        --line: #27272a;
+        --line-strong: #d4d4d8;
+        --surface: #18181b;
+        --accent: #2dd4bf;
+        --warn: #f59e0b;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 2rem 1.25rem 4rem;
+      background: var(--bg);
+      color: var(--fg);
+      font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      font-variant-numeric: tabular-nums;
+    }
+    main { max-width: 56rem; margin: 0 auto; }
+    h1 { font-size: 1.9rem; line-height: 1.2; margin: 0 0 0.75rem; letter-spacing: -0.02em; }
+    h2 {
+      font-size: 1.3rem;
+      line-height: 1.3;
+      margin: 2.25rem 0 0.75rem;
+      padding-bottom: 0.35rem;
+      border-bottom: 1.5px solid var(--line-strong);
+    }
+    h3 { font-size: 1.05rem; margin: 1.4rem 0 0.5rem; }
+    p, li { margin: 0.45rem 0; }
+    ul, ol { padding-left: 1.35rem; }
+    a { color: var(--accent); text-underline-offset: 2px; }
+    hr { border: 0; border-top: 1px solid var(--line); margin: 1.75rem 0; }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.88em;
+      background: var(--surface);
+      padding: 0.1rem 0.3rem;
+      border-radius: 3px;
+      border: 1px solid var(--line);
+    }
+    .toc {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 1rem 1.25rem;
+      margin: 1.25rem 0 1.75rem;
+    }
+    .toc h2 { margin: 0 0 0.5rem; font-size: 0.9rem; text-transform: uppercase; letter-spacing: 0.04em; border: 0; padding: 0; color: var(--muted); }
+    .toc ol { margin: 0; padding-left: 1.2rem; columns: 2; column-gap: 2rem; }
+    @media (max-width: 640px) { .toc ol { columns: 1; } }
+    .table-wrap { overflow-x: auto; margin: 1rem 0 1.25rem; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+    th, td {
+      text-align: left;
+      vertical-align: top;
+      padding: 0.5rem 0.65rem;
+      border-bottom: 1px solid var(--line);
+    }
+    thead th {
+      border-bottom: 1.5px solid var(--line-strong);
+      font-weight: 600;
+      color: var(--fg);
+    }
+    .tag {
+      display: inline-block;
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      padding: 0.05rem 0.35rem;
+      border-radius: 3px;
+      border: 1px solid var(--line);
+      vertical-align: middle;
+    }
+    .tag-read { color: var(--accent); border-color: var(--accent); }
+    .tag-search { color: var(--warn); border-color: var(--warn); }
+    .tag-repo { color: var(--muted); }
+    .tag-calc { font-weight: 700; }
+    @media print {
+      body { padding: 0; background: #fff; color: #000; font-size: 10.5pt; }
+      a { color: #000; text-decoration: none; }
+      .toc { break-inside: avoid; }
+      h2 { break-after: avoid; }
+      table { font-size: 9pt; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1 id="credit-report-fetching-deterministic-repayment-history-excel-module-feasibility-study">Credit Report Fetching &amp; Deterministic Repayment-History Excel Module: Feasibility Study</h1>
+    <p><strong>Prepared for:</strong> Rahul (Project FinSight / Arthaganit)<br><strong>Date:</strong> 12 December 2026<br><strong>Scope:</strong> Study only — nothing on the site, worker, or engine is modified.<br><strong>Evidence key:</strong> Every fact is marked <strong><span class="tag tag-read">READ</span></strong> (read directly from primary page/PDF/OpenAPI doc), <strong><span class="tag tag-search">SEARCH</span></strong> (search summary where a site gated bot access), <strong><span class="tag tag-repo">REPO</span></strong> (verified inside <code>Finance_tools</code>), or <strong><span class="tag tag-calc">CALC</span></strong> (computed in <code>docs/studies/scripts/cibil-excel-model.ts</code> and verified two independent ways).</p>
+    <nav class="toc" aria-label="Contents">
+      <h2>Contents</h2>
+      <ol>
+        <li><a href="#executive-verdict-in-plain-words">Executive Verdict (In Plain Words)</a></li>
+<li><a href="#1-regulatory-fetching-analysis-why-automated-cibil-retrieval-fails-for-finsight">1. Regulatory &amp; Fetching Analysis: Why Automated CIBIL Retrieval Fails for FinSight</a></li>
+<li><a href="#2-deterministic-pdf-parsing-zero-ai-credit-analysis-design">2. Deterministic PDF Parsing &amp; Zero-AI Credit Analysis Design</a></li>
+<li><a href="#3-rivals-pricing-trademark-fit">3. Rivals, Pricing &amp; Trademark Fit</a></li>
+<li><a href="#4-cost-time-compliance-3-year-roi">4. Cost, Time, Compliance &amp; 3-Year ROI</a></li>
+<li><a href="#5-recommended-sequence-for-rahul">5. Recommended Sequence for Rahul</a></li>
+<li><a href="#6-research-artifacts-verification-script">6. Research Artifacts &amp; Verification Script</a></li>
+      </ol>
+    </nav>
+    <h2 id="executive-verdict-in-plain-words">Executive Verdict (In Plain Words)</h2>
+    <p>The user ask splits cleanly into <strong>two separate feasibility questions</strong>: <em>(A) Programmatically fetching CIBIL reports from TransUnion CIBIL / CICs</em>, and <em>(B) Deterministically parsing them (zero AI) into Excel workbooks for repayment-history analysis</em>. The answer to <em>(A)</em> is <strong>NO-GO</strong>, while the answer to <em>(B)</em> is a strong <strong>GO</strong>:</p>
+    <ol>
+<li><strong>Do NOT build backend live CIBIL fetching right now (Options 2 &amp; 3 = NO-GO):</strong><ul><li><strong>CICRA Statutory Gate (<span class="tag tag-read">READ</span> <a href="https://www.rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=12926" target="_blank" rel="noopener noreferrer">RBI CIC Directions, 2025</a>, updated July 01, 2026):</strong> Becoming a <strong>Specified User (SU)</strong> (<code>para. 14(3)</code>) is restricted to <strong>Indian-incorporated companies</strong> with <strong>₹2 crore+ audited net worth</strong>, diluted ownership (<code>≤ 26%</code> promoter group), <strong>3+ years</strong> processing CI data, <strong>half-yearly CISA IS audits</strong>, and <strong>India-only storage</strong> — disqualifying Rahul's sole proprietorship (<code>D-BIZ-48</code> <span class="tag tag-repo">REPO</span>).</li><li><strong>Third-Party Consent Gate (<code>para. 24</code>) is still too heavy for a bootstrapped tool:</strong> Even acting as an individual's consent-based agent triggers CIC financial/governance due diligence, <strong>annual CISA IS audits</strong> (<code>~₹1.5 lakh+/yr</code> <span class="tag tag-search">SEARCH</span>) submitted to the CIC Board and RBI, 6-month purge mandates, and strict <strong>India-only processing/storage (<code>para. 24(2)(vi)</code>)</strong> — which <strong>Cloudflare D1/R2 cannot satisfy</strong> (<span class="tag tag-repo">REPO</span> earlier study).</li><li><strong>No AA, ULI, or TSP Bypass (<span class="tag tag-read">READ</span>):</strong> Aggregators like <strong>Surepass</strong> (<em>"does not provide credit reports... only technical API integration support"</em>) and <strong>Decentro</strong> (<code>error_unauthorized_provider</code>) enforce your own bureau/member authorization. <strong>Account Aggregators (<code>Sahamati</code> / <code>ReBIT</code>) do NOT cover Credit Bureaus</strong> and admit only RBI/SEBI/IRDAI/PFRDA-regulated FIUs; <strong>ULI</strong> admits only Regulated Entities. Screen-scraping <code>myCIBIL</code> violates Terms of Use, CAPTCHA/OTP gates, and IT Act s. 43/66.</li><li><strong>Repo Privacy Clash (<span class="tag tag-repo">REPO</span>):</strong> Fetching CIBIL APIs forces collecting <strong>PAN, DOB, and mobile</strong>, directly breaking <code>site/src/privacy.ts</code>'s <em>"No tool asks for a PAN..."</em> pledge and <code>D-BIZ-47</code>.</li><li><strong>Financial drag (<span class="tag tag-calc">CALC</span>):</strong> Consent-fetch Option 2 takes <code>₹2,63,588</code> upfront + <code>₹2,70,212/yr</code> fixed audit/infra (<code>202–357</code> break-even users) and <strong>loses <code>-₹2,69,751</code> over 3 years</strong> in the Conservative case.</li></ul></li>
+<li><strong>DO build an On-Device Deterministic Bureau PDF -&gt; Repayment-History Excel Analyser (Option 1 = GO, upgrading <code>ELIG4</code> after pre-launch <code>SUBS8</code> &amp; <code>SEO2–4</code>):</strong><ul><li><strong>Borrowers already hold legal PDF access (<span class="tag tag-read">READ</span> RBI <code>para. 21(7)</code>):</strong> Every CIC must provide <strong>1 Free Full Credit Report (FFCR) per calendar year</strong> matching the most detailed CI version, alongside paid <code>myCIBIL</code> / bank Member CIR PDFs.</li><li><strong>Why zero-AI deterministic parsing succeeds here (unlike 50+ bank statements):</strong> India has only <strong>4 bureaus</strong> — targeting <strong>TransUnion CIBIL Consumer CIR (<code>myCIBIL</code> / <code>FFCR</code>) + Member CIR</strong> means maintaining <strong>2 core PDF templates</strong>, not 50 banks. Extending FinSight's existing <strong><code>pdfjs-dist</code></strong> coordinate reader (<code>site/src/cma/pdf-lines.ts</code> <span class="tag tag-repo">REPO</span>) and <strong><code>xlsx.ts</code></strong> stored-zip Excel builder (<code>site/src/doc/xlsx.ts</code> <span class="tag tag-repo">REPO</span>) turns uploaded electronic PDFs into a <strong>5-sheet repayment analysis <code>.xlsx</code></strong> completely inside the browser:</li><li><strong>0 bytes uploaded</strong>, <strong>0 PAN stored</strong>, <strong>0 AI/API per-report cost</strong>, <strong>0 CISA audits</strong>, full <code>D-BIZ-47</code> &amp; <code>privacy.ts</code> compliance.</li><li>Fail-closed geometry + invariant checks guarantee <strong>no silent corruption</strong>: scanned PDFs are refused on-device (<code>looksScanned</code>), and unrecognised/ambiguous blocks quarantine onto a <code>5_QA_Audit_Trace</code> tab with <code>Page / Line</code> provenance.</li><li><strong>Superior Unit Economics (<span class="tag tag-calc">CALC</span>):</strong> Builds in <strong>5 rows (<code>1S / 3M / 1L</code>, <code>10</code> founder hrs, <code>₹16,364</code> cash outlay)</strong>, runs on <strong><code>25.4 hrs/yr</code> + <code>₹7,740/yr</code> upkeep</strong>, breaks even at <strong>7–13 users</strong>, pays back in <strong>0.2–1.9 months</strong>, and projects <strong>₹9.27 lakh (Conservative) to ₹37.93 lakh (Base) 3-year net cash</strong> (<code>₹11,308/hr</code> to <code>₹46,258/hr</code> on founder time).</li></ul></li>
+</ol>
+    <hr>
+    <h2 id="1-regulatory-fetching-analysis-why-automated-cibil-retrieval-fails-for-finsight">1. Regulatory &amp; Fetching Analysis: Why Automated CIBIL Retrieval Fails for FinSight</h2>
+    <p>Under the <strong>Credit Information Companies (Regulation) Act, 2005 (CICRA)</strong>, <strong>CIC Rules/Regulations, 2006</strong>, and the consolidated <strong><a href="https://www.rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=12926" target="_blank" rel="noopener noreferrer">RBI (Credit Information Companies) Directions, 2025</a> (updated 01 Jul 2026)</strong> (<span class="tag tag-read">READ</span>), only four RBI-licensed CICs operate in India (<strong>TransUnion CIBIL, Experian, Equifax, CRIF High Mark</strong>). Every programmatic fetch route hits a hard legal, technical, or capital gate:</p>
+    <div class="table-wrap"><table><thead><tr><th>Fetch Pathway</th><th>Governing Law / Gate (<span class="tag tag-read">READ</span> / <span class="tag tag-search">SEARCH</span>)</th><th>Concrete Requirements &amp; Cost</th><th>Verdict for FinSight</th></tr></thead><tbody>
+<tr><td><strong>1. Direct Specified User (<code>para. 14(3)–(4)</code>)</strong></td><td>CICRA s. 2(1)(l), CIC Reg. 3(j), RBI CIC Directions <code>para. 14(3)</code> (<span class="tag tag-read">READ</span>)</td><td>Indian-incorporated company (not sole prop); <strong>₹2 Cr+ audited net worth</strong>; <strong>promoter equity <code>≤ 26%</code></strong>, non-promoter <code>≤ 10%</code>; <strong>3+ yrs experience</strong>; <strong>half-yearly CISA IS audit</strong>; India-only hosting; 6-mo deletion.</td><td><strong>Disqualified</strong> (<code>D-BIZ-48</code> sole proprietorship).</td></tr>
+<tr><td><strong>2. Consent-Based Third-Party Agent (<code>para. 24</code>)</strong></td><td>RBI CIC Directions <code>para. 24(1)–(4)</code> (<span class="tag tag-read">READ</span>)</td><td>CIC governance/financial due diligence; permanent verifiable electronic consent; <strong>annual CISA IS audit (<code>~₹1.5L/yr</code>)</strong> filed with CIC &amp; RBI; <strong>India-only processing/storage (<code>para. 24(2)(vi)</code>)</strong>; zero resale (<code>s. 17(4)</code>).</td><td><strong>Capital-destructive (<code>-₹2.7L</code> 3Y Cons)</strong>; breaks Cloudflare hosting &amp; <code>privacy.ts</code>.</td></tr>
+<tr><td><strong>3. TSP Aggregators (<code>Decentro</code>, <code>Surepass</code>, <code>Sandbox</code>)</strong></td><td><span class="tag tag-read">READ</span> <code>surepass_cibil.html</code>, <code>decentro_api.md</code>, <code>sandbox_pricing.html</code></td><td>Aggregators expose JSON/PDF pipes <em>only for authorized/contracted companies</em> (<code>error_unauthorized_provider</code>); <code>Surepass</code> states <em>"does not provide credit reports"</em>; <code>Sandbox</code> lists no bureau pulls.</td><td><strong>Not a license bypass.</strong></td></tr>
+<tr><td><strong>4. Account Aggregator / ULI</strong></td><td><span class="tag tag-read">READ</span> <code>sahamati_fip.html</code>, <code>sahamati_eco.html</code>, <code>rbihub.in</code></td><td>AA allows only <strong>RBI/SEBI/IRDAI/PFRDA-regulated FIUs</strong>, and <strong>CICs are not AA FIPs</strong> (AA covers Bank Deposits, GSTR, Equities, Insurance, NPS). ULI is <strong>Regulated Entities only</strong>.</td><td><strong>Ineligible.</strong></td></tr>
+<tr><td><strong>5. Headless Scraping (<code>myCIBIL</code>)</strong></td><td>Cloudflare bot gate (<span class="tag tag-read">READ</span>), IT Act s. 43/66, CIBIL ToU (<span class="tag tag-search">SEARCH</span>)</td><td>Circumvents OTP/CAPTCHA authentication and contractual ToU; breaks whenever portal markup changes.</td><td><strong>Unlawful &amp; brittle — Never build.</strong></td></tr>
+<tr><td><strong>6. User Self-Download (<code>FFCR</code>) -&gt; Browser Upload</strong></td><td>RBI CIC Directions <code>para. 21(7)</code> (<span class="tag tag-read">READ</span>), <code>D-BIZ-47</code> (<span class="tag tag-repo">REPO</span>)</td><td>Every consumer gets <strong>1 Free Full Credit Report/yr</strong> matching lender detail (<code>para. 21(7)(i)</code>), plus paid <code>myCIBIL</code>/bank Member PDFs. Processed 100% in-browser.</td><td><strong>Recommended (Zero legal friction).</strong></td></tr>
+</tbody></table></div>
+    <h3 id="legal-privacy-clashes-inside-finsight">Legal &amp; Privacy Clashes Inside FinSight (<span class="tag tag-repo">REPO</span>)</h3>
+    <ul>
+<li><strong>Weekly Data Updates (<span class="tag tag-read">READ</span> RBI <code>para. 15(1)</code>):</strong> Credit institutions now submit incremental updates <strong>4 times a month (9th, 16th, 23rd, month-end)</strong> within 4 calendar days. Every exported workbook must prominently display the report's <code>Generation Date</code> and per-account <code>Date Reported</code> so stale reports are never misread as live.</li>
+<li><strong>No-PAN Rule (<code>site/src/privacy.ts</code> &amp; <code>D-BIZ-47</code>):</strong> Live API fetching (<code>decentro_api.md</code> <span class="tag tag-read">READ</span>) mandates <code>document_type: "PAN"</code> and PII transmission. On-device PDF parsing keeps FinSight's <em>"No tool asks for a PAN..."</em> commitment and <code>D-BIZ-47</code> (<em>"credit report read on the device... name, PAN and account numbers masked, file never stored"</em>) 100% intact.</li>
+</ul>
+    <hr>
+    <h2 id="2-deterministic-pdf-parsing-zero-ai-credit-analysis-design">2. Deterministic PDF Parsing &amp; Zero-AI Credit Analysis Design</h2>
+    <h3 id="2-1-can-pure-deterministic-code-parse-cibil-pdfs-reliably-without-ai">2.1 Can Pure Deterministic Code Parse CIBIL PDFs Reliably Without AI?</h3>
+    <p><strong>Yes — for electronic (text-layer) CIBIL PDFs</strong>, <em>if</em> built on coordinate geometry and fail-closed verification:</p>
+    <ul>
+<li><strong>Why bureaus differ from bank statements:</strong> Unlike <strong>50+ domestic bank statement templates</strong> (<code>parsify.html</code> <span class="tag tag-read">READ</span>), TransUnion CIBIL digital CIR PDFs fall into <strong>two dominant Consumer/Member layouts</strong> plus Commercial CCR.</li>
+<li><strong>Why naive text regex fails (<span class="tag tag-search">SEARCH</span>):</strong> Flattening PDF text loses columns, causing <code>Sanctioned Amount</code>, <code>Current Balance</code>, <code>Overdue</code>, and wrapped <code>000</code>/<code>STD</code>/<code>XXX</code> tokens to collide.</li>
+<li><strong>The Deterministic Solution (Reusing <code>Finance_tools</code> Stack <span class="tag tag-repo">REPO</span>):</strong><ul><li><strong>Browser PDF Unlock &amp; Coordinate Clustering:</strong> <code>site/src/cma/pdf-lines.ts</code> already runs <strong><code>pdfjs-dist</code></strong> client-side extracting <code>(x, y, w, str)</code>. Extend it to accept <code>password</code> locally (consumer <code>myCIBIL</code> standard: first 4 lowercase letters of name + birth <code>YYYY</code> <span class="tag tag-search">SEARCH</span>), run <code>looksScanned()</code> to <strong>reject image-only scans cleanly</strong> (never guess with noisy WASM OCR on 8pt <code>000</code>/<code>030</code>/<code>XXX</code> grids), and group items into geometric rows &amp; column bands.</li><li><strong>Versioned Template Fingerprints + Fail-Closed Quarantine:</strong> Detect exact CIBIL template version (<code>Consumer-CIR</code>, <code>Member-CIR</code>, <code>Commercial-CCR</code>, or <code>Unknown</code>). Any tradeline failing field bounds or token alignment is quarantined onto <code>5_QA_Audit_Trace</code> with exact <code>Page / Line</code> provenance (<code>D-UX-44</code> style). Zero silent mis-parsing.</li><li><strong>Calendar-Normalized 36-Month DPD Alignment:</strong> Anchor each tradeline's 36-month payment array at its own <code>Date Reported</code> (<code>YYYY-MM</code>), mapping every account onto shared <code>MMM-YY</code> columns so closed loans (<code>Aug-2024</code>) never misalign with active loans (<code>Dec-2026</code>). Parse strictly against finite DPD/Asset codes: <code>000</code>/<code>STD</code> (Clean), <code>001–030</code>/<code>SMA</code> (<code>SMA-0</code>), <code>031–060</code> (<code>SMA-1</code>), <code>061–090</code> (<code>SMA-2</code>), <code>091+</code>/<code>SUB</code>/<code>DBT</code>/<code>LSS</code> (<code>NPA</code>), and <code>XXX</code> (<code>Not Reported</code> — never coerced to <code>000</code>).</li></ul></li>
+</ul>
+    <h3 id="2-2-repayment-history-analytics-computed-deterministically-zero-ai">2.2 Repayment History Analytics Computed Deterministically (Zero AI)</h3>
+    <ol>
+<li><strong>Exposure &amp; Debt Split:</strong> Active vs Closed accounts; Secured vs Unsecured balances; Revolving Utilization % (<code>Balance / Credit Limit</code> on Credit Cards/OD/CC, flagging <code>&gt;30%</code>, <code>&gt;75%</code>, <code>&gt;100%</code> overlimit); Individual (<code>Obligated</code>) vs Joint/Guarantor (<code>Contingent</code>).</li>
+<li><strong>Delinquency Depth &amp; Recency Matrix:</strong> Exact <code>1+</code>, <code>30+</code>, <code>60+</code>, <code>90+</code> counts across rolling <code>0–3M</code>, <code>4–6M</code>, <code>7–12M</code>, <code>13–24M</code>, <code>25–36M</code> buckets; <code>Max DPD Ever</code>; <code>Months Since Last Delinquency</code>; <code>Current Clean Streak</code>.</li>
+<li><strong>Adverse Status Flags:</strong> <code>Written-Off (Total / Principal)</code>, <code>Settled</code> / <code>Post Write-Off Settled</code>, <code>Restructured</code>, <code>Suit Filed / Wilful Default</code>, plus <code>XXX</code> reporting-gap alerts.</li>
+<li><strong>Enquiry Velocity:</strong> Rolling <code>30D</code>, <code>90D</code>, <code>180D</code>, <code>365D</code> counts split by Unsecured vs Secured purpose.</li>
+<li><strong>EMI &amp; FOIR Bridge (<code>ELIG4</code> / <code>engine/loan.ts</code> <span class="tag tag-repo">REPO</span>):</strong> Sums confirmed active EMIs, quarantines Joint/Guarantor &amp; blank-EMI tradelines (<code>CLAUDE.md</code> rule 14: never invent missing EMIs/rates), and exports directly into <code>/eligibility/</code> and <code>/dscr/</code>.</li>
+</ol>
+    <h3 id="2-3-pure-ts-multi-sheet-xlsx-output-site-src-doc-xlsx-ts">2.3 Pure-TS Multi-Sheet <code>.xlsx</code> Output (<code>site/src/doc/xlsx.ts</code> <span class="tag tag-repo">REPO</span>)</h3>
+    <p>FinSight <strong>already owns</strong> a zero-dependency pure-TypeScript Excel generator (<code>site/src/doc/xlsx.ts</code> + <code>zip.ts</code> + <code>chart.ts</code>) supporting multi-sheet workbooks, Indian lakh/crore formatting (<code>##,##,##0</code>), frozen header panes (<code>freeze</code>), A4 print fitting, and embedded charts:</p>
+    <ul>
+<li><strong>5 Workbook Tabs:</strong> <code>1_Summary_Flags</code>, <code>2_Account_Master</code>, <code>3_DPD_Calendar_36M</code>, <code>4_Enquiries</code>, <code>5_QA_Audit_Trace</code>.</li>
+<li><strong>Note on <code>D-DOC-21</code> (<span class="tag tag-repo">REPO</span>):</strong> <code>xlsx.ts</code> currently writes raw numeric values without Excel formulas (<code>D-DOC-21</code>). Allowing optional live <code>SUM</code>/<code>COUNTIF</code>/<code>FOIR</code> formulas on <code>1_Summary_Flags</code> &amp; <code>2_Account_Master</code> lets DSAs/underwriters toggle individual EMIs cleanly offline and is a ~60-line addition if Rahul approves a scope-specific exception.</li>
+</ul>
+    <hr>
+    <h2 id="3-rivals-pricing-trademark-fit">3. Rivals, Pricing &amp; Trademark Fit</h2>
+    <div class="table-wrap"><table><thead><tr><th>Competitor (<span class="tag tag-read">READ</span>)</th><th>Product &amp; Parsing Method</th><th>Verified Pricing</th><th>Gap FinSight Exploits</th></tr></thead><tbody>
+<tr><td><strong>Precisa</strong> (<code>precisa.in</code>)</td><td>AI Credit Bureau Analyser (3 DPD windows <code>0–6m</code>, <code>7–12m</code>, prior; EMI-vs-bank gap; Excel/CAM)</td><td>Free 7d trial (3 files); <code>₹100/bank a/c</code>; <code>₹14,000/yr</code> (200 bank a/cs); <strong>Credit Bureau Analysis gated to Custom enterprise (<span class="tag tag-read">READ</span>)</strong></td><td>No affordable self-serve bureau-to-Excel tier for solo DSAs, CAs, or applicants.</td></tr>
+<tr><td><strong>StatementIQ</strong> (<code>statementiq.in</code>)</td><td>AI Statement + CIBIL PDF + GST/ITR -&gt; <code>Applicant 360</code> Excel/PDF CAM</td><td><code>₹0</code> web preview (1st file); <strong><code>₹99</code> single export</strong>; <code>₹249–₹499/mo</code>; <strong>B2B <code>₹4,999/mo</code> Basic; <code>₹14,999/mo</code> Pro (CIBIL merge view)</strong>; files kept 7–30 days on server</td><td>Uploads raw files to cloud servers and locks CIBIL cross-checks at <code>₹14,999/mo</code>.</td></tr>
+<tr><td><strong>ScoreMe / FinBox / Parsify</strong> (<span class="tag tag-read">READ</span>)</td><td>Enterprise AI BRE / Institutional Credit Analyzers / Tally bank converter (<code>60-min</code> purge)</td><td>Enterprise custom quotes (<code>FinBox $40M Series B</code>, <code>ScoreMe 200+ FIs</code>)</td><td>Institutional procurement only, not client-side privacy-first MSME/DSA tools.</td></tr>
+</tbody></table></div>
+    <ul>
+<li><strong>FinSight's Differentiation:</strong> <code>0 bytes uploaded</code> + <code>0 AI guessing</code> + <code>Page/Line QA audit</code> + native <code>/eligibility/</code> (<code>ELIG4</code>) integration + <code>₹99–₹249</code> single clean workbook / <code>₹2,400–₹4,999/yr</code> DSA/CA bundles.</li>
+<li><strong>Trademark Guardrail (<code>docs/TRADEMARKS.md</code> <span class="tag tag-repo">REPO</span>):</strong> Per rules 1, 5, 7, 10, never put <code>"CIBIL"</code> in the URL slug, page <code>&lt;title&gt;</code>, or search ads. Use <code>/credit-report-to-excel/</code> and <code>"Credit Report Repayment Analyser (supports CIBIL PDF format)"</code> with the plain-text trademark notice.</li>
+</ul>
+    <hr>
+    <h2 id="4-cost-time-compliance-3-year-roi">4. Cost, Time, Compliance &amp; 3-Year ROI (<span class="tag tag-calc">CALC</span>)</h2>
+    <p>Computed in strict TypeScript (<code>docs/studies/scripts/cibil-excel-model.ts</code>) using <strong>FinSight's empirical 33-session averages</strong> from <code>docs/BUDGETS.md</code> (<code>S: 95.9 steps / $8</code>, <code>M: 128.7 steps / $14</code>, <code>L: 191.3 steps / $24</code>), <code>USD 1 = ₹86</code>, Razorpay <code>2.36%</code>, and independently cross-checked two ways:</p>
+    <h3 id="4-1-build-annual-upkeep-comparison">4.1 Build &amp; Annual Upkeep Comparison</h3>
+    <div class="table-wrap"><table><thead><tr><th>Metric</th><th>Option 1: On-Device Deterministic PDF -&gt; Excel <em>(Recommended)</em></th><th>Option 2: Consent Live Fetch (<code>para. 24</code>) + Mumbai Cloud + CISA</th><th>Option 3: B2B BYO-API Multi-Bureau SaaS (TUEF/XML/JSON/PDF)</th></tr></thead><tbody>
+<tr><td><strong>Build scope (<code>S / M / L</code>)</strong></td><td><strong>5 rows</strong> (<code>1S, 3M, 1L</code>)</td><td><strong>10 rows</strong> (<code>2S, 5M, 3L</code>)</td><td><strong>15 rows</strong> (<code>2S, 7M, 6L</code>)</td></tr>
+<tr><td><strong>AI steps &amp; founder build hrs</strong></td><td>~673 steps (<code>3.0</code> AI hrs) · <strong>10 founder hrs</strong></td><td>~1,409 steps (<code>6.2</code> AI hrs) · <strong>25 founder hrs</strong></td><td>~2,241 steps (<code>9.9</code> AI hrs) · <strong>45 founder hrs</strong></td></tr>
+<tr><td><strong>Build cash outlay</strong> <em>(tokens + legal/audit)</em></td><td><strong>₹16,364</strong> (<code>$74</code> tokens + <code>₹10k</code> legal notice)</td><td><strong>₹2,63,588</strong> (<code>$158</code> + <code>₹2.5L</code> <code>para. 24</code>/CISA prep)</td><td><strong>₹2,22,188</strong> (<code>$258</code> + <code>₹2.0L</code> VAPT/B2B MSA)</td></tr>
+<tr><td><strong>Annual upkeep time</strong></td><td><strong>25.4 hrs/yr</strong> (<code>24h</code> founder, 2–3 template updates)</td><td><strong>123.4 hrs/yr</strong> (<code>120h</code> founder, CISA/API/OTP)</td><td><strong>245.3 hrs/yr</strong> (<code>240h</code> founder, NBFC/TUEF/VAPT)</td></tr>
+<tr><td><strong>Annual fixed infra &amp; mandatory audits</strong></td><td><strong>₹7,740/yr</strong> (<code>₹5,160</code> CF + <code>₹2,580</code> tokens)</td><td><strong>₹2,70,212/yr</strong> (<code>₹1.5L</code> CISA + <code>₹60k</code> TSP + <code>₹48k</code> Mumbai + <code>CF</code> + tokens)</td><td><strong>₹1,86,168/yr</strong> (<code>₹90k</code> Mumbai + <code>₹80k</code> VAPT + <code>CF</code> + tokens)</td></tr>
+<tr><td><strong>Bureau pull variable cost / user / yr</strong></td><td><strong>₹0</strong> (user supplies FFCR/myCIBIL PDF)</td><td><strong>₹115/yr</strong> (~2.5 pulls @ ₹45 + ₹3 PAN check)</td><td><strong>₹20/yr</strong> (trial/support compute; lender pays bureau)</td></tr>
+</tbody></table></div>
+    <h3 id="4-2-three-year-financial-projections">4.2 Three-Year Financial Projections (<span class="tag tag-calc">CALC</span>)</h3>
+    <div class="table-wrap"><table><thead><tr><th>Scenario</th><th>Metric</th><th>Option 1 <em>(Recommended)</em></th><th>Option 2 <em>(Live Consent Fetch)</em></th><th>Option 3 <em>(B2B BYO-API)</em></th></tr></thead><tbody>
+<tr><td><strong>Conservative</strong> <em>(Y1→Y3 users: Opt 1 <code>180→900</code>; Opt 2 <code>140→600</code>; Opt 3 <code>6→24</code> B2B)</em></td><td>ARPU (ex-GST) · Break-even · Payback</td><td>₹650 · <strong>13u</strong> · <strong>1.9 mo</strong></td><td>₹900 · <strong>357u</strong> · <strong>&gt;36 mo</strong></td><td>₹24,000 · <strong>8u</strong> · <strong>28.1 mo</strong></td></tr>
+<tr><td></td><td>Year 1 Revenue / EBITDA</td><td>₹1,17,000 / ₹1,06,002</td><td>₹1,26,000 / <code>-₹1,63,961</code></td><td>₹1,44,000 / <code>-₹46,298</code></td></tr>
+<tr><td></td><td>3Y Revenue / <strong>Net Cash After Build</strong></td><td>₹9,94,500 / <strong>₹9,27,221</strong></td><td>₹9,54,000 / <strong><code>-₹2,69,751</code></strong></td><td>₹10,56,000 / <strong>₹2,45,021</strong></td></tr>
+<tr><td></td><td><strong>3Y Return / Founder Hour</strong></td><td><strong>₹11,308/hr</strong> (82 hrs)</td><td><strong><code>-₹701/hr</code></strong> (385 hrs)</td><td><strong>₹320/hr</strong> (765 hrs)</td></tr>
+<tr><td><strong>Base</strong> <em>(Y1→Y3 users: Opt 1 <code>450→2,500</code>; Opt 2 <code>300→1,500</code>; Opt 3 <code>12→50</code>)</em></td><td>ARPU (ex-GST) · Break-even · Payback</td><td>₹950 · <strong>9u</strong> · <strong>0.5 mo</strong></td><td>₹1,200 · <strong>258u</strong> · <strong>17.1 mo</strong></td><td>₹36,000 · <strong>6u</strong> · <strong>11.4 mo</strong></td></tr>
+<tr><td></td><td>Year 1 Revenue / EBITDA</td><td>₹4,27,500 / ₹4,07,855</td><td>₹3,60,000 / ₹44,963</td><td>₹4,32,000 / ₹2,33,562</td></tr>
+<tr><td></td><td>3Y Revenue / <strong>Net Cash After Build</strong></td><td>₹39,42,500 / <strong>₹37,93,125</strong></td><td>₹30,60,000 / <strong>₹16,04,761</strong></td><td>₹32,40,000 / <strong>₹23,67,280</strong></td></tr>
+<tr><td></td><td><strong>3Y Return / Founder Hour</strong></td><td><strong>₹46,258/hr</strong> (82 hrs)</td><td><strong>₹4,168/hr</strong> (385 hrs)</td><td><strong>₹3,094/hr</strong> (765 hrs)</td></tr>
+<tr><td><strong>Optimistic</strong> <em>(Y1→Y3 users: Opt 1 <code>950→5,200</code>; Opt 2 <code>650→3,400</code>; Opt 3 <code>22→95</code>)</em></td><td>ARPU (ex-GST) · Break-even · Payback</td><td>₹1,250 · <strong>7u</strong> · <strong>0.2 mo</strong></td><td>₹1,500 · <strong>202u</strong> · <strong>5.3 mo</strong></td><td>₹48,000 · <strong>4u</strong> · <strong>3.2 mo</strong></td></tr>
+<tr><td></td><td>3Y Revenue / <strong>Net Cash After Build</strong></td><td>₹1,09,37,500 / <strong>₹1,05,93,329</strong></td><td>₹86,25,000 / <strong>₹66,43,587</strong></td><td>₹81,12,000 / <strong>₹71,02,025</strong></td></tr>
+<tr><td></td><td><strong>3Y Return / Founder Hour</strong></td><td><strong>₹1,29,187/hr</strong> (82 hrs)</td><td><strong>₹17,256/hr</strong> (385 hrs)</td><td><strong>₹9,284/hr</strong> (765 hrs)</td></tr>
+</tbody></table></div>
+    <hr>
+    <h2 id="5-recommended-sequence-for-rahul">5. Recommended Sequence for Rahul</h2>
+    <ol>
+<li><strong>Finish the locked pre-launch queue first (<code>D-BIZ-52</code> <span class="tag tag-repo">REPO</span>):</strong> Complete <code>CONV2–3</code>, <code>PROVE1–4</code>, <code>SUBS8</code> (Razorpay checkout), and <code>SEO2–4</code>.</li>
+<li><strong>Build Option 1 (5 rows, <code>₹16,364</code> cash outlay) right beside / replacing the AI credit-report piece of <code>ELIG4</code> (<code>docs/rows/ELIG2.md</code>):</strong><ul><li><strong>Ship <code>/credit-report-to-excel/</code></strong> (<code>TRADEMARKS.md</code>-clean URL): client-side <code>pdfjs-dist</code> password unlock + <code>(x, y)</code> coordinate parser for <code>Consumer CIR / myCIBIL / FFCR</code> &amp; <code>Member CIR</code> PDFs -&gt; calendar-aligned <code>36M DPD</code> heatmap + 5-sheet <code>.xlsx</code> via <code>site/src/doc/xlsx.ts</code> -&gt; one-click push of confirmed active EMIs into <code>/eligibility/</code>.</li><li>Give away the <strong>Summary &amp; <code>QA Audit</code> web preview free</strong> (matching <code>price.json</code>'s watermarked-preview model) and charge <code>₹99–₹249</code> per clean 5-sheet <code>.xlsx</code> or bundle inside <code>SUBS10</code> DSA/CA firm seats.</li></ul></li>
+<li><strong>Add <code>Commercial CCR</code> + <code>Experian / CRIF / Equifax</code> PDF templates</strong> only as DSAs request them (~<code>1 M</code> session per bureau template).</li>
+<li><strong>Only consider Option 3 (B2B BYO-API TUEF/XML/JSON)</strong> if NBFCs/large DSAs using Option 1 ask to upload bulk API payloads — and never hold FinSight's own Specified User or CISA-audited live-fetch credential unless the company incorporates and funds <code>₹2 Cr+</code> capital (<code>para. 14(3)</code>).</li>
+</ol>
+    <hr>
+    <h2 id="6-research-artifacts-verification-script">6. Research Artifacts &amp; Verification Script</h2>
+    <ul>
+<li><code>docs/studies/research_notes/CIBIL fetch and deterministic Excel analysis/cicra_law_and_cibil_access.md</code></li>
+<li><code>docs/studies/research_notes/CIBIL fetch and deterministic Excel analysis/bureau_apis_aa_and_tsp_aggregators.md</code></li>
+<li><code>docs/studies/research_notes/CIBIL fetch and deterministic Excel analysis/deterministic_pdf_parser_and_excel_design.md</code></li>
+<li><code>docs/studies/research_notes/CIBIL fetch and deterministic Excel analysis/rivals_market_and_privacy_fit.md</code></li>
+<li><code>docs/studies/scripts/cibil-excel-model.ts</code></li>
+</ul>
+  </main>
+</body>
+</html>
