@@ -10,6 +10,7 @@ A study only: nothing on the site, worker, engine, tests, or CI scripts is chang
 ### Deliverables
 - Final report (Markdown): [`reports/Site check reduction analysis.md`](./reports/Site%20check%20reduction%20analysis.md)
 - Final report (standalone HTML, light/dark + print-ready): [`reports/Site check reduction analysis.html`](./reports/Site%20check%20reduction%20analysis.html)
+- Due diligence and what was built (CHECKS3, 12-12-2026): [`reports/Site check reduction - due diligence.md`](./reports/Site%20check%20reduction%20-%20due%20diligence.md)
 - Inventory & irreducible reduction model (pure TypeScript, verified two ways): [`scripts/site-check-audit.ts`](./scripts/site-check-audit.ts) — run with `node docs/studies/scripts/site-check-audit.ts`
 
 ### Research Notes (tagged `[READ]`, `[REPO]`, or `[CALC]`)

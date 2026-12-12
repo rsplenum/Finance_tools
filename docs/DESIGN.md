@@ -217,7 +217,7 @@ Tool pages: `docs/archive/DESIGN-SITE.md`. Home: FinSight's order (F13); each to
 Each tool is reviewed empty, partly filled, provisional (a fact missing), with an error, with a result, missing a default benchmark ratio, an optional input empty, at the download, with focus and hover; at 360 px and on a desktop, 1024 too for a change in `lg:`, light and dark. `npm run design-review -- /dscr/` drives the states listed in `scripts/design-review.mjs` and prints what it measures; screenshots (`--shots <dir>`) only for pages a change touches.
 
 ## Measured checks
-None since D-TECH-141 (Rahul, 12-12-2026): the look, the words, accessibility and the count of questions are reviewed by eye. The old list (axe-core, contrast, targets, clipping, repeats) is in git history, `scripts/design-checks.mjs` before CHK5.
+Since D-TECH-142 (Rahul, 13-12-2026), in `npm run smoke`: axe-core (WCAG 2.2 A and AA) on every page at 390 px light and 1440 px dark, as it opens and with its worked example in, and nothing running past the screen's edge at 320, 390 and 1440 px (`main` clips, so a page never scrolls sideways: what is too wide is cut off, and each element is measured). The look, the words and the count of questions stay Rahul's, by eye (D-TECH-141). The old, wider list (contrast of field edges, targets, Tab reach, repeats) is in git history, `scripts/design-checks.mjs` before CHK5.
 
 ## Acceptable and unacceptable
 - Acceptable: the DSCR's verdict in a sentence with the average and the lowest year beside it, the years marked against the target. Unacceptable: the verdict only as a colour, or below the table.
