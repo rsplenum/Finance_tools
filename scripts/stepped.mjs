@@ -6,13 +6,23 @@
 const STEP_ACTS = new Set(['check', 'uncheck', 'setChecked', 'fill', 'click', 'dblclick', 'focus', 'selectOption', 'press', 'type', 'pressSequentially', 'tap', 'hover', 'isVisible', 'waitFor', 'scrollIntoViewIfNeeded']);
 const isLocator = (x) => !!x && typeof x === 'object' && typeof x.count === 'function' && typeof x.click === 'function' && typeof x.then !== 'function';
 async function stepTo(page, loc) {
-  if (!(await loc.count())) return;
+  // The live sheet redraws its heads as the case fills (PR #505): a head looked up in that gap is missing, and the box
+  // was then filled where it stood, hidden (dscr-13, CI 12-12-2026). The step is tried again, up to three times, until
+  // the box shows.
+  for (let i = 0; i < 3; i++) {
+    if (!(await stepOnce(page, loc))) return;
+    if (await loc.first().evaluate((el) => !el.closest('[data-step][hidden], [data-step-panel][hidden]'), undefined, { timeout: 2000 }).catch(() => true)) return;
+    await page.waitForTimeout(300);
+  }
+}
+async function stepOnce(page, loc) {
+  if (!(await loc.count())) return false;
   // The answer page keeps the bank's harder tests and the loan's other ways in one closed fold under the figures
   // (ANSWER2c): a box inside it is reached as a reader reaches it, by opening the fold.
   // PR #505: the live sheet redraws its heads as the case fills, so a box counted here can be gone a moment later; it is
   // waited on up to 10 s (it comes back once the answer is worked, slower on CI), then left to the act and tapHead's step bar.
   const gone = await loc.first().evaluate((el) => { const d = el.closest('details[data-testid="more-tests"]:not([open])'); if (d) d.open = true; }, undefined, { timeout: 10000 }).then(() => false, () => true);
-  if (gone) return;
+  if (gone) return false;
   const id = await loc.first().evaluate((el) => {
     // The DSCR's guided steps (NEW1e, site/src/worked/Steps.tsx): the rail's button for the step that holds the box.
     const tab = el.closest('[data-step-panel]');
@@ -25,12 +35,13 @@ async function stepTo(page, loc) {
     if (st) return st.hidden && document.querySelector('[data-builder]') ? `rep:${st.dataset.step}` : null;
     return el.closest('[hidden]') && document.querySelector('[data-builder]') ? 'rep:project' : null;
   }, undefined, { timeout: 10000 }).catch(() => null);
-  if (!id) return;
+  if (!id) return await loc.first().evaluate((el) => !!el.closest('[data-step][hidden]'), undefined, { timeout: 2000 }).catch(() => false);
   if (id.startsWith('rep:')) await repWalk(page, id.slice(4));
   else await tapHead(page, page.getByTestId(id));
   // The step's heading takes the focus on the next frame (`go` in Steps.tsx and Report.tsx): an act sent before that
   // frame loses the focus half-way, so a box filled with '' kept its text about one run in six.
   await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => done())));
+  return true;
 }
 /**
  * The project report's steps (FLOW3, D-UX-433): the case rail on the right holds a head a step, so a script opens the
