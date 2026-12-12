@@ -1,0 +1,159 @@
+/* Top horizontal tools navigation bar & vertical dropdown menu using the shared Gaussian bending-line track */
+.tools-bar-wrap {
+  position: relative;
+  display: flex;
+  flex: 1 1 0%;
+  min-width: 0;
+  align-items: center;
+  gap: 1.25rem;
+  padding-bottom: 0.375rem;
+}
+@media (width >= 64rem) {
+  .tools-bar-wrap {
+    gap: 2rem;
+  }
+}
+.tools-bar {
+  display: none;
+  flex: 1 1 0%;
+  min-width: 0;
+  align-items: center;
+  gap: 0.125rem;
+}
+@media (width >= 64rem) {
+  .tools-bar { display: flex; }
+  .tools-bar.is-home-tools { display: none; justify-content: flex-end; }
+  [data-home-bar][data-show-tools] .tools-bar.is-home-tools {
+    display: flex;
+    animation: tools-bar-unfold 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  /* Once all 7 links appear cleanly in the homepage top bar on desktop, hide the dropdown trigger completely */
+  [data-header]:has([data-home-bar][data-show-tools]) [data-menu] {
+    display: none;
+  }
+}
+@keyframes tools-bar-unfold {
+  0% {
+    opacity: 0;
+    clip-path: inset(0 0 0 100%);
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    clip-path: inset(0 0 0 0);
+  }
+}
+.tools-track {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: 0.875rem;
+  pointer-events: none;
+  overflow: visible;
+}
+.tools-bar-wrap .tools-track {
+  display: none;
+}
+@media (width >= 64rem) {
+  .tools-bar-wrap:not([data-home-bar]) .tools-track {
+    display: block;
+  }
+  [data-home-bar][data-show-tools] .tools-track {
+    display: block;
+    animation: tools-bar-unfold 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+}
+.logo-nav {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  min-height: 2.75rem;
+  transform: translateY(calc(var(--top-lean, 0) * -2.5px));
+  transition: transform 0.15s ease-out;
+}
+.tool-link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0.25rem 0.45rem 0.5rem;
+  font-size: 0.9375rem;
+  line-height: 1.25;
+  color: var(--ink-muted);
+  text-decoration: none;
+  white-space: nowrap;
+  transform: translateY(calc(var(--top-lean, 0) * -2.5px));
+  transition: color 0.15s ease-out;
+}
+@media (width >= 80rem) {
+  .tool-link {
+    font-size: 1rem;
+    padding: 0.25rem 0.625rem 0.5rem;
+  }
+}
+.tool-link:hover,
+.tool-link:focus-visible {
+  color: var(--ink);
+}
+.tool-link[aria-current='page'] {
+  color: var(--ink);
+  font-weight: 600;
+}
+.tool-link:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: 0.5rem;
+}
+
+/* Vertical Tools dropdown menu: left signature wave track + pure stroke contextual icons */
+.tools-menu-grid {
+  display: grid;
+  grid-template-columns: 1rem minmax(0, 1fr);
+  column-gap: 0.125rem;
+  align-items: stretch;
+}
+.tools-menu-track {
+  grid-column: 1;
+  grid-row: 1;
+  width: 1rem;
+  height: 100%;
+  pointer-events: none;
+  overflow: visible;
+}
+.tools-menu-list {
+  grid-column: 2;
+  grid-row: 1;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.0625rem;
+}
+.tools-row {
+  transform: translateX(calc(var(--menu-lean, 0) * 3.5px));
+  transition: background-color 0.2s ease-out, transform 0.18s ease-out;
+}
+.tools-row .tool-chip-line {
+  background: transparent;
+  color: var(--ink-muted);
+  box-shadow: none;
+  transition: color 0.18s ease-out;
+}
+.tools-row:hover .tool-chip-line,
+.tools-row:focus-visible .tool-chip-line,
+.tools-row[aria-current='page'] .tool-chip-line {
+  color: var(--ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-home-bar][data-show-tools] .tools-bar.is-home-tools,
+  [data-home-bar][data-show-tools] .tools-track { animation: none; clip-path: none; }
+  .logo-nav,
+  .tool-link,
+  .tools-row { transform: none; transition: none; }
+}

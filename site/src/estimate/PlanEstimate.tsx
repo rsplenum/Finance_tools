@@ -23,6 +23,7 @@ import { boxSaid } from '../ids';
 import { BRAND_NOTICE } from '../site';
 import { isoDate, save, type FileKind } from '../download';
 import { Downloads, useFirm } from '../Downloads';
+import { Stack, previewStackDoc } from '../worked/Stack';
 import { useExampleOn } from '../LoadExample';
 import { sharePlan } from './shared';
 import { billDoc, billFileName, planDoc, planDocNeeds, planDocStatus, planFileName } from './plan-document';
@@ -148,14 +149,14 @@ export function Question({ id, s, update, toLevel, quiet }: { id: AskId; s: Plan
 export function LevelColumns({ strip, pick }: { strip: PlanView['strip']; pick: (l: Level) => void }) {
   const inside = (x: PlanView['strip'][number]) => <>
     <span class="block overflow-hidden rounded-sm"><FloorGlyph name={x.floor} current={x.current} /></span>
-    <span class={`mt-1 block text-xs leading-tight sm:text-sm ${x.current ? 'font-semibold' : ''} ${INK}`}>{x.name}</span>
-    <span class={`block text-xs leading-tight num sm:text-sm ${MUTED}`}>{x.total}<span class="sr-only"> (₹{x.full}){x.floor ? `, floors like ${x.floor}` : ''}</span></span>
+    <span class={`mt-1 block truncate text-[11px] leading-tight sm:text-[13px] ${x.current ? 'font-semibold' : ''} ${INK}`}>{x.name}</span>
+    <span class={`block truncate text-[11px] leading-tight num sm:text-[13px] ${MUTED}`}>{x.total}<span class="sr-only"> (₹{x.full}){x.floor ? `, floors like ${x.floor}` : ''}</span></span>
   </>;
   {/* Edged, never filled: the chosen level takes an edge in ink (UX7: the accent is for links alone) (principle 6; F4 asks a filled control to be a pill).
       The five totals read as a chart's labels: 12 px on a phone, where "Standard" at 14 px overflows its fifth of 360 px. */}
   return <div role="group" aria-label="The total at each level; choose one to switch the package" class="-mx-1 mt-4 grid grid-cols-5 gap-0.5 sm:mx-0 sm:gap-1">
       {strip.map((x) => <button key={x.level} type="button" data-testid={`pl-strip-${x.level}`} aria-pressed={x.current} onClick={() => pick(x.level)}
-        title={x.floor ?? undefined} class={`min-h-11 min-w-0 rounded-control px-1 pb-1 text-center ${x.current ? 'border-2 border-ink pt-1' : 'border border-edge pt-1.25'}`}>{inside(x)}</button>)}
+        title={x.floor ?? undefined} class={`min-h-11 min-w-0 overflow-hidden rounded-control px-1 pb-1 text-center ${x.current ? 'border-2 border-ink pt-1' : 'border border-edge pt-1.25'}`}>{inside(x)}</button>)}
     </div>;
 }
 
@@ -168,10 +169,10 @@ export function LevelColumns({ strip, pick }: { strip: PlanView['strip']; pick: 
 export function ExtentColumns({ tiers, pick }: { tiers: PlanView['extent']; pick: (id: string) => void; top?: number }) {
   return <div role="group" aria-label="The total for each extent of work; choose one to take it" class="-mx-1 mt-2 grid gap-0.5 sm:mx-0 sm:gap-1" style={{ gridTemplateColumns: `repeat(${tiers.length}, minmax(0, 1fr))` }}>
     {tiers.map((x) => <button key={x.id} type="button" data-testid={`pl-extent-${x.id}`} aria-pressed={x.current} title={x.means} onClick={() => pick(x.id)}
-      class={`min-h-11 min-w-0 rounded-control px-1 pb-1 text-center ${x.current ? 'border-2 border-ink pt-1' : 'border border-edge pt-1.25'}`}>
+      class={`min-h-11 min-w-0 overflow-hidden rounded-control px-1 pb-1 text-center ${x.current ? 'border-2 border-ink pt-1' : 'border border-edge pt-1.25'}`}>
       <TierGlyph on={x.on} adds={x.adds} current={x.current} />
-      <span class={`mt-1 block text-xs leading-tight sm:text-sm ${x.current ? 'font-semibold' : ''} ${INK}`}>{x.name}</span>
-      <span class={`block text-xs leading-tight num sm:text-sm ${MUTED}`}>{x.total}<span class="sr-only"> (₹{x.full}): {x.means}</span></span>
+      <span class={`mt-1 block truncate text-[11px] leading-tight sm:text-[13px] ${x.current ? 'font-semibold' : ''} ${INK}`}>{x.name}</span>
+      <span class={`block truncate text-[11px] leading-tight num sm:text-[13px] ${MUTED}`}>{x.total}<span class="sr-only"> (₹{x.full}): {x.means}</span></span>
     </button>)}
   </div>;
 }
@@ -734,8 +735,24 @@ export function PlanDownload({ s, p, update, bare }: { s: PlanState; p: PlanPrev
     <div class="mt-6">
       <p data-testid="pl-doc-status" class={`${STATE} ${own.length ? 'text-warn' : 'text-ink'}`}>{!own.length && <Tick />}{planDocStatus(s, p)}</p>
       {own.length > 0 && <ul data-testid="pl-doc-needs" class="mt-1 list-disc space-y-0.5 pl-5 text-sm text-ink">{own.map(DOC_LINK)}</ul>}
-      <Downloads pre="pl" doc={(today) => planDoc(s, p, today)} name={(kind) => planFileName(s, p, kind)} />
-      <InAppNote id="pl-in-app" />
+      <Stack
+        doc={previewStackDoc(planDoc(s, p, isoDate(new Date())), {
+          kicker: 'Construction estimate',
+          title: f.owner?.trim() || 'Cost Estimate',
+          sub: f.property?.trim() || undefined,
+          facts: [
+            ['Owner', f.owner ?? ''],
+            ['Property', f.property ?? ''],
+            ['Lender', f.lender ?? ''],
+          ],
+        })}
+        pages={[]}
+        only={3}
+        tid="est-stack"
+      >
+        <Downloads pre="pl" cards doc={(today) => planDoc(s, p, today)} name={(kind) => planFileName(s, p, kind)} />
+        <InAppNote id="pl-in-app" />
+      </Stack>
     </div>
     <div class="mt-6">
       <p class={HINT}>{W.bill}</p>

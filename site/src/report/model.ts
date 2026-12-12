@@ -121,6 +121,8 @@ export interface ReportState {
   /** The chapters the owners read and said are right, each by the fingerprint of its words then (read.ts): a change in
    * the words lapses it, a change in a figure alone does not. */
   read?: Record<string, string>;
+  /** Confirmed by the user after reading/amending the merged write-up before choosing the cover and downloading. */
+  writeupApproved?: boolean;
   /** The level of report the files are made at (TIERS, engine/data/report/rules/levels.json): Advanced when not chosen.
    *  A choice of form, never an answer: it changes no figure, so it lapses no check (`checkKey`). */
   level?: LevelId;

@@ -76,7 +76,7 @@ function TableOf({ t }: { t: Table }) {
     <table class={`sheet-table${t.size === 'small' ? ' sheet-small' : ''}`}>
       <thead><tr>
         <th scope="col" class="sheet-name">{t.columns[0].label}</th>
-        {run.map((i) => <th key={i} scope="col" class={t.columns[i].wrap ? 'sheet-name' : ''}>{t.columns[i].label}{t.columns[i].sub && <span class="sheet-sub">{t.columns[i].sub}</span>}</th>)}
+        {run.map((i) => <th key={i} scope="col" class={t.columns[i].wrap ? 'sheet-name' : ''}>{keepYears(t.columns[i].label)}{t.columns[i].sub && <span class="sheet-sub">{keepYears(t.columns[i].sub)}</span>}</th>)}
       </tr></thead>
       <tbody>{t.rows.map((r, j) => r.kind === 'head'
         ? <tr key={j} class="sheet-row-head"><th scope="colgroup" colSpan={run.length + 1}>{cell(r, 0)}</th></tr>
@@ -110,23 +110,23 @@ function BlockOf({ b, doc, pages }: { b: Block; doc: Doc; pages?: [string, numbe
       <p class="sheet-title">{b.title}</p>
       <ol class="sheet-contents">{doc.parts.filter((x) => x.section).map((x) => {
         const page = pages?.find(([s]) => s === x.section)?.[1];
-        return <li key={x.section}><span>{x.section}</span><span class="sheet-leader" aria-hidden="true" />{page !== undefined && <span>{page}</span>}</li>;
+        return <li key={x.section}><span>{keepYears(x.section!)}</span><span class="sheet-leader" aria-hidden="true" />{page !== undefined && <span>{page}</span>}</li>;
       })}</ol>
     </div>;
-    case 'title': return <><p class={b.small ? 'sheet-title sheet-title-small' : 'sheet-title'}>{b.text}</p>{b.sub && <p class="sheet-muted">{b.sub}</p>}</>;
-    case 'heading': return <p class="sheet-heading">{b.text}</p>;
+    case 'title': return <><p class={b.small ? 'sheet-title sheet-title-small' : 'sheet-title'}>{keepYears(b.text)}</p>{b.sub && <p class="sheet-muted">{keepYears(b.sub)}</p>}</>;
+    case 'heading': return <p class="sheet-heading">{keepYears(b.text)}</p>;
     case 'text': return <p class={b.small ? 'sheet-muted' : 'sheet-text'}><Fresh text={b.text} /></p>;
-    case 'list': return <ul class={b.small ? 'sheet-list sheet-muted' : 'sheet-list'}>{b.items.map((t, i) => <li key={i}>{t}</li>)}</ul>;
+    case 'list': return <ul class={b.small ? 'sheet-list sheet-muted' : 'sheet-list'}>{b.items.map((t, i) => <li key={i}>{keepYears(t)}</li>)}</ul>;
     case 'pairs': return <dl class="sheet-pairs">{b.pairs.map(([k, v]) => <div key={k}><dt>{k}</dt><dd><Fresh text={v} /></dd></div>)}</dl>;
     case 'facts': return <div class="sheet-facts">{b.lines.map((line, i) => <dl key={i}>{line.map(([k, v]) => <div key={k}><dt>{k}</dt><dd><Fresh text={v} /></dd></div>)}</dl>)}</div>;
     case 'figures': return <dl class="sheet-figures">{b.items.map((f) => <div key={f.label}><dt>{f.label}</dt><dd class="sheet-figure"><Fresh text={f.value} /></dd>{f.level && <dd class="sheet-text">{f.level}</dd>}{f.note && <dd class="sheet-muted">{f.note}</dd>}</div>)}</dl>;
     case 'box': return <div class="sheet-box"><p class="sheet-box-title"><Fresh text={b.title} /></p><ul class="sheet-list">{b.items.map((t, i) => <li key={i}>{t}</li>)}</ul></div>;
     case 'table': return <TableOf t={signed(b.table)} />;
     case 'tests': return <div class="sheet-tests">
-      <p class="sheet-heading">{b.title}</p>
-      <p class="sheet-muted">{testsKey(b)}</p>
+      <p class="sheet-heading">{keepYears(b.title)}</p>
+      <p class="sheet-muted">{keepYears(testsKey(b) ?? '')}</p>
       <dl class="sheet-figures">{b.items.map((t) => <div key={t.label} class={t.ok ? '' : 'sheet-short'}>
-        <dt>{t.label}{t.sub && <span class="sheet-sub">{t.sub}</span>}</dt>
+        <dt>{t.label}{t.sub && <span class="sheet-sub">{keepYears(t.sub)}</span>}</dt>
         <dd class="sheet-figure"><Fresh text={t.value} /></dd>
         <dd class="sheet-answer">{!t.ok && <><Mark ok={false} small /><strong class={shortOnTiles(b) ? '' : 'sr-only'}>{t.word}</strong></>}<span class="sheet-muted">{t.target}</span></dd>
       </div>)}</dl>
@@ -135,13 +135,13 @@ function BlockOf({ b, doc, pages }: { b: Block; doc: Doc; pages?: [string, numbe
     case 'limits': {
       const l = b.limits, { share, broken } = limitScale(l), short = limitsShort(l), x = (n: number) => `${share(n) * 100}%`;
       return <div class="sheet-limits">
-        <p class="sheet-heading">{l.title}<span class="sheet-unit">{short.unit}</span></p>
+        <p class="sheet-heading">{keepYears(l.title)}<span class="sheet-unit">{short.unit}</span></p>
         <ul>{l.rows.map((r) => <li key={r.label} class={r.sets ? 'sheet-sets' : ''}>
-          <span>{r.label}{r.sets && l.rows.length > 1 && <em>{l.setsName}</em>}</span>
+          <span>{keepYears(r.label)}{r.sets && l.rows.length > 1 && <em>{l.setsName}</em>}</span>
           <span class="sheet-limit-bar" aria-hidden="true"><i style={{ width: x(r.value) }} />{broken(r.value) && <u />}{l.marker && <b style={{ left: x(l.marker.value) }} />}</span>
-          <span class="sheet-limit-figure"><span aria-hidden="true"><Fresh text={short.text(r.value)} /></span><span class="sr-only">{r.text}</span></span>
+          <span class="sheet-limit-figure"><span aria-hidden="true"><Fresh text={short.text(r.value)} /></span><span class="sr-only">{keepYears(r.text)}</span></span>
         </li>)}</ul>
-        {l.marker && <p class="sheet-muted sheet-marker">{l.marker.text}</p>}
+        {l.marker && <p class="sheet-muted sheet-marker">{keepYears(l.marker.text)}</p>}
       </div>;
     }
     case 'chart': {
