@@ -199,7 +199,7 @@ describe('the project report’s paper, from the tree (PAPER2a)', () => {
     // REV46: the findings take two pages after At a glance, the benchmarks and the verdict in words on the first, the bars
     // and the returns on the second; the chapters open the page after.
     const pages = await pdfPages(pdfOf(doc, MADE)), first = pages.findIndex((x) => x.includes('At a glance: the findings\n')), page = pages[first] + pages[first + 1];
-    expect(pages[first]).toMatch(/Each ratio against its benchmark/);
+    expect(pages[first]).toMatch(/Key ratios/);
     expect(pages[first]).toMatch(/In its favour/);
     expect(pages[first + 2]).toMatch(/^.*\n1\. Who will run the business/);
     expect(page).toMatch(/Cash available \(A\) 10\.60 /);
@@ -337,7 +337,9 @@ describe('the project report’s paper, from the tree (PAPER2a)', () => {
         for (const t of holds) expect(text, `${level} ${kind}: ${t}`).toContain(t);
       }
       const page = docText(pageDoc(s, p, TODAY)!);
-      if (level === 'basic') expect(page).not.toContain(ratios); else expect(page).toContain(ratios);
+      // The table year by year, under its section number: At a glance names its own Key ratios at every level (UX-47.5).
+      const table = new RegExp(`\\n\\d+\\.\\d+ ${ratios}\\n`);
+      if (level === 'basic') expect(page).not.toMatch(table); else expect(page).toMatch(table);
     }
   }, 180_000);
 

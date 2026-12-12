@@ -54,3 +54,25 @@ export function glanceFacts(s: ReportState, tabled: boolean, stated?: RegExp): {
     return own.length ? [{ head: st.name, rows: own }] : [];
   });
 }
+
+export interface GlanceReturn { id: 'irr' | 'own' | 'npv'; label: string; value: string; sub: string }
+
+/** The returns and worth under the five figures (REV47): the engine's project and promoters' IRR, "—" where it withholds
+ *  one, and the project's NPV at the term loan's rate. None until the report is worked. */
+export function glanceReturns(p: ReportPreview): GlanceReturn[] | undefined {
+  const r = p.view && !p.blocked ? p.view.returns : undefined;
+  if (!r) return undefined;
+  return [
+    { id: 'irr', label: 'Project return (IRR)', value: r.projectIrr ?? '—', sub: 'a year, on project cost' },
+    { id: 'own', label: 'Promoters’ return (IRR)', value: r.promotersIrr ?? '—', sub: 'a year, on own money' },
+    { id: 'npv', label: 'Net present value (NPV)', value: r.npv ?? '—', sub: `at ${r.ratePct}%, term loan rate` },
+  ];
+}
+
+/** A lender's ratio as the sheet sets it (REV47): the figure alone, then its year or span and the benchmark, muted. The
+ *  engine's row says "1.65 in 2027-28"; the figure is the part its verdict is on (`value`), the rest is said after it. */
+export function ratioParts(c: { worst: string; value?: string; level: string }): { figure: string; meta: string; bench: string } {
+  const bench = c.level ? `(${c.level.replace(/ or more$/, '+').replace(/ or less$/, ' max')})` : '';
+  if (c.value && c.worst.startsWith(c.value)) return { figure: c.value, meta: c.worst.slice(c.value.length).replace(/^[\s;,]+/, ''), bench };
+  return { figure: c.value ?? '—', meta: c.worst, bench };
+}

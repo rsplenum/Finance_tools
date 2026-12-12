@@ -331,11 +331,6 @@ export function EstimateWorked() {
     { id: 'level', label: 'Finish', value: s.level !== undefined ? LEVEL_CHOICES.find((l) => l.value === String(s.level))?.label : undefined },
   ];
   const estFindings: SheetFindings | undefined = head === LAST && v ? {
-    verdict: {
-      ok: true,
-      headline: v.total,
-      summary: v.summary || v.title,
-    },
     kpis: [
       { id: 'total', label: 'Estimated cost', value: v.total, tone: 'good' },
       { id: 'rate', label: 'Per sq unit', value: v.perSqft },

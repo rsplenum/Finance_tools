@@ -72,10 +72,10 @@ describe('the sample papers', () => {
     // REV46: At a glance is the case first (the cost at its head), then the findings (the DSCRs), running onto the next page.
     const pages = await read('report'), at = pages.findIndex((p) => p.includes('1. The project at a glance\n')), glance = pages.slice(at, at + 2).join('\n');
     expect(glance).toMatch(/\n₹34,74,877 ₹25,00,000 /);
-    // The DSCRs once, in the benchmark tiles: the average 1.84 (fourth tile), the lowest year 1.25 (fifth), 2026-27.
-    expect(glance).toMatch(/\n1\.38 2\.58 1\.76 1\.84\n/);
-    expect(glance).toMatch(/\n1\.25 2\.25 /);
-    expect(glance).toContain('DSCR in the lowest year Interest cover');
+    // The DSCRs once, among the Key ratios a line each (UX-47.5): the average 1.84, the lowest year 1.25, 2026-27.
+    expect(glance).toMatch(/\nAverage DSCR 1\.84 over the loan ≥ 1\.50\n/);
+    expect(glance).toMatch(/\nDSCR in the lowest year 1\.25 2026-27 ≥ 1\.25\n/);
+    expect(glance).toMatch(/\nInterest cover 2\.25 2026-27 ≥ 1\.50\n/);
     expect((9_09_098.80 / 7_27_083.33).toFixed(2)).toBe('1.25');
   });
 

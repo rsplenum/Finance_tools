@@ -586,7 +586,10 @@ const ratios = (ys: ReportYear[], label: string, f: (y: ReportYear) => number | 
   ({ label, values: ys.map((y) => show(f(y))), n: ys.map(f), fig: 'ratio' });
 
 /** `key`: the answer's figures; `check`, the lender's ratio (CheckRow's id) a figure is read against, said beside it on the page. */
-export interface ReportView { tables: ViewTable[]; key: { label: string; value: string; note?: string; check?: string }[]; years: string[] }
+/** `returns`: the engine's project and promoters' IRR and the project's NPV at the term loan's rate, as printed; a return the
+ *  engine withholds (no change of sign in its flows) stays undefined, and the sheet says "—" (REV47). */
+export interface ReportReturns { projectIrr?: string; promotersIrr?: string; npv?: string; ratePct: number }
+export interface ReportView { tables: ViewTable[]; key: { label: string; value: string; note?: string; check?: string }[]; years: string[]; returns?: ReportReturns }
 
 /** The costs in the profit and loss: by head where typed (D-UX-112), each side's total otherwise. */
 const costRows = (ys: ReportYear[]): ViewRow[] => {
@@ -827,7 +830,12 @@ export function viewOf(r: Report, x?: ReportInput, exact: Report = r): ReportVie
     }),
   };
   return {
-    years, tables: [cost, finance, ...(collateral ? [collateral] : []), ...(sales ? [sales] : []), pl, bs, cf, dscr, bep, keyRatios, ...(worth ? [worthTable(worth)] : []), wc, schedule],
+    years,
+    ...(worth ? { returns: { ratePct: worth.ratePct,
+      ...(worth.project.irrPct !== undefined ? { projectIrr: pct(worth.project.irrPct) } : {}),
+      ...(worth.promoters.irrPct !== undefined ? { promotersIrr: pct(worth.promoters.irrPct) } : {}),
+      ...(worth.project.npv !== undefined ? { npv: `${worth.project.npv < 0 ? '−' : ''}₹${rupees(Math.abs(worth.project.npv))}` } : {}) } } : {}),
+    tables: [cost, finance, ...(collateral ? [collateral] : []), ...(sales ? [sales] : []), pl, bs, cf, dscr, bep, keyRatios, ...(worth ? [worthTable(worth)] : []), wc, schedule],
     key: [
       { label: 'Cost of the project', value: `₹${rupees(r.projectCost)}` },
       ...(sc ? [{ label: 'PMEGP margin money', value: `₹${rupees(sc.subsidy)}`, note: `${sc.ratePct}% of ₹${rupees(sc.base)}, set off after ${PMEGP.lockInYears} years` }] : []),

@@ -533,7 +533,7 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
     if (box === 'fld-subsidy') return (done) => <InlineText label="Capital subsidy" unit="₹" inputMode="decimal" value={s.subsidy} onCommit={(subsidy) => update((x) => ({ ...x, subsidy }))} done={done} />;
     if (box === 'fld-unsecured') return (done) => <InlineText label="Unsecured loans" unit="₹" inputMode="decimal" value={s.unsecured} onCommit={(unsecured) => update((x) => ({ ...x, unsecured }))} done={done} />;
     if (box === 'fld-cashAtStart') return (done) => <InlineText label="Your own money kept" unit="₹" inputMode="decimal" value={s.cashAtStart ?? ''} onCommit={(cashAtStart) => update((x) => ({ ...x, cashAtStart }))} done={done} />;
-    if (box.startsWith('fld-security-')) return (done) => <InlineChoice label="Backed by" value={s.security} options={SECURITY_CHOICES} onPick={(sec) => update((x) => ({ ...x, security: sec as Security }))} done={done} />;
+    if (box.startsWith('fld-security-')) return (done) => <InlineChoice label="Security" value={s.security} options={SECURITY_CHOICES} onPick={(sec) => update((x) => ({ ...x, security: sec as Security }))} done={done} />;
     if (box === 'fld-collateral') return (done) => <InlineText label="Collateral market value" unit="₹" inputMode="decimal" value={s.collateral} onCommit={(collateral) => update((x) => ({ ...x, collateral }))} done={done} />;
     if (box === 'fld-feeRate') return (done) => <InlineText label="Guarantee fee (% a year)" unit="%" inputMode="decimal" value={s.feeRate} onCommit={(feeRate) => update((x) => ({ ...x, feeRate }))} done={done} />;
     if (box.startsWith('fld-wcBy-')) return (done) => <InlineChoice label="Working capital" value={by} options={WC_CHOICES} onPick={(wcBy) => update((x) => ({ ...x, wcBy: wcBy as WcBy }))} done={done} />;
@@ -604,7 +604,6 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
     preparedText: today ? `Prepared ${today}` : undefined,
     done: (id) => left[id] === 0 && (id === 'check' ? ok : (rows[id]?.length ?? 0) > 0 || STEP_IDS.indexOf(id) < far),
     assumed: assumedRows, assumedBoxes: ASSUMED_BOXES, changed: new Map(atCheck.map((c) => [c.field, c.was])),
-    verdict: verdictOf(p),
   });
 
   return <><h1 class="sr-only">{W.title}</h1><ExampleScope c={caseIn(LIB, ex.id)} on={ex.on}>{pop.sheet}

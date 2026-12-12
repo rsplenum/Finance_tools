@@ -16,7 +16,8 @@ export interface Figure { value: number; kind: 'amount' | 'ratio' | 'count' | 'q
 export interface Cell { text: string; figure?: Figure }
 /** `head` names a group of rows, a dark hairline under it; `total` and `ratio` rows are in bold under a light one (INK1). */
 export type RowKind = 'head' | 'total' | 'ratio';
-export interface Row { cells: Cell[]; kind?: RowKind }
+/** `note`: a line said beside the figures, not one of them (what the promoters’ contribution holds), set muted after its total. */
+export interface Row { cells: Cell[]; kind?: RowKind; note?: boolean }
 /** `wrap`: a column of words, left-aligned and wrapped, taking this share of the width the other columns leave. */
 export interface Column { label: string; sub?: string; wrap?: number }
 /** The first column names each row, and is repeated when the other columns are split across pages. */
@@ -99,6 +100,13 @@ export function testsKey(b: { items: Test[]; targetName: string }, table = false
 }
 /** Say it once (CHECK2): more than three tiles short, their word is said once in the key and each keeps its mark alone. */
 export const shortOnTiles = (b: { items: Test[] }) => b.items.filter((t) => !t.ok).length <= 3;
+/** The key of tests set a line each: the benchmark beside each figure, not under it. */
+export const rowsKey = (b: { items: Test[]; targetName: string }) => testsKey(b)?.replace(/^Under each figure/, 'Beside each figure').replace(/ under (each|it)$/, ' beside $1');
+/** A ratio named with "÷" as a fraction: its top, its bottom and any qualifier after it ("(debt-equity)"), as the sheet draws it. */
+export function fractionOf(label: string): { top: string; den: string; note?: string } | undefined {
+  const m = /^(.+?)\s*÷\s*(.+?)(?:\s*(\([^)]*\)))?$/.exec(label);
+  return m ? { top: m[1], den: m[2], ...(m[3] ? { note: m[3] } : {}) } : undefined;
+}
 export interface Test { label: string; sub?: string; value: string; n?: number; target: string; targetN?: number; ok: boolean; word: string }
 /**
  * Amounts on one straight scale from nought (PAPER1f, "how much debt it can service"): one bar each, `sets` the one that
@@ -198,7 +206,8 @@ export type Block =
   | { kind: 'table'; table: Table }
   | { kind: 'chart'; chart: Chart }
   /** Tests against benchmarks, side by side, and `said`, the answer in one line under them. */
-  | { kind: 'tests'; title: string; figureName: string; targetName: string; items: Test[]; said?: string }
+  /** `rows`: a line a test, the figure then its year and benchmark, as the live sheet sets its Key ratios (UX-47.5); else tiles. */
+  | { kind: 'tests'; title: string; figureName: string; targetName: string; items: Test[]; said?: string; rows?: boolean }
   /** `drawn`: a picture of a table that follows it, drawn in the PDF only; the Word and Excel copies keep the table alone. */
   | { kind: 'limits'; limits: Limits; drawn?: boolean }
   /** A picture of words drawn in the PDF; the Word and Excel copies and the page's paper print `plain` (its title and table). */
