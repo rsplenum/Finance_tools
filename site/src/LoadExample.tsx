@@ -82,7 +82,7 @@ export function useExample<S, V>(own: S, setOwn: Set<S>, spec: {
     if (!f) return;
     focus.current = undefined;
     requestAnimationFrame(() => {
-      const el = document.querySelector<HTMLElement>(f === 'band' ? '[data-example-band] [tabindex="-1"]' : '[data-testid="example-load"]');
+      const el = document.querySelector<HTMLElement>(f === 'band' ? '[data-example-band][tabindex="-1"], [data-example-band] [tabindex="-1"]' : '[data-testid="example-load"]');
       el?.focus({ preventScroll: f === 'band' });
     });
   }, [turn]);
@@ -140,18 +140,80 @@ export function ExampleList({ lib, at, onPick, id }: { lib: ExampleLibrary; at?:
  * with a library it opens the cases to pick from in the one pop-up (KIT1, UX-20.8: the list opened below the screen and
  * pushed the side panel down), in view on every screen, with nothing behind it moving.
  */
-export function ExampleLink({ c, lib, onLoad, class: cls = 'mt-8', row }: { c?: ExampleCase; lib?: ExampleLibrary; onLoad: (id?: string) => void; class?: string;
-  /** In the mode row beside the pill (UX-40): the button alone, its line said to a screen reader and on hover, so the row stays one line. */
-  row?: boolean }) {
+export function ExampleLink({ c, lib, onLoad, onClear, class: cls = 'mt-8', row }: {
+  c?: ExampleCase; lib?: ExampleLibrary; onLoad: (id?: string) => void; onClear?: () => void; class?: string;
+  /** In the mode row beside the pill (UX-40): morphs in place between "Load a worked example" and the 3-part active pill. */
+  row?: boolean;
+}) {
+  const active = useExampleOn();
   const [open, setOpen] = useState(false);
+  useEffect(() => { if (active) setOpen(false); }, [active?.id]);
   const many = !!lib && lib.length > 1, one = c ?? lib?.[0];
   const line = many ? `${lib!.length} fictional cases, each worked out in full: pick one to see what goes in and what comes out` : one?.line;
-  return <div data-testid="example-link" class={row ? undefined : cls}>
+
+  if (row) {
+    return (
+      <div
+        data-testid={active ? 'example-band' : 'example-link'}
+        data-example-band={active ? '' : undefined}
+        tabIndex={active ? -1 : undefined}
+        role={active ? 'region' : undefined}
+        aria-label={active ? `Worked example: ${active.name} (fictional)` : undefined}
+        class={`ex-pill outline-none ${active ? 'is-on' : ''}`}
+      >
+        <button
+          type="button"
+          data-testid={active ? 'example-active' : 'example-load'}
+          title={active ? (many ? `${active.name} (fictional) — tap to switch example` : `${active.name} (fictional)`) : undefined}
+          aria-label={active ? `Worked Example: ${active.name} (fictional)` : 'Worked Example'}
+          aria-expanded={many ? open : undefined}
+          aria-controls={many ? (active ? 'example-others' : 'example-cases') : undefined}
+          aria-describedby={active ? undefined : 'example-line'}
+          class={`ex-pill-label ${active ? 'is-yellow' : ''}`}
+          onClick={() => {
+            if (active) {
+              if (many) setOpen(!open);
+            } else {
+              if (many) setOpen(!open);
+              else onLoad(one?.id);
+            }
+          }}
+        >
+          Worked Example
+        </button>
+        <span class="ex-pill-clear-slot" aria-hidden={!active}>
+          <span class="ex-pill-clear-inner">
+            <button
+              type="button"
+              data-testid="example-clear"
+              tabIndex={active ? 0 : -1}
+              class="ex-pill-clear"
+              onClick={() => onClear?.()}
+            >
+              Clear
+            </button>
+          </span>
+        </span>
+        {!active && <p id="example-line" class="sr-only">{line}</p>}
+        {many && open && (
+          <Sheet title="Worked examples" testid="example-sheet" onClose={() => setOpen(false)}>
+            <ExampleList
+              id={active ? 'example-others' : 'example-cases'}
+              lib={lib!}
+              at={active?.id}
+              onPick={(id) => { setOpen(false); onLoad(id); }}
+            />
+          </Sheet>
+        )}
+      </div>
+    );
+  }
+
+  return <div data-testid="example-link" class={cls}>
     <button type="button" data-testid="example-load" class="inline-flex min-h-11 items-center justify-center rounded-full bg-ink/6 px-4 text-sm font-medium text-ink hover:bg-ink/12"
-      aria-expanded={many ? open : undefined} aria-controls={many ? 'example-cases' : undefined} aria-describedby={row ? 'example-line' : undefined} title={row ? line : undefined}
-      aria-label={row ? 'Load a worked example' : undefined}
-      onClick={() => (many ? setOpen(!open) : onLoad(one?.id))}>{row ? <><span class="sm:hidden">Worked example</span><span class="hidden sm:inline">Load a worked example</span></> : 'Load a worked example'}</button>
-    <p id={row ? 'example-line' : undefined} class={row ? 'sr-only' : 'text-sm text-pretty text-ink-muted'}>{line}</p>
+      aria-expanded={many ? open : undefined} aria-controls={many ? 'example-cases' : undefined}
+      onClick={() => (many ? setOpen(!open) : onLoad(one?.id))}>Worked Example</button>
+    <p class="text-sm text-pretty text-ink-muted">{line}</p>
     {many && open && <Sheet title="Worked examples" testid="example-sheet" onClose={() => setOpen(false)}>
       <ExampleList id="example-cases" lib={lib!} onPick={(id) => { setOpen(false); onLoad(id); }} /></Sheet>}
   </div>;

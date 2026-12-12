@@ -18,21 +18,22 @@ import { FlowMark, may, type Flow } from '../worked/Flow';
 import { MoreLine, ProSlot, keepPlace } from '../worked/Assumed';
 import { barHeight } from '../worked/barHeight';
 import { answerRows } from './answers';
-import { Review } from './Review';
+import { buildReportSheet } from './Review';
 import { bandsByBox, confirmBand, limitsByBox } from './limits';
 import { AskBand } from './AskBand';
 import { extrasOf, moreOf, proOnly, type ExtraHead } from './extras';
 import { STEP_IDS, stepNamed, stepOfBox, stepsOf, type StepId } from './steps';
 import { headInView } from '../worked/Rail';
-import { StepBar } from '../worked/StepBar';
+import { ModuleShell } from '../worked/ModuleShell';
 import { Empties, GO } from '../worked/go';
+import { InlineChoice, InlineText } from '../worked/InlineEdit';
 import { Paper, PaperPart, sheetId, still } from '../Paper';
 import type { Doc } from '../doc/doc';
 import { Companion, SAMPLE } from './Companion';
 import { paperOpen } from './gate';
 import { autofill, afterDraw, answerRule, BUTTON, reach, Choice, Counter, FILLED, focusBox, goTo, HINT, SelectField, STATE, TextField, Tick, InAppNote, useStart, StartLine, useHeld, useKept, useKeptMarks, keepYears, type TextProps } from '../fields';
 import { PLAIN, W } from './words';
-import { ExampleBand, ExampleHint, ExampleLink, ExampleScope, caseIn, entryOf, libraryOf, markExample, useExample, useExampleOn } from '../LoadExample';
+import { ExampleHint, ExampleLink, ExampleScope, caseIn, entryOf, libraryOf, markExample, useExample, useExampleOn } from '../LoadExample';
 import { REPORT_EXAMPLES } from './examples';
 
 /** The cases to load (UX-8.5): Meera Foods first, then a project in each sector (examples.ts). */
@@ -40,10 +41,9 @@ const LIB = libraryOf(REPORT_EXAMPLES);
 import { SHARED } from '../words';
 import { Fig, Headline, WordTick, head as wordHead, rest as wordRest } from '../worked/answer/Headline';
 import { AmountBars } from '../worked/Example';
-import { SideBySide, Y, YearByYear, type YearItem } from '../worked/YearByYear';
 import { fitted, ruledOut } from './choices';
 import { Desk, Score, WayCard, Ways as WayList, type DeskLever, type WayPart } from '../MakeItWork';
-import { inSentence, listed } from '../board-model';
+import { inSentence, listed, benchmarkFields, withBenchmark } from '../board-model';
 import { boxSaid } from '../ids';
 import { lay, sectionPages } from '../doc/layout';
 import { Stack } from '../worked/Stack';
@@ -73,7 +73,7 @@ import {
   COST_HEADS, MODE_WAYS, SECURITY_CHOICES, WC_CHOICES, ASSUMED_IN, canon, fixedMonthText, reasonOf, headsSum, holidayAssumed, periodLine, periodParts, repaymentView, wcByOf, workedBars, workedLine, aboveGapView, besideLine, type Mode,
   AS_TYPED, COLLATERAL_HINT, withProperty, amountOf, applyPlan, applySolution, assumptionsOf, boardOf, applyWay, answerPending, pendingOf, workView, guaranteeOf, mudraLine, plainOf, planOf, preview, sameLevers, statusText, tarunAsked, tidyAmount, undoPlan, viableOf,
   carryView, reportScenariosOf, heldOf, applyRepay, type CheckRow, type Repayment, type CarryView, type FixCard, type LeverId, type Levers, type PlanChange, type WorkCard, type WorkView, type PlanView, type ReportFacts, type ReportPreview, type ReportState,
-  type ViableView, type ViewRow, type ViewTable,
+  type Scheme, type Security, type WcBy, type ViableView, type ViewRow, type ViewTable,
 } from './model';
 import { drawnActivity, factsOf, mendOf, reportMisfitsOf } from './model';
 import { MisfitNote, Misfits } from './Misfits';
@@ -462,7 +462,7 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
     keep={() => setUsed0([])} answer={answer} toBox={toBox} ok={ok} beside={false} pro={pro} />;
   const companion = <Companion s={s} p={p} cv={cv} left={leftOf(s, p)} ok={ok} step={step} go={toStep} paper={paper} pages={pages} open={open} onOpen={openPaper} sheet />;
   // Locked (Rahul's review of NEW2; open only with ?paper=open until PAY1), the paper shows its first page, the rest blank.
-  const sheets = <div data-testid="rep-paper"><Paper doc={paper} pages={pages} label="Your project report so far" only={open ? undefined : SAMPLE} /></div>;
+  const sheets = <div data-testid="rep-paper"><Paper doc={paper} pages={pages} label="Your project report so far" only={SAMPLE} /></div>;
   // The steps this case is asked (steps.ts): PMEGP's only under PMEGP, none for security under Mudra.
   const steps = stepsOf(s), left = leftOf(s, p), at = Math.max(0, steps.findIndex((x) => x.id === step));
   // One step a page in both ways: Professional differs in what it shows and assumes, never in the walk (D-UX-435).
@@ -507,25 +507,124 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
   const extras = extrasOf(s), turnWay = () => toWay(pro ? 'simple' : 'expert');
   const more = (id: ExtraHead) => <MoreLine pre={`rep-${id}`} more={moreOf(extras, id)} pro={pro} onTurn={turnWay} />;
 
-  return <>{children}<ExampleScope c={caseIn(LIB, ex.id)} on={ex.on}>{pop.sheet}
-  <div ref={root} data-builder data-at={step} data-barred class="builder" onClickCapture={linked}>
-    <div class="builder-ask">
-      <div class="builder-head">
+  const inlineFor = (box: string): ((done: () => void) => ComponentChildren) | undefined => {
+    if (box.startsWith('fld-borrower-')) return (done) => <InlineChoice label="Who is the borrower?" value={s.borrower} options={BORROWER_CHOICES} onPick={(borrower) => update((x) => ({ ...x, borrower }))} done={done} />;
+    if (box.startsWith('fld-purpose-')) return (done) => <InlineChoice label="What is the report for?" value={s.purpose} options={PURPOSE_CHOICES} onPick={(pu) => update((x) => withPurpose(x, pu as typeof PURPOSE_CHOICES[number]['value']))} done={done} />;
+    if (box.startsWith('fld-kind-')) return (done) => <InlineChoice label="What kind of business is it?" value={s.kind} options={KIND_CHOICES} onPick={(kind) => update((x) => ({ ...x, kind: kind as typeof KIND_CHOICES[number]['value'] }))} done={done} />;
+    if (box.startsWith('fld-scheme-')) return (done) => <InlineChoice label="Scheme" value={fs.scheme} options={out.has('scheme:pmegp') ? SCHEME_CHOICES.filter((o) => o.value !== 'pmegp') : SCHEME_CHOICES} onPick={(scheme) => update((x) => ({ ...x, scheme: scheme as Scheme }))} done={done} />;
+    if (box.startsWith('fld-category-')) return (done) => <InlineChoice label="Category" value={s.category} options={CATEGORY_CHOICES} onPick={(category) => update((x) => ({ ...x, category: category as typeof CATEGORY_CHOICES[number]['value'] }))} done={done} />;
+    if (box.startsWith('fld-area-')) return (done) => <InlineChoice label="Area" value={s.area} options={AREA_CHOICES} onPick={(area) => update((x) => ({ ...x, area: area as typeof AREA_CHOICES[number]['value'] }))} done={done} />;
+    if (box.startsWith('fld-activity-')) return (done) => <InlineChoice label="Activity" value={activityOf(s)} options={ACTIVITY_CHOICES} onPick={(activity) => update((x) => ({ ...x, activity: activity as typeof ACTIVITY_CHOICES[number]['value'] }))} done={done} />;
+    const costMatch = /^fld-cost-(.+)$/.exec(box);
+    if (costMatch) {
+      const h = HEADS.find((x) => x.id === costMatch[1]);
+      if (h) return (done) => <InlineText label={costLabel(s, h)} unit="₹" inputMode="decimal" value={s.cost[h.id]} onCommit={(t) => update((x) => ({ ...x, cost: { ...x.cost, [h.id]: t } }))} done={done} />;
+    }
+    if (box === 'fld-tl-amount') return (done) => <InlineText label="Term loan" unit="₹" inputMode="decimal" value={s.loan.amount} onCommit={(amount) => update((x) => ({ ...x, loan: { ...x.loan, amount } }))} done={done} />;
+    if (box === 'fld-tl-rate') return (done) => <InlineText label="Interest rate (% a year)" unit="%" inputMode="decimal" value={s.loan.ratePct} onCommit={(ratePct) => update((x) => ({ ...x, loan: { ...x.loan, ratePct } }))} done={done} />;
+    if (box === 'fld-years') return (done) => <InlineText label="Repayment period after holiday" unit="years" inputMode="decimal" value={s.years ?? ''} onCommit={(years) => update((x) => ({ ...x, years }))} done={done} />;
+    if (box === 'fld-tl-moratorium') return (done) => <InlineText label="Holiday before first instalment" unit="months" inputMode="decimal" value={s.loan.moratoriumMonths} placeholder={holidayAssumed(s)} onCommit={(moratoriumMonths) => update((x) => ({ ...x, loan: { ...x.loan, moratoriumMonths } }))} done={done} />;
+    if (box === 'fld-tl-disbursed') return (done) => <InlineText label="Month first drawn (YYYY-MM)" value={s.loan.disbursed} placeholder={ASSUMED_IN.drawn()} onCommit={(disbursed) => update((x) => ({ ...x, loan: { ...x.loan, disbursed } }))} done={done} />;
+    if (box === 'fld-tl-repayment' || box.startsWith('fld-tl-repayment-')) return (done) => <InlineChoice label="How it is repaid" value={s.loan.repayment ?? ASSUMED_IN.repayment} options={REPAYMENT_CHOICES} onPick={(rep) => update((x) => ({ ...x, loan: { ...x.loan, repayment: rep === ASSUMED_IN.repayment ? undefined : (rep as Repayment) } }))} done={done} />;
+    if (box === 'fld-tl-holiday-interest') return (done) => <InlineChoice label="Interest in the holiday" value={s.loan.holidayInterest ?? ASSUMED_IN.holidayInterest} options={HOLIDAY_INTEREST_CHOICES} onPick={(hi) => update((x) => ({ ...x, loan: { ...x.loan, holidayInterest: hi === ASSUMED_IN.holidayInterest ? undefined : (hi as typeof HOLIDAY_INTEREST_CHOICES[number]['value']) } }))} done={done} />;
+    if (box === 'fld-subsidy') return (done) => <InlineText label="Capital subsidy" unit="₹" inputMode="decimal" value={s.subsidy} onCommit={(subsidy) => update((x) => ({ ...x, subsidy }))} done={done} />;
+    if (box === 'fld-unsecured') return (done) => <InlineText label="Unsecured loans" unit="₹" inputMode="decimal" value={s.unsecured} onCommit={(unsecured) => update((x) => ({ ...x, unsecured }))} done={done} />;
+    if (box === 'fld-cashAtStart') return (done) => <InlineText label="Your own money kept" unit="₹" inputMode="decimal" value={s.cashAtStart ?? ''} onCommit={(cashAtStart) => update((x) => ({ ...x, cashAtStart }))} done={done} />;
+    if (box.startsWith('fld-security-')) return (done) => <InlineChoice label="Backed by" value={s.security} options={SECURITY_CHOICES} onPick={(sec) => update((x) => ({ ...x, security: sec as Security }))} done={done} />;
+    if (box === 'fld-collateral') return (done) => <InlineText label="Collateral market value" unit="₹" inputMode="decimal" value={s.collateral} onCommit={(collateral) => update((x) => ({ ...x, collateral }))} done={done} />;
+    if (box === 'fld-feeRate') return (done) => <InlineText label="Guarantee fee (% a year)" unit="%" inputMode="decimal" value={s.feeRate} onCommit={(feeRate) => update((x) => ({ ...x, feeRate }))} done={done} />;
+    if (box.startsWith('fld-wcBy-')) return (done) => <InlineChoice label="Working capital" value={by} options={WC_CHOICES} onPick={(wcBy) => update((x) => ({ ...x, wcBy: wcBy as WcBy }))} done={done} />;
+    if (box === 'fld-wcLimit') return (done) => <InlineText label="Working-capital limit" unit="₹" inputMode="decimal" value={s.wcLimit} onCommit={(wcLimit) => update((x) => ({ ...x, wcLimit }))} done={done} />;
+    if (box === 'fld-wcRate') return (done) => <InlineText label="Working-capital rate (% a year)" unit="%" inputMode="decimal" value={s.wcRate} placeholder={s.loan.ratePct.trim() || undefined} onCommit={(wcRate) => update((x) => ({ ...x, wcRate }))} done={done} />;
+    const dayMatch = /^fld-days-(stock|debtors|creditors)$/.exec(box);
+    if (dayMatch) {
+      const k = dayMatch[1] as 'stock' | 'debtors' | 'creditors';
+      return (done) => <InlineText label={`Days of ${k}`} unit="days" inputMode="decimal" value={s.days[k]} placeholder={EMPTY.days[k]} onCommit={(t) => update((x) => ({ ...x, days: { ...x.days, [k]: t } }))} done={done} />;
+    }
+    if (box === 'fld-sales') return (done) => <InlineText label="Sales in a full first year" unit="₹" inputMode="decimal" value={s.sales} onCommit={(sales) => update((x) => ({ ...x, sales }))} done={done} />;
+    if (box === 'fld-salesGrowth') return (done) => <InlineText label="Sales growth a year (%)" unit="%" inputMode="decimal" value={s.salesGrowth} onCommit={(salesGrowth) => update((x) => ({ ...x, salesGrowth }))} done={done} />;
+    const prodMatch = /^fld-product-(\d+)-(units|price)$/.exec(box);
+    if (prodMatch) {
+      const idx = Number(prodMatch[1]), pr = s.products[idx], u = pr && soldBy(pr.unit);
+      if (pr && u) {
+        return (done) => (
+          <div class="space-y-3">
+            <InlineText label={`${pr.name || 'Product'}: how many ${u.many} a month`} inputMode="decimal" value={pr.units}
+              onCommit={(t) => update((x) => ({ ...x, products: x.products.map((q, i) => (i === idx ? { ...q, units: t } : q)) }))} done={done} />
+            <InlineText label={`${pr.name || 'Product'}: price ${u.per}`} unit="₹" inputMode="decimal" value={pr.price}
+              onCommit={(t) => update((x) => ({ ...x, products: x.products.map((q, i) => (i === idx ? { ...q, price: t } : q)) }))} done={done} />
+          </div>
+        );
+      }
+    }
+    if (box === 'fld-sellFrom') return (done) => <InlineText label="When will you start selling? (YYYY-MM)" value={s.sellFrom ?? ''} onCommit={(sellFrom) => update((x) => ({ ...x, sellFrom }))} done={done} />;
+    if (box === 'fld-utilisation') return (done) => <InlineText label="Use of capacity by year (%)" unit="%" value={s.utilisation} placeholder={EMPTY.utilisation || undefined} onCommit={(utilisation) => update((x) => ({ ...x, utilisation }))} done={done} />;
+    if (box === 'fld-priceGrowth') return (done) => <InlineText label="Price growth a year (%)" unit="%" inputMode="decimal" value={s.priceGrowth} placeholder={EMPTY.priceGrowth} onCommit={(priceGrowth) => update((x) => ({ ...x, priceGrowth }))} done={done} />;
+    if (box === 'fld-variablePct') return (done) => <InlineText label="Variable costs (% of sales)" unit="%" inputMode="decimal" value={s.variablePct} onCommit={(variablePct) => update((x) => ({ ...x, variablePct }))} done={done} />;
+    if (box === 'fld-fixedMonth') return (done) => <InlineText label="Fixed costs a month" unit="₹" inputMode="decimal" value={fixedMonthText(s)} onCommit={(t) => update((x) => (t === fixedMonthText(x) ? x : { ...x, fixedMonth: t, fixed: '' }))} done={done} />;
+    if (box === 'fld-fixedGrowth') return (done) => <InlineText label="Fixed costs growth a year (%)" unit="%" inputMode="decimal" value={s.fixedGrowth} placeholder={ASSUMED_IN.fixedGrowth || undefined} onCommit={(fixedGrowth) => update((x) => ({ ...x, fixedGrowth }))} done={done} />;
+    if (box === 'fld-drawings') return (done) => <InlineText label="Drawings a month" unit="₹" inputMode="decimal" value={s.drawings ?? ''} onCommit={(drawings) => update((x) => ({ ...x, drawings }))} done={done} />;
+    const repDocMatch = /^fld-rep-(name|activity|address|lender|preparedBy)$/.exec(box);
+    if (repDocMatch) {
+      const k = repDocMatch[1] as keyof ReportFacts;
+      const labels: Record<keyof ReportFacts, string> = { name: 'Business’s name', activity: 'What it does', address: 'Address', lender: 'Lender', preparedBy: 'Prepared by' };
+      return (done) => <InlineText label={labels[k]} value={s.doc[k]} onCommit={(t) => update((x) => ({ ...x, doc: { ...x.doc, [k]: t } }))} done={done} />;
+    }
+    return undefined;
+  };
+  const inlineAssumedFor = (a: { id: string }) => {
+    const box = ASSUMED_BOX[a.id];
+    return box ? inlineFor(box) : undefined;
+  };
+
+  const benchInlineFor = (ratioId: string): ((done: () => void) => ComponentChildren) | undefined => {
+    const bf = benchmarkFields('fresh', s.benchmarks).find((x) => x.id === ratioId);
+    if (!bf) return undefined;
+    return (done) => (
+      <InlineText
+        label={bf.label ?? ratioId}
+        value={bf.value}
+        placeholder={bf.byDefault}
+        onCommit={(t) => update((u) => ({ ...u, benchmarks: withBenchmark(u.benchmarks, ratioId, t) }))}
+        onReset={() => update((u) => ({ ...u, benchmarks: withBenchmark(u.benchmarks, ratioId, '') }))}
+        resetLabel="Use default"
+        done={done}
+      />
+    );
+  };
+
+  const reportSheet = buildReportSheet({
+    s, p, pro, steps, at, left, total: leftAll, end: step === 'check', rows, toRow, onGo: (i) => go(steps[i].id), limits: lims, bands,
+    inlineFor,
+    inlineAssumedFor,
+    benchInlineFor,
+    preparedText: today ? `Prepared ${today}` : undefined,
+    done: (id) => left[id] === 0 && (id === 'check' ? ok : (rows[id]?.length ?? 0) > 0 || STEP_IDS.indexOf(id) < far),
+    assumed: assumedRows, assumedBoxes: ASSUMED_BOXES, changed: new Map(atCheck.map((c) => [c.field, c.was])),
+    verdict: verdictOf(p),
+  });
+
+  return <><h1 class="sr-only">{W.title}</h1><ExampleScope c={caseIn(LIB, ex.id)} on={ex.on}>{pop.sheet}
+  <ModuleShell
+    rootRef={root}
+    rootProps={{ 'data-builder': '', 'data-at': step }}
+    class="builder"
+    onClickCapture={linked}
+    steps={steps}
+    at={at}
+    onGo={(i) => go(steps[i].id)}
+    barLabel="Steps of the project report"
+    barTid={(id) => `rep-bar-${id}`}
+    wide={step === 'check'}
+    sheet={reportSheet}
+    head={<div class="builder-ask"><div class="builder-head">
       {/* The two ways in, at the top of every step as in the other tools (UX-2.1), never after the questions. */}
-      <ModeRow actions={!ex.on && <>{!held.on && !c.typed && !c.undoable && <ExampleLink lib={LIB} onLoad={ex.load} row />}<StartLine c={c} bare><ClientLink f={cf} /></StartLine></>}><FlowMark f={flow} /><ModeSwitch ways={MODE_WAYS} at={pro ? 'expert' : 'simple'} onPick={toWay} /></ModeRow>
-      {ex.on ? <ExampleBand onClear={ex.clear} lib={LIB} onLoad={ex.load} /> : <><ClientBand f={cf} /><Resume held={held} onGo={backToStep} lines={keptReport && [keptReport.loan.amount.trim() ? `A loan of ₹${keptReport.loan.amount}` : undefined]} class="mt-3" /></>}
-      </div>
-      {/* FLOW3 (D-UX-433): the case so far on the right from 1024 px, every step with its answers as typed, each a tap back to
-          its box; on a phone a slim bar under the top bar that opens it as a sheet. */}
-      {/* UX-43.4: the steps' index on the left from 84rem, a click to any step (worked/StepBar.tsx). */}
-      <div data-bar-col><StepBar steps={steps} at={at} onGo={(i) => go(steps[i].id)} tid={(id) => `rep-bar-${id}`} /></div>
-      <div data-rail-col class="builder-rail max-lg:contents">
-        <Review s={s} p={p} pro={pro} steps={steps} at={at} left={left} total={leftAll} end={step === 'check'} rows={rows} toRow={toRow} onGo={(i) => go(steps[i].id)} limits={lims} bands={bands}
-          done={(id) => left[id] === 0 && (id === 'check' ? ok : (rows[id]?.length ?? 0) > 0 || STEP_IDS.indexOf(id) < far)}
-          assumed={assumedRows} assumedBoxes={ASSUMED_BOXES} changed={new Map(atCheck.map((c) => [c.field, c.was]))} />
-      </div>
+      <ModeRow actions={<>{(ex.on || (!held.on && !c.typed && !c.undoable)) && <ExampleLink lib={LIB} onLoad={ex.load} onClear={ex.clear} row />}{!ex.on && <StartLine c={c} bare><ClientLink f={cf} /></StartLine>}</>}><FlowMark f={flow} /><ModeSwitch ways={MODE_WAYS} at={pro ? 'expert' : 'simple'} extraCount={(() => { const m = moreOf(extras, step as ExtraHead); return m.assumed + m.yours + m.optional; })()} onPick={toWay} /></ModeRow>
+      {!ex.on && <><ClientBand f={cf} /><Resume held={held} onGo={backToStep} lines={keptReport && [keptReport.loan.amount.trim() ? `A loan of ₹${keptReport.loan.amount}` : undefined]} class="mt-3" /></>}
+    </div></div>}
+  >
       <div class="builder-steps">
-      <div class="mt-6">
+      <div class="mt-4">
         {stepOf('project', <Choice name="fld-purpose" legend="What is the report for?" quiet options={PURPOSE_CHOICES} value={s.purpose}
           onChange={(p) => update((x) => withPurpose(x, p))} />)}
         {stepOf('kind', <Choice name="fld-kind" legend="What kind of business is it?" quiet options={KIND_CHOICES} value={s.kind} columns
@@ -725,46 +824,39 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
         </Group>)}
         {stepOf('check', <>
           <Result s={s} p={p} update={update} use={use} useWay={useWay} useRepay={useRepay} useFix={useFix} toField={toField} toCollateral={toCollateral}
-            top={answerEl} glance={<section id="glance" aria-labelledby="glance-h" class="mt-6">
-              <h3 id="glance-h" class="sr-only">At a glance</h3>
-              <PaperPart doc={paper} part={PARTS.glance} testid="rep-glance" />
-            </section>}>
+            top={answerEl}>
           {/* The end of the walk (UX-43.13 to .15, the demos' "end of the walk"): the write-up to read, a few lines in your own
               words, the cover with its facts on it, the files. Nothing to accept, no jump back to the top. */}
           {figures && <Group id="read" title="The write-up">
-            <p class={`mt-1 ${HINT}`}>{ex.on ? 'Drafted from the answers, as it prints.' : 'Drafted from your answers, as it will print. Tap a chapter to read it whole or to change its words.'}</p>
+            <p class={`mt-1 ${HINT}`}>{ex.on ? 'Drafted from the answers as it prints.' : 'Written in full from your answers. Edit anything in your own words or amend individual chapters, then approve it to choose a cover and download.'}</p>
             <Read s={s} p={p} update={update} />
           </Group>}
           <Misfits ms={misfits} update={update} />
-          <Group id="cover" title="The cover">
-            <p class={`mt-1 ${HINT}`}>Its facts first; then whole pages, the business’s name already on them, to pick from.</p>
+          <Group id="cover" title="Choose a cover">
+            <p class={`mt-1 ${HINT}`}>Its facts first; then choose a cover style with your business’s details on it.</p>
+            {!ex.on && !s.writeupApproved && <p data-testid="rep-cover-wait" class={`mt-1 text-sm text-warn`}>Approve the write-up above before finalising your cover and downloading.</p>}
             <Facts s={s} update={update} pro={pro} />
             <CoverPick s={s} update={update} paper={paper} />
           </Group>
           <Download s={s} p={p} onLevel={(level) => setS((x) => ({ ...x, level }))}
-            stack={(files) => <Stack doc={paper} pages={pages} only={open ? undefined : SAMPLE} total={pageTotal} onRead={readAt} tid="rep-stack">{files}</Stack>} />
-          {/* The statements on the screen only once the pages are open (PAY1; ?paper=open for now): locked, the report is not
-              shown whole to be copied (Rahul's review of NEW2, point 1). */}
-          {open && figures && p.view!.tables.map((t) => <ReportTable key={t.id} t={t} />)}
+            stack={(files) => <Stack doc={paper} pages={pages} only={SAMPLE} total={pageTotal} onRead={readAt} tid="rep-stack" previewOnly>{files}</Stack>} />
           </Result>
         </>)}
       </div>
-      {/* The way on, under the step: Continue names the empty boxes first; Back; the report so far. On the check, the files. */}
+      {/* The way on, under the step: Continue names the empty boxes first; Back; and See the report only after the report is prepared. */}
       {/* Its height is measured whenever it is drawn, for the sliders' score pinned just above it (barHeight, SIM0). */}
       <div data-builder-bar ref={barHeight} class="builder-bar">
         {step === 'check' && <BarStatus s={s} p={p} />}
         {step !== 'check' && empties.length > 0 && <Empties list={empties} onGo={toEmpty} testid="rep-empty" />}
         <div class="mt-1.5 flex flex-wrap items-center gap-2">
           {back && <button type="button" data-testid="rep-back" class={BUTTON} onClick={() => go(back.id)}>{GO.back}</button>}
-          {step !== 'check' && <button type="button" data-testid="rep-peek" class={BUTTON} onClick={see}>See the report</button>}
-          {/* The report sample beside the way to the files (Rahul's review of the check, 16-11-2026, point 1). */}
-          {step === 'check' && open && p.view && !p.blocked && may.report(flow) && <button type="button" data-testid="rep-sample" data-flow-report class={BUTTON} onClick={openPaper}>Every page</button>}
+          {step === 'check' && figures && !p.needs.length && <button type="button" data-testid="rep-peek" class={BUTTON} onClick={openPaper}>See the report</button>}
           {step === 'check' && p.view && !p.blocked && may.report(flow) && <button type="button" data-testid="rep-get" data-flow-report class={`ml-auto ${NEXT}`} onClick={toDownload}>Download</button>}
           {next && <button type="button" data-testid="rep-next" class={`ml-auto ${NEXT}`} onClick={() => setPush((n) => n + 1)}>{warned === step ? GO.anyway : GO.next}</button>}
         </div>
       </div>
       </div>
-    </div>
+    </ModuleShell>
     <dialog ref={peek} data-testid="rep-peek-sheet" aria-labelledby="peek-h" class="peek" onClose={() => { setView('companion'); setLarge(false); }}>
       <div class="peek-head">
         <h2 id="peek-h" class="mr-auto font-medium text-ink">{view === 'paper' ? (open ? 'Your report so far' : 'Report sample') : 'Your report'}</h2>
@@ -776,92 +868,7 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
         ? <div data-paper-scroll class="peek-body"><div class={`peek-paper${large ? ' peek-large' : ''}`} onClick={zoom}>{sheets}</div></div>
         : <div class="peek-body">{companion}</div>}
     </dialog>
-  </div></ExampleScope></>;
-}
-
-const head = (label: string, key: string | number) => <p key={key} class={`pt-2 text-xs font-semibold tracking-wide uppercase ${MUTED}`}>{label}</p>;
-const line = (label: string, value: string | undefined, kind: ViewRow['kind'], key: string | number, memo?: boolean) =>
-  <p key={key} class={`flex justify-between gap-3 py-0.5 ${memo ? `pl-3 text-xs ${MUTED}` : `text-ink ${kind ? 'font-semibold' : ''}`}`}><span>{label}</span><span class="text-right num">{value}</span></p>;
-
-/** One of the report's tables as paper, its years across from 640 px; below, a card a year naming its rows (review finding 7,
- * docs/DESIGN.md, Table). The repayment's rows are its years, so a card a row; a table of one column stays a table. */
-function ReportTable({ t }: { t: ViewTable }) {
-  if (t.id === 'dscr') return <DscrYears t={t} />;
-  const byRow = t.first === 'Year', cards = t.columns.length > 1;
-  return <details open={t.id === 'cost' || t.id === 'finance'} class="paper mt-4 rounded-card">
-    <summary class="flex min-h-11 cursor-pointer items-center px-4 py-2 font-medium text-ink">{t.title}</summary>
-    <div class={`overflow-x-auto px-4 pb-4 ${cards ? 'max-sm:hidden' : ''}`} tabIndex={0} role="region" aria-label={t.title}>
-      <TableGrid t={t} />
-    </div>
-    {cards && byRow && <YearRows t={t} />}
-    {cards && !byRow && <div class="space-y-3 px-4 pb-4 text-sm sm:hidden">
-      {t.columns.map((c, k) => <div key={c} data-testid={`rep-${t.id}-card-${k}`} class="rounded-card border border-line bg-field px-4 py-3">
-        <p class="font-medium text-ink">{c}</p>
-        <div class="mt-1">{t.rows.map((r, i) => (r.kind === 'head' ? head(r.label, i) : line(r.label, r.values[k], r.kind, i, r.memo)))}</div>
-      </div>)}
-    </div>}
-  </details>;
-}
-
-/** A table a row a year on a phone (the schedule): its words once, in a header the years line up under; each row only its
- * figures, each named for a screen reader (FLOW1, Rahul 28-11-2026: "the word balance in every line"). */
-function YearRows({ t }: { t: ViewTable }) {
-  const cols = { gridTemplateColumns: `4.2rem repeat(${t.columns.length}, minmax(0, 1fr))` };
-  return <div class="px-4 pb-4 text-sm sm:hidden">
-    <div role="presentation" aria-hidden="true" style={cols} class="grid items-end gap-x-2 border-b border-line pb-1.5 text-xs font-medium text-ink-muted">
-      <span>{t.first}</span>{t.columns.map((c) => <span key={c} class="text-right">{c}</span>)}
-    </div>
-    <div class="divide-y divide-line/60">
-      {t.rows.map((r, i) => <div key={i} data-testid={`rep-${t.id}-card-${i}`} style={cols} class="grid items-baseline gap-x-2 py-2 num text-ink">
-        <span class="font-medium">{r.label}</span>
-        {t.columns.map((c, k) => <span key={c} class="text-right"><span class="sr-only">{c} </span>{r.values[k] ?? '—'}</span>)}
-      </div>)}
-    </div>
-  </div>;
-}
-
-/** A table's rows under its columns, as a project report sets them out. */
-function TableGrid({ t }: { t: ViewTable }) {
-  const cols = t.columns.length + 1;
-  return <table data-testid={`rep-${t.id}`} class="w-full border-collapse text-sm">
-    <thead><tr class="border-b border-line">
-      <th scope="col" class="py-2 pr-3 text-left font-medium text-ink-muted">{t.first}</th>
-      {t.columns.map((c) => <th key={c} scope="col" class="px-2 py-2 text-right font-medium whitespace-nowrap text-ink-muted">{c}</th>)}
-    </tr></thead>
-    <tbody>
-      {t.rows.map((r, i) => r.kind === 'head'
-        ? <tr key={i}><th colSpan={cols} scope="colgroup" class="pt-3 pb-1 text-left text-xs font-semibold tracking-wide text-ink-muted uppercase">{r.label}</th></tr>
-        : <tr key={i} class={`border-b border-line ${r.kind ? 'border-t border-t-ink/25' : ''}`}>
-          <th scope="row" class={`min-w-48 py-1.5 pr-3 text-left ${r.memo ? `pl-4 font-normal ${MUTED}` : `${r.kind ? 'font-semibold' : 'font-normal'} text-ink`}`}>{r.label}</th>
-          {r.values.map((x, k) => <td key={k} class={`px-2 py-1.5 text-right whitespace-nowrap num ${r.memo ? MUTED : `${r.kind ? 'font-semibold' : ''} text-ink`}`}>{x}</td>)}
-        </tr>)}
-    </tbody>
-  </table>;
-}
-
-/**
- * The DSCR year by year as the DSCR itself draws it (TWIN3, the shared part): a year's cash against its debt service on
- * a card, a turn of the wheel to the next year, the Total last; on a wide screen the years side by side a tap away.
- * Every figure is the engine's row as the paper prints it; the average without the last part year (D-POL-25) goes under
- * the Total's card.
- */
-function DscrYears({ t }: { t: ViewTable }) {
-  const [dscr, ...also] = t.rows.filter((r) => r.kind === 'ratio');
-  const lines = t.rows.filter((r) => r.kind !== 'ratio' || r === dscr);
-  const items: YearItem<ViewRow>[] = t.columns.map((c, k) => {
-    const all = c === 'Total';
-    return {
-      key: all ? 'total' : c, lines, at: (l) => l.values[k] ?? '', n: (l) => l.n?.[k],
-      tile: { r: dscr?.values[k] ?? '', ...(all ? { name: Y.allYearsShort } : {}) },
-      ...(all ? { head: Y.allYears } : {}),
-      after: all && also.length > 0 ? <dl class="mt-3 grid grid-cols-[1fr_auto] items-baseline gap-x-3 gap-y-1 px-1 text-sm num">
-        {also.map((r) => [<dt key={`t${r.label}`} class={MUTED}>{r.label}</dt>, <dd key={`d${r.label}`} class="text-right font-semibold text-ink">{r.values[k]}</dd>])}
-      </dl> : undefined,
-    };
-  });
-  return <YearByYear pre="rep-dscr-" title={t.title} sub={Y.sum} items={items} start="total" space="mt-4">
-    <SideBySide label={t.title}><TableGrid t={t} /></SideBySide>
-  </YearByYear>;
+  </ExampleScope></>;
 }
 
 type RepayRow = NonNullable<ReturnType<typeof repaymentView>>['rows'][number];
@@ -887,7 +894,7 @@ function Result({ s, p, update, use, useWay, useRepay, useFix, toField, toCollat
   s: ReportState; p: ReportPreview; update: Update; use: (l: Levers) => void; useWay: (w: WorkCard) => void; useRepay: (r: RepayRow) => void;
   useFix: (c: FixCard) => void; toField: (id: string) => (e: Event) => void; toCollateral: (e: Event) => void;
   /** At a glance, the report's own page (GLANCE1), the first thing under the verdict (CHECK2). */
-  glance: ComponentChildren;
+  glance?: ComponentChildren;
   /** The answer, at the head of the page on a phone; empty from 1024 px, where the panel beside the page holds it. */
   top?: ComponentChildren; children: ComponentChildren;
 }) {
@@ -955,9 +962,10 @@ function Result({ s, p, update, use, useWay, useRepay, useFix, toField, toCollat
     <div class="check-main">
       {figures && glance}
       {schemeNotes}
-      {/* MEND1: while the report misses, Make it work, its plans and locks, with Fine-tune under them; once it works, Fine-tune alone. */}
-      {ask ? <Work s={s} p={p} w={w} waiting={work?.on !== wbase} repay={repay} useWay={useWay} useRepay={useRepay} useFix={useFix} toField={toField}
-        locks={locks} setLocks={setLocks} tune={tune} /> : tune}
+      {/* MEND1: while the report misses, Make it work (why it failed + fixes), followed by Fine-tune (manual sliders, repayment, benchmarks); once it works, Fine-tune alone. */}
+      {ask && <Work s={s} p={p} w={w} waiting={work?.on !== wbase} repay={repay} useWay={useWay} useRepay={useRepay} useFix={useFix} toField={toField}
+        locks={locks} setLocks={setLocks} />}
+      {tune}
       {children}
     </div>
   </section>;
@@ -1072,14 +1080,15 @@ const WORK_TID = (part: WayPart, id: string) => (part === 'card' ? `rep-work-${i
  * (D-UX-352), none marked best (D-UX-229). First the ways that keep the loan as asked, then those that change it, then
  * the mixes of smaller changes (FixIt). "Use this" writes a way into the answers, with an undo; a way's question (the
  * plant's sales, the larger plant's cost) is asked once it is used, at the top of the step (D-UX-252 (1)). */
-function Work({ s, p, w, waiting, repay, useWay, useRepay, useFix, toField, locks, setLocks, tune }: {
+function Work({ s, p, w, waiting, repay, useWay, useRepay, useFix, toField, locks, setLocks }: {
   s: ReportState; p: ReportPreview; w?: WorkView; waiting: boolean; repay?: RepayRow; useWay: (c: WorkCard) => void; useRepay: (r: RepayRow) => void;
   useFix: (c: FixCard) => void; toField: (id: string) => (e: Event) => void;
-  locks: LockId[]; setLocks: (l: LockId[]) => void; tune: ComponentChildren;
+  locks: LockId[]; setLocks: (l: LockId[]) => void;
 }) {
   // MEND1: the count and the cause on the DSCR chart first (one run of the report), then whole plans worked at once.
   const mend = useMemo(() => mendOf(s), [s]);
   const keep = w?.keep ?? [], change = w?.change ?? [], single = keep.length + change.length + (repay ? 1 : 0), kept = keep.length > 0 || !!repay;
+  const failedGroups = useMemo(() => (p.checks?.some((c) => c.verdict === 'misses') ? heldOf(p.checks) : []), [p.checks]);
   // Each way on Make it work's card (TWIN2); a repayment taken to whole years has the fewest beside it (D-POL-24).
   const ways = (cs: WorkCard[]) => cs.map((c) => ({ id: c.key, title: c.head, text: c.text, notes: c.notes, ...(c.ask ? { ask: c.ask.note } : {}), ...(c.least ? { least: c.least } : {}), c }));
   const list = (cs: WorkCard[], testid: string, children?: ComponentChildren) => <WayList ways={ways(cs)} tid={WORK_TID} use={W.use} testid={testid} class="mt-2"
@@ -1087,9 +1096,23 @@ function Work({ s, p, w, waiting, repay, useWay, useRepay, useFix, toField, lock
   return <section id="make-it-work" data-testid="rep-work" tabIndex={-1} aria-labelledby="make-it-work-h" class="mt-8">
     <h3 id="make-it-work-h" class="text-sub text-ink">{W.work}</h3>
     {mend && <MendHead v={mend} />}
+    {failedGroups.length > 0 && (
+      <div data-testid="rep-why-failed" class="mt-4 space-y-2.5 rounded-card border border-bad/35 bg-bad-tint/20 p-4 text-sm">
+        <p class="font-semibold text-bad">Why this case didn’t meet the benchmarks</p>
+        {failedGroups.map((h) => (
+          <div key={h.cause} class="space-y-1">
+            <p class="font-medium text-ink">{h.head} <span class="font-normal text-ink-muted">— {keepYears(h.text)}</span></p>
+            <ul class="list-disc space-y-0.5 pl-5">
+              {h.rows.filter((c) => c.short).map((c) => (
+                <li key={c.id} class="text-bad"><span class="text-ink">{c.label}:</span> {keepYears(c.short ?? '')}</li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+    )}
     <Locks on={locks} set={setLocks} />
     <FixIt s={s} useFix={useFix} toField={toField} auto locks={locks} />
-    {tune}
     {waiting ? <p data-testid="rep-work-wait" role="status" class={`mt-2 ${HINT}`}>{W.workWait}</p> : <>
       {!w && <p data-testid="rep-work-wait" class={`mt-2 ${HINT}`}>{W.workNone}</p>}
       {single > 0 && <h4 data-testid="rep-work-one-h" class="mt-10 text-sub text-ink">{W.oneAlone}</h4>}
@@ -1298,7 +1321,7 @@ function Download({ s, p, onLevel, stack }: { s: ReportState; p: ReportPreview; 
   const verdict = verdictOf(p), missed = !!verdict && (!!p.misses || !!p.runsOut), mend = mendable(p);
   // The verdict and the level first, since the level picks the chapters; then the pages as a stack, the files beside.
   return <Group id="download">
-    <h3 id="download-h" tabIndex={-1} class="mt-6 text-sub font-medium text-ink">Download</h3>
+    <h3 id="download-h" tabIndex={-1} class="mt-6 text-sub font-medium text-ink">Choose the report type and download</h3>
     <p class={`mt-1 ${HINT}`}>{SHARED.files}</p>
     <div class="mt-6">
       {missed && <div data-testid="rep-doc-miss" class={answerRule(true)}>

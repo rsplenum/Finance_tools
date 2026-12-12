@@ -1,50 +1,56 @@
 ---
 /**
- * The tools menu (HOME1; Rahul's review 1, UX-4.4: "the tools menu is not redesigned"), one part for every page in home's
- * cloth: each tool in its tile's colour with its icon (tool-cards.ts, home/tile-icons.ts), in the tiles' order, the
- * report first.
- * - From 1280 px a tool page lists the seven in the top bar, a small chip of colour and the short name each; the page it is
- *   on stands on a light pill. Home lists none there: its headline is the menu.
- * - Below that, one ink "Tools" pill opens a sheet under the bar: a row a tool, its chip, its name and its question, the
- *   page it is on marked. Escape or a tap outside closes it (menu.ts); without scripts the details element still opens.
+ * The tools menu (HOME1 + vertical signature wave dropdown):
+ * - Horizontal top bar (`part="list"`): always visible on module pages (`>= 1024px`), and revealed on home beside
+ *   Arthaganit as the user scrolls toward the bottom so every module stays one click away.
+ * - Vertical dropdown (`part="button"`): clean bordered pill on home (`reboot.studio` calm at landing), ink pill below
+ *   1024px on module pages; opens vertically with the shared Gaussian bending-line signature wave (`data-menu-track`)
+ *   and pure stroke-drawn contextual icons (`tool-chip-line`).
  */
-import { CARDS, lookVars } from './tool-cards';
+import { CARDS } from './tool-cards';
+import './top-nav.css';
+import { iconSvg } from './home/tile-icons';
 
 /** `part`: the top bar's list (beside the name) or the button and its sheet (beside the theme switch). */
 interface Props { part: 'list' | 'button' }
 const { part } = Astro.props;
-import { iconSvg } from './home/tile-icons';
 
 const here = Astro.url.pathname;
 const home = here === '/';
 const on = (href: string) => (here.startsWith(href) ? ('page' as const) : undefined);
-const chip = (c: (typeof CARDS)[number], size: string, icon: string) =>
-  `<span aria-hidden="true" class="tool-chip ${size}" data-look-t="${c.look.bg}" style="${lookVars(c.look)}">${iconSvg(c.id, icon)}</span>`;
+const chip = (id: (typeof CARDS)[number]['id']) =>
+  `<span aria-hidden="true" class="tool-chip tool-chip-line size-7 rounded-[9px]">${iconSvg(id, 'size-[17px]')}</span>`;
 ---
-{part === 'list' && !home && <nav aria-label="Tools" class="hidden flex-1 items-center gap-0.5 xl:flex">
+{part === 'list' && <nav aria-label="Tools" class:list={['tools-bar', home && 'is-home-tools']} data-home-nav={home ? '' : undefined}>
   {CARDS.map((c) => (
-    <a href={c.href} aria-current={on(c.href)} class:list={['tool-link inline-flex min-h-11 items-center gap-2 rounded-full py-1.5 pr-3.5 pl-1.5 text-sm no-underline', on(c.href) ? 'bg-surface font-semibold text-ink shadow-[inset_0_0_0_1.5px_var(--color-line)]' : 'font-medium text-ink hover:bg-surface']}>
-      <Fragment set:html={chip(c, 'size-7 rounded-full', 'size-4')} />{c.short}
-    </a>
+    <a href={c.href} aria-current={on(c.href)} class="tool-link">{c.short}</a>
   ))}
 </nav>}
-{part === 'button' && <details data-menu class:list={['group', home ? 'lg:hidden' : 'xl:hidden']}>
-  <summary data-testid="menu-button" class="inline-flex h-11 cursor-pointer list-none items-center gap-1.5 rounded-full bg-ink px-4 text-[15px] font-semibold text-canvas hover:bg-ink/85 [&::-webkit-details-marker]:hidden">
-    Tools<svg aria-hidden="true" viewBox="0 0 16 16" class="size-4 fill-none stroke-current stroke-[1.75] transition-transform group-open:rotate-180"><path d="M4 6l4 4 4-4" /></svg>
+{part === 'button' && <details data-menu class:list={['group relative', !home && 'lg:hidden']}>
+  <summary data-testid="menu-button" class:list={[
+    'inline-flex cursor-pointer list-none items-center gap-2 rounded-full whitespace-nowrap [&::-webkit-details-marker]:hidden',
+    home
+      ? 'h-11 border border-line bg-canvas px-4 text-[16px] font-medium text-ink transition-colors hover:bg-surface sm:h-10'
+      : 'h-11 bg-ink px-4 text-[16px] font-semibold text-canvas hover:bg-ink/85',
+  ]}>
+    Tools
+    <svg aria-hidden="true" viewBox="0 0 16 16" class:list={['size-4 fill-none stroke-current stroke-[1.75] transition-transform group-open:rotate-180', home ? 'text-ink-muted' : 'text-canvas/85']}><path d="M4 6l4 4 4-4" /></svg>
   </summary>
-  <nav aria-label="Tools" data-testid="menu" class="tools-sheet absolute inset-x-0 top-full sm:inset-x-auto sm:right-4 sm:w-[min(42rem,calc(100vw-2rem))] lg:right-14">
-    <p class="font-heading text-[13px] tracking-[0.12em] text-ink-muted uppercase [font-stretch:87.5%]">The seven tools</p>
-    <ul class="mt-2.5 grid gap-1 sm:grid-cols-2">
-      {CARDS.map((c) => (
-        <li><a href={c.href} aria-current={on(c.href)} class:list={['tools-row flex min-h-16 items-center gap-3.5 rounded-[14px] px-2.5 py-2 no-underline', on(c.href) && 'bg-surface']}>
-          <Fragment set:html={chip(c, 'size-11 rounded-[12px]', 'size-[22px]')} />
-          <span class="min-w-0 flex-1">
-            <span class="block font-heading text-[19px] leading-tight text-ink">{c.name}</span>
-            <span class="mt-0.5 block text-[13.5px] leading-snug text-ink-muted">{on(c.href) ? 'You are here' : c.q}</span>
-          </span>
-          {!on(c.href) && <span aria-hidden="true" class="tools-go text-ink-muted">→</span>}
-        </a></li>
-      ))}
-    </ul>
+  <nav aria-label="Tools" data-testid="menu" class="tools-sheet fixed right-3 top-[calc(var(--bar-h,4.25rem)+0.25rem)] w-[min(11.5rem,calc(100vw-1.5rem))] sm:absolute sm:right-auto sm:left-0 sm:top-full sm:w-max sm:min-w-[10.25rem] sm:max-w-[11.25rem]">
+    <div data-menu-grid class="tools-menu-grid">
+      <svg aria-hidden="true" data-menu-track class="step-bar-line tools-menu-track" width="16">
+        <defs><clipPath id="menu-nav-now"><rect x="0" y="0" width="16" height="0" /></clipPath></defs>
+        <path class="step-bar-rest" fill="none" stroke-width="1.5" stroke-linecap="round" />
+        <path class="step-bar-here" fill="none" stroke-width="2.5" stroke-linecap="round" clip-path="url(#menu-nav-now)" />
+      </svg>
+      <ul data-menu-list class="tools-menu-list">
+        {CARDS.map((c) => (
+          <li><a href={c.href} aria-current={on(c.href)} class:list={['tools-row flex min-h-11 items-center gap-2 rounded-[10px] px-1.5 py-1.5 no-underline', on(c.href) && 'bg-surface']}>
+            <Fragment set:html={chip(c.id)} />
+            <span class="min-w-0 flex-1 whitespace-nowrap font-heading text-[15.5px] leading-tight text-ink">{c.short}</span>
+          </a></li>
+        ))}
+      </ul>
+    </div>
   </nav>
 </details>}

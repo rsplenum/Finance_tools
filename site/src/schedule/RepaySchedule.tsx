@@ -7,11 +7,18 @@
  * Nothing shows before it is true: until the facts are in, a count and chips of what is left. Figures: the engine's
  * (engine/schedule.ts), each worked a second time (engine/schedule-check.ts) and withheld if the two disagree.
  */
-import { useMemo, useRef, useState } from 'preact/hooks';
-import { Schedule } from '../dscr/Schedule';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { Downloads } from '../Downloads';
-import { afterDraw, AnswerBar, BUTTON, Choice, goTo, HINT, LABEL, LINK_BUTTON, SelectField, StartLine, TextField, useHeld, useKept, useStart } from '../fields';
-import { DataReview, Stack, Total, useHeadInView, type ReviewChapter, type ReviewLine } from '../worked/Review';
+import { ExampleLink, ExampleScope, useExample, type ExampleCase } from '../LoadExample';
+import { isoDate } from '../download';
+import { Stack as PreviewStack, previewStackDoc } from '../worked/Stack';
+import { afterDraw, AnswerBar, BUTTON, Choice, FILLED, goTo, HINT, LABEL, LINK_BUTTON, SelectField, StartLine, TextField, useHeld, useKept, useStart } from '../fields';
+import { Stack, Total, type ReviewChapter, type ReviewLine } from '../worked/Review';
+import { InlineBool, InlineChoice, InlineText } from '../worked/InlineEdit';
+import { ModuleShell } from '../worked/ModuleShell';
+import type { SheetFindings, SheetKpi } from '../worked/LiveSheet';
+import { PaperPart } from '../Paper';
+import { GO } from '../worked/go';
 import { FormHead, ProSlot, keepPlace, moreOf } from '../worked/Assumed';
 import { ModeRow, ModeSwitch } from '../worked/ModeSwitch';
 import { useProWay } from '../worked/ProFields';
@@ -20,7 +27,7 @@ import { parseAmount } from '../../../engine/parse';
 import { inr } from '../../../engine/util';
 import { isSchedule, repaymentSchedule, MOST, KINDS, TIER_SETS, TIERS_MOST, tierTyped, type Kind, type Need, type Plan } from '../../../engine/schedule';
 import { Sheet } from '../worked/Sheet';
-import { amountTyped, answerOf, ASSUMED, blank, EVERY_OPTIONS, KIND_WORDS, shown, slideTier, monthsOf, needWords, PRESET_WORDS, presetFacts, surplusesIn, TIER_SET_WORDS, tierDrawingOf, type Answer, type Facts, type Pair, type Preset, type TierPair } from './model';
+import { amountTyped, answerOf, ASSUMED, blank, EVERY_OPTIONS, example, KIND_WORDS, shown, slideTier, monthsOf, needWords, PRESET_WORDS, presetFacts, surplusesIn, TIER_SET_WORDS, tierDrawingOf, type Answer, type Facts, type Pair, type Preset, type TierPair } from './model';
 import { Asked } from '../worked/answer/parts';
 import { TierBlocks } from '../worked/TierBlocks';
 import { Outline } from '../worked/Outline';
@@ -262,6 +269,7 @@ function caseOf(f: Facts, needs: [string, string][], box: (id: string) => () => 
 }
 
 const WAYS = [['simple', 'Simple'], ['pro', 'Professional']] as const;
+const SCHED_CASE: ExampleCase = { id: 'repay-example', name: '₹25 L term loan', line: '₹25 L at 10.5% over 7 years with a 6-month holiday, EMI.', hints: {} };
 /** What a kept draft was, in a line or two, for its Carry on card. */
 const resumeLines = (f: Facts) => [
   [say(f.amount) && `A loan of ${say(f.amount)}`, f.rate.trim() && `at ${f.rate.replace(/%/g, '').trim()}%`, months(f.tenure) && `over ${months(f.tenure)}`].filter(Boolean).join(' ') || undefined,
@@ -269,11 +277,21 @@ const resumeLines = (f: Facts) => [
 ];
 
 export function RepaySchedule() {
-  const [f, setF] = useState<Facts>(blank);
+  const [own, setOwn] = useState<Facts>(blank);
   // Kept answers wait on their card, Carry on or Start fresh (MODE2, smooth-flow 1).
   const held = useHeld(), kept = held.value<Facts>('schedule');
-  useKept('schedule', f, setF, blank(), undefined, held);
-  const c = useStart('schedule', f, setF, blank);
+  useKept('schedule', own, setOwn, blank(), undefined, held);
+  const c = useStart('schedule', own, setOwn, blank);
+  const [step, setStep] = useState<string>('loan');
+  const ex = useExample<Facts, string>(own, setOwn, {
+    make: example,
+    snap: () => step,
+    restore: (st) => setStep(st),
+    enter: () => setStep('answer'),
+    blank: (x) => JSON.stringify(x) === JSON.stringify(blank()),
+    home: () => setStep('loan'),
+  });
+  const f = ex.s, setF = ex.set;
   const put = (p: Partial<Facts>) => setF((x) => ({ ...x, ...p }));
   const a = useMemo(() => answerOf(f), [f]);
   const [loanSheet, setLoanSheet] = useState(false);
@@ -294,32 +312,118 @@ export function RepaySchedule() {
     along: moreOf([f.prepay.length ? 'yours' : 'optional', f.rates.length ? 'yours' : 'optional', f.exact ? 'yours' : 'assumed']),
   };
   const every = EVERY_OPTIONS.find((o) => o.value === String(ASSUMED.every.value))?.label ?? ASSUMED.every.shown;
-  // REVIEW3: the data review beside the questions (REVIEW2's part), each part a chapter with its answers as typed, each a tap
-  // to its own box, a figure the schedule cannot take flagged on its line, and the answer its last stop with the engine's sums.
-  const [at, goHead] = useHeadInView([...HEADS.map((h) => `head-${h.id}`), 'answer']);
-  const box = (id: string) => () => { const now = document.getElementById(id); if (!now) setPro(true); afterDraw(() => goTo(id)(new Event('go')), now ? 1 : 2); };
+  const SCHED_STOPS = [...HEADS.map((h) => ({ id: h.id as string, name: h.name })), { id: 'answer', name: 'The schedule' }];
+  const ok = !('needs' in a) && !a.blocked.length;
+  useEffect(() => {
+    if (ok && step === 'loan') setStep('answer');
+  }, []);
+  const at = Math.max(0, SCHED_STOPS.findIndex((x) => x.id === step));
+  const goStep = (id: string) => {
+    setStep(id);
+    afterDraw(() => {
+      const el = document.querySelector<HTMLElement>(`[data-step="${id}"]`);
+      if (el) el.scrollIntoView({ block: 'start', behavior: 'instant' });
+      el?.querySelector<HTMLElement>('h2, [tabindex="-1"]')?.focus({ preventScroll: true });
+    });
+  };
+  const goHead = (i: number) => {
+    const t = SCHED_STOPS[i];
+    if (t) goStep(t.id);
+  };
+  const box = (id: string) => () => {
+    setStep(headOf(id));
+    const now = document.getElementById(id);
+    if (!now) setPro(true);
+    afterDraw(() => goTo(id)(new Event('go')), now ? 1 : 2);
+  };
   const said = 'needs' in a ? a.needs.map((n) => needWords(n, a.plan)).map(([w, to], k) => [TYPED_FIX[(a as { needs: Need[] }).needs[k]] ?? w, to] as [string, string]) : [];
   const needs = said.map(([, to]) => headOf(to));
-  const entries = caseOf(f, said, box, () => { if (kind && !choosing) setChoosing(true); afterDraw(() => goTo('fld-kind')(new Event('go')), 2); });
+  const schedInline = (key: string): ((done: () => void) => preact.ComponentChildren) | undefined => {
+    if (key === 'amount') return (done) => <InlineText label="Loan amount" unit="₹" inputMode="decimal" value={f.amount} onCommit={(t) => put(amountTyped(f, t))} done={done} />;
+    if (key === 'rate') return (done) => <InlineText label="Rate of interest (% a year)" unit="%" inputMode="decimal" value={f.rate} onCommit={(rate) => put({ rate })} done={done} />;
+    if (key === 'tenure') return (done) => <InlineText label="Whole tenure" value={f.tenure} hint="In months, or like 7 years" onCommit={(tenure) => put({ tenure })} done={done} />;
+    if (key === 'holiday') return (done) => <InlineText label="Holiday before first instalment" unit="months" inputMode="numeric" value={f.holiday} onCommit={(holiday) => put({ holiday })} done={done} />;
+    if (key === 'holidayInterest') return (done) => <InlineChoice label="The holiday’s interest" value={f.holidayInterest || undefined} options={[{ value: 'paid', label: 'Paid each month' }, { value: 'added', label: 'Added to the loan' }]} onPick={(v) => put({ holidayInterest: v as Facts['holidayInterest'] })} done={done} />;
+    if (key === 'every') return (done) => <InlineChoice label="An instalment every" value={f.every || String(ASSUMED.every.value)} options={EVERY_OPTIONS} onPick={(v) => put({ every: v as Facts['every'] })} done={done} />;
+    if (key === 'start') return (done) => <InlineText label="Month drawn (YYYY-MM)" value={f.start} onCommit={(start) => put({ start })} done={done} />;
+    if (key === 'kind') return (done) => <InlineChoice label="How it is repaid" value={f.kind || undefined} options={KINDS.map((k) => ({ value: k, label: KIND_WORDS[k].label }))} onPick={(v) => put({ kind: v as Facts['kind'] })} done={done} />;
+    if (key === 'step') return (done) => <InlineText label="Step each year" unit="%" inputMode="decimal" value={f.step} onCommit={(step) => put({ step })} done={done} />;
+    if (key === 'balloon') return (done) => <InlineText label="Balloon" unit="₹" inputMode="decimal" value={f.balloon} onCommit={(balloon) => put({ balloon })} done={done} />;
+    if (key === 'shares') return (done) => <InlineText label="Each year’s share (%)" value={f.shares} onCommit={(shares) => put({ shares })} done={done} />;
+    if (key === 'interestMonthly') return (done) => <InlineBool label="Interest paid every month" checked={f.interestMonthly} onChange={(interestMonthly) => put({ interestMonthly })} done={done} />;
+    if (key === 'exact') return (done) => <InlineBool label="Figures to the paisa" checked={f.exact} onChange={(exact) => put({ exact })} done={done} />;
+    return undefined;
+  };
+  const entries = caseOf(f, said, box, () => { setStep('repaid'); if (kind && !choosing) setChoosing(true); afterDraw(() => goTo('fld-kind')(new Event('go')), 2); });
 
-  const ok = !('needs' in a) && !a.blocked.length;
   const chapters: ReviewChapter[] = [...HEADS.map((h) => { const left = needs.filter((x) => x === h.id).length;
-    return { id: h.id, name: h.name, left, lines: entries[h.id], done: !left && entries[h.id].length > 0,
+    const lines = entries[h.id].map((l) => { const inl = schedInline(l.key); return inl ? { ...l, inline: inl } : l; });
+    return { id: h.id, name: h.name, left, lines, done: !left && entries[h.id].length > 0,
       ...(h.id === 'repaid' && ok ? { sums: <Total label={a.hero.label} value={a.hero.figure} note={a.hero.per} testid="sched-review-emi" /> } : {}) }; }),
     { id: 'answer', name: 'The schedule', left: 0, done: ok, lines: [], stop: true, key: ok ? `${a.view.count} instalments` : undefined,
       sums: ok && <Stack title={a.view.level} testid="sched-review-loan" parts={[{ label: 'Loan repaid', n: a.view.n.loan, text: `₹${a.view.loan}` }, { label: 'Interest', n: a.view.n.interest, text: `₹${a.view.interest}` }]} /> }];
-  return <div ref={root} data-mode={pro ? 'pro' : 'simple'}>
-    <ModeRow actions={<StartLine c={c} bare />}><ModeSwitch ways={WAYS} at={pro ? 'pro' : 'simple'} onPick={(m) => toWay(m === 'pro')} /></ModeRow>
-    <h1 class="text-page text-ink">Repayment schedule</h1>
-    <p data-tool-intro class="mt-2 max-w-prose text-ink-muted">Every instalment of your loan, however it is repaid: what goes to interest, what repays the loan, and what is still owed.</p>
+
+  const schedKpis: SheetKpi[] = [
+    { id: 'loan', label: 'Loan', value: say(f.amount) },
+    { id: 'rate', label: 'Rate', value: f.rate.trim() ? `${f.rate.replace(/%/g, '').trim()}%` : undefined },
+    { id: 'tenure', label: 'Tenure', value: months(f.tenure) },
+    { id: 'every', label: 'Frequency', value: EVERY_OPTIONS.find((o) => o.value === (f.every || String(ASSUMED.every.value)))?.label.replace(/^Every /, '') },
+  ];
+  const schedDoc = useMemo(() => (step === 'answer' && ok ? scheduleDoc(a, isoDate(new Date())) : undefined), [step, ok, a]);
+  const schedFindings: SheetFindings | undefined = step === 'answer' && ok ? {
+    verdict: {
+      ok: true,
+      headline: `${a.hero.label}: ${a.hero.figure}`,
+      summary: a.hero.per,
+    },
+    kpis: [
+      { id: 'inst', label: a.hero.label, value: a.hero.figure, tone: 'good' },
+      { id: 'interest', label: 'Total interest', value: `₹${a.view.interest}` },
+      { id: 'paid', label: 'Total paid', value: `₹${a.view.total}` },
+      { id: 'count', label: 'Instalments', value: String(a.view.count) },
+    ],
+    glance: schedDoc ? <PaperPart doc={schedDoc} part="Schedule" testid="sched-glance" /> : undefined,
+  } : undefined;
+
+  const visibleOrder = pro ? ['loan', 'repaid', 'along', 'answer'] : ['loan', 'repaid', 'answer'];
+  const vAt = Math.max(0, visibleOrder.indexOf(step));
+  const prevId = visibleOrder[vAt - 1];
+  const nextId = visibleOrder[vAt + 1];
+
+  return <ExampleScope c={SCHED_CASE} on={ex.on}><div ref={root} data-mode={pro ? 'pro' : 'simple'} data-step-now={step}>
+    <ModuleShell
+      wide={step === 'answer'}
+      steps={SCHED_STOPS.map((st, idx) => ({ ...st, done: !!chapters[idx]?.done }))}
+      at={at}
+      onGo={goHead}
+      barLabel="Steps of the repayment schedule"
+      barTid={(id) => `sched-bar-${id}`}
+      sheet={{
+        chapters,
+        title: say(f.amount) && `A loan of ${say(f.amount)}`,
+        untitled: 'The loan, not given yet',
+        subtitle: kind ? `${KIND_WORDS[kind].label}${f.rate.trim() ? ` · ${f.rate.replace(/%/g, '').trim()}%` : ''}` : 'Loan repayment schedule sheet',
+        kicker: 'Loan information sheet',
+        endKicker: 'At a glance · Repayment schedule',
+        label: 'Parts of the schedule',
+        tid: (id) => `sched-head-${id}`,
+        counted: true,
+        left: needs.length,
+        leftTid: 'sched-left',
+        sheet: 'Your schedule so far',
+        endWord: 'Your schedule',
+        all: step === 'answer',
+        kpis: schedKpis,
+        findings: schedFindings,
+      }}
+      head={<>
+    <ModeRow actions={<>{(ex.on || (!held.on && !c.typed && !c.undoable)) && <ExampleLink c={SCHED_CASE} onLoad={ex.load} onClear={ex.clear} row />}{!ex.on && <StartLine c={c} bare />}</>}><ModeSwitch ways={WAYS} at={pro ? 'pro' : 'simple'} extraCount={(() => { const m = step === 'loan' ? more.loan : step === 'repaid' ? more.repaid : step === 'along' ? more.along : undefined; return m ? m.assumed + m.yours + m.optional : 0; })()} onPick={(m) => toWay(m === 'pro')} /></ModeRow>
+    <h1 class="sr-only">Repayment schedule</h1>
     <Resume held={held} lines={kept && resumeLines(kept)} done={kept && !('needs' in answerOf(kept))} />
-    {/* The questions and the schedule under them on the left, the data review on the right (D-UX-433), its column the height of both so it stays pinned. */}
-    <div class="mt-6 lg:grid lg:grid-cols-[minmax(0,40rem)_minmax(20rem,24rem)] lg:justify-between lg:gap-x-12">
-      <div data-rail-col class="max-lg:contents lg:col-start-2 lg:row-span-2 lg:row-start-1">
-        <DataReview chapters={chapters} at={at} onGo={goHead} title={say(f.amount) && `A loan of ${say(f.amount)}`} untitled="The loan, not given yet" label="Parts of the schedule"
-          tid={(id) => `sched-head-${id}`} counted left={needs.length} leftTid="sched-left" sheet="Your schedule so far" end="Your schedule" all={at === HEADS.length} />
-      </div>
-      <form onSubmit={(e) => e.preventDefault()} class="min-w-0 max-lg:mt-4 lg:col-start-1 lg:row-start-1">
+      </>}
+    >
+      <form onSubmit={(e) => e.preventDefault()} class="min-w-0 max-lg:mt-4">
+        <div data-step="loan" hidden={step !== 'loan'}>
         <FormHead id="loan" title="The loan" more={more.loan} pro={pro} onTurn={turn}>
         <div class="mt-4"><TextField id="fld-amount" label={kind === 'tiered' ? 'Loan amount (optional)' : 'Loan amount'} value={f.amount} onCommit={(t) => put(amountTyped(f, t))} inputMode="decimal" unit="₹" said={say(f.amount)}
           hint={kind === 'tiered' ? 'Like 25 L. Leave it empty and the tiers are set for the largest loan their surplus repays.' : 'Like 25 L or 1.2 Cr.'} /></div>
@@ -335,6 +439,8 @@ export function RepaySchedule() {
         </ProSlot></div>}
         {pro && <div class="mt-6"><TextField id="fld-start" type="month" label="Month the loan is drawn (optional)" value={f.start} onCommit={(t) => put({ start: t })} hint="Names the months and the financial years; without it, Month 1, Year 1." /></div>}
         </FormHead>
+        </div>
+        <div data-step="repaid" hidden={step !== 'repaid'}>
         <FormHead id="repaid" title="Repaying" more={more.repaid} pro={pro} onTurn={turn}>
         {!kind || choosing ? <Choice name="fld-kind" legend="How it is repaid" value={kind} onChange={(v) => { put({ kind: v }); setChoosing(false); }} columns
           options={KINDS.map((k) => ({ value: k, label: KIND_WORDS[k].label, hint: <>{KIND_WORDS[k].hint}<KindShape kind={k} /></> }))} />
@@ -360,6 +466,8 @@ export function RepaySchedule() {
             <span>Interest paid every month, the principal every {EVERY_OPTIONS.find((o) => o.value === (f.every || String(ASSUMED.every.value)))?.label.slice(6).toLowerCase()}</span></label>
         </ProSlot></div>}
         </FormHead>
+        </div>
+        <div data-step="along" hidden={step !== 'along'}>
         <FormHead id="along" title="Along the way" more={more.along} pro={pro} onTurn={turn}>
         {pro && <>
         <fieldset data-testid="lumps" class="pro-slot mt-4 min-w-0"><legend class={LABEL}>Lump sums along the way (bullet payments)</legend>
@@ -386,12 +494,20 @@ export function RepaySchedule() {
         </ProSlot></div>
         </>}
         </FormHead>
+        </div>
+        {step !== 'answer' && (
+          <div class="no-print mt-10 flex flex-wrap items-center gap-2 max-w-[40rem]">
+            {prevId && <button type="button" data-testid="sched-back" class={BUTTON} onClick={() => goStep(prevId)}>{GO.back}</button>}
+            {nextId && <button type="button" data-testid="sched-next" class={`ml-auto ${FILLED.replace('sm:min-h-0', '')}`} onClick={() => goStep(nextId)}>{nextId === 'answer' ? 'Your schedule' : GO.next}</button>}
+          </div>
+        )}
         {/* RC-8: the answer in a line under the questions on a phone, and the one place it is read out as it changes. */}
         <AnswerBar desk to="answer" testid="schedule-bar" text={barText(a)} />
       </form>
 
       {/* Under the questions (REVIEW3): while facts are missing, what is left and the outline of the schedule; then the schedule. */}
-      <section id="answer" aria-labelledby="answer-h" class="mt-16 min-w-0 scroll-mt-24 lg:col-start-1 lg:row-start-2">
+      <div data-step="answer" hidden={step !== 'answer'}>
+      <section id="answer" aria-labelledby="answer-h" class="mt-6 min-w-0 scroll-mt-24">
         {/* RC-10: the schedule's own h3s sit under this, never straight under the page title. */}
         <h2 id="answer-h" class="sr-only">The answer</h2>
         {'needs' in a ? <Needs needs={a.needs} plan={a.plan} /> : a.blocked.length ? (
@@ -401,15 +517,34 @@ export function RepaySchedule() {
           <Against a={a} />
           {a.notes.map((t) => <p key={t} class="mt-3 text-base text-ink">{t}</p>)}
           <TierAnswer a={a} />
-          <div class={a.vsEmi || a.saves || a.notes.length || a.tiers ? 'mt-6' : ''}><Schedule sch={a.view} /></div>
           <div id="download" class="mt-10">
-            <Downloads pre="schedule" cards doc={(today) => scheduleDoc(a, today)} name={(k) => fileName(a, k)} />
+            <PreviewStack
+              doc={previewStackDoc(scheduleDoc(a, isoDate(new Date())), {
+                kicker: 'Repayment schedule',
+                title: 'Repayment schedule',
+                sub: a.view.level,
+                facts: [
+                  ['Instalments', String(a.view.count)],
+                  ['Loan repaid', `₹${a.view.loan}`],
+                  ['Interest', `₹${a.view.interest}`],
+                ],
+              })}
+              pages={[]}
+              only={3}
+              tid="sched-stack"
+            >
+              <Downloads pre="schedule" cards doc={(today) => scheduleDoc(a, today)} name={(k) => fileName(a, k)} />
+            </PreviewStack>
           </div>
           <p class={`${HINT} mt-6`}>Worked as most lenders do, said in full on the paper.</p>
         </>}
       </section>
-    </div>
-  </div>;
+      <div class="no-print mt-10 flex flex-wrap items-center gap-2">
+        <button type="button" data-testid="sched-back" class={BUTTON} onClick={() => goStep(visibleOrder[visibleOrder.length - 2] ?? 'repaid')}>{GO.back}</button>
+      </div>
+      </div>
+    </ModuleShell>
+  </div></ExampleScope>;
 }
 
 /** The bar's line: the answer's figure and its whole interest, or the facts still needed. */

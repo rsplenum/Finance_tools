@@ -11,7 +11,8 @@ import type { ComponentChildren } from 'preact';
 import { inr } from '../../../engine/util';
 import { HEADS } from '../../../engine/report';
 import { reviewSums, type ReviewSums } from '../../../engine/report-review';
-import { DataReview, Stack, Total, type ReviewChapter, type ReviewLine } from '../worked/Review';
+import { Stack, Total, type ReviewChapter, type ReviewLine } from '../worked/Review';
+import { LiveSheet, type LiveSheetProps, type SheetFinPair, type SheetFinRow, type SheetFindings, type SheetKpi, type SheetRatioRow, type SheetSection } from '../worked/LiveSheet';
 import type { Assumption } from './CheckPage';
 import type { BandAsk } from './limits';
 import { stepOfBox, type Step, type StepId } from './steps';
@@ -35,6 +36,11 @@ export interface ReviewProps {
   /** Whether a step's answers are in, as the page judges it. */
   done: (id: StepId) => boolean;
   rows: Record<string, Row[]>; toRow: (box: string) => void; onGo: (i: number) => void;
+  /** Inline in-situ editor builders for right-panel rows, benchmarks & assumptions. */
+  inlineFor?: (box: string) => ((done: () => void) => ComponentChildren) | undefined;
+  inlineAssumedFor?: (a: Assumption) => ((done: () => void) => ComponentChildren) | undefined;
+  benchInlineFor?: (id: string) => ((done: () => void) => ComponentChildren) | undefined;
+  preparedText?: string;
   assumed: Assumption[];
   /** The hard limits broken, by box (`limits.ts`). */
   limits: Map<string, string>;
@@ -49,19 +55,241 @@ export interface ReviewProps {
 }
 
 
-export function Review(p: ReviewProps) {
+export interface ReportReviewExtras {
+  verdict?: { head: string; work: string; text: string; tone: 'good' | 'warn' | 'bad' };
+  glance?: ComponentChildren;
+}
+
+export function buildReportSheet(p: ReviewProps & ReportReviewExtras): Omit<LiveSheetProps, 'at' | 'onGo' | 'hidePhoneBar'> {
   const sums = reviewSums(inputOf(p.s));
   const view = p.p.view && !p.p.blocked ? p.p.view : undefined;
-  const chapters: ReviewChapter[] = p.steps.map((st) => {
+
+  const costNum = totalOf(view, 'cost') ?? sums.cost?.total;
+  const promotersLine = view?.tables.find((t) => t.id === 'finance')?.rows.find((r) => r.label.startsWith('Promoters'));
+  const ownNum = promotersLine?.n?.[0] ?? (sums.cost && sums.funds ? Math.max(0, sums.cost.total - sums.funds.lines.reduce((a, b) => a + b.amount, 0)) : undefined);
+  const loanLine = sums.funds?.lines[0]?.amount ?? view?.tables.find((t) => t.id === 'finance')?.rows.find((r) => r.label.startsWith('Term loan'))?.n?.[0];
+
+  // Build unified Side-by-Side Cost of Project | Means of Finance table (matching attached A4 demo)
+  const costTable = view?.tables.find((t) => t.id === 'cost');
+  const finTable = view?.tables.find((t) => t.id === 'finance');
+  const costHeadKeyFor = (label: string) => {
+    const h = HEADS.find((x) => x.label === label || label.toLowerCase().includes(x.id));
+    return h ? `fld-cost-${h.id}` : undefined;
+  };
+  const finKeyFor = (label: string) => {
+    if (label.startsWith('Term loan')) return 'fld-tl-amount';
+    if (label.includes('subsidy')) return 'fld-subsidy';
+    if (label.includes('Unsecured')) return 'fld-unsecured';
+    return undefined;
+  };
+
+  let sideTables: SheetFinPair | undefined;
+  const leftRows: SheetFinRow[] = [];
+  const rightRows: SheetFinRow[] = [];
+  if (costTable && finTable) {
+    for (const r of costTable.rows) {
+      if (r.kind === 'total') continue;
+      const boxKey = costHeadKeyFor(r.label);
+      const inline = boxKey ? p.inlineFor?.(boxKey) : undefined;
+      leftRows.push({
+        key: boxKey ?? `cost-${r.label}`,
+        label: r.label,
+        amount: r.values[0] ? `₹${r.values[0]}` : '—',
+        ...(inline ? { inline } : {}),
+      });
+    }
+    for (const r of finTable.rows) {
+      if (r.kind === 'total') continue;
+      const boxKey = finKeyFor(r.label);
+      const inline = boxKey ? p.inlineFor?.(boxKey) : undefined;
+      rightRows.push({
+        key: boxKey ?? `fin-${r.label}`,
+        label: r.label,
+        amount: r.values[0] ? `₹${r.values[0]}` : '—',
+        ...(inline ? { inline } : {}),
+      });
+    }
+    const costTot = costTable.rows.find((r) => r.kind === 'total')?.values[0];
+    const finTot = finTable.rows.find((r) => r.kind === 'total')?.values[0];
+    if (leftRows.length || rightRows.length) {
+      sideTables = {
+        leftTitle: 'Cost of the project',
+        leftRows,
+        leftTotal: { label: 'Total cost of the project', amount: costTot ? `₹${costTot}` : rs(costNum ?? 0) },
+        rightTitle: 'Means of finance',
+        rightRows,
+        rightTotal: { label: 'Total means of finance', amount: finTot ? `₹${finTot}` : rs(costNum ?? 0) },
+      };
+    }
+  } else if ((sums.cost && sums.cost.total > 0) || (sums.funds && sums.funds.lines.length > 0)) {
+    for (const h of HEADS) {
+      const n = Number(String(p.s.cost[h.id] ?? '').replace(/[^0-9.]/g, ''));
+      if (!p.s.cost[h.id]?.trim()) continue;
+      const boxKey = `fld-cost-${h.id}`;
+      const inline = p.inlineFor?.(boxKey);
+      leftRows.push({
+        key: boxKey,
+        label: h.label,
+        amount: Number.isFinite(n) && n > 0 ? `₹${inr(n)}` : p.s.cost[h.id],
+        ...(inline ? { inline } : {}),
+      });
+    }
+    if (ownNum !== undefined && sums.cost) {
+      const pct = sums.cost.total > 0 ? ((ownNum / sums.cost.total) * 100).toFixed(0) : '0';
+      rightRows.push({ key: 'promoters', label: `Promoters’ contribution (${pct}%)`, amount: rs(ownNum) });
+    }
+    for (const l of sums.funds?.lines ?? []) {
+      const boxKey = finKeyFor(l.label);
+      const inline = boxKey ? p.inlineFor?.(boxKey) : undefined;
+      rightRows.push({ key: boxKey ?? l.label, label: l.label, amount: rs(l.amount), ...(inline ? { inline } : {}) });
+    }
+    if (leftRows.length || rightRows.length) {
+      sideTables = {
+        leftTitle: 'Cost of the project',
+        leftRows,
+        leftTotal: { label: SAY.soFar, amount: sums.cost ? rs(sums.cost.total) : '—' },
+        rightTitle: 'Means of finance',
+        rightRows,
+        rightTotal: { label: 'Total funds', amount: sums.cost ? rs(sums.cost.total) : rs(loanLine ?? 0) },
+      };
+    }
+  }
+
+  // Filter rows already shown in sideTables so Ops & Terms never repeats cost heads or loan/subsidy/unsecured lines
+  const tabledKeys = new Set([...leftRows, ...rightRows].map((r) => r.key));
+  const chapters: SheetSection[] = p.steps.map((st) => {
     const lines = linesOf(p, st.id), salesShown = st.id === 'sales' && !!sums.sales;
-    return { id: st.id, name: st.name, left: p.done(st.id) ? 0 : p.left[st.id] ?? 0, done: p.done(st.id), key: keyOf(st.id, lines, sums, view),
-      lines: lines.map((l) => { const sold = salesShown ? sums.sales!.lines.find((x) => l.key.startsWith('fld-product-') && x.name === l.label) : undefined;
-        return sold ? { ...l, sub: l.text, value: rs(sold.year) } : l; }),
-      sums: sumsOf(st.id, sums, view, salesShown),
-      assumed: p.assumed.filter((a) => chapterOf(a, p.s) === st.id).map((a) => ({ id: a.id, what: a.what, shown: a.brief ?? a.shown, ...(a.go ? { go: a.go } : {}) })) };
+    const filteredLines = sideTables
+      ? lines.filter((l) => !tabledKeys.has(l.key))
+      : lines;
+    return {
+      id: st.id,
+      name: st.name,
+      left: p.done(st.id) ? 0 : p.left[st.id] ?? 0,
+      done: p.done(st.id),
+      key: keyOf(st.id, lines, sums, view),
+      lines: filteredLines.map((l) => {
+        const sold = salesShown ? sums.sales!.lines.find((x) => l.key.startsWith('fld-product-') && x.name === l.label) : undefined;
+        const inline = p.inlineFor?.(l.key);
+        const base = sold ? { ...l, sub: l.text, value: rs(sold.year) } : l;
+        return inline ? { ...base, inline } : base;
+      }),
+      sums: !sideTables || (st.id !== 'cost' && st.id !== 'loan') ? sumsOf(st.id, sums, view, salesShown) : undefined,
+      assumed: p.assumed.filter((a) => chapterOf(a, p.s) === st.id).map((a) => {
+        const inline = p.inlineAssumedFor?.(a);
+        return { id: a.id, what: a.what, shown: a.brief ?? a.shown, ...(a.go ? { go: a.go } : {}), ...(inline ? { inline } : {}) };
+      }),
+    };
   });
-  return <DataReview chapters={chapters} at={p.at} onGo={p.onGo} title={p.s.doc.name} untitled={SAY.noName} label="Steps of the report"
-    tid={(id) => `rep-head-${id}`} counted left={p.total} leftTid="rep-left" sheet={SAY.sheet} end={SAY.end} all={p.end} />;
+
+  const loanPct = costNum && loanLine ? `${((loanLine / costNum) * 100).toFixed(1)}%` : undefined;
+  const ownPct = costNum && ownNum !== undefined ? `${((ownNum / costNum) * 100).toFixed(1)}% margin` : undefined;
+  const rateSub = p.s.loan.ratePct.trim() ? `${p.s.loan.ratePct.trim()}% p.a.` : undefined;
+  const kpis: SheetKpi[] = [
+    {
+      id: 'cost',
+      label: 'Project cost',
+      value: costNum !== undefined ? rs(costNum) : undefined,
+      sub: costNum !== undefined ? 'Total outlay' : undefined,
+      inline: p.inlineFor?.('fld-cost-machinery') ?? p.inlineFor?.('fld-cost-building') ?? p.inlineFor?.('fld-cost-land'),
+    },
+    {
+      id: 'loan',
+      label: 'Term loan',
+      value: loanLine !== undefined ? rs(loanLine) : undefined,
+      sub: [loanPct, rateSub].filter(Boolean).join(' · ') || undefined,
+      inline: p.inlineFor?.('fld-tl-amount'),
+    },
+    {
+      id: 'own',
+      label: 'Promoters’ share',
+      value: ownNum !== undefined ? rs(ownNum) : undefined,
+      sub: ownPct,
+      inline: p.inlineFor?.('fld-cashAtStart') ?? p.inlineFor?.('fld-unsecured'),
+    },
+    {
+      id: 'wc',
+      label: 'Working capital limit',
+      value: sums.wc ? rs(sums.wc.limit) : undefined,
+      sub: p.s.wcRate.trim() ? `${p.s.wcRate.trim()}% p.a.` : undefined,
+      inline: p.inlineFor?.('fld-wcLimit') ?? p.inlineFor?.('fld-wcBy-worked'),
+    },
+    {
+      id: 'sales',
+      label: 'A year’s sales',
+      value: sums.sales ? rs(sums.sales.year) : undefined,
+      sub: p.s.utilisation.trim() ? `${p.s.utilisation.trim().split(',')[0]}% capacity` : undefined,
+      inline: p.inlineFor?.('fld-sales') ?? p.inlineFor?.('fld-product-0-units'),
+    },
+  ];
+
+  // Build borderless Ratios list for Right Column of Operations & Viability
+  const ratioRows: SheetRatioRow[] = [];
+  if (p.p.checks?.length) {
+    for (const c of p.p.checks) {
+      const inline = p.benchInlineFor?.(c.id);
+      ratioRows.push({
+        id: c.id,
+        label: c.label,
+        value: `${c.worst}${c.level ? ` (${c.level.replace(/ or more$/, '+').replace(/ or less$/, ' max')})` : ''}`,
+        alert: c.verdict === 'misses',
+        ...(inline ? { inline } : {}),
+      });
+    }
+  }
+  for (const k of view?.key ?? []) {
+    if (ratioRows.some((r) => k.label.toLowerCase().includes(r.label.toLowerCase()))) continue;
+    if (/(IRR|NPV|Break-even|Payback)/i.test(k.label)) {
+      ratioRows.push({ id: `key-${k.label}`, label: k.label, value: k.value });
+    }
+  }
+
+  let findings: SheetFindings | undefined;
+  if (view && (p.end || ratioRows.length > 0)) {
+    findings = {
+      ...(p.end && p.verdict ? {
+        verdict: {
+          ok: p.verdict.tone === 'good',
+          warn: p.verdict.tone === 'warn',
+          headline: p.verdict.head,
+          summary: p.verdict.text || p.verdict.work,
+        },
+      } : {}),
+      ratios: ratioRows,
+      ratiosTitle: 'Key ratios & returns',
+    };
+  }
+
+  const yearsSpan = view?.years?.length ? `${view.years[0]} to ${view.years[view.years.length - 1]}` : undefined;
+  const subParts = [p.s.borrower ? p.s.borrower : undefined, p.s.doc.activity || undefined, p.s.scheme ? p.s.scheme.toUpperCase() : undefined, yearsSpan].filter(Boolean);
+
+  return {
+    chapters,
+    title: p.s.doc.name,
+    untitled: SAY.noName,
+    titleInline: p.inlineFor?.('fld-rep-name'),
+    subtitle: subParts.length ? subParts.join(' · ') : 'Project report business information sheet',
+    subtitleInline: p.inlineFor?.('fld-rep-activity'),
+    kicker: 'Business information sheet',
+    endKicker: 'Business information sheet',
+    preparedText: p.preparedText,
+    label: 'Steps of the report',
+    tid: (id) => `rep-head-${id}`,
+    counted: true,
+    left: p.total,
+    leftTid: 'rep-left',
+    sheet: SAY.sheet,
+    endWord: SAY.end,
+    all: p.end || ratioRows.length > 0,
+    kpis,
+    sideTables,
+    findings,
+  };
+}
+
+export function Review(p: ReviewProps & ReportReviewExtras) {
+  const sheet = buildReportSheet(p);
+  return <LiveSheet {...sheet} at={p.at} onGo={p.onGo} />;
 }
 
 /** The chapter a row of "What we assumed" sits in: the step of the box that changes it, else the report's own. */

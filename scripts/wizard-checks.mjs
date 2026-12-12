@@ -343,7 +343,7 @@ export async function wizardWalk(page, bad) {
     await frames(page);
     // Progress said: the step's place among the steps, in the case so far.
     const said = await page.locator(RAIL).first().evaluate((r) => {
-      const stops = [...r.querySelectorAll('li[data-stop]')], at = stops.findIndex((l) => l.getAttribute('aria-current') === 'step');
+      const stops = [...r.querySelectorAll('li[data-stop]')], at = stops.findIndex((l) => l.getAttribute('aria-current') === 'step' || !!l.querySelector('[aria-current="step"]'));
       return { text: r.textContent.replace(/\s+/g, ' ').trim(), at: at + 1, of: stops.length };
     }).catch(() => null);
     if (!said) bad(`the step "${id}": no case so far beside it (point 4)`);

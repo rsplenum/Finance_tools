@@ -468,7 +468,7 @@ export const STATES = {
     // Fictional case S (tests/dscr-worked.test.ts): short of the target, the ways that work under the reading.
     // UX-30.1: the verdict and its ways have their own page, the rail's last stop.
     plan: async (page) => { await facts(page, ['4.5 L', '0', '12 L', '12', '5']); await page.getByTestId('dscr-head-answer').click(); },
-    used: async (page) => { await facts(page, ['4.5 L', '0', '12 L', '12', '5']); await page.getByTestId('use-longer').click(); },
+    used: async (page) => { await facts(page, ['4.5 L', '0', '12 L', '12', '5']); await page.getByTestId('dscr-head-answer').click(); await page.getByTestId('use-longer').click(); },
     // Professional (MODE4: the pill's view of the same form), case A′'s quick path typed in (tests/dscr-page.test.ts):
     // 12 L at 12% over 42 months with a 6-month holiday whose interest is paid, drawn April 2026 and repaid quarterly;
     // 5 L of profit growing 10% a year.
@@ -623,7 +623,7 @@ export async function openAt(browser, url, { width = 'phone', scheme = 'light', 
   await page.waitForFunction(() => ![...document.querySelectorAll('astro-island[ssr]')].some((i) => !i.closest('details:not([open])')), null, { timeout: 10000 }).catch(() => {});
   // The report opens on its form, Simple's boxes shown (MODE3, ledger UX-24.1): no first screen to pass.
   if (/^\/project-report\/$/.test(new URL(url).pathname)) await repReady(page);
-  return { ctx, page: /^\/(project-report|dscr|estimate|cma)\//.test(new URL(url).pathname) ? stepped(page) : page };
+  return { ctx, page: /^\/(project-report|dscr|projections|repayment-schedule|estimate|cma)\//.test(new URL(url).pathname) ? stepped(page) : page };
 }
 
 /** The measure's own cases: five cut (each a way F-1 saw or could), five hidden or whole on purpose. */

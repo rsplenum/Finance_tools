@@ -6,7 +6,7 @@
  */
 import { useState } from 'preact/hooks';
 import type { Chapter } from '../../../engine/report-compose';
-import { afterDraw, BUTTON, HINT, INPUT, LABEL, LINK_BUTTON, MORE, MoreName, SelectField, fine } from '../fields';
+import { afterDraw, BUTTON, FILLED, HINT, INPUT, LABEL, LINK_BUTTON, MORE, MoreName, SelectField, Tick, fine } from '../fields';
 import { Blocks } from './SpecimenCopy';
 import { activityOf, type ReportPreview, type ReportState, type StoryText } from './model';
 import { isExample, printedAt, storyNeeds, tradeCases, treeOf } from './document';
@@ -98,7 +98,7 @@ const firstWords = (ch: Chapter) => {
  */
 function ChapterRead(p: { ch: Chapter; s: ReportState; given: StoryPart; example: boolean; set: Set }) {
   const { ch, s, given, example } = p;
-  const [open, setOpen] = useState(false), [edit, setEdit] = useState(false);
+  const [open, setOpen] = useState(true), [edit, setEdit] = useState(false);
   const asks = asksOf(ch.id as ReadId, tradeCases(s), activityOf(s) === 'service'), all = [...asks.here, ...asks.more];
   const gaps = [...gapsOf(asks.here, s.story, given), ...storyNeeds((ch.missing ?? []).filter((m) => !coveredBy(m, all)))];
   const bodyId = `rep-read-ch${ch.no}-body`, editId = `rep-read-ch${ch.no}-edit`, lede = firstWords(ch);
@@ -129,13 +129,12 @@ function ChapterRead(p: { ch: Chapter; s: ReportState; given: StoryPart; example
   </li>;
 }
 
-/** The few lines only the owners can write, asked as short boxes after the write-up (UX-43.14: never twelve in prose). */
+/** The few lines only the owners can write, merged directly into "The write-up" so everything reads and amends together. */
 const SHORT_ASKS = ['why.this', 'market', 'why.here', 'why.now'];
 
 /**
- * The write-up to read (UX-43.13, 43.14): the chapters as they print, drafted from the answers, nothing to accept; then at
- * most three short lines only the owners can give, each taken into its chapter as it is left. A fact not given prints as
- * still to be written (rule 14); none is required (rule 17).
+ * The merged write-up to read, amend and approve: all chapters shown written in full, inline amend boxes for what only
+ * the owners can give, per-chapter "Change its words" controls, and a single "Approve the write-up" confirmation.
  */
 export function Read({ s, p, update }: { s: ReportState; p: ReportPreview; update: Update }) {
   const c = treeOf(s, p);
@@ -147,16 +146,55 @@ export function Read({ s, p, update }: { s: ReportState; p: ReportPreview; updat
   const texts = chapters.flatMap((ch) => { const a = asksOf(ch.id as ReadId, tradeCases(s), activityOf(s) === 'service'); return [...a.here, ...a.more]; })
     .filter((a): a is Extract<Ask, { kind: 'text' }> => a.kind === 'text');
   const short = SHORT_ASKS.flatMap((path) => texts.filter((a) => a.path === path)).slice(0, 3);
-  return <div data-testid="rep-read" class="mt-2">
+  const approved = !!s.writeupApproved;
+  return <div data-testid="rep-read" class="mt-3 space-y-6">
+    {!example && short.length > 0 && (
+      <div class="rounded-card border border-line bg-field p-4">
+        <p class="text-sm font-medium text-ink">Quick amendments in your own words</p>
+        <p class={HINT}>Edit any line below or amend individual chapters directly inside the write-up.</p>
+        <div class="mt-2 grid gap-x-6 @2xl:grid-cols-2">
+          {short.map((a) => <Box key={a.path} id={idOf(a.path)} label={a.label} hint={a.hint} value={String(getAt(s.story, a.path) ?? '')} onCommit={(v) => set(a.path, v)} />)}
+        </div>
+      </div>
+    )}
     <ol class="divide-y divide-line border-y border-line">
       {chapters.map((ch) => <ChapterRead key={ch.id} ch={ch} s={s} given={given} example={example} set={set} />)}
     </ol>
-    {!example && short.length > 0 && <section data-testid="rep-read-short" aria-labelledby="rep-read-short-h" class="mt-8">
-      <h3 id="rep-read-short-h" class="font-semibold text-ink">In your own words</h3>
-      <p class={HINT}>A line each, if you like: the write-up takes it in as you leave the box.</p>
-      <div class="grid gap-x-6 @2xl:grid-cols-2">
-        {short.map((a) => <Box key={a.path} id={idOf(a.path)} label={a.label} hint={a.hint} value={String(getAt(s.story, a.path) ?? '')} onCommit={(v) => set(a.path, v)} />)}
-      </div>
-    </section>}
+    <div data-testid="rep-writeup-approval" class="flex flex-wrap items-center justify-between gap-3 rounded-card border border-line bg-field px-4 py-3">
+      {approved ? (
+        <>
+          <p class="flex items-center gap-2 text-sm font-medium text-ink">
+            <Tick />
+            <span>Write-up approved — now choose a cover, select the report type and download below.</span>
+          </p>
+          <button
+            type="button"
+            data-testid="rep-writeup-unapprove"
+            class={LINK_BUTTON}
+            onClick={() => update((x) => ({ ...x, writeupApproved: false }))}
+          >
+            Make further changes
+          </button>
+        </>
+      ) : (
+        <>
+          <p class="text-sm text-ink-muted">Read through the write-up above, amend anything you like, then approve it to continue.</p>
+          <button
+            type="button"
+            data-testid="rep-writeup-approve"
+            class={FILLED}
+            onClick={() => {
+              update((x) => ({ ...x, writeupApproved: true }));
+              afterDraw(() => {
+                const next = document.getElementById('cover');
+                next?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+              });
+            }}
+          >
+            Approve the write-up
+          </button>
+        </>
+      )}
+    </div>
   </div>;
 }
