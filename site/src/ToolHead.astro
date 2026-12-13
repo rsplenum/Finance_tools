@@ -1,9 +1,9 @@
 ---
 /**
- * A tool page's heading (UX5c, D-UX-94): Varsity's module head in FinSight's look. The kind of document it makes in caps
+ * A tool page's heading (UX5c, D-UX-94): Varsity's module head in FinSight's look. The kind of document it makes in a plain kicker line
  * (UXR3, UXR1's P3: "Tool N of 4" told the borrower nothing), the h1, and one
  * line that says what the borrower gets, in what files, and what it asks (UXR3, UXR1's S13). No drawing beside it (REPORT9,
- * ledger UX-20.5: "the small drawing ... on the right should be removed"): the tool's mark in the top bar names it. No line of one word: the caps and the
+ * ledger UX-20.5: "the small drawing ... on the right should be removed"): the tool's mark in the top bar names it. No line of one word: the kicker and the
  * title balanced, the lead and the kept line set pretty (D-UX-221, as home's D-UX-217).
  * The heading is alive (O1, Rahul's first DSCR review, point 9: "ours looks dead"; D-8 point 2, D-UX-386): it types itself
  * behind a caret (`data-type`, `site/src/write.ts`), the one line on a tool page that does, as antigravity.google types only
@@ -16,7 +16,7 @@ interface Props { /** The tool's address: kept for the callers, no longer drawn 
 const { kind, title, lead, kept = true, compact = false } = Astro.props;
 ---
 <div data-tool-head class="relative isolate pb-2">
-<p data-testid="tool-kind" class="caps text-balance text-ink-muted">{kind}</p>
+<p data-testid="tool-kind" class="kicker text-balance text-ink-muted">{kind}</p>
 <h1 data-type class:list={['text-balance text-ink', compact ? 'mt-1 text-page' : 'mt-4 text-page']}>{title}</h1>
 <p data-tool-intro class:list={['max-w-prose text-pretty text-ink-muted', compact ? 'mt-2 text-sm lg:max-w-none' : 'mt-5']}>{lead}</p>
 {kept && <p data-tool-intro data-testid="kept-line" class:list={['max-w-prose text-sm text-pretty text-ink-muted', compact ? 'mt-1' : 'mt-2']}>{KEPT_LINE}</p>}

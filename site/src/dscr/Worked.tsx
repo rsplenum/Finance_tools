@@ -871,7 +871,7 @@ function Resume({ c, p, r, onGo, onFresh }: { c: Case; p: Preview; r: ReturnType
   const walk = walkOf(c.s), done = walk.every((id) => c.mine.includes(id)), asked = amountOf(c.s.loan.amount);
   const who = BORROWER_CHOICES.find((b) => b.id === c.s.borrower)?.label;
   return <div data-testid="resume" class="mt-8 max-w-[44rem] rounded-card border border-line bg-field px-4 py-3">
-    <p class="caps text-ink-muted">{N.resume.title}</p>
+    <p class="kicker text-ink-muted">{N.resume.title}</p>
     <div class="mt-2 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
       <div class="min-w-0">
         <p class="text-base text-ink">{[who, asked && c.mine.includes('amount') ? N.resume.loan(money(asked)) : undefined].filter(Boolean).join(' · ') || N.resume.some}</p>

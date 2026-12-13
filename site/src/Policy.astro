@@ -14,7 +14,7 @@ const { title, description, lead, sections, date = POLICY_DATE, policy = true } 
 ---
 <Base name={title} description={description} look="new">
   <article class="mx-auto max-w-3xl px-4 pt-10 pb-16 sm:px-8 sm:pt-16">
-    <p class="caps text-ink-muted">{SITE_NAME}{policy && ' · Policies'}</p>
+    <p class="kicker text-ink-muted">{SITE_NAME}{policy && ' · Policies'}</p>
     <h1 class="mt-4 text-hero text-ink">{title}</h1>
     <p data-answer class="mt-6 max-w-lg text-lead text-ink-muted" set:html={words(lead)} />
     {policy && LEGAL_DRAFT && <p data-draft class="mt-6 max-w-lg rounded-card border-l-4 border-dashed border-ink bg-surface px-4 py-3 text-sm text-ink"><strong class="font-semibold">Draft.</strong> It says what {SITE_NAME} does today; its words may still change.</p>}

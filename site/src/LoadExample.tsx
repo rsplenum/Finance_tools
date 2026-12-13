@@ -120,7 +120,7 @@ export function ExampleList({ lib, at, onPick, id }: { lib: ExampleLibrary; at?:
   }
   return <div id={id} data-testid="example-list" class="grid gap-6">
     {groups.map(([g, cs]) => <section key={g} aria-label={g || 'Examples'}>
-      {g && <h3 class="caps text-ink-muted">{g}</h3>}
+      {g && <h3 class="kicker text-ink-muted">{g}</h3>}
       <ul class="mt-2 grid gap-2 sm:grid-cols-2" role="list">
         {cs.map((c) => <li key={c.id}>{c.id === at
           ? <div aria-current="true" class="h-full rounded-card border border-ink bg-field px-4 py-3">
