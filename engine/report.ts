@@ -7,7 +7,7 @@
  */
 import DATA from './data/report.json';
 import DEFAULTS from './data/defaults.json';
-import { PRESETS, amortization, firstUseShare, isFy, loanTimeline, planStatement, runningNeeds, type Amortization, type Blocked, type Definition, type LoanInput, type Needs, type Plan, type ProjectionYear, type Without } from './dscr';
+import { PRESETS, amortization, firstUseShare, isFy, loanTimeline, lowestOf, planStatement, runningNeeds, type Amortization, type Blocked, type Definition, type LoanInput, type Needs, type Plan, type ProjectionYear, type Without } from './dscr';
 import { beyondSchedule, fyOf, monthAfter, type HolidayInterest, type LoanTerms, type RunningTerms } from './loan';
 import { MOST } from './schedule';
 import { monthsOf, series } from './project';
@@ -215,6 +215,9 @@ export interface Report {
   subsidyTax?: { off: number; over: number; by: 'project' | 'assets' };
   /** The collateral's market value, realisable sale value and distress sale value (engine/data/ratios.json). */
   collateral?: { market: number; rsv: number; dsv: number };
+  /** `lowest`: the lowest year's DSCR among the years that set a suggestion (D-POL-58): a new unit's part first year of
+   * sales is shown in `years` and counted in the average (D-POL-30), never the lowest year judged, unless no other year
+   * counts. The plan's own lowest over every counted year stays in `plan.statement.minimum`. */
   wcLimit: number; years: ReportYear[]; average?: number; lowest?: { dscr: number; fy: string }; plan: Plan;
   /** The average without the last year counted, when it is a part year (D-POL-25, engine/data/dscr.json `lastPartYear`): a
    * benchmark for the average is met only when this meets it too (engine/ratios.ts `testedAverage`). Worked twice with the plan. */
@@ -743,6 +746,8 @@ export function projectReport(x: ReportInput): Report | Needs | Blocked {
   // PROVE1 (rule 16): odd answers said once beside the answer, never refused: a holiday past the longest whole loan (the
   // plan's), a limit above a full first year's sales (engine/odd.ts).
   const fullYear = out.find((y) => y.months === 12), odd = [...(plan.odd ?? []), oddLimit(limit, fullYear?.sales, fullYear?.fy)].filter((o): o is Odd => !!o);
+  // D-POL-58: the lowest year judged leaves out a new unit's part first year of sales (FIND2).
+  const judgedLow = lowestOf(plan.statement.rows, !expansion && months[0] < 12 ? fys[0] : undefined);
   const low = out.reduce((m, y) => (y.cash < m.cash ? y : m)), lowCheck = Math.min(...check.map((c) => c.cash));
   if (!money(low.cash, lowCheck)) return blocked('the lowest cash');
   return {
@@ -758,7 +763,7 @@ export function projectReport(x: ReportInput): Report | Needs | Blocked {
     finance: { termLoan, interestAdded, earnings, subsidy, unsecured, promoter, total: termLoan + interestAdded + earnings + subsidy + unsecured + promoter, promoterPct: (promoter / projectCost) * 100, kept },
     idc, ...(subsidyOffTax > 0.005 ? { subsidyTax: { off: subsidyOffTax, over: subsidyOver, by: scheme ? 'project' as const : 'assets' as const } } : {}),
     wcLimit: limit, years: out, ...(plan.statement.average !== undefined ? { average: plan.statement.average } : {}),
-    ...(plan.statement.minimum ? { lowest: plan.statement.minimum } : {}), ...(plan.statement.without ? { without: plan.statement.without } : {}), plan,
+    ...(judgedLow ? { lowest: judgedLow } : {}), ...(plan.statement.without ? { without: plan.statement.without } : {}), plan,
     ...(plan.statement.withoutFirst ? { withoutFirst: plan.statement.withoutFirst } : {}), ...(plan.statement.withoutBoth ? { withoutBoth: plan.statement.withoutBoth } : {}),
     planInput: { proj, loan: planLoan, def: DSCR_METHOD, ...(planStart ? { start: planStart } : {}) },
     loanInterest: debt.totalInterest, firstInstalment: debt.months.find((m) => m.instalment === 1)?.paid ?? 0,

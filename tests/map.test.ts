@@ -35,7 +35,7 @@ const caseR = (kind: 'emi' | 'equal-principal') => {
   if ('needs' in a) throw new Error(a.needs.join());
   return a;
 };
-const sampleMetals = () => (solve(FX.input as ReportInput) as Solved).plans.find((p) => p.id === 'balanced')!.moves.find((m) => m.id === 'loan')!.to;
+const sampleMetals = () => (solve(FX.input as ReportInput) as Solved).plans.find((p) => p.id === 'borrowLess')!.moves.find((m) => m.id === 'loan')!.to;
 
 /** Each figure on the map, worked by the engine from its case. */
 const WORK: Record<string, () => number> = {

@@ -113,11 +113,11 @@ function testsOf(rep: Report, checks: RatioCheck[]): PaperTest[] {
   return checks.map((c) => {
     const k = c as RatioCheck & { partFirst?: { fy: string; months: number; value?: number } }, field = FIELD[c.id];
     const value = c.id === 'dscrAverage' ? Math.min(num(rep.average) ?? Infinity, num(c.without?.average) ?? Infinity) : num(c.worst);
-    // Every test read year by year names how it reads a part first year: the DSCRs count it (D-POL-30); interest cover and the
-    // balance sheet's ratios show it and are judged from the first full year (D-POL-47, D-POL-49). A test not yet judged
-    // at all (a cover waiting for its collateral, one not counted) names none.
+    // Every test read year by year names how it reads a part first year: the average DSCR counts it (D-POL-30); the lowest
+    // year's DSCR, interest cover and the balance sheet's ratios show it and are judged from the first full year (D-POL-58,
+    // D-POL-47, D-POL-49). A test not yet judged at all (a cover waiting for its collateral, a part year not counted) names none.
     const yearly = !!field || c.id === 'securityCover', debt = field === 'dscr';
-    const first: Treatment | undefined = !yearly || !partFirst ? undefined : k.partFirst ? 'shown' : debt || value !== undefined ? 'judged' : undefined;
+    const first: Treatment | undefined = !yearly || !partFirst ? undefined : k.partFirst ? 'shown' : c.id === 'dscrAverage' || (!debt && value !== undefined) ? 'judged' : undefined;
     return {
       id: c.id, label: c.label, at: c.at, level: c.level, ...(value !== undefined && Number.isFinite(value) ? { value } : {}), ...(c.fy ? { fy: c.fy } : {}),
       ...(c.meets !== undefined ? { meets: c.meets } : {}),
