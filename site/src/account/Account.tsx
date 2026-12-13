@@ -79,7 +79,7 @@ export function AccountStrip() {
       {signedIn ? 'Your account' : 'Keep them on all your devices'}</button>
     {signedIn && left > 0 && <p data-testid="account-left" class="w-full rounded-card border border-warn/40 bg-warn-tint px-3 py-2 text-sm text-ink">
       {sync.round?.full.length ? 'Your account is full: what you add now stays on this device only, until you make room.'
-        : `${left === 1 ? 'One paper is' : `${left} papers are`} too large to send: ${left === 1 ? 'it stays' : 'they stay'} on this device; ${left === 1 ? 'its answers travel' : 'their answers travel'}, so another device makes the paper again.`}</p>}
+        : `${left === 1 ? 'One document is' : `${left} documents are`} too large to send: ${left === 1 ? 'it stays' : 'they stay'} on this device; ${left === 1 ? 'its answers travel' : 'their answers travel'}, so another device makes the document again.`}</p>}
     {signedIn && held > 0 && <p data-testid='account-held' class="w-full rounded-card border border-warn/40 bg-warn-tint px-3 py-2 text-sm text-ink">
       {sync.round?.paused ? 'Accounts are paused: your work is safe on this device, and goes up once they are back.'
         : 'Our storage is full just now: what you add stays on this device, and goes up once there is room.'}</p>}
@@ -153,7 +153,7 @@ function SignedOut({ busy, run, go, close }: { busy?: string; run: Run; go: (s: 
   const enter = run('in', async () => { const r = await signIn(await deps(mix)); if (r.needsCode) go({ at: 'needs', open: r.needsCode, leave: r.leave }); else { changed(); wake(); close(); } });
   const byCode = run('code', async () => { await recover(await deps(mix), code ?? ''); changed(); wake(); close(); });
   const kept: [string, string][] = [
-    ['Sealed on your device before it leaves', 'Your clients, their projects and papers, and your firm’s look. We hold them, but cannot read them: the key stays on your devices.'],
+    ['Sealed on your device before it leaves', 'Your clients, their projects and documents, and your firm’s look. We hold them, but cannot read them: the key stays on your devices.'],
     ['Kept to sign you in', 'Your passkey’s public key, and each device’s kind (“Safari on Mac”) with when it was last used.'],
     ['Never asked', 'Your email, your name or your phone.'],
     ['Why', 'Only to keep your clients in step across your devices.'],
@@ -161,7 +161,7 @@ function SignedOut({ busy, run, go, close }: { busy?: string; run: Run; go: (s: 
   ];
   return <div class="grid gap-5">
     <InStep />
-    <p class="text-ink text-pretty">Make an account and your clients, projects and papers stay in step on your phone, your laptop and any device you sign in on.</p>
+    <p class="text-ink text-pretty">Make an account and your clients, projects and documents stay in step on your phone, your laptop and any device you sign in on.</p>
     <dl data-testid="account-notice" class="grid gap-3 border-y border-line py-4 text-sm">
       {kept.map(([k, v]) => <div key={k}><dt class="font-medium text-ink">{k}</dt><dd class="text-ink-muted text-pretty">{v}</dd></div>)}
       <div><a href="/privacy/#accounts" class="font-medium text-link underline underline-offset-4">How accounts work, in full</a></div>
@@ -185,7 +185,7 @@ function SignedOut({ busy, run, go, close }: { busy?: string; run: Run; go: (s: 
 function Code({ code, unlocks, done }: { code: string; unlocks: boolean; done: () => void }) {
   const [copied, setCopied] = useState(false);
   const copy = async () => { try { await navigator.clipboard.writeText(code); setCopied(true); } catch { setCopied(false); } };
-  const save = () => download(new TextEncoder().encode(`Your Arthaganit recovery code\n\n${code}\n\nIf you lose every passkey, this code alone signs you in and opens your clients.\nKeep it where you keep important papers. Anyone who has it can open your clients.\n`), 'Arthaganit recovery code.txt', 'text/plain');
+  const save = () => download(new TextEncoder().encode(`Your Arthaganit recovery code\n\n${code}\n\nIf you lose every passkey, this code alone signs you in and opens your clients.\nKeep it where you keep important documents. Anyone who has it can open your clients.\n`), 'Arthaganit recovery code.txt', 'text/plain');
   return <div class="grid gap-4">
     <p class="text-ink text-pretty">Your account is made. Keep this code: if you lose every passkey, it alone opens your clients. We never see it, so we cannot send it again.</p>
     <p data-testid="account-recovery" class="rounded-card border border-line bg-surface px-4 py-4 text-center font-mono text-lg font-semibold tracking-wider text-ink [overflow-wrap:anywhere] sm:text-xl">{code}</p>
@@ -207,7 +207,7 @@ function NeedsCode({ busy, run, open, close }: { busy?: string; run: Run; open: 
     <label for="account-needs" class={LABEL}>Your recovery code</label>
     <input id="account-needs" data-testid="account-needs" class={`${INPUT} border-line font-mono uppercase tracking-wider`} autocomplete="off" autocapitalize="characters" spellcheck={false}
       placeholder="XXXXX-XXXXX-XXXXX-XXXXX-XXXXX" value={code} onInput={(e) => setCode((e.currentTarget as HTMLInputElement).value)} />
-    <div><button type="button" data-testid="account-needs-go" class={FILLED} disabled={!typed || !!busy} onClick={go}>{busy === 'open' ? 'Opening…' : 'Open my clients'}</button></div>
+    <div><button type="button" data-testid="account-needs-go" class={FILLED} disabled={!typed || !!busy} onClick={go}>{busy === 'open' ? 'Opening…' : 'Open your clients'}</button></div>
   </div>;
 }
 
@@ -238,8 +238,8 @@ function Confirm({ what, passkeys, busy, act, cancel }: { what: string; passkeys
   return <div data-testid="account-confirm" class="mt-3 grid gap-3 rounded-card border border-line px-3 py-3">
     <p class="text-sm text-ink text-pretty">First, show it is you: {what}.</p>
     <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
-      {here && <button type="button" data-testid="account-confirm-passkey" class={FILLED} disabled={!!busy} onClick={act({ passkeys })}>{busy ? 'Checking…' : 'Use my passkey'}</button>}
-      {code === undefined && <button type="button" data-testid="account-confirm-code" class={LINK_BUTTON} onClick={() => setCode('')}>{here ? 'Use my recovery code instead' : 'Use my recovery code'}</button>}
+      {here && <button type="button" data-testid="account-confirm-passkey" class={FILLED} disabled={!!busy} onClick={act({ passkeys })}>{busy ? 'Checking…' : 'Use your passkey'}</button>}
+      {code === undefined && <button type="button" data-testid="account-confirm-code" class={LINK_BUTTON} onClick={() => setCode('')}>{here ? 'Use your recovery code instead' : 'Use your recovery code'}</button>}
       <button type="button" data-testid="account-confirm-no" class={LINK_BUTTON} onClick={cancel}>Cancel</button>
     </div>
     {code !== undefined && <div class="grid gap-2">

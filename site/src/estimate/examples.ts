@@ -46,7 +46,7 @@ export const ESTIMATE_EXAMPLES: EstimateExample[] = [
   {
     case: {
       id: 'flat-3bhk', group: FLATS, name: 'the Bengaluru 3 BHK',
-      line: 'A fictional 3 BHK flat of 1,150 sq ft in Bengaluru, its interiors done at Premium',
+      line: 'A sample 3 BHK flat of 1,150 sq ft in Bengaluru, its interiors done at Premium',
       hints: {
         work: 'Interiors: the flat is handed over finished; wardrobes, kitchen, ceilings, lights and paint go in.',
         home: 'A flat: the rooms come from the flat’s plan in the sale agreement.',
@@ -61,7 +61,7 @@ export const ESTIMATE_EXAMPLES: EstimateExample[] = [
   {
     case: {
       id: 'flat-luxury', group: FLATS, name: 'the Mumbai flat at Luxury',
-      line: 'A fictional 4 BHK flat of 1,650 sq ft in Mumbai, renovated at Luxury',
+      line: 'A sample 4 BHK flat of 1,650 sq ft in Mumbai, renovated at Luxury',
       hints: {
         work: 'A renovation: the flat stands, and its floors, walls, bathrooms, kitchen, doors and wiring are redone.',
         home: 'A flat: the rooms come from the flat’s plan in the sale agreement.',
@@ -76,7 +76,7 @@ export const ESTIMATE_EXAMPLES: EstimateExample[] = [
   {
     case: {
       id: 'house-4bhk', group: HOUSES, name: 'the Hyderabad house',
-      line: 'A fictional 4 BHK house of 3,000 sq ft built new in Hyderabad, ground and one floor, at Premium',
+      line: 'A sample 4 BHK house of 3,000 sq ft built new in Hyderabad, ground and one floor, at Premium',
       hints: {
         work: 'A new house on the owner’s plot: the structure, the terrace and outside walls, and every finish inside.',
         floors: 'G+1: the ground floor and one above, from the drawing the plan approval is sought on.',
@@ -91,7 +91,7 @@ export const ESTIMATE_EXAMPLES: EstimateExample[] = [
   {
     case: {
       id: 'house-g3', group: HOUSES, name: 'the Chennai house on four floors',
-      line: 'A fictional 5 BHK house of 3,600 sq ft built new in Chennai, ground and three floors (G+3), with a pooja room and a study, at Standard',
+      line: 'A sample 5 BHK house of 3,600 sq ft built new in Chennai, ground and three floors (G+3), with a pooja room and a study, at Standard',
       hints: {
         work: 'A new house on the owner’s plot: the structure, the terrace and outside walls, and every finish inside.',
         floors: 'G+3: the ground floor and three above, from the drawing the plan approval is sought on.',
@@ -106,7 +106,7 @@ export const ESTIMATE_EXAMPLES: EstimateExample[] = [
   {
     case: {
       id: 'house-g4', group: HOUSES, name: 'the Delhi NCR house on five floors, with a lift',
-      line: 'A fictional 4 BHK house of 3,500 sq ft built new in Delhi NCR, ground and four floors (G+4), with a lift, at Premium',
+      line: 'A sample 4 BHK house of 3,500 sq ft built new in Delhi NCR, ground and four floors (G+4), with a lift, at Premium',
       hints: {
         work: 'A new house on the owner’s plot: the structure, the terrace and outside walls, the lift, and every finish inside.',
         floors: 'G+4: the ground floor and four above, from the drawing the plan approval is sought on. The most this estimate builds; five floors are counted with one lift.',

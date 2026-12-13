@@ -1,6 +1,6 @@
 ---
 /**
- * The report's specimen (LIB1): the text the report library writes for three fictional businesses, a snacks unit and a
+ * The report's specimen (LIB1): the text the report library writes for three sample businesses, a snacks unit and a
  * box plant each run by two partners and a laundry run by one owner, as a lender reads it. The marked copy (the rule and
  * the piece beside each block, figures from the engine highlighted, the borrower's own words underlined) is the team's
  * alone (D-BIZ-35): it is drawn only on the dev server (`npm run dev`, /project-report/specimen/), never in the build, so
@@ -21,9 +21,9 @@ const COPIES = CASES.flatMap(({ id, doc, c }) => [
   ...(MARKED ? [{ anchor: `${id}-marked`, h: `${doc.name}: the marked copy`, marked: true, doc, c }] : []),
 ]);
 ---
-<Base name="Project report specimen" description="The project report's words for three fictional businesses, each as a lender reads it." look="new">
+<Base name="Project report specimen" description="The project report's words for three sample businesses, each as a lender reads it." look="new">
   <div class="mx-auto max-w-3xl px-4 pt-10 pb-16 sm:px-8 sm:pt-16 lg:max-w-5xl">
-    <p class="text-sm font-semibold tracking-wide text-ink-muted uppercase">Specimen · fictional businesses</p>
+    <p class="text-sm font-semibold tracking-wide text-ink-muted uppercase">Specimen · sample businesses</p>
     <h1 class="mt-2 text-hero text-balance text-ink">The project report, as the library writes it</h1>
     <p class="mt-4 max-w-prose text-lead text-pretty text-ink-muted">Three made-up businesses: a snacks unit and a box plant, each run by two partners, and a laundry run by one owner. Every figure is worked out from what they typed; every sentence comes from the report library.{MARKED && ' The marked copy shows beside each block the rule it answers and the piece it uses.'}</p>
     <nav id="contents" aria-label="The copies" class="mt-8 scroll-mt-20">

@@ -10,8 +10,10 @@
  *  5. a list of four or more rows that all end in the same three words or more;
  *  6. a paragraph over 120 words;
  *  7. "Rs." in a page's text, where the tools say ₹;
- *  8. the legal template's marks ("Last changed", "· Policies") on a page that is not a legal one.
- * `slopViolations` is pure, for tests/slop.test.ts; run on its own (`npm run slop`) it reads site/dist. The skill
+ *  8. the legal template's marks ("Last changed", "· Policies") on a page that is not a legal one;
+ *  9. a stock phrase in the words the tools draw in the browser (the built scripts' strings of two words or more), which
+ *     the pages' HTML does not hold: the tools' steps, answers and the PDF, Word and Excel copies made from them (UXR2).
+ * `slopViolations` and `bundleViolations` are pure, for tests/slop.test.ts; run on its own (`npm run slop`) it reads site/dist. The skill
  * `no-slop` says what each rule guards and how to fix a finding: rewrite the words, never loosen the rule to pass.
  */
 import { readFile, readdir } from 'node:fs/promises';
@@ -30,8 +32,23 @@ export const STOCK = [
   'take it to the next level', 'we’ve got you covered', "we've got you covered", 'say goodbye to', 'unleash', 'embark', 'journey', 'navigate the',
   'in the realm of', 'a testament to', 'it’s worth noting', "it's worth noting", 'rest assured', 'designed with you in mind', 'like never before',
   'simply put', 'transform your', 'trusted by', 'join thousands',
+  // The whole-site review's words (UXR2, ledger UX-51 C; Rahul, 13-12-2026: "Replace AI-SLOP words and phrases like
+  // paper"): a loan document is a report, a statement, a schedule or a PDF; a made-up case is a sample.
+  'paper', 'papers', 'fictional', 'covers every angle', 'zero guesswork', 'ready in minutes', 'worked out in the open',
+  'lives at this address', 'not given yet', 'it sets the tax', 'to weigh it', 'a lender weighs', 'weighs every', 'weighing ways',
+  'the most they can', 'start my own', 'may fall by', 'may fall to', 'may rise to', 'worth weighing',
 ];
-const STOCK_RE = new RegExp(`(?<![\\p{L}-])(${STOCK.map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})(?![\\p{L}-])`, 'iu');
+const STOCK_RE = new RegExp(`(?<![\\p{L}-])(${STOCK.map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})(?![\\p{L}-])`, 'giu');
+/** Paper the stuff a box is made of (a box maker's report: kraft paper, the paper dealer), plain words and never a document. */
+const PAPER_STUFF = /\b(?:kraft|waste|buying|for|printing and)\s+paper\b|\bpaper\s+(?:dealers?|stores?|prices?|costs?|mills?|reels?|board)\b/i;
+/** The first stock phrase in a text, or none. */
+export const stockHit = (s) => {
+  for (const m of s.matchAll(STOCK_RE)) {
+    if (/^papers?$/i.test(m[1]) && PAPER_STUFF.test(s.slice(Math.max(0, m.index - 16), m.index + m[1].length + 9))) continue;
+    return m[1];
+  }
+  return undefined;
+};
 
 /** A comparison with, or a dig at, accountants and consultants: our users (D-BIZ-56, UX-50.8). */
 const DIG = /\bpay(?:ing)? someone\b|\bwait(?:ing)? (?:for )?days\b|\binstead of (?:a |an |your )?(?:CA|chartered accountant|accountant|consultant)s?\b|\bno need (?:for|of) (?:a |an )?(?:CA|chartered accountant|accountant|consultant)\b|\bwithout (?:a |an )?(?:CA|chartered accountant|accountant|consultant)\b|\bcheaper than\b|\bfraction of the (?:cost|price|fee)\b|\b(?:CA|accountant|consultant)['’]?s? fees?\b|\bsave (?:on|the) (?:CA|accountant|consultant)/i;
@@ -72,8 +89,8 @@ export function slopViolations(pages) {
     const head = text((html.match(/<title>([\s\S]*?)<\/title>/i)?.[1] ?? '') + ' ' + (html.match(/<meta name="description" content="([^"]*)"/i)?.[1] ?? ''));
     // 1. Stock phrases.
     for (const [where, s] of [['text', body], ['title or description', head]]) {
-      const m = s.match(STOCK_RE);
-      if (m) v.push(`${path}: "${m[1]}" in its ${where}: a stock phrase of machine copy; say the plain thing (UX-50.4, skill no-slop)`);
+      const m = stockHit(s);
+      if (m) v.push(`${path}: "${m}" in its ${where}: a stock phrase of machine copy; say the plain thing (UX-50.4, skill no-slop)`);
     }
     // 2. Accountants and consultants are users, never the competition.
     const dig = body.match(DIG);
@@ -118,6 +135,34 @@ export function slopViolations(pages) {
   return v;
 }
 
+/** A string of the built scripts that is a list of style classes, not words ("paper bg-white p-4"): half its parts or more look like a class. */
+const classList = (parts) => parts.filter((p) => /[:[\]]|^-?[a-z0-9]+-[a-z0-9-/.[\]]*$|^[a-z]+$/.test(p) && !/^(?:a|the|of|to|in|on|and|or|is|it)$/.test(p)).length * 2 >= parts.length && parts.some((p) => /[-:[]/.test(p));
+/**
+ * 9. The words the tools draw in the browser: every string literal of two words or more in the built scripts, read for a
+ * stock phrase. The lookarounds of STOCK_RE leave "client-papers-none" and paperNo alone; a list of style classes is skipped.
+ * @param {{ file: string, js: string }[]} chunks @returns {string[]}
+ */
+export function bundleViolations(chunks) {
+  const v = [];
+  const seen = new Set();
+  for (const { file, js } of chunks) {
+    for (const m of js.matchAll(/"((?:[^"\\\n]|\\.){3,})"|'((?:[^'\\\n]|\\.){3,})'|`((?:[^`\\]|\\.){3,})`/g)) {
+      const s = (m[1] ?? m[2] ?? m[3]).replace(/\\u2019/g, '’').replace(/\\(.)/g, '$1').replace(/\$\{[^}]*\}/g, ' x ');
+      // A piece of code caught between two quotes is not words.
+      if (/[;{}]|&&|\|\||==|=>/.test(s)) continue;
+      const parts = s.trim().split(/\s+/);
+      if (parts.length < 2 || classList(parts)) continue;
+      const hit = stockHit(s);
+      if (!hit) continue;
+      const k = `${file} ${hit.toLowerCase()} ${cut(s, 60)}`;
+      if (seen.has(k)) continue;
+      seen.add(k);
+      v.push(`${file}: "${hit}" in "${cut(s)}": a stock phrase in a tool's words; say the plain thing (UX-51 C, skill no-slop)`);
+    }
+  }
+  return v;
+}
+
 async function htmlFiles(dir) {
   const out = [];
   for (const e of await readdir(dir, { withFileTypes: true })) {
@@ -132,7 +177,10 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const dist = join(fileURLToPath(new URL('..', import.meta.url)), 'site', 'dist');
   const files = await htmlFiles(dist).catch(() => { console.error('slop: no site/dist; run `npm run build` first.'); process.exit(1); });
   const pages = await Promise.all(files.map(async (f) => ({ path: '/' + f.slice(dist.length + 1).split(sep).join('/').replace(/index\.html$/, ''), html: await readFile(f, 'utf8') })));
-  const v = slopViolations(pages);
+  const astro = join(dist, '_astro');
+  const scripts = (await readdir(astro).catch(() => [])).filter((f) => f.endsWith('.js'));
+  const chunks = await Promise.all(scripts.map(async (f) => ({ file: `_astro/${f}`, js: await readFile(join(astro, f), 'utf8') })));
+  const v = [...slopViolations(pages), ...bundleViolations(chunks)];
   if (v.length) { console.error(`slop: ${v.length} finding${v.length === 1 ? '' : 's'} on ${pages.length} pages (skill no-slop says how to fix each):\n- ${v.join('\n- ')}`); process.exit(1); }
   console.log(`slop: ${pages.length} pages, none reads as machine copy.`);
 }

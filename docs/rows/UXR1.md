@@ -86,3 +86,11 @@ The table is a start, not the full set: read every page for more of the same kin
 - **C13. Money in mixed forms on one screen** (₹65.63 lakh, ₹65,63,141, 65.6). Why: the reader cannot compare figures written three ways. Fix: headlines in lakh or crore, full rupees only in tables, from the engine's one formatter.
 
 Words in the documents a lender reads are checked against the skill `lender-documents`; the writer agent may draft, the engine's figures never change.
+
+### UXR2, at its end (13-12-2026)
+
+- Merged: "paper" said as what it is on every page, tool and copy (the DSCR's statement, the report, the schedule, the estimate, the CMA data, documents, PDF; "final copy" for the clean paper); the table of plain words, each row; "sample" for fictional; "Name not added yet"; "We need this to work out the tax"; "Tap a year to see its numbers"; "Profit can fall by"; "more than 20.00 percentage points"; "There's no page at this address."; the home's stock lines cut and its run of fragments made one sentence; "more than" for ">" in the engine's sentences (Mudra, CGTMSE, PMEGP, the CMA's and the projections' growth, the odd holiday and limit); C11 "your" on every tool's heading and question (an answer the user picks, such as "My own skill", stays in their voice); C12 "Get the statement".
+- The slop check now also reads the words the tools draw in the browser (rule 9: every string of two words or more in the built scripts), and `STOCK` holds the review's words, "paper" among them, so they cannot come back. Paper the stuff a box is made of (the box maker's kraft paper, the paper dealer) is plain words and passes, with a test.
+- Kept, on purpose: "pro forma" in the DSCR's PDF year heads and table columns, which a lender reads (the page's lead and year label are plain); "Printing and paper", an industry's name on the cover pictures.
+- Carried to UXR2b: C13, money in lakh or crore in sentences (the DSCR's answer sentences in full rupees beside the lakh hero; about 18 tests and the documents' figure match move with it).
+

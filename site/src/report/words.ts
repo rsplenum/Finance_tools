@@ -143,11 +143,11 @@ export { RATIO_SHORT as SHORT } from '../board-model';
  */
 export const EXAMPLE = {
   name: 'Meera Foods',
-  line: 'Meera Foods, a fictional snack maker in Nashik borrowing ₹18 lakh',
+  line: 'Meera Foods, a sample snack maker in Nashik borrowing ₹18 lakh',
   hints: {
     'fld-rep-name': 'From the Udyam registration or the partnership deed, in English letters.',
     'fld-rep-activity': 'What it makes or sells, as the Udyam registration puts it.',
-    'fld-rep-address': 'Where the unit runs: from the rent agreement or the property papers.',
+    'fld-rep-address': 'Where the unit runs: from the rent agreement or the property documents.',
     'fld-borrower': 'From the partnership deed: a partnership or an LLP is a firm.',
     'fld-cost-building': 'The contractor’s quotation for the shed and civil work: type 6 L.',
     'fld-cost-machinery': 'The suppliers’ quotations for the machines, with freight and fitting, added up: type 20 L.',

@@ -51,7 +51,7 @@ export const REPORT_CHOICES: ReportRule[] = [
   {
     choice: 'kind', when: 'Buying and selling', holds: (s) => s.kind === 'trading',
     rulesOut: [
-      { id: 'machinery', what: 'Plant and machinery, on the page and the papers: a shop is fit-out, not machines' },
+      { id: 'machinery', what: 'Plant and machinery, on the page and in the report: a shop is fit-out, not machines' },
       { id: 'plant', what: 'A larger plant among the ways to make it work' },
     ],
   },
@@ -78,13 +78,13 @@ export const REPORT_CHOICES: ReportRule[] = [
   {
     choice: 'wcBy', when: 'No working-capital limit', holds: (s) => wcBy(s) === 'none',
     rulesOut: [
-      { id: 'wcLimit', what: 'A limit typed earlier, on the page and the papers' },
+      { id: 'wcLimit', what: 'A limit typed earlier, on the page and in the report' },
       { id: 'wcRate', what: 'The limit’s rate, "fully used", the bank’s share and the limit applied for' },
     ],
   },
   {
     choice: 'wcBy', when: 'The limit worked out by the engine', holds: (s) => wcBy(s) === 'worked',
-    rulesOut: [{ id: 'wcLimit', what: 'A limit typed earlier, on the page and the papers' }],
+    rulesOut: [{ id: 'wcLimit', what: 'A limit typed earlier, on the page and in the report' }],
   },
 ];
 

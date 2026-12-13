@@ -121,7 +121,7 @@ const C = {
   2: 'It does the sums',
   3: 'It finds the way to pass',
   4: 'A paper for the bank',
-  5: 'Loan papers, worked out.',
+  5: 'Loan reports, worked out.',
 };
 /** Each frame: its second, its beat, the page shot, the camera (zoom, the page point at the stage's centre), the glow. */
 const F = [

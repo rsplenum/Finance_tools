@@ -8,22 +8,22 @@ import { DAYS, LIVE } from '../prices';
 
 const sections = [
   ...(LIVE ? [] : [{ h: 'Free for now', p: [
-    'Until Arthaganit starts charging, every download is free and opens at once. What follows applies once papers are paid.',
+    'Until Arthaganit starts charging, every download is free and opens at once. What follows applies once documents are paid.',
   ] }]),
   { h: 'No shipping', p: [
-    'Arthaganit sells papers as files: a DSCR statement, a project report, CMA data. Nothing is printed, posted or couriered, so there is no shipping charge and no address to give.',
+    'Arthaganit sells documents as files: a DSCR statement, a project report, CMA data. Nothing is printed, posted or couriered, so there is no shipping charge and no address to give.',
   ] },
   { h: 'When it opens', p: [
-    'On this site, as soon as Razorpay confirms your payment, usually within a minute. The paper opens without the “Preview” mark, and its PDF, Excel, Word and Print download straight to your device.',
+    'On this site, as soon as Razorpay confirms your payment, usually within a minute. The document opens without the “Preview” mark, and its PDF, Excel, Word and Print download straight to your device.',
     `For ${DAYS} days from the payment you may change its figures and download it again, on the device you paid on, as often as you need.`,
   ] },
   { h: 'If it does not open', p: [
-    'If you paid and the paper’s files did not open, write to us through the [Contact](/contact/) page within 7 days, with the payment’s number from Razorpay’s receipt. We open the paper for you or refund the whole sum, as [Refunds and cancellation](/refunds/) says.',
+    'If you paid and the document’s files did not open, write to us through the [Contact](/contact/) page within 7 days, with the payment’s number from Razorpay’s receipt. We open the document for you or refund the whole sum, as [Refunds and cancellation](/refunds/) says.',
   ] },
   { h: 'Where we serve', p: [
     'Anyone in India. Prices are in Indian rupees, shown on [Prices](/pricing/).',
   ] },
 ];
-const lead = 'Nothing is shipped: a paid paper opens on this site as soon as your payment goes through.';
+const lead = 'Nothing is shipped: a paid document opens on this site as soon as your payment goes through.';
 ---
-<Policy title="Delivery" description="How a paid paper reaches you on Arthaganit: nothing is shipped, the files open as soon as you pay." lead={lead} sections={sections} />
+<Policy title="Delivery" description="How a paid document reaches you on Arthaganit: nothing is shipped, the files open as soon as you pay." lead={lead} sections={sections} />

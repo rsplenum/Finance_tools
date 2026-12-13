@@ -295,10 +295,10 @@ export function ClientBand({ f }: { f: ClientFor }) {
     : f.at ? `Version ${f.at}'s answers put back; the versions made stay as they were.` : 'Carried on from where it was kept.';
   return <Band testid="client-band" label="For a client" tone="plain">
     <div class="min-w-0">
-      <p class="text-base font-semibold [overflow-wrap:anywhere]">For: {c.body.name}{c.body.example ? ' (fictional)' : ''}{person ? ` · ${person}` : ''}</p>
+      <p class="text-base font-semibold [overflow-wrap:anywhere]">For: {c.body.name}{c.body.example ? ' (sample)' : ''}{person ? ` · ${person}` : ''}</p>
       <p class="text-sm text-ink-muted" data-testid="client-brought">{what}</p>
       {p && <p class="text-sm text-ink-muted [overflow-wrap:anywhere]" data-testid="client-project">Kept in the card as {p.body.name}{n ? `, ${n} version${n > 1 ? 's' : ''} so far` : ''}.</p>}
-      {p?.body.held && <p class="text-sm text-ink-muted" data-testid="client-held">The answers you had before version {p.body.held.v} was put back are kept until the next paper: Undo puts them back.</p>}
+      {p?.body.held && <p class="text-sm text-ink-muted" data-testid="client-held">The answers you had before version {p.body.held.v} was put back are kept until the next download: Undo puts them back.</p>}
     </div>
     <div class="flex flex-wrap items-center gap-x-3">
       {f.newBooks && <button type="button" data-testid="client-keep-books" class={BUTTON} onClick={f.keepBooks}>Keep these books in the card</button>}
@@ -324,7 +324,7 @@ function ClientSheet({ f }: { f: ClientFor }) {
     <ul class="max-h-[50vh] divide-y divide-line overflow-y-auto" data-testid="client-list">
       {shown.map((r) => { const latest = f.projects.find((p) => p.client === r.id), ps = f.tool === 'eligibility' ? peopleIn(r.body) : []; return <li key={r.id}>
         {ps.length ? <People f={f} r={r} people={ps} /> : <button type="button" class="flex min-h-11 w-full flex-col items-start py-2 text-left hover:bg-ink/6" onClick={() => f.pick(r)} aria-current={f.client?.id === r.id || undefined}>
-          <span class="font-medium text-ink [overflow-wrap:anywhere]">{r.body.name}{r.body.example ? ' (fictional)' : ''}{f.client?.id === r.id ? ' · now' : ''}</span>
+          <span class="font-medium text-ink [overflow-wrap:anywhere]">{r.body.name}{r.body.example ? ' (sample)' : ''}{f.client?.id === r.id ? ' · now' : ''}</span>
           {(r.body.trade || r.body.place) && <span class="text-sm text-ink-muted">{[r.body.trade, r.body.place].filter(Boolean).join(' · ')}</span>}
           {latest && <span class="text-sm text-ink-muted [overflow-wrap:anywhere]" data-testid="client-carries">Carries on {latest.body.name}</span>}
         </button>}
@@ -342,7 +342,7 @@ function ClientSheet({ f }: { f: ClientFor }) {
 function People({ f, r, people }: { f: ClientFor; r: ClientRecord; people: NonNullable<Client['people']> }) {
   const role = ROLE[r.body.borrower]?.one ?? '';
   return <div class="py-2" data-testid="client-people">
-    <p class="font-medium text-ink [overflow-wrap:anywhere]">{r.body.name}{r.body.example ? ' (fictional)' : ''}</p>
+    <p class="font-medium text-ink [overflow-wrap:anywhere]">{r.body.name}{r.body.example ? ' (sample)' : ''}</p>
     <ul class="mt-1">
       {people.map((p) => { const now = f.client?.id === r.id && f.who === p.id, latest = f.projects.find((x) => x.client === r.id && x.body.who === p.id); return <li key={p.id}>
         <button type="button" data-testid="client-person" class="flex min-h-11 w-full flex-col items-start py-2 pl-4 text-left hover:bg-ink/6" onClick={() => f.pick(r, p.id)} aria-current={now || undefined}>

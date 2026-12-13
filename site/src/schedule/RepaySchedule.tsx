@@ -519,7 +519,7 @@ export function RepaySchedule() {
       sheet={{
         chapters,
         title: say(f.amount) && `A loan of ${say(f.amount)}`,
-        untitled: 'The loan, not given yet',
+        untitled: 'Loan name not added yet',
         subtitle: kind ? `${KIND_WORDS[kind].label}${f.rate.trim() ? ` · ${f.rate.replace(/%/g, '').trim()}%` : ''}` : undefined,
         label: 'Parts of the schedule',
         tid: (id) => `sched-head-${id}`,

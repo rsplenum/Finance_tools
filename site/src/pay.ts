@@ -132,7 +132,7 @@ async function check(tool: PaidTool, o: Owed): Promise<true> {
     ({ pass } = await post<{ pass: string }>('/pay/done', { tool, level: o.level, order: o.order, payment: o.payment, signature: o.signature }));
     if (typeof pass !== 'string' || !pass) throw new Error('no pass');
   } catch {
-    throw new Error(`Your payment went through, but we could not check it yet. Tap “Open the paper you paid for” to check it again: you will not be charged again. If it still does not open, write to us with the payment number ${o.payment}.`);
+    throw new Error(`Your payment went through, but we could not check it yet. Tap “Open what you paid for” to check it again: you will not be charged again. If it still does not open, write to us with the payment number ${o.payment}.`);
   }
   write(OWED(tool), owedOf(tool).filter((x) => x.payment !== o.payment));
   keep(tool, { pass, paper: o.paper, name: o.name });

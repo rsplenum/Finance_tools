@@ -265,7 +265,7 @@ export function endsLine(e: Eligibility): string | undefined {
 export function working(i: EligInput, e: Eligibility, loan: string): string[] {
   const out: string[] = [e.pension ? pensionKeepWords(e.pension) : KEEP_RULE];
   const one = e.ways.emi, tiers = e.ways.tiered, eq = e.ways.principal, step = e.ways.step, main = e.main ? e.ways[e.main] : undefined;
-  if (e.room !== undefined) out.push(`In the first month of repayment, room = ${rs(e.counted)} counted − ${rs(e.keep)} kept − ${e.running === undefined ? 'running EMIs (not given yet)' : `${rs(e.running)} running EMIs`} = ${rs(e.room)}.`);
+  if (e.room !== undefined) out.push(`In the first month of repayment, room = ${rs(e.counted)} counted − ${rs(e.keep)} kept − ${e.running === undefined ? 'running EMIs (not added yet)' : `${rs(e.running)} running EMIs`} = ${rs(e.room)}.`);
   // ELIG21 (ChatGPT's batch 1, elig-12 and elig-19): a tenure asked longer than the loan may run is said with the one it runs.
   if (e.horizon) out.push(`${e.horizon.asked !== undefined && e.horizon.asked > e.horizon.months ? `You asked for ${span(e.horizon.asked)}; the` : 'The'} loan may run ${span(e.horizon.months)}: ${horizonWhy(e, loan)}.`);
   if (e.hold > 0) out.push(`A moratorium: no instalment for the ${e.hold} months to possession; the interest is ${i.build?.interest === 'added' ? 'added to the loan' : 'paid each month'}.`);

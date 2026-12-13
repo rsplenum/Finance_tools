@@ -90,7 +90,7 @@ export const W = {
   yearGroup: { past: 'Pro forma: the books with the new loan (actual DSCR in brackets)', ahead: 'Projected',
     /** On paper the actual sits under its year, as any note does (layout.ts), so the header says where. */
     pastPaper: 'Pro forma: the books with the new loan; under each year, its actual DSCR' },
-  kindLead: 'Past years from your books: actual, and pro forma with the new loan’s instalments added. Then the years ahead, projected.',
+  kindLead: 'Past years from your books: as they were, and with the new loan’s instalments added. Then the years ahead, projected.',
   actualCard: 'Actual, from your books',
   proForma: {
     head: 'Pro forma: this year with the new loan',
@@ -178,7 +178,7 @@ export const W = {
     paper: 'Chapter 2 sets it out year by year.',
   },
   paper: {
-    stillAsked: 'A lender will still ask for the papers behind these figures.',
+    stillAsked: 'A lender will still ask for the documents behind these figures.',
     /** DSCR8 B3 (D-12 points 21, 24, 28, 36): the paper's lines on what was entered, said as what they are. */
     grows: (first: string, fy: string, rate: string) => `${first} in ${fy}, then growing ${rate} a year: the sales growth given, with the margin as in ${fy}`,
     running: 'Term loans already running',
@@ -193,17 +193,17 @@ export const W = {
     title: 'How far from the benchmark, one figure moved at a time',
     headroom: (fy: string, short: boolean) => (short ? `Short in ${fy}` : `Headroom in ${fy}`),
     headroomNote: (bench: string, short: boolean) => `${short ? 'below' : 'above'} the cash ${bench} needs`,
-    pbdit: (way: 'fall' | 'rise') => (way === 'fall' ? 'PBDIT may fall by' : 'PBDIT must rise by'),
+    pbdit: (way: 'fall' | 'rise') => (way === 'fall' ? 'Profit can fall by' : 'PBDIT must rise by'),
     pbditNote: (pct: string | undefined, fy: string, way: 'fall' | 'rise') => `${pct ? `${pct}${way === 'fall' ? '' : ' more'}, ` : ''}in ${fy}`,
-    rate: 'The rate may rise',
+    rate: 'Interest rate can rise by',
     rateNote: (bench: string) => `before a year falls to ${bench}`,
-    beyond: (points: string) => `over ${points}`,
+    beyond: (points: string) => `more than ${points}`,
     // Short in the lowest year, the tax rate that meets the benchmark is below the one entered.
-    tax: (short: boolean) => (short ? 'Tax rate must fall to' : 'Tax rate may rise to'),
+    tax: (short: boolean) => (short ? 'Tax rate must fall to' : 'Tax rate can rise to'),
     taxNote: (fy: string, bench: string) => `${fy} reaches ${bench} first`,
     // DSCR8e (D-12 point 18): less depreciation, more tax. Cut by one share in every year: the rupees when every year's
     // depreciation is the same, else the share and the year that binds first (review of #335); or none at all.
-    dep: (nil: boolean) => (nil ? 'Depreciation may fall to' : 'Depreciation may fall by'),
+    dep: (nil: boolean) => (nil ? 'Depreciation can fall to' : 'Depreciation can fall by'),
     nil: 'nil',
     depNote: (d: { nil: string; fy: string } | { pct: string; fy: string; varies: boolean }, bench: string) =>
       ('nil' in d ? `${d.fy} still ${d.nil}` : d.varies ? `of each year’s; ${d.fy} reaches ${bench} first` : `${d.pct} of it, every year`),
@@ -277,7 +277,7 @@ export const N = {
     amount: 'The loan you want. Type 12 L or 12,00,000.',
     years: 'How long to repay, in years: 5, or 7.5.',
     rate: 'The rate the bank quotes, like 12.',
-    borrower: 'It sets the tax on the profit.',
+    borrower: 'We need this to work out the tax on the profit.',
     growth: 'How much you expect sales to grow each year. Profit grows with them.',
     emis: 'Each term loan already running, from its statement.',
     books: 'Six lines from your latest audited accounts.',
@@ -301,7 +301,7 @@ export const N = {
     range: (lo: number, hi: number) => `Type a number from ${lo} to ${hi}.`,
   },
   next: {
-    own: 'Use your own figures', continue: (what: string) => `Next: ${what}`, options: 'See ways to make it work', change: 'Change your figures', paper: 'Get the report',
+    own: 'Use your own figures', continue: (what: string) => `Next: ${what}`, options: 'See ways to make it work', change: 'Change your figures', paper: 'Get the statement',
   },
   options: {
     // The plans' table head (POL3): a plan's figures under these, its cost in interest against the loan as typed.
@@ -327,7 +327,7 @@ export const N = {
     /** MODE2c: the instalment follows the amount, the rate and the years; said under them, never asked. */
     follows: (instalment: string) => `${instalment}, worked from these terms.`,
     rail: 'Steps of the DSCR', step: (i: number) => `Step ${i}`, done: 'done', left: (n: number) => `${n} left`,
-    untitled: 'The borrower’s name, not given yet', sheet: 'Your case so far', end: 'Your case', loanPart: 'The loan', interestPart: 'Interest over the whole loan',
+    untitled: 'Name not added yet', sheet: 'Your case so far', end: 'Your case', loanPart: 'The loan', interestPart: 'Interest over the whole loan',
     back: 'Back', next: 'Next', see: 'See the answer', answer: 'The answer', answerShort: 'Answer', save: 'Save', saved: 'Saved', help: 'Where to find it', where: 'Where to find these', useTotal: 'Use this total',
     lender: (avg: string, min: string) => (avg.trim() && min.trim()
       ? `Filled for you: a DSCR of ${avg} or more on average, and no year below ${min}. Change it if your lender asks for another.`
@@ -442,7 +442,7 @@ export const N = {
     profitIn: (fy: string) => `In FY ${fy}, audited. Type 6 L or 6,00,000.`,
     fyChoice: (fy: string) => `FY ${fy}`, fyOpen: (fy: string, next: string) => `FY ${fy}: the audit of ${next} is still open`,
     hint: {
-      borrower: 'It sets the tax.', fy: 'The year ahead and the years before count from it.', profit: 'From those audited accounts. Type 6 L or 6,00,000.', growth: 'Profit grows with sales. 0 if none.',
+      borrower: 'We need this to work out the tax.', fy: 'The year ahead and the years before count from it.', profit: 'From those audited accounts. Type 6 L or 6,00,000.', growth: 'Profit grows with sales. 0 if none.',
       amount: 'Type 12 L or 12,00,000.', rate: 'As the bank quotes it, like 12.', years: 'Like 5, or 7.5, counting any holiday.',
       emis: 'One card for each loan, from its statement.', depreciation: 'As in your accounts. It lowers the tax.',
       interest: 'On cash credit or overdraft. Not on term loans.', repayment: 'From the bank’s letter.',
@@ -586,7 +586,7 @@ export const N = {
   report: {
     change: 'Change answers', undo: 'Undo', over: 'Start over', overDone: 'Started over.',
     yours: 'Answer the questions',
-    paper: 'Get the report',
+    paper: 'Get the statement',
   },
   tiles: {
     average: 'DSCR, average', lowest: 'Lowest year', emi: 'EMI a month', interest: 'Interest, whole loan',
@@ -630,7 +630,7 @@ export const N = {
     method: {
       legend: 'How does your lender work out DSCR?',
       lead: 'Most term loans use the first. Not sure? Keep it, and ask your lender. You can change it at any time; your figures stay.',
-      pick: 'Most term loans', choose: 'My lender’s own way: choose each part',
+      pick: 'Most term loans', choose: 'Your lender’s own way: choose each part',
       above: 'Cash', below: 'Due',
       part: { pat: 'Net profit', depreciation: 'Depreciation', nonCash: 'Non-cash charges', interestTL: 'Term-loan interest', principalTL: 'Principal', interestOther: 'Working-capital interest', leaseRentals: 'Lease rentals', existingEmis: 'Other EMIs' },
       when: {
@@ -664,9 +664,9 @@ export const N = {
  */
 export const EXAMPLE = {
   name: 'Asha Traders',
-  line: 'Asha Traders, a fictional new firm borrowing ₹12 lakh',
+  line: 'Asha Traders, a sample new firm borrowing ₹12 lakh',
   hints: {
-    borrower: 'Who signs the loan papers: a person, a firm or a company. It sets the tax.',
+    borrower: 'Who signs the loan documents: a person, a firm or a company. We need this to work out the tax.',
     fy: 'A new business has no audited accounts yet, so its figures come from its plan.',
     profit: 'From the plan’s first year: profit before interest, depreciation and tax. Type 6 L or 6,00,000.',
     growth: 'From the plan: how much sales grow each year. Type 5 for 5%.',
@@ -687,7 +687,7 @@ export const EXAMPLE = {
  */
 export const STORY = {
   can: {
-    q: 'Can my business support this loan?',
+    q: 'Can your business support this loan?',
     word: { carries: 'Yes.', short: 'Not as asked.', cannot: 'No.', wait: 'Not yet.' },
     carries: (who: string, asked: string) => `${who} can support the ${asked} you asked for.`,
     // The reading's own parts, as one sentence: who, what it can carry, the figure, and how that sits with what was asked.
@@ -716,8 +716,8 @@ export const STORY = {
     names: { cash: 'Cash for the loan', due: 'What the loan takes', mark: (t: string) => `The benchmark, ${t}`, above: (t: string) => `Above the benchmark of ${t}`, short: (t: string) => `Short of the benchmark of ${t}` },
     key: (fy: string) => `The lowest year, ${fy}`,
     // One year weighed (Demo B): the year tapped in the strip, and the strip itself.
-    one: (fy: string, past: boolean) => (past ? `${fy}, pro forma` : fy),
-    every: 'Every year', tap: 'Cash for every ₹1 the loan takes. Tap a year to weigh it.',
+    one: (fy: string, past: boolean) => (past ? `${fy}, with the new loan added` : fy),
+    every: 'Every year', tap: 'Cash for every ₹1 the loan takes. Tap a year to see its numbers.',
     picture: (n: number) => `The ${n} years, each year’s cash against what the loan takes`,
     tests: {
       caption: 'The lender’s tests', what: 'Cash for every ₹1 the loan takes', bench: 'Lenders look for', yours: 'Yours', passes: 'Passes', yes: 'Yes', no: 'No',
@@ -743,7 +743,7 @@ export const STORY = {
     average: 'The average over the loan has its own benchmark.',
     // The room as one figure set large (Demo B): how far profit can fall before the lowest year misses the benchmark.
     tile: (fy: string, by: string, points?: string) => `Profit can fall this far, ${by}, before ${fy} misses the benchmark${points ? `; or interest can rise ${points}` : ''}.`,
-    else: 'What else could I change?', any: 'Any figure here; the answer follows.',
+    else: 'What else could you change?', any: 'Any figure here; the answer follows.',
     yours: 'Your figures so far',
     rows: 'Your figures, each changed where it stands',
     // A row's name reads with its figure to the right; the rest keep the question's own name.
@@ -754,7 +754,7 @@ export const STORY = {
     interest: 'interest in all.',
   },
   paper: {
-    q: 'What do I hand the lender?',
+    q: 'What do you hand the lender?',
     carries: 'This statement, as it stands.',
     short: 'This statement. It shows the shortfall as plainly as this page does.',
     wait: 'This statement, once the figures are in.',

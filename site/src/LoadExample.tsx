@@ -14,11 +14,11 @@ import type { Block, Doc } from './doc/doc';
 import { Sheet } from './worked/Sheet';
 
 /** On every page of the PDF and the Word copy, and on every sheet of the Excel copy, while the example is loaded. */
-export const EXAMPLE_MARK = 'Worked example: fictional';
+export const EXAMPLE_MARK = 'Worked example: sample';
 /** Faint across every PDF page. */
 export const EXAMPLE_WATERMARK = 'WORKED EXAMPLE';
 /** The line each part of a marked paper opens with. */
-export const EXAMPLE_LINE = `${EXAMPLE_MARK}. Every figure is from a made-up case, to show what the paper looks like: it is not a paper to hand to a lender.`;
+export const EXAMPLE_LINE = `${EXAMPLE_MARK}. Every figure is from a made-up case, to show what the document looks like: it is not a document to hand to a lender.`;
 
 /** A tool's worked example as the page names it: the case, a line under the link, and the hint under each filled figure. */
 export interface ExampleCase {
@@ -26,7 +26,7 @@ export interface ExampleCase {
   id?: string;
   /** The heading it sits under in the picker ("A running business", "Flats"): cases in groups (UX-8.5). */
   group?: string;
-  /** "Meera Foods": the band reads "Worked example: Meera Foods (fictional)". */
+  /** "Meera Foods": the band reads "Worked example: Meera Foods (sample)". */
   name: string;
   /** Under the link: "Meera Foods, a fictional food unit". */
   line: string;
@@ -149,7 +149,7 @@ export function ExampleLink({ c, lib, onLoad, onClear, class: cls = 'mt-8', row 
   const [open, setOpen] = useState(false);
   useEffect(() => { if (active) setOpen(false); }, [active?.id]);
   const many = !!lib && lib.length > 1, one = c ?? lib?.[0];
-  const line = many ? `${lib!.length} fictional cases, each worked out in full: pick one to see what goes in and what comes out` : one?.line;
+  const line = many ? `${lib!.length} sample cases, each worked out in full: pick one to see what goes in and what comes out` : one?.line;
 
   if (row) {
     return (
@@ -158,14 +158,14 @@ export function ExampleLink({ c, lib, onLoad, onClear, class: cls = 'mt-8', row 
         data-example-band={active ? '' : undefined}
         tabIndex={active ? -1 : undefined}
         role={active ? 'region' : undefined}
-        aria-label={active ? `Example: ${active.name} (fictional)` : undefined}
+        aria-label={active ? `Example: ${active.name} (sample)` : undefined}
         class={`ex-pill outline-none ${active ? 'is-on' : ''}`}
       >
         <button
           type="button"
           data-testid={active ? 'example-active' : 'example-load'}
-          title={active ? (many ? `${active.name} (fictional) — tap to switch example` : `${active.name} (fictional)`) : undefined}
-          aria-label={active ? `Example: ${active.name} (fictional)` : 'Example'}
+          title={active ? (many ? `${active.name} (sample) — tap to switch example` : `${active.name} (sample)`) : undefined}
+          aria-label={active ? `Example: ${active.name} (sample)` : 'Example'}
           aria-expanded={many ? open : undefined}
           aria-controls={many ? (active ? 'example-others' : 'example-cases') : undefined}
           aria-describedby={active ? undefined : 'example-line'}
@@ -242,11 +242,11 @@ export function ExampleBand({ onClear, lib, onLoad }: { onClear: () => void; lib
   const many = !!lib && lib.length > 1 && !!onLoad;
   return <div data-testid="example-top">
     <Band testid="example-band" label="Example">
-      <p tabIndex={-1} class="text-base font-semibold outline-none focus-visible:underline">Example: {c.name} (fictional)</p>
+      <p tabIndex={-1} class="text-base font-semibold outline-none focus-visible:underline">Example: {c.name} (sample)</p>
       <span class="flex flex-wrap items-center gap-x-4">
         {many && <button type="button" data-testid="example-another" class={BAND_BUTTON} aria-expanded={open} aria-controls="example-others"
           onClick={() => setOpen(!open)}>Load another</button>}
-        <button type="button" data-testid="example-clear" class={BAND_BUTTON} onClick={onClear}>Clear and start my own</button>
+        <button type="button" data-testid="example-clear" class={BAND_BUTTON} onClick={onClear}>Clear and start your own</button>
       </span>
     </Band>
     {many && open && <Sheet title="Examples" testid="example-sheet" onClose={() => setOpen(false)}>

@@ -14,7 +14,7 @@ const STAYS = ['The figures and names you type, and every answer', 'The PDF, Exc
 const ROADS = [
   { what: 'Counts of the steps used', to: 'Our server', when: COUNTING ? 'Never what you type in them' : 'Not switched on yet', href: '#what-we-count' },
   { what: 'A statement’s text, or a report’s inputs for its words', to: 'Google or Anthropic', when: 'Only when you ask an AI to read or draft', href: '#ai-reading-and-drafting' },
-  { what: 'Your payment details', to: 'Razorpay', when: 'Only when you pay for a paper', href: '#payments' },
+  { what: 'Your payment details', to: 'Razorpay', when: 'Only when you pay for a document', href: '#payments' },
   { what: 'Your clients, sealed', to: 'Our server', when: ACCOUNTS.live ? 'Only if you make an account; we cannot read them' : 'Only once accounts open, if you make one', href: '#accounts' },
   { what: 'Your internet address', to: 'Cloudflare, our host', when: 'When a page loads, as on any site', href: '#hosting-and-your-browser' },
   ...(ADS_ON ? [{ what: 'Google’s ad cookies', to: 'Google', when: 'On our guide pages only', href: '#google-s-ads' }] : []),

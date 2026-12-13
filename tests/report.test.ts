@@ -128,7 +128,7 @@ describe('each ratio keeps its two sides, so a paper can show the working (SPEC4
 describe('a missing fact is never assumed', () => {
   it('names what is needed', () => {
     expect(reportNeeds({ cost: {}, loan: {} })).toEqual([
-      'Who the borrower is: it sets the tax', 'Cost of the project: at least one fixed asset other than land', 'The term loan: its amount',
+      'Who the borrower is: we need this to work out the tax', 'Cost of the project: at least one fixed asset other than land', 'The term loan: its amount',
       'The term loan: its interest rate', 'The term loan: the month it is first drawn', 'The term loan: the moratorium in months (0 if none)',
       'The term loan: the number of instalments', 'The term loan: how it is repaid', 'Capacity: the units the business can make or serve in a year',
       'Price a unit', 'Use of the capacity by year (%), each 0 to 100', 'The price: growth a year (%)', 'Months from the loan to the first sales (0 if at once)',
@@ -293,7 +293,7 @@ describe('fictional case Q: sales start in the next year, above the ceiling, cas
     expect(two([q.interestBeforeStart, q.scheme?.cost, q.scheme?.subsidy, q.finance.termLoan, q.projectCost, q.finance.promoter, q.scheme?.ownPct]))
       .toEqual(['122500.00', '3395890.41', '500000.00', '2100000.00', '3518390.41', '918390.41', '23.44']);
     expect(q.cost.find((c) => c.id === 'idc')?.amount).toBeCloseTo(122500, 6);
-    expect(q.scheme?.flags).toEqual([PMEGP.notice, 'The project cost ₹33,95,890 > ₹20,00,000, PMEGP\'s most for a service. The margin money is worked on ₹20,00,000, and the bank may lend the rest without it.']);
+    expect(q.scheme?.flags).toEqual([PMEGP.notice, 'The project cost ₹33,95,890 is more than ₹20,00,000, PMEGP\'s most for a service. The margin money is worked on ₹20,00,000, and the bank may lend the rest without it.']);
     const a = q.years[0];
     expect([a.months, ...two([a.sales, a.pat, a.cash, a.dscr])]).toEqual([11, '3300000.00', '46791.96', '54680.85', '1.10']);
     expect([a.dscr?.toFixed(4), ...two([a.depreciation, a.taxDepreciation, a.preliminary, a.pbt, a.taxProfit, a.tax, q.idc.assets])])

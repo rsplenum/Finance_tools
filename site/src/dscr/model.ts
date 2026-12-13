@@ -454,7 +454,7 @@ export const drawingsNeeds = (s: State): string[] => (Number.isNaN(drawingsOfSta
 const drawingsIn = (s: State) => { const d = drawingsOfState(s); return d !== undefined && d > 0 ? { drawings: d } : {}; };
 
 /** Asked when the tax is to be worked out by who the borrower is, and that is not yet answered. */
-export const BORROWER_NEED = 'Who the borrower is: it sets the tax';
+export const BORROWER_NEED = 'Who the borrower is: we need this to work out the tax';
 
 /** A loan already running, read: an EMI not understood is missing; a last month typed but not understood is passed on to be asked again. */
 export const runningLoan = (t: RunningText): RunningLoan =>
@@ -1471,7 +1471,7 @@ export function breaksView(b: BreakPoints, bench: number): NonNullable<ReachView
   return {
     fy: b.fy, dscr: ratioText(b.dscr, bench), bench: ratioText(bench), headroom: rs(Math.abs(b.headroom)), short: b.headroom < 0,
     ...(b.pbdit ? { pbdit: { by: rs(b.pbdit.by), way: b.pbdit.way, ...(b.pbdit.pct !== undefined ? { pct: `${b.pbdit.pct.toFixed(1)}%` } : {}) } } : {}),
-    ...(b.rate ? { rate: 'points' in b.rate ? { points: pts(b.rate.points) } : { beyond: pts(b.rate.beyond) } } : {}),
+    ...(b.rate ? { rate: 'points' in b.rate ? { points: pts(b.rate.points) } : { beyond: pts(b.rate.beyond).replace('point', 'percentage point') } } : {}),
     ...(b.tax ? { tax: { pct: `${b.tax.pct.toFixed(1)}%`, fy: b.tax.fy } } : {}),
     ...(d ? { depreciation: 'nil' in d ? { nil: ratioText(d.nil, bench), fy: d.fy } : { by: rs(d.by), pct: `${d.pct.toFixed(1)}%`, fy: d.fy, varies: d.varies } } : {}),
     n: { dscr: b.dscr, bench, headroom: b.headroom, ...(b.pbdit ? { pbdit: b.pbdit.by, ...(b.pbdit.pct !== undefined ? { pbditPct: b.pbdit.pct } : {}) } : {}),

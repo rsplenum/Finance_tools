@@ -27,19 +27,19 @@ const cards = [...new Set(PAPERS.map((p) => p.tool))].map((tool) => {
 });
 const levelSays = (p: PaperPrice) => LEVELS.levels.find((l) => l.id === p.level);
 const free = READY.filter((t) => !cards.some((c) => c.href === t.href));
-const headline = LIVE ? 'One payment, one clean paper' : 'Every tool and every download is free today';
+const headline = LIVE ? 'One payment, one final copy' : 'Every tool and every download is free today';
 const sub = LIVE
-  ? `The answer on every page is free. You pay only for the clean paper of the three below. ${GST_SAID}`
-  : `Once paid papers start, the clean paper of the three below will cost what is shown. The answer on every page stays free. ${GST_SAID}`;
+  ? `The answer on every page is free. You pay only for the final copy of the three below. ${GST_SAID}`
+  : `Once paid downloads start, the final copy of the three below will cost what is shown. The answer on every page stays free. ${GST_SAID}`;
 const GIVES = [
-  { k: 'One borrower', v: 'A payment opens one borrower’s paper, on the device you paid on.' },
+  { k: 'One borrower', v: 'A payment opens one borrower’s document, on the device you paid on.' },
   { k: 'Every format', v: 'Its PDF, Excel, Word and Print, without the “Preview” mark.' },
   { k: `${DAYS} days`, v: 'Change its figures and download it again as often as you need, at no further cost.' },
-  { k: 'No subscription', v: 'Each payment is for one paper. Nothing renews by itself.' },
+  { k: 'No subscription', v: 'Each payment is for one document. Nothing renews by itself.' },
 ];
 const W = 480;
 ---
-<Base name="Prices" description={GST_ON ? 'What each paper costs on Arthaganit, with GST and the sum to pay, and what stays free.' : 'What each paper costs on Arthaganit, with no GST added, and what stays free.'} look="new">
+<Base name="Prices" description={GST_ON ? 'What each document costs on Arthaganit, with GST and the sum to pay, and what stays free.' : 'What each document costs on Arthaganit, with no GST added, and what stays free.'} look="new">
   <div class="mx-auto max-w-[72rem] px-4 pt-10 pb-20 sm:px-8 sm:pt-16">
     <header class="max-w-2xl">
       <p class="kicker text-ink-muted">Prices</p>
@@ -89,7 +89,7 @@ const W = 480;
       </section>
       <section>
         <h2 class="text-title font-semibold text-ink">Free, always</h2>
-        <p class="mt-4 text-ink-muted">The answer on every tool, with every step shown, and a preview of every paper marked “Preview”. No sign-up. These tools’ papers are free too:</p>
+        <p class="mt-4 text-ink-muted">The answer on every tool, with every step shown, and a preview of every document marked “Preview”. No sign-up. These tools’ documents are free too:</p>
         <ul class="mt-4 flex flex-wrap gap-2">
           {free.map((t) => <li><a href={t.href} class="inline-flex min-h-11 items-center rounded-full border border-line px-4 text-sm text-ink hover:border-ink">{t.name}</a></li>)}
         </ul>

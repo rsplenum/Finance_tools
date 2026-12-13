@@ -113,7 +113,7 @@ describe('the band on every paper', () => {
     while (!firmProblems({ ...FIRM, [field]: make(n + 1) })[field]) n++;
     return make(n);
   };
-  const WIDE = 'Preview · Worked example: fictional';
+  const WIDE = 'Preview · Worked example: sample';
   const LONG: Firm = { ...FIRM, name: longest((n) => 'M'.repeat(n), 'name'), address: longest((n) => 'W'.repeat(n), 'address') };
   it('never lets the longest name run into the widest mark', () => {
     // Never under 10 pt (INK1): a name too long to share its line with the mark puts the mark on the line under.

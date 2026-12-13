@@ -243,7 +243,7 @@
       "id": "statement.ratios-worked", "v": 6, "rule": "annex.a.ratios",
       "parts": {
         "title": "Key ratios, worked out",
-        "lede": "Each ratio is set out as a sum on paper. The lines above the ÷ are added; the lines below it are added; the top is divided by the bottom. Every line is copied from the statements, in rupees, so it can be found there. Rupees are rounded, so a total can differ by a rupee from its lines added.",
+        "lede": "Each ratio is set out as a sum. The lines above the ÷ are added; the lines below it are added; the top is divided by the bottom. Every line is copied from the statements, in rupees, so it can be found there. Rupees are rounded, so a total can differ by a rupee from its lines added.",
         "divided": "÷",
         "usual.least": "Usual for a new loan: at least",
         "usual.most": "Usual for a new loan: at most",

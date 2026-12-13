@@ -114,7 +114,7 @@ How units of each kind usually work, printed in Chapters 2, 3, 4 and 10 as gener
 | `trade` | when `expansion`: A box plant that adds machines usually does so because its buyers want more sizes, more layers or printing it cannot yet give. The buyers are already known; what the new line has to prove is that it can deliver on time at the new volume.<br>else: Corrugated boxes carry almost everything that is sold packed: food, medicines, electrical goods, parts. Every factory that ships goods needs boxes cut to its own sizes, often at short notice, so a plant close to its buyers wins on delivery and on boxes made to order. |
 | `usual` | Units of this kind usually find that the single facer, the machine that makes the fluted sheet, sets the day’s output. Kraft paper is most of the cost and its price moves with waste paper and pulp, so the margin is made or lost in buying paper well and in how quickly a rise is passed on to buyers. |
 | `buyers` | when `expansion`: A plant that already sells usually fills new capacity first from its own buyers’ other sizes, then from the next factories in the same industrial area.<br>else: Box plants usually sell to factories nearby, each ordering its own sizes; a new plant starts with a few buyers it knows and grows by the next factory in the same industrial area. A few buyers often take most of the sales, so losing one shows at once. |
-| `terms` | Factories usually buy boxes on a month’s credit or more; paper mills and dealers usually give less, so the unit pays for its paper before it is paid for its boxes, and the working capital carries the gap. |
+| `terms` | Factories usually buy boxes on a month’s credit or more; paper mills and dealers usually give less, so the unit pays for its kraft paper before it is paid for its boxes, and the working capital carries the gap. |
 | `process` | Paper reels in: Kraft paper stored dry, by strength<br>Corrugation: The single facer makes the fluted sheet<br>Pasting: Sheets pasted into board of as many layers as the box needs<br>Cutting and creasing: Board cut to size and creased to the box’s design<br>Printing: The buyer’s name and marks, when asked<br>Slotting and stitching: Flaps slotted; the box stitched or glued<br>Bundling: Counted, bundled and loaded by order |
 
 | Paper | Why | Source |
@@ -241,7 +241,7 @@ Rule `ch.people`.
 
 | Part | Words |
 |---|---|
-| `text` | Registration numbers, PAN and GSTIN are on the papers themselves and are not printed in this report. |
+| `text` | Registration numbers, PAN and GSTIN are on the documents themselves and are not printed in this report. |
 
 #### `what.products` version 1
 
@@ -421,8 +421,8 @@ Rule `pack`; only when `pack`.
 | Part | Words |
 |---|---|
 | `title` | What a [do?service\|unit] of this kind needs before it [do?opens\|sells] |
-| `note` | The usual papers for this trade, from the rules that set them; where a state or city sets its own, the offices for this [do?service\|unit] confirm it. |
-| `head.what` | Paper |
+| `note` | The usual documents for this trade, from the rules that set them; where a state or city sets its own, the offices for this [do?service\|unit] confirm it. |
+| `head.what` | Document |
 | `head.why` | Why it is needed |
 
 #### `table.site` version 2
@@ -480,7 +480,7 @@ Rule `ch.assume`.
 
 | Part | Words |
 |---|---|
-| `text` | Every figure in this report follows from these. Each says its value and what backs it: a paper or [one?the proprietor’s\|the partners’] own estimate. What the report assumes until [one?the proprietor changes\|the partners change] it is listed in one place, in full and each with its reason: Annex A, continued. |
+| `text` | Every figure in this report follows from these. Each says its value and what backs it: a document or [one?the proprietor’s\|the partners’] own estimate. What the report assumes until [one?the proprietor changes\|the partners change] it is listed in one place, in full and each with its reason: Annex A, continued. |
 
 #### `table.assumptions` version 4
 
@@ -547,8 +547,8 @@ Rule `ch.close`.
 
 | Part | Words |
 |---|---|
-| `title` | Papers with this report |
-| `head.what` | Paper |
+| `title` | Documents with this report |
+| `head.what` | Document |
 | `head.date` | Dated |
 
 #### `is-and-is-not` version 2
@@ -567,7 +567,7 @@ Rule `ch.close`.
 | Part | Words |
 |---|---|
 | `title` | Declaration |
-| `text` | [one?I declare\|We declare] that the facts in this report are true to the best of [one?my\|our] knowledge, that the papers with it are true copies, and that [one?I\|we] will tell the lender of any change before sanction. |
+| `text` | [one?I declare\|We declare] that the facts in this report are true to the best of [one?my\|our] knowledge, that the documents with it are true copies, and that [one?I\|we] will tell the lender of any change before sanction. |
 | `place` | Place and date |
 
 #### `table.machines` version 2
@@ -628,7 +628,7 @@ Rule `cover`.
 | `date.label` | Date |
 | `report.label` | Report |
 | `report` | No. {report.no}, version {report.v} |
-| `specimen` | Specimen · a fictional business |
+| `specimen` | Specimen · a sample business |
 | `foot` | Prepared by [one?the proprietor\|the partners]. Made using Arthaganit |
 
 #### `contents` version 3
@@ -1012,7 +1012,7 @@ Rule `annex.a.ratios`.
 | Part | Words |
 |---|---|
 | `title` | Key ratios, worked out |
-| `lede` | Each ratio is set out as a sum on paper. The lines above the ÷ are added; the lines below it are added; the top is divided by the bottom. Every line is copied from the statements, in rupees, so it can be found there. Rupees are rounded, so a total can differ by a rupee from its lines added. |
+| `lede` | Each ratio is set out as a sum. The lines above the ÷ are added; the lines below it are added; the top is divided by the bottom. Every line is copied from the statements, in rupees, so it can be found there. Rupees are rounded, so a total can differ by a rupee from its lines added. |
 | `divided` | ÷ |
 | `usual.least` | Usual for a new loan: at least |
 | `usual.most` | Usual for a new loan: at most |

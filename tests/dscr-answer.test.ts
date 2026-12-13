@@ -22,7 +22,7 @@ function gap(c: Case, fy: string): number {
 describe('the example carries: ₹12 lakh at 12% over 5 years on ₹6 lakh a year', () => {
   const { p, s } = tell(example);
   it('says yes, the most it carries beside what was asked', () => {
-    expect(s.can).toEqual({ q: 'Can my business support this loan?', word: 'Yes.', a: 'Your business can support up to about ₹13.69 lakh > ₹12 lakh you asked for.' });
+    expect(s.can).toEqual({ q: 'Can your business support this loan?', word: 'Yes.', a: 'Your business can support up to about ₹13.69 lakh > ₹12 lakh you asked for.' });
   });
   it('why: the lowest year’s cash above the benchmark, the engine’s figure and this file’s the same', () => {
     expect(gap(example, '2027-28')).toBe(71873); // 4,72,273 − 1.25 × 3,20,320
@@ -76,7 +76,7 @@ describe('it falls short: ₹4,50,000 a year, no growth; ₹12 lakh at 12% over 
     const options = optionsFor(short.s, p);
     expect(s.fix!.plans.map((x) => x.id)).toEqual(options.map((o) => o.id));
     for (const x of s.fix!.plans) expect(x.each.text).toBe(options.find((o) => o.id === x.id)!.rows.find((r) => r.label === 'Each instalment')!.now);
-    expect(s.room).toEqual({ q: 'What else could I change?', a: 'Any figure here; the answer follows.' });
+    expect(s.room).toEqual({ q: 'What else could you change?', a: 'Any figure here; the answer follows.' });
   });
   it('the plan that brings your own money says why its loan is ₹9,10,000 beside the answer’s about ₹9.11 lakh (POL4b)', () => {
     // The answer names the engine's largest loan; the plan writes it in whole ₹10,000 steps, under it by less than one step.

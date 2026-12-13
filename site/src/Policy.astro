@@ -22,7 +22,7 @@ const parts = sections.map((s, i) => ({ ...s, id: s.id ?? slug(s.h), n: i + 1 })
       <p class="kicker text-ink-muted">{SITE_NAME} · Policies</p>
       <h1 class="mt-3 text-section text-ink">{title}</h1>
       <p data-answer class="mt-5 text-lead text-ink-muted" set:html={words(lead)} />
-      {LEGAL_DRAFT && <p data-draft class="mt-6 rounded-card border-l-4 border-dashed border-ink bg-surface px-4 py-3 text-sm text-ink"><strong class="font-semibold">Draft.</strong> It says what {SITE_NAME} does today; its words may still change.</p>}
+      {LEGAL_DRAFT && <p data-draft class="mt-6 rounded-card border-l-4 border-dashed border-ink bg-surface px-4 py-3 text-sm text-ink"><strong class="font-semibold">Draft.</strong> It says what {SITE_NAME} does today; its words can still change.</p>}
       <p class="mt-4 text-sm text-ink-muted">Last changed {date}</p>
       <details class="mt-6 rounded-card border border-line lg:hidden">
         <summary class="flex min-h-11 cursor-pointer items-center px-4 text-sm font-medium text-ink">Contents</summary>

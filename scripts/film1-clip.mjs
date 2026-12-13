@@ -697,8 +697,8 @@ await hold(400);
 // 12. The close (F-1 point 2): the band grows into the closing title, the name, what it does, the six tools, the address.
 const ready = LAUNCH.filter((t) => !t.soon).map((t) => t.name), soon = LAUNCH.filter((t) => t.soon).map((t) => t.name);
 const list = (xs) => xs.map((x) => `<li>${x}</li>`).join('');
-await title(`<div class="name">${SITE_NAME}</div><div class="big">Loan papers, worked out.</div><ul class="tools">${list(ready)}</ul>${soon.length ? `<ul class="tools soon"><li class="tag">Soon</li>${list(soon)}</ul>` : ''}<div class="url">${HOST}</div>`, true,
-  { text: `${SITE_NAME}. Loan papers, worked out.`, sub: `${ready.join(' · ')}${soon.length ? `; soon, ${soon.join(' · ')}` : ''}. ${HOST}` }, 1);
+await title(`<div class="name">${SITE_NAME}</div><div class="big">Loan reports, worked out.</div><ul class="tools">${list(ready)}</ul>${soon.length ? `<ul class="tools soon"><li class="tag">Soon</li>${list(soon)}</ul>` : ''}<div class="url">${HOST}</div>`, true,
+  { text: `${SITE_NAME}. Loan reports, worked out.`, sub: `${ready.join(' · ')}${soon.length ? `; soon, ${soon.join(' · ')}` : ''}. ${HOST}` }, 1);
 await hold(5200);
 
 ff.stdin.end(); await encoded;

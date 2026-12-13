@@ -28,7 +28,7 @@ export function Work({ client, projects, acts }: { client: string; projects: Pro
   const [naming, setNaming] = useState<{ pid: string; name: string; tried: boolean }>();
   const [sure, setSure] = useState<string>();
   useEffect(() => { setAt(undefined); setNaming(undefined); setSure(undefined); }, [client]);
-  if (!projects.length) return <p class={HINT}>Nothing kept yet. What you type for this client in a tool below is kept here, and each paper you download adds a version.</p>;
+  if (!projects.length) return <p class={HINT}>Nothing kept yet. What you type for this client in a tool below is kept here, and each PDF you download adds a version.</p>;
   const link = (p: ProjectRecord, v?: number) => `${acts.href(p.body.tool)}?for=${encodeURIComponent(client)}&project=${encodeURIComponent(p.id)}${v ? `&v=${v}` : ''}`;
   return <ul data-testid="client-work" class="mt-3 divide-y divide-line border-t border-line">
     {projects.map((p) => {
@@ -40,7 +40,7 @@ export function Work({ client, projects, acts }: { client: string; projects: Pro
           <p class="text-sm text-ink-muted">Changed {dayOf(p.updated)}</p>
         </div>
         {versions.length ? <Line p={p} open={open} pick={(v) => setAt(open === v ? undefined : { pid: p.id, v })} />
-          : <p class={HINT}>No paper yet: each paper you download from it adds a version here.</p>}
+          : <p class={HINT}>No PDF yet: each PDF you download from it adds a version here.</p>}
         {naming?.pid === p.id ? <form noValidate class="mt-3 flex flex-wrap items-start gap-x-3 gap-y-2" onSubmit={(e) => {
           e.preventDefault();
           if (projectNameProblem(naming.name)) { setNaming({ ...naming, tried: true }); return; }
@@ -126,11 +126,11 @@ function Version({ p, v, href }: { p: ProjectRecord; v: number; href: (v: number
  * a figure below nought on either paper as words, since bars from nought would draw every loss as the same sliver.
  */
 function Compare({ a, b, pa, pb }: { a: number; b: number; pa?: PaperRecord; pb?: PaperRecord }) {
-  if (!pa?.body.said || !pb?.body.said) return <p class="mt-4 text-sm text-ink-muted">This device did not keep {!pa?.body.said ? `version ${a}` : `version ${b}`}'s paper in short, so the two cannot be set side by side here.</p>;
+  if (!pa?.body.said || !pb?.body.said) return <p class="mt-4 text-sm text-ink-muted">This device did not keep {!pa?.body.said ? `version ${a}` : `version ${b}`}'s summary, so the two cannot be set side by side here.</p>;
   const c = compareDigests(pa.body.said, pb.body.said), figs = c.figures.filter((f) => f.was?.text !== f.now?.text);
   return <section data-testid="project-compare" aria-label={`Version ${a} against version ${b}`} class="mt-4 border-t border-line pt-4">
     <h4 class="font-medium text-ink">Version {a} to version {b}</h4>
-    {c.same && <p class="mt-1 text-sm text-ink">The facts and the key figures are the same on both papers.</p>}
+    {c.same && <p class="mt-1 text-sm text-ink">The facts and the key figures are the same on both versions.</p>}
     {c.facts.length > 0 && <>
       <h5 class="mt-3 text-sm font-medium text-ink">Answers changed</h5>
       <ul data-testid="compare-answers" class="mt-1 space-y-2">
@@ -149,7 +149,7 @@ function Compare({ a, b, pa, pb }: { a: number; b: number; pa?: PaperRecord; pb?
           : <p class="mt-1 text-sm"><Moved was={f.was?.text} now={f.now?.text} /></p>}
       </li>)}</ul>
     </>}
-    {!c.same && <p class={HINT}>As each paper printed them. Figures that did not move are left out.</p>}
+    {!c.same && <p class={HINT}>As each version printed them. Figures that did not move are left out.</p>}
   </section>;
 }
 

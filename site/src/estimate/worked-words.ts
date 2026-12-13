@@ -100,7 +100,7 @@ export const E = {
  */
 export const EXAMPLE = {
   name: 'the Pune flat',
-  line: 'A fictional 2 BHK flat of 1,000 sq ft in Pune, renovated at Standard',
+  line: 'A sample 2 BHK flat of 1,000 sq ft in Pune, renovated at Standard',
   hints: {
     work: 'A renovation: the flat stands, and its rooms are redone. Only one part (the kitchen, say)? Pick that instead.',
     home: 'A flat: the rooms come from the flat’s plan in the sale agreement.',

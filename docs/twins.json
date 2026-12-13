@@ -562,6 +562,7 @@
         "Get my report",
         "View sample",
         "Get the report",
+        "Get the statement",
         "\\bstampPaper\\b",
         "\\bstamped\\("
       ],

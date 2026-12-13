@@ -12,7 +12,7 @@ export const F = {
   proLine: 'Every year, every figure and Forms I to VI on one page.',
   kept: 'Your answers are saved on this device, in this browser only, until you clear them.',
   /** The worked example (POL7): case K, fictional, its three audited years and four ahead typed in. */
-  example: { name: 'a steel furniture maker', line: 'A fictional company making steel furniture: three audited years and the years ahead typed in, its limit worked out' },
+  example: { name: 'a steel furniture maker', line: 'A sample company making steel furniture: three audited years and the years ahead typed in, its limit worked out' },
   undo: 'Undo', over: 'Start over', overDone: 'Started over.',
   modes: 'How to see it', nav: 'Your answers',
   /** The still screen (UX1b): each question by a short name, and the answer panel beside the questions on a desktop. */
@@ -131,7 +131,7 @@ export const F = {
   liabilitiesTotal: 'All it owes and owns', assetsTotal: 'All it has',
   whyUnread: 'Not understood: type a figure, like 12,00,000 or 12 L.', whyBelow: 'Cannot be below 0 here.',
   form: { rail: 'Steps of the CMA', step: (i: number) => `Step ${i}`, done: 'done', left: (n: number) => `${n} left`, back: 'Back', next: 'Next', see: 'See your CMA', useTotal: 'Use this total' },
-  review: { untitled: 'The business’s name, not given yet', sheet: 'Your CMA so far', end: 'Your CMA',
+  review: { untitled: 'Name not added yet', sheet: 'Your CMA so far', end: 'Your CMA',
     need: 'Working capital needed, 25% of sales', margin: 'Yours, 5% of sales', bank: 'The bank’s, the rest' },
   cellsOff: (heads: string[]) => `Not understood: ${heads.join(', ')}. Type a figure, like 70,00,000 or 70 L.`,
   booksFirst: 'Choose where your figures are first: the books follow from it.',
