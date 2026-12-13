@@ -29,9 +29,10 @@ import FURNITURE from './data/library/furniture.json';
 import STRUCTURE from './data/library/structure.json';
 import OUTSIDE from './data/library/outside.json';
 import INDUSTRIAL from './data/library/industrial.json';
+import COMMERCIAL from './data/library/commercial.json';
 import NOTES_FILE from './data/library/notes.json';
 
-export type Unit = 'sqft' | 'sqm' | 'rft' | 'm' | 'nos' | 'set' | 'lot' | 'kg' | 'cum' | 'bag' | 'litre';
+export type Unit = 'sqft' | 'sqm' | 'rft' | 'm' | 'nos' | 'set' | 'lot' | 'kg' | 'cum' | 'bag' | 'litre' | 'tr';
 export type Basis = 'installed' | 'supply' | 'product' | 'set';
 export type ItemKind = 'fixed' | 'movable' | 'appliance';
 export type Band = [number, number];
@@ -80,7 +81,7 @@ export interface SpendSave extends Note { section: string; way: 'spend' | 'save'
 interface RawFile { title: string; date: string; families: Omit<Family, 'file'>[]; entries: (Omit<Entry, 'file' | 'fix'> & { fix?: (string | Count)[] })[] }
 
 /** The library's files, in the order of the estimate's sections. */
-export const FILES = [CIVIL, WATERPROOFING, FLOORING, WALLS, CEILING, BATHROOMS, KITCHEN, WARDROBES, DOORS, ELECTRICAL, PLUMBING, APPLIANCES, SMART, FURNITURE, STRUCTURE, OUTSIDE, INDUSTRIAL] as unknown as RawFile[];
+export const FILES = [CIVIL, WATERPROOFING, FLOORING, WALLS, CEILING, BATHROOMS, KITCHEN, WARDROBES, DOORS, ELECTRICAL, PLUMBING, APPLIANCES, SMART, FURNITURE, STRUCTURE, OUTSIDE, INDUSTRIAL, COMMERCIAL] as unknown as RawFile[];
 export const SOURCE: Record<string, Source> = SOURCES.sources;
 export const CLASSES: Record<string, string> = SOURCES.classes;
 export const LIBRARY_DATE = SOURCES.date;
@@ -127,8 +128,8 @@ export const mid = (b: Band) => (b[0] + b[1]) / 2;
 const INR = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2 });
 const inr = (x: number) => INR.format(x);
 /** A unit as the working says it: ₹75 a sq ft, ₹500 each. */
-export const PER: Record<Unit, string> = { sqft: 'a sq ft', sqm: 'a sq m', rft: 'a running ft', m: 'a metre', nos: 'each', set: 'a set', lot: 'a lot', kg: 'a kg', cum: 'a cu m', bag: 'a bag', litre: 'a litre' };
-const UNIT_WORD: Record<Unit, string> = { sqft: 'sq ft', sqm: 'sq m', rft: 'running ft', m: 'm', nos: 'nos', set: 'sets', lot: 'lots', kg: 'kg', cum: 'cu m', bag: 'bags', litre: 'litres' };
+export const PER: Record<Unit, string> = { sqft: 'a sq ft', sqm: 'a sq m', rft: 'a running ft', m: 'a metre', nos: 'each', set: 'a set', lot: 'a lot', kg: 'a kg', cum: 'a cu m', bag: 'a bag', litre: 'a litre', tr: 'a ton of cooling' };
+const UNIT_WORD: Record<Unit, string> = { sqft: 'sq ft', sqm: 'sq m', rft: 'running ft', m: 'm', nos: 'nos', set: 'sets', lot: 'lots', kg: 'kg', cum: 'cu m', bag: 'bags', litre: 'litres', tr: 'tons of cooling' };
 
 /** An item's rate and how it was worked out. `rate` is in rupees per unit, to the paisa. */
 export interface Price { rate: number; how: string[] }

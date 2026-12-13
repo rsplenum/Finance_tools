@@ -104,4 +104,14 @@ describe('The page shows a shed with no rooms to lay out', () => {
       expect(text).not.toMatch(/undefined|NaN|BHK/);
     }
   });
+  it('in Professional: the width box compares with the rule\'s width, so a width typed over it reads "Yours" (EST10)', async () => {
+    const { planPreview } = await import('../site/src/estimate/plan-model');
+    const s = { ...EMPTY_PLAN, kind: 'factory', city: 'bengaluru', area: '20000', unit: 'sqft', workers: '60', level: 3 } as PlanState;
+    const rule = planPreview(s).view?.shed?.w;
+    expect(rule).toBeTruthy();
+    expect(planPreview({ ...s, width: '20' }).view?.shed?.w).toBe(rule);
+    // The shed's usual work is its own tier, so the box opens on "Assumed" with the tier it starts on.
+    const v = planPreview(s).view;
+    expect(v?.extent.find((x) => x.usual)?.id).toBe(v?.extent.find((x) => x.current)?.id);
+  });
 });
