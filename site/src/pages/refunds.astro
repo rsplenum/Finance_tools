@@ -1,13 +1,14 @@
 ---
 import Policy from '../Policy.astro';
-import { DAYS, GST_PCT, HOW_MANY, LIVE, PRICE_LIST } from '../prices';
-// PAY1: the prices from the engine (prices.ts), each plus GST; one payment opens one borrower's paper for DAYS days.
+import { DAYS, GST_ON, GST_SAID, HOW_MANY, LIVE, PRICE_LIST } from '../prices';
+// PAY1: the prices from the engine (prices.ts), each plus GST once GST is charged (GST1: none until the firm is
+// registered); one payment opens one borrower's paper for DAYS days.
 const sections = [
   ...(LIVE ? [] : [{ h: 'Free until paid papers start', p: [
     'Until Arthaganit starts charging, every tool and every download is free, so there is nothing to refund. What follows applies once papers are paid.',
   ] }]),
   { h: 'What you pay for', p: [
-    `${HOW_MANY.charAt(0).toUpperCase()}${HOW_MANY.slice(1)} papers are paid, each priced before GST, which is added at ${GST_PCT}%: ${PRICE_LIST}. The answer on every page stays free.`,
+    `${HOW_MANY.charAt(0).toUpperCase()}${HOW_MANY.slice(1)} papers are paid: ${PRICE_LIST}. ${GST_SAID} The answer on every page stays free.`,
     `One payment opens one borrower’s paper on the device you paid on, for ${DAYS} days: its PDF, Excel, Word and Print, downloaded again as often as you need while you change its figures.`,
   ] },
   { h: 'Cancelling', p: [
@@ -18,7 +19,7 @@ const sections = [
     'Every paid paper has a free preview: the same paper, marked “Preview” on every page. Look it over before you pay; the payment opens it without the mark.',
   ] },
   { h: 'When you get all your money back', p: [
-    'If you were charged twice for the same paper, or you paid and the paper’s files did not open, write to us through the [Contact](/contact/) page within 7 days, with the payment’s number from Razorpay’s receipt. We refund the whole sum, its GST too, to the way you paid, within 7 working days of hearing from you; your bank may take a few days more to show it.',
+    `If you were charged twice for the same paper, or you paid and the paper’s files did not open, write to us through the [Contact](/contact/) page within 7 days, with the payment’s number from Razorpay’s receipt. We refund the whole sum${GST_ON ? ', its GST too,' : ''} to the way you paid, within 7 working days of hearing from you; your bank may take a few days more to show it.`,
     'If your browser’s data is cleared (a private window clears it when you close it), or the device is lost, before the days end, write to us the same way and we will refund the payment.',
   ] },
   { h: 'Once the paper is yours', p: [

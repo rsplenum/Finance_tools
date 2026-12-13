@@ -1,7 +1,7 @@
 ---
 import Policy from '../Policy.astro';
 import { COURTS, FIRM } from '../site';
-import { DAYS, GST_PCT, HOW_MANY, LIVE, PRICE_LIST } from '../prices';
+import { DAYS, GST_ON, GST_SAID, HOW_MANY, INVOICE_SAID, LIVE, PRICE_LIST } from '../prices';
 import ACCOUNTS from '../../../engine/data/accounts.json';
 const sections = [
   { h: 'Who we are', p: [
@@ -12,9 +12,9 @@ const sections = [
     `The answer on every page is free, with no sign-up, and so is a preview of every paper, marked as one. The clean paper of ${HOW_MANY} tools is paid, as set out below.${LIVE ? '' : ' Until we start charging, every download is free too.'}`,
   ] },
   { h: 'Paying for a paper', p: [
-    `Each price is shown before GST, which is added at ${GST_PCT}%: ${PRICE_LIST}. The sum to pay, with its GST, is shown before you pay. A price may change; you pay the one shown when you pay.`,
+    `The prices: ${PRICE_LIST}. ${GST_SAID} ${GST_ON ? 'The sum to pay, with its GST, is shown before you pay.' : 'The sum to pay is shown before you pay.'} A price may change; you pay the one shown when you pay.`,
     `One payment opens one borrower’s paper on the device you paid on, for ${DAYS} days: its PDF, Excel, Word and Print. In those days you may change its figures and download it again as often as you need, free. The paper is known by the borrower’s name on it, so a paper for another borrower, or under another name, is a new payment.`,
-    'You pay in Razorpay’s own window, by UPI, card or net banking; Razorpay sends you a receipt. We email you a GST invoice for each payment. The pass that opens the paper is kept in your browser, and a private window forgets it when you close it: if it is cleared or forgotten before the days end, [Refunds](/refunds/) says what to do.',
+    `You pay in Razorpay’s own window, by UPI, card or net banking; Razorpay sends you a receipt. ${INVOICE_SAID} The pass that opens the paper is kept in your browser, and a private window forgets it when you close it: if it is cleared or forgotten before the days end, [Refunds](/refunds/) says what to do.`,
   ] },
   { h: 'Your part', p: [
     'You are responsible for the figures you type and for what you hand to a lender. Check every document before you sign it or hand it over.',

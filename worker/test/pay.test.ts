@@ -1,8 +1,8 @@
 /**
- * PAY1: the order is opened at the engine's sum for the paper (its price plus GST at 18%), and a pass is given only for a
- * payment whose signature checks. Worked by hand: the report at Professional Rs. 499 + 18% (Rs. 89.82) = Rs. 588.82, 58882
- * paise, at Basic Rs. 299 + 18% (Rs. 53.82) = Rs. 352.82, 35282 paise (PRICE2); the DSCR Rs. 199 + 18% (Rs. 35.82) = Rs. 234.82,
- * 23482 paise.
+ * PAY1: the order is opened at the engine's sum for the paper, and a pass is given only for a payment whose signature
+ * checks. GST1 (Rahul, 13-12-2026): no GST until the firm is registered, so the sum is the price alone, as the page shows:
+ * the report at Professional Rs. 499, 49900 paise, at Basic Rs. 299, 29900 paise (PRICE2); the DSCR Rs. 199, 19900 paise.
+ * With GST on (18%) they were 49900, 29900 and 19900 (tests/price.test.ts holds those).
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import worker from '../src/index';
@@ -28,24 +28,24 @@ describe('pay', () => {
     expect((await call('/pay/order', { tool: 'nope' })).status).toBe(400);
   });
   it('opens an order at the engine\'s sum, never the browser\'s', async () => {
-    const f = vi.fn(async () => Response.json({ id: 'order_1', amount: 58882, currency: 'INR' }));
+    const f = vi.fn(async () => Response.json({ id: 'order_1', amount: 49900, currency: 'INR' }));
     vi.stubGlobal('fetch', f);
     const r = await call('/pay/order', { tool: 'report', level: 'professional', amount: 1 });
     expect(r.status).toBe(200);
-    expect(await r.json()).toEqual({ order: 'order_1', amount: 58882, currency: 'INR', key: 'rzp_test_x' });
+    expect(await r.json()).toEqual({ order: 'order_1', amount: 49900, currency: 'INR', key: 'rzp_test_x' });
     const sent = JSON.parse((f.mock.calls[0] as unknown as [string, RequestInit])[1].body as string);
-    expect(sent.amount).toBe(58882);
+    expect(sent.amount).toBe(49900);
     expect(sent.notes).toEqual({ tool: 'report', level: 'professional' });
     await call('/pay/order', { tool: 'report', level: 'basic' });
-    expect(JSON.parse((f.mock.calls[1] as unknown as [string, RequestInit])[1].body as string).amount).toBe(35282);
+    expect(JSON.parse((f.mock.calls[1] as unknown as [string, RequestInit])[1].body as string).amount).toBe(29900);
     // No level, or one the file does not name, is no price: the report is never charged at a guessed level.
     expect((await call('/pay/order', { tool: 'report' })).status).toBe(400);
     expect((await call('/pay/order', { tool: 'report', level: 'gold' })).status).toBe(400);
     await call('/pay/order', { tool: 'dscr' });
-    expect(JSON.parse((f.mock.calls[2] as unknown as [string, RequestInit])[1].body as string).amount).toBe(23482);
+    expect(JSON.parse((f.mock.calls[2] as unknown as [string, RequestInit])[1].body as string).amount).toBe(19900);
   });
   it('gives a pass only for a signature that checks, on our order for that tool', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => Response.json({ amount: 58882, notes: { tool: 'cma' } })));
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json({ amount: 49900, notes: { tool: 'cma' } })));
     const bad = await call('/pay/done', { tool: 'cma', order: 'order_1', payment: 'pay_1', signature: await sign('order_1', 'pay_2') });
     expect(bad.status).toBe(400);
     const other = await call('/pay/done', { tool: 'dscr', order: 'order_1', payment: 'pay_1', signature: await sign('order_1', 'pay_1') });
@@ -59,7 +59,7 @@ describe('pay', () => {
     expect(Math.round((until - Date.now()) / 86_400_000)).toBe(30);
   });
   it('gives a report pass for the level paid, and none for a level the order was not', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => Response.json({ amount: 35282, notes: { tool: 'report', level: 'basic' } })));
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json({ amount: 29900, notes: { tool: 'report', level: 'basic' } })));
     const s = await sign('order_2', 'pay_2');
     expect((await call('/pay/done', { tool: 'report', level: 'professional', order: 'order_2', payment: 'pay_2', signature: s })).status).toBe(400);
     const ok = await call('/pay/done', { tool: 'report', level: 'basic', order: 'order_2', payment: 'pay_2', signature: s });

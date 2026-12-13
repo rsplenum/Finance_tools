@@ -125,7 +125,7 @@ export function Downloads({ pre, doc: made, name: named, quiet, cards, level }: 
 
 /**
  * The gate (PAY1): the price as Rahul has it shown, plus GST; the sum it comes to, as a small bill, before anyone pays
- * (show-dont-tell); what one payment opens; the one button to pay, and the free preview beside it.
+ * (show-dont-tell); while no GST is charged (GST1), the price alone, the sum, with no bill and "No GST added" said; what one payment opens; the one button to pay, and the free preview beside it.
  */
 function Gate({ id, price, paying, err, named, due, onPay, onPreview }: { id: string; price: PaperPrice; paying: boolean; err: string; named: boolean; due: boolean;
   onPay: () => void; onPreview: () => void }) {
@@ -136,18 +136,18 @@ function Gate({ id, price, paying, err, named, due, onPay, onPreview }: { id: st
       <p data-testid={`${id}-price`} class="text-xl font-semibold num text-ink">{priceLine(price)}</p>
     </div>
     <p class="mt-1 text-sm text-ink">One payment opens this paper's PDF, Excel, Word and Print on this device for {DAYS} days: change a figure and download again, free.</p>
-    <dl data-testid={`${id}-sum`} class="mt-3 max-w-xs text-sm num">
+    {price.charged && <dl data-testid={`${id}-sum`} class="mt-3 max-w-xs text-sm num">
       <div class={row}><dt class="text-ink-muted">{price.what}</dt><dd>Rs. {rupeesOf(price.price)}</dd></div>
       <div class={row}><dt class="text-ink-muted">GST at {price.pct}%</dt><dd>Rs. {rupeesOf(price.gst)}</dd></div>
       <div class={`${row} mt-1 border-t border-line pt-1 font-semibold text-ink`}><dt>To pay</dt><dd>Rs. {rupeesOf(price.total)}</dd></div>
-    </dl>
+    </dl>}
     {!named && <p class="mt-3 text-sm text-ink">{NO_NAME}</p>}
     <div class="mt-3 flex flex-wrap items-center gap-2">
       <button type="button" data-testid={`${id}-button`} class={FILLED} disabled={paying} aria-busy={paying || undefined} onClick={onPay}>
         {paying ? (due ? 'Checking the payment…' : 'Opening the payment…') : due ? 'Open the paper you paid for' : `Pay ${priceLine(price)}`}</button>
       <button type="button" data-testid={`${id}-preview`} class={BUTTON} onClick={onPreview}>See the free preview</button>
     </div>
-    <p class="mt-2 text-sm text-ink-muted">UPI, card or net banking, by Razorpay · <a class="text-link underline" href="/refunds/">Refunds</a></p>
+    <p class="mt-2 text-sm text-ink-muted">{price.charged ? '' : 'No GST added · '}UPI, card or net banking, by Razorpay · <a class="text-link underline" href="/refunds/">Refunds</a></p>
     {err && <p role="alert" class="mt-2 text-sm text-bad">{err}</p>}
   </section>;
 }
