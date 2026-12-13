@@ -9,7 +9,7 @@ concurrency:
   cancel-in-progress: true
 # CHK5 (Rahul, 12-12-2026, D-TECH-141): only what keeps the system working. The engine's money tests, the papers'
 # figures, privacy and law (vitest), the typecheck, the build, the worker's build, and a smoke check that opens every
-# built page once (scripts/smoke.mjs). The look, the words and the layout are never checked: Rahul reviews them by eye.
+# built page once (scripts/smoke.mjs), then the extreme-case walk (scripts/edge.mjs). The look, the words and the layout are never checked: Rahul reviews them by eye.
 # D-TECH-138: a pull request that changes only notes (scripts/docs-only.mjs) runs the privacy sweep of the docs instead.
 # `check` is the one status the merge rule reads.
 jobs:
@@ -60,6 +60,8 @@ jobs:
       - run: npm run worker:build
       - run: npx playwright install --with-deps chromium
       - run: npm run smoke
+      # Every tool, every box given the worst inputs: a figure or a reason, never a wait, NaN or a crash (EDGE1).
+      - run: npm run edge
 
   check:
     needs: [scope, docs, tests]

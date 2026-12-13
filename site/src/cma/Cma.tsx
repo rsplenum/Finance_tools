@@ -292,9 +292,11 @@ const toViable = () => {
   }, 2);
 };
 
-export function Result({ s, p, update, use, used, undo, keep, left, go, said = [] }: { s: CmaState; p: CmaPreview; update: Update; use: (l: CmaLevers) => void; used: CmaChange[]; undo: () => void; keep: () => void;
+export function Result({ s, p, update, use, used, undo, keep, left, go, said = [], stopped }: { s: CmaState; p: CmaPreview; update: Update; use: (l: CmaLevers) => void; used: CmaChange[]; undo: () => void; keep: () => void;
   /** What is still to answer, every head's (MODE4c): the counter's count and its chips, each opening its box. */
   left: Left[]; go: (to?: string) => void;
+  /** The reading above says the engine's reason (EDGE1): the count and the block are not said again. */
+  stopped?: boolean;
   /** What the reading above already says (CUT1, say it once): the limit and today's, in its bars; this card then leaves them out. */
   said?: ('limit' | 'today')[] }) {
   const v = p.view, last = columnsOf(s.startYear).at(-1)?.fy ?? '';
@@ -315,14 +317,14 @@ export function Result({ s, p, update, use, used, undo, keep, left, go, said = [
       {/* The way forward beside the red verdict (RC-2): Make it viable opens and comes to the top of the screen. */}
       {lv?.misses && <button type="button" data-testid="cma-to-viable" class={`mt-3 ${FILLED}`} onClick={toViable}>Make it viable</button>}
       {/* All answered and the answer above: the step bar says so once (CUT1); the card says only what is still to do. */}
-      {(!said.length || p.blocked || left.length > 0) && <Counter id="cma-status" result={p.blocked ? 'blocked' : left.length ? 'provisional' : 'ready'} text={p.blocked ? 'No figures' : left.length ? questionsLeft(left.length) : ALL_ANSWERED}
+      {!stopped && (!said.length || p.blocked || left.length > 0) && <Counter id="cma-status" result={p.blocked ? 'blocked' : left.length ? 'provisional' : 'ready'} text={p.blocked ? 'No figures' : left.length ? questionsLeft(left.length) : ALL_ANSWERED}
         rule={!checks} answer={!checks} plain={!!checks} class={checks ? 'mt-2' : ''} go={left.length ? to(left[0]) : undefined}>
         {/* What is missing as chips, not a list of sentences (O2b, show-dont-tell "a count and chips"); the count is the line above. */}
         {left.length > 0 && <ul data-testid="cma-needs" aria-label="Still needed" class="mt-2 flex flex-wrap gap-2">
           {left.slice(0, 8).map((n) => <li key={n.what}><a href={`#${to(n).to}`} title={n.what} class={CHIP} onClick={to(n).onClick}><span aria-hidden="true">{chipOf(n.what)}</span><span class="sr-only">{n.what}</span></a></li>)}
           {left.length > 8 && <li class={CHIP}>and {left.length - 8} more</li>}</ul>}
       </Counter>}
-      {p.blocked && <p class="mt-2 text-sm text-bad">{p.blocked}</p>}
+      {p.blocked && !stopped && <p class="mt-2 text-sm text-bad">{p.blocked}</p>}
       {/* Worked out: the limit against the borrowing planned and today's, on one scale (O2b), then the current ratio. */}
       <dl class="mt-4 grid gap-3 sm:grid-cols-3">
         {/* Folded, from 1024 px the rail beside gives today's limit: it is not said twice (D-UX-237). */}

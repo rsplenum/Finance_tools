@@ -179,6 +179,8 @@ export const pensionKeepWords = (p: NonNullable<Eligibility['pension']>) => p.ow
 
 /** Nothing counts: only cash income, or future rent while the applicants live away from their own home. */
 export const NOTHING_LINE = 'A lender counts none of the income given: an income counts only when a record proves it and it goes on, so cash income never counts, nor one not ticked both, and future rent counts only when you live in a home you own. Add an income that bank entries, Form 26AS or an agreement prove.';
+/** Every question answered, and still no figure (EDGE1): said where the loan would show, never a wait. */
+export const ELIG_STUCK = 'Every question is answered, yet the loan could not be worked out from these answers. They are all kept: a slip in the new loan’s tenure or rate (months typed as years) is the likeliest cause.';
 
 /** Where each tier starts: by exit age, or also where a running loan ends (EL-9). */
 export const tierWhere = (w: Way) => (w.id === 'ends' ? 'an applicant’s income stops or a running loan ends' : 'each applicant’s income stops');

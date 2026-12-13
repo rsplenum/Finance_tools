@@ -19,6 +19,11 @@ import { useProWay } from '../worked/ProFields';
 import { FlowMark, type Flow } from '../worked/Flow';
 import { AmountBars } from '../worked/Example';
 import { Fold, MAIN, QUIET, Reading } from '../worked/parts';
+import { Stop as EngineStop } from '../worked/Stop';
+import { STOP } from '../worked/stop-words';
+
+/** The engine's needs that no year's box answers, each with the box that does (EDGE1): the rest open their year's step from the count. */
+const CMA_FIX: [RegExp, string, string][] = [[/^The year now running/, 'fld-cma-year', 'the year'], [/limit you have now/, 'fld-cma-existing', 'the limit you have now'], [/collateral/i, 'fld-cma-collateral', 'the collateral']];
 import { headInView } from '../worked/Rail';
 import { Total, type ReviewChapter, type ReviewLine } from '../worked/Review';
 import { InlineChoice, InlineText } from '../worked/InlineEdit';
@@ -151,6 +156,8 @@ function CmaOne({ example, onLoad, onClear }: { example: boolean; onLoad: () => 
   const all: Left[] = stops.flatMap((x) => lefts[x]), total = all.length;
   const one = books ? undefined : first(fit, ink);
   const whole = total === 0 && (!!pAll.view || (way === 'none' && !!one));
+  // The engine stopped with nothing left to answer (EDGE1, UX-49.1): its own reason where the limit would show, never a wait.
+  const stopped = !p.view && (!!p.blocked || (total === 0 && !one && p.needs.length > 0));
   const pencilShown = AHEAD.some((y) => HEADS.some((h) => isPencil(s, pencil, y, h.id)));
   const pen = (y: YearId, h: HeadId) => isPencil(s, pencil, y, h);
   const root = useRef<HTMLDivElement>(null);
@@ -320,6 +327,8 @@ function CmaOne({ example, onLoad, onClear }: { example: boolean; onLoad: () => 
         { key: 'limit', label: 'The bank’s, the rest', n: one.limit, text: rs(one.limit), main: true, said: true },
       ]} /></div>
     </Reading>
+    : stopped ? <EngineStop testid="cma-stop" q={F.asked} needs={p.needs} blocked={p.blocked}
+      fixes={p.needs.flatMap((n) => CMA_FIX.filter(([r]) => r.test(n)).map(([, to, what]) => ({ label: STOP.change(what), go: (e: Event) => { e.preventDefault(); toBox(to); } })))} />
     : <p data-testid="reading-wait" role="status" class="text-lg text-ink-muted">{F.waitSales}</p>;
   const toBooks = (w: Way) => { setWay(w); const to = w === 'read' ? 'statement' : 'b-in'; if (head === LAST) pop.open(to); else { flip(to); afterDraw(() => headInView(root.current, to)); } };
   const answerPage = <section key={LAST} data-step={LAST} hidden={head !== LAST} aria-labelledby={`step-${LAST}-h`} class="ans-page">
@@ -334,7 +343,7 @@ function CmaOne({ example, onLoad, onClear }: { example: boolean; onLoad: () => 
         <button type="button" data-testid="cma-to-type" class={QUIET} onClick={() => toBooks('type')}>{F.toType}</button>
       </div>
     </div> : <>
-      <div class="mt-10"><Result s={fit} p={pAll} update={update} use={use} used={used} undo={undoPlan} keep={() => setUsed([])} left={all} go={toBox}
+      <div class="mt-10"><Result s={fit} p={pAll} update={update} use={use} used={used} undo={undoPlan} keep={() => setUsed([])} left={all} go={toBox} stopped={stopped}
         said={v && last && books ? (noToday ? ['limit'] : ['limit', 'today']) : []} /></div>
       {pAll.view && <div class="mt-10 max-w-3xl"><Lead v={pAll.view} /></div>}
     </>}

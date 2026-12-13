@@ -32,6 +32,10 @@ import { castReport } from './cast';
 import { firstYearMonthly, type FirstYear, type MonthFigures } from './report-month';
 import { numberWordIn } from './words-check';
 import type { PackPhrase, TradePack } from './report-trades';
+
+/** How far two routes to one figure may part: `least` for figures a double holds to the paisa, and above about ₹10¹³
+ * (pasted or typed in error, EDGE1) what a double cannot hold closer, so an absurd figure is said, never a crash. */
+const slack = (n: number, least: number) => Math.max(least, Math.abs(n) * 1e-12);
 export type { TradePack } from './report-trades';
 
 /* ---------- What goes in ---------- */
@@ -723,7 +727,7 @@ class Composer {
       ...(f.subsidy > 0.5 ? [['subsidy', f.subsidy, []] as [string, number, Cell]] : []), ...(f.unsecured > 0.5 ? [['unsecured', f.unsecured, []] as [string, number, Cell]] : []),
     ];
     const sum = funds.reduce((t, [, v]) => t + v, 0);
-    if (Math.abs(sum - r.projectCost) > 1) throw new Error(`report-compose: the money that meets the cost (${sum}) is not the cost of the project (${r.projectCost}).`);
+    if (Math.abs(sum - r.projectCost) > slack(r.projectCost, 1)) throw new Error(`report-compose: the money that meets the cost (${sum}) is not the cost of the project (${r.projectCost}).`);
     return [
       {
         ...this.mark(p), kind: 'picture', name: 'money-in-out', title: s('title'), head: [s('uses'), s('head.amount'), s('head.backs')],
@@ -964,7 +968,7 @@ class Composer {
       const side = (lines: Line[], k: 'top' | 'bottom') => {
         for (const y of ys) {
           const sum = lines.reduce((t, l) => t + lineOf(y, l), 0), want = y.ratioParts[w.id][k];
-          if (Math.abs(sum - want) > 0.01) throw new Error(`report-compose: A.5 ${w.id} ${y.fy}: the ${k} lines add to ${sum}, the ratio's ${k} is ${want}.`);
+          if (Math.abs(sum - want) > slack(want, 0.01)) throw new Error(`report-compose: A.5 ${w.id} ${y.fy}: the ${k} lines add to ${sum}, the ratio's ${k} is ${want}.`);
         }
         // Each line as the statements print it (the cast), the total the sum of the lines printed (CAST2).
         const shownYs = ys.map((y) => this.shown.years.find((v) => v.fy === y.fy) ?? y), printed = (y: ReportYear, l: Line) => Math.round(lineOf(y, l));

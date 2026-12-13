@@ -345,8 +345,9 @@ export function needsWords(s: ReportState, needs: string[]): string[] {
   if (!simple(s)) return words;
   // The holiday left empty is the months to the first sales, asked as the selling month; typed, it is its own box.
   const holiday: [string, string | undefined] = ['The term loan: the moratorium', s.loan.moratoriumMonths.trim() ? 'Holiday before the first instalment' : undefined];
-  const mapped = words.map((n) => { const w = [...SIMPLE_WORDS, holiday].find(([k]) => n.startsWith(k)); return w ? w[1] : n; })
-    .filter((n): n is string => n !== undefined && !(t.toStart !== undefined && t.toStart < 0 && n === 'When you will start selling'));
+  // The engine's reason after its colon stays with the simple words (EDGE1): "When you will start selling: sales would start after the loan is repaid".
+  const mapped = words.map((n) => { const w = [...SIMPLE_WORDS, holiday].find(([k]) => n.startsWith(k)); return w ? w[1] && w[1] + n.slice(w[0].length).replace(/^[^:]*/, '') : n; })
+    .filter((n): n is string => n !== undefined && !(t.toStart !== undefined && t.toStart < 0 && n.startsWith('When you will start selling')));
   return [...new Set([...mapped, ...simpleNeeds(s)])];
 }
 
@@ -898,7 +899,8 @@ const worthOf2 = (r: Report, x: ReportInput) => { const w = worthOf(r, x), tiles
 export function preview(s0: ReportState): ReportPreview {
   const s = fitted(s0), x = inputOf(s), r = projectReport(x);
   if ('blocked' in r) return { needs: [], blocked: r.blocked, flags: [] };
-  if ('needs' in r) return { needs: needsWords(s, r.needs), flags: [] };
+  // A need simple mode words away is still the engine's stop: said as the engine says it rather than lost (EDGE1, UX-49.1).
+  if ('needs' in r) { const w = needsWords(s, r.needs); return { needs: w.length ? w : r.needs, flags: [] }; }
   const asks = simple(s) ? simpleNeeds(s) : [];
   if (asks.length) return { needs: asks, flags: [] };
   const open = s.pending ? [pendingOf(s)[s.pending].need] : [];

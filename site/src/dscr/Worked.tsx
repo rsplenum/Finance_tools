@@ -13,6 +13,8 @@ import { SHARED, beyond, plain } from '../words';
 import { afterDraw, BUTTON, LINK_BUTTON, Choice, FILLED, focusBox, goTo, HINT, keepYears, LABEL, TextField, Tick } from '../fields';
 import { keepMarks, keptMarks, useWorkedKept, over } from '../worked/kept';
 import { MAIN, QUIET } from '../worked/parts';
+import { Stop as EngineStop } from '../worked/Stop';
+import { STOP } from '../worked/stop-words';
 import { Asked, Facts, Paper, Pin, Plans, Tests, Tile, toBlock, Using, Weigh, YearStrip } from '../worked/answer/parts';
 import { mendViewOf, storyOf } from './answer';
 import { dscrMendOf } from './rounds';
@@ -316,7 +318,9 @@ export function DscrWorked() {
     onAmount={amountTo} onFewest={(n) => change((x) => ({ ...x, loan: withInstalments(x.loan, String(n)) }))} />;
   // 1. Can my business carry this loan? The one word, the one sentence; what is still needed in its place while it waits.
   const needs = r.state === 'wait' && !p.blocked;
-  const can = <Asked id="answer" testid="reading" first fig="sentence" q={story.can.q} word={story.can.word} a={needs ? undefined : story.can.a} state={r.state} pencil={pencil} spoken={r.text}>
+  // The engine's block said where the answer goes (EDGE1, UX-49.1), as every tool says it.
+  const stuck = p.blocked ?? (!p.needs.length && (!p.statement || !p.verdict) ? STOP.stuck : undefined);
+  const can = stuck ? <EngineStop id="answer" testid="reading" q={story.can.q} blocked={stuck} fixes={[]} /> : <Asked id="answer" testid="reading" first fig="sentence" q={story.can.q} word={story.can.word} a={needs ? undefined : story.can.a} state={r.state} pencil={pencil} spoken={r.text}>
     {needs && <Needs c={c} p={p} go={toBox} />}
     {used && <Using text={used.was ? S.fix.using(used.title, used.was.amount, used.was.term) : N.options.used(used.title)} back={S.fix.back} onBack={takeBack} />}
     {!waiting && <Limits p={p} onAmount={amountTo} />}

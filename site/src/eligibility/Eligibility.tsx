@@ -37,7 +37,9 @@ import { Sheet, SheetNav, leftIn, secId, sections } from './Sheet';
 void SheetNav;
 void leftIn;
 import { AskedPlansTable, WayList, WayPicture, emiWords, mapLine, rowName } from './Ways';
-import { PLAN_NAME, MISSING, NO_INCOME_LINE, NOTHING_LINE, PER, booksYear, commuteNote, futureNote, tierTurn, itrNote, profitNote, rentNote, W, WAY_HOW, WAY_NAME, lineWhy, loanName, noRoomLine, noTenureLine, pct, span,  working, endsLine, bulletNotes, repayPlan } from './words';
+import { PLAN_NAME, MISSING, NO_INCOME_LINE, NOTHING_LINE, ELIG_STUCK, PER, booksYear, commuteNote, futureNote, tierTurn, itrNote, profitNote, rentNote, W, WAY_HOW, WAY_NAME, lineWhy, loanName, noRoomLine, noTenureLine, pct, span,  working, endsLine, bulletNotes, repayPlan } from './words';
+import { Stop } from '../worked/Stop';
+import { STOP } from '../worked/stop-words';
 
 type In = Omit<EligInput, 'today'> & { today?: string };
 interface S { I: In; skipped: string[] }
@@ -256,11 +258,15 @@ export function EligibilityTool() {
     </div>;
   };
 
+  // The engine stopped with no question left open (EDGE1, UX-49.1): said where the loan would show, with the box most
+  // likely to settle it, never "Keep going" or "Still to give:" with nothing after it.
+  const stuck = (testid: string) => <Stop testid={testid} q="How much can you borrow?" blocked={ELIG_STUCK}
+    fixes={firstOpen ? [{ label: STOP.change('the next answer'), go: (ev) => { ev.preventDefault(); goOpen(); } }] : [{ label: STOP.change('the new loan'), go: (ev) => { ev.preventDefault(); setStop('newLoan'); } }]} />;
   const answer = (() => {
     if (!input.loan) return <div data-testid="elig-empty"><p class="text-sm text-ink-muted">The answer</p>
       <p class="mt-2 font-display text-xl text-ink text-balance">Pick a loan: the answer draws itself here as you go.</p>
       <Outline shape="limit" says="The largest loan and what limits it, the room for the EMI tier by tier, and each way to repay." /></div>;
-    if (!e) return <p class="text-ink-muted">Keep going: the answer shows once there is enough.</p>;
+    if (!e) return firstOpen ? <p class="text-ink-muted">Keep going: the answer shows once there is enough.</p> : stuck('elig-stop');
     // EL-28 point 1: never a dead end. The check failing is ours, not the borrower's: said so, with what they can do now.
     if (!e.check.ok) return <div data-testid="elig-withheld"><p class="text-sm text-ink-muted">The answer</p>
       <p class="mt-2 font-display text-xl text-ink text-balance">We work every figure twice, and this time the two did not agree.</p>
@@ -270,6 +276,7 @@ export function EligibilityTool() {
       <p class="mt-2 font-display text-xl text-ink text-balance">A loan for a business is sized by what the business earns against what it repays: its DSCR.</p>
       <a href="/dscr/" class={`mt-3 ${LINK}`}>Work out the DSCR</a></div>;
     if (input.loan === 'nce') return noCost(e);
+    if (!main && !chips && !e.noRoom && !e.noTenure && !e.nothingCounts && !e.noIncome) return stuck('elig-stop');
     if (!main) return <div data-testid="elig-notyet">
       <p class="text-sm text-ink-muted">The answer</p>
       <p data-testid={e.noRoom ? 'elig-noroom' : e.noTenure ? 'elig-notenure' : e.nothingCounts ? 'elig-nothing' : e.noIncome ? 'elig-noincome' : undefined} class="mt-2 text-ink text-pretty">
