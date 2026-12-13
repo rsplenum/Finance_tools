@@ -39,10 +39,10 @@ export const FAR_OUT = R.quote.farOut;
 /** The typed path's units (engine/data/estimate.json) as the library's, with how many of the library's unit make one. */
 const TYPED: Record<string, [Unit, number]> = {
   sqft: ['sqft', 1], sqm: ['sqm', 1], rft: ['rft', 1], rmt: ['m', 1], cum: ['cum', 1], cft: ['cum', 1 / CFT_PER_CUM],
-  kg: ['kg', 1], MT: ['kg', 1000], nos: ['nos', 1], set: ['set', 1], LS: ['lot', 1], bag: ['bag', 1], litre: ['litre', 1],
+  kg: ['kg', 1], MT: ['kg', 1000], nos: ['nos', 1], set: ['set', 1], LS: ['lot', 1], bag: ['bag', 1], litre: ['litre', 1], TR: ['tr', 1], tr: ['tr', 1],
 };
 /** The library's units as the typed path's, for a bill line's card. */
-export const TYPED_UNIT: Record<Unit, string> = { sqft: 'sqft', sqm: 'sqm', rft: 'rft', m: 'rmt', cum: 'cum', kg: 'kg', nos: 'nos', set: 'set', lot: 'LS', bag: 'bag', litre: 'litre' };
+export const TYPED_UNIT: Record<Unit, string> = { sqft: 'sqft', sqm: 'sqm', rft: 'rft', m: 'rmt', cum: 'cum', kg: 'kg', nos: 'nos', set: 'set', lot: 'LS', bag: 'bag', litre: 'litre', tr: 'TR' };
 const ALL_UNITS = Object.keys(TYPED_UNIT) as Unit[];
 
 /** The levels the estimate puts each family at, from its lines and the items with no rate yet. */

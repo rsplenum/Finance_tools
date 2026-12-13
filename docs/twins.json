@@ -3662,6 +3662,11 @@
           "where": "the factory shed's second computation: quantities and amounts to the paisa"
         },
         {
+          "file": "engine/commercial-check.ts",
+          "kind": "shared",
+          "where": "the commercial building's second computation: quantities and amounts to the paisa"
+        },
+        {
           "file": "engine/library.ts",
           "kind": "shared",
           "where": "the estimate's rates: amounts to the paisa"

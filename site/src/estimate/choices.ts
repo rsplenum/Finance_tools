@@ -82,7 +82,7 @@ export const ESTIMATE_CHOICES: ChoiceRule[] = [
     rulesOut: [{ id: 'floors', what: 'The floors' }],
   },
   {
-    choice: 'fld-work', when: 'A new house, an extension or a factory shed', holds: (s) => builds(s.kind) || s.kind === 'factory',
+    choice: 'fld-work', when: 'A new house, an extension, a factory shed or a commercial building', holds: (s) => builds(s.kind) || s.kind === 'factory' || s.kind === 'commercial',
     rulesOut: [{ id: 'home', what: 'Flat or house' }],
   },
 ];

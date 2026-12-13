@@ -10,7 +10,7 @@ import { R, architect, dimensionOf, type ArchitectEstimate, type ArchitectInput 
 import { checkRate } from '../engine/architect-check';
 import { unpriced } from './unpriced';
 
-const UNITS = ['sqft', 'sqm', 'rft', 'm', 'nos', 'set', 'lot', 'kg', 'cum', 'bag', 'litre'];
+const UNITS = ['sqft', 'sqm', 'rft', 'm', 'nos', 'set', 'lot', 'kg', 'cum', 'bag', 'litre', 'tr'];
 
 describe('the library: every value has a source', () => {
   it('ids are unique across the files', () => {
@@ -135,7 +135,7 @@ describe('the five levels of every family', () => {
 describe('the rules: every slot fits its family', () => {
   it('every slot names a family in the library and a section, and its quantity fits the family\'s unit', () => {
     const sections = new Set(R.sections.map((s) => s.id));
-    const kind = { area: ['sqft', 'sqm'], length: ['rft', 'm'], count: ['nos', 'set', 'lot'], material: ['bag', 'kg', 'cum', 'nos'], volume: ['litre'] };
+    const kind = { area: ['sqft', 'sqm'], length: ['rft', 'm'], count: ['nos', 'set', 'lot', 'tr'], material: ['bag', 'kg', 'cum', 'nos'], volume: ['litre'] };
     for (const [room, slots] of Object.entries(R.templates)) for (const s of slots) {
       const fam = FAMILIES.get(s.family);
       expect(fam, `${room}: ${s.family}`).toBeDefined();
@@ -144,7 +144,7 @@ describe('the rules: every slot fits its family', () => {
     }
   });
   it('every choice at a level (L1) is priced by a unit its slot takes, of the same unit as the level\'s item (or its pair: sq ft and sq m, ft and m), as both computations require', () => {
-    const kind = { area: ['sqft', 'sqm'], length: ['rft', 'm'], count: ['nos', 'set', 'lot'], material: ['bag', 'kg', 'cum', 'nos'], volume: ['litre'] };
+    const kind = { area: ['sqft', 'sqm'], length: ['rft', 'm'], count: ['nos', 'set', 'lot', 'tr'], material: ['bag', 'kg', 'cum', 'nos'], volume: ['litre'] };
     const pair = (u: string) => (u === 'sqft' || u === 'sqm' ? 'area' : u === 'rft' || u === 'm' ? 'length' : u);
     for (const [room, slots] of Object.entries(R.templates)) for (const s of slots) {
       const fam = FAMILIES.get(s.family);

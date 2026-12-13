@@ -66,7 +66,14 @@ export function pushWithRetries(cwd, branch, { push = (b) => gitIn(cwd)('push', 
 export const parseArgs = (args) => ({ failed: args.includes('--failed'), site: args.includes('--site'), message: args.filter((a) => a !== '--failed' && a !== '--site').join(' ') });
 
 /** The whole ship; gives back { code, out } for the caller to print. `verify` stands in for the checks. */
-const REGEN = (cwd) => { for (const s of ['twins', 'rules-doc']) spawnSync('npm', ['run', '-s', s], { cwd, encoding: 'utf8', maxBuffer: 64 << 20 }); };
+// A map that fails to write stops the ship with its last line: EST10 found `rules-doc` failing since EST9 unseen, `docs/LIBRARY.md` stale.
+const REGEN = (cwd) => {
+  for (const s of ['twins', 'rules-doc']) {
+    const r = spawnSync('npm', ['run', '-s', s], { cwd, encoding: 'utf8', maxBuffer: 64 << 20 });
+    if (r.status !== 0) return `ship: npm run ${s} failed: ${lines(`${r.stdout}${r.stderr}`).filter((l) => /Error/.test(l)).pop() ?? 'see its output'}`;
+  }
+  return null;
+};
 export function ship({ cwd = ROOT, regen = cwd === ROOT ? REGEN : () => {}, message, failed = false, site = false, verify = () => spawnSync('npm', ['run', '-s', 'verify', ...(site ? ['--', '--smoke'] : [])], { cwd, encoding: 'utf8', maxBuffer: 1 << 28 }), push, wait } = {}) {
   if (!message?.trim()) return { code: 2, out: 'ship: give the commit message whole: npm run ship -- "<message>"' };
   const git = gitIn(cwd);
@@ -74,7 +81,8 @@ export function ship({ cwd = ROOT, regen = cwd === ROOT ? REGEN : () => {}, mess
   if (!branch || branch === 'HEAD') return { code: 1, out: 'ship: not on a branch; check out the row\'s branch first' };
   if (/^(main|master)$/.test(branch)) return { code: 1, out: `ship: never from ${branch}; make the row's branch first (the PR merges when CI is green, D-TECH-137)` };
 
-  regen(cwd);
+  const stale = regen(cwd);
+  if (stale) return { code: 1, out: stale };
   const v = verify();
   const said = lines(`${v.stdout}${v.stderr}`.replace(/\x1b\[[0-9;]*m/g, ''));
   if (v.status !== 0) {
@@ -135,6 +143,10 @@ function selfTest() {
   const planted = () => ({ status: 1, stdout: 'ok   tests (exit 0, 1 s)\nFAIL site check (exit 1, 9 s): 1 violations\n  - /dscr/ (light): planted\n', stderr: '' });
   const stop = ship({ cwd: work, message: 'R1: a change', verify: planted, wait });
   check('a planted violation stops it, printing only the failing lines', [stop.code, stop.out.includes('planted'), stop.out.includes('ok   tests'), lines(run(work, 'log', '--format=%s').stdout)], [1, true, false, ['start']]);
+
+  const logged = lines(run(work, 'log', '--format=%s').stdout);
+  const stale = ship({ cwd: work, message: 'R1: a change', regen: () => 'ship: npm run rules-doc failed: Error: planted', verify: pass, wait });
+  check('a map that fails to write stops it before the checks and the commit', [stale.code, stale.out.includes('rules-doc'), lines(run(work, 'log', '--format=%s').stdout)], [1, true, logged]);
 
   let tries = 0;
   const flaky = (b) => ++tries <= 2 ? { status: 128, stdout: '', stderr: "fatal: unable to access 'https://github.com/x/y/': Could not resolve host: github.com\n" } : run(work, 'push', '-q', '-u', 'origin', b);
