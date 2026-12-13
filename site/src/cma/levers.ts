@@ -8,7 +8,7 @@
 import { verdictWords } from '../verdict';
 import { cma, type CmaInput, type Figures } from '../../../engine/cma';
 import {
-  CMA_AS_TYPED, CMA_LEVER_IDS, cmaCollateralNeeded, cmaDiagnose, cmaViable, makeCmaPlan, withCmaLevers,
+  CMA_AS_TYPED, CMA_LEVER_IDS, cmaCollateralNeeded, cmaInterestHeld, cmaDiagnose, cmaViable, makeCmaPlan, withCmaLevers,
   type CmaLeverId, type CmaLevers, type CmaOutcome, type CmaViability,
 } from '../../../engine/cma-plan';
 import { LEVELS, type Levels, type RatioCheck } from '../../../engine/ratios';
@@ -74,6 +74,16 @@ const none = { fixes: [], still: [] };
 const monthsMore = (n: number) => `+${n} month${n === 1 ? '' : 's'}${n % 12 ? '' : ` (${n / 12} year${n === 12 ? '' : 's'})`}`;
 /** The fewest months that work, beside the whole years the lever was taken to (D-POL-24). */
 const fewestLine = (n: number, due: string) => `Fewest that work: ${n} months more, ${due} due within 12 months. Banks write a tenure in whole years.`;
+
+/** What the plan does with interest (CONV3b, D-POL-73): it moves with what is borrowed, at each year’s own rate, unless
+ * no year of the books gives that rate. */
+function interestLine(x: CmaInput): string {
+  const held = cmaInterestHeld(x), name = { wc: 'the bank borrowing’s', tl: 'the term loans’' } as const;
+  if (!held.length) return 'interest moving with what is borrowed, at each year’s rate in your books';
+  const kept = held.map((k) => name[k]).join(' and ');
+  return held.length === 2 ? 'interest as typed, since no year of your books gives its rate'
+    : `interest moving with what is borrowed at each year’s rate in your books, ${kept} interest as typed, since no year gives its rate`;
+}
 
 export function cmaViableOf(s: CmaState): ViableView | undefined {
   const c = caseOf(s), x = inputOf(s);
@@ -151,7 +161,7 @@ export function cmaPlanOf(s: CmaState, held: Partial<CmaLevers> = {}): CmaPlanVi
     x, c, lv, levers: q.levers, room, alone, fy: fyOf(s), ...(most !== undefined ? { most } : {}),
     ...(q.least ? { least: { months: q.least.months, line: fewestLine(q.least.months, rs(fig(withCmaLevers(x, { ...q.levers, months: q.least.months }), 'est').tlDue12)) } } : {}),
     cards: CMA_LEVER_IDS.filter((id) => show[id]).map((id) => ({ id, by: id === 'months' ? 'lender' : 'borrower', head: HEAD[id], ...(id === 'quasi' ? { toggle: true } : {}) })),
-    limits: `The limits kept: ${most !== undefined ? `the promoters bring at most ${rs(most)} of capital` : 'no more capital from the promoters, since the most they can bring is not typed'}; every term loan within ${LEVELS.term.longestMonths} months; interest as typed; sales with no limit known, so a lender will test them against the market.`,
+    limits: `The limits kept: ${most !== undefined ? `the promoters bring at most ${rs(most)} of capital` : 'no more capital from the promoters, since the most they can bring is not typed'}; every term loan within ${LEVELS.term.longestMonths} months; ${interestLine(x)}; sales with no limit known, so a lender will test them against the market.`,
     ...(q.atLimit.length ? { atLimit: `At the limit: ${listed(q.atLimit.map((id) => (id === 'capital' ? 'the promoters’ money' : 'the term')))}.` } : {}),
   };
 }

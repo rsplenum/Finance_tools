@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { cma, type Cma, type CmaInput, type Figures, type YearId } from '../engine/cma';
-import { CMA_AS_TYPED, cmaCollateralNeeded, cmaDiagnose, cmaViable, makeCmaPlan, monthsRoom, withCmaLevers, type CmaPlan, type CmaViability } from '../engine/cma-plan';
+import { CMA_AS_TYPED, cmaCollateralNeeded, cmaInterestHeld, leverCheck, planRate, cmaDiagnose, cmaViable, makeCmaPlan, monthsRoom, withCmaLevers, type CmaPlan, type CmaViability } from '../engine/cma-plan';
 import { EXAMPLE } from '../site/src/cma/example';
 
 /*
@@ -89,6 +89,18 @@ describe('CMA levels, case M worked by hand', () => {
   });
 });
 
+/*
+ * CONV3b (D-POL-73), by hand: each plan year's interest moves with its average borrowing at the year's own rate.
+ *   The bank: 2026-27 lends 65 → 70, average 67.5, interest 9, so 2/15; 2027-28 lends 70 → 80, average 75, 12.5, so 1/6.
+ *   The term loans: 2027-28 owes 24 → 20, average 22, interest 2.5, so 2.5/22. Tax a quarter of the profit both years.
+ * Capital c by 2026-27's end: its borrowing falls by B = c plus the profit the interest saved, B/15 × 3/4 = B/20, so
+ *   B = 20c/19 and 2026-27 keeps c/19 more profit. 2027-28's falls by D: D = 20c/19 + (B + D)/12 × 3/4, so D = 68c/57; its
+ *   interest falls (B + D)/12 = 128c/684 and it keeps 3/4 of that, 96c/684. Both years' cash for the loan: c/19 + 96c/684 =
+ *   132c/684 = 0.19298c.
+ * Sales s% higher in 2027-28: each 1% adds sales 2.4, materials 1.7, other direct 0.25, so PBDIT 0.45; stock 48 × 1.95 ÷
+ *   200 = 0.468, debtors 0.36, creditors 0.34, so 0.488 to fund. Its borrowing rises by D: D = 0.488s − 3/4 × (0.45s − D/12),
+ *   so D = 0.1505s ÷ (15/16) = 0.160533s; interest D/12 = 0.013378s; net profit 3/4 × (0.45 − 0.013378)s = 0.327467s.
+ */
 describe('Each lever alone, case M (the board)', () => {
   const fresh = cmaViable(M, 'fresh') as CmaViability, renewal = cmaViable(M, 'renewal') as CmaViability;
   const meets = (l: Partial<typeof CMA_AS_TYPED>, id: string, c: 'fresh' | 'renewal' = 'fresh') => !misses(withCmaLevers(M, { ...CMA_AS_TYPED, ...l }), c).includes(id as never);
@@ -98,27 +110,44 @@ describe('Each lever alone, case M (the board)', () => {
     expect(renewal.quasi).toBeUndefined(); expect(renewal.quasiNone).toBeDefined();
   });
 
-  it('capital: 120 − 126 ÷ 1.1 = 5,45,454.55, so 5,45,455, and a rupee less misses the current ratio', () => {
-    expect(fresh.capital).toMatchObject({ needed: 545455, fixes: ['currentRatio', 'tolTnw', 'securityCover'] });
-    expect(meets({ capital: 545455 }, 'currentRatio')).toBe(true); expect(meets({ capital: 545454 }, 'currentRatio')).toBe(false);
-    // Renewal: 94 − 110 ÷ 1.2 = 2,33,333.33, so 2,33,334.
-    expect(renewal.capital).toMatchObject({ needed: 233334, fixes: ['securityCover'] });
-    expect(meets({ capital: 233334 }, 'securityCover', 'renewal')).toBe(true); expect(meets({ capital: 233333 }, 'securityCover', 'renewal')).toBe(false);
+  it('capital: the interest it saves meets the average DSCR at 3.75 L ÷ 0.19298 = 19,43,182, 19,43,188 with each interest rounded up', () => {
+    // Capital now meets every level alone, the average DSCR last (above). Fresh and renewal alike need 19,43,188.
+    expect(fresh.capital).toMatchObject({ needed: 1943188, fixes: ['currentRatio', 'tolTnw', 'dscrAverage', 'dscrLowest', 'interestCover', 'securityCover'], still: [] });
+    expect(renewal.capital).toMatchObject({ needed: 1943188, fixes: ['dscrAverage', 'dscrLowest', 'securityCover'], still: [] });
+    expect(meets({ capital: 1943187 }, 'dscrAverage', 'renewal')).toBe(false);
+    // The current ratio alone: 2026-27's borrowing must fall to 111 ÷ 1.1 − 36 = 64.9091, by 5.0909 = 20c/19, so c ≥
+    // 4,83,636.4: 4,83,637, and a rupee less misses (it was 5,45,455 with the interest held as typed).
+    expect(meets({ capital: 483637 }, 'currentRatio')).toBe(true); expect(meets({ capital: 483636 }, 'currentRatio')).toBe(false);
   });
 
-  it('sales: 11.2% more (2,66,88,000) meets both DSCRs and the interest cover; 11.1% misses the average DSCR', () => {
-    // The drawings typed stay as typed, so all the extra profit is cash for the loan. Each 1% more: sales 2.4 L, materials
-    // 1.7, other direct 0.25, PBT 0.45 L, net profit 0.3375 L after a quarter's tax. The average needs 1.5 × 13.5 − 16.5 =
-    // 3.75 L more. 11.2%: PBT 1 + 26.88 − 19.04 − 2.8 = 6.04 L; tax 1.51; net profit 4.53, 3.78 more; 20.28 ≥ 20.25.
-    // 11.1%: 0.3375 × 11.1 = 3.74625 more; 20.24625 < 20.25. The lowest year alone needs 0.625 ÷ 0.3375 = 1.85%, so 1.9%.
-    // Interest cover alone needs 3.4% (PBDIT up 1.53 L ≥ 1.5).
-    expect(fresh.sales).toMatchObject({ tenths: 112, now: 24000000, needed: 26688000, fy: '2027-28', fixes: ['dscrAverage', 'dscrLowest', 'interestCover'] });
-    expect(meets({ sales: 111 }, 'dscrAverage')).toBe(false);
-    expect(meets({ sales: 19 }, 'dscrLowest')).toBe(true); expect(meets({ sales: 18 }, 'dscrLowest')).toBe(false);
-    expect(meets({ sales: 34 }, 'interestCover')).toBe(true); expect(meets({ sales: 33 }, 'interestCover')).toBe(false);
+  it('capital 5,45,455 moves each interest as by hand (CONV3b)', () => {
+    // B = 20 × 5,45,455 ÷ 19 = 5,74,163.2, so 2026-27 borrows 64,25,836.8 and pays 9 L − 5,74,163.2 ÷ 15 = 8,61,722.5; 2027-28
+    // borrows 80 L − 68 × 5,45,455 ÷ 57 = 73,49,282.8. Up to the rupee: 64,25,838, 8,61,723 and 73,49,284.
+    const x = withCmaLevers(M, { ...CMA_AS_TYPED, capital: 545455 }), e = x.figures.est as Figures, p = x.figures.proj as Figures;
+    expect([e.bankWc, e.wcInterest, p.bankWc, e.tlInterest, p.tlInterest]).toEqual([6425838, 861723, 7349284, 300000, 250000]);
+  });
+
+  it('sales: 11.5% more (2,67,60,000) meets both DSCRs and the interest cover, the bank lending for them at its rate; 11.4% misses', () => {
+    // The drawings typed stay as typed, so all the extra profit is cash for the loan: 0.327467 L for each 1% (above), where
+    // with the interest held it was 0.3375. The average needs 1.5 × 13.5 − 16.5 = 3.75 L more: 3.75 ÷ 0.327467 = 11.45%, so
+    // 11.5% (11.2% with the interest held). The lowest year alone needs 0.625 ÷ 0.327467 = 1.91%, so 2.0%. Interest cover
+    // alone: 21 + 0.45s ≥ 1.5 × (15 + 0.013378s), s ≥ 1.5 ÷ 0.429933 = 3.49%, so 3.5%.
+    expect(fresh.sales).toMatchObject({ tenths: 115, now: 24000000, needed: 26760000, fy: '2027-28', fixes: ['dscrAverage', 'dscrLowest', 'interestCover'] });
+    expect(meets({ sales: 114 }, 'dscrAverage')).toBe(false);
+    expect(meets({ sales: 20 }, 'dscrLowest')).toBe(true); expect(meets({ sales: 19 }, 'dscrLowest')).toBe(false);
+    expect(meets({ sales: 35 }, 'interestCover')).toBe(true); expect(meets({ sales: 34 }, 'interestCover')).toBe(false);
+    // 11.2%: 2027-28 borrows 0.160533 × 11.2 = 1,79,797 more, its interest 12.5 L + 0.013378 × 11.2 L = 12,64,983 (the
+    // engine rounds each step up: 81,79,798 and 12,64,984).
+    const p = withCmaLevers(M, { ...CMA_AS_TYPED, sales: 112 }).figures.proj as Figures;
+    expect(p.bankWc - 8179797).toBeLessThanOrEqual(1); expect(p.bankWc).toBeGreaterThanOrEqual(8179797);
+    expect(p.wcInterest - 1264983).toBeLessThanOrEqual(1); expect(p.wcInterest).toBeGreaterThanOrEqual(1264983);
   });
 
   it('a longer repayment in whole years: 12 months more cuts 2027-28’s due to 3,42,858 and meets its lowest year; the fewest, 11, beside it', () => {
+    // CONV3b: 12 months leave 4 L − 3,42,858 = 57,142 more owed at 2027-28's end, its interest 2.5/22 × 57,142 ÷ 2 = 3,246.7
+    // more (2,53,247); the bank lends D less: D = 57,142 − 3/4 × (3,246.7 − D/12), so D = 54,707 ÷ (15/16) = 58,354.
+    const p = withCmaLevers(M, { ...CMA_AS_TYPED, months: 12 }).figures.proj as Figures;
+    expect([p.termLoans, p.tlInterest]).toEqual([2057142, 253247]); expect(Math.abs(p.bankWc - (8000000 - 58354))).toBeLessThanOrEqual(1);
     // 72 months left. The lowest year, 2027-28, needs 7.5 ≥ 1.25 × (2.5 + due): due ≤ 3.5 L, so 12 × 24 L ÷ (72 + m) ≤ 3.5 L,
     // m ≥ 10.29. 11: 12 × 24 L ÷ 83 = 3,46,987.95, up to 3,46,988; 10: ÷ 82 = 3,51,219.51 > 3.5 L. Whole years (D-POL-24,
     // TWIN2): 12, 12 × 24 L ÷ 84 = 3,42,857.14, up to 3,42,858. The average cannot be met this way: 16.5 ≥ 1.5 × (7 + 2.5 +
@@ -139,8 +168,10 @@ describe('Each lever alone, case M (the board)', () => {
     const x = withCmaLevers(M, { quasi: 1, capital: 545455, sales: 52, months: 30, collateral: 311112 });
     for (const y of run(x).years) expect(Math.abs(y.assets - y.liabilities)).toBeLessThan(0.01);
     const big = withCmaLevers(M, { ...CMA_AS_TYPED, capital: 9000000 }), e = big.figures.est as Figures;
-    // Past nil the bank's borrowing becomes cash: 70 L cut to nil, the other 20 L in cash.
-    expect(e.bankWc).toBe(0); expect(e.cash).toBe(300000 + 2000000);
+    // Past nil the bank's borrowing becomes cash: 70 L cut to nil, the other 20 L in cash, and the interest saved: the average
+    // borrowed falls 67.5 → 32.5, so 35 L × 2/15 = 4,66,666.67 less (4,33,334 paid, up to the rupee); taxed at the year's 25%
+    // (1,91,667 on 7,66,666), 3,49,999 more profit kept, in cash.
+    expect(e.bankWc).toBe(0); expect([e.wcInterest, e.tax]).toEqual([433334, 191667]); expect(e.cash).toBe(300000 + 2000000 + 349999);
   });
 
   it('case K meets every level: sales can fall by the margin the engine finds, and a tenth more misses one', () => {
@@ -154,21 +185,24 @@ describe('Each lever alone, case M (the board)', () => {
 });
 
 describe('The levers together, case M (the plan)', () => {
-  it('fresh, no promoters’ most: their loans, 11.2% more sales and the collateral; the current ratio still misses', () => {
+  it('fresh, no promoters’ most: their loans, 11.5% more sales and the collateral; the current ratio still misses', () => {
     const p = makeCmaPlan(M, 'fresh') as CmaPlan;
-    expect(p.levers).toEqual({ quasi: 1, capital: 0, sales: 112, months: 0, collateral: 311112 });
+    expect(p.levers).toEqual({ quasi: 1, capital: 0, sales: 115, months: 0, collateral: 311112 });
     expect(p.works).toBe(false); expect(p.still).toEqual(['currentRatio']);
   });
 
-  it('fresh, the promoters able to bring 10 L: 5,45,455 of capital and nothing else is needed past sales', () => {
+  it('fresh, the promoters able to bring 10 L: 5,34,376 of capital, then 8.4% more sales', () => {
+    // 10 L meets all but the average DSCR; the least that meets the same is the interest cover's: 2027-28's interest must
+    // fall to 21 ÷ 1.5 = 14 L, by 1 L = 128c/684, c ≥ 5,34,375: 5,34,376. Its cash for the loan 132 × 5,34,376 ÷ 684 = 1,03,125;
+    // the average then needs 3.75 L − 1,03,125 = 2,71,875 from sales, ÷ 0.327467 L = 8.302%, past 8.3%, so 8.4%.
     const p = makeCmaPlan(M, 'fresh', { promotersMost: 1000000 }) as CmaPlan;
-    expect(p.levers).toEqual({ quasi: 1, capital: 545455, sales: 112, months: 0, collateral: 0 });
+    expect(p.levers).toEqual({ quasi: 1, capital: 534376, sales: 84, months: 0, collateral: 0 });
     expect(p.works).toBe(true);
   });
 
-  it('renewal: 11.2% more sales and the collateral', () => {
+  it('renewal: 11.5% more sales and the collateral', () => {
     const p = makeCmaPlan(M, 'renewal') as CmaPlan;
-    expect(p.levers).toEqual({ quasi: 0, capital: 0, sales: 112, months: 0, collateral: 311112 });
+    expect(p.levers).toEqual({ quasi: 0, capital: 0, sales: 115, months: 0, collateral: 311112 });
     expect(p.works).toBe(true);
   });
 
@@ -206,5 +240,38 @@ describe('changed benchmarks on the CMA (BEN1)', () => {
   it('the collateral for a security cover of 1.25: ₹8,33,334', () => {
     expect(cmaCollateralNeeded(run(M), M, 'fresh', { securityCover: 1.25 })).toBe(833334);
     expect((cmaViable(M, 'fresh', { securityCover: 1.25 }) as CmaViability).collateral?.needed).toBe(833334);
+  });
+});
+
+describe('the plan’s interest rates and its check, case M (CONV3b, D-POL-73)', () => {
+  const with_ = (k: 'wcInterest' | 'tlInterest', ids: YearId[], v: number): CmaInput =>
+    ({ ...M, figures: Object.fromEntries(IDS.map((id) => [id, ids.includes(id) ? { ...M.figures[id], [k]: v } : M.figures[id]])) as Record<YearId, Figures> });
+
+  it('each year’s own rate by hand: 9 ÷ (65 + 70)/2 = 2/15, 12.5 ÷ (70 + 80)/2 = 1/6, 2.5 ÷ (24 + 20)/2 = 5/44; none held', () => {
+    expect(planRate(M, 'est', 'wc')).toBeCloseTo(2 / 15, 12);
+    expect(planRate(M, 'proj', 'wc')).toBeCloseTo(1 / 6, 12);
+    expect(planRate(M, 'proj', 'tl')).toBeCloseTo(5 / 44, 12);
+    expect(cmaInterestHeld(M)).toEqual([]);
+  });
+
+  it('no interest typed in 2026-27: its rate is the latest audited year’s, 8.5 ÷ (60 + 65)/2 = 0.136', () => {
+    expect(planRate(with_('wcInterest', ['est'], 0), 'est', 'wc')).toBeCloseTo(0.136, 12);
+  });
+
+  it('no year of the books pays bank interest: that interest is held as typed and said; the term loans’ still move', () => {
+    const x = with_('wcInterest', IDS, 0);
+    expect(cmaInterestHeld(x)).toEqual(['wc']);
+    const y = withCmaLevers(x, { ...CMA_AS_TYPED, capital: 545455 });
+    expect([y.figures.est?.wcInterest, y.figures.proj?.wcInterest, y.figures.est?.tlInterest]).toEqual([0, 0, 300000]);
+    expect(leverCheck(x, y)).toBe(true);
+  });
+
+  it('the second computation turns away figures that do not follow the rule', () => {
+    const y = withCmaLevers(M, { ...CMA_AS_TYPED, capital: 545455 });
+    expect(leverCheck(M, y)).toBe(true);
+    const bent = (k: keyof Figures, by: number): CmaInput => ({ ...y, figures: { ...y.figures, est: { ...(y.figures.est as Figures), [k]: (y.figures.est as Figures)[k] + by } } });
+    expect(leverCheck(M, bent('wcInterest', 5))).toBe(false);
+    expect(leverCheck(M, bent('wcInterest', -1))).toBe(false);
+    expect(leverCheck(M, bent('reserves', 1))).toBe(false);
   });
 });

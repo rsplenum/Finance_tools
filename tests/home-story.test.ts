@@ -19,9 +19,13 @@
  * CMA data, case W (site/src/cma/home-case.ts), in lakh (model-worked from the case's own rows): current assets are
  * stock 16% + debtors 17% of sales + cash 3 + other; current liabilities the bank's 55.25 to 74.15 + creditors 8% of
  * sales + other. 2026-27 (sales 280): 44.8 + 47.6 + 3 + 2.5 = 97.9 over 68.65 + 22.4 + 3.5 = 94.55, 1.0354, below the
- * fresh limit's 1.10. 2027-28 (sales 310): 108.3 over 102.95, 1.0520. The capital that lifts 2026-27 to 1.10 is
- * 94.55 − 97.9 ÷ 1.1 = 5.5500 lakh (₹5,55,000), which repays the bank: 97.9 ÷ 89 = 1.1000, and 108.3 ÷ 97.4 =
- * 1.1119 in 2027-28. The turnover-method limit for 2027-28: 25% of 310 = 77.5, less the larger of 5% of sales (15.5)
+ * fresh limit's 1.10. 2027-28 (sales 310): 108.3 over 102.95, 1.0520. To lift 2026-27 to 1.10 the bank's
+ * borrowing falls by B = 94.55 − 97.9 ÷ 1.1 = 5.5500 lakh (CL 89, 97.9 ÷ 89 = 1.1000). Since CONV3b (D-POL-73) the capital
+ * also saves interest at 2026-27's own rate, 5.5 ÷ (63.75 + 68.65)/2 = 5.5 ÷ 66.2, on half the fall (the average), kept
+ * after tax at 25% (6.2 ÷ 24.8), which repays the bank too: B = c + 0.375 × (5.5 ÷ 66.2) × B, so c = 5.55 × (1 − 2.0625 ÷
+ * 66.2) = 5.55 − 0.172913 = 5.377087 lakh, ₹5,37,709 up to the rupee. 2027-28's borrowing falls by D = c + 0.172913 +
+ * 0.375 × (6 ÷ 71.4) × (5.55 + D), so D = 5.724898 ÷ 0.968487 = 5.91117: 108.3 ÷ (102.95 − 5.91117) = 1.1161.
+ * The turnover-method limit for 2027-28: 25% of 310 = 77.5, less the larger of 5% of sales (15.5)
  * and the net working capital (108.3 − 102.95 = 5.35), so 62 lakh. Each year balances: capital + reserves + current
  * liabilities = net block + 2 + current assets (95, 103.1, 113.5, 124.9, 135.05).
  */
@@ -211,11 +215,12 @@ describe('the CMA scene, case W', () => {
     expect([c.weakest.typed, c.weakest.fixed]).toEqual([3, 3]);
   });
   it('the capital that meets it, by hand, and the ratio it gives', () => {
-    expect(CMA_FIX.n).toBe(Math.ceil((cl(3) - ca(3) / 1.1) * 1e5 - 1e-6));
-    expect(CMA_FIX.n).toBe(555000);
+    const B = cl(3) - ca(3) / 1.1, keep = 0.375 * (5.5 / 66.2), rP = 0.375 * (6 / 71.4);
+    expect(CMA_FIX.n).toBe(Math.ceil(B * (1 - keep) * 1e5 - 1e-6));
+    expect(CMA_FIX.n).toBe(537709);
     expect([sum(c.sum.fixed), c.chip.fixed]).toEqual(['97,90,000 ÷ 89,00,000 = 1.10', 'Meets 1.10']);
-    expect(c.rows.at(-1)?.fixed.text).toBe((ca(4) / (cl(4) - 5.55)).toFixed(2));
-    expect(c.inputs.filter((i) => i.to).map((i) => i.to)).toEqual(['+₹5.55 lakh']);
+    expect(c.rows.at(-1)?.fixed.text).toBe((ca(4) / (cl(4) - (B + rP * B) / (1 - rP))).toFixed(2));
+    expect(c.inputs.filter((i) => i.to).map((i) => i.to)).toEqual(['+about ₹5.38 lakh']);
   });
   it('the turnover-method limit for the projection, by hand', () => {
     const lim = 0.25 * sales[4] - Math.max(0.05 * sales[4], ca(4) - cl(4));

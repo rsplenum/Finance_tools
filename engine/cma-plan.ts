@@ -13,13 +13,16 @@
  *   the longest term (180 months): less falls due within 12 months, and what is not repaid in the projection stays as
  *   loan, the bank's borrowing less by as much;
  * - the collateral last, which moves only the security cover.
- * Interest stays as typed throughout. Each change is written into the typed figures (`withCmaLevers`), every balance sheet
+ * CONV3b (D-POL-73): each year’s interest on the bank’s borrowing and on the term loans moves with its average
+ * borrowing at the year’s own rate, so more sales cost the interest on what the bank lends for them, and capital or a
+ * longer repayment change it as they change what is borrowed; the profit, the tax and the borrowing are worked again till
+ * they agree, and checked once more (`leverCheck`). Each change is written into the typed figures (`withCmaLevers`), every balance sheet
  * still balancing, and the whole CMA (engine/cma.ts, with its second computation) runs again at every trial. A step never
  * trades a level already met for another. Pure, no DOM.
  */
 import { leastWhole } from './util';
 import DATA from './data/ratios.json';
-import { cma, fyLabels, type Cma, type CmaInput, type CmaYear, type Figures } from './cma';
+import { cma, fyLabels, type Cma, type CmaInput, type CmaYear, type Figures, type YearId } from './cma';
 import { booksTaxShare, pbtOf } from './cma-ahead';
 import { borrowerOf, partnersAddBack, setOffLosses, taxOn, TOP_RATE } from './tax';
 import { checkHead, levelFor, type Case, type Levels, type RatioCheck, type RatioId, type Shortfall } from './ratios';
@@ -152,37 +155,118 @@ export function monthsRoom(x: CmaInput): number {
 
 /** The CMA's inputs with the levers written into the estimate's and the projection's figures, each balance sheet still
  * balancing; sales, costs, stock and debtors rounded up and creditors down to the rupee, so the figures a plan writes into
- * the page are those it was worked on, and never kinder. */
+ * the page are those it was worked on, and never kinder. CONV3b (D-POL-73): each year's interest on the bank's borrowing
+ * and on the term loans moves with that year's average borrowing (`interestAt`), so more sales that the bank funds cost
+ * more interest, and capital that repays it, less. More interest is less profit and so more to borrow: the figures are
+ * worked again with each year's new interest until the interest they need is the interest they carry (`settled`), and the
+ * settled figures are checked once more by `leverCheck`. */
 export function withCmaLevers(x: CmaInput, l: CmaLevers): CmaInput {
   const E = x.figures.est as Figures | undefined, P = x.figures.proj as Figures | undefined;
   if (!E || !P) return x;
+  let paid: Paid = { e: { wc: E.wcInterest, tl: E.tlInterest }, p: { wc: P.wcInterest, tl: P.tlInterest } };
+  let made = moved(x, l, paid, E, P);
+  for (let n = 0; n < SETTLE_MOST; n++) {
+    const want = interestAt(x, made.e, made.p);
+    if (samePaid(want, paid)) break;
+    paid = want;
+    made = moved(x, l, paid, E, P);
+  }
+  return {
+    ...x, figures: { ...x.figures, est: made.e, proj: made.p },
+    ...(l.quasi ? { quasiEquity: true } : {}), ...(l.collateral ? { collateral: (x.collateral ?? 0) + l.collateral } : {}),
+  };
+}
+
+/** Each plan year's interest, on the bank's borrowing (`wc`) and on the term loans (`tl`). */
+interface Paid { e: { wc: number; tl: number }; p: { wc: number; tl: number } }
+const SETTLE_MOST = 60;
+const samePaid = (a: Paid, b: Paid) => a.e.wc === b.e.wc && a.e.tl === b.e.tl && a.p.wc === b.p.wc && a.p.tl === b.p.tl;
+const BALANCE = { wc: 'bankWc', tl: 'termLoans' } as const, INTEREST = { wc: 'wcInterest', tl: 'tlInterest' } as const;
+type Kind = keyof typeof BALANCE;
+const YEAR_IDS: YearId[] = ['a1', 'a2', 'a3', 'est', 'proj'];
+const num = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+/** A year's average borrowing of one kind: the year before's end and its own, halved; its own end alone when no year before
+ * is typed. `end` overrides the year's own end, `start` the year before's (the plan's figures). */
+function averageOf(x: CmaInput, id: YearId, k: Kind, end?: number, start?: number): number | undefined {
+  const i = YEAR_IDS.indexOf(id), own = end ?? x.figures[id]?.[BALANCE[k]], before = start ?? (i > 0 ? x.figures[YEAR_IDS[i - 1]]?.[BALANCE[k]] : undefined);
+  if (!num(own)) return undefined;
+  return num(before) ? (before + own) / 2 : own;
+}
+/** A year's own rate of interest: its interest over its average borrowing, when both are above nil. */
+function ownRate(x: CmaInput, id: YearId, k: Kind): number | undefined {
+  const avg = averageOf(x, id, k), paid = x.figures[id]?.[INTEREST[k]];
+  return avg !== undefined && avg > 0 && num(paid) && paid > 0 ? paid / avg : undefined;
+}
+/** The rate a plan year's interest moves at: its own; with no borrowing or no interest typed in it, the nearest year's
+ * that has one (the other plan year, then the audited years, latest first); none when no year of the books gives one, and
+ * that interest is then held as typed and said (`cmaInterestHeld`). */
+export function planRate(x: CmaInput, id: 'est' | 'proj', k: Kind): number | undefined {
+  const order: YearId[] = id === 'est' ? ['est', 'a3', 'a2', 'a1', 'proj'] : ['proj', 'est', 'a3', 'a2', 'a1'];
+  for (const y of order) { const r = ownRate(x, y, k); if (r !== undefined) return r; }
+  return undefined;
+}
+/** The interest each plan year needs on the plan's figures `e` and `p`: the typed interest, and the year's rate on what
+ * its average borrowing moved by, rounded up to the rupee (never kinder). The estimate starts from the audited year's end,
+ * which no lever moves; the projection from the estimate's end as the plan leaves it. */
+function interestAt(x: CmaInput, e: Figures, p: Figures): Paid {
+  const E = x.figures.est as Figures, P = x.figures.proj as Figures;
+  const one = (id: 'est' | 'proj', k: Kind, now: Figures, was: Figures, start?: number, startWas?: number) => {
+    const typed = was[INTEREST[k]], rate = planRate(x, id, k);
+    const avg = averageOf(x, id, k, now[BALANCE[k]], start), avgWas = averageOf(x, id, k, was[BALANCE[k]], startWas);
+    if (rate === undefined || avg === undefined || avgWas === undefined || Math.abs(avg - avgWas) < EPS) return typed;
+    return Math.max(0, up(typed + rate * (avg - avgWas)));
+  };
+  return {
+    e: { wc: one('est', 'wc', e, E), tl: one('est', 'tl', e, E) },
+    p: { wc: one('proj', 'wc', p, P, e.bankWc, E.bankWc), tl: one('proj', 'tl', p, P, e.termLoans, E.termLoans) },
+  };
+}
+/** Which interest the plan holds as typed, since no year of the books gives its rate: said beside the plan. */
+export function cmaInterestHeld(x: CmaInput): Kind[] {
+  return (['wc', 'tl'] as const).filter((k) => planRate(x, 'est', k) === undefined && planRate(x, 'proj', k) === undefined);
+}
+
+/** Each plan year's tax on its new profit before tax, by the year's own rule: who runs the business known, by the one tax
+ * function on top of the year's own tax (X3, LAW1); else at the year's own rate on the profit left after any loss set off
+ * (TAX1), never above the law's highest (TOP_RATE), or with no profit left the latest audited year's share
+ * (`booksTaxShare`), so a plan is never kinder than the law. A year whose profit and set-off are as typed keeps its tax. */
+function retax(x: CmaInput, E: Figures, P: Figures, pbtE: number, pbtP: number): [number, number] {
+  const fys = fyLabels(Number.isFinite(x.startYear) ? x.startYear : 2000);
+  // T13 (LAW1b): a firm's partners' pay and interest beyond the Act's limits are added back before the tax, each year by its
+  // own Act; more profit raises the pay allowed, so the add-back is worked again at the new profit (`partnersAddBack`).
+  const seen = (fy: string, n: number) => n + partnersAddBack(fy, n, x.partners, x.taxBy);
+  // TAX1 (D-POL-28): the estimate's loss carried into the projection is set off before tax, so more profit takes the same
+  // loss, never a larger share of it. Its business part takes only the business profit, never other income (TAX1b).
+  const sets = (pe: number, pp: number) => setOffLosses([{ fy: fys.est, pbt: seen(fys.est, pe), depreciation: E.depreciation, other: E.otherIncome },
+    { fy: fys.proj, pbt: seen(fys.proj, pp), depreciation: P.depreciation, other: P.otherIncome }]);
+  const was = [pbtOf(E), pbtOf(P)], now = [pbtE, pbtP], s1 = sets(was[0], was[1]), s2 = sets(pbtE, pbtP), by = borrowerOf(x.taxBy);
+  const one = (i: 0 | 1, T: number, fy: string) => {
+    const set = s1[i].setOff, set2 = s2[i].setOff;
+    if (Math.abs(now[i] - was[i]) < EPS && Math.abs(set - set2) < EPS) return T;
+    const base = seen(fy, was[i]) - set, base2 = seen(fy, now[i]) - set2;
+    // A typed tax on the whole profit, the loss not set off, reads as a rate above any the law has: the rate is then the
+    // law's highest (TOP_RATE), so the plan stays never kinder than the law and the tax never runs past the profit.
+    const own = (T * base2) / base;
+    return by ? Math.max(0, up(T + taxOn(Math.max(0, base2), by) - taxOn(Math.max(0, base), by)))
+      : base > 0 ? Math.max(0, up(set > 0 ? Math.min(own, TOP_RATE * base2) : own))
+      : Math.max(T, up(booksTaxShare(x) * Math.max(0, base2)));
+  };
+  return [one(0, E.tax, fys.est), one(1, P.tax, fys.proj)];
+}
+
+/** The levers written into fresh copies of the estimate's and the projection's figures, each year's interest as `paid`:
+ * the profit after tax each change leaves goes to the reserves (the estimate's carried into the projection's), and what the
+ * balance sheet then lacks is the bank's borrowing (past nil, cash). */
+function moved(x: CmaInput, l: CmaLevers, paid: Paid, E: Figures, P: Figures): { e: Figures; p: Figures } {
   const e = { ...E }, p = { ...P };
+  let gapE = 0, gapP = 0;
   if (l.sales && P.sales > 0) {
     const sales = up(P.sales * (1 + l.sales / GRID)), g = sales / P.sales;
     const materials = up(P.materials * g), otherDirect = up(P.otherDirect * g);
     const cos = P.materials + P.otherDirect + P.depreciation, cos2 = materials + otherDirect + P.depreciation;
     const stock = cos > 0 ? up((P.stock * cos2) / cos) : P.stock, debtors = up(P.debtors * g), creditors = down(P.creditors * g);
-    const pbt = pbtOf(P), pbt2 = pbt + (sales - P.sales) - (materials - P.materials) - (otherDirect - P.otherDirect);
-    // TAX1 (D-POL-28): the estimate's loss carried into the projection is set off before tax, so more profit takes the same
-    // loss, never a larger share of it. The projection's own rate is its tax over the profit left after the set-off; with no
-    // profit left, the latest audited year's (`booksTaxShare`), never none, so a plan is never kinder than the law.
-    // Its business part takes only the projection's business profit, never its other income (TAX1b); the depreciation all.
-    const fys = fyLabels(Number.isFinite(x.startYear) ? x.startYear : 2000);
-    // T13 (LAW1b): a firm's partners' pay and interest beyond the Act's limits are added back before the tax, each year by its
-    // own Act; more profit raises the pay allowed, so the add-back is worked again at the new profit (`partnersAddBack`).
-    const seen = (fy: string, n: number) => n + partnersAddBack(fy, n, x.partners, x.taxBy);
-    const setOn = (pbtP: number) => setOffLosses([{ fy: fys.est, pbt: seen(fys.est, pbtOf(E)), depreciation: E.depreciation, other: E.otherIncome },
-      { fy: fys.proj, pbt: seen(fys.proj, pbtP), depreciation: P.depreciation, other: P.otherIncome }])[1].setOff;
-    const set = setOn(pbt), set2 = setOn(pbt2), base = seen(fys.proj, pbt) - set, base2 = seen(fys.proj, pbt2) - set2;
-    // A typed tax on the whole profit, the loss not set off, reads as a rate above any the law has: the rate is then the
-    // law's highest (TOP_RATE), so the plan stays never kinder than the law and the tax never runs past the profit.
-    const own = (P.tax * base2) / base, by = borrowerOf(x.taxBy);
-    // X3 (LAW1): who runs the business known, the more profit is taxed by the one tax function, on top of the year's own tax.
-    const tax = by ? Math.max(0, up(P.tax + taxOn(Math.max(0, base2), by) - taxOn(Math.max(0, base), by)))
-      : base > 0 ? Math.max(0, up(set > 0 ? Math.min(own, TOP_RATE * base2) : own))
-      : Math.max(P.tax, up(booksTaxShare(x) * Math.max(0, base2))), more = pbt2 - tax - (pbt - P.tax);
-    Object.assign(p, { sales, materials, otherDirect, stock, debtors, creditors, tax, reserves: P.reserves + more });
-    fund(p, stock - P.stock + (debtors - P.debtors) - (creditors - P.creditors) - more);
+    Object.assign(p, { sales, materials, otherDirect, stock, debtors, creditors });
+    gapP += stock - P.stock + (debtors - P.debtors) - (creditors - P.creditors);
   }
   if (l.months) {
     const nE = monthsLeft(E), nP = monthsLeft(P);
@@ -190,22 +274,50 @@ export function withCmaLevers(x: CmaInput, l: CmaLevers): CmaInput {
       const due = Math.min(E.tlDue12, up((12 * E.termLoans) / (nE + l.months))), kept = E.tlDue12 - due;
       e.tlDue12 = due;
       p.termLoans += kept;
-      fund(p, -kept);
+      gapP -= kept;
     }
     if (nP !== undefined) p.tlDue12 = Math.min(p.termLoans, up((12 * p.termLoans) / (nP + l.months)));
   }
-  if (l.capital) for (const f of [e, p]) { f.capital += l.capital; fund(f, -l.capital); }
-  return {
-    ...x, figures: { ...x.figures, est: e, proj: p },
-    ...(l.quasi ? { quasiEquity: true } : {}), ...(l.collateral ? { collateral: (x.collateral ?? 0) + l.collateral } : {}),
-  };
+  if (l.capital) { e.capital += l.capital; p.capital += l.capital; gapE -= l.capital; gapP -= l.capital; }
+  Object.assign(e, { wcInterest: paid.e.wc, tlInterest: paid.e.tl });
+  Object.assign(p, { wcInterest: paid.p.wc, tlInterest: paid.p.tl });
+  const [taxE, taxP] = retax(x, E, P, pbtOf(e), pbtOf(p));
+  const moreE = pbtOf(e) - taxE - (pbtOf(E) - E.tax), moreP = pbtOf(p) - taxP - (pbtOf(P) - P.tax);
+  Object.assign(e, { tax: taxE, reserves: E.reserves + moreE });
+  Object.assign(p, { tax: taxP, reserves: P.reserves + moreE + moreP });
+  fund(e, gapE - moreE);
+  fund(p, gapP - moreE - moreP);
+  return { e, p };
+}
+
+/** The second computation of the settled levers (CONV3b): from the figures `y` returns alone, each year's interest is the
+ * typed interest less the year's rate on its typed average borrowing, plus that rate on the new average, within the rupee
+ * it is rounded up by; and each year's reserves have moved by just the profit after tax it moved by, the estimate's carried
+ * into the projection's. False when either fails, and the trial is then not taken. */
+export function leverCheck(x: CmaInput, y: CmaInput): boolean {
+  const E = x.figures.est as Figures | undefined, P = x.figures.proj as Figures | undefined;
+  const e = y.figures.est as Figures | undefined, p = y.figures.proj as Figures | undefined;
+  if (!E || !P || !e || !p) return E === e && P === p;
+  const a3 = x.figures.a3, mid = (start: number | undefined, end: number) => (num(start) ? start / 2 + end / 2 : end);
+  const years = [['est', e, E, a3?.bankWc, a3?.bankWc, a3?.termLoans, a3?.termLoans], ['proj', p, P, e.bankWc, E.bankWc, e.termLoans, E.termLoans]] as const;
+  for (const [id, now, was, wcNow, wcWas, tlNow, tlWas] of years) {
+    for (const k of ['wc', 'tl'] as const) {
+      const rate = planRate(x, id, k), typed = was[INTEREST[k]], got = now[INTEREST[k]];
+      const [sNow, sWas] = k === 'wc' ? [wcNow, wcWas] : [tlNow, tlWas];
+      const want = rate === undefined ? typed : Math.max(0, rate * mid(sNow, now[BALANCE[k]]) + (typed - rate * mid(sWas, was[BALANCE[k]])));
+      if (!(got >= want - 0.01 && got <= want + 1.01)) return false;
+    }
+  }
+  const np = (f: Figures) => pbtOf(f) - f.tax;
+  return Math.abs(e.reserves - E.reserves - (np(e) - np(E))) <= 0.01 && Math.abs(p.reserves - P.reserves - (np(e) - np(E)) - (np(p) - np(P))) <= 0.01;
 }
 
 /** A run of the CMA: the levels it misses and meets, or nothing when it cannot be worked. */
 interface Run { x: CmaInput; r: Cma; d: CmaDiagnosis; met: Set<RatioId> }
-const runOf = (x: CmaInput, c: Case, lv?: Levels): Run | undefined => {
+const runOf = (x: CmaInput, c: Case, lv?: Levels, base?: CmaInput): Run | undefined => {
   const r = cma(x);
   if (!isCma(r)) return undefined;
+  if (base && !leverCheck(base, x)) return undefined;
   const d = cmaDiagnose(r, x, c, lv);
   return { x, r, d, met: new Set(d.checks.filter((k) => k.meets).map((k) => k.id)) };
 };
@@ -280,7 +392,7 @@ export function cmaViable(x: CmaInput, c: Case, lv?: Levels): CmaViability | Nee
   const u0 = runOf(x, c, lv) as Run, missed = u0.d.misses, kept = keptOf(u0), d = u0.d;
   const out: CmaViability = { diagnosis: d, meets: !missed.length };
   const outcome = (u: Run): CmaOutcome => ({ fixes: missed.filter((id) => u.met.has(id)), still: u.d.misses });
-  const lever = (l: Partial<CmaLevers>) => runOf(withCmaLevers(x, { ...CMA_AS_TYPED, ...l }), c, lv);
+  const lever = (l: Partial<CmaLevers>) => runOf(withCmaLevers(x, { ...CMA_AS_TYPED, ...l }), c, lv, x);
   const none = (what: string) => `${what} alone meets none of the levels missed.`;
   const P = x.figures.proj as Figures, E = x.figures.est as Figures;
 
@@ -346,7 +458,8 @@ export function cmaViable(x: CmaInput, c: Case, lv?: Levels): CmaViability | Nee
 
 // ---- The levers together: the plan ----
 
-/** The ratios capital moves (interest stays as typed, so the DSCR, interest cover and fixed-asset cover do not). */
+/** The ratios capital moves on the balance sheet. It moves the DSCR and the interest cover too, through the interest the
+ * bank’s borrowing it repays no longer costs (CONV3b), but by little: the plan takes all of it only for these. */
 const CAPITAL_MOVES: RatioId[] = ['currentRatio', 'tolTnw', 'debtEquity'];
 
 export interface CmaPlan {
@@ -376,7 +489,7 @@ export function makeCmaPlan(x: CmaInput, c: Case, o: CmaPlanInput = {}): CmaPlan
   const E = x.figures.est as Figures, P = x.figures.proj as Figures, room = monthsRoom(x);
   const l: CmaLevers = { ...CMA_AS_TYPED, ...held }, atLimit: CmaLeverId[] = [];
   let fewest: CmaPlan['least'];
-  const at = (k: Partial<CmaLevers>) => runOf(withCmaLevers(x, { ...l, ...k }), c, o.levels);
+  const at = (k: Partial<CmaLevers>) => runOf(withCmaLevers(x, { ...l, ...k }), c, o.levels, x);
   let cur = at({});
   if (!cur) return { blocked: 'The levers as set leave no figures.' };
 
