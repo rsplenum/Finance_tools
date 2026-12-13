@@ -24,6 +24,37 @@ Every point of every review, one line each, so none is lost and none need be sai
 | O15 | "The fixes should be shared across all modules, we don't want to waste time fixing the same things again and again" (29-11-2026). **Again**: Rahul, 28-11-2026, ENGINE1 | **Rule of LAW1 and every row after**: one shared function, one cross-tool test (`tests/law-across.test.ts`) that fails when a fix lands in one tool only; the copies folded by ENGINE1 | `loan-cash-model` carry-across table |
 
 ## Every tool
+**UX-51 (13-12-2026), Rahul in chat: "Do a No-AI-Slop analysis … of the entire UI/UX and /web-design-guidelines critically analyse the current UI/UX of the website … do give the rationale behind every recognised fault and every given solution." And: "Replace AI-SLOP words and phrases like paper." Then: "save this analysis and make exactly two rows that fix all these." Rows UXR1 (layout and flow) and UXR2 (words); each point with its reason and fix in `docs/rows/UXR1.md`.** **Again** in kind: UX-50 (slop), UX-35 (space that looks squeezed), the say-it-once repeats (EL-7, D-10 point 3).
+
+| # | Point | Status | Reaches |
+|---|---|---|---|
+| UX-51.A1 | The DSCR answer at 1440 px: the "Every year" figures overlap | Open: UXR1 (`docs/rows/UXR1.md` A1) | show-dont-tell, walk-and-space |
+| UX-51.A2 | The same squeeze wraps "The lender's tests" one word per line; step names split | Open: UXR1 (`docs/rows/UXR1.md` A2) | show-dont-tell, walk-and-space |
+| UX-51.A3 | The project report's write-up numbered 1, 2, 3, 4, 8, 10 | Open: UXR1 (`docs/rows/UXR1.md` A3) | show-dont-tell, walk-and-space |
+| UX-51.A4 | The estimate's rail says "KEY RATIOS" over rupee cost heads | Open: UXR1 (`docs/rows/UXR1.md` A4) | show-dont-tell, walk-and-space |
+| UX-51.A5 | "Prepared 2026-12-13" beside 13-12-2026 elsewhere | Open: UXR1 (`docs/rows/UXR1.md` A5) | show-dont-tell, walk-and-space |
+| UX-51.A6 | "Instalments and interest it can pay" shown in red though it is good news | Open: UXR1 (`docs/rows/UXR1.md` A6) | show-dont-tell, walk-and-space |
+| UX-51.B7 | The first screen shows the step list twice, one an empty dashed copy in the rail | Open: UXR1 (`docs/rows/UXR1.md` B7) | walk-and-space, smooth-flow |
+| UX-51.B8 | The DSCR statement in the rail and in the preview; "The questions this statement answers" twice | Open: UXR1 (`docs/rows/UXR1.md` B8) | walk-and-space, smooth-flow |
+| UX-51.B9 | Downloads in up to three places on one page | Open: UXR1 (`docs/rows/UXR1.md` B9) | walk-and-space, smooth-flow |
+| UX-51.B10 | "Questions left" twice on one screen (projections, schedule) | Open: UXR1 (`docs/rows/UXR1.md` B10) | walk-and-space, smooth-flow |
+| UX-51.C | "Paper(s)" about 120 times, and other words people do not use (the table in the plan) | Open: UXR2 (`docs/rows/UXR1.md` C) | no-slop, lender-documents |
+| UX-51.C11 | "Your" and "my" switch on the DSCR | Open: UXR2 (`docs/rows/UXR1.md` C11) | no-slop, lender-documents |
+| UX-51.C12 | The DSCR's "Get the report" button | Open: UXR2 (`docs/rows/UXR1.md` C12) | no-slop, lender-documents |
+| UX-51.C13 | Money in three forms on one screen | Open: UXR2 (`docs/rows/UXR1.md` C13) | no-slop, lender-documents |
+| UX-51.D14 | The home has one button but names five jobs | Open: UXR1 (`docs/rows/UXR1.md` D14) | walk-and-space, smooth-flow |
+| UX-51.D15 | The hero sentence is 43 words | Open: UXR1 (`docs/rows/UXR1.md` D15) | walk-and-space, smooth-flow |
+| UX-51.D16 | Home on a phone: the arrow far from the button's words; a phrase broken mid-line | Open: UXR1 (`docs/rows/UXR1.md` D16) | walk-and-space, smooth-flow |
+| UX-51.D17 | Tools hide their H1 | Open: UXR1 (`docs/rows/UXR1.md` D17) | walk-and-space, smooth-flow |
+| UX-51.D18 | The phone's tool menu pill has no ▾ | Open: UXR1 (`docs/rows/UXR1.md` D18) | walk-and-space, smooth-flow |
+| UX-51.D19 | Question patterns differ between tools; Continue left in one, right in another | Open: UXR1 (`docs/rows/UXR1.md` D19) | walk-and-space, smooth-flow |
+| UX-51.D20 | The DSCR's step names change after answers | Open: UXR1 (`docs/rows/UXR1.md` D20) | walk-and-space, smooth-flow |
+| UX-51.D21 | The preview opens on a mostly blank cover | Open: UXR1 (`docs/rows/UXR1.md` D21) | walk-and-space, smooth-flow |
+| UX-51.D22 | Price cards: no "Free now" tag; the bottom edge missing | Open: UXR1 (`docs/rows/UXR1.md` D22) | walk-and-space, smooth-flow |
+| UX-51.D23 | The background dots look like dust (Rahul chose them, D-8: his call) | Open: UXR1 (`docs/rows/UXR1.md` D23) | walk-and-space, smooth-flow |
+| UX-51.E1 | No theme-color meta for light and dark | Open: UXR1 (`docs/rows/UXR1.md` E1) | accessibility |
+| UX-51.E2 | Stray spaces before commas in the hero's accessible name | Open: UXR1 (`docs/rows/UXR1.md` E2) | accessibility |
+
 **UX-50 (13-12-2026), Rahul in chat: "the pricing page appears to be AI slop … critically analyse the pricing, privacy and terms & conditions, about us, contact pages, i think they look like AI slop." Then, on the critique: "dont do CA compare at all, CA are our potential client. fix all you have found to be AI slop. record it and enforce checks for it so that we dont accidently build ai slop again in future. this is very important, top priority." Row SLOP1.** **Again** in kind: UX-42.4 (words added unasked), the say-it-once repeats (EL-7, D-10 point 3), UX-35 (space that looks retrofitted). Why it came back: all five pages were built on one legal-page template (`Policy.astro`) and filled with prose, and no check looked at how a page reads.
 
 | # | Point | Status | Reaches |
