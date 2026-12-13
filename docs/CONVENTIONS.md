@@ -106,7 +106,7 @@ A row with two words is counted by its first.
 | 68 | Days | Stock on cost of sales, debtors on sales, creditors on materials used; 365 days | Practice | A choice, said |
 | 69 | The turnover method | Need 25% of sales, own 5%, the limit the lower of need less margin and need less net working capital; ₹5 crore flagged | RBI-MSME para 6.1 only names the circular (row 33) | Not sure: a source to find |
 | 70 | The benchmarks | Current ratio 1.10 (1.00 at renewal), outside debt 5 to 6 times net worth, and the rest | Rahul's levels; no public source | A choice, settled: a lender's own |
-| 71 | Interest in the plan | Held as typed while more sales raise the borrowing | `loan-cash-model` rule 6 | **Wrong** by our own rule: CONV3b |
+| 71 | Interest in the plan | Moves with the borrowing: each year’s interest is the typed figure plus the year’s own rate on what its average borrowing moved by, settled as the profit and borrowing move together | `loan-cash-model` rule 6 | **Right** since CONV3b (D-POL-73) |
 | 72 | Losses of the audited years | Not carried into the years ahead | IT s.112(1): eight years | **Wrong**: TAX1 (its Left). Errs careful |
 | 73 | Term loans due within 12 months, in the years ahead | Held as typed | Arithmetic of a schedule the CMA does not have | A choice, said |
 | 74 | Tax by who runs the business | The shared function, when said | T10 to T12 | Right |
@@ -183,7 +183,7 @@ A row with two words is counted by its first.
 | CONV1 (done, 12-12-2026) | **Done** with CONV4, see `docs/rows/CONV1.md`. Was: **A subsidy lowers the cost the tax depreciates** (row 20): the report, and the DSCR where a subsidy is typed; a worked case by hand, with and without | S, high (money) |
 | CONV2 | **One definition a ratio, in the report and the CMA** (rows 40 to 42): the instalments due within 12 months in current liabilities; interest cover on Rahul's answer to Q8; debt to equity. Moves worked figures: `npm run map:take` | M, high |
 | CONV3 (report half done, 13-12-2026) | **Done** for row 34 (D-POL-72): the report's limit grows with the gap, drawn in full, its interest on it. Row 71 is CONV3b | M, high |
-| CONV3b | **The CMA plan's interest moves with its borrowing** (row 71): `engine/cma-plan.ts` holds interest as typed while more sales raise the bank borrowing and a longer term lowers what falls due | M, high |
+| CONV3b (done 13-12-2026) | **Done** for row 71 (D-POL-73): `engine/cma-plan.ts` moves each plan year's bank and term-loan interest with its average borrowing at the year's own rate, settled by a fixed point and worked again by `leverCheck` | M, high |
 | CONV4 (done in CONV1, 12-12-2026) | **Done**: the surcharge. Was: **The flat rate above ₹1 crore** (row 53): the surcharge, or words that say the rate is a firm's below ₹1 crore | S |
 | LAW1 | Rows 10 and 52 are its breaks 3 and 6: already its row | (its own) |
 | TAX1 | Row 72 is in its Left | (its own) |
