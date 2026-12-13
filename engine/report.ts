@@ -15,7 +15,7 @@ import { GUARANTEES, cgtmseRate, guaranteeFee, type FeeYear, type GuaranteeId } 
 import { guaranteeFeeCheck, pmegpCheck, reportCheck, workedLimitCheck } from './report-check';
 import { monthsCheck } from './dscr-check';
 import { soldBy } from './sold-by';
-import { borrowerOf, COMPANY_TAX, partnersNeeds, PROPRIETOR_TAX, TAXED_AS_BOOKED, type LossesBefore, type Partners } from './tax';
+import { borrowerOf, COMPANY_TAX, partnersNeeds, PROPRIETOR_TAX, TAXED_AS_BOOKED, type Dues, type LossesBefore, type Partners } from './tax';
 import { apart as readApart, castToTotal, inr } from './util';
 import RATIOS from './data/ratios.json';
 import { oddLimit, type Odd } from './odd';
@@ -69,6 +69,10 @@ export interface ReportInput {
   /** T13 (LAW1b), under More options: a firm's partners' pay and interest a year, counted in the fixed costs; the tax adds
    * back what passes the Act's limits for each year (`partnersAddBack`, through the DSCR's plan). Not given: within the limits. */
   partners?: Partners;
+  /** T6 (LAW1c), under More options: taxes, duties and the employer's PF and gratuity dues unpaid at the return's date, one
+   * sum (`Dues`, engine/tax.ts): added back for the tax in the year they are for, deducted in the year paid. Not given: paid
+   * on time, a stated assumption (`taxedAsBooked`). */
+  dues?: Dues;
   /** The cost of the project by head, in rupees; a head not given has none. */
   cost: Partial<Record<HeadId, number>>;
   /** The term loan: its amount and terms. */
@@ -148,8 +152,8 @@ export interface ReportYear {
   /** The guarantee fee in the year, a finance cost (0 without a guarantee). `interestAdded`, the part of `tlInterest` added
    * to the loan and not paid, not deducted for tax in its year; `released`, added interest the year's instalments repay,
    * deducted then; `partnersAdded`, a firm's partners' pay and interest above the year's limits (T13, LAW1b); `taxProfit`,
-   * the profit the tax sees before losses: pbt + interestAdded − released + partnersAdded (D-POL-29). */
-  guaranteeFee: number; pbt: number; interestAdded: number; released: number; partnersAdded: number; taxProfit: number; tax: number; pat: number;
+   * the profit the tax sees before losses: pbt + interestAdded − released + duesAdded + partnersAdded (D-POL-29). */
+  guaranteeFee: number; pbt: number; interestAdded: number; released: number; partnersAdded: number; /** T6 (LAW1c): unpaid dues back for the tax in their year, off (negative) in the year paid. */ duesAdded: number; taxProfit: number; tax: number; pat: number;
   /** `drawnToDate`, DRAW: the owner's drawings to the year's end, taken off the capital account (0 but for a proprietor). */
   capital: number; subsidy: number; retained: number; drawnToDate: number; netWorth: number; unsecured: number; termLoan: number;
   /** CONV2 (D-POL-74): the part of `termLoan` repaid in the next twelve months, a current liability in the ratios. */
@@ -603,7 +607,7 @@ export function projectReport(x: ReportInput): Report | Needs | Blocked {
   const drawn = fys.map((_, k) => (expansion ? drawMonth * 12 : part(drawMonth * 12, k)));
   const proj: ProjectionYear[] = rows.map((r, k) => ({
     fy: r.fy, pbdit: r.pbdit, assetIncome: 0, depreciation: r.depreciation, ...(apart ? { taxDepreciation: r.taxDepreciation } : {}), nonCash: r.preliminary, interestOther: r.wcInterest + r.guaranteeFee,
-    otherLoansInterest: 0, otherLoansPrincipal: 0, existingEmis: 0, taxBy: x.taxBy, ...(x.partners ? { partners: x.partners } : {}),
+    otherLoansInterest: 0, otherLoansPrincipal: 0, existingEmis: 0, taxBy: x.taxBy, ...(x.partners ? { partners: x.partners } : {}), ...(x.dues ? { dues: x.dues } : {}),
     ...(drawn[k] > 0 ? { drawings: drawn[k] } : {}),
   }));
   // TAX1: an expansion's losses carried in ride on the first year, as the DSCR's plan reads them (lossesBeforeOf), which asks
@@ -714,7 +718,7 @@ export function projectReport(x: ReportInput): Report | Needs | Blocked {
     }, val = (k: keyof typeof set) => (set[k]?.value !== undefined ? { [k]: set[k]?.value } : {});
     out.push({
       fy: r.fy, months: months[k], ...(drivers ? { utilisationPct: util[k] } : {}), ...(byProduct ? { products: byProduct } : {}), ...(expansion ? { today: r.today, line: r.line } : {}), sales: r.sales, variable: r.variable, fixed: r.fixed, ...(headed ? { heads } : {}), pbdit: r.pbdit, depreciation: r.depreciation, taxDepreciation: r.taxDepreciation, preliminary: r.preliminary,
-      tlInterest: p.interestTL, tlInterestNew: p.interestNew, tlInterestRunning: p.interestRunning, wcInterest: r.wcInterest, guaranteeFee: r.guaranteeFee, pbt: p.pbt, interestAdded: p.interestAdded, released: p.released, partnersAdded: p.partnersAdded ?? 0, taxProfit: p.taxProfit, tax: p.tax, pat: p.pat,
+      tlInterest: p.interestTL, tlInterestNew: p.interestNew, tlInterestRunning: p.interestRunning, wcInterest: r.wcInterest, guaranteeFee: r.guaranteeFee, pbt: p.pbt, interestAdded: p.interestAdded, released: p.released, partnersAdded: p.partnersAdded ?? 0, duesAdded: p.duesAdded ?? 0, taxProfit: p.taxProfit, tax: p.tax, pat: p.pat,
       capital, subsidy, retained, drawnToDate: drawnSoFar, netWorth, unsecured, termLoan: tlLeft, due12, wcLoan, creditors: lv.creditors, liabilities,
       grossBlock: blockCost, accumulated, netBlock, preliminaryLeft, stock: lv.stock, debtors: lv.debtors, cash, assets, flow,
       available: st.available, service: st.service, principal, principalRunning: plan.split[k].principalRunning, servicePrincipal: plan.years[k].principalTL ?? 0, serviceInterest: plan.years[k].interestTL ?? 0, ...(st.dscr !== undefined ? { dscr: st.dscr } : {}), counted: st.counted, contribution, fixedAll,

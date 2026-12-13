@@ -9,6 +9,7 @@ import { Peek, useStepPop } from '../worked/Sheet';
 import { CompanyRegime } from '../CompanyRegime';
 import { LoanDraws } from '../LoanDraws';
 import { PartnersBoxes } from '../Partners';
+import { DuesBoxes } from '../Dues';
 import { Fragment, type ComponentChildren } from 'preact';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { parseMonth } from '../../../engine/parse';
@@ -77,7 +78,7 @@ import { ClientBand, ClientLink, useClientFor } from '../clients/ForClient';
 import { Downloads } from '../Downloads';
 import {
   CGFMU, CGTMSE, MUDRA, PMEGP, PMEGP_SHED, REPORT_REVIEW_BY, pmegpConditions, activityOf, costLabel, simpleCostOf, withPurpose, KIND_CHOICES, PURPOSE_CHOICES, ACTIVITY_CHOICES, AREA_CHOICES, BORROWER_CHOICES, CATEGORY_CHOICES, EMPTY, HEADS, NO_PRODUCT, REPAYMENT_CHOICES, HOLIDAY_INTEREST_CHOICES, SCHEME_CHOICES,
-  COST_HEADS, MODE_WAYS, SECURITY_CHOICES, WC_CHOICES, ASSUMED_IN, canon, fixedMonthText, reasonOf, headsSum, holidayAssumed, periodLine, periodParts, repaymentView, wcByOf, workedBars, workedLine, aboveGapView, besideLine, type Mode,
+  COST_HEADS, MODE_WAYS, SECURITY_CHOICES, WC_CHOICES, ASSUMED_IN, canon, fixedMonthText, reasonOf, headsSum, holidayAssumed, periodLine, periodParts, duesYearsOf, repaymentView, wcByOf, workedBars, workedLine, aboveGapView, besideLine, type Mode,
   AS_TYPED, COLLATERAL_HINT, withProperty, amountOf, applyPlan, applySolution, assumptionsOf, boardOf, applyWay, answerPending, pendingOf, workView, guaranteeOf, mudraLine, plainOf, planOf, preview, sameLevers, statusText, tarunAsked, tidyAmount, undoPlan, viableOf,
   carryView, reportScenariosOf, heldOf, applyRepay, type CheckRow, type Repayment, type CarryView, type FixCard, type LeverId, type Levers, type PlanChange, type WorkCard, type WorkView, type PlanView, type ReportFacts, type ReportPreview, type ReportState,
   inputOf, type Scheme, type Security, type WcBy, type ViableView, type ViewRow, type ViewTable,
@@ -119,6 +120,7 @@ const BOXES: [string, string][] = [
   ['The year the business loss', 'fld-losses-fy'], ['The business loss brought', 'fld-losses-business'], ['The unabsorbed depreciation brought', 'fld-losses-depreciation'],
   ['The plant: what it can sell', 'fld-pending'], ['The shop: what it can sell', 'fld-pending'], ['The larger plant: its cost', 'fld-pending'],
   ['The partners’ pay a year', 'fld-partners-pay'], ['The interest to partners', 'fld-partners-interest'], ['The rate of interest to partners', 'fld-partners-rate'], ['The partners’ limits', 'fld-partners-pay'],
+  ['The dues unpaid', 'fld-dues-amount'], ['The year the unpaid dues are for', 'fld-dues-owed'], ['The year the unpaid dues are paid', 'fld-dues-paid'],
   ['Mudra: the term loan and', 'fld-tl-amount'], ['The term loan, subsidy and unsecured loans', 'fld-tl-amount'], ['Mudra: the loans come', 'fld-tarun'], ['CGTMSE: the loans', 'fld-security'], ['CGTMSE: the collateral', 'fld-collateral'], ['The guarantee fee', 'fld-feeRate'],
 ];
 // What a line is sold by (OR6), its picks in the engine's order.
@@ -644,6 +646,8 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
           {pro && s.borrower === 'firm' && <PartnersBoxes id="fld-partners" class="mt-6 pro-slot" value={s.partners} onChange={(f) => update((x) => ({ ...x, partners: f(x.partners ?? {}) }))} />}
           {/* DSCR8f: a company's regular rate, in Professional only; the concessional one is taken and said otherwise. */}
           {pro && <CompanyRegime id="fld-company-regime" class="mt-6 pro-slot" company={s.borrower === 'company'} value={s.companyRegime} onChange={(companyRegime) => update((x) => ({ ...x, companyRegime }))} />}
+          {/* T6 (LAW1c): dues unpaid at the return's date, in Professional only, so the default path keeps its count. */}
+          {pro && <DuesBoxes id="fld-dues" class="mt-6 pro-slot" years={duesYearsOf(s)} value={s.dues} onChange={(f) => update((x) => ({ ...x, dues: f(x.dues ?? {}) }))} />}
         </>)}
         {stepOf('scheme', <>
           <Choice name="fld-scheme" legend="A government scheme" quiet options={out.has('scheme:pmegp') ? SCHEME_CHOICES.filter((o) => o.value !== 'pmegp') : SCHEME_CHOICES} value={fs.scheme} columns

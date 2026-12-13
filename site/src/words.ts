@@ -42,6 +42,14 @@ export const SHARED = {
   partnersRate: 'At a rate of',
   partnersRateHint: (pct: number) => `As the deed sets it. Blank: within ${pct}%.`,
   partnersLine: 'Partners’ pay and interest above the limits',
+  /** Dues unpaid at the return’s date (LAW1c, T6): the same three answers in every tool. */
+  dues: 'Dues unpaid when the return is filed',
+  duesHint: 'GST, PF, a bonus or a bank’s interest still unpaid when the return is filed are deducted only in the year they are paid. Left blank, none.',
+  duesAmount: 'Unpaid',
+  duesOwed: 'For the year',
+  duesPaid: 'Paid in',
+  duesLater: 'After these years',
+  duesLine: 'Dues unpaid when the return is filed, less those paid',
 };
 
 /** The record's own codes ("(D-UX-47)", "(E2, D-DATA-09)") and its file names ("(docs/DSCR-RESEARCH.md)", "(benchmarks in

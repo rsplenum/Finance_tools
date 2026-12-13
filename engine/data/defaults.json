@@ -254,6 +254,19 @@
         "shown": "The profit as the books give it, with the firm’s partners’ pay and interest as you gave them: ₹{added} over the years above the Act’s limits, added back for the tax; taxes, duties and the employer’s provident fund and gratuity dues paid by the return’s due date",
         "brief": "Partners as you gave them",
         "reason": "The partners’ figures are yours; most businesses pay their dues on time, and a due unpaid at the return’s date raises the tax."
+      },
+      "duesGiven": {
+        "shown": "The profit as the books give it, with the dues unpaid at the return’s date as you gave them: ₹{dues} for {owed}, deducted for the tax {paid}; a firm’s partners’ interest and pay within the Act’s limits",
+        "brief": "Dues as you gave them",
+        "reason": "The dues are yours; the tax deducts them only in the year they are paid.",
+        "later": "after the years shown",
+        "in": "in {fy}",
+        "decided": "Claude, for LAW1c (13-12-2026): T6 asked as one sum, the year it is for and the year paid, under More options in every tool, on Rahul’s ruling of 13-12-2026 to take the recommended choice"
+      },
+      "bothGiven": {
+        "shown": "The profit as the books give it, with the firm’s partners’ pay and interest as you gave them (₹{added} over the years above the Act’s limits, added back for the tax) and the dues unpaid at the return’s date as you gave them: ₹{dues} for {owed}, deducted for the tax {paid}",
+        "brief": "Partners and dues as you gave them",
+        "reason": "The partners’ figures and the dues are yours; the tax deducts the dues only in the year they are paid."
       }
     },
     {

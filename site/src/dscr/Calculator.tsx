@@ -11,6 +11,8 @@
  * Figures: engine/dscr.ts only, via model.ts.
  */
 import { PartnersBoxes } from '../Partners';
+import { DuesBoxes } from '../Dues';
+import { duesYears } from '../dues-in';
 import { LossesBoxes } from '../Losses';
 import { Fragment } from 'preact';
 import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
@@ -488,6 +490,9 @@ export const needLinks = (s: State, p: Preview): { text: string; full: string; t
     // A firm's partners' figure not understood (T13): to its box under More options.
     const partner = n.startsWith('The interest to partners') ? 'interest' : n.startsWith('The rate of interest to partners') ? 'rate' : n.startsWith('The partners’ pay') ? 'pay' : undefined;
     if (partner) return { text: N.todo.short(n), full: n, to: `fld-dscr-partners-${partner}` };
+    // The dues unpaid at the return's date (T6): to their box.
+    const due = n.startsWith('The dues unpaid') ? 'amount' : n.startsWith('The year the unpaid dues are for') ? 'owed' : n.startsWith('The year the unpaid dues are paid') ? 'paid' : undefined;
+    if (due) return { text: N.todo.short(n), full: n, to: `fld-dscr-dues-${due}` };
     return { text: N.todo.short(n), full: n };
   });
 };
@@ -706,8 +711,11 @@ export function InPlace({ id, s, update, skip }: { id: string; s: State; update:
   if (id === 'pastSplit') return <PastSection s={s} update={update} y={y} />;
   if (id === 'drawings' || id === 'drawingsFlat') return <Drawings s={s} update={update} pre="in-" />;
   if (id === 'losses' || id === 'lossesBefore') return <LossesFields s={s} update={update} first={y.years[0] ?? ''} pre="in-" />;
-  if (id === 'taxedAsBooked' && taxedAsFirm(s, rowsOf(s)))
-    return <PartnersBoxes id="in-fld-dscr-partners" class="" value={s.partners} onChange={(f) => update((x) => ({ ...x, partners: f(x.partners ?? {}) }))} />;
+  // T6 (LAW1c): the dues unpaid at the return's date, for every borrower; a firm's partners above them (T13).
+  if (id === 'taxedAsBooked') return <div>
+    {taxedAsFirm(s, rowsOf(s)) && <PartnersBoxes id="in-fld-dscr-partners" class="mb-6" value={s.partners} onChange={(f) => update((x) => ({ ...x, partners: f(x.partners ?? {}) }))} />}
+    <DuesBoxes id="in-fld-dscr-dues" class="" years={duesYears(y.years)} value={s.dues} onChange={(f) => update((x) => ({ ...x, dues: f(x.dues ?? {}) }))} />
+  </div>;
   if (id === 'loanPurpose' || id === 'oneDraw') return <div><LoanDrawn s={s} update={update} bare /></div>;
   if (id === 'loanStart') {
     const f = loanFields(s, update, () => undefined);

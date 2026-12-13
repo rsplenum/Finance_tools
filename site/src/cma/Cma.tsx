@@ -7,6 +7,8 @@
  * model.ts and levers.ts.
  */
 import { PartnersBoxes } from '../Partners';
+import { DuesBoxes } from '../Dues';
+import { duesYears } from '../dues-in';
 import { autofill, afterDraw, BUTTON, keepYears, CellInput, Choice, Counter, Dash, FILLED, focusBox, Folded, HINT, How, Ledger, Section, STATE, TextField, Tick, InAppNote, Verdict, answerRule, LINK_BUTTON, goTo } from '../fields';
 import { Downloads } from '../Downloads';
 import { isoDate } from '../download';
@@ -85,6 +87,8 @@ export function TaxByBox({ s, update, was }: { s: CmaState; update: Update; was:
     <p class={HINT}>{was('fld-cma-taxby') ?? W.taxByHint}</p>
     <CompanyRegime id="fld-cma-regime" class="mt-4" company={s.taxBy === 'company'} value={s.companyRegime} onChange={(companyRegime) => update((x) => ({ ...x, companyRegime }))} />
     {s.taxBy === 'firm' && <PartnersBoxes id="fld-cma-partners" class="mt-4 max-w-xl" value={s.partners} onChange={(f) => update((x) => ({ ...x, partners: f(x.partners ?? {}) }))} />}
+    {/* T6 (LAW1c): dues unpaid at the return's date, for every borrower: the books' year's paid in the years ahead. */}
+    <DuesBoxes id="fld-cma-dues" class="mt-4 max-w-xl" years={duesYears([fyLabels(s.startYear).est, fyLabels(s.startYear).proj])} value={s.dues} onChange={(f) => update((x) => ({ ...x, dues: f(x.dues ?? {}) }))} />
   </div>;
 }
 
@@ -442,7 +446,7 @@ const docItem = (n: string) => {
   const to = `fld-cma-${DOC_BOXES.find(([w]) => n.startsWith(w))?.[1] ?? 'name'}`;
   return <li key={n}><a href={`#${to}`} onClick={goTo(to)} class="inline-flex min-h-6 items-center text-link">{n}</a></li>;
 };
-export function Download({ s, p, update, ahead, way }: { s: CmaState; p: CmaPreview; update: Update; ahead?: boolean | Pick<Ahead, 'losses' | 'taxBy' | 'partners'>; way?: CmaWay | '' }) {
+export function Download({ s, p, update, ahead, way }: { s: CmaState; p: CmaPreview; update: Update; ahead?: boolean | Pick<Ahead, 'losses' | 'taxBy' | 'partners' | 'duesGiven'>; way?: CmaWay | '' }) {
   const f = s.doc, set = (patch: Partial<CmaFacts>) => update((x) => ({ ...x, doc: { ...x.doc, ...patch } }));
   const own = docNeeds(f), ready = !!p.view && !p.blocked;
   const field = (id: keyof CmaFacts, label: string, hint?: string) =>

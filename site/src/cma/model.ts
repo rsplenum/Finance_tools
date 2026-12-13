@@ -4,6 +4,7 @@
  * Pure, no DOM. Figures: engine/cma.ts only.
  */
 import { partnersIn, type PartnersText } from '../partners-in';
+import { duesIn, type DuesText } from '../dues-in';
 import { taxByWho } from '../../../engine/tax';
 import { ALL_ANSWERED, questionsLeft } from '../verdict';
 import { ratioRows, type RatioRow } from '../../../engine/ratio-set';
@@ -36,6 +37,8 @@ export interface CmaState {
   companyRegime?: string;
   /** T13 (LAW1b), More options, for a firm: its partners’ pay and interest a year, and the rate the deed pays (`site/src/Partners.tsx`). */
   partners?: PartnersText;
+  /** T6 (LAW1c), More options: the dues unpaid at the return's date, the year they are for and the year paid (`site/src/Dues.tsx`). */
+  dues?: DuesText;
   /** TAX1's leftover, More options: the losses the latest return carries into the estimate's year, as typed (`site/src/Losses.tsx`). */
   losses?: LossesText;
 }
@@ -72,6 +75,7 @@ export function inputOf(s: CmaState): CmaInput {
   return { startYear: s.startYear, figures, existingLimit: amountOf(s.existingLimit), quasiEquity: s.quasi, ...(collateral !== undefined ? { collateral } : {}),
     ...(Object.keys(intangibles).length ? { intangibles } : {}), ...(s.taxBy ? { taxBy: taxByWho(s.taxBy, s.companyRegime) } : {}),
     ...(s.taxBy === 'firm' && partnersIn(s.partners) ? { partners: partnersIn(s.partners) } : {}),
+    ...(duesIn(s.dues) ? { dues: duesIn(s.dues) } : {}),
     ...(lossesOfText(s.losses) ? { lossesBefore: lossesOfText(s.losses) } : {}) };
 }
 

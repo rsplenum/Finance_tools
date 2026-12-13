@@ -24,7 +24,7 @@ import { leastWhole } from './util';
 import DATA from './data/ratios.json';
 import { cma, fyLabels, type Cma, type CmaInput, type CmaYear, type Figures, type YearId } from './cma';
 import { booksTaxShare, pbtOf } from './cma-ahead';
-import { borrowerOf, partnersAddBack, setOffLosses, taxOn, TOP_RATE } from './tax';
+import { borrowerOf, duesAddBack, partnersAddBack, setOffLosses, taxOn, TOP_RATE } from './tax';
 import { checkHead, levelFor, type Case, type Levels, type RatioCheck, type RatioId, type Shortfall } from './ratios';
 import { lossesNeedsOf, type Blocked, type Needs } from './dscr';
 
@@ -234,7 +234,8 @@ function retax(x: CmaInput, E: Figures, P: Figures, pbtE: number, pbtP: number):
   const fys = fyLabels(Number.isFinite(x.startYear) ? x.startYear : 2000);
   // T13 (LAW1b): a firm's partners' pay and interest beyond the Act's limits are added back before the tax, each year by its
   // own Act; more profit raises the pay allowed, so the add-back is worked again at the new profit (`partnersAddBack`).
-  const seen = (fy: string, n: number) => n + partnersAddBack(fy, n, x.partners, x.taxBy);
+  // T6 (LAW1c): the unpaid dues first, as the partners' book profit is worked after them; they do not move with profit.
+  const seen = (fy: string, n: number) => { const d = n + duesAddBack(fy, x.dues); return d + partnersAddBack(fy, d, x.partners, x.taxBy); };
   // TAX1 (D-POL-28): the estimate's loss carried into the projection is set off before tax, so more profit takes the same
   // loss, never a larger share of it. Its business part takes only the business profit, never other income (TAX1b). The
   // losses the latest return carries in come first (TAX1's leftover), once each has its year.

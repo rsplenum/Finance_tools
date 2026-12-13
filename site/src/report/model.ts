@@ -8,6 +8,8 @@ import { borrowerOf, taxByWho, taxedAsBooked } from '../../../engine/tax';
 import type { CoverStyle, Trade } from '../doc/cover-art';
 import { SHARED } from '../words';
 import { partnersIn, type PartnersText } from '../partners-in';
+import { duesIn, duesYears, type DuesText } from '../dues-in';
+import { fyRange } from '../../../engine/dscr';
 import type { LevelId } from '../../../engine/report-compose';
 import { ALL_ANSWERED, questionsLeft, verdictWords } from '../verdict';
 import { ASSUMED_SET, ASSUMPTIONS, COST_HEADS, HEADS, costsOf, MUDRA, PMEGP, REPORT_REVIEW_BY, limitAboveGap, mudraLevel, mudraShort, projectReport, workedLimit, WORKING_CAPITAL, type AboveGap, type Activity, type Area, type Category, type HeadId, type Report, type ReportInput, type ReportYear } from '../../../engine/report';
@@ -24,7 +26,7 @@ import { barsOf, causeOf, lockedMoves, verdictOf as benchCount, type Bar, type L
 import { compareRepayments, periodOf, type Way } from '../../../engine/repayment';
 import { reportMisfits, type ReportMisfit } from '../../../engine/report-links';
 import { monthText, scheduleView, type RepaymentWay, type ScheduleView } from '../worked/schedule';
-import { PERIOD_MONTHS, STEPPED, ScheduleRefused, instalmentsIn, stepOf, type HolidayInterest, type LoanTerms } from '../../../engine/loan';
+import { PERIOD_MONTHS, STEPPED, ScheduleRefused, fyAfter, instalmentsIn, stepOf, type HolidayInterest, type LoanTerms } from '../../../engine/loan';
 import { termsOfCard, type LoanCard } from '../dscr/worked';
 import { lossesOfText, lossesTyped, type LossesText } from '../losses-in';
 import { breaksView, lenderLine, runningOf, targetText, type LenderLine, type ReachView } from '../dscr/model';
@@ -62,6 +64,8 @@ export interface ReportState {
   borrower?: string;
   /** T13 (LAW1b), expert mode: a firm’s partners’ pay and interest a year, and the rate the deed pays (`site/src/Partners.tsx`). */
   partners?: PartnersText;
+  /** T6 (LAW1c), Professional: the dues unpaid at the return's date, the year they are for and the year paid (`site/src/Dues.tsx`). */
+  dues?: DuesText;
   /** DSCR8f (D-POL-30), Professional: a company's regular rate's id (engine/data/tax.json `companyRegular`); absent, the
    * concessional regime of section 200, the stated assumption (defaults.json `companyTax`). */
   companyRegime?: string;
@@ -301,10 +305,16 @@ export function assumptionsOf(s0: ReportState, years?: TaxYears) {
   };
   return ASSUMPTIONS.filter((a) => (shows[a.id] ?? true) && ('simple' in a ? simple(s) : true) && (s.salesBy !== 'typed' || (a.id !== 'utilisation' && a.id !== 'price'))
     && (a.id !== 'days' || days.length > 0) && (a.id !== 'utilisation' || s.utilisation === EMPTY.utilisation) && (a.id !== 'price' || s.priceGrowth === EMPTY.priceGrowth))
-    .map((a) => (a.id === 'taxedAsBooked' && s.borrower === 'firm' && partnersIn(s.partners) ? { ...a, ...taxedAsBooked(years?.partners ?? 0) }
+    .map((a) => (a.id === 'taxedAsBooked' && ((s.borrower === 'firm' && partnersIn(s.partners)) || duesIn(s.dues))
+      ? { ...a, ...taxedAsBooked(s.borrower === 'firm' && partnersIn(s.partners) ? years?.partners ?? 0 : undefined, duesIn(s.dues)) }
       : a.id === 'days' && days.length < 3 ? { ...a, brief: days.map((k) => `${k} ${EMPTY.days[k]} days`).join(', '), shown: days.map((k) => `${k} ${EMPTY.days[k]} days`).join(', ') }
       : a.id === 'simpleFunds' && s.scheme === 'pmegp' ? { ...a, shown: 'No unsecured loans' }
       : s.salesBy === 'expansion' && 'expansion' in a && a.expansion ? { ...a, ...(a.expansion as unknown as Partial<typeof a>) } : a));
+}
+/** The years the dues may be for (T6): from the year before the loan is drawn, through the loan's period. */
+export function duesYearsOf(s: ReportState): string[] {
+  const d = inputOf(s).loan?.disbursed, p = periodParts(s);
+  return d ? duesYears(fyRange(fyAfter(d, 0), Math.ceil((p?.months ?? 120) / 12) + 1)) : [];
 }
 /** Whether any of the report's years makes a loss, and whether any pays tax: which loss assumptions can apply (FLOW1). */
 export interface TaxYears { loss: boolean; taxed: boolean; /** T13: a firm's partners' add-back over all the years. */ partners?: number }
@@ -536,6 +546,7 @@ function fieldsOf(s: ReportState): ReportInput {
   return {
     taxBy: taxByWho(s.borrower, s.companyRegime),
     ...(s.borrower === 'firm' && partnersIn(s.partners) ? { partners: partnersIn(s.partners) } : {}),
+    ...(duesIn(s.dues) ? { dues: duesIn(s.dues) } : {}),
     cost: Object.fromEntries(HEADS.map((h) => [h.id, opt(s.cost[h.id])]).filter(([, v]) => v !== undefined)),
     loan: {
       amount: amountOf(s.loan.amount), ratePct: plainOf(s.loan.ratePct), disbursed: parseMonth(s.loan.disbursed), moratoriumMonths: plainOf(s.loan.moratoriumMonths),
@@ -731,9 +742,10 @@ export function viewOf(r: Report, x?: ReportInput, exact: Report = r): ReportVie
       // And a firm's partners paid above the year's limits are added back for the tax (T13, LAW1b).
       // And the tax's own depreciation, written-down value at its rates, half a year for an asset first used under 180
       // days, where it differs from the books' (SIM1p): the bridge from the books' profit to the tax's (READ, 05-12-2026).
-      ...(any((y) => y.interestAdded) || any((y) => y.released) || any((y) => y.partnersAdded) || apart ? [
+      ...(any((y) => y.interestAdded) || any((y) => y.released) || any((y) => y.partnersAdded) || any((y) => y.duesAdded) || apart ? [
         ...(any((y) => y.interestAdded) || any((y) => y.released) ? [line(ys, r.idc.way === 'lump' ? 'Add: holiday interest owed on the loan, not yet paid nor deducted for tax' : 'Add: interest added to the loan, not paid, not yet deducted for tax', (y) => y.interestAdded),
           line(ys, r.idc.way === 'lump' ? 'Less: holiday interest paid in the year, deducted then' : 'Less: added interest repaid in the year, deducted then', (y) => y.released)] : []),
+        ...(any((y) => y.duesAdded) ? [line(ys, `Add: ${SHARED.duesLine.charAt(0).toLowerCase()}${SHARED.duesLine.slice(1)}`, (y) => y.duesAdded)] : []),
         ...(any((y) => y.partnersAdded) ? [line(ys, `Add: ${SHARED.partnersLine.charAt(0).toLowerCase()}${SHARED.partnersLine.slice(1)}`, (y) => y.partnersAdded)] : []),
         ...(apart ? [line(ys, 'Add: depreciation in the books', (y) => y.depreciation), line(ys, 'Less: depreciation the tax allows', (y) => y.taxDepreciation)] : []),
         line(ys, 'Profit for tax', (y) => y.taxProfit, 'total')] : []),
