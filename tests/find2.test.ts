@@ -18,6 +18,9 @@ import { lenderReadings } from '../engine/what-if';
 import { reportPaper, type Paper } from '../engine/prove/paper';
 import { ask } from '../engine/prove/questions';
 import { cureText, partNote } from '../site/src/board-model';
+import { causeOf, barsOf } from '../engine/mend';
+import { composeReport, plainText, type Composed } from '../engine/report-compose';
+import { specimenInput, SPECIMEN_STATES } from '../site/src/report/specimen';
 
 type PartCheck = RatioCheck & { partFirst?: { fy: string; months: number; value?: number } };
 
@@ -121,5 +124,54 @@ describe('Fbde0: the sales target no longer doubled to mend six months of sales'
     const p = reportPaper(x, { name: 'Seed 1600 (made up)', deep: true }) as Paper;
     expect(p.moves.flatMap((m) => m.named ?? []).every((n) => n.fy !== '2026-27')).toBe(true);
     expect(ask(p).filter((q) => q.id === 'binds' || q.id === 'kinds')).toEqual([]);
+  });
+});
+
+describe('the check that makes it work reads the same years as the lowest (review of FIND2)', () => {
+  // The usual business, sales seven months after the draw, no holiday, fixed costs a quarter of sales: the part year's DSCR
+  // (about 0.21) is under the first full year's (about 0.79), and both miss. The cause is the year `r.lowest` names.
+  const w = usualWorld(1);
+  Object.assign(w.facts, { monthsToStart: 7, holiday: 0, fixedPct: 25 });
+  const x = inputsOf(w).report, r = projectReport(x) as Report, d = diagnose(r, x), level = 1.25;
+  const part = r.years.find((y) => y.fy === '2026-27')!, low = r.lowest!;
+
+  test('the cause is the first full year, never the part year, and its short is worked again from that year', () => {
+    expect(r.partFirst?.fy).toBe('2026-27');
+    expect(part.dscr!).toBeLessThan(low.dscr);
+    const c = causeOf(r, d)!;
+    expect(c.fy).toBe(low.fy);
+    const y = r.years.find((v) => v.fy === low.fy)!;
+    expect(c.short).toBeCloseTo((level - y.available / y.service) * y.service, 0);
+  });
+
+  test('the part year\'s bar is drawn, with nothing short: shown, not judged', () => {
+    const bars = barsOf(r, level);
+    expect(bars.find((b) => b.fy === '2026-27')?.short).toBe(0);
+    expect(bars.find((b) => b.fy === low.fy)!.short).toBeGreaterThan(0);
+  });
+});
+
+describe('the paper never says "every year" when the part year is under the level (review of FIND2)', () => {
+  // The laundry specimen with sales from January 2027 and a holiday of two months: 2026-27 has three months of sales and a
+  // DSCR under 1.25, the full years well above. The snacks specimen, the same months, keeps its part year above 1.25.
+  const at = (id: 'laundry' | 'snacks') => specimenInput(id, { ...SPECIMEN_STATES[id], sellFrom: '2027-01', loan: { ...SPECIMEN_STATES[id].loan, moratoriumMonths: '2' } });
+
+  test('the laundry: the part year named, its DSCR shown and not judged; room said of every full year of sales', () => {
+    const ci = at('laundry'), r = projectReport(ci.input) as Report, part = r.years.find((y) => y.fy === '2026-27')!;
+    expect(r.partFirst).toEqual({ fy: '2026-27', months: 3 });
+    expect(part.dscr!).toBeLessThan(1.25);
+    const text = plainText(composeReport(ci) as Composed);
+    expect(text).toContain(`2026-27 has 3 months of sales, so its ${part.dscr!.toFixed(2)} times what is due is shown, not judged`);
+    expect(text).toContain('with room in every full year of sales');
+    expect(text).not.toMatch(/with room in every year|In every year the business earns/);
+  });
+
+  test('the snacks: the part year above the level, so every year is true and is said', () => {
+    const ci = at('snacks'), r = projectReport(ci.input) as Report;
+    expect(r.partFirst?.fy).toBe('2026-27');
+    expect(r.years[0].dscr!).toBeGreaterThan(1.25);
+    const text = plainText(composeReport(ci) as Composed);
+    expect(text).toContain('with room in every year');
+    expect(text).not.toContain('shown, not judged');
   });
 });

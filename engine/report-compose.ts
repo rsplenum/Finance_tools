@@ -157,7 +157,7 @@ const CONDITIONS = [
   'lowFirst', 'lowAbove', 'bepOver', 'bepAllClear', 'bepFallsEach', 'bepClearLater', 'bepFalls', 'profit1', 'profit2', 'patGrows',
   'pricesFlat', 'written', 'severeSafe', 'downSafe', 'severeShort', 'downShort', 'irr', 'machines', 'lateCases', 'pack', 'quotes',
   'quote.building', 'quote.machinery', 'slowestSaid', 'years3', 'avgPart', 'avgPartShort', 'buyers', 'sellers', 'expansion',
-  'packRisks', 'monthsShort', 'monthsTotalShort', 'monthsEven', 'guarantee', 'holiday', 'better', 'wcTyped',
+  'packRisks', 'monthsShort', 'monthsTotalShort', 'monthsEven', 'guarantee', 'holiday', 'better', 'wcTyped', 'partLow',
 ] as const;
 type Condition = (typeof CONDITIONS)[number];
 export const CONDITION_IDS: readonly string[] = CONDITIONS;
@@ -170,6 +170,12 @@ export function digitIn(text: string): boolean {
 }
 
 /* ---------- Figures, as printed ---------- */
+
+/** The new unit's part first year with its DSCR, when it counts (D-POL-58: shown, never judged; `r.lowest` skips it). */
+function partYear(r: Report): { fy: string; months: number; dscr: number } | undefined {
+  const y = r.partFirst && r.years.find((v) => v.fy === r.partFirst?.fy && v.counted && v.dscr !== undefined);
+  return y ? { fy: y.fy, months: (r.partFirst as { months: number }).months, dscr: y.dscr as number } : undefined;
+}
 
 /** The paper's own forms, on purpose: two places in lakh with the true minus (−), never 'about' (util `lakhCrore`); the unit is util's. */
 const lk = (v: number) => `${v < -0.005 * LAKH ? '−' : ''}${(Math.abs(v) / LAKH).toFixed(2)}`;
@@ -249,6 +255,8 @@ class Composer {
       monthly: x.loan.frequency !== 'quarterly',
       'reading.comfortable': reading === 'comfortable', 'reading.tight': reading === 'tight', 'reading.short': reading === 'short',
       lowFirst: low.fy === ys[0].fy,
+      // D-POL-58: a part first year is shown, never judged; when its DSCR is under the level, "every year" says "every full year of sales".
+      partLow: (partYear(r)?.dscr ?? Infinity) < lowLevel,
       lowAbove: low.dscr >= lowLevel,
       avgPart: !!r.without, avgPartShort: !!r.without && r.without.average < avgLevel - 1e-9,
       bepOver: bep[0] > 100,
@@ -335,6 +343,7 @@ class Composer {
       instalment: fig(`₹${inr(Math.round(r.firstInstalment))}`), idc: fig(lakh(idcShown)),
       'dscr.avg': fig(x2(r.average as number)), 'dscr.low': fig(x2(low.dscr)), 'dscr.low.fy': fig(low.fy),
       'dscr.avg.part': r.without ? fig(x2(r.without.average)) : undefined, 'dscr.part.fy': r.without ? fig(r.without.fy) : undefined,
+      ...(() => { const p = partYear(r); return p ? { 'dscr.first': fig(x2(p.dscr)), 'dscr.first.fy': fig(p.fy), 'first.months': fig(`${p.months} month${p.months === 1 ? '' : 's'}`) } : {}; })(),
       'level.avg': fig(x2(this.level('dscrAverage'))), 'level.low': fig(x2(this.level('dscrLowest'))), just: fig(x2(1)),
       'fy.1': fig(ys[0].fy), 'use.1': ys[0].utilisationPct !== undefined ? fig(pct(ys[0].utilisationPct)) : undefined,
       'use.3': ys[2]?.utilisationPct !== undefined ? fig(pct(ys[2].utilisationPct)) : undefined,

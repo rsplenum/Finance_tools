@@ -522,13 +522,13 @@ Rule `ch.assume`.
 | `cases.value` | {case.label}: {case.says} |
 | `cases.backs` | Assumed: sizes chosen for this kind of business, to be set from a dated source |
 
-#### `close` version 3
+#### `close` version 4
 
 Rule `ch.close`.
 
 | Part | Words |
 |---|---|
-| `text` | when `reading.comfortable`: [one?The proprietor asks\|The partners ask] [wc?a term loan of {loan} and a working-capital limit of {wc}\|a term loan of {loan}] for a project costing {cost}. On what the figures assume, the business pays the bank with room in every year[has.cases?, and Chapter 9 shows how much room is left if things go worse\|].<br>when `reading.tight`: [one?The proprietor asks\|The partners ask] [wc?a term loan of {loan} and a working-capital limit of {wc}\|a term loan of {loan}] for a project costing {cost}. On what the figures assume, the loan is paid in every year, with the least room in {dscr.low.fy}[has.cases?; Chapter 9 shows the money [one?{who}\|the partners] would need to find if things go worse\|].<br>else: [one?The proprietor asks\|The partners ask] a term loan of {loan} for a project costing {cost}. On what the figures assume, the cash falls short of what is owed in {dscr.low.fy}; the report shows where, and by how much. |
+| `text` | when `reading.comfortable` and `partLow`: [one?The proprietor asks\|The partners ask] [wc?a term loan of {loan} and a working-capital limit of {wc}\|a term loan of {loan}] for a project costing {cost}. On what the figures assume, the business pays the bank with room in every full year of sales[has.cases?, and Chapter 9 shows how much room is left if things go worse\|].<br>when `reading.comfortable`: [one?The proprietor asks\|The partners ask] [wc?a term loan of {loan} and a working-capital limit of {wc}\|a term loan of {loan}] for a project costing {cost}. On what the figures assume, the business pays the bank with room in every year[has.cases?, and Chapter 9 shows how much room is left if things go worse\|].<br>when `reading.tight` and `partLow`: [one?The proprietor asks\|The partners ask] [wc?a term loan of {loan} and a working-capital limit of {wc}\|a term loan of {loan}] for a project costing {cost}. On what the figures assume, the loan is paid in every full year of sales, with the least room in {dscr.low.fy}[has.cases?; Chapter 9 shows the money [one?{who}\|the partners] would need to find if things go worse\|].<br>when `reading.tight`: [one?The proprietor asks\|The partners ask] [wc?a term loan of {loan} and a working-capital limit of {wc}\|a term loan of {loan}] for a project costing {cost}. On what the figures assume, the loan is paid in every year, with the least room in {dscr.low.fy}[has.cases?; Chapter 9 shows the money [one?{who}\|the partners] would need to find if things go worse\|].<br>else: [one?The proprietor asks\|The partners ask] a term loan of {loan} for a project costing {cost}. On what the figures assume, the cash falls short of what is owed in {dscr.low.fy}; the report shows where, and by how much. |
 
 #### `table.open` version 2
 
@@ -702,14 +702,14 @@ Rule `summary`.
 | `head.usual` | Benchmark |
 | `note` | Dashes in the drawing: the benchmarks. |
 
-#### `summary.favour` version 2
+#### `summary.favour` version 3
 
 Rule `summary.favour`.
 
 | Part | Words |
 |---|---|
 | `title` | In its favour |
-| `low` | when `lowAbove`: In every year the business earns at least {dscr.low} times what it owes the bank, above the usual {level.low}. |
+| `low` | when `lowAbove` and `partLow`: From the first full year of sales, in every year the business earns at least {dscr.low} times what it owes the bank, above the usual {level.low}.<br>when `lowAbove`: In every year the business earns at least {dscr.low} times what it owes the bank, above the usual {level.low}. |
 | `severe` | when `severeSafe`: Even if things go much worse, the business does not run out of cash in any year. |
 | `written` | when `written`: {written.lead} put it in writing: {written.names}. |
 | `trade` | [one?The proprietor knows\|The partners know] the trade: {past}. |
@@ -880,26 +880,26 @@ Rule `ch.repay`.
 |---|---|
 | `text` | Lenders measure this with the debt service coverage ratio, the DSCR: the cash a year’s business leaves to pay the loan, divided by what the bank is owed that year in interest and instalments. At one the business earns just enough; lenders usually look for at least {level.low} in any one year and {level.avg} over the whole loan. |
 
-#### `picture.cover-by-year` version 3
+#### `picture.cover-by-year` version 4
 
 Rule `ch.repay`.
 
 | Part | Words |
 |---|---|
-| `title` | when `reading.comfortable`: The business covers what it owes the bank with room in every year<br>when `reading.tight`: Enough to pay in every year; the room is thin in {dscr.low.fy}<br>else: In {dscr.low.fy} the business cannot pay from its own cash |
+| `title` | when `reading.comfortable` and `partLow`: The business covers what it owes the bank with room in every full year of sales<br>when `reading.comfortable`: The business covers what it owes the bank with room in every year<br>when `reading.tight` and `partLow`: Enough to pay in every full year of sales; the room is thin in {dscr.low.fy}<br>when `reading.tight`: Enough to pay in every year; the room is thin in {dscr.low.fy}<br>else: In {dscr.low.fy} the business cannot pay from its own cash |
 | `note` | DSCR, times: each year against what lenders usually look for in any one year ({level.low}), and over the whole loan against the usual {level.avg}. At {just} the business earns just enough. |
 | `head` | Times |
 | `dscr` | DSCR |
 | `over` | Over the loan |
 | `part` | Over the loan without {dscr.part.fy}, the last part year |
 
-#### `reading.dscr` version 4
+#### `reading.dscr` version 5
 
 Rule `ch.repay`.
 
 | Part | Words |
 |---|---|
-| `text` | when `reading.comfortable`: In every year the business earns at least {dscr.low} times what it must pay the bank, above the {level.low} lenders usually look for. Over the whole loan it earns {dscr.avg} times what is due, against the usual {level.avg}.[avgPart? Without {dscr.part.fy}, the last part year, which counts a whole year’s cash against only the instalments that fall in it, it earns {dscr.avg.part} times; lenders read both.]<br>when `reading.tight` and `lowFirst`: The business can pay in every year, but the first year is thin: in {dscr.low.fy} it earns {dscr.low} times what it must pay, [lowAbove?above\|below] the {level.low} lenders usually look for in any one year. Over the whole loan it earns {dscr.avg} times, against the usual {level.avg}.[avgPart? Without {dscr.part.fy}, the last part year, it earns {dscr.avg.part} times; lenders read both.][has.cases? Chapter 9 shows what happens if the first year goes worse.\|]<br>when `reading.tight`: The business can pay in every year, with the least room in {dscr.low.fy}: {dscr.low} times what it must pay, [lowAbove?above\|below] the {level.low} lenders usually look for in any one year. Over the whole loan it earns {dscr.avg} times, against the usual {level.avg}.[avgPart? Without {dscr.part.fy}, the last part year, it earns {dscr.avg.part} times; lenders read both.]<br>else: In {dscr.low.fy} the business does not earn enough to pay the bank: it earns {dscr.low} times what is due. The gap must come from the owners, or the loan’s size or term must change before it is asked for. |
+| `text` | when `reading.comfortable` and `partLow`: {dscr.first.fy} has {first.months} of sales, so its {dscr.first} times what is due is shown, not judged: lenders read the years from the first full year of sales. From then on, in every year the business earns at least {dscr.low} times what it must pay the bank, above the {level.low} lenders usually look for. Over the whole loan, {dscr.first.fy} included, it earns {dscr.avg} times what is due, against the usual {level.avg}.[avgPart? Without {dscr.part.fy}, the last part year, it earns {dscr.avg.part} times; lenders read both.]<br>when `reading.tight` and `partLow`: {dscr.first.fy} has {first.months} of sales, so its {dscr.first} times what is due is shown, not judged: lenders read the years from the first full year of sales. From then on the business can pay in every year, with the least room in {dscr.low.fy}: {dscr.low} times what it must pay, [lowAbove?above\|below] the {level.low} lenders usually look for in any one year. Over the whole loan, {dscr.first.fy} included, it earns {dscr.avg} times, against the usual {level.avg}.[avgPart? Without {dscr.part.fy}, the last part year, it earns {dscr.avg.part} times; lenders read both.]<br>when `reading.comfortable`: In every year the business earns at least {dscr.low} times what it must pay the bank, above the {level.low} lenders usually look for. Over the whole loan it earns {dscr.avg} times what is due, against the usual {level.avg}.[avgPart? Without {dscr.part.fy}, the last part year, which counts a whole year’s cash against only the instalments that fall in it, it earns {dscr.avg.part} times; lenders read both.]<br>when `reading.tight` and `lowFirst`: The business can pay in every year, but the first year is thin: in {dscr.low.fy} it earns {dscr.low} times what it must pay, [lowAbove?above\|below] the {level.low} lenders usually look for in any one year. Over the whole loan it earns {dscr.avg} times, against the usual {level.avg}.[avgPart? Without {dscr.part.fy}, the last part year, it earns {dscr.avg.part} times; lenders read both.][has.cases? Chapter 9 shows what happens if the first year goes worse.\|]<br>when `reading.tight`: The business can pay in every year, with the least room in {dscr.low.fy}: {dscr.low} times what it must pay, [lowAbove?above\|below] the {level.low} lenders usually look for in any one year. Over the whole loan it earns {dscr.avg} times, against the usual {level.avg}.[avgPart? Without {dscr.part.fy}, the last part year, it earns {dscr.avg.part} times; lenders read both.]<br>else: In {dscr.low.fy} the business does not earn enough to pay the bank: it earns {dscr.low} times what is due. The gap must come from the owners, or the loan’s size or term must change before it is asked for. |
 
 #### `table.cash-for-loan` version 2
 
