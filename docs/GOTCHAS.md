@@ -358,3 +358,11 @@ Traps met in earlier sessions, moved out of `docs/HANDOFF.md` on 04-10-2026 so t
 - **The plot and the sewer were one rule in `choices.ts`** (both "a new house only"): the building takes the plot box, never the sewer, so they are two items now. A choice shared by kinds goes per item, never one rule for two.
 - **A building's drawing must not follow the plot's length**: its open cars can make the plot 600 ft long and the building a dot. The strip is drawn at most `max(l × 0.6, 12 m)` and cut short across a break line; the scale (`px`) and the paving's rect both use the drawn length, `PL − short`.
 - **Walking the estimate's wizard in Playwright**: a radio is hidden until its step is reached, so click `est-next` until it shows; back to the Building step from the estimate is `est-bar-home` at 1440 (`est-head-home` does not reach it) and `est-back` twice at 390. Use the browser's own `require('playwright')` from the scratchpad, not the repo's version.
+
+## PROVE6 (13-12-2026): more of your own money
+
+- **A case's words in `docs/PROVE.md` leave out the year** (`caseWords`, `engine/prove/`): when a case "meets when tried again", rebuild its whole world from the kept JSON before calling it mended; PROVE6's least case missed on every year and borrower all along.
+- **Cash kept in the business is set by the largest shortfall over every judged year, not the worst ratio's year** (`own` in `engine/viable.ts`): TOL/TNW's need grows with sales as creditors do, so its last year sets the money while the current ratio's worst year is the first; take the max over `judgedYears` and each ratio, and bisect the report itself as the other route.
+
+## FIND6 (13-12-2026): a heading counted by its size
+- **Every tool's h1 is sr-only, 1 by 1 px** (the step's question is the visible h2): a probe that counts headings with a size filter (`width > 1`, the journeys' `vis`) sees none and reports "0 main headings" on every page. Count a heading by what a screen reader reads (not `display: none`, `visibility: hidden`, `[hidden]`, `aria-hidden` or `inert`), page-wide.

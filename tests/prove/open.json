@@ -2,13 +2,6 @@
   "note": "Where each finding of the proving ground and the journeys stands (docs/PROVE.md, docs/FINDINGS.md): the row in docs/TODO.md that will mend it, or \"right\" when a person judged the tool right to give it. A break, a disagreement or a jump not listed here fails the short run (tests/prove/prove.sim.test.ts). A page finding's kind is \"page:<rule>\" and its check \"<way> <screen>: <note>\", ending in … to match the start.",
   "open": [
     {
-      "kind": "silent",
-      "tool": "report",
-      "check": "what would mend it: a level is missed and no change is offered",
-      "row": "PROVE6",
-      "why": "a verdict with nothing the user can do about it"
-    },
-    {
       "kind": "refuses",
       "tool": "report",
       "check": "the report asks for: The term loan: the holiday ends before the first sales, so an instalment falls due in a year with no sales to set it against. Mend it with a holiday o",
