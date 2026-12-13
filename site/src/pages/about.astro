@@ -1,16 +1,16 @@
 ---
 /**
  * About (ADS1, REV1's tradeoff 5, D-BIZ-16): who runs the site and why, short, linked from every footer. Laid out as a
- * policy page without the draft mark. The owner's details only as D-BIZ-07 allows them: the firm's name, as the terms
- * give it; its town, the email and the officer on Contact alone; no PAN or GSTIN (CLAUDE.md rule 19).
+ * policy page without the draft mark. The owner's details only as D-BIZ-07 allows them: the name Arthaganit alone, no firm
+ * named (Rahul, 13-12-2026); the town, the email and the officer on Contact alone; no PAN or GSTIN (CLAUDE.md rule 19).
  */
 import Policy from '../Policy.astro';
-import { FIRM, SITE_NAME } from '../site';
+import { SITE_NAME } from '../site';
 import { HOW_MANY, LIVE } from '../prices';
 
 const sections = [
-  { h: 'Who runs it', p: [
-    `${SITE_NAME} is run by ${FIRM.name}, ${FIRM.kind} in India. You can reach us through the [Contact](/contact/) page.`,
+  { h: 'Who we are', p: [
+    `${SITE_NAME} is made and run in India. You can reach us through the [Contact](/contact/) page.`,
   ] },
   { h: 'Why it exists', p: [
     'Before a business loan, a lender asks for papers such as a DSCR statement, CMA data or a project report. Most borrowers pay someone to make them, wait days, and never see how the figures were worked out.',

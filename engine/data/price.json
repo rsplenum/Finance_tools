@@ -52,7 +52,7 @@
   "gst": {
     "charged": false,
     "chargedDate": "2026-12-13",
-    "chargedSource": "Rahul, 13-12-2026 (row GST1): show prices without GST until Tripadi International's GST registration is done. A person not registered may not collect any amount as GST (CGST Act 2017, s. 32(1)).",
+    "chargedSource": "Rahul, 13-12-2026 (row GST1): show prices without GST until the GST registration is done. A person not registered may not collect any amount as GST (CGST Act 2017, s. 32(1)).",
     "chargedWhy": "Off: each paper costs its price alone, with no GST line, and the Worker charges the same sum. Set true once the registration is done: \"+ GST\" at the rate below comes back on every page, the gate and the charge.",
     "pct": 18,
     "sure": "review",

@@ -14,14 +14,14 @@ Every page's footer links all eight, and each page is live at arthaganit.com onc
 | Terms and conditions | `/terms/`: paying for a paper, courts at Moradabad |
 | Privacy policy | `/privacy/` |
 | Contact us | `/contact/`: email, grievance officer, complaints acknowledged in 48 hours and settled in a month (Consumer Protection (E-Commerce) Rules, 2020, rule 4) |
-| About us | `/about/`: Tripadi International, a proprietorship firm |
+| About us | `/about/`: Arthaganit alone, no firm named (D-BIZ-55) |
 
 Until `live` is true in `engine/data/price.json`, each page says every download is free for now. That is true; the prices and policies still show in full. If the reviewer asks, the answer is that payments start once the account is live.
 
 ## What only Rahul can give (still open)
 
 1. **The full postal address and a customer-care phone** for Contact. Put them in `site/src/site.ts` (`POSTAL_ADDRESS`, `PHONE`), or send them to a session. The E-commerce Rules ask for both, and so does Razorpay's review. The repo is public, so both will be readable there.
-2. **The same business name everywhere**: Razorpay's form, the bank account and the site all say Tripadi International.
+2. **The same business name everywhere**: the site says Arthaganit alone (D-BIZ-55), so Razorpay's form and the bank account should say Arthaganit too (a trade name the business is registered under); where they can say only the legal name, the site names it again on Contact.
 3. **On Razorpay's form**: website `https://arthaganit.com`; what you sell: "Downloadable loan documents (DSCR statements, project reports, CMA data) made from the customer's own figures"; delivery: digital, instant.
 4. Optional: an email at the domain (for example `support@arthaganit.com`) forwarded to the Gmail by Cloudflare Email Routing. It reads better to a reviewer. Needs Rahul's yes, since it adds mail records to the domain.
 
