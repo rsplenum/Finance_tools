@@ -522,5 +522,182 @@
    "prepay": [],
    "rates": []
   }
+ },
+ "dscrExample": {
+  "v": 4,
+  "c": {
+   "s": {
+    "choice": {},
+    "firstYear": "",
+    "yearCount": "",
+    "loan": {
+     "amount": "12,00,000",
+     "ratePct": "12",
+     "disbursed": "2026-10",
+     "moratoriumMonths": "0",
+     "instalments": "60",
+     "repayment": "emi",
+     "tenure": "60"
+    },
+    "cells": {
+     "taxPct": [
+      "31.2"
+     ],
+     "pbdit": [
+      "6,00,000"
+     ]
+    },
+    "modes": {
+     "pbdit": "grow",
+     "assetIncome": "none",
+     "depreciation": "none",
+     "interestOther": "none",
+     "otherLoans": "none",
+     "nonCash": "none",
+     "leaseRentals": "none",
+     "taxPct": "borrower"
+    },
+    "rates": {
+     "pbdit": "5"
+    },
+    "target": {
+     "average": "1.50",
+     "minimum": "1.25"
+    },
+    "doc": {
+     "borrower": "Asha Traders",
+     "lender": "Any bank",
+     "preparedBy": ""
+    },
+    "running": [
+     {
+      "emi": "",
+      "last": ""
+     }
+    ],
+    "asset": {
+     "yearly": "",
+     "from": ""
+    },
+    "assume": true,
+    "source": "plan",
+    "method": "common",
+    "planStart": "loan",
+    "door": {
+     "month": "2026-10"
+    },
+    "borrower": "firm",
+    "newBusiness": true,
+    "asked": [
+     "interestNone",
+     "otherLoans",
+     "loanStart"
+    ],
+    "runningTerms": []
+   },
+   "mine": [
+    "borrower",
+    "fy",
+    "profit",
+    "growth",
+    "interest",
+    "depreciation",
+    "emis",
+    "amount",
+    "rate",
+    "years",
+    "repayment"
+   ]
+  }
+ },
+ "projExample": {
+  "shape": "{audited:,books:{before:{bankWc:,capital:,cash:,creditors:,debtors:,depreciation:,drawings:,employees:,materials:,netBlock:,nonCurrent:,otherCa:,otherCl:,otherDirect:,otherIncome:,promoterLoans:,reserves:,sales:,sga:,stock:,tax:,termLoans:,tlDue12:,tlInterest:,wcInterest:},last:{bankWc:,capital:,cash:,creditors:,debtors:,depreciation:,drawings:,employees:,materials:,netBlock:,nonCurrent:,otherCa:,otherCl:,otherDirect:,otherIncome:,promoterLoans:,reserves:,sales:,sga:,stock:,tax:,termLoans:,tlDue12:,tlInterest:,wcInterest:}},borrower:,collateral:,doc:{lender:,name:,preparedBy:},estSales:,existingLimit:,growth:,intangibles:{before:,last:},levers:{bankWc:,capitalIn:,creditorDays:,debtorDays:,drawingsPct:,stockDays:},limitCase:,quasi:,startYear:,tlEmi:,tlRate:,wcRate:}",
+  "s": {
+   "startYear": 2026,
+   "audited": "yes",
+   "books": {
+    "before": {
+     "sales": "",
+     "otherIncome": "",
+     "materials": "",
+     "otherDirect": "",
+     "employees": "",
+     "sga": "",
+     "depreciation": "",
+     "wcInterest": "",
+     "tlInterest": "",
+     "tax": "",
+     "drawings": "",
+     "capital": "",
+     "reserves": "",
+     "promoterLoans": "",
+     "termLoans": "",
+     "tlDue12": "",
+     "bankWc": "",
+     "creditors": "",
+     "otherCl": "",
+     "netBlock": "",
+     "nonCurrent": "",
+     "stock": "",
+     "debtors": "",
+     "cash": "",
+     "otherCa": ""
+    },
+    "last": {
+     "sales": "2,00,00,000",
+     "otherIncome": "50,000",
+     "materials": "1,30,00,000",
+     "otherDirect": "20,00,000",
+     "employees": "14,00,000",
+     "sga": "10,00,000",
+     "depreciation": "6,00,000",
+     "wcInterest": "3,50,000",
+     "tlInterest": "2,40,000",
+     "tax": "3,65,000",
+     "drawings": "7,66,500",
+     "capital": "15,00,000",
+     "reserves": "10,00,000",
+     "promoterLoans": "5,00,000",
+     "termLoans": "24,00,000",
+     "tlDue12": "4,00,000",
+     "bankWc": "35,00,000",
+     "creditors": "22,00,000",
+     "otherCl": "4,00,000",
+     "netBlock": "34,00,000",
+     "nonCurrent": "1,00,000",
+     "stock": "34,00,000",
+     "debtors": "36,00,000",
+     "cash": "2,00,000",
+     "otherCa": "8,00,000"
+    }
+   },
+   "estSales": "2,16,00,000",
+   "growth": "10",
+   "borrower": "proprietor",
+   "tlRate": "",
+   "tlEmi": "",
+   "wcRate": "",
+   "intangibles": {
+    "before": "",
+    "last": ""
+   },
+   "existingLimit": "35,00,000",
+   "quasi": false,
+   "collateral": "",
+   "limitCase": "",
+   "levers": {
+    "capitalIn": "",
+    "drawingsPct": "",
+    "bankWc": "",
+    "debtorDays": "",
+    "stockDays": "",
+    "creditorDays": ""
+   },
+   "doc": {
+    "name": "Meera Steels",
+    "lender": "Any bank",
+    "preparedBy": ""
+   }
+  }
  }
 }

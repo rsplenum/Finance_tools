@@ -63,6 +63,8 @@ const asked = (s: State, id: FactId): State => {
 /** The page's whole state: the answers, which facts are the borrower's own, and the profit's parts when given in parts.
  * Kept on the device under a version. */
 export interface Case { s: State; mine: FactId[]; parts?: string[] }
+/** The version a kept case is stored under (`worked:dscr`); its history is in Worked.tsx. */
+export const KEPT_VERSION = 4;
 
 /**
  * The page opens empty (EMPTY1, Rahul, 26-11-2026: "should start empty"): the front door's stated assumptions and nothing

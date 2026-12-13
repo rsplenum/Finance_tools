@@ -34,6 +34,7 @@ import {
   writeFact, writeLoans, writeRepayment, writeSizing, writeYears, booksOf, booksProblems, sizingYears,
   type SizingKey, type Case, type FactId, type OptionCard,
 } from './worked';
+import { KEPT_VERSION } from './worked';
 import { amountOf, misfitsOf, runOf, yearsOf } from './model';
 import { AskHelp } from './AskHelp';
 import { MISFIT_STEP, MisfitNote, Misfits } from './Misfits';
@@ -80,8 +81,7 @@ const thisMonth = () => isoDate(new Date()).slice(0, 7);
  * EMI figure for every running loan no longer stands. Version 3 (REV7, 22-11-2026): the audited accounts and the year
  * ahead are asked; the finance cost comes in its two parts. Version 4 (EMPTY1, 26-11-2026): the page opens empty; an
  * older draft's unanswered facts held the example's figures, now dropped. Since MODE4 the view never rides with the
- * answers: a draft kept with Professional on comes back in one shape (`canon`), and Professional with it. */
-const KEPT_VERSION = 4;
+ * answers: a draft kept with Professional on comes back in one shape (`canon`), and Professional with it. Kept in worked.ts, where the walk's seeds read it. */
 
 /** An older draft brought forward: each fact it held is the borrower's; the rest stay unanswered (EMPTY1). */
 function forward(old: { v: number; c: unknown } | { legacy: unknown }): Case | undefined {

@@ -457,7 +457,7 @@ function sumsOf(id: string, s: ProjState, v: ProjPreview['view'], more: (id: str
   if (id === 'b-int' || id === 'b-current') {
     const k = id === 'b-int' ? 'netProfit' : 'assets', label = id === 'b-int' ? P.netProfit : P.assets;
     const rows = pastColumns(s).map((c) => ({ c, x: booksTotals(s, c.id) })).filter(({ x }) => x[k] !== undefined);
-    return rows.length ? { sums: <>{rows.map(({ c, x }) => <Total key={c.id} quiet label={`${label}, ${c.fy}`} value={`₹${tidyAmount(String(x[k]))}`}
+    return rows.length ? { sums: <>{rows.map(({ c, x }) => <Total key={c.id} quiet label={`${label}, ${c.fy}`} value={`${Number(x[k]) < 0 ? '−' : ''}₹${tidyAmount(String(Math.abs(Number(x[k]))))}`}
       note={k === 'assets' && x.differs ? P.differsShort(`₹${tidyAmount(String(Math.abs(x.differs)))}`) : undefined} />)}</> } : {};
   }
   if (!v) return {};
