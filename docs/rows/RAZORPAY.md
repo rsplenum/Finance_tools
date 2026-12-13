@@ -20,7 +20,7 @@ Until `live` is true in `engine/data/price.json`, each page says every download 
 
 ## What only Rahul can give (still open)
 
-1. **The full postal address and a customer-care phone** for Contact. Put them in `site/src/site.ts` (`POSTAL_ADDRESS`, `PHONE`), or send them to a session. The E-commerce Rules ask for both, and so does Razorpay's review. The repo is public, so both will be readable there.
+1. ~~**The full postal address and a customer-care phone** for Contact.~~ Done 13-12-2026 (`POSTAL_ADDRESS`, `PHONE` in `site/src/site.ts`). Put them in `site/src/site.ts` (`POSTAL_ADDRESS`, `PHONE`), or send them to a session. The E-commerce Rules ask for both, and so does Razorpay's review. The repo is public, so both will be readable there.
 2. **The same business name everywhere**: the site says Arthaganit alone (D-BIZ-55), so Razorpay's form and the bank account should say Arthaganit too (a trade name the business is registered under); where they can say only the legal name, the site names it again on Contact.
 3. **On Razorpay's form**: website `https://arthaganit.com`; what you sell: "Downloadable loan documents (DSCR statements, project reports, CMA data) made from the customer's own figures"; delivery: digital, instant.
 4. Optional: an email at the domain (for example `support@arthaganit.com`) forwarded to the Gmail by Cloudflare Email Routing. It reads better to a reviewer. Needs Rahul's yes, since it adds mail records to the domain.
