@@ -4183,6 +4183,58 @@
           "where": "the live sheet in ModuleShell (UX-44.5, which took the old data review’s place), on the project report, the DSCR, the estimate, the CMA, the projections and the repayment schedule: pinned at desktop, the sheet on a phone"
         }
       ]
+    },
+    {
+      "id": "engine-stop",
+      "name": "The engine's stop",
+      "what": "Where an engine stops (a need the page's questions do not cover, or a block), the reason in plain words where the figure goes, 'Not yet.' as the large word, with a button that opens the answer to change; a step that waits on the result says why it is empty (EDGE1, UX-49.1). Never a loading text once the working has loaded.",
+      "raised": [
+        "UX-49",
+        "UX-9.7"
+      ],
+      "merge": "One part (`worked/Stop.tsx`, its words in `worked/stop-words.ts`) on every tool; `npm run edge` (scripts/edge.mjs, in CI) gives every box the worst inputs and fails on a page with neither a figure nor a reason.",
+      "signatures": [
+        "worked/Stop'",
+        "worked/stop-words",
+        "export function StopLine"
+      ],
+      "places": [
+        {
+          "file": "site/src/worked/Stop.tsx",
+          "kind": "part",
+          "where": "the part: `Stop` (where the figure goes) and `StopLine` (a step that waits on the result)"
+        },
+        {
+          "file": "site/src/estimate/Worked.tsx",
+          "kind": "shared",
+          "where": "Estimate: the verdict, the rooms step and the rail's title; each need's box from `askedIn` (PlanEstimate.tsx `ASKED`)"
+        },
+        {
+          "file": "site/src/report/Report.tsx",
+          "kind": "shared",
+          "where": "Project report: the engine's block on the answer; simple mode keeps the engine's reason after the colon (`needsWords`, model.ts)"
+        },
+        {
+          "file": "site/src/cma/Front.tsx",
+          "kind": "shared",
+          "where": "CMA: the reading, when every year is in and the engine still needs something (`CMA_FIX`)"
+        },
+        {
+          "file": "site/src/eligibility/Eligibility.tsx",
+          "kind": "shared",
+          "where": "Eligibility: no answer with no question open (`ELIG_STUCK`)"
+        },
+        {
+          "file": "site/src/dscr/Worked.tsx",
+          "kind": "shared",
+          "where": "DSCR: a block, or every question answered and no figure (`STOP.stuck`)"
+        },
+        {
+          "file": "site/src/projections/Projections.tsx",
+          "kind": "shared",
+          "where": "Projections: the engine's block, said once"
+        }
+      ]
     }
   ],
   "figures": {
@@ -4444,7 +4496,9 @@
             "name": "the term loan in Borrow less",
             "as": "rupees",
             "value": 4945000,
-            "was": [4705000]
+            "was": [
+              4705000
+            ]
           }
         ]
       },
@@ -4459,7 +4513,9 @@
             "name": "the sales that meet the benchmark",
             "as": "rupees",
             "value": 9121000,
-            "was": [8211000]
+            "was": [
+              8211000
+            ]
           }
         ]
       },

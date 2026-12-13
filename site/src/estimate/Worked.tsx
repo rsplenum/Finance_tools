@@ -40,6 +40,8 @@ import { FlowMark, type Flow } from '../worked/Flow';
 import { headInView } from '../worked/Rail';
 import { MoreLine, ProSlot, countMore, keepPlace, type More } from '../worked/Assumed';
 import { questionsLeft } from '../verdict';
+import { Stop, StopLine, type StopFix } from '../worked/Stop';
+import { STOP } from '../worked/stop-words';
 import type { WorkKind } from '../../../engine/architect';
 
 /** The cases to load (UX-8.5): the Pune flat first, then flats and houses of each size and level (examples.ts). */
@@ -95,6 +97,11 @@ const headOf = (id: AskId): HeadId => (id === 'work' ? 'work' : id === 'city' ? 
 const ONE: HeadId[] = ['work', 'where', 'finish'];
 /** The rooms read back on the rail in the plan's own words ("2 bedrooms, living and dining, kitchen, 2 bathrooms, balcony"). */
 const roomsSaid = (v: PlanView): string => assumedRows(v).find((r) => r.what === 'Rooms')?.value ?? `${v.rooms.length} rooms`;
+/** A box the engine's stop points to, in the words of "Change …" (EDGE1): the six questions' and Professional's own. */
+const BOX_NAME: Record<string, string> = { 'fld-work': 'the work', 'fld-floors': 'the floors', 'fld-home': 'flat or house', 'fld-city': 'the city', 'fld-bhk': 'the bedrooms',
+  'fld-level': 'the level', 'fld-workers': 'the workers', 'fld-holds': 'what it holds', 'fld-basements': 'the basements', 'fld-height': 'the height', 'fld-width': 'the width',
+  'fld-lift': 'the lift', 'fld-steel': 'the steel', 'fld-plot-l': 'the plot', 'fld-cars': 'the car spaces', 'fld-bay': 'the columns', 'fld-stairs': 'the stairs',
+  'fld-glass': 'the glass', 'fld-commons': 'the common areas', rooms: 'the rooms' };
 const BOX: Record<AskId, string> = { work: 'fld-work', floors: 'fld-floors', home: 'fld-home', city: 'fld-city', area: 'fld-carpet', bhk: 'fld-bhk', level: 'fld-level', workers: 'fld-workers', holds: 'fld-holds', basements: 'fld-basements' };
 
 const NOUN: Record<WorkKind, string> = { build: 'new house', extend: 'extension', renovate: 'renovation', interiors: 'interiors', factory: 'factory shed', commercial: 'commercial building' };
@@ -182,6 +189,16 @@ export function EstimateWorked() {
   const toWay = (on: boolean) => keepPlace(root.current, () => setPro(on));
 
   const missing = heads.flatMap((h) => asksOf(s, h)).filter((id) => !given(s, id));
+  // The engine stopped once every question was answered (EDGE1, UX-49.1): its own reason is said where the cost goes, with
+  // the box that settles it, and the steps that draw from the cost say why they wait. Never "Working it out" once loaded.
+  const stopNeeds = !v && !p.working && !missing.length ? p.needs : [], stopped = !v && (!!p.blocked || stopNeeds.length > 0);
+  const fixOf = (need: string): StopFix | undefined => {
+    const box = askedIn(need); if (!box) return undefined;
+    const ask = (Object.keys(BOX) as AskId[]).find((id) => BOX[id] === box);
+    const name = box === 'fld-carpet' ? (s.kind === 'factory' ? 'the floor area' : builds(s.kind) || s.kind === 'commercial' ? 'the built-up area' : 'the carpet area') : BOX_NAME[box] ?? 'the answer';
+    return { label: STOP.change(name), go: (e) => { e.preventDefault(); if (box === 'rooms') goHead('rooms'); else if (ask) goAsk(ask); else toHomeBox(box)(e); } };
+  };
+  const fixes = stopNeeds.map(fixOf).filter((x): x is StopFix => !!x);
   const flow: Flow = { tool: 'estimate', at: v ? 'answer' : 'form', way: pro ? 'pro' : 'simple', left: p.needs.length };
   const assumedNow = v ? v.assumed : p.early ?? [];
   // A step's assumptions with no box, for the data review only (UX-48.4: never a read-only list on the step).
@@ -245,7 +262,7 @@ export function EstimateWorked() {
         height: <button type="button" data-testid="est-drawn-height-change" class={LINK_BUTTON} onClick={toHomeBox('fld-height')}>{E.changeIt}</button>,
         ...(v.plot ? { plot: <button type="button" data-testid="est-drawn-plot-change" class={LINK_BUTTON} onClick={toHomeBox('fld-plot-l')}>{E.changeIt}</button> } : {}) }} testid="est-drawn" part={v.partWhat} />}
       <div class="mt-10"><Rooms s={s} v={v} update={record} simple={!pro} /></div>
-    </> : <div data-testid="est-early" class="mt-4">
+    </> : stopped ? <StopLine testid="est-early" reason={p.blocked ? undefined : stopNeeds[0]} fix={fixes[0]} /> : <div data-testid="est-early" class="mt-4">
       <p class="text-base text-ink-muted">{E.planLater}</p>
     </div>)}
   </section>);
@@ -306,7 +323,7 @@ export function EstimateWorked() {
       <button type="button" data-testid="to-download" class={QUIET} onClick={toPapers}>{E.download}</button>
       <button type="button" data-testid="budget" class={QUIET} onClick={() => setBudget(true)}>{E.budget}</button>
     </div>
-  </div> : <div data-testid="est-verdict">
+  </div> : stopped ? <Stop testid="est-verdict" q={E.asked} needs={stopNeeds} blocked={p.blocked} fixes={fixes} /> : <div data-testid="est-verdict">
     <Reading q={E.asked} state="wait" pencil={false} text={p.blocked ?? (p.working || !missing.length ? E.wait : questionsLeft(missing.length))} />
     {!p.blocked && missing.length > 0 && <div class="mt-3">
       <p class="text-sm text-ink-muted">{E.still}</p>
@@ -374,7 +391,7 @@ export function EstimateWorked() {
       sheet={{
         chapters,
         title: v?.title,
-        untitled: E.form.untitled,
+        untitled: stopped && nounOf(s) ? STOP.untitled(nounOf(s)) : E.form.untitled,
         subtitle: s.area.trim() ? `${s.area.trim()} ${s.unit === 'sqm' ? 'sq m' : 'sq ft'}` : undefined,
         label: E.form.rail,
         tid: (id) => `est-head-${id}`,

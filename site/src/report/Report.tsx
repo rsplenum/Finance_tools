@@ -16,6 +16,7 @@ import { Resume } from '../worked/Resume';
 import { useProWay } from '../worked/ProFields';
 import { FlowMark, may, type Flow } from '../worked/Flow';
 import { MoreLine, ProSlot, keepPlace } from '../worked/Assumed';
+import { Stop } from '../worked/Stop';
 import { barHeight } from '../worked/barHeight';
 import { answerRows } from './answers';
 import { buildReportSheet } from './Review';
@@ -1014,7 +1015,7 @@ function Answer({ s, p, cv, update, used, counts, undo, keep, answer, toBox, ok,
         {figures && pro && (p.worthTiles ? <WorthTiles w={p.worthTiles} /> : p.worth && <p data-testid="rep-worth" class={`-mt-2 mb-4 text-sm ${MUTED}`}>{p.worth}</p>)}
         {cv?.keepReady && <p data-testid="rep-carry-ready" class="mt-2 font-medium text-warn">{cv.keepReady}</p>}
         {ask && <a href="#make-it-work" data-testid="rep-to-work" class={`mt-3 inline-flex items-center ${FILLED}`} onClick={toWork}>{W.toWork}</a>}
-        {(!figures || p.needs.length > 0 || own.length > 0) && <Counter id="rep-status" result={result} text={leftText(s, p)} rule={!verdict} answer={!verdict}
+        {!p.blocked && (!figures || p.needs.length > 0 || own.length > 0) && <Counter id="rep-status" result={result} text={leftText(s, p)} rule={!verdict} answer={!verdict}
           class={verdict ? 'mt-3' : ''} plain={!!verdict} go={goOf(s, p, toBox, ok)}>
           {/* One child, so the status stays one line when nothing is left (Counter reads any child as a list). */}
           {/* The list names what the count counts: the figures' answers, then the first page's facts. */}
@@ -1023,7 +1024,7 @@ function Answer({ s, p, cv, update, used, counts, undo, keep, answer, toBox, ok,
             return <li key={n}>{b ? <a href={`#${b[1]}`} onClick={toBox(n)} class="inline-flex min-h-6 items-center text-link">{n}</a> : n}</li>;
           })}{own.map(docItem)}</ul> : own.length > 0 && <ul data-testid="rep-doc-left" class="mt-1 list-disc space-y-0.5 pl-5 text-sm text-ink-muted">{own.map(docItem)}</ul>}
         </Counter>}
-        {p.blocked && <p role="alert" class={`mt-3 ${answerRule(true)} text-ink`}>{p.blocked}</p>}
+        {p.blocked && <Stop testid="rep-stop" q={W.asked} blocked={p.blocked} fixes={[]} />}
         {p.ready && <p data-testid="rep-idc-ready" class="mt-3 text-sm text-ink">{p.ready}</p>}
         {p.beforeSale && !reportMisfitsOf(s).some((m) => m.field === 'holiday') && <p data-testid="rep-before-sale" class="mt-3 text-sm text-ink">{p.beforeSale}</p>}
         {p.flags.length > 0 && <ul data-testid="rep-flags" class="mt-3 list-disc space-y-0.5 pl-5 text-sm text-warn">{p.flags.map((n) => <li key={n}>{n}</li>)}</ul>}

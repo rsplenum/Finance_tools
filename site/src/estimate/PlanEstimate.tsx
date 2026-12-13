@@ -85,7 +85,11 @@ export function toTyped(e: Event) {
 const ASKED: [string, string][] = [['What the work', 'fld-work'], ['How many floors', 'fld-floors'], ['Flat or house', 'fld-home'], ['Which city', 'fld-city'],
   ['The built-up', 'fld-carpet'], ['The carpet', 'fld-carpet'], ['How many bedrooms', 'fld-bhk'], ['Which level', 'fld-level'],
   ['The shed', 'fld-carpet'], ['A shed floor', 'fld-carpet'], ['How many workers', 'fld-workers'], ['How many basements', 'fld-basements'], ['Basements from', 'fld-basements'], ['Workers from', 'fld-workers'], ['A height to the eaves', 'fld-height'], ['A width from', 'fld-width'],
-  ['Car spaces from', 'fld-cars'], ['Columns from', 'fld-bay'], ['Stairs from', 'fld-stairs'], ['Glass from', 'fld-glass'], ['Common areas from', 'fld-commons'], ['Each side of the plot', 'fld-plot-l'], ['A plot of at least', 'fld-plot-l']];
+  ['Car spaces from', 'fld-cars'], ['Columns from', 'fld-bay'], ['Stairs from', 'fld-stairs'], ['Glass from', 'fld-glass'], ['Common areas from', 'fld-commons'], ['Each side of the plot', 'fld-plot-l'], ['A plot of at least', 'fld-plot-l'],
+  // The checks between answers (EDGE1, UX-49.1): each opens the box whose answer settles it, so no stop is a dead end.
+  ['A larger built-up area', 'fld-carpet'], ['A built-up area of at least', 'fld-carpet'], ['Floors from', 'fld-floors'], ['What it holds', 'fld-holds'],
+  ['A ceiling height', 'fld-height'], ['A floor-to-floor height', 'fld-height'], ['The lift', 'fld-lift'], ['Steel from', 'fld-steel'], ['One part with', 'fld-work'],
+  ['Each side of a room', 'rooms'], ['A room', 'rooms'], ['Bathrooms from', 'rooms'], ['The balcony', 'rooms'], ['The added rooms', 'rooms']];
 export const askedIn = (need: string) => ASKED.find(([w]) => need.startsWith(w))?.[1];
 
 /** The six questions' ids, in the order the engine needs them. */
