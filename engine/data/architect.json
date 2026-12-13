@@ -5,11 +5,11 @@
   "reviewBy": "2027-10-03",
   "status": "What an architect would decide from six answers: the rooms and their sizes, the doors and windows, how each surface is measured, what each room needs at each level, and how many points the wiring and plumbing need (D-UX-18). Each rule names its source, or says it is our own rule and why. A rule is an assumption until the user changes it, and the page and the document list it (D-UX-08). The sources were read through search summaries; the city costs were checked against their page on 04-10-2026 (E2), the other rules not yet.",
   "levels": [
-    { "n": 1, "name": "Basic", "owner": "Modest", "means": "Sound and simple: ISI-marked materials, the economy ranges of known brands, nothing decorative" },
-    { "n": 2, "name": "Standard", "owner": "Upper class", "means": "What most new flats are sold with: branded mid-range materials and a few comforts" },
-    { "n": 3, "name": "Premium", "owner": "High", "means": "Premium Indian and mainstream international brands, better finishes, more lighting" },
-    { "n": 4, "name": "Luxury", "owner": "Luxury", "means": "International premium brands, natural stone, designer finishes, tiles to the ceiling" },
-    { "n": 5, "name": "Bespoke", "owner": "Ultra luxury", "means": "Imported designer brands, bespoke joinery, Italian marble, home automation" }
+    { "n": 1, "name": "Basic", "owner": "Modest", "means": "Sound and simple: ISI-marked materials, the economy ranges of known brands, nothing decorative", "shed": "Sound and simple: galvanised sheets, FRP skylights, a trowelled floor, shutters worked by hand" },
+    { "n": 2, "name": "Standard", "owner": "Upper class", "means": "What most new flats are sold with: branded mid-range materials and a few comforts", "shed": "What most new sheds are built with: colour-coated sheets and mid-range materials" },
+    { "n": 3, "name": "Premium", "owner": "High", "means": "Premium Indian and mainstream international brands, better finishes, more lighting", "shed": "A laser-screed floor with an epoxy coat, powder-coated shutters, lights of a known maker" },
+    { "n": 4, "name": "Luxury", "owner": "Luxury", "means": "International premium brands, natural stone, designer finishes, tiles to the ceiling", "shed": "Insulated roof and wall panels, polycarbonate skylights, a PU-coated floor, motorised shutters" },
+    { "n": 5, "name": "Bespoke", "owner": "Ultra luxury", "means": "Imported designer brands, bespoke joinery, Italian marble, home automation", "shed": "A PU concrete floor and the top ranges of each" }
   ],
   "sections": [
     { "id": "structure", "name": "Structure", "slider": false, "kinds": ["build", "extend", "factory", "commercial"] },
@@ -462,6 +462,8 @@
     "plan": {
       "ratio": 2,
       "minW": 6,
+      "maxSqm": 100000,
+      "maxWhy": "The largest floor read as one shed: 1,00,000 sq m (about 10.8 lakh sq ft). A bound past most single sheds, so a slip of the keys is asked again; a larger works is estimated a shed at a time. Our own bound, not a rule.",
       "src": [
         "own"
       ],

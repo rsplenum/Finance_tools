@@ -30,7 +30,7 @@ import { billDoc, billFileName, planDoc, planDocNeeds, planDocStatus, planFileNa
 import {
   BHK_CHOICES, CITY_CHOICES, OTHER_CITY, EMPTY_PLAN, HOME_CHOICES, LEVEL_CHOICES, LEVEL_NAMES, RULE_HEIGHT, WORD_CHOICES, WORK_CHOICES, PART_CHOICES, areaLabel, builds, checkedLine, floorsQuestion, heightOf, plainOf, sideUnit,
   withItem, withKind, withPart, withLevel, withPlotReset, withPlotSide, withAttached, withBalcony, withExtra, withBathAdded, withBathTakenOut, withBedroomAdded, withBedroomTakenOut, withBhk, withRoomLevel, withRoomReset, withRoomSide, withRoomWord, withSection, withSewer, withSlider, withUnit, withHeight, withWidth, withWorkers, shedSaid, RULE_EAVE, HOLDS_CHOICES, RULE_STOREY, blockSaid, withBasements, withHolds, withStoreys, withFloors, withLift, withSteel, withTake, steelOf, qtyText,
-  type AreaUnit, type PlanFacts, type PlanState, groupKey, tooBig, AREA_BIG,
+  type AreaUnit, type PlanFacts, type PlanState, groupKey, tooBig, areaBig, levelChoices,
 } from './plan-state';
 import type { Misfit } from '../../../engine/estimate-links';
 import { FloorGlyph, TierGlyph } from './glyphs';
@@ -70,7 +70,7 @@ const SHARE_COLOR: Record<string, string> = {
 
 /** The typed quotation, the estimate's More options at the foot of the page (its own island): opened, and its first box in focus (UXR1's P12). */
 /** The area as typed, when the engine cannot take it (D-UX-438): what is wrong and what to type; said under its box and on its line in the review. */
-export const areaProblem = (t: string): string | undefined => plainOf(t) === null ? (tooBig(t) ? AREA_BIG : 'Not understood. Type a number, like 850.') : undefined;
+export const areaProblem = (t: string, kind?: string): string | undefined => plainOf(t) === null ? (tooBig(t) ? areaBig(kind) : 'Not understood. Type a number, like 850.') : undefined;
 
 export function toTyped(e: Event) {
   const d = document.getElementById('typed-path') as HTMLDetailsElement | null;
@@ -120,7 +120,7 @@ export function Question({ id, s, update, toLevel, quiet }: { id: AskId; s: Plan
       options={CITY_CHOICES.map((c) => (c.value === OTHER_CITY ? { value: c.value, label: 'Another place', hint: 'The six cities’ average' } : c))}
       onChange={(city) => update((x) => ({ ...x, city }))} /></div>;
     case 'area': {
-      const badArea = areaProblem(s.area) ?? (s.kind === 'factory' ? shedSaid(s).area : s.kind === 'commercial' ? blockSaid(s).area : undefined);
+      const badArea = areaProblem(s.area, s.kind) ?? (s.kind === 'factory' ? shedSaid(s).area : s.kind === 'commercial' ? blockSaid(s).area : undefined);
       return <div data-question class="mt-6">
         <label for="fld-carpet" class={LABEL}>How big? {areaLabel(s.kind)}</label>
         <div class="mt-1 flex flex-wrap items-start gap-3">
@@ -151,7 +151,7 @@ export function Question({ id, s, update, toLevel, quiet }: { id: AskId; s: Plan
         </label>)}
       </div>
     </fieldset></div>;
-    case 'level': return <div data-question><Choice name="fld-level" legend="Which level?" quiet={quiet} options={LEVEL_CHOICES} value={s.level ? String(s.level) : undefined} columns
+    case 'level': return <div data-question><Choice name="fld-level" legend="Which level?" quiet={quiet} options={levelChoices(s.kind)} value={s.level ? String(s.level) : undefined} columns
       onChange={(l) => toLevel(Number(l) as Level)} /></div>;
   }
 }

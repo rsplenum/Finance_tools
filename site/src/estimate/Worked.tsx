@@ -18,7 +18,7 @@ import { Sheet } from '../worked/Sheet';
 import { afterDraw, AssumedList, BUTTON, LINK_BUTTON, Choice, FILLED, focusBox, goTo, LINK, useHeld, useKept } from '../fields';
 import { Resume } from '../worked/Resume';
 import { land } from '../land';
-import { Drawn } from './Drawn';
+import { Drawn, ShedDrawnBlock } from './Drawn';
 import { E } from './worked-words';
 import { Stack, Total, type ReviewChapter, type ReviewLine } from '../worked/Review';
 import { InlineChoice, InlineText } from '../worked/InlineEdit';
@@ -29,7 +29,7 @@ import { SHARED } from '../words';
 import { ExampleHint, ExampleLink, ExampleScope, caseIn, entryOf, libraryOf, useExample } from '../LoadExample';
 import { ESTIMATE_EXAMPLES } from './examples';
 import { Compare, ExtentColumns, ExtentParts, Flags, HomeBoxes, LevelColumns, Misfits, Notes, PlanDownload, Question, Rooms, SectionLedger, Sections, Stages, areaProblem, askedIn, assumedRows, toTyped, type AskId } from './PlanEstimate';
-import { BHK_CHOICES, CITY_CHOICES, EMPTY_PLAN, HOLDS_CHOICES, HOME_CHOICES, LEVEL_CHOICES, PART_CHOICES, WORK_CHOICES, builds, floorsQuestion, plainOf, withExtent, withLevel, type PlanState, type Home } from './plan-state';
+import { BHK_CHOICES, CITY_CHOICES, EMPTY_PLAN, HOLDS_CHOICES, HOME_CHOICES, LEVEL_CHOICES, PART_CHOICES, WORK_CHOICES, builds, levelChoices, floorsQuestion, plainOf, withExtent, withLevel, type PlanState, type Home } from './plan-state';
 import { previewOf, useWork } from './plan-work';
 import { sharePlan } from './shared';
 import type { BudgetView } from './budget-view';
@@ -219,6 +219,7 @@ export function EstimateWorked() {
     <MoreLine pre={`est-${h}`} more={moreOf(h)} pro={pro} onTurn={() => toWay(!pro)} />
     {boxes(h)}
     {h === 'home' && pro && <HomeBoxes s={s} v={v} update={record} why={why} />}
+    {h === 'home' && v?.shedDrawn && <div class="mt-8 max-w-[44rem]"><ShedDrawnBlock v={v.shedDrawn} testid="est-shed-drawn" /></div>}
     {pro && rowsOf(h).length > 0 && <div data-testid={`est-${h}-assumed`} class="mt-8 max-w-[40rem]">
       <h3 class="text-base font-semibold text-ink">{E.alsoAssumed}</h3>
       <AssumedList rows={rowsOf(h)} row={`est-${h}-row-`} />
@@ -258,7 +259,7 @@ export function EstimateWorked() {
     if (id === 'home') return (done) => <InlineChoice label={E.named.home} value={s.home} options={HOME_CHOICES} onPick={(home) => record((x) => ({ ...x, home: home as Home }))} done={done} />;
     if (id === 'bhk') return (done) => <InlineChoice label={E.named.bhk} value={s.bhk} options={BHK_CHOICES} onPick={(bhk) => record((x) => ({ ...x, bhk: bhk as PlanState['bhk'] }))} done={done} />;
     if (id === 'workers') return (done) => <InlineText label={E.named.workers} unit="workers" inputMode="numeric" value={s.workers ?? ''} onCommit={(workers) => record((x) => ({ ...x, workers }))} done={done} />;
-    if (id === 'level') return (done) => <InlineChoice label={E.named.level} value={String(s.level ?? '')} options={LEVEL_CHOICES} onPick={(l) => record((x) => withLevel(x, Number(l) as 1 | 2 | 3 | 4 | 5))} done={done} />;
+    if (id === 'level') return (done) => <InlineChoice label={E.named.level} value={String(s.level ?? '')} options={levelChoices(s.kind)} onPick={(l) => record((x) => withLevel(x, Number(l) as 1 | 2 | 3 | 4 | 5))} done={done} />;
     return undefined;
   };
   const linesIn = (h: HeadId): ReviewLine[] => {
@@ -266,7 +267,7 @@ export function EstimateWorked() {
       ...v.rooms.filter((r) => r.bad || r.below).map((r) => ({ key: `room-${r.id}`, label: r.name, text: r.size, go: () => goHead('rooms'),
         ...(r.bad ? { limit: r.bad } : { note: { text: r.below!, quiet: true } }) }))] : [];
     const out: ReviewLine[] = asksOf(s, h).filter((id) => given(s, id)).map((id) => ({ key: id, label: E.named[id], text: saidOf(s, id), go: () => goAsk(id), inline: inlineForAsk(id) }));
-    const area = areaProblem(s.area);
+    const area = areaProblem(s.area, s.kind);
     if (area && asksOf(s, h).includes('area')) out.push({ key: 'area', label: E.named.area, text: s.area, limit: area, counted: true, go: () => goAsk('area'), inline: inlineForAsk('area') });
     return out;
   };

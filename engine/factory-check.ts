@@ -17,7 +17,8 @@ const FOOT = 0.3048;
 const steps = (x: number, each: number) => { let k = 0; while (k * each < x - 1e-9) k++; return k; };
 
 /** The shed's quantities, by rule, in sq m, m, counts, the material's unit or litres. */
-export function shedQuantities(input: ArchitectInput): Map<string, number> {
+/** `officeOn`: the office and toilets built; without them their strip is paved with the rest of the plot. */
+export function shedQuantities(input: ArchitectInput, officeOn = true): Map<string, number> {
   const area = input.areaUnit === 'sqm' ? (input.area as number) : (input.area as number) * FOOT * FOOT;
   const workers = input.workers as number, eave = input.heightM ?? F.eave.m;
   const len = input.widthM === undefined ? Math.sqrt(area * F.plan.ratio) : area / input.widthM, wide = area / len;
@@ -57,17 +58,18 @@ export function shedQuantities(input: ArchitectInput): Map<string, number> {
     ['sump', fill(workers * F.water.lpcd * F.water.sumpDays)], ['tank', fill(workers * F.water.lpcd * F.water.tankDays)],
     ['rwh', Math.max(1, steps(len * wide, F.rwh.sqm))],
     ['compound', Math.max(0, plotL + plotB + plotL + plotB - F.gate.w)], ['gate', F.gate.h * F.gate.w],
-    ['paving', Math.max(0, plotL * plotB - area - office)],
+    ['paving', Math.max(0, plotL * plotB - area - (officeOn ? office : 0))],
   ]);
   return q;
 }
 
 /** The shed's lines, sections, total, split, stages and range by the choices, priced by `rate` (architect-check.ts's walk). */
 export function shedCheck(input: ArchitectInput, banded: boolean, rate: (id: string, city: string | undefined) => number | null): ArchitectCheck {
-  const level = input.level as number, q = shedQuantities(input);
+  const level = input.level as number;
   const shown = (sec: string) => !!Q.sections.find((x) => x.id === sec)?.kinds?.includes('factory');
   const switched = (sec: string) => { const by = Q.sections.find((x) => x.id === sec)?.follows; return input.sections?.[sec] ?? (by ? input.sections?.[by] : undefined); };
   const on = (sec: string) => shown(sec) && (switched(sec) ?? Q.kinds.factory.on.includes(sec));
+  const q = shedQuantities(input, on('amenities'));
   const levelAt = (sec: string) => (Q.sections.find((x) => x.id === sec)?.slider ? input.sliders?.[sec] ?? level : level);
   const kindOf = (u: Unit) => (u === 'sqft' || u === 'sqm' ? 'area' : u === 'rft' || u === 'm' ? 'length' : u);
   const inUnit = (base: number, u: Unit) => (u === 'sqft' ? base / (FOOT * FOOT) : u === 'rft' ? base / FOOT : base);
