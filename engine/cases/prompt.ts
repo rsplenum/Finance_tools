@@ -133,7 +133,7 @@ export function promptOf(sources: Record<string, string>, samples: Record<ToolId
     '',
     '## The file you return',
     '',
-    'One JSON file per batch, any number of cases, saved under `cases/in/` in the repository (any name ending `.json`):',
+    'One JSON block per batch, any number of cases (it is pasted into our cases page, or saved under `cases/in/` in the repository as a `.json` file):',
     '',
     fence('json', JSON.stringify({ cases: [{ tool: 'schedule', id: 'sch-01', title: 'A plain EMI loan', aim: 'The basic EMI and its interest', input: { amount: 1000000, ratePct: 10, tenureMonths: 120, kind: 'emi' }, expect: { outcome: 'answer', readings: { first: 13215, interest: 585800 }, working: 'EMI = P·r(1+r)^n/((1+r)^n−1), r = 10%/12, n = 120: 13,215.07, rounded up to 13,215 … (each step)' } }] }, null, 2)),
     '',
@@ -141,7 +141,7 @@ export function promptOf(sources: Record<string, string>, samples: Record<ToolId
     '',
     '## What comes back',
     '',
-    'A GitHub Action runs every case through the engine and writes `cases/out/<file>.md`: for each case the engine\'s outcome, its readings beside yours, each difference, what it asked for, and its own second computation\'s word. You will be handed that file to review: for each difference, say who is right and why (cite the rule), and which cases to write next.',
+    'Every case is run through the engine, and you are handed what came back: for each case the engine\'s outcome, its readings beside yours, each difference, what it asked for, and its own second computation\'s word. Review it: for each difference, say who is right and why (cite the rule), and which cases to write next.',
     '',
   ];
   for (const t of TOOL_IDS) {
@@ -155,6 +155,21 @@ export function promptOf(sources: Record<string, string>, samples: Record<ToolId
     if (sample) parts.push('### A sample case that runs', '', fence('json', JSON.stringify(sample.case, null, 2)), '');
   }
   return `${parts.join('\n').trimEnd()}\n`;
+}
+
+/**
+ * The prompt for one tool (API1): the prompt's opening (the job, the file, what comes back) and that tool's own section
+ * alone, then the ask for one batch: about a seventh of the whole, so it fits in one message to ChatGPT. `prompt` is
+ * cases/PROMPT.md as `promptOf` writes it.
+ */
+export function toolPrompt(prompt: string, tool: ToolId, count: number): string {
+  const at = (t: ToolId) => prompt.indexOf(`\n## Tool \`${t}\``);
+  const start = at(tool), first = at(TOOL_IDS[0]);
+  if (start < 0 || first < 0) throw new Error(`cases/PROMPT.md has no section for ${tool}`);
+  const next = TOOL_IDS.map(at).filter((i) => i > start).sort((x, y) => x - y)[0] ?? prompt.length;
+  const head = prompt.slice(0, first).replace(/^> Written by[^\n]*\n\n/m, '').trimEnd();
+  const ask = `## This batch\n\nWrite ${count} cases, every one for the tool \`${tool}\`, in one JSON block shaped as above. Start with a few ordinary cases, then the edges, then inconsistent inputs. Every figure you expect is your own working by hand.`;
+  return `${head}\n\n${prompt.slice(start + 1, next).trimEnd()}\n\n${ask}\n`;
 }
 
 export type { Case };

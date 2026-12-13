@@ -17,8 +17,9 @@ import { COUNTING, SITE_NAME, pageTitle } from './site';
 import { ADS_SRC, CLIENT } from './ads';
 
 /** `guide`: a guide page, the one kind allowed Google's script and its one ad (ADS1, ads.ts); never home, a tool, a paper or a policy. */
-interface Props { name?: string; description: string; look?: 'new'; guide?: boolean }
-const { name, description, look, guide = false } = Astro.props;
+/** `unlisted`: a page for the team alone (the cases page, API1): `noindex`, and left out of sitemap.xml (site/sitemap.mjs). */
+interface Props { name?: string; description: string; look?: 'new'; guide?: boolean; unlisted?: boolean }
+const { name, description, look, guide = false, unlisted = false } = Astro.props;
 const fresh = look === 'new';
 const here = Astro.url.pathname;
 // The menu marks the page it is on (UX9, review finding 12).
@@ -36,6 +37,7 @@ const COUNTED = 'We count which steps are used (the page, which fields change by
     <meta name="color-scheme" content="light dark" />
     <title>{pageTitle(name)}</title>
     <meta name="description" content={description} />
+    {unlisted && <meta name="robots" content="noindex, nofollow" />}
     <!-- A shared link (WhatsApp, a message) shows the title and the line under it (REV1); og:url names the page on the site's domain (LAUNCH). -->
     <meta property="og:type" content="website" />
     <meta property="og:url" content={new URL(here, Astro.site).href} />

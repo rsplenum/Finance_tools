@@ -326,3 +326,8 @@ Traps met in earlier sessions, moved out of `docs/HANDOFF.md` on 04-10-2026 so t
 - **`--ls-frac` is the sheet's** (`RatioLabel` in `worked/LiveSheet.tsx`): the fraction's rule reads it, so outside `.ls-shell` (the page paper's `.sheet-ratio-rows`) it must be set again or the rule vanishes.
 - **The paper's tests block has a rows mode** (`rows: true`, `doc/doc.ts`): the PDF draws `testRows` (`doc/layout.ts`), the page paper a `dl.sheet-ratio-rows`, Word and Excel the plain table. The PDF's label, figure and mark share one baseline (`mid - 3.5`): a different one splits the line for the text reader and the papers' tests stop matching.
 - **"Key ratios" is on every level's At a glance** (`tests/report-paper.test.ts`): a test asking whether the ratios chapter shows matches its numbered heading (`\n6.1 Key ratios\n`), never the words alone.
+
+## API1 (13-12-2026): ChatGPT's cases page
+- **GitHub Models is gone** (retired 30-07-2026): `models.github.ai` still answers 200 with a bare "OK" to every path and token, so a call looks to succeed. Read the body, never the status alone, before building on any free model API.
+- **An unlisted page** takes `unlisted` on its `Base` (`noindex`) and its path in `UNLISTED` (`site/sitemap.mjs`), and stays off `site-map.astro`; smoke still opens it, with axe and the edge check.
+- **The cases page reads the engine's sources at build time** (`import.meta.glob('…/engine/**/*.ts', { query: '?raw' })` in `pages/cases.astro`'s frontmatter) for the unknown-field check; none of it ships to the browser but the declarations.
