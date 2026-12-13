@@ -176,22 +176,23 @@ function rawPrice(id: string, city: number, end?: 0 | 1, cityId?: string): { rat
     // A city's own charge stands as it is; any other rate is scaled by the city's factor.
     const own = cityId === undefined ? undefined : e.byCity?.[cityId], band = own ?? e.rate;
     if (!band) return null;
-    const m = mid(band), k = own ? 1 : city, scaled = own ? ', the city\'s own charge' : k !== 1 ? `, × ${k.toFixed(3)} for the city` : '';
+    // A range says its middle; a single figure (both ends one) says itself (EST10d).
+    const m = mid(band), said = band[0] === band[1] ? `₹${inr(m)}` : `₹${inr(m)}, the middle of ₹${inr(band[0])}–${inr(band[1])}`, k = own ? 1 : city, scaled = own ? ', the city\'s own charge' : k !== 1 ? `, × ${k.toFixed(3)} for the city` : '';
     if (e.basis === 'installed') {
       // A labour-only line is fixed, not supplied (EST9c): its name or spec says so ("labour only", "Labour", "…, labour").
       const done = /labour only/i.test(e.name) || /^labour\b/i.test(e.name) || /, labour$/i.test(e.spec) ? 'labour only' : 'supplied and fixed';
       const each = e.pack ? m / (e.pack.qty * per(e.pack.unit, e.unit)) : m;
       base = each * k;
       how.push(e.pack
-        ? `₹${inr(m)}, the middle of ₹${inr(band[0])}–${inr(band[1])} for ${e.pack.what ?? 'a pack'} covering ${e.pack.qty} ${UNIT_WORD[e.pack.unit]}, ${done}: ₹${inr(r2(each))} ${PER[e.unit]}${scaled}`
-        : `₹${inr(m)}, the middle of ₹${inr(band[0])}–${inr(band[1])} ${PER[e.unit]}, ${done}${scaled}`);
+        ? `${said} for ${e.pack.what ?? 'a pack'} covering ${e.pack.qty} ${UNIT_WORD[e.pack.unit]}, ${done}: ₹${inr(r2(each))} ${PER[e.unit]}${scaled}`
+        : `${said} ${PER[e.unit]}, ${done}${scaled}`);
     } else {
       const each = e.pack ? m / (e.pack.qty * per(e.pack.unit, e.unit)) : m;
       const w = e.basis === 'supply' ? e.wastage ?? 0 : 0;
       base = each * (1 + w);
       how.push(e.pack
         ? `₹${inr(m)} for ${e.pack.what ?? 'a pack'} covering ${e.pack.qty} ${UNIT_WORD[e.pack.unit]}: ₹${inr(r2(each))} ${PER[e.unit]}`
-        : `₹${inr(m)}, the middle of ₹${inr(band[0])}–${inr(band[1])} ${PER[e.unit]}`);
+        : `${said} ${PER[e.unit]}`);
       if (w) how.push(`${+(w * 100).toFixed(2)}% wastage`);
     }
   }
