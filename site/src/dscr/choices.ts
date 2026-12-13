@@ -36,7 +36,7 @@ export const DSCR_CHOICES: ChoiceRule[] = [
   {
     choice: 'fy', when: 'A new business: no audited accounts yet', holds: (s) => !!s.newBusiness,
     rulesOut: [
-      { id: 'check:audited', what: 'The last audited year, in the bank’s other checks and on the papers' },
+      { id: 'check:audited', what: 'The last audited year, in the bank’s other checks and in the statement' },
       { id: 'wc:books', what: 'Working capital from the last balance sheet, in the cash check' },
       { id: 'past', what: 'Past years from the books' },
       { id: 'lossesBefore', what: 'Losses carried in from earlier years, and its stated assumption' },

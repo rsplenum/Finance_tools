@@ -36,7 +36,7 @@ export const STOCK = [
   // paper"): a loan document is a report, a statement, a schedule or a PDF; a made-up case is a sample.
   'paper', 'papers', 'fictional', 'covers every angle', 'zero guesswork', 'ready in minutes', 'worked out in the open',
   'lives at this address', 'not given yet', 'it sets the tax', 'to weigh it', 'a lender weighs', 'weighs every', 'weighing ways',
-  'the most they can', 'start my own',
+  'the most they can', 'start my own', 'may fall by', 'may fall to', 'may rise to', 'worth weighing',
 ];
 const STOCK_RE = new RegExp(`(?<![\\p{L}-])(${STOCK.map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})(?![\\p{L}-])`, 'giu');
 /** Paper the stuff a box is made of (a box maker's report: kraft paper, the paper dealer), plain words and never a document. */

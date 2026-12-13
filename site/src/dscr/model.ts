@@ -1467,11 +1467,11 @@ function reachOf(st: Statement, am: Amortization | undefined, proj: ProjectionYe
 /** The lowest year's break points in words (`ReachView['breaks']`), the engine's figures in `n`: the DSCR's and the
  *  project report's papers alike (DSCR8d). */
 export function breaksView(b: BreakPoints, bench: number): NonNullable<ReachView['breaks']> {
-  const d = b.depreciation, pts = (x: number) => `${x.toFixed(2)} percentage point${x.toFixed(2) === '1.00' ? '' : 's'}`;
+  const d = b.depreciation, pts = (x: number) => `${x.toFixed(2)} point${x.toFixed(2) === '1.00' ? '' : 's'}`;
   return {
     fy: b.fy, dscr: ratioText(b.dscr, bench), bench: ratioText(bench), headroom: rs(Math.abs(b.headroom)), short: b.headroom < 0,
     ...(b.pbdit ? { pbdit: { by: rs(b.pbdit.by), way: b.pbdit.way, ...(b.pbdit.pct !== undefined ? { pct: `${b.pbdit.pct.toFixed(1)}%` } : {}) } } : {}),
-    ...(b.rate ? { rate: 'points' in b.rate ? { points: pts(b.rate.points) } : { beyond: pts(b.rate.beyond) } } : {}),
+    ...(b.rate ? { rate: 'points' in b.rate ? { points: pts(b.rate.points) } : { beyond: pts(b.rate.beyond).replace('point', 'percentage point') } } : {}),
     ...(b.tax ? { tax: { pct: `${b.tax.pct.toFixed(1)}%`, fy: b.tax.fy } } : {}),
     ...(d ? { depreciation: 'nil' in d ? { nil: ratioText(d.nil, bench), fy: d.fy } : { by: rs(d.by), pct: `${d.pct.toFixed(1)}%`, fy: d.fy, varies: d.varies } } : {}),
     n: { dscr: b.dscr, bench, headroom: b.headroom, ...(b.pbdit ? { pbdit: b.pbdit.by, ...(b.pbdit.pct !== undefined ? { pbditPct: b.pbdit.pct } : {}) } : {}),

@@ -52,7 +52,7 @@ const row = (p: ReturnType<typeof preview>, table: string, label: string) => p.v
 describe('the project report page', () => {
   it('asks who the borrower is first, then each missing fact; the days are assumed and listed', () => {
     const p = preview(EMPTY);
-    expect(p.needs[0]).toBe('Who the borrower is: it sets the tax');
+    expect(p.needs[0]).toBe('Who the borrower is: we need this to work out the tax');
     expect(p.needs).not.toContain('Days of stock, 0 to 365');
     expect(EMPTY.days).toEqual({ stock: '30', debtors: '30', creditors: '30' });
     // SIM1p (D-POL-47): the interest before the first sale in the assets' cost (`beforeSales`, before the tax), and the

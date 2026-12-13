@@ -90,7 +90,7 @@ export const W = {
   yearGroup: { past: 'Pro forma: the books with the new loan (actual DSCR in brackets)', ahead: 'Projected',
     /** On paper the actual sits under its year, as any note does (layout.ts), so the header says where. */
     pastPaper: 'Pro forma: the books with the new loan; under each year, its actual DSCR' },
-  kindLead: 'Past years from your books: actual, and pro forma with the new loan’s instalments added. Then the years ahead, projected.',
+  kindLead: 'Past years from your books: as they were, and with the new loan’s instalments added. Then the years ahead, projected.',
   actualCard: 'Actual, from your books',
   proForma: {
     head: 'Pro forma: this year with the new loan',
@@ -195,7 +195,7 @@ export const W = {
     headroomNote: (bench: string, short: boolean) => `${short ? 'below' : 'above'} the cash ${bench} needs`,
     pbdit: (way: 'fall' | 'rise') => (way === 'fall' ? 'Profit can fall by' : 'PBDIT must rise by'),
     pbditNote: (pct: string | undefined, fy: string, way: 'fall' | 'rise') => `${pct ? `${pct}${way === 'fall' ? '' : ' more'}, ` : ''}in ${fy}`,
-    rate: 'The interest rate can rise by',
+    rate: 'Interest rate can rise by',
     rateNote: (bench: string) => `before a year falls to ${bench}`,
     beyond: (points: string) => `more than ${points}`,
     // Short in the lowest year, the tax rate that meets the benchmark is below the one entered.
@@ -716,7 +716,7 @@ export const STORY = {
     names: { cash: 'Cash for the loan', due: 'What the loan takes', mark: (t: string) => `The benchmark, ${t}`, above: (t: string) => `Above the benchmark of ${t}`, short: (t: string) => `Short of the benchmark of ${t}` },
     key: (fy: string) => `The lowest year, ${fy}`,
     // One year weighed (Demo B): the year tapped in the strip, and the strip itself.
-    one: (fy: string, past: boolean) => (past ? `${fy}, pro forma` : fy),
+    one: (fy: string, past: boolean) => (past ? `${fy}, with the new loan added` : fy),
     every: 'Every year', tap: 'Cash for every ₹1 the loan takes. Tap a year to see its numbers.',
     picture: (n: number) => `The ${n} years, each year’s cash against what the loan takes`,
     tests: {

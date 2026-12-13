@@ -323,7 +323,7 @@ export function limitAboveGap(r: Report, x: ReportInput): AboveGap | undefined {
 /** What is missing, in the order the page asks it. */
 export function reportNeeds(x: ReportInput): string[] {
   const needs: string[] = [];
-  if (!borrowerOf(x.taxBy)) needs.push('Who the borrower is: it sets the tax');
+  if (!borrowerOf(x.taxBy)) needs.push('Who the borrower is: we need this to work out the tax');
   const heads = HEADS.filter((h) => h.id !== 'preliminary' && h.id !== 'land');
   for (const h of HEADS) if (x.cost[h.id] !== undefined && !(isNum(x.cost[h.id]) && (x.cost[h.id] as number) >= 0)) needs.push(`Cost of the project: ${h.label.toLowerCase()}, a figure of 0 or more`);
   if (!heads.some((h) => (x.cost[h.id] ?? 0) > 0)) needs.push('Cost of the project: at least one fixed asset other than land');

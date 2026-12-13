@@ -128,7 +128,7 @@ describe('each ratio keeps its two sides, so a paper can show the working (SPEC4
 describe('a missing fact is never assumed', () => {
   it('names what is needed', () => {
     expect(reportNeeds({ cost: {}, loan: {} })).toEqual([
-      'Who the borrower is: it sets the tax', 'Cost of the project: at least one fixed asset other than land', 'The term loan: its amount',
+      'Who the borrower is: we need this to work out the tax', 'Cost of the project: at least one fixed asset other than land', 'The term loan: its amount',
       'The term loan: its interest rate', 'The term loan: the month it is first drawn', 'The term loan: the moratorium in months (0 if none)',
       'The term loan: the number of instalments', 'The term loan: how it is repaid', 'Capacity: the units the business can make or serve in a year',
       'Price a unit', 'Use of the capacity by year (%), each 0 to 100', 'The price: growth a year (%)', 'Months from the loan to the first sales (0 if at once)',

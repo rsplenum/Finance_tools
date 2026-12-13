@@ -209,6 +209,6 @@ export function WayMap({ rows }: { rows: WayRow[] }) {
       <span aria-hidden="true" class="absolute -left-16 bottom-0 w-14 whitespace-nowrap text-right text-sm num text-ink-muted">{inScale(Math.max(0, y0), unitOf(y1)).replace(' lakh', ' L').replace(' crore', ' Cr')}</span>
     </div>
     <p aria-hidden="true" class="ml-16 mr-2 mt-1 flex justify-between text-sm text-ink-muted"><span class="whitespace-nowrap">Less interest</span><span class="whitespace-nowrap">More interest →</span></p>
-    <figcaption class="mt-2 text-sm text-ink-muted">Up: a larger loan. Across: more interest. Joined: the ways worth weighing; a hollow dot is beaten on both.</figcaption>
+    <figcaption class="mt-2 text-sm text-ink-muted">Up: a larger loan. Across: more interest. Joined: the ways worth a look; a hollow dot is beaten on both.</figcaption>
   </figure>;
 }

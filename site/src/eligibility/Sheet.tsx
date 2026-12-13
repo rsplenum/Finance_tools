@@ -254,7 +254,7 @@ export function Income({ p, w, k, l, qs, line, names, bare }: { p: SheetProps; w
     </div>
     {more && l.kind !== 'cash' && <div class={`mb-2 border-t border-line ${ROWS}`}>
       {!retires(l.kind) && <Age label="Counts up to age" testid="sheet-age" value={l.exitAge} placeholder={String(EXIT.self.age)} note={`${EXIT.self.age} unless you say`} onSet={(v) => p.edit((I) => { if (v === undefined) delete at(I).exitAge; else at(I).exitAge = v; })} />}
-      <div class="py-2.5"><label class={ROW}><span class="min-w-0"><span class="block text-base text-ink">Its name on the paper</span><span class="block text-sm text-ink-muted">Such as the employer or the firm</span></span>
+      <div class="py-2.5"><label class={ROW}><span class="min-w-0"><span class="block text-base text-ink">Its name on the statement</span><span class="block text-sm text-ink-muted">Such as the employer or the firm</span></span>
         <input type="text" autoComplete="off" data-testid="sheet-source" maxLength={40} placeholder="optional" class={`${BOX} !w-44 sm:!w-64`} value={l.source ?? ''}
           onInput={(ev) => { const s = (ev.target as HTMLInputElement).value; p.edit((I) => { if (s) at(I).source = s; else delete at(I).source; }); }} /></label></div>
     </div>}

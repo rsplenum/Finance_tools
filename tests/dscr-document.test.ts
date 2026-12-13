@@ -778,7 +778,7 @@ describe('Tripadi Enterprises, a holiday with its interest added: page 1 reads t
   const { p, doc, text, lines } = build(TRIPADI);
   const said = ['To repay: ₹4,61,91,465: the ₹4,22,30,000 drawn and ₹39,61,465 of interest added in the holiday',
     'Headroom in 2028-29: ₹7,14,196 above the cash 1.25 needs', 'Profit can fall by: ₹9,54,399 7.9%, in 2028-29',
-    'The interest rate can rise by: 2.37 percentage points before a year falls to 1.25', 'Tax rate can rise to: 35.0% 2029-30 reaches 1.25 first', 'Depreciation can fall to: nil 2028-29 still 1.31',
+    'Interest rate can rise by: 2.37 points before a year falls to 1.25', 'Tax rate can rise to: 35.0% 2029-30 reaches 1.25 first', 'Depreciation can fall to: nil 2028-29 still 1.31',
     'On average (total cash available ÷ total debt service; 1.75 without 2036-37, the last part year): 1.88 ≥ 1.50'];
   it('in the text, before the contents, each figure the hand script\'s', () => {
     const contents = lines.indexOf('The questions this statement answers');
@@ -885,11 +885,11 @@ describe('Tripadi Enterprises, a holiday with its interest added: page 1 reads t
     const pages = await pdfPages(pdfOf(doc, MADE)), first = pages[0];
     for (const t of ['To repay ₹4,61,91,465: the ₹4,22,30,000 drawn and ₹39,61,465 of interest added in the holiday',
       // At 10 pt (INK1) five names to a line wrap: each name's first line, then the rest.
-      'Headroom in Profit can fall by The interest rate can rise by Tax rate can rise Depreciation can', '2028-29 to fall to', '₹7,14,196 ₹9,54,399 2.37 percentage points 35.0% nil', '2028-29 still 1.31',
+      'Headroom in Profit can fall by Interest rate can Tax rate can rise to Depreciation can', '2028-29 rise by fall to', '₹7,14,196 ₹9,54,399 2.37 points 35.0% nil', '2029-30 reaches 2028-29 still 1.31',
       'The questions this statement answers']) expect(first).toContain(t);
     expect(pages[4]).toContain('Rate 1 point higher 1.80 1.30 2029-30');
     const word = (await docxLines(docxOf(doc, MADE))).lines.join('\n');
-    for (const t of ['₹7,14,196', '₹9,54,399', '2.37 percentage points', '35.0%', 'Depreciation can fall to', '2028-29 still 1.31', 'Rate 2 points higher | 1.73 | 1.27 | 2029-30']) expect(word).toContain(t);
+    for (const t of ['₹7,14,196', '₹9,54,399', '2.37 points', '35.0%', 'Depreciation can fall to', '2028-29 still 1.31', 'Rate 2 points higher | 1.73 | 1.27 | 2029-30']) expect(word).toContain(t);
     const bytes = xlsxOf(doc, MADE), book: Sheet[] = await workbook(bytes);
     expect(await formulaParts(bytes)).toEqual([]);
     const rate = rowOf(sheetOf(book, 'Sensitivity'), 'Rate 1 point higher')!;
