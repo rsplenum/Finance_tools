@@ -1164,6 +1164,53 @@ describe('ELIG9: the pension loan, on the guaranteed pension only (Rahul, D-POL-
   });
 });
 
+describe('ELIG21: ChatGPT’s eligibility cases, batches 1 and 2 (13-12-2026)', () => {
+  // By hand: ₹1 a month for 120 months at 10% a year is worth 75.67116 today, summed month by month (1/1.008333^k), not by
+  // the closed form; a loan is rounded down to the ₹1,000.
+  const PL: EligInput = { loan: 'pension', today: '2026-12-06', anyRunning: false, ratePct: 10, years: 10,
+    applicants: [{ dob: '1964-06-01', exitAge: 75, incomes: [{ kind: 'pension', verifiable: true, continuous: true, amount: 60000 }] }] };
+  const withPensions = (incomes: EligInput['applicants'][number]['incomes']): EligInput => ({ ...PL, applicants: [{ dob: '1964-06-01', exitAge: 75, incomes }] });
+  const P = (amount: number, x: object = {}) => ({ kind: 'pension' as const, verifiable: true, continuous: true, amount, ...x });
+  it('a tenure typed 0 or less is asked again, never taken as blank (elig-26)', () => {
+    for (const years of [0, -3]) expect(checkedEligibility({ ...PL, years }).missing).toContain('years');
+    expect(checkedEligibility({ ...PL, years: undefined }).missing).toEqual([]);
+  });
+  it('two pensions count together: ₹40,000 + ₹20,000 as ₹60,000; room ₹36,000 × 75.67116 = ₹27,24,162, so ₹27,24,000', () => {
+    const e = checkedEligibility(withPensions([P(40000), P(20000)]));
+    expect([e.check.notes, e.pension?.gross, e.ways.emi!.largest]).toEqual([[], 60000, 2724000]);
+  });
+  it('a pension ticked not verifiable counts nothing and is shown: ₹24,000 × 75.67116 = ₹18,16,108, so ₹18,16,000', () => {
+    const e = checkedEligibility(withPensions([P(40000), P(20000, { verifiable: false })]));
+    expect([e.check.notes, e.pension?.gross, e.ways.emi!.largest, e.lines.map((l) => [l.counted, l.out])]).toEqual([[], 40000, 1816000, [[40000, undefined], [0, 'unticked']]]);
+    const none = eligibility(withPensions([P(60000, { continuous: false })]));
+    expect([none.nothingCounts, Object.keys(none.ways)]).toEqual([true, []]);
+  });
+  it('untyped pensions are taxed together at the slabs: ₹80,000 + ₹80,000 as ₹1,60,000, tax ₹14,646.67 a month', () => {
+    // By hand: ₹19,20,000 a year less ₹75,000 = ₹18,45,000; 5% of ₹4 to 8 lakh ₹20,000, 10% to 12 ₹40,000, 15% to 16
+    // ₹60,000, 20% of ₹2,45,000 ₹49,000: ₹1,69,000, cess 4%: ₹1,75,760 a year. Room ₹1,60,000 − ₹14,646.67 − ₹50,000
+    // kept = ₹95,353.33; × 75.67116 = ₹72,15,498, so ₹72,15,000.
+    const e = checkedEligibility(withPensions([P(80000), P(80000)]));
+    expect([e.check.notes, Math.round(e.pension!.tax * 100) / 100, e.ways.emi!.largest]).toEqual([[], 14646.67, 7215000]);
+  });
+  it('a rate typed taxes its own pension; one without is at the slabs (₹1,20,000 a year, nil)', () => {
+    // By hand: ₹1,60,000 at 20% is ₹32,000 a month; ₹10,000 a month is ₹1,20,000 a year, under the rebate: nil. Gross
+    // ₹1,70,000 is above ₹15 lakh a year, so ₹50,000 kept. Room ₹88,000 × 75.67116 = ₹66,59,062, so ₹66,59,000.
+    const e = checkedEligibility(withPensions([P(160000, { pensionTaxPct: 20 }), P(10000)]));
+    expect([e.check.notes, e.pension?.tax, e.pension?.keep, e.ways.emi!.largest, e.assumed.includes('pensionTax')]).toEqual([[], 32000, 50000, 6659000, true]);
+  });
+  it('any loan: income all ticked out is said as no income a lender counts, never left without a word', () => {
+    const e = eligibility({ loan: 'personal', today: '2026-12-06', joint: false, running: 0, anyRunning: false, ratePct: 11, years: 5,
+      applicants: [{ age: 40, profile: 'business', incomes: [{ kind: 'interest', verifiable: true, continuous: false, amount: 600000 }] }] });
+    expect([e.nothingCounts, e.missing, Object.keys(e.ways)]).toEqual([true, [], []]);
+  });
+  it('a tenure asked past the exit age is cut to it and said (elig-12, elig-19): 20 years asked, 12 years 6 months run', async () => {
+    const { working } = await import('../site/src/eligibility/words');
+    const i = { ...PL, years: 20 }, e = checkedEligibility(i);
+    expect([e.horizon?.asked, e.horizon?.months, e.horizon?.sets]).toEqual([240, 150, 'exit']);
+    expect(working(i, e, 'pension loan')).toContain('You asked for 20 years; the loan may run 12 years 6 months: the age the loan must end by, 75.');
+  });
+});
+
 describe('PROVE3: an income typed nil or a loss gives "no income to count", never a wait', () => {
   const LOSS: EligInput = { loan: 'personal', today: '2026-12-06', joint: false, running: 0, ratePct: 11,
     applicants: [{ age: 40, profile: 'business', incomes: [{ kind: 'business', verifiable: true, continuous: true, amount: -200000 }] }] };

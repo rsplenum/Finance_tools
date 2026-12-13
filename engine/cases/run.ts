@@ -86,6 +86,19 @@ function runEligibility(x: EligInput): Run {
   rd(out, 'running', 'Running EMIs a month (₹)', e.running);
   rd(out, 'room', 'Room for the new EMI a month (₹)', e.room);
   rd(out, 'longest', 'The longest tenure possible (months)', e.longest);
+  // ELIG21 (ChatGPT's batches 1 and 2): every assumption behind the answer on the sheet, so a reviewer can trace it: the
+  // tenure asked, the one used and what set it; a pension loan's gross pension, its tax and the take-home; each income line
+  // as counted, or why it counts nothing.
+  rd(out, 'tenureAsked', 'The tenure asked (months; none: the longest is taken)', e.horizon?.asked);
+  rd(out, 'tenure', 'The tenure the loan may run (months)', e.horizon?.months);
+  rd(out, 'tenureSetBy', 'What sets it (asked, loan, exit, lease)', e.horizon?.sets);
+  rd(out, 'pensionGross', 'Pension loan: the gross pension a month (₹)', e.pension?.gross);
+  rd(out, 'pensionTax', 'Pension loan: its tax a month (₹)', e.pension?.tax);
+  rd(out, 'pensionTaxPct', 'Pension loan: its tax, % of the pension', e.pension?.ratePct);
+  rd(out, 'pensionTaxBy', 'Pension loan: the tax by (typed, slabs)', e.pension ? (e.pension.taxPct !== undefined ? 'typed' : 'slabs') : undefined);
+  rd(out, 'pensionKeep', 'Pension loan: the take-home kept a month (₹)', e.pension?.keep);
+  e.lines.forEach((l, k) => { rd(out, `line${k + 1}`, `Line ${k + 1}, ${l.label}: counted a month (₹)`, l.counted); rd(out, `line${k + 1}.out`, `Line ${k + 1}: why it counts nothing`, l.out); });
+  rd(out, 'assumed', 'Stated assumptions used', e.assumed.join(', '));
   rd(out, 'cap', 'The asset\'s limit on the loan (₹)', e.cap?.amount);
   rd(out, 'wantedEmi', 'The EMI of the loan wanted (₹)', e.wanted?.emi);
   for (const [k, w] of Object.entries(e.ways)) if (w && k !== e.main && k !== 'emi') rd(out, `loan.${k}`, `The largest loan, ${k} (₹)`, w.largest);
