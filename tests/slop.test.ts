@@ -78,13 +78,9 @@ describe('the slop check', () => {
   it('skips a page kept off the site', () => {
     expect(run('/cases/', '<p>A seamless page.</p>', '<meta name="robots" content="noindex">')).toEqual([]);
   });
-  it('lets a known finding pass only while it is there, so the list only shrinks', () => {
-    const keys = [...KNOWN] as string[];
-    const bad = { wall: `<p>${'word '.repeat(130)}</p>`, list: `<ul>${'<li>a b, until you change it</li>'.repeat(4)}</ul>` } as Record<string, string>;
-    for (const path of new Set(keys.map((k) => k.split(' ')[0]))) {
-      const rules = keys.filter((k) => k.startsWith(path + ' ')).map((k) => k.split(' ')[1]);
-      expect(run(path, rules.map((r) => bad[r]).join(''))).toEqual([]);
-      expect(run(path, '<p>Fixed.</p>')).toHaveLength(rules.length);
-    }
+  it('keeps no known finding: the two on the projections page (SLOP2) now fail like any other', () => {
+    expect(KNOWN.size).toBe(0);
+    expect(run('/projections/', `<p>${'word '.repeat(130)}</p>`)).toHaveLength(1);
+    expect(run('/projections/', `<ul>${'<li>a b, until you change it</li>'.repeat(4)}</ul>`)).toHaveLength(1);
   });
 });

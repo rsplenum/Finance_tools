@@ -66,7 +66,7 @@
       "id": "loans",
       "what": "Term loans",
       "brief": "Repaid as your books say",
-      "shown": "Each year repays what last year's books show due within 12 months, never more than is owed, until nothing is; interest at the books' rate on the average owed over the year: last year's interest over what was owed at its end, or over the average of the two years when two are given. With one year's books the rate is read on the year's end though charged on the average, so where the loans fell over the year, as they do when repaid, the rate and the interest err high; give your rate under More options to set it. Books showing a loan with nil interest give no rate, so it is asked for. With the monthly instalment under More options, the loans follow their own schedule month by month",
+      "shown": "Each year repays what last year's books show due within 12 months, never more than is owed. Interest is at the books' rate on the average owed over the year: last year's interest over what was owed at its end, or over the average of the two years when two are given. With one year's books the rate is read at the year's end but charged on the average, so it errs high where the loans fell over the year, as repaid loans do; give your rate under More options. A loan with nil interest in the books gives no rate, so it is asked for. With the monthly instalment under More options, the loans follow their own schedule month by month",
       "reason": "From your own books' figures; a new loan is yours to add.",
       "cases": [
         {
@@ -80,13 +80,13 @@
           "when": {
             "audited": "yes"
           },
-          "shown": "Each year repays what last year's books show due within 12 months, never more than is owed, until nothing is; interest at the books' rate on the average owed over the year: last year's interest over what was owed at its end. It is read on the year's end though charged on the average, so where the loans fell over the year, as they do when repaid, the rate and the interest err high; give your rate under More options to set it. Books showing a loan with nil interest give no rate, so it is asked for. With the monthly instalment under More options, the loans follow their own schedule month by month"
+          "shown": "Each year repays what last year's books show due within 12 months, never more than is owed. Interest is at the books' rate on the average owed over the year: last year's interest over what was owed at its end. That rate is read at the year's end but charged on the average, so it errs high where the loans fell over the year, as repaid loans do; give your rate under More options. A loan with nil interest in the books gives no rate, so it is asked for. With the monthly instalment under More options, the loans follow their own schedule month by month"
         },
         {
           "when": {
             "audited": "no"
           },
-          "shown": "Each year repays what last year's books show due within 12 months, never more than is owed, until nothing is; interest at the books' rate on the average owed over the year: last year's interest over the average owed across your two years. Books showing a loan with nil interest give no rate, so it is asked for. With the monthly instalment under More options, the loans follow their own schedule month by month"
+          "shown": "Each year repays what last year's books show due within 12 months, never more than is owed. Interest is at the books' rate on the average owed over the year: last year's interest over the average owed across your two years. A loan with nil interest in the books gives no rate, so it is asked for. With the monthly instalment under More options, the loans follow their own schedule month by month"
         }
       ]
     },

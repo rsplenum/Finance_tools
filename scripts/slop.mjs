@@ -59,12 +59,10 @@ const CONTRAST = /,\s*never\b|,\s*not (?:what|a|an|the|just|only)\b/i;
 /** Papers shown as pages (a lender document is held by the lender-documents checks, and repeats its contents by design). */
 const PAPER = /^\/(?:project-report\/specimen|samples)\//;
 /**
- * Findings known when the check began, each to be fixed in a row of its own (docs/TODO.md SLOP2), never added to: a new
+ * Findings known when the check began, never added to (empty since SLOP2, 13-12-2026): a new
  * finding fails, and so does one listed here once it is gone, so the list only shrinks. Keyed "path rule".
  */
 export const KNOWN = new Set([
-  '/projections/ list', // ten assumption rows each end "until you change it" (fields.tsx SHARED.ownRule): say it once above them
-  '/projections/ wall', // a loan's repayment assumption, 131 words (engine/data/projections.json "shown"): split it
 ]);
 
 const decode = (s) => s.replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;|&#x27;/g, "'").replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)));

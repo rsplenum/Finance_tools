@@ -17,6 +17,8 @@ export const SHARED = {
   inFull: 'In full:',
   from: (n: number) => (n > 1 ? 'From these sources:' : 'From:'),
   ownRule: 'Our own assumption, until you change it.',
+  /** Above a list whose rows are all our own (SLOP2): said once, never on each row. */
+  ownAll: 'Each is our own assumption, until you change it.',
   /** Where a tool's assumptions are its own, set on the date its data file gives. */
   ownSet: (date: string) => `Our own assumption, not from a published source; set ${date}.`,
   twice: 'Every figure is worked out twice in your browser and shown only when both agree.',
