@@ -59,7 +59,12 @@ export function shedPlan(s: Shed, ft: boolean, o: { site: boolean; office: boole
   // The plot keeps the office's strip when the office is off: paved, as the engine prices it (EST9b).
   const PW = o.site ? s.plot.b : s.w, PL = o.site ? s.plot.l : s.l + od;
   const px = o.at ?? Math.min(((o.wide ? WIDE : NARROW) - 110) / PW, (o.wide ? 560 : 440) / PL, 40);
-  const f = 10 / px, pad = 16 / px, top = pad + 14 / px, ox = pad, oy = top, Rt = 80 / px, foot = 70 / px;
+  // The words centred on the shed never run past the drawing: a narrow shed takes margin enough for its widest (EST9b review).
+  const wide = (text: string, size: number, b = false) => text.length * size * (b ? 0.6 : 0.55);
+  const gateText = o.site ? `Entrance, gate ${len(gateW, ft)}` : 'Entrance';
+  const half = (Math.max(wide('Shop floor', 11, true), wide(`${len(s.l, ft)} × ${len(s.w, ft)}`, 10), wide(`${len(s.w, ft)} wide`, 11, true),
+    o.office ? wide('Office and toilets', 10, true) : 0, o.site ? wide(`Plot ${len(PL, ft)} × ${len(PW, ft)}`, 10) : 0) / 2 + 4) / px;
+  const f = 10 / px, pad = 16 / px, top = pad + 14 / px, ox = Math.max(pad, half - PW / 2), oy = top, Rt = 80 / px, foot = 70 / px;
   const sx = ox + (o.site ? P.side : 0), sy = oy + (o.site ? P.rear : 0), front = sy + s.l + od, low = oy + PL;
   const marks: Mark[] = [];
   if (o.site) {
@@ -98,11 +103,12 @@ export function shedPlan(s: Shed, ft: boolean, o: { site: boolean; office: boole
   // The way in: through the gate from the road, or to the front of the shed.
   const k = 1 / px, ya = (o.site ? low : front) + 6 * k, yb = ya + 18 * k, ex = o.site ? ox + PW / 2 : cx;
   marks.push({ t: 'path', d: `M${n3(ex - k)} ${n3(yb)}L${n3(ex - k)} ${n3(ya + 9 * k)}L${n3(ex - 5 * k)} ${n3(ya + 9 * k)}L${n3(ex)} ${n3(ya)}L${n3(ex + 5 * k)} ${n3(ya + 9 * k)}L${n3(ex + k)} ${n3(ya + 9 * k)}L${n3(ex + k)} ${n3(yb)}Z`, c: 'entry' },
-    { t: 'text', x: ex + 8 * k, y: (ya + yb) / 2 + 0.36 * f, s: f, text: o.site ? `Entrance, gate ${len(gateW, ft)}` : 'Entrance', c: 'text', b: true });
+    { t: 'text', x: ex + 8 * k, y: (ya + yb) / 2 + 0.36 * f, s: f, text: gateText, c: 'text', b: true });
   marks.push(...across(sx, sx + s.w, yb + 14 * k, `${len(s.w, ft)} wide`, px));
   marks.push(...upright(Math.max(ox + PW, sx + s.w) + 12 / px, sy + s.l, sy, [len(s.l, ft), 'long'], px, true));
   if (o.site) marks.push({ t: 'text', x: ox + PW / 2, y: oy - 0.5 * f, s: f, text: `Plot ${len(PL, ft)} × ${len(PW, ft)}`, c: 'muted', a: 'middle' });
-  return { w: Math.max(ox + PW, sx + s.w) + Rt, h: low + foot, px, marks,
+  const w = Math.max(Math.max(ox + PW, sx + s.w) + Rt, ox + PW / 2 + half, ex + (12 + wide(gateText, 10, true)) / px);
+  return { w, h: low + foot, px, marks,
     label: `The shed from above, the road at the foot: a shop floor ${len(s.l, ft)} long and ${len(s.w, ft)} wide in ${many(s.spans, 'span')} of ${len(s.spanW, ft)}, `
       + `${s.frames} frames across it with a column at each side of every span, ${many(s.shutters, 'rolling shutter')} in the walls`
       + `${o.office ? `, the office and toilets across the front, ${len(od, ft)} deep` : ''}${o.site ? `; the plot ${len(PL, ft)} by ${len(PW, ft)}, walled, with a ${len(gateW, ft)} gate` : ''}.` };

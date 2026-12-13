@@ -139,6 +139,17 @@ describe('The shed drawn: a plan and a cut from the engine\'s Shed (EST9b)', () 
     // Columns: (2 spans + 1) a frame × 10 frames.
     expect(d.plan.marks.filter((m) => m.t === 'rect' && m.c === 'dot').length).toBe(30);
   });
+  it('no word runs past the drawing, even on a shed 6 m or 12 m wide (EST9b review)', async () => {
+    for (const width of ['6', '12', '']) {
+      const d = (await drawnOf({ ...base, width } as PlanState))!;
+      for (const x of [d.plan, d.planWide, d.cut, d.cutWide]) for (const m of x.marks as { t: string; x: number; s: number; text: string; a?: string; b?: boolean }[]) {
+        if (m.t !== 'text') continue;
+        const span = m.text.length * m.s * (m.b ? 0.6 : 0.55), left = m.a === 'middle' ? m.x - span / 2 : m.x;
+        expect(left, m.text).toBeGreaterThanOrEqual(0);
+        expect(left + span, m.text).toBeLessThanOrEqual(x.w);
+      }
+    }
+  });
   it('the extreme case and a narrow typed width draw too, without the office or the site when they are off', async () => {
     const { withExtent } = await import('../site/src/estimate/plan-state');
     for (const s of [{ ...base, area: '200000', workers: '1000' }, { ...base, width: '12', height: '10' }, withExtent(base, 'floored'), { ...base, unit: 'sqm', area: '2000' }] as PlanState[]) {
