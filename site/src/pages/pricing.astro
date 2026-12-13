@@ -49,7 +49,9 @@ const W = 480;
 
     <ul class="mt-10 grid gap-6 md:grid-cols-3" data-prices>
       {cards.map((c) => (
-        <li class="flex flex-col rounded-card border border-line bg-canvas">
+        <li class="relative flex flex-col overflow-hidden rounded-card border border-line bg-canvas">
+          {/* UXR1 D22: the edge whole (the card clips its parts to its corners) and, before payments start, "Free now" on it. */}
+          {!LIVE && <span data-testid={`free-now-${c.tool}`} class="absolute top-3 right-3 z-10 rounded-full bg-ink px-3 py-1 text-xs font-semibold text-canvas">Free now</span>}
           <a href={c.href} class="block h-56 overflow-hidden rounded-t-card bg-surface px-8 pt-6" tabindex="-1" aria-hidden="true">
             <img src={picHref(c.file, 'first', W)} srcset={picSet(c.file, 'first')} sizes="(min-width: 768px) 18rem, 70vw" width={W} height={a4(W)} alt="" loading="lazy" decoding="async"
               class="mx-auto w-full max-w-[15rem] rounded-t-[3px] shadow-[0_1px_3px_rgb(0_0_0/0.12),0_8px_24px_-8px_rgb(0_0_0/0.2)]" />

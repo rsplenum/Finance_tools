@@ -651,11 +651,6 @@
           "file": "site/src/report/document.ts",
           "kind": "shared",
           "where": "project report: the paper’s record printed on it (REC1)"
-        },
-        {
-          "file": "site/src/cma/Front.tsx",
-          "kind": "shared",
-          "where": "CMA Simple: the file named by its date through the part (isoDate from download.ts)"
         }
       ],
       "skip": [
@@ -2251,6 +2246,11 @@
           "file": "site/src/worked/ModuleShell.tsx",
           "kind": "shared",
           "where": "every tool’s frame (UX-44.5): the count of questions left through the part (questionsLeft from verdict.ts)"
+        },
+        {
+          "file": "site/src/schedule/RepaySchedule.tsx",
+          "kind": "copy",
+          "where": "repayment schedule: “Still needed for the schedule” over its chips, the count said once, in the rail (UXR1 B10)"
         }
       ]
     },
@@ -4136,6 +4136,11 @@
           "file": "site/src/home/objects.ts",
           "kind": "shared",
           "where": "home: the object each headline phrase ends on, a different thing a tool, drawn from its tile's sample (UX-10)"
+        },
+        {
+          "file": "site/src/pages/index.astro",
+          "kind": "shared",
+          "where": "home: the seven jobs beside the headline, each a link with its icon and question (UXR1 D14)"
         }
       ]
     },

@@ -5,6 +5,7 @@
  * the limit and the funds flow; and the ratios with the rules the years ahead were built on. Built from the page's state
  * and preview only: the tables are the page's (model.ts), every figure the engine's; no formula in the workbook (D-DOC-21).
  */
+import { dmy } from '../dates';
 import type { Block, Doc, Table } from '../doc/doc';
 import { forDocument } from '../doc/doc';
 import { ALL_ANSWERED } from '../verdict';
@@ -36,7 +37,6 @@ export function fileName(s: ProjState, p: ProjPreview, ext: string): string {
   return `Projections${name ? ` - ${name}` : ''}${allNeeds(s, p).length ? ' (provisional)' : ''}.${ext}`;
 }
 
-const dmy = (iso: string) => iso.split('-').reverse().join('-');
 const ok = onPaper;
 const READ = { meets: 'Meets', misses: 'Falls short', wait: 'Not read yet', na: 'Not counted' } as const;
 // The limit's chart names only what stands beside it: a lower borrowing picked, the limit today (PROJ1b).

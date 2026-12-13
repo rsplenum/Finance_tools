@@ -10,7 +10,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { isoDate } from '../download';
 import { readBack as amountRead } from '../amount';
 import { SHARED, beyond, plain } from '../words';
-import { afterDraw, BUTTON, LINK_BUTTON, Choice, FILLED, focusBox, goTo, HINT, keepYears, LABEL, TextField, Tick } from '../fields';
+import { afterDraw, BUTTON, LINK_BUTTON, TOOL_TITLE, Choice, FILLED, focusBox, goTo, HINT, keepYears, LABEL, TextField, Tick } from '../fields';
 import { keepMarks, keptMarks, useWorkedKept, over } from '../worked/kept';
 import { MAIN, QUIET } from '../worked/parts';
 import { Stop as EngineStop } from '../worked/Stop';
@@ -54,8 +54,6 @@ import { headInView } from '../worked/Rail';
 import { Stack, type ReviewChapter, type ReviewLine } from '../worked/Review';
 import { ModuleShell } from '../worked/ModuleShell';
 import type { SheetFindings, SheetKpi } from '../worked/LiveSheet';
-import { statementDoc } from './document';
-import { PaperPart } from '../Paper';
 import { Empties, GO } from '../worked/go';
 import { MEASURE } from '../worked/Desk';
 void MEASURE;
@@ -634,7 +632,6 @@ export function DscrWorked() {
     { id: 'rate', label: 'Rate', value: loanRate ? pct(loanRate) : undefined },
     { id: 'tenure', label: 'Tenure', value: loanYears },
   ];
-  const dscrDoc = useMemo(() => (head === LAST && p.statement && !p.blocked ? statementDoc(c.s, p, isoDate(new Date()), view) : undefined), [head, c.s, p, view]);
   const maxLoanAmt = p.one?.amount ?? p.largest?.most;
   const dscrFindings: SheetFindings | undefined = head === LAST && !p.blocked && p.statement ? {
     kpis: [
@@ -643,7 +640,7 @@ export function DscrWorked() {
       { id: 'max', label: 'Largest loan', value: maxLoanAmt !== undefined ? `₹${inr(maxLoanAmt)}` : undefined },
       { id: 'target', label: 'Benchmark', value: `≥ ${target.minimum}` },
     ],
-    glance: dscrDoc ? <PaperPart doc={dscrDoc} part="At a glance" testid="dscr-glance" /> : undefined,
+    // UXR1 B8: the paper is shown once, in the preview at the end (opening on its At a glance), never again in the rail.
   } : undefined;
 
   return <ExampleScope c={caseIn(LIB, ex.id)} on={ex.on}><div ref={root} data-testid="report" data-across data-mode={pro ? 'pro' : 'simple'} data-example={ex.on || undefined} class="pb-6" onClickCapture={linked}>
@@ -672,6 +669,7 @@ export function DscrWorked() {
         findings: dscrFindings,
       }}
       head={<>
+    <h1 id="dscr-title" tabIndex={-1} class={TOOL_TITLE}>{N.title}</h1>
     <ModeRow actions={<>
       {(ex.on || (!c.mine.length && !past.length)) && <ExampleLink lib={LIB} onLoad={ex.load} onClear={ex.clear} row />}
       {past.length > 0 && <button type="button" data-testid="report-undo" class={LINK_BUTTON} onClick={undo}>{N.report.undo}</button>}
@@ -680,7 +678,6 @@ export function DscrWorked() {
         <button type="button" data-testid="clear-undo" class={LINK_BUTTON} onClick={() => { setC(cleared); setCleared(undefined); bump(); }}>{N.report.undo}</button></p>}
       {!ex.on && !cf.client && cf.clients?.length ? <div class="text-sm"><ClientLink f={cf} /></div> : null}
     </>}><ModeSwitch ways={WAYS} at={pro ? 'pro' : 'simple'} label={N.mode.label} extraCount={(() => { const st = steps.find((x) => x.id === head); if (!st) return 0; const m = moreIn(st.slots, extras); return m.assumed + m.yours + m.optional; })()} onPick={(m) => toWay(m === 'pro')} /></ModeRow>
-    <h1 id="dscr-title" tabIndex={-1} class="sr-only outline-none">{N.title}</h1>
     {held && !ex.on && <Resume c={held.c} p={previewOf(held.c.s)} r={readingOf(held.c, previewOf(held.c.s))}
       onGo={() => {
         const h = held;

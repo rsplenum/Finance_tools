@@ -51,12 +51,11 @@ import { Total, type ReviewChapter, type ReviewLine } from '../worked/Review';
 import { InlineBool, InlineChoice, InlineText } from '../worked/InlineEdit';
 import { ModuleShell } from '../worked/ModuleShell';
 import type { SheetFindings, SheetKpi } from '../worked/LiveSheet';
-import { PaperPart } from '../Paper';
 import { Empties, GO } from '../worked/go';
 import { BookLedger } from '../cma/BookLedger';
 import { BOOK_IDS, BOOK_STEPS, bookOf, isBook, type BookStop } from '../cma/heads';
 import { F } from '../cma/front-words';
-import { FILLED } from '../fields';
+import { FILLED, TOOL_TITLE } from '../fields';
 import { Stop as EngineStop } from '../worked/Stop';
 
 type Update = (f: (s: ProjState) => ProjState) => void;
@@ -241,7 +240,6 @@ export function ProjectionsPage() {
     { id: 'growth', label: 'Growth', value: s.growth.trim() ? `${s.growth.replace(/%/g, '').trim()}%` : undefined },
     { id: 'limit', label: 'Existing limit', value: s.existingLimit.trim() ? `₹${tidyAmount(s.existingLimit)}` : undefined },
   ];
-  const projDocument = useMemo(() => (step === 'result' && ready ? projDoc(s, p, isoDate(new Date())) : undefined), [step, ready, s, p]);
   const projFindings: SheetFindings | undefined = step === 'result' && ready && v ? {
     kpis: [
       { id: 'cc-limit', label: `Limit ${v.limit.fy}`, value: v.limit.text, tone: 'good' },
@@ -249,7 +247,7 @@ export function ProjectionsPage() {
       { id: 'est-sales', label: 'Growth ahead', value: v.growth.ahead },
       { id: 'fresh', label: 'Case type', value: s.limitCase === 'fresh' ? 'Fresh' : 'Renewal' },
     ],
-    glance: projDocument ? <PaperPart doc={projDocument} part="Summary" testid="proj-glance" /> : undefined,
+    // UXR1 B8: the paper is shown once, in the preview at the end (opening on its At a glance), never again in the rail.
   } : undefined;
 
   // Back and Continue (FLOW3; walk-and-space, repeat 2): the step's empty boxes named first, one tap to each; a second press
@@ -303,8 +301,8 @@ export function ProjectionsPage() {
         findings: projFindings,
       }}
       head={<>
+      <h1 class={TOOL_TITLE}>{P.title}</h1>
       <ModeRow actions={<>{(ex.on || (!held.on && !c.typed && !c.undoable)) && <ExampleLink c={PROJ_CASE} onLoad={ex.load} onClear={ex.clear} row />}{!ex.on && <StartLine c={c} bare><ClientLink f={cf} /></StartLine>}</>}><ModeSwitch ways={WAYS} at={pro ? 'pro' : 'simple'} extraCount={step === 'books' ? countMore(more.books) : step === 'proj-loans' ? countMore(more.loans) : step === 'proj-business' ? countMore(more.business) : 0} onPick={(m) => toWay(m === 'pro')} /></ModeRow>
-      <h1 class="sr-only">{P.title}</h1>
       <Resume held={held} lines={kept && [kept.doc?.name, kept.estSales.trim() ? `${P.estSales(projYears(kept.startYear).est)}: ₹${kept.estSales}` : undefined]} />
       <ClientBand f={cf} />
       </>}
@@ -518,7 +516,7 @@ function Result({ s, p, update, mark, first }: { s: ProjState; p: ProjPreview; u
     <div class="paper shadow-paper rounded-card p-4 sm:p-6">
       {ready && v && <Verdict q={P.asked} id={v.misses || v.gap.length ? 'proj-misses' : 'proj-verdict'} work={workWords(v.misses, v.checks.filter((k) => k.verdict === 'wait').length, v.cashRunsOut)}
         rule={answerRule(!p.needs.length)} text={v.verdict} second />}
-      {!ready && !p.blocked && <Counter id="proj-status" result={p.blocked ? 'blocked' : p.needs.length ? 'provisional' : 'ready'} text={statusText(p)} rule answer
+      {!ready && !p.blocked && <Counter id="proj-status" result={p.blocked ? 'blocked' : p.needs.length ? 'provisional' : 'ready'} text={p.needs.length ? 'Still needed' : statusText(p)} rule answer
         go={p.needs.length ? { ...needGo(p.needs[0], s, first), what: p.needs[0] } : undefined}>
         {p.needs.length > 0 && <ul data-testid="proj-needs" aria-label="Still needed" class="mt-2 flex flex-wrap gap-2">
           {p.needs.slice(0, 8).map((n) => <li key={n} class={CHIP}>{n}</li>)}{p.needs.length > 8 && <li class={CHIP}>and {p.needs.length - 8} more</li>}</ul>}

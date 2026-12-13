@@ -7,7 +7,11 @@
  * stands for: rising free of what holds things down. Nothing moves by itself for long (WCAG 2.2.2):
  * the drift slows to rest within 5 s of the page opening and of the reader's last move. Under reduced motion they stand
  * still. They are drawn only, never text, and carry no figure; cards and the top bar sit over them.
+ * The home only, and never behind a word (D23, Rahul 13-12-2026, UXR1): a speck under a line of text is left unpainted.
  */
+/** What a speck never sits behind: the words, buttons and pictures of the page. */
+const WORDS = 'main :is(h1, h2, h3, h4, p, li, dt, dd, figcaption, blockquote, a, button, img, svg, figure, [data-paper])';
+const PAD = 6;
 interface Speck { x: number; y: number; vx: number; vy: number; c: number; r: number; a: number }
 /** LIFT: the upward pull while awake, as a share of the current's speed. */
 const REST_BY = 5000, STIR_FOR = 2600, REACH = 130, LIFT = 0.55;
@@ -42,12 +46,16 @@ export function sky() {
     return [Math.cos(a * 1.6), Math.sin(a * 1.6)];
   };
   const energy = (t: number) => Math.max(0, 1 - (t - wake) / (t - wake < STIR_FOR ? STIR_FOR : REST_BY));
+  let words: Element[] = [];
   const paint = () => {
     ctx.clearRect(0, 0, w, h);
+    const keep: DOMRect[] = [];
+    for (const el of words) { const r = el.getBoundingClientRect(); if (r.bottom > -PAD && r.top < h + PAD && r.width && r.height) keep.push(r); }
+    const behind = (x: number, y: number) => keep.some((r) => x > r.left - PAD && x < r.right + PAD && y > r.top - PAD && y < r.bottom + PAD);
     for (let c = 0; c < 4; c++) {
       ctx.fillStyle = colours[c];
       for (const s of specks) {
-        if (s.c !== c) continue;
+        if (s.c !== c || behind(s.x, s.y)) continue;
         ctx.globalAlpha = s.a * (c === 3 ? 0.6 : 1);
         ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 6.2832); ctx.fill();
       }
@@ -77,6 +85,7 @@ export function sky() {
     if (!still && !document.hidden) frame = requestAnimationFrame(tick); else last = 0;
   };
   const run = () => { if (motion && !frame) frame = requestAnimationFrame(tick); };
+  words = [...document.querySelectorAll(WORDS)];
   read(); layout(); paint(); run();
   if (motion) {
     const stir = (x: number, y: number) => { px = x; py = y; push = 1; wake = performance.now(); run(); };
@@ -87,10 +96,10 @@ export function sky() {
       // A scroll carries the sky a little against it, for depth, and wakes the current.
       const dy = (scrollY - lastY) * 0.12; lastY = scrollY;
       for (const s of specks) s.y -= dy * (0.5 + s.r * 0.5);
-      wake = performance.now(); run();
+      wake = performance.now(); run(); if (!frame) paint();
     }, { passive: true });
     document.addEventListener('visibilitychange', run);
-  }
+  } else addEventListener('scroll', () => paint(), { passive: true }); // still specks, kept out from under the words as they scroll
   let size = `${innerWidth}x${innerHeight}`;
   addEventListener('resize', () => {
     // A phone's bar sliding away changes only the height a little: keep the specks where they are.

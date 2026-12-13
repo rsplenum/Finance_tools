@@ -4,6 +4,7 @@
  * costs; working capital. Then the report as the engine works it out, provisional while anything is missing, table by
  * table; what it assumes until changed; and the three downloads. Figures: engine/report.ts only, via model.ts.
  */
+import { dmy } from '../dates';
 import { Peek, useStepPop } from '../worked/Sheet';
 import { PartnersBoxes } from '../Partners';
 import { Fragment, type ComponentChildren } from 'preact';
@@ -14,7 +15,7 @@ import { ALL_ANSWERED, questionsLeft, verdictWords, workWords } from '../verdict
 import { ModeRow, ModeSwitch } from '../worked/ModeSwitch';
 import { Resume } from '../worked/Resume';
 import { useProWay } from '../worked/ProFields';
-import { FlowMark, may, type Flow } from '../worked/Flow';
+import { FlowMark, type Flow } from '../worked/Flow';
 import { MoreLine, ProSlot, keepPlace } from '../worked/Assumed';
 import { Stop } from '../worked/Stop';
 import { barHeight } from '../worked/barHeight';
@@ -32,7 +33,7 @@ import { Paper, PaperPart, sheetId, still } from '../Paper';
 import { forDocument, type Doc } from '../doc/doc';
 import { Companion, SAMPLE } from './Companion';
 import { paperOpen } from './gate';
-import { autofill, afterDraw, answerRule, BUTTON, reach, Choice, Counter, FILLED, focusBox, goTo, HINT, SelectField, STATE, TextField, Tick, InAppNote, useStart, StartLine, useHeld, useKept, useKeptMarks, keepYears, type TextProps } from '../fields';
+import { autofill, afterDraw, TOOL_TITLE, answerRule, BUTTON, reach, Choice, Counter, FILLED, focusBox, goTo, HINT, SelectField, STATE, TextField, Tick, InAppNote, useStart, StartLine, useHeld, useKept, useKeptMarks, keepYears, type TextProps } from '../fields';
 import { PLAIN, W } from './words';
 import { ExampleHint, ExampleLink, ExampleScope, caseIn, entryOf, libraryOf, markExample, useExample, useExampleOn } from '../LoadExample';
 import { REPORT_EXAMPLES } from './examples';
@@ -336,12 +337,6 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
   const answer = (t: string) => { const a = answerPending(s, t); setS(a.s); setUsed0((u) => [...u.filter((c) => c.key !== 'pending'), ...a.changes]); };
   // No "These are right" (UX-43.11: "what is right?"): the files stand once the figures do; each figure is changed in place.
   const ok = !!p.view && !p.blocked;
-  // The bar's way on at the check (Rahul, 15-11-2026): to the files.
-  const toDownload = () => {
-    const t = document.querySelector<HTMLElement>('[data-testid="rep-download-pdf"]');
-    t?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
-    t?.focus({ preventScroll: true });
-  };
   const undo = () => { setS((x) => undoPlan(x, used)); setUsed0([]); setAtCheck((a) => a.filter((c) => !used.some((u) => u.field === c.field && u.was === c.was))); };
   // Clear all, with an undo until the next figure is typed (review finding 5), as on every tool (UXR5b, S16).
   // A cleared form starts at its first head (ledger UX-24.1), and its Undo brings back the head the reader was on.
@@ -602,12 +597,12 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
     inlineFor,
     inlineAssumedFor,
     benchInlineFor,
-    preparedText: today ? `Prepared ${today}` : undefined,
+    preparedText: today ? `Prepared ${dmy(today)}` : undefined,
     done: (id) => left[id] === 0 && (id === 'check' ? ok : (rows[id]?.length ?? 0) > 0 || STEP_IDS.indexOf(id) < far),
     assumed: assumedRows, assumedBoxes: ASSUMED_BOXES, changed: new Map(atCheck.map((c) => [c.field, c.was])),
   });
 
-  return <><h1 class="sr-only">{W.title}</h1><ExampleScope c={caseIn(LIB, ex.id)} on={ex.on}>{pop.sheet}
+  return <><ExampleScope c={caseIn(LIB, ex.id)} on={ex.on}>{pop.sheet}
   <ModuleShell
     rootRef={root}
     rootProps={{ 'data-builder': '', 'data-at': step }}
@@ -621,6 +616,7 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
     wide={step === 'check'}
     sheet={reportSheet}
     head={<div class="builder-ask"><div class="builder-head">
+      <h1 class={TOOL_TITLE}>{W.title}</h1>
       {/* The two ways in, at the top of every step as in the other tools (UX-2.1), never after the questions. */}
       <ModeRow actions={<>{(ex.on || (!held.on && !c.typed && !c.undoable)) && <ExampleLink lib={LIB} onLoad={ex.load} onClear={ex.clear} row />}{!ex.on && <StartLine c={c} bare><ClientLink f={cf} /></StartLine>}</>}><FlowMark f={flow} /><ModeSwitch ways={MODE_WAYS} at={pro ? 'expert' : 'simple'} extraCount={(() => { const m = moreOf(extras, step as ExtraHead); return m.assumed + m.yours + m.optional; })()} onPick={toWay} /></ModeRow>
       {!ex.on && <><ClientBand f={cf} /><Resume held={held} onGo={backToStep} lines={keptReport && [keptReport.loan.amount.trim() ? `A loan of ₹${keptReport.loan.amount}` : undefined]} class="mt-3" /></>}
@@ -851,10 +847,11 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
         {step === 'check' && <BarStatus s={s} p={p} />}
         {step !== 'check' && empties.length > 0 && <Empties list={empties} onGo={toEmpty} testid="rep-empty" />}
         <div class="mt-1.5 flex flex-wrap items-center gap-2">
+          {/* UXR1 D19: Continue, then Back, on the left, as in every other tool. */}
+          {next && <button type="button" data-testid="rep-next" class={NEXT} onClick={() => setPush((n) => n + 1)}>{warned === step ? GO.anyway : GO.next}</button>}
           {back && <button type="button" data-testid="rep-back" class={BUTTON} onClick={() => go(back.id)}>{GO.back}</button>}
           {step === 'check' && figures && !p.needs.length && <button type="button" data-testid="rep-peek" class={BUTTON} onClick={openPaper}>See the report</button>}
-          {step === 'check' && p.view && !p.blocked && may.report(flow) && <button type="button" data-testid="rep-get" data-flow-report class={`ml-auto ${NEXT}`} onClick={toDownload}>Download</button>}
-          {next && <button type="button" data-testid="rep-next" class={`ml-auto ${NEXT}`} onClick={() => setPush((n) => n + 1)}>{warned === step ? GO.anyway : GO.next}</button>}
+          {/* UXR1 B9: no Download here; the files are in one place, at the end of the report. */}
         </div>
       </div>
       </div>

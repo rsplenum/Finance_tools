@@ -66,8 +66,9 @@ export function Cause({ c, id, plain }: { c: CauseView; id: string; plain?: bool
     <dl class="mt-1">
       {c.rows.map((r) => <div key={r.label} class={`${row} border-b border-line`}>
         <dt class="text-ink-muted">{r.label}</dt><dd class={`num shrink-0 text-right ${r.bad ? 'font-medium text-bad' : 'text-ink'}`}>{r.value}</dd></div>)}
+      {/* UXR1 A6: the sum is what the cash can pay, a figure, never a fault: ink, not red; red stays on a row that is short. */}
       {c.short && <div data-testid={`${id}-mend-short`} class={`${row} border-t border-ink`}>
-        <dt class="font-medium text-ink">{c.short.label}</dt><dd class="num shrink-0 text-right text-base font-semibold text-bad">{c.short.value}</dd></div>}
+        <dt class="font-medium text-ink">{c.short.label}</dt><dd class="num shrink-0 text-right text-base font-semibold text-ink">{c.short.value}</dd></div>}
     </dl>
     {c.note && <p class="text-xs text-ink-muted">{c.note}</p>}
     {c.why && <p class="mt-2 max-w-prose text-ink">{c.why}</p>}

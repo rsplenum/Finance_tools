@@ -17,27 +17,22 @@ const { which, tiles, tag = 'h1', class: cls = '', id, stage = false } = Astro.p
 const T = new Map(tiles.map((t) => [t.id, t]));
 
 const SEGS: Seg[] = which === 'hero' ? [
-  { w: 'Make the' },
-  { w: 'project report', tool: 'report', obj: 'report' },
+  // UXR1 D15: a short headline, said in nine words; the jobs it once listed are links under it (index.astro, D14).
+  { w: 'Loan papers', obj: 'report' },
   { w: 'your bank reads', tail: ',' },
-  { w: 'show a new loan can be repaid', tool: 'dscr', obj: 'dscr', tail: ',' },
-  { w: 'get your credit facility renewed', tool: 'cma', obj: 'cma', tail: ',' },
-  { w: 'find out the home loan you can get', tool: 'eligibility', obj: 'eligibility' },
-  { w: 'and work out the estimate for upgrading' },
-  { w: 'your home', tool: 'estimate', obj: 'renovation', groupStart: true },
-  { w: 'or' },
-  { w: 'building a new', tool: 'estimate', obj: 'newhome', tail: '.', nowrap: true, groupEnd: true },
+  { w: 'from your own figures', tail: '.' },
 ] : [
   { w: 'Read your business’s figures', tool: 'cma', obj: 'cma', tail: ',' },
   { w: 'know your loan', tool: 'schedule', obj: 'schedule', tail: ',' },
   { w: 'and' },
   { w: 'have the papers ready', tool: 'report', obj: 'report' },
-  { w: 'before you meet the lender', obj: 'lender', tail: '.', smNowrap: true },
+  { w: 'before you meet the lender', obj: 'lender', tail: '.' },
 ];
 
-// On hero, the opening clause ("Make the project report [report] your bank reads,") stands lit at landing;
-// on night, every word waits in muted ink until scrolled into view.
-const LEAD = which === 'hero' ? 6 : -1;
+// On hero, the whole short headline stands lit at landing; on night, every word waits in muted ink until scrolled into view.
+const LEAD = which === 'hero' ? SEGS.reduce((k, g) => k + g.w.split(' ').length, 0) : -1;
+// UXR1 E2: the heading's name as a sentence. Read from the spans, a picture between a word and its comma made "reads ,".
+const SAID = SEGS.map((g) => `${g.w}${g.tail ?? ''}`).join(' ');
 
 let n = 0;
 const parts = SEGS.map((g) => {
@@ -71,7 +66,7 @@ const TILE_IN = 0.45;
 const O = new Map(parts.filter((g) => g.tool || g.obj).map((g) => [g.end, headObject(g.tool ? T.get(g.tool) : undefined, which, g.obj)]));
 const Tag = tag;
 ---
-<Tag id={id} data-scroll={stage ? 'stage' : ''} data-hl={which} class={`hl ${cls}`} data-lead={LEAD} data-nn={NN} data-tin={TILE_IN} style={`--nn:${NN};--lead:${LEAD}`}>
+<Tag id={id} aria-label={SAID} data-scroll={stage ? 'stage' : ''} data-hl={which} class={`hl ${cls}`} data-lead={LEAD} data-nn={NN} data-tin={TILE_IN} style={`--nn:${NN};--lead:${LEAD}`}>
   {blocks.map((b) => {
     const body = b.items.map((g, gi) => {
       const space = gi < b.items.length - 1 || !b.grouped ? ' ' : '';

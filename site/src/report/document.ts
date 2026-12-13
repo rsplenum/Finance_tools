@@ -7,6 +7,7 @@
  * figures are worked out and the rules' sources; and the declaration, signed. Built from the page's state and preview
  * only: the tables are the page's (model.ts), every figure the engine's or as typed, none computed here.
  */
+import { dmy } from '../dates';
 import { scheduleChart, type ScheduleView } from '../worked/schedule';
 import { inr } from '../../../engine/util';
 import { parseMonth } from '../../../engine/parse';
@@ -123,7 +124,6 @@ export function fileName(s: ReportState, p: ReportPreview, ext: string): string 
   return `Project report${level}${name ? ` - ${name}` : ''}${allNeeds(s, p).length ? ' (provisional)' : ''}.${ext}`;
 }
 
-const dmy = (iso: string) => iso.split('-').reverse().join('-');
 const ok = onPaper;
 
 /** What a table's figures are in, said above it. */
