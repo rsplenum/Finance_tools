@@ -8,6 +8,7 @@
  * behind one visible link; the papers download as PDF, Word and Excel. Every figure is the engine's (rule 12).
  */
 import { PartnersBoxes } from '../Partners';
+import { CompanyRegime } from '../CompanyRegime';
 import { MoreLine, ProSlot, countMore, keepPlace, moreOf, type More } from '../worked/Assumed';
 import { ModeRow, ModeSwitch } from '../worked/ModeSwitch';
 import { useProWay } from '../worked/ProFields';
@@ -360,6 +361,8 @@ export function ProjectionsPage() {
             <TextField key={c.id} id={`fld-proj-intangibles-${c.id}`} label={P.intangibles(c.name)} hint={P.intangiblesHint} unit="₹" inputMode="decimal" value={s.intangibles[c.id]} tidy={tidyAmount}
               invalid={bad(s.intangibles[c.id])} said={bad(s.intangibles[c.id]) ? FIX.amount : undefined} onCommit={(t) => update((x) => ({ ...x, intangibles: { ...x.intangibles, [c.id]: t } }))} />)}</div>
           {/* T13 (LAW1b): a firm’s partners, only once the business is said to be a firm. */}
+          {/* DSCR8f: a company's regular rate; the concessional one is taken and said otherwise. */}
+          <CompanyRegime id="fld-proj-regime" class="max-w-xl" company={s.borrower === 'company'} value={s.companyRegime} onChange={(companyRegime) => update((x) => ({ ...x, companyRegime }))} />
           {s.borrower === 'firm' && <PartnersBoxes id="fld-proj-partners" class="max-w-xl" value={s.partners} onChange={(f) => update((x) => ({ ...x, partners: f(x.partners ?? {}) }))} />}
           <div class="max-w-sm"><TextField id="fld-proj-existing" label={P.existing} unit="₹" inputMode="decimal" value={s.existingLimit} tidy={tidyAmount}
             invalid={bad(s.existingLimit)} said={bad(s.existingLimit) ? FIX.amount : undefined} onCommit={(existingLimit) => update((x) => ({ ...x, existingLimit }))} /></div>

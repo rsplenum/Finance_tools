@@ -3,7 +3,8 @@
  * report to tables in words, with the engine's exact figures beside them for the Excel copy. The page and the document
  * show the same tables. Pure, no DOM. Figures: engine/report.ts only (with dscr.ts for profit, tax and DSCR).
  */
-import { taxedAsBooked } from '../../../engine/tax';
+import { drawsOf, type DrawText } from '../LoanDraws';
+import { borrowerOf, taxByWho, taxedAsBooked } from '../../../engine/tax';
 import type { CoverStyle, Trade } from '../doc/cover-art';
 import { SHARED } from '../words';
 import { partnersIn, type PartnersText } from '../partners-in';
@@ -61,8 +62,11 @@ export interface ReportState {
   borrower?: string;
   /** T13 (LAW1b), expert mode: a firm’s partners’ pay and interest a year, and the rate the deed pays (`site/src/Partners.tsx`). */
   partners?: PartnersText;
+  /** DSCR8f (D-POL-30), Professional: a company's regular rate's id (engine/data/tax.json `companyRegular`); absent, the
+   * concessional regime of section 200, the stated assumption (defaults.json `companyTax`). */
+  companyRegime?: string;
   cost: Record<HeadId, string>;
-  loan: { amount: string; ratePct: string; disbursed: string; moratoriumMonths: string; instalments: string; repayment?: Repayment; holidayInterest?: HolidayInterest };
+  loan: { amount: string; ratePct: string; disbursed: string; moratoriumMonths: string; instalments: string; repayment?: Repayment; holidayInterest?: HolidayInterest; draws?: DrawText[] };
   subsidy: string; unsecured: string;
   /** The collateral's market value (D-UX-52), when property backs the loan. */
   collateral: string;
@@ -175,8 +179,9 @@ export const REPAYMENT_CHOICES: { value: Repayment; label: string }[] = [
   { value: 'emi', label: 'EMI every month' }, { value: 'monthly', label: 'Equal principal every month' },
   { value: 'stepped', label: 'Stepped: less at first, rising each year' }, { value: 'quarterly', label: 'Equal principal every quarter' },
 ];
-/** The holiday's interest (D-POL-13, IDC1): paid as it falls due, the stated assumption, or added to the loan. */
-export const HOLIDAY_INTEREST_CHOICES: { value: HolidayInterest; label: string }[] = [{ value: 'paid', label: 'Paid each month' }, { value: 'added', label: 'Added to the loan' }];
+/** The holiday's interest (D-POL-13, IDC1): paid as it falls due, the stated assumption, added to the loan, or paid in one
+ *  sum when the holiday ends (DSCR8f, A8), the DSCR's own words. */
+export const HOLIDAY_INTEREST_CHOICES: { value: HolidayInterest; label: string }[] = [{ value: 'paid', label: 'Paid each month' }, { value: 'added', label: 'Added to the loan' }, { value: 'lump', label: 'Paid in one sum at its end' }];
 export const SCHEME_CHOICES: { value: Scheme; label: string }[] = [{ value: '', label: 'None' }, { value: 'pmegp', label: 'PMEGP' }, { value: 'mudra', label: 'Mudra' }];
 export const CGTMSE = GUARANTEES.cgtmse, CGFMU = GUARANTEES.cgfmu;
 /** On Mudra, its level by the term loan and the limit typed; until both are typed, what it waits for. */
@@ -289,6 +294,8 @@ export function assumptionsOf(s0: ReportState, years?: TaxYears) {
     losses: years?.loss !== false,
     // D-POL-08 (SIM22b (c)): a proprietor's slabs read the business's profit as the only income: said whenever one runs it.
     proprietorTax: s.borrower === 'proprietor',
+    // DSCR8f: a company on no regular rate is taxed at the concessional one, said until a regular rate is picked.
+    companyTax: s.borrower === 'company' && years?.taxed !== false && taxByWho(s.borrower, s.companyRegime) === 'company',
     // DRAW (D-POL-52): a proprietor is asked their drawings, so none is no longer assumed; any typed are held flat.
     drawings: s.borrower !== 'proprietor', drawingsFlat: s.borrower === 'proprietor' && (amountOf(s.drawings ?? '') ?? 0) > 0,
   };
@@ -527,13 +534,14 @@ function fieldsOf(s: ReportState): ReportInput {
   const opt = (t: string) => (t.trim() ? amountOf(t) ?? NaN : undefined);
   const r = s.loan.repayment;
   return {
-    taxBy: s.borrower,
+    taxBy: taxByWho(s.borrower, s.companyRegime),
     ...(s.borrower === 'firm' && partnersIn(s.partners) ? { partners: partnersIn(s.partners) } : {}),
     cost: Object.fromEntries(HEADS.map((h) => [h.id, opt(s.cost[h.id])]).filter(([, v]) => v !== undefined)),
     loan: {
       amount: amountOf(s.loan.amount), ratePct: plainOf(s.loan.ratePct), disbursed: parseMonth(s.loan.disbursed), moratoriumMonths: plainOf(s.loan.moratoriumMonths),
       instalments: plainOf(s.loan.instalments), ...(r ? { frequency: r === 'quarterly' ? 'quarterly' : 'monthly', style: r === 'emi' || r === 'stepped' ? r : 'equal-principal' } : {}),
       ...(s.loan.holidayInterest ? { holidayInterest: s.loan.holidayInterest } : {}),
+      ...(drawsOf(s.loan.draws) && (plainOf(s.loan.moratoriumMonths) ?? 0) > 0 ? { draws: drawsOf(s.loan.draws) } : {}),
     },
     subsidy: s.scheme === 'pmegp' ? undefined : opt(s.subsidy), unsecured: opt(s.unsecured), cashAtStart: opt(s.cashAtStart ?? ''),
     ...(s.borrower === 'proprietor' ? { drawingsMonth: opt(s.drawings ?? '') } : {}),
@@ -724,8 +732,8 @@ export function viewOf(r: Report, x?: ReportInput, exact: Report = r): ReportVie
       // And the tax's own depreciation, written-down value at its rates, half a year for an asset first used under 180
       // days, where it differs from the books' (SIM1p): the bridge from the books' profit to the tax's (READ, 05-12-2026).
       ...(any((y) => y.interestAdded) || any((y) => y.released) || any((y) => y.partnersAdded) || apart ? [
-        ...(any((y) => y.interestAdded) || any((y) => y.released) ? [line(ys, 'Add: interest added to the loan, not paid, not yet deducted for tax', (y) => y.interestAdded),
-          line(ys, 'Less: added interest repaid in the year, deducted then', (y) => y.released)] : []),
+        ...(any((y) => y.interestAdded) || any((y) => y.released) ? [line(ys, r.idc.way === 'lump' ? 'Add: holiday interest owed on the loan, not yet paid nor deducted for tax' : 'Add: interest added to the loan, not paid, not yet deducted for tax', (y) => y.interestAdded),
+          line(ys, r.idc.way === 'lump' ? 'Less: holiday interest paid in the year, deducted then' : 'Less: added interest repaid in the year, deducted then', (y) => y.released)] : []),
         ...(any((y) => y.partnersAdded) ? [line(ys, `Add: ${SHARED.partnersLine.charAt(0).toLowerCase()}${SHARED.partnersLine.slice(1)}`, (y) => y.partnersAdded)] : []),
         ...(apart ? [line(ys, 'Add: depreciation in the books', (y) => y.depreciation), line(ys, 'Less: depreciation the tax allows', (y) => y.taxDepreciation)] : []),
         line(ys, 'Profit for tax', (y) => y.taxProfit, 'total')] : []),
@@ -945,7 +953,7 @@ function readingsOf(r: Report, lv: Levels): Pick<ReportPreview, 'readings'> {
 function lifeOf(r: Report): ScheduleView {
   const t = r.loanTerms, style = t.style ?? 'emi';
   const way: RepaymentWay = style === 'emi' ? 'emi' : style === 'stepped' ? 'stepped' : t.frequency === 'quarterly' ? 'quarterly' : 'monthly';
-  return scheduleView(r.debt, way, style === 'stepped' ? stepOf(t as LoanTerms) : 0, t.moratoriumMonths);
+  return scheduleView(r.debt, way, style === 'stepped' ? stepOf(t as LoanTerms) : 0, t.moratoriumMonths, t.holidayInterest === 'lump');
 }
 
 /** CGTMSE beside collateral, read back from the engine's figures: the part guaranteed and the part the property backs. */
@@ -1805,7 +1813,7 @@ export function checkOf(s0: ReportState, p: ReportPreview): CheckGroup[] {
     : simple(s) ? (s.security === 'neither' ? own : labelIn(SECURITY_CHOICES, s.security))
       : [x.collateral ? 'Property' : '', g === 'cgtmse' ? 'a CGTMSE guarantee' : ''].filter(Boolean).join(' and ') || own;
   const business: CheckLine[] = [
-    { label: 'Who the borrower is', value: labelIn(BORROWER_CHOICES, s.borrower) },
+    { label: 'Who the borrower is', value: [labelIn(BORROWER_CHOICES, s.borrower), s.borrower === 'company' && s.companyRegime ? borrowerOf(taxByWho(s.borrower, s.companyRegime))?.label : ''].filter(Boolean).join(', ') },
     { label: 'A government scheme', value: labelIn(SCHEME_CHOICES, s.scheme) },
     { label: 'What backs the loan', value: backs },
     ...(x.collateral ? [{ label: 'The collateral’s market value', value: rs(x.collateral) }] : []),

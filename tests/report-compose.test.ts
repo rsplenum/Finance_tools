@@ -130,6 +130,8 @@ describe('each condition the words name goes both ways', () => {
     quarterly: { ...S, input: { ...S.input, loan: { ...S.input.loan, style: 'equal-principal', frequency: 'quarterly' } } },
     noLimit: specimenInput('laundry', { ...st.laundry, wcBy: 'none' }),
     added: specimenInput('laundry', { ...st.laundry, loan: { ...st.laundry.loan, holidayInterest: 'added' } }),
+    // DSCR8f: the holiday's interest paid in one sum when the holiday ends after the first sale.
+    lump: { ...L, input: { ...L.input, loan: { ...L.input.loan, holidayInterest: 'lump', moratoriumMonths: (L.input.loan.moratoriumMonths ?? 0) + 6 } } },
     noWait: specimenInput('laundry', { ...st.laundry, sellFrom: '2026-11' }),
     priced: specimenInput('laundry', { ...st.laundry, priceGrowth: '5' }),
     holidayLonger: { ...L, input: { ...L.input, loan: { ...L.input.loan, moratoriumMonths: (L.input.loan.moratoriumMonths ?? 0) + 3 } } },

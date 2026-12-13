@@ -6,6 +6,8 @@
  */
 import { dmy } from '../dates';
 import { Peek, useStepPop } from '../worked/Sheet';
+import { CompanyRegime } from '../CompanyRegime';
+import { LoanDraws } from '../LoanDraws';
 import { PartnersBoxes } from '../Partners';
 import { Fragment, type ComponentChildren } from 'preact';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
@@ -640,6 +642,8 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
           <ExampleHint id="fld-borrower" class="mt-1" />
           {/* T13 (LAW1b): a firm’s partners, in Professional only, so the default path keeps its count. */}
           {pro && s.borrower === 'firm' && <PartnersBoxes id="fld-partners" class="mt-6 pro-slot" value={s.partners} onChange={(f) => update((x) => ({ ...x, partners: f(x.partners ?? {}) }))} />}
+          {/* DSCR8f: a company's regular rate, in Professional only; the concessional one is taken and said otherwise. */}
+          {pro && <CompanyRegime id="fld-company-regime" class="mt-6 pro-slot" company={s.borrower === 'company'} value={s.companyRegime} onChange={(companyRegime) => update((x) => ({ ...x, companyRegime }))} />}
         </>)}
         {stepOf('scheme', <>
           <Choice name="fld-scheme" legend="A government scheme" quiet options={out.has('scheme:pmegp') ? SCHEME_CHOICES.filter((o) => o.value !== 'pmegp') : SCHEME_CHOICES} value={fs.scheme} columns
@@ -713,6 +717,8 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
             <Choice name="fld-tl-holiday-interest" legend="Interest in the holiday" options={HOLIDAY_INTEREST_CHOICES} value={s.loan.holidayInterest ?? ASSUMED_IN.holidayInterest}
               onChange={(holidayInterest) => update((x) => ({ ...x, loan: { ...x.loan, holidayInterest: holidayInterest === ASSUMED_IN.holidayInterest ? undefined : holidayInterest } }))} />
           </ProSlot>}
+          {/* DSCR8f (A8): drawn in stages inside the holiday, the DSCR's own part. */}
+          {pro && !out.has('holidayInterest') && <LoanDraws class="mt-6 pro-slot" draws={s.loan.draws} onChange={(draws) => update((x) => ({ ...x, loan: { ...x.loan, draws } }))} />}
           {/* Under Mudra there is no step for security: CGFMU's fee stands with the loan. */}
           {pro && g && s.scheme === 'mudra' && feeBox}
           </Group>

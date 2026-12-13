@@ -7,7 +7,7 @@
  */
 import DATA from './data/report.json';
 import DEFAULTS from './data/defaults.json';
-import { PRESETS, amortization, firstUseShare, isFy, loanTimeline, lowestOf, planStatement, runningNeeds, type Amortization, type Blocked, type Definition, type LoanInput, type Needs, type Plan, type ProjectionYear, type Without } from './dscr';
+import { PRESETS, amortization, drawNeeds, firstUseShare, isFy, loanTimeline, lowestOf, planStatement, runningNeeds, type Amortization, type Blocked, type Definition, type LoanInput, type Needs, type Plan, type ProjectionYear, type Without } from './dscr';
 import { beyondSchedule, fyOf, monthAfter, type HolidayInterest, type LoanTerms, type RunningTerms } from './loan';
 import { MOST } from './schedule';
 import { monthsOf, series } from './project';
@@ -15,7 +15,7 @@ import { GUARANTEES, cgtmseRate, guaranteeFee, type FeeYear, type GuaranteeId } 
 import { guaranteeFeeCheck, pmegpCheck, reportCheck, workedLimitCheck } from './report-check';
 import { monthsCheck } from './dscr-check';
 import { soldBy } from './sold-by';
-import { borrowerOf, partnersNeeds, PROPRIETOR_TAX, TAXED_AS_BOOKED, type LossesBefore, type Partners } from './tax';
+import { borrowerOf, COMPANY_TAX, partnersNeeds, PROPRIETOR_TAX, TAXED_AS_BOOKED, type LossesBefore, type Partners } from './tax';
 import { apart as readApart, castToTotal, inr } from './util';
 import RATIOS from './data/ratios.json';
 import { oddLimit, type Odd } from './odd';
@@ -25,7 +25,7 @@ export const HEADS = DATA.heads;
 /** The report's stated assumptions (report.json), with the tax law's set-off of a loss after the tax (TAX1, D-POL-28): the
  * DSCR's own words (defaults.json `losses`), one text for both tools; and the profit the tax sees (T6, T13, LAW1). */
 const LOSSES_ASSUMED = DEFAULTS.assumptions.find((a) => a.id === 'losses')!;
-export const ASSUMPTIONS = DATA.assumptions.flatMap((a) => (a.id === 'tax' ? [a, PROPRIETOR_TAX, LOSSES_ASSUMED, TAXED_AS_BOOKED] : [a]));
+export const ASSUMPTIONS = DATA.assumptions.flatMap((a) => (a.id === 'tax' ? [a, PROPRIETOR_TAX, COMPANY_TAX, LOSSES_ASSUMED, TAXED_AS_BOOKED] : [a]));
 /** The day the assumptions were set, as dd-mm-yyyy: said beside each, on tap (NEW4). */
 export const ASSUMED_SET = DATA.date.split('-').reverse().join('-');
 export const METHOD = DATA.method;
@@ -339,6 +339,9 @@ export function reportNeeds(x: ReportInput): string[] {
   if (!(isNum(l.moratoriumMonths) && l.moratoriumMonths >= 0)) needs.push('The term loan: the moratorium in months (0 if none)');
   if (!(isNum(l.instalments) && l.instalments > 0)) needs.push('The term loan: the number of instalments');
   if (!l.frequency || !l.style) needs.push('The term loan: how it is repaid');
+  // DSCR8f: draws in stages under Professional, as the DSCR takes them (each inside the holiday, the shares under 100%).
+  if (l.draws?.length) needs.push(...drawNeeds(l).map((n) => `The term loan: ${n.charAt(0).toLowerCase()}${n.slice(1)}`));
+  if (l.holidayInterest !== undefined && !['paid', 'added', 'lump'].includes(l.holidayInterest)) needs.push('The term loan: the interest in the holiday, paid, added to the loan or paid in one sum at its end');
   needs.push(...beyondSchedule(l).map((b) => b === 'rate' ? `The term loan: its interest rate, ${MOST.ratePct}% a year at most` : `The term loan: its repayment, ${MOST.tenureMonths / 12} years at most with the holiday`));
   for (const [v, what] of [[x.subsidy, 'Capital subsidy'], [x.unsecured, 'Unsecured loans']] as const) if (v !== undefined && !(isNum(v) && v >= 0)) needs.push(`${what}: a figure of 0 or more`);
   const expansion = x.salesBy === 'expansion';
@@ -515,7 +518,13 @@ export function projectReport(x: ReportInput): Report | Needs | Blocked {
     scheme = { id: 'pmegp', label: PMEGP.label, cost: pc, base, ratePct, subsidy, sanctioned, ownPct: 0, ownMinPct: PMEGP.ownPct[sc.category],
       workingCapitalPct: pc > 0 ? ((marginMoney + limit) / pc) * 100 : 0, workingCapitalMaxPct: PMEGP.workingCapitalMaxPct[sc.activity], ceiling, flags: [] };
   }
-  const loan: LoanInput = scheme ? { ...x.loan, amount: sanctioned - scheme.subsidy } : x.loan;
+  const asked: LoanInput = scheme ? { ...x.loan, amount: sanctioned - scheme.subsidy } : x.loan;
+  // DSCR8f: a holiday's interest paid in one sum at its end (`lump`) is owed month by month and never bears interest. Paid
+  // before the first sale, it is paid from the cost, as interest paid is (the promoters', or an expansion's business's),
+  // and the schedule from the first sale is the paid one's, so the report runs on that; paid after it, the loan carries
+  // what is owed at the first sale, and the business pays it all in the sum.
+  const lump = asked.holidayInterest === 'lump', lumpEnd = lump && (asked.moratoriumMonths ?? 0) > 0 ? ((d) => `${d.year}-${String(d.month).padStart(2, '0')}`)(monthAfter(asked.disbursed as string, (asked.moratoriumMonths as number) - 1)) : undefined;
+  const loan: LoanInput = lumpEnd && lumpEnd < start ? { ...asked, holidayInterest: 'paid' } : asked;
 
   // Interest before the first sales is paid from the cost of the project and goes to the cost of the assets it built
   // (SIM1p, D-POL-47), month by month: the year sales begin bears only the interest from their first month (the owner's
@@ -612,6 +621,7 @@ export function projectReport(x: ReportInput): Report | Needs | Blocked {
   const earlyCheck = monthsCheck(loan as LoanTerms).reduce((t, m) => t + (m.month < start && m.month >= `${first.slice(0, 4)}-04` ? m.interest : 0), 0);
   if (!money(plan.beforeStart.reduce((t, d) => t + d.interest, 0) + earlyCheck, interestBeforeStart)) return blocked('the interest before the first sales');
   const sum = (f: (m: { month: string; added: number }) => boolean) => monthsCheck(loan as LoanTerms).reduce((t, m) => t + (f(m) ? m.added : 0), 0);
+  // The one sum paid before the first sale, again from the closed form (r × each draw × its months owed, never compounded).
   if (!money(sum((m) => m.month < start), interestAdded) || !money(sum((m) => m.month >= start), later)) return blocked('the interest added to the loan');
 
   const projectCost = blockCost + prelimAll + marginMoney;
@@ -754,7 +764,7 @@ export function projectReport(x: ReportInput): Report | Needs | Blocked {
     if (!money(before, beforeCheck) || !money(before + inProfit, d.interest)) return blocked(`the interest before the first sale in ${d.fy}`);
     split.push({ fy: d.fy, before, after: d.interest - before, shown: castToTotal([before, d.interest - before], d.interest) as [number, number] });
   }
-  const idc: Report['idc'] = { way: loan.holidayInterest === 'added' ? 'added' : 'paid', total: interestBeforeStart, loan: interestAdded,
+  const idc: Report['idc'] = { way: asked.holidayInterest === 'added' || lump ? (asked.holidayInterest as HolidayInterest) : 'paid', total: interestBeforeStart, loan: interestAdded,
     promoters: interestBeforeStart - interestAdded - earnings, business: earnings, later, assets: toAssets, years: split,
     ...(earnings > 0.005 && spare < earnings - 0.005 ? { short: { fy: fys[0], spare } } : {}) };
   // Cash below nil: the promoters' money more, brought in at the start, that keeps every year's cash at nil or above. It

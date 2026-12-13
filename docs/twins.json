@@ -1120,6 +1120,11 @@
           "file": "site/src/dscr/Misfits.tsx",
           "kind": "copy",
           "where": "DSCR, both modes: a holiday the tenure no longer holds, flagged with its fix"
+        },
+        {
+          "file": "site/src/LoanDraws.tsx",
+          "kind": "shared",
+          "where": "the DSCR and the project report: later draws inside the holiday (DSCR8f)"
         }
       ],
       "skip": [
@@ -2843,6 +2848,11 @@
           "file": "site/src/worked/InlineEdit.tsx",
           "kind": "shared",
           "where": "every tool’s live sheet (UX-44.5): the box changed in place opens its keypad through the part (keypad from fields.tsx; a ₹ box the full keyboard, RC-1)"
+        },
+        {
+          "file": "site/src/LoanDraws.tsx",
+          "kind": "shared",
+          "where": "the draws: the share of the loan in %, a decimal keypad"
         }
       ],
       "skip": [

@@ -157,7 +157,7 @@ const CHAPTER_REF = /\bChapter(s?) (\d+)(?: (and|to) (\d+))?\b/g;
 
 /** Every condition the words may name: a closed list, so a misspelt one fails the build, not the page. */
 const CONDITIONS = [
-  'one', 'do', 'wc', 'beforeSales', 'idcAdded', 'payFromSale', 'monthly', 'reading.comfortable', 'reading.tight', 'reading.short',
+  'one', 'do', 'wc', 'beforeSales', 'idcAdded', 'idcLump', 'payFromSale', 'monthly', 'reading.comfortable', 'reading.tight', 'reading.short',
   'lowFirst', 'lowAbove', 'bepOver', 'bepAllClear', 'bepFallsEach', 'bepClearLater', 'bepFalls', 'profit1', 'profit2', 'patGrows',
   'pricesFlat', 'written', 'severeSafe', 'downSafe', 'severeShort', 'downShort', 'irr', 'machines', 'lateCases', 'pack', 'quotes',
   'quote.building', 'quote.machinery', 'slowestSaid', 'years3', 'avgPart', 'avgPartShort', 'buyers', 'sellers', 'expansion',
@@ -254,7 +254,9 @@ class Composer {
       // SIM22e: a limit the borrower typed, not the one the days work out (D-UX-112): chapter 6 says whose size it is.
       wcTyped: r.wcLimit > 0.5 && !!workedLimit(x) && Math.abs(r.wcLimit - (workedLimit(x) as { limit: number }).limit) >= 1,
       beforeSales: (x.monthsToStart ?? 0) > 0,
-      idcAdded: r.finance.interestAdded > 0.005 || r.idc.way === 'added',
+      idcAdded: r.idc.way === 'added' || (r.finance.interestAdded > 0.005 && r.idc.way !== 'lump'),
+      // DSCR8f: a holiday's interest paid in one sum after the first sale is carried on the loan till then; before it, paid as interest paid is.
+      idcLump: r.idc.way === 'lump' && r.finance.interestAdded > 0.005,
       payFromSale: x.loan.moratoriumMonths === x.monthsToStart,
       monthly: x.loan.frequency !== 'quarterly',
       'reading.comfortable': reading === 'comfortable', 'reading.tight': reading === 'tight', 'reading.short': reading === 'short',

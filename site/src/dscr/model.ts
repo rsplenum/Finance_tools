@@ -27,7 +27,7 @@ import { emisByYear, fromMonth, impliedGrowth, series, type RunningLoan } from '
 import { PAST_SIZING, SIZING_AUDITED, SIZING_LABELS, oneLargest, pastSizing, proFormaPast, reconcileRunning, type LimitBy, type SizingBy } from '../../../engine/past-size';
 import { parseAmount, parseMonth } from '../../../engine/parse';
 import { lossesOfText, nonBusinessOf, type LossesText } from '../losses-in';
-import { BORROWERS, LOSS_LINES, borrowerOf, taxedAsBooked, taxSummary, type LossesBefore, type SetOffYear } from '../../../engine/tax';
+import { BORROWERS, LOSS_LINES, borrowerOf, taxByWho, taxedAsBooked, taxSummary, type LossesBefore, type SetOffYear } from '../../../engine/tax';
 import { inr, rs } from '../../../engine/util';
 import { partnersIn, type PartnersText } from '../partners-in';
 import { SURE, leastSure, type Marked } from '../../../engine/sure';
@@ -66,7 +66,8 @@ export interface LoanText {
    * the rest. Absent or empty: drawn whole in the month first drawn (defaults.json `oneDraw`). */
   draws?: DrawText[];
 }
-export interface DrawText { month: string; pct: string }
+import type { DrawText } from '../LoanDraws';
+export type { DrawText };
 /** A loan already running, as typed: its EMI a month, and the month of its last EMI when it ends (empty: it runs on). */
 export interface RunningText { emi: string; last: string }
 /**
@@ -436,10 +437,7 @@ export const modeOf = (s: State, r: RowDef): RowMode | undefined => {
 export interface RowValues { values: (number | undefined)[]; needs: string[]; blocked?: string }
 
 /** Whom the tax is worked out for: the borrower, and for a company the regular rate when one is picked (DSCR8 Q2, C2). */
-export const taxByOf = (s: Pick<State, 'borrower' | 'companyRegime'>) => {
-  const id = borrowerOf(s.borrower)?.id;
-  return id === 'company' && s.companyRegime && borrowerOf(s.companyRegime) ? s.companyRegime : id;
-};
+export const taxByOf = (s: Pick<State, 'borrower' | 'companyRegime'>) => taxByWho(s.borrower, s.companyRegime);
 /** A firm's partners' pay and interest (T13, LAW1b), the same each year, when the tax is worked out for a firm: else none. */
 export const partnersOfState = (s: State, taxBy?: string) => (taxBy === 'firm' ? partnersIn(s.partners) : undefined);
 /** DRAW2 (D-POL-54): a proprietor's drawings a year on the plan, the same each year (`drawingsFlat`); undefined when none

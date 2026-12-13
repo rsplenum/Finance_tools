@@ -271,7 +271,7 @@ export function loanNeeds(l: LoanInput): string[] {
  * the shares under 100% (the first draw is the rest); worked by the schedule engine, so monthly interest and repayment. */
 export const DRAWS_LABEL = 'Each later draw: its month, after the first draw and inside the holiday, and its share, the shares under 100%';
 export const PURPOSE_LABEL = 'What the loan buys: an asset already in use, or one first put to use when the holiday ends';
-function drawNeeds(l: LoanInput): string[] {
+export function drawNeeds(l: LoanInput): string[] {
   const d = l.draws as LoanDraw[], m = l.moratoriumMonths, start = l.disbursed;
   if (!isNum(m) || typeof start !== 'string' || !/^\d{4}-(0[1-9]|1[0-2])$/.test(start)) return [];
   const bad = d.some((x) => typeof x?.month !== 'string' || !/^\d{4}-(0[1-9]|1[0-2])$/.test(x.month) || !isNum(x.pct) || x.pct <= 0

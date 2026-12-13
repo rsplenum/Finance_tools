@@ -210,10 +210,22 @@ export const partnersTotal = (by?: Partial<Record<string, number>> | number[]) =
 type ProprietorTax = Omit<StatedAssumption, 'decided'> & { decided: string; noRate: { why: string; reason: string } };
 const PROPRIETOR = DEFAULTS.assumptions.find((a) => a.id === 'proprietorTax') as unknown as ProprietorTax;
 export const PROPRIETOR_TAX: StatedAssumption = { id: PROPRIETOR.id, what: PROPRIETOR.what, value: PROPRIETOR.value, shown: PROPRIETOR.shown, brief: PROPRIETOR.brief, why: PROPRIETOR.noRate.why, reason: PROPRIETOR.noRate.reason, decided: PROPRIETOR.decided };
+/** DSCR8f (D-POL-30): a company taxed at the concessional rate of section 200 because no regime was picked
+ * (engine/data/defaults.json `companyTax`): every tool that taxes a company says it, and drops it once a regular rate is
+ * picked (`taxBy` then a `companyRegular` id, never 'company'). */
+const COMPANY = DEFAULTS.assumptions.find((a) => a.id === 'companyTax') as unknown as StatedAssumption;
+export const COMPANY_TAX: StatedAssumption = { id: COMPANY.id, what: COMPANY.what, value: COMPANY.value, shown: COMPANY.shown, brief: COMPANY.brief, why: COMPANY.why, reason: COMPANY.reason, decided: COMPANY.decided };
+/** Whom the tax is worked out for: the borrower, and for a company the regular rate when one is picked (DSCR8c, DSCR8f);
+ * the concessional regime when none is. One rule for every tool's page. */
+export const taxByWho = (borrower?: string, regime?: string) => {
+  const id = borrowerOf(borrower)?.id;
+  return id === 'company' && regime && COMPANY_REGULAR.some((b) => b.id === regime) ? regime : id;
+};
 /** A tool's rules with the profit-the-tax-sees assumption placed right after its rule on tax (or at the end), and before
- * it, for a proprietor (`who`, a borrower's id), the profit taken as the only income. */
+ * it, for a proprietor (`who`, a borrower's id), the profit taken as the only income, and for a company on no regular rate
+ * the concessional regime. */
 export function withTaxedAsBooked<R extends { id: string }>(rules: R[], taxId = 'tax', added?: number, who?: string): (R | StatedAssumption)[] {
-  const at = rules.findIndex((r) => r.id === taxId), t = [...(who === 'proprietor' ? [PROPRIETOR_TAX] : []), taxedAsBooked(added)];
+  const at = rules.findIndex((r) => r.id === taxId), t = [...(who === 'proprietor' ? [PROPRIETOR_TAX] : who === 'company' ? [COMPANY_TAX] : []), taxedAsBooked(added)];
   return at < 0 ? [...rules, ...t] : [...rules.slice(0, at + 1), ...t, ...rules.slice(at + 1)];
 }
 /** The rules on losses (engine/data/tax.json `losses`): how many years a business loss lasts, and each Act's sections. */
