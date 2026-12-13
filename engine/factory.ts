@@ -56,7 +56,7 @@ export function shedOf(sqm: number, workers: number, eave: number, widthM?: numb
 }
 
 /** The quantity a `fac:` rule gives for the shed, in its base unit (sq m, m, a count, the material's unit, litres), and how. */
-export function measureFactory(rule: string, s: Shed): { base: number; how: string } | null {
+export function measureFactory(rule: string, s: Shed, office = true): { base: number; how: string } | null {
   if (!rule.startsWith('fac:')) return null;
   const what = rule.slice(4), C = F.concrete, M = F.mortar, parts = C.mix[0] + C.mix[1] + C.mix[2], mParts = M.mix[0] + M.mix[1];
   const dryC = s.concrete * C.dry, dryM = s.brickwork * M.dry, bags = (dry: number, share: number) => (dry * share * C.cementKgCum) / C.bagKg;
@@ -108,8 +108,9 @@ export function measureFactory(rule: string, s: Shed): { base: number; how: stri
     }
     case 'gate': return { base: F.gate.w * F.gate.h, how: `A gate ${f2(F.gate.w)} m wide and ${f2(F.gate.h)} m high, for a truck: ${f2(F.gate.w * F.gate.h)} sq m` };
     case 'paving': {
-      const open = Math.max(0, s.plot.sqm - s.sqm - s.officeSqm);
-      return { base: open, how: `The plot's ${f2(s.plot.sqm)} sq m less the shed's ${f2(s.sqm)} and the office's ${f2(s.officeSqm)} sq m: ${f2(open)} sq m` };
+      // Without the office and toilets, their strip in front of the shed is paved with the rest: the plot keeps room for them (EST9b).
+      const open = Math.max(0, s.plot.sqm - s.sqm - (office ? s.officeSqm : 0));
+      return { base: open, how: office ? `The plot's ${f2(s.plot.sqm)} sq m less the shed's ${f2(s.sqm)} and the office's ${f2(s.officeSqm)} sq m: ${f2(open)} sq m` : `The plot's ${f2(s.plot.sqm)} sq m less the shed's ${f2(s.sqm)} sq m, the office's strip paved too: ${f2(open)} sq m` };
     }
   }
   return null;

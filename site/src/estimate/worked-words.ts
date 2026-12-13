@@ -13,7 +13,7 @@ export const E = {
   short: { work: 'Work', where: 'Where', home: 'Home', finish: 'Finish', rooms: 'Rooms', cost: 'Estimate' } as Record<string, string>,
   /** Each step's question, its heading, and one line of why under it (FLOW3, the STEP1 demo). */
   asks: {
-    work: { q: 'What work is it?', why: 'It decides what the next steps ask: the floors for a new house, flat or house for the rest.' },
+    work: { q: 'What work is it?', why: 'It decides what the next steps ask: floors for a new house, the floor and workers for a factory shed, and flat or house for the rest.' },
     where: { q: 'Where is the home?', why: 'Rates differ city to city.' },
     home: { q: 'What is the home like?', why: 'The rooms are laid out from its area and bedrooms.' },
     finish: { q: 'What level of finish?', why: 'Every level is priced; the estimate shows all five side by side.' },
@@ -75,6 +75,8 @@ export const E = {
   fits: (left: string) => `Within your budget, with ${left} to spare.`,
   overBy: (by: string) => `Over your budget by ${by}. Pick one way:`,
   none: 'No level or choice reaches this budget for this home. A smaller area, or one part of the work at a time, may.',
+  /** A shed or a building is never a home (EST9b). */
+  kindNone: { factory: 'No level or choice reaches this budget for this shed. A smaller floor, or less of the work, may.', commercial: 'No level or choice reaches this budget for this building. A smaller area, or less of the work, may.' } as Record<string, string>,
   /** One part of a renovation on its own speaks of that part, never of the whole home (FLOW1). */
   partNone: {
     kitchen: 'No level or choice reaches this budget for the kitchen. A smaller kitchen may.',
@@ -91,6 +93,7 @@ export const E = {
     laterWhy: 'Bought once the work is done, and they move with you.',
     up: (level: string) => `${level} also fits`,
     upWhy: 'The whole home one level higher, within your budget.',
+    kindUpWhy: { factory: 'The whole shed one level higher, within your budget.', commercial: 'The whole building one level higher, within your budget.' } as Record<string, string>,
     partUpWhy: { kitchen: 'The kitchen one level higher, within your budget.', bathrooms: 'The bathrooms one level higher, within your budget.', paint: 'The painting one level higher, within your budget.' },
   },
 };

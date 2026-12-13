@@ -4,11 +4,11 @@ Generated from `engine/data/library/` by `npm run rules-doc`; edit the data file
 
 Dated 04-10-2026. Read through web-search summaries from 02-10-2026 to 04-10-2026, then each level item's page opened and read on 04-10-2026 (E2, D-DATA-09). A source with checked had its page read; each item and note says for itself whether its figure was checked (an item can cite a page that prices a different thing or basis, and stays as reported). A source with unread says why its page could not be opened. The rest, mostly the estimate's rules of thumb, are as reported and not yet checked.
 
-657 items in 145 families, from 547 sources. The estimate uses the middle of each range. A family's five levels name one item each (Basic, Standard, Premium, Luxury, Bespoke); every other item in the family is an alternative you can choose instead. A level is a band of choices (L1): the item it names and every other item usually at it; the estimate's range at a level runs from the cheapest priced choice at it in every line to the dearest.
+657 items in 145 families, from 548 sources. The estimate uses the middle of each range. A family's five levels name one item each (Basic, Standard, Premium, Luxury, Bespoke); every other item in the family is an alternative you can choose instead. A level is a band of choices (L1): the item it names and every other item usually at it; the estimate's range at a level runs from the cheapest priced choice at it in every line to the dearest.
 
-Checked against their pages: 563 of 657 items, 440 sources; 42 sources could not be opened. 23 of the 126 families with levels offer more than one choice at a level. 10 families carry notes (T1): what each is, why it costs what it does and what to check, shown behind a line's Why? on the planning estimate.
+Checked against their pages: 564 of 657 items, 441 sources; 42 sources could not be opened. 23 of the 126 families with levels offer more than one choice at a level. 10 families carry notes (T1): what each is, why it costs what it does and what to check, shown behind a line's Why? on the planning estimate.
 
-Not checked: 94 items. 43 are single items: 30 cite a page that prices another thing or basis, and 13 cite a page that could not be opened. 51 are sets priced from their parts, so only their parts are checked: 46 read as checked on the page, since every part is, and 4 cite no page of their own and take their parts' (stf-kota, stf-marble, stf-italian, stf-statuario). So a line says "As reported" for 48 items.
+Not checked: 93 items. 42 are single items: 29 cite a page that prices another thing or basis, and 13 cite a page that could not be opened. 51 are sets priced from their parts, so only their parts are checked: 46 read as checked on the page, since every part is, and 4 cite no page of their own and take their parts' (stf-kota, stf-marble, stf-italian, stf-statuario). So a line says "As reported" for 47 items.
 
 ## Civil and repairs
 
@@ -1737,7 +1737,7 @@ For a factory shed (EST9): each rate read on a seller's listing on IndiaMART on 
 
 | Level | Item | Specification | Brands, as examples | Rate | Sources |
 |---|---|---|---|---|---|
-| Every level | Brickwork, labour only | Brick walls in cement mortar, by the cu m |  | Rate to be found |  our rule |
+| Every level | Brickwork, labour only | Brick walls in cement mortar, by the cu m |  | ₹1,000–1,600 a cu m, supplied and fixed; GST not stated: taken as the price paid; read 13-12-2026 | [407] |
 
 ## Building a commercial complex: basements, façade, lifts, fire safety, air conditioning and the tenants' floors
 
@@ -1749,29 +1749,29 @@ For a commercial building (EST10): each rate read on a seller's listing on India
 
 | Level | Item | Specification | Brands, as examples | Rate | Sources |
 |---|---|---|---|---|---|
-| Every level | Excavation by machine | Digging out the earth for the basements by machine |  | ₹151–1,750 a cu m, supplied and fixed; GST not stated: taken as the price paid; read 13-12-2026 | [407] |
+| Every level | Excavation by machine | Digging out the earth for the basements by machine |  | ₹151–1,750 a cu m, supplied and fixed; GST not stated: taken as the price paid; read 13-12-2026 | [408] |
 
 ### Basement waterproofing (sq ft)
 
 | Level | Item | Specification | Brands, as examples | Rate | Sources |
 |---|---|---|---|---|---|
-| Every level | Basement waterproofing | A membrane or coating under the raft and behind the basement walls |  | ₹60–250 a sq ft, supplied and fixed; GST not stated: taken as the price paid; read 13-12-2026 | [408] |
+| Every level | Basement waterproofing | A membrane or coating under the raft and behind the basement walls |  | ₹60–250 a sq ft, supplied and fixed; GST not stated: taken as the price paid; read 13-12-2026 | [409] |
 
 ### Car park jet fans (each)
 
 | Level | Item | Specification | Brands, as examples | Rate | Sources |
 |---|---|---|---|---|---|
-| Every level | Car park jet fan | A ceiling jet fan that moves the basement's air towards its exhaust |  | ₹18,500–65,000 a each; GST not stated: taken as the price paid; read 13-12-2026 | [409] |
+| Every level | Car park jet fan | A ceiling jet fan that moves the basement's air towards its exhaust |  | ₹18,500–65,000 a each; GST not stated: taken as the price paid; read 13-12-2026 | [410] |
 
 ### Glazing on the façade (sq ft)
 
 | Level | Item | Specification | Brands, as examples | Rate | Sources |
 |---|---|---|---|---|---|
-| Basic | Aluminium sliding windows | Aluminium sliding windows with clear glass |  | ₹350–900 a sq ft, supplied and fixed; GST not stated: taken as the price paid; read 13-12-2026 | [410] |
-| Standard | Aluminium sliding windows | Aluminium sliding windows with clear glass |  | ₹350–900 a sq ft, supplied and fixed; GST not stated: taken as the price paid; read 13-12-2026 | [410] |
-| Premium | Structural glazing | Glass held on an aluminium frame across the façade |  | ₹325–1,000 a sq ft, supplied and fixed; GST not stated: taken as the price paid; read 13-12-2026 | [411] |
-| Luxury | Unitised curtain wall | Factory-made glazed panels hung on the floors' edges, double glazed |  | ₹435–1,800 a sq ft, supplied and fixed; GST not stated: taken as the price paid; read 13-12-2026 | [412] |
-| Bespoke | Unitised curtain wall | Factory-made glazed panels hung on the floors' edges, double glazed |  | ₹435–1,800 a sq ft, supplied and fixed; GST not stated: taken as the price paid; read 13-12-2026 | [412] |
+| Basic | Aluminium sliding windows | Aluminium sliding windows with clear glass |  | ₹350–900 a sq ft, supplied and fixed; GST not stated: taken as the price paid; read 13-12-2026 | [411] |
+| Standard | Aluminium sliding windows | Aluminium sliding windows with clear glass |  | ₹350–900 a sq ft, supplied and fixed; GST not stated: taken as the price paid; read 13-12-2026 | [411] |
+| Premium | Structural glazing | Glass held on an aluminium frame across the façade |  | ₹325–1,000 a sq ft, supplied and fixed; GST not stated: taken as the price paid; read 13-12-2026 | [412] |
+| Luxury | Unitised curtain wall | Factory-made glazed panels hung on the floors' edges, double glazed |  | ₹435–1,800 a sq ft, supplied and fixed; GST not stated: taken as the price paid; read 13-12-2026 | [413] |
+| Bespoke | Unitised curtain wall | Factory-made glazed panels hung on the floors' edges, double glazed |  | ₹435–1,800 a sq ft, supplied and fixed; GST not stated: taken as the price paid; read 13-12-2026 | [413] |
 
 ### Finish on the façade's walls (sq ft)
 
@@ -1780,56 +1780,56 @@ For a commercial building (EST10): each rate read on a seller's listing on India
 | Basic | Exterior emulsion, economy | Crack filling, exterior primer and two coats of an economy exterior emulsion | Asian Paints Ace Exterior | ₹14–22 a sq ft, supplied and fixed; GST not stated: taken as the price paid | [48][58] |
 | Standard | Exterior emulsion, premium | Exterior primer and two coats of a premium weatherproof emulsion | Asian Paints Apex Ultima | ₹22–35 a sq ft, supplied and fixed; plus GST; read 04-10-2026 | [48] |
 | Premium | Exterior emulsion, top of range | Exterior primer and top-of-range weatherproof emulsion | Asian Paints Apex Ultima Protek | ₹28–42 a sq ft, supplied and fixed; plus GST | [48] |
-| Luxury | ACP cladding | Aluminium composite panels, fire-retardant, on a frame over the walls |  | ₹160–550 a sq ft, supplied and fixed; GST not stated: taken as the price paid; read 13-12-2026 | [413] |
-| Bespoke | ACP cladding | Aluminium composite panels, fire-retardant, on a frame over the walls |  | ₹160–550 a sq ft, supplied and fixed; GST not stated: taken as the price paid; read 13-12-2026 | [413] |
+| Luxury | ACP cladding | Aluminium composite panels, fire-retardant, on a frame over the walls |  | ₹160–550 a sq ft, supplied and fixed; GST not stated: taken as the price paid; read 13-12-2026 | [414] |
+| Bespoke | ACP cladding | Aluminium composite panels, fire-retardant, on a frame over the walls |  | ₹160–550 a sq ft, supplied and fixed; GST not stated: taken as the price paid; read 13-12-2026 | [414] |
 
 ### Passenger lifts (each)
 
 | Level | Item | Specification | Brands, as examples | Rate | Sources |
 |---|---|---|---|---|---|
-| Every level | Passenger lift, 10 to 13 persons | A traction passenger lift for 10 to 13 persons, with its machine |  | ₹6,00,000–10,00,000 a each; GST not stated: taken as the price paid; read 13-12-2026 | [414][415] |
+| Every level | Passenger lift, 10 to 13 persons | A traction passenger lift for 10 to 13 persons, with its machine |  | ₹6,00,000–10,00,000 a each; GST not stated: taken as the price paid; read 13-12-2026 | [415][416] |
 
 ### Hose reels (each)
 
 | Level | Item | Specification | Brands, as examples | Rate | Sources |
 |---|---|---|---|---|---|
-| Every level | Hose reel drum, 30 m | A wall-mounted hose reel drum with 30 m of hose |  | ₹1,500–9,000 a each; GST not stated: taken as the price paid; read 13-12-2026 | [416] |
+| Every level | Hose reel drum, 30 m | A wall-mounted hose reel drum with 30 m of hose |  | ₹1,500–9,000 a each; GST not stated: taken as the price paid; read 13-12-2026 | [417] |
 
 ### Riser landing valves (each)
 
 | Level | Item | Specification | Brands, as examples | Rate | Sources |
 |---|---|---|---|---|---|
-| Every level | Landing valve, 63 mm | A 63 mm landing valve on the riser at a floor |  | ₹1,300–7,800 a each; GST not stated: taken as the price paid; read 13-12-2026 | [417] |
+| Every level | Landing valve, 63 mm | A 63 mm landing valve on the riser at a floor |  | ₹1,300–7,800 a each; GST not stated: taken as the price paid; read 13-12-2026 | [418] |
 
 ### Sprinklers (sq m)
 
 | Level | Item | Specification | Brands, as examples | Rate | Sources |
 |---|---|---|---|---|---|
-| Every level | Sprinkler system, installed | Sprinklers with their pipes, fitted |  | ₹2,100–5,000 a sq m, supplied and fixed; GST not stated: taken as the price paid; read 13-12-2026 | [418] |
+| Every level | Sprinkler system, installed | Sprinklers with their pipes, fitted |  | ₹2,100–5,000 a sq m, supplied and fixed; GST not stated: taken as the price paid; read 13-12-2026 | [419] |
 
 ### Fire alarm panel (each)
 
 | Level | Item | Specification | Brands, as examples | Rate | Sources |
 |---|---|---|---|---|---|
-| Every level | Addressable fire alarm panel | An addressable fire alarm control panel |  | ₹65,000–2,14,744 a each; GST not stated: taken as the price paid; read 13-12-2026 | [419] |
+| Every level | Addressable fire alarm panel | An addressable fire alarm control panel |  | ₹65,000–2,14,744 a each; GST not stated: taken as the price paid; read 13-12-2026 | [420] |
 
 ### Smoke detectors (each)
 
 | Level | Item | Specification | Brands, as examples | Rate | Sources |
 |---|---|---|---|---|---|
-| Every level | Smoke detector | A photoelectric smoke detector with its base |  | ₹700–2,450 a each; GST not stated: taken as the price paid; read 13-12-2026 | [420] |
+| Every level | Smoke detector | A photoelectric smoke detector with its base |  | ₹700–2,450 a each; GST not stated: taken as the price paid; read 13-12-2026 | [421] |
 
 ### Fire pump set (set)
 
 | Level | Item | Specification | Brands, as examples | Rate | Sources |
 |---|---|---|---|---|---|
-| Every level | Fire pump set | Electric, diesel and jockey fire pumps with their panel, for the underground tank |  | ₹4,00,000–25,00,000 a set; GST not stated: taken as the price paid; read 13-12-2026 | [421][422] |
+| Every level | Fire pump set | Electric, diesel and jockey fire pumps with their panel, for the underground tank |  | ₹4,00,000–25,00,000 a set; GST not stated: taken as the price paid; read 13-12-2026 | [422][423] |
 
 ### Cassette air conditioners (each)
 
 | Level | Item | Specification | Brands, as examples | Rate | Sources |
 |---|---|---|---|---|---|
-| Basic | Cassette air conditioner, 2 ton | A 2 ton ceiling cassette air conditioner |  | ₹60,165–76,900 a each; GST not stated: taken as the price paid; read 13-12-2026 | [423] |
+| Basic | Cassette air conditioner, 2 ton | A 2 ton ceiling cassette air conditioner |  | ₹60,165–76,900 a each; GST not stated: taken as the price paid; read 13-12-2026 | [424] |
 | Standard | None at this level | | | | |
 | Premium | None at this level | | | | |
 | Luxury | None at this level | | | | |
@@ -1840,16 +1840,16 @@ For a commercial building (EST10): each rate read on a seller's listing on India
 | Level | Item | Specification | Brands, as examples | Rate | Sources |
 |---|---|---|---|---|---|
 | Basic | None at this level | | | | |
-| Standard | Ductable air conditioning | Ductable units feeding each floor through ducts |  | ₹30,000–40,000 a ton of cooling; GST not stated: taken as the price paid; read 13-12-2026 | [424] |
-| Premium | VRF air conditioning | A variable refrigerant flow system: outdoor units on the roof, indoor units on each floor |  | ₹22,000–45,000 a ton of cooling; GST not stated: taken as the price paid; read 13-12-2026 | [425][426] |
-| Luxury | VRF air conditioning | A variable refrigerant flow system: outdoor units on the roof, indoor units on each floor |  | ₹22,000–45,000 a ton of cooling; GST not stated: taken as the price paid; read 13-12-2026 | [425][426] |
-| Bespoke | VRF air conditioning | A variable refrigerant flow system: outdoor units on the roof, indoor units on each floor |  | ₹22,000–45,000 a ton of cooling; GST not stated: taken as the price paid; read 13-12-2026 | [425][426] |
+| Standard | Ductable air conditioning | Ductable units feeding each floor through ducts |  | ₹30,000–40,000 a ton of cooling; GST not stated: taken as the price paid; read 13-12-2026 | [425] |
+| Premium | VRF air conditioning | A variable refrigerant flow system: outdoor units on the roof, indoor units on each floor |  | ₹22,000–45,000 a ton of cooling; GST not stated: taken as the price paid; read 13-12-2026 | [426][427] |
+| Luxury | VRF air conditioning | A variable refrigerant flow system: outdoor units on the roof, indoor units on each floor |  | ₹22,000–45,000 a ton of cooling; GST not stated: taken as the price paid; read 13-12-2026 | [426][427] |
+| Bespoke | VRF air conditioning | A variable refrigerant flow system: outdoor units on the roof, indoor units on each floor |  | ₹22,000–45,000 a ton of cooling; GST not stated: taken as the price paid; read 13-12-2026 | [426][427] |
 
 ### Ceiling light panels (each)
 
 | Level | Item | Specification | Brands, as examples | Rate | Sources |
 |---|---|---|---|---|---|
-| Every level | LED panel, 2 × 2 ft | A 36 W LED panel light, 2 × 2 ft, for a false ceiling |  | ₹500–1,699 a each; GST not stated: taken as the price paid; read 13-12-2026 | [427] |
+| Every level | LED panel, 2 × 2 ft | A 36 W LED panel light, 2 × 2 ft, for a false ceiling |  | ₹500–1,699 a each; GST not stated: taken as the price paid; read 13-12-2026 | [428] |
 
 ## Where to spend, where to save
 
@@ -1859,8 +1859,8 @@ Dated 04-10-2026. Each note's sources were read on their pages on 04-10-2026 (E2
 - **Waterproofing: spend here.** A leak under finished tiles means breaking the tiles and plaster and redoing the floor. Ask for a flood test of 24 to 48 hours on each bathroom floor before the tiles go down. [9]
 - **Walls and paint: save here.** Paint is the easiest finish to change: walls are repainted every few years anyway, so a premium emulsion now can become a luxury one at the next repaint. [45] our rule
 - **Bathrooms: spend on what is tiled over.** A concealed diverter or thermostatic valve sits behind the tiles, so changing it later means breaking them. Taps, showers and basins on the surface can be upgraded later. (our rule)
-- **Doors and windows: spend on the window frames.** Replacing a window frame later means making good the wall, plaster and finishes round it. [428]
-- **Electrical: spend on the wiring.** It runs in pipes under the plaster, and adding a circuit to a plastered house later is costly and messy. Mark where the furniture goes before the walls are cut, and ask for ISI-marked FRLS copper wire (IS 694). [429][430] our rule
+- **Doors and windows: spend on the window frames.** Replacing a window frame later means making good the wall, plaster and finishes round it. [429]
+- **Electrical: spend on the wiring.** It runs in pipes under the plaster, and adding a circuit to a plastered house later is costly and messy. Mark where the furniture goes before the walls are cut, and ask for ISI-marked FRLS copper wire (IS 694). [430][431] our rule
 - **Lights and decoration: save on the light fittings.** They fit on points already wired, so they can be changed or upgraded later without touching the walls. (our rule)
 - **Plumbing: spend here.** The pipes run inside the walls and under the floors, so a leak found later means breaking tiles. Ask for a pressure test of every line, held 30 minutes without a leak or a drop, before the walls are closed and tiled. [83] our rule
 - **Furniture: save here.** Furniture moves in and out without work on the house, so it can be bought in stages or upgraded later as money allows. (our rule)
@@ -1870,18 +1870,18 @@ Dated 04-10-2026. Each note's sources were read on their pages on 04-10-2026 (E2
 
 | Labour | Rate | Sources |
 |---|---|---|
-| Laying 600 × 600 mm tiles | ₹25–40 a sq ft | [15][431] |
+| Laying 600 × 600 mm tiles | ₹25–40 a sq ft | [15][432] |
 | Laying 800 × 800 mm tiles | ₹30–50 a sq ft | [15] |
 | Laying large-format tiles and slabs (1200 × 600 mm and up) | ₹60–120 a sq ft | [15] |
 | Fixing wall tiles (walls are slower than floors) | ₹35–60 a sq ft | [15] |
 | Tile adhesive and grout | ₹8–18 a sq ft | [15] |
-| Laying marble or stone in mortar | ₹100–200 a sq ft | [432][433] |
-| Machine-polishing marble after laying | ₹30–70 a sq ft | [432][434] |
+| Laying marble or stone in mortar | ₹100–200 a sq ft | [433][434] |
+| Machine-polishing marble after laying | ₹30–70 a sq ft | [433][435] |
 | Installing SPC flooring | ₹35–55 a sq ft | [37] |
 | Fabricating and fixing a stone or quartz counter | ₹200–300 a sq ft | [141] |
 | Fixing a Kota stone kitchen platform | ₹50–80 a sq ft; read 04-10-2026 | [146] |
-| Fixing a sanitary fixture or fitting (plumber) | ₹360–600 a each | [435] |
-| Hanging wallpaper | ₹30 a sq ft | [436] |
+| Fixing a sanitary fixture or fitting (plumber) | ₹360–600 a each | [436] |
+| Hanging wallpaper | ₹30 a sq ft | [437] |
 | Installing wall panels | ₹20–50 a sq ft; read 04-10-2026 | [55] |
 | Fitting a door: frame, shutter and hardware | ₹800–3,000 a each; read 04-10-2026 | [181] |
 | Fitting a main door: frame, shutter and hardware | ₹2,000–8,000 a each; read 04-10-2026 | [175] |
@@ -1889,7 +1889,7 @@ Dated 04-10-2026. Each note's sources were read on their pages on 04-10-2026 (E2
 | Installing a split AC with up to 3 m of pipe | ₹1,500–3,500 a each | [292] |
 | Installing a 4-camera CCTV set | ₹2,000–4,000 a set | [303] |
 | Installing an invisible grill | ₹50–150 a sq ft | [208] |
-| Laying paver blocks on sand, with compaction | ₹10–16 a sq ft | [437] |
+| Laying paver blocks on sand, with compaction | ₹10–16 a sq ft | [438] |
 | Electrician's labour, wiring a point and fitting its switch | ₹180–350 a each; read 05-10-2026 | [216] |
 
 ## Sources
@@ -2300,34 +2300,35 @@ Dated 04-10-2026. Each note's sources were read on their pages on 04-10-2026 (E2
 404. [ABC fire extinguishers 6 kg, sellers' listings on IndiaMART: ₹1,000 to ₹2,500 each](https://dir.indiamart.com/search.mp?ss=Abc+Fire+Extinguisher+6+Kg+Isi) (class 2: A maker's or seller's price for a named product: a price list, an MRP, a listing). Read on 13-12-2026
 405. [Ceramic urinals, sellers' listings on IndiaMART: ₹500 and ₹650 each](https://dir.indiamart.com/search.mp?ss=Ceramic+Urinal+Hindware) (class 2: A maker's or seller's price for a named product: a price list, an MRP, a listing). Read on 13-12-2026
 406. [Commercial building construction services, sellers' listings on IndiaMART: ₹1,200 to ₹2,000 a sq ft](https://dir.indiamart.com/impcat/commercial-buildings-construction.html) (class 2: A maker's or seller's price for a named product: a price list, an MRP, a listing). Read on 13-12-2026
-407. [Excavation, sellers' listings on IndiaMART: ₹151 to ₹1,750 a cu m (₹1,550 for mass excavation to 3 m deep)](https://dir.indiamart.com/search.mp?ss=excavation+services) (class 2: A maker's or seller's price for a named product: a price list, an MRP, a listing). Read on 13-12-2026
-408. [Basement waterproofing, sellers' listings on IndiaMART: ₹60 to ₹250 a sq ft (two priced a sq m left out)](https://dir.indiamart.com/search.mp?ss=basement+waterproofing+services) (class 2: A maker's or seller's price for a named product: a price list, an MRP, a listing). Read on 13-12-2026
-409. [Car park jet fans, sellers' listings on IndiaMART: ₹18,500 to ₹65,000 each](https://dir.indiamart.com/search.mp?ss=basement+ventilation+jet+fan) (class 2: A maker's or seller's price for a named product: a price list, an MRP, a listing). Read on 13-12-2026
-410. [Aluminium sliding windows, sellers' listings on IndiaMART: ₹350 to ₹900 a sq ft](https://dir.indiamart.com/search.mp?ss=aluminium+sliding+window) (class 2: A maker's or seller's price for a named product: a price list, an MRP, a listing). Read on 13-12-2026
-411. [Structural glazing, sellers' listings on IndiaMART: ₹325 to ₹1,000 a sq ft](https://dir.indiamart.com/search.mp?ss=structural+glazing) (class 2: A maker's or seller's price for a named product: a price list, an MRP, a listing). Read on 13-12-2026
-412. [Curtain wall and unitised glazing, sellers' listings on IndiaMART: ₹435 to ₹1,800 a sq ft (one at ₹200 "for decoration" left out)](https://dir.indiamart.com/search.mp?ss=unitized+curtain+wall+glazing) (class 2: A maker's or seller's price for a named product: a price list, an MRP, a listing). Read on 13-12-2026
-413. [ACP cladding, supplied and fixed, sellers' listings on IndiaMART: ₹160 to ₹550 a sq ft](https://dir.indiamart.com/search.mp?ss=acp+cladding+installation) (class 2: A maker's or seller's price for a named product: a price list, an MRP, a listing). Read on 13-12-2026
-414. [Passenger lifts of 13 persons, sellers' listings on IndiaMART: ₹6,00,000 to ₹10,00,000 a lift (a hydraulic lift at ₹1,50,000 and one priced by the set left out)](https://dir.indiamart.com/search.mp?ss=passenger+lift+13+person) (class 2: A maker's or seller's price for a named product: a price list, an MRP, a listing). Read on 13-12-2026
-415. [Commercial passenger lifts of 10 to 12 persons, sellers' listings on IndiaMART: ₹6,00,000 to ₹8,00,000 a lift; one of 12 persons for 12 stops at ₹7,00,000](https://dir.indiamart.com/search.mp?ss=commercial+passenger+elevator+10+persons) (class 2: A maker's or seller's price for a named product: a price list, an MRP, a listing). Read on 13-12-2026
-416. [Fire hose reel drums with 30 m of hose, sellers' listings on IndiaMART: ₹1,500 to ₹9,000 each](https://dir.indiamart.com/search.mp?ss=fire+hose+reel+drum) (class 2: A maker's or seller's price for a named product: a price list, an MRP, a listing). Read on 13-12-2026
-417. [Fire hydrant landing valves, 63 mm, sellers' listings on IndiaMART: ₹1,300 to ₹7,800 each](https://dir.indiamart.com/search.mp?ss=fire+landing+valve) (class 2: A maker's or seller's price for a named product: a price list, an MRP, a listing). Read on 13-12-2026
-418. [Fire sprinkler installation, sellers' listings on IndiaMART: ₹2,100 and ₹5,000 a sq m (the others priced by the piece, the metre or the project)](https://dir.indiamart.com/search.mp?ss=fire+sprinkler+system+installation) (class 2: A maker's or seller's price for a named product: a price list, an MRP, a listing). Read on 13-12-2026
-419. [Addressable fire alarm panels, sellers' listings on IndiaMART: ₹65,000 to ₹2,14,744 each](https://dir.indiamart.com/search.mp?ss=addressable+fire+alarm+panel) (class 2: A maker's or seller's price for a named product: a price list, an MRP, a listing). Read on 13-12-2026
-420. [Smoke detectors, sellers' listings on IndiaMART: ₹700 to ₹2,450 each](https://dir.indiamart.com/search.mp?ss=smoke+detector) (class 2: A maker's or seller's price for a named product: a price list, an MRP, a listing). Read on 13-12-2026
-421. [Fire fighting pump sets, sellers' listings on IndiaMART: a skid with electric, diesel and jockey pumps at ₹10,00,000; a fire pump room at ₹9,00,000 (a diesel set alone at ₹3,50,000 and a jockey pump alone at ₹50,000 left out)](https://dir.indiamart.com/search.mp?ss=fire+fighting+pump+set) (class 2: A maker's or seller's price for a named product: a price list, an MRP, a listing). Read on 13-12-2026
-422. [Fire pump room packages, sellers' listings on IndiaMART: ₹4,00,000 and ₹25,00,000](https://dir.indiamart.com/search.mp?ss=fire+pump+room+package) (class 2: A maker's or seller's price for a named product: a price list, an MRP, a listing). Read on 13-12-2026
-423. [2 ton cassette air conditioners, sellers' listings on IndiaMART: ₹60,165 to ₹76,900 each](https://dir.indiamart.com/search.mp?ss=cassette+ac) (class 2: A maker's or seller's price for a named product: a price list, an MRP, a listing). Read on 13-12-2026
-424. [Ductable air conditioners, sellers' listings on IndiaMART: ₹30,000 and ₹40,000 a ton (the others priced by the piece)](https://dir.indiamart.com/search.mp?ss=ductable+ac) (class 2: A maker's or seller's price for a named product: a price list, an MRP, a listing). Read on 13-12-2026
-425. [VRF air conditioning, sellers' listings on IndiaMART: ₹45,000 a ton (the others priced by the horsepower or the piece)](https://dir.indiamart.com/search.mp?ss=Vrf+Air+Conditioning+System) (class 2: A maker's or seller's price for a named product: a price list, an MRP, a listing). Read on 13-12-2026
-426. [VRF systems, sellers' listings on IndiaMART: ₹22,000 a ton (the others priced by the horsepower)](https://dir.indiamart.com/search.mp?ss=vrf+system+installation) (class 2: A maker's or seller's price for a named product: a price list, an MRP, a listing). Read on 13-12-2026
-427. [2 × 2 ft LED panel lights, 36 W, sellers' listings on IndiaMART: ₹500 to ₹1,699 each](https://dir.indiamart.com/search.mp?ss=led+panel+light+2x2) (class 2: A maker's or seller's price for a named product: a price list, an MRP, a listing). Read on 13-12-2026
-428. [Window replacement cost in India: a new frame against a retrofit](https://www.studiomatrx.org/guides/window-replacement-cost-india) (class 4: A cost guide's range: a blog, a calculator or a guide). Read on 04-10-2026
-429. [Trity Pipes: concealed against surface wiring in India](https://www.tritypipes.com/blogs/concealed-wiring-vs-surface-wiring-india/) (class 4: A cost guide's range: a blog, a calculator or a guide). Read on 04-10-2026
-430. [Rajdhani Cables: FR and FRLS wires for a home](https://www.rajdhanicable.com/blog/fr-vs-frls-wire-whats-the-difference-which-is-safer-for-your-home/) (class 4: A cost guide's range: a blog, a calculator or a guide). Read on 04-10-2026
-431. [Floor tiling cost in India, 2026](https://www.houseyog.com/blog/floor-tiling-cost-per-sqft-india/) (class 4: A cost guide's range: a blog, a calculator or a guide). Read on 04-10-2026
-432. [Marble flooring cost in India, price guide](https://omkarmarble.com/blog/marble-flooring-cost-guide) (class 4: A cost guide's range: a blog, a calculator or a guide). Read on 04-10-2026
-433. [Livspace: cost of marble flooring](https://www.livspace.com/in/magazine/cost-of-marble-flooring) (class 4: A cost guide's range: a blog, a calculator or a guide). Read on 04-10-2026
-434. [SR Marble Polishing: polishing rates for newly laid marble](https://www.srmarblepolishing.in/new-laid-marble-silicate-polishing-rate) (class 3: A firm's published package, allowance or rate card). Read on 04-10-2026
-435. [Plumbing prices in India, 2026, 50 cities](https://infralens.in/prices/plumbing) (class 4: A cost guide's range: a blog, a calculator or a guide). Not opened: The site refused the visit (403)
-436. [Livspace: wallpaper price list and installation](https://www.livspace.com/in/magazine/wallpaper-price-and-its-installation) (class 4: A cost guide's range: a blog, a calculator or a guide). Read on 04-10-2026
-437. [Param Visions: rate analysis of interlocking paver flooring (2021), labour with mechanical compaction Rs. 10–16 a sq ft](https://www.paramvisions.com/2021/06/the-cost-of-fixing-interlocking-paver.html) (class 4: A cost guide's range: a blog, a calculator or a guide). Read on 04-10-2026
+407. [Brickwork labour rate in India, by the sq ft and cu m (updated 14-04-2026)](https://www.houseyog.com/blog/brickwork-labour-rate-per-sq-ft-india/) (class 4: A cost guide's range: a blog, a calculator or a guide). Read on 13-12-2026
+408. [Excavation, sellers' listings on IndiaMART: ₹151 to ₹1,750 a cu m (₹1,550 for mass excavation to 3 m deep)](https://dir.indiamart.com/search.mp?ss=excavation+services) (class 2: A maker's or seller's price for a named product: a price list, an MRP, a listing). Read on 13-12-2026
+409. [Basement waterproofing, sellers' listings on IndiaMART: ₹60 to ₹250 a sq ft (two priced a sq m left out)](https://dir.indiamart.com/search.mp?ss=basement+waterproofing+services) (class 2: A maker's or seller's price for a named product: a price list, an MRP, a listing). Read on 13-12-2026
+410. [Car park jet fans, sellers' listings on IndiaMART: ₹18,500 to ₹65,000 each](https://dir.indiamart.com/search.mp?ss=basement+ventilation+jet+fan) (class 2: A maker's or seller's price for a named product: a price list, an MRP, a listing). Read on 13-12-2026
+411. [Aluminium sliding windows, sellers' listings on IndiaMART: ₹350 to ₹900 a sq ft](https://dir.indiamart.com/search.mp?ss=aluminium+sliding+window) (class 2: A maker's or seller's price for a named product: a price list, an MRP, a listing). Read on 13-12-2026
+412. [Structural glazing, sellers' listings on IndiaMART: ₹325 to ₹1,000 a sq ft](https://dir.indiamart.com/search.mp?ss=structural+glazing) (class 2: A maker's or seller's price for a named product: a price list, an MRP, a listing). Read on 13-12-2026
+413. [Curtain wall and unitised glazing, sellers' listings on IndiaMART: ₹435 to ₹1,800 a sq ft (one at ₹200 "for decoration" left out)](https://dir.indiamart.com/search.mp?ss=unitized+curtain+wall+glazing) (class 2: A maker's or seller's price for a named product: a price list, an MRP, a listing). Read on 13-12-2026
+414. [ACP cladding, supplied and fixed, sellers' listings on IndiaMART: ₹160 to ₹550 a sq ft](https://dir.indiamart.com/search.mp?ss=acp+cladding+installation) (class 2: A maker's or seller's price for a named product: a price list, an MRP, a listing). Read on 13-12-2026
+415. [Passenger lifts of 13 persons, sellers' listings on IndiaMART: ₹6,00,000 to ₹10,00,000 a lift (a hydraulic lift at ₹1,50,000 and one priced by the set left out)](https://dir.indiamart.com/search.mp?ss=passenger+lift+13+person) (class 2: A maker's or seller's price for a named product: a price list, an MRP, a listing). Read on 13-12-2026
+416. [Commercial passenger lifts of 10 to 12 persons, sellers' listings on IndiaMART: ₹6,00,000 to ₹8,00,000 a lift; one of 12 persons for 12 stops at ₹7,00,000](https://dir.indiamart.com/search.mp?ss=commercial+passenger+elevator+10+persons) (class 2: A maker's or seller's price for a named product: a price list, an MRP, a listing). Read on 13-12-2026
+417. [Fire hose reel drums with 30 m of hose, sellers' listings on IndiaMART: ₹1,500 to ₹9,000 each](https://dir.indiamart.com/search.mp?ss=fire+hose+reel+drum) (class 2: A maker's or seller's price for a named product: a price list, an MRP, a listing). Read on 13-12-2026
+418. [Fire hydrant landing valves, 63 mm, sellers' listings on IndiaMART: ₹1,300 to ₹7,800 each](https://dir.indiamart.com/search.mp?ss=fire+landing+valve) (class 2: A maker's or seller's price for a named product: a price list, an MRP, a listing). Read on 13-12-2026
+419. [Fire sprinkler installation, sellers' listings on IndiaMART: ₹2,100 and ₹5,000 a sq m (the others priced by the piece, the metre or the project)](https://dir.indiamart.com/search.mp?ss=fire+sprinkler+system+installation) (class 2: A maker's or seller's price for a named product: a price list, an MRP, a listing). Read on 13-12-2026
+420. [Addressable fire alarm panels, sellers' listings on IndiaMART: ₹65,000 to ₹2,14,744 each](https://dir.indiamart.com/search.mp?ss=addressable+fire+alarm+panel) (class 2: A maker's or seller's price for a named product: a price list, an MRP, a listing). Read on 13-12-2026
+421. [Smoke detectors, sellers' listings on IndiaMART: ₹700 to ₹2,450 each](https://dir.indiamart.com/search.mp?ss=smoke+detector) (class 2: A maker's or seller's price for a named product: a price list, an MRP, a listing). Read on 13-12-2026
+422. [Fire fighting pump sets, sellers' listings on IndiaMART: a skid with electric, diesel and jockey pumps at ₹10,00,000; a fire pump room at ₹9,00,000 (a diesel set alone at ₹3,50,000 and a jockey pump alone at ₹50,000 left out)](https://dir.indiamart.com/search.mp?ss=fire+fighting+pump+set) (class 2: A maker's or seller's price for a named product: a price list, an MRP, a listing). Read on 13-12-2026
+423. [Fire pump room packages, sellers' listings on IndiaMART: ₹4,00,000 and ₹25,00,000](https://dir.indiamart.com/search.mp?ss=fire+pump+room+package) (class 2: A maker's or seller's price for a named product: a price list, an MRP, a listing). Read on 13-12-2026
+424. [2 ton cassette air conditioners, sellers' listings on IndiaMART: ₹60,165 to ₹76,900 each](https://dir.indiamart.com/search.mp?ss=cassette+ac) (class 2: A maker's or seller's price for a named product: a price list, an MRP, a listing). Read on 13-12-2026
+425. [Ductable air conditioners, sellers' listings on IndiaMART: ₹30,000 and ₹40,000 a ton (the others priced by the piece)](https://dir.indiamart.com/search.mp?ss=ductable+ac) (class 2: A maker's or seller's price for a named product: a price list, an MRP, a listing). Read on 13-12-2026
+426. [VRF air conditioning, sellers' listings on IndiaMART: ₹45,000 a ton (the others priced by the horsepower or the piece)](https://dir.indiamart.com/search.mp?ss=Vrf+Air+Conditioning+System) (class 2: A maker's or seller's price for a named product: a price list, an MRP, a listing). Read on 13-12-2026
+427. [VRF systems, sellers' listings on IndiaMART: ₹22,000 a ton (the others priced by the horsepower)](https://dir.indiamart.com/search.mp?ss=vrf+system+installation) (class 2: A maker's or seller's price for a named product: a price list, an MRP, a listing). Read on 13-12-2026
+428. [2 × 2 ft LED panel lights, 36 W, sellers' listings on IndiaMART: ₹500 to ₹1,699 each](https://dir.indiamart.com/search.mp?ss=led+panel+light+2x2) (class 2: A maker's or seller's price for a named product: a price list, an MRP, a listing). Read on 13-12-2026
+429. [Window replacement cost in India: a new frame against a retrofit](https://www.studiomatrx.org/guides/window-replacement-cost-india) (class 4: A cost guide's range: a blog, a calculator or a guide). Read on 04-10-2026
+430. [Trity Pipes: concealed against surface wiring in India](https://www.tritypipes.com/blogs/concealed-wiring-vs-surface-wiring-india/) (class 4: A cost guide's range: a blog, a calculator or a guide). Read on 04-10-2026
+431. [Rajdhani Cables: FR and FRLS wires for a home](https://www.rajdhanicable.com/blog/fr-vs-frls-wire-whats-the-difference-which-is-safer-for-your-home/) (class 4: A cost guide's range: a blog, a calculator or a guide). Read on 04-10-2026
+432. [Floor tiling cost in India, 2026](https://www.houseyog.com/blog/floor-tiling-cost-per-sqft-india/) (class 4: A cost guide's range: a blog, a calculator or a guide). Read on 04-10-2026
+433. [Marble flooring cost in India, price guide](https://omkarmarble.com/blog/marble-flooring-cost-guide) (class 4: A cost guide's range: a blog, a calculator or a guide). Read on 04-10-2026
+434. [Livspace: cost of marble flooring](https://www.livspace.com/in/magazine/cost-of-marble-flooring) (class 4: A cost guide's range: a blog, a calculator or a guide). Read on 04-10-2026
+435. [SR Marble Polishing: polishing rates for newly laid marble](https://www.srmarblepolishing.in/new-laid-marble-silicate-polishing-rate) (class 3: A firm's published package, allowance or rate card). Read on 04-10-2026
+436. [Plumbing prices in India, 2026, 50 cities](https://infralens.in/prices/plumbing) (class 4: A cost guide's range: a blog, a calculator or a guide). Not opened: The site refused the visit (403)
+437. [Livspace: wallpaper price list and installation](https://www.livspace.com/in/magazine/wallpaper-price-and-its-installation) (class 4: A cost guide's range: a blog, a calculator or a guide). Read on 04-10-2026
+438. [Param Visions: rate analysis of interlocking paver flooring (2021), labour with mechanical compaction Rs. 10–16 a sq ft](https://www.paramvisions.com/2021/06/the-cost-of-fixing-interlocking-paver.html) (class 4: A cost guide's range: a blog, a calculator or a guide). Read on 04-10-2026

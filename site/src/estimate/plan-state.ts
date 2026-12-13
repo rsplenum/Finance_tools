@@ -6,7 +6,7 @@
  */
 import { ALL_ANSWERED, questionsLeft } from '../verdict';
 import {
-  BATHS, BHKS, CITIES, EXTRAS, FLOORS, FLOORS_ADDED, LEVELS, PLOT_SIDE, R, ROOM_SIDE, STEEL, SIZE_WORDS, bathsOf, bedroomsOf, WORK_KINDS, WORKERS, SHED_LEAST_SQM, PARTS, HOLDS, architectNeeds, builds, lifted, wordName, extentsOf, extentSections,
+  BATHS, BHKS, CITIES, EXTRAS, FLOORS, FLOORS_ADDED, LEVELS, PLOT_SIDE, R, ROOM_SIDE, STEEL, SIZE_WORDS, bathsOf, bedroomsOf, WORK_KINDS, WORKERS, SHED_LEAST_SQM, SHED_MOST_SQM, PARTS, HOLDS, architectNeeds, builds, lifted, wordName, extentsOf, extentSections,
 } from '../../../engine/architect-rules';
 import type { ArchitectInput, Bhk, ExtraKind, Holds, Level, Part, SizeWord, WorkKind } from '../../../engine/architect';
 import { parseAmount } from '../../../engine/parse';
@@ -100,6 +100,8 @@ export const CITY_CHOICES = [...CITIES.map((c) => ({ value: c.id, label: c.name 
 export const BHK_CHOICES = BHKS.map((b) => ({ value: b.id, label: b.id === '5' ? '5+ BHK' : b.label }));
 export const LEVEL_CHOICES = LEVELS.map((l) => ({ value: String(l.n), label: l.name, hint: l.means }));
 export const LEVEL_NAMES = LEVELS.map((l) => l.name);
+/** The levels as a shed reads them (EST9b): a home's words never under a factory. */
+export const levelChoices = (kind?: string) => kind === 'factory' ? LEVELS.map((l) => ({ value: String(l.n), label: l.name, hint: l.shed ?? l.means })) : LEVEL_CHOICES;
 
 /** A number as typed: 850 or 1,150.5; null when not understood, undefined when empty. */
 /**
@@ -109,6 +111,8 @@ export const LEVEL_NAMES = LEVELS.map((l) => l.name);
  */
 export const MOST = 1_000_000;
 export const AREA_BIG = 'That is far larger than a home. Check the area.';
+/** The same, for a factory shed or a building (EST9b). */
+export const areaBig = (kind?: string) => kind === 'factory' ? 'That is far larger than any shed. Check the area.' : kind === 'commercial' ? 'That is far larger than any building. Check the area.' : AREA_BIG;
 export const tooBig = (t: string) => { const n = parseAmount(t.replace(/\s*(sq\.?\s*ft|sq\.?\s*m|sqft|sqm|ft|feet|m)\s*$/i, ''), false); return n !== undefined && n > MOST; };
 export function plainOf(t: string): number | null | undefined {
   if (!t.trim()) return undefined;
@@ -296,6 +300,7 @@ function shedInput(s: PlanState): Pick<ArchitectInput, 'workers' | 'widthM'> {
 export function shedSaid(s: PlanState): { area?: string; workers?: string; height?: string; width?: string } {
   const sqm = shedSqm(s), w = plainOf(s.workers ?? ''), F = R.factory, out: { area?: string; workers?: string; height?: string; width?: string } = {};
   if (sqm > 0 && sqm < SHED_LEAST_SQM - 1e-9) out.area = `A shed floor of at least ${SHED_LEAST_SQM} sq m (${Math.ceil(SHED_LEAST_SQM / 0.3048 / 0.3048)} sq ft).`;
+  else if (sqm > SHED_MOST_SQM + 1e-9) out.area = `A shed floor of at most ${inr(SHED_MOST_SQM)} sq m (${inr(Math.floor(SHED_MOST_SQM / 0.3048 / 0.3048))} sq ft): a larger works, a shed at a time.`;
   if (w === null || (typeof w === 'number' && !(Number.isInteger(w) && w >= WORKERS.min && w <= WORKERS.max))) out.workers = `Type a whole number of workers from ${WORKERS.min} to ${inr(WORKERS.max)}, like 60.`;
   if (eaveOf(s.height) === null) out.height = `Type a height from ${F.eave.min} to ${F.eave.max} metres, like 7. Until then the estimate uses ${RULE_EAVE} m.`;
   if (shedWidthOf(s) === null) out.width = `Type a width from ${F.plan.minW}${sqm > 0 ? ` to ${inr(Math.floor((sqm / F.plan.minW) * 100) / 100, 2)}` : ''} metres. Until then the shed is laid out twice as long as wide.`;

@@ -16,8 +16,10 @@ describe('A factory shed of 20,000 sq ft for 60 workers in Bengaluru, level 3', 
   const e = est(shed(20000, 60));
   it('is shown: the two computations agree on every line', () => {
     expect('blocked' in e || 'needs' in e).toBe(false);
-    expect(e.lines.length).toBe(27);
-    expect(e.total).toBeCloseTo(17583990.64, 2);
+    // 27 lines and ₹1,75,83,990.64 before brickwork labour was priced (EST9b); its line, worked by hand:
+    // (2 × (30.48 + 60.96) − 2 shutters × 4 m) × 3 m × 0.23 m = 120.67 cu m × ₹1,269.61 = ₹1,53,203.84; together ₹1,77,37,194.48.
+    expect(e.lines.length).toBe(28);
+    expect(e.total).toBeCloseTo(17737194.48, 2);
   });
   it('lays the floor out twice as long as wide, under the rule (D-UX-435: assumed, said)', () => {
     // 20,000 sq ft × 0.09290304 = 1,858.0608 sq m; width = √(1,858.0608 ÷ 2) = 30.48 m; length 60.96 m.
@@ -29,7 +31,7 @@ describe('A factory shed of 20,000 sq ft for 60 workers in Bengaluru, level 3', 
     expect(line(e, /frame|PEB/i)?.qty).toBeCloseTo(46451.52, 2);
   });
   it('counts the rebar from the footings and the floor slab', () => {
-    // Footings and plinth (42 + 18.93) cum × 80 kg = 4,874.4; slab 1,858.06 sq m × 10 cm thick × 0.395 kg a 10 mm bar … = 7,339.3; together 12,213.6 kg.
+    // Footings and plinth (42 + 18.93) cum × 80 kg = 4,874.2; slab 1,858.06 sq m, an 8 mm bar (0.395 kg a m) at 200 mm both ways: 2 ÷ 0.2 × 0.395 = 3.95 kg a sq m = 7,339.3; together 12,213.6 kg.
     expect(shedQuantities(shed(20000, 60)).get('rebar')).toBeCloseTo(12213.59, 1);
   });
   it('splits the cost into stages that add to the whole', () => {
@@ -113,5 +115,78 @@ describe('The page shows a shed with no rooms to lay out', () => {
     // The shed's usual work is its own tier, so the box opens on "Assumed" with the tier it starts on.
     const v = planPreview(s).view;
     expect(v?.extent.find((x) => x.usual)?.id).toBe(v?.extent.find((x) => x.current)?.id);
+  });
+});
+
+describe('The shed drawn: a plan and a cut from the engine\'s Shed (EST9b)', () => {
+  const base = { ...EMPTY_PLAN, kind: 'factory', city: 'bengaluru', area: '20000', unit: 'sqft', workers: '60', level: 3 } as PlanState;
+  const drawnOf = async (s: PlanState) => (await import('../site/src/estimate/plan-model')).planPreview(s).view?.shedDrawn;
+  const texts = (d: { marks: { t: string; text?: string }[] }) => d.marks.filter((m) => m.t === 'text').map((m) => m.text).join(' | ');
+  const clean = (d: { w: number; h: number; marks: unknown[]; label: string }) => {
+    expect(d.marks.length).toBeGreaterThan(10);
+    expect(Number.isFinite(d.w) && Number.isFinite(d.h)).toBe(true);
+    expect(JSON.stringify(d.marks) + d.label).not.toMatch(/NaN|undefined|Infinity/);
+  };
+  it('draws 2 spans of 15.24 m, 10 frames and 30 columns, the office in front, the plot walled with its gate', async () => {
+    const d = (await drawnOf(base))!;
+    for (const x of [d.plan, d.planWide, d.cut, d.cutWide]) clean(x);
+    expect(d.facts.plan).toMatch(/2 spans of 50 ft/);
+    expect(d.facts.plan).toMatch(/10 frames, 30 columns/);
+    expect(d.facts.plan).toMatch(/3 latrines, 2 urinals/);
+    expect(texts(d.plan)).toMatch(/Office and toilets/);
+    expect(texts(d.plan)).toMatch(/Entrance, gate/);
+    expect(texts(d.cut)).toMatch(/1 of 2 spans/);
+    // Columns: (2 spans + 1) a frame × 10 frames.
+    expect(d.plan.marks.filter((m) => m.t === 'rect' && m.c === 'dot').length).toBe(30);
+  });
+  it('no word runs past the drawing, even on a shed 6 m or 12 m wide (EST9b review)', async () => {
+    for (const width of ['6', '12', '']) {
+      const d = (await drawnOf({ ...base, width } as PlanState))!;
+      for (const x of [d.plan, d.planWide, d.cut, d.cutWide]) for (const m of x.marks as { t: string; x: number; s: number; text: string; a?: string; b?: boolean }[]) {
+        if (m.t !== 'text') continue;
+        const span = m.text.length * m.s * (m.b ? 0.6 : 0.55), left = m.a === 'middle' ? m.x - span / 2 : m.x;
+        expect(left, m.text).toBeGreaterThanOrEqual(0);
+        expect(left + span, m.text).toBeLessThanOrEqual(x.w);
+      }
+    }
+  });
+  it('the extreme case and a narrow typed width draw too, without the office or the site when they are off', async () => {
+    const { withExtent } = await import('../site/src/estimate/plan-state');
+    for (const s of [{ ...base, area: '200000', workers: '1000' }, { ...base, width: '12', height: '10' }, withExtent(base, 'floored'), { ...base, unit: 'sqm', area: '2000' }] as PlanState[]) {
+      const d = (await drawnOf(s))!;
+      for (const x of [d.plan, d.planWide, d.cut, d.cutWide]) clean(x);
+    }
+    const off = (await drawnOf(withExtent(base, 'floored')))!;
+    expect(texts(off.plan)).not.toMatch(/Office|gate/);
+    expect(off.facts.plan).not.toMatch(/latrine/);
+  });
+});
+
+describe('A shed\'s own limits and words (EST9b)', () => {
+  it('paves the office\'s strip when the office and toilets are off, the plot unchanged', () => {
+    const on = est(shed(20000, 60)), off = est(shed(20000, 60, { sections: { amenities: false } } as Partial<ArchitectInput>));
+    const pave = (e: ReturnType<typeof est>) => line(e, /Paving/)?.qty ?? NaN;
+    // Hand-worked: the office is 120.98 sq m (6% of 1,858.06 = 111.48, 3 latrines × 2.5 and 2 urinals × 1); its strip is paved instead.
+    const sqm = (e: ReturnType<typeof est>) => (/sq ?ft/.test(line(e, /Paving/)!.unit) ? pave(e) / 10.763910416709722 : pave(e));
+    expect(sqm(off) - sqm(on)).toBeCloseTo(120.98, 1);
+    expect(shedQuantities(shed(20000, 60), false).get('paving')! - shedQuantities(shed(20000, 60)).get('paving')!).toBeCloseTo(120.98, 1);
+  });
+  it('asks again past 1,00,000 sq m (10,76,391 sq ft), in the unit typed', () => {
+    const needs = (i: ArchitectInput) => (architect(i) as { needs?: string[] }).needs ?? [];
+    expect(needs(shed(1076392, 60)).join(' ')).toMatch(/at most 10,76,391 sq ft/);
+    expect(needs(shed(100001, 60, { areaUnit: 'sqm' })).join(' ')).toMatch(/at most 1,00,000 sq m/);
+    expect(needs(shed(1076391, 60))).toEqual([]);
+  });
+  it('the levels and the budget read for a shed, never a flat or a home', async () => {
+    const { levelChoices, areaBig } = await import('../site/src/estimate/plan-state');
+    const hints = levelChoices('factory').map((l) => l.hint).join(' ');
+    expect(hints).not.toMatch(/flat|home|marble|joinery/i);
+    expect(hints).toMatch(/sheds/);
+    expect(areaBig('factory')).toMatch(/shed/);
+  });
+  it('names the frame\'s erection as left out to ask the maker, and the concrete labour as unpriced', () => {
+    const e = est(shed(20000, 60));
+    expect(e.flags.some((f) => f.decides && /erection/.test(f.text))).toBe(true);
+    expect(e.flags.some((f) => f.decides && /Concrete work, labour only has no rate yet/.test(f.text))).toBe(true);
   });
 });
