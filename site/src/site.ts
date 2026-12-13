@@ -85,13 +85,14 @@ export const FOOTER_POLICIES = POLICIES;
 export const POLICY_DATE = '13-12-2026';
 /**
  * The owner's details (18-10-2026, D-BIZ-07), each shown in as few places as the policies need, as the owner asked: the
- * email, the grievance officer and the firm's town on the Contact page only, the courts' town in the terms only. The repo
+ * email, the grievance officer and the town on the Contact page only, the courts' town in the terms only. The repo
  * is public, so the GSTIN (it holds the proprietor's PAN) and the full postal address stay out of it until payments (P1d);
  * the site check fails on a PAN or GSTIN on any page, and on the email or the officer's name off the Contact page.
  */
 export const CONTACT_EMAIL = 'support@arthaganit.com'; // Rahul, 13-12-2026: the domain address, forwarded to the Gmail by Cloudflare Email Routing
 export const GRIEVANCE_OFFICER = 'Gaurang Bhardwaj';
-export const FIRM = { name: 'Tripadi International', kind: 'a proprietorship firm', town: 'Moradabad, Uttar Pradesh' } as const;
+/** Where Arthaganit is run from, on Contact only. The site names no firm or proprietorship: the name is Arthaganit (Rahul, 13-12-2026). */
+export const TOWN = 'Moradabad, Uttar Pradesh';
 export const COURTS = 'Moradabad, Uttar Pradesh';
 /**
  * The firm's full postal address and a customer-care phone (D-BIZ-53): the Consumer Protection (E-Commerce) Rules, 2020
