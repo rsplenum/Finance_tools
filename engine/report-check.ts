@@ -14,6 +14,8 @@ import { monthsCheck, scheduleCheck } from './dscr-check';
 export interface ReportCheckIn {
   /** `beforeStart`: the interest before the first sale put to the assets' cost, shared here among the heads but land. */
   cost: Record<string, number>; beforeStart?: number; promoter: number; subsidy: number; unsecured: number; limit: number;
+  /** CONV3: the limit's rate a year (%); each year's limit and its interest are worked here afresh. */
+  wcRatePct?: number;
   /** CONV1: the cost the subsidy was worked on, when a scheme says (PMEGP's project cost); else it is shared here over the
    * heads that wear out. Each head's share comes off its cost for the tax alone (s.39(1)(d), s.39(3)). */
   subsidyOver?: number;
@@ -26,13 +28,13 @@ export interface ReportCheckIn {
   /** An expansion's sales today (a full first year) and their growth: sold every month of each year, beside the new line. */
   today?: { sales: number; growthPct: number };
   variablePct: number; fixed: number[]; days: { stock: number; debtors: number; creditors: number };
-  pat: number[]; tlInterest: number[]; wcInterest: number[];
+  pat: number[]; tlInterest: number[];
   /** The guarantee fee a year, a finance cost (none without a guarantee). */
   fee?: number[]; loan: LoanTerms; fys: string[];
   /** DRAW: a proprietor's drawings a month; counted here by the months of sales (a new unit) or all twelve (an expansion). */
   drawingsMonth?: number;
 }
-export interface ReportCheckYear { sales: number; depreciation: number; taxDepreciation: number; netBlock: number; stock: number; debtors: number; creditors: number; netWorth: number; termLoan: number; cash: number; bepSales?: number }
+export interface ReportCheckYear { sales: number; depreciation: number; taxDepreciation: number; netBlock: number; stock: number; debtors: number; creditors: number; netWorth: number; termLoan: number; wcLoan: number; wcInterest: number; cash: number; bepSales?: number }
 
 export function reportCheck(x: ReportCheckIn): ReportCheckYear[] {
   const debt = new Map(scheduleCheck(x.loan).map((d) => [d.fy, d.closing]));
@@ -48,6 +50,15 @@ export function reportCheck(x: ReportCheckIn): ReportCheckYear[] {
   // The tax's cost: the head's cost less its share of the subsidy, the share as its cost to the whole the subsidy was on.
   const over = x.subsidyOver ?? base;
   const taxCostOf = (id: string) => { const c = costOf(id), share = id === 'land' || !(over > 0) ? 0 : (x.cost[id] ?? 0) / over * x.subsidy; return c - (share > c ? c : share); };
+  // A full year's sales at each year's rate: by the drivers, each product's units a year at the year's use times its price
+  // that year, summed, else as typed; an expansion adds today's sales, compounded afresh, for the whole year.
+  const d = x.drivers, priced = (k: number, units: number, price: number) => units * (d as NonNullable<typeof d>).utilisationPct[k] / 100 * price * (1 + (d as NonNullable<typeof d>).priceGrowthPct / 100) ** Math.max(0, k - (d?.fullAt ?? 0));
+  const lineOf = (k: number) => (!d ? x.run[k] : d.products ? d.products.reduce((t, p) => t + priced(k, p.unitsMonth * 12, p.price), 0) : priced(k, d.capacity as number, d.price as number));
+  const todayOf = (k: number) => (x.today ? x.today.sales * (1 + x.today.growthPct / 100) ** k : 0);
+  // CONV3: the gap is a fixed share of a full year's sales (the days of stock and creditors on its variable part, the days
+  // of debtors on the whole), so the limit moving with the gap moves with the full year's sales: the limit asked times
+  // this year's full sales over the first year's, never below the limit asked; as asked when that share is not above nil.
+  const v = x.variablePct / 100, gapShare = (x.days.stock * v + x.days.debtors - x.days.creditors * v) / 365, run0 = todayOf(0) + lineOf(0);
   let profits = 0;
   return x.fys.map((fy, k) => {
     profits += x.pat[k];
@@ -59,19 +70,17 @@ export function reportCheck(x: ReportCheckIn): ReportCheckYear[] {
       depreciation += year(books, c); taxDepreciation += year(share, ct);
       netBlock += c * (1 - r * books) * Math.pow(1 - r, k);
     }
-    // By the drivers: each product's units a year at the year's use, times its price that year, summed; else as typed. An
-    // expansion adds today's sales, compounded afresh, for the whole year.
-    const d = x.drivers, priced = (units: number, price: number) => units * (d as NonNullable<typeof d>).utilisationPct[k] / 100 * price * (1 + (d as NonNullable<typeof d>).priceGrowthPct / 100) ** Math.max(0, k - (d?.fullAt ?? 0));
-    const line = !d ? x.run[k] : d.products ? d.products.reduce((t, p) => t + priced(p.unitsMonth * 12, p.price), 0) : priced(d.capacity as number, d.price as number);
-    const today = x.today ? x.today.sales * (1 + x.today.growthPct / 100) ** k : 0, run = today + line;
+    const line = lineOf(k), today = todayOf(k), run = today + line;
+    const wcLoan = x.limit > 0 && gapShare > 0 && run0 > 0 ? x.limit * Math.max(1, run / run0) : x.limit;
+    const wcInterest = (wcLoan * (x.limit > 0 ? x.wcRatePct ?? 0 : 0)) / 100 * x.months[k] / 12;
     const sales = today + (line * x.months[k]) / 12, runVariable = run * (x.variablePct / 100);
     const stock = (x.days.stock / 365) * runVariable, debtors = (x.days.debtors / 365) * run, creditors = (x.days.creditors / 365) * runVariable;
     // DRAW: the drawings to date, the month's figure times every month drawn so far, taken off the capital account.
     const drawnToDate = (x.drawingsMonth ?? 0) * x.fys.slice(0, k + 1).reduce((t, _, j) => t + (x.today ? 12 : x.months[j]), 0);
     const netWorth = x.promoter + x.subsidy + profits - drawnToDate, termLoan = debt.get(fy) ?? 0, left = prelim * Math.max(0, 1 - (k + 1) / n);
-    const cash = netWorth + x.unsecured + termLoan + x.limit + creditors - netBlock - left - stock - debtors;
-    const fixedAll = x.fixed[k] + depreciation + (k < n ? prelim / n : 0) + x.tlInterest[k] + x.wcInterest[k] + (x.fee?.[k] ?? 0), ratio = 1 - x.variablePct / 100;
-    return { sales, depreciation, taxDepreciation, netBlock, stock, debtors, creditors, netWorth, termLoan, cash, ...(ratio > 0 && sales > 0 ? { bepSales: fixedAll / ratio } : {}) };
+    const cash = netWorth + x.unsecured + termLoan + wcLoan + creditors - netBlock - left - stock - debtors;
+    const fixedAll = x.fixed[k] + depreciation + (k < n ? prelim / n : 0) + x.tlInterest[k] + wcInterest + (x.fee?.[k] ?? 0), ratio = 1 - x.variablePct / 100;
+    return { sales, depreciation, taxDepreciation, netBlock, stock, debtors, creditors, netWorth, termLoan, wcLoan, wcInterest, cash, ...(ratio > 0 && sales > 0 ? { bepSales: fixedAll / ratio } : {}) };
   });
 }
 

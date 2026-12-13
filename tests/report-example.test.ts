@@ -20,6 +20,9 @@
  * interest month by month, use at 60%, 70%, then 80%, fixed costs up 5% a year): cash for repayment 10,60,357.64,
  * 12,83,683.57, 15,06,318.84, 14,37,098.25 and 13,66,113.78, 66,53,572.09 in all, against twelve EMIs a year, 22,94,680.83:
  * an average DSCR of 2.8996, 2.90 (2.91 before SIM1p's interest went into the assets).
+ * CONV3 (D-POL-72): the limit moves with the gap, a fixed share of sales, so 3,77,556.16 × 70/60 in the second year and
+ * × 80/60 after; the rise's interest at 10% (6,292.60, then 12,585.21 a year) less tax at 31.2% comes off the cash:
+ * 10,60,357.64, 12,79,354.26, 14,97,660.22, 14,28,439.63 and 13,57,455.16, 66,23,266.91 in all: 2.8864, 2.89.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { inputOf, preview } from '../site/src/report/model';
@@ -65,7 +68,7 @@ describe('the project report’s worked example', () => {
     expect([cell(p, 'pl', 'Sales'), cell(p, 'pl', 'Profit before interest, depreciation and tax'), cell(p, 'dscr', 'Debt service (B)'), cell(p, 'pl', 'Less: interest on the term loan'),
       cell(p, 'wc', 'Limit applied for'), cell(p, 'pl', 'Profit before tax'), cell(p, 'pl', 'Less: tax'), cell(p, 'dscr', 'Cash available (A)'), cell(p, 'dscr', 'DSCR (A ÷ B)')].map((c, j, all) => castNear(all, [sales, ebitda, emi * 12, interest, limit, pbt, tax, cash, dscr.toFixed(2)])[j]))
       .toEqual(Array(9).fill(true));
-    expect(p.view!.key.slice(0, 3).map((k) => `${k.label}: ${k.value}`)).toEqual(['Cost of the project: ₹29,63,403', 'Average DSCR: 2.90', 'Lowest DSCR: 2.31']);
+    expect(p.view!.key.slice(0, 3).map((k) => `${k.label}: ${k.value}`)).toEqual(['Cost of the project: ₹29,63,403', 'Average DSCR: 2.89', 'Lowest DSCR: 2.31']);
     expect(p.view!.key.slice(3).map((k) => k.label)).toEqual(['The project’s return (IRR)', 'The promoters’ return (IRR)']);
   });
 

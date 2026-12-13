@@ -56,7 +56,8 @@ function written(x: ReportInput, ms: Move[], one?: Move): ReportInput {
  *   (3,28,330.59 at 75 L); 2027-28 on what is left: 30 L × 0.975 × 10% + 60 L × 0.9625 × 15% + 5 L × 0.975 × 10% =
  *   12,07,500 f (12,68,669.41 at 75 L). The preliminary 2,00,000 is written off over five years, 40,000 a year.
  * - Fixed costs F a year, a quarter in 2026-27, F × 1.05 in 2027-28; variable costs v% of sales. The limit W at 11.5%:
- *   a quarter of the year's interest in 2026-27 (57,500 at 20 L), the whole in 2027-28 (2,30,000).
+ *   a quarter of the year's interest in 2026-27 (57,500 at 20 L), the whole in 2027-28 (2,30,000), grown with the debtors
+ *   it funds (CONV3, D-POL-72): × u2 ÷ u1 when 2027-28 uses more, never below the limit asked.
  * - Cash at the end of 2026-27: profit, plus depreciation and the write-off, less the instalments paid, plus the cash
  *   kept at the start, plus the limit not needed: stock (30 days of variable costs) and creditors (30 days of them) cancel,
  *   so the need is 45 days of debtors at the year's run of sales, 3,00,00,000 × u1%. Taken with no tax: the plans that
@@ -73,7 +74,7 @@ function metals(o: { loan: number; holiday?: number; n?: number; use: [number, n
   const cash1 = pbt1 + dep1 + 40000 - principal1 + kept + Math.max(0, W - debtors);
   const tl2 = interest(Array.from({ length: 12 }, (_, k) => 10 + k)), pbit2 = 30000000 * (u2 / 100) * margin - F * 1.05 - 1207500 * f - 40000;
   return {
-    loss1: pbt1 < 0, ic1: pbit1 / (tl1 + wc1), ic2: pbit2 / (tl2 + W * 0.115),
+    loss1: pbt1 < 0, ic1: pbit1 / (tl1 + wc1), ic2: pbit2 / (tl2 + W * 0.115 * Math.max(1, u2 / u1)),
     cr1: (stock + debtors + cash1) / (W + stock), dscr1: (pbt1 + dep1 + 40000 + tl1) / (tl1 + principal1),
   };
 }
@@ -87,9 +88,10 @@ describe('The part first year on Sample Metals with fuller margins (case H)', ()
     // seven months' interest written off with the preliminary expenses. Now that interest sits in the assets, the part year
     // reads 41,25,000 of sales × 40% = 16,50,000 less 6,00,000 fixed, 3,28,330.59 depreciation and 40,000 written off =
     // 6,81,669.41 over 2,00,520.83 + 57,500: 2.6419, shown. The level is judged from 2027-28: 1,95,00,000 × 40% =
-    // 78,00,000 less 25,20,000, 12,68,669.41 and 40,000 = 39,71,330.59 over 7,16,145.83 + 2,30,000: 4.1974.
+    // 78,00,000 less 25,20,000, 12,68,669.41 and 40,000 = 39,71,330.59 over 7,16,145.83 + 2,30,000 × 65 ÷ 55 (the limit
+    // grows with the debtors it funds, CONV3) = 9,87,964.01: 4.0197 (4.1974 with the limit flat).
     const h = metals({ loan: 7500000, use: [55, 65], v: 60, fixed: 2400000 });
-    expect([h.ic1.toFixed(4), h.ic2.toFixed(4)]).toEqual(['2.6419', '4.1974']);
+    expect([h.ic1.toFixed(4), h.ic2.toFixed(4)]).toEqual(['2.6419', '4.0197']);
     expect(s.base.diagnosis.misses).toEqual([]);
     expect(s.base.report.cashShort).toBeUndefined();
     const ic = s.base.diagnosis.checks.find((c) => c.id === 'interestCover');
@@ -176,9 +178,10 @@ describe('Sample Metals as typed: four of eight levels miss and the cash runs ou
     expect(s.base.report.finance.termLoan / s.base.report.projectCost).toBeCloseTo(0.73, 1);
     // Three months at 50% use: 37,50,000 of sales × 32% = 12,00,000 against 9,00,000 fixed, 3,28,330.59 depreciation and
     // 40,000 written off: −68,330.59 over 2,00,520.83 + 57,500, −0.2648, shown. Judged in 2027-28: 1,95,00,000 × 32% =
-    // 62,40,000 less 37,80,000, 12,68,669.41 and 40,000 = 11,51,330.59 over 7,16,145.83 + 2,30,000: 1.2169.
+    // 62,40,000 less 37,80,000, 12,68,669.41 and 40,000 = 11,51,330.59 over 7,16,145.83 + 2,30,000 × 65 ÷ 50 = 2,99,000
+    // (the limit grown with the debtors, CONV3): 1.1342 (1.2169 with the limit flat).
     const ic = s.base.diagnosis.checks.find((c) => c.id === 'interestCover');
-    expect([m({}).ic1.toFixed(4), m({}).ic2.toFixed(4)]).toEqual(['-0.2648', '1.2169']);
+    expect([m({}).ic1.toFixed(4), m({}).ic2.toFixed(4)]).toEqual(['-0.2648', '1.1342']);
     expect(s.base.report.years[0].interestCover).toBeCloseTo((1200000 - 900000 - 328330.5921052632 - 40000) / (200520.83333333334 + 57500), 9);
     expect([ic?.fy, ic?.partFirst?.fy, ic?.partFirst?.months]).toEqual(['2027-28', '2026-27', 3]);
     expect(ic?.worst).toBeCloseTo(m({}).ic2, 9);
@@ -200,37 +203,45 @@ describe('Sample Metals as typed: four of eight levels miss and the cash runs ou
     // current ratio, below 1.10 by hand, is still shown beside the check, which meets from 2027-28.
     const crCheck = (x: ReportInput) => fresh(x).d.checks.find((c) => c.id === 'currentRatio');
 
-    // Borrow less: 54,03,000 and a holiday of 10. Interest cover in 2027-28 binds the loan (1,000 more misses); a holiday
-    // of 9 brings an instalment of 75,041.67 into 2026-27, and its DSCR misses: 1.08441.
-    const bl = by(s, 'borrowLess'), b = { loan: 5403000, holiday: 10 };
-    expect(moves(bl)).toEqual([['loan', 7500000, 5403000], ['moratorium', 6, 10]]);
-    expect([fix5(m(b).ic2), fix5(m({ ...b, loan: 5404000 }).ic2)]).toEqual(['1.50005', '1.49984']);
-    expect([fix5(m({ ...b, holiday: 9 }).dscr1), fix5(m(b).cr1)]).toEqual(['1.08441', '1.03309']);
+    // Borrow less: 46,87,000 and a holiday of 9. The DSCR of 2026-27 binds the loan: one instalment in March and three
+    // months' interest, cash available 37,50,000 × 32% − 9,00,000 − 57,500 = 2,42,500 (a loss, so no tax) carries at 1.25
+    // a loan of 2,42,500 ÷ 1.25 ÷ (3 × 11/1200 + 1/72) = 46,87,248, so 46,87,000 to the thousand; a holiday of 8 brings a
+    // second instalment in and misses: 0.93814. Interest cover in 2027-28 meets, 1.52895. Under the limit held flat it was
+    // 54,03,000 with a holiday of 10, interest cover binding; the limit's growth in 2027-28 costs that holiday.
+    const bl = by(s, 'borrowLess'), b = { loan: 4687000, holiday: 9 };
+    expect(moves(bl)).toEqual([['loan', 7500000, 4687000], ['moratorium', 6, 9]]);
+    expect(Math.floor(242500 / 1.25 / ((3 * 11) / 1200 + 1 / 72))).toBe(4687248);
+    expect([fix5(m(b).dscr1), fix5(m({ ...b, loan: 4688000 }).dscr1), fix5(m({ ...b, holiday: 8 }).dscr1)]).toEqual(['1.25007', '1.24980', '0.93814']);
+    expect([fix5(m(b).ic2), fix5(m(b).cr1)]).toEqual(['1.52895', '1.01709']);
     expect(m(b).loss1).toBe(true);
     expect(icCheck(bl.input)?.worst).toBeCloseTo(m(b).ic2, 9);
     expect(icCheck(bl.input)?.partFirst?.value).toBeCloseTo(m(b).ic1, 9);
     expect([crCheck(bl.input)?.meets, crCheck(bl.input)?.fy, crCheck(bl.input)?.partFirst?.fy]).toEqual([true, '2027-28', '2026-27']);
     expect(crCheck(bl.input)?.partFirst?.value).toBeCloseTo(m(b).cr1, 9);
 
-    // Earn more: a holiday of 10 and 53.6% use. Interest cover in 2027-28 binds the use (53.5% misses: 1.49936); a holiday
-    // of 9 misses the DSCR of 2026-27: 1.05954.
-    const em = by(s, 'earnMore'), e = { holiday: 10, use: [53.6, 68.6] as [number, number] };
-    expect(moves(em)).toEqual([['moratorium', 6, 10], ['use', 50, 53.6]]);
-    expect([fix5(m(e).ic2), fix5(m({ ...e, use: [53.5, 68.5] }).ic2), fix5(m({ ...e, holiday: 9 }).dscr1)]).toEqual(['1.50903', '1.49936', '1.05954']);
+    // Earn more: a holiday of 10 and 54.5% use. Interest cover in 2027-28 binds the use (54.4% misses: 1.49112); a holiday
+    // of 9 misses the DSCR of 2026-27: 1.12913. It took 53.6% with the limit flat.
+    const em = by(s, 'earnMore'), e = { holiday: 10, use: [54.5, 69.5] as [number, number] };
+    expect(moves(em)).toEqual([['moratorium', 6, 10], ['use', 50, 54.5]]);
+    expect([fix5(m(e).ic2), fix5(m({ ...e, use: [54.4, 69.4] }).ic2), fix5(m({ ...e, holiday: 9 }).dscr1)]).toEqual(['1.50039', '1.49112', '1.12913']);
     expect(m(e).loss1).toBe(true);
     expect(crCheck(em.input)?.partFirst?.value).toBeCloseTo(m(e).cr1, 9);
     expect(m(e).cr1).toBeLessThan(1.1);
 
-    // Balanced: 71,45,000, a holiday of 9 and 55.3% use. The DSCR of 2026-27 binds the loan: with no instalment in its
-    // three months' interest and one paid in March, cash available 41,47,500 × 32% − 9,00,000 − 57,500 = 3,69,700 (a
-    // loss, so no tax) carries at 1.25 a loan of 3,69,700 ÷ 1.25 ÷ (3 × 11/1200 + 1/72) = 71,45,879, so 71,45,000 to the
-    // thousand. 55.2% use misses it too; a holiday of 8 brings a second instalment into 2026-27 and misses it: 0.93821.
-    const ba = by(s, 'balanced'), c = { loan: 7145000, holiday: 9, use: [55.3, 70.3] as [number, number] };
-    expect(moves(ba)).toEqual([['loan', 7500000, 7145000], ['moratorium', 6, 9], ['use', 50, 55.3]]);
-    expect(Math.floor(369700 / 1.25 / ((3 * 11) / 1200 + 1 / 72))).toBe(7145879);
-    expect([fix5(m(c).dscr1), fix5(m({ ...c, loan: 7146000 }).dscr1), fix5(m({ ...c, use: [55.2, 70.2] }).dscr1), fix5(m({ ...c, holiday: 8 }).dscr1)]).toEqual(['1.25015', '1.24998', '1.24204', '0.93821']);
+    // Balanced as found: 73,35,000, a holiday of 9, 78 instalments and 55.3% use. The DSCR of 2026-27 binds the loan: cash
+    // available 41,47,500 × 32% − 9,00,000 − 57,500 = 3,69,700 (a loss, so no tax) carries at 1.25 a loan of 3,69,700 ÷
+    // 1.25 ÷ (3 × 11/1200 + 1/78) = 73,35,224, so 73,35,000. 55.2% use misses it too; a holiday of 8 brings a second
+    // instalment into 2026-27 and misses it: 0.95056. Its term, 87 months, goes to eight whole years (D-POL-24): 87
+    // instalments, 7,335,000 × 11/1200 × (88 − 79) ÷ 2 = 3,02,568.75 more interest, the plan as found beside it.
+    const ba = by(s, 'balanced'), c = { loan: 7335000, holiday: 9, n: 78, use: [55.3, 70.3] as [number, number] };
+    expect(moves(ba)).toEqual([['loan', 7500000, 7335000], ['moratorium', 6, 9], ['instalments', 72, 87], ['use', 50, 55.3]]);
+    expect(ba.least && moves({ ...ba, moves: ba.least.moves })).toEqual([['loan', 7500000, 7335000], ['moratorium', 6, 9], ['instalments', 72, 78], ['use', 50, 55.3]]);
+    expect(ba.least?.interestLess).toBeCloseTo((7335000 * 11) / 1200 * (88 - 79) / 2, 4);
+    expect(Math.floor(369700 / 1.25 / ((3 * 11) / 1200 + 1 / 78))).toBe(7335224);
+    expect([fix5(m(c).dscr1), fix5(m({ ...c, loan: 7336000 }).dscr1), fix5(m({ ...c, use: [55.2, 70.2] }).dscr1), fix5(m({ ...c, holiday: 8 }).dscr1)]).toEqual(['1.25004', '1.24987', '1.24192', '0.95056']);
     expect(m(c).loss1).toBe(true);
-    expect(crCheck(ba.input)?.partFirst?.value).toBeCloseTo(m(c).cr1, 9);
+    expect(crCheck(ba.least?.input as ReportInput)?.partFirst?.value).toBeCloseTo(m(c).cr1, 9);
+    expect(m(c).cr1).toBeLessThan(1.1);
     expect(m(c).cr1).toBeLessThan(1.1);
   });
 });
@@ -257,8 +268,11 @@ describe('Every plan, on every case', () => {
     expect(all.flatMap(({ s }) => s.plans.filter((p) => p.works)).length).toBeGreaterThanOrEqual(10);
   });
 
-  it('is the least: one unit back on any move misses again', () => {
-    for (const { x, s } of all) for (const p of s.plans.filter((q) => q.works)) for (const m of p.moves) expect([p.id, m.id, works(written(x, p.moves, m))]).toEqual([p.id, m.id, false]);
+  it('is the least: one unit back on any move misses again; a plan taken to whole years, the plan as found beside it', () => {
+    for (const { x, s } of all) for (const p of s.plans.filter((q) => q.works)) {
+      const found = p.least?.moves ?? p.moves;
+      for (const m of found) expect([p.id, m.id, works(written(x, found, m))]).toEqual([p.id, m.id, false]);
+    }
   });
 
   it('keeps the limits: use, the term, the loan, the price, the holiday', () => {

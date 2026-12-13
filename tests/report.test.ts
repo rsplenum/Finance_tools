@@ -192,18 +192,23 @@ describe('fictional case P: drivers, three months of sales in the first year, PM
   // sees −2.22 + 91,396.91 − 1,37,793.83 = −46,399.14, less than its depreciation, so all of it is unabsorbed depreciation,
   // carried forward (TAX1). Cash 1,50,000 − 40,355.31 − 8,250 = 1,01,394.69 (the margin and the limit fund the stock and
   // debtors less the creditors); DSCR (−2.22 + 91,396.91 + 10,000 + 40,355.31) ÷ 40,355.31 = 1,41,750 ÷ 40,355.31 = 3.5125.
+  // CONV3 (13-12-2026, D-POL-72): the limit moves with the gap it funds, here the debtors alone (stock and creditors are
+  // both 30 days of the variable costs), so with a full year's sales: 3,00,000 at 60,00,000; 3,00,000 × 70/60 = 3,50,000
+  // in 2027-28; 4,00,000 from 2028-29. Its interest at 11%: 38,500, then 44,000, the rise of 50,000 and 50,000 borrowed.
   // 2027-28: sales 70,00,000, fixed 12,60,000, PBDIT 8,40,000; the books' depreciation on what the three months left,
   // 5,94,079.94 × 10% + 19,54,878.45 × 15% = 59,407.99 + 2,93,231.77 = 3,52,639.76; the tax's on what its half year left,
   // 4,36,347.12 × 10% + 14,16,214.35 × 15% = 43,634.71 + 2,12,432.15 = 2,56,066.86 (2,56,066.87 unrounded); interest 1,42,925.05; profit before tax
-  // 8,40,000 − 3,52,639.76 − 10,000 − 1,42,925.05 − 33,000 = 3,01,435.19; the tax sees 3,01,435.19 + 3,52,639.76 −
-  // 2,56,066.87 = 3,98,008.08, less the 46,399.14 carried, 3,51,608.94 at 31.2%: tax 1,09,701.99, profit after tax
-  // 1,91,733.20. Cash 1,01,394.69 + (8,40,000 − 1,42,925.05 − 33,000 − 1,09,701.99 − 12 × 33,629.42) − the debtors' rise
-  // 10,00,000 × 30/365 (stock and creditors move alike) = 1,01,394.69 + 1,50,819.88 − 82,191.78 = 1,70,022.79; DSCR
-  // (1,91,733.20 + 3,52,639.76 + 10,000 + 1,42,925.05) ÷ (4,03,553.08 + 1,42,925.05) = 6,97,298.01 ÷ 5,46,478.13 = 1.2760.
+  // 8,40,000 − 3,52,639.76 − 10,000 − 1,42,925.05 − 38,500 = 2,95,935.19; the tax sees 2,95,935.19 + 3,52,639.76 −
+  // 2,56,066.87 = 3,92,508.08, less the 46,399.14 carried, 3,46,108.94 at 31.2%: tax 1,07,985.99, profit after tax
+  // 1,87,949.20. Cash 1,01,394.69 + (8,40,000 − 1,42,925.05 − 38,500 − 1,07,985.99 − 4,03,553.08) + the limit's rise
+  // 50,000 − the debtors' rise 10,00,000 × 30/365 (stock and creditors move alike) = 1,01,394.69 + 1,47,035.88 + 50,000 −
+  // 82,191.78 = 2,16,238.79; DSCR (1,87,949.20 + 3,52,639.76 + 10,000 + 1,42,925.05) ÷ (4,03,553.08 + 1,42,925.05) =
+  // 6,93,514.01 ÷ 5,46,478.13 = 1.2691 (before CONV3, at 33,000 of interest: 6,97,298.01, 1.2760).
   // 2028-29 to 2030-31: as before CONV1 (8,44,383.04 ÷ 5,06,122.82; 7,73,445.30 ÷ 4,65,767.52; 7,02,076.07 ÷ 4,25,412.21),
   // less 31.2% of the depreciation the subsidy takes from the tax, 1,50,000 × 95% × 10% × 0.9^(k−1) + 5,00,000 × 92.5% ×
-  // 15% × 0.85^(k−1): 71,793.75, 61,665.94, 52,993.17, so tax 22,399.65, 19,239.77, 16,533.87 more: 8,21,983.39 ÷
-  // 5,06,122.82 = 1.6241; 7,54,205.53 ÷ 4,65,767.52 = 1.6193; 6,85,542.20 ÷ 4,25,412.21 = 1.6115.
+  // 15% × 0.85^(k−1): 71,793.75, 61,665.94, 52,993.17, so tax 22,399.65, 19,239.77, 16,533.87 more: 8,21,983.39,
+  // 7,54,205.53, 6,85,542.20; then CONV3's 11,000 more interest a year, less its tax at 31.2%, 7,568 less each:
+  // 8,14,415.39 ÷ 5,06,122.82 = 1.6091; 7,46,637.53 ÷ 4,65,767.52 = 1.6030; 6,77,974.20 ÷ 4,25,412.21 = 1.5937.
   it('the years, by the months of sales', () => {
     expect(p.years.map((y) => y.months)).toEqual([3, 12, 12, 12, 12]);
     expect(p.years.map((y) => y.utilisationPct)).toEqual([60, 70, 80, 80, 80]);
@@ -212,9 +217,11 @@ describe('fictional case P: drivers, three months of sales in the first year, PM
     const [a, b] = p.years;
     expect(two([a.sales, a.fixed, a.depreciation, a.taxDepreciation, a.preliminary, a.tlInterest, a.wcInterest, a.pbt, a.taxProfit, a.tax, a.cash]))
       .toEqual(['1500000.00', '300000.00', '91396.91', '137793.83', '10000.00', '40355.31', '8250.00', '-2.22', '-46399.14', '0.00', '101394.69']);
+    expect(two(p.years.map((y) => y.wcLoan))).toEqual(['300000.00', '350000.00', '400000.00', '400000.00', '400000.00']);
+    expect(two(p.years.map((y) => y.wcInterest))).toEqual(['8250.00', '38500.00', '44000.00', '44000.00', '44000.00']);
     expect(two([b.sales, b.fixed, b.depreciation, b.taxDepreciation, b.tlInterest, b.pbt, b.taxProfit, b.tax, b.pat, b.cash]))
-      .toEqual(['7000000.00', '1260000.00', '352639.76', '256066.87', '142925.05', '301435.19', '398008.08', '109701.99', '191733.20', '170022.79']);
-    expect(p.years.map((y) => y.dscr?.toFixed(4))).toEqual(['3.5125', '1.2760', '1.6241', '1.6193', '1.6115']);
+      .toEqual(['7000000.00', '1260000.00', '352639.76', '256066.87', '142925.05', '295935.19', '392508.08', '107985.99', '187949.20', '216238.79']);
+    expect(p.years.map((y) => y.dscr?.toFixed(4))).toEqual(['3.5125', '1.2691', '1.6091', '1.6030', '1.5937']);
     for (const y of p.years) expect(Math.abs(y.assets - y.liabilities)).toBeLessThan(0.01);
   });
 });

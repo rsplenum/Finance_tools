@@ -126,7 +126,7 @@ describe('the project report’s worked example, loaded', () => {
   afterEach(() => { vi.useRealTimers(); });
   it('gives the tested figures and needs nothing more', () => {
     const s = reportExample(new Date()), p = reportPreview(s);
-    expect(p.view!.key.slice(0, 3).map((k) => `${k.label}: ${k.value}`)).toEqual(['Cost of the project: ₹29,63,403', 'Average DSCR: 2.90', 'Lowest DSCR: 2.31']);
+    expect(p.view!.key.slice(0, 3).map((k) => `${k.label}: ${k.value}`)).toEqual(['Cost of the project: ₹29,63,403', 'Average DSCR: 2.89', 'Lowest DSCR: 2.31']);
     expect([p.misses, p.blocked, reportNeeds(s, p)]).toEqual([undefined, undefined, []]);
   });
   it('quotes in each hint the very figure the case holds', () => {
