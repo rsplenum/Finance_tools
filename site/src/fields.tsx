@@ -763,9 +763,13 @@ export function keptDraft<T>(tool: string, blank: T): T | undefined {
     return d && d.shape === shapeOf(blank) ? withoutIds(d.s) : undefined;
   } catch { return undefined; }
 }
-/** Answers handed to another tool as its kept draft, in the shape useKept checks, so that tool opens with them. */
-export function keepDraft<T>(tool: string, s: T) {
-  try { localStorage.setItem(`draft:${tool}:v${DRAFT_VERSION}`, JSON.stringify({ shape: shapeOf(s), s: withoutIds(s) })); } catch { /* no storage: the other tool opens blank */ }
+/**
+ * Answers handed to another tool as its kept draft, in the shape useKept checks, so that tool opens with them. The shape is
+ * the blank's, as useKept writes it: answers with an optional field set (the CMA's taxBy, partners) would otherwise fail the
+ * check and the other tool would throw them away (FLOW3).
+ */
+export function keepDraft<T>(tool: string, s: T, blank: T = s) {
+  try { localStorage.setItem(`draft:${tool}:v${DRAFT_VERSION}`, JSON.stringify({ shape: shapeOf(blank), s: withoutIds(s) })); } catch { /* no storage: the other tool opens blank */ }
 }
 /**
  * The start of every tool, the same on all four (UXR5b; UXR1's S16): Clear all, one tap, with an Undo until the next

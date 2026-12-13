@@ -78,12 +78,48 @@ Review (one fresh agent): two MUSTs fixed: the Undo beside "FY … removed" now 
 - `yearB`, `BOOKS` and ReadStatement's `asks`/`onOpen` are now unused.
 - No browser test yet for remove-year and its Undo, Continue listing empty boxes, or skipping the first question.
 
+## The projections (13-12-2026, the fifth tool)
+
+Rahul: "Run row FLOW3, the projections (one tool, from its STEP1 demo) … Do only this one tool (the projections; the schedule is the next session)."
+
+- **The walk is the demo's**: Books (audited yet?), Who runs it, How you give them (type them, read them from your statement, or use the books from your CMA), the CMA's eight book steps, Years ahead, then the projections. Professional adds The loans and The business where they still need something. Each step asks one thing as a person would, with its line of why under it (`P.walk` in `site/src/projections/words.ts`).
+- **The books are the CMA's eight steps**, the same ledger: `BookLedger` now lives in `site/src/cma/BookLedger.tsx` and both tools draw it (`docs/twins.json`, "The books, a step a part"). The 2-year grid is gone. Net profit closes Interest and tax; what the business owns closes Stock, debtors and cash, with a note when the two sides differ.
+- **With the CMA's books** the book steps drop out except those still needing a figure: not audited, the projections also need the year before, so Continue goes to Sales for it.
+- **The case rail on the right from 1024 px** (the shared shell): each step ticked or still needing, each answer read back, last year's figure a head, the year before on one line under Sales. On a phone, the slim bar.
+- **The answer only at the end** ("See your projections"). Back from it returns to the last question. **Continue lists the empty boxes first** (`Empties`), a tap to each; the second press carries on.
+- **The two ways, under D-UX-435** (one walk, one layout; the mode parts are the shared ones from before, `ProSlot`, `MoreLine`, `useProWay`, none copied): **Simple** asks whether the books are audited, who runs it, how the books come, the books themselves and the growth expected; the year, the rates, the instalments and the business's extras are assumed, each with its reason. **Professional** walks the same steps and shows on each the assumptions that belong to it, marked Assumed and editable with Put it back: the first year on Books; the term-loan and working-capital rates and the instalment on The loans; the existing limit, a fresh limit, promoters' money, collateral and partners on The business. Those two steps show in Simple only when they still need something. No joined pages. The mode tests (MODE1b, MODE2c, MODE3c, the CMA's FLOW3) pass unchanged.
+- **Fixed on the way (a class)**: a draft one tool hands another (the projections' "Make the CMA from these") was stored with its own shape, so any optional field set (who runs it, partners) failed the CMA's shape check and the CMA page threw the whole draft away. `keepDraft` now stores the receiving tool's blank shape, as `useKept` does (`tests/hand-over.test.ts`). It is the only hand-over between tools today.
+
+Checks: the full suite (3,225), `tests/hand-over.test.ts` new, smoke (18 pages, 0 faults), twins (0 violations: the CMA's stale "Type it or Nil" place taken off).
+
+Before and after: `docs/rows/flow3/before/projections-*` against `docs/rows/flow3/after/projections-*` (empty, Sales, partly filled, the result at 390 and 1440 px; the CMA's books at 1440).
+
+Review (one fresh agent): one MUST fixed: picking the CMA's books no longer loses the books typed here; they come back when the reader picks another way, and picking the CMA again does not pull its books over fixes made since.
+
+### Carried (SHOULD and MINOR, for a later row)
+
+- An engine need that is not an empty box (the balance sheet does not balance, part due in 12 months above the term loan, a figure below nil, any of the year before's) points at Sales, not at the step that asks it, as the CMA routes them.
+- The projections' ledger flags figures it cannot read but not ones below nil (the CMA passes 'below'); a stock of -5,000 passes Continue and first shows at the result.
+- "See your projections" on the last question goes to the result without listing that step's empty boxes.
+- With the CMA's books, a book step leaves the walk the moment its last box is filled, while the reader is on it.
+- `worked/go.tsx`: the empty-box list is keyed by box id, so two needs on one box give duplicate keys.
+- Once any figure is typed (the example, a client card) the way reads "Type them", though the reader never picked it.
+- `CellInput` is an unused import in `cma/Front.tsx`.
+- Older than this row: the result's "Answer it" link points into a hidden step and the page has no handler for it (the CMA's Front has one).
+- Linked fields under D-UX-435 (a `projections-links.ts`, as the estimate, DSCR and report have) are not built; FIND3 (what the projections ask) is the row that touches them.
+
 ## Left for the next rows
 
-The projections and the schedule, each from its demo, one a row. The CMA's walk used this row's budget, so they were not started here.
+The schedule, from its demo, the last row of FLOW3.
 
 ## End of the CMA row (12-12-2026)
 
 - Merged: PR #521, the CMA's books in eight steps by the accounts' own sections, a ledger a step, the case rail on the right.
 - Carried: the five points under "Carried" above; the projections and the schedule are the next rows of FLOW3.
 - For Rahul: nothing waits on you; walk the CMA at the branch preview and say if it is better.
+
+## End of the projections row (13-12-2026)
+
+- Merged: PR #523, the projections in steps from their demo, the CMA's eight book steps through one shared ledger, the case rail on the right; a draft handed to the CMA now opens there.
+- Carried: the nine points under the projections' "Carried" above; the schedule is the last row of FLOW3.
+- For Rahul: nothing waits on you; walk the projections at the branch preview and say if it is better.

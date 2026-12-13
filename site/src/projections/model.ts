@@ -30,6 +30,8 @@ export interface ProjState {
   startYear: number;
   audited: '' | 'yes' | 'no';
   books: Record<PastId, Books>;
+  /** How the books are given (FLOW3, the walk's third step): typed, read from the statement, or the CMA's. Unset while not chosen. */
+  way?: 'type' | 'read' | 'cma';
   estSales: string; growth: string;
   /** Who runs the business (tax.json's ids), so who pays the tax: on the default path (PROJ1b). */
   borrower: string;
