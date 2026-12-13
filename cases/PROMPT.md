@@ -503,6 +503,10 @@ interface ProjectionYear {
   /** Losses from before the first year, still to be set off (TAX1, D-POL-28): read from the first year that carries it.
    * Never assumed: without it, no loss is brought into the first year (a stated assumption, defaults.json `losses`). */
   lossesBefore?: LossesBefore;
+  /** TAX1c: of the year's profit, the part that is not the business's (rent, which is house property, or interest received):
+   * a business loss brought forward is never set off against it. None: the whole profit is taken as the business's (a
+   * stated assumption, defaults.json `losses`). */
+  nonBusiness?: number;
   /** A firm's partners' pay and interest for the year, already costs in its profit (T13, LAW1b): what the year's Act does
    * not allow is added back to the profit the tax sees (`partnersAddBack`, engine/tax.ts). Not given: within the limits. */
   partners?: Partners;
@@ -796,6 +800,13 @@ interface ReportInput {
    * first month of sales in a new unit and all year in an expansion; out of the cash and the capital account after tax,
    * never a cost, and taken off the cash available in the DSCR. Ignored for any other borrower. */
   drawingsMonth?: number;
+  /** TAX1 (D-POL-28): an expansion's losses carried in from before its first year (its last return's), each business loss by
+   * the year it arose and the unabsorbed depreciation, set off by the DSCR's plan as it sets off the years' own. Absent, none
+   * is taken: a stated assumption (defaults.json `lossesBefore`). A new unit has none, so it is ignored there. */
+  lossesBefore?: LossesBefore;
+  /** TAX1c: of an expansion's profit, the rent or interest a year (not the business's), never set off against a business
+   * loss brought in. None: the whole profit is the business's (defaults.json `losses`). */
+  nonBusiness?: number;
 }
 
 interface Partners { pay?: number; interest?: number; ratePct?: number }
@@ -889,6 +900,8 @@ type FixedHeadId =
   | 'repairs' // Repairs and maintenance
   | 'insurance' // Insurance
   | 'admin' // Admin and other overheads;
+
+interface LossesBefore { business?: { fy: string; amount: number }[]; depreciation?: number; notCounted?: boolean }
 ```
 
 ### Readings you may expect
@@ -991,6 +1004,9 @@ interface CmaInput {
    * ahead as given; their tax adds back what passes the Act's limits for the year (`partnersAddBack`, engine/tax.ts). Not
    * given: within the limits, a stated assumption (`taxedAsBooked`). */
   partners?: Partners;
+  /** TAX1, under More options: the losses the latest return carries forward into the estimate's year, each business loss
+   * with the year it arose; the books' loss is not the return's, so none is taken from the audited years without it. */
+  lossesBefore?: LossesBefore;
 }
 
 /** The CMA's years: three audited (a1 oldest, a3 latest), this year's estimate, next year's projection. */
@@ -1025,6 +1041,8 @@ type HeadId =
   | 'otherCa' // Other current assets;
 
 interface Partners { pay?: number; interest?: number; ratePct?: number }
+
+interface LossesBefore { business?: { fy: string; amount: number }[]; depreciation?: number; notCounted?: boolean }
 ```
 
 ### Readings you may expect

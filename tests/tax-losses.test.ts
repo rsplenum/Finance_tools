@@ -401,3 +401,37 @@ describe('the levers, the largest loan and the fewest instalments read the loss 
     expect(shortestRepayment(proj, loan, def, target)).toMatchObject({ needs: expect.arrayContaining([need]) });
   });
 });
+
+/**
+ * TAX1c point 1 (rule 15): an outside worked example. ICAI, Board of Studies, Intermediate Paper 3, Taxation, chapter 5
+ * "Aggregation of Income, Set-off and Carry Forward of Losses" (Income-tax Act 1961 edition, for May 2026), Test Your
+ * Knowledge question 1, Mr. F, A.Y. 2026-27: question on page 5.29, answer on page 5.31
+ * (https://resource.cdn.icai.org/87172bos-aps1794-ch5.pdf, listed at https://boslive.icai.org/sm_unit_details.php?c_id=1052).
+ * The figures, as printed: house property 1,25,000; business before depreciation 1,35,000; current depreciation 26,000;
+ * tea business 1,20,000, 40% of it business income (48,000); short-term capital gain 56,000; dividends 80,000; a business
+ * loss brought forward from six years before, 45,000. ICAI's answer: business 1,35,000 − 26,000 − 45,000 = 64,000, + 48,000
+ * = 1,12,000; gross total income 1,25,000 + 1,12,000 + 56,000 + 80,000 = 3,73,000. The brought-forward long-term capital
+ * loss of 90,000 sets off only against long-term gains and is outside these tools.
+ *
+ * In the engine's terms (FY 2025-26, the loss from 2019-20): profit 1,35,000 − 26,000 + 48,000 + 1,25,000 + 56,000 + 80,000
+ * = 4,18,000, of which 1,25,000 + 56,000 + 80,000 = 2,61,000 is not the business's. The business's own 1,57,000 covers the
+ * 45,000, so taxed 4,18,000 − 45,000 = 3,73,000, ICAI's figure.
+ * The variant is model-worked, not ICAI's: the same year with a 2,00,000 loss. Only the business's 1,57,000 takes it; taxed
+ * 4,18,000 − 1,57,000 = 2,61,000 (the other income whole), carried 2,00,000 − 1,57,000 = 43,000. Set against the whole
+ * profit it would have been taxed 2,18,000, the error TAX1c named.
+ */
+describe('an outside worked example: ICAI’s Mr. F (TAX1c point 1)', () => {
+  const F: LossInput[] = [{ fy: '2025-26', pbt: 418000, depreciation: 26000, other: 261000 }];
+  it('sets the 45,000 off against the business alone: gross total income 3,73,000, as ICAI’s answer', () => {
+    const before = { business: [{ fy: '2019-20', amount: 45000 }] };
+    const [y] = setOffLosses(F, before), [c] = lossesCheck(F, before);
+    expect([y.setOffBusiness, y.taxable, y.carried, y.lapsed]).toEqual([45000, 373000, 0, 0]);
+    expect([c.taxable, c.carried]).toEqual([373000, 0]);
+  });
+  it('a loss larger than the business’s income leaves the house property, gains and dividends whole (model-worked variant)', () => {
+    const before = { business: [{ fy: '2019-20', amount: 200000 }] };
+    const [y] = setOffLosses(F, before), [c] = lossesCheck(F, before);
+    expect([y.setOffBusiness, y.taxable, y.carried]).toEqual([157000, 261000, 43000]);
+    expect([c.taxable, c.carried]).toEqual([261000, 43000]);
+  });
+});
