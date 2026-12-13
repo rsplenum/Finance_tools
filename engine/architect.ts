@@ -1248,9 +1248,9 @@ function shedFlags(ctx: Ctx, s: Shed, lines: Line[], unpriced: Unpriced[], facto
   // The frame's listings price it by the kg and do not say whether putting it up is in (industrial.json `peb-frame`): said, never assumed (EST9b).
   const frame = lines.filter((l) => l.family === 'peb-steel').reduce((t, l) => t + l.amount, 0);
   if (frame > 0) check('Putting up the steel frame on site may not be in its price: the makers price the frame by the kg and do not say. Ask whether erection is included.', frame);
-  // The concreting labour is by the cu m and bar bending by the kg; shuttering is priced by the sq ft of its face, which the shed does not measure (EST9d).
+  // The concreting labour is by the cu m and bar bending by the kg; shuttering (by the sq ft of its face) and digging the footings are not measured (EST9d).
   const footwork = lines.filter((l) => l.family === 'labour-footings').reduce((t, l) => t + l.amount, 0);
-  if (footwork > 0) check('Shuttering for the footings and the plinth beam is not in the labour: it is priced by the sq ft of its face. Ask the contractor for it.', footwork);
+  if (footwork > 0) check('Digging the footings, the bed of plain concrete under them, filling back round them and the shuttering of the footings and the plinth beam are not in the estimate. Ask the contractor for them.', footwork);
   note('The machinery and its foundations, the power connection, the electrical panel, the wiring and the drains are not in the estimate.', total);
   note('An engineer designs the frame and the footings from the soil and the loads; these quantities are the usual ones for a light shed.', total);
   return out.sort((a, b) => Number(b.decides) - Number(a.decides) || b.n - a.n);

@@ -236,7 +236,7 @@ describe('A shed\'s own limits and words (EST9b)', () => {
     const e = est(shed(20000, 60));
     expect(e.flags.some((f) => f.decides && /erection/.test(f.text))).toBe(true);
     expect(e.flags.some((f) => /has no rate yet/.test(f.text))).toBe(false);
-    expect(e.flags.some((f) => f.decides && /Shuttering for the footings/.test(f.text))).toBe(true);
+    expect(e.flags.some((f) => f.decides && /Digging the footings.*shuttering/.test(f.text))).toBe(true);
   });
 });
 
@@ -268,7 +268,7 @@ describe('The shed against public worked examples (EST9d)', () => {
     expect(mesh).toBeCloseTo((2 / 0.2) * (8 ** 2 / 162), 2);
   });
   it('the anchor shed\'s cement, worked from the pages\' figures a cu m, agrees with the engine and its check', () => {
-    // Concrete 42 + 18.93 + 1,858.06 × 0.15 = 339.64 cu m × 8.064 bags; brickwork 120.67 cu m × 1/7 × 0.3 × 1,440 ÷ 50 = 1.234 bags.
+    // Concrete 42 + 18.93 + 1,858.06 × 0.15 = 339.64 cu m × 8.064 bags; brickwork 120.67 cu m × (1/7 × 0.3 × 1,440 ÷ 50 = 1.234 bags a cu m).
     const q = shedQuantities(shed(20000, 60)), byPages = s.concrete * 8.064 + s.brickwork * ((1 / 7) * 0.3 * 1440) / 50;
     expect(s.concrete).toBeCloseTo(339.64, 2);
     expect(q.get('cement')).toBeCloseTo(byPages, 6);
