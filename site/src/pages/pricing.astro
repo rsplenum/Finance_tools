@@ -1,11 +1,12 @@
 ---
 /**
  * Prices (D-BIZ-53): every paid paper with its price, its GST and the sum to pay, as one table, and what stays free.
+ * While no GST is charged (GST1, Rahul, 13-12-2026), the table drops its GST and You pay columns: the price is the sum.
  * Razorpay's website review looks for the products and their prices in rupees before it opens an account. Each figure
  * comes from the engine (engine/price.ts, worked twice there) through prices.ts, never a price of this page's own.
  */
 import Policy from '../Policy.astro';
-import { DAYS, GST_PCT, LIVE, PAPERS } from '../prices';
+import { DAYS, GST_ON, GST_PCT, GST_SAID, INVOICE_SAID, LIVE, PAPERS } from '../prices';
 import { READY } from '../site';
 import { rupeesOf } from '../../../engine/price';
 
@@ -25,32 +26,34 @@ const sections = [
     free.map((t) => `The ${t.name.charAt(0).toLowerCase()}${t.name.slice(1)}: its answer and its paper.`),
   ] },
   { h: 'How you pay', p: [
-    'In Razorpay’s own window on this site, by UPI, card or net banking. Razorpay sends you a receipt, and we email you a GST invoice. [Refunds and cancellation](/refunds/) says when you get your money back, and [Delivery](/delivery/) how the paper reaches you.',
+    `In Razorpay’s own window on this site, by UPI, card or net banking. Razorpay sends you a receipt. ${INVOICE_SAID} [Refunds and cancellation](/refunds/) says when you get your money back, and [Delivery](/delivery/) how the paper reaches you.`,
   ] },
 ];
 const lead = LIVE
-  ? `What each paper costs. Each price is shown before GST, which is added at ${GST_PCT}%.`
-  : `What each paper will cost once paid papers start. Until then every tool and every download is free.`;
+  ? `What each paper costs. ${GST_SAID}`
+  : `What each paper will cost once paid papers start. Until then every tool and every download is free. ${GST_SAID}`;
 ---
-<Policy title="Prices" description="What each paper costs on Arthaganit, with GST and the sum to pay, and what stays free." lead={lead} sections={sections}>
+<Policy title="Prices" description={GST_ON ? 'What each paper costs on Arthaganit, with GST and the sum to pay, and what stays free.' : 'What each paper costs on Arthaganit, with no GST added, and what stays free.'} lead={lead} sections={sections}>
   <div class="mt-10 max-w-lg overflow-x-auto">
     <table class="w-full text-left text-sm text-ink" data-prices>
-      <caption class="sr-only">Each paid paper, its price before GST, the GST at {GST_PCT}%, and the sum to pay</caption>
+      <caption class="sr-only">{GST_ON ? `Each paid paper, its price before GST, the GST at ${GST_PCT}%, and the sum to pay` : 'Each paid paper and its price, with no GST added'}</caption>
       <thead>
         <tr class="border-b border-line text-ink-muted">
           <th scope="col" class="py-2 pr-3 font-medium">Paper</th>
-          <th scope="col" class="py-2 pr-3 text-right font-medium">Price</th>
-          <th scope="col" class="py-2 pr-3 text-right font-medium">GST {GST_PCT}%</th>
-          <th scope="col" class="py-2 text-right font-medium">You pay</th>
+          <th scope="col" class={`py-2 text-right font-medium${GST_ON ? ' pr-3' : ''}`}>{GST_ON ? 'Price' : 'You pay'}</th>
+          {GST_ON && <th scope="col" class="py-2 pr-3 text-right font-medium">GST {GST_PCT}%</th>}
+          {GST_ON && <th scope="col" class="py-2 text-right font-medium">You pay</th>}
         </tr>
       </thead>
       <tbody>
         {PAPERS.map((p) => (
           <tr class="border-b border-line">
             <th scope="row" class="py-3 pr-3 font-normal"><a href={HREF[p.tool]} class="text-link underline underline-offset-4">{p.what}</a></th>
-            <td class="py-3 pr-3 text-right tabular-nums whitespace-nowrap">{rs(p.price)}</td>
-            <td class="py-3 pr-3 text-right tabular-nums whitespace-nowrap text-ink-muted">{rs(p.gst)}</td>
-            <td class="py-3 text-right font-semibold tabular-nums whitespace-nowrap">{rs(p.total)}</td>
+            {GST_ON ? <>
+              <td class="py-3 pr-3 text-right tabular-nums whitespace-nowrap">{rs(p.price)}</td>
+              <td class="py-3 pr-3 text-right tabular-nums whitespace-nowrap text-ink-muted">{rs(p.gst)}</td>
+              <td class="py-3 text-right font-semibold tabular-nums whitespace-nowrap">{rs(p.total)}</td>
+            </> : <td class="py-3 text-right font-semibold tabular-nums whitespace-nowrap">{rs(p.total)}</td>}
           </tr>
         ))}
       </tbody>
