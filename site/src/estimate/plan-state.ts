@@ -6,12 +6,13 @@
  */
 import { ALL_ANSWERED, questionsLeft } from '../verdict';
 import {
-  BATHS, BHKS, CITIES, EXTRAS, FLOORS, FLOORS_ADDED, LEVELS, PLOT_SIDE, R, ROOM_SIDE, STEEL, SIZE_WORDS, bathsOf, bedroomsOf, WORK_KINDS, WORKERS, SHED_LEAST_SQM, SHED_MOST_SQM, PARTS, HOLDS, architectNeeds, builds, lifted, wordName, extentsOf, extentSections,
+  BATHS, BHKS, CITIES, EXTRAS, FLOORS, FLOORS_ADDED, LEVELS, PLOT_SIDE, R, ROOM_SIDE, STEEL, SIZE_WORDS, bathsOf, bedroomsOf, WORK_KINDS, WORKERS, SHED_LEAST_SQM, SHED_MOST_SQM, PARTS, HOLDS, architectNeeds, blockShows, builds, houseOf, lifted, steelBand, steelFor, wordName, extentsOf, extentSections,
 } from '../../../engine/architect-rules';
 import type { ArchitectInput, Bhk, ExtraKind, Holds, Level, Part, SizeWord, WorkKind } from '../../../engine/architect';
 import { parseAmount } from '../../../engine/parse';
 import { inr } from '../../../engine/util';
-import type { ChoiceGroup, LineView, PlanPreview } from './plan-model';
+import { FT_PER_M } from '../../../engine/units';
+import type { ChoiceGroup, HouseRuleView, LineView, PlanPreview, PlotView } from './plan-model';
 import { fitted } from './choices';
 export type Home = 'flat' | 'house';
 export type AreaUnit = 'sqft' | 'sqm';
@@ -194,6 +195,11 @@ export function inputOf(state: PlanState): ArchitectInput {
 export function planNeeds(s: PlanState): string[] {
   const needs = architectNeeds(inputOf(s));
   if (!s.home && !builds(s.kind) && s.kind !== 'factory' && s.kind !== 'commercial') needs.splice(s.kind ? 0 : 1, 0, 'Flat or house');
+  // A building's basements are asked like its floors (UX-48.2): each is a whole floor dug below, never taken from the parking unasked.
+  if (s.kind === 'commercial' && typeof basementsOf(s.basements) !== 'number') {
+    const at = needs.indexOf('Which level');
+    needs.splice(at < 0 ? needs.length : at, 0, basementsOf(s.basements) === null ? `Basements from 0 to ${R.commercial.basement.max}, a whole number` : 'How many basements');
+  }
   return needs;
 }
 /** The area question's words, by the kind (A3). */
@@ -310,9 +316,8 @@ export function shedSaid(s: PlanState): { area?: string; workers?: string; heigh
 export const withStoreys = (s: PlanState, text: string): PlanState => noted(s, { ...s, storeys: text }, `Floors to ${text.trim()}`);
 /** What a commercial building holds (EST10). */
 export const withHolds = (s: PlanState, holds: Holds): PlanState => noted(s, { ...s, holds }, `It holds ${HOLDS.find((h) => h.id === holds)?.label.toLowerCase() ?? holds}`);
-/** A commercial building's basements as typed (EST10); empty puts the rule's back. */
-export const withBasements = (s: PlanState, text: string): PlanState =>
-  noted(s, { ...s, basements: text }, text.trim() ? `Basements to ${text.trim()}` : 'The basements back to the rule');
+/** A commercial building's basements as typed (EST10, UX-48.2): a question of its own, like the floors. */
+export const withBasements = (s: PlanState, text: string): PlanState => noted(s, { ...s, basements: text }, `Basements to ${text.trim()}`);
 /** The floor-to-floor height the rule takes, in metres (EST10). */
 export const RULE_STOREY = R.commercial.storey.m;
 /** A floor-to-floor height as typed, when the engine takes it (3 to 6 m); null when typed but not such a height. */
@@ -341,8 +346,42 @@ export function blockSaid(s: PlanState): { area?: string; floors?: string; heigh
     out.area = `A built-up area of at least ${s.unit === 'sqm' ? `${inr(least)} sq m` : `${inr(Math.ceil(least / 0.3048 / 0.3048))} sq ft`} for ${n} floors: ${C.least.plate} sq m a floor.`;
   }
   if (storeyOf(s.height) === null) out.height = `Type a height from ${C.storey.min} to ${C.storey.max} metres, like ${RULE_STOREY}. Until then the estimate uses ${RULE_STOREY} m.`;
-  if (basementsOf(s.basements) === null) out.basements = `Type a whole number from 0 to ${C.basement.max}. Until then the estimate digs the basements its cars need.`;
+  if (basementsOf(s.basements) === null) out.basements = `Type a whole number from 0 to ${C.basement.max}, like 1.`;
   return out;
+}
+/** The basements question's hint (UX-48.2): what the parking asks, once the area, floors and use are in, and what a basement is. */
+export function basementsHint(s: PlanState): string {
+  const b = boxRules(s).block, open = R.commercial.parking.openUpTo, each = 'Each one is a whole floor below the ground, dug, walled and waterproofed.';
+  if (!b) return each;
+  const cars = `Its ${b.cars} ${b.cars === 1 ? 'car' : 'cars'}`;
+  return `${b.basements ? `${cars} need ${b.basements} ${b.basements === 1 ? 'basement' : 'basements'}, ${open} parked in the open.` : `${cars} can park in the open.`} ${each}`;
+}
+
+/**
+ * The rules behind Professional's linked boxes, from the answers alone (UX-48.1): a new house's lift, steel and plot once its
+ * floors (and, for the plot, its area) are in; a building's parking and lifts once its area, floors and use are. Here and
+ * not in the finished view, so each box shows on the first pass as soon as its own facts are in.
+ */
+export interface BoxRules { house?: HouseRuleView; plot?: PlotView; block?: { basements: number; cars: number; lift: boolean } }
+export function boxRules(s: PlanState): BoxRules {
+  const out: BoxRules = {};
+  if (s.kind === 'build' && s.floors) {
+    const n = s.floors, band = steelBand(n), sqm = shedSqm(s);
+    out.house = { steel: qtyText(steelFor(n)), band: `${qtyText(band.low)} to ${qtyText(band.high)}`, lift: lifted(n), liftWhy: `A lift from ${R.house.lift.from} floors; the bye-laws ask for one from ${R.house.lift.atM} m.` };
+    if (sqm > 0) out.plot = plotView(s, sqm, n);
+  }
+  if (s.kind === 'commercial') {
+    const b = blockShows({ ...inputOf(s), basements: undefined, lift: undefined });
+    if (b) out.block = { basements: b.basements, cars: b.cars, lift: b.lift };
+  }
+  return out;
+}
+/** A new house's plot for its fields (E5): the sides as typed, the planned ones round the house's outline, in the page's unit. */
+function plotView(s: PlanState, sqm: number, floors: number): PlotView {
+  const h = houseOf(sqm, floors, R.height.m), ft = s.unit !== 'sqm', side = (m: number) => qtyText(ft ? m * FT_PER_M : m), m = R.house.plot, unit = sideUnit(s.unit);
+  const [lo, hi] = plotRange(s.unit), l = plotSideOf(s.plot.l, s.unit), b = plotSideOf(s.plot.b, s.unit), any = !!(s.plot.l.trim() || s.plot.b.trim());
+  const bad = !any ? undefined : l === null || b === null ? `Out of range. Type each side from ${lo} to ${hi} ${unit}.` : l === undefined || b === undefined ? 'One side is missing. Type both sides.' : undefined;
+  return { l: s.plot.l, b: s.plot.b, planned: { l: side(h.l + m.front + m.rear), b: side(h.b + 2 * m.side) }, own: !!plotOf(s), ...(bad ? { bad } : {}) };
 }
 /** A linked field's one-tap fix (UX-39.3): the answers the engine's misfit names, put in. */
 export function withTake(s: PlanState, take: { lift?: boolean; steel?: number; heightM?: number; floors?: number; plot?: undefined }): PlanState {

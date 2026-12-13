@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import { architect, levelRuns, type ArchitectInput } from '../engine/architect';
 import { blockQuantities } from '../engine/commercial-check';
-import { EMPTY_PLAN, blockSaid, inputOf, planNeeds, withKind, type PlanState } from '../site/src/estimate/plan-state';
+import { EMPTY_PLAN, basementsHint, blockSaid, boxRules, inputOf, planNeeds, withKind, type PlanState } from '../site/src/estimate/plan-state';
 import { planPreview } from '../site/src/estimate/plan-model';
 
 const block = (area: number, floors: number, holds: 'shops' | 'offices' | 'both', more: Partial<ArchitectInput> = {}): ArchitectInput =>
@@ -128,9 +128,13 @@ describe('What a commercial building still needs, said where it is typed', () =>
     // 1,000 sq ft over 4 floors is 23.2 sq m a floor, under the 50 sq m the rule takes: it asks for 200 sq m, 2,153 sq ft.
     expect(needs(block(1000, 4, 'both')).some((x) => /at least 2,153 sq ft for 4 floors/.test(x))).toBe(true);
   });
-  it('on the page: six questions, the floors typed and checked where typed', () => {
-    const s: PlanState = { ...EMPTY_PLAN, kind: 'commercial', city: 'pune', area: '10000', storeys: '4', holds: 'both', level: 3 };
+  it('on the page: seven questions, the floors and basements typed and checked where typed (UX-48.2)', () => {
+    const s: PlanState = { ...EMPTY_PLAN, kind: 'commercial', city: 'pune', area: '10000', storeys: '4', holds: 'both', basements: '2', level: 3 };
     expect(planNeeds(s)).toEqual([]);
+    // Basements are asked like the floors, never taken from the parking unasked; a count it cannot take is named.
+    expect(planNeeds({ ...s, basements: undefined })).toEqual(['How many basements']);
+    expect(planNeeds({ ...s, basements: '5' })).toEqual(['Basements from 0 to 3, a whole number']);
+    expect(planNeeds({ ...s, basements: undefined, level: undefined })).toEqual(['How many basements', 'Which level']);
     expect(inputOf(s)).toMatchObject({ kind: 'commercial', floors: 4, holds: 'both' });
     expect(inputOf(s)).not.toHaveProperty('bhk');
     expect(blockSaid({ ...s, storeys: '25' }).floors).toMatch(/1 to 20/);
@@ -140,13 +144,17 @@ describe('What a commercial building still needs, said where it is typed', () =>
     expect(inputOf({ ...s, basements: '0' })).toMatchObject({ basements: 0 });
   });
 
-  it('in Professional: the boxes start on the rule, and a count typed over it is the reader\'s', () => {
-    const s: PlanState = { ...EMPTY_PLAN, kind: 'commercial', city: 'pune', area: '10000', storeys: '4', holds: 'both', level: 3 };
-    // The cars' need, as worked above: 18 cars, 4 in the open, 14 in two basements.
-    const rule = planPreview(s).view, typed = planPreview({ ...s, basements: '3' }).view;
-    expect(rule?.block).toEqual({ basements: '2', lift: false });
-    // Typed over, the box still compares with the rule's 2, so it reads "Yours", with "Put it back".
-    expect(typed?.block?.basements).toBe('2');
+  it('the parking is said by the basements question, and the lifts box shows from the first pass (UX-48.1)', () => {
+    // No level yet, so no estimate: the rules behind the boxes are known from the area, floors and use alone.
+    const s: PlanState = { ...EMPTY_PLAN, kind: 'commercial', city: 'pune', area: '10000', storeys: '4', holds: 'both' };
+    // The cars' need: 18 cars, the first 10 in the open, the other 8 in two basements.
+    expect(planPreview(s).view).toBeUndefined();
+    expect(boxRules(s).block).toEqual({ basements: 2, cars: 18, lift: false });
+    expect(basementsHint(s)).toMatch(/^Its 18 cars need 2 basements, 10 parked in the open\. Each one is a whole floor below the ground/);
+    // A count typed is the reader's; the rule it is compared with stays the cars' need.
+    expect(boxRules({ ...s, basements: '3' }).block?.basements).toBe(2);
+    expect(basementsHint({ ...s, storeys: '' })).toMatch(/^Each one is a whole floor/);
+    const rule = planPreview({ ...s, basements: '2', level: 3 }).view;
     // The usual work for a building is the whole of it, the air conditioning in, as the tier the page takes back to.
     expect(rule?.extent.find((x) => x.usual)?.id).toBe('complete');
     expect(rule?.extent.find((x) => x.current)?.id).toBe('complete');

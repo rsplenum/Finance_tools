@@ -29,7 +29,7 @@ import { SHARED } from '../words';
 import { ExampleHint, ExampleLink, ExampleScope, caseIn, entryOf, libraryOf, useExample } from '../LoadExample';
 import { ESTIMATE_EXAMPLES } from './examples';
 import { Compare, ExtentColumns, ExtentParts, Flags, HomeBoxes, LevelColumns, Misfits, Notes, PlanDownload, Question, Rooms, SectionLedger, Sections, Stages, areaProblem, askedIn, assumedRows, toTyped, type AskId } from './PlanEstimate';
-import { BHK_CHOICES, CITY_CHOICES, EMPTY_PLAN, HOLDS_CHOICES, HOME_CHOICES, LEVEL_CHOICES, PART_CHOICES, WORK_CHOICES, builds, levelChoices, floorsQuestion, plainOf, withExtent, withLevel, type PlanState, type Home } from './plan-state';
+import { BHK_CHOICES, CITY_CHOICES, EMPTY_PLAN, HOLDS_CHOICES, HOME_CHOICES, LEVEL_CHOICES, PART_CHOICES, WORK_CHOICES, builds, levelChoices, floorsQuestion, plainOf, withExtent, withLevel, withBasements, basementsOf, boxRules, type PlanState, type Home } from './plan-state';
 import { previewOf, useWork } from './plan-work';
 import { sharePlan } from './shared';
 import type { BudgetView } from './budget-view';
@@ -59,7 +59,7 @@ const ownWalk = (s: PlanState) => s.kind === 'factory' || s.kind === 'commercial
 const headsOf = (s: PlanState): HeadId[] => (ownWalk(s) ? HEADS.filter((h) => h !== 'rooms') : HEADS);
 /** The six questions under their steps: a new house or an extension asks its floors where others ask flat or house. */
 const asksOf = (s: PlanState, h: HeadId): AskId[] =>
-  h === 'work' ? ['work'] : h === 'where' ? ['city'] : h === 'home' ? (s.kind === 'factory' ? ['area', 'workers'] : s.kind === 'commercial' ? ['floors', 'area', 'holds'] : [builds(s.kind) ? 'floors' : 'home', 'area', 'bhk']) : h === 'finish' ? ['level'] : [];
+  h === 'work' ? ['work'] : h === 'where' ? ['city'] : h === 'home' ? (s.kind === 'factory' ? ['area', 'workers'] : s.kind === 'commercial' ? ['floors', 'area', 'holds', 'basements'] : [builds(s.kind) ? 'floors' : 'home', 'area', 'bhk']) : h === 'finish' ? ['level'] : [];
 const given = (s: PlanState, id: AskId): boolean => {
   switch (id) {
     case 'work': return !!s.kind;
@@ -70,6 +70,7 @@ const given = (s: PlanState, id: AskId): boolean => {
     case 'bhk': return !!s.bhk;
     case 'workers': { const n = plainOf(s.workers ?? ''); return typeof n === 'number' && n > 0; }
     case 'holds': return !!s.holds;
+    case 'basements': return typeof basementsOf(s.basements) === 'number';
     case 'level': return !!s.level;
   }
 };
@@ -85,6 +86,7 @@ const saidOf = (s: PlanState, id: AskId): string => {
     case 'bhk': return labelOf(BHK_CHOICES, s.bhk);
     case 'workers': return `${(s.workers ?? '').trim()} workers`;
     case 'holds': return labelOf(HOLDS_CHOICES, s.holds);
+    case 'basements': { const n = basementsOf(s.basements); return n === 0 ? 'None' : `${n} ${n === 1 ? 'basement' : 'basements'}`; }
     case 'level': return labelOf(LEVEL_CHOICES, s.level);
   }
 };
@@ -93,7 +95,7 @@ const headOf = (id: AskId): HeadId => (id === 'work' ? 'work' : id === 'city' ? 
 const ONE: HeadId[] = ['work', 'where', 'finish'];
 /** The rooms read back on the rail in the plan's own words ("2 bedrooms, living and dining, kitchen, 2 bathrooms, balcony"). */
 const roomsSaid = (v: PlanView): string => assumedRows(v).find((r) => r.what === 'Rooms')?.value ?? `${v.rooms.length} rooms`;
-const BOX: Record<AskId, string> = { work: 'fld-work', floors: 'fld-floors', home: 'fld-home', city: 'fld-city', area: 'fld-carpet', bhk: 'fld-bhk', level: 'fld-level', workers: 'fld-workers', holds: 'fld-holds' };
+const BOX: Record<AskId, string> = { work: 'fld-work', floors: 'fld-floors', home: 'fld-home', city: 'fld-city', area: 'fld-carpet', bhk: 'fld-bhk', level: 'fld-level', workers: 'fld-workers', holds: 'fld-holds', basements: 'fld-basements' };
 
 const NOUN: Record<WorkKind, string> = { build: 'new house', extend: 'extension', renovate: 'renovation', interiors: 'interiors', factory: 'factory shed', commercial: 'commercial building' };
 const PART_NOUN: Record<string, string> = { kitchen: 'kitchen renovation', bathrooms: 'bathrooms renovation', paint: 'repainting' };
@@ -175,15 +177,15 @@ export function EstimateWorked() {
   const missing = heads.flatMap((h) => asksOf(s, h)).filter((id) => !given(s, id));
   const flow: Flow = { tool: 'estimate', at: v ? 'answer' : 'form', way: pro ? 'pro' : 'simple', left: p.needs.length };
   const assumedNow = v ? v.assumed : p.early ?? [];
-  // The rows a step shows in Professional: the engine's assumptions, from the first answer (assumedSoFar) to the estimate's.
+  // A step's assumptions with no box, for the data review only (UX-48.4: never a read-only list on the step).
   const rowsOf = (h: HeadId) => {
     const names = rowNames(h, assumedNow.map((a) => a.what));
     return v ? assumedRows(v).filter((r) => names.includes(r.what)) : (p.early ?? []).filter((a) => names.includes(a.what)).map((a, i) => ({ id: String(i), what: a.what, value: a.brief, reason: a.reason }));
   };
   const why = (w: string) => (v?.assumed.find((a) => a.what === w) ?? p.early?.find((a) => a.what === w))?.reason;
   const moreOf = (h: HeadId): More => {
-    const boxed = BOXED[h].filter((w) => assumedNow.some((a) => a.what === w) || (w === 'Lift' && !!v?.house));
-    const names = [...boxed, ...rowNames(h, assumedNow.map((a) => a.what))];
+    // What Professional adds on the step: its boxes alone (UX-48.4). The basements are asked in both ways, so they are not one.
+    const names = BOXED[h].filter((w) => w !== 'Basements' && (assumedNow.some((a) => a.what === w) || (w === 'Lift' && !!boxRules(s).house) || (w === 'Lifts' && !!boxRules(s).block)));
     const some = (o: object) => Object.keys(o).length > 0;
     const mine = (w: string) => (w === 'Ceiling height' ? !!s.height.trim() : w === 'The plot' ? !!v?.plot?.own : w === 'Water' ? s.sewer
       : w === 'Lift' ? s.lift !== undefined : w === 'Structure' ? !!s.steel?.trim()
@@ -220,10 +222,6 @@ export function EstimateWorked() {
     {boxes(h)}
     {h === 'home' && pro && <HomeBoxes s={s} v={v} update={record} why={why} />}
     {h === 'home' && v?.shedDrawn && <div class="mt-8 max-w-[44rem]"><ShedDrawnBlock v={v.shedDrawn} testid="est-shed-drawn" /></div>}
-    {pro && rowsOf(h).length > 0 && <div data-testid={`est-${h}-assumed`} class="mt-8 max-w-[40rem]">
-      <h3 class="text-base font-semibold text-ink">{E.alsoAssumed}</h3>
-      <AssumedList rows={rowsOf(h)} row={`est-${h}-row-`} />
-    </div>}
     {h === 'finish' && pro && v && <>
       {extentBox}
       <Sections s={s} v={v} update={record} />
@@ -239,10 +237,6 @@ export function EstimateWorked() {
       <div class="mt-10"><Rooms s={s} v={v} update={record} simple={!pro} /></div>
     </> : <div data-testid="est-early" class="mt-4">
       <p class="text-base text-ink-muted">{E.planLater}</p>
-      {p.early && p.early.length > 0 && <>
-        <h3 class="mt-6 text-base font-semibold text-ink">{E.early}</h3>
-        <AssumedList rows={p.early.map((a, i) => ({ id: String(i), what: a.what, value: a.brief, reason: a.reason }))} row="est-early-" />
-      </>}
     </div>)}
   </section>);
   const leftIn = (h: HeadId) => asksOf(s, h).filter((id) => !given(s, id)).length;
@@ -254,6 +248,7 @@ export function EstimateWorked() {
     if (id === 'city') return (done) => <InlineChoice label={E.named.city} value={s.city} options={CITY_CHOICES} onPick={(city) => record((x) => ({ ...x, city }))} done={done} />;
     if (id === 'work') return (done) => <InlineChoice label={E.named.work} value={s.kind} options={WORK_CHOICES} onPick={(kind) => record((x) => ({ ...x, kind: kind as WorkKind }))} done={done} />;
     if (id === 'floors' && s.kind === 'commercial') return (done) => <InlineText label={E.named.floors} unit="floors" inputMode="numeric" value={s.storeys ?? ''} onCommit={(storeys) => record((x) => ({ ...x, storeys }))} done={done} />;
+    if (id === 'basements') return (done) => <InlineText label={E.named.basements} unit="basements" inputMode="numeric" value={s.basements ?? ''} onCommit={(basements) => record((x) => withBasements(x, basements))} done={done} />;
     if (id === 'holds') return (done) => <InlineChoice label={E.named.holds} value={s.holds} options={HOLDS_CHOICES} onPick={(holds) => record((x) => ({ ...x, holds: holds as PlanState['holds'] }))} done={done} />;
     if (id === 'floors') return (done) => <InlineChoice label={E.named.floors} value={s.floors !== undefined ? String(s.floors) : undefined} options={floorsQuestion(s.kind).options} onPick={(floors) => record((x) => ({ ...x, floors: Number(floors) }))} done={done} />;
     if (id === 'home') return (done) => <InlineChoice label={E.named.home} value={s.home} options={HOME_CHOICES} onPick={(home) => record((x) => ({ ...x, home: home as Home }))} done={done} />;
