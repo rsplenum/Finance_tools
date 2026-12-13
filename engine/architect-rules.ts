@@ -118,12 +118,16 @@ export function houseOf(builtSqm: number, floors: number, H: number, own?: { l: 
 export const WORKERS = { min: 1, max: 10000 };
 /** The least floor a shed can have: its narrowest width, twice as long (EST9). */
 export const SHED_LEAST_SQM = R.factory.plan.ratio * R.factory.plan.minW ** 2;
+/** The largest floor read as one shed (EST9b): a bound, so a slip of the keys is asked again. */
+export const SHED_MOST_SQM = R.factory.plan.maxSqm;
+const indian = (n: number) => String(n).replace(/(\d)(?=(\d\d)+\d$)/g, '$1,');
 /** What a factory shed still needs (EST9): the city, its floor area, its workers and the level; its height and width only when given. */
 function shedNeeds(input: ArchitectInput): string[] {
   const needs: string[] = [], F = R.factory, sqm = isNum(input.area) ? (input.areaUnit === 'sqm' ? input.area : input.area / SQFT_PER_SQM) : NaN;
   if (!input.city) needs.push('Which city');
   if (!(sqm > 0)) needs.push('The shed\'s floor area');
   else if (sqm < SHED_LEAST_SQM - 1e-9) needs.push(input.areaUnit === 'sqm' ? `A shed floor of at least ${SHED_LEAST_SQM} sq m` : `A shed floor of at least ${Math.ceil(SHED_LEAST_SQM * SQFT_PER_SQM)} sq ft`);
+  else if (sqm > SHED_MOST_SQM + 1e-9) needs.push(input.areaUnit === 'sqm' ? `A shed floor of at most ${indian(SHED_MOST_SQM)} sq m` : `A shed floor of at most ${indian(Math.floor(SHED_MOST_SQM * SQFT_PER_SQM))} sq ft`);
   const w = input.workers;
   if (w === undefined) needs.push('How many workers');
   else if (!(isNum(w) && Number.isInteger(w) && w >= WORKERS.min && w <= WORKERS.max)) needs.push(`Workers from ${WORKERS.min} to ${String(WORKERS.max).replace(/\B(?=(\d{3})+(?!\d))/g, ',')}, a whole number`);

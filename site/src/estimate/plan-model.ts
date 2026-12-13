@@ -19,6 +19,7 @@ import { fitted } from './choices';
 import { followed, misfits, steelBand, type Misfit } from '../../../engine/estimate-links';
 import { basementsOf, steelFor } from '../../../engine/architect-rules';
 import { drawnOf, misfitDrawn, type DrawnView, type MisfitDrawn } from './drawing';
+import { shedDrawnOf, type ShedDrawn } from './shed-drawing';
 import { figureIn, scaleOf, unitHead } from '../money';
 import { castWithTotal } from '../../../engine/cast';
 
@@ -177,8 +178,9 @@ export interface PlanView {
   /** Annex 1 by item (REP4): each item once at its rate, its quantity in every room added up, from the engine's `abstractOf`; where it goes is the bill's. */
   abstract: AbstractView[];
   /** What the estimate assumes, drawn (NEW4): the rooms as a plan, the height as a cut, a new house on its plot. */
-  /** The plan, the cut and the pictures of what is assumed; none yet for a factory shed (EST9: its drawing is a later row). */
   drawn?: DrawnView;
+  /** A factory shed drawn (EST9b): from above on its plot and a cut across a span. */
+  shedDrawn?: ShedDrawn;
   /** A part on its own: what is drawn in colour, as "Your kitchen". */
   partWhat?: string;
 }
@@ -307,6 +309,7 @@ function viewOf(s: PlanState, e: ArchitectEstimate, runs: LevelRuns, ext: Extent
     unpriced: e.unpriced.map((u) => `${u.roomName}, ${u.name.toLowerCase()}: ${u.entryName}`),
     ratesLine: `A planning estimate: rates as reported on ${dmy(e.ratesDate)} for ${listed ? city : 'another place, at the six cities’ average'}; ${e.lines.filter((l) => l.checked).length} of the ${e.lines.length} rates checked against their source${overdueNote(LIBRARY_REVIEW_BY, todayIso()) ? `. ${overdueNote(LIBRARY_REVIEW_BY, todayIso()).replace(/\.$/, '')}` : ''}`,
     range: rangeOf(e, runs), ...rangeBarOf(e, runs), bill: billView(s, e), abstract: abstractView(s, e, sections),
+    ...(e.shed ? { shedDrawn: shedDrawnOf(e.shed, s.unit !== 'sqm', { site: e.sections.some((x) => x.id === 'outside' && x.on), office: e.sections.some((x) => x.id === 'amenities' && x.on) }) } : {}),
     ...(e.shed || e.block ? {} : { drawn: drawnOf(e, s.unit !== 'sqm', partRooms(e), e.house ? !!s.sewer && s.kind === 'build' : false) }), ...(partRooms(e) ? { partWhat: PART_WHAT[e.part as Part] } : {}),
     ratesDate: dmy(LIBRARY_DATE), sources: [...numbered.values()],
     classes: Object.entries(CLASSES).filter(([id]) => [...numbered.values()].some((x) => x.cls === id)).map(([id, means]) => ({ id, means })),

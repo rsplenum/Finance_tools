@@ -57,7 +57,7 @@ export interface Programme extends Sourced { rooms: ProgrammeRoom[]; balcony: nu
 type Size = { w: number; h: number; sill?: number } & Sourced;
 export interface Rules {
   title: string; date: string; status: string;
-  levels: { n: Level; name: string; owner: string; means: string }[];
+  levels: { n: Level; name: string; owner: string; means: string; /** The level for a factory shed (EST9b), from the shed's own library. */ shed?: string }[];
   /** A section with `kinds` is shown only for those kinds of work. */
   /** A section with `floors` is a new house's of so many floors and up only (the lift, EST-G4). */
   /** `follows`: the section whose switch it takes when it has none of its own, with why (`followsWhy`). */
@@ -131,7 +131,7 @@ export interface Rules {
 type Val<T> = T & { why: string; src: string[] };
 /** The rules of a factory shed (EST9) in engine/data/architect.json's `factory` block. */
 export interface FactoryRules {
-  date: string; eave: Val<{ m: number; min: number; max: number }>; plan: Val<{ ratio: number; minW: number }>; span: Val<{ m: number }>; bay: Val<{ m: number }>;
+  date: string; eave: Val<{ m: number; min: number; max: number }>; plan: Val<{ ratio: number; minW: number; maxSqm: number; maxWhy: string }>; span: Val<{ m: number }>; bay: Val<{ m: number }>;
   slope: Val<{ value: number }>; laps: Val<{ value: number }>; steel: Val<{ kgSqm: number }>; dado: Val<{ m: number; thick: number }>;
   shutter: Val<{ w: number; h: number; perSqm: number; min: number }>; skylight: Val<{ share: number }>; vent: Val<{ sqm: number }>;
   footing: Val<{ cum: number }>; plinth: Val<{ b: number; d: number }>; slab: Val<{ m: number; barKgM: number; spacing: number }>;
@@ -780,7 +780,7 @@ function wardrobeWidth(r: Room): number {
 function measure(rule: string, r: Room | null, lv: Level, ctx: Ctx): { base: number; how: string } {
   const H = ctx.H, t = (x: number) => f2(x);
   if (r === null) {
-    if (ctx.shed) { const m = measureFactory(rule, ctx.shed); if (m) return m; }
+    if (ctx.shed) { const m = measureFactory(rule, ctx.shed, ctx.on('amenities')); if (m) return m; }
     if (ctx.block) { const m = measureCommercial(rule, ctx.block); if (m) return m; }
     if (ctx.house) { const m = measureHouse(rule, ctx.house, ctx); if (m) return m; }
     if (rule === 'one') return { base: 1, how: `One for the ${ctx.home}` };
@@ -1238,6 +1238,9 @@ function shedFlags(ctx: Ctx, s: Shed, lines: Line[], unpriced: Unpriced[], facto
   else if (ctx.on('amenities') && s.workers > F.lunch.workers) check(`With more than ${F.lunch.workers} workers the Factories Act asks for a lunch room (s. 47): not priced here.`, total);
   if (factor === null) check('No city figure for your city: the rates are used as they are.', total);
   for (const u of unpriced) check(`${u.name}: ${u.entryName} has no rate yet, so it is left out of the total.`, 0);
+  // The frame's listings price it by the kg and do not say whether putting it up is in (industrial.json `peb-frame`): said, never assumed (EST9b).
+  const frame = lines.filter((l) => l.family === 'peb-steel').reduce((t, l) => t + l.amount, 0);
+  if (frame > 0) check('Putting up the steel frame on site may not be in its price: the makers price the frame by the kg and do not say. Ask whether erection is included.', frame);
   note('The machinery and its foundations, the power connection, the electrical panel, the wiring and the drains are not in the estimate.', total);
   note('An engineer designs the frame and the footings from the soil and the loads; these quantities are the usual ones for a light shed.', total);
   return out.sort((a, b) => Number(b.decides) - Number(a.decides) || b.n - a.n);
