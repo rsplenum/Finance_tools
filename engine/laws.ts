@@ -63,15 +63,39 @@ export function addedInterestLaw(years: AddedYear[], whole: boolean): Breach[] {
 
 /** T17 and T2 together: the profit the tax sees is the book profit with the added interest back and the repaid part off,
  * and, where the tax's depreciation differs from the books' (a part first year, SIM1p), the books' back and the tax's off. */
-export interface ProfitLawYear { fy: string; pbdit: number; assetIncome: number; depreciation: number; nonCash: number; interestTL: number; interestOther: number; pbt: number; interestAdded: number; released: number; partnersAdded?: number; taxDepreciation?: number; taxProfit: number }
+export interface ProfitLawYear { fy: string; pbdit: number; assetIncome: number; depreciation: number; nonCash: number; interestTL: number; interestOther: number; pbt: number; interestAdded: number; released: number; partnersAdded?: number; duesAdded?: number; taxDepreciation?: number; taxProfit: number }
 export function profitLaw(years: ProfitLawYear[]): Breach[] {
   const out: Breach[] = [];
   for (const y of years) {
     // Principal is never in the profit (T17): the profit is PBDIT less depreciation, non-cash charges and interest alone.
     const pbt = y.pbdit + y.assetIncome - y.depreciation - y.nonCash - y.interestTL - y.interestOther;
     if (!near(y.pbt, pbt, 0.01)) out.push({ rule: 'T17', fy: y.fy, text: `profit before tax ${f2(y.pbt)}, but its parts give ${f2(pbt)}` });
-    const partners = y.partnersAdded ?? 0, apart = y.depreciation - (y.taxDepreciation ?? y.depreciation);
-    if (!near(y.taxProfit, y.pbt + y.interestAdded - y.released + partners + apart, 0.01)) out.push({ rule: 'T2', fy: y.fy, text: `the profit the tax sees is ${f2(y.taxProfit)}, not profit before tax ${f2(y.pbt)} + added ${f2(y.interestAdded)} − repaid ${f2(y.released)} + partners ${f2(partners)}${apart ? ` + books' less tax's depreciation ${f2(apart)}` : ''}` });
+    const partners = y.partnersAdded ?? 0, dues = y.duesAdded ?? 0, apart = y.depreciation - (y.taxDepreciation ?? y.depreciation);
+    if (!near(y.taxProfit, y.pbt + y.interestAdded - y.released + dues + partners + apart, 0.01)) out.push({ rule: 'T2', fy: y.fy, text: `the profit the tax sees is ${f2(y.taxProfit)}, not profit before tax ${f2(y.pbt)} + added ${f2(y.interestAdded)} − repaid ${f2(y.released)} + dues ${f2(dues)} + partners ${f2(partners)}${apart ? ` + books' less tax's depreciation ${f2(apart)}` : ''}` });
+  }
+  return out;
+}
+
+/** A year's unpaid dues added back for the tax (T6): negative when deducted. */
+export interface DuesLawYear { fy: string; added: number }
+/**
+ * T6: taxes, duties and the employer's PF and gratuity dues unpaid at the return's date are deducted only in the year they
+ * are paid (1961 Act s.43B; 2025 Act s.37(2)). Worked here a third way, as a running balance: the add-backs from the first
+ * year shown, on the sum already unpaid when the years begin, must leave at each year's end exactly the sum unpaid then
+ * (the year it is for reached, the year paid not), never below nil nor above the sum; with no sum given, or one not whole,
+ * nothing moves at all.
+ */
+export function duesLaw(years: DuesLawYear[], dues?: { amount: number; owed?: string; paid?: string }): Breach[] {
+  const out: Breach[] = [];
+  const whole = !!dues && dues.amount > 0 && dues.amount < Infinity && !!dues.owed && !!dues.paid && (dues.paid === 'later' || dues.paid > dues.owed);
+  const unpaid = (endOf: string) => (whole && endOf >= dues!.owed! && (dues!.paid === 'later' || endOf < dues!.paid!) ? dues!.amount : 0);
+  if (!years.length) return out;
+  const y0 = Number(years[0].fy.slice(0, 4)), before = `${y0 - 1}-${String(y0 % 100).padStart(2, '0')}`;
+  let balance = unpaid(before);
+  for (const y of years) {
+    balance += y.added;
+    if (balance < -0.005 || balance > (whole ? dues!.amount : 0) + 0.005) out.push({ rule: 'T6', fy: y.fy, text: `${f2(balance)} of dues counted unpaid at the year's end, outside nil to the sum` });
+    if (!near(balance, unpaid(y.fy), 0.01)) out.push({ rule: 'T6', fy: y.fy, text: `the add-backs leave ${f2(balance)} unpaid at the year's end, not the ${f2(unpaid(y.fy))} the dues give` });
   }
   return out;
 }
@@ -196,6 +220,30 @@ export function addedCashLaw(years: AddedCashYear[]): Breach[] {
   for (const y of years) if (!near(y.interestInService, y.interestCharged - y.added, 0.01))
     out.push({ rule: 'D4', fy: y.fy, text: `interest in the debt service ${f2(y.interestInService)}, not ${f2(y.interestCharged)} charged less ${f2(y.added)} added` });
   return out;
+}
+
+/**
+ * D5, the DSCR's side: a year's cash available less its debt service is the profit after tax, the depreciation, the
+ * non-cash charges and the interest added to a loan (not paid), less the owner's drawings, the term-loan principal and the
+ * existing EMIs: every interest counted on both sides cancels. Read from the plan's own rows, whatever the method.
+ */
+export interface DscrCashYear { fy: string; available: number; service: number; pat: number; depreciation: number; nonCash: number; added: number; drawings: number; principal: number; emis: number }
+export function dscrCashLaw(years: DscrCashYear[]): Breach[] {
+  return years.filter((y) => !near(y.available - y.service, y.pat + y.depreciation + y.nonCash + y.added - y.drawings - y.principal - y.emis, 0.01))
+    .map((y) => ({ rule: 'D5', fy: y.fy, text: `cash available less debt service ${f2(y.available - y.service)}, not ${f2(y.pat)} + ${f2(y.depreciation)} + ${f2(y.nonCash)} + ${f2(y.added)} − ${f2(y.drawings)} − ${f2(y.principal)} − ${f2(y.emis)}` }));
+}
+
+/**
+ * D5, the report's side: the year's change in cash is the DSCR's cash available less its debt service, less the rise in
+ * working capital (stock and debtors less creditors and the bank's limit), plus the funds brought in (capital, subsidy,
+ * unsecured loans, the term loan drawn in cash: the interest added to it is in the cash available already, D4), less the
+ * assets bought and the preliminary expenses paid, plus what the DSCR's
+ * debt service counts and the report's cash flow leaves outside (the loans already running, a stated assumption).
+ */
+export interface ReportCashYear { fy: string; cashLeft: number; net: number; workingCapital: number; fundsIn: number; assetsBought: number; outside: number }
+export function reportCashLaw(years: ReportCashYear[]): Breach[] {
+  return years.filter((y) => !near(y.net, y.cashLeft - y.workingCapital + y.fundsIn - y.assetsBought + y.outside, 0.01))
+    .map((y) => ({ rule: 'D5', fy: y.fy, text: `change in cash ${f2(y.net)}, not ${f2(y.cashLeft)} − ${f2(y.workingCapital)} + ${f2(y.fundsIn)} − ${f2(y.assetsBought)} + ${f2(y.outside)}` }));
 }
 
 /** P1: the balance sheet balances, every year, to the rupee. */

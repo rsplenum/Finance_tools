@@ -12,8 +12,8 @@
 import DATA from './data/cma.json';
 import { HEADS, TURNOVER, YEARS, fyLabels, refuses, type CmaInput, type Figures, type HeadId, type YearId } from './cma';
 import { lossesNeedsOf, type Blocked, type Needs } from './dscr';
-import { lossesCheck, partnersCheck } from './dscr-check';
-import { anyLoss, borrowerOf, partnersAddBack, partnersNeeds, partnersTotal, setOffLosses, taxOn, withTaxedAsBooked, type LossInput, type SetOffYear } from './tax';
+import { duesCheck, lossesCheck, partnersCheck } from './dscr-check';
+import { anyLoss, borrowerOf, duesAddBack, duesNeeds, partnersAddBack, partnersNeeds, partnersTotal, setOffLosses, taxOn, withTaxedAsBooked, type LossInput, type SetOffYear } from './tax';
 
 export const AHEAD = DATA.ahead;
 /**
@@ -64,6 +64,8 @@ export interface Ahead {
   /** T13 (LAW1b): a firm's partners' pay and interest beyond the Act's limits, added back before each year's tax, by year;
    * only when a year adds some back. */
   partners?: Partial<Record<YearId, number>>;
+  /** T6 (LAW1c): the unpaid dues added back (negative: deducted) before each year's tax, by year; only when a year moves. */
+  dues?: Partial<Record<YearId, number>>;
 }
 
 const costOf = (f: Figures) => f.materials + f.otherDirect + f.depreciation;
@@ -131,13 +133,13 @@ export function projectAhead(x: CmaInput, sales?: number): Ahead | Needs | Block
   const np0 = pbtOf(L) - L.tax, drawShare = np0 > 0 ? L.drawings / np0 : undefined;
   const r = Math.round;
 
-  const out: Partial<Record<YearId, Figures>> = {}, raised: Partial<Record<YearId, number>> = {}, partners: Partial<Record<YearId, number>> = {};
+  const out: Partial<Record<YearId, Figures>> = {}, raised: Partial<Record<YearId, number>> = {}, partners: Partial<Record<YearId, number>> = {}, dues: Partial<Record<YearId, number>> = {};
   // TAX1 (D-POL-28): a loss in a year ahead is carried to the next and set off before it is taxed, as the tax law allows.
   // From the audited years only what the latest return carries forward, as typed with its year (`lossesBefore`): the
   // books' loss is not the return's (`ahead` rule `losses`).
   const fy = fyLabels(isNum(x.startYear) ? x.startYear : 2000), years: LossInput[] = [], before = x.lossesBefore ?? {};
   // T13 (LAW1b): a partners’ figure typed but not understood is asked again before the years are filled.
-  const partnersAsked = partnersNeeds(AHEAD_IDS.map((id) => fy[id]), x.partners, by?.id);
+  const partnersAsked = [...partnersNeeds(AHEAD_IDS.map((id) => fy[id]), x.partners, by?.id), ...duesNeeds(x.dues)];
   if (partnersAsked.length) return { needs: partnersAsked };
   const lossesAsked = lossesNeedsOf(before, fy.est);
   if (lossesAsked.length) return { needs: lossesAsked };
@@ -160,11 +162,17 @@ export function projectAhead(x: CmaInput, sales?: number): Ahead | Needs | Block
     // assumption `otherIncome` in cma.json `ahead`; it errs low when part of it is business receipts).
     // T13 (LAW1b): a firm's partners' pay and interest beyond the Act's limits for the year are added back before the tax,
     // worked again by `partnersCheck`; nil for any other borrower, or when they are not given.
-    const added = partnersAddBack(fy[id], pbt, x.partners, by?.id);
-    if (Math.abs(added - partnersCheck(fy[id], pbt, x.partners, by?.id)) > 0.01)
+    // T6 (LAW1c): dues unpaid at the return's date back in the year they are for, off in the year paid, before the
+    // partners' book profit; worked again by `duesCheck`.
+    const owed = duesAddBack(fy[id], x.dues), seen = pbt + owed;
+    if (Math.abs(owed - duesCheck(fy[id], x.dues)) > 0.01)
+      return { blocked: 'The two computations disagree on the unpaid dues the tax adds back, so the years ahead are not filled. Please report this.' };
+    dues[id] = owed;
+    const added = partnersAddBack(fy[id], seen, x.partners, by?.id);
+    if (Math.abs(added - partnersCheck(fy[id], seen, x.partners, by?.id)) > 0.01)
       return { blocked: 'The two computations disagree on the partners’ pay and interest the tax adds back, so the years ahead are not filled. Please report this.' };
     partners[id] = added;
-    years.push({ fy: fy[id], pbt: pbt + added, depreciation: f.depreciation, other: f.otherIncome });
+    years.push({ fy: fy[id], pbt: seen + added, depreciation: f.depreciation, other: f.otherIncome });
     set = setOffLosses(years, before);
     const mine = set[set.length - 1], again = lossesCheck(years, before)[years.length - 1];
     if (Math.abs(mine.taxable - again.taxable) > 0.01 || Math.abs(mine.carried - again.carried) > 0.01)
@@ -190,5 +198,5 @@ export function projectAhead(x: CmaInput, sales?: number): Ahead | Needs | Block
     out[id] = f; b = f;
   }
   return { figures: out, from, growthPct: g * 100, raised, ...(anyLoss(set) ? { losses: set } : {}), ...(by ? { taxBy: by.id } : {}),
-    ...(Object.values(partners).some((v) => (v as number) > 0) ? { partners } : {}) };
+    ...(Object.values(partners).some((v) => (v as number) > 0) ? { partners } : {}), ...(Object.values(dues).some((v) => v) ? { dues } : {}) };
 }

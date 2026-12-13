@@ -186,6 +186,38 @@ export function partnersNeeds(fys: string[], p: Partners | undefined, by?: strin
     ...(partnersGiven(p) ? fys.filter((fy) => !partnersRuleFor(fy)).map((fy) => `The partners’ limits for ${fy}: this tool has the Acts’ limits from 2024-25`) : [])];
 }
 /**
+ * T6 (LAW1c): taxes, duties, cess and fees, and the employer's provident fund, superannuation and gratuity dues, owed for a
+ * year but not paid by its return's due date (Income-tax Act, 2025, section 37(2); the 1961 Act's section 43B). Already a
+ * cost in the books in the year they are for, the tax deducts them only in the year they are paid: added back in the year
+ * they are for (`owed`) and deducted in the year they are paid (`paid`, or 'later', after the years shown). One sum; a
+ * year before the years shown may be `owed`, so a due from the books paid in the first year ahead is deducted there.
+ */
+export interface Dues { amount: number; owed?: string; paid?: string }
+/** The answer for dues paid after the years a tool shows. */
+export const DUES_LATER = 'later';
+const duesWhole = (d?: Dues): d is Dues & { owed: string; paid: string } =>
+  !!d && Number.isFinite(d.amount) && d.amount > 0 && !!d.owed && !!d.paid && (d.paid === DUES_LATER || d.paid > d.owed);
+/** What the tax adds back to a year's profit for the dues (negative in the year they are paid): the one route every tool
+ * takes, for every borrower and a flat rate alike, before the partners' book profit and the losses. Nil until whole. */
+export function duesAddBack(fy: string, d?: Dues): number {
+  if (!duesWhole(d)) return 0;
+  return (fy === d.owed ? d.amount : 0) - (fy === d.paid ? d.amount : 0);
+}
+/** What the dues still need, as needs: the sum as a figure above nil, the year they are for, the year they are paid,
+ * after it. Nothing typed, nothing needed (the stated assumption `taxedAsBooked` stands). */
+export function duesNeeds(d?: Dues): string[] {
+  if (!d) return [];
+  const out: string[] = [];
+  if (!(Number.isFinite(d.amount) && d.amount > 0)) out.push('The dues unpaid at the return’s date, as a figure above nil');
+  if (!d.owed) out.push('The year the unpaid dues are for');
+  if (!d.paid) out.push('The year the unpaid dues are paid');
+  else if (d.owed && d.paid !== DUES_LATER && d.paid <= d.owed) out.push('The year the unpaid dues are paid, after the year they are for');
+  return out;
+}
+/** Whether the dues are given whole, so the stated assumption says them. */
+export const duesGiven = (d?: Dues) => duesWhole(d);
+
+/**
  * T6, T13 (LAW1): the one stated assumption on the profit the tax sees (engine/data/defaults.json `taxedAsBooked`): dues
  * paid by the return's date and partners paid within the limits. Every tool that taxes a profit says it beside its tax
  * rule, in the same words (`withTaxedAsBooked`), until a tool asks those lines.
