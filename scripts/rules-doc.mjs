@@ -180,14 +180,14 @@ const text = out.join('\n');
 
 // The library (engine/library.ts): every item, its levels, its rate and its source.
 const dir = new URL('../engine/data/library/', import.meta.url);
-const order = ['civil', 'waterproofing', 'flooring', 'walls', 'ceiling', 'bathrooms', 'kitchen', 'wardrobes', 'doors', 'electrical', 'plumbing', 'appliances', 'smart', 'furniture', 'structure', 'outside'];
+const order = ['civil', 'waterproofing', 'flooring', 'walls', 'ceiling', 'bathrooms', 'kitchen', 'wardrobes', 'doors', 'electrical', 'plumbing', 'appliances', 'smart', 'furniture', 'structure', 'outside', 'industrial', 'commercial'];
 const files = order.map((n) => JSON.parse(readFileSync(new URL(`${n}.json`, dir), 'utf8')));
 if (readdirSync(dir).filter((f) => f.endsWith('.json') && f !== 'labour.json' && f !== 'notes.json').length !== order.length) throw new Error('A library file is missing from rules-doc');
 // T1's notes (D-UX-34): what a family is, why it costs what it does and what to check; where to spend, where to save.
 const notes = JSON.parse(readFileSync(new URL('notes.json', dir), 'utf8'));
 const entries = new Map(files.flatMap((f) => f.entries.map((e) => [e.id, e])));
 const labourById = new Map(labour.labour.map((l) => [l.id, l]));
-const UNIT = { sqft: 'sq ft', sqm: 'sq m', rft: 'running ft', m: 'm', nos: 'each', set: 'set', lot: 'lot', kg: 'kg', cum: 'cu m', bag: 'bag', litre: 'litre' };
+const UNIT = { sqft: 'sq ft', sqm: 'sq m', rft: 'running ft', m: 'm', nos: 'each', set: 'set', lot: 'lot', kg: 'kg', cum: 'cu m', bag: 'bag', litre: 'litre', tr: 'ton of cooling' };
 const money = (x) => x.toLocaleString('en-IN');
 const range = (r) => (r[0] === r[1] ? `₹${money(r[0])}` : `₹${money(r[0])}–${money(r[1])}`);
 const numbered = [];

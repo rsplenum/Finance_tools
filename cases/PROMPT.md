@@ -61,6 +61,9 @@ The page: arthaganit.com/eligibility. The input is `EligInput`.
 - Give `today` as "YYYY-MM-DD" in every case: ages, retirement and running loans count from it.
 - An income stream counts only when it is ticked both `verifiable: true` and `continuous: true`.
 - Amounts are rupees: a salary a month, a business's or profession's profit a year (the `period` of each kind is in the IncomeLine comments).
+- The tenure: `years` left blank takes the longest the loan may run (its own longest, bounded by the exit age), never asked; `years` above that is cut to it and said; `years` of 0 or less is asked again (needs "years").
+- A pension loan (`loan: "pension"`) counts only the first applicant's guaranteed pensions, summed; their ticks are not asked, but one ticked `false` counts nothing. The tax: at `pensionTaxPct` when typed, else an individual's slabs (new regime, the standard deduction off). The take-home kept: 40% of the gross pension while it is ₹15,00,000 a year or less, ₹50,000 a month above, unless `takeHome` is typed. The EMI's room is the pension less its tax, the take-home and the running EMIs.
+- The largest loan is rounded down to the ₹1,000. At 0% the loan is the room × the instalments. Income that counts nothing (cash, unticked, ticked false) is said as "no income a lender counts"; no income at all needs "income".
 
 ### The input, as the engine declares it
 
@@ -279,6 +282,16 @@ Ids ending `.<fy>` or `.<year>` repeat for each year (e.g. `dscr.2027-28`, `curr
 | `running` | Running EMIs a month (₹) |
 | `room` | Room for the new EMI a month (₹) |
 | `longest` | The longest tenure possible (months) |
+| `tenureAsked` | The tenure asked (months; none: the longest is taken) |
+| `tenure` | The tenure the loan may run (months) |
+| `tenureSetBy` | What sets it (asked, loan, exit, lease) |
+| `pensionGross` | Pension loan: the gross pension a month (₹) |
+| `pensionTax` | Pension loan: its tax a month (₹) |
+| `pensionTaxPct` | Pension loan: its tax, % of the pension |
+| `pensionTaxBy` | Pension loan: the tax by (typed, slabs) |
+| `pensionKeep` | Pension loan: the take-home kept a month (₹) |
+| `line1` | Line 1, Guaranteed pension: counted a month (₹) |
+| `assumed` | Stated assumptions used |
 
 ### A sample case that runs
 

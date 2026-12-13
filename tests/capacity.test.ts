@@ -41,7 +41,7 @@ function withoutMeets(r: Report, level: number): boolean {
 /** Sample Metals as typed, year by year by hand, apart from the engine, with a holiday of m months (seven or more): 2026-27
  * holds January to March (months 7 to 9, June 2026 being month 0), then whole years. Sales 3,00,00,000 × use (50%, 65%,
  * then 80%), 32% of them left after variable costs, fixed costs 36,00,000 rising 5% a year, a quarter of each in 2026-27;
- * the limit's interest 2,30,000 a year. The loan of 75,00,000 at 11%, 72 instalments of 1,04,166.67, the first at the end
+ * the limit's interest 2,30,000 a year at 50% use, growing with the sales it funds (CONV3). The loan of 75,00,000 at 11%, 72 instalments of 1,04,166.67, the first at the end
  * of month m; the seven months' interest before the first sale, 4,81,250, sits in the assets (D-POL-47), so the tax's
  * depreciation is 6,25,000 × f in 2026-27 (half the rate) and then 10%, 15% and 10% on what is left of the building,
  * plant and furniture for tax, f = 1 + 4,81,250 ÷ 95,00,000. The preliminary 2,00,000 comes off over five years, 40,000
@@ -56,7 +56,7 @@ function metalsYears(m: number) {
     const from = k ? 10 + 12 * (k - 1) : 7, to = k ? 21 + 12 * (k - 1) : 9, part = k ? 1 : 0.25;
     const interest = Array.from({ length: to - from + 1 }, (_, j) => L * i * (1 - paid(from + j) / n)).reduce((s, v) => s + v, 0);
     const principal = (L / n) * (paid(to + 1) - paid(from)), use = [50, 65, 80][Math.min(k, 2)] / 100;
-    const pbdit = (30000000 * use * 0.32 - 3600000 * 1.05 ** k) * part, wc = 230000 * part;
+    const pbdit = (30000000 * use * 0.32 - 3600000 * 1.05 ** k) * part, wc = ((230000 * use) / 0.5) * part;
     const taxDep = k ? (3000000 * 0.95 * 0.9 ** (k - 1) * 0.1 + 6000000 * 0.925 * 0.85 ** (k - 1) * 0.15 + 500000 * 0.95 * 0.9 ** (k - 1) * 0.1) * f : 625000 * f;
     const profit = pbdit - wc - interest - (k < 5 ? 40000 : 0) - taxDep, off = profit > 0 ? Math.min(brought, profit) : 0;
     brought += profit > 0 ? -off : -profit;
@@ -163,18 +163,20 @@ describe('the closers and the verdict', () => {
         : { ...y, utilisationPct: (y.utilisationPct as number[]).map((p, i) => (p >= 85 && (S.utilisationPct as number[])[i] + ((k.to as number) - (k.from as number)) > 85 ? p : Math.round((p - 0.1) * 10) / 10)) };
       expect(fits(less, c.asked)).toBe(false);
     }
-    // 14 months, with and without its last part year (D-POL-25), by hand (`metalsYears`): 2026-27's loss for tax,
-    // 2,42,500 − 2,06,250 of interest − 40,000 − 6,56,661.18 of the tax's depreciation = −6,60,411.18, is set off in
-    // 2027-28 and 2028-29 (TAX1), and the average without 2033-34 is 1,48,39,138.49 ÷ 98,58,159.72 = 1.50526; at 13 months
-    // 1,48,18,880.16 ÷ 98,97,395.83 = 1.49725, under 1.5. It took 13 before D-POL-47 (1.5034), when the seven months'
-    // interest came off the profit for tax over five years with the preliminary expenses, and 16 before TAX1.
-    expect(c.closers.find((k) => k.id === 'holiday')).toMatchObject({ from: 6, to: 14 });
-    expect([metalsYears(14).without.toFixed(5), metalsYears(13).without.toFixed(5)]).toEqual(['1.50526', '1.49725']);
-    expect(metalsYears(14).withoutSums.map((v) => v.toFixed(2))).toEqual(['14839138.49', '9858159.72']);
-    expect(metalsYears(13).withoutSums.map((v) => v.toFixed(2))).toEqual(['14818880.16', '9897395.83']);
+    // 20 months, with and without its last part year (D-POL-25), by hand (`metalsYears`): the limit grows with the sales
+    // it funds (CONV3, D-POL-72), 2,30,000 of interest × 65 ÷ 50 in 2027-28 and × 80 ÷ 50 after, and the average without
+    // the last year is 1,44,32,240.24 ÷ 96,02,690.97 = 1.50294; at 19 months 1,44,13,769.41 ÷ 96,47,656.25 = 1.49402, under
+    // 1.5. The second way: at 14 months the cash without the last year was 1,48,39,138.49 with the limit flat and is
+    // 1,43,16,946.49 now, 5,22,192 less = (69,000 + 5 × 1,38,000) of interest × (1 − 31.2%), its five whole years; 14
+    // months now read 1.45229. It took 14 before CONV3, 13 before D-POL-47 and 16 before TAX1.
+    expect(c.closers.find((k) => k.id === 'holiday')).toMatchObject({ from: 6, to: 20 });
+    expect([metalsYears(20).without.toFixed(5), metalsYears(19).without.toFixed(5)]).toEqual(['1.50294', '1.49402']);
+    expect(metalsYears(20).withoutSums.map((v) => v.toFixed(2))).toEqual(['14432240.24', '9602690.97']);
+    expect(metalsYears(19).withoutSums.map((v) => v.toFixed(2))).toEqual(['14413769.41', '9647656.25']);
+    expect(14839138.49 - metalsYears(14).withoutSums[0]).toBeCloseTo((69000 + 5 * 138000) * (1 - 0.312), 2);
     const h = c.closers.find((k) => k.id === 'holiday')?.input as ReportInput;
-    expect(at(h, c.asked).average).toBeCloseTo(metalsYears(14).average, 9);
-    expect(at({ ...h, loan: { ...h.loan, moratoriumMonths: 13 } }, c.asked).average).toBeCloseTo(metalsYears(13).average, 9);
+    expect(at(h, c.asked).average).toBeCloseTo(metalsYears(20).average, 9);
+    expect(at({ ...h, loan: { ...h.loan, moratoriumMonths: 19 } }, c.asked).average).toBeCloseTo(metalsYears(19).average, 9);
     // Your own money: the promoters' share was → becomes, at the figure; it does not close, the cut being past half the loan.
     const own = c.closers.find((k) => k.id === 'own');
     expect(own).toMatchObject({ closes: false, reaches: c.carries });

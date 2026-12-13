@@ -1,5 +1,5 @@
 /**
- * D-POL-50 (SIM22d): a working-capital limit asked above 1.5 times the largest full year's gap is said once on the paper
+ * D-POL-50 (SIM22d): a working-capital limit asked above 1.5 times the gap it funds is said once on the paper
  * and on the page, with the gap beside the limit and what the unused part costs in interest; the limit asked stands.
  *
  * The case is the Moradabad handicraft maker (invented, D-BIZ-43; tests/prove/site-paper.ts). Worked by hand from its
@@ -7,7 +7,8 @@
  *   sales in a full year = 100 a month × ₹25,000 × 12 × 85% = ₹2,55,00,000; materials 60% = ₹1,53,00,000; no growth.
  *   the gap = stock 30 days of materials + debtors 30 days of sales − creditors 30 days of materials
  *           = (1,53,00,000 × 30 + 2,55,00,000 × 30 − 1,53,00,000 × 30) ÷ 365 = 7,65,00,00,000 ÷ 365 = ₹20,95,890.41,
- *     the same in every full year, so the first, 2028-29 (sales from January 2028: 2027-28 holds 3 months);
+ *     the same in every year at full running; CONV3 (D-POL-72) sets the limit asked against the first year's, 2027-28 at
+ *     its full rate (sales from January 2028: 2027-28 holds 3 months), and moves it with the gap, so here it stays;
  *   ₹50,00,000 ÷ 20,95,890.41 = 2.3856 times (20,95,890.41 × 2.38 = 49,88,219 and × 2.39 = 50,09,178 lie either side);
  *   the unused part = 50,00,000 − 20,95,890.41 = ₹29,04,109.59; its interest at 9% = ₹2,61,369.86 a year.
  *   The level: 1.5 × 20,95,890.41 = ₹31,43,835.62, so ₹31,43,835 is not flagged and ₹31,43,837 is.
@@ -29,7 +30,7 @@ describe('D-POL-50: a limit far above the gap it funds', () => {
   it('the level lives in the report\'s data with its reason and source', () => {
     const a = DATA.workingCapital.aboveGap;
     expect(a.times).toBe(1.5);
-    expect(a.why).toMatch(/largest gap of any full year/);
+    expect(a.why).toMatch(/gap it funds in a full first year/);
     expect(a.source).toMatch(/D-POL-50/);
   });
 
@@ -39,12 +40,12 @@ describe('D-POL-50: a limit far above the gap it funds', () => {
     if (!a) return;
     expect(a.gap).toBeCloseTo(HAND.gap, 2);
     expect(a.gap).toBeCloseTo(2095890.41, 2);
-    expect(a.fy).toBe('2028-29');
+    expect(a.fy).toBe('2027-28');
     expect(a.limit).toBe(HAND.limit);
     expect(a.times).toBeCloseTo(HAND.limit / HAND.gap, 6);
     expect(a.unused).toBeCloseTo(2904109.59, 2);
     expect(a.interest).toBeCloseTo(261369.86, 2);
-    expect(a.text).toBe('Limit asked ₹50,00,000 ÷ ₹20,95,890, the largest gap of any full year (2028-29, stock and debtors less creditors) = 2.39 times. Drawn in full, as this report takes it, the part beyond what the business holds = ₹50,00,000 − ₹20,95,890 = ₹29,04,110; it sits as cash and costs at least ₹29,04,110 × 9% = ₹2,61,370 a year in interest. The limit asked stands, and no figure here changes.');
+    expect(a.text).toBe('Limit asked ₹50,00,000 ÷ ₹20,95,890, the gap it funds in a full year at 2027-28\'s rate (stock and debtors less creditors) = 2.39 times. The limit moves with that gap each year, so drawn in full, as this report takes it, the part beyond what the business holds is at least ₹50,00,000 − ₹20,95,890 = ₹29,04,110 in every year; it sits as cash and costs at least ₹29,04,110 × 9% = ₹2,61,370 a year in interest. The limit asked stands, and no figure here changes.');
   });
 
   it('either side of 1.5 times, by a rupee', () => {
@@ -57,13 +58,13 @@ describe('D-POL-50: a limit far above the gap it funds', () => {
     expect(flagOf(withLimit('25,15,068'))).toBeUndefined();
   });
 
-  it('no gap in any full year: the whole limit, and its whole interest', () => {
+  it('no gap in any year: the whole limit, and its whole interest', () => {
     // Creditors 90 days, stock and debtors 10: (1,53,00,000 × 10 + 2,55,00,000 × 10 − 1,53,00,000 × 90) ÷ 365 < 0.
     const a = flagOf(withLimit('50 L', { days: { stock: '10', debtors: '10', creditors: '90' } }));
     expect(a?.times).toBeUndefined();
     expect(a?.unused).toBe(50_00_000);
     expect(a?.interest).toBeCloseTo(4_50_000, 2);
-    expect(a?.text).toMatch(/^No full year holds a gap to fund .* costs ₹4,50,000 a year in interest at 9%/);
+    expect(a?.text).toMatch(/^No year holds a gap to fund .* costs ₹4,50,000 a year in interest at 9%/);
   });
 
   it('a limit the engine works out is never above the gap, so never flagged', () => {
@@ -80,9 +81,9 @@ describe('D-POL-50: a limit far above the gap it funds', () => {
 
   it('the page says it where the limit is asked: the two bars and one line, the engine\'s figures', () => {
     const p = preview(moradabadState()), v = aboveGapView(p.aboveGap as NonNullable<typeof p.aboveGap>);
-    expect(v.rows.map((r) => [r.label, r.text])).toEqual([['The limit you ask for', '₹50,00,000'], ['Stock and debtors less creditors, 2028-29', '₹20,95,890']]);
-    expect(v.unit).toBe('The limit is 2.39 times the largest gap of any full year.');
-    expect(v.line).toBe('₹29,04,110 of it is more than the business holds. Drawn in full, as the report takes it, that part sits as cash and costs at least ₹2,61,370 a year in interest at 9%. Your limit stands; the paper says this once.');
+    expect(v.rows.map((r) => [r.label, r.text])).toEqual([['The limit you ask for', '₹50,00,000'], ['Stock and debtors less creditors, a full year at 2027-28’s rate', '₹20,95,890']]);
+    expect(v.unit).toBe('The limit is 2.39 times the gap it funds in a full first year, and moves with that gap each year.');
+    expect(v.line).toBe('At least ₹29,04,110 of it is more than the business holds, in every year. Drawn in full, as the report takes it, that part sits as cash and costs at least ₹2,61,370 a year in interest at 9%. Your limit stands; the paper says this once.');
   });
 
   it('the paper says it once, beside the limit asked, and the page\'s paper once too', () => {

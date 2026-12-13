@@ -130,8 +130,13 @@ describe('the project report scene', () => {
       '1.25', '5,95,000 ÷ 7,27,083 = 0.82', 'Below benchmark 1.25', '9,09,099 ÷ 7,27,083 = 1.25', 'Meets 1.25']);
     // As typed, 2026-27 loses 72,083.33, all of it depreciation, carried forward (TAX1): 2027-28 is taxed on 1,89,916.67 −
     // 72,083.33 = 1,17,833.34, tax 36,764 (59,254 before), cash 7,13,236 ÷ 6,77,083.33 = 1.05 (1.02 before TAX1).
-    expect(p.rows.map((b) => b.typed?.text)).toEqual(['0.82', '1.05', '1.24', '1.54', '1.92']);
-    expect(p.rows.map((b) => b.fixed.text)).toEqual(['1.25', '1.49', '1.81', '2.21', '2.73']);
+    // CONV3 (D-POL-72): the limit, 5,00,000 under the gap of 70 lakh of sales, grows with sales 10% a year, its interest at 11%
+    // 55,000 × 1.1^k: 2027-28 pays 5,500 more, taxed 1,12,333.34, tax 35,048, cash 7,09,452 ÷ 6,77,083.33 = 1.0478; each later
+    // year lower by the extra interest less its tax, 0.688 × 11,550 ÷ 6,27,083.33, 0.688 × 18,205 ÷ 5,77,083.33 and
+    // 0.688 × 25,525.50 ÷ 5,27,083.33: 0.0127, 0.0217 and 0.0333.
+    expect(p.rows.map((b) => b.typed?.text)).toEqual(['0.82', '1.05', '1.23', '1.52', '1.89']);
+    // The same limit and growth with the higher sales: lower by the same 0.0056, 0.0127, 0.0217 and 0.0333.
+    expect(p.rows.map((b) => b.fixed.text)).toEqual(['1.25', '1.49', '1.79', '2.19', '2.70']);
     expect([p.weakest.typed, p.weakest.fixed]).toEqual([0, 0]);
   });
   it('its amounts in lakh (NUM1); the sales the one card that changes', () => {

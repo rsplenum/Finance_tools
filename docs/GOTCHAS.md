@@ -341,3 +341,7 @@ Traps met in earlier sessions, moved out of `docs/HANDOFF.md` on 04-10-2026 so t
 
 - A Professional box's "Ours" (`byDefault`) must be the rule's own value, worked with the typed fact taken out (`basementsOf({ ...input, basements: undefined })`, `Shed.ruleW`): fed the value the engine used, the box showed the typed figure as Ours and never said Yours. The factory had the same slip (EST9).
 - "How much work?" marks the kind's usual tier from the engine (`extentRuns().usual`, the tier its `on` sections make), never the third tier by place: the building's usual tier is Complete, not the third.
+## CONV3 (13-12-2026): the report's limit grows with the business
+- **A later year's figure moves with the limit** (`engine/report.ts` `limits`): each year's interest is `limit × gap_k ÷ gap_0 × rate`, and the rise is drawn as cash. A hand check of any year after the first must grow the limit too; for a firm the profit after tax falls by the extra interest × 0.688 and the cash gains the rise less that. A limit above the gap grows in proportion; a nil first gap holds it as asked.
+- **The solver's whole-years plan is not its least** (`engine/solve.ts`, D-POL-24): the whole-years step runs after the trim, so a test of "the least" reads `p.least?.moves ?? p.moves`. Trimming again after it moved TWIN2's figures; kept as is.
+- **`npm run map:take` cannot write a row of `docs/twins.json` spread over lines**: set `value` and `was` there by hand, then `npm run twins`; a comment that quotes an old figure is a violation, so word it without the figure.

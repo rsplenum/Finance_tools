@@ -169,12 +169,12 @@ describe('each condition the words name goes both ways', () => {
     // By hand from the report's own rows: the years counted before 2033-34, cash available over debt service.
     const used = r.years.filter((y) => y.counted), rest = used.slice(0, -1);
     const byHand = rest.reduce((t, y) => t + y.available, 0) / rest.reduce((t, y) => t + y.service, 0);
-    expect([used.at(-1)?.fy, r.without?.fy, (r.average as number).toFixed(4), byHand.toFixed(4)]).toEqual(['2033-34', '2033-34', '1.5548', '1.3879']);
+    expect([used.at(-1)?.fy, r.without?.fy, (r.average as number).toFixed(4), byHand.toFixed(4)]).toEqual(['2033-34', '2033-34', '1.5436', '1.3786']); // 1.5548 and 1.3879 with the limit flat, before CONV3
     expect(r.without?.average).toBeCloseTo(byHand, 9);
     expect([m.avgPart, m.avgPartShort, m['reading.comfortable']]).toEqual([true, true, false]);
     const t = plainText(composeReport(c) as Composed);
     expect(t).toContain('Over the loan without 2033-34, the last part year');
-    expect(t).toContain('1.39 without 2033-34');
+    expect(t).toContain('1.38 without 2033-34');
   });
   it('the specimens read as their figures say', () => {
     const s = conditionsOf(S) as Record<string, boolean>, l = conditionsOf(L) as Record<string, boolean>;
@@ -402,7 +402,9 @@ describe('chapter 8’s ratios, year by year (RATIOS)', () => {
     expect(text(row('Interest cover').cells[1])).toBe('↓ 0.86');
     expect(lines(row('DSCR').cells[0])[1]).toBe('Near, benchmark at least 1.25');
     expect(text(row('DSCR').cells[1])).toBe('↓ 1.24');
-    expect(text(row('DSCR').cells[2])).toBe('1.76');
+    // 2028-29: the limit grows with the sales it funds (CONV3), its interest 21,567.75 × 70 ÷ 60 = 25,162.38; no tax, so
+    // (10,53,360 − 25,162.38) ÷ 5,85,903.86 = 1.7549 (1.7610 with the limit flat).
+    expect(text(row('DSCR').cells[2])).toBe('1.75');
   });
   it('a year with its term loan repaid shows a dash and says why', () => {
     const c = composeReport(L) as Composed, r = report(L);

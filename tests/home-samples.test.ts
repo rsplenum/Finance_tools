@@ -72,8 +72,11 @@ describe('the sample papers', () => {
     // REV46: At a glance is the case first (the cost at its head), then the findings (the DSCRs), running onto the next page.
     const pages = await read('report'), at = pages.findIndex((p) => p.includes('1. The project at a glance\n')), glance = pages.slice(at, at + 2).join('\n');
     expect(glance).toMatch(/\n₹34,74,877 ₹25,00,000 /);
-    // The DSCRs once, among the Key ratios a line each (UX-47.5): the average 1.84, the lowest year 1.25, 2026-27.
-    expect(glance).toMatch(/\nAverage DSCR 1\.84 over the loan ≥ 1\.50\n/);
+    // The DSCRs once, among the Key ratios a line each (UX-47.5): the average 1.83, the lowest year 1.25, 2026-27. The
+    // average by hand: each year's cash available, 9,09,098.80, 10,07,731, 11,25,143, 12,62,763 and 14,22,261 (the limit growing
+    // 10% a year with sales, CONV3: the extra interest 5,500, 11,550, 18,205 and 25,525.50 less 31.2% off the cash), 57,26,997
+    // over the service 31,35,416.67: 1.8265 (1.8398 with the limit held as asked).
+    expect(glance).toMatch(/\nAverage DSCR 1\.83 over the loan ≥ 1\.50\n/);
     expect(glance).toMatch(/\nDSCR in the lowest year 1\.25 2026-27 ≥ 1\.25\n/);
     expect(glance).toMatch(/\nInterest cover 2\.25 2026-27 ≥ 1\.50\n/);
     expect((9_09_098.80 / 7_27_083.33).toFixed(2)).toBe('1.25');
