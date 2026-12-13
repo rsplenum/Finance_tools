@@ -3911,7 +3911,7 @@
         "Orchestrator 22’s walk of cb2725c",
         "Orchestrator 24’s review of 48932ab (the MUST: 18 beside lakh stored ₹18)"
       ],
-      "merge": "One part: TypeOrNil in cma/Read.tsx, its note from typedNote in cma/gaps.ts; the report’s gaps card passes no unit, so it shows ₹ and the name but no note.",
+      "merge": "One part: TypeOrNil in cma/Read.tsx, its note from typedNote in cma/gaps.ts. The CMA report’s books no longer ask through it: their eight steps are the book ledger (FLOW3).",
       "signatures": [
         "\\bTypeOrNil\\b"
       ],
@@ -3920,11 +3920,37 @@
           "file": "site/src/cma/Read.tsx",
           "kind": "part",
           "where": "the part, and beside a Simple read"
+        }
+      ]
+    },
+    {
+      "id": "book-ledger",
+      "name": "The books, a step a part",
+      "what": "Last year’s books asked in eight steps (sales, running costs, interest and tax, the owners’ money, borrowings, owed to others, fixed assets, stock and cash): a box per head per year, the years side by side, net profit and what the business owns added up under the steps they close, a box in red when it reads below nil or cannot be read.",
+      "raised": [
+        "Rahul, D-UX-433 (FLOW3): each tool a walk built from its STEP1 demo"
+      ],
+      "merge": "One part from FLOW3: BookLedger in cma/BookLedger.tsx, over BOOK_STEPS in cma/heads.ts; the CMA report and the projections pass their own years, values and totals.",
+      "signatures": [
+        "<BookLedger\\b",
+        "function BookLedger\\b"
+      ],
+      "places": [
+        {
+          "file": "site/src/cma/BookLedger.tsx",
+          "kind": "part",
+          "where": "the part: a step’s heads by year, and its totals",
+          "at": "BookLedger"
         },
         {
           "file": "site/src/cma/Front.tsx",
           "kind": "shared",
-          "where": "CMA report: the books’ gaps card"
+          "where": "CMA report: the eight book steps"
+        },
+        {
+          "file": "site/src/projections/Projections.tsx",
+          "kind": "shared",
+          "where": "Projections: the eight book steps"
         }
       ]
     },

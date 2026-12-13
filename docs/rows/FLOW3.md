@@ -78,9 +78,24 @@ Review (one fresh agent): two MUSTs fixed: the Undo beside "FY … removed" now 
 - `yearB`, `BOOKS` and ReadStatement's `asks`/`onOpen` are now unused.
 - No browser test yet for remove-year and its Undo, Continue listing empty boxes, or skipping the first question.
 
+## The projections (13-12-2026, the fifth tool)
+
+Rahul: "Run row FLOW3, the projections (one tool, from its STEP1 demo) … Do only this one tool (the projections; the schedule is the next session)."
+
+- **The walk is the demo's**: Books (audited yet?), Who runs it, How you give them (type them, read them from your statement, or use the books from your CMA), the CMA's eight book steps, Years ahead, then the projections. Professional adds The loans and The business where they still need something. Each step asks one thing as a person would, with its line of why under it (`P.walk` in `site/src/projections/words.ts`).
+- **The books are the CMA's eight steps**, the same ledger: `BookLedger` now lives in `site/src/cma/BookLedger.tsx` and both tools draw it (`docs/twins.json`, "The books, a step a part"). The 2-year grid is gone. Net profit closes Interest and tax; what the business owns closes Stock, debtors and cash, with a note when the two sides differ.
+- **With the CMA's books** the book steps drop out except those still needing a figure: not audited, the projections also need the year before, so Continue goes to Sales for it.
+- **The case rail on the right from 1024 px** (the shared shell): each step ticked or still needing, each answer read back, last year's figure a head, the year before on one line under Sales. On a phone, the slim bar.
+- **The answer only at the end** ("See your projections"). Back from it returns to the last question. **Continue lists the empty boxes first** (`Empties`), a tap to each; the second press carries on.
+- **Fixed on the way (a class)**: a draft one tool hands another (the projections' "Make the CMA from these") was stored with its own shape, so any optional field set (who runs it, partners) failed the CMA's shape check and the CMA page threw the whole draft away. `keepDraft` now stores the receiving tool's blank shape, as `useKept` does (`tests/hand-over.test.ts`). It is the only hand-over between tools today.
+
+Checks: the full suite (3,225), `tests/hand-over.test.ts` new, smoke (18 pages, 0 faults), twins (0 violations: the CMA's stale "Type it or Nil" place taken off).
+
+Before and after: `docs/rows/flow3/before/projections-*` against `docs/rows/flow3/after/projections-*` (empty, Sales, partly filled, the result at 390 and 1440 px; the CMA's books at 1440).
+
 ## Left for the next rows
 
-The projections and the schedule, each from its demo, one a row. The CMA's walk used this row's budget, so they were not started here.
+The schedule, from its demo, the last row of FLOW3.
 
 ## End of the CMA row (12-12-2026)
 

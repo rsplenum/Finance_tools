@@ -15,7 +15,7 @@ import { Resume } from '../worked/Resume';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import {
-  AnswerBar, autofill, BUTTON, CellInput, Choice, Counter, Folded, HINT, How, Ledger, LINK, LINK_BUTTON, Section, STATE, StartLine, TextField, Tick,
+  AnswerBar, autofill, BUTTON, Choice, Counter, Folded, HINT, How, Ledger, LINK, LINK_BUTTON, Section, STATE, StartLine, TextField, Tick,
   Verdict, afterDraw, answerRule, focusBox, goTo, keptDraft, keepDraft, reach, useHeld, useKept, useKeptMarks, useStart,
 } from '../fields';
 import { Downloads } from '../Downloads';
@@ -52,7 +52,10 @@ import { InlineBool, InlineChoice, InlineText } from '../worked/InlineEdit';
 import { ModuleShell } from '../worked/ModuleShell';
 import type { SheetFindings, SheetKpi } from '../worked/LiveSheet';
 import { PaperPart } from '../Paper';
-import { GO } from '../worked/go';
+import { Empties, GO } from '../worked/go';
+import { BookLedger } from '../cma/BookLedger';
+import { BOOK_IDS, BOOK_STEPS, bookOf, isBook, type BookStop } from '../cma/heads';
+import { F } from '../cma/front-words';
 import { FILLED } from '../fields';
 
 type Update = (f: (s: ProjState) => ProjState) => void;
@@ -64,10 +67,6 @@ const toMore = (id: string) => (e: Event) => { e.preventDefault(); toPro?.();
   let n = 0;
   const look = () => { const el = document.getElementById(id); if (el) focusBox(el.querySelector<HTMLElement>('input:checked, input') ?? el); else if (++n < 30) requestAnimationFrame(look); };
   look(); };
-/** A head of the one form (MODE2): its title, then what Professional adds here, in a line that turns the view. */
-function Head({ id, title, more, pro, onTurn, children }: { id: string; title: string; more: More; pro: boolean; onTurn: () => void; children?: ComponentChildren }) {
-  return <Section id={id} title={title}><MoreLine pre={`head-${id}`} more={more} pro={pro} onTurn={onTurn} />{children}</Section>;
-}
 const bad = (t: string) => !!t.trim() && amountOf(t) === undefined;
 /** What to type, said under the box and on its line in the review (REVIEW3). */
 const FIX = { amount: 'Not understood. Type 2,75,00,000 or 2.75 Cr.', pct: 'Not understood. Type 10 for 10%.',
@@ -76,6 +75,26 @@ const badPct = (t: string) => !!t.trim() && !/^\s*-?\d+(\.\d+)?\s*%?\s*$/.test(t
 const CHIP = 'inline-flex min-h-9 items-center rounded-full border border-dashed border-edge px-3.5 text-sm text-ink';
 
 const PROJ_CASE: ExampleCase = { id: 'meera-steels', name: 'Meera Steels', line: P.example, hints: {} };
+
+/** The walk's steps (FLOW3, the step demo's projections): the books' kind, who runs it, how the books come, the CMA's eight
+ * book steps (none when the CMA's books came whole), the years ahead, Professional's two, and the answer. */
+const FRONT = ['books', 'who', 'way'] as const;
+const ALL: string[] = [...FRONT, ...BOOK_IDS, 'growth', 'proj-loans', 'proj-business', 'result'];
+const PRO_STEPS = ['proj-loans', 'proj-business'] as const;
+const NEXT = FILLED.replace('sm:min-h-0', '');
+/** Any book figure typed, in any year asked. */
+const typedAny = (s: ProjState) => pastColumns(s).some((c) => HEADS.some((h) => s.books[c.id][h.id].trim()));
+/** How the books are given: as chosen, else typed once a figure is (a case kept, a client's books, the example). */
+const wayOf = (s: ProjState): NonNullable<ProjState['way']> | '' => s.way ?? (typedAny(s) ? 'type' : '');
+const labelOf = (h: HeadId) => HEADS.find((x) => x.id === h)!.label;
+/** The books' boxes still blank or not understood, step by step, heads down and years across as the ledger has them. */
+function bookLefts(s: ProjState): { step: BookStop; what: string; to: string }[] {
+  if (!s.audited) return [];
+  const cols = pastColumns(s);
+  return BOOK_STEPS.flatMap((b) => b.heads.flatMap((h) => cols.filter((c) => !s.books[c.id][h].trim() || bad(s.books[c.id][h]))
+    .map((c) => ({ step: b.id as BookStop, what: `${cols.length > 1 ? `${c.fy}: ` : ''}${labelOf(h)}`, to: `fld-proj-${c.id}-${h}` }))));
+}
+const nameOf = (id: string) => (id === 'result' ? P.result : isBook(id) ? F.shorts[id] : P.walk.shorts[id]);
 
 export function ProjectionsPage() {
   const blank = () => emptyState(startYearOf(new Date()));
@@ -98,8 +117,8 @@ export function ProjectionsPage() {
   const [marks, setMarks] = useKeptMarks<Partial<Record<LeverId, string>>>('projections', {}, held);
   useEffect(() => { const gone = (Object.keys(marks) as LeverId[]).filter((id) => !s.levers[id]?.trim());
     if (gone.length) setMarks((m) => Object.fromEntries(Object.entries(m).filter(([id]) => !gone.includes(id as LeverId)))); }, [s.levers, marks]);
-  // One form, two views (MODE2, ledger UX-24): Simple asks the books and the growth; Professional shows the year, the
-  // rates, the instalment and the business's extras in their heads, what the page took filled and tagged.
+  // One form, two views (MODE2, ledger UX-24): Simple walks the books and the years ahead; Professional adds the year, the
+  // rates, the instalment and the business's extras, what the page took filled and tagged.
   const [pro, setPro] = useProWay('projections'), root = useRef<HTMLDivElement>(null);
   const toWay = (on: boolean) => keepPlace(root.current, () => setPro(on));
   const turn = () => toWay(!pro);
@@ -109,15 +128,16 @@ export function ProjectionsPage() {
   const c = useStart('proj', own, setOwn, blank);
   // For a client (SUBS2): its name, who runs it and its last two years' books from the card; the books typed here go back on a tap.
   const cf = useClientFor<ProjState>('projections', own, setOwn, () => import('../clients/map-projections').then((m) => m.toProjections), blank, booksOfProjections, held);
-  const [brought, setBrought] = useState(false);
-  const [reading, setReading] = useState(false);
-  // The CMA typed in this tab: its latest audited years come over on a tap, never by themselves (smooth-flow 1). Read after
-  // the page wakes, so the page served and the page woken draw alike (GOTCHAS, hydration).
+  // The CMA typed in this tab: its latest audited years come over when the reader picks them at "How will you give the
+  // books?", never by themselves (smooth-flow 1). Read after the page wakes, so the page served and the page woken draw
+  // alike (GOTCHAS, hydration).
   const [cma, setCma] = useState<CmaState>();
   useEffect(() => setCma(keptDraft('cma', cmaBlank(0))), []);
   const fromCma = cma ? booksFromCma(cma) : undefined;
-  const bring = () => { if (!fromCma) return; setBrought(true);
-    update((x) => ({ ...x, books: fromCma, audited: x.audited || (Object.values(fromCma.before).some((t) => t.trim()) ? 'no' : 'yes'), existingLimit: x.existingLimit || cma?.existingLimit || '' })); };
+  const way = wayOf(s);
+  const pickWay = (w: NonNullable<ProjState['way']>) => update((x) => (w === 'cma' && fromCma
+    ? { ...x, way: w, books: fromCma, audited: x.audited || (Object.values(fromCma.before).some((t) => t.trim()) ? 'no' : 'yes'), existingLimit: x.existingLimit || cma?.existingLimit || '' }
+    : { ...x, way: w }));
   const fy = projYears(s.startYear), v = p.view, today = startYearOf(new Date()), tl = asksTermLoans(s);
   const mine = (t: string | undefined) => (t?.trim() ? 'yours' : 'assumed') as 'yours' | 'assumed';
   const opt = (on: boolean) => (on ? 'yours' : 'optional') as 'yours' | 'optional';
@@ -127,16 +147,19 @@ export function ProjectionsPage() {
     business: moreOf([opt(Object.values(s.intangibles).some((t) => t?.trim())), s.borrower === 'firm' ? opt(Object.values(s.partners ?? {}).some((t) => String(t ?? '').trim())) : undefined,
       opt(!!s.existingLimit.trim()), opt(s.quasi), opt(!!s.collateral.trim()), opt(s.limitCase === 'fresh')]),
   };
-  // REVIEW3: the data review beside the questions (REVIEW2's part), each part a chapter with its answers as typed, each a tap
-  // to its own box, the engine's sums under them, and the answer its last stop.
-  const PROJ_STEPS = [...RAIL.map((h) => ({ id: h.id as string, name: P[h.word] })), { id: 'result', name: P.result }];
+  // What each step still needs (FLOW3): the books' boxes one by one, else the engine's needs at the box that answers them.
+  const books = bookLefts(s);
+  const needLefts = p.needs.map((n) => ({ what: n, to: needGo(n, s, books[0]?.to).to })).filter((l) => !books.some((b) => b.to === l.to));
+  const leftsOf = (id: string): { what: string; to: string }[] => [
+    ...(id === 'way' && !way ? [{ what: P.walk.heads.way, to: 'fld-proj-way' }] : []),
+    ...books.filter((b) => b.step === id), ...needLefts.filter((l) => headOf(l.to) === id)];
+  // The walk: a book step once its books are to be typed or checked; the CMA's books skip all eight unless a box is left.
+  const order = [...FRONT, ...BOOK_IDS.filter((b) => way !== 'cma' || leftsOf(b).length), 'growth', ...(pro ? PRO_STEPS : []), 'result'] as string[];
+  // The rail: the walk, and in Simple a step of Professional's only while a box of it is still needed.
+  const railIds = ALL.filter((id) => (id !== 'result' && order.includes(id)) || ((PRO_STEPS as readonly string[]).includes(id) && leftsOf(id).length));
   const ready = !!v && !p.blocked;
-  useEffect(() => {
-    if (!p.needs.length && step === 'books') setStep('result');
-  }, [brought]);
-  const at = Math.max(0, PROJ_STEPS.findIndex((x) => x.id === step));
   const goStep = (id: string) => {
-    setStep(id);
+    setStep(id); setWarned(undefined);
     afterDraw(() => {
       const el = document.querySelector<HTMLElement>(`[data-step="${id}"]`);
       if (el) el.scrollIntoView({ block: 'start', behavior: 'instant' });
@@ -144,24 +167,25 @@ export function ProjectionsPage() {
       h?.focus({ preventScroll: true });
     });
   };
-  const goHead = (i: number) => {
-    const target = PROJ_STEPS[i];
-    if (target) goStep(target.id);
-  };
   const box = (id: string) => () => {
-    const targetHead = headOf(id);
-    setStep(targetHead);
+    const to = headOf(id);
+    setStep(to); setWarned(undefined);
     const now = document.getElementById(id);
-    if (!now) { if (/^fld-proj-\w+-\w+$/.test(id) && reading) setReading(false); else setPro(true); }
+    if (!now) setPro(true);
     afterDraw(() => goTo(id)(new Event('go')), now ? 1 : 2);
   };
+  const setCell = (y: PastId, h: HeadId, t: string) => update((x) => ({ ...x, books: { ...x.books, [y]: { ...x.books[y], [h]: t } } }));
   const lineInline = (key: string): ((done: () => void) => ComponentChildren) | undefined => {
     if (key === 'year') return (done) => <InlineChoice label={P.year} value={String(s.startYear)} options={[today - 1, today, today + 1].map((y) => ({ value: String(y), label: projYears(y).est }))} onPick={(y) => update((x) => ({ ...x, startYear: Number(y) }))} done={done} />;
     if (key === 'audited') return (done) => <InlineChoice label={P.auditedQ} value={s.audited || undefined} options={P.audited.map((o) => ({ value: o.value, label: o.label }))} onPick={(audited) => update((x) => ({ ...x, audited: audited as ProjState['audited'] }))} done={done} />;
     if (key === 'borrower') return (done) => <InlineChoice label={P.borrower} value={s.borrower || undefined} options={BORROWERS.map((b) => ({ value: b.id, label: b.label }))} onPick={(borrower) => update((x) => ({ ...x, borrower: borrower as ProjState['borrower'] }))} done={done} />;
+    if (key === 'way') return (done) => <InlineChoice label={P.walk.shorts.way} value={way || undefined} options={P.walk.ways.filter((w) => w.value !== 'cma' || fromCma || way === 'cma').map((w) => ({ value: w.value, label: w.label }))} onPick={(w) => pickWay(w as NonNullable<ProjState['way']>)} done={done} />;
+    const cell = /^cell-(last|before)-(\w+)$/.exec(key);
+    if (cell) { const pid = cell[1] as PastId, h = cell[2] as HeadId;
+      return (done) => <InlineText label={labelOf(h)} unit="₹" inputMode="decimal" value={s.books[pid][h]} onCommit={(t) => setCell(pid, h, t)} done={done} />; }
     if (key.startsWith('books-')) {
       const pid = key.slice('books-'.length) as PastId;
-      return (done) => <InlineText label={`${P.salesShort} (${pid})`} unit="₹" inputMode="decimal" value={s.books[pid].sales} onCommit={(sales) => update((x) => ({ ...x, books: { ...x.books, [pid]: { ...x.books[pid], sales } } }))} done={done} />;
+      return (done) => <InlineText label={`${P.salesShort} (${pid})`} unit="₹" inputMode="decimal" value={s.books[pid].sales} onCommit={(t) => setCell(pid, 'sales', t)} done={done} />;
     }
     if (key === 'est') return (done) => <InlineText label={P.estShort} unit="₹" inputMode="decimal" value={s.estSales} onCommit={(estSales) => update((x) => ({ ...x, estSales }))} done={done} />;
     if (key === 'growth') return (done) => <InlineText label={P.growthQ} unit="%" inputMode="decimal" value={s.growth} onCommit={(growth) => update((x) => ({ ...x, growth: growth.replace(/%/g, '').trim() }))} done={done} />;
@@ -178,16 +202,17 @@ export function ProjectionsPage() {
     if (key === 'fresh') return (done) => <InlineBool label={P.freshShort} checked={s.limitCase === 'fresh'} onChange={(on) => update((x) => ({ ...x, limitCase: on ? 'fresh' : '' }))} done={done} />;
     return undefined;
   };
-  const said = caseOf(s, box, today, marks);
-  const lefts = p.needs.map((n) => headOf(needGo(n, s).to));
-  const chapters: ReviewChapter[] = [...RAIL.map((h) => { const left = lefts.filter((x) => x === h.id).length;
-    const sumData = sumsOf(h.id, s, v, toMore);
+  // REVIEW3 and FLOW3: the case beside the walk, a chapter a step with its answers as typed, each a tap to its own box, the
+  // engine's sums under them, and the answer its last stop.
+  const said = caseOf(s, box, today, marks, way);
+  const chapters: ReviewChapter[] = [...railIds.map((id) => { const left = leftsOf(id).length, lines = said[id] ?? [];
+    const sumData = sumsOf(id, s, v, toMore);
     return {
-      id: h.id,
-      name: P[h.word],
+      id,
+      name: nameOf(id),
       left,
-      lines: said[h.id].map((l) => { const inl = lineInline(l.key); return inl ? { ...l, inline: inl } : l; }),
-      done: !left && said[h.id].length > 0,
+      lines: lines.map((l) => { const inl = lineInline(l.key); return inl ? { ...l, inline: inl } : l; }),
+      done: !left && lines.length > 0,
       ...(sumData.sums ? { sums: sumData.sums } : {}),
       ...(sumData.assumed ? { assumed: sumData.assumed.map((a) => { const inl = lineInline(a.id); return inl ? { ...a, inline: inl } : a; }) } : {}),
     };
@@ -195,6 +220,8 @@ export function ProjectionsPage() {
     { id: 'result', name: P.result, left: 0, done: ready, lines: [], stop: true, key: ready ? v.limit.text : undefined,
       sums: ready && <>{v.limits.map((l) => <Total key={l.key} label={l.label} value={l.text} quiet={!l.main} testid={l.main ? 'proj-review-limit' : undefined} />)}
         <p class="review-note mt-2">{v.verdict}</p></> }];
+  const steps = [...railIds, 'result'];
+  const at = Math.max(0, steps.indexOf(step));
 
   const projKpis: SheetKpi[] = [
     { id: 'last', label: 'Last sales', value: s.books.last.sales.trim() ? `₹${tidyAmount(s.books.last.sales)}` : undefined },
@@ -213,17 +240,37 @@ export function ProjectionsPage() {
     glance: projDocument ? <PaperPart doc={projDocument} part="Summary" testid="proj-glance" /> : undefined,
   } : undefined;
 
-  const visibleOrder = pro ? ['books', 'growth', 'proj-loans', 'proj-business', 'result'] : ['books', 'growth', 'result'];
-  const vAt = Math.max(0, visibleOrder.indexOf(step));
-  const prevId = visibleOrder[vAt - 1];
-  const nextId = visibleOrder[vAt + 1];
+  // Back and Continue (FLOW3; walk-and-space, repeat 2): the step's empty boxes named first, one tap to each; a second press
+  // carries on. Back keeps every answer. From a step off the walk (a Professional step opened from the rail), the nearest.
+  const pos = ALL.indexOf(step);
+  const nextId = order.find((id) => ALL.indexOf(id) > pos), prevId = [...order].reverse().find((id) => ALL.indexOf(id) < pos);
+  const [push, setPush] = useState(0), [warned, setWarned] = useState<string>();
+  const pageEmpty = () => leftsOf(step).filter((l) => !!root.current?.querySelector(`[data-step="${step}"] #${CSS.escape(l.to)}`)).map((l) => ({ label: l.what, to: l.to }));
+  const empties = warned === step ? pageEmpty() : [];
+  useEffect(() => {
+    if (!push || step === 'result') return;
+    const wrong = !!root.current?.querySelector(`[data-step="${step}"] [aria-invalid="true"]`);
+    if ((pageEmpty().length || wrong) && warned !== step) { setWarned(step); return; }
+    if (nextId) goStep(nextId);
+  }, [push]);
+
+  const ways = P.walk.ways.filter((w) => w.value !== 'cma' || fromCma || way === 'cma');
+  const cols = pastColumns(s);
+  const why = (id: string) => (isBook(id) ? P.walk.bookWhy(s.audited !== 'no', BOOK_STEPS.find((b) => b.id === id)!.part, way === 'read')
+    : id === 'who' ? P.borrowerHint : P.walk.why[id]);
+  const section = (id: string, body: ComponentChildren, m?: More) => <section key={id} data-step={id} hidden={step !== id} aria-labelledby={`step-${id}-h`} class="@container max-w-3xl">
+    <h2 id={`step-${id}-h`} tabIndex={-1} class="text-lg font-semibold text-ink outline-none new:text-title new:font-medium">{isBook(id) ? F.heads[id] : P.walk.heads[id]}</h2>
+    {why(id) && <p class="mt-1 max-w-prose text-base text-ink-muted text-pretty">{why(id)}</p>}
+    {m && <MoreLine pre={`head-${id}`} more={m} pro={pro} onTurn={turn} />}
+    {body}
+  </section>;
 
   return <ExampleScope c={PROJ_CASE} on={ex.on}><div ref={root} data-mode={pro ? 'pro' : 'simple'} data-step-now={step}>
     <ModuleShell
       wide={step === 'result'}
-      steps={PROJ_STEPS.map((st, idx) => ({ ...st, done: !!chapters[idx]?.done }))}
+      steps={steps.map((id, idx) => ({ id, name: nameOf(id), done: !!chapters[idx]?.done }))}
       at={at}
-      onGo={goHead}
+      onGo={(i) => { const id = steps[i]; if (id) goStep(id); }}
       barLabel="Steps of the projections"
       barTid={(id) => `proj-bar-${id}`}
       sheet={{
@@ -244,53 +291,42 @@ export function ProjectionsPage() {
         findings: projFindings,
       }}
       head={<>
-      <ModeRow actions={<>{(ex.on || (!held.on && !c.typed && !c.undoable)) && <ExampleLink c={PROJ_CASE} onLoad={ex.load} onClear={ex.clear} row />}{!ex.on && <StartLine c={c} bare><ClientLink f={cf} />{fromCma && <button type="button" data-testid="proj-from-cma" class={LINK_BUTTON} onClick={bring}>{P.fromCma}</button>}</StartLine>}</>}><ModeSwitch ways={WAYS} at={pro ? 'pro' : 'simple'} extraCount={step === 'books' ? countMore(more.books) : step === 'proj-loans' ? countMore(more.loans) : step === 'proj-business' ? countMore(more.business) : 0} onPick={(m) => toWay(m === 'pro')} /></ModeRow>
+      <ModeRow actions={<>{(ex.on || (!held.on && !c.typed && !c.undoable)) && <ExampleLink c={PROJ_CASE} onLoad={ex.load} onClear={ex.clear} row />}{!ex.on && <StartLine c={c} bare><ClientLink f={cf} /></StartLine>}</>}><ModeSwitch ways={WAYS} at={pro ? 'pro' : 'simple'} extraCount={step === 'books' ? countMore(more.books) : step === 'proj-loans' ? countMore(more.loans) : step === 'proj-business' ? countMore(more.business) : 0} onPick={(m) => toWay(m === 'pro')} /></ModeRow>
       <h1 class="sr-only">{P.title}</h1>
       <Resume held={held} lines={kept && [kept.doc?.name, kept.estSales.trim() ? `${P.estSales(projYears(kept.startYear).est)}: ₹${kept.estSales}` : undefined]} />
       <ClientBand f={cf} />
-      {brought && <p role="status" class={HINT}>{P.fromCmaDone}</p>}
       </>}
     >
-      <div class="mt-4">
-      <div data-step="books" hidden={step !== 'books'}>
-      <Head id="books" title={P.books} more={more.books} pro={pro} onTurn={turn}>
+      <div class="mt-6">
+      {section('books', <>
         {pro && <div class="mt-4"><ProSlot id="fld-proj-year" mine={s.startYear !== today} reason={P.yearToday} onBack={() => update((x) => ({ ...x, startYear: today }))}>
           <Choice name="fld-proj-year" legend={P.year} value={String(s.startYear)} onChange={(y) => update((x) => ({ ...x, startYear: Number(y) }))}
             options={[today - 1, today, today + 1].map((y) => ({ value: String(y), label: projYears(y).est, hint: y === today ? P.yearToday : P.yearOther(projYears(y).last) }))} />
         </ProSlot></div>}
-        <Choice name="fld-proj-audited" legend={P.auditedQ} options={P.audited.map((o) => ({ ...o }))} value={s.audited || undefined} columns
+        <Choice name="fld-proj-audited" legend={P.auditedQ} quiet={!pro} options={P.audited.map((o) => ({ ...o }))} value={s.audited || undefined} columns
           onChange={(audited) => update((x) => ({ ...x, audited }))} />
-        {/* Who runs the business opens once the books' kind is chosen: the next question in the page's order, so the page opens
-            with the 28 questions of its baseline (scripts/load-baseline.json, PROJ1b). */}
-        {s.audited && <>
-          <Choice name="fld-proj-borrower" legend={P.borrower} options={BORROWERS.map((b) => ({ value: b.id, label: b.label }))} value={s.borrower || undefined} columns
-            onChange={(borrower) => update((x) => ({ ...x, borrower }))} />
-          <p class={HINT}>{P.borrowerHint}</p>
-        </>}
-        {/* Typed or read, one at a time as on the CMA's front (Front.tsx): the reader is its own #read, the grid shows again on "Type them". */}
-        {reading ? <div class="mt-6">
-          <ReadStatement s={cmaFrom(s)} title={P.readTitle} asks update={(f) => update((x) => { const b = booksFromCma(f(cmaFrom(x)));
-            // FLOW1: a year before that is not asked keeps what was typed there, so answering back brings it back.
-            return b ? { ...x, books: ruledOut(x).has('before') ? { ...b, before: x.books.before } : b } : x; })} />
-          <button type="button" data-testid="proj-type" class={LINK_BUTTON} onClick={() => setReading(false)}>{P.typeThem}</button>
-        </div> : <div id="read" class="mt-6">
-          <BooksGrid s={s} update={update} />
-          <button type="button" data-testid="proj-read" class={`${LINK_BUTTON} mt-4`} onClick={() => setReading(true)}>{P.readTitle}</button>
-        </div>}
-      </Head>
-      </div>
-      <div data-step="growth" hidden={step !== 'growth'}>
-      <Section id="growth" title={P.growth}>
-        <div class="mt-4 grid max-w-xl gap-4 sm:grid-cols-2">
-          <TextField id="fld-proj-est" label={P.estSales(fy.est)} hint={P.estHint} unit="₹" inputMode="decimal" value={s.estSales} tidy={tidyAmount}
-            invalid={bad(s.estSales)} said={bad(s.estSales) ? FIX.amount : undefined} onCommit={(estSales) => update((x) => ({ ...x, estSales }))} />
-          <TextField id="fld-proj-growth" label={P.growthQ} hint={P.growthHint} unit="%" inputMode="decimal" value={s.growth}
-            invalid={badPct(s.growth)} said={badPct(s.growth) ? FIX.pct : undefined} onCommit={(growth) => update((x) => ({ ...x, growth: growth.replace(/%/g, '').trim() }))} />
-        </div>
-      </Section>
-      </div>
-      <div data-step="proj-loans" hidden={step !== 'proj-loans'}>
-      <Head id="proj-loans" title={P.moreLoans} more={more.loans} pro={pro} onTurn={turn}>
+      </>, more.books)}
+      {section('who', <Choice name="fld-proj-borrower" legend={P.borrower} quiet options={BORROWERS.map((b) => ({ value: b.id, label: b.label }))} value={s.borrower || undefined} columns
+        onChange={(borrower) => update((x) => ({ ...x, borrower }))} />)}
+      {section('way', <>
+        <Choice name="fld-proj-way" legend={P.walk.heads.way} quiet options={ways.map((w) => ({ value: w.value, label: w.label, hint: w.hint }))} value={way || undefined}
+          onChange={(w) => pickWay(w as NonNullable<ProjState['way']>)} />
+        {way === 'cma' && <p role="status" data-testid="proj-from-cma-done" class={`${HINT} mt-3`}>{P.fromCmaDone}</p>}
+        {/* Read, as on the CMA's statement step (Read.tsx): the figures land in the book steps after it, each to be checked. */}
+        {way === 'read' && <div class="mt-6"><ReadStatement s={cmaFrom(s)} title={P.readTitle} asks update={(f) => update((x) => { const b = booksFromCma(f(cmaFrom(x)));
+          // FLOW1: a year before that is not asked keeps what was typed there, so answering back brings it back.
+          return b ? { ...x, books: ruledOut(x).has('before') ? { ...b, before: x.books.before } : b } : x; })} /></div>}
+      </>)}
+      {BOOK_STEPS.map((b) => section(b.id, <BookLedger step={b.id} years={cols.map((c) => ({ id: c.id, fy: c.fy }))} pre="fld-proj" tid="proj" latest="last"
+        value={(y, h) => s.books[y as PastId][h]} onCell={(y, h, t) => setCell(y as PastId, h, t)} totals={(y) => booksTotals(s, y as PastId)}
+        wrong={(y, h) => (bad(s.books[y as PastId][h]) ? 'unread' : undefined)} />))}
+      {section('growth', <div class="mt-4 grid max-w-xl gap-4 sm:grid-cols-2">
+        <TextField id="fld-proj-est" label={P.estSales(fy.est)} hint={P.estHint} unit="₹" inputMode="decimal" value={s.estSales} tidy={tidyAmount}
+          invalid={bad(s.estSales)} said={bad(s.estSales) ? FIX.amount : undefined} onCommit={(estSales) => update((x) => ({ ...x, estSales }))} />
+        <TextField id="fld-proj-growth" label={P.growthQ} hint={P.growthHint} unit="%" inputMode="decimal" value={s.growth}
+          invalid={badPct(s.growth)} said={badPct(s.growth) ? FIX.pct : undefined} onCommit={(growth) => update((x) => ({ ...x, growth: growth.replace(/%/g, '').trim() }))} />
+      </div>)}
+      {section('proj-loans', <>
         {/* The term loans' rate and instalment only once the books show a loan owed (Rahul, 28-11-2026: a choice rules out
             what does not apply; model.ts `asksTermLoans`). Blank, each is read from the books. */}
         {pro && <div class="mt-4 max-w-xl space-y-6">
@@ -307,12 +343,10 @@ export function ProjectionsPage() {
             invalid={bad(s.tlEmi)} said={bad(s.tlEmi) ? FIX.amount : undefined} onCommit={(tlEmi) => update((x) => ({ ...x, tlEmi }))} />
           </ProSlot>}
         </div>}
-      </Head>
-      </div>
-      <div data-step="proj-business" hidden={step !== 'proj-business'}>
-      <Head id="proj-business" title={P.moreBusiness} more={more.business} pro={pro} onTurn={turn}>
+      </>, more.loans)}
+      {section('proj-business', <>
         {pro && <div class="mt-4 space-y-5">
-          <div class="grid max-w-xl gap-4 sm:grid-cols-2">{pastColumns(s).map((c) =>
+          <div class="grid max-w-xl gap-4 sm:grid-cols-2">{cols.map((c) =>
             <TextField key={c.id} id={`fld-proj-intangibles-${c.id}`} label={P.intangibles(c.name)} hint={P.intangiblesHint} unit="₹" inputMode="decimal" value={s.intangibles[c.id]} tidy={tidyAmount}
               invalid={bad(s.intangibles[c.id])} said={bad(s.intangibles[c.id]) ? FIX.amount : undefined} onCommit={(t) => update((x) => ({ ...x, intangibles: { ...x.intangibles, [c.id]: t } }))} />)}</div>
           {/* T13 (LAW1b): a firm’s partners, only once the business is said to be a firm. */}
@@ -330,17 +364,18 @@ export function ProjectionsPage() {
             <span>{P.fresh}<span class="block text-sm text-ink-muted">{P.freshHint}</span></span>
           </label>
         </div>}
-      </Head>
-      </div>
-      {step !== 'result' && (
-        <div class="no-print mt-10 flex flex-wrap items-center gap-2 max-w-[40rem]">
+      </>, more.business)}
+      {step !== 'result' && <div class="no-print mt-10 max-w-[40rem]">
+        <Empties list={empties} onGo={(to) => box(to)()} testid="proj-empty" />
+        <div class="flex flex-wrap items-center gap-2">
+          {nextId === 'result' ? <button type="button" data-testid="proj-next" class={NEXT} onClick={() => goStep('result')}>{P.walk.see}</button>
+            : nextId && <button type="button" data-testid="proj-next" class={NEXT} onClick={() => setPush((n) => n + 1)}>{warned === step ? GO.anyway : GO.next}</button>}
           {prevId && <button type="button" data-testid="proj-back" class={BUTTON} onClick={() => goStep(prevId)}>{GO.back}</button>}
-          {nextId && <button type="button" data-testid="proj-next" class={`ml-auto ${FILLED.replace('sm:min-h-0', '')}`} onClick={() => goStep(nextId)}>{nextId === 'result' ? P.result : GO.next}</button>}
         </div>
-      )}
+      </div>}
     </div>
     <div data-step="result" hidden={step !== 'result'}>
-    <Result s={s} p={p} update={update} mark={(id, was) => setMarks((m) => ({ ...m, [id]: was }))} />
+    <Result s={s} p={p} update={update} mark={(id, was) => setMarks((m) => ({ ...m, [id]: was }))} first={books[0]?.to} />
     <div class="min-w-0 max-w-[56rem]">
       {v && <>
         <RatioYears rows={v.ratios} id="proj-ratio-years" testid="proj-ratio-years" title={P.ratiosTitle} lede={P.ratiosLede} />
@@ -352,68 +387,47 @@ export function ProjectionsPage() {
       {v && <section data-testid="proj-to-cma" class="mt-10 rounded-card border border-line p-6">
         <h2 class="text-sub font-semibold text-ink">{P.toCma}</h2>
         <p class="mt-1 text-base text-ink-muted text-pretty">{P.toCmaLine}</p>
-        <a href="/cma/" data-testid="proj-make-cma" class={`${LINK} mt-2`} onClick={() => { keepDraft('cma', cmaFrom(s, p.p)); keepDraft('cma-way', 'type'); }}>{P.toCma}</a>
+        <a href="/cma/" data-testid="proj-make-cma" class={`${LINK} mt-2`} onClick={() => { keepDraft('cma', cmaFrom(s, p.p), cmaBlank(0)); keepDraft('cma-way', 'type'); }}>{P.toCma}</a>
       </section>}
     </div>
-    <div class="no-print mt-10 flex flex-wrap items-center gap-2">
-      <button type="button" data-testid="proj-back" class={BUTTON} onClick={() => goStep(visibleOrder[visibleOrder.length - 2] ?? 'growth')}>{GO.back}</button>
-    </div>
+    {prevId && <div class="no-print mt-10 flex flex-wrap items-center gap-2">
+      <button type="button" data-testid="proj-back" class={BUTTON} onClick={() => goStep(prevId)}>{GO.back}</button>
+    </div>}
     </div>
     <AnswerBar desk to="result" testid="proj-answer-bar" text={v ? `${P.limitLabel(v.limit.fy)}: ${v.limit.text}. ${v.verdict}` : statusText(p)} />
     </ModuleShell>
   </div></ExampleScope>;
 }
 
-/** The past years typed, heads down and years across, each year's subtotals and whether its two sides balance. */
-function BooksGrid({ s, update }: { s: ProjState; update: Update }) {
-  const cols = pastColumns(s);
-  const set = (y: PastId, h: HeadId, t: string) => update((x) => ({ ...x, books: { ...x.books, [y]: { ...x.books[y], [h]: t } } }));
-  const ii = HEADS.filter((h) => h.form === 'II'), iii = HEADS.filter((h) => h.form === 'III');
-  const owe = iii.slice(0, iii.findIndex((h) => h.id === 'netBlock')), own = iii.slice(owe.length);
-  const t = Object.fromEntries(cols.map((c) => [c.id, booksTotals(s, c.id)])) as Record<PastId, ReturnType<typeof booksTotals>>;
-  const grid = `grid items-center gap-x-2 ${cols.length === 2 ? 'grid-cols-[minmax(0,1fr)_7.5rem_7.5rem] sm:grid-cols-[minmax(0,1fr)_10rem_10rem]' : 'grid-cols-[minmax(0,1fr)_9rem] sm:grid-cols-[minmax(0,1fr)_11rem]'}`;
-  const rows = (hs: readonly (typeof HEADS)[number][]) => hs.map((h) => <div key={h.id} class={`${grid} min-h-12 border-b border-line py-1`}>
-    <span class="text-base text-ink">{h.label}</span>
-    {cols.map((c) => <CellInput key={c.id} id={`fld-proj-${c.id}-${h.id}`} name={`${h.label}, ${c.fy}`} value={s.books[c.id][h.id]} onCommit={(v) => set(c.id, h.id as HeadId, v)} tidy={tidyAmount} />)}
-  </div>);
-  const sub = (label: string, k: 'grossProfit' | 'netProfit' | 'liabilities' | 'assets') => <div class={`${grid} min-h-11 bg-ink/6 px-1 text-base font-semibold text-ink`}>
-    <span>{label}</span>{cols.map((c) => <span key={c.id} class="text-right num">{t[c.id][k] === undefined ? '—' : tidyAmount(String(t[c.id][k]))}</span>)}</div>;
-  return <div data-testid="proj-books" class="space-y-8">
-    <div class={`${grid} text-sm font-medium text-ink-muted`}><span /><>{cols.map((c) => <span key={c.id} class="text-right">{c.name}</span>)}</></div>
-    <section aria-label={P.pl}><h3 class="text-sub font-semibold text-ink">{P.pl}</h3>{rows(ii)}{sub(P.grossProfit, 'grossProfit')}{sub(P.netProfit, 'netProfit')}</section>
-    <section aria-label={P.bs}><h3 class="text-sub font-semibold text-ink">{P.bs}</h3>
-      <h4 class="mt-3 text-base font-semibold text-ink-muted">{P.liabilities}</h4>{rows(owe)}{sub(P.liabilities, 'liabilities')}
-      <h4 class="mt-6 text-base font-semibold text-ink-muted">{P.assets}</h4>{rows(own)}{sub(P.assets, 'assets')}
-      {cols.map((c) => { const x = t[c.id], d = x.differs;
-        return <p key={c.id} data-testid={`proj-balance-${c.id}`} role="status" class={`mt-3 text-base font-medium ${d === undefined ? 'text-ink-muted' : !d ? 'text-ink' : 'text-bad'}`}>
-          {cols.length > 1 ? `${c.fy}: ` : ''}{d === undefined ? P.sidesWait(HEADS.filter((h) => !s.books[c.id][h.id].trim()).length)
-            : !d ? P.balances(`₹${tidyAmount(String(x.assets))}`) : P.differs(`₹${tidyAmount(String(Math.abs(d)))}`, d > 0)}</p>; })}
-    </section>
-  </div>;
-}
-
-/** The four heads, as the page's sections name them. */
-const RAIL = [{ id: 'books', word: 'books' }, { id: 'growth', word: 'growth' }, { id: 'proj-loans', word: 'moreLoans' }, { id: 'proj-business', word: 'moreBusiness' }] as const;
-type RailId = (typeof RAIL)[number]['id'];
-/** The head a box sits under, by its id (`needGo`'s `to`). */
-const headOf = (id: string): RailId => (/^fld-proj-(growth|est)$/.test(id) ? 'growth' : /^fld-proj-(tlRate|wcRate|tlEmi)$/.test(id) ? 'proj-loans'
-  : /^fld-proj-(partners|intangibles|existing|quasi|collateral|fresh)/.test(id) ? 'proj-business' : 'books');
-/** Every answer given, read back as typed under its head (RAIL1); `box(id)` is the way to its box. */
-function caseOf(s: ProjState, box: (id: string) => () => void, today: number, marks: Partial<Record<LeverId, string>>): Record<RailId, ReviewLine[]> {
+/** The step a box sits under, by its id (`needGo`'s `to`): a book's box under its book step. */
+const headOf = (id: string): string => {
+  const cell = /^fld-proj-(?:last|before)-(\w+)$/.exec(id);
+  if (cell && HEADS.some((h) => h.id === cell[1])) return bookOf(cell[1] as HeadId);
+  return /^fld-proj-borrower/.test(id) ? 'who' : /^fld-proj-way/.test(id) ? 'way' : /^fld-proj-(growth|est)$/.test(id) ? 'growth'
+    : /^fld-proj-(tlRate|wcRate|tlEmi)$/.test(id) ? 'proj-loans' : /^fld-proj-(partners|intangibles|existing|quasi|collateral|fresh)/.test(id) ? 'proj-business' : 'books';
+};
+/** Every answer given, read back as typed under its step (RAIL1); `box(id)` is the way to its box. */
+function caseOf(s: ProjState, box: (id: string) => () => void, today: number, marks: Partial<Record<LeverId, string>>, way: string): Record<string, ReviewLine[]> {
   const e = (key: string, label: string, text: string | false | undefined, id = `fld-proj-${key}`, limit?: string): ReviewLine[] => (text ? [{ key, label, text, go: box(id), ...(limit ? { limit } : {}) }] : []);
   // A figure typed wrong and kept in its box (REVIEW3): flagged on its line with the fix its box says.
   const amt = (t: string | undefined) => (bad(t ?? '') ? FIX.amount : undefined), pct = (t: string) => (badPct(t) ? FIX.pct : undefined);
   // A figure the engine cannot read is read back as typed, never dressed as rupees or a rate (REVIEW3).
   const rs = (t: string | undefined) => !!t?.trim() && (bad(t) ? t.trim() : `₹${t.trim()}`), pc = (t: string) => !!t.trim() && (badPct(t) ? t.trim() : `${t.trim()}%`);
-  const years = pastColumns(s);
+  const years = pastColumns(s), two = years.length > 1;
+  // A book step reads back last year's figures, head by head; the year before, when asked, in one line under the sales.
+  const book = Object.fromEntries(BOOK_STEPS.map((b) => [b.id, [
+    ...b.heads.flatMap((h) => e(`cell-last-${h}`, two ? `${labelOf(h)}, ${years.find((c) => c.id === 'last')!.fy}` : labelOf(h), rs(s.books.last[h]), `fld-proj-last-${h}`, amt(s.books.last[h]))),
+    ...(b.id === 'b-in' && two ? (() => { const row = s.books.before, n = HEADS.filter((h) => row[h.id].trim()).length, c = years.find((x) => x.id === 'before')!;
+      const wrong = HEADS.filter((h) => bad(row[h.id]));
+      return e('books-before', c.fy, !!n && (row.sales.trim() ? `${P.salesShort} ${rs(row.sales)}` : P.typedN(n)), `fld-proj-before-${wrong[0]?.id ?? 'sales'}`,
+        wrong.length ? FIX.cells(wrong.map((h) => h.label)) : undefined); })() : []),
+  ]]));
   return {
     books: [...e('year', P.year, s.startYear !== today && projYears(s.startYear).est),
-      ...e('audited', P.booksShort, !!s.audited && P.audited.find((o) => o.value === s.audited)?.label),
-      ...e('borrower', P.borrowerShort, !!s.borrower && BORROWERS.find((b) => b.id === s.borrower)?.label),
-      ...years.flatMap((c) => { const row = s.books[c.id], n = HEADS.filter((h) => row[h.id].trim()).length;
-        const wrong = HEADS.filter((h) => bad(row[h.id])), first = wrong[0]?.id ?? 'sales';
-        return e(`books-${c.id}`, c.fy, !!n && (row.sales.trim() ? `${P.salesShort} ${rs(row.sales)}` : P.typedN(n)), `fld-proj-${c.id}-${first}`,
-          wrong.length ? FIX.cells(wrong.map((h) => h.label)) : undefined); })],
+      ...e('audited', P.booksShort, !!s.audited && P.audited.find((o) => o.value === s.audited)?.label)],
+    who: e('borrower', P.borrowerShort, !!s.borrower && BORROWERS.find((b) => b.id === s.borrower)?.label),
+    way: e('way', P.walk.shorts.way, !!way && P.walk.ways.find((w) => w.value === way)?.label),
+    ...book,
     growth: [...e('est', P.estShort, rs(s.estSales), undefined, amt(s.estSales)), ...e('growth', P.growthQ, pc(s.growth), undefined, pct(s.growth))],
     'proj-loans': [...e('tlRate', P.tlRate, pc(s.tlRate), undefined, pct(s.tlRate)), ...e('wcRate', P.wcRate, pc(s.wcRate), undefined, pct(s.wcRate)),
       ...e('tlEmi', P.tlEmiShort, rs(s.tlEmi), undefined, amt(s.tlEmi))],
@@ -426,13 +440,15 @@ function caseOf(s: ProjState, box: (id: string) => () => void, today: number, ma
   };
 }
 
-/** A chapter's sums and assumptions, the engine's figures as the view says them (rule 12): each year's net profit and where the
- * balance sheet stands, this year's growth from the estimate, and the rates and repayment the page took where none was typed. */
-function sumsOf(id: RailId, s: ProjState, v: ProjPreview['view'], more: (id: string) => (e: Event) => void): Pick<ReviewChapter, 'sums' | 'assumed'> {
-  if (id === 'books') {
-    const rows = pastColumns(s).map((c) => ({ c, x: booksTotals(s, c.id) })).filter(({ x }) => x.netProfit !== undefined);
-    return rows.length ? { sums: <>{rows.map(({ c, x }) => <Total key={c.id} quiet label={`${P.netProfit}, ${c.fy}`} value={`₹${tidyAmount(String(x.netProfit))}`}
-      note={x.differs ? P.differsShort(`₹${tidyAmount(String(Math.abs(x.differs)))}`) : undefined} />)}</> } : {};
+/** A chapter's sums and assumptions, the engine's figures as the view says them (rule 12): each year's net profit under the
+ * profit and loss account's last step, what the business owns and whether the two sides agree under the balance sheet's,
+ * this year's growth from the estimate, and the rates and repayment the page took where none was typed. */
+function sumsOf(id: string, s: ProjState, v: ProjPreview['view'], more: (id: string) => (e: Event) => void): Pick<ReviewChapter, 'sums' | 'assumed'> {
+  if (id === 'b-int' || id === 'b-current') {
+    const k = id === 'b-int' ? 'netProfit' : 'assets', label = id === 'b-int' ? P.netProfit : P.assets;
+    const rows = pastColumns(s).map((c) => ({ c, x: booksTotals(s, c.id) })).filter(({ x }) => x[k] !== undefined);
+    return rows.length ? { sums: <>{rows.map(({ c, x }) => <Total key={c.id} quiet label={`${label}, ${c.fy}`} value={`₹${tidyAmount(String(x[k]))}`}
+      note={k === 'assets' && x.differs ? P.differsShort(`₹${tidyAmount(String(Math.abs(x.differs)))}`) : undefined} />)}</> } : {};
   }
   if (!v) return {};
   if (id === 'growth') return s.estSales.trim() && !bad(s.estSales) ? { sums: <Total quiet label={P.growthThis} value={v.growth.est} /> } : {};
@@ -445,19 +461,20 @@ function sumsOf(id: RailId, s: ProjState, v: ProjPreview['view'], more: (id: str
 }
 
 /** Where the first thing still needed is answered: the books' choice, who runs the business, the growth, a box under More
- * options, or the books themselves. */
-function needGo(n: string, s: ProjState): { to: string; onClick?: (e: Event) => void } {
+ * options, or the books themselves (`first`, the first box of them left; else how they are given). */
+function needGo(n: string, s: ProjState, first?: string): { to: string; onClick?: (e: Event) => void } {
   if (n.startsWith('Whether')) return { to: 'fld-proj-audited' };
   if (n.startsWith('Who runs')) return { to: 'fld-proj-borrower' };
   // A figure typed and kept that the engine cannot read goes to its own box, never to the books (REVIEW3).
   if (/growth rate/.test(n)) return { to: 'fld-proj-growth' };
   if (n.startsWith('This year’s sales')) return { to: 'fld-proj-est' };
   if (n.startsWith('How the term loans')) return { to: 'fld-proj-last-tlDue12' };
+  if (n.startsWith('Last year’s sales')) return { to: 'fld-proj-last-sales' };
   const more = n.startsWith('The term loans’ rate') ? 'fld-proj-tlRate' : n.startsWith('The cash-credit rate') ? 'fld-proj-wcRate'
     : n.startsWith('The partners’') ? 'fld-proj-partners-pay' : n.startsWith('The interest to partners') ? 'fld-proj-partners-interest' : n.startsWith('The rate of interest to partners') ? 'fld-proj-partners-rate'
     : /instalment/.test(n) ? 'fld-proj-tlEmi' : n.startsWith('The intangible') ? 'fld-proj-intangibles-last' : n.startsWith('The limit you have now') ? 'fld-proj-existing'
     : n.startsWith('The collateral') ? 'fld-proj-collateral' : n.startsWith('The year') ? 'fld-proj-year' : undefined;
-  return more ? { to: more, onClick: toMore(more) } : { to: 'read' };
+  return more ? { to: more, onClick: toMore(more) } : { to: first ?? (s.way || s.audited ? 'fld-proj-last-sales' : 'fld-proj-way') };
 }
 
 /** The check that makes it work (MEND1d; the DSCR's, the report's and the eligibility's carried): the count, the cause
@@ -479,7 +496,7 @@ function ProjCheck({ m, cannot, onUse }: { m: ProjMendView; cannot: string[]; on
 }
 
 /** The answer: the verdict, what is still needed, the limit against the borrowing and today's, and "Make it work". */
-function Result({ s, p, update, mark }: { s: ProjState; p: ProjPreview; update: Update; mark: (id: LeverId, was: string) => void }) {
+function Result({ s, p, update, mark, first }: { s: ProjState; p: ProjPreview; update: Update; mark: (id: LeverId, was: string) => void; first?: string }) {
   const v = p.view;
   const setLever = (id: LeverId, value: string) => update((x) => ({ ...x, levers: { ...x.levers, [id]: value } }));
   const ready = !!v && !p.blocked;
@@ -490,7 +507,7 @@ function Result({ s, p, update, mark }: { s: ProjState; p: ProjPreview; update: 
       {ready && v && <Verdict q={P.asked} id={v.misses || v.gap.length ? 'proj-misses' : 'proj-verdict'} work={workWords(v.misses, v.checks.filter((k) => k.verdict === 'wait').length, v.cashRunsOut)}
         rule={answerRule(!p.needs.length)} text={v.verdict} second />}
       {!ready && <Counter id="proj-status" result={p.blocked ? 'blocked' : p.needs.length ? 'provisional' : 'ready'} text={statusText(p)} rule answer
-        go={p.needs.length ? { ...needGo(p.needs[0], s), what: p.needs[0] } : undefined}>
+        go={p.needs.length ? { ...needGo(p.needs[0], s, first), what: p.needs[0] } : undefined}>
         {p.needs.length > 0 && <ul data-testid="proj-needs" aria-label="Still needed" class="mt-2 flex flex-wrap gap-2">
           {p.needs.slice(0, 8).map((n) => <li key={n} class={CHIP}>{n}</li>)}{p.needs.length > 8 && <li class={CHIP}>and {p.needs.length - 8} more</li>}</ul>}
       </Counter>}

@@ -30,6 +30,7 @@ import { isoDate } from '../download';
 import { MoreLine, countMore, keepPlace } from '../worked/Assumed';
 import { cellBad, existingProblem, CaseBox, CmaHow, CollateralBox, Download, ExistingBox, Grid, IntangiblesBox, Lead, QuasiBox, Result, TaxByBox, YearBox, type Was } from './Cma';
 import { ReadStatement } from './Read';
+import { BookLedger } from './BookLedger';
 import { Empties, GO } from '../worked/go';
 import { FULL, gapWords, gapsOf, type Gap } from './gaps';
 import { fitted, rulesFor, type CmaWay } from './choices';
@@ -256,7 +257,7 @@ function CmaOne({ example, onLoad, onClear }: { example: boolean; onLoad: () => 
       {pro && <div class="mt-8 grid gap-6"><YearBox s={s} update={update} /><TaxByBox s={s} update={update} was={was} /></div>}
     </>,
     statement: () => <div class="mt-2"><ReadStatement s={s} update={update} title={F.readTitle} /></div>,
-    ...(Object.fromEntries(BOOK_IDS.map((b) => [b, () => <BookLedger s={s} update={update} step={b} years={shownYears} fyOf={fyOf} gaps={gaps}
+    ...(Object.fromEntries(BOOK_IDS.map((b) => [b, () => <CmaLedger s={s} update={update} step={b} years={shownYears} fyOf={fyOf} gaps={gaps}
       foot={!pro && <div class="mt-4 -ml-1 flex flex-wrap items-center gap-2">
         {nYears < 3 && <button type="button" data-testid="cma-add-year" class={QUIET} onClick={addYear}>{F.addYear(fyOf(AUD[nYears]))}</button>}
         {nYears > 1 && <button type="button" data-testid="cma-remove-year" class={LINK_BUTTON} onClick={removeYear}>{F.removeYear(fyOf(AUD[nYears - 1]))}</button>}
@@ -264,7 +265,7 @@ function CmaOne({ example, onLoad, onClear }: { example: boolean; onLoad: () => 
           <button type="button" data-testid="cma-remove-undo" class={LINK_BUTTON} onClick={putBack}>{F.undo}</button></p>}
       </div>}>
       {b === 'b-fixed' && (pro || intangiblesAsked) && <div class="mt-6"><IntangiblesBox s={s} update={update} years={shownYears} /></div>}
-    </BookLedger>])) as Record<BookStop, () => preact.ComponentChildren>),
+    </CmaLedger>])) as Record<BookStop, () => preact.ComponentChildren>),
     sales: () => <>
       {pro && way !== 'none' ? grids(AHEAD, yearA, setYearA, '-ahead') : <>
         <div class="mt-4 max-w-sm">
@@ -531,50 +532,10 @@ function WayMark({ way }: { way: Way }) {
   </svg>;
 }
 
-/**
- * One book step (FLOW3, the step demo's ledger): its heads down the side and a box for each audited year shown, the year
- * said once over its column; on a phone each head over its boxes. The engine's subtotals close the step that completes
- * them (gross profit after the costs, net profit after interest and tax, what it owes and owns, what it has), and the last
- * says whether the two sides balance, compared, never made to balance. A box the engine refuses says why under it.
- */
-function BookLedger({ s, update, step, years, fyOf, gaps, foot, children }: { s: CmaState; update: (f: (x: CmaState) => CmaState) => void; step: BookStop; years: YearId[];
+/** One book step of the CMA: the shared ledger (`BookLedger.tsx`, the projections' too) over the audited years shown. */
+function CmaLedger({ s, update, step, years, fyOf, gaps, foot, children }: { s: CmaState; update: (f: (x: CmaState) => CmaState) => void; step: BookStop; years: YearId[];
   fyOf: (y: YearId) => string; gaps?: Gap[]; foot?: preact.ComponentChildren; children?: preact.ComponentChildren }) {
-  const n = years.length;
-  // The label sits beside its boxes only when the ledger's own width leaves it room (a container query, not the window's:
-  // between the step bar and the rail the column is narrow on a wide screen too); else it stands over them, as on a phone.
-  const W = n === 1 ? { cols: 'grid-cols-1 @md:grid-cols-[minmax(0,1fr)_10rem]', one: '@md:col-span-1', gap: 'hidden @md:block' }
-    : n === 2 ? { cols: 'grid-cols-2 @min-[34rem]:grid-cols-[minmax(0,1fr)_repeat(2,9rem)]', one: '@min-[34rem]:col-span-1', gap: 'hidden @min-[34rem]:block' }
-    : { cols: 'grid-cols-3 @min-[39rem]:grid-cols-[minmax(0,1fr)_repeat(3,8.5rem)]', one: '@min-[39rem]:col-span-1', gap: 'hidden @min-[39rem]:block' };
-  const cols = W.cols;
-  const row = `grid items-start gap-x-2 gap-y-1 ${cols}`;
-  const whyAt = (y: YearId, h: HeadId) => gaps?.find((g) => g.year === y)?.why[h];
-  const t = Object.fromEntries(years.map((y) => [y, subtotals(s, y)])) as Record<YearId, ReturnType<typeof subtotals>>;
-  const sub = (label: string, pick: (y: YearId) => number | undefined, testid?: string) => <div data-testid={testid} class={`${row} mt-2 rounded-control bg-ink/4 px-2 py-2 text-base font-semibold text-ink`}>
-    <span class={`col-span-full ${W.one}`}>{label}</span>{years.map((y) => { const v = pick(y);
-      return <span key={y} data-testid={testid && `${testid}-${y}`} class="num text-right">{v === undefined ? '—' : rs(v)}</span>; })}</div>;
-  return <div data-testid={`cma-ledger-${step}`} class="@container mt-6 max-w-[40rem]">
-    <div aria-hidden="true" class={`${row} border-b border-line pb-2`}>
-      <span class={W.gap} />{years.map((y) => <span key={y} class="text-right text-sm font-medium text-ink-muted">{F.fyHead(fyOf(y))}</span>)}
-    </div>
-    {headsOf(step).map((h) => { const head = HEADS.find((x) => x.id === h)!, hint = 'hint' in head ? head.hint : undefined;
-      return <div key={h} class={`${row} border-b border-line py-3`}>
-        <label for={`fld-cma-${years[n - 1]}-${h}`} class={`col-span-full self-center text-base text-ink ${W.one}`}>{head.label}
-          {hint && <span class="block text-sm text-ink-muted">{hint}</span>}</label>
-        {years.map((y) => { const why = whyAt(y, h);
-          return <div key={y}><CellInput id={`fld-cma-${y}-${h}`} name={`${head.label}, ${fyOf(y)}`} value={s.figures[y][h]} onCommit={(v) => update((x) => cellInto(x, y, h, v))}
-            tidy={tidyAmount} decimal invalid={!!why} wrong={why === 'below' ? F.whyBelow : F.whyUnread} /></div>; })}
-      </div>; })}
-    {step === 'b-cost' && sub(F.grossProfit, (y) => t[y].grossProfit)}
-    {step === 'b-int' && sub(F.netProfit, (y) => t[y].netProfit, 'cma-books-np')}
-    {step === 'b-trade' && sub(F.liabilitiesTotal, (y) => t[y].liabilities)}
-    {step === 'b-current' && <>{sub(F.assetsTotal, (y) => t[y].assets)}
-      <ul class="mt-3 space-y-1">{years.map((y) => { const d = t[y].differs, left = HEADS.filter((h) => !s.figures[y][h.id]?.trim()).length;
-        return <li key={y} id={`cma-books-balance-${y}`} data-testid={y === LATEST ? 'cma-books-balance' : `cma-books-balance-${y}`} role="status" tabIndex={-1}
-          class={`text-base font-medium outline-none ${d === undefined ? 'text-ink-muted' : !d ? 'text-ink' : 'text-bad'}`}>
-          {n > 1 && <span class="font-semibold">{F.fyHead(fyOf(y))}: </span>}
-          {d === undefined ? F.sidesWait(left) : !d ? F.balances(rs(t[y].assets as number)) : F.differs(rs(Math.abs(d)), d > 0)}
-          {t[y].blocked && <span class="block text-sm text-bad">{t[y].blocked}</span>}</li>; })}</ul></>}
-    {children}
-    {foot}
-  </div>;
+  return <BookLedger step={step} years={years.map((y) => ({ id: y, fy: fyOf(y) }))} pre="fld-cma" tid="cma" latest={LATEST}
+    value={(y, h) => s.figures[y as YearId][h]} onCell={(y, h, v) => update((x) => cellInto(x, y as YearId, h, v))}
+    totals={(y) => subtotals(s, y as YearId)} wrong={(y, h) => gaps?.find((g) => g.year === y)?.why[h]} foot={foot}>{children}</BookLedger>;
 }
