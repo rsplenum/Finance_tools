@@ -61,12 +61,12 @@ describe('the privacy page against the code', () => {
     expect(text).toMatch(/seen the project report’s pages gather into a pile, so they do not do it again/);
     // SUBS2: the clients stay on the device (IndexedDB), and which one a tool is for, for the tab; the page says so.
     expect(text).toMatch(/The clients you keep under Your clients stay on your device too.*Nothing of a client is sent to us\./);
-    // REC1, every tool's paper since SUBS3: the record keeps its number and each version's fingerprint, never the answers; the page says so.
-    expect(text).toMatch(/For each paper you download, from any tool, it also keeps the paper’s number and, for each version, its date and a short fingerprint of the answers/);
-    // SUBS3: a client's work keeps its answers and each version's answers and paper in short, on the device; the page says so.
-    expect(text).toMatch(/for each paper you download for it, a version: the answers it was made from and what the paper said.*Nothing of a client is sent to us\./);
+    // REC1, every tool's document since SUBS3: the record keeps its number and each version's fingerprint, never the answers; the page says so.
+    expect(text).toMatch(/For each document you download, from any tool, it also keeps the document’s number and, for each version, its date and a short fingerprint of the answers/);
+    // SUBS3: a client's work keeps its answers and each version's answers and document in short, on the device; the page says so.
+    expect(text).toMatch(/for each document you download for it, a version: the answers it was made from and what the document said.*Nothing of a client is sent to us\./);
     // SUBS6: each project's latest PDF and the firm's look stay on the device too; the page says so.
-    expect(text).toMatch(/the latest clean PDF of each of its projects, so all its papers go out in one zip\. Your firm’s look, its name, address line, colour and logo, is kept on your device too/);
+    expect(text).toMatch(/the latest clean PDF of each of its projects, so all its documents go out in one zip\. Your firm’s look, its name, address line, colour and logo, is kept on your device too/);
     // The record outlives Clear all, so it holds the business's name only as a fingerprint (REC1 review); the page says both.
     expect(text).toMatch(/the business’s name only as a fingerprint\. .*These stay after Clear all/);
     // Answers stay on the device: first the project report (D-UX-341) and the DSCR made new (NEW1,
@@ -87,7 +87,7 @@ describe('the privacy page against the code', () => {
     expect(calls.sort()).toEqual(['site/src/account/api.ts', 'site/src/cma/Read.tsx', 'site/src/events.ts', 'site/src/pay.ts', 'site/src/report/Words.tsx']);
     // PAY1: a payment sends the tool's name, the report's level (PRICE2) and Razorpay's own numbers, never an answer.
     expect(read('site/src/pay.ts').match(/post<[^>]+>\('[^']+', \{[^}]*\}/g)?.map((c) => c.replace(/^.*', /, ''))).toEqual(['{ tool, level: o.level, order: o.order, payment: o.payment, signature: o.signature }', '{ tool, level }']);
-    expect(text).toMatch(/our server tells Razorpay only which tool’s paper it is \(for the project report, its level\) and its price/);
+    expect(text).toMatch(/our server tells Razorpay only which tool’s document it is \(for the project report, its level\) and its price/);
     expect(read('site/src/cma/Read.tsx')).toMatch(/JSON\.stringify\(\{ lines \}\)/);
     const keys = read('engine/narrative.ts').match(/export interface NarrativeInput \{([^}]+)\}/)?.[1].match(/\w+(?=:)/g);
     expect(keys).toEqual(['name', 'activity', 'address', 'constitution', 'scheme', 'stage', 'products', 'covers', 'finance', 'notes']);
@@ -129,7 +129,7 @@ describe('the privacy page on accounts (SUBS7, D-BIZ-39)', () => {
     expect(words(true)).toMatch(/only a fingerprint that cannot be turned back into either/);
   });
   it('states the ceilings and the days from the data file', () => {
-    expect(words(true)).toMatch(/up to 50 MB, and a paper up to 1\.4 MB/);
+    expect(words(true)).toMatch(/up to 50 MB, and a document up to 1\.4 MB/);
     expect(words(true)).toMatch(/a device unused for 365 days is signed out by itself/);
     expect(read('worker/src/account.ts')).toMatch(/DELETE FROM sessions WHERE seen < \?'\)\.bind\(now - SESSION_DAYS \* DAY\)/);
   });

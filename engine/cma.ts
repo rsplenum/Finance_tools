@@ -267,7 +267,7 @@ function flagsOf(years: CmaYear[], turnover: Turnover[], limit: number, proposed
   if (past.length) {
     const best = Math.max(...past);
     for (const y of ahead) if (isNum(y.growthPct) && y.growthPct > best + 1e-9)
-      flags.push({ id: `growth-${y.id}`, text: `${yearName(y.fy, y.kind)}: sales grow ${apart(y.growthPct, best).join('% > ')}%, the most in any audited year` });
+      flags.push({ id: `growth-${y.id}`, text: `${yearName(y.fy, y.kind)}: sales grow ${apart(y.growthPct, best).join('%, more than ')}%, the most in any audited year` });
   } else flags.push({ id: 'growth', text: 'Sales growth is not tested: it needs two audited years' });
   if (audited.length) for (const [k, what] of [['stockDays', 'stock'], ['debtorDays', 'debtor'], ['creditorDays', 'creditor']] as const) {
     const was = audited.map((y) => y[k]).filter(isNum);

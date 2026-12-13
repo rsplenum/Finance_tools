@@ -18,14 +18,14 @@ const T = new Map(tiles.map((t) => [t.id, t]));
 
 const SEGS: Seg[] = which === 'hero' ? [
   // UXR1 D15: a short headline, said in nine words; the jobs it once listed are links under it (index.astro, D14).
-  { w: 'Loan papers', obj: 'report' },
+  { w: 'Loan reports', obj: 'report' },
   { w: 'your bank reads', tail: ',' },
   { w: 'from your own figures', tail: '.' },
 ] : [
   { w: 'Read your business’s figures', tool: 'cma', obj: 'cma', tail: ',' },
   { w: 'know your loan', tool: 'schedule', obj: 'schedule', tail: ',' },
   { w: 'and' },
-  { w: 'have the papers ready', tool: 'report', obj: 'report' },
+  { w: 'have the documents ready', tool: 'report', obj: 'report' },
   { w: 'before you meet the lender', obj: 'lender', tail: '.' },
 ];
 

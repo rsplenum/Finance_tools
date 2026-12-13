@@ -182,7 +182,7 @@ export function mudraLine(s: ReportState): string {
   if (tl === undefined || wc === undefined) return 'Its level shows once the term loan and the working-capital limit are typed.';
   const v = mudraLevel(tl + wc);
   return v ? `${v.label}: the term loan and the limit come to ₹${rupees(tl + wc)}${v.onlyAfterTarun ? ', only for a borrower who has repaid a Tarun loan' : ''}.`
-    : `Term loan + limit = ₹${rupees(tl + wc)} > ₹${rupees(MUDRA.mostInAll)}, the most Mudra lends in all.`;
+    : `Term loan and limit come to ₹${rupees(tl + wc)}, more than the ₹${rupees(MUDRA.mostInAll)} Mudra lends in all.`;
 }
 /** Mudra's Tarun Plus, which asks whether a Tarun loan was repaid: above Tarun's most, or once ticked. */
 export const tarunAsked = (s: ReportState) => s.scheme === 'mudra' && (!!s.tarunRepaid || (amountOf(s.loan.amount) ?? 0) + (limitOf(s) ?? 0) > (MUDRA.levels.find((v) => v.id === 'tarun') as { upTo: number }).upTo);
@@ -379,11 +379,11 @@ export function aboveGapView(a: AboveGap): { unit: string; rows: { key: string; 
   const rate = `${+a.ratePct.toFixed(2)}%`;
   return a.times === undefined
     ? { unit: 'No year has stock and debtors above creditors.', rows: [{ key: 'limit', label: 'The limit you ask for', n: a.limit, text: `₹${inr(a.limit)}`, main: true }],
-      line: `Drawn in full, as the report takes it, all of it sits as cash and costs ₹${inr(a.interest)} a year in interest at ${rate}. Your limit stands; the paper says this once.` }
+      line: `Drawn in full, as the report takes it, all of it sits as cash and costs ₹${inr(a.interest)} a year in interest at ${rate}. Your limit stands; the report says this once.` }
     : { unit: `The limit is ${a.times.toFixed(2)} times the gap it funds in a full first year, and moves with that gap each year.`, rows: [
       { key: 'limit', label: 'The limit you ask for', n: a.limit, text: `₹${inr(a.limit)}`, main: true, testid: 'rep-above-limit' },
       { key: 'gap', label: `Stock and debtors less creditors, a full year at ${a.fy}’s rate`, n: a.gap, text: `₹${inr(a.gap)}`, testid: 'rep-above-gap' }],
-      line: `At least ₹${inr(a.unused)} of it is more than the business holds, in every year. Drawn in full, as the report takes it, that part sits as cash and costs at least ₹${inr(a.interest)} a year in interest at ${rate}. Your limit stands; the paper says this once.` };
+      line: `At least ₹${inr(a.unused)} of it is more than the business holds, in every year. Drawn in full, as the report takes it, that part sits as cash and costs at least ₹${inr(a.interest)} a year in interest at ${rate}. Your limit stands; the report says this once.` };
 }
 /** The limit worked out, in words with the two figures it is the lower of (D-UX-112); figures from engine/report.ts. */
 export function workedLine(s: ReportState): string | undefined {
@@ -1394,7 +1394,7 @@ export function boardOf(q: PlanView, l: Levers): BoardView {
     count: `${miss.length ? `Misses ${miss.length} of ${checks.length}` : 'Meets every benchmark'}${cash ? `${miss.length ? ', and' : ', but'} cash runs out in ${cash.first}` : ''}`,
     ...(cash ? { cash: cash.first } : {}),
     promoters: `The promoters bring in all: ${rs(q.promotersNow)} → ${rs(p)}${q.most === undefined ? '' : over
-      ? ` > ${rs(q.most)}, the most they can: ${rs(Math.round(p) - Math.round(q.most))} over` : ` ≤ ${rs(q.most)}, the most they can`}.`,
+      ? `, more than the ${rs(q.most)} they can bring: ${rs(Math.round(p) - Math.round(q.most))} over` : `, within the ${rs(q.most)} they can bring`}.`,
   };
 }
 /** Typed sales have no known limit: the slider runs to double, or the plan's if more. */
@@ -1744,7 +1744,7 @@ export function carryView(s: ReportState): CarryView | undefined {
     // RC-3: the largest loan repaid may still leave other benchmark ratios short; the smaller loan that meets every one, at
     // the repayment as typed, is said under the headline (engine/fix.ts, the same figure as Make it work's "Borrow less").
     const fx = c.carries > 0 && c.also.some((k) => !k.meets && k.id !== 'securityCover') ? fixOf(x, lv)?.fixes.find((k) => k.instalments.needed === k.instalments.now) : undefined;
-    const passes = fx && fx.loan.needed < Math.min(c.carries, c.asked) ? `Repaying is not all a lender weighs: every benchmark ratio is met at a smaller loan, ${rs(fx.loan.needed)}, as in Make it work’s Borrow less.` : undefined;
+    const passes = fx && fx.loan.needed < Math.min(c.carries, c.asked) ? `Repaying is not all a lender looks at: every benchmark ratio is met at a smaller loan, ${rs(fx.loan.needed)}, as in Make it work’s Borrow less.` : undefined;
     return { line, bar, how, ...(passes ? { passes } : {}), gap: c.gap > 0, share: top > 0 ? (100 * c.carries) / top : 0, asked: top > 0 ? (100 * c.asked) / top : 0, closers,
       ...(after ? { after } : {}),
       ...(c.keepReady !== undefined ? { keepReady: `Cash runs short before the sales come in, whatever the loan: keep ₹${upRupees(c.keepReady)} more of your own ready.` } : {}),
@@ -1845,9 +1845,9 @@ export function checkOf(s0: ReportState, p: ReportPreview): CheckGroup[] {
 
 /** The report's first page in the check (D-UX-216): a fact it needs reads "Not given yet"; one it may leave out, only once typed. */
 const facts = (f: ReportFacts): CheckLine[] => [
-  { label: 'Business’s name', value: f.name.trim() || 'Not given yet' },
-  { label: 'What the business does', value: f.activity.trim() || 'Not given yet' },
-  { label: 'Business’s address', value: f.address.trim() || 'Not given yet' },
+  { label: 'Business’s name', value: f.name.trim() || 'Not added yet' },
+  { label: 'What the business does', value: f.activity.trim() || 'Not added yet' },
+  { label: 'Business’s address', value: f.address.trim() || 'Not added yet' },
   ...(f.lender.trim() ? [{ label: 'Lender', value: f.lender.trim() }] : []),
   ...(f.preparedBy.trim() ? [{ label: 'Prepared by', value: f.preparedBy.trim() }] : []),
 ];

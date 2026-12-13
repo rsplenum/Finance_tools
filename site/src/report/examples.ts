@@ -20,7 +20,7 @@ export const REPORT_EXAMPLES: ReportExample[] = [
   {
     case: {
       id: 'salon', group: 'Services', name: 'Kavya Beauty Studio',
-      line: 'Kavya Beauty Studio, a fictional salon in Indore run by its owner, borrowing ₹9.5 lakh',
+      line: 'Kavya Beauty Studio, a sample salon in Indore run by its owner, borrowing ₹9.5 lakh',
       hints: {
         'fld-rep-name': 'From the Udyam registration or the shop licence, in English letters.',
         'fld-rep-activity': 'What it offers, as the Udyam registration puts it.',
@@ -61,11 +61,11 @@ export const REPORT_EXAMPLES: ReportExample[] = [
   {
     case: {
       id: 'wholesale', group: 'Buying and selling', name: 'Patil Grain Traders',
-      line: 'Patil Grain Traders, a fictional rice and pulses wholesaler in Kolhapur borrowing ₹10 lakh',
+      line: 'Patil Grain Traders, a sample rice and pulses wholesaler in Kolhapur borrowing ₹10 lakh',
       hints: {
         'fld-rep-name': 'From the Udyam registration or the partnership deed, in English letters.',
         'fld-rep-activity': 'What it sells, as the Udyam registration puts it.',
-        'fld-rep-address': 'Where the godown is: from the rent agreement or the property papers.',
+        'fld-rep-address': 'Where the godown is: from the rent agreement or the property documents.',
         'fld-purpose': 'A wholesale business that does not run yet: start a new business.',
         'fld-kind': 'A wholesaler buys and sells.',
         'fld-borrower': 'From the partnership deed: a partnership or an LLP is a firm.',
@@ -101,7 +101,7 @@ export const REPORT_EXAMPLES: ReportExample[] = [
   {
     case: {
       id: 'studio', group: 'Own skill', name: 'Frameline Studios',
-      line: 'Frameline Studios, a fictional photo and video company in Kochi borrowing ₹15 lakh',
+      line: 'Frameline Studios, a sample photo and video company in Kochi borrowing ₹15 lakh',
       hints: {
         'fld-rep-name': 'From the certificate of incorporation, in English letters.',
         'fld-rep-activity': 'What it does, as the Udyam registration puts it.',

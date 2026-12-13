@@ -33,7 +33,7 @@ const forClient = (href: string, id: string, who?: string) => `${href}?for=${enc
 const hrefOf = (tool: ToolId) => TOOLS.find((t) => t.id === tool)?.href ?? '/';
 const newest = (a: WorkRecord, b: WorkRecord) => b.updated.localeCompare(a.updated);
 const changedOn = (iso: string) => { const d = new Date(iso); return Number.isNaN(+d) ? '' : d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }); };
-const fictional = (c: Client) => (c.example ? ' (fictional)' : '');
+const sample = (c: Client) => (c.example ? ' (sample)' : '');
 
 export function ClientBook() {
   const [all, setAll] = useState<ClientRecord[]>();
@@ -133,7 +133,7 @@ export function ClientBook() {
             <a href={`#${encodeURIComponent(r.id)}`} aria-current={card?.id === r.id ? 'true' : undefined}
               onClick={(e) => { e.preventDefault(); show(r.id); }}
               class="flex min-h-11 flex-col py-3 pr-2 text-left hover:bg-ink/6 aria-[current]:lg:bg-ink/6 lg:pl-3">
-              <span class="font-medium text-ink [overflow-wrap:anywhere]">{r.body.name}{fictional(r.body)}</span>
+              <span class="font-medium text-ink [overflow-wrap:anywhere]">{r.body.name}{sample(r.body)}</span>
               <span class="text-sm text-ink-muted [overflow-wrap:anywhere]">{[r.body.trade, r.body.place].filter(Boolean).join(' · ') || 'No trade or place yet'}</span>
               <span class="text-sm text-ink-muted">Changed {changedOn(r.updated)}</span>
             </a>
@@ -164,7 +164,7 @@ function Empty({ add, example }: { add: () => void; example: () => void }) {
       <div class="rounded-card bg-surface p-4 sm:p-6" inert>
         <Card r={{ id: 'example', kind: 'client', client: 'example', updated: '', version: 0, body: EXAMPLE_CLIENT }} preview />
       </div>
-      <figcaption class={HINT}>The worked example’s client, fictional: what a client’s card holds.</figcaption>
+      <figcaption class={HINT}>The worked example’s client, a sample: what a client’s card holds.</figcaption>
     </figure>
   </div>;
 }
@@ -180,13 +180,13 @@ function Card({ r, work = [], acts, edit, remove, preview }: { r: ClientRecord; 
   const facts: [string, string | undefined][] = [['Who runs it', borrowerName(c.borrower)], ['What it does', c.trade], ['Where', c.place]];
   return <article data-testid={preview ? 'clients-preview' : 'client-card'}>
     <div class="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
-      <h2 class="min-w-0 font-heading text-2xl font-semibold text-ink [overflow-wrap:anywhere]">{c.name}{fictional(c)}</h2>
+      <h2 class="min-w-0 font-heading text-2xl font-semibold text-ink [overflow-wrap:anywhere]">{c.name}{sample(c)}</h2>
       {edit && <button type="button" data-testid="client-edit" class={BUTTON} onClick={edit}>Change<span class="sr-only"> {c.name}</span></button>}
     </div>
     <dl class="mt-4 grid gap-x-6 gap-y-3 sm:grid-cols-3">
       {facts.map(([k, v]) => <div key={k} class="min-w-0">
         <dt class="text-sm text-ink-muted">{k}</dt>
-        <dd class={`[overflow-wrap:anywhere] ${v ? 'text-ink' : 'text-ink-muted'}`}>{v || 'Not given yet'}</dd>
+        <dd class={`[overflow-wrap:anywhere] ${v ? 'text-ink' : 'text-ink-muted'}`}>{v || 'Not added yet'}</dd>
       </div>)}
     </dl>
     <section class="mt-8" aria-labelledby={`books-${r.id}`}>
@@ -288,11 +288,11 @@ function ClientForm({ f, set, keep, close }: { f: { id?: string; c: Client; trie
   return <Sheet title={f.id ? 'Change the client' : 'Add a client'} testid="client-form" onClose={close}>
     <form noValidate onSubmit={(e) => { e.preventDefault(); keep(); }} class="grid gap-y-4">
       <TextField id="cl-name" label="Business’s name" value={f.c.name} onCommit={(name) => set({ ...f.c, name })} autoComplete="organization"
-        said={bad.name} invalid={!!bad.name} hint="As on its papers." />
+        said={bad.name} invalid={!!bad.name} hint="As on its documents." />
       <Choice name="cl-borrower" legend="Who runs it" options={BORROWER_CHOICES} value={f.c.borrower || undefined} columns onChange={(borrower) => set({ ...f.c, borrower })} />
       {ROLE[f.c.borrower] && <PeopleForm c={f.c} set={set} bad={bad} />}
       <TextField id="cl-trade" label="What it does" value={f.c.trade} onCommit={(trade) => set({ ...f.c, trade })} said={bad.trade} invalid={!!bad.trade} hint="In a few words: makes steel furniture." />
-      <TextField id="cl-place" label="Where it works" value={f.c.place} onCommit={(place) => set({ ...f.c, place })} said={bad.place} invalid={!!bad.place} hint="A town, or the address on its papers." />
+      <TextField id="cl-place" label="Where it works" value={f.c.place} onCommit={(place) => set({ ...f.c, place })} said={bad.place} invalid={!!bad.place} hint="A town, or the address on its documents." />
       <div class="mt-2 flex flex-wrap items-center gap-x-5 gap-y-3">
         <button type="submit" data-testid="client-keep" class={FILLED}>{f.id ? 'Keep the change' : 'Keep this client'}</button>
         <button type="button" class={LINK_BUTTON} onClick={close}>Cancel</button>

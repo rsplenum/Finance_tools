@@ -82,7 +82,7 @@ describe('Mudra: the level and the guarantee fee by CGFMU', () => {
     const over = reportNeeds({ ...big, scheme: { id: 'mudra', tarunRepaid: true } });
     expect(over.some((n) => n.startsWith('Mudra: term loan + working-capital limit ₹21,00,000 − ₹20,00,000, the most Mudra lends in all, = ₹1,00,000 over') && n.includes('CGTMSE'))).toBe(true);
     const plus = { ...big, loan: { ...big.loan, amount: 900000 }, wcLimit: 200000 };
-    expect(reportNeeds({ ...plus, scheme: { id: 'mudra' } }).some((n) => n.startsWith('Mudra: the loans ₹11,00,000 > ₹10,00,000, Tarun'))).toBe(true);
+    expect(reportNeeds({ ...plus, scheme: { id: 'mudra' } }).some((n) => n.startsWith('Mudra: the loans come to ₹11,00,000, more than ₹10,00,000, Tarun'))).toBe(true);
     expect(report({ ...plus, scheme: { id: 'mudra', tarunRepaid: true } }).mudra?.level.id).toBe('tarunPlus');
   });
   it('takes no collateral: one typed is refused; the security cover is shown, not counted; no collateral change offered', () => {
@@ -140,7 +140,7 @@ describe('CGTMSE when ticked', () => {
   });
   it('above ₹10 crore in all it stops', () => {
     const x = { ...CGTMSE_M, cost: { machinery: 150000000 }, loan: { ...CGTMSE_M.loan, amount: 100000000 } };
-    expect(reportNeeds(x).some((n) => n.startsWith('CGTMSE: the loans ₹10,02,00,000 > ₹10,00,00,000, the most it guarantees in all'))).toBe(true);
+    expect(reportNeeds(x).some((n) => n.startsWith('CGTMSE: the loans come to ₹10,02,00,000, more than ₹10,00,00,000, the most it guarantees in all'))).toBe(true);
   });
   it('under PMEGP, the margin money counts in the outstanding until it is set off after 3 years', () => {
     // CASE_P's loans: 24 L sanctioned, 3 L limit: 27 L in all, so 0.55%. The loan repaid is 24 L less the margin money.

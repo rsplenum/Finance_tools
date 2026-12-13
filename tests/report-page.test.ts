@@ -246,7 +246,7 @@ describe('the Mudra report (SCH1)', () => {
   it('says when the promoters\' most and Mudra\'s 20 lakh cannot fund the project, and stops above Tarun unticked', () => {
     expect(planOf({ ...M, promotersMost: '5 L' })?.mudraShort).toContain('On Mudra, ₹17,86,301 of the project is left unfunded.');
     expect(planOf({ ...M, promotersMost: '30 L' })?.mudraShort).toBeUndefined();
-    expect(preview({ ...M, tarunRepaid: false }).needs[0]).toMatch(/^Mudra: the loans ₹15,00,000 > ₹10,00,000, Tarun's most/);
+    expect(preview({ ...M, tarunRepaid: false }).needs[0]).toMatch(/^Mudra: the loans come to ₹15,00,000, more than ₹10,00,000, Tarun's most/);
   });
 });
 
@@ -391,7 +391,7 @@ describe('the plan on the board, in words, used and undone', () => {
       'Term loan: ₹25,00,000 → ₹23,27,809, the promoters bringing the rest.',
       'Sales in a full first year: ₹70,00,000 → ₹88,55,000, 26.5% higher.']);
     expect([b?.works, b?.verdict, b?.line]).toEqual([true, 'With these changes it meets every default benchmark ratio.', 'Meets every benchmark']);
-    expect(b?.promoters).toBe('The promoters bring in all: ₹8,75,342 → ₹11,99,999 ≤ ₹12,00,000, the most they can.');
+    expect(b?.promoters).toBe('The promoters bring in all: ₹8,75,342 → ₹11,99,999, within the ₹12,00,000 they can bring.');
     expect(q?.limits).toMatch(/^The limits kept: the promoters bring at most ₹12,00,000 in all; sales with no limit known/);
     expect(q?.cards.map((c) => c.id)).toEqual(['wc', 'promoters', 'unsecured', 'fixed', 'sales', 'moratorium', 'instalments']);
     expect([b?.moves.sales.move, b?.moves.sales.to, b?.moves.fixed.move]).toEqual(['+26.5%', '₹88,55,000 in a full first year', 'As typed']);
@@ -403,7 +403,7 @@ describe('the plan on the board, in words, used and undone', () => {
     expect(c?.still[0]).toMatch(/^Current ratio: 0\.8\d in 2026-27, benchmark 1\.10 or more\. Short by ₹[\d,]+ of current assets \(stock, debtors and cash\) in 2026-27\.$/);
     expect(c?.still[1]).toMatch(/^DSCR in the lowest year: 1\.1\d in 2026-27, benchmark 1\.25 or more\. Short by ₹[\d,]+ of cash to pay the loan in 2026-27\.$/);
     // The plan's 11,99,999.22 (tests/plan.test.ts) less its 1,72,191 plus 2,00,000: 12,27,808.22, 27,808 over.
-    expect(q && boardOf(q, { ...L, promoters: 200000 }).promoters).toMatch(/ > ₹12,00,000, the most they can: ₹27,808 over\.$/);
+    expect(q && boardOf(q, { ...L, promoters: 200000 }).promoters).toMatch(/, more than the ₹12,00,000 they can bring: ₹27,808 over\.$/);
   });
   it('"Use this plan" writes the engine\'s figures, and undo puts back only those still as written', () => {
     const { s, changes } = applyPlan(weak, L);
@@ -727,7 +727,7 @@ describe('check and confirm (OR8)', () => {
   it('reads back the first page’s facts, a needed one not given said so, one that may be left out only once typed (D-UX-216)', () => {
     expect(lines(P).document).toEqual(['Business’s name: Meera Foods', 'What the business does: Roasted snacks', 'Business’s address: Example village, Nashik']);
     expect(lines({ ...S, doc: { name: '', activity: '', address: '', lender: 'Example Bank, Pune', preparedBy: '' } }).document)
-      .toEqual(['Business’s name: Not given yet', 'What the business does: Roasted chana and roasted peanuts', 'Business’s address: Not given yet', 'Lender: Example Bank, Pune']);
+      .toEqual(['Business’s name: Not added yet', 'What the business does: Roasted chana and roasted peanuts', 'Business’s address: Not added yet', 'Lender: Example Bank, Pune']);
   });
   it('has nothing to read back before the report has figures', () => {
     expect(checkOf(EMPTY, preview(EMPTY))).toEqual([]);

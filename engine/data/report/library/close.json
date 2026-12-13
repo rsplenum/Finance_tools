@@ -19,7 +19,7 @@
     },
     {
       "id": "lede.assume", "v": 2, "rule": "ch.assume",
-      "parts": { "text": "Every figure in this report follows from these. Each says its value and what backs it: a paper or [one?the proprietor’s|the partners’] own estimate. What the report assumes until [one?the proprietor changes|the partners change] it is listed in one place, in full and each with its reason: Annex A, continued." }
+      "parts": { "text": "Every figure in this report follows from these. Each says its value and what backs it: a document or [one?the proprietor’s|the partners’] own estimate. What the report assumes until [one?the proprietor changes|the partners change] it is listed in one place, in full and each with its reason: Annex A, continued." }
     },
     {
       "id": "table.assumptions", "v": 4, "rule": "ch.assume",
@@ -94,7 +94,7 @@
     },
     {
       "id": "table.papers", "v": 2, "rule": "ch.close",
-      "parts": { "title": "Papers with this report", "head.what": "Paper", "head.date": "Dated" }
+      "parts": { "title": "Documents with this report", "head.what": "Document", "head.date": "Dated" }
     },
     {
       "id": "is-and-is-not", "v": 2, "rule": "ch.close",
@@ -107,7 +107,7 @@
       "id": "declaration", "v": 2, "rule": "ch.close",
       "parts": {
         "title": "Declaration",
-        "text": "[one?I declare|We declare] that the facts in this report are true to the best of [one?my|our] knowledge, that the papers with it are true copies, and that [one?I|we] will tell the lender of any change before sanction.",
+        "text": "[one?I declare|We declare] that the facts in this report are true to the best of [one?my|our] knowledge, that the documents with it are true copies, and that [one?I|we] will tell the lender of any change before sanction.",
         "place": "Place and date"
       }
     },

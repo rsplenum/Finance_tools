@@ -34,7 +34,7 @@
         "date.label": "Date",
         "report.label": "Report",
         "report": "No. {report.no}, version {report.v}",
-        "specimen": "Specimen · a fictional business",
+        "specimen": "Specimen · a sample business",
         "foot": "Prepared by [one?the proprietor|the partners]. Made using Arthaganit"
       }
     },

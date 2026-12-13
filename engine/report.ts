@@ -371,7 +371,7 @@ export function reportNeeds(x: ReportInput): string[] {
   if (x.scheme?.id === 'mudra' && isNum(l.amount) && isNum(x.wcLimit)) {
     const total = l.amount + x.wcLimit, most = MUDRA.mostInAll, tarun = (MUDRA.levels.find((v) => v.id === 'tarun') as MudraLevel).upTo;
     if (total > most) needs.push(`Mudra: term loan + working-capital limit ₹${inr(total)} − ₹${inr(most)}, the most Mudra lends in all, = ₹${inr(total - most)} over. Lower them by ₹${inr(total - most)}, the promoters bringing more, or choose no scheme: a loan to a small enterprise, which CGTMSE can guarantee`);
-    else if (total > tarun && !x.scheme.tarunRepaid) needs.push(`Mudra: the loans ₹${inr(total)} > ₹${inr(tarun)}, Tarun's most. Tarun Plus, up to ₹${inr(most)}, is only for a borrower who has repaid a Tarun loan: tick that if so. Or lower the loans to ₹${inr(tarun)}`);
+    else if (total > tarun && !x.scheme.tarunRepaid) needs.push(`Mudra: the loans come to ₹${inr(total)}, more than ₹${inr(tarun)}, Tarun's most. Tarun Plus, up to ₹${inr(most)}, is only for a borrower who has repaid a Tarun loan: tick that if so. Or lower the loans to ₹${inr(tarun)}`);
   }
   if (x.scheme?.id === 'mudra' && x.collateral !== undefined) needs.push('Mudra: a Mudra loan takes no collateral, so leave its market value empty');
   const g = x.guarantee;
@@ -379,7 +379,7 @@ export function reportNeeds(x: ReportInput): string[] {
   if (g?.ratePct !== undefined && !(isNum(g.ratePct) && g.ratePct >= 0)) needs.push('The guarantee fee: a rate of 0 or more (% a year)');
   if (g?.cgtmse && x.scheme?.id !== 'mudra' && g.ratePct === undefined && isNum(l.amount) && isNum(x.wcLimit) && cgtmseRate(l.amount + x.wcLimit, 0) === undefined) {
     const most = GUARANTEES.cgtmse.slabs[GUARANTEES.cgtmse.slabs.length - 1].upTo;
-    needs.push(`CGTMSE: the loans ₹${inr(l.amount + x.wcLimit)} > ₹${inr(most)}, the most it guarantees in all; untick it`);
+    needs.push(`CGTMSE: the loans come to ₹${inr(l.amount + x.wcLimit)}, more than ₹${inr(most)}, the most it guarantees in all; untick it`);
   }
   // Beside collateral CGTMSE guarantees only the part it does not back (hybrid security): nothing, once it backs them all.
   if (g?.cgtmse && x.scheme?.id !== 'mudra' && isNum(l.amount) && isNum(x.wcLimit) && isNum(x.collateral) && x.collateral >= l.amount + x.wcLimit)
@@ -617,7 +617,7 @@ export function projectReport(x: ReportInput): Report | Needs | Blocked {
     sc.ownPct = sc.cost > 0 ? (own / sc.cost) * 100 : 0;
     sc.flags.push(PMEGP.notice);
     if (!(x.scheme as PmegpInput).confirmed) sc.flags.push('PMEGP\'s conditions are not yet confirmed: the scheme finances the project only if each holds.');
-    if (sc.cost > sc.ceiling) sc.flags.push(`The project cost ₹${inr(sc.cost)} > ₹${inr(sc.ceiling)}, PMEGP's most for ${(x.scheme as PmegpInput).activity === 'service' ? 'a service' : 'manufacturing'}. The margin money is worked on ₹${inr(sc.ceiling)}, and the bank may lend the rest without it.`);
+    if (sc.cost > sc.ceiling) sc.flags.push(`The project cost ₹${inr(sc.cost)} is more than ₹${inr(sc.ceiling)}, PMEGP's most for ${(x.scheme as PmegpInput).activity === 'service' ? 'a service' : 'manufacturing'}. The margin money is worked on ₹${inr(sc.ceiling)}, and the bank may lend the rest without it.`);
     if (sc.ownPct < sc.ownMinPct - 1e-9) sc.flags.push(`The promoters bring ${readApart(sc.ownPct, sc.ownMinPct).join(`% of PMEGP's project cost < `)}%, the least the scheme asks.`);
     if (sc.workingCapitalPct > sc.workingCapitalMaxPct + 1e-9) sc.flags.push(`Working capital is ${readApart(sc.workingCapitalPct, sc.workingCapitalMaxPct).join(`% of PMEGP's project cost > `)}%, the most the scheme allows.`);
   }

@@ -454,7 +454,7 @@ export const drawingsNeeds = (s: State): string[] => (Number.isNaN(drawingsOfSta
 const drawingsIn = (s: State) => { const d = drawingsOfState(s); return d !== undefined && d > 0 ? { drawings: d } : {}; };
 
 /** Asked when the tax is to be worked out by who the borrower is, and that is not yet answered. */
-export const BORROWER_NEED = 'Who the borrower is: it sets the tax';
+export const BORROWER_NEED = 'Who the borrower is: we need this to work out the tax';
 
 /** A loan already running, read: an EMI not understood is missing; a last month typed but not understood is passed on to be asked again. */
 export const runningLoan = (t: RunningText): RunningLoan =>
@@ -1467,7 +1467,7 @@ function reachOf(st: Statement, am: Amortization | undefined, proj: ProjectionYe
 /** The lowest year's break points in words (`ReachView['breaks']`), the engine's figures in `n`: the DSCR's and the
  *  project report's papers alike (DSCR8d). */
 export function breaksView(b: BreakPoints, bench: number): NonNullable<ReachView['breaks']> {
-  const d = b.depreciation, pts = (x: number) => `${x.toFixed(2)} point${x.toFixed(2) === '1.00' ? '' : 's'}`;
+  const d = b.depreciation, pts = (x: number) => `${x.toFixed(2)} percentage point${x.toFixed(2) === '1.00' ? '' : 's'}`;
   return {
     fy: b.fy, dscr: ratioText(b.dscr, bench), bench: ratioText(bench), headroom: rs(Math.abs(b.headroom)), short: b.headroom < 0,
     ...(b.pbdit ? { pbdit: { by: rs(b.pbdit.by), way: b.pbdit.way, ...(b.pbdit.pct !== undefined ? { pct: `${b.pbdit.pct.toFixed(1)}%` } : {}) } } : {}),

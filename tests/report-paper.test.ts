@@ -245,7 +245,7 @@ describe('the project report’s paper, from the tree (PAPER2a)', () => {
     const s0 = reportExample(), s = { ...s0, doc: { ...s0.doc, name: 'Asha Snacks', address: 'Plot 4, Sinnar' } }, doc = reportDoc(s, preview(s), TODAY)!;
     const text = docText(doc);
     expect(text).not.toMatch(/Still to be written/);
-    expect(text).not.toMatch(/^(?:Still to be done|Papers with this report)$/m);
+    expect(text).not.toMatch(/^(?:Still to be done|Documents with this report)$/m);
     for (const part of doc.parts) part.blocks.forEach((b, i) => {
       if (b.kind !== 'heading') return;
       const next = part.blocks[i + 1];

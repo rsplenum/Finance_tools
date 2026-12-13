@@ -22,7 +22,7 @@ function gap(c: Case, fy: string): number {
 describe('the example carries: ₹12 lakh at 12% over 5 years on ₹6 lakh a year', () => {
   const { p, s } = tell(example);
   it('says yes, the most it carries beside what was asked', () => {
-    expect(s.can).toEqual({ q: 'Can my business support this loan?', word: 'Yes.', a: 'Your business can support up to about ₹13.69 lakh > ₹12 lakh you asked for.' });
+    expect(s.can).toEqual({ q: 'Can your business support this loan?', word: 'Yes.', a: 'Your business can support up to about ₹13.69 lakh > ₹12 lakh you asked for.' });
   });
   it('why: the lowest year’s cash above the benchmark, the engine’s figure and this file’s the same', () => {
     expect(gap(example, '2027-28')).toBe(71873); // 4,72,273 − 1.25 × 3,20,320
@@ -55,9 +55,9 @@ describe('the example carries: ₹12 lakh at 12% over 5 years on ₹6 lakh a yea
     for (const t of testsOf(p).filter((x) => !x.id.endsWith('-without'))) expect(t.ok).toBe(p.verdict!.rows!.find((x) => x.id === t.id)!.ok);
   });
   it('room is said of the lowest year, and the average has its own benchmark; nothing to fix', () => {
-    expect(s.room).toEqual({ q: 'How much room is there?', a: 'The lowest year, 2027-28, still meets the benchmark until profit is ₹1,04,467 lower (16.6%), or interest 11.45 points higher. The average over the loan has its own benchmark.',
+    expect(s.room).toEqual({ q: 'How much room is there?', a: 'The lowest year, 2027-28, still meets the benchmark until profit is ₹1,04,467 lower (16.6%), or interest 11.45 percentage points higher. The average over the loan has its own benchmark.',
       // Demo B's tile says the same figures, set large: the share and the rupees agree with the sentence above.
-      tile: { big: '16.6%', line: 'Profit can fall this far, ₹1,04,467, before 2027-28 misses the benchmark; or interest can rise 11.45 points.' } });
+      tile: { big: '16.6%', line: 'Profit can fall this far, ₹1,04,467, before 2027-28 misses the benchmark; or interest can rise 11.45 percentage points.' } });
     expect(s.fix).toBeUndefined();
     expect(s.paper.a).toBe(STORY.paper.carries);
   });
@@ -76,7 +76,7 @@ describe('it falls short: ₹4,50,000 a year, no growth; ₹12 lakh at 12% over 
     const options = optionsFor(short.s, p);
     expect(s.fix!.plans.map((x) => x.id)).toEqual(options.map((o) => o.id));
     for (const x of s.fix!.plans) expect(x.each.text).toBe(options.find((o) => o.id === x.id)!.rows.find((r) => r.label === 'Each instalment')!.now);
-    expect(s.room).toEqual({ q: 'What else could I change?', a: 'Any figure here; the answer follows.' });
+    expect(s.room).toEqual({ q: 'What else could you change?', a: 'Any figure here; the answer follows.' });
   });
   it('the plan that brings your own money says why its loan is ₹9,10,000 beside the answer’s about ₹9.11 lakh (POL4b)', () => {
     // The answer names the engine's largest loan; the plan writes it in whole ₹10,000 steps, under it by less than one step.
