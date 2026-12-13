@@ -11,6 +11,8 @@ Every row below was written before Rahul's last word on the two ways (D-UX-435, 
 
 | Row | What Rahul gets | Size, effort, model | Plan file; skills |
 |---|---|---|---|
+| RZP1 (Rahul, 13-12-2026: first) | Razorpay switched on. The site's side of the account review is done (`/pricing/`, `/delivery/`, Refunds and cancellation in every footer, D-BIZ-53). Left: Rahul's full address and phone on Contact (`site.ts` `POSTAL_ADDRESS`, `PHONE`); once the account is approved, the test keys as Worker secrets and one test payment on a preview, then GST and the CA before the live keys | S, high, Opus | `docs/rows/RAZORPAY.md`; money-maths-checks, lender-documents |
+| SUBS8 (Rahul, 13-12-2026: right after RZP1) | The yearly plans bought by Razorpay, as `docs/rows/SUBS1.md` says | M, Extra, Opus | `docs/rows/SUBS1.md`; money-maths-checks |
 | FIND3 | Stop asking the wrong thing. (1) A business that loses on every sale (costs that move with sales above the sales) gets the verdict in plain words, not a refusal at the field (F5fa2); PROVE3, the eligibility's side, done in ELIG9. (2) The projections ask only what the years ahead use: no term-loan rate of an interest-free loan, no cash-credit rate before any limit is projected (Fdb34, Fa87f, F2a97; all four still show on 13-12-2026, `npm run find -- again <id>`) | M, high, Opus | `docs/FINDINGS.md`; money-maths-checks, loan-cash-model |
 | SIM0b | `npm run walk` for the DSCR, estimate, CMA, projections and eligibility | S, high, Opus | `docs/rows/SIM.md` SIM0 |
 | SIM1a | The Moradabad case flown month by month; a failing project told once, with its cause | L, Extra, Opus (Rahul, 13-12-2026: no Fable) | `docs/rows/SIM.md`; brief-first, money-maths-checks, loan-cash-model |
@@ -31,7 +33,7 @@ Every row below was written before Rahul's last word on the two ways (D-UX-435, 
 
 The rows above first, then:
 
-1. **The paid tier**, each started by Rahul: SUBS8 pay by Razorpay (M, Extra, Opus), SUBS9 share a paper by a sealed link, SUBS10 firm seats (`docs/rows/SUBS1.md`).
+1. **The paid tier**, each started by Rahul: SUBS8 (moved to the top on 13-12-2026), SUBS9 share a paper by a sealed link, SUBS10 firm seats (`docs/rows/SUBS1.md`).
 2. **Homes in 3D** (`docs/rows/HOUSE.md`, D-UX-412): HOUSE1 to HOUSE5, HOUSE1 and HOUSE4 on Fable.
 3. **SEO** (`docs/SEO-PLAN.md`; SEO1, the plan, is done): SEO2 the guide pages (L), SEO3 the pages by business (needs the KVIC and NABARD model PDFs), SEO4 the rest. Then apply for AdSense.
 4. **ISCR** in the DSCR engine, for its guide page (S, high, Opus; money-maths-checks, loan-cash-model).

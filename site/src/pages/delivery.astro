@@ -1,0 +1,29 @@
+---
+/**
+ * Delivery (D-BIZ-53): how a paid paper reaches the buyer. Razorpay's website review asks every seller for a shipping and
+ * delivery policy; ours sells files only, so nothing is shipped, and the page says when and how the files open.
+ */
+import Policy from '../Policy.astro';
+import { DAYS, LIVE } from '../prices';
+
+const sections = [
+  ...(LIVE ? [] : [{ h: 'Free until paid papers start', p: [
+    'Until Arthaganit starts charging, every download is free and opens at once. What follows applies once papers are paid.',
+  ] }]),
+  { h: 'Nothing is shipped', p: [
+    'Arthaganit sells papers as files: a DSCR statement, a project report, CMA data. Nothing is printed, posted or couriered, so there is no shipping charge and no address to give.',
+  ] },
+  { h: 'When the paper opens', p: [
+    'On this site, as soon as Razorpay confirms your payment, usually within a minute. The paper opens without the “Preview” mark, and its PDF, Excel, Word and Print download straight to your device.',
+    `For ${DAYS} days from the payment you may change its figures and download it again, on the device you paid on, as often as you need.`,
+  ] },
+  { h: 'If it does not open', p: [
+    'If you paid and the paper’s files did not open, write to us through the [Contact](/contact/) page within 7 days, with the payment’s number from Razorpay’s receipt. We open the paper for you or refund the whole sum, as [Refunds and cancellation](/refunds/) says.',
+  ] },
+  { h: 'Where we serve', p: [
+    'Anyone in India. Prices are in Indian rupees, shown on [Prices](/pricing/).',
+  ] },
+];
+const lead = 'Nothing is shipped: a paid paper opens on this site as soon as your payment goes through.';
+---
+<Policy title="Delivery" description="How a paid paper reaches you on Arthaganit: nothing is shipped, the files open as soon as you pay." lead={lead} sections={sections} />
