@@ -28,6 +28,7 @@ import { cellInto, type Left } from './heads';
 import { rupees as rs } from '../money';
 import { useRef } from 'preact/hooks';
 import { useCentred, useSwipe } from '../worked/swipe';
+import { LossesBoxes } from '../Losses';
 import {
   ASSUMED_SET, HEADS, amountOf, columnsOf, startYearOf, subtotals, tidyAmount,
   type CmaFacts, type CmaPreview, type CmaState, type DscrView, type FundingYear, type ViewRow, type ViewTable,
@@ -83,6 +84,14 @@ export function TaxByBox({ s, update, was }: { s: CmaState; update: Update; was:
     <p class={HINT}>{was('fld-cma-taxby') ?? W.taxByHint}</p>
     {s.taxBy === 'firm' && <PartnersBoxes id="fld-cma-partners" class="mt-4 max-w-xl" value={s.partners} onChange={(f) => update((x) => ({ ...x, partners: f(x.partners ?? {}) }))} />}
   </div>;
+}
+
+/** TAX1's leftover: the losses the latest return carries into the estimate's year, each business loss with its year. */
+export function LossesBox({ s, update }: { s: CmaState; update: Update }) {
+  return <fieldset id="cma-losses" data-testid="cma-losses" class="max-w-xl">
+    <legend class="text-ink">{W.lossesTitle}<span class={`block text-sm ${MUTED}`}>{W.lossesHint}</span></legend>
+    <LossesBoxes value={s.losses} first={fyLabels(s.startYear).est} count={false} other={false} onChange={(set) => update((x) => ({ ...x, losses: set(x.losses ?? {}) }))} />
+  </fieldset>;
 }
 
 /** The intangible assets in the books, taken off the net worth for TOL/TNW, for the years given. */

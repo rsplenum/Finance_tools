@@ -12,7 +12,7 @@ import {
   BENCHMARKS, COMPONENTS, DRAWINGS, LOAN_LABELS, drawingsOfYear, OPTIONS, PLAN_AVAILABLE, PLAN_SERVICE, PRESETS, PROJECTION_LABELS, amortization, componentsOf, dscrStatement, fyRange,
   isFy, limitText, loanTimeline, maxLoanAmount, PAST_LABELS, PAST_MOST, pastStatement, planStatement, shortestRepayment, shortfall, targetNeeds,
   type Amortization, type PastYear, type Component, type Definition, type Limit, type LoanInput, type ProfitTotals, type ProfitYear, type ProjectionYear, type Statement,
-  type Target, type YearFigures, type Plan, type DebtSplit, BUSINESS_LOSS_YEARS, lossesBeforeNeeds, coverageYear,
+  type Target, type YearFigures, type Plan, type DebtSplit, lossesBeforeNeeds, coverageYear,
 } from '../../../engine/dscr';
 import { fitted, ruledOut } from './choices';
 import { LENDER, allBorrowings, auditedOfBooks, auditedYear, breakPoints, cashCheck, promotersRepaid, rateStress, stressRoom, stressTests, wcPctFrom, type AuditedInput, type BreakPoints, type LenderYear, type Summary, type WcBooks } from '../../../engine/lender';
@@ -26,6 +26,7 @@ import { isNear, LEVELS, NEAR_PCT } from '../../../engine/ratios';
 import { emisByYear, fromMonth, impliedGrowth, series, type RunningLoan } from '../../../engine/project';
 import { PAST_SIZING, SIZING_AUDITED, SIZING_LABELS, oneLargest, pastSizing, proFormaPast, reconcileRunning, type LimitBy, type SizingBy } from '../../../engine/past-size';
 import { parseAmount, parseMonth } from '../../../engine/parse';
+import { lossesOfText, nonBusinessOf, type LossesText } from '../losses-in';
 import { BORROWERS, LOSS_LINES, borrowerOf, taxedAsBooked, taxSummary, type LossesBefore, type SetOffYear } from '../../../engine/tax';
 import { inr, rs } from '../../../engine/util';
 import { partnersIn, type PartnersText } from '../partners-in';
@@ -729,31 +730,10 @@ export function withPlanStart(s: State, start?: string): State {
   return { ...next, cells };
 }
 
-/** Losses carried in, as typed (TAX1): amounts in rupees, the year as 2024-25. */
-/** `count` 'no': the user chose to set no loss off (engine/data/defaults.json `losses`, changed in place). */
-/** `more`: a business loss from each further year, on its own line (TAX1b): each lasts eight years from its own. */
-export interface LossesText { business?: string; fy?: string; more?: LossYearText[]; depreciation?: string; count?: 'no' }
-export interface LossYearText { business?: string; fy?: string }
-/** The business losses typed, a line a year: the first line, then each added (blank lines included, to keep their place). */
-export const lossRowsOf = (t?: LossesText): LossYearText[] => [{ business: t?.business, fy: t?.fy }, ...(t?.more ?? [])];
-
-/** The losses carried in, read from what is typed: undefined when nothing is; an amount not understood stays NaN, so the
- * engine asks for it again (lossesBeforeNeeds), never taken as nil. */
-export function lossesBeforeIn(s: State): LossesBefore | undefined {
-  const t = s.losses, read = (x?: string) => (x?.trim() ? amountOf(x) ?? NaN : undefined);
-  if (t?.count === 'no') return { notCounted: true };
-  const business = lossRowsOf(t).filter((r) => r.business?.trim()).map((r) => ({ fy: r.fy ?? '', amount: read(r.business) as number }));
-  const depreciation = read(t?.depreciation);
-  if (!business.length && depreciation === undefined) return undefined;
-  return { ...(business.length ? { business } : {}), ...(depreciation !== undefined ? { depreciation } : {}) };
-}
-/** The eight years before the first year, latest first: the years a business loss carried in may have arisen in and still
- * count (engine/data/tax.json `losses.businessYears`). */
-export function lossYearsBefore(first?: string): string[] {
-  const y = Number(first?.slice(0, 4));
-  if (!Number.isFinite(y)) return [];
-  return Array.from({ length: BUSINESS_LOSS_YEARS }, (_, i) => `${y - 1 - i}-${String((y - i) % 100).padStart(2, '0')}`);
-}
+// Losses carried in (TAX1): one reader for the DSCR and the project report (site/src/losses-in.ts).
+export { lossRowsOf, lossYearsBefore, type LossesText, type LossYearText } from '../losses-in';
+/** The losses carried in, read from what is typed (lossesOfText): undefined when nothing is. */
+export const lossesBeforeIn = (s: State): LossesBefore | undefined => lossesOfText(s.losses);
 
 /** An assumption the answer still rests on: what, as assumed, why, and where on the page to change it. */
 export interface AssumedLine { id: string; what: string; shown: string; why: string; where: string; /** In a few words, and why in one sentence (NEW4). */ brief?: string; reason?: string }
@@ -1352,9 +1332,10 @@ export function preview(state: State, opt: { profitPct?: number; light?: boolean
   // By who the borrower is, the tax is worked out for that borrower in place of a rate.
   const tax = rows.find((r) => r.key === 'taxPct'), taxBy = tax && modeOf(s, tax) === 'borrower' ? taxByOf(s) : undefined;
   // Losses carried in (TAX1) ride on the first year, as the engine reads them (lossesBeforeOf).
-  const before = lossesBeforeIn(s), partners = partnersOfState(s, taxBy);
+  const before = lossesBeforeIn(s), partners = partnersOfState(s, taxBy), other = nonBusinessOf(s.losses);
   // A scenario's profit lever (SUBS4) moves every year's profit before interest, depreciation and tax; the rest is worked again.
-  const proj = profitMoved(y.years.map((fy, i) => ({ fy, ...figures(i), ...(taxBy ? { taxBy } : taxAssumedIn(s) ? { taxAssumed: true } : {}), ...(partners ? { partners } : {}), ...drawingsIn(s), ...(i === 0 && before ? { lossesBefore: before } : {}) }) as ProjectionYear), opt.profitPct ?? 0);
+  const proj = profitMoved(y.years.map((fy, i) => ({ fy, ...figures(i), ...(taxBy ? { taxBy } : taxAssumedIn(s) ? { taxAssumed: true } : {}), ...(partners ? { partners } : {}), ...drawingsIn(s), ...(i === 0 && before ? { lossesBefore: before } : {}),
+    ...(other !== undefined ? { nonBusiness: other } : {}) }) as ProjectionYear), opt.profitPct ?? 0);
   const r = planStatement(proj, loan, def, y.start), pageNeeds = [...runningPageNeeds(s), ...drawingsNeeds(s)];
   // A first year with interest only may come before the operations the figures describe: which year the figures start in
   // decides what the first year's figure means: it is asked, unless the loan's first year is assumed (D-UX-08).
@@ -1519,7 +1500,9 @@ export function dscrCaseOf(s: State): DscrCase | undefined {
   const found = (full ? long : undefined) ?? projFor(s, y.years);
   // Losses carried in (TAX1) ride on the first year, as on the page, so every reading of the case takes the same; while
   // one still needs its year or amount there is no case to work on.
-  const before = lossesBeforeIn(s), proj = found && before ? [{ ...found[0], lossesBefore: before }, ...found.slice(1)] : found;
+  // TAX1c: the rent or interest inside the profit, on every year, as on the page.
+  const before = lossesBeforeIn(s), other = nonBusinessOf(s.losses);
+  const proj = found?.map((x, i) => ({ ...x, ...(i === 0 && before ? { lossesBefore: before } : {}), ...(other !== undefined ? { nonBusiness: other } : {}) }));
   if (proj && lossesBeforeNeeds(proj).length) return undefined;
   return proj && { proj, shown: y.years.length, loan, def, target, ...(y.start ? { start: y.start } : {}) };
 }

@@ -371,6 +371,27 @@ describe('the levers, the largest loan and the fewest instalments read the loss 
     expect(r.profit[1].tax).toBe(67000);
     expect(preview(B).statement?.lines.some((l) => l.id === 'lossLapsed')).toBe(true);
   });
+  /*
+   * TAX1c, case A-rent (fictional, model-worked by hand 13-12-2026, not Rahul's): case A with its 6,00,000 from 2024-25,
+   * and 1,00,000 a year of its profit rent (house property, never business income). The profit is the same; only the
+   * set-off moves. 2026-27: 1,59,000 before tax, the business's own 59,000: 59,000 set off, 1,00,000 taxed, tax 25,000
+   * (nil with all of it the business's); cash 4,50,000 − 25,000 = 4,25,000 / 3,41,000 = 1.2463, the lowest year. 2027-28:
+   * 4,68,000, the business's 3,68,000 set off, 1,00,000 taxed, tax 25,000 (6,750). 2028-29 takes the 1,73,000 left. The
+   * whole 6,00,000 is still set off within the loan, so the tax saved over it is the same 25% of 6,00,000 = 1,50,000 and
+   * the average holds at 1.5515; only when it is saved moves.
+   */
+  it('never sets a business loss against the rent inside the profit (case A-rent)', () => {
+    const R = { ...A, losses: { ...A.losses, other: '1,00,000' } } as State, c = dscrCaseOf(R)!;
+    expect(c.proj.every((y) => y.nonBusiness === 100000)).toBe(true);
+    const r = runDscr(c, DSCR_AS_TYPED) as Plan;
+    expect(r.losses?.slice(0, 3).map((y) => [y.setOffBusiness, y.taxable, y.carried])).toEqual([[59000, 100000, 541000], [368000, 100000, 173000], [173000, r.losses![2].taxable, 0]]);
+    expect([r.profit[0].tax, r.profit[1].tax]).toEqual([25000, 25000]);
+    expect([r.statement.average?.toFixed(4), r.statement.minimum?.fy, r.statement.minimum?.dscr.toFixed(4)]).toEqual(['1.5515', '2026-27', '1.2463']);
+    // A rent typed but not understood is asked again.
+    expect(preview({ ...A, losses: { ...A.losses, other: 'lots' } } as State).needs).toContain('The rent or interest inside the profit, as zero or more');
+    // With no business loss typed it is not asked, so it is not taken.
+    expect(dscrCaseOf({ ...A, losses: { depreciation: '1,00,000', other: '1,00,000' } } as State)!.proj[0].nonBusiness).toBeUndefined();
+  });
   it('while a loss still needs its year, none of them is worked', () => {
     const s = { ...A, losses: { business: '6,00,000' } } as State, p = preview(s), need = 'The year the business loss of 600000 arose, before 2026-27';
     expect([dscrCaseOf(s), p.needs.includes(need), p.largest, p.fewest]).toEqual([undefined, true, undefined, undefined]);

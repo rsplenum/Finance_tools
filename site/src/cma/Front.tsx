@@ -30,7 +30,7 @@ import { InlineChoice, InlineText } from '../worked/InlineEdit';
 import { ModuleShell } from '../worked/ModuleShell';
 import type { SheetFindings, SheetKpi } from '../worked/LiveSheet';
 import { MoreLine, countMore, keepPlace } from '../worked/Assumed';
-import { cellBad, existingProblem, CaseBox, CmaHow, CollateralBox, Download, ExistingBox, Grid, IntangiblesBox, Lead, QuasiBox, Result, TaxByBox, YearBox, type Was } from './Cma';
+import { cellBad, existingProblem, CaseBox, CmaHow, CollateralBox, Download, ExistingBox, Grid, IntangiblesBox, Lead, QuasiBox, Result, TaxByBox, LossesBox, YearBox, type Was } from './Cma';
 import { ReadStatement } from './Read';
 import { BookLedger } from './BookLedger';
 import { Empties, GO } from '../worked/go';
@@ -258,7 +258,7 @@ function CmaOne({ example, onLoad, onClear }: { example: boolean; onLoad: () => 
   const body: Record<Exclude<Stop, 'check'>, () => preact.ComponentChildren> = {
     figures: () => <>
       <div class="mt-4"><WayCards way={way} onPick={pickWay} /></div>
-      {pro && <div class="mt-8 grid gap-6"><YearBox s={s} update={update} /><TaxByBox s={s} update={update} was={was} /></div>}
+      {pro && <div class="mt-8 grid gap-6"><YearBox s={s} update={update} /><TaxByBox s={s} update={update} was={was} /><LossesBox s={s} update={update} /></div>}
     </>,
     statement: () => <div class="mt-2"><ReadStatement s={s} update={update} title={F.readTitle} /></div>,
     ...(Object.fromEntries(BOOK_IDS.map((b) => [b, () => <CmaLedger s={s} update={update} step={b} years={shownYears} fyOf={fyOf} gaps={gaps}

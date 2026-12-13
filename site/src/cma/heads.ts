@@ -11,6 +11,7 @@ import { salesText } from './ahead';
 import { HEADS, amountOf, columnsOf, tidyAmount, type CmaState } from './model';
 import type { More } from '../worked/Assumed';
 import type { LevelsView } from './levers';
+import { lossesTyped } from '../losses-in';
 import { F } from './front-words';
 
 /**
@@ -67,6 +68,7 @@ export function leftOf(o: { fit: CmaState; way: CmaWay | ''; pro: boolean; whole
   for (const n of o.ahead ?? []) {
     if (yearOfNeed(s, n)) continue;
     if (/partners/i.test(n)) out.figures.push({ what: n, to: 'fld-cma-partners' });
+    else if (/business loss|unabsorbed/i.test(n)) out.figures.push({ what: n, to: /unabsorbed/i.test(n) ? 'fld-losses-depreciation' : /year the/i.test(n) ? 'fld-losses-fy' : 'fld-losses-business' });
     else if (!/sales you expect/i.test(n) && (way === 'read' || way === 'type')) fromBooks.push({ what: n });
   }
   // Each blank or refused head of the books, under the step that asks it, its box the year's cell there.
@@ -135,6 +137,7 @@ export function moreOf(stop: Stop, s: CmaState, o: { way: CmaWay | ''; today: nu
     case 'figures':
       put(s.startYear !== o.today, true);
       put(!!s.taxBy);
+      put(lossesTyped(s.losses));
       break;
     // An earlier year is one tap on every book step, both ways; Professional adds the intangibles beside the fixed assets.
     case 'b-fixed':

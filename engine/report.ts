@@ -15,7 +15,7 @@ import { GUARANTEES, cgtmseRate, guaranteeFee, type FeeYear, type GuaranteeId } 
 import { guaranteeFeeCheck, pmegpCheck, reportCheck, workedLimitCheck } from './report-check';
 import { monthsCheck } from './dscr-check';
 import { soldBy } from './sold-by';
-import { borrowerOf, partnersNeeds, PROPRIETOR_TAX, TAXED_AS_BOOKED, type Partners } from './tax';
+import { borrowerOf, partnersNeeds, PROPRIETOR_TAX, TAXED_AS_BOOKED, type LossesBefore, type Partners } from './tax';
 import { apart as readApart, castToTotal, inr } from './util';
 import RATIOS from './data/ratios.json';
 import { oddLimit, type Odd } from './odd';
@@ -115,6 +115,13 @@ export interface ReportInput {
    * first month of sales in a new unit and all year in an expansion; out of the cash and the capital account after tax,
    * never a cost, and taken off the cash available in the DSCR. Ignored for any other borrower. */
   drawingsMonth?: number;
+  /** TAX1 (D-POL-28): an expansion's losses carried in from before its first year (its last return's), each business loss by
+   * the year it arose and the unabsorbed depreciation, set off by the DSCR's plan as it sets off the years' own. Absent, none
+   * is taken: a stated assumption (defaults.json `lossesBefore`). A new unit has none, so it is ignored there. */
+  lossesBefore?: LossesBefore;
+  /** TAX1c: of an expansion's profit, the rent or interest a year (not the business's), never set off against a business
+   * loss brought in. None: the whole profit is the business's (defaults.json `losses`). */
+  nonBusiness?: number;
 }
 
 export interface CostLine { id: HeadId | 'margin' | 'idc' | 'fee'; label: string; amount: number }
@@ -425,6 +432,15 @@ export const RUNNING_NEED = 'Loans already running: none, or each by its terms';
 /** DRAW (D-POL-52): a proprietor's drawings, unanswered. */
 export const DRAWINGS_NEED = 'What you take from the business a month to live on (0 if none)';
 
+/** The financial year of the first sales, the report's first year (TAX1: a loss carried in arose before it), once the month
+ * the loan is first drawn and the months to the first sales are typed; undefined before. */
+export function salesFyOf(x: Pick<ReportInput, 'loan' | 'monthsToStart'>): string | undefined {
+  const d = x.loan?.disbursed, m = x.monthsToStart;
+  if (!d || !/^\d{4}-\d{2}$/.test(d) || !isNum(m) || m < 0) return undefined;
+  const at = monthAfter(d, m);
+  return fyOf(at.year, at.month);
+}
+
 export function projectReport(x: ReportInput): Report | Needs | Blocked {
   const needs = reportNeeds(x);
   if (needs.length) return { needs };
@@ -432,7 +448,7 @@ export function projectReport(x: ReportInput): Report | Needs | Blocked {
   if ('needs' in when) return when;
   // Sales start `monthsToStart` months after the loan is first drawn; the years before that hold no sales and are left out.
   const at = monthAfter(x.loan.disbursed as string, x.monthsToStart as number);
-  const start = `${at.year}-${String(at.month).padStart(2, '0')}`, startFy = fyOf(at.year, at.month);
+  const start = `${at.year}-${String(at.month).padStart(2, '0')}`, startFy = salesFyOf(x) as string;
   const fys = when.years.filter((fy) => fy >= startFy), n = fys.length, first = fys[0];
   if (!n || !isFy(first)) return { needs: ['Months from the loan to the first sales: sales would start after the loan is repaid'] };
   // PROVE1: a holiday that ends a year or more before the first sale leaves an instalment in a year with no sales, which
@@ -584,6 +600,10 @@ export function projectReport(x: ReportInput): Report | Needs | Blocked {
     otherLoansInterest: 0, otherLoansPrincipal: 0, existingEmis: 0, taxBy: x.taxBy, ...(x.partners ? { partners: x.partners } : {}),
     ...(drawn[k] > 0 ? { drawings: drawn[k] } : {}),
   }));
+  // TAX1: an expansion's losses carried in ride on the first year, as the DSCR's plan reads them (lossesBeforeOf), which asks
+  // again for a year a business loss arose in (lossesBeforeNeeds).
+  if (expansion && x.lossesBefore) proj[0].lossesBefore = x.lossesBefore;
+  if (expansion && x.nonBusiness !== undefined) for (const y of proj) y.nonBusiness = x.nonBusiness;
   if (early > 0) proj[0].interestFromCost = early;
   if (earlyAdded > 0) proj[0].addedFromCost = earlyAdded;
   // An expansion's loans already running go beside the new loan (O3): the DSCR's plan schedules, splits and checks them.

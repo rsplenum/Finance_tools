@@ -57,6 +57,10 @@ export interface ProjectionYear {
   /** Losses from before the first year, still to be set off (TAX1, D-POL-28): read from the first year that carries it.
    * Never assumed: without it, no loss is brought into the first year (a stated assumption, defaults.json `losses`). */
   lossesBefore?: LossesBefore;
+  /** TAX1c: of the year's profit, the part that is not the business's (rent, which is house property, or interest received):
+   * a business loss brought forward is never set off against it. None: the whole profit is taken as the business's (a
+   * stated assumption, defaults.json `losses`). */
+  nonBusiness?: number;
   /** A firm's partners' pay and interest for the year, already costs in its profit (T13, LAW1b): what the year's Act does
    * not allow is added back to the profit the tax sees (`partnersAddBack`, engine/tax.ts). Not given: within the limits. */
   partners?: Partners;
@@ -136,7 +140,7 @@ export const BENCHMARKS = DATA.benchmarks;
 export const OPTIONS = DATA.options;
 export const COMPONENTS = DATA.components;
 
-export const PROJECTION_LABELS: Record<Exclude<keyof ProjectionYear, 'fy' | 'taxBy' | 'taxAssumed' | 'interestFromCost' | 'addedFromCost' | 'taxDepreciation' | 'lossesBefore' | 'partners' | 'drawings'>, string> = {
+export const PROJECTION_LABELS: Record<Exclude<keyof ProjectionYear, 'fy' | 'taxBy' | 'taxAssumed' | 'interestFromCost' | 'addedFromCost' | 'taxDepreciation' | 'lossesBefore' | 'partners' | 'drawings' | 'nonBusiness'>, string> = {
   pbdit: 'Profit before interest, depreciation and tax',
   assetIncome: 'Extra income from the new asset',
   depreciation: 'Depreciation',
@@ -568,7 +572,7 @@ function plan(all: ProjectionYear[], loan: LoanTerms, def: Definition, start?: s
   // A loss is carried forward and set off as the tax law allows (TAX1, D-POL-28), on the profit the tax sees, and the tax
   // is on what is left.
   const apart = proj.some((y) => y.taxDepreciation !== undefined);
-  const before = lossesBeforeOf(all), losses = setOffLosses(parts.map((x) => ({ fy: x.y.fy, pbt: x.taxProfit, depreciation: x.taxDep + x.beforeUseDep })), before);
+  const before = lossesBeforeOf(all), losses = setOffLosses(parts.map((x) => ({ fy: x.y.fy, pbt: x.taxProfit, depreciation: x.taxDep + x.beforeUseDep, other: x.y.nonBusiness ?? 0 })), before);
   const drawn = proj.some((y) => (y.drawings ?? 0) > 0);
   const years: YearFigures[] = parts.map(({ y, p, n, u, interestNew, interestRunning, interestTL, principalTL, addedNew, added, released, pbt, taxProfit, partnersAdded, beforeUsePaid, beforeUseDep, taxDep }, i) => {
     const taxable = losses[i].taxable;
@@ -607,8 +611,11 @@ function plan(all: ProjectionYear[], loan: LoanTerms, def: Definition, start?: s
 export const lossesBeforeOf = (proj: ProjectionYear[]): LossesBefore => proj.find((y) => y.lossesBefore)?.lossesBefore ?? {};
 
 /** What a loss brought in still needs: a year it arose in, before the first year, for each amount above nil. */
-export function lossesBeforeNeeds(proj: ProjectionYear[]): string[] {
-  const b = lossesBeforeOf(proj), first = proj[0]?.fy, needs: string[] = [];
+export const lossesBeforeNeeds = (proj: ProjectionYear[]): string[] => [...lossesNeedsOf(lossesBeforeOf(proj), proj[0]?.fy),
+  ...(proj.some((y) => y.nonBusiness !== undefined && !(isNum(y.nonBusiness) && y.nonBusiness >= 0)) ? ['The rent or interest inside the profit, as zero or more'] : [])];
+/** The same on the losses alone, `first` the year they are brought into (the CMA's estimate year, TAX1). */
+export function lossesNeedsOf(b: LossesBefore, first?: string): string[] {
+  const needs: string[] = [];
   for (const x of b.business ?? []) {
     if (!isNum(x.amount) || x.amount < 0) needs.push('The business loss brought forward, as zero or more');
     else if (x.amount > 0 && !(/^\d{4}-\d{2}$/.test(x.fy ?? '') && (!first || x.fy < first))) needs.push(`The year the business loss of ${x.amount} arose, before ${first ?? 'the first year'}`);
