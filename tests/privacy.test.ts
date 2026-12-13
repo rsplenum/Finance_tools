@@ -110,7 +110,7 @@ describe('the privacy page on accounts (SUBS7, D-BIZ-39)', () => {
   it('says it is not open yet while the switch is off, and gives the section its anchor', () => {
     expect(words(false)).toMatch(/Accounts are being tried and are not open on this site yet/);
     expect(words(true)).not.toMatch(/not open on this site yet/);
-    expect(privacySections(true).find((s) => s.id === 'accounts')?.h).toBe('If you make an account');
+    expect(privacySections(true).find((s) => s.id === 'accounts')?.h).toBe('Accounts');
     expect(read('site/src/account/Account.tsx')).toContain('href="/privacy/#accounts"');
   });
   it('asks no email, name, phone or password, and the tables have no place for one', () => {

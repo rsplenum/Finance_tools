@@ -1,62 +1,100 @@
 ---
 /**
- * Prices (D-BIZ-53): every paid paper with its price, its GST and the sum to pay, as one table, and what stays free.
- * While no GST is charged (GST1, Rahul, 13-12-2026), the table drops its GST and You pay columns: the price is the sum.
- * Razorpay's website review looks for the products and their prices in rupees before it opens an account. Each figure
- * comes from the engine (engine/price.ts, worked twice there) through prices.ts, never a price of this page's own.
+ * Prices (D-BIZ-53; rebuilt by SLOP1, ledger UX-50.1 and .7). A page for choosing a paper, not a policy: the answer first
+ * (free today, or what a paper costs), then each paid paper as a card with its real first page (the sample the home
+ * shows, home/pictures.ts), its price, its sample PDF and a way to start; the project report's three levels told apart by
+ * levels.json's own words. What one payment gives, what stays free and how to pay follow, each said once. Razorpay's
+ * website review looks for the products and their prices in rupees. Every price comes from the engine (engine/price.ts,
+ * worked twice there) through prices.ts, never a price of this page's own (rule 12).
  */
-import Policy from '../Policy.astro';
+import Base from '../Base.astro';
 import { DAYS, GST_ON, GST_PCT, GST_SAID, INVOICE_SAID, LIVE, PAPERS } from '../prices';
 import { READY } from '../site';
-import { rupeesOf } from '../../../engine/price';
+import { rupeesOf, type PaperPrice } from '../../../engine/price';
+import { a4, picHref, picSet } from '../home/pictures';
+import LEVELS from '../../../engine/data/report/rules/levels.json';
 
-// Where each paid paper is made, so its row links to its tool; every other ready tool's paper is free.
-const HREF: Record<string, string> = { dscr: '/dscr/', report: '/project-report/', cma: '/cma/' };
-const paidHrefs = new Set(PAPERS.map((p) => HREF[p.tool]));
-const free = READY.filter((t) => !paidHrefs.has(t.href));
-const rs = (paise: number) => `Rs. ${rupeesOf(paise)}`;
-
-const sections = [
-  { h: 'What one payment opens', p: [
-    `One borrower’s paper, clean, without the “Preview” mark: its PDF, Excel, Word and Print, on the device you paid on, for ${DAYS} days. In those days you may change its figures and download it again as often as you need, at no further cost.`,
-    'Each payment is for one paper. Nothing renews by itself and there is no subscription.',
-  ] },
-  { h: 'What stays free', p: [
-    'The answer on every page, with every step shown, and a preview of every paper, marked “Preview”, with no sign-up.',
-    free.map((t) => `The ${t.name.charAt(0).toLowerCase()}${t.name.slice(1)}: its answer and its paper.`),
-  ] },
-  { h: 'How you pay', p: [
-    `In Razorpay’s own window on this site, by UPI, card or net banking. Razorpay sends you a receipt. ${INVOICE_SAID} [Refunds and cancellation](/refunds/) says when you get your money back, and [Delivery](/delivery/) how the paper reaches you.`,
-  ] },
+/** Each paid tool: where it is made and the sample its card shows (home/samples.ts). */
+const TOOL: Record<string, { href: string; file: string; start: string }> = {
+  dscr: { href: '/dscr/', file: 'dscr-statement', start: 'Make a DSCR statement' },
+  report: { href: '/project-report/', file: 'project-report', start: 'Make a project report' },
+  cma: { href: '/cma/', file: 'cma-data', start: 'Make CMA data' },
+};
+const rupees = (paise: number) => `₹${rupeesOf(paise)}`;
+const cards = [...new Set(PAPERS.map((p) => p.tool))].map((tool) => {
+  const ps = PAPERS.filter((p) => p.tool === tool), t = READY.find((r) => r.href === TOOL[tool].href)!;
+  return { tool, ...TOOL[tool], name: t.name, what: t.what, gives: t.gives, ps };
+});
+const levelSays = (p: PaperPrice) => LEVELS.levels.find((l) => l.id === p.level);
+const free = READY.filter((t) => !cards.some((c) => c.href === t.href));
+const headline = LIVE ? 'One payment, one clean paper' : 'Every tool and every download is free today';
+const sub = LIVE
+  ? `The answer on every page is free. You pay only for the clean paper of the three below. ${GST_SAID}`
+  : `Once paid papers start, the clean paper of the three below will cost what is shown. The answer on every page stays free. ${GST_SAID}`;
+const GIVES = [
+  { k: 'One borrower', v: 'A payment opens one borrower’s paper, on the device you paid on.' },
+  { k: 'Every format', v: 'Its PDF, Excel, Word and Print, without the “Preview” mark.' },
+  { k: `${DAYS} days`, v: 'Change its figures and download it again as often as you need, at no further cost.' },
+  { k: 'No subscription', v: 'Each payment is for one paper. Nothing renews by itself.' },
 ];
-const lead = LIVE
-  ? `What each paper costs. ${GST_SAID}`
-  : `What each paper will cost once paid papers start. Until then every tool and every download is free. ${GST_SAID}`;
+const W = 480;
 ---
-<Policy title="Prices" description={GST_ON ? 'What each paper costs on Arthaganit, with GST and the sum to pay, and what stays free.' : 'What each paper costs on Arthaganit, with no GST added, and what stays free.'} lead={lead} sections={sections}>
-  <div class="mt-10 max-w-lg overflow-x-auto">
-    <table class="w-full text-left text-sm text-ink" data-prices>
-      <caption class="sr-only">{GST_ON ? `Each paid paper, its price before GST, the GST at ${GST_PCT}%, and the sum to pay` : 'Each paid paper and its price, with no GST added'}</caption>
-      <thead>
-        <tr class="border-b border-line text-ink-muted">
-          <th scope="col" class="py-2 pr-3 font-medium">Paper</th>
-          <th scope="col" class={`py-2 text-right font-medium${GST_ON ? ' pr-3' : ''}`}>{GST_ON ? 'Price' : 'You pay'}</th>
-          {GST_ON && <th scope="col" class="py-2 pr-3 text-right font-medium">GST {GST_PCT}%</th>}
-          {GST_ON && <th scope="col" class="py-2 text-right font-medium">You pay</th>}
-        </tr>
-      </thead>
-      <tbody>
-        {PAPERS.map((p) => (
-          <tr class="border-b border-line">
-            <th scope="row" class="py-3 pr-3 font-normal"><a href={HREF[p.tool]} class="text-link underline underline-offset-4">{p.what}</a></th>
-            {GST_ON ? <>
-              <td class="py-3 pr-3 text-right tabular-nums whitespace-nowrap">{rs(p.price)}</td>
-              <td class="py-3 pr-3 text-right tabular-nums whitespace-nowrap text-ink-muted">{rs(p.gst)}</td>
-              <td class="py-3 text-right font-semibold tabular-nums whitespace-nowrap">{rs(p.total)}</td>
-            </> : <td class="py-3 text-right font-semibold tabular-nums whitespace-nowrap">{rs(p.total)}</td>}
-          </tr>
-        ))}
-      </tbody>
-    </table>
+<Base name="Prices" description={GST_ON ? 'What each paper costs on Arthaganit, with GST and the sum to pay, and what stays free.' : 'What each paper costs on Arthaganit, with no GST added, and what stays free.'} look="new">
+  <div class="mx-auto max-w-[72rem] px-4 pt-10 pb-20 sm:px-8 sm:pt-16">
+    <header class="max-w-2xl">
+      <p class="kicker text-ink-muted">Prices</p>
+      <h1 data-answer class="mt-3 text-section text-ink">{headline}</h1>
+      <p class="mt-4 text-lead text-ink-muted">{sub}</p>
+    </header>
+
+    <ul class="mt-10 grid gap-6 md:grid-cols-3" data-prices>
+      {cards.map((c) => (
+        <li class="flex flex-col rounded-card border border-line bg-canvas">
+          <a href={c.href} class="block h-56 overflow-hidden rounded-t-card bg-surface px-8 pt-6" tabindex="-1" aria-hidden="true">
+            <img src={picHref(c.file, 'first', W)} srcset={picSet(c.file, 'first')} sizes="(min-width: 768px) 18rem, 70vw" width={W} height={a4(W)} alt="" loading="lazy" decoding="async"
+              class="mx-auto w-full max-w-[15rem] rounded-t-[3px] shadow-[0_1px_3px_rgb(0_0_0/0.12),0_8px_24px_-8px_rgb(0_0_0/0.2)]" />
+          </a>
+          <div class="relative flex flex-1 flex-col border-t border-line bg-canvas p-5">
+            <h2 class="text-title font-semibold text-ink">{c.name}</h2>
+            <p class="mt-1 text-sm text-ink-muted">{c.what}</p>
+            {c.ps.length === 1
+              ? <p class="mt-5 flex items-baseline gap-2"><span class="text-3xl font-semibold tabular-nums text-ink">{rupees(c.ps[0].total)}</span>{GST_ON && <span class="text-sm text-ink-muted">{rupees(c.ps[0].price)} + GST {GST_PCT}%</span>}</p>
+              : <ol class="mt-4 divide-y divide-line border-y border-line">
+                  {c.ps.map((p) => {
+                    const l = levelSays(p);
+                    return <li class="py-3">
+                      <p class="flex items-baseline justify-between gap-3"><span class="font-medium text-ink">{l?.label}{LEVELS.default === p.level && <span class="ml-2 rounded-full bg-surface px-2 py-0.5 text-xs font-medium text-ink-muted">Most asked for</span>}</span><span class="font-semibold tabular-nums text-ink">{rupees(p.total)}</span></p>
+                      <p class="mt-1 text-sm text-ink-muted">{l?.says}</p>
+                    </li>;
+                  })}
+                </ol>}
+            {c.ps.length === 1 && <p class="mt-2 text-sm text-ink-muted">{c.gives}</p>}
+            <div class="mt-auto flex flex-wrap items-center gap-x-5 gap-y-2 pt-6">
+              <a href={c.href} class="inline-flex min-h-11 items-center rounded-full bg-ink px-5 font-medium text-canvas">{c.start}</a>
+              <a href={`/samples/${c.file}.pdf`} class="inline-flex min-h-11 items-center text-sm text-link underline underline-offset-4">See a sample</a>
+            </div>
+          </div>
+        </li>
+      ))}
+    </ul>
+
+    <div class="mt-16 grid gap-12 lg:grid-cols-2">
+      <section>
+        <h2 class="text-title font-semibold text-ink">One payment gives you</h2>
+        <dl class="mt-4 divide-y divide-line border-y border-line">
+          {GIVES.map((g) => <div class="grid gap-1 py-3 sm:grid-cols-[9rem_minmax(0,1fr)] sm:gap-4"><dt class="font-medium text-ink">{g.k}</dt><dd class="text-ink-muted">{g.v}</dd></div>)}
+        </dl>
+      </section>
+      <section>
+        <h2 class="text-title font-semibold text-ink">Free, always</h2>
+        <p class="mt-4 text-ink-muted">The answer on every tool, with every step shown, and a preview of every paper marked “Preview”. No sign-up. These tools’ papers are free too:</p>
+        <ul class="mt-4 flex flex-wrap gap-2">
+          {free.map((t) => <li><a href={t.href} class="inline-flex min-h-11 items-center rounded-full border border-line px-4 text-sm text-ink hover:border-ink">{t.name}</a></li>)}
+        </ul>
+        <h2 class="mt-10 text-title font-semibold text-ink">Paying</h2>
+        <p class="mt-4 text-ink-muted">By UPI, card or net banking, in Razorpay’s own window on this site. Razorpay sends you a receipt. {INVOICE_SAID}</p>
+        <p class="mt-3 text-ink-muted"><a href="/refunds/" class="text-link underline underline-offset-4">Refunds and cancellation</a> · <a href="/delivery/" class="text-link underline underline-offset-4">Delivery</a></p>
+      </section>
+    </div>
   </div>
-</Policy>
+</Base>

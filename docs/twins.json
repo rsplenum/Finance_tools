@@ -1750,6 +1750,24 @@
           "kind": "copy",
           "where": "project report, Your report: the misfits' heading, as the DSCR's",
           "at": "<h[23]\\b"
+        },
+        {
+          "file": "site/src/pages/pricing.astro",
+          "kind": "copy",
+          "where": "Prices: the line under the heading and each card's",
+          "at": "<h[23]\\b"
+        },
+        {
+          "file": "site/src/pages/about.astro",
+          "kind": "copy",
+          "where": "About: the heading, its lead and how a figure is made",
+          "at": "<h[23]\\b"
+        },
+        {
+          "file": "site/src/pages/contact.astro",
+          "kind": "copy",
+          "where": "Contact: the heading, its lead and the cards",
+          "at": "<h[23]\\b"
         }
       ],
       "skip": [

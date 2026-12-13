@@ -7,13 +7,13 @@ import Policy from '../Policy.astro';
 import { DAYS, LIVE } from '../prices';
 
 const sections = [
-  ...(LIVE ? [] : [{ h: 'Free until paid papers start', p: [
+  ...(LIVE ? [] : [{ h: 'Free for now', p: [
     'Until Arthaganit starts charging, every download is free and opens at once. What follows applies once papers are paid.',
   ] }]),
-  { h: 'Nothing is shipped', p: [
+  { h: 'No shipping', p: [
     'Arthaganit sells papers as files: a DSCR statement, a project report, CMA data. Nothing is printed, posted or couriered, so there is no shipping charge and no address to give.',
   ] },
-  { h: 'When the paper opens', p: [
+  { h: 'When it opens', p: [
     'On this site, as soon as Razorpay confirms your payment, usually within a minute. The paper opens without the “Preview” mark, and its PDF, Excel, Word and Print download straight to your device.',
     `For ${DAYS} days from the payment you may change its figures and download it again, on the device you paid on, as often as you need.`,
   ] },
