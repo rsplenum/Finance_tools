@@ -10,6 +10,7 @@ import DSCR from '../data/dscr.json';
 import TAX from '../data/tax.json';
 import ARCH from '../data/architect.json';
 import { needed, propertiesOf, type Declaration } from './declarations';
+import { PROJECTION_LABELS } from '../dscr';
 import { TOOL_IDS, type Answer, type Case, type ToolId } from './run';
 
 const list = (xs: { id: string; label?: string; name?: string }[]) => xs.map((x) => `  | '${x.id}'${x.label || x.name ? ` // ${x.label ?? x.name}` : ''}`).join('\n');
@@ -50,6 +51,7 @@ export const SPECS: Record<ToolId, { name: string; page: string; root: string; f
     },
     notes: [
       '`proj` holds one entry for each financial year the loan runs in, "2027-28" style, from the year the loan is drawn to the year of its last instalment.',
+      'Every year in `proj` gives each of these, 0 where there is none, or the engine asks for it (it never takes a blank as 0): ' + Object.keys(PROJECTION_LABELS).filter((k) => k !== 'leaseRentals' && k !== 'taxPct').map((k) => `\`${k}\``).join(', ') + '; and `taxPct` or `taxBy`; `leaseRentals` too when `def.leases` is "yes".',
       '`taxBy` is who runs the business: ' + BORROWERS.map((b) => `"${b.id}"`).join(', ') + '.',
       'Give `target` (e.g. `{ "average": 1.5, "minimum": 1.25 }`) to also get the largest loan that meets it.',
     ],
@@ -125,9 +127,9 @@ export function promptOf(sources: Record<string, string>, samples: Record<ToolId
     '3. Put the figures you worked out in `expect.readings`, by the reading ids listed under each tool. Amounts are matched to ₹1 or 0.01% (whichever is more), ratios to 0.005; to set your own margin, give `{ "value": 1234567, "within": 1000 }`.',
     '4. Say in `aim` what the case tries to break, in one line.',
     '',
-    'Vary the cases: ordinary ones first (they show whether the basics hold), then edge cases (zero, nil income, a loss, a very long tenure, a very high rate, a holiday longer than the loan, retirement before the loan ends, a balloon larger than the loan, rounding at the thousand, a year with no debt service), then inconsistent inputs (the engine should ask or refuse, not answer). A case expecting the tool to ask for more uses `"outcome": "needs"` and lists words of what it should ask in `expect.needs`.',
+    'Vary the cases: ordinary ones first (they show whether the basics hold), then edge cases (zero, nil income, a loss, a very long tenure, a very high rate, a holiday longer than the loan, retirement before the loan ends, a balloon larger than the loan, rounding at the thousand, a year with no debt service), then inconsistent inputs (the engine should ask or refuse, not answer). A case expecting the tool to ask for more uses `"outcome": "needs"` and lists words of what it should ask in `expect.needs`: each entry one or two words that its request will hold, matched as written (any case), such as "amount", "instalments" or "2029-30", never a sentence.',
     '',
-    'Rules: every person and business is fictional; no real name, PAN, GSTIN, bank or lender name. Amounts are in rupees as plain numbers (12 lakh is 1200000). Months are "YYYY-MM", financial years "2027-28".',
+    'Rules: every person and business is fictional; no real name, PAN, GSTIN, bank or lender name. Amounts are in rupees as plain numbers (12 lakh is 1200000). Months are "YYYY-MM", financial years "2027-28". A figure left out is never taken as 0: the engine asks for it, so a case meant to be answered writes 0 where there is none.',
     '',
     '## The file you return',
     '',
