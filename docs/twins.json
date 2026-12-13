@@ -3065,6 +3065,11 @@
           "where": "the eligibility: the EMI’s share of a lease rent and the year of the profit, each value opening its question"
         },
         {
+          "file": "site/src/schedule/RepaySchedule.tsx",
+          "kind": "shared",
+          "where": "the repayment schedule: what still stands assumed (no holiday, monthly, interest with each instalment, rounding as a lender) on the answer page, each opening its box; the same lines on the rail under their step"
+        },
+        {
           "file": "site/src/fields.tsx",
           "kind": "part",
           "where": "the part: AssumedList, and Ledger over it; SourceOf, what a tap shows, shared with the estimate's drawings"

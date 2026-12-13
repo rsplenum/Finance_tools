@@ -6,15 +6,17 @@
 import { parseAmount } from '../../../engine/parse';
 import { compared, count, isSchedule, isLevel, repaymentSchedule, repaymentYears, tierAim, tierLargest, type Every, type Kind, type TierAim, tierTyped, type Need, type Plan, type Schedule, type TierLine, type TierSet } from '../../../engine/schedule';
 import { checkLargest, checkSchedule } from '../../../engine/schedule-check';
+import { scheduleMisfits, type ScheduleMisfit } from '../../../engine/schedule-links';
 import { castWithTotal, sum } from '../../../engine/cast';
 import { inr, rs } from '../../../engine/util';
 import { monthShort, type ScheduleMark, type ScheduleView } from '../worked/schedule';
 import type { TierDrawing } from '../doc/doc';
 import DEFAULTS from '../../../engine/data/defaults.json';
 
-/** What the page assumes until it is typed (MODE2, rule 14: stated in defaults.json, shown in Professional): no holiday, a month between instalments. */
+/** What the page assumes until it is typed (MODE2, rule 14: stated in defaults.json, shown in Professional): no holiday, a month
+ * between instalments, figures as a lender rounds, the interest with each instalment. */
 const assumed = (id: string) => DEFAULTS.assumptions.find((a) => a.id === id) as { what: string; value: number; shown: string; reason: string };
-export const ASSUMED = { holiday: assumed('scheduleHoliday'), every: assumed('scheduleEvery') };
+export const ASSUMED = { holiday: assumed('scheduleHoliday'), every: assumed('scheduleEvery'), rounding: assumed('scheduleRounding'), interestWith: assumed('scheduleInterestWith') };
 
 export interface Pair { count: string; amount: string }
 /** A tier as typed: its instalments, its EMI (when set) and its surplus, the most it can give to the EMI (UX-19.2). */
@@ -347,4 +349,21 @@ export function viewOf(s: Schedule, plan: Plan, level: string): ScheduleView {
       months: s.rows.filter((r) => r.year === y.year).map(m),
     })),
   };
+}
+
+/** The linked fields (FLOW3, D-UX-435; `engine/schedule-links.ts`): figures typed that a later answer left behind. */
+export const misfitsOf = (f: Facts): ScheduleMisfit[] => scheduleMisfits(planOf(f));
+/** The need each misfit stands for: said once, as a misfit with its fix, never also as a chip. */
+export const MISFIT_NEED: Record<ScheduleMisfit['field'], Need> = { tenure: 'fit', shares: 'shares', tiers: 'tierCount', runs: 'runCount', balloon: 'balloon', prepay: 'prepay', rates: 'rates' };
+/** A misfit's fix put into the facts as typed; a misfit with no fitting figure to offer comes back as it was. */
+export function takeMisfit(f: Facts, m: ScheduleMisfit): Facts {
+  const t = m.take;
+  if (!t) return f;
+  if ('tenure' in t) return { ...f, tenure: String(t.tenure) };
+  if ('shares' in t) return { ...f, shares: t.shares.join(', ') };
+  const list = m.field === 'tiers' ? 'tiers' : m.field === 'runs' ? 'runs' : undefined;
+  if (!list) return f;
+  const xs = f[list] as TierPair[], last = xs.map((x) => !!(x.count.trim() || x.amount.trim() || (x.surplus ?? "").trim())).lastIndexOf(true);
+  if (last < 0) return f;
+  return { ...f, [list]: xs.map((x, k) => (k === last ? { ...x, count: String(t.lastCount) } : x)), ...(list === 'tiers' ? { aim: '' } : {}) } as Facts;
 }
