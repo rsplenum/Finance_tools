@@ -1,16 +1,19 @@
 ---
 import Policy from '../Policy.astro';
-import { FIRM, GRIEVANCE_OFFICER } from '../site';
+import { FIRM, GRIEVANCE_OFFICER, PHONE, POSTAL_ADDRESS } from '../site';
 const sections = [
   { h: 'Write to us', p: [
-    'Email {email} about the site, a figure that looks wrong, your data or these policies.',
+    'Email {email} about the site, a payment, a figure that looks wrong, your data or these policies.',
+    ...(PHONE ? [`Or call ${PHONE}.`] : []),
     'For a figure that looks wrong, tell us the tool, what you typed and what you expected. Leave out names, account numbers and anything else that says who you are: we do not need them.',
   ] },
   { h: 'Complaints', p: [
-    `Our grievance officer, ${GRIEVANCE_OFFICER}, answers complaints about your data, a payment or these policies, at the same email address.`,
+    `Our grievance officer, ${GRIEVANCE_OFFICER}, answers complaints about your data, a payment or these policies, at the same email address${PHONE ? ' and phone' : ''}.`,
+    // The Consumer Protection (E-Commerce) Rules, 2020, rule 4(5): a complaint acknowledged within 48 hours, settled within a month.
+    'We acknowledge a complaint within 48 hours and settle it within one month of receiving it.',
   ] },
   { h: 'Who runs Arthaganit', p: [
-    `${FIRM.name}, ${FIRM.kind}, ${FIRM.town}.`,
+    `${FIRM.name}, ${FIRM.kind}, ${POSTAL_ADDRESS || FIRM.town}.`,
   ] },
   { h: 'What we cannot do', p: [
     'We cannot tell you whether a lender will sanction your loan, or advise on a particular loan. We never ask for passwords, OTPs or bank details.',
