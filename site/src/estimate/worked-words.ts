@@ -17,7 +17,7 @@ export const E = {
     where: { q: 'Where is the home?', why: 'Rates differ city to city.' },
     home: { q: 'What is the home like?', why: 'The rooms are laid out from its area and bedrooms.' },
     finish: { q: 'What level of finish?', why: 'Every level is priced; the estimate shows all five side by side.' },
-    rooms: { q: 'Your rooms, as we have them.', why: 'Laid out from your bedrooms. Take out a room you do not have, or add one.' },
+    rooms: { q: 'Your rooms, as we have them', why: 'Laid out from your bedrooms. Take out a room you do not have, or add one.' },
   } as Record<string, { q: string; why: string }>,
   /** A factory shed's own words for its steps (EST9). */
   shed: {

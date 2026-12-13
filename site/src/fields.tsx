@@ -421,7 +421,7 @@ export interface AssumedRow {
   to?: string; go?: (e: Event) => void;
 }
 
-function AssumedItem({ r, testid, tapValue, extra, act }: { r: AssumedRow; testid: string; tapValue?: boolean; extra?: ComponentChildren; act?: ComponentChildren }) {
+function AssumedItem({ r, testid, tapValue, extra, act, ownSaid }: { r: AssumedRow; testid: string; tapValue?: boolean; extra?: ComponentChildren; act?: ComponentChildren; ownSaid?: boolean }) {
   const [open, setOpen] = useState(false);
   const n = r.sources?.length ?? 0, panel = `${testid}-source`;
   const change = r.to ? (e: Event) => (r.go ?? goTo(r.to as string))(e) : undefined;
@@ -442,20 +442,21 @@ function AssumedItem({ r, testid, tapValue, extra, act }: { r: AssumedRow; testi
         class="inline-flex min-h-6 items-center text-link underline underline-offset-4">{open ? SHARED.hideSource : SHARED.source(n)}<span class="sr-only">: {r.what}</span></button>
     </p>
     {extra}
-    <div id={panel} data-testid={panel} hidden={!open} class="mt-1.5 space-y-1 border-l-2 border-line pl-3 text-ink-muted"><SourceOf r={r} /></div>
+    <div id={panel} data-testid={panel} hidden={!open} class="mt-1.5 space-y-1 border-l-2 border-line pl-3 text-ink-muted"><SourceOf r={r} ownSaid={ownSaid} /></div>
   </li>;
 }
 
 /** What a row says on tap: its whole value where the row shortens it, what the whole why adds to its reason, and its
  * sources, or that it is our own assumption. The list's rows and the estimate's drawings (Drawn.tsx) alike. */
-export function SourceOf({ r }: { r: AssumedRow }) {
+export function SourceOf({ r, ownSaid }: { r: AssumedRow; /** The list says once, above it, that its rows are our own. */ ownSaid?: boolean }) {
   const n = r.sources?.length ?? 0;
   return <>
     {r.full && r.full !== r.value && <p><span class="text-ink">{SHARED.inFull}</span> {r.full}</p>}
-    {r.why && <p>{plain(r.why)}</p>}
+    {/* A sentence a paragraph (SLOP2, UX-50.11): a long why never stands as one wall. */}
+    {r.why && plain(r.why).split(/(?<=[.;:]) (?=[A-Z])/).map((t, i) => <p key={i}>{t}</p>)}
     {n > 0
       ? <p>{SHARED.from(n)} {r.sources!.map((x, i) => <span key={i}>{i > 0 && '; '}{x.url ? <a href={x.url} target="_blank" rel="noopener noreferrer" class="text-link underline underline-offset-4">{x.what}</a> : x.what}</span>)}.</p>
-      : <p>{r.own ?? SHARED.ownRule}</p>}
+      : (r.own || !ownSaid) && <p>{r.own ?? SHARED.ownRule}</p>}
   </>;
 }
 
@@ -466,10 +467,10 @@ export function SourceOf({ r }: { r: AssumedRow }) {
  * else a "Change" beside it. `act` puts a row's own button beside its value, and `extra` its own box under it (the
  * estimate's height, plot and sewer).
  */
-export function AssumedList(p: { rows: AssumedRow[]; row: string; cols?: boolean; tapValue?: boolean; extra?: (r: AssumedRow) => ComponentChildren; act?: (r: AssumedRow) => ComponentChildren; class?: string }) {
+export function AssumedList(p: { rows: AssumedRow[]; row: string; cols?: boolean; tapValue?: boolean; extra?: (r: AssumedRow) => ComponentChildren; act?: (r: AssumedRow) => ComponentChildren; class?: string; /** Said once above, by the caller: every row is our own assumption. */ ownSaid?: boolean }) {
   if (!p.rows.length) return null;
   return <ul data-assumed class={`${p.cols ? 'lg:columns-2 lg:gap-x-10' : ''} ${p.class ?? ''}`}>
-    {p.rows.map((r) => <AssumedItem key={r.id} r={r} testid={`${p.row}${r.id}`} tapValue={p.tapValue} extra={p.extra?.(r)} act={p.act?.(r)} />)}
+    {p.rows.map((r) => <AssumedItem key={r.id} r={r} testid={`${p.row}${r.id}`} tapValue={p.tapValue} extra={p.extra?.(r)} act={p.act?.(r)} ownSaid={p.ownSaid} />)}
   </ul>;
 }
 
@@ -491,13 +492,16 @@ export const assumedOf = (r: LedgerRow): AssumedRow => {
  */
 export function Ledger(p: { id: string; testid: string; title?: string; rows: LedgerRow[]; row?: string; class?: string; /** Inside "How this is worked out": no rule of its own. */ inside?: boolean }) {
   if (!p.rows.length) return null;
-  const row = p.row ?? `${p.testid}-`, list = (rows: LedgerRow[]) => <AssumedList rows={rows.map(assumedOf)} row={row} />;
+  // Where no row has a source, "our own, until you change it" is said once above the rows, never on each (SLOP2, UX-50.4).
+  const own = p.rows.length > 1 && p.rows.every((r) => !r.sources?.length && !r.own);
+  const row = p.row ?? `${p.testid}-`, list = (rows: LedgerRow[]) => <AssumedList rows={rows.map(assumedOf)} row={row} ownSaid={own} />;
   return <section id={p.id} data-folded aria-labelledby={`${p.id}-h`} class={`${p.inside ? 'mt-2' : 'mt-10 border-t border-line pt-3'} ${p.class ?? ''}`}>
     <details data-testid={p.testid} class="group">
       <summary class="flex min-h-11 cursor-pointer flex-wrap items-baseline gap-x-2 text-sm [&::-webkit-details-marker]:hidden">
         <h2 id={`${p.id}-h`} class="font-medium text-ink">{p.title ?? SHARED.assumed}: {p.rows.length}</h2>
         <span class="text-link"><span class="group-open:hidden">{SHARED.show}</span><span class="hidden group-open:inline">{SHARED.hide}</span></span>
       </summary>
+      {own && <p data-testid={`${p.testid}-own`} class="text-sm text-ink-muted">{SHARED.ownAll}</p>}
       {list(p.rows.filter((r) => r.to))}
       {p.rows.some((r) => !r.to) && <><h3 class="mt-4 text-sm font-medium text-ink-muted">{SHARED.fixed}</h3>{list(p.rows.filter((r) => !r.to))}</>}
     </details>
