@@ -19,6 +19,15 @@ export const E = {
     finish: { q: 'What level of finish?', why: 'Every level is priced; the estimate shows all five side by side.' },
     rooms: { q: 'Your rooms, as we have them.', why: 'Laid out from your bedrooms. Take out a room you do not have, or add one.' },
   } as Record<string, { q: string; why: string }>,
+  /** A factory shed's own words for its steps (EST9). */
+  shed: {
+    heads: { home: 'The shed' } as Record<string, string>,
+    short: { home: 'Shed' } as Record<string, string>,
+    asks: {
+      where: { q: 'Where is the shed?', why: 'Rates differ city to city.' },
+      home: { q: 'How big is the shed?', why: 'Its floor sets the frame, the roof and the walls; its workers set the toilets, the office and the water.' },
+    } as Record<string, { q: string; why: string }>,
+  },
   form: { rail: 'Steps of the estimate', step: (i: number) => `Step ${i}`, done: 'done', left: (n: number) => `${n} left`, back: 'Back', next: 'Next', see: 'See your estimate',
     untitled: 'Your home, not described yet', sheet: 'Your estimate so far', end: 'Your estimate', shares: 'Of the carpet area', total: 'Total' },
   /** The reading: the cost, then the level and the home in words. */
@@ -45,7 +54,7 @@ export const E = {
   downloadTitle: 'Your estimate as PDF, Excel or Word',
   undo: 'Undo', over: 'Start over', overDone: 'Started over.',
   /** Each question by a short name, for what is still needed. */
-  named: { work: 'The work', floors: 'Floors', home: 'Flat or house', city: 'City', area: 'Area', bhk: 'Bedrooms', level: 'Level', rooms: 'Rooms' } as Record<string, string>,
+  named: { work: 'The work', floors: 'Floors', home: 'Flat or house', city: 'City', area: 'Area', bhk: 'Bedrooms', level: 'Level', rooms: 'Rooms', workers: 'Workers' } as Record<string, string>,
   wait: 'Working it out',
   still: 'Still to answer',
   typed: 'Have a contractor’s quotation?',

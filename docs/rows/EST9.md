@@ -1,0 +1,5 @@
+# EST9: the construction estimate for a factory shed (UX-20.1)
+
+Rahul, 06-12-2026: "Add construction estimate for factories as well." Built into the estimate's walk (D-UX-435): Simple asks five things (the work, the city, the shed's floor area, how many will work in it, the level) and assumes the rest from `engine/data/architect.json` `factory` (2026-12-13), each with its reason; Professional adds the height to the eaves (7 m) and the shed's width (twice as long as wide), each Assumed, Yours when typed, Put it back. The shed has no Rooms step.
+The engine sizes the shed in `engine/factory.ts` (`shedOf`, `measureFactory`) and works every quantity again by loops in `engine/factory-check.ts`, which `architect-check.ts` hands a factory to; rates in `engine/data/library/industrial.json` (17 families, 22 sources). Held by `tests/factory.test.ts` (20,000 sq ft for 60 workers, Bengaluru, Premium: ₹1,75,83,990.64; 2,00,000 sq ft for 1,000 workers).
+Left for EST9b: the shed's drawing (`drawn` is absent for a shed), the labour rates for concrete and brickwork (said as left out of the total), and level names written for homes.

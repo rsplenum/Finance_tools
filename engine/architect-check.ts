@@ -22,6 +22,7 @@
  * architect.ts shows no figure unless both agree.
  */
 import RULES from './data/architect.json';
+import { shedCheck } from './factory-check';
 import { ENTRIES, FAMILIES, LABOUR_ITEMS, type Entry, type ItemKind, type Unit } from './library';
 import type { ArchitectInput, Level, Rules, RoomKind, WorkKind } from './architect';
 import type { QuoteContext, QuoteLine, Where } from './quote';
@@ -47,6 +48,8 @@ interface Space { id: string; kind: RoomKind; master: boolean; of: string | null
 interface Hole { w: number; h: number; sill: number; door: boolean; owner: string; other: string | null; kind: string }
 
 export function architectCheck(input: ArchitectInput, banded = false): ArchitectCheck {
+  // A factory shed is worked apart, by its own route (engine/factory-check.ts), priced by this file's rates.
+  if (input.kind === 'factory') return shedCheck(input, banded, checkRate);
   const kind = input.kind as WorkKind, level = input.level as number;
   const typed = input.areaUnit === 'sqm' ? (input.area as number) : (input.area as number) * SQ_FOOT;
   const H = input.heightM ?? Q.height.m;

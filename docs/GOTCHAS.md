@@ -326,3 +326,9 @@ Traps met in earlier sessions, moved out of `docs/HANDOFF.md` on 04-10-2026 so t
 - **`--ls-frac` is the sheet's** (`RatioLabel` in `worked/LiveSheet.tsx`): the fraction's rule reads it, so outside `.ls-shell` (the page paper's `.sheet-ratio-rows`) it must be set again or the rule vanishes.
 - **The paper's tests block has a rows mode** (`rows: true`, `doc/doc.ts`): the PDF draws `testRows` (`doc/layout.ts`), the page paper a `dl.sheet-ratio-rows`, Word and Excel the plain table. The PDF's label, figure and mark share one baseline (`mid - 3.5`): a different one splits the line for the text reader and the papers' tests stop matching.
 - **"Key ratios" is on every level's At a glance** (`tests/report-paper.test.ts`): a test asking whether the ratios chapter shows matches its numbered heading (`\n6.1 Key ratios\n`), never the words alone.
+
+## EST9 (13-12-2026): a new kind of work in the estimate
+
+- The estimate's view (`plan-model.ts` `viewOf`) reads rooms, a programme and a drawing for every kind: a kind with no rooms (the factory shed) crashed the page only at the last step, which no unit test reached. Walk a new kind to its estimate in a browser, and add a `planPreview` test for it.
+- A scripted replace that renames `E.heads[h]` to `headName(h)` also rewrote `headName`'s own body into a call to itself: exclude the definition from a blanket replace.
+- `architect-rules.ts` is read by the page's first script and may import only `architect.json`, units and types (UXR7): no `inr`, no `round2`; group figures inline and list it as a skip in `docs/twins.json`.

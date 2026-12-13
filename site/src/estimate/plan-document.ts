@@ -80,7 +80,7 @@ export function planDoc(s: PlanState, p: PlanPreview, today: string): Doc | unde
   const facts: [string, string][][] = [
     [['Owner', owner || 'Still needed']],
     [['Property', ok(f.property) || 'Still needed']],
-    [['Work', `${v.kind}, ${['Flat', 'House'].includes(v.home) ? v.home.toLowerCase() : v.home}, ${v.bhk}`], [v.areaName, v.area]],
+    [['Work', [v.kind, ['Flat', 'House'].includes(v.home) ? v.home.toLowerCase() : v.home, v.bhk].filter(Boolean).join(', ')], [v.areaName, v.area]],
     [['City', v.city], ['Level', v.level]],
     [['Rates as of', v.ratesDate], ...(ok(f.lender) ? [['Lender', ok(f.lender)] as [string, string]] : [])],
   ];
@@ -183,7 +183,7 @@ export function billDoc(s: PlanState, p: PlanPreview, today: string): Doc | unde
   const facts: [string, string][][] = [
     ...(owner ? [[['Owner', owner] as [string, string]]] : []),
     ...(property ? [[['Property', property] as [string, string]]] : []),
-    [['Work', `${v.kind}, ${['Flat', 'House'].includes(v.home) ? v.home.toLowerCase() : v.home}, ${v.bhk}`], [v.areaName, v.area]],
+    [['Work', [v.kind, ['Flat', 'House'].includes(v.home) ? v.home.toLowerCase() : v.home, v.bhk].filter(Boolean).join(', ')], [v.areaName, v.area]],
     [['City', v.city]],
   ];
   const blank = (n: number) => Array.from({ length: n }, () => ({ text: '' }));
