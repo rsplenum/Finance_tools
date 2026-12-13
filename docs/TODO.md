@@ -24,6 +24,10 @@ Every row below was written before Rahul's last word on the two ways (D-UX-435, 
 | ELIG15c | The eligibility: lease rental discounting as Rahul works it (D-POL-69: net rent discounted at the loan rate, less a margin; market value less a margin; the lower; the net monthly rent after TDS, property tax and statutory dues covers the EMI or the loan falls in proportion; tenure cut by advance rent; no maintenance taken off, no bullets) and the tax on each income spread from the total taxable income and total tax (D-POL-70). The upkeep asked today for a lease (`site/src/eligibility/words.ts`, `upkeep`) gives way to the margin | M, Extra, Opus | `engine/eligibility.ts`, `engine/eligibility-check.ts`, `engine/data/eligibility.json`, D-POL-69, D-POL-70, D-UX-435; money-maths-checks, loan-cash-model |
 | ELIG20 | The eligibility’s Professional as every tool’s (D-UX-440, D-UX-435): the separate one-page sheet (ELIG17, `site/src/eligibility/Sheet.tsx`) goes; Professional walks the same steps as Simple, each step showing its assumptions marked Assumed, to change, Yours with Put it back | M, high, Opus | D-UX-435, D-UX-440; walk-and-space, smooth-flow |
 | DENS1 (Rahul, 13-12-2026: reconfirm first) | Desktop density for the boxes every tool shares (EL-17 point 10). First reconfirm the need on today’s pages (the last 20 to 30 merges: KIT2, UX-36, TWIN-AG, FLOW3 and others may have done it); if still needed, show Rahul before and after pictures at 1440 px of the DSCR, report, estimate, CMA and projections, and build only on his word. Proposed: from 1024 px a box about 40 px tall, 16 px figures, as wide as what it holds; 44 px on a phone as now | S to M, high, Opus | `site/src/fields.tsx`, `site/src/AmountField.tsx`, `docs/DESIGN.md`; show-dont-tell, walk-and-space |
+| DSCR8f (Rahul, 13-12-2026: today) | The report's drawings, a lump-sum repayment and a company's tax rate; the CMA's stresses | M, high, Opus | `docs/rows/DSCR8.md`; money-maths-checks, loan-cash-model |
+| TAX1 (Rahul, 13-12-2026: today) | TAX1's leftovers, then TAX1c | S each, high, Opus | `docs/rows/TAX1.md`; money-maths-checks |
+| LAW1 (Rahul, 13-12-2026: today) | LAW1's leftovers: unpaid statutory dues; D4 and D5 in the simulation | M, high, Opus | `docs/rows/LAW1.md`; money-maths-checks, loan-cash-model |
+| TIERS (Rahul, 13-12-2026: today) | TIERS' leftovers: stock by material, a second term loan, more trades, seasons | L, Extra, Opus | `docs/rows/TIERS.md`; money-maths-checks, loan-cash-model |
 
 
 ## Then, before the launch, in this order (Rahul, 10-12-2026, D-BIZ-52)
@@ -45,19 +49,16 @@ The rows above first, then:
 
 The rest, one row each (M unless said; high, Opus):
    - AWARD2: on Rahul's word after the AWARD1 demo, the answer as the stage on the eligibility first, then the DSCR, report and estimate: the answer large from the first fact and moving with each reply, the question a small card under it, "Why we ask" closed, the ways as bars on one scale (`docs/design-reference/award-sites.md`). L, high, Opus.
-   - DSCR8f: the report's drawings, lump sum and company rate; the CMA's stresses (`docs/rows/DSCR8.md`).
    - FLOW2 and FLOW1 leftovers (`docs/rows/FLOW2.md`, `docs/rows/FLOW1.md`, "Left for later"); the DSCR's audited-year check reading the books is done (MODE2c).
-   - TAX1 leftovers and TAX1c (`docs/rows/TAX1.md`), S each.
-   - LAW1 leftovers: unpaid statutory dues; D4 and D5 in the simulation (`docs/rows/LAW1.md`).
-   - ELIG4: read the ITR, computation and credit report into eligibility, each figure ticked (L; `docs/rows/ELIG2.md`).
+   - (Rahul, 13-12-2026: later) ELIG4: read the ITR, computation and credit report into eligibility, each figure ticked (L; `docs/rows/ELIG2.md`).
    - ANSWER2b: the paper's chart matches the page; the break point in the engine (`docs/rows/ANSWER2.md`).
    - HOME1's look on the seven tools, one row each (`docs/rows/HOME1.md`, "After HOME1").
-   - TIERS leftovers: stock by material, a second term loan, more trades, seasons (L, Extra; `docs/rows/TIERS.md`).
-   - CMA4: import, Tandon, drawing power, bank formats (L, Extra; `docs/rows/CMA4.md`; PR #302 paused).
-   - New tools (`docs/PLAN.md`, "New modules"): a stock statement, a net worth statement, the loan file list, a bank statement reader, the banker's-eye monthly report, a scheme finder, the renewal pack, the borrower's one-page checklist.
-   - The eligibility film, re-planned now the home has no hero film (was FILM5).
+   - (Rahul, 13-12-2026: later) CMA4: import, Tandon, drawing power, bank formats (L, Extra; `docs/rows/CMA4.md`; PR #302 paused).
+   - (Rahul, 13-12-2026: later) New tools (`docs/PLAN.md`, "New modules"): a stock statement, a net worth statement, the loan file list, a bank statement reader, the banker's-eye monthly report, a scheme finder, the renewal pack, the borrower's one-page checklist.
 
 ## Dropped or already done (no row)
+
+**Dropped on Rahul's word, 13-12-2026:** the eligibility film (was FILM5): "The eligibility film is dead".
 
 **Done or overtaken, found 13-12-2026** (the list cleaned on Rahul's word: "remove work we have done"): every row marked done or built moved to `docs/archive/TODO-DONE.md`; UX-38's fuller Professional pages were replaced by D-UX-435 (MODE1b); ELIG13's mess answered by ELIG17; UX1c (each tool's first screen and answer) overtaken by FLOW3's walks, REV43c's answer card and the MODE rows; FIND2 part (1) by PROVE1; FIND6's old fault no longer seen.
 
