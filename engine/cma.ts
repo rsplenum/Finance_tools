@@ -9,10 +9,10 @@
 import DATA from './data/cma.json';
 import LEVELS from './data/ratios.json';
 import { cmaCheck, subtotalsCheck } from './cma-check';
-import type { Blocked, Needs } from './dscr';
+import { lossesNeedsOf, type Blocked, type Needs } from './dscr';
 import { apart, inr } from './util';
 import { fyOf } from './loan';
-import type { Partners } from './tax';
+import type { LossesBefore, Partners } from './tax';
 import { workYear, type Books } from './ratio-set';
 
 export const HEADS = DATA.heads;
@@ -47,6 +47,9 @@ export interface CmaInput {
    * ahead as given; their tax adds back what passes the Act's limits for the year (`partnersAddBack`, engine/tax.ts). Not
    * given: within the limits, a stated assumption (`taxedAsBooked`). */
   partners?: Partners;
+  /** TAX1, under More options: the losses the latest return carries forward into the estimate's year, each business loss
+   * with the year it arose; the books' loss is not the return's, so none is taken from the audited years without it. */
+  lossesBefore?: LossesBefore;
 }
 
 /** A year read: the CMA's own (its ids and kinds), or PROJ1's projections' (engine/projections.ts), which add an unaudited year. */
@@ -130,6 +133,8 @@ export function cmaNeeds(x: CmaInput): string[] {
     if (isNum(g) && g >= 0 && isNum(f?.netBlock) && isNum(f?.nonCurrent) && g > f.netBlock + f.nonCurrent + 1e-9)
       needs.push(`${yearName(fy[id], y.kind as YearKind)}: the intangible assets, as a figure no more than the net block and other non-current assets that hold them, ₹${inr(f.netBlock + f.nonCurrent, Number.isInteger(f.netBlock + f.nonCurrent) ? 0 : 2)}`);
   }
+  // The return's losses carried in (TAX1): a business loss with no year, or a figure not read, is asked, never taken as nil.
+  if (x.lossesBefore) needs.push(...lossesNeedsOf(x.lossesBefore, fy.est));
   return needs;
 }
 

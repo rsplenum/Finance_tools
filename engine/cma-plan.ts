@@ -26,7 +26,7 @@ import { cma, fyLabels, type Cma, type CmaInput, type CmaYear, type Figures, typ
 import { booksTaxShare, pbtOf } from './cma-ahead';
 import { borrowerOf, partnersAddBack, setOffLosses, taxOn, TOP_RATE } from './tax';
 import { checkHead, levelFor, type Case, type Levels, type RatioCheck, type RatioId, type Shortfall } from './ratios';
-import type { Blocked, Needs } from './dscr';
+import { lossesNeedsOf, type Blocked, type Needs } from './dscr';
 
 const RATIOS = DATA.ratios;
 const EPS = 1e-9;
@@ -236,9 +236,11 @@ function retax(x: CmaInput, E: Figures, P: Figures, pbtE: number, pbtP: number):
   // own Act; more profit raises the pay allowed, so the add-back is worked again at the new profit (`partnersAddBack`).
   const seen = (fy: string, n: number) => n + partnersAddBack(fy, n, x.partners, x.taxBy);
   // TAX1 (D-POL-28): the estimate's loss carried into the projection is set off before tax, so more profit takes the same
-  // loss, never a larger share of it. Its business part takes only the business profit, never other income (TAX1b).
+  // loss, never a larger share of it. Its business part takes only the business profit, never other income (TAX1b). The
+  // losses the latest return carries in come first (TAX1's leftover), once each has its year.
+  const before = x.lossesBefore && !lossesNeedsOf(x.lossesBefore, fys.est).length ? x.lossesBefore : {};
   const sets = (pe: number, pp: number) => setOffLosses([{ fy: fys.est, pbt: seen(fys.est, pe), depreciation: E.depreciation, other: E.otherIncome },
-    { fy: fys.proj, pbt: seen(fys.proj, pp), depreciation: P.depreciation, other: P.otherIncome }]);
+    { fy: fys.proj, pbt: seen(fys.proj, pp), depreciation: P.depreciation, other: P.otherIncome }], before);
   const was = [pbtOf(E), pbtOf(P)], now = [pbtE, pbtP], s1 = sets(was[0], was[1]), s2 = sets(pbtE, pbtP), by = borrowerOf(x.taxBy);
   const one = (i: 0 | 1, T: number, fy: string) => {
     const set = s1[i].setOff, set2 = s2[i].setOff;

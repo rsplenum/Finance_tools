@@ -14,6 +14,8 @@ export const W = {
   more: 'the year, who runs the business, intangible assets, promoters’ loans, collateral',
   taxByHint: 'We need this to work out the tax in the years ahead, as the law sets it. Not said, they take the same share of profit as your latest audited year.',
   taxByRow: 'Who runs the business',
+  lossesTitle: 'Losses your latest return carries forward',
+  lossesHint: 'From the return, not the books: they lower the tax in the years ahead.',
   taxByNone: 'Not said: tax at the books’ share',
   moreYear: 'The year',
   year: 'The year now running',

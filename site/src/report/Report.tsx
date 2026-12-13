@@ -60,6 +60,9 @@ import { gateOn } from '../pay';
 import { DEFAULT_LEVEL, type LevelId } from '../../../engine/report-compose';
 import { Read } from './Read';
 import { RunningLoans } from './Running';
+import { LossesBoxes } from '../Losses';
+import { W as DSCR_WORDS } from '../dscr/words';
+import { salesFyOf } from '../../../engine/report';
 import { FixIt } from './FixIt';
 import { LOCK_LEVERS, Locks, MendHead } from './Mend';
 import { Cause } from '../worked/Mend';
@@ -75,7 +78,7 @@ import {
   COST_HEADS, MODE_WAYS, SECURITY_CHOICES, WC_CHOICES, ASSUMED_IN, canon, fixedMonthText, reasonOf, headsSum, holidayAssumed, periodLine, periodParts, repaymentView, wcByOf, workedBars, workedLine, aboveGapView, besideLine, type Mode,
   AS_TYPED, COLLATERAL_HINT, withProperty, amountOf, applyPlan, applySolution, assumptionsOf, boardOf, applyWay, answerPending, pendingOf, workView, guaranteeOf, mudraLine, plainOf, planOf, preview, sameLevers, statusText, tarunAsked, tidyAmount, undoPlan, viableOf,
   carryView, reportScenariosOf, heldOf, applyRepay, type CheckRow, type Repayment, type CarryView, type FixCard, type LeverId, type Levers, type PlanChange, type WorkCard, type WorkView, type PlanView, type ReportFacts, type ReportPreview, type ReportState,
-  type Scheme, type Security, type WcBy, type ViableView, type ViewRow, type ViewTable,
+  inputOf, type Scheme, type Security, type WcBy, type ViableView, type ViewRow, type ViewTable,
 } from './model';
 import { drawnActivity, factsOf, mendOf, reportMisfitsOf } from './model';
 import { MisfitNote, Misfits } from './Misfits';
@@ -111,6 +114,7 @@ const BOXES: [string, string][] = [
   ['Materials', 'fld-variablePct'], ['Fixed costs in', 'fld-fixedMonth'], ['Fixed costs: growth', 'fld-fixedGrowth'], ['Days of stock', 'fld-days-stock'],
   ['Days of debtors', 'fld-days-debtors'], ['Days of creditors', 'fld-days-creditors'], ['The working-capital limit you will ask for', 'fld-wcLimit'],
   ['The working-capital limit: its', 'fld-wcRate'], ['The collateral', 'fld-collateral'], ['Your own money kept', 'fld-cashAtStart'], ['Loans already running', 'fld-running'], ['Loan already running', 'fld-running'],
+  ['The year the business loss', 'fld-losses-fy'], ['The business loss brought', 'fld-losses-business'], ['The unabsorbed depreciation brought', 'fld-losses-depreciation'],
   ['The plant: what it can sell', 'fld-pending'], ['The shop: what it can sell', 'fld-pending'], ['The larger plant: its cost', 'fld-pending'],
   ['The partners’ pay a year', 'fld-partners-pay'], ['The interest to partners', 'fld-partners-interest'], ['The rate of interest to partners', 'fld-partners-rate'], ['The partners’ limits', 'fld-partners-pay'],
   ['Mudra: the term loan and', 'fld-tl-amount'], ['The term loan, subsidy and unsecured loans', 'fld-tl-amount'], ['Mudra: the loans come', 'fld-tarun'], ['CGTMSE: the loans', 'fld-security'], ['CGTMSE: the collateral', 'fld-collateral'], ['The guarantee fee', 'fld-feeRate'],
@@ -286,6 +290,8 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
   const s = ex.s, setS = ex.set;
   const update: Update = (f) => setS(f);
   const p = useMemo(() => preview(s), [s]);
+  // TAX1: the first year of sales, before which a loss carried in arose (the losses box under Professional).
+  const salesFy = useMemo(() => (s.salesBy === 'expansion' ? salesFyOf(inputOf(s)) : undefined), [s]);
 
   const period = useMemo(() => periodLine(s), [s]), parts = useMemo(() => periodParts(s), [s]), misfits = useMemo(() => reportMisfitsOf(s), [s]);
   // Only the borrower's own case is kept: nothing done in the example is written to the draft. A draft kept the old
@@ -677,6 +683,11 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
               'Cash at the start, beyond your share of the project.', OPTIONAL)}
           </div>
           {pro && s.salesBy === 'expansion' && <div id="rep-running" class="mt-4 pro-slot"><RunningLoans running={s.running} kept={s.existingEmis} onDone={(cards) => update((x) => ({ ...x, running: cards }))} /></div>}
+          {/* TAX1: an expansion's losses carried in from its last return, the DSCR's own boxes; blank, none is taken (the assumption says so). */}
+          {pro && s.salesBy === 'expansion' && salesFy && <fieldset id="rep-losses" data-testid="rep-losses" class="mt-6 pro-slot">
+            <legend class="font-medium text-ink">{DSCR_WORDS.losses.title}</legend>
+            <LossesBoxes value={s.losses} first={salesFy} count={false} other={false} onChange={(set) => update((x) => ({ ...x, losses: set(x.losses ?? {}) }))} />
+          </fieldset>}
           </Group>
           <Group id="loan">
           {/* Professional adds the month the loan is drawn and the holiday, each filled with what is assumed (D-UX-112, D-UX-174). */}

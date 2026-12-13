@@ -371,6 +371,27 @@ describe('the levers, the largest loan and the fewest instalments read the loss 
     expect(r.profit[1].tax).toBe(67000);
     expect(preview(B).statement?.lines.some((l) => l.id === 'lossLapsed')).toBe(true);
   });
+  /*
+   * TAX1c, case A-rent (fictional, model-worked by hand 13-12-2026, not Rahul's): case A with its 6,00,000 from 2024-25,
+   * and 1,00,000 a year of its profit rent (house property, never business income). The profit is the same; only the
+   * set-off moves. 2026-27: 1,59,000 before tax, the business's own 59,000: 59,000 set off, 1,00,000 taxed, tax 25,000
+   * (nil with all of it the business's); cash 4,50,000 − 25,000 = 4,25,000 / 3,41,000 = 1.2463, the lowest year. 2027-28:
+   * 4,68,000, the business's 3,68,000 set off, 1,00,000 taxed, tax 25,000 (6,750). 2028-29 takes the 1,73,000 left. The
+   * whole 6,00,000 is still set off within the loan, so the tax saved over it is the same 25% of 6,00,000 = 1,50,000 and
+   * the average holds at 1.5515; only when it is saved moves.
+   */
+  it('never sets a business loss against the rent inside the profit (case A-rent)', () => {
+    const R = { ...A, losses: { ...A.losses, other: '1,00,000' } } as State, c = dscrCaseOf(R)!;
+    expect(c.proj.every((y) => y.nonBusiness === 100000)).toBe(true);
+    const r = runDscr(c, DSCR_AS_TYPED) as Plan;
+    expect(r.losses?.slice(0, 3).map((y) => [y.setOffBusiness, y.taxable, y.carried])).toEqual([[59000, 100000, 541000], [368000, 100000, 173000], [173000, r.losses![2].taxable, 0]]);
+    expect([r.profit[0].tax, r.profit[1].tax]).toEqual([25000, 25000]);
+    expect([r.statement.average?.toFixed(4), r.statement.minimum?.fy, r.statement.minimum?.dscr.toFixed(4)]).toEqual(['1.5515', '2026-27', '1.2463']);
+    // A rent typed but not understood is asked again.
+    expect(preview({ ...A, losses: { ...A.losses, other: 'lots' } } as State).needs).toContain('The rent or interest inside the profit, as zero or more');
+    // With no business loss typed it is not asked, so it is not taken.
+    expect(dscrCaseOf({ ...A, losses: { depreciation: '1,00,000', other: '1,00,000' } } as State)!.proj[0].nonBusiness).toBeUndefined();
+  });
   it('while a loss still needs its year, none of them is worked', () => {
     const s = { ...A, losses: { business: '6,00,000' } } as State, p = preview(s), need = 'The year the business loss of 600000 arose, before 2026-27';
     expect([dscrCaseOf(s), p.needs.includes(need), p.largest, p.fewest]).toEqual([undefined, true, undefined, undefined]);
@@ -378,5 +399,39 @@ describe('the levers, the largest loan and the fewest instalments read the loss 
     const { loan, def } = dscrCaseOf(A)!, target = { average: 1.5, minimum: 1.2 };
     expect(maxLoanAmount(proj, loan, def, target)).toMatchObject({ needs: expect.arrayContaining([need]) });
     expect(shortestRepayment(proj, loan, def, target)).toMatchObject({ needs: expect.arrayContaining([need]) });
+  });
+});
+
+/**
+ * TAX1c point 1 (rule 15): an outside worked example. ICAI, Board of Studies, Intermediate Paper 3, Taxation, chapter 5
+ * "Aggregation of Income, Set-off and Carry Forward of Losses" (Income-tax Act 1961 edition, for May 2026), Test Your
+ * Knowledge question 1, Mr. F, A.Y. 2026-27: question on page 5.29, answer on page 5.31
+ * (https://resource.cdn.icai.org/87172bos-aps1794-ch5.pdf, listed at https://boslive.icai.org/sm_unit_details.php?c_id=1052).
+ * The figures, as printed: house property 1,25,000; business before depreciation 1,35,000; current depreciation 26,000;
+ * tea business 1,20,000, 40% of it business income (48,000); short-term capital gain 56,000; dividends 80,000; a business
+ * loss brought forward from six years before, 45,000. ICAI's answer: business 1,35,000 − 26,000 − 45,000 = 64,000, + 48,000
+ * = 1,12,000; gross total income 1,25,000 + 1,12,000 + 56,000 + 80,000 = 3,73,000. The brought-forward long-term capital
+ * loss of 90,000 sets off only against long-term gains and is outside these tools.
+ *
+ * In the engine's terms (FY 2025-26, the loss from 2019-20): profit 1,35,000 − 26,000 + 48,000 + 1,25,000 + 56,000 + 80,000
+ * = 4,18,000, of which 1,25,000 + 56,000 + 80,000 = 2,61,000 is not the business's. The business's own 1,57,000 covers the
+ * 45,000, so taxed 4,18,000 − 45,000 = 3,73,000, ICAI's figure.
+ * The variant is model-worked, not ICAI's: the same year with a 2,00,000 loss. Only the business's 1,57,000 takes it; taxed
+ * 4,18,000 − 1,57,000 = 2,61,000 (the other income whole), carried 2,00,000 − 1,57,000 = 43,000. Set against the whole
+ * profit it would have been taxed 2,18,000, the error TAX1c named.
+ */
+describe('an outside worked example: ICAI’s Mr. F (TAX1c point 1)', () => {
+  const F: LossInput[] = [{ fy: '2025-26', pbt: 418000, depreciation: 26000, other: 261000 }];
+  it('sets the 45,000 off against the business alone: gross total income 3,73,000, as ICAI’s answer', () => {
+    const before = { business: [{ fy: '2019-20', amount: 45000 }] };
+    const [y] = setOffLosses(F, before), [c] = lossesCheck(F, before);
+    expect([y.setOffBusiness, y.taxable, y.carried, y.lapsed]).toEqual([45000, 373000, 0, 0]);
+    expect([c.taxable, c.carried]).toEqual([373000, 0]);
+  });
+  it('a loss larger than the business’s income leaves the house property, gains and dividends whole (model-worked variant)', () => {
+    const before = { business: [{ fy: '2019-20', amount: 200000 }] };
+    const [y] = setOffLosses(F, before), [c] = lossesCheck(F, before);
+    expect([y.setOffBusiness, y.taxable, y.carried]).toEqual([157000, 261000, 43000]);
+    expect([c.taxable, c.carried]).toEqual([261000, 43000]);
   });
 });

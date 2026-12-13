@@ -14,6 +14,7 @@ import { inr } from '../../../engine/util';
 import { inScale, scaleOf, whole } from '../money';
 import { EXAMPLE } from './example';
 import type { BenchmarkText } from '../board-model';
+import { lossesOfText, type LossesText } from '../losses-in';
 import { W } from './words';
 
 export interface CmaFacts { name: string; preparedBy: string; lender?: string }
@@ -31,6 +32,8 @@ export interface CmaState {
   taxBy?: string;
   /** T13 (LAW1b), More options, for a firm: its partners’ pay and interest a year, and the rate the deed pays (`site/src/Partners.tsx`). */
   partners?: PartnersText;
+  /** TAX1's leftover, More options: the losses the latest return carries into the estimate's year, as typed (`site/src/Losses.tsx`). */
+  losses?: LossesText;
 }
 
 /** The year now running starts in April: in January to March it is the one that began last April. */
@@ -64,7 +67,8 @@ export function inputOf(s: CmaState): CmaInput {
   const intangibles = Object.fromEntries(YEARS.filter((y) => s.intangibles[y.id]?.trim()).map((y) => [y.id, amountOf(s.intangibles[y.id]) ?? NaN]));
   return { startYear: s.startYear, figures, existingLimit: amountOf(s.existingLimit), quasiEquity: s.quasi, ...(collateral !== undefined ? { collateral } : {}),
     ...(Object.keys(intangibles).length ? { intangibles } : {}), ...(s.taxBy ? { taxBy: s.taxBy } : {}),
-    ...(s.taxBy === 'firm' && partnersIn(s.partners) ? { partners: partnersIn(s.partners) } : {}) };
+    ...(s.taxBy === 'firm' && partnersIn(s.partners) ? { partners: partnersIn(s.partners) } : {}),
+    ...(lossesOfText(s.losses) ? { lossesBefore: lossesOfText(s.losses) } : {}) };
 }
 
 /** A year's subtotals as it is typed (UX9, review finding 3), the engine's: a figure not understood keeps its subtotal waiting. */

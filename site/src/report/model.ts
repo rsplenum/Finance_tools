@@ -25,6 +25,7 @@ import { reportMisfits, type ReportMisfit } from '../../../engine/report-links';
 import { monthText, scheduleView, type RepaymentWay, type ScheduleView } from '../worked/schedule';
 import { PERIOD_MONTHS, STEPPED, ScheduleRefused, instalmentsIn, stepOf, type HolidayInterest, type LoanTerms } from '../../../engine/loan';
 import { termsOfCard, type LoanCard } from '../dscr/worked';
+import { lossesOfText, lossesTyped, type LossesText } from '../losses-in';
 import { breaksView, lenderLine, runningOf, targetText, type LenderLine, type ReachView } from '../dscr/model';
 import { caseRow, lenderReadings, moved } from '../../../engine/what-if';
 import { LEVER_REFUSED, groupRatio, leverFix, leverOf, leverText, leversSet, loanText, minus, plainNumber, scenarioName, type LeverBad, signedPct, type ScenarioChange, type ScenarioText, type ScenarioView, type ScenariosView } from '../worked/scenarios';
@@ -91,6 +92,8 @@ export interface ReportState {
    * (never read as none). `existingEmis`, a yearly figure kept from before O3, is never converted: the loans are asked
    * again by their terms, the old figure named beside the question. */
   cashAtStart?: string; running?: LoanCard[]; existingEmis?: string;
+  /** TAX1: an expansion's losses carried in from its last return, the DSCR's own boxes (site/src/Losses.tsx), under Professional. */
+  losses?: LossesText;
   /** DRAW (D-POL-52): a proprietor's drawings a month, what the owner takes to live on ('0' for none); asked of a
    * proprietor only, unanswered until typed. */
   drawings?: string;
@@ -281,8 +284,8 @@ export function assumptionsOf(s0: ReportState, years?: TaxYears) {
     runningOutside: s.salesBy === 'expansion' && !!s.running?.length,
     // CONV1: a subsidy comes off the assets' cost for the tax: said only while there is one, PMEGP's in its own words.
     subsidyTax: s.scheme !== 'pmegp' && (amountOf(s.subsidy) ?? 0) > 0, pmegpTax: s.scheme === 'pmegp',
-    // TAX1: a new unit has no loss from before its first year; an expansion's is not asked yet, so none is taken.
-    lossesBefore: s.salesBy === 'expansion' && years?.taxed !== false,
+    // TAX1: a new unit has no loss from before its first year; an expansion's is asked under Professional: none until typed.
+    lossesBefore: s.salesBy === 'expansion' && years?.taxed !== false && !lossesTyped(s.losses),
     losses: years?.loss !== false,
     // D-POL-08 (SIM22b (c)): a proprietor's slabs read the business's profit as the only income: said whenever one runs it.
     proprietorTax: s.borrower === 'proprietor',
@@ -534,7 +537,9 @@ function fieldsOf(s: ReportState): ReportInput {
     },
     subsidy: s.scheme === 'pmegp' ? undefined : opt(s.subsidy), unsecured: opt(s.unsecured), cashAtStart: opt(s.cashAtStart ?? ''),
     ...(s.borrower === 'proprietor' ? { drawingsMonth: opt(s.drawings ?? '') } : {}),
-    ...(s.salesBy === 'expansion' && s.running ? { running: s.running.map((c) => runningOf(termsOfCard(c))) } : {}), collateral: opt(collateralText(s)),
+    ...(s.salesBy === 'expansion' && s.running ? { running: s.running.map((c) => runningOf(termsOfCard(c))) } : {}),
+    ...(s.salesBy === 'expansion' && lossesOfText(s.losses) ? { lossesBefore: lossesOfText(s.losses) } : {}),
+    collateral: opt(collateralText(s)),
     salesBy: s.salesBy, monthsToStart: plainOf(s.monthsToStart),
     ...(s.salesBy !== 'drivers' ? { sales: amountOf(s.sales), salesGrowthPct: plainOf(s.salesGrowth) } : {}),
     ...(s.salesBy === 'typed' ? {} : {

@@ -15,6 +15,7 @@ import { composeReport } from '../engine/report-compose';
 import { AS_TYPED, EMPTY, PENDING, applyPlan, applySolution, applyWay, answerPending, heldOf, checkKey, checkOf, assumptionsOf, boardOf, changedOf, holidayAssumed, inputOf, periodLine, planOf, preview, repaymentView, solvedOf, statusText, undoPlan, viableOf, withMode, workView, type ReportState } from '../site/src/report/model';
 import { compareRepayments } from '../engine/repayment';
 import { inr } from '../engine/util';
+import { LOSS_LINES } from '../engine/tax';
 import { makePlan, withLevers } from '../engine/plan';
 import { REPORT_HOME } from '../site/src/report/home-case';
 import { answerRows } from '../site/src/report/answers';
@@ -757,6 +758,22 @@ describe('today\'s sales and a new line, on the page', () => {
   });
   it('needs today\'s sales in the line\'s words', () => {
     expect(preview({ ...E, sales: '' }).needs.join(' ')).toContain('Today\'s sales');
+  });
+  // TAX1's leftover: an expansion's losses carried in, typed under Professional in the DSCR's own boxes. Case E-loss
+  // (tests/report-losses.test.ts): 5,00,000 from 2023-24 and 2,00,000 of depreciation, all set off in 2026-27.
+  it('takes losses carried in, says them in the profit and loss, and drops the assumption of none', () => {
+    const L: ReportState = { ...E, losses: { business: '5 L', fy: '2023-24', depreciation: '2,00,000' } };
+    expect(inputOf(L).lossesBefore).toEqual({ business: [{ fy: '2023-24', amount: 500000 }], depreciation: 200000 });
+    expect(assumptionsOf(E).map((a) => a.id)).toContain('lossesBefore');
+    expect(assumptionsOf(L).map((a) => a.id)).not.toContain('lossesBefore');
+    const p = preview(L);
+    expect(p.needs).toEqual([]);
+    expect(row(p, 'pl', LOSS_LINES.brought)?.values[0]).toBe('7,00,000');
+    expect(row(p, 'pl', LOSS_LINES.setOff)?.values[0]).toBe('7,00,000');
+    // A new unit has none from before it: the boxes are not read.
+    expect(inputOf({ ...L, salesBy: R.salesBy }).lossesBefore).toBeUndefined();
+    // A loss with no year is asked again, never taken as any year.
+    expect(preview({ ...L, losses: { business: '5 L' } }).needs.join(' ')).toContain('The year the business loss of 500000 arose');
   });
   // O3: case R's loan already running (tests/dscr-running.test.ts, worked by hand: ₹6,00,000 at 12% from April 2025,
   // 36 equal monthly principal): 37,000 and 13,000 of interest, 2,00,000 of principal in each of the first two years.

@@ -11,7 +11,7 @@
  */
 import DATA from './data/cma.json';
 import { HEADS, TURNOVER, YEARS, fyLabels, refuses, type CmaInput, type Figures, type HeadId, type YearId } from './cma';
-import type { Blocked, Needs } from './dscr';
+import { lossesNeedsOf, type Blocked, type Needs } from './dscr';
 import { lossesCheck, partnersCheck } from './dscr-check';
 import { anyLoss, borrowerOf, partnersAddBack, partnersNeeds, partnersTotal, setOffLosses, taxOn, withTaxedAsBooked, type LossInput, type SetOffYear } from './tax';
 
@@ -133,11 +133,14 @@ export function projectAhead(x: CmaInput, sales?: number): Ahead | Needs | Block
 
   const out: Partial<Record<YearId, Figures>> = {}, raised: Partial<Record<YearId, number>> = {}, partners: Partial<Record<YearId, number>> = {};
   // TAX1 (D-POL-28): a loss in a year ahead is carried to the next and set off before it is taxed, as the tax law allows.
-  // None is brought in from the audited years: the books' loss is not the return's (`ahead` rule `tax`).
-  const fy = fyLabels(isNum(x.startYear) ? x.startYear : 2000), years: LossInput[] = [];
+  // From the audited years only what the latest return carries forward, as typed with its year (`lossesBefore`): the
+  // books' loss is not the return's (`ahead` rule `losses`).
+  const fy = fyLabels(isNum(x.startYear) ? x.startYear : 2000), years: LossInput[] = [], before = x.lossesBefore ?? {};
   // T13 (LAW1b): a partners’ figure typed but not understood is asked again before the years are filled.
   const partnersAsked = partnersNeeds(AHEAD_IDS.map((id) => fy[id]), x.partners, by?.id);
   if (partnersAsked.length) return { needs: partnersAsked };
+  const lossesAsked = lossesNeedsOf(before, fy.est);
+  if (lossesAsked.length) return { needs: lossesAsked };
   let set: SetOffYear[] = [];
   let b = L, sal = L.sales;
   // Audited years after `from` that are missing are not filled: the years ahead follow the latest one given.
@@ -162,8 +165,8 @@ export function projectAhead(x: CmaInput, sales?: number): Ahead | Needs | Block
       return { blocked: 'The two computations disagree on the partners’ pay and interest the tax adds back, so the years ahead are not filled. Please report this.' };
     partners[id] = added;
     years.push({ fy: fy[id], pbt: pbt + added, depreciation: f.depreciation, other: f.otherIncome });
-    set = setOffLosses(years);
-    const mine = set[set.length - 1], again = lossesCheck(years)[years.length - 1];
+    set = setOffLosses(years, before);
+    const mine = set[set.length - 1], again = lossesCheck(years, before)[years.length - 1];
     if (Math.abs(mine.taxable - again.taxable) > 0.01 || Math.abs(mine.carried - again.carried) > 0.01)
       return { blocked: 'The two computations disagree on the loss carried forward, so the years ahead are not filled. Please report this.' };
     f.tax = mine.taxable > 0 ? r(by ? taxOn(mine.taxable, by) : mine.taxable * s.tax) : 0;

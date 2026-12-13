@@ -11,6 +11,7 @@
  * Figures: engine/dscr.ts only, via model.ts.
  */
 import { PartnersBoxes } from '../Partners';
+import { LossesBoxes } from '../Losses';
 import { Fragment } from 'preact';
 import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import DSCR_FILE from '../../../engine/data/dscr.json';
@@ -33,7 +34,7 @@ import type { CaseView } from './case-view';
 import {
   ASSUMED, BORROWER_CHOICES, dscrMarks, GROUP_TITLES, NO_LENDER, NO_PAST, NO_SIZING, latestChoices, type SizingText, definitionOf, PAST_KEYS, pastCell, pastYearsOf, type PastKey, type PastText, OPTION_KEYS, NO_RUNNING_TERMS, amountOf, choicesOf, emisAsk, modeOf, monthText, numberOf,
   preview, rowValues, rowsOf, sureLine, tidyAmount, withFrontNeeds, FRONT, frontAt, withPlanStart, yearsOf,
-  changeLoan, runOf, tenureText, wcByOf, growthOf, lossYearsBefore, lossRowsOf, type LossesText, type LossYearText,
+  changeLoan, runOf, tenureText, wcByOf, growthOf,
   type DocFacts, type PastView, type ProFormaView, type LenderLine, type LenderText, type LenderView, type Line, type LoanText, type DrawText, type Preview, type RowDef, type RowMode, type RunningText, type RunningTermsText, type State, type StatementView, type Years, EXAMPLE_TARGETS, auditedOfWalk} from './model';
 import { checksFor, clearCheck, lenderTyped, ruledOut, type CheckId } from './choices';
 import { Schedule } from './Schedule';
@@ -238,34 +239,8 @@ function StartQuestion({ s, y, p, update }: { s: State; y: Years; p: Preview; up
  * assumptions' in-place changes (`losses`, `lossesBefore`) use the same ones. A business loss is typed a line a year
  * (TAX1b): each year's lasts its own eight years, so the oldest lapses first. The first line keeps its ids. */
 function LossesFields({ s, update, first, pre = '' }: { s: State; update: Update; first: string; pre?: string }) {
-  const t = s.losses ?? {}, L = W.losses, set = (k: keyof LossesText) => (v: string) => update((x) => ({ ...x, losses: { ...x.losses, [k]: v || undefined } }));
-  const years = lossYearsBefore(first), rows = lossRowsOf(t), more = t.more ?? [];
-  const setRow = (i: number, k: keyof LossYearText) => (v: string) => i === 0 ? set(k)(v)
-    : update((x) => ({ ...x, losses: { ...x.losses, more: (x.losses?.more ?? []).map((r, j) => (j === i - 1 ? { ...r, [k]: v || undefined } : r)) } }));
-  const tail = (i: number) => (i ? `-${i + 1}` : '');
-  return <>
-    <Choice name={`${pre}fld-losses-count`} legend={L.count} value={t.count === 'no' ? 'no' : 'yes'} columns onChange={(v) => set('count')(v === 'no' ? 'no' : '')}
-      options={[{ value: 'yes', label: L.yes, hint: L.yesHint }, { value: 'no', label: L.no, hint: L.noHint }]} />
-    {t.count !== 'no' && !ruledOut(s).has('lossesBefore') && <>
-      <p class={`mt-4 ${HINT}`}>{yearsIn(L.why(first))}</p>
-      <div class="mt-3 grid items-end gap-3 sm:grid-cols-2" data-testid={`${pre}losses-years`}>
-        {rows.map((r, i) => <Fragment key={i}>
-          <Cell id={`${pre}fld-losses-business${tail(i)}`} label={i ? L.businessMore : L.business} value={r.business ?? ''} onCommit={setRow(i, 'business')} kind="amount" />
-          <SelectField id={`${pre}fld-losses-fy${tail(i)}`} label={<span class={`text-xs font-normal ${MUTED}`}>{i ? L.fyMore : L.fy}</span>} value={r.fy ?? ''} placeholder={L.pick}
-            options={years.map((fy) => ({ value: fy, label: fy }))} onChange={setRow(i, 'fy')} invalid={!!r.business?.trim() && !years.includes(r.fy ?? '')} />
-        </Fragment>)}
-      </div>
-      <div class="mt-3 flex flex-wrap gap-2">
-        {rows.length < years.length && <button type="button" data-testid={`${pre}add-loss-year`} class={BUTTON}
-          onClick={() => update((x) => ({ ...x, losses: { ...x.losses, more: [...(x.losses?.more ?? []), {}] } }))}>{L.add}</button>}
-        {more.length > 0 && <button type="button" data-testid={`${pre}remove-loss-year`} class={BUTTON}
-          onClick={() => update((x) => ({ ...x, losses: { ...x.losses, more: more.slice(0, -1).length ? more.slice(0, -1) : undefined } }))}>{L.remove(rows.length)}</button>}
-      </div>
-      <div class="mt-3 grid gap-3 sm:grid-cols-2">
-        <Cell id={`${pre}fld-losses-depreciation`} label={L.depreciation} value={t.depreciation ?? ''} onCommit={set('depreciation')} kind="amount" />
-      </div>
-    </>}
-  </>;
+  return <LossesBoxes value={s.losses} first={first} pre={pre} rows={!ruledOut(s).has('lossesBefore')}
+    onChange={(set) => update((x) => ({ ...x, losses: set(x.losses ?? {}) }))} />;
 }
 
 /** DRAW2 (D-POL-54): a proprietor's drawings a month, the report's own question; Professional mode and the assumption's

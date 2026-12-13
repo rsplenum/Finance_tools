@@ -40,6 +40,8 @@ export const W = {
     // TAX1b: a line a year, as the return's own schedule of losses lists them; each lasts eight years from its own.
     businessMore: 'Business loss from another year', fyMore: 'Year it arose',
     add: 'Add a loss from another year', remove: (n: number) => `Remove loss ${n}`,
+    // TAX1c: a business loss is set off only against the business's own profit, never rent or interest received.
+    other: 'Of the profit, rent or interest a year', otherHint: 'A business loss is never set off against it. Left blank, all the profit is the business’s.',
     // The set-off itself, changed in place (engine/data/defaults.json `losses`).
     count: 'Set a loss off against later profit?',
     yes: 'Yes, as the tax law allows', yesHint: 'Each return filed in time: a loss lowers the tax of later years.',
