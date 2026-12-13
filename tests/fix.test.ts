@@ -120,11 +120,13 @@ describe('the fix beside the miss (OR2)', () => {
     expect([ic?.partFirst?.fy, ic?.partFirst?.months]).toEqual(['2026-27', 5]);
     expect(ic?.partFirst?.value).toBeCloseTo(pf, 9);
     // D-POL-49: the current ratio missed only in the five months of 2026-27; judged from 2027-28 it meets, and the part
-    // year is still shown beside it. Read again off that year's balance sheet: current assets and cash over the limit and
-    // the creditors (each line worked twice by report-check).
+    // year is still shown beside it. Read again off that year's balance sheet: current assets and cash over the limit, the
+    // creditors and the next year's principal (CONV2, D-POL-74), instalments 6 to 17 by hand: 8,37,017.37.
     const cr = f.diagnosis.checks.find((c) => c.id === 'currentRatio'), r0 = projectReport(x) as Report, y0 = r0.years[0];
     expect([cr?.meets, cr?.fy, cr?.partFirst?.fy, cr?.partFirst?.months]).toEqual([true, '2027-28', '2026-27', 5]);
-    expect(cr?.partFirst?.value).toBeCloseTo((y0.currentAssets + y0.cash) / (y0.wcLoan + y0.creditors), 9);
+    const due12 = left(25000000, 180, 5) - left(25000000, 180, 17);
+    expect(due12.toFixed(2)).toBe('837017.37');
+    expect(cr?.partFirst?.value).toBeCloseTo((y0.currentAssets + y0.cash) / (y0.wcLoan + y0.creditors + due12), 9);
     expect(cr?.partFirst?.value).toBeLessThan(cr?.level as number);
     expect(f.fixes.map((k) => [k.instalments.needed, k.loan.needed, k.loan.more])).toEqual([[120, 18030000, 6915982.5]]);
     expect(6970000 - (6970000 * 9.3) / 1200).toBe(6915982.5);

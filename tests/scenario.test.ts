@@ -12,7 +12,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { profitMoved } from '../engine/scenario';
 import { moved, whatIf, whatIfTable } from '../engine/what-if';
-import { projectReport, workedLimit } from '../engine/report';
+import { projectReport, workedLimit, type Report } from '../engine/report';
+import { diagnose } from '../engine/ratios';
 import { coverageNeed, coverageYear } from '../engine/dscr';
 import { months, ScheduleRefused } from '../engine/loan';
 import { AMOUNT_RANGE, LEVER_FIX, LEVER_REFUSED, NAME_MOST, groupRatio, leverFix, loanText, minus, plainNumber, signedPct, dropScenario, leverOf, nameKept, newScenario, numberOfScenario, putScenario, scenarioName, type ScenarioText } from '../site/src/worked/scenarios';
@@ -514,10 +515,12 @@ describe('O20\'s walk (30-11-2026)', () => {
       const line = lineOf(r, false, () => [])!;
       expect([line.short, line.saidShort, line.meets, line.verdict], r.id).toEqual([false, true, undefined, 'misses']);
     }
-    // A scenario whose DSCR misses keeps the warning colour and its ✕.
+    // A scenario whose DSCR misses keeps the warning colour and its ✕. With 30% less sales the cash falls too, and the current
+    // ratio, the next year's principal among its liabilities (CONV2, D-POL-74), leads the misses; the lowest year is among the
+    // 2 more.
     const low = reportScenariosOf({ ...s, scenarios: [{ id: 'c', name: 'Down', salesPct: '-30' }] })!.rows[0];
     expect([low.meets, low.dscrMeets]).toEqual([false, false]);
-    expect(SC.reading(low)).toMatch(/: falls short of the benchmark; misses: [^.]*the lowest year/);
+    expect(SC.reading(low)).toMatch(/: falls short of the benchmark; misses: the current ratio, the average DSCR and 2 more\.$/);
     expect(lineOf(low, false, () => [])!.meets).toBe(false);
   });
 
@@ -598,7 +601,11 @@ describe('O20\'s review of d7c1cd9 (30-11-2026)', () => {
     // building and machinery, 6 : 20, at 10% and 15%); term-loan interest 1,66,853.55, working capital 37,755.62. Interest
     // cover (6,75,840 − 3,72,461.54) ÷ (1,66,853.55 + 37,755.62) = 3,03,378.46 ÷ 2,04,609.17 = 1.4827, under 1.50. PBT
     // 98,769.29, tax 31.2% 30,816.02; cash available 67,953.27 + 3,72,461.54 + 1,66,853.55 = 6,07,268.36 ÷ 4,58,936.17 =
-    // 1.3232, over 1.25.
+    // 1.3232, over 1.25. The current ratio misses too (CONV2, D-POL-74): the limit 3,77,556.16, creditors 30 days of 74.8% of
+    // 79,20,000 = 4,86,917.26 and the next year's principal, instalments 13 to 24 of 18 L at 10% over 60, 3,22,667.48:
+    // 11,87,140.91; debtors 6,50,958.90 and stock 4,86,917.26 (stock and creditors rise together, so the gap, the limit and
+    // the margin stay); the cash, as planned's 6,01,421.48 less the profit lost, 6,58,560 × 68.8% = 4,53,089.28, is
+    // 1,48,332.20: (11,37,876.16 + 1,48,332.20) ÷ 11,87,140.91 = 1.08345, under 1.10.
     vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2026-10-15T12:00:00'));
     try {
       const rows = whatIf(inputOf(reportExample()))!;
@@ -607,7 +614,13 @@ describe('O20\'s review of d7c1cd9 (30-11-2026)', () => {
       for (const r of other) expect(r.lowest!, r.id).toBeGreaterThanOrEqual(1.25);
       for (const r of rows.filter((x) => x.misses.includes('dscrLowest'))) expect(r.lowest!, r.id).toBeLessThan(1.25);
       const costs = rows.find((r) => r.id === 'costs')!;
-      expect(costs.misses).toEqual(['interestCover']);
+      expect(costs.misses).toEqual(['currentRatio', 'interestCover']);
+      const P = 1800000, i = 10 / 1200, emi = (P * i) / (1 - (1 + i) ** -60), left = (j: number) => P * (1 + i) ** j - (emi * ((1 + i) ** j - 1)) / i;
+      const st = (7920000 * 0.748 * 30) / 365, cl = 377556.16 + st + left(12) - left(24), ca = (7920000 * 30) / 365 + st;
+      expect((left(12) - left(24)).toFixed(2)).toBe('322667.48');
+      expect(((ca + 601421.48 - 658560 * 0.688) / cl).toFixed(5)).toBe('1.08345');
+      const up = moved(inputOf(reportExample()), { costsPct: 10 });
+      expect(diagnose(projectReport(up) as Report, up).checks.find((c) => c.id === 'currentRatio')!.worst).toBeCloseTo((ca + 601421.48 - 658560 * 0.688) / cl, 6);
       expect(costs.lowest!).toBeCloseTo(607268.36 / 458936.17, 6);
       expect(((675840 - 372461.54) / (166853.55 + 37755.62)).toFixed(4)).toBe('1.4827');
     } finally { vi.useRealTimers(); }
@@ -782,14 +795,15 @@ describe('O21\'s walk of 3765fd9 (30-11-2026)', () => {
 
   it('W2: What if and a scenario on the same levers are one engine path; the limit worked again is the one difference, and both count the same', () => {
     const s = reportExample(), all = whatIf(inputOf(s))!.find((x) => x.id === 'all')!;
-    // What if's all three at once: three benchmarks missed, and the cash runs short.
-    expect([all.misses, !!all.cashShort]).toEqual([['dscrAverage', 'dscrLowest', 'interestCover'], true]);
+    // What if's all three at once: four benchmarks missed, and the cash runs short (three before CONV2: the current ratio
+    // misses at costs 10% higher alone, 1.08345 by hand in '1:' above, and less sales and a higher rate leave less cash still).
+    expect([all.misses, !!all.cashShort]).toEqual([['currentRatio', 'dscrAverage', 'dscrLowest', 'interestCover'], true]);
     const sc = { id: 'a', name: 'All three', salesPct: '-10', costsPct: '10', ratePct: '11' };
     // The limit held as typed: the scenario is What if's row to twelve places, and says the same three and the cash (it said
     // "and 2 more", the cash counted in, beside What if's "Misses 3 benchmarks; cash runs short").
     const held = reportScenariosOf({ ...s, wcBy: 'typed', wcLimit: String(limitOf(s)), scenarios: [sc] })!.rows[0];
     expect(held.lowest!.n).toBeCloseTo(all.lowest as number, 12);
-    expect(held.misses).toBe(`the average DSCR, the lowest year and 1 more; cash runs short in ${all.cashShort}`);
+    expect(held.misses).toBe(`the current ratio, the average DSCR and 2 more; cash runs short in ${all.cashShort}`);
     // Worked again from the moved sales and costs, as retyping would: by hand, the first full year's 71,28,000 of sales at ₹198,
     // 71,28,000 × 30/365 × (0.75 − 0.25 × 0.748) = 3,29,840.88, below the 3,77,556.16 planned: less interest on it, so a higher
     // lowest year, with the same count.
@@ -850,8 +864,9 @@ describe('O22\'s review of 7ad23e5 (30-11-2026)', () => {
         expect(failing.length, page).toBeGreaterThan(0);
         for (const x of failing) expect(x, page).toContain('Misses the benchmark');
       }
-      // The ones O22 named: the report's costs 10% higher misses interest cover alone, on What if and on a scenario.
-      expect(lis(pages.whatIf).find((x) => /interest cover/i.test(x))).toContain('Misses the benchmark');
+      // The ones O22 named: the report's costs 10% higher misses interest cover, on What if and on a scenario; since CONV2 the
+      // current ratio too (1.08345 by hand in '1:' above), so What if's line counts 2 benchmarks.
+      expect(lis(pages.whatIf).find((x) => /Costs 10% higher/.test(x))).toMatch(/2 benchmarks[\s\S]*Misses the benchmark/);
       expect(view([{ id: 'a', name: 'Costs', costsPct: '10' }])!.rows[0].misses).toMatch(/interest cover/);
       expect(((675840 - 372461.54) / (166853.55 + 36648.99)).toFixed(4)).toBe('1.4908');
     } finally { vi.useRealTimers(); }

@@ -77,12 +77,17 @@ describe('the project report’s worked example', () => {
     const r = projectReport(inputOf(reportExample())) as Report, y = r.years[0];
     // Gross margin 100 − 68 = 32%; operating 13,34,400 ÷ 79,20,000 = 16.85%; net 5,21,042.52 ÷ 79,20,000 = 6.58%. Stock,
     // debtors and creditors were set at 30 days of the year's rate: 30 each. Capital employed, again from the other side
-    // of the balance sheet: all assets less the limit and the creditors.
+    // of the balance sheet: all assets less the limit, the creditors and, since CONV2 (D-POL-74), the term loan due within
+    // a year, now a current liability: 2028-29's twelve EMIs' principal, B(12) − B(24) on the balance month by month,
+    // 3,22,667.48.
     expect([y.fy, y.grossMarginPct?.toFixed(2), y.ebitdaMarginPct?.toFixed(2), y.netMarginPct.toFixed(2)]).toEqual(['2027-28', '32.00', '16.85', '6.58']);
     // Interest before sales, 90,000, all in the assets' cost; a full first year, not a part year.
     expect([r.idc.assets, y.grossBlock, y.depreciation.toFixed(2), y.taxDepreciation.toFixed(2), r.partFirst]).toEqual([90000, 2690000, '372461.54', '372461.54', undefined]);
     expect([y.stockDays, y.debtorDays, y.creditorDays].map((d) => (d as number).toFixed(6))).toEqual(['30.000000', '30.000000', '30.000000']);
-    expect(y.ratioParts.roce.bottom).toBeCloseTo(y.assets - y.wcLoan - y.creditors, 4);
+    const rate = 0.1 / 12, emi = (1800000 * rate) / (1 - (1 + rate) ** -60), bal: number[] = [1800000];
+    for (let k = 1; k <= 24; k++) bal.push(bal[k - 1] * (1 + rate) - emi);
+    expect((bal[12] - bal[24]).toFixed(2)).toBe('322667.48');
+    expect(y.ratioParts.roce.bottom).toBeCloseTo(y.assets - y.wcLoan - y.creditors - (bal[12] - bal[24]), 4);
     expect(y.roce as number).toBeCloseTo(((7_57_329.29 + 1_66_853.55 + 37_755.62) / y.ratioParts.roce.bottom) * 100, 4);
     expect(y.roe as number).toBeCloseTo((5_21_042.55 / y.netWorth) * 100, 4);
   });

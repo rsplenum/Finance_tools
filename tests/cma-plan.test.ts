@@ -7,10 +7,10 @@ import { EXAMPLE } from '../site/src/cma/example';
  * Fictional case M (MV4, 11-10-2026), a small trader stretched on its bank borrowing, in lakh, oldest year first, worked
  * by hand before the engine ran it. Estimate 2026-27 and projection 2027-28:
  *   P&L 2026-27: sales 200; cost of sales 140 + 20 + 5 = 165; less salaries 12 and SGA 8: PBIT 15, PBDIT 20; interest
- *   9 + 3 = 12; PBT 3; tax 0.75; net profit 2.25. Interest cover 20 ÷ 12 = 1.6667. DSCR (2.25 + 5 + 3 less the
+ *   9 + 3 = 12; PBT 3; tax 0.75; net profit 2.25. Interest cover on PBIT, after depreciation (D-POL-57, CONV2), 15 ÷ 12 = 1.25. DSCR (2.25 + 5 + 3 less the
  *   drawings 1.25, DRAW3) ÷ (3 + the year before's 4 due) = 9 ÷ 7 = 1.2857.
  *   P&L 2027-28: sales 240; cost of sales 170 + 25 + 5 = 200; less 14 and 10: PBIT 16, PBDIT 21; interest 12.5 + 2.5 = 15;
- *   PBT 1; tax 0.25; net profit 0.75. Interest cover 21 ÷ 15 = 1.4. DSCR (0.75 + 5 + 2.5 − 0.75) ÷ (2.5 + 4) = 7.5 ÷ 6.5 = 1.1538.
+ *   PBT 1; tax 0.25; net profit 0.75. Interest cover 16 ÷ 15 = 1.0667. DSCR (0.75 + 5 + 2.5 − 0.75) ÷ (2.5 + 4) = 7.5 ÷ 6.5 = 1.1538.
  *   Average DSCR (9 + 7.5) ÷ (7 + 6.5) = 16.5 ÷ 13.5 = 1.2222; the lowest year 1.1538 in 2027-28.
  *   Balance sheet 2026-27: current liabilities 70 + 30 + 4 + 2 = 106; term liabilities 24 − 4 + 10 = 30; net worth 20 + 5
  *   = 25; outside 136; total 161 = assets 40 + 10 + (40 + 30 + 3 + 38 = 111). Current ratio 111 ÷ 106 = 1.0472; TOL/TNW
@@ -20,8 +20,8 @@ import { EXAMPLE } from '../site/src/cma/example';
  *   outside 146; total 171 = 35 + 10 + (48 + 36 + 2 + 40 = 126). Current ratio 1.05; TOL/TNW 5.84; debt-equity 1.04;
  *   fixed-asset cover 1.75; security cover 119 ÷ 100 = 1.19.
  * Fresh (D-UX-51): misses the current ratio (1.0472 < 1.1), TOL/TNW (5.84 > 5), the average DSCR (< 1.5), the DSCR in its
- * lowest year (< 1.25), the interest cover (1.4 < 1.5) and the security cover (< 1.2). Renewal: misses only the two DSCRs
- * and the security cover.
+ * lowest year (< 1.25), the interest cover (1.0667 < 1.5) and the security cover (< 1.2). Renewal: misses the two DSCRs, the
+ * interest cover (1.0667 < 1.25; 2026-27’s 1.25 just meets) and the security cover.
  */
 const L: Record<string, number[]> = {
   sales: [150, 165, 180, 200, 240], otherIncome: [0, 0, 0, 0, 0], materials: [103, 114, 126, 140, 170], otherDirect: [15, 17, 18, 20, 25],
@@ -45,7 +45,7 @@ describe('CMA levels, case M worked by hand', () => {
   it('works the DSCR, interest cover and the two covers as by hand', () => {
     const [e, p] = run(M).years.slice(3);
     expect(e.dscr).toBeCloseTo(9 / 7, 9); expect(p.dscr).toBeCloseTo(7.5 / 6.5, 9);
-    expect(e.interestCover).toBeCloseTo(20 / 12, 9); expect(p.interestCover).toBeCloseTo(1.4, 9);
+    expect(e.interestCover).toBeCloseTo(1.25, 9); expect(p.interestCover).toBeCloseTo(16 / 15, 9);
     expect(e.facr).toBeCloseTo(40 / 24, 9); expect(p.facr).toBeCloseTo(1.75, 9);
     expect(e.securityCover).toBeCloseTo(110 / 94, 9); expect(p.securityCover).toBeCloseTo(1.19, 9);
   });
@@ -71,21 +71,21 @@ describe('CMA levels, case M worked by hand', () => {
 
   it('reads a fresh loan’s levels and a renewal’s, each ratio in its worse year', () => {
     expect(misses(M, 'fresh')).toEqual(['currentRatio', 'tolTnw', 'dscrAverage', 'dscrLowest', 'interestCover', 'securityCover']);
-    expect(misses(M, 'renewal')).toEqual(['dscrAverage', 'dscrLowest', 'securityCover']);
+    expect(misses(M, 'renewal')).toEqual(['dscrAverage', 'dscrLowest', 'interestCover', 'securityCover']);
   });
 
   it('gives each shortfall in rupees as by hand', () => {
     // 1.1 × 106 − 111 = 5.6 L; 146 ÷ 5 − 25 = 4.2 L; 1.5 × 13.5 − 16.5 = 3.75 L; 1.25 × 6.5 − 7.5 = 0.625 L;
-    // 1.5 × 15 − 21 = 1.5 L; 1.2 × 94 − 110 = 2.8 L.
+    // 1.5 × 15 − 16 = 6.5 L; 1.2 × 94 − 110 = 2.8 L.
     expect(short(M, 'fresh')).toEqual({
       currentRatio: [560000, '2026-27'], tolTnw: [420000, '2027-28'], dscrAverage: [375000, undefined], dscrLowest: [62500, '2027-28'],
-      interestCover: [150000, '2027-28'], securityCover: [280000, '2026-27'],
+      interestCover: [650000, '2027-28'], securityCover: [280000, '2026-27'],
     });
   });
 
   it('waits on the security cover until the collateral is typed', () => {
     const x = { ...M, collateral: undefined };
-    expect(misses(x, 'renewal')).toEqual(['dscrAverage', 'dscrLowest']);
+    expect(misses(x, 'renewal')).toEqual(['dscrAverage', 'dscrLowest', 'interestCover']);
   });
 });
 
@@ -110,10 +110,14 @@ describe('Each lever alone, case M (the board)', () => {
     expect(renewal.quasi).toBeUndefined(); expect(renewal.quasiNone).toBeDefined();
   });
 
-  it('capital: the interest it saves meets the average DSCR at 3.75 L ÷ 0.19298 = 19,43,182, 19,43,188 with each interest rounded up', () => {
-    // Capital now meets every level alone, the average DSCR last (above). Fresh and renewal alike need 19,43,188.
-    expect(fresh.capital).toMatchObject({ needed: 1943188, fixes: ['currentRatio', 'tolTnw', 'dscrAverage', 'dscrLowest', 'interestCover', 'securityCover'], still: [] });
-    expect(renewal.capital).toMatchObject({ needed: 1943188, fixes: ['dscrAverage', 'dscrLowest', 'securityCover'], still: [] });
+  it('capital: a renewal’s average DSCR at 3.75 L ÷ 0.19298 = 19,43,182, 19,43,188 with each interest rounded up; a fresh loan’s interest cover at 28,50,001', () => {
+    // Capital meets every level alone. A renewal's last is the average DSCR: 19,43,188. Its interest cover needs 2027-28's
+    // interest down to 16 ÷ 1.25 = 12.8 L, by 2.2 L = 128c/684, c ≥ 11,75,625, and 2026-27's 15 ÷ 12 = 1.25 meets already.
+    // A fresh loan's interest cover (PBIT, so capital moves only the interest): 2026-27's interest must fall to 15 ÷ 1.5 = 10 L,
+    // by 2 L = B/15, so B = 30 L = 20c/19 and c ≥ 28,50,000 (2027-28 needs 16 ÷ 1.5 = 10.6667, c ≥ 23,15,625); each interest
+    // rounded up, 28,50,001.
+    expect(fresh.capital).toMatchObject({ needed: 2850001, fixes: ['currentRatio', 'tolTnw', 'dscrAverage', 'dscrLowest', 'interestCover', 'securityCover'], still: [] });
+    expect(renewal.capital).toMatchObject({ needed: 1943188, fixes: ['dscrAverage', 'dscrLowest', 'interestCover', 'securityCover'], still: [] });
     expect(meets({ capital: 1943187 }, 'dscrAverage', 'renewal')).toBe(false);
     // The current ratio alone: 2026-27's borrowing must fall to 111 ÷ 1.1 − 36 = 64.9091, by 5.0909 = 20c/19, so c ≥
     // 4,83,636.4: 4,83,637, and a rupee less misses (it was 5,45,455 with the interest held as typed).
@@ -127,15 +131,18 @@ describe('Each lever alone, case M (the board)', () => {
     expect([e.bankWc, e.wcInterest, p.bankWc, e.tlInterest, p.tlInterest]).toEqual([6425838, 861723, 7349284, 300000, 250000]);
   });
 
-  it('sales: 11.5% more (2,67,60,000) meets both DSCRs and the interest cover, the bank lending for them at its rate; 11.4% misses', () => {
+  it('sales: 11.5% more (2,67,60,000) meets both DSCRs (and a renewal’s interest cover), the bank lending for them at its rate; 11.4% misses', () => {
     // The drawings typed stay as typed, so all the extra profit is cash for the loan: 0.327467 L for each 1% (above), where
     // with the interest held it was 0.3375. The average needs 1.5 × 13.5 − 16.5 = 3.75 L more: 3.75 ÷ 0.327467 = 11.45%, so
-    // 11.5% (11.2% with the interest held). The lowest year alone needs 0.625 ÷ 0.327467 = 1.91%, so 2.0%. Interest cover
-    // alone: 21 + 0.45s ≥ 1.5 × (15 + 0.013378s), s ≥ 1.5 ÷ 0.429933 = 3.49%, so 3.5%.
-    expect(fresh.sales).toMatchObject({ tenths: 115, now: 24000000, needed: 26760000, fy: '2027-28', fixes: ['dscrAverage', 'dscrLowest', 'interestCover'] });
+    // 11.5% (11.2% with the interest held). The lowest year alone needs 0.625 ÷ 0.327467 = 1.91%, so 2.0%. A fresh loan's
+    // interest cover cannot be met by 2027-28's sales: 2026-27's 1.25 is short of 1.5. A renewal's (1.25): 16 + 0.45s ≥ 1.25 ×
+    // (15 + 0.013378s), s ≥ 2.75 ÷ 0.433278 = 6.35%, so 6.4%.
+    expect(fresh.sales).toMatchObject({ tenths: 115, now: 24000000, needed: 26760000, fy: '2027-28', fixes: ['dscrAverage', 'dscrLowest'] });
+    expect(renewal.sales).toMatchObject({ tenths: 115, fixes: ['dscrAverage', 'dscrLowest', 'interestCover'], still: ['securityCover'] });
     expect(meets({ sales: 114 }, 'dscrAverage')).toBe(false);
     expect(meets({ sales: 20 }, 'dscrLowest')).toBe(true); expect(meets({ sales: 19 }, 'dscrLowest')).toBe(false);
-    expect(meets({ sales: 35 }, 'interestCover')).toBe(true); expect(meets({ sales: 34 }, 'interestCover')).toBe(false);
+    expect(meets({ sales: 64 }, 'interestCover', 'renewal')).toBe(true); expect(meets({ sales: 63 }, 'interestCover', 'renewal')).toBe(false);
+    expect(meets({ sales: 400 }, 'interestCover')).toBe(false);
     // 11.2%: 2027-28 borrows 0.160533 × 11.2 = 1,79,797 more, its interest 12.5 L + 0.013378 × 11.2 L = 12,64,983 (the
     // engine rounds each step up: 81,79,798 and 12,64,984).
     const p = withCmaLevers(M, { ...CMA_AS_TYPED, sales: 112 }).figures.proj as Figures;
@@ -185,19 +192,19 @@ describe('Each lever alone, case M (the board)', () => {
 });
 
 describe('The levers together, case M (the plan)', () => {
-  it('fresh, no promoters’ most: their loans, 11.5% more sales and the collateral; the current ratio still misses', () => {
+  it('fresh, no promoters’ most: their loans, 11.5% more sales and the collateral; the current ratio and interest cover still miss', () => {
     const p = makeCmaPlan(M, 'fresh') as CmaPlan;
     expect(p.levers).toEqual({ quasi: 1, capital: 0, sales: 115, months: 0, collateral: 311112 });
-    expect(p.works).toBe(false); expect(p.still).toEqual(['currentRatio']);
+    expect(p.works).toBe(false); expect(p.still).toEqual(['currentRatio', 'interestCover']);
   });
 
-  it('fresh, the promoters able to bring 10 L: 5,34,376 of capital, then 8.4% more sales', () => {
-    // 10 L meets all but the average DSCR; the least that meets the same is the interest cover's: 2027-28's interest must
-    // fall to 21 ÷ 1.5 = 14 L, by 1 L = 128c/684, c ≥ 5,34,375: 5,34,376. Its cash for the loan 132 × 5,34,376 ÷ 684 = 1,03,125;
-    // the average then needs 3.75 L − 1,03,125 = 2,71,875 from sales, ÷ 0.327467 L = 8.302%, past 8.3%, so 8.4%.
+  it('fresh, the promoters able to bring 10 L: 4,83,637 of capital, then 8.7% more sales; the interest cover still misses', () => {
+    // The interest cover needs 28,50,001 (above), past the 10 L. The least that meets what 10 L meets is the current ratio's,
+    // 4,83,637 (above). Its cash for the loan 132 × 4,83,637 ÷ 684 = 93,333.6; the average then needs 3.75 L − 93,333.6 =
+    // 2,81,666.4 from sales, ÷ 0.327467 L = 8.601%, past 8.6%, so 8.7%.
     const p = makeCmaPlan(M, 'fresh', { promotersMost: 1000000 }) as CmaPlan;
-    expect(p.levers).toEqual({ quasi: 1, capital: 534376, sales: 84, months: 0, collateral: 0 });
-    expect(p.works).toBe(true);
+    expect(p.levers).toEqual({ quasi: 1, capital: 483637, sales: 87, months: 0, collateral: 0 });
+    expect([p.works, p.still]).toEqual([false, ['interestCover']]);
   });
 
   it('renewal: 11.5% more sales and the collateral', () => {
@@ -207,21 +214,22 @@ describe('The levers together, case M (the plan)', () => {
   });
 
   it('keeps a lever the borrower holds and works the rest around it; says what still misses', () => {
-    // Sales held: the longer repayment mends the lowest year (12 months, 11 the fewest) but not the average (above).
+    // Sales held: the longer repayment mends the lowest year (12 months, 11 the fewest) but not the average (above), nor the
+    // interest cover, which a longer repayment only lowers.
     const p = makeCmaPlan(M, 'renewal', { held: { sales: 0 } }) as CmaPlan;
     expect(p.levers).toMatchObject({ sales: 0, months: 12, collateral: 311112 });
-    expect([p.works, p.still, p.least]).toEqual([false, ['dscrAverage'], { months: 11 }]);
+    expect([p.works, p.still, p.least]).toEqual([false, ['dscrAverage', 'interestCover'], { months: 11 }]);
   });
 });
 
 // Changed benchmarks (BEN1, D-UX-101), case M fresh, from the workings at the top: the current ratio 1.0472 meets 1.04,
-// TOL/TNW 5.84 meets 6, the average DSCR 1.2222 meets 1.20, the lowest year's 1.1538 meets 1.15, the interest cover 1.4 meets 1.35 and the security cover 1.1702
+// TOL/TNW 5.84 meets 6, the average DSCR 1.2222 meets 1.20, the lowest year's 1.1538 meets 1.15, the interest cover 1.0667 meets 1.05 and the security cover 1.1702
 // meets 1.15, so none misses and the plan changes nothing. Stricter: debt-equity 1.2 misses 1.0 by 30 ÷ 1 − 25 = 5 lakh of
 // net worth in 2026-27 (25 × (1.2 − 1) the second way); the fixed-asset cover 40 ÷ 24 misses 1.70 by 1.7 × 24 − 40 = 0.8
 // lakh in 2026-27. The security cover at 1.25: 1.25 × 94 − 110 = 7.5 lakh in 2026-27 (2027-28: 125 − 119 = 6), a market
 // value of 7,50,000 ÷ 0.9 = 8,33,333.33, 8,33,334 to the rupee.
 describe('changed benchmarks on the CMA (BEN1)', () => {
-  const loose = { currentRatio: 1.04, tolTnw: 6, dscrAverage: 1.2, dscrLowest: 1.15, interestCover: 1.35, securityCover: 1.15 };
+  const loose = { currentRatio: 1.04, tolTnw: 6, dscrAverage: 1.2, dscrLowest: 1.15, interestCover: 1.05, securityCover: 1.15 };
   it('the six misses of a fresh limit each flip to meets, and the plan changes nothing', () => {
     expect(cmaDiagnose(run(M), M, 'fresh').misses).toHaveLength(6);
     expect(cmaDiagnose(run(M), M, 'fresh', loose).misses).toEqual([]);
