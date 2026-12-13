@@ -2853,6 +2853,11 @@
           "file": "site/src/LoanDraws.tsx",
           "kind": "shared",
           "where": "the draws: the share of the loan in %, a decimal keypad"
+        },
+        {
+          "file": "site/src/Dues.tsx",
+          "kind": "shared",
+          "where": "dues unpaid at the return's date: TextField"
         }
       ],
       "skip": [
@@ -3454,6 +3459,75 @@
       ]
     },
     {
+      "id": "dues-boxes",
+      "name": "The dues unpaid at the return's date",
+      "what": "Under More options in every tool, for every borrower: one sum unpaid when the return is filed, the year it is for and the year paid (or after the years shown), read by one parser into the engine's Dues; added back in the year owed and off in the year paid before the partners' book profit; the add-back line where the profit is worked, and the stated assumption naming the dues (T6, LAW1c).",
+      "raised": [
+        "LAW1 (Rahul, 13-12-2026)"
+      ],
+      "merge": "One part: `DuesBoxes` (site/src/Dues.tsx) over `duesIn` (site/src/dues-in.ts), the words in `SHARED` (site/src/words.ts), the rule `duesAddBack` (engine/tax.ts), the assumption through `taxedAsBooked`.",
+      "signatures": [
+        "<DuesBoxes\\b",
+        "function DuesBoxes\\b",
+        "\\bduesIn\\(",
+        "function duesIn\\b"
+      ],
+      "places": [
+        {
+          "file": "site/src/Dues.tsx",
+          "kind": "part",
+          "where": "the three answers as drawn",
+          "at": "DuesBoxes"
+        },
+        {
+          "file": "site/src/dues-in.ts",
+          "kind": "part",
+          "where": "the answers read into Dues, NaN when not understood",
+          "at": "duesIn"
+        },
+        {
+          "file": "site/src/dscr/Calculator.tsx",
+          "kind": "shared",
+          "where": "DSCR, Professional, with the partners"
+        },
+        {
+          "file": "site/src/dscr/model.ts",
+          "kind": "shared",
+          "where": "DSCR: the dues, the add-back line and the assumption"
+        },
+        {
+          "file": "site/src/report/Report.tsx",
+          "kind": "shared",
+          "where": "the report, Professional"
+        },
+        {
+          "file": "site/src/report/model.ts",
+          "kind": "shared",
+          "where": "the report: the dues, the add-back line and the assumption"
+        },
+        {
+          "file": "site/src/cma/Cma.tsx",
+          "kind": "shared",
+          "where": "CMA, with who runs the business"
+        },
+        {
+          "file": "site/src/cma/model.ts",
+          "kind": "shared",
+          "where": "CMA: the dues into the years ahead"
+        },
+        {
+          "file": "site/src/projections/Projections.tsx",
+          "kind": "shared",
+          "where": "projections, More options"
+        },
+        {
+          "file": "site/src/projections/model.ts",
+          "kind": "shared",
+          "where": "projections: the dues and the assumption"
+        }
+      ]
+    },
+    {
       "id": "fy-label",
       "name": "The financial year's label",
       "scan": "engine",
@@ -3477,6 +3551,10 @@
         {
           "file": "engine/report-check.ts",
           "why": "the independent second computation, worked again on purpose (CLAUDE.md 15)"
+        },
+        {
+          "file": "engine/dscr-check.ts",
+          "why": "the independent second computation of the dues add-back, worked again on purpose (CLAUDE.md 15)"
         }
       ]
     },

@@ -8,6 +8,8 @@
  * behind one visible link; the papers download as PDF, Word and Excel. Every figure is the engine's (rule 12).
  */
 import { PartnersBoxes } from '../Partners';
+import { DuesBoxes } from '../Dues';
+import { duesYears } from '../dues-in';
 import { CompanyRegime } from '../CompanyRegime';
 import { MoreLine, ProSlot, countMore, keepPlace, moreOf, type More } from '../worked/Assumed';
 import { ModeRow, ModeSwitch } from '../worked/ModeSwitch';
@@ -157,6 +159,7 @@ export function ProjectionsPage() {
     books: moreOf([s.startYear !== today ? 'yours' : 'assumed']),
     loans: moreOf([tl ? mine(s.tlRate) : undefined, mine(s.wcRate), tl ? mine(s.tlEmi) : undefined]),
     business: moreOf([opt(Object.values(s.intangibles).some((t) => t?.trim())), s.borrower === 'firm' ? opt(Object.values(s.partners ?? {}).some((t) => String(t ?? '').trim())) : undefined,
+      opt(Object.values(s.dues ?? {}).some((t) => String(t ?? '').trim())),
       opt(!!s.existingLimit.trim()), opt(s.quasi), opt(!!s.collateral.trim()), opt(s.limitCase === 'fresh')]),
   };
   // What each step still needs (FLOW3): the books' boxes one by one, else the engine's needs at the box that answers them.
@@ -364,6 +367,8 @@ export function ProjectionsPage() {
           {/* DSCR8f: a company's regular rate; the concessional one is taken and said otherwise. */}
           <CompanyRegime id="fld-proj-regime" class="max-w-xl" company={s.borrower === 'company'} value={s.companyRegime} onChange={(companyRegime) => update((x) => ({ ...x, companyRegime }))} />
           {s.borrower === 'firm' && <PartnersBoxes id="fld-proj-partners" class="max-w-xl" value={s.partners} onChange={(f) => update((x) => ({ ...x, partners: f(x.partners ?? {}) }))} />}
+          {/* T6 (LAW1c): dues unpaid at the return's date, for every borrower: last year's paid in the years ahead. */}
+          <DuesBoxes id="fld-proj-dues" class="max-w-xl" years={duesYears([fy.est, fy.p1, fy.p2, fy.p3])} value={s.dues} onChange={(f) => update((x) => ({ ...x, dues: f(x.dues ?? {}) }))} />
           <div class="max-w-sm"><TextField id="fld-proj-existing" label={P.existing} unit="₹" inputMode="decimal" value={s.existingLimit} tidy={tidyAmount}
             invalid={bad(s.existingLimit)} said={bad(s.existingLimit) ? FIX.amount : undefined} onCommit={(existingLimit) => update((x) => ({ ...x, existingLimit }))} /></div>
           <label class="flex items-start gap-2 text-ink">
@@ -417,7 +422,7 @@ const headOf = (id: string): string => {
   const cell = /^fld-proj-(?:last|before)-(\w+)$/.exec(id);
   if (cell && HEADS.some((h) => h.id === cell[1])) return bookOf(cell[1] as HeadId);
   return /^fld-proj-borrower/.test(id) ? 'who' : /^fld-proj-way/.test(id) ? 'way' : /^fld-proj-(growth|est)$/.test(id) ? 'growth'
-    : /^fld-proj-(tlRate|wcRate|tlEmi)$/.test(id) ? 'proj-loans' : /^fld-proj-(partners|intangibles|existing|quasi|collateral|fresh)/.test(id) ? 'proj-business' : 'books';
+    : /^fld-proj-(tlRate|wcRate|tlEmi)$/.test(id) ? 'proj-loans' : /^fld-proj-(partners|dues|intangibles|existing|quasi|collateral|fresh)/.test(id) ? 'proj-business' : 'books';
 };
 /** Every answer given, read back as typed under its step (RAIL1); `box(id)` is the way to its box. */
 function caseOf(s: ProjState, box: (id: string) => () => void, today: number, marks: Partial<Record<LeverId, string>>, way: string): Record<string, ReviewLine[]> {
@@ -484,6 +489,7 @@ function needGo(n: string, s: ProjState, first?: string): { to: string; onClick?
   if (n.startsWith('How the term loans')) return { to: 'fld-proj-last-tlDue12' };
   if (n.startsWith('Last year’s sales')) return { to: 'fld-proj-last-sales' };
   const more = n.startsWith('The term loans’ rate') ? 'fld-proj-tlRate' : n.startsWith('The cash-credit rate') ? 'fld-proj-wcRate'
+    : n.startsWith('The dues unpaid') ? 'fld-proj-dues-amount' : n.startsWith('The year the unpaid dues are for') ? 'fld-proj-dues-owed' : n.startsWith('The year the unpaid dues are paid') ? 'fld-proj-dues-paid'
     : n.startsWith('The partners’') ? 'fld-proj-partners-pay' : n.startsWith('The interest to partners') ? 'fld-proj-partners-interest' : n.startsWith('The rate of interest to partners') ? 'fld-proj-partners-rate'
     : /instalment/.test(n) ? 'fld-proj-tlEmi' : n.startsWith('The intangible') ? 'fld-proj-intangibles-last' : n.startsWith('The limit you have now') ? 'fld-proj-existing'
     : n.startsWith('The collateral') ? 'fld-proj-collateral' : n.startsWith('The year') ? 'fld-proj-year' : undefined;

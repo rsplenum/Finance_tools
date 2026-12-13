@@ -6,6 +6,7 @@
  * them, the limit of the first projected year, and every ratio against its level. Every figure is the engine's (rule 12).
  */
 import { partnersIn, type PartnersText } from '../partners-in';
+import { duesIn, type DuesText } from '../dues-in';
 import { HEADS, overLimit, subtotalsOf, type Cma, type CmaYear, type HeadId, type Subtotals } from '../../../engine/cma';
 import { castCma } from '../../../engine/cast-cma';
 import { AHEAD_IDS, pastAsked, project, projYearName, projYears, PROJ_DATA, type AheadId, type PastId, type ProjInput, type Projection } from '../../../engine/projections';
@@ -41,6 +42,8 @@ export interface ProjState {
   existingLimit: string; quasi: boolean; collateral: string; limitCase: '' | 'fresh';
   /** T13 (LAW1b), More options, for a firm: its partners’ pay and interest a year, and the rate the deed pays (`site/src/Partners.tsx`). */
   partners?: PartnersText;
+  /** T6 (LAW1c), More options: the dues unpaid at the return's date, the year they are for and the year paid (`site/src/Dues.tsx`). */
+  dues?: DuesText;
   /** DSCR8f (D-POL-30), Professional: a company's regular rate's id (engine/data/tax.json `companyRegular`); absent, the
    * concessional regime of section 200, the stated assumption (defaults.json `companyTax`). */
   companyRegime?: string;
@@ -93,6 +96,8 @@ export function inputOf(s: ProjState): ProjInput {
   if (s.borrower) x.borrower = taxByWho(s.borrower, s.companyRegime) ?? s.borrower;
   // The partners count only for a firm: their boxes are not shown otherwise.
   if (s.borrower === 'firm') put('partners', partnersIn(s.partners));
+  // T6 (LAW1c): the dues unpaid at the return's date, for every borrower.
+  put('dues', duesIn(s.dues));
   // The term loans' rate and instalment count only while the books show a loan owed: their boxes are not shown otherwise.
   if (asksTermLoans(s)) { put('tlRatePct', pct(s.tlRate)); put('tlEmi', num(s.tlEmi)); }
   put('wcRatePct', pct(s.wcRate));
@@ -313,7 +318,7 @@ export function rulesFor(s: ProjState, r?: Projection): RuleShown[] {
   return withTaxedAsBooked((RULES as unknown as (RuleShown & { cases?: RuleCase[] })[]).flatMap(({ cases, ...r }) => {
     const k = cases?.find((x) => Object.entries(x.when).every(([key, v]) => c[key as keyof Choices] === v));
     return k?.drop ? [] : [{ ...r, brief: k?.brief ?? r.brief, shown: k?.shown ?? r.shown }];
-  }), 'tax', partnersTotal(r?.partners), taxByWho(s.borrower, s.companyRegime));
+  }), 'tax', partnersTotal(r?.partners), taxByWho(s.borrower, s.companyRegime), r?.dues ? duesIn(s.dues) : undefined);
 }
 /** The term loans' boxes under More options (their rate, the monthly instalment) show only once the books show one owed. */
 export function asksTermLoans(s: ProjState) { return choicesOf(s).termLoans === 'some'; }
@@ -327,7 +332,7 @@ export function cmaFrom(s: ProjState, p?: Projection): CmaState {
   const ahead = (id: AheadId) => (p ? Object.fromEntries(HEADS.map((h) => [h.id, text(p.figures[id][h.id])])) as Books : c.figures.est);
   return {
     // LAW1, X3: the CMA taxes its years ahead as these do, by who runs the business.
-    ...c, ...(s.borrower ? { taxBy: taxByWho(s.borrower, s.companyRegime) ?? s.borrower } : {}), ...(s.partners ? { partners: { ...s.partners } } : {}), existingLimit: s.existingLimit, quasi: s.quasi, collateral: s.collateral, loanCase: s.limitCase === 'fresh' ? 'fresh' : 'renewal',
+    ...c, ...(s.borrower ? { taxBy: taxByWho(s.borrower, s.companyRegime) ?? s.borrower } : {}), ...(s.partners ? { partners: { ...s.partners } } : {}), ...(s.dues ? { dues: { ...s.dues } } : {}), existingLimit: s.existingLimit, quasi: s.quasi, collateral: s.collateral, loanCase: s.limitCase === 'fresh' ? 'fresh' : 'renewal',
     // The intangibles typed for the books, and last year's held through the years ahead, as the projections hold them.
     intangibles: { ...c.intangibles, a2: s.intangibles.before, a3: s.intangibles.last, ...(p && s.intangibles.last.trim() ? { est: s.intangibles.last, proj: s.intangibles.last } : {}) },
     doc: { ...c.doc, name: s.doc.name, preparedBy: s.doc.preparedBy, lender: s.doc.lender },

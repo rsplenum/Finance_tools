@@ -30,6 +30,7 @@ import { lossesOfText, nonBusinessOf, type LossesText } from '../losses-in';
 import { BORROWERS, LOSS_LINES, borrowerOf, taxByWho, taxedAsBooked, taxSummary, type LossesBefore, type SetOffYear } from '../../../engine/tax';
 import { inr, rs } from '../../../engine/util';
 import { partnersIn, type PartnersText } from '../partners-in';
+import { duesIn, type DuesText } from '../dues-in';
 import { SURE, leastSure, type Marked } from '../../../engine/sure';
 import { monthShort, monthText, scheduleView, stepWords, type ScheduleView } from '../worked/schedule';
 import { N, W } from './words';
@@ -144,6 +145,9 @@ export interface State {
   /** T13 (LAW1b), under More options, for a firm taxed by who it is: its partners' pay and interest a year, and the rate
    * the deed pays (`site/src/Partners.tsx`). Absent or blank: within the limits (engine/data/defaults.json `taxedAsBooked`). */
   partners?: PartnersText;
+  /** T6 (LAW1c), under More options: the dues unpaid at the return's date, the year they are for and the year paid
+   * (`site/src/Dues.tsx`). Absent or blank: paid on time (engine/data/defaults.json `taxedAsBooked`). */
+  dues?: DuesText;
   /** DRAW2 (D-POL-54), under More options, for a proprietor on the plan: what the owner takes from the business a month to
    * live on ('0' for none). Absent or blank: none is taken out (engine/data/defaults.json `drawings`). */
   drawings?: string;
@@ -1111,10 +1115,11 @@ function statementView(st: Statement, t: Target, def: Definition, parts: YearFig
       // A loan buying an asset first used after its holiday (DSCR8c, A7): that interest goes to the asset, claimed only
       // through its depreciation (s.36(1)(iii) proviso, 1961 Act), so the interest paid is added back and the depreciation taken.
       // And the tax's own depreciation where the engine works it apart from the books' (SIM1p; READ, 05-12-2026).
-      ...(profit.some((y) => y.interestAdded !== 0 || y.released !== 0 || (y.partnersAdded ?? 0) !== 0 || y.beforeUse !== undefined || y.taxDepreciation !== undefined) ? [
+      ...(profit.some((y) => y.interestAdded !== 0 || y.released !== 0 || (y.partnersAdded ?? 0) !== 0 || (y.duesAdded ?? 0) !== 0 || y.beforeUse !== undefined || y.taxDepreciation !== undefined) ? [
         ...(profit.some((y) => y.interestAdded !== 0 || y.released !== 0) ? [
           { label: ow.add, ...pc('interestAdded') },
           { label: ow.less, ...pc('released') }] : []),
+        ...(profit.some((y) => (y.duesAdded ?? 0) !== 0) ? [{ label: `Add: ${SHARED.duesLine.charAt(0).toLowerCase()}${SHARED.duesLine.slice(1)}`, ...pc('duesAdded') }] : []),
         ...(profit.some((y) => (y.partnersAdded ?? 0) !== 0) ? [{ label: `Add: ${SHARED.partnersLine.charAt(0).toLowerCase()}${SHARED.partnersLine.slice(1)}`, ...pc('partnersAdded') }] : []),
         ...(profit.some((y) => y.beforeUse !== undefined) ? [
           { label: 'Add: holiday interest paid, part of the new asset’s cost', ...pc('beforeUse') },
@@ -1330,9 +1335,9 @@ export function preview(state: State, opt: { profitPct?: number; light?: boolean
   // By who the borrower is, the tax is worked out for that borrower in place of a rate.
   const tax = rows.find((r) => r.key === 'taxPct'), taxBy = tax && modeOf(s, tax) === 'borrower' ? taxByOf(s) : undefined;
   // Losses carried in (TAX1) ride on the first year, as the engine reads them (lossesBeforeOf).
-  const before = lossesBeforeIn(s), partners = partnersOfState(s, taxBy), other = nonBusinessOf(s.losses);
+  const before = lossesBeforeIn(s), partners = partnersOfState(s, taxBy), other = nonBusinessOf(s.losses), dues = duesIn(s.dues);
   // A scenario's profit lever (SUBS4) moves every year's profit before interest, depreciation and tax; the rest is worked again.
-  const proj = profitMoved(y.years.map((fy, i) => ({ fy, ...figures(i), ...(taxBy ? { taxBy } : taxAssumedIn(s) ? { taxAssumed: true } : {}), ...(partners ? { partners } : {}), ...drawingsIn(s), ...(i === 0 && before ? { lossesBefore: before } : {}),
+  const proj = profitMoved(y.years.map((fy, i) => ({ fy, ...figures(i), ...(taxBy ? { taxBy } : taxAssumedIn(s) ? { taxAssumed: true } : {}), ...(partners ? { partners } : {}), ...(dues ? { dues } : {}), ...drawingsIn(s), ...(i === 0 && before ? { lossesBefore: before } : {}),
     ...(other !== undefined ? { nonBusiness: other } : {}) }) as ProjectionYear), opt.profitPct ?? 0);
   const r = planStatement(proj, loan, def, y.start), pageNeeds = [...runningPageNeeds(s), ...drawingsNeeds(s)];
   // A first year with interest only may come before the operations the figures describe: which year the figures start in
@@ -1359,8 +1364,8 @@ export function preview(state: State, opt: { profitPct?: number; light?: boolean
     // T6, T13 (LAW1b): the profit the tax sees, while the tax is worked out for the borrower and some year pays it; for a
     // firm, said with its partners' add-back once they are given, and changed in their boxes.
     if (taxBy && r.profit.some((x) => x.tax > 0)) {
-      const t = taxedAsBooked(partners ? r.profitTotal?.partnersAdded ?? 0 : undefined);
-      p.assumed.push({ id: t.id, what: t.what, shown: t.shown, brief: t.brief, why: t.why, reason: t.reason, where: taxBy === 'firm' ? 'fld-dscr-partners-pay' : 'row-taxPct' });
+      const t = taxedAsBooked(partners ? r.profitTotal?.partnersAdded ?? 0 : undefined, dues);
+      p.assumed.push({ id: t.id, what: t.what, shown: t.shown, brief: t.brief, why: t.why, reason: t.reason, where: taxBy === 'firm' ? 'fld-dscr-partners-pay' : 'fld-dscr-dues-amount' });
     }
     const b = r.beforeStart;
     if (b.length) p.beforeStart = `Left out: ${andList(b.map((x) => x.fy))}, before your figures start. ${b.length > 1 ? 'Their' : 'Its'} interest `
@@ -1479,8 +1484,8 @@ function projFor(s: State, years: string[]): ProjectionYear[] | undefined {
   const rows = rowsOf(s), vals = rows.map((r) => rowValues(s, r, years));
   if (vals.some((v) => v.needs.length || v.blocked)) return undefined;
   const tax = rows.find((r) => r.key === 'taxPct'), taxBy = tax && modeOf(s, tax) === 'borrower' ? taxByOf(s) : undefined;
-  const partners = partnersOfState(s, taxBy);
-  return years.map((fy, i) => ({ fy, ...Object.fromEntries(rows.map((r, k) => [r.key, vals[k].values[i]])), ...(taxBy ? { taxBy } : taxAssumedIn(s) ? { taxAssumed: true } : {}), ...(partners ? { partners } : {}), ...drawingsIn(s) }) as ProjectionYear);
+  const partners = partnersOfState(s, taxBy), dues = duesIn(s.dues);
+  return years.map((fy, i) => ({ fy, ...Object.fromEntries(rows.map((r, k) => [r.key, vals[k].values[i]])), ...(taxBy ? { taxBy } : taxAssumedIn(s) ? { taxAssumed: true } : {}), ...(partners ? { partners } : {}), ...(dues ? { dues } : {}), ...drawingsIn(s) }) as ProjectionYear);
 }
 
 /** The case "Make it viable" works on: the projections through the last year a 180-month term could reach (only the

@@ -5,7 +5,7 @@
  * projections are each read into the shapes below and tested by the same functions. A breach names its rule by the
  * draft's id (T1, L2 …), so a failing simulation points at the law, not at a tool. Pure, no DOM; never changes a figure.
  */
-import type { YearDebt } from './loan';
+import { fyOf, type YearDebt } from './loan';
 import { emi } from './util';
 import { taxOn, LOSSES, PARTNERS, type Borrower, type LossInput, type LossesBefore, type Partners, type SetOffYear } from './tax';
 
@@ -90,7 +90,7 @@ export function duesLaw(years: DuesLawYear[], dues?: { amount: number; owed?: st
   const whole = !!dues && dues.amount > 0 && dues.amount < Infinity && !!dues.owed && !!dues.paid && (dues.paid === 'later' || dues.paid > dues.owed);
   const unpaid = (endOf: string) => (whole && endOf >= dues!.owed! && (dues!.paid === 'later' || endOf < dues!.paid!) ? dues!.amount : 0);
   if (!years.length) return out;
-  const y0 = Number(years[0].fy.slice(0, 4)), before = `${y0 - 1}-${String(y0 % 100).padStart(2, '0')}`;
+  const y0 = Number(years[0].fy.slice(0, 4)), before = fyOf(y0 - 1, 4);
   let balance = unpaid(before);
   for (const y of years) {
     balance += y.added;

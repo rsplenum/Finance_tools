@@ -68,6 +68,7 @@ export function leftOf(o: { fit: CmaState; way: CmaWay | ''; pro: boolean; whole
   for (const n of o.ahead ?? []) {
     if (yearOfNeed(s, n)) continue;
     if (/partners/i.test(n)) out.figures.push({ what: n, to: 'fld-cma-partners' });
+    else if (/unpaid dues|dues unpaid/i.test(n)) out.figures.push({ what: n, to: /year the unpaid dues are for/i.test(n) ? 'fld-cma-dues-owed' : /are paid/i.test(n) ? 'fld-cma-dues-paid' : 'fld-cma-dues-amount' });
     else if (/business loss|unabsorbed/i.test(n)) out.figures.push({ what: n, to: /unabsorbed/i.test(n) ? 'fld-losses-depreciation' : /year the/i.test(n) ? 'fld-losses-fy' : 'fld-losses-business' });
     else if (!/sales you expect/i.test(n) && (way === 'read' || way === 'type')) fromBooks.push({ what: n });
   }

@@ -13,7 +13,7 @@ import DATA from './data/cma.json';
 import { HEADS, TURNOVER, YEARS, fyLabels, refuses, type CmaInput, type Figures, type HeadId, type YearId } from './cma';
 import { lossesNeedsOf, type Blocked, type Needs } from './dscr';
 import { duesCheck, lossesCheck, partnersCheck } from './dscr-check';
-import { anyLoss, borrowerOf, duesAddBack, duesNeeds, partnersAddBack, partnersNeeds, partnersTotal, setOffLosses, taxOn, withTaxedAsBooked, type LossInput, type SetOffYear } from './tax';
+import { anyLoss, borrowerOf, duesAddBack, duesNeeds, partnersAddBack, partnersNeeds, partnersTotal, setOffLosses, taxOn, withTaxedAsBooked, type Dues, type LossInput, type SetOffYear } from './tax';
 
 export const AHEAD = DATA.ahead;
 /**
@@ -22,9 +22,9 @@ export const AHEAD = DATA.ahead;
  * losses that never happen is not said.
  */
 const ON_A_LOSS = new Set(['losses', 'otherIncome']);
-export const aheadRules = (a?: { losses?: unknown; taxBy?: string; partners?: Partial<Record<string, number>> }) => withTaxedAsBooked(AHEAD.rules.filter((r) => !ON_A_LOSS.has(r.id) || !!a?.losses)
+export const aheadRules = (a?: { losses?: unknown; taxBy?: string; partners?: Partial<Record<string, number>>; duesGiven?: Dues }) => withTaxedAsBooked(AHEAD.rules.filter((r) => !ON_A_LOSS.has(r.id) || !!a?.losses)
   // Tax by who runs the business when it is given (X3, LAW1), the books' share otherwise.
-  .map(({ shownBy, ...r }: { shownBy?: string } & (typeof AHEAD.rules)[number]) => (shownBy && a?.taxBy && borrowerOf(a.taxBy) ? { ...r, shown: shownBy.replace('{who}', borrowerOf(a.taxBy)!.label.toLowerCase()) } : r)), 'tax', partnersTotal(a?.partners), a?.taxBy);
+  .map(({ shownBy, ...r }: { shownBy?: string } & (typeof AHEAD.rules)[number]) => (shownBy && a?.taxBy && borrowerOf(a.taxBy) ? { ...r, shown: shownBy.replace('{who}', borrowerOf(a.taxBy)!.label.toLowerCase()) } : r)), 'tax', partnersTotal(a?.partners), a?.taxBy, a?.duesGiven);
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 
 export interface FirstLimit {
@@ -66,6 +66,8 @@ export interface Ahead {
   partners?: Partial<Record<YearId, number>>;
   /** T6 (LAW1c): the unpaid dues added back (negative: deducted) before each year's tax, by year; only when a year moves. */
   dues?: Partial<Record<YearId, number>>;
+  /** The dues as given, for the stated assumption's words (`taxedAsBooked`); only when a year moves. */
+  duesGiven?: Dues;
 }
 
 const costOf = (f: Figures) => f.materials + f.otherDirect + f.depreciation;
@@ -198,5 +200,5 @@ export function projectAhead(x: CmaInput, sales?: number): Ahead | Needs | Block
     out[id] = f; b = f;
   }
   return { figures: out, from, growthPct: g * 100, raised, ...(anyLoss(set) ? { losses: set } : {}), ...(by ? { taxBy: by.id } : {}),
-    ...(Object.values(partners).some((v) => (v as number) > 0) ? { partners } : {}), ...(Object.values(dues).some((v) => v) ? { dues } : {}) };
+    ...(Object.values(partners).some((v) => (v as number) > 0) ? { partners } : {}), ...(Object.values(dues).some((v) => v) && x.dues ? { dues, duesGiven: x.dues } : {}) };
 }

@@ -223,15 +223,20 @@ export const duesGiven = (d?: Dues) => duesWhole(d);
  * rule, in the same words (`withTaxedAsBooked`), until a tool asks those lines.
  */
 export interface StatedAssumption { id: string; what: string; value: string; shown: string; why: string; brief: string; reason: string; decided: string }
-type TaxedAsBooked = StatedAssumption & { partnersGiven: { shown: string; brief: string; reason: string } };
+type Variant = { shown: string; brief: string; reason: string };
+type TaxedAsBooked = StatedAssumption & { partnersGiven: Variant; duesGiven: Variant & { later: string; in: string; decided: string }; bothGiven: Variant };
 const TAXED = DEFAULTS.assumptions.find((a) => a.id === 'taxedAsBooked') as TaxedAsBooked;
-export const TAXED_AS_BOOKED: StatedAssumption = (({ partnersGiven: _, ...a }) => a)(TAXED);
+export const TAXED_AS_BOOKED: StatedAssumption = (({ partnersGiven: _p, duesGiven: _d, bothGiven: _b, ...a }) => a)(TAXED);
 /** The assumption as it stands (T13, LAW1b): once a firm's partners are given, `added` is the engine's add-back over all the
  * years (0 when within the limits), said in its place, so no tool says "within the limits" over a table that adds back. */
-export function taxedAsBooked(added?: number): StatedAssumption {
-  if (added === undefined) return TAXED_AS_BOOKED;
-  const g = TAXED.partnersGiven;
-  return { ...TAXED_AS_BOOKED, shown: g.shown.replace('{added}', inr(added, 0)), brief: g.brief, reason: g.reason };
+export function taxedAsBooked(added?: number, dues?: Dues): StatedAssumption {
+  // T6 (LAW1c): once the dues are given whole, the sum, the year it is for and the year paid are said in their place.
+  const d = duesGiven(dues) ? dues! : undefined;
+  if (added === undefined && !d) return TAXED_AS_BOOKED;
+  const g = d ? (added === undefined ? TAXED.duesGiven : TAXED.bothGiven) : TAXED.partnersGiven, w = TAXED.duesGiven;
+  const shown = g.shown.replace('{added}', inr(added ?? 0, 0)).replace('{dues}', inr(d?.amount ?? 0, 0)).replace('{owed}', d?.owed ?? '')
+    .replace('{paid}', d?.paid === DUES_LATER ? w.later : w.in.replace('{fy}', d?.paid ?? ''));
+  return { ...TAXED_AS_BOOKED, shown, brief: g.brief, reason: g.reason };
 }
 /** The add-back over all the years, by year as an engine gives it; undefined while no partners are given. */
 export const partnersTotal = (by?: Partial<Record<string, number>> | number[]) =>
@@ -256,8 +261,8 @@ export const taxByWho = (borrower?: string, regime?: string) => {
 /** A tool's rules with the profit-the-tax-sees assumption placed right after its rule on tax (or at the end), and before
  * it, for a proprietor (`who`, a borrower's id), the profit taken as the only income, and for a company on no regular rate
  * the concessional regime. */
-export function withTaxedAsBooked<R extends { id: string }>(rules: R[], taxId = 'tax', added?: number, who?: string): (R | StatedAssumption)[] {
-  const at = rules.findIndex((r) => r.id === taxId), t = [...(who === 'proprietor' ? [PROPRIETOR_TAX] : who === 'company' ? [COMPANY_TAX] : []), taxedAsBooked(added)];
+export function withTaxedAsBooked<R extends { id: string }>(rules: R[], taxId = 'tax', added?: number, who?: string, dues?: Dues): (R | StatedAssumption)[] {
+  const at = rules.findIndex((r) => r.id === taxId), t = [...(who === 'proprietor' ? [PROPRIETOR_TAX] : who === 'company' ? [COMPANY_TAX] : []), taxedAsBooked(added, dues)];
   return at < 0 ? [...rules, ...t] : [...rules.slice(0, at + 1), ...t, ...rules.slice(at + 1)];
 }
 /** The rules on losses (engine/data/tax.json `losses`): how many years a business loss lasts, and each Act's sections. */

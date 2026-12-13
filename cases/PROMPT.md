@@ -510,6 +510,10 @@ interface ProjectionYear {
   /** A firm's partners' pay and interest for the year, already costs in its profit (T13, LAW1b): what the year's Act does
    * not allow is added back to the profit the tax sees (`partnersAddBack`, engine/tax.ts). Not given: within the limits. */
   partners?: Partners;
+  /** T6 (LAW1c): taxes, duties and the employer's PF and gratuity dues unpaid at the return's date, the same one sum on every
+   * year (`Dues`, engine/tax.ts): added back for the tax in the year they are for, deducted in the year they are paid.
+   * Not given: paid on time (the stated assumption `taxedAsBooked`). */
+  dues?: Dues;
   /** DRAW (D-POL-52, 53): what a proprietor takes from the business in the year to live on, out of cash after tax. Never
    * a cost, never in the profit or the tax; it comes off the cash available for the loans on its own line, as money
    * taken home cannot repay a loan. None: nothing taken. */
@@ -519,6 +523,8 @@ interface ProjectionYear {
 interface LossesBefore { business?: { fy: string; amount: number }[]; depreciation?: number; notCounted?: boolean }
 
 interface Partners { pay?: number; interest?: number; ratePct?: number }
+
+interface Dues { amount: number; owed?: string; paid?: string }
 
 interface LoanTerms {
   amount: number;
@@ -754,6 +760,10 @@ interface ReportInput {
   /** T13 (LAW1b), under More options: a firm's partners' pay and interest a year, counted in the fixed costs; the tax adds
    * back what passes the Act's limits for each year (`partnersAddBack`, through the DSCR's plan). Not given: within the limits. */
   partners?: Partners;
+  /** T6 (LAW1c), under More options: taxes, duties and the employer's PF and gratuity dues unpaid at the return's date, one
+   * sum (`Dues`, engine/tax.ts): added back for the tax in the year they are for, deducted in the year paid. Not given: paid
+   * on time, a stated assumption (`taxedAsBooked`). */
+  dues?: Dues;
   /** The cost of the project by head, in rupees; a head not given has none. */
   cost: Partial<Record<HeadId, number>>;
   /** The term loan: its amount and terms. */
@@ -807,6 +817,8 @@ interface ReportInput {
 }
 
 interface Partners { pay?: number; interest?: number; ratePct?: number }
+
+interface Dues { amount: number; owed?: string; paid?: string }
 
 /** A head of the project's cost (engine/data/report.json). */
 type HeadId =
@@ -1001,6 +1013,10 @@ interface CmaInput {
    * ahead as given; their tax adds back what passes the Act's limits for the year (`partnersAddBack`, engine/tax.ts). Not
    * given: within the limits, a stated assumption (`taxedAsBooked`). */
   partners?: Partners;
+  /** T6 (LAW1c), under More options: taxes, duties and the employer's PF and gratuity dues unpaid at the return's date, one
+   * sum (`Dues`, engine/tax.ts): added back for the tax in the year they are for, deducted in the year paid. Not given: paid
+   * on time, a stated assumption (`taxedAsBooked`). */
+  dues?: Dues;
   /** TAX1, under More options: the losses the latest return carries forward into the estimate's year, each business loss
    * with the year it arose; the books' loss is not the return's, so none is taken from the audited years without it. */
   lossesBefore?: LossesBefore;
@@ -1038,6 +1054,8 @@ type HeadId =
   | 'otherCa' // Other current assets;
 
 interface Partners { pay?: number; interest?: number; ratePct?: number }
+
+interface Dues { amount: number; owed?: string; paid?: string }
 
 interface LossesBefore { business?: { fy: string; amount: number }[]; depreciation?: number; notCounted?: boolean }
 ```
@@ -1130,6 +1148,9 @@ interface ProjInput extends ProjLevers {
   /** T13 (LAW1b): a firm's partners' pay and interest a year, already in the books' costs, held ahead as given; the tax adds
    * back what passes the Act's limits for the year (`partnersAddBack`). Not given: within the limits, a stated assumption. */
   partners?: Partners;
+  /** T6 (LAW1c): taxes, duties and the employer's PF and gratuity dues unpaid at the return's date, one sum (`Dues`,
+   * engine/tax.ts): back for the tax in the year they are for, off in the year paid. Not given: paid on time. */
+  dues?: Dues;
   /** The term loans' rate, per cent a year, in place of the books'. */
   tlRatePct?: number;
   /** The monthly instalment on all the term loans, in rupees: with it they follow their own schedule (engine/schedule.ts). */
@@ -1191,6 +1212,8 @@ type HeadId =
   | 'otherCa' // Other current assets;
 
 interface Partners { pay?: number; interest?: number; ratePct?: number }
+
+interface Dues { amount: number; owed?: string; paid?: string }
 ```
 
 ### Readings you may expect
