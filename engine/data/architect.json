@@ -788,7 +788,7 @@
         "own",
         "quickboq-dsr-earthwork"
       ],
-      "why": "A basement's height, slab to slab: 3.3 m clears a car, the beams and the jet fans; up to three basements, dug with a metre of working room round each side. Dug in soil, not rock, at CPWD's schedule rate: rock is its own choice on the digging line, and the soil test decides."
+      "why": "A basement's height, slab to slab: 3.3 m clears a car, the beams and the jet fans; up to three basements, dug with a metre of working room round each side. Dug in soil, not rock, at CPWD's schedule rate: rock is its own choice on the digging line, and the soil test decides. The earth is carted to a tip 1 km away at the schedule's rate; a farther tip costs more."
     },
     "plan": {
       "ratio": 1.5,
@@ -1362,6 +1362,7 @@
       { "family": "labour-masonry", "section": "structure", "qty": "com:built", "kinds": ["commercial"] },
       { "family": "labour-plaster", "section": "structure", "qty": "com:built", "kinds": ["commercial"] },
       { "family": "excavation", "section": "basement", "qty": "com:dig", "kinds": ["commercial"] },
+      { "family": "carting", "section": "basement", "qty": "com:dig", "kinds": ["commercial"] },
       { "family": "basement-wp", "section": "basement", "qty": "com:tanking", "kinds": ["commercial"] },
       { "family": "ind-floor-lay", "section": "basement", "qty": "com:parking", "kinds": ["commercial"], "name": "Car park floor" },
       { "family": "jet-fan", "section": "basement", "qty": "com:fans", "kinds": ["commercial"] },

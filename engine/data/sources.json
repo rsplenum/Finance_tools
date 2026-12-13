@@ -3218,6 +3218,24 @@
       "class": "2",
       "checked": "2026-12-13"
     },
+    "ireps-dsr-carriage": {
+      "what": "CPWD DSR 2023 items as priced in a Central Railway tender, Bhusawal division (DRMWBSL312026t4, closing 13-10-2026), schedule 'Approach road (DSR 2023 items)': item 1.1.2.1, carriage of earth by mechanical transport including loading, unloading and stacking, lead 1 km, ₹217.55 a cu m; the same schedule prices item 2.6.1 at ₹177.50, as QuickBOQ quotes DSR 2023",
+      "url": "https://www.ireps.gov.in/ireps/works/pdfdocs/102026/91863662/viewNitPdf_5537931.pdf",
+      "class": "1",
+      "checked": "2026-12-13"
+    },
+    "quickboq-dsr-em-sprinkler": {
+      "what": "CPWD E&M DSR 2025, wet riser and sprinkler system, as quoted by QuickBOQ: item 27.21.1 and 27.21.2, 15 mm quartzoid bulb sprinkler, 68 °C, pendent or upright, provided, fixed, tested and commissioned, ₹599 each; items 27.8.1, 27.8.2, 27.8.3 and 27.8.7, 'B' class medium duty GI pipe to IS 1239 with fittings and painting, 25, 32, 40 and 100 mm, ₹711, ₹785, ₹966 and ₹1,925 a metre",
+      "url": "https://quickboq.in/dsr/electrical/2025/chapter/wet-riser-and-sprinkler-system/",
+      "class": "1",
+      "checked": "2026-12-13"
+    },
+    "bis-is15105": {
+      "what": "IS 15105:2002, design and installation of fixed automatic sprinkler systems: cl. 5.1.2, car parks within a building or basement and retail shops are moderate hazard; cl. 11.2.2.1 and 11.2.2.2, at most 12 sq m a sprinkler and 4.0 m apart for moderate hazard (21 sq m and 4.5 m for light hazard); cl. 12.4.3.3, at most six sprinklers on a range; Table 21, on other ranges a 25 mm pipe feeds 3 sprinklers, 32 mm 4, 40 mm 6, 50 mm 9",
+      "url": "https://law.resource.org/pub/in/bis/S03/is.15105.2002.pdf",
+      "class": "1",
+      "checked": "2026-12-13"
+    },
     "quickboq-dsr-earthwork": {
       "what": "CPWD DSR 2023, earthwork, as quoted by QuickBOQ: item 2.6.1, excavation over areas by machine, all kinds of soil, the earth disposed of within 50 m, for all lift, ₹177.50 a cu m; items 2.7.1 to 2.7.3, the same in ordinary rock ₹498.90, hard rock by blasting ₹874.40, hard rock where blasting is barred ₹1,432.95 a cu m",
       "url": "https://quickboq.in/dsr/civil/2023/chapter/earthwork/",
