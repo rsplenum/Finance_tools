@@ -94,6 +94,20 @@ Checks: the full suite (3,225), `tests/hand-over.test.ts` new, smoke (18 pages, 
 
 Before and after: `docs/rows/flow3/before/projections-*` against `docs/rows/flow3/after/projections-*` (empty, Sales, partly filled, the result at 390 and 1440 px; the CMA's books at 1440).
 
+Review (one fresh agent): one MUST fixed: picking the CMA's books no longer loses the books typed here; they come back when the reader picks another way, and picking the CMA again does not pull its books over fixes made since.
+
+### Carried (SHOULD and MINOR, for a later row)
+
+- An engine need that is not an empty box (the balance sheet does not balance, part due in 12 months above the term loan, a figure below nil, any of the year before's) points at Sales, not at the step that asks it, as the CMA routes them.
+- The projections' ledger flags figures it cannot read but not ones below nil (the CMA passes 'below'); a stock of -5,000 passes Continue and first shows at the result.
+- "See your projections" on the last question goes to the result without listing that step's empty boxes.
+- With the CMA's books, a book step leaves the walk the moment its last box is filled, while the reader is on it.
+- `worked/go.tsx`: the empty-box list is keyed by box id, so two needs on one box give duplicate keys.
+- Once any figure is typed (the example, a client card) the way reads "Type them", though the reader never picked it.
+- `CellInput` is an unused import in `cma/Front.tsx`.
+- Older than this row: the result's "Answer it" link points into a hidden step and the page has no handler for it (the CMA's Front has one).
+- Linked fields under D-UX-435 (a `projections-links.ts`, as the estimate, DSCR and report have) are not built; FIND3 (what the projections ask) is the row that touches them.
+
 ## Left for the next rows
 
 The schedule, from its demo, the last row of FLOW3.

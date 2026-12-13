@@ -135,9 +135,20 @@ export function ProjectionsPage() {
   useEffect(() => setCma(keptDraft('cma', cmaBlank(0))), []);
   const fromCma = cma ? booksFromCma(cma) : undefined;
   const way = wayOf(s);
-  const pickWay = (w: NonNullable<ProjState['way']>) => update((x) => (w === 'cma' && fromCma
-    ? { ...x, way: w, books: fromCma, audited: x.audited || (Object.values(fromCma.before).some((t) => t.trim()) ? 'no' : 'yes'), existingLimit: x.existingLimit || cma?.existingLimit || '' }
-    : { ...x, way: w }));
+  // The books typed here are kept aside while the CMA's are in, and come back when the reader picks another way; picking
+  // the CMA again never pulls its books over fixes made since (review MUST, FLOW3).
+  const ownBooks = useRef<ProjState['books']>();
+  const pickWay = (w: NonNullable<ProjState['way']>) => update((x) => {
+    if (w === wayOf(x)) return x;
+    if (w === 'cma' && fromCma) {
+      ownBooks.current = x.books;
+      return { ...x, way: w, books: fromCma, audited: x.audited || (Object.values(fromCma.before).some((t) => t.trim()) ? 'no' : 'yes'), existingLimit: x.existingLimit || cma?.existingLimit || '' };
+    }
+    // Nothing typed before: the CMA's figures stay, to be changed as typed.
+    const kept = ownBooks.current, back = x.way === 'cma' && kept && Object.values(kept).some((y) => Object.values(y).some((v) => v.trim())) ? kept : undefined;
+    ownBooks.current = undefined;
+    return back ? { ...x, way: w, books: back } : { ...x, way: w };
+  });
   const fy = projYears(s.startYear), v = p.view, today = startYearOf(new Date()), tl = asksTermLoans(s);
   const mine = (t: string | undefined) => (t?.trim() ? 'yours' : 'assumed') as 'yours' | 'assumed';
   const opt = (on: boolean) => (on ? 'yours' : 'optional') as 'yours' | 'optional';
