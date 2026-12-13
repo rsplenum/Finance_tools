@@ -6,7 +6,7 @@
  */
 import { ALL_ANSWERED, questionsLeft } from '../verdict';
 import {
-  BATHS, BHKS, CITIES, EXTRAS, FLOORS, FLOORS_ADDED, LEVELS, PLOT_SIDE, R, ROOM_SIDE, STEEL, SIZE_WORDS, bathsOf, bedroomsOf, WORK_KINDS, WORKERS, SHED_LEAST_SQM, SHED_MOST_SQM, PARTS, HOLDS, architectNeeds, blockShows, builds, houseOf, lifted, steelBand, steelFor, wordName, extentsOf, extentSections,
+  BATHS, BHKS, CITIES, EXTRAS, FLOORS, FLOORS_ADDED, LEVELS, PLOT_SIDE, R, ROOM_SIDE, STEEL, SIZE_WORDS, bathsOf, bedroomsOf, WORK_KINDS, WORKERS, SHED_LEAST_SQM, SHED_MOST_SQM, levelName, PARTS, HOLDS, architectNeeds, blockShows, builds, houseOf, lifted, steelBand, steelFor, wordName, extentsOf, extentSections,
 } from '../../../engine/architect-rules';
 import type { ArchitectInput, Bhk, ExtraKind, Holds, Level, Part, SizeWord, WorkKind } from '../../../engine/architect';
 import { parseAmount } from '../../../engine/parse';
@@ -102,7 +102,7 @@ export const BHK_CHOICES = BHKS.map((b) => ({ value: b.id, label: b.id === '5' ?
 export const LEVEL_CHOICES = LEVELS.map((l) => ({ value: String(l.n), label: l.name, hint: l.means }));
 export const LEVEL_NAMES = LEVELS.map((l) => l.name);
 /** The levels as a shed reads them (EST9b): a home's words never under a factory. */
-export const levelChoices = (kind?: string) => kind === 'factory' ? LEVELS.map((l) => ({ value: String(l.n), label: l.name, hint: l.shed ?? l.means })) : LEVEL_CHOICES;
+export const levelChoices = (kind?: string) => kind === 'factory' ? LEVELS.map((l) => ({ value: String(l.n), label: l.shedName ?? l.name, hint: l.shed ?? l.means })) : LEVEL_CHOICES;
 
 /** A number as typed: 850 or 1,150.5; null when not understood, undefined when empty. */
 /**
@@ -114,10 +114,12 @@ export const MOST = 1_000_000;
 export const AREA_BIG = 'That is far larger than a home. Check the area.';
 /** The same, for a factory shed or a building (EST9b). */
 export const areaBig = (kind?: string) => kind === 'factory' ? 'That is far larger than any shed. Check the area.' : kind === 'commercial' ? 'That is far larger than any building. Check the area.' : AREA_BIG;
-export const tooBig = (t: string) => { const n = parseAmount(t.replace(/\s*(sq\.?\s*ft|sq\.?\s*m|sqft|sqm|ft|feet|m)\s*$/i, ''), false); return n !== undefined && n > MOST; };
-export function plainOf(t: string): number | null | undefined {
+/** A shed's bound sits above the engine's own (`SHED_MOST_SQM` in sq ft), so the engine's words on the largest shed show (EST9c). */
+export const mostFor = (kind?: string) => kind === 'factory' ? 10 * MOST : MOST;
+export const tooBig = (t: string, most = MOST) => { const n = parseAmount(t.replace(/\s*(sq\.?\s*ft|sq\.?\s*m|sqft|sqm|ft|feet|m)\s*$/i, ''), false); return n !== undefined && n > most; };
+export function plainOf(t: string, most = MOST): number | null | undefined {
   if (!t.trim()) return undefined;
-  if (tooBig(t)) return null;
+  if (tooBig(t, most)) return null;
   const n = parseAmount(t.replace(/\s*(sq\.?\s*ft|sq\.?\s*m|sqft|sqm|ft|feet|m)\s*$/i, ''), false);
   return n === undefined || !(n > 0) ? null : n;
 }
@@ -178,7 +180,7 @@ function roomSizes(s: PlanState): Record<string, { l: number; b: number }> {
  */
 export function inputOf(state: PlanState): ArchitectInput {
   const s = fitted(state);
-  const factory = s.kind === 'factory', block = s.kind === 'commercial', area = plainOf(s.area), h = factory ? eaveOf(s.height) : block ? storeyOf(s.height) : heightOf(s.height), steel = s.kind === 'build' ? steelOf(s.steel) : undefined, rooms = roomSizes(s), plot = s.kind === 'build' ? plotOf(s) : undefined, floors = builds(s.kind) && s.floors;
+  const factory = s.kind === 'factory', block = s.kind === 'commercial', area = areaOf(s), h = factory ? eaveOf(s.height) : block ? storeyOf(s.height) : heightOf(s.height), steel = s.kind === 'build' ? steelOf(s.steel) : undefined, rooms = roomSizes(s), plot = s.kind === 'build' ? plotOf(s) : undefined, floors = builds(s.kind) && s.floors;
   return {
     kind: s.kind, ...(s.kind === 'renovate' && s.part ? { part: s.part } : {}), property: builds(s.kind) ? 'house' : s.home, ...(floors ? { floors } : {}),
     city: s.city, ...(typeof area === 'number' ? { area } : {}), areaUnit: s.unit, ...(factory || block ? {} : { bhk: s.bhk }), level: s.level,
@@ -225,7 +227,7 @@ export const withKind = (s: PlanState, kind: WorkKind): PlanState => ({ ...s, ki
 export const withPart = (s: PlanState, part: Part): PlanState => ({ ...s, kind: 'renovate', part, sections: {} });
 /** A new package, from question 6 or the strip: every section and room at that level again. */
 export const withLevel = (s: PlanState, level: Level): PlanState =>
-  noted(s, { ...s, level, sliders: {}, items: {}, brands: {}, roomLevels: {} }, `Every section to ${LEVEL_NAMES[level - 1]}`);
+  noted(s, { ...s, level, sliders: {}, items: {}, brands: {}, roomLevels: {} }, `Every section to ${levelName(level, s.kind)}`);
 /** How much work (ledger UX-26.2): a tier switches the sections as it says; the level, the rooms and the items stay. */
 export function withExtent(s: PlanState, id: string): PlanState {
   const kind = s.kind as WorkKind, tier = extentsOf(kind, s.part).find((t) => t.id === id);
@@ -238,7 +240,7 @@ export function withSlider(s: PlanState, section: string, level: Level, keysIn: 
   for (const k of keysIn) { delete items[k]; delete brands[k]; }
   const sliders = { ...s.sliders };
   if (level === s.level) delete sliders[section]; else sliders[section] = level;
-  return noted(s, { ...s, sliders, items, brands }, `${sectionName(section)} to ${LEVEL_NAMES[level - 1]}`);
+  return noted(s, { ...s, sliders, items, brands }, `${sectionName(section)} to ${levelName(level, s.kind)}`);
 }
 export const withSection = (s: PlanState, section: string, on: boolean): PlanState =>
   noted(s, { ...s, sections: { ...s.sections, [section]: on } }, `${sectionName(section)} switched ${on ? 'on' : 'off'}`);
@@ -286,7 +288,7 @@ export const withWidth = (s: PlanState, text: string): PlanState =>
   noted(s, { ...s, width: text }, text.trim() ? `The shed's width to ${text.trim()} m` : 'The shed’s width back to the rule');
 /** The height to the eaves the rule takes, in metres (EST9). */
 export const RULE_EAVE = R.factory.eave.m;
-const shedSqm = (s: PlanState) => { const a = plainOf(s.area); return typeof a === 'number' ? (s.unit === 'sqm' ? a : a * 0.3048 * 0.3048) : NaN; };
+const shedSqm = (s: PlanState) => { const a = areaOf(s); return typeof a === 'number' ? (s.unit === 'sqm' ? a : a * 0.3048 * 0.3048) : NaN; };
 /** A shed's height to the eaves as typed, when the engine takes it (4 to 15 m); null when typed but not such a height. */
 export function eaveOf(t: string): number | null | undefined {
   const n = plainOf(t), E = R.factory.eave;
@@ -297,6 +299,8 @@ export function shedWidthOf(s: PlanState): number | null | undefined {
   const n = plainOf(s.width ?? ''), least = R.factory.plan.minW;
   return typeof n !== 'number' ? n : n >= least && !(n > shedSqm(s) / least + 1e-9) ? n : null;
 }
+/** The area as typed, held to its kind's bound. */
+export const areaOf = (s: Pick<PlanState, 'area' | 'kind'>) => plainOf(s.area, mostFor(s.kind));
 /** The workers as typed, any figure, so the engine names one it cannot take. */
 function shedInput(s: PlanState): Pick<ArchitectInput, 'workers' | 'widthM'> {
   const w = plainOf(s.workers ?? ''), wd = shedWidthOf(s);

@@ -207,7 +207,8 @@ export function architectNeeds(input: ArchitectInput): string[] {
 /** A size word's name: "Above medium". */
 export const wordName = (w: SizeWord) => R.sizes.words.find((x) => x.id === w)?.name ?? '';
 
-export const levelName = (n: number) => LEVEL_NAMES[n - 1] ?? '';
+/** A level's name; a factory shed's own where it has one (EST9c: a shed is not Luxury or Bespoke). */
+export const levelName = (n: number, kind?: string) => (kind === 'factory' ? R.levels[n - 1]?.shedName : undefined) ?? LEVEL_NAMES[n - 1] ?? '';
 
 /** Whether a section shows for a kind of work, before any part (the lift only for a house of its floors, or a commercial
  * building with lifts; the basement works only for one with basements, EST10). */

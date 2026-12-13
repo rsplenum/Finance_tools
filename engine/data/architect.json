@@ -8,8 +8,8 @@
     { "n": 1, "name": "Basic", "owner": "Modest", "means": "Sound and simple: ISI-marked materials, the economy ranges of known brands, nothing decorative", "shed": "Sound and simple: galvanised sheets, FRP skylights, a trowelled floor, shutters worked by hand" },
     { "n": 2, "name": "Standard", "owner": "Upper class", "means": "What most new flats are sold with: branded mid-range materials and a few comforts", "shed": "What most new sheds are built with: colour-coated sheets and mid-range materials" },
     { "n": 3, "name": "Premium", "owner": "High", "means": "Premium Indian and mainstream international brands, better finishes, more lighting", "shed": "A laser-screed floor with an epoxy coat, powder-coated shutters, lights of a known maker" },
-    { "n": 4, "name": "Luxury", "owner": "Luxury", "means": "International premium brands, natural stone, designer finishes, tiles to the ceiling", "shed": "Insulated roof and wall panels, polycarbonate skylights, a PU-coated floor, motorised shutters" },
-    { "n": 5, "name": "Bespoke", "owner": "Ultra luxury", "means": "Imported designer brands, bespoke joinery, Italian marble, home automation", "shed": "A PU concrete floor and the top ranges of each" }
+    { "n": 4, "name": "Luxury", "owner": "Luxury", "means": "International premium brands, natural stone, designer finishes, tiles to the ceiling", "shed": "Insulated roof and wall panels, polycarbonate skylights, a PU-coated floor, motorised shutters", "shedName": "Insulated" },
+    { "n": 5, "name": "Bespoke", "owner": "Ultra luxury", "means": "Imported designer brands, bespoke joinery, Italian marble, home automation", "shed": "As Insulated, with a PU concrete floor for heavy and wet work", "shedName": "Heavy duty" }
   ],
   "sections": [
     { "id": "structure", "name": "Structure", "slider": false, "kinds": ["build", "extend", "factory", "commercial"] },
@@ -612,11 +612,12 @@
       "first": 100,
       "per": 25,
       "then": 50,
+      "womenPer": 25,
       "src": [
         "dgfasli-model-rules",
         "dgfasli-factories-act"
       ],
-      "why": "The Factories Act (s. 19) asks for latrines and urinals for the workers; the Model Rules (rule 44) ask for one latrine for each 25 workers up to the first 100, and one for each 50 after that."
+      "why": "The Factories Act (s. 19) asks for latrines and urinals for the workers, for men and women apart (Model Rules rule 47: \"For Men only\" or \"For Women only\" outside each block). The Model Rules (rule 44) ask for one latrine for each 25 women, and for the men one for each 25 up to the first 100 and one for each 50 after that."
     },
     "urinals": {
       "first": 500,
@@ -625,7 +626,14 @@
       "src": [
         "dgfasli-model-rules"
       ],
-      "why": "The Model Rules (rule 48) ask for one urinal for each 50 workers up to 500, and one for each 100 after that."
+      "why": "The Model Rules (rule 48) ask for urinals for the men: one for each 50 men up to 500, and one for each 100 after that."
+    },
+    "women": {
+      "share": 0.2,
+      "src": [
+        "own"
+      ],
+      "why": "About one worker in five a woman, until a count is given: the women's latrines are counted on their own scale and the urinals on the men alone."
     },
     "toilet": {
       "latrineSqm": 2.5,
@@ -1316,7 +1324,7 @@
       { "family": "sand", "section": "structure", "qty": "fac:sand", "kinds": ["factory"] },
       { "family": "coarse-aggregate", "section": "structure", "qty": "fac:aggregate", "kinds": ["factory"] },
       { "family": "brick", "section": "structure", "qty": "fac:bricks", "kinds": ["factory"] },
-      { "family": "labour-footings", "section": "structure", "qty": "fac:concrete", "kinds": ["factory"] },
+      { "family": "labour-footings", "section": "structure", "qty": "fac:footwork", "kinds": ["factory"] },
       { "family": "labour-dado", "section": "structure", "qty": "fac:brickwork", "kinds": ["factory"] },
       { "family": "peb-steel", "section": "frame", "qty": "fac:steel", "kinds": ["factory"] },
       { "family": "roof-sheet", "section": "roofing", "qty": "fac:roof", "kinds": ["factory"] },
@@ -1334,14 +1342,14 @@
       { "family": "highbay", "section": "lights", "qty": "fac:lights", "kinds": ["factory"] },
       { "family": "extinguisher", "section": "lights", "qty": "fac:extinguishers", "kinds": ["factory"] },
       { "family": "office-block", "section": "amenities", "qty": "fac:office", "kinds": ["factory"] },
-      { "family": "sanitary", "section": "amenities", "qty": "fac:latrines", "kinds": ["factory"], "name": "Latrines: WC and basin" },
+      { "family": "sanitary", "section": "amenities", "qty": "fac:latrines", "kinds": ["factory"], "name": "Latrines: WC and basin", "maxLevel": 1 },
       { "family": "urinal", "section": "amenities", "qty": "fac:urinals", "kinds": ["factory"] },
       { "family": "sump", "section": "water", "qty": "fac:sump", "kinds": ["factory"] },
       { "family": "overhead-tank", "section": "water", "qty": "fac:tank", "kinds": ["factory"] },
       { "family": "rwh", "section": "water", "qty": "fac:rwh", "kinds": ["factory"] },
       { "family": "compound-wall", "section": "outside", "qty": "fac:compound", "kinds": ["factory"] },
       { "family": "gate", "section": "outside", "qty": "fac:gate", "kinds": ["factory"] },
-      { "family": "paving", "section": "outside", "qty": "fac:paving", "kinds": ["factory"], "name": "Paving round the shed" },
+      { "family": "ind-paving", "section": "outside", "qty": "fac:paving", "kinds": ["factory"], "name": "Paving round the shed" },
       { "family": "anti-termite", "section": "structure", "qty": "com:plate", "kinds": ["commercial"] },
       { "family": "cement", "section": "structure", "qty": "com:cement", "kinds": ["commercial"] },
       { "family": "steel", "section": "structure", "qty": "com:rebar", "kinds": ["commercial"] },
