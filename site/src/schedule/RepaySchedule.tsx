@@ -567,19 +567,20 @@ export function RepaySchedule() {
             options={[{ value: 'paid', label: 'Paid each month' }, { value: 'added', label: 'Added to the loan' }]} />}
         </>)}
         {section('instalments', ASKS.instalments[0], ASKS.instalments[1], <>
-          <div class="mt-4"><ProSlot id="fld-every" mine={!!f.every} reason={ASSUMED.every.reason} onBack={() => put({ every: '' })}>
+          {/* Simple walks this step only for the reader's own entries here (the example's, a kept case's): only those show, each with Put it back (D-UX-435). */}
+          {(pro || !!f.every) && <div class="mt-4"><ProSlot id="fld-every" mine={!!f.every} reason={ASSUMED.every.reason} onBack={() => put({ every: '' })}>
             <SelectField id="fld-every" label="An instalment every" value={f.every || String(ASSUMED.every.value)} options={EVERY_OPTIONS} onChange={(v) => put({ every: v as Facts['every'] })} />
-          </ProSlot></div>
-          {monthly && <div class="mt-6"><ProSlot id="fld-interestMonthly" mine={f.interestMonthly} reason={ASSUMED.interestWith.reason} onBack={() => put({ interestMonthly: false })}>
+          </ProSlot></div>}
+          {monthly && (pro || f.interestMonthly) && <div class="mt-6"><ProSlot id="fld-interestMonthly" mine={f.interestMonthly} reason={ASSUMED.interestWith.reason} onBack={() => put({ interestMonthly: false })}>
             <label class="flex items-start gap-3"><input id="fld-interestMonthly" type="checkbox" class="mt-1 size-5" checked={f.interestMonthly} onChange={(e) => put({ interestMonthly: e.currentTarget.checked })} />
               <span>Interest paid every month, the principal every {everyNow}</span></label>
           </ProSlot></div>}
-          <div class="mt-6"><ProSlot id="fld-exact" mine={f.exact} reason={ASSUMED.rounding.reason} onBack={() => put({ exact: false })}>
+          {(pro || f.exact) && <div class="mt-6"><ProSlot id="fld-exact" mine={f.exact} reason={ASSUMED.rounding.reason} onBack={() => put({ exact: false })}>
             <label class="flex items-start gap-3"><input id="fld-exact" type="checkbox" class="mt-1 size-5" checked={f.exact} onChange={(e) => put({ exact: e.currentTarget.checked })} />
               <span>Figures to the paisa, unrounded</span></label>
-          </ProSlot></div>
-          <div class="mt-6 max-w-[14rem]"><TextField id="fld-start" type="month" label="Month the loan is drawn (optional)" value={f.start} onCommit={(t) => put({ start: t })} hint="Names the months and the financial years; without it, Month 1, Year 1." /></div>
-          <fieldset data-testid="lumps" class="pro-slot mt-6 min-w-0"><legend class={LABEL}>Lump sums along the way (bullet payments)</legend>
+          </ProSlot></div>}
+          {(pro || !!f.start) && <div class="mt-6 max-w-[14rem]"><TextField id="fld-start" type="month" label="Month the loan is drawn (optional)" value={f.start} onCommit={(t) => put({ start: t })} hint="Names the months and the financial years; without it, Month 1, Year 1." /></div>}
+          {(pro || f.prepay.length > 0) && <fieldset data-testid="lumps" class="pro-slot mt-6 min-w-0"><legend class={LABEL}>Lump sums along the way (bullet payments)</legend>
             <p class={HINT}>Optional, with any way of repaying: a lump paid with an instalment, then a shorter loan or a smaller instalment.</p>
             {f.prepay.map((x, k) => <div key={k} data-testid="lump-row" class="mt-3 grid grid-cols-[9rem_minmax(0,12rem)_auto] gap-x-3">
               <TextField id={`fld-prepay-${k}-at`} label="With instalment" value={x.at} inputMode="numeric" onCommit={(t) => put({ prepay: f.prepay.map((y, j) => (j === k ? { ...y, at: t } : y)) })} />
@@ -590,8 +591,8 @@ export function RepaySchedule() {
             </div>)}
             <Removed lists={lists} list="prepay" />
             <button type="button" class={`${BUTTON} mt-3`} onClick={() => { lists.added(); put({ prepay: [...f.prepay, { at: '', amount: '', then: 'sooner' }] }); }}>Add a lump sum</button>
-          </fieldset>
-          <fieldset class="pro-slot mt-6 min-w-0"><legend class={LABEL}>Rate changes</legend>
+          </fieldset>}
+          {(pro || f.rates.length > 0) && <fieldset class="pro-slot mt-6 min-w-0"><legend class={LABEL}>Rate changes</legend>
             <p class={HINT}>Optional: without one, the rate stays as typed to the end.</p>
             {f.rates.map((x, k) => <div key={k} data-testid="rate-row" class="mt-3 grid grid-cols-[9rem_7rem_auto] gap-x-3">
               <TextField id={`fld-rate-${k}-at`} label="From instalment" value={x.at} inputMode="numeric" onCommit={(t) => put({ rates: f.rates.map((y, j) => (j === k ? { ...y, at: t } : y)) })} />
@@ -600,7 +601,7 @@ export function RepaySchedule() {
             </div>)}
             <Removed lists={lists} list="rates" />
             <button type="button" class={`${BUTTON} mt-3`} onClick={() => { lists.added(); put({ rates: [...f.rates, { at: '', rate: '' }] }); }}>Add a rate change</button>
-          </fieldset>
+          </fieldset>}
         </>)}
         {kind && section('own', OWN_ASKS[kind] ?? NAMES.own, KIND_WORDS[kind].hint, <>
           {kind === 'step' && <div class="mt-4 max-w-[12rem]"><TextField id="fld-step" label="Step each year" value={f.step} onCommit={(t) => put({ step: t })} inputMode="text" unit="%" hint="Like 10; −5 for a falling instalment." /></div>}

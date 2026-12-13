@@ -108,9 +108,38 @@ Review (one fresh agent): one MUST fixed: picking the CMA's books no longer lose
 - Older than this row: the result's "Answer it" link points into a hidden step and the page has no handler for it (the CMA's Front has one).
 - Linked fields under D-UX-435 (a `projections-links.ts`, as the estimate, DSCR and report have) are not built; FIND3 (what the projections ask) is the row that touches them.
 
+## The repayment schedule (13-12-2026, the sixth tool)
+
+Rahul's guard: "Build under D-UX-435 … Simple and Professional are ONE walk with the SAME layout, one topic a step … linked fields flagged with valid values (the *-links.ts pattern) … Say in your PR what Simple asks and what Professional reveals."
+
+- **The walk is the demo's**: How it is repaid, How much and at what rate, How long, When the instalments are paid, the kind's own fact (the step, the last payment, the shares, the tiers, the principal agreed), then the schedule. One question a step, its line of why under it. The kind is asked first because it decides what else is asked; once chosen it reads back as one card with "Change how it is repaid".
+- **The case rail on the right from 1024 px** (the shared shell, the projections' parts): each step ticked or still needing, each answer read back, the count left; on a phone, the slim bar. **The answer only at the end**; Continue lists the empty boxes first (`Empties`), a tap to each.
+- **Simple asks** how it is repaid, the amount and the rate, the whole tenure, the kind's own fact, and the holiday's interest only when there is a holiday. It assumes the rest from `engine/data/defaults.json`, each with its reason, read back under "What we assumed" on the answer (the shared `How` and `Ledger`): no holiday, an instalment every month, interest to the rupee with the instalment rounded up to the next rupee, and the interest due with each instalment.
+- **Professional walks the same steps** and shows on each the assumptions that belong to it, marked Assumed and editable with Put it back (`ProSlot`): the holiday on How long; how often, the interest each month (where the kind pays it apart), figures to the paisa, the month drawn, lump sums and rate changes on When the instalments are paid. In Simple that step shows only when it needs something, or holds the reader's own entry (the example's "every month"), and then only that entry, Yours, with Put it back.
+- **Linked fields (D-UX-435)**: `engine/schedule-links.ts` (`scheduleMisfits`, 17 hand-worked tests in `tests/schedule-links.test.ts`) finds a figure an earlier answer no longer fits: a tenure that is not a whole number of instalments after the holiday, shares or tiers that do not add up, runs longer than the loan, a last payment above the loan, a lump sum or rate change past the last instalment. Each shows on its own step with the values that fit and one tap to take the nearest ("Take 84 months"); the rail counts it as left.
+- Not changed: the engine's schedule and its figures, the papers, the mode tests (MODE1b, MODE2c, MODE3c, the CMA's and the projections' walks pass unchanged).
+
+Checks: the full suite (3,241), `tests/schedule-links.test.ts` new, smoke (18 pages, 0 faults), twins (0 violations: the schedule's "What we assumed" added as a place of the shared part), axe 0 faults in the walk at 390 and 1440 px.
+
+Before and after: `docs/rows/flow3/before/schedule-*` against `docs/rows/flow3/after/schedule-*` (empty and a kept case at 390 and 1440 px; a tenure misfit in Professional at 1440).
+
+Review (one fresh agent): one MUST fixed: Simple showed every Professional box on When the instalments are paid once the example filled how often; it now shows only the reader's own entries there.
+
+### Carried (SHOULD and MINOR, for a later row)
+
+- The empty-box list says "Not understood. Type like 25 L…" for a box that is only blank.
+- A tenure that no longer fits after the frequency changes is flagged on How long, not on When the instalments are paid where the change was made.
+- The engine stops at its first missing facts, so a kind's own needs (shares, tiers) are not listed until the loan is given; Continue passes their empty boxes and the count left is short.
+- A tenure take can pass 600 months (`MOST.tenureMonths`), and the chip and the misfit then flag one box twice.
+- `MISFIT_NEED` drops a whole lump-sum or rate-change need, hiding a second blank row.
+- Focus is lost after a take.
+- The rail's kind line lands on the chosen card, not the chooser.
+- `scripts/film6-clip.mjs` (the film, not in CI) stalls: the page now opens on the kind step.
+- `engine/data/defaults.json`'s own date was not moved for the two new assumptions, and their `value: 0` is unused.
+
 ## Left for the next rows
 
-The schedule, from its demo, the last row of FLOW3.
+None: FLOW3 is done with the schedule, its last tool. The carried points above wait for their own rows.
 
 ## End of the CMA row (12-12-2026)
 
@@ -123,3 +152,9 @@ The schedule, from its demo, the last row of FLOW3.
 - Merged: PR #523, the projections in steps from their demo, the CMA's eight book steps through one shared ledger, the case rail on the right; a draft handed to the CMA now opens there.
 - Carried: the nine points under the projections' "Carried" above; the schedule is the last row of FLOW3.
 - For Rahul: nothing waits on you; walk the projections at the branch preview and say if it is better.
+
+## End of the schedule row (13-12-2026)
+
+- Merged: PR #524, the repayment schedule in steps from its demo, one walk for Simple and Professional (D-UX-435), linked fields flagged with the values that fit, the case rail on the right.
+- Carried: the nine points under the schedule's "Carried" above; FLOW3 is done.
+- For Rahul: nothing waits on you; walk the schedule at the branch preview and say if it is better.
