@@ -336,3 +336,8 @@ Traps met in earlier sessions, moved out of `docs/HANDOFF.md` on 04-10-2026 so t
 - The estimate's view (`plan-model.ts` `viewOf`) reads rooms, a programme and a drawing for every kind: a kind with no rooms (the factory shed) crashed the page only at the last step, which no unit test reached. Walk a new kind to its estimate in a browser, and add a `planPreview` test for it.
 - A scripted replace that renames `E.heads[h]` to `headName(h)` also rewrote `headName`'s own body into a call to itself: exclude the definition from a blanket replace.
 - `architect-rules.ts` is read by the page's first script and may import only `architect.json`, units and types (UXR7): no `inr`, no `round2`; group figures inline and list it as a skip in `docs/twins.json`.
+
+## EST10 (13-12-2026): the commercial building
+
+- A Professional box's "Ours" (`byDefault`) must be the rule's own value, worked with the typed fact taken out (`basementsOf({ ...input, basements: undefined })`, `Shed.ruleW`): fed the value the engine used, the box showed the typed figure as Ours and never said Yours. The factory had the same slip (EST9).
+- "How much work?" marks the kind's usual tier from the engine (`extentRuns().usual`, the tier its `on` sections make), never the third tier by place: the building's usual tier is Complete, not the third.

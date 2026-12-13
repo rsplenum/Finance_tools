@@ -1281,9 +1281,13 @@ interface ArchitectInput {
   /** For a factory shed (EST9): the workers on its largest shift, for its toilets and water; and its width across the frames, Professional's. */
   workers?: number;
   widthM?: number;
+  /** For a commercial building (EST10): what it holds; and its basements, Professional's, over the parking's (the floors, the
+   * area of all floors above the ground, the floor-to-floor height as heightM and the lift as lift). */
+  holds?: Holds;
+  basements?: number;
 }
 
-type WorkKind = 'build' | 'extend' | 'renovate' | 'interiors' | 'factory';
+type WorkKind = 'build' | 'extend' | 'renovate' | 'interiors' | 'factory' | 'commercial';
 
 type Part = 'kitchen' | 'bathrooms' | 'paint';
 
@@ -1294,6 +1298,8 @@ type Level = 1 | 2 | 3 | 4 | 5;
 type SizeWord = 'compact' | 'medium' | 'above' | 'spacious';
 
 type ExtraKind = 'pooja' | 'study' | 'utility' | 'store';
+
+type Holds = 'shops' | 'offices' | 'both';
 ```
 
 ### Readings you may expect

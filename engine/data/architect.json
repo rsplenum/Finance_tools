@@ -12,16 +12,22 @@
     { "n": 5, "name": "Bespoke", "owner": "Ultra luxury", "means": "Imported designer brands, bespoke joinery, Italian marble, home automation" }
   ],
   "sections": [
-    { "id": "structure", "name": "Structure", "slider": false, "kinds": ["build", "extend", "factory"] },
+    { "id": "structure", "name": "Structure", "slider": false, "kinds": ["build", "extend", "factory", "commercial"] },
     { "id": "frame", "name": "Steel frame", "slider": false, "kinds": ["factory"] },
     { "id": "roofing", "name": "Roof and walls", "slider": true, "kinds": ["factory"] },
     { "id": "shopfloor", "name": "Shop floor and shutters", "slider": true, "kinds": ["factory"] },
     { "id": "lights", "name": "Lights and fire safety", "slider": true, "kinds": ["factory"] },
     { "id": "amenities", "name": "Office and toilets", "slider": true, "kinds": ["factory"] },
+    { "id": "basement", "name": "Basement works", "slider": false, "kinds": ["commercial"], "below": true },
+    { "id": "facade", "name": "Façade and roof", "slider": true, "kinds": ["commercial"] },
+    { "id": "fire", "name": "Fire safety", "slider": false, "kinds": ["commercial"] },
+    { "id": "hvac", "name": "Air conditioning", "slider": true, "kinds": ["commercial"] },
+    { "id": "commons", "name": "Common areas and toilets", "slider": true, "kinds": ["commercial"] },
+    { "id": "fitout", "name": "Tenants' floors", "slider": true, "kinds": ["commercial"] },
     { "id": "civil", "name": "Civil and repairs", "slider": false, "kinds": ["renovate", "interiors"] },
     { "id": "waterproofing", "name": "Waterproofing", "slider": false },
     { "id": "exterior", "name": "Terrace, exterior and stairs", "slider": true, "kinds": ["build", "extend"] },
-    { "id": "lift", "name": "Lift", "slider": true, "kinds": ["build"], "floors": 5 },
+    { "id": "lift", "name": "Lift", "slider": true, "kinds": ["build", "commercial"], "floors": 5 },
     { "id": "flooring", "name": "Flooring", "slider": true },
     { "id": "walls", "name": "Walls and paint", "slider": true },
     { "id": "ceiling", "name": "Ceiling", "slider": true },
@@ -33,8 +39,8 @@
     { "id": "electrical", "name": "Electrical", "slider": true },
     { "id": "decor", "name": "Lights and decoration", "slider": true, "follows": "electrical", "followsWhy": "Until 08-12-2026 the light fittings were priced under Electrical, so an estimate saved before then, with no switch of its own for them, takes Electrical’s and keeps its total" },
     { "id": "plumbing", "name": "Plumbing", "slider": false },
-    { "id": "outside", "name": "Outside works", "slider": true, "kinds": ["build", "factory"] },
-    { "id": "water", "name": "Water", "slider": false, "kinds": ["build", "extend", "factory"] },
+    { "id": "outside", "name": "Outside works", "slider": true, "kinds": ["build", "factory", "commercial"] },
+    { "id": "water", "name": "Water", "slider": false, "kinds": ["build", "extend", "factory", "commercial"] },
     { "id": "supply", "name": "Bore well and solar", "slider": false, "kinds": ["build", "extend"] },
     { "id": "appliances", "name": "Appliances", "slider": true },
     { "id": "electronics", "name": "TV, fridge and computer", "slider": true },
@@ -44,6 +50,12 @@
   ],
   "later": { "ids": ["appliances", "electronics", "smart", "furniture", "furnishings"], "date": "2026-11-26", "why": "Appliances, smart controls, furniture and soft furnishings can be bought once the work is done, and go with the owner to the next home, so a budget may leave them for later; what is built in cannot wait.", "src": ["own"] },
   "kinds": {
+    "commercial": {
+      "label": "Build a commercial building",
+      "on": ["structure", "basement", "facade", "lift", "fire", "commons", "water", "hvac", "fitout", "outside"],
+      "why": "A commercial building of shops, offices or both: its frame, basements and parking, façade and roof, lifts, fire safety, common areas and toilets, the air conditioning, the tenants' floors finished, water and the site. Take the air conditioning or the tenants' floors out when the tenants do their own.",
+      "src": ["own"]
+    },
     "factory": {
       "label": "Build a factory shed",
       "on": ["structure", "frame", "roofing", "shopfloor", "lights", "amenities", "water", "outside"],
@@ -103,6 +115,12 @@
         "on": ["civil", "walls", "kitchen", "wardrobes", "electrical", "decor", "ceiling", "appliances", "smart", "furniture", "furnishings"] },
       { "id": "whole", "name": "From a bare shell", "means": "Furnished, with the floors, bathrooms, doors and windows, plumbing, piped gas and a TV, fridge and computer: what a bare-shell flat from a builder needs",
         "on": ["civil", "walls", "kitchen", "wardrobes", "electrical", "decor", "ceiling", "appliances", "smart", "furniture", "furnishings", "waterproofing", "flooring", "bathrooms", "doors", "plumbing", "gas", "electronics"] }
+    ],
+    "commercial": [
+      { "id": "shell", "name": "Bare shell", "means": "The frame, the basements, the façade and the roof", "on": ["structure", "basement", "facade"] },
+      { "id": "core", "name": "Shell and core", "means": "The bare shell with the lifts, fire safety, the common areas and toilets, and the water tanks: what a builder hands a tenant", "on": ["structure", "basement", "facade", "lift", "fire", "commons", "water"] },
+      { "id": "fitted", "name": "Ready to move in", "means": "Shell and core, with the air conditioning and the tenants' floors finished", "on": ["structure", "basement", "facade", "lift", "fire", "commons", "water", "hvac", "fitout"] },
+      { "id": "complete", "name": "Complete with the site", "means": "Ready to move in, with the compound wall, the gate and the paving", "on": ["structure", "basement", "facade", "lift", "fire", "commons", "water", "hvac", "fitout", "outside"] }
     ],
     "factory": [
       { "id": "shed", "name": "Bare shed", "means": "The footings, the steel frame, the roof and the walls", "on": ["structure", "frame", "roofing"] },
@@ -725,6 +743,569 @@
       }
     ]
   },
+  "commercial": {
+    "date": "2026-12-13",
+    "floors": {
+      "min": 1,
+      "max": 20,
+      "why": "From the ground floor alone up to twenty floors, the buildings this estimate sizes: past that a tower's frame, wind and services are an engineer's from the start.",
+      "src": [
+        "own"
+      ]
+    },
+    "least": {
+      "plate": 50,
+      "why": "A floor of at least 50 sq m, room for a stair, a toilet and a shop or an office; smaller, a building is a house with a shop.",
+      "src": [
+        "own"
+      ]
+    },
+    "storey": {
+      "m": 3.6,
+      "min": 3,
+      "max": 6,
+      "src": [
+        "own",
+        "mbbl-2016-commercial"
+      ],
+      "why": "A floor's height, slab to slab: 3.6 m leaves the 2.75 m clear height the bye-laws ask of a room under the slab and 2.4 m under the beams, the ducts and a false ceiling."
+    },
+    "basement": {
+      "m": 3.3,
+      "max": 3,
+      "work": 1,
+      "src": [
+        "own"
+      ],
+      "why": "A basement's height, slab to slab: 3.3 m clears a car, the beams and the jet fans; up to three basements, dug with a metre of working room round each side."
+    },
+    "plan": {
+      "ratio": 1.5,
+      "src": [
+        "own"
+      ],
+      "why": "A floor taken as a rectangle half as long again as it is wide, a common shape on a city plot; the drawings decide."
+    },
+    "bay": {
+      "m": 7.5,
+      "src": [
+        "own"
+      ],
+      "why": "Columns about 7.5 m apart each way, a grid that fits three cars between columns in a basement and open offices above."
+    },
+    "slab": {
+      "m": 0.15,
+      "src": [
+        "own"
+      ],
+      "why": "A floor slab 150 mm thick spanning between beams."
+    },
+    "beam": {
+      "b": 0.3,
+      "d": 0.45,
+      "src": [
+        "own"
+      ],
+      "why": "Beams 300 mm wide on every column line, 450 mm deep below the slab."
+    },
+    "column": {
+      "perFloor": 0.06,
+      "min": 0.09,
+      "src": [
+        "own"
+      ],
+      "why": "A column's section grows with the floors it carries: about 0.06 sq m for each floor above, never less than 300 × 300 mm. The structural engineer's design decides."
+    },
+    "load": {
+      "kN": 12,
+      "bearing": 150,
+      "src": [
+        "own"
+      ],
+      "why": "Each floor weighs on the ground about 12 kN a sq m with its people and fittings; the soil taken to bear 150 kN a sq m safely. A soil test decides."
+    },
+    "footing": {
+      "m": 0.6,
+      "raftShare": 0.5,
+      "src": [
+        "own"
+      ],
+      "why": "Column footings 600 mm thick; when they would cover more than half the floor, or under a basement, one raft takes their place."
+    },
+    "raft": {
+      "base": 0.3,
+      "perFloor": 0.05,
+      "min": 0.6,
+      "src": [
+        "own"
+      ],
+      "why": "A raft 300 mm thick plus 50 mm for each floor above it, never less than 600 mm."
+    },
+    "grade": {
+      "m": 0.15,
+      "src": [
+        "own"
+      ],
+      "why": "With no basement, the ground floor is a 150 mm slab on the ground, over plinth beams 230 × 450 mm on the column lines."
+    },
+    "plinth": {
+      "b": 0.23,
+      "d": 0.45,
+      "src": [
+        "own"
+      ],
+      "why": "Plinth beams 230 mm wide and 450 mm deep tie the footings on every column line."
+    },
+    "retaining": {
+      "base": 0.3,
+      "step": 0.1,
+      "src": [
+        "own"
+      ],
+      "why": "Basement walls hold back the earth: 300 mm thick for one basement, 100 mm more for each further one."
+    },
+    "steel": {
+      "slab": 85,
+      "beam": 160,
+      "column": 200,
+      "footing": 90,
+      "wall": 100,
+      "grade": 40,
+      "src": [
+        "own"
+      ],
+      "why": "Steel in kg a cu m of concrete: slabs 85, beams 160, columns 200, footings and the raft 90, basement walls 100, the slab on the ground 40, as an engineer's first take-off."
+    },
+    "concrete": {
+      "mix": [
+        1,
+        1,
+        2
+      ],
+      "dry": 1.54,
+      "cementKgCum": 1440,
+      "bagKg": 50,
+      "src": [
+        "own"
+      ],
+      "why": "M25 concrete for a framed building, taken as 1 : 1 : 2, its dry materials 1.54 times its volume; cement weighs 1,440 kg a cu m and comes in 50 kg bags."
+    },
+    "walls": {
+      "glazed": 0.4,
+      "outer": 0.23,
+      "coreRun": 0.08,
+      "core": 0.115,
+      "src": [
+        "own"
+      ],
+      "why": "The outer walls are glass for 40% of their face and brick 230 mm thick for the rest; the core's walls round the toilets, stairs and shafts run about 0.08 m for each sq m of floor, 115 mm thick. The tenants' own partitions are not in."
+    },
+    "brick": {
+      "perCum": 500,
+      "src": [
+        "own"
+      ],
+      "why": "About 500 bricks to a cu m of brickwork with its mortar."
+    },
+    "mortar": {
+      "mix": [
+        1,
+        6
+      ],
+      "dry": 0.3,
+      "src": [
+        "own"
+      ],
+      "why": "Brickwork in 1 : 6 mortar, its dry materials 0.3 cu m for each cu m of brickwork."
+    },
+    "plaster": {
+      "m": 0.015,
+      "mix": [
+        1,
+        4
+      ],
+      "dry": 1.27,
+      "src": [
+        "own"
+      ],
+      "why": "Plaster 15 mm thick on both faces of the walls, 1 : 4, its dry materials 1.27 times its volume."
+    },
+    "carpet": {
+      "share": 0.75,
+      "src": [
+        "own"
+      ],
+      "why": "The tenants' floors are about 75% of the built-up area; the rest is the walls, the stairs, the lifts, the toilets and the lobbies."
+    },
+    "commons": {
+      "share": 0.15,
+      "src": [
+        "own"
+      ],
+      "why": "The lobbies, corridors and toilets take about 15% of the built-up area."
+    },
+    "occupants": {
+      "offices": 10,
+      "shopsGround": 3,
+      "shopsUpper": 6,
+      "src": [
+        "nbc-2016-v1"
+      ],
+      "why": "The people a floor holds, as the National Building Code counts them: one for each 10 sq m of offices; for shops, one for each 3 sq m on the street floor and each 6 sq m above."
+    },
+    "holds": {
+      "men": 0.5,
+      "src": [
+        "own"
+      ],
+      "why": "Half the people taken as men and half as women, for the toilets."
+    },
+    "toilets": {
+      "offices": {
+        "wcMen": 25,
+        "wcWomen": 15,
+        "basin": 25,
+        "urinals": [
+          [
+            6,
+            0
+          ],
+          [
+            20,
+            1
+          ],
+          [
+            45,
+            2
+          ],
+          [
+            70,
+            3
+          ],
+          [
+            100,
+            4
+          ]
+        ],
+        "over100": 0.03,
+        "over200": 0.025
+      },
+      "shops": {
+        "wc": 50,
+        "min": 2,
+        "urinal": 50
+      },
+      "src": [
+        "nbc-2016-v2"
+      ],
+      "why": "Toilets on each floor as the National Building Code asks: in offices a WC for every 25 men and every 15 women, a basin for every 25, and urinals by its table; in shops, for the public, a WC for every 50 men and every 50 women, at least two each, and a urinal for every 50 men."
+    },
+    "tile": {
+      "sqmPerWc": 12,
+      "src": [
+        "own"
+      ],
+      "why": "About 12 sq m of wall tiles for each WC: its cubicle and its share of the wash area, to 2.1 m high."
+    },
+    "water": {
+      "offices": 45,
+      "shops": 15,
+      "sumpDays": 1,
+      "tankDays": 0.5,
+      "step": 500,
+      "src": [
+        "nbc-2016-v2",
+        "own"
+      ],
+      "why": "Water a day as the National Building Code counts it: 45 litres for each person in offices, 15 for each visitor to shops. The underground sump holds a day's water and the overhead tank half a day's, each rounded up to 500 litres."
+    },
+    "parking": {
+      "offices": 1.8,
+      "shops": 2,
+      "open": 23,
+      "basement": 32,
+      "openUpTo": 10,
+      "src": [
+        "mbbl-2016-commercial",
+        "nbc-2016-v1",
+        "own"
+      ],
+      "why": "Car spaces as the Model Building Bye-Laws ask: 1.8 for every 100 sq m of offices and 2 for shops. Each takes 23 sq m in the open or 32 sq m in a basement with its driveway, as the National Building Code counts them. Up to 10 cars park on the plot; basements are dug for the rest, and each one dug holds as many as fit. The city's own bye-laws decide."
+    },
+    "high": {
+      "m": 15,
+      "src": [
+        "nbc-2016-v1"
+      ],
+      "why": "A building 15 m or more high is a high-rise building in the National Building Code: it needs lifts, two staircases, 6 m open round it and more fire safety."
+    },
+    "lifts": {
+      "sqmPerLift": 2000,
+      "src": [
+        "nbc-2016-v1",
+        "nbc-2016-v2",
+        "own"
+      ],
+      "why": "Lifts from 15 m high, as the National Building Code asks, one of them a fire lift: one lift for about every 2,000 sq m of floor above the ground floor. A traffic study decides."
+    },
+    "stairs": {
+      "width": 1.5,
+      "plateSqm": 500,
+      "riser": 0.15,
+      "tread": 0.3,
+      "src": [
+        "nbc-2016-v1",
+        "own"
+      ],
+      "why": "Stairs 1.5 m wide, as the National Building Code asks of offices and shops; two of them in a high-rise building, or when a floor is over 500 sq m, or with two basements. Risers of up to 150 mm, treads of 300 mm."
+    },
+    "margin": {
+      "m": 3,
+      "high": 6,
+      "src": [
+        "nbc-2016-v1",
+        "own"
+      ],
+      "why": "Open space round the building: 6 m on every side of a high-rise building or one with a floor over 500 sq m, for the fire engine, as the National Building Code asks, and not for parking; 3 m round a smaller one. The city's own bye-laws decide."
+    },
+    "fire": {
+      "extinguisher": {
+        "light": {
+          "sqm": 200,
+          "each": 1,
+          "min": 2
+        },
+        "moderate": {
+          "sqm": 200,
+          "each": 2,
+          "min": 4
+        }
+      },
+      "detectorSqm": 40,
+      "basementSqm": 200,
+      "bands": {
+        "business": [
+          {
+            "upTo": 10,
+            "riser": "down",
+            "yard": false,
+            "sprinkler": "basement",
+            "alarm": true,
+            "detect": false,
+            "ugL": 0,
+            "terraceL": 10000,
+            "basementL": 5000,
+            "pumps": false
+          },
+          {
+            "upTo": 15,
+            "riser": "wet",
+            "yard": false,
+            "sprinkler": "basement",
+            "alarm": true,
+            "detect": true,
+            "ugL": 50000,
+            "terraceL": 5000,
+            "basementL": 5000,
+            "pumps": true
+          },
+          {
+            "upTo": 24,
+            "riser": "wet",
+            "yard": true,
+            "sprinkler": "all",
+            "alarm": true,
+            "detect": true,
+            "ugL": 100000,
+            "terraceL": 10000,
+            "basementL": 0,
+            "pumps": true
+          },
+          {
+            "upTo": 30,
+            "riser": "wet",
+            "yard": true,
+            "sprinkler": "all",
+            "alarm": true,
+            "detect": true,
+            "ugL": 150000,
+            "terraceL": 20000,
+            "basementL": 0,
+            "pumps": true
+          },
+          {
+            "upTo": null,
+            "riser": "wet",
+            "yard": true,
+            "sprinkler": "all",
+            "alarm": true,
+            "detect": true,
+            "ugL": 200000,
+            "terraceL": 20000,
+            "basementL": 0,
+            "pumps": true
+          }
+        ],
+        "mercantile": [
+          {
+            "upTo": 15,
+            "riser": null,
+            "yard": false,
+            "sprinkler": "basement",
+            "alarm": false,
+            "detect": false,
+            "ugL": 0,
+            "terraceL": 5000,
+            "basementL": 5000,
+            "pumps": false,
+            "floors": 2,
+            "plate": 500
+          },
+          {
+            "upTo": 15,
+            "riser": "down",
+            "yard": false,
+            "sprinkler": "basement",
+            "alarm": true,
+            "detect": false,
+            "ugL": 0,
+            "terraceL": 20000,
+            "basementL": 5000,
+            "pumps": false,
+            "floors": 2
+          },
+          {
+            "upTo": 15,
+            "riser": "down",
+            "yard": false,
+            "sprinkler": "basement",
+            "alarm": true,
+            "detect": false,
+            "ugL": 0,
+            "terraceL": 25000,
+            "basementL": 5000,
+            "pumps": false
+          },
+          {
+            "upTo": 24,
+            "riser": "wet",
+            "yard": true,
+            "sprinkler": "all",
+            "alarm": true,
+            "detect": true,
+            "ugL": 100000,
+            "terraceL": 10000,
+            "basementL": 0,
+            "pumps": true
+          },
+          {
+            "upTo": 30,
+            "riser": "wet",
+            "yard": true,
+            "sprinkler": "all",
+            "alarm": true,
+            "detect": true,
+            "ugL": 200000,
+            "terraceL": 20000,
+            "basementL": 0,
+            "pumps": true
+          }
+        ]
+      },
+      "src": [
+        "nbc-2016-v1",
+        "is-2190",
+        "own"
+      ],
+      "why": "Fire safety by the building's height, as Table 7 of the National Building Code asks of offices and of shops (a building holding both meets both): hose reels always, a riser with a valve at each stair on each floor, sprinklers in a basement over 200 sq m and everywhere from 15 m, an alarm, smoke detectors (one for about 40 sq m, none in the car park), the fire water tanks and, from 10 m in offices or 15 m in shops, a pump set. Extinguishers as IS 2190 asks: offices one for every 200 sq m, at least two a floor; shops two for every 200 sq m, at least four."
+    },
+    "jetFan": {
+      "sqm": 300,
+      "src": [
+        "own"
+      ],
+      "why": "One jet fan for about every 300 sq m of car park, moving its air to the exhaust."
+    },
+    "hvac": {
+      "offices": 18.6,
+      "shops": 14,
+      "cassette": 2,
+      "src": [
+        "own"
+      ],
+      "why": "Cooling for the tenants' floors: a ton for about every 18.6 sq m (200 sq ft) of offices and 14 sq m (150 sq ft) of shops; cassette units of 2 tons each. An air conditioning engineer's heat load decides."
+    },
+    "fitout": {
+      "panelSqm": 6,
+      "pointSqm": 5,
+      "src": [
+        "own"
+      ],
+      "why": "On the tenants' floors: an LED panel for about every 6 sq m, a power or light point for every 5 sq m, and their own walls painted."
+    },
+    "stages": [
+      {
+        "id": "frame",
+        "name": "Basements and frame",
+        "what": "The digging, the basements, the footings or raft, the columns, beams and slabs, and the walls",
+        "sections": [
+          "basement",
+          "structure"
+        ]
+      },
+      {
+        "id": "facade",
+        "name": "Façade",
+        "what": "The glazing and the finish on the outer walls",
+        "sections": [
+          "facade"
+        ]
+      },
+      {
+        "id": "services",
+        "name": "Lifts, fire safety and water",
+        "what": "The lifts, the fire fighting system, the tanks and the pumps",
+        "sections": [
+          "lift",
+          "fire",
+          "water"
+        ]
+      },
+      {
+        "id": "finishes",
+        "name": "Common areas and tenants' floors",
+        "what": "The toilets, lobbies and stairs; the air conditioning and the tenants' floors where chosen",
+        "sections": [
+          "commons",
+          "hvac",
+          "fitout"
+        ]
+      },
+      {
+        "id": "site",
+        "name": "The site",
+        "what": "The compound wall, the gate and the paving",
+        "sections": [
+          "outside"
+        ]
+      }
+    ],
+    "rwh": {
+      "sqm": 1000,
+      "src": [
+        "own"
+      ],
+      "why": "A recharge pit with a filter for each 1,000 sq m of roof, at least one: most cities require rainwater harvesting on a commercial building."
+    },
+    "gate": {
+      "w": 6,
+      "h": 2.1,
+      "src": [
+        "own"
+      ],
+      "why": "A gate 6 m wide and 2.1 m high, for cars in and out and a fire engine."
+    }
+  },
   "templates": {
     "flat": [
       { "family": "anti-termite", "section": "structure", "qty": "fac:floor", "kinds": ["factory"] },
@@ -759,6 +1340,55 @@
       { "family": "compound-wall", "section": "outside", "qty": "fac:compound", "kinds": ["factory"] },
       { "family": "gate", "section": "outside", "qty": "fac:gate", "kinds": ["factory"] },
       { "family": "paving", "section": "outside", "qty": "fac:paving", "kinds": ["factory"], "name": "Paving round the shed" },
+      { "family": "anti-termite", "section": "structure", "qty": "com:plate", "kinds": ["commercial"] },
+      { "family": "cement", "section": "structure", "qty": "com:cement", "kinds": ["commercial"] },
+      { "family": "steel", "section": "structure", "qty": "com:rebar", "kinds": ["commercial"] },
+      { "family": "sand", "section": "structure", "qty": "com:sand", "kinds": ["commercial"] },
+      { "family": "coarse-aggregate", "section": "structure", "qty": "com:aggregate", "kinds": ["commercial"] },
+      { "family": "brick", "section": "structure", "qty": "com:bricks", "kinds": ["commercial"] },
+      { "family": "labour-foundation", "section": "structure", "qty": "com:slabs", "kinds": ["commercial"] },
+      { "family": "labour-rcc", "section": "structure", "qty": "com:slabs", "kinds": ["commercial"] },
+      { "family": "labour-masonry", "section": "structure", "qty": "com:built", "kinds": ["commercial"] },
+      { "family": "labour-plaster", "section": "structure", "qty": "com:built", "kinds": ["commercial"] },
+      { "family": "excavation", "section": "basement", "qty": "com:dig", "kinds": ["commercial"] },
+      { "family": "basement-wp", "section": "basement", "qty": "com:tanking", "kinds": ["commercial"] },
+      { "family": "ind-floor-lay", "section": "basement", "qty": "com:parking", "kinds": ["commercial"], "name": "Car park floor" },
+      { "family": "jet-fan", "section": "basement", "qty": "com:fans", "kinds": ["commercial"] },
+      { "family": "glazing", "section": "facade", "qty": "com:glass", "kinds": ["commercial"] },
+      { "family": "facade-solid", "section": "facade", "qty": "com:solid", "kinds": ["commercial"] },
+      { "family": "roof-waterproofing", "section": "facade", "qty": "com:roof", "kinds": ["commercial"] },
+      { "family": "com-lift", "section": "lift", "qty": "com:lifts", "kinds": ["commercial"] },
+      { "family": "extinguisher", "section": "fire", "qty": "com:extinguishers", "kinds": ["commercial"] },
+      { "family": "hose-reel", "section": "fire", "qty": "com:reels", "kinds": ["commercial"] },
+      { "family": "landing-valve", "section": "fire", "qty": "com:valves", "kinds": ["commercial"] },
+      { "family": "sprinkler", "section": "fire", "qty": "com:sprinklers", "kinds": ["commercial"] },
+      { "family": "smoke-detector", "section": "fire", "qty": "com:detectors", "kinds": ["commercial"] },
+      { "family": "fire-panel", "section": "fire", "qty": "com:panel", "kinds": ["commercial"] },
+      { "family": "fire-pumps", "section": "fire", "qty": "com:pumps", "kinds": ["commercial"] },
+      { "family": "sump", "section": "fire", "qty": "com:fire-ug", "kinds": ["commercial"], "name": "Fire water tank, underground" },
+      { "family": "sump", "section": "fire", "qty": "com:fire-top", "kinds": ["commercial"], "name": "Fire water tank, terrace" },
+      { "family": "sump", "section": "water", "qty": "com:sump", "kinds": ["commercial"] },
+      { "family": "overhead-tank", "section": "water", "qty": "com:tank", "kinds": ["commercial"] },
+      { "family": "rwh", "section": "water", "qty": "com:rwh", "kinds": ["commercial"] },
+      { "family": "cassette-ac", "section": "hvac", "qty": "com:cassettes", "kinds": ["commercial"] },
+      { "family": "central-ac", "section": "hvac", "qty": "com:tr", "kinds": ["commercial"] },
+      { "family": "floor", "section": "commons", "qty": "com:commons", "kinds": ["commercial"], "name": "Lobbies and corridors floor" },
+      { "family": "stair-finish", "section": "commons", "qty": "com:stair", "kinds": ["commercial"], "name": "Stairs' finish" },
+      { "family": "railing", "section": "commons", "qty": "com:railing", "kinds": ["commercial"], "name": "Stair railing" },
+      { "family": "sanitary", "section": "commons", "qty": "com:wcs", "kinds": ["commercial"], "name": "Toilets: WC and basin" },
+      { "family": "urinal", "section": "commons", "qty": "com:urinals", "kinds": ["commercial"] },
+      { "family": "wall-tile", "section": "commons", "qty": "com:tiles", "kinds": ["commercial"], "name": "Toilets' wall tiles" },
+      { "family": "paint", "section": "commons", "qty": "com:core-paint", "kinds": ["commercial"], "name": "Paint in the common areas" },
+      { "family": "led-panel", "section": "commons", "qty": "com:common-lights", "kinds": ["commercial"], "name": "Common area lights" },
+      { "family": "wiring", "section": "commons", "qty": "com:common-points", "kinds": ["commercial"], "name": "Common area wiring" },
+      { "family": "floor", "section": "fitout", "qty": "com:carpet", "kinds": ["commercial"], "name": "Tenants' floors" },
+      { "family": "false-ceiling", "section": "fitout", "qty": "com:carpet", "kinds": ["commercial"] },
+      { "family": "led-panel", "section": "fitout", "qty": "com:panels", "kinds": ["commercial"] },
+      { "family": "wiring", "section": "fitout", "qty": "com:points", "kinds": ["commercial"] },
+      { "family": "paint", "section": "fitout", "qty": "com:shell-paint", "kinds": ["commercial"], "name": "Paint on the tenants' walls" },
+      { "family": "compound-wall", "section": "outside", "qty": "com:compound", "kinds": ["commercial"] },
+      { "family": "gate", "section": "outside", "qty": "com:gate", "kinds": ["commercial"] },
+      { "family": "paving", "section": "outside", "qty": "com:paving", "kinds": ["commercial"], "name": "Paving and open parking" },
       { "family": "protection", "section": "civil", "qty": "protect" },
       { "family": "cleaning", "section": "civil", "qty": "carpet" },
       { "family": "debris", "section": "civil", "qty": "debris", "kinds": ["renovate"] },

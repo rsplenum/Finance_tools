@@ -16,7 +16,7 @@ const up = (x: number) => Math.ceil(x - 1e-9);
 export interface Shed {
   sqm: number; workers: number; eave: number;
   /** The width across the frames (the user's, when given), the length along them, the spans across and each span's width. */
-  w: number; l: number; ownWidth: boolean; spans: number; spanW: number;
+  w: number; l: number; ownWidth: boolean; /** The rule's width, the user's or not: Professional's "Assumed" until typed over. */ ruleW: number; spans: number; spanW: number;
   /** The frames along the length, one at each end and one every bay, and their columns: one at each side of every span. */
   frames: number; columns: number;
   /** The roof's sloping area, its skylights' share, the shutters and the walls' run outside the shutters. */
@@ -30,7 +30,7 @@ export interface Shed {
 
 /** A shed of `sqm` sq m of floor for `workers` workers, `eave` metres to the eaves, `widthM` across when the user gives it. */
 export function shedOf(sqm: number, workers: number, eave: number, widthM?: number): Shed {
-  const ownWidth = widthM !== undefined, w = widthM ?? Math.sqrt(sqm / F.plan.ratio), l = sqm / w;
+  const ownWidth = widthM !== undefined, ruleW = Math.sqrt(sqm / F.plan.ratio), w = widthM ?? ruleW, l = sqm / w;
   const spans = up(w / F.span.m), spanW = w / spans, frames = up(l / F.bay.m) + 1, columns = frames * (spans + 1);
   const roof = l * w * Math.sqrt(1 + F.slope.value ** 2), skylight = roof * F.skylight.share;
   const shutters = Math.max(F.shutter.min, up(sqm / F.shutter.perSqm)), shutterW = F.shutter.w, shutterH = Math.min(F.shutter.h, eave - 0.5);
@@ -49,7 +49,7 @@ export function shedOf(sqm: number, workers: number, eave: number, widthM?: numb
   plot.sqm = plot.l * plot.b;
   const dayLitres = workers * F.water.lpcd, step = F.water.step;
   return {
-    sqm, workers, eave, w, l, ownWidth, spans, spanW, frames, columns, roof, skylight, shutters, shutterW, shutterH, around, dadoRun, wallSheet,
+    sqm, workers, eave, w, l, ownWidth, ruleW, spans, spanW, frames, columns, roof, skylight, shutters, shutterW, shutterH, around, dadoRun, wallSheet,
     footings, plinth, slab, concrete: footings + plinth + slab, brickwork, latrines, urinals, officeSqm, officeDepth, plot, dayLitres,
     sump: up((dayLitres * F.water.sumpDays) / step) * step, tank: up((dayLitres * F.water.tankDays) / step) * step,
   };

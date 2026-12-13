@@ -3079,6 +3079,156 @@
       "url": "https://dgfasli.gov.in/public/Admin/Cms/AllPdf//6500599d9c0300.86614403.pdf",
       "class": "R",
       "checked": "2026-12-13"
+    },
+    "nbc-2016-v1": {
+      "what": "National Building Code of India 2016, Volume 1: Part 3 cl. 4.6(c) (6 m open on all sides of a high-rise or special building, not for parking), 10.3(c) (23 sq m a car space in the open, 28 covered on the ground, 32 in a basement), 12.2.1 (2.75 m clear height), 25 (lifts from 15 m); Part 4 cl. 1.2, 2.38 and 4.4.2.4.3.1 (two staircases in a high-rise building, one of 15 m or more, or with a floor over 500 sq m, two basements or one over 500 sq m), 4.4.2.4.3.2(e) (stairs 1.50 m wide), Table 3 (occupant load: business 10 sq m a person; shops 3 on the street floor, 6 above) and Table 7 (fire fighting installations by height). Amendment 1 (2021) changes none of these rows.",
+      "url": "https://archive.org/download/nationalbuilding01/in.gov.nbc.2016.vol1.digital.pdf",
+      "class": "R",
+      "checked": "2026-12-13"
+    },
+    "nbc-2016-v2": {
+      "what": "National Building Code of India 2016, Volume 2: Part 8 Section 5A cl. 7.1.1(k) (at least one fire lift in a building over 15 m); Part 9 Section 1 Table 1 (water: offices 45 litres a head a day, shop visitors 15); Part 9 Section 2 Table 1 (office buildings: a water closet for 25 men and for 15 women, a basin for 25, urinals by the table) and Table 15 (shops: for the public, a water closet for 50 men and for 50 women, at least two each, a urinal for 50 men)",
+      "url": "https://archive.org/download/nationalbuilding02/in.gov.nbc.2016.vol2.digital.pdf",
+      "class": "R",
+      "checked": "2026-12-13"
+    },
+    "mbbl-2016-commercial": {
+      "what": "Model Building Bye-Laws 2016, Town and Country Planning Organisation: Table 3.1 (parking: 2 car spaces a 100 sq m of floor for a local shopping centre, 1.8 for an integrated office complex), cl. 4.3.1.1 and 4.3.1.2 (rooms of business and shop buildings 2.75 m clear, 2.4 m under a beam, a duct or a false ceiling), 11.9(a) (lifts from 15 m)",
+      "url": "https://www.mohua.gov.in/static/uploads/2026/07/0e33558a9326c8a89f945cae00cc3647.pdf",
+      "class": "R",
+      "checked": "2026-12-13"
+    },
+    "is-2190": {
+      "what": "IS 2190:2010, selection of portable fire extinguishers, Annex B: light hazard, one for every 200 sq m of floor, at least two a floor; moderate hazard (shops, stores, markets), two for every 200 sq m, at least four a floor. Clause 4.4.1 names offices light hazard.",
+      "url": "https://law.resource.org/pub/in/bis/S03/is.2190.2010.pdf",
+      "class": "R",
+      "checked": "2026-12-13"
+    },
+    "im-lift-13": {
+      "what": "Passenger lifts of 13 persons, sellers' listings on IndiaMART: ₹6,00,000 to ₹10,00,000 a lift (a hydraulic lift at ₹1,50,000 and one priced by the set left out)",
+      "url": "https://dir.indiamart.com/search.mp?ss=passenger+lift+13+person",
+      "class": "2",
+      "checked": "2026-12-13"
+    },
+    "im-lift-10": {
+      "what": "Commercial passenger lifts of 10 to 12 persons, sellers' listings on IndiaMART: ₹6,00,000 to ₹8,00,000 a lift; one of 12 persons for 12 stops at ₹7,00,000",
+      "url": "https://dir.indiamart.com/search.mp?ss=commercial+passenger+elevator+10+persons",
+      "class": "2",
+      "checked": "2026-12-13"
+    },
+    "im-vrf": {
+      "what": "VRF air conditioning, sellers' listings on IndiaMART: ₹45,000 a ton (the others priced by the horsepower or the piece)",
+      "url": "https://dir.indiamart.com/search.mp?ss=Vrf+Air+Conditioning+System",
+      "class": "2",
+      "checked": "2026-12-13"
+    },
+    "im-vrf-install": {
+      "what": "VRF systems, sellers' listings on IndiaMART: ₹22,000 a ton (the others priced by the horsepower)",
+      "url": "https://dir.indiamart.com/search.mp?ss=vrf+system+installation",
+      "class": "2",
+      "checked": "2026-12-13"
+    },
+    "im-ductable": {
+      "what": "Ductable air conditioners, sellers' listings on IndiaMART: ₹30,000 and ₹40,000 a ton (the others priced by the piece)",
+      "url": "https://dir.indiamart.com/search.mp?ss=ductable+ac",
+      "class": "2",
+      "checked": "2026-12-13"
+    },
+    "im-cassette": {
+      "what": "2 ton cassette air conditioners, sellers' listings on IndiaMART: ₹60,165 to ₹76,900 each",
+      "url": "https://dir.indiamart.com/search.mp?ss=cassette+ac",
+      "class": "2",
+      "checked": "2026-12-13"
+    },
+    "im-sprinkler": {
+      "what": "Fire sprinkler installation, sellers' listings on IndiaMART: ₹2,100 and ₹5,000 a sq m (the others priced by the piece, the metre or the project)",
+      "url": "https://dir.indiamart.com/search.mp?ss=fire+sprinkler+system+installation",
+      "class": "2",
+      "checked": "2026-12-13"
+    },
+    "im-landing-valve": {
+      "what": "Fire hydrant landing valves, 63 mm, sellers' listings on IndiaMART: ₹1,300 to ₹7,800 each",
+      "url": "https://dir.indiamart.com/search.mp?ss=fire+landing+valve",
+      "class": "2",
+      "checked": "2026-12-13"
+    },
+    "im-hose-reel": {
+      "what": "Fire hose reel drums with 30 m of hose, sellers' listings on IndiaMART: ₹1,500 to ₹9,000 each",
+      "url": "https://dir.indiamart.com/search.mp?ss=fire+hose+reel+drum",
+      "class": "2",
+      "checked": "2026-12-13"
+    },
+    "im-fire-panel": {
+      "what": "Addressable fire alarm panels, sellers' listings on IndiaMART: ₹65,000 to ₹2,14,744 each",
+      "url": "https://dir.indiamart.com/search.mp?ss=addressable+fire+alarm+panel",
+      "class": "2",
+      "checked": "2026-12-13"
+    },
+    "im-smoke-detector": {
+      "what": "Smoke detectors, sellers' listings on IndiaMART: ₹700 to ₹2,450 each",
+      "url": "https://dir.indiamart.com/search.mp?ss=smoke+detector",
+      "class": "2",
+      "checked": "2026-12-13"
+    },
+    "im-fire-pumps": {
+      "what": "Fire fighting pump sets, sellers' listings on IndiaMART: a skid with electric, diesel and jockey pumps at ₹10,00,000; a fire pump room at ₹9,00,000 (a diesel set alone at ₹3,50,000 and a jockey pump alone at ₹50,000 left out)",
+      "url": "https://dir.indiamart.com/search.mp?ss=fire+fighting+pump+set",
+      "class": "2",
+      "checked": "2026-12-13"
+    },
+    "im-fire-pump-room": {
+      "what": "Fire pump room packages, sellers' listings on IndiaMART: ₹4,00,000 and ₹25,00,000",
+      "url": "https://dir.indiamart.com/search.mp?ss=fire+pump+room+package",
+      "class": "2",
+      "checked": "2026-12-13"
+    },
+    "im-acp": {
+      "what": "ACP cladding, supplied and fixed, sellers' listings on IndiaMART: ₹160 to ₹550 a sq ft",
+      "url": "https://dir.indiamart.com/search.mp?ss=acp+cladding+installation",
+      "class": "2",
+      "checked": "2026-12-13"
+    },
+    "im-structural-glazing": {
+      "what": "Structural glazing, sellers' listings on IndiaMART: ₹325 to ₹1,000 a sq ft",
+      "url": "https://dir.indiamart.com/search.mp?ss=structural+glazing",
+      "class": "2",
+      "checked": "2026-12-13"
+    },
+    "im-curtain-wall": {
+      "what": "Curtain wall and unitised glazing, sellers' listings on IndiaMART: ₹435 to ₹1,800 a sq ft (one at ₹200 \"for decoration\" left out)",
+      "url": "https://dir.indiamart.com/search.mp?ss=unitized+curtain+wall+glazing",
+      "class": "2",
+      "checked": "2026-12-13"
+    },
+    "im-alu-window": {
+      "what": "Aluminium sliding windows, sellers' listings on IndiaMART: ₹350 to ₹900 a sq ft",
+      "url": "https://dir.indiamart.com/search.mp?ss=aluminium+sliding+window",
+      "class": "2",
+      "checked": "2026-12-13"
+    },
+    "im-excavation": {
+      "what": "Excavation, sellers' listings on IndiaMART: ₹151 to ₹1,750 a cu m (₹1,550 for mass excavation to 3 m deep)",
+      "url": "https://dir.indiamart.com/search.mp?ss=excavation+services",
+      "class": "2",
+      "checked": "2026-12-13"
+    },
+    "im-basement-wp": {
+      "what": "Basement waterproofing, sellers' listings on IndiaMART: ₹60 to ₹250 a sq ft (two priced a sq m left out)",
+      "url": "https://dir.indiamart.com/search.mp?ss=basement+waterproofing+services",
+      "class": "2",
+      "checked": "2026-12-13"
+    },
+    "im-jet-fan": {
+      "what": "Car park jet fans, sellers' listings on IndiaMART: ₹18,500 to ₹65,000 each",
+      "url": "https://dir.indiamart.com/search.mp?ss=basement+ventilation+jet+fan",
+      "class": "2",
+      "checked": "2026-12-13"
+    },
+    "im-led-panel": {
+      "what": "2 × 2 ft LED panel lights, 36 W, sellers' listings on IndiaMART: ₹500 to ₹1,699 each",
+      "url": "https://dir.indiamart.com/search.mp?ss=led+panel+light+2x2",
+      "class": "2",
+      "checked": "2026-12-13"
     }
   }
 }

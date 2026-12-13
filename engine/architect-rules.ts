@@ -6,7 +6,7 @@
  */
 import RULES from './data/architect.json';
 import { SQFT_PER_SQM } from './units';
-import type { ArchitectInput, Bhk, ExtraKind, House, Part, Rules, SizeWord, WorkKind } from './architect';
+import type { ArchitectInput, Bhk, ExtraKind, Holds, House, Part, Rules, SizeWord, WorkKind } from './architect';
 
 export const R = RULES as unknown as Rules;
 export const LEVELS = R.levels;
@@ -28,8 +28,33 @@ export const FLOORS: { n: number; label: string }[] = [{ n: 1, label: 'Ground on
 /** Whether a new house of so many floors is counted with a lift: the rule's floors and up, never an extension's floors on top. */
 export const lifted = (floors: number, added = false): boolean => !added && floors >= R.house.lift.from;
 /** Whether a new house has a lift: the professional's own answer (UX-39.2), else the rule's floors and up; never an extension. */
-export const liftOn = (input: { kind?: WorkKind; floors?: number; lift?: boolean }): boolean =>
-  input.kind === 'build' && (input.lift ?? (isNum(input.floors) && lifted(input.floors)));
+export const liftOn = (input: Partial<ArchitectInput>): boolean =>
+  input.kind === 'commercial' ? blockShows(input)?.lift ?? false : input.kind === 'build' && (input.lift ?? (isNum(input.floors) && lifted(input.floors)));
+/** A commercial building's basements (EST10): the professional's, else as its parking asks, once its facts are in; else none. */
+export const basementsOf = (input: Partial<ArchitectInput>): number | undefined => (input.kind === 'commercial' ? blockShows(input)?.basements ?? 0 : undefined);
+/** The kinds of work sized by their own walk (EST9, EST10): a section with no kinds of its own is a home's, never theirs. */
+export const OWN_WALK: WorkKind[] = ['factory', 'commercial'];
+/** The uses a commercial building can hold (EST10). */
+export const HOLDS: { id: Holds; label: string }[] = [{ id: 'shops', label: 'Shops' }, { id: 'offices', label: 'Offices' }, { id: 'both', label: 'Shops and offices' }];
+
+/**
+ * A commercial building's floor by use, its car spaces and basements, and whether it has lifts (EST10), as the rules give
+ * them: here, so the sections it shows are known before the library loads; engine/commercial.ts sizes the rest from them.
+ * The ground floor holds the shops of a building of both; on one floor, half of it.
+ */
+export function blockBasics(sqm: number, floors: number, holds: Holds, own: { storey?: number; basements?: number; lift?: boolean } = {}) {
+  const C = R.commercial, plate = sqm / floors, storey = own.storey ?? C.storey.m, height = floors * storey, tall = height >= C.high.m - 1e-9;
+  const shopSqm = holds === 'shops' ? sqm : holds === 'both' ? (floors === 1 ? plate / 2 : plate) : 0, officeSqm = sqm - shopSqm;
+  const P = C.parking, cars = Math.ceil((shopSqm * P.shops + officeSqm * P.offices) / 100 - 1e-9);
+  const basements = own.basements ?? (cars <= P.openUpTo ? 0 : Math.min(C.basement.max, Math.ceil(((cars - P.openUpTo) * P.basement) / plate - 1e-9)));
+  return { plate, storey, height, tall, shopSqm, officeSqm, cars, basements, lift: own.lift ?? tall };
+}
+/** A commercial building's basics from an input, or null while its area, floors or use is missing or out of bounds. */
+export function blockShows(input: Partial<ArchitectInput>): ReturnType<typeof blockBasics> | null {
+  if (input.kind !== 'commercial' || blockNeeds({ ...input, city: 'x', level: 1 } as ArchitectInput).length) return null;
+  const sqm = input.areaUnit === 'sqm' ? (input.area as number) : (input.area as number) / SQFT_PER_SQM;
+  return blockBasics(sqm, input.floors as number, input.holds as Holds, { storey: input.heightM, basements: input.basements, lift: input.lift });
+}
 /** The kg of steel for each sq ft of a house of so many floors: the tall house's rule from its floors up, else the rule of thumb. */
 export const steelFor = (floors: number, added = false): number => (!added && floors >= R.house.tall.from ? R.house.tall.steel : R.house.thumb.steel);
 /** An extension's floors being added on top (E5b): one or two. */
@@ -89,7 +114,6 @@ export function houseOf(builtSqm: number, floors: number, H: number, own?: { l: 
   return { floors, added, steel: mine.steel ?? steelFor(floors, added), builtSqm, footprint, l, b, wall, stair, lift, carpetSqm: builtSqm - floors * (wall + stair + lift), floorToFloor: H + s.slab.m, cabin: stair + lift, plot };
 }
 
-/** What the estimate needs before it can be worked out, in the order asked. */
 /** The largest number of workers the factory shed's rules are read for (EST9). */
 export const WORKERS = { min: 1, max: 10000 };
 /** The least floor a shed can have: its narrowest width, twice as long (EST9). */
@@ -111,12 +135,32 @@ function shedNeeds(input: ArchitectInput): string[] {
   }
   return needs;
 }
+/** What a commercial building still needs (EST10): the city, its built-up area above the ground, its floors, what it holds and the
+ * level; its storey height, basements and lift only when given. */
+function blockNeeds(input: ArchitectInput): string[] {
+  const needs: string[] = [], C = R.commercial, sqm = isNum(input.area) ? (input.areaUnit === 'sqm' ? input.area : input.area / SQFT_PER_SQM) : NaN;
+  const n = input.floors, nOk = isNum(n) && Number.isInteger(n) && n >= C.floors.min && n <= C.floors.max;
+  if (!input.city) needs.push('Which city');
+  if (!(sqm > 0)) needs.push('The built-up area of all floors above the ground');
+  if (!nOk) needs.push(n === undefined ? 'How many floors' : `Floors from ${C.floors.min} to ${C.floors.max}, a whole number`);
+  if (sqm > 0 && nOk && sqm / (n as number) < C.least.plate - 1e-9) {
+    const least = C.least.plate * (n as number);
+    needs.push(input.areaUnit === 'sqm' ? `A built-up area of at least ${least} sq m for ${n} floors` : `A built-up area of at least ${Math.ceil(least * SQFT_PER_SQM).toLocaleString('en-IN')} sq ft for ${n} floors`);
+  }
+  if (!input.holds || !HOLDS.some((h) => h.id === input.holds)) needs.push('What it holds: shops, offices or both');
+  if (!input.level || !(input.level >= 1 && input.level <= 5)) needs.push('Which level');
+  if (input.heightM !== undefined && !(isNum(input.heightM) && input.heightM >= C.storey.min && input.heightM <= C.storey.max)) needs.push(`A floor-to-floor height from ${C.storey.min} to ${C.storey.max} m`);
+  if (input.basements !== undefined && !(isNum(input.basements) && Number.isInteger(input.basements) && input.basements >= 0 && input.basements <= C.basement.max)) needs.push(`Basements from 0 to ${C.basement.max}, a whole number`);
+  if (input.lift !== undefined && typeof input.lift !== 'boolean') needs.push('The lift: in or out');
+  return needs;
+}
 export function architectNeeds(input: ArchitectInput): string[] {
   if (input.kind === 'factory') return shedNeeds(input);
+  if (input.kind === 'commercial') return blockNeeds(input);
   const needs: string[] = [];
   const build = builds(input.kind), extend = input.kind === 'extend', most = extend ? Math.max(...R.house.extension.floors) : FLOORS.length;
   const floorsOk = isNum(input.floors) && Number.isInteger(input.floors) && input.floors >= 1 && input.floors <= most;
-  if (!input.kind || !(input.kind in R.kinds)) needs.push('What the work is: build a new house, add a floor or rooms, repair or renovate, interiors, or a factory shed');
+  if (!input.kind || !(input.kind in R.kinds)) needs.push('What the work is: build a new house, add a floor or rooms, repair or renovate, interiors, a factory shed or a commercial building');
   if (input.part !== undefined && !partOf(input)) needs.push(`One part with repair or renovate: ${PARTS.map((x) => x.label.toLowerCase()).join(', ').replace(/, ([^,]*)$/, ' or $1')}`);
   if (build && !floorsOk) needs.push(extend ? 'How many floors are being added' : 'How many floors');
   if (!input.city) needs.push('Which city');
@@ -156,10 +200,11 @@ export const wordName = (w: SizeWord) => R.sizes.words.find((x) => x.id === w)?.
 
 export const levelName = (n: number) => LEVEL_NAMES[n - 1] ?? '';
 
-/** Whether a section shows for a kind of work, before any part (the lift only for a house of its floors). */
-const shownFor = (id: string, kind: WorkKind, floors?: number | null) => {
+/** Whether a section shows for a kind of work, before any part (the lift only for a house of its floors, or a commercial
+ * building with lifts; the basement works only for one with basements, EST10). */
+const shownFor = (id: string, kind: WorkKind, floors?: number | null, lift?: boolean, basements?: number) => {
   const s = R.sections.find((x) => x.id === id);
-  return !!s && (!s.kinds ? kind !== 'factory' : s.kinds.includes(kind)) && (!s.floors || (floors ?? 0) >= s.floors);
+  return !!s && (!s.kinds ? !OWN_WALK.includes(kind) : s.kinds.includes(kind)) && (!s.floors || (lift ?? (floors ?? 0) >= s.floors)) && (!s.below || (basements ?? 0) > 0);
 };
 /** A tier of how much work (ledger UX-26.2): its id, name, what it takes in, and the sections it switches on; `just` marks
  * a part of the work people ask for alone (UX-27), never one of the four that each take in the one before. */
@@ -171,7 +216,9 @@ export function extentsOf(kind?: WorkKind, part?: Part | null): ExtentRule[] {
   const just = R.extents.just.filter((t) => t.kinds.includes(kind)).map((t) => ({ id: t.id, name: t.name, means: t.meansBy?.[kind] ?? t.means, on: t.on, just: true }));
   return [...R.extents[kind === 'extend' ? 'build' : kind], ...just];
 }
-/** A tier as the sections record the estimate reads: every section shown for the kind, on or off. */
-export function extentSections(kind: WorkKind, tier: ExtentRule, floors?: number | null): Record<string, boolean> {
-  return Object.fromEntries(SECTIONS.filter((s) => shownFor(s.id, kind, floors)).map((s) => [s.id, tier.on.includes(s.id)]));
+/** A tier as the sections record the estimate reads: every section shown for the kind, on or off; a commercial building's
+ * lift and basement works as its input has them (EST10). */
+export function extentSections(kind: WorkKind, tier: ExtentRule, floors?: number | null, input?: Partial<ArchitectInput>): Record<string, boolean> {
+  const block = kind === 'commercial' && input ? { lift: liftOn(input), below: basementsOf(input) } : null;
+  return Object.fromEntries(SECTIONS.filter((s) => shownFor(s.id, kind, floors, block?.lift, block?.below)).map((s) => [s.id, tier.on.includes(s.id)]));
 }
