@@ -19,12 +19,13 @@
  * CMA data, case W (site/src/cma/home-case.ts), in lakh (model-worked from the case's own rows): current assets are
  * stock 16% + debtors 17% of sales + cash 3 + other; current liabilities the bank's 55.25 to 74.15 + creditors 8% of
  * sales + other. 2026-27 (sales 280): 44.8 + 47.6 + 3 + 2.5 = 97.9 over 68.65 + 22.4 + 3.5 = 94.55, 1.0354, below the
- * fresh limit's 1.10. 2027-28 (sales 310): 108.3 over 102.95, 1.0520. The capital that lifts 2026-27 to 1.10 is
- * 94.55 − 97.9 ÷ 1.1 = 5.55 lakh off the bank's borrowing (CL 89, 97.9 ÷ 89 = 1.1000). Since CONV3b (D-POL-73) the capital
+ * fresh limit's 1.10. 2027-28 (sales 310): 108.3 over 102.95, 1.0520. To lift 2026-27 to 1.10 the bank's
+ * borrowing falls by B = 94.55 − 97.9 ÷ 1.1 = 5.5500 lakh (CL 89, 97.9 ÷ 89 = 1.1000). Since CONV3b (D-POL-73) the capital
  * also saves interest at 2026-27's own rate, 5.5 ÷ (63.75 + 68.65)/2 = 5.5 ÷ 66.2, on half the fall (the average), kept
  * after tax at 25% (6.2 ÷ 24.8), which repays the bank too: B = c + 0.375 × (5.5 ÷ 66.2) × B, so c = 5.55 × (1 − 2.0625 ÷
  * 66.2) = 5.55 − 0.172913 = 5.377087 lakh, ₹5,37,709 up to the rupee. 2027-28's borrowing falls by D = c + 0.172913 +
- * 0.375 × (6 ÷ 71.4) × (5.55 + D), so D = 5.724898 ÷ 0.968487 = 5.91117: 108.3 ÷ (102.95 − 5.91117) = 1.1161. The turnover-method limit for 2027-28: 25% of 310 = 77.5, less the larger of 5% of sales (15.5)
+ * 0.375 × (6 ÷ 71.4) × (5.55 + D), so D = 5.724898 ÷ 0.968487 = 5.91117: 108.3 ÷ (102.95 − 5.91117) = 1.1161.
+ * The turnover-method limit for 2027-28: 25% of 310 = 77.5, less the larger of 5% of sales (15.5)
  * and the net working capital (108.3 − 102.95 = 5.35), so 62 lakh. Each year balances: capital + reserves + current
  * liabilities = net block + 2 + current assets (95, 103.1, 113.5, 124.9, 135.05).
  */
