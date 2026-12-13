@@ -78,6 +78,14 @@ export interface Without { fy: string; average: number; available: number; servi
 /** `withoutFirst`: the average with the first year counted left out, when the loans' first instalments fall in it and
  * fewer than a year's (`firstPartYear`, DSCR8 A5); `withoutBoth`, without that year and the last part year too. Both are
  * kept in the working only, never tested: the first part year counts (engine/data/dscr.json `firstPartYear`, Q4, D-POL-30). */
+/** The lowest year among the years counted, `skip` left out (a new unit's part first year of sales, D-POL-58), or the
+ * lowest of all counted when no other year counts. Only picks among rows each worked twice; computes nothing. */
+export function lowestOf(rows: { fy: string; counted: boolean; dscr?: number }[], skip?: string): { dscr: number; fy: string } | undefined {
+  const used = rows.filter((r) => r.counted && r.dscr !== undefined), judged = used.filter((r) => r.fy !== skip), from = judged.length ? judged : used;
+  let low: { dscr: number; fy: string } | undefined;
+  for (const r of from) if (!low || (r.dscr as number) < low.dscr) low = { dscr: r.dscr as number, fy: r.fy };
+  return low;
+}
 export interface Statement { rows: Row[]; average?: number; minimum?: { dscr: number; fy: string }; notes: string[]; total?: Totals; without?: Without; withoutFirst?: Without; withoutBoth?: Without }
 /** How profit after tax is reached in a projected year (planning mode). */
 /** `interestTL` is the interest charged on every term loan in the year: `interestNew` on the new term loans, `interestRunning`

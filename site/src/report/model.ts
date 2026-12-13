@@ -11,7 +11,7 @@ import type { LevelId } from '../../../engine/report-compose';
 import { ALL_ANSWERED, questionsLeft, verdictWords } from '../verdict';
 import { ASSUMED_SET, ASSUMPTIONS, COST_HEADS, HEADS, costsOf, MUDRA, PMEGP, REPORT_REVIEW_BY, limitAboveGap, mudraLevel, mudraShort, projectReport, workedLimit, WORKING_CAPITAL, type AboveGap, type Activity, type Area, type Category, type HeadId, type Report, type ReportInput, type ReportYear } from '../../../engine/report';
 import { parseAmount, parseMonth } from '../../../engine/parse';
-import { LEVELS, collateralNeeded, diagnose, levelFor, type Levels, type RatioCheck, type RatioId } from '../../../engine/ratios';
+import { LEVELS, collateralNeeded, diagnose, levelFor, partCure, type Levels, type RatioCheck, type RatioId } from '../../../engine/ratios';
 import { ratioRows, type RatioRow } from '../../../engine/ratio-set';
 import { carry, type Carry, type CloserId } from '../../../engine/capacity';
 import { fixOf } from '../../../engine/fix';
@@ -43,7 +43,7 @@ import type { Draft, Dropped, NoteId, SectionId } from '../../../engine/narrativ
 import type { CheckGroup, CheckLine } from '../CheckStep';
 import {
   inSentence, labelOf, listed, ratioAt, rowOf, upPct, upRupees, type BoardMove, type CheckRow, type ViableLine, type ViableView,
-  benchmarksNote, lakhFig, levelsOf, ratiosWord, type BenchmarkText,
+  benchmarksNote, cureText, lakhFig, levelsOf, ratiosWord, type BenchmarkText,
 } from '../board-model';
 
 export type Repayment = 'emi' | 'monthly' | 'stepped' | 'quarterly';
@@ -903,7 +903,9 @@ export function preview(s0: ReportState): ReportPreview {
   if (asks.length) return { needs: asks, flags: [] };
   const open = s.pending ? [pendingOf(s)[s.pending].need] : [];
   // The tables print the cast report (row CAST): parts that add to their totals; every check reads the engine's own.
-  const shown = castReport(r), lv = levelsOf(s.benchmarks), c = shown.cashShort, d = diagnose(r, x, 'fresh', lv), checks = d.checks.map((k) => rowOf(k)), own = benchmarksNote(d.checks);
+  const shown = castReport(r), lv = levelsOf(s.benchmarks), c = shown.cashShort, d = diagnose(r, x, 'fresh', lv), own = benchmarksNote(d.checks);
+  // FIND2 (D-POL-58): a part first year's DSCR under its benchmark sets no suggestion; the cure that fits goes with its note.
+  const cure = partCure(r, x, 'fresh', lv), checks = d.checks.map((k) => rowOf(k)).map((k) => (cure && k.id === 'dscrLowest' && k.partFirst ? { ...k, cure: cureText(cure) } : k));
   const sc = d.checks.find((k) => k.id === 'securityCover') as RatioCheck, need = sc.meets ? undefined : collateralNeeded(r, x, 'fresh', lv);
   const collateralNote = need === undefined ? undefined : need === 0
     ? `Security cover: the project’s own assets reach ${sc.level.toFixed(2)} without collateral.`

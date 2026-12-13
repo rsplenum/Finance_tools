@@ -782,10 +782,11 @@ describe('today\'s sales and a new line, on the page', () => {
 // plans are engine/solve.ts's, worked by hand in tests/solve.test.ts. Since D-POL-47 the three months of sales in 2026-27
 // are shown and their interest cover is not judged, so Borrow less, not offered before, passes too, and every plan asks
 // less. Since D-POL-49 the part year's current ratio sets nothing. Since CONV2 (D-POL-74) the next year's principal sits
-// in current liabilities, so the current ratio of 2027-28 on binds most moves: Borrow less is a loan of ₹47,05,000, a
-// holiday of 10 months and 84 instalments; Earn more a holiday of 9 months and the use from 63.8%; Balanced a loan of
-// ₹71,25,000, ₹1,23,000 of the promoters' money kept, a holiday of 8 months, 88 instalments and the use from 58.9%.
-// (Before CONV2: Borrow less ₹46,87,000 and a holiday of 9; Earn more a holiday of 10 and 54.5%; Balanced a larger loan, a
+// in current liabilities, so the current ratio of 2027-28 on binds most moves. Since D-POL-58 (FIND2) the part year's DSCR
+// sets nothing either, so no plan moves the holiday: Balanced keeps the loan, ₹10,52,000 of the promoters' money kept, 78
+// instalments and the use from 55.4%; Earn more 78 instalments and the use from 64.3%; Borrow less a loan of ₹49,45,000,
+// ₹3,00,000 kept and 84 instalments. (Before D-POL-58 the DSCR of 2026-27 bound the holiday: Borrow less a smaller loan
+// and a holiday of 10, Earn more a holiday of 9, Balanced a larger loan and a holiday of 8. Before CONV2: Borrow less ₹46,87,000 and a holiday of 9; Earn more a holiday of 10 and 54.5%; Balanced a larger loan, a
 // holiday of 9, 87 instalments and 55.3%. Before CONV3, with a flat limit, each asked less of the use and Borrow less a smaller cut. Before D-POL-49: Earn more the use at 85% and the price at ₹251.25; Balanced ₹56,33,000, a limit of
 // ₹17,00,000, 54 instalments and the use from 80.6%.) What the promoters bring more is read here two more ways: the
 // project's cost less the term loan, plus the money kept, after against before; and by hand (bringsByHand).
@@ -835,22 +836,22 @@ describe('Fix it for me on the page (FIX1)', () => {
     expect(v.nearest).toBeUndefined();
     // The moves are tests/solve.test.ts's by hand; the use rises as many points in every year, held to 85% at most.
     // Least strain first (MEND1, D-UX-176): each move's share of its way's room, added up (engine/solve.ts `strain`).
+    // Since D-POL-58 (FIND2) the part year's DSCR sets none of them: no plan moves the holiday any more.
     expect(v.plans.map((c) => [c.id, c.title, c.lines, c.passes, c.counts])).toEqual([
-      ['earnMore', 'Earn more', ['Holiday before the first instalment: 6 months → 9 months', 'Use of the capacity by year: 50%, 65%, 80% → 63.8%, 78.8%, 85%'],
+      ['balanced', 'Balanced', ['Your own money kept in the business: none → ₹10,52,000', 'Instalments: 72 → 78, a term of 7 years', 'Use of the capacity by year: 50%, 65%, 80% → 55.4%, 70.4%, 85%'],
         'Passes all 8 checks, and cash never runs out', 'Before: 4 of 8. Now: 8 of 8.'],
-      ['balanced', 'Balanced', ['Term loan: ₹75,00,000 → ₹71,25,000', 'Your own money kept in the business: none → ₹1,23,000', 'Holiday before the first instalment: 6 months → 8 months',
-        'Instalments: 72 → 88, a term of 8 years', 'Use of the capacity by year: 50%, 65%, 80% → 58.9%, 73.9%, 85%'],
+      ['earnMore', 'Earn more', ['Instalments: 72 → 78, a term of 7 years', 'Use of the capacity by year: 50%, 65%, 80% → 64.3%, 79.3%, 85%'],
         'Passes all 8 checks, and cash never runs out', 'Before: 4 of 8. Now: 8 of 8.'],
-      ['borrowLess', 'Borrow less', ['Term loan: ₹75,00,000 → ₹47,05,000', 'Holiday before the first instalment: 6 months → 10 months', 'Instalments: 72 → 84, a term of 7 years 10 months'],
+      ['borrowLess', 'Borrow less', ['Term loan: ₹75,00,000 → ₹49,45,000', 'Your own money kept in the business: none → ₹3,00,000', 'Instalments: 72 → 84, a term of 7 years 6 months'],
         'Passes all 8 checks, and cash never runs out', 'Before: 4 of 8. Now: 8 of 8.']]);
-    // By hand: Earn more's debtors at 63.8%, 23,59,726.03, pass the limit by 3,59,726.03, all of it margin; Balanced
-    // 71,25,000 × 11% × 7/12 = 4,57,187.50 of interest, 1,78,493.15 of margin at 58.9% and 1,23,000 kept: 6,52,430.65;
-    // Borrow less 3,01,904.17 of interest, no margin at 50% (debtors of 18,49,315.07 within the limit), 26,81,250 less:
-    // 26,15,654.17. The limit grows with the sales after the first year (CONV3), drawn from the bank, never the promoters,
-    // so these asks are the first year's.
-    const hand = [bringsByHand(7500000, 63.8, 0), bringsByHand(7125000, 58.9, 123000), bringsByHand(4705000, 50, 0)];
-    expect(hand.map((h) => h.toFixed(2))).toEqual(['359726.03', '652430.65', '2615654.17']);
-    expect((30000000 * 0.638 * 45) / 365 - 2000000).toBeCloseTo(359726.03, 2);
+    // By hand: Balanced 75,00,000 × 11% × 7/12 = 4,81,250 of interest, 49,041.10 of margin at 55.4% and 10,52,000 kept:
+    // 11,01,041.10; Earn more's debtors at 64.3%, 23,78,219.18, pass the limit by 3,78,219.18, all of it margin; Borrow
+    // less 3,17,304.17 of interest, no margin at 50% (debtors of 18,49,315.07 within the limit), 3,00,000 kept, 25,55,000
+    // less loan: 26,91,054.17. The limit grows with the sales after the first year (CONV3), drawn from the bank, never the
+    // promoters, so these asks are the first year's.
+    const hand = [bringsByHand(7500000, 55.4, 1052000), bringsByHand(7500000, 64.3, 0), bringsByHand(4945000, 50, 300000)];
+    expect(hand.map((h) => h.toFixed(2))).toEqual(['1101041.10', '378219.18', '2691054.17']);
+    expect((30000000 * 0.643 * 45) / 365 - 2000000).toBeCloseTo(378219.18, 2);
     v.plans.forEach((c, k) => {
       const more = Math.ceil(own(applySolution(SM, c).s) - own(SM) - 1e-6);
       expect([c.brings, more]).toEqual([more > 0 ? `You bring ₹${inr(more)} more.` : undefined, Math.ceil(hand[k] - 1e-6)]);
@@ -867,30 +868,28 @@ describe('Fix it for me on the page (FIX1)', () => {
       expect(inputOf(back)).toEqual(inputOf(SM));
       return changes.map((k) => `${k.label}: ${k.was} → ${k.now}`);
     });
-    expect(wrote).toEqual([['Use of the capacity: 50, 65, 80 → 63.8, 78.8, 85', 'Holiday: 6 → 9'],
-      ['Use of the capacity: 50, 65, 80 → 58.9, 73.9, 85', 'Your own money kept in the business:  → 1,23,000', 'Term loan: 75 L → 71,25,000', 'Instalments: 72 → 88', 'Holiday: 6 → 8'],
-      ['Term loan: 75 L → 47,05,000', 'Instalments: 72 → 84', 'Holiday: 6 → 10']]);
+    expect(wrote).toEqual([['Use of the capacity: 50, 65, 80 → 55.4, 70.4, 85', 'Your own money kept in the business:  → 10,52,000', 'Instalments: 72 → 78'],
+      ['Use of the capacity: 50, 65, 80 → 64.3, 79.3, 85', 'Instalments: 72 → 78'],
+      ['Your own money kept in the business:  → 3,00,000', 'Term loan: 75 L → 49,45,000', 'Instalments: 72 → 84']]);
   });
   it('keeps within the most the promoters can bring, and names what the nearest leaves short when none passes', () => {
     // The promoters bring ₹26,81,250 now (the cost of ₹1,01,81,250 less the loan). At ₹40,00,000 they can bring 13,18,750
-    // more: Earn more's 3,59,727 fits, Borrow less's 26,15,655 does not (bringsByHand). Balanced is sought again within the
-    // most, every trial past it refused (engine/solve.ts), so its path and its plan differ from the one above, though both
-    // fit: ₹6,27,000 kept, a limit of ₹19,00,000, the use from 55.4% and a price of ₹251.25. By hand: a year's sales of
-    // 1,20,000 × 0.554 × 251.25 = 1,67,03,100, debtors of 45 days 20,59,286.30, past the 19 L limit by 1,59,286.30;
-    // 97,00,000 + 4,81,250 + 1,59,286.30 − 75,00,000 + 6,27,000 − 26,81,250 = 7,86,286.30.
-    const sales40 = 120000 * 0.554 * 251.25, bal40 = 9700000 + 481250 + (sales40 * 45) / 365 - 1900000 - 7500000 + 627000 - 2681250;
-    expect([2681250 + 1318750, bringsByHand(4705000, 50, 0), bal40]).toEqual([4000000, expect.closeTo(2615654.17, 2), expect.closeTo(786286.30, 2)]);
-    expect(solvedOf({ ...SM, promotersMost: '40 L' })?.plans.map((c) => [c.id, c.brings])).toEqual([['earnMore', 'You bring ₹3,59,727 more.'], ['balanced', 'You bring ₹7,86,287 more.']]);
-    // At ₹27,00,000 they can bring 18,750 more: the 3,59,727 of Earn more above is past it, so Earn more takes some of its
-    // rise from the price instead (CONV3), and since CONV2 a longer repayment and prices rising 0.6% a year after the
-    // first: 53.6% use at ₹253.50, a year's sales of 1,20,000 × 0.536 × 253.50 = 1,63,05,120,
-    // debtors of 45 days 20,10,220.27, past the 20 L limit by 10,220.27, which fits. Before D-POL-49 none fitted there.
-    const sales27 = 120000 * 0.536 * 253.5;
-    expect([sales27, (sales27 * 45) / 365 - 2000000].map((n) => n.toFixed(2))).toEqual(['16305120.00', '10220.27']);
+    // more: Balanced's 11,01,042 and Earn more's 3,78,220 fit, Borrow less's 26,91,055 does not (bringsByHand), so the two
+    // that fit are the plans above.
+    expect([2681250 + 1318750, bringsByHand(4945000, 50, 300000)]).toEqual([4000000, expect.closeTo(2691054.17, 2)]);
+    expect(solvedOf({ ...SM, promotersMost: '40 L' })?.plans.map((c) => [c.id, c.brings])).toEqual([['balanced', 'You bring ₹11,01,042 more.'], ['earnMore', 'You bring ₹3,78,220 more.']]);
+    // At ₹27,00,000 they can bring 18,750 more: the 3,78,220 of Earn more above is past it, so Earn more takes some of its
+    // rise from the price instead (CONV3), a holiday to 8 months, a longer repayment and prices rising 0.2% a year after
+    // the first: 53.6% use at ₹253.75, a year's sales of 1,20,000 × 0.536 × 253.75 = 1,63,21,200, debtors of 45 days
+    // 20,12,202.74, past the 20 L limit by 12,202.74, with 4,81,250 of interest (seven months on the whole loan, the holiday
+    // past them), which fits. Before D-POL-49 none fitted there.
+    const sales27 = 120000 * 0.536 * 253.75;
+    expect([sales27, (sales27 * 45) / 365 - 2000000].map((n) => n.toFixed(2))).toEqual(['16321200.00', '12202.74']);
+    expect(9700000 + 481250 + (sales27 * 45) / 365 - 2000000 - 7500000 - 2681250).toBeCloseTo(12202.74, 2);
     expect(solvedOf({ ...SM, promotersMost: '27 L' })?.plans.map((c) => [c.id, c.lines, c.brings])).toEqual([['earnMore',
-      ['Holiday before the first instalment: 6 months → 10 months', 'Instalments: 72 → 117, a term of 10 years 7 months', 'Use of the capacity by year: 50%, 65%, 80% → 53.6%, 68.6%, 83.6%',
-        'Price: ₹250 → ₹253.50', 'Prices rise a year: 0% → 0.6%'],
-      'You bring ₹10,221 more.']]);
+      ['Holiday before the first instalment: 6 months → 8 months', 'Instalments: 72 → 126, a term of 11 years 2 months', 'Use of the capacity by year: 50%, 65%, 80% → 53.6%, 68.6%, 83.6%',
+        'Price: ₹250 → ₹253.75', 'Prices rise a year: 0% → 0.2%'],
+      'You bring ₹12,203 more.']]);
     const none = solvedOf({ ...SM, variablePct: '97' })!;
     expect(none.plans).toEqual([]);
     expect(none.nearest?.still.every((t) => /^[A-Z].* stays short$|^Cash still runs out in 20\d\d-\d\d$/.test(t.text) && t.field.startsWith('fld-') && !!t.box)).toBe(true);

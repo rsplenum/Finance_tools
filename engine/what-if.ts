@@ -119,6 +119,6 @@ export function lenderReadings(r: Report, c: Kind = 'fresh', lv?: Levels): Lende
     const y = by.get(p.fy);
     return y ? { ...p, pbdit: (p.pbdit as number) - y.guaranteeFee, interestOther: y.wcInterest } : p;
   });
-  const breaks = breakPoints(proj, loan, def, levelFor('dscrLowest', c, lv), start), all = allBorrowings(wcOnly, loan, def, start);
+  const breaks = breakPoints(proj, loan, def, levelFor('dscrLowest', c, lv), start, r.partFirst ? { skip: r.partFirst.fy } : {}), all = allBorrowings(wcOnly, loan, def, start);
   return { ...(breaks ? { breaks } : {}), ...(all ? { allBorrowings: all } : {}) };
 }

@@ -123,18 +123,28 @@ describe('the figure', () => {
     }
   });
 
-  it("Sample Metals: the part first year limits it, and the figure is that year's cash over the level, worked by hand", () => {
-    // 2026-27 holds three months of sales and the holiday's interest with the first instalments. Its cash for the loan
-    // does not move with the loan (a loss: no tax), and its debt service is the loan times a fixed share, so the largest
-    // loan is that cash ÷ 1.25 ÷ the share, rounded down to the thousand.
-    const c = got(S), y0 = at(S, S.loan.amount as number).years[0], y1 = at(S, c.carries).years[0];
-    expect(c.limitedBy).toEqual({ check: 'dscrLowest', fy: '2026-27' });
+  it("Sample Metals: the part first year's cash limits it, its DSCR shown and not judged (D-POL-58), worked by hand", () => {
+    // 2026-27 holds three months of sales and the holiday's interest with the first instalments. Its cash before the loan's
+    // service does not move with the loan (a loss: no tax; the interest before the first sale goes to the assets' cost),
+    // and its service is the loan times a fixed share, so the cash at its end runs out at that cash ÷ the share, rounded
+    // down to the thousand: 3,93,184.93 ÷ 0.0822917 = 47,77,943, so 47,77,000. Before D-POL-58 the part year's DSCR, 1.25
+    // on the same cash, bound it at 23,57,000; that DSCR is now shown on its own months and the lowest is judged from
+    // 2027-28 (1.72562 at the figure), which sets the bank's level the closers below meet.
+    const c = got(S), r0 = at(S, S.loan.amount as number), y0 = r0.years[0], r1 = at(S, c.carries), r2 = at(S, c.carries + 1000);
+    expect(c.limitedBy).toEqual({ check: 'cash', fy: '2026-27' });
     expect(y0.tax).toBe(0);
-    expect(y1.available).toBeCloseTo(y0.available, 6);
-    const share = y0.service / (S.loan.amount as number);
-    expect(c.carries).toBe(Math.floor(y0.available / 1.25 / share / 1000) * 1000);
-    expect(c.carries).toBe(2357000);
-    expect(c.how).toMatchObject({ fy: '2026-27', level: 1.25 });
+    const before = y0.cash + y0.service, share = y0.service / (S.loan.amount as number);
+    expect(r1.years[0].cash + r1.years[0].service).toBeCloseTo(before, 6);
+    expect(r1.years[0].service / c.carries).toBeCloseTo(share, 9);
+    expect(before.toFixed(2)).toBe('393184.93');
+    expect(c.carries).toBe(Math.floor(before / share / 1000) * 1000);
+    expect(c.carries).toBe(4777000);
+    // The bracket by fresh runs: ₹77.64 left at the figure, ₹4.65 short a thousand more.
+    expect([r1.cashShort, r1.years[0].cash.toFixed(2), r2.cashShort?.first, r2.cashShort?.need.toFixed(2)]).toEqual([undefined, '77.64', '2026-27', '4.65']);
+    // The part year's DSCR is far under 1.25 and shown; the lowest judged is 2027-28's.
+    expect(r1.years[0].available / r1.years[0].service).toBeLessThan(1.25);
+    expect([r1.lowest?.fy, r1.lowest?.dscr.toFixed(5)]).toEqual(['2027-28', '1.72562']);
+    expect(c.how).toMatchObject({ fy: '2027-28', level: 1.25 });
     expect(c.how.forInstalments).toBeCloseTo(c.how.available / 1.25, 6);
   });
 });
@@ -152,8 +162,9 @@ describe('the closers and the verdict', () => {
     const c = got(S);
     expect(c.verdict).toBe('closable');
     const closing = c.closers.filter((k) => k.closes);
-    expect(closing.map((k) => k.id).sort()).toEqual(['holiday', 'use']);
-    for (const k of closing) {
+    expect(closing.map((k) => k.id).sort()).toEqual(['holiday', 'own', 'use']);
+    // Your own money fits at the figure, not the loan asked: it is read on its own below.
+    for (const k of closing.filter((q) => q.id !== 'own')) {
       const y = k.input as ReportInput;
       expect(fits(y, c.asked)).toBe(true);
       expect(k.reaches).toBeGreaterThanOrEqual(c.asked);
@@ -177,9 +188,13 @@ describe('the closers and the verdict', () => {
     const h = c.closers.find((k) => k.id === 'holiday')?.input as ReportInput;
     expect(at(h, c.asked).average).toBeCloseTo(metalsYears(20).average, 9);
     expect(at({ ...h, loan: { ...h.loan, moratoriumMonths: 19 } }, c.asked).average).toBeCloseTo(metalsYears(19).average, 9);
-    // Your own money: the promoters' share was → becomes, at the figure; it does not close, the cut being past half the loan.
+    // Your own money: the promoters' share was → becomes, at the figure. Since D-POL-58 it closes: the cut, 75,00,000 −
+    // 47,77,000 = 27,23,000, is within half the loan (37,50,000), where the part year's DSCR had cut it past half before.
     const own = c.closers.find((k) => k.id === 'own');
-    expect(own).toMatchObject({ closes: false, reaches: c.carries });
+    expect(own).toMatchObject({ closes: true, reaches: c.carries });
+    expect(c.asked - c.carries).toBe(2723000);
+    expect(c.asked - c.carries).toBeLessThanOrEqual(c.asked / 2);
+    expect(fits(own?.input as ReportInput, c.carries)).toBe(true);
     expect(own?.to).toBeCloseTo(at(S, c.carries).finance.promoter, 6);
   });
 
@@ -196,7 +211,12 @@ describe('the closers and the verdict', () => {
     // Judged from the first full year (D-POL-47), a whole plan of Fix it for me works, so the verdict is closable.
     const weak: ReportInput = { ...S, variablePct: 75, fixedCosts: 4200000 };
     const c = got(weak), s = solve(weak) as Solved, p = s.plans.find((q) => q.works) as Solution;
-    expect([c.carries, c.verdict, c.nearest]).toEqual([0, 'closable', undefined]);
+    expect([c.carries, c.verdict, c.nearest]).toEqual([24000, 'closable', undefined]);
+    // 24,000 now (nil while the part year's DSCR was judged, D-POL-58): its last year, 2032-33, has ₹3,598 for the loan
+    // and its lowest DSCR is 1.29591 there at 24,000 and 1.24407 at 25,000, read by fresh runs; the cash is short at the
+    // least loan too, so it is the business's and never the loan's limit.
+    expect([at(weak, 24000).lowest?.fy, at(weak, 24000).lowest?.dscr.toFixed(5), at(weak, 25000).lowest?.dscr.toFixed(5)]).toEqual(['2032-33', '1.29591', '1.24407']);
+    expect(at(weak, 1).cashShort).toBeDefined();
     expect(c.closers.some((k) => k.closes)).toBe(false);
     // Read afresh, the plan meets every level and the cash lasts.
     const r = projectReport(p.input) as Report, d = diagnose(r, p.input, 'fresh');
@@ -277,7 +297,7 @@ describe('invariants over random fictional units', () => {
       n++;
       expect(b).toBeLessThanOrEqual(a);
     }
-    expect(n).toBeGreaterThan(12);
+    expect(n).toBeGreaterThanOrEqual(12); // 13 before D-POL-58: one case is now set by its cost
   }, 30000); // a search per rate: ~3 s alone, past the 5 s default when CI runs every file at once (as the two above)
 
   it('a longer term never carries less, where no later year has less cash for the loan', () => {

@@ -6,6 +6,7 @@
  */
 import DATA from './data/ratios.json';
 import { testedAverage } from './dscr';
+import { monthsFrom } from './loan';
 import { isNear, NEAR_PCT, levelFor, type Case, type Levels, type RatioId } from './ratio-set';
 import { projectReport, type Report, type ReportInput, type ReportYear } from './report';
 
@@ -101,7 +102,8 @@ function worstOf(ys: ReportYear[], f: (y: ReportYear) => number | undefined, at:
 }
 
 /** The years a ratio of the balance sheet or a cover is judged on (D-POL-47, D-POL-49): from a new unit's first full year
- * of sales; its part first year is shown and sets nothing. The DSCR reads every year (D-POL-30). */
+ * of sales; its part first year is shown and sets nothing. The average DSCR reads every year (D-POL-30); the lowest year's
+ * is the report's `lowest`, read from the first full year too (D-POL-58, FIND2). */
 export const judgedYears = (r: Report) => (r.partFirst ? r.years.filter((y) => y.fy !== r.partFirst?.fy) : r.years);
 
 /** The collateral's realisable sale value that brings every judged year's security cover to `level`, in closed form. */
@@ -172,7 +174,9 @@ export function diagnose(r: Report, x: ReportInput, c: Case = 'fresh', lv?: Leve
       continue;
     }
     if (d.id === 'dscrLowest') {
-      push(r.lowest ? { ...base, worst: r.lowest.dscr, fy: r.lowest.fy, meets: r.lowest.dscr >= level - EPS } : base);
+      // D-POL-58: judged from the first full year of sales (the report's `lowest`); a part first year that counts is shown beside.
+      const pf = first?.counted && first.dscr !== undefined && r.lowest && r.lowest.fy !== first.fy && r.partFirst ? { partFirst: { ...r.partFirst, value: first.dscr } } : {};
+      push(r.lowest ? { ...base, ...pf, worst: r.lowest.dscr, fy: r.lowest.fy, meets: r.lowest.dscr >= level - EPS } : base);
       continue;
     }
     if (d.id === 'tolTnw' || d.id === 'debtEquity') {
@@ -222,4 +226,32 @@ export function collateralNeeded(r: Report, x: ReportInput, c: Case = 'fresh', l
   // The report with that collateral must meet, and with a rupee less miss; a rupee's rounding either way is allowed.
   for (const m of [mv, mv + 1]) if (cover(m) >= level - EPS && !(cover(m - 1) >= level - EPS)) return m;
   return undefined;
+}
+
+/** FIND2 (D-POL-58): a new unit's part first year of sales whose DSCR counts and is below the lowest year's benchmark. It
+ * sets no suggestion; the cure that fits is offered instead: `holiday`, the repayment holiday (months) that puts the first
+ * instalment into the first full year, `next`. Worked from the report's schedule (the months from its first instalment to
+ * the April that opens `next`, in whole instalment periods), then the report run again with it: its first instalment must
+ * fall in `next`, moved by just those months, the term within the longest, no benchmark missed that was met and no cash
+ * short that was not. None when any of that fails; the page then names the start alone. */
+export interface PartCure { fy: string; months: number; dscr: number; level: number; next: string; holiday?: { from: number; to: number } }
+export function partCure(r: Report, x: ReportInput, c: Case = 'fresh', lv?: Levels): PartCure | undefined {
+  const p = r.partFirst, y = p && r.years.find((k) => k.fy === p.fy), next = r.years[1]?.fy;
+  if (!p || !y || !y.counted || y.dscr === undefined || !next) return undefined;
+  const level = levelFor('dscrLowest', c, lv);
+  if (y.dscr >= level - EPS) return undefined;
+  const out: PartCure = { fy: p.fy, months: p.months, dscr: y.dscr, level, next };
+  const first = r.debt.months.find((m) => m.instalment === 1);
+  if (!first || first.fy !== p.fy) return out;
+  const each = x.loan.frequency === 'quarterly' ? 3 : 1, m0 = x.loan.moratoriumMonths ?? 0;
+  const april = `${Number(p.fy.slice(0, 4)) + 1}-04`, shift = Math.ceil(monthsFrom(first.month, april) / each) * each, to = m0 + shift;
+  const t: ReportInput = { ...x, loan: { ...x.loan, moratoriumMonths: to } };
+  if (termMonths(t) > DATA.term.longestMonths) return out;
+  const run = projectReport(t);
+  if ('needs' in run || 'blocked' in run) return out;
+  const moved = run.debt.months.find((m) => m.instalment === 1);
+  if (!moved || moved.fy !== next || monthsFrom(first.month, moved.month) !== shift) return out;
+  const was = diagnose(r, x, c, lv).misses, now = diagnose(run, t, c, lv).misses;
+  if (now.some((id) => !was.includes(id)) || (run.cashShort && !r.cashShort)) return out;
+  return { ...out, holiday: { from: m0, to } };
 }

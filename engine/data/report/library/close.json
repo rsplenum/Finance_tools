@@ -77,10 +77,12 @@
       }
     },
     {
-      "id": "close", "v": 3, "rule": "ch.close",
+      "id": "close", "v": 4, "rule": "ch.close",
       "parts": {
         "text": [
+          { "when": ["reading.comfortable", "partLow"], "text": "[one?The proprietor asks|The partners ask] [wc?a term loan of {loan} and a working-capital limit of {wc}|a term loan of {loan}] for a project costing {cost}. On what the figures assume, the business pays the bank with room in every full year of sales[has.cases?, and Chapter 9 shows how much room is left if things go worse|]." },
           { "when": "reading.comfortable", "text": "[one?The proprietor asks|The partners ask] [wc?a term loan of {loan} and a working-capital limit of {wc}|a term loan of {loan}] for a project costing {cost}. On what the figures assume, the business pays the bank with room in every year[has.cases?, and Chapter 9 shows how much room is left if things go worse|]." },
+          { "when": ["reading.tight", "partLow"], "text": "[one?The proprietor asks|The partners ask] [wc?a term loan of {loan} and a working-capital limit of {wc}|a term loan of {loan}] for a project costing {cost}. On what the figures assume, the loan is paid in every full year of sales, with the least room in {dscr.low.fy}[has.cases?; Chapter 9 shows the money [one?{who}|the partners] would need to find if things go worse|]." },
           { "when": "reading.tight", "text": "[one?The proprietor asks|The partners ask] [wc?a term loan of {loan} and a working-capital limit of {wc}|a term loan of {loan}] for a project costing {cost}. On what the figures assume, the loan is paid in every year, with the least room in {dscr.low.fy}[has.cases?; Chapter 9 shows the money [one?{who}|the partners] would need to find if things go worse|]." },
           { "text": "[one?The proprietor asks|The partners ask] a term loan of {loan} for a project costing {cost}. On what the figures assume, the cash falls short of what is owed in {dscr.low.fy}; the report shows where, and by how much." }
         ]

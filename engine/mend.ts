@@ -61,7 +61,9 @@ export function causeOf(r: Report, d: Diagnosis): Cause | undefined {
   if (lowest?.meets !== false && average?.meets !== false) return undefined;
   const counted = r.years.filter((y) => y.counted && y.service > 0 && y.dscr !== undefined);
   if (!counted.length) return undefined;
-  const y = counted.reduce((a, b) => ((b.dscr as number) < (a.dscr as number) ? b : a));
+  // The part first year is shown, never judged (D-POL-58): the cause is the weakest year `r.lowest` reads.
+  const judged = counted.filter((x) => x.fy !== r.partFirst?.fy);
+  const y = (judged.length ? judged : counted).reduce((a, b) => ((b.dscr as number) < (a.dscr as number) ? b : a));
   const level = lowest?.level ?? (average?.level as number), dscr = y.dscr as number;
   const short = level * y.service - y.available, again = (level - dscr) * y.service;
   if (Math.abs(short - again) > 1) return undefined;
@@ -76,11 +78,12 @@ export function causeOf(r: Report, d: Diagnosis): Cause | undefined {
     serviceAverage, keptPer100: y.sales > 0 ? (y.available / y.sales) * 100 : 0 };
 }
 
-/** The DSCR bars a chart draws: each counted year's ratio, and the cash short of the level where it misses. */
+/** The DSCR bars a chart draws: each counted year's ratio, and the cash short of the level where it misses; none short
+ * in a part first year, shown and not judged (D-POL-58). */
 export interface Bar { fy: string; dscr: number; short: number; months: number }
 export function barsOf(r: Report, level: number): Bar[] {
   return r.years.filter((y: ReportYear) => y.counted && y.service > 0 && y.dscr !== undefined)
-    .map((y) => ({ fy: y.fy, dscr: y.dscr as number, short: Math.max(0, level * y.service - y.available), months: y.months }));
+    .map((y) => ({ fy: y.fy, dscr: y.dscr as number, short: y.fy === r.partFirst?.fy ? 0 : Math.max(0, level * y.service - y.available), months: y.months }));
 }
 
 // ---- The DSCR's check (MEND1b): the same count, cause, bars and locks, read from a DSCR plan (engine/dscr.ts) and its
