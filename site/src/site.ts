@@ -92,6 +92,8 @@ export const POLICY_DATE = '13-12-2026';
 export const CONTACT_EMAIL = 'support@arthaganit.com'; // Rahul, 13-12-2026: the domain address, forwarded to the Gmail by Cloudflare Email Routing
 export const GRIEVANCE_OFFICER = 'Gaurang Bhardwaj';
 /** Where Arthaganit is run from, on Contact only. The site names no firm or proprietorship: the name is Arthaganit (Rahul, 13-12-2026). */
+/** Who runs Arthaganit, on Contact only: the Razorpay account holder, shown as its review asks (Rahul, 13-12-2026). */
+export const RUN_BY = 'Neeti Pathak';
 export const TOWN = 'Moradabad, Uttar Pradesh';
 export const COURTS = 'Moradabad, Uttar Pradesh';
 /**
