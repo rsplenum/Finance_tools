@@ -10,21 +10,20 @@
  */
 import {
   BATHS, CITIES, EXTRAS, FLOORS, FLOORS_ADDED, PARTS, R, abstractOf, billOf, WORK_KINDS, architect, assumedSoFar, changeOf, choicesFor, levelName, levelRuns, extentRuns, overPackage, planRooms,
-  type ArchitectEstimate, type ArchitectInput, type Bhk, type Change, type Choice, type ExtraKind, type House, type Level, type LevelRuns, type ExtentRuns, type Line, type Part, type Room, type RoomKind, type SizeWord, type Stage, type WorkKind,
+  type ArchitectEstimate, type ArchitectInput, type Bhk, type Change, type Choice, type ExtraKind, type Level, type LevelRuns, type ExtentRuns, type Line, type Part, type Room, type RoomKind, type SizeWord, type Stage, type WorkKind,
 } from '../../../engine/architect';
 import { overdueNote, todayIso } from '../../../engine/review';
 import { CLASSES, FT_PER_M, LIBRARY_DATE, LIBRARY_REVIEW_BY, NOTES, PER, SOURCE, SPEND_SAVE, SQFT_PER_SQM, namesBrand, type ItemKind, type Note, type Unit } from '../../../engine/library';
 import { inr, lakhCrore, rupeesWords } from '../../../engine/util';
 import { fitted } from './choices';
-import { followed, misfits, steelBand, type Misfit } from '../../../engine/estimate-links';
-import { basementsOf, steelFor } from '../../../engine/architect-rules';
+import { followed, misfits, type Misfit } from '../../../engine/estimate-links';
 import { drawnOf, misfitDrawn, type DrawnView, type MisfitDrawn } from './drawing';
 import { shedDrawnOf, type ShedDrawn } from './shed-drawing';
 import { figureIn, scaleOf, unitHead } from '../money';
 import { castWithTotal } from '../../../engine/cast';
 
 export * from './plan-state';
-import { BHK_CHOICES, HOLDS_CHOICES, withTake, LEVEL_NAMES, dmy, groupKey, inputOf, planNeeds, plotRange, plotSideOf, qtyText, same, sideOf, sideRange, sideUnit, type Made, type PlanState } from './plan-state';
+import { BHK_CHOICES, HOLDS_CHOICES, boxRules, withTake, LEVEL_NAMES, dmy, groupKey, inputOf, planNeeds, qtyText, same, sideOf, sideRange, sideUnit, type Made, type PlanState } from './plan-state';
 
 
 // ---- Words ----
@@ -134,12 +133,8 @@ export interface PlanView {
   /** Typed figures the rest of the case no longer fits (UX-39.3), each with the values that fit and its one-tap fix. */
   /** The figures outside the usual rules, each with its drawing as typed beside the usual (MODE1c). */
   misfits: (Misfit & { drawn?: MisfitDrawn })[];
-  house?: HouseRuleView;
   /** A factory shed's width as the engine laid it out, in metres (EST9), held in Professional's box until typed over. */
   shed?: { w: string };
-  /** A commercial building's basements and whether it has lifts, as the engine took them (EST10), held in Professional's boxes until typed over. */
-  /** The rule's basements (the cars' need, never the typed count) and whether lifts are in: Professional's boxes. */
-  block?: { basements: string; lift: boolean };
   summary: string; title: string; kind: string; home: string; city: string; area: string; bhk: string; level: string;
   /** "Carpet area", or "Built-up area" for a new house: the area typed and the one the cost a sq ft is of. */
   areaName: string;
@@ -281,18 +276,17 @@ function viewOf(s: PlanState, e: ArchitectEstimate, runs: LevelRuns, ext: Extent
   const kind = e.part ? (PARTS.find((x) => x.id === e.part)?.name ?? WORK_KINDS[e.kind].label) : WORK_KINDS[e.kind].label, bhk = e.shed ? '' : e.block ? HOLDS_CHOICES.find((h) => h.value === e.block?.holds)?.label ?? '' : BHK_CHOICES.find((b) => b.value === e.bhk)?.label ?? e.bhk ?? '';
   const home = e.shed ? `${qtyText(e.shed.workers)} workers` : e.block ? `${e.block.floors} ${e.block.floors === 1 ? 'floor' : 'floors'}` : e.house ? (e.house.added ? `${FLOORS_ADDED[e.house.floors - 1].label} added` : FLOORS[e.house.floors - 1].label) : e.property === 'house' ? 'House' : 'Flat';
   const roomsNote = e.flags.find((f) => f.text.startsWith('With your sizes'))?.text, scale = scaleOf(e.total, 1);
-  const h = e.house, band = h && !h.added ? steelBand(h.floors) : undefined;
+  const plot = boxRules(s).plot;
   // Each note drawn as typed beside the same house with its usual figure taken: the engine's two estimates (MODE1c).
   const mis = misfits(inputOf(s), e).map((m) => {
     const u = architect(inputOf(withTake(s, m.take))), drawn = 'blocked' in u || 'needs' in u ? undefined : misfitDrawn(m.field, e, u, s.unit !== 'sqm');
     return drawn ? { ...m, drawn } : m;
   });
   return {
-    misfits: mis, ...(e.shed ? { shed: { w: qtyText(e.shed.ruleW) } } : {}), ...(e.block ? { block: { basements: String(basementsOf({ ...inputOf(s), basements: undefined }) ?? 0), lift: e.block.lifts > 0 } } : {}),
-    ...(h && band ? { house: { steel: qtyText(steelFor(h.floors)), band: `${qtyText(band.low)} to ${qtyText(band.high)}`, lift: h.floors >= R.house.lift.from, liftWhy: `A lift from ${R.house.lift.from} floors; the bye-laws ask for one from ${R.house.lift.atM} m.` } } : {}),
+    misfits: mis, ...(e.shed ? { shed: { w: qtyText(e.shed.ruleW) } } : {}),
     rooms: roomsOf(s, e), ...(roomsNote ? { roomsNote } : {}), shares: sharesOf(e),
     add: addOf(s, e), compare: compareOf(e, runs, sections), ...(change ? { change: changeText(change) } : {}),
-    ...(e.stages ? { stages: stageViews(e.stages), loan: e.house?.added ? 'extension' as const : 'construction' as const } : {}), ...(e.house && !e.house.added ? { plot: plotView(s, e.house) } : {}),
+    ...(e.stages ? { stages: stageViews(e.stages), loan: e.house?.added ? 'extension' as const : 'construction' as const } : {}), ...(e.house && !e.house.added && plot ? { plot } : {}),
     // Each answer kept on one line (no-break spaces inside it), so a phone wraps only between answers.
     summary: [kind, ...(e.shed ? [] : [home]), city, s.unit === 'sqm' ? `${qtyText(sqm)} sq m` : `${qtyText(sqft)} sq ft`, e.shed ? home : bhk, pkg].map((x) => x.replace(/ /g, '\u00a0')).join(' · '),
     title: e.part ? PART_TITLE[e.part] : TITLE[e.kind], kind, home, city, area, bhk, level: pkg, areaName: e.shed ? 'Floor area' : e.house || e.block ? 'Built-up area' : 'Carpet area', perName: PER_NAME[e.per],
@@ -387,13 +381,6 @@ function stageViews(st: Stage[]): StageView[] {
   return st.map((x) => { upTo += x.share; return { id: x.id, name: x.name, what: x.what, amount: rupees(x.amount), n: x.amount, share: pct(x.share), upTo: pct(upTo), part: x.share, by: upTo }; });
 }
 /** The plot's fields: as typed, the planned sides for the placeholders, and why a typed size is not used yet. */
-function plotView(s: PlanState, h: House): PlotView {
-  const ft = s.unit !== 'sqm', side = (m: number) => qtyText(ft ? m * FT_PER_M : m), m = R.house.plot, unit = sideUnit(s.unit);
-  const [lo, hi] = plotRange(s.unit), l = plotSideOf(s.plot.l, s.unit), b = plotSideOf(s.plot.b, s.unit), any = !!(s.plot.l.trim() || s.plot.b.trim());
-  const bad = !any ? undefined : l === null || b === null ? `Out of range. Type each side from ${lo} to ${hi} ${unit}.` : l === undefined || b === undefined ? 'One side is missing. Type both sides.' : undefined;
-  return { l: s.plot.l, b: s.plot.b, planned: { l: side(h.l + m.front + m.rear), b: side(h.b + 2 * m.side) }, own: h.plot.own, ...(bad ? { bad } : {}) };
-}
-
 /** Compare: each section that is on, and the total, at the five levels; the estimate's own level marked, and its own amount where it differs. */
 function compareOf(e: ArchitectEstimate, runs: LevelRuns, sections: SectionView[]): CompareView {
   const cells = (ns: number[], at: number): CompareCell[] => ns.map((n, i) => ({ text: lakhs(n), full: rupees(n), n, mine: i + 1 === at }));

@@ -18,6 +18,7 @@ import { xlsxOf } from '../site/src/doc/xlsx';
 import {
   EMPTY_PLAN, areaLabel, lakhs, roundRupees, floorsQuestion, drawerBrands, drawerView, inputOf, planNeeds, planPreview, withItem, withKind, withLevel, withPlotReset, withPlotSide, withAttached, withBalcony, withBathAdded, withBathTakenOut, withBedroomAdded, withExtra, withBedroomTakenOut, withBhk, withRoomLevel, withRoomReset, withRoomSide, withRoomWord, withSection, withSewer, withSlider, withUnit, type PlanState,
 } from '../site/src/estimate/plan-model';
+import { boxRules } from '../site/src/estimate/plan-state';
 import { billDoc, billFileName, planDoc, planDocStatus, planFileName } from '../site/src/estimate/plan-document';
 import { BRAND_NOTICE, BRAND_NOTICE_SHORT, SITE_NAME } from '../site/src/site';
 import { docxLines, formulaParts, pdfPages, workbook } from '../scripts/read-doc.mjs';
@@ -227,6 +228,11 @@ describe('a new house on the page (D-UX-23)', () => {
   });
   it('E5: the plot typed in ft, in the page\'s unit; one side alone or out of range is not passed on, and says why; back to the planned plot', () => {
     expect(view(HOUSE).plot).toEqual({ l: '', b: '', planned: { l: '50.12', b: '34.85' }, own: false });
+    // UX-48.1: the plot, the lift and the steel are known from the floors and the area, so Professional's boxes show on the
+    // first pass, before the bedrooms or the level are in; the same plot as the finished estimate's.
+    const early = boxRules({ ...HOUSE, bhk: undefined, level: undefined });
+    expect(early.plot).toEqual(view(HOUSE).plot);
+    expect(early.house).toMatchObject({ lift: false, steel: '3.5', band: '3 to 4' });
     const half = withPlotSide(HOUSE, 'l', '40'), both = withPlotSide(half, 'b', '30');
     expect(inputOf(half).plot).toBeUndefined();
     expect(view(half).plot?.bad).toBe('One side is missing. Type both sides.');

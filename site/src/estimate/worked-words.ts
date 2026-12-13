@@ -51,11 +51,8 @@ export const E = {
   /** The reading's words when a part of the work alone is taken (UX-27): the part, then the level. */
   partAt: (part: string, level: string) => `${part} at ${level}`,
   extentWhy: 'The usual work for this kind; take less or more.',
-  /** Before the six answers, under The rooms: what is assumed so far, and when the plan is drawn. */
+  /** Before the answers are in, under The rooms: when the plan is drawn. */
   planLater: 'The plan is drawn to scale once the six questions are answered.',
-  early: 'Assumed so far',
-  /** Professional's rows on a step (UX-39.2): the assumptions it makes that have no box, marked once over the list. */
-  alsoAssumed: 'Assumed here',
   download: 'Download the estimate',
   budget: 'Fit my budget',
   // MODE2b: the height and the plot drawn under The rooms are changed in their own boxes under The home, in Professional.
@@ -63,7 +60,7 @@ export const E = {
   downloadTitle: 'Your estimate as PDF, Excel or Word',
   undo: 'Undo', over: 'Start over', overDone: 'Started over.',
   /** Each question by a short name, for what is still needed. */
-  named: { work: 'The work', floors: 'Floors', home: 'Flat or house', city: 'City', area: 'Area', bhk: 'Bedrooms', level: 'Level', rooms: 'Rooms', workers: 'Workers', holds: 'What it holds' } as Record<string, string>,
+  named: { work: 'The work', floors: 'Floors', home: 'Flat or house', city: 'City', area: 'Area', bhk: 'Bedrooms', level: 'Level', rooms: 'Rooms', workers: 'Workers', holds: 'What it holds', basements: 'Basements' } as Record<string, string>,
   wait: 'Working it out',
   still: 'Still to answer',
   typed: 'Have a contractor’s quotation?',

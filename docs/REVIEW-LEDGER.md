@@ -850,6 +850,15 @@ Answered by one working DSCR page on the real engine, the reference for every to
 
 ## Estimate
 
+**UX-48 (13-12-2026), Rahul in chat, seven phone screenshots of /estimate, a commercial building (Delhi NCR, 500 sq m, 2 floors, shops and offices, Professional), row EST10c:** "Something is seriously wrong here."
+
+| # | Point | Answered | Skill |
+|---|---|---|---|
+| UX-48.1 | "Going through the first time it doesn't ask for basement however when you go back suddenly it shows basement and lifts." | Done: the Professional boxes waited for the finished estimate, which needs the level, asked a step later; their rules now come from the answers so far (`boxRules`, plan-state.ts), so the lifts box shows on the first pass. The same class fixed for the new house's lift, steel and plot boxes | smooth-flow |
+| UX-48.2 | "It should ask for basements like it is asking for number of floors." | Done: "How many basements?" asked on the Building step in both ways, beside the floors, never assumed; blank or out of range is named before the step is left; under the box, what the parking needs ("Its 18 cars need 2 basements, 10 parked in the open"). Commercial asks seven (Rahul raised it). The Pro basements box removed | smooth-flow |
+| UX-48.3 | "Filling 1 in basement cell and filling 2 in basement cell, causes the estimate to double and triple in amount as opposed to basement 0." | Answered, no double count: each basement is a whole floor, half the area above the ground (250 sq m here), dug, walled, waterproofed and sprinkled, about ₹24,900 a sq m against ₹30,600 above. Delhi, 500 sq m, 2 floors: 0, 1, 2 basements = ₹1,53,07,627, ₹2,15,32,187, ₹2,75,27,577 (worked line by line from the engine and its second computation); the screenshot's 1.79 Cr also had ₹8 L of lifts. The digging and sprinkler rates may run high: row EST10d | money-maths-checks |
+| UX-48.4 | "Remove the assumed here or if you want to display it make it a field in professional mode that professionals can fill. Don't clutter my UI with these warnings." **Again** in part: UX-39.2 asked Professional to show each assumption editable; the ones not yet editable were left as a read-only list | Done: the "Assumed here" and "Assumed so far" lists gone from every step; an assumption shows only as a box Professional can fill (the rest are EST10b); the full list stays in the data review | walk-and-space |
+
 **E-3 (01-12-2026), Rahul in chat with a desktop screenshot of the estimate (the Pune flat, Simple, the answer), a recording of reboot.studio and a recording of an estimate walk (Chennai, interiors, 4 BHK, Bespoke). Row EST3 (`docs/rows/EST3.md`).**
 
 | # | Point | Answered | Skill |

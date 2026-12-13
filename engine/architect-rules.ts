@@ -57,6 +57,11 @@ export function blockShows(input: Partial<ArchitectInput>): ReturnType<typeof bl
 }
 /** The kg of steel for each sq ft of a house of so many floors: the tall house's rule from its floors up, else the rule of thumb. */
 export const steelFor = (floors: number, added = false): number => (!added && floors >= R.house.tall.from ? R.house.tall.steel : R.house.thumb.steel);
+/** The steel a sq ft that fits a house of so many floors: the band the rules give (`house.tall.bands`). */
+export function steelBand(floors: number): { low: number; high: number } {
+  const band = R.house.tall.bands.find((b) => b.upTo === undefined || floors <= b.upTo) ?? R.house.tall.bands[R.house.tall.bands.length - 1];
+  return { low: band.low, high: band.high };
+}
 /** An extension's floors being added on top (E5b): one or two. */
 export const FLOORS_ADDED: { n: number; label: string }[] = R.house.extension.floors.map((n) => ({ n, label: n === 1 ? 'One floor' : 'Two floors' }));
 /** Whether a kind of work builds a house's floors: a new house, or an extension's floors on top. */
