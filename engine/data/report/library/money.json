@@ -20,8 +20,10 @@
       "id": "timeline.reading", "v": 3, "rule": "ch.timeline",
       "parts": {
         "text": [
+          { "when": ["expansion", "beforeSales", "idcLump"], "text": "In these months the new line earns nothing, while the business runs on. The interest due on the loan meanwhile, {idc}, is owed on the loan until the holiday ends, paid then in one sum, and counted in the cost of the project." },
           { "when": ["expansion", "beforeSales", "idcAdded"], "text": "In these months the new line earns nothing, while the business runs on. The interest due on the loan meanwhile, {idc}, is added to the loan and counted in the cost of the project." },
           { "when": ["expansion", "beforeSales"], "text": "In these months the new line earns nothing, while the business runs on. The interest due on the loan meanwhile, {idc}, is paid from the business’s own earnings and counted in the cost of the project." },
+          { "when": ["beforeSales", "idcLump"], "text": "In these months the unit earns nothing. The interest due on the loan meanwhile, {idc}, is owed on the loan until the holiday ends, paid then in one sum, and counted in the cost of the project." },
           { "when": ["beforeSales", "idcAdded"], "text": "In these months the unit earns nothing. The interest due on the loan meanwhile, {idc}, is added to the loan and counted in the cost of the project." },
           { "when": "beforeSales", "text": "In these months the unit earns nothing. The interest due on the loan meanwhile, {idc}, is paid by [one?{who}|the partners] and counted in the cost of the project." },
           { "text": "Sales start in {start}, the month the loan is first drawn: there are no months without earnings." }
@@ -38,7 +40,7 @@
         "head.backs": "What backs it",
         "building": [{ "when": "quote.building", "text": "On the {quote.building}" }, { "text": "[one?The proprietor’s|The partners’] own figure" }],
         "machinery": [{ "when": "quote.machinery", "text": "On the {quote.machinery}" }, { "text": "[one?The proprietor’s|The partners’] own figure" }],
-        "idc": [{ "when": "idcAdded", "text": "Before the first sale; added to the loan" }, { "when": "expansion", "text": "Before the new line’s first sale; paid from the business’s own earnings" }, { "text": "Before the first sale; paid by [one?{who}|the partners]" }],
+        "idc": [{ "when": "idcLump", "text": "Before the first sale; owed on the loan, paid in one sum when the holiday ends" }, { "when": "idcAdded", "text": "Before the first sale; added to the loan" }, { "when": "expansion", "text": "Before the new line’s first sale; paid from the business’s own earnings" }, { "text": "Before the first sale; paid by [one?{who}|the partners]" }],
         "margin": "[one?The proprietor’s|The owners’] share of the money held in stock and owed by buyers",
         "promoter": "[one?The proprietor|The partners]",
         "promoter.note": "{promoter.pct} of the cost",

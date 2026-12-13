@@ -20,7 +20,9 @@ import { LENDER, WC_BOOKS_LABELS, type WcBooks } from '../../../engine/lender';
 import { STEPPED } from '../../../engine/loan';
 import { parseMonth } from '../../../engine/parse';
 import { rs } from '../../../engine/util';
-import { BORROWERS, COMPANY_REGULAR, TAX_STATUS, borrowerOf } from '../../../engine/tax';
+import { BORROWERS, TAX_STATUS, borrowerOf } from '../../../engine/tax';
+import { CompanyRegime } from '../CompanyRegime';
+import { LoanDraws } from '../LoanDraws';
 import TAX_FILE from '../../../engine/data/tax.json';
 import { autofill, BUTTON, CellInput, Choice, docLink, focusBox, Folded, HINT, Section, SelectField, SourceNote, STATE, TextField, Tick, InAppNote, yearsIn } from '../fields';
 import { Downloads } from '../Downloads';
@@ -140,24 +142,11 @@ function LoanDrawn({ s, update, bare }: { s: State; update: Update; bare?: boole
   const l = s.loan, hol = numberOf(l.moratoriumMonths) ?? 0, D = W.draws;
   if (hol <= 0) return null;
   const set = (patch: Partial<LoanText>) => update((x) => ({ ...x, loan: changeLoan(x.loan, patch) }));
-  const draws = l.draws ?? [], setDraw = (i: number, k: keyof DrawText) => (v: string) => set({ draws: draws.map((d, j) => (j === i ? { ...d, [k]: v } : d)) });
+  const draws = l.draws ?? [];
   const inner = <>
     <Choice name="fld-loan-purpose" legend={D.purpose} value={l.purpose ?? 'in-use'} columns onChange={(v) => set({ purpose: v === 'in-use' ? undefined : v })}
       options={[{ value: 'in-use', label: D.inUse, hint: D.inUseHint }, { value: 'new-asset', label: D.newAsset, hint: D.newAssetHint }]} />
-    <fieldset id="fld-draws" data-testid="draws" class="mt-4">
-      <legend class="text-sm font-medium text-ink">{D.draws}</legend>
-      <p class={`mt-1 ${HINT}`}>{draws.length ? D.rest : D.once}</p>
-      {draws.map((d, i) => <div key={i} class="mt-3 grid items-end gap-3 sm:grid-cols-2">
-        <TextField id={`fld-draw-month-${i + 1}`} type="month" label={D.month(i + 2)} hint={D.monthHint} value={d.month}
-          onCommit={setDraw(i, 'month')} said={notUnderstood(d.month, parseMonth, '2026-08')} />
-        <TextField id={`fld-draw-pct-${i + 1}`} label={D.pct} unit="%" inputMode="decimal" value={d.pct}
-          onCommit={setDraw(i, 'pct')} said={notUnderstood(d.pct, numberOf, '40')} />
-      </div>)}
-      <div class="mt-3 flex flex-wrap gap-2">
-        <button type="button" data-testid="add-draw" class={BUTTON} onClick={() => set({ draws: [...draws, { month: '', pct: '' }] })}>{D.add}</button>
-        {draws.length > 0 && <button type="button" data-testid="remove-draw" class={BUTTON} onClick={() => set({ draws: draws.length > 1 ? draws.slice(0, -1) : undefined })}>{D.remove}</button>}
-      </div>
-    </fieldset>
+    <LoanDraws draws={l.draws} onChange={(draws) => set({ draws })} />
   </>;
   if (bare) return inner;
   return <details id="loan-drawn" data-testid="loan-drawn" open={!!l.purpose || draws.length > 0} class="mt-4 rounded-card border border-line p-3">
@@ -166,14 +155,9 @@ function LoanDrawn({ s, update, bare }: { s: State; update: Update; bare?: boole
   </details>;
 }
 
-/** DSCR8c (Q2, C2): a company's regime, the concessional rate of section 200 unless a regular rate is picked. */
-function CompanyRegime({ s, update }: { s: State; update: Update }) {
-  if (borrowerOf(s.borrower)?.id !== 'company') return null;
-  const R = W.regime;
-  return <div class="mt-3"><Choice name="fld-company-regime" legend={R.legend} value={s.companyRegime ?? 'concessional'} columns
-    onChange={(v) => update((x) => ({ ...x, companyRegime: v === 'concessional' ? undefined : v }))}
-    options={[{ value: 'concessional', label: R.concessional, hint: R.concessionalHint }, ...COMPANY_REGULAR.map((b) => ({ value: b.id, label: b.label, hint: b.who }))]} /></div>;
-}
+/** DSCR8c (Q2, C2): a company's regime, the concessional rate of section 200 unless a regular rate is picked (shared part). */
+const Regime = ({ s, update }: { s: State; update: Update }) =>
+  <CompanyRegime id="fld-company-regime" company={borrowerOf(s.borrower)?.id === 'company'} value={s.companyRegime} onChange={(companyRegime) => update((x) => ({ ...x, companyRegime }))} />;
 
 /**
  * DSCR7, point 5: a business with audited years is never asked which year its figures start in (Rahul, 25-11-2026,
@@ -426,7 +410,7 @@ function RowFields({ s, r, mode, years, update, titled, skip }: { s: State; r: R
     {mode === 'borrower' && <p data-testid="tax-by" class="mt-2 text-sm text-ink">{by
       ? `Worked out each year for a ${by.label.toLowerCase()}: ${BORROWER_CHOICES.find((b) => b.id === by.id)?.tax}.`
       : 'Say who the borrower is, at the top of this section.'}</p>}
-    {mode === 'borrower' && <CompanyRegime s={s} update={update} />}
+    {mode === 'borrower' && <Regime s={s} update={update} />}
     {mode === 'emi' && <RunningFields s={s} update={update} />}
     {mode === 'from' && <div class="mt-2 grid gap-3 sm:grid-cols-2">
       <div>

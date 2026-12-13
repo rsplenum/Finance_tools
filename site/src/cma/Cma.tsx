@@ -18,6 +18,7 @@ import { W } from './words';
 import { SideBySide, Y, YearByYear, type YearItem } from '../worked/YearByYear';
 import { SHARED } from '../words';
 import { BORROWERS } from '../../../engine/tax';
+import { CompanyRegime } from '../CompanyRegime';
 import { ALL_ANSWERED, questionsLeft, verdictWords, workWords } from '../verdict';
 import { RatioYears } from '../worked/RatioYears';
 import { fyLabels, type HeadId, type YearId } from '../../../engine/cma';
@@ -82,6 +83,7 @@ export function TaxByBox({ s, update, was }: { s: CmaState; update: Update; was:
     <Choice name="fld-cma-taxby" legend={SHARED.borrower} options={BORROWERS.map((b) => ({ value: b.id, label: b.label }))} value={s.taxBy || undefined}
       onChange={(taxBy) => update((x) => ({ ...x, taxBy }))} />
     <p class={HINT}>{was('fld-cma-taxby') ?? W.taxByHint}</p>
+    <CompanyRegime id="fld-cma-regime" class="mt-4" company={s.taxBy === 'company'} value={s.companyRegime} onChange={(companyRegime) => update((x) => ({ ...x, companyRegime }))} />
     {s.taxBy === 'firm' && <PartnersBoxes id="fld-cma-partners" class="mt-4 max-w-xl" value={s.partners} onChange={(f) => update((x) => ({ ...x, partners: f(x.partners ?? {}) }))} />}
   </div>;
 }

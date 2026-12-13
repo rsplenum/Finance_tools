@@ -16,16 +16,6 @@ export const W = {
     purpose: 'What does the loan buy?',
     inUse: 'Something already in use', inUseHint: 'Or working capital: the holiday’s interest is a cost of its years.',
     newAsset: 'An asset first used after the holiday', newAssetHint: 'Its holiday’s interest goes into the asset’s cost, claimed for tax only through depreciation.',
-    draws: 'Drawn in stages?',
-    once: 'Taken as drawn whole in the month first drawn. Add a later draw if it comes in stages.',
-    rest: 'The first draw is what the later ones leave.',
-    month: (n: number) => `Month of draw ${n}`, monthHint: 'Inside the holiday, like 2026-08.', pct: 'Share of the loan, %',
-    add: 'Add a later draw', remove: 'Remove the last draw',
-  },
-  /** DSCR8c (Q2): a company's regime. */
-  regime: {
-    legend: 'The company’s tax regime',
-    concessional: 'Concessional, section 200', concessionalHint: 'About 25.17% in all, with no deductions; taken when not said.',
   },
   /** DRAW2 (D-POL-54): a proprietor's drawings, under More options, the report's words (`fld-drawings`). */
   drawings: {

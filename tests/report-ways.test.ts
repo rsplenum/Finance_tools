@@ -105,11 +105,12 @@ describe('the report: one form, two ways (MODE3)', () => {
     // A firm that makes goods, a new unit, the limit worked out, nothing backing the loan beyond the project.
     expect(more).toEqual({
       who: { assumed: 0, yours: 0, optional: 1 }, cost: { assumed: HEADS.length - simpleCostOf(S).length, yours: 0, optional: 0 },
-      loan: { assumed: 6, yours: 0, optional: 1 }, security: { assumed: 0, yours: 0, optional: 0 }, wc: { assumed: 4, yours: 0, optional: 0 },
+      // DSCR8f: the later draws inside the holiday, optional under the loan.
+      loan: { assumed: 6, yours: 0, optional: 2 }, security: { assumed: 0, yours: 0, optional: 0 }, wc: { assumed: 4, yours: 0, optional: 0 },
       sales: { assumed: 3, yours: 0, optional: 0 }, costs: { assumed: 1, yours: 0, optional: 1 },
       words: { assumed: 0, yours: 0, optional: 2 },   // the lender and who prepared it, on the cover, with the write-up (POL7)
     });
-    expect(moreWords(more.loan)).toBe('6 filled for you, 1 optional');
+    expect(moreWords(more.loan)).toBe('6 filled for you, 2 optional');
     expect(moreWords({ assumed: 9, yours: 1, optional: 1 })).toBe('9 filled for you, 1 yours, 1 optional');
     expect(moreWords({ assumed: 0, yours: 0, optional: 0 })).toBeUndefined();
     // A link to a box only Professional shows turns Professional on first; a question both ways ask does not.

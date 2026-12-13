@@ -54,7 +54,8 @@
       "shown": "The concessional regime of section 200 of the Income-tax Act, 2025 (section 115BAA of the 1961 Act)",
       "why": "No regime was given, so the concessional one is taken, the rate a company may choose under section 200. The regular rates are higher, so on them the DSCR would be lower: the borrower's CA confirms the regime",
       "brief": "The concessional regime, section 200",
-      "reason": "The concessional rate is taken until the company's regime is given; the regular rates are higher."
+      "reason": "The concessional rate is taken until the company's regime is given; the regular rates are higher.",
+      "decided": "D-POL-30 (29-11-2026): the stated assumption on the DSCR; said on the report, the CMA and the projections, each with the regular rate to pick, from DSCR8f (13-12-2026)"
     },
     {
       "id": "margin",

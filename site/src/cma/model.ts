@@ -4,6 +4,7 @@
  * Pure, no DOM. Figures: engine/cma.ts only.
  */
 import { partnersIn, type PartnersText } from '../partners-in';
+import { taxByWho } from '../../../engine/tax';
 import { ALL_ANSWERED, questionsLeft } from '../verdict';
 import { ratioRows, type RatioRow } from '../../../engine/ratio-set';
 import { levelsOf as levelsTyped } from '../board-model';
@@ -30,6 +31,9 @@ export interface CmaState {
   benchmarks?: BenchmarkText;
   /** Who runs the business (LAW1, X3, More options): an id in engine/data/tax.json, or '' for the books' share of tax. */
   taxBy?: string;
+  /** DSCR8f (D-POL-30): a company's regular rate's id (engine/data/tax.json `companyRegular`); absent, the concessional
+   * regime of section 200, the stated assumption (defaults.json `companyTax`). */
+  companyRegime?: string;
   /** T13 (LAW1b), More options, for a firm: its partners’ pay and interest a year, and the rate the deed pays (`site/src/Partners.tsx`). */
   partners?: PartnersText;
   /** TAX1's leftover, More options: the losses the latest return carries into the estimate's year, as typed (`site/src/Losses.tsx`). */
@@ -66,7 +70,7 @@ export function inputOf(s: CmaState): CmaInput {
   // Intangibles only where typed; one typed but not understood is NaN, so the engine asks it again.
   const intangibles = Object.fromEntries(YEARS.filter((y) => s.intangibles[y.id]?.trim()).map((y) => [y.id, amountOf(s.intangibles[y.id]) ?? NaN]));
   return { startYear: s.startYear, figures, existingLimit: amountOf(s.existingLimit), quasiEquity: s.quasi, ...(collateral !== undefined ? { collateral } : {}),
-    ...(Object.keys(intangibles).length ? { intangibles } : {}), ...(s.taxBy ? { taxBy: s.taxBy } : {}),
+    ...(Object.keys(intangibles).length ? { intangibles } : {}), ...(s.taxBy ? { taxBy: taxByWho(s.taxBy, s.companyRegime) } : {}),
     ...(s.taxBy === 'firm' && partnersIn(s.partners) ? { partners: partnersIn(s.partners) } : {}),
     ...(lossesOfText(s.losses) ? { lossesBefore: lossesOfText(s.losses) } : {}) };
 }
