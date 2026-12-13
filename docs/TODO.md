@@ -11,7 +11,7 @@ Every row below was written before Rahul's last word on the two ways (D-UX-435, 
 
 | Row | What Rahul gets | Size, effort, model | Plan file; skills |
 |---|---|---|---|
-| EST9 | The construction estimate for a factory (UX-20.1) | L, Extra, Opus (Rahul, 13-12-2026: no Fable) | `docs/REVIEW-LEDGER.md` UX-20.1; brief-first, smooth-flow, walk-and-space |
+| EST9b | The factory shed's drawing and its last two rates: a plan and a cut of the shed drawn from the engine's `Shed` (spans, frames, eaves, shutters, office and toilets) under The shed, as the house's `Drawn`; the labour for concrete and for brickwork priced from a dated source (both now named as left out of the total); the level names and the work step's why read for a shed as well as a home ("What most new flats are sold with") | M, High, Opus | `docs/rows/EST9.md`; home-plan, show-dont-tell, money-maths-checks |
 | CONV3 | The working-capital limit and its interest grow with the business | M, high, Opus | `docs/CONVENTIONS.md` "The fix rows", CONV3; money-maths-checks, loan-cash-model |
 | CONV2 | One definition of each ratio in the report and the CMA; interest cover after depreciation (D-POL-57) | M, high, Opus | `docs/CONVENTIONS.md` "The fix rows", CONV2; money-maths-checks, loan-cash-model |
 | PROVE6 | The report's "what would mend it" misses a level and offers no change (4 businesses in `docs/PROVE.md`); its least case met when tried again in PROVE1, so find the world that shows it first | S, high, Opus | `docs/PROVE.md`, `engine/viable.ts`; money-maths-checks |

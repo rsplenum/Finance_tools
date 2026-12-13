@@ -1277,9 +1277,12 @@ interface ArchitectInput {
   lift?: boolean;
   /** For a new house or an extension: the kg of steel a sq ft, over the rule's; Professional's (UX-39.2). */
   steel?: number;
+  /** For a factory shed (EST9): the workers on its largest shift, for its toilets and water; and its width across the frames, Professional's. */
+  workers?: number;
+  widthM?: number;
 }
 
-type WorkKind = 'build' | 'extend' | 'renovate' | 'interiors';
+type WorkKind = 'build' | 'extend' | 'renovate' | 'interiors' | 'factory';
 
 type Part = 'kitchen' | 'bathrooms' | 'paint';
 

@@ -6,7 +6,7 @@
  */
 import { ALL_ANSWERED, questionsLeft } from '../verdict';
 import {
-  BATHS, BHKS, CITIES, EXTRAS, FLOORS, FLOORS_ADDED, LEVELS, PLOT_SIDE, R, ROOM_SIDE, STEEL, SIZE_WORDS, bathsOf, bedroomsOf, WORK_KINDS, PARTS, architectNeeds, builds, lifted, wordName, extentsOf, extentSections,
+  BATHS, BHKS, CITIES, EXTRAS, FLOORS, FLOORS_ADDED, LEVELS, PLOT_SIDE, R, ROOM_SIDE, STEEL, SIZE_WORDS, bathsOf, bedroomsOf, WORK_KINDS, WORKERS, SHED_LEAST_SQM, PARTS, architectNeeds, builds, lifted, wordName, extentsOf, extentSections,
 } from '../../../engine/architect-rules';
 import type { ArchitectInput, Bhk, ExtraKind, Level, Part, SizeWord, WorkKind } from '../../../engine/architect';
 import { parseAmount } from '../../../engine/parse';
@@ -54,6 +54,8 @@ export interface PlanState {
   lift?: boolean;
   /** A new house's steel in kg a sq ft as typed, in Professional (UX-39.2); empty or absent, the rule's. */
   steel?: string;
+  /** A factory shed (EST9): its workers as typed; its width in metres as typed in Professional, empty for the rule's. */
+  workers?: string; width?: string;
   /** The last change to the estimate, for What changed: its words, and the engine's input before and after it. */
   change?: Made;
   doc: PlanFacts;
@@ -72,6 +74,7 @@ export const WORK_CHOICES: { value: WorkKind; label: string; hint: string }[] = 
   { value: 'extend', label: WORK_KINDS.extend.label, hint: 'One or two floors on your house: the structure, the stair and tank carried up, and every finish inside' },
   { value: 'renovate', label: WORK_KINDS.renovate.label, hint: 'Floors, walls, bathrooms, kitchen, doors, wiring and plumbing renewed' },
   { value: 'interiors', label: WORK_KINDS.interiors.label, hint: 'Wardrobes, kitchen, ceilings, lights, paint and appliances in a finished home' },
+  { value: 'factory', label: WORK_KINDS.factory.label, hint: 'On your plot: footings, a steel frame, roof and walls, the shop floor, lights, an office and toilets, water and the site' },
 ];
 /** The parts a renovation can be asked for on its own, under the first question (D-UX-276). */
 export const PART_CHOICES: { value: Part; label: string }[] = PARTS.map((x) => ({ value: x.id, label: x.label }));
@@ -163,26 +166,27 @@ function roomSizes(s: PlanState): Record<string, { l: number; b: number }> {
  */
 export function inputOf(state: PlanState): ArchitectInput {
   const s = fitted(state);
-  const area = plainOf(s.area), h = heightOf(s.height), steel = s.kind === 'build' ? steelOf(s.steel) : undefined, rooms = roomSizes(s), plot = s.kind === 'build' ? plotOf(s) : undefined, floors = builds(s.kind) && s.floors;
+  const factory = s.kind === 'factory', area = plainOf(s.area), h = factory ? eaveOf(s.height) : heightOf(s.height), steel = s.kind === 'build' ? steelOf(s.steel) : undefined, rooms = roomSizes(s), plot = s.kind === 'build' ? plotOf(s) : undefined, floors = builds(s.kind) && s.floors;
   return {
     kind: s.kind, ...(s.kind === 'renovate' && s.part ? { part: s.part } : {}), property: builds(s.kind) ? 'house' : s.home, ...(floors ? { floors } : {}),
-    city: s.city, ...(typeof area === 'number' ? { area } : {}), areaUnit: s.unit, bhk: s.bhk, level: s.level,
+    city: s.city, ...(typeof area === 'number' ? { area } : {}), areaUnit: s.unit, ...(factory ? {} : { bhk: s.bhk }), level: s.level,
     sections: s.sections, sliders: s.sliders, items: s.items, ...(typeof h === 'number' ? { heightM: h } : {}),
     ...(Object.keys(rooms).length ? { rooms } : {}), ...(Object.keys(s.roomLevels).length ? { roomLevels: s.roomLevels } : {}),
     ...(Object.keys(s.roomWords).length ? { roomWords: s.roomWords } : {}), ...(s.baths ? { baths: s.baths } : {}), ...(s.balcony === false ? { balcony: false } : {}),
     ...(s.extras?.length ? { extras: s.extras } : {}), ...(plot ? { plot } : {}), ...(s.kind === 'build' && s.sewer ? { sewer: true } : {}),
     ...(s.kind === 'build' && s.lift !== undefined ? { lift: s.lift } : {}), ...(typeof steel === 'number' ? { steel } : {}),
+    ...(factory ? shedInput(s) : {}),
   };
 }
 
 /** What is still needed, in the order asked. A new house's floors come from the engine; the others ask flat or house. */
 export function planNeeds(s: PlanState): string[] {
   const needs = architectNeeds(inputOf(s));
-  if (!s.home && !builds(s.kind)) needs.splice(s.kind ? 0 : 1, 0, 'Flat or house');
+  if (!s.home && !builds(s.kind) && s.kind !== 'factory') needs.splice(s.kind ? 0 : 1, 0, 'Flat or house');
   return needs;
 }
 /** The area question's words, by the kind (A3). */
-export const areaLabel = (kind?: WorkKind) => (kind === 'extend' ? 'Built-up area being added' : kind === 'build' ? 'Built-up area of all floors' : 'Carpet area, the floor inside the walls');
+export const areaLabel = (kind?: WorkKind) => (kind === 'factory' ? 'Floor area of the shed' : kind === 'extend' ? 'Built-up area being added' : kind === 'build' ? 'Built-up area of all floors' : 'Carpet area, the floor inside the walls');
 
 /** A quantity to two places, without trailing zeros: 12.5, 40. */
 export const qtyText = (n: number) => inr(n, 2).replace(/\.?0+$/, '');
@@ -253,8 +257,42 @@ export const withLift = (s: PlanState, on: boolean | undefined): PlanState =>
 export const withSteel = (s: PlanState, text: string): PlanState =>
   noted(s, { ...s, steel: text }, text.trim() ? `Steel to ${text.trim()} kg a sq ft` : 'The steel back to the rule');
 /** The ceiling height as typed; empty puts the rule's back. */
-export const withHeight = (s: PlanState, text: string): PlanState =>
-  noted(s, { ...s, height: text }, text.trim() ? `The ceiling to ${text.trim()} m` : 'The ceiling back to the rule');
+export const withHeight = (s: PlanState, text: string): PlanState => {
+  const what = s.kind === 'factory' ? 'The height to the eaves' : 'The ceiling';
+  return noted(s, { ...s, height: text }, text.trim() ? `${what} to ${text.trim()} m` : `${what} back to the rule`);
+};
+/** A factory shed's workers as typed (EST9). */
+export const withWorkers = (s: PlanState, text: string): PlanState => noted(s, { ...s, workers: text }, `Workers to ${text.trim()}`);
+/** A factory shed's width in metres as typed (EST9); empty puts the rule's back. */
+export const withWidth = (s: PlanState, text: string): PlanState =>
+  noted(s, { ...s, width: text }, text.trim() ? `The shed's width to ${text.trim()} m` : 'The shed’s width back to the rule');
+/** The height to the eaves the rule takes, in metres (EST9). */
+export const RULE_EAVE = R.factory.eave.m;
+const shedSqm = (s: PlanState) => { const a = plainOf(s.area); return typeof a === 'number' ? (s.unit === 'sqm' ? a : a * 0.3048 * 0.3048) : NaN; };
+/** A shed's height to the eaves as typed, when the engine takes it (4 to 15 m); null when typed but not such a height. */
+export function eaveOf(t: string): number | null | undefined {
+  const n = plainOf(t), E = R.factory.eave;
+  return typeof n !== 'number' ? n : n >= E.min && n <= E.max ? n : null;
+}
+/** A shed's width as typed, in metres, when it fits its floor (6 m up to the floor over 6 m); null when typed but not such a width. */
+export function shedWidthOf(s: PlanState): number | null | undefined {
+  const n = plainOf(s.width ?? ''), least = R.factory.plan.minW;
+  return typeof n !== 'number' ? n : n >= least && !(n > shedSqm(s) / least + 1e-9) ? n : null;
+}
+/** The workers as typed, any figure, so the engine names one it cannot take. */
+function shedInput(s: PlanState): Pick<ArchitectInput, 'workers' | 'widthM'> {
+  const w = plainOf(s.workers ?? ''), wd = shedWidthOf(s);
+  return { ...(typeof w === 'number' ? { workers: w } : {}), ...(typeof wd === 'number' ? { widthM: wd } : {}) };
+}
+/** What a shed's box says where it is typed when its figure will not do, with what to type (EST9; Rahul's repeat 1). */
+export function shedSaid(s: PlanState): { area?: string; workers?: string; height?: string; width?: string } {
+  const sqm = shedSqm(s), w = plainOf(s.workers ?? ''), F = R.factory, out: { area?: string; workers?: string; height?: string; width?: string } = {};
+  if (sqm > 0 && sqm < SHED_LEAST_SQM - 1e-9) out.area = `A shed floor of at least ${SHED_LEAST_SQM} sq m (${Math.ceil(SHED_LEAST_SQM / 0.3048 / 0.3048)} sq ft).`;
+  if (w === null || (typeof w === 'number' && !(Number.isInteger(w) && w >= WORKERS.min && w <= WORKERS.max))) out.workers = `Type a whole number of workers from ${WORKERS.min} to ${inr(WORKERS.max)}, like 60.`;
+  if (eaveOf(s.height) === null) out.height = `Type a height from ${F.eave.min} to ${F.eave.max} metres, like 7. Until then the estimate uses ${RULE_EAVE} m.`;
+  if (shedWidthOf(s) === null) out.width = `Type a width from ${F.plan.minW}${sqm > 0 ? ` to ${inr(Math.floor((sqm / F.plan.minW) * 100) / 100, 2)}` : ''} metres. Until then the shed is laid out twice as long as wide.`;
+  return out;
+}
 /** A linked field's one-tap fix (UX-39.3): the answers the engine's misfit names, put in. */
 export function withTake(s: PlanState, take: { lift?: boolean; steel?: number; heightM?: number; floors?: number; plot?: undefined }): PlanState {
   if (take.lift !== undefined) return withLift(s, take.lift);

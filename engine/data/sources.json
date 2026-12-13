@@ -2947,6 +2947,138 @@
       "url": "https://solar.delhi.gov.in/page/central-subsidy",
       "class": "R",
       "checked": "2026-12-08"
+    },
+    "im-peb": {
+      "what": "Pre-engineered buildings, sellers' listings on IndiaMART: ₹98 and ₹110 a kg",
+      "url": "https://dir.indiamart.com/impcat/prefabricated-buildings.html",
+      "class": "2",
+      "checked": "2026-12-13"
+    },
+    "im-peb-shed": {
+      "what": "Pre-engineered building sheds, sellers' listings on IndiaMART: ₹99 and ₹108 a kg",
+      "url": "https://dir.indiamart.com/search.mp?ss=Pre+Engineered+Building+Turnkey+Shed+With+Foundation",
+      "class": "2",
+      "checked": "2026-12-13"
+    },
+    "im-gi-sheet": {
+      "what": "Galvanised roofing sheets, sellers' listings on IndiaMART: ₹410 a sq m",
+      "url": "https://dir.indiamart.com/impcat/galvanized-roofing-sheets.html",
+      "class": "2",
+      "checked": "2026-12-13"
+    },
+    "im-ppgi": {
+      "what": "PPGI roofing sheets 0.5 mm, sellers' listings on IndiaMART: ₹405 and ₹425 a sq m",
+      "url": "https://dir.indiamart.com/search.mp?ss=Ppgi+Roofing+Sheet+0.5+Mm",
+      "class": "2",
+      "checked": "2026-12-13"
+    },
+    "im-puf": {
+      "what": "PUF sandwich panels 50 mm, sellers' listings on IndiaMART: ₹110 to ₹250 a sq ft",
+      "url": "https://dir.indiamart.com/search.mp?ss=Puf+Sandwich+Panel+50+Mm",
+      "class": "2",
+      "checked": "2026-12-13"
+    },
+    "im-frp": {
+      "what": "FRP skylight roofing sheets, sellers' listings on IndiaMART: ₹400 a sq m",
+      "url": "https://dir.indiamart.com/search.mp?ss=Frp+Skylight+Roofing+Sheet",
+      "class": "2",
+      "checked": "2026-12-13"
+    },
+    "im-poly": {
+      "what": "Polycarbonate roofing sheets, sellers' listings on IndiaMART: ₹74 to ₹120 a sq ft",
+      "url": "https://dir.indiamart.com/search.mp?ss=Polycarbonate+Roofing+Sheet",
+      "class": "2",
+      "checked": "2026-12-13"
+    },
+    "im-turbo": {
+      "what": "Stainless steel turbo ventilators 24 inch, sellers' listings on IndiaMART: ₹3,500 to ₹4,000 each",
+      "url": "https://dir.indiamart.com/search.mp?ss=Stainless+Steel+Turbo+Ventilator+24+Inch",
+      "class": "2",
+      "checked": "2026-12-13"
+    },
+    "im-gutter": {
+      "what": "Roof gutters, sellers' listings on IndiaMART: an FRP roof gutter at ₹110 a metre",
+      "url": "https://dir.indiamart.com/impcat/gutter-system.html",
+      "class": "2",
+      "checked": "2026-12-13"
+    },
+    "im-sheet-fix": {
+      "what": "Roofing sheet fixing services, sellers' listings on IndiaMART: ₹100 and ₹120 a sq m",
+      "url": "https://dir.indiamart.com/search.mp?ss=Roofing+Sheet+Installation+Service",
+      "class": "2",
+      "checked": "2026-12-13"
+    },
+    "im-vdf": {
+      "what": "Trimix (vacuum dewatered) flooring services, sellers' listings on IndiaMART: ₹7 to ₹15 a sq ft",
+      "url": "https://dir.indiamart.com/impcat/tremix-flooring-services.html",
+      "class": "2",
+      "checked": "2026-12-13"
+    },
+    "im-ind-floor": {
+      "what": "Industrial concrete flooring, sellers' listings on IndiaMART: laser screed ₹15, PU ₹80 and ₹105, PU concrete ₹195 a sq ft",
+      "url": "https://dir.indiamart.com/search.mp?ss=Industrial+Concrete+Flooring+With+Material",
+      "class": "2",
+      "checked": "2026-12-13"
+    },
+    "im-epoxy": {
+      "what": "Epoxy flooring, sellers' listings on IndiaMART: ₹35 and ₹45 a sq ft",
+      "url": "https://dir.indiamart.com/search.mp?ss=Epoxy+Flooring",
+      "class": "2",
+      "checked": "2026-12-13"
+    },
+    "im-shutter-manual": {
+      "what": "Manual galvanised rolling shutters, sellers' listings on IndiaMART: ₹180 to ₹280 a sq ft",
+      "url": "https://dir.indiamart.com/search.mp?ss=Manual+Gi+Rolling+Shutter",
+      "class": "2",
+      "checked": "2026-12-13"
+    },
+    "im-shutter-motor": {
+      "what": "Motorised rolling shutters, sellers' listings on IndiaMART: ₹280 a sq ft",
+      "url": "https://dir.indiamart.com/search.mp?ss=Motorised+Rolling+Shutter",
+      "class": "2",
+      "checked": "2026-12-13"
+    },
+    "im-shutter": {
+      "what": "Rolling shutters, sellers' listings on IndiaMART: automatic galvanised shutters at ₹310 a sq ft",
+      "url": "https://dir.indiamart.com/search.mp?ss=Rolling+Shutter",
+      "class": "2",
+      "checked": "2026-12-13"
+    },
+    "im-highbay": {
+      "what": "LED high bay lights 150 W, sellers' listings on IndiaMART: ₹2,405 to ₹3,890 each",
+      "url": "https://dir.indiamart.com/search.mp?ss=Led+High+Bay+Light+150w",
+      "class": "2",
+      "checked": "2026-12-13"
+    },
+    "im-abc6": {
+      "what": "ABC fire extinguishers 6 kg, sellers' listings on IndiaMART: ₹1,000 to ₹2,500 each",
+      "url": "https://dir.indiamart.com/search.mp?ss=Abc+Fire+Extinguisher+6+Kg+Isi",
+      "class": "2",
+      "checked": "2026-12-13"
+    },
+    "im-urinal": {
+      "what": "Ceramic urinals, sellers' listings on IndiaMART: ₹500 and ₹650 each",
+      "url": "https://dir.indiamart.com/search.mp?ss=Ceramic+Urinal+Hindware",
+      "class": "2",
+      "checked": "2026-12-13"
+    },
+    "im-commercial": {
+      "what": "Commercial building construction services, sellers' listings on IndiaMART: ₹1,200 to ₹2,000 a sq ft",
+      "url": "https://dir.indiamart.com/impcat/commercial-buildings-construction.html",
+      "class": "2",
+      "checked": "2026-12-13"
+    },
+    "dgfasli-factories-act": {
+      "what": "The Factories Act 1948, as published by DGFASLI: s.18 drinking water, s.19 latrines and urinals, s.46 canteens, s.47 shelters, rest rooms and lunch rooms",
+      "url": "https://dgfasli.gov.in/public/Admin/Cms/AllPdf//65005a0c1ebde0.67745153.pdf",
+      "class": "R",
+      "checked": "2026-12-13"
+    },
+    "dgfasli-model-rules": {
+      "what": "The Model Rules under the Factories Act, DGFASLI: rule 38 drinking water, rule 44 latrines, rule 48 urinals",
+      "url": "https://dgfasli.gov.in/public/Admin/Cms/AllPdf//6500599d9c0300.86614403.pdf",
+      "class": "R",
+      "checked": "2026-12-13"
     }
   }
 }

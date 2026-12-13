@@ -3617,6 +3617,11 @@
           "where": "the estimate: linked fields, a figure in a misfit read to two places"
         },
         {
+          "file": "engine/factory-check.ts",
+          "kind": "shared",
+          "where": "the factory shed's second computation: quantities and amounts to the paisa"
+        },
+        {
           "file": "engine/library.ts",
           "kind": "shared",
           "where": "the estimate's rates: amounts to the paisa"
@@ -3697,6 +3702,10 @@
         {
           "file": "engine/architect-check.ts",
           "why": "the independent second computation, worked again on purpose (CLAUDE.md 15)"
+        },
+        {
+          "file": "engine/architect-rules.ts",
+          "why": "a shed's widest width cut down (never rounded) to the centimetre for its message; the page's first script reads this file, which may import only architect.json, units and types (UXR7), so it cannot reach util.ts"
         }
       ]
     },

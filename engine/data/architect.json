@@ -12,7 +12,12 @@
     { "n": 5, "name": "Bespoke", "owner": "Ultra luxury", "means": "Imported designer brands, bespoke joinery, Italian marble, home automation" }
   ],
   "sections": [
-    { "id": "structure", "name": "Structure", "slider": false, "kinds": ["build", "extend"] },
+    { "id": "structure", "name": "Structure", "slider": false, "kinds": ["build", "extend", "factory"] },
+    { "id": "frame", "name": "Steel frame", "slider": false, "kinds": ["factory"] },
+    { "id": "roofing", "name": "Roof and walls", "slider": true, "kinds": ["factory"] },
+    { "id": "shopfloor", "name": "Shop floor and shutters", "slider": true, "kinds": ["factory"] },
+    { "id": "lights", "name": "Lights and fire safety", "slider": true, "kinds": ["factory"] },
+    { "id": "amenities", "name": "Office and toilets", "slider": true, "kinds": ["factory"] },
     { "id": "civil", "name": "Civil and repairs", "slider": false, "kinds": ["renovate", "interiors"] },
     { "id": "waterproofing", "name": "Waterproofing", "slider": false },
     { "id": "exterior", "name": "Terrace, exterior and stairs", "slider": true, "kinds": ["build", "extend"] },
@@ -28,8 +33,8 @@
     { "id": "electrical", "name": "Electrical", "slider": true },
     { "id": "decor", "name": "Lights and decoration", "slider": true, "follows": "electrical", "followsWhy": "Until 08-12-2026 the light fittings were priced under Electrical, so an estimate saved before then, with no switch of its own for them, takes Electrical’s and keeps its total" },
     { "id": "plumbing", "name": "Plumbing", "slider": false },
-    { "id": "outside", "name": "Outside works", "slider": true, "kinds": ["build"] },
-    { "id": "water", "name": "Water", "slider": false, "kinds": ["build", "extend"] },
+    { "id": "outside", "name": "Outside works", "slider": true, "kinds": ["build", "factory"] },
+    { "id": "water", "name": "Water", "slider": false, "kinds": ["build", "extend", "factory"] },
     { "id": "supply", "name": "Bore well and solar", "slider": false, "kinds": ["build", "extend"] },
     { "id": "appliances", "name": "Appliances", "slider": true },
     { "id": "electronics", "name": "TV, fridge and computer", "slider": true },
@@ -39,6 +44,11 @@
   ],
   "later": { "ids": ["appliances", "electronics", "smart", "furniture", "furnishings"], "date": "2026-11-26", "why": "Appliances, smart controls, furniture and soft furnishings can be bought once the work is done, and go with the owner to the next home, so a budget may leave them for later; what is built in cannot wait.", "src": ["own"] },
   "kinds": {
+    "factory": {
+      "label": "Build a factory shed",
+      "on": ["structure", "frame", "roofing", "shopfloor", "lights", "amenities", "water", "outside"],
+      "why": "A factory shed: its footings and floor slab, a pre-engineered steel frame, the roof and walls in metal sheets over a brick wall to dado height, the shop floor and its shutters, high bay lights and fire extinguishers, an office and toilet block for the workers, the water tanks and the works round the plot. The machinery, the power connection and the wiring inside are the factory's own and not in this estimate."
+    },
     "build": {
       "label": "Build a new house",
       "on": ["structure", "waterproofing", "exterior", "lift", "flooring", "walls", "ceiling", "bathrooms", "kitchen", "doors", "electrical", "decor", "plumbing", "outside", "water"],
@@ -93,6 +103,12 @@
         "on": ["civil", "walls", "kitchen", "wardrobes", "electrical", "decor", "ceiling", "appliances", "smart", "furniture", "furnishings"] },
       { "id": "whole", "name": "From a bare shell", "means": "Furnished, with the floors, bathrooms, doors and windows, plumbing, piped gas and a TV, fridge and computer: what a bare-shell flat from a builder needs",
         "on": ["civil", "walls", "kitchen", "wardrobes", "electrical", "decor", "ceiling", "appliances", "smart", "furniture", "furnishings", "waterproofing", "flooring", "bathrooms", "doors", "plumbing", "gas", "electronics"] }
+    ],
+    "factory": [
+      { "id": "shed", "name": "Bare shed", "means": "The footings, the steel frame, the roof and the walls", "on": ["structure", "frame", "roofing"] },
+      { "id": "floored", "name": "Shed with floor and lights", "means": "The bare shed with its shop floor, shutters, lights and fire extinguishers", "on": ["structure", "frame", "roofing", "shopfloor", "lights"] },
+      { "id": "working", "name": "Ready to work in", "means": "With the office, the workers' toilets and the water tanks", "on": ["structure", "frame", "roofing", "shopfloor", "lights", "amenities", "water"] },
+      { "id": "complete", "name": "Complete with the site", "means": "Ready to work in, with the compound wall, the gate and the paving round the shed", "on": ["structure", "frame", "roofing", "shopfloor", "lights", "amenities", "water", "outside"] }
     ],
     "just": [
       { "id": "fittings", "name": "Furnishing and fittings", "means": "The modular kitchen with piped gas, wardrobes and storage, appliances, a TV, fridge and computer, lights and decoration, furniture and soft furnishings", "meansBy": { "build": "The modular kitchen with piped gas, wardrobes and storage, appliances, a TV, fridge and computer, lights and decoration, furniture and soft furnishings, a bore well with its pump, and solar", "extend": "The modular kitchen with piped gas, wardrobes and storage, appliances, a TV, fridge and computer, lights and decoration, furniture and soft furnishings, and solar" }, "kinds": ["build", "extend", "renovate", "interiors"],
@@ -414,8 +430,335 @@
       "src": ["bricknbolt-stages", "designbuilt-stages"], "why": "The structure is split by stage as Brick&Bolt splits a house's cost: foundation and plinth 10–15%, the RCC frame and slabs 20–25%, brickwork and plaster 15–20%. Taken over the three, the middles give 23.81%, 42.86% and 33.33% of the structure; Design Built's breakdown is much the same (the RCC frame 24–26%, brickwork 10–11%, plaster 6–7%). The frame and slabs are alike for each floor. The finishes, the outside works and the water come from the estimate's own lines, so a higher level moves only the later stages."
     }
   },
+  "factory": {
+    "date": "2026-12-13",
+    "eave": {
+      "m": 7,
+      "min": 4,
+      "max": 15,
+      "src": [
+        "own"
+      ],
+      "why": "A shed's height at its eaves, where the roof meets the walls: 7 m (about 23 ft) clears a small crane or racking and is common for light industry; a shed for heavy machinery or a crane is built taller."
+    },
+    "plan": {
+      "ratio": 2,
+      "minW": 6,
+      "src": [
+        "own"
+      ],
+      "why": "A shed about twice as long as it is wide, frames along its length, until you give its width: a plot's shape usually decides it."
+    },
+    "span": {
+      "m": 30,
+      "src": [
+        "own"
+      ],
+      "why": "A pre-engineered frame spans up to about 30 m clear without columns inside; a wider shed is built as two or more spans side by side, with a row of columns between them."
+    },
+    "bay": {
+      "m": 7.5,
+      "src": [
+        "own"
+      ],
+      "why": "Frames about 7.5 m apart, the bay most pre-engineered sheds use; the purlins and the wall girts span between them."
+    },
+    "slope": {
+      "value": 0.1,
+      "src": [
+        "own"
+      ],
+      "why": "A roof sloping 1 in 10 each side of its ridge, usual for metal sheets, so the roof is a little larger than the floor (√(1 + 0.1²) = 1.005 times)."
+    },
+    "laps": {
+      "value": 0.1,
+      "src": [
+        "own"
+      ],
+      "why": "Sheets overlap at their sides and ends: a tenth more sheet than the area it covers."
+    },
+    "steel": {
+      "kgSqm": 25,
+      "src": [
+        "own"
+      ],
+      "why": "A light pre-engineered shed of up to about 30 m span with 7.5 m bays weighs about 20 to 30 kg of steel a sq m of floor: 25 until the maker's design, which weighs the frame for your crane, wind and span."
+    },
+    "dado": {
+      "m": 3,
+      "thick": 0.23,
+      "src": [
+        "own"
+      ],
+      "why": "A brick wall 230 mm thick up to 3 m round the shed, which takes knocks from trolleys and forklifts; metal sheets above it to the eaves and the gables."
+    },
+    "shutter": {
+      "w": 4,
+      "h": 4.5,
+      "perSqm": 1000,
+      "min": 2,
+      "src": [
+        "own"
+      ],
+      "why": "A rolling shutter 4 m wide and 4.5 m high, wide enough for a truck, for each 1,000 sq m of floor and at least two, one at each end; a shed lower than 5 m takes a shutter 0.5 m below its eaves."
+    },
+    "skylight": {
+      "share": 0.05,
+      "src": [
+        "own"
+      ],
+      "why": "Translucent sheets for about a twentieth of the roof, for daylight on the shop floor."
+    },
+    "vent": {
+      "sqm": 150,
+      "src": [
+        "own"
+      ],
+      "why": "A turbo ventilator for each 150 sq m of floor, to let the hot air out at the ridge."
+    },
+    "footing": {
+      "cum": 1.4,
+      "src": [
+        "own"
+      ],
+      "why": "Each column on a footing about 1.5 × 1.5 m and 0.5 m deep with a pedestal 0.45 × 0.45 m and 1.2 m tall: about 1.4 cu m of concrete. A soil test and the engineer's design decide the real sizes."
+    },
+    "plinth": {
+      "b": 0.23,
+      "d": 0.45,
+      "src": [
+        "own"
+      ],
+      "why": "A plinth beam 230 × 450 mm round the shed, under the brick wall."
+    },
+    "slab": {
+      "m": 0.15,
+      "barKgM": 0.395,
+      "spacing": 0.2,
+      "src": [
+        "own"
+      ],
+      "why": "A floor slab 150 mm thick on the ground, with one layer of 8 mm bars at 200 mm both ways (an 8 mm bar weighs 8² ÷ 162 = 0.395 kg a metre): a light-duty floor; heavy machines or racking take a thicker slab, designed for their loads."
+    },
+    "concrete": {
+      "mix": [
+        1,
+        1.5,
+        3
+      ],
+      "dry": 1.54,
+      "cementKgCum": 1440,
+      "bagKg": 50,
+      "steelKgCum": 80,
+      "src": [
+        "own"
+      ],
+      "why": "M20 concrete, 1 : 1.5 : 3, its dry materials 1.54 times its volume; cement weighs 1,440 kg a cu m and comes in 50 kg bags. The footings and the plinth beam take about 80 kg of steel a cu m."
+    },
+    "mortar": {
+      "mix": [
+        1,
+        6
+      ],
+      "dry": 0.3,
+      "src": [
+        "own"
+      ],
+      "why": "Brick walls in 1 : 6 cement mortar, about 0.3 cu m of dry mortar for each cu m of wall."
+    },
+    "brick": {
+      "perCum": 500,
+      "src": [
+        "own"
+      ],
+      "why": "About 500 bricks to a cu m of wall, mortar joints included."
+    },
+    "lights": {
+      "sqm": 36,
+      "src": [
+        "own"
+      ],
+      "why": "A 150 W high bay light for each 36 sq m of floor (a 6 m grid), enough for general work; fine work needs more."
+    },
+    "extinguisher": {
+      "sqm": 200,
+      "min": 2,
+      "src": [
+        "own"
+      ],
+      "why": "A 6 kg ABC extinguisher for each 200 sq m of floor and at least two; the fire officer's inspection decides the rest, such as hydrants for a larger shed."
+    },
+    "latrines": {
+      "first": 100,
+      "per": 25,
+      "then": 50,
+      "src": [
+        "dgfasli-model-rules",
+        "dgfasli-factories-act"
+      ],
+      "why": "The Factories Act (s. 19) asks for latrines and urinals for the workers; the Model Rules (rule 44) ask for one latrine for each 25 workers up to the first 100, and one for each 50 after that."
+    },
+    "urinals": {
+      "first": 500,
+      "per": 50,
+      "then": 100,
+      "src": [
+        "dgfasli-model-rules"
+      ],
+      "why": "The Model Rules (rule 48) ask for one urinal for each 50 workers up to 500, and one for each 100 after that."
+    },
+    "toilet": {
+      "latrineSqm": 2.5,
+      "urinalSqm": 1,
+      "src": [
+        "own"
+      ],
+      "why": "A latrine with its basin takes about 2.5 sq m of the block and a urinal about 1 sq m."
+    },
+    "office": {
+      "share": 0.06,
+      "min": 30,
+      "src": [
+        "own"
+      ],
+      "why": "An office for the manager, the accounts and the stores of about 6% of the shed's floor and at least 30 sq m, on one floor at the shed's front, beside the workers' toilets."
+    },
+    "lunch": {
+      "workers": 150,
+      "src": [
+        "dgfasli-factories-act"
+      ],
+      "why": "The Factories Act (s. 47) asks for shelters, rest rooms and a lunch room where more than 150 workers are employed."
+    },
+    "canteen": {
+      "workers": 250,
+      "src": [
+        "dgfasli-factories-act"
+      ],
+      "why": "The Factories Act (s. 46) lets the state ask for a canteen where more than 250 workers are employed."
+    },
+    "water": {
+      "lpcd": 45,
+      "sumpDays": 1,
+      "tankDays": 0.5,
+      "step": 500,
+      "src": [
+        "own",
+        "dgfasli-model-rules"
+      ],
+      "why": "Each worker uses about 45 litres a day for drinking, washing and the toilets (drinking water at least 5 litres a worker, Model Rules rule 38); a sump of a day's water and an overhead tank of half a day's, each rounded up to the next 500 litres."
+    },
+    "rwh": {
+      "sqm": 1000,
+      "src": [
+        "own"
+      ],
+      "why": "A recharge pit with a filter for each 1,000 sq m of roof, at least one: many states require rainwater harvesting on a factory and size it by the roof."
+    },
+    "plot": {
+      "front": 9,
+      "side": 4.5,
+      "rear": 4.5,
+      "src": [
+        "own"
+      ],
+      "why": "The shed and its office with 9 m of open ground in front for trucks to turn and 4.5 m at the sides and rear; the city's or the industrial estate's rules set the real margins."
+    },
+    "gate": {
+      "w": 6,
+      "h": 2.1,
+      "src": [
+        "own"
+      ],
+      "why": "A gate 6 m wide and 2.1 m high, wide enough for a truck."
+    },
+    "stages": [
+      {
+        "id": "foundation",
+        "name": "Footings and floor slab",
+        "what": "The anti-termite treatment, the column footings, the plinth beam, the brick wall to dado height and the floor slab",
+        "sections": [
+          "structure"
+        ]
+      },
+      {
+        "id": "frame",
+        "name": "Steel frame",
+        "what": "The steel frame put up",
+        "sections": [
+          "frame"
+        ]
+      },
+      {
+        "id": "roof",
+        "name": "Roof and walls",
+        "what": "The roof and wall sheets, the skylights, the ventilators and the gutters",
+        "sections": [
+          "roofing"
+        ]
+      },
+      {
+        "id": "floor",
+        "name": "Shop floor and shutters",
+        "what": "The floor finished and the shutters hung",
+        "sections": [
+          "shopfloor"
+        ]
+      },
+      {
+        "id": "services",
+        "name": "Lights, office and water",
+        "what": "The lights and extinguishers, the office and toilet block, and the water tanks",
+        "sections": [
+          "lights",
+          "amenities",
+          "water"
+        ]
+      },
+      {
+        "id": "site",
+        "name": "Site works",
+        "what": "The compound wall, the gate and the paving",
+        "sections": [
+          "outside"
+        ]
+      }
+    ]
+  },
   "templates": {
     "flat": [
+      { "family": "anti-termite", "section": "structure", "qty": "fac:floor", "kinds": ["factory"] },
+      { "family": "cement", "section": "structure", "qty": "fac:cement", "kinds": ["factory"] },
+      { "family": "steel", "section": "structure", "qty": "fac:rebar", "kinds": ["factory"] },
+      { "family": "sand", "section": "structure", "qty": "fac:sand", "kinds": ["factory"] },
+      { "family": "coarse-aggregate", "section": "structure", "qty": "fac:aggregate", "kinds": ["factory"] },
+      { "family": "brick", "section": "structure", "qty": "fac:bricks", "kinds": ["factory"] },
+      { "family": "labour-footings", "section": "structure", "qty": "fac:concrete", "kinds": ["factory"] },
+      { "family": "labour-dado", "section": "structure", "qty": "fac:brickwork", "kinds": ["factory"] },
+      { "family": "peb-steel", "section": "frame", "qty": "fac:steel", "kinds": ["factory"] },
+      { "family": "roof-sheet", "section": "roofing", "qty": "fac:roof", "kinds": ["factory"] },
+      { "family": "roof-panel", "section": "roofing", "qty": "fac:roof", "kinds": ["factory"], "name": "Roof panels" },
+      { "family": "roof-sheet", "section": "roofing", "qty": "fac:wall", "kinds": ["factory"], "name": "Wall sheets" },
+      { "family": "roof-panel", "section": "roofing", "qty": "fac:wall", "kinds": ["factory"], "name": "Wall panels" },
+      { "family": "skylight", "section": "roofing", "qty": "fac:skylight", "kinds": ["factory"] },
+      { "family": "skylight-pc", "section": "roofing", "qty": "fac:skylight", "kinds": ["factory"], "name": "Skylights" },
+      { "family": "sheet-fixing", "section": "roofing", "qty": "fac:fixing", "kinds": ["factory"] },
+      { "family": "turbo-vent", "section": "roofing", "qty": "fac:vents", "kinds": ["factory"] },
+      { "family": "gutter", "section": "roofing", "qty": "fac:gutter", "kinds": ["factory"] },
+      { "family": "ind-floor-lay", "section": "shopfloor", "qty": "fac:floor", "kinds": ["factory"] },
+      { "family": "ind-floor-coat", "section": "shopfloor", "qty": "fac:floor", "kinds": ["factory"] },
+      { "family": "shutter", "section": "shopfloor", "qty": "fac:shutters", "kinds": ["factory"] },
+      { "family": "highbay", "section": "lights", "qty": "fac:lights", "kinds": ["factory"] },
+      { "family": "extinguisher", "section": "lights", "qty": "fac:extinguishers", "kinds": ["factory"] },
+      { "family": "office-block", "section": "amenities", "qty": "fac:office", "kinds": ["factory"] },
+      { "family": "sanitary", "section": "amenities", "qty": "fac:latrines", "kinds": ["factory"], "name": "Latrines: WC and basin" },
+      { "family": "urinal", "section": "amenities", "qty": "fac:urinals", "kinds": ["factory"] },
+      { "family": "sump", "section": "water", "qty": "fac:sump", "kinds": ["factory"] },
+      { "family": "overhead-tank", "section": "water", "qty": "fac:tank", "kinds": ["factory"] },
+      { "family": "rwh", "section": "water", "qty": "fac:rwh", "kinds": ["factory"] },
+      { "family": "compound-wall", "section": "outside", "qty": "fac:compound", "kinds": ["factory"] },
+      { "family": "gate", "section": "outside", "qty": "fac:gate", "kinds": ["factory"] },
+      { "family": "paving", "section": "outside", "qty": "fac:paving", "kinds": ["factory"], "name": "Paving round the shed" },
       { "family": "protection", "section": "civil", "qty": "protect" },
       { "family": "cleaning", "section": "civil", "qty": "carpet" },
       { "family": "debris", "section": "civil", "qty": "debris", "kinds": ["renovate"] },
