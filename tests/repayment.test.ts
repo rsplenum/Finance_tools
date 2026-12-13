@@ -6,6 +6,13 @@
  * the ways now part on the average without 2030-31 (at ₹3.30 crore of fixed costs, where they parted on the lowest year
  * before, every way misses it).
  *
+ * ₹40,00,000 of the promoters' cash is kept in the business at the start (OR11d): it adds to the cash and the net worth,
+ * never to the project or its DSCR (tests/work.test.ts). Without it the current ratio would decide every way (CONV2,
+ * D-POL-74): a 36-month loan of ₹2.5 crore puts the next year's principal, 83 to 91 lakh, among the current liabilities.
+ * By hand, equal principal's 2028-29 at ₹3.22 crore: the limit 53,00,000 × 70/60 = 61,83,333.33, creditors 30 days of
+ * the variable costs, 60% × 10,000 × 1,500 × 70% × 12 × 30 ÷ 365 = 62,13,698.63, the year's principal 2,50,00,000 × 12 ÷ 36
+ * = 83,33,333.33: 2,07,30,365.30 of current liabilities, which the cash kept lifts from 1.0386 to 1.2316 (benchmark 1.10).
+ *
  * By hand, as the second computation (scratchpad caseg.py, Python, month by month in 40-digit decimals): EMI by the annuity
  * formula, equal principal at 2,50,00,000 ÷ 36, stepped by bisection on the last balance with the instalment rising 10% a
  * year (three years: under the twice-the-first cap, and the first instalment above the first month's interest). The holiday
@@ -43,7 +50,7 @@ import { compareRepayments, periodOf } from '../engine/repayment';
 import type { ReportInput } from '../engine/report';
 
 const G = (fixedCosts: number, loan: Partial<ReportInput['loan']> = {}): ReportInput =>
-  ({ ...F, fixedCosts, loan: { ...F.loan, disbursed: '2027-04', amount: 25000000, moratoriumMonths: 6, instalments: 36, ...loan } });
+  ({ ...F, fixedCosts, cashAtStart: 4000000, loan: { ...F.loan, disbursed: '2027-04', amount: 25000000, moratoriumMonths: 6, instalments: 36, ...loan } });
 const BY_HAND = {
   'equal-principal': { interest: 4746875.0, first: 888194.44, last: 699826.39, service: 9915625.0 },
   emi: { interest: 4908086.34, first: 798488.51, last: 798488.51, service: 9581862.11 },
@@ -130,6 +137,11 @@ describe('the repayment compared (OR5)', () => {
     expect(ep.report.without!.average).toBeCloseTo(withoutAllByHand(32200000, 'equal-principal'), 10);
     expect(ep.report.without!.average.toFixed(4)).toBe('1.4781');
     expect(ep.misses).toEqual(['dscrAverage']);
+    // The current ratio meets with the cash kept (above): 2028-29's current liabilities by hand, the cash adding 40 lakh.
+    const y1 = ep.report.years.find((q) => q.fy === '2028-29')!, cl = 5300000 * (70 / 60) + (0.6 * 10000 * 1500 * 0.7 * 12 * 30) / 365 + 25000000 / 3;
+    expect(cl.toFixed(2)).toBe('20730365.30');
+    expect(y1.wcLoan + y1.creditors + y1.due12).toBeCloseTo(cl, 2);
+    expect([((y1.currentAssets + y1.cash - 4000000) / cl).toFixed(4), ((y1.currentAssets + y1.cash) / cl).toFixed(4)]).toEqual(['1.0386', '1.2316']);
     expect(emi.report.without!.average).toBeCloseTo(withoutByHand(w, 'emi'), 6);
     expect(emi.report.without!.average).toBeCloseTo(withoutAllByHand(32200000, 'emi'), 10);
     expect(emi.report.without!.average.toFixed(4)).toBe('1.5009');

@@ -50,7 +50,7 @@ function shortfall(id: RatioId, level: number, ys: CmaYear<string, string>[], y:
   if (!y) return {};
   switch (id) {
     case 'dscrLowest': return twice(level * (y.service as number) - y.available, y.dscr === undefined ? undefined : (level - y.dscr) * (y.service as number), 'cash');
-    case 'interestCover': return twice(level * y.interest - y.pbdit, y.interestCover === undefined ? undefined : (level - y.interestCover) * y.interest, 'pbdit');
+    case 'interestCover': return twice(level * y.interest - y.pbit, y.interestCover === undefined ? undefined : (level - y.interestCover) * y.interest, 'profit');
     case 'currentRatio': return twice(level * y.currentLiabilities - y.currentAssets, y.currentRatio === undefined ? undefined : (level - y.currentRatio) * y.currentLiabilities, 'currentAssets');
     // On the tangible net worth (RATIOS fix 1), which the CMA reads as its net worth (cma.json `tnw`). Tangible net worth
     // at or below nil has no ratio: the second route reads the outside liabilities off the balance sheet's total.

@@ -4438,8 +4438,8 @@
             "id": "sample-metals.loan",
             "name": "the term loan in Balanced",
             "as": "rupees",
-            "value": 7335000,
-            "was": [7145000]
+            "value": 7125000,
+            "was": [7335000, 7145000]
           }
         ]
       },
@@ -4453,7 +4453,8 @@
             "id": "home-report.sales",
             "name": "the sales that meet the benchmark",
             "as": "rupees",
-            "value": 8211000
+            "value": 9121000,
+            "was": [8211000]
           }
         ]
       },

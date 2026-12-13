@@ -52,12 +52,16 @@ describe('fictional case R, year 1 (2026-27) by hand', () => {
   });
   // DSCR: (11,54,406.67 + 4,20,000 + 20,000 + 2,27,083.33) ÷ (5,00,000 + 2,27,083.33) = 18,21,490 ÷ 7,27,083.33 = 2.5052.
   // Break-even: (18,00,000 + 4,20,000 + 20,000 + 2,27,083.33 + 55,000) ÷ 42,00,000 = 60.05%; cash 20,82,083.33 ÷ 42,00,000
-  // = 49.57%. Current ratio (16,27,397.26 + 10,94,406.67) ÷ (5,00,000 + 6,41,095.89) = 2.39. MPBF, rounded once from the
+  // = 49.57%. Current ratio, the next year's 12 instalments of 41,666.67 due within 12 months (CONV2, D-POL-74):
+  // (16,27,397.26 + 10,94,406.67) ÷ (5,00,000 + 6,41,095.89 + 5,00,000) = 27,21,803.93 ÷ 16,41,095.89 = 1.66 (2.39
+  // without them). Debt-equity: (20,00,000 − 5,00,000) ÷ (24,40,708.04 − 80,000) = 15,00,000 ÷ 23,60,708.04 = 0.6354.
+  // MPBF, rounded once from the
   // exact figures: 0.75 × 16,27,397.260274 − 6,41,095.890411 = 5,79,452.0548; by turnover 25% and 20% of sales, 30,00,000
   // and 24,00,000.
   it('the DSCR, break-even, ratios and the working-capital assessment', () => {
     expect([y1.available.toFixed(2), y1.service.toFixed(2), y1.dscr?.toFixed(4)]).toEqual(['1821490.00', '727083.33', '2.5052']);
-    expect([y1.bepPct?.toFixed(2), y1.cashBepPct?.toFixed(2), y1.currentRatio?.toFixed(2)]).toEqual(['60.05', '49.57', '2.39']);
+    expect([y1.bepPct?.toFixed(2), y1.cashBepPct?.toFixed(2), y1.currentRatio?.toFixed(2)]).toEqual(['60.05', '49.57', '1.66']);
+    expect([y1.due12.toFixed(2), y1.debtEquity?.toFixed(4)]).toEqual(['500000.00', '0.6354']);
     expect([y1.mpbf.toFixed(2), y1.turnoverNeed, y1.turnoverBank]).toEqual(['579452.05', 3000000, 2400000]);
   });
 });
@@ -100,11 +104,14 @@ describe('the later years hold together', () => {
 
 describe('each ratio keeps its two sides, so a paper can show the working (SPEC4)', () => {
   it('the sides are the balance sheet and profit lines named in ratios.json, and top ÷ bottom is the ratio', () => {
-    for (const y of r.years) {
+    r.years.forEach((y, k) => {
       const p = y.ratioParts, interest = y.tlInterest + y.wcInterest + y.guaranteeFee;
+      // Due within 12 months: the principal the next year repays, read off its cash flow (none after the last year).
+      const due = r.years[k + 1]?.flow.repaid ?? 0;
       // Rebuilt here from the year's own lines, independently of the engine's working.
       expect(p.currentRatio.top).toBeCloseTo(y.stock + y.debtors + y.cash, 6);
-      expect(p.currentRatio.bottom).toBeCloseTo(y.wcLoan + y.creditors, 6);
+      expect(p.currentRatio.bottom).toBeCloseTo(y.wcLoan + y.creditors + due, 6);
+      expect(p.debtEquity.top).toBeCloseTo(y.termLoan - due + y.unsecured, 6);
       expect(p.tolTnw.top).toBeCloseTo(y.unsecured + y.termLoan + y.wcLoan + y.creditors, 6);
       expect(p.interestCover.top).toBeCloseTo(y.pbt + interest, 6);
       expect([p.netMarginPct.top, p.netMarginPct.bottom, p.dscr.top, p.dscr.bottom]).toEqual([y.pat, y.sales, y.available, y.service]);
@@ -112,9 +119,9 @@ describe('each ratio keeps its two sides, so a paper can show the working (SPEC4
       expect(p.tolTnw.top / p.tolTnw.bottom).toBeCloseTo(y.tolTnw as number, 9);
       expect(p.interestCover.top / p.interestCover.bottom).toBeCloseTo(y.interestCover as number, 9);
       if (y.dscr !== undefined) expect(p.dscr.top / p.dscr.bottom).toBeCloseTo(y.dscr, 9);
-    }
-    // Year 1 by hand: 2.39 above, so (stock + debtors + cash) is 2.39 times (limit + creditors).
-    expect((y1.ratioParts.currentRatio.top / y1.ratioParts.currentRatio.bottom).toFixed(2)).toBe('2.39');
+    });
+    // Year 1 by hand: 1.66 above, so (stock + debtors + cash) is 1.66 times (limit + creditors + the term loan due).
+    expect((y1.ratioParts.currentRatio.top / y1.ratioParts.currentRatio.bottom).toFixed(2)).toBe('1.66');
   });
 });
 
@@ -362,20 +369,21 @@ describe('the working-capital limit worked out', () => {
 
 // The ratios a lender reads (RATIOS, engine/ratio-set.ts), year 1 by hand from the figures above. Gross margin 42,00,000
 // ÷ 1,20,00,000 = 35.00%; operating (EBITDA) 24,00,000 ÷ 1,20,00,000 = 20.00%; net 11,54,406.67 ÷ 1,20,00,000 = 9.62%.
-// All interest 2,27,083.33 + 55,000 = 2,82,083.33; with profit before tax, 19,60,000. Capital employed: net worth
-// 24,40,708.04 + the term loan 20,00,000 = 44,40,708.04, and again from the other side, assets 55,81,803.93 less the limit
-// 5,00,000 and creditors 6,41,095.89 = 44,40,708.04: ROCE 44.14%. ROE 11,54,406.67 ÷ 24,40,708.04 = 47.30%. Asset turnover
+// All interest 2,27,083.33 + 55,000 = 2,82,083.33; with profit before tax, 19,60,000. Capital employed (CONV2, the
+// CMA's): net worth 24,40,708.04 + the term loan beyond 12 months 20,00,000 − 5,00,000 = 39,40,708.04, and again from the
+// other side, assets 55,81,803.93 less the current liabilities, the limit 5,00,000, creditors 6,41,095.89 and the term
+// loan due 5,00,000 = 39,40,708.04: ROCE 49.74%. ROE 11,54,406.67 ÷ 24,40,708.04 = 47.30%. Asset turnover
 // 1,20,00,000 ÷ 55,81,803.93 = 2.1498. Stock, debtors and creditors were set at 30 days each: 30, 30 and 30.
 describe('fictional case R, year 1: the profitability and efficiency ratios by hand', () => {
   it('margins, returns, turnover and days', () => {
-    expect([y1.grossMarginPct, y1.ebitdaMarginPct, y1.netMarginPct, y1.roce, y1.roe].map((x) => x?.toFixed(2))).toEqual(['35.00', '20.00', '9.62', '44.14', '47.30']);
+    expect([y1.grossMarginPct, y1.ebitdaMarginPct, y1.netMarginPct, y1.roce, y1.roe].map((x) => x?.toFixed(2))).toEqual(['35.00', '20.00', '9.62', '49.74', '47.30']);
     expect([y1.assetTurnover?.toFixed(4), y1.stockDays?.toFixed(6), y1.debtorDays?.toFixed(6), y1.creditorDays?.toFixed(6)]).toEqual(['2.1498', '30.000000', '30.000000', '30.000000']);
-    expect(y1.ratioParts.roce.bottom.toFixed(2)).toBe('4440708.04');
+    expect(y1.ratioParts.roce.bottom.toFixed(2)).toBe('3940708.04');
     expect(y1.ratioParts.roce.top.toFixed(2)).toBe('1960000.00');
   });
   it('every later year by the second route: capital employed from the assets, days as set, gross margin from the variable share', () => {
     for (const y of r.years) {
-      expect(y.ratioParts.roce.bottom).toBeCloseTo(y.assets - y.wcLoan - y.creditors, 4);
+      expect(y.ratioParts.roce.bottom).toBeCloseTo(y.assets - y.wcLoan - y.creditors - (r.years[r.years.indexOf(y) + 1]?.flow.repaid ?? 0), 4);
       expect(y.grossMarginPct as number).toBeCloseTo(100 - 65, 9);
       expect([y.stockDays, y.debtorDays, y.creditorDays].map((d) => (d as number).toFixed(6))).toEqual(['30.000000', '30.000000', '30.000000']);
       expect(y.roe as number).toBeCloseTo((y.pat / y.netWorth) * 100, 9);

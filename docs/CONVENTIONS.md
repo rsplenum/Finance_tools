@@ -62,12 +62,12 @@ A row with two words is counted by its first.
 | 34 | The limit over the years | Since CONV3 (13-12-2026, D-POL-72): each year's limit is the limit asked × that year's gap ÷ the first full year's gap (stock + debtors − creditors), never below the limit asked, drawn in full, its interest on it; the guarantee fee and the margin on the limit asked. Was: as asked in year 1, flat while sales, stock and debtors grow | `loan-cash-model` rule 6: working-capital interest grows with the business | Right |
 | 35 | Drawing power | Not worked: the limit is taken as usable | RBI-CF: no rule found | A choice, said; CMA4 plans it |
 | 36 | Working-capital interest in the DSCR | A cost, never added back, never debt service | Common method (D1) | A choice, settled |
-| 37 | Prices and costs over the years | Price held; fixed costs grow 5% a year; variable costs keep their share of sales | None: a stated assumption | A choice, ask (Q6): one figure in today's rupees beside another that inflates squeezes every margin, year after year |
+| 37 | Prices and costs over the years | Price held; fixed costs grow 5% a year; variable costs keep their share of sales | None: a stated assumption. Rahul answered Q6 in D-POL-57 (both flat, a 5% cost rise as a stress): not built, row CONV5 in `docs/TODO.md` | A choice, ask (Q6): one figure in today's rupees beside another that inflates squeezes every margin, year after year |
 | 38 | Use of the capacity | 60%, 70%, 80% | None: stated | A choice, said |
 | 39 | A proprietor's drawings | None; the tax is still charged in the profit | None | Settled, D-POL-52 (Rahul, 05-12-2026): asked of the user; built in row DRAW |
-| 40 | Current ratio | (stock + debtors + cash) ÷ (the limit + creditors): no term-loan instalments due within 12 months | RBI-20: "Current assets divided by current liabilities" (no list). The CMA counts those instalments (row 62). Schedule III not opened. One benchmark, 1.10, for both | **Wrong**: the twins disagree: CONV2 |
-| 41 | Interest cover | (profit before tax + all interest) ÷ all interest: after depreciation | The CMA's is before depreciation (row 66). One benchmark for both. No source defines it | **Wrong**: the twins disagree: CONV2, with Q8 |
-| 42 | Debt to equity | The whole term loan ÷ (net worth less preliminary expenses left); unsecured loans not counted | The CMA: term loans beyond 12 months and promoters' loans ÷ tangible net worth | **Wrong**: the twins disagree: CONV2 |
+| 40 | Current ratio | Since CONV2 (13-12-2026, D-POL-74): (stock + debtors + cash) ÷ (the limit + creditors + the term loan due within 12 months, the next year's principal on the schedule), as the CMA (row 62) | RBI-20: "Current assets divided by current liabilities" (no list). Schedule III not opened. One benchmark, 1.10, for both | **Right** (CONV2): one definition, `engine/ratio-set.ts` |
+| 41 | Interest cover | (profit before tax + all interest) ÷ all interest: after depreciation, as the CMA since CONV2 (row 66) | D-POL-57 (Rahul, Q8). One benchmark for both. No source defines it | **Right** (CONV2, D-POL-74) |
+| 42 | Debt to equity | Since CONV2: (the term loan beyond 12 months + unsecured or promoters' loans) ÷ (net worth less preliminary expenses left), as the CMA; capital employed for the return on it on the same debt | The CMA: term loans beyond 12 months and promoters' loans ÷ tangible net worth | **Right** (CONV2, D-POL-74) |
 
 ## The DSCR (`engine/dscr.ts`, `engine/loan.ts`, `engine/data/dscr.json`)
 
@@ -101,7 +101,7 @@ A row with two words is counted by its first.
 | 63 | The DSCR | (net profit − drawings or dividend + depreciation + term-loan interest) ÷ (term-loan interest + last year's due within 12 months) | RBI-20: "current portion of long term debt" | Right |
 | 64 | Promoters' loans | Debt, unless marked as the owners' funds | The lender's call | A choice, said: flagged, never refused |
 | 65 | Reserves | One figure; a revaluation reserve is not set apart, so it sits in tangible net worth | RBI-20: "tangible net worth" (no list) | A choice, ask (Q10) |
-| 66 | Interest cover | Profit before interest, depreciation and tax ÷ interest; other income left out | None (row 41) | A choice, ask (Q8) |
+| 66 | Interest cover | Since CONV2: profit before interest and tax, after depreciation, ÷ interest; other income left out | D-POL-57 (Rahul, Q8; row 41) | **Right** (CONV2, D-POL-74) |
 | 67 | Sales | Without GST (the label); GST nowhere else | Row 29 | A choice, ask (Q4) |
 | 68 | Days | Stock on cost of sales, debtors on sales, creditors on materials used; 365 days | Practice | A choice, said |
 | 69 | The turnover method | Need 25% of sales, own 5%, the limit the lower of need less margin and need less net working capital; ₹5 crore flagged | RBI-MSME para 6.1 only names the circular (row 33) | Not sure: a source to find |
@@ -181,7 +181,7 @@ A row with two words is counted by its first.
 | Row | What | Size |
 |---|---|---|
 | CONV1 (done, 12-12-2026) | **Done** with CONV4, see `docs/rows/CONV1.md`. Was: **A subsidy lowers the cost the tax depreciates** (row 20): the report, and the DSCR where a subsidy is typed; a worked case by hand, with and without | S, high (money) |
-| CONV2 | **One definition a ratio, in the report and the CMA** (rows 40 to 42): the instalments due within 12 months in current liabilities; interest cover on Rahul's answer to Q8; debt to equity. Moves worked figures: `npm run map:take` | M, high |
+| CONV2 (done 13-12-2026, D-POL-74) | **Done** for rows 40, 41, 42 and 66. Was: **One definition a ratio, in the report and the CMA** (rows 40 to 42): the instalments due within 12 months in current liabilities; interest cover on Rahul's answer to Q8; debt to equity. Moves worked figures: `npm run map:take` | M, high |
 | CONV3 (report half done, 13-12-2026) | **Done** for row 34 (D-POL-72): the report's limit grows with the gap, drawn in full, its interest on it. Row 71 is CONV3b | M, high |
 | CONV3b (done 13-12-2026) | **Done** for row 71 (D-POL-73): `engine/cma-plan.ts` moves each plan year's bank and term-loan interest with its average borrowing at the year's own rate, settled by a fixed point and worked again by `leverCheck` | M, high |
 | CONV4 (done in CONV1, 12-12-2026) | **Done**: the surcharge. Was: **The flat rate above ₹1 crore** (row 53): the surcharge, or words that say the rate is a firm's below ₹1 crore | S |

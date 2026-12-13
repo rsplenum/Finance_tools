@@ -203,10 +203,10 @@ function yearOf<I extends string, K extends string>(id: I, fy: string, kind: K, 
   const available = netProfit - f.drawings + f.depreciation + f.tlInterest, service = principal !== undefined ? f.tlInterest + principal : undefined;
   const security = f.netBlock + f.stock + f.debtors + rsv, secured = f.termLoans + f.bankWc;
   // The year as a lender reads it (RATIOS): each ratio is worked once, in engine/ratio-set.ts. Interest cover on profit
-  // before interest, depreciation and tax, as on the CMA's forms (D-UX-56); the days on the cost of sales, sales and
+  // before interest and tax, after depreciation, as on the report (D-POL-57, CONV2), other income left out; the days on the cost of sales, sales and
   // materials; the estimate and projection read against the benchmarks, the audited years shown only.
   const books: Books = {
-    fy, sales: f.sales, grossProfit, ebitda: pbit + f.depreciation, coverProfit: pbit + f.depreciation, interest, pbt, pat: netProfit,
+    fy, sales: f.sales, grossProfit, ebitda: pbit + f.depreciation, coverProfit: pbit, interest, pbt, pat: netProfit,
     currentAssets: t.currentAssets, currentLiabilities: t.currentLiabilities, outside: t.outside, termDebt: t.termLiabilities, netWorth: t.netWorth,
     // The heads hold no line for intangible assets (they sit in the fixed or the non-current assets): the figure given
     // under More options comes off the net worth; without it the tangible net worth is the net worth (cma.json `tnw`).

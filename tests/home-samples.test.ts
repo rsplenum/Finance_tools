@@ -8,7 +8,8 @@
  * B(start) − B(end); profit before tax 4,50,000 less that interest, tax 31.2% of it, cash available with the interest
  * added back. 2033-34 (EMIs 79 to 90): 3,18,102.10 ÷ 2,34,040.92 = 1.359173, the lowest; the average, total cash over
  * total debt service, 1.600236.
- * The project report: case R with Make it viable's sales, 2026-27 the lowest at 1.250336 (tests/home-story.test.ts).
+ * The project report: case R with Make it viable's sales, 91,21,000 since CONV2 (the current ratio's), 2026-27 the lowest at
+ * 1.551716 (1.250336 before CONV2, at 17.3% above 70 lakh; tests/home-story.test.ts).
  * CMA data: case W, the limit by the turnover method for 2027-28, 25% of 310 lakh less 15.5 lakh, ₹62 lakh (the same).
  * The estimate: the flat with Basic bedrooms, its total the second computation's (engine/architect-check.ts).
  * The repayment schedule: its page's example, ₹25,00,000 at 10.5% a year (0.00875 a month), 6 months' holiday with the
@@ -71,15 +72,22 @@ describe('the sample papers', () => {
   it('the project report: the lowest DSCR in its first year, as worked by hand', async () => {
     // REV46: At a glance is the case first (the cost at its head), then the findings (the DSCRs), running onto the next page.
     const pages = await read('report'), at = pages.findIndex((p) => p.includes('1. The project at a glance\n')), glance = pages.slice(at, at + 2).join('\n');
-    expect(glance).toMatch(/\n₹34,74,877 ₹25,00,000 /);
-    // The DSCRs once, among the Key ratios a line each (UX-47.5): the average 1.83, the lowest year 1.25, 2026-27. The
-    // average by hand: each year's cash available, 9,09,098.80, 10,07,731, 11,25,143, 12,62,763 and 14,22,261 (the limit growing
-    // 10% a year with sales, CONV3: the extra interest 5,500, 11,550, 18,205 and 25,525.50 less 31.2% off the cash), 57,26,997
-    // over the service 31,35,416.67: 1.8265 (1.8398 with the limit held as asked).
-    expect(glance).toMatch(/\nAverage DSCR 1\.83 over the loan ≥ 1\.50\n/);
-    expect(glance).toMatch(/\nDSCR in the lowest year 1\.25 2026-27 ≥ 1\.25\n/);
-    expect(glance).toMatch(/\nInterest cover 2\.25 2026-27 ≥ 1\.50\n/);
-    expect((9_09_098.80 / 7_27_083.33).toFixed(2)).toBe('1.25');
+    // The project costs 34,74,876.71 at the sales before CONV2 (17.3% above 70 lakh) plus 30 days of the 9,10,000 more sales in its working
+    // capital, 74,794.52: 35,49,671.23.
+    expect((34_74_876.71 + (9_10_000 * 30) / 365).toFixed(2)).toBe('3549671.23');
+    expect(glance).toMatch(/\n₹35,49,671 ₹25,00,000 /);
+    // The DSCRs once, among the Key ratios a line each (UX-47.5): the average 2.25, the lowest year 1.55, 2026-27. The
+    // average by hand: each year's cash available at the sales before CONV2, 9,09,098.80, 10,07,731.68, 11,25,142.65, 12,62,762.93 and
+    // 14,22,261.09 (the limit growing 10% a year with sales, CONV3), each plus 9,10,000 × 35% × 1.1^k × 68.8% = 2,19,128 ×
+    // 1.1^k: 11,28,226.80, 12,48,772.48, 13,90,287.53, 15,54,422.30 and 17,43,086.39, 70,64,795.50 over the service
+    // 31,35,416.67: 2.2532 (1.8265 before CONV2).
+    expect(glance).toMatch(/\nAverage DSCR 2\.25 over the loan ≥ 1\.50\n/);
+    expect(glance).toMatch(/\nDSCR in the lowest year 1\.55 2026-27 ≥ 1\.25\n/);
+    // Interest cover (D-POL-57, after depreciation): PBIT 6,70,266.67 + 2,27,083.33 + 55,000 = 9,52,350 over the interest
+    // 2,82,083.33 = 3.3761 (2.25 before CONV2).
+    expect(((6_70_266.67 + 2_27_083.33 + 55_000) / 2_82_083.33).toFixed(2)).toBe('3.38');
+    expect(glance).toMatch(/\nInterest cover 3\.38 2026-27 ≥ 1\.50\n/);
+    expect((11_28_226.80 / 7_27_083.33).toFixed(2)).toBe('1.55');
   });
 
   it('CMA data: the limit by the turnover method, as worked by hand', async () => {

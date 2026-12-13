@@ -231,9 +231,11 @@ describe('the figures, as printed: worked a second way by hand', () => {
 
   it('A.5: each ratio’s lines add to its two sides as printed, and the ratio printed is the sum done again', () => {
     const want: Record<string, (y: ReportYear) => number | undefined> = {
-      currentRatio: (y) => (y.stock + y.debtors + y.cash) / (y.wcLoan + y.creditors),
-      // On the tangible net worth (RATIOS fix 1), here the assets less what no buyer would pay for, less what is owed.
-      debtEquity: (y) => y.termLoan / (y.assets - y.preliminaryLeft - (y.unsecured + y.termLoan + y.wcLoan + y.creditors)),
+      // The term loan due within a year a current liability (CONV2, D-POL-74).
+      currentRatio: (y) => (y.stock + y.debtors + y.cash) / (y.wcLoan + y.creditors + y.due12),
+      // On the tangible net worth (RATIOS fix 1), here the assets less what no buyer would pay for, less what is owed; the
+      // term debt the term loan beyond a year and the unsecured loans (CONV2).
+      debtEquity: (y) => (y.termLoan - y.due12 + y.unsecured) / (y.assets - y.preliminaryLeft - (y.unsecured + y.termLoan + y.wcLoan + y.creditors)),
       tolTnw: (y) => (y.unsecured + y.termLoan + y.wcLoan + y.creditors) / (y.assets - y.preliminaryLeft - (y.unsecured + y.termLoan + y.wcLoan + y.creditors)),
       interestCover: (y) => (y.pbt + y.tlInterest + y.wcInterest + y.guaranteeFee) / (y.tlInterest + y.wcInterest + y.guaranteeFee),
       netMarginPct: (y) => (y.pat / y.sales) * 100,
@@ -242,7 +244,7 @@ describe('the figures, as printed: worked a second way by hand', () => {
       // RATIOS, each by a second route: the variable costs, the other side of the balance sheet, its total.
       grossMarginPct: (y) => ((y.sales - y.variable) / y.sales) * 100,
       ebitdaMarginPct: (y) => ((y.sales - y.variable - y.fixed) / y.sales) * 100,
-      roce: (y) => ((y.pbt + y.tlInterest + y.wcInterest + y.guaranteeFee) / (y.assets - y.wcLoan - y.creditors)) * 100,
+      roce: (y) => ((y.pbt + y.tlInterest + y.wcInterest + y.guaranteeFee) / (y.assets - y.wcLoan - y.creditors - y.due12)) * 100,
       roe: (y) => (y.pat / y.netWorth) * 100,
       assetTurnover: (y) => y.sales / y.liabilities,
     };
@@ -379,12 +381,13 @@ describe('chapter 8’s ratios, year by year (RATIOS)', () => {
       r.years.forEach((y, j) => {
         expect(text(row('Gross margin').cells[j + 1])).toBe(`${(((y.sales - y.variable) / y.sales) * 100).toFixed(1)}%`);
         expect(text(row('Debtor days').cells[j + 1])).toBe(`${Math.round((y.debtors / (y.books.debtorBase)) * 365)} days`);
-        const cr = (y.stock + y.debtors + y.cash) / (y.wcLoan + y.creditors);
+        const cr = (y.stock + y.debtors + y.cash) / (y.wcLoan + y.creditors + y.due12);
         expect(text(row('Current ratio').cells[j + 1]).replace('↓ ', '')).toMatch(new RegExp(`^${cr.toFixed(2)}`));
       });
       // Under each name, how it reads: the verdict, and the usual level where lenders set one.
       for (const w of t.rows.filter((v) => !v.kind)) expect(lines(w.cells[0])[1]).toMatch(/^(Meets|Near|Falls short)(, benchmark at (least|most) \d+\.\d\d)$|^(Rising|Falling|Steady|Up and down|One year)$/);
-      expect(lines(row('Current ratio').cells[0])[1]).toBe('Meets, benchmark at least 1.10');
+      // CONV2: the term loan due within a year counts, so the verdict follows the case; the benchmark is said either way.
+      expect(lines(row('Current ratio').cells[0])[1]).toMatch(/, benchmark at least 1.10$/);
       expect(lines(row('Total outside liabilities').cells[0])[1]).toMatch(/, benchmark at most /);
       expect(plainText(c)).not.toMatch(/undefined|NaN/);
     }

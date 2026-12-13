@@ -147,7 +147,9 @@ export interface ReportYear {
    * the profit the tax sees before losses: pbt + interestAdded − released + partnersAdded (D-POL-29). */
   guaranteeFee: number; pbt: number; interestAdded: number; released: number; partnersAdded: number; taxProfit: number; tax: number; pat: number;
   /** `drawnToDate`, DRAW: the owner's drawings to the year's end, taken off the capital account (0 but for a proprietor). */
-  capital: number; subsidy: number; retained: number; drawnToDate: number; netWorth: number; unsecured: number; termLoan: number; wcLoan: number; creditors: number; liabilities: number;
+  capital: number; subsidy: number; retained: number; drawnToDate: number; netWorth: number; unsecured: number; termLoan: number;
+  /** CONV2 (D-POL-74): the part of `termLoan` repaid in the next twelve months, a current liability in the ratios. */
+  due12: number; wcLoan: number; creditors: number; liabilities: number;
   grossBlock: number; accumulated: number; netBlock: number; preliminaryLeft: number; stock: number; debtors: number; cash: number; assets: number;
   flow: Flow;
   /** `principal`, the new loan's, repaid in the cash flow; `principalRunning`, the loans already running's, in the debt
@@ -622,7 +624,7 @@ export function projectReport(x: ReportInput): Report | Needs | Blocked {
   let cash = 0, retained = 0, drawnSoFar = 0, accumulated = 0, written = 0, prev = { stock: 0, debtors: 0, creditors: 0 };
   // The term loan's growth in a year by the interest added to it: in the first, all added up to its end.
   const grew = (k: number) => debt.years.reduce((t, d) => t + ((k ? d.fy === fys[k] : d.fy <= first) ? d.added ?? 0 : 0), 0);
-  let byProductOk = true, headsOk = true;
+  let byProductOk = true, headsOk = true, dueOk = true;
   rows.forEach((r, k) => {
     const p = plan.profit[k], d = plan.schedule.find((s) => s.fy === r.fy), st = plan.statement.rows[k], lv = level(k);
     // Each product's units sold in the year (a twelfth of its year at full running, at the year's use, for each month of
@@ -637,6 +639,11 @@ export function projectReport(x: ReportInput): Report | Needs | Blocked {
     const headed = heads.variable.length + heads.fixed.length > 0;
     if ((heads.variable.length && !money(heads.variable.reduce((t, h) => t + h.amount, 0), r.variable)) || (heads.fixed.length && !money(heads.fixed.reduce((t, h) => t + h.amount, 0), r.fixed))) headsOk = false;
     const principal = d?.principal ?? 0, tlLeft = d?.closing ?? 0, wcLoan = limits[k];
+    // CONV2 (D-POL-74): the term loan's instalments due within 12 months of the year's end, a current liability as on the
+    // CMA (cma.ts `totals`): the next year's principal from the plan's schedule, and again from the loan's own months.
+    const next = plan.schedule.find((s) => s.fy > r.fy), due12 = Math.min(tlLeft, next?.principal ?? 0);
+    const due12Months = Math.min(tlLeft, next ? debt.months.reduce((t, m) => t + (m.fy === next.fy ? m.principal : 0), 0) : 0);
+    if (!money(due12, due12Months)) dueOk = false;
     retained += p.pat; drawnSoFar += drawn[k]; accumulated += r.depreciation; written += r.preliminary;
     const flow: Flow = {
       capital: k ? 0 : capital, subsidy: k ? 0 : subsidy, unsecured: k ? 0 : unsecured, termLoan: (k ? 0 : termLoan) + grew(k),
@@ -660,8 +667,11 @@ export function projectReport(x: ReportInput): Report | Needs | Blocked {
     const runVariable = (runS[k] * v) / 100;
     const books: Books = {
       fy: r.fy, months: months[k], sales: r.sales, grossProfit: contribution, ebitda: r.pbdit, coverProfit: p.pbt + interest, interest, pbt: p.pbt, pat: p.pat,
-      currentAssets: currentAssets + cash, currentLiabilities: wcLoan + lv.creditors, outside: unsecured + tlLeft + wcLoan + lv.creditors, termDebt: tlLeft, netWorth, tangibleWorth: netWorth - preliminaryLeft,
-      netBlock, termLoans: tlLeft, assets, capitalEmployed: netWorth + unsecured + tlLeft,
+      // CONV2 (D-POL-74), one definition with the CMA: the instalments due within 12 months are current liabilities; the
+      // term debt is the term loan beyond them with the unsecured loans, the CMA's term liabilities (promoters' loans
+      // counted as debt), on which the capital employed rests too.
+      currentAssets: currentAssets + cash, currentLiabilities: wcLoan + lv.creditors + due12, outside: unsecured + tlLeft + wcLoan + lv.creditors, termDebt: tlLeft - due12 + unsecured, netWorth, tangibleWorth: netWorth - preliminaryLeft,
+      netBlock, termLoans: tlLeft, assets, capitalEmployed: netWorth + unsecured + tlLeft - due12,
       stock: lv.stock, stockBase: runVariable, debtors: lv.debtors, debtorBase: runS[k], creditors: lv.creditors, creditorBase: runVariable,
       ...(st.counted ? { available: st.available, service: st.service } : {}),
       ...(collateral ? { security: security + collateral.rsv, secured } : {}),
@@ -676,7 +686,7 @@ export function projectReport(x: ReportInput): Report | Needs | Blocked {
     out.push({
       fy: r.fy, months: months[k], ...(drivers ? { utilisationPct: util[k] } : {}), ...(byProduct ? { products: byProduct } : {}), ...(expansion ? { today: r.today, line: r.line } : {}), sales: r.sales, variable: r.variable, fixed: r.fixed, ...(headed ? { heads } : {}), pbdit: r.pbdit, depreciation: r.depreciation, taxDepreciation: r.taxDepreciation, preliminary: r.preliminary,
       tlInterest: p.interestTL, tlInterestNew: p.interestNew, tlInterestRunning: p.interestRunning, wcInterest: r.wcInterest, guaranteeFee: r.guaranteeFee, pbt: p.pbt, interestAdded: p.interestAdded, released: p.released, partnersAdded: p.partnersAdded ?? 0, taxProfit: p.taxProfit, tax: p.tax, pat: p.pat,
-      capital, subsidy, retained, drawnToDate: drawnSoFar, netWorth, unsecured, termLoan: tlLeft, wcLoan, creditors: lv.creditors, liabilities,
+      capital, subsidy, retained, drawnToDate: drawnSoFar, netWorth, unsecured, termLoan: tlLeft, due12, wcLoan, creditors: lv.creditors, liabilities,
       grossBlock: blockCost, accumulated, netBlock, preliminaryLeft, stock: lv.stock, debtors: lv.debtors, cash, assets, flow,
       available: st.available, service: st.service, principal, principalRunning: plan.split[k].principalRunning, servicePrincipal: plan.years[k].principalTL ?? 0, serviceInterest: plan.years[k].interestTL ?? 0, ...(st.dscr !== undefined ? { dscr: st.dscr } : {}), counted: st.counted, contribution, fixedAll,
       ...(contribution > 0 ? { bepPct: (fixedAll / contribution) * 100, bepSales: (r.sales * fixedAll) / contribution, cashBepPct: ((fixedAll - r.depreciation - r.preliminary) / contribution) * 100 } : {}),
@@ -692,6 +702,7 @@ export function projectReport(x: ReportInput): Report | Needs | Blocked {
 
   if (!byProductOk) return blocked('the sales by product');
   if (!headsOk) return blocked('the costs by head');
+  if (!dueOk) return blocked('the term loan due within 12 months');
   const unbalanced = out.find((y) => !money(y.assets, y.liabilities));
   if (unbalanced) return blocked(`the balance sheet for ${unbalanced.fy}`);
   const check = reportCheck({
