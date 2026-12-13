@@ -99,8 +99,8 @@ export const COURTS = 'Moradabad, Uttar Pradesh';
  * (rule 4) and Razorpay's website review ask for both once the site takes payment. Rahul gives them; empty, Contact shows
  * the town and the email alone, never a guess (rule 14). On the Contact page only, as the email is (D-BIZ-07).
  */
-export const POSTAL_ADDRESS = '';
-export const PHONE = '';
+export const POSTAL_ADDRESS = '16/17, Sambhali Gate, Bhatti Street, Moradabad, Uttar Pradesh 244001'; // Rahul, 13-12-2026
+export const PHONE = '+91 82794 98579'; // Rahul, 13-12-2026: change it here any time
 
 const GST_CHARS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 /**
