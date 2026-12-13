@@ -490,11 +490,17 @@ function factsOf(c: TwinInput): Facts {
 
   const lines: Line[] = [];
   if (c.loan === 'pension') {
-    // D-POL-55: the first applicant's guaranteed pension only, after its tax (the rate typed, else the slabs), to the exit age asked.
-    const a = c.applicants[0], l = a?.incomes.find((x) => x.kind === 'pension');
-    if (a && l && ok(l.amount) && l.amount > 0) {
-      const m = num(l.amount), tp = ok(l.pensionTaxPct) && l.pensionTaxPct >= 0 && l.pensionTaxPct < 100 ? l.pensionTaxPct : undefined;
-      lines.push({ who: 1, kind: 'pension', month: maxQ(ZERO, tp !== undefined ? mul(m, sub(ONE, pct(tp))) : afterTax(m)), from: 1, to: exitMonths(a, a.exitAge, c.today) });
+    // D-POL-55: the first applicant's guaranteed pensions only (ELIG21: all of them, but one ticked not verifiable or not
+    // continuous), each with a rate after it, the rest together after the slabs, to the exit age asked.
+    const a = c.applicants[0], ls = (a?.incomes ?? []).filter((x) => x.kind === 'pension' && ok(x.amount) && x.amount > 0 && x.verifiable !== false && x.continuous !== false);
+    if (a && ls.length) {
+      let month = ZERO, rest = ZERO;
+      for (const l of ls) {
+        const m = num(l.amount as number), tp = ok(l.pensionTaxPct) && l.pensionTaxPct >= 0 && l.pensionTaxPct < 100 ? l.pensionTaxPct : undefined;
+        if (tp !== undefined) month = add(month, mul(m, sub(ONE, pct(tp)))); else rest = add(rest, m);
+      }
+      if (rest.n > 0n) month = add(month, afterTax(rest));
+      lines.push({ who: 1, kind: 'pension', month: maxQ(ZERO, month), from: 1, to: exitMonths(a, a.exitAge, c.today) });
     }
     return { lines, run, ends, hold, buildOk, interest, loans };
   }

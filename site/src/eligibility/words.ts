@@ -178,7 +178,7 @@ export const pensionKeepWords = (p: NonNullable<Eligibility['pension']>) => p.ow
   : `You keep ${rs(p.keep)} a month: ${TAKE_HOME.pct}% of the pension before tax, up to ${lakhCrore(TAKE_HOME.upToYear, { about: false })} a year of it, and ${rs(TAKE_HOME.aboveMonth)} a month above that; the running EMIs and the new one may use the rest after its tax.`;
 
 /** Nothing counts: only cash income, or future rent while the applicants live away from their own home. */
-export const NOTHING_LINE = 'A lender counts none of the income given: cash income never counts, as no record proves it, and future rent counts only when you live in a home you own. Add an income that bank entries, Form 26AS or an agreement prove.';
+export const NOTHING_LINE = 'A lender counts none of the income given: an income counts only when a record proves it and it goes on, so cash income never counts, nor one not ticked both, and future rent counts only when you live in a home you own. Add an income that bank entries, Form 26AS or an agreement prove.';
 
 /** Where each tier starts: by exit age, or also where a running loan ends (EL-9). */
 export const tierWhere = (w: Way) => (w.id === 'ends' ? 'an applicant’s income stops or a running loan ends' : 'each applicant’s income stops');
@@ -264,7 +264,8 @@ export function working(i: EligInput, e: Eligibility, loan: string): string[] {
   const out: string[] = [e.pension ? pensionKeepWords(e.pension) : KEEP_RULE];
   const one = e.ways.emi, tiers = e.ways.tiered, eq = e.ways.principal, step = e.ways.step, main = e.main ? e.ways[e.main] : undefined;
   if (e.room !== undefined) out.push(`In the first month of repayment, room = ${rs(e.counted)} counted − ${rs(e.keep)} kept − ${e.running === undefined ? 'running EMIs (not given yet)' : `${rs(e.running)} running EMIs`} = ${rs(e.room)}.`);
-  if (e.horizon) out.push(`The loan may run ${span(e.horizon.months)}: ${horizonWhy(e, loan)}.`);
+  // ELIG21 (ChatGPT's batch 1, elig-12 and elig-19): a tenure asked longer than the loan may run is said with the one it runs.
+  if (e.horizon) out.push(`${e.horizon.asked !== undefined && e.horizon.asked > e.horizon.months ? `You asked for ${span(e.horizon.asked)}; the` : 'The'} loan may run ${span(e.horizon.months)}: ${horizonWhy(e, loan)}.`);
   if (e.hold > 0) out.push(`A moratorium: no instalment for the ${e.hold} months to possession; the interest is ${i.build?.interest === 'added' ? 'added to the loan' : 'paid each month'}.`);
   else if (buildsOn(i) && i.build?.moratorium === false) { const m = holdOf(i); out.push(`No moratorium: the EMIs start the month after the loan${m ? `, ${m} months before possession` : ''}.`); }
   if (one) out.push(`One EMI: the room in the month with the least to spare, ${rs(one.room)}, every month for ${one.months - e.hold} months at ${i.ratePct}% is worth ${rs(one.worth)} today${one.atPossession ? ` (${rs(one.atPossession)} at possession, less the interest added till then)` : ''}; down to the thousand, ${rs(one.largest)}${one.lowered ? ', lowered so that each EMI, rounded up to the rupee, fits' : ''}, at an EMI of ${rs(one.first)}.`);

@@ -9,6 +9,7 @@ import REPORT from '../data/report.json';
 import DSCR from '../data/dscr.json';
 import TAX from '../data/tax.json';
 import ARCH from '../data/architect.json';
+import ELIG from '../data/eligibility.json';
 import { needed, propertiesOf, type Declaration } from './declarations';
 import { PROJECTION_LABELS } from '../dscr';
 import { TOOL_IDS, type Answer, type Case, type ToolId } from './run';
@@ -19,6 +20,7 @@ const R = REPORT as unknown as { heads: { id: string; label: string }[]; costHea
 const C = CMA as unknown as { heads: { id: string; label: string }[]; years: { id: string; kind: string }[] };
 const D = DSCR as unknown as { options: Record<string, { choices: object }> };
 const BORROWERS = (TAX as unknown as { borrowers: { id: string; label?: string; name?: string }[] }).borrowers;
+const KEEP = (ELIG as unknown as { takeHome: { upToYear: number; pct: number; aboveMonth: number } }).takeHome;
 const CITIES = (ARCH as unknown as { cities: { list: { id: string; name: string }[] } }).cities.list;
 
 /** Declarations whose values live in a data file, written out for ChatGPT. */
@@ -34,6 +36,10 @@ export const SPECS: Record<ToolId, { name: string; page: string; root: string; f
       'Give `today` as "YYYY-MM-DD" in every case: ages, retirement and running loans count from it.',
       'An income stream counts only when it is ticked both `verifiable: true` and `continuous: true`.',
       'Amounts are rupees: a salary a month, a business\'s or profession\'s profit a year (the `period` of each kind is in the IncomeLine comments).',
+      // ELIG21: the rules ChatGPT's first two batches expected otherwise, said up front.
+      'The tenure: `years` left blank takes the longest the loan may run (its own longest, bounded by the exit age), never asked; `years` above that is cut to it and said; `years` of 0 or less is asked again (needs "years").',
+      `A pension loan (\`loan: "pension"\`) counts only the first applicant's guaranteed pensions, summed; their ticks are not asked, but one ticked \`false\` counts nothing. The tax: at \`pensionTaxPct\` when typed, else an individual's slabs (new regime, the standard deduction off). The take-home kept: ${KEEP.pct}% of the gross pension while it is ₹${KEEP.upToYear.toLocaleString('en-IN')} a year or less, ₹${KEEP.aboveMonth.toLocaleString('en-IN')} a month above, unless \`takeHome\` is typed. The EMI's room is the pension less its tax, the take-home and the running EMIs.`,
+      'The largest loan is rounded down to the ₹1,000. At 0% the loan is the room × the instalments. Income that counts nothing (cash, unticked, ticked false) is said as "no income a lender counts"; no income at all needs "income".',
     ],
   },
   schedule: {
