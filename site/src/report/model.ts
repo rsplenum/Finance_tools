@@ -25,7 +25,7 @@ import { reportMisfits, type ReportMisfit } from '../../../engine/report-links';
 import { monthText, scheduleView, type RepaymentWay, type ScheduleView } from '../worked/schedule';
 import { PERIOD_MONTHS, STEPPED, ScheduleRefused, instalmentsIn, stepOf, type HolidayInterest, type LoanTerms } from '../../../engine/loan';
 import { termsOfCard, type LoanCard } from '../dscr/worked';
-import { lossesOfText, lossesTyped, nonBusinessOf, type LossesText } from '../losses-in';
+import { lossesOfText, lossesTyped, type LossesText } from '../losses-in';
 import { breaksView, lenderLine, runningOf, targetText, type LenderLine, type ReachView } from '../dscr/model';
 import { caseRow, lenderReadings, moved } from '../../../engine/what-if';
 import { LEVER_REFUSED, groupRatio, leverFix, leverOf, leverText, leversSet, loanText, minus, plainNumber, scenarioName, type LeverBad, signedPct, type ScenarioChange, type ScenarioText, type ScenarioView, type ScenariosView } from '../worked/scenarios';
@@ -539,7 +539,7 @@ function fieldsOf(s: ReportState): ReportInput {
     ...(s.borrower === 'proprietor' ? { drawingsMonth: opt(s.drawings ?? '') } : {}),
     ...(s.salesBy === 'expansion' && s.running ? { running: s.running.map((c) => runningOf(termsOfCard(c))) } : {}),
     ...(s.salesBy === 'expansion' && lossesOfText(s.losses) ? { lossesBefore: lossesOfText(s.losses) } : {}),
-    ...(s.salesBy === 'expansion' && nonBusinessOf(s.losses) !== undefined ? { nonBusiness: nonBusinessOf(s.losses) } : {}), collateral: opt(collateralText(s)),
+    collateral: opt(collateralText(s)),
     salesBy: s.salesBy, monthsToStart: plainOf(s.monthsToStart),
     ...(s.salesBy !== 'drivers' ? { sales: amountOf(s.sales), salesGrowthPct: plainOf(s.salesGrowth) } : {}),
     ...(s.salesBy === 'typed' ? {} : {

@@ -804,9 +804,6 @@ interface ReportInput {
    * the year it arose and the unabsorbed depreciation, set off by the DSCR's plan as it sets off the years' own. Absent, none
    * is taken: a stated assumption (defaults.json `lossesBefore`). A new unit has none, so it is ignored there. */
   lossesBefore?: LossesBefore;
-  /** TAX1c: of an expansion's profit, the rent or interest a year (not the business's), never set off against a business
-   * loss brought in. None: the whole profit is the business's (defaults.json `losses`). */
-  nonBusiness?: number;
 }
 
 interface Partners { pay?: number; interest?: number; ratePct?: number }

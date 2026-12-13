@@ -119,9 +119,6 @@ export interface ReportInput {
    * the year it arose and the unabsorbed depreciation, set off by the DSCR's plan as it sets off the years' own. Absent, none
    * is taken: a stated assumption (defaults.json `lossesBefore`). A new unit has none, so it is ignored there. */
   lossesBefore?: LossesBefore;
-  /** TAX1c: of an expansion's profit, the rent or interest a year (not the business's), never set off against a business
-   * loss brought in. None: the whole profit is the business's (defaults.json `losses`). */
-  nonBusiness?: number;
 }
 
 export interface CostLine { id: HeadId | 'margin' | 'idc' | 'fee'; label: string; amount: number }
@@ -603,7 +600,6 @@ export function projectReport(x: ReportInput): Report | Needs | Blocked {
   // TAX1: an expansion's losses carried in ride on the first year, as the DSCR's plan reads them (lossesBeforeOf), which asks
   // again for a year a business loss arose in (lossesBeforeNeeds).
   if (expansion && x.lossesBefore) proj[0].lossesBefore = x.lossesBefore;
-  if (expansion && x.nonBusiness !== undefined) for (const y of proj) y.nonBusiness = x.nonBusiness;
   if (early > 0) proj[0].interestFromCost = early;
   if (earlyAdded > 0) proj[0].addedFromCost = earlyAdded;
   // An expansion's loans already running go beside the new loan (O3): the DSCR's plan schedules, splits and checks them.

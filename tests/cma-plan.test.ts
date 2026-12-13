@@ -283,3 +283,10 @@ describe('the plan’s interest rates and its check, case M (CONV3b, D-POL-73)',
     expect(leverCheck(M, bent('reserves', 1))).toBe(false);
   });
 });
+
+describe('the return’s losses on a CMA typed in full (TAX1, the review’s MUST 2)', () => {
+  it('a business loss with no year is asked, never dropped from the plan as nil', () => {
+    const r = cma({ ...K, lossesBefore: { business: [{ fy: '', amount: 1000000 }] } });
+    expect('needs' in r && r.needs).toContain('The year the business loss of 1000000 arose, before 2026-27');
+  });
+});

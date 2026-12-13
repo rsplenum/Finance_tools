@@ -114,7 +114,7 @@ const BOXES: [string, string][] = [
   ['Materials', 'fld-variablePct'], ['Fixed costs in', 'fld-fixedMonth'], ['Fixed costs: growth', 'fld-fixedGrowth'], ['Days of stock', 'fld-days-stock'],
   ['Days of debtors', 'fld-days-debtors'], ['Days of creditors', 'fld-days-creditors'], ['The working-capital limit you will ask for', 'fld-wcLimit'],
   ['The working-capital limit: its', 'fld-wcRate'], ['The collateral', 'fld-collateral'], ['Your own money kept', 'fld-cashAtStart'], ['Loans already running', 'fld-running'], ['Loan already running', 'fld-running'],
-  ['The year the business loss', 'fld-losses-fy'], ['The business loss brought', 'fld-losses-business'], ['The unabsorbed depreciation brought', 'fld-losses-depreciation'], ['The rent or interest inside', 'fld-losses-other'],
+  ['The year the business loss', 'fld-losses-fy'], ['The business loss brought', 'fld-losses-business'], ['The unabsorbed depreciation brought', 'fld-losses-depreciation'],
   ['The plant: what it can sell', 'fld-pending'], ['The shop: what it can sell', 'fld-pending'], ['The larger plant: its cost', 'fld-pending'],
   ['The partners’ pay a year', 'fld-partners-pay'], ['The interest to partners', 'fld-partners-interest'], ['The rate of interest to partners', 'fld-partners-rate'], ['The partners’ limits', 'fld-partners-pay'],
   ['Mudra: the term loan and', 'fld-tl-amount'], ['The term loan, subsidy and unsecured loans', 'fld-tl-amount'], ['Mudra: the loans come', 'fld-tarun'], ['CGTMSE: the loans', 'fld-security'], ['CGTMSE: the collateral', 'fld-collateral'], ['The guarantee fee', 'fld-feeRate'],
@@ -686,7 +686,7 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
           {/* TAX1: an expansion's losses carried in from its last return, the DSCR's own boxes; blank, none is taken (the assumption says so). */}
           {pro && s.salesBy === 'expansion' && salesFy && <fieldset id="rep-losses" data-testid="rep-losses" class="mt-6 pro-slot">
             <legend class="font-medium text-ink">{DSCR_WORDS.losses.title}</legend>
-            <LossesBoxes value={s.losses} first={salesFy} count={false} onChange={(set) => update((x) => ({ ...x, losses: set(x.losses ?? {}) }))} />
+            <LossesBoxes value={s.losses} first={salesFy} count={false} other={false} onChange={(set) => update((x) => ({ ...x, losses: set(x.losses ?? {}) }))} />
           </fieldset>}
           </Group>
           <Group id="loan">
