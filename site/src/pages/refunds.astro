@@ -10,6 +10,10 @@ const sections = [
     `${HOW_MANY.charAt(0).toUpperCase()}${HOW_MANY.slice(1)} papers are paid, each priced before GST, which is added at ${GST_PCT}%: ${PRICE_LIST}. The answer on every page stays free.`,
     `One payment opens one borrower’s paper on the device you paid on, for ${DAYS} days: its PDF, Excel, Word and Print, downloaded again as often as you need while you change its figures.`,
   ] },
+  { h: 'Cancelling', p: [
+    'Each payment is for one paper: there is no subscription and nothing renews, so there is nothing to cancel. If you close Razorpay’s window before the payment goes through, nothing is charged.',
+    'A payment taken twice, or for a paper whose files did not open, is refunded in full, as below.',
+  ] },
   { h: 'See it before you pay', p: [
     'Every paid paper has a free preview: the same paper, marked “Preview” on every page. Look it over before you pay; the payment opens it without the mark.',
   ] },
@@ -24,6 +28,6 @@ const sections = [
     'Arthaganit takes payment only in Razorpay’s window on this site. It does not ask anyone to pay by phone, by message or to a personal UPI ID. If someone asks you to pay in Arthaganit’s name, do not pay, and tell us through the [Contact](/contact/) page.',
   ] },
 ];
-const lead = LIVE ? 'What a paper costs, what one payment opens, and when you get your money back.' : 'Every download is free until paid papers start. This is what will apply then.';
+const lead = LIVE ? 'What a paper costs, what one payment opens, how to cancel, and when you get your money back.' : 'Every download is free until paid papers start. This is what will apply then.';
 ---
-<Policy title="Refunds" description="What a paper costs on Arthaganit, what one payment opens, and when you get your money back." lead={lead} sections={sections} />
+<Policy title="Refunds and cancellation" description="What a paper costs on Arthaganit, what one payment opens, how to cancel, and when you get your money back." lead={lead} sections={sections} />
