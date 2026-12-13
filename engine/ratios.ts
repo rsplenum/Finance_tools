@@ -59,7 +59,7 @@ export function nearCheck(k: RatioCheck): boolean {
   return isNear(v, k.level, k.at);
 }
 /** `pbdit`: the CMA's interest cover is on profit before interest, depreciation and tax (MV4). */
-export type Shortfall = 'cash' | 'profit' | 'pbdit' | 'currentAssets' | 'netWorth' | 'fixedAssets' | 'security';
+export type Shortfall = 'cash' | 'profit' | 'currentAssets' | 'netWorth' | 'fixedAssets' | 'security';
 export interface Diagnosis {
   checks: RatioCheck[];
   /** The ratios that miss their level. */
@@ -124,11 +124,14 @@ function shortfall(id: RatioId, level: number, r: Report, y: ReportYear | undefi
     return twice(Math.max(all, level * w.service - w.available), Math.max(allCheck, rest), 'cash');
   }
   if (!y) return {};
-  const tol = y.unsecured + y.termLoan + y.wcLoan + y.creditors, interest = y.tlInterest + y.wcInterest;
+  // All interest with the guarantee fee, as the ratio reads it (report.ts `books`); the current liabilities with the term
+  // loan due within 12 months, and the term debt beyond them with the unsecured loans (CONV2, D-POL-74).
+  const tol = y.unsecured + y.termLoan + y.wcLoan + y.creditors, interest = y.tlInterest + y.wcInterest + y.guaranteeFee;
+  const owed = y.wcLoan + y.creditors + y.due12, termDebt = y.termLoan - y.due12 + y.unsecured;
   switch (id) {
     case 'dscrLowest': return twice(level * y.service - y.available, y.dscr === undefined ? undefined : (level - y.dscr) * y.service, 'cash');
     case 'interestCover': return twice(level * interest - (y.pbt + interest), y.interestCover === undefined ? undefined : (level - y.interestCover) * interest, 'profit');
-    case 'currentRatio': return twice(level * (y.wcLoan + y.creditors) - (y.currentAssets + y.cash), y.currentRatio === undefined ? undefined : (level - y.currentRatio) * (y.wcLoan + y.creditors), 'currentAssets');
+    case 'currentRatio': return twice(level * owed - (y.currentAssets + y.cash), y.currentRatio === undefined ? undefined : (level - y.currentRatio) * owed, 'currentAssets');
     // On the tangible net worth (RATIOS fix 1): the net worth less the preliminary expenses not yet written off. Money
     // brought in raises it rupee for rupee. The second route reads the outside liabilities off the balance sheet's total
     // and the tangible net worth as the assets a buyer would pay for, less all that is owed to others.
@@ -136,7 +139,7 @@ function shortfall(id: RatioId, level: number, r: Report, y: ReportYear | undefi
       const outside = y.liabilities - y.netWorth;
       return twice(tol / level - tangible(y), outside / level - (y.assets - y.preliminaryLeft - outside), 'netWorth');
     }
-    case 'debtEquity': return twice(y.termLoan / level - tangible(y), y.debtEquity === undefined ? undefined : tangible(y) * (y.debtEquity / level - 1), 'netWorth');
+    case 'debtEquity': return twice(termDebt / level - tangible(y), y.debtEquity === undefined ? undefined : tangible(y) * (y.debtEquity / level - 1), 'netWorth');
     case 'facr': return twice(level * y.termLoan - y.netBlock, y.facr === undefined ? undefined : (level - y.facr) * y.termLoan, 'fixedAssets');
     case 'securityCover': return twice(level * y.secured - (y.security + (r.collateral?.rsv ?? 0)), y.securityCover === undefined ? undefined : (level - y.securityCover) * y.secured, 'security');
   }

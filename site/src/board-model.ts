@@ -50,7 +50,6 @@ export const listed = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.sli
 export const SHORT_OF: Record<Shortfall, string> = {
   cash: 'cash to pay the loan', profit: 'profit before interest and tax', currentAssets: 'current assets (stock, debtors and cash)',
   netWorth: 'net worth (the promoters’ money and the profit kept)', fixedAssets: 'net fixed assets', security: 'security',
-  pbdit: 'profit before interest, depreciation and tax',
 };
 // D-POL-25: the cash an average short without its last part year needs comes in the years before it, which lift both.
 const shortText = (k: RatioCheck, over: string) => k.short && k.short.amount > 0

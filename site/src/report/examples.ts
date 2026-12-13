@@ -20,7 +20,7 @@ export const REPORT_EXAMPLES: ReportExample[] = [
   {
     case: {
       id: 'salon', group: 'Services', name: 'Kavya Beauty Studio',
-      line: 'Kavya Beauty Studio, a fictional salon in Indore run by its owner, borrowing ₹11 lakh',
+      line: 'Kavya Beauty Studio, a fictional salon in Indore run by its owner, borrowing ₹9.5 lakh',
       hints: {
         'fld-rep-name': 'From the Udyam registration or the shop licence, in English letters.',
         'fld-rep-activity': 'What it offers, as the Udyam registration puts it.',
@@ -31,7 +31,7 @@ export const REPORT_EXAMPLES: ReportExample[] = [
         'fld-drawings': 'What she takes home each month for the household, from her own budget: type 10,000.',
         'fld-cost-machinery': 'The suppliers’ quotations for the chairs, wash units, dryers and skin-care machines, added up: type 8 L.',
         'fld-cost-building': 'The contractor’s quotation for the fit-out of the rented space, plumbing and wiring: type 6 L.',
-        'fld-tl-amount': 'The project’s cost less the owner’s own money, as the bank’s offer puts it: 11 L.',
+        'fld-tl-amount': 'The project’s cost less the owner’s own money, as the bank’s offer puts it: 9.5 L.',
         'fld-tl-rate': 'From the bank’s offer or sanction letter: type 10.5 for 10.5%.',
         'fld-years': 'From the sanction letter: the years to repay after the holiday, 5 here.',
         'fld-security': 'From the bank’s offer: here nothing beyond the project’s own assets.',
@@ -54,7 +54,7 @@ export const REPORT_EXAMPLES: ReportExample[] = [
       cost: { ...EMPTY.cost, machinery: '8 L', building: '6 L' },
       products: [{ name: 'Haircuts and styling', units: '900', price: '250', unit: 'job' }, { name: 'Skin and beauty treatments', units: '300', price: '900', unit: 'job' }],
       variablePct: '25', fixedMonth: '1.8 L',
-      loan: { ...EMPTY.loan, amount: '11 L', ratePct: '10.5' }, years: '5',
+      loan: { ...EMPTY.loan, amount: '9.5 L', ratePct: '10.5' }, years: '5',
       doc: { name: 'Kavya Beauty Studio', activity: 'Salon and beauty services', address: 'Example road, Indore', lender: '', preparedBy: '' },
     }, today),
   },
