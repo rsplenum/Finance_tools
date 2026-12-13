@@ -10,3 +10,15 @@ Merged: the shed drawn under The shed, a plan (plot, spans, frames and columns, 
 Carried (EST9c): concrete labour still unpriced (no dated per-cum source found; said as left out); latrines for men and women apart (Factories Rules); industrial paving and plain WCs at the top levels; one outside worked case for the shed; "supplied and fixed" read for a labour-only line.
 For Rahul: nothing to decide.
 Review (one fresh agent, 13-12-2026): the one MUST fixed, a narrow shed's words ran past its plan (margin now taken for the widest; `tests/factory.test.ts`, "no word runs past the drawing"). Carried to EST9c, SHOULD: the page's too-big bound in sq ft (10,00,000) sits below the engine's 10,76,391, so the engine's own words never show (`plan-state.ts` `tooBig`); concrete labour unpriced; the level names (Luxury, Bespoke) still a home's, only their hints read for a shed; the ridge height worked on the page, to come from `Shed`. MINOR: level 5's hint says "the top ranges of each" where only the floor changes from level 4; the plan's note says "the road at the bottom" with the site off; the cut's person small at 390; the slab and brick drawn thicker than scale so they show, the brick outside the slab; the footings comment's sum reads 4,874.4 by eye; "the floor and workers" to read "the floor area and workers".
+
+## EST9c (13-12-2026)
+
+Merged:
+- Latrines for men and women apart (the Model Factories Rules, DGFASLI, rules 44, 47 and 48): women one latrine per 25 throughout, men one per 25 up to 100 then one per 50, urinals for the men alone; one worker in five taken as a woman until a count is given (`factory.women`, a stated assumption with its reason).
+- The yard paved with 80 mm interlocking pavers (`ind-paving`, `pv-heavy-80`, ₹39 to ₹60 a sq ft, IndiaMART, 13-12-2026) and plain WCs at every level (`maxLevel: 1`) in place of a home's sandstone and smart WCs. The anchor case falls from ₹1,77,37,194.48 to ₹1,54,62,212.64, each delta worked by hand in `tests/factory.test.ts`.
+- Footing labour counted on the footings and plinth beam alone (`fac:footwork`); the slab's laying is its own line.
+- A labour-only line reads "labour only", not "supplied and fixed" (`engine/library.ts`, by its name or spec).
+- The review's SHOULDs: the page takes a shed up to 1,00,000 sq m (`mostFor`, plan-state.ts); levels 4 and 5 are Insulated and Heavy duty for a shed (`levelName(n, kind)`); the cut's ridge comes from `Shed.ridge`.
+
+Carried (EST9d): one outside worked case for the shed (none found: Rahul's fictional case or a public example); concrete labour still unpriced (HouseYog, 06-03-2026, quotes RCC labour only per sq ft of built-up area, ₹180 to ₹300, which does not carry over to footings).
+For Rahul: nothing to decide; a fictional shed of your own, worked at home, would close EST9d.

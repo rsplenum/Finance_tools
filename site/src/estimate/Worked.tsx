@@ -29,7 +29,7 @@ import { SHARED } from '../words';
 import { ExampleHint, ExampleLink, ExampleScope, caseIn, entryOf, libraryOf, useExample } from '../LoadExample';
 import { ESTIMATE_EXAMPLES } from './examples';
 import { Compare, ExtentColumns, ExtentParts, Flags, HomeBoxes, LevelColumns, Misfits, Notes, PlanDownload, Question, Rooms, SectionLedger, Sections, Stages, areaProblem, askedIn, assumedRows, toTyped, type AskId } from './PlanEstimate';
-import { BHK_CHOICES, CITY_CHOICES, EMPTY_PLAN, HOLDS_CHOICES, HOME_CHOICES, LEVEL_CHOICES, PART_CHOICES, WORK_CHOICES, builds, levelChoices, floorsQuestion, plainOf, withExtent, withLevel, withBasements, basementsOf, boxRules, type PlanState, type Home } from './plan-state';
+import { BHK_CHOICES, CITY_CHOICES, EMPTY_PLAN, HOLDS_CHOICES, HOME_CHOICES, LEVEL_CHOICES, PART_CHOICES, WORK_CHOICES, builds, levelChoices, floorsQuestion, plainOf, areaOf, withExtent, withLevel, withBasements, basementsOf, boxRules, type PlanState, type Home } from './plan-state';
 import { previewOf, useWork } from './plan-work';
 import { sharePlan } from './shared';
 import type { BudgetView } from './budget-view';
@@ -66,7 +66,7 @@ const given = (s: PlanState, id: AskId): boolean => {
     case 'floors': if (s.kind === 'commercial') { const n = plainOf(s.storeys ?? ''); return typeof n === 'number' && n > 0; } return !!s.floors;
     case 'home': return !!s.home;
     case 'city': return !!s.city;
-    case 'area': { const n = plainOf(s.area); return typeof n === 'number' && n > 0; }
+    case 'area': { const n = areaOf(s); return typeof n === 'number' && n > 0; }
     case 'bhk': return !!s.bhk;
     case 'workers': { const n = plainOf(s.workers ?? ''); return typeof n === 'number' && n > 0; }
     case 'holds': return !!s.holds;
