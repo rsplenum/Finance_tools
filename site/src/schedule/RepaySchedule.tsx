@@ -1,9 +1,11 @@
 /**
- * The repayment schedule (REPAY1, D-BIZ-32): any loan, any way of repaying it, month by month. The default path asks
- * eight facts (CLAUDE.md 17): the loan, the rate, the whole tenure with the holiday inside it, the holiday, whether its
- * interest is paid or added (asked only with a holiday), how often, how it is repaid and the month drawn (optional).
- * Each way of repaying asks its own one fact under it; lump sums (bullet payments) can be added to any of them (UX-21.3);
- * rate changes and the rest sit in More options.
+ * The repayment schedule (REPAY1, D-BIZ-32): any loan, any way of repaying it, month by month, asked as a walk (FLOW3,
+ * D-UX-435): how it is repaid, the loan and its rate, the tenure, the instalments (Professional) and the kind's own terms,
+ * then the schedule. Simple asks how it is repaid, the loan, the rate, the whole tenure, the kind's own fact and, with a
+ * holiday, its interest; it takes the rest from engine/data/defaults.json, each with its reason (no holiday, monthly,
+ * rounded as a lender rounds, interest with each instalment). Professional walks the same steps and shows each assumption
+ * on its step, filled and tagged, with the month drawn, lump sums and rate changes. A figure a later answer left behind is
+ * flagged on its step with what fits (engine/schedule-links.ts).
  * Nothing shows before it is true: until the facts are in, a count and chips of what is left. Figures: the engine's
  * (engine/schedule.ts), each worked a second time (engine/schedule-check.ts) and withheld if the two disagree.
  */
@@ -12,14 +14,15 @@ import { Downloads } from '../Downloads';
 import { ExampleLink, ExampleScope, useExample, type ExampleCase } from '../LoadExample';
 import { isoDate } from '../download';
 import { Stack as PreviewStack, previewStackDoc } from '../worked/Stack';
-import { afterDraw, AnswerBar, BUTTON, Choice, FILLED, goTo, HINT, LABEL, LINK_BUTTON, SelectField, StartLine, TextField, useHeld, useKept, useStart } from '../fields';
+import { afterDraw, AnswerBar, BUTTON, Choice, FILLED, goTo, HINT, How, LABEL, Ledger, LINK_BUTTON, SelectField, StartLine, TextField, useHeld, useKept, useStart } from '../fields';
 import { Stack, Total, type ReviewChapter, type ReviewLine } from '../worked/Review';
 import { InlineBool, InlineChoice, InlineText } from '../worked/InlineEdit';
 import { ModuleShell } from '../worked/ModuleShell';
 import type { SheetFindings, SheetKpi } from '../worked/LiveSheet';
 import { PaperPart } from '../Paper';
-import { GO } from '../worked/go';
-import { FormHead, ProSlot, keepPlace, moreOf } from '../worked/Assumed';
+import { Empties, GO } from '../worked/go';
+import { SHARED } from '../words';
+import { MoreLine, ProSlot, countMore, keepPlace, moreOf, type More } from '../worked/Assumed';
 import { ModeRow, ModeSwitch } from '../worked/ModeSwitch';
 import { useProWay } from '../worked/ProFields';
 import { Resume } from '../worked/Resume';
@@ -27,7 +30,8 @@ import { parseAmount } from '../../../engine/parse';
 import { inr } from '../../../engine/util';
 import { isSchedule, repaymentSchedule, MOST, KINDS, TIER_SETS, TIERS_MOST, tierTyped, type Kind, type Need, type Plan } from '../../../engine/schedule';
 import { Sheet } from '../worked/Sheet';
-import { amountTyped, answerOf, ASSUMED, blank, EVERY_OPTIONS, example, KIND_WORDS, shown, slideTier, monthsOf, needWords, PRESET_WORDS, presetFacts, surplusesIn, TIER_SET_WORDS, tierDrawingOf, type Answer, type Facts, type Pair, type Preset, type TierPair } from './model';
+import type { ScheduleMisfit } from '../../../engine/schedule-links';
+import { amountTyped, answerOf, ASSUMED, blank, EVERY_OPTIONS, example, KIND_WORDS, shown, slideTier, monthsOf, needWords, misfitsOf, takeMisfit, MISFIT_NEED, PRESET_WORDS, presetFacts, surplusesIn, TIER_SET_WORDS, tierDrawingOf, type Answer, type Facts, type Pair, type Preset, type TierPair } from './model';
 import { Asked } from '../worked/answer/parts';
 import { TierBlocks } from '../worked/TierBlocks';
 import { Outline } from '../worked/Outline';
@@ -253,18 +257,39 @@ function TierAnswer({ a }: { a: Answer }) {
   </Asked>;
 }
 
-/** The three heads, as FormHead names them. */
-const HEADS = [{ id: 'loan', name: 'The loan' }, { id: 'repaid', name: 'Repaying' }, { id: 'along', name: 'Along the way' }] as const;
-type HeadId = (typeof HEADS)[number]['id'];
+/** The walk (FLOW3, D-UX-435): one topic a step, the same steps and layout in both ways. How it is repaid comes first,
+ * since it decides what else is asked; the instalments' step is Professional's, shown in Simple only when it holds
+ * something of the reader's or still needs something; the kind's own step only for a kind with a fact of its own. */
+const ALL = ['kind', 'loan', 'long', 'instalments', 'own', 'answer'] as const;
+type StepId = (typeof ALL)[number];
+type AskId = Exclude<StepId, 'answer'>;
+const OWN_KINDS: Kind[] = ['step', 'balloon', 'staggered', 'tiered', 'negotiated'];
+/** Each step's name on the rail, and its question with the line of why under it. */
+const NAMES: Record<AskId, string> = { kind: 'Repaying', loan: 'The loan', long: 'Tenure', instalments: 'Instalments', own: 'Its own terms' };
+const OWN_NAMES: Partial<Record<Kind, string>> = { step: 'The step', balloon: 'The last payment', staggered: 'Each year’s share', tiered: 'The tiers', negotiated: 'The agreed runs' };
+const ASKS: Record<Exclude<AskId, 'own'>, [string, string]> = {
+  kind: ['How is the loan repaid?', 'It decides what else is asked.'],
+  loan: ['How much, and at what rate?', 'The loan as drawn, and its rate of interest a year.'],
+  long: ['How long does it run?', 'The whole tenure, with any holiday inside it.'],
+  instalments: ['When are the instalments paid?', 'How often, how the figures are rounded, and anything paid or changed along the way.'],
+};
+const OWN_ASKS: Partial<Record<Kind, string>> = {
+  step: 'By how much does the instalment step each year?', balloon: 'How much is paid with the last instalment?', staggered: 'What share of the loan is repaid each year?',
+  tiered: 'What are the tiers?', negotiated: 'What principal was agreed?',
+};
+/** The step each linked field is asked on (D-UX-435): the tenure with the holiday, the kind's own fact on its step, the
+ * lump sums and rate changes with the instalments. */
+const MISFIT_STEP: Record<ScheduleMisfit['field'], AskId> = { tenure: 'long', shares: 'own', tiers: 'own', runs: 'own', balloon: 'own', prepay: 'instalments', rates: 'instalments' };
 /** What to type where a box holds what the schedule cannot take (REVIEW3); a need not here says its own words. */
 const TYPED_FIX: Partial<Record<Need, string>> = {
   amount: 'Not understood. Type like 25 L or 1.2 Cr.', rate: `A rate up to ${MOST.ratePct}% a year: type 9.5 for 9.5%.`,
   tenure: `Up to ${MOST.tenureMonths} months: type the months, or like 7 years.`, holiday: 'The months before the first instalment: type 6, or 0 for none.',
 };
-/** The head a box sits under, by its id. */
-const headOf = (id: string): HeadId => (/^fld-(prepay|rate-\d)|^fld-exact$/.test(id) ? 'along' : /^fld-(amount|rate|tenure|holiday|holidayInterest|every|start)$/.test(id) ? 'loan' : 'repaid');
-/** Every answer given, read back as typed under its head (RAIL1); `box(id)` is the way to its box, `kindGo` to the way of repaying. */
-function caseOf(f: Facts, needs: [string, string][], box: (id: string) => () => void, kindGo: () => void): Record<HeadId, ReviewLine[]> {
+/** The step a box is asked on, by its id. */
+const headOf = (id: string): AskId => (id === 'fld-kind' ? 'kind' : /^fld-(amount|rate)$/.test(id) ? 'loan' : /^fld-(tenure|holiday|holidayInterest)$/.test(id) ? 'long'
+  : /^fld-(every|start|interestMonthly|exact)$|^fld-(prepay|rate)-\d/.test(id) ? 'instalments' : 'own');
+/** Every answer given, read back as typed under its step (RAIL1); `box(id)` is the way to its box. */
+function caseOf(f: Facts, needs: [string, string][], box: (id: string) => () => void): Record<AskId, ReviewLine[]> {
   // A figure the schedule cannot take, kept in its box (D-UX-438, REVIEW3): flagged on its line with what to type; a row of
   // tiers or runs takes the need that points at any of its boxes.
   const row = (id: string) => id.replace(/(-\d+)-(count|amount|surplus|at|rate)$/, '$1');
@@ -277,22 +302,44 @@ function caseOf(f: Facts, needs: [string, string][], box: (id: string) => () => 
   const pairs = (xs: TierPair[], name: string, pre: string) => xs.flatMap((x, k) => e(`${pre}-${k}`, `${name} ${k + 1}`,
     [x.count.trim() && `${x.count.trim()} instalments`, rs(x.amount), (x.surplus ?? '').trim() && `surplus ${rs(x.surplus!)}`].filter(Boolean).join(', '), `fld-${pre}-${k}-count`));
   return {
-    loan: [...e('amount', 'Loan amount', rs(f.amount)), ...e('rate', 'Rate of interest', pc(f.rate)), ...e('tenure', 'Whole tenure', f.tenure.trim() && (months(f.tenure) ?? f.tenure.trim())),
+    kind: f.kind ? e('kind', 'How it is repaid', KIND_WORDS[f.kind].label) : [],
+    loan: [...e('amount', 'Loan amount', rs(f.amount)), ...e('rate', 'Rate of interest', pc(f.rate))],
+    long: [...e('tenure', 'Whole tenure', f.tenure.trim() && (months(f.tenure) ?? f.tenure.trim())),
       ...e('holiday', 'Holiday', f.holiday.trim() && (months(f.holiday) ?? f.holiday.trim())),
-      ...e('holidayInterest', 'The holiday’s interest', f.holidayInterest && (f.holidayInterest === 'paid' ? 'Paid each month' : 'Added to the loan')),
-      ...e('every', 'An instalment every', f.every && EVERY_OPTIONS.find((o) => o.value === f.every)?.label), ...e('start', 'Month drawn', f.start.trim())],
-    repaid: [...(f.kind ? [{ key: 'kind', label: 'How it is repaid', text: KIND_WORDS[f.kind].label, go: kindGo, ...(limitOf('fld-kind') ? { limit: limitOf('fld-kind') } : {}) }] : []),
-      ...(f.kind === 'step' ? e('step', 'Step each year', pc(f.step)) : []), ...(f.kind === 'balloon' ? e('balloon', 'Balloon', rs(f.balloon)) : []),
-      ...(f.kind === 'staggered' ? e('shares', 'Each year’s share', f.shares.trim() && `${f.shares.trim()}%`) : []),
-      ...(f.kind === 'tiered' ? pairs(f.tiers, 'Tier', 'tier') : []), ...(f.kind === 'negotiated' ? pairs(f.runs, 'Run', 'run') : []),
-      ...e('interestMonthly', 'Interest', f.interestMonthly && 'Paid every month')],
-    along: [...f.prepay.flatMap((x, k) => e(`prepay-${k}`, `Lump sum ${k + 1}`, [rs(x.amount), x.at.trim() && `with instalment ${x.at.trim()}`].filter(Boolean).join(' '), `fld-prepay-${k}-at`)),
+      ...e('holidayInterest', 'The holiday’s interest', f.holidayInterest && (f.holidayInterest === 'paid' ? 'Paid each month' : 'Added to the loan'))],
+    instalments: [...e('every', 'An instalment every', f.every && EVERY_OPTIONS.find((o) => o.value === f.every)?.label), ...e('start', 'Month drawn', f.start.trim()),
+      ...e('interestMonthly', 'Interest', f.interestMonthly && 'Paid every month'),
+      ...f.prepay.flatMap((x, k) => e(`prepay-${k}`, `Lump sum ${k + 1}`, [rs(x.amount), x.at.trim() && `with instalment ${x.at.trim()}`].filter(Boolean).join(' '), `fld-prepay-${k}-at`)),
       ...f.rates.flatMap((x, k) => e(`rate-${k}`, `Rate change ${k + 1}`, [pc(x.rate), x.at.trim() && `from instalment ${x.at.trim()}`].filter(Boolean).join(' '), `fld-rate-${k}-at`)),
       ...e('exact', 'Figures', f.exact && 'To the paisa')],
+    own: [...(f.kind === 'step' ? e('step', 'Step each year', pc(f.step)) : []), ...(f.kind === 'balloon' ? e('balloon', 'Balloon', rs(f.balloon)) : []),
+      ...(f.kind === 'staggered' ? e('shares', 'Each year’s share', f.shares.trim() && `${f.shares.trim()}%`) : []),
+      ...(f.kind === 'tiered' ? pairs(f.tiers, 'Tier', 'tier') : []), ...(f.kind === 'negotiated' ? pairs(f.runs, 'Run', 'run') : [])],
   };
 }
 
+/** A figure a later answer left behind (D-UX-435), under the question it belongs to: why it no longer fits, what would,
+ * and one tap that puts a fitting figure in where there is one. Never enforced: the schedule waits for a figure that fits. */
+function MisfitNote({ m, take, pre = "sched-misfit" }: { m: ScheduleMisfit; take: (m: ScheduleMisfit) => void; pre?: string }) {
+  return <div role="status" data-testid={`${pre}-${m.field}`} class="mt-4 max-w-prose border-l-2 border-warn pl-3 text-sm">
+    <p class="font-medium text-ink">{m.what} no longer fits</p>
+    <p class="mt-1 text-pretty text-ink-muted">{m.why} What fits: {m.fits}.</p>
+    {m.take && <button type="button" data-testid={`${pre}-${m.field}-take`} class={`mt-2 ${LINK_BUTTON}`} onClick={() => take(m)}>{m.takeText}</button>}
+  </div>;
+}
+/** Every misfit on the answer page, with one tap for every fix there is. */
+function Misfits({ ms, take, all }: { ms: ScheduleMisfit[]; take: (m: ScheduleMisfit) => void; all: () => void }) {
+  if (!ms.length) return null;
+  const n = ms.length, fixes = ms.filter((m) => m.take).length;
+  return <div data-testid="sched-misfits" class="mt-8 max-w-[44rem]">
+    <h3 class="text-base font-semibold text-ink">{n === 1 ? 'One of your figures no longer fits the rest' : `${n} of your figures no longer fit the rest`}</h3>
+    {ms.map((m) => <MisfitNote key={m.field} m={m} take={take} pre="sched-misfits" />)}
+    {fixes > 1 && <button type="button" data-testid="sched-misfits-all" class={`mt-4 ${LINK_BUTTON}`} onClick={all}>Take all {fixes}</button>}
+  </div>;
+}
+
 const WAYS = [['simple', 'Simple'], ['pro', 'Professional']] as const;
+const NEXT = FILLED.replace('sm:min-h-0', '');
 const SCHED_CASE: ExampleCase = { id: 'repay-example', name: '₹25 L term loan', line: '₹25 L at 10.5% over 7 years with a 6-month holiday, EMI.', hints: {} };
 /** What a kept draft was, in a line or two, for its Carry on card. */
 const resumeLines = (f: Facts) => [
@@ -306,18 +353,21 @@ export function RepaySchedule() {
   const held = useHeld(), kept = held.value<Facts>('schedule');
   useKept('schedule', own, setOwn, blank(), undefined, held);
   const c = useStart('schedule', own, setOwn, blank);
-  const [step, setStep] = useState<string>('loan');
-  const ex = useExample<Facts, string>(own, setOwn, {
+  const [step, setStep] = useState<StepId>('kind');
+  const ex = useExample<Facts, StepId>(own, setOwn, {
     make: example,
     snap: () => step,
     restore: (st) => setStep(st),
     enter: () => setStep('answer'),
     blank: (x) => JSON.stringify(x) === JSON.stringify(blank()),
-    home: () => setStep('loan'),
+    home: () => setStep('kind'),
   });
   const f = ex.s, setF = ex.set;
   const put = (p: Partial<Facts>) => setF((x) => ({ ...x, ...p }));
   const a = useMemo(() => answerOf(f), [f]);
+  const misfits = useMemo(() => misfitsOf(f), [f]);
+  const take = (m: ScheduleMisfit) => setF((x) => takeMisfit(x, m));
+  const takeAll = () => setF((x) => misfits.reduce(takeMisfit, x));
   const [loanSheet, setLoanSheet] = useState(false);
   // A removed lump sum, rate change, tier or run, kept as it was and where it was until Undo or the next add (EL-17).
   const [gone, setGone] = useState<Lists['gone']>();
@@ -329,49 +379,59 @@ export function RepaySchedule() {
       // Focus lands on the row put back, in its first box.
       requestAnimationFrame(() => (root.current?.querySelectorAll(`[data-testid="${ROW_TID[g.list]}"]`)[g.at]?.querySelector('input, select, button') as HTMLElement | null)?.focus()); },
   };
-  // One form, two views (MODE2, ledger UX-24): Simple asks what no one can assume; Professional shows every box, the
-  // assumed ones filled and tagged. The view is never written into the answers, and turning it never moves the reader.
+  // One walk, two ways (D-UX-435): Simple asks what no one can assume; Professional walks the same steps and shows on each
+  // the assumptions that belong to it, filled and tagged. The way is never written into the answers, and turning it never
+  // moves the reader.
   const [pro, setPro] = useProWay('schedule'), root = useRef<HTMLDivElement>(null);
   const toWay = (on: boolean) => keepPlace(root.current, () => setPro(on));
   const turn = () => toWay(!pro);
   const holiday = monthsOf(f.holiday) ?? 0, kind = f.kind || undefined;
-  // Once a way is chosen it stands alone, the others one tap away (POL7, UX-32 §6: eight cards took 1,100 px above the answer).
+  // Once a way is chosen it stands alone, the others one tap away (POL7, UX-32 §6).
   const [choosing, setChoosing] = useState(false);
   const principalKind = kind && ['equal-principal', 'staggered', 'bullet', 'negotiated'].includes(kind);
-  const monthly = principalKind && Number(f.every || ASSUMED.every.value) > 1;
+  const monthly = !!principalKind && Number(f.every || ASSUMED.every.value) > 1;
   const typed = (x: string) => (x.trim() ? 'yours' : 'assumed') as 'yours' | 'assumed';
-  const more = {
-    loan: moreOf([typed(f.holiday), typed(f.every), f.start.trim() ? 'yours' : 'optional']),
-    repaid: moreOf([monthly ? (f.interestMonthly ? 'yours' : 'assumed') : undefined]),
-    along: moreOf([f.prepay.length ? 'yours' : 'optional', f.rates.length ? 'yours' : 'optional', f.exact ? 'yours' : 'assumed']),
+  const more: Partial<Record<StepId, More>> = {
+    long: moreOf([typed(f.holiday)]),
+    instalments: moreOf([typed(f.every), f.start.trim() ? 'yours' : 'optional', monthly ? (f.interestMonthly ? 'yours' : 'assumed') : undefined,
+      f.prepay.length ? 'yours' : 'optional', f.rates.length ? 'yours' : 'optional', f.exact ? 'yours' : 'assumed']),
   };
-  const every = EVERY_OPTIONS.find((o) => o.value === String(ASSUMED.every.value))?.label ?? ASSUMED.every.shown;
-  const SCHED_STOPS = [...HEADS.map((h) => ({ id: h.id as string, name: h.name })), { id: 'answer', name: 'The schedule' }];
+  const everyNow = EVERY_OPTIONS.find((o) => o.value === (f.every || String(ASSUMED.every.value)))?.label.slice(6).toLowerCase() ?? '';
   const ok = !('needs' in a) && !a.blocked.length;
-  useEffect(() => {
-    if (ok && step === 'loan') setStep('answer');
-  }, []);
-  const at = Math.max(0, SCHED_STOPS.findIndex((x) => x.id === step));
-  const goStep = (id: string) => {
-    setStep(id);
+
+  // What is left, said once: a figure that no longer fits is a misfit with its fix, never also a chip (D-UX-435).
+  const covered = new Set(misfits.map((m) => MISFIT_NEED[m.field]));
+  const rest = 'needs' in a ? a.needs.filter((n) => !covered.has(n)) : [];
+  const said = 'needs' in a ? rest.map((n) => [TYPED_FIX[n] ?? needWords(n, a.plan)[0], needWords(n, a.plan)[1]] as [string, string]) : [];
+  const leftsOf = (id: StepId) => (id === 'answer' ? [] : said.filter(([, to]) => headOf(to) === id).map(([what, to]) => ({ what, to })));
+  const misfitsOn = (id: StepId) => misfits.filter((m) => MISFIT_STEP[m.field] === id);
+
+  const goStep = (id: StepId) => {
+    setStep(id); setWarned(undefined);
     afterDraw(() => {
       const el = document.querySelector<HTMLElement>(`[data-step="${id}"]`);
       if (el) el.scrollIntoView({ block: 'start', behavior: 'instant' });
-      el?.querySelector<HTMLElement>('h2, [tabindex="-1"]')?.focus({ preventScroll: true });
+      el?.querySelector<HTMLElement>('h2')?.focus({ preventScroll: true });
     });
   };
-  const goHead = (i: number) => {
-    const t = SCHED_STOPS[i];
-    if (t) goStep(t.id);
-  };
   const box = (id: string) => () => {
-    setStep(headOf(id));
+    setStep(headOf(id)); setWarned(undefined);
     const now = document.getElementById(id);
     if (!now) setPro(true);
     afterDraw(() => goTo(id)(new Event('go')), now ? 1 : 2);
   };
-  const said = 'needs' in a ? a.needs.map((n) => needWords(n, a.plan)).map(([w, to], k) => [TYPED_FIX[(a as { needs: Need[] }).needs[k]] ?? w, to] as [string, string]) : [];
-  const needs = said.map(([, to]) => headOf(to));
+  const toBox = (id: string) => (e: Event) => { e.preventDefault(); box(id)(); };
+  const entries = caseOf(f, said, box);
+  const ownOn = !!kind && OWN_KINDS.includes(kind);
+  const instalmentsOn = pro || leftsOf('instalments').length > 0 || misfitsOn('instalments').length > 0 || entries.instalments.length > 0;
+  const order = ALL.filter((id) => (id === 'instalments' ? instalmentsOn : id === 'own' ? ownOn : true));
+  const railIds = order.filter((id): id is AskId => id !== 'answer');
+  const nameOf = (id: StepId) => (id === 'answer' ? 'Your schedule' : id === 'own' ? (kind && OWN_NAMES[kind]) || NAMES.own : NAMES[id]);
+  // Kept answers that already make a schedule open on it (as before FLOW3).
+  useEffect(() => {
+    if (ok && step === 'kind') setStep('answer');
+  }, []);
+
   const schedInline = (key: string): ((done: () => void) => preact.ComponentChildren) | undefined => {
     if (key === 'amount') return (done) => <InlineText label="Loan amount" unit="₹" inputMode="decimal" value={f.amount} onCommit={(t) => put(amountTyped(f, t))} done={done} />;
     if (key === 'rate') return (done) => <InlineText label="Rate of interest (% a year)" unit="%" inputMode="decimal" value={f.rate} onCommit={(rate) => put({ rate })} done={done} />;
@@ -388,14 +448,27 @@ export function RepaySchedule() {
     if (key === 'exact') return (done) => <InlineBool label="Figures to the paisa" checked={f.exact} onChange={(exact) => put({ exact })} done={done} />;
     return undefined;
   };
-  const entries = caseOf(f, said, box, () => { setStep('repaid'); if (kind && !choosing) setChoosing(true); afterDraw(() => goTo('fld-kind')(new Event('go')), 2); });
 
-  const chapters: ReviewChapter[] = [...HEADS.map((h) => { const left = needs.filter((x) => x === h.id).length;
-    const lines = entries[h.id].map((l) => { const inl = schedInline(l.key); return inl ? { ...l, inline: inl } : l; });
-    return { id: h.id, name: h.name, left, lines, done: !left && entries[h.id].length > 0,
-      ...(h.id === 'repaid' && ok ? { sums: <Total label={a.hero.label} value={a.hero.figure} note={a.hero.per} testid="sched-review-emi" /> } : {}) }; }),
-    { id: 'answer', name: 'The schedule', left: 0, done: ok, lines: [], stop: true, key: ok ? `${a.view.count} instalments` : undefined,
+  // What Simple takes as read, each with its reason (D-UX-435): on the rail under the step it belongs to, and on the answer
+  // page with its reason; Professional shows the same on the step, filled and tagged Assumed. Only what still stands.
+  const stands = [
+    ...(!f.holiday.trim() ? [{ id: 'holiday', step: 'long' as AskId, a: ASSUMED.holiday, to: 'fld-holiday' }] : []),
+    ...(!f.every ? [{ id: 'every', step: 'instalments' as AskId, a: ASSUMED.every, to: 'fld-every' }] : []),
+    ...(monthly && !f.interestMonthly ? [{ id: 'interestMonthly', step: 'instalments' as AskId, a: ASSUMED.interestWith, to: 'fld-interestMonthly' }] : []),
+    ...(!f.exact ? [{ id: 'exact', step: 'instalments' as AskId, a: ASSUMED.rounding, to: 'fld-exact' }] : []),
+  ];
+  // On the rail, an assumption whose step Simple does not walk sits under the tenure, the last step every loan has.
+  const railOf = (s: AskId): AskId => (railIds.includes(s) ? s : 'long');
+  const chapters: ReviewChapter[] = [...railIds.map((id): ReviewChapter => { const left = leftsOf(id).length + misfitsOn(id).length;
+    const lines = entries[id].map((l) => { const inl = schedInline(l.key); return inl ? { ...l, inline: inl } : l; });
+    const assumed = stands.filter((x) => railOf(x.step) === id).map((x) => ({ id: x.id, what: x.a.what, shown: x.a.shown, go: toBox(x.to) }));
+    return { id, name: nameOf(id), left, lines, done: !left && lines.length > 0,
+      ...(assumed.length ? { assumed } : {}),
+      ...(id === 'long' && ok ? { sums: <Total label={a.hero.label} value={a.hero.figure} note={a.hero.per} testid="sched-review-emi" /> } : {}) }; }),
+    { id: 'answer', name: 'Your schedule', left: 0, done: ok, lines: [], stop: true, key: ok ? `${a.view.count} instalments` : undefined,
       sums: ok && <Stack title={a.view.level} testid="sched-review-loan" parts={[{ label: 'Loan repaid', n: a.view.n.loan, text: `₹${a.view.loan}` }, { label: 'Interest', n: a.view.n.interest, text: `₹${a.view.interest}` }]} /> }];
+  const steps = [...railIds, 'answer'] as StepId[];
+  const at = Math.max(0, steps.indexOf(step));
 
   const schedKpis: SheetKpi[] = [
     { id: 'loan', label: 'Loan', value: say(f.amount) },
@@ -414,17 +487,35 @@ export function RepaySchedule() {
     glance: schedDoc ? <PaperPart doc={schedDoc} part="Schedule" testid="sched-glance" /> : undefined,
   } : undefined;
 
-  const visibleOrder = pro ? ['loan', 'repaid', 'along', 'answer'] : ['loan', 'repaid', 'answer'];
-  const vAt = Math.max(0, visibleOrder.indexOf(step));
-  const prevId = visibleOrder[vAt - 1];
-  const nextId = visibleOrder[vAt + 1];
+  // Back and Continue (FLOW3; walk-and-space, repeat 2): the step's empty boxes named first, one tap to each; a second press
+  // carries on, the last step's too. Back keeps every answer. From a step off the walk, the nearest.
+  const pos = ALL.indexOf(step);
+  const nextId = order.find((id) => ALL.indexOf(id) > pos), prevId = [...order].reverse().find((id) => ALL.indexOf(id) < pos);
+  const [push, setPush] = useState(0), [warned, setWarned] = useState<StepId>();
+  const pageEmpty = () => leftsOf(step).filter((l) => !!root.current?.querySelector(`[data-step="${step}"] #${CSS.escape(l.to)}`)).map((l) => ({ label: l.what, to: l.to }));
+  const empties = warned === step ? pageEmpty() : [];
+  useEffect(() => {
+    if (!push || step === 'answer') return;
+    const wrong = !!root.current?.querySelector(`[data-step="${step}"] [aria-invalid="true"]`);
+    if ((pageEmpty().length || wrong) && warned !== step) { setWarned(step); return; }
+    if (nextId) goStep(nextId);
+  }, [push]);
+
+  const section = (id: AskId, head: string, why: string | undefined, body: preact.ComponentChildren) => order.includes(id) || step === id
+    ? <section key={id} data-step={id} hidden={step !== id} aria-labelledby={`step-${id}-h`} class="@container max-w-3xl">
+      <h2 id={`step-${id}-h`} tabIndex={-1} class="text-lg font-semibold text-ink outline-none new:text-title new:font-medium">{head}</h2>
+      {why && <p class="mt-1 max-w-prose text-base text-ink-muted text-pretty">{why}</p>}
+      {more[id] && <MoreLine pre={`head-${id}`} more={more[id]!} pro={pro} onTurn={turn} />}
+      {body}
+      {misfitsOn(id).map((m) => <MisfitNote key={m.field} m={m} take={take} />)}
+    </section> : null;
 
   return <ExampleScope c={SCHED_CASE} on={ex.on}><div ref={root} data-mode={pro ? 'pro' : 'simple'} data-step-now={step}>
     <ModuleShell
       wide={step === 'answer'}
-      steps={SCHED_STOPS.map((st, idx) => ({ ...st, done: !!chapters[idx]?.done }))}
+      steps={steps.map((id, idx) => ({ id, name: nameOf(id), done: !!chapters[idx]?.done }))}
       at={at}
-      onGo={goHead}
+      onGo={(i) => { const id = steps[i]; if (id) goStep(id); }}
       barLabel="Steps of the repayment schedule"
       barTid={(id) => `sched-bar-${id}`}
       sheet={{
@@ -435,7 +526,7 @@ export function RepaySchedule() {
         label: 'Parts of the schedule',
         tid: (id) => `sched-head-${id}`,
         counted: true,
-        left: needs.length,
+        left: rest.length + misfits.length,
         leftTid: 'sched-left',
         sheet: 'Your schedule so far',
         endWord: 'Your schedule',
@@ -444,119 +535,115 @@ export function RepaySchedule() {
         findings: schedFindings,
       }}
       head={<>
-    <ModeRow actions={<>{(ex.on || (!held.on && !c.typed && !c.undoable)) && <ExampleLink c={SCHED_CASE} onLoad={ex.load} onClear={ex.clear} row />}{!ex.on && <StartLine c={c} bare />}</>}><ModeSwitch ways={WAYS} at={pro ? 'pro' : 'simple'} extraCount={(() => { const m = step === 'loan' ? more.loan : step === 'repaid' ? more.repaid : step === 'along' ? more.along : undefined; return m ? m.assumed + m.yours + m.optional : 0; })()} onPick={(m) => toWay(m === 'pro')} /></ModeRow>
+    <ModeRow actions={<>{(ex.on || (!held.on && !c.typed && !c.undoable)) && <ExampleLink c={SCHED_CASE} onLoad={ex.load} onClear={ex.clear} row />}{!ex.on && <StartLine c={c} bare />}</>}><ModeSwitch ways={WAYS} at={pro ? 'pro' : 'simple'} extraCount={countMore(more[step])} onPick={(m) => toWay(m === 'pro')} /></ModeRow>
     <h1 class="sr-only">Repayment schedule</h1>
     <Resume held={held} lines={kept && resumeLines(kept)} done={kept && !('needs' in answerOf(kept))} />
       </>}
     >
       <form onSubmit={(e) => e.preventDefault()} class="min-w-0 max-lg:mt-4">
-        <div data-step="loan" hidden={step !== 'loan'}>
-        <FormHead id="loan" title="The loan" more={more.loan} pro={pro} onTurn={turn}>
-        {/* The loan's three on one row where they fit, each box as wide as its figure (SCHED3, EL-17 point 8); on a phone the
-            amount alone, the rate and the tenure side by side under it. */}
-        <div data-testid="loan-row" class="mt-4 @container"><div class={`grid grid-cols-[7rem_minmax(0,10rem)] gap-x-3 gap-y-6 @[30rem]:grid-cols-[12rem_7rem_minmax(0,10rem)]`}>
-          <TextField id="fld-amount" class="col-span-2 w-[12rem] max-w-full @[30rem]:col-span-1" label={kind === 'tiered' ? 'Loan amount (optional)' : 'Loan amount'} value={f.amount} onCommit={(t) => put(amountTyped(f, t))} inputMode="decimal" unit="₹" said={say(f.amount)}
-            hint={kind === 'tiered' ? 'Leave it empty for the largest loan the tiers’ surplus repays.' : 'Like 25 L or 1.2 Cr.'} />
-          <TextField id="fld-rate" label="Rate a year" value={f.rate} onCommit={(t) => put({ rate: t })} inputMode="decimal" unit="%" />
-          <TextField id="fld-tenure" label={pro ? 'Tenure, with the holiday' : 'Whole tenure'} value={f.tenure} onCommit={(t) => put({ tenure: t })} said={other(f.tenure)} hint="Months, or like 7 years." />
-        </div></div>
-        {pro && <div class="mt-6"><TextField id="fld-holiday" pro byDefault={String(ASSUMED.holiday.value)} keepBlank label="Holiday before the first instalment" value={f.holiday} onCommit={(t) => put({ holiday: t })}
-          said={f.holiday.trim() ? months(f.holiday) : undefined} hint={ASSUMED.holiday.reason} inputMode="numeric" unit="months" /></div>}
-        {/* A holiday raises its own question, in both views: its interest paid as it falls or added to the loan. */}
-        {holiday > 0 && <Choice name="fld-holidayInterest" legend="The holiday’s interest" value={f.holidayInterest || undefined} onChange={(v) => put({ holidayInterest: v })}
-          options={[{ value: 'paid', label: 'Paid each month' }, { value: 'added', label: 'Added to the loan' }]} />}
-        {pro && <div class="mt-6"><ProSlot id="fld-every" mine={!!f.every} reason={ASSUMED.every.reason} onBack={() => put({ every: '' })}>
-          <SelectField id="fld-every" label="An instalment every" value={f.every || String(ASSUMED.every.value)} options={EVERY_OPTIONS} onChange={(v) => put({ every: v as Facts['every'] })} />
-        </ProSlot></div>}
-        {pro && <div class="mt-6"><TextField id="fld-start" type="month" label="Month the loan is drawn (optional)" value={f.start} onCommit={(t) => put({ start: t })} hint="Names the months and the financial years; without it, Month 1, Year 1." /></div>}
-        </FormHead>
-        </div>
-        <div data-step="repaid" hidden={step !== 'repaid'}>
-        <FormHead id="repaid" title="Repaying" more={more.repaid} pro={pro} onTurn={turn}>
-        {!kind || choosing ? <Choice name="fld-kind" legend="How it is repaid" value={kind} onChange={(v) => { put({ kind: v }); setChoosing(false); }} columns
-          options={KINDS.map((k) => ({ value: k, label: KIND_WORDS[k].label, hint: KIND_WORDS[k].hint, aside: <KindShape kind={k} /> }))} />
-          : <fieldset id="fld-kind" data-testid="kind-chosen" class="mt-6 min-w-0"><legend class={LABEL}>How it is repaid</legend>
-            <div class="mt-2 flex flex-wrap items-start justify-between gap-3 rounded-card border border-line bg-field px-4 py-3">
+        {section('kind', ASKS.kind[0], ASKS.kind[1], !kind || choosing
+          ? <Choice name="fld-kind" legend="How it is repaid" quiet value={kind} onChange={(v) => { put({ kind: v }); setChoosing(false); }} columns
+            options={KINDS.map((k) => ({ value: k, label: KIND_WORDS[k].label, hint: KIND_WORDS[k].hint, aside: <KindShape kind={k} /> }))} />
+          : <fieldset id="fld-kind" data-testid="kind-chosen" class="mt-4 min-w-0"><legend class="sr-only">How it is repaid</legend>
+            <div class="flex max-w-[40rem] flex-wrap items-start justify-between gap-3 rounded-card border border-line bg-field px-4 py-3">
               <span class="min-w-0 max-w-sm"><span class="flex items-center gap-3"><span class="text-ink">{KIND_WORDS[kind].label}</span><KindShape kind={kind} /></span>
                 <span class="mt-0.5 block text-sm text-ink-muted">{KIND_WORDS[kind].hint}</span></span>
               <button type="button" data-testid="kind-change" class={LINK_BUTTON} onClick={() => setChoosing(true)}>Change how it is repaid</button>
-            </div></fieldset>}
-        {kind === 'step' && <div class="mt-6"><TextField id="fld-step" label="Step each year" value={f.step} onCommit={(t) => put({ step: t })} inputMode="text" unit="%" hint="Like 10; −5 for a falling instalment." /></div>}
-        {kind === 'balloon' && <div class="mt-6"><TextField id="fld-balloon" label="Balloon with the last instalment" value={f.balloon} onCommit={(t) => put({ balloon: t })} inputMode="decimal" unit="₹" said={say(f.balloon)} /></div>}
-        {kind === 'staggered' && <div class="mt-6"><TextField id="fld-shares" label="Each year’s share of the loan" value={f.shares} onCommit={(t) => put({ shares: t })} unit="%" hint="In order, adding up to 100: like 10, 20, 30, 40." /></div>}
-        {kind === 'tiered' && <Tiers f={f} put={put} a={a} onLoan={() => setLoanSheet(true)} lists={lists} />}
-        {loanSheet && <Sheet title="The loan amount" testid="loan-sheet" onClose={() => setLoanSheet(false)}>
-          <TextField id="sheet-amount" label="Loan amount" value={f.amount} onCommit={(t) => put(amountTyped(f, t))} inputMode="decimal" unit="₹" said={say(f.amount)}
-            hint="Leave it empty for the largest loan their surplus repays." />
-          <button type="button" class={`${BUTTON} mt-4`} onClick={() => setLoanSheet(false)}>Done</button>
-        </Sheet>}
-        {kind === 'negotiated' && <fieldset class="mt-6"><legend class={LABEL}>The agreed principal</legend>
-          <Pairs id="run" rows={f.runs} set={(t) => put({ runs: t })} count="Instalments in run" amount="Principal each" last="The last run repays the rest, equally." lists={lists} /></fieldset>}
-        {pro && monthly && <div class="mt-6"><ProSlot id="fld-interestMonthly" mine={f.interestMonthly} reason={`The interest with each instalment, every ${every.slice(6).toLowerCase() || 'period'}.`} onBack={() => put({ interestMonthly: false })}>
-          <label class="flex items-start gap-3"><input id="fld-interestMonthly" type="checkbox" class="mt-1 size-5" checked={f.interestMonthly} onChange={(e) => put({ interestMonthly: e.currentTarget.checked })} />
-            <span>Interest paid every month, the principal every {EVERY_OPTIONS.find((o) => o.value === (f.every || String(ASSUMED.every.value)))?.label.slice(6).toLowerCase()}</span></label>
-        </ProSlot></div>}
-        </FormHead>
-        </div>
-        <div data-step="along" hidden={step !== 'along'}>
-        <FormHead id="along" title="Along the way" more={more.along} pro={pro} onTurn={turn}>
-        {/* Simple asks none of these (CLAUDE.md 17), but the step is never empty: one way in, the boxes shown in place. */}
-        {!pro && <div data-testid="along-simple" class="mt-4">
-          <p class="text-base text-ink">Lump sums paid along the way, and changes in the rate. None, unless you add one.</p>
-          <button type="button" data-testid="along-open" class={`${BUTTON} mt-4`} onClick={() => toWay(true)}>Add a lump sum or a rate change</button>
-        </div>}
-        {pro && <>
-        <fieldset data-testid="lumps" class="pro-slot mt-4 min-w-0"><legend class={LABEL}>Lump sums along the way (bullet payments)</legend>
-          <p class={HINT}>Optional, with any way of repaying: a lump paid with an instalment, then a shorter loan or a smaller instalment.</p>
-          {f.prepay.map((x, k) => <div key={k} data-testid="lump-row" class="mt-3 grid grid-cols-[9rem_minmax(0,12rem)_auto] gap-x-3">
-            <TextField id={`fld-prepay-${k}-at`} label="With instalment" value={x.at} inputMode="numeric" onCommit={(t) => put({ prepay: f.prepay.map((y, j) => (j === k ? { ...y, at: t } : y)) })} />
-            <TextField id={`fld-prepay-${k}-amount`} label="Amount" value={x.amount} inputMode="decimal" unit="₹" said={say(x.amount)} onCommit={(t) => put({ prepay: f.prepay.map((y, j) => (j === k ? { ...y, amount: t } : y)) })} />
-            <RemoveOne name={`lump sum ${k + 1}`} tid={`prepay-remove-${k}`} onClick={() => lists.drop('prepay', k, `lump sum ${k + 1}`)} />
-            <div class="col-span-2 mt-3"><SelectField id={`fld-prepay-${k}-then`} label="Then" value={x.then} onChange={(v) => put({ prepay: f.prepay.map((y, j) => (j === k ? { ...y, then: v as 'sooner' | 'smaller' } : y)) })}
-              options={[{ value: 'sooner', label: 'Keep the instalment, finish sooner' }, { value: 'smaller', label: 'Keep the end, a smaller instalment' }]} /></div>
-          </div>)}
-          <Removed lists={lists} list="prepay" />
-          <button type="button" class={`${BUTTON} mt-3`} onClick={() => { lists.added(); put({ prepay: [...f.prepay, { at: '', amount: '', then: 'sooner' }] }); }}>Add a lump sum</button>
-        </fieldset>
-        <fieldset class="pro-slot mt-6"><legend class={LABEL}>Rate changes</legend>
-          <p class={HINT}>Optional: without one, the rate stays as typed to the end.</p>
-          {f.rates.map((x, k) => <div key={k} data-testid="rate-row" class="mt-3 grid grid-cols-[9rem_7rem_auto] gap-x-3">
-            <TextField id={`fld-rate-${k}-at`} label="From instalment" value={x.at} inputMode="numeric" onCommit={(t) => put({ rates: f.rates.map((y, j) => (j === k ? { ...y, at: t } : y)) })} />
-            <TextField id={`fld-rate-${k}-rate`} label="New rate" value={x.rate} inputMode="decimal" unit="%" onCommit={(t) => put({ rates: f.rates.map((y, j) => (j === k ? { ...y, rate: t } : y)) })} />
-            <RemoveOne name={`rate change ${k + 1}`} tid={`rate-remove-${k}`} onClick={() => lists.drop('rates', k, `rate change ${k + 1}`)} />
-          </div>)}
-          <Removed lists={lists} list="rates" />
-          <button type="button" class={`${BUTTON} mt-3`} onClick={() => { lists.added(); put({ rates: [...f.rates, { at: '', rate: '' }] }); }}>Add a rate change</button>
-        </fieldset>
-        <div class="mt-6"><ProSlot id="fld-exact" mine={f.exact} reason="As a lender rounds: interest to the rupee, the instalment up to the next rupee." onBack={() => put({ exact: false })}>
-          <label class="flex items-start gap-3"><input id="fld-exact" type="checkbox" class="mt-1 size-5" checked={f.exact} onChange={(e) => put({ exact: e.currentTarget.checked })} />
-            <span>Figures to the paisa, unrounded</span></label>
-        </ProSlot></div>
-        </>}
-        </FormHead>
-        </div>
-        {step !== 'answer' && (
-          <div class="no-print mt-10 flex flex-wrap items-center gap-2 max-w-[40rem]">
+            </div></fieldset>)}
+        {section('loan', ASKS.loan[0], ASKS.loan[1], <>
+          {/* The amount and the rate on one row where they fit, each box as wide as its figure (SCHED3, EL-17 point 8). */}
+          <div data-testid="loan-row" class="mt-4 @container"><div class="grid grid-cols-[minmax(0,12rem)_7rem] gap-x-3 gap-y-6">
+            <TextField id="fld-amount" class="w-[12rem] max-w-full" label={kind === 'tiered' ? 'Loan amount (optional)' : 'Loan amount'} value={f.amount} onCommit={(t) => put(amountTyped(f, t))} inputMode="decimal" unit="₹" said={say(f.amount)}
+              hint={kind === 'tiered' ? 'Leave it empty for the largest loan the tiers’ surplus repays.' : 'Like 25 L or 1.2 Cr.'} />
+            <TextField id="fld-rate" label="Rate a year" value={f.rate} onCommit={(t) => put({ rate: t })} inputMode="decimal" unit="%" />
+          </div></div>
+        </>)}
+        {section('long', ASKS.long[0], ASKS.long[1], <>
+          <div class="mt-4 max-w-[12rem]"><TextField id="fld-tenure" label={pro ? 'Tenure, with the holiday' : 'Whole tenure'} value={f.tenure} onCommit={(t) => put({ tenure: t })} said={other(f.tenure)} hint="Months, or like 7 years." /></div>
+          {pro && <div class="mt-6"><TextField id="fld-holiday" pro byDefault={String(ASSUMED.holiday.value)} keepBlank label="Holiday before the first instalment" value={f.holiday} onCommit={(t) => put({ holiday: t })}
+            said={f.holiday.trim() ? months(f.holiday) : undefined} hint={ASSUMED.holiday.reason} inputMode="numeric" unit="months" /></div>}
+          {/* A holiday raises its own question, in both ways: its interest paid as it falls or added to the loan. */}
+          {holiday > 0 && <Choice name="fld-holidayInterest" legend="The holiday’s interest" value={f.holidayInterest || undefined} onChange={(v) => put({ holidayInterest: v })}
+            options={[{ value: 'paid', label: 'Paid each month' }, { value: 'added', label: 'Added to the loan' }]} />}
+        </>)}
+        {section('instalments', ASKS.instalments[0], ASKS.instalments[1], <>
+          {/* Simple walks this step only for the reader's own entries here (the example's, a kept case's): only those show, each with Put it back (D-UX-435). */}
+          {(pro || !!f.every) && <div class="mt-4"><ProSlot id="fld-every" mine={!!f.every} reason={ASSUMED.every.reason} onBack={() => put({ every: '' })}>
+            <SelectField id="fld-every" label="An instalment every" value={f.every || String(ASSUMED.every.value)} options={EVERY_OPTIONS} onChange={(v) => put({ every: v as Facts['every'] })} />
+          </ProSlot></div>}
+          {monthly && (pro || f.interestMonthly) && <div class="mt-6"><ProSlot id="fld-interestMonthly" mine={f.interestMonthly} reason={ASSUMED.interestWith.reason} onBack={() => put({ interestMonthly: false })}>
+            <label class="flex items-start gap-3"><input id="fld-interestMonthly" type="checkbox" class="mt-1 size-5" checked={f.interestMonthly} onChange={(e) => put({ interestMonthly: e.currentTarget.checked })} />
+              <span>Interest paid every month, the principal every {everyNow}</span></label>
+          </ProSlot></div>}
+          {(pro || f.exact) && <div class="mt-6"><ProSlot id="fld-exact" mine={f.exact} reason={ASSUMED.rounding.reason} onBack={() => put({ exact: false })}>
+            <label class="flex items-start gap-3"><input id="fld-exact" type="checkbox" class="mt-1 size-5" checked={f.exact} onChange={(e) => put({ exact: e.currentTarget.checked })} />
+              <span>Figures to the paisa, unrounded</span></label>
+          </ProSlot></div>}
+          {(pro || !!f.start) && <div class="mt-6 max-w-[14rem]"><TextField id="fld-start" type="month" label="Month the loan is drawn (optional)" value={f.start} onCommit={(t) => put({ start: t })} hint="Names the months and the financial years; without it, Month 1, Year 1." /></div>}
+          {(pro || f.prepay.length > 0) && <fieldset data-testid="lumps" class="pro-slot mt-6 min-w-0"><legend class={LABEL}>Lump sums along the way (bullet payments)</legend>
+            <p class={HINT}>Optional, with any way of repaying: a lump paid with an instalment, then a shorter loan or a smaller instalment.</p>
+            {f.prepay.map((x, k) => <div key={k} data-testid="lump-row" class="mt-3 grid grid-cols-[9rem_minmax(0,12rem)_auto] gap-x-3">
+              <TextField id={`fld-prepay-${k}-at`} label="With instalment" value={x.at} inputMode="numeric" onCommit={(t) => put({ prepay: f.prepay.map((y, j) => (j === k ? { ...y, at: t } : y)) })} />
+              <TextField id={`fld-prepay-${k}-amount`} label="Amount" value={x.amount} inputMode="decimal" unit="₹" said={say(x.amount)} onCommit={(t) => put({ prepay: f.prepay.map((y, j) => (j === k ? { ...y, amount: t } : y)) })} />
+              <RemoveOne name={`lump sum ${k + 1}`} tid={`prepay-remove-${k}`} onClick={() => lists.drop('prepay', k, `lump sum ${k + 1}`)} />
+              <div class="col-span-2 mt-3"><SelectField id={`fld-prepay-${k}-then`} label="Then" value={x.then} onChange={(v) => put({ prepay: f.prepay.map((y, j) => (j === k ? { ...y, then: v as 'sooner' | 'smaller' } : y)) })}
+                options={[{ value: 'sooner', label: 'Keep the instalment, finish sooner' }, { value: 'smaller', label: 'Keep the end, a smaller instalment' }]} /></div>
+            </div>)}
+            <Removed lists={lists} list="prepay" />
+            <button type="button" class={`${BUTTON} mt-3`} onClick={() => { lists.added(); put({ prepay: [...f.prepay, { at: '', amount: '', then: 'sooner' }] }); }}>Add a lump sum</button>
+          </fieldset>}
+          {(pro || f.rates.length > 0) && <fieldset class="pro-slot mt-6 min-w-0"><legend class={LABEL}>Rate changes</legend>
+            <p class={HINT}>Optional: without one, the rate stays as typed to the end.</p>
+            {f.rates.map((x, k) => <div key={k} data-testid="rate-row" class="mt-3 grid grid-cols-[9rem_7rem_auto] gap-x-3">
+              <TextField id={`fld-rate-${k}-at`} label="From instalment" value={x.at} inputMode="numeric" onCommit={(t) => put({ rates: f.rates.map((y, j) => (j === k ? { ...y, at: t } : y)) })} />
+              <TextField id={`fld-rate-${k}-rate`} label="New rate" value={x.rate} inputMode="decimal" unit="%" onCommit={(t) => put({ rates: f.rates.map((y, j) => (j === k ? { ...y, rate: t } : y)) })} />
+              <RemoveOne name={`rate change ${k + 1}`} tid={`rate-remove-${k}`} onClick={() => lists.drop('rates', k, `rate change ${k + 1}`)} />
+            </div>)}
+            <Removed lists={lists} list="rates" />
+            <button type="button" class={`${BUTTON} mt-3`} onClick={() => { lists.added(); put({ rates: [...f.rates, { at: '', rate: '' }] }); }}>Add a rate change</button>
+          </fieldset>}
+        </>)}
+        {kind && section('own', OWN_ASKS[kind] ?? NAMES.own, KIND_WORDS[kind].hint, <>
+          {kind === 'step' && <div class="mt-4 max-w-[12rem]"><TextField id="fld-step" label="Step each year" value={f.step} onCommit={(t) => put({ step: t })} inputMode="text" unit="%" hint="Like 10; −5 for a falling instalment." /></div>}
+          {kind === 'balloon' && <div class="mt-4 max-w-[14rem]"><TextField id="fld-balloon" label="Balloon with the last instalment" value={f.balloon} onCommit={(t) => put({ balloon: t })} inputMode="decimal" unit="₹" said={say(f.balloon)} /></div>}
+          {kind === 'staggered' && <div class="mt-4 max-w-[24rem]"><TextField id="fld-shares" label="Each year’s share of the loan" value={f.shares} onCommit={(t) => put({ shares: t })} unit="%" hint="In order, adding up to 100: like 10, 20, 30, 40." /></div>}
+          {kind === 'tiered' && <Tiers f={f} put={put} a={a} onLoan={() => setLoanSheet(true)} lists={lists} />}
+          {loanSheet && <Sheet title="The loan amount" testid="loan-sheet" onClose={() => setLoanSheet(false)}>
+            <TextField id="sheet-amount" label="Loan amount" value={f.amount} onCommit={(t) => put(amountTyped(f, t))} inputMode="decimal" unit="₹" said={say(f.amount)}
+              hint="Leave it empty for the largest loan their surplus repays." />
+            <button type="button" class={`${BUTTON} mt-4`} onClick={() => setLoanSheet(false)}>Done</button>
+          </Sheet>}
+          {kind === 'negotiated' && <fieldset class="mt-4"><legend class={LABEL}>The agreed principal</legend>
+            <Pairs id="run" rows={f.runs} set={(t) => put({ runs: t })} count="Instalments in run" amount="Principal each" last="The last run repays the rest, equally." lists={lists} /></fieldset>}
+        </>)}
+        {step !== 'answer' && <div class="no-print mt-10 max-w-[40rem]">
+          <Empties list={empties} onGo={(to) => box(to)()} testid="sched-empty" />
+          <div class="flex flex-wrap items-center gap-2">
+            {nextId && <button type="button" data-testid="sched-next" class={NEXT} onClick={() => setPush((n) => n + 1)}>{warned === step ? GO.anyway : nextId === 'answer' ? 'Your schedule' : GO.next}</button>}
             {prevId && <button type="button" data-testid="sched-back" class={BUTTON} onClick={() => goStep(prevId)}>{GO.back}</button>}
-            {nextId && <button type="button" data-testid="sched-next" class={`ml-auto ${FILLED.replace('sm:min-h-0', '')}`} onClick={() => goStep(nextId)}>{nextId === 'answer' ? 'Your schedule' : GO.next}</button>}
           </div>
-        )}
+        </div>}
         {/* RC-8: the answer in a line under the questions on a phone, and the one place it is read out as it changes. */}
         <AnswerBar desk to="answer" testid="schedule-bar" text={barText(a)} />
       </form>
 
-      {/* Under the questions (REVIEW3): while facts are missing, what is left and the outline of the schedule; then the schedule. */}
+      {/* The answer at the end (FLOW3): while facts are missing, what is left and the outline of the schedule; then the schedule. */}
       <div data-step="answer" hidden={step !== 'answer'}>
       <section id="answer" aria-labelledby="answer-h" class="mt-6 min-w-0 scroll-mt-24">
         {/* RC-10: the schedule's own h3s sit under this, never straight under the page title. */}
-        <h2 id="answer-h" class="sr-only">The answer</h2>
-        {'needs' in a ? <Needs needs={a.needs} plan={a.plan} /> : a.blocked.length ? (
+        <h2 id="answer-h" tabIndex={-1} class="sr-only">The answer</h2>
+        {'needs' in a ? <>
+          {rest.length > 0 && <Needs needs={rest} plan={a.plan} onGo={(to) => box(to)()} />}
+          <Misfits ms={misfits} take={take} all={takeAll} />
+        </> : a.blocked.length ? (
           <p data-testid="schedule-blocked" class="rounded-card border border-line bg-field px-4 py-3 text-ink">The schedule is withheld: worked a second way, it did not agree ({a.blocked[0]}). Please tell us the figures you typed.</p>
         ) : <>
           <Asked id="schedule-hero" testid="schedule-hero" first fig="word" q={a.hero.label} word={a.hero.figure} a={a.hero.per} />
           <Against a={a} />
           {a.notes.map((t) => <p key={t} class="mt-3 text-base text-ink">{t}</p>)}
           <TierAnswer a={a} />
+          <div class="max-w-[44rem]"><How><p>{SHARED.twice}</p><Ledger inside id="assumed" testid="sched-assumed"
+            rows={stands.map((x) => ({ id: x.id, what: x.a.what, shown: x.a.shown, brief: x.a.shown, why: x.a.reason, reason: x.a.reason, to: x.to, go: toBox(x.to) }))} /></How></div>
           <div id="download" class="mt-10">
             <PreviewStack
               doc={previewStackDoc(scheduleDoc(a, isoDate(new Date())), {
@@ -576,11 +663,10 @@ export function RepaySchedule() {
               <Downloads pre="schedule" cards doc={(today) => scheduleDoc(a, today)} name={(k) => fileName(a, k)} />
             </PreviewStack>
           </div>
-          <p class={`${HINT} mt-6`}>Worked as most lenders do, said in full on the paper.</p>
         </>}
       </section>
       <div class="no-print mt-10 flex flex-wrap items-center gap-2">
-        <button type="button" data-testid="sched-back" class={BUTTON} onClick={() => goStep(visibleOrder[visibleOrder.length - 2] ?? 'repaid')}>{GO.back}</button>
+        {prevId && <button type="button" data-testid="sched-back" class={BUTTON} onClick={() => goStep(prevId)}>{GO.back}</button>}
       </div>
       </div>
     </ModuleShell>
@@ -595,12 +681,13 @@ function barText(a: ReturnType<typeof answerOf>): string {
   return `${a.hero.label}: ${a.hero.figure} ${a.hero.per}${most} · interest in all ₹${a.view.interest}${a.vsEmi ? vsShort(a) : ''}`;
 }
 
-function Needs({ needs, plan }: { needs: Need[]; plan: Plan }) {
+/** What is left, a chip each, each opening its box on its step. */
+function Needs({ needs, plan, onGo }: { needs: Need[]; plan: Plan; onGo: (to: string) => void }) {
   return <div data-testid="schedule-needs">
     <h2 class="text-sm font-medium text-ink-muted">{needs.length === 1 ? '1 fact left' : `${needs.length} facts left`} for the schedule</h2>
     <ul class="mt-3 flex flex-wrap gap-2">
       {needs.map((n) => { const [t, to] = needWords(n, plan); return <li key={n}>
-        <a href={`#${to}`} class="inline-flex min-h-11 items-center rounded-full bg-ink/6 px-4 text-sm text-ink hover:bg-ink/12">{t}</a></li>; })}
+        <button type="button" onClick={() => onGo(to)} class="inline-flex min-h-11 items-center rounded-full bg-ink/6 px-4 text-sm text-ink hover:bg-ink/12">{t}</button></li>; })}
     </ul>
     <Outline shape="years" says="A bar a year: what is left of the loan, what is repaid and the interest, with every instalment a tap away." />
   </div>;

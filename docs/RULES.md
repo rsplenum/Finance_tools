@@ -132,6 +132,8 @@ Dated 29-11-2026. Set by Claude at the owner's request (30-09-2026: work everyth
 | The year of the profit figures, for the interest added back | the last financial year ended before today | A running loan's interest is added back for the year of the profit typed: the last financial year that has ended (2025-26 on 28-11-2026), unless another is chosen |
 | The holiday before the first instalment | None | A term loan most often starts repaying the month after it is drawn; a holiday (moratorium) is the borrower’s and the lender’s to agree, so it is typed when there is one |
 | An instalment every | Month | Most term loans and nearly every retail loan are repaid in monthly instalments; a quarter, a half year or a year is chosen when the lender agrees it |
+| Figures | As a lender rounds | Lenders charge each month’s interest to the rupee and round the instalment up to the next rupee, so the schedule is worked that way; to the paisa, unrounded, is the DSCR’s and the project report’s way, chosen when a lender works so |
+| Interest paid | With each instalment | A loan repaid in equal principal, shares, runs or one bullet pays its interest with each instalment; some lenders take the interest every month while the principal falls due each quarter, half year or year, and that is chosen when agreed |
 
 ## Construction and renovation estimates
 

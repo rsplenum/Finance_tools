@@ -373,6 +373,28 @@
       "why": "Most term loans and nearly every retail loan are repaid in monthly instalments; a quarter, a half year or a year is chosen when the lender agrees it",
       "reason": "Most loans are repaid every month.",
       "basis": "MODE2 (07-12-2026): Simple asks only what cannot be assumed (ledger UX-24); shown and changed in Professional"
+    },
+    {
+      "id": "scheduleRounding",
+      "page": "schedule",
+      "what": "Figures",
+      "value": 0,
+      "shown": "As a lender rounds",
+      "brief": "as a lender rounds",
+      "why": "Lenders charge each month’s interest to the rupee and round the instalment up to the next rupee, so the schedule is worked that way; to the paisa, unrounded, is the DSCR’s and the project report’s way, chosen when a lender works so",
+      "reason": "Interest to the rupee, the instalment up to the next rupee, as lenders charge.",
+      "basis": "REPAY1 (D-BIZ-32): the schedule page’s way; a stated assumption since FLOW3 (13-12-2026, D-UX-435)"
+    },
+    {
+      "id": "scheduleInterestWith",
+      "page": "schedule",
+      "what": "Interest paid",
+      "value": 0,
+      "shown": "With each instalment",
+      "brief": "with each instalment",
+      "why": "A loan repaid in equal principal, shares, runs or one bullet pays its interest with each instalment; some lenders take the interest every month while the principal falls due each quarter, half year or year, and that is chosen when agreed",
+      "reason": "The interest falls due with each instalment, as most such loans are written.",
+      "basis": "REPAY1 (D-BIZ-32); a stated assumption since FLOW3 (13-12-2026, D-UX-435), asked only when instalments are less often than monthly"
     }
   ]
 }
