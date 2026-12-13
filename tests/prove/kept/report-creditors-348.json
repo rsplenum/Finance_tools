@@ -1,0 +1,37 @@
+{
+ "id": "report-creditors-348",
+ "found": "docs/PROVE.md of 12-12-2026: 1 of the 5,000 businesses given the costly readings",
+ "kind": "silent",
+ "tool": "report",
+ "check": "what would mend it: a level is missed and no change is offered",
+ "world": {
+  "seed": 0,
+  "who": "company",
+  "year": 2026,
+  "style": "emi",
+  "holidayInterest": "paid",
+  "eligLoan": "home",
+  "facts": {
+   "cost": 5000000,
+   "plantPct": 60,
+   "loanPct": 70,
+   "loans": 1,
+   "ratePct": 10.5,
+   "holiday": 6,
+   "instalments": 72,
+   "salesTimes": 15.71,
+   "marginPct": 6.42,
+   "fixedPct": 3.82,
+   "growthPct": 8,
+   "monthsToStart": 3,
+   "stockDays": 30,
+   "debtorDays": 30,
+   "creditorDays": 348,
+   "wcPct": 7.05,
+   "runningPct": 0,
+   "startMonth": 7,
+   "ownerAge": 40
+  }
+ },
+ "mended": "PROVE6: more of the promoters' own money kept as cash from the start is a single change of its own (engine/viable.ts `own`), the least to the rupee by the report run again and by the closed form over every year judged; the usual business on 348 days of suppliers' credit misses the current ratio and TOL/TNW, which no smaller loan, sales or longer term mends, and ₹1,48,70,956 of its own money meets both, set by TOL/TNW in 2029-30"
+}
