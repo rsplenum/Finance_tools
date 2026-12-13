@@ -92,4 +92,16 @@ describe('The page shows a shed with no rooms to lay out', () => {
     expect(p.view?.summary).toMatch(/60 workers/);
     expect(p.view?.summary).not.toMatch(/Flat|BHK/);
   });
+  it('the estimate and the bill name the shed and its workers, never a blank level', async () => {
+    const { planPreview } = await import('../site/src/estimate/plan-model');
+    const { planDoc, billDoc } = await import('../site/src/estimate/plan-document');
+    const { docText } = await import('../site/src/doc/doc');
+    const s = { ...EMPTY_PLAN, kind: 'factory', city: 'bengaluru', area: '20000', unit: 'sqft', workers: '60', level: 3 } as PlanState;
+    const p = planPreview(s);
+    for (const doc of [planDoc(s, p, '2026-12-13'), billDoc(s, p, '2026-12-13')]) {
+      const text = docText(doc!);
+      expect(text).toMatch(/60 workers/);
+      expect(text).not.toMatch(/undefined|NaN|BHK/);
+    }
+  });
 });
