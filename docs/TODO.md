@@ -48,11 +48,11 @@ The rows above first, then:
 ## Not yet placed by Rahul
 
 The rest, one row each (M unless said; high, Opus):
-   - AWARD2: on Rahul's word after the AWARD1 demo, the answer as the stage on the eligibility first, then the DSCR, report and estimate: the answer large from the first fact and moving with each reply, the question a small card under it, "Why we ask" closed, the ways as bars on one scale (`docs/design-reference/award-sites.md`). L, high, Opus.
-   - FLOW2 and FLOW1 leftovers (`docs/rows/FLOW2.md`, `docs/rows/FLOW1.md`, "Left for later"); the DSCR's audited-year check reading the books is done (MODE2c).
+   - AWARD2: on Rahul's word after the AWARD1 demo, the answer as the stage on the eligibility first, then the DSCR, report and estimate: the answer large from the first fact and moving with each reply, the question a small card under it, "Why we ask" closed, the ways as bars on one scale (`docs/design-reference/award-sites.md`). L, high, Opus. Checked 13-12-2026: not built; only the AWARD1 demo exists, every tool still shows the answer at the end.
+   - FLOW2 and FLOW1 leftovers (`docs/rows/FLOW2.md`, `docs/rows/FLOW1.md`, "Left for later"); the DSCR's audited-year check reading the books is done (MODE2c). Checked 13-12-2026: one frame for every tool is done (`site/src/worked/ModuleShell.tsx`); the CMA's books-without-audit edge looks done (`cma/choices.ts` `fitted`), not yet tested; left: the journeys in CI, and the eligibility, schedule and projections in the flow mark and the journeys.
    - (Rahul, 13-12-2026: later) ELIG4: read the ITR, computation and credit report into eligibility, each figure ticked (L; `docs/rows/ELIG2.md`).
-   - ANSWER2b: the paper's chart matches the page; the break point in the engine (`docs/rows/ANSWER2.md`).
-   - HOME1's look on the seven tools, one row each (`docs/rows/HOME1.md`, "After HOME1").
+   - ANSWER2b: the paper's chart matches the page; the break point in the engine (`docs/rows/ANSWER2.md`). Checked 13-12-2026: not done; the papers still draw bars across (`site/src/doc/chart.ts`), and `breakPoints` in `engine/lender.ts` finds the room in the lowest year only.
+   - HOME1's look on the seven tools, one row each (`docs/rows/HOME1.md`, "After HOME1"). Checked 13-12-2026: overtaken; HOME1 put the top bar, footer and tools menu on every page, then UX-36, REV43e and TWIN-AG carried the look to every tool. Drop on Rahul's word.
    - (Rahul, 13-12-2026: later) CMA4: import, Tandon, drawing power, bank formats (L, Extra; `docs/rows/CMA4.md`; PR #302 paused).
    - (Rahul, 13-12-2026: later) New tools (`docs/PLAN.md`, "New modules"): a stock statement, a net worth statement, the loan file list, a bank statement reader, the banker's-eye monthly report, a scheme finder, the renewal pack, the borrower's one-page checklist.
 
