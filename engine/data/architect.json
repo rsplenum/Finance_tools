@@ -785,9 +785,10 @@
       "max": 3,
       "work": 1,
       "src": [
-        "own"
+        "own",
+        "quickboq-dsr-earthwork"
       ],
-      "why": "A basement's height, slab to slab: 3.3 m clears a car, the beams and the jet fans; up to three basements, dug with a metre of working room round each side."
+      "why": "A basement's height, slab to slab: 3.3 m clears a car, the beams and the jet fans; up to three basements, dug with a metre of working room round each side. Dug in soil, not rock, at CPWD's schedule rate: rock is its own choice on the digging line, and the soil test decides."
     },
     "plan": {
       "ratio": 1.5,

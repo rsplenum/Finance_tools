@@ -4,9 +4,9 @@ Generated from `engine/data/library/` by `npm run rules-doc`; edit the data file
 
 Dated 04-10-2026. Read through web-search summaries from 02-10-2026 to 04-10-2026, then each level item's page opened and read on 04-10-2026 (E2, D-DATA-09). A source with checked had its page read; each item and note says for itself whether its figure was checked (an item can cite a page that prices a different thing or basis, and stays as reported). A source with unread says why its page could not be opened. The rest, mostly the estimate's rules of thumb, are as reported and not yet checked.
 
-658 items in 146 families, from 549 sources. The estimate uses the middle of each range. A family's five levels name one item each (Basic, Standard, Premium, Luxury, Bespoke); every other item in the family is an alternative you can choose instead. A level is a band of choices (L1): the item it names and every other item usually at it; the estimate's range at a level runs from the cheapest priced choice at it in every line to the dearest.
+659 items in 146 families, from 550 sources. The estimate uses the middle of each range. A family's five levels name one item each (Basic, Standard, Premium, Luxury, Bespoke); every other item in the family is an alternative you can choose instead. A level is a band of choices (L1): the item it names and every other item usually at it; the estimate's range at a level runs from the cheapest priced choice at it in every line to the dearest.
 
-Checked against their pages: 565 of 658 items, 442 sources; 42 sources could not be opened. 23 of the 127 families with levels offer more than one choice at a level. 10 families carry notes (T1): what each is, why it costs what it does and what to check, shown behind a line's Why? on the planning estimate.
+Checked against their pages: 566 of 659 items, 443 sources; 42 sources could not be opened. 23 of the 127 families with levels offer more than one choice at a level. 10 families carry notes (T1): what each is, why it costs what it does and what to check, shown behind a line's Why? on the planning estimate.
 
 Not checked: 93 items. 42 are single items: 29 cite a page that prices another thing or basis, and 13 cite a page that could not be opened. 51 are sets priced from their parts, so only their parts are checked: 46 read as checked on the page, since every part is, and 4 cite no page of their own and take their parts' (stf-kota, stf-marble, stf-italian, stf-statuario). So a line says "As reported" for 47 items.
 
@@ -1755,7 +1755,13 @@ For a commercial building (EST10): each rate read on a seller's listing on India
 
 | Level | Item | Specification | Brands, as examples | Rate | Sources |
 |---|---|---|---|---|---|
-| Every level | Excavation by machine | Digging out the earth for the basements by machine |  | ₹151–1,750 a cu m, supplied and fixed; GST not stated: taken as the price paid; read 13-12-2026 | [409] |
+| Every level | Excavation by machine, in soil | Digging out the earth for the basements by machine, in soil, the earth put down within 50 m |  | ₹177.5 a cu m, supplied and fixed; GST not stated: taken as the price paid; read 13-12-2026 | [409] |
+
+Also in the library:
+
+| Item | Usual level | Specification | Rate | Sources |
+|---|---|---|---|---|
+| Excavation by machine, in rock | — | Digging out the basements in rock, from ordinary rock to hard rock where blasting is barred, the rock put down within 50 m CPWD's Delhi schedule of 2023, items 2.7.1 to 2.7.3: ordinary rock ₹498.90, hard rock by blasting ₹874.40, hard rock where blasting is barred ₹1,432.95 a cu m. Take it when the soil test finds rock. | ₹498.9–1,432.95 a cu m, supplied and fixed; GST not stated: taken as the price paid; read 13-12-2026 | [409] |
 
 ### Basement waterproofing (sq ft)
 
@@ -2308,7 +2314,7 @@ Dated 04-10-2026. Each note's sources were read on their pages on 04-10-2026 (E2
 406. [Commercial building construction services, sellers' listings on IndiaMART: ₹1,200 to ₹2,000 a sq ft](https://dir.indiamart.com/impcat/commercial-buildings-construction.html) (class 2: A maker's or seller's price for a named product: a price list, an MRP, a listing). Read on 13-12-2026
 407. [Brickwork labour rate in India, by the sq ft and cu m (updated 14-04-2026)](https://www.houseyog.com/blog/brickwork-labour-rate-per-sq-ft-india/) (class 4: A cost guide's range: a blog, a calculator or a guide). Read on 13-12-2026
 408. [Interlocking concrete paver blocks 80 mm, sellers' listings on IndiaMART: ₹39, ₹42 and ₹60 a sq ft](https://dir.indiamart.com/search.mp?ss=80+mm+heavy+duty+interlocking+paver+block) (class 2: A maker's or seller's price for a named product: a price list, an MRP, a listing). Read on 13-12-2026
-409. [Excavation, sellers' listings on IndiaMART: ₹151 to ₹1,750 a cu m (₹1,550 for mass excavation to 3 m deep)](https://dir.indiamart.com/search.mp?ss=excavation+services) (class 2: A maker's or seller's price for a named product: a price list, an MRP, a listing). Read on 13-12-2026
+409. [CPWD DSR 2023, earthwork, as quoted by QuickBOQ: item 2.6.1, excavation over areas by machine, all kinds of soil, the earth disposed of within 50 m, for all lift, ₹177.50 a cu m; items 2.7.1 to 2.7.3, the same in ordinary rock ₹498.90, hard rock by blasting ₹874.40, hard rock where blasting is barred ₹1,432.95 a cu m](https://quickboq.in/dsr/civil/2023/chapter/earthwork/) (class 1: An official schedule of rates (CPWD), scaled by the city's index). Read on 13-12-2026
 410. [Basement waterproofing, sellers' listings on IndiaMART: ₹60 to ₹250 a sq ft (two priced a sq m left out)](https://dir.indiamart.com/search.mp?ss=basement+waterproofing+services) (class 2: A maker's or seller's price for a named product: a price list, an MRP, a listing). Read on 13-12-2026
 411. [Car park jet fans, sellers' listings on IndiaMART: ₹18,500 to ₹65,000 each](https://dir.indiamart.com/search.mp?ss=basement+ventilation+jet+fan) (class 2: A maker's or seller's price for a named product: a price list, an MRP, a listing). Read on 13-12-2026
 412. [Aluminium sliding windows, sellers' listings on IndiaMART: ₹350 to ₹900 a sq ft](https://dir.indiamart.com/search.mp?ss=aluminium+sliding+window) (class 2: A maker's or seller's price for a named product: a price list, an MRP, a listing). Read on 13-12-2026

@@ -3218,6 +3218,12 @@
       "class": "2",
       "checked": "2026-12-13"
     },
+    "quickboq-dsr-earthwork": {
+      "what": "CPWD DSR 2023, earthwork, as quoted by QuickBOQ: item 2.6.1, excavation over areas by machine, all kinds of soil, the earth disposed of within 50 m, for all lift, ₹177.50 a cu m; items 2.7.1 to 2.7.3, the same in ordinary rock ₹498.90, hard rock by blasting ₹874.40, hard rock where blasting is barred ₹1,432.95 a cu m",
+      "url": "https://quickboq.in/dsr/civil/2023/chapter/earthwork/",
+      "class": "1",
+      "checked": "2026-12-13"
+    },
     "im-excavation": {
       "what": "Excavation, sellers' listings on IndiaMART: ₹151 to ₹1,750 a cu m (₹1,550 for mass excavation to 3 m deep)",
       "url": "https://dir.indiamart.com/search.mp?ss=excavation+services",
