@@ -75,12 +75,12 @@ export function rupeesOf(paise: number): string {
   return p ? `${inr(r)}.${String(p).padStart(2, '0')}` : inr(r);
 }
 
-/** "Rs. 199 + GST", the price as Rahul has it shown (never with GST in it); "Rs. 199" while no GST is charged (GST1). */
-export const priceLine = (p: PaperPrice) => `Rs. ${rupeesOf(p.price)}${p.charged ? ' + GST' : ''}`;
+/** "₹199 + GST", the price as Rahul has it shown (never with GST in it); "₹199" while no GST is charged (GST1). */
+export const priceLine = (p: PaperPrice) => `₹${rupeesOf(p.price)}${p.charged ? ' + GST' : ''}`;
 /**
- * "Rs. 199 + GST at 18%, Rs. 35.82 = Rs. 234.82": the whole sum, before the borrower pays it; "Rs. 199" while no GST is
+ * "₹199 + GST at 18%, ₹35.82 = ₹234.82": the whole sum, before the borrower pays it; "₹199" while no GST is
  * charged (GST1), the price being the sum.
  */
 export const sumLine = (p: PaperPrice) => (p.charged
-  ? `Rs. ${rupeesOf(p.price)} + GST at ${p.pct}%, Rs. ${rupeesOf(p.gst)} = Rs. ${rupeesOf(p.total)}`
-  : `Rs. ${rupeesOf(p.total)}`);
+  ? `₹${rupeesOf(p.price)} + GST at ${p.pct}%, ₹${rupeesOf(p.gst)} = ₹${rupeesOf(p.total)}`
+  : `₹${rupeesOf(p.total)}`);

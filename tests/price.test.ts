@@ -34,16 +34,16 @@ describe('no GST until the registration is done (GST1, Rahul, 13-12-2026)', () =
       expect(priceOf(t, l)!.total).toBe(r * 100);
   });
   it('says the price with no "+ GST" and no GST line anywhere', () => {
-    expect(priceLine(priceOf('dscr')!)).toBe('Rs. 199');
-    expect(sumLine(priceOf('dscr')!)).toBe('Rs. 199');
-    expect(PRICE_LIST).toContain('the DSCR statement, Rs. 199');
-    expect(PRICE_LIST).toContain('by its level: Basic, Rs. 299, Advanced, Rs. 399, Professional, Rs. 499');
+    expect(priceLine(priceOf('dscr')!)).toBe('₹199');
+    expect(sumLine(priceOf('dscr')!)).toBe('₹199');
+    expect(PRICE_LIST).toContain('the DSCR statement, ₹199');
+    expect(PRICE_LIST).toContain('by its level: Basic, ₹299, Advanced, ₹399, Professional, ₹499');
     expect(PRICE_LIST).not.toMatch(/GST|in all/);
     expect(GST_SAID).toBe('Each price is all you pay: no GST is charged, as we are not registered for GST yet.');
     expect(INVOICE_SAID).not.toMatch(/GST invoice/);
   });
   it('brings "+ GST" back when the flag is turned on, and only the flag moves it', () => {
-    expect(priceLine(priceOf('dscr', undefined, ON)!)).toBe('Rs. 199 + GST');
+    expect(priceLine(priceOf('dscr', undefined, ON)!)).toBe('₹199 + GST');
     expect(priceOf('dscr', undefined, { charged: false, pct: 18 })!.total).toBe(19900);
   });
 });
@@ -60,10 +60,10 @@ describe('the price of a paper with GST charged (PAY1)', () => {
   });
   it('says the price plus GST, never with GST in it, and the whole sum', () => {
     const d = priceOf('dscr', undefined, ON)!, r = priceOf('report', 'professional', ON)!;
-    expect(priceLine(d)).toBe('Rs. 199 + GST');
-    expect(priceLine(r)).toBe('Rs. 499 + GST');
-    expect(sumLine(d)).toBe('Rs. 199 + GST at 18%, Rs. 35.82 = Rs. 234.82');
-    expect(sumLine(r)).toBe('Rs. 499 + GST at 18%, Rs. 89.82 = Rs. 588.82');
+    expect(priceLine(d)).toBe('₹199 + GST');
+    expect(priceLine(r)).toBe('₹499 + GST');
+    expect(sumLine(d)).toBe('₹199 + GST at 18%, ₹35.82 = ₹234.82');
+    expect(sumLine(r)).toBe('₹499 + GST at 18%, ₹89.82 = ₹588.82');
   });
   it("prices the report only at a level, the levels being the report's own, lowest first (PRICE2)", () => {
     expect(levelsOf('report')).toEqual(LEVELS.levels.map((l) => l.id));
@@ -74,13 +74,13 @@ describe('the price of a paper with GST charged (PAY1)', () => {
     expect(levelsOf('dscr')).toEqual([]);
     // Second route: the sum as rupees times 1.18, rounded to the paisa, against the engine's.
     for (const [l, r] of [['basic', 299], ['advanced', 399], ['professional', 499]] as const) expect(priceOf('report', l, ON)!.total).toBe(Math.round(r * 118));
-    expect(sumLine(priceOf('report', 'basic', ON)!)).toBe('Rs. 299 + GST at 18%, Rs. 53.82 = Rs. 352.82');
-    expect(sumLine(priceOf('report', 'advanced', ON)!)).toBe('Rs. 399 + GST at 18%, Rs. 71.82 = Rs. 470.82');
+    expect(sumLine(priceOf('report', 'basic', ON)!)).toBe('₹299 + GST at 18%, ₹53.82 = ₹352.82');
+    expect(sumLine(priceOf('report', 'advanced', ON)!)).toBe('₹399 + GST at 18%, ₹71.82 = ₹470.82');
   });
   it('lists each price on the policy pages, the report by level, with its sum', () => {
     const list = priceList(papersAt(ON));
-    expect(list).toContain('the project report, with the DSCR and a CMA summary inside it, by its level: Basic, Rs. 299 + GST (Rs. 352.82 in all), Advanced, Rs. 399 + GST (Rs. 470.82 in all), Professional, Rs. 499 + GST (Rs. 588.82 in all)');
-    expect(list).toContain('the DSCR statement, Rs. 199 + GST (Rs. 234.82 in all)');
+    expect(list).toContain('the project report, with the DSCR and a CMA summary inside it, by its level: Basic, ₹299 + GST (₹352.82 in all), Advanced, ₹399 + GST (₹470.82 in all), Professional, ₹499 + GST (₹588.82 in all)');
+    expect(list).toContain('the DSCR statement, ₹199 + GST (₹234.82 in all)');
     expect(gstSaid(true)).toBe('Each price is shown before GST, which is added at 18%.');
     expect(invoiceSaid(true)).toBe('We email you a GST invoice for each payment.');
   });

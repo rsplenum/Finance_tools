@@ -23,11 +23,11 @@ const holds = (p: PaperPrice) => (PRICE.papers[p.tool] as { holds?: string }).ho
 const TOOLS = [...new Set(PAPERS.map((p) => p.tool))];
 /** How many tools' papers are paid, as a word ("three"). */
 export const HOW_MANY = ['no', 'one', 'two', 'three', 'four', 'five'][TOOLS.length] ?? String(TOOLS.length);
-const priced = (p: PaperPrice) => (p.charged ? `${priceLine(p)} (Rs. ${rupeesOf(p.total)} in all)` : priceLine(p));
+const priced = (p: PaperPrice) => (p.charged ? `${priceLine(p)} (₹${rupeesOf(p.total)} in all)` : priceLine(p));
 /**
- * "the DSCR statement, Rs. 199 + GST (Rs. 234.82 in all)" for each paid tool, joined as one list; the project report with
- * each level's price after its name ("Basic, Rs. 299 + GST (Rs. 352.82 in all)"). With no GST charged (GST1): "the DSCR
- * statement, Rs. 199".
+ * "the DSCR statement, ₹199 + GST (₹234.82 in all)" for each paid tool, joined as one list; the project report with
+ * each level's price after its name ("Basic, ₹299 + GST (₹352.82 in all)"). With no GST charged (GST1): "the DSCR
+ * statement, ₹199".
  */
 export const priceList = (papers: PaperPrice[]) => TOOLS.map((t) => {
   const ps = papers.filter((p) => p.tool === t), head = `the ${lower(PRICE.papers[t].what)}${holds(ps[0]) ? `, with ${holds(ps[0])}` : ''}`;
