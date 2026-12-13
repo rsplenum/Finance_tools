@@ -49,7 +49,7 @@ The rows above first, then:
 The rest, one row each (M unless said; high, Opus):
    - CONV5: D-POL-57's other half, carried from CONV2: the report and the projections hold prices and costs flat in today's rupees, a 5% yearly cost rise at flat prices shown as a stress (CONVENTIONS row 37, Q6); moves worked figures (M, high, Opus; money-maths-checks, loan-cash-model).
    - (Rahul, 13-12-2026: later) ELIG4: read the ITR, computation and credit report into eligibility, each figure ticked (L; `docs/rows/ELIG2.md`).
-   - (Rahul, 13-12-2026: later) CMA4: import, Tandon, drawing power, bank formats (L, Extra; `docs/rows/CMA4.md`; PR #302 paused).
+   - (Rahul, 13-12-2026: later) CMA4: import, Tandon, drawing power, bank formats (L, Extra; `docs/rows/CMA4.md`; PR #302 closed 13-12-2026, too far behind main to merge: start fresh from main and lift its Tandon, drawing-power, completeness-meter and Excel-import code from the kept branch `cma4`).
    - (Rahul, 13-12-2026: later) New tools (`docs/PLAN.md`, "New modules"): a stock statement, a net worth statement, the loan file list, a bank statement reader, the banker's-eye monthly report, a scheme finder, the renewal pack, the borrower's one-page checklist.
 
 ## Dropped or already done (no row)
@@ -58,9 +58,9 @@ The rest, one row each (M unless said; high, Opus):
 
 **Done or overtaken, found 13-12-2026** (the list cleaned on Rahul's word: "remove work we have done"): every row marked done or built moved to `docs/archive/TODO-DONE.md`; UX-38's fuller Professional pages were replaced by D-UX-435 (MODE1b); ELIG13's mess answered by ELIG17; UX1c (each tool's first screen and answer) overtaken by FLOW3's walks, REV43c's answer card and the MODE rows; FIND2 part (1) by PROVE1; FIND6's old fault no longer seen.
 
-**Dropped on Rahul's word, 12-12-2026**: SHEET1 (the business sheet as At a glance and the right panel), done as REV47 (#519); FUSE2 (applying FUSE1's "apply now" rows), never opened.
+**Dropped on Rahul's word, 12-12-2026**: SHEET1 (the business sheet as At a glance and the right panel), done as REV47 (#519), its PR #501 closed 13-12-2026; FUSE2 (applying FUSE1's "apply now" rows), never opened.
 
-**Done on Rahul's word, 09-12-2026** (ledger UX-36: "consider my review done and finalize all merged rows as done"): CRAFT1, CRAFT2, KIT1, CUT1, ELIG17, ELIG18, MEASURE1, REPORT9, KIT2, all merged. HERO2b (the home moved on, HOME1). PRO2's client list and branding (built in SUBS6; only bank formats remain, inside CMA4). DSCR8f's one tax function (done in LAW1) and the report's pre-sale interest (done in SIM1p). TAX1's projections other income (done). The drawings question (D-POL-52, built in DRAW). HERO3 (PR #303, red since 28-11): close it unless Rahul wants it. The old launch and Monday items in `docs/OWNER.md` (the site is live).
+**Done on Rahul's word, 09-12-2026** (ledger UX-36: "consider my review done and finalize all merged rows as done"): CRAFT1, CRAFT2, KIT1, CUT1, ELIG17, ELIG18, MEASURE1, REPORT9, KIT2, all merged. HERO2b (the home moved on, HOME1). PRO2's client list and branding (built in SUBS6; only bank formats remain, inside CMA4). DSCR8f's one tax function (done in LAW1) and the report's pre-sale interest (done in SIM1p). TAX1's projections other income (done). The drawings question (D-POL-52, built in DRAW). HERO3 (PR #303 closed on Rahul's word, 13-12-2026: the look has moved on, and a hero film, if ever, starts from scratch). The MSME bookkeeping study (PR #405 closed on Rahul's word, 13-12-2026: done elsewhere). The old launch and Monday items in `docs/OWNER.md` (the site is live).
 
 ## Rahul's answers, 05-12-2026 (all fifteen questions)
 
