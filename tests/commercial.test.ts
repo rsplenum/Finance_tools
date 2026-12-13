@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import { architect, levelRuns, type ArchitectInput } from '../engine/architect';
 import { blockQuantities } from '../engine/commercial-check';
-import { EMPTY_PLAN, blockSaid, inputOf, planNeeds, type PlanState } from '../site/src/estimate/plan-state';
+import { EMPTY_PLAN, blockSaid, inputOf, planNeeds, withKind, type PlanState } from '../site/src/estimate/plan-state';
 import { planPreview } from '../site/src/estimate/plan-model';
 
 const block = (area: number, floors: number, holds: 'shops' | 'offices' | 'both', more: Partial<ArchitectInput> = {}): ArchitectInput =>
@@ -150,5 +150,12 @@ describe('What a commercial building still needs, said where it is typed', () =>
     // The usual work for a building is the whole of it, the air conditioning in, as the tier the page takes back to.
     expect(rule?.extent.find((x) => x.usual)?.id).toBe('complete');
     expect(rule?.extent.find((x) => x.current)?.id).toBe('complete');
+  });
+
+  it("a house's ceiling and lift never carry into the building: they mean another thing there (review, EST10)", () => {
+    const s: PlanState = { ...EMPTY_PLAN, kind: 'build', city: 'pune', area: '30000', storeys: '6', holds: 'offices', level: 3, height: '3', lift: false };
+    const b = withKind(s, 'commercial');
+    expect([b.height, b.lift, 'heightM' in inputOf(b), 'lift' in inputOf(b)]).toEqual(['', undefined, false, false]);
+    expect(withKind({ ...b, height: '4.2', lift: true }, 'commercial')).toMatchObject({ height: '4.2', lift: true });
   });
 });

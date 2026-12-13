@@ -1346,7 +1346,7 @@
       { "family": "sand", "section": "structure", "qty": "com:sand", "kinds": ["commercial"] },
       { "family": "coarse-aggregate", "section": "structure", "qty": "com:aggregate", "kinds": ["commercial"] },
       { "family": "brick", "section": "structure", "qty": "com:bricks", "kinds": ["commercial"] },
-      { "family": "labour-foundation", "section": "structure", "qty": "com:slabs", "kinds": ["commercial"] },
+      { "family": "labour-foundation", "section": "structure", "qty": "com:built", "kinds": ["commercial"] },
       { "family": "labour-rcc", "section": "structure", "qty": "com:slabs", "kinds": ["commercial"] },
       { "family": "labour-masonry", "section": "structure", "qty": "com:built", "kinds": ["commercial"] },
       { "family": "labour-plaster", "section": "structure", "qty": "com:built", "kinds": ["commercial"] },

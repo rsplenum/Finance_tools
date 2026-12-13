@@ -208,8 +208,9 @@ function noted(s: PlanState, next: PlanState, what: string): PlanState {
 }
 const sectionName = (id: string) => R.sections.find((x) => x.id === id)?.name ?? id;
 
-/** A new kind: its own sections on (D-UX-19); the sliders and items stay. A whole kind leaves a part. */
-export const withKind = (s: PlanState, kind: WorkKind): PlanState => ({ ...s, kind, part: undefined, sections: {}, ...(kind === 'extend' && (s.floors ?? 0) > FLOORS_ADDED.length ? { floors: undefined } : {}) });
+/** A new kind: its own sections on (D-UX-19); the sliders and items stay. A whole kind leaves a part, and the height and
+ *  the lift, which mean another thing in each kind (a room's ceiling, a shed's eaves, a floor to floor; a house's lift, a building's). */
+export const withKind = (s: PlanState, kind: WorkKind): PlanState => ({ ...s, kind, part: undefined, sections: {}, ...(kind !== s.kind ? { height: EMPTY_PLAN.height, lift: undefined } : {}), ...(kind === 'extend' && (s.floors ?? 0) > FLOORS_ADDED.length ? { floors: undefined } : {}) });
 /** One part on its own (D-UX-276): a renovation, with the part's own sections on. */
 export const withPart = (s: PlanState, part: Part): PlanState => ({ ...s, kind: 'renovate', part, sections: {} });
 /** A new package, from question 6 or the strip: every section and room at that level again. */
