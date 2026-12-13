@@ -35,6 +35,9 @@ const COUNTED = 'We count which steps are used (the page, which fields change by
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
+    {/* UXR1 E1: the phone browser bar takes the page colour, light and dark (the new look's --canvas). */}
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0f162c" />
     <title>{pageTitle(name)}</title>
     <meta name="description" content={description} />
     {unlisted && <meta name="robots" content="noindex, nofollow" />}

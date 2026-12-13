@@ -53,7 +53,6 @@ export const E = {
   extentWhy: 'The usual work for this kind; take less or more.',
   /** Before the answers are in, under The rooms: when the plan is drawn. */
   planLater: 'The plan is drawn to scale once the six questions are answered.',
-  download: 'Download the estimate',
   budget: 'Fit my budget',
   // MODE2b: the height and the plot drawn under The rooms are changed in their own boxes under The home, in Professional.
   changeIt: 'Change',

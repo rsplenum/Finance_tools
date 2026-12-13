@@ -571,7 +571,8 @@ export function withRoomLevel(s: PlanState, id: string, level: Level | null, nam
 }
 
 /** A date as the page writes it: 31-10-2026. */
-export const dmy = (iso: string) => iso.split('-').reverse().join('-');
+export { dmy } from '../dates';
+import { dmy } from '../dates';
 
 export const WORD_CHOICES: { value: SizeWord; label: string }[] = SIZE_WORDS.map((w) => ({ value: w.id, label: w.name }));
 

@@ -8,9 +8,9 @@ import { write } from './write';
  */
 export function look() {
   if (document.body.dataset.look !== 'new') return;
-  // The sky of specks behind every page (sky.ts): still under reduced motion, drifting and stirred otherwise. Home has its
-  // own ground instead (home/field.ts, HOME3).
-  if (!document.querySelector('[data-home]')) sky();
+  // The sky of specks (sky.ts) on the home only, never behind its words (D23, Rahul 13-12-2026, UXR1): on a tool or a policy
+  // page it read as dust on the screen and competed with reading. Still under reduced motion, drifting and stirred otherwise.
+  if (document.querySelector('[data-home]')) sky();
   if (!document.documentElement.classList.contains('js')) return;
   settling();
   header();

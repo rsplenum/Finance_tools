@@ -49,6 +49,12 @@ Each point: what is wrong, why it matters, the fix. Walk each at 390 and 1440 px
 
 The code otherwise passes the guidelines: reduced motion is honoured, zoom is not blocked, labels and `inputmode` are present, and the `outline: none` rules in `site/src/global.css` sit on programmatic focus targets or have a `:focus-within` in their place.
 
+### UXR1, at its end (13-12-2026)
+
+- Merged: A1 to A6, B7 to B10, D14 to D18, D21 to D23, E1, E2; D19 in part (Continue then Back, on the left, on every tool; the report was the one with Continue on the right).
+- Carried to UXR1b: D19's other half (the eligibility's tap-tiles against the radios of the others, one pattern) and D20 (the DSCR's steps change once the year is answered, because the walk before that answer is the plan's, which the examples also use; showing the audited steps first needs the bar's walk split from the example's).
+- For Rahul: D23 keeps the dots on the home only, as you asked; one date form, dd-mm-yyyy (the form most of the site and its tests already use; the report's cover keeps its long date); the home's headline is now "Loan papers your bank reads, from your own figures.", with the seven jobs listed beside it.
+
 ## UXR2: the words
 
 ### C. Words people expect

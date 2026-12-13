@@ -15,7 +15,7 @@ import { useStepPop } from '../worked/Sheet';
 import { MAIN, QUIET, Reading } from '../worked/parts';
 import { chars } from '../worked/answer/Headline';
 import { Sheet } from '../worked/Sheet';
-import { afterDraw, AssumedList, BUTTON, LINK_BUTTON, Choice, FILLED, focusBox, goTo, LINK, useHeld, useKept } from '../fields';
+import { afterDraw, AssumedList, BUTTON, LINK_BUTTON, TOOL_TITLE, Choice, FILLED, focusBox, goTo, LINK, useHeld, useKept } from '../fields';
 import { Resume } from '../worked/Resume';
 import { land } from '../land';
 import { BD, Drawn, ShedDrawnBlock } from './Drawn';
@@ -177,7 +177,6 @@ export function EstimateWorked() {
     afterDraw(() => headInView(root.current, id, id === LAST));
   };
   // The papers are the verdict page's, under the verdict (UX-29.1, UX-30.1): its Download goes down to them.
-  const toPapers = () => { setHead(LAST); afterDraw(() => goTo('est-download')(new Event('click'))); };
   const toVerdict = () => afterDraw(() => land(root.current?.querySelector('[data-step="cost"]')));
   // An assumption with a box of its own (MODE2b): Professional on, The home opened, the box in view and in focus.
   // A shed's and a building's own words for their steps (EST9, EST10); a home's for the rest.
@@ -320,7 +319,7 @@ export function EstimateWorked() {
     <SectionLedger v={v} />
     <Flags v={v} />
     <div class="mt-6 flex flex-wrap items-center gap-2">
-      <button type="button" data-testid="to-download" class={QUIET} onClick={toPapers}>{E.download}</button>
+      {/* UXR1 B9: no "Download the estimate" here; the files are in one place, at the end. */}
       <button type="button" data-testid="budget" class={QUIET} onClick={() => setBudget(true)}>{E.budget}</button>
     </div>
   </div> : stopped ? <Stop testid="est-verdict" q={E.asked} needs={stopNeeds} blocked={p.blocked} fixes={fixes} /> : <div data-testid="est-verdict">
@@ -372,6 +371,8 @@ export function EstimateWorked() {
       { id: 'rate', label: 'Per sq unit', value: v.perSqft },
       { id: 'level', label: 'Finish', value: s.level !== undefined ? LEVEL_CHOICES.find((l) => l.value === String(s.level))?.label : undefined },
     ],
+    // UXR1 A4: these are rupee cost heads, so the rail calls them what they are, never "Key ratios".
+    ratiosTitle: 'Biggest costs',
     ratios: v.bar.slice(0, 6).map((b) => ({
       id: b.id,
       label: b.name,
@@ -404,6 +405,7 @@ export function EstimateWorked() {
         findings: estFindings,
       }}
       head={<>
+    <h1 id="est-title" tabIndex={-1} class={TOOL_TITLE}>{E.title}</h1>
     <ModeRow actions={<>
       {(ex.on || (!held.on && !past.length && !cleared && JSON.stringify(s) === JSON.stringify(EMPTY_PLAN))) && <ExampleLink lib={LIB} onLoad={ex.load} onClear={ex.clear} row />}
       {past.length > 0 && <button type="button" data-testid="undo" class={LINK_BUTTON} onClick={undo}>{E.undo}</button>}
@@ -411,7 +413,6 @@ export function EstimateWorked() {
       {cleared && <p role="status" class="flex flex-wrap items-center gap-x-2 text-sm text-ink-muted">{E.overDone}
         <button type="button" data-testid="pl-clear-undo" class={LINK_BUTTON} onClick={() => { setS(cleared.s); setCleared(undefined); }}>{E.undo}</button></p>}
     </>}><ModeSwitch ways={[['simple', E.simple], ['pro', E.pro]]} at={pro ? 'pro' : 'simple'} label={E.modes} extraCount={head === LAST ? 0 : countMore(moreOf(head))} onPick={(m) => toWay(m === 'pro')} /></ModeRow>
-    <h1 id="est-title" tabIndex={-1} class="sr-only outline-none">{E.title}</h1>
     {!ex.on && <Resume held={held} lines={keptPlan && [keptPlan.city, keptPlan.area.trim() ? `${keptPlan.area} ${keptPlan.unit === 'sqm' ? 'sq m' : 'sq ft'}` : undefined]} class="mt-4" />}
     </>}>
         <div id="six-questions" class="mt-6 lg:mt-8">{heads.filter((h) => h !== LAST).map(section)}</div>{pop.sheet}

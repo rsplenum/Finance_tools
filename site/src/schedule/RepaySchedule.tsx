@@ -14,12 +14,11 @@ import { Downloads } from '../Downloads';
 import { ExampleLink, ExampleScope, useExample, type ExampleCase } from '../LoadExample';
 import { isoDate } from '../download';
 import { Stack as PreviewStack, previewStackDoc } from '../worked/Stack';
-import { afterDraw, AnswerBar, BUTTON, Choice, FILLED, goTo, HINT, How, LABEL, Ledger, LINK_BUTTON, SelectField, StartLine, TextField, useHeld, useKept, useStart } from '../fields';
+import { afterDraw, AnswerBar, BUTTON, Choice, FILLED, goTo, HINT, How, LABEL, Ledger, LINK_BUTTON, TOOL_TITLE, SelectField, StartLine, TextField, useHeld, useKept, useStart } from '../fields';
 import { Stack, Total, type ReviewChapter, type ReviewLine } from '../worked/Review';
 import { InlineBool, InlineChoice, InlineText } from '../worked/InlineEdit';
 import { ModuleShell } from '../worked/ModuleShell';
 import type { SheetFindings, SheetKpi } from '../worked/LiveSheet';
-import { PaperPart } from '../Paper';
 import { Empties, GO } from '../worked/go';
 import { SHARED } from '../words';
 import { MoreLine, ProSlot, countMore, keepPlace, moreOf, type More } from '../worked/Assumed';
@@ -476,7 +475,6 @@ export function RepaySchedule() {
     { id: 'tenure', label: 'Tenure', value: f.tenure.trim() ? (monthsOf(f.tenure) !== undefined ? termWords(monthsOf(f.tenure)!) : undefined) : undefined },
     { id: 'every', label: 'Frequency', value: EVERY_OPTIONS.find((o) => o.value === (f.every || String(ASSUMED.every.value)))?.label.replace(/^Every /, '') },
   ];
-  const schedDoc = useMemo(() => (step === 'answer' && ok ? scheduleDoc(a, isoDate(new Date())) : undefined), [step, ok, a]);
   const schedFindings: SheetFindings | undefined = step === 'answer' && ok ? {
     kpis: [
       { id: 'inst', label: a.hero.label, value: a.hero.figure, tone: 'good' },
@@ -484,7 +482,7 @@ export function RepaySchedule() {
       { id: 'paid', label: 'Total paid', value: `₹${a.view.paid ?? ""}` },
       { id: 'count', label: 'Instalments', value: String(a.view.count) },
     ],
-    glance: schedDoc ? <PaperPart doc={schedDoc} part="Schedule" testid="sched-glance" /> : undefined,
+    // UXR1 B8: the paper is shown once, in the preview at the end (opening on its At a glance), never again in the rail.
   } : undefined;
 
   // Back and Continue (FLOW3; walk-and-space, repeat 2): the step's empty boxes named first, one tap to each; a second press
@@ -535,8 +533,8 @@ export function RepaySchedule() {
         findings: schedFindings,
       }}
       head={<>
+    <h1 class={TOOL_TITLE}>Repayment schedule</h1>
     <ModeRow actions={<>{(ex.on || (!held.on && !c.typed && !c.undoable)) && <ExampleLink c={SCHED_CASE} onLoad={ex.load} onClear={ex.clear} row />}{!ex.on && <StartLine c={c} bare />}</>}><ModeSwitch ways={WAYS} at={pro ? 'pro' : 'simple'} extraCount={countMore(more[step])} onPick={(m) => toWay(m === 'pro')} /></ModeRow>
-    <h1 class="sr-only">Repayment schedule</h1>
     <Resume held={held} lines={kept && resumeLines(kept)} done={kept && !('needs' in answerOf(kept))} />
       </>}
     >
@@ -675,7 +673,8 @@ export function RepaySchedule() {
 
 /** The bar's line: the answer's figure and its whole interest, or the facts still needed. */
 function barText(a: ReturnType<typeof answerOf>): string {
-  if ('needs' in a) return `${a.needs.length === 1 ? '1 fact left' : `${a.needs.length} facts left`} for the schedule`;
+  // UXR1 B10: the count of what is left is said once, in the rail; here only what waits.
+  if ('needs' in a) return 'Still needed for the schedule';
   if (a.blocked.length) return 'The schedule is withheld: worked a second way, it did not agree.';
   const most = a.most !== undefined && a.largest === undefined ? ` · the most the surplus repays ${shown(a.most, Boolean(a.plan.exact))}` : '';
   return `${a.hero.label}: ${a.hero.figure} ${a.hero.per}${most} · interest in all ₹${a.view.interest}${a.vsEmi ? vsShort(a) : ''}`;
@@ -684,7 +683,7 @@ function barText(a: ReturnType<typeof answerOf>): string {
 /** What is left, a chip each, each opening its box on its step. */
 function Needs({ needs, plan, onGo }: { needs: Need[]; plan: Plan; onGo: (to: string) => void }) {
   return <div data-testid="schedule-needs">
-    <h2 class="text-sm font-medium text-ink-muted">{needs.length === 1 ? '1 fact left' : `${needs.length} facts left`} for the schedule</h2>
+    <h2 class="text-sm font-medium text-ink-muted">Still needed for the schedule</h2>
     <ul class="mt-3 flex flex-wrap gap-2">
       {needs.map((n) => { const [t, to] = needWords(n, plan); return <li key={n}>
         <button type="button" onClick={() => onGo(to)} class="inline-flex min-h-11 items-center rounded-full bg-ink/6 px-4 text-sm text-ink hover:bg-ink/12">{t}</button></li>; })}

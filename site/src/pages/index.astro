@@ -8,17 +8,41 @@ import Base from '../Base.astro';
 import Headline from '../home/Headline.astro';
 import { tiles } from '../home/tiles';
 import '../home/home.css';
+import { CARDS } from '../tool-cards';
+import { iconSvg } from '../home/tile-icons';
+import { a4, picHref, picSet } from '../home/pictures';
+import { LIVE } from '../prices';
 
 const T = tiles();
+/** UXR1 D14: each job a link, in the borrower's own question; the page beside them a real one, from the sample report. */
+const UNDER = `Seven tools, one for each paper a lender asks for. ${LIVE ? 'The answer on every page is free.' : 'Every tool is free today.'}`;
+const PAGE_W = 480;
 const SIDE = 'px-5 sm:px-8 lg:px-14';
 const WIDE = 'mx-auto max-w-[64rem]';
 const PROSE = 'max-w-[56rem]';
 const TYPE = 'text-[2rem] leading-[1.45] lg:text-[2.25rem] lg:leading-[1.6] tracking-[-0.02em] font-heading font-medium';
 ---
 <Base look="new" description="Free tools for borrowers and their accountants: project reports, DSCR statements, CMA data, projections, loan eligibility, repayment schedules and construction estimates, in the format lenders expect.">
-  {/* Beat 1: Hero scroll-illuminated paragraph with all 6 integrated tool animations */}
-  <section data-home="hero" class={`${WIDE} ${SIDE} pt-10 pb-8 sm:pt-14 sm:pb-10 lg:pt-16 lg:pb-12`}>
-    <Headline which="hero" stage tiles={T} class={`m-0 ${PROSE} text-ink ${TYPE}`} />
+  {/* Beat 1: the short headline, one line under it, each job a link, and a real page of a report beside them (UXR1 D14, D15). */}
+  <section data-home="hero" class={`${WIDE} ${SIDE} pt-10 pb-8 sm:pt-14 sm:pb-10 lg:grid lg:grid-cols-[minmax(0,1fr)_17rem] lg:items-start lg:gap-x-14 lg:pt-16 lg:pb-12`}>
+    <div class="min-w-0">
+      <Headline which="hero" stage tiles={T} class={`m-0 ${PROSE} text-ink ${TYPE}`} />
+      <p class="mt-4 max-w-[36rem] text-lead text-ink-muted">{UNDER}</p>
+      <ul data-testid="home-jobs" aria-label="The tools" class="mt-8 grid max-w-[40rem] gap-x-6 sm:grid-cols-2">
+        {CARDS.map((c) => <li><a href={c.href} data-testid={`home-job-${c.id}`} class="group flex min-h-14 items-center gap-3 border-b border-line py-2 no-underline">
+          <span aria-hidden="true" class="inline-grid size-9 flex-none place-items-center rounded-[10px] border border-line text-ink-muted group-hover:text-ink" set:html={iconSvg(c.id, 'size-[20px]')} />
+          <span class="min-w-0 flex-1"><span class="block font-medium text-ink group-hover:underline group-hover:underline-offset-4">{c.name}</span><span class="block text-sm text-ink-muted">{c.q}</span></span>
+          <span aria-hidden="true" class="text-ink-muted">→</span>
+        </a></li>)}
+      </ul>
+    </div>
+    <figure class="mx-auto mt-10 w-full max-w-[17rem] lg:mt-2">
+      <a href="/samples/project-report.pdf" class="block">
+        <img src={picHref('project-report', 'inside', PAGE_W)} srcset={picSet('project-report', 'inside')} sizes="17rem" width={PAGE_W} height={a4(PAGE_W)} alt="A page of a sample project report: the project at a glance, each ratio against its benchmark"
+          class="w-full rounded-[3px] shadow-[0_1px_3px_rgb(0_0_0/0.12),0_12px_32px_-10px_rgb(0_0_0/0.28)]" />
+      </a>
+      <figcaption class="mt-3 text-sm text-ink-muted">A page from a <a href="/samples/project-report.pdf" class="text-link underline underline-offset-4">sample project report</a></figcaption>
+    </figure>
   </section>
 
   {/* Beat 2: Typographic disciplines showcase (reboot.studio editorial craft) */}
@@ -56,14 +80,14 @@ const TYPE = 'text-[2rem] leading-[1.45] lg:text-[2.25rem] lg:leading-[1.6] trac
     <div class={`${WIDE} ${SIDE} pt-8 pb-24 lg:pt-10 lg:pb-24`}>
       <Headline which="night" tiles={T} tag="h2" id="night-head" class={`m-0 ${PROSE} ${TYPE}`} />
       <p class={`mt-6 lg:mt-8 ${PROSE}`}>
-        <a href="/project-report/" class={`close-cta inline-flex min-h-11 items-center gap-2.5 text-ink ${TYPE}`}>
-          <span>Start your project report</span>
-          <span aria-hidden="true" class="close-cta-hand inline-flex items-center">
+        {/* UXR1 D16: the arrow rides with the last word, so on a phone it sits beside the words, never alone at the edge. */}
+        <a href="/project-report/" class={`close-cta inline-block min-h-11 text-ink ${TYPE}`}>
+          Start your project <span class="whitespace-nowrap">report<span aria-hidden="true" class="close-cta-hand ml-2.5 align-[-0.08em]">
             <svg viewBox="0 0 28 28" class="size-[0.95em]">
               <circle cx="14" cy="14" r="13" fill="var(--t-marigold)" />
               <path d="M9.5 14h9M15 10l4 4-4 4" fill="none" stroke="oklch(0.22 0.05 270)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
             </svg>
-          </span>
+          </span></span>
         </a>
       </p>
     </div>

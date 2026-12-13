@@ -4,6 +4,7 @@
  * tier's months, EMI and whose income pays it (one head row), the loan's ways side by side, what we asked, each income and
  * what counts of it, the room month by month, and every working line, the page's own (`working` in words.ts).
  */
+import { dmy } from '../dates';
 import type { Block, Cell, Doc, Part } from '../doc/doc';
 import { inShort } from '../doc/doc';
 import { SITE_NAME } from '../site';
@@ -14,7 +15,6 @@ import { PLAN_NAME, planLine, growsShort, growsWords, vsEmiWords, bulletNotes, r
 
 /** The fact each way asks, from the data. */
 const ASKS = Object.fromEntries(WAY_RULES.map((w) => [w.id, w.asks ?? undefined])) as Partial<Record<string, keyof EligInput>>;
-const dmy = (iso: string) => iso.split('-').reverse().join('-');
 /** The ways the loan allows that need a fact not given, or add nothing here: named on the paper, under the ways worked. */
 function missingWays(i: EligInput, e: Eligibility) {
   return WAYS.filter((id) => !e.ways[id] && id !== 'retire' && id !== 'ends' && (!i.loan || (loanRule(i.loan).ways as string[]).includes(id)));

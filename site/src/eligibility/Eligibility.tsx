@@ -14,7 +14,7 @@ import { todayIso } from '../../../engine/review';
 import { ELIG_DATA, RENT_NIL, TAKE_HOME, PENSION_KEEP, PENSION_LOAN, PENSION_TAX, RUNNING_END, TIERS, LRD_SHARE, RETIRE_SHARE, OLD_PENSION, LAST_PAY, askedPlans, atRate, fyLabel, loanRule, questions, waysFor, wayRows, type CountedLine, type EligInput, type Eligibility, type Question,  type WayFact, type WayId } from '../../../engine/eligibility';
 import { checkAtRate, checkedEligibility } from '../../../engine/eligibility-check';
 import { Resume } from '../worked/Resume';
-import { AnswerBar, AssumedList, BUTTON, LINK, LINK_BUTTON, SourceNote, StartLine, afterDraw, useFitsScreen, useHeld, useKept, useKeptMarks, useStart, yearsIn, type AssumedRow } from '../fields';
+import { AnswerBar, AssumedList, BUTTON, LINK, LINK_BUTTON, TOOL_TITLE, SourceNote, StartLine, afterDraw, useFitsScreen, useHeld, useKept, useKeptMarks, useStart, yearsIn, type AssumedRow } from '../fields';
 import { Downloads } from '../Downloads';
 import { Stack, previewStackDoc } from '../worked/Stack';
 import { ExampleLink, ExampleScope, caseIn, useExample, type ExampleLibrary } from '../LoadExample';
@@ -27,7 +27,6 @@ import { useProWay } from '../worked/ProFields';
 import { Wizard, buildEligChapters, leftAt, stopAt, stopsOf } from './Wizard';
 import { ModuleShell } from '../worked/ModuleShell';
 import type { SheetFindings, SheetKpi } from '../worked/LiveSheet';
-import { PaperPart } from '../Paper';
 import { AmountBars } from '../worked/Example';
 import { eligMendOf, type EligPlan } from '../../../engine/mend-elig';
 import { EligCheck, MEND_E } from './Mend';
@@ -513,7 +512,7 @@ export function EligibilityTool() {
       { id: 'counted', label: 'Counted income', value: e.counted !== undefined ? rs(e.counted) : undefined },
       { id: 'room', label: 'EMI room', value: e.room !== undefined ? rs(e.room) : undefined },
     ] : [],
-    glance: eligDocument ? <PaperPart doc={eligDocument} part="Eligibility" testid="elig-glance" /> : undefined,
+    // UXR1 B8: the paper is shown once, in the preview at the end (opening on its At a glance), never again in the rail.
   } : undefined;
   const proStops = sections(steps, many);
   const proBarSteps = [...proStops.map((sec) => ({ id: sec.id, name: sec.title })), { id: 'elig-answer', name: 'The answer' }];
@@ -524,7 +523,6 @@ export function EligibilityTool() {
   void side;
   void pinned;
   return <ExampleScope c={caseIn(CASES, x.id)} on={x.on}>
-    <h1 class="sr-only">{W.title}</h1>
     {!x.on && <ClientBand f={cf} />}
     {/* Simple (ELIG18, D-UX-428): steps of one topic each, the case so far in view, the answer the last step. */}
     {!pro && <Wizard p={{ steps, input, e, many, today: input.today!, def, put, edit, was }} stops={stops} cur={cur} untouched={untouched && !x.on} back={back} figure={figure} kind={W.kind}
@@ -533,6 +531,7 @@ export function EligibilityTool() {
       sheetSub={many > 1 ? `${many} applicants` : undefined}
       sheetKpis={eligKpis}
       findings={eligFindings}
+      title={<h1 class={TOOL_TITLE}>{W.title}</h1>}
       top={<>{mode}{(x.on || (untouched && !held.on && cur === stops[0])) && <ExampleLink lib={CASES} onLoad={x.load} onClear={x.clear} row />}{!x.on && <StartLine c={c} bare><ClientLink f={cf} /></StartLine>}</>}
       above={!x.on && <Resume held={held} />}
       answer={answerPane} />}
@@ -566,6 +565,7 @@ export function EligibilityTool() {
         findings: eligFindings,
       }}
       head={<header>
+        <h1 class={TOOL_TITLE}>{W.title}</h1>
         <ModeRow actions={<>{(x.on || (untouched && !held.on)) && <ExampleLink lib={CASES} onLoad={x.load} onClear={x.clear} row />}{!x.on && <StartLine c={c} bare><ClientLink f={cf} /></StartLine>}</>}>{mode}</ModeRow>
         {!x.on && <Resume held={held} />}
       </header>}

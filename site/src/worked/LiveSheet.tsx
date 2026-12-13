@@ -463,6 +463,11 @@ export function LiveSheet(p: LiveSheetProps) {
     <nav aria-label={p.label} data-steps>
       {/* Each head says its own count ("3 left"): kept as Antigravity drew it (Rahul, 12-12-2026); the "say it once" check lets it be. */}
       {/* REV47: at the end the heads step back (each line still opens its step); before it they are the outline. */}
+      {/* UXR1 B7: where the step list stands on the left (from 1200 px), the rail holds only what was answered, growing with
+          each answer; an empty head is not drawn twice. Narrower, the rail is the step list, so every head stays. */}
+      {!inSheet && !atEnd && activeChapters.every((ch) => ch.lines.length === 0 && !ch.sums) && (
+        <p class="ls-empty-note" data-testid={`${p.leftTid}-empty`}>Your answers will show here.</p>
+      )}
       <ol class="ls-chapters-clean ls-guides" data-repeat-ok data-final={atEnd ? 'true' : undefined}>
         {activeChapters.map((ch) => {
           const i = p.chapters.indexOf(ch);
@@ -475,6 +480,7 @@ export function LiveSheet(p: LiveSheetProps) {
               data-sec={ch.id}
               data-stop={ch.stopId ?? ch.id}
               data-here={isHere ? 'true' : undefined}
+              data-empty={!inSheet && ch.lines.length === 0 && !ch.sums ? 'true' : undefined}
               class="ls-ch-clean"
             >
               <button

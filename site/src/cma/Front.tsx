@@ -12,7 +12,7 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { useStepPop } from '../worked/Sheet';
 import { type HeadId, type YearId } from '../../../engine/cma';
 import { withoutGst } from '../../../engine/gst';
-import { BUTTON, LINK_BUTTON, CellInput, FILLED, HINT, TextField, afterDraw, goTo, keptDraft, useHeld, useKept } from '../fields';
+import { BUTTON, LINK_BUTTON, TOOL_TITLE, CellInput, FILLED, HINT, TextField, afterDraw, goTo, keptDraft, useHeld, useKept } from '../fields';
 import { Resume } from '../worked/Resume';
 import { ModeRow, ModeSwitch } from '../worked/ModeSwitch';
 import { useProWay } from '../worked/ProFields';
@@ -29,9 +29,6 @@ import { Total, type ReviewChapter, type ReviewLine } from '../worked/Review';
 import { InlineChoice, InlineText } from '../worked/InlineEdit';
 import { ModuleShell } from '../worked/ModuleShell';
 import type { SheetFindings, SheetKpi } from '../worked/LiveSheet';
-import { cmaDoc } from './document';
-import { PaperPart } from '../Paper';
-import { isoDate } from '../download';
 import { MoreLine, countMore, keepPlace } from '../worked/Assumed';
 import { cellBad, existingProblem, CaseBox, CmaHow, CollateralBox, Download, ExistingBox, Grid, IntangiblesBox, Lead, QuasiBox, Result, TaxByBox, YearBox, type Was } from './Cma';
 import { ReadStatement } from './Read';
@@ -403,7 +400,6 @@ function CmaOne({ example, onLoad, onClear }: { example: boolean; onLoad: () => 
   const chapters: ReviewChapter[] = stops.map((id) => id === LAST
     ? { id, name: F.shorts[id], left: 0, done: whole, lines: [], stop: true, sums: sumsOf(id), ...(byBooks ? (above ? {} : { key: last.text }) : one && !one.aboveLine ? { key: rs(one.limit) } : {}) }
     : { id, name: F.shorts[id], left: lefts[id].length, done: doneOf(id, lefts, { fit, way, whole: books }), lines: linesOf(id), sums: sumsOf(id) });
-  const cmaDocument = useMemo(() => (head === LAST && whole && way !== 'none' ? cmaDoc(fit, pAll, isoDate(new Date()), pencilShown && (shown.ahead ?? true), way) : undefined), [head, whole, fit, pAll, pencilShown, shown.ahead, way]);
   const cmaLv = useMemo(() => (head === LAST && pAll.view && !pAll.blocked ? levelsOf(fit) : undefined), [head, fit, pAll.view, pAll.blocked]);
   const cmaMissesCount = cmaLv?.checks?.filter((c) => c.verdict === 'misses').length ?? 0;
   const cmaKpis: SheetKpi[] = [
@@ -417,7 +413,7 @@ function CmaOne({ example, onLoad, onClear }: { example: boolean; onLoad: () => 
       { id: 'verdict', label: 'Benchmarks', value: cmaMissesCount ? `${cmaMissesCount} short` : 'All met', tone: cmaMissesCount ? 'bad' : 'good' },
       { id: 'growth', label: 'Way', value: way === 'none' ? 'Estimate' : 'Audited books' },
     ],
-    glance: cmaDocument ? <PaperPart doc={cmaDocument} part="Summary" testid="cma-glance" /> : undefined,
+    // UXR1 B8: the paper is shown once, in the preview at the end (opening on its At a glance), never again in the rail.
   } : undefined;
 
   return <div ref={root} data-testid="report" data-across data-mode={pro ? 'pro' : 'simple'} class="pb-6" onClickCapture={linked} {...{ onreveal: (e: Event) => into(e.target as Element) }}>
@@ -446,6 +442,7 @@ function CmaOne({ example, onLoad, onClear }: { example: boolean; onLoad: () => 
         findings: cmaFindings,
       }}
       head={<>
+    <h1 id="cma-title" tabIndex={-1} class={TOOL_TITLE}>{F.question}</h1>
     <ModeRow actions={<>
       {(example || (!held.on && !cf.client && isBlank(s, way) && !past.length && !cleared)) && <ExampleLink c={CMA_CASE} onLoad={onLoad} onClear={onClear} row />}
       {past.length > 0 && <button type="button" data-testid="undo" class={LINK_BUTTON} onClick={undo}>{F.undo}</button>}
@@ -454,7 +451,6 @@ function CmaOne({ example, onLoad, onClear }: { example: boolean; onLoad: () => 
         <button type="button" data-testid="pl-clear-undo" class={LINK_BUTTON} onClick={() => { setBoth({ s: cleared.s, pencil: cleared.pencil }); setWay(cleared.way); setCleared(undefined); }}>{F.undo}</button></p>}
       {!cf.client && cf.clients?.length ? <div class="text-sm"><ClientLink f={cf} /></div> : null}
     </>}><ModeSwitch ways={WAYS} at={pro ? 'pro' : 'simple'} label={F.modes} extraCount={countMore(more(head))} onPick={(m) => toWay(m === 'pro')} /></ModeRow>
-    <h1 id="cma-title" tabIndex={-1} class="sr-only outline-none">{F.question}</h1>
     {!example && (
       <Resume held={held} lines={keptCma && [keptCma.doc.name, keptCma.existingLimit.trim() ? `Limit today ₹${keptCma.existingLimit}` : undefined]} class="mt-4" />
     )}
