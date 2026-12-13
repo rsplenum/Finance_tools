@@ -5,8 +5,8 @@
       "kind": "refuses",
       "tool": "report",
       "check": "the report asks for: The term loan: the holiday ends before the first sales, so an instalment falls due in a year with no sales to set it against. Mend it with a holiday o",
-      "row": "FIND2",
-      "why": "an ordinary business whose first instalment falls before its first sale (11 months to build, a 6-month holiday) is asked for that year's figures instead of having it projected"
+      "row": "right",
+      "why": "an instalment before the first sale has no sales to set it against: the report asks in plain words and offers the two cures, a holiday to the first sale or sales sooner (PROVE1)"
     },
     {
       "kind": "refuses",
@@ -35,13 +35,6 @@
       "check": "the projections asks for: The cash-credit rate under More options: the books show nil interest on the bank borrowing, so no rate can be read from them",
       "row": "FIND3",
       "why": "the same, with a limit too small to show interest"
-    },
-    {
-      "kind": "asks",
-      "tool": "report",
-      "check": "1. What binds: the test and the year that set each suggestion",
-      "row": "FIND2",
-      "why": "a sales target doubled to mend the DSCR of a part first year (6 months of sales)"
     },
     {
       "kind": "refuses",

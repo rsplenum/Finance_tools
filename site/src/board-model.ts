@@ -3,7 +3,7 @@
  * (report/model.ts) and the CMA (cma/viable.ts): each ratio as a bar against its level, each lever's card and slider.
  * Words only: every figure comes from the engine (engine/ratios.ts, engine/cma-plan.ts).
  */
-import { isNear, LEVELS, nearCheck, type Case, type Levels, type RatioCheck, type RatioId, type Shortfall } from '../../engine/ratios';
+import { isNear, LEVELS, nearCheck, type Case, type Levels, type PartCure, type RatioCheck, type RatioId, type Shortfall } from '../../engine/ratios';
 import { inr } from '../../engine/util';
 
 const rupees = (x: number) => inr(x);
@@ -26,6 +26,8 @@ export interface CheckRow {
   byDefault?: string; looser?: boolean;
   /** A new unit's part first year on the row, shown and not judged; `partNote` says why once (POL4b). */
   partFirst?: string;
+  /** FIND2 (D-POL-58): the part first year's DSCR under its benchmark and the cure that fits, said once in `partNote`. */
+  cure?: string;
 }
 
 /** Each ratio in two or three words, for the score under every desk (the report, the CMA, the DSCR, the projections; REV43e). */
@@ -76,10 +78,15 @@ const partFirstText = (k: RatioCheck) => {
   return p ? `; ${p.fy}${p.sunk ? ': net worth at or below nil' : p.value !== undefined ? `: ${p.value.toFixed(2)}` : ''}` : '';
 };
 /** Why a part first year stands on a row unjudged, said once under the table of ratios, never on each row (POL4b, UX-32 §4). */
-export const partNote = (rows: { partFirst?: string }[]) => {
-  const fy = rows.find((r) => r.partFirst)?.partFirst;
-  return fy ? `${fy}, is shown, not judged: a year counts in full from 12 months of sales.` : undefined;
+export const partNote = (rows: { partFirst?: string; cure?: string }[]) => {
+  const fy = rows.find((r) => r.partFirst)?.partFirst, cure = rows.find((r) => r.cure)?.cure;
+  return fy ? `${fy}, is shown, not judged: a year counts in full from 12 months of sales.${cure ? ` ${cure}` : ''}` : undefined;
 };
+/** The part first year's DSCR under its benchmark, and what lifts it (FIND2, D-POL-58): the holiday the engine found, worked
+ * and run again, else the start alone. Words only; every figure is the engine's (`partCure`, engine/ratios.ts). */
+export const cureText = (k: PartCure) => `Its DSCR, ${k.dscr.toFixed(2)}, is under ${k.level.toFixed(2)}${k.holiday
+  ? `: a holiday of ${k.holiday.to} months, not ${k.holiday.from}, puts the first instalment in ${k.next}; or sales start sooner.`
+  : `: sales starting sooner give it more months of sales to pay its instalments.`}`;
 export const rowOf = (k: RatioCheck, over = 'over the loan'): CheckRow => ({
   id: k.id, label: k.label, level: levelText(k),
   worst: k.na ? k.na : k.why ? `Net worth at or below nil in ${k.fy}${partFirstText(k)}` : k.worst === undefined ? (k.id === 'securityCover' ? 'Type the collateral’s value' : '—') : k.without ? averageText(k, k.without, over) : `${ratioAt(k.worst, k)}${k.fy ? ` in ${k.fy}` : ` ${over}`}${k.own ? ' on the project’s own assets' : ''}${partFirstText(k)}`,

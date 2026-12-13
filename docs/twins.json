@@ -1056,6 +1056,11 @@
           "where": "project report: the model"
         },
         {
+          "file": "site/src/board-model.ts",
+          "kind": "copy",
+          "where": "project report: the board, a part first year’s cure (the holiday that moves the first instalment, FIND2)"
+        },
+        {
           "file": "site/src/report/words.ts",
           "kind": "copy",
           "where": "project report: the words"
@@ -4432,14 +4437,14 @@
         "id": "sample-metals",
         "name": "Sample Metals",
         "where": "tests/fixtures/solve-part-year.json",
-        "about": "The project report's part-year case: Balanced's plan (`engine/solve.ts`).",
+        "about": "The project report's part-year case: Borrow less's plan (`engine/solve.ts`); Balanced moves the loan no more since D-POL-58.",
         "figures": [
           {
             "id": "sample-metals.loan",
-            "name": "the term loan in Balanced",
+            "name": "the term loan in Borrow less",
             "as": "rupees",
-            "value": 7125000,
-            "was": [7335000, 7145000]
+            "value": 4945000,
+            "was": [4705000]
           }
         ]
       },
