@@ -1327,6 +1327,7 @@
       { "family": "brick", "section": "structure", "qty": "fac:bricks", "kinds": ["factory"] },
       { "family": "labour-footings", "section": "structure", "qty": "fac:footwork", "kinds": ["factory"] },
       { "family": "labour-dado", "section": "structure", "qty": "fac:brickwork", "kinds": ["factory"] },
+      { "family": "labour-barbend", "section": "structure", "qty": "fac:rebar", "kinds": ["factory"] },
       { "family": "peb-steel", "section": "frame", "qty": "fac:steel", "kinds": ["factory"] },
       { "family": "roof-sheet", "section": "roofing", "qty": "fac:roof", "kinds": ["factory"] },
       { "family": "roof-panel", "section": "roofing", "qty": "fac:roof", "kinds": ["factory"], "name": "Roof panels" },

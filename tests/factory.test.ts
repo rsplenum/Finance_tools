@@ -5,6 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import { architect, levelName, levelRuns, type ArchitectInput } from '../engine/architect';
 import { shedQuantities } from '../engine/factory-check';
+import { measureFactory, shedOf } from '../engine/factory';
 import { EMPTY_PLAN, inputOf, planNeeds, shedSaid, type PlanState } from '../site/src/estimate/plan-state';
 
 const shed = (area: number, workers: number, more: Partial<ArchitectInput> = {}): ArchitectInput =>
@@ -23,8 +24,13 @@ describe('A factory shed of 20,000 sq ft for 60 workers in Bengaluru, level 3', 
     // 11,500 + 2 × 480 × 0.976625 = ₹12,437.56 × 3 = ₹37,312.68 (was ₹77,479.68); 1 urinal for 48 men (was 2 for 60 workers,
     // − ₹1,043.78), so the office 1 sq m less (1,291.49 sq ft, − ₹16,829.21) and the compound wall 753.78 m (− ₹290.06):
     // ₹1,77,37,194.48 − ₹22,74,981.84 = ₹1,54,62,212.64.
-    expect(e.lines.length).toBe(28);
-    expect(e.total).toBeCloseTo(15462212.64, 2);
+    // EST9d, two labour lines priced (civilsir, 02-01-2024): concreting the footings and plinth beam, (1,250 + 1,400) ÷ 2 × 0.976625
+    // = ₹1,294.03 a cu m × 60.93 cu m = ₹78,845.25; bar bending, (7 + 12) ÷ 2 × 0.976625 = ₹9.28 a kg × 12,213.59 kg = ₹1,13,342.12;
+    // ₹1,54,62,212.64 + ₹78,845.25 + ₹1,13,342.12 = ₹1,56,54,400.01, in 30 lines.
+    expect(e.lines.length).toBe(30);
+    expect(e.total).toBeCloseTo(15654400.01, 2);
+    expect(line(e, /footings and plinth beam/)?.amount).toBeCloseTo(78845.25, 2);
+    expect(line(e, /bar bending/)?.amount).toBeCloseTo(113342.12, 2);
   });
   it('lays the floor out twice as long as wide, under the rule (D-UX-435: assumed, said)', () => {
     // 20,000 sq ft × 0.09290304 = 1,858.0608 sq m; width = √(1,858.0608 ÷ 2) = 30.48 m; length 60.96 m.
@@ -226,9 +232,46 @@ describe('A shed\'s own limits and words (EST9b)', () => {
     expect(hints).toMatch(/sheds/);
     expect(areaBig('factory')).toMatch(/shed/);
   });
-  it('names the frame\'s erection as left out to ask the maker, and the concrete labour as unpriced', () => {
+  it('names the frame\'s erection and the footings\' shuttering as left out to ask, every line priced (EST9d)', () => {
     const e = est(shed(20000, 60));
     expect(e.flags.some((f) => f.decides && /erection/.test(f.text))).toBe(true);
-    expect(e.flags.some((f) => f.decides && /Concrete work, labour only has no rate yet/.test(f.text))).toBe(true);
+    expect(e.flags.some((f) => /has no rate yet/.test(f.text))).toBe(false);
+    expect(e.flags.some((f) => f.decides && /Shuttering for the footings/.test(f.text))).toBe(true);
+  });
+});
+
+// The outside worked case (EST9d). engine/factory-check.ts shares the engine's formulas for concrete, mortar, bricks and bars, so
+// these run the engine at exactly the inputs of public worked examples and match their published steps, each quoted with its page:
+// - 1 cu m of M20, 1 : 1.5 : 3: "Dry volume of concrete is equal to 1× 1.54 = 1.54 m3", "1/5.5 × 1.54 m3 × 1440 Kg/m3/50 = 8.064
+//   = 8 bags cement", sand 0.42 m3, aggregate "3/5.5 × 1.54 = 0.84 m3" (civilsir.com/how-much-cement-sand-aggregate-required-for-m20-concrete/,
+//   updated 17-11-2023; read 13-12-2026).
+// - 1 cu m of brickwork in 1 : 6: "1m3 ÷ 0.002m3 = 500 nos bricks", "dry volume of mortar = 0.2305 × 1.33 = 0.3m3", "Cement quantity
+//   = 1/7 × 0.3m3 × 1440kg /m3 = 62kg", "9 cft or 0.26m3 of sand" (civilsir.com/how-to-calculate-no-of-bricks-cement-and-sand-for-1m3-brickwork/,
+//   updated 03-01-2024). dailycivil.com takes 1.54 for the mortar's dry volume (0.355 cu m); architect.json holds 0.3, civilsir's 0.2305 × 1.33.
+// - An 8 mm bar: "8 mm ø bar = 8² x 1/162 = 0.395 kg/m" (dailycivil.com/calculate-unit-weight-steel-bars-1/, updated 05-08-2023).
+describe('The shed against public worked examples (EST9d)', () => {
+  const s = shedOf(1858.0608, 60, 7);
+  const at = (rule: string, concrete: number, brickwork: number, sqm = s.sqm) => measureFactory(rule, { ...s, concrete, brickwork, sqm })!.base;
+  it('1 cu m of M20 takes 8.064 bags of cement, 0.42 cu m of sand and 0.84 cu m of aggregate', () => {
+    expect(at('fac:cement', 1, 0)).toBeCloseTo(8.064, 3);
+    expect(at('fac:sand', 1, 0)).toBeCloseTo(0.42, 2);
+    expect(at('fac:aggregate', 1, 0)).toBeCloseTo(0.84, 2);
+  });
+  it('1 cu m of brickwork in 1 : 6 takes 500 bricks, 62 kg of cement and 0.26 cu m of sand', () => {
+    expect(at('fac:bricks', 0, 1)).toBe(500);
+    expect(at('fac:cement', 0, 1) * 50).toBeCloseTo(62, 0);
+    expect(at('fac:sand', 0, 1)).toBeCloseTo(0.26, 2);
+  });
+  it('the floor slab\'s 8 mm mesh at 200 mm both ways weighs 2 ÷ 0.2 × 0.395 = 3.95 kg a sq m', () => {
+    // A slab of 1 sq m with no footings nor plinth beam: only the mesh is left.
+    const mesh = measureFactory('fac:rebar', { ...s, sqm: 1, footings: 0, plinth: 0 })!.base;
+    expect(mesh).toBeCloseTo((2 / 0.2) * (8 ** 2 / 162), 2);
+  });
+  it('the anchor shed\'s cement, worked from the pages\' figures a cu m, agrees with the engine and its check', () => {
+    // Concrete 42 + 18.93 + 1,858.06 × 0.15 = 339.64 cu m × 8.064 bags; brickwork 120.67 cu m × 1/7 × 0.3 × 1,440 ÷ 50 = 1.234 bags.
+    const q = shedQuantities(shed(20000, 60)), byPages = s.concrete * 8.064 + s.brickwork * ((1 / 7) * 0.3 * 1440) / 50;
+    expect(s.concrete).toBeCloseTo(339.64, 2);
+    expect(q.get('cement')).toBeCloseTo(byPages, 6);
+    expect(measureFactory('fac:cement', s)!.base).toBeCloseTo(byPages, 6);
   });
 });
