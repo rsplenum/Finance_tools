@@ -25,7 +25,11 @@
  */
 import { describe, it, expect } from 'vitest';
 import { projectReport, type Report, type ReportInput } from '../engine/report';
-import { collateralNeeded, diagnose } from '../engine/ratios';
+import { collateralNeeded, diagnose, judgedYears } from '../engine/ratios';
+import { readFileSync } from 'node:fs';
+import { inputsOf } from '../engine/prove/world';
+import type { Kept } from '../engine/prove/report';
+import { makeWork, type Work } from '../engine/work';
 import { makeViable, type Viability } from '../engine/viable';
 import { makePlan, type Plan } from '../engine/plan';
 import { CASE_R } from './report.test';
@@ -219,5 +223,42 @@ describe('changed benchmarks on the project report (BEN1)', () => {
     expect([q.works, q.levers.collateral]).toEqual([true, 0]);
     const p = makePlan({ ...big, collateral: 100000 }, { levels: { securityCover: 1.15 } }) as Plan;
     expect([p.works, p.levers.collateral]).toEqual([true, 114004]);
+  });
+});
+
+/**
+ * More of the promoters' own money kept as cash from the start (PROVE6, `own`): the proving ground's business that missed
+ * a level and was offered no change (tests/prove/kept/report-creditors-348.json), the usual made-up business on 348 days
+ * of suppliers' credit, sales 15.71 times the cost and 6.42% left of each rupee after the costs that move with sales. Its
+ * creditors swamp the current ratio and TOL/TNW; neither a smaller loan nor sales nor a longer term mends them, money kept
+ * in the business does, rupee for rupee. The least is worked by the report run again; here it is worked a second way from
+ * each year's balance sheet: the outside liabilities as the total less the net worth, the tangible net worth as the assets
+ * a buyer would pay for less them, so TOL/TNW at 5 needs outside ÷ 5 − tangible more; the current ratio at 1.10 needs
+ * 1.10 × owed − (stock + debtors + cash). The largest over the years judged is in 2029-30, not 2027-28 where the ratio
+ * is worst (38.18): creditors grow with sales, the net worth only by a thin profit.
+ */
+describe('more of your own money (PROVE6)', () => {
+  const kept = JSON.parse(readFileSync('tests/prove/kept/report-creditors-348.json', 'utf8')) as Kept;
+  const x = inputsOf(kept.world).report;
+  it('is offered, to the rupee, and agrees with the balance sheet and Make it work', () => {
+    const v = makeViable(x) as Viability, base = projectReport(x) as Report;
+    expect([v.meets, v.diagnosis.misses, v.sales, v.loan, v.wc, v.moratorium, v.instalments]).toEqual([false, ['currentRatio', 'tolTnw'], undefined, undefined, undefined, undefined, undefined]);
+    expect(v.own).toMatchObject({ now: 0, needed: 14870956, fixes: ['currentRatio', 'tolTnw'], still: [], setBy: [{ id: 'tolTnw', fy: '2029-30' }] });
+    const need = Math.max(...judgedYears(base).flatMap((y) => {
+      const outside = y.liabilities - y.netWorth, tangible = y.assets - y.preliminaryLeft - outside;
+      return [outside / 5 - tangible, 1.1 * (y.wcLoan + y.creditors + y.due12) - (y.currentAssets + y.cash)];
+    }));
+    expect(Math.ceil(need)).toBe(14870956);
+    expect([misses({ ...x, cashAtStart: 14870956 }), misses({ ...x, cashAtStart: 14870955 })]).toEqual([[], ['tolTnw']]);
+    const cash = (makeWork(x) as Work).keep.find((w) => w.id === 'cash');
+    expect(cash?.change.cashAtStart).toBe(14871000);
+  });
+  it('is said to mend only what money can: case R at 70 lakh keeps its DSCR and interest cover short', () => {
+    const v = makeViable(weak) as Viability;
+    expect(v.own?.fixes).toEqual(['currentRatio']);
+    expect(v.own?.still).toEqual(expect.arrayContaining(['dscrLowest', 'interestCover']));
+    // Year 1 by hand (above): 1.10 × 13,73,972.60 − 8,17,231.74 = 6,94,138.12, to the rupee above 6,94,139; the later
+    // years need less, so year 1 sets it.
+    expect([v.own?.needed, v.own?.setBy]).toEqual([694139, [{ id: 'currentRatio', fy: '2026-27' }]]);
   });
 });

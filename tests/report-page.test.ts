@@ -324,6 +324,8 @@ describe('the lender\'s levels and make it viable, in words', () => {
       ['borrower', 'Sales 30.3% higher in every year: ₹70,00,000 → ₹91,21,000 in 2026-27. Set by current ratio in 2026-27.'],
       ['borrower', 'Term loan: ₹25,00,000 → at most ₹9,35,779, the promoters bringing ₹15,64,221 more. Set by interest cover in 2026-27.'],
       ['borrower', 'A smaller working-capital limit alone meets none of the levels missed.'],
+      // PROVE6: money kept in the business, 1.10 × 13,73,972.60 − 8,17,231.74 = 6,94,138.12 in year 1 (tests/viable.test.ts).
+      ['borrower', 'Your own money kept in the business: ₹0 → ₹6,94,139, as cash from the start. Set by current ratio in 2026-27.'],
       ['lender', expect.stringMatching(/^Holiday before the first instalment: 0 → \d+ months, the whole loan within 180 months\. Set by DSCR in the lowest year in 2028-29\.$/)],
       ['lender', expect.stringMatching(/^Monthly instalments: 60 → \d+, .+, the whole loan within 180 months\. Set by DSCR in the lowest year in 2026-27\.$/)],
     ]);
@@ -335,10 +337,11 @@ describe('the lender\'s levels and make it viable, in words', () => {
     expect(named({ ...x, loan: { ...x.loan, amount: 935780 } }, 'interestCover')).toEqual([true, '2026-27']);
     expect([named({ ...x, sales: (x.sales as number) * 1.303 }, 'currentRatio')[0], named({ ...x, loan: { ...x.loan, amount: 935779 } }, 'interestCover')[0]]).toEqual([false, false]);
     expect(v?.lines.map((l) => [l.head, l.move])).toEqual([['Higher sales', '+30.3%'], ['A smaller term loan', '₹15,64,221 less'], ['A smaller working-capital limit', undefined],
-      ['A longer holiday', expect.stringMatching(/^\+\d+ months?$/)], ['A longer repayment', expect.stringMatching(/^\+\d+ instalments?$/)]]);
+      ['More of your own money', '+₹6,94,139'], ['A longer holiday', expect.stringMatching(/^\+\d+ months?$/)], ['A longer repayment', expect.stringMatching(/^\+\d+ instalments?$/)]]);
     expect(v?.lines[0].bars).toEqual({ now: expect.closeTo(7000000, 6), to: expect.closeTo(9121000, 6), nowText: '₹70,00,000', toText: '₹91,21,000' });
     expect([v?.lines[0].reach, v?.lines[2].fixes, v?.lines[2].still]).toEqual([undefined, [], []]);
-    expect([v?.lines[3].fixes, v?.lines[3].still]).toEqual([['current ratio', 'average DSCR', 'DSCR in the lowest year'], ['interest cover', 'fixed-asset cover']]);
+    expect([v?.lines[3].fixes, v?.lines[3].bars?.to]).toEqual([['current ratio'], 694139]);
+    expect([v?.lines[4].fixes, v?.lines[4].still]).toEqual([['current ratio', 'average DSCR', 'DSCR in the lowest year'], ['interest cover', 'fixed-asset cover']]);
   });
   it('as typed, it meets and says how far sales can fall, costs rise and the rate climb (tests/viable.test.ts by hand)', () => {
     expect(preview(R).misses).toBeUndefined();

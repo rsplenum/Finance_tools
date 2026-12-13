@@ -1131,6 +1131,11 @@ export function viableOf(s: ReportState): ViableView | undefined {
   else if (v.loanNone) push({ id: 'loan', head: 'A smaller term loan', text: v.loanNone, ...none });
   if (v.wc) smaller('wc', 'A smaller working-capital limit', v.wc, `Working-capital limit: ₹${rupees(v.wc.now)} → at most ₹${rupees(v.wc.largest)}, ${v.wc.more >= 0.5 ? `the promoters bringing ₹${upRupees(v.wc.more)} more as margin` : 'with no more margin from the promoters'}.`);
   else if (v.wcNone) push({ id: 'wc', head: 'A smaller working-capital limit', text: v.wcNone, ...none });
+  if (v.own) {
+    const o = v.own;
+    push({ id: 'own', head: 'More of your own money', text: `Your own money kept in the business: ${rs(o.now)} → ${rs(o.needed)}, as cash from the start.${setByOf(o)}`,
+      move: `+${rs(o.needed - o.now)}`, bars: { now: o.now, to: o.needed, nowText: rs(o.now), toText: rs(o.needed) }, note: cashLeft(o), ...chips(o) });
+  } else if (v.ownNone) push({ id: 'own', head: 'More of your own money', text: v.ownNone, ...none });
   if (v.collateral && v.collateral.now !== undefined && v.collateral.needed > v.collateral.now) {
     const c = v.collateral as { now: number; needed: number };
     push({ id: 'collateral', head: 'More collateral', move: `+${rs(c.needed - c.now)}`, bars: { now: c.now, to: c.needed, nowText: rs(c.now), toText: rs(c.needed) },

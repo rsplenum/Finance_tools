@@ -354,3 +354,8 @@ Traps met in earlier sessions, moved out of `docs/HANDOFF.md` on 04-10-2026 so t
 - **Debt-equity and capital employed leave out the year's principal and add unsecured loans**: a test that reads `y.termLoan / tnw` is the old ratio; read `(y.termLoan − y.due12 + y.unsecured) / tnw`.
 - **A plan within the promoters' most is sought again, not filtered**: `engine/solve.ts` refuses every trial past `promotersMost`, so the descent takes another path and can return another plan even when the unbounded one fits (Sample Metals at ₹40 L: Balanced keeps ₹6,27,000 and cuts the limit, where the unbounded Balanced brings ₹6,52,431 and fits). Test the bounded plan's own figures; never assume they equal the unbounded ones.
 - **Old figures in test comments count as typed copies** for `npm run twins`: write "before CONV2" without the old figure, or the map flags it.
+
+## PROVE6 (13-12-2026): more of your own money
+
+- **A case's words in `docs/PROVE.md` leave out the year** (`caseWords`, `engine/prove/`): when a case "meets when tried again", rebuild its whole world from the kept JSON before calling it mended; PROVE6's least case missed on every year and borrower all along.
+- **Cash kept in the business is set by the largest shortfall over every judged year, not the worst ratio's year** (`own` in `engine/viable.ts`): TOL/TNW's need grows with sales as creditors do, so its last year sets the money while the current ratio's worst year is the first; take the max over `judgedYears` and each ratio, and bisect the report itself as the other route.
