@@ -57,7 +57,7 @@ export interface Programme extends Sourced { rooms: ProgrammeRoom[]; balcony: nu
 type Size = { w: number; h: number; sill?: number } & Sourced;
 export interface Rules {
   title: string; date: string; status: string;
-  levels: { n: Level; name: string; owner: string; means: string; /** The level for a factory shed (EST9b), from the shed's own library. */ shed?: string }[];
+  levels: { n: Level; name: string; owner: string; means: string; /** The level for a factory shed (EST9b), from the shed's own library. */ shed?: string; /** Its name for a shed (EST9c). */ shedName?: string }[];
   /** A section with `kinds` is shown only for those kinds of work. */
   /** A section with `floors` is a new house's of so many floors and up only (the lift, EST-G4). */
   /** `follows`: the section whose switch it takes when it has none of its own, with why (`followsWhy`). */
@@ -137,7 +137,7 @@ export interface FactoryRules {
   footing: Val<{ cum: number }>; plinth: Val<{ b: number; d: number }>; slab: Val<{ m: number; barKgM: number; spacing: number }>;
   concrete: Val<{ mix: number[]; dry: number; cementKgCum: number; bagKg: number; steelKgCum: number }>; mortar: Val<{ mix: number[]; dry: number }>;
   brick: Val<{ perCum: number }>; lights: Val<{ sqm: number }>; extinguisher: Val<{ sqm: number; min: number }>;
-  latrines: Val<{ first: number; per: number; then: number }>; urinals: Val<{ first: number; per: number; then: number }>;
+  latrines: Val<{ first: number; per: number; then: number; womenPer: number }>; urinals: Val<{ first: number; per: number; then: number }>; women: Val<{ share: number }>;
   toilet: Val<{ latrineSqm: number; urinalSqm: number }>; office: Val<{ share: number; min: number }>; lunch: Val<{ workers: number }>; canteen: Val<{ workers: number }>;
   water: Val<{ lpcd: number; sumpDays: number; tankDays: number; step: number }>; rwh: Val<{ sqm: number }>; plot: Val<{ front: number; side: number; rear: number }>; gate: Val<{ w: number; h: number }>;
   stages: { id: string; name: string; what: string; sections: string[] }[];
@@ -1220,7 +1220,7 @@ function shedAssumed(ctx: Ctx, s: Shed, cityName: string, factor: number | null)
     { what: 'Steel frame', brief: `${F.steel.kgSqm} kg a sq m`, shown: `${F.steel.kgSqm} kg of steel a sq m of floor, pre-engineered`, reason: 'A light shed with no crane, as builders quote.', why: F.steel.why, src: F.steel.src },
     { what: 'Walls', brief: `Brick to ${F.dado.m} m`, shown: `Brick ${F.dado.thick * 1000} mm thick to ${F.dado.m} m, sheets above to the eaves`, reason: 'Brick takes the knocks at the foot; sheets are light above.', why: F.dado.why, src: F.dado.src },
     { what: 'Shutters', brief: `${s.shutters}, ${f2(s.shutterW)} × ${f2(s.shutterH)} m`, shown: `${n(s.shutters, 'rolling shutter')}, each ${f2(s.shutterW)} m wide and ${f2(s.shutterH)} m high`, reason: 'One for each 1,000 sq m of floor, at least two for a way in and out.', why: F.shutter.why, src: F.shutter.src },
-    ...(toilets ? [{ what: 'Toilets', brief: `${n(s.latrines, 'latrine')}, ${n(s.urinals, 'urinal')}`, shown: `${n(s.latrines, 'latrine')} and ${n(s.urinals, 'urinal')} for ${n(s.workers, 'worker')}`, reason: 'As the Factories Act\'s model rules ask.', why: `${F.latrines.why} ${F.urinals.why}`, src: [...new Set([...F.latrines.src, ...F.urinals.src])] },
+    ...(toilets ? [{ what: 'Toilets', brief: `${n(s.latrines, 'latrine')}, ${n(s.urinals, 'urinal')}`, shown: `${n(s.latrinesMen, 'latrine')} for ${n(s.men, 'man', 'men')} and ${n(s.latrinesWomen, 'latrine')} for ${n(s.women, 'woman', 'women')}, ${n(s.urinals, 'urinal')} for the men; one worker in ${Math.round(1 / F.women.share)} taken as a woman`, reason: 'As the Factories Act\'s model rules ask, for men and women apart.', why: `${F.latrines.why} ${F.urinals.why} ${F.women.why}`, src: [...new Set([...F.latrines.src, ...F.urinals.src, ...F.women.src])] },
       { what: 'Office', brief: `${f2(s.officeSqm)} sq m`, shown: `${f2(s.officeSqm)} sq m across the front, with the toilets`, reason: 'A small office and the toilets in one block.', why: `${F.office.why} ${F.toilet.why}`, src: [...new Set([...F.office.src, ...F.toilet.src])] }] : []),
     ...(water ? [{ what: 'Water', brief: `${inr(s.sump)} L below, ${inr(s.tank)} L above`, shown: `A sump of ${inr(s.sump)} litres and an overhead tank of ${inr(s.tank)} litres`, reason: `${F.water.lpcd} litres a worker a day, a day's store below.`, why: F.water.why, src: F.water.src }] : []),
     ...(site ? [{ what: 'Plot', brief: `${f2(s.plot.l)} × ${f2(s.plot.b)} m`, shown: `${f2(s.plot.l)} × ${f2(s.plot.b)} m: ${F.plot.front} m in front, ${F.plot.side} m at each side, ${F.plot.rear} m behind`, reason: 'Room for a truck to turn in front and a way round the shed.', why: F.plot.why, src: F.plot.src }] : []),

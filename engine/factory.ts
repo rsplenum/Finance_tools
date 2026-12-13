@@ -19,11 +19,15 @@ export interface Shed {
   w: number; l: number; ownWidth: boolean; /** The rule's width, the user's or not: Professional's "Assumed" until typed over. */ ruleW: number; spans: number; spanW: number;
   /** The frames along the length, one at each end and one every bay, and their columns: one at each side of every span. */
   frames: number; columns: number;
+  /** The ridge's height: the eaves and the rise over half a span at the roof's slope (EST9c: the engine's, not the page's). */
+  ridge: number;
   /** The roof's sloping area, its skylights' share, the shutters and the walls' run outside the shutters. */
   roof: number; skylight: number; shutters: number; shutterW: number; shutterH: number; around: number; dadoRun: number;
   /** The wall sheets above the dado and the shutters, and the gables' triangles, before laps. */
   wallSheet: number;
   footings: number; plinth: number; slab: number; concrete: number; brickwork: number;
+  /** The women and men among the workers (`factory.women`), and the latrines for each: the Model Rules count them apart. */
+  women: number; men: number; latrinesWomen: number; latrinesMen: number;
   latrines: number; urinals: number; officeSqm: number; officeDepth: number;
   plot: { l: number; b: number; sqm: number }; dayLitres: number; sump: number; tank: number;
 }
@@ -41,16 +45,18 @@ export function shedOf(sqm: number, workers: number, eave: number, widthM?: numb
   const footings = columns * F.footing.cum, plinth = around * F.plinth.b * F.plinth.d, slab = sqm * F.slab.m;
   const brickwork = dadoRun * F.dado.m * F.dado.thick;
   const L = F.latrines, U = F.urinals;
-  const latrines = workers <= L.first ? up(workers / L.per) : up(L.first / L.per) + up((workers - L.first) / L.then);
-  const urinals = workers <= U.first ? up(workers / U.per) : up(U.first / U.per) + up((workers - U.first) / U.then);
+  const women = Math.round(workers * F.women.share), men = workers - women;
+  const latrinesWomen = up(women / L.womenPer), latrinesMen = men <= L.first ? up(men / L.per) : up(L.first / L.per) + up((men - L.first) / L.then);
+  const latrines = latrinesWomen + latrinesMen;
+  const urinals = men <= U.first ? up(men / U.per) : up(U.first / U.per) + up((men - U.first) / U.then);
   const officeSqm = Math.max(F.office.min, sqm * F.office.share) + latrines * F.toilet.latrineSqm + urinals * F.toilet.urinalSqm;
   const officeDepth = officeSqm / w, p = F.plot;
   const plot = { l: p.front + officeDepth + l + p.rear, b: 2 * p.side + w, sqm: 0 };
   plot.sqm = plot.l * plot.b;
   const dayLitres = workers * F.water.lpcd, step = F.water.step;
   return {
-    sqm, workers, eave, w, l, ownWidth, ruleW, spans, spanW, frames, columns, roof, skylight, shutters, shutterW, shutterH, around, dadoRun, wallSheet,
-    footings, plinth, slab, concrete: footings + plinth + slab, brickwork, latrines, urinals, officeSqm, officeDepth, plot, dayLitres,
+    sqm, workers, eave, w, l, ownWidth, ruleW, spans, spanW, frames, columns, ridge: eave + (spanW / 2) * F.slope.value, roof, skylight, shutters, shutterW, shutterH, around, dadoRun, wallSheet,
+    footings, plinth, slab, concrete: footings + plinth + slab, brickwork, women, men, latrinesWomen, latrinesMen, latrines, urinals, officeSqm, officeDepth, plot, dayLitres,
     sump: up((dayLitres * F.water.sumpDays) / step) * step, tank: up((dayLitres * F.water.tankDays) / step) * step,
   };
 }
@@ -65,6 +71,7 @@ export function measureFactory(rule: string, s: Shed, office = true): { base: nu
   switch (what) {
     case 'floor': return { base: s.sqm, how: `The shed's floor, ${shed}: ${f2(s.sqm)} sq m` };
     case 'concrete': return { base: s.concrete, how: `Footings ${s.columns} × ${f2(F.footing.cum)} cu m = ${f2(s.footings)}, plinth beam ${f2(s.around)} m × ${F.plinth.b} × ${F.plinth.d} m = ${f2(s.plinth)}, floor slab ${f2(s.sqm)} sq m × ${F.slab.m} m = ${f2(s.slab)}: ${f2(s.concrete)} cu m` };
+    case 'footwork': return { base: s.footings + s.plinth, how: `Footings ${s.columns} × ${f2(F.footing.cum)} cu m = ${f2(s.footings)} and plinth beam ${f2(s.around)} m × ${F.plinth.b} × ${F.plinth.d} m = ${f2(s.plinth)}: ${f2(s.footings + s.plinth)} cu m; the floor slab's laying is its own line` };
     case 'brickwork': return { base: s.brickwork, how: `${f2(s.dadoRun)} m of wall outside the shutters × ${F.dado.m} m high × ${F.dado.thick} m thick: ${f2(s.brickwork)} cu m` };
     case 'cement': {
       const c = bags(dryC, C.mix[0] / parts), m = bags(dryM, M.mix[0] / mParts);
@@ -97,8 +104,12 @@ export function measureFactory(rule: string, s: Shed, office = true): { base: nu
     case 'lights': { const n = up(s.sqm / F.lights.sqm); return { base: n, how: `One for each ${F.lights.sqm} sq m of the ${f2(s.sqm)} sq m floor: ${n}` }; }
     case 'extinguishers': { const n = Math.max(F.extinguisher.min, up(s.sqm / F.extinguisher.sqm)); return { base: n, how: `One for each ${F.extinguisher.sqm} sq m of floor, at least ${F.extinguisher.min}: ${n}` }; }
     case 'office': return { base: s.officeSqm, how: `An office of ${f2(Math.max(F.office.min, s.sqm * F.office.share))} sq m (${(F.office.share * 100).toFixed(0)}% of the floor, at least ${F.office.min}), ${s.latrines} latrines × ${F.toilet.latrineSqm} sq m and ${s.urinals} urinals × ${F.toilet.urinalSqm} sq m: ${f2(s.officeSqm)} sq m` };
-    case 'latrines': return { base: s.latrines, how: s.workers <= F.latrines.first ? `One for each ${F.latrines.per} workers of ${s.workers}: ${s.latrines}` : `One for each ${F.latrines.per} of the first ${F.latrines.first} workers and one for each ${F.latrines.then} after, for ${s.workers}: ${s.latrines}` };
-    case 'urinals': return { base: s.urinals, how: s.workers <= F.urinals.first ? `One for each ${F.urinals.per} workers of ${s.workers}: ${s.urinals}` : `One for each ${F.urinals.per} of the first ${F.urinals.first} workers and one for each ${F.urinals.then} after, for ${s.workers}: ${s.urinals}` };
+    case 'latrines': {
+      const L = F.latrines, w = `${s.women} women, one for each ${L.womenPer}: ${s.latrinesWomen}`;
+      const m = s.men <= L.first ? `${s.men} men, one for each ${L.per}: ${s.latrinesMen}` : `${s.men} men, one for each ${L.per} of the first ${L.first} and one for each ${L.then} after: ${s.latrinesMen}`;
+      return { base: s.latrines, how: `Of ${s.workers} workers, ${(F.women.share * 100).toFixed(0)}% taken as women: ${w}; ${m}; ${s.latrines} in all` };
+    }
+    case 'urinals': return { base: s.urinals, how: s.men <= F.urinals.first ? `For the ${s.men} men, one for each ${F.urinals.per}: ${s.urinals}` : `For the ${s.men} men, one for each ${F.urinals.per} of the first ${F.urinals.first} and one for each ${F.urinals.then} after: ${s.urinals}` };
     case 'sump': return { base: s.sump, how: `${s.workers} workers × ${F.water.lpcd} litres a day${F.water.sumpDays !== 1 ? ` × ${F.water.sumpDays} days` : ''} = ${inr(s.dayLitres * F.water.sumpDays)} litres, rounded up to ${inr(s.sump)} litres` };
     case 'tank': return { base: s.tank, how: `${s.workers} workers × ${F.water.lpcd} litres a day × ${F.water.tankDays} of a day = ${inr(s.dayLitres * F.water.tankDays)} litres, rounded up to ${inr(s.tank)} litres` };
     case 'rwh': { const n = Math.max(1, up((s.l * s.w) / F.rwh.sqm)); return { base: n, how: `One recharge pit for each ${inr(F.rwh.sqm)} sq m of roof, ${f2(s.l * s.w)} sq m: ${n}` }; }
@@ -120,6 +131,6 @@ export function measureFactory(rule: string, s: Shed, office = true): { base: nu
 export const FAC_DIM: Record<string, 'area' | 'length' | 'material' | 'volume'> = {
   'fac:floor': 'area', 'fac:roof': 'area', 'fac:wall': 'area', 'fac:skylight': 'area', 'fac:fixing': 'area', 'fac:shutters': 'area', 'fac:office': 'area', 'fac:gate': 'area', 'fac:paving': 'area',
   'fac:gutter': 'length', 'fac:compound': 'length',
-  'fac:cement': 'material', 'fac:sand': 'material', 'fac:aggregate': 'material', 'fac:rebar': 'material', 'fac:bricks': 'material', 'fac:steel': 'material', 'fac:concrete': 'material', 'fac:brickwork': 'material',
+  'fac:cement': 'material', 'fac:sand': 'material', 'fac:aggregate': 'material', 'fac:rebar': 'material', 'fac:bricks': 'material', 'fac:steel': 'material', 'fac:concrete': 'material', 'fac:footwork': 'material', 'fac:brickwork': 'material',
   'fac:sump': 'volume', 'fac:tank': 'volume',
 };

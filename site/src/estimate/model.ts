@@ -170,7 +170,7 @@ const money = (n: number) => inr(n, Number.isInteger(n) ? 0 : 2);
 const levelsText = (r: QuoteResult) => {
   if (r.family && FAMILIES.get(r.family)?.fixed) return 'the band';
   if (!r.levels.length) return 'the item’s own range';
-  return `the band at ${r.levels.map(levelName).join(' and ')}`;
+  return `the band at ${r.levels.map((n) => levelName(n)).join(' and ')}`;
 };
 export interface CheckLine { text: string; flagged: boolean; where: QuoteResult['where'] }
 export interface QuoteView {

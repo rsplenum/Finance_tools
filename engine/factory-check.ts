@@ -39,13 +39,15 @@ export function shedQuantities(input: ArchitectInput, officeOn = true): Map<stri
   const C = F.concrete, M = F.mortar, cParts = C.mix.reduce((a, b) => a + b, 0), mParts = M.mix.reduce((a, b) => a + b, 0);
   const bagsPerCum = (C.dry * C.mix[0] * C.cementKgCum) / (cParts * C.bagKg), mortarBagsPerCum = (M.dry * M.mix[0] * C.cementKgCum) / (mParts * C.bagKg);
   const L = F.latrines, U = F.urinals;
-  const latrines = steps(Math.min(workers, L.first), L.per) + steps(Math.max(0, workers - L.first), L.then);
-  const urinals = steps(Math.min(workers, U.first), U.per) + steps(Math.max(0, workers - U.first), U.then);
+  // Men and women apart (rule 44): the women at one a 25 throughout, the men tier by tier; urinals for the men alone (rule 48).
+  const women = Math.floor(workers * F.women.share + 0.5), men = workers - women;
+  const latrines = steps(women, L.womenPer) + steps(Math.min(men, L.first), L.per) + steps(Math.max(0, men - L.first), L.then);
+  const urinals = steps(Math.min(men, U.first), U.per) + steps(Math.max(0, men - U.first), U.then);
   const office = (area * F.office.share > F.office.min ? area * F.office.share : F.office.min) + F.toilet.latrineSqm * latrines + F.toilet.urinalSqm * urinals;
   const plotL = F.plot.rear + len + office / wide + F.plot.front, plotB = wide + F.plot.side + F.plot.side;
   const fill = (litres: number) => { let t = 0; while (t < litres - 1e-9) t += F.water.step; return t; };
   const q = new Map<string, number>([
-    ['floor', area], ['concrete', concrete], ['brickwork', brickwork],
+    ['floor', area], ['concrete', concrete], ['footwork', footings + plinth], ['brickwork', brickwork],
     ['cement', concrete * bagsPerCum + brickwork * mortarBagsPerCum],
     ['sand', (concrete * C.dry * C.mix[1]) / cParts + (brickwork * M.dry * M.mix[1]) / mParts],
     ['aggregate', (concrete * C.dry * C.mix[2]) / cParts],

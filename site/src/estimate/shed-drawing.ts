@@ -120,7 +120,7 @@ export function shedPlan(s: Shed, ft: boolean, o: { site: boolean; office: boole
  * more spans shows its first, broken off at the valley column, the rest named: every span is the same.
  */
 export function shedCut(s: Shed, ft: boolean, o: { at?: number; wide?: boolean } = {}): Drawing {
-  const F = R.factory, W = s.spanW, rise = (W / 2) * F.slope.value, top = s.eave + rise, more = s.spans - 1, tail = more > 0 ? Math.min(2, W * 0.15) : 0;
+  const F = R.factory, W = s.spanW, top = s.ridge, more = s.spans - 1, tail = more > 0 ? Math.min(2, W * 0.15) : 0;
   const px = o.at ?? Math.min(((o.wide ? WIDE : NARROW) - 195) / (W + tail), (o.wide ? 300 : 220) / (top + 1), 60);
   const f = 10 / px, L = 20 / px, Rt = 155 / px, ox = L, oy = 14 / px + top, Y = (v: number) => oy - v;
   const col = Math.max(0.3, 3 / px), slab = Math.max(F.slab.m, 2 / px), brick = Math.max(F.dado.thick, 2.5 / px), dado = Math.min(F.dado.m, s.eave);

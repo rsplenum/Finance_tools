@@ -238,7 +238,7 @@ function viewOf(s: PlanState, e: ArchitectEstimate, runs: LevelRuns, ext: Extent
     }
     return v;
   };
-  const pkg = levelName(e.level);
+  const pkg = levelName(e.level, e.kind);
   let no = 0;
   const sections: SectionView[] = e.sections.map((t) => {
     const ls = e.lines.filter((l) => l.section === t.id);
@@ -251,7 +251,7 @@ function viewOf(s: PlanState, e: ArchitectEstimate, runs: LevelRuns, ext: Extent
     const roomLevel = new Set(ls.filter((l) => !l.chosen && l.level !== null && ownLevel(l.room) !== null && ownLevel(l.room) !== t.level).map((l) => l.room)).size;
     const mixedText = [chosen ? `${chosen} chosen` : '', roomLevel ? `${roomLevel} room${roomLevel > 1 ? 's' : ''} at ${roomLevel > 1 ? 'their' : 'its'} own level` : ''].filter(Boolean).join(', ');
     return {
-      id: t.id, no: sectionNo, name: t.name, on: t.on, slider: t.slider, level: t.level, levelName: t.level ? levelName(t.level) : '',
+      id: t.id, no: sectionNo, name: t.name, on: t.on, slider: t.slider, level: t.level, levelName: t.level ? levelName(t.level, e.kind) : '',
       amount: rupees(t.amount), n: t.amount, pkg: runs.sections[t.id]?.[e.level - 1] ?? t.amount,
       ...(Math.round(d) !== 0 ? { over: { text: `₹${rupees(Math.abs(d))} ${d > 0 ? 'more' : 'less'} than ${pkg}`, n: d } } : {}),
       spec: specOf(ls), where: whereOf(ls, e), mixed: chosen + roomLevel, mixedText: mixedText ? `Mixed (${mixedText})` : '', lines,
@@ -298,7 +298,7 @@ function viewOf(s: PlanState, e: ArchitectEstimate, runs: LevelRuns, ext: Extent
       const before = !t.just && i > 0 ? ext.tiers[i - 1].on : [];
       return { id: t.id, name: t.name, means: t.means, total: figureIn(t.total, scale), full: rupees(t.total), n: t.total, current: t.id === ext.at, usual: t.id === ext.usual, just: t.just, on: t.on, adds: t.on.filter((x) => !before.includes(x)) };
     }),
-    strip: levels.map((n, i) => ({ level: (i + 1) as Level, name: LEVEL_NAMES[i], total: figureIn(n, scale), full: rupees(n), n, current: i + 1 === e.level, floor: runs.floor[i] ?? null })),
+    strip: levels.map((n, i) => ({ level: (i + 1) as Level, name: levelName(i + 1, e.kind), total: figureIn(n, scale), full: rupees(n), n, current: i + 1 === e.level, floor: runs.floor[i] ?? null })),
     bar, sections, ...(split ? { split } : {}), assumed, flags: e.flags.filter((f) => f.decides && !(f.field && mis.some((m) => m.field === f.field))).map((f) => groupedFlag(f.text)), notes: e.flags.filter((f) => !f.decides).map((f) => groupedFlag(f.text)),
     unpriced: e.unpriced.map((u) => `${u.roomName}, ${u.name.toLowerCase()}: ${u.entryName}`),
     ratesLine: `A planning estimate: rates as reported on ${dmy(e.ratesDate)} for ${listed ? city : 'another place, at the six cities’ average'}; ${e.lines.filter((l) => l.checked).length} of the ${e.lines.length} rates checked against their source${overdueNote(LIBRARY_REVIEW_BY, todayIso()) ? `. ${overdueNote(LIBRARY_REVIEW_BY, todayIso()).replace(/\.$/, '')}` : ''}`,
@@ -316,7 +316,7 @@ function viewOf(s: PlanState, e: ArchitectEstimate, runs: LevelRuns, ext: Extent
  * section is on.
  */
 function rangeOf(e: ArchitectEstimate, runs: LevelRuns): PlanView['range'] {
-  const r = runs.range, name = levelName(e.level), items = (n: number) => `${n} item${n === 1 ? '' : 's'}`;
+  const r = runs.range, name = levelName(e.level, e.kind), items = (n: number) => `${n} item${n === 1 ? '' : 's'}`;
   const at = `At ${name}${Math.abs(e.total - runs.totals[e.level - 1]) >= 0.005 ? ' as a package' : ''}`;
   const text = !r.of ? '' : r.lines
     ? `${at}, the choices run from ₹${rupees(r.low)} to ₹${rupees(r.high)}: the cheapest in each item to the dearest. ${r.lines} of the ${items(r.of)} offer a choice.`
@@ -331,7 +331,7 @@ function rangeBarOf(e: ArchitectEstimate, runs: LevelRuns): { rangeBar?: PlanVie
   const at = e.total >= r.low && e.total <= r.high ? ((e.total - r.low) / (r.high - r.low)) * 100 : undefined;
   const pkg = Math.abs(e.total - runs.totals[e.level - 1]) >= 0.005 ? ' as a package' : '';
   return { rangeBar: { low: roundRupees(r.low), high: roundRupees(r.high), ...(at === undefined ? {} : { at }),
-    text: `At ${levelName(e.level)}${pkg}: the cheapest choice in each item to the dearest; ${r.lines} of the ${r.of} items offer one.` } };
+    text: `At ${levelName(e.level, e.kind)}${pkg}: the cheapest choice in each item to the dearest; ${r.lines} of the ${r.of} items offer one.` } };
 }
 
 /** The rooms that can be added (R2); a part's own kind of room only (D-UX-276). */
@@ -458,7 +458,7 @@ function abstractView(s: PlanState, e: ArchitectEstimate, sections: SectionView[
     return {
       no, name: x.name, amount: rupees(x.amount), n: x.amount,
       lines: x.lines.map((l, j) => ({
-        no: `${no}.${j + 1}`, item: `${l.item}${l.brand ? `, ${l.brand}` : ''}${l.level !== null && l.level !== e.level ? `\u00a0(${levelName(l.level)})` : ''}`,
+        no: `${no}.${j + 1}`, item: `${l.item}${l.brand ? `, ${l.brand}` : ''}${l.level !== null && l.level !== e.level ? `\u00a0(${levelName(l.level, e.kind)})` : ''}`,
         qty: lineQty(l.qty, l.unit), unit: unitText(l.unit), u: l.unit, rate: rateText(l.rate), amount: rupees(l.amount), n: { qty: l.qty, rate: l.rate, amount: l.amount },
       })),
     };
@@ -470,7 +470,7 @@ function lineView(s: PlanState, l: Line, no: string, sourceOf: (id: string) => S
   const brands = chosen ? `Brand: ${chosen}` : l.brands.length ? `${l.brands.join(', ')} or equivalent` : '';
   return {
     key: l.key, no, room: l.roomName, name: l.name, entry: l.entry, item: l.entryName, spec: l.spec, brands, ...(chosen ? { brand: chosen } : {}),
-    level: l.level ? levelName(l.level) : '', chosen: l.chosen, at: l.at,
+    level: l.level ? levelName(l.level, s.kind) : '', chosen: l.chosen, at: l.at,
     qty: lineQty(l.qty, l.unit), unit: unitText(l.unit), rate: rateText(l.rate), amount: rupees(l.amount), n: { qty: l.qty, rate: l.rate, amount: l.amount },
     kind: KIND_WORD[l.kind], how: l.how, rateHow: l.rateHow, sources: l.sources.filter((x) => x !== 'own').map(sourceOf), ...(l.note ? { note: l.note } : {}), ...(l.checked ? { checked: l.checked } : {}),
     ...(FAMILY_WHY.has(l.family) ? { why: FAMILY_WHY.get(l.family) } : {}),
@@ -549,7 +549,7 @@ export function drawerView(s: PlanState, v: PlanView, key: string): DrawerView |
     for (const x of fresh) shown.add(x.id);
     // Say it once (REP1): "choices" in the first group's head, each other's count alone.
     const n = groups.length ? `${fresh.length}` : `${fresh.length} choice${fresh.length === 1 ? '' : 's'}`;
-    const title = level === null ? `Also in the library: ${n}` : `At ${LEVEL_NAMES[level - 1]}${level === s.level && level !== line.at ? ' (the package)' : ''}: ${n}`;
+    const title = level === null ? `Also in the library: ${n}` : `At ${levelName(level, s.kind)}${level === s.level && level !== line.at ? ' (the package)' : ''}: ${n}`;
     groups.push({
       level, title, open: !groups.length || fresh.some((x) => x.id === line.entry),
       choices: fresh.map((x) => { if (x.rate !== null) units.add(x.unit); const r: RungView = {
