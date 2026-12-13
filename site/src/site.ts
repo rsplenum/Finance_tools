@@ -66,19 +66,23 @@ export const POLICIES = [
   { href: '/privacy/', name: 'Privacy' },
   { href: '/terms/', name: 'Terms of use' },
   { href: '/not-advice/', name: 'Not advice' },
-  { href: '/refunds/', name: 'Refunds' },
+  { href: '/pricing/', name: 'Prices' },
+  { href: '/refunds/', name: 'Refunds and cancellation' },
+  { href: '/delivery/', name: 'Delivery' },
   { href: '/contact/', name: 'Contact' },
   { href: '/about/', name: 'About' }, // who runs the site and why (ADS1, REV1's tradeoff 5): no draft mark, not a policy
 ] as const;
 export const LEGAL_DRAFT = false;
-/** Whether anything on the site has a price (PAY1): Rahul's "go live", `live` in engine/data/price.json. Until then the
- * tools are free, and the footers leave out Refunds (H-1 point 8): its page stays built for the terms to link, and the
- * site check holds the footers to the same line. */
+/** Whether anything on the site has a price (PAY1): Rahul's "go live", `live` in engine/data/price.json. */
 export const PAID = PRICE.live;
-/** The policies each footer links: Refunds only once there is a price. */
-export const FOOTER_POLICIES = POLICIES.filter((p) => PAID || p.href !== '/refunds/');
+/**
+ * The policies each footer links: all of them. Refunds was left out until a price went live (H-1 point 8); Razorpay's
+ * website review looks for prices, refunds and cancellation, delivery, terms, privacy and contact in the footer before
+ * it opens an account, so they show from now (Rahul, 13-12-2026, D-BIZ-53), each saying what holds until papers are paid.
+ */
+export const FOOTER_POLICIES = POLICIES;
 /** The day the policies' words last changed; each page shows it. */
-export const POLICY_DATE = '29-11-2026';
+export const POLICY_DATE = '13-12-2026';
 /**
  * The owner's details (18-10-2026, D-BIZ-07), each shown in as few places as the policies need, as the owner asked: the
  * email, the grievance officer and the firm's town on the Contact page only, the courts' town in the terms only. The repo
@@ -89,6 +93,13 @@ export const CONTACT_EMAIL = 'rsplenum@gmail.com';
 export const GRIEVANCE_OFFICER = 'Gaurang Bhardwaj';
 export const FIRM = { name: 'Tripadi International', kind: 'a proprietorship firm', town: 'Moradabad, Uttar Pradesh' } as const;
 export const COURTS = 'Moradabad, Uttar Pradesh';
+/**
+ * The firm's full postal address and a customer-care phone (D-BIZ-53): the Consumer Protection (E-Commerce) Rules, 2020
+ * (rule 4) and Razorpay's website review ask for both once the site takes payment. Rahul gives them; empty, Contact shows
+ * the town and the email alone, never a guess (rule 14). On the Contact page only, as the email is (D-BIZ-07).
+ */
+export const POSTAL_ADDRESS = '';
+export const PHONE = '';
 
 const GST_CHARS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 /**
