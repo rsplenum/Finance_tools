@@ -27,8 +27,8 @@ const CASES: Record<string, PlanState> = {
 
 function viewOf(s: PlanState) {
   const p = planPreview(s);
-  if (!p.view) throw new Error(`no estimate: ${JSON.stringify(p)}`);
-  return p.view;
+  if (!p.view?.drawn) throw new Error(`no estimate: ${JSON.stringify(p)}`);
+  return p.view as typeof p.view & { drawn: NonNullable<typeof p.view.drawn> };
 }
 /** The engine's own estimate, its rooms and openings, as a second reading of what the drawings count. */
 const engineOf = (s: PlanState) => architect(inputOf(s)) as ArchitectEstimate;

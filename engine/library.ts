@@ -28,6 +28,7 @@ import SMART from './data/library/smart.json';
 import FURNITURE from './data/library/furniture.json';
 import STRUCTURE from './data/library/structure.json';
 import OUTSIDE from './data/library/outside.json';
+import INDUSTRIAL from './data/library/industrial.json';
 import NOTES_FILE from './data/library/notes.json';
 
 export type Unit = 'sqft' | 'sqm' | 'rft' | 'm' | 'nos' | 'set' | 'lot' | 'kg' | 'cum' | 'bag' | 'litre';
@@ -79,7 +80,7 @@ export interface SpendSave extends Note { section: string; way: 'spend' | 'save'
 interface RawFile { title: string; date: string; families: Omit<Family, 'file'>[]; entries: (Omit<Entry, 'file' | 'fix'> & { fix?: (string | Count)[] })[] }
 
 /** The library's files, in the order of the estimate's sections. */
-export const FILES = [CIVIL, WATERPROOFING, FLOORING, WALLS, CEILING, BATHROOMS, KITCHEN, WARDROBES, DOORS, ELECTRICAL, PLUMBING, APPLIANCES, SMART, FURNITURE, STRUCTURE, OUTSIDE] as unknown as RawFile[];
+export const FILES = [CIVIL, WATERPROOFING, FLOORING, WALLS, CEILING, BATHROOMS, KITCHEN, WARDROBES, DOORS, ELECTRICAL, PLUMBING, APPLIANCES, SMART, FURNITURE, STRUCTURE, OUTSIDE, INDUSTRIAL] as unknown as RawFile[];
 export const SOURCE: Record<string, Source> = SOURCES.sources;
 export const CLASSES: Record<string, string> = SOURCES.classes;
 export const LIBRARY_DATE = SOURCES.date;

@@ -54,9 +54,11 @@ const Unit = (p: { v: string }) => <span class="font-normal text-ink-muted">{p.v
  * the reader reaches it; your estimate last, the verdict's own page with the papers under it (UX-30.1). */
 const HEADS: HeadId[] = ['work', 'where', 'home', 'finish', 'rooms', 'cost'];
 const LAST: HeadId = 'cost';
+/** A factory shed has no rooms to lay out: its step is left out (EST9). */
+const headsOf = (s: PlanState): HeadId[] => (s.kind === 'factory' ? HEADS.filter((h) => h !== 'rooms') : HEADS);
 /** The six questions under their steps: a new house or an extension asks its floors where others ask flat or house. */
 const asksOf = (s: PlanState, h: HeadId): AskId[] =>
-  h === 'work' ? ['work'] : h === 'where' ? ['city'] : h === 'home' ? [builds(s.kind) ? 'floors' : 'home', 'area', 'bhk'] : h === 'finish' ? ['level'] : [];
+  h === 'work' ? ['work'] : h === 'where' ? ['city'] : h === 'home' ? (s.kind === 'factory' ? ['area', 'workers'] : [builds(s.kind) ? 'floors' : 'home', 'area', 'bhk']) : h === 'finish' ? ['level'] : [];
 const given = (s: PlanState, id: AskId): boolean => {
   switch (id) {
     case 'work': return !!s.kind;
@@ -65,6 +67,7 @@ const given = (s: PlanState, id: AskId): boolean => {
     case 'city': return !!s.city;
     case 'area': { const n = plainOf(s.area); return typeof n === 'number' && n > 0; }
     case 'bhk': return !!s.bhk;
+    case 'workers': { const n = plainOf(s.workers ?? ''); return typeof n === 'number' && n > 0; }
     case 'level': return !!s.level;
   }
 };
@@ -78,6 +81,7 @@ const saidOf = (s: PlanState, id: AskId): string => {
     case 'city': return labelOf(CITY_CHOICES, s.city);
     case 'area': return `${s.area.trim()} ${s.unit === 'sqm' ? 'sq m' : 'sq ft'}`;
     case 'bhk': return labelOf(BHK_CHOICES, s.bhk);
+    case 'workers': return `${(s.workers ?? '').trim()} workers`;
     case 'level': return labelOf(LEVEL_CHOICES, s.level);
   }
 };
@@ -86,9 +90,9 @@ const headOf = (id: AskId): HeadId => (id === 'work' ? 'work' : id === 'city' ? 
 const ONE: HeadId[] = ['work', 'where', 'finish'];
 /** The rooms read back on the rail in the plan's own words ("2 bedrooms, living and dining, kitchen, 2 bathrooms, balcony"). */
 const roomsSaid = (v: PlanView): string => assumedRows(v).find((r) => r.what === 'Rooms')?.value ?? `${v.rooms.length} rooms`;
-const BOX: Record<AskId, string> = { work: 'fld-work', floors: 'fld-floors', home: 'fld-home', city: 'fld-city', area: 'fld-carpet', bhk: 'fld-bhk', level: 'fld-level' };
+const BOX: Record<AskId, string> = { work: 'fld-work', floors: 'fld-floors', home: 'fld-home', city: 'fld-city', area: 'fld-carpet', bhk: 'fld-bhk', level: 'fld-level', workers: 'fld-workers' };
 
-const NOUN: Record<WorkKind, string> = { build: 'new house', extend: 'extension', renovate: 'renovation', interiors: 'interiors' };
+const NOUN: Record<WorkKind, string> = { build: 'new house', extend: 'extension', renovate: 'renovation', interiors: 'interiors', factory: 'factory shed' };
 const PART_NOUN: Record<string, string> = { kitchen: 'kitchen renovation', bathrooms: 'bathrooms renovation', paint: 'repainting' };
 const nounOf = (s: PlanState) => (s.kind === 'renovate' && s.part ? PART_NOUN[s.part] ?? 'renovation' : s.kind ? NOUN[s.kind] : '');
 /** "A Premium renovation", but "Premium interiors": interiors take no article. */
@@ -157,12 +161,14 @@ export function EstimateWorked() {
   const toPapers = () => { setHead(LAST); afterDraw(() => goTo('est-download')(new Event('click'))); };
   const toVerdict = () => afterDraw(() => land(root.current?.querySelector('[data-step="cost"]')));
   // An assumption with a box of its own (MODE2b): Professional on, The home opened, the box in view and in focus.
+  const heads = headsOf(s), shedWords = s.kind === 'factory';
+  const headName = (h: HeadId): string => (shedWords && E.shed.heads[h]) || E.heads[h], shortName = (h: HeadId): string => (shedWords && E.shed.short[h]) || E.short[h], askOf = (h: HeadId): { q: string; why: string } => (shedWords && E.shed.asks[h]) || E.asks[h];
   const toHomeBox = (to: string) => (e: Event) => { e.preventDefault(); setPro(true); if (head === 'rooms' || head === LAST) { pop.open('home', to); return; } setHead('home'); afterDraw(() => goTo(to)(new Event('click'))); };
   const goAsk = (id: AskId) => { if (head === LAST) { pop.open(headOf(id), BOX[id]); return; } setHead(headOf(id)); afterDraw(() => goTo(BOX[id])(new Event('click'))); };
   // The view turned in place (UX-24.5): what is in sight stays where it is.
   const toWay = (on: boolean) => keepPlace(root.current, () => setPro(on));
 
-  const missing = HEADS.flatMap((h) => asksOf(s, h)).filter((id) => !given(s, id));
+  const missing = heads.flatMap((h) => asksOf(s, h)).filter((id) => !given(s, id));
   const flow: Flow = { tool: 'estimate', at: v ? 'answer' : 'form', way: pro ? 'pro' : 'simple', left: p.needs.length };
   const assumedNow = v ? v.assumed : p.early ?? [];
   // The rows a step shows in Professional: the engine's assumptions, from the first answer (assumedSoFar) to the estimate's.
@@ -204,8 +210,8 @@ export function EstimateWorked() {
   </div>);
   // A step (the STEP1 demo): its question as the heading, one line of why, what Professional adds, then the boxes.
   const section = (h: HeadId) => h === LAST ? verdictPage() : pop.place(h, <section key={h} data-step={h} hidden={h !== head && pop.at !== h} aria-labelledby={`step-${h}-h`} class="@container">
-    <h2 id={`step-${h}-h`} tabIndex={-1} class={pop.at === h ? 'sr-only' : 'text-lg font-semibold text-ink outline-none text-balance new:text-title new:font-medium'}>{E.asks[h].q}</h2>
-    {pop.at !== h && <p class="mt-1 max-w-prose text-base text-ink-muted text-pretty">{E.asks[h].why}</p>}
+    <h2 id={`step-${h}-h`} tabIndex={-1} class={pop.at === h ? 'sr-only' : 'text-lg font-semibold text-ink outline-none text-balance new:text-title new:font-medium'}>{askOf(h).q}</h2>
+    {pop.at !== h && <p class="mt-1 max-w-prose text-base text-ink-muted text-pretty">{askOf(h).why}</p>}
     <MoreLine pre={`est-${h}`} more={moreOf(h)} pro={pro} onTurn={() => toWay(!pro)} />
     {boxes(h)}
     {h === 'home' && pro && <HomeBoxes s={s} v={v} update={record} why={why} />}
@@ -222,9 +228,9 @@ export function EstimateWorked() {
       <p data-testid="pl-rates" class="mt-6 text-sm text-ink-muted">{v.ratesLine}</p>
     </>}
     {h === 'rooms' && (v ? <>
-      <Drawn v={v.drawn} rows={assumedRows(v)} act={{
+      {v.drawn && <Drawn v={v.drawn} rows={assumedRows(v)} act={{
         height: <button type="button" data-testid="est-drawn-height-change" class={LINK_BUTTON} onClick={toHomeBox('fld-height')}>{E.changeIt}</button>,
-        ...(v.plot ? { plot: <button type="button" data-testid="est-drawn-plot-change" class={LINK_BUTTON} onClick={toHomeBox('fld-plot-l')}>{E.changeIt}</button> } : {}) }} testid="est-drawn" part={v.partWhat} />
+        ...(v.plot ? { plot: <button type="button" data-testid="est-drawn-plot-change" class={LINK_BUTTON} onClick={toHomeBox('fld-plot-l')}>{E.changeIt}</button> } : {}) }} testid="est-drawn" part={v.partWhat} />}
       <div class="mt-10"><Rooms s={s} v={v} update={record} simple={!pro} /></div>
     </> : <div data-testid="est-early" class="mt-4">
       <p class="text-base text-ink-muted">{E.planLater}</p>
@@ -245,6 +251,7 @@ export function EstimateWorked() {
     if (id === 'floors') return (done) => <InlineChoice label={E.named.floors} value={s.floors !== undefined ? String(s.floors) : undefined} options={floorsQuestion(s.kind).options} onPick={(floors) => record((x) => ({ ...x, floors: Number(floors) }))} done={done} />;
     if (id === 'home') return (done) => <InlineChoice label={E.named.home} value={s.home} options={HOME_CHOICES} onPick={(home) => record((x) => ({ ...x, home: home as Home }))} done={done} />;
     if (id === 'bhk') return (done) => <InlineChoice label={E.named.bhk} value={s.bhk} options={BHK_CHOICES} onPick={(bhk) => record((x) => ({ ...x, bhk: bhk as PlanState['bhk'] }))} done={done} />;
+    if (id === 'workers') return (done) => <InlineText label={E.named.workers} unit="workers" inputMode="numeric" value={s.workers ?? ''} onCommit={(workers) => record((x) => ({ ...x, workers }))} done={done} />;
     if (id === 'level') return (done) => <InlineChoice label={E.named.level} value={String(s.level ?? '')} options={LEVEL_CHOICES} onPick={(l) => record((x) => withLevel(x, Number(l) as 1 | 2 | 3 | 4 | 5))} done={done} />;
     return undefined;
   };
@@ -264,10 +271,10 @@ export function EstimateWorked() {
       <Total label={E.form.total} value={`₹${v.sectionsTotal}`} testid="est-review-total" /></>;
     return undefined;
   };
-  const chapters: ReviewChapter[] = HEADS.map((h) => ({ id: h, name: E.short[h], left: leftIn(h), done: h === 'rooms' || h === LAST ? !!v : !leftIn(h),
+  const chapters: ReviewChapter[] = heads.map((h) => ({ id: h, name: shortName(h), left: leftIn(h), done: h === 'rooms' || h === LAST ? !!v : !leftIn(h),
     lines: linesIn(h), sums: sumsIn(h), stop: h === LAST, ...(h === LAST && v ? { key: `₹${v.total}` } : {}),
     assumed: rowsOf(h).map((r) => ({ id: `${h}-${r.id}`, what: r.what, shown: r.value })) }));
-  const at = HEADS.indexOf(head), prev = HEADS[at - 1], ahead = HEADS[at + 1];
+  const at = heads.indexOf(head), prev = heads[at - 1], ahead = heads[at + 1];
   // The verdict page (UX-30.1): the verdict first, the papers under it; no head before it shows either.
 
   // The verdict (UX-26.1): the cost and its rate; how much work and how good, each a column to take; what can change the
@@ -347,9 +354,9 @@ export function EstimateWorked() {
     <FlowMark f={flow} />
     <ModuleShell
       wide={head === LAST}
-      steps={HEADS.map((h, idx) => ({ id: h, name: E.short[h], full: E.heads[h], done: !!chapters[idx]?.done }))}
+      steps={heads.map((h, idx) => ({ id: h, name: shortName(h), full: headName(h), done: !!chapters[idx]?.done }))}
       at={at}
-      onGo={(i) => goHead(HEADS[i])}
+      onGo={(i) => goHead(heads[i])}
       barLabel="Steps of the estimate"
       barTid={(id) => `est-bar-${id}`}
       sheet={{
@@ -378,7 +385,7 @@ export function EstimateWorked() {
     <h1 id="est-title" tabIndex={-1} class="sr-only outline-none">{E.title}</h1>
     {!ex.on && <Resume held={held} lines={keptPlan && [keptPlan.city, keptPlan.area.trim() ? `${keptPlan.area} ${keptPlan.unit === 'sqm' ? 'sq m' : 'sq ft'}` : undefined]} class="mt-4" />}
     </>}>
-        <div id="six-questions" class="mt-6 lg:mt-8">{HEADS.filter((h) => h !== LAST).map(section)}</div>{pop.sheet}
+        <div id="six-questions" class="mt-6 lg:mt-8">{heads.filter((h) => h !== LAST).map(section)}</div>{pop.sheet}
         {verdictPage()}
         {/* Continue, then Back, under the boxes (the STEP1 demo); on the rooms, the way on to your estimate. */}
         <div class="no-print mt-10 max-w-[40rem]">

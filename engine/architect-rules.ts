@@ -90,11 +90,33 @@ export function houseOf(builtSqm: number, floors: number, H: number, own?: { l: 
 }
 
 /** What the estimate needs before it can be worked out, in the order asked. */
+/** The largest number of workers the factory shed's rules are read for (EST9). */
+export const WORKERS = { min: 1, max: 10000 };
+/** The least floor a shed can have: its narrowest width, twice as long (EST9). */
+export const SHED_LEAST_SQM = R.factory.plan.ratio * R.factory.plan.minW ** 2;
+/** What a factory shed still needs (EST9): the city, its floor area, its workers and the level; its height and width only when given. */
+function shedNeeds(input: ArchitectInput): string[] {
+  const needs: string[] = [], F = R.factory, sqm = isNum(input.area) ? (input.areaUnit === 'sqm' ? input.area : input.area / SQFT_PER_SQM) : NaN;
+  if (!input.city) needs.push('Which city');
+  if (!(sqm > 0)) needs.push('The shed\'s floor area');
+  else if (sqm < SHED_LEAST_SQM - 1e-9) needs.push(input.areaUnit === 'sqm' ? `A shed floor of at least ${SHED_LEAST_SQM} sq m` : `A shed floor of at least ${Math.ceil(SHED_LEAST_SQM * SQFT_PER_SQM)} sq ft`);
+  const w = input.workers;
+  if (w === undefined) needs.push('How many workers');
+  else if (!(isNum(w) && Number.isInteger(w) && w >= WORKERS.min && w <= WORKERS.max)) needs.push(`Workers from ${WORKERS.min} to ${String(WORKERS.max).replace(/\B(?=(\d{3})+(?!\d))/g, ',')}, a whole number`);
+  if (!input.level || !(input.level >= 1 && input.level <= 5)) needs.push('Which level');
+  if (input.heightM !== undefined && !(isNum(input.heightM) && input.heightM >= F.eave.min && input.heightM <= F.eave.max)) needs.push(`A height to the eaves from ${F.eave.min} to ${F.eave.max} m`);
+  if (input.widthM !== undefined && sqm > 0) {
+    const most = sqm / F.plan.minW;
+    if (!(isNum(input.widthM) && input.widthM >= F.plan.minW && input.widthM <= most + 1e-9)) needs.push(`A width from ${F.plan.minW} to ${Math.floor(most * 100) / 100} m`);
+  }
+  return needs;
+}
 export function architectNeeds(input: ArchitectInput): string[] {
+  if (input.kind === 'factory') return shedNeeds(input);
   const needs: string[] = [];
   const build = builds(input.kind), extend = input.kind === 'extend', most = extend ? Math.max(...R.house.extension.floors) : FLOORS.length;
   const floorsOk = isNum(input.floors) && Number.isInteger(input.floors) && input.floors >= 1 && input.floors <= most;
-  if (!input.kind || !(input.kind in R.kinds)) needs.push('What the work is: build a new house, add a floor or rooms, repair or renovate, or interiors');
+  if (!input.kind || !(input.kind in R.kinds)) needs.push('What the work is: build a new house, add a floor or rooms, repair or renovate, interiors, or a factory shed');
   if (input.part !== undefined && !partOf(input)) needs.push(`One part with repair or renovate: ${PARTS.map((x) => x.label.toLowerCase()).join(', ').replace(/, ([^,]*)$/, ' or $1')}`);
   if (build && !floorsOk) needs.push(extend ? 'How many floors are being added' : 'How many floors');
   if (!input.city) needs.push('Which city');
@@ -137,7 +159,7 @@ export const levelName = (n: number) => LEVEL_NAMES[n - 1] ?? '';
 /** Whether a section shows for a kind of work, before any part (the lift only for a house of its floors). */
 const shownFor = (id: string, kind: WorkKind, floors?: number | null) => {
   const s = R.sections.find((x) => x.id === id);
-  return !!s && (!s.kinds || s.kinds.includes(kind)) && (!s.floors || (floors ?? 0) >= s.floors);
+  return !!s && (!s.kinds ? kind !== 'factory' : s.kinds.includes(kind)) && (!s.floors || (floors ?? 0) >= s.floors);
 };
 /** A tier of how much work (ledger UX-26.2): its id, name, what it takes in, and the sections it switches on; `just` marks
  * a part of the work people ask for alone (UX-27), never one of the four that each take in the one before. */

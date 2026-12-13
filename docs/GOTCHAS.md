@@ -331,3 +331,8 @@ Traps met in earlier sessions, moved out of `docs/HANDOFF.md` on 04-10-2026 so t
 - **GitHub Models is gone** (retired 30-07-2026): `models.github.ai` still answers 200 with a bare "OK" to every path and token, so a call looks to succeed. Read the body, never the status alone, before building on any free model API.
 - **An unlisted page** takes `unlisted` on its `Base` (`noindex`) and its path in `UNLISTED` (`site/sitemap.mjs`), and stays off `site-map.astro`; smoke still opens it, with axe and the edge check.
 - **The cases page reads the engine's sources at build time** (`import.meta.glob('…/engine/**/*.ts', { query: '?raw' })` in `pages/cases.astro`'s frontmatter) for the unknown-field check; none of it ships to the browser but the declarations.
+## EST9 (13-12-2026): a new kind of work in the estimate
+
+- The estimate's view (`plan-model.ts` `viewOf`) reads rooms, a programme and a drawing for every kind: a kind with no rooms (the factory shed) crashed the page only at the last step, which no unit test reached. Walk a new kind to its estimate in a browser, and add a `planPreview` test for it.
+- A scripted replace that renames `E.heads[h]` to `headName(h)` also rewrote `headName`'s own body into a call to itself: exclude the definition from a blanket replace.
+- `architect-rules.ts` is read by the page's first script and may import only `architect.json`, units and types (UXR7): no `inr`, no `round2`; group figures inline and list it as a skip in `docs/twins.json`.

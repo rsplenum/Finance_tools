@@ -28,7 +28,7 @@ const view = (s: PlanState) => planPreview(s).view!;
 
 describe('the six questions', () => {
   it('nothing answered: the six, in the order asked', () => {
-    expect(planNeeds(EMPTY_PLAN)).toEqual(['What the work is: build a new house, add a floor or rooms, repair or renovate, or interiors', 'Flat or house', 'Which city', 'The carpet area', 'How many bedrooms', 'Which level']);
+    expect(planNeeds(EMPTY_PLAN)).toEqual(['What the work is: build a new house, add a floor or rooms, repair or renovate, interiors, or a factory shed', 'Flat or house', 'Which city', 'The carpet area', 'How many bedrooms', 'Which level']);
     expect(planPreview({ ...FLAT, home: undefined }).needs).toEqual(['Flat or house']);
   });
   it('a carpet area not understood is asked again; one in sq m is the engine\'s too', () => {
