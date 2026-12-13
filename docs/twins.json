@@ -169,6 +169,12 @@
           "kind": "shared",
           "where": "project report: the reading (the line and the two DSCRs) beside the steps, and over the answers on a phone (UX-32 B2)"
         }
+      ],
+      "skip": [
+        {
+          "file": "site/src/cases/Cases.tsx",
+          "why": "the team’s own page for ChatGPT’s cases (API1), unlisted, no customer meets it"
+        }
       ]
     },
     {
@@ -650,6 +656,12 @@
           "file": "site/src/cma/Front.tsx",
           "kind": "shared",
           "where": "CMA Simple: the file named by its date through the part (isoDate from download.ts)"
+        }
+      ],
+      "skip": [
+        {
+          "file": "site/src/cases/Cases.tsx",
+          "why": "the team’s own page for ChatGPT’s cases (API1), unlisted, no customer meets it"
         }
       ]
     },
@@ -1734,6 +1746,12 @@
           "where": "project report, Your report: the misfits' heading, as the DSCR's",
           "at": "<h[23]\\b"
         }
+      ],
+      "skip": [
+        {
+          "file": "site/src/cases/Cases.tsx",
+          "why": "the team’s own page for ChatGPT’s cases (API1), unlisted, no customer meets it"
+        }
       ]
     },
     {
@@ -2556,6 +2574,12 @@
           "kind": "copy",
           "where": "every tool’s live sheet (UX-44.5): the box opened by a tap on its row takes the focus at once, the tap having asked for it"
         }
+      ],
+      "skip": [
+        {
+          "file": "site/src/cases/Cases.tsx",
+          "why": "the team’s own page for ChatGPT’s cases (API1), unlisted, no customer meets it"
+        }
       ]
     },
     {
@@ -2796,6 +2820,12 @@
           "kind": "shared",
           "where": "every tool’s live sheet (UX-44.5): the box changed in place opens its keypad through the part (keypad from fields.tsx; a ₹ box the full keyboard, RC-1)"
         }
+      ],
+      "skip": [
+        {
+          "file": "site/src/cases/Cases.tsx",
+          "why": "the team’s own page for ChatGPT’s cases (API1), unlisted, no customer meets it"
+        }
       ]
     },
     {
@@ -2968,6 +2998,16 @@
           "kind": "shared",
           "where": "project report: the closed row \"If things go worse\" of Fine-tune it yourself, holding What if (CHECK2)",
           "at": "Tune"
+        }
+      ],
+      "skip": [
+        {
+          "file": "site/src/cases/Cases.tsx",
+          "why": "the team’s own page for ChatGPT’s cases (API1), unlisted, no customer meets it"
+        },
+        {
+          "file": "site/src/pages/cases.astro",
+          "why": "the team’s own page for ChatGPT’s cases (API1), unlisted, no customer meets it"
         }
       ]
     },

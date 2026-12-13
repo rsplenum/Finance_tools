@@ -19,7 +19,7 @@ Rules: every person and business is fictional; no real name, PAN, GSTIN, bank or
 
 ## The file you return
 
-One JSON file per batch, any number of cases, saved under `cases/in/` in the repository (any name ending `.json`):
+One JSON block per batch, any number of cases (it is pasted into our cases page, or saved under `cases/in/` in the repository as a `.json` file):
 
 ```json
 {
@@ -52,7 +52,7 @@ The figures above only show the shape; work out your own. `tool` is one of `elig
 
 ## What comes back
 
-A GitHub Action runs every case through the engine and writes `cases/out/<file>.md`: for each case the engine's outcome, its readings beside yours, each difference, what it asked for, and its own second computation's word. You will be handed that file to review: for each difference, say who is right and why (cite the rule), and which cases to write next.
+Every case is run through the engine, and you are handed what came back: for each case the engine's outcome, its readings beside yours, each difference, what it asked for, and its own second computation's word. Review it: for each difference, say who is right and why (cite the rule), and which cases to write next.
 
 ## Tool `eligibility`: Loan eligibility
 

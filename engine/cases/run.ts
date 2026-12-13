@@ -306,3 +306,21 @@ export function casesIn(json: unknown): Case[] {
   if (json && typeof json === 'object' && Array.isArray((json as { cases?: unknown }).cases)) return (json as { cases: Case[] }).cases;
   return [json as Case];
 }
+
+/**
+ * The cases in a reply pasted from ChatGPT (API1): the JSON alone, or wrapped in a ```json fence, or with a line of prose
+ * before and after it. Tries the fenced blocks first, then the text from its first `{` or `[` to its last `}` or `]`.
+ * Throws a plain sentence when no JSON reads, so the page can say what to paste.
+ */
+export function casesFromText(text: string): Case[] {
+  const t = text.trim();
+  if (!t) throw new Error('Nothing pasted yet.');
+  const tries = [t, ...[...t.matchAll(/```(?:json)?\s*\n([\s\S]*?)```/g)].map((m) => m[1])];
+  const from = t.search(/[[{]/), to = Math.max(t.lastIndexOf('}'), t.lastIndexOf(']'));
+  if (from >= 0 && to > from) tries.push(t.slice(from, to + 1));
+  let first: Error | undefined;
+  for (const s of tries) {
+    try { return casesIn(JSON.parse(s)); } catch (e) { first ??= e as Error; }
+  }
+  throw new Error(`The text does not read as JSON (${first?.message ?? 'no JSON found'}). Paste ChatGPT's file as it gave it, from its first { to its last }.`);
+}
