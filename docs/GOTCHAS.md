@@ -364,5 +364,9 @@ Traps met in earlier sessions, moved out of `docs/HANDOFF.md` on 04-10-2026 so t
 - **A case's words in `docs/PROVE.md` leave out the year** (`caseWords`, `engine/prove/`): when a case "meets when tried again", rebuild its whole world from the kept JSON before calling it mended; PROVE6's least case missed on every year and borrower all along.
 - **Cash kept in the business is set by the largest shortfall over every judged year, not the worst ratio's year** (`own` in `engine/viable.ts`): TOL/TNW's need grows with sales as creditors do, so its last year sets the money while the current ratio's worst year is the first; take the max over `judgedYears` and each ratio, and bisect the report itself as the other route.
 
+## EST10e (13-12-2026): CPWD's rates, read elsewhere
+- **cpwd.gov.in, dsr.cpwd.gov.in, web.archive.org, pwd.wb.gov.in, deendayalport.gov.in and other state PWD sites do not answer from here; Scribd serves a bot page.** CPWD DSR items with their rates are read in railway tenders on ireps.gov.in (`viewNitPdf_*.pdf`, a schedule headed "DSR 2023 items"): check the schedule year, and that a known item (2.6.1, ₹177.50) matches before taking another. QuickBOQ has the civil DSR 2023 (no carriage chapter) and the E&M DSR 2025 (sprinklers, pipes). IS 15105's PDF opens on law.resource.org; its .txt does not.
+- **A set's parts take any unit** (a pipe by the metre in a set a sq m): only a family's fixed or level entries must match its unit (`tests/library.test.ts`).
+
 ## FIND6 (13-12-2026): a heading counted by its size
 - **Every tool's h1 is sr-only, 1 by 1 px** (the step's question is the visible h2): a probe that counts headings with a size filter (`width > 1`, the journeys' `vis`) sees none and reports "0 main headings" on every page. Count a heading by what a screen reader reads (not `display: none`, `visibility: hidden`, `[hidden]`, `aria-hidden` or `inert`), page-wide.
