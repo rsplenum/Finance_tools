@@ -89,7 +89,7 @@ export const POLICY_DATE = '13-12-2026';
  * is public, so the GSTIN (it holds the proprietor's PAN) and the full postal address stay out of it until payments (P1d);
  * the site check fails on a PAN or GSTIN on any page, and on the email or the officer's name off the Contact page.
  */
-export const CONTACT_EMAIL = 'rsplenum@gmail.com';
+export const CONTACT_EMAIL = 'support@arthaganit.com'; // Rahul, 13-12-2026: the domain address, forwarded to the Gmail by Cloudflare Email Routing
 export const GRIEVANCE_OFFICER = 'Gaurang Bhardwaj';
 export const FIRM = { name: 'Tripadi International', kind: 'a proprietorship firm', town: 'Moradabad, Uttar Pradesh' } as const;
 export const COURTS = 'Moradabad, Uttar Pradesh';
