@@ -37,23 +37,36 @@ export const OWN_WALK: WorkKind[] = ['factory', 'commercial'];
 /** The uses a commercial building can hold (EST10). */
 export const HOLDS: { id: Holds; label: string }[] = [{ id: 'shops', label: 'Shops' }, { id: 'offices', label: 'Offices' }, { id: 'both', label: 'Shops and offices' }];
 
+/** A building's own values over the rules, Professional's (EST10, EST10b): any left out is the rule's. */
+export interface BlockOwn { storey?: number; basements?: number; lift?: boolean; cars?: number; bay?: number; stairs?: number; glass?: number; commons?: number; plot?: { l: number; b: number } }
+/** What a building's own values may be: wide, to catch a slip, never a rule (EST10b); the glass and the common areas as shares. */
+export const BLOCK_OWN = { cars: { min: 0, max: 10000 }, bay: { min: 3, max: 15 }, stairs: { min: 1, max: 8 }, glass: { min: 0, max: 1 }, commons: { min: 0.05, max: 0.4 } };
 /**
- * A commercial building's floor by use, its car spaces and basements, and whether it has lifts (EST10), as the rules give
+ * A commercial building's floor by use, its car spaces, basements and lifts (EST10), its stairs, floor's sides and planned plot (EST10b), as the rules give
  * them: here, so the sections it shows are known before the library loads; engine/commercial.ts sizes the rest from them.
  * The ground floor holds the shops of a building of both; on one floor, half of it.
  */
-export function blockBasics(sqm: number, floors: number, holds: Holds, own: { storey?: number; basements?: number; lift?: boolean } = {}) {
+export function blockBasics(sqm: number, floors: number, holds: Holds, own: BlockOwn = {}) {
   const C = R.commercial, plate = sqm / floors, storey = own.storey ?? C.storey.m, height = floors * storey, tall = height >= C.high.m - 1e-9;
   const shopSqm = holds === 'shops' ? sqm : holds === 'both' ? (floors === 1 ? plate / 2 : plate) : 0, officeSqm = sqm - shopSqm;
-  const P = C.parking, cars = Math.ceil((shopSqm * P.shops + officeSqm * P.offices) / 100 - 1e-9);
+  const P = C.parking, ruleCars = Math.ceil((shopSqm * P.shops + officeSqm * P.offices) / 100 - 1e-9), cars = own.cars ?? ruleCars;
   const basements = own.basements ?? (cars <= P.openUpTo ? 0 : Math.min(C.basement.max, Math.ceil(((cars - P.openUpTo) * P.basement) / plate - 1e-9)));
-  return { plate, storey, height, tall, shopSqm, officeSqm, cars, basements, lift: own.lift ?? tall };
+  const carsBelow = Math.min(cars, Math.floor((basements * plate) / P.basement + 1e-9)), carsOpen = cars - carsBelow;
+  const ruleStairs = tall || plate > C.stairs.plateSqm || basements >= 2 ? 2 : 1, stairs = own.stairs ?? ruleStairs;
+  // The floor a rectangle of the plan's ratio, its length the longer side; the plot round it with the margin, lengthened for the open cars.
+  const w = Math.sqrt(plate / C.plan.ratio), l = plate / w, margin = tall || plate > C.stairs.plateSqm ? C.margin.high : C.margin.m;
+  const pb = w + 2 * margin, planned = { l: l + 2 * margin + (carsOpen * P.open) / pb, b: pb };
+  return { plate, storey, height, tall, shopSqm, officeSqm, ruleCars, cars, basements, carsBelow, carsOpen, lift: own.lift ?? tall, ruleStairs, stairs, w, l, margin, planned };
 }
 /** A commercial building's basics from an input, or null while its area, floors or use is missing or out of bounds. */
 export function blockShows(input: Partial<ArchitectInput>): ReturnType<typeof blockBasics> | null {
   if (input.kind !== 'commercial' || blockNeeds({ ...input, city: 'x', level: 1 } as ArchitectInput).length) return null;
   const sqm = input.areaUnit === 'sqm' ? (input.area as number) : (input.area as number) / SQFT_PER_SQM;
-  return blockBasics(sqm, input.floors as number, input.holds as Holds, { storey: input.heightM, basements: input.basements, lift: input.lift });
+  return blockBasics(sqm, input.floors as number, input.holds as Holds, blockOwn(input));
+}
+/** A building's own values from an input (EST10b): the floor to floor, the basements, the lift, the cars, the grid, the stairs, the glass, the common areas and the plot. */
+export function blockOwn(input: Partial<ArchitectInput>): BlockOwn {
+  return { storey: input.heightM, basements: input.basements, lift: input.lift, cars: input.cars, bay: input.bayM, stairs: input.stairs, glass: input.glassShare, commons: input.commonsShare, plot: input.plot };
 }
 /** The kg of steel for each sq ft of a house of so many floors: the tall house's rule from its floors up, else the rule of thumb. */
 export const steelFor = (floors: number, added = false): number => (!added && floors >= R.house.tall.from ? R.house.tall.steel : R.house.thumb.steel);
@@ -161,6 +174,18 @@ function blockNeeds(input: ArchitectInput): string[] {
   if (input.heightM !== undefined && !(isNum(input.heightM) && input.heightM >= C.storey.min && input.heightM <= C.storey.max)) needs.push(`A floor-to-floor height from ${C.storey.min} to ${C.storey.max} m`);
   if (input.basements !== undefined && !(isNum(input.basements) && Number.isInteger(input.basements) && input.basements >= 0 && input.basements <= C.basement.max)) needs.push(`Basements from 0 to ${C.basement.max}, a whole number`);
   if (input.lift !== undefined && typeof input.lift !== 'boolean') needs.push('The lift: in or out');
+  // Professional's own values (EST10b), each within its slip-catching bounds; the plot must hold a floor of the building.
+  const O = BLOCK_OWN, within = (x: unknown, b: { min: number; max: number }, whole = false) => isNum(x) && x >= b.min - 1e-9 && x <= b.max + 1e-9 && (!whole || Number.isInteger(x));
+  if (input.cars !== undefined && !within(input.cars, O.cars, true)) needs.push(`Car spaces from ${O.cars.min} to ${O.cars.max.toLocaleString('en-IN')}, a whole number`);
+  if (input.bayM !== undefined && !within(input.bayM, O.bay)) needs.push(`Columns from ${O.bay.min} to ${O.bay.max} m apart`);
+  if (input.stairs !== undefined && !within(input.stairs, O.stairs, true)) needs.push(`Stairs from ${O.stairs.min} to ${O.stairs.max}, a whole number`);
+  if (input.glassShare !== undefined && !within(input.glassShare, O.glass)) needs.push(`Glass from ${Math.round(O.glass.min * 100)}% to ${Math.round(O.glass.max * 100)}% of the outer walls`);
+  if (input.commonsShare !== undefined && !within(input.commonsShare, O.commons)) needs.push(`Common areas from ${Math.round(O.commons.min * 100)}% to ${Math.round(O.commons.max * 100)}% of the area`);
+  if (input.plot) {
+    const side = (x: unknown) => within(x, PLOT_SIDE), w = sqm > 0 && nOk ? Math.sqrt(sqm / (n as number) / C.plan.ratio) : 0, l = w ? sqm / (n as number) / w : 0;
+    if (!side(input.plot.l) || !side(input.plot.b)) needs.push(`Each side of the plot from ${PLOT_SIDE.min} to ${PLOT_SIDE.max} m`);
+    else if (w && (Math.max(input.plot.l, input.plot.b) < l - 1e-9 || Math.min(input.plot.l, input.plot.b) < w - 1e-9)) needs.push(`A plot of at least ${l.toFixed(2)} × ${w.toFixed(2)} m, to hold a floor of the building`);
+  }
   return needs;
 }
 export function architectNeeds(input: ArchitectInput): string[] {

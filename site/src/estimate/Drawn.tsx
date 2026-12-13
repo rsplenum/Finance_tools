@@ -13,6 +13,7 @@ import { inr } from '../../../engine/util';
 import { LAYOUT, check, layoutOf, moved, stepped, swapped, turned, type Home, type Layout, type Rect } from '../../../engine/layout';
 import { Sketch, mark, paint } from './sketch';
 import type { ShedDrawn } from './shed-drawing';
+import type { BlockDrawn } from './block-drawing';
 import { NARROW, WIDE, floorNames, placed, planDrawing, sidesText, type Drawing, type DrawnView, type Finish, type Mark, type Paint, type PlanDrawing, type RoomsPlan } from './drawing';
 
 const D = {
@@ -478,16 +479,25 @@ export function Drawn(p: { v: DrawnView; rows: AssumedRow[]; testid: string; par
   </div>;
 }
 
-const SD = {
+/** What a drawing block's two panels are called and how each is drawn. */
+export interface DrawnWords { plan: string; cut: string; planNote: string; cutNote: string }
+const SD: DrawnWords = {
   plan: 'The shed from above', cut: 'A cut across the shed',
   planNote: 'To scale from above, the road at the bottom. Frames across, a column at each side of every span, ridges dashed.',
   cutNote: 'Drawn to scale through a frame.',
+};
+/** A commercial building's two drawings (EST10b). */
+export const BD: DrawnWords = {
+  plan: 'The ground floor from above', cut: 'A cut through the building',
+  planNote: 'To scale from above, the road at the bottom. A column at every point of the grid, the stairs and lifts at the back.',
+  cutNote: 'Drawn to scale across the building, from the terrace down to its foundation.',
 };
 /**
  * A factory shed drawn (EST9b), as a home's Drawn: the shed from above across the top, the cut under it; each the phone's
  * drawing on a narrow column and the wide screen's on a wide one, the engine's facts in a line over each.
  */
-export function ShedDrawnBlock({ v, testid: t }: { v: ShedDrawn; testid: string }) {
+export function ShedDrawnBlock({ v, testid: t, words: SD_ = SD }: { v: ShedDrawn | BlockDrawn; testid: string; words?: DrawnWords }) {
+  const SD = SD_;
   return <div data-drawn data-testid={t} class="@container overflow-hidden rounded-card border border-line bg-surface">
     <Panel testid={`${t}-plan`} title={SD.plan} facts={v.facts.plan} note={SD.planNote}>
       <Sketch d={v.plan} id={`${t}-plan-narrow`} class="block @lg:hidden" />

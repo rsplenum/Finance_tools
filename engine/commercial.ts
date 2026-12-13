@@ -8,7 +8,7 @@
  */
 import RULES from './data/architect.json';
 import type { Holds, Rules } from './architect';
-import { blockBasics } from './architect-rules';
+import { blockBasics, type BlockOwn } from './architect-rules';
 import { inr } from './util';
 
 const B = (RULES as unknown as Rules).commercial;
@@ -30,22 +30,25 @@ export interface Block {
   sqm: number; floors: number; holds: Holds; basements: number; ownBasements: boolean; storey: number; deep: number;
   /** Its height to the terrace, and whether the Code takes it as high-rise (15 m and up). */
   height: number; tall: boolean;
-  /** A floor: its area, its sides (the longer its length), the column grid's bays each way and the columns. */
-  plate: number; w: number; l: number; bx: number; by: number; columns: number; around: number;
-  /** The floor area above the ground holding shops and offices, the tenants' carpet area and the common areas. */
-  shopSqm: number; officeSqm: number; carpet: number; commons: number;
+  /** A floor: its area, its sides (the longer its length), the columns' spacing (the user's or the rule's), the bays each way and the columns. */
+  plate: number; w: number; l: number; bay: number; ownBay: boolean; bx: number; by: number; columns: number; around: number;
+  /** The floor area above the ground holding shops and offices, the tenants' carpet area and the common areas, and their shares of
+   * the area: the common areas' the user's or the rule's, the walls and shafts keeping theirs, the tenants' the rest (EST10b). */
+  shopSqm: number; officeSqm: number; carpet: number; commons: number; carpetShare: number; commonsShare: number; ownCommons: boolean;
   /** The toilets by storey kind, alike floors counted once with how many; the people they serve, a day's water and the tanks. */
   toilets: Toilets[]; persons: number; wcs: number; urinals: number; dayLitres: number; sump: number; tank: number;
-  /** The car spaces the bye-laws ask, those in the basements and those left in the open. */
-  cars: number; carsBelow: number; carsOpen: number;
+  /** The car spaces (the user's, or the bye-laws' `ruleCars`), those in the basements and those left in the open. */
+  cars: number; ruleCars: number; ownCars: boolean; carsBelow: number; carsOpen: number;
   /** The lifts (one a fire lift when the building is high-rise), the user's on or off, and the stairs. */
-  lifts: number; ownLift: boolean | null; stairs: number;
+  lifts: number; ownLift: boolean | null; stairs: number; ruleStairs: number; ownStairs: boolean;
   /** The suspended slabs and the beams under them, the columns, the raft or footings, the walls below and the slab on the ground. */
   slabs: number; beams: number; beamRun: number; columnCum: number; raft: boolean; footArea: number; footing: number; footingT: number;
   walls: number; grade: number; plinth: number; concrete: number;
   /** Brickwork outside and in the core, and its plaster; the outer walls' glass and solid faces. */
-  outer: number; core: number; brickwork: number; plasterSqm: number; facade: number; glass: number; solid: number;
-  fire: Fire; plot: { l: number; b: number; sqm: number; margin: number };
+  outer: number; core: number; brickwork: number; plasterSqm: number; facade: number; glazed: number; ownGlass: boolean; glass: number; solid: number;
+  /** The plot (the user's, its longer side along the building, or the planned one round it), the margin the bye-laws ask, the
+   * least open space it leaves on a side, and the planned plot. */
+  fire: Fire; plot: { l: number; b: number; sqm: number; margin: number; open: number; own: boolean; planned: { l: number; b: number } };
 }
 
 /** The rules of a commercial building (EST10) in engine/data/architect.json's `commercial` block. */
@@ -108,11 +111,11 @@ function sections(from: number, to: number): number {
 }
 
 /** A building of `sqm` sq m built up above the ground over `floors` floors holding `holds`; the professional's storey height, basements and lift. */
-export function blockOf(sqm: number, floors: number, holds: Holds, own: { storey?: number; basements?: number; lift?: boolean } = {}): Block {
-  // The floor by use, the car spaces, the basements and the lift: read once, by the rules' file (architect-rules.ts).
-  const { plate, storey: H, height, tall, shopSqm, officeSqm, cars, basements, lift } = blockBasics(sqm, floors, holds, own);
-  const n = floors, w = Math.sqrt(plate / B.plan.ratio), l = plate / w, deep = B.basement.m;
-  const bx = up(l / B.bay.m), by = up(w / B.bay.m), columns = (bx + 1) * (by + 1), around = 2 * (l + w);
+export function blockOf(sqm: number, floors: number, holds: Holds, own: BlockOwn = {}): Block {
+  // The floor by use, the car spaces, the basements, the lift, the stairs, the floor's sides and the planned plot: read once, by the rules' file (architect-rules.ts).
+  const { plate, storey: H, height, tall, shopSqm, officeSqm, ruleCars, cars, basements, carsBelow, carsOpen, lift, ruleStairs, stairs, w, l, margin, planned } = blockBasics(sqm, floors, holds, own);
+  const n = floors, deep = B.basement.m, bay = own.bay ?? B.bay.m;
+  const bx = up(l / bay), by = up(w / bay), columns = (bx + 1) * (by + 1), around = 2 * (l + w);
   // The storeys alike, each kind once with its count: the street floor, and the floors above it.
   const O = B.occupants, toilets: Toilets[] = [];
   if (holds === 'offices') toilets.push(toiletsOf('offices', plate, O.offices, n));
@@ -121,10 +124,8 @@ export function blockOf(sqm: number, floors: number, holds: Holds, own: { storey
   else toilets.push(toiletsOf('shops', plate, O.shopsGround, 1), toiletsOf('offices', plate, O.offices, n - 1));
   const persons = toilets.reduce((t, x) => t + x.persons * x.floors, 0), wcs = toilets.reduce((t, x) => t + x.wcs * x.floors, 0), urinals = toilets.reduce((t, x) => t + x.urinals * x.floors, 0);
   const W = B.water, dayLitres = toilets.reduce((t, x) => t + x.persons * x.floors * (x.use === 'offices' ? W.offices : W.shops), 0);
-  const P = B.parking, ownBasements = own.basements !== undefined;
-  const carsBelow = Math.min(cars, Math.floor((basements * plate) / P.basement + 1e-9)), carsOpen = cars - carsBelow;
+  const ownBasements = own.basements !== undefined;
   const ownLift = own.lift ?? null, lifts = lift ? Math.max(1, up((sqm - plate) / B.lifts.sqmPerLift)) : 0;
-  const stairs = tall || plate > B.stairs.plateSqm || basements >= 2 ? 2 : 1;
   // The frame: a slab over every storey, beams on every column line under it, columns growing with the slabs they carry.
   const S = n + basements, slabs = S * plate * B.slab.m, beamRun = (by + 1) * l + (bx + 1) * w, beams = S * beamRun * B.beam.b * B.beam.d;
   const columnCum = columns * (H * sections(1, n) + deep * sections(n + 1, S));
@@ -132,21 +133,23 @@ export function blockOf(sqm: number, floors: number, holds: Holds, own: { storey
   const footingT = raft ? Math.max(B.raft.min, B.raft.base + B.raft.perFloor * S) : B.footing.m, footing = raft ? plate * footingT : footArea * footingT;
   const walls = basements * around * deep * (B.retaining.base + B.retaining.step * (basements - 1));
   const grade = basements ? 0 : plate * B.grade.m, plinth = basements ? 0 : beamRun * B.plinth.b * B.plinth.d;
-  const Wl = B.walls, facade = around * H * n, glass = facade * Wl.glazed, solid = facade - glass;
+  const Wl = B.walls, glazed = own.glass ?? Wl.glazed, facade = around * H * n, glass = facade * glazed, solid = facade - glass;
   const outer = solid * Wl.outer, core = Wl.coreRun * sqm * H * Wl.core;
   const plasterSqm = 2 * solid + 2 * Wl.coreRun * sqm * H;
-  const margin = tall || plate > B.stairs.plateSqm ? B.margin.high : B.margin.m, pb = w + 2 * margin;
-  const pl = l + 2 * margin + (carsOpen * P.open) / pb;
+  // The plot: the user's, its longer side along the building's length, or the planned one; the least open space it leaves on a side.
+  const pl = own.plot ? Math.max(own.plot.l, own.plot.b) : planned.l, pb = own.plot ? Math.min(own.plot.l, own.plot.b) : planned.b;
+  // The common areas: the user's share or the rule's; the walls and shafts keep theirs, the tenants' floors take the rest.
+  const commonsShare = own.commons ?? B.commons.share, carpetShare = B.carpet.share + B.commons.share - commonsShare;
   const fire = fireOf(holds, height, n, plate);
   return {
-    sqm, floors: n, holds, basements, ownBasements, storey: H, deep, height, tall, plate, w, l, bx, by, columns, around,
-    shopSqm, officeSqm, carpet: sqm * B.carpet.share, commons: sqm * B.commons.share,
+    sqm, floors: n, holds, basements, ownBasements, storey: H, deep, height, tall, plate, w, l, bay, ownBay: own.bay !== undefined, bx, by, columns, around,
+    shopSqm, officeSqm, carpet: sqm * carpetShare, commons: sqm * commonsShare, carpetShare, commonsShare, ownCommons: own.commons !== undefined,
     toilets, persons, wcs, urinals, dayLitres, sump: up((dayLitres * W.sumpDays) / W.step) * W.step, tank: up((dayLitres * W.tankDays) / W.step) * W.step,
-    cars, carsBelow, carsOpen, lifts, ownLift, stairs,
+    cars, ruleCars, ownCars: own.cars !== undefined, carsBelow, carsOpen, lifts, ownLift, stairs, ruleStairs, ownStairs: own.stairs !== undefined,
     slabs, beams, beamRun, columnCum, raft, footArea, footing, footingT, walls, grade, plinth,
     concrete: slabs + beams + columnCum + footing + walls + grade + plinth,
-    outer, core, brickwork: outer + core, plasterSqm, facade, glass, solid,
-    fire, plot: { l: pl, b: pb, sqm: pl * pb, margin },
+    outer, core, brickwork: outer + core, plasterSqm, facade, glazed, ownGlass: own.glass !== undefined, glass, solid,
+    fire, plot: { l: pl, b: pb, sqm: pl * pb, margin, open: Math.min((pl - l) / 2, (pb - w) / 2), own: !!own.plot, planned },
   };
 }
 
@@ -215,7 +218,7 @@ export function measureCommercial(rule: string, b: Block): { base: number; how: 
     }
     case 'parking': return { base: below0, how: b.basements ? `${b.basements} basement floor${b.basements > 1 ? 's' : ''} of ${f2(b.plate)} sq m: ${f2(below0)} sq m` : 'No basement' };
     case 'fans': { const n = b.basements ? up(below0 / B.jetFan.sqm) : 0; return { base: n, how: `One for each ${B.jetFan.sqm} sq m of the ${f2(below0)} sq m car park: ${n}` }; }
-    case 'glass': return { base: b.glass, how: `Round the building ${f2(b.around)} m × ${f2(b.storey)} m × ${b.floors} floors = ${f2(b.facade)} sq m of outer wall, ${pct(B.walls.glazed)} of it glass: ${f2(b.glass)} sq m` };
+    case 'glass': return { base: b.glass, how: `Round the building ${f2(b.around)} m × ${f2(b.storey)} m × ${b.floors} floors = ${f2(b.facade)} sq m of outer wall, ${pct(b.glazed)} of it glass: ${f2(b.glass)} sq m` };
     case 'solid': return { base: b.solid, how: `${f2(b.facade)} sq m of outer wall less ${f2(b.glass)} sq m of glass: ${f2(b.solid)} sq m` };
     case 'roof': return { base: b.plate, how: `The terrace over the top floor: ${f2(b.plate)} sq m` };
     case 'lifts': {
@@ -247,7 +250,7 @@ export function measureCommercial(rule: string, b: Block): { base: number; how: 
     case 'rwh': { const n = Math.max(1, up(b.plate / B.rwh.sqm)); return { base: n, how: `One recharge pit for each ${inr(B.rwh.sqm)} sq m of roof, ${f2(b.plate)} sq m, at least one: ${n}` }; }
     case 'tr': { const t = tonsOf(b); return { base: t, how: `${tonsWords(b)}: ${t} tons` }; }
     case 'cassettes': { const t = tonsOf(b), n = up(t / B.hvac.cassette); return { base: n, how: `${tonsWords(b)}: ${t} tons, in ${B.hvac.cassette}-ton units: ${n}` }; }
-    case 'commons': return { base: b.commons, how: `${pct(B.commons.share)} of the ${f2(b.sqm)} sq m above the ground: ${f2(b.commons)} sq m` };
+    case 'commons': return { base: b.commons, how: `${pct(b.commonsShare)} of the ${f2(b.sqm)} sq m above the ground: ${f2(b.commons)} sq m` };
     case 'stair': {
       const a = b.stairs * (b.floors * above.finish + b.basements * below.finish);
       return { base: a, how: `${b.stairs} stair${b.stairs > 1 ? 's' : ''} ${B.stairs.width} m wide; each floor's ${above.treads} treads, ${above.risers} risers and the landing ${f2(above.finish)} sq m × ${b.floors}${b.basements ? `, each basement's ${f2(below.finish)} sq m × ${b.basements}` : ''}: ${f2(a)} sq m` };
@@ -262,13 +265,13 @@ export function measureCommercial(rule: string, b: Block): { base: number; how: 
     case 'core-paint': { const a = 2 * B.walls.coreRun * b.sqm * b.storey; return { base: a, how: `The core's walls, ${B.walls.coreRun} m for each of ${f2(b.sqm)} sq m × ${f2(b.storey)} m high, both faces: ${f2(a)} sq m` }; }
     case 'common-lights': { const n = up(b.commons / B.fitout.panelSqm); return { base: n, how: `One for each ${B.fitout.panelSqm} sq m of the ${f2(b.commons)} sq m common areas: ${n}` }; }
     case 'common-points': { const n = up(b.commons / B.fitout.pointSqm); return { base: n, how: `One for each ${B.fitout.pointSqm} sq m of the ${f2(b.commons)} sq m common areas: ${n}` }; }
-    case 'carpet': return { base: b.carpet, how: `The tenants' floors, ${pct(B.carpet.share)} of the ${f2(b.sqm)} sq m above the ground: ${f2(b.carpet)} sq m` };
+    case 'carpet': return { base: b.carpet, how: `The tenants' floors, ${pct(b.carpetShare)} of the ${f2(b.sqm)} sq m above the ground: ${f2(b.carpet)} sq m` };
     case 'panels': { const n = up(b.carpet / B.fitout.panelSqm); return { base: n, how: `One for each ${B.fitout.panelSqm} sq m of the ${f2(b.carpet)} sq m tenants' floors: ${n}` }; }
     case 'points': { const n = up(b.carpet / B.fitout.pointSqm); return { base: n, how: `One for each ${B.fitout.pointSqm} sq m of the ${f2(b.carpet)} sq m tenants' floors: ${n}` }; }
     case 'shell-paint': return { base: b.solid, how: `The inside face of the outer walls' ${f2(b.solid)} sq m: ${f2(b.solid)} sq m` };
     case 'compound': {
       const P = 2 * (b.plot.l + b.plot.b), m = Math.max(0, P - B.gate.w);
-      return { base: m, how: `Round the plot, ${f2(b.plot.l)} × ${f2(b.plot.b)} m (${b.plot.margin} m open round the building${b.carsOpen ? `, and ${b.carsOpen} cars × ${B.parking.open} sq m in the open` : ''}), 2 × (${f2(b.plot.l)} + ${f2(b.plot.b)}) = ${f2(P)} m, less the ${f2(B.gate.w)} m gate: ${f2(m)} m` };
+      return { base: m, how: `Round the plot, ${f2(b.plot.l)} × ${f2(b.plot.b)} m (${b.plot.own ? 'your plot' : `${b.plot.margin} m open round the building${b.carsOpen ? `, and ${b.carsOpen} cars × ${B.parking.open} sq m in the open` : ''}`}), 2 × (${f2(b.plot.l)} + ${f2(b.plot.b)}) = ${f2(P)} m, less the ${f2(B.gate.w)} m gate: ${f2(m)} m` };
     }
     case 'gate': return { base: B.gate.w * B.gate.h, how: `A gate ${f2(B.gate.w)} m wide and ${f2(B.gate.h)} m high: ${f2(B.gate.w * B.gate.h)} sq m` };
     case 'paving': {
@@ -286,10 +289,10 @@ export function extinguishersAbove(b: Block): number {
 }
 /** The tons of cooling for the tenants' floors: their carpet area of each use at its square metres a ton, rounded up. */
 export function tonsOf(b: Block): number {
-  const s = B.carpet.share;
+  const s = b.carpetShare;
   return up((b.shopSqm * s) / B.hvac.shops + (b.officeSqm * s) / B.hvac.offices);
 }
-const tonsWords = (b: Block) => [b.shopSqm ? `shops ${f2(b.shopSqm * B.carpet.share)} sq m ÷ ${B.hvac.shops}` : '', b.officeSqm ? `offices ${f2(b.officeSqm * B.carpet.share)} sq m ÷ ${B.hvac.offices}` : ''].filter(Boolean).join(' + ');
+const tonsWords = (b: Block) => [b.shopSqm ? `shops ${f2(b.shopSqm * b.carpetShare)} sq m ÷ ${B.hvac.shops}` : '', b.officeSqm ? `offices ${f2(b.officeSqm * b.carpetShare)} sq m ÷ ${B.hvac.offices}` : ''].filter(Boolean).join(' + ');
 const waterWords = (b: Block) => b.toilets.map((t) => `${t.floors > 1 ? `${t.floors} × ` : ''}${t.persons} ${t.use === 'offices' ? `in offices × ${B.water.offices}` : `in shops × ${B.water.shops}`}`).join(' + ');
 const toiletWords = (b: Block, what: 'wcs' | 'urinals') => b.toilets.map((t) => `${t.floors > 1 ? `${t.floors} floors` : t.use === 'shops' && t.per === B.occupants.shopsGround ? 'the street floor' : 'one floor'} of ${t.use} (${t.persons} people, ${t.men} men and ${t.women} women): ${t[what]}${t.floors > 1 ? ' each' : ''}`).join('; ');
 

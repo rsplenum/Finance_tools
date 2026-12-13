@@ -1283,7 +1283,7 @@ interface ArchitectInput {
   balcony?: boolean;
   /** The rooms added to the programme (R2b), each at most once: a pooja room, a study, a utility, a store; absent, none. */
   extras?: ExtraKind[];
-  /** For a new house: the plot's two sides in metres, the longer one its length; else the plot is the outline with the rule's margins. */
+  /** For a new house or a commercial building (EST10b): the plot's two sides in metres, the longer one its length; else the plot is the outline with the rule's margins. */
   plot?: { l: number; b: number };
   /** For a new house: the city's sewer reaches the plot, so a sewer connection takes the septic tank's place. */
   sewer?: boolean;
@@ -1298,6 +1298,13 @@ interface ArchitectInput {
    * area of all floors above the ground, the floor-to-floor height as heightM and the lift as lift). */
   holds?: Holds;
   basements?: number;
+  /** For a commercial building, Professional's over the rules (EST10b): the car spaces, the columns' spacing in metres, the stairs,
+   * the outer walls' share of glass and the common areas' share of the area, each a share from 0 to 1. */
+  cars?: number;
+  bayM?: number;
+  stairs?: number;
+  glassShare?: number;
+  commonsShare?: number;
 }
 
 type WorkKind = 'build' | 'extend' | 'renovate' | 'interiors' | 'factory' | 'commercial';
