@@ -17,7 +17,7 @@
  */
 import {
   R, LEVELS, SECTIONS, WORK_KINDS, PARTS, partOf, CITIES, SIZE_WORDS, BHKS, FLOORS, FLOORS_ADDED, builds, ROOM_SIDE, EXTRAS, BATHS, PLOT_SIDE, cityFactor, wordOf, sizeAt, bedroomsOf, bathsOf, houseOf, architectNeeds, wordName, levelName,
-  LEVEL_NAMES, WORD_AT, isNum, steelFor, liftOn, basementsOf, OWN_WALK, extentsOf, extentSections, type ExtentRule,
+  LEVEL_NAMES, WORD_AT, isNum, steelFor, liftOn, basementsOf, OWN_WALK, extentsOf, extentSections, blockOwn, type ExtentRule,
 } from './architect-rules';
 import { CFT_PER_CUM, choices, ENTRIES, FAMILIES, FT_PER_M, LIBRARY_DATE, LIBRARY_STATUS, ladder, per, price, SQFT_PER_SQM, type Entry, type Family, type ItemKind, type Unit } from './library';
 import { inr, round2 as r2 } from './util';
@@ -27,7 +27,7 @@ import { architectCheck, checkRate, type ArchitectCheck } from './architect-chec
 import type { Blocked, Needs } from './dscr';
 
 // The rules the questions need, apart so the page can ask before the library loads (UXR7).
-export { extentsOf, extentSections, HOLDS, blockBasics, type ExtentRule } from './architect-rules';
+export { extentsOf, extentSections, HOLDS, blockBasics, blockOwn, BLOCK_OWN, type BlockOwn, type ExtentRule } from './architect-rules';
 export {
   R, LEVELS, SECTIONS, WORK_KINDS, PARTS, partOf, CITIES, SIZE_WORDS, BHKS, FLOORS, FLOORS_ADDED, builds, ROOM_SIDE, EXTRAS, BATHS, PLOT_SIDE, cityFactor, wordOf, sizeAt, bedroomsOf, bathsOf, houseOf, architectNeeds, wordName, levelName,
 } from './architect-rules';
@@ -176,7 +176,7 @@ export interface ArchitectInput {
   balcony?: boolean;
   /** The rooms added to the programme (R2b), each at most once: a pooja room, a study, a utility, a store; absent, none. */
   extras?: ExtraKind[];
-  /** For a new house: the plot's two sides in metres, the longer one its length; else the plot is the outline with the rule's margins. */
+  /** For a new house or a commercial building (EST10b): the plot's two sides in metres, the longer one its length; else the plot is the outline with the rule's margins. */
   plot?: { l: number; b: number };
   /** For a new house: the city's sewer reaches the plot, so a sewer connection takes the septic tank's place. */
   sewer?: boolean;
@@ -191,6 +191,13 @@ export interface ArchitectInput {
    * area of all floors above the ground, the floor-to-floor height as heightM and the lift as lift). */
   holds?: Holds;
   basements?: number;
+  /** For a commercial building, Professional's over the rules (EST10b): the car spaces, the columns' spacing in metres, the stairs,
+   * the outer walls' share of glass and the common areas' share of the area, each a share from 0 to 1. */
+  cars?: number;
+  bayM?: number;
+  stairs?: number;
+  glassShare?: number;
+  commonsShare?: number;
 }
 
 export interface Room {
@@ -573,7 +580,7 @@ function work(input: ArchitectInput, banded = false): ArchitectEstimate {
   const city = factor ?? 1;
   const H = input.heightM ?? (factory ? R.factory.eave.m : commercial ? R.commercial.storey.m : R.height.m);
   const shed = factory ? shedOf(typedSqm, input.workers as number, H, input.widthM) : null;
-  const block = commercial ? blockOf(typedSqm, input.floors as number, input.holds as Holds, { storey: input.heightM, basements: input.basements, lift: input.lift }) : null;
+  const block = commercial ? blockOf(typedSqm, input.floors as number, input.holds as Holds, blockOwn(input)) : null;
   const house = builds(kind) ? houseOf(typedSqm, input.floors as number, H, kind === 'build' ? input.plot : undefined, kind === 'extend', { lift: input.lift, steel: input.steel }) : null;
   const carpetSqm = house ? house.carpetSqm : typedSqm;
   const own = shed || block, rooms = own ? [] : ownRooms(planRooms(bhk, carpetSqm, input.roomWords, input, house), input), openings = own ? [] : planOpenings(rooms, !!house && !house.added);
@@ -1266,20 +1273,20 @@ function blockAssumed(ctx: Ctx, b: Block, cityName: string, factor: number | nul
   ];
   const rows: Assumption[] = [
     { what: 'Building', brief: `${n(b.floors, 'floor')} of ${area(b.plate)}`, reason: 'Your area shared over your floors, each a rectangle with columns on a regular grid.',
-      shown: `${n(b.floors, 'floor')} of ${area(b.plate)}, each ${f2(b.l)} × ${f2(b.w)} m; columns ${C.bay.m} m apart, ${b.bx} × ${b.by} bays, ${b.columns} columns; ${b.holds === 'both' ? (b.floors === 1 ? 'shops on half the floor, offices on the other half' : 'shops on the ground floor, offices above') : `${uses} on every floor`}`,
-      why: `${C.plan.why} ${C.bay.why}`, src: [...new Set([...C.plan.src, ...C.bay.src])] },
+      shown: `${n(b.floors, 'floor')} of ${area(b.plate)}, each ${f2(b.l)} × ${f2(b.w)} m; ${b.holds === 'both' ? (b.floors === 1 ? 'shops on half the floor, offices on the other half' : 'shops on the ground floor, offices above') : `${uses} on every floor`}`,
+      why: C.plan.why, src: C.plan.src },
     { what: 'Floor to floor', brief: `${f2(b.storey)} m`, reason: own(ctx.input.heightM !== undefined, 'As you gave it.', 'Slab to slab: the clear height the bye-laws ask, with room for the beams and the ducts.'),
       shown: `${f2(b.storey)} m slab to slab, ${f2(b.height)} m to the terrace${b.tall ? `: a high-rise building, ${C.high.m} m and more` : ''}`, why: `${C.storey.why} ${C.high.why}`, src: [...new Set([...C.storey.src, ...C.high.src])] },
-    { what: 'Parking', brief: `${n(b.cars, 'car space')}`, reason: `As the model bye-laws ask for ${uses}.`,
-      shown: `${n(b.cars, 'car space')}: ${b.carsBelow ? `${inr(b.carsBelow)} in the basement${b.basements > 1 ? 's' : ''}${b.carsOpen ? ', ' : ''}` : ''}${b.carsOpen ? `${inr(b.carsOpen)} in the open round the building` : ''}`, why: C.parking.why, src: C.parking.src },
+    { what: 'Parking', brief: `${n(b.cars, 'car space')}`, reason: own(b.ownCars, 'As you gave it.', `As the model bye-laws ask for ${uses}.`),
+      shown: `${b.cars ? `${n(b.cars, 'car space')}: ` : 'No car space'}${b.carsBelow ? `${inr(b.carsBelow)} in the basement${b.basements > 1 ? 's' : ''}${b.carsOpen ? ', ' : ''}` : ''}${b.carsOpen ? `${inr(b.carsOpen)} in the open round the building` : ''}`, why: C.parking.why, src: C.parking.src },
     { what: 'Basements', brief: b.basements ? `${b.basements}, ${f2(b.deep)} m deep each` : 'None', reason: own(b.ownBasements, 'As you gave it.', b.basements ? 'As many as the cars need, the rest parked in the open.' : `Up to ${C.parking.openUpTo} cars park in the open.`),
       shown: b.basements ? `${n(b.basements, 'basement')} of ${area(b.plate)}, ${f2(b.deep)} m slab to slab, dug in soil, walls holding back the earth, tanked against water${on.some((x) => x.id === 'basement') ? '' : '; the Basement section is switched off'}` : 'No basement: the cars park in the open', why: C.basement.why, src: C.basement.src },
-    { what: 'Frame', brief: `Concrete frame, ${b.raft ? 'a raft' : 'footings'}`, reason: 'Sized from the usual rules; an engineer designs the real one.',
-      shown: `Slabs ${C.slab.m * 1000} mm, beams ${C.beam.b * 1000} × ${C.beam.d * 1000} mm on every column line, columns growing with the floors they carry, ${b.raft ? `a raft ${Math.round(b.footingT * 1000)} mm thick` : `footings ${Math.round(b.footingT * 1000)} mm thick`}${b.walls ? ', basement walls' : ''}: ${f2(b.concrete)} cu m of concrete`,
-      why: `${C.column.why} ${C.load.why} ${C.footing.why} ${C.steel.why}`, src: [...new Set([...C.column.src, ...C.load.src, ...C.footing.src, ...C.steel.src])] },
+    { what: 'Frame', brief: `Columns ${f2(b.bay)} m apart, ${b.raft ? 'a raft' : 'footings'}`, reason: own(b.ownBay, 'Columns as far apart as you gave; the rest sized from the usual rules.', 'Sized from the usual rules; an engineer designs the real one.'),
+      shown: `Columns ${f2(b.bay)} m apart, ${b.bx} × ${b.by} bays, ${b.columns} columns; slabs ${C.slab.m * 1000} mm, beams ${C.beam.b * 1000} × ${C.beam.d * 1000} mm on every column line, columns growing with the floors they carry, ${b.raft ? `a raft ${Math.round(b.footingT * 1000)} mm thick` : `footings ${Math.round(b.footingT * 1000)} mm thick`}${b.walls ? ', basement walls' : ''}: ${f2(b.concrete)} cu m of concrete`,
+      why: `${C.bay.why} ${C.column.why} ${C.load.why} ${C.footing.why} ${C.steel.why}`, src: [...new Set([...C.bay.src, ...C.column.src, ...C.load.src, ...C.footing.src, ...C.steel.src])] },
     { what: 'Lifts', brief: b.lifts ? n(b.lifts, 'lift') : 'None', reason: own(b.ownLift !== null, 'As you said.', b.tall ? `The Code asks for lifts from ${C.high.m} m high.` : `Under ${C.high.m} m high, the Code asks for none.`),
       shown: b.lifts ? `${n(b.lifts, 'passenger lift')}, one for each ${inr(C.lifts.sqmPerLift)} sq m above the ground floor${b.tall ? ', one of them a fire lift' : ''}${on.some((x) => x.id === 'lift') ? '' : '; the Lift section is switched off'}` : 'No lift: stairs only', why: C.lifts.why, src: C.lifts.src },
-    { what: 'Stairs', brief: n(b.stairs, 'stair'), reason: b.stairs > 1 ? `Two ways out, as the Code asks of ${b.tall ? `a building ${C.high.m} m high or more` : b.plate > C.stairs.plateSqm ? `a floor over ${C.stairs.plateSqm} sq m` : 'two basements or more'}.` : 'One stair is enough for a low building with a small floor.',
+    { what: 'Stairs', brief: n(b.stairs, 'stair'), reason: b.ownStairs ? 'As you gave it.' : b.stairs > 1 ? `Two ways out, as the Code asks of ${b.tall ? `a building ${C.high.m} m high or more` : b.plate > C.stairs.plateSqm ? `a floor over ${C.stairs.plateSqm} sq m` : 'two basements or more'}.` : 'One stair is enough for a low building with a small floor.',
       shown: `${n(b.stairs, 'stair')}, each ${C.stairs.width} m wide, from the lowest floor to the terrace`, why: C.stairs.why, src: C.stairs.src },
     { what: 'Fire safety', brief: `By the Code's table at ${f2(b.height)} m`, reason: 'As the National Building Code asks of the building\u2019s height and use.',
       shown: fire.join(', ').replace(/^./, (c) => c.toUpperCase()), why: C.fire.why, src: C.fire.src },
@@ -1288,12 +1295,12 @@ function blockAssumed(ctx: Ctx, b: Block, cityName: string, factor: number | nul
       why: `${C.occupants.why} ${C.toilets.why}`, src: [...new Set([...C.occupants.src, ...C.toilets.src])] },
     { what: 'Water', brief: `${inr(b.sump)} L below, ${inr(b.tank)} L above`, reason: 'A day\u2019s water by the Code, stored below and above.',
       shown: `${inr(Math.round(b.dayLitres))} litres a day: a sump of ${inr(b.sump)} litres and an overhead tank of ${inr(b.tank)} litres, a rainwater recharge pit`, why: `${C.water.why} ${C.rwh.why}`, src: [...new Set([...C.water.src, ...C.rwh.src])] },
-    { what: 'Façade', brief: `${pct(C.walls.glazed)} glass`, reason: 'A common face for offices and shops: glass for light, brick for the rest.',
+    { what: 'Façade', brief: `${pct(b.glazed)} glass`, reason: own(b.ownGlass, 'As you gave it.', 'A common face for offices and shops: glass for light, brick for the rest.'),
       shown: `${f2(b.facade)} sq m of outer wall: ${f2(b.glass)} sq m of glass, ${f2(b.solid)} sq m of brick, clad`, why: C.walls.why, src: C.walls.src },
-    { what: 'Common areas', brief: `${pct(C.commons.share)} of the area`, reason: 'The lobbies, corridors and toilets everyone shares.',
-      shown: `${area(b.commons)} of lobbies, corridors and toilets, finished; the tenants' floors ${area(b.carpet)}, ${pct(C.carpet.share)} of the area`, why: `${C.commons.why} ${C.carpet.why}`, src: [...new Set([...C.commons.src, ...C.carpet.src])] },
-    ...(ctx.on('outside') ? [{ what: 'Plot', brief: `${f2(b.plot.l)} × ${f2(b.plot.b)} m`, reason: 'Open space round the building as the bye-laws ask, and room for the cars in the open.',
-      shown: `${f2(b.plot.l)} × ${f2(b.plot.b)} m: ${b.plot.margin} m on every side${b.carsOpen ? `, and room for ${inr(b.carsOpen)} cars` : ''}; a compound wall and a gate, the rest paved`, why: `${C.margin.why} ${C.gate.why}`, src: [...new Set([...C.margin.src, ...C.gate.src])] }] : []),
+    { what: 'Common areas', brief: `${pct(b.commonsShare)} of the area`, reason: own(b.ownCommons, 'As you gave it; the walls and shafts keep their share, the tenants\u2019 floors take the rest.', 'The lobbies, corridors and toilets everyone shares.'),
+      shown: `${area(b.commons)} of lobbies, corridors and toilets, finished; the tenants' floors ${area(b.carpet)}, ${pct(b.carpetShare)} of the area`, why: `${C.commons.why} ${C.carpet.why}`, src: [...new Set([...C.commons.src, ...C.carpet.src])] },
+    ...(ctx.on('outside') ? [{ what: 'Plot', brief: `${f2(b.plot.l)} × ${f2(b.plot.b)} m`, reason: own(b.plot.own, 'As you gave it.', 'Open space round the building as the bye-laws ask, and room for the cars in the open.'),
+      shown: `${f2(b.plot.l)} × ${f2(b.plot.b)} m: ${b.plot.own ? `${f2(b.plot.open)} m open on its narrowest side` : `${b.plot.margin} m on every side${b.carsOpen ? `, and room for ${inr(b.carsOpen)} cars` : ''}`}; a compound wall and a gate, the rest paved`, why: `${C.margin.why} ${C.gate.why}`, src: [...new Set([...C.margin.src, ...C.gate.src])] }] : []),
     sectionsRow(on.length, can.length - on.length, on.map((x) => x.name).join(', '), 'commercial', null),
     cityRow(cityName, factor),
     ratesRow(),
@@ -1307,13 +1314,19 @@ function blockFlags(ctx: Ctx, b: Block, lines: Line[], unpriced: Unpriced[], fac
   const section = (id: string) => r2(lines.filter((l) => l.section === id).reduce((t, l) => t + l.amount, 0));
   const check = (text: string, n: number, field?: Flag['field']) => out.push({ text, decides: true, n, ...(field ? { field } : {}) });
   const note = (text: string, n: number) => out.push({ text, decides: false, n });
+  const n0 = (x: number, one: string) => `${inr(x)} ${x === 1 ? one : `${one}s`}`;
   if (b.tall && b.ownLift === false) check(`A building ${f2(b.height)} m high is a high-rise: the Code asks for lifts, one of them a fire lift. You said no lift, so none is priced.`, total, 'lift');
   if (b.tall && b.lifts && !ctx.on('lift')) check('The Lift section is switched off: the Code asks for lifts in a high-rise building.', total, 'lift');
+  if (b.ownCars && b.cars < b.ruleCars) check(`The model bye-laws ask for ${n0(b.ruleCars, 'car space')} for this building; you gave ${n0(b.cars, 'car space')}. Your city\u2019s bye-laws decide.`, section('outside') || total);
+  if (b.ownStairs && b.stairs < b.ruleStairs) check(`The Code asks for two ways out of ${b.tall ? `a building ${C.high.m} m high or more` : b.plate > C.stairs.plateSqm ? `a floor over ${C.stairs.plateSqm} sq m` : 'two basements or more'}: ${b.ruleStairs} stairs. You gave ${n0(b.stairs, 'stair')}.`, total);
+  if (b.plot.own && b.plot.open < b.plot.margin - 1e-9) check(`Your plot leaves ${f2(b.plot.open)} m open on its narrowest side: the bye-laws ask ${b.plot.margin} m round a building like this.`, section('outside') || total);
+  const ground = b.plot.sqm - b.plate, room = Math.floor(ground / C.parking.open + 1e-9);
+  if (b.plot.own && b.carsOpen > room) check(`Your plot\u2019s open ground, ${f2(ground)} sq m, has room for ${n0(room, 'car')} at ${C.parking.open} sq m each, of the ${inr(b.carsOpen)} left in the open.`, section('outside') || total);
   if (b.storey < C.storey.m - 1e-9) note(`At ${f2(b.storey)} m slab to slab, check the clear height under the beams and ducts against your city's bye-laws.`, total);
   if (factor === null) check('No city figure for your city: the rates are used as they are.', total);
   for (const u of unpriced) check(`${u.name}: ${u.entryName} has no rate yet, so it is left out of the total.`, 0);
   if (b.lifts && ctx.on('lift')) note(`The lifts are priced from listings of a whole lift for 10 to 13 persons, one of them naming 12 stops: a lift serving ${b.floors + b.basements} stops may cost more. Ask lift makers to quote; the yearly maintenance and the licence are not in.`, section('lift'));
-  if (b.carsOpen > C.parking.openUpTo) note(`${inr(b.carsOpen)} cars are left to park in the open, which makes the plot ${f2(b.plot.l)} × ${f2(b.plot.b)} m: basements wider than the building, or a parking floor, would hold them instead, and are not priced here.`, section('outside'));
+  if (!b.plot.own && b.carsOpen > C.parking.openUpTo) note(`${inr(b.carsOpen)} cars are left to park in the open, which makes the plot ${f2(b.plot.l)} × ${f2(b.plot.b)} m: basements wider than the building, or a parking floor, would hold them instead, and are not priced here.`, section('outside'));
   if (b.fire.yard) note('The Code asks for yard hydrants round a building this high: not priced here.', section('fire'));
   note('A structural engineer designs the frame and the foundations from a soil test and the loads; these quantities are the usual ones, not a design.', section('structure'));
   note('A building like this needs the fire service\u2019s no-objection certificate, and your city\u2019s bye-laws decide the parking, the open space round it and how high it may go.', total);

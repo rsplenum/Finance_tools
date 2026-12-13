@@ -6,7 +6,7 @@
  */
 import { ALL_ANSWERED, questionsLeft } from '../verdict';
 import {
-  BATHS, BHKS, CITIES, EXTRAS, FLOORS, FLOORS_ADDED, LEVELS, PLOT_SIDE, R, ROOM_SIDE, STEEL, SIZE_WORDS, bathsOf, bedroomsOf, WORK_KINDS, WORKERS, SHED_LEAST_SQM, SHED_MOST_SQM, levelName, PARTS, HOLDS, architectNeeds, blockShows, builds, houseOf, lifted, steelBand, steelFor, wordName, extentsOf, extentSections,
+  BATHS, BHKS, CITIES, EXTRAS, FLOORS, FLOORS_ADDED, LEVELS, PLOT_SIDE, R, ROOM_SIDE, STEEL, SIZE_WORDS, bathsOf, bedroomsOf, WORK_KINDS, WORKERS, SHED_LEAST_SQM, SHED_MOST_SQM, levelName, PARTS, HOLDS, BLOCK_OWN, architectNeeds, blockShows, builds, houseOf, lifted, steelBand, steelFor, wordName, extentsOf, extentSections,
 } from '../../../engine/architect-rules';
 import type { ArchitectInput, Bhk, ExtraKind, Holds, Level, Part, SizeWord, WorkKind } from '../../../engine/architect';
 import { parseAmount } from '../../../engine/parse';
@@ -59,6 +59,9 @@ export interface PlanState {
   workers?: string; width?: string;
   /** A commercial building (EST10): its floors above the ground as typed, what it holds, and its basements as typed in Professional, empty for the rule's. */
   storeys?: string; holds?: Holds; basements?: string;
+  /** A commercial building's own values in Professional, as typed (EST10b): its car spaces, the columns' spacing in metres, its
+   * stairs, the outer walls' glass and the common areas as a percent; empty or absent, the rule's. Its plot is `plot`. */
+  own?: Partial<Record<BlockOwnKey, string>>;
   /** The last change to the estimate, for What changed: its words, and the engine's input before and after it. */
   change?: Made;
   doc: PlanFacts;
@@ -336,13 +339,43 @@ export function basementsOf(t: string | undefined): number | null | undefined {
   return /^\d+$/.test(x) && Number(x) <= R.commercial.basement.max ? Number(x) : null;
 }
 /** The building's answers for the engine: the floors as typed, any figure, so the engine names one it cannot take. */
-function blockInput(s: PlanState): Pick<ArchitectInput, 'floors' | 'holds' | 'basements' | 'lift'> {
-  const n = plainOf(s.storeys ?? ''), b = basementsOf(s.basements);
-  return { ...(typeof n === 'number' ? { floors: n } : {}), ...(s.holds ? { holds: s.holds } : {}), ...(typeof b === 'number' ? { basements: b } : {}), ...(s.lift !== undefined ? { lift: s.lift } : {}) };
+function blockInput(s: PlanState): Pick<ArchitectInput, 'floors' | 'holds' | 'basements' | 'lift' | 'cars' | 'bayM' | 'stairs' | 'glassShare' | 'commonsShare' | 'plot'> {
+  const n = plainOf(s.storeys ?? ''), b = basementsOf(s.basements), o = (k: BlockOwnKey) => blockOwnOf(k, s.own?.[k]);
+  const cars = o('cars'), bay = o('bay'), stairs = o('stairs'), glass = o('glass'), commons = o('commons'), plot = blockPlot(s);
+  return {
+    ...(typeof n === 'number' ? { floors: n } : {}), ...(s.holds ? { holds: s.holds } : {}), ...(typeof b === 'number' ? { basements: b } : {}), ...(s.lift !== undefined ? { lift: s.lift } : {}),
+    ...(typeof cars === 'number' ? { cars } : {}), ...(typeof bay === 'number' ? { bayM: bay } : {}), ...(typeof stairs === 'number' ? { stairs } : {}),
+    ...(typeof glass === 'number' ? { glassShare: glass } : {}), ...(typeof commons === 'number' ? { commonsShare: commons } : {}), ...(plot && !('short' in plot) ? { plot } : {}),
+  };
+}
+/** A building's own values in Professional (EST10b): the car spaces, the columns' spacing, the stairs, the glass and the common areas. */
+export type BlockOwnKey = 'cars' | 'bay' | 'stairs' | 'glass' | 'commons';
+/** An own value as typed, when the engine takes it (the glass and the common areas typed as a percent, given as a share); null when typed but not such a value. */
+export function blockOwnOf(k: BlockOwnKey, t: string | undefined): number | null | undefined {
+  const x = (t ?? '').trim().replace(/\s*%$/, '').replace(/,/g, '');
+  if (!x) return undefined;
+  if (!/^\d+(\.\d+)?$/.test(x)) return null;
+  const share = k === 'glass' || k === 'commons', n = share ? Number(x) / 100 : Number(x), b = BLOCK_OWN[k];
+  return n >= b.min - 1e-9 && n <= b.max + 1e-9 && (k === 'cars' || k === 'stairs' ? Number.isInteger(n) : true) ? n : null;
+}
+/** A building's plot in metres when both sides are typed and understood, or the floor it is too small to hold (EST10b). */
+function blockPlot(s: PlanState): { l: number; b: number } | { short: { l: number; w: number } } | undefined {
+  const p = plotOf(s);
+  if (!p) return undefined;
+  const f = blockShows({ kind: 'commercial', area: areaOf(s) ?? undefined, areaUnit: s.unit, floors: plainOf(s.storeys ?? '') ?? undefined, holds: s.holds });
+  return f && (Math.max(p.l, p.b) < f.l - 1e-9 || Math.min(p.l, p.b) < f.w - 1e-9) ? { short: { l: f.l, w: f.w } } : p;
+}
+/** A building's own value as typed (EST10b), named for What changed; empty puts the rule's back. */
+export function withBlockOwn(s: PlanState, k: BlockOwnKey, text: string): PlanState {
+  const own = { ...s.own, [k]: text }, name = { cars: 'The car spaces', bay: 'The columns\u2019 spacing', stairs: 'The stairs', glass: 'The glass', commons: 'The common areas' }[k];
+  const unit = { cars: '', bay: ' m', stairs: '', glass: '%', commons: '%' }[k], x = text.trim().replace(/\s*%$/, '');
+  if (!x) delete own[k];
+  return noted(s, { ...s, own }, x ? `${name} to ${x}${unit}` : `${name} back to the rule`);
 }
 /** What a building's box says where it is typed when its figure will not do, with what to type (EST10; Rahul's repeat 1). */
-export function blockSaid(s: PlanState): { area?: string; floors?: string; height?: string; basements?: string } {
-  const C = R.commercial, n = plainOf(s.storeys ?? ''), out: { area?: string; floors?: string; height?: string; basements?: string } = {};
+export type BlockSaid = Partial<Record<'area' | 'floors' | 'height' | 'basements' | 'plot' | BlockOwnKey, string>>;
+export function blockSaid(s: PlanState): BlockSaid {
+  const C = R.commercial, n = plainOf(s.storeys ?? ''), out: BlockSaid = {};
   const nOk = typeof n === 'number' && Number.isInteger(n) && n >= C.floors.min && n <= C.floors.max, sqm = shedSqm(s);
   if ((s.storeys ?? '').trim() && !nOk) out.floors = `Type a whole number of floors from ${C.floors.min} to ${C.floors.max}, like 4.`;
   if (nOk && sqm > 0 && sqm / n < C.least.plate - 1e-9) {
@@ -351,6 +384,18 @@ export function blockSaid(s: PlanState): { area?: string; floors?: string; heigh
   }
   if (storeyOf(s.height) === null) out.height = `Type a height from ${C.storey.min} to ${C.storey.max} metres, like ${RULE_STOREY}. Until then the estimate uses ${RULE_STOREY} m.`;
   if (basementsOf(s.basements) === null) out.basements = `Type a whole number from 0 to ${C.basement.max}, like 1.`;
+  // Professional's own values (EST10b): what to type, and what the estimate uses until then.
+  const O = BLOCK_OWN, r = boxRules(s).block, bad = (k: BlockOwnKey) => blockOwnOf(k, s.own?.[k]) === null;
+  if (bad('cars')) out.cars = `Type a whole number of car spaces up to ${inr(O.cars.max)}, like ${r?.ruleCars ?? 20}.${r ? ` Until then the estimate uses the bye-laws\u2019 ${r.ruleCars}.` : ''}`;
+  if (bad('bay')) out.bay = `Type a spacing from ${O.bay.min} to ${O.bay.max} metres, like ${C.bay.m}. Until then the estimate uses ${C.bay.m} m.`;
+  if (bad('stairs')) out.stairs = `Type a whole number from ${O.stairs.min} to ${O.stairs.max}, like 2.${r ? ` Until then the estimate uses ${r.stairs}.` : ''}`;
+  if (bad('glass')) out.glass = `Type a share from ${Math.round(O.glass.min * 100)} to ${Math.round(O.glass.max * 100)}%, like ${Math.round(C.walls.glazed * 100)}. Until then the estimate uses ${Math.round(C.walls.glazed * 100)}%.`;
+  if (bad('commons')) out.commons = `Type a share from ${Math.round(O.commons.min * 100)} to ${Math.round(O.commons.max * 100)}%, like ${Math.round(C.commons.share * 100)}. Until then the estimate uses ${Math.round(C.commons.share * 100)}%.`;
+  const p = blockPlot(s), ft = s.unit !== 'sqm', side = (m: number) => qtyText(Math.ceil((ft ? m * FT_PER_M : m) * 100 - 1e-6) / 100), [lo, hi] = plotRange(s.unit), unit = sideUnit(s.unit);
+  const any = !!(s.plot.l.trim() || s.plot.b.trim()), l = plotSideOf(s.plot.l, s.unit), b = plotSideOf(s.plot.b, s.unit);
+  if (any && (l === null || b === null)) out.plot = `Type each side from ${lo} to ${hi} ${unit}. Until then the planned plot is used.`;
+  else if (any && (l === undefined || b === undefined)) out.plot = 'One side is missing. Type both sides. Until then the planned plot is used.';
+  else if (p && 'short' in p) out.plot = `A floor of the building is ${side(p.short.l)} × ${side(p.short.w)} ${unit}: type a plot at least that big. Until then the planned plot is used.`;
   return out;
 }
 /** The basements question's hint (UX-48.2): what the parking asks, once the area, floors and use are in, and what a basement is. */
@@ -366,7 +411,10 @@ export function basementsHint(s: PlanState): string {
  * floors (and, for the plot, its area) are in; a building's parking and lifts once its area, floors and use are. Here and
  * not in the finished view, so each box shows on the first pass as soon as its own facts are in.
  */
-export interface BoxRules { house?: HouseRuleView; plot?: PlotView; block?: { basements: number; cars: number; lift: boolean } }
+export interface BoxRules { house?: HouseRuleView; plot?: PlotView; block?: BlockRules }
+/** A building's rules for its Professional boxes (EST10, EST10b): the basements, cars and lift by the rules alone; the bye-laws' cars, the
+ * stairs the Code asks with the basements given, the grid, the glass and the common areas as typed in a box, and the planned plot. */
+export interface BlockRules { basements: number; cars: number; lift: boolean; ruleCars: number; stairs: number; bay: string; glass: string; commons: string; plot: PlotView }
 export function boxRules(s: PlanState): BoxRules {
   const out: BoxRules = {};
   if (s.kind === 'build' && s.floors) {
@@ -375,8 +423,14 @@ export function boxRules(s: PlanState): BoxRules {
     if (sqm > 0) out.plot = plotView(s, sqm, n);
   }
   if (s.kind === 'commercial') {
-    const b = blockShows({ ...inputOf(s), basements: undefined, lift: undefined });
-    if (b) out.block = { basements: b.basements, cars: b.cars, lift: b.lift };
+    const i = inputOf(s), b = blockShows({ ...i, basements: undefined, lift: undefined }), f = blockShows({ ...i, stairs: undefined, plot: undefined });
+    if (b && f) {
+      const C = R.commercial, ft = s.unit !== 'sqm', side = (m: number) => qtyText(ft ? m * FT_PER_M : m);
+      out.block = {
+        basements: b.basements, cars: b.cars, lift: b.lift, ruleCars: f.ruleCars, stairs: f.ruleStairs, bay: qtyText(C.bay.m), glass: qtyText(C.walls.glazed * 100), commons: qtyText(C.commons.share * 100),
+        plot: { l: s.plot.l, b: s.plot.b, planned: { l: side(f.planned.l), b: side(f.planned.b) }, own: !!i.plot },
+      };
+    }
   }
   return out;
 }

@@ -19,6 +19,7 @@ import { fitted } from './choices';
 import { followed, misfits, type Misfit } from '../../../engine/estimate-links';
 import { drawnOf, misfitDrawn, type DrawnView, type MisfitDrawn } from './drawing';
 import { shedDrawnOf, type ShedDrawn } from './shed-drawing';
+import { blockDrawnOf, type BlockDrawn } from './block-drawing';
 import { figureIn, scaleOf, unitHead } from '../money';
 import { castWithTotal } from '../../../engine/cast';
 
@@ -176,6 +177,8 @@ export interface PlanView {
   drawn?: DrawnView;
   /** A factory shed drawn (EST9b): from above on its plot and a cut across a span. */
   shedDrawn?: ShedDrawn;
+  /** A commercial building drawn (EST10b): its ground floor on the plot and a cut down through the basements. */
+  blockDrawn?: BlockDrawn;
   /** A part on its own: what is drawn in colour, as "Your kitchen". */
   partWhat?: string;
 }
@@ -219,6 +222,10 @@ const FOLLOWS: Record<string, { said: string; own: (i: ArchitectInput) => boolea
   Lift: { said: 'the lift', own: (i) => i.lift !== undefined },
   Structure: { said: 'the steel', own: (i) => i.steel !== undefined },
   'The plot': { said: 'the plot', own: (i) => !!i.plot },
+  // A building's (EST10b): the bye-laws' cars and the Code's stairs move with its area and floors, the planned plot with its floor.
+  Parking: { said: 'the parking', own: (i) => i.cars !== undefined },
+  Stairs: { said: 'the stairs', own: (i) => i.stairs !== undefined },
+  Plot: { said: 'the plot', own: (i) => !!i.plot },
 };
 function followOf(was: ArchitectEstimate, e: ArchitectEstimate, input: ArchitectInput): string | undefined {
   const said = followed(was.assumptions, e.assumptions).flatMap((m) => (FOLLOWS[m.what] && !FOLLOWS[m.what].own(input) ? [FOLLOWS[m.what].said] : []));
@@ -304,6 +311,7 @@ function viewOf(s: PlanState, e: ArchitectEstimate, runs: LevelRuns, ext: Extent
     ratesLine: `A planning estimate: rates as reported on ${dmy(e.ratesDate)} for ${listed ? city : 'another place, at the six cities’ average'}; ${e.lines.filter((l) => l.checked).length} of the ${e.lines.length} rates checked against their source${overdueNote(LIBRARY_REVIEW_BY, todayIso()) ? `. ${overdueNote(LIBRARY_REVIEW_BY, todayIso()).replace(/\.$/, '')}` : ''}`,
     range: rangeOf(e, runs), ...rangeBarOf(e, runs), bill: billView(s, e), abstract: abstractView(s, e, sections),
     ...(e.shed ? { shedDrawn: shedDrawnOf(e.shed, s.unit !== 'sqm', { site: e.sections.some((x) => x.id === 'outside' && x.on), office: e.sections.some((x) => x.id === 'amenities' && x.on) }) } : {}),
+    ...(e.block ? { blockDrawn: blockDrawnOf(e.block, s.unit !== 'sqm', { site: e.sections.some((x) => x.id === 'outside' && x.on) }) } : {}),
     ...(e.shed || e.block ? {} : { drawn: drawnOf(e, s.unit !== 'sqm', partRooms(e), e.house ? !!s.sewer && s.kind === 'build' : false) }), ...(partRooms(e) ? { partWhat: PART_WHAT[e.part as Part] } : {}),
     ratesDate: dmy(LIBRARY_DATE), sources: [...numbered.values()],
     classes: Object.entries(CLASSES).filter(([id]) => [...numbered.values()].some((x) => x.cls === id)).map(([id, means]) => ({ id, means })),

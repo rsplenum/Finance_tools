@@ -18,7 +18,7 @@ import { Sheet } from '../worked/Sheet';
 import { afterDraw, AssumedList, BUTTON, LINK_BUTTON, Choice, FILLED, focusBox, goTo, LINK, useHeld, useKept } from '../fields';
 import { Resume } from '../worked/Resume';
 import { land } from '../land';
-import { Drawn, ShedDrawnBlock } from './Drawn';
+import { BD, Drawn, ShedDrawnBlock } from './Drawn';
 import { E } from './worked-words';
 import { Stack, Total, type ReviewChapter, type ReviewLine } from '../worked/Review';
 import { InlineChoice, InlineText } from '../worked/InlineEdit';
@@ -29,7 +29,7 @@ import { SHARED } from '../words';
 import { ExampleHint, ExampleLink, ExampleScope, caseIn, entryOf, libraryOf, useExample } from '../LoadExample';
 import { ESTIMATE_EXAMPLES } from './examples';
 import { Compare, ExtentColumns, ExtentParts, Flags, HomeBoxes, LevelColumns, Misfits, Notes, PlanDownload, Question, Rooms, SectionLedger, Sections, Stages, areaProblem, askedIn, assumedRows, toTyped, type AskId } from './PlanEstimate';
-import { BHK_CHOICES, CITY_CHOICES, EMPTY_PLAN, HOLDS_CHOICES, HOME_CHOICES, LEVEL_CHOICES, PART_CHOICES, WORK_CHOICES, builds, levelChoices, floorsQuestion, plainOf, areaOf, withExtent, withLevel, withBasements, basementsOf, boxRules, type PlanState, type Home } from './plan-state';
+import { BHK_CHOICES, CITY_CHOICES, EMPTY_PLAN, HOLDS_CHOICES, HOME_CHOICES, LEVEL_CHOICES, PART_CHOICES, WORK_CHOICES, builds, levelChoices, floorsQuestion, plainOf, areaOf, withExtent, withLevel, withBasements, basementsOf, boxRules, type PlanState, type Home, type BlockOwnKey } from './plan-state';
 import { previewOf, useWork } from './plan-work';
 import { sharePlan } from './shared';
 import type { BudgetView } from './budget-view';
@@ -110,8 +110,15 @@ const what = (s: PlanState, level: string) => `${s.kind === 'interiors' && !s.pa
  */
 const BOXED: Record<HeadId, string[]> = { work: [], where: [], home: ['Ceiling height', 'The plot', 'Water', 'Lift', 'Structure', 'Floor to floor', 'Basements', 'Lifts'], finish: ['Sections', 'Stages'], rooms: ['Rooms', 'Bathrooms'], cost: [] };
 const ROWS: Partial<Record<HeadId, string[]>> = { where: ['City', 'Rates'], finish: ['Doors and windows', 'Electrical points'] };
+/** A commercial building's boxes on the home step (EST10, EST10b): its own, so a shed's plot, which has no box, stays a row. */
+const BLOCK_BOXED = ['Floor to floor', 'Parking', 'Basements', 'Frame', 'Lifts', 'Stairs', 'Façade', 'Common areas', 'Plot'];
+const boxedOf = (s: PlanState, h: HeadId) => (h === 'home' && s.kind === 'commercial' ? BLOCK_BOXED : BOXED[h]);
 const PLACED = new Set([...Object.values(BOXED).flat(), ...Object.values(ROWS).flat()]);
-const rowNames = (h: HeadId, all: string[]) => (h === 'home' ? all.filter((w) => !PLACED.has(w)) : all.filter((w) => ROWS[h]?.includes(w)));
+const placed = (s: PlanState, w: string) => PLACED.has(w) || (s.kind === 'commercial' && BLOCK_BOXED.includes(w));
+const rowNames = (s: PlanState, h: HeadId, all: string[]) => (h === 'home' ? all.filter((w) => !placed(s, w)) : all.filter((w) => ROWS[h]?.includes(w)));
+
+/** The building's assumptions each with one own value (EST10b), by the box that takes it. */
+const BLOCK_OWNED: Record<string, BlockOwnKey> = { Parking: 'cars', Frame: 'bay', Stairs: 'stairs', Façade: 'glass', 'Common areas': 'commons' };
 
 let budgetLoad: Promise<typeof import('./budget-view')> | undefined;
 
@@ -179,16 +186,18 @@ export function EstimateWorked() {
   const assumedNow = v ? v.assumed : p.early ?? [];
   // A step's assumptions with no box, for the data review only (UX-48.4: never a read-only list on the step).
   const rowsOf = (h: HeadId) => {
-    const names = rowNames(h, assumedNow.map((a) => a.what));
+    const names = rowNames(s, h, assumedNow.map((a) => a.what));
     return v ? assumedRows(v).filter((r) => names.includes(r.what)) : (p.early ?? []).filter((a) => names.includes(a.what)).map((a, i) => ({ id: String(i), what: a.what, value: a.brief, reason: a.reason }));
   };
   const why = (w: string) => (v?.assumed.find((a) => a.what === w) ?? p.early?.find((a) => a.what === w))?.reason;
   const moreOf = (h: HeadId): More => {
     // What Professional adds on the step: its boxes alone (UX-48.4). The basements are asked in both ways, so they are not one.
-    const names = BOXED[h].filter((w) => w !== 'Basements' && (assumedNow.some((a) => a.what === w) || (w === 'Lift' && !!boxRules(s).house) || (w === 'Lifts' && !!boxRules(s).block)));
+    const names = boxedOf(s, h).filter((w) => w !== 'Basements' && (assumedNow.some((a) => a.what === w) || (w === 'Lift' && !!boxRules(s).house) || (w === 'Lifts' && !!boxRules(s).block)));
     const some = (o: object) => Object.keys(o).length > 0;
     const mine = (w: string) => (w === 'Ceiling height' ? !!s.height.trim() : w === 'The plot' ? !!v?.plot?.own : w === 'Water' ? s.sewer
       : w === 'Lift' ? s.lift !== undefined : w === 'Structure' ? !!s.steel?.trim()
+      : w === 'Floor to floor' ? !!s.height.trim() : w === 'Lifts' ? s.lift !== undefined : w === 'Plot' ? !!boxRules(s).block?.plot.own
+      : w in BLOCK_OWNED ? !!s.own?.[BLOCK_OWNED[w]]?.trim()
       : w === 'Sections' ? some(s.sections) || some(s.sliders) || some(s.items)
       : w === 'Rooms' || w === 'Bathrooms' ? some(s.rooms) || some(s.roomLevels) || some(s.roomWords) || !!s.baths || s.balcony === false || !!s.extras?.length
       : false);
@@ -222,6 +231,7 @@ export function EstimateWorked() {
     {boxes(h)}
     {h === 'home' && pro && <HomeBoxes s={s} v={v} update={record} why={why} />}
     {h === 'home' && v?.shedDrawn && <div class="mt-8 max-w-[44rem]"><ShedDrawnBlock v={v.shedDrawn} testid="est-shed-drawn" /></div>}
+    {h === 'home' && v?.blockDrawn && <div class="mt-8 max-w-[44rem]"><ShedDrawnBlock v={v.blockDrawn} words={BD} testid="est-block-drawn" /></div>}
     {h === 'finish' && pro && v && <>
       {extentBox}
       <Sections s={s} v={v} update={record} />

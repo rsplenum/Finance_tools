@@ -46,7 +46,8 @@ export function blockQuantities(input: ArchitectInput): Map<string, number> {
   const P = K.parking;
   let need = 0;
   for (const fl of floors) for (const p of fl) need += (p.sqm * (p.use === 'shops' ? P.shops : P.offices)) / 100;
-  const cars = steps(need, 1);
+  // The professional's own car spaces over the bye-laws' (EST10b).
+  const cars = input.cars ?? steps(need, 1);
   let basements = input.basements ?? 0;
   if (input.basements === undefined && cars > P.openUpTo) while (basements < K.basement.max && basements * plate < (cars - P.openUpTo) * P.basement - 1e-9) basements++;
   let carsBelow = 0;
@@ -57,11 +58,12 @@ export function blockQuantities(input: ArchitectInput): Map<string, number> {
   const lift = input.lift ?? tall;
   let lifts = 0;
   if (lift) { let above = 0; for (let f = 1; f < n; f++) above += plate; lifts = bigger(1, steps(above, K.lifts.sqmPerLift)); }
-  const stairs = tall || plate > K.stairs.plateSqm || basements >= 2 ? 2 : 1;
+  let stairs = input.stairs ?? 0;
+  if (input.stairs === undefined) stairs = tall || plate > K.stairs.plateSqm || basements >= 2 ? 2 : 1;
 
   // The floor's sides, longest first, and the column grid.
   const len = Math.sqrt(plate * K.plan.ratio), wide = plate / len;
-  const bx = steps(len, K.bay.m), by = steps(wide, K.bay.m), columns = (bx + 1) * (by + 1), around = len + wide + len + wide;
+  const bay = input.bayM ?? K.bay.m, bx = steps(len, bay), by = steps(wide, bay), columns = (bx + 1) * (by + 1), around = len + wide + len + wide;
   const lines = (by + 1) * len + (bx + 1) * wide;
 
   // The frame, storey by storey: a slab and its beams over each; columns sized by the slabs above them.
@@ -85,7 +87,8 @@ export function blockQuantities(input: ArchitectInput): Map<string, number> {
   const Wl = K.walls;
   let facade = 0;
   for (let f = 0; f < n; f++) facade += around * storey;
-  const solid = facade * (1 - Wl.glazed), glass = facade - solid;
+  const glazedShare = input.glassShare === undefined ? Wl.glazed : input.glassShare;
+  const solid = facade * (1 - glazedShare), glass = facade - solid;
   const coreFace = Wl.coreRun * sqm * storey, brickwork = solid * Wl.outer + coreFace * Wl.core, plaster = solid + solid + coreFace + coreFace;
 
   // Cement, sand and aggregate a cubic metre first, then by the volumes.
@@ -145,10 +148,14 @@ export function blockQuantities(input: ArchitectInput): Map<string, number> {
   const up1 = flight(storey), down1 = flight(deep);
 
   // The plot: the margins round the floor, lengthened for the cars in the open.
-  const margin = tall || plate > S2.plateSqm ? K.margin.high : K.margin.m, plotB = wide + margin + margin;
-  const plotL = len + margin + margin + (carsOpen * P.open) / plotB;
-  const tons = steps((shopSqm * K.carpet.share) / K.hvac.shops + (officeSqm * K.carpet.share) / K.hvac.offices, 1);
-  const commons = sqm * K.commons.share, carpet = sqm * K.carpet.share, below = basements * plate;
+  // The professional's own plot, its longer side taken along the floor's length (EST10b).
+  const margin = tall || plate > S2.plateSqm ? K.margin.high : K.margin.m;
+  let plotB = wide + margin + margin, plotL = len + margin + margin + (carsOpen * P.open) / plotB;
+  if (input.plot) { const a = input.plot.l, c = input.plot.b; plotL = a > c ? a : c; plotB = a > c ? c : a; }
+  // The common areas: the professional's share or the rule's; the walls and shafts keep the share the rules leave them, the tenants' floors the rest.
+  const shafts = 1 - K.carpet.share - K.commons.share, commonShare = input.commonsShare ?? K.commons.share, carpetShare = 1 - shafts - commonShare;
+  const tons = steps((shopSqm * carpetShare) / K.hvac.shops + (officeSqm * carpetShare) / K.hvac.offices, 1);
+  const commons = sqm * commonShare, carpet = sqm * carpetShare, below = basements * plate;
 
   return new Map<string, number>([
     ['plate', plate], ['slabs', plate * S], ['built', sqm],

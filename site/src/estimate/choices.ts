@@ -31,8 +31,10 @@ export type EstimateItem =
   | 'assumed:points'
   /** The whole home's rooms in the Rooms and Doors and windows assumptions, the below-Code checks and the typed-sizes note. */
   | 'assumed:home'
-  /** A new house's plot and the city's sewer. */
+  /** A new house's plot and the city's sewer; a commercial building's plot (EST10b). */
   | 'plot'
+  /** The city's sewer alone: a commercial building keeps its plot (EST10b). */
+  | 'sewer'
   /** A house's floors, or the floors being added. */
   | 'floors'
   /** Flat or house: a new house or an extension is a house. */
@@ -74,8 +76,12 @@ export const ESTIMATE_CHOICES: ChoiceRule[] = [
     rulesOut: [{ id: 'assumed:points', what: 'The electrical points, in the assumptions: painting does not reach the wiring' }],
   },
   {
-    choice: 'fld-work', when: 'A renovation, or one part of it', holds: (s) => !!s.kind && s.kind !== 'build',
+    choice: 'fld-work', when: 'A renovation, an extension, interiors or a factory shed', holds: (s) => !!s.kind && s.kind !== 'build' && s.kind !== 'commercial',
     rulesOut: [{ id: 'plot', what: 'The plot and the city’s sewer' }],
+  },
+  {
+    choice: 'fld-work', when: 'A commercial building', holds: (s) => s.kind === 'commercial',
+    rulesOut: [{ id: 'sewer', what: 'The city’s sewer: its own plot stays' }],
   },
   {
     choice: 'fld-work', when: 'A renovation, or one part of it', holds: (s) => !!s.kind && !builds(s.kind),
@@ -119,6 +125,7 @@ export function fitted(s: PlanState): PlanState {
   if (out.has('balcony')) drop('balcony');
   if (out.has('baths')) drop('baths');
   if (out.has('plot')) { if (s.plot.l || s.plot.b) set('plot', PLOT_BLANK); set('sewer', false); }
+  if (out.has('sewer')) set('sewer', false);
   if (out.has('floors')) drop('floors');
   if (out.has('home')) drop('home');
   return changed ? x : s;
