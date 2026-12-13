@@ -39,12 +39,14 @@ describe('fictional case P, month by month', () => {
   });
   it('April 2027, the first instalment, and May', () => {
     // Sales 1,00,00,000 × 70% ÷ 12 = 5,83,333.33; materials 4,08,333.33; fixed 12,60,000 ÷ 12 = 1,05,000; before interest
-    // 70,000. The first instalment 16,14,212.33 ÷ 48 = 33,629.42, with the month's interest 13,451.77; left 70,000 − 2,750 −
-    // 13,451.77 − 33,629.42 = 20,168.81. May: interest on 15,80,582.91, 13,171.52; left 20,449.05.
+    // 70,000. CONV3: the limit moves with the business, 3,00,000 × 70/60 = 3,50,000 this year, its interest 3,50,000 × 11%
+    // ÷ 12 = 3,208.33. The first instalment 16,14,212.33 ÷ 48 = 33,629.42, with the month's interest 13,451.77; left
+    // 70,000 − 3,208.33 − 13,451.77 − 33,629.42 = 19,710.47 (from the unrounded loan, 16,14,212.3288). May: interest on 15,80,582.91, 13,171.52; left 19,990.72.
     const a = row(m, '2027-04'), b = row(m, '2027-05');
     near(a.sales, 583333.33); near(a.variable, 408333.33); near(a.fixed, 105000); near(a.pbdit, 70000);
-    near(a.tlInterest, 13451.77); near(a.tlPrincipal, 33629.42); near(a.left, 20168.81);
-    near(b.tlInterest, 13171.52); near(b.left, 20449.05);
+    near(a.wcInterest, 3208.33);
+    near(a.tlInterest, 13451.77); near(a.tlPrincipal, 33629.42); near(a.left, 19710.47);
+    near(b.tlInterest, 13171.52); near(b.left, 19990.72);
   });
   it('the total since the first sale runs on, and its lowest is the first month', () => {
     // 33,798.23 × 3 = 1,01,394.69 by March; every month after adds more than nothing.
@@ -53,10 +55,11 @@ describe('fictional case P, month by month', () => {
     expect(m.lowest.month).toBe('2027-01');
   });
   it('the least any month leaves is April 2027, the first instalment', () => {
-    // January to March leave 33,798.23 each; April 20,168.81; after it the principal stays 33,629.42 and the interest falls
-    // by 33,629.42 × 10 ÷ 1200 = 280.25 a month, so each month leaves more: May 20,449.05 (above).
-    expect(m.least.month).toBe('2027-04'); near(m.least.left, 20168.81);
-    near(row(m, '2027-04').cash, 67250); near(row(m, '2027-04').due, 47081.19);
+    // January to March leave 33,798.23 each; April 19,710.47; after it the principal stays 33,629.42 and the interest falls
+    // by 33,629.42 × 10 ÷ 1200 = 280.25 a month, so each month leaves more: May 19,990.72 (above); from April 2028 the
+    // limit's 4,00,000 costs 458.33 a month more, while the business earns 70,000 more before interest a month at 80%.
+    expect(m.least.month).toBe('2027-04'); near(m.least.left, 19710.47);
+    near(row(m, '2027-04').cash, 66791.67); near(row(m, '2027-04').due, 47081.19);
   });
 });
 

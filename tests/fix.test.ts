@@ -50,7 +50,8 @@ const slabTax = (x: number) => {
  * depreciation for five months and the tax's at half the rate (under 180 days in use), the limit's interest for five
  * months; the loan's interest on the loan less 0 to 4 instalments. A later year: use 70% then 80%, fixed costs up 5% a
  * year, depreciation on what is left in the books (10%, 15%) and for tax (half the rate in the first year), the limit's
- * interest for the year, the loan's interest after 5 + 12(k − 2) to 16 + 12(k − 2) instalments. Tax on the profit for tax
+ * interest for the year, the limit moving with the use as the gap it funds does (CONV3, D-POL-72: × 70/60, then × 80/60),
+ * the loan's interest after 5 + 12(k − 2) to 16 + 12(k − 2) instalments. Tax on the profit for tax
  * (the books' depreciation added back, the tax's taken off); used only where no loss of an earlier year is left to set off. */
 function dscrIn(k: number, price: number, p: number, n: number) {
   const first = k === 1, f = inAssets(p), months = first ? 5 : 12, use = first ? 0.6 : Math.min(80, 50 + 10 * k) / 100;
@@ -58,7 +59,7 @@ function dscrIn(k: number, price: number, p: number, n: number) {
   const dep = first ? (500000 + 3750000) * (5 / 12) * f : (5000000 * (1 - (0.1 * 5) / 12) * 0.9 ** (k - 2) * 0.1 + 25000000 * (1 - (0.15 * 5) / 12) * 0.85 ** (k - 2) * 0.15) * f;
   const taxDep = first ? (250000 + 1875000) * f : (5000000 * 0.95 * 0.9 ** (k - 2) * 0.1 + 25000000 * 0.925 * 0.85 ** (k - 2) * 0.15) * f;
   const interest = js.reduce((t, j) => t + left(p, n, j) * i, 0);
-  const pbt = 10000 * months * use * price * 0.4 - (12000000 * 1.05 ** (k - 1) * months) / 12 - dep - interest - (5300000 * 0.093 * months) / 12;
+  const pbt = 10000 * months * use * price * 0.4 - (12000000 * 1.05 ** (k - 1) * months) / 12 - dep - interest - (5300000 * (use / 0.6) * 0.093 * months) / 12;
   return (pbt - slabTax(pbt + dep - taxDep) + dep + interest) / (interest + left(p, n, j0) - left(p, n, j0 + months));
 }
 
@@ -105,7 +106,7 @@ describe('the fix beside the miss (OR2)', () => {
     }
   });
 
-  it('at ₹600 a widget, six levels miss and one fix now meets them all: 10 years and ₹1,86,50,000; the part year shown', () => {
+  it('at ₹600 a widget, six levels miss and one fix now meets them all: 10 years and ₹1,80,30,000; the part year shown', () => {
     // Under D-UX-350 no fix was offered here: interest cover was judged in the five months of 2026-27, about 0.03, and
     // neither the loan nor the repayment could lift it. Judged from 2027-28 (D-POL-47), the part year is shown, never
     // judged: 1,80,00,000 of sales × 40% = 72,00,000 less 50,00,000 fixed and 17,82,270.03 of depreciation = 4,17,730.03,
@@ -125,16 +126,17 @@ describe('the fix beside the miss (OR2)', () => {
     expect([cr?.meets, cr?.fy, cr?.partFirst?.fy, cr?.partFirst?.months]).toEqual([true, '2027-28', '2026-27', 5]);
     expect(cr?.partFirst?.value).toBeCloseTo((y0.currentAssets + y0.cash) / (y0.wcLoan + y0.creditors), 9);
     expect(cr?.partFirst?.value).toBeLessThan(cr?.level as number);
-    expect(f.fixes.map((k) => [k.instalments.needed, k.loan.needed, k.loan.more])).toEqual([[120, 18650000, 6300787.5]]);
-    expect(6350000 - (6350000 * 9.3) / 1200).toBe(6300787.5);
-    // The DSCR of 2035-36 binds the loan, by hand: 1.25032 at ₹1,86,50,000, 1.24967 at ₹10,000 more, under 1.25. Its
+    expect(f.fixes.map((k) => [k.instalments.needed, k.loan.needed, k.loan.more])).toEqual([[120, 18030000, 6915982.5]]);
+    expect(6970000 - (6970000 * 9.3) / 1200).toBe(6915982.5);
+    // The DSCR of 2035-36 binds the loan, by hand: 1.25035 at ₹1,80,30,000, 1.24967 at ₹10,000 more, under 1.25 (₹1,86,50,000
+    // with the limit held as asked; CONV3 grows it with the use, 53,00,000 × 80/60 by then, and its interest with it). Its
     // year's fixed costs, 1,20,00,000 × 1.05⁹, against flat prices make it the lowest year.
-    expect([dscrIn(10, 600, 18650000, 120).toFixed(5), dscrIn(10, 600, 18660000, 120).toFixed(5)]).toEqual(['1.25032', '1.24967']);
-    const y = { ...x, loan: { ...x.loan, amount: 18650000, instalments: 120 } }, d = diagnose(projectReport(y) as Report, y);
+    expect([dscrIn(10, 600, 18030000, 120).toFixed(5), dscrIn(10, 600, 18040000, 120).toFixed(5)]).toEqual(['1.25035', '1.24967']);
+    const y = { ...x, loan: { ...x.loan, amount: 18030000, instalments: 120 } }, d = diagnose(projectReport(y) as Report, y);
     expect(d.misses).toEqual([]);
     const low = d.checks.find((c) => c.id === 'dscrLowest');
     expect(low?.fy).toBe('2035-36');
-    expect(low?.worst).toBeCloseTo(dscrIn(10, 600, 18650000, 120), 9);
+    expect(low?.worst).toBeCloseTo(dscrIn(10, 600, 18030000, 120), 9);
   });
 
   it('offers none when the repayment and the loan cannot meet a level missed: interest cover at ₹350, the first full year selling below its costs', () => {

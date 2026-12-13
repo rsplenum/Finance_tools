@@ -22,7 +22,7 @@
  * The cash available, by hand too (`byHand` below, first principles, never the engine; SIM1p, D-POL-47). Sales start in
  * May 2027 (one month after the loan), so 2027-28 has 11 months. Each year: sales 10,000 × ₹1,500 × use (60%, 70%, 80%,
  * 80%) × its months; PBDIT 40% of them less the fixed costs × 1.05^k × months/12; working-capital interest 53,00,000 ×
- * 9.3% × months/12. April's interest, 1,93,750, goes into the assets by cost: building 50,00,000 + 32,291.67, machinery
+ * 9.3% × months/12, the limit moving with the use as the gap it funds does (CONV3, D-POL-72: × 70/60, then × 80/60). April's interest, 1,93,750, goes into the assets by cost: building 50,00,000 + 32,291.67, machinery
  * 2,50,00,000 + 1,61,458.33. The books charge 10% and 15% of them for 11 months in 2027-28 (39,20,993.92), then on their
  * own written-down value; the tax charges the full rate in 2027-28 (1 May 2027 to 1 April 2028 is 336 days, over 180):
  * 42,77,447.92. The profit the tax sees is PBDIT − tax depreciation − term-loan interest − working-capital interest, taxed
@@ -32,9 +32,10 @@
  * working-capital interest − tax. At ₹3.22 crore of fixed costs, equal principal: 2027-28 PBDIT 3,96,00,000 −
  * 2,95,16,666.67 = 1,00,83,333.33; term-loan interest 9,68,750 + 0.775% × (6 × 2,50,00,000 − 6,94,444.44 × 15) =
  * 20,50,520.83; taxable 1,00,83,333.33 − 42,77,447.92 − 20,50,520.83 − 4,51,825 = 33,03,539.58; tax by the slabs
- * 20,000 + 40,000 + 60,000 + 80,000 + 1,00,000 + 30% × 9,03,539.58 = 5,71,061.87, with cess 5,93,904.35; cash available 1,00,83,333.33 − 4,51,825 − 5,93,904.35 = 90,37,603.98. Then 1,27,05,070.77 and 1,57,70,782.71: in all
- * 3,75,13,457.46 over 2,52,73,437.50 = 1.4843. EMI: 90,40,629.65 + 1,27,28,806.09 + 1,57,96,281.97 = 3,75,65,717.71 over
- * 2,49,23,405.30 = 1.5072.
+ * 20,000 + 40,000 + 60,000 + 80,000 + 1,00,000 + 30% × 9,03,539.58 = 5,71,061.87, with cess 5,93,904.35; cash available 1,00,83,333.33 − 4,51,825 − 5,93,904.35 = 90,37,603.98. Then 1,26,52,396.19 and 1,56,65,433.55 (the limit's
+ * rise, 82,150 and 1,64,300 more interest, less its tax): in all 3,73,55,433.72 over 2,52,73,437.50 = 1.4781. EMI:
+ * 90,40,629.65 + 1,26,76,131.51 + 1,56,90,932.81 = 3,74,07,693.96 over 2,49,23,405.30 = 1.5009 (1.4843 and 1.5072 with the
+ * limit held as asked; at ₹3.20 crore equal principal's 1.4940 now misses, so ₹3.18 crore, 1.5099, shows it meeting).
  */
 import { describe, it, expect } from 'vitest';
 import { F } from './fix.test';
@@ -80,7 +81,8 @@ const byHand = (fixedCosts: number, way: Way) => {
   const heads = [[5000000, 0.1], [25000000, 0.15]].map(([cost, rate]) => ({ rate, books: cost + (P * i * cost) / 30000000, tax: cost + (P * i * cost) / 30000000 }));
   const months = [11, 12, 12, 12], use = [0.6, 0.7, 0.8, 0.8];
   return months.map((m, k) => {
-    const pbdit = 0.4 * 10000 * 1500 * use[k] * m - (fixedCosts * 1.05 ** k * m) / 12, wc = (5300000 * 0.093 * m) / 12;
+    // CONV3 (D-POL-72): the limit moves with the use, as the gap it funds does: × 70/60, then × 80/60.
+    const pbdit = 0.4 * 10000 * 1500 * use[k] * m - (fixedCosts * 1.05 ** k * m) / 12, wc = (5300000 * (use[k] / 0.6) * 0.093 * m) / 12;
     let taxDep = 0;
     for (const h of heads) {
       h.books -= h.books * h.rate * (k === 0 ? m / 12 : 1);
@@ -124,13 +126,13 @@ describe('the repayment compared (OR5)', () => {
     expect(ep.average!).toBeGreaterThan(1.5);
     expect(ep.report.without).toMatchObject({ fy: '2030-31' });
     expect(ep.report.without!.average).toBeCloseTo(withoutByHand(w, 'equal-principal'), 6);
-    // Wholly by hand (above): 3,75,13,457.46 over 2,52,73,437.50 = 1.4843; EMI 3,75,65,717.71 over 2,49,23,405.30 = 1.5072.
+    // Wholly by hand (above): 3,73,55,433.72 over 2,52,73,437.50 = 1.4781; EMI 3,74,07,693.96 over 2,49,23,405.30 = 1.5009.
     expect(ep.report.without!.average).toBeCloseTo(withoutAllByHand(32200000, 'equal-principal'), 10);
-    expect(ep.report.without!.average.toFixed(4)).toBe('1.4843');
+    expect(ep.report.without!.average.toFixed(4)).toBe('1.4781');
     expect(ep.misses).toEqual(['dscrAverage']);
     expect(emi.report.without!.average).toBeCloseTo(withoutByHand(w, 'emi'), 6);
     expect(emi.report.without!.average).toBeCloseTo(withoutAllByHand(32200000, 'emi'), 10);
-    expect(emi.report.without!.average.toFixed(4)).toBe('1.5072');
+    expect(emi.report.without!.average.toFixed(4)).toBe('1.5009');
     expect(emi.misses).toEqual([]);
     // The hand function's service before 2030-31 is the hand-worked one above.
     for (const way of ['equal-principal', 'emi'] as const)
@@ -149,13 +151,13 @@ describe('the repayment compared (OR5)', () => {
   });
 
   it('proposes equal principal when it meets, stepped when only it meets, and none when every way misses', () => {
-    expect(compareRepayments(G(32000000))!.proposed?.style).toBe('equal-principal');
+    expect(compareRepayments(G(31800000))!.proposed?.style).toBe('equal-principal');
     // The fixed-asset cover the user set at 1.00 (BEN1): only the stepped way's average without 2030-31 clears 1.50. (Its
     // cover of 1.2089 in 2027-28, above, now meets the 1.20 too: the cover set by the user no longer decides it.)
     const st = compareRepayments(G(32400000), { facr: 1 })!;
     expect(st.ways.map((k) => k.misses)).toEqual([['dscrAverage'], ['dscrAverage'], []]);
     for (const k of st.ways) expect(k.report.without!.average).toBeCloseTo(withoutAllByHand(32400000, k.style), 10);
-    expect(st.ways.map((k) => k.report.without!.average.toFixed(4))).toEqual(['1.4684', '1.4911', '1.5131']);
+    expect(st.ways.map((k) => k.report.without!.average.toFixed(4))).toEqual(['1.4621', '1.4848', '1.5066']);
     expect(st.proposed?.style).toBe('stepped');
     expect(compareRepayments(G(34000000))!.proposed).toBeUndefined();
     // At ₹3.30 crore every way misses the average without 2030-31; equal principal the lowest year too. The month of
@@ -163,14 +165,14 @@ describe('the repayment compared (OR5)', () => {
     // machinery (D-POL-47), claimed through their depreciation. 2028-29 by hand: PBDIT 40% × 12,60,00,000 − 3,30,00,000 ×
     // 1.05 = 1,57,50,000; tax depreciation 10% × 50,32,291.67 × 0.9 + 15% × 2,51,61,458.33 × 0.85 = 4,52,906.25 +
     // 32,08,085.94 = 36,60,992.19; term-loan interest 0.775% × (12 × 2,50,00,000 − 6,94,444.44 × (6 + … + 17 = 138)) =
-    // 15,82,291.67; working-capital interest 4,92,900. The tax sees 1,00,13,816.15, just over ₹1 crore: marginal relief holds
-    // the 15% surcharge to the tax at ₹1 crore with 10% (25,80,000 × 1.10 = 28,38,000) plus the 13,816.15 above it,
-    // 28,51,816.15, with cess 29,65,888.79. Cash available 1,57,50,000 − 4,92,900 − 29,65,888.79 = 1,22,91,211.21, over the
-    // hand-worked 99,15,625 = 1.2396. Stepped no longer misses the fixed-asset cover (1.2089, above).
+    // 15,82,291.67; working-capital interest on the limit grown to 70/60 of 53,00,000 (CONV3), 5,75,050. The tax sees
+    // 99,31,666.15, under ₹1 crore: the slabs 3,00,000 + 30% × 75,31,666.15 = 25,59,499.85, the 10% surcharge 28,15,449.83,
+    // with cess 29,28,067.82. Cash available 1,57,50,000 − 5,75,050 − 29,28,067.82 = 1,22,46,882.18, over the hand-worked
+    // 99,15,625 = 1.2351 (1.2396 with the limit held as asked). Stepped no longer misses the fixed-asset cover (1.2089, above).
     const all = compareRepayments(G(33000000))!, ep = all.ways[0];
-    expect(12291211.21 / BY_HAND['equal-principal'].service).toBeCloseTo(ep.lowest!.dscr, 8);
-    expect(byHand(33000000, 'equal-principal')[1].available).toBeCloseTo(12291211.21, 2);
-    expect(ep.lowest!.dscr.toFixed(4)).toBe('1.2396');
+    expect(12246882.18 / BY_HAND['equal-principal'].service).toBeCloseTo(ep.lowest!.dscr, 8);
+    expect(byHand(33000000, 'equal-principal')[1].available).toBeCloseTo(12246882.18, 2);
+    expect(ep.lowest!.dscr.toFixed(4)).toBe('1.2351');
     expect(ep.report.without!.average).toBeCloseTo(withoutByHand(all, 'equal-principal'), 6);
     expect(ep.report.without!.average).toBeCloseTo(withoutAllByHand(33000000, 'equal-principal'), 10);
     expect(all.ways.map((k) => k.misses)).toEqual([['dscrAverage', 'dscrLowest'], ['dscrAverage'], ['dscrAverage']]);

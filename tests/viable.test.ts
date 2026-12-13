@@ -162,7 +162,7 @@ describe('case P at ₹150 a unit: the drivers and PMEGP', () => {
   it('the price that meets, and the use of the capacity beyond full', () => {
     expect(v.meets).toBe(false);
     expect([misses({ ...P, price: s.price?.needed }), misses({ ...P, price: 150 * (1 + (s.tenths - 1) / 1000) }).length > 0]).toEqual([[], true]);
-    expect((s.use?.needed ?? []).map((x, k) => x / (s.use?.now[k] as number))).toEqual((s.use?.now ?? []).map(() => 1 + s.tenths / 1000));
+    expect((s.use?.needed ?? []).map((x, k) => x / (s.use?.now[k] as number))).toEqual((s.use?.now ?? []).map(() => expect.closeTo(1 + s.tenths / 1000, 12)));
     expect([s.use?.overFull, s.use?.overMost]).toEqual([true, true]);
   });
   it('a smaller loan stays above the margin money set off against it', () => {

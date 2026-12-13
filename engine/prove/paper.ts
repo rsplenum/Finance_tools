@@ -68,7 +68,7 @@ export interface Paper {
   /** The project's own flows, as the paper prints them (NPV1, D-POL-17): the margin for working capital in its cost, each
    * year's flow, the value at the end and the net fixed assets in it (SIM22b). */
   worth?: { margin: number; flows: { fy: string; amount: number }[]; end: number; netBlock: number };
-  /** The engine's sentence on a limit far above the largest full year's gap, when it says one (D-POL-50): the paper must
+  /** The engine's sentence on a limit far above the gap it funds, when it says one (D-POL-50): the paper must
    * print it for the examiner's question 10 to be quiet. */
   aboveGap?: string;
   /** A proprietor's paper (DRAW, D-POL-52), with the drawings a month the engine was given, if any: question 14 asks of

@@ -12,13 +12,13 @@ Dated 03-12-2026. Every accounting, tax and lending convention the engines use: 
 
 | | Right | Wrong | A choice | Not sure | Rows |
 |---|---|---|---|---|---|
-| The project report | 12 | 5 | 18 | 7 | 42 |
+| The project report | 13 | 4 | 18 | 7 | 42 |
 | The DSCR | 7 | 1 | 10 | 1 | 19 |
 | The CMA | 3 | 2 | 7 | 1 | 13 |
 | The projections | 2 | 0 | 3 | 0 | 5 |
 | The eligibility | 2 | 0 | 5 | 0 | 7 |
 | The tax, shared | 4 | 0 | 3 | 2 | 9 |
-| **All** | **30** | **8** | **46** | **11** | **95** |
+| **All** | **31** | **7** | **46** | **11** | **95** |
 
 A row with two words is counted by its first.
 
@@ -59,7 +59,7 @@ A row with two words is counted by its first.
 | 31 | Debtors | Sales for the days typed, without GST | Practice | A choice, said (with 29) |
 | 32 | Creditors | All variable costs for the days typed | The CMA counts creditors against materials only (row 68). Wages and power are not bought on credit | A choice, ask (Q5): too many creditors makes the need look smaller |
 | 33 | The limit worked out | The lower of 75% of (stock + debtors) less creditors, and 20% of sales | RBI-CF para 144: "in accordance with the Board approved policy" (C1). RBI-MSME para 6.1 names the Nayak circular; it prints no 25%, 20% or ₹5 crore. Tandon's 75% not opened | Not sure: the figures stay marked unverified. A source to find, not a CA's |
-| 34 | The limit over the years | As asked in year 1, fully used, flat while sales, stock and debtors grow | `loan-cash-model` rule 6: working-capital interest grows with the business | **Wrong** by our own rule: CONV3 (an open cell) |
+| 34 | The limit over the years | Since CONV3 (13-12-2026, D-POL-72): each year's limit is the limit asked × that year's gap ÷ the first full year's gap (stock + debtors − creditors), never below the limit asked, drawn in full, its interest on it; the guarantee fee and the margin on the limit asked. Was: as asked in year 1, flat while sales, stock and debtors grow | `loan-cash-model` rule 6: working-capital interest grows with the business | Right |
 | 35 | Drawing power | Not worked: the limit is taken as usable | RBI-CF: no rule found | A choice, said; CMA4 plans it |
 | 36 | Working-capital interest in the DSCR | A cost, never added back, never debt service | Common method (D1) | A choice, settled |
 | 37 | Prices and costs over the years | Price held; fixed costs grow 5% a year; variable costs keep their share of sales | None: a stated assumption | A choice, ask (Q6): one figure in today's rupees beside another that inflates squeezes every margin, year after year |
@@ -106,7 +106,7 @@ A row with two words is counted by its first.
 | 68 | Days | Stock on cost of sales, debtors on sales, creditors on materials used; 365 days | Practice | A choice, said |
 | 69 | The turnover method | Need 25% of sales, own 5%, the limit the lower of need less margin and need less net working capital; ₹5 crore flagged | RBI-MSME para 6.1 only names the circular (row 33) | Not sure: a source to find |
 | 70 | The benchmarks | Current ratio 1.10 (1.00 at renewal), outside debt 5 to 6 times net worth, and the rest | Rahul's levels; no public source | A choice, settled: a lender's own |
-| 71 | Interest in the plan | Held as typed while more sales raise the borrowing | `loan-cash-model` rule 6 | **Wrong** by our own rule: CONV3 |
+| 71 | Interest in the plan | Held as typed while more sales raise the borrowing | `loan-cash-model` rule 6 | **Wrong** by our own rule: CONV3b |
 | 72 | Losses of the audited years | Not carried into the years ahead | IT s.112(1): eight years | **Wrong**: TAX1 (its Left). Errs careful |
 | 73 | Term loans due within 12 months, in the years ahead | Held as typed | Arithmetic of a schedule the CMA does not have | A choice, said |
 | 74 | Tax by who runs the business | The shared function, when said | T10 to T12 | Right |
@@ -182,7 +182,8 @@ A row with two words is counted by its first.
 |---|---|---|
 | CONV1 (done, 12-12-2026) | **Done** with CONV4, see `docs/rows/CONV1.md`. Was: **A subsidy lowers the cost the tax depreciates** (row 20): the report, and the DSCR where a subsidy is typed; a worked case by hand, with and without | S, high (money) |
 | CONV2 | **One definition a ratio, in the report and the CMA** (rows 40 to 42): the instalments due within 12 months in current liabilities; interest cover on Rahul's answer to Q8; debt to equity. Moves worked figures: `npm run map:take` | M, high |
-| CONV3 | **The limit and its interest grow with the business** (rows 34, 71): the report's limit worked again each year; the CMA plan's interest moving with its borrowing | M, high |
+| CONV3 (report half done, 13-12-2026) | **Done** for row 34 (D-POL-72): the report's limit grows with the gap, drawn in full, its interest on it. Row 71 is CONV3b | M, high |
+| CONV3b | **The CMA plan's interest moves with its borrowing** (row 71): `engine/cma-plan.ts` holds interest as typed while more sales raise the bank borrowing and a longer term lowers what falls due | M, high |
 | CONV4 (done in CONV1, 12-12-2026) | **Done**: the surcharge. Was: **The flat rate above ₹1 crore** (row 53): the surcharge, or words that say the rate is a firm's below ₹1 crore | S |
 | LAW1 | Rows 10 and 52 are its breaks 3 and 6: already its row | (its own) |
 | TAX1 | Row 72 is in its Left | (its own) |

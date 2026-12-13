@@ -4433,7 +4433,8 @@
             "id": "sample-metals.loan",
             "name": "the term loan in Balanced",
             "as": "rupees",
-            "value": 7145000
+            "value": 7335000,
+            "was": [7145000]
           }
         ]
       },

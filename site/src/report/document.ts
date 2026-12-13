@@ -415,7 +415,7 @@ function whoPays(v: NonNullable<ReportPreview['view']>): Block | undefined {
     rows: rows.map((r) => ({ label: r.label.replace(/ \([\d.]+%\)$/, '').replace(/:.*$/, ''), value: r.n?.[0] ?? 0, text: r.values[0], ...(r === own ? { sets: true } : {}) })) } };
 }
 
-/** D-POL-50, said once on a paper: the limit asked and the largest full year's gap on one scale (drawn in the PDF; the
+/** D-POL-50, said once on a paper: the limit asked and the gap it funds in a full first year on one scale (drawn in the PDF; the
  *  Word and Excel copies keep the sentence, which holds every figure), then the engine's sentence. */
 /** SIM22e: under the working-capital table, beside a limit typed, the limit this site would work out and which of the two
  *  it takes (`besideLine`, the page's words under the limit box). */
@@ -426,7 +426,7 @@ function aboveGapBlocks(p: ReportPreview): Block[] {
   if (!a) return [];
   return [
     ...(a.times !== undefined ? [{ kind: 'limits', drawn: true, limits: { title: 'The working-capital limit against the gap it funds', unit: 'Rupees', setsName: `${a.times.toFixed(2)} times the gap`,
-      rows: [{ label: 'Limit asked', value: a.limit, text: inr(a.limit), sets: true }, { label: `Largest gap, ${a.fy}`, value: a.gap, text: inr(a.gap) }] } } as Block] : []),
+      rows: [{ label: 'Limit asked', value: a.limit, text: inr(a.limit), sets: true }, { label: `Gap, a full year at ${a.fy}’s rate`, value: a.gap, text: inr(a.gap) }] } } as Block] : []),
     { kind: 'text', text: a.text },
   ];
 }

@@ -336,3 +336,8 @@ Traps met in earlier sessions, moved out of `docs/HANDOFF.md` on 04-10-2026 so t
 - The estimate's view (`plan-model.ts` `viewOf`) reads rooms, a programme and a drawing for every kind: a kind with no rooms (the factory shed) crashed the page only at the last step, which no unit test reached. Walk a new kind to its estimate in a browser, and add a `planPreview` test for it.
 - A scripted replace that renames `E.heads[h]` to `headName(h)` also rewrote `headName`'s own body into a call to itself: exclude the definition from a blanket replace.
 - `architect-rules.ts` is read by the page's first script and may import only `architect.json`, units and types (UXR7): no `inr`, no `round2`; group figures inline and list it as a skip in `docs/twins.json`.
+
+## CONV3 (13-12-2026): the report's limit grows with the business
+- **A later year's figure moves with the limit** (`engine/report.ts` `limits`): each year's interest is `limit × gap_k ÷ gap_0 × rate`, and the rise is drawn as cash. A hand check of any year after the first must grow the limit too; for a firm the profit after tax falls by the extra interest × 0.688 and the cash gains the rise less that. A limit above the gap grows in proportion; a nil first gap holds it as asked.
+- **The solver's whole-years plan is not its least** (`engine/solve.ts`, D-POL-24): the whole-years step runs after the trim, so a test of "the least" reads `p.least?.moves ?? p.moves`. Trimming again after it moved TWIN2's figures; kept as is.
+- **`npm run map:take` cannot write a row of `docs/twins.json` spread over lines**: set `value` and `was` there by hand, then `npm run twins`; a comment that quotes an old figure is a violation, so word it without the figure.

@@ -372,17 +372,17 @@ export function workedBars(s: ReportState): { unit: string; rows: { key: string;
     { key: 'need', label: `${share}% of stock and debtors, less creditors`, n: w.need, text: `₹${inr(w.need)}`, main: needLow },
     { key: 'turnover', label: `${bank}% of a full first year’s sales`, n: w.turnover, text: `₹${inr(w.turnover)}`, main: !needLow }] };
 }
-/** D-POL-50 on the page, under the limit asked: the limit and the largest full year's gap on one scale, and one line of
+/** D-POL-50 on the page, under the limit asked: the limit and the gap it funds in a full first year on one scale, and one line of
  *  what the rest costs. Words only; every figure is the engine's (`limitAboveGap`, worked twice there). */
 export function aboveGapView(a: AboveGap): { unit: string; rows: { key: string; label: string; n: number; text: string; main?: boolean; testid?: string }[]; line: string } {
   const rate = `${+a.ratePct.toFixed(2)}%`;
   return a.times === undefined
-    ? { unit: 'No full year has stock and debtors above creditors.', rows: [{ key: 'limit', label: 'The limit you ask for', n: a.limit, text: `₹${inr(a.limit)}`, main: true }],
+    ? { unit: 'No year has stock and debtors above creditors.', rows: [{ key: 'limit', label: 'The limit you ask for', n: a.limit, text: `₹${inr(a.limit)}`, main: true }],
       line: `Drawn in full, as the report takes it, all of it sits as cash and costs ₹${inr(a.interest)} a year in interest at ${rate}. Your limit stands; the paper says this once.` }
-    : { unit: `The limit is ${a.times.toFixed(2)} times the largest gap of any full year.`, rows: [
+    : { unit: `The limit is ${a.times.toFixed(2)} times the gap it funds in a full first year, and moves with that gap each year.`, rows: [
       { key: 'limit', label: 'The limit you ask for', n: a.limit, text: `₹${inr(a.limit)}`, main: true, testid: 'rep-above-limit' },
-      { key: 'gap', label: `Stock and debtors less creditors, ${a.fy}`, n: a.gap, text: `₹${inr(a.gap)}`, testid: 'rep-above-gap' }],
-      line: `₹${inr(a.unused)} of it is more than the business holds. Drawn in full, as the report takes it, that part sits as cash and costs at least ₹${inr(a.interest)} a year in interest at ${rate}. Your limit stands; the paper says this once.` };
+      { key: 'gap', label: `Stock and debtors less creditors, a full year at ${a.fy}’s rate`, n: a.gap, text: `₹${inr(a.gap)}`, testid: 'rep-above-gap' }],
+      line: `At least ₹${inr(a.unused)} of it is more than the business holds, in every year. Drawn in full, as the report takes it, that part sits as cash and costs at least ₹${inr(a.interest)} a year in interest at ${rate}. Your limit stands; the paper says this once.` };
 }
 /** The limit worked out, in words with the two figures it is the lower of (D-UX-112); figures from engine/report.ts. */
 export function workedLine(s: ReportState): string | undefined {
@@ -878,7 +878,7 @@ export interface ReportPreview {
   /** How far from the benchmark (DSCR8d, D-12 points 3 and 9): the lowest year's break points and the DSCR over all
    *  borrowings, from `lenderReadings` (engine/what-if.ts), in the DSCR's own words (`breaksView`, `lenderLine`). */
   readings?: { breaks?: NonNullable<ReachView['breaks']>; all?: LenderLine; /** The level the lowest year over all borrowings falls below (D-POL-51). */ allBelow?: string };
-  /** A limit asked far above the largest full year's gap (D-POL-50): the engine's figures, each worked twice there, and its
+  /** A limit asked far above the gap it funds in a full first year (D-POL-50): the engine's figures, each worked twice there, and its
    *  sentence for the paper. Said once; the limit stands and no figure changes. */
   aboveGap?: AboveGap;
 }

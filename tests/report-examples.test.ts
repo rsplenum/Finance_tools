@@ -44,8 +44,10 @@
  *   4% cess): 96,391.05. Cash for repayment: 2,86,599.46 + 2,85,828.13 + 1,46,132.18 = 7,18,559.77; ÷ 3,86,890.21 = 1.86.
  *   Cost of the project: 20,00,000 + 78,750 + (5,32,602.74 − 3,52,849.32 = 1,79,753.42) = 22,58,503.42.
  * The later years go the same way in `byHand` below, apart from the engine: each year's use, fixed costs up 5%, the
- * written-down value, the interest month by month and the tax by borrower. Average DSCR, all cash over all debt service:
- * salon 2.71 (3.13 before drawings, less 6,00,000 ÷ 14,18,597.40 = 0.42), wholesaler 2.94, studio 2.99; the lowest is each first year.
+ * written-down value, the interest month by month, the limit moving with the use as the gap it funds does (CONV3: × 70/60,
+ * then × 80/60, its interest at the loan's rate) and the tax by borrower. Average DSCR, all cash over all debt service:
+ * salon 2.69 (3.11 before drawings, less 6,00,000 ÷ 14,18,597.40 = 0.42), wholesaler 2.90, studio 2.97 (2.71, 2.94 and
+ * 2.99 with the limit held as asked, before CONV3); the lowest is each first year.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { changedOf, inputOf, preview } from '../site/src/report/model';
@@ -78,7 +80,8 @@ function byHand(c: Case) {
     const depreciation = wdv.reduce((t, w) => { const d = w[0] * w[1]; w[0] -= d; return t + d; }, 0);
     let interest = 0;
     for (let m = 0; m < 12; m++) { const i = balance * r; interest += i; balance -= emi - i; }
-    const pbt = sales - variable - fixed - depreciation - interest - (limit * c.ratePct) / 100, tax = c.tax(pbt);
+    // CONV3 (D-POL-72): the limit moves with the gap it funds, a fixed share of the year's sales here, against the first year's.
+    const pbt = sales - variable - fixed - depreciation - interest - (limit * (use / 0.6) * c.ratePct) / 100, tax = c.tax(pbt);
     // DRAW (D-POL-54): a proprietor's drawings, twelve months of sales a year, out of the cash for the loan.
     const cash = pbt - tax + depreciation + interest - (c.drawingsMonth ?? 0) * 12;
     return { sales, ebitda: sales - variable - fixed, depreciation, interest, pbt, tax, cash, dscr: cash / (emi * 12) };
@@ -89,11 +92,11 @@ function byHand(c: Case) {
 const firm = (pbt: number) => Math.max(0, pbt) * 0.312, company = (pbt: number) => Math.max(0, pbt) * 0.22 * 1.1 * 1.04;
 const CASES: [string, Case, string[], string[]][] = [
   ['salon', { heads: [[800000, 15], [600000, 10]], full: (900 * 250 + 300 * 900) * 12, variablePct: 25, fixedMonth: 180000, loan: 1100000, ratePct: 10.5, tax: proprietorTax, drawingsMonth: 10000 },
-    ['35,64,000', '5,13,000', '1,87,425', '2,83,719', '1,07,164', '2,01,390', '1,97,265', '0', '3,71,854', '1.31'], ['₹15,49,291', '2.71', '1.31']],
+    ['35,64,000', '5,13,000', '1,87,425', '2,83,719', '1,07,164', '2,01,390', '1,97,265', '0', '3,71,854', '1.31'], ['₹15,49,291', '2.69', '1.31']],
   ['wholesale', { heads: [[1000000, 10], [400000, 10]], full: (20 * 55000 + 10 * 110000) * 12, variablePct: 87, fixedMonth: 110000, loan: 1000000, ratePct: 10, tax: firm },
-    ['1,58,40,000', '7,39,200', '1,45,000', '2,54,965', '92,696', '6,93,271', '4,32,176', '1,34,839', '5,35,034', '2.10'], ['₹20,58,647', '2.94', '2.10']],
+    ['1,58,40,000', '7,39,200', '1,45,000', '2,54,965', '92,696', '6,93,271', '4,32,176', '1,34,839', '5,35,034', '2.10'], ['₹20,58,647', '2.90', '2.10']],
   ['studio', { heads: [[500000, 10], [1500000, 15]], full: (6 * 120000 + 12 * 15000) * 12, variablePct: 35, fixedMonth: 280000, loan: 1500000, ratePct: 10.5, tax: company },
-    ['64,80,000', '8,52,000', '2,85,828', '3,86,890', '1,46,132', '3,52,849', '3,82,991', '96,391', '7,18,560', '1.86'], ['₹22,58,503', '2.99', '1.86']],
+    ['64,80,000', '8,52,000', '2,85,828', '3,86,890', '1,46,132', '3,52,849', '3,82,991', '96,391', '7,18,560', '1.86'], ['₹22,58,503', '2.97', '1.86']],
 ];
 
 describe('the report’s worked-example library', () => {
