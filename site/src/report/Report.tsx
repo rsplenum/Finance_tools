@@ -1037,6 +1037,7 @@ function Answer({ s, p, cv, update, used, counts, undo, keep, answer, toBox, ok,
           {wordRest(verdict.work) && <span class="ans-rest"><span class="sr-only">:</span>{wordRest(verdict.work)}</span>}
           {cv && <><span class="sr-only">. </span><span data-testid="rep-carry-line"><Fig text={cv.line} /></span></>}
         </Headline>}
+        {p.loses && <p data-testid="rep-loses" class="mt-2 max-w-prose text-sm font-medium text-bad">{p.loses}</p>}
         {verdict && figures && p.checks && verdict.work.startsWith('Does not') && <a href="#benchmarks" data-testid="rep-to-ratios" class="mt-1 inline-block py-0.5 text-sm text-link underline underline-offset-4">Scroll to find out<span aria-hidden="true"> ↓</span></a>}
         {cv && <Carries c={cv} ready={false} said={!!verdict} add={() => update((x) => ({ ...x, loan: { ...x.loan, holidayInterest: 'added' } }))} />}
         {/* The project's worth beside the largest loan (NPV1): its value at the loan's rate and its return, then the

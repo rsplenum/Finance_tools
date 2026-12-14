@@ -371,14 +371,15 @@ describe('O19\'s review (30-11-2026)', () => {
     expect(sales.lowest?.n).toBeCloseTo(firstYear(198, 10), 6);
   });
 
-  it('point 1: costs the engine refuses mark the Costs box, never the plan, and show no limit', () => {
-    // 68% up 60% is 108.8% of sales: the engine refuses a variable cost of 100% or more.
+  it('point 1: costs past the sales are worked as a loss on every sale and fall short, never refused (FIND3)', () => {
+    // 68% up 60% is 108.8% of sales: each ₹100 sold loses ₹8.80 before any fixed cost. FIND3 (F5fa2): the engine works it
+    // and gives the verdict, where it once refused the Costs box; the limit follows the costs, as any lever's.
+    expect(68 * 1.6).toBeGreaterThan(100);
     const s = reportExample();
     const v = reportScenariosOf({ ...s, scenarios: [{ id: 'a', name: 'Costs', costsPct: '60' }, { id: 'b', name: 'Both', amount: '15 L', costsPct: '+60%' }] })!;
     for (const r of v.rows) {
-      expect(r.bad, r.id).toEqual([{ key: 'costsPct', said: LEVER_REFUSED.costsPct }]);
-      expect([r.needs, r.lowest, r.instalment], r.id).toEqual([[], undefined, undefined]);
-      expect(r.changes.map((c) => c.key), r.id).not.toContain('wcLimit');
+      expect([r.bad, r.needs, r.meets], r.id).toEqual([undefined, [], false]);
+      expect(r.lowest!.n, r.id).toBeLessThan(0);
     }
     // A rate or a tenure the schedule cannot work (70% threw, and 700 months) is asked again, never worked or thrown: the
     // page's own ranges (RATE_RANGE, TENURE_RANGE).
@@ -653,20 +654,25 @@ describe('O20\'s review of d7c1cd9 (30-11-2026)', () => {
 
 describe('O21\'s review of 3765fd9 (30-11-2026)', () => {
   it('A: a What if case the engine cannot work reads as not worked out, with the engine\'s reason, never as meeting', () => {
-    // Materials at 92% of sales: 10% higher is 101.2%, past the sales, which the engine refuses (rule 14). O21: "Costs 10%
-    // higher" and "All three at once" read "Meets every benchmark" ✓ beside "—".
-    expect(92 * 1.1).toBeGreaterThan(100);
-    const t = whatIfTable({ ...inputOf(reportExample()), variablePct: 92 })!;
-    const need = 'Materials and other variable costs, as a share of sales (%), below 100';
-    for (const id of ['costs', 'all']) {
-      const r = t.rows.find((x) => x.id === id)!;
+    // The rate at 59.5%: 1 and 2 points higher pass the 60% the schedule works (engine/schedule.ts), which the engine
+    // refuses (rule 14). O21: "Costs 10% higher" and "All three at once" read "Meets every benchmark" ✓ beside "—" when
+    // costs passed the sales; FIND3 works those as a loss on every sale, so the rate is the case the engine cannot work.
+    expect(59.5 + 1).toBeGreaterThan(60);
+    const x = inputOf({ ...reportExample(), loan: { ...reportExample().loan, ratePct: '59.5' } })!;
+    const t = whatIfTable(x)!;
+    const need = 'The term loan: its interest rate, 60% a year at most';
+    for (const id of ['rate', 'rate2', 'all']) {
+      const r = t.rows.find((y) => y.id === id)!;
       expect([r.lowest, r.misses, r.unworked], id).toEqual([undefined, [], need]);
     }
     // The worked rows carry no reason.
-    expect(t.rows.filter((r) => r.lowest !== undefined).map((r) => [r.id, r.unworked])).toEqual([['sales', undefined], ['rate', undefined], ['rate2', undefined]]);
+    expect(t.rows.filter((r) => r.lowest !== undefined).map((r) => [r.id, r.unworked])).toEqual([['sales', undefined], ['costs', undefined]]);
+    // Costs 10% higher at 92% of sales, 101.2%, is worked: it falls short with a verdict, no reason (FIND3, F5fa2).
+    const c = whatIfTable({ ...inputOf(reportExample())!, variablePct: 92 })!.rows.find((y) => y.id === 'costs')!;
+    expect([c.unworked, c.lowest! < 0, c.misses.includes('dscrLowest')]).toEqual([undefined, true, true]);
     // The page: the line is pending, with no verdict, no bar and no "Meets"; it says the reason.
-    const html = renderToString(el(WhatIf, { s: { ...reportExample(), variablePct: '92' }, names: {} }));
-    for (const id of ['costs', 'all']) {
+    const html = renderToString(el(WhatIf, { s: { ...reportExample(), loan: { ...reportExample().loan, ratePct: '59.5' } }, names: {} }));
+    for (const id of ['rate', 'rate2', 'all']) {
       const at = html.indexOf(`data-testid="rep-whatif-${id}"`), li = html.slice(html.lastIndexOf('<li', at), html.indexOf('</li>', at));
       expect(li, id).toContain('data-pending');
       expect(li, id).not.toContain('data-verdict');

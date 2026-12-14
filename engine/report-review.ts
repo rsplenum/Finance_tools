@@ -63,8 +63,8 @@ export function reportLimits(x: ReportInput): Limit[] {
     if (isNum(v) && v <= -100) out.push({ field, text: 'A fall of 100% or more leaves nothing. Type a growth above −100%, or 0 for none.' });
   if (isNum(x.monthsToStart) && (x.monthsToStart < 0 || !Number.isInteger(x.monthsToStart))) out.push({ field: 'monthsToStart', text: 'Selling starts when the loan is drawn or after it: type whole months, 0 or more.' });
   const c = costsOf(x);
-  if (isNum(c.variablePct) && c.variablePct >= 100) out.push({ field: 'variablePct', text: 'Variable costs of 100% of sales or more leave nothing for the fixed costs or the loan. Type the share below 100%.' });
-  else if (isNum(c.variablePct) && c.variablePct < 0) out.push({ field: 'variablePct', text: 'A share cannot be below 0%.' });
+  // FIND3 (rule 16): 100% of sales or more is worked as typed, the verdict saying each sale loses (`Report.losesOnSale`).
+  if (isNum(c.variablePct) && c.variablePct < 0) out.push({ field: 'variablePct', text: 'A share cannot be below 0%.' });
   below0('fixedCosts', c.fixedCosts, 'Fixed costs');
   for (const k of ['stock', 'debtors', 'creditors'] as const) {
     const d = x.days?.[k];

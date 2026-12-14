@@ -190,7 +190,7 @@ describe('case P at ₹150 a unit: the drivers and PMEGP', () => {
 });
 
 it('needs pass through: nothing is guessed', () => {
-  expect(makeViable({ ...CASE_R, variablePct: undefined })).toEqual({ needs: ['Materials and other variable costs, as a share of sales (%), below 100'] });
+  expect(makeViable({ ...CASE_R, variablePct: undefined })).toEqual({ needs: ['Materials and other variable costs, as a share of sales (%), 0 or more'] });
   expect(makeViable({ ...CASE_R, collateral: -1 })).toEqual({ needs: ['The collateral\'s market value: a figure of 0 or more'] });
 });
 
