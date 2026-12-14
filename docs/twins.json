@@ -4225,11 +4225,6 @@
           "file": "site/src/home/objects.ts",
           "kind": "shared",
           "where": "home: the object each headline phrase ends on, a different thing a tool, drawn from its tile's sample (UX-10)"
-        },
-        {
-          "file": "site/src/pages/index.astro",
-          "kind": "shared",
-          "where": "home: the seven jobs beside the headline, each a link with its icon and question (UXR1 D14)"
         }
       ]
     },
