@@ -375,3 +375,6 @@ Traps met in earlier sessions, moved out of `docs/HANDOFF.md` on 04-10-2026 so t
 
 ## FIND6 (13-12-2026): a heading counted by its size
 - **Every tool's h1 is sr-only, 1 by 1 px** (the step's question is the visible h2): a probe that counts headings with a size filter (`width > 1`, the journeys' `vis`) sees none and reports "0 main headings" on every page. Count a heading by what a screen reader reads (not `display: none`, `visibility: hidden`, `[hidden]`, `aria-hidden` or `inert`), page-wide.
+
+## HOME6 (14-12-2026): the home's tiles back
+- **A rule in `site/src/home/home.css` outside its `@layer components` beats every layered rule, whatever its specificity** (`site/src/home/home.css`, `site/src/global.css`): the tiles' `.tile { color: var(--fg) }`, first appended after the layer's closing brace, overrode `.dark body[data-look='new'] [data-look-t='ink']` in `global.css`'s layer, and the DSCR, CMA and Projections tiles showed dark words on a dark tile at night. Put home rules inside the layer; look at the page dark before handing it over.

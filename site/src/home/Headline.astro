@@ -17,10 +17,17 @@ const { which, tiles, tag = 'h1', class: cls = '', id, stage = false } = Astro.p
 const T = new Map(tiles.map((t) => [t.id, t]));
 
 const SEGS: Seg[] = which === 'hero' ? [
-  // UXR1 D15: a short headline, said in nine words; the jobs it once listed are links under it (index.astro, D14).
-  { w: 'Loan reports', obj: 'report' },
+  // HOME6 (D-UX-442): the long headline naming each job with its moving mark, as before UXR1; the tiles under it open each tool.
+  { w: 'Make the' },
+  { w: 'project report', tool: 'report', obj: 'report' },
   { w: 'your bank reads', tail: ',' },
-  { w: 'from your own figures', tail: '.' },
+  { w: 'show a new loan can be repaid', tool: 'dscr', obj: 'dscr', tail: ',' },
+  { w: 'get your credit facility renewed', tool: 'cma', obj: 'cma', tail: ',' },
+  { w: 'find out the home loan you can get', tool: 'eligibility', obj: 'eligibility' },
+  { w: 'and work out the estimate for upgrading' },
+  { w: 'your home', tool: 'estimate', obj: 'renovation', groupStart: true },
+  { w: 'or' },
+  { w: 'building a new', tool: 'estimate', obj: 'newhome', tail: '.', nowrap: true, groupEnd: true },
 ] : [
   { w: 'Read your business’s figures', tool: 'cma', obj: 'cma', tail: ',' },
   { w: 'know your loan', tool: 'schedule', obj: 'schedule', tail: ',' },
@@ -29,8 +36,9 @@ const SEGS: Seg[] = which === 'hero' ? [
   { w: 'before you meet the lender', obj: 'lender', tail: '.' },
 ];
 
-// On hero, the whole short headline stands lit at landing; on night, every word waits in muted ink until scrolled into view.
-const LEAD = which === 'hero' ? SEGS.reduce((k, g) => k + g.w.split(' ').length, 0) : -1;
+// On hero, the opening clause ("Make the project report [report] your bank reads,") stands lit at landing;
+// on night, every word waits in muted ink until scrolled into view.
+const LEAD = which === 'hero' ? 6 : -1;
 // UXR1 E2: the heading's name as a sentence. Read from the spans, a picture between a word and its comma made "reads ,".
 const SAID = SEGS.map((g) => `${g.w}${g.tail ?? ''}`).join(' ');
 
