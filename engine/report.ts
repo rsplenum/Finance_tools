@@ -211,6 +211,10 @@ export interface Report {
   partFirst?: { fy: string; months: number };
   /** PROVE1: odd answers, said beside the answer and never refused (engine/odd.ts). */
   odd?: Odd[];
+  /** FIND3 (rule 16): every sale loses money, materials and other variable costs at 100% of sales or more, worked as typed
+   * and said in plain words, never refused at the field. `lossPer100` is what each ₹100 of sales loses before any fixed
+   * cost: worked twice, the share typed less 100 and a year's own variable costs less its sales, per ₹100 of them. */
+  losesOnSale?: { lossPer100: number; variablePct: number };
   cost: CostLine[]; fixedAssets: number; marginMoney: number; projectCost: number;
   /** The means of finance: the term loan as drawn; `interestAdded`, the interest before the first sale added to it;
    * `earnings`, the part of that interest an expansion pays from the business's own earnings; the promoters the rest. */
@@ -419,7 +423,7 @@ export function reportNeeds(x: ReportInput): string[] {
     if (v !== undefined && !(isNum(v) && v >= 0)) needs.push(`Costs by head: ${h.label.toLowerCase()}, a figure of 0 or more`);
   }
   const c = costsOf(x);
-  if (!(isNum(c.variablePct) && c.variablePct >= 0 && c.variablePct < 100)) needs.push('Materials and other variable costs, as a share of sales (%), below 100');
+  if (!(isNum(c.variablePct) && c.variablePct >= 0)) needs.push('Materials and other variable costs, as a share of sales (%), 0 or more');
   if (!isNum(c.fixedCosts)) needs.push('Fixed costs in a full first year');
   if (!isNum(x.fixedGrowthPct)) needs.push('Fixed costs: growth a year (%)');
   // REVIEW1 (D-UX-438): a fall of all of it or more leaves nothing, and from there the sums turn over.
@@ -822,10 +826,19 @@ export function projectReport(x: ReportInput): Report | Needs | Blocked {
   const judgedLow = lowestOf(plan.statement.rows, !expansion && months[0] < 12 ? fys[0] : undefined);
   const low = out.reduce((m, y) => (y.cash < m.cash ? y : m)), lowCheck = Math.min(...check.map((c) => c.cash));
   if (!money(low.cash, lowCheck)) return blocked('the lowest cash');
+  // FIND3: a business that loses on every sale, its loss on each ₹100 worked twice (the share typed; a year's own figures).
+  const selling = out.filter((y) => y.sales > 0);
+  let losesOnSale: Report['losesOnSale'];
+  if (v >= 100 && selling.length && selling.every((y) => y.contribution <= 0.005)) {
+    const lossPer100 = v - 100, again = selling.map((y) => ((y.variable - y.sales) / y.sales) * 100);
+    if (again.some((a) => Math.abs(a - lossPer100) > 1e-6)) return blocked('the loss on each sale');
+    losesOnSale = { lossPer100, variablePct: v };
+  }
   return {
     start, ...(scheme ? { scheme } : {}), interestBeforeStart, ...(guarantee ? { guarantee } : {}),
     ...(x.scheme?.id === 'mudra' ? { mudra: { level: mudraLevel(sanctioned + limit) as MudraLevel, total: sanctioned + limit, collateralFreeUpTo: MUDRA.collateralFreeUpTo, apply: MUDRA.apply } } : {}),
     ...(!expansion && months[0] < 12 ? { partFirst: { fy: fys[0], months: months[0] } } : {}),
+    ...(losesOnSale ? { losesOnSale } : {}),
     ...(low.cash < -0.005 ? { cashShort: { first: (out.find((y) => y.cash < -0.005) as ReportYear).fy, fy: low.fy, lowest: low.cash, need: -low.cash } } : {}),
     cost: [...HEADS.filter((h) => cost[h.id] > 0).map((h) => ({ id: h.id, label: h.label, amount: cost[h.id] })),
       ...(interestBeforeStart > 0 ? [{ id: 'idc' as const, label: 'Interest on the term loan before sales start', amount: interestBeforeStart }] : []),

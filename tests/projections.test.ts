@@ -454,13 +454,40 @@ describe('projections: the smaller points of PROJ1b', () => {
     balances(p);
   });
 
-  it('asks for the rate when the books show a balance with nil interest, never taking 0% (CLAUDE.md 14)', () => {
+  it('reads nil interest on the term loans as an interest-free loan, flagged, never asked (FIND3, Fdb34)', () => {
+    // By hand: last year's profit before tax without the 2,40,000 is 17,00,000, after its 3,65,000 tax 13,35,000, so the
+    // drawings' share 7,66,500 ÷ 13,35,000. 2026-27: case P's 17,82,000 + the 2,20,000 no longer charged = 20,02,000;
+    // a proprietor's tax 20,000 + 40,000 + 60,000 + 80,000 + 2,000 × 25% = 2,00,500, with cess 2,08,520; profit
+    // 17,93,480; drawings 17,93,480 × 7,66,500 ÷ 13,35,000 = 10,29,739.6, so 10,29,740; reserves 17,63,740; cash
+    // 1,20,71,740 − 1,14,14,000 = 6,57,740.
     const tl = { ...CASE_P, past: { last: { ...P_LAST, tlInterest: 0 } } };
-    expect(projNeeds(tl)).toEqual(['The term loans’ rate under More options: the books show nil interest on what was owed, so no rate can be read from them']);
+    expect(projNeeds(tl)).toEqual([]);
+    const p = ok(tl);
+    expect(p.rates).toEqual({ tl: 0, tlFrom: 'books', wc: 10, wcFrom: 'books' });
+    expect(p.provisional).toBeUndefined();
+    for (const id of AHEAD_IDS) expect(yearOf(p, id).f.tlInterest, id).toBe(0);
+    expectFigs(p, { est: { tax: 208520, drawings: 1029740, reserves: 1763740, cash: 657740 }, p1: {}, p2: {}, p3: {} });
+    expect(p.flags.find((g) => g.id === 'tl-free')?.text).toBe('Your books show no interest on the term loans of ₹24,00,000: the years ahead charge none, as on an interest-free loan; give the rate under More options if one is charged');
+    // The same figures as 0% typed, which carries no flag; a rate given is used.
+    const given = ok({ ...tl, tlRatePct: 0 });
+    expect(given.years.map((y) => y.f)).toEqual(p.years.map((y) => y.f));
+    expect(given.flags.some((g) => g.id === 'tl-free')).toBe(false);
     expect(ok({ ...tl, tlRatePct: 10 }).rates.tl).toBe(10);
+  });
+
+  it('works the years at nil cash-credit interest, provisional, when the books show nil interest on the borrowing (FIND3, F2a97)', () => {
+    // By hand: last year's drawings' share 7,66,500 ÷ (18,10,000 − 3,65,000 = 14,45,000). 2026-27: case P's 17,82,000 +
+    // the 3,50,000 left out = 21,32,000; tax 2,00,500 + 1,32,000 × 25% = 2,33,000, with cess 2,42,320; profit 18,89,680;
+    // drawings 10,02,380.4, so 10,02,380; reserves 18,87,300; cash 1,21,95,300 − 1,14,14,000 = 7,81,300.
     const wc = { ...CASE_P, past: { last: { ...P_LAST, wcInterest: 0 } } };
-    expect(projNeeds(wc)).toEqual(['The cash-credit rate under More options: the books show nil interest on the bank borrowing, so no rate can be read from them']);
-    expect(ok({ ...wc, wcRatePct: 10 }).rates.wc).toBe(10);
+    expect(projNeeds(wc)).toEqual([]);
+    const p = ok(wc);
+    expect(p.rates).toEqual({ tl: 10, tlFrom: 'books', wc: 0, wcFrom: 'missing' });
+    expect(p.provisional).toEqual(['The cash-credit rate under More options: every year ahead borrows from the bank, and the books show nil interest on the bank borrowing to read a rate from; its interest is left out until then']);
+    for (const id of AHEAD_IDS) expect(yearOf(p, id).f.wcInterest, id).toBe(0);
+    expectFigs(p, { est: { bankWc: 3500000, tax: 242320, drawings: 1002380, reserves: 1887300, cash: 781300 }, p1: {}, p2: {}, p3: {} });
+    const given = ok({ ...wc, wcRatePct: 10 });
+    expect([given.rates.wc, given.rates.wcFrom, given.provisional]).toEqual([10, 'yours', undefined]);
   });
 
   it('asks again for intangibles above the net block and other non-current assets that hold them', () => {
@@ -490,10 +517,21 @@ describe('projections: what is asked', () => {
     expect(projNeeds({ ...CASE_P, borrower: undefined })).toEqual(['Who runs the business: a proprietor, a firm or LLP, or a company']);
   });
 
-  it('asks for the cash-credit rate when the books show no bank borrowing to read it from', () => {
-    // The 35,00,000 borrowed from the promoters instead, so the books still balance.
+  it('needs no cash-credit rate when no year ahead borrows from the bank (FIND3, Fa87f)', () => {
+    // The 35,00,000 borrowed from the promoters instead, so the books still balance. By hand, 2026-27 borrows nothing (no
+    // limit now, none last year): profit before tax 17,82,000 + 3,50,000 = 21,32,000, tax 2,42,320, profit 18,89,680,
+    // drawings 70% 13,22,776, reserves 15,66,904; the NWC 15,00,000 + 15,66,904 + 40,00,000 + 20,00,000 − 4,00,000 −
+    // 28,90,000 − 1,00,000 = 56,76,904, above 25% of 2,16,00,000 = 54,00,000, so no limit; each year after the same.
     const x = { ...CASE_P, past: { last: { ...P_LAST, bankWc: 0, promoterLoans: 4000000 } } };
-    expect(projNeeds(x)).toEqual(['The cash-credit rate under More options: the books show no bank borrowing to read it from']);
+    expect(projNeeds(x)).toEqual([]);
+    const p = ok(x);
+    expect(p.rates).toEqual({ tl: 10, tlFrom: 'books', wc: 0, wcFrom: 'unused' });
+    expect(p.provisional).toBeUndefined();
+    expect(p.turnover.find((t) => t.fy === '2026-27')).toMatchObject({ nwc: 5676904, need: 5400000, limit: 0 });
+    for (const id of AHEAD_IDS) expect([yearOf(p, id).f.bankWc, yearOf(p, id).f.wcInterest], id).toEqual([0, 0]);
+    expect(p.limit).toBe(0);
+    // Any rate gives the same figures: nothing is borrowed to charge it on.
+    expect(ok({ ...x, wcRatePct: 10 }).years.map((y) => y.f)).toEqual(p.years.map((y) => y.f));
     expect(ok({ ...x, wcRatePct: 10 }).rates).toEqual({ tl: 10, tlFrom: 'books', wc: 10, wcFrom: 'yours' });
   });
 

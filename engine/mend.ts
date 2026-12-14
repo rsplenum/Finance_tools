@@ -6,6 +6,7 @@
  * the shortfall is worked twice.
  *
  * The cause reads the year with the lowest DSCR among the years counted, when the lowest-year or the average DSCR misses:
+ * - `sale`: every sale loses money, materials and other variable costs at 100% of sales or more (FIND3, `Report.losesOnSale`);
  * - `part`: a part year of sales (fewer than 12 months) carries instalments;
  * - `ramp`: the plant runs well below the use it reaches later (by `rampPoints` or more);
  * - `heavy`: the year's debt service is well above the loan's average year (by `heavyPct` or more), as early equal-principal
@@ -44,7 +45,7 @@ export function verdictOf(r: Report, d: Diagnosis): Verdict {
     ...(r.cashShort ? { cashShort: r.cashShort.first } : {}) };
 }
 
-export type CauseKind = 'part' | 'ramp' | 'heavy' | 'thin';
+export type CauseKind = 'sale' | 'part' | 'ramp' | 'heavy' | 'thin';
 export interface Cause {
   kind: CauseKind; fy: string; dscr: number; level: number;
   /** The year's cash for the loan, its debt service, and the cash short of `level` times the service. */
@@ -52,6 +53,8 @@ export interface Cause {
   months: number; use?: number; useLater?: number;
   /** The loan's average year of debt service over the years counted, and the cash kept of each ₹100 of sales. */
   serviceAverage: number; keptPer100: number;
+  /** `sale`: what each ₹100 of sales loses before any fixed cost, and the share of sales the variable costs take (%). */
+  lossPer100?: number; variablePct?: number;
 }
 
 /** The cause of the weakest year, when a DSCR benchmark misses; none when both DSCRs meet or no year is counted. The
@@ -70,12 +73,12 @@ export function causeOf(r: Report, d: Diagnosis): Cause | undefined {
   const serviceAverage = counted.reduce((t, x) => t + x.service, 0) / counted.length;
   const later = r.years.filter((x) => x.fy > y.fy && x.utilisationPct !== undefined).map((x) => x.utilisationPct as number);
   const useLater = later.length ? Math.max(...later) : undefined;
-  const kind: CauseKind = y.months < 12 ? 'part'
+  const kind: CauseKind = r.losesOnSale ? 'sale' : y.months < 12 ? 'part'
     : y.utilisationPct !== undefined && useLater !== undefined && useLater - y.utilisationPct >= RAMP_POINTS ? 'ramp'
       : y.service >= serviceAverage * (1 + HEAVY_PCT / 100) ? 'heavy' : 'thin';
   return { kind, fy: y.fy, dscr, level, available: y.available, service: y.service, short: Math.max(0, short), months: y.months,
     ...(y.utilisationPct !== undefined ? { use: y.utilisationPct } : {}), ...(useLater !== undefined ? { useLater } : {}),
-    serviceAverage, keptPer100: y.sales > 0 ? (y.available / y.sales) * 100 : 0 };
+    serviceAverage, keptPer100: y.sales > 0 ? (y.available / y.sales) * 100 : 0, ...(r.losesOnSale ? r.losesOnSale : {}) };
 }
 
 /** The DSCR bars a chart draws: each counted year's ratio, and the cash short of the level where it misses; none short

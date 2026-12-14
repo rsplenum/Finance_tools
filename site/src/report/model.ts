@@ -897,6 +897,8 @@ export interface ReportPreview {
   /** Whether a year makes a loss and whether one pays tax: which loss assumptions apply (FLOW1). */
   taxYears?: TaxYears;
   checks?: CheckRow[]; misses?: string; collateralNote?: string;
+  /** FIND3: every sale loses money, in plain words beside the verdict (`Report.losesOnSale`). */
+  loses?: string;
   /** The term loan's life month by month (O2, as the DSCR's): the engine's own schedule in words. */
   schedule?: ScheduleView;
   /** CGTMSE beside collateral (hybrid security, OR7): the part it guarantees, read back. */
@@ -935,6 +937,10 @@ export const beforeSaleOf = (r: Report) => {
 /** Cash running out in words (D-UX-247): the first year under nil, then the amount short at the lowest, and its year when later. */
 const runsOut = (c: NonNullable<Report['cashShort']>, rs: (n: number) => string) =>
   `Cash runs out in ${c.first}: ₹${rs(c.need)} short at its lowest${c.fy === c.first ? '' : `, in ${c.fy}`}.`;
+/** FIND3 (rule 16): a business that loses on every sale, said in plain words; the engine's figures, worked twice there. */
+export const losesWords = (l: NonNullable<Report['losesOnSale']>) => l.lossPer100 > 0.005
+  ? `Every sale loses money: materials and other variable costs take ₹${figText(l.variablePct)} of each ₹100 of sales, so each ₹100 sold loses ₹${figText(l.lossPer100)} before any fixed cost or the loan. Selling more only loses more: the price or these costs must change.`
+  : 'Every sale only pays its own materials and other variable costs, which take all of each ₹100 of sales: nothing is left for the fixed costs or the loan, however much is sold. The price or these costs must change.';
 const worthOf2 = (r: Report, x: ReportInput) => { const w = worthOf(r, x), tiles = worthTiles(w); return { worth: worthLine(w), ...(tiles ? { worthTiles: tiles } : {}) }; };
 export function preview(s0: ReportState): ReportPreview {
   const s = fitted(s0), x = inputOf(s), r = projectReport(x);
@@ -954,7 +960,7 @@ export function preview(s0: ReportState): ReportPreview {
     : `Security cover: collateral with a market value of ₹${rupees(need)} or more brings it to ${sc.level.toFixed(2)}.`;
   return {
     needs: open, view: viewOf(shown, x, r), schedule: lifeOf(shown), taxYears: taxYearsOf(shown.years), ...worthOf2(r, x), ratios: ratioRows(r.years.map((y) => y.books), 'report', 'fresh', lv), flags: [...r.scheme?.flags ?? [], ...(r.odd ?? []).map((o) => o.text), ...(r.idc.short ? [`Interest before the new line’s first sale, from the business’s own earnings: ₹${apart(r.idc.business, Math.max(0, r.idc.short.spare), 0, inr).join(' > ₹')} to spare in ${r.idc.short.fy} after its loans.`] : [])], checks,
-    ...beforeSaleOf(r),
+    ...beforeSaleOf(r), ...(r.losesOnSale ? { loses: losesWords(r.losesOnSale) } : {}),
     ...(limitAboveGap(r, x) ? { aboveGap: limitAboveGap(r, x) } : {}),
     ...(r.idc.promoters > 0.005 ? { ready: `Keep ₹${rupees(shown.idc.promoters)} ready for interest before your first sale: it is part of your share of the cost.` } : {}),
     ...(d.misses.length ? { misses: `${verdictWords('benchmark', d.checks.length, d.misses.length, d.checks.filter((k) => k.meets === undefined).length)}: ${listed(d.misses.map(labelOf))}.` } : {}),
@@ -1667,6 +1673,8 @@ export function mendOf(s: ReportState): MendView | undefined {
     const cause: CauseView | undefined = c && {
       head: `${c.fy}, the lowest year`,
       rows: [
+        ...(c.kind === 'sale' ? [{ label: 'Materials and other variable costs of each ₹100 of sales', value: `₹${figText(c.variablePct as number)}` },
+          { label: 'Lost on each ₹100 of sales', value: `₹${figText(c.lossPer100 as number)}`, bad: true }] : []),
         ...(c.kind === 'part' ? [{ label: 'Months of sales', value: `${c.months}` }] : []),
         ...(c.kind === 'ramp' ? [{ label: 'Use of the capacity', value: `${c.use}%` }, { label: 'Use of the capacity later', value: `${c.useLater}%` }] : []),
         ...(c.kind === 'thin' ? [{ label: 'Kept for the loan of each ₹100 of sales', value: `₹${cut2(c.keptPer100)}` }] : []),
@@ -1676,7 +1684,7 @@ export function mendOf(s: ReportState): MendView | undefined {
         { label: 'The benchmark', value: `${c.level.toFixed(2)} or more` },
       ],
       short: { label: 'More cash needed that year', value: `₹${upRupees(c.short)}` },
-      why: ({ part: 'The year has only some months of sales.', ramp: 'The plant is still running up.', heavy: 'It is the loan’s heaviest year.',
+      why: ({ sale: 'Every sale loses money: selling more only loses more.', part: 'The year has only some months of sales.', ramp: 'The plant is still running up.', heavy: 'It is the loan’s heaviest year.',
         thin: 'The business keeps little of its sales for the loan.' } as const)[c.kind],
     };
     v = { count: count.charAt(0).toUpperCase() + count.slice(1), bars: barsOf(r, level), level, ...(cause ? { cause } : {}) };
@@ -2003,7 +2011,7 @@ export function reportScenariosOf(s: ReportState): ScenariosView | undefined {
       // cover read "type a smaller amount: cGTMSE: …", the amount being too small for it).
       const why = (k: keyof Moves) => { const e = engine(plan({ [k]: v[k] }).y); return e && 'needs' in e && e.needs.length ? e.needs.join('; ') : undefined; };
       return read(sc.id, name, p.y, changes, (alone.length ? alone : keys).map((k) => {
-        // The loan alone: the other levers' words already say why (costs: "materials … reach the sales").
+        // The loan alone: the engine's own words say why.
         const w = alone.length && k === 'amount' ? why(k) : undefined;
         return { key: k, said: w ?? LEVER_REFUSED[k] };
       }));

@@ -341,7 +341,7 @@ function testsOf(p: ReportPreview): Block | undefined {
     const rest = c.worst.slice((c.value as string).length).trim().replace(/^in /, '');
     return { label: c.label, ...(rest ? { sub: rest } : {}), value: c.value as string, n: Number(c.value), target: bound(c.level), ok: c.verdict === 'meets', word: c.verdict === 'meets' ? 'Meets' : c.near ? 'Near' : 'Falls short' };
   });
-  return items.length ? { kind: 'tests', rows: true, title: 'Key ratios', figureName: 'Figure', targetName: 'Benchmark', items, ...(p.misses || partNote(p.checks ?? []) ? { said: [p.misses, partNote(p.checks ?? [])].filter(Boolean).join(' ') } : {}) } : undefined;
+  return items.length ? { kind: 'tests', rows: true, title: 'Key ratios', figureName: 'Figure', targetName: 'Benchmark', items, ...(p.loses || p.misses || partNote(p.checks ?? []) ? { said: [p.loses, p.misses, partNote(p.checks ?? [])].filter(Boolean).join(' ') } : {}) } : undefined;
 }
 function coverChart(s: ReportState, p: ReportPreview): Chart | undefined {
   const t = p.view?.tables.find((x) => x.id === 'dscr'), row = (label: string) => t?.rows.find((r) => r.label === label);

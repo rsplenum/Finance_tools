@@ -525,7 +525,8 @@ function Result({ s, p, update, mark, first }: { s: ProjState; p: ProjPreview; u
     <div class="paper shadow-paper rounded-card p-4 sm:p-6">
       {ready && v && <Verdict q={P.asked} id={v.misses || v.gap.length ? 'proj-misses' : 'proj-verdict'} work={workWords(v.misses, v.checks.filter((k) => k.verdict === 'wait').length, v.cashRunsOut)}
         rule={answerRule(!p.needs.length)} text={v.verdict} second />}
-      {!ready && !p.blocked && <Counter id="proj-status" result={p.blocked ? 'blocked' : p.needs.length ? 'provisional' : 'ready'} text={p.needs.length ? 'Still needed' : statusText(p)} rule answer
+      {/* FIND3 (D-UX-358): figures that leave something out show with it, still needed, under the verdict. */}
+      {!p.blocked && (!ready || p.needs.length > 0) && <Counter id="proj-status" result={p.blocked ? 'blocked' : p.needs.length ? 'provisional' : 'ready'} text={p.needs.length ? 'Still needed' : statusText(p)} rule answer
         go={p.needs.length ? { ...needGo(p.needs[0], s, first), what: p.needs[0] } : undefined}>
         {p.needs.length > 0 && <ul data-testid="proj-needs" aria-label="Still needed" class="mt-2 flex flex-wrap gap-2">
           {p.needs.slice(0, 8).map((n) => <li key={n} class={CHIP}>{n}</li>)}{p.needs.length > 8 && <li class={CHIP}>and {p.needs.length - 8} more</li>}</ul>}

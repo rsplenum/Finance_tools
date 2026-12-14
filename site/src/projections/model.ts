@@ -262,7 +262,7 @@ function viewOfProj(p: Projection, x: ProjInput): ProjView {
     checks, misses, verdict, gap, ...(gap.length ? { cashRunsOut: gap[0].fy } : {}), fixes, cannot: (f?.cannot ?? []).map((id) => LEVER_NAMES[id]),
     ...(need ? { collateral: `Security cover: collateral with a market value of ${rs(need)} or more brings it to ${two(sc?.level ?? 0)}.` } : {}),
     used, ...(mend ? { mend } : {}),
-    rates: { tl: `${p.rates.tlFrom === 'books' ? 'From your books' : 'Yours'}: ${share(p.rates.tl)}%`, wc: `${p.rates.wcFrom === 'books' ? 'From your books' : 'Yours'}: ${share(p.rates.wc)}%` },
+    rates: { tl: `${p.rates.tlFrom === 'books' ? 'From your books' : 'Yours'}: ${share(p.rates.tl)}%`, wc: p.rates.wcFrom === 'unused' ? 'Not needed: no year ahead borrows from the bank' : p.rates.wcFrom === 'missing' ? 'Still needed: your books show none to read' : `${p.rates.wcFrom === 'books' ? 'From your books' : 'Yours'}: ${share(p.rates.wc)}%` },
     loans: p.loans.by === 'books' ? (p.loans.due > 0 ? `Blank: they repay ${rs(p.loans.due)} a year, as your books show due, until nothing is owed.` : 'Your books show no term loan owed.')
       : `They are repaid in ${p.loans.months} months at ${rs(p.loans.emi)} a month.`,
     taxBy: borrowerOf(p.borrower)?.label ?? '',
@@ -275,7 +275,8 @@ export function preview(s: ProjState): ProjPreview {
   const x = inputOf(s), r = project(x);
   if ('needs' in r) return { needs: r.needs };
   if ('blocked' in r) return { needs: [], blocked: r.blocked };
-  return { needs: [], p: r, view: viewOfProj(r, x) };
+  // FIND3 (D-UX-358): the figures show with what they leave out, still needed.
+  return { needs: r.provisional ?? [], p: r, view: viewOfProj(r, x) };
 }
 
 export const statusText = (p: ProjPreview, more = 0) => (p.blocked ? p.blocked : p.needs.length + more ? questionsLeft(p.needs.length + more) : ALL_ANSWERED);
