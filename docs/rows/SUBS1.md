@@ -102,6 +102,13 @@ Accounts database (D-TECH-128; 30-11-2026, at Rahul's word "We would need a data
 - **Carried:** invoices are Razorpay's receipts (D-BIZ-39); a GST invoice waits on the registration (GST1). Seats for Enterprise's three people are SUBS10: today they share one account. The renewal reminder shows in the account's last 30 days and on Downloads in the last 15.
 - **For Rahul:** keep AdSense **Auto ads off**: Google would place them itself, past the slot a plan holder's pages drop. The open questions are D-BIZ-60's.
 
+### SUBS11, done (14-12-2026)
+
+- **Built:** Monthly, ₹999 for 30 days, one person, beside Pro and Enterprise on Prices and under Your account (D-BIZ-58, D-BIZ-62). It is a plan in `price.json` `plans` like the others (`days: 30`, `readsBy: "pass"`, `remind: 7`), so the order, the signature check, the open papers, the unmarked foot and the hidden ad slot are SUBS8's, unchanged. Its AI reads count from the day it is paid, 30 a pass (`countKey` in `worker/src/plan.ts`: `pass-<start>`), never by the calendar month, so a pass across two months never gets 60. Renewed in its last 30 days, the next 30 start at its end; the reminder shows in its last 7 days (`remind`). Prices, terms, refunds and privacy name it; each says "a month or a year".
+- **Checked:** `tests/plan-price.test.ts` (₹999 = 99,900 paise, worked twice; with GST 18% after the registration ₹1,178.82, by 999 × 1.18 and by 999 + 179.82), `worker/test/plan.test.ts` (bought, Pro refused while it runs, renewed once, a third refused; 30 reads in a pass, one read given back, then 429; the renewed pass counts afresh). No migration: the reads table's key is text.
+- **Carried:** renewing by itself (Razorpay Subscriptions, a UPI or card mandate). Moving from Monthly to Pro waits for the month to end, as D-BIZ-60 says for any plan (at most 30 days).
+- **For Rahul:** confirm the name "Monthly", reads counted from the day paid, and the reminder 7 days before (D-BIZ-62). Live keys and the switch-on stay yours, as for SUBS8.
+
 ## Traps for the rows
 
 - **One store, one map**: the client's books are the CMA's heads; each tool reads them through one pure map with a test per tool. No tool gets its own client copy (TWINS; Rahul, 28-11-2026).

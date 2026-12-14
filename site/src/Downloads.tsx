@@ -8,7 +8,7 @@
  */
 import type { Doc } from './doc/doc';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { priceLine, rupeesOf, type PaperPrice } from '../../engine/price';
+import { planPriceOf, priceLine, rupeesOf, type PaperPrice } from '../../engine/price';
 import { isoDate, openPdf, save, warm, type FileKind } from './download';
 import { BUTTON, FILLED } from './fields';
 import { buy, DAYS, dueFor, gateOn, LIVE, locked, nameOf, owed, paidPapers, paperKey, priceFor, toolOf } from './pay';
@@ -109,7 +109,7 @@ export function Downloads({ pre, doc: made, name: named, quiet, cards, level }: 
   const top = <>
     {shut && price && <Gate id={id('pay')} price={owes?.price ?? price} up={owes?.from} paying={paying} err={err} named={!!paper} due={due} onPay={pay} onPreview={preview} />}
     {!shut && !mine && plan && <p data-testid={id('plan')} class="mt-3 text-sm text-ink">
-      Your {plan.what} plan opens this document, until {day(plan.until)}.{plan.until - Date.now() < SOON ? ' Renew it under Your account on Your clients.' : ''}</p>}
+      Your {plan.what} plan opens this document, until {day(plan.until)}.{plan.until - Date.now() < Math.min(SOON, (planPriceOf(plan.plan)?.remind ?? 15) * 86_400_000) ? ' Renew it under Your account on Your clients.' : ''}</p>}
     {!shut && mine && <p data-testid={id('paid')} class="mt-3 text-sm text-ink">Paid for {mine.name}. Change a figure and download again, free, until {day(mine.until)}.</p>}
     {others.length > 0 && <p data-testid={id('paid-others')} class="mt-2 text-sm text-ink-muted">
       Paid on this device for {others.map((o) => `${o.name} (until ${day(o.until)})`).join(', ')}. A document for another borrower is a new payment.</p>}

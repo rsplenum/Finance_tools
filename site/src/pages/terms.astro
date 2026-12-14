@@ -1,7 +1,7 @@
 ---
 import Policy from '../Policy.astro';
 import { COURTS } from '../site';
-import { DAYS, GST_ON, GST_SAID, HOW_MANY, INVOICE_SAID, LIVE, PLANS, PLAN_LIST, PRICE_LIST } from '../prices';
+import { DAYS, GST_ON, GST_SAID, HOW_MANY, INVOICE_SAID, LIVE, PLANS, PLAN_DAYS, PLAN_LIST, PRICE_LIST } from '../prices';
 import ACCOUNTS from '../../../engine/data/accounts.json';
 const sections = [
   { h: 'Agreement', p: [
@@ -14,9 +14,9 @@ const sections = [
   { h: 'Payment', p: [
     `The prices: ${PRICE_LIST}. ${GST_SAID} ${GST_ON ? 'The sum to pay, with its GST, is shown before you pay.' : 'The sum to pay is shown before you pay.'} A price can change; you pay the one shown when you pay.`,
     `One payment opens one borrower’s document on the device you paid on, for ${DAYS} days: its PDF, Excel, Word and Print. In those days you may change its figures and download it again as often as you need, free. The document is known by the borrower’s name on it, so a document for another borrower, or under another name, is a new payment. To move a project report up a level while its first payment still opens it, you pay only the difference, and the higher level opens until that first payment’s days end.`,
-    // SUBS8 (D-BIZ-39): a plan for the year, from the engine's sums (prices.ts); what it keeps is the privacy page's.
-    `Or a plan for the year: ${PLAN_LIST}. A plan belongs to an account, so it needs one. It opens every paid document, at every level and for any borrower, on each device signed in to the account, for ${PLANS[0].days} days from the day it is paid, with no “Made with Arthaganit” line at their foot and no adverts.`,
-    `A plan counts ${PLANS[0].reads} AI reads of a statement a month for each person it is for (Enterprise’s are shared); once they are used, the free reads of the day remain. It does not renew by itself: renewed before it ends, the new year starts when the old one ends, and another plan can be bought once the one held ends.`,
+    // SUBS8 (D-BIZ-39), SUBS11 (D-BIZ-58): a plan for a month or a year, from the engine's sums (prices.ts); what it keeps is the privacy page's.
+    `Or a plan: ${PLAN_LIST}. A plan belongs to an account, so it needs one. It opens every paid document, at every level and for any borrower, on each device signed in to the account, from the day it is paid (${PLAN_DAYS}), with no “Made with Arthaganit” line at their foot and no adverts.`,
+    `A plan counts ${PLANS[0].reads} AI reads of a statement a month for each person it is for (Enterprise’s are shared): on a yearly plan by the calendar month, and on Monthly for the days paid for; once they are used, the free reads of the day remain. It does not renew by itself: renewed before it ends, the next month or year starts when the old one ends, and another plan can be bought once the one held ends.`,
     `You pay in Razorpay’s own window, by UPI, card or net banking; Razorpay sends you a receipt. ${INVOICE_SAID} The pass that opens the document is kept in your browser, and a private window forgets it when you close it: if it is cleared or forgotten before the days end, [Refunds](/refunds/) says what to do.`,
   ] },
   { h: 'Your responsibilities', p: [

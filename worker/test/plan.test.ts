@@ -2,7 +2,9 @@
  * SUBS8: a plan bought by Razorpay for a signed-in account, run against the real migrations (worker/test/d1.ts) with a
  * passkey signed by a real key and Razorpay faked by its documented shapes. Sums by hand (GST off until registration,
  * GST1; with GST at 18% in tests/plan-price.test.ts): Pro Rs. 4,999 = 4,99,900 paise; Enterprise Rs. 17,999 =
- * 17,99,900 paise. A plan runs 365 days from its payment, a renewal from the end of the plan it renews.
+ * 17,99,900 paise. A plan runs 365 days from its payment, a renewal from the end of the plan it renews. SUBS11 (D-BIZ-58):
+ * Monthly Rs. 999 = 99,900 paise for 30 days (30 x 86,400,000 ms = 2,592,000,000 ms), its 30 AI reads counted by the
+ * days each payment buys, not by the calendar month.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
@@ -10,13 +12,13 @@ import worker from '../src/index';
 import { b64u } from '../src/passkey';
 import { NOTICE } from '../../engine/account';
 import PRICE from '../../engine/data/price.json';
-import { monthOf } from '../src/plan';
+import { countKey, monthOf } from '../src/plan';
 import { authenticator } from './authenticator';
 import { d1, type FakeD1 } from './d1';
 
 const SITE = 'https://subs8.finance-tools-9if.pages.dev', RP = 'subs8.finance-tools-9if.pages.dev', SECRET = 'test_secret';
 const DAY = 86_400_000, YEAR = 365 * DAY;
-const PRO = PRICE.gst.charged ? 589_882 : 499_900, ENTERPRISE = PRICE.gst.charged ? 2_123_882 : 1_799_900;
+const MONTH = PRICE.gst.charged ? 117_882 : 99_900, PRO = PRICE.gst.charged ? 589_882 : 499_900, ENTERPRISE = PRICE.gst.charged ? 2_123_882 : 1_799_900;
 const kv = () => { const m = new Map<string, string>(); return { m, get: async (k: string) => m.get(k) ?? null, put: async (k: string, v: string) => void m.set(k, v), delete: async (k: string) => void m.delete(k) }; };
 const limiter = () => ({ limit: async () => ({ success: true }) });
 const envOf = (db: FakeD1, over: Record<string, unknown> = {}) => ({ READ_ORIGINS: '.finance-tools-9if.pages.dev', ACCOUNTS: db, KV: kv(),
@@ -178,6 +180,59 @@ describe('the plan\'s counts', () => {
     // 31-12-2026 at 19:00 in London is 01-01-2027 at 00:30 in India.
     expect(monthOf(Date.UTC(2026, 11, 31, 19, 0))).toBe('2027-01');
     expect(monthOf(Date.UTC(2026, 11, 31, 18, 0))).toBe('2026-12');
+  });
+});
+
+describe('the monthly plan (SUBS11)', () => {
+  it('is bought at ₹999 for 30 days, renewed one month ahead at most, and Pro waits for its end', async () => {
+    const { env, db } = fresh(); const f = fakes();
+    const me = await signUp(env);
+    const t0 = Date.now(), first = await buy(env, me.token, 'month');
+    expect(f.opened[0]).toMatchObject({ amount: MONTH, notes: { plan: 'month', account: me.account } });
+    expect(first.body.plan).toMatchObject({ plan: 'month', what: 'Monthly', reads: 30, people: 1, readsBy: 'pass' });
+    const until1 = first.body.plan.until as number;
+    expect(until1 - t0).toBeGreaterThanOrEqual(2_592_000_000);
+    expect(until1 - Date.now()).toBeLessThanOrEqual(2_592_000_000);
+    expect((await buy(env, me.token, 'pro')).body).toMatchObject({ other: true });
+    const second = await buy(env, me.token, 'month');
+    expect(second.body.plan.until - until1).toBe(2_592_000_000);
+    // Still the first month running: its start is the one counted.
+    expect(second.body.plan.since).toBe(first.body.plan.since);
+    const ahead = await buy(env, me.token, 'month');
+    expect(ahead.status).toBe(409);
+    expect(ahead.body.error).toContain('renewed in its last 30 days');
+    expect((db.raw.prepare('SELECT paise FROM plans').all() as { paise: number }[]).map((r) => r.paise)).toEqual([MONTH, MONTH]);
+  });
+  it('counts its 30 reads by the month paid for, however the calendar falls, and a renewal starts its own 30', async () => {
+    const { env, db } = fresh(); fakes();
+    const me = await signUp(env);
+    await buy(env, me.token, 'month');
+    await buy(env, me.token, 'month');
+    // The first month was paid 20 days ago, so it began in another calendar month as often as not: its reads still count.
+    db.raw.prepare('UPDATE plans SET start = start - ?, until = until - ?').run(20 * DAY, 20 * DAY);
+    expect(await read(env, me.token)).toBe(200);
+    const m = (await call(env, '/account/me', {}, me.token)).body;
+    expect(m.uses.read).toBe(1);
+    const key = (db.raw.prepare("SELECT month FROM uses WHERE kind = 'read'").get() as { month: string }).month;
+    expect(key).toBe(`pass-${m.plan.since}`);
+    db.raw.prepare("UPDATE uses SET n = 30 WHERE kind = 'read'").run();
+    (env as unknown as { KV: unknown }).KV = kv();
+    expect(await read(env, me.token)).toBe(200);
+    // The 30 used: the free read of the day took that one, and the next is refused.
+    expect(await read(env, me.token)).toBe(429);
+    expect((db.raw.prepare("SELECT n FROM uses WHERE kind = 'read'").get() as { n: number }).n).toBe(30);
+    // Eleven days on, the renewal runs: its own 30 reads, the plan to its end.
+    db.raw.prepare('UPDATE plans SET start = start - ?, until = until - ?').run(11 * DAY, 11 * DAY);
+    const r = (await call(env, '/account/me', {}, me.token)).body;
+    expect(r.uses).toEqual({ paper: 0, read: 0 });
+    expect(r.plan.since).toBe(m.plan.since + 2_592_000_000 - 11 * DAY);
+    expect(await read(env, me.token)).toBe(200);
+    expect((await call(env, '/account/me', {}, me.token)).body.uses.read).toBe(1);
+  });
+  it('keys a yearly plan by the calendar month and a monthly one by its payment', () => {
+    const now = Date.UTC(2026, 11, 31, 19, 0);
+    expect(countKey({ since: 5, readsBy: 'month' }, now)).toBe('2027-01');
+    expect(countKey({ since: 5, readsBy: 'pass' }, now)).toBe('pass-5');
   });
 });
 

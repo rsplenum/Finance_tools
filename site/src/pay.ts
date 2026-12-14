@@ -94,7 +94,7 @@ export const paidUntil = (tool: string, paper: string, level?: string): number |
 
 /**
  * Whether the downloads behind `pre`, for the paper named in `file`, wait for a payment now. Free tools never do, nor
- * any paper while this device holds a Pro or Enterprise plan (SUBS8, account/plan.ts).
+ * any paper while this device holds a plan, Monthly, Pro or Enterprise (SUBS8, SUBS11, account/plan.ts).
  */
 export function locked(pre: string, file: string, level?: string): boolean {
   const tool = toolOf(pre);

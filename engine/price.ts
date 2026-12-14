@@ -79,9 +79,9 @@ export function upPriceOf(tool: string, from: string, to: string, tax: Gst = GST
   return sum && sum.total === b.total - a.total && sum.price === b.price - a.price ? { ...b, ...sum } : undefined;
 }
 
-/** A yearly plan (SUBS8, D-BIZ-39): Pro or Enterprise, from price.json `plans`. */
+/** A plan (SUBS8, D-BIZ-39; SUBS11, D-BIZ-58): Monthly, Pro or Enterprise, from price.json `plans`. */
 export type PlanId = keyof typeof PRICE.plans;
-interface PlanFile { what: string; for: string; people: number; rupees: number; days: number; reads: number }
+interface PlanFile { what: string; for: string; people: number; rupees: number; days: number; reads: number; readsBy: string; remind: number }
 const PLANS = PRICE.plans as Record<PlanId, PlanFile>;
 export interface PlanPrice extends Sum {
   plan: PlanId;
@@ -94,6 +94,13 @@ export interface PlanPrice extends Sum {
   reads: number;
   /** The AI reads a month the whole plan holds: each person's reads for every person it is for (Enterprise's are shared). */
   monthReads: number;
+  /**
+   * What the reads are counted by: India's calendar month (`month`, a yearly plan), or the days each payment buys
+   * (`pass`, the monthly plan), so 30 days paid hold 30 reads however the calendar falls.
+   */
+  readsBy: 'month' | 'pass';
+  /** How many days before its end the plan says to renew it. */
+  remind: number;
 }
 export const isPlan = (plan: unknown): plan is PlanId => typeof plan === 'string' && Object.hasOwn(PRICE.plans, plan);
 /** The plans, cheapest first. */
@@ -103,9 +110,13 @@ export function planPriceOf(plan: string, tax: Gst = GST): PlanPrice | undefined
   if (!isPlan(plan)) return undefined;
   const p = PLANS[plan], charged = tax.charged === true, sum = summed(p.rupees, charged, charged ? tax.pct : 0);
   const whole = (n: unknown) => typeof n === 'number' && Number.isInteger(n) && n > 0;
-  return sum && whole(p.days) && whole(p.people) && whole(p.reads)
-    ? { plan, what: p.what, for: p.for, people: p.people, days: p.days, reads: p.reads, monthReads: p.reads * p.people, ...sum } : undefined;
+  const by = p.readsBy === 'month' || p.readsBy === 'pass' ? p.readsBy : undefined;
+  return sum && whole(p.days) && whole(p.people) && whole(p.reads) && by && whole(p.remind) && p.remind < p.days
+    ? { plan, what: p.what, for: p.for, people: p.people, days: p.days, reads: p.reads, monthReads: p.reads * p.people, readsBy: by, remind: p.remind, ...sum } : undefined;
 }
+
+/** How long a plan runs, said as its price is (`₹999 a month`, `₹4,999 a year`): a year at 365 days, a month at 30, else the days. */
+export const periodOf = (p: { days: number }) => (p.days === 365 ? 'a year' : p.days === 30 ? 'a month' : `for ${p.days} days`);
 
 /** Whether a pass for `paid` opens `want`: the same level or one below it (price.json `up`); a paper with one price, always. */
 export function opens(tool: string, paid: string | undefined, want: string | undefined): boolean {

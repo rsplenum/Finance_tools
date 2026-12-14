@@ -8,7 +8,7 @@
  */
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { accountsOpen } from '../../../engine/account';
-import { PLAN_IDS, planPriceOf, priceLine, rupeesOf, type PlanId } from '../../../engine/price';
+import { PLAN_IDS, periodOf, planPriceOf, priceLine, rupeesOf, type PlanId } from '../../../engine/price';
 import type { ToolId } from '../clients/books';
 import { toolName } from '../clients/ForClient';
 import { quietBackend, type ClientRecord, type PaperRecord } from '../clients/store';
@@ -168,8 +168,8 @@ function Dashboard({ me, sync, gone }: { me: Me; sync: SyncState; gone: () => vo
   </>;
 }
 
-/** D-BIZ-39: Renew shows in a plan's last 30 days. */
-const RENEW = 30 * 86_400_000;
+/** D-BIZ-39: Renew shows in a plan's last days, the file's `remind` (30 for a yearly plan, 7 for Monthly, SUBS11). */
+const DAY = 86_400_000;
 
 /**
  * SUBS8, moved here from the sheet: the plan. Held: until when, the month's documents and AI reads (a bar only for the
@@ -181,12 +181,12 @@ function PlanPanel({ held, uses, read, made, busy, run, reload }: { held?: PlanH
   const can = gateOn(), now = Date.now();
   const buy = (id: PlanId) => run(`plan-${id}`, async () => { if (await buyPlan(id, loadCheckout)) { setBought(planPriceOf(id)?.what); await reload(); } });
   const reads = held && uses ? Math.min(uses.read, held.reads) : 0, share = held ? reads / held.reads : 0;
-  const renew = held && planPriceOf(held.plan);
+  const renew = held && planPriceOf(held.plan), byPass = renew && renew.readsBy === 'pass';
   const papers = held ? uses?.paper : made;
   return <section aria-labelledby="account-plan-h" data-testid="account-plan" class={PANEL}>
     <h2 id="account-plan-h" class={H2}>{held ? `Your ${held.what} plan` : read ? 'No plan yet' : 'Your plan'}</h2>
     {held ? <p data-testid="account-plan-until" class="mt-1 text-ink">Until {dayOf(held.until)}</p>
-      : read && <p class="mt-1 text-ink-muted text-pretty">Each document’s final copy is paid on its own; a plan opens them all for a year.</p>}
+      : read && <p class="mt-1 text-ink-muted text-pretty">Each document’s final copy is paid on its own; a plan opens them all for a month or a year.</p>}
     <dl class={`mt-6 grid gap-x-8 gap-y-4 ${held && uses ? 'grid-cols-2' : ''}`}>
       <div>
         <dt class="text-sm text-ink-muted">{held ? 'Documents made this month' : 'Documents kept for your clients this month'}</dt>
@@ -200,19 +200,19 @@ function PlanPanel({ held, uses, read, made, busy, run, reload }: { held?: PlanH
       </div>}
     </dl>
     {held ? <>
-      <p class={`${HINT} mt-4 text-pretty`}>Every document’s PDF, Excel, Word and Print on the devices signed in here, without “Made with Arthaganit”, and no adverts.{uses ? ' AI reads start again on the 1st.' : ''}</p>
-      {can && renew && held.until - now < RENEW && <div class="mt-4"><button type="button" data-testid="account-plan-renew" class={FILLED} disabled={!!busy} onClick={buy(renew.plan)}>
-        {busy === `plan-${renew.plan}` ? 'Opening the payment…' : `Renew for a year, ${priceLine(renew)}`}</button></div>}
+      <p class={`${HINT} mt-4 text-pretty`}>Every document’s PDF, Excel, Word and Print on the devices signed in here, without “Made with Arthaganit”, and no adverts.{uses ? (byPass ? ' AI reads start again with the next month paid for.' : ' AI reads start again on the 1st.') : ''}</p>
+      {can && renew && held.until - now < renew.remind * DAY && <div class="mt-4"><button type="button" data-testid="account-plan-renew" class={FILLED} disabled={!!busy} onClick={buy(renew.plan)}>
+        {busy === `plan-${renew.plan}` ? 'Opening the payment…' : `Renew for ${periodOf(renew)}, ${priceLine(renew)}`}</button></div>}
     </> : read && <div class={PART}>
-      <h3 class={H3}>A plan for the year</h3>
+      <h3 class={H3}>A plan for a month or a year</h3>
       <ul data-testid="account-plans" class="mt-2 divide-y divide-line border-y border-line">
         {PLAN_IDS.map((id) => { const p = planPriceOf(id); return p && <li key={id} class="flex min-h-11 flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2">
-          <span class="min-w-0"><span class="text-ink">{p.what}</span> <span class="text-sm text-ink-muted">· {p.for} · {priceLine(p)} a year</span></span>
+          <span class="min-w-0"><span class="text-ink">{p.what}</span> <span class="text-sm text-ink-muted">· {p.for} · {priceLine(p)} {periodOf(p)}</span></span>
           {can && <button type="button" data-testid={`account-plan-buy-${id}`} class={LINK_BUTTON} disabled={!!busy} onClick={buy(id)}>
             {busy === `plan-${id}` ? 'Opening…' : <>Buy<span class="sr-only"> {p.what}</span></>}</button>}
         </li>; })}
       </ul>
-      <p class={`${HINT} text-pretty`}>Every document’s final copy without a payment each, {planPriceOf(PLAN_IDS[0])?.reads} AI reads a month for each person, no “Made with Arthaganit” and no adverts. Paid once a year; nothing renews by itself.</p>
+      <p class={`${HINT} text-pretty`}>Every document’s final copy without a payment each, {planPriceOf(PLAN_IDS[0])?.reads} AI reads a month for each person, no “Made with Arthaganit” and no adverts. Paid once for its month or year; nothing renews by itself.</p>
       {!can && <a class={LINK} href="/pricing/">See the prices</a>}
     </div>}
     {bought && <p role="status" class={HINT}>Paid: your {bought} plan is on. Razorpay emails you the receipt.</p>}
@@ -297,13 +297,13 @@ function Devices({ info, busy, run, reload, gone }: { info?: MeShown; busy?: str
 function Payments({ info }: { info?: MeShown }) {
   const passes = PAPER_TOOLS.flatMap((tool) => paidPapers(tool).map((p) => ({ ...p, tool })));
   // Before the Worker lists payments, the plan held still shows, without its sum.
-  const plans = info?.payments ?? (info?.plan ? [{ payment: 'held', what: info.plan.what } as const] : []);
+  const plans = info?.payments ?? (info?.plan ? [{ payment: 'held', what: info.plan.what, plan: info.plan.plan } as const] : []);
   return <section aria-labelledby="account-pay-h" data-testid="account-payments" class={PANEL}>
     <h2 id="account-pay-h" class={H2}>Payments</h2>
     {!info ? <p class={HINT}>Reading…</p> : !plans.length && !passes.length ? <p class="mt-1 text-ink-muted">None yet.</p> : <>
       {plans.length > 0 && <ul data-testid="account-payment-list" class="mt-4 divide-y divide-line border-y border-line">
         {plans.map((p) => <li key={p.payment} class="py-3">
-          <p class="flex flex-wrap items-baseline justify-between gap-x-3"><span class="text-ink">{p.what} plan, a year</span>
+          <p class="flex flex-wrap items-baseline justify-between gap-x-3"><span class="text-ink">{p.what} plan{((x) => (x ? `, ${periodOf(x)}` : ''))(planPriceOf(p.plan))}</span>
             {'paise' in p && <span class="font-medium tabular-nums text-ink">₹{rupeesOf(p.paise)}</span>}</p>
           {'paid' in p && <p class="text-sm text-ink-muted">Paid {dayOf(p.paid)}{dayOf(p.start) !== dayOf(p.paid) && `, from ${dayOf(p.start)}`}</p>}
         </li>)}
