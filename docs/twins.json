@@ -418,6 +418,12 @@
           "kind": "copy",
           "where": "DSCR question pages: each case’s statement as a table, the page’s form"
         }
+      ],
+      "skip": [
+        {
+          "file": "site/src/guide/report-guides.ts",
+          "why": "the scheme guides (SEO2b+) name a case’s lowest year and its average in words and an equation; no year cards or chart"
+        }
       ]
     },
     {
@@ -531,6 +537,11 @@
           "file": "site/src/home/samples.ts",
           "kind": "shared",
           "where": "home: the schedule's sample paper, its own scheduleDoc (D-UX-399)"
+        },
+        {
+          "file": "site/src/guide/report-guides.ts",
+          "kind": "copy",
+          "where": "the term-loan EMI guide (SEO2b+): the EMI, the interest and one year’s balance from the engine, as equations and a table; links to the schedule"
         }
       ],
       "skip": [
@@ -1140,6 +1151,11 @@
           "file": "site/src/guide/cases.ts",
           "kind": "copy",
           "where": "DSCR question pages: the cases’ holidays"
+        },
+        {
+          "file": "site/src/guide/report-guides.ts",
+          "kind": "copy",
+          "where": "the scheme guides (SEO2b+): the case’s holiday and instalments said in its facts, never asked"
         }
       ],
       "skip": [
@@ -1372,6 +1388,10 @@
         {
           "file": "site/src/report/examples.ts",
           "why": "the project report's worked examples load in the simple way in; no switch"
+        },
+        {
+          "file": "site/src/guide/report-guides.ts",
+          "why": "the scheme guides build their worked cases in simple mode; no switch is shown"
         }
       ]
     },
@@ -1802,6 +1822,26 @@
           "kind": "copy",
           "where": "DSCR page: the hub of its question pages",
           "at": "<h[23]\\b"
+        },
+        {
+          "file": "site/src/guide/SchemePage.astro",
+          "kind": "copy",
+          "where": "the scheme guides’ page (SEO2b+): raw h2 and h3, on the DSCR guide’s sizes"
+        },
+        {
+          "file": "site/src/guide/SchemeCalc.tsx",
+          "kind": "copy",
+          "where": "the scheme guides’ small calculator head"
+        },
+        {
+          "file": "site/src/pages/project-report.astro",
+          "kind": "copy",
+          "where": "the project report page: the list of scheme guides under the tool"
+        },
+        {
+          "file": "site/src/pages/repayment-schedule.astro",
+          "kind": "copy",
+          "where": "the repayment schedule page: the list of loan guides under the tool"
         }
       ],
       "skip": [
@@ -2891,6 +2931,11 @@
           "file": "site/src/Dues.tsx",
           "kind": "shared",
           "where": "dues unpaid at the return's date: TextField"
+        },
+        {
+          "file": "site/src/guide/SchemeCalc.tsx",
+          "kind": "shared",
+          "where": "the scheme guides’ calculators: ₹ boxes the full keyboard, a rate or years the decimal pad, through keypad"
         }
       ],
       "skip": [
@@ -3354,6 +3399,12 @@
           "kind": "shared",
           "where": "ChatGPT's schedule cases, run through the part (CASES1)",
           "at": "runSchedule"
+        },
+        {
+          "file": "engine/guide-schemes.ts",
+          "kind": "shared",
+          "where": "the term-loan EMI guide: one loan’s schedule by year (loanEmi), checked against the closed form",
+          "at": "repaymentSchedule"
         }
       ],
       "skip": [
