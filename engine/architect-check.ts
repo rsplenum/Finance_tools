@@ -22,6 +22,8 @@
  * architect.ts shows no figure unless both agree.
  */
 import RULES from './data/architect.json';
+import { shedCheck } from './factory-check';
+import { blockCheck } from './commercial-check';
 import { ENTRIES, FAMILIES, LABOUR_ITEMS, type Entry, type ItemKind, type Unit } from './library';
 import type { ArchitectInput, Level, Rules, RoomKind, WorkKind } from './architect';
 import type { QuoteContext, QuoteLine, Where } from './quote';
@@ -47,6 +49,10 @@ interface Space { id: string; kind: RoomKind; master: boolean; of: string | null
 interface Hole { w: number; h: number; sill: number; door: boolean; owner: string; other: string | null; kind: string }
 
 export function architectCheck(input: ArchitectInput, banded = false): ArchitectCheck {
+  // A factory shed is worked apart, by its own route (engine/factory-check.ts), priced by this file's rates.
+  if (input.kind === 'factory') return shedCheck(input, banded, checkRate);
+  // A commercial building too (engine/commercial-check.ts), floor by floor.
+  if (input.kind === 'commercial') return blockCheck(input, banded, checkRate);
   const kind = input.kind as WorkKind, level = input.level as number;
   const typed = input.areaUnit === 'sqm' ? (input.area as number) : (input.area as number) * SQ_FOOT;
   const H = input.heightM ?? Q.height.m;
@@ -519,7 +525,7 @@ export interface QuoteAgain { family: string | null; band: [number, number] | nu
 // Each typed unit's and library unit's kind and size, in metres, cubic metres or kilograms; a count is its own kind.
 const SIZE: Record<string, [string, number]> = {
   sqft: ['area', FOOT * FOOT], sqm: ['area', 1], rft: ['length', FOOT], rmt: ['length', 1], m: ['length', 1], cum: ['volume', 1], cft: ['volume', FOOT * FOOT * FOOT],
-  kg: ['mass', 1], MT: ['mass', 1000], nos: ['nos', 1], set: ['set', 1], LS: ['lot', 1], lot: ['lot', 1], bag: ['bag', 1], litre: ['litre', 1],
+  kg: ['mass', 1], MT: ['mass', 1000], nos: ['nos', 1], set: ['set', 1], LS: ['lot', 1], lot: ['lot', 1], bag: ['bag', 1], litre: ['litre', 1], TR: ['tr', 1], tr: ['tr', 1],
 };
 const singular = (w: string) => w.replace(/ies$/, 'y').replace(/(ch|sh|x|ss)es$/, '$1').replace(/([^s])s$/, '$1');
 const wordSet = (t: string) => new Set((t.toLowerCase().replace(/\([^)]*\)/g, ' ').match(/[a-z]+/g) ?? [])

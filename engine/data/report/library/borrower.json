@@ -19,7 +19,7 @@
     },
     {
       "id": "fact.privacy", "v": 2, "rule": "ch.people",
-      "parts": { "text": "Registration numbers, PAN and GSTIN are on the papers themselves and are not printed in this report." }
+      "parts": { "text": "Registration numbers, PAN and GSTIN are on the documents themselves and are not printed in this report." }
     },
     {
       "id": "what.products", "v": 1, "rule": "ch.what",
@@ -149,8 +149,8 @@
       "id": "table.trade-papers", "v": 1, "rule": "pack", "when": ["pack"],
       "parts": {
         "title": "What a [do?service|unit] of this kind needs before it [do?opens|sells]",
-        "note": "The usual papers for this trade, from the rules that set them; where a state or city sets its own, the offices for this [do?service|unit] confirm it.",
-        "head.what": "Paper",
+        "note": "The usual documents for this trade, from the rules that set them; where a state or city sets its own, the offices for this [do?service|unit] confirm it.",
+        "head.what": "Document",
         "head.why": "Why it is needed"
       }
     },

@@ -55,8 +55,8 @@ Measured on top of main after PROJ1 and RATIOS merged (28-11-2026). The Sample M
 | Report | version code | changed with the figures | |
 
 ## Left for later
-- An expansion's losses carried in, asked on the project report (today: none taken, said as an assumption).
-- The CMA's audited years' losses carried into the years ahead (today only the estimate's loss is set off in the projection).
+- ~~An expansion's losses carried in, asked on the project report (today: none taken, said as an assumption).~~ Done 13-12-2026, below.
+- ~~The CMA's audited years' losses carried into the years ahead (today only the estimate's loss is set off in the projection).~~ Done 13-12-2026, below.
 
 - **Not TAX1's, seen on the way (for TWIN2):** the DSCR levers (`site/src/dscr/levers.ts` `targetRows`) test the plain average, not the average without a last part year (D-POL-25), so on case A with a loss they say "meets 1.50" where the page says 1.35 without 2029-30. No page shows the levers' bars today (`dscrLevelsOf` and `dscrViableOf` are used in no page).
 
@@ -100,7 +100,7 @@ The row: S, money, worked in its own lane on Rahul's standing word (28-11-2026) 
 
 ## Left for later
 - **Projections** (point 7): once PROJ1b (#295) merges, `/projections/` must pass each year's other income to `setOffLosses` and `lossesCheck` (`other: f.otherIncome`), as `engine/cma-ahead.ts` does. #295 was still open when this row closed.
-- The project report's expansion still asks no loss carried in (TAX1's left-for-later stands).
+- ~~The project report's expansion still asks no loss carried in (TAX1's left-for-later stands).~~ Done 13-12-2026, below.
 
 ## For Rahul (TAX1b)
 1. **Presumptive income against a loss carried in.** Section 44AD(1) (s. 58 of the 2025 Act) overrides only ss. 28 to 43C, and s. 72 sits outside them, so one reading sets a business loss carried in off against the presumptive income; the other reads the deemed income as final, with nothing set off. 44AD(2) deems ss. 30 to 38 given full effect, so no depreciation is left unabsorbed from or into such a year. The tools model neither and say so. Which reading should they take, if they ever model it?
@@ -113,3 +113,32 @@ From the orchestrator's money review of #298 (28-11-2026). S, money; its own ses
 
 1. **An outside worked example (rule 15).** The three cases TAX1b added (the review's case, M-other, case A with two years' losses) are model-worked. Add one public worked example with income from other sources beside a business loss carried in, such as an ICAI illustration of s. 72, with its source, and test `setOffLosses` and `lossesCheck` against its figures.
 2. **The DSCR and the project report set a business loss against the whole profit** (`engine/dscr.ts:410`, `setOffLosses` with no `other`; the report comes through `planStatement`). They take the whole profit before tax as the business's, so any interest or rent inside the profit typed (or an "extra income from the new asset" that is rent, as on a property let out) has a brought-forward business loss set off against it: kinder than the law, and not stated. The fix: pass the year's non-business income as `other` (rent is house property, never business), or at least state it as an assumption beside `losses` in `engine/data/defaults.json`. Work it by hand first: a case whose rent covers the loss.
+
+# TAX1's leftovers and TAX1c (13-12-2026)
+
+Rahul's word, 13-12-2026, through the parent session. Branch `tax1-leftovers`. Both of TAX1's leftovers built, and both of TAX1c's points.
+
+## What was built
+1. **An expansion's losses carried in, on the project report** (pro only, under More options, rule 17): the business losses still carried with the year each arose, and the unabsorbed depreciation, asked only when sales come from an expansion. They go to the DSCR's plan on the first year (`ReportInput.lossesBefore`) and are set off as the years' own are (D-POL-28). A new unit has no loss from before it: any typed is not taken. Once typed, the stated assumption "none carried in" is dropped.
+2. **The CMA's losses carried into the years ahead.** They come from the latest return, typed under Professional (figures step, "Losses your latest return carries forward"), never from the books: the books' loss is not the return's (it is after book depreciation, before disallowances). `CmaInput.lossesBefore` goes to the estimate's year in `cma-ahead.ts` and to the plan's re-tax in `cma-plan.ts`; a row with no year is asked by `cmaNeeds` too, so a CMA typed in full never drops it as nil (the review's MUST 2).
+3. **One box for both, and the DSCR's** (`site/src/Losses.tsx`, `site/src/losses-in.ts`): the DSCR's losses box became the shared one, so the three tools ask alike.
+4. **TAX1c point 2: rent or interest inside the profit.** The DSCR asks, once a business loss is typed, how much of the profit a year is rent or interest (`ProjectionYear.nonBusiness`). The report does not: its profit is sales less costs and holds no rent or interest (the review's MUST 1; the box was there at first and taxed income the report never counts). A business loss is set off only against the rest; unabsorbed depreciation against all of it (s. 112(3), the 1961 Act's s. 72(1)). Left blank, the whole profit is the business's, as before, and the `losses` assumption now says so (`engine/data/defaults.json`). `lossesCheck` reads the same figure, so both computations keep agreeing.
+
+## Checked, by hand and a second way
+- **TAX1c point 1, the outside example: ICAI's Mr. F** (Intermediate Paper 3, Taxation, ch. 5, 1961 Act edition for May 2026, Test Your Knowledge Q1, pages 5.29 and 5.31; quoted in `tests/tax-losses.test.ts`): a business loss of 45,000 from six years before, set off against the business's 1,57,000 alone; house property 1,25,000, a short-term gain of 56,000 and dividends of 80,000 left whole; gross total income 3,73,000, ICAI's figure, by `setOffLosses` and `lossesCheck` alike. A model-worked variant with a 2,00,000 loss: set off 1,57,000, taxed 2,61,000, carried 43,000. None of the chapter's five Illustrations has a loss carried in beside other income, so a practice question with its printed answer is used.
+- **Case E-loss and E-lapse** (`tests/report-losses.test.ts`, on case E of `tests/expansion.test.ts`): 5,00,000 from 2023-24 and 2,00,000 of depreciation: taxed 5,62,610.68, tax 1,75,534.53, DSCR 2.7171 (2.3575 without). 15,00,000 from 2018-19, in its eighth year: takes the whole 12,62,610.68, lapses 2,37,389.32, DSCR 3.0062. Each worked by hand in the test's comment and run again by `lossesCheck`.
+- **CMA case M-in** (`tests/cma-ahead.test.ts`): 15 L from 2018-19, 10 L from 2020-21 and 3 L of depreciation on case M. Worked by hand in the test: the estimate's tax nil, the projection's 1,06,250; 6,45,000 of tax saved over the two years; the older loss lapses after 2026-27. The plan's re-tax: 2,97,500 less than case M's.
+- **Case A-rent** (`tests/tax-losses.test.ts`): case A with 6,00,000 from 2024-25 and 1,00,000 of rent a year inside the profit: the loss takes 5,41,000 and 1,73,000, never the rent; tax 25,000 in each of the two years the rent alone is taxed; average 1.5515, lowest 1.2463 in 2026-27.
+- The rest of the cases, DSCR, report, CMA, projections: unchanged (no loss typed, or no rent).
+
+## What moved (old → new)
+| Where | Figure | Before | After |
+|---|---|---|---|
+| Every DSCR, report and CMA case with no loss typed | | | unchanged |
+| CMA, the `ahead` rule's words | a loss from the audited years | "not carried in" | carried as the latest return carries it, typed under Professional |
+
+## For Rahul (TAX1's leftovers, TAX1c)
+1. **Rent's 30% standard deduction** (house property, s. 24(a) of the 1961 Act) is not worked: rent typed inside the profit is taxed as typed. It is a new rule and needs its own dated source in `engine/data/`; until then the tax on rent errs high (careful side).
+2. **The CMA's losses come from the return, not the books** (choice taken on your standing word): the books cannot say which part of a loss is depreciation, or what was disallowed. Overrule if you want the books' loss offered as a start.
+3. **The rent box is one figure a year, the same every year** (choice taken), on the DSCR only: enough for a property let out at a steady rent; a year-by-year rent would be a list under More options.
+4. **The years between the last return and the first sales** (the review's note, row TAX1d): the report and the DSCR set the losses typed off from the first year of sales, but the business also earns in the years between its last return and then, which would absorb part of them first. Kinder than the law where those years make a profit. TAX1d: ask the losses as carried into the first year of sales, in so many words, or model the years between.

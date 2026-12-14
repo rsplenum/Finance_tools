@@ -6,7 +6,7 @@
  * year's with the two years' sales taken apart (the plan's cash and service are already checked by dscr-check.ts); the audited year's profit after tax from its cash accrual.
  */
 import type { Definition, Plan, ProjectionYear } from './dscr';
-import { planCheck, type CheckResult } from './dscr-check';
+import { planCheck, scheduleCheck, type CheckResult } from './dscr-check';
 import type { LenderYear, StressId } from './lender';
 import type { LoanTerms } from './loan';
 
@@ -39,6 +39,35 @@ export function allBorrowingsCheck(p: Plan, def: Definition): CheckResult {
   const average = def.average === 'totals' ? sum('available') / sum('service') : used.reduce((t, r) => t + (r.dscr as number), 0) / used.length;
   const minimum = Math.min(...used.map((r) => r.dscr as number));
   return { rows, average, minimum: { dscr: minimum, fy: (used.find((r) => r.dscr === minimum) as { fy: string }).fy } };
+}
+
+/**
+ * ISCR, a second way: from planCheck's closed forms, never the plan's profit. The cash before interest is profit before
+ * interest, depreciation and tax with the asset's income, less the tax and any drawings (`interest + profit after tax +
+ * depreciation + non-cash` folded into one); the interest, what profit before interest, depreciation and tax less
+ * depreciation and non-cash charges loses to reach planCheck's profit before tax, and any EMI typed as one sum, whole. The
+ * years, those in which the new loans' own closed-form schedules charge interest (less any gone into the project's cost)
+ * or repay principal. `skip`: a year counted in the average that sets no lowest (the report's part first year).
+ */
+export function iscrCheck(proj: ProjectionYear[], loan: LoanTerms, def: Definition, skip?: string): { years: { fy: string; cash: number; interest: number; iscr: number }[]; average?: number; minimum?: { iscr: number; fy: string } } {
+  const c = planCheck(proj, loan, def), rows = new Map(c.rows.map((r) => [r.fy, r]));
+  const life = new Map<string, { interest: number; principal: number }>();
+  for (const t of [{ ...loan, alongside: undefined }, ...(loan.alongside?.loans ?? [])]) for (const d of scheduleCheck(t)) {
+    const x = life.get(d.fy) ?? { interest: 0, principal: 0 };
+    life.set(d.fy, { interest: x.interest + d.interest, principal: x.principal + d.principal });
+  }
+  const years = proj.flatMap((y) => {
+    const p = y as Required<ProjectionYear>, r = rows.get(y.fy), d = life.get(y.fy);
+    if (!r || !d || !(d.interest - (y.interestFromCost ?? 0) > 0 || d.principal > 0)) return [];
+    const earned = p.pbdit + p.assetIncome, interest = earned - p.depreciation - p.nonCash - (r.pbt as number) + (y.existingEmis ?? 0);
+    if (!(interest > 0)) return [];
+    const cash = earned - (r.tax as number) - (y.drawings ?? 0);
+    return [{ fy: y.fy, cash, interest, iscr: cash / interest }];
+  });
+  if (!years.length) return { years };
+  const average = def.average === 'mean' ? years.reduce((t, y) => t + y.iscr, 0) / years.length : years.reduce((t, y) => t + y.cash, 0) / years.reduce((t, y) => t + y.interest, 0);
+  const judged = years.some((y) => y.fy !== skip) ? years.filter((y) => y.fy !== skip) : years, iscr = Math.min(...judged.map((y) => y.iscr));
+  return { years, average, minimum: { iscr, fy: (judged.find((y) => y.iscr === iscr) as { fy: string }).fy } };
 }
 
 export function promotersCheck(proj: ProjectionYear[], loan: LoanTerms, def: Definition, repaid: Map<string, number>): CheckResult {

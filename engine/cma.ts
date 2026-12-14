@@ -9,10 +9,10 @@
 import DATA from './data/cma.json';
 import LEVELS from './data/ratios.json';
 import { cmaCheck, subtotalsCheck } from './cma-check';
-import type { Blocked, Needs } from './dscr';
+import { lossesNeedsOf, type Blocked, type Needs } from './dscr';
 import { apart, inr } from './util';
 import { fyOf } from './loan';
-import type { Partners } from './tax';
+import type { Dues, LossesBefore, Partners } from './tax';
 import { workYear, type Books } from './ratio-set';
 
 export const HEADS = DATA.heads;
@@ -47,6 +47,13 @@ export interface CmaInput {
    * ahead as given; their tax adds back what passes the Act's limits for the year (`partnersAddBack`, engine/tax.ts). Not
    * given: within the limits, a stated assumption (`taxedAsBooked`). */
   partners?: Partners;
+  /** T6 (LAW1c), under More options: taxes, duties and the employer's PF and gratuity dues unpaid at the return's date, one
+   * sum (`Dues`, engine/tax.ts): added back for the tax in the year they are for, deducted in the year paid. Not given: paid
+   * on time, a stated assumption (`taxedAsBooked`). */
+  dues?: Dues;
+  /** TAX1, under More options: the losses the latest return carries forward into the estimate's year, each business loss
+   * with the year it arose; the books' loss is not the return's, so none is taken from the audited years without it. */
+  lossesBefore?: LossesBefore;
 }
 
 /** A year read: the CMA's own (its ids and kinds), or PROJ1's projections' (engine/projections.ts), which add an unaudited year. */
@@ -69,6 +76,10 @@ export interface CmaYear<I extends string = YearId, K extends string = YearKind>
   /** DSCR8 A6 (D-12 point 9): the DSCR over all borrowings, the working-capital interest added back to the cash and
    * counted in the debt service, beside the term-loan one; only when it is typed. Shown only, never a benchmark. */
   dscrAll?: number;
+  /** ISCR2 (D-POL-75): the interest service cover, the cash before interest (the cash available with the working-capital
+   * interest added back too) over every interest charged, term loans' and working capital's; each year with interest.
+   * Shown only, with no pass or fail: lenders set their own level (`dscr.json` `lender.iscr`). */
+  iscr?: number;
 }
 /** Form V by the turnover method, for the estimate and the projection. */
 export interface Turnover { fy: string; turnover: number; need: number; margin: number; nwc: number; onMargin: number; onNwc: number; limit: number; short: number }
@@ -130,6 +141,8 @@ export function cmaNeeds(x: CmaInput): string[] {
     if (isNum(g) && g >= 0 && isNum(f?.netBlock) && isNum(f?.nonCurrent) && g > f.netBlock + f.nonCurrent + 1e-9)
       needs.push(`${yearName(fy[id], y.kind as YearKind)}: the intangible assets, as a figure no more than the net block and other non-current assets that hold them, ₹${inr(f.netBlock + f.nonCurrent, Number.isInteger(f.netBlock + f.nonCurrent) ? 0 : 2)}`);
   }
+  // The return's losses carried in (TAX1): a business loss with no year, or a figure not read, is asked, never taken as nil.
+  if (x.lossesBefore) needs.push(...lossesNeedsOf(x.lossesBefore, fy.est));
   return needs;
 }
 
@@ -203,10 +216,10 @@ function yearOf<I extends string, K extends string>(id: I, fy: string, kind: K, 
   const available = netProfit - f.drawings + f.depreciation + f.tlInterest, service = principal !== undefined ? f.tlInterest + principal : undefined;
   const security = f.netBlock + f.stock + f.debtors + rsv, secured = f.termLoans + f.bankWc;
   // The year as a lender reads it (RATIOS): each ratio is worked once, in engine/ratio-set.ts. Interest cover on profit
-  // before interest, depreciation and tax, as on the CMA's forms (D-UX-56); the days on the cost of sales, sales and
+  // before interest and tax, after depreciation, as on the report (D-POL-57, CONV2), other income left out; the days on the cost of sales, sales and
   // materials; the estimate and projection read against the benchmarks, the audited years shown only.
   const books: Books = {
-    fy, sales: f.sales, grossProfit, ebitda: pbit + f.depreciation, coverProfit: pbit + f.depreciation, interest, pbt, pat: netProfit,
+    fy, sales: f.sales, grossProfit, ebitda: pbit + f.depreciation, coverProfit: pbit, interest, pbt, pat: netProfit,
     currentAssets: t.currentAssets, currentLiabilities: t.currentLiabilities, outside: t.outside, termDebt: t.termLiabilities, netWorth: t.netWorth,
     // The heads hold no line for intangible assets (they sit in the fixed or the non-current assets): the figure given
     // under More options comes off the net worth; without it the tangible net worth is the net worth (cma.json `tnw`).
@@ -225,6 +238,7 @@ function yearOf<I extends string, K extends string>(id: I, fy: string, kind: K, 
     stockDays: v('stockDays'), debtorDays: v('debtorDays'), creditorDays: v('creditorDays'),
     available, ...(principal !== undefined ? { principal } : {}), ...(service !== undefined ? { service } : {}), dscr: v('dscr'),
     ...(service !== undefined && f.wcInterest > 0 ? { dscrAll: (available + f.wcInterest) / (service + f.wcInterest) } : {}),
+    ...(interest > 0 ? { iscr: (available + f.wcInterest) / interest } : {}),
     facr: v('facr'), security, secured, securityCover: v('securityCover'), books,
   };
 }
@@ -267,7 +281,7 @@ function flagsOf(years: CmaYear[], turnover: Turnover[], limit: number, proposed
   if (past.length) {
     const best = Math.max(...past);
     for (const y of ahead) if (isNum(y.growthPct) && y.growthPct > best + 1e-9)
-      flags.push({ id: `growth-${y.id}`, text: `${yearName(y.fy, y.kind)}: sales grow ${apart(y.growthPct, best).join('% > ')}%, the most in any audited year` });
+      flags.push({ id: `growth-${y.id}`, text: `${yearName(y.fy, y.kind)}: sales grow ${apart(y.growthPct, best).join('%, more than ')}%, the most in any audited year` });
   } else flags.push({ id: 'growth', text: 'Sales growth is not tested: it needs two audited years' });
   if (audited.length) for (const [k, what] of [['stockDays', 'stock'], ['debtorDays', 'debtor'], ['creditorDays', 'creditor']] as const) {
     const was = audited.map((y) => y[k]).filter(isNum);
@@ -333,7 +347,7 @@ export function analyse<I extends string, K extends string>(rows: YearIn<I, K>[]
     const c = check[i];
     for (const k of ['pbt', 'netProfit', 'pbdit', 'currentLiabilities', 'termLiabilities', 'netWorth', 'outside', 'currentAssets', 'assets', 'nwc', 'available', 'security', 'secured'] as const)
       if (!money(y[k], c[k])) return blocked(`${y.fy}: ${k}`);
-    for (const k of ['currentRatio', 'tolTnw', 'debtEquity', 'interestCover', 'netMarginPct', 'stockDays', 'debtorDays', 'creditorDays', 'growthPct', 'principal', 'service', 'dscr', 'dscrAll', 'facr', 'securityCover'] as const)
+    for (const k of ['currentRatio', 'tolTnw', 'debtEquity', 'interestCover', 'netMarginPct', 'stockDays', 'debtorDays', 'creditorDays', 'growthPct', 'principal', 'service', 'dscr', 'dscrAll', 'iscr', 'facr', 'securityCover'] as const)
       if (!same(y[k], c[k])) return blocked(`${y.fy}: ${k}`);
     // Form VI must close: what the flows leave over is what the bank borrowing fell by, from the balance sheets alone.
     if (i > 0 && !money(flow[i - 1].net, -c.bankChange)) return blocked(`${y.fy}: the funds flow`);

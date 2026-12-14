@@ -14,7 +14,9 @@ import type { ReportState } from './model';
 export type ReportItem =
   /** PMEGP among the schemes: for new units only (its own condition, engine/data/report.json). */
   | 'scheme:pmegp'
-  /** The capital subsidy box: under PMEGP its margin money is the subsidy. */
+  /** PMFME among the schemes (ODOP1): for food processing, so only for a business that makes goods. */
+  | 'scheme:pmfme'
+  /** The capital subsidy box: under PMEGP its margin money is the subsidy, under PMFME its grant. */
   | 'subsidy'
   /** Interest in the holiday, paid or added to the loan, and its stated assumption: there is no holiday. */
   | 'holidayInterest'
@@ -51,7 +53,7 @@ export const REPORT_CHOICES: ReportRule[] = [
   {
     choice: 'kind', when: 'Buying and selling', holds: (s) => s.kind === 'trading',
     rulesOut: [
-      { id: 'machinery', what: 'Plant and machinery, on the page and the papers: a shop is fit-out, not machines' },
+      { id: 'machinery', what: 'Plant and machinery, on the page and in the report: a shop is fit-out, not machines' },
       { id: 'plant', what: 'A larger plant among the ways to make it work' },
     ],
   },
@@ -62,6 +64,14 @@ export const REPORT_CHOICES: ReportRule[] = [
   {
     choice: 'scheme', when: 'PMEGP', holds: (s) => s.scheme === 'pmegp' && s.salesBy !== 'expansion',
     rulesOut: [{ id: 'subsidy', what: 'A capital subsidy of its own: the margin money is the subsidy' }],
+  },
+  {
+    choice: 'kind', when: 'A business that does not make goods', holds: (s) => !!s.kind && s.kind !== 'making',
+    rulesOut: [{ id: 'scheme:pmfme', what: 'PMFME, which backs food processing units only' }],
+  },
+  {
+    choice: 'scheme', when: 'PMFME', holds: (s) => s.scheme === 'pmfme' && (!s.kind || s.kind === 'making'),
+    rulesOut: [{ id: 'subsidy', what: 'A capital subsidy of its own: the PMFME grant is the subsidy' }],
   },
   {
     choice: 'scheme', when: 'Mudra', holds: (s) => s.scheme === 'mudra',
@@ -78,13 +88,13 @@ export const REPORT_CHOICES: ReportRule[] = [
   {
     choice: 'wcBy', when: 'No working-capital limit', holds: (s) => wcBy(s) === 'none',
     rulesOut: [
-      { id: 'wcLimit', what: 'A limit typed earlier, on the page and the papers' },
+      { id: 'wcLimit', what: 'A limit typed earlier, on the page and in the report' },
       { id: 'wcRate', what: 'The limit’s rate, "fully used", the bank’s share and the limit applied for' },
     ],
   },
   {
     choice: 'wcBy', when: 'The limit worked out by the engine', holds: (s) => wcBy(s) === 'worked',
-    rulesOut: [{ id: 'wcLimit', what: 'A limit typed earlier, on the page and the papers' }],
+    rulesOut: [{ id: 'wcLimit', what: 'A limit typed earlier, on the page and in the report' }],
   },
 ];
 
@@ -99,6 +109,7 @@ export function fitted(s: ReportState): ReportState {
   let x = s;
   // An expansion sets PMEGP aside first: what PMEGP itself rules out (the subsidy box) then no longer holds.
   if (ruledOut(x).has('scheme:pmegp') && x.scheme === 'pmegp') x = { ...x, scheme: '' };
+  if (ruledOut(x).has('scheme:pmfme') && x.scheme === 'pmfme') x = { ...x, scheme: '' };
   const out = ruledOut(x);
   if (out.has('subsidy') && x.subsidy.trim()) x = { ...x, subsidy: '' };
   if (out.has('collateral') && x.collateral.trim()) x = { ...x, collateral: '' };

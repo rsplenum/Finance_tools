@@ -1,0 +1,142 @@
+---
+/**
+ * A project report or repayment schedule question page (SEO2b+, rows 1 to 7 of "The cut" in docs/SEO-PLAN.md), on SEO2a's
+ * template (site/src/pages/dscr/[guide].astro): one question people search, answered by one fictional case the engine works
+ * at build time (site/src/guide/report-guides.ts). What is not settled about a scheme is said before any figure; then the
+ * answer's figures beside the case, the equations, the tables, a calculator opened on the case, the source and date, the
+ * way back to the tool and the other questions under the same hub. The plan's tests are marked for scripts/thin.mjs:
+ * `data-fig`, `data-calc`, `data-source`, the BreadcrumbList, and no paragraph shared with another guide.
+ */
+import Base from '../Base.astro';
+import AdSlot from '../AdSlot.astro';
+import SchemeCalc from './SchemeCalc';
+import { HUB, pathOf, guidesUnder, type Guide } from './report-guides';
+import { SITE_NAME } from '../site';
+
+interface Props { g: Guide }
+const { g } = Astro.props;
+const hub = HUB[g.hub];
+const others = guidesUnder(g.hub).filter((o) => o.slug !== g.slug);
+const at = (path: string) => new URL(path, Astro.site).href;
+const crumbs = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
+  { '@type': 'ListItem', position: 1, name: SITE_NAME, item: at('/') },
+  { '@type': 'ListItem', position: 2, name: hub.name, item: at(hub.path) },
+  { '@type': 'ListItem', position: 3, name: g.question, item: at(pathOf(g)) },
+] };
+const rowClass = (k?: string) => `${k === 'total' ? 'border-t border-line font-semibold ' : ''}${k === 'mark' ? 'bg-line/40 font-semibold ' : ''}${k === 'muted' ? 'text-ink-muted' : 'text-ink'}`;
+const labelClass = (k?: string) => `sticky left-0 px-4 py-2 text-left ${k === 'mark' ? 'bg-line/40' : 'bg-canvas'} ${k === 'total' || k === 'mark' ? 'font-semibold' : 'font-normal'}`;
+const opWord = { '+': 'plus', '×': 'times', '−': 'minus', '÷': 'divided by' } as const;
+---
+<Base name={g.question} title={g.title} description={g.description} guide look="new">
+  <script slot="head" type="application/ld+json" set:html={JSON.stringify(crumbs)} />
+  <article data-guide-page class="mx-auto max-w-[64rem] px-4 pt-8 pb-20 sm:px-8 sm:pt-12">
+    <nav aria-label="Breadcrumb">
+      <ol class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink-muted">
+        <li><a href="/" class="text-link">Home</a></li>
+        <li aria-hidden="true">›</li>
+        <li><a href={hub.path} class="text-link">{hub.name}</a></li>
+        <li aria-hidden="true">›</li>
+        <li aria-current="page" class="text-ink">{g.question}</li>
+      </ol>
+    </nav>
+
+    <header class="mt-8 max-w-2xl">
+      <p class="kicker text-ink-muted">A worked case</p>
+      <h1 class="mt-3 text-section text-ink">{g.question}</h1>
+      <p data-answer class="mt-4 text-lead text-ink-muted">{g.lead}</p>
+    </header>
+
+    {g.notes.length > 0 && (
+      <aside aria-label="Not settled yet" class="mt-8 max-w-3xl rounded-card border border-line border-l-4 border-l-ink p-4 sm:p-5">
+        {g.notes.map((n, i) => <p class={`text-sm text-ink ${i ? 'mt-2' : ''}`}>{n}</p>)}
+      </aside>
+    )}
+
+    <div class="mt-10 grid gap-6 lg:grid-cols-[1fr_20rem]">
+      <dl class="flex flex-wrap gap-px self-start overflow-hidden rounded-card border border-line bg-line">
+        {g.answer.map((f) => (
+          <div class="flex-1 basis-36 bg-canvas p-4 sm:p-5">
+            <dt class="text-sm text-ink-muted">{f.label}</dt>
+            <dd data-fig class="mt-1 text-2xl font-semibold text-ink tabular-nums">{f.value}</dd>
+          </div>
+        ))}
+      </dl>
+      <section aria-labelledby="who" class="rounded-card border border-line p-5">
+        <h2 id="who" class="text-title font-semibold text-ink">{g.who.name}</h2>
+        <p class="mt-1 text-sm text-ink-muted">{g.who.line}</p>
+        <dl class="mt-4 space-y-2 text-sm">
+          {g.facts.map((f) => (
+            <div class="flex justify-between gap-4 border-t border-line pt-2">
+              <dt class="text-ink-muted">{f.label}</dt>
+              <dd data-fig class="text-right text-ink tabular-nums">{f.value}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+    </div>
+
+    {g.blocks.map((b, bi) => (
+      <section aria-labelledby={`b${bi}`} class={`mt-14 ${b.table && b.table.head.length > 3 ? '' : 'max-w-3xl'}`}>
+        <h2 id={`b${bi}`} class="text-title font-semibold text-ink">{b.head}</h2>
+        {b.equations && (
+          <div class="mt-4 space-y-2">
+            {b.equations.map((e) => (
+              <div class="flex flex-wrap items-baseline gap-x-2 gap-y-1 rounded-card border border-line px-4 py-3 text-ink tabular-nums" role="math"
+                aria-label={`${e.name} equals ${e.terms.join(` ${opWord[e.op]} `)}, which is ${e.result}`}>
+                <span class="text-ink-muted">{e.name} =</span>
+                {e.terms.map((t, i) => <span>{i ? <span class="text-ink-muted" aria-hidden="true">{e.op} </span> : null}{t}</span>)}
+                <span><span class="text-ink-muted" aria-hidden="true">= </span><strong data-fig>{e.result}</strong></span>
+              </div>
+            ))}
+          </div>
+        )}
+        {b.text?.map((p) => <p class="mt-3 max-w-3xl text-ink-muted">{p}</p>)}
+        {b.list && (
+          <ul class="mt-3 max-w-3xl list-disc space-y-1.5 pl-5 text-ink-muted">
+            {b.list.map((l) => <li>{l}</li>)}
+          </ul>
+        )}
+        {b.table && (
+          <div class="mt-4 overflow-x-auto rounded-card border border-line" tabindex="0" role="region" aria-label={b.table.caption}>
+            <table class="w-full text-sm">
+              <caption class="sr-only">{b.table.caption}</caption>
+              <thead><tr class="border-b border-line text-ink-muted">{b.table.head.map((h, i) => <th scope="col" class={`px-4 py-2.5 font-normal ${i ? 'whitespace-nowrap text-right' : 'text-left'}`}>{h || <span class="sr-only">Head</span>}</th>)}</tr></thead>
+              <tbody>
+                {b.table.rows.map((r) => (
+                  <tr class={rowClass(r.kind)}>{r.cells.map((c, i) => i ? <td class="whitespace-nowrap px-4 py-2 text-right tabular-nums">{c}</td> : <th scope="row" class={labelClass(r.kind)}>{c}</th>)}</tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+    ))}
+
+    <section class="mt-14 max-w-3xl">
+      <SchemeCalc client:idle calc={g.calc} who={g.who.name} />
+    </section>
+
+    <section aria-labelledby="src" class="mt-14 max-w-3xl border-t border-line pt-6">
+      <h2 id="src" class="text-title font-semibold text-ink">Source</h2>
+      <p data-source class="mt-3 text-sm text-ink-muted">{g.source}</p>
+    </section>
+
+    <section aria-labelledby="own" class="mt-12 flex flex-wrap items-center justify-between gap-4 rounded-card border border-line p-5 sm:p-6">
+      <div class="max-w-xl">
+        <h2 id="own" class="text-title font-semibold text-ink">Work your own case</h2>
+        <p class="mt-1 text-sm text-ink-muted">{g.own.text}</p>
+      </div>
+      <a href={g.own.href} class="inline-flex min-h-11 items-center rounded-full bg-ink px-5 text-sm font-medium text-canvas">{g.own.cta}</a>
+    </section>
+
+    {others.length > 0 && (
+      <nav aria-labelledby="more" class="mt-12">
+        <h2 id="more" class="text-title font-semibold text-ink">Other {hub.name.toLowerCase()} questions</h2>
+        <ul class="mt-4 grid gap-2 sm:grid-cols-2">
+          {others.map((o) => <li><a href={pathOf(o)} class="flex min-h-11 items-center rounded-card border border-line px-4 py-2 text-sm text-ink hover:border-ink">{o.question}</a></li>)}
+        </ul>
+      </nav>
+    )}
+  </article>
+  <AdSlot />
+</Base>

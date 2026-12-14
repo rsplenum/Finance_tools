@@ -5,8 +5,25 @@ export const P = {
   title: 'Projections for your cash-credit renewal',
   lead: 'Last year’s books and one growth rate: this year’s estimate and three years ahead, every ratio against its benchmark, and the limit.',
   books: 'Your books',
+  /** FLOW3 (D-UX-433; the step demo's projections): each step asks one thing as a person would, its line of why under it,
+   * its short name on the rail. The eight book steps are the CMA's own (`cma/heads.ts` BOOK_STEPS), their words the CMA's. */
+  walk: {
+    heads: { books: 'Are last year’s books audited?', who: 'Who runs the business?', way: 'How will you give the books?',
+      growth: 'What do you expect in the years ahead?', 'proj-loans': 'The loans’ rates and instalment?', 'proj-business': 'Anything more about the business?' } as Record<string, string>,
+    shorts: { books: 'Books', who: 'Who runs it', way: 'How you give them', growth: 'Years ahead', 'proj-loans': 'The loans', 'proj-business': 'The business' } as Record<string, string>,
+    why: { books: 'Not audited yet adds the year before, as a second column.', way: 'Type them a part at a time, or read them from the statement.',
+      growth: 'This year and three ahead grow from last year’s sales.', 'proj-loans': 'Blank, each is read from your books.', 'proj-business': 'Each one is optional.' } as Record<string, string>,
+    bookWhy: (audited: boolean, part: 'pl' | 'bs', read: boolean) => (read ? 'Read from your statement: check each figure against it.'
+      : `From ${audited ? 'the audited' : 'last year’s'} ${part === 'pl' ? 'profit and loss account. In rupees, or like 80 L.' : 'balance sheet. 0 if none.'}`),
+    ways: [
+      { value: 'type' as const, label: 'Type them', hint: 'A step for each part of the books.' },
+      { value: 'read' as const, label: 'Read them from your statement', hint: 'Your CA’s PDF, or the statements in Excel. You check each figure after.' },
+      { value: 'cma' as const, label: 'Use the books from your CMA', hint: 'The years you typed there, nothing typed again.' },
+    ],
+    see: 'See your projections',
+  },
   // The case so far on the rail (RAIL1): each answer's short name, read back beside what was typed.
-  rail: 'Parts of the projections', untitled: 'The business’s name, not given yet', sheet: 'Your projections so far', end: 'Your projections',
+  rail: 'Parts of the projections', untitled: 'Name not added yet', sheet: 'Your projections so far', end: 'Your projections',
   growthThis: 'Growth this year, from your estimate', differsShort: (t: string) => `The two sides of the balance sheet differ by ${t}`,
   booksShort: 'Books', borrowerShort: 'Who runs it', salesShort: 'Sales', typedN: (n: number) => `${n} figure${n === 1 ? '' : 's'} given`,
   estShort: 'Sales this year', tlEmiShort: 'Term-loan instalment', intangiblesShort: (fy: string) => `Intangibles, ${fy}`, existingShort: 'Limit today',
@@ -94,7 +111,7 @@ export const P = {
   },
   fixTitle: 'Make it work',
   fixLede: (what: string) => `Each change below, alone, ${what}. Pick one; nothing changes until you do.`,
-  fixWhat: (benchmarks: boolean, funds: boolean) => [benchmarks && 'meets every benchmark missed', funds && 'finds the funds short'].filter(Boolean).join(' and '),
+  fixWhat: (benchmarks: boolean, funds: boolean) => [benchmarks && 'meets every benchmark missed', funds && 'covers the shortfall in funds'].filter(Boolean).join(' and '),
   use: 'Use this',
   cannot: (what: string) => `Not enough alone: ${what}.`,
   usedTitle: 'Changes in use',
@@ -110,5 +127,5 @@ export const P = {
   lender: 'The lender (if you know)',
   preparedBy: 'Prepared by (if you like)',
   docWait: 'The files are ready once the projections show.',
-  example: 'A fictional business: ₹2.5 crore of sales last year, growing 10% a year.',
+  example: 'A sample business: ₹2.5 crore of sales last year, growing 10% a year.',
 } as const;

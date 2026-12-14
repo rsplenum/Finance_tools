@@ -112,7 +112,7 @@ export function Limits({ p, onAmount }: { p: Preview; onAmount: (n: number) => v
       {o.limits.map((l) => <li key={l.by} data-testid={`limit-${l.by}`} data-sets={l.by === o.by ? '' : undefined}>
         <div class="flex items-baseline justify-between gap-x-3 text-base">
           <span class={l.by === o.by ? 'font-semibold text-ink' : 'text-ink-muted'}>{P.limits.by[l.by](v?.ltv ?? '')}</span>
-          <span class={`shrink-0 num ${l.by === o.by ? 'font-semibold text-ink' : 'text-ink-muted'}`}><span aria-hidden="true">{chartFigure(l.amount, s)}</span><span class="sr-only">{rs(l.amount)}</span></span>
+          <span class={`shrink-0 num ${l.by === o.by ? 'font-semibold text-ink' : 'text-ink-muted'}`}><span aria-hidden="true">{chartFigure(l.amount, s)}</span><span class="sr-only">{l.text}</span></span>
         </div>
         <div aria-hidden="true" class="relative mt-1 h-2.5 rounded-full bg-ink/6">
           <span class={`absolute inset-y-0 left-0 rounded-full ${l.by === o.by ? 'bg-ink' : 'bg-ink/25'}`} style={{ width: x(l.amount) }} />

@@ -130,6 +130,8 @@ describe('each condition the words name goes both ways', () => {
     quarterly: { ...S, input: { ...S.input, loan: { ...S.input.loan, style: 'equal-principal', frequency: 'quarterly' } } },
     noLimit: specimenInput('laundry', { ...st.laundry, wcBy: 'none' }),
     added: specimenInput('laundry', { ...st.laundry, loan: { ...st.laundry.loan, holidayInterest: 'added' } }),
+    // DSCR8f: the holiday's interest paid in one sum when the holiday ends after the first sale.
+    lump: { ...L, input: { ...L.input, loan: { ...L.input.loan, holidayInterest: 'lump', moratoriumMonths: (L.input.loan.moratoriumMonths ?? 0) + 6 } } },
     noWait: specimenInput('laundry', { ...st.laundry, sellFrom: '2026-11' }),
     priced: specimenInput('laundry', { ...st.laundry, priceGrowth: '5' }),
     holidayLonger: { ...L, input: { ...L.input, loan: { ...L.input.loan, moratoriumMonths: (L.input.loan.moratoriumMonths ?? 0) + 3 } } },
@@ -169,12 +171,12 @@ describe('each condition the words name goes both ways', () => {
     // By hand from the report's own rows: the years counted before 2033-34, cash available over debt service.
     const used = r.years.filter((y) => y.counted), rest = used.slice(0, -1);
     const byHand = rest.reduce((t, y) => t + y.available, 0) / rest.reduce((t, y) => t + y.service, 0);
-    expect([used.at(-1)?.fy, r.without?.fy, (r.average as number).toFixed(4), byHand.toFixed(4)]).toEqual(['2033-34', '2033-34', '1.5548', '1.3879']);
+    expect([used.at(-1)?.fy, r.without?.fy, (r.average as number).toFixed(4), byHand.toFixed(4)]).toEqual(['2033-34', '2033-34', '1.5436', '1.3786']); // 1.5548 and 1.3879 with the limit flat, before CONV3
     expect(r.without?.average).toBeCloseTo(byHand, 9);
     expect([m.avgPart, m.avgPartShort, m['reading.comfortable']]).toEqual([true, true, false]);
     const t = plainText(composeReport(c) as Composed);
     expect(t).toContain('Over the loan without 2033-34, the last part year');
-    expect(t).toContain('1.39 without 2033-34');
+    expect(t).toContain('1.38 without 2033-34');
   });
   it('the specimens read as their figures say', () => {
     const s = conditionsOf(S) as Record<string, boolean>, l = conditionsOf(L) as Record<string, boolean>;
@@ -231,9 +233,11 @@ describe('the figures, as printed: worked a second way by hand', () => {
 
   it('A.5: each ratio’s lines add to its two sides as printed, and the ratio printed is the sum done again', () => {
     const want: Record<string, (y: ReportYear) => number | undefined> = {
-      currentRatio: (y) => (y.stock + y.debtors + y.cash) / (y.wcLoan + y.creditors),
-      // On the tangible net worth (RATIOS fix 1), here the assets less what no buyer would pay for, less what is owed.
-      debtEquity: (y) => y.termLoan / (y.assets - y.preliminaryLeft - (y.unsecured + y.termLoan + y.wcLoan + y.creditors)),
+      // The term loan due within a year a current liability (CONV2, D-POL-74).
+      currentRatio: (y) => (y.stock + y.debtors + y.cash) / (y.wcLoan + y.creditors + y.due12),
+      // On the tangible net worth (RATIOS fix 1), here the assets less what no buyer would pay for, less what is owed; the
+      // term debt the term loan beyond a year and the unsecured loans (CONV2).
+      debtEquity: (y) => (y.termLoan - y.due12 + y.unsecured) / (y.assets - y.preliminaryLeft - (y.unsecured + y.termLoan + y.wcLoan + y.creditors)),
       tolTnw: (y) => (y.unsecured + y.termLoan + y.wcLoan + y.creditors) / (y.assets - y.preliminaryLeft - (y.unsecured + y.termLoan + y.wcLoan + y.creditors)),
       interestCover: (y) => (y.pbt + y.tlInterest + y.wcInterest + y.guaranteeFee) / (y.tlInterest + y.wcInterest + y.guaranteeFee),
       netMarginPct: (y) => (y.pat / y.sales) * 100,
@@ -242,7 +246,7 @@ describe('the figures, as printed: worked a second way by hand', () => {
       // RATIOS, each by a second route: the variable costs, the other side of the balance sheet, its total.
       grossMarginPct: (y) => ((y.sales - y.variable) / y.sales) * 100,
       ebitdaMarginPct: (y) => ((y.sales - y.variable - y.fixed) / y.sales) * 100,
-      roce: (y) => ((y.pbt + y.tlInterest + y.wcInterest + y.guaranteeFee) / (y.assets - y.wcLoan - y.creditors)) * 100,
+      roce: (y) => ((y.pbt + y.tlInterest + y.wcInterest + y.guaranteeFee) / (y.assets - y.wcLoan - y.creditors - y.due12)) * 100,
       roe: (y) => (y.pat / y.netWorth) * 100,
       assetTurnover: (y) => y.sales / y.liabilities,
     };
@@ -379,12 +383,13 @@ describe('chapter 8’s ratios, year by year (RATIOS)', () => {
       r.years.forEach((y, j) => {
         expect(text(row('Gross margin').cells[j + 1])).toBe(`${(((y.sales - y.variable) / y.sales) * 100).toFixed(1)}%`);
         expect(text(row('Debtor days').cells[j + 1])).toBe(`${Math.round((y.debtors / (y.books.debtorBase)) * 365)} days`);
-        const cr = (y.stock + y.debtors + y.cash) / (y.wcLoan + y.creditors);
+        const cr = (y.stock + y.debtors + y.cash) / (y.wcLoan + y.creditors + y.due12);
         expect(text(row('Current ratio').cells[j + 1]).replace('↓ ', '')).toMatch(new RegExp(`^${cr.toFixed(2)}`));
       });
       // Under each name, how it reads: the verdict, and the usual level where lenders set one.
       for (const w of t.rows.filter((v) => !v.kind)) expect(lines(w.cells[0])[1]).toMatch(/^(Meets|Near|Falls short)(, benchmark at (least|most) \d+\.\d\d)$|^(Rising|Falling|Steady|Up and down|One year)$/);
-      expect(lines(row('Current ratio').cells[0])[1]).toBe('Meets, benchmark at least 1.10');
+      // CONV2: the term loan due within a year counts, so the verdict follows the case; the benchmark is said either way.
+      expect(lines(row('Current ratio').cells[0])[1]).toMatch(/, benchmark at least 1.10$/);
       expect(lines(row('Total outside liabilities').cells[0])[1]).toMatch(/, benchmark at most /);
       expect(plainText(c)).not.toMatch(/undefined|NaN/);
     }
@@ -402,7 +407,9 @@ describe('chapter 8’s ratios, year by year (RATIOS)', () => {
     expect(text(row('Interest cover').cells[1])).toBe('↓ 0.86');
     expect(lines(row('DSCR').cells[0])[1]).toBe('Near, benchmark at least 1.25');
     expect(text(row('DSCR').cells[1])).toBe('↓ 1.24');
-    expect(text(row('DSCR').cells[2])).toBe('1.76');
+    // 2028-29: the limit grows with the sales it funds (CONV3), its interest 21,567.75 × 70 ÷ 60 = 25,162.38; no tax, so
+    // (10,53,360 − 25,162.38) ÷ 5,85,903.86 = 1.7549 (1.7610 with the limit flat).
+    expect(text(row('DSCR').cells[2])).toBe('1.75');
   });
   it('a year with its term loan repaid shows a dash and says why', () => {
     const c = composeReport(L) as Composed, r = report(L);

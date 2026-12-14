@@ -11,16 +11,26 @@ import './global.css';
 import ThemeToggle from './ThemeToggle.astro';
 import Logo from './Logo.astro';
 import ToolsMenu from './ToolsMenu.astro';
+import AccountLinks from './AccountLinks.astro';
+import { ACCOUNT_BOOT } from './account/flag';
 import { THEME_BOOT } from './theme';
 import Policies from './Policies.astro';
 import { COUNTING, SITE_NAME, pageTitle } from './site';
 import { ADS_SRC, CLIENT } from './ads';
 
 /** `guide`: a guide page, the one kind allowed Google's script and its one ad (ADS1, ads.ts); never home, a tool, a paper or a policy. */
-interface Props { name?: string; description: string; look?: 'new'; guide?: boolean }
-const { name, description, look, guide = false } = Astro.props;
+/** `title`: the search title when it says more than the page's name (SEO2a: the head terms people type); the name stays for the menu and the breadcrumb. */
+/** `app`: a tool page, described to search as a WebApplication (SEO2a): its name, line and address, nothing claimed beyond them. */
+/** `unlisted`: a page for the team alone (the cases page, API1): `noindex`, and left out of sitemap.xml (site/sitemap.mjs). */
+interface Props { name?: string; title?: string; description: string; look?: 'new'; guide?: boolean; app?: boolean; unlisted?: boolean }
+const { name, title, description, look, guide = false, app = false, unlisted = false } = Astro.props;
 const fresh = look === 'new';
 const here = Astro.url.pathname;
+const heading = pageTitle(title ?? name);
+// One address per page for search (SEO2a): the page's own, on the site's domain; an unlisted page has none.
+const canonical = new URL(here, Astro.site).href;
+const webApp = app && JSON.stringify({ '@context': 'https://schema.org', '@type': 'WebApplication', name: name ?? title, description, url: canonical,
+  applicationCategory: 'FinanceApplication', operatingSystem: 'Any', browserRequirements: 'A current web browser', inLanguage: 'en-IN', publisher: { '@type': 'Organization', name: SITE_NAME } });
 // The menu marks the page it is on (UX9, review finding 12).
 const on = (href: string) => (here.startsWith(href) ? ('page' as const) : undefined);
 const counting = COUNTING;
@@ -34,22 +44,31 @@ const COUNTED = 'We count which steps are used (the page, which fields change by
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
-    <title>{pageTitle(name)}</title>
+    {/* UXR1 E1: the phone browser bar takes the page colour, light and dark (the new look's --canvas). */}
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0f162c" />
+    <title>{heading}</title>
     <meta name="description" content={description} />
+    {unlisted ? <meta name="robots" content="noindex, nofollow" /> : <link rel="canonical" href={canonical} />}
     <!-- A shared link (WhatsApp, a message) shows the title and the line under it (REV1); og:url names the page on the site's domain (LAUNCH). -->
     <meta property="og:type" content="website" />
-    <meta property="og:url" content={new URL(here, Astro.site).href} />
+    <meta property="og:url" content={canonical} />
     <meta property="og:site_name" content={SITE_NAME} />
-    <meta property="og:title" content={pageTitle(name)} />
+    <meta property="og:title" content={heading} />
     <meta property="og:description" content={description} />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     {/* AdSense (ADS1): the ownership tag on every page once Rahul's ID is set (it loads nothing); Google's script on guide pages alone. */}
     {CLIENT && <meta name="google-adsense-account" content={CLIENT} />}
     {guide && ADS_SRC && <script async src={ADS_SRC} crossorigin="anonymous"></script>}
     <script is:inline set:html={THEME_BOOT}></script>
+    {/* ACCT3: the header shows Sign in or Account from the first paint (account/flag.ts). */}
+    <script is:inline set:html={ACCOUNT_BOOT}></script>
     {fresh && <script is:inline set:html={MOTION_BOOT}></script>}
     {fresh && <link rel="preload" href="/fonts/figtree-latin.woff2" as="font" type="font/woff2" crossorigin />}
     {fresh && <link rel="preload" href="/fonts/anek-latin.woff2" as="font" type="font/woff2" crossorigin />}
+    {/* Structured data (SEO2a): a tool page's WebApplication, a guide's BreadcrumbList. */}
+    {webApp && <script type="application/ld+json" set:html={webApp} />}
+    <slot name="head" />
   </head>
   <body class="min-h-dvh bg-canvas text-ink antialiased" data-look={look} data-guide={guide || undefined}>
     <a href="#main" class={`sr-only px-3 py-2 focus:not-sr-only ${fresh ? 'focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:px-4 focus:py-2.5 rounded-full bg-ink text-canvas' : 'focus:absolute focus:top-2 focus:left-2 rounded-control bg-accent text-on-accent'}`}>Skip to content</a>
@@ -68,6 +87,7 @@ const COUNTED = 'We count which steps are used (the page, which fields change by
           </div>
           <div class="ml-auto flex items-center gap-2">
             <ToolsMenu part="button" />
+            <AccountLinks here={here} />
             <ThemeToggle quiet />
           </div>
         </div>

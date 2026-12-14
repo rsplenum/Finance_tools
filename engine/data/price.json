@@ -3,7 +3,7 @@
   "date": "2026-11-28",
   "sure": "illustrative",
   "reviewBy": "2027-05-27",
-  "status": "Rahul's prices for pay per paper (option A of his file, D-BIZ-29). The project report is priced by its level (TIERS, PRICE2): Basic, Advanced and Professional, each its own price. Each price is shown plus GST, never with GST in it; the GST and the sum to pay come from engine/price.ts, worked twice. The answer on every page and a watermarked preview of every paper stay free with no sign-up; only the clean paper's files (PDF, Excel, Word, Print) are paid. One payment opens one borrower's paper on the device it was paid on for `days` days, so the figures can be revised and the paper downloaded again. The Worker charges from this file, never from what a browser sends. `live` false keeps every download free until Rahul says go live; `?pay=on` shows the gate on a preview for review, with Razorpay in test mode.",
+  "status": "Rahul's prices for pay per paper (option A of his file, D-BIZ-29). The project report is priced by its level (TIERS, PRICE2): Basic, Advanced and Professional, each its own price. Each price is shown plus GST, never with GST in it, once GST is charged (`gst.charged`; off until the registration is done, Rahul, 13-12-2026); the GST and the sum to pay come from engine/price.ts, worked twice. The answer on every page and a watermarked preview of every paper stay free with no sign-up; only the clean paper's files (PDF, Excel, Word, Print) are paid. One payment opens one borrower's paper on the device it was paid on for `days` days, so the figures can be revised and the paper downloaded again. The Worker charges from this file, never from what a browser sends. `live` false keeps every download free until Rahul says go live; `?pay=on` shows the gate on a preview for review, with Razorpay in test mode.",
   "source": "Rahul's file 'ArthaGanit paid plans for professionals' (27-11-2026, docs/rows/PAY1.md), option A: the DSCR Rs. 199, the project report Rs. 499, the full CMA (Forms I to VI) Rs. 499, one clean PDF, Excel and Word and 30 days of free revisions to that file, a watermarked preview free; and Rahul's answers of 27-11-2026: prices shown plus GST, the gate off until he says go live, Razorpay in test mode; and for the project report's levels, Rahul's answer of 28-11-2026 (docs/rows/TIERS.md, relayed by the orchestrator): priced apart, “Yes, that's the whole point of basic and advanced”, “It's 299,399,499”: Basic Rs. 299, Advanced Rs. 399, Professional Rs. 499, replacing the one Rs. 499 for every level",
   "live": false,
   "currency": "INR",
@@ -36,7 +36,8 @@
           "sure": "illustrative"
         }
       },
-      "up": "A payment opens the level paid for and the levels below it. A higher level is a payment of its own at its full price: whether moving up pays only the difference is Rahul's to say (asked 28-11-2026); until then nothing is charged, the gate being off."
+      "up": "A payment opens the level paid for and the levels below it. Moving up a level, for the same paper while its first payment still opens it (the file's days), costs only the difference: the higher level's sum less the lower's, worked twice (engine/price.ts upPriceOf), and the higher level opens until the first payment's end, never longer.",
+      "upSource": "Rahul, 05-12-2026, question 5 (D-BIZ-45): moving up a report level costs the difference, for the same project, within 30 days of the first payment"
     },
     "cma": {
       "what": "CMA data, Forms I to VI",
@@ -49,7 +50,50 @@
     "repayment"
   ],
   "freeWhy": "Rahul's file leans to the estimate staying free (homeowners will not buy a professional plan): free until he says. The eligibility and the repayment schedule are not in the file: free, with no paid paper.",
+  "plans": {
+    "month": {
+      "what": "Monthly",
+      "for": "One person",
+      "people": 1,
+      "rupees": 999,
+      "days": 30,
+      "reads": 30,
+      "readsBy": "pass",
+      "remind": 7,
+      "source": "Rahul, 14-12-2026 (D-BIZ-58; row SUBS11): \"a subscription for Rs. 999 per month, that gives unlimited access to all the tools for a month\"; a 30-day pass paid once, AI statement reads 30 a month (SUBS1 point 2), no GST until the registration (D-BIZ-54)",
+      "sure": "illustrative"
+    },
+    "pro": {
+      "what": "Pro",
+      "for": "One person",
+      "people": 1,
+      "rupees": 4999,
+      "days": 365,
+      "reads": 30,
+      "readsBy": "month",
+      "remind": 30,
+      "source": "Rahul, 30-11-2026 (D-BIZ-39; docs/rows/SUBS1.md, For Rahul 1 and 2): Pro Rs. 4,999 a year + GST for one person, every level of every paper; AI statement reads 30 a month a person",
+      "sure": "illustrative"
+    },
+    "enterprise": {
+      "what": "Enterprise",
+      "for": "A firm of 3 people",
+      "people": 3,
+      "rupees": 17999,
+      "days": 365,
+      "reads": 30,
+      "readsBy": "month",
+      "remind": 30,
+      "source": "Rahul, 30-11-2026 (D-BIZ-39; docs/rows/SUBS1.md, For Rahul 1 and 2): Enterprise Rs. 17,999 a year + GST for 3 people; AI statement reads 30 a month a person",
+      "sure": "illustrative"
+    }
+  },
+  "plansWhy": "SUBS8: a plan opens every paid paper clean (every level, every format), with no \"Made with Arthaganit\" line on it (D-BIZ-40) and no ads (D-BIZ-39 point 3), on every device the account signs in on, for its days from the payment, or from the end of the plan it extends. Paid once: nothing renews by itself (SUBS1 point 4 asked a reminder 15 days before the end; see remind). reads is the AI statement reads a month for each person, counted by the Worker, since each read costs money (SUBS1 point 2): by India's calendar month for a yearly plan (readsBy \"month\"), and by the days each payment buys for the monthly plan (readsBy \"pass\", SUBS11), so a month paid on the 20th has its 30 reads to the 19th of the next, never 30 in each calendar month it touches. remind is how many days before the end a plan says to renew it (the account page; the download in at most its last 15 days): 30 for a yearly plan, as SUBS8 built it (14-12-2026, D-BIZ-60), and 7 for the monthly plan (SUBS11, D-BIZ-62, for Rahul to confirm). readsBy and remind are product choices, recorded in those decisions, and illustrative until Rahul confirms them. An Enterprise plan holds one account until the firm seats are built (SUBS10). GST as for a paper (gst.charged). The Worker charges from this file, never from a browser.",
   "gst": {
+    "charged": false,
+    "chargedDate": "2026-12-13",
+    "chargedSource": "Rahul, 13-12-2026 (row GST1): show prices without GST until the GST registration is done. A person not registered may not collect any amount as GST (CGST Act 2017, s. 32(1)).",
+    "chargedWhy": "Off: each paper costs its price alone, with no GST line, and the Worker charges the same sum. Set true once the registration is done: \"+ GST\" at the rate below comes back on every page, the gate and the charge.",
     "pct": 18,
     "sure": "review",
     "on": "the paper's price; the sum to pay is the price and the GST, in paise, as Razorpay charges",

@@ -15,11 +15,11 @@ import type { State } from './model';
 
 /** A running business's case, typed on the books' walk: who, the latest audited year, no sizing, its books, the years ahead,
  * the loans running, then the new loan. */
-interface Running {
+export interface Running {
   who: string; fy: string; books: Record<SizingKey, string>; growth: string; loans: LoanCard[];
   amount: string; rate: string; years: string; holiday?: string; names: { borrower: string };
 }
-function running(x: Running, month: string): Case {
+export function running(x: Running, month: string): Case {
   let s: State = blankCase(month).s;
   s = writeFact(s, 'borrower', x.who);
   s = writeFact(s, 'fy', x.fy);
@@ -68,7 +68,7 @@ export const LLP: Running = {
 };
 
 const RUN_HINTS = {
-  borrower: 'Who signs the loan papers: a person, a firm or a company. It sets the tax.',
+  borrower: 'Who signs the loan documents: a person, a firm or a company. We need this to work out the tax.',
   fy: 'The latest year whose accounts are audited: the year on the audit report.',
   sizing: 'Lenders size some loans on the last three audited years. Not here: No.',
   books: 'Each line from the audited profit and loss account and its notes: the finance cost split into the term loans’ and the cash credit’s.',

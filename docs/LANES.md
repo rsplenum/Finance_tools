@@ -1,6 +1,6 @@
 # How a row is run (Rahul, 30-11-2026: "Simplify")
 
-No orchestrator. One session runs one row from start to merge, then ends. One row at a time. Rahul starts every session himself, from the app, with the start prompt the last session gave him (D-TECH-138), at the effort and on the model its handoff row names (D-TECH-135): high, or Extra (xhigh) on Opus for rows that are mostly money maths or design; Opus, or Fable where the row designs the money model others build on.
+One session runs one row from start to merge, then ends. One row at a time. Since 14-12-2026 (D-TECH-147) one orchestrating session, on Rahul's word, starts each row's session with that row's start prompt, waits for its PR to merge, closes it and starts the next; otherwise Rahul starts each session from the app with the start prompt the last session gave him (D-TECH-138), at the effort and on the model its handoff row names (D-TECH-135): high, or Extra (xhigh) on Opus for rows that are mostly money maths or design; Opus, or Fable where the row designs the money model others build on.
 
 Why: on 30-11-2026 two rows cost about $280 and a day, nearly all of it in review loops, 24 orchestrator hand-overs in 30 hours and lanes that stayed open all day. The old rules are in git history (`docs/ORCHESTRATOR.md` before this change).
 

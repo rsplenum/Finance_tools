@@ -22,7 +22,7 @@ import { glanceKpis, glanceReturns, ratioParts, type GlanceKpi } from './glance'
 type Row = [string, string, string?, string?];
 const rs = (n: number) => `₹${inr(n)}`;
 const SAY = {
-  noName: 'The business’s name, not given yet',
+  noName: 'Name not added yet',
   soFar: 'Total so far', costLeaves: 'Before the margin for working capital and the interest before sales, which the report adds.',
   projectCost: 'Total cost of the project', finance: 'Means of finance', rest: 'You bring in the rest',
   loanShare: (p: number) => `The loan is ${p.toFixed(0)}% of the cost so far.`, salesYear: 'Sales in a full year', aYear: 'a year',
@@ -206,6 +206,11 @@ export function buildReportSheet(p: ReviewProps & ReportReviewExtras): Omit<Live
     return { id: c.id, label: c.label, value: `${c.worst} ${part.bench}`.trim(), figure: part.figure, meta: part.meta, bench: part.bench,
       alert: c.verdict === 'misses', ...(inline ? { inline } : {}) };
   });
+  // ISCR2 (D-POL-75): the interest service cover beside the DSCR, its lowest year leading as the DSCR's rows do; lenders
+  // set their own level, so no benchmark and no alert.
+  const ic = p.p.readings?.iscr;
+  if (ic && ratioRows.length) ratioRows.push({ id: 'iscr', label: ic.label, value: `${ic.lowest} in ${ic.lowestYear}; ${ic.average} on average`,
+    figure: ic.lowest, meta: `in ${ic.lowestYear}; ${ic.average} on average`, bench: '(no set level)' });
   const returns = glanceReturns(p.p);
 
   let findings: SheetFindings | undefined;
@@ -249,7 +254,7 @@ export function Review(p: ReviewProps & ReportReviewExtras) {
 }
 
 /** The chapter a row of "What we assumed" sits in: the step of the box that changes it, else the report's own. */
-const ASSUMED_STEP: Record<string, StepId> = { wcUsed: 'wc', drawings: 'costs', drawingsFlat: 'costs', proprietorTax: 'who', taxedAsBooked: 'who' };
+const ASSUMED_STEP: Record<string, StepId> = { wcUsed: 'wc', drawings: 'costs', drawingsFlat: 'costs', proprietorTax: 'who', companyTax: 'who', taxedAsBooked: 'who' };
 function chapterOf(a: Assumption, s: ReportState): StepId {
   return a.to ? stepOfBox(a.to, s) : ASSUMED_STEP[a.id] ?? 'check';
 }

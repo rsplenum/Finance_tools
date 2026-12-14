@@ -299,3 +299,22 @@ extras('Tripadi Enterprises', TRIPADI);
 extras('The small case', SMALL);
 // DSCR8e: 1.25 and 1.33 are test inputs, never a lender's norm.
 depBreak('Tripadi Enterprises', TRIPADI, [L('1.25'), L('1.33')]);
+
+/**
+ * ISCR (Rahul, 14-12-2026): each year of the loan's life with interest charged, the holiday's too, the cash before
+ * interest (profit before interest, depreciation and tax less the tax: PAT + depreciation + every interest charged) over
+ * every interest charged (the term loan's, paid or added, and working capital's). The average is total over total.
+ */
+function iscrHand(name: string, c: Case): void {
+  const { res } = dscr(c, 'earliest'), all = sorted(res);
+  const rows = all.map((f, k) => {
+    const r = res.get(f)!, interest = r.interest + c.wc(k), cash = c.pbdit(k) - r.tax;
+    return { f, cash, interest, v: div(cash, interest) };
+  }).filter((x) => x.interest > ZERO);
+  const lo = rows.reduce((a, b) => (b.v < a.v ? b : a));
+  const avg = div(sum(rows.map((x) => x.cash)), sum(rows.map((x) => x.interest)));
+  console.log(`== ${name}: ISCR, lowest ${fyName(lo.f)} ${fmt(lo.v, 6)}, average ${fmt(avg, 6)} over ${rows.length} years`);
+  for (const x of rows) console.log(`  ${fyName(x.f)} cash ${fmt(x.cash, 2, true)} interest ${fmt(x.interest, 2, true)} ISCR ${fmt(x.v, 6)}`);
+}
+iscrHand('Tripadi Enterprises', TRIPADI);
+iscrHand('The small case', SMALL);

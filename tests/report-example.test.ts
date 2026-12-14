@@ -20,6 +20,9 @@
  * interest month by month, use at 60%, 70%, then 80%, fixed costs up 5% a year): cash for repayment 10,60,357.64,
  * 12,83,683.57, 15,06,318.84, 14,37,098.25 and 13,66,113.78, 66,53,572.09 in all, against twelve EMIs a year, 22,94,680.83:
  * an average DSCR of 2.8996, 2.90 (2.91 before SIM1p's interest went into the assets).
+ * CONV3 (D-POL-72): the limit moves with the gap, a fixed share of sales, so 3,77,556.16 × 70/60 in the second year and
+ * × 80/60 after; the rise's interest at 10% (6,292.60, then 12,585.21 a year) less tax at 31.2% comes off the cash:
+ * 10,60,357.64, 12,79,354.26, 14,97,660.22, 14,28,439.63 and 13,57,455.16, 66,23,266.91 in all: 2.8864, 2.89.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { inputOf, preview } from '../site/src/report/model';
@@ -65,7 +68,7 @@ describe('the project report’s worked example', () => {
     expect([cell(p, 'pl', 'Sales'), cell(p, 'pl', 'Profit before interest, depreciation and tax'), cell(p, 'dscr', 'Debt service (B)'), cell(p, 'pl', 'Less: interest on the term loan'),
       cell(p, 'wc', 'Limit applied for'), cell(p, 'pl', 'Profit before tax'), cell(p, 'pl', 'Less: tax'), cell(p, 'dscr', 'Cash available (A)'), cell(p, 'dscr', 'DSCR (A ÷ B)')].map((c, j, all) => castNear(all, [sales, ebitda, emi * 12, interest, limit, pbt, tax, cash, dscr.toFixed(2)])[j]))
       .toEqual(Array(9).fill(true));
-    expect(p.view!.key.slice(0, 3).map((k) => `${k.label}: ${k.value}`)).toEqual(['Cost of the project: ₹29,63,403', 'Average DSCR: 2.90', 'Lowest DSCR: 2.31']);
+    expect(p.view!.key.slice(0, 3).map((k) => `${k.label}: ${k.value}`)).toEqual(['Cost of the project: ₹29,63,403', 'Average DSCR: 2.89', 'Lowest DSCR: 2.31']);
     expect(p.view!.key.slice(3).map((k) => k.label)).toEqual(['The project’s return (IRR)', 'The promoters’ return (IRR)']);
   });
 
@@ -74,12 +77,17 @@ describe('the project report’s worked example', () => {
     const r = projectReport(inputOf(reportExample())) as Report, y = r.years[0];
     // Gross margin 100 − 68 = 32%; operating 13,34,400 ÷ 79,20,000 = 16.85%; net 5,21,042.52 ÷ 79,20,000 = 6.58%. Stock,
     // debtors and creditors were set at 30 days of the year's rate: 30 each. Capital employed, again from the other side
-    // of the balance sheet: all assets less the limit and the creditors.
+    // of the balance sheet: all assets less the limit, the creditors and, since CONV2 (D-POL-74), the term loan due within
+    // a year, now a current liability: 2028-29's twelve EMIs' principal, B(12) − B(24) on the balance month by month,
+    // 3,22,667.48.
     expect([y.fy, y.grossMarginPct?.toFixed(2), y.ebitdaMarginPct?.toFixed(2), y.netMarginPct.toFixed(2)]).toEqual(['2027-28', '32.00', '16.85', '6.58']);
     // Interest before sales, 90,000, all in the assets' cost; a full first year, not a part year.
     expect([r.idc.assets, y.grossBlock, y.depreciation.toFixed(2), y.taxDepreciation.toFixed(2), r.partFirst]).toEqual([90000, 2690000, '372461.54', '372461.54', undefined]);
     expect([y.stockDays, y.debtorDays, y.creditorDays].map((d) => (d as number).toFixed(6))).toEqual(['30.000000', '30.000000', '30.000000']);
-    expect(y.ratioParts.roce.bottom).toBeCloseTo(y.assets - y.wcLoan - y.creditors, 4);
+    const rate = 0.1 / 12, emi = (1800000 * rate) / (1 - (1 + rate) ** -60), bal: number[] = [1800000];
+    for (let k = 1; k <= 24; k++) bal.push(bal[k - 1] * (1 + rate) - emi);
+    expect((bal[12] - bal[24]).toFixed(2)).toBe('322667.48');
+    expect(y.ratioParts.roce.bottom).toBeCloseTo(y.assets - y.wcLoan - y.creditors - (bal[12] - bal[24]), 4);
     expect(y.roce as number).toBeCloseTo(((7_57_329.29 + 1_66_853.55 + 37_755.62) / y.ratioParts.roce.bottom) * 100, 4);
     expect(y.roe as number).toBeCloseTo((5_21_042.55 / y.netWorth) * 100, 4);
   });

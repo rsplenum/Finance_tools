@@ -6,19 +6,25 @@
  */
 import Base from '../Base.astro';
 import { POLICIES, READY, SITE_NAME } from '../site';
+import { dscrGuides } from '../guide/dscr-guides';
+import { guidesUnder, pathOf } from '../guide/report-guides';
 
 const groups = [
   { h: 'Home', links: [{ href: '/', name: 'Home page', line: 'DSCR statements, construction estimates, project reports and CMA data in the format lenders expect.' }] },
   // Every tool is Ready at launch, the schedule and the projections with them (D-UX-399): each linked once, from site.ts.
   { h: 'Tools', links: READY.map((t) => ({ href: t.href, name: t.name, line: t.what })) },
-  { h: 'Your work', links: [{ href: '/clients/', name: 'Your clients', line: 'Each client typed once and kept on this device; every tool opens already filled with it.' }] },
+  { h: 'DSCR questions', links: dscrGuides().map((g) => ({ href: `/dscr/${g.slug}/`, name: g.question, line: undefined })) },
+  { h: 'Project report questions', links: guidesUnder('report').map((g) => ({ href: pathOf(g), name: g.question, line: undefined })) },
+  { h: 'Loan questions', links: guidesUnder('schedule').map((g) => ({ href: pathOf(g), name: g.question, line: undefined })) },
+  { h: 'Your work', links: [{ href: '/clients/', name: 'Your clients', line: 'Each client typed once and kept on this device; every tool opens already filled with it.' },
+    { href: '/account/', name: 'Your account', line: 'Sign in with a passkey to keep your clients on all your devices; your plan, devices and payments in one place.' }] },
   { h: 'Policies', links: POLICIES.map((p) => ({ href: p.href, name: p.name, line: undefined })) },
-  { h: 'Specimens', links: [{ href: '/project-report/specimen/', name: 'Project report specimen', line: 'The report’s words for three fictional businesses, each as a lender reads it.' }] },
+  { h: 'Specimens', links: [{ href: '/project-report/specimen/', name: 'Project report format for a bank loan', line: 'The project report format for a bank loan, filled in for three sample businesses as a lender reads it.' }] },
 ];
 ---
 <Base name="Site map" description={`Every page on ${SITE_NAME}: home, the tools and the policies.`} look="new">
   <article class="mx-auto max-w-3xl px-4 pt-10 pb-16 sm:px-8 sm:pt-16">
-    <p class="caps text-ink-muted">{SITE_NAME}</p>
+    <p class="kicker text-ink-muted">{SITE_NAME}</p>
     <h1 class="mt-4 text-hero text-ink">Site map</h1>
     <p data-answer class="mt-6 max-w-lg text-lead text-ink-muted">Every page on {SITE_NAME}, in one list.</p>
     {groups.map((g) => (

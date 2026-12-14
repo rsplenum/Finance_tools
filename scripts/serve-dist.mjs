@@ -18,9 +18,11 @@ export function headersFor(text, path) {
     if (!line.trim() || line.trimStart().startsWith('#')) continue;
     if (!/^\s/.test(line)) {
       const rule = line.trim();
-      on = rule.startsWith('/') && (rule.endsWith('*') ? path.startsWith(rule.slice(0, -1)) : path === rule);
+      on = rule.startsWith('/') && (rule.endsWith('*') ? path.startsWith(rule.slice(0, -1)) : path === rule || path === `${rule}index.html`);
       continue;
     }
+    // `! Name` detaches what an earlier rule set (ADS2: a guide page's own policy).
+    if (on && line.trim().startsWith('! ')) { delete out[line.trim().slice(2).trim().toLowerCase()]; continue; }
     const i = line.indexOf(':');
     if (on && i > 0) out[line.slice(0, i).trim().toLowerCase()] = line.slice(i + 1).trim();
   }

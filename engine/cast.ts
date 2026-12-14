@@ -210,6 +210,8 @@ function make(r: Report): Report | undefined {
   cs.forEach((y, k) => {
     y.capital = capital[k]; y.subsidy = subsidy[k]; y.retained = retained[k]; y.drawnToDate = drawnToDate[k]; y.netWorth = y.capital + y.subsidy + y.retained - y.drawnToDate;
     y.unsecured = unsecured[k]; y.termLoan = termLoan[k]; y.wcLoan = wcLoan[k]; y.creditors = creditors[k];
+    // CONV2: the term loan due within 12 months, the next year's principal as A.8 prints it, never above the balance.
+    const next = c.plan.schedule.find((d) => d.fy > y.fy); y.due12 = Math.min(y.termLoan, next ? next.principal : 0);
     y.liabilities = y.netWorth + y.unsecured + y.termLoan + y.wcLoan + y.creditors;
     y.grossBlock = gross[k]; y.accumulated = acc[k]; y.netBlock = y.grossBlock - y.accumulated; y.preliminaryLeft = prelimLeft[k];
     y.stock = stock[k]; y.debtors = debtors[k]; y.cash = y.flow.closing; y.assets = y.netBlock + y.preliminaryLeft + y.stock + y.debtors + y.cash;
@@ -285,7 +287,7 @@ function subsetTo(xs: number[], target: number): number[] | undefined {
 function holds(r: Report, c: Report): boolean {
   const near = (a: number, b: number) => Math.abs(a - b) <= within;
   const MONEY: (keyof ReportYear)[] = ['sales', 'variable', 'fixed', 'pbdit', 'depreciation', 'taxDepreciation', 'preliminary', 'tlInterest', 'tlInterestNew', 'tlInterestRunning', 'wcInterest', 'guaranteeFee',
-    'pbt', 'interestAdded', 'released', 'partnersAdded', 'taxProfit', 'tax', 'pat', 'capital', 'subsidy', 'retained', 'drawnToDate', 'netWorth', 'unsecured', 'termLoan', 'wcLoan', 'creditors', 'liabilities',
+    'pbt', 'interestAdded', 'released', 'partnersAdded', 'taxProfit', 'tax', 'pat', 'capital', 'subsidy', 'retained', 'drawnToDate', 'netWorth', 'unsecured', 'termLoan', 'due12', 'wcLoan', 'creditors', 'liabilities',
     'grossBlock', 'accumulated', 'netBlock', 'preliminaryLeft', 'stock', 'debtors', 'cash', 'assets', 'available', 'service', 'principal', 'principalRunning', 'servicePrincipal', 'serviceInterest',
     'contribution', 'fixedAll', 'currentAssets', 'gap'];
   for (let k = 0; k < r.years.length; k++) {

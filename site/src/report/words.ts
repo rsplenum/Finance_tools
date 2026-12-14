@@ -5,7 +5,7 @@
  */
 import { NOTES, SECTIONS, blanksOf, checkDraft, type NarrativeInput, type NoteId } from '../../../engine/narrative';
 import { BORROWERS } from '../../../engine/tax';
-import { PMEGP } from '../../../engine/report';
+import { PMEGP, PMFME } from '../../../engine/report';
 import { printable } from '../doc/face';
 import { idIn, withoutId, withoutIds } from '../ids';
 import { AREA_CHOICES, CATEGORY_CHOICES, HEADS, factsOf, guaranteeOf, type ReportState, type ReportWords } from './model';
@@ -18,6 +18,7 @@ export function narrativeOf(s: ReportState): NarrativeInput {
   const label = <T,>(c: { value: T; label: string }[], v?: T) => c.find((o) => o.value === v)?.label ?? '';
   const scheme = s.scheme === 'pmegp'
     ? [PMEGP.label, s.category && `${label(CATEGORY_CHOICES, s.category).split(':')[0].toLowerCase()} category`, s.area && `in ${label(AREA_CHOICES, s.area).toLowerCase()}`].filter(Boolean).join(', ')
+    : s.scheme === 'pmfme' ? [PMFME.label, s.district?.trim() && `${s.district.trim()} district${s.state ? ` in ${s.state}` : ''}`, s.odopProduct?.trim() && `its ODOP product ${s.odopProduct.trim()}`].filter(Boolean).join(', ')
     : s.scheme === 'mudra' ? 'Mudra, the Pradhan Mantri Mudra Yojana' : '';
   const g = guaranteeOf(s);
   const finance = [
@@ -143,11 +144,11 @@ export { RATIO_SHORT as SHORT } from '../board-model';
  */
 export const EXAMPLE = {
   name: 'Meera Foods',
-  line: 'Meera Foods, a fictional snack maker in Nashik borrowing ₹18 lakh',
+  line: 'Meera Foods, a sample snack maker in Nashik borrowing ₹18 lakh',
   hints: {
     'fld-rep-name': 'From the Udyam registration or the partnership deed, in English letters.',
     'fld-rep-activity': 'What it makes or sells, as the Udyam registration puts it.',
-    'fld-rep-address': 'Where the unit runs: from the rent agreement or the property papers.',
+    'fld-rep-address': 'Where the unit runs: from the rent agreement or the property documents.',
     'fld-borrower': 'From the partnership deed: a partnership or an LLP is a firm.',
     'fld-cost-building': 'The contractor’s quotation for the shed and civil work: type 6 L.',
     'fld-cost-machinery': 'The suppliers’ quotations for the machines, with freight and fitting, added up: type 20 L.',

@@ -36,7 +36,7 @@
   },
   "decided": [
     { "q": "kinds", "test": "dscrAverage", "year": "first", "rule": "judged", "id": "D-POL-30", "why": "The average DSCR counts the first part year." },
-    { "q": "kinds", "test": "dscrLowest", "year": "first", "rule": "judged", "id": "D-POL-30", "why": "The lowest year is read over the same years as the average." },
+    { "q": "kinds", "test": "dscrLowest", "year": "first", "rule": "shown", "id": "D-POL-58", "why": "A part first year's DSCR is shown on its own months and sets no suggestion; the lowest year is judged from the first full year of sales, and the part year still counts in the average (D-POL-30)." },
     { "q": "kinds", "test": "interestCover", "year": "first", "rule": "shown", "id": "D-POL-47", "why": "Interest cover is judged from the first full year of sales; the part year is shown and sets nothing." },
     { "q": "kinds", "test": "currentRatio", "year": "first", "rule": "shown", "id": "D-POL-49", "why": "The current ratio is judged from the first full year of sales, as interest cover is; the part year is shown on its own months and sets no suggestion." },
     { "q": "kinds", "test": "tolTnw", "year": "first", "rule": "shown", "id": "D-POL-49", "why": "TOL/TNW is judged from the first full year of sales, as interest cover is; the part year is shown on its own months and sets no suggestion." },

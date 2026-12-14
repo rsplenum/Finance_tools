@@ -13,7 +13,7 @@
  *   early    while the figures wait on answers, no way to the report and nothing "filled in" or "how it adds up";
  *   home     a way home on every screen;
  *   wide     nothing wider than the screen;
- *   title    one main heading;
+ *   title    one main heading, as a screen reader reads it (an sr-only h1 counts);
  *   words    no NaN, undefined, Infinity or [object Object] in the words;
  *   silent   a Next that refuses an answer says why;
  *   error    no script error.
@@ -55,6 +55,9 @@ const VALUES = {
 /** What stands on the screen, read in the page: the place, the switch, what the rules look for. */
 const look = (page) => page.evaluate(() => {
   const vis = (el) => { const r = el.getBoundingClientRect(), cs = getComputedStyle(el); return r.width > 1 && r.height > 1 && cs.visibility !== 'hidden' && cs.display !== 'none' && !el.closest('[hidden]'); };
+  // A heading a screen reader reads (FIND6): every tool's h1 is sr-only, 1 px by 1 px, the step's question the visible h2,
+  // so the main heading is counted by what is read out, page-wide, never by its size on the screen.
+  const read = (el) => { const cs = getComputedStyle(el); return cs.visibility !== 'hidden' && cs.display !== 'none' && !el.closest('[hidden], [aria-hidden="true"], [inert]'); };
   const text = (el) => (el.innerText || el.textContent || '').trim().replace(/\s+/g, ' ');
   const sheet = [...document.querySelectorAll('dialog[open], [aria-modal="true"]:not([data-testid="ask"])')].pop(), ask = document.querySelector('section[data-testid="ask"][role="dialog"]');
   const scope = sheet ?? ask ?? document.querySelector('main') ?? document.body, all = (q, root = scope) => [...root.querySelectorAll(q)].filter(vis);
@@ -71,7 +74,7 @@ const look = (page) => page.evaluate(() => {
     early: [...new Set(early.map((e) => e.dataset.testid || text(e).slice(0, 40)))],
     home: all('a[href="/"]', ask ?? document).length > 0,
     wide: Math.max(document.documentElement.scrollWidth - innerWidth, ask ? ask.scrollWidth - ask.clientWidth : 0),
-    h1: all('h1').length, words: words?.[0], y: Math.round(ask ? ask.scrollTop : scrollY), focus: document.activeElement?.id || document.activeElement?.tagName,
+    h1: [...document.querySelectorAll('h1')].filter(read).length, words: words?.[0], y: Math.round(ask ? ask.scrollTop : scrollY), focus: document.activeElement?.id || document.activeElement?.tagName,
     said: all('[role="alert"], [aria-invalid="true"], [data-testid$="-error"], [data-testid="ask-said"], .text-bad').some((e) => e.matches('[aria-invalid]') || text(e) !== ''),
   };
 });

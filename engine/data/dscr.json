@@ -303,6 +303,15 @@
       "date": "2026-11-29",
       "sure": "illustrative"
     },
+    "iscr": {
+      "label": "Interest service cover (ISCR)",
+      "short": "ISCR",
+      "how": "Cash before interest (profit after tax, with depreciation, other non-cash charges and every interest charged added back, less any drawings) over every interest charged in the year: the term loans', new and running, any added to a loan in a holiday too, and working capital's. Worked for each year of the new loans' life with interest charged, the holiday's years too; the average is total cash over total interest, or the mean of the years where the method averages the years. An EMI typed as one sum is counted whole as interest, its interest not being known, so the cover errs low",
+      "level": "Lenders set their own level for it, so it is shown as a figure without a pass or fail",
+      "source": "Row ISCR (Rahul, 14-12-2026; docs/SEO-PLAN.md tradeoff 4): the interest service coverage ratio as Indian term lending commonly reads it, interest alone against the cash before interest; our own reading beside the DSCR, not a lender's norm",
+      "date": "2026-12-14",
+      "sure": "illustrative"
+    },
     "breaks": {
       "rateUpTo": 20,
       "rateWhy": "The rate rise is sought up to 20 points over the rate typed; a plan still meeting its benchmark then is said to have room past it",

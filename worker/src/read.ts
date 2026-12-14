@@ -3,15 +3,19 @@
  * CMA head is printed (page, line, which number on the line), never an amount; the browser copies the digits, adds them up
  * and checks them against the statement's printed totals (engine/read.ts), and nothing counts until the borrower ticks it.
  * The lines are never logged or stored. Off until the owner adds an AI's key as a secret (docs/OWNER.md; ai.ts says which
- * is used); capped per address and per day through KV counters, since the owner pays for each read.
+ * is used); capped per address and per day through KV counters, since the owner pays for each read. A signed-in account
+ * with a plan (SUBS8) reads on its plan first, then on the free caps: its month's reads counted strictly in the accounts' database, one given
+ * back when a read fails.
  */
 import { READ, promptLines, type Answer, type Line } from '../../engine/read';
 import { ask, providerOf, type AiEnv } from './ai';
 import { capped } from './body';
 import { withinCaps } from './caps';
+import { sessionOf } from './account';
+import { countKey, countRead, giveBack, planOf } from './plan';
 import { answerOf } from './shape';
 
-export type ReadEnv = AiEnv;
+export type ReadEnv = AiEnv & { ACCOUNTS?: D1Database };
 type Reply = (body: unknown, status: number, headers?: Record<string, string>) => Response;
 
 const HEADS = Object.keys(READ.where), TOTALS = Object.keys(READ.totals);
@@ -64,8 +68,14 @@ export async function read(req: Request, env: ReadEnv, json: Reply): Promise<Res
   try { body = JSON.parse(raw); } catch { return json({ error: 'not JSON' }, 400); }
   const lines = linesOf(body);
   if (typeof lines === 'string') return json({ error: lines }, 400);
-  if (!(await withinCaps(env, 'read', req.headers.get('cf-connecting-ip') ?? 'unknown', [Number(env.READ_PER_IP), Number(env.READ_PER_DAY)])))
-    return json({ error: 'Today’s reads are used up: type the figures, or try again tomorrow.' }, 429);
+  const now = Date.now(), holder = await holderOf(req, env, now);
+  // A plan's month first; once it is used, the free caps as for anyone, so paying never leaves fewer reads than not.
+  const onPlan = !!holder && (await countRead(holder.db, holder.account, holder.reads, holder.key));
+  if (!onPlan && !(await withinCaps(env, 'read', req.headers.get('cf-connecting-ip') ?? 'unknown', [Number(env.READ_PER_IP), Number(env.READ_PER_DAY)])))
+    return json(holder
+      ? { error: `${holder.byPass ? 'These 30 days’' : 'This month’s'} ${holder.reads} AI reads on your plan and today’s free reads are used: type the figures, or try again tomorrow.`, used: true }
+      : { error: 'Today’s reads are used up: type the figures, or try again tomorrow.' }, 429);
+  const failed = async (r: Response) => { if (onPlan) await giveBack(holder.db, holder.account, holder.key); return r; };
 
   const said = await ask(env, {
     name: 'read', system: SYSTEM, prompt: promptLines(lines), schema: SCHEMA,
@@ -75,11 +85,20 @@ export async function read(req: Request, env: ReadEnv, json: Reply): Promise<Res
       gemini: { model: env.GEMINI_READ_MODEL, effort: env.GEMINI_READ_THINKING, maxTokens: 32000 },
     },
   });
-  if ('fault' in said) return said.fault === 'short'
+  if ('fault' in said) return failed(said.fault === 'short'
     ? json({ error: 'The statement could not be read: type the figures.' }, 502)
-    : json({ error: 'The statement could not be read just now: type the figures, or try again.' }, 502);
+    : json({ error: 'The statement could not be read just now: type the figures, or try again.' }, 502));
   // An answer outside the schema is refused here, before the page sees it (SEC1).
   const answer = answerOf(said.text, SCHEMA) as Answer | undefined;
-  if (!answer) return json({ error: 'The statement could not be read: type the figures.' }, 502);
+  if (!answer) return failed(json({ error: 'The statement could not be read: type the figures.' }, 502));
   return json({ answer }, 200);
+}
+
+/** The signed-in account behind a read, when it holds a plan now: its reads a month (SUBS8); else none, and the free caps. */
+async function holderOf(req: Request, env: ReadEnv, now: number) {
+  const db = env.ACCOUNTS;
+  if (!db || !req.headers.get('authorization')) return undefined;
+  const me = await sessionOf(req, db, now).catch(() => undefined);
+  const held = me && await planOf(db, me.account, now);
+  return held ? { db, account: me.account, reads: held.reads, byPass: held.readsBy === 'pass', key: countKey(held, now) } : undefined;
 }

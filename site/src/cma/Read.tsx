@@ -13,7 +13,8 @@
  * nothing else (`asks`: the CMA's and the projections' Simple read), a head no check covers that the file did not give
  * (drawings, the instalments due within 12 months) is asked beside its year, a box and a Nil each: the limit by the books
  * needs every head, and a read and confirmed statement left the Simple path at the turnover method (Orchestrator 22's walk
- * of cb2725c).
+ * of cb2725c). On the CMA (`ahead`), the accountant's own CMA workbook is read too, its estimate and projection with the
+ * audited years (CMA4a), and a blank one is offered to fill (template.ts).
  */
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { BUTTON, CellInput, HINT, LINK_BUTTON, Section, SelectField } from '../fields';
@@ -25,6 +26,9 @@ import { HEADS, tidyAmount, type CmaState } from './model';
 import { SAID_BESIDE } from './said';
 import { linesOfFile } from './pdf-lines';
 import { FULL, SHORT, and, typedNote, unchecked, unitWord, whyOf, type Why } from './gaps';
+import { bearer } from '../account/plan';
+import { isoDate, save } from '../download';
+import { templateDoc } from './template';
 
 type Update = (f: (s: CmaState) => CmaState) => void;
 type ReadSheets = typeof import('../../../engine/read-sheet').readSheets;
@@ -111,7 +115,8 @@ const order = (sheets: string[], u: Unplaced) => { const m = /^([A-Z]+)(\d+)$/.e
 
 async function ask(lines: Line[]): Promise<Answer | string> {
   try {
-    const r = await fetch(API, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ lines }) });
+    // Signed in, the session goes with it: a plan's reads are counted against its account (SUBS8), past the free caps.
+    const r = await fetch(API, { method: 'POST', headers: { 'content-type': 'application/json', ...(await bearer()) }, body: JSON.stringify({ lines }) });
     const body = await r.json().catch(() => ({})) as { answer?: Answer; error?: string };
     if (r.ok && body.answer) return body.answer;
     // No reader behind the site yet (the Worker not deployed): the page itself answers 404 or 405.
@@ -119,7 +124,9 @@ async function ask(lines: Line[]): Promise<Answer | string> {
   } catch { return 'The reader could not be reached: type the figures, or try again.'; }
 }
 
-export function ReadStatement({ s, update, title = 'Or read your audited statement', asks, onOpen }: { s: CmaState; update: Update; title?: string; asks?: boolean;
+export function ReadStatement({ s, update, title = 'Or read your audited statement', asks, ahead, onOpen }: { s: CmaState; update: Update; title?: string; asks?: boolean;
+  /** The CMA's read: a CMA workbook's estimate and projection are read too, and a blank workbook is offered (CMA4a). */
+  ahead?: boolean;
   /** Whether a file is open, read or opened as a workbook (MODE4c: the books' gaps are asked by the reader then, never twice). */
   onOpen?: (open: boolean) => void }) {
   const [stage, setStage] = useState<Stage>({ kind: 'idle' });
@@ -137,7 +144,7 @@ export function ReadStatement({ s, update, title = 'Or read your audited stateme
   useEffect(() => { onOpen?.(open); }, [open]);
   const as = useMemo(() => Object.fromEntries(Object.entries(placed).map(([k, p]) => [k, p.head])), [placed]);
   const r: Read | SheetRead | undefined = useMemo(() => got ? place(got.lines, got.answer, s.startYear, units[''], nil)
-    : book ? book.readSheets(book.book.sheets, { startYear: s.startYear, units, as, nil, cr: crs }) : undefined, [got, book, s.startYear, units, as, nil, crs]);
+    : book ? book.readSheets(book.book.sheets, { startYear: s.startYear, units, as, nil, cr: crs, ...(ahead ? { ahead } : {}) }) : undefined, [got, book, s.startYear, units, as, nil, crs, ahead]);
   const sr = r && 'sheets' in r ? r as SheetRead : undefined;
 
   const choose = async (file?: File) => {
@@ -187,12 +194,17 @@ export function ReadStatement({ s, update, title = 'Or read your audited stateme
     : r.unit ? [] : ['the statement’s units'];
 
   return <Section id="read" title={title}>
-    <p class={HINT}>Your CA’s PDF, or the statements in Excel (.xlsx) or CSV. Each figure shows where it was found, and counts only once you tick it. An Excel or CSV file is read on this device alone; of a PDF, only its text leaves it.</p>
+    <p class={HINT}>{ahead ? 'Your CA’s PDF, or the statements or the CMA they made in Excel (.xlsx) or CSV. A CMA workbook gives the estimate and the projection too.'
+      : 'Your CA’s PDF, or the statements in Excel (.xlsx) or CSV.'} Each figure shows where it was found, and counts only once you tick it. An Excel or CSV file is read on this device alone; of a PDF, only its text leaves it.</p>
     <label class={`mt-3 cursor-pointer ${BUTTON} has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus`}>
       Read a statement (PDF or Excel)
       <input id="read-file" data-testid="read-file" type="file" accept={ACCEPT} class="sr-only"
         onChange={(e) => { const i = e.currentTarget as HTMLInputElement; void choose(i.files?.[0]); i.value = ''; }} />
     </label>
+    {/* A blank CMA workbook for the accountant to fill: Forms II and III under this CMA's five years, read back here. */}
+    {ahead && <p class="mt-2 text-sm text-ink-muted">No CMA in Excel yet?{' '}
+      <button type="button" data-testid="read-template" class={LINK_BUTTON}
+        onClick={() => save(templateDoc(s.startYear), 'xlsx', `CMA workbook ${isoDate(new Date())}.xlsx`, new Date())}>Download a blank CMA workbook</button> to fill in Excel.</p>}
     {/* One live region, there before anything is read, so what is being read and what was found are both announced. */}
     <div role="status">
       {stage.kind === 'busy' && <p data-testid="read-busy" class={HINT}>{stage.what}</p>}

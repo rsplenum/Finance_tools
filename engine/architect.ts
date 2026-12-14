@@ -16,21 +16,25 @@
  * both agree.
  */
 import {
-  R, LEVELS, SECTIONS, WORK_KINDS, PARTS, partOf, CITIES, SIZE_WORDS, BHKS, FLOORS, FLOORS_ADDED, builds, ROOM_SIDE, EXTRAS, BATHS, PLOT_SIDE, cityFactor, wordOf, sizeAt, bedroomsOf, bathsOf, houseOf, architectNeeds, wordName, levelName,
-  LEVEL_NAMES, WORD_AT, isNum, steelFor, liftOn, extentsOf, extentSections, type ExtentRule,
+  R, LEVELS, SECTIONS, WORK_KINDS, PARTS, partOf, CITIES, SIZE_WORDS, BHKS, FLOORS, FLOORS_ADDED, builds, ROOM_SIDE, EXTRAS, BATHS, PLOT_SIDE, cityFactor, wordOf, sizeAt, bedroomsOf, bathsOf, houseOf, leastBuiltSqm, architectNeeds, wordName, levelName,
+  LEVEL_NAMES, WORD_AT, isNum, steelFor, liftOn, basementsOf, OWN_WALK, extentsOf, extentSections, blockOwn, type ExtentRule,
 } from './architect-rules';
 import { CFT_PER_CUM, choices, ENTRIES, FAMILIES, FT_PER_M, LIBRARY_DATE, LIBRARY_STATUS, ladder, per, price, SQFT_PER_SQM, type Entry, type Family, type ItemKind, type Unit } from './library';
 import { inr, round2 as r2 } from './util';
+import { shedOf, measureFactory, FAC_DIM, type Shed } from './factory';
+import { blockOf, measureCommercial, COM_DIM, type Block, type CommercialRules } from './commercial';
 import { architectCheck, checkRate, type ArchitectCheck } from './architect-check';
 import type { Blocked, Needs } from './dscr';
 
 // The rules the questions need, apart so the page can ask before the library loads (UXR7).
-export { extentsOf, extentSections, type ExtentRule } from './architect-rules';
+export { extentsOf, extentSections, HOLDS, blockBasics, blockOwn, BLOCK_OWN, type BlockOwn, type ExtentRule } from './architect-rules';
 export {
-  R, LEVELS, SECTIONS, WORK_KINDS, PARTS, partOf, CITIES, SIZE_WORDS, BHKS, FLOORS, FLOORS_ADDED, builds, ROOM_SIDE, EXTRAS, BATHS, PLOT_SIDE, cityFactor, wordOf, sizeAt, bedroomsOf, bathsOf, houseOf, architectNeeds, wordName, levelName,
+  R, LEVELS, SECTIONS, WORK_KINDS, PARTS, partOf, CITIES, SIZE_WORDS, BHKS, FLOORS, FLOORS_ADDED, builds, ROOM_SIDE, EXTRAS, BATHS, PLOT_SIDE, cityFactor, wordOf, sizeAt, bedroomsOf, bathsOf, houseOf, leastBuiltSqm, architectNeeds, wordName, levelName,
 } from './architect-rules';
 
-export type WorkKind = 'build' | 'extend' | 'renovate' | 'interiors';
+export type WorkKind = 'build' | 'extend' | 'renovate' | 'interiors' | 'factory' | 'commercial';
+/** What a commercial building holds (EST10): shops, offices, or shops below and offices above. */
+export type Holds = 'shops' | 'offices' | 'both';
 /** One part of the home renovated on its own (D-UX-276): its rooms, or every room's walls and ceilings. */
 export type Part = 'kitchen' | 'bathrooms' | 'paint';
 export type Bhk = '1RK' | '1' | '2' | '3' | '4' | '5';
@@ -53,17 +57,21 @@ export interface Programme extends Sourced { rooms: ProgrammeRoom[]; balcony: nu
 type Size = { w: number; h: number; sill?: number } & Sourced;
 export interface Rules {
   title: string; date: string; status: string;
-  levels: { n: Level; name: string; owner: string; means: string }[];
+  levels: { n: Level; name: string; owner: string; means: string; /** The level for a factory shed (EST9b), from the shed's own library. */ shed?: string; /** Its name for a shed (EST9c). */ shedName?: string }[];
   /** A section with `kinds` is shown only for those kinds of work. */
   /** A section with `floors` is a new house's of so many floors and up only (the lift, EST-G4). */
   /** `follows`: the section whose switch it takes when it has none of its own, with why (`followsWhy`). */
-  sections: { id: string; name: string; slider: boolean; kinds?: WorkKind[]; floors?: number; follows?: string; followsWhy?: string }[];
+  sections: { id: string; name: string; slider: boolean; kinds?: WorkKind[]; floors?: number; below?: boolean; follows?: string; followsWhy?: string }[];
   /** The sections a budget may leave for later (NEW4's fit my budget): bought once the work is done, never built in. */
   later: { ids: string[]; date: string } & Sourced;
   kinds: Record<WorkKind, { label: string; on: string[]; why: string }>;
   /** How much of the work, beside how good (ledger UX-26.2): tiers of sections on, a list a kind; an extension takes a new house’s.
    * Then the parts people ask for alone (UX-27), each for the kinds it names. */
-  extents: { date: string; src: string; why: string; just: (ExtentRule & { kinds: WorkKind[]; meansBy?: Partial<Record<WorkKind, string>> })[] } & Record<'build' | 'renovate' | 'interiors', ExtentRule[]>;
+  extents: { date: string; src: string; why: string; just: (ExtentRule & { kinds: WorkKind[]; meansBy?: Partial<Record<WorkKind, string>> })[] } & Record<'build' | 'renovate' | 'interiors' | 'factory' | 'commercial', ExtentRule[]>;
+  /** A factory shed's rules (EST9), each with its source and reason. */
+  factory: FactoryRules;
+  /** A commercial building's rules (EST10), each with its source and reason. */
+  commercial: CommercialRules;
   /** One part renovated on its own: the kinds of room it takes (null, every room), its sections on, and the whole home's
    * families it keeps, each measured over its rooms (D-UX-276). */
   parts: Record<Part, { label: string; name: string; rooms: RoomKind[] | null; on: string[]; shown?: string[]; whole: string[]; why: string;
@@ -120,6 +128,20 @@ export interface Rules {
   templates: Record<'flat' | RoomKind, Slot[]>;
 }
 
+type Val<T> = T & { why: string; src: string[] };
+/** The rules of a factory shed (EST9) in engine/data/architect.json's `factory` block. */
+export interface FactoryRules {
+  date: string; eave: Val<{ m: number; min: number; max: number }>; plan: Val<{ ratio: number; minW: number; maxSqm: number; maxWhy: string }>; span: Val<{ m: number }>; bay: Val<{ m: number }>;
+  slope: Val<{ value: number }>; laps: Val<{ value: number }>; steel: Val<{ kgSqm: number }>; dado: Val<{ m: number; thick: number }>;
+  shutter: Val<{ w: number; h: number; perSqm: number; min: number }>; skylight: Val<{ share: number }>; vent: Val<{ sqm: number }>;
+  footing: Val<{ cum: number }>; plinth: Val<{ b: number; d: number }>; slab: Val<{ m: number; barKgM: number; spacing: number }>;
+  concrete: Val<{ mix: number[]; dry: number; cementKgCum: number; bagKg: number; steelKgCum: number }>; mortar: Val<{ mix: number[]; dry: number }>;
+  brick: Val<{ perCum: number }>; lights: Val<{ sqm: number }>; extinguisher: Val<{ sqm: number; min: number }>;
+  latrines: Val<{ first: number; per: number; then: number; womenPer: number }>; urinals: Val<{ first: number; per: number; then: number }>; women: Val<{ share: number }>;
+  toilet: Val<{ latrineSqm: number; urinalSqm: number }>; office: Val<{ share: number; min: number }>; lunch: Val<{ workers: number }>; canteen: Val<{ workers: number }>;
+  water: Val<{ lpcd: number; sumpDays: number; tankDays: number; step: number }>; rwh: Val<{ sqm: number }>; plot: Val<{ front: number; side: number; rear: number }>; gate: Val<{ w: number; h: number }>;
+  stages: { id: string; name: string; what: string; sections: string[] }[];
+}
 export interface ArchitectInput {
   kind?: WorkKind;
   /** With repair or renovate only: one part of the home on its own (D-UX-276). */
@@ -154,7 +176,7 @@ export interface ArchitectInput {
   balcony?: boolean;
   /** The rooms added to the programme (R2b), each at most once: a pooja room, a study, a utility, a store; absent, none. */
   extras?: ExtraKind[];
-  /** For a new house: the plot's two sides in metres, the longer one its length; else the plot is the outline with the rule's margins. */
+  /** For a new house or a commercial building (EST10b): the plot's two sides in metres, the longer one its length; else the plot is the outline with the rule's margins. */
   plot?: { l: number; b: number };
   /** For a new house: the city's sewer reaches the plot, so a sewer connection takes the septic tank's place. */
   sewer?: boolean;
@@ -162,6 +184,20 @@ export interface ArchitectInput {
   lift?: boolean;
   /** For a new house or an extension: the kg of steel a sq ft, over the rule's; Professional's (UX-39.2). */
   steel?: number;
+  /** For a factory shed (EST9): the workers on its largest shift, for its toilets and water; and its width across the frames, Professional's. */
+  workers?: number;
+  widthM?: number;
+  /** For a commercial building (EST10): what it holds; and its basements, Professional's, over the parking's (the floors, the
+   * area of all floors above the ground, the floor-to-floor height as heightM and the lift as lift). */
+  holds?: Holds;
+  basements?: number;
+  /** For a commercial building, Professional's over the rules (EST10b): the car spaces, the columns' spacing in metres, the stairs,
+   * the outer walls' share of glass and the common areas' share of the area, each a share from 0 to 1. */
+  cars?: number;
+  bayM?: number;
+  stairs?: number;
+  glassShare?: number;
+  commonsShare?: number;
 }
 
 export interface Room {
@@ -212,7 +248,11 @@ export interface ArchitectEstimate {
   carpetSqm: number; carpetSqft: number;
   /** A new house's outline, and the area the cost a sq ft is of: the built-up area for a new house, the floor of the kitchen
    * or the bathrooms done on their own, else the carpet area. */
-  house: House | null; per: 'built-up' | 'carpet' | 'kitchen' | 'bathrooms';
+  house: House | null; per: 'built-up' | 'carpet' | 'kitchen' | 'bathrooms' | 'shed' | 'block';
+  /** A factory shed's outline and quantities (EST9); the cost a sq ft is of its floor. Null for other work. */
+  shed: Shed | null;
+  /** A commercial building's floors, frame, parking and services (EST10); the cost a sq ft is of its built-up area above the ground. Null for other work. */
+  block: Block | null;
   rooms: Room[]; openings: Opening[]; lines: Line[]; unpriced: Unpriced[];
   /** The rooms and the passage (not the balcony), and what the carpet area leaves for them after the inside walls; sq m. */
   roomsSqm: number; plannedSqm: number;
@@ -243,8 +283,8 @@ const LENGTH_RULES = ['cove', 'counter-run', 'stair-railing', 'compound-wall'];
 const VOLUME_RULES = ['sump', 'tank', 'septic'];
 /** 'material': a structure's rule of thumb, in the material's own unit (bags, kg, cu m, bricks). 'volume': a tank's litres. */
 export type Dimension = 'area' | 'length' | 'count' | 'material' | 'volume';
-export const dimensionOf = (rule: string): Dimension => (AREA_RULES.includes(rule) || rule.startsWith('unit:') ? 'area' : LENGTH_RULES.includes(rule) ? 'length' : rule.startsWith('struct:') ? 'material' : VOLUME_RULES.includes(rule) ? 'volume' : 'count');
-const UNIT_OF: Record<Dimension, Unit[]> = { area: ['sqft', 'sqm'], length: ['rft', 'm'], count: ['nos', 'set', 'lot'], material: ['bag', 'kg', 'cum', 'nos'], volume: ['litre'] };
+export const dimensionOf = (rule: string): Dimension => FAC_DIM[rule] ?? COM_DIM[rule] ?? (AREA_RULES.includes(rule) || rule.startsWith('unit:') ? 'area' : LENGTH_RULES.includes(rule) ? 'length' : rule.startsWith('struct:') ? 'material' : VOLUME_RULES.includes(rule) ? 'volume' : 'count');
+const UNIT_OF: Record<Dimension, Unit[]> = { area: ['sqft', 'sqm'], length: ['rft', 'm'], count: ['nos', 'set', 'lot', 'tr'], material: ['bag', 'kg', 'cum', 'nos'], volume: ['litre'] };
 
 
 
@@ -451,6 +491,13 @@ export function levelRuns(input: ArchitectInput, check: typeof architectCheck = 
 
 /** The floor a level's run lays in its largest lived-in room, by the item's name; else the floor family's item at the level. */
 function floorAt(e: ArchitectEstimate, level: Level): string | null {
+  if (e.block) { const l = e.lines.find((x) => x.family === 'floor'); if (l) return l.entryName; }
+  if (e.shed) {
+    const l = e.lines.find((x) => x.family === 'ind-floor-coat') ?? e.lines.find((x) => x.family === 'ind-floor-lay');
+    if (l) return l.entryName;
+    const f = FAMILIES.get('ind-floor-coat'), x = f ? ladder(f, level) : null, g = FAMILIES.get('ind-floor-lay'), y = g ? ladder(g, level) : null;
+    return (x ?? y) ? ENTRIES.get((x ?? y) as string)?.name ?? null : null;
+  }
   const lived = e.rooms.filter((r) => r.kind === 'living' || r.kind === 'bedroom').sort((a, b) => b.l * b.b - a.l * a.b)[0];
   const line = e.lines.find((l) => l.section === 'flooring' && l.family === 'floor' && l.room === lived?.id) ?? e.lines.find((l) => l.section === 'flooring' && l.family === 'floor');
   if (line) return line.entryName;
@@ -474,15 +521,15 @@ function switchOf(input: ArchitectInput, id: string): boolean | undefined {
 function sectionsOn(input: ArchitectInput): string[] {
   const kind = input.kind as WorkKind, part = partOf(input), floors = builds(kind) ? input.floors ?? null : null;
   const base = (part ? R.parts[part] : R.kinds[kind]).on;
-  return SECTIONS.filter((s) => sectionFor(s.id, kind, part, floors, liftOn(input)) && (switchOf(input, s.id) ?? base.includes(s.id))).map((s) => s.id);
+  return SECTIONS.filter((s) => sectionFor(s.id, kind, part, floors, liftOn(input), basementsOf(input)) && (switchOf(input, s.id) ?? base.includes(s.id))).map((s) => s.id);
 }
 /** The tier whose sections are the input’s, or null when the user’s own switches match none. */
 export function extentAt(input: ArchitectInput): string | null {
   const kind = input.kind as WorkKind, floors = builds(kind) ? input.floors ?? null : null, on = sectionsOn(input).join(',');
-  return extentsOf(kind, partOf(input)).find((t) => Object.entries(extentSections(kind, t, floors)).filter(([, v]) => v).map(([k]) => k).join(',') === on)?.id ?? null;
+  return extentsOf(kind, partOf(input)).find((t) => Object.entries(extentSections(kind, t, floors, input)).filter(([, v]) => v).map(([k]) => k).join(',') === on)?.id ?? null;
 }
 /** Each tier's `on`: the sections it switches on, for its picture. */
-export interface ExtentRuns { tiers: { id: string; name: string; means: string; total: number; just: boolean; on: string[] }[]; at: string | null }
+export interface ExtentRuns { tiers: { id: string; name: string; means: string; total: number; just: boolean; on: string[] }[]; at: string | null; /** The kind's own tier, before any switch. */ usual: string | null }
 /**
  * The estimate at each tier of how much work (ledger UX-26.2): the sections switched as the tier says, every other choice
  * the user made kept (the level, the sliders, the rooms, the items). Each run is worked twice, as every estimate is.
@@ -490,11 +537,11 @@ export interface ExtentRuns { tiers: { id: string; name: string; means: string; 
 export function extentRuns(input: ArchitectInput, check: typeof architectCheck = architectCheck): ExtentRuns | Needs | Blocked {
   const kind = input.kind as WorkKind, floors = builds(kind) ? input.floors ?? null : null, tiers: ExtentRuns['tiers'] = [];
   for (const t of extentsOf(kind, partOf(input))) {
-    const e = architect({ ...input, sections: extentSections(kind, t, floors) }, check);
+    const e = architect({ ...input, sections: extentSections(kind, t, floors, input) }, check);
     if (!('total' in e)) return e;
     tiers.push({ id: t.id, name: t.name, means: t.means, total: e.total, just: !!t.just, on: t.on.filter((id) => e.sections.some((x) => x.id === id && x.on)) });
   }
-  return { tiers, at: tiers.length ? extentAt(input) : null };
+  return { tiers, at: tiers.length ? extentAt(input) : null, usual: tiers.length ? extentAt({ ...input, sections: {} }) : null };
 }
 
 interface Ctx {
@@ -503,12 +550,17 @@ interface Ctx {
   scope: Room[]; openings: Opening[];
   /** A section's level, in a room when given: the room's own level, else the section's slider, else the package (A4). */
   on: (section: string) => boolean; levelOf: (section: string, r?: Room | null) => Level; house: House | null; bhk: Bhk;
+  /** A factory shed (EST9): its rules are the `fac:` ones. */
+  shed: Shed | null;
+  /** A commercial building (EST10): its rules are the `com:` ones. */
+  block: Block | null;
 }
-/** Whether a section is shown for a kind of work; one with `floors` (the lift) only for a new house of so many floors. */
-export const sectionFor = (section: string, kind: WorkKind, part?: Part | null, floors?: number | null, lift?: boolean) => {
+/** Whether a section is shown for a kind of work; one with `floors` (the lift) only for a new house of so many floors or a
+ * building with lifts, one `below` (the basement works) only for a building with basements (EST10). */
+export const sectionFor = (section: string, kind: WorkKind, part?: Part | null, floors?: number | null, lift?: boolean, basements?: number) => {
   const s = R.sections.find((x) => x.id === section), k = s?.kinds;
   // The lift's section follows the house's lift: the professional's answer, else its floors (UX-39.2).
-  return (!k || k.includes(kind)) && (!s?.floors || (lift ?? (floors ?? 0) >= s.floors)) && (!part || (PART_SECTIONS.get(part) as Set<string>).has(section));
+  return (!k ? !OWN_WALK.includes(kind) : k.includes(kind)) && (!s?.floors || (lift ?? (floors ?? 0) >= s.floors)) && (!s?.below || (basements ?? 0) > 0) && (!part || (PART_SECTIONS.get(part) as Set<string>).has(section));
 };
 /** The sections a part can reach: those of its rooms' slots and of the whole home's families it keeps, for a renovation;
  * of those only its own list when it has one (painting reaches every room but shows two). */
@@ -521,20 +573,25 @@ const PART_SECTIONS = new Map((Object.keys(R.parts) as Part[]).map((p) => {
 
 function work(input: ArchitectInput, banded = false): ArchitectEstimate {
   const kind = input.kind as WorkKind, bhk = input.bhk as Bhk, level = input.level as Level, part = partOf(input);
-  const home = builds(kind) || input.property === 'house' ? 'house' : 'flat', whole = `Whole ${home}`;
+  const factory = kind === 'factory', commercial = kind === 'commercial', home = factory || commercial || builds(kind) || input.property === 'house' ? 'house' : 'flat';
+  const whole = factory ? 'Whole factory' : commercial ? 'Whole building' : `Whole ${home}`;
   const typedSqm = input.areaUnit === 'sqm' ? (input.area as number) : (input.area as number) / SQFT_PER_SQM;
   const factor = cityFactor(input.city as string);
   const city = factor ?? 1;
-  const H = input.heightM ?? R.height.m;
+  const H = input.heightM ?? (factory ? R.factory.eave.m : commercial ? R.commercial.storey.m : R.height.m);
+  const shed = factory ? shedOf(typedSqm, input.workers as number, H, input.widthM) : null;
+  const block = commercial ? blockOf(typedSqm, input.floors as number, input.holds as Holds, blockOwn(input)) : null;
   const house = builds(kind) ? houseOf(typedSqm, input.floors as number, H, kind === 'build' ? input.plot : undefined, kind === 'extend', { lift: input.lift, steel: input.steel }) : null;
   const carpetSqm = house ? house.carpetSqm : typedSqm;
-  const rooms = ownRooms(planRooms(bhk, carpetSqm, input.roomWords, input, house), input), openings = planOpenings(rooms, !!house && !house.added);
+  const own = shed || block, rooms = own ? [] : ownRooms(planRooms(bhk, carpetSqm, input.roomWords, input, house), input), openings = own ? [] : planOpenings(rooms, !!house && !house.added);
   // A part takes its rooms only, and of the whole home's lines the ones it keeps, measured over those rooms (D-UX-276).
   const P = part ? R.parts[part] : null, scope = P?.rooms ? rooms.filter((r) => (P.rooms as RoomKind[]).includes(r.kind)) : rooms;
-  const on = (s: string) => sectionFor(s, kind, part, house?.floors, house ? house.lift > 0 : undefined) && (switchOf(input, s) ?? (P ?? R.kinds[kind]).on.includes(s));
+  // The lift's section follows the house's lift or the building's lifts; the basement works, its basements (EST10).
+  const lifted = house ? house.lift > 0 : block ? block.lifts > 0 : undefined, sunk = block?.basements;
+  const on = (s: string) => sectionFor(s, kind, part, house?.floors, lifted, sunk) && (switchOf(input, s) ?? (P ?? R.kinds[kind]).on.includes(s));
   const slider = (s: string) => R.sections.find((x) => x.id === s)?.slider ?? false;
   const levelOf = (s: string, r?: Room | null): Level => (slider(s) ? r?.level ?? input.sliders?.[s] ?? level : level);
-  const ctx: Ctx = { input, kind, part, home, H, carpetSqm, rooms, scope, openings, on, levelOf, house, bhk };
+  const ctx: Ctx = { input, kind, part, home, H, carpetSqm, rooms, scope, openings, on, levelOf, house, bhk, shed, block };
 
   const lines: Line[] = [], unpriced: Unpriced[] = [], band = { low: 0, high: 0, lines: 0 };
   // Each choice's rate once a run (L1): the rooms share their families.
@@ -583,7 +640,7 @@ function work(input: ArchitectInput, banded = false): ArchitectEstimate {
   for (const r of scope) for (const slot of R.templates[r.kind]) place(slot, r);
   for (const slot of R.templates.flat) if (!P || P.whole.includes(slot.family)) place(slot, null);
 
-  const sections: SectionTotal[] = R.sections.filter((s) => sectionFor(s.id, kind, part, house?.floors, house ? house.lift > 0 : undefined)).map((s) => {
+  const sections: SectionTotal[] = R.sections.filter((s) => sectionFor(s.id, kind, part, house?.floors, lifted, sunk)).map((s) => {
     const ls = lines.filter((l) => l.section === s.id);
     return { id: s.id, name: s.name, on: on(s.id), slider: s.slider, level: s.slider ? levelOf(s.id) : null, amount: r2(ls.reduce((t, l) => t + l.amount, 0)), lines: ls.length };
   });
@@ -591,25 +648,27 @@ function work(input: ArchitectInput, banded = false): ArchitectEstimate {
     .map((x) => ({ ...x, amount: r2(lines.filter((l) => l.room === x.room).reduce((t, l) => t + l.amount, 0)) }));
   const total = r2(sections.reduce((t, s) => t + s.amount, 0));
   const carpetSqft = carpetSqm * SQFT_PER_SQM;
-  const roomsSqm = rooms.filter((r) => !outsideCarpet(r)).reduce((t, r) => t + r.sqm, 0), plannedSqm = carpetSqm * (1 - R.shares.walls.value);
+  const roomsSqm = rooms.filter((r) => !outsideCarpet(r)).reduce((t, r) => t + r.sqm, 0), plannedSqm = own ? 0 : carpetSqm * (1 - R.shares.walls.value);
   // The kitchen or the bathrooms on their own: the cost a sq ft of their floor; painting, of the carpet area as a renovation's.
   const partSqft = P?.rooms ? scope.reduce((t, r) => t + r.sqm, 0) * SQFT_PER_SQM : 0;
   const perSqft = r2(total / (house ? house.builtSqm * SQFT_PER_SQM : partSqft || carpetSqft));
+  // A shed's cost a sq ft is of its floor, as sheds are quoted; the office beside it is in the total.
   const split = { fixed: 0, movable: 0, appliance: 0 } as Record<ItemKind, number>;
   for (const l of lines) split[l.kind] = r2(split[l.kind] + l.amount);
   const cityName = R.cities.list.find((c) => c.id === input.city)?.name ?? 'Other';
-  const stages = house ? stagesOf(house, sections, split, total, lines) : null;
+  const stages = house ? stagesOf(house, sections, split, total, lines) : shed ? ownStages(R.factory.stages, sections, total) : block ? ownStages(R.commercial.stages, sections, total) : null;
   // The bar of shares: each room's share of the carpet area (the balcony is outside it), and the inside walls' (R1).
-  const shares: RoomShare[] = [
+  const shares: RoomShare[] = own ? [] : [
     ...rooms.filter((r) => !outsideCarpet(r)).map((r) => ({ id: r.id, name: r.name, kind: r.kind, share: r.sqm / carpetSqm })),
     { id: 'walls', name: 'Inside walls', kind: 'walls' as const, share: R.shares.walls.value },
   ];
   const below = belowCode(rooms);
   return {
     kind, part, property: home, city: input.city as string, cityName, cityFactor: city, bhk, level, heightM: H, carpetSqm, carpetSqft,
-    house, per: house ? 'built-up' : partSqft ? (part as 'kitchen' | 'bathrooms') : 'carpet',
+    house, shed, block, per: house ? 'built-up' : shed ? 'shed' : block ? 'block' : partSqft ? (part as 'kitchen' | 'bathrooms') : 'carpet',
     rooms, openings, lines, unpriced, roomsSqm, plannedSqm, sections, byRoom, total, perSqft, split, stages, shares, below,
-    assumptions: assumptions(ctx, bhk, cityName, factor), flags: flags(ctx, bhk, carpetSqft, lines, unpriced, factor, perSqft, roomsSqm, plannedSqm, below), ratesDate: LIBRARY_DATE,
+    assumptions: shed ? shedAssumed(ctx, shed, cityName, factor) : block ? blockAssumed(ctx, block, cityName, factor) : assumptions(ctx, bhk, cityName, factor),
+    flags: shed ? shedFlags(ctx, shed, lines, unpriced, factor) : block ? blockFlags(ctx, block, lines, unpriced, factor) : flags(ctx, bhk, carpetSqft, lines, unpriced, factor, perSqft, roomsSqm, plannedSqm, below), ratesDate: LIBRARY_DATE,
     ...(banded ? { range: { low: r2(band.low), high: r2(band.high), lines: band.lines, of: lines.length } } : {}),
   };
 }
@@ -728,6 +787,8 @@ function wardrobeWidth(r: Room): number {
 function measure(rule: string, r: Room | null, lv: Level, ctx: Ctx): { base: number; how: string } {
   const H = ctx.H, t = (x: number) => f2(x);
   if (r === null) {
+    if (ctx.shed) { const m = measureFactory(rule, ctx.shed, ctx.on('amenities')); if (m) return m; }
+    if (ctx.block) { const m = measureCommercial(rule, ctx.block); if (m) return m; }
     if (ctx.house) { const m = measureHouse(rule, ctx.house, ctx); if (m) return m; }
     if (rule === 'one') return { base: 1, how: `One for the ${ctx.home}` };
     // A part's own rooms (D-UX-276), named as such; else the whole home's.
@@ -956,6 +1017,8 @@ const REASON = {
     extend: 'New floors on the house; what the house already has is not priced.',
     renovate: 'A renovation renews finishes and services; things bought separately start off.',
     interiors: 'The floors, bathrooms and services are done; interiors fit out and furnish.',
+    factory: 'A shed from its footings to its site; the machinery, power and wiring are its own.',
+    commercial: 'The building and its services; the tenants often do their own air conditioning and floors.',
   } as Record<WorkKind, string>,
   parts: { kitchen: 'Just the kitchen, from its floor to its paint.', bathrooms: 'Just the bathrooms, from waterproofing to fittings.', paint: 'Just the paint on the walls and ceilings.' } as Record<Part, string>,
   city: 'Labour costs differ by city; a product costs the same across India.',
@@ -1050,7 +1113,7 @@ export function assumedSoFar(input: Partial<ArchitectInput>): Assumption[] {
   const kind = input.kind, part = kind ? partOf(input as ArchitectInput) : null;
   if (kind) {
     const all = new Set(sectionsOn(input as ArchitectInput)), floors = builds(kind) ? input.floors ?? null : null;
-    const can = R.sections.filter((s) => sectionFor(s.id, kind, part, floors, liftOn(input))), on = can.filter((s) => all.has(s.id));
+    const can = R.sections.filter((s) => sectionFor(s.id, kind, part, floors, liftOn(input), basementsOf(input as ArchitectInput))), on = can.filter((s) => all.has(s.id));
     out.push(sectionsRow(on.length, can.length - on.length, on.map((s) => s.name).join(', '), kind, part));
   }
   if (input.city) { const f = cityFactor(input.city); out.push(cityRow(R.cities.list.find((c) => c.id === input.city)?.name ?? 'Other', f)); }
@@ -1141,6 +1204,137 @@ function houseAssumed(ctx: Ctx, h: House, side: (x: number) => string, m: boolea
     ...supplyAssumed(ctx),
     { what: 'Stages', brief: 'Foundation, frame, walls', reason: REASON.stages, shown: `The structure split ${pct(stageShare('foundation'))} to the foundation and plinth, ${pct(stageShare('frame'))} to the frame and slabs, alike for each floor, and ${pct(stageShare('walls'))} to the walls and plaster; the finishes, outside works and water from the estimate's own lines`, why: hs.stages.why, src: hs.stages.src },
   ];
+}
+
+/** A factory shed's or a commercial building's stages for a construction loan's payments (EST9, EST10): each stage the
+ * sections it finishes, adding up to the total. */
+function ownStages(list: { id: string; name: string; what: string; sections: string[] }[], sections: SectionTotal[], total: number): Stage[] {
+  const amt = (id: string) => sections.find((x) => x.id === id && x.on)?.amount ?? 0;
+  return list.map((x) => ({ id: x.id, name: x.name, what: x.what, amount: r2(x.sections.reduce((t, id) => t + amt(id), 0)) }))
+    .filter((x) => Math.abs(x.amount) >= 0.005).map((x) => ({ ...x, share: total > 0 ? x.amount / total : 0 }));
+}
+
+/** What a factory shed assumes (EST9): its outline, height, frame, walls, shutters, toilets, office, water and plot, each with its reason. */
+function shedAssumed(ctx: Ctx, s: Shed, cityName: string, factor: number | null): Assumption[] {
+  const F = R.factory, n = (x: number, one: string, many = `${one}s`) => `${x} ${x === 1 ? one : many}`;
+  const can = R.sections.filter((x) => sectionFor(x.id, 'factory')), nOn = can.filter((x) => ctx.on(x.id)).length;
+  const on = can.filter((x) => ctx.on(x.id)).map((x) => x.name).join(', ');
+  const toilets = ctx.on('amenities'), water = ctx.on('water'), site = ctx.on('outside');
+  return [
+    { what: 'Shed', brief: `${f2(s.l)} × ${f2(s.w)} m`, shown: `${f2(s.l)} m long, ${f2(s.w)} m wide${s.ownWidth ? ' (your width)' : ''}; ${n(s.spans, 'span')} of ${f2(s.spanW)} m; ${s.frames} frames ${F.bay.m} m apart`,
+      reason: s.ownWidth ? 'Your width; the length from your floor area.' : 'Twice as long as wide, in spans of up to 30 m, as sheds are laid out.', why: `${F.plan.why} ${F.span.why} ${F.bay.why}`, src: [...new Set([...F.plan.src, ...F.span.src, ...F.bay.src])] },
+    { what: 'Height to the eaves', brief: `${f2(s.eave)} m`, shown: `${f2(s.eave)} m, the roof rising ${(F.slope.value * 100).toFixed(0)}% to the ridge`, reason: ctx.input.heightM !== undefined ? 'As you gave it.' : 'Room for racks and a forklift under the frame.', why: `${F.eave.why} ${F.slope.why}`, src: [...new Set([...F.eave.src, ...F.slope.src])] },
+    { what: 'Steel frame', brief: `${F.steel.kgSqm} kg a sq m`, shown: `${F.steel.kgSqm} kg of steel a sq m of floor, pre-engineered`, reason: 'A light shed with no crane, as builders quote.', why: F.steel.why, src: F.steel.src },
+    { what: 'Walls', brief: `Brick to ${F.dado.m} m`, shown: `Brick ${F.dado.thick * 1000} mm thick to ${F.dado.m} m, sheets above to the eaves`, reason: 'Brick takes the knocks at the foot; sheets are light above.', why: F.dado.why, src: F.dado.src },
+    { what: 'Shutters', brief: `${s.shutters}, ${f2(s.shutterW)} × ${f2(s.shutterH)} m`, shown: `${n(s.shutters, 'rolling shutter')}, each ${f2(s.shutterW)} m wide and ${f2(s.shutterH)} m high`, reason: 'One for each 1,000 sq m of floor, at least two for a way in and out.', why: F.shutter.why, src: F.shutter.src },
+    ...(toilets ? [{ what: 'Toilets', brief: `${n(s.latrines, 'latrine')}, ${n(s.urinals, 'urinal')}`, shown: `${n(s.latrinesMen, 'latrine')} for ${n(s.men, 'man', 'men')} and ${n(s.latrinesWomen, 'latrine')} for ${n(s.women, 'woman', 'women')}, ${n(s.urinals, 'urinal')} for the men; one worker in ${Math.round(1 / F.women.share)} taken as a woman`, reason: 'As the Factories Act\'s model rules ask, for men and women apart.', why: `${F.latrines.why} ${F.urinals.why} ${F.women.why}`, src: [...new Set([...F.latrines.src, ...F.urinals.src, ...F.women.src])] },
+      { what: 'Office', brief: `${f2(s.officeSqm)} sq m`, shown: `${f2(s.officeSqm)} sq m across the front, with the toilets`, reason: 'A small office and the toilets in one block.', why: `${F.office.why} ${F.toilet.why}`, src: [...new Set([...F.office.src, ...F.toilet.src])] }] : []),
+    ...(water ? [{ what: 'Water', brief: `${inr(s.sump)} L below, ${inr(s.tank)} L above`, shown: `A sump of ${inr(s.sump)} litres and an overhead tank of ${inr(s.tank)} litres`, reason: `${F.water.lpcd} litres a worker a day, a day's store below.`, why: F.water.why, src: F.water.src }] : []),
+    ...(site ? [{ what: 'Plot', brief: `${f2(s.plot.l)} × ${f2(s.plot.b)} m`, shown: `${f2(s.plot.l)} × ${f2(s.plot.b)} m: ${F.plot.front} m in front, ${F.plot.side} m at each side, ${F.plot.rear} m behind`, reason: 'Room for a truck to turn in front and a way round the shed.', why: F.plot.why, src: F.plot.src }] : []),
+    sectionsRow(nOn, can.length - nOn, on, 'factory', null),
+    cityRow(cityName, factor),
+    ratesRow(),
+  ];
+}
+
+/** A factory shed's notes (EST9): what is not in, the rooms the Factories Act asks for by the workers, the city, the items with no rate. */
+function shedFlags(ctx: Ctx, s: Shed, lines: Line[], unpriced: Unpriced[], factor: number | null): Flag[] {
+  const F = R.factory, total = r2(lines.reduce((t, l) => t + l.amount, 0)), out: Flag[] = [];
+  const check = (text: string, n: number) => out.push({ text, decides: true, n }), note = (text: string, n: number) => out.push({ text, decides: false, n });
+  if (ctx.on('amenities') && s.workers > F.canteen.workers) check(`With more than ${F.canteen.workers} workers the Factories Act asks for a canteen (s. 46) and a lunch room (s. 47): not priced here.`, total);
+  else if (ctx.on('amenities') && s.workers > F.lunch.workers) check(`With more than ${F.lunch.workers} workers the Factories Act asks for a lunch room (s. 47): not priced here.`, total);
+  if (factor === null) check('No city figure for your city: the rates are used as they are.', total);
+  for (const u of unpriced) check(`${u.name}: ${u.entryName} has no rate yet, so it is left out of the total.`, 0);
+  // The frame's listings price it by the kg and do not say whether putting it up is in (industrial.json `peb-frame`): said, never assumed (EST9b).
+  const frame = lines.filter((l) => l.family === 'peb-steel').reduce((t, l) => t + l.amount, 0);
+  if (frame > 0) check('Putting up the steel frame on site may not be in its price: the makers price the frame by the kg and do not say. Ask whether erection is included.', frame);
+  // The concreting labour is by the cu m and bar bending by the kg; shuttering (by the sq ft of its face) and digging the footings are not measured (EST9d).
+  const footwork = lines.filter((l) => l.family === 'labour-footings').reduce((t, l) => t + l.amount, 0);
+  if (footwork > 0) check('Digging the footings, the bed of plain concrete under them, filling back round them and the shuttering of the footings and the plinth beam are not in the estimate. Ask the contractor for them.', footwork);
+  note('The machinery and its foundations, the power connection, the electrical panel, the wiring and the drains are not in the estimate.', total);
+  note('An engineer designs the frame and the footings from the soil and the loads; these quantities are the usual ones for a light shed.', total);
+  return out.sort((a, b) => Number(b.decides) - Number(a.decides) || b.n - a.n);
+}
+
+/** What a commercial building assumes (EST10): its floors and frame, the storey, basements and parking, lifts and stairs, fire
+ * safety, toilets, water, façade, common areas and plot, each with its reason; the professional's own marked as theirs. */
+function blockAssumed(ctx: Ctx, b: Block, cityName: string, factor: number | null): Assumption[] {
+  const C = R.commercial, m = ctx.input.areaUnit === 'sqm', n = (x: number, one: string, many = `${one}s`) => `${inr(x)} ${x === 1 ? one : many}`;
+  const area = (x: number) => (m ? `${f2(x)} sq m` : `${inr(Math.round(x * SQFT_PER_SQM))} sq ft`), pct = (x: number) => `${Math.round(x * 100)}%`;
+  const can = R.sections.filter((x) => sectionFor(x.id, 'commercial', null, null, b.lifts > 0, b.basements)), on = can.filter((x) => ctx.on(x.id));
+  const own = (typed: boolean, mine: string, rule: string) => (typed ? mine : rule), F = b.fire;
+  const uses = b.holds === 'both' ? 'shops and offices' : b.holds;
+  const fire = [
+    'extinguishers on every floor',
+    'a hose reel at each stair on every floor',
+    ...(F.riser ? [`a ${F.riser === 'wet' ? 'wet riser' : 'down comer'} with a landing valve on every floor`] : []),
+    ...(F.sprinkler === 'all' ? ['sprinklers throughout'] : b.basements && b.plate > C.fire.basementSqm + 1e-9 ? ['sprinklers in the basements'] : []),
+    ...(F.detect ? ['smoke detectors and an alarm panel'] : F.alarm ? ['a manual alarm and its panel'] : []),
+    ...(F.pumps ? ['a pump set'] : []),
+    ...(F.ugL ? [`an underground tank of ${inr(F.ugL)} litres`] : []),
+    ...(F.terraceL ? [`a terrace tank of ${inr(F.terraceL)} litres`] : []),
+  ];
+  const rows: Assumption[] = [
+    { what: 'Building', brief: `${n(b.floors, 'floor')} of ${area(b.plate)}`, reason: 'Your area shared over your floors, each a rectangle with columns on a regular grid.',
+      shown: `${n(b.floors, 'floor')} of ${area(b.plate)}, each ${f2(b.l)} × ${f2(b.w)} m; ${b.holds === 'both' ? (b.floors === 1 ? 'shops on half the floor, offices on the other half' : 'shops on the ground floor, offices above') : `${uses} on every floor`}`,
+      why: C.plan.why, src: C.plan.src },
+    { what: 'Floor to floor', brief: `${f2(b.storey)} m`, reason: own(ctx.input.heightM !== undefined, 'As you gave it.', 'Slab to slab: the clear height the bye-laws ask, with room for the beams and the ducts.'),
+      shown: `${f2(b.storey)} m slab to slab, ${f2(b.height)} m to the terrace${b.tall ? `: a high-rise building, ${C.high.m} m and more` : ''}`, why: `${C.storey.why} ${C.high.why}`, src: [...new Set([...C.storey.src, ...C.high.src])] },
+    { what: 'Parking', brief: `${n(b.cars, 'car space')}`, reason: own(b.ownCars, 'As you gave it.', `As the model bye-laws ask for ${uses}.`),
+      shown: `${b.cars ? `${n(b.cars, 'car space')}: ` : 'No car space'}${b.carsBelow ? `${inr(b.carsBelow)} in the basement${b.basements > 1 ? 's' : ''}${b.carsOpen ? ', ' : ''}` : ''}${b.carsOpen ? `${inr(b.carsOpen)} in the open round the building` : ''}`, why: C.parking.why, src: C.parking.src },
+    { what: 'Basements', brief: b.basements ? `${b.basements}, ${f2(b.deep)} m deep each` : 'None', reason: own(b.ownBasements, 'As you gave it.', b.basements ? 'As many as the cars need, the rest parked in the open.' : `Up to ${C.parking.openUpTo} cars park in the open.`),
+      shown: b.basements ? `${n(b.basements, 'basement')} of ${area(b.plate)}, ${f2(b.deep)} m slab to slab, dug in soil, walls holding back the earth, tanked against water${on.some((x) => x.id === 'basement') ? '' : '; the Basement section is switched off'}` : 'No basement: the cars park in the open', why: C.basement.why, src: C.basement.src },
+    { what: 'Frame', brief: `Columns ${f2(b.bay)} m apart, ${b.raft ? 'a raft' : 'footings'}`, reason: own(b.ownBay, 'Columns as far apart as you gave; the rest sized from the usual rules.', 'Sized from the usual rules; an engineer designs the real one.'),
+      shown: `Columns ${f2(b.bay)} m apart, ${b.bx} × ${b.by} bays, ${b.columns} columns; slabs ${C.slab.m * 1000} mm, beams ${C.beam.b * 1000} × ${C.beam.d * 1000} mm on every column line, columns growing with the floors they carry, ${b.raft ? `a raft ${Math.round(b.footingT * 1000)} mm thick` : `footings ${Math.round(b.footingT * 1000)} mm thick`}${b.walls ? ', basement walls' : ''}: ${f2(b.concrete)} cu m of concrete`,
+      why: `${C.bay.why} ${C.column.why} ${C.load.why} ${C.footing.why} ${C.steel.why}`, src: [...new Set([...C.bay.src, ...C.column.src, ...C.load.src, ...C.footing.src, ...C.steel.src])] },
+    { what: 'Lifts', brief: b.lifts ? n(b.lifts, 'lift') : 'None', reason: own(b.ownLift !== null, 'As you said.', b.tall ? `The Code asks for lifts from ${C.high.m} m high.` : `Under ${C.high.m} m high, the Code asks for none.`),
+      shown: b.lifts ? `${n(b.lifts, 'passenger lift')}, one for each ${inr(C.lifts.sqmPerLift)} sq m above the ground floor${b.tall ? ', one of them a fire lift' : ''}${on.some((x) => x.id === 'lift') ? '' : '; the Lift section is switched off'}` : 'No lift: stairs only', why: C.lifts.why, src: C.lifts.src },
+    { what: 'Stairs', brief: n(b.stairs, 'stair'), reason: b.ownStairs ? 'As you gave it.' : b.stairs > 1 ? `Two ways out, as the Code asks of ${b.tall ? `a building ${C.high.m} m high or more` : b.plate > C.stairs.plateSqm ? `a floor over ${C.stairs.plateSqm} sq m` : 'two basements or more'}.` : 'One stair is enough for a low building with a small floor.',
+      shown: `${n(b.stairs, 'stair')}, each ${C.stairs.width} m wide, from the lowest floor to the terrace`, why: C.stairs.why, src: C.stairs.src },
+    { what: 'Fire safety', brief: `By the Code's table at ${f2(b.height)} m`, reason: 'As the National Building Code asks of the building\u2019s height and use.',
+      shown: fire.join(', ').replace(/^./, (c) => c.toUpperCase()), why: C.fire.why, src: C.fire.src },
+    { what: 'Toilets', brief: `${n(b.wcs, 'WC')}, ${n(b.urinals, 'urinal')}`, reason: 'As the Code asks for the people each floor holds.',
+      shown: `${n(b.wcs, 'WC')} and ${n(b.urinals, 'urinal')} for ${n(b.persons, 'person', 'people')}, ${b.toilets.map((x) => `${x.floors > 1 ? `${x.floors} floors of ` : 'a floor of '}${x.use} at one for each ${x.per} sq m`).join('; ')}`,
+      why: `${C.occupants.why} ${C.toilets.why}`, src: [...new Set([...C.occupants.src, ...C.toilets.src])] },
+    { what: 'Water', brief: `${inr(b.sump)} L below, ${inr(b.tank)} L above`, reason: 'A day\u2019s water by the Code, stored below and above.',
+      shown: `${inr(Math.round(b.dayLitres))} litres a day: a sump of ${inr(b.sump)} litres and an overhead tank of ${inr(b.tank)} litres, a rainwater recharge pit`, why: `${C.water.why} ${C.rwh.why}`, src: [...new Set([...C.water.src, ...C.rwh.src])] },
+    { what: 'Façade', brief: `${pct(b.glazed)} glass`, reason: own(b.ownGlass, 'As you gave it.', 'A common face for offices and shops: glass for light, brick for the rest.'),
+      shown: `${f2(b.facade)} sq m of outer wall: ${f2(b.glass)} sq m of glass, ${f2(b.solid)} sq m of brick, clad`, why: C.walls.why, src: C.walls.src },
+    { what: 'Common areas', brief: `${pct(b.commonsShare)} of the area`, reason: own(b.ownCommons, 'As you gave it; the walls and shafts keep their share, the tenants\u2019 floors take the rest.', 'The lobbies, corridors and toilets everyone shares.'),
+      shown: `${area(b.commons)} of lobbies, corridors and toilets, finished; the tenants' floors ${area(b.carpet)}, ${pct(b.carpetShare)} of the area`, why: `${C.commons.why} ${C.carpet.why}`, src: [...new Set([...C.commons.src, ...C.carpet.src])] },
+    ...(ctx.on('outside') ? [{ what: 'Plot', brief: `${f2(b.plot.l)} × ${f2(b.plot.b)} m`, reason: own(b.plot.own, 'As you gave it.', 'Open space round the building as the bye-laws ask, and room for the cars in the open.'),
+      shown: `${f2(b.plot.l)} × ${f2(b.plot.b)} m: ${b.plot.own ? `${f2(b.plot.open)} m open on its narrowest side` : `${b.plot.margin} m on every side${b.carsOpen ? `, and room for ${inr(b.carsOpen)} cars` : ''}`}; a compound wall and a gate, the rest paved`, why: `${C.margin.why} ${C.gate.why}`, src: [...new Set([...C.margin.src, ...C.gate.src])] }] : []),
+    sectionsRow(on.length, can.length - on.length, on.map((x) => x.name).join(', '), 'commercial', null),
+    cityRow(cityName, factor),
+    ratesRow(),
+  ];
+  return rows;
+}
+
+/** A commercial building's notes (EST10): what the Code or the bye-laws decide, what is not in, the city, the items with no rate. */
+function blockFlags(ctx: Ctx, b: Block, lines: Line[], unpriced: Unpriced[], factor: number | null): Flag[] {
+  const C = R.commercial, total = r2(lines.reduce((t, l) => t + l.amount, 0)), out: Flag[] = [];
+  const section = (id: string) => r2(lines.filter((l) => l.section === id).reduce((t, l) => t + l.amount, 0));
+  const check = (text: string, n: number, field?: Flag['field']) => out.push({ text, decides: true, n, ...(field ? { field } : {}) });
+  const note = (text: string, n: number) => out.push({ text, decides: false, n });
+  const n0 = (x: number, one: string) => `${inr(x)} ${x === 1 ? one : `${one}s`}`;
+  if (b.tall && b.ownLift === false) check(`A building ${f2(b.height)} m high is a high-rise: the Code asks for lifts, one of them a fire lift. You said no lift, so none is priced.`, total, 'lift');
+  if (b.tall && b.lifts && !ctx.on('lift')) check('The Lift section is switched off: the Code asks for lifts in a high-rise building.', total, 'lift');
+  if (b.ownCars && b.cars < b.ruleCars) check(`The model bye-laws ask for ${n0(b.ruleCars, 'car space')} for this building; you gave ${n0(b.cars, 'car space')}. Your city\u2019s bye-laws decide.`, section('outside') || total);
+  if (b.ownStairs && b.stairs < b.ruleStairs) check(`The Code asks for two ways out of ${b.tall ? `a building ${C.high.m} m high or more` : b.plate > C.stairs.plateSqm ? `a floor over ${C.stairs.plateSqm} sq m` : 'two basements or more'}: ${b.ruleStairs} stairs. You gave ${n0(b.stairs, 'stair')}.`, total);
+  if (b.plot.own && b.plot.open < b.plot.margin - 1e-9) check(`Your plot leaves ${f2(b.plot.open)} m open on its narrowest side: the bye-laws ask ${b.plot.margin} m round a building like this.`, section('outside') || total);
+  const ground = b.plot.sqm - b.plate, room = Math.floor(ground / C.parking.open + 1e-9);
+  if (b.plot.own && b.carsOpen > room) check(`Your plot\u2019s open ground, ${f2(ground)} sq m, has room for ${n0(room, 'car')} at ${C.parking.open} sq m each, of the ${inr(b.carsOpen)} left in the open.`, section('outside') || total);
+  if (b.storey < C.storey.m - 1e-9) note(`At ${f2(b.storey)} m slab to slab, check the clear height under the beams and ducts against your city's bye-laws.`, total);
+  if (factor === null) check('No city figure for your city: the rates are used as they are.', total);
+  for (const u of unpriced) check(`${u.name}: ${u.entryName} has no rate yet, so it is left out of the total.`, 0);
+  if (b.lifts && ctx.on('lift')) note(`The lifts are priced from listings of a whole lift for 10 to 13 persons, one of them naming 12 stops: a lift serving ${b.floors + b.basements} stops may cost more. Ask lift makers to quote; the yearly maintenance and the licence are not in.`, section('lift'));
+  if (!b.plot.own && b.carsOpen > C.parking.openUpTo) note(`${inr(b.carsOpen)} cars are left to park in the open, which makes the plot ${f2(b.plot.l)} × ${f2(b.plot.b)} m: basements wider than the building, or a parking floor, would hold them instead, and are not priced here.`, section('outside'));
+  if (b.fire.yard) note('The Code asks for yard hydrants round a building this high: not priced here.', section('fire'));
+  note('A structural engineer designs the frame and the foundations from a soil test and the loads; these quantities are the usual ones, not a design.', section('structure'));
+  note('A building like this needs the fire service\u2019s no-objection certificate, and your city\u2019s bye-laws decide the parking, the open space round it and how high it may go.', total);
+  note('Not in the estimate: the transformer and power connection, a generator, a sewage treatment plant, the tenants\u2019 partitions, and the plan\u2019s approval fees.', total);
+  return out.sort((a, b) => Number(b.decides) - Number(a.decides) || b.n - a.n);
 }
 
 function flags(ctx: Ctx, bhk: Bhk, carpetSqft: number, lines: Line[], unpriced: Unpriced[], factor: number | null, perSqft: number, roomsSqm: number, plannedSqm: number, below: Record<string, number>): Flag[] {

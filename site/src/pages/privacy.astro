@@ -1,7 +1,44 @@
 ---
+/**
+ * Privacy (PRIV1, D-BIZ-07). Before its sections, what leaves your device drawn as one picture (SLOP1, UX-50.6 and .11):
+ * what stays on the device, and each road out with when it is taken, each a link to the section that says it in full.
+ * Every line is a fact the sections state and tests/privacy.test.ts holds; the flags that change a section change it here.
+ */
 import Policy from '../Policy.astro';
 import { COUNTING } from '../site';
 import { ADS_ON } from '../ads';
 import { PRIVACY_DATE, privacySections } from '../privacy';
+import ACCOUNTS from '../../../engine/data/accounts.json';
+
+const STAYS = ['The figures and names you type, and every answer', 'The PDF, Excel and Word you download', 'Your clients and your firm’s look'];
+const ROADS = [
+  { what: 'Counts of the steps used', to: 'Our server', when: COUNTING ? 'Never what you type in them' : 'Not switched on yet', href: '#what-we-count' },
+  { what: 'A statement’s text, or a report’s inputs for its words', to: 'Google or Anthropic', when: 'Only when you ask an AI to read or draft', href: '#ai-reading-and-drafting' },
+  { what: 'Your payment details', to: 'Razorpay', when: 'Only when you pay for a document or a plan', href: '#payments' },
+  { what: 'Your clients, sealed', to: 'Our server', when: ACCOUNTS.live ? 'Only if you make an account; we cannot read them' : 'Only once accounts open, if you make one', href: '#accounts' },
+  { what: 'Your internet address', to: 'Cloudflare, our host', when: 'When a page loads, as on any site', href: '#hosting-and-your-browser' },
+  ...(ADS_ON ? [{ what: 'Google’s ad cookies', to: 'Google', when: 'On our guide pages only', href: '#google-s-ads' }] : []),
+];
 ---
-<Policy title="Privacy" description="What happens to what you type on Arthaganit, what we count, who else sees it and the ads on our guide pages." lead="What happens to what you type, what we count and who else sees it." sections={privacySections(COUNTING, ADS_ON)} date={PRIVACY_DATE} />
+<Policy title="Privacy" description="What happens to what you type on Arthaganit, what we count, who else sees it and the ads on our guide pages." lead="What you type is worked out in your browser. Here is what does leave your device, to whom and when, such as a statement you send for an AI to read." sections={privacySections(COUNTING, ADS_ON)} date={PRIVACY_DATE}>
+  <figure class="mt-10 grid gap-4 sm:grid-cols-[minmax(0,15rem)_minmax(0,1fr)]" aria-labelledby="roads">
+    <figcaption id="roads" class="sr-only">What stays on your device, and what leaves it, to whom and when</figcaption>
+    <div class="rounded-card border border-ink/20 bg-surface p-5">
+      <p class="text-sm font-semibold text-ink">Stays on your device</p>
+      <ul class="mt-3 space-y-2 text-sm text-ink">
+        {STAYS.map((s) => <li class="flex gap-2"><svg aria-hidden="true" viewBox="0 0 16 16" class="mt-0.5 size-4 shrink-0 text-good"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>{s}</li>)}
+      </ul>
+    </div>
+    <div>
+      <p class="text-sm font-semibold text-ink">Leaves it only like this</p>
+      <ol class="mt-3 divide-y divide-line border-y border-line">
+        {ROADS.map((r) => (
+          <li><a href={r.href} class="grid gap-0.5 py-2.5 text-sm">
+            <span class="text-ink">{r.what} <span aria-hidden="true" class="text-ink-muted">→</span><span class="sr-only">, to</span> <span class="font-medium">{r.to}</span></span>
+            <span class="text-ink-muted">{r.when}</span>
+          </a></li>
+        ))}
+      </ol>
+    </div>
+  </figure>
+</Policy>

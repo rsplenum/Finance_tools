@@ -6,6 +6,7 @@
  * the shortfall is worked twice.
  *
  * The cause reads the year with the lowest DSCR among the years counted, when the lowest-year or the average DSCR misses:
+ * - `sale`: every sale loses money, materials and other variable costs at 100% of sales or more (FIND3, `Report.losesOnSale`);
  * - `part`: a part year of sales (fewer than 12 months) carries instalments;
  * - `ramp`: the plant runs well below the use it reaches later (by `rampPoints` or more);
  * - `heavy`: the year's debt service is well above the loan's average year (by `heavyPct` or more), as early equal-principal
@@ -44,7 +45,7 @@ export function verdictOf(r: Report, d: Diagnosis): Verdict {
     ...(r.cashShort ? { cashShort: r.cashShort.first } : {}) };
 }
 
-export type CauseKind = 'part' | 'ramp' | 'heavy' | 'thin';
+export type CauseKind = 'sale' | 'part' | 'ramp' | 'heavy' | 'thin';
 export interface Cause {
   kind: CauseKind; fy: string; dscr: number; level: number;
   /** The year's cash for the loan, its debt service, and the cash short of `level` times the service. */
@@ -52,6 +53,8 @@ export interface Cause {
   months: number; use?: number; useLater?: number;
   /** The loan's average year of debt service over the years counted, and the cash kept of each ₹100 of sales. */
   serviceAverage: number; keptPer100: number;
+  /** `sale`: what each ₹100 of sales loses before any fixed cost, and the share of sales the variable costs take (%). */
+  lossPer100?: number; variablePct?: number;
 }
 
 /** The cause of the weakest year, when a DSCR benchmark misses; none when both DSCRs meet or no year is counted. The
@@ -61,26 +64,29 @@ export function causeOf(r: Report, d: Diagnosis): Cause | undefined {
   if (lowest?.meets !== false && average?.meets !== false) return undefined;
   const counted = r.years.filter((y) => y.counted && y.service > 0 && y.dscr !== undefined);
   if (!counted.length) return undefined;
-  const y = counted.reduce((a, b) => ((b.dscr as number) < (a.dscr as number) ? b : a));
+  // The part first year is shown, never judged (D-POL-58): the cause is the weakest year `r.lowest` reads.
+  const judged = counted.filter((x) => x.fy !== r.partFirst?.fy);
+  const y = (judged.length ? judged : counted).reduce((a, b) => ((b.dscr as number) < (a.dscr as number) ? b : a));
   const level = lowest?.level ?? (average?.level as number), dscr = y.dscr as number;
   const short = level * y.service - y.available, again = (level - dscr) * y.service;
   if (Math.abs(short - again) > 1) return undefined;
   const serviceAverage = counted.reduce((t, x) => t + x.service, 0) / counted.length;
   const later = r.years.filter((x) => x.fy > y.fy && x.utilisationPct !== undefined).map((x) => x.utilisationPct as number);
   const useLater = later.length ? Math.max(...later) : undefined;
-  const kind: CauseKind = y.months < 12 ? 'part'
+  const kind: CauseKind = r.losesOnSale ? 'sale' : y.months < 12 ? 'part'
     : y.utilisationPct !== undefined && useLater !== undefined && useLater - y.utilisationPct >= RAMP_POINTS ? 'ramp'
       : y.service >= serviceAverage * (1 + HEAVY_PCT / 100) ? 'heavy' : 'thin';
   return { kind, fy: y.fy, dscr, level, available: y.available, service: y.service, short: Math.max(0, short), months: y.months,
     ...(y.utilisationPct !== undefined ? { use: y.utilisationPct } : {}), ...(useLater !== undefined ? { useLater } : {}),
-    serviceAverage, keptPer100: y.sales > 0 ? (y.available / y.sales) * 100 : 0 };
+    serviceAverage, keptPer100: y.sales > 0 ? (y.available / y.sales) * 100 : 0, ...(r.losesOnSale ? r.losesOnSale : {}) };
 }
 
-/** The DSCR bars a chart draws: each counted year's ratio, and the cash short of the level where it misses. */
+/** The DSCR bars a chart draws: each counted year's ratio, and the cash short of the level where it misses; none short
+ * in a part first year, shown and not judged (D-POL-58). */
 export interface Bar { fy: string; dscr: number; short: number; months: number }
 export function barsOf(r: Report, level: number): Bar[] {
   return r.years.filter((y: ReportYear) => y.counted && y.service > 0 && y.dscr !== undefined)
-    .map((y) => ({ fy: y.fy, dscr: y.dscr as number, short: Math.max(0, level * y.service - y.available), months: y.months }));
+    .map((y) => ({ fy: y.fy, dscr: y.dscr as number, short: y.fy === r.partFirst?.fy ? 0 : Math.max(0, level * y.service - y.available), months: y.months }));
 }
 
 // ---- The DSCR's check (MEND1b): the same count, cause, bars and locks, read from a DSCR plan (engine/dscr.ts) and its

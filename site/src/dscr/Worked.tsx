@@ -10,9 +10,11 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { isoDate } from '../download';
 import { readBack as amountRead } from '../amount';
 import { SHARED, beyond, plain } from '../words';
-import { afterDraw, BUTTON, LINK_BUTTON, Choice, FILLED, focusBox, goTo, HINT, keepYears, LABEL, TextField, Tick } from '../fields';
+import { afterDraw, BUTTON, LINK_BUTTON, STEP_HEAD, TOOL_TITLE, Choice, FILLED, focusBox, goTo, HINT, keepYears, LABEL, TextField, Tick } from '../fields';
 import { keepMarks, keptMarks, useWorkedKept, over } from '../worked/kept';
 import { MAIN, QUIET } from '../worked/parts';
+import { Stop as EngineStop } from '../worked/Stop';
+import { STOP } from '../worked/stop-words';
 import { Asked, Facts, Paper, Pin, Plans, Tests, Tile, toBlock, Using, Weigh, YearStrip } from '../worked/answer/parts';
 import { mendViewOf, storyOf } from './answer';
 import { dscrMendOf } from './rounds';
@@ -32,6 +34,7 @@ import {
   writeFact, writeLoans, writeRepayment, writeSizing, writeYears, booksOf, booksProblems, sizingYears,
   type SizingKey, type Case, type FactId, type OptionCard,
 } from './worked';
+import { KEPT_VERSION } from './worked';
 import { amountOf, misfitsOf, runOf, yearsOf } from './model';
 import { AskHelp } from './AskHelp';
 import { MISFIT_STEP, MisfitNote, Misfits } from './Misfits';
@@ -52,15 +55,13 @@ import { headInView } from '../worked/Rail';
 import { Stack, type ReviewChapter, type ReviewLine } from '../worked/Review';
 import { ModuleShell } from '../worked/ModuleShell';
 import type { SheetFindings, SheetKpi } from '../worked/LiveSheet';
-import { statementDoc } from './document';
-import { PaperPart } from '../Paper';
 import { Empties, GO } from '../worked/go';
 import { MEASURE } from '../worked/Desk';
 void MEASURE;
 import { DscrTune } from './Tune';
 import { MoreLine, ProSlot, keepPlace } from '../worked/Assumed';
 import { canon, extrasOf, factShown, hiddenFacts, moreIn, skipOf, slotsOf, type HeadId, type Slot } from './heads';
-import { booksOpen, lastOfHead, LB_KEYS, PL_KEYS, stepLeft, stepOf, stepOfSlot, stepsOf, type Step, type StepId } from './steps';
+import { booksOpen, BY_YEAR, lastOfHead, LB_KEYS, PL_KEYS, stepLeft, stepOf, stepOfSlot, stepsOf, yearOpen, type Step, type StepId } from './steps';
 // The rail's stops (FLOW3, D-UX-433): the steps that ask, one question each, as this case's answers call for them; then Your
 // case (FLOW2, UX-33), every fact in one place, each changed there; then the answer's own page, the last (UX-30.1). No
 // step before it shows a figure: the answer comes last.
@@ -80,8 +81,7 @@ const thisMonth = () => isoDate(new Date()).slice(0, 7);
  * EMI figure for every running loan no longer stands. Version 3 (REV7, 22-11-2026): the audited accounts and the year
  * ahead are asked; the finance cost comes in its two parts. Version 4 (EMPTY1, 26-11-2026): the page opens empty; an
  * older draft's unanswered facts held the example's figures, now dropped. Since MODE4 the view never rides with the
- * answers: a draft kept with Professional on comes back in one shape (`canon`), and Professional with it. */
-const KEPT_VERSION = 4;
+ * answers: a draft kept with Professional on comes back in one shape (`canon`), and Professional with it. Kept in worked.ts, where the walk's seeds read it. */
 
 /** An older draft brought forward: each fact it held is the borrower's; the rest stay unanswered (EMPTY1). */
 function forward(old: { v: number; c: unknown } | { legacy: unknown }): Case | undefined {
@@ -316,7 +316,9 @@ export function DscrWorked() {
     onAmount={amountTo} onFewest={(n) => change((x) => ({ ...x, loan: withInstalments(x.loan, String(n)) }))} />;
   // 1. Can my business carry this loan? The one word, the one sentence; what is still needed in its place while it waits.
   const needs = r.state === 'wait' && !p.blocked;
-  const can = <Asked id="answer" testid="reading" first fig="sentence" q={story.can.q} word={story.can.word} a={needs ? undefined : story.can.a} state={r.state} pencil={pencil} spoken={r.text}>
+  // The engine's block said where the answer goes (EDGE1, UX-49.1), as every tool says it.
+  const stuck = p.blocked ?? (!p.needs.length && (!p.statement || !p.verdict) ? STOP.stuck : undefined);
+  const can = stuck ? <EngineStop id="answer" testid="reading" q={story.can.q} blocked={stuck} fixes={[]} /> : <Asked id="answer" testid="reading" first fig="sentence" q={story.can.q} word={story.can.word} a={needs ? undefined : story.can.a} state={r.state} pencil={pencil} spoken={r.text}>
     {needs && <Needs c={c} p={p} go={toBox} />}
     {used && <Using text={used.was ? S.fix.using(used.title, used.was.amount, used.was.term) : N.options.used(used.title)} back={S.fix.back} onBack={takeBack} />}
     {!waiting && <Limits p={p} onAmount={amountTo} />}
@@ -339,8 +341,17 @@ export function DscrWorked() {
     {story.state === 'carries' && p.fewest && <p data-testid="dscr-fewest-line">{p.fewest.text}</p>}
     {p.past?.reconcile && <p data-testid="years-reconcile" class="text-ink">{p.past.reconcile}</p>}
   </>;
-  const tests = w && <Tests caption={story.open ? S.why.ratiosCaption : S.why.tests.caption} head={S.why.tests} yes={S.why.tests.yes} no={S.why.tests.no} rows={w.tests}
-    tid={(id) => ({ minimum: 'dscr-lowest', average: 'dscr-average', 'average-without': 'dscr-average-without' })[id]} />;
+  // ISCR (Rahul, 14-12-2026): the interest cover beside the lender's tests, the ratio alone.
+  const ic = w?.iscr;
+  const tests = w && <>
+    <Tests caption={story.open ? S.why.ratiosCaption : S.why.tests.caption} head={S.why.tests} yes={S.why.tests.yes} no={S.why.tests.no} rows={w.tests}
+      tid={(id) => ({ minimum: 'dscr-lowest', average: 'dscr-average', 'average-without': 'dscr-average-without' })[id]} />
+    {ic && <div data-testid="iscr" class="mt-6">
+      <Tests testid="iscr-tests" caption={S.why.iscr.caption} head={{ ...S.why.tests, what: S.why.iscr.what }} yes={S.why.tests.yes} no={S.why.tests.no} rows={ic.rows}
+        tid={(id) => ({ 'iscr-minimum': 'dscr-iscr-lowest', 'iscr-average': 'dscr-iscr-average' })[id]} />
+      <p class="ans-note mt-2">{S.why.iscr.level}{ic.whole ? ` ${S.why.iscr.whole}` : ''}</p>
+    </div>}
+  </>;
   // 3. What would make it work? The check's head (MEND1b): the count, the loan as asked drawn year by year, why its
   // weakest year misses and what reaches the benchmark; then the locks and the plans left, least change first. When it
   // shows, "Why not?" does not (MEND1c): its year weighed and its strip drew the check's years again, so the check says it
@@ -476,8 +487,13 @@ export function DscrWorked() {
   // A step (FLOW3, the STEP1 demo): its question as the heading, one line of why, the boxes that answer it; in
   // Professional the boxes it holds besides, each filled with the engine's assumption until typed over.
   const shownIn = (st: Step) => st.facts.filter((f) => walkOf(c.s).includes(f) && factShown(c.s, f) && !(sheet?.edit.kind === 'fact' && sheet.edit.id === f));
-  const section = (st: Step) => <section key={st.id} data-step={st.id} hidden={head !== st.id} aria-labelledby={`step-${st.id}-h`} class="@container max-w-[40rem]">
-    <h2 id={`step-${st.id}-h`} tabIndex={-1} class="text-lg font-semibold text-ink outline-none text-balance new:text-title new:font-medium">{st.q}</h2>
+  // D20: a step of the accounts, reached before their year is named, says so with one way to the year, never an empty step.
+  const section = (st: Step) => yearOpen(c.s) && BY_YEAR.includes(st.id) ? <section key={st.id} data-step={st.id} hidden={head !== st.id} aria-labelledby={`step-${st.id}-h`} class="@container max-w-[40rem]">
+    <h2 id={`step-${st.id}-h`} tabIndex={-1} class={STEP_HEAD}>{st.q}</h2>
+    <p data-testid="dscr-year-first" class="mt-1 max-w-prose text-base text-ink-muted text-pretty">{N.form.yearFirst}</p>
+    <button type="button" data-testid="dscr-to-year" class={`${QUIET} mt-4`} onClick={() => goHead('fy')}>{N.form.toYear}</button>
+  </section> : <section key={st.id} data-step={st.id} hidden={head !== st.id} aria-labelledby={`step-${st.id}-h`} class="@container max-w-[40rem]">
+    <h2 id={`step-${st.id}-h`} tabIndex={-1} class={STEP_HEAD}>{st.q}</h2>
     <p class="mt-1 max-w-prose text-base text-ink-muted text-pretty">{st.why}</p>
     <MoreLine pre={`dscr-${st.id}`} more={moreIn(st.slots, extras)} pro={pro} onTurn={() => toWay(!pro)} />
     {st.id === 'repay' && <p data-testid="dscr-lender-lead" class="mt-3 max-w-prose text-base text-ink-muted">{N.form.lender(target.average, target.minimum)}</p>}
@@ -501,10 +517,10 @@ export function DscrWorked() {
       return (done) => <InlineChoice label={q.question} value={q.value || undefined} options={q.choices!} onPick={(v) => setFact(id, v)} done={done} />;
     }
     if (!CUSTOM.has(id)) {
-      return (done) => <InlineText label={SHORT[id] ?? q.question} unit={q.unit} inputMode="decimal" value={bad[id]?.t ?? q.value} onCommit={(t) => setFact(id, t)} done={done} />;
+      return (done) => <InlineText box={`fld-fd-${id}`} label={SHORT[id] ?? q.question} unit={q.unit} inputMode="decimal" value={bad[id]?.t ?? q.value} onCommit={(t) => setFact(id, t)} done={done} />;
     }
     if (id === 'years') {
-      return (done) => <InlineText label={q.question} unit="years" inputMode="decimal" value={c.s.loan.instalments ? String(Math.round(Number(c.s.loan.instalments) / 12)) : ''}
+      return (done) => <InlineText box="years-in" label={q.question} unit="years" inputMode="decimal" value={c.s.loan.instalments ? String(Math.round(Number(c.s.loan.instalments) / 12)) : ''}
         onCommit={(t) => { const n = Number(t); if (Number.isFinite(n) && n > 0) write((x) => ({ ...x, s: writeYears(x.s, { years: String(n), holiday: x.s.loan.moratoriumMonths || '0', ...(x.s.loan.holidayInterest ? { holidayInterest: x.s.loan.holidayInterest } : {}) }), mine: withMine(x.mine, ['years']) })); }} done={done} />;
     }
     if (id === 'repayment') {
@@ -595,6 +611,7 @@ export function DscrWorked() {
   // The step's empty boxes, named after Continue: each a tap to its box (walk-and-space, repeat 2).
   const stepAt = steps.find((x) => x.id === head);
   const emptyOf = (st: Step): { label: string; to: string }[] => {
+    if (yearOpen(c.s) && BY_YEAR.includes(st.id)) return [];
     if (st.keys) { const fys = sizingYears(c.s);
       return booksOpen(c.s, st.keys).map((x) => { const [k, i] = x.at.split('-'); return { label: N.size.lines[k as SizingKey] + (fys.length > 1 ? `, FY ${fys[Number(i)]}` : ''), to: `size-${i}-${k}` }; }); }
     const open = new Set(unanswered(c));
@@ -630,7 +647,6 @@ export function DscrWorked() {
     { id: 'rate', label: 'Rate', value: loanRate ? pct(loanRate) : undefined },
     { id: 'tenure', label: 'Tenure', value: loanYears },
   ];
-  const dscrDoc = useMemo(() => (head === LAST && p.statement && !p.blocked ? statementDoc(c.s, p, isoDate(new Date()), view) : undefined), [head, c.s, p, view]);
   const maxLoanAmt = p.one?.amount ?? p.largest?.most;
   const dscrFindings: SheetFindings | undefined = head === LAST && !p.blocked && p.statement ? {
     kpis: [
@@ -639,7 +655,7 @@ export function DscrWorked() {
       { id: 'max', label: 'Largest loan', value: maxLoanAmt !== undefined ? `₹${inr(maxLoanAmt)}` : undefined },
       { id: 'target', label: 'Benchmark', value: `≥ ${target.minimum}` },
     ],
-    glance: dscrDoc ? <PaperPart doc={dscrDoc} part="At a glance" testid="dscr-glance" /> : undefined,
+    // UXR1 B8: the paper is shown once, in the preview at the end (opening on its At a glance), never again in the rail.
   } : undefined;
 
   return <ExampleScope c={caseIn(LIB, ex.id)} on={ex.on}><div ref={root} data-testid="report" data-across data-mode={pro ? 'pro' : 'simple'} data-example={ex.on || undefined} class="pb-6" onClickCapture={linked}>
@@ -668,6 +684,7 @@ export function DscrWorked() {
         findings: dscrFindings,
       }}
       head={<>
+    <h1 id="dscr-title" tabIndex={-1} class={TOOL_TITLE}>{N.title}</h1>
     <ModeRow actions={<>
       {(ex.on || (!c.mine.length && !past.length)) && <ExampleLink lib={LIB} onLoad={ex.load} onClear={ex.clear} row />}
       {past.length > 0 && <button type="button" data-testid="report-undo" class={LINK_BUTTON} onClick={undo}>{N.report.undo}</button>}
@@ -676,7 +693,6 @@ export function DscrWorked() {
         <button type="button" data-testid="clear-undo" class={LINK_BUTTON} onClick={() => { setC(cleared); setCleared(undefined); bump(); }}>{N.report.undo}</button></p>}
       {!ex.on && !cf.client && cf.clients?.length ? <div class="text-sm"><ClientLink f={cf} /></div> : null}
     </>}><ModeSwitch ways={WAYS} at={pro ? 'pro' : 'simple'} label={N.mode.label} extraCount={(() => { const st = steps.find((x) => x.id === head); if (!st) return 0; const m = moreIn(st.slots, extras); return m.assumed + m.yours + m.optional; })()} onPick={(m) => toWay(m === 'pro')} /></ModeRow>
-    <h1 id="dscr-title" tabIndex={-1} class="sr-only outline-none">{N.title}</h1>
     {held && !ex.on && <Resume c={held.c} p={previewOf(held.c.s)} r={readingOf(held.c, previewOf(held.c.s))}
       onGo={() => {
         const h = held;
@@ -871,7 +887,7 @@ function Resume({ c, p, r, onGo, onFresh }: { c: Case; p: Preview; r: ReturnType
   const walk = walkOf(c.s), done = walk.every((id) => c.mine.includes(id)), asked = amountOf(c.s.loan.amount);
   const who = BORROWER_CHOICES.find((b) => b.id === c.s.borrower)?.label;
   return <div data-testid="resume" class="mt-8 max-w-[44rem] rounded-card border border-line bg-field px-4 py-3">
-    <p class="caps text-ink-muted">{N.resume.title}</p>
+    <p class="kicker text-ink-muted">{N.resume.title}</p>
     <div class="mt-2 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
       <div class="min-w-0">
         <p class="text-base text-ink">{[who, asked && c.mine.includes('amount') ? N.resume.loan(money(asked)) : undefined].filter(Boolean).join(' · ') || N.resume.some}</p>

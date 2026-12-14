@@ -148,7 +148,12 @@ describe('fitted: the same case when nothing is ruled out, idempotent, never sav
     expect(fitted({ ...HOUSE, home: 'flat' })).not.toHaveProperty('home');
   });
   it('every rule in the map holds for some case', () => {
-    const cases = [withPart(S, 'kitchen'), withPart(S, 'bathrooms'), withPart(S, 'paint'), S, HOUSE];
+    const cases = [withPart(S, 'kitchen'), withPart(S, 'bathrooms'), withPart(S, 'paint'), S, HOUSE, { ...HOUSE, kind: 'commercial' as const }];
     for (const c of ESTIMATE_CHOICES) expect(cases.some((s) => c.holds(s))).toBe(true);
+  });
+  it('a commercial building keeps its own plot, but not a sewer typed for a new house (EST10b)', () => {
+    const x = fitted({ ...HOUSE, kind: 'commercial' });
+    expect(x.plot).toEqual({ l: '40', b: '60' });
+    expect(x.sewer).toBe(false);
   });
 });

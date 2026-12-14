@@ -7,6 +7,8 @@
  * model.ts and levers.ts.
  */
 import { PartnersBoxes } from '../Partners';
+import { DuesBoxes } from '../Dues';
+import { duesYears } from '../dues-in';
 import { autofill, afterDraw, BUTTON, keepYears, CellInput, Choice, Counter, Dash, FILLED, focusBox, Folded, HINT, How, Ledger, Section, STATE, TextField, Tick, InAppNote, Verdict, answerRule, LINK_BUTTON, goTo } from '../fields';
 import { Downloads } from '../Downloads';
 import { isoDate } from '../download';
@@ -18,6 +20,7 @@ import { W } from './words';
 import { SideBySide, Y, YearByYear, type YearItem } from '../worked/YearByYear';
 import { SHARED } from '../words';
 import { BORROWERS } from '../../../engine/tax';
+import { CompanyRegime } from '../CompanyRegime';
 import { ALL_ANSWERED, questionsLeft, verdictWords, workWords } from '../verdict';
 import { RatioYears } from '../worked/RatioYears';
 import { fyLabels, type HeadId, type YearId } from '../../../engine/cma';
@@ -28,6 +31,7 @@ import { cellInto, type Left } from './heads';
 import { rupees as rs } from '../money';
 import { useRef } from 'preact/hooks';
 import { useCentred, useSwipe } from '../worked/swipe';
+import { LossesBoxes } from '../Losses';
 import {
   ASSUMED_SET, HEADS, amountOf, columnsOf, startYearOf, subtotals, tidyAmount,
   type CmaFacts, type CmaPreview, type CmaState, type DscrView, type FundingYear, type ViewRow, type ViewTable,
@@ -81,8 +85,19 @@ export function TaxByBox({ s, update, was }: { s: CmaState; update: Update; was:
     <Choice name="fld-cma-taxby" legend={SHARED.borrower} options={BORROWERS.map((b) => ({ value: b.id, label: b.label }))} value={s.taxBy || undefined}
       onChange={(taxBy) => update((x) => ({ ...x, taxBy }))} />
     <p class={HINT}>{was('fld-cma-taxby') ?? W.taxByHint}</p>
+    <CompanyRegime id="fld-cma-regime" class="mt-4" company={s.taxBy === 'company'} value={s.companyRegime} onChange={(companyRegime) => update((x) => ({ ...x, companyRegime }))} />
     {s.taxBy === 'firm' && <PartnersBoxes id="fld-cma-partners" class="mt-4 max-w-xl" value={s.partners} onChange={(f) => update((x) => ({ ...x, partners: f(x.partners ?? {}) }))} />}
+    {/* T6 (LAW1c): dues unpaid at the return's date, for every borrower: the books' year's paid in the years ahead. */}
+    <DuesBoxes id="fld-cma-dues" class="mt-4 max-w-xl" years={duesYears([fyLabels(s.startYear).est, fyLabels(s.startYear).proj])} value={s.dues} onChange={(f) => update((x) => ({ ...x, dues: f(x.dues ?? {}) }))} />
   </div>;
+}
+
+/** TAX1's leftover: the losses the latest return carries into the estimate's year, each business loss with its year. */
+export function LossesBox({ s, update }: { s: CmaState; update: Update }) {
+  return <fieldset id="cma-losses" data-testid="cma-losses" class="max-w-xl">
+    <legend class="text-ink">{W.lossesTitle}<span class={`block text-sm ${MUTED}`}>{W.lossesHint}</span></legend>
+    <LossesBoxes value={s.losses} first={fyLabels(s.startYear).est} count={false} other={false} onChange={(set) => update((x) => ({ ...x, losses: set(x.losses ?? {}) }))} />
+  </fieldset>;
 }
 
 /** The intangible assets in the books, taken off the net worth for TOL/TNW, for the years given. */
@@ -292,9 +307,11 @@ const toViable = () => {
   }, 2);
 };
 
-export function Result({ s, p, update, use, used, undo, keep, left, go, said = [] }: { s: CmaState; p: CmaPreview; update: Update; use: (l: CmaLevers) => void; used: CmaChange[]; undo: () => void; keep: () => void;
+export function Result({ s, p, update, use, used, undo, keep, left, go, said = [], stopped }: { s: CmaState; p: CmaPreview; update: Update; use: (l: CmaLevers) => void; used: CmaChange[]; undo: () => void; keep: () => void;
   /** What is still to answer, every head's (MODE4c): the counter's count and its chips, each opening its box. */
   left: Left[]; go: (to?: string) => void;
+  /** The reading above says the engine's reason (EDGE1): the count and the block are not said again. */
+  stopped?: boolean;
   /** What the reading above already says (CUT1, say it once): the limit and today's, in its bars; this card then leaves them out. */
   said?: ('limit' | 'today')[] }) {
   const v = p.view, last = columnsOf(s.startYear).at(-1)?.fy ?? '';
@@ -315,14 +332,14 @@ export function Result({ s, p, update, use, used, undo, keep, left, go, said = [
       {/* The way forward beside the red verdict (RC-2): Make it viable opens and comes to the top of the screen. */}
       {lv?.misses && <button type="button" data-testid="cma-to-viable" class={`mt-3 ${FILLED}`} onClick={toViable}>Make it viable</button>}
       {/* All answered and the answer above: the step bar says so once (CUT1); the card says only what is still to do. */}
-      {(!said.length || p.blocked || left.length > 0) && <Counter id="cma-status" result={p.blocked ? 'blocked' : left.length ? 'provisional' : 'ready'} text={p.blocked ? 'No figures' : left.length ? questionsLeft(left.length) : ALL_ANSWERED}
+      {!stopped && (!said.length || p.blocked || left.length > 0) && <Counter id="cma-status" result={p.blocked ? 'blocked' : left.length ? 'provisional' : 'ready'} text={p.blocked ? 'No figures' : left.length ? questionsLeft(left.length) : ALL_ANSWERED}
         rule={!checks} answer={!checks} plain={!!checks} class={checks ? 'mt-2' : ''} go={left.length ? to(left[0]) : undefined}>
         {/* What is missing as chips, not a list of sentences (O2b, show-dont-tell "a count and chips"); the count is the line above. */}
         {left.length > 0 && <ul data-testid="cma-needs" aria-label="Still needed" class="mt-2 flex flex-wrap gap-2">
           {left.slice(0, 8).map((n) => <li key={n.what}><a href={`#${to(n).to}`} title={n.what} class={CHIP} onClick={to(n).onClick}><span aria-hidden="true">{chipOf(n.what)}</span><span class="sr-only">{n.what}</span></a></li>)}
           {left.length > 8 && <li class={CHIP}>and {left.length - 8} more</li>}</ul>}
       </Counter>}
-      {p.blocked && <p class="mt-2 text-sm text-bad">{p.blocked}</p>}
+      {p.blocked && !stopped && <p class="mt-2 text-sm text-bad">{p.blocked}</p>}
       {/* Worked out: the limit against the borrowing planned and today's, on one scale (O2b), then the current ratio. */}
       <dl class="mt-4 grid gap-3 sm:grid-cols-3">
         {/* Folded, from 1024 px the rail beside gives today's limit: it is not said twice (D-UX-237). */}
@@ -429,7 +446,7 @@ const docItem = (n: string) => {
   const to = `fld-cma-${DOC_BOXES.find(([w]) => n.startsWith(w))?.[1] ?? 'name'}`;
   return <li key={n}><a href={`#${to}`} onClick={goTo(to)} class="inline-flex min-h-6 items-center text-link">{n}</a></li>;
 };
-export function Download({ s, p, update, ahead, way }: { s: CmaState; p: CmaPreview; update: Update; ahead?: boolean | Pick<Ahead, 'losses' | 'taxBy' | 'partners'>; way?: CmaWay | '' }) {
+export function Download({ s, p, update, ahead, way }: { s: CmaState; p: CmaPreview; update: Update; ahead?: boolean | Pick<Ahead, 'losses' | 'taxBy' | 'partners' | 'duesGiven'>; way?: CmaWay | '' }) {
   const f = s.doc, set = (patch: Partial<CmaFacts>) => update((x) => ({ ...x, doc: { ...x.doc, ...patch } }));
   const own = docNeeds(f), ready = !!p.view && !p.blocked;
   const field = (id: keyof CmaFacts, label: string, hint?: string) =>

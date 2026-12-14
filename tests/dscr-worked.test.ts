@@ -106,7 +106,7 @@ describe('a figure from the first fact (rule 14, D-UX-358)', () => {
   it('every fact the borrower’s: no mark, the paper next, nothing listed for the paper', () => {
     const all: Case = { s: c.s, mine: [...PLAN_WALK] };
     expect(markOf(all)).toBeUndefined();
-    expect(nextOf(all, readingOf(all, p), 0)).toEqual({ kind: 'paper', label: 'Get the report' });
+    expect(nextOf(all, readingOf(all, p), 0)).toEqual({ kind: 'paper', label: 'Get the statement' });
     expect(unansweredNeeds(all)).toEqual([]);
   });
 });

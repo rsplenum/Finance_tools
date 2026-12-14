@@ -20,7 +20,7 @@ export const REPORT_EXAMPLES: ReportExample[] = [
   {
     case: {
       id: 'salon', group: 'Services', name: 'Kavya Beauty Studio',
-      line: 'Kavya Beauty Studio, a fictional salon in Indore run by its owner, borrowing ₹11 lakh',
+      line: 'Kavya Beauty Studio, a sample salon in Indore run by its owner, borrowing ₹9.5 lakh',
       hints: {
         'fld-rep-name': 'From the Udyam registration or the shop licence, in English letters.',
         'fld-rep-activity': 'What it offers, as the Udyam registration puts it.',
@@ -31,7 +31,7 @@ export const REPORT_EXAMPLES: ReportExample[] = [
         'fld-drawings': 'What she takes home each month for the household, from her own budget: type 10,000.',
         'fld-cost-machinery': 'The suppliers’ quotations for the chairs, wash units, dryers and skin-care machines, added up: type 8 L.',
         'fld-cost-building': 'The contractor’s quotation for the fit-out of the rented space, plumbing and wiring: type 6 L.',
-        'fld-tl-amount': 'The project’s cost less the owner’s own money, as the bank’s offer puts it: 11 L.',
+        'fld-tl-amount': 'The project’s cost less the owner’s own money, as the bank’s offer puts it: 9.5 L.',
         'fld-tl-rate': 'From the bank’s offer or sanction letter: type 10.5 for 10.5%.',
         'fld-years': 'From the sanction letter: the years to repay after the holiday, 5 here.',
         'fld-security': 'From the bank’s offer: here nothing beyond the project’s own assets.',
@@ -54,18 +54,18 @@ export const REPORT_EXAMPLES: ReportExample[] = [
       cost: { ...EMPTY.cost, machinery: '8 L', building: '6 L' },
       products: [{ name: 'Haircuts and styling', units: '900', price: '250', unit: 'job' }, { name: 'Skin and beauty treatments', units: '300', price: '900', unit: 'job' }],
       variablePct: '25', fixedMonth: '1.8 L',
-      loan: { ...EMPTY.loan, amount: '11 L', ratePct: '10.5' }, years: '5',
+      loan: { ...EMPTY.loan, amount: '9.5 L', ratePct: '10.5' }, years: '5',
       doc: { name: 'Kavya Beauty Studio', activity: 'Salon and beauty services', address: 'Example road, Indore', lender: '', preparedBy: '' },
     }, today),
   },
   {
     case: {
       id: 'wholesale', group: 'Buying and selling', name: 'Patil Grain Traders',
-      line: 'Patil Grain Traders, a fictional rice and pulses wholesaler in Kolhapur borrowing ₹10 lakh',
+      line: 'Patil Grain Traders, a sample rice and pulses wholesaler in Kolhapur borrowing ₹10 lakh',
       hints: {
         'fld-rep-name': 'From the Udyam registration or the partnership deed, in English letters.',
         'fld-rep-activity': 'What it sells, as the Udyam registration puts it.',
-        'fld-rep-address': 'Where the godown is: from the rent agreement or the property papers.',
+        'fld-rep-address': 'Where the godown is: from the rent agreement or the property documents.',
         'fld-purpose': 'A wholesale business that does not run yet: start a new business.',
         'fld-kind': 'A wholesaler buys and sells.',
         'fld-borrower': 'From the partnership deed: a partnership or an LLP is a firm.',
@@ -101,7 +101,7 @@ export const REPORT_EXAMPLES: ReportExample[] = [
   {
     case: {
       id: 'studio', group: 'Own skill', name: 'Frameline Studios',
-      line: 'Frameline Studios, a fictional photo and video company in Kochi borrowing ₹15 lakh',
+      line: 'Frameline Studios, a sample photo and video company in Kochi borrowing ₹15 lakh',
       hints: {
         'fld-rep-name': 'From the certificate of incorporation, in English letters.',
         'fld-rep-activity': 'What it does, as the Udyam registration puts it.',

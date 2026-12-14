@@ -1,4 +1,10 @@
-# Cases from ChatGPT (CASES1)
+# Cases from ChatGPT (CASES1, API1)
+
+**The quick way: arthaganit.com/cases/** (unlisted). Pick a tool, copy its prompt into ChatGPT, paste its reply back, and the
+engine runs every case in your browser. Copy the short summary for ChatGPT to review, or download the full sheet. Nothing
+leaves the browser. (A free GitHub Action that asks a model itself is not possible: GitHub Models was retired in July 2026.)
+
+**The repository way**, to keep the sheets in git:
 
 1. **Hand ChatGPT `cases/PROMPT.md`** (the whole file). Ask it for, say, 20 cases for one tool, in one JSON file.
 2. **Put the file under `cases/in/`** on any branch (on GitHub: Add file, Upload files). Any name ending `.json`.

@@ -1,32 +1,61 @@
 ---
 /**
- * About (ADS1, REV1's tradeoff 5, D-BIZ-16): who runs the site and why, short, linked from every footer. Laid out as a
- * policy page without the draft mark. The owner's details only as D-BIZ-07 allows them: the firm's name, as the terms
- * give it; its town, the email and the officer on Contact alone; no PAN or GSTIN (CLAUDE.md rule 19).
+ * About (ADS1, REV1's tradeoff 5, D-BIZ-16; rebuilt by SLOP1, ledger UX-50.1, .8 and .9): what Arthaganit makes and for
+ * whom, then how a figure is made, drawn as four steps rather than told in paragraphs. It never runs down the people
+ * who make these papers for a living: accountants and consultants are its users too (D-BIZ-56). The owner's details
+ * only as D-BIZ-07 allows them: the name Arthaganit alone, no firm named (Rahul, 13-12-2026, D-BIZ-55); the address,
+ * the email and the officer on Contact alone; no PAN or GSTIN (CLAUDE.md rule 19).
  */
-import Policy from '../Policy.astro';
-import { FIRM, SITE_NAME } from '../site';
+import Base from '../Base.astro';
+import { READY, SITE_NAME } from '../site';
 import { HOW_MANY, LIVE } from '../prices';
 
-const sections = [
-  { h: 'Who runs it', p: [
-    `${SITE_NAME} is run by ${FIRM.name}, ${FIRM.kind} in India. You can reach us through the [Contact](/contact/) page.`,
-  ] },
-  { h: 'Why it exists', p: [
-    'Before a business loan, a lender asks for papers such as a DSCR statement, CMA data or a project report. Most borrowers pay someone to make them, wait days, and never see how the figures were worked out.',
-    'Here you type your own figures and see the answer at once, every step shown, with no sign-up. The papers come out in the format lenders expect.',
-  ] },
-  { h: 'How the figures are worked out', p: [
-    'Every figure comes from fixed rules written in code: the same figures in give the same answer out. No AI works out an amount, a ratio or an eligibility.',
-    'Each rule, rate and benchmark is kept with its source and the date it was read, and each tool is tested against worked examples checked a second way. Where a fact is missing, the page asks for it rather than guess.',
-    'An AI helps only when you ask it to: to find the figures in your own statement, each shown with where it is printed for you to confirm, or to draft a report’s words, marked as a draft.',
-  ] },
-  { h: 'What it is not', p: [
-    'We are not a lender, a loan agent or an adviser, and we arrange no loans. Each lender decides by its own rules. [Not advice](/not-advice/) says more.',
-  ] },
-  { h: 'How it pays for itself', p: [
-    `The answer on every page is free. The clean paper of ${HOW_MANY} tools is paid${LIVE ? '' : ', once we start charging'}. In time our guide pages will carry Google’s ads, one after the text; the tools and their papers never will. [Privacy](/privacy/) says what the ads may do.`,
-  ] },
+const STEPS = [
+  { n: 1, h: 'Your figures', p: 'What you type is worked out in your browser, by fixed rules.' },
+  { n: 2, h: 'Fixed rules', p: 'Each rule, rate and benchmark is kept in a file with its source and the date it was read.' },
+  { n: 3, h: 'Checked twice', p: 'Each tool is tested against worked cases whose figures were worked out a second way.' },
+  { n: 4, h: 'Your document', p: 'The same figures always give the same document, with every step shown.' },
 ];
 ---
-<Policy title="About" description={`Who runs ${SITE_NAME}, why, and how its figures are worked out.`} lead="Who runs this site, why, and how its figures are worked out." sections={sections} policy={false} date="29-11-2026" />
+<Base name="About" description={`What ${SITE_NAME} makes, for whom, and how its figures are worked out.`} look="new">
+  <div class="mx-auto max-w-[64rem] px-4 pt-10 pb-20 sm:px-8 sm:pt-16">
+    <header class="max-w-2xl">
+      <p class="kicker text-ink-muted">About {SITE_NAME}</p>
+      <h1 data-answer class="mt-3 text-section text-ink">Loan reports you can check line by line</h1>
+      <p class="mt-4 text-lead text-ink-muted">{SITE_NAME} makes the documents a lender reads before a loan, from the figures you type, with every step shown and no sign-up. It is used by borrowers, and by the accountants and consultants who prepare documents for them.</p>
+    </header>
+
+    <ul class="mt-8 flex flex-wrap gap-2" aria-label="The tools">
+      {READY.map((t) => <li><a href={t.href} class="inline-flex min-h-11 items-center rounded-full border border-line px-4 text-sm text-ink hover:border-ink">{t.name}</a></li>)}
+    </ul>
+
+    <section class="mt-16" aria-labelledby="made">
+      <h2 id="made" class="text-title font-semibold text-ink">How a figure is made</h2>
+      <ol class="mt-6 grid gap-px overflow-hidden rounded-card border border-line bg-line sm:grid-cols-2 lg:grid-cols-4">
+        {STEPS.map((s) => (
+          <li class="relative bg-canvas p-5">
+            <span class="flex size-8 items-center justify-center rounded-full bg-ink text-sm font-semibold text-canvas tabular-nums" aria-hidden="true">{s.n}</span>
+            <h3 class="mt-4 font-semibold text-ink">{s.h}</h3>
+            <p class="mt-1 text-sm text-ink-muted">{s.p}</p>
+          </li>
+        ))}
+      </ol>
+      <p class="mt-6 max-w-2xl text-ink">No AI works out an amount, a ratio or an eligibility. An AI helps only when you ask it to: to find the figures in your own statement, each shown with where it is printed for you to confirm, or to draft a report’s words, marked as a draft. Where a fact is missing, the page asks for it rather than guess.</p>
+    </section>
+
+    <section class="mt-16 grid gap-10 border-t border-line pt-10 md:grid-cols-3" aria-label="More about the site">
+      <div>
+        <h2 class="font-semibold text-ink">Lenders decide</h2>
+        <p class="mt-2 text-sm text-ink-muted">We are not a lender, a loan agent or an adviser, and we arrange no loans. Each lender decides by its own rules. <a href="/not-advice/" class="text-link underline underline-offset-4">Not advice</a></p>
+      </div>
+      <div>
+        <h2 class="font-semibold text-ink">How we earn</h2>
+        <p class="mt-2 text-sm text-ink-muted">The answer on every page is free. The final copy of {HOW_MANY} tools is paid{LIVE ? '' : ', once we start charging'}. In time our guide pages will carry Google’s ads; the tools and what they make never will. <a href="/pricing/" class="text-link underline underline-offset-4">Prices</a></p>
+      </div>
+      <div>
+        <h2 class="font-semibold text-ink">Made in India</h2>
+        <p class="mt-2 text-sm text-ink-muted">{SITE_NAME} is made and run in India. Write to us or call. <a href="/contact/" class="text-link underline underline-offset-4">Contact</a></p>
+      </div>
+    </section>
+  </div>
+</Base>

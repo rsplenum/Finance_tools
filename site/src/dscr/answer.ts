@@ -29,6 +29,8 @@ export interface Story {
   /** Why, or why not: the sentence, the years as columns (the past years first), the lowest year's key and the tests. */
   why?: Told & {
     years: YearRow[]; low?: string; level?: number; levelText: string; notes: string[]; tests: TestRow[];
+    /** ISCR (Rahul, 14-12-2026): the interest cover's lowest year and average, the ratio alone (no `bench`, no `ok`). */
+    iscr?: { rows: TestRow[]; whole: boolean };
     key?: { fy: string; cash: string; due: string; gap?: { text: string; short: boolean } };
     /** The new loan's instalment and its interest in all, the engine's texts (`loanLine`); absent when the dues are typed. */
     loan?: { id: 'instalment' | 'total-interest'; label: string; value: string }[];
@@ -87,6 +89,12 @@ export function testsOf(p: Preview): TestRow[] {
   });
 }
 
+/** ISCR: the lowest year and the average, as the engine's texts; none until the engine works it. */
+export function iscrOf(p: Preview): { iscr?: { rows: TestRow[]; whole: boolean } } {
+  const x = p.lender?.iscr, T = S.why.tests;
+  return x ? { iscr: { rows: [{ id: 'iscr-minimum', label: T.minimum(x.lowestYear), yours: x.lowest }, { id: 'iscr-average', label: T.average, yours: x.average }], whole: x.whole } } : {};
+}
+
 function whyOf(p: Preview, r: Reading, bench: string): Story['why'] {
   const open = openOf(p);
   if (!open && (r.state === 'wait' || !p.statement || !p.verdict)) return undefined;
@@ -109,11 +117,11 @@ function whyOf(p: Preview, r: Reading, bench: string): Story['why'] {
   const cash = line('available'), due = line('service');
   const notes = [S.why.under, ...Object.entries(p.partYears ?? {}).map(([y, t]) => `${y}: ${t}.`.replace(/\.\.$/, '.')), ...(p.cashLine?.checked ? [p.cashLine.text] : [])];
   return {
-    q: open ? S.why.stand : S.why.q(ok), a, years, ...(fy ? { low: fy } : {}), ...(Number.isFinite(level) && bench.trim() ? { level } : {}), levelText: bench, notes, tests: testsOf(p),
+    q: open ? S.why.stand : S.why.q(ok), a, years, ...(fy ? { low: fy } : {}), ...(Number.isFinite(level) && bench.trim() ? { level } : {}), levelText: bench, notes, tests: testsOf(p), ...iscrOf(p),
     ...(p.loanLine ? { loan: [
       { id: 'instalment' as const, label: /^EMI /.test(p.loanLine.instalment) ? S.why.loan.emi : S.why.loan.instalment, value: p.loanLine.instalment.replace(/^EMI /, '') },
       { id: 'total-interest' as const, label: S.why.loan.interest, value: p.loanLine.totalInterest }] } : {}),
-    ...(at >= 0 && cash && due ? { key: { fy, cash, due, ...(b && b.fy === fy ? { gap: { text: b.headroom, short: b.short } } : {}) } } : {}),
+    ...(at >= 0 && cash && due ? { key: { fy, cash, due, ...(b && b.fy === fy ? { gap: { text: rupees(Math.abs(b.n.headroom)), short: b.short } } : {}) } } : {}),
   };
 }
 
@@ -127,13 +135,13 @@ function fixOf(p: Preview, r: Reading, options: OptionCard[]): Story['fix'] {
 
 function roomOf(p: Preview, r: Reading): Story['room'] {
   if (r.state === 'wait') return undefined;
-  const b = p.reach?.breaks;
-  if (r.state !== 'carries' || !b || b.short) return { q: S.room.else, a: S.room.any };
-  const points = b.rate && 'points' in b.rate ? b.rate.points : undefined, more = (p.verdict?.rows ?? []).some((x) => x.id === 'average') ? ` ${S.room.average}` : '';
-  if (b.pbdit?.way === 'fall') return { q: S.room.q, a: S.room.holds(b.fy, b.pbdit.by, b.pbdit.pct, points) + more,
-    ...(b.pbdit.pct ? { tile: { big: b.pbdit.pct, line: S.room.tile(b.fy, b.pbdit.by, points) } } : {}) };
-  if (b.rate && 'beyond' in b.rate) return { q: S.room.q, a: S.room.beyond(b.fy, b.rate.beyond) + more };
-  return { q: S.room.else, a: S.room.any };
+  if (r.state !== 'carries') return { q: S.room.else, a: S.room.any };
+  // The whole answer, every test it is held to (ANSWER2b); the lowest year alone stays in the reach tiles.
+  const w = p.reach?.answer;
+  if (!w || (!w.pbdit && !w.rate)) return { q: S.room.else, a: S.room.any };
+  const points = w.rate && 'points' in w.rate ? w.rate.points : undefined;
+  return { q: S.room.q, a: S.room.holds(w.pbdit?.pct, w.pbdit?.gives, w.rate),
+    ...(w.pbdit ? { tile: { big: w.pbdit.pct, line: S.room.tile(w.pbdit.gives, points) } } : {}) };
 }
 
 /** The whole answer, for the page and every paper that tells it: what is asked, what is said, in this order. */
@@ -168,7 +176,7 @@ export function mendViewOf(m: DscrMend, tests: TestRow[], b: NonNullable<Preview
       ...(c.kind === 'heavy' ? [{ label: C.average, value: rupees(c.serviceAverage) }] : []),
       ...(c.kind === 'falls' && c.before ? [{ label: C.before(c.before.fy), value: rupees(c.before.available) }] : []),
       { label: C.times, value: ratio(c.dscr), bad: true }, { label: C.level, value: `${level} or more` }],
-    short: rise ? { label: M.profit, value: rise.by } : { label: M.cash, value: rupees(c.short) },
+    short: rise ? { label: M.profit, value: rupees(b?.n.pbdit) } : { label: M.cash, value: rupees(c.short) },
     ...(rise?.pct ? { note: M.profitPct(rise.pct) } : {}),
     why: c.kind === 'thin' ? C.why.thin(c.available < c.service) : C.why[c.kind],
   };

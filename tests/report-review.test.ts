@@ -50,7 +50,8 @@ describe('reportLimits', () => {
     // 595 monthly instalments + a 6-month holiday = 601 months, past 600.
     expect(f({ loan: { instalments: 595, moratoriumMonths: 6, frequency: 'monthly' } })).toEqual(['loan.instalments']);
     expect(f({ loan: { instalments: 594, moratoriumMonths: 6, frequency: 'monthly' } })).toEqual([]);
-    expect(f({ variablePct: 100 })).toEqual(['variablePct']);
+    expect(f({ variablePct: 100 })).toEqual([]);
+    expect(f({ variablePct: -1 })).toEqual(['variablePct']);
     expect(f({ days: { stock: 366 } })).toEqual(['days.stock']);
     expect(f({ utilisationPct: [50, 101] })).toEqual(['utilisationPct']);
     expect(f({ fixedGrowthPct: -100 })).toEqual(['fixedGrowthPct']);

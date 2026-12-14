@@ -8,7 +8,8 @@
  * and the lift. With the assumptions left as they are, they follow the floors by themselves, so nothing is flagged
  * and `followed` says what moved; a flag rises only where the professional's own figure stays behind.
  */
-import { FLOORS, houseOf, R, steelFor } from './architect-rules';
+import { FLOORS, houseOf, R, steelBand, steelFor } from './architect-rules';
+export { steelBand };
 import { round2 } from './util';
 import type { ArchitectEstimate, ArchitectInput, Assumption } from './architect';
 
@@ -39,11 +40,6 @@ export interface Misfit {
 
 const EPS = 1e-9;
 
-/** The steel a sq ft that fits a house of so many floors: the band the rules give (`house.tall.bands`). */
-export function steelBand(floors: number): { low: number; high: number } {
-  const band = R.house.tall.bands.find((b) => b.upTo === undefined || floors <= b.upTo) ?? R.house.tall.bands[R.house.tall.bands.length - 1];
-  return { low: band.low, high: band.high };
-}
 
 /** The highest ceiling whose stair keeps its risers within the Code's limit, to the centimetre below. */
 export function maxCeiling(): number {

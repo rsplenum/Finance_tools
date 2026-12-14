@@ -8,10 +8,10 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { casesIn, runCase, TOOL_IDS, type Case } from '../../engine/cases/run';
-import { declsOf, promptOf, unknownFields, SPECS } from '../../engine/cases/prompt';
+import { casesFromText, casesIn, runCase, TOOL_IDS, type Case } from '../../engine/cases/run';
+import { declsOf, promptOf, toolPrompt, unknownFields, SPECS } from '../../engine/cases/prompt';
 import { namesIn } from '../../engine/cases/declarations';
-import { sheetOf } from '../../engine/cases/sheet';
+import { sheetOf, summaryOf } from '../../engine/cases/sheet';
 import { SAMPLES, sampleAnswers, sourcesFor } from './sources';
 
 const ROOT = process.cwd(), sources = sourcesFor(ROOT);
@@ -74,5 +74,43 @@ describe('CASES1: cases from outside', () => {
     for (const c of samples) expect(sheet).toContain(`id="case-${c.id}"`);
     expect(sheet).toContain('For the reviewer');
     expect(sheet).not.toMatch(/undefined|NaN|\[object/);
+  });
+  // API1: the page where ChatGPT's cases run in the browser (site/src/pages/cases.astro).
+  it('reads a reply pasted from ChatGPT: bare, fenced, with prose around it; says plainly when it cannot', () => {
+    const json = JSON.stringify({ cases: samples.slice(0, 2) });
+    for (const t of [json, "Here are your cases:\n\n```json\n" + json + "\n```\nTell me what comes back.", "Sure. " + json + " Done."])
+      expect(casesFromText(t).map((c) => c.id)).toEqual(samples.slice(0, 2).map((c) => c.id));
+    expect(casesFromText(JSON.stringify(samples[0])).length).toBe(1);
+    expect(() => casesFromText('  ')).toThrow(/Nothing pasted/);
+    expect(() => casesFromText('{ "cases": [ { "tool": ')).toThrow(/does not read as JSON/);
+  });
+
+  it('the summary for ChatGPT: a line for the matches, the differences figure by figure, no inputs', () => {
+    const differs = runCase({ ...samples[1], id: 'sch-off', expect: { readings: { first: 13200, nosuch: 1 } } });
+    const bad = runCase({ ...samples[1], id: 'sch-bad', input: { ...(samples[1].input as object), emi: 1 } }, { unknown });
+    const ok = runCase(samples[1]);
+    const s = summaryOf([ok, differs, bad], '2026-12-13');
+    expect(s).toContain(`✅ Match in full: ${samples[1].id}.`);
+    expect(s).toContain('first: you 13,200, engine 13,216 (off by 16)');
+    expect(s).toContain('no such reading from the engine: nosuch');
+    expect(s).toMatch(/the readings it gives: .*first 13,216/);
+    expect(s).toContain('⛔ sch-bad');
+    expect(s).toContain('input.emi: not a field the engine knows');
+    expect(s).toContain('Return new cases in the same JSON shape as before.');
+    expect(s, 'ChatGPT has its own inputs and workings').not.toMatch(/tenureMonths|"input"/);
+    expect(s).not.toMatch(/undefined|NaN|\[object/);
+  });
+
+  it("a tool's prompt: the opening, that tool's section alone, and the ask", () => {
+    const prompt = readFileSync(join(ROOT, 'cases/PROMPT.md'), 'utf8');
+    for (const t of TOOL_IDS) {
+      const p = toolPrompt(prompt, t, 12);
+      expect(p).toContain('## Your job');
+      expect(p).toContain(`## Tool \`${t}\``);
+      expect(TOOL_IDS.filter((o) => o !== t && p.includes(`## Tool \`${o}\``)), t).toEqual([]);
+      expect(p).toContain(`Write 12 cases, every one for the tool \`${t}\``);
+      expect(p).not.toContain('Do not edit by hand');
+      expect(p.length, t).toBeLessThan(prompt.length / 2);
+    }
   });
 });

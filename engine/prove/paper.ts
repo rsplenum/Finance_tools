@@ -68,7 +68,7 @@ export interface Paper {
   /** The project's own flows, as the paper prints them (NPV1, D-POL-17): the margin for working capital in its cost, each
    * year's flow, the value at the end and the net fixed assets in it (SIM22b). */
   worth?: { margin: number; flows: { fy: string; amount: number }[]; end: number; netBlock: number };
-  /** The engine's sentence on a limit far above the largest full year's gap, when it says one (D-POL-50): the paper must
+  /** The engine's sentence on a limit far above the gap it funds, when it says one (D-POL-50): the paper must
    * print it for the examiner's question 10 to be quiet. */
   aboveGap?: string;
   /** A proprietor's paper (DRAW, D-POL-52), with the drawings a month the engine was given, if any: question 14 asks of
@@ -113,11 +113,11 @@ function testsOf(rep: Report, checks: RatioCheck[]): PaperTest[] {
   return checks.map((c) => {
     const k = c as RatioCheck & { partFirst?: { fy: string; months: number; value?: number } }, field = FIELD[c.id];
     const value = c.id === 'dscrAverage' ? Math.min(num(rep.average) ?? Infinity, num(c.without?.average) ?? Infinity) : num(c.worst);
-    // Every test read year by year names how it reads a part first year: the DSCRs count it (D-POL-30); interest cover and the
-    // balance sheet's ratios show it and are judged from the first full year (D-POL-47, D-POL-49). A test not yet judged
-    // at all (a cover waiting for its collateral, one not counted) names none.
+    // Every test read year by year names how it reads a part first year: the average DSCR counts it (D-POL-30); the lowest
+    // year's DSCR, interest cover and the balance sheet's ratios show it and are judged from the first full year (D-POL-58,
+    // D-POL-47, D-POL-49). A test not yet judged at all (a cover waiting for its collateral, a part year not counted) names none.
     const yearly = !!field || c.id === 'securityCover', debt = field === 'dscr';
-    const first: Treatment | undefined = !yearly || !partFirst ? undefined : k.partFirst ? 'shown' : debt || value !== undefined ? 'judged' : undefined;
+    const first: Treatment | undefined = !yearly || !partFirst ? undefined : k.partFirst ? 'shown' : c.id === 'dscrAverage' || (!debt && value !== undefined) ? 'judged' : undefined;
     return {
       id: c.id, label: c.label, at: c.at, level: c.level, ...(value !== undefined && Number.isFinite(value) ? { value } : {}), ...(c.fy ? { fy: c.fy } : {}),
       ...(c.meets !== undefined ? { meets: c.meets } : {}),

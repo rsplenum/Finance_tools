@@ -72,7 +72,7 @@ export const fundingChart = (v: Pick<CmaView, 'funding' | 'marginPct'>): Block =
  * as the engine's years ahead, the rule on a year's loss prints only when one makes a loss (FLOW1), and given as `true`, never.
  * `way`: the Simple's first choice, so what is assumed says that case's own words (`choices.ts`).
  */
-export function cmaDoc(s: CmaState, p: CmaPreview, today: string, ahead: boolean | Pick<Ahead, 'losses' | 'taxBy' | 'partners'> = false, way?: CmaWay | ''): Doc | undefined {
+export function cmaDoc(s: CmaState, p: CmaPreview, today: string, ahead: boolean | Pick<Ahead, 'losses' | 'taxBy' | 'partners' | 'duesGiven'> = false, way?: CmaWay | ''): Doc | undefined {
   const v = p.view;
   if (!v || p.blocked) return undefined;
   const needs = allNeeds(s, p), name = ok(s.doc.name), by = ok(s.doc.preparedBy), table = (id: string) => tableOf(v.tables.find((t) => t.id === id) as ViewTable);
@@ -105,6 +105,8 @@ export function cmaDoc(s: CmaState, p: CmaPreview, today: string, ahead: boolean
       { name: 'Forms II and III', blocks: [{ kind: 'title', text: 'Operating statement and balance sheet', small: true }, ...table('form2'), ...table('form3')] },
       { name: 'Forms IV to VI', blocks: [{ kind: 'title', text: 'Working capital, the limit and the funds flow', small: true }, fundingChart(v), ...table('form4'), ...table('form5'), ...table('form6')] },
       { name: 'Ratios', blocks: [{ kind: 'title', text: 'Ratios', small: true }, ...table('ratios'),
+        // ISCR2 (D-POL-75): what the interest service cover counts, said once under the table; no pass or fail.
+        ...(v.tables.find((t) => t.id === 'ratios')?.rows.some((r) => r.label.startsWith(DSCR_FILE.lender.iscr.label)) ? [{ kind: 'text', small: true, text: `${DSCR_FILE.lender.iscr.label}: the net profit with the depreciation and every interest added back, less the drawings or dividend, ÷ the term-loan and working-capital interest. ${DSCR_FILE.lender.iscr.level}.` } as Block] : []),
         { kind: 'heading', text: 'Assumed until changed' }, { kind: 'list', items: assumptionsFor(way).map((a) => `${a.what}: ${a.shown}. ${a.why}.`) },
         ...(ahead ? [{ kind: 'heading', text: 'The years ahead, carried from the latest audited year until changed' } as Block,
           { kind: 'list', items: aheadRules(ahead === true ? undefined : ahead).map((r) => `${r.what}: ${r.shown}. ${r.why}.`) } as Block] : []),

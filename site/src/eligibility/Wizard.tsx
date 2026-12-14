@@ -13,6 +13,7 @@ import { LOANS, STREAMS, incomeRule, ticksFor, type CountedLine, type EligInput,
 import { rs } from '../../../engine/util';
 import { Sheet as Dialog } from '../worked/Sheet';
 import { MAIN, QUIET } from '../worked/parts';
+import { ONE_LEFT_SPANS, RadioCard, STEP_HEAD } from '../fields';
 import { Changed } from '../worked/Rail';
 import { ModuleShell } from '../worked/ModuleShell';
 import type { SheetFindings, SheetKpi, SheetSection } from '../worked/LiveSheet';
@@ -38,9 +39,11 @@ export interface Stop {
 }
 
 /** The engine's steps that share a topic and so a stop. */
-const TOPIC: Partial<Record<Step['id'], string>> = { loan: 'loan', purpose: 'loan', letting: 'property', property: 'property' };
+// The home loan's purpose is a step of its own (UXR1b): one question a step, never two lists of cards under one heading.
+const TOPIC: Partial<Record<Step['id'], string>> = { letting: 'property', property: 'property' };
 const ASK: Record<string, [title: string, ask: string, why?: string]> = {
   loan: ['The loan', 'What do you need the loan for?'],
+  purpose: ['The home', 'What is the home loan for?'],
   price: ['The purchase', 'Tell me about the purchase'],
   lease: ['The lease', 'Tell me about the lease'],
   who: ['Who repays', 'Who will repay the loan?'],
@@ -128,6 +131,7 @@ function inlineForElig(q: Question, p: SheetProps): ((done: () => void) => Compo
     const inputMode = d.type === 'money' || d.type === 'num' ? 'decimal' : 'text';
     return (done) => (
       <InlineText
+        box={`cell-${key(q).replace(/[^a-z0-9]+/gi, '-')}`}
         label={d.label}
         unit={unit}
         inputMode={inputMode}
@@ -183,14 +187,11 @@ export function buildEligChapters(stops: Stop[], p: SheetProps, at: number, onGo
   });
 }
 
-/** The first question's tiles: each loan by its name and what it is for; once picked, its answer with the way to change it. */
+/** The first question: each loan by its name and what it is for, as the radio cards of every tool (UXR1 D19), all in view. */
 function Loans({ p, q }: { p: SheetProps; q: Question }) {
-  const d = p.def(q), v = d.get(), [open, setOpen] = useState(false);
-  if (v !== undefined && !open) return <div data-cell={key(q)} data-box="choice"><button type="button" data-testid="cell-picked" class="flex min-h-14 w-full items-center justify-between gap-3 rounded-control border border-ink bg-field px-4 text-left text-ink hover:bg-ink/6" onClick={() => setOpen(true)}>
-    <span class="min-w-0 text-lg font-semibold">{LOANS.find((l) => l.id === v)?.label}</span><span class="shrink-0 text-sm text-link underline underline-offset-4">Change</span></button></div>;
-  return <div data-cell={key(q)} data-box="choice" role="group" aria-labelledby="walk-h" class="grid gap-2 sm:grid-cols-2">{LOANS.map((l) => <button key={l.id} type="button" data-v={l.id} aria-pressed={v === l.id}
-    class={`flex min-h-16 flex-col items-start justify-center rounded-control border px-4 py-2.5 text-left ${v === l.id ? 'border-ink bg-ink text-canvas' : 'border-edge bg-field text-ink hover:bg-ink/6'}`} onClick={() => { p.put(q, l.id); setOpen(false); }}>
-    <span class="text-base font-semibold">{l.label}</span><span class={`text-sm text-pretty ${v === l.id ? 'text-canvas/80' : 'text-ink-muted'}`}>{l.say}</span></button>)}</div>;
+  const d = p.def(q), v = d.get(), name = `walk-${key(q)}`;
+  return <fieldset data-cell={key(q)} data-box="choice" aria-labelledby="walk-h" class="min-w-0 @container"><div class={`grid gap-2 ${ONE_LEFT_SPANS}`}>{LOANS.map((l) =>
+    <RadioCard key={l.id} id={`${name}-${l.id}`} name={name} v={l.id} checked={v === l.id} label={l.label} hint={l.say} onPick={() => p.put(q, l.id)} />)}</div></fieldset>;
 }
 
 /** Which incomes an applicant has: those picked, each opening its own step, and every kind to add from. */
@@ -235,6 +236,8 @@ export interface WizardProps {
   kind: string;
   /** The first row of the step's column, level with the rail's top (EL-28 points 7 and 9): the way to ask, and Clear all at its right. */
   top?: ComponentChildren;
+  /** The tool's title, above the ways in (UXR1 D17). */
+  title?: ComponentChildren;
   /** Above the first question: kept answers waiting, the example band. Under it: the worked example's link. */
   above?: ComponentChildren; under?: ComponentChildren;
   /** The answer's own blocks, drawn on the last stop. */
@@ -244,7 +247,7 @@ export interface WizardProps {
   sheetTitle?: string; sheetSub?: string; sheetKpis?: SheetKpi[]; findings?: SheetFindings;
 }
 
-export function Wizard({ p, stops, cur, untouched, onGo, back, figure, kind, top, above, under, answer, pop, onPop, sheetTitle, sheetSub, sheetKpis, findings }: WizardProps) {
+export function Wizard({ p, stops, cur, untouched, onGo, back, figure, kind, top, title, above, under, answer, pop, onPop, sheetTitle, sheetSub, sheetKpis, findings }: WizardProps) {
   const at = stops.indexOf(cur), next = stops[at + 1], prev = stops[at - 1], n = leftAt(cur), names = yearNames(p.input, p.today);
   const head = useRef<HTMLHeadingElement>(null), was = useRef(cur.id);
   // EL-28 point 1: Continue with a box still empty first says which, by name, each a tap to it; a second Continue carries on.
@@ -326,6 +329,7 @@ export function Wizard({ p, stops, cur, untouched, onGo, back, figure, kind, top
       }}
       head={
         <div id="walk-top" class="min-w-0 scroll-mt-36 lg:scroll-mt-24">
+          {title}
           {top && <div data-mode-row class="mb-2 flex flex-wrap items-center gap-x-2 gap-y-2 sm:flex-nowrap sm:gap-x-3">{top}</div>}
           {above}
         </div>
@@ -343,7 +347,7 @@ export function Wizard({ p, stops, cur, untouched, onGo, back, figure, kind, top
       </Dialog>}
 
       <section data-testid="walk-step" data-stop={cur.id} aria-labelledby="walk-h" class="mt-2 max-w-[40rem]">
-        <h2 id="walk-h" ref={head} tabIndex={-1} class={`text-balance text-page text-ink outline-none ${cur.kind === 'answer' ? 'sr-only' : ''}`}>{cur.ask}</h2>
+        <h2 id="walk-h" ref={head} tabIndex={-1} class={cur.kind === 'answer' ? 'sr-only' : STEP_HEAD}>{cur.ask}</h2>
         {cur.why && <p class="mt-2 max-w-prose text-pretty text-ink-muted">{cur.why}</p>}
         <div class={cur.kind === 'answer' ? 'mt-3' : 'mt-6'}>{body}</div>
         {cur.kind !== 'answer' && <div class="mt-8 flex flex-wrap items-center gap-x-4 gap-y-2">

@@ -12,7 +12,7 @@ export const F = {
   proLine: 'Every year, every figure and Forms I to VI on one page.',
   kept: 'Your answers are saved on this device, in this browser only, until you clear them.',
   /** The worked example (POL7): case K, fictional, its three audited years and four ahead typed in. */
-  example: { name: 'a steel furniture maker', line: 'A fictional company making steel furniture: three audited years and the years ahead typed in, its limit worked out' },
+  example: { name: 'a steel furniture maker', line: 'A sample company making steel furniture: three audited years and the years ahead typed in, its limit worked out' },
   undo: 'Undo', over: 'Start over', overDone: 'Started over.',
   modes: 'How to see it', nav: 'Your answers',
   /** The still screen (UX1b): each question by a short name, and the answer panel beside the questions on a desktop. */
@@ -24,7 +24,7 @@ export const F = {
   wayQ: 'Where are your figures?',
   wayHint: 'The limit is worked from last year’s audited books. Without them, from your sales alone.',
   ways: [
-    { value: 'read', title: 'Read the audited statement', line: 'Your CA’s PDF, or the statements in Excel. Each figure shown where it was found, yours to tick.' },
+    { value: 'read', title: 'Read the audited statement', line: 'Your CA’s PDF, or the statements or their CMA in Excel. Each figure shown where it was found, yours to tick.' },
     { value: 'type', title: 'Type last year’s figures', line: 'From the audited profit and loss and balance sheet: 25 figures.' },
     { value: 'none', title: 'No audited books yet', line: 'A new business: the limit from your sales alone, marked as a first figure.' },
   ] as const,
@@ -82,7 +82,7 @@ export const F = {
   // CMA3: when the need (25% of sales) is above ₹5 crore the turnover method is not the lender's (engine/data/cma.json,
   // turnover.maxLimit), whatever the limit: the figure is shown as the turnover method's, never as what a bank may lend.
   firstAbove: (limit: string, need: string) => `By the turnover method about ${limit}, but this business needs ${need} of working capital, over ₹5 crore, so lenders work the limit out by the working-capital gap instead`,
-  firstBanker: (need: string, margin: string) => `By the turnover method: a quarter of your sales is needed, ${need}; you bring 5%, ${margin}; the bank the rest.`,
+  firstBanker: (need: string, margin: string) => `By the turnover method, a quarter of your sales is needed, ${need}. You bring 5% of sales, ${margin}, and the rest is the bank’s part.`,
   firstLeaves: 'This leaves out the working capital already in your books, which can only lower it. Give us the audited statement to see it whole.',
   /** What the books still lack for the limit by them, named (Orchestrator 22's walk of cb2725c: the words say what is missing). */
   firstGaps: (fy: string, what: string) => `This leaves out the working capital already in your books, which can only lower it. To see it whole, your books for ${fy} still need ${what}.`,
@@ -114,10 +114,24 @@ export const F = {
   more: 'every figure by year, Forms I to VI, the files',
   sampleNote: 'The limits, in rupees.',
   /** MODE4c (ledger UX-24): one form in heads, as the DSCR's; each head's name, its short name on the rail, and the moves. */
-  heads: { figures: 'Where your figures are', books: 'Your audited books', sales: 'Sales next year', limit: 'Your limit today', check: 'The answer' } as Record<string, string>,
-  shorts: { figures: 'Figures', books: 'Books', sales: 'Sales', limit: 'Limit', check: 'Answer' } as Record<string, string>,
-  form: { rail: 'Steps of the CMA', step: (i: number) => `Step ${i}`, done: 'done', left: (n: number) => `${n} left`, back: 'Back', next: 'Next', see: 'See the answer', useTotal: 'Use this total' },
-  review: { untitled: 'The business’s name, not given yet', sheet: 'Your CMA so far', end: 'Your CMA',
+  // FLOW3 (D-UX-433): each step asks one thing, as a person would (the step demo's words); its short name on the rail.
+  heads: { figures: 'Where are your figures?', statement: 'Add your audited statement.',
+    'b-in': 'Last year’s sales and other income?', 'b-cost': 'And what it cost to run?', 'b-int': 'Interest, depreciation and tax?',
+    'b-own': 'The owners’ money in it?', 'b-loans': 'What it has borrowed?', 'b-trade': 'What it owes to others?',
+    'b-fixed': 'Its fixed assets?', 'b-current': 'Stock, debtors and cash?',
+    sales: 'Sales you expect next year?', limit: 'And the limit you have today?', check: 'Your CMA' } as Record<string, string>,
+  shorts: { figures: 'Your figures', statement: 'The statement', 'b-in': 'Sales', 'b-cost': 'Running costs', 'b-int': 'Interest, depreciation and tax',
+    'b-own': 'The owners’ money', 'b-loans': 'Borrowings', 'b-trade': 'Owed to others', 'b-fixed': 'Fixed assets', 'b-current': 'Stock, debtors and cash',
+    sales: 'Sales next year', limit: 'Limit today', check: 'Your CMA' } as Record<string, string>,
+  /** The line under each book step's question: where its figures are, or, read, that each is checked against the file. */
+  bookWhy: { read: 'Read from your statement: check each figure against it.', pl: 'From the audited profit and loss account. In rupees, or like 80 L.', bs: 'From the audited balance sheet. 0 if none.' },
+  statementWhy: 'Your CA’s PDF, or the statements in Excel.',
+  limitWhy: '0 if none.',
+  addYear: (fy: string) => `+ Add FY ${fy}`, removeYear: (fy: string) => `Remove FY ${fy}`, removed: (fy: string) => `FY ${fy} removed.`, fyHead: (fy: string) => `FY ${fy}`,
+  liabilitiesTotal: 'All it owes and owns', assetsTotal: 'All it has',
+  whyUnread: 'Not understood: type a figure, like 12,00,000 or 12 L.', whyBelow: 'Cannot be below 0 here.',
+  form: { rail: 'Steps of the CMA', step: (i: number) => `Step ${i}`, done: 'done', left: (n: number) => `${n} left`, back: 'Back', next: 'Next', see: 'See your CMA', useTotal: 'Use this total' },
+  review: { untitled: 'Name not added yet', sheet: 'Your CMA so far', end: 'Your CMA',
     need: 'Working capital needed, 25% of sales', margin: 'Yours, 5% of sales', bank: 'The bank’s, the rest' },
   cellsOff: (heads: string[]) => `Not understood: ${heads.join(', ')}. Type a figure, like 70,00,000 or 70 L.`,
   booksFirst: 'Choose where your figures are first: the books follow from it.',

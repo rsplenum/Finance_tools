@@ -12,7 +12,7 @@
  *   fewest that meet what it can reach without losing a level met;
  * - the collateral last, since it moves only the security cover: the market value that brings it to its level.
  * A step never trades a level already met for another. The repayment may shorten on the board down to where the
- * lowest-year DSCR stops meeting. Under the report's Make it work (OR11d) the board opens as typed (`typed`): the ways are
+ * lowest-year DSCR stops meeting or the cash runs short. Under the report's Make it work (OR11d) the board opens as typed (`typed`): the ways are
  * engine/work.ts's, and the fix beside the miss (D-UX-182) no longer stands in for the plan. Pure, no DOM.
  */
 import { leastWhole } from './util';
@@ -54,7 +54,8 @@ export function withLevers(x: ReportInput, l: Levers): ReportInput {
 /** The limits the plan keeps to: the promoters' most in all (if given), sales in tenths of a per cent by the drivers
  * (every year at the most use; none when typed), the months the whole term may still grow, and the months an instalment
  * takes; the least term loan the report takes (above PMEGP's margin money); and `fewest`, the instalments lever at its
- * lowest (0 or less): the fewest instalments at which the lowest-year DSCR still meets, at the plan's other levers. */
+ * lowest (0 or less): the fewest instalments at which the lowest-year DSCR still meets and the cash lasts, at the plan's
+ * other levers. */
 export interface Limits { promotersMost?: number; sales?: number; termRoom: number; monthsEach: number; leastLoan: number; fewest: number }
 export interface Plan {
   levers: Levers;
@@ -184,8 +185,11 @@ export function makePlan(x: ReportInput, o: PlanInput = {}): Plan | Needs | Bloc
     if (u && v && [...u.met].every((m) => v.met.has(m))) l = { ...l, [id]: 0 };
   }
   const u = at(l) as Run;
-  // The fewest instalments the board may take: the lowest-year DSCR meets there (it falls as the instalments rise).
-  const n0 = x.loan.instalments as number, dscr = (v: number) => !!at({ ...l, instalments: v })?.met.has('dscrLowest');
+  // The fewest instalments the board may take: the lowest-year DSCR meets there (it falls as the instalments rise), and
+  // the cash lasts in every year, the part first year included, unless it is short at the plan's own repayment too: a
+  // part first year's DSCR is shown and sets no limit (D-POL-58), its cash still does.
+  const n0 = x.loan.instalments as number, shortNow = !!u.r.cashShort;
+  const dscr = (v: number) => { const w = at({ ...l, instalments: v }); return !!w?.met.has('dscrLowest') && (shortNow || !w.r.cashShort); };
   let fewest = Math.min(0, l.instalments);
   if (free('instalments') && dscr(l.instalments)) {
     let a = 1 - n0, b = l.instalments;

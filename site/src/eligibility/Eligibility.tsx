@@ -14,7 +14,7 @@ import { todayIso } from '../../../engine/review';
 import { ELIG_DATA, RENT_NIL, TAKE_HOME, PENSION_KEEP, PENSION_LOAN, PENSION_TAX, RUNNING_END, TIERS, LRD_SHARE, RETIRE_SHARE, OLD_PENSION, LAST_PAY, askedPlans, atRate, fyLabel, loanRule, questions, waysFor, wayRows, type CountedLine, type EligInput, type Eligibility, type Question,  type WayFact, type WayId } from '../../../engine/eligibility';
 import { checkAtRate, checkedEligibility } from '../../../engine/eligibility-check';
 import { Resume } from '../worked/Resume';
-import { AnswerBar, AssumedList, BUTTON, LINK, LINK_BUTTON, SourceNote, StartLine, afterDraw, useFitsScreen, useHeld, useKept, useKeptMarks, useStart, yearsIn, type AssumedRow } from '../fields';
+import { AnswerBar, AssumedList, BUTTON, LINK, LINK_BUTTON, TOOL_TITLE, SourceNote, StartLine, afterDraw, useFitsScreen, useHeld, useKept, useKeptMarks, useStart, yearsIn, type AssumedRow } from '../fields';
 import { Downloads } from '../Downloads';
 import { Stack, previewStackDoc } from '../worked/Stack';
 import { ExampleLink, ExampleScope, caseIn, useExample, type ExampleLibrary } from '../LoadExample';
@@ -27,7 +27,6 @@ import { useProWay } from '../worked/ProFields';
 import { Wizard, buildEligChapters, leftAt, stopAt, stopsOf } from './Wizard';
 import { ModuleShell } from '../worked/ModuleShell';
 import type { SheetFindings, SheetKpi } from '../worked/LiveSheet';
-import { PaperPart } from '../Paper';
 import { AmountBars } from '../worked/Example';
 import { eligMendOf, type EligPlan } from '../../../engine/mend-elig';
 import { EligCheck, MEND_E } from './Mend';
@@ -37,7 +36,9 @@ import { Sheet, SheetNav, leftIn, secId, sections } from './Sheet';
 void SheetNav;
 void leftIn;
 import { AskedPlansTable, WayList, WayPicture, emiWords, mapLine, rowName } from './Ways';
-import { PLAN_NAME, MISSING, NO_INCOME_LINE, NOTHING_LINE, PER, booksYear, commuteNote, futureNote, tierTurn, itrNote, profitNote, rentNote, W, WAY_HOW, WAY_NAME, lineWhy, loanName, noRoomLine, noTenureLine, pct, span,  working, endsLine, bulletNotes, repayPlan } from './words';
+import { PLAN_NAME, MISSING, NO_INCOME_LINE, NOTHING_LINE, ELIG_STUCK, PER, booksYear, commuteNote, futureNote, tierTurn, itrNote, profitNote, rentNote, W, WAY_HOW, WAY_NAME, lineWhy, loanName, noRoomLine, noTenureLine, pct, span,  working, endsLine, bulletNotes, repayPlan } from './words';
+import { Stop } from '../worked/Stop';
+import { STOP } from '../worked/stop-words';
 
 type In = Omit<EligInput, 'today'> & { today?: string };
 interface S { I: In; skipped: string[] }
@@ -256,11 +257,15 @@ export function EligibilityTool() {
     </div>;
   };
 
+  // The engine stopped with no question left open (EDGE1, UX-49.1): said where the loan would show, with the box most
+  // likely to settle it, never "Keep going" or "Still to give:" with nothing after it.
+  const stuck = (testid: string) => <Stop testid={testid} q="How much can you borrow?" blocked={ELIG_STUCK}
+    fixes={firstOpen ? [{ label: STOP.change('the next answer'), go: (ev) => { ev.preventDefault(); goOpen(); } }] : [{ label: STOP.change('the new loan'), go: (ev) => { ev.preventDefault(); setStop('newLoan'); } }]} />;
   const answer = (() => {
     if (!input.loan) return <div data-testid="elig-empty"><p class="text-sm text-ink-muted">The answer</p>
       <p class="mt-2 font-display text-xl text-ink text-balance">Pick a loan: the answer draws itself here as you go.</p>
       <Outline shape="limit" says="The largest loan and what limits it, the room for the EMI tier by tier, and each way to repay." /></div>;
-    if (!e) return <p class="text-ink-muted">Keep going: the answer shows once there is enough.</p>;
+    if (!e) return firstOpen ? <p class="text-ink-muted">Keep going: the answer shows once there is enough.</p> : stuck('elig-stop');
     // EL-28 point 1: never a dead end. The check failing is ours, not the borrower's: said so, with what they can do now.
     if (!e.check.ok) return <div data-testid="elig-withheld"><p class="text-sm text-ink-muted">The answer</p>
       <p class="mt-2 font-display text-xl text-ink text-balance">We work every figure twice, and this time the two did not agree.</p>
@@ -270,6 +275,7 @@ export function EligibilityTool() {
       <p class="mt-2 font-display text-xl text-ink text-balance">A loan for a business is sized by what the business earns against what it repays: its DSCR.</p>
       <a href="/dscr/" class={`mt-3 ${LINK}`}>Work out the DSCR</a></div>;
     if (input.loan === 'nce') return noCost(e);
+    if (!main && !chips && !e.noRoom && !e.noTenure && !e.nothingCounts && !e.noIncome) return stuck('elig-stop');
     if (!main) return <div data-testid="elig-notyet">
       <p class="text-sm text-ink-muted">The answer</p>
       <p data-testid={e.noRoom ? 'elig-noroom' : e.noTenure ? 'elig-notenure' : e.nothingCounts ? 'elig-nothing' : e.noIncome ? 'elig-noincome' : undefined} class="mt-2 text-ink text-pretty">
@@ -327,7 +333,10 @@ export function EligibilityTool() {
           <dt class="text-ink-muted">Interest in all</dt><dd class="text-right num text-ink">{rs(pick.interest)}</dd>
         </dl>
         {pick.most && <p data-testid="elig-asked-most" class="mt-1 text-right text-sm font-medium text-warn">This plan costs the most interest.</p>}
-        <p class="mt-3 text-sm text-ink-muted">Your income supports up to <b data-testid="elig-largest" class="font-semibold num text-ink">{rs(main.largest)}</b>.</p>
+        {/* COPY2 (P0-05): where the property caps the loan, the capped figure is the property's, and the income's own is said beside it. */}
+        <p class="mt-3 text-sm text-ink-muted">{e.limit === 'property'
+          ? <>The property allows up to <b data-testid="elig-largest" class="font-semibold num text-ink">{rs(main.largest)}</b>; your income supports up to <span class="num">{rs(e.carries ?? main.largest)}</span>.</>
+          : <>Your income supports up to <b data-testid="elig-largest" class="font-semibold num text-ink">{rs(main.largest)}</b>.</>}</p>
       </> : <Headline level={3} answered q={<>{prov && <span data-testid="elig-provisional" class="mr-2 rounded-full bg-warn-tint px-2 py-0.5 text-[0.8em] font-medium text-warn">Provisional</span>}The largest {loan}</>}>
         <b data-fig data-testid="elig-largest" class="num" style={chars(rs(main.largest))}>{rs(main.largest)}</b></Headline>}
       {/* EL-28 point 15: one line under the figure; the steps are drawn once, under "How you repay it". */}
@@ -506,7 +515,7 @@ export function EligibilityTool() {
       { id: 'counted', label: 'Counted income', value: e.counted !== undefined ? rs(e.counted) : undefined },
       { id: 'room', label: 'EMI room', value: e.room !== undefined ? rs(e.room) : undefined },
     ] : [],
-    glance: eligDocument ? <PaperPart doc={eligDocument} part="Eligibility" testid="elig-glance" /> : undefined,
+    // UXR1 B8: the paper is shown once, in the preview at the end (opening on its At a glance), never again in the rail.
   } : undefined;
   const proStops = sections(steps, many);
   const proBarSteps = [...proStops.map((sec) => ({ id: sec.id, name: sec.title })), { id: 'elig-answer', name: 'The answer' }];
@@ -517,7 +526,6 @@ export function EligibilityTool() {
   void side;
   void pinned;
   return <ExampleScope c={caseIn(CASES, x.id)} on={x.on}>
-    <h1 class="sr-only">{W.title}</h1>
     {!x.on && <ClientBand f={cf} />}
     {/* Simple (ELIG18, D-UX-428): steps of one topic each, the case so far in view, the answer the last step. */}
     {!pro && <Wizard p={{ steps, input, e, many, today: input.today!, def, put, edit, was }} stops={stops} cur={cur} untouched={untouched && !x.on} back={back} figure={figure} kind={W.kind}
@@ -526,6 +534,7 @@ export function EligibilityTool() {
       sheetSub={many > 1 ? `${many} applicants` : undefined}
       sheetKpis={eligKpis}
       findings={eligFindings}
+      title={<h1 class={TOOL_TITLE}>{W.title}</h1>}
       top={<>{mode}{(x.on || (untouched && !held.on && cur === stops[0])) && <ExampleLink lib={CASES} onLoad={x.load} onClear={x.clear} row />}{!x.on && <StartLine c={c} bare><ClientLink f={cf} /></StartLine>}</>}
       above={!x.on && <Resume held={held} />}
       answer={answerPane} />}
@@ -559,6 +568,7 @@ export function EligibilityTool() {
         findings: eligFindings,
       }}
       head={<header>
+        <h1 class={TOOL_TITLE}>{W.title}</h1>
         <ModeRow actions={<>{(x.on || (untouched && !held.on)) && <ExampleLink lib={CASES} onLoad={x.load} onClear={x.clear} row />}{!x.on && <StartLine c={c} bare><ClientLink f={cf} /></StartLine>}</>}>{mode}</ModeRow>
         {!x.on && <Resume held={held} />}
       </header>}

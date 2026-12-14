@@ -32,6 +32,10 @@ import { castReport } from './cast';
 import { firstYearMonthly, type FirstYear, type MonthFigures } from './report-month';
 import { numberWordIn } from './words-check';
 import type { PackPhrase, TradePack } from './report-trades';
+
+/** How far two routes to one figure may part: `least` for figures a double holds to the paisa, and above about ₹10¹³
+ * (pasted or typed in error, EDGE1) what a double cannot hold closer, so an absurd figure is said, never a crash. */
+const slack = (n: number, least: number) => Math.max(least, Math.abs(n) * 1e-12);
 export type { TradePack } from './report-trades';
 
 /* ---------- What goes in ---------- */
@@ -153,11 +157,11 @@ const CHAPTER_REF = /\bChapter(s?) (\d+)(?: (and|to) (\d+))?\b/g;
 
 /** Every condition the words may name: a closed list, so a misspelt one fails the build, not the page. */
 const CONDITIONS = [
-  'one', 'do', 'wc', 'beforeSales', 'idcAdded', 'payFromSale', 'monthly', 'reading.comfortable', 'reading.tight', 'reading.short',
+  'one', 'do', 'wc', 'beforeSales', 'idcAdded', 'idcLump', 'payFromSale', 'monthly', 'reading.comfortable', 'reading.tight', 'reading.short',
   'lowFirst', 'lowAbove', 'bepOver', 'bepAllClear', 'bepFallsEach', 'bepClearLater', 'bepFalls', 'profit1', 'profit2', 'patGrows',
   'pricesFlat', 'written', 'severeSafe', 'downSafe', 'severeShort', 'downShort', 'irr', 'machines', 'lateCases', 'pack', 'quotes',
   'quote.building', 'quote.machinery', 'slowestSaid', 'years3', 'avgPart', 'avgPartShort', 'buyers', 'sellers', 'expansion',
-  'packRisks', 'monthsShort', 'monthsTotalShort', 'monthsEven', 'guarantee', 'holiday', 'better', 'wcTyped',
+  'packRisks', 'monthsShort', 'monthsTotalShort', 'monthsEven', 'guarantee', 'holiday', 'better', 'wcTyped', 'partLow',
 ] as const;
 type Condition = (typeof CONDITIONS)[number];
 export const CONDITION_IDS: readonly string[] = CONDITIONS;
@@ -170,6 +174,12 @@ export function digitIn(text: string): boolean {
 }
 
 /* ---------- Figures, as printed ---------- */
+
+/** The new unit's part first year with its DSCR, when it counts (D-POL-58: shown, never judged; `r.lowest` skips it). */
+function partYear(r: Report): { fy: string; months: number; dscr: number } | undefined {
+  const y = r.partFirst && r.years.find((v) => v.fy === r.partFirst?.fy && v.counted && v.dscr !== undefined);
+  return y ? { fy: y.fy, months: (r.partFirst as { months: number }).months, dscr: y.dscr as number } : undefined;
+}
 
 /** The paper's own forms, on purpose: two places in lakh with the true minus (−), never 'about' (util `lakhCrore`); the unit is util's. */
 const lk = (v: number) => `${v < -0.005 * LAKH ? '−' : ''}${(Math.abs(v) / LAKH).toFixed(2)}`;
@@ -244,11 +254,15 @@ class Composer {
       // SIM22e: a limit the borrower typed, not the one the days work out (D-UX-112): chapter 6 says whose size it is.
       wcTyped: r.wcLimit > 0.5 && !!workedLimit(x) && Math.abs(r.wcLimit - (workedLimit(x) as { limit: number }).limit) >= 1,
       beforeSales: (x.monthsToStart ?? 0) > 0,
-      idcAdded: r.finance.interestAdded > 0.005 || r.idc.way === 'added',
+      idcAdded: r.idc.way === 'added' || (r.finance.interestAdded > 0.005 && r.idc.way !== 'lump'),
+      // DSCR8f: a holiday's interest paid in one sum after the first sale is carried on the loan till then; before it, paid as interest paid is.
+      idcLump: r.idc.way === 'lump' && r.finance.interestAdded > 0.005,
       payFromSale: x.loan.moratoriumMonths === x.monthsToStart,
       monthly: x.loan.frequency !== 'quarterly',
       'reading.comfortable': reading === 'comfortable', 'reading.tight': reading === 'tight', 'reading.short': reading === 'short',
       lowFirst: low.fy === ys[0].fy,
+      // D-POL-58: a part first year is shown, never judged; when its DSCR is under the level, "every year" says "every full year of sales".
+      partLow: (partYear(r)?.dscr ?? Infinity) < lowLevel,
       lowAbove: low.dscr >= lowLevel,
       avgPart: !!r.without, avgPartShort: !!r.without && r.without.average < avgLevel - 1e-9,
       bepOver: bep[0] > 100,
@@ -335,6 +349,7 @@ class Composer {
       instalment: fig(`₹${inr(Math.round(r.firstInstalment))}`), idc: fig(lakh(idcShown)),
       'dscr.avg': fig(x2(r.average as number)), 'dscr.low': fig(x2(low.dscr)), 'dscr.low.fy': fig(low.fy),
       'dscr.avg.part': r.without ? fig(x2(r.without.average)) : undefined, 'dscr.part.fy': r.without ? fig(r.without.fy) : undefined,
+      ...(() => { const p = partYear(r); return p ? { 'dscr.first': fig(x2(p.dscr)), 'dscr.first.fy': fig(p.fy), 'first.months': fig(`${p.months} month${p.months === 1 ? '' : 's'}`) } : {}; })(),
       'level.avg': fig(x2(this.level('dscrAverage'))), 'level.low': fig(x2(this.level('dscrLowest'))), just: fig(x2(1)),
       'fy.1': fig(ys[0].fy), 'use.1': ys[0].utilisationPct !== undefined ? fig(pct(ys[0].utilisationPct)) : undefined,
       'use.3': ys[2]?.utilisationPct !== undefined ? fig(pct(ys[2].utilisationPct)) : undefined,
@@ -714,7 +729,7 @@ class Composer {
       ...(f.subsidy > 0.5 ? [['subsidy', f.subsidy, []] as [string, number, Cell]] : []), ...(f.unsecured > 0.5 ? [['unsecured', f.unsecured, []] as [string, number, Cell]] : []),
     ];
     const sum = funds.reduce((t, [, v]) => t + v, 0);
-    if (Math.abs(sum - r.projectCost) > 1) throw new Error(`report-compose: the money that meets the cost (${sum}) is not the cost of the project (${r.projectCost}).`);
+    if (Math.abs(sum - r.projectCost) > slack(r.projectCost, 1)) throw new Error(`report-compose: the money that meets the cost (${sum}) is not the cost of the project (${r.projectCost}).`);
     return [
       {
         ...this.mark(p), kind: 'picture', name: 'money-in-out', title: s('title'), head: [s('uses'), s('head.amount'), s('head.backs')],
@@ -955,7 +970,7 @@ class Composer {
       const side = (lines: Line[], k: 'top' | 'bottom') => {
         for (const y of ys) {
           const sum = lines.reduce((t, l) => t + lineOf(y, l), 0), want = y.ratioParts[w.id][k];
-          if (Math.abs(sum - want) > 0.01) throw new Error(`report-compose: A.5 ${w.id} ${y.fy}: the ${k} lines add to ${sum}, the ratio's ${k} is ${want}.`);
+          if (Math.abs(sum - want) > slack(want, 0.01)) throw new Error(`report-compose: A.5 ${w.id} ${y.fy}: the ${k} lines add to ${sum}, the ratio's ${k} is ${want}.`);
         }
         // Each line as the statements print it (the cast), the total the sum of the lines printed (CAST2).
         const shownYs = ys.map((y) => this.shown.years.find((v) => v.fy === y.fy) ?? y), printed = (y: ReportYear, l: Line) => Math.round(lineOf(y, l));

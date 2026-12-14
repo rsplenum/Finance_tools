@@ -9,7 +9,8 @@ concurrency:
   cancel-in-progress: true
 # CHK5 (Rahul, 12-12-2026, D-TECH-141): only what keeps the system working. The engine's money tests, the papers'
 # figures, privacy and law (vitest), the typecheck, the build, the worker's build, and a smoke check that opens every
-# built page once (scripts/smoke.mjs). The look, the words and the layout are never checked: Rahul reviews them by eye.
+# built page once (scripts/smoke.mjs), then the extreme-case walk (scripts/edge.mjs). The look and the layout are never checked: Rahul reviews them by eye. The words are, for the marks of machine copy only
+# (scripts/slop.mjs, SLOP1, D-TECH-144: Rahul, 13-12-2026, "enforce checks for it so that we dont accidently build ai slop again").
 # D-TECH-138: a pull request that changes only notes (scripts/docs-only.mjs) runs the privacy sweep of the docs instead.
 # `check` is the one status the merge rule reads.
 jobs:
@@ -57,9 +58,16 @@ jobs:
       - run: npm test
       - run: npm run typecheck
       - run: npm run build
+      - run: npm run slop
+      - run: npm run thin
+      # The site as Rahul's AdSense ID will make it, built with a test ID no account owns (ADS2): the ownership tag,
+      # ads.txt, Google's code on guide pages alone, and their own security policy.
+      - run: npm run ads:test
       - run: npm run worker:build
       - run: npx playwright install --with-deps chromium
       - run: npm run smoke
+      # Every tool, every box given the worst inputs: a figure or a reason, never a wait, NaN or a crash (EDGE1).
+      - run: npm run edge
 
   check:
     needs: [scope, docs, tests]

@@ -335,7 +335,8 @@ html:has(body[data-look='new']) { scroll-padding-top: 8.5rem; }
 /* Any figure in running type: the one number style, with no change of face (KIT2). */
 @utility num { font-variant-numeric: var(--num); }
 @utility figure { font-family: var(--font-heading); font-weight: 500; font-stretch: 100%; letter-spacing: 0; font-variant-numeric: var(--num); }
-@utility caps { font-family: var(--font-heading); font-weight: 500; font-stretch: 87.5%; font-size: 1rem; line-height: 1.375rem; letter-spacing: 0.06em; text-transform: uppercase; }
+/* The small line above a title (policies, a tool’s kind, the site map, a kept case): Figtree, plain words, never capitals (Rahul, 13-12-2026). */
+@utility kicker { font-family: var(--font-display); font-weight: 500; font-size: 1rem; line-height: 1.375rem; }
 @utility rule-single { border-bottom: 1px solid currentColor; }
 @utility rule-double { border-bottom: 3px double currentColor; }
 /* The ledger rule: sections part on a thin line. Its red tick, the account book's margin rule crossing it, read as a cursor
@@ -2055,22 +2056,25 @@ html:has([data-module-shell]) {
     column-gap: 1.5rem;
     justify-content: space-between;
   }
-  [data-module-shell][data-barred][data-wide] {
-    grid-template-columns: 8.5rem minmax(25rem, 1fr) minmax(24rem, 29rem);
-  }
   [data-module-shell][data-barred] > [data-desk-head] { grid-column: 2; grid-row: 1; }
   [data-module-shell][data-barred] > [data-desk-main] { grid-column: 2; grid-row: 2; }
   [data-module-shell][data-barred] > [data-rail-col] { grid-column: 3; grid-row: 1 / span 2; }
   [data-module-shell][data-barred] > [data-rail-col][data-inline-end='true'] { grid-row: 2; }
+  /* UXR1 A1, A2: once the answer shows, it takes the step list's room (the rail names every step) and the rail narrows, so
+     the year row and the lender's tests have room to read; before, the answer sat in 30rem between the two and its figures
+     ran into each other at 1440 px. */
+  [data-module-shell][data-barred][data-wide] { grid-template-columns: minmax(0, 1fr) minmax(22rem, 26rem); column-gap: 2.5rem; }
+  [data-module-shell][data-barred][data-wide] > [data-bar-col] { display: none; }
+  [data-module-shell][data-barred][data-wide] > [data-desk-head],
+  [data-module-shell][data-barred][data-wide] > [data-desk-main] { grid-column: 1; }
+  [data-module-shell][data-barred][data-wide] > [data-rail-col] { grid-column: 2; }
 }
 @media (width >= 84rem) {
   [data-module-shell][data-barred] {
     grid-template-columns: 9rem minmax(26rem, 1fr) minmax(28rem, 34rem);
     column-gap: 2rem;
   }
-  [data-module-shell][data-barred][data-wide] {
-    grid-template-columns: 9rem minmax(26rem, 1fr) minmax(28rem, 34rem);
-  }
+  [data-module-shell][data-barred][data-wide] { grid-template-columns: minmax(0, 1fr) minmax(24rem, 28rem); column-gap: 3rem; }
 }
 
 .step-bar-tick {
@@ -3130,3 +3134,17 @@ html:has([data-module-shell]) {
     transition: none;
   }
 }
+
+/* UXR1 B7: one step list. From 1200 px, where the step list stands on the left of the step, the rail drops the heads not yet
+   answered (no dashed copy of the list) and starts as "Your answers will show here", growing with each answer. Narrower,
+   the rail is the only step list, so its heads all stay and the note is not shown. */
+.ls-empty-note { display: none; }
+@media (width >= 75rem) {
+  [data-barred]:not([data-wide]) .ls-ch-clean[data-empty='true'] { display: none; }
+  [data-barred]:not([data-wide]) .ls-empty-note { display: block; margin: 0.75rem 0 0.25rem; font-size: 0.875rem; color: var(--ink-muted); }
+}
+
+/* ACCT3: the header's account links, by the device's mark set in the head (account/flag.ts): signed out shows Sign in and
+   Sign up, signed in shows Account. !important, as the links' own display (inline-flex, sm:inline-flex) would win otherwise. */
+html:not([data-account='in']) [data-account-in],
+html[data-account='in'] [data-account-out] { display: none !important; }

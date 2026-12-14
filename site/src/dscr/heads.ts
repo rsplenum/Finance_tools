@@ -79,9 +79,10 @@ export const SLOTS: Slot[] = [
   { id: 'tax', head: 'who', kind: 'assumed', assumption: 'tax', applies: () => true,
     mine: (s) => { const b = baseOf(s); return s.modes.taxPct !== b.modes.taxPct || !!s.companyRegime || (s.modes.taxPct !== 'borrower' && !same(s.cells.taxPct, b.cells.taxPct)); },
     back: (s) => { const b = baseOf(s), { companyRegime: _, ...rest } = s; return { ...rest, modes: { ...s.modes, taxPct: b.modes.taxPct }, cells: { ...s.cells, taxPct: b.cells.taxPct ?? [] } }; } },
-  { id: 'partners', head: 'who', kind: 'optional', assumption: 'taxedAsBooked', applies: firm,
-    mine: (s) => Object.values(s.partners ?? {}).some((v) => typeof v === 'string' && !!v.trim()),
-    back: (s) => { const { partners: _, ...rest } = s; return rest; } },
+  // The profit the tax sees (LAW1b, LAW1c): a firm's partners (T13) and, for every borrower, the dues unpaid at the return's date (T6).
+  { id: 'partners', head: 'who', kind: 'optional', assumption: 'taxedAsBooked', applies: () => true,
+    mine: (s) => [...Object.values(s.partners ?? {}), ...Object.values(s.dues ?? {})].some((v) => typeof v === 'string' && !!v.trim()),
+    back: (s) => { const { partners: _, dues: __, ...rest } = s; return rest; } },
   { id: 'drawings', head: 'who', kind: 'assumed', assumption: 'drawings', applies: (s) => s.borrower === 'proprietor',
     mine: (s) => !!s.drawings?.trim(), back: (s) => { const { drawings: _, ...rest } = s; return rest; } },
   { id: 'start', head: 'who', kind: 'assumed', assumption: 'start', applies: (s) => yearsOf(s).startChoices.length > 0 && !booksRun(s),

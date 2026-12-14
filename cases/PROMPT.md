@@ -13,13 +13,13 @@ For each case:
 3. Put the figures you worked out in `expect.readings`, by the reading ids listed under each tool. Amounts are matched to ₹1 or 0.01% (whichever is more), ratios to 0.005; to set your own margin, give `{ "value": 1234567, "within": 1000 }`.
 4. Say in `aim` what the case tries to break, in one line.
 
-Vary the cases: ordinary ones first (they show whether the basics hold), then edge cases (zero, nil income, a loss, a very long tenure, a very high rate, a holiday longer than the loan, retirement before the loan ends, a balloon larger than the loan, rounding at the thousand, a year with no debt service), then inconsistent inputs (the engine should ask or refuse, not answer). A case expecting the tool to ask for more uses `"outcome": "needs"` and lists words of what it should ask in `expect.needs`.
+Vary the cases: ordinary ones first (they show whether the basics hold), then edge cases (zero, nil income, a loss, a very long tenure, a very high rate, a holiday longer than the loan, retirement before the loan ends, a balloon larger than the loan, rounding at the thousand, a year with no debt service), then inconsistent inputs (the engine should ask or refuse, not answer). A case expecting the tool to ask for more uses `"outcome": "needs"` and lists words of what it should ask in `expect.needs`: each entry one or two words that its request will hold, matched as written (any case), such as "amount", "instalments" or "2029-30", never a sentence.
 
-Rules: every person and business is fictional; no real name, PAN, GSTIN, bank or lender name. Amounts are in rupees as plain numbers (12 lakh is 1200000). Months are "YYYY-MM", financial years "2027-28".
+Rules: every person and business is fictional; no real name, PAN, GSTIN, bank or lender name. Amounts are in rupees as plain numbers (12 lakh is 1200000). Months are "YYYY-MM", financial years "2027-28". A figure left out is never taken as 0: the engine asks for it, so a case meant to be answered writes 0 where there is none.
 
 ## The file you return
 
-One JSON file per batch, any number of cases, saved under `cases/in/` in the repository (any name ending `.json`):
+One JSON block per batch, any number of cases (it is pasted into our cases page, or saved under `cases/in/` in the repository as a `.json` file):
 
 ```json
 {
@@ -52,7 +52,7 @@ The figures above only show the shape; work out your own. `tool` is one of `elig
 
 ## What comes back
 
-A GitHub Action runs every case through the engine and writes `cases/out/<file>.md`: for each case the engine's outcome, its readings beside yours, each difference, what it asked for, and its own second computation's word. You will be handed that file to review: for each difference, say who is right and why (cite the rule), and which cases to write next.
+Every case is run through the engine, and you are handed what came back: for each case the engine's outcome, its readings beside yours, each difference, what it asked for, and its own second computation's word. Review it: for each difference, say who is right and why (cite the rule), and which cases to write next.
 
 ## Tool `eligibility`: Loan eligibility
 
@@ -61,6 +61,9 @@ The page: arthaganit.com/eligibility. The input is `EligInput`.
 - Give `today` as "YYYY-MM-DD" in every case: ages, retirement and running loans count from it.
 - An income stream counts only when it is ticked both `verifiable: true` and `continuous: true`.
 - Amounts are rupees: a salary a month, a business's or profession's profit a year (the `period` of each kind is in the IncomeLine comments).
+- The tenure: `years` left blank takes the longest the loan may run (its own longest, bounded by the exit age), never asked; `years` above that is cut to it and said; `years` of 0 or less is asked again (needs "years").
+- A pension loan (`loan: "pension"`) counts only the first applicant's guaranteed pensions, summed; their ticks are not asked, but one ticked `false` counts nothing. The tax: at `pensionTaxPct` when typed, else an individual's slabs (new regime, the standard deduction off). The take-home kept: 40% of the gross pension while it is ₹15,00,000 a year or less, ₹50,000 a month above, unless `takeHome` is typed. The EMI's room is the pension less its tax, the take-home and the running EMIs.
+- The largest loan is rounded down to the ₹1,000. At 0% the loan is the room × the instalments. Income that counts nothing (cash, unticked, ticked false) is said as "no income a lender counts"; no income at all needs "income".
 
 ### The input, as the engine declares it
 
@@ -279,6 +282,16 @@ Ids ending `.<fy>` or `.<year>` repeat for each year (e.g. `dscr.2027-28`, `curr
 | `running` | Running EMIs a month (₹) |
 | `room` | Room for the new EMI a month (₹) |
 | `longest` | The longest tenure possible (months) |
+| `tenureAsked` | The tenure asked (months; none: the longest is taken) |
+| `tenure` | The tenure the loan may run (months) |
+| `tenureSetBy` | What sets it (asked, loan, exit, lease) |
+| `pensionGross` | Pension loan: the gross pension a month (₹) |
+| `pensionTax` | Pension loan: its tax a month (₹) |
+| `pensionTaxPct` | Pension loan: its tax, % of the pension |
+| `pensionTaxBy` | Pension loan: the tax by (typed, slabs) |
+| `pensionKeep` | Pension loan: the take-home kept a month (₹) |
+| `line1` | Line 1, Guaranteed pension: counted a month (₹) |
+| `assumed` | Stated assumptions used |
 
 ### A sample case that runs
 
@@ -449,6 +462,7 @@ Ids ending `.<fy>` or `.<year>` repeat for each year (e.g. `dscr.2027-28`, `curr
 The page: arthaganit.com/dscr. The input is `DscrCase`.
 
 - `proj` holds one entry for each financial year the loan runs in, "2027-28" style, from the year the loan is drawn to the year of its last instalment.
+- Every year in `proj` gives each of these, 0 where there is none, or the engine asks for it (it never takes a blank as 0): `pbdit`, `assetIncome`, `depreciation`, `nonCash`, `interestOther`, `otherLoansInterest`, `otherLoansPrincipal`, `existingEmis`; and `taxPct` or `taxBy`; `leaseRentals` too when `def.leases` is "yes".
 - `taxBy` is who runs the business: "proprietor", "firm", "company".
 - Give `target` (e.g. `{ "average": 1.5, "minimum": 1.25 }`) to also get the largest loan that meets it.
 
@@ -489,9 +503,17 @@ interface ProjectionYear {
   /** Losses from before the first year, still to be set off (TAX1, D-POL-28): read from the first year that carries it.
    * Never assumed: without it, no loss is brought into the first year (a stated assumption, defaults.json `losses`). */
   lossesBefore?: LossesBefore;
+  /** TAX1c: of the year's profit, the part that is not the business's (rent, which is house property, or interest received):
+   * a business loss brought forward is never set off against it. None: the whole profit is taken as the business's (a
+   * stated assumption, defaults.json `losses`). */
+  nonBusiness?: number;
   /** A firm's partners' pay and interest for the year, already costs in its profit (T13, LAW1b): what the year's Act does
    * not allow is added back to the profit the tax sees (`partnersAddBack`, engine/tax.ts). Not given: within the limits. */
   partners?: Partners;
+  /** T6 (LAW1c): taxes, duties and the employer's PF and gratuity dues unpaid at the return's date, the same one sum on every
+   * year (`Dues`, engine/tax.ts): added back for the tax in the year they are for, deducted in the year they are paid.
+   * Not given: paid on time (the stated assumption `taxedAsBooked`). */
+  dues?: Dues;
   /** DRAW (D-POL-52, 53): what a proprietor takes from the business in the year to live on, out of cash after tax. Never
    * a cost, never in the profit or the tax; it comes off the cash available for the loans on its own line, as money
    * taken home cannot repay a loan. None: nothing taken. */
@@ -501,6 +523,8 @@ interface ProjectionYear {
 interface LossesBefore { business?: { fy: string; amount: number }[]; depreciation?: number; notCounted?: boolean }
 
 interface Partners { pay?: number; interest?: number; ratePct?: number }
+
+interface Dues { amount: number; owed?: string; paid?: string }
 
 interface LoanTerms {
   amount: number;
@@ -736,6 +760,10 @@ interface ReportInput {
   /** T13 (LAW1b), under More options: a firm's partners' pay and interest a year, counted in the fixed costs; the tax adds
    * back what passes the Act's limits for each year (`partnersAddBack`, through the DSCR's plan). Not given: within the limits. */
   partners?: Partners;
+  /** T6 (LAW1c), under More options: taxes, duties and the employer's PF and gratuity dues unpaid at the return's date, one
+   * sum (`Dues`, engine/tax.ts): added back for the tax in the year they are for, deducted in the year paid. Not given: paid
+   * on time, a stated assumption (`taxedAsBooked`). */
+  dues?: Dues;
   /** The cost of the project by head, in rupees; a head not given has none. */
   cost: Partial<Record<HeadId, number>>;
   /** The term loan: its amount and terms. */
@@ -782,9 +810,15 @@ interface ReportInput {
    * first month of sales in a new unit and all year in an expansion; out of the cash and the capital account after tax,
    * never a cost, and taken off the cash available in the DSCR. Ignored for any other borrower. */
   drawingsMonth?: number;
+  /** TAX1 (D-POL-28): an expansion's losses carried in from before its first year (its last return's), each business loss by
+   * the year it arose and the unabsorbed depreciation, set off by the DSCR's plan as it sets off the years' own. Absent, none
+   * is taken: a stated assumption (defaults.json `lossesBefore`). A new unit has none, so it is ignored there. */
+  lossesBefore?: LossesBefore;
 }
 
 interface Partners { pay?: number; interest?: number; ratePct?: number }
+
+interface Dues { amount: number; owed?: string; paid?: string }
 
 /** A head of the project's cost (engine/data/report.json). */
 type HeadId =
@@ -848,7 +882,7 @@ interface RunningTerms {
 
 interface ProductInput { name?: string; unitsMonth?: number; price?: number; unit?: string }
 
-type SchemeInput = PmegpInput | MudraInput;
+type SchemeInput = PmegpInput | PmfmeInput | MudraInput;
 
 interface PmegpInput { id: 'pmegp'; category?: Category; area?: Area; activity?: Activity; confirmed?: boolean }
 
@@ -857,6 +891,8 @@ type Category = 'general' | 'special';
 type Area = 'urban' | 'rural';
 
 type Activity = 'manufacturing' | 'service';
+
+interface PmfmeInput { id: 'pmfme'; state?: string; district?: string; odopProduct?: string; odop?: boolean; confirmed?: boolean }
 
 interface MudraInput { id: 'mudra'; tarunRepaid?: boolean }
 
@@ -875,6 +911,8 @@ type FixedHeadId =
   | 'repairs' // Repairs and maintenance
   | 'insurance' // Insurance
   | 'admin' // Admin and other overheads;
+
+interface LossesBefore { business?: { fy: string; amount: number }[]; depreciation?: number; notCounted?: boolean }
 ```
 
 ### Readings you may expect
@@ -977,6 +1015,13 @@ interface CmaInput {
    * ahead as given; their tax adds back what passes the Act's limits for the year (`partnersAddBack`, engine/tax.ts). Not
    * given: within the limits, a stated assumption (`taxedAsBooked`). */
   partners?: Partners;
+  /** T6 (LAW1c), under More options: taxes, duties and the employer's PF and gratuity dues unpaid at the return's date, one
+   * sum (`Dues`, engine/tax.ts): added back for the tax in the year they are for, deducted in the year paid. Not given: paid
+   * on time, a stated assumption (`taxedAsBooked`). */
+  dues?: Dues;
+  /** TAX1, under More options: the losses the latest return carries forward into the estimate's year, each business loss
+   * with the year it arose; the books' loss is not the return's, so none is taken from the audited years without it. */
+  lossesBefore?: LossesBefore;
 }
 
 /** The CMA's years: three audited (a1 oldest, a3 latest), this year's estimate, next year's projection. */
@@ -1011,6 +1056,10 @@ type HeadId =
   | 'otherCa' // Other current assets;
 
 interface Partners { pay?: number; interest?: number; ratePct?: number }
+
+interface Dues { amount: number; owed?: string; paid?: string }
+
+interface LossesBefore { business?: { fy: string; amount: number }[]; depreciation?: number; notCounted?: boolean }
 ```
 
 ### Readings you may expect
@@ -1101,6 +1150,9 @@ interface ProjInput extends ProjLevers {
   /** T13 (LAW1b): a firm's partners' pay and interest a year, already in the books' costs, held ahead as given; the tax adds
    * back what passes the Act's limits for the year (`partnersAddBack`). Not given: within the limits, a stated assumption. */
   partners?: Partners;
+  /** T6 (LAW1c): taxes, duties and the employer's PF and gratuity dues unpaid at the return's date, one sum (`Dues`,
+   * engine/tax.ts): back for the tax in the year they are for, off in the year paid. Not given: paid on time. */
+  dues?: Dues;
   /** The term loans' rate, per cent a year, in place of the books'. */
   tlRatePct?: number;
   /** The monthly instalment on all the term loans, in rupees: with it they follow their own schedule (engine/schedule.ts). */
@@ -1162,6 +1214,8 @@ type HeadId =
   | 'otherCa' // Other current assets;
 
 interface Partners { pay?: number; interest?: number; ratePct?: number }
+
+interface Dues { amount: number; owed?: string; paid?: string }
 ```
 
 ### Readings you may expect
@@ -1269,7 +1323,7 @@ interface ArchitectInput {
   balcony?: boolean;
   /** The rooms added to the programme (R2b), each at most once: a pooja room, a study, a utility, a store; absent, none. */
   extras?: ExtraKind[];
-  /** For a new house: the plot's two sides in metres, the longer one its length; else the plot is the outline with the rule's margins. */
+  /** For a new house or a commercial building (EST10b): the plot's two sides in metres, the longer one its length; else the plot is the outline with the rule's margins. */
   plot?: { l: number; b: number };
   /** For a new house: the city's sewer reaches the plot, so a sewer connection takes the septic tank's place. */
   sewer?: boolean;
@@ -1277,9 +1331,23 @@ interface ArchitectInput {
   lift?: boolean;
   /** For a new house or an extension: the kg of steel a sq ft, over the rule's; Professional's (UX-39.2). */
   steel?: number;
+  /** For a factory shed (EST9): the workers on its largest shift, for its toilets and water; and its width across the frames, Professional's. */
+  workers?: number;
+  widthM?: number;
+  /** For a commercial building (EST10): what it holds; and its basements, Professional's, over the parking's (the floors, the
+   * area of all floors above the ground, the floor-to-floor height as heightM and the lift as lift). */
+  holds?: Holds;
+  basements?: number;
+  /** For a commercial building, Professional's over the rules (EST10b): the car spaces, the columns' spacing in metres, the stairs,
+   * the outer walls' share of glass and the common areas' share of the area, each a share from 0 to 1. */
+  cars?: number;
+  bayM?: number;
+  stairs?: number;
+  glassShare?: number;
+  commonsShare?: number;
 }
 
-type WorkKind = 'build' | 'extend' | 'renovate' | 'interiors';
+type WorkKind = 'build' | 'extend' | 'renovate' | 'interiors' | 'factory' | 'commercial';
 
 type Part = 'kitchen' | 'bathrooms' | 'paint';
 
@@ -1290,6 +1358,8 @@ type Level = 1 | 2 | 3 | 4 | 5;
 type SizeWord = 'compact' | 'medium' | 'above' | 'spacious';
 
 type ExtraKind = 'pooja' | 'study' | 'utility' | 'store';
+
+type Holds = 'shops' | 'offices' | 'both';
 ```
 
 ### Readings you may expect

@@ -6,9 +6,9 @@
  * lender-check.ts works every change a second way; nothing is returned unless both agree. Nothing here changes the verdict.
  */
 import DATA from './data/dscr.json';
-import { amortization, pastBase, pastInterest, planStatement, type PastYear, type Definition, type Needs, type Blocked, type Plan, type ProjectionYear, type LoanInput, type Row, type Without } from './dscr';
-import { planCheck } from './dscr-check';
-import { allBorrowingsCheck, auditedCheck, cashCheckTotal, promotersCheck, rateCheck, stressCheck, wcBooksCheck } from './lender-check';
+import { amortization, lowestOf, pastBase, pastInterest, planStatement, shortfall, type Limit, type Target, type PastYear, type Definition, type Needs, type Blocked, type Plan, type ProjectionYear, type LoanInput, type Row, type Without } from './dscr';
+import { planCheck, type CheckResult } from './dscr-check';
+import { allBorrowingsCheck, auditedCheck, iscrCheck, cashCheckTotal, promotersCheck, rateCheck, stressCheck, wcBooksCheck } from './lender-check';
 import { fyOf, type LoanTerms } from './loan';
 import { least } from './util';
 
@@ -145,14 +145,17 @@ const halve = (f: (x: number) => number, lo: number, hi: number): number => {
 };
 const near = (a: number | undefined, b: number) => a !== undefined && Math.abs(a - b) <= 1e-6;
 
-export function breakPoints(proj: ProjectionYear[], loan: LoanInput, def: Definition, bench: number, start?: string, ask: { depreciation?: boolean } = {}): BreakPoints | Needs | Blocked | undefined {
+/** `ask.skip`: a year that sets no reading (a new unit's part first year of sales, D-POL-58): the lowest year is read
+ * among the others, as the report's own `lowest` is. */
+export function breakPoints(proj: ProjectionYear[], loan: LoanInput, def: Definition, bench: number, start?: string, ask: { depreciation?: boolean; skip?: string } = {}): BreakPoints | Needs | Blocked | undefined {
   const base = planStatement(proj, loan, def, start);
   if ('needs' in base || 'blocked' in base) return base;
-  const low = base.statement.minimum;
+  const minOf = (s: { rows: { fy: string; counted: boolean; dscr?: number }[]; minimum?: { dscr: number; fy: string } }) => (ask.skip ? lowestOf(s.rows, ask.skip) : s.minimum);
+  const low = minOf(base.statement);
   if (!low) return undefined;
   const row = base.statement.rows.find((r) => r.fy === low.fy) as Row, headroom = row.available - bench * row.service;
   const out: BreakPoints = { fy: low.fy, dscr: low.dscr, bench, available: row.available, service: row.service, headroom };
-  const lowest = (p: Plan | Needs | Blocked) => ('statement' in p ? p.statement.minimum?.dscr : undefined);
+  const lowest = (p: Plan | Needs | Blocked) => ('statement' in p ? minOf(p.statement)?.dscr : undefined);
   const yearOf = (p: Plan | Needs | Blocked) => ('statement' in p ? p.statement.rows.find((r) => r.fy === low.fy)?.dscr : undefined);
   const years = used(proj, start), terms = loan as LoanTerms;
 
@@ -178,11 +181,11 @@ export function breakPoints(proj: ProjectionYear[], loan: LoanInput, def: Defini
     if (g(up) >= 0) {
       // Worked a second way (rule 15, review of #327): the closed-form plan at the rate raised by the whole range still
       // meets bench in its lowest year, or the reading is withheld.
-      const back = planCheck(years, rateRaised(loan, up) as LoanTerms, def).minimum?.dscr;
+      const back = minOf(planCheck(years, rateRaised(loan, up) as LoanTerms, def))?.dscr;
       if (back === undefined || (back < bench && !near(back, bench))) return blocked('the rate rise the plan can take');
       out.rate = { beyond: up };
     } else {
-      const points = halve(g, 0, up), back = planCheck(years, rateRaised(loan, points) as LoanTerms, def).minimum?.dscr;
+      const points = halve(g, 0, up), back = minOf(planCheck(years, rateRaised(loan, points) as LoanTerms, def))?.dscr;
       if (!near(back, bench)) return blocked('the rate rise the plan can take');
       out.rate = { points };
     }
@@ -196,8 +199,8 @@ export function breakPoints(proj: ProjectionYear[], loan: LoanInput, def: Defini
     const k = (t: number) => (lowest(planStatement(taxed(t), loan, def, start)) ?? NaN) - bench;
     if (k(0) >= 0 && k(100) < 0) {
       const pct = halve(k, 0, 100), c = planCheck(used(taxed(pct), start), terms, def);
-      if (!near(c.minimum?.dscr, bench)) return blocked('the tax rate the plan can take');
-      out.tax = { pct, fy: (c.minimum as { fy: string }).fy };
+      if (!near(minOf(c)?.dscr, bench)) return blocked('the tax rate the plan can take');
+      out.tax = { pct, fy: (minOf(c) as { fy: string }).fy };
     }
   }
 
@@ -209,14 +212,76 @@ export function breakPoints(proj: ProjectionYear[], loan: LoanInput, def: Defini
     const m = (u: number) => (lowest(planStatement(cut(u), loan, def, start)) ?? NaN) - bench;
     if (m(1) >= 0) {
       const at = lowest(planStatement(cut(1), loan, def, start)) as number, c = planCheck(used(cut(1), start), terms, def);
-      if (!near(c.minimum?.dscr, at)) return blocked('the depreciation the plan can do without');
-      out.depreciation = { nil: at, fy: (c.minimum as { fy: string }).fy };
+      if (!near(minOf(c)?.dscr, at)) return blocked('the depreciation the plan can do without');
+      out.depreciation = { nil: at, fy: (minOf(c) as { fy: string }).fy };
     } else {
       const u = halve(m, 0, 1), c = planCheck(used(cut(u), start), terms, def);
-      if (!near(c.minimum?.dscr, bench)) return blocked('the depreciation the plan can do without');
-      const fy = (c.minimum as { fy: string }).fy, was = years.find((p) => p.fy === fy);
+      if (!near(minOf(c)?.dscr, bench)) return blocked('the depreciation the plan can do without');
+      const fy = (minOf(c) as { fy: string }).fy, was = years.find((p) => p.fy === fy);
       out.depreciation = { pct: 100 * u, by: u * (was ? dep(was) : 0), fy, varies: years.some((p) => dep(p) !== dep(years[0])) };
     }
+  }
+  return out;
+}
+
+/**
+ * ANSWER2b (review of ANSWER2, 04-12-2026): the room in the whole answer, not the lowest year's alone. The answer carries
+ * while the statement meets every benchmark set (`shortfall`: no counted year dry, the lowest year, the average and the
+ * average without a last part year, D-POL-25), and the average can give way before the lowest year does. Only while it
+ * carries. `pbdit`: the share by which every year's profit before interest, depreciation and tax (each year used with one
+ * above nil) may fall together, its tax worked again, before the answer turns, and `limit`, the test that gives way first.
+ * `rate`: the rise in the new loans' rate, in points, at which the answer turns, and the test that gives way; `beyond` when
+ * it still carries at `lender.breaks.rateUpTo`. Each is found by halving a range on the engine's plan, then put back
+ * through dscr-check.ts's planCheck: its test that gave way must stand at its benchmark (a dry year's cash at nil), and
+ * `beyond` must meet every benchmark there too.
+ */
+export interface AnswerBreaks {
+  pbdit?: { pct: number; limit: Limit };
+  rate?: { points: number; limit: Limit } | { beyond: number };
+}
+
+/** The closed-form check read by the same test as the statement. */
+const checkMisses = (c: CheckResult, t: Target) => shortfall({ rows: c.rows as unknown as Row[], minimum: c.minimum, average: c.average, without: c.without as Without | undefined, notes: [] }, t);
+/** Whether the check's figure for the test that gave way stands at what it needs: a ratio to 1e-6, a dry year's cash to a paisa. */
+function atBench(c: CheckResult, l: Limit, t: Target): boolean {
+  if (l.kind === 'cash') { const v = c.rows.find((r) => r.fy === l.fy)?.available; return v !== undefined && Math.abs(v) <= 0.01; }
+  if (l.kind === 'minimum') return near(c.minimum?.dscr, t.minimum as number);
+  return near(l.part ? c.without?.average : c.average, t.average as number);
+}
+
+export function answerBreaks(proj: ProjectionYear[], loan: LoanInput, def: Definition, target: Target, start?: string): AnswerBreaks | Needs | Blocked | undefined {
+  if (target.minimum === undefined && target.average === undefined) return undefined;
+  const base = planStatement(proj, loan, def, start);
+  if ('needs' in base || 'blocked' in base) return base;
+  if (!base.statement.minimum || shortfall(base.statement, target)) return undefined;
+  const years = used(proj, start), terms = loan as LoanTerms, out: AnswerBreaks = {};
+  // A plan that stops (needs or blocked) counts as turned, so the search never passes a point it cannot read.
+  const misses = (p: Plan | Needs | Blocked): Limit | undefined => ('statement' in p ? shortfall(p.statement, target) : { kind: 'cash', fy: '' });
+
+  // Every year's profit cut by the same share u: 0 as entered, 1 none at all. Less profit only lowers each year's cash (the
+  // tax falls by less than the profit), so the answer turns once and stays turned.
+  const cut = (u: number) => proj.map((p) => (years.includes(p) && (p.pbdit as number) > 0 ? { ...p, pbdit: (p.pbdit as number) * (1 - u) } : p));
+  const plan = (u: number) => planStatement(cut(u), loan, def, start);
+  const u = least(0, 1, (x) => misses(plan(x)) !== undefined);
+  if (u !== undefined) {
+    // The search ends between two points 1e-12 apart: read the test that gave way just past them.
+    const limit = (misses(plan(u)) ?? misses(plan(Math.min(1, u + 1e-9)))) as Limit;
+    if (limit.kind === 'cash' && !limit.fy) return blocked('the fall in profit the answer can take');
+    if (!atBench(planCheck(used(cut(u), start), terms, def), limit, target)) return blocked('the fall in profit the answer can take');
+    out.pbdit = { pct: 100 * u, limit };
+  }
+
+  // The new loans' rate raised: more interest, a larger instalment, less tax; the answer turns once.
+  const up = LENDER.breaks.rateUpTo, raised = (d: number) => planStatement(proj, rateRaised(loan, d), def, start);
+  const points = least(0, up, (d) => misses(raised(d)) !== undefined);
+  if (points === undefined) {
+    // Worked a second way: the closed-form plan with the whole range added still meets every benchmark set.
+    if (checkMisses(planCheck(years, rateRaised(loan, up) as LoanTerms, def), target)) return blocked('the rate rise the answer can take');
+    out.rate = { beyond: up };
+  } else {
+    const limit = (misses(raised(points)) ?? misses(raised(Math.min(up, points + 1e-9)))) as Limit;
+    if ((limit.kind === 'cash' && !limit.fy) || !atBench(planCheck(years, rateRaised(loan, points) as LoanTerms, def), limit, target)) return blocked('the rate rise the answer can take');
+    out.rate = { points, limit };
   }
   return out;
 }
@@ -236,6 +301,44 @@ export function allBorrowings(proj: ProjectionYear[], loan: LoanInput, def: Defi
   if ('needs' in r || 'blocked' in r) return r;
   const check = allBorrowingsCheck(base, def), s = summary(r);
   return same(s.average, check.average) && same(s.minimum?.dscr, check.minimum?.dscr) ? s : blocked('the DSCR over all borrowings');
+}
+
+/** ISCR (Rahul, 14-12-2026; docs/SEO-PLAN.md tradeoff 4): a year's interest service cover, the cash before interest for
+ * every rupee of interest charged. `cash`: profit after tax with depreciation, other non-cash charges and every interest
+ * charged added back, less a proprietor's drawings; `interest`: every interest charged, the term loans' (new and running,
+ * any added to a loan too) and working capital's, and an EMI typed as one sum counted whole, its interest not known (errs
+ * low). */
+export interface IscrYear { fy: string; cash: number; interest: number; iscr: number }
+/** `whole`: some year counts an EMI typed as one sum whole as interest. */
+export interface Iscr { years: IscrYear[]; average: number; minimum: { iscr: number; fy: string }; whole: boolean }
+
+/**
+ * ISCR (engine/data/dscr.json `lender.iscr`): the interest service cover in each year of the new loans' life with interest
+ * charged (the holiday's years too), its lowest year and its average (total cash ÷ total interest, or the mean of the
+ * years under the definition's `average`). From the plan's profit; worked a second way from dscr-check.ts's closed forms by
+ * `iscrCheck`, and withheld when the two disagree. Lenders set their own level, so it has no verdict and never changes the
+ * DSCR's. `skip` (ISCR2, the project report's part first year, FIND2, D-POL-58): a year shown and counted in the average
+ * that sets no lowest, as the report's lowest DSCR; the lowest of all years when it is the only one.
+ */
+export function iscr(proj: ProjectionYear[], loan: LoanInput, def: Definition, start?: string, o: { skip?: string } = {}): Iscr | Needs | Blocked | undefined {
+  const p = planStatement(proj, loan, def, start);
+  if ('needs' in p || 'blocked' in p) return p;
+  const split = new Map(p.split.map((s) => [s.fy, s])), fig = new Map(p.years.map((y) => [y.fy, y]));
+  const years = p.profit.flatMap((x) => {
+    const y = fig.get(x.fy), emis = y?.existingEmis ?? 0, mine = x.interestNew > 0 || (split.get(x.fy)?.principalNew ?? 0) > 0;
+    const interest = x.interestTL + x.interestOther + emis;
+    if (!mine || !(interest > 0)) return [];
+    const cash = x.pat + x.depreciation + x.nonCash + x.interestTL + x.interestOther + (y?.drawings ?? 0);
+    return [{ fy: x.fy, cash, interest, iscr: cash / interest, emis }];
+  });
+  if (!years.length) return undefined;
+  const average = def.average === 'mean' ? years.reduce((t, y) => t + y.iscr, 0) / years.length : years.reduce((t, y) => t + y.cash, 0) / years.reduce((t, y) => t + y.interest, 0);
+  const judged = years.filter((y) => y.fy !== o.skip), low = (judged.length ? judged : years).reduce((a, b) => (b.iscr < a.iscr ? b : a));
+  const check = iscrCheck(used(proj, start), loan as LoanTerms, def, o.skip);
+  const agree = check.years.length === years.length && years.every((y, i) => y.fy === check.years[i].fy && money(y.cash, check.years[i].cash) && money(y.interest, check.years[i].interest))
+    && same(average, check.average) && same(low.iscr, check.minimum?.iscr) && low.fy === check.minimum?.fy;
+  if (!agree) return blocked('the interest service cover');
+  return { years: years.map(({ fy, cash, interest, iscr: r }) => ({ fy, cash, interest, iscr: r })), average, minimum: { iscr: low.iscr, fy: low.fy }, whole: years.some((y) => y.emis > 0) };
 }
 
 /**

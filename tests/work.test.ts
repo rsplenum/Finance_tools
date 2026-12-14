@@ -33,6 +33,17 @@ const dscrR = (s: number, v: number) => {
   const pbt = s * (1 - v / 100) - 1800000 - 420000 - 20000 - 227083.33 - 55000;
   return (pbt - (pbt > 0 ? pbt * 0.312 : 0) + 420000 + 20000 + 227083.33) / 727083.33;
 };
+/** Case R's 2026-27 current ratio by hand (CONV2), sales `s`, `n` equal-principal instalments after a holiday of `m`
+ * months (interest paid), variable costs `v`%: stock and creditors 30 days of the variable costs, debtors 30 days of
+ * sales; cash 4,40,000 (depreciation and preliminary added back; the promoters' margin moves with the stock and debtors,
+ * so cash moves only with the profit) + the profit after tax − the year's principal; current liabilities the limit's
+ * 5,00,000, the creditors and the next year's principal, 12 instalments. The year's interest is charged on each month's
+ * opening balance: (12 × 25,00,000 − the instalment × (0 + 1 + … + (11 − m))) × 10% ÷ 12. */
+const crR = (s: number, n = 60, v = 65, m = 0) => {
+  const k = 30 / 365, p = 2500000 / n, i = ((12 * 2500000 - (p * (11 - m) * (12 - m)) / 2) * 0.1) / 12, pbt = s * (1 - v / 100) - 2295000 - i;
+  const cash = 440000 + (pbt > 0 ? pbt * 0.688 : pbt) - (12 - m) * p;
+  return ((v / 100) * k * s + k * s + cash) / (500000 + (v / 100) * k * s + 12 * p);
+};
 /** Case P by hand over its five years, 2026-27 to 2030-31 (D-POL-47), never through the engine:
  * - PMEGP's margin money, 25% of its cost: 26,00,000 of building and machinery, 50,000 of preliminary expenses and one
  *   cycle of working capital, the debtors at 30 days of the first year's running sales or the 3,00,000 limit if more
@@ -47,31 +58,47 @@ const dscrR = (s: number, v: number) => {
  *   × (f − 25%): the margin money is 25% of the cost it was worked on, so it takes 25% of each head's typed cost off the
  *   tax's cost (CONV1, s.39(1)(d) and (3)); the books keep the whole.
  * - The loan's interest: January to March 2027 on L, 2.5% of L; then 48 equal instalments of L ÷ 48 from April 2027, a
- *   year's interest (12 L − (66, 210, 354, 498) × L ÷ 48) × 10% ÷ 12. The limit's: 33,000 a year, 8,250 for three months.
+ *   year's interest (12 L − (66, 210, 354, 498) × L ÷ 48) × 10% ÷ 12. The limit's: 8,250 for three months, then 33,000 a
+ *   year times the year's use over the first year's, the limit moving with the gap it funds (CONV3, D-POL-72).
  * - Fixed costs 3,00,000 for three months, then 12,60,000 growing 5%; preliminary 50,000 ÷ 5 = 10,000 a year.
  * - Tax 31.2% (a firm) on the profit before tax + books − tax depreciation, a loss carried and set off the next year.
+ * - The current ratio (CONV2), judged from 2027-28 (D-POL-49): current assets less current liabilities is the long-term
+ *   money less the fixed assets, so it is the net worth (the promoters' cost of the project less the loan sanctioned, the
+ *   margin money, the profits after tax) + the loan left − the next year's principal (12 instalments) − the net block
+ *   (land and f × the building and machinery, less the books' depreciation) − the preliminary expenses left; current
+ *   liabilities are the limit (grown with the use), the creditors (30 days of the variable cost) and that principal.
+ *   The cost is 28,50,000 + the interest before the first sale + the debtors' cycle above the 3,00,000 limit.
  * - Interest cover = (PBT + interest) ÷ interest. The DSCR (the common method) = (PAT + depreciation + 10,000 + the
  *   loan's interest) ÷ (principal + the loan's interest); the average by totals over the four years of instalments.
  * `use` by year (the last typed holds), `v` the variable cost %, `loan` the sanctioned loan. */
 const handP = ({ units = 50000, price = 150, use = [60, 70, 80], v = 70, loan = 2400000 } = {}) => {
   const run = (k: number) => (units * use[Math.min(k, use.length - 1)] * price) / 100;
-  const L = loan - 0.25 * (2650000 + Math.max((run(0) * 30) / 365, 300000)), p = L / 48, f = 1 + (0.025 * L) / 2600000;
+  const D0 = Math.max((run(0) * 30) / 365, 300000), L = loan - 0.25 * (2650000 + D0), p = L / 48, f = 1 + (0.025 * L) / 2600000;
   const books = [90000, 347250, 298087.5, 256006.875, 219975.09375].map((d) => d * f);
   const taxDep = [180000, 334500, 287175, 246663.75, 211972.6875].map((d) => d * (f - 0.25));
   const tl = [0.025 * L, ...[66, 210, 354, 498].map((s) => ((12 * L - s * p) * 0.1) / 12)];
   let carried = 0, available = 0, service = 0;
-  const dscr: number[] = [], ic: number[] = [];
+  const dscr: number[] = [], ic: number[] = [], pat: number[] = [];
   for (let k = 0; k < 5; k++) {
-    const sales = k ? run(k) : (run(0) * 3) / 12, fixed = k ? 1200000 * 1.05 ** k : 300000, wc = k ? 33000 : 8250;
+    // CONV3 (D-POL-72): the limit moves with the use, as the gap it funds does, against the first year's; its interest with it.
+    const sales = k ? run(k) : (run(0) * 3) / 12, fixed = k ? 1200000 * 1.05 ** k : 300000, wc = k ? (33000 * use[Math.min(k, use.length - 1)]) / use[0] : 8250;
     const pbt = sales * (1 - v / 100) - fixed - books[k] - 10000 - tl[k] - wc, profit = pbt + books[k] - taxDep[k];
     const set = Math.min(carried, Math.max(0, profit));
     carried += Math.max(0, -profit) - set;
     const a = pbt - 0.312 * Math.max(0, profit - set) + books[k] + 10000 + tl[k], s = (k ? 12 * p : 0) + tl[k];
     ic.push((pbt + tl[k] + wc) / (tl[k] + wc));
+    pat.push(pbt - 0.312 * Math.max(0, profit - set));
     dscr.push(a / s);
     if (k) { available += a; service += s; }
   }
-  return { L, dscr, ic, average: available / service };
+  const cr = [NaN];
+  for (let k = 1; k < 5; k++) {
+    const worth = 2850000 + 0.025 * L + D0 - 300000 - loan + (loan - L) + pat.slice(0, k + 1).reduce((a, b) => a + b, 0);
+    const due = k <= 3 ? 12 * p : 0, block = 200000 + 2600000 * f - books.slice(0, k + 1).reduce((a, b) => a + b, 0);
+    const cl = (300000 * use[Math.min(k, use.length - 1)]) / use[0] + ((v / 100) * run(k) * 30) / 365 + due;
+    cr.push((cl + worth + L - 12 * p * k - due - block - (50000 - 10000 * (k + 1))) / cl);
+  }
+  return { L, dscr, ic, cr, average: available / service };
 };
 const partFirst = (x: ReportInput) => diagnose(projectReport(x) as Report, x).checks.find((c) => c.id === 'interestCover')!.partFirst;
 
@@ -82,45 +109,64 @@ describe('Make it work on case R at ₹70,00,000 (D-UX-249, D-UX-250)', () => {
     expect(w.held.map((h) => h.cause)).toEqual(['earns', 'cushion']);
     // 2026-27's loss of 72,083.33, all depreciation, is set off in 2027-28 (TAX1): tax 36,764 for 59,254, so 2027-28 reads
     // 1.05 (1.02 before) and its cash is short by 1,75,955 − 22,490 = 1,53,465.
-    expect(w.years.map((y) => (y.dscr as number).toFixed(2))).toEqual(['0.82', '1.05', '1.24', '1.54', '1.92']);
+    // CONV3: the limit grows with sales 10% a year, so the later years read lower (tests/home-story.test.ts works them).
+    expect(w.years.map((y) => (y.dscr as number).toFixed(2))).toEqual(['0.82', '1.05', '1.23', '1.52', '1.89']);
     expect(dscrR(7000000, 65).toFixed(4)).toBe((w.years[0].dscr as number).toFixed(4));
-    expect([w.cash?.fy, Math.round(w.cash?.need as number)]).toEqual(['2027-28', 153465]);
+    // The rise, 50,000 in 2027-28, is borrowed (CONV3): that year's cash is short by 1,53,465 − 50,000 + 5,500 − 1,716 =
+    // 1,07,249, so the lowest is now 2026-27's, by hand: the promoters' 8,75,342.47, the loan 25,00,000 and the limit
+    // 5,00,000, the loss −72,083.33 with 4,40,000 of depreciation and preliminary back, less 33,00,000 of assets and
+    // preliminary, 5,75,342.47 of debtors (stock and creditors cancel) and 5,00,000 of principal: −1,32,083.33.
+    expect([w.cash?.fy, Math.round(w.cash?.need as number)]).toEqual(['2026-27', 132083]);
   });
 
-  it('keeps the loan with more sales: ₹82,11,000 in 2026-27, a plant selling ₹1,41,43,206 at full use', () => {
+  it('keeps the loan with more sales: ₹91,21,000 in 2026-27, a plant selling ₹1,57,10,655 at full use', () => {
     const s = way(w.keep, 'sales');
-    expect([s.change.sales, s.ask]).toEqual([8211000, { id: 'plantSales', need: 14143206 }]);
-    // D-UX-250 by hand: 12,11,000 × 35% more profit, PBT 3,51,766.67, tax 1,09,751.20: 9,09,098.80 ÷ 7,27,083.33.
-    expect(dscrR(8211000, 65)).toBeCloseTo(909098.8 / 727083.33, 6);
-    expect(check(withChange(R, s.change), 'dscrLowest')).toBeCloseTo(dscrR(8211000, 65), 6);
-    expect(dscrR(8204000, 65)).toBeLessThan(1.25); // +17.2%, one tenth less
-    expect((8211000 * 1.1 ** 4) / 0.85).toBeCloseTo(14143206, 0); // the busiest year, 2030-31, at 85%
+    expect([s.change.sales, s.ask]).toEqual([9121000, { id: 'plantSales', need: 15710655 }]);
+    // CONV2: the current ratio holds it now, the next year's principal in current liabilities (the lowest DSCR
+    // before CONV2): 0.317649 S ≥ 28,95,193.33, S = 91,14,432.79 (tests/viable.test.ts's header); on the 0.1% steps
+    // +30.3%, 91,21,000, reads 1.10140 by hand; +30.2%, 91,14,000, 1.09991.
+    expect([crR(9121000).toFixed(5), crR(9114000).toFixed(5)]).toEqual(['1.10140', '1.09991']);
+    expect(check(withChange(R, s.change), 'currentRatio')).toBeCloseTo(crR(9121000), 9);
+    expect(check({ ...R, sales: 9114000 }, 'currentRatio')).toBeCloseTo(crR(9114000), 9);
+    expect(check(withChange(R, s.change), 'dscrLowest')).toBeCloseTo(dscrR(9121000, 65), 6);
+    expect(dscrR(9121000, 65)).toBeGreaterThan(1.25);
+    expect(Math.ceil((9121000 * 1.1 ** 4) / 0.85)).toBe(15710655); // the busiest year, 2030-31, at 85%
   });
 
-  it('or some more sales with a longer repayment: ₹76,37,000 and 84 instalments', () => {
+  it('or some more sales with a longer repayment: ₹76,65,000 and 120 instalments', () => {
     const s = way(w.keep, 'salesLonger'), x = withChange(R, s.change);
-    expect([s.change.sales, s.change.instalments, s.ask]).toEqual([7637000, 84, { id: 'plantSales', need: 15916955 }]);
-    // By hand: 25,00,000 ÷ 84 a month; interest (12 × 25,00,000 − 29,761.90 × 66) × 10% ÷ 12 = 2,33,630.95, with the
-    // limit's 2,88,630.95; EBIT 35% × 76,37,000 − 18,00,000 − 4,40,000 = 4,32,950 (76,30,000: 4,30,500).
-    expect(check(x, 'interestCover')).toBeCloseTo(432950 / 288630.95, 6);
-    expect((432950 / 288630.95).toFixed(5)).toBe('1.50001');
-    expect((430500 / 288630.95).toFixed(4)).toBe('1.4915');
-    // DSCR: PBT 1,44,319.05, PAT 99,291.51; (99,291.51 + 4,40,000 + 2,33,630.95) ÷ (3,57,142.86 + 2,33,630.95).
-    expect(check(x, 'dscrLowest')).toBeCloseTo((144319.05 * 0.688 + 440000 + 233630.95) / (357142.86 + 233630.95), 5);
-    expect((7637000 * 1.1 ** 6) / 0.85).toBeCloseTo(15916955, 0); // seven years now, the busiest 2032-33
+    expect([s.change.sales, s.change.instalments, s.ask]).toEqual([7665000, 120, { id: 'plantSales', need: 21263141 }]);
+    // CONV2: ₹76,37,000 and 84 before; a shorter repayment now puts a larger year's principal in current liabilities, so
+    // at 108 instalments 76,65,000 misses the current ratio (1.09937 by hand). At 120 the interest cover holds it, by hand:
+    // 25,00,000 ÷ 120 a month; interest (12 × 25,00,000 − 20,833.33 × 66) × 10% ÷ 12 = 2,38,541.67, with the limit's
+    // 2,93,541.67; EBIT 35% × 76,65,000 − 18,00,000 − 4,40,000 = 4,42,750 (76,58,000, a tenth less: 4,40,300).
+    expect(check(x, 'interestCover')).toBeCloseTo(442750 / 293541.67, 6);
+    expect([(442750 / 293541.67).toFixed(5), (440300 / 293541.67).toFixed(5)]).toEqual(['1.50830', '1.49996']);
+    expect(check({ ...R, sales: 7658000, loan: { ...R.loan, instalments: 120 } }, 'interestCover')).toBeCloseTo(440300 / 293541.67, 6);
+    expect(check(x, 'currentRatio')).toBeCloseTo(crR(7665000, 120), 9);
+    expect([crR(7665000, 108).toFixed(5), misses({ ...R, sales: 7665000, loan: { ...R.loan, instalments: 108 } })]).toEqual(['1.09937', ['currentRatio']]);
+    expect(Math.ceil((7665000 * 1.1 ** 9) / 0.85)).toBe(21263141); // ten years now, the busiest 2035-36
   });
 
-  it('or variable costs of 58.9%: by hand 1.2533, and 1.2467 at 59.0%', () => {
+  it('or variable costs of 51.2%: a current ratio of 1.1007 by hand, and 1.0969 at 51.3%', () => {
+    // CONV2: the current ratio holds it now (58.9% before CONV2, by the lowest DSCR, which reads 1.76 here).
     const v = way(w.keep, 'variable');
-    expect(v.change).toEqual({ variablePct: 58.9 });
-    expect(dscrR(7000000, 58.9).toFixed(4)).toBe('1.2533');
-    expect(dscrR(7000000, 59).toFixed(4)).toBe('1.2467');
-    expect(check(withChange(R, v.change), 'dscrLowest')).toBeCloseTo(dscrR(7000000, 58.9), 6);
+    expect(v.change).toEqual({ variablePct: 51.2 });
+    expect([crR(7000000, 60, 51.2).toFixed(4), crR(7000000, 60, 51.3).toFixed(4)]).toEqual(['1.1007', '1.0969']);
+    expect(check(withChange(R, v.change), 'currentRatio')).toBeCloseTo(crR(7000000, 60, 51.2), 9);
+    expect(check({ ...R, variablePct: 51.3 }, 'currentRatio')).toBeCloseTo(crR(7000000, 60, 51.3), 9);
+    expect(check(withChange(R, v.change), 'dscrLowest')).toBeCloseTo(dscrR(7000000, 51.2), 6);
   });
 
-  it('changes the loan by fix.ts: ₹9,35,000 over the typed 5 years, or ₹10,03,000 over 3', () => {
-    expect(w.change.map((c) => [c.id, c.change.amount, c.change.instalments])).toEqual([['fix', 935000, undefined], ['fix', 1003000, 36]]);
-    expect(w.change.map((c) => c.promotersMore)).toEqual([1565000, 1497000]);
+  it('changes the loan by fix.ts: ₹9,35,000 over the typed 5 years; 3 years no longer asks less', () => {
+    expect(w.change.map((c) => [c.id, c.change.amount, c.change.instalments])).toEqual([['fix', 935000, undefined]]);
+    expect(w.change.map((c) => c.promotersMore)).toEqual([1565000]);
+    // CONV2 (₹10,03,000 over 36 before, by the interest cover): over 36 a third of the loan L falls due within a year. By
+    // hand the profit before tax is 1,55,000 − 0.0847222 L, cash 4,40,000 + its 68.8% − L ÷ 3, so the current ratio needs
+    // 9,49,315.07 + 4,40,000 + 0.688 (1,55,000 − 0.0847222 L) − L ÷ 3 ≥ 1.10 × (8,73,972.60 + L ÷ 3): L ≤ 5,34,585.21 ÷
+    // 0.758289 = 7,04,988.84. Giving up 71.8% of the loan against the 5 years' 62.6%, it is the costlier fix, so not shown.
+    expect(((949315.07 + 440000 + 0.688 * 155000 - 1.1 * 873972.6) / (0.688 * 0.0847222 + 1 / 3 + 1.1 / 3)).toFixed(0)).toBe('704989');
+    expect([misses(withChange(R, { amount: 704000, instalments: 36 })), misses(withChange(R, { amount: 705000, instalments: 36 }))]).toEqual([[], ['currentRatio']]);
   });
 
   it('sets aside, each with what stays short, the ways that do not reach', () => {
@@ -139,9 +185,13 @@ describe('Make it work on case P at ₹150 a unit (D-UX-249: the price and the p
   it('says more use cannot reach, then a price of ₹179.86 at 85% use', () => {
     // D-POL-47: at 85% in every year interest cover now meets, 1.6542 in 2027-28 by hand (its part year shown, 1.5850),
     // the interest before the first sale in the assets; only the DSCRs stay short, the average 0.93795 and 2030-31 0.82693 (0.98877 and 0.86598 before CONV1).
-    // It was ['dscrAverage', 'dscrLowest', 'interestCover'] while the part year was judged.
-    expect(w.useCannot?.still).toEqual(['dscrAverage', 'dscrLowest']);
+    // It was ['dscrAverage', 'dscrLowest', 'interestCover'] while the part year was judged. CONV2: the next year's
+    // principal in current liabilities, the current ratio misses too, lowest in 2029-30 at 0.91137 by hand (0.96951,
+    // 0.95334, 0.91137 and 1.35043 from 2027-28).
+    expect(w.useCannot?.still).toEqual(['currentRatio', 'dscrAverage', 'dscrLowest']);
     const most = handP({ use: [85, 85, 85] });
+    expect(most.cr.slice(1).map((c) => c.toFixed(5))).toEqual(['0.96951', '0.95334', '0.91137', '1.35043']);
+    expect(check({ ...P, utilisationPct: [85, 85, 85] }, 'currentRatio')).toBeCloseTo(most.cr[3], 9);
     expect([most.ic[1].toFixed(4), most.ic[0].toFixed(4), most.average.toFixed(5), most.dscr[4].toFixed(5)]).toEqual(['1.6542', '1.5850', '0.93795', '0.82693']);
     expect(check({ ...P, utilisationPct: [85, 85, 85] }, 'interestCover')).toBeCloseTo(most.ic[1], 9);
     expect(check({ ...P, utilisationPct: [85, 85, 85] }, 'dscrAverage')).toBeCloseTo(most.average, 9);
@@ -172,54 +222,70 @@ describe('Make it work on case P at ₹150 a unit (D-UX-249: the price and the p
     // D-POL-47: the part year is shown, no longer judged; 2027-28 is. By hand at 70%: 52,50,000 of sales × 30% = 15,75,000
     // against 12,60,000 fixed, 3,47,250 × f of depreciation and 10,000 of preliminary: −42,250 before interest even with
     // no interest in the assets (f = 1), so the cover is below nil whatever the loan. As typed, L = 16,45,034.25 and
-    // f = 1.0158176: −47,742.67 ÷ (1,45,654.07 + 33,000) = −0.26724; with the loan way's ₹14,21,353, −0.48341.
+    // f = 1.0158176: −47,742.67 ÷ (1,45,654.07 + 38,500, the limit grown to 70/60 of 3,00,000, CONV3) = −0.25925; with the
+    // loan way's ₹12,41,085, −0.53804. CONV2: the loan way is held by 2027-28's current ratio now, 1.1000002 by hand and
+    // 1.0999994 at a rupee more (₹14,08,356 before CONV2, by the lowest DSCR, and −0.46114).
     expect(1575000 - 1260000 - 347250 - 10000).toBe(-42250);
-    const typed = handP(), less = handP({ loan: 1421353 });
-    expect([typed.ic[1].toFixed(5), less.ic[1].toFixed(5)]).toEqual(['-0.26724', '-0.48341']);
+    const typed = handP(), less = handP({ loan: 1241085 });
+    expect([typed.ic[1].toFixed(5), less.ic[1].toFixed(5)]).toEqual(['-0.25925', '-0.53804']);
     expect(check(P, 'interestCover')).toBeCloseTo(typed.ic[1], 9);
+    expect(way(w.not, 'loan').change).toEqual({ amount: 1241085 });
+    expect([less.cr[1].toFixed(7), handP({ loan: 1241086 }).cr[1].toFixed(7)]).toEqual(['1.1000002', '1.0999994']);
+    expect(check(withChange(P, way(w.not, 'loan').change), 'currentRatio')).toBeCloseTo(less.cr[1], 9);
+    expect(check({ ...P, loan: { ...P.loan, amount: 1241086 } }, 'currentRatio')).toBeCloseTo(handP({ loan: 1241086 }).cr[1], 9);
     expect(check(withChange(P, way(w.not, 'loan').change), 'interestCover')).toBeCloseTo(less.ic[1], 9);
     expect(partFirst(P)).toEqual({ fy: '2026-27', months: 3, value: expect.closeTo(typed.ic[0], 9) });
     expect(typed.ic[0].toFixed(5)).toBe('-1.29463');
-    // Lower variable costs keep the loan: 59.9% (49.1% before D-POL-47, 60.5% before CONV1), held by the average DSCR,
-    // 1.50285 by hand and 1.49495 at 60.0%. 2026-27's loss is set off in 2027-28. The way meets every level though the
-    // part year's cover, shown, reads 1.00659.
+    // Lower variable costs keep the loan: 55.3% (59.7% before CONV2, by the average DSCR; 59.9% before CONV3's growing
+    // limit, 49.1% before D-POL-47, 60.5% before CONV1), held now by 2027-28's current ratio, 1.10312 by hand and 1.09869
+    // at 55.4%; the average DSCR reads 1.85368. The way meets every level; the part year's cover, shown, reads 2.05468.
     const v = way(w.keep, 'variable'), at = (pct: number) => handP({ v: pct });
-    expect(v.change).toEqual({ variablePct: 59.9 });
-    expect([at(59.9).average.toFixed(5), at(60).average.toFixed(5)]).toEqual(['1.50285', '1.49495']);
-    expect(check(withChange(P, v.change), 'dscrAverage')).toBeCloseTo(at(59.9).average, 9);
-    expect(check({ ...P, variablePct: 60 }, 'dscrAverage')).toBeCloseTo(at(60).average, 9);
+    expect(v.change).toEqual({ variablePct: 55.3 });
+    expect([at(55.3).cr[1].toFixed(5), at(55.4).cr[1].toFixed(5), at(55.3).average.toFixed(5)]).toEqual(['1.10312', '1.09869', '1.85368']);
+    expect(check(withChange(P, v.change), 'currentRatio')).toBeCloseTo(at(55.3).cr[1], 9);
+    expect(check({ ...P, variablePct: 55.4 }, 'currentRatio')).toBeCloseTo(at(55.4).cr[1], 9);
+    expect(check(withChange(P, v.change), 'dscrAverage')).toBeCloseTo(at(55.3).average, 9);
     expect(misses(withChange(P, v.change))).toEqual([]);
-    expect(partFirst(withChange(P, v.change))).toEqual({ fy: '2026-27', months: 3, value: expect.closeTo(at(59.9).ic[0], 9) });
-    expect(at(59.9).ic[0].toFixed(5)).toBe('1.00659');
+    expect(misses({ ...P, variablePct: 55.4 })).toEqual(['currentRatio']);
+    expect(partFirst(withChange(P, v.change))).toEqual({ fy: '2026-27', months: 3, value: expect.closeTo(at(55.3).ic[0], 9) });
+    expect(at(55.3).ic[0].toFixed(5)).toBe('2.05468');
   });
 });
 
 describe('Make it work on the fill case (D-UX-251: what the line must do)', () => {
   const w = work(FILL);
   it('offers the first year\'s use, the price, the plant, variable costs, then the loan', () => {
+    // CONV2: the current ratio holds each but the typed repayment's loan, the next year's principal in current liabilities
+    // ([65.7, 70, 85], ₹29.86, 5,97,090, 58.2% and ₹7,24,000 over 24 before CONV2).
     expect(w.keep.map((k) => [k.id, k.change])).toEqual([
-      ['use1', { utilisationPct: [65.7, 70, 85] }], ['price', { price: 29.86 }], ['capacity', { capacity: 597090 }], ['variable', { variablePct: 58.2 }],
+      ['use1', { utilisationPct: [73, 73, 85] }], ['price', { price: 33.15 }], ['capacity', { capacity: 662868 }], ['variable', { variablePct: 50.1 }],
     ]);
-    expect(w.change.map((c) => [c.change.amount, c.change.instalments])).toEqual([[614000, undefined], [724000, 24]]);
+    expect(w.change.map((c) => [c.change.amount, c.change.instalments])).toEqual([[614000, undefined], [652000, 36]]);
   });
 
   it('each is the least on its grid: one step less misses again', () => {
     for (const v of [...w.keep, ...w.change]) expect(misses(withChange(FILL, v.change))).toEqual([]);
-    for (const c of [{ utilisationPct: [65.6, 70, 85] }, { price: 29.85 }, { capacity: 597089 }, { variablePct: 58.3 }]) expect(misses(withChange(FILL, c)).length).toBeGreaterThan(0);
+    for (const c of [{ utilisationPct: [72.9, 72.9, 85] }, { price: 33.14 }, { capacity: 662867 }, { variablePct: 50.2 }, { amount: 653000, instalments: 36 }]) expect(misses(withChange(FILL, c))).toEqual(['currentRatio']);
+    expect(misses(withChange(FILL, { amount: 615000 }))).toEqual(['interestCover']);
   });
 });
 
 describe('the promoters\' money kept in the business, and an expansion\'s loans today (OR11d)', () => {
   it('cash at the start adds to the capital, the cash and the net worth in every year, never to the project or its DSCR', () => {
-    const a = projectReport(R) as Report, b = projectReport({ ...R, cashAtStart: 176000 }) as Report;
-    expect([b.projectCost, b.finance.total, b.finance.kept]).toEqual([a.projectCost, a.finance.total, 176000]);
+    // The cash way's 6,95,000: by hand 2026-27's current ratio needs 1.10 × 13,73,972.60 − 8,17,231.74 = 6,94,138.13 more
+    // cash (tests/viable.test.ts; 1,76,000 before CONV2, when the next year's principal stayed out of current liabilities).
+    expect(way(work(R).not, 'cash').change).toEqual({ cashAtStart: 695000 });
+    expect((1.1 * 1373972.6 - 817231.74).toFixed(2)).toBe('694138.12');
+    const a = projectReport(R) as Report, b = projectReport({ ...R, cashAtStart: 695000 }) as Report;
+    expect([b.projectCost, b.finance.total, b.finance.kept]).toEqual([a.projectCost, a.finance.total, 695000]);
     b.years.forEach((y, i) => {
-      expect(y.cash - a.years[i].cash).toBeCloseTo(176000, 6);
-      expect(y.netWorth - a.years[i].netWorth).toBeCloseTo(176000, 6);
+      expect(y.cash - a.years[i].cash).toBeCloseTo(695000, 6);
+      expect(y.netWorth - a.years[i].netWorth).toBeCloseTo(695000, 6);
       expect(y.liabilities).toBeCloseTo(y.assets, 6);
       expect(y.dscr).toBe(a.years[i].dscr);
     });
-    expect(misses({ ...R, cashAtStart: 176000 })).not.toContain('currentRatio');
+    expect(misses({ ...R, cashAtStart: 695000 })).not.toContain('currentRatio');
+    expect(misses({ ...R, cashAtStart: 694000 })).toContain('currentRatio');
   });
 
   // O3: an expansion's loan already running, by its terms, is case R's of tests/dscr-running.test.ts, worked there by hand
@@ -277,33 +343,40 @@ describe('the longer repayment by whole years, the fewest beside it (D-POL-24)',
     const at = (n: number) => misses(withChange(R, { instalments: n }));
     expect(at(132).every((id) => at(127).includes(id))).toBe(true);
   });
-  // The holiday's first year loses 91,528, all depreciation, carried into 2027-28 (TAX1), which then meets its level from
-  // 82 instalments (87 before TAX1): 81 still misses the lowest year.
-  it('with a holiday of 6 months: 90 instalments, 96 months in all, 8 years; 82 beside, ₹83,333 less', () => {
+  // CONV2: 2026-27's current ratio holds it now (90 and 82 before CONV2, by the lowest DSCR): six instalments repaid in
+  // the year, twelve due in the next. By hand at 144: 25 L ÷ 144 = 17,361.11 a month; interest (12 × 25 L − 17,361.11 ×
+  // 15) × 10% ÷ 12 = 2,47,829.86, a loss of 92,829.86 (all depreciation, carried, TAX1); cash 4,40,000 − 92,829.86 −
+  // 1,04,166.67 = 2,43,003.47; (9,49,315.07 + 2,43,003.47) ÷ (8,73,972.60 + 2,08,333.33) = 1.10165. At 143, 1.09951.
+  it('with a holiday of 6 months: 150 instalments, 156 months in all, 13 years; 144 beside, ₹62,500 less', () => {
     const x: ReportInput = { ...R, loan: { ...R.loan, moratoriumMonths: 6 } }, v = way(all(work(x)), 'instalments');
-    expect([v.change, v.least?.change]).toEqual([{ instalments: 90 }, { instalments: 82 }]);
-    expect(misses(withChange(x, { instalments: 81 }))).toContain('dscrLowest');
-    // 25 L × 10% ÷ 12 × 8 ÷ 2 = 83,333.33; the holiday's interest is the same for both.
-    expect(v.least?.interestLess).toBeCloseTo(83333.33, 1);
-    expect(v.least?.interestLess).toBeCloseTo(interestOver(2500000, 10, 6, 90) - interestOver(2500000, 10, 6, 82), 4);
+    expect([v.change, v.least?.change]).toEqual([{ instalments: 150 }, { instalments: 144 }]);
+    expect([crR(7000000, 144, 65, 6).toFixed(5), crR(7000000, 143, 65, 6).toFixed(5)]).toEqual(['1.10165', '1.09951']);
+    expect(check(withChange(x, { instalments: 144 }), 'currentRatio')).toBeCloseTo(crR(7000000, 144, 65, 6), 9);
+    expect(check(withChange(x, { instalments: 143 }), 'currentRatio')).toBeCloseTo(crR(7000000, 143, 65, 6), 9);
+    expect(misses(withChange(x, { instalments: 143 }))).toContain('currentRatio');
+    // 25 L × 10% ÷ 12 × 6 ÷ 2 = 62,500; the holiday's interest is the same for both.
+    expect(v.least?.interestLess).toBeCloseTo(62500, 1);
+    expect(v.least?.interestLess).toBeCloseTo(interestOver(2500000, 10, 6, 150) - interestOver(2500000, 10, 6, 144), 4);
   });
   // TWIN2's walk: at 77 L a longer repayment works alone (84, or 76 beside), and the pair of some more sales with a longer
   // repayment said "₹77,00,000 (now ₹77,00,000), and 84 instalments": the repayment alone again. The pair now stops at a
-  // repayment that needs no more sales. By hand at 72 instalments: 25 L ÷ 72 = 34,722.22 a month; the first year's interest
-  // (12 × 25 L − 34,722.22 × 66) × 10% ÷ 12 = 2,30,902.78, with the limit's 55,000; EBIT 35% × 77,92,400 − 18 L − 4.4 L =
-  // 4,87,340, PAT (4,87,340 − 2,85,902.78) × 68.8% = 1,38,588.81; DSCR (1,38,588.81 + 4.4 L + 2,30,902.78) ÷
-  // (4,16,666.67 + 2,30,902.78) = 1.25005. One tenth less, 77,84,700: EBIT 4,84,645, PAT 1,36,734.65, DSCR 1.24718.
-  it('some more sales with a longer repayment never repeats the repayment alone: 77,92,400 and 72 at 77 L, none at 78 L', () => {
+  // repayment that needs no more sales. CONV2: 2026-27's current ratio holds the pair now (77,92,400 and 72 before CONV2,
+  // by the lowest DSCR; the repayment alone 84, and no pair at 78 L): at 77 L 108 instalments work alone, so the pair stops
+  // at 96. By hand at 96: 25 L ÷ 96 = 26,041.67 a month; interest (12 × 25 L − 26,041.67 × 66) × 10% ÷ 12 = 2,35,677.08;
+  // PBT 35% × 79,00,200 − 22,95,000 − 2,35,677.08 = 2,34,392.92, PAT 1,61,262.33; cash 4,40,000 + 1,61,262.33 − 3,12,500 =
+  // 2,88,762.33; stock 4,22,066.30, debtors 6,49,331.51; 13,60,160.14 ÷ (5,00,000 + 4,22,066.30 + 3,12,500) = 1.10173.
+  // One tenth less, 78,92,500: 1.09975. From 86 L, 72 instalments work alone and there is no pair.
+  it('some more sales with a longer repayment never repeats the repayment alone: 79,00,200 and 96 at 77 L, none at 86 L', () => {
     const x = { ...R, sales: 7700000 }, w77 = work(x), p = way(w77.keep, 'salesLonger');
-    expect(p.change).toEqual({ sales: 7792400, instalments: 72 });
-    expect(way(w77.change, 'instalments').change).toEqual({ instalments: 84 });
-    const d = (pat: number) => (pat + 440000 + 230902.78) / (416666.67 + 230902.78);
-    expect(d((487340 - 285902.78) * 0.688).toFixed(5)).toBe('1.25005');
-    expect(d((484645 - 285902.78) * 0.688).toFixed(5)).toBe('1.24718');
-    expect(check(withChange(x, p.change), 'dscrLowest')).toBeCloseTo(d((487340 - 285902.78) * 0.688), 5);
-    expect(check(withChange(x, { sales: 7784700, instalments: 72 }), 'dscrLowest')).toBeCloseTo(d((484645 - 285902.78) * 0.688), 5);
-    const w78 = work({ ...R, sales: 7800000 });
-    expect([way(w78.keep, 'salesLonger'), way(w78.change, 'instalments').change]).toEqual([undefined, { instalments: 72 }]);
+    expect(p.change).toEqual({ sales: 7900200, instalments: 96 });
+    expect(way(w77.change, 'instalments').change).toEqual({ instalments: 108 });
+    expect([crR(7900200, 96).toFixed(5), crR(7892500, 96).toFixed(5)]).toEqual(['1.10173', '1.09975']);
+    expect(check(withChange(x, p.change), 'currentRatio')).toBeCloseTo(crR(7900200, 96), 9);
+    expect(check(withChange(x, { sales: 7892500, instalments: 96 }), 'currentRatio')).toBeCloseTo(crR(7892500, 96), 9);
+    expect(misses(withChange(x, { sales: 7892500, instalments: 96 }))).toEqual(['currentRatio']);
+    const w86 = work({ ...R, sales: 8600000 });
+    expect([way(w86.keep, 'salesLonger'), way(w86.change, 'instalments').change]).toEqual([undefined, { instalments: 72 }]);
+    expect(check({ ...R, sales: 8600000, loan: { ...R.loan, instalments: 72 } }, 'currentRatio')).toBeCloseTo(crR(8600000, 72), 9);
   });
   it('a fewest that is already whole years has none beside it: 84 instalments at 65 L', () => {
     const v = way(all(work({ ...R, sales: 6500000 })), 'instalments');

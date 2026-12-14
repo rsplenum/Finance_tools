@@ -1,0 +1,15 @@
+---
+/**
+ * ACCT3: Your account. Signed out, the two doors in (sign in, make an account); signed in, what the account holds:
+ * the plan, the documents this month, the clients, devices and passkeys, payments, a copy of everything, deleting it.
+ * Every page's header leads here (AccountLinks.astro). Nothing of it is drawn on the server but the title: the account
+ * lives on the device.
+ */
+import Base from '../Base.astro';
+import { AccountPage } from '../account/Dashboard';
+---
+<Base name="Your account" description="Sign in or make an account with a passkey, no password and no email; then your plan, your clients and their documents, your devices and payments, on one page." look="new">
+  <div data-tool class="mx-auto max-w-3xl px-4 pt-4 pb-16 sm:px-8 sm:pt-8 lg:max-w-7xl">
+    <AccountPage client:load />
+  </div>
+</Base>

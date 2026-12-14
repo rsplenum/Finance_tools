@@ -22,11 +22,11 @@ function gap(c: Case, fy: string): number {
 describe('the example carries: ₹12 lakh at 12% over 5 years on ₹6 lakh a year', () => {
   const { p, s } = tell(example);
   it('says yes, the most it carries beside what was asked', () => {
-    expect(s.can).toEqual({ q: 'Can my business support this loan?', word: 'Yes.', a: 'Your business can support up to about ₹13.69 lakh > ₹12 lakh you asked for.' });
+    expect(s.can).toEqual({ q: 'Can your business support this loan?', word: 'Yes.', a: 'Your business can support up to about ₹13.69 lakh > ₹12 lakh you asked for.' });
   });
   it('why: the lowest year’s cash above the benchmark, the engine’s figure and this file’s the same', () => {
     expect(gap(example, '2027-28')).toBe(71873); // 4,72,273 − 1.25 × 3,20,320
-    expect(s.why!.a).toBe(`Even in the lowest year, 2027-28, the cash is ${rs(gap(example, '2027-28'))} above the lender’s benchmark.`);
+    expect(s.why!.a).toBe(`Even in the lowest year, 2027-28, the cash is about ₹71,873 above the lender’s benchmark.`);
     expect(s.why!.q).toBe('Why?');
     expect(s.why!.key).toEqual({ fy: '2027-28', cash: '4,72,273', due: '3,20,320', gap: { text: '₹71,873', short: false } });
   });
@@ -54,10 +54,33 @@ describe('the example carries: ₹12 lakh at 12% over 5 years on ₹6 lakh a yea
     ]);
     for (const t of testsOf(p).filter((x) => !x.id.endsWith('-without'))) expect(t.ok).toBe(p.verdict!.rows!.find((x) => x.id === t.id)!.ok);
   });
-  it('room is said of the lowest year, and the average has its own benchmark; nothing to fix', () => {
-    expect(s.room).toEqual({ q: 'How much room is there?', a: 'The lowest year, 2027-28, still meets the benchmark until profit is ₹1,04,467 lower (16.6%), or interest 11.45 points higher. The average over the loan has its own benchmark.',
-      // Demo B's tile says the same figures, set large: the share and the rupees agree with the sentence above.
-      tile: { big: '16.6%', line: 'Profit can fall this far, ₹1,04,467, before 2027-28 misses the benchmark; or interest can rise 11.45 points.' } });
+  it('room is said of the whole answer: every test it is held to, the one that gives way named (ANSWER2b)', () => {
+    // Worked here apart from the engine (rule 15), from the statement's own lines. The tax is flat (31.2% of profit before
+    // tax), so cutting every year's PBDIT by a share u takes (1 − tax) × u × PBDIT from each year's cash. The average
+    // without the last part year (2026-27 to 2030-31) gives way first: u = (ΣA − 1.50 ΣB) ÷ ((1 − tax) Σ PBDIT).
+    const st = p.statement!, n = (id: string) => st.lines.find((l) => l.id === id)!.n!.map((v) => v ?? 0), sum = (a: number[]) => a.reduce((x, v) => x + v, 0);
+    const t = n('tax')[0] / n('pbt')[0], A = n('available'), B = n('service'), P = n('pbdit'), w = (a: number[]) => a.slice(0, 5);
+    expect(t.toFixed(3)).toBe('0.312');
+    const u = (sum(w(A)) - 1.5 * sum(w(B))) / ((1 - t) * sum(w(P)));
+    expect((100 * u).toFixed(1)).toBe('12.4'); // (24,04,016 − 1.50 × 14,14,747) ÷ (0.688 × 33,15,379)
+    // At that cut the other tests still pass: the lowest year, 2027-28, and the average over the whole loan.
+    expect((A[1] - (1 - t) * u * P[1]) / B[1]).toBeGreaterThan(1.25);
+    expect((sum(A) - (1 - t) * u * sum(P)) / sum(B)).toBeGreaterThan(1.5);
+    // The rate: the schedule worked again by hand at 12% + d (60 EMIs from November 2026: 5, 12, 12, 12, 12 and 7 a year);
+    // cash = (1 − tax) PBDIT + tax × interest; the rise d halved until the average without 2031-32 is 1.50.
+    const counts = [5, 12, 12, 12, 12, 7], held = (d: number) => {
+      const r = (12 + d) / 1200, emi = (1200000 * r) / (1 - (1 + r) ** -60); let bal = 1200000;
+      const y = counts.map((k) => { let int = 0, pr = 0; for (let i = 0; i < k; i++) { const ii = bal * r; int += ii; pr += emi - ii; bal -= emi - ii; } return { int, pr }; });
+      const cash = y.map((x, i) => (1 - t) * P[i] + t * x.int), svc = y.map((x) => x.int + x.pr);
+      return Math.min(...[1, 2, 3, 4].map((i) => cash[i] / svc[i])) >= 1.25 && sum(cash) / sum(svc) >= 1.5 && sum(w(cash)) / sum(w(svc)) >= 1.5;
+    };
+    expect(held(0)).toBe(true);
+    let lo = 0, hi = 20; for (let i = 0; i < 60; i++) { const m = (lo + hi) / 2; if (held(m)) lo = m; else hi = m; }
+    expect(lo.toFixed(2)).toBe('7.26');
+    expect(p.reach!.answer!.n).toEqual({ pbditPct: expect.closeTo(100 * u, 6), rate: expect.closeTo(lo, 6) });
+    expect(s.room).toEqual({ q: 'How much room is there?', a: 'The answer holds until profit falls 12.4% in every year, or interest rises 7.26 points; then the average without 2031-32 misses its benchmark.',
+      // Demo B's tile says the same figures, set large.
+      tile: { big: '12.4%', line: 'Profit can fall this far in every year before the average without 2031-32 misses its benchmark; or interest can rise 7.26 points.' } });
     expect(s.fix).toBeUndefined();
     expect(s.paper.a).toBe(STORY.paper.carries);
   });
@@ -69,14 +92,14 @@ describe('it falls short: ₹4,50,000 a year, no growth; ₹12 lakh at 12% over 
     expect(s.can.word).toBe('Not as asked.');
     expect(s.can.a).toBe('Your business can support about ₹9.11 lakh < ₹12 lakh you asked for.');
     expect(gap(short, '2030-31')).toBe(-79164); // 3,21,236 − 1.25 × 3,20,320
-    expect(s.why!.a).toBe('In the lowest year, 2030-31, the cash is ₹79,164 short of the lender’s benchmark.');
+    expect(s.why!.a).toBe('In the lowest year, 2030-31, the cash is about ₹79,164 short of the lender’s benchmark.');
     expect(s.why!.q).toBe('Why not?');
     expect(s.fix).toMatchObject({ kind: 'plans', q: 'What would make it work?', a: 'Any of these three.' });
     // Each plan is a row of the plan's own lines (the engine's texts), never a figure worked here (POL3).
     const options = optionsFor(short.s, p);
     expect(s.fix!.plans.map((x) => x.id)).toEqual(options.map((o) => o.id));
     for (const x of s.fix!.plans) expect(x.each.text).toBe(options.find((o) => o.id === x.id)!.rows.find((r) => r.label === 'Each instalment')!.now);
-    expect(s.room).toEqual({ q: 'What else could I change?', a: 'Any figure here; the answer follows.' });
+    expect(s.room).toEqual({ q: 'What else could you change?', a: 'Any figure here; the answer follows.' });
   });
   it('the plan that brings your own money says why its loan is ₹9,10,000 beside the answer’s about ₹9.11 lakh (POL4b)', () => {
     // The answer names the engine's largest loan; the plan writes it in whole ₹10,000 steps, under it by less than one step.
@@ -101,7 +124,7 @@ describe('the edges', () => {
     // Why says the shortfall, never the first sentence again: the cash less 1.25 times the dues, worked here from the statement's lines.
     const loss: Case = { s: writeFact(example.s, 'profit', '-1 L'), mine: ['profit'] };
     expect(gap(loss, '2026-27')).toBe(-266833);
-    expect(s.why!.a).toBe('In the lowest year, 2026-27, the cash is ₹2,66,833 short of the lender’s benchmark.');
+    expect(s.why!.a).toBe('In the lowest year, 2026-27, the cash is about ₹2.67 lakh short of the lender’s benchmark.');
     if (s.fix?.kind === 'profit') expect(s.fix.a).toContain(`${p.reach!.breaks!.pbdit!.by} more`);
     else expect(s.fix?.kind === 'plans' || s.fix?.kind === 'none').toBe(true);
   });

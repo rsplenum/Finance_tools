@@ -1,13 +1,13 @@
 /**
  * Make it viable (D-UX-50, D-UX-52): first the diagnosis, each of the lender's benchmark ratios against its level in its
  * worst year (engine/ratios.ts, D-UX-51); then single changes, each worked alone with the rest as typed, against every
- * ratio. The borrower's: sales, a smaller term loan or working-capital limit with the promoters bringing the rest, and
- * collateral. The lender's, and only these: a longer moratorium or a longer repayment, the whole term at most 180 months
+ * ratio. The borrower's: sales, a smaller term loan or working-capital limit with the promoters bringing the rest, more
+ * of the promoters' own money kept in the business as cash (PROVE6), and collateral. The lender's, and only these: a longer moratorium or a longer repayment, the whole term at most 180 months
  * with the moratorium. Each answer runs the whole report again (engine/report.ts), so every figure comes from the same
  * engine and its second computation. A change aims at every ratio it can bring to its level; what it cannot is named.
  */
 import { leastWhole } from './util';
-import { collateralNeeded, diagnose, LEVELS, termMonths, type Diagnosis, type Levels, type RatioId } from './ratios';
+import { collateralNeeded, diagnose, judgedYears, LEVELS, termMonths, type Diagnosis, type Levels, type RatioId } from './ratios';
 import { costsOf, projectReport, type Report, type ReportInput } from './report';
 import type { Blocked, Needs } from './dscr';
 
@@ -26,6 +26,8 @@ export interface SalesLever extends Outcome {
 /** A loan made smaller, the promoters bringing `more`. */
 export interface Smaller extends Outcome { now: number; largest: number; more: number }
 export interface Longer extends Outcome { now: number; needed: number }
+/** More of the promoters' own money kept in the business as cash from the start (`cashAtStart`): the least, to the rupee. */
+export interface Own extends Outcome { now: number; needed: number }
 /** The room, when every level meets: the farthest a figure can move against the business with every level still met.
  * `tenths`: of a per cent for the costs, of a percentage point for the interest rate; `capped`: still meeting at the
  * farthest tried (100% more costs, 30 points more interest). */
@@ -41,6 +43,7 @@ export interface Viability {
   rate?: RateRoom; rateNone?: string;
   loan?: Smaller; loanNone?: string;
   wc?: Smaller; wcNone?: string;
+  own?: Own; ownNone?: string;
   /** The collateral's market value that brings the security cover to its level, and the value typed, if any. */
   collateral?: { now?: number; needed: number };
   moratorium?: Longer; moratoriumNone?: string;
@@ -100,7 +103,10 @@ export function makeViable(x: ReportInput, lv?: Levels): Viability | Needs | Blo
   const at = (k: number) => run(scaled(x, 1 + k / GRID));
   const target = missed.length ? reach(at((MAX_FACTOR - 1) * GRID)) : [...(run(x) as Run).known];
   const ok = meetsAll(target), okAt = (k: number) => ok(at(k));
-  if (missed.length && !missed.some((id) => target.includes(id))) out.salesNone = none('Higher sales');
+  // FIND3: a business that loses on every sale (or keeps nothing of it) is never offered higher sales: the balance-sheet
+  // ratios can still rise with them, carried by the margin money, while every sale adds to the loss.
+  if (base.losesOnSale) out.salesNone = base.losesOnSale.lossPer100 > 0.005 ? 'Higher sales only lose more: every sale loses money.' : 'Higher sales leave nothing more: every sale only pays its own costs.';
+  else if (missed.length && !missed.some((id) => target.includes(id))) out.salesNone = none('Higher sales');
   else {
     let lo: number, hi: number;
     if (missed.length) {
@@ -169,6 +175,36 @@ export function makeViable(x: ReportInput, lv?: Levels): Viability | Needs | Blo
   if (wc > 0) {
     const w = smaller(wc, 0, (a) => ({ ...x, wcLimit: a }), 'A smaller working-capital limit');
     if (typeof w === 'string') out.wcNone = w; else out.wc = w;
+  }
+
+  // More of the promoters' own money, kept in the business as cash from the start (OR11d's `cashAtStart`, D-UX-52's
+  // promoters' money): it lifts the current assets and the tangible net worth by the same rupees in every year and moves
+  // nothing in the profit, so it mends the current ratio, TOL/TNW and debt-equity where a smaller loan cannot (PROVE6: a
+  // business on 348 days of suppliers' credit missed both and was offered nothing). The least, to the rupee, is found by
+  // the report run again; the second route is the closed form, the largest of those levels' shortfalls over the years
+  // judged (not the worst ratio's year: creditors growing with sales can need more later). More than a rupee apart, no
+  // figure is shown.
+  const k0 = x.cashAtStart ?? 0, byCash: RatioId[] = ['currentRatio', 'tolTnw', 'debtEquity'];
+  const levelOf = (id: RatioId) => diagnosis.checks.find((k) => k.id === id)?.level as number;
+  const closed = Math.max(0, ...judgedYears(base).flatMap((y) => missed.filter((id) => byCash.includes(id)).map((id) => {
+    const tnw = y.netWorth - y.preliminaryLeft, l = levelOf(id);
+    if (id === 'currentRatio') return l * (y.wcLoan + y.creditors + y.due12) - (y.currentAssets + y.cash);
+    if (id === 'tolTnw') return (y.unsecured + y.termLoan + y.wcLoan + y.creditors) / l - tnw;
+    return (y.termLoan - y.due12 + y.unsecured) / l - tnw;
+  })));
+  const ownAt = (a: number): ReportInput => ({ ...x, cashAtStart: a }), far = k0 + 2 * Math.ceil(closed) + 1;
+  const tOwn = closed > 0 ? reach(run(ownAt(far))) : [];
+  if (!missed.some((id) => tOwn.includes(id))) out.ownNone = none('More of your own money');
+  else {
+    const okO = (a: number) => meetsAll(tOwn)(run(ownAt(a)));
+    let a = k0, b = far;
+    while (b - a > 1) {
+      const m = Math.floor((a + b) / 2);
+      if (okO(m)) b = m; else a = m;
+    }
+    if ([1.25, 1.5, 2].some((p) => !okO(k0 + Math.ceil((b - k0) * p)))) out.ownNone = 'No single answer: some larger amounts miss again, because a weak year pulls the ratios around.';
+    else if (Math.abs(b - (k0 + closed)) > 1) out.ownNone = 'Not worked out: the two computations of the money needed disagree, so no figure is shown.';
+    else out.own = { now: k0, needed: b, ...outcome(missed, run(ownAt(b)) as Run, run(ownAt(b - 1)), tOwn) };
   }
 
   // The lender's: a longer moratorium, or more instalments, the whole term at most the longest (the moratorium in it).

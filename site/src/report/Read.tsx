@@ -93,7 +93,7 @@ const firstWords = (ch: Chapter) => {
 };
 
 /**
- * One chapter as it prints (UX-43.13: "it should just appear there for me to read"; REV46): its number, title and first
+ * One chapter as it prints (UX-43.13: "it should just appear there for me to read"; REV46): its title and first
  * words, closed; a tap opens the whole chapter as paper. Nothing to accept, nothing to fill in here.
  */
 function ChapterRead({ ch }: { ch: Chapter }) {
@@ -101,14 +101,13 @@ function ChapterRead({ ch }: { ch: Chapter }) {
   const bodyId = `rep-read-ch${ch.no}-body`, lede = firstWords(ch);
   return <li id={`rep-read-ch${ch.no}`} data-testid={`rep-read-${ch.id}`} class="py-1">
     <h3 id={`rep-read-ch${ch.no}-h`} class="text-base">
-      <button type="button" data-testid="rep-read-open" class="group grid min-h-11 w-full cursor-pointer grid-cols-[2rem_1fr_auto] items-baseline gap-x-2 py-2 text-left" aria-expanded={open} aria-controls={bodyId} onClick={() => setOpen(!open)}>
-        <span class="text-sm num text-ink-muted">{ch.no}</span>
+      <button type="button" data-testid="rep-read-open" class="group grid min-h-11 w-full cursor-pointer grid-cols-[1fr_auto] items-baseline gap-x-2 py-2 text-left" aria-expanded={open} aria-controls={bodyId} onClick={() => setOpen(!open)}>
         <span class="min-w-0"><span class="font-semibold text-ink">{chapterTitle(ch)}</span>
           {!open && lede && <span class="mt-0.5 line-clamp-2 block text-sm font-normal text-ink-muted">{lede}</span>}</span>
         <span aria-hidden="true" class="shrink-0 text-ink-muted transition-transform group-aria-expanded:rotate-90 motion-reduce:transition-none">›</span>
       </button>
     </h3>
-    {open && <div id={bodyId} class="pb-4 sm:pl-10">
+    {open && <div id={bodyId} class="pb-4">
       <div class="paper space-y-4 rounded-sm p-4 text-sm sm:p-6">
         <Blocks blocks={ch.blocks} marked={false} topFirst={false} />
       </div>

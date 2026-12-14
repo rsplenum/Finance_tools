@@ -118,4 +118,4 @@ export function stampFor(rec: ReportRecord | undefined, answers: string, ed: str
  * 16-11-2026, point 4, keeps fingerprints off the footer; the footer keeps the number, version and date).
  */
 export const recordLine = (s: Pick<Stamp, 'answers' | 'edition'>) =>
-  `This version was made from the answers ${s.answers} with the rules and wording ${s.edition}. The same answers and rules make the same paper again; a changed answer makes a new version.`;
+  `This version was made from the answers ${s.answers} with the rules and wording ${s.edition}. The same answers and rules make the same report again; a changed answer makes a new version.`;

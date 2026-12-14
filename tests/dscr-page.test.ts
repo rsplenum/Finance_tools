@@ -70,7 +70,7 @@ describe('fictional case A from the loan terms', () => {
     // the largest loan is the one that average sets, ₹9,76,352 (tests/dscr.test.ts, worked by hand), below the lowest
     // year's ₹11,59,646.
     const without = N.tiles.without('the average', '2029-30');
-    expect(p.largest).toEqual({ text: `The largest loan your business can repay is ₹9,76,352. You asked ₹12,00,000. What sets it: ${without}.`, amount: 976352,
+    expect(p.largest).toEqual({ text: `The largest loan your business can repay is about ₹9.76 lakh. You asked ₹12 lakh. What sets it: ${without}.`, amount: 976352,
       most: 976352, asked: 1200000, limit: without });
     // More instalments add interest, which pulls the average further below 1.50 within these four years.
     expect(p.fewest).toEqual({ text: 'Even 14 instalments, the most the projections cover (to 2029-30), miss the target: the average is below the target. Add later years to try a longer repayment.' });
@@ -85,7 +85,7 @@ describe('fictional case A from the loan terms', () => {
     expect(p.verdict).toMatchObject({ meets: true, missed: 0, text: 'Meets both benchmarks: the lowest year 1.42 ≥ 1.20; the average 1.77 ≥ 1.50, and 1.50 without 2029-30, the last part year.',
       head: 'Meets both benchmarks', rows: [{ id: 'minimum', fy: '2027-28', text: '1.42', ok: true }, { id: 'average', text: '1.77', ok: true, without: { fy: '2029-30', text: '1.50' } }] });
     const without = N.tiles.without('the average', '2029-30');
-    expect(p.largest).toEqual({ text: `The largest loan your business can repay is ₹9,76,352. You asked ₹9,76,352. What sets it: ${without}.`,
+    expect(p.largest).toEqual({ text: `The largest loan your business can repay is about ₹9.76 lakh. You asked about ₹9.76 lakh. What sets it: ${without}.`,
       most: 976352, asked: 976352, limit: without });
     expect(preview({ ...CASE_A, loan: { ...CASE_A.loan, amount: '11,59,646' }, target: TARGETS }).verdict?.text)
       .toBe('Misses 1 of 2 benchmarks: the average 1.50 ≥ 1.50, but 1.27 without 2029-30, the last part year.');
@@ -221,7 +221,7 @@ describe('one answer for several questions', () => {
     expect(line(p, 'tax')).toEqual(['40,017', '1,17,786', '1,47,485', '1,61,327']);
   });
   it('asks who the borrower is when the tax is to be worked out by it', () => {
-    expect(preview({ ...CASE_A, modes: { ...CASE_A.modes, taxPct: 'borrower' } }).needs).toEqual(['Who the borrower is: it sets the tax', 'A target DSCR for the average, the lowest year, or both']);
+    expect(preview({ ...CASE_A, modes: { ...CASE_A.modes, taxPct: 'borrower' } }).needs).toEqual(['Who the borrower is: we need this to work out the tax', 'A target DSCR for the average, the lowest year, or both']);
   });
 });
 
@@ -279,7 +279,7 @@ describe('a few answers instead of every year (the owner: "that is the job it is
     expect(p.needs).toEqual([
       'Profit before interest, depreciation and tax: growth a year (%)',
       'Other non-cash charges: none, or how much',
-      'Who the borrower is: it sets the tax',
+      'Who the borrower is: we need this to work out the tax',
       'A target DSCR for the average, the lowest year, or both',
     ].filter((n) => !n.startsWith('A target')));
   });

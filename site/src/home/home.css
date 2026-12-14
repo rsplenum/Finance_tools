@@ -313,3 +313,49 @@ html:not(.js) .beat-badge {
   .hl-obj .o-spin { rotate: 0deg; }
 }
 }
+
+@layer components {
+  /* ---- The seven tool tiles (HOME6, D-UX-442; as on the home until #505): two across on a phone, four on a desktop, the
+     project report's two wide. A tap opens the tool itself; the small picture plays once as its tile comes into view (tile-play.ts). ---- */
+  .tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(10.5rem, auto); gap: 0.5rem; }
+  @media (min-width: 64rem) { .tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: minmax(16rem, auto); gap: 0.75rem; } }
+  .tile { --tc: var(--fg); background: var(--bg); color: var(--fg); box-shadow: var(--ring, none); transition: translate 0.6s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.6s cubic-bezier(0.16, 1, 0.3, 1); }
+  @media (hover: hover) { a.tile:hover { translate: 0 -6px; } }
+  .tile-fig { color: var(--fig); }
+  /* The small words by a figure (about, lakh, a year) take the tile's own colour: at their size the figure's colour may not read. */
+  .tile-fig small { color: var(--tc); }
+  .tile-film { container-type: inline-size; background: #fff; color: oklch(0.255 0.065 270); box-shadow: 0 12px 26px -16px oklch(0.05 0.05 270 / 0.55); }
+  /* Words in a picture show where it is wide enough to read them: on a phone's small tile the shapes speak. */
+  .tile .ft { display: none; }
+  @container (min-width: 21rem) { .tile .ft { display: inline; } }
+  /* What stands in for the words on a small tile (the estimate's shares as bars) shows only there. */
+  .tile [data-fs] { display: inline; }
+  @container (min-width: 21rem) { .tile [data-fs] { display: none; } }
+  /* On a phone the report's tile runs two wide; its picture keeps the height of its neighbours' rather than growing with the width. */
+  @media (max-width: 63.99rem) { [data-tile='report'] .tile-film > svg { max-height: 8.5rem; width: auto; margin-inline: auto; } }
+  @media (prefers-reduced-motion: reduce) { .tile { transition: none; } }
+  /* The tiles' pictures (HOME6b): each mark waits on its first frame, then plays from its start (--d) once the tile is in
+     view (data-play, home/tile-play.ts), every motion over by 2.6 s; a pointer on a tile plays it again (data-reset for a
+     frame restarts it). Without the js mark (no script, or reduced motion) none of this applies: the last frame stands. */
+  .js [data-reel] :is(.a-gy, .a-gx, .a-up, .a-pop, .a-draw, .a-deal) {
+    animation-duration: 0.9s; animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); animation-fill-mode: both;
+    animation-play-state: paused; animation-delay: var(--d, 0s); transform-box: fill-box;
+  }
+  .js [data-play] [data-reel] :is(.a-gy, .a-gx, .a-up, .a-pop, .a-draw, .a-deal) { animation-play-state: running; }
+  .js [data-reset] [data-reel] :is(.a-gy, .a-gx, .a-up, .a-pop, .a-draw, .a-deal) { animation-name: none; }
+  .js [data-reel] .a-gy { animation-name: tf-gy; transform-origin: 50% 100%; }
+  .js [data-reel] .a-gx { animation-name: tf-gx; transform-origin: 0 50%; }
+  .js [data-reel] .a-up { animation-name: tf-up; animation-duration: 0.6s; }
+  .js [data-reel] .a-pop { animation-name: tf-pop; animation-duration: 0.6s; transform-origin: 50% 50%; }
+  .js [data-reel] .a-draw { animation-name: tf-draw; animation-duration: 0.8s; }
+  .js [data-reel] .a-deal { animation-name: tf-deal; animation-duration: 0.7s; transform-origin: 50% 100%; }
+
+}
+
+/* The tiles' picture motions (HOME6b; used inside the layer above). */
+@keyframes tf-gy { from { transform: scaleY(0); } }
+@keyframes tf-gx { from { transform: scaleX(0); } }
+@keyframes tf-up { from { opacity: 0; transform: translateY(8px); } }
+@keyframes tf-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes tf-deal { from { opacity: 0; transform: translate(-40px, 30px) rotate(-14deg); } }
+@keyframes tf-pop { 0% { transform: scale(0.6); opacity: 0; } 60% { transform: scale(1.08); } 100% { transform: scale(1); opacity: 1; } }

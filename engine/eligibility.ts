@@ -690,10 +690,24 @@ export function keepBy(i: EligInput, income: number): KeepBy {
 
 /** The take-home the lender keeps a month, as the applicants typed it (EL-28 point 3); undefined: the rule. */
 export const ownKeep = (i: EligInput): number | undefined => (ok(i.takeHome) && i.takeHome >= 0 ? i.takeHome : undefined);
-/** A pension loan's pension (D-POL-55): the first applicant's guaranteed pension a month, as typed; undefined while blank. */
+/** A pension loan's pensions (D-POL-55, ELIG21): the first applicant's guaranteed pensions as typed, above nil, those not
+ * ticked out; a pension ticked not verifiable or not continuous counts nothing (ELIG10), unticked it stands as guaranteed. */
+export function pensionsOf(i: EligInput): IncomeLine[] {
+  return (i.applicants[0]?.incomes ?? []).filter((x) => x.kind === 'pension' && ok(x.amount) && x.amount > 0 && x.verifiable !== false && x.continuous !== false);
+}
+/** A pension loan's pension a month (D-POL-55): the sum of the pensions that count; undefined while none. */
 export function pensionGross(i: EligInput): number | undefined {
-  const l = i.applicants[0]?.incomes.find((x) => x.kind === 'pension');
-  return l && ok(l.amount) && l.amount > 0 ? l.amount : undefined;
+  const g = pensionsOf(i).reduce((t, l) => t + (l.amount as number), 0);
+  return g > 0 ? g : undefined;
+}
+/** The tax a year on a pension loan's pensions (ELIG21): a rate typed on a pension taxes that pension; the pensions with
+ * none are taxed together at the slabs, as one person's pension. */
+export function pensionsTax(ls: IncomeLine[]): { tax: number; taxPct?: number; untyped: boolean } {
+  const typed = ls.filter((l) => taxPctOf(l) !== undefined), rest = ls.filter((l) => taxPctOf(l) === undefined);
+  const restMonth = rest.reduce((t, l) => t + (l.amount as number), 0);
+  const tax = typed.reduce((t, l) => t + ((l.amount as number) * 12 * (taxPctOf(l) as number)) / 100, 0) + (restMonth > 0 ? pensionTax(restMonth) : 0);
+  const rates = [...new Set(typed.map((l) => taxPctOf(l)))];
+  return { tax, ...(!rest.length && rates.length === 1 ? { taxPct: rates[0] } : {}), untyped: rest.length > 0 };
 }
 /** A pension loan's take-home a month (D-POL-55): the borrower's own when typed, else ours on the gross pension (`keepOf`). */
 export function pensionKeep(i: EligInput): { keep: number; own: boolean } {
@@ -896,14 +910,19 @@ export function countLines(i: EligInput, missing: Missing[] = []): CountedLine[]
   if (i.loan === 'pension') {
     // D-POL-55: the guaranteed pension only, the first applicant's, less its tax (the rate typed, else the slabs), to the
     // exit age asked; no other income counts.
-    const a = i.applicants[0], l = a?.incomes.find((x) => x.kind === 'pension');
-    if (!a || !l || !ok(l.amount) || l.amount <= 0) return [];
-    const m = l.amount, taxPct = taxPctOf(l), tax = pensionTaxAt(m, taxPct);
+    // ELIG21: every pension the pensioner has counts, summed; one ticked not verifiable or not continuous is shown and
+    // counts nothing (ELIG10).
+    const a = i.applicants[0];
+    if (!a) return [];
+    const ls = pensionsOf(i), outs = a.incomes.filter((x) => x.kind === 'pension' && ok(x.amount) && x.amount > 0 && !ls.includes(x));
+    const shown: CountedLine[] = outs.map((x) => ({ who: 1, kind: 'pension', label: 'Guaranteed pension', amount: x.amount as number, period: 'month', monthly: x.amount as number, counted: 0, why: PENSION_LOAN.income, from: 1, line: a.incomes.indexOf(x), out: 'unticked' }));
+    if (!ls.length) return shown;
+    const m = ls.reduce((t, x) => t + (x.amount as number), 0), { tax, taxPct } = pensionsTax(ls);
     const line: CountedLine = { who: 1, kind: 'pension', label: 'Guaranteed pension', amount: m, period: 'month', monthly: m, counted: Math.max(0, m - tax / 12), why: PENSION_LOAN.income, from: 1,
       pension: { by: 'pension', pay: m, gross: m, ...(taxPct !== undefined ? { taxPct } : {}), ratePct: (tax / (m * 12)) * 100, commutePct: 0, commuted: 0, lump: 0, paid: m, tax, net: m - tax / 12 } };
     const to = !ok(a.exitAge) ? undefined : a.dob ? monthsToExit(a.dob, a.exitAge, i.today) : ok(a.age) ? Math.max(0, (a.exitAge - a.age) * 12) : undefined;
     if (ok(a.exitAge) && to !== undefined) { line.exitAge = a.exitAge; line.to = to; }
-    return [line];
+    return [line, ...shown];
   }
   const hold = holdOf(i);
   const out: CountedLine[] = [];
@@ -1676,6 +1695,9 @@ export function eligibility(input: EligInput): Eligibility {
     if (!ok(a.marginPct) || a.marginPct < 0 || a.marginPct >= 100) add('margin');
   }
   if (i.ratePct === undefined) add('rate');
+  // A tenure typed as 0 or less is asked again (ELIG21, ChatGPT's batch 2, elig-26): a blank takes the longest
+  // (UX-19.1), a typed nought or a negative is a slip, never read as blank.
+  if (ok(i.years) && i.years <= 0) add('years');
   const M = ok(hold) ? hold : 0;
   // Bullets (ELIG7): read once the months to possession are known; with any that count, the ways are one EMI and the tiers.
   const bAt = lrd || pensionLoan ? undefined : bulletsAt(i, M, add), bl = bulletsFor(bAt);
@@ -1696,7 +1718,9 @@ export function eligibility(input: EligInput): Eligibility {
   const allowed = waysFor(i.loan).filter((id) => !bl || BULLET_WAYS.includes(id)), f = factsOf(i);
   for (const id of allowed) { const a = wayRule(id).asks; if (a && f[a] === undefined) out.needs[id] = a; }
   if (!lines.length) return done(out);
-  if (lines.every((l) => l.out === 'cash' || l.out === 'notHome')) out.nothingCounts = true;
+  // ELIG21: a stream ticked not verifiable or not continuous counts nothing too, so income all of those is said, never left
+  // without a word.
+  if (lines.every((l) => l.out === 'cash' || l.out === 'notHome' || l.out === 'unticked')) out.nothingCounts = true;
 
   // The longest the loan may run: by the loan, the tenure asked, and the last month any income counts (for lease rental
   // discounting, the lease's months left).
@@ -1741,7 +1765,7 @@ export function eligibility(input: EligInput): Eligibility {
   const pl = pensionLoan ? lines[0]?.pension : undefined;
   if (pensionLoan && pl) {
     const k = pensionKeep(i);
-    if (pl.taxPct === undefined) out.assumed.push('pensionTax');
+    if (pensionsTax(pensionsOf(i)).untyped) out.assumed.push('pensionTax');
     if (!k.own) out.assumed.push('pensionKeep');
     out.pension = { gross: pl.gross, tax: pl.tax / 12, ...(pl.taxPct !== undefined ? { taxPct: pl.taxPct } : {}), ratePct: pl.ratePct, keep: k.keep, own: k.own,
       ...(lines[0].exitAge !== undefined ? { exitAge: lines[0].exitAge } : {}) };
@@ -1849,7 +1873,7 @@ export function eligibility(input: EligInput): Eligibility {
       const need = emi + low.running;
       // A pension loan: the gross pension a month that would carry it, after its tax and the take-home (D-POL-55).
       const k = pensionLoan ? pensionKeep(i) : undefined;
-      const incomeNeeded = Math.ceil((lrd ? need / (leaseShare(i).pct / 100) : pl && k ? pensionFor(need, pl.taxPct, k.own ? k.keep : undefined) : incomeFor(need, ownKeep(i))) - 1e-6);
+      const incomeNeeded = Math.ceil((lrd ? need / (leaseShare(i).pct / 100) : pl && k ? pensionFor(need, pl.taxPct ?? (pensionsTax(pensionsOf(i)).untyped ? undefined : pl.ratePct), k.own ? k.keep : undefined) : incomeFor(need, ownKeep(i))) - 1e-6);
       const against = pl ? pl.gross : low.income;
       out.wanted = { amount: i.wanted, fits: Boolean(main && i.wanted <= main.largest), emi, months: T, need, incomeNeeded, ...(bl ? { bullets: pvb * hol } : {}),
         more: Math.max(0, Math.ceil(incomeNeeded - against - 1e-9)), income: against, running: low.running, stretches,

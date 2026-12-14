@@ -12,10 +12,10 @@ import {
   BENCHMARKS, COMPONENTS, DRAWINGS, LOAN_LABELS, drawingsOfYear, OPTIONS, PLAN_AVAILABLE, PLAN_SERVICE, PRESETS, PROJECTION_LABELS, amortization, componentsOf, dscrStatement, fyRange,
   isFy, limitText, loanTimeline, maxLoanAmount, PAST_LABELS, PAST_MOST, pastStatement, planStatement, shortestRepayment, shortfall, targetNeeds,
   type Amortization, type PastYear, type Component, type Definition, type Limit, type LoanInput, type ProfitTotals, type ProfitYear, type ProjectionYear, type Statement,
-  type Target, type YearFigures, type Plan, type DebtSplit, BUSINESS_LOSS_YEARS, lossesBeforeNeeds, coverageYear,
+  type Target, type YearFigures, type Plan, type DebtSplit, lossesBeforeNeeds, coverageYear,
 } from '../../../engine/dscr';
 import { fitted, ruledOut } from './choices';
-import { LENDER, allBorrowings, auditedOfBooks, auditedYear, breakPoints, cashCheck, promotersRepaid, rateStress, stressRoom, stressTests, wcPctFrom, type AuditedInput, type BreakPoints, type LenderYear, type Summary, type WcBooks } from '../../../engine/lender';
+import { LENDER, allBorrowings, answerBreaks, iscr, type Iscr, auditedOfBooks, auditedYear, breakPoints, cashCheck, promotersRepaid, rateStress, stressRoom, stressTests, wcPctFrom, type AuditedInput, type AnswerBreaks, type BreakPoints, type LenderYear, type Summary, type WcBooks } from '../../../engine/lender';
 import { PERIOD_MONTHS, ScheduleRefused, addedInterest, fyOf, instalmentsIn, monthAfter, stepOf, termMonths, type Frequency, type HolidayInterest, type LoanPurpose, type LoanTerms, type YearDebt, type RunningTerms } from '../../../engine/loan';
 import { castSchedule, castStatement, type DscrFigures } from '../../../engine/cast-dscr';
 import type { DscrCase } from '../../../engine/dscr-plan';
@@ -26,9 +26,11 @@ import { isNear, LEVELS, NEAR_PCT } from '../../../engine/ratios';
 import { emisByYear, fromMonth, impliedGrowth, series, type RunningLoan } from '../../../engine/project';
 import { PAST_SIZING, SIZING_AUDITED, SIZING_LABELS, oneLargest, pastSizing, proFormaPast, reconcileRunning, type LimitBy, type SizingBy } from '../../../engine/past-size';
 import { parseAmount, parseMonth } from '../../../engine/parse';
-import { BORROWERS, LOSS_LINES, borrowerOf, taxedAsBooked, taxSummary, type LossesBefore, type SetOffYear } from '../../../engine/tax';
-import { inr, rs } from '../../../engine/util';
+import { lossesOfText, nonBusinessOf, type LossesText } from '../losses-in';
+import { BORROWERS, LOSS_LINES, borrowerOf, taxByWho, taxedAsBooked, taxSummary, type LossesBefore, type SetOffYear } from '../../../engine/tax';
+import { inr, lakhCrore, rs, saidApart } from '../../../engine/util';
 import { partnersIn, type PartnersText } from '../partners-in';
+import { duesIn, type DuesText } from '../dues-in';
 import { SURE, leastSure, type Marked } from '../../../engine/sure';
 import { monthShort, monthText, scheduleView, stepWords, type ScheduleView } from '../worked/schedule';
 import { N, W } from './words';
@@ -65,7 +67,8 @@ export interface LoanText {
    * the rest. Absent or empty: drawn whole in the month first drawn (defaults.json `oneDraw`). */
   draws?: DrawText[];
 }
-export interface DrawText { month: string; pct: string }
+import type { DrawText } from '../LoanDraws';
+export type { DrawText };
 /** A loan already running, as typed: its EMI a month, and the month of its last EMI when it ends (empty: it runs on). */
 export interface RunningText { emi: string; last: string }
 /**
@@ -142,6 +145,9 @@ export interface State {
   /** T13 (LAW1b), under More options, for a firm taxed by who it is: its partners' pay and interest a year, and the rate
    * the deed pays (`site/src/Partners.tsx`). Absent or blank: within the limits (engine/data/defaults.json `taxedAsBooked`). */
   partners?: PartnersText;
+  /** T6 (LAW1c), under More options: the dues unpaid at the return's date, the year they are for and the year paid
+   * (`site/src/Dues.tsx`). Absent or blank: paid on time (engine/data/defaults.json `taxedAsBooked`). */
+  dues?: DuesText;
   /** DRAW2 (D-POL-54), under More options, for a proprietor on the plan: what the owner takes from the business a month to
    * live on ('0' for none). Absent or blank: none is taken out (engine/data/defaults.json `drawings`). */
   drawings?: string;
@@ -435,10 +441,7 @@ export const modeOf = (s: State, r: RowDef): RowMode | undefined => {
 export interface RowValues { values: (number | undefined)[]; needs: string[]; blocked?: string }
 
 /** Whom the tax is worked out for: the borrower, and for a company the regular rate when one is picked (DSCR8 Q2, C2). */
-export const taxByOf = (s: Pick<State, 'borrower' | 'companyRegime'>) => {
-  const id = borrowerOf(s.borrower)?.id;
-  return id === 'company' && s.companyRegime && borrowerOf(s.companyRegime) ? s.companyRegime : id;
-};
+export const taxByOf = (s: Pick<State, 'borrower' | 'companyRegime'>) => taxByWho(s.borrower, s.companyRegime);
 /** A firm's partners' pay and interest (T13, LAW1b), the same each year, when the tax is worked out for a firm: else none. */
 export const partnersOfState = (s: State, taxBy?: string) => (taxBy === 'firm' ? partnersIn(s.partners) : undefined);
 /** DRAW2 (D-POL-54): a proprietor's drawings a year on the plan, the same each year (`drawingsFlat`); undefined when none
@@ -454,7 +457,7 @@ export const drawingsNeeds = (s: State): string[] => (Number.isNaN(drawingsOfSta
 const drawingsIn = (s: State) => { const d = drawingsOfState(s); return d !== undefined && d > 0 ? { drawings: d } : {}; };
 
 /** Asked when the tax is to be worked out by who the borrower is, and that is not yet answered. */
-export const BORROWER_NEED = 'Who the borrower is: it sets the tax';
+export const BORROWER_NEED = 'Who the borrower is: we need this to work out the tax';
 
 /** A loan already running, read: an EMI not understood is missing; a last month typed but not understood is passed on to be asked again. */
 export const runningLoan = (t: RunningText): RunningLoan =>
@@ -729,31 +732,10 @@ export function withPlanStart(s: State, start?: string): State {
   return { ...next, cells };
 }
 
-/** Losses carried in, as typed (TAX1): amounts in rupees, the year as 2024-25. */
-/** `count` 'no': the user chose to set no loss off (engine/data/defaults.json `losses`, changed in place). */
-/** `more`: a business loss from each further year, on its own line (TAX1b): each lasts eight years from its own. */
-export interface LossesText { business?: string; fy?: string; more?: LossYearText[]; depreciation?: string; count?: 'no' }
-export interface LossYearText { business?: string; fy?: string }
-/** The business losses typed, a line a year: the first line, then each added (blank lines included, to keep their place). */
-export const lossRowsOf = (t?: LossesText): LossYearText[] => [{ business: t?.business, fy: t?.fy }, ...(t?.more ?? [])];
-
-/** The losses carried in, read from what is typed: undefined when nothing is; an amount not understood stays NaN, so the
- * engine asks for it again (lossesBeforeNeeds), never taken as nil. */
-export function lossesBeforeIn(s: State): LossesBefore | undefined {
-  const t = s.losses, read = (x?: string) => (x?.trim() ? amountOf(x) ?? NaN : undefined);
-  if (t?.count === 'no') return { notCounted: true };
-  const business = lossRowsOf(t).filter((r) => r.business?.trim()).map((r) => ({ fy: r.fy ?? '', amount: read(r.business) as number }));
-  const depreciation = read(t?.depreciation);
-  if (!business.length && depreciation === undefined) return undefined;
-  return { ...(business.length ? { business } : {}), ...(depreciation !== undefined ? { depreciation } : {}) };
-}
-/** The eight years before the first year, latest first: the years a business loss carried in may have arisen in and still
- * count (engine/data/tax.json `losses.businessYears`). */
-export function lossYearsBefore(first?: string): string[] {
-  const y = Number(first?.slice(0, 4));
-  if (!Number.isFinite(y)) return [];
-  return Array.from({ length: BUSINESS_LOSS_YEARS }, (_, i) => `${y - 1 - i}-${String((y - i) % 100).padStart(2, '0')}`);
-}
+// Losses carried in (TAX1): one reader for the DSCR and the project report (site/src/losses-in.ts).
+export { lossRowsOf, lossYearsBefore, type LossesText, type LossYearText } from '../losses-in';
+/** The losses carried in, read from what is typed (lossesOfText): undefined when nothing is. */
+export const lossesBeforeIn = (s: State): LossesBefore | undefined => lossesOfText(s.losses);
 
 /** An assumption the answer still rests on: what, as assumed, why, and where on the page to change it. */
 export interface AssumedLine { id: string; what: string; shown: string; why: string; where: string; /** In a few words, and why in one sentence (NEW4). */ brief?: string; reason?: string }
@@ -892,7 +874,7 @@ export interface Preview {
   sizing?: SizingView;
   /** The one largest loan the page shows (the owner, 22-11-2026): the lowest of the years ahead and, while sizing on the
    * audited years is asked for, the books and the security; each limit for the picture, the amount asked beside it. */
-  one?: { amount: number; by: LimitBy; limits: { by: LimitBy; amount: number }[]; asked?: number };
+  one?: { amount: number; by: LimitBy; limits: { by: LimitBy; amount: number; text: string }[]; asked?: number };
 }
 
 /** The largest loan on the last audited years, in words: each year's cash, debt service and the loan it carries, the three
@@ -939,6 +921,17 @@ export interface ProFormaView {
 export interface TargetRow { id: 'minimum' | 'average'; fy?: string; value: number; text: string; target: number; targetText: string; ok: boolean; near?: boolean; without?: { fy: string; value: number; text: string } }
 
 /** A DSCR line beside the borrower's: average and lowest year, `below` under 1.00 (the cash does not cover the debt service). */
+/** ISCR: the lowest year and the average in words, each year's cash before interest, interest and cover, and the engine's
+ * figures in `n` (for the Excel copy). `whole`: an EMI typed as one sum counted whole as interest. */
+export interface IscrView {
+  label: string; average: string; lowest: string; lowestYear: string; whole: boolean;
+  years: { fy: string; cash: string; interest: string; iscr: string }[];
+  n: Iscr;
+}
+export const iscrView = (x: Iscr): IscrView => ({
+  label: LENDER.iscr.label, average: ratioText(x.average), lowest: ratioText(x.minimum.iscr), lowestYear: x.minimum.fy, whole: x.whole,
+  years: x.years.map((y) => ({ fy: y.fy, cash: rs(y.cash), interest: rs(y.interest), iscr: ratioText(y.iscr) })), n: x,
+});
 export interface LenderLine {
   label: string; average: string; lowest: string; lowestYear: string; below: boolean; meets?: boolean; low: number;
   /** With a target: the lowest year against its own line, for its figure and bar (O20's review of d7c1cd9). */
@@ -963,6 +956,9 @@ export interface ReachView {
     depreciation?: { nil: string; fy: string } | { by: string; pct: string; fy: string; varies: boolean };
     n: { dscr: number; bench: number; headroom: number; pbdit?: number; pbditPct?: number; rate?: number; tax?: number; depreciation?: number; depreciationPct?: number; depreciationNil?: number };
   };
+  /** ANSWER2b: the room in the whole answer, every benchmark set at once (`answerBreaks`): how far every year's profit may
+   *  fall together, and the rate rise, before the answer turns; `gives`, the test that gives way first, in words. */
+  answer?: { pbdit?: { pct: string; gives: string }; rate?: { points: string; gives: string } | { beyond: string }; n: { pbditPct?: number; rate?: number } };
   /** The average with every year counted first, then without the last part year, the first, and both (when each exists). */
   averages: { id: 'all' | 'last'; fy?: string; value: string; n: number }[];
 }
@@ -993,6 +989,8 @@ export interface LenderView {
    * interest is typed; each beside the stresses, none changes the verdict. */
   rate: LenderLine[];
   all?: LenderLine;
+  /** ISCR (Rahul, 14-12-2026): the interest service cover, a figure without a verdict (lenders set their own level). */
+  iscr?: IscrView;
   /** The figures as they stand, read as every test is (O21's walk of 3765fd9, W1): judged by D-POL-25, the miss said. */
   own?: LenderLine;
 }
@@ -1133,10 +1131,11 @@ function statementView(st: Statement, t: Target, def: Definition, parts: YearFig
       // A loan buying an asset first used after its holiday (DSCR8c, A7): that interest goes to the asset, claimed only
       // through its depreciation (s.36(1)(iii) proviso, 1961 Act), so the interest paid is added back and the depreciation taken.
       // And the tax's own depreciation where the engine works it apart from the books' (SIM1p; READ, 05-12-2026).
-      ...(profit.some((y) => y.interestAdded !== 0 || y.released !== 0 || (y.partnersAdded ?? 0) !== 0 || y.beforeUse !== undefined || y.taxDepreciation !== undefined) ? [
+      ...(profit.some((y) => y.interestAdded !== 0 || y.released !== 0 || (y.partnersAdded ?? 0) !== 0 || (y.duesAdded ?? 0) !== 0 || y.beforeUse !== undefined || y.taxDepreciation !== undefined) ? [
         ...(profit.some((y) => y.interestAdded !== 0 || y.released !== 0) ? [
           { label: ow.add, ...pc('interestAdded') },
           { label: ow.less, ...pc('released') }] : []),
+        ...(profit.some((y) => (y.duesAdded ?? 0) !== 0) ? [{ label: `Add: ${SHARED.duesLine.charAt(0).toLowerCase()}${SHARED.duesLine.slice(1)}`, ...pc('duesAdded') }] : []),
         ...(profit.some((y) => (y.partnersAdded ?? 0) !== 0) ? [{ label: `Add: ${SHARED.partnersLine.charAt(0).toLowerCase()}${SHARED.partnersLine.slice(1)}`, ...pc('partnersAdded') }] : []),
         ...(profit.some((y) => y.beforeUse !== undefined) ? [
           { label: 'Add: holiday interest paid, part of the new asset’s cost', ...pc('beforeUse') },
@@ -1352,9 +1351,10 @@ export function preview(state: State, opt: { profitPct?: number; light?: boolean
   // By who the borrower is, the tax is worked out for that borrower in place of a rate.
   const tax = rows.find((r) => r.key === 'taxPct'), taxBy = tax && modeOf(s, tax) === 'borrower' ? taxByOf(s) : undefined;
   // Losses carried in (TAX1) ride on the first year, as the engine reads them (lossesBeforeOf).
-  const before = lossesBeforeIn(s), partners = partnersOfState(s, taxBy);
+  const before = lossesBeforeIn(s), partners = partnersOfState(s, taxBy), other = nonBusinessOf(s.losses), dues = duesIn(s.dues);
   // A scenario's profit lever (SUBS4) moves every year's profit before interest, depreciation and tax; the rest is worked again.
-  const proj = profitMoved(y.years.map((fy, i) => ({ fy, ...figures(i), ...(taxBy ? { taxBy } : taxAssumedIn(s) ? { taxAssumed: true } : {}), ...(partners ? { partners } : {}), ...drawingsIn(s), ...(i === 0 && before ? { lossesBefore: before } : {}) }) as ProjectionYear), opt.profitPct ?? 0);
+  const proj = profitMoved(y.years.map((fy, i) => ({ fy, ...figures(i), ...(taxBy ? { taxBy } : taxAssumedIn(s) ? { taxAssumed: true } : {}), ...(partners ? { partners } : {}), ...(dues ? { dues } : {}), ...drawingsIn(s), ...(i === 0 && before ? { lossesBefore: before } : {}),
+    ...(other !== undefined ? { nonBusiness: other } : {}) }) as ProjectionYear), opt.profitPct ?? 0);
   const r = planStatement(proj, loan, def, y.start), pageNeeds = [...runningPageNeeds(s), ...drawingsNeeds(s)];
   // A first year with interest only may come before the operations the figures describe: which year the figures start in
   // decides what the first year's figure means: it is asked, unless the loan's first year is assumed (D-UX-08).
@@ -1380,8 +1380,8 @@ export function preview(state: State, opt: { profitPct?: number; light?: boolean
     // T6, T13 (LAW1b): the profit the tax sees, while the tax is worked out for the borrower and some year pays it; for a
     // firm, said with its partners' add-back once they are given, and changed in their boxes.
     if (taxBy && r.profit.some((x) => x.tax > 0)) {
-      const t = taxedAsBooked(partners ? r.profitTotal?.partnersAdded ?? 0 : undefined);
-      p.assumed.push({ id: t.id, what: t.what, shown: t.shown, brief: t.brief, why: t.why, reason: t.reason, where: taxBy === 'firm' ? 'fld-dscr-partners-pay' : 'row-taxPct' });
+      const t = taxedAsBooked(partners ? r.profitTotal?.partnersAdded ?? 0 : undefined, dues);
+      p.assumed.push({ id: t.id, what: t.what, shown: t.shown, brief: t.brief, why: t.why, reason: t.reason, where: taxBy === 'firm' ? 'fld-dscr-partners-pay' : 'fld-dscr-dues-amount' });
     }
     const b = r.beforeStart;
     if (b.length) p.beforeStart = `Left out: ${andList(b.map((x) => x.fy))}, before your figures start. ${b.length > 1 ? 'Their' : 'Its'} interest `
@@ -1402,9 +1402,11 @@ export function preview(state: State, opt: { profitPct?: number; light?: boolean
 
   const { amount, ...terms } = loan;
   const most = maxLoanAmount(proj, terms, def, target, y.start);
+  // Money in a sentence in lakh or crore (UXR2b), the two read apart when close.
+  const [mostSaid, askedSaid] = 'amount' in most ? (amount !== undefined ? saidApart(most.amount, amount) : [lakhCrore(most.amount), '']) : ['', ''];
   if ('amount' in most) p.largest = {
     // What the business can carry, beside the loan asked (CAP1): the same sentence as the report's, no new box.
-    text: `The largest loan your business can repay is ${rs(most.amount)}.${amount !== undefined ? ` You asked ${rs(amount)}.` : ''} What sets it: ${limitedBy(most.limitedBy)}.`,
+    text: `The largest loan your business can repay is ${mostSaid}.${amount !== undefined ? ` You asked ${askedSaid}.` : ''} What sets it: ${limitedBy(most.limitedBy)}.`,
     ...(most.amount !== amount ? { amount: most.amount } : {}), most: most.amount, asked: amount, limit: limitedBy(most.limitedBy),
   };
   else if ('none' in most) p.largest = { text: most.none };
@@ -1414,7 +1416,8 @@ export function preview(state: State, opt: { profitPct?: number; light?: boolean
     const n = p.sizing?.n, ahead = p.largest?.most ?? ('none' in most ? 0 : undefined);
     const one = oneLargest([...(ahead !== undefined ? [{ by: 'ahead' as const, amount: ahead }] : []),
       ...(n ? [{ by: 'books' as const, amount: n.books }, { by: 'security' as const, amount: n.security }] : [])]);
-    if (one && (n || ahead !== undefined)) p.one = { ...one, ...(amount !== undefined ? { asked: amount } : {}) };
+    // Each limit in full rupees as its chart reads it, beside the figure (UXR2b: the sentences say lakh).
+    if (one && (n || ahead !== undefined)) p.one = { ...one, limits: one.limits.map((l) => ({ ...l, text: rs(l.amount) })), ...(amount !== undefined ? { asked: amount } : {}) };
   }
 
   if (amount !== undefined) {
@@ -1454,6 +1457,10 @@ function reachOf(st: Statement, am: Amortization | undefined, proj: ProjectionYe
     // The first part year counts, with no test without it (Q4, D-POL-30): only the last part year's is beside the average.
     if (st.without) out.averages.push({ id: 'last', fy: st.without.fy, value: ratioText(st.without.average, avg), n: st.without.average });
   }
+  // The whole answer's room, every benchmark set at once (ANSWER2b): only while it carries.
+  const a = answerBreaks(proj, loan, def, target, start);
+  if (a && 'blocked' in a) return a.blocked;
+  if (a && !('needs' in a) && (a.pbdit || a.rate)) out.answer = answerView(a);
   const bench = target.minimum;
   if (bench === undefined || !Number.isFinite(bench)) return out;
   // The depreciation is the borrower's own figure, as typed: how far it may fall is a break point here (DSCR8e).
@@ -1464,16 +1471,29 @@ function reachOf(st: Statement, am: Amortization | undefined, proj: ProjectionYe
   return out;
 }
 
+/** The test that gave way, in the words the tests' rows use. */
+const givesWay = (l: Limit) => (l.kind === 'minimum' ? `the lowest year, ${l.fy}` : l.kind === 'cash' ? `cash available in ${l.fy}` : l.part ? `the average without ${l.part}` : 'the average');
+const points = (x: number) => `${x.toFixed(2)} point${x.toFixed(2) === '1.00' ? '' : 's'}`;
+
+/** The whole answer's room in words (`ReachView['answer']`), the engine's figures in `n`. */
+export function answerView(a: AnswerBreaks): NonNullable<ReachView['answer']> {
+  return {
+    ...(a.pbdit ? { pbdit: { pct: `${a.pbdit.pct.toFixed(1)}%`, gives: givesWay(a.pbdit.limit) } } : {}),
+    ...(a.rate ? { rate: 'points' in a.rate ? { points: points(a.rate.points), gives: givesWay(a.rate.limit) } : { beyond: points(a.rate.beyond) } } : {}),
+    n: { ...(a.pbdit ? { pbditPct: a.pbdit.pct } : {}), ...(a.rate && 'points' in a.rate ? { rate: a.rate.points } : {}) },
+  };
+}
+
 /** The lowest year's break points in words (`ReachView['breaks']`), the engine's figures in `n`: the DSCR's and the
  *  project report's papers alike (DSCR8d). */
 export function breaksView(b: BreakPoints, bench: number): NonNullable<ReachView['breaks']> {
   const d = b.depreciation, pts = (x: number) => `${x.toFixed(2)} point${x.toFixed(2) === '1.00' ? '' : 's'}`;
   return {
-    fy: b.fy, dscr: ratioText(b.dscr, bench), bench: ratioText(bench), headroom: rs(Math.abs(b.headroom)), short: b.headroom < 0,
-    ...(b.pbdit ? { pbdit: { by: rs(b.pbdit.by), way: b.pbdit.way, ...(b.pbdit.pct !== undefined ? { pct: `${b.pbdit.pct.toFixed(1)}%` } : {}) } } : {}),
-    ...(b.rate ? { rate: 'points' in b.rate ? { points: pts(b.rate.points) } : { beyond: pts(b.rate.beyond) } } : {}),
+    fy: b.fy, dscr: ratioText(b.dscr, bench), bench: ratioText(bench), headroom: lakhCrore(Math.abs(b.headroom)), short: b.headroom < 0,
+    ...(b.pbdit ? { pbdit: { by: lakhCrore(b.pbdit.by), way: b.pbdit.way, ...(b.pbdit.pct !== undefined ? { pct: `${b.pbdit.pct.toFixed(1)}%` } : {}) } } : {}),
+    ...(b.rate ? { rate: 'points' in b.rate ? { points: pts(b.rate.points) } : { beyond: pts(b.rate.beyond).replace('point', 'percentage point') } } : {}),
     ...(b.tax ? { tax: { pct: `${b.tax.pct.toFixed(1)}%`, fy: b.tax.fy } } : {}),
-    ...(d ? { depreciation: 'nil' in d ? { nil: ratioText(d.nil, bench), fy: d.fy } : { by: rs(d.by), pct: `${d.pct.toFixed(1)}%`, fy: d.fy, varies: d.varies } } : {}),
+    ...(d ? { depreciation: 'nil' in d ? { nil: ratioText(d.nil, bench), fy: d.fy } : { by: lakhCrore(d.by), pct: `${d.pct.toFixed(1)}%`, fy: d.fy, varies: d.varies } } : {}),
     n: { dscr: b.dscr, bench, headroom: b.headroom, ...(b.pbdit ? { pbdit: b.pbdit.by, ...(b.pbdit.pct !== undefined ? { pbditPct: b.pbdit.pct } : {}) } : {}),
       ...(b.rate && 'points' in b.rate ? { rate: b.rate.points } : {}), ...(b.tax ? { tax: b.tax.pct } : {}),
       ...(d ? ('nil' in d ? { depreciationNil: d.nil } : { depreciation: d.by, depreciationPct: d.pct }) : {}) },
@@ -1500,8 +1520,8 @@ function projFor(s: State, years: string[]): ProjectionYear[] | undefined {
   const rows = rowsOf(s), vals = rows.map((r) => rowValues(s, r, years));
   if (vals.some((v) => v.needs.length || v.blocked)) return undefined;
   const tax = rows.find((r) => r.key === 'taxPct'), taxBy = tax && modeOf(s, tax) === 'borrower' ? taxByOf(s) : undefined;
-  const partners = partnersOfState(s, taxBy);
-  return years.map((fy, i) => ({ fy, ...Object.fromEntries(rows.map((r, k) => [r.key, vals[k].values[i]])), ...(taxBy ? { taxBy } : taxAssumedIn(s) ? { taxAssumed: true } : {}), ...(partners ? { partners } : {}), ...drawingsIn(s) }) as ProjectionYear);
+  const partners = partnersOfState(s, taxBy), dues = duesIn(s.dues);
+  return years.map((fy, i) => ({ fy, ...Object.fromEntries(rows.map((r, k) => [r.key, vals[k].values[i]])), ...(taxBy ? { taxBy } : taxAssumedIn(s) ? { taxAssumed: true } : {}), ...(partners ? { partners } : {}), ...(dues ? { dues } : {}), ...drawingsIn(s) }) as ProjectionYear);
 }
 
 /** The case "Make it viable" works on: the projections through the last year a 180-month term could reach (only the
@@ -1519,7 +1539,9 @@ export function dscrCaseOf(s: State): DscrCase | undefined {
   const found = (full ? long : undefined) ?? projFor(s, y.years);
   // Losses carried in (TAX1) ride on the first year, as on the page, so every reading of the case takes the same; while
   // one still needs its year or amount there is no case to work on.
-  const before = lossesBeforeIn(s), proj = found && before ? [{ ...found[0], lossesBefore: before }, ...found.slice(1)] : found;
+  // TAX1c: the rent or interest inside the profit, on every year, as on the page.
+  const before = lossesBeforeIn(s), other = nonBusinessOf(s.losses);
+  const proj = found?.map((x, i) => ({ ...x, ...(i === 0 && before ? { lossesBefore: before } : {}), ...(other !== undefined ? { nonBusiness: other } : {}) }));
   if (proj && lossesBeforeNeeds(proj).length) return undefined;
   return proj && { proj, shown: y.years.length, loan, def, target, ...(y.start ? { start: y.start } : {}) };
 }
@@ -1679,6 +1701,9 @@ function lenderView(s: State, proj: ProjectionYear[], loan: LoanInput, def: Defi
   const all = allBorrowings(proj, loan, def, y.start);
   if (all && 'blocked' in all) v.blocked ??= all.blocked;
   else if (all && !('needs' in all)) v.all = lenderLine(LENDER.all.label, all);
+  const ic = iscr(proj, loan, def, y.start);
+  if (ic && 'blocked' in ic) v.blocked ??= ic.blocked;
+  else if (ic && !('needs' in ic)) v.iscr = iscrView(ic);
   const st = stressTests(proj, loan, def, extra, y.start);
   if ('blocked' in st) v.blocked = st.blocked;
   else if ('needs' in st) {

@@ -219,7 +219,7 @@ export function D(q: Question, I: EligInput, today: string): Def {
       return q.optional ? { ...m, skip: 'Not said' } : m;
     }
     // ELIG10 (UX-20.16 to 18): the name and what the applicant does, both for the paper and both optional; then the streams.
-    case 'name': return { label: 'The applicant’s name', short: 'Name', type: 'text', get: () => a!.name, set: (v) => { a!.name = v as string | undefined; }, hint: 'For the paper only; never sent anywhere', skip: 'Leave it out' };
+    case 'name': return { label: 'The applicant’s name', short: 'Name', type: 'text', get: () => a!.name, set: (v) => { a!.name = v as string | undefined; }, hint: 'For the statement only; never sent anywhere', skip: 'Leave it out' };
     case 'does': return { label: 'What does the applicant do?', short: 'Does', type: 'text', get: () => a!.does, set: (v) => { a!.does = v as string | undefined; }, hint: 'In a few words: runs a hardware shop, a doctor in practice', skip: 'Leave it out' };
     case 'streams': return {
       label: 'Which incomes does the applicant have?', short: 'Incomes', type: 'streams', hint: 'Pick every one: a salary, a business, commission, rent and the rest',
@@ -319,7 +319,7 @@ export function D(q: Question, I: EligInput, today: string): Def {
     case 'commutePct': x = line('commutePct'); return num('The share commuted', 'Share commuted', x.get, x.set, '%', `${COMMUTATION.largestPct}% at most`);
     // One EMI or tiers, and how many (EL-13): each option with the engine's loan, what it adds and its interest.
     case 'repay': return { ...choice('One EMI, tiers, or another way?', 'Repaid as', repayOptions(I), () => I.repay, (v) => { I.repay = v as EligInput['repay']; },
-      'Each tier starts as an applicant’s income stops. The answer and the paper follow the one you pick'), skip: `Tiers when they add ${TIERS.mainFromPct}% or more` };
+      'Each tier starts as an applicant’s income stops. The answer and the statement follow the one you pick'), skip: `Tiers when they add ${TIERS.mainFromPct}% or more` };
     case 'lump': return { ...money('Interest only: the sum you will have at the end', 'Sum at the end', () => I.lump, (v) => { I.lump = v as number; }), skip: 'Leave this way out' };
   }
 }
@@ -380,10 +380,13 @@ export function readAnswer(d: Def, t: string, today: string): { v?: unknown; pro
   if ((d.unit === '%' || d.unit === '% a year') && v >= 100) return { problem: 'Under 100%' };
   if (d.most !== undefined && v > d.most) {
     // A tenure in years typed as months: say so, with the years it comes to.
-    const months = d.unit === 'years' && v % 12 === 0 && v / 12 <= d.most ? `. If you meant ${v} months, type ${v / 12}` : '';
+    // Whole years only here, so a part year names the whole years either side (99 months: 8.25 years, type 8 or 9).
+    const y = v / 12, months = d.unit !== 'years' || y > d.most ? '' : Number.isInteger(y) ? `. If you meant ${v} months, type ${y}` : `. If you meant ${v} months, that is ${+y.toFixed(2)} years: type ${Math.floor(y) || 1} or ${Math.ceil(y)}`;
     return { problem: `At most ${d.most} ${d.unit ?? ''}`.trim() + months, now: true };
   }
-  if (d.unit === 'years' || d.unit === 'months') return { v: Math.round(v) };
+  // A count is never rounded without a word (EDGE2, UX-49.3): 2.5 years is said, with the whole numbers either side.
+  if ((d.unit === 'years' || d.unit === 'months') && !Number.isInteger(v)) return { problem: `Whole ${d.unit}: type ${Math.floor(v)} or ${Math.ceil(v)}`, now: true };
+  if (d.unit === 'years' || d.unit === 'months') return { v };
   return { v };
 }
 

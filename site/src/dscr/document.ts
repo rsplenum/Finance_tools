@@ -23,7 +23,7 @@ import { SITE_NAME } from '../site';
 import {
   ASSUMED_SET, BORROWER_CHOICES, GROUP_TITLES, amountOf, definitionOf, runningTermsOf, loanRead, modeOf, monthText, numberOf, presetOf, rowsOf, runningLoan, statusText,
   targetOf, tenureText, tidyAmount, yearsOf, runOf, estimateFy, growthOf, pctText, reachItems,
-  type DocFacts, type LoanText, type RunningTermsText, type LenderView, type OptionKey, type Preview, type ReachView, type RowDef, type RowMode, type ScheduleView, type State, type StatementView, type Years,
+  type DocFacts, type IscrView, type LoanText, type RunningTermsText, type LenderView, type OptionKey, type Preview, type ReachView, type RowDef, type RowMode, type ScheduleView, type State, type StatementView, type Years,
 } from './model';
 import { barsOf, barsScale, pastBarsOf } from './worked';
 import { chartHead, chartPer } from '../money';
@@ -236,7 +236,7 @@ function debtBlocks(p: Preview): Block[] {
   if (!o || !o.limits.length || p.blocked) return [];
   const limits: Limits = {
     title: 'How much debt it can service', unit: 'Largest loan, ₹', setsName: P.sets,
-    rows: o.limits.map((l) => ({ label: P.by[l.by](v?.ltv ?? ''), value: l.amount, text: rs(l.amount), ...(l.by === o.by ? { sets: true } : {}) })),
+    rows: o.limits.map((l) => ({ label: P.by[l.by](v?.ltv ?? ''), value: l.amount, text: l.text, ...(l.by === o.by ? { sets: true } : {}) })),
     ...(o.asked !== undefined ? { marker: { value: o.asked, text: P.asked(rs(o.asked)) } } : {}),
   };
   const out: Block[] = [{ kind: 'limits', limits }];
@@ -441,7 +441,7 @@ const ratio = (text: string, value: number | undefined): Cell => (value === unde
   : { text, figure: { value, kind: 'ratio', decimals: (text.split('.')[1] ?? '').length } });
 
 /** Whether the lenders' tests have a figure to show: a stress line, promoters' loans repaid, the cash check or the audited year. */
-const hasFigures = (v: LenderView) => v.stress.length > 0 || v.rate.length > 0 || !!v.all || 'line' in v.promoters || (!!v.cash && 'rows' in v.cash) || (!!v.audited && 'rows' in v.audited);
+const hasFigures = (v: LenderView) => v.stress.length > 0 || v.rate.length > 0 || !!v.all || !!v.iscr || 'line' in v.promoters || (!!v.cash && 'rows' in v.cash) || (!!v.audited && 'rows' in v.audited);
 
 /** The page after page 1: each test as the page shows it, by line; our own tests, never the verdict (D-UX-47). */
 function sensitivityPart(v: LenderView, years: string[], listed: boolean, basis: number): Part {
@@ -509,7 +509,22 @@ function sensitivityPart(v: LenderView, years: string[], listed: boolean, basis:
     if (said.length) blocks.push({ kind: 'list', items: said, small: true });
   }
   else if (a) blocks.push({ kind: 'box', title: 'The last audited year still needs', items: a.needs });
+  if (v.iscr) blocks.push(...iscrBlocks(v.iscr));
   return { name: SENSITIVITY, section: SENSITIVITY_TITLE, blocks };
+}
+
+/** ISCR (Rahul, 14-12-2026): interest alone against the cash before it, year by year; a figure without a verdict. One
+ *  copy for the DSCR's paper and the project report's (ISCR2): the engine's figures, already in words. `said`: false
+ *  where the paper has already given the average and the lowest (the report's download, under At a glance). */
+export function iscrBlocks(ic: IscrView, said = true): Block[] {
+  return [{ kind: 'heading', text: `${ic.label}, year by year` },
+    ...(said ? [{ kind: 'text', text: `Average ${ic.average}; lowest ${ic.lowest}, in ${ic.lowestYear}. ${LENDER.iscr.level}.` } as Block] : []),
+    { kind: 'table', table: { columns: [{ label: 'Rupees' }, ...ic.years.map((r) => ({ label: r.fy }))], rows: [
+      { cells: [{ text: 'Cash before interest (A)' }, ...ic.years.map((r, i) => money(r.cash, ic.n.years[i].cash))] },
+      { cells: [{ text: 'Interest charged (B)' }, ...ic.years.map((r, i) => money(r.interest, ic.n.years[i].interest))] },
+      { kind: 'ratio', cells: [{ text: 'ISCR (A ÷ B)' }, ...ic.years.map((r, i) => ratio(r.iscr, ic.n.years[i].iscr))] },
+    ] } },
+    { kind: 'list', items: [`${ic.label}: ${LENDER.iscr.how}.`], small: true }];
 }
 
 /** The basis, a chapter of its own: the figures entered, each once, and how DSCR is worked out. */

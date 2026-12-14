@@ -3,15 +3,18 @@
  * report to tables in words, with the engine's exact figures beside them for the Excel copy. The page and the document
  * show the same tables. Pure, no DOM. Figures: engine/report.ts only (with dscr.ts for profit, tax and DSCR).
  */
-import { taxedAsBooked } from '../../../engine/tax';
+import { drawsOf, type DrawText } from '../LoanDraws';
+import { borrowerOf, taxByWho, taxedAsBooked } from '../../../engine/tax';
 import type { CoverStyle, Trade } from '../doc/cover-art';
 import { SHARED } from '../words';
 import { partnersIn, type PartnersText } from '../partners-in';
+import { duesIn, duesYears, type DuesText } from '../dues-in';
+import { fyRange } from '../../../engine/dscr';
 import type { LevelId } from '../../../engine/report-compose';
 import { ALL_ANSWERED, questionsLeft, verdictWords } from '../verdict';
-import { ASSUMED_SET, ASSUMPTIONS, COST_HEADS, HEADS, costsOf, MUDRA, PMEGP, REPORT_REVIEW_BY, limitAboveGap, mudraLevel, mudraShort, projectReport, workedLimit, WORKING_CAPITAL, type AboveGap, type Activity, type Area, type Category, type HeadId, type Report, type ReportInput, type ReportYear } from '../../../engine/report';
+import { ASSUMED_SET, ASSUMPTIONS, COST_HEADS, HEADS, costsOf, MUDRA, PMEGP, REPORT_REVIEW_BY, limitAboveGap, mudraLevel, mudraShort, PMFME, projectReport, workedLimit, WORKING_CAPITAL, type AboveGap, type Activity, type Area, type Category, type HeadId, type Report, type ReportInput, type ReportYear } from '../../../engine/report';
 import { parseAmount, parseMonth } from '../../../engine/parse';
-import { LEVELS, collateralNeeded, diagnose, levelFor, type Levels, type RatioCheck, type RatioId } from '../../../engine/ratios';
+import { LEVELS, collateralNeeded, diagnose, levelFor, partCure, type Levels, type RatioCheck, type RatioId } from '../../../engine/ratios';
 import { ratioRows, type RatioRow } from '../../../engine/ratio-set';
 import { carry, type Carry, type CloserId } from '../../../engine/capacity';
 import { fixOf } from '../../../engine/fix';
@@ -23,14 +26,15 @@ import { barsOf, causeOf, lockedMoves, verdictOf as benchCount, type Bar, type L
 import { compareRepayments, periodOf, type Way } from '../../../engine/repayment';
 import { reportMisfits, type ReportMisfit } from '../../../engine/report-links';
 import { monthText, scheduleView, type RepaymentWay, type ScheduleView } from '../worked/schedule';
-import { PERIOD_MONTHS, STEPPED, ScheduleRefused, instalmentsIn, stepOf, type HolidayInterest, type LoanTerms } from '../../../engine/loan';
+import { PERIOD_MONTHS, STEPPED, ScheduleRefused, fyAfter, instalmentsIn, stepOf, type HolidayInterest, type LoanTerms } from '../../../engine/loan';
 import { termsOfCard, type LoanCard } from '../dscr/worked';
-import { breaksView, lenderLine, runningOf, targetText, type LenderLine, type ReachView } from '../dscr/model';
+import { lossesOfText, lossesTyped, type LossesText } from '../losses-in';
+import { breaksView, iscrView, lenderLine, runningOf, targetText, type IscrView, type LenderLine, type ReachView } from '../dscr/model';
 import { caseRow, lenderReadings, moved } from '../../../engine/what-if';
 import { LEVER_REFUSED, groupRatio, leverFix, leverOf, leverText, leversSet, loanText, minus, plainNumber, scenarioName, type LeverBad, signedPct, type ScenarioChange, type ScenarioText, type ScenarioView, type ScenariosView } from '../worked/scenarios';
 import { LENDER } from '../../../engine/lender';
 import { BORROWERS, LOSS_LINES, type SetOffYear } from '../../../engine/tax';
-import { apart, inr } from '../../../engine/util';
+import { apart, inr, lakhCrore, saidApart } from '../../../engine/util';
 import { rupees as rupeeText } from '../money';
 import type { CauseView } from '../worked/Mend';
 import { testedAverage } from '../../../engine/dscr';
@@ -43,11 +47,11 @@ import type { Draft, Dropped, NoteId, SectionId } from '../../../engine/narrativ
 import type { CheckGroup, CheckLine } from '../CheckStep';
 import {
   inSentence, labelOf, listed, ratioAt, rowOf, upPct, upRupees, type BoardMove, type CheckRow, type ViableLine, type ViableView,
-  benchmarksNote, lakhFig, levelsOf, ratiosWord, type BenchmarkText,
+  benchmarksNote, cureText, lakhFig, levelsOf, ratiosWord, type BenchmarkText,
 } from '../board-model';
 
 export type Repayment = 'emi' | 'monthly' | 'stepped' | 'quarterly';
-export type Scheme = '' | 'pmegp' | 'mudra';
+export type Scheme = '' | 'pmegp' | 'pmfme' | 'mudra';
 /** Simple mode (where the page opens, D-UX-112) asks plain questions and assumes the rest, listed; expert mode
  * asks every field. A state without a mode is expert's. */
 export type Mode = 'simple' | 'expert';
@@ -60,8 +64,13 @@ export interface ReportState {
   borrower?: string;
   /** T13 (LAW1b), expert mode: a firm’s partners’ pay and interest a year, and the rate the deed pays (`site/src/Partners.tsx`). */
   partners?: PartnersText;
+  /** T6 (LAW1c), Professional: the dues unpaid at the return's date, the year they are for and the year paid (`site/src/Dues.tsx`). */
+  dues?: DuesText;
+  /** DSCR8f (D-POL-30), Professional: a company's regular rate's id (engine/data/tax.json `companyRegular`); absent, the
+   * concessional regime of section 200, the stated assumption (defaults.json `companyTax`). */
+  companyRegime?: string;
   cost: Record<HeadId, string>;
-  loan: { amount: string; ratePct: string; disbursed: string; moratoriumMonths: string; instalments: string; repayment?: Repayment; holidayInterest?: HolidayInterest };
+  loan: { amount: string; ratePct: string; disbursed: string; moratoriumMonths: string; instalments: string; repayment?: Repayment; holidayInterest?: HolidayInterest; draws?: DrawText[] };
   subsidy: string; unsecured: string;
   /** The collateral's market value (D-UX-52), when property backs the loan. */
   collateral: string;
@@ -78,6 +87,10 @@ export interface ReportState {
   confirmed?: string[];
   /** PMEGP's conditions confirmed; on Mudra, a Tarun loan repaid (only then Tarun Plus, above ₹10 lakh). */
   pmegpConfirmed?: boolean; tarunRepaid?: boolean;
+  /** ODOP1, under PMFME: the state and district picked from the ministry's ODOP list and the product it gives (ODOP1b),
+   * or, with no state, a district newer than the list and its product as typed; whether the unit makes that product; and
+   * PMFME's conditions confirmed. */
+  state?: string; district?: string; odopProduct?: string; odop?: boolean; pmfmeConfirmed?: boolean;
   /** CGTMSE's guarantee ticked, on a loan not under Mudra, and its concessions ticked (CGTMSE.groups, in order); a fee
    * rate typed from the sanction letter (% a year), over the scheme's, in expert mode. */
   cgtmse?: boolean; concessions?: boolean[]; feeRate: string;
@@ -91,6 +104,8 @@ export interface ReportState {
    * (never read as none). `existingEmis`, a yearly figure kept from before O3, is never converted: the loans are asked
    * again by their terms, the old figure named beside the question. */
   cashAtStart?: string; running?: LoanCard[]; existingEmis?: string;
+  /** TAX1: an expansion's losses carried in from its last return, the DSCR's own boxes (site/src/Losses.tsx), under Professional. */
+  losses?: LossesText;
   /** DRAW (D-POL-52): a proprietor's drawings a month, what the owner takes to live on ('0' for none); asked of a
    * proprietor only, unanswered until typed. */
   drawings?: string;
@@ -172,9 +187,10 @@ export const REPAYMENT_CHOICES: { value: Repayment; label: string }[] = [
   { value: 'emi', label: 'EMI every month' }, { value: 'monthly', label: 'Equal principal every month' },
   { value: 'stepped', label: 'Stepped: less at first, rising each year' }, { value: 'quarterly', label: 'Equal principal every quarter' },
 ];
-/** The holiday's interest (D-POL-13, IDC1): paid as it falls due, the stated assumption, or added to the loan. */
-export const HOLIDAY_INTEREST_CHOICES: { value: HolidayInterest; label: string }[] = [{ value: 'paid', label: 'Paid each month' }, { value: 'added', label: 'Added to the loan' }];
-export const SCHEME_CHOICES: { value: Scheme; label: string }[] = [{ value: '', label: 'None' }, { value: 'pmegp', label: 'PMEGP' }, { value: 'mudra', label: 'Mudra' }];
+/** The holiday's interest (D-POL-13, IDC1): paid as it falls due, the stated assumption, added to the loan, or paid in one
+ *  sum when the holiday ends (DSCR8f, A8), the DSCR's own words. */
+export const HOLIDAY_INTEREST_CHOICES: { value: HolidayInterest; label: string }[] = [{ value: 'paid', label: 'Paid each month' }, { value: 'added', label: 'Added to the loan' }, { value: 'lump', label: 'Paid in one sum at its end' }];
+export const SCHEME_CHOICES: { value: Scheme; label: string }[] = [{ value: '', label: 'None' }, { value: 'pmegp', label: 'PMEGP' }, { value: 'pmfme', label: 'PMFME' }, { value: 'mudra', label: 'Mudra' }];
 export const CGTMSE = GUARANTEES.cgtmse, CGFMU = GUARANTEES.cgfmu;
 /** On Mudra, its level by the term loan and the limit typed; until both are typed, what it waits for. */
 export function mudraLine(s: ReportState): string {
@@ -182,7 +198,7 @@ export function mudraLine(s: ReportState): string {
   if (tl === undefined || wc === undefined) return 'Its level shows once the term loan and the working-capital limit are typed.';
   const v = mudraLevel(tl + wc);
   return v ? `${v.label}: the term loan and the limit come to ₹${rupees(tl + wc)}${v.onlyAfterTarun ? ', only for a borrower who has repaid a Tarun loan' : ''}.`
-    : `Term loan + limit = ₹${rupees(tl + wc)} > ₹${rupees(MUDRA.mostInAll)}, the most Mudra lends in all.`;
+    : `Term loan and limit come to ₹${rupees(tl + wc)}, more than the ₹${rupees(MUDRA.mostInAll)} Mudra lends in all.`;
 }
 /** Mudra's Tarun Plus, which asks whether a Tarun loan was repaid: above Tarun's most, or once ticked. */
 export const tarunAsked = (s: ReportState) => s.scheme === 'mudra' && (!!s.tarunRepaid || (amountOf(s.loan.amount) ?? 0) + (limitOf(s) ?? 0) > (MUDRA.levels.find((v) => v.id === 'tarun') as { upTo: number }).upTo);
@@ -212,6 +228,10 @@ export const pmegpConditions = (s: { activity?: string; kind?: Kind }, words: 't
   const a = s.activity ?? (s.kind === 'trading' ? 'trading' : activityOf({ kind: s.kind }));
   return (PMEGP.conditions as Condition[]).filter((c) => !c.when || c.when === a).map((c) => c[words]);
 };
+/** PMFME's conditions (ODOP1), in plain words or the guideline's. */
+export const pmfmeConditions = (words: 'text' | 'guideline' = 'text') => (PMFME.conditions as Condition[]).map((c) => c[words]);
+/** PMFME's line on the building, under its box: civil work counts only under 30% of the eligible cost. */
+export const PMFME_CIVIL = (PMFME.conditions as Condition[]).find((c) => /civil work/.test(c.text))?.text ?? '';
 export const PMEGP_SHED = (PMEGP.conditions as Condition[]).find((c) => c.when === 'shed')?.text ?? '';
 export type { HeadId };
 export type Purpose = 'new' | 'grow' | 'other';
@@ -272,29 +292,37 @@ export function assumptionsOf(s0: ReportState, years?: TaxYears) {
   const days = (['stock', 'debtors', 'creditors'] as const).filter((k) => s.days[k] === EMPTY.days[k]);
   const g = guaranteeOf(s), own = !s.feeRate.trim(), limit = (limitOf(s) ?? 0) > 0;
   const shows: Record<string, boolean> = {
-    simpleCost: HEADS.every((h) => simpleCostOf(s).includes(h.id) || !s.cost[h.id].trim()), simpleFunds: !s.unsecured.trim() && (s.scheme === 'pmegp' || !s.subsidy.trim()),
+    simpleCost: HEADS.every((h) => simpleCostOf(s).includes(h.id) || !s.cost[h.id].trim()), simpleFunds: !s.unsecured.trim() && (s.scheme === 'pmegp' || s.scheme === 'pmfme' || !s.subsidy.trim()),
     simpleDrawn: !s.loan.disbursed.trim(), simpleRepaid: !s.loan.repayment, simpleMoratorium: !s.loan.moratoriumMonths.trim(), holidayInterest: !s.loan.holidayInterest && inputOf(s).loan.moratoriumMonths !== 0,
     wcUsed: wcByOf(s) !== 'none',
     simpleFixedGrowth: !s.fixedGrowth.trim(), simpleWcRate: !s.wcRate.trim() && limit,
     guaranteeFee: !!g && own, guaranteeFirst: !!g, cgtmseOther: g === 'cgtmse' && own, cgtmseRate: g === 'cgtmse' && own,
-    cgtmseWc: g === 'cgtmse' && limit, cgtmsePmegp: g === 'cgtmse' && s.scheme === 'pmegp', cgtmseHybrid: g === 'cgtmse' && !!collateralText(s).trim(),
+    cgtmseWc: g === 'cgtmse' && limit, cgtmsePmegp: g === 'cgtmse' && s.scheme === 'pmegp', cgtmsePmfme: g === 'cgtmse' && s.scheme === 'pmfme', cgtmseHybrid: g === 'cgtmse' && !!collateralText(s).trim(),
     runningOutside: s.salesBy === 'expansion' && !!s.running?.length,
     // CONV1: a subsidy comes off the assets' cost for the tax: said only while there is one, PMEGP's in its own words.
-    subsidyTax: s.scheme !== 'pmegp' && (amountOf(s.subsidy) ?? 0) > 0, pmegpTax: s.scheme === 'pmegp',
-    // TAX1: a new unit has no loss from before its first year; an expansion's is not asked yet, so none is taken.
-    lossesBefore: s.salesBy === 'expansion' && years?.taxed !== false,
+    subsidyTax: s.scheme !== 'pmegp' && s.scheme !== 'pmfme' && (amountOf(s.subsidy) ?? 0) > 0, pmegpTax: s.scheme === 'pmegp', pmfmeTax: s.scheme === 'pmfme',
+    // TAX1: a new unit has no loss from before its first year; an expansion's is asked under Professional: none until typed.
+    lossesBefore: s.salesBy === 'expansion' && years?.taxed !== false && !lossesTyped(s.losses),
     losses: years?.loss !== false,
     // D-POL-08 (SIM22b (c)): a proprietor's slabs read the business's profit as the only income: said whenever one runs it.
     proprietorTax: s.borrower === 'proprietor',
+    // DSCR8f: a company on no regular rate is taxed at the concessional one, said until a regular rate is picked.
+    companyTax: s.borrower === 'company' && years?.taxed !== false && taxByWho(s.borrower, s.companyRegime) === 'company',
     // DRAW (D-POL-52): a proprietor is asked their drawings, so none is no longer assumed; any typed are held flat.
     drawings: s.borrower !== 'proprietor', drawingsFlat: s.borrower === 'proprietor' && (amountOf(s.drawings ?? '') ?? 0) > 0,
   };
   return ASSUMPTIONS.filter((a) => (shows[a.id] ?? true) && ('simple' in a ? simple(s) : true) && (s.salesBy !== 'typed' || (a.id !== 'utilisation' && a.id !== 'price'))
     && (a.id !== 'days' || days.length > 0) && (a.id !== 'utilisation' || s.utilisation === EMPTY.utilisation) && (a.id !== 'price' || s.priceGrowth === EMPTY.priceGrowth))
-    .map((a) => (a.id === 'taxedAsBooked' && s.borrower === 'firm' && partnersIn(s.partners) ? { ...a, ...taxedAsBooked(years?.partners ?? 0) }
+    .map((a) => (a.id === 'taxedAsBooked' && ((s.borrower === 'firm' && partnersIn(s.partners)) || duesIn(s.dues))
+      ? { ...a, ...taxedAsBooked(s.borrower === 'firm' && partnersIn(s.partners) ? years?.partners ?? 0 : undefined, duesIn(s.dues)) }
       : a.id === 'days' && days.length < 3 ? { ...a, brief: days.map((k) => `${k} ${EMPTY.days[k]} days`).join(', '), shown: days.map((k) => `${k} ${EMPTY.days[k]} days`).join(', ') }
-      : a.id === 'simpleFunds' && s.scheme === 'pmegp' ? { ...a, shown: 'No unsecured loans' }
+      : a.id === 'simpleFunds' && (s.scheme === 'pmegp' || s.scheme === 'pmfme') ? { ...a, shown: 'No unsecured loans' }
       : s.salesBy === 'expansion' && 'expansion' in a && a.expansion ? { ...a, ...(a.expansion as unknown as Partial<typeof a>) } : a));
+}
+/** The years the dues may be for (T6): from the year before the loan is drawn, through the loan's period. */
+export function duesYearsOf(s: ReportState): string[] {
+  const d = inputOf(s).loan?.disbursed, p = periodParts(s);
+  return d ? duesYears(fyRange(fyAfter(d, 0), Math.ceil((p?.months ?? 120) / 12) + 1)) : [];
 }
 /** Whether any of the report's years makes a loss, and whether any pays tax: which loss assumptions can apply (FLOW1). */
 export interface TaxYears { loss: boolean; taxed: boolean; /** T13: a firm's partners' add-back over all the years. */ partners?: number }
@@ -345,8 +373,9 @@ export function needsWords(s: ReportState, needs: string[]): string[] {
   if (!simple(s)) return words;
   // The holiday left empty is the months to the first sales, asked as the selling month; typed, it is its own box.
   const holiday: [string, string | undefined] = ['The term loan: the moratorium', s.loan.moratoriumMonths.trim() ? 'Holiday before the first instalment' : undefined];
-  const mapped = words.map((n) => { const w = [...SIMPLE_WORDS, holiday].find(([k]) => n.startsWith(k)); return w ? w[1] : n; })
-    .filter((n): n is string => n !== undefined && !(t.toStart !== undefined && t.toStart < 0 && n === 'When you will start selling'));
+  // The engine's reason after its colon stays with the simple words (EDGE1): "When you will start selling: sales would start after the loan is repaid".
+  const mapped = words.map((n) => { const w = [...SIMPLE_WORDS, holiday].find(([k]) => n.startsWith(k)); return w ? w[1] && w[1] + n.slice(w[0].length).replace(/^[^:]*/, '') : n; })
+    .filter((n): n is string => n !== undefined && !(t.toStart !== undefined && t.toStart < 0 && n.startsWith('When you will start selling')));
   return [...new Set([...mapped, ...simpleNeeds(s)])];
 }
 
@@ -372,17 +401,17 @@ export function workedBars(s: ReportState): { unit: string; rows: { key: string;
     { key: 'need', label: `${share}% of stock and debtors, less creditors`, n: w.need, text: `₹${inr(w.need)}`, main: needLow },
     { key: 'turnover', label: `${bank}% of a full first year’s sales`, n: w.turnover, text: `₹${inr(w.turnover)}`, main: !needLow }] };
 }
-/** D-POL-50 on the page, under the limit asked: the limit and the largest full year's gap on one scale, and one line of
+/** D-POL-50 on the page, under the limit asked: the limit and the gap it funds in a full first year on one scale, and one line of
  *  what the rest costs. Words only; every figure is the engine's (`limitAboveGap`, worked twice there). */
 export function aboveGapView(a: AboveGap): { unit: string; rows: { key: string; label: string; n: number; text: string; main?: boolean; testid?: string }[]; line: string } {
   const rate = `${+a.ratePct.toFixed(2)}%`;
   return a.times === undefined
-    ? { unit: 'No full year has stock and debtors above creditors.', rows: [{ key: 'limit', label: 'The limit you ask for', n: a.limit, text: `₹${inr(a.limit)}`, main: true }],
-      line: `Drawn in full, as the report takes it, all of it sits as cash and costs ₹${inr(a.interest)} a year in interest at ${rate}. Your limit stands; the paper says this once.` }
-    : { unit: `The limit is ${a.times.toFixed(2)} times the largest gap of any full year.`, rows: [
+    ? { unit: 'No year has stock and debtors above creditors.', rows: [{ key: 'limit', label: 'The limit you ask for', n: a.limit, text: `₹${inr(a.limit)}`, main: true }],
+      line: `Drawn in full, as the report takes it, all of it sits as cash and costs ₹${inr(a.interest)} a year in interest at ${rate}. Your limit stands; the report says this once.` }
+    : { unit: `The limit is ${a.times.toFixed(2)} times the gap it funds in a full first year, and moves with that gap each year.`, rows: [
       { key: 'limit', label: 'The limit you ask for', n: a.limit, text: `₹${inr(a.limit)}`, main: true, testid: 'rep-above-limit' },
-      { key: 'gap', label: `Stock and debtors less creditors, ${a.fy}`, n: a.gap, text: `₹${inr(a.gap)}`, testid: 'rep-above-gap' }],
-      line: `₹${inr(a.unused)} of it is more than the business holds. Drawn in full, as the report takes it, that part sits as cash and costs at least ₹${inr(a.interest)} a year in interest at ${rate}. Your limit stands; the paper says this once.` };
+      { key: 'gap', label: `Stock and debtors less creditors, a full year at ${a.fy}’s rate`, n: a.gap, text: `₹${inr(a.gap)}`, testid: 'rep-above-gap' }],
+      line: `At least ₹${inr(a.unused)} of it is more than the business holds, in every year. Drawn in full, as the report takes it, that part sits as cash and costs at least ₹${inr(a.interest)} a year in interest at ${rate}. Your limit stands; the report says this once.` };
 }
 /** The limit worked out, in words with the two figures it is the lower of (D-UX-112); figures from engine/report.ts. */
 export function workedLine(s: ReportState): string | undefined {
@@ -419,7 +448,7 @@ export function changedOf(s0: ReportState): string[] {
   const out: string[] = [], x = inputOf(s);
   const others = HEADS.filter((h) => !simpleCostOf(s).includes(h.id) && s.cost[h.id].trim());
   if (others.length) out.push(`The cost of the project: ${others.map((h) => `${h.label.toLowerCase()} ₹${s.cost[h.id]}`).join(', ')}`);
-  if (s.scheme !== 'pmegp' && s.subsidy.trim()) out.push(`A capital subsidy of ₹${s.subsidy}`);
+  if (s.scheme !== 'pmegp' && s.scheme !== 'pmfme' && s.subsidy.trim()) out.push(`A capital subsidy of ₹${s.subsidy}`);
   if (s.unsecured.trim()) out.push(`Unsecured loans of ₹${s.unsecured}`);
   if (s.cashAtStart?.trim()) out.push(`₹${s.cashAtStart} of your own money kept in the business`);
   if (s.loan.disbursed.trim()) out.push(`The loan first drawn in ${s.loan.disbursed}`);
@@ -489,7 +518,11 @@ export const ASSUMED_IN = {
 };
 /** Why an assumption is made, in its one short sentence (the same the assumptions list shows). */
 export const reasonOf = (id: string): string | undefined => { const a = ASSUMPTIONS.find((x) => x.id === id); return a && 'reason' in a ? (a.reason as string) : undefined; };
-export { ASSUMED_SET, ASSUMPTIONS, HEADS, PMEGP, REPORT_REVIEW_BY };
+export { ASSUMED_SET, ASSUMPTIONS, HEADS, PMEGP, PMFME, REPORT_REVIEW_BY };
+/** A scheme's grant in its own words (ODOP1): PMEGP's margin money or PMFME's grant, each held, then set off against the loan. */
+export const grantOf = (sc: { id: 'pmegp' | 'pmfme'; lockInYears: number }) => sc.id === 'pmfme'
+  ? { name: 'PMFME grant', less: 'grant', held: `held in the bank's account for ${sc.lockInYears} years, then set off against the loan` }
+  : { name: 'PMEGP margin money', less: 'margin money', held: `a deposit for ${sc.lockInYears} years, then set off against the loan` };
 
 export const amountOf = (t: string) => (t.trim() ? parseAmount(t) : undefined);
 export const plainOf = (t: string) => (t.trim() ? parseAmount(t.replace(/%\s*$/, ''), false) : undefined);
@@ -523,17 +556,21 @@ function fieldsOf(s: ReportState): ReportInput {
   const opt = (t: string) => (t.trim() ? amountOf(t) ?? NaN : undefined);
   const r = s.loan.repayment;
   return {
-    taxBy: s.borrower,
+    taxBy: taxByWho(s.borrower, s.companyRegime),
     ...(s.borrower === 'firm' && partnersIn(s.partners) ? { partners: partnersIn(s.partners) } : {}),
+    ...(duesIn(s.dues) ? { dues: duesIn(s.dues) } : {}),
     cost: Object.fromEntries(HEADS.map((h) => [h.id, opt(s.cost[h.id])]).filter(([, v]) => v !== undefined)),
     loan: {
       amount: amountOf(s.loan.amount), ratePct: plainOf(s.loan.ratePct), disbursed: parseMonth(s.loan.disbursed), moratoriumMonths: plainOf(s.loan.moratoriumMonths),
       instalments: plainOf(s.loan.instalments), ...(r ? { frequency: r === 'quarterly' ? 'quarterly' : 'monthly', style: r === 'emi' || r === 'stepped' ? r : 'equal-principal' } : {}),
       ...(s.loan.holidayInterest ? { holidayInterest: s.loan.holidayInterest } : {}),
+      ...(drawsOf(s.loan.draws) && (plainOf(s.loan.moratoriumMonths) ?? 0) > 0 ? { draws: drawsOf(s.loan.draws) } : {}),
     },
-    subsidy: s.scheme === 'pmegp' ? undefined : opt(s.subsidy), unsecured: opt(s.unsecured), cashAtStart: opt(s.cashAtStart ?? ''),
+    subsidy: s.scheme === 'pmegp' || s.scheme === 'pmfme' ? undefined : opt(s.subsidy), unsecured: opt(s.unsecured), cashAtStart: opt(s.cashAtStart ?? ''),
     ...(s.borrower === 'proprietor' ? { drawingsMonth: opt(s.drawings ?? '') } : {}),
-    ...(s.salesBy === 'expansion' && s.running ? { running: s.running.map((c) => runningOf(termsOfCard(c))) } : {}), collateral: opt(collateralText(s)),
+    ...(s.salesBy === 'expansion' && s.running ? { running: s.running.map((c) => runningOf(termsOfCard(c))) } : {}),
+    ...(s.salesBy === 'expansion' && lossesOfText(s.losses) ? { lossesBefore: lossesOfText(s.losses) } : {}),
+    collateral: opt(collateralText(s)),
     salesBy: s.salesBy, monthsToStart: plainOf(s.monthsToStart),
     ...(s.salesBy !== 'drivers' ? { sales: amountOf(s.sales), salesGrowthPct: plainOf(s.salesGrowth) } : {}),
     ...(s.salesBy === 'typed' ? {} : {
@@ -542,6 +579,7 @@ function fieldsOf(s: ReportState): ReportInput {
       utilisationPct: s.utilisation.split(/[,\s]+/).filter(Boolean).map((t) => plainOf(t) ?? NaN),
     }),
     ...(s.scheme === 'pmegp' ? { scheme: { id: 'pmegp' as const, category: s.category, area: s.area, activity: activityOf(s), confirmed: !!s.pmegpConfirmed } }
+      : s.scheme === 'pmfme' ? { scheme: { id: 'pmfme' as const, ...(s.state ? { state: s.state } : {}), ...(s.district?.trim() ? { district: s.district.trim() } : {}), ...(s.odopProduct?.trim() ? { odopProduct: s.odopProduct.trim() } : {}), odop: !!s.odop, confirmed: !!s.pmfmeConfirmed } }
       : s.scheme === 'mudra' ? { scheme: { id: 'mudra' as const, tarunRepaid: !!s.tarunRepaid } } : {}),
     ...(guaranteeOf(s) ? { guarantee: { ...(guaranteeOf(s) === 'cgtmse' ? { cgtmse: true, concessions: (s.concessions ?? []).filter(Boolean).length } : {}),
       ...(s.feeRate.trim() ? { ratePct: plainOf(s.feeRate) ?? NaN } : {}) } } : {}), variablePct: plainOf(s.variablePct), fixedCosts: amountOf(s.fixed), fixedGrowthPct: plainOf(s.fixedGrowth),
@@ -666,15 +704,15 @@ export function viewOf(r: Report, x?: ReportInput, exact: Report = r): ReportVie
     rows: [...r.cost.map((c) => ({ label: c.label, values: [rupees(c.amount)], n: [c.amount] })),
       { label: 'Total cost of the project', values: [rupees(r.projectCost)], n: [r.projectCost], kind: 'total' }],
   };
-  const f = r.finance, sc = r.scheme, g = r.guarantee, subsidyLabel = sc ? 'PMEGP margin money' : 'Capital subsidy';
+  const f = r.finance, sc = r.scheme, g = r.guarantee, subsidyLabel = sc ? grantOf(sc).name : 'Capital subsidy';
   const finance: ViewTable = {
     id: 'finance', title: 'Means of finance', first: 'Source', columns: ['Rupees'],
     rows: [
       { label: `Promoters’ contribution (${f.promoterPct.toFixed(2)}%)`, values: [rupees(f.promoter)], n: [f.promoter] },
-      ...(sc ? [{ label: `PMEGP margin money, ${sc.ratePct}% of ₹${rupees(sc.base)}: a deposit for ${PMEGP.lockInYears} years, then set off against the loan`, values: [rupees(f.subsidy)], n: [f.subsidy] }]
+      ...(sc ? [{ label: `${grantOf(sc).name}, ${sc.ratePct}% of ₹${rupees(sc.base)}${sc.capped ? ` up to ₹${rupees(sc.ceiling as number)}` : ''}: ${grantOf(sc).held}`, values: [rupees(f.subsidy)], n: [f.subsidy] }]
         : f.subsidy ? [{ label: 'Capital subsidy', values: [rupees(f.subsidy)], n: [f.subsidy] }] : []),
       ...(f.unsecured ? [{ label: 'Unsecured loans', values: [rupees(f.unsecured)], n: [f.unsecured] }] : []),
-      { label: sc ? `Term loan: ₹${rupees(sc.sanctioned)} applied for, less the margin money` : r.mudra ? `Term loan under Mudra (${r.mudra.level.label}), with no collateral` : 'Term loan', values: [rupees(f.termLoan)], n: [f.termLoan] },
+      { label: sc ? `Term loan: ₹${rupees(sc.sanctioned)} applied for, less the ${grantOf(sc).less}` : r.mudra ? `Term loan under Mudra (${r.mudra.level.label}), with no collateral` : 'Term loan', values: [rupees(f.termLoan)], n: [f.termLoan] },
       // Who pays the interest before the first sale (the cost's line, D-POL-13): the loan when it is added, an
       // expansion's own earnings when paid; a new unit's promoters pay it within their contribution.
       ...(f.interestAdded > 0.005 ? [{ label: 'Interest before the first sale, added to the term loan', values: [rupees(f.interestAdded)], n: [f.interestAdded] }] : []),
@@ -717,9 +755,10 @@ export function viewOf(r: Report, x?: ReportInput, exact: Report = r): ReportVie
       // And a firm's partners paid above the year's limits are added back for the tax (T13, LAW1b).
       // And the tax's own depreciation, written-down value at its rates, half a year for an asset first used under 180
       // days, where it differs from the books' (SIM1p): the bridge from the books' profit to the tax's (READ, 05-12-2026).
-      ...(any((y) => y.interestAdded) || any((y) => y.released) || any((y) => y.partnersAdded) || apart ? [
-        ...(any((y) => y.interestAdded) || any((y) => y.released) ? [line(ys, 'Add: interest added to the loan, not paid, not yet deducted for tax', (y) => y.interestAdded),
-          line(ys, 'Less: added interest repaid in the year, deducted then', (y) => y.released)] : []),
+      ...(any((y) => y.interestAdded) || any((y) => y.released) || any((y) => y.partnersAdded) || any((y) => y.duesAdded) || apart ? [
+        ...(any((y) => y.interestAdded) || any((y) => y.released) ? [line(ys, r.idc.way === 'lump' ? 'Add: holiday interest owed on the loan, not yet paid nor deducted for tax' : 'Add: interest added to the loan, not paid, not yet deducted for tax', (y) => y.interestAdded),
+          line(ys, r.idc.way === 'lump' ? 'Less: holiday interest paid in the year, deducted then' : 'Less: added interest repaid in the year, deducted then', (y) => y.released)] : []),
+        ...(any((y) => y.duesAdded) ? [line(ys, `Add: ${SHARED.duesLine.charAt(0).toLowerCase()}${SHARED.duesLine.slice(1)}`, (y) => y.duesAdded)] : []),
         ...(any((y) => y.partnersAdded) ? [line(ys, `Add: ${SHARED.partnersLine.charAt(0).toLowerCase()}${SHARED.partnersLine.slice(1)}`, (y) => y.partnersAdded)] : []),
         ...(apart ? [line(ys, 'Add: depreciation in the books', (y) => y.depreciation), line(ys, 'Less: depreciation the tax allows', (y) => y.taxDepreciation)] : []),
         line(ys, 'Profit for tax', (y) => y.taxProfit, 'total')] : []),
@@ -787,7 +826,7 @@ export function viewOf(r: Report, x?: ReportInput, exact: Report = r): ReportVie
   const keyRatios: ViewTable = {
     id: 'ratios', title: 'Key ratios', first: 'Ratio', columns: years,
     rows: [
-      ratios(ys, 'Current ratio', (y) => y.currentRatio), ratios(ys, 'Term loan ÷ tangible net worth', (y) => y.debtEquity),
+      ratios(ys, 'Current ratio', (y) => y.currentRatio), ratios(ys, 'Term debt ÷ tangible net worth', (y) => y.debtEquity),
       ratios(ys, 'Total outside liabilities ÷ tangible net worth', (y) => y.tolTnw), ratios(ys, 'Interest cover', (y) => y.interestCover),
       ratios(ys, 'Net profit margin', (y) => y.netMarginPct, pct), ratios(ys, 'Net fixed assets ÷ term loan', (y) => y.facr), ratios(ys, 'DSCR', (y) => y.dscr),
       ...(r.collateral ? [ratios(ys, 'Security cover, with the collateral at its realisable value', (y) => y.securityCover)] : []),
@@ -838,7 +877,7 @@ export function viewOf(r: Report, x?: ReportInput, exact: Report = r): ReportVie
     tables: [cost, finance, ...(collateral ? [collateral] : []), ...(sales ? [sales] : []), pl, bs, cf, dscr, bep, keyRatios, ...(worth ? [worthTable(worth)] : []), wc, schedule],
     key: [
       { label: 'Cost of the project', value: `₹${rupees(r.projectCost)}` },
-      ...(sc ? [{ label: 'PMEGP margin money', value: `₹${rupees(sc.subsidy)}`, note: `${sc.ratePct}% of ₹${rupees(sc.base)}, set off after ${PMEGP.lockInYears} years` }] : []),
+      ...(sc ? [{ label: grantOf(sc).name, value: `₹${rupees(sc.subsidy)}`, note: `${sc.ratePct}% of ₹${rupees(sc.base)}${sc.capped ? `, held to ₹${rupees(sc.ceiling as number)}` : ''}, set off after ${sc.lockInYears} years` }] : []),
       ...(r.mudra ? [{ label: 'Mudra', value: r.mudra.level.label, note: `₹${rupees(r.mudra.total)} in all, the term loan and the limit; no collateral up to ₹${rupees(r.mudra.collateralFreeUpTo)}` }] : []),
       ...(g ? [{ label: `Guarantee fee (${g.id.toUpperCase()})`, value: `${g.ratePct}% a year`, note: `₹${rupees(g.total)} over the loan${g.beforeStart > 0.005 ? `, ₹${rupees(g.beforeStart)} of it before sales start` : ''}` }] : []),
       ...(r.average !== undefined ? [{ label: 'Average DSCR', value: ratio(r.average), note: 'cash for repayment over all years ÷ all repayments', check: 'dscrAverage' }] : []),
@@ -858,6 +897,8 @@ export interface ReportPreview {
   /** Whether a year makes a loss and whether one pays tax: which loss assumptions apply (FLOW1). */
   taxYears?: TaxYears;
   checks?: CheckRow[]; misses?: string; collateralNote?: string;
+  /** FIND3: every sale loses money, in plain words beside the verdict (`Report.losesOnSale`). */
+  loses?: string;
   /** The term loan's life month by month (O2, as the DSCR's): the engine's own schedule in words. */
   schedule?: ScheduleView;
   /** CGTMSE beside collateral (hybrid security, OR7): the part it guarantees, read back. */
@@ -877,8 +918,10 @@ export interface ReportPreview {
   ratios?: RatioRow[];
   /** How far from the benchmark (DSCR8d, D-12 points 3 and 9): the lowest year's break points and the DSCR over all
    *  borrowings, from `lenderReadings` (engine/what-if.ts), in the DSCR's own words (`breaksView`, `lenderLine`). */
-  readings?: { breaks?: NonNullable<ReachView['breaks']>; all?: LenderLine; /** The level the lowest year over all borrowings falls below (D-POL-51). */ allBelow?: string };
-  /** A limit asked far above the largest full year's gap (D-POL-50): the engine's figures, each worked twice there, and its
+  readings?: { breaks?: NonNullable<ReachView['breaks']>; all?: LenderLine; /** The level the lowest year over all borrowings falls below (D-POL-51). */ allBelow?: string;
+    /** ISCR2 (D-POL-75): the interest service cover beside the DSCR, the engine's `iscr` on the report's plan; no pass or fail. */
+    iscr?: IscrView };
+  /** A limit asked far above the gap it funds in a full first year (D-POL-50): the engine's figures, each worked twice there, and its
    *  sentence for the paper. Said once; the limit stands and no figure changes. */
   aboveGap?: AboveGap;
 }
@@ -894,23 +937,30 @@ export const beforeSaleOf = (r: Report) => {
 /** Cash running out in words (D-UX-247): the first year under nil, then the amount short at the lowest, and its year when later. */
 const runsOut = (c: NonNullable<Report['cashShort']>, rs: (n: number) => string) =>
   `Cash runs out in ${c.first}: ₹${rs(c.need)} short at its lowest${c.fy === c.first ? '' : `, in ${c.fy}`}.`;
+/** FIND3 (rule 16): a business that loses on every sale, said in plain words; the engine's figures, worked twice there. */
+export const losesWords = (l: NonNullable<Report['losesOnSale']>) => l.lossPer100 > 0.005
+  ? `Every sale loses money: materials and other variable costs take ₹${figText(l.variablePct)} of each ₹100 of sales, so each ₹100 sold loses ₹${figText(l.lossPer100)} before any fixed cost or the loan. Selling more only loses more: the price or these costs must change.`
+  : 'Every sale only pays its own materials and other variable costs, which take all of each ₹100 of sales: nothing is left for the fixed costs or the loan, however much is sold. The price or these costs must change.';
 const worthOf2 = (r: Report, x: ReportInput) => { const w = worthOf(r, x), tiles = worthTiles(w); return { worth: worthLine(w), ...(tiles ? { worthTiles: tiles } : {}) }; };
 export function preview(s0: ReportState): ReportPreview {
   const s = fitted(s0), x = inputOf(s), r = projectReport(x);
   if ('blocked' in r) return { needs: [], blocked: r.blocked, flags: [] };
-  if ('needs' in r) return { needs: needsWords(s, r.needs), flags: [] };
+  // A need simple mode words away is still the engine's stop: said as the engine says it rather than lost (EDGE1, UX-49.1).
+  if ('needs' in r) { const w = needsWords(s, r.needs); return { needs: w.length ? w : r.needs, flags: [] }; }
   const asks = simple(s) ? simpleNeeds(s) : [];
   if (asks.length) return { needs: asks, flags: [] };
   const open = s.pending ? [pendingOf(s)[s.pending].need] : [];
   // The tables print the cast report (row CAST): parts that add to their totals; every check reads the engine's own.
-  const shown = castReport(r), lv = levelsOf(s.benchmarks), c = shown.cashShort, d = diagnose(r, x, 'fresh', lv), checks = d.checks.map((k) => rowOf(k)), own = benchmarksNote(d.checks);
+  const shown = castReport(r), lv = levelsOf(s.benchmarks), c = shown.cashShort, d = diagnose(r, x, 'fresh', lv), own = benchmarksNote(d.checks);
+  // FIND2 (D-POL-58): a part first year's DSCR under its benchmark sets no suggestion; the cure that fits goes with its note.
+  const cure = partCure(r, x, 'fresh', lv), checks = d.checks.map((k) => rowOf(k)).map((k) => (cure && k.id === 'dscrLowest' && k.partFirst ? { ...k, cure: cureText(cure) } : k));
   const sc = d.checks.find((k) => k.id === 'securityCover') as RatioCheck, need = sc.meets ? undefined : collateralNeeded(r, x, 'fresh', lv);
   const collateralNote = need === undefined ? undefined : need === 0
     ? `Security cover: the project’s own assets reach ${sc.level.toFixed(2)} without collateral.`
     : `Security cover: collateral with a market value of ₹${rupees(need)} or more brings it to ${sc.level.toFixed(2)}.`;
   return {
     needs: open, view: viewOf(shown, x, r), schedule: lifeOf(shown), taxYears: taxYearsOf(shown.years), ...worthOf2(r, x), ratios: ratioRows(r.years.map((y) => y.books), 'report', 'fresh', lv), flags: [...r.scheme?.flags ?? [], ...(r.odd ?? []).map((o) => o.text), ...(r.idc.short ? [`Interest before the new line’s first sale, from the business’s own earnings: ₹${apart(r.idc.business, Math.max(0, r.idc.short.spare), 0, inr).join(' > ₹')} to spare in ${r.idc.short.fy} after its loans.`] : [])], checks,
-    ...beforeSaleOf(r),
+    ...beforeSaleOf(r), ...(r.losesOnSale ? { loses: losesWords(r.losesOnSale) } : {}),
     ...(limitAboveGap(r, x) ? { aboveGap: limitAboveGap(r, x) } : {}),
     ...(r.idc.promoters > 0.005 ? { ready: `Keep ₹${rupees(shown.idc.promoters)} ready for interest before your first sale: it is part of your share of the cost.` } : {}),
     ...(d.misses.length ? { misses: `${verdictWords('benchmark', d.checks.length, d.misses.length, d.checks.filter((k) => k.meets === undefined).length)}: ${listed(d.misses.map(labelOf))}.` } : {}),
@@ -927,7 +977,8 @@ function readingsOf(r: Report, lv: Levels): Pick<ReportPreview, 'readings'> {
   // to, and a lowest year below it is said beside it; the verdict stays the term-loan DSCR's (D-POL-01).
   const level = levelFor('dscrLowest', 'fresh', lv);
   const a = x.allBorrowings && 'rows' in x.allBorrowings ? lenderLine(LENDER.all.label, x.allBorrowings, { minimum: level }) : undefined;
-  const readings = { ...(b ? { breaks: breaksView(b, level) } : {}), ...(a ? { all: a } : {}), ...(a?.lowMeets === false ? { allBelow: level.toFixed(2) } : {}) };
+  const ic = x.iscr && 'years' in x.iscr ? iscrView(x.iscr) : undefined;
+  const readings = { ...(b ? { breaks: breaksView(b, level) } : {}), ...(a ? { all: a } : {}), ...(a?.lowMeets === false ? { allBelow: level.toFixed(2) } : {}), ...(ic ? { iscr: ic } : {}) };
   return Object.keys(readings).length ? { readings } : {};
 }
 
@@ -936,7 +987,7 @@ function readingsOf(r: Report, lv: Levels): Pick<ReportPreview, 'readings'> {
 function lifeOf(r: Report): ScheduleView {
   const t = r.loanTerms, style = t.style ?? 'emi';
   const way: RepaymentWay = style === 'emi' ? 'emi' : style === 'stepped' ? 'stepped' : t.frequency === 'quarterly' ? 'quarterly' : 'monthly';
-  return scheduleView(r.debt, way, style === 'stepped' ? stepOf(t as LoanTerms) : 0, t.moratoriumMonths);
+  return scheduleView(r.debt, way, style === 'stepped' ? stepOf(t as LoanTerms) : 0, t.moratoriumMonths, t.holidayInterest === 'lump');
 }
 
 /** CGTMSE beside collateral, read back from the engine's figures: the part guaranteed and the part the property backs. */
@@ -1131,6 +1182,11 @@ export function viableOf(s: ReportState): ViableView | undefined {
   else if (v.loanNone) push({ id: 'loan', head: 'A smaller term loan', text: v.loanNone, ...none });
   if (v.wc) smaller('wc', 'A smaller working-capital limit', v.wc, `Working-capital limit: ₹${rupees(v.wc.now)} → at most ₹${rupees(v.wc.largest)}, ${v.wc.more >= 0.5 ? `the promoters bringing ₹${upRupees(v.wc.more)} more as margin` : 'with no more margin from the promoters'}.`);
   else if (v.wcNone) push({ id: 'wc', head: 'A smaller working-capital limit', text: v.wcNone, ...none });
+  if (v.own) {
+    const o = v.own;
+    push({ id: 'own', head: 'More of your own money', text: `Your own money kept in the business: ${rs(o.now)} → ${rs(o.needed)}, as cash from the start.${setByOf(o)}`,
+      move: `+${rs(o.needed - o.now)}`, bars: { now: o.now, to: o.needed, nowText: rs(o.now), toText: rs(o.needed) }, note: cashLeft(o), ...chips(o) });
+  } else if (v.ownNone) push({ id: 'own', head: 'More of your own money', text: v.ownNone, ...none });
   if (v.collateral && v.collateral.now !== undefined && v.collateral.needed > v.collateral.now) {
     const c = v.collateral as { now: number; needed: number };
     push({ id: 'collateral', head: 'More collateral', move: `+${rs(c.needed - c.now)}`, bars: { now: c.now, to: c.needed, nowText: rs(c.now), toText: rs(c.needed) },
@@ -1385,7 +1441,7 @@ export function boardOf(q: PlanView, l: Levers): BoardView {
     count: `${miss.length ? `Misses ${miss.length} of ${checks.length}` : 'Meets every benchmark'}${cash ? `${miss.length ? ', and' : ', but'} cash runs out in ${cash.first}` : ''}`,
     ...(cash ? { cash: cash.first } : {}),
     promoters: `The promoters bring in all: ${rs(q.promotersNow)} → ${rs(p)}${q.most === undefined ? '' : over
-      ? ` > ${rs(q.most)}, the most they can: ${rs(Math.round(p) - Math.round(q.most))} over` : ` ≤ ${rs(q.most)}, the most they can`}.`,
+      ? `, more than the ${rs(q.most)} they can bring: ${rs(Math.round(p) - Math.round(q.most))} over` : `, within the ${rs(q.most)} they can bring`}.`,
   };
 }
 /** Typed sales have no known limit: the slider runs to double, or the plan's if more. */
@@ -1617,6 +1673,8 @@ export function mendOf(s: ReportState): MendView | undefined {
     const cause: CauseView | undefined = c && {
       head: `${c.fy}, the lowest year`,
       rows: [
+        ...(c.kind === 'sale' ? [{ label: 'Materials and other variable costs of each ₹100 of sales', value: `₹${figText(c.variablePct as number)}` },
+          ...((c.lossPer100 as number) > 0.005 ? [{ label: 'Lost on each ₹100 of sales', value: `₹${figText(c.lossPer100 as number)}`, bad: true }] : [{ label: 'Left of each ₹100 of sales', value: `₹${figText(c.lossPer100 as number)}`, bad: true }])] : []),
         ...(c.kind === 'part' ? [{ label: 'Months of sales', value: `${c.months}` }] : []),
         ...(c.kind === 'ramp' ? [{ label: 'Use of the capacity', value: `${c.use}%` }, { label: 'Use of the capacity later', value: `${c.useLater}%` }] : []),
         ...(c.kind === 'thin' ? [{ label: 'Kept for the loan of each ₹100 of sales', value: `₹${cut2(c.keptPer100)}` }] : []),
@@ -1626,7 +1684,7 @@ export function mendOf(s: ReportState): MendView | undefined {
         { label: 'The benchmark', value: `${c.level.toFixed(2)} or more` },
       ],
       short: { label: 'More cash needed that year', value: `₹${upRupees(c.short)}` },
-      why: ({ part: 'The year has only some months of sales.', ramp: 'The plant is still running up.', heavy: 'It is the loan’s heaviest year.',
+      why: ({ sale: (c.lossPer100 ?? 0) > 0.005 ? 'Every sale loses money: selling more only loses more.' : 'Every sale only pays its own costs: selling more leaves nothing more.', part: 'The year has only some months of sales.', ramp: 'The plant is still running up.', heavy: 'It is the loan’s heaviest year.',
         thin: 'The business keeps little of its sales for the loan.' } as const)[c.kind],
     };
     v = { count: count.charAt(0).toUpperCase() + count.slice(1), bars: barsOf(r, level), level, ...(cause ? { cause } : {}) };
@@ -1666,13 +1724,15 @@ export function carryView(s: ReportState): CarryView | undefined {
     const low = levelFor('dscrLowest', 'fresh', lv), avg = levelFor('dscrAverage', 'fresh', lv);
     // When the project's cost stops it, the figure is not what the business can repay (RC1's critic: the next line said so).
     const capped = c.limitedBy.check === 'cost' && c.carries > 0;
-    const line = capped ? `The most this project can borrow is ${rs(c.carries)}. You asked ${rs(c.asked)}.`
-      : c.carries > 0 ? `The largest loan your business can repay is ${rs(c.carries)}. You asked ${rs(c.asked)}.`
-      : `Your business cannot support a term loan on these figures yet. You asked ${rs(c.asked)}.`;
+    // Money in a sentence in lakh or crore (UXR2b), the loan carried and the loan asked read apart when close.
+    const [carriesSaid, askedSaid] = saidApart(c.carries, c.asked);
+    const line = capped ? `The most this project can borrow is ${carriesSaid}. You asked ${askedSaid}.`
+      : c.carries > 0 ? `The largest loan your business can repay is ${carriesSaid}. You asked ${askedSaid}.`
+      : `Your business cannot support a term loan on these figures yet. You asked ${lakhCrore(c.asked)}.`;
     // Rahul's review of the check (16-11-2026, point 6): "Carries the … asked" read as jargon.
-    const bar = c.carries <= 0 ? `Cannot repay a term loan yet` : c.gap > 0 ? (capped ? `Can borrow ${rs(c.carries)} < ${rs(c.asked)} asked` : `Can repay ${rs(c.carries)} < ${rs(c.asked)} asked`) : `Can repay the full ${rs(c.asked)} loan`;
+    const bar = c.carries <= 0 ? `Cannot repay a term loan yet` : c.gap > 0 ? (capped ? `Can borrow ${carriesSaid} < ${askedSaid} asked` : `Can repay ${carriesSaid} < ${askedSaid} asked`) : `Can repay the full ${lakhCrore(c.asked)} loan`;
     // RC-3: the year's figures are the ones at the loan carried; the tables' are at the loan asked, so say which.
-    const atLoan = c.carries > 0 && c.carries !== c.asked ? `At a loan of ${rs(c.carries)}: ` : '';
+    const atLoan = c.carries > 0 && c.carries !== c.asked ? `At a loan of ${carriesSaid}: ` : '';
     const lead = (t: string) => (atLoan ? atLoan + t[0].toLowerCase() + t.slice(1) : t);
     const l = c.limitedBy, h = c.how;
     // Nothing left for the loan is said in words (SIM0's walk: "has ₹-1,57,969 for the loan … can pay up to ₹-1,26,376"
@@ -1724,9 +1784,9 @@ export function carryView(s: ReportState): CarryView | undefined {
     const ORDER: CloserId[] = ['term', 'use', 'price', 'own', 'holiday'];
     const closers = [...c.closers].sort((a, b) => +b.closes - +a.closes || ORDER.indexOf(a.id) - ORDER.indexOf(b.id)).map((k): CarryCloser => {
       const change = k.closes ? changeOfCloser(k) : undefined;
-      const reach = k.closes ? (k.id === 'own' ? `A smaller loan, the ${rs(c.gap)} short from you` : `Supports the ${rs(c.asked)} asked`)
+      const reach = k.closes ? (k.id === 'own' ? `A smaller loan, the ${lakhCrore(c.gap)} short from you` : `Supports the ${lakhCrore(c.asked)} asked`)
         : k.id === 'own' ? (k.reaches > 0 ? `Cuts the loan by more than ${SOLVE.loanCutMostPct}%, or past the most you can bring` : 'Even the smallest loan misses')
-        : k.reaches > 0 ? `Supports ${rs(k.reaches)} at most: not enough alone` : 'Supports no loan alone';
+        : k.reaches > 0 ? `Supports ${lakhCrore(k.reaches)} at most: not enough alone` : 'Supports no loan alone';
       return { id: k.id, text: textOf(k), reach, closes: k.closes, ...(change && holds(change) ? { change } : {}) };
     });
     const after = c.verdict === 'notAsItStands' ? `No change here, alone or with others, supports the loan asked as it stands. ${CLOSER_LABEL[c.nearest ?? 'own']} comes nearest.`
@@ -1735,12 +1795,12 @@ export function carryView(s: ReportState): CarryView | undefined {
     // RC-3: the largest loan repaid may still leave other benchmark ratios short; the smaller loan that meets every one, at
     // the repayment as typed, is said under the headline (engine/fix.ts, the same figure as Make it work's "Borrow less").
     const fx = c.carries > 0 && c.also.some((k) => !k.meets && k.id !== 'securityCover') ? fixOf(x, lv)?.fixes.find((k) => k.instalments.needed === k.instalments.now) : undefined;
-    const passes = fx && fx.loan.needed < Math.min(c.carries, c.asked) ? `Repaying is not all a lender weighs: every benchmark ratio is met at a smaller loan, ${rs(fx.loan.needed)}, as in Make it work’s Borrow less.` : undefined;
+    const passes = fx && fx.loan.needed < Math.min(c.carries, c.asked) ? `Repaying is not all a lender looks at: every benchmark ratio is met at a smaller loan, ${lakhCrore(fx.loan.needed)}, as in Make it work’s Borrow less.` : undefined;
     return { line, bar, how, ...(passes ? { passes } : {}), gap: c.gap > 0, share: top > 0 ? (100 * c.carries) / top : 0, asked: top > 0 ? (100 * c.asked) / top : 0, closers,
       ...(after ? { after } : {}),
       ...(c.keepReady !== undefined ? { keepReady: `Cash runs short before the sales come in, whatever the loan: keep ₹${upRupees(c.keepReady)} more of your own ready.` } : {}),
-      ...(c.addInterest ? { addInterest: { text: `Add the holiday’s interest to the loan: ${rs(c.addInterest.less)} less of your own money in all`,
-        reach: `${c.addInterest.keepReady === undefined ? 'Cash stays at nil or above' : `Still ₹${upRupees(c.addInterest.keepReady)} short`}; the business then supports ${rs(c.addInterest.carries)}` } } : {}) };
+      ...(c.addInterest ? { addInterest: { text: `Add the holiday’s interest to the loan: ${lakhCrore(c.addInterest.less)} less of your own money in all`,
+        reach: `${c.addInterest.keepReady === undefined ? 'Cash stays at nil or above' : `Still ${lakhCrore(Math.ceil(c.addInterest.keepReady))} short`}; the business then supports ${lakhCrore(c.addInterest.carries)}` } } : {}) };
   };
   carried = { on, v: view() };
   return carried.v;
@@ -1791,7 +1851,7 @@ export function checkOf(s0: ReportState, p: ReportPreview): CheckGroup[] {
     : simple(s) ? (s.security === 'neither' ? own : labelIn(SECURITY_CHOICES, s.security))
       : [x.collateral ? 'Property' : '', g === 'cgtmse' ? 'a CGTMSE guarantee' : ''].filter(Boolean).join(' and ') || own;
   const business: CheckLine[] = [
-    { label: 'Who the borrower is', value: labelIn(BORROWER_CHOICES, s.borrower) },
+    { label: 'Who the borrower is', value: [labelIn(BORROWER_CHOICES, s.borrower), s.borrower === 'company' && s.companyRegime ? borrowerOf(taxByWho(s.borrower, s.companyRegime))?.label : ''].filter(Boolean).join(', ') },
     { label: 'A government scheme', value: labelIn(SCHEME_CHOICES, s.scheme) },
     { label: 'What backs the loan', value: backs },
     ...(x.collateral ? [{ label: 'The collateral’s market value', value: rs(x.collateral) }] : []),
@@ -1836,9 +1896,9 @@ export function checkOf(s0: ReportState, p: ReportPreview): CheckGroup[] {
 
 /** The report's first page in the check (D-UX-216): a fact it needs reads "Not given yet"; one it may leave out, only once typed. */
 const facts = (f: ReportFacts): CheckLine[] => [
-  { label: 'Business’s name', value: f.name.trim() || 'Not given yet' },
-  { label: 'What the business does', value: f.activity.trim() || 'Not given yet' },
-  { label: 'Business’s address', value: f.address.trim() || 'Not given yet' },
+  { label: 'Business’s name', value: f.name.trim() || 'Not added yet' },
+  { label: 'What the business does', value: f.activity.trim() || 'Not added yet' },
+  { label: 'Business’s address', value: f.address.trim() || 'Not added yet' },
   ...(f.lender.trim() ? [{ label: 'Lender', value: f.lender.trim() }] : []),
   ...(f.preparedBy.trim() ? [{ label: 'Prepared by', value: f.preparedBy.trim() }] : []),
 ];
@@ -1951,7 +2011,7 @@ export function reportScenariosOf(s: ReportState): ScenariosView | undefined {
       // cover read "type a smaller amount: cGTMSE: …", the amount being too small for it).
       const why = (k: keyof Moves) => { const e = engine(plan({ [k]: v[k] }).y); return e && 'needs' in e && e.needs.length ? e.needs.join('; ') : undefined; };
       return read(sc.id, name, p.y, changes, (alone.length ? alone : keys).map((k) => {
-        // The loan alone: the other levers' words already say why (costs: "materials … reach the sales").
+        // The loan alone: the engine's own words say why.
         const w = alone.length && k === 'amount' ? why(k) : undefined;
         return { key: k, said: w ?? LEVER_REFUSED[k] };
       }));

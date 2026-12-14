@@ -50,7 +50,7 @@ export function asksOf(id: ReadId, cases: { id: string; label: string }[] = [], 
         { k: 'past', label: 'What they have done before', long: true },
         { k: 'brings', label: 'What they bring', hint: 'For example: their share of the money, from savings' },
       ] }],
-      more: [pairs('enterprise', 'More about the business', 'a fact', 'What', 'As it stands', 'For example: Udyam registration. The numbers stay on the papers: they are not printed')],
+      more: [pairs('enterprise', 'More about the business', 'a fact', 'What', 'As it stands', 'For example: Udyam registration. The numbers stay on the documents: they are not printed')],
     };
     case 'what': return {
       here: [
@@ -106,11 +106,11 @@ export function asksOf(id: ReadId, cases: { id: string; label: string }[] = [], 
     case 'close': return {
       here: [
         { kind: 'list', path: 'open', label: 'Still to be done', one: 'a task', tuple: true, fields: [{ k: '0', label: 'What' }, { k: '1', label: 'Who' }, { k: '2', label: 'By when' }] },
-        { kind: 'list', path: 'papers', label: 'Papers with this report', one: 'a paper', fields: [{ k: 'what', label: 'The paper' }, { k: 'date', label: 'Dated' }] },
+        { kind: 'list', path: 'papers', label: 'Documents with this report', one: 'a document', fields: [{ k: 'what', label: 'The document' }, { k: 'date', label: 'Dated' }] },
       ],
       more: [
-        { kind: 'text', path: 'quotes.building', label: 'The paper the building is priced on', hint: 'For example: Civil contractor’s estimate, 20-10-2026' },
-        { kind: 'text', path: 'quotes.machinery', label: 'The paper the machines are priced on', hint: 'For example: Machine maker’s quotation, 28-10-2026' },
+        { kind: 'text', path: 'quotes.building', label: 'The document the building is priced on', hint: 'For example: Civil contractor’s estimate, 20-10-2026' },
+        { kind: 'text', path: 'quotes.machinery', label: 'The document the machines are priced on', hint: 'For example: Machine maker’s quotation, 28-10-2026' },
       ],
     };
   }

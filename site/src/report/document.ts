@@ -7,12 +7,13 @@
  * figures are worked out and the rules' sources; and the declaration, signed. Built from the page's state and preview
  * only: the tables are the page's (model.ts), every figure the engine's or as typed, none computed here.
  */
+import { dmy } from '../dates';
 import { scheduleChart, type ScheduleView } from '../worked/schedule';
 import { inr } from '../../../engine/util';
 import { parseMonth } from '../../../engine/parse';
 import { monthAfter } from '../../../engine/loan';
 import { sureLower, sureText, type Marked } from '../../../engine/sure';
-import { ASSUMED_SET, COST_HEADS, EQUATIONS, MUDRA, PMEGP, REPORT_REVIEW_BY, WORKING_CAPITAL } from '../../../engine/report';
+import { ASSUMED_SET, COST_HEADS, EQUATIONS, MUDRA, PMEGP, PMFME, REPORT_REVIEW_BY, WORKING_CAPITAL } from '../../../engine/report';
 import { ratioFigure } from '../../../engine/ratio-set';
 import { SEGS, type Glance, type GlanceDscr, type GlancePl, type Seg } from '../doc/glance';
 import { GUARANTEES } from '../../../engine/guarantee';
@@ -28,10 +29,10 @@ import { chartFigure, chartHead, chartScale, rupees } from '../money';
 import { ALL_ANSWERED } from '../verdict';
 import { onPaper, textNeed } from '../ids';
 import { monthText } from '../dscr/model';
-import { breakFigures, forLender } from '../dscr/document';
+import { breakFigures, forLender, iscrBlocks } from '../dscr/document';
 import { LENDER } from '../../../engine/lender';
 import { SITE_NAME } from '../site';
-import { ACTIVITY_CHOICES, AREA_CHOICES, CATEGORY_CHOICES, CGTMSE, HEADS, REPAYMENT_CHOICES, besideLine, guaranteeOf, plainOf, pmegpConditions, statusText, tidyAmount, wcByOf, withMode, type ReportFacts, type ReportPreview, type ReportState, type ReportWords, type ViewTable } from './model';
+import { ACTIVITY_CHOICES, AREA_CHOICES, CATEGORY_CHOICES, CGTMSE, HEADS, REPAYMENT_CHOICES, besideLine, guaranteeOf, plainOf, pmegpConditions, pmfmeConditions, statusText, tidyAmount, wcByOf, withMode, type ReportFacts, type ReportPreview, type ReportState, type ReportWords, type ViewTable } from './model';
 import { wordsNeeds, wordsSections } from './words';
 import { activityOf, assumptionsOf, factsOf, inputOf, tarunAsked } from './model';
 import { fitted } from './choices';
@@ -57,7 +58,7 @@ const sureRules = (s0: ReportState) => {
   return [
     ...(who ? [`The tax for a ${who.label.replace(/^\w/, (c) => c.toLowerCase())}: ${sureLower(who)}.`] : []),
     ...(wcByOf(s) === 'none' ? [] : [`The working-capital method: ${sureLower(WORKING_CAPITAL as Marked)}.`]),
-    ...(s.scheme === 'pmegp' ? [`PMEGP's rules: ${sureLower(PMEGP as Marked)}.`] : s.scheme === 'mudra' ? [`Mudra's rules: ${sureLower(MUDRA as Marked)}.`] : []),
+    ...(s.scheme === 'pmegp' ? [`PMEGP's rules: ${sureLower(PMEGP as Marked)}.`] : s.scheme === 'pmfme' ? [`PMFME's rules: ${sureLower(PMFME as Marked)}.`] : s.scheme === 'mudra' ? [`Mudra's rules: ${sureLower(MUDRA as Marked)}.`] : []),
     ...(gid ? [`The guarantee fee (${gid.toUpperCase()}): ${sureLower(GUARANTEES[gid] as Marked)}.`] : []),
   ];
 };
@@ -123,7 +124,6 @@ export function fileName(s: ReportState, p: ReportPreview, ext: string): string 
   return `Project report${level}${name ? ` - ${name}` : ''}${allNeeds(s, p).length ? ' (provisional)' : ''}.${ext}`;
 }
 
-const dmy = (iso: string) => iso.split('-').reverse().join('-');
 const ok = onPaper;
 
 /** What a table's figures are in, said above it. */
@@ -186,9 +186,14 @@ function proposal(s0: ReportState): [string, string][] {
     const label = <T,>(c: { value: T; label: string }[], v?: T) => c.find((o) => o.value === v)?.label ?? '';
     pairs.push(['Scheme', `PMEGP; ${inSentence(label(CATEGORY_CHOICES, s.category).split(':')[0])} category; ${inSentence(label(AREA_CHOICES, s.area))}; ${inSentence(label(ACTIVITY_CHOICES, activityOf(s)))}; its conditions ${s.pmegpConfirmed ? 'confirmed' : 'not yet confirmed'}`]);
   }
+  // PMFME (ODOP1): the district and its ODOP product as typed, whether the unit makes it, and its conditions.
+  if (s.scheme === 'pmfme') {
+    const odop = s.odopProduct?.trim() ? `${s.district?.trim() ? `${s.district.trim()}'s` : 'the district\'s'} ODOP product ${s.odopProduct.trim()}${s.state ? ` (${s.state}, the ministry's ODOP list)` : ', as typed'}, ${s.odop ? 'which the unit makes' : 'not the unit\'s own'}` : s.district?.trim() ? `${s.district.trim()} district, its ODOP product not yet said` : 'the district and its ODOP product not yet said';
+    pairs.push(['Scheme', `PMFME; ${odop}; its conditions ${s.pmfmeConfirmed ? 'confirmed' : 'not yet confirmed'}`]);
+  }
   // Whether a Tarun loan was repaid only where Mudra asks it: above Tarun's most (Tarun Plus), or once ticked.
   if (s.scheme === 'mudra') pairs.push(['Scheme', tarunAsked(s) ? `Mudra; ${s.tarunRepaid ? 'a Tarun loan taken and repaid' : 'no Tarun loan repaid'}` : 'Mudra']);
-  pairs.push([s.scheme === 'pmegp' ? 'Term loan applied for' : 'Term loan', `${amount(l.amount)} at ${plainOf(l.ratePct)}% a year, first drawn in ${month ? monthText(month) : l.disbursed}; ${m ? `${m} months' moratorium` : 'no moratorium'}; ${plainOf(l.instalments)} instalments, ${rep && inSentence(rep)}`]);
+  pairs.push([s.scheme === 'pmegp' || s.scheme === 'pmfme' ? 'Term loan applied for' : 'Term loan', `${amount(l.amount)} at ${plainOf(l.ratePct)}% a year, first drawn in ${month ? monthText(month) : l.disbursed}; ${m ? `${m} months' moratorium` : 'no moratorium'}; ${plainOf(l.instalments)} instalments, ${rep && inSentence(rep)}`]);
   // The limit as the page holds it: typed, or worked out by the engine (D-UX-112), with its rate as assumed. A worked limit
   // read "None" here while the cover gave its figure, and simple mode's rate read "undefined" (BUILD1: the live paper showed it).
   // SIM22e: the limit and its rate as the engine takes them (`inputOf`): a typed "50 L" read as no figure by `plainOf`
@@ -236,15 +241,18 @@ function basis(s0: ReportState): [string, string][] {
 /**
  * How far from the benchmark (DSCR8d, D-12 points 3 and 9), beside the DSCR: the lowest year's headroom, how far PBDIT
  * may fall and the rate rise, as the DSCR's paper draws them (`breakFigures`); then the DSCR over all borrowings. Every
- * figure is the engine's (`lenderReadings`), already in words. `no` numbers the heading in section 6.
+ * figure is the engine's (`lenderReadings`), already in words. `no` numbers the heading in section 6. ISCR2: the interest
+ * service cover year by year after them; `withIscr` false in the download, which prints it in Annex A, continued.
  */
-function readingBlocks(p: ReportPreview, no?: () => string): Block[] {
-  const r = p.readings, a = r?.all;
-  if (!r) return [];
+function readingBlocks(p: ReportPreview, no?: () => string, withIscr = true): Block[] {
+  const r = p.readings, a = r?.all, ic = withIscr ? r?.iscr : undefined;
+  if (!r || (!r.breaks && !a && !ic)) return [];
   return [
     { kind: 'heading', text: `${no ? `${no()} ` : ''}How far from the benchmark` },
     ...(r.breaks ? [breakFigures(r.breaks)] : []),
-    ...(a ? [{ kind: 'text', text: `${a.label}: ${a.average} on average, ${a.lowest} in the lowest year, ${a.lowestYear}. ${LENDER.all.how.split(';')[0]}; the DSCR above counts the term loans alone.${r.allBelow ? ` In ${a.lowestYear} it is below ${r.allBelow}, the level the DSCR above is held to; the verdict rests on the DSCR above, and a lender who weighs every borrowing will look at that year.` : ''}` } as Block] : []),
+    ...(a ? [{ kind: 'text', text: `${a.label}: ${a.average} on average, ${a.lowest} in the lowest year, ${a.lowestYear}. ${LENDER.all.how.split(';')[0]}; the DSCR above counts the term loans alone.${r.allBelow ? ` In ${a.lowestYear} it is below ${r.allBelow}, the level the DSCR above is held to; the verdict rests on the DSCR above, and a lender who counts every borrowing will look at that year.` : ''}` } as Block] : []),
+    // ISCR2 (D-POL-75): the interest service cover beside the DSCR, year by year, as the DSCR's paper prints it.
+    ...(ic ? iscrBlocks(ic) : []),
   ];
 }
 
@@ -333,7 +341,7 @@ function testsOf(p: ReportPreview): Block | undefined {
     const rest = c.worst.slice((c.value as string).length).trim().replace(/^in /, '');
     return { label: c.label, ...(rest ? { sub: rest } : {}), value: c.value as string, n: Number(c.value), target: bound(c.level), ok: c.verdict === 'meets', word: c.verdict === 'meets' ? 'Meets' : c.near ? 'Near' : 'Falls short' };
   });
-  return items.length ? { kind: 'tests', rows: true, title: 'Key ratios', figureName: 'Figure', targetName: 'Benchmark', items, ...(p.misses || partNote(p.checks ?? []) ? { said: [p.misses, partNote(p.checks ?? [])].filter(Boolean).join(' ') } : {}) } : undefined;
+  return items.length ? { kind: 'tests', rows: true, title: 'Key ratios', figureName: 'Figure', targetName: 'Benchmark', items, ...(p.loses || p.misses || partNote(p.checks ?? []) ? { said: [p.loses, p.misses, partNote(p.checks ?? [])].filter(Boolean).join(' ') } : {}) } : undefined;
 }
 function coverChart(s: ReportState, p: ReportPreview): Chart | undefined {
   const t = p.view?.tables.find((x) => x.id === 'dscr'), row = (label: string) => t?.rows.find((r) => r.label === label);
@@ -415,7 +423,7 @@ function whoPays(v: NonNullable<ReportPreview['view']>): Block | undefined {
     rows: rows.map((r) => ({ label: r.label.replace(/ \([\d.]+%\)$/, '').replace(/:.*$/, ''), value: r.n?.[0] ?? 0, text: r.values[0], ...(r === own ? { sets: true } : {}) })) } };
 }
 
-/** D-POL-50, said once on a paper: the limit asked and the largest full year's gap on one scale (drawn in the PDF; the
+/** D-POL-50, said once on a paper: the limit asked and the gap it funds in a full first year on one scale (drawn in the PDF; the
  *  Word and Excel copies keep the sentence, which holds every figure), then the engine's sentence. */
 /** SIM22e: under the working-capital table, beside a limit typed, the limit this site would work out and which of the two
  *  it takes (`besideLine`, the page's words under the limit box). */
@@ -426,7 +434,7 @@ function aboveGapBlocks(p: ReportPreview): Block[] {
   if (!a) return [];
   return [
     ...(a.times !== undefined ? [{ kind: 'limits', drawn: true, limits: { title: 'The working-capital limit against the gap it funds', unit: 'Rupees', setsName: `${a.times.toFixed(2)} times the gap`,
-      rows: [{ label: 'Limit asked', value: a.limit, text: inr(a.limit), sets: true }, { label: `Largest gap, ${a.fy}`, value: a.gap, text: inr(a.gap) }] } } as Block] : []),
+      rows: [{ label: 'Limit asked', value: a.limit, text: inr(a.limit), sets: true }, { label: `Gap, a full year at ${a.fy}’s rate`, value: a.gap, text: inr(a.gap) }] } } as Block] : []),
     { kind: 'text', text: a.text },
   ];
 }
@@ -460,6 +468,8 @@ function sideBySide(v: NonNullable<ReportPreview['view']>): Block[] {
 /** The answers the proposal states in full (scheme, the loan's terms, the limit, collateral): its lines stand in for them;
  *  and the business’s name, trade and address, which the cover and Chapter 2 already say; and the sales typed, the head’s. */
 const PROPOSED = /^fld-(scheme-|category-|area-|activity-|tl-|subsidy$|unsecured$|years$|collateral$|wcBy-|wcLimit$|sales$|rep-(?:name|activity|address)$)/;
+/** The ISCR as one figure (ISCR2): the lowest year's, as the DSCR's tiles lead, the average beside it. */
+const iscrFigure = (ic: NonNullable<NonNullable<ReportPreview['readings']>['iscr']>) => ({ label: ic.label, value: ic.lowest, note: `lowest, in ${ic.lowestYear}; ${ic.average} on average; no pass or fail` });
 export function glanceParts(s: ReportState, p: ReportPreview, download = false): { glance: Block[]; findings: Block[] } {
   const v = p.view;
   if (!v || p.blocked) return { glance: [], findings: [] };
@@ -486,13 +496,15 @@ export function glanceParts(s: ReportState, p: ReportPreview, download = false):
       ...facts,
     ],
     findings: [
-      ...(p.flags.length ? [{ kind: 'box', title: 'PMEGP: to look at', items: p.flags } as Block] : []),
+      ...(p.flags.length ? [{ kind: 'box', title: s.scheme === 'pmfme' ? 'PMFME: to look at' : s.scheme === 'pmegp' ? 'PMEGP: to look at' : 'To look at', items: p.flags } as Block] : []),
       ...(tests ? [tests] : []),
       ...(returns.length ? [{ kind: 'figures', items: returns.map(({ label, value, note }) => (label === 'Average DSCR' ? { label, value } : { label, value, ...(note ? { note } : {}) })) } as Block] : []),
+      // ISCR2 (D-POL-75): the interest service cover beside the DSCR, its lowest year leading; a figure without a pass or fail.
+      ...(p.readings?.iscr ? [{ kind: 'figures', items: [iscrFigure(p.readings.iscr)] } as Block] : []),
       ...glanceBlocks(s, p),
       ...(leftOutAt(s, 'table.ratios') ? [] : returnsOf(p)),
       // The page's paper prints the readings beside the DSCR in section 6; the download's findings carry them here.
-      ...(download ? readingBlocks(p) : []),
+      ...(download ? readingBlocks(p, undefined, false) : []),
       ...(p.beforeSale ? [{ kind: 'text', text: p.beforeSale } as Block] : []),
       // The download prints them whole in Chapter 11; only the page's paper lists them here.
       ...(assumed.length && !download ? [{ kind: 'heading', text: 'What is assumed' } as Block, { kind: 'list', items: assumed, small: true } as Block] : []),
@@ -548,6 +560,9 @@ export function pageDoc(s: ReportState, p: ReportPreview, today: string): Doc | 
         ...(s.scheme === 'pmegp' ? [{ kind: 'heading', text: 'PMEGP: the rules used' } as Block, { kind: 'list', items: [...PMEGP.rules, PMEGP.ours,
           `Source: ${PMEGP.source}. The guideline of 2023: ${sureLower(PMEGP as Marked)}. ${overdueNote(REPORT_REVIEW_BY, todayIso())}`.trim()] } as Block,
           { kind: 'heading', text: 'PMEGP: its conditions' } as Block, { kind: 'list', items: [...pmegpConditions(s, 'guideline'), `${s.pmegpConfirmed ? 'Confirmed by the borrower' : 'Not yet confirmed by the borrower'}. Source: ${PMEGP.conditionsSource}`] } as Block] : []),
+        ...(s.scheme === 'pmfme' ? [{ kind: 'heading', text: 'PMFME: the rules used' } as Block, { kind: 'list', items: [...PMFME.rules, PMFME.ours, PMFME.odop.newUnits,
+          `Source: ${PMFME.source}. ${sureText(PMFME as Marked)}.`] } as Block,
+          { kind: 'heading', text: 'PMFME: its conditions' } as Block, { kind: 'list', items: [...pmfmeConditions('guideline'), `${s.pmfmeConfirmed ? 'Confirmed by the borrower' : 'Not yet confirmed by the borrower'}. Source: ${PMFME.conditionsSource}`] } as Block] : []),
         ...(s.scheme === 'mudra' ? [{ kind: 'heading', text: 'Mudra: the rules used' } as Block, { kind: 'list', items: [...MUDRA.rules, `Apply on ${MUDRA.apply.label}: ${MUDRA.apply.url}.`, `Source: ${MUDRA.source} ${sureText(MUDRA as Marked)}.`] } as Block] : []),
         ...(gid ? [{ kind: 'heading', text: `The guarantee fee: ${gid.toUpperCase()}` } as Block, { kind: 'list', items: [...(p.hybrid ? [p.hybrid] : []), `Source: ${GUARANTEES[gid].source} ${sureText(GUARANTEES[gid] as Marked)}.`] } as Block] : []),
       ] },
@@ -665,9 +680,11 @@ export function reportDoc(s: ReportState, p: ReportPreview, today: string, previ
   const hasWorth = c.chapters.some((ch) => ch.blocks.some((b) => (b.kind === 'table' || b.kind === 'picture') && b.no === 'A.7'));
   const annex = old.parts.find((x) => x.name === 'Annex');
   const more: Part[] = [{
-    name: 'Annex A, more', section: 'Annex A, continued. The loan month by month, and the rules used', blocks: [
-      { kind: 'title', text: 'Annex A, continued. The loan month by month, and the rules used', small: true },
+    name: 'Annex A, more', section: 'Annex A, continued. The interest cover, the loan month by month, and the rules used', blocks: [
+      { kind: 'title', text: 'Annex A, continued. The interest cover, the loan month by month, and the rules used', small: true },
       ...tail('collateral', 'A.9'), ...(hasWorth ? [] : tail('worth', 'A.10')),
+      // ISCR2 (D-POL-75): the interest service cover year by year; At a glance gives its lowest and average, so not again here.
+      ...(p.readings?.iscr ? iscrBlocks(p.readings.iscr, false) : []),
       // The tree prints the loan year by year (its A.8); here it is month by month, as the title says (PAPER2a review).
       ...(p.schedule ? monthsOf(p.schedule, 'A.11') : []),
       ...(annex?.blocks.slice(1) ?? []),

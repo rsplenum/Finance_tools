@@ -14,14 +14,14 @@ describe('the edges', () => {
   it('a holiday is odd only past the longest whole loan', () => {
     expect(RATIOS.term.longestMonths).toBe(180);
     expect(oddHoliday(180)).toBeUndefined();
-    expect(oddHoliday(181)?.text).toBe('Holiday 181 months > 180 months, the longest lenders commonly allow a whole loan, holiday and all. The figures are worked as typed: is 181 months right?');
-    expect(oddHoliday(480, 'New term loan 2')?.text).toMatch(/^New term loan 2: holiday 480 months > 180 months/);
+    expect(oddHoliday(181)?.text).toBe('Holiday of 181 months is more than 180 months, the longest lenders commonly allow a whole loan, holiday and all. The figures are worked as typed: is 181 months right?');
+    expect(oddHoliday(480, 'New term loan 2')?.text).toMatch(/^New term loan 2: holiday of 480 months is more than 180 months/);
     expect(oddHoliday(undefined)).toBeUndefined();
   });
 
   it('a limit is odd only above a full year of sales', () => {
     expect(oddLimit(1000000, 1000000, '2027-28')).toBeUndefined();
-    expect(oddLimit(1000001, 1000000, '2027-28')?.text).toMatch(/^Working-capital limit ₹10,00,001 > ₹10,00,000, a full first year’s sales \(2027-28\)\./);
+    expect(oddLimit(1000001, 1000000, '2027-28')?.text).toMatch(/^Working-capital limit of ₹10\.00001 lakh is more than ₹10 lakh, a full first year’s sales \(2027-28\)\./);
     expect(oddLimit(5, undefined, '2027-28')).toBeUndefined();
   });
 });
@@ -36,7 +36,7 @@ describe('on the answer, never refused', () => {
     expect((rep as { odd?: { id: string }[] }).odd?.map((o) => o.id)).toEqual(['holiday']);
     const p = planStatement(x.dscr.proj, x.dscr.loan, x.dscr.def) as Plan;
     expect(p.odd?.map((o) => o.id)).toEqual(['holiday']);
-    expect(p.statement.notes?.some((n) => n.startsWith('Holiday 480 months > 180 months'))).toBe(true);
+    expect(p.statement.notes?.some((n) => n.startsWith('Holiday of 480 months is more than 180 months'))).toBe(true);
   });
 
   it('a limit twice the sales: the report answers and says it', () => {

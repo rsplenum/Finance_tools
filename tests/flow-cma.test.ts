@@ -77,7 +77,7 @@ describe('CMA rule: no audited books yet (books, the years ahead from them, the 
   });
 
   it('the limit is the first figure, from the sales expected alone (the engine\'s, worked twice)', () => {
-    // Case K's projection sales 520 lakh = 5,20,00,000. Need 25% = 1,30,00,000; your 5% = 26,00,000; the bank the rest,
+    // Case K's projection sales 520 lakh = 5,20,00,000. Need 25% = 1,30,00,000; your 5% = 26,00,000; the rest the bank's part,
     // 1,30,00,000 − 26,00,000 = 1,04,00,000. Second route: (25% − 5%) × 5,20,00,000 = 20% × 5,20,00,000 = 1,04,00,000.
     const f = first(fit, {})!;
     expect(f.limit).toBe(10400000);

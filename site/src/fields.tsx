@@ -2,6 +2,7 @@
 import { beyond, plain, SHARED } from './words';
 import { sameValue } from './amount';
 import { ID_SAID, idIn, withoutIds } from './ids';
+import { senseAt, type SenseAt } from './sense';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { overdueNote, todayIso } from '../../engine/review';
@@ -86,6 +87,9 @@ export interface TextProps {
   first?: boolean;
   /** The label read to a screen reader only, where the line the box opens under already says it. */
   labelHidden?: boolean;
+  /** EDGE2 (UX-49.2): what the box says of a figure as it is typed. By default its kind's check from its id (`site/src/sense.ts`);
+   * a function for a box whose check needs more (the estimate's area with its floors); false for none. */
+  sense?: SenseAt | false;
   class?: string;
 }
 /** The words of a Professional box, one set for every tool. */
@@ -108,9 +112,13 @@ export function TextField(p: TextProps) {
   // A box of words refuses an ID number (IDS1, D-BIZ-39 point 7): said under it, marked wrong, and no paper prints it.
   // A box for a figure or a month is left alone: a text that is only a number is an amount.
   const words = !p.unit && p.type !== 'month' && p.inputMode !== 'decimal' && p.inputMode !== 'numeric';
-  const id = words && idIn(p.value) ? ID_SAID : undefined, said = id ?? p.said;
+  // EDGE2: a figure that cannot be is said in red as it is typed; one far from any likely case is asked to be checked,
+  // with the likely slip, and never blocks. Neither changes the figure (rule 14).
+  const live = senseAt(p.id, d.value, p.sense, p.unit), liveWrong = live?.level === 'wrong' ? live.text : undefined;
+  const id = words && idIn(p.value) ? ID_SAID : undefined, said = id ?? liveWrong ?? p.said;
   // A read-back saying the text was not understood marks the field wrong too, for screen readers and the error count (UD1).
-  const bad = p.invalid || !!id || /^Not understood/.test(said ?? '');
+  const bad = p.invalid || !!id || !!liveWrong || /^Not understood/.test(said ?? '');
+  const check = live?.level === 'check' && !bad ? live.text : undefined, ask = p.ask || check;
   const tag = p.pro ? (mine ? PRO_TAG.mine : PRO_TAG.assumed) : changed ? 'changed' : fixed !== undefined ? 'assumed' : '';
   const pre = p.unit === '₹', after = [pre ? '' : p.unit, tag].filter(Boolean).join(' · ');
   const pad = `${pre ? 'pl-11' : 'pl-3'} ${!after ? 'pr-3' : after.length < 4 ? 'pr-10' : after.length < 10 ? 'pr-24' : 'pr-36'}`;
@@ -123,18 +131,18 @@ export function TextField(p: TextProps) {
       {pre && <span id={`${p.id}-pre`} class={`${UNIT} left-3`}>₹</span>}
       {after && <span id={`${p.id}-unit`} class={`${UNIT} right-3 text-sm`}>{after}</span>}
       <input id={p.id} type={p.type ?? 'text'} inputMode={keypad(p.unit, p.inputMode)} autocomplete={p.autoComplete ?? 'off'} spellcheck={false} enterkeyhint="done"
-        placeholder={p.placeholder} aria-invalid={bad || undefined} aria-describedby={[pre && `${p.id}-pre`, after && `${p.id}-unit`, slot && `${p.id}-${slot}`, p.ask && `${p.id}-ask`].filter(Boolean).join(' ') || undefined}
+        placeholder={p.placeholder} aria-invalid={bad || undefined} aria-describedby={[pre && `${p.id}-pre`, after && `${p.id}-unit`, slot && `${p.id}-${slot}`, ask && `${p.id}-ask`].filter(Boolean).join(' ') || undefined}
         data-changed={changed ? 'own' : undefined} {...d} onKeyDown={keys} class={`${INPUT.replace('px-3', pad)} ${bad ? BAD : BORDER} ${p.pro ? (mine ? '' : 'pro-assumed') : changed ? 'bg-warn-tint' : ''}`} />
     </div>
     {/* The read-back, or the error beside its field in the error colour (GOV.UK Error message), tied to the field for a screen reader. */}
     <div>
-    {said ? <p id={`${p.id}-said`} data-testid={`${p.id}-said`} aria-live="polite" class={`mt-1 text-sm break-words ${bad ? 'text-bad' : 'text-ink-muted'}`}>{yearsIn(said)}{mine && !bad && <>{' '}{putBack}</>}</p>
+    {said ? <p id={`${p.id}-said`} data-testid={`${p.id}-said`} data-sense={liveWrong && said === liveWrong ? 'wrong' : undefined} aria-live="polite" class={`mt-1 text-sm break-words ${bad ? 'text-bad' : 'text-ink-muted'}`}>{yearsIn(said)}{mine && !bad && <>{' '}{putBack}</>}</p>
       : mine ? <p id={`${p.id}-default`} data-testid={`${p.id}-default`} class={HINT}>{fixed !== undefined && <>{PRO_TAG.ours}: {fixed}{p.unit && p.unit !== '₹' ? ` ${p.unit}` : ''}.{' '}</>}
         {putBack}</p>
       : changed ? <p id={`${p.id}-default`} data-testid={`${p.id}-default`} class={HINT}>Default {fixed}{p.unit && p.unit !== '₹' ? ` ${p.unit}` : ''}.{' '}
         <button type="button" data-testid={`${p.id}-reset`} class="text-link underline underline-offset-4" onClick={() => commit(fixed!)}>Reset<span class="sr-only"> {typeof p.label === 'string' ? p.label : ''} to the default</span></button></p>
       : p.hint && <p id={`${p.id}-hint`} class={HINT}>{yearsIn(p.hint)}</p>}
-    {p.ask && <div id={`${p.id}-ask`} data-testid={`${p.id}-ask`} aria-live="polite" class="mt-1 text-sm text-warn">{p.ask}</div>}
+    {ask && <div id={`${p.id}-ask`} data-testid={`${p.id}-ask`} aria-live="polite" class="mt-1 text-sm text-warn">{check && <p data-sense="check" class="text-pretty">{check}</p>}{p.ask}</div>}
     </div>
   </div>;
 }
@@ -191,15 +199,20 @@ export function dateMask(now: string, was: string, form: 'date' | 'month'): stri
  * an invalid cell is refused when it was understood (below nil), in place of "Not understood". */
 export function CellInput(p: { id: string; name: string; value: string; onCommit: (t: string) => void; tidy?: (t: string) => string; invalid?: boolean; wrong?: string; decimal?: boolean; month?: boolean; changed?: string; pencil?: boolean }) {
   const d = useDraft(p.value, p.onCommit, p.tidy);
-  const wrong = p.wrong ?? (p.month ? 'Not understood. Type 2028-03 or Mar 2028.' : 'Not understood. Type 1,50,000 or 1.5 L.');
+  // EDGE2: the cell's kind says an impossible or absurd figure as it is typed (`site/src/sense.ts`), as a box does.
+  const live = p.month ? undefined : senseAt(p.id, d.value), liveWrong = live?.level === 'wrong' ? live.text : undefined;
+  const invalid = p.invalid || !!liveWrong;
+  const wrong = liveWrong ?? p.wrong ?? (p.month ? 'Not understood. Type 2028-03 or Mar 2028.' : 'Not understood. Type 1,50,000 or 1.5 L.');
+  const check = !invalid && live?.level === 'check' ? live.text : undefined;
   // The error shows under the cell and is tied to it, not left in a tooltip (WCAG 3.3.1; docs/DESIGN.md, Field; UX1).
   return <>
     <input id={p.id} type={p.month ? 'month' : 'text'} inputMode={p.decimal ? 'decimal' : undefined} autocomplete="off" spellcheck={false} enterkeyhint="next"
-      aria-label={p.name} aria-invalid={p.invalid || undefined} aria-describedby={p.invalid ? `${p.id}-error` : undefined} placeholder={p.month ? 'like 2028-03' : undefined}
-      title={p.invalid ? wrong : p.changed ?? (p.pencil ? 'In pencil, from your books’ own shape: type to change it.' : undefined)}
+      aria-label={p.name} aria-invalid={invalid || undefined} aria-describedby={invalid ? `${p.id}-error` : check ? `${p.id}-sense` : undefined} placeholder={p.month ? 'like 2028-03' : undefined}
+      title={invalid ? wrong : p.changed ?? (p.pencil ? 'In pencil, from your books’ own shape: type to change it.' : undefined)}
       data-changed={p.changed === undefined ? undefined : 'plan'} data-pencil={p.pencil || undefined}
-      {...d} class={`${INPUT.replace('px-3', 'px-2')} ${p.invalid ? BAD : p.changed !== undefined ? CHANGED : BORDER} ${p.month ? '' : 'text-right num'} ${p.pencil ? 'italic text-ink-muted' : ''} min-w-28`} />
-    {p.invalid && <p id={`${p.id}-error`} aria-live="polite" class="mt-1 text-sm text-bad">{wrong}</p>}
+      {...d} class={`${INPUT.replace('px-3', 'px-2')} ${invalid ? BAD : p.changed !== undefined ? CHANGED : BORDER} ${p.month ? '' : 'text-right num'} ${p.pencil ? 'italic text-ink-muted' : ''} min-w-28`} />
+    {invalid && <p id={`${p.id}-error`} data-sense={liveWrong ? 'wrong' : undefined} aria-live="polite" class="mt-1 text-sm text-bad">{wrong}</p>}
+    {check && <p id={`${p.id}-sense`} data-sense="check" aria-live="polite" class="mt-1 max-w-56 text-sm text-warn text-pretty">{check}</p>}
   </>;
 }
 
@@ -219,6 +232,25 @@ export interface Option<T extends string> { value: T; label: string; hint?: Comp
   /** A small picture on the label's line, at its right (the schedule's ways to repay: SCHED3), so the card stays short. */
   aside?: ComponentChildren }
 
+/** A step's question, as its heading: one size on every tool (UXR1 D19: the eligibility's was the page title's). */
+export const STEP_HEAD = 'text-lg font-semibold text-ink outline-none text-balance new:text-title new:font-medium';
+
+/** One answer of a choice, as a card with its radio mark (UXR1 D19): the one pattern every tool asks a choice with, the
+ * picked card ringed, never inverted. A tap on the picked card of a choice that may be left blank clears it (`onClear`). */
+export function RadioCard(p: { id: string; name: string; v: string; checked: boolean; onPick: () => void; onClear?: () => void;
+  label: ComponentChildren; hint?: ComponentChildren; aside?: ComponentChildren }) {
+  return <label for={p.id} data-v={p.v}
+    class="flex cursor-pointer items-start gap-3 rounded-card border border-edge bg-field p-3 has-checked:border-accent has-checked:bg-accent/10 new:border-line new:bg-field new:px-4 new:py-3 new:has-checked:border-ink new:has-checked:bg-field new:has-checked:ring-1 new:has-checked:ring-ink">
+    <input type="radio" id={p.id} name={p.name} value={p.v} checked={p.checked}
+      onChange={p.onPick} onClick={p.onClear && p.checked ? p.onClear : undefined} class="mt-1 size-4 shrink-0 accent-ink" />
+    <span class="min-w-0 flex-1">
+      {p.aside ? <span class="flex items-center justify-between gap-3"><span class="text-ink">{typeof p.label === 'string' ? keepYears(p.label) : p.label}</span>{p.aside}</span>
+        : <span class="block text-ink">{typeof p.label === 'string' ? keepYears(p.label) : p.label}</span>}
+      {p.hint && <span class="mt-0.5 block text-sm text-ink-muted text-pretty">{p.hint}</span>}
+    </span>
+  </label>;
+}
+
 /** One choice from a few, as cards; `name` is the field id, each card fld-<name>-<value>. */
 /** Two across from 28rem of its own box, and an odd last card the width of both, never one alone beside a hole (BAL1). */
 export const ONE_LEFT_SPANS = '@md:grid-cols-2 @md:[&>:last-child:nth-child(odd)]:col-span-2';
@@ -230,16 +262,8 @@ export function Choice<T extends string>(p: { name: string; legend: string; opti
     <legend class={p.quiet ? 'sr-only' : LABEL}>{p.legend}</legend>
     {/* Two columns by its own width, not the window's, so it stacks in a narrow rail (UXR5). */}
     <div class="mt-2 @container"><div class={`grid gap-2 ${p.columns ? ONE_LEFT_SPANS : ''}`}>
-      {p.options.map((o) => <label key={o.value} for={`${p.name}-${o.value}`}
-        class="flex cursor-pointer items-start gap-3 rounded-card border border-edge bg-field p-3 has-checked:border-accent has-checked:bg-accent/10 new:border-line new:bg-field new:px-4 new:py-3 new:has-checked:border-ink new:has-checked:bg-field new:has-checked:ring-1 new:has-checked:ring-ink">
-        <input type="radio" id={`${p.name}-${o.value}`} name={p.name} value={o.value} checked={p.value === o.value}
-          onChange={() => p.onChange(o.value)} class="mt-1 size-4 shrink-0 accent-ink" />
-        <span class="min-w-0 flex-1">
-          {o.aside ? <span class="flex items-center justify-between gap-3"><span class="text-ink">{keepYears(o.label)}</span>{o.aside}</span>
-            : <span class="block text-ink">{typeof o.label === 'string' ? keepYears(o.label) : o.label}</span>}
-          {o.hint && <span class="mt-0.5 block text-sm text-ink-muted">{o.hint}</span>}
-        </span>
-      </label>)}
+      {p.options.map((o) => <RadioCard key={o.value} id={`${p.name}-${o.value}`} name={p.name} v={o.value} checked={p.value === o.value}
+        onPick={() => p.onChange(o.value)} label={o.label} hint={o.hint} aside={o.aside} />)}
     </div></div>
   </fieldset>;
 }
@@ -421,7 +445,7 @@ export interface AssumedRow {
   to?: string; go?: (e: Event) => void;
 }
 
-function AssumedItem({ r, testid, tapValue, extra, act }: { r: AssumedRow; testid: string; tapValue?: boolean; extra?: ComponentChildren; act?: ComponentChildren }) {
+function AssumedItem({ r, testid, tapValue, extra, act, ownSaid }: { r: AssumedRow; testid: string; tapValue?: boolean; extra?: ComponentChildren; act?: ComponentChildren; ownSaid?: boolean }) {
   const [open, setOpen] = useState(false);
   const n = r.sources?.length ?? 0, panel = `${testid}-source`;
   const change = r.to ? (e: Event) => (r.go ?? goTo(r.to as string))(e) : undefined;
@@ -442,20 +466,21 @@ function AssumedItem({ r, testid, tapValue, extra, act }: { r: AssumedRow; testi
         class="inline-flex min-h-6 items-center text-link underline underline-offset-4">{open ? SHARED.hideSource : SHARED.source(n)}<span class="sr-only">: {r.what}</span></button>
     </p>
     {extra}
-    <div id={panel} data-testid={panel} hidden={!open} class="mt-1.5 space-y-1 border-l-2 border-line pl-3 text-ink-muted"><SourceOf r={r} /></div>
+    <div id={panel} data-testid={panel} hidden={!open} class="mt-1.5 space-y-1 border-l-2 border-line pl-3 text-ink-muted"><SourceOf r={r} ownSaid={ownSaid} /></div>
   </li>;
 }
 
 /** What a row says on tap: its whole value where the row shortens it, what the whole why adds to its reason, and its
  * sources, or that it is our own assumption. The list's rows and the estimate's drawings (Drawn.tsx) alike. */
-export function SourceOf({ r }: { r: AssumedRow }) {
+export function SourceOf({ r, ownSaid }: { r: AssumedRow; /** The list says once, above it, that its rows are our own. */ ownSaid?: boolean }) {
   const n = r.sources?.length ?? 0;
   return <>
     {r.full && r.full !== r.value && <p><span class="text-ink">{SHARED.inFull}</span> {r.full}</p>}
-    {r.why && <p>{plain(r.why)}</p>}
+    {/* A sentence a paragraph (SLOP2, UX-50.11): a long why never stands as one wall. */}
+    {r.why && plain(r.why).split(/(?<=[.;:]) (?=[A-Z])/).map((t, i) => <p key={i}>{t}</p>)}
     {n > 0
       ? <p>{SHARED.from(n)} {r.sources!.map((x, i) => <span key={i}>{i > 0 && '; '}{x.url ? <a href={x.url} target="_blank" rel="noopener noreferrer" class="text-link underline underline-offset-4">{x.what}</a> : x.what}</span>)}.</p>
-      : <p>{r.own ?? SHARED.ownRule}</p>}
+      : (r.own || !ownSaid) && <p>{r.own ?? SHARED.ownRule}</p>}
   </>;
 }
 
@@ -466,10 +491,10 @@ export function SourceOf({ r }: { r: AssumedRow }) {
  * else a "Change" beside it. `act` puts a row's own button beside its value, and `extra` its own box under it (the
  * estimate's height, plot and sewer).
  */
-export function AssumedList(p: { rows: AssumedRow[]; row: string; cols?: boolean; tapValue?: boolean; extra?: (r: AssumedRow) => ComponentChildren; act?: (r: AssumedRow) => ComponentChildren; class?: string }) {
+export function AssumedList(p: { rows: AssumedRow[]; row: string; cols?: boolean; tapValue?: boolean; extra?: (r: AssumedRow) => ComponentChildren; act?: (r: AssumedRow) => ComponentChildren; class?: string; /** Said once above, by the caller: every row is our own assumption. */ ownSaid?: boolean }) {
   if (!p.rows.length) return null;
   return <ul data-assumed class={`${p.cols ? 'lg:columns-2 lg:gap-x-10' : ''} ${p.class ?? ''}`}>
-    {p.rows.map((r) => <AssumedItem key={r.id} r={r} testid={`${p.row}${r.id}`} tapValue={p.tapValue} extra={p.extra?.(r)} act={p.act?.(r)} />)}
+    {p.rows.map((r) => <AssumedItem key={r.id} r={r} testid={`${p.row}${r.id}`} tapValue={p.tapValue} extra={p.extra?.(r)} act={p.act?.(r)} ownSaid={p.ownSaid} />)}
   </ul>;
 }
 
@@ -491,13 +516,16 @@ export const assumedOf = (r: LedgerRow): AssumedRow => {
  */
 export function Ledger(p: { id: string; testid: string; title?: string; rows: LedgerRow[]; row?: string; class?: string; /** Inside "How this is worked out": no rule of its own. */ inside?: boolean }) {
   if (!p.rows.length) return null;
-  const row = p.row ?? `${p.testid}-`, list = (rows: LedgerRow[]) => <AssumedList rows={rows.map(assumedOf)} row={row} />;
+  // Where no row has a source, "our own, until you change it" is said once above the rows, never on each (SLOP2, UX-50.4).
+  const own = p.rows.length > 1 && p.rows.every((r) => !r.sources?.length && !r.own);
+  const row = p.row ?? `${p.testid}-`, list = (rows: LedgerRow[]) => <AssumedList rows={rows.map(assumedOf)} row={row} ownSaid={own} />;
   return <section id={p.id} data-folded aria-labelledby={`${p.id}-h`} class={`${p.inside ? 'mt-2' : 'mt-10 border-t border-line pt-3'} ${p.class ?? ''}`}>
     <details data-testid={p.testid} class="group">
       <summary class="flex min-h-11 cursor-pointer flex-wrap items-baseline gap-x-2 text-sm [&::-webkit-details-marker]:hidden">
         <h2 id={`${p.id}-h`} class="font-medium text-ink">{p.title ?? SHARED.assumed}: {p.rows.length}</h2>
         <span class="text-link"><span class="group-open:hidden">{SHARED.show}</span><span class="hidden group-open:inline">{SHARED.hide}</span></span>
       </summary>
+      {own && <p data-testid={`${p.testid}-own`} class="text-sm text-ink-muted">{SHARED.ownAll}</p>}
       {list(p.rows.filter((r) => r.to))}
       {p.rows.some((r) => !r.to) && <><h3 class="mt-4 text-sm font-medium text-ink-muted">{SHARED.fixed}</h3>{list(p.rows.filter((r) => !r.to))}</>}
     </details>
@@ -763,9 +791,13 @@ export function keptDraft<T>(tool: string, blank: T): T | undefined {
     return d && d.shape === shapeOf(blank) ? withoutIds(d.s) : undefined;
   } catch { return undefined; }
 }
-/** Answers handed to another tool as its kept draft, in the shape useKept checks, so that tool opens with them. */
-export function keepDraft<T>(tool: string, s: T) {
-  try { localStorage.setItem(`draft:${tool}:v${DRAFT_VERSION}`, JSON.stringify({ shape: shapeOf(s), s: withoutIds(s) })); } catch { /* no storage: the other tool opens blank */ }
+/**
+ * Answers handed to another tool as its kept draft, in the shape useKept checks, so that tool opens with them. The shape is
+ * the blank's, as useKept writes it: answers with an optional field set (the CMA's taxBy, partners) would otherwise fail the
+ * check and the other tool would throw them away (FLOW3).
+ */
+export function keepDraft<T>(tool: string, s: T, blank: T = s) {
+  try { localStorage.setItem(`draft:${tool}:v${DRAFT_VERSION}`, JSON.stringify({ shape: shapeOf(blank), s: withoutIds(s) })); } catch { /* no storage: the other tool opens blank */ }
 }
 /**
  * The start of every tool, the same on all four (UXR5b; UXR1's S16): Clear all, one tap, with an Undo until the next
@@ -787,6 +819,9 @@ export function useStart<T>(pre: string, s: T, set: (s: T) => void, blank: () =>
 }
 export type Start = ReturnType<typeof useStart>;
 /** A second action (Back, Clear all, Undo, Remove, Cancel): a soft pill 44 px tall, never an underlined link (Rahul, EL-28 point 8; UX-20.8). One filled button a screen stays. */
+/** The tool's title, shown above the Simple and Professional switch on every tool (UXR1 D17): where you are, in a line,
+ * smaller than the step's question under it. */
+export const TOOL_TITLE = 'mb-3 font-heading text-xl font-semibold leading-tight text-ink outline-none';
 export const LINK_BUTTON = 'inline-flex min-h-11 items-center justify-center rounded-full bg-ink/6 px-4 text-sm font-medium text-ink hover:bg-ink/12 disabled:opacity-50';
 /** Only a link that goes to another page, or a button inside a sentence, is underlined (F8). */
 export const LINK = 'inline-flex min-h-11 items-center font-medium text-link underline underline-offset-4';

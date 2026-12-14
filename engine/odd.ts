@@ -11,7 +11,7 @@
  */
 import RATIOS from './data/ratios.json';
 import DATA from './data/report.json';
-import { inr } from './util';
+import { inr, saidApart } from './util';
 
 /** The fact an odd answer is about: the proving ground reads these to tell a tool that spoke from one that was silent. */
 export type OddId = 'holiday' | 'limit';
@@ -23,12 +23,14 @@ const monthsText = (n: number) => `${inr(n, Number.isInteger(n) ? 0 : 2)} month$
 export function oddHoliday(months: number | undefined, who?: string): Odd | undefined {
   const most = RATIOS.term.longestMonths;
   if (typeof months !== 'number' || !Number.isFinite(months) || months <= most) return undefined;
-  return { id: 'holiday', text: `${who ? `${who}: holiday` : 'Holiday'} ${monthsText(months)} > ${monthsText(most)}, the longest lenders commonly allow a whole loan, holiday and all. The figures are worked as typed: is ${monthsText(months)} right?` };
+  return { id: 'holiday', text: `${who ? `${who}: holiday` : 'Holiday'} of ${monthsText(months)} is more than ${monthsText(most)}, the longest lenders commonly allow a whole loan, holiday and all. The figures are worked as typed: is ${monthsText(months)} right?` };
 }
 
 /** A working-capital limit above a full first year's sales (`fy`, the first year with twelve months of sales). */
 export function oddLimit(limit: number, sales: number | undefined, fy: string | undefined): Odd | undefined {
   const times = DATA.workingCapital.aboveSales.times;
   if (!(limit > 0) || typeof sales !== 'number' || !(sales > 0) || !fy || limit <= sales * times) return undefined;
-  return { id: 'limit', text: `Working-capital limit ₹${inr(limit)} > ₹${inr(sales)}, a full first year’s sales (${fy}). A limit is drawn against stock and debtors, a part of a year’s sales. The figures are worked as typed: is ₹${inr(limit)} right?` };
+  // Money in a sentence in lakh or crore (UXR2b), the two read apart however close.
+  const [asked, year] = saidApart(limit, sales);
+  return { id: 'limit', text: `Working-capital limit of ${asked} is more than ${year}, a full first year’s sales (${fy}). A limit is drawn against stock and debtors, a part of a year’s sales. The figures are worked as typed: is ${asked} right?` };
 }
