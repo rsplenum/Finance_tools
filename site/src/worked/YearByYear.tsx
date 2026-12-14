@@ -249,7 +249,7 @@ function YearCard<L extends SumLine>({ lines: all, at, n, was }: { lines: L[]; a
   };
   const col = (key: string, label: string, body: ComponentChildren, whole = false) => <div key={key} class="flex min-w-min flex-1 flex-col items-center">
     <div class="relative w-full" style={{ height: `${H}px` }}>{body}</div>
-    <span class={`mt-1.5 w-full text-center text-[0.68rem] leading-tight break-words ${whole ? 'text-ink' : 'line-clamp-3 text-ink-muted'}`}>{label}</span>
+    <span class={`mt-1.5 w-full text-center text-xs leading-tight break-words ${whole ? 'text-ink' : 'line-clamp-3 text-ink-muted'}`}>{label}</span>
   </div>;
   const roll = (t: string, i: number) => <span class="inline-flex overflow-hidden align-bottom"><span data-roll style={{ '--i': i }}>{t}</span></span>;
   const zero = `${((0 - now.lo) / (now.hi - now.lo)) * H}px`;

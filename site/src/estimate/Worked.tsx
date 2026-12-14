@@ -11,6 +11,8 @@
  * (engine/architect.ts, through plan-model.ts); never "architect" on a screen (rule 21).
  */
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { isoDate } from '../download';
+import { planDoc } from './plan-document';
 import { useStepPop } from '../worked/Sheet';
 import { MAIN, QUIET, Reading } from '../worked/parts';
 import { chars } from '../worked/answer/Headline';
@@ -362,6 +364,9 @@ export function EstimateWorked() {
   // GFX1 (Rahul, 14-12-2026: nothing said twice on a screen): the rail carries the case as answered, a line a fact, and no
   // key figures over it. Work, city, area and finish stood in large type over the same four lines; at the answer, the
   // estimated cost, the rate a sq ft and "Biggest costs" repeated the headline and What it is made of beside them.
+  // WS2: the rail ends with the estimate's pages, the download's own.
+  const estAtEnd = head === LAST && !!v;
+  const estPaper = useMemo(() => (estAtEnd ? planDoc(s, p, isoDate(new Date())) : undefined), [estAtEnd, s, p]);
 
   return <ExampleScope c={caseIn(LIB, ex.id)} on={ex.on}><div ref={root} data-testid="report" data-across data-mode={pro ? 'pro' : 'simple'} data-example={ex.on || undefined} class="pb-6">
     <FlowMark f={flow} />
@@ -384,6 +389,7 @@ export function EstimateWorked() {
         sheet: E.form.sheet,
         endWord: E.form.end,
         all: head === LAST,
+        paper: estPaper && { doc: estPaper, what: 'the estimate', head: "The estimate's pages", tid: 'est-sheet-pages' },
       }}
       head={<>
     <h1 id="est-title" tabIndex={-1} class={TOOL_TITLE}>{E.title}</h1>

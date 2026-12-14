@@ -83,7 +83,7 @@ function CityFactors({ c }: { c: NonNullable<DrawnView['city']> }) {
         <span class="truncate">{x.name}</span><span class="num">× {x.factor.toFixed(3)}</span>
       </li>)}
     </ul>
-    <p class="mt-1 text-[11px] text-ink-muted">{D.average}</p>
+    <p class="mt-1 text-xs text-ink-muted">{D.average}</p>
   </div>;
 }
 
