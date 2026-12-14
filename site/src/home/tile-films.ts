@@ -1,8 +1,8 @@
 /**
  * Each tile's small film (HOME1, Rahul's demo 7a's `graphic`), drawn as SVG from its sample's own figures (home/tiles.ts):
  * every bar, line and label is the engine's, never a shape in between (CLAUDE.md 12; show-dont-tell). The motion is CSS
- * (home/home.css, `.a-…` with its start in `--d`), paused and scrubbed by the tile's `--fp` from 0 to 1 (home/clock.ts),
- * so it plays while pointed at or, on a phone, as the tile comes into view, and rests on its last frame; without scripts
+ * (home/home.css, `.a-…` with its start in `--d`), paused until the tile plays it (`data-play`),
+ * so it plays once as the tile comes into view and again under the pointer (home/tile-play.ts), and rests on its last frame; without scripts
  * or under reduced motion it shows that last frame. Words in the film (`.ft`) show only where the film is wide enough to
  * read them (home.css): on a small tile the shapes speak and the big figure answers.
  * Every motion ends by 2.6 s, the length the clock plays.
