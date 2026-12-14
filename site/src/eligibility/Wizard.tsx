@@ -16,7 +16,7 @@ import { MAIN, QUIET } from '../worked/parts';
 import { ONE_LEFT_SPANS, RadioCard, STEP_HEAD } from '../fields';
 import { Changed } from '../worked/Rail';
 import { ModuleShell } from '../worked/ModuleShell';
-import type { SheetFindings, SheetKpi, SheetSection } from '../worked/LiveSheet';
+import type { LiveSheetProps, SheetFindings, SheetKpi, SheetSection } from '../worked/LiveSheet';
 void Changed;
 import { key, shown, boxText, readAnswer } from './ask';
 import { InlineChoice, InlineText } from '../worked/InlineEdit';
@@ -245,9 +245,11 @@ export interface WizardProps {
   /** KIT1 (UX-20.7): a step opened from the answer, drawn in the one pop-up over it, so the reader never leaves the answer. */
   pop?: { id: string }; onPop?: (id?: string) => void;
   sheetTitle?: string; sheetSub?: string; sheetKpis?: SheetKpi[]; findings?: SheetFindings;
+  /** WS2: the paper's pages, last on the rail at the answer. */
+  paper?: LiveSheetProps['paper'];
 }
 
-export function Wizard({ p, stops, cur, untouched, onGo, back, figure, kind, top, title, above, under, answer, pop, onPop, sheetTitle, sheetSub, sheetKpis, findings }: WizardProps) {
+export function Wizard({ p, stops, cur, untouched, onGo, back, figure, kind, top, title, above, under, answer, pop, onPop, sheetTitle, sheetSub, sheetKpis, findings, paper }: WizardProps) {
   const at = stops.indexOf(cur), next = stops[at + 1], prev = stops[at - 1], n = leftAt(cur), names = yearNames(p.input, p.today);
   const head = useRef<HTMLHeadingElement>(null), was = useRef(cur.id);
   // EL-28 point 1: Continue with a box still empty first says which, by name, each a tap to it; a second Continue carries on.
@@ -326,6 +328,7 @@ export function Wizard({ p, stops, cur, untouched, onGo, back, figure, kind, top
         all: atEnd,
         kpis: sheetKpis,
         findings: atEnd ? findings : undefined,
+        paper: atEnd ? paper : undefined,
       }}
       head={
         <div id="walk-top" class="min-w-0 scroll-mt-36 lg:scroll-mt-24">

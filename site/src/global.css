@@ -775,15 +775,28 @@ html:has(body[data-look='new']):has([data-steps]) { scroll-padding-top: calc(var
 .steps > li:has(~ li[data-state='now'])::after, .steps > li[data-state='now']::after { transform: scaleX(1); }
 .steps > li > button { position: relative; z-index: 1; display: flex; width: 100%; min-height: 2.75rem; flex-direction: column; align-items: center; gap: 0.25rem; border-radius: 0.75rem; color: var(--ink-muted); }
 .step-dot { display: grid; width: 1.75rem; height: 1.75rem; place-items: center; border-radius: 999px; border: 2px solid var(--line); background: var(--canvas); font-size: 0.8125rem; font-weight: 600; font-variant-numeric: var(--num); }
-/* A name is one word or two and reads whole on one line, never folded or broken inside. Five of them on a screen
- * narrower than 360 px, and six (the DSCR's five heads and its answer, UX-30.1) narrower than 416 px, go a size down,
- * so that one name never touches the next. */
+/* A name is one word or two and reads whole on one line, never folded or broken inside, and never under 12 px (WS2). Where
+ * the names do not fit at that size (five stops under 360 px, six under 416, seven under 376), only the step in hand shows
+ * its name; the others keep it for a screen reader, and the phone's bar above names the step too. */
 .step-name { padding-inline: 0.125rem; text-align: center; font-size: 0.8125rem; line-height: 1.2; white-space: nowrap; }
-@media (width < 22.5rem) { .steps:has(> :nth-child(5)) .step-name { font-size: 0.6875rem; } }
-@media (width < 26rem) { .steps:has(> :nth-child(6)) .step-name { font-size: 0.6875rem; } }
-/* Seven stops (the DSCR's heads, Your case, the answer, FLOW2) on a phone up to 375 px: at 360 px, 11 px names left
- * "Your case" under 4 px from "Answer" once the answer is in hand, its name bold. */
-@media (width < 23.5rem) { .steps:has(> :nth-child(7)) .step-name { font-size: 0.625rem; } }
+@media (width < 22.5rem) {
+  .steps:has(> :nth-child(5)) .step-name { font-size: 0.75rem; }
+  .steps:has(> :nth-child(5)) > li:not([data-state='now']) .step-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .steps:has(> :nth-child(5)) > li:first-child .step-name { align-self: flex-start; }
+  .steps:has(> :nth-child(5)) > li:last-child .step-name { align-self: flex-end; }
+}
+@media (width < 26rem) {
+  .steps:has(> :nth-child(6)) .step-name { font-size: 0.75rem; }
+  .steps:has(> :nth-child(6)) > li:not([data-state='now']) .step-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .steps:has(> :nth-child(6)) > li:first-child .step-name { align-self: flex-start; }
+  .steps:has(> :nth-child(6)) > li:last-child .step-name { align-self: flex-end; }
+}
+@media (width < 23.5rem) {
+  .steps:has(> :nth-child(7)) .step-name { font-size: 0.75rem; }
+  .steps:has(> :nth-child(7)) > li:not([data-state='now']) .step-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .steps:has(> :nth-child(7)) > li:first-child .step-name { align-self: flex-start; }
+  .steps:has(> :nth-child(7)) > li:last-child .step-name { align-self: flex-end; }
+}
 .steps > li[data-state='done'] .step-dot { border-color: var(--ink); color: var(--ink); }
 .steps > li[data-state='now'] .step-dot { border-color: var(--ink); background: var(--ink); color: var(--canvas); }
 .steps > li[data-state='now'] > button { color: var(--ink); font-weight: 600; }
@@ -835,6 +848,7 @@ html:has([data-pinned-score]) { scroll-padding-bottom: calc(var(--builder-bar-h,
 .peek[open] { display: flex; flex-direction: column; }
 .peek-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; border-bottom: 1px solid var(--line); background: var(--canvas); padding: 0.5rem 1rem; }
 .peek-body { flex: 1; overflow: auto; overscroll-behavior: contain; padding: 0.75rem; }
+.peek-body:focus-visible { outline-offset: -2px; }
 .peek-paper { margin-inline: auto; max-width: 52rem; cursor: zoom-in; }
 .peek-paper.peek-large { width: 220%; max-width: none; cursor: zoom-out; }
 @media (width >= 64rem) { .peek-paper.peek-large { width: auto; max-width: 84rem; } }
@@ -914,14 +928,14 @@ html:has([data-pinned-score]) { scroll-padding-bottom: calc(var(--builder-bar-h,
   background: color-mix(in oklch, var(--ink, var(--color-ink)) 28%, transparent); }
 .fader-knob { position: absolute; left: 50%; width: 21px; height: 21px; transform: translate(-50%, 50%); border-radius: 6px;
   background: var(--ink, var(--color-ink)); border: 2px solid var(--field, var(--color-canvas)); box-shadow: 0 1px 5px rgb(0 0 0 / 0.35); }
-.fader-name { min-height: 2.6em; font-size: 10.5px; line-height: 1.25; font-weight: 550; text-align: center; hyphens: manual; overflow-wrap: anywhere;
+.fader-name { min-height: 2.6em; font-size: 12px; line-height: 1.25; font-weight: 550; text-align: center; hyphens: manual; overflow-wrap: anywhere;
   color: var(--ink, var(--color-ink)); }
 .fader-rail:focus-visible { outline: 2px solid var(--focus, var(--color-ink)); outline-offset: 2px; border-radius: 6px; }
 .fader-rail[aria-disabled='true'] { cursor: default; opacity: 0.45; }
 @media (min-width: 430px) {
   .fader-desk { column-gap: 7px; padding-inline: 12px; }
   .fader-rail { --pad: 15px; height: 150px; }
-  .fader-name { font-size: 11.5px; }
+  .fader-name { font-size: 12.5px; }
 }
 .worth-wrap { container-type: inline-size; }
 .worth { margin: 0; border-top: 1px solid var(--color-line); border-bottom: 1px solid var(--color-line); }
@@ -3185,7 +3199,7 @@ html[data-account='in'] [data-account-out] { display: none !important; }
 .ls-page-list li { display: flex; align-items: baseline; gap: 0.5rem; padding-block: 0.3125rem; border-bottom: 1px dotted color-mix(in oklch, var(--ink) 16%, transparent); }
 .ls-page-list li span:first-child { flex: 1; min-width: 0; color: var(--ls-ink-2, var(--ink)); }
 .ls-page-list li .num { color: var(--ink-muted); }
-.ls-pages-open { display: inline-flex; align-items: center; min-height: 2.75rem; margin-top: 0.875rem; padding: 0 1rem; border: 1px solid var(--line);
+.ls-pages-open { display: inline-flex; width: fit-content; align-items: center; min-height: 2.75rem; margin-top: 0.875rem; padding: 0 1rem; border: 1px solid var(--line);
   border-radius: 999px; font-size: calc(0.875rem * var(--ls-k, 1)); color: var(--ink); background: transparent; }
 .ls-pages-open:hover { border-color: var(--ink); }
 .ls-pages-open:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }

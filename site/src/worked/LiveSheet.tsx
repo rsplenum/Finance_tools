@@ -17,6 +17,7 @@ import { CHANGED } from './Rail';
 import { Sheet } from './Sheet';
 import { still } from '../still';
 import type { ReviewChapter } from './Review';
+import { PaperPages, usePaperPeek, type SheetPaper } from './PaperPages';
 
 export interface SheetKpi {
   id: string;
@@ -96,8 +97,8 @@ export interface LiveSheetProps {
   all?: boolean;
   counted?: boolean;
   kpis?: SheetKpi[];
-  /** WS1: the paper's pages, shown last once the answer is in (a pile, or its parts with a way to open them). */
-  pages?: ComponentChildren;
+  /** WS1, WS2: the paper itself, its chapters and pages shown last once the answer is in, with a way to open it. */
+  paper?: SheetPaper & { head: string };
   /** REV47: the returns and worth under the five figures (project and promoters' IRR, NPV). */
   returns?: { id: string; label: string; value: string; sub?: string }[];
   sideTables?: SheetFinPair;
@@ -394,6 +395,7 @@ export function PhoneCaseBar({
 
 export function LiveSheet(p: LiveSheetProps) {
   const [open, setOpen] = useState(false);
+  const peek = usePaperPeek(p.paper);
   const [editing, setEditing] = useState<string | null>(null);
   const [ref, fits] = useFitsScreen<HTMLElement>();
 
@@ -775,14 +777,14 @@ export function LiveSheet(p: LiveSheetProps) {
           </footer>
         )}
 
-        {/* WS1 (UX-53.4): last, the paper's pages, so the sheet ends where the report begins. */}
-        {hasFindings && p.pages && (
-          <section class="ls-sec-block ls-pages" aria-label="The report's pages" data-testid={`${p.leftTid}-pages`}>
+        {/* WS1 (UX-53.4), WS2: last, the paper's pages, so the sheet ends where the paper begins. */}
+        {hasFindings && p.paper && (
+          <section class="ls-sec-block ls-pages" aria-label={p.paper.head} data-testid={`${p.leftTid}-pages`}>
             <div class="ls-section-head-wrap">
-              <h3 class="ls-section-title">The report's pages</h3>
+              <h3 class="ls-section-title">{p.paper.head}</h3>
               <div class="ls-rule-mid" />
             </div>
-            {p.pages}
+            <PaperPages paper={p.paper} onOpen={peek.open} />
           </section>
         )}
       </div>
@@ -790,7 +792,7 @@ export function LiveSheet(p: LiveSheetProps) {
   };
 
   if (p.inSheet) {
-    return <div class="ls-in-sheet">{renderDocument(true)}</div>;
+    return <div class="ls-in-sheet">{renderDocument(true)}{peek.dialog}</div>;
   }
 
   return (
@@ -824,6 +826,7 @@ export function LiveSheet(p: LiveSheetProps) {
       >
         {renderDocument(false)}
       </aside>
+      {peek.dialog}
     </>
   );
 }
