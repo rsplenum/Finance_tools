@@ -12,6 +12,8 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const FONTS = path.join(ROOT, 'site/public/fonts');
+/** Figtree left the site in TYPE1; the old mockups keep it from the copy beside the type comparison. */
+const OLD_FONTS = path.join(ROOT, 'docs/design-reference/typography/fonts');
 
 /** Python's Path.read_text(): strict UTF-8 (a bad byte throws, a BOM stays), universal newlines. */
 const readText = (file) => new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(readFileSync(file)).replace(/\r\n?/g, '\n');
@@ -86,9 +88,9 @@ function isObject(text, at) {
 
 /** The page: placeholders replaced in build.py's order, each everywhere it stands, the text taken as it is. */
 export function build(dir) {
-  const b64 = (name) => readFileSync(path.join(FONTS, name)).toString('base64');
+  const b64 = (name, dir = FONTS) => readFileSync(path.join(dir, name)).toString('base64');
   let html = readText(path.join(dir, 'mockup.src.html'));
-  html = html.split('__FIGTREE__').join(b64('figtree-latin.woff2')).split('__ANEK__').join(b64('anek-latin.woff2'));
+  html = html.split('__FIGTREE__').join(b64('figtree-latin.woff2', OLD_FONTS)).split('__ANEK__').join(b64('anek-latin.woff2'));
   html = html.split('__DATA__').join(pyJson(readText(path.join(dir, 'data.json'))));
   return html;
 }
