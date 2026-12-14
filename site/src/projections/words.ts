@@ -87,7 +87,7 @@ export const P = {
   checksHead: ['Ratio, against its benchmark', 'Worst year ahead'] as const,
   checksSay: { level: 'benchmark', fy: 'worst in' },
   notCounted: 'Not counted',
-  above: (need: string) => `The need, ${need}, is over ${LINE}, the most the turnover method gives: a lender sets this limit by the working-capital gap method instead.`,
+  above: (need: string) => `The need, ${need}, is over ${LINE}, the line above which lenders set the limit by the working-capital gap method instead.`,
   gapTitle: 'Funds to find, beyond the bank’s limit',
   gapLede: 'Cash falls below nil in these years: the bank lends no more than its limit.',
   /** The check that makes it work (MEND1d; the DSCR's, the report's and the eligibility's carried). */

@@ -145,7 +145,7 @@ export const KEEP_RULE = `All the applicants together keep ${TAKE_HOME.pct}% of 
 /** Why the loan can run no longer: the loan's longest, the tenure asked, or the last applicant's exit. */
 export function horizonWhy(e: Eligibility, loan: string): string {
   const h = e.horizon!;
-  if (h.sets === 'asked') return 'the tenure you asked for';
+  if (h.sets === 'asked') return 'the tenure asked for';
   if (h.sets === 'exit' && e.pension) return `the age the loan must end by, ${e.pension.exitAge}`;
   if (h.sets === 'exit') return `the last month any income counts: the youngest applicant’s exit at ${EXIT.self.age}, or the retirement age for a salary`;
   return `the longest a ${loan} runs`;
@@ -174,8 +174,8 @@ export const NO_INCOME_LINE = 'None of the income given can be counted: each is 
 
 /** A pension loan's take-home in words (D-POL-55): the borrower's own, or ours on the gross pension. Figures the engine's. */
 export const pensionKeepWords = (p: NonNullable<Eligibility['pension']>) => p.own
-  ? `You keep ${rs(p.keep)} a month, as you gave; the running EMIs and the new one may use the rest of the pension after its tax.`
-  : `You keep ${rs(p.keep)} a month: ${TAKE_HOME.pct}% of the pension before tax, up to ${lakhCrore(TAKE_HOME.upToYear, { about: false })} a year of it, and ${rs(TAKE_HOME.aboveMonth)} a month above that; the running EMIs and the new one may use the rest after its tax.`;
+  ? `The applicant keeps ${rs(p.keep)} a month, as given; the running EMIs and the new one may use the rest of the pension after its tax.`
+  : `The applicant keeps ${rs(p.keep)} a month: ${TAKE_HOME.pct}% of the pension before tax, up to ${lakhCrore(TAKE_HOME.upToYear, { about: false })} a year of it, and ${rs(TAKE_HOME.aboveMonth)} a month above that; the running EMIs and the new one may use the rest after its tax.`;
 
 /** Nothing counts: only cash income, or future rent while the applicants live away from their own home. */
 export const NOTHING_LINE = 'A lender counts none of the income given. An income counts only when a record proves it and it will go on, so it needs both boxes ticked, verifiable and continuous; cash income never counts, and future rent counts only when the applicants live in a home they own. Add an income that bank entries, Form 26AS or an agreement prove.';
@@ -267,7 +267,7 @@ export function working(i: EligInput, e: Eligibility, loan: string): string[] {
   const one = e.ways.emi, tiers = e.ways.tiered, eq = e.ways.principal, step = e.ways.step, main = e.main ? e.ways[e.main] : undefined;
   if (e.room !== undefined) out.push(`In the first month of repayment, room = ${rs(e.counted)} counted − ${rs(e.keep)} kept − ${e.running === undefined ? 'running EMIs (not added yet)' : `${rs(e.running)} running EMIs`} = ${rs(e.room)}.`);
   // ELIG21 (ChatGPT's batch 1, elig-12 and elig-19): a tenure asked longer than the loan may run is said with the one it runs.
-  if (e.horizon) out.push(`${e.horizon.asked !== undefined && e.horizon.asked > e.horizon.months ? `You asked for ${span(e.horizon.asked)}; the` : 'The'} loan may run ${span(e.horizon.months)}: ${horizonWhy(e, loan)}.`);
+  if (e.horizon) out.push(`${e.horizon.asked !== undefined && e.horizon.asked > e.horizon.months ? `The tenure asked for is ${span(e.horizon.asked)}; the` : 'The'} loan may run ${span(e.horizon.months)}: ${horizonWhy(e, loan)}.`);
   if (e.hold > 0) out.push(`A moratorium: no instalment for the ${e.hold} months to possession; the interest is ${i.build?.interest === 'added' ? 'added to the loan' : 'paid each month'}.`);
   else if (buildsOn(i) && i.build?.moratorium === false) { const m = holdOf(i); out.push(`No moratorium: the EMIs start the month after the loan${m ? `, ${m} months before possession` : ''}.`); }
   if (one) out.push(`One EMI: the room in the month with the least to spare, ${rs(one.room)}, every month for ${one.months - e.hold} months at ${i.ratePct}% is worth ${rs(one.worth)} today${one.atPossession ? ` (${rs(one.atPossession)} at possession, less the interest added till then)` : ''}; down to the thousand, ${rs(one.largest)}${one.lowered ? ', lowered so that each EMI, rounded up to the rupee, fits' : ''}, at an EMI of ${rs(one.first)}.`);
@@ -287,7 +287,7 @@ export function working(i: EligInput, e: Eligibility, loan: string): string[] {
   // Fewer tiers than the most (EL-13): each count's loan, so the borrower sees what each tier adds.
   if (e.counts && e.counts.length > 2) out.push(`By the count of tiers: ${e.counts.map((c) => `${c.count === 1 ? 'one EMI' : `${c.count} tiers`} ${rs(c.largest)}`).join(', ')}; a tier more supports more only where an applicant’s income stops inside the loan.`);
   // The tiers at a running loan’s end: in the working only when picked (EL-13); the page says them as an option beside it.
-  if (e.more === undefined && e.chosen && e.main) out.push(`The answer leads with ${pickedName(e)}, as you picked.`);
+  if (e.more === undefined && e.chosen && e.main) out.push(`The answer leads with ${pickedName(e)}, as picked.`);
   const en = e.main === 'ends' ? endsLine(e) : undefined;
   if (en) out.push(en);
   if (e.wanted) {
@@ -328,8 +328,8 @@ export function salaryWords(p: SalaryParts, why: string): string {
 }
 
 export function lineWhy(l: CountedLine, books?: number): string {
-  const why = l.out === 'taxes' ? 'Give the municipal taxes for it to count.' : l.out === 'home' ? 'Say whether you own the home you live in for it to count.'
-    : l.out === 'notHome' ? 'Does not count: you do not own the home you live in.' : l.out === 'build' ? 'Give the month of possession for it to count.'
+  const why = l.out === 'taxes' ? 'Give the municipal taxes for it to count.' : l.out === 'home' ? 'It counts once it is said whether the applicants own the home they live in.'
+    : l.out === 'notHome' ? 'Does not count: the applicants do not own the home they live in.' : l.out === 'build' ? 'Give the month of possession for it to count.'
     : l.out === 'deductions' ? 'Give the deductions from the salary for it to count.' : l.out === 'upkeep' ? 'Give the maintenance paid on the property for it to count (0 if none).' : l.out === 'itr' ? 'Counts once the income tax for the year is in, below (0 if none).' : l.out === 'all3' ? 'Say whether it came in each of the last three years for it to count.'
     : l.out === 'not3' ? 'Does not count: not in each of the last three years.'
     : l.out === 'ticks' ? 'Counts only with both boxes above ticked.' : l.out === 'unticked' ? 'Counts only with both boxes above ticked.'
@@ -367,13 +367,13 @@ export function profitWords(p: ProfitParts, why: string, books?: number): string
 /** An income a year with its earlier years (ELIG11): the pick counted, in a few words. */
 export function yearsNote(l: CountedLine): string {
   const y = l.years;
-  return !y ? '' : y.basis === 'avg3' ? '. The three years’ average' : y.basis === 'avg2' ? '. The two years’ average' : y.basis === 'latest' ? '. The latest year alone' : '. The latest year until you pick';
+  return !y ? '' : y.basis === 'avg3' ? '. The three years’ average' : y.basis === 'avg2' ? '. The two years’ average' : y.basis === 'latest' ? '. The latest year alone' : '. The latest year until one is picked';
 }
 /** Under the bar of a profit (EL-12): which years it counts, when the year before was given. */
 export function profitNote(l: CountedLine): string {
   const p = l.profit;
   if (!p?.prior || p.cash === undefined) return yearsNote(l);
-  return p.basis === 'avg3' ? '. The three years’ average' : p.basis === 'avg2' ? '. The two years’ average' : p.basis === 'latest' ? '. The latest year alone' : '. The latest year until you pick';
+  return p.basis === 'avg3' ? '. The three years’ average' : p.basis === 'avg2' ? '. The two years’ average' : p.basis === 'latest' ? '. The latest year alone' : '. The latest year until one is picked';
 }
 /** Under the bar of an income from the last ITR (ELIG6c): its share of that ITR's tax a year. */
 export function itrNote(l: CountedLine): string {
@@ -391,7 +391,7 @@ export function rentNote(l: CountedLine): string {
 /** Under future rent's bar (EL-28 point 2): what it counts of, and the 40% a lender leaves out, said plainly. */
 export function futureNote(l: CountedLine): string {
   if (l.kind !== 'future' || !(l.counted > 0)) return '';
-  return `. ${FUTURE_RENT.countedPct}% of ${rs(Math.round(l.monthly))} a month${l.period === 'month' ? ' you expect' : `, ${FUTURE_RENT.yieldPct}% a year of its value`}: banks take ${FUTURE_HAIRCUT}% off for taxes, upkeep and empty months`;
+  return `. ${FUTURE_RENT.countedPct}% of ${rs(Math.round(l.monthly))} a month${l.period === 'month' ? ' expected' : `, ${FUTURE_RENT.yieldPct}% a year of its value`}: banks take ${FUTURE_HAIRCUT}% off for taxes, upkeep and empty months`;
 }
 
 /** Under a commuted pension's bar (ELIG6): the share, when it comes back, and the lump sum, or that it is left out (D-UX-358). */

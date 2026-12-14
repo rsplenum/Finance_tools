@@ -964,7 +964,7 @@ describe('ELIG6c: incomes from the last ITR, each in all three years, after its 
     const none = at();
     expect(none.e.missing).toEqual(['basis']);
     expect(none.l.counted).toBeCloseTo(1050200 / 12, 6);
-    expect(profitNote(none.l)).toBe('. The latest year until you pick');
+    expect(profitNote(none.l)).toBe('. The latest year until one is picked');
   });
   it('ELIG11 (UX-22.7): a partner’s remuneration over three years, the average bearing the latest ITR’s tax by its part', () => {
     const rem = (basis?: 'latest' | 'avg2' | 'avg3', y2?: number) => checkedEligibility({ loan: 'home', ...READY, running: 0, ratePct: 8.5, applicants: [{ age: 45,
@@ -1207,7 +1207,7 @@ describe('ELIG21: ChatGPT’s eligibility cases, batches 1 and 2 (13-12-2026)', 
     const { working } = await import('../site/src/eligibility/words');
     const i = { ...PL, years: 20 }, e = checkedEligibility(i);
     expect([e.horizon?.asked, e.horizon?.months, e.horizon?.sets]).toEqual([240, 150, 'exit']);
-    expect(working(i, e, 'pension loan')).toContain('You asked for 20 years; the loan may run 12 years 6 months: the age the loan must end by, 75.');
+    expect(working(i, e, 'pension loan')).toContain('The tenure asked for is 20 years; the loan may run 12 years 6 months: the age the loan must end by, 75.');
   });
 });
 
