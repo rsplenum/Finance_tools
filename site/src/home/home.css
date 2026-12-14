@@ -1,317 +1,98 @@
 /*
- * Home (`HOME1` + pure `reboot.studio` homepage editorial flow):
- * - Single calm reading canvas (`--canvas`), generous alignment (`--page-w: 62rem`), 40px editorial prose rhythm.
- * - Words illuminate smoothly between accessible muted ink (`--ink-pale`) and full ink (`--ink`) on scroll.
- * - Inline headline objects (`objects.ts`) open snug space in the line and land on a soft spring.
- * - Disciplines beat showcases bespoke typographic accents (underline sweep, ratio pill frame, selection handles, cursor).
+ * The home's reading (HOME8, after reboot.studio; read.ts): one column of large sentences, pale until read and ink once
+ * read, each closing on one small drawn object that pops in. Pale is the lightest that still
+ * reads at 3:1 on the page (large text, WCAG 2.2 AA), so axe passes it at any point of the scroll.
  */
-
 @layer components {
 html:has([data-home]) { --page-w: 64rem; }
 
-.dark [data-night] { --focus: var(--t-marigold); }
-
-/* Accessible pale-to-ink editorial sweep (opacity stays 1, contrasts cleanly at large scale >= 3:1 AA) */
-:root { --ink-pale: oklch(0.56 0.025 270); }
-.dark { --ink-pale: oklch(0.60 0.03 265); }
-
-.hl,
-.beat-hl {
-  --p: 1;
-  --h: calc(var(--lead, 0) + var(--p) * (var(--nn) - var(--lead, 0)));
-}
-.js .hl,
-.js .beat-hl {
-  --p: 0;
-}
-
-.hl-ph { position: relative; }
-
-.hl .w,
-.beat-hl .bw,
-.beat-hl [data-disc-word] {
+.read {
+  --read-pale: oklch(0.65 0.02 270);
+  --spring: linear(0, 0.074, 0.244, 0.45, 0.649, 0.817, 0.944, 1.028, 1.075, 1.094, 1.092, 1.078, 1.06, 1.04, 1.023, 1.009, 1, 0.994, 0.992, 0.991, 0.992, 0.994, 0.996, 0.997, 1);
+  max-width: 52rem;
   color: var(--ink);
-  transition: color 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+  font-family: var(--font-heading);
+  font-weight: 500;
+  font-size: 1.75rem;
+  line-height: 1.45;
+  letter-spacing: -0.015em;
 }
-.js .hl .w:not([data-lit]),
-.js .beat-hl .bw:not([data-lit]),
-.js .beat-hl [data-disc-word]:not([data-lit]) {
-  color: var(--ink-pale);
-}
-.js .hl .w[data-lit],
-.js .beat-hl .bw[data-lit],
-.js .beat-hl [data-disc-word][data-lit] {
-  color: var(--ink);
-}
+@supports not (transition-timing-function: linear(0, 1)) { .read { --spring: cubic-bezier(0.34, 1.5, 0.64, 1); } }
+.dark .read { --read-pale: oklch(0.53 0.03 265); }
+@media (min-width: 40rem) { .read { font-size: 2.125rem; line-height: 1.5; } }
+@media (min-width: 64rem) { .read { font-size: 2.5rem; line-height: 1.6; } }
 
-/* ---- Inline headline objects: snug room in the line with soft contact shadow ---- */
-.hl { --spring: linear(0, 0.074, 0.244, 0.45, 0.649, 0.817, 0.944, 1.028, 1.075, 1.094, 1.092, 1.078, 1.06, 1.04, 1.023, 1.009, 1, 0.994, 0.992, 0.991, 0.992, 0.994, 0.996, 0.997, 1); --oh: 1.08em; }
-@supports not (transition-timing-function: linear(0, 1)) { .hl { --spring: cubic-bezier(0.34, 1.5, 0.64, 1); } }
+/* One empty line between sentences, as on a page of prose. */
+.read-line + .read-line { margin-top: 1.5em; }
+/* One weight for every line, as reboot.studio: the first line stands out by being read, not by being bold (the new
+   look's headings are unlayered, hence the weight is pressed). */
+.read-lead { font: inherit; font-weight: 500 !important; }
 
-.hl-room {
-  --x: clamp(0, calc((var(--h) - var(--i) - 0.28) / 0.52), 1);
-  --ow: calc(var(--w) / 48 * var(--oh));
-  position: relative;
+.rw { transition: color 0.3s cubic-bezier(0.22, 1, 0.36, 1); }
+[data-reading] .rw:not([data-lit]) { color: var(--read-pale); }
+
+/* ---- The objects: room kept in the line from the start, so nothing reflows when one lands ---- */
+.stk {
   display: inline-block;
-  width: calc(var(--x) * var(--x) * (3 - 2 * var(--x)) * (var(--ow) + 0.1em));
-  height: var(--oh);
-  vertical-align: -0.22em;
-  transition: filter 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+  width: 1.5em;
+  height: 1.5em;
+  margin: -0.2em 0 -0.2em 0.18em;
+  vertical-align: -0.38em;
 }
-.hl-room::after {
-  content: "";
-  position: absolute;
-  left: calc(0.08em + var(--ow) / 2);
-  bottom: -0.07em;
-  width: calc(var(--ow) * 0.82);
-  height: 0.14em;
-  translate: -50% 0;
-  border-radius: 50%;
-  background: radial-gradient(closest-side, oklch(0.2 0.04 268 / 0.26), transparent);
-  scale: 0.3 1;
-  opacity: 0;
-  transition: scale 0.2s ease-in, opacity 0.2s ease-in;
-  pointer-events: none;
-}
-.hl-obj {
-  --shade: drop-shadow(0 0.03em 0.04em oklch(0.2 0.04 268 / 0.22)) drop-shadow(0 0.1em 0.18em oklch(0.2 0.04 268 / 0.18));
-  position: absolute;
-  left: 0.08em;
-  bottom: 0;
-  width: var(--ow);
-  height: var(--oh);
+.stk-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
   overflow: visible;
-  transform-origin: 50% 85%;
-  filter: var(--shade);
-  transform: translateY(0.1em) scale(0) rotate(-14deg);
-  opacity: 0;
-  transition: transform 0.22s cubic-bezier(0.5, 0, 0.9, 0.4), opacity 0s linear 0.22s;
+  transform-origin: 50% 80%;
+  filter: drop-shadow(0 0.04em 0.05em oklch(0.2 0.04 268 / 0.2)) drop-shadow(0 0.14em 0.2em oklch(0.2 0.04 268 / 0.16));
+  transition: transform 0.75s var(--spring), opacity 0.15s ease-out;
 }
-.hl-obj .o-fig { font-family: var(--font-heading); font-weight: 700; font-variant-numeric: var(--num); letter-spacing: -0.01em; }
-.hl-obj [class^='o-'] { transform-box: fill-box; transition: none; }
-.hl-obj .o-rise { transform-origin: 50% 100%; scale: 1 0; }
-.hl-obj .o-draw-x { transform-origin: 0 50%; scale: 0 1; }
-.hl-obj .o-pop { transform-origin: 50% 50%; scale: 0; }
-.hl-obj .o-draw, .hl-obj .o-sweep { stroke-dasharray: 1 2; stroke-dashoffset: 1; }
-.hl-obj .o-fan { transform-origin: 50% 100%; rotate: 0deg; }
-.hl-obj .o-drop { translate: 0 -16px; opacity: 0; }
-.hl-obj .o-slide { translate: -15px 5px; opacity: 0; }
-.hl-obj .o-turn { transform-origin: 50% 0; scale: 1 1; }
-.hl-obj .o-spin { transform-origin: 50% 50%; rotate: -210deg; }
+.dark .stk-svg { filter: drop-shadow(0 0.04em 0.05em oklch(0 0 0 / 0.45)) drop-shadow(0 0.14em 0.2em oklch(0 0 0 / 0.4)); }
+.stk-svg :is(.stk-bar, .stk-tab, .stk-sweep, .stk-hand, .stk-arrow) { transform-box: fill-box; }
+.stk-bar { transform-origin: 50% 100%; }
+.stk-hand { transform-origin: 50% 100%; }
 
-.hl-room[data-in] .hl-obj { transform: none; opacity: 1; transition: transform 0.8s var(--spring), opacity 0s; }
-.hl-room[data-in]::after { scale: 1 1; opacity: 1; transition: scale 0.55s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.25s ease-out; }
-.hl-room[data-in] .o-rise, .hl-room[data-in] .o-draw-x, .hl-room[data-in] .o-pop { scale: 1; transition: scale 0.68s var(--spring) var(--d, 0s); }
-.hl-room[data-in] .o-draw { stroke-dashoffset: 0; transition: stroke-dashoffset 0.38s cubic-bezier(0.3, 0.7, 0.2, 1) var(--d, 0s); }
-.hl-room[data-in] .o-sweep { stroke-dashoffset: calc(1 - var(--f, 1)); transition: stroke-dashoffset 0.9s cubic-bezier(0.2, 0.9, 0.25, 1) var(--d, 0s); }
-.hl-room[data-in] .o-fan { rotate: var(--a, 0deg); transition: rotate 0.75s var(--spring) var(--d, 0s); }
-.hl-room[data-in] .o-drop, .hl-room[data-in] .o-slide { translate: 0 0; opacity: 1; transition: translate 0.7s var(--spring) var(--d, 0s), opacity 0.2s ease-out var(--d, 0s); }
-.hl-room[data-in] .o-turn { scale: 1 0; transition: scale 0.48s cubic-bezier(0.6, 0, 0.3, 1) var(--d, 0s); }
-.hl-room[data-in] .o-spin { rotate: 0deg; transition: rotate 0.85s cubic-bezier(0.2, 0.9, 0.25, 1) var(--d, 0s); }
+[data-reading] [data-line]:not([data-read-on]) .stk-svg { transform: translateY(0.12em) scale(0.2) rotate(-14deg); opacity: 0; transition: transform 0.2s ease-in, opacity 0.2s ease-in 0.05s; }
+[data-reading] [data-line]:not([data-read-on]) .stk-bar { scale: 1 0; }
+[data-reading] [data-line]:not([data-read-on]) .stk-tab { translate: 0 6px; }
+[data-reading] [data-line]:not([data-read-on]) .stk-sweep { stroke-dashoffset: 1; }
+[data-reading] [data-line]:not([data-read-on]) .stk-hand { rotate: -90deg; }
+.stk-bar { transition: scale 0.6s var(--spring) var(--d, 0s); }
+.stk-tab { transition: translate 0.55s var(--spring) var(--d, 0s); }
+.stk-sweep { stroke-dasharray: 1 2; stroke-dashoffset: 0; transition: stroke-dashoffset 0.9s cubic-bezier(0.2, 0.9, 0.25, 1) 0.2s; }
+.stk-hand { transition: rotate 0.9s cubic-bezier(0.2, 0.9, 0.25, 1) 0.2s; rotate: 0deg; transform-origin: 50% 100%; }
+
+/* The first line is read on arrival: its report lands a moment after the page. */
+@keyframes stk-pop { from { transform: translateY(0.12em) scale(0.2) rotate(-14deg); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes stk-rise { from { scale: 1 0; } }
+[data-reading] .read-lead .stk-svg { animation: stk-pop 0.8s var(--spring) 0.35s both; }
+[data-reading] .read-lead .stk-bar { animation: stk-rise 0.6s var(--spring) calc(0.6s + var(--d, 0s)) both; }
 
 @media (hover: hover) {
-  .hl-room[data-in]:hover .hl-obj { transform: translateY(-0.08em) scale(1.06); }
+  [data-read-on] .stk:hover .stk-svg { transform: translateY(-0.08em) scale(1.08) rotate(-3deg); }
 }
 
-.dark .hl-obj {
-  --shade: drop-shadow(0 0.03em 0.04em oklch(0 0 0 / 0.45)) drop-shadow(0 0.1em 0.18em oklch(0 0 0 / 0.4));
-  --dscr-top: oklch(0.39 0.09 268);
-  --dscr-bot: oklch(0.29 0.065 270);
-}
-.dark .hl-obj .o-disc { stroke: oklch(1 0 0 / 0.3); stroke-width: 0.8; }
-.dark .hl-obj .o-roof[fill="none"] { stroke: color-mix(in oklch, var(--t-sky), white 28%); }
-.dark .hl-room::after { background: radial-gradient(closest-side, oklch(0 0 0 / 0.55), transparent); }
-
-@media (min-width: 64rem) {
-  .hl { --oh: 1.55em; }
-  .hl-room { height: 1em; vertical-align: -0.42em; }
-}
-
-html:not(.js) .hl-obj { transform: none; opacity: 1; transition: none; }
-html:not(.js) .hl-room::after { scale: 1 1; opacity: 1; transition: none; }
-html:not(.js) .hl-obj :is(.o-rise, .o-draw-x, .o-pop) { scale: 1; }
-html:not(.js) .hl-obj .o-draw { stroke-dashoffset: 0; }
-html:not(.js) .hl-obj .o-sweep { stroke-dashoffset: calc(1 - var(--f, 1)); }
-html:not(.js) .hl-obj .o-fan { rotate: var(--a, 0deg); }
-html:not(.js) .hl-obj :is(.o-drop, .o-slide) { translate: 0 0; opacity: 1; }
-html:not(.js) .hl-obj .o-turn { scale: 1 0; }
-html:not(.js) .hl-obj .o-spin { rotate: 0deg; }
-
-/* ---- Disciplines typographic showcase (reboot.studio Beat 2 craft) ---- */
-.disc-word {
-  position: relative;
+/* ---- The closing action, underlined as reboot.studio's "Book a call" ---- */
+.read-cta {
   display: inline-block;
-  transition: color 0.4s cubic-bezier(0.22, 1, 0.36, 1), transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
-}
-.disc-cash[data-lit]::after,
-html:not(.js) .disc-cash::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0.14em;
-  bottom: 0.08em;
-  height: 0.1em;
-  border-radius: 999px;
-  background: var(--t-green);
-  transform-origin: left;
-  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
-  transform: scaleX(1);
-}
-.js .disc-cash:not([data-lit])::after { transform: scaleX(0); }
-
-.disc-ratios {
-  line-height: 1.24;
-  padding-inline: 0.16em;
-  margin-inline: 0.04em;
-  border: 1px solid transparent;
-  border-radius: 0.16em;
-  transition: border-color 0.35s ease-out, color 0.4s;
-}
-.disc-ratios[data-lit],
-html:not(.js) .disc-ratios {
-  border-color: color-mix(in oklch, var(--ink) 42%, transparent);
-}
-.disc-tag {
-  position: absolute;
-  top: -0.58em;
-  right: -0.45em;
-  border-radius: 999px;
-  padding: 0.15em 0.45em;
-  font-size: 0.3em;
-  line-height: 1.2;
-  font-weight: 700;
-  letter-spacing: 0;
-  background: var(--t-marigold);
-  color: oklch(0.22 0.05 270);
-  -webkit-text-stroke: 0;
-  opacity: 0;
-  transform: translateY(4px) scale(0.85);
-  transition: opacity 0.35s ease-out 0.15s, transform 0.45s cubic-bezier(0.34, 1.5, 0.64, 1) 0.15s;
-}
-.disc-word[data-lit] .disc-tag,
-html:not(.js) .disc-tag {
-  opacity: 1;
-  transform: none;
-}
-
-.disc-proj[data-lit] { color: var(--t-sky) !important; }
-.dark .disc-proj[data-lit] { color: oklch(0.74 0.12 232) !important; }
-
-.disc-cma {
-  line-height: 1.24;
-  padding-inline: 0.14em;
-  margin-inline: 0.04em;
-  border: 1px solid transparent;
-  border-radius: 0.16em;
-  transition: border-color 0.35s ease-out, color 0.4s;
-}
-.disc-cma[data-lit],
-html:not(.js) .disc-cma {
-  border-color: color-mix(in oklch, var(--t-sky) 65%, transparent);
-}
-.disc-dot {
-  position: absolute;
-  width: 5px;
-  height: 5px;
-  background: var(--canvas);
-  border: 1.5px solid var(--t-sky);
-  opacity: 0;
-  transition: opacity 0.3s ease-out 0.12s;
-}
-.disc-cma[data-lit] .disc-dot,
-html:not(.js) .disc-dot { opacity: 1; }
-.disc-dot-tl { top: -3px; left: -3px; }
-.disc-dot-tr { top: -3px; right: -3px; }
-.disc-dot-bl { bottom: -3px; left: -3px; }
-.disc-dot-br { bottom: -3px; right: -3px; }
-
-.disc-sched[data-lit]::after,
-html:not(.js) .disc-sched::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0.14em;
-  bottom: 0.1em;
-  height: 2px;
-  background: repeating-linear-gradient(90deg, var(--t-amber) 0 6px, transparent 6px 10px);
-  opacity: 0.9;
-}
-
-.disc-elig[data-lit],
-html:not(.js) .disc-elig {
-  font-weight: 700;
-  letter-spacing: -0.025em;
-  box-shadow: inset 0 -0.22em 0 color-mix(in oklch, var(--t-marigold) 55%, transparent);
-}
-
-.disc-cursor {
-  position: absolute;
-  right: -0.5em;
-  bottom: -0.02em;
-  width: 0.44em;
-  height: 0.44em;
-  color: var(--t-link);
-  opacity: 0;
-  transform: translate(-6px, 6px);
-  transition: opacity 0.35s ease-out 0.15s, transform 0.45s cubic-bezier(0.16, 1, 0.3, 1) 0.15s;
-}
-.disc-est[data-lit] .disc-cursor,
-html:not(.js) .disc-cursor {
-  opacity: 1;
-  transform: none;
-}
-
-/* ---- Inline sculptural verification & ledger badges (Beat 3) ---- */
-.beat-badge {
-  display: inline-flex;
-  align-items: center;
-  vertical-align: -0.22em;
-  margin-inline: 0.08em;
-  transform: scale(0.84) translateY(0.06em);
-  filter: grayscale(1) opacity(0.45);
-  transition: transform 0.6s cubic-bezier(0.34, 1.5, 0.64, 1), filter 0.4s ease-out;
-}
-.beat-badge[data-lit],
-html:not(.js) .beat-badge {
-  transform: none;
-  filter: drop-shadow(0 4px 10px oklch(0.2 0.04 270 / 0.16));
-}
-
-/* ---- Closing CTA link (reboot.studio underlined closing action) ---- */
-.close-cta {
+  min-height: 2.75rem;
+  color: var(--ink);
   text-decoration: underline;
   text-decoration-thickness: 2px;
-  text-underline-offset: 0.22em;
-  text-decoration-color: color-mix(in oklch, var(--ink) 45%, transparent);
-  transition: text-decoration-color 0.2s ease-out, color 0.2s ease-out;
+  text-underline-offset: 0.2em;
+  transition: color 0.3s cubic-bezier(0.22, 1, 0.36, 1), text-decoration-color 0.2s ease-out;
 }
-.close-cta:hover,
-.close-cta:focus-visible {
-  text-decoration-color: var(--ink);
+[data-reading] [data-explore]:not([data-read-on]) .read-cta { color: var(--read-pale); }
+.stk-cta .stk-svg { transform-origin: 50% 50%; }
+@media (hover: hover) {
+  .read-cta:hover .stk-arrow { translate: 0 2px; }
 }
-.close-cta-hand {
-  display: inline-flex;
-  align-items: center;
-  transition: transform 0.35s cubic-bezier(0.34, 1.5, 0.64, 1);
-}
-.close-cta[href^="#"]:hover .close-cta-hand { transform: translateY(4px); }
-.close-cta:not([href^="#"]):hover .close-cta-hand {
-  transform: translateX(4px) rotate(6deg);
-}
+.stk-arrow { transition: translate 0.35s var(--spring); }
+
 
 @media (prefers-reduced-motion: reduce) {
-  .hl, .beat-hl { --p: 1; }
-  .hl-room, .hl-room::after, .hl-obj, .hl-obj [class^='o-'] { transition: none; }
-  .disc-word, .disc-tag, .disc-dot, .disc-cursor, .beat-badge, .close-cta, .close-cta-hand { transition: none; opacity: 1; transform: none; }
-  .hl-obj { transform: none; opacity: 1; }
-  .hl-room::after { scale: 1 1; opacity: 1; }
-  .hl-obj :is(.o-rise, .o-draw-x, .o-pop) { scale: 1; }
-  .hl-obj .o-draw { stroke-dashoffset: 0; }
-  .hl-obj .o-sweep { stroke-dashoffset: calc(1 - var(--f, 1)); }
-  .hl-obj .o-fan { rotate: var(--a, 0deg); }
-  .hl-obj :is(.o-drop, .o-slide) { translate: 0 0; opacity: 1; }
-  .hl-obj .o-turn { scale: 1 0; }
-  .hl-obj .o-spin { rotate: 0deg; }
+  .rw, .read-cta, .stk-svg, .stk-svg * { transition: none !important; animation: none !important; }
 }
 }
 

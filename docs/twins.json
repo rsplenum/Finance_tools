@@ -1993,6 +1993,11 @@
           "where": "home"
         },
         {
+          "file": "site/src/home/read.ts",
+          "kind": "copy",
+          "where": "home: the words lit as read, each sentence's object popping in; still under reduced motion"
+        },
+        {
           "file": "site/src/home/scene.ts",
           "kind": "copy",
           "where": "home: the scene"
@@ -4343,9 +4348,9 @@
           "where": "each tool's icon (the menu's fine line, ICON_PATHS)"
         },
         {
-          "file": "site/src/home/objects.ts",
+          "file": "site/src/pages/index.astro",
           "kind": "shared",
-          "where": "home: the object each headline phrase ends on, a different thing a tool, drawn from its tile's sample (UX-10)"
+          "where": "home: the loan file's seven tabs, in the tiles' colours and order (HOME8)"
         }
       ]
     },

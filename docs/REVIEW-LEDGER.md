@@ -24,6 +24,14 @@ Every point of every review, one line each, so none is lost and none need be sai
 | O15 | "The fixes should be shared across all modules, we don't want to waste time fixing the same things again and again" (29-11-2026). **Again**: Rahul, 28-11-2026, ENGINE1 | **Rule of LAW1 and every row after**: one shared function, one cross-tool test (`tests/law-across.test.ts`) that fails when a fix lands in one tool only; the copies folded by ENGINE1 | `loan-cash-model` carry-across table |
 
 ## Every tool
+**UX-55 (14-12-2026), Rahul in chat: "Homepage redesign is not complete. Take inspiration from reboot.studio and finish the homepage refinement". Row HOME8.** **Again** in kind: UX-54, UX-10.1 (reboot.studio taken as a principle, never copied).
+
+| # | Point | Status | Reaches |
+|---|---|---|---|
+| UX-55.1 | The home's reading as reboot.studio's: one column, one weight, words lit as read, an object at each sentence's end | **Done, HOME8**: `home/read.ts` lights the words with the scroll (all lit once the column's end is at mid-screen; pale again on the way up); the first line ink from the start and as heavy as the rest; each sentence's object, its room kept in the line, pops in once its last word is lit (the report, the loan file's seven tabs in `CARDS`' colours, a stopwatch, the arrow to the tiles); the seven parts' own marks (underline, 1.36× tag, handles, cursor) taken off for one quiet line; pale at 3:1 on the page, light and dark | Home only |
+| UX-55.2 | Found on the walk: the top bar's seven tool links, shown on the home once scrolled, ran under the logo at 1440 px ("Project report" hidden, "DSCR" cut), the home's column being 64rem | **Done, HOME8**: the home's top bar stays calm (logo, Tools menu, sign in) as reboot.studio's; the tiles lead to the tools | Home only (other pages keep their row) |
+| UX-55.3 | reboot.studio's floating "See work" pill | **Left out, HOME8**: built, then taken off: "Explore the tools" is on the first screen at 390 and 1440 px, so the pill only repeated it | Home only |
+
 **UX-54 (14-12-2026), Rahul in chat, on the home after studying reboot.studio. Row HOME7.**
 
 | # | Point | Status | Reaches |
