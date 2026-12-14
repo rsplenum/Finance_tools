@@ -11,7 +11,8 @@ function plain(s: string): string {
     .replace(/^(-?)\s*(rupees|rs\.?|inr|₹)\s*/, '$1').replace(/(\s*(\/-|\/=|only|rupees))+\s*$/, '').replace(/\.$/, '').trim();
 }
 
-/** "1 crore 20 lakh", "2 lakh 50 thousand", "1 cr 5 l 300": each part a smaller unit than the one before it. */
+/** "1 crore 20 lakh", "2 lakh 50 thousand": each part a smaller unit than the one before it, and each with its unit.
+ * A bare figure after a lakh or crore ("2 lakh 50") is not read: it may mean ₹2,00,050 or 2.5 lakh, so the box asks (EDGE2 review). */
 function compound(t: string): number | undefined {
   const sign = t.startsWith('-') ? -1 : 1, body = t.replace(/^-\s*/, '').replace(/,/g, '').replace(/\band\b/g, ' ');
   const re = /\s*(\d+(?:\.\d+)?)\s*([a-z]*)\s*/y;
@@ -20,7 +21,8 @@ function compound(t: string): number | undefined {
     re.lastIndex = at;
     const m = re.exec(body);
     if (!m || m[0].length === 0) return undefined;
-    const k = m[2] ? UNITS[m[2]] : 1;
+    // After "thousand" a bare whole figure under 1,000 is the rupees ("50 thousand and 300"); anywhere else it is not guessed.
+    const k = m[2] ? UNITS[m[2]] : last === 1000 && Number.isInteger(Number(m[1])) && Number(m[1]) < 1000 ? 1 : undefined;
     if (k === undefined || k >= last) return undefined;
     sum += Number(m[1]) * k; last = k; parts++; at = re.lastIndex;
   }

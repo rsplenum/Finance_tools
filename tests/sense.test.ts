@@ -32,6 +32,15 @@ describe('every box reads lakh and crore words, commas and pasted text', () => {
   });
 });
 
+describe('a bare figure after a unit is never guessed (EDGE2 review)', () => {
+  it('"2 lakh 50" and "1 cr 5" ask, rather than read as ₹2,00,050 or ₹1,00,00,005', () => {
+    expect(parseAmount('2 lakh 50')).toBeUndefined();
+    expect(parseAmount('1 cr 5')).toBeUndefined();
+    expect(parseAmount('2 lakh 50 thousand')).toBe(250000); // 2 × 1,00,000 + 50 × 1,000
+    expect(parseAmount('1 crore 20 lakh')).toBe(12000000); // 1 × 1,00,00,000 + 20 × 1,00,000
+  });
+});
+
 describe('a figure that alone makes the case absurd is said with its likely slip', () => {
   it('a rate of 300% names 3%', () => {
     // 300 / 10 = 30 is not under 30; 300 / 100 = 3 is the first within [1, 30)
