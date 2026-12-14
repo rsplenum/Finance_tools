@@ -23,3 +23,9 @@ Carried:
 - SHOULD: the checks' room is half a unit of the printed figure per cell, so a sheet in whole lakh gives each head half a lakh and a few-lakh double count can still tie the profit check (`checksOf`, `engine/read.ts`); the exact test per head against case K is the guard here.
 - MINOR: a form's part shows its own label ("(a) Imported"); its heading ("Raw materials") is in the cite's heading but not in the label.
 - MINOR: Tandon's MPBF and drawing power stay in CMA4, as the row said.
+- From the fresh review of #585 (its two MUSTs fixed there: a "Ratios" note no longer skips the rest of an ordinary notes sheet, and "of which salaries" comes out of selling and administration only when printed under that line, else it waits to be placed):
+  - SHOULD: a form line with its own figure and parts with figures ("9 Interest 10" over "(a) On working capital 6", "(b) On term loans 4") counts the line and offers the parts to place, so placing them as asked counts twice; take such a line as a heading and check its figure against its parts.
+  - SHOULD: the forms' ignore pattern `(age )?(rise|increase|growth)( .*)?` also drops "Increase/(decrease) in stock"; narrow it to the rise in net sales.
+  - SHOULD: "Term deposits" on a Form III that prints only "Current liabilities" and "Term liabilities" (no "Liabilities") has no side and waits; take the side from those headings.
+  - MINOR: "Total inventory" on Form III waits to be placed; add it to the forms' totals or ignore list.
+  - MINOR: the template's "Instalments of term loans due within one year" line names `tlDue12` as its head, though the reader also counts it in the term loans (as the round trip intends); its label in the code only.

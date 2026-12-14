@@ -427,6 +427,8 @@ export function readSheets(sheets: Sheet[], opts: SheetOptions = {}): SheetRead 
   const all: L[] = [], blocks: Block[] = [], totals: Total[] = [], skipped = new Map<string, number[]>();
   const faces: { sheet: string; lane: string; items: (L | { brk: number })[] }[] = [];
   const unread: Unread[] = [], held: Held[] = [], derived = new Set<string>(), read = new Set<string>();
+  // A sheet read in part: the title a skipped part began under ("Form IV" under Forms II and III on one sheet).
+  const skipFrom = new Map<string, string>();
   parsed.forEach((p, si) => {
     const unit = units[si];
     const name = p.sheet.name, sheetNorm = normLabel(name).norm;
@@ -434,6 +436,9 @@ export function readSheets(sheets: Sheet[], opts: SheetOptions = {}): SheetRead 
     let section = byName?.section, form = !!byName?.form;
     // On a CMA's form, the headings over the line being read, each with its numbering's level.
     const over: { level: number; key: string }[] = [];
+    // On a form, the numbered lines with figures over the line being read, each with its level and head: "of which
+    // salaries" is taken out of the line it sits under only when that line is the head it comes out of (review of #585).
+    const figAt: { level: number; head?: string }[] = [];
     const heading = (level: number, key: string) => { if (!level) over.length = 0; else while (over.length && over[over.length - 1].level >= level) over.pop(); over.push({ level, key }); };
     // A sheet with no title: its kind by the lines it holds.
     if (!section && !p.rows.some((row) => row.texts.some((t) => TITLES.some((x) => x.re.test(normLabel(t.text).norm))))) {
@@ -474,7 +479,11 @@ export function readSheets(sheets: Sheet[], opts: SheetOptions = {}): SheetRead 
           const { norm, less: alone } = normLabel(t.text);
           if (!norm && alone) { lessNext.add(laneOf(t.c)); continue; }
           const title = TITLES.find((x) => x.re.test(norm));
-          if (title && t === row.texts[0]) { section = title.section; form = title.form; over.length = 0; words = false; sides.clear(); lessNext.clear(); block = undefined; brk(undefined, -1); break; }
+          // A title of a part never read (ratios, flows, Forms I, IV to VI) only at a sheet's top or on a CMA's form: the
+          // "Ratios" note of a Schedule III notes sheet is a note like the rest (review of #585).
+          if (title && t === row.texts[0] && !(title.section === 'skip' && section && !form)) {
+            if (title.section === 'skip' && !skipFrom.has(name)) skipFrom.set(name, t.text.trim());
+            section = title.section; form = title.form; over.length = 0; figAt.length = 0; words = false; sides.clear(); lessNext.clear(); block = undefined; brk(undefined, -1); break; }
           const side = SIDES.find((x) => x.re.test(norm));
           if (side) { sides.set(laneOf(t.c), side.side); if (!section) section = 'bs'; over.length = 0; words = false; brk(laneOf(t.c), -1); continue; }
           const head = section === 'notes' || !section ? noteHead(t.text) : undefined;
@@ -509,7 +518,13 @@ export function readSheets(sheets: Sheet[], opts: SheetOptions = {}): SheetRead 
         const asked = opts.as?.[key], st = asked && isHead(asked) ? statementOf(asked) : undefined;
         const user = (section === 'bs' || section === 'pl') && st && st !== section ? undefined : asked;
         const kinds: Kind[] = section === 'pl' ? ['pl'] : section === 'bs' ? ['bs'] : ['bs', 'pl'];
-        const cls: Cls = user !== undefined ? { t: 'none' } : num ? classifyForm(norm || keepNorm(num.rest), over[over.length - 1]?.key, section as Kind, side) : classify(norm, section, side, kinds);
+        let cls: Cls = user !== undefined ? { t: 'none' } : num ? classifyForm(norm || keepNorm(num.rest), over[over.length - 1]?.key, section as Kind, side) : classify(norm, section, side, kinds);
+        if (num) {
+          const parent = num.level ? [...figAt].reverse().find((x) => x.level < num.level) : undefined;
+          if (cls.t === 'line' && cls.e.out && parent?.head !== cls.e.out) cls = { t: 'none' };
+          while (figAt.length && figAt[figAt.length - 1].level >= num.level) figAt.pop();
+          figAt.push({ level: num.level, head: user || (cls.t === 'line' ? cls.e.head : undefined) });
+        }
         const named = user || (cls.t === 'line' ? cls.e.head : '');
         const kindHere: Kind | undefined = section === 'bs' || section === 'pl' ? section : named && isHead(named) ? kindOfHead(named) : cls.t === 'total' ? kindOfTotal(cls.total) : undefined;
         // The figures, a year each: a column's year, else the sheet's one year (not beside a figure under its own year:
@@ -566,7 +581,9 @@ export function readSheets(sheets: Sheet[], opts: SheetOptions = {}): SheetRead 
       }
     }
   });
-  for (const sheet of derived) if (!read.has(sheet)) notes.push(`Sheet ‘${sheet}’ is not read: the CMA works it out from the operating statement and the balance sheet.`);
+  for (const sheet of derived) notes.push(read.has(sheet)
+    ? `Sheet ‘${sheet}’, from ‘${skipFrom.get(sheet) ?? 'its title'}’ on, is not read: the CMA works it out from the operating statement and the balance sheet.`
+    : `Sheet ‘${sheet}’ is not read: the CMA works it out from the operating statement and the balance sheet.`);
   for (const [sheet, rs] of skipped) notes.push(`Sheet ‘${sheet}’, row${rs.length > 1 ? 's' : ''} ${rs.join(', ')}: two figures for the same year on one line, so not read (never taken as nil). Keep one figure a year on ${rs.length > 1 ? 'each' : 'it'}, save the file, and choose it again.`);
   // A sheet waits for its units only when a figure needs them: not one with its own scale word, unread, or Cr read as crore.
   for (const u of units) if (u.mult === undefined && !(derived.has(u.name) && !read.has(u.name)) && parsed.find((p) => p.sheet.name === u.name)!.rows.some((r) => r.spans.some((s) => s.figs.some((f) => !f.nil && !f.unread && !f.mult && !(f.crWord && u.cr === 'crore'))))) {

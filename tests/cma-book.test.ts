@@ -158,3 +158,34 @@ describe('the blank Arthaganit CMA workbook', () => {
     expect(templateYears(2027).map((y) => `${y.end} ${y.word}`)).toEqual(['31-03-2025 Audited', '31-03-2026 Audited', '31-03-2027 Audited', '31-03-2028 Estimated', '31-03-2029 Projected']);
   });
 });
+
+// The fresh review of #585: two ways the forms' reading reached ordinary statements or the wrong head.
+describe('the forms read only where they belong (review of #585)', () => {
+  const v = (x: number) => [x, x, x, x, x];
+  const form = (rows: (string | number | null)[][]) => sheetsOf([{ name: 'Form II', rows: [['(Rs. in lakh)'],
+    [null, 'Particulars', '31-03-2024', '31-03-2025', '31-03-2026', '31-03-2027', '31-03-2028'],
+    [null, '', 'Audited', 'Audited', 'Audited', 'Estimated', 'Projected'], ...rows] }]);
+  const a3 = (r: ReturnType<typeof readSheets>, h: string) => r.figures.find((f) => f.year === 'a3' && f.head === h)?.value;
+
+  it('"of which salaries" comes out of selling and administration only when printed under it', () => {
+    const under = readSheets(form([['(iv)', 'Direct labour', ...v(10)], ['(a)', 'of which salaries', ...v(3)], ['6', 'Selling, general and administrative expenses', ...v(9)]]), { startYear: 2026, ahead: true });
+    expect(a3(under, 'otherDirect')).toBe(10 * L);
+    expect(a3(under, 'sga')).toBe(9 * L);
+    expect(a3(under, 'employees')).toBeUndefined();
+    expect(under.unplaced.map((u) => u.label)).toContain('(a) of which salaries');
+    const alone = readSheets(form([['(a)', 'of which salaries', ...v(3)]]), { startYear: 2026, ahead: true });
+    expect(alone.figures.some((f) => f.head === 'sga')).toBe(false);
+    const right = readSheets(form([['6', 'Selling, general and administrative expenses', ...v(9)], ['(a)', 'of which salaries', ...v(3)]]), { startYear: 2026, ahead: true });
+    expect([a3(right, 'sga'), a3(right, 'employees')]).toEqual([6 * L, 3 * L]);
+  });
+
+  it('a "Ratios" note on an ordinary notes sheet is read as a note, not a part to skip', () => {
+    const h: (string | number | null)[] = ['Particulars', 'Note', '31 March 2026', '31 March 2025'];
+    const book = sheetsOf([
+      { name: 'Balance sheet', rows: [['Balance sheet as at 31 March 2026'], ['(Rs. in lakh)'], h, ['Equity and liabilities'], ['Share capital', 1, 10, 10], ['Long-term borrowings', 2, 20, 20], ['Trade payables', '', 5, 5], ['Total', '', 35, 35], ['Assets'], ['Property, plant and equipment', '', 25, 25], ['Cash and cash equivalents', '', 10, 10], ['Total', '', 35, 35]] },
+      { name: 'Notes', rows: [['Notes to accounts'], ['(Rs. in lakh)'], h, ['1 Share capital'], ['Equity shares', '', 10, 10], ['Total', '', 10, 10], ['Ratios'], ['Current ratio', '', 2, 2], ['2 Long-term borrowings'], ['Term loan from bank', '', 15, 15], ['Loan from directors', '', 5, 5], ['Total', '', 20, 20]] },
+    ]);
+    const r = readSheets(book, { startYear: 2026 });
+    expect([a3(r, 'termLoans'), a3(r, 'promoterLoans')]).toEqual([15 * L, 5 * L]);
+  });
+});
