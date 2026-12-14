@@ -234,7 +234,7 @@ function debtBlocks(p: Preview): Block[] {
   const o = p.one, v = p.sizing, P = N.pic.limits;
   if (!o || !o.limits.length || p.blocked) return [];
   const limits: Limits = {
-    title: 'How much debt it can service', unit: 'Largest loan, ₹', setsName: P.sets,
+    title: 'The largest loan the business can repay', unit: 'Largest loan, ₹', setsName: P.sets,
     rows: o.limits.map((l) => ({ label: P.by[l.by](v?.ltv ?? ''), value: l.amount, text: l.text, ...(l.by === o.by ? { sets: true } : {}) })),
     ...(o.asked !== undefined ? { marker: { value: o.asked, text: P.asked(rs(o.asked)) } } : {}),
   };

@@ -14,6 +14,7 @@ import { SITE_NAME } from '../site';
 import { fundingChart, tableOf } from '../cma/document';
 import { asksTermLoans, rulesFor, statusText, type ProjFacts, type ProjPreview, type ProjState } from './model';
 import type { ViewTable } from '../cma/model';
+import { P } from './words';
 
 export function docNeeds(f: ProjFacts): string[] {
   const needs: string[] = [];
@@ -70,7 +71,7 @@ export function projDoc(s: ProjState, p: ProjPreview, today: string): Doc | unde
     ...(needs.length ? [{ kind: 'box', title: `Provisional: ${needs.length} still needed`, items: needs } as Block] : []),
     { kind: 'limits', limits: { title: limitsTitle(v.limits), unit: 'Rupees', setsName: 'The answer',
       rows: v.limits.map((l) => ({ label: l.label, value: l.n, text: l.text.replace('₹', ''), ...(l.main ? { sets: true } : {}) })) } },
-    ...(v.aboveNeed ? [{ kind: 'text', text: `The need, ${v.aboveNeed}, is above the turnover method’s line: a lender works this limit another way.`, small: true } as Block] : []),
+    ...(v.aboveNeed ? [{ kind: 'text', text: P.above(v.aboveNeed), small: true } as Block] : []),
     { kind: 'heading', text: 'The benchmarks, in the worst year ahead' },
     { kind: 'text', text: v.verdict },
     { kind: 'table', table: checks },

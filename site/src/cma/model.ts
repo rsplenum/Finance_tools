@@ -12,7 +12,7 @@ import { levelsOf as levelsTyped } from '../board-model';
 import { ASSUMED_SET, ASSUMPTIONS, HEADS, TURNOVER, YEARS, cma, fyLabels, subtotalsOf, yearName, type Cma, type CmaInput, type CmaYear, type FlowYear, type HeadId, type Subtotals, type Turnover, type YearId, type YearKind } from '../../../engine/cma';
 import { castCma } from '../../../engine/cast-cma';
 import { parseAmount } from '../../../engine/parse';
-import { inr } from '../../../engine/util';
+import { inr, lakhCrore } from '../../../engine/util';
 import { inScale, scaleOf, whole } from '../money';
 import { EXAMPLE } from './example';
 import type { BenchmarkText } from '../board-model';
@@ -136,6 +136,8 @@ export function viewOf(r: Cma, quasi: boolean, s?: Pick<CmaState, 'loanCase' | '
       { label: 'Existing working-capital limit, all banks', values: [inr(printed.existingLimit)], n: [r.existingLimit] },
       { label: `Proposed: bank borrowing in the ${ys.at(-1)?.fy} balance sheet`, values: [inr(printed.proposed)], n: [r.proposed] },
       { label: `Assessed by the turnover method for ${ys.at(-1)?.fy}`, values: [inr(printed.limit)], n: [r.limit], kind: 'total' },
+      // P1-24: above the turnover method's line the lender sets the maximum permissible bank finance (MPBF) by the gap method.
+      ...(r.aboveLine ? [{ label: `The need is over ${lakhCrore(TURNOVER.maxLimit)}: lenders set the maximum permissible bank finance (MPBF) by the working-capital gap method`, values: [''] }] : []),
     ],
   };
   const formII: ViewTable = {

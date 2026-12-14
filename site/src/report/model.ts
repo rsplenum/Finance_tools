@@ -1680,7 +1680,7 @@ export function mendOf(s: ReportState): MendView | undefined {
         ...(c.kind === 'thin' ? [{ label: 'Kept for the loan of each ₹100 of sales', value: `₹${cut2(c.keptPer100)}` }] : []),
         { label: 'The loan’s payments', value: `₹${rupees(c.service)}` },
         ...(c.kind === 'heavy' ? [{ label: 'An average year’s payments', value: `₹${rupees(c.serviceAverage)}` }] : []),
-        { label: 'Times its payments', value: cut2(c.dscr), bad: true },
+        { label: 'Times the payments due', value: cut2(c.dscr), bad: true },
         { label: 'The benchmark', value: `${c.level.toFixed(2)} or more` },
       ],
       short: { label: 'More cash needed that year', value: `₹${upRupees(c.short)}` },
@@ -1743,8 +1743,8 @@ export function carryView(s: ReportState): CarryView | undefined {
     const why = (l.why ?? '').replace(/\.$/, '');
     const where = h.part ? `The years before ${h.part}, the last part year` : h.fy ? `${h.fy}, the year with the least to spare` : 'Over the whole loan';
     const ledger: CauseView = short
-      ? { head: lead(where), rows: [{ label: 'Cash for the loan', value: h.available < 0 ? `${rs(-h.available)} short` : 'Nothing', bad: true }] }
-      : { head: lead(where), rows: [{ label: 'Cash for the loan', value: rs(h.available) }, { label: `÷ the cover a bank keeps${h.part || !h.fy ? ', on average' : ''}`, value: String(h.level) }],
+      ? { head: lead(where), rows: [{ label: 'Cash available for the loan', value: h.available < 0 ? `${rs(-h.available)} short` : 'Nothing', bad: true }] }
+      : { head: lead(where), rows: [{ label: 'Cash available for the loan', value: rs(h.available) }, { label: `÷ the cover a bank keeps${h.part || !h.fy ? ', on average' : ''}`, value: String(h.level) }],
           // UX-43.7: read as one sum, cash ÷ cover = what it can pay; never "1.25 times what it pays".
           short: { label: '= Instalments and interest it can pay', value: rs(Math.floor(h.forInstalments)) } };
     const how: CauseView = l.check === 'cash' ? { head: `A larger loan runs the cash short in ${l.fy}.`, rows: [] }
@@ -1790,7 +1790,7 @@ export function carryView(s: ReportState): CarryView | undefined {
       return { id: k.id, text: textOf(k), reach, closes: k.closes, ...(change && holds(change) ? { change } : {}) };
     });
     const after = c.verdict === 'notAsItStands' ? `No change here, alone or with others, supports the loan asked as it stands. ${CLOSER_LABEL[c.nearest ?? 'own']} comes nearest.`
-      : c.verdict === 'closable' && !c.closers.some((k) => k.closes) ? 'No one change alone supports the loan asked; Fix it for me, below, puts them together.' : undefined;
+      : c.verdict === 'closable' && !c.closers.some((k) => k.closes) ? 'No one change alone supports the loan asked; Make it work, below, puts them together.' : undefined;
     const top = Math.max(c.asked, c.carries);
     // RC-3: the largest loan repaid may still leave other benchmark ratios short; the smaller loan that meets every one, at
     // the repayment as typed, is said under the headline (engine/fix.ts, the same figure as Make it work's "Borrow less").

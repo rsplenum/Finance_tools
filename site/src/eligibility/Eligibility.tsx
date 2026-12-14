@@ -269,7 +269,7 @@ export function EligibilityTool() {
     // EL-28 point 1: never a dead end. The check failing is ours, not the borrower's: said so, with what they can do now.
     if (!e.check.ok) return <div data-testid="elig-withheld"><p class="text-sm text-ink-muted">The answer</p>
       <p class="mt-2 font-display text-xl text-ink text-balance">We work every figure twice, and this time the two did not agree.</p>
-      <p class="mt-2 max-w-prose text-pretty text-ink-muted">So the loan is held back rather than shown wrong. It is our fault, not your answers: they are all kept. Check the tenure and the rate in “The new loan”; a slip there (months typed as years) is the likeliest cause we know of.</p>
+      <p class="mt-2 max-w-prose text-pretty text-ink-muted">So the loan is held back rather than shown wrong. Your answers are all kept. Check the tenure and the rate in “The new loan”: months typed as years is a common slip.</p>
       <button type="button" class={`mt-4 ${BUTTON}`} onClick={() => setStop('newLoan')}>Check the new loan</button></div>;
     if (e.dscr) return <div data-testid="elig-dscr"><p class="text-sm text-ink-muted">A business’s loan</p>
       <p class="mt-2 font-display text-xl text-ink text-balance">A loan for a business is sized by what the business earns against what it repays: its DSCR.</p>
@@ -347,7 +347,7 @@ export function EligibilityTool() {
       {e.provisional && <><p class="mt-3 text-sm text-ink-muted">It leaves out:</p>{chips}</>}
       {open > 0 && <p class="mt-3 text-sm text-ink-muted">So far: <button type="button" data-testid="elig-open" class={LINK} onClick={goOpen}>{open === 1 ? '1 box' : `${open} boxes`} still to fill</button></p>}
 
-      <div class="mt-8"><AmountBars short unit="To one scale: the lowest is the most you can borrow." rows={limits} /></div>
+      <div class="mt-8"><AmountBars short unit="Each bar is one limit on the loan. The shortest bar sets the most you can borrow." rows={limits} /></div>
       <p data-testid="elig-say" class="mt-4 text-ink text-pretty">
         {e.limit === 'property' ? 'The limit is the property: your income alone would support more.' : cap ? 'The limit is your income: the property would allow more.' : 'The limit is your income.'}
         {e.wanted && (e.wanted.fits ? (pick ? ` The ${rs(e.wanted.amount)} you want fits.` : ` The ${rs(e.wanted.amount)} you want fits, at an EMI of ${rs(e.wanted.emi)}.`)

@@ -1,13 +1,18 @@
 // The words of the CMA's front (NEW3), in one place, ready for a second language (WORDS1). Sentences built around a
 // figure take it as an argument; the figure is always the engine's.
 import { fault, figureOf, misread } from '../words';
+import { TURNOVER } from '../../../engine/cma';
+import { lakhCrore } from '../../../engine/util';
+
+// The turnover method's shares and its line, from engine/data/cma.json (CLAUDE.md 13), never typed here.
+const NEED = `${TURNOVER.needPct}%`, MARGIN = `${TURNOVER.marginPct}%`, LINE = lakhCrore(TURNOVER.maxLimit);
 
 export const F = {
   question: 'How much working-capital limit can your business get?',
   // The reading's question, above it in the DSCR's headline type (UX-19.4).
   asked: 'How much can a bank lend?',
   // CMA2 (Rahul's review C-1, point 2): two ways in, as the DSCR and the estimate (D-UX-360).
-  lead: 'A few questions give the limit a bank may lend. The CMA data a lender asks for, Forms I to VI, follows from the same answers.',
+  lead: 'A few questions give the working-capital limit your business can get from banks. The CMA data a lender asks for, Forms I to VI, follows from the same answers.',
   simple: 'Simple',
   simpleLine: 'A few questions, one at a time, then the limit.',
   pro: 'Professional',
@@ -21,7 +26,7 @@ export const F = {
   modes: 'How to see it', nav: 'Your answers',
   /** The still screen (UX1b): each question by a short name, and the answer panel beside the questions on a desktop. */
   named: { way: 'Your figures', books: 'The audited year', sales: 'Sales next year', today: 'Limit today' } as Record<string, string>,
-  namedBooks: 'Given', taking: 'The working-capital limit', takingWaits: 'It shows once these are given.',
+  namedBooks: 'Given', taking: 'The working-capital limit', takingWaits: 'The limit shows once these are filled in.',
   takingFirst: 'A first figure, from your sales alone',
   ask: { next: 'Next', done: 'Done', last: 'See the limit', back: 'Back', none: 'None', step: (i: number, n: number) => `Question ${i} of ${n}`, reads: (t: string) => `Reads as ${t}` },
   // The first question: where the figures come from (C-1, point 3: the way without a statement is one of three, not hidden).
@@ -66,7 +71,7 @@ export const F = {
   stillTitle: 'Still needed for the whole CMA',
   stillSub: (n: number) => `${n} ${n === 1 ? 'thing' : 'things'}, each a box in Professional`,
   fillIn: 'Fill these in Professional',
-  books: 'With last year’s audited books the limit is worked whole',
+  books: 'With last year’s audited books, the limit takes in the working capital you already have',
   booksLine: 'Your own working capital is then taken into account, and the CMA’s forms are drawn.',
   toRead: 'Read the statement', toType: 'Type the figures',
   cmaCard: 'The CMA a lender asks for',
@@ -81,21 +86,21 @@ export const F = {
   salesBad: misread.amount('the sales you expect', '1,20,00,000 or 1.2 Cr'),
   salesNil: fault('Type the sales you expect, more than 0.'),
   tooLarge: 'That is more than this page takes. Check the figure.',
-  salesPencil: 'In pencil: your books’ growth carried on. Type your own to change it.',
-  firstReading: (limit: string) => `A bank may lend about ${limit} for working capital`,
+  salesPencil: 'Filled in from your books’ growth so far. Type your own figure to change it.',
+  firstReading: (limit: string) => `The working-capital limit your sales support, from all banks together: about ${limit}`,
   // CMA3: when the need (25% of sales) is above ₹5 crore the turnover method is not the lender's (engine/data/cma.json,
   // turnover.maxLimit), whatever the limit: the figure is shown as the turnover method's, never as what a bank may lend.
-  firstAbove: (limit: string, need: string) => `By the turnover method about ${limit}, but this business needs ${need} of working capital, over ₹5 crore, so lenders work the limit out by the working-capital gap instead`,
-  firstBanker: (need: string, margin: string) => `By the turnover method, a quarter of your sales is needed, ${need}. You bring 5% of sales, ${margin}, and the rest is the bank’s part.`,
-  firstLeaves: 'This leaves out the working capital already in your books, which can only lower it. Give us the audited statement to see it whole.',
+  firstAbove: (limit: string, need: string) => `By the turnover method about ${limit}, but this business needs ${need} of working capital, over ${LINE}, so lenders work the limit out by the working-capital gap instead`,
+  firstBanker: (need: string, margin: string) => `By the turnover method, ${NEED} of your sales is needed, ${need}. You bring ${MARGIN} of sales, ${margin}, and the rest is the bank’s part.`,
+  firstLeaves: 'This leaves out the working capital already in your books, which can only lower the limit. Add last year’s audited figures to include it.',
   /** What the books still lack for the limit by them, named (Orchestrator 22's walk of cb2725c: the words say what is missing). */
-  firstGaps: (fy: string, what: string) => `This leaves out the working capital already in your books, which can only lower it. To see it whole, your books for ${fy} still need ${what}.`,
-  firstOff: (need: string) => `This leaves out the working capital already in your books, which can only lower it. To see it whole: ${need.charAt(0).toLowerCase()}${need.slice(1)}.`,
+  firstGaps: (fy: string, what: string) => `This leaves out the working capital already in your books, which can only lower the limit. To include it, add ${what} for ${fy}.`,
+  firstOff: (need: string) => `This leaves out the working capital already in your books, which can only lower the limit. To include it: ${need.charAt(0).toLowerCase()}${need.slice(1)}.`,
   nFigures: (n: number) => `${n} more figures`,
   gapsTitle: (fy?: string) => `Still needed from your books${fy ? ` for ${fy}` : ''}`,
   gapsLine: (read: boolean, n: number) => `${read ? 'Not in the statement. ' : ''}Type ${n > 1 ? 'each' : 'it'}, or tap Nil: the limit is then worked from your books.`,
   /** FLOW1: no audited books yet, so nothing is in books to leave out: what the first figure takes instead. */
-  firstLeavesNone: 'Your own share is taken at the least a lender asks, 5% of sales: bring more of your own and the bank’s part is lower by as much.',
+  firstLeavesNone: `Your own share is taken at ${MARGIN} of sales, the least a lender asks. Each rupee more of your own lowers the bank’s part by a rupee.`,
   above: 'This page works out the turnover method only; the CMA’s forms give the lender every figure for the gap method.',
   statement: 'Give us the audited statement',
   orType: 'Or type the figures yourself',
@@ -104,9 +109,9 @@ export const F = {
   todayNeed: 'The limit you have today (0 if none), for the increase asked',
   todayBad: misread.amount('today’s limit', '70,00,000 or 70 L'),
   todayNegative: fault('Type today’s limit as 0 or more.'),
-  reading: (limit: string, fy: string) => `A bank may lend ${limit} for working capital in ${fy}`,
-  readingAbove: (limit: string, fy: string, need: string) => `By the turnover method ${limit} for ${fy}, but the business needs ${need}, over ₹5 crore, so lenders work the limit out by the working-capital gap instead`,
-  readingAboveNil: (fy: string, need: string) => `By the turnover method no bank limit for ${fy}, but the business needs ${need}, over ₹5 crore, so lenders work the limit out by the working-capital gap instead`,
+  reading: (limit: string, fy: string) => `The working-capital limit the figures support for ${fy}, from all banks together: ${limit}`,
+  readingAbove: (limit: string, fy: string, need: string) => `By the turnover method ${limit} for ${fy}, but the business needs ${need}, over ${LINE}, so lenders work the limit out by the working-capital gap instead`,
+  readingAboveNil: (fy: string, need: string) => `By the turnover method no bank limit for ${fy}, but the business needs ${need}, over ${LINE}, so lenders work the limit out by the working-capital gap instead`,
   readingNil: (fy: string) => `Your own working capital covers the need in ${fy}: the turnover method leaves no bank limit`,
   banker: 'By the turnover method (Form V), from your audited books and the years ahead.',
   pencil: (n: number) => `${n} figure${n === 1 ? '' : 's'} of the years ahead ${n === 1 ? 'is' : 'are'} in pencil, from your books’ own shape: grey and in italics in Professional until you type your own.`,

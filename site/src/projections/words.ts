@@ -1,4 +1,9 @@
 import { SHARED } from '../words';
+import { TURNOVER } from '../../../engine/cma';
+import { lakhCrore } from '../../../engine/util';
+
+/** The turnover method's ceiling, from the CMA's dated rules (engine/data/cma.json), never typed here. */
+const LINE = lakhCrore(TURNOVER.maxLimit);
 
 /** The projections page's words (PROJ1), in the borrower's world; a CA's terms stay on the papers. */
 export const P = {
@@ -29,7 +34,7 @@ export const P = {
   estShort: 'Sales this year', tlEmiShort: 'Term-loan instalment', intangiblesShort: (fy: string) => `Intangibles, ${fy}`, existingShort: 'Limit today',
   quasiShort: 'Promoters’ loans as own funds', collateralShort: 'Collateral', freshShort: 'Fresh or enhanced limit', yes: 'Yes',
   // The verdict's question, above its word in the DSCR's headline type (UX-19.4).
-  asked: 'Do these projections work for the bank?',
+  asked: 'Do these projections meet the usual benchmarks?',
   auditedQ: 'Are last year’s books audited?',
   audited: [
     { value: 'yes' as const, label: 'Audited', hint: 'Type last year’s audited books.' },
@@ -51,7 +56,7 @@ export const P = {
   differs: (t: string, more: boolean) => `The two sides differ by ${t}: what it owns is ${more ? 'more' : 'less'}. Look at the figures before going on.`,
   growth: 'Growth',
   estSales: (fy: string) => `Sales expected this year, ${fy} (if you know)`,
-  estHint: 'Half the year is over: your own figure comes first. Blank, this year grows at your rate.',
+  estHint: 'Your own figure is used if you give one. Left blank, this year grows at your rate.',
   growthQ: 'Growth each year',
   growthHint: 'One rate for sales and every line that moves with them, each year ahead.',
   borrower: SHARED.borrower,
@@ -82,7 +87,7 @@ export const P = {
   checksHead: ['Ratio, against its benchmark', 'Worst year ahead'] as const,
   checksSay: { level: 'benchmark', fy: 'worst in' },
   notCounted: 'Not counted',
-  above: (need: string) => `The need, ${need}, is above the turnover method’s line: a lender works this limit another way.`,
+  above: (need: string) => `The need, ${need}, is over ${LINE}, the line above which lenders set the limit by the working-capital gap method instead.`,
   gapTitle: 'Funds to find, beyond the bank’s limit',
   gapLede: 'Cash falls below nil in these years: the bank lends no more than its limit.',
   /** The check that makes it work (MEND1d; the DSCR's, the report's and the eligibility's carried). */
@@ -95,9 +100,9 @@ export const P = {
     },
     /** The cause as a ledger (UX-41.1): its head in words, each figure on its own row, the short under a rule. */
     head: (fy: string | undefined) => (fy ? `${fy}, the weakest year` : 'over the years ahead'),
-    cash: 'Cash for the loan', service: 'The loan’s payments', times: 'Times its payments', level: 'The benchmark', short: 'More cash needed',
-    average: 'An average year’s payments', before: (fy: string) => `Cash for the loan in ${fy}`,
-    heavy: 'That year’s payments are well above the average year’s.', falls: 'The cash for the loan falls that year.',
+    cash: 'Cash available for the loan', service: 'Loan payments due', times: 'Times the payments due', level: 'The benchmark', short: 'More cash needed',
+    average: 'An average year’s payments', before: (fy: string) => `Cash available in ${fy}`,
+    heavy: 'That year’s payments are well above the average year’s.', falls: 'The cash available for the loan falls that year.',
     bank: 'The bank’s limit then', funds: 'Funds to find',
     fundsWhy: 'The bank lends no more than its limit; the rest comes from the business.',
     worst: (fy: string | undefined) => (fy ? 'That year' : 'Over the years ahead'), more: (noun: string) => `More ${noun} needed`,
@@ -119,7 +124,7 @@ export const P = {
   ratiosTitle: 'Every ratio, year by year',
   ratiosLede: 'How the business stands each year, past and ahead: what it owes against what it owns, what it earns and how fast its money turns.',
   pro: 'See every statement',
-  proSub: 'The profit and loss, balance sheet, funds flow and the limit, year by year, as a CA lays them out.',
+  proSub: 'The profit and loss, balance sheet, funds flow and the limit, year by year, in the order a lender reads them.',
   toCma: 'Make the CMA from these',
   toCmaLine: 'Your books and the years ahead, carried into the CMA’s forms to finish there.',
   download: 'Download the projections',
