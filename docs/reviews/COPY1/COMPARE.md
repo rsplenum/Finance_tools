@@ -74,11 +74,11 @@ These are the most serious items, because a lender or a borrower is misled:
 | Title Case ("Profit & Loss", "Liabilities & Owners' Funds") and "&" | B | Screens use sentence case and "and". |
 | Split the project report into five stages; run the wizard test on every tool | A and B | These are layout changes, not words. They belong to row WIZ1, which is already on the list. |
 
-## 5. Still Rahul's to answer, before COPY2 and COPY6
+## 5. Rahul's answers (14-12-2026, D-UX-443 and D-BIZ-63)
 
-1. **The headline's renewal clause.** "Get your credit facility renewed" could become "make the CMA your bank asks for at renewal".
-2. **The About privacy line.** It must say what leaves the device, namely the statement sent for an AI read. The wording waits on that check against the Worker.
-3. **"Free, always" and "Typing them stays free".** Are these promises Rahul wants to make?
-4. **AI reads on a team plan.** Is the allowance per person, or shared?
-5. **The refund cases.**
-6. **Holiday or moratorium; benchmark or target.**
+1. **The headline's renewal clause** becomes "prepare CMA data for credit facility renewal".
+2. **The About privacy line** goes; the Privacy page says what leaves the device, the AI read's statement included.
+3. **"Free, always"** goes from Prices, and no line promises that anything stays free.
+4. **AI reads on a team plan** are per person once seats are built.
+5. **The refund cases** stand; only the words change, each case said once.
+6. **Holiday or moratorium:** "repayment holiday (moratorium)" at first use on screens, then "holiday"; "moratorium" in lender documents. **Benchmark or target:** "benchmark" everywhere.
