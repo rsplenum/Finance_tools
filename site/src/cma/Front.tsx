@@ -14,7 +14,7 @@ import { cmaDoc } from './document';
 import { useStepPop } from '../worked/Sheet';
 import { type HeadId, type YearId } from '../../../engine/cma';
 import { withoutGst } from '../../../engine/gst';
-import { BUTTON, LINK_BUTTON, STEP_HEAD, TOOL_TITLE, CellInput, FILLED, HINT, TextField, afterDraw, goTo, keptDraft, useHeld, useKept } from '../fields';
+import { BUTTON, LINK_BUTTON, STEP_HEAD, ToolTitle, CellInput, FILLED, HINT, TextField, afterDraw, goTo, keptDraft, useHeld, useKept } from '../fields';
 import { Resume } from '../worked/Resume';
 import { ModeRow, ModeSwitch } from '../worked/ModeSwitch';
 import { useProWay } from '../worked/ProFields';
@@ -456,7 +456,7 @@ function CmaOne({ example: exId, onLoad, onClear }: { example?: string; onLoad: 
         paper: cmaPaper && { doc: cmaPaper, what: 'the CMA', head: "The CMA's pages", tid: 'cma-sheet-pages' },
       }}
       head={<>
-    <h1 id="cma-title" tabIndex={-1} class={TOOL_TITLE}>{F.question}</h1>
+    <ToolTitle tool="cma" id="cma-title" focus title={F.question} />
     <ModeRow actions={<>
       {(example || (!held.on && !cf.client && isBlank(s, way) && !past.length && !cleared)) && <ExampleLink lib={LIB} onLoad={onLoad} onClear={onClear} row />}
       {past.length > 0 && <button type="button" data-testid="undo" class={LINK_BUTTON} onClick={undo}>{F.undo}</button>}
