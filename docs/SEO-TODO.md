@@ -1,6 +1,6 @@
 # SEO to-do, from the outside blueprint (14-12-2026)
 
-The source: "Arthaganit: Upgraded SEO Strategy & Implementation Blueprint" (outside review, 14-12-2026), read against the live site and this repo on the same day. SEO was paused (D-BIZ-61); Rahul lifted the pause on 14-12-2026 (D-BIZ-64): the open rows run one at a time, HUB1 first. Every SEO row lives here, open and done; `docs/TODO.md` holds none (moved 14-12-2026, Rahul: "Move all seo rows from todo list to seo-todo list"). The plan behind them is `docs/SEO-PLAN.md`.
+The source: "Arthaganit: Upgraded SEO Strategy & Implementation Blueprint" (outside review, 14-12-2026), read against the live site and this repo on the same day. SEO was paused (D-BIZ-61); Rahul lifted the pause on 14-12-2026 (D-BIZ-64): the open rows run one at a time, HUB1 retired (D-BIZ-65), SEO6 first. Every SEO row lives here, open and done; `docs/TODO.md` holds none (moved 14-12-2026, Rahul: "Move all seo rows from todo list to seo-todo list"). The plan behind them is `docs/SEO-PLAN.md`.
 
 ## What the blueprint gets right, and what it gets wrong
 
@@ -13,7 +13,7 @@ Checked on the live site (curl of 11 pages, `robots.txt`, `llms.txt`) and in the
 | Personal Gmail on Contact | Stale. `support@arthaganit.com` since 13-12-2026 (`site/src/site.ts`) | Done |
 | GA4 would break "the tools set no cookies" | GA4 was never planned. Counting is our own, in D1, with no cookie (UD1) | Keep it. Cloudflare Web Analytics loads a script from another host, which the smoke check fails: not used. SEO11 adds the few missing events |
 | Scheme pages: Mudra, PMEGP, CGTMSE, CC limit, LRD | Mudra, PMEGP, PMEGP list, MSME loan, PMFME, ODOP built (SEO2b+). CC limit is in SEO2b. CGTMSE scored 25 in SEO0, waits on demand (SEO4) | Only LRD is new: SEO13 |
-| Generic explainers lose to AI answers; FAQs under each tool | Matches Rahul's own note (HUB1): the guides run to about 20 printed pages, too long | Folded into HUB1 |
+| Generic explainers lose to AI answers; FAQs under each tool | Rahul, 14-12-2026: Google has retired FAQ-based SEO | Not doing: no FAQs under the tools; HUB1 retired (D-BIZ-65) |
 | Samples as their own pages | `/project-report/specimen/` exists; `/samples/` serves PDFs and pictures only, no page | SEO9 |
 | Free papers carry "Calculated at arthaganit.com" | Done: "Made with Arthaganit" on free papers, dropped for plan holders (SUBS8) | Done |
 | `Organization`, `WebSite`, `SoftwareApplication`, `BreadcrumbList` | Tool pages carry `Organization` and `WebApplication`; guides carry `BreadcrumbList`. The home page carries none. No `llms.txt` (404) | SEO6 |
@@ -21,14 +21,13 @@ Checked on the live site (curl of 11 pages, `robots.txt`, `llms.txt`) and in the
 | Named author and reviewer, `/methodology/` | No method page; About names no person | SEO10, with Rahul's question 2 |
 | No AdSense on business pages | One ad slot on each guide page (ADS2); plans drop ads (SUBS8) | Rahul's question 1 |
 | Trust line "No AI-hallucinated math" beside results | Reads as slop and as a disclaimer on a tool (CLAUDE.md 18). Each figure already shows its source and date | Not doing |
-| FAQ rich results retired by Google in May 2026; a YouTube channel `@ArthaGanit` takes the brand search | Not checked: no source given, and neither changes a row. FAQs are for readers either way | Check in SEO5 |
+| FAQ rich results retired by Google in May 2026; a YouTube channel `@ArthaGanit` takes the brand search | Rahul confirms the FAQ part (14-12-2026, D-BIZ-65); the YouTube channel not checked | FAQs not built; the channel checked in SEO5 |
 | Volumes, prices (₹235 to ₹589) | Not taken: prices come only from `engine/data/price.json` | |
 
 ## The rows, in order
 
 | Row | What Rahul gets | Size, effort, model | Plan; skills |
 |---|---|---|---|
-| HUB1 | Rahul, 14-12-2026, on the guide pages and the space under each tool's steps: "There can be FAQs below but full cases report running 20 pages. You have messed up the SEO. You have messed up the UI/UX of my website." Under each tool's steps, short FAQs (a question people search and a plain answer of a few lines), not links and not a list of the steps. The guide pages (SEO2a, SEO2b+, D-TECH-145) are full worked cases that run to about 20 printed pages: too long for a reader and wrong for search. Plan: show Rahul one tool's FAQs as a real page first; then the other tools; ask Rahul what happens to the 15 long guide pages and to D-TECH-145 and `npm run thin`, which demand the long form. Plain, human words (`npm run slop`, skill `no-slop`). The wrong first try was PR #578, closed From the blueprint: 5 or 6 questions under each tool, one worked figure from the engine in an answer where it helps, no reliance on FAQ rich results; the three lender-rule notes the blueprint asks for (DSCR in a moratorium, how the business's form changes tax and DSCR, the reconciliation checks a bank runs) become answers here, not long pages | M, high, Opus | brief-first, show-dont-tell, walk-and-space, no-slop |
 | SEO5 Ground truth | Search Console (Domain property) and Bing Webmaster Tools (import from Search Console) set up by Rahul from `docs/OWNER.md`; then a session reads which pages Google has indexed and for what queries, and writes it into `docs/seo/` as a dated file. Checks the two unverified claims above. Every later row is re-ordered by this data | S, medium, Opus | `docs/OWNER.md` "AdSense: ready to apply" steps 1 and 2; seo-ai-visibility |
 | SEO6 Machine-readable basics | `/llms.txt` (what each tool makes, who it is for, prices read from `price.json` at build, contact); `Organization` and `WebSite` on the home page; `offers` on each tool's `WebApplication` from `price.json` (free to work, the paper's price); `BreadcrumbList` on the tool pages; `robots.txt` stays open to all crawlers | S, medium, Opus | `site/src/Base.astro`, `site/sitemap.mjs`; seo-ai-visibility, lender-documents (prices) |
 | SEO7 Headings and descriptions | On the seven tools and the home: a short line naming the tool in search words above the human question ("DSCR calculator" over "Can your business repay the loan?"); the home page's H1 says what the site makes; each description opens with what the tool makes, not the question. Rahul reviews the words by eye | S, high, Opus | writer agent; no-slop, show-dont-tell |
@@ -55,6 +54,7 @@ Checked on the live site (curl of 11 pages, `robots.txt`, `llms.txt`) and in the
 
 ## Not to do
 
+- FAQs under the tools, or FAQ blocks for search: Rahul, 14-12-2026, "Remove faq under each tool and retire hub1. Google has retired faq based seo" (D-BIZ-65). HUB1 is retired; none was ever merged.
 - New addresses for live pages, or per-bank pages (`docs/SEO-PLAN.md` "Not to build").
 - Scheme pages in bulk; CGTMSE and Stand-Up India only on demand (SEO4).
 - "No AI-hallucinated math" or any trust line beside a result.
@@ -64,7 +64,7 @@ Checked on the live site (curl of 11 pages, `robots.txt`, `llms.txt`) and in the
 
 1. **Ads.** The blueprint says ads on pages that sell a paper lose more than they earn: an advert for a rival service can take a buyer worth hundreds for a click worth a few rupees. *Recommended:* no ads on any tool page (none today) and none on the guide pages that open a paid paper; keep ADS3 paused until Search Console shows which guides bring readers who never buy.
 2. **A named person.** Google and borrowers trust a page more when a named person stands behind it. Naming you on About or `/methodology/` touches your employer (D-BIZ-01, D-BIZ-02). *Recommended:* name the firm that runs the site and show the method in full; name a person only on your word.
-3. **The pause.** When you lift it: HUB1, then SEO5, then SEO6 and SEO7, then the rest above, merged with SEO2b by SEO5's data.
+3. **The pause.** Lifted 14-12-2026 (D-BIZ-64); HUB1 retired (D-BIZ-65): SEO5 (once Search Console is set up), then SEO6 and SEO7, then the rest above, merged with SEO2b by SEO5's data.
 
 ## Done
 
@@ -82,4 +82,4 @@ Where it meets us: `/dscr-calculator` (one year, one loan, against 1.25), `/work
 
 Where it does not: no project report, no CMA data, no projections, no construction estimate, no year-wise DSCR, no moratorium, no papers to hand a bank, nothing paid, no accountant's workspace.
 
-What it does well that we lack: an `llms.txt` and a `robots.txt` that names each AI crawler; a named builder and a named reviewer with their real credentials and limits ("not a chartered accountant"); a short "formula, with your numbers" and FAQs under every calculator; Hindi on every page. The first three are SEO6, SEO10 and HUB1. Hindi stays later (`docs/SEO-PLAN.md` tradeoff 2).
+What it does well that we lack: an `llms.txt` and a `robots.txt` that names each AI crawler; a named builder and a named reviewer with their real credentials and limits ("not a chartered accountant"); a short "formula, with your numbers" and FAQs under every calculator; Hindi on every page. The first two are SEO6 and SEO10 (HUB1 retired, D-BIZ-65). Hindi stays later (`docs/SEO-PLAN.md` tradeoff 2).
