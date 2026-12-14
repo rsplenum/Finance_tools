@@ -1,10 +1,10 @@
 /**
  * The paid papers as the policy pages say them (PAY1): each from the engine (engine/price.ts), priced plus GST as Rahul
  * has it shown, with the sum it comes to; while no GST is charged (GST1, Rahul, 13-12-2026), the price alone; and the
- * yearly plans (SUBS8, D-BIZ-39). The Terms, Refunds and Prices pages read these, never a price of their own.
+ * plans, Monthly, Pro and Enterprise (SUBS8, SUBS11, D-BIZ-39). The Terms, Refunds and Prices pages read these, never a price of their own.
  */
 import PRICE from '../../engine/data/price.json';
-import { GST_CHARGED, PLAN_IDS, levelsOf, planPriceOf, priceLine, priceOf, rupeesOf, type Gst, type PaperPrice, type PlanPrice } from '../../engine/price';
+import { GST_CHARGED, PLAN_IDS, levelsOf, periodOf, planPriceOf, priceLine, priceOf, rupeesOf, type Gst, type PaperPrice, type PlanPrice } from '../../engine/price';
 
 export const LIVE = PRICE.live, DAYS = PRICE.days, GST_PCT = PRICE.gst.pct, GST_ON = GST_CHARGED;
 /** How every policy page says GST, in one sentence: added at its rate, or none charged until the registration (GST1). */
@@ -35,10 +35,18 @@ export const priceList = (papers: PaperPrice[]) => TOOLS.map((t) => {
 }).join('; ');
 export const PRICE_LIST = priceList(PAPERS);
 
-/** The yearly plans (SUBS8), cheapest first; GST as the file has it, or `tax`. */
+/** The plans (SUBS8; Monthly, SUBS11), cheapest first; GST as the file has it, or `tax`. */
 export const plansAt = (tax?: Gst) => PLAN_IDS.map((p) => planPriceOf(p, tax)).filter((p): p is PlanPrice => !!p);
 export const PLANS = plansAt();
-/** "Pro, for one person, ₹4,999 a year; Enterprise, for a firm of 3 people, ₹17,999 a year", with the sum in all once GST is charged. */
+/** "Monthly, for one person, ₹999 a month; Pro, for one person, ₹4,999 a year; …", with the sum in all once GST is charged. */
 export const planList = (plans: PlanPrice[]) => plans
-  .map((p) => `${p.what}, for ${lower(p.for)}, ${priceLine(p)} a year${p.charged ? ` (₹${rupeesOf(p.total)} in all)` : ''}`).join('; ');
+  .map((p) => `${p.what}, for ${lower(p.for)}, ${priceLine(p)} ${periodOf(p)}${p.charged ? ` (₹${rupeesOf(p.total)} in all)` : ''}`).join('; ');
 export const PLAN_LIST = planList(PLANS);
+/** How long each plan runs from its payment: "30 days for Monthly, and 365 for Pro and Enterprise". */
+export const planDays = (plans: PlanPrice[]) => {
+  const by = new Map<number, string[]>();
+  for (const p of plans) by.set(p.days, [...(by.get(p.days) ?? []), p.what]);
+  const and = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}` : xs[0] ?? '');
+  return [...by].map(([d, ws], i) => `${d}${i ? '' : ' days'} for ${and(ws)}`).reduce((a, b, i, all) => (i === all.length - 1 && i ? `${a}, and ${b}` : `${a}, ${b}`));
+};
+export const PLAN_DAYS = planDays(PLANS);

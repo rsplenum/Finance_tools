@@ -51,6 +51,18 @@
   ],
   "freeWhy": "Rahul's file leans to the estimate staying free (homeowners will not buy a professional plan): free until he says. The eligibility and the repayment schedule are not in the file: free, with no paid paper.",
   "plans": {
+    "month": {
+      "what": "Monthly",
+      "for": "One person",
+      "people": 1,
+      "rupees": 999,
+      "days": 30,
+      "reads": 30,
+      "readsBy": "pass",
+      "remind": 7,
+      "source": "Rahul, 14-12-2026 (D-BIZ-58; row SUBS11): \"a subscription for Rs. 999 per month, that gives unlimited access to all the tools for a month\"; a 30-day pass paid once, AI statement reads 30 a month (SUBS1 point 2), no GST until the registration (D-BIZ-54)",
+      "sure": "illustrative"
+    },
     "pro": {
       "what": "Pro",
       "for": "One person",
@@ -58,6 +70,8 @@
       "rupees": 4999,
       "days": 365,
       "reads": 30,
+      "readsBy": "month",
+      "remind": 30,
       "source": "Rahul, 30-11-2026 (D-BIZ-39; docs/rows/SUBS1.md, For Rahul 1 and 2): Pro Rs. 4,999 a year + GST for one person, every level of every paper; AI statement reads 30 a month a person",
       "sure": "illustrative"
     },
@@ -68,11 +82,13 @@
       "rupees": 17999,
       "days": 365,
       "reads": 30,
+      "readsBy": "month",
+      "remind": 30,
       "source": "Rahul, 30-11-2026 (D-BIZ-39; docs/rows/SUBS1.md, For Rahul 1 and 2): Enterprise Rs. 17,999 a year + GST for 3 people; AI statement reads 30 a month a person",
       "sure": "illustrative"
     }
   },
-  "plansWhy": "SUBS8: a plan opens every paid paper clean (every level, every format), with no \"Made with Arthaganit\" line on it (D-BIZ-40) and no ads (D-BIZ-39 point 3), on every device the account signs in on, for its days from the payment, or from the end of the plan it extends. Paid once: nothing renews by itself (a reminder 15 days before the end, SUBS1 point 4). reads is the AI statement reads a month for each person, counted by the Worker, since each read costs money (SUBS1 point 2). An Enterprise plan holds one account until the firm seats are built (SUBS10). GST as for a paper (gst.charged). The Worker charges from this file, never from a browser.",
+  "plansWhy": "SUBS8: a plan opens every paid paper clean (every level, every format), with no \"Made with Arthaganit\" line on it (D-BIZ-40) and no ads (D-BIZ-39 point 3), on every device the account signs in on, for its days from the payment, or from the end of the plan it extends. Paid once: nothing renews by itself (SUBS1 point 4 asked a reminder 15 days before the end; see remind). reads is the AI statement reads a month for each person, counted by the Worker, since each read costs money (SUBS1 point 2): by India's calendar month for a yearly plan (readsBy \"month\"), and by the days each payment buys for the monthly plan (readsBy \"pass\", SUBS11), so a month paid on the 20th has its 30 reads to the 19th of the next, never 30 in each calendar month it touches. remind is how many days before the end a plan says to renew it (the account page; the download in at most its last 15 days): 30 for a yearly plan, as SUBS8 built it (14-12-2026, D-BIZ-60), and 7 for the monthly plan (SUBS11, D-BIZ-62, for Rahul to confirm). readsBy and remind are product choices, recorded in those decisions, and illustrative until Rahul confirms them. An Enterprise plan holds one account until the firm seats are built (SUBS10). GST as for a paper (gst.charged). The Worker charges from this file, never from a browser.",
   "gst": {
     "charged": false,
     "chargedDate": "2026-12-13",

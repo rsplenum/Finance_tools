@@ -3,17 +3,17 @@
  * Prices (D-BIZ-53; rebuilt by SLOP1, ledger UX-50.1 and .7). A page for choosing a paper, not a policy: the answer first
  * (free today, or what a paper costs), then each paid paper as a card with its real first page (the sample the home
  * shows, home/pictures.ts), its price, its sample PDF and a way to start; the project report's three levels told apart by
- * levels.json's own words. Then the yearly plans (SUBS8, D-BIZ-39): Pro and Enterprise side by side, what a plan gives
+ * levels.json's own words. Then the plans (SUBS8, D-BIZ-39; SUBS11, D-BIZ-58): Monthly, Pro and Enterprise side by side, what a plan gives
  * said once beside them, and a Buy while payments are on (PlanBuy). What one payment gives, what stays free and how to pay
  * follow, each said once. Razorpay's
  * website review looks for the products and their prices in rupees. Every price comes from the engine (engine/price.ts,
  * worked twice there) through prices.ts, never a price of this page's own (rule 12).
  */
 import Base from '../Base.astro';
-import { DAYS, GST_ON, GST_PCT, GST_SAID, INVOICE_SAID, LIVE, PAPERS, PLANS } from '../prices';
+import { DAYS, GST_ON, GST_PCT, GST_SAID, INVOICE_SAID, LIVE, PAPERS, PLANS, PLAN_DAYS } from '../prices';
 import { PlanBuy } from '../PlanBuy';
 import { READY } from '../site';
-import { rupeesOf, type PaperPrice } from '../../../engine/price';
+import { periodOf, rupeesOf, type PaperPrice } from '../../../engine/price';
 import { a4, picHref, picSet } from '../home/pictures';
 import LEVELS from '../../../engine/data/report/rules/levels.json';
 
@@ -38,21 +38,21 @@ const GIVES = [
   { k: 'One borrower', v: 'A payment opens one borrower’s document, on the device you paid on.' },
   { k: 'Every format', v: 'Its PDF, Excel, Word and Print, without the “Preview” mark.' },
   { k: `${DAYS} days`, v: 'Change its figures and download it again as often as you need, at no further cost.' },
-  { k: 'Nothing renews', v: 'A payment is for one document, and a plan for one year: nothing renews by itself.' },
+  { k: 'Nothing renews', v: 'A payment is for one document, and a plan for its month or year: nothing renews by itself.' },
 ];
-/** What a plan gives, said once beside the two plans (price.json `plansWhy`; D-BIZ-39, D-BIZ-40). */
+/** What a plan gives, said once under the plans (price.json `plansWhy`; D-BIZ-39, D-BIZ-40). */
 const PLAN_GIVES = [
   { k: 'Every document', v: 'The DSCR statement, the project report at every level and CMA data, for any borrower, in PDF, Excel, Word and Print.' },
   { k: 'Your documents', v: 'No “Made with Arthaganit” line at their foot.' },
   { k: 'No adverts', v: 'On every page, on each device you sign in on.' },
-  { k: 'AI reads', v: 'Figures read from a borrower’s statements, counted by the month and started again on the 1st. Typing them stays free.' },
-  { k: 'Its year', v: 'From the day you pay. Renewed before it ends, the new year starts when this one ends.' },
+  { k: 'AI reads', v: 'Figures read from a borrower’s statements, counted by the month: from the 1st on Pro and Enterprise, from the day you pay on Monthly. Typing them stays free.' },
+  { k: 'Its days', v: `From the day you pay: ${PLAN_DAYS}. Renewed before it ends, the next month or year starts when this one ends.` },
 ];
-const forMany = 'for anyone who makes documents for many borrowers: every document, at every level, for a year.';
+const forMany = 'for anyone who makes documents for many borrowers: every document, at every level, for a month or a year.';
 const plansSub = LIVE ? `F${forMany.slice(1)}` : `Once paid downloads start, ${forMany}`;
 const W = 480;
 ---
-<Base name="Prices" description={GST_ON ? 'What each document and each yearly plan costs on Arthaganit, with GST and the sum to pay, and what stays free.' : 'What each document and each yearly plan costs on Arthaganit, with no GST added, and what stays free.'} look="new">
+<Base name="Prices" description={GST_ON ? 'What each document and each plan costs on Arthaganit, with GST and the sum to pay, and what stays free.' : 'What each document and each plan costs on Arthaganit, with no GST added, and what stays free.'} look="new">
   <div class="mx-auto max-w-[72rem] px-4 pt-10 pb-20 sm:px-8 sm:pt-16">
     <header class="max-w-2xl">
       <p class="kicker text-ink-muted">Prices</p>
@@ -94,20 +94,20 @@ const W = 480;
     </ul>
 
     <section class="mt-16" data-plans aria-labelledby="plans">
-      <h2 id="plans" class="text-title font-semibold text-ink">Or a plan for the year</h2>
+      <h2 id="plans" class="text-title font-semibold text-ink">Or a plan for a month or a year</h2>
       <p class="mt-2 max-w-2xl text-ink-muted">{plansSub}</p>
-      <div class="mt-6 grid gap-6 md:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.4fr)]">
+      <div class="mt-6 grid gap-6 md:grid-cols-3">
         {PLANS.map((p) => (
           <article data-testid={`plan-${p.plan}`} class="flex flex-col rounded-card border border-line bg-canvas p-5">
             <h3 class="text-title font-semibold text-ink">{p.what}</h3>
             <p class="mt-1 text-sm text-ink-muted">{p.for}</p>
-            <p class="mt-5 flex flex-wrap items-baseline gap-x-2"><span class="text-3xl font-semibold tabular-nums text-ink">{rupees(p.total)}</span><span class="text-sm text-ink-muted">a year{GST_ON && `, ${rupees(p.price)} + GST ${GST_PCT}%`}</span></p>
+            <p class="mt-5 flex flex-wrap items-baseline gap-x-2"><span class="text-3xl font-semibold tabular-nums text-ink">{rupees(p.total)}</span><span class="text-sm text-ink-muted">{periodOf(p)}{GST_ON && `, ${rupees(p.price)} + GST ${GST_PCT}%`}</span></p>
             <p class="mt-2 text-sm text-ink">{p.monthReads} AI reads a month{p.people > 1 && ', shared'}</p>
             <div class="mt-auto pt-6"><PlanBuy client:idle plan={p.plan} /></div>
           </article>
         ))}
-        <dl class="divide-y divide-line border-y border-line md:col-span-2 lg:col-span-1">
-          {PLAN_GIVES.map((g) => <div class="grid gap-1 py-3 sm:grid-cols-[8rem_minmax(0,1fr)] sm:gap-4"><dt class="font-medium text-ink">{g.k}</dt><dd class="text-ink-muted">{g.v}</dd></div>)}
+        <dl class="border-t border-line md:col-span-3 lg:grid lg:grid-cols-2 lg:gap-x-12">
+          {PLAN_GIVES.map((g) => <div class="grid gap-1 border-b border-line py-3 sm:grid-cols-[8rem_minmax(0,1fr)] sm:gap-4"><dt class="font-medium text-ink">{g.k}</dt><dd class="text-ink-muted">{g.v}</dd></div>)}
         </dl>
       </div>
     </section>

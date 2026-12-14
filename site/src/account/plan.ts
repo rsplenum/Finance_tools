@@ -1,5 +1,5 @@
 /**
- * SUBS8: the account's yearly plan on this device (D-BIZ-39). The Worker holds the plan (worker/src/plan.ts); this browser
+ * SUBS8: the account's plan on this device (D-BIZ-39; Monthly, SUBS11). The Worker holds the plan (worker/src/plan.ts); this browser
  * keeps a copy of it in localStorage (`arthaganit:plan`: which plan, until when, for which account, read when), so a
  * page can tell at once, with no call and no database, that a paper opens without a payment, that its footer drops "Made
  * with Arthaganit" (D-BIZ-40) and that a guide shows no advert (AdSlot.astro reads the same key). The copy counts only
@@ -111,7 +111,7 @@ export async function buyPlan(plan: PlanId, checkout: () => Promise<new (o: Reco
   if (o.amount !== price.total) throw new Error('The price did not match. Reload the page and try again.');
   return new Promise<boolean>((ok, fail) => {
     const r = new Razorpay({
-      key: o.key, amount: o.amount, currency: o.currency, order_id: o.order, name: 'Arthaganit', description: `${price.what} plan, one year`,
+      key: o.key, amount: o.amount, currency: o.currency, order_id: o.order, name: 'Arthaganit', description: `${price.what} plan, ${price.days === 365 ? 'one year' : `${price.days} days`}`,
       modal: { ondismiss: () => ok(false) },
       handler: (p: { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string }) => {
         const due: Owed = { account: s.account, plan, order: p.razorpay_order_id, payment: p.razorpay_payment_id, signature: p.razorpay_signature };

@@ -12,7 +12,7 @@ import { ask, providerOf, type AiEnv } from './ai';
 import { capped } from './body';
 import { withinCaps } from './caps';
 import { sessionOf } from './account';
-import { countRead, giveBack, planOf } from './plan';
+import { countKey, countRead, giveBack, planOf } from './plan';
 import { answerOf } from './shape';
 
 export type ReadEnv = AiEnv & { ACCOUNTS?: D1Database };
@@ -70,12 +70,12 @@ export async function read(req: Request, env: ReadEnv, json: Reply): Promise<Res
   if (typeof lines === 'string') return json({ error: lines }, 400);
   const now = Date.now(), holder = await holderOf(req, env, now);
   // A plan's month first; once it is used, the free caps as for anyone, so paying never leaves fewer reads than not.
-  const onPlan = !!holder && (await countRead(holder.db, holder.account, holder.reads, now));
+  const onPlan = !!holder && (await countRead(holder.db, holder.account, holder.reads, holder.key));
   if (!onPlan && !(await withinCaps(env, 'read', req.headers.get('cf-connecting-ip') ?? 'unknown', [Number(env.READ_PER_IP), Number(env.READ_PER_DAY)])))
     return json(holder
-      ? { error: `This month’s ${holder.reads} AI reads on your plan and today’s free reads are used: type the figures, or try again tomorrow.`, used: true }
+      ? { error: `${holder.byPass ? 'These 30 days’' : 'This month’s'} ${holder.reads} AI reads on your plan and today’s free reads are used: type the figures, or try again tomorrow.`, used: true }
       : { error: 'Today’s reads are used up: type the figures, or try again tomorrow.' }, 429);
-  const failed = async (r: Response) => { if (onPlan) await giveBack(holder.db, holder.account, now); return r; };
+  const failed = async (r: Response) => { if (onPlan) await giveBack(holder.db, holder.account, holder.key); return r; };
 
   const said = await ask(env, {
     name: 'read', system: SYSTEM, prompt: promptLines(lines), schema: SCHEMA,
@@ -100,5 +100,5 @@ async function holderOf(req: Request, env: ReadEnv, now: number) {
   if (!db || !req.headers.get('authorization')) return undefined;
   const me = await sessionOf(req, db, now).catch(() => undefined);
   const held = me && await planOf(db, me.account, now);
-  return held ? { db, account: me.account, reads: held.reads } : undefined;
+  return held ? { db, account: me.account, reads: held.reads, byPass: held.readsBy === 'pass', key: countKey(held, now) } : undefined;
 }

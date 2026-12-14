@@ -1,5 +1,5 @@
 /**
- * SUBS8 (D-BIZ-39, D-BIZ-48): a plan, Pro or Enterprise, bought by Razorpay for a signed-in account, and its pass. The
+ * SUBS8 (D-BIZ-39, D-BIZ-48), SUBS11 (D-BIZ-58): a plan, Monthly, Pro or Enterprise, bought by Razorpay for a signed-in account, and its pass. The
  * sum is the engine's (engine/price.ts `planPriceOf`, worked twice from engine/data/price.json `plans`), never one from
  * the browser. POST /account/plan-order {plan} opens the order, its notes the plan and the random account id (no name,
  * no email: Razorpay asks the payer's email in its own window and sends the receipt there, D-BIZ-41). POST
@@ -18,26 +18,38 @@ type Reply = (body: unknown, status: number, headers?: Record<string, string>) =
 const DAY = 86_400_000, RZP = 'https://api.razorpay.com/v1';
 const IST = 330 * 60_000;
 
-/** A plan held: which, until when, and what it gives this account each month. */
-export interface Held { plan: PlanId; what: string; until: number; reads: number; people: number }
+/**
+ * A plan held: which, until when (the end of the last payment that extends it), and what it gives this account each
+ * month; `since` is when the payment running now began, and `readsBy` how its reads are counted (engine/price.ts).
+ */
+export interface Held { plan: PlanId; what: string; until: number; reads: number; people: number; since: number; readsBy: 'month' | 'pass' }
 /** The month a use is counted in: India's calendar month, "yyyy-mm". */
 export const monthOf = (now: number) => new Date(now + IST).toISOString().slice(0, 7);
+/**
+ * The key a plan's uses are counted under (the `uses` table's `month`): India's calendar month for a yearly plan; for the
+ * monthly plan (SUBS11), the payment running now, "pass-" and its start, so 30 days paid hold 30 reads, however the
+ * calendar falls, and a renewal starts its own 30.
+ */
+export const countKey = (held: Pick<Held, 'since' | 'readsBy'>, now: number) => (held.readsBy === 'pass' ? `pass-${held.since}` : monthOf(now));
 
 /**
  * The account's plan now: the payment that runs latest, while it runs; null with none. Undefined while the database has
  * no plans table (migration 0004 not applied), so a caller can tell "no plan" from "plans not set up".
  */
 export async function planOf(db: D1Database, account: string, now: number): Promise<Held | null | undefined> {
-  const row = await db.prepare('SELECT plan, until FROM plans WHERE account = ? AND until > ? ORDER BY until DESC LIMIT 1').bind(account, now)
-    .first<{ plan: string; until: number }>().catch(() => undefined);
-  if (row === undefined) return undefined;
-  const p = row && isPlan(row.plan) ? planPriceOf(row.plan) : undefined;
-  return p ? { plan: p.plan, what: p.what, until: row!.until, reads: p.monthReads, people: p.people } : null;
+  const rows = await db.prepare('SELECT plan, start, until FROM plans WHERE account = ? AND until > ? ORDER BY start').bind(account, now)
+    .all<{ plan: string; start: number; until: number }>().catch(() => undefined);
+  if (rows === undefined) return undefined;
+  // The payments still running chain end to start (a renewal starts where the last ends), all of one plan: the one
+  // running now is the latest to have started, and the plan lasts to the last one's end.
+  const live = rows.results, run = live.filter((r) => r.start <= now).pop() ?? live[0];
+  const p = run && isPlan(run.plan) ? planPriceOf(run.plan) : undefined;
+  return p ? { plan: p.plan, what: p.what, until: Math.max(...live.map((r) => r.until)), reads: p.monthReads, people: p.people, since: run.start, readsBy: p.readsBy } : null;
 }
 
-/** This month's counts for the account, each kind 0 when none; undefined without migration 0004. */
-export async function usesOf(db: D1Database, account: string, now: number): Promise<{ paper: number; read: number } | undefined> {
-  const rows = await db.prepare('SELECT kind, n FROM uses WHERE account = ? AND month = ?').bind(account, monthOf(now))
+/** The counts under the plan's key now (`countKey`), each kind 0 when none; undefined without migration 0004. */
+export async function usesOf(db: D1Database, account: string, key: string): Promise<{ paper: number; read: number } | undefined> {
+  const rows = await db.prepare('SELECT kind, n FROM uses WHERE account = ? AND month = ?').bind(account, key)
     .all<{ kind: string; n: number }>().catch(() => undefined);
   if (!rows) return undefined;
   const n = (k: string) => rows.results.find((r) => r.kind === k)?.n ?? 0;
@@ -55,16 +67,16 @@ export async function paymentsOf(db: D1Database, account: string): Promise<Paid[
 }
 
 /**
- * One AI read counted against the plan's month, at most `cap`, in one statement (no two reads can both take the last
- * one); false when the month's reads are used. `giveBack` returns one when the read failed.
+ * One AI read counted under the plan's key (`countKey`), at most `cap`, in one statement (no two reads can both take
+ * the last one); false when its reads are used. `giveBack` returns one when the read failed.
  */
-export async function countRead(db: D1Database, account: string, cap: number, now: number): Promise<boolean> {
+export async function countRead(db: D1Database, account: string, cap: number, key: string): Promise<boolean> {
   const row = await db.prepare(`INSERT INTO uses (account, month, kind, n) VALUES (?1, ?2, 'read', 1)
-    ON CONFLICT (account, month, kind) DO UPDATE SET n = n + 1 WHERE uses.n < ?3 RETURNING n`).bind(account, monthOf(now), cap).first<{ n: number }>();
+    ON CONFLICT (account, month, kind) DO UPDATE SET n = n + 1 WHERE uses.n < ?3 RETURNING n`).bind(account, key, cap).first<{ n: number }>();
   return !!row && row.n <= cap;
 }
-export async function giveBack(db: D1Database, account: string, now: number): Promise<void> {
-  await db.prepare("UPDATE uses SET n = n - 1 WHERE account = ? AND month = ? AND kind = 'read' AND n > 0").bind(account, monthOf(now)).run();
+export async function giveBack(db: D1Database, account: string, key: string): Promise<void> {
+  await db.prepare("UPDATE uses SET n = n - 1 WHERE account = ? AND month = ? AND kind = 'read' AND n > 0").bind(account, key).run();
 }
 
 /** The plans' rows go with their account (the delete sheet says so); none when the database has no migration 0004. */
@@ -84,7 +96,7 @@ export async function plan(path: typeof PLAN_PATHS[number], db: D1Database, acco
     // Papers are counted loosely, and only under a plan: a paper paid for by itself is not this account's to count.
     if (!held) return json({ ok: true, counted: false }, 200);
     await db.prepare(`INSERT INTO uses (account, month, kind, n) VALUES (?, ?, 'paper', 1)
-      ON CONFLICT (account, month, kind) DO UPDATE SET n = n + 1`).bind(account, monthOf(now)).run();
+      ON CONFLICT (account, month, kind) DO UPDATE SET n = n + 1`).bind(account, countKey(held, now)).run();
     return json({ ok: true, counted: true }, 200);
   }
 
@@ -101,7 +113,7 @@ export async function plan(path: typeof PLAN_PATHS[number], db: D1Database, acco
     if (held && held.plan !== body.plan)
       return json({ error: `Your ${held.what} plan runs until ${day(held.until)}. ${price.what} can be bought once it ends.`, other: true }, 409);
     if (held && held.until > now + price.days * DAY)
-      return json({ error: `Your ${held.what} plan is paid until ${day(held.until)}. It can be renewed in its last year.`, ahead: true }, 409);
+      return json({ error: `Your ${held.what} plan is paid until ${day(held.until)}. It can be renewed in its last ${price.days === 365 ? 'year' : `${price.days} days`}.`, ahead: true }, 409);
     const r = await fetch(`${RZP}/orders`, {
       method: 'POST', headers: { ...auth, 'content-type': 'application/json' },
       body: JSON.stringify({ amount: price.total, currency: PRICE.currency, receipt: `plan-${price.plan}-${now}`, notes: { plan: price.plan, account } }),
