@@ -96,7 +96,7 @@ function leastProfit(c: DscrCase, l: DscrLevers): Alone {
   try {
     if (ok(l.profit)) return { needed: l.profit };
     let lo = l.profit, hi = l.profit + Math.max(1, Math.ceil(p0 / 8));
-    while (!ok(hi)) { lo = hi; hi = 2 * hi; if (hi > 1e13) return { none: 'No profit meets the target.' }; }
+    while (!ok(hi)) { lo = hi; hi = 2 * hi; if (hi > 1e13) return { none: 'No profit meets the benchmark.' }; }
     return { needed: leastWhole(lo, hi, ok) };
   } catch { return { none: 'The figures for every year are needed.' }; }
 }

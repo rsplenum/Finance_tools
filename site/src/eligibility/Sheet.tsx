@@ -244,7 +244,7 @@ export function Income({ p, w, k, l, qs, line, names, bare }: { p: SheetProps; w
     {ticks && <div class="mt-1 grid sm:flex sm:flex-wrap sm:gap-x-6">{(['verifiable', 'continuous'] as const).map((f) => <label key={f} class="flex min-h-11 items-center gap-2.5 text-base text-ink lg:min-h-10">
       <input type="checkbox" data-testid={`sheet-${f}`} class="size-5 shrink-0 accent-ink" checked={Boolean(l[f])} onChange={(ev) => { const on = (ev.target as HTMLInputElement).checked; p.edit((I) => { at(I)[f] = on; }); }} />
       {f === 'verifiable' ? 'Documents prove it' : 'It came in each of the last 3 years'}</label>)}</div>}
-    {line?.out && line.out !== 'cash' && !needAge && <p data-testid="sheet-out" class="mt-1 text-sm text-warn text-pretty">{lineWhy(line)}</p>}
+    {line?.out && line.out !== 'cash' && !needAge && <p data-testid="sheet-out" class="mt-1 text-sm text-warn text-pretty">{lineWhy(line, undefined, 'page')}</p>}
     {(retires(l.kind) || above.length > 0) && <div class={ROWS}>
       {retires(l.kind) && <Age label="Retirement age" testid="sheet-retire" need={needAge} note={needAge ? 'Needed first: the pay counts up to it' : undefined} value={a.retireAge}
         onSet={(v) => p.edit((I) => { if (v === undefined) delete I.applicants[w - 1].retireAge; else I.applicants[w - 1].retireAge = v; })} />}

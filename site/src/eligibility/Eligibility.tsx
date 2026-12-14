@@ -36,7 +36,7 @@ import { Sheet, SheetNav, leftIn, secId, sections } from './Sheet';
 void SheetNav;
 void leftIn;
 import { AskedPlansTable, WayList, WayPicture, emiWords, mapLine, rowName } from './Ways';
-import { PLAN_NAME, MISSING, NO_INCOME_LINE, NOTHING_LINE, ELIG_STUCK, PER, booksYear, commuteNote, futureNote, tierTurn, itrNote, profitNote, rentNote, W, WAY_HOW, WAY_NAME, lineWhy, loanName, noRoomLine, noTenureLine, pct, span,  working, endsLine, bulletNotes, repayPlan } from './words';
+import { PLAN_NAME, MISSING, NO_INCOME_LINE, nothingLine, ELIG_STUCK, PER, booksYear, commuteNote, futureNote, tierTurn, itrNote, profitNote, rentNote, W, WAY_HOW, WAY_NAME, lineWhy, loanName, noRoomLine, noTenureLine, pct, span,  working, endsLine, bulletNotes, repayPlan } from './words';
 import { Stop, TellUs } from '../worked/Stop';
 import { STOP } from '../worked/stop-words';
 
@@ -278,7 +278,7 @@ export function EligibilityTool() {
     if (!main) return <div data-testid="elig-notyet">
       <p class="text-sm text-ink-muted">The answer</p>
       <p data-testid={e.noRoom ? 'elig-noroom' : e.noTenure ? 'elig-notenure' : e.nothingCounts ? 'elig-nothing' : e.noIncome ? 'elig-noincome' : undefined} class="mt-2 text-ink text-pretty">
-        {e.noRoom ? noRoomLine(e) : e.noTenure ? noTenureLine(e) : e.nothingCounts ? NOTHING_LINE : e.noIncome ? NO_INCOME_LINE : 'It shows once an income, its facts and the rate are in. Still to give:'}</p>
+        {e.noRoom ? noRoomLine(e, 'page') : e.noTenure ? noTenureLine(e) : e.nothingCounts ? nothingLine(e, 'page') : e.noIncome ? NO_INCOME_LINE : 'It shows once an income, its facts and the rate are in. Still to give:'}</p>
       {chips}
       {e.lines.length > 0 && <><h3 class={`mt-8 ${H3}`}>What counts so far</h3>{counts(e.horizon?.months ?? 360)}</>}
     </div>;
@@ -376,7 +376,7 @@ export function EligibilityTool() {
         <h3 id="elig-room-h" tabIndex={-1} class={H3}>{pick ? 'How the largest loan is repaid' : 'How you repay it'}<span class="font-sans text-base font-normal text-ink-muted"> · {mainRow ? rowName(mainRow) : WAY_NAME[main.id]}</span></h3>
         {main.retire && <p data-testid="elig-retire-line" class="mt-1 text-sm text-ink text-pretty">At retirement, month {main.retire.month}, {rs(main.retire.balance)} is left. Repaid then: {rs(main.retire.prepaid)}{main.retire.lump > 0 ? ` = ${rs(main.retire.fromBenefits)} from the retirement benefits + ${rs(main.retire.lump)}, the commuted pension’s lump sum` : ' from the retirement benefits'}{input.benefits ? (main.retire.byBenefits ? ', all they allow' : '') : ', so check they cover it'}; then {rs(main.tiers[1].first)} a month from the pension.</p>}
         {bulletNotes(main, e).map((t) => <p key={t} data-testid="elig-bullets-note" class="mt-1 text-sm text-bad text-pretty">{t}.</p>)}
-        <div class="mt-4">{mainRow && <WayPicture r={mainRow} rows={rows} plan={repayPlan(main, e, many)} />}</div>
+        <div class="mt-4">{mainRow && <WayPicture r={mainRow} rows={rows} plan={repayPlan(main, e, many, 'page')} />}</div>
       </section>
       {(rows.length > 1 || needs.length > 0) && <section class={SEC} aria-labelledby="elig-ways-h">
         <h3 id="elig-ways-h" class={H3}>Each way to repay</h3>

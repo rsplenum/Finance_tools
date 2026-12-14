@@ -1654,7 +1654,7 @@ export const applySolution = (s: ReportState, card: FixCard) => applyWay(s, { ch
 
 // ---- The check that makes it work (MEND1, D-UX-438): the count, the cause on the DSCR chart; engine/mend.ts ----
 
-/** The head of Make it work: how many benchmarks miss and when cash runs out, the DSCR by year against the lowest year's
+/** The head of Make it work: how many benchmarks are missed and when cash runs out, the DSCR by year against the lowest year's
  * level, and the cause of the weakest year in a line, its shortfall in rupees. Every figure is the engine's. */
 export interface MendView { count: string; bars: Bar[]; level: number; cause?: CauseView }
 let mended: { on: string; v: MendView | undefined } | undefined;
@@ -1668,7 +1668,7 @@ export function mendOf(s: ReportState): MendView | undefined {
   if (!('needs' in r) && !('blocked' in r)) {
     const d = diagnose(r, x, 'fresh', lv), n = benchCount(r, d), level = lowestLevel(lv), c = causeOf(r, d);
     const miss = n.read - n.met, cash = n.cashShort ? `cash runs out in ${n.cashShort}` : '';
-    const count = n.works ? 'Every benchmark is met.' : `${miss ? `${miss} of ${n.read} benchmarks miss` : ''}${miss && cash ? ', and ' : ''}${cash}.`;
+    const count = n.works ? 'Every benchmark is met.' : `${miss ? `${miss} of ${n.read} benchmarks missed` : ''}${miss && cash ? ', and ' : ''}${cash}.`;
     // UX-41.1: the cause as a ledger, a figure a row, never an equation in a sentence.
     const cause: CauseView | undefined = c && {
       head: `${c.fy}, the lowest year`,

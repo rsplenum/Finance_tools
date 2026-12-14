@@ -90,7 +90,7 @@ export const privacySections = (counting: boolean, ads = false, accounts = ACCOU
     'On each device signed in, your browser keeps which plan the account holds and its last day, read again from our server at most once an hour, so a page knows at once that a document opens and shows no ad; signing out forgets it. Until our server has checked a plan’s payment, it also keeps Razorpay’s numbers for it, so the check is tried again without a second payment.',
   ] },
   { h: 'Your rights', src: ['site/src/site.ts', 'site/src/pages/contact.astro'], p: [
-    `Write to us through the [Contact](/contact/) page to ask what we hold about you, or to have it corrected or deleted. You may also name someone to act for you if you die or cannot act, or complain. Our grievance officer is named there: the person who answers questions about your data. They will answer within ${ANSWER_DAYS} days.`,
+    `Write to us through the [Contact](/contact/) page to ask what we hold about you, or to have it corrected or deleted. You may also name someone to act for you if you die or cannot act, or complain to us. Our grievance officer is named there: the person who answers questions about your data. They will answer within ${ANSWER_DAYS} days.`,
     'If you are not satisfied with the answer, you may complain to the Data Protection Board of India. We keep little that names you (the list above), so most answers will be short.',
     'This site is meant for adults, 18 or over. When this page changes, the date at the top changes too.',
   ] },

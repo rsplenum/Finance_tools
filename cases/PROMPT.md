@@ -622,7 +622,7 @@ Ids ending `.<fy>` or `.<year>` repeat for each year (e.g. `dscr.2027-28`, `curr
 | `dscr.<fy>` | DSCR of <fy> |
 | `tax.<fy>` | Tax of <fy> (₹) |
 | `interestNew.<fy>` | The new loan's interest in <fy> (₹) |
-| `largestLoan` | The largest loan that meets the target (₹) |
+| `largestLoan` | The largest loan that meets the benchmark (₹) |
 
 ### A sample case that runs
 

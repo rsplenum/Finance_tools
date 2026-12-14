@@ -629,7 +629,7 @@ Rule `cover`.
 | `report.label` | Report |
 | `report` | No. {report.no}, version {report.v} |
 | `specimen` | Specimen · a sample business |
-| `foot` | Prepared by [one?the proprietor\|the partners]. Made using Arthaganit |
+| `foot` | Prepared by [one?the proprietor\|the partners]. Made using Arthaganit. |
 
 #### `contents` version 3
 
@@ -649,7 +649,7 @@ Rule `summary`.
 |---|---|
 | `kick` | Summary |
 | `title` | {oneLine}, at {address} |
-| `text` | {name} asks [wc?a term loan of {loan} and a working-capital limit of {wc}\|a term loan of {loan}] for a project costing {cost}. [one?{promoter.name}, the proprietor, brings\|The partners bring] {promoter}, {promoter.pct} of the cost. Sales start in {start}. |
+| `text` | {name} seeks [wc?a term loan of {loan} and a working-capital limit of {wc}\|a term loan of {loan}] for a project costing {cost}. [one?{promoter.name}, the proprietor, brings\|The partners bring] {promoter}, {promoter.pct} of the cost. Sales start in {start}. |
 
 #### `summary.size` version 3
 
