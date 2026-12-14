@@ -334,7 +334,7 @@ export function DscrWorked() {
   const pastYear = !!atYear?.key.startsWith('past-'), lowAt = !!atYear && !pastYear && atYear.label === w?.low;
   const figAt = (id: 'available' | 'service', n: number) => { const t = atYear && !pastYear ? lineAt(atYear.label, id) : undefined; return rupees(t ?? inr(n)); };
   const yearNote = atYear && w?.notes.find((n) => n.startsWith(`${atYear.label}:`));
-  const tile = story.room?.tile;
+  const tile = story.room?.tile?.length ? story.room.tile : undefined;
   const notes = w && <>
     {w.notes.slice(1).filter((n) => !/^\d{4}-\d\d: /.test(n)).map((n) => <p key={n}>{keepYears(n)}</p>)}
     {run && <p data-testid="years-run">{W.start.run(run.past[0] ?? run.drawn, run.drawn, run.repay, run.holiday)}</p>}
@@ -365,7 +365,7 @@ export function DscrWorked() {
           cash={{ label: S.why.names.cash, value: figAt('available', atYear.cash) }} due={{ label: S.why.names.due, value: figAt('service', atYear.due) }}
           gap={lowAt && k?.gap ? { label: (k.gap.short ? S.why.names.short : S.why.names.above)(w.levelText), value: k.gap.text, short: k.gap.short } : undefined}
           mark={w.levelText.trim() ? S.why.names.mark(w.levelText) : undefined} />}
-        {tile && <Tile testid="dscr-reach" big={tile.big} line={tile.line} />}
+        {tile && <div data-testid="dscr-reach" class="ans-tiles">{tile.map((t) => <Tile key={t.line} big={t.big} line={t.line} />)}</div>}
         {!tile && story.room?.q === S.room.q && <p data-testid="dscr-reach" class="ans-note text-ink">{keepYears(story.room.a)}</p>}
         {pro && story.room?.q === S.room.q && <div class="mt-4">{roomOf('repay')}</div>}
       </div>
@@ -541,8 +541,8 @@ export function DscrWorked() {
       const bd = x.edit.kind === 'fact' ? bad[x.edit.id] : undefined;
       const inline = x.edit.kind === 'fact' ? factInline(x.edit.id) : x.key === 'target' ? (done: () => void) => (
         <div class="space-y-3">
-          <InlineText label="Average DSCR target" inputMode="decimal" value={c.s.target.average} onCommit={(average) => update((s) => ({ ...s, target: { ...s.target, average } }))} done={done} />
-          <InlineText label="Lowest year DSCR target" inputMode="decimal" value={c.s.target.minimum} onCommit={(minimum) => update((s) => ({ ...s, target: { ...s.target, minimum } }))} done={done} />
+          <InlineText label="Average DSCR benchmark" inputMode="decimal" value={c.s.target.average} onCommit={(average) => update((s) => ({ ...s, target: { ...s.target, average } }))} done={done} />
+          <InlineText label="Lowest year DSCR benchmark" inputMode="decimal" value={c.s.target.minimum} onCommit={(minimum) => update((s) => ({ ...s, target: { ...s.target, minimum } }))} done={done} />
         </div>
       ) : undefined;
       // A wrong figure in a box never filled right is still asked for (`left`): counted once, not again for its flag.
@@ -564,8 +564,8 @@ export function DscrWorked() {
       id: x.key, what: x.label, shown: x.value, go: () => openRow(x),
       ...(x.key === 'target' ? { inline: (done: () => void) => (
         <div class="space-y-3">
-          <InlineText label="Average DSCR target" inputMode="decimal" value={c.s.target.average} onCommit={(average) => update((s) => ({ ...s, target: { ...s.target, average } }))} done={done} />
-          <InlineText label="Lowest year DSCR target" inputMode="decimal" value={c.s.target.minimum} onCommit={(minimum) => update((s) => ({ ...s, target: { ...s.target, minimum } }))} done={done} />
+          <InlineText label="Average DSCR benchmark" inputMode="decimal" value={c.s.target.average} onCommit={(average) => update((s) => ({ ...s, target: { ...s.target, average } }))} done={done} />
+          <InlineText label="Lowest year DSCR benchmark" inputMode="decimal" value={c.s.target.minimum} onCommit={(minimum) => update((s) => ({ ...s, target: { ...s.target, minimum } }))} done={done} />
         </div>
       ) } : {}),
     }));

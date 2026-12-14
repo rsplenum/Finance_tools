@@ -557,7 +557,7 @@ export function drawerView(s: PlanState, v: PlanView, key: string): DrawerView |
     for (const x of fresh) shown.add(x.id);
     // Say it once (REP1): "choices" in the first group's head, each other's count alone.
     const n = groups.length ? `${fresh.length}` : `${fresh.length} choice${fresh.length === 1 ? '' : 's'}`;
-    const title = level === null ? `Also in the library: ${n}` : `At ${levelName(level, s.kind)}${level === s.level && level !== line.at ? ' (the package)' : ''}: ${n}`;
+    const title = level === null ? `Also in our list of rates: ${n}` : `At ${levelName(level, s.kind)}${level === s.level && level !== line.at ? ' (the package)' : ''}: ${n}`;
     groups.push({
       level, title, open: !groups.length || fresh.some((x) => x.id === line.entry),
       choices: fresh.map((x) => { if (x.rate !== null) units.add(x.unit); const r: RungView = {

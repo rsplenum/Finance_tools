@@ -73,7 +73,7 @@ describe('fictional case A from the loan terms', () => {
     expect(p.largest).toEqual({ text: `The largest loan your business can repay is about ₹9.76 lakh. You asked ₹12 lakh. What sets it: ${without}.`, amount: 976352,
       most: 976352, asked: 1200000, limit: without });
     // More instalments add interest, which pulls the average further below 1.50 within these four years.
-    expect(p.fewest).toEqual({ text: 'Even 14 instalments, the most the projections cover (to 2029-30), miss the target: the average is below the target. Add later years to try a longer repayment.' });
+    expect(p.fewest).toEqual({ text: 'Even 14 instalments, the most the projections cover (to 2029-30), miss the benchmark: the average is below the benchmark. Add later years to try a longer repayment.' });
     // TAX1: the one assumption is that no loss is carried in from before 2026-27 (defaults.json `lossesBefore`), as some year is taxed.
     expect(barText(p)).toBe('Average 1.45 · lowest 1.16 in 2027-28 · does not work yet: 2 ratios short · all questions answered, on 1 assumption');
   });

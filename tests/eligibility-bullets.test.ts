@@ -134,9 +134,9 @@ describe('Rahul’s case with the home let after possession (EL-15 point 1, 03-1
     const plan = repayPlan(e.ways.emi!, e, 1).map((p) => [p.kind, p.from, p.to, p.pay, p.note]);
     expect(plan).toEqual([
       ['hold', 1, 12, '₹1,11,753 a month', 'Till possession: the interest only, no EMI.'],
-      ['emi', 13, 101, '₹1,29,225 a month', '7 years 5 months, from your salary and this home’s rent. The income supports up to ₹1,58,400.'],
+      ['emi', 13, 101, '₹1,29,225 a month', '7 years 5 months, from the applicant’s salary and this home’s rent. The income supports up to ₹1,58,400.'],
       ['lump', 101, 101, '₹40,00,000 at once', 'At retirement, on top of that month’s EMI.'],
-      ['emi', 102, 221, '₹1,29,208 a month', '10 years, from your pension and this home’s rent. The income supports up to ₹1,29,225. The last EMI is ₹1,29,172.'],
+      ['emi', 102, 221, '₹1,29,208 a month', '10 years, from the applicant’s pension and this home’s rent. The income supports up to ₹1,29,225. The last EMI is ₹1,29,172.'],
     ]);
     const added = eligibility(rahul('added', let_));
     expect(repayPlan(added.ways.tiered!, added, 1).map((p) => p.pay)).toEqual(['No EMI', '₹1,57,277 a month', '₹40,00,000 at once', expect.stringMatching(/^₹1,28,310 a month/)]);
