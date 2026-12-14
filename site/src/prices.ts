@@ -36,7 +36,7 @@ export const PRICE_LIST = priceList(PAPERS);
 /** The plans (SUBS8; Monthly, SUBS11), cheapest first; GST as the file has it, or `tax`. */
 export const plansAt = (tax?: Gst) => PLAN_IDS.map((p) => planPriceOf(p, tax)).filter((p): p is PlanPrice => !!p);
 export const PLANS = plansAt();
-/** "Monthly, for one person, ₹999 a month; Pro, for one person, ₹4,999 a year; …", with the sum in all once GST is charged. */
+/** "Monthly, for one person, ₹999 for 30 days; Pro, for one person, ₹4,999 a year; …", with the sum in all once GST is charged. */
 export const planList = (plans: PlanPrice[]) => plans
   .map((p) => `${p.what}, for ${lower(p.for)}, ${priceLine(p)} ${periodOf(p)}${p.charged ? ` (₹${rupeesOf(p.total)} in all)` : ''}`).join('; ');
 export const PLAN_LIST = planList(PLANS);

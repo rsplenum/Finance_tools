@@ -45,7 +45,7 @@ const PLAN_GIVES = [
   { k: 'Every document', v: 'The DSCR statement, the project report at every level and CMA data, for any borrower, in PDF, Excel, Word and Print.' },
   { k: 'Your documents', v: 'No “Made with Arthaganit” line at their foot.' },
   ...(ADS_ON ? [{ k: 'No adverts', v: 'On every page, in each browser you sign in on.' }] : []),
-  { k: 'AI reads', v: `Figures read from a borrower’s statements: ${READS_SAID}` },
+  { k: 'AI reads', v: `Figures read from a borrower’s statements: ${READS_SAID}.` },
   { k: 'Its days', v: `From the day you pay: ${PLAN_DAYS}. Renewed before it ends, the next 30 days or year start when this one ends.` },
 ];
 const plansSub = `${LIVE ? 'A plan gives' : 'Once paid downloads start, a plan gives'} anyone who makes documents for many borrowers every document, at every level, for 30 days or a year.`;
@@ -101,7 +101,7 @@ const W = 480;
             <h3 class="text-title font-semibold text-ink">{p.what}</h3>
             <p class="mt-1 text-sm text-ink-muted">{p.for}</p>
             <p class="mt-5 flex flex-wrap items-baseline gap-x-2"><span class="text-3xl font-semibold tabular-nums text-ink">{rupees(p.total)}</span><span class="text-sm text-ink-muted">{periodOf(p)}{GST_ON && `, ${rupees(p.price)} + GST ${GST_PCT}%`}</span></p>
-            <p class="mt-2 text-sm text-ink">{p.monthReads} AI reads {p.readsBy === 'pass' ? 'in its 30 days' : 'a month'}{p.people > 1 && ', shared'}</p>
+            <p class="mt-2 text-sm text-ink">{p.monthReads} AI reads {p.readsBy === 'pass' ? `in its ${p.days} days` : 'a month'}{p.people > 1 && ', shared'}</p>
             <div class="mt-auto pt-6"><PlanBuy client:idle plan={p.plan} /></div>
           </article>
         ))}

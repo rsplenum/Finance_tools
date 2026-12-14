@@ -190,18 +190,18 @@ function PlanPanel({ held, uses, read, made, busy, run, reload }: { held?: PlanH
       : read && <p class="mt-1 text-ink-muted text-pretty">{LIVE ? 'Each document’s final copy is paid on its own; a plan opens them all for 30 days or a year.' : 'Every download is free today. Once paid downloads start, a plan opens every document for 30 days or a year.'}</p>}
     <dl class={`mt-6 grid gap-x-8 gap-y-4 ${held && uses ? 'grid-cols-2' : ''}`}>
       <div>
-        <dt class="text-sm text-ink-muted">{held ? 'Documents made this month' : 'Documents kept for your clients this month'}</dt>
+        <dt class="text-sm text-ink-muted">{held ? `Documents made ${byPass ? 'in these 30 days' : 'this month'}` : 'Documents kept for your clients this month'}</dt>
         <dd data-testid="account-plan-papers" class="mt-1 text-title font-semibold tabular-nums text-ink">{papers ?? '…'}</dd>
       </div>
       {held && uses && <div>
-        <dt class="text-sm text-ink-muted">AI reads this month{held.people > 1 ? `, shared by ${held.people} people` : ''}</dt>
+        <dt class="text-sm text-ink-muted">AI reads {byPass ? 'in these 30 days' : 'this month'}{held.people > 1 ? ', shared by the one account' : ''}</dt>
         <dd data-testid="account-plan-reads" class="mt-1 text-title font-semibold tabular-nums text-ink">{reads} <span class="text-base font-normal text-ink-muted">of {held.reads}</span></dd>
         <dd class="mt-2 h-2 overflow-hidden rounded-full bg-ink/10" aria-hidden="true">
           <div class={`h-full rounded-full ${share >= 1 ? 'bg-bad' : 'bg-accent'}`} style={{ width: `${Math.max(share * 100, reads ? 1.5 : 0)}%` }} /></dd>
       </div>}
     </dl>
     {held ? <>
-      <p class={`${HINT} mt-4 text-pretty`}>Every document’s PDF, Excel, Word and Print on the devices signed in here, without “Made with Arthaganit”{ADS_ON ? ', and no adverts' : ''}.{uses ? (byPass ? ' AI reads start again with the next month paid for.' : ' AI reads start again on the 1st.') : ''}</p>
+      <p class={`${HINT} mt-4 text-pretty`}>Every document’s PDF, Excel, Word and Print on the devices signed in here, without “Made with Arthaganit”{ADS_ON ? ', and no adverts' : ''}.{uses ? (byPass ? ' AI reads start again with the next 30 days paid for.' : ' AI reads start again on the 1st.') : ''}</p>
       {can && renew && held.until - now < renew.remind * DAY && <div class="mt-4"><button type="button" data-testid="account-plan-renew" class={FILLED} disabled={!!busy} onClick={buy(renew.plan)}>
         {busy === `plan-${renew.plan}` ? 'Opening the payment…' : `Renew, ${priceLine(renew)} ${periodOf(renew)}`}</button></div>}
     </> : read && <div class={PART}>

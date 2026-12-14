@@ -103,7 +103,7 @@ describe('the privacy page against the code', () => {
   it('says what an AI draft sends once a page offers it, and not before (COPY6, audit P1-18)', () => {
     // The draft (report/Words.tsx) sends the business's name, address and notes; no page imports it today, so the page
     // says only the AI read. The day a page imports it, the page must name what it sends.
-    const offered = site.some((f) => /from '[./]*report\/Words'/.test(read(f)) || (f.startsWith('site/src/report/') && /from '\.\/Words'/.test(read(f))));
+    const offered = site.some((f) => /['"][./]*report\/Words(\.tsx)?['"]/.test(read(f)) || (f.startsWith('site/src/report/') && /['"]\.\/Words(\.tsx)?['"]/.test(read(f))));
     if (offered) expect(text).toContain(DRAFT_SENDS);
     else expect(text).not.toMatch(/\bdraft/i);
     // Every page that can read a statement by AI is named: the CMA and the projections.

@@ -136,9 +136,10 @@ export function loadCheckout(): Promise<Rzp> {
 export function payProblem(e: unknown): string {
   const status = (e as { status?: unknown } | undefined)?.status, m = e instanceof Error ? e.message : '';
   if (status === 0 || (e instanceof TypeError && /fetch|network|load/i.test(m))) return 'You seem to be offline. Check the connection and try again.';
+  if (/^[A-Z]/.test(m)) return m;
+  if (status === 401) return 'Sign in again on your account, then buy it here.';
   if (status === 429) return 'Too many tries at once. Wait a minute and try again.';
   if (status === 503) return 'Payments are not open just now. Try again later.';
-  if (/^[A-Z]/.test(m)) return m;
   return 'The payment could not start. Try again; nothing has been charged.';
 }
 
