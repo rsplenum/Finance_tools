@@ -640,6 +640,11 @@
           "where": "project report, both modes"
         },
         {
+          "file": "site/src/cma/Read.tsx",
+          "kind": "shared",
+          "where": "CMA, the read step: a blank CMA workbook saved through save(); no gate, it holds no figure"
+        },
+        {
           "file": "site/src/cma/Cma.tsx",
           "kind": "shared",
           "where": "CMA"

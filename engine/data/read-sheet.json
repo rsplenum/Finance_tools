@@ -12,11 +12,17 @@
   "maxUnpackedAll": 100000000,
   "limitsWhy": "A statement's sheets are small; the limits keep a file built to blow up (a zip that unpacks to gigabytes, a merge over a whole sheet) from freezing the phone: 8 MB packed, 50 MB unpacked for one part and 100 MB for the whole file, and 2,00,000 cells, merged or not.",
   "titles": [
+    { "m": "form (ii|2)( .*)?|operating statement( .*)?", "section": "pl", "form": true },
+    { "m": "form (iii|3)( .*)?|analysis of (the )?balance sheet( .*)?|balance sheet analysis( .*)?", "section": "bs", "form": true },
+    { "m": "form (i|iv|v|vi|1|4|5|6)( .*)?|particulars of (the )?existing and proposed limits( .*)?|comparative statement of current assets( .*)?|(computation|assessment) of (the )?maximum permissible bank finance( .*)?|(assessment of )?working capital requirements?( .*)?|mpbf( .*)?|(funds?|cash) flows?( statement)?( .*)?|(key )?ratios?( analysis)?( .*)?", "section": "skip" },
     { "m": "(balance sheet|statement of (assets and liabilities|financial position)|b s)( .*)?", "section": "bs" },
     { "m": "((statement of )?(profit and loss|income and expenditure)|(manufacturing |trading )?(and )?(trading )?(and )?profit and loss|trading|manufacturing|p and l|income statement|statement of income)( .*)?", "section": "pl" },
     { "m": "(notes|schedules|significant accounting policies)( .*)?", "section": "notes" }
   ],
   "sheetNames": [
+    { "m": "form (ii|2)( .*)?|operating statement( .*)?", "section": "pl", "form": true },
+    { "m": "form (iii|3)( .*)?|analysis of (the )?balance sheet( .*)?|balance sheet analysis( .*)?", "section": "bs", "form": true },
+    { "m": "form (i|iv|v|vi|1|4|5|6)( .*)?|particulars of (the )?existing and proposed limits( .*)?|comparative statement of current assets( .*)?|(computation|assessment) of (the )?maximum permissible bank finance( .*)?|(assessment of )?working capital requirements?( .*)?|mpbf( .*)?|(funds?|cash) flows?( statement)?( .*)?|(key )?ratios?( analysis)?( .*)?", "section": "skip" },
     { "m": "(balance sheet|bs|b s|statement of assets and liabilities)( .*)?", "section": "bs" },
     { "m": "(profit and loss|p and l|pl|p l|pnl|trading( .*)?|income and expenditure|income statement)( .*)?", "section": "pl" },
     { "m": "(notes|schedules|annexures?)( .*)?", "section": "notes" }
@@ -25,7 +31,7 @@
     { "m": "(equity and liabilities|liabilities and equity|capital and liabilities|liabilities|sources? of funds?)", "side": "l" },
     { "m": "(assets|property and assets|application of funds?)", "side": "a" }
   ],
-  "headerish": "(particulars?|amounts?( in .*)?|(rs|rupees?|inr)( in .*)?|in (rupees|lakhs?|lacs?|crores?|thousands?)|figures( .*)?|as (at|on)|(for the )?(year|period) ended|(un)?audited|provisional|s ?no|sr no|sl no|no|year)",
+  "headerish": "(particulars?|amounts?( in .*)?|(rs|rupees?|inr)( in .*)?|in (rupees|lakhs?|lacs?|crores?|thousands?)|figures( .*)?|as (at|on)|(for the )?(year|period) ended|(un)?audited|provisional|estimated|estimates?|projected|projections?|actuals?|s ?no|sr no|sl no|no|year)",
   "noteHeader": "(notes?|note no|note ref(erence)?|sch(edule)?|schedule no|ref|ref no)",
   "relative": [
     { "m": "(current|this) (year|period)|cy|year under review", "back": 0 },
@@ -109,5 +115,35 @@
     { "m": "(current|deferred|income) tax( .*)?|tax(ation)?( expenses?)?|provision for (income )?tax(ation)?( .*)?|mat( credit)?( .*)?|tax(es)? (of|for|relating to) (earlier|prior|previous) years?|short( or excess)? provision( .*)?", "head": "tax", "kind": "pl", "group": ["tax"] },
     { "m": "drawings?( .*)?|dividends?( paid| distributed| proposed| on equity shares)?( .*)?|proposed dividends?|interim dividends?|withdrawals?( .*)?|dividend distribution tax", "head": "drawings", "kind": "pl", "inside": "bs" },
     { "m": "other expenses?( .*)?|indirect expenses?( .*)?|(general )?(and )?administrative( and general)?( expenses?)?( .*)?|admin(istration)? expenses?|rent( rates and taxes)?( paid)?|printing and stationery|postage( .*)?|telephone( .*)?|travel(l)?ing( and conveyance)?( .*)?|conveyance( .*)?|audit fees?|auditors? remuneration|payments? to (the )?auditors?( .*)?|legal( and professional)?( charges| fees| expenses)?|professional (charges|fees)|bank charges( .*)?|insurance( .*)?|repairs( and maintenance)?( .*)?|advertisement( .*)?|advertising( .*)?|business promotion|commission( paid)?( .*)?|discount (allowed|given)|bad debts( .*)?|(freight|carriage) outwards?|packing( and forwarding)?( .*)?|vehicle (running )?(expenses|maintenance)|office (expenses?|maintenance)( .*)?|general expenses?|miscellaneous expenses?( .*)?|sundry expenses?|donations?|csr( expenses)?|loss on sale of( .*)?|foreign exchange loss( .*)?|subscriptions?( .*)?|books and periodicals|security charges|computer (expenses|maintenance)|internet( .*)?|software( .*)?|testing charges|water charges|round(ed)? off", "head": "sga", "kind": "pl" }
+  ],
+  "formsAbout": "CMA4a: the lines of the RBI forms a CMA workbook prints (Form II, the operating statement; Form III, the analysis of the balance sheet), read before the lists above on a sheet that is one of those forms. A line with no head of its own is read with the heading over it (\"9 Interest\" over \"(a) On working capital\"): a line pattern, never one to leave out, matches the two together. `out`: the line is also taken off that head (\"of which salaries\" is inside the selling and administrative expenses). Forms I, IV, V and VI, and sheets of ratios or flows, are worked from the others, so never read.",
+  "forms": [
+    { "m": "of which salaries( .*)?|of which staff costs?( .*)?|of which employee( benefits?)? (costs?|expenses?)( .*)?", "head": "employees", "kind": "pl", "out": "sga" },
+    { "m": "gross sales( .*)?|(domestic|export|local|inter ?state) sales( .*)?|excise duty( .*)?|(age )?(rise|increase|growth)( .*)?|.* rise or fall .*|(total )?cost of (sales|production)( .*)?|net of other non operating( .*)?|dividend rate( .*)?|retained profit( .*)?|of which( .*)?|sub ?totals?( .*)?", "ignore": true },
+    { "m": "net sales( .*)?", "head": "sales", "kind": "pl" },
+    { "m": "raw materials?( .*)?", "head": "materials", "kind": "pl" },
+    { "m": "other spares( .*)?|direct labour( .*)?|other manufacturing expenses( .*)?", "head": "otherDirect", "kind": "pl" },
+    { "m": "opening stocks?( .*)?", "head": "materials", "kind": "pl" },
+    { "m": "(deduct )?closing stocks?( .*)?", "head": "materials", "kind": "pl", "sign": -1 },
+    { "m": "(deduct )?other non operating expenses( .*)?", "head": "sga", "kind": "pl" },
+    { "m": "other non operating incomes?( .*)?", "head": "otherIncome", "kind": "pl" },
+    { "m": "provision for tax(es|ation)?( .*)?", "head": "tax", "kind": "pl" },
+    { "m": "equity dividends?( .*)?|dividends? paid( .*)?", "head": "drawings", "kind": "pl" },
+    { "m": "(net )?profit( loss)? before tax(es|ation)?( loss)?", "total": "pbt", "kind": "pl" },
+    { "m": "net profit( loss)?( after tax(es|ation)?)?", "total": "profit", "kind": "pl" },
+    { "m": "net worth|tangible net worth( .*)?|net working capital( .*)?|current ratio( .*)?|total outside liabilities( .*)?|total term liabilities( .*)?|total other non current assets( .*)?|gross block( .*)?|depreciation to date", "ignore": true },
+    { "m": "short term borrowings from banks( .*)?", "head": "bankWc", "kind": "bs" },
+    { "m": "short term borrowings from others( .*)?|advance payments? from customers( .*)?|deposits from dealers( .*)?|provision for tax(es|ation)?( .*)?|dividends? payable( .*)?|other statutory (dues|liabilities)( .*)?", "head": "otherCl", "kind": "bs" },
+    { "m": "(deposits )?instal(l)?ments of term loans( .*)?", "head": "termLoans", "kind": "bs", "also": "tlDue12" },
+    { "m": "preference shares( .*)?|deferred payment credits?( .*)?", "head": "termLoans", "kind": "bs" },
+    { "m": "term deposits( .*)?", "head": "termLoans", "kind": "bs", "side": "l" },
+    { "m": "ordinary shares?( capital)?( .*)?|ordinary share capital( .*)?|share application money( .*)?", "head": "capital", "kind": "bs" },
+    { "m": "revaluation reserves?( .*)?", "head": "", "kind": "bs", "say": "is a revaluation reserve, which most lenders leave out of the net worth: place it where your lender wants it." },
+    { "m": "other reserves( .*)?", "head": "reserves", "kind": "bs" },
+    { "m": "investments other than long term( .*)?|instal(l)?ments of deferred receivables( .*)?", "head": "otherCa", "kind": "bs" },
+    { "m": "receivables other than deferred( .*)?|export receivables( .*)?", "head": "debtors", "kind": "bs" },
+    { "m": "(other )?consumable spares( .*)?|stocks? in process( .*)?", "head": "stock", "kind": "bs" },
+    { "m": "net block( .*)?", "head": "netBlock", "kind": "bs" },
+    { "m": "deferred receivables( .*)?|investments book debts( .*)?|investments in subsidiar(y|ies)( .*)?|advances to suppliers of capital goods( .*)?|non consumable stores( .*)?|.*dues from directors( .*)?", "head": "nonCurrent", "kind": "bs" }
   ]
 }
