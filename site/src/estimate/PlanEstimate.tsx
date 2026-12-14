@@ -15,7 +15,7 @@ import { Fragment } from 'preact';
 import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { autofill, afterDraw, answerRule, BAR_ARROW, BUTTON, Choice, Counter, docLink, FILLED, Folded, goTo, HINT, How, LABEL, Section, SelectField, SourceNote, STATE, TextField, Tick, SEE, seeOr, useAnswerPlace, InAppNote, useKept, KeptLine, useStart, StartLine, LINK_BUTTON, type AssumedRow } from '../fields';
 import { ProSlot } from '../worked/Assumed';
-import { CraftBar, LevelMini } from './Craft';
+import { LevelMini } from './Craft';
 import { W } from './words';
 import { Headline, chars } from '../worked/answer/Headline';
 import { plain, SHARED, beyond, fault, misread } from '../words';
@@ -173,11 +173,11 @@ export function Question({ id, s, update, toLevel, quiet }: { id: AskId; s: Plan
 export function LevelColumns({ strip, pick }: { strip: PlanView['strip']; pick: (l: Level) => void }) {
   const inside = (x: PlanView['strip'][number]) => <>
     <span class="block overflow-hidden rounded-sm"><FloorGlyph name={x.floor} current={x.current} /></span>
-    <span class={`mt-1 block text-balance text-[11px] leading-tight sm:text-[13px] lg:text-[11px] xl:text-[13px] ${x.current ? 'font-semibold' : ''} ${INK}`}>{x.name}</span>
-    <span class={`block truncate text-[11px] leading-tight num sm:text-[13px] ${MUTED}`}>{x.total}<span class="sr-only"> (₹{x.full}){x.floor ? `, floors like ${x.floor}` : ''}</span></span>
+    <span class={`mt-1 block text-balance text-xs leading-tight sm:text-[13px] lg:text-xs xl:text-[13px] ${x.current ? 'font-semibold' : ''} ${INK}`}>{x.name}</span>
+    <span class={`block truncate text-xs leading-tight num sm:text-[13px] ${MUTED}`}>{x.total}<span class="sr-only"> (₹{x.full}){x.floor ? `, floors like ${x.floor}` : ''}</span></span>
   </>;
   {/* Edged, never filled: the chosen level takes an edge in ink (UX7: the accent is for links alone) (principle 6; F4 asks a filled control to be a pill).
-      The five totals read as a chart's labels: 12 px on a phone, where "Standard" at 14 px overflows its fifth of 360 px. */}
+      The five totals read as a chart's labels: 12 px on a phone, where "Standard" at 14 px overflows its fifth of 360 px; never under 12 (WS2). */}
   return <div role="group" aria-label="The total at each level; choose one to switch the package" class="-mx-1 mt-4 grid grid-cols-5 gap-0.5 sm:mx-0 sm:gap-1">
       {strip.map((x) => <button key={x.level} type="button" data-testid={`pl-strip-${x.level}`} aria-pressed={x.current} onClick={() => pick(x.level)}
         title={x.floor ?? undefined} class={`min-h-11 min-w-0 overflow-hidden rounded-control px-1 pb-1 text-center ${x.current ? 'border-2 border-ink pt-1' : 'border border-edge pt-1.25'}`}>{inside(x)}</button>)}
@@ -195,8 +195,8 @@ export function ExtentColumns({ tiers, pick }: { tiers: PlanView['extent']; pick
     {tiers.map((x) => <button key={x.id} type="button" data-testid={`pl-extent-${x.id}`} aria-pressed={x.current} title={x.means} onClick={() => pick(x.id)}
       class={`min-h-11 min-w-0 overflow-hidden rounded-control px-1 pb-1 text-center ${x.current ? 'border-2 border-ink pt-1' : 'border border-edge pt-1.25'}`}>
       <TierGlyph on={x.on} adds={x.adds} current={x.current} />
-      <span class={`mt-1 block text-balance text-[11px] leading-tight sm:text-[13px] lg:text-[11px] xl:text-[13px] ${x.current ? 'font-semibold' : ''} ${INK}`}>{x.name}</span>
-      <span class={`block truncate text-[11px] leading-tight num sm:text-[13px] ${MUTED}`}>{x.total}<span class="sr-only"> (₹{x.full}): {x.means}</span></span>
+      <span class={`mt-1 block text-balance text-xs leading-tight sm:text-[13px] lg:text-xs xl:text-[13px] ${x.current ? 'font-semibold' : ''} ${INK}`}>{x.name}</span>
+      <span class={`block truncate text-xs leading-tight num sm:text-[13px] ${MUTED}`}>{x.total}<span class="sr-only"> (₹{x.full}): {x.means}</span></span>
     </button>)}
   </div>;
 }
@@ -241,7 +241,6 @@ export function Sections({ s, v, update }: { s: PlanState; v: PlanView; update: 
   const setGroup = (k: string, o: boolean) => setGroups((m) => (m[k] === o ? m : { ...m, [k]: o }));
   const w = useWork() as Work;
   const d = useMemo(() => (open ? w.drawerView(s, v, open) : undefined), [open, s, v]);
-  const width = new Map(v.bar.map((b) => [b.id, b.width]));
   const list = [...v.sections.filter((x) => x.on).sort((a, b) => b.pkg - a.pkg), ...v.sections.filter((x) => !x.on)];
   return <Section id="pl-sections" title="By section">
     {/* A table's figures in full rupees, the unit in the column's head (UX8, review finding 4); over the amounts, clear of the chevron. */}
@@ -262,7 +261,6 @@ export function Sections({ s, v, update }: { s: PlanState; v: PlanView; update: 
                     {own && <> <span data-testid={`pl-own-${x.id}`} class={`ml-1 text-sm ${MUTED}`}>{x.mixed ? x.mixedText : x.levelName}</span></>}</span>
                   <span data-testid={`pl-amount-${x.id}`} class={`shrink-0 num ${x.on && x.n !== 0 ? '' : MUTED}`}>{!x.on ? <span class="sr-only">Off</span> : x.n === 0 ? 'Nothing at this level' : x.amount}</span>
                 </span>
-                {x.on && x.n > 0 && <CraftBar id={x.id} width={width.get(x.id) ?? 1} class="mt-1 h-1.5" />}
               </span>
               {CHEVRON}
             </summary>
@@ -303,14 +301,12 @@ export function Sections({ s, v, update }: { s: PlanState; v: PlanView; update: 
  * figures only; to change a section, Professional's finish has the switches and sliders (`Sections`).
  */
 export function SectionLedger({ v }: { v: PlanView }) {
-  const width = new Map(v.bar.map((b) => [b.id, b.width]));
   const on = v.sections.filter((x) => x.on && x.n > 0).sort((a, b) => b.pkg - a.pkg), off = v.sections.filter((x) => !x.on);
   return <div data-testid="est-ledger" class="mt-6">
     <h3 class={`flex justify-between gap-3 text-sm font-semibold ${INK}`}>What it is made of<span class={`font-normal ${MUTED}`}>{IN_RUPEES}</span></h3>
     <ul class="mt-1 divide-y divide-line">
       {on.map((x) => <li key={x.id} data-testid={`est-ledger-${x.id}`} class="py-1.5">
         <span class={`flex items-baseline justify-between gap-3 text-sm ${INK}`}><span class="min-w-0">{x.name}</span><span class="shrink-0 num">{x.amount}</span></span>
-        <CraftBar id={x.id} width={width.get(x.id) ?? 1} class="mt-1 h-1.5" />
       </li>)}
     </ul>
     <p data-testid="est-ledger-total" class={`flex justify-between gap-3 border-t-2 border-ink pt-1.5 text-sm font-semibold num ${INK}`}><span>Total</span><span>{v.sectionsTotal}</span></p>

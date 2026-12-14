@@ -8,6 +8,7 @@
  */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { isoDate } from '../download';
+import { statementDoc } from './document';
 import { readBack as amountRead } from '../amount';
 import { SHARED, beyond, plain } from '../words';
 import { afterDraw, BUTTON, LINK_BUTTON, STEP_HEAD, TOOL_TITLE, Choice, FILLED, focusBox, goTo, HINT, keepYears, LABEL, TextField, Tick } from '../fields';
@@ -648,6 +649,9 @@ export function DscrWorked() {
     { id: 'tenure', label: 'Tenure', value: loanYears },
   ];
   const maxLoanAmt = p.one?.amount ?? p.largest?.most;
+  // WS2: the rail ends with the statement's pages, the download's own.
+  const dscrAtEnd = head === LAST && !p.blocked && !!p.statement;
+  const dscrDoc = useMemo(() => (dscrAtEnd ? statementDoc(c.s, p, isoDate(new Date()), view) : undefined), [dscrAtEnd, c.s, p, view]);
   const dscrFindings: SheetFindings | undefined = head === LAST && !p.blocked && p.statement ? {
     kpis: [
       { id: 'avg', label: 'Avg DSCR', value: p.average, tone: p.verdict?.rows?.find((x) => x.id === 'average')?.ok === false ? 'bad' : 'good' },
@@ -682,6 +686,7 @@ export function DscrWorked() {
         all: head === 'case' || head === LAST,
         kpis: dscrKpis,
         findings: dscrFindings,
+        paper: dscrDoc && { doc: dscrDoc, what: 'the statement', head: "The statement's pages", tid: 'dscr-sheet-pages' },
       }}
       head={<>
     <h1 id="dscr-title" tabIndex={-1} class={TOOL_TITLE}>{N.title}</h1>

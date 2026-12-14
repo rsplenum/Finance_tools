@@ -250,7 +250,6 @@ export function EligibilityTool() {
         return <li key={k} class="border-b border-line py-2.5">
           <p class="flex items-baseline justify-between gap-3"><span class="min-w-0 text-ink">{l.label}{many > 1 && <span class="text-sm text-ink-muted"> · applicant {l.who}</span>}<span class="sr-only">, counted a month: </span></span>
             <span class={`num ${on ? 'font-medium text-ink' : 'text-ink-muted'}`}>{on ? rs(l.counted) : 'Nothing'}</span></p>
-          <div aria-hidden="true" class="relative mt-1.5 h-2 rounded-full bg-ink/6">{on && <span class="absolute inset-y-0 rounded-full bg-ink/70" style={{ left: `${((from - 1) / N) * 100}%`, width: `${Math.max(1, ((to - from + 1) / N) * 100)}%` }} />}</div>
           <p class="mt-1 text-sm text-ink-muted text-pretty">{on ? (l.to !== undefined && l.to < N ? `Months ${from} to ${l.to}${l.exitAge ? `, to age ${l.exitAge}` : ''}` : from > 1 ? `From month ${from}` : 'Every month') : OUT[l.out!] ?? l.why}{on && commuteNote(l)}{on && rentNote(l)}{on && futureNote(l)}{on && itrNote(l)}{on && profitNote(l)}</p>
         </li>;
       })}</ul>
@@ -347,7 +346,7 @@ export function EligibilityTool() {
       {e.provisional && <><p class="mt-3 text-sm text-ink-muted">It leaves out:</p>{chips}</>}
       {open > 0 && <p class="mt-3 text-sm text-ink-muted">So far: <button type="button" data-testid="elig-open" class={LINK} onClick={goOpen}>{open === 1 ? '1 box' : `${open} boxes`} still to fill</button></p>}
 
-      <div class="mt-8"><AmountBars short unit="Each bar is one limit on the loan. The shortest bar sets the most you can borrow." rows={limits} /></div>
+      <div class="mt-8"><AmountBars short unit="Each is one limit on the loan. The lowest sets the most you can borrow." rows={limits} /></div>
       <p data-testid="elig-say" class="mt-4 text-ink text-pretty">
         {e.limit === 'property' ? 'The limit is the property: your income alone would support more.' : cap ? 'The limit is your income: the property would allow more.' : 'The limit is your income.'}
         {e.wanted && (e.wanted.fits ? (pick ? ` The ${rs(e.wanted.amount)} you want fits.` : ` The ${rs(e.wanted.amount)} you want fits, at an EMI of ${rs(e.wanted.emi)}.`)
@@ -446,12 +445,10 @@ export function EligibilityTool() {
       <p class="text-sm text-ink-muted">No-cost EMI</p>
       <p data-testid="elig-nce-emi" class="mt-1 text-figure leading-none text-ink num">{rs(n.emi)}<span class="text-base text-ink-muted"> a month</span></p>
       <p class="mt-3 text-ink-muted">For {n.months} months · it costs you <b class="font-medium text-ink">{rs(n.cost)}</b> more than the price</p>
-      <div aria-hidden="true" class="mt-6 flex h-4 overflow-hidden rounded-full bg-ink/6">
-        <span class="bg-ink/30" style={{ width: `${(n.price / tot) * 100}%` }} /><span class="bg-warn" style={{ width: `${((n.gst ?? 0) / tot) * 100}%` }} /><span class="bg-ink" style={{ width: `${((n.fee ?? 0) / tot) * 100}%` }} /></div>
-      <p class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-ink-muted">
-        <span class="inline-flex items-center gap-1.5"><span aria-hidden="true" class="size-2.5 rounded-full bg-ink/30" />Price {rs(n.price)}</span>
-        {n.card && <span class="inline-flex items-center gap-1.5"><span aria-hidden="true" class="size-2.5 rounded-full bg-warn" />GST on the interest {rs(n.gst)}</span>}
-        <span class="inline-flex items-center gap-1.5"><span aria-hidden="true" class="size-2.5 rounded-full bg-ink" />Fee {rs(n.fee)}</span></p>
+      <p class="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-sm text-ink-muted">
+        <span>Price {rs(n.price)}</span>
+        {n.card && <span>GST on the interest {rs(n.gst)}</span>}
+        <span>Fee {rs(n.fee)}</span></p>
       <p class="mt-4 text-ink text-pretty">Loan = price {rs(n.price)} − {rs(n.discount)} the seller takes off to pay the lender’s interest = {rs(n.loan)}. {n.card ? `On a credit card, GST of ${n.gstPct}% falls on each month’s interest.` : 'Not on a card: no GST on the interest.'} With the fee, it costs {pct(n.ratePct!, 2)} a year.</p>
       {n.rows && <><h3 class={`mt-8 ${H3}`}>Each month</h3>
         {(() => {
@@ -504,6 +501,8 @@ export function EligibilityTool() {
     { id: 'years', label: 'Tenure', value: input.years !== undefined ? `${input.years} yrs` : undefined },
     { id: 'wanted', label: 'Wanted', value: input.wanted !== undefined ? rs(input.wanted) : undefined },
   ];
+  // WS2: the rail ends with the eligibility's pages, the download's own.
+  const eligPaper = ready && eligDocument ? { doc: eligDocument, what: 'the eligibility', head: "The eligibility's pages", tid: 'elig-sheet-pages' } : undefined;
   const eligFindings: SheetFindings | undefined = ready && e ? {
     kpis: input.loan === 'nce' && e.noCost ? [
       { id: 'emi', label: 'EMI a month', value: rs(e.noCost.emi), tone: 'good' },
@@ -533,7 +532,7 @@ export function EligibilityTool() {
       sheetTitle={input.loan ? loanRule(input.loan).label : undefined}
       sheetSub={many > 1 ? `${many} applicants` : undefined}
       sheetKpis={eligKpis}
-      findings={eligFindings}
+      findings={eligFindings} paper={eligPaper}
       title={<h1 class={TOOL_TITLE}>{W.title}</h1>}
       top={<>{mode}{(x.on || (untouched && !held.on && cur === stops[0])) && <ExampleLink lib={CASES} onLoad={x.load} onClear={x.clear} row />}{!x.on && <StartLine c={c} bare><ClientLink f={cf} /></StartLine>}</>}
       above={!x.on && <Resume held={held} />}
@@ -566,6 +565,7 @@ export function EligibilityTool() {
         all: ready,
         kpis: eligKpis,
         findings: eligFindings,
+        paper: eligPaper,
       }}
       head={<header>
         <h1 class={TOOL_TITLE}>{W.title}</h1>

@@ -42,14 +42,6 @@ export function CraftWord({ id, name, class: cls = '' }: { id: string; name: str
   return <span data-craft={verb} data-mat={mat} class={`craft ${cls}`}>{name}</span>;
 }
 
-/** A part's bar in its material, `width` its share of the longest in per cent (the engine's figures, divided here only
- *  to draw); it grows from nothing with its word. Hidden from screen readers: the figure beside it says it. */
-export function CraftBar({ id, width, class: cls = 'h-2.5' }: { id: string; width: number; class?: string }) {
-  return <span aria-hidden="true" class={`block overflow-hidden rounded-full bg-ink/6 ${cls}`}>
-    <span data-bar data-mat={craftOf(id)[0]} class="craft-fill block h-full rounded-full" style={{ width: `${Math.max(1.5, width).toFixed(1)}%` }} />
-  </span>;
-}
-
 /** A small round of the material, for a list of parts with no figure (the first screen). */
 export function CraftSwatch({ id }: { id: string }) {
   return <span aria-hidden="true" data-mat={craftOf(id)[0]} class="craft-fill craft-swatch inline-block size-[0.62em] shrink-0 rounded-full" />;

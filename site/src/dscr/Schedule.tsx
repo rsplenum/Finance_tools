@@ -69,7 +69,6 @@ export function Schedule({ sch }: { sch: ScheduleView }) {
   const reading = m.instalment
     ? `${m.month}, ${W.life.instalment(m.instalment, sch.count)}: ${W.life.paid} ${m.paid}, ${m.principal} ${W.life.loanPart} ${W.life.and} ${m.interest} ${W.life.interestPart}; ${W.life.owed.toLowerCase()} ${m.closing}`
     : `${m.month}, ${off}: ${m.n.paid > 0 ? `${W.life.interestPaid} ${m.paid}` : `${(sch.lump ? W.life.interestOwed : W.life.interestAdded)} ${m.interest}`}; ${W.life.owed.toLowerCase()} ${m.closing}`;
-  const whole = sch.n.loan + sch.n.interest, share = (v: number) => `${(Math.max(0, v) / Math.max(1, whole)) * 100}%`;
   const pct = (k: number) => `${(k / N) * 100}%`;
   const step = Math.max(1, Math.ceil(sch.years.length / 6));
 
@@ -84,10 +83,6 @@ export function Schedule({ sch }: { sch: ScheduleView }) {
           <span>{W.life.borrow} <span data-life="loan" class="figure text-xl text-ink num">₹{sch.loan}</span></span>
           <span>{W.life.interestAll} <span data-life="interest" class="figure text-xl text-ink num">₹{sch.interest}</span></span>
         </p>
-        <span aria-hidden="true" class="mt-2 flex h-3 overflow-hidden rounded-full bg-ink/6">
-          <span data-bar class="h-full bg-ink" style={{ width: share(sch.n.loan), '--i': 0 }} />
-          <span data-bar class="h-full bg-marigold" style={{ width: share(sch.n.interest), '--i': 2 }} />
-        </span>
         <p class={`mt-1.5 text-sm ${MUTED}`}>{W.life.count(sch.count)}</p>
       </div>
       {/* The month the line rests on. */}
@@ -150,7 +145,7 @@ export function Schedule({ sch }: { sch: ScheduleView }) {
     </div>
     {/* The years along the bottom. A label shows whole or not at all (F-1 point 1): one wider than its year (a part year
         on a phone) drops to a second line, which the slot's one-line height hides; a zero-width lead a line tall keeps it off line one. */}
-    <div aria-hidden="true" class="relative mt-1 flex border-t border-line text-[0.68rem] text-ink-muted num">
+    <div aria-hidden="true" class="relative mt-1 flex border-t border-line text-xs text-ink-muted num">
       {sch.years.map((y, k) => <span key={y.fy} class={`flex h-[calc(1lh+0.25rem)] flex-wrap overflow-hidden border-l border-line/70 pt-1 pl-1 whitespace-nowrap ${y.fy === m.fy ? 'font-semibold text-ink' : ''}`}
         style={{ width: pct(y.months.length) }}><span class="h-[1lh] w-0" />{(k % step === 0 || y.fy === m.fy) && y.months.length >= 6 ? <span>{y.fy}</span> : ''}</span>)}
     </div>

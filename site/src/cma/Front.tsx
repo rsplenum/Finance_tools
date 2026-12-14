@@ -9,6 +9,8 @@
  * (rule 12); the heads only sort the engine's needs (`heads.ts`).
  */
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { isoDate } from '../download';
+import { cmaDoc } from './document';
 import { useStepPop } from '../worked/Sheet';
 import { type HeadId, type YearId } from '../../../engine/cma';
 import { withoutGst } from '../../../engine/gst';
@@ -39,7 +41,8 @@ import { fitted, rulesFor, type CmaWay } from './choices';
 import { first, isPencil, MOST, pencilCount, salesText, withAhead, type Pencil } from './ahead';
 import { applyCmaPlan, levelsOf, undoCmaPlan, type CmaChange, type CmaLevers } from './levers';
 import { BOOK_IDS, BOOK_STEPS, cellInto, doneOf, headsOf, isBook, keptWay, leftOf, moreOf, openAt, salesInto, stopsOf, waitsOn, type BookStop, type Left, type Stop } from './heads';
-import { ExampleLink, ExampleScope, type ExampleCase } from '../LoadExample';
+import { ExampleLink, ExampleScope, caseIn, type ExampleCase, type ExampleLibrary } from '../LoadExample';
+import { CMA_HOME } from './home-case';
 import { HEADS, amountOf, columnsOf, emptyState, exampleState, preview, startYearOf, subtotals, tidyAmount, type CmaState } from './model';
 import { ClientBand, ClientLink, useClientFor } from '../clients/ForClient';
 import { booksOfCma, lowerFirst } from '../clients/books';
@@ -67,7 +70,13 @@ const WAYS = [['simple', F.simple], ['pro', F.pro]] as const;
 const isBlank = (s: CmaState, way: Way | '') => !way && JSON.stringify(s) === JSON.stringify(emptyState(s.startYear));
 
 /** Case K, the fictional business every CMA test works (tests/cma.test.ts), as the page loads it (POL7, UX-32 §6). */
-const CMA_CASE: ExampleCase = { id: 'k', name: F.example.name, line: F.example.line, hints: {} };
+const CMA_CASE: ExampleCase = { id: 'k', group: F.example.group, name: F.example.name, line: F.example.line, hints: {} };
+/** Case W, the home's (site/src/cma/home-case.ts, worked by hand in tests/home-story.test.ts): its current ratio misses a
+ *  fresh limit's benchmark, so the CMA says how it falls short and what would make it work (WS2). */
+const CMA_SHORT: ExampleCase = { id: 'w', group: F.short.group, name: F.short.name, line: F.short.line, hints: {} };
+const LIB: ExampleLibrary = [CMA_CASE as ExampleCase & { id: string }, CMA_SHORT as ExampleCase & { id: string }];
+/** The example's books: case K's typed into this year's blank, or case W as the home types it (its own years). */
+const exampleOf = (id: string, b: CmaState): CmaState => (id === 'w' ? { ...b, ...CMA_HOME, doc: { ...b.doc, ...CMA_HOME.doc } } : exampleState(b));
 
 /**
  * The CMA, or its worked example (EXAMPLE1, POL7): the example is a page of its own, never kept on the device, with the
@@ -75,18 +84,19 @@ const CMA_CASE: ExampleCase = { id: 'k', name: F.example.name, line: F.example.l
  * typed is ever set aside for it.
  */
 export function CmaPage() {
-  const [ex, setEx] = useState({ on: false, n: 0 });
-  return <ExampleScope c={CMA_CASE} on={ex.on}>
-    <CmaOne key={ex.n} example={ex.on} onLoad={() => setEx((x) => ({ on: true, n: x.n + 1 }))} onClear={() => setEx((x) => ({ on: false, n: x.n + 1 }))} />
+  const [ex, setEx] = useState({ on: false, n: 0, id: 'k' });
+  return <ExampleScope c={caseIn(LIB, ex.id)} on={ex.on}>
+    <CmaOne key={ex.n} example={ex.on ? ex.id : undefined} onLoad={(id) => setEx((x) => ({ on: true, n: x.n + 1, id: id ?? 'k' }))} onClear={() => setEx((x) => ({ on: false, n: x.n + 1, id: x.id }))} />
   </ExampleScope>;
 }
 
-function CmaOne({ example, onLoad, onClear }: { example: boolean; onLoad: () => void; onClear: () => void }) {
+function CmaOne({ example: exId, onLoad, onClear }: { example?: string; onLoad: (id?: string) => void; onClear: () => void }) {
+  const example = !!exId;
   const blank = () => emptyState(startYearOf(new Date()));
   // The books and the pencil the page wrote in them are one state, so the pencil is always worked from the latest books.
-  const [both, setBoth] = useState<Both>(() => ({ s: example ? exampleState(blank()) : blank(), pencil: {} }));
+  const [both, setBoth] = useState<Both>(() => ({ s: exId ? exampleOf(exId, blank()) : blank(), pencil: {} }));
   const { s, pencil } = both;
-  const [way, setWay] = useState<Way | ''>(() => (example ? keptWay('', exampleState(blank())) : ''));
+  const [way, setWay] = useState<Way | ''>(() => (exId ? keptWay('', exampleOf(exId, blank())) : ''));
   const [past, setPast] = useState<Both[]>([]);
   const [cleared, setCleared] = useState<Both & { way: Way | '' }>();
   const [gstParts, setGstParts] = useState<string[]>();
@@ -313,7 +323,7 @@ function CmaOne({ example, onLoad, onClear }: { example: boolean; onLoad: () => 
       text={above ? (last.n > 0 ? F.readingAbove(last.text, lastFy, above) : F.readingAboveNil(lastFy, above)) : last.n > 0 ? F.reading(last.text, lastFy) : F.readingNil(lastFy)} banker={F.banker}>
       {penN > 0 && <p data-testid="cma-pencil" class={`${HINT} mt-3`}>{F.pencil(penN)}</p>}
       {above && <p data-testid="cma-above" class={`${HINT} mt-1`}>{F.above}</p>}
-      <div class="mt-6 max-w-xl"><AmountBars short unit={F.sampleNote} rows={v.limits.filter((l) => !(noToday && l.key === 'today')).map((l) => ({ ...l, testid: `cma-front-${l.key}`, ...(l.key === 'limit' && last.n > 0 ? { said: true } : {}) }))} /></div>
+      <div class="mt-6 max-w-xl"><AmountBars short unit={F.sampleNote} rows={v.limits.filter((l) => !(noToday && l.key === 'today')).map((l) => ({ ...l, testid: `cma-front-${l.key}` }))} /></div>
     </Reading>
     : one ? <Reading q={F.asked} state="wait" pencil text={one.aboveLine ? F.firstAbove(rs(one.limit), rs(one.need)) : F.firstReading(rs(one.limit))} banker={one.aboveLine ? F.above : F.firstBanker(rs(one.need), rs(one.margin))}>
       <p data-testid="cma-first-leaves" class={`${HINT} mt-3`}>{leaves}</p>
@@ -321,7 +331,7 @@ function CmaOne({ example, onLoad, onClear }: { example: boolean; onLoad: () => 
       <div class="mt-6 max-w-xl"><AmountBars short unit={F.sampleNote} rows={[
         { key: 'need', label: 'Working capital needed, 25% of sales', n: one.need, text: rs(one.need) },
         { key: 'margin', label: 'Yours, 5% of sales', n: one.margin, text: rs(one.margin) },
-        { key: 'limit', label: 'The bank’s, the rest', n: one.limit, text: rs(one.limit), main: true, said: true },
+        { key: 'limit', label: 'The bank’s, the rest', n: one.limit, text: rs(one.limit), main: true },
       ]} /></div>
     </Reading>
     : stopped ? <EngineStop testid="cma-stop" q={F.asked} needs={p.needs} blocked={p.blocked}
@@ -407,6 +417,9 @@ function CmaOne({ example, onLoad, onClear }: { example: boolean; onLoad: () => 
     { id: 'last-sales', label: 'Last year sales', value: s.figures[LATEST].sales.trim() ? `₹${s.figures[LATEST].sales.trim()}` : undefined },
     { id: 'limit', label: 'Existing limit', value: s.existingLimit.trim() ? `₹${s.existingLimit.trim()}` : undefined },
   ];
+  // WS2: the rail ends with the CMA's pages, the download's own (the same paper the Download below makes).
+  const cmaAtEnd = head === LAST && !!pAll.view && way !== 'none', cmaAhead = pencilShown && (shown.ahead ?? true);
+  const cmaPaper = useMemo(() => (cmaAtEnd ? cmaDoc(fit, pAll, isoDate(new Date()), cmaAhead, way) : undefined), [cmaAtEnd, fit, pAll, cmaAhead, way]);
   const cmaFindings: SheetFindings | undefined = head === LAST && pAll.view ? {
     kpis: [
       { id: 'cc-limit', label: 'Assessed limit', value: last?.text, tone: 'good' },
@@ -440,11 +453,12 @@ function CmaOne({ example, onLoad, onClear }: { example: boolean; onLoad: () => 
         all: head === LAST,
         kpis: cmaKpis,
         findings: cmaFindings,
+        paper: cmaPaper && { doc: cmaPaper, what: 'the CMA', head: "The CMA's pages", tid: 'cma-sheet-pages' },
       }}
       head={<>
     <h1 id="cma-title" tabIndex={-1} class={TOOL_TITLE}>{F.question}</h1>
     <ModeRow actions={<>
-      {(example || (!held.on && !cf.client && isBlank(s, way) && !past.length && !cleared)) && <ExampleLink c={CMA_CASE} onLoad={onLoad} onClear={onClear} row />}
+      {(example || (!held.on && !cf.client && isBlank(s, way) && !past.length && !cleared)) && <ExampleLink lib={LIB} onLoad={onLoad} onClear={onClear} row />}
       {past.length > 0 && <button type="button" data-testid="undo" class={LINK_BUTTON} onClick={undo}>{F.undo}</button>}
       {!example && !isBlank(s, way) && <button type="button" data-testid="pl-clear" class={LINK_BUTTON} onClick={startOver}>{F.over}</button>}
       {cleared && <p role="status" class="flex flex-wrap items-center gap-x-2 text-sm text-ink-muted">{F.overDone}

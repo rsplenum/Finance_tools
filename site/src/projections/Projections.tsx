@@ -22,7 +22,7 @@ import {
   Verdict, afterDraw, answerRule, focusBox, goTo, keptDraft, keepDraft, reach, useHeld, useKept, useKeptMarks, useStart,
 } from '../fields';
 import { Downloads } from '../Downloads';
-import { ExampleLink, ExampleScope, exampleFile, markExample, useExample, type ExampleCase } from '../LoadExample';
+import { ExampleLink, ExampleScope, caseIn, exampleFile, markExample, useExample, type ExampleCase, type ExampleLibrary } from '../LoadExample';
 import { isoDate } from '../download';
 import { Stack, previewStackDoc } from '../worked/Stack';
 import { boxSaid } from '../ids';
@@ -43,7 +43,7 @@ import { ReadStatement } from '../cma/Read';
 import { Funding } from '../cma/Cma';
 import { docNeeds, docStatus, fileName, projDoc } from './document';
 import {
-  amountOf, asksTermLoans, rulesFor, blankLevers, leverTyped, booksFromCma, booksTotals, cmaFrom, emptyState, exampleState, pastColumns, preview, statusText, tidyAmount,
+  amountOf, asksTermLoans, rulesFor, blankLevers, leverTyped, booksFromCma, booksTotals, cmaFrom, emptyState, exampleState, shortState, pastColumns, preview, statusText, tidyAmount,
   type ProjFacts, type ProjMendView, type ProjPlanView, type ProjPreview, type ProjState,
 } from './model';
 import { P } from './words';
@@ -79,7 +79,8 @@ const FIX = { amount: (what: string) => misread.amount(what, '2,75,00,000 or 2.7
 const badPct = (t: string) => !!t.trim() && !/^\s*-?\d+(\.\d+)?\s*%?\s*$/.test(t);
 const CHIP = 'inline-flex min-h-9 items-center rounded-full border border-dashed border-edge px-3.5 text-sm text-ink';
 
-const PROJ_CASE: ExampleCase = { id: 'meera-steels', name: 'Meera Steels', line: P.example, hints: {} };
+const PROJ_CASE: ExampleCase = { id: 'meera-steels', ...P.examples.works, hints: {} };
+const LIB: ExampleLibrary = [PROJ_CASE as ExampleCase & { id: string }, { id: 'kaveri', ...P.examples.short, hints: {} }];
 
 /** The walk's steps (FLOW3, the step demo's projections): the books' kind, who runs it, how the books come, the CMA's eight
  * book steps (none when the CMA's books came whole), the years ahead, Professional's two, and the answer. */
@@ -109,7 +110,7 @@ export function ProjectionsPage() {
   useKept('projections', own, setOwn, blank(), undefined, held);
   const [step, setStep] = useState<string>('books');
   const ex = useExample<ProjState, string>(own, setOwn, {
-    make: () => exampleState(startYearOf(new Date())),
+    make: (id) => (id === 'kaveri' ? shortState() : exampleState(startYearOf(new Date()))),
     snap: () => step,
     restore: (st) => setStep(st),
     enter: () => setStep('result'),
@@ -246,6 +247,9 @@ export function ProjectionsPage() {
     { id: 'growth', label: 'Growth', value: s.growth.trim() ? `${s.growth.replace(/%/g, '').trim()}%` : undefined },
     { id: 'limit', label: 'Existing limit', value: s.existingLimit.trim() ? `₹${tidyAmount(s.existingLimit)}` : undefined },
   ];
+  // WS2: the rail ends with the projections' pages, the download's own.
+  const projAtEnd = step === 'result' && ready && !!v;
+  const projPaper = useMemo(() => (projAtEnd ? projDoc(s, p, isoDate(new Date())) : undefined), [projAtEnd, s, p]);
   const projFindings: SheetFindings | undefined = step === 'result' && ready && v ? {
     kpis: [
       { id: 'cc-limit', label: `Limit ${v.limit.fy}`, value: v.limit.text, tone: 'good' },
@@ -281,7 +285,7 @@ export function ProjectionsPage() {
     {body}
   </section>;
 
-  return <ExampleScope c={PROJ_CASE} on={ex.on}><div ref={root} data-mode={pro ? 'pro' : 'simple'} data-step-now={step}>
+  return <ExampleScope c={caseIn(LIB, ex.id)} on={ex.on}><div ref={root} data-mode={pro ? 'pro' : 'simple'} data-step-now={step}>
     <ModuleShell
       wide={step === 'result'}
       steps={steps.map((id, idx) => ({ id, name: nameOf(id), done: !!chapters[idx]?.done }))}
@@ -305,10 +309,11 @@ export function ProjectionsPage() {
         all: step === 'result',
         kpis: projKpis,
         findings: projFindings,
+        paper: projPaper && { doc: projPaper, what: 'the projections', head: "The projections' pages", tid: 'proj-sheet-pages' },
       }}
       head={<>
       <h1 class={TOOL_TITLE}>{P.title}</h1>
-      <ModeRow actions={<>{(ex.on || (!held.on && !c.typed && !c.undoable)) && <ExampleLink c={PROJ_CASE} onLoad={ex.load} onClear={ex.clear} row />}{!ex.on && <StartLine c={c} bare><ClientLink f={cf} /></StartLine>}</>}><ModeSwitch ways={WAYS} at={pro ? 'pro' : 'simple'} extraCount={step === 'books' ? countMore(more.books) : step === 'proj-loans' ? countMore(more.loans) : step === 'proj-business' ? countMore(more.business) : 0} onPick={(m) => toWay(m === 'pro')} /></ModeRow>
+      <ModeRow actions={<>{(ex.on || (!held.on && !c.typed && !c.undoable)) && <ExampleLink lib={LIB} onLoad={ex.load} onClear={ex.clear} row />}{!ex.on && <StartLine c={c} bare><ClientLink f={cf} /></StartLine>}</>}><ModeSwitch ways={WAYS} at={pro ? 'pro' : 'simple'} extraCount={step === 'books' ? countMore(more.books) : step === 'proj-loans' ? countMore(more.loans) : step === 'proj-business' ? countMore(more.business) : 0} onPick={(m) => toWay(m === 'pro')} /></ModeRow>
       <Resume held={held} lines={kept && [kept.doc?.name, kept.estSales.trim() ? `${P.estSales(projYears(kept.startYear).est)}: ₹${kept.estSales}` : undefined]} />
       <ClientBand f={cf} />
       </>}

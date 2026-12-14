@@ -370,15 +370,14 @@ const chipOf = (n: string) => n.replace(/ \((?:audited|estimate|projection)\)/, 
 const CHIP = 'inline-flex min-h-11 items-center rounded-full border border-dashed border-edge px-3.5 text-sm text-ink hover:bg-ink/6';
 
 /**
- * How each year's working-capital gap is met, before the forms (O2b, show-dont-tell: a picture before a table): a bar a
+ * How each year's working-capital gap is met, before the forms: a table, a row a year (GFX2: the bar under each row
+ * stretched across the column and said no more than its figures). Formerly a bar a
  * year, the borrower's own part (the net working capital) in ink and the bank's borrowing after it, the gap at the end;
  * on the turnover years, a marigold tick where the margin the borrower should bring reaches, so a short margin shows as
  * ink that stops before the tick. Audited years are muted. Every figure is the engine's; only the lengths are drawn here.
  */
 export function Funding({ years, pct }: { years: FundingYear[]; pct: number }) {
   if (!years.length) return null;
-  const top = Math.max(1, ...years.map((y) => Math.max(y.gap, y.bank + Math.max(0, y.nwc), y.margin ?? 0)));
-  const at = (n: number) => `${((Math.max(0, n) / top) * 100).toFixed(2)}%`;
   const margin = years.some((y) => y.margin !== undefined);
   // FLOW1 (Rahul, 28-11-2026): the words every row shares said once, in a header the bare figures line up under, at 390
   // and 1440 px (as the DSCR's schedule). The header is for the eye; each figure carries its own words for a screen reader.
@@ -392,11 +391,11 @@ export function Funding({ years, pct }: { years: FundingYear[]; pct: number }) {
     <div role="presentation" aria-hidden="true" data-testid="cma-funding-head" class={`mt-3 grid ${row} items-end gap-x-3 gap-y-1 border-b border-line pb-1.5 text-xs font-medium ${MUTED}`}>
       <span class="hidden sm:block">Year</span>
       <span class="text-right">Gap</span>
-      <span class="inline-flex items-center justify-end gap-1.5 text-right"><span class="inline-block size-2.5 shrink-0 rounded-sm bg-ink" />Yours</span>
-      <span class="inline-flex items-center justify-end gap-1.5 text-right"><span class="inline-block size-2.5 shrink-0 rounded-sm bg-ink/25" />The bank’s</span>
-      {margin && <span class="inline-flex items-center justify-end gap-1.5 text-right"><span class="inline-block h-3 w-0.5 shrink-0 bg-marigold" />The {pct}% margin</span>}
+      <span class="text-right">Yours</span>
+      <span class="text-right">The bank’s</span>
+      {margin && <span class="text-right">The {pct}% margin</span>}
     </div>
-    <ol class="mt-2 flex flex-col-reverse gap-3 sm:flex-col">
+    <ol class="mt-2 flex flex-col-reverse gap-2 sm:flex-col">
       {years.map((y) => {
         const old = y.kind === 'audited', own = Math.max(0, y.nwc);
         return <li key={y.year}>
@@ -407,11 +406,6 @@ export function Funding({ years, pct }: { years: FundingYear[]; pct: number }) {
             <span class={`whitespace-nowrap text-right ${MUTED}`}>{say('The bank’s')}{y.texts.bank}</span>
             {margin && <span class={`whitespace-nowrap text-right ${y.short ? 'text-warn' : MUTED}`}>{y.texts.margin ? <>{say(`The ${pct}% margin`)}{y.texts.margin}{y.short ? <span class="block text-xs">short</span> : <span class="sr-only"> met</span>}</> : ''}</span>}
           </p>
-          <div aria-hidden="true" class={`relative mt-1 h-3 rounded-full bg-ink/6${old ? ' opacity-60' : ''}`}>
-            <div class="absolute inset-y-0 left-0 rounded-l-full bg-ink" style={{ width: at(own) }} />
-            <div class="absolute inset-y-0 rounded-r-full bg-ink/25" style={{ left: at(own), width: at(y.bank) }} />
-            {y.margin !== undefined && <div class="absolute -inset-y-1 w-0.5 bg-marigold" style={{ left: at(y.margin) }} />}
-          </div>
         </li>;
       })}
     </ol>
