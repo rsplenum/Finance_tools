@@ -380,7 +380,8 @@ export function readAnswer(d: Def, t: string, today: string): { v?: unknown; pro
   if ((d.unit === '%' || d.unit === '% a year') && v >= 100) return { problem: 'Under 100%' };
   if (d.most !== undefined && v > d.most) {
     // A tenure in years typed as months: say so, with the years it comes to.
-    const months = d.unit === 'years' && v % 12 === 0 && v / 12 <= d.most ? `. If you meant ${v} months, type ${v / 12}` : '';
+    // Whole years only here, so a part year names the whole years either side (99 months: 8.25 years, type 8 or 9).
+    const y = v / 12, months = d.unit !== 'years' || y > d.most ? '' : Number.isInteger(y) ? `. If you meant ${v} months, type ${y}` : `. If you meant ${v} months, that is ${+y.toFixed(2)} years: type ${Math.floor(y) || 1} or ${Math.ceil(y)}`;
     return { problem: `At most ${d.most} ${d.unit ?? ''}`.trim() + months, now: true };
   }
   // A count is never rounded without a word (EDGE2, UX-49.3): 2.5 years is said, with the whole numbers either side.

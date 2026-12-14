@@ -10,6 +10,11 @@
  * 3. the estimate's case Rahul met (a new house in Mumbai, G+1, 500 sq ft, 2 BHK, Luxury) says the engine's reason
  *    where the figure goes and its button opens the area; the same at 800 sq ft gives a figure.
  *
+ * 4. (EDGE2, ledger UX-49.2) every box of a known kind is given, as it is typed and before it is left, the figure that
+ *    alone makes the case absurd (a rate of 300%, a tenure of 0 or 99 years, sales of ₹1, half a floor, ₹10¹⁴), and a
+ *    line at that box (`data-sense`) must say it; one money box a tool reads "1 crore 20 lakh", "1,50,000/-" and
+ *    "25 lakhs only" with no "Not understood"; and G+1 on 500 sq ft says "Too small" at the area box as it is typed.
+ *
  * A swallowed reason fails the build (CI, after the smoke check). Run: npm run edge [-- /estimate/ ...]
  */
 import { launch } from './browser.mjs';
@@ -21,6 +26,50 @@ const tools = only.length ? only : TOOLS;
 // The worst a box is given: blank, zero, negative, huge, words, lakh-crore words, a decimal, pasted commas.
 const WORST = ['', '0', '-5', '999999999999999', 'abc', '1.5 crore', '2.5', '12,34,56,789'];
 const found = [];
+// The figure that alone makes a box's case absurd, by the box's id (the kinds in site/src/sense.ts).
+const ABSURD = [
+  [/rate/i, '300'], [/^(years-in|fld-years)$|^cell-years-/, '99'], [/tenure$/, '0'], [/holiday$|moratorium$/, '2.5'],
+  [/-count$|^(fld-floors|fld-basements|fld-workers)$/, '2.5'], [/growth/i, '500'], [/^fld-variablePct$|^cell-margin-/, '120'],
+  [/^fld-cost-|-sales$|^fld-proj-est$|^cell-value-|^cell-wanted-|^(fld-fd-amount|fld-tl-amount|fld-amount)$|^loan-\d+-amount$/, '1'],
+  [/^fld-cma-(?!name$|lender$|preparedBy$)|^fld-proj-last-|^cell-(profit|priorProfit|depreciation|itrTax|takeHome)-/, '1,00,00,00,00,00,000'],
+];
+const absurdOf = (id) => ABSURD.find(([re]) => re.test(id))?.[1];
+const WORDS = ['1 crore 20 lakh', '1,50,000/-', '25 lakhs only'];
+
+/** The words said at a box now: what its aria-describedby points to, or a line marked data-sense next to it. */
+async function senseNear(page, id) {
+  return page.evaluate((id) => {
+    const el = document.getElementById(id);
+    if (!el) return null;
+    const pick = (n) => (n?.matches('[data-sense]') ? n : n?.querySelector('[data-sense]'));
+    for (const d of (el.getAttribute('aria-describedby') ?? '').split(/\s+/).filter(Boolean)) {
+      const s = pick(document.getElementById(d));
+      if (s?.textContent.trim()) return s.textContent.trim();
+    }
+    let p = el.parentElement;
+    for (let i = 0; i < 4 && p; i++, p = p.parentElement) {
+      const s = [...p.querySelectorAll('[data-sense]')].find((x) => x.textContent.trim());
+      if (s) return s.textContent.trim();
+    }
+    return '';
+  }, id);
+}
+/** What a box says once left: its own words and those beside it, for "Not understood". */
+const aroundOf = (page, id) => page.evaluate((id) => {
+  let p = document.getElementById(id)?.parentElement;
+  for (let i = 0; i < 2 && p?.parentElement; i++) p = p.parentElement;
+  return p?.textContent ?? '';
+}, id);
+/** Types into a box as a person does, without leaving it: `input` only, so nothing is committed. */
+async function typeOnly(page, id, value) {
+  await page.evaluate(([id, value]) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), 'value')?.set?.call(el, value);
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+  }, [id, value]);
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+}
 
 /** What the page says now, judged: a list of faults, empty when it shows a figure or a reason. */
 async function judge(page) {
@@ -75,7 +124,12 @@ async function estimateCase(page, base, area) {
   const next = async () => { await page.getByTestId('est-next').first().click(); await page.waitForTimeout(250); };
   await tap('fld-work-build'); await next();
   await tap('fld-city-mumbai'); await next();
-  await tap('fld-floors-2'); await page.fill('#fld-carpet', area); await page.press('#fld-carpet', 'Tab'); await tap('fld-bhk-2'); await next();
+  await tap('fld-floors-2'); await page.fill('#fld-carpet', area);
+  const sense = await senseNear(page, 'fld-carpet');
+  if (area === '500' && !/Too small for 2 floors/.test(sense ?? '')) found.push(`/estimate/: G+1 on 500 sq ft is not said at the area box as it is typed ("${sense}")`);
+  await page.press('#fld-carpet', 'Tab'); await tap('fld-bhk-2'); await next();
+  // A box that says its figure is wrong holds the step once ("Carry on anyway"); a second tap carries on.
+  if (!(await page.locator('label[for="fld-level-5"]').first().isVisible())) await next();
   await tap('fld-level-5'); await next();
   for (let i = 0; i < 4 && await page.getByTestId('est-next').count(); i++) await next();
   await page.waitForFunction(() => !/Working it out/.test(document.querySelector('[data-testid="est-verdict"]')?.textContent ?? 'Working it out'), null, { timeout: 8000 }).catch(() => {});
@@ -106,7 +160,28 @@ for (const path of tools) {
     }
     await put(page, id, value);
   }
-  console.log(`${path}: ${boxes.length} boxes, ${tried} inputs tried`);
+  // EDGE2: the absurd figure is said at its box as it is typed.
+  let said = 0, words = false;
+  for (const { id, value } of boxes) {
+    const absurd = absurdOf(id);
+    if (absurd !== undefined) {
+      await typeOnly(page, id, absurd);
+      const t = await senseNear(page, id);
+      if (t) said++; else v(`${id} typed "${absurd}": nothing said at the box`);
+      await put(page, id, value);
+    }
+    if (!words && /^(fld-cost-|fld-cma-[a-z0-9]+-sales$|fld-proj-last-sales$|fld-tl-amount$|fld-amount$|loan-0-amount$|fld-fd-amount$|cell-value-)/.test(id)) {
+      words = true;
+      for (const w of WORDS) {
+        await put(page, id, w);
+        await page.evaluate((id) => document.getElementById(id)?.blur(), id);
+        await page.waitForTimeout(80);
+        if (/Not understood/i.test(await aroundOf(page, id))) v(`${id} = "${w}": not read`);
+      }
+      await put(page, id, value);
+    }
+  }
+  console.log(`${path}: ${boxes.length} boxes, ${tried} inputs tried, ${said} absurd figures said at their box${words ? ', lakh and crore words read' : ''}`);
   if (path === '/estimate/') {
     const small = await estimateCase(page, BASE, '500');
     if (!/larger built-up area/.test(small)) v(`G+1 on 500 sq ft: the engine's reason is not said where the figure goes ("${small.slice(0, 120)}")`);

@@ -92,7 +92,8 @@ function useBox(q: Question, d: Def, today: string, put: SheetProps['put']) {
   const live = d.type === 'money' || d.type === 'num' ? senseAt(cellId(key(q)), value) : undefined;
   const said = bad ?? (live?.level === 'wrong' ? live.text : undefined);
   return {
-    v, bad: said, sense: live && (bad ? undefined : live.level), check: !said && live?.level === 'check' ? live.text : undefined, value,
+    v, bad: said, // The box's own limit ("At most 30 years. If you meant 99 months…") on a figure the sense also finds absurd is that sense, said once.
+    sense: live && (bad ? 'wrong' as const : live.level), check: !said && live?.level === 'check' ? live.text : undefined, value,
     onInput: (ev: Event) => {
       const el = ev.target as HTMLInputElement, raw = el.value;
       // A date or a month takes its dashes as the digits come (EL-10 point 1, EL-28 point 5; held by tests/date-mask.test.ts).

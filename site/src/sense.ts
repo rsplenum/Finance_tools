@@ -6,15 +6,15 @@ import { senseOf, type Sense, type SenseKind } from '../../engine/sense';
  * which says a figure past ₹10 lakh crore. The words come from the engine (`engine/sense.ts`); a box only shows them.
  */
 const KINDS: [RegExp, SenseKind][] = [
-  [/^(fld-fd-rate|fld-tl-rate|fld-rate|fld-wcRate|fld-proj-tlRate|fld-proj-wcRate|in-fld-dscr-partners-rate)$|^cell-rate-/, 'rate'],
+  [/^(fld-fd-rate|fld-tl-rate|fld-rate|fld-wcRate|fld-proj-tlRate|fld-proj-wcRate|in-fld-dscr-partners-rate)$|^cell-rate-|^loan-\d+-rate$/, 'rate'],
   [/^(fld-fd-growth|fld-proj-growth)$|^cell-(stepPct|downPct)-/, 'growth'],
   [/^fld-variablePct$|^cell-margin-/, 'share'],
   [/^fld-salesGrowth$/, 'growth'],
   [/^(years-in|fld-years)$|^cell-years-/, 'years'],
-  [/^fld-tenure$/, 'months'],
-  [/^(repay-holiday|fld-holiday|fld-tl-moratorium)$/, 'holiday'],
+  [/^fld-tenure$|^loan-\d+-tenure$/, 'months'],
+  [/^(repay-holiday|fld-holiday|fld-tl-moratorium)$|^loan-\d+-holiday$/, 'holiday'],
   [/-count$|^(fld-floors|fld-basements|fld-workers)$/, 'count'],
-  [/^(fld-fd-amount|fld-tl-amount|fld-amount)$|^cell-wanted-/, 'positive'],
+  [/^(fld-fd-amount|fld-tl-amount|fld-amount)$|^cell-wanted-|^loan-\d+-amount$/, 'positive'],
   [/^fld-cost-|^fld-cma-[a-z0-9]+-sales$|^(fld-proj-last-sales|fld-proj-est)$|^cell-value-/, 'big'],
   [/^fld-cma-[a-z0-9]+-|^fld-proj-last-|^cell-(profit|priorProfit|depreciation|itrTax|takeHome)-/, 'amount'],
 ];

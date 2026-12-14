@@ -10,6 +10,7 @@ import { monthsFrom } from '../../../engine/loan';
 import { rs } from '../../../engine/util';
 import { MAIN, QUIET } from '../worked/parts';
 import { keepYears } from '../fields';
+import { senseAt, type Sense } from '../sense';
 import { amountOf, loanRead, monthShort, yearsOf, type State } from './model';
 import { termWords } from './rounds';
 import {
@@ -24,8 +25,13 @@ const L = N.loans, R = N.repay;
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const BOX = 'min-h-12 w-full min-w-0 rounded-control border bg-field text-lg font-semibold text-ink num outline-none focus:border-focus focus:ring-2 focus:ring-focus';
 const edge = (bad?: string) => (bad ? 'border-bad' : 'border-edge');
-const Said = ({ id, bad, read }: { id: string; bad?: string; read?: string }) =>
-  <p id={id} aria-live="polite" class={`min-h-5 text-sm ${bad ? 'font-medium text-bad' : 'text-ink-muted'}`}>{bad ?? read ?? ''}</p>;
+/** What a figure typed so far says at its box (EDGE2): wrong in red with the box, a check in amber that never blocks. */
+const wrongOf = (bad: string | undefined, live?: Sense) => bad ?? (live?.level === 'wrong' ? live.text : undefined);
+const Said = ({ id, bad, read, live }: { id: string; bad?: string; read?: string; live?: Sense }) => {
+  const said = wrongOf(bad, live), check = !said && live?.level === 'check' ? live.text : undefined;
+  return <p id={id} aria-live="polite" data-sense={!bad && live && (said || check) ? live.level : undefined}
+    class={`min-h-5 text-sm text-pretty ${said ? 'font-medium text-bad' : check ? 'text-warn' : 'text-ink-muted'}`}>{said ?? check ?? read ?? ''}</p>;
+};
 
 /** A month picked as a month and a year, so nothing typed can be misread; empty until both are picked. */
 function MonthPick({ id, label, value, from, to, bad, onChange }: { id: string; label: string; value: string; from: number; to: number; bad?: string; onChange: (v: string) => void }) {
@@ -65,14 +71,15 @@ function Chips<T extends string>({ id, label, value, options, bad, onPick }: { i
 
 /** A figure in a box: rupees before it or a unit after; what it reads as, or what is wrong, under it. */
 function Figure({ id, label, value, unit, bad, read, onInput }: { id: string; label: string; value: string; unit: '₹' | '%'; bad?: string; read?: string; onInput: (v: string) => void }) {
+  const live = senseAt(id, value, undefined, unit), wrong = wrongOf(bad, live);
   return <div class="grid min-w-0 gap-1">
     <label for={id} class="text-sm font-medium text-ink">{label}</label>
     <div class="relative">
       <span aria-hidden="true" class={`pointer-events-none absolute inset-y-0 flex items-center text-lg text-ink-muted ${unit === '₹' ? 'left-3' : 'right-3'}`}>{unit}</span>
-      <input id={id} data-testid={id} type="text" autoComplete="off" value={value} aria-invalid={!!bad} aria-describedby={`${id}-said`}
-        onInput={(e) => onInput((e.currentTarget as HTMLInputElement).value)} class={`${BOX} ${edge(bad)} ${unit === '₹' ? 'pr-3 pl-9' : 'pr-9 pl-3'}`} />
+      <input id={id} data-testid={id} type="text" autoComplete="off" value={value} aria-invalid={!!wrong} aria-describedby={`${id}-said`}
+        onInput={(e) => onInput((e.currentTarget as HTMLInputElement).value)} class={`${BOX} ${edge(wrong)} ${unit === '₹' ? 'pr-3 pl-9' : 'pr-9 pl-3'}`} />
     </div>
-    <Said id={`${id}-said`} bad={bad} read={read} />
+    <Said id={`${id}-said`} bad={bad} read={read} live={live} />
   </div>;
 }
 
@@ -106,31 +113,32 @@ const read$ = (t: string) => { const n = amountOf(t); return n !== undefined && 
 
 /** Whole months, with a step down and up: the holiday, on a card or for the new loan. */
 function Stepper({ id, label, value, bad, less, more, unit, onChange }: { id: string; label: string; value: string; bad?: string; less: string; more: string; unit: string; onChange: (v: string) => void }) {
-  const h = Number(value) || 0, step = (d: number) => onChange(String(Math.max(0, h + d)));
+  const h = Number(value) || 0, step = (d: number) => onChange(String(Math.max(0, h + d))), live = senseAt(id, value), wrong = wrongOf(bad, live);
   const round = 'inline-flex size-12 shrink-0 items-center justify-center rounded-full border border-edge bg-field text-2xl text-ink hover:bg-ink/6 disabled:opacity-40';
   return <div class="grid min-w-0 gap-1">
     <label for={id} class="text-sm font-medium text-ink">{label}</label>
     <div class="flex items-center gap-2">
       <button type="button" data-testid={`${id}-less`} aria-label={less} disabled={h <= 0} onClick={() => step(-1)} class={round}>−</button>
-      <input id={id} data-testid={id} type="text" inputMode="numeric" autoComplete="off" value={value} placeholder="0" aria-invalid={!!bad} aria-describedby={`${id}-said`}
-        onInput={(e) => onChange((e.currentTarget as HTMLInputElement).value)} class={`${BOX} ${edge(bad)} w-20 px-3 text-center`} />
+      <input id={id} data-testid={id} type="text" inputMode="numeric" autoComplete="off" value={value} placeholder="0" aria-invalid={!!wrong} aria-describedby={`${id}-said`}
+        onInput={(e) => onChange((e.currentTarget as HTMLInputElement).value)} class={`${BOX} ${edge(wrong)} w-20 px-3 text-center`} />
       <button type="button" data-testid={`${id}-more`} aria-label={more} onClick={() => step(1)} class={round}>+</button>
       <span class="text-base text-ink-muted">{unit}</span>
     </div>
-    <Said id={`${id}-said`} bad={bad} />
+    <Said id={`${id}-said`} bad={bad} live={live} />
   </div>;
 }
 
 /** Whole months typed in a box: the tenure of a running loan. */
 function Months({ id, label, value, bad, onInput }: { id: string; label: string; value: string; bad?: string; onInput: (v: string) => void }) {
+  const live = senseAt(id, value), wrong = wrongOf(bad, live);
   return <div class="grid min-w-0 gap-1">
     <label for={id} class="text-sm font-medium text-ink">{label}</label>
     <div class="relative">
-      <input id={id} data-testid={id} type="text" inputMode="numeric" autoComplete="off" value={value} aria-invalid={!!bad} aria-describedby={`${id}-said`}
-        onInput={(e) => onInput((e.currentTarget as HTMLInputElement).value)} class={`${BOX} ${edge(bad)} pr-20 pl-3`} />
+      <input id={id} data-testid={id} type="text" inputMode="numeric" autoComplete="off" value={value} aria-invalid={!!wrong} aria-describedby={`${id}-said`}
+        onInput={(e) => onInput((e.currentTarget as HTMLInputElement).value)} class={`${BOX} ${edge(wrong)} pr-20 pl-3`} />
       <span aria-hidden="true" class="pointer-events-none absolute inset-y-0 right-3 flex items-center text-base text-ink-muted">{L.months}</span>
     </div>
-    <Said id={`${id}-said`} bad={bad} />
+    <Said id={`${id}-said`} bad={bad} live={live} />
   </div>;
 }
 
@@ -206,7 +214,7 @@ export function LoansAsk({ cards: given, now, label, onDone, tid = 'ask-next', b
 export function YearsAsk({ s, now, mine, label, onDone, tid = 'ask-next', bare = false }: { s: State; now: string; mine: boolean; label: string; tid?: string; bare?: boolean; onDone: (a: YearsAnswer) => void }) {
   const [a, setA] = useState<YearsAnswer>(() => yearsAnswerOf(s, mine)), [tried, setTried] = useState(false);
   const problems = yearsProblems(a), bad = (f: keyof YearsAnswer) => (tried ? problems.find((p) => p.at === f)?.text : undefined);
-  const h = Number(a.holiday) || 0, n = Number(a.years);
+  const h = Number(a.holiday) || 0, n = Number(a.years), yLive = senseAt('years-in', a.years), yWrong = wrongOf(bad('years'), yLive);
   const drawn = /^\d{4}-\d{2}$/.test(s.loan.disbursed) ? s.loan.disbursed : now;
   const laid = problems.length ? undefined : yearsOf(writeYears({ ...s, loan: { ...s.loan, disbursed: drawn } }, a));
   const done = () => { if (problems.length) { setTried(true); return; } onDone(a); };
@@ -214,9 +222,9 @@ export function YearsAsk({ s, now, mine, label, onDone, tid = 'ask-next', bare =
     <div class="grid gap-3 rounded-card border border-line bg-field px-4 py-3">
       <div class="grid min-w-0 gap-1">
         <label for="years-in" class="text-sm font-medium text-ink">{R.years}</label>
-        <input id="years-in" data-testid="years-in" type="text" inputMode="decimal" autoComplete="off" value={a.years} aria-invalid={!!bad('years')} aria-describedby="years-in-said"
-          onInput={(e) => setA({ ...a, years: (e.currentTarget as HTMLInputElement).value })} class={`${BOX} ${edge(bad('years'))} max-w-40 px-3`} />
-        <Said id="years-in-said" bad={bad('years')} read={n > 0 ? R.yearsRead(termWords(Math.round(n * 12))) : undefined} />
+        <input id="years-in" data-testid="years-in" type="text" inputMode="decimal" autoComplete="off" value={a.years} aria-invalid={!!yWrong} aria-describedby="years-in-said"
+          onInput={(e) => setA({ ...a, years: (e.currentTarget as HTMLInputElement).value })} class={`${BOX} ${edge(yWrong)} max-w-40 px-3`} />
+        <Said id="years-in-said" bad={bad('years')} live={yLive} read={n > 0 ? R.yearsRead(termWords(Math.round(n * 12))) : undefined} />
       </div>
       <Stepper id="repay-holiday" label={R.holiday} value={a.holiday} bad={bad('holiday')} less={R.less} more={R.more} unit={R.months} onChange={(v) => setA({ ...a, holiday: v })} />
       {h > 0 && <Chips id="repay-interest" label={R.holidayInterest} value={a.holidayInterest} bad={bad('holidayInterest')}
