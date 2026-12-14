@@ -29,3 +29,5 @@ Carried:
   - SHOULD: "Term deposits" on a Form III that prints only "Current liabilities" and "Term liabilities" (no "Liabilities") has no side and waits; take the side from those headings.
   - MINOR: "Total inventory" on Form III waits to be placed; add it to the forms' totals or ignore list.
   - MINOR: the template's "Instalments of term loans due within one year" line names `tlDue12` as its head, though the reader also counts it in the term loans (as the round trip intends); its label in the code only.
+
+End: merged #585, the CMA reads the accountant's own CMA workbook (Forms II and III, the audited years with the estimate and the projection, each figure with its sheet, cell and heading, counted once ticked) and offers a blank CMA workbook to fill. Carried: the points above, and CMA4's Tandon and drawing power. For Rahul: open the CMA, try "Download a blank CMA workbook", fill a year and read it back; say if a CA's real workbook (fictional figures) has lines it leaves to place by hand.
