@@ -183,11 +183,11 @@ export const pensionKeepWords = (p: NonNullable<Eligibility['pension']>) => p.ow
   : `The applicant keeps ${rs(p.keep)} a month: ${TAKE_HOME.pct}% of the pension before tax, up to ${lakhCrore(TAKE_HOME.upToYear, { about: false })} a year of it, and ${rs(TAKE_HOME.aboveMonth)} a month above that; the running EMIs and the new one may use the rest after its tax.`;
 
 /** Nothing counts (the engine's `nothingCounts`: every line cash, unticked or future rent away from home): only the
- * causes this case has are said, so a pension, which asks no ticks, is never told to tick two boxes (COPY8). */
+ * causes this case has are said, so a case of cash income alone is never told to tick two boxes (COPY8). */
 export function nothingLine(e: Eligibility, v: Voice = 'paper'): string {
   const has = (o: CountedLine['out']) => e.lines.some((l) => l.out === o);
   const why = [
-    ...(has('unticked') ? ['an income counts only once both its boxes are ticked: a record proves it, and it will go on'] : []),
+    ...(has('unticked') ? ['an income counts only once both its boxes are ticked (a record proves it, and it will go on)'] : []),
     ...(has('cash') ? ['cash income never counts'] : []),
     ...(has('notHome') ? [v === 'page' ? 'future rent counts only when you live in a home you own' : 'future rent counts only when the applicants live in a home they own'] : []),
   ];

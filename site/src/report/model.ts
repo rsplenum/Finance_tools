@@ -1654,7 +1654,7 @@ export const applySolution = (s: ReportState, card: FixCard) => applyWay(s, { ch
 
 // ---- The check that makes it work (MEND1, D-UX-438): the count, the cause on the DSCR chart; engine/mend.ts ----
 
-/** The head of Make it work: how many benchmarks miss and when cash runs out, the DSCR by year against the lowest year's
+/** The head of Make it work: how many benchmarks are missed and when cash runs out, the DSCR by year against the lowest year's
  * level, and the cause of the weakest year in a line, its shortfall in rupees. Every figure is the engine's. */
 export interface MendView { count: string; bars: Bar[]; level: number; cause?: CauseView }
 let mended: { on: string; v: MendView | undefined } | undefined;

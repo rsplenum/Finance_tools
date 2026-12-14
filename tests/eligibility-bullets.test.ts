@@ -152,7 +152,7 @@ describe('the voice: the page says "your", the document "the applicant’s" (COP
     expect(page.map((n) => n.replaceAll('your ', 'the applicant’s '))).toEqual(paper);
     expect(page.join(' ')).not.toMatch(/applicant/);
   });
-  it('nothing counts: only the causes this case has, and a pension is never told to tick two boxes it has not got', () => {
+  it('nothing counts: only the causes this case has, and cash income alone is never told to tick two boxes', () => {
     const cash = eligibility({ loan: 'home', purpose: 'ready', today: '2026-12-06', joint: false, applicants: [{ age: 40, incomes: [{ kind: 'cash', amount: 500000 }] }], running: 0, anyRunning: false, ratePct: 8.5 });
     expect(cash.nothingCounts).toBe(true);
     expect(nothingLine(cash, 'page')).toBe('A lender counts none of the income given: cash income never counts. Add an income that bank entries, Form 26AS or an agreement prove.');
