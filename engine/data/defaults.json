@@ -15,13 +15,14 @@
     },
     {
       "id": "target",
-      "what": "The lender's target",
+      "what": "The benchmarks",
       "value": {
         "average": 1.5,
         "minimum": 1.25
       },
       "shown": "Average 1.50, lowest year 1.25",
       "why": "The commonly quoted examples (benchmarks in dscr.json); each lender sets its own",
+      "paper": "The figures lenders most often quote",
       "reason": "The figures lenders most often quote; each lender sets its own."
     },
     {
@@ -30,6 +31,7 @@
       "value": 31.2,
       "shown": "31.2%, a firm's: 30% and the 4% cess, with its 12% surcharge above ₹1 crore of profit",
       "why": "A firm or LLP pays 30% and the 4% cess, 31.2%, and above ₹1,00,00,000 of profit a 12% surcharge as well, 34.944%, with marginal relief just above the line (Part III of the First Schedule to the Finance Act, 2026, Paragraphs C and F; engine/data/tax.json, firm), so the surcharge is added there (row CONV4, 12-12-2026). A proprietor pays less on a small profit, and more on each rupee above ₹50 lakh, where their surcharge starts; a company on the concessional rate pays 25.168%. Say who the borrower is to work out the tax for that borrower",
+      "paper": "A firm or LLP pays 30% and the 4% cess, 31.2%, and above ₹1,00,00,000 of profit a 12% surcharge as well, 34.944%, with marginal relief just above the line (Part III of the First Schedule to the Finance Act, 2026, Paragraphs C and F), so the surcharge is added there. A proprietor pays less on a small profit, and more on each rupee above ₹50 lakh, where their surcharge starts; a company on the concessional rate pays 25.168%",
       "reason": "A firm's rate, its surcharge above ₹1 crore: say who the borrower is for their own tax."
     },
     {
@@ -38,6 +40,7 @@
       "value": "new-regime",
       "shown": "The new regime's slab rates, on the business's profit as the only income",
       "why": "Other income would put the profit in higher slabs, and the old regime (with deductions) is not offered: type a rate if either applies",
+      "paper": "The new regime’s slabs, on the business’s profit alone: other income would put the profit in higher slabs",
       "brief": "The new regime's slabs",
       "reason": "The new regime is the default; other income would raise the rate.",
       "page": "dscr; report, cma, projections as noRate",
@@ -88,6 +91,7 @@
       "value": "with-sales",
       "shown": "This year's, growing with sales each year, on top of this loan's interest",
       "why": "More sales tie up more money in stock and debtors, so the working-capital limit and its interest grow too; holding it flat would overstate the cover. Choose Same every year in Professional mode if the limit is fixed",
+      "paper": "More sales tie up more money in stock and debtors, so the working-capital limit and its interest grow too; holding it flat would overstate the cover",
       "brief": "Grows with sales",
       "reason": "More sales tie up more stock and debtors, so the limit and its interest grow too.",
       "decided": "The owner's point 5 for DSCR row C (21-11-2026): working-capital interest grows with sales unless told otherwise"
@@ -96,8 +100,9 @@
       "id": "interestNone",
       "what": "Interest on working capital",
       "value": 0,
-      "shown": "None: the profit asked on the first screen is before all interest",
+      "shown": "None: the profit given is before all interest",
       "why": "Give the interest on a cash credit or overdraft in Professional mode, if the business pays it",
+      "paper": "No interest on a cash credit or overdraft was given",
       "brief": "None",
       "reason": "The profit asked is before all interest; give a cash credit’s interest in Professional mode."
     },
@@ -145,6 +150,7 @@
       "value": "subordinated",
       "shown": "Kept in the business until this loan is repaid (subordinated)",
       "why": "A usual condition of a term loan. If any are repaid sooner, add the repayments in Professional mode",
+      "paper": "A usual condition of a term loan",
       "brief": "Kept in till repaid",
       "reason": "A usual condition of a term loan.",
       "decided": "The owner's answer of 11-10-2026 (D-UX-47)"
@@ -155,6 +161,7 @@
       "value": "all-term-loans",
       "shown": "All of it taken as interest on term loans",
       "why": "Accounts often show one finance cost. Taken as term-loan interest, it is added back and also counted in the debt service: that lowers a DSCR above 1 and never turns a year that falls short into one that passes. Type the term-loan part of each year to count it exactly",
+      "paper": "Accounts often show one finance cost. Taken as term-loan interest, it is added back and also counted in the debt service: that lowers a DSCR above 1 and never turns a year that falls short into one that passes",
       "brief": "All as term-loan interest",
       "reason": "Accounts often show one finance cost; read this way, the DSCR errs low.",
       "decided": "Claude, for DSCR row B (21-11-2026): the reading that errs low, as the money rules ask; the owner may overrule"
@@ -184,6 +191,7 @@
       "value": "in-use",
       "shown": "Something already in use: the holiday's interest is a cost of its years",
       "why": "Not said, so the holiday's interest is taken as a cost of the business in the years it falls in. When the loan buys an asset first put to use after the holiday, the law adds that interest to the asset's cost and allows it only through depreciation (section 36(1)(iii) of the 1961 Act, its proviso), which raises the tax in the holiday's years: pick that under More options",
+      "paper": "Not said, so the holiday’s interest is taken as a cost of the business in the years it falls in. When the loan buys an asset first put to use after the holiday, the law adds that interest to the asset’s cost and allows it only through depreciation (section 36(1)(iii) of the 1961 Act, its proviso), which raises the tax in the holiday’s years",
       "brief": "Something already in use",
       "reason": "Not said, so the holiday's interest counts as a cost in the years it falls in.",
       "decided": "Rahul, 29-11-2026 (DSCR8 Q3): asked under More options, stated as an asset already in use when not answered"
@@ -194,6 +202,7 @@
       "value": "once",
       "shown": "Whole, in the month first drawn",
       "why": "Not said, so the whole loan is taken as drawn in its first month, with interest on all of it through the holiday. A loan drawn in stages bears less interest in the holiday: add its later draws under More options",
+      "paper": "Not said, so the whole loan is taken as drawn in its first month, with interest on all of it through the holiday",
       "brief": "Whole, at once",
       "reason": "Not said, so the whole loan is taken as drawn in its first month.",
       "decided": "Rahul, 29-11-2026 (DSCR8 Q5): draws in stages under More options, one draw the stated assumption"
@@ -204,6 +213,7 @@
       "value": "carried",
       "shown": "Set off against later profit before it is taxed, each return filed in time",
       "why": "A business loss is set off against business profit for the eight years after the year it arose; depreciation a loss leaves unabsorbed is carried with no time limit (Income-tax Act, 2025, sections 112 and 33(11); the 1961 Act's sections 72 and 32(2) for the years to 2025-26). A business loss is carried only when its year's return is filed by the due date. A closely held company's business loss lapses once those who held 51% of its votes in the loss year no longer do (section 119(3); the 1961 Act's section 79): if yours changed hands, leave that loss out. A business taxed on presumptive income (section 58; the 1961 Act's sections 44AD and 44ADA) is not worked here: its depreciation counts as allowed already, so none is left unabsorbed, and whether a business loss carried in is set off against that income is argued both ways. The whole profit is taken as the business’s unless you say how much of it is rent or interest: a business loss is set off only against the business’s own profit, and depreciation left unabsorbed against any income (section 112(3); the 1961 Act’s section 72(1))",
+      "paper": "A business loss is set off against business profit for the eight years after the year it arose; depreciation a loss leaves unabsorbed is carried with no time limit (Income-tax Act, 2025, sections 112 and 33(11); the 1961 Act's sections 72 and 32(2) for the years to 2025-26). A business loss is carried only when its year's return is filed by the due date. A closely held company's business loss lapses once those who held 51% of its votes in the loss year no longer do (section 119(3); the 1961 Act's section 79). A business taxed on presumptive income (section 58; the 1961 Act's sections 44AD and 44ADA) is not worked here: its depreciation counts as allowed already, so none is left unabsorbed, and whether a business loss carried in is set off against that income is argued both ways. The whole profit is taken as the business’s, none of it rent or interest: a business loss is set off only against the business’s own profit, and depreciation left unabsorbed against any income (section 112(3); the 1961 Act’s section 72(1))",
       "brief": "Set off later",
       "reason": "The tax law lets a loss lower later years' tax, when each return is filed in time.",
       "decided": "Rahul's word for TAX1, 27-11-2026 (D-POL-28): losses carried forward as the tax law allows, in every tool"
@@ -214,6 +224,7 @@
       "value": "none",
       "shown": "None",
       "why": "A loss carried in lowers the tax and raises the DSCR, so none is taken unless you enter it under More options, with the year it arose",
+      "paper": "A loss carried in lowers the tax and raises the DSCR; none was given",
       "brief": "None",
       "reason": "A loss carried in from earlier years would lower the tax, so none is taken unless you enter it.",
       "decided": "Rahul's word for TAX1, 27-11-2026 (D-POL-28)"
@@ -225,6 +236,7 @@
       "value": 0,
       "shown": "None taken out: the whole profit after tax counts as cash for the loan",
       "why": "A proprietor lives on what the business makes, and money taken home cannot repay a loan; it comes off the cash available on its own line, never off the profit or the tax. None is taken unless you type it under More options",
+      "paper": "A proprietor lives on what the business makes, and money taken home cannot repay a loan; it comes off the cash available on its own line, never off the profit or the tax. None was given",
       "brief": "None taken out",
       "reason": "Most proprietors take some money home to live on, which lowers the cash for the loan; type it if you do.",
       "decided": "Rahul, D-POL-52 (asked of the user) and D-POL-54 (out of cash, never the profit); DRAW2, 05-12-2026"
@@ -234,8 +246,9 @@
       "page": "dscr",
       "what": "A proprietor’s drawings",
       "value": "flat",
-      "shown": "The month’s figure you typed, twelve months in every year, the first year’s too; out of the cash for the loan, never a cost or a saving of tax",
+      "shown": "The month’s figure given, twelve months in every year, the first year’s too; out of the cash for the loan, never a cost or a saving of tax",
       "why": "No rise is assumed, as on the project report (report.json drawingsFlat, DRAW): what an owner takes may grow with prices and the family, and more taken lowers the cash and the DSCR in the later years; type the figure you expect to need. The whole of a part first year counts, as its income does (D-POL-05)",
+      "paper": "No rise is assumed: what an owner takes may grow with prices and the family, and more taken lowers the cash and the DSCR in the later years. The whole of a part first year counts, as its income does",
       "brief": "Flat, as typed",
       "reason": "Kept flat: if you will take more later, those years’ DSCR is lower.",
       "decided": "Claude for DRAW2 (05-12-2026), the report’s drawingsFlat carried to the DSCR"
@@ -251,21 +264,21 @@
       "reason": "Most businesses pay their dues on time and pay partners within the limits; either one unmet raises the tax.",
       "decided": "Claude, for LAW1 (29-11-2026): T6 and T13 of docs/LAWS-DRAFT.md, said where no tool asks them yet; the 2025 Act's sections from the Bill as passed by the Lok Sabha (S1), the 1961 Act's to confirm",
       "partnersGiven": {
-        "shown": "The profit as the books give it, with the firm’s partners’ pay and interest as you gave them: ₹{added} over the years above the Act’s limits, added back for the tax; taxes, duties and the employer’s provident fund and gratuity dues paid by the return’s due date",
-        "brief": "Partners as you gave them",
+        "shown": "The profit as the books give it, with the firm’s partners’ pay and interest as given: ₹{added} over the years above the Act’s limits, added back for the tax; taxes, duties and the employer’s provident fund and gratuity dues paid by the return’s due date",
+        "brief": "Partners as given",
         "reason": "The partners’ figures are yours; most businesses pay their dues on time, and a due unpaid at the return’s date raises the tax."
       },
       "duesGiven": {
-        "shown": "The profit as the books give it, with the dues unpaid at the return’s date as you gave them: ₹{dues} for {owed}, deducted for the tax {paid}; a firm’s partners’ interest and pay within the Act’s limits",
-        "brief": "Dues as you gave them",
+        "shown": "The profit as the books give it, with the dues unpaid at the return’s date as given: ₹{dues} for {owed}, deducted for the tax {paid}; a firm’s partners’ interest and pay within the Act’s limits",
+        "brief": "Dues as given",
         "reason": "The dues are yours; the tax deducts them only in the year they are paid.",
         "later": "after the years shown",
         "in": "in {fy}",
         "decided": "Claude, for LAW1c (13-12-2026): T6 asked as one sum, the year it is for and the year paid, under More options in every tool, on Rahul’s ruling of 13-12-2026 to take the recommended choice"
       },
       "bothGiven": {
-        "shown": "The profit as the books give it, with the firm’s partners’ pay and interest as you gave them (₹{added} over the years above the Act’s limits, added back for the tax) and the dues unpaid at the return’s date as you gave them: ₹{dues} for {owed}, deducted for the tax {paid}",
-        "brief": "Partners and dues as you gave them",
+        "shown": "The profit as the books give it, with the firm’s partners’ pay and interest as given (₹{added} over the years above the Act’s limits, added back for the tax) and the dues unpaid at the return’s date as given: ₹{dues} for {owed}, deducted for the tax {paid}",
+        "brief": "Partners and dues as given",
         "reason": "The partners’ figures and the dues are yours; the tax deducts the dues only in the year they are paid."
       }
     },

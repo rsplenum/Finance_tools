@@ -135,7 +135,7 @@ export function planDoc(s: PlanState, p: PlanPreview, today: string): Doc | unde
     header: `Planning estimate${owner ? ` · ${owner}` : ''}`,
     ...(needs.length ? { mark: 'Provisional' } : {}),
     footer: `Made with ${SITE_NAME} on ${dmy(today)} from the answers given; every figure worked out twice.`,
-    workbookNote: 'Each cell holds the exact figure worked out on the page, shown in whole rupees; there are no formulas.',
+    workbookNote: 'Each cell holds the exact figure, shown in whole rupees; there are no formulas.',
     ...(by || owner ? { author: by || owner } : {}),
     creator: SITE_NAME,
     parts: [

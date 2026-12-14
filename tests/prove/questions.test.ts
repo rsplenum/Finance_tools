@@ -231,9 +231,9 @@ describe('the examiner\'s questions, each on a made-up paper that must raise it 
     // Typed, the figure is a typed fact (question 4 asks that it is printed as typed) and kept flat a stated assumption
     // (question 8 asks that the paper says so).
     const typed = assumedOf({ ...inputOf(moradabadState()), drawingsMonth: 25000 });
-    expect(typed.filter((f) => f.id.startsWith('drawings')).map((f) => [f.id, f.maker, f.forms[0].slice(0, 32)])).toEqual([['drawings', 'typed', '₹25,000 a month, as typed'], ['drawingsFlat', 'assumption', 'The month’s figure you typed, th']]);
+    expect(typed.filter((f) => f.id.startsWith('drawings')).map((f) => [f.id, f.maker, f.forms[0].slice(0, 32)])).toEqual([['drawings', 'typed', '₹25,000 a month, as typed'], ['drawingsFlat', 'assumption', 'The month’s figure given, the sa']]);
     expect(raised(made({ facts: [HOLIDAY, ...typed.filter((f) => f.id.startsWith('drawings'))] }), 'typed').map((q) => q.what)).toEqual([expect.stringMatching(/^The owner’s drawings: typed ₹25,000 a month, as typed; the paper never prints it/)]);
-    expect(raised(made({ facts: [HOLIDAY, ...typed.filter((f) => f.id.startsWith('drawings'))] }), 'maker').map((q) => q.what)).toEqual([expect.stringMatching(/^The owner’s drawings: The month’s figure you typed, the same in every year.*made by a stated assumption; the paper does not say so/)]);
+    expect(raised(made({ facts: [HOLIDAY, ...typed.filter((f) => f.id.startsWith('drawings'))] }), 'maker').map((q) => q.what)).toEqual([expect.stringMatching(/^The owner’s drawings: The month’s figure given, the same in every year.*made by a stated assumption; the paper does not say so/)]);
   });
 });
 

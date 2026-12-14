@@ -4,14 +4,11 @@
  * Excel copy holds every figure as a number, never a formula (D-DOC-21). Built from the page's state and preview only:
  * the tables are the page's (model.ts), every figure the engine's.
  */
-import type { Block, Cell, Chart, Doc, Table } from '../doc/doc';
+import { paperLine, type Block, type Cell, type Chart, type Doc, type Table } from '../doc/doc';
 import { forDocument, inShort } from '../doc/doc';
 import { ALL_ANSWERED } from '../verdict';
 import { onPaper, textNeed } from '../ids';
 import { SITE_NAME } from '../site';
-import { sureLower, type Marked } from '../../../engine/sure';
-import CMA_FILE from '../../../engine/data/cma.json';
-import RATIOS_FILE from '../../../engine/data/ratios.json';
 import DSCR_FILE from '../../../engine/data/dscr.json';
 import { aheadRules, type Ahead } from '../../../engine/cma-ahead';
 import { assumptionsFor, type CmaWay } from './choices';
@@ -62,10 +59,10 @@ export function tableOf(v: ViewTable): Block[] {
 const KIND_NAME = { audited: 'Audited', estimate: 'Estimate', projection: 'Projection' } as const;
 export const fundingChart = (v: Pick<CmaView, 'funding' | 'marginPct'>): Block => ({ kind: 'chart', chart: inShort(<Chart>{
   title: 'How the working-capital gap is met', unit: '',
-  names: ['Yours', 'The bank’s'], tightName: `the ${v.marginPct}% margin short`,
+  names: ['The business’s own', 'The bank’s'], tightName: `the ${v.marginPct}% margin short`,
   // The kind of year named once above its first, never beside each (REP1: "(audited)" stood on three years and the table's head).
   rows: v.funding.map((y) => ({ label: y.year.replace(/ \([^()]*\)$/, ''), group: KIND_NAME[y.kind], values: [y.nwc, y.bank] as [number, number], texts: [y.texts.nwc, y.texts.bank] as [string, string], ...(y.short ? { tight: true } : {}) })),
-}, ', your own part (the net working capital) and the bank’s borrowing') });
+}, ', the business’s own part (the net working capital) and the bank’s borrowing') });
 
 /**
  * `ahead`: some figure of the years ahead is still the page's pencil (NEW3), so the paper says how they were carried; given
@@ -97,7 +94,7 @@ export function cmaDoc(s: CmaState, p: CmaPreview, today: string, ahead: boolean
     header: `CMA data${name ? ` · ${name}` : ''}`,
     ...(needs.length ? { mark: 'Provisional' } : {}),
     footer: `Made with ${SITE_NAME} on ${dmy(today)} from the figures entered; every figure worked out twice.`,
-    workbookNote: 'Each cell holds the exact figure worked out on the page, in whole rupees; there are no formulas.',
+    workbookNote: 'Each cell holds the exact figure, in whole rupees; there are no formulas.',
     ...(by || name ? { author: by || name } : {}),
     creator: SITE_NAME,
     parts: [
@@ -107,13 +104,10 @@ export function cmaDoc(s: CmaState, p: CmaPreview, today: string, ahead: boolean
       { name: 'Ratios', blocks: [{ kind: 'title', text: 'Ratios', small: true }, ...table('ratios'),
         // ISCR2 (D-POL-75): what the interest service cover counts, said once under the table; no pass or fail.
         ...(v.tables.find((t) => t.id === 'ratios')?.rows.some((r) => r.label.startsWith(DSCR_FILE.lender.iscr.label)) ? [{ kind: 'text', small: true, text: `${DSCR_FILE.lender.iscr.label}: the net profit with the depreciation and every interest added back, less the drawings or dividend, ÷ the term-loan and working-capital interest. ${DSCR_FILE.lender.iscr.level}.` } as Block] : []),
-        { kind: 'heading', text: 'Assumed until changed' }, { kind: 'list', items: assumptionsFor(way).map((a) => `${a.what}: ${a.shown}. ${a.why}.`) },
+        { kind: 'heading', text: 'Assumed until changed' }, { kind: 'list', items: assumptionsFor(way).map((a) => `${a.what}: ${paperLine(a.shown)}.${paperLine(a.why) ? ` ${paperLine(a.why)}.` : ''}`) },
         ...(ahead ? [{ kind: 'heading', text: 'The years ahead, carried from the latest audited year until changed' } as Block,
-          { kind: 'list', items: aheadRules(ahead === true ? undefined : ahead).map((r) => `${r.what}: ${r.shown}. ${r.why}.`) } as Block] : []),
-        // How sure the rules are (D-DATA-25, TRUST1): a mark never changes a figure.
-        { kind: 'heading', text: 'How sure the rules are' }, { kind: 'list', items: [
-          `The turnover method's shares: ${sureLower(CMA_FILE.turnover as Marked)}.`,
-          `The levels the ratios are read against: ${sureLower(RATIOS_FILE as Marked)}.`] },
+          { kind: 'list', items: aheadRules(ahead === true ? undefined : ahead).map((r) => `${r.what}: ${paperLine(r.shown)}.${paperLine(r.why) ? ` ${paperLine(r.why)}.` : ''}`) } as Block] : []),
+        // How sure each rule is (D-DATA-25) stays on the page: a lender's paper never says a rule is unchecked (D-UX-439, COPY3).
         // The accounting framework, as on the DSCR's paper (DSCR8e, D-12 point 16): the books', and the DSCR's cash the lenders' way.
         { kind: 'heading', text: 'Taken as given' }, { kind: 'list', items: [FRAMEWORK] }] },
     ],

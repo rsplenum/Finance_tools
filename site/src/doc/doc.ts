@@ -85,6 +85,13 @@ export const signed = (t: Table): Table => (t.rows.filter((r) => /^(Less|Add): /
   ? { ...t, rows: t.rows.map((r) => (/^(Less|Add): /.test(r.cells[0]?.text ?? '') ? { ...r, cells: [{ ...r.cells[0], text: r.cells[0].text.replace(/^Less: /, '− ').replace(/^Add: /, '+ ') }, ...r.cells.slice(1)] } : r)) }
   : t);
 /** A month-by-month table's bands (REP1): the holiday named once over its months, and where the instalments start. */
+/** Where on the page a user changes something ("under More options", "in Professional"): never on a lender's paper (COPY3). */
+const SCREEN = /More options|\b(?:in|under) Professional\b|first screen|on this page/;
+/** A line for a paper, from a reason or a rule written for the page: a clause after a semicolon that tells the user where
+ *  to click goes alone, a sentence that does goes whole; no closing full stop, as the builders add their own. */
+export const paperLine = (t: string) => t.replace(/\.$/, '').split(/\.\s+(?=[A-Z])/)
+  .map((s) => s.split(/;\s*/).filter((c) => !SCREEN.test(c)).join('; ')).filter(Boolean).map((s) => s.charAt(0).toUpperCase() + s.slice(1)).join('. ');
+
 export const HOLIDAY_BAND = 'The holiday: no instalment', INSTALMENTS_BAND = 'Instalments';
 /** A benchmark as a sign before its figure (REP1, say it once): "1.25 or more" reads "≥ 1.25", "5.00 or less" "≤ 5.00". */
 export const bound = (t: string) => t.replace(/^(.+?) or more$/, '≥ $1').replace(/^(.+?) or less$/, '≤ $1');

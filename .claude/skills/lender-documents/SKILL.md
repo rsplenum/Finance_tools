@@ -42,6 +42,7 @@ Ask only for facts the page does not already have (such as the borrower's name a
 
 ## Limits to know
 
+- A paper never speaks to the user or the screen (COPY3): data reasons print through `paperLine` / `paperWhy` (`doc.ts`, `dscr/document.ts`), which cut "More options", "in Professional" and "on the page"; when cutting leaves the wrong words, give the reason a `paper` wording beside `why`. How sure a rule is stays on the page. `tests/paper-words.test.ts` reads every built paper (`tests/papers.ts`); add a new paper there.
 - The PDF prints in IBM Plex Sans cut to Latin letters and "₹" (D-DOC-19), so Latin letters only. `printable()` checks what the user types; a name in Devanagari is asked for again in English letters. The Word copy keeps any letters.
 - A short table stays on one page with its heading, and a long one continues under its header. Many year columns split into tables that fit the width, in the PDF and the Word copy alike (`measure` in `pdf.ts`).
 - The Excel copy holds the engine's exact figures as numbers, with lakh and crore formats, and no formula anywhere (D-DOC-02, D-DOC-21): the reports are the business, and a sheet that works its figures out becomes a calculator for other reports. The accountant checks with their own formulas. It prints on A4, one page wide. A merged cell does not grow with its text in Excel, so `xlsx.ts` sets those rows' heights itself.

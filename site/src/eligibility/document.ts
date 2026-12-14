@@ -15,6 +15,8 @@ import { PLAN_NAME, planLine, growsShort, growsWords, vsEmiWords, bulletNotes, r
 
 /** The fact each way asks, from the data. */
 const ASKS = Object.fromEntries(WAY_RULES.map((w) => [w.id, w.asks ?? undefined])) as Partial<Record<string, keyof EligInput>>;
+/** The fact each way needs, named where it was not given (COPY3, P1-13). */
+const FACT: Record<string, string> = { step: 'The yearly step-up', down: 'The yearly step-down', balloon: 'The share left to the end', bullet: 'The sum repaid at the end' };
 /** The ways the loan allows that need a fact not given, or add nothing here: named on the paper, under the ways worked. */
 function missingWays(i: EligInput, e: Eligibility) {
   return WAYS.filter((id) => !e.ways[id] && id !== 'retire' && id !== 'ends' && (!i.loan || (loanRule(i.loan).ways as string[]).includes(id)));
@@ -123,7 +125,7 @@ export function eligibilityDoc(i: EligInput, e: Eligibility, today: string): Doc
         columns: [{ label: 'Way', wrap: 30 }, { label: 'Largest loan' }, { label: 'EMI', wrap: 24 }, { label: 'Instalments' }, { label: 'Interest in all' }, { label: 'Repaid in all' }, ...cost.heads],
         rows: [...rows.map((r) => ({ cells: [{ text: `${rowName(r)}${r.main ? ` (the answer${e.chosen ? ', as picked' : ''})` : ''}${r.way.grows && !r.main ? `. ${growsShort(r.way.grows)}` : ''}` }, money(r.way.largest),
           { text: emiWords(r.way) }, { text: String(r.way.instalments), figure: { value: r.way.instalments, kind: 'count', decimals: 0 } }, money(r.way.interest), money(r.repaid), ...cost.cells(r)] as Cell[] })),
-          ...missingWays(i, e).map((id) => ({ cells: [{ text: WAY_NAME[id] }, { text: ASKS[id] && i[ASKS[id]!] === undefined ? 'Its fact not given' : id === 'step' || id === 'down' ? 'No room at that change' : 'Adds nothing here' }, { text: WAY_HOW[id] }, ...Array.from({ length: 5 }, () => ({ text: '' }))] as Cell[] }))],
+          ...missingWays(i, e).map((id) => ({ cells: [{ text: WAY_NAME[id] }, { text: ASKS[id] && i[ASKS[id]!] === undefined ? `${FACT[id] ?? 'Its figure'}: not given` : id === 'step' || id === 'down' ? 'No room at that change' : 'Adds nothing here' }, { text: WAY_HOW[id] }, ...Array.from({ length: 5 }, () => ({ text: '' }))] as Cell[] }))],
       } },
       ...(rows.length > 2 ? [{ kind: 'text' as const, text: mapLine(rows) }] : [])] : []),
     ...(e.wanted ? [{ kind: 'text' as const, text: e.wanted.fits
@@ -150,7 +152,7 @@ export function eligibilityDoc(i: EligInput, e: Eligibility, today: string): Doc
   ] };
   const answered = asked(i, i.today ?? today);
   const answers: Part | undefined = answered.length ? { name: 'Asked', flow: true, blocks: [
-    { kind: 'heading', text: 'What we asked, and the answers given' },
+    { kind: 'heading', text: 'Facts stated by the applicant' },
     { kind: 'table', table: { columns: [{ label: 'Step', wrap: 20 }, { label: 'Asked', wrap: 34 }, { label: 'Answer', wrap: 34 }], rows: answered.map((c) => ({ cells: c.map((text) => ({ text })) })) } },
   ] } : undefined;
   return {
