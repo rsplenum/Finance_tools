@@ -24,6 +24,14 @@ Every point of every review, one line each, so none is lost and none need be sai
 | O15 | "The fixes should be shared across all modules, we don't want to waste time fixing the same things again and again" (29-11-2026). **Again**: Rahul, 28-11-2026, ENGINE1 | **Rule of LAW1 and every row after**: one shared function, one cross-tool test (`tests/law-across.test.ts`) that fails when a fix lands in one tool only; the copies folded by ENGINE1 | `loan-cash-model` carry-across table |
 
 ## Every tool
+**UX-52 (14-12-2026), Rahul in chat, on the guide links under the DSCR, project report and schedule steps.**
+
+| # | Point | Status | Reaches |
+|---|---|---|---|
+| UX-52.1 | "The space below the step by step journey should explain the things being asked. The links are cluttering the page. Find some other way to feed the links on the pages to google." | **Open, misread once**: PR #578 (closed) listed the steps; Rahul: "No no no, you misunderstood". Row HUB1 (paused) | brief-first, show-dont-tell |
+| UX-52.2 | "Stop using AI slop language. Use human language", on the page and in chat | Open with HUB1 | no-slop |
+| UX-52.3 | "There can be FAQs below but full cases report running 20 pages. You have messed up the SEO. You have messed up the UI/UX of my website." | Open: row HUB1 (paused) | brief-first, show-dont-tell |
+
 **UX-51 (13-12-2026), Rahul in chat: "Do a No-AI-Slop analysis … of the entire UI/UX and /web-design-guidelines critically analyse the current UI/UX of the website … do give the rationale behind every recognised fault and every given solution." And: "Replace AI-SLOP words and phrases like paper." Then: "save this analysis and make exactly two rows that fix all these." Rows UXR1 (layout and flow) and UXR2 (words); each point with its reason and fix in `docs/rows/UXR1.md`.** **Again** in kind: UX-50 (slop), UX-35 (space that looks squeezed), the say-it-once repeats (EL-7, D-10 point 3).
 
 | # | Point | Status | Reaches |
