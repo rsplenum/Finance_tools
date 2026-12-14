@@ -594,6 +594,11 @@
           "where": "your clients: the account’s recovery code as a file and everything in one zip, saved through download(); no gate, they are the user’s own"
         },
         {
+          "file": "site/src/account/Dashboard.tsx",
+          "kind": "shared",
+          "where": "your account: everything in one zip, saved through download(); no gate, it is the user’s own"
+        },
+        {
           "file": "site/src/schedule/RepaySchedule.tsx",
           "kind": "shared",
           "where": "repayment schedule page: no gate, a schedule has no benchmark"
@@ -1526,9 +1531,9 @@
           "at": "<h[23]\\b"
         },
         {
-          "file": "site/src/account/Account.tsx",
+          "file": "site/src/account/Dashboard.tsx",
           "kind": "copy",
-          "where": "your clients: the account sheet’s parts (space, devices, passkeys)",
+          "where": "your account: its panels (plan, clients, devices and passkeys, payments, your data)",
           "at": "<h[23]\\b"
         },
         {

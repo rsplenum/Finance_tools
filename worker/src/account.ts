@@ -27,7 +27,7 @@ import { ACCOUNT_BYTES, FRESH_MS, LOG_CAPS, LOG_DAYS, NEW_CAPS, NOTICE, PASSKEYS
 import { capped } from './body';
 import { withinCaps } from './caps';
 import { sealAddress } from './log-seal';
-import { PLAN_PATHS, plan, planOf, planRowsGone, usesOf } from './plan';
+import { PLAN_PATHS, plan, paymentsOf, planOf, planRowsGone, usesOf } from './plan';
 import { ALGS, b64u, bytesOf, checkAuthData, checkClientData, importable, verifySignature } from './passkey';
 
 export type AccountEnv = Env & { ACCOUNTS?: D1Database; LOG_SEAL?: string; RAZORPAY_KEY_ID?: string; RAZORPAY_KEY_SECRET?: string };
@@ -208,8 +208,10 @@ export async function account(req: Request, env: AccountEnv, json: Reply, path: 
     if (!acct) return json({ error: 'signed out' }, 401);
     // The plan held and this month's counts (SUBS8); none, and no counts, while the database has no migration 0004.
     const held = await planOf(db, me.account, now), uses = held ? await usesOf(db, me.account, now) : undefined;
+    // ACCT3: the plan payments, for the dashboard; none while the database has no migration 0004.
+    const payments = held === undefined ? undefined : await paymentsOf(db, me.account);
     return json({
-      plan: held ?? null, ...(uses ? { uses } : {}),
+      plan: held ?? null, ...(uses ? { uses } : {}), ...(payments ? { payments } : {}),
       account: me.account, created: acct.created, bytes: acct.bytes, cap: ACCOUNT_BYTES, record: RECORD_BYTES,
       records: (n.results[0] as { n: number }).n,
       devices: (devices.results as { id: string; label: string; created: number; seen: number }[]).map((d) => ({ ...d, me: d.id === me.device })),
