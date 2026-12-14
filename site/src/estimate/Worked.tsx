@@ -20,7 +20,8 @@ import { Sheet } from '../worked/Sheet';
 import { afterDraw, AssumedList, BUTTON, LINK_BUTTON, STEP_HEAD, TOOL_TITLE, Choice, FILLED, focusBox, goTo, LINK, useHeld, useKept } from '../fields';
 import { Resume } from '../worked/Resume';
 import { land } from '../land';
-import { BD, Drawn, ShedDrawnBlock } from './Drawn';
+import { BD, Drawn, PlanShown, ShedDrawnBlock, type Laid } from './Drawn';
+import { planSheetOf } from './plan-paper';
 import { E } from './worked-words';
 import { Stack, Total, type ReviewChapter, type ReviewLine } from '../worked/Review';
 import { InlineChoice, InlineText } from '../worked/InlineEdit';
@@ -158,6 +159,12 @@ export function EstimateWorked() {
   useKept('plan', own, setOwn, EMPTY_PLAN, undefined, held);
   const [pro, setPro] = useProWay('estimate');
   const work = useWork(), p = useMemo(() => previewOf(s, work), [s, work]), v = p.view;
+  // The rooms as laid out on the rooms step, moves and all (PLAN1): drawn again under the cost and in the papers, and only
+  // while they are of the rooms the estimate now holds.
+  const [laidNow, setLaidNow] = useState<Laid | null>(null);
+  const planKey = useMemo(() => (v?.drawn ? JSON.stringify(v.drawn.plan.home) : ''), [v?.drawn]);
+  const laidFor = laidNow && laidNow.key === planKey ? laidNow : null;
+  const sheet = useMemo(() => (head === LAST && laidFor && v?.drawn ? planSheetOf(laidFor.l, v.drawn.plan, v.partWhat) : undefined), [head === LAST, laidFor, v?.drawn]);
   // A worked example is never offered to the typed quotation as the owner's plan.
   if (!ex.on) sharePlan(s, { first: p.needs.map(askedIn).find(Boolean), left: p.needs.length });
 
@@ -261,7 +268,7 @@ export function EstimateWorked() {
     {h === 'rooms' && (v ? <>
       {v.drawn && <Drawn v={v.drawn} rows={assumedRows(v)} act={{
         height: <button type="button" data-testid="est-drawn-height-change" class={LINK_BUTTON} onClick={toHomeBox('fld-height')}>{E.changeIt}</button>,
-        ...(v.plot ? { plot: <button type="button" data-testid="est-drawn-plot-change" class={LINK_BUTTON} onClick={toHomeBox('fld-plot-l')}>{E.changeIt}</button> } : {}) }} testid="est-drawn" part={v.partWhat} />}
+        ...(v.plot ? { plot: <button type="button" data-testid="est-drawn-plot-change" class={LINK_BUTTON} onClick={toHomeBox('fld-plot-l')}>{E.changeIt}</button> } : {}) }} testid="est-drawn" part={v.partWhat} onLaid={setLaidNow} />}
       <div class="mt-10"><Rooms s={s} v={v} update={record} simple={!pro} /></div>
     </> : stopped ? <StopLine testid="est-early" reason={p.blocked ? undefined : stopNeeds[0]} fix={fixes[0]} /> : <div data-testid="est-early" class="mt-4">
       <p class="text-base text-ink-muted">{E.planLater}</p>
@@ -314,6 +321,8 @@ export function EstimateWorked() {
       banker={E.perSqft(v.perSqft, v.perName.toLowerCase())} />
     {/* The reader's figures outside the usual rules, said once at the end in both ways, never enforced (Rahul, 09-12-2026). */}
     {head === LAST && <Misfits v={v} update={record} testid="est-misfits" all />}
+    {/* The plan under the cost (PLAN1): the rooms as they stand on the rooms step, a tap back to change them. */}
+    {head === LAST && v.drawn && <div class="mt-6"><PlanShown v={v.drawn} laid={laidFor} testid="est-plan" change={() => goHead('rooms')} /></div>}
     {v.extent.length > 0 && <div data-testid="est-extent" class="mt-6"><h3 class="flex justify-between gap-3 text-sm font-semibold text-ink">{E.extent}<Unit v={v.unit} /></h3>
       <ExtentColumns tiers={four} top={topOf} pick={(id) => change(withExtent(s, id))} />
       {alone.length > 0 && <ExtentParts tiers={alone} top={topOf} title={E.extentJust} pick={(id) => change(withExtent(s, id))} />}</div>}
@@ -341,7 +350,7 @@ export function EstimateWorked() {
     {side}
     {v && head === LAST && <section id="est-download" aria-labelledby="est-download-h" class="mt-8 border-t border-line pt-6">
       <h2 id="est-download-h" class="text-sub font-semibold text-ink">{E.downloadTitle}</h2>
-      <PlanDownload s={s} p={p} update={record} bare />
+      <PlanDownload s={s} p={p} update={record} bare plan={sheet} />
       <p class="mt-6"><a href="#typed-path" data-testid="pl-to-typed" class={LINK} onClick={toTyped}>{E.typed}</a></p>
     </section>}
   </section>;
@@ -369,7 +378,7 @@ export function EstimateWorked() {
   ];
   // WS2: the rail ends with the estimate's pages, the download's own.
   const estAtEnd = head === LAST && !!v;
-  const estPaper = useMemo(() => (estAtEnd ? planDoc(s, p, isoDate(new Date())) : undefined), [estAtEnd, s, p]);
+  const estPaper = useMemo(() => (estAtEnd ? planDoc(s, p, isoDate(new Date()), sheet) : undefined), [estAtEnd, s, p, sheet]);
   const estFindings: SheetFindings | undefined = head === LAST && v ? {
     kpis: [
       { id: 'total', label: 'Estimated cost', value: v.total, tone: 'good' },

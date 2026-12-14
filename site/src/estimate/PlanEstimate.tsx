@@ -11,6 +11,7 @@
  * last change did. Figures: engine/architect.ts only, via plan-model.ts.
  */
 import { questionsLeft } from '../verdict';
+import type { PlanSheet } from '../doc/plan-sheet';
 import { Fragment } from 'preact';
 import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { autofill, afterDraw, answerRule, BAR_ARROW, BUTTON, Choice, Counter, docLink, FILLED, Folded, goTo, HINT, How, LABEL, Section, SelectField, SourceNote, STATE, TextField, Tick, SEE, seeOr, useAnswerPlace, InAppNote, useKept, KeptLine, useStart, StartLine, LINK_BUTTON, type AssumedRow } from '../fields';
@@ -536,19 +537,19 @@ export function Stages({ v }: { v: PlanView }) {
   </details>;
 }
 
-/** How the carpet area is shared (R1): a bar of the rooms, the passage and the inside walls, and the same as a list. */
+/** How the carpet area is shared (R1): a bar of the rooms, the passage and the inside walls, and the same as a table, a row each. */
 function Shares({ v }: { v: PlanView }) {
   return <figure data-testid="pl-shares" class="mt-3">
     <figcaption class={`text-sm font-medium ${INK}`}>How your carpet area is shared</figcaption>
     <div aria-hidden="true" class="mt-1.5 flex h-4 w-full gap-0.5 overflow-hidden rounded bg-surface">
       {v.shares.map((x) => <span key={x.id} class={`h-full shrink-0 ${SHARE_COLOR[x.kind]}`} style={{ width: `calc(${x.width.toFixed(3)}% - 2px)` }} />)}
     </div>
-    <ul class="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-sm sm:grid-cols-3">
-      {v.shares.map((x) => <li key={x.id} data-testid={`pl-share-${x.id}`} class={`flex items-baseline gap-1.5 ${INK}`}>
-        <span aria-hidden="true" class={`inline-block size-2.5 shrink-0 rounded-sm ${SHARE_COLOR[x.kind]}`} />
-        <span class="min-w-0">{x.name}</span><span class="ml-auto num">{x.share}</span>
-      </li>)}
-    </ul>
+    <table class="mt-2 w-full max-w-sm border-collapse text-sm"><tbody>
+      {v.shares.map((x, k) => <tr key={x.id} data-testid={`pl-share-${x.id}`} class={k ? 'border-t border-line' : ''}>
+        <th scope="row" class={`py-1 text-left font-normal ${INK}`}><span aria-hidden="true" class={`mr-2 inline-block size-2.5 rounded-sm ${SHARE_COLOR[x.kind]}`} />{x.name}</th>
+        <td class={`py-1 pl-4 text-right num ${INK}`}>{x.share}</td>
+      </tr>)}
+    </tbody></table>
   </figure>;
 }
 
@@ -770,7 +771,8 @@ export function Notes({ v }: { v: PlanView }) {
 /** The estimate's missing facts, each a link to its box (UXR7, as on the CMA and the report). */
 const DOC_LINK = docLink([['The owner', 'fld-pl-owner'], ['The property', 'fld-pl-property'], ['The lender', 'fld-pl-lender'],
   ['Prepared by', 'fld-pl-preparedBy']]);
-export function PlanDownload({ s, p, update, bare }: { s: PlanState; p: PlanPreview; update: Update; bare?: boolean }) {
+/** `plan`: the rooms as drawn, for the papers' plan annex (PLAN1). */
+export function PlanDownload({ s, p, update, bare, plan }: { s: PlanState; p: PlanPreview; update: Update; bare?: boolean; plan?: PlanSheet }) {
   const f = s.doc, set = (patch: Partial<PlanFacts>) => update((x) => ({ ...x, doc: { ...x.doc, ...patch } }));
   const own = planDocNeeds(f), firm = useFirm();
   const bill = (kind: FileKind) => {
@@ -792,7 +794,7 @@ export function PlanDownload({ s, p, update, bare }: { s: PlanState; p: PlanPrev
       <p data-testid="pl-doc-status" class={`${STATE} ${own.length ? 'text-warn' : 'text-ink'}`}>{!own.length && <Tick />}{planDocStatus(s, p)}</p>
       {own.length > 0 && <ul data-testid="pl-doc-needs" class="mt-1 list-disc space-y-0.5 pl-5 text-sm text-ink">{own.map(DOC_LINK)}</ul>}
       <Stack
-        doc={previewStackDoc(planDoc(s, p, isoDate(new Date())), {
+        doc={previewStackDoc(planDoc(s, p, isoDate(new Date()), plan), {
           kicker: 'Construction estimate',
           title: f.owner?.trim() || 'Cost Estimate',
           sub: f.property?.trim() || undefined,
@@ -806,7 +808,7 @@ export function PlanDownload({ s, p, update, bare }: { s: PlanState; p: PlanPrev
         only={3}
         tid="est-stack"
       >
-        <Downloads pre="pl" cards doc={(today) => planDoc(s, p, today)} name={(kind) => planFileName(s, p, kind)} />
+        <Downloads pre="pl" cards doc={(today) => planDoc(s, p, today, plan)} name={(kind) => planFileName(s, p, kind)} />
         <InAppNote id="pl-in-app" />
       </Stack>
     </div>

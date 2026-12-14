@@ -24,7 +24,7 @@ const D = {
   partNote: (what: string) => `${what} in colour, the rest of the home faint.`,
   heightNote: (house: boolean) => (house ? 'Drawn to scale; the tanks are symbols.' : 'Drawn to scale.'),
   plotNote: 'To scale from above, the front at the bottom.',
-  full: 'Full screen', close: 'Close',
+  full: 'Full screen', close: 'Close', changeRooms: 'Change the rooms',
   on: 'In', off: 'Left out',
   cheaper: '← cheaper', dearer: 'dearer →', average: 'Labour against the average of these cities, × 1 in the middle.',
   each: 'For each sq ft built',
@@ -134,7 +134,7 @@ const B = {
   look: 'How the plan is drawn', colour: 'Colour', plain: 'Plain', shaft: 'Ventilator to the building’s shaft', below: 'The edge of the floor below',
 };
 
-type Laid = { key: string; home: Home; l: Layout };
+export type Laid = { key: string; home: Home; l: Layout };
 /** A press on a room: until it lifts, a tap or the start of a scroll; once lifted (`up`), where the finger has it. */
 type Press = {
   id: string; el: SVGElement; pid: number; touch: boolean; sx: number; sy: number; cx: number; cy: number; svg: SVGSVGElement; d: PlanDrawing; board: string; f: number;
@@ -203,7 +203,7 @@ const HOLD = 180, SLOP = 8, NUDGE = 3;
  * never its size, the counts in the key or the price (CLAUDE.md 12).
  */
 /** `full`: the plan on the whole screen, as large as the screen lets it be. */
-function PlanBoard({ plan, t, full = false }: { plan: RoomsPlan; t: string; full?: boolean }) {
+function PlanBoard({ plan, t, full = false, onLaid }: { plan: RoomsPlan; t: string; full?: boolean; onLaid?: (x: Laid | null) => void }) {
   const { laid, key } = useLaid(plan.home);
   const [moves, setMoves] = useState<{ key: string; l: Layout } | null>(null);
   const [sel, setSel] = useState<string | null>(null);
@@ -224,6 +224,9 @@ function PlanBoard({ plan, t, full = false }: { plan: RoomsPlan; t: string; full
     el.addEventListener('contextmenu', menu);
     return () => { el.removeEventListener('touchmove', still); el.removeEventListener('contextmenu', menu); clearTimeout(press.current?.timer); };
   }, [!!laid]);
+  // The plan as it stands, moves and all, for "Your estimate" and the papers (PLAN1): none while the rooms are being laid out again.
+  const shown = laid && laid.key === key ? (moves?.key === laid.key ? moves.l : laid.l) : null;
+  useEffect(() => { onLaid?.(shown && laid ? { key: laid.key, home: laid.home, l: shown } : null); }, [shown]);
   if (!laid) return <p data-testid={`${t}-plan-laying`} aria-busy="true" class="flex min-h-48 items-center justify-center text-sm text-ink-muted">{B.laying}</p>;
 
   const home = laid.home, mine = moves?.key === laid.key ? moves.l : null, l = mine ?? laid.l, bad = check(l, home);
@@ -430,7 +433,7 @@ const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(
  * plot and sewer). The plan opens full screen (Rahul: "a full-screen plan on a phone"), turned sideways it shows its floors
  * side by side.
  */
-export function Drawn(p: { v: DrawnView; rows: AssumedRow[]; testid: string; part?: string; act?: Partial<Record<'height' | 'plot', ComponentChildren>>; extra?: Partial<Record<'height' | 'plot', ComponentChildren>> }) {
+export function Drawn(p: { v: DrawnView; rows: AssumedRow[]; testid: string; part?: string; act?: Partial<Record<'height' | 'plot', ComponentChildren>>; extra?: Partial<Record<'height' | 'plot', ComponentChildren>>; onLaid?: (x: Laid | null) => void }) {
   const { v, rows, testid: t } = p, by = (names: string[]) => rows.filter((r) => names.includes(r.what)), one = (what: string) => rows.find((r) => r.what === what);
   const at = placed(rows.map((r) => r.what), !!v.plot);
   const rooms = one('Rooms'), house = one('The house') ?? one('The new floors'), outside = one('Outside works');
@@ -461,7 +464,7 @@ export function Drawn(p: { v: DrawnView; rows: AssumedRow[]; testid: string; par
       act={full ? <button type="button" ref={closer} data-testid={`${t}-plan-close`} onClick={() => setFull(false)} class={link}>{D.close}</button>
         : <button type="button" ref={opener} data-testid={`${t}-plan-full`} onClick={() => setFull(true)} class={link}>{D.full}</button>}
       facts={rooms?.value} note={p.part ? `${D.partNote(p.part)} ${D.planNote}` : D.planNote}>
-      <PlanBoard plan={v.plan} t={t} full={full} />
+      <PlanBoard plan={v.plan} t={t} full={full} onLaid={p.onLaid} />
       <Key v={v} testid={`${t}-key`} />
     </Panel>
     <div class="@lg:columns-2 @lg:gap-0 @3xl:columns-3 [column-rule:1px_solid_var(--color-line)]">
@@ -508,4 +511,31 @@ export function ShedDrawnBlock({ v, testid: t, words: SD_ = SD }: { v: ShedDrawn
       <Sketch d={v.cutWide} id={`${t}-cut-wide`} class="hidden @lg:block" />
     </Panel>
   </div>;
+}
+
+/**
+ * The plan on "Your estimate" (PLAN1, Rahul 14-12-2026: "put it on Your estimate"): the rooms as they stand on the rooms
+ * step, moves and all, in the same marks, to look at only; "Change the rooms" goes back to that step. A floor at a time,
+ * picked as on the rooms step, each to the same scale.
+ */
+export function PlanShown({ v, laid, testid: t, change }: { v: DrawnView; laid: Laid | null; testid: string; change: () => void }) {
+  const [floor, setFloor] = useState(0);
+  const act = <button type="button" data-testid={`${t}-change`} onClick={change} class={LINK_BUTTON}>{D.changeRooms}</button>;
+  if (!laid) return <Panel testid={t} title={D.rooms} act={act} class="rounded-card border border-line">
+    <p data-testid={`${t}-laying`} aria-busy="true" class="flex min-h-32 items-center justify-center text-sm text-ink-muted">{B.laying}</p>
+  </Panel>;
+  const { l, home } = laid, on = new Set(v.plan.on), bad = check(l, home), names = floorNames(l), ft = v.plan.ft, f = Math.min(floor, l.floors - 1);
+  const chip = (x: boolean) => `inline-flex min-h-11 items-center rounded-full border px-3 text-sm ${x ? 'border-ink bg-ink text-surface' : 'border-line text-ink'}`;
+  return <div class="@container"><Panel testid={t} title={D.rooms} act={act} class="rounded-card border border-line">
+    {names.length > 0 && <div role="group" aria-label={B.floors} class="mb-2 flex flex-wrap gap-1.5">
+      {names.map((n, i) => <button key={n + i} type="button" aria-pressed={f === i} data-testid={`${t}-floor-${i}`} onClick={() => setFloor(i)} class={chip(f === i)}>{n}</button>)}
+    </div>}
+    <Sketch d={planDrawing(l, home, on, ft, NARROW, f, bad)} id={`${t}-narrow`} class="block @lg:hidden" />
+    <Sketch d={planDrawing(l, home, on, ft, WIDE, f, bad, 620)} id={`${t}-wide`} class="hidden @lg:block" />
+    <Key v={v} testid={`${t}-key`} />
+    {bad.length > 0 && <div role="status" data-testid={`${t}-rules`} class="mt-2 text-sm text-ink">
+      <p class="font-medium">{B.cannot(bad.length)}</p>
+      <ul class="mt-1 space-y-0.5 pl-5">{bad.map((b) => <li key={b.text} class="list-disc marker:text-bad">{b.text}</li>)}</ul>
+    </div>}
+  </Panel></div>;
 }
