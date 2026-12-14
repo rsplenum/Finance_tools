@@ -38,6 +38,15 @@
         ],
         "createdAt": "2026-12-10T16:23:49.293Z",
         "reason": "agent: the band's border-top is a section divider with 28-56px padding-block under it"
+      },
+      {
+        "rule": "overused-font",
+        "value": "inter",
+        "files": [
+          "docs/design-reference/typography/index.html"
+        ],
+        "createdAt": "2026-12-14T18:17:32.912Z",
+        "reason": "Comparison page whose subject is Inter, per the outside analysis Rahul pasted (TYPE1, D-UX-444)"
       }
     ]
   }
