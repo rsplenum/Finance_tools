@@ -135,7 +135,7 @@ const HEAD: Record<EstimateKind, { sections: Record<string, string>; families: R
  * included, since every rate is taken as paid. A message instead while the planning estimate is not worked out.
  */
 export function fromBill(s: EstimateState, plan: PlanState | null): EstimateState | string {
-  if (!plan || planNeeds(plan).length) return 'Answer the six questions at the top of the page first: the bill is made from them.';
+  if (!plan || planNeeds(plan).length) return 'Answer the questions at the top of the page first: the bill is made from them.';
   const e = architect(planInput(plan));
   if (!('total' in e)) return 'The planning estimate shows no figures yet, so there is no bill to start from.';
   const kind: EstimateKind = builds(e.kind) ? 'construction' : 'renovation', map = HEAD[kind];
@@ -193,10 +193,10 @@ function checkLine(r: QuoteResult, unit: string): CheckLine {
   const reported = r.reported ? ' Its item’s rate is as reported, not yet checked against its page.' : '';
   const band = r.band ? `₹${money(r.band.low)}–${money(r.band.high)} ${UNIT_PER[unit] ?? `a ${unit}`}` : '';
   const at = levelsText(r);
-  const text = r.where === 'not-matched' ? 'Not matched to the library: pick what it is to compare its rate.'
+  const text = r.where === 'not-matched' ? 'Not matched to our list of rates: pick what it is to compare its rate.'
     : r.where === 'left-out' ? `${by}Left out of the quotation: no rate.`
-    : r.where === 'other-unit' ? `${by}Not compared: the library prices this by another unit.`
-    : r.where === 'no-band' ? `${by}Not compared: the library has no rate at this level yet.`
+    : r.where === 'other-unit' ? `${by}Not compared: our list of rates prices this by another unit.`
+    : r.where === 'no-band' ? `${by}Not compared: our list has no rate at this level yet.`
     : r.where === 'within' ? `${by}Within ${at}: ${band}.${reported}`
     : r.flagged ? `${by}Check this rate: ${r.off}% ${r.where} ${at} (${band}).${reported}`
     : `${by}${r.off}% ${r.where} ${at} (${band}), within the ${FAR_OUT}% allowed.${reported}`;

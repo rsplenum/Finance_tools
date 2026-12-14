@@ -86,7 +86,7 @@ export function MendHead({ v, id, part, tests, notes }: { v: MendHeadView; id: s
     {tests && <div class="max-w-xl">{tests}</div>}
     {v.bars.length > 0 && <div class="mend-chart mt-4 max-w-xl">
       <p class="mb-2 flex flex-wrap items-baseline justify-between gap-x-4 text-sm">
-        <span class="font-medium text-ink">Cash for the loan, year by year</span>
+        <span class="font-medium text-ink">Cash available for the loan, year by year</span>
         <span class="text-ink-muted"><span aria-hidden="true" class="mr-1.5 inline-block w-4 border-t border-ink align-middle" />{v.level.toFixed(2)} times the loan’s payments</span>
       </p>
       <DscrBars bars={v.bars} level={v.level} label={barsSaid(v.bars, v.level)} testid={`${id}-mend-chart`} cols={v.cols} />

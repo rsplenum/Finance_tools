@@ -647,7 +647,7 @@ describe('ELIG1 paper', async () => {
     const sal: EligInput = { ...S1, applicants: [{ ...S1.applicants[0], itr: { tax: 60000, total: 1200000 }, incomes: [{ ...S1.applicants[0].incomes[0], deductions: 9000, taxIn: false, source: 'Acme Tools Ltd' }, S1.applicants[0].incomes[1]] }] };
     const st = onlyEngine(sal), line = checkedEligibility(sal).lines[0].salary!;
     expect(st).toContain('Salary: Acme Tools Ltd');
-    expect(st).toContain(`₹80,000 a month before deductions, less ₹9,000 deductions, less its share of your last ITR’s income tax, ₹${Math.round(line.tax!).toLocaleString('en-IN')} a year (the deductions hold none): ₹${Math.round(line.net!).toLocaleString('en-IN')} a month.`);
+    expect(st).toContain(`₹80,000 a month before deductions, less ₹9,000 deductions, less its share of the last ITR’s income tax, ₹${Math.round(line.tax!).toLocaleString('en-IN')} a year (none of it among the deductions): ₹${Math.round(line.net!).toLocaleString('en-IN')} a month.`);
     // Second computation: the salary's share of the ITR's tax by its part of the return's income, 9,60,000 of 12,00,000.
     expect([line.tax, line.net]).toEqual([48000, 80000 - 9000 - 4000]);
   });
@@ -907,8 +907,8 @@ describe('ELIG6b: rent let now, counted after its income tax', () => {
   it('said under the rent: its tax, and how it was found', async () => {
     const { lineWhy, rentNote } = await import('../site/src/eligibility/words');
     const l = checkedEligibility(XR({})).lines.find((x) => x.kind === 'rent')!;
-    expect(rentNote(l)).toBe('. Less ₹57,464 income tax a year, its share of your tax');
-    expect(lineWhy(l)).toContain('Its share = ₹5,95,833 tax on your whole income × ₹3,19,200 rent (its value less 30%) ÷ ₹33,09,720 whole income = ₹57,464 a year');
+    expect(rentNote(l)).toBe('. Less ₹57,464 income tax a year, its share of the income tax');
+    expect(lineWhy(l)).toContain('Its share = ₹5,95,833 tax on the whole income × ₹3,19,200 rent (its value less 30%) ÷ ₹33,09,720 whole income = ₹57,464 a year');
   });
 });
 
@@ -936,8 +936,8 @@ describe('ELIG6c: incomes from the last ITR, each in all three years, after its 
     expect(by('interest').counted).toBeCloseTo(7291.6667, 3);
     expect([by('exempt').counted, by('exempt').itr?.share]).toEqual([25000, 0]);
     expect([by('commission').counted, by('commission').out]).toEqual([0, 'unticked']);
-    expect(itrNote(by('interest'))).toBe('. Less ₹12,500 income tax a year, its share of your last ITR’s');
-    expect(lineWhy(by('interest'))).toContain('less its share of the tax in your last ITR = ₹2,50,000 tax × ₹1,00,000 ÷ ₹20,00,000 income in it = ₹12,500 a year');
+    expect(itrNote(by('interest'))).toBe('. Less ₹12,500 income tax a year, its share of the last ITR’s');
+    expect(lineWhy(by('interest'))).toContain('less its share of the tax in the last ITR = ₹2,50,000 tax × ₹1,00,000 ÷ ₹20,00,000 income in it = ₹12,500 a year');
   });
   // EL-12 (Rahul, 01-12-2026, his own fictional case): the profit rose, the engine averaged, the words never said so.
   // By hand: FY 2025-26, 10,24,408 + 25,792 − 0 = 10,50,200; FY 2024-25, 4,48,063 + 28,697 − 0 = 4,76,760;
@@ -1225,7 +1225,7 @@ describe('PROVE3: an income typed nil or a loss gives "no income to count", neve
   it('the line says it, with what would change it; no paper of no answer', async () => {
     const { eligibilityDoc } = await import('../site/src/eligibility/document');
     const { NO_INCOME_LINE } = await import('../site/src/eligibility/words');
-    expect(NO_INCOME_LINE).toMatch(/^No income to count: .* would change it\.$/);
+    expect(NO_INCOME_LINE).toMatch(/^None of the income given can be counted: .* would change this\.$/);
     expect(eligibilityDoc(LOSS, eligibility(LOSS), '2026-12-06')).toBeUndefined();
   });
 });

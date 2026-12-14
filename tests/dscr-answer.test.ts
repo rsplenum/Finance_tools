@@ -80,7 +80,8 @@ describe('the example carries: ₹12 lakh at 12% over 5 years on ₹6 lakh a yea
     expect(p.reach!.answer!.n).toEqual({ pbditPct: expect.closeTo(100 * u, 6), rate: expect.closeTo(lo, 6) });
     expect(s.room).toEqual({ q: 'How much room is there?', a: 'The answer holds until profit falls 12.4% in every year, or interest rises 7.26 points; then the average without 2031-32 misses its benchmark.',
       // Demo B's tile says the same figures, set large.
-      tile: { big: '12.4%', line: 'Profit can fall this far in every year before the average without 2031-32 misses its benchmark; or interest can rise 7.26 points.' } });
+      tile: [{ big: '12.4%', line: 'Profit can fall by this much in every year before the average without 2031-32 misses its benchmark.' },
+        { big: '7.26', line: 'Percentage points the interest rate can rise by before the average without 2031-32 misses its benchmark.' }] });
     expect(s.fix).toBeUndefined();
     expect(s.paper.a).toBe(STORY.paper.carries);
   });
@@ -106,7 +107,7 @@ describe('it falls short: ₹4,50,000 a year, no growth; ₹12 lakh at 12% over 
     const most = p.one?.amount ?? p.largest?.amount ?? 0, own = s.fix!.plans.find((x) => x.id === 'own')!;
     expect(most).toBeGreaterThan(910000); expect(most).toBeLessThan(920000);
     expect(own.loan.text).toBe('₹9,10,000');
-    expect(own.note).toBe('₹9,10,000: the largest your figures carry is about ₹9.11 lakh, taken down to a whole ₹10,000.');
+    expect(own.note).toBe('₹9,10,000: the largest loan your figures support is about ₹9.11 lakh, taken down to a whole ₹10,000.');
     // A plan whose loan is not the largest says nothing of it.
     expect(s.fix!.plans.filter((x) => x.id !== 'own').every((x) => !x.note || x.loan.text === '₹9,10,000')).toBe(true);
   });
@@ -145,17 +146,17 @@ describe('no benchmark set (Professional mode): the ratios are told, the verdict
   const { p, s } = tell(open);
   it('holds the verdict back and tells the years as they stand', () => {
     expect(p.verdict).toBeUndefined();
-    expect(s).toMatchObject({ state: 'wait', open: true, can: { word: 'Not yet.', a: 'There is no benchmark to hold it against yet.' } });
+    expect(s).toMatchObject({ state: 'wait', open: true, can: { word: 'Not yet.', a: 'There is no benchmark to test it against yet.' } });
     expect(s.why!.q).toBe('How do the years stand?');
     // Second computation, from the statement's own lines: the average is all the cash over all the dues, the lowest year its own.
     const st = p.statement!, n = (id: string) => st.lines.find((l) => l.id === id)!.n!;
     const cash = n('available'), due = n('service'), sum = (a: (number | undefined)[]) => a.reduce<number>((x, y) => x + (y ?? 0), 0);
     const each = st.years.map((_, i) => (cash[i] ?? 0) / (due[i] ?? 1));
-    expect(s.why!.a).toBe(`On average the business has ₹${(sum(cash) / sum(due)).toFixed(2)} for every ₹1 the loan takes; ₹${Math.min(...each).toFixed(2)} in the lowest year, ${st.years[each.indexOf(Math.min(...each))]}.`);
+    expect(s.why!.a).toBe(`On average the business has ₹${(sum(cash) / sum(due)).toFixed(2)} for every ₹1 due on the loans; ₹${Math.min(...each).toFixed(2)} in the lowest year, ${st.years[each.indexOf(Math.min(...each))]}.`);
     expect(s.why!.level).toBeUndefined();
     expect(s.why!.tests).toEqual([{ id: 'minimum', label: 'The lowest year, 2027-28', yours: p.lowest }, { id: 'average', label: 'The average over the loan', yours: p.average }]);
     expect(s.why!.years.map((y) => y.ratio)).toEqual(each.map((x) => x.toFixed(2)));
     expect(s.why!.years.some((y) => y.below)).toBe(false);
-    expect(s.paper.a).toBe('This statement. It gives the ratios; no benchmark is set to hold them against.');
+    expect(s.paper.a).toBe('This statement. It gives the ratios; no benchmark is set to test them against.');
   });
 });
