@@ -405,7 +405,7 @@ function emiGuide(): Guide {
     description: 'A term loan EMI worked on a ₹25 lakh machine loan at 10.5% over 7 years: the EMI, the interest each year, the balance left, and the EMI over 5, 7 or 10 years.',
     lead: `A ${rs(c.amount)} term loan at ${c.ratePct}% over ${c.years} years costs ${rs(e.emi)} a month. Over the loan the business pays ${rs(e.interest)} in interest.`,
     notes: [],
-    who: { name: 'Kaveri Engineering', line: 'A machine shop buying a CNC lathe on a term loan, repaid monthly from the month after it is drawn.' },
+    who: { name: 'Kaveri Engineering', line: 'A machine shop buying a CNC lathe on a term loan, its first monthly instalment at the end of the month it is drawn.' },
     facts: [
       { label: 'Loan', value: rs(c.amount) },
       { label: 'Rate', value: `${c.ratePct}% a year, monthly rest` },

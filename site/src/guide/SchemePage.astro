@@ -98,12 +98,12 @@ const opWord = { '+': 'plus', '×': 'times', '−': 'minus', '÷': 'divided by' 
         )}
         {b.table && (
           <div class="mt-4 overflow-x-auto rounded-card border border-line" tabindex="0" role="region" aria-label={b.table.caption}>
-            <table class="w-full min-w-max text-sm">
+            <table class="w-full text-sm">
               <caption class="sr-only">{b.table.caption}</caption>
-              <thead><tr class="border-b border-line text-ink-muted">{b.table.head.map((h, i) => <th scope="col" class={`px-4 py-2.5 font-normal ${i ? 'text-right' : 'text-left'}`}>{h || <span class="sr-only">Head</span>}</th>)}</tr></thead>
+              <thead><tr class="border-b border-line text-ink-muted">{b.table.head.map((h, i) => <th scope="col" class={`px-4 py-2.5 font-normal ${i ? 'whitespace-nowrap text-right' : 'text-left'}`}>{h || <span class="sr-only">Head</span>}</th>)}</tr></thead>
               <tbody>
                 {b.table.rows.map((r) => (
-                  <tr class={rowClass(r.kind)}>{r.cells.map((c, i) => i ? <td class="px-4 py-2 text-right tabular-nums">{c}</td> : <th scope="row" class={labelClass(r.kind)}>{c}</th>)}</tr>
+                  <tr class={rowClass(r.kind)}>{r.cells.map((c, i) => i ? <td class="whitespace-nowrap px-4 py-2 text-right tabular-nums">{c}</td> : <th scope="row" class={labelClass(r.kind)}>{c}</th>)}</tr>
                 ))}
               </tbody>
             </table>

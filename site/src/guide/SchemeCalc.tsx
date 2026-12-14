@@ -52,9 +52,10 @@ function Out({ items }: { items: [string, string, boolean?][] }) {
 const HELP = 'Type an amount: 12 L, 1.2 Cr or 12,00,000.';
 
 function Pmegp({ c, who }: { c: Extract<Calc, { kind: 'pmegp' }>; who: string }) {
-  const [cost, setCost] = useState(inr(c.cost)), [category, setCategory] = useState<Category>(c.category);
+  const seed = inr(c.cost, Number.isInteger(c.cost) ? 0 : 2);
+  const [cost, setCost] = useState(seed), [category, setCategory] = useState<Category>(c.category);
   const [area, setArea] = useState<Area>(c.area), [activity, setActivity] = useState<Activity>(c.activity);
-  const changed = cost !== inr(c.cost) || category !== c.category || area !== c.area || activity !== c.activity;
+  const changed = cost !== seed || category !== c.category || area !== c.area || activity !== c.activity;
   const n = read(cost), p = n === undefined ? undefined : pmegpSplit(n, category, area, activity);
   return (<Shell kind={c.kind} who={who} changed={changed}>
     <div class="mt-5 grid gap-x-6 gap-y-4 sm:grid-cols-2">
@@ -65,7 +66,7 @@ function Pmegp({ c, who }: { c: Extract<Calc, { kind: 'pmegp' }>; who: string })
     </div>
     <div aria-live="polite" class="mt-6 border-t border-line pt-5">
       {!p ? <p class="text-ink">{HELP}</p> : (<>
-        <Out items={[[`Margin money, ${p.ratePct}%`, rs(p.margin), true], [`Owner brings, ${p.ownPct}%`, rs(p.own)], ['Bank lends', rs(p.loan)], ['Loan repaid after the set-off', rs(p.repaid)]]} />
+        <Out items={[[`Margin money, ${p.ratePct}%`, rs(p.margin), true], [`Owner brings, at least ${p.ownPct}%`, rs(p.own)], ['Bank lends, at most', rs(p.loan)], ['Loan repaid after the set-off, at most', rs(p.repaid)]]} />
         {p.capped && <p class="mt-4 text-sm text-ink-muted">The margin money is worked on {rs(p.ceiling)}, PMEGP’s most for this sector.</p>}
       </>)}
     </div>
