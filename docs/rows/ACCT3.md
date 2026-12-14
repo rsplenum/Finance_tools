@@ -39,6 +39,6 @@ One review (a fresh agent, the diff and the preview, 14-12-2026): no MUST. Fixed
 
 ## End
 
-- Merged: (filled at the merge)
+- Merged: PR #581: Sign in and Sign up in every page's header (on a phone, the Tools sheet's last row); Your account at `/account/` with the plan and its end, documents this month, clients with their latest document, devices and passkeys, payments, Download everything and Delete my account; the Worker's list of payments.
 - Carried: see above.
-- For Rahul: sign in from the header of any page; Your account shows the plan, clients, devices and payments in one place. Two questions wait in `docs/TODO.md`, "Rahul's to-dos".
+- For Rahul: sign in from the header of any page; Your account shows the plan, clients, devices and payments in one place. Two questions wait in `docs/TODO.md`, "Rahul's to-dos". On a phone the account is the last row of the Tools menu; to have it in the bar instead, the theme switch would move into that menu.
