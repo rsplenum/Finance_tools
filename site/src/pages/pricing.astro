@@ -48,8 +48,7 @@ const PLAN_GIVES = [
   { k: 'AI reads', v: 'Figures read from a borrower’s statements, counted by the month: from the 1st on Pro and Enterprise, from the day you pay on Monthly. Typing them stays free.' },
   { k: 'Its days', v: `From the day you pay: ${PLAN_DAYS}. Renewed before it ends, the next month or year starts when this one ends.` },
 ];
-const forMany = 'for anyone who makes documents for many borrowers: every document, at every level, for a month or a year.';
-const plansSub = LIVE ? `F${forMany.slice(1)}` : `Once paid downloads start, ${forMany}`;
+const plansSub = `${LIVE ? 'A plan gives' : 'Once paid downloads start, a plan gives'} anyone who makes documents for many borrowers every document, at every level, for a month or a year.`;
 const W = 480;
 ---
 <Base name="Prices" description={GST_ON ? 'What each document and each plan costs on Arthaganit, with GST and the sum to pay, and what stays free.' : 'What each document and each plan costs on Arthaganit, with no GST added, and what stays free.'} look="new">
@@ -78,7 +77,7 @@ const W = 480;
                   {c.ps.map((p) => {
                     const l = levelSays(p);
                     return <li class="py-3">
-                      <p class="flex items-baseline justify-between gap-3"><span class="font-medium text-ink">{l?.label}{LEVELS.default === p.level && <span class="ml-2 rounded-full bg-surface px-2 py-0.5 text-xs font-medium text-ink-muted">Most asked for</span>}</span><span class="font-semibold tabular-nums text-ink">{rupees(p.total)}</span></p>
+                      <p class="flex items-baseline justify-between gap-3"><span class="font-medium text-ink">{l?.label}</span><span class="font-semibold tabular-nums text-ink">{rupees(p.total)}</span></p>
                       <p class="mt-1 text-sm text-ink-muted">{l?.says}</p>
                     </li>;
                   })}

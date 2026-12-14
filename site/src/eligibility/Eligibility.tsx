@@ -333,7 +333,10 @@ export function EligibilityTool() {
           <dt class="text-ink-muted">Interest in all</dt><dd class="text-right num text-ink">{rs(pick.interest)}</dd>
         </dl>
         {pick.most && <p data-testid="elig-asked-most" class="mt-1 text-right text-sm font-medium text-warn">This plan costs the most interest.</p>}
-        <p class="mt-3 text-sm text-ink-muted">Your income supports up to <b data-testid="elig-largest" class="font-semibold num text-ink">{rs(main.largest)}</b>.</p>
+        {/* COPY2 (P0-05): where the property caps the loan, the capped figure is the property's, and the income's own is said beside it. */}
+        <p class="mt-3 text-sm text-ink-muted">{e.limit === 'property'
+          ? <>The property allows up to <b data-testid="elig-largest" class="font-semibold num text-ink">{rs(main.largest)}</b>; your income supports up to <span class="num">{rs(e.carries ?? main.largest)}</span>.</>
+          : <>Your income supports up to <b data-testid="elig-largest" class="font-semibold num text-ink">{rs(main.largest)}</b>.</>}</p>
       </> : <Headline level={3} answered q={<>{prov && <span data-testid="elig-provisional" class="mr-2 rounded-full bg-warn-tint px-2 py-0.5 text-[0.8em] font-medium text-warn">Provisional</span>}The largest {loan}</>}>
         <b data-fig data-testid="elig-largest" class="num" style={chars(rs(main.largest))}>{rs(main.largest)}</b></Headline>}
       {/* EL-28 point 15: one line under the figure; the steps are drawn once, under "How you repay it". */}

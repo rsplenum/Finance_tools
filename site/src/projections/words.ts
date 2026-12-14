@@ -111,7 +111,7 @@ export const P = {
   },
   fixTitle: 'Make it work',
   fixLede: (what: string) => `Each change below, alone, ${what}. Pick one; nothing changes until you do.`,
-  fixWhat: (benchmarks: boolean, funds: boolean) => [benchmarks && 'meets every benchmark missed', funds && 'finds the funds short'].filter(Boolean).join(' and '),
+  fixWhat: (benchmarks: boolean, funds: boolean) => [benchmarks && 'meets every benchmark missed', funds && 'covers the shortfall in funds'].filter(Boolean).join(' and '),
   use: 'Use this',
   cannot: (what: string) => `Not enough alone: ${what}.`,
   usedTitle: 'Changes in use',

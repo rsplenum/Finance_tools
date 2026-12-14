@@ -82,7 +82,7 @@ export const F = {
   // CMA3: when the need (25% of sales) is above ₹5 crore the turnover method is not the lender's (engine/data/cma.json,
   // turnover.maxLimit), whatever the limit: the figure is shown as the turnover method's, never as what a bank may lend.
   firstAbove: (limit: string, need: string) => `By the turnover method about ${limit}, but this business needs ${need} of working capital, over ₹5 crore, so lenders work the limit out by the working-capital gap instead`,
-  firstBanker: (need: string, margin: string) => `By the turnover method: a quarter of your sales is needed, ${need}; you bring 5%, ${margin}; the bank the rest.`,
+  firstBanker: (need: string, margin: string) => `By the turnover method, a quarter of your sales is needed, ${need}. You bring 5% of sales, ${margin}, and the rest is the bank’s part.`,
   firstLeaves: 'This leaves out the working capital already in your books, which can only lower it. Give us the audited statement to see it whole.',
   /** What the books still lack for the limit by them, named (Orchestrator 22's walk of cb2725c: the words say what is missing). */
   firstGaps: (fy: string, what: string) => `This leaves out the working capital already in your books, which can only lower it. To see it whole, your books for ${fy} still need ${what}.`,

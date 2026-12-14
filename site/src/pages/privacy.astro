@@ -20,7 +20,7 @@ const ROADS = [
   ...(ADS_ON ? [{ what: 'Google’s ad cookies', to: 'Google', when: 'On our guide pages only', href: '#google-s-ads' }] : []),
 ];
 ---
-<Policy title="Privacy" description="What happens to what you type on Arthaganit, what we count, who else sees it and the ads on our guide pages." lead="What you type is worked out in your browser and never sent to us. Here is the little that does leave your device, and when." sections={privacySections(COUNTING, ADS_ON)} date={PRIVACY_DATE}>
+<Policy title="Privacy" description="What happens to what you type on Arthaganit, what we count, who else sees it and the ads on our guide pages." lead="What you type is worked out in your browser. Here is what does leave your device, to whom and when, such as a statement you send for an AI to read." sections={privacySections(COUNTING, ADS_ON)} date={PRIVACY_DATE}>
   <figure class="mt-10 grid gap-4 sm:grid-cols-[minmax(0,15rem)_minmax(0,1fr)]" aria-labelledby="roads">
     <figcaption id="roads" class="sr-only">What stays on your device, and what leaves it, to whom and when</figcaption>
     <div class="rounded-card border border-ink/20 bg-surface p-5">
