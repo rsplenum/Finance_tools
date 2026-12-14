@@ -22,7 +22,7 @@ export const W = {
   drawings: {
     label: 'What you take from the business a month to live on',
     hint: '0 if none. It comes out of the business’s cash before the loan is paid.',
-    need: 'What you take from the business a month to live on (0 if none): not understood',
+    need: 'What you take from the business a month to live on: type it in rupees, for example 25,000, or 0 if none',
   },
   losses: {
     title: 'Losses from earlier years, still to set off',

@@ -386,6 +386,7 @@ Traps met in earlier sessions, moved out of `docs/HANDOFF.md` on 04-10-2026 so t
 
 ## SEO2a (14-12-2026): the DSCR guide pages
 - **An island on a guide page must be `client:idle` (or `load`), never `client:visible`** (`site/src/pages/dscr/[guide].astro`): `npm run smoke` waits for every `astro-island[ssr]` without scrolling, and an island below the fold never starts: "an interactive part did not start" on all 8 guides.
+- **The slop check reads the scripts' strings and the data files they inline** (COPY7): a note, provenance or example in `engine/data/*.json` with "Rs. 5", "paper" or a stock word fails CI once built. Write ₹ and "document"; paraphrase a scheme's quoted text in ₹ without quote marks. A style class (`class:`/`className:`) is never read.
 - **"fictional" is a slop word** (`STOCK` in `scripts/slop.mjs`): say "example case". The slop check skips its repeated-sentence rule on a page with inputs, so a guide's repeats across pages are caught by `npm run thin` instead: give each repeated template line the case's own name.
 - **A new kind of guide page needs a `HUBS` entry in `scripts/thin.mjs`** (the hub that links it), a group in `site/src/pages/site-map.astro` and a hub list on its tool's page; the thin check fails a guide its hub does not link.
 - **A guide's figures come from `engine/guide.ts`** (`yearCover`, `typedStatement`; `dscrStatement` needs `nonCash`, `previewOf` comes from `site/src/dscr/worked`), each worked again by hand in `tests/hand-dscr.ts`: never type a figure into `dscr-guides.ts`.

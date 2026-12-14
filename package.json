@@ -49,6 +49,7 @@
     "tailwindcss": "^4.3.3"
   },
   "devDependencies": {
+    "@babel/parser": "7.29.9",
     "@napi-rs/canvas": "^1.0.9",
     "axe-core": "^4.14.1",
     "jszip": "^3.10.2",
