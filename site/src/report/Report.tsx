@@ -44,7 +44,7 @@ import { OdopPick } from './OdopPick';
 
 /** The cases to load (UX-8.5): Meera Foods first, then a project in each sector (examples.ts). */
 const LIB = libraryOf(REPORT_EXAMPLES);
-import { SHARED } from '../words';
+import { misread, SHARED } from '../words';
 import { Fig, Headline, WordTick, head as wordHead, rest as wordRest } from '../worked/answer/Headline';
 import { AmountBars } from '../worked/Example';
 import { fitted, ruledOut } from './choices';
@@ -93,7 +93,15 @@ const SALES_BY: { value: ReportState['salesBy']; label: string }[] = [
   { value: 'drivers', label: 'Each product: how many a month and its price' }, { value: 'typed', label: 'Sales I type, with their growth' },
   { value: 'expansion', label: 'Today\'s sales and a new line' }];
 const bad = (t: string, read: (t: string) => unknown) => !!t.trim() && read(t) === undefined;
-const notUnderstood = (t: string, read: (t: string) => unknown, example: string) => (bad(t, read) ? `Not understood. Type ${example}.` : undefined);
+// COPY4: a misread box names its figure, its unit and an example, through the shared words (site/src/words.ts).
+const notUnderstood = (t: string, read: (t: string) => unknown, line: string) => (bad(t, read) ? line : undefined);
+const FIG: Record<string, string> = { 'fld-feeRate': 'the guarantee fee', 'fld-collateral': 'the collateral’s value', 'fld-tl-amount': 'the term loan',
+  'fld-tl-rate': 'the interest rate', 'fld-years': 'the repayment period', 'fld-subsidy': 'the subsidy', 'fld-unsecured': 'the unsecured loans',
+  'fld-cashAtStart': 'your own money in the business', 'fld-wcLimit': 'the working-capital limit', 'fld-wcRate': 'the interest rate', 'fld-sales': 'the sales',
+  'fld-salesGrowth': 'the growth', 'fld-priceGrowth': 'the price growth', 'fld-variablePct': 'the variable costs', 'fld-fixedMonth': 'the fixed costs',
+  'fld-drawings': 'what you take a month', 'fld-fixedGrowth': 'the growth' };
+const figOf = (id: string) => FIG[id] ?? 'this figure';
+const numberLine = (id: string, unit?: string) => (unit === '%' ? misread.percent(figOf(id), '10') : unit === 'years' ? misread.in(figOf(id), 'years', '7') : misread.number(figOf(id), '10'));
 /** A control that removes itself hands the focus on, after the render (WCAG 2.4.3; docs/DESIGN.md, Focus). */
 const focusNext = (sel: string) => afterDraw(() => document.querySelector<HTMLElement>(sel)?.focus());
 // The box that changes an assumption, if one does (review finding 8); one only Professional shows turns Professional on first.
@@ -375,12 +383,12 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
   const amount = (id: string, label: string, value: string, set: (x: ReportState, t: string) => ReportState, hint?: string, more: Partial<TextProps> = {}) => {
     const at = p.needs.find((n) => SAID_AT.some((w) => n.startsWith(w)) && boxOf(n)?.[1] === id), lim = lims.get(id);
     return hinted(id, <TextField id={id} label={label} unit="₹" hint={mark(id, hint)} inputMode="decimal" value={value} tidy={tidyAmount}
-      invalid={bad(value, amountOf) || !!at || !!lim} said={notUnderstood(value, amountOf, '10,00,000 or 10 L') ?? lim ?? (at && `${at}.`)} onCommit={(t) => update((x) => set(x, t))} {...more} />);
+      invalid={bad(value, amountOf) || !!at || !!lim} said={notUnderstood(value, amountOf, misread.amount(figOf(id), '10,00,000 or 10 L')) ?? lim ?? (at && `${at}.`)} onCommit={(t) => update((x) => set(x, t))} {...more} />);
   };
   // A figure with its unit in the box and no example there (UX9, review finding 6); one the page assumes says so in the box.
   const percent = (id: string, label: string, value: string, set: (x: ReportState, t: string) => ReportState, unit?: string, assumed?: string, hint?: string, more: Partial<TextProps> = {}) => hinted(id,
     <TextField id={id} label={label} unit={unit} byDefault={assumed || undefined} hint={mark(id, hint)} inputMode="decimal" value={value}
-      invalid={bad(value, plainOf) || lims.has(id)} said={notUnderstood(value, plainOf, 'a number, like 10') ?? lims.get(id)} ask={id === 'fld-variablePct' ? undefined : ask(id)} onCommit={(t) => update((x) => set(x, t))} {...more} />);
+      invalid={bad(value, plainOf) || lims.has(id)} said={notUnderstood(value, plainOf, numberLine(id, unit)) ?? lims.get(id)} ask={id === 'fld-variablePct' ? undefined : ask(id)} onCommit={(t) => update((x) => set(x, t))} {...more} />);
   // A Professional box (ledger UX-24.4): filled with what is assumed, in the marigold accent, until the reader types over it;
   // one with nothing assumed for it (optional) carries the accent alone.
   const PRO: Partial<TextProps> = { pro: true }, PRO0: Partial<TextProps> = { pro: true, byDefault: '0', keepBlank: true }, OPTIONAL: Partial<TextProps> = { class: 'pro-slot' };
@@ -717,11 +725,11 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
           {/* Professional adds the month the loan is drawn and the holiday, each filled with what is assumed (D-UX-112, D-UX-174). */}
           {pro && <div class="mt-4 grid gap-4 @md:grid-cols-2">
             <TextField id="fld-tl-disbursed" label="Month the loan is first drawn" type="month" value={s.loan.disbursed} pro byDefault={ASSUMED_IN.drawn()} keepBlank hint={reasonOf('simpleDrawn')}
-              said={s.loan.disbursed.trim() ? (parseMonth(s.loan.disbursed) ? monthText(parseMonth(s.loan.disbursed) as string) : 'Not understood. Type 2026-04 or Apr 2026.') : undefined}
+              said={s.loan.disbursed.trim() ? (parseMonth(s.loan.disbursed) ? monthText(parseMonth(s.loan.disbursed) as string) : misread.month('the month the loan is first drawn')) : undefined}
               onCommit={(disbursed) => update((x) => ({ ...x, loan: { ...x.loan, disbursed } }))} />
             <TextField id="fld-tl-moratorium" label="Holiday before the first instalment (months)" unit="months" pro byDefault={holidayAssumed(s)} keepBlank
               hint={mark('fld-tl-moratorium', holidayAssumed(s) ? reasonOf('simpleMoratorium') : W.holidayOpen)} inputMode="decimal" value={s.loan.moratoriumMonths} invalid={bad(s.loan.moratoriumMonths, plainOf)}
-              said={notUnderstood(s.loan.moratoriumMonths, plainOf, 'a number, like 6')} onCommit={(moratoriumMonths) => update((x) => ({ ...x, loan: { ...x.loan, moratoriumMonths } }))} />
+              said={notUnderstood(s.loan.moratoriumMonths, plainOf, misread.in('the holiday', 'months', '6, or 0 if none'))} onCommit={(moratoriumMonths) => update((x) => ({ ...x, loan: { ...x.loan, moratoriumMonths } }))} />
           </div>}
           {/* A limit a misfit names is said once, in the misfit with its tap (MODE3c); the strip keeps the rest. */}
           {period && parts && <PeriodStrip parts={parts} checks={period.checks.filter((c) => c.within || !misfits.some((m) => m.field === (c.by === 'pmegp' ? 'years' : 'term')))} />}
@@ -824,7 +832,7 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
           <div class="mt-4 grid gap-4 @md:grid-cols-2">
             {hinted('fld-sellFrom', <TextField id="fld-sellFrom" label="When will you start selling?" type="month" value={s.sellFrom ?? ''}
                 hint={pro ? W.holiday : W.holidayTill}
-                said={s.sellFrom?.trim() ? (parseMonth(s.sellFrom) ? monthText(parseMonth(s.sellFrom) as string) : 'Not understood. Type 2027-03 or Mar 2027.') : undefined}
+                said={s.sellFrom?.trim() ? (parseMonth(s.sellFrom) ? monthText(parseMonth(s.sellFrom) as string) : misread.month('the month you start selling', '2027-03 or Mar 2027')) : undefined}
                 onCommit={(sellFrom) => update((x) => ({ ...x, sellFrom }))} />)}
             {pro && s.salesBy !== 'typed' && <>
               <TextField id="fld-utilisation" label={s.salesBy === 'expansion' ? 'The new line\'s use by year (%)' : 'Use of the capacity by year (%)'} unit="%" pro byDefault={EMPTY.utilisation || undefined}
@@ -1222,7 +1230,7 @@ function Tune({ s, p, base, ways, update, use, bm, setBm, benchmarks, worse, own
         <p class={HINT}>{W.sliders}</p>
         <TextField id="fld-promotersMost" class="mt-3" label="The most the promoters can bring in all, if known" hint={W.most}
           unit="₹" inputMode="decimal" value={s.promotersMost} tidy={tidyAmount} invalid={bad(s.promotersMost, amountOf)}
-          said={notUnderstood(s.promotersMost, amountOf, '10,00,000 or 10 L')} onCommit={(promotersMost) => update((x) => ({ ...x, promotersMost }))} />
+          said={notUnderstood(s.promotersMost, amountOf, misread.amount('the most the promoters can bring', '10,00,000 or 10 L'))} onCommit={(promotersMost) => update((x) => ({ ...x, promotersMost }))} />
         {desk()}
         {/* The score, pinned above the page's answer bar while a slider is on the screen (the shared part, REV43e). */}
         <Score pre="rep" checks={b.checks} line={b.count} ok={b.works && !b.cash} />
@@ -1347,7 +1355,7 @@ function Download({ s, p, onLevel, stack }: { s: ReportState; p: ReportPreview; 
   const levels = useMemo(() => (ready ? reportLevels(s, p, todayIso()) : undefined), [ready, s, p]);
   // Before the report shows figures the section is one line (UX8, review finding 9).
   if (!p.view || p.blocked) return <Group id="download"><p data-testid="rep-doc-wait" class={`mt-6 ${HINT}`}>{p.blocked
-    ? 'No document while the two computations disagree.' : 'The PDF, an Excel copy and a Word copy come here, once the report shows figures.'}</p></Group>;
+    ? 'No document while the two ways of working this out do not agree.' : 'The PDF, an Excel copy and a Word copy come here, once the report shows figures.'}</p></Group>;
   const verdict = verdictOf(p), missed = !!verdict && (!!p.misses || !!p.runsOut), mend = mendable(p);
   // The verdict and the level first, since the level picks the chapters; then the pages as a stack, the files beside.
   return <Group id="download">

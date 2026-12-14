@@ -75,6 +75,6 @@ describe('the second computation guards every figure', () => {
   it('blocks the estimate when the two computations disagree', () => {
     const r = E({}) as Estimate, wrong = estimate({ kind: 'construction', items: CASE_E, area: 1200, gstPct: 'included', contingencyPct: 3 },
       (items, g, c, a) => ({ heads: new Map(r.heads.map((h) => [h.head, h.amount])), works: r.works, total: r.total + 1, perSqft: a ? (r.total + 1) / a : undefined }));
-    expect((wrong as Blocked).blocked).toMatch(/disagree on the total/);
+    expect((wrong as Blocked).blocked).toMatch(/do not agree on the total/);
   });
 });

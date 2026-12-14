@@ -136,7 +136,7 @@ describe('the second computation guards every figure', () => {
     const broken = structuredClone(DATA);
     broken.options.interest.choices['term-loans'].adds = [];
     const y: YearFigures[] = [{ fy: '2026-27', pat: 100, depreciation: 10, nonCash: 0, interestTL: 20, principalTL: 50 }];
-    expect(dscrStatement(y, COMMON, broken)).toEqual({ blocked: 'The two computations disagree on 2026-27, so no figures are shown. Please report this.' });
+    expect(dscrStatement(y, COMMON, broken)).toEqual({ blocked: 'The two ways of working this out do not agree on 2026-27, so no figures are shown.' });
     expect('rows' in dscrStatement(y, COMMON)).toBe(true);
   });
 });

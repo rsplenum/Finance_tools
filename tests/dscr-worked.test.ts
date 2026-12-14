@@ -141,7 +141,7 @@ describe('when it falls short: the home page’s case S (₹4,50,000 a year, no 
 describe('odd input is said back and never taken', () => {
   it.each([
     ['amount', '-5', 'Type a figure of 0 or more.'], ['amount', '0', 'Type the loan you want, more than 0.'],
-    ['amount', '9'.repeat(20), 'That is more than this page takes. Check the figure.'], ['profit', 'lots', 'Not understood. Type 6 L, 1.2 Cr or 6,00,000.'],
+    ['amount', '9'.repeat(20), 'That is more than this page takes. Check the figure.'], ['profit', 'lots', 'Type the profit in rupees, for example 6 L, 1.2 Cr or 6,00,000.'],
     ['rate', '0', 'Type a number from 0.01 to 40.'], ['years', '', 'Type a figure to go on.'], ['emis', '', undefined], ['growth', '-3', undefined],
   ] as const)('%s "%s"', (id, t, want) => expect(factProblem(id, t)).toBe(want));
   it('a loss: as it stands it cannot support the loan', () => {

@@ -35,7 +35,7 @@ export interface Estimate {
 
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 const money = (a: number, b: number) => Math.abs(a - b) <= Math.max(0.01, 1e-9 * Math.max(Math.abs(a), Math.abs(b)));
-const blocked = (where: string): Blocked => ({ blocked: `The two computations disagree on ${where}, so no figures are shown. Please report this.` });
+const blocked = (where: string): Blocked => ({ blocked: `The two ways of working this out do not agree on ${where}, so no figures are shown.` });
 
 /** An item with nothing typed in it is left out; one with anything typed needs the rest. */
 export const isBlank = (it: Item) => !it.description.trim() && it.quantity === undefined && it.rate === undefined;

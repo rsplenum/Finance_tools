@@ -276,7 +276,7 @@ describe('E5: a new house\'s plot, outside works, water, stairs and stages, by h
       expect(c.lines.get(k)?.qty, k).toBeCloseTo(line(e, k)?.qty as number, 2);
     for (const st of e.stages as Stage[]) expect(c.stages.get(st.id), st.id).toBeCloseTo(st.amount, 1);
     const wrong = (i: ArchitectInput) => { const x = architectCheck(i); x.stages.set('walls', (x.stages.get('walls') ?? 0) + 5); return x; };
-    expect(architect(input, wrong)).toEqual({ blocked: 'The two computations disagree on the stage Walls and plaster, so no figures are shown. Please report this.' });
+    expect(architect(input, wrong)).toEqual({ blocked: 'The two ways of working this out do not agree on the stage Walls and plaster, so no figures are shown.' });
   });
   it('the flags: the compound wall and the water are no longer among what is left out; the rainwater pit and the margins to check; risers above 190 mm', () => {
     expect(e.flags.some((f) => f.text.startsWith('Not in this estimate yet: a borewell; the plan\'s approval fees'))).toBe(true);
@@ -361,7 +361,7 @@ describe('the estimate', () => {
   });
   it('shows nothing when the second computation disagrees', () => {
     const wrong = (input: ArchitectInput) => { const c = architectCheck(input); c.total += 100; return c; };
-    expect((architect(flat(), wrong) as Blocked).blocked).toMatch(/disagree on the total/);
+    expect((architect(flat(), wrong) as Blocked).blocked).toMatch(/do not agree on the total/);
     const wrongLine = (input: ArchitectInput) => { const c = architectCheck(input); const k = 'living:paint:paint'; const x = c.lines.get(k); if (x) c.lines.set(k, { ...x, qty: x.qty + 1 }); return c; };
     expect((architect(flat(), wrongLine) as Blocked).blocked).toMatch(/quantity of Living and dining/);
   });
@@ -517,7 +517,7 @@ describe('E3: a room of your own size and level, the furniture and soft furnishi
   });
   it('the split is worked twice: a second computation that disagrees on it shows nothing', () => {
     const wrong = (input: ArchitectInput) => { const c = architectCheck(input); c.split.movable += 100; return c; };
-    expect((architect(flat({ kind: 'interiors' }), wrong) as Blocked).blocked).toMatch(/disagree on the movable items/);
+    expect((architect(flat({ kind: 'interiors' }), wrong) as Blocked).blocked).toMatch(/do not agree on the movable items/);
     const wrongRoom = (input: ArchitectInput) => { const c = architectCheck(input); const r = c.rooms.get('living'); if (r) c.rooms.set('living', { ...r, sqm: r.sqm + 0.01 }); return c; };
     expect((architect(flat(), wrongRoom) as Blocked).blocked).toMatch(/size of Living and dining/);
   });
@@ -844,9 +844,9 @@ describe('L1: a level is a band of choices; its range runs from the cheapest pri
   });
   it('shows nothing when the second computation disagrees on the range or on how many items offer a choice', () => {
     const wrong = (input: ArchitectInput, banded?: boolean) => { const c = architectCheck(input, banded); if (c.range) c.range.high += 100; return c; };
-    expect((levelRuns(flat(), wrong) as Blocked).blocked).toMatch(/disagree on the range by the choices at the level/);
+    expect((levelRuns(flat(), wrong) as Blocked).blocked).toMatch(/do not agree on the range by the choices at the level/);
     const fewer = (input: ArchitectInput, banded?: boolean) => { const c = architectCheck(input, banded); if (c.range) c.range.lines -= 1; return c; };
-    expect((levelRuns(flat(), fewer) as Blocked).blocked).toMatch(/disagree on the items that offer a choice/);
+    expect((levelRuns(flat(), fewer) as Blocked).blocked).toMatch(/do not agree on the items that offer a choice/);
   });
   it('random flats and houses at every level and city: never blocked, and the package\'s total between the two ends', () => {
     let seed = 11;

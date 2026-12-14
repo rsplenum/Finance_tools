@@ -260,7 +260,7 @@ describe('changed benchmarks on the page (BEN1)', () => {
     expect(levelsOf({ tolTnw: '5:1', dscrLowest: ' 0.8 ', currentRatio: 'abc', facr: '0', interestCover: '' })).toEqual({ tolTnw: 5, dscrLowest: 0.8 });
     expect(withBenchmark(withBenchmark(undefined, 'dscrLowest', '1.1'), 'dscrLowest', ' ')).toBeUndefined();
     const f = benchmarkFields('renewal', { currentRatio: 'x' });
-    expect([f.length, f[0].byDefault, f[0].hint, f[0].error?.slice(0, 15), f.find((d) => d.id === 'dscrLowest')?.byDefault]).toEqual([8, '1.00', 'At least this.', 'Not understood.', '1.25']);
+    expect([f.length, f[0].byDefault, f[0].hint, f[0].error, f.find((d) => d.id === 'dscrLowest')?.byDefault]).toEqual([8, '1.00', 'At least this.', 'Type the current ratio as a number above nil, for example 1.25, or Reset for the default.', '1.25']);
     // A box holds its default (OR4): the same figure typed back, however written, is the default.
     expect([sameValue('1.2', '1.20'), sameValue('60,70, 80', '60, 70, 80'), sameValue('', '0'), sameValue('1.3', '1.25')]).toEqual([true, true, false, false]);
   });

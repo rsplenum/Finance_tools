@@ -21,6 +21,7 @@ import {
 import { optionsOf, setupOf, STEP, termOf, termWords, writeTerms, type Least } from './rounds';
 import type { LinkTerms } from '../../../engine/dscr-linked';
 import { N, STORY, W } from './words';
+import { figureOf, misread } from '../words';
 import { AMOUNT_RANGE, RATE_RANGE, TENURE_RANGE } from '../worked/scenarios';
 import { chartFigure, chartScale } from '../money';
 
@@ -156,7 +157,7 @@ export function factProblem(id: FactId, t: string): string | undefined {
   if (!t.trim()) return NONE_FACTS.includes(id) ? undefined : N.sheet.empty;
   const money = id === 'profit' || id === 'amount' || id === 'interest' || id === 'depreciation';
   const n = money ? amountOf(t) : numberOf(t);
-  if (n === undefined || !Number.isFinite(n)) return money ? N.sheet.notMoney : N.sheet.notNumber;
+  if (n === undefined || !Number.isFinite(n)) return money ? N.sheet.notMoney(N.sheet.what[id]) : N.sheet.notNumber[id] ?? misread.number('the figure', '12');
   if (money) {
     if (n < 0 && id !== 'profit') return N.sheet.negative;
     if (n === 0 && id === 'amount') return N.sheet.zeroLoan;
@@ -177,7 +178,7 @@ export function profitParts(parts: string[]): { text?: string; total?: string; p
     const t = parts[i]?.trim() ?? '';
     if (!t) { if (i === 0) return { problem: N.ask.parts.needPat, at: 0 }; ns.push(undefined); continue; }
     const n = amountOf(t);
-    if (n === undefined || !Number.isFinite(n)) return { problem: N.sheet.notMoney, at: i };
+    if (n === undefined || !Number.isFinite(n)) return { problem: N.sheet.notMoney(N.sheet.parts[i]), at: i };
     if (n < 0 && i > 0) return { problem: N.sheet.negative, at: i };
     if (Math.abs(n) > MOST.profit!) return { problem: N.sheet.tooLarge, at: i };
     ns.push(n);
@@ -477,7 +478,7 @@ export function cardProblems(c: LoanCard, now: string): { at: CardField; text: s
   const W = N.loans.need, out: { at: CardField; text: string }[] = [], a = amountOf(c.amount), r = numberOf(c.rate);
   const n = numberOf(c.tenure), h = c.holiday.trim() ? numberOf(c.holiday) : 0;
   if (!c.amount.trim()) out.push({ at: 'amount', text: W.amount });
-  else if (a === undefined) out.push({ at: 'amount', text: N.sheet.notMoney });
+  else if (a === undefined) out.push({ at: 'amount', text: N.sheet.notMoney('the amount taken') });
   else if (a <= 0) out.push({ at: 'amount', text: W.amountZero });
   else if (a > AMOUNT_RANGE[1]) out.push({ at: 'amount', text: N.sheet.tooLarge });
   if (!c.rate.trim()) out.push({ at: 'rate', text: W.rate });
@@ -582,7 +583,7 @@ export function sizingProblems(a: SizingAnswer): { at: SizingField; text: string
   if (!a.on) return [];
   const v = amountOf(a.value), l = numberOf(a.ltvPct);
   if (!a.value.trim()) out.push({ at: 'value', text: W.value });
-  else if (v === undefined || v <= 0) out.push({ at: 'value', text: N.sheet.notMoney });
+  else if (v === undefined || v <= 0) out.push({ at: 'value', text: N.sheet.notMoney('the value of the security') });
   if (!a.ltvPct.trim()) out.push({ at: 'ltvPct', text: W.ltv });
   else if (l === undefined || l <= 0 || l > 100) out.push({ at: 'ltvPct', text: N.sheet.range(1, 100) });
   return out;
@@ -633,7 +634,7 @@ export function booksProblems(a: BooksAnswer): { at: BooksField; text: string }[
     for (const k of SIZING_KEYS) {
       const t = y[k].trim(), v = amountOf(t);
       if (!t) out.push({ at: `${k}-${i}`, text: W.line });
-      else if (v === undefined) out.push({ at: `${k}-${i}`, text: N.sheet.notMoney });
+      else if (v === undefined) out.push({ at: `${k}-${i}`, text: N.sheet.notMoney(figureOf(N.size.lines[k])) });
       else if (v < 0 && k !== 'pbt' && k !== 'tax') out.push({ at: `${k}-${i}`, text: N.sheet.negative });
       else if (Math.abs(v) > 1e11) out.push({ at: `${k}-${i}`, text: N.sheet.tooLarge });
     }
@@ -666,7 +667,7 @@ export function aheadProblems(s: State, a: AheadAnswer): { at: AheadField; text:
     if (aheadLoss(s)) return [{ at: 'by', text: N.ahead.loss }];
     const v = amountOf(a.estimate);
     if (!a.estimate.trim()) return [{ at: 'estimate', text: W.estimate }];
-    if (v === undefined) return [{ at: 'estimate', text: N.sheet.notMoney }];
+    if (v === undefined) return [{ at: 'estimate', text: N.sheet.notMoney('the estimate') }];
     if (Math.abs(v) > MOST.profit!) return [{ at: 'estimate', text: N.sheet.tooLarge }];
     return [];
   }

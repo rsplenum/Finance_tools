@@ -11,6 +11,12 @@
 import { Headline, type HeadState } from './answer/Headline';
 import { QUIET } from './parts';
 import { STOP } from './stop-words';
+import { TELL_US } from '../words';
+
+/** The one way to tell us when a figure is withheld because its two workings do not agree (COPY4, audit P1-02). */
+export function TellUs(p: { class?: string }) {
+  return <p data-testid="tell-us" class={p.class ?? 'mt-2 max-w-prose text-base text-ink text-pretty'}>{TELL_US.before}<a href={TELL_US.href} class="font-medium text-accent underline underline-offset-2">{TELL_US.link}</a>{TELL_US.after}</p>;
+}
 
 export interface StopFix { label: string; go: (e: Event) => void }
 
@@ -26,12 +32,15 @@ export function Stop(p: {
   /** The answer each reason is changed in: a button each, said once. */
   fixes: StopFix[];
   testid?: string; state?: HeadState; class?: string; id?: string;
+  /** The block is the engine's two workings not agreeing, so the reader is given the way to tell us; off for a stuck case. */
+  contact?: boolean;
 }) {
   const needs = p.needs ?? [], [first, ...more] = needs;
   const said = p.blocked ? ended(p.blocked) : first ? ended(STOP.needs(needed(first))) : '';
   const seen = new Set<string>(), fixes = p.fixes.filter((f) => !seen.has(f.label) && seen.add(f.label));
   return <div data-testid={p.testid ?? 'stop'} data-stop class={p.class}>
     <Headline q={p.q} id={p.id} state={p.state ?? 'cannot'}><span role="status"><b>{STOP.head}</b> <span>{said}</span></span></Headline>
+    {p.blocked && p.contact !== false && <TellUs />}
     {more.length > 0 && <ul class="mt-2 max-w-prose list-disc pl-5 text-base text-ink text-pretty">{more.map((r) => <li key={r}>{ended(r)}</li>)}</ul>}
     {fixes.length > 0 && <div class="mt-4 flex flex-wrap gap-2">{fixes.map((f) =>
       <button key={f.label} type="button" data-stop-fix class={QUIET} onClick={f.go}>{f.label}</button>)}</div>}

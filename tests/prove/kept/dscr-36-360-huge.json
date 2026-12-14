@@ -3,7 +3,7 @@
  "found": "docs/PROVE.md: 6 of the first 20,000 businesses",
  "kind": "refuses",
  "tool": "dscr",
- "check": "the DSCR withholds: The two computations disagree on the loan schedule in FY, so no figures are shown. Please report this.",
+ "check": "the DSCR withholds: The two ways of working this out do not agree on the loan schedule in FY, so no figures are shown.",
  "world": {
   "seed": 0,
   "who": "company",

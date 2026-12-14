@@ -28,7 +28,7 @@ import { Stack, previewStackDoc } from '../worked/Stack';
 import { boxSaid } from '../ids';
 import { AmountBars } from '../worked/Example';
 import { RatioYears } from '../worked/RatioYears';
-import { SHARED } from '../words';
+import { figureOf, misread, SHARED } from '../words';
 import { workWords } from '../verdict';
 import { BORROWERS } from '../../../engine/tax';
 import { HEADS, type HeadId } from '../../../engine/cma';
@@ -72,8 +72,10 @@ const toMore = (id: string) => (e: Event) => { e.preventDefault(); toPro?.();
   look(); };
 const bad = (t: string) => !!t.trim() && amountOf(t) === undefined;
 /** What to type, said under the box and on its line in the review (REVIEW3). */
-const FIX = { amount: 'Not understood. Type 2,75,00,000 or 2.75 Cr.', pct: 'Not understood. Type 10 for 10%.',
-  cells: (heads: string[]) => `Not understood: ${heads.join(', ').toLowerCase()}. Type 2,75,00,000 or 2.75 Cr.` };
+const NAMED = { estSales: 'the sales expected this year', growth: 'the growth', tlRate: 'the term loans’ rate', wcRate: 'the cash-credit rate',
+  tlEmi: 'the monthly instalment', intangibles: 'the intangible assets', existing: 'today’s limit', collateral: 'the collateral’s value' };
+const FIX = { amount: (what: string) => misread.amount(what, '2,75,00,000 or 2.75 Cr'), pct: (what: string) => misread.percent(what, '10'),
+  cells: (heads: string[]) => misread.amount(heads.join(', ').toLowerCase(), '2,75,00,000 or 2.75 Cr') };
 const badPct = (t: string) => !!t.trim() && !/^\s*-?\d+(\.\d+)?\s*%?\s*$/.test(t);
 const CHIP = 'inline-flex min-h-9 items-center rounded-full border border-dashed border-edge px-3.5 text-sm text-ink';
 
@@ -336,9 +338,9 @@ export function ProjectionsPage() {
         wrong={(y, h) => (bad(s.books[y as PastId][h]) ? 'unread' : undefined)} />))}
       {section('growth', <div class="mt-4 grid max-w-xl gap-4 sm:grid-cols-2">
         <TextField id="fld-proj-est" label={P.estSales(fy.est)} hint={P.estHint} unit="₹" inputMode="decimal" value={s.estSales} tidy={tidyAmount}
-          invalid={bad(s.estSales)} said={bad(s.estSales) ? FIX.amount : undefined} onCommit={(estSales) => update((x) => ({ ...x, estSales }))} />
+          invalid={bad(s.estSales)} said={bad(s.estSales) ? FIX.amount(NAMED.estSales) : undefined} onCommit={(estSales) => update((x) => ({ ...x, estSales }))} />
         <TextField id="fld-proj-growth" label={P.growthQ} hint={P.growthHint} unit="%" inputMode="decimal" value={s.growth}
-          invalid={badPct(s.growth)} said={badPct(s.growth) ? FIX.pct : undefined} onCommit={(growth) => update((x) => ({ ...x, growth: growth.replace(/%/g, '').trim() }))} />
+          invalid={badPct(s.growth)} said={badPct(s.growth) ? FIX.pct(NAMED.growth) : undefined} onCommit={(growth) => update((x) => ({ ...x, growth: growth.replace(/%/g, '').trim() }))} />
       </div>)}
       {section('proj-loans', <>
         {/* The term loans' rate and instalment only once the books show a loan owed (Rahul, 28-11-2026: a choice rules out
@@ -346,15 +348,15 @@ export function ProjectionsPage() {
         {pro && <div class="mt-4 max-w-xl space-y-6">
           {tl && <ProSlot id="fld-proj-tlRate" mine={!!s.tlRate.trim()} reason={v?.rates.tl} onBack={() => update((x) => ({ ...x, tlRate: '' }))}>
             <TextField id="fld-proj-tlRate" label={P.tlRate} hint={P.rateHint} unit="%" inputMode="decimal" value={s.tlRate}
-              invalid={badPct(s.tlRate)} said={badPct(s.tlRate) ? FIX.pct : undefined} onCommit={(tlRate) => update((x) => ({ ...x, tlRate: tlRate.replace(/%/g, '').trim() }))} />
+              invalid={badPct(s.tlRate)} said={badPct(s.tlRate) ? FIX.pct(NAMED.tlRate) : undefined} onCommit={(tlRate) => update((x) => ({ ...x, tlRate: tlRate.replace(/%/g, '').trim() }))} />
           </ProSlot>}
           <ProSlot id="fld-proj-wcRate" mine={!!s.wcRate.trim()} reason={v?.rates.wc} onBack={() => update((x) => ({ ...x, wcRate: '' }))}>
             <TextField id="fld-proj-wcRate" label={P.wcRate} hint={P.rateHint} unit="%" inputMode="decimal" value={s.wcRate}
-              invalid={badPct(s.wcRate)} said={badPct(s.wcRate) ? FIX.pct : undefined} onCommit={(wcRate) => update((x) => ({ ...x, wcRate: wcRate.replace(/%/g, '').trim() }))} />
+              invalid={badPct(s.wcRate)} said={badPct(s.wcRate) ? FIX.pct(NAMED.wcRate) : undefined} onCommit={(wcRate) => update((x) => ({ ...x, wcRate: wcRate.replace(/%/g, '').trim() }))} />
           </ProSlot>
           {tl && <ProSlot id="fld-proj-tlEmi" mine={!!s.tlEmi.trim()} reason={v?.loans} onBack={() => update((x) => ({ ...x, tlEmi: '' }))}>
             <TextField id="fld-proj-tlEmi" label={P.tlEmi} hint={P.tlEmiHint} unit="₹" inputMode="decimal" value={s.tlEmi} tidy={tidyAmount}
-            invalid={bad(s.tlEmi)} said={bad(s.tlEmi) ? FIX.amount : undefined} onCommit={(tlEmi) => update((x) => ({ ...x, tlEmi }))} />
+            invalid={bad(s.tlEmi)} said={bad(s.tlEmi) ? FIX.amount(NAMED.tlEmi) : undefined} onCommit={(tlEmi) => update((x) => ({ ...x, tlEmi }))} />
           </ProSlot>}
         </div>}
       </>, more.loans)}
@@ -362,7 +364,7 @@ export function ProjectionsPage() {
         {pro && <div class="mt-4 space-y-5">
           <div class="grid max-w-xl gap-4 sm:grid-cols-2">{cols.map((c) =>
             <TextField key={c.id} id={`fld-proj-intangibles-${c.id}`} label={P.intangibles(c.name)} hint={P.intangiblesHint} unit="₹" inputMode="decimal" value={s.intangibles[c.id]} tidy={tidyAmount}
-              invalid={bad(s.intangibles[c.id])} said={bad(s.intangibles[c.id]) ? FIX.amount : undefined} onCommit={(t) => update((x) => ({ ...x, intangibles: { ...x.intangibles, [c.id]: t } }))} />)}</div>
+              invalid={bad(s.intangibles[c.id])} said={bad(s.intangibles[c.id]) ? FIX.amount(NAMED.intangibles) : undefined} onCommit={(t) => update((x) => ({ ...x, intangibles: { ...x.intangibles, [c.id]: t } }))} />)}</div>
           {/* T13 (LAW1b): a firm’s partners, only once the business is said to be a firm. */}
           {/* DSCR8f: a company's regular rate; the concessional one is taken and said otherwise. */}
           <CompanyRegime id="fld-proj-regime" class="max-w-xl" company={s.borrower === 'company'} value={s.companyRegime} onChange={(companyRegime) => update((x) => ({ ...x, companyRegime }))} />
@@ -370,13 +372,13 @@ export function ProjectionsPage() {
           {/* T6 (LAW1c): dues unpaid at the return's date, for every borrower: last year's paid in the years ahead. */}
           <DuesBoxes id="fld-proj-dues" class="max-w-xl" years={duesYears([fy.est, fy.p1, fy.p2, fy.p3])} value={s.dues} onChange={(f) => update((x) => ({ ...x, dues: f(x.dues ?? {}) }))} />
           <div class="max-w-sm"><TextField id="fld-proj-existing" label={P.existing} unit="₹" inputMode="decimal" value={s.existingLimit} tidy={tidyAmount}
-            invalid={bad(s.existingLimit)} said={bad(s.existingLimit) ? FIX.amount : undefined} onCommit={(existingLimit) => update((x) => ({ ...x, existingLimit }))} /></div>
+            invalid={bad(s.existingLimit)} said={bad(s.existingLimit) ? FIX.amount(NAMED.existing) : undefined} onCommit={(existingLimit) => update((x) => ({ ...x, existingLimit }))} /></div>
           <label class="flex items-start gap-2 text-ink">
             <input id="fld-proj-quasi" type="checkbox" class="mt-1" checked={s.quasi} onChange={(e) => { const quasi = (e.currentTarget as HTMLInputElement).checked; update((x) => ({ ...x, quasi })); }} />
             <span>{P.quasi}<span class="block text-sm text-ink-muted">{P.quasiHint}</span></span>
           </label>
           <div class="max-w-sm"><TextField id="fld-proj-collateral" label={P.collateral} unit="₹" inputMode="decimal" value={s.collateral} tidy={tidyAmount}
-            invalid={bad(s.collateral)} said={bad(s.collateral) ? FIX.amount : undefined} onCommit={(collateral) => update((x) => ({ ...x, collateral }))} /></div>
+            invalid={bad(s.collateral)} said={bad(s.collateral) ? FIX.amount(NAMED.collateral) : undefined} onCommit={(collateral) => update((x) => ({ ...x, collateral }))} /></div>
           <label class="flex items-start gap-2 text-ink">
             <input id="fld-proj-fresh" type="checkbox" class="mt-1" checked={s.limitCase === 'fresh'} onChange={(e) => { const on = (e.currentTarget as HTMLInputElement).checked; update((x) => ({ ...x, limitCase: on ? 'fresh' : '' })); }} />
             <span>{P.fresh}<span class="block text-sm text-ink-muted">{P.freshHint}</span></span>
@@ -428,13 +430,13 @@ const headOf = (id: string): string => {
 function caseOf(s: ProjState, box: (id: string) => () => void, today: number, marks: Partial<Record<LeverId, string>>, way: string): Record<string, ReviewLine[]> {
   const e = (key: string, label: string, text: string | false | undefined, id = `fld-proj-${key}`, limit?: string): ReviewLine[] => (text ? [{ key, label, text, go: box(id), ...(limit ? { limit } : {}) }] : []);
   // A figure typed wrong and kept in its box (REVIEW3): flagged on its line with the fix its box says.
-  const amt = (t: string | undefined) => (bad(t ?? '') ? FIX.amount : undefined), pct = (t: string) => (badPct(t) ? FIX.pct : undefined);
+  const amt = (t: string | undefined, what: string) => (bad(t ?? '') ? FIX.amount(what) : undefined), pct = (t: string, what: string) => (badPct(t) ? FIX.pct(what) : undefined);
   // A figure the engine cannot read is read back as typed, never dressed as rupees or a rate (REVIEW3).
   const rs = (t: string | undefined) => !!t?.trim() && (bad(t) ? t.trim() : `₹${t.trim()}`), pc = (t: string) => !!t.trim() && (badPct(t) ? t.trim() : `${t.trim()}%`);
   const years = pastColumns(s), two = years.length > 1;
   // A book step reads back last year's figures, head by head; the year before, when asked, in one line under the sales.
   const book = Object.fromEntries(BOOK_STEPS.map((b) => [b.id, [
-    ...b.heads.flatMap((h) => e(`cell-last-${h}`, two ? `${labelOf(h)}, ${years.find((c) => c.id === 'last')!.fy}` : labelOf(h), rs(s.books.last[h]), `fld-proj-last-${h}`, amt(s.books.last[h]))),
+    ...b.heads.flatMap((h) => e(`cell-last-${h}`, two ? `${labelOf(h)}, ${years.find((c) => c.id === 'last')!.fy}` : labelOf(h), rs(s.books.last[h]), `fld-proj-last-${h}`, amt(s.books.last[h], figureOf(labelOf(h))))),
     ...(b.id === 'b-in' && two ? (() => { const row = s.books.before, n = HEADS.filter((h) => row[h.id].trim()).length, c = years.find((x) => x.id === 'before')!;
       const wrong = HEADS.filter((h) => bad(row[h.id]));
       return e('books-before', c.fy, !!n && (row.sales.trim() ? `${P.salesShort} ${rs(row.sales)}` : P.typedN(n)), `fld-proj-before-${wrong[0]?.id ?? 'sales'}`,
@@ -446,12 +448,12 @@ function caseOf(s: ProjState, box: (id: string) => () => void, today: number, ma
     who: e('borrower', P.borrowerShort, !!s.borrower && BORROWERS.find((b) => b.id === s.borrower)?.label),
     way: e('way', P.walk.shorts.way, !!way && P.walk.ways.find((w) => w.value === way)?.label),
     ...book,
-    growth: [...e('est', P.estShort, rs(s.estSales), undefined, amt(s.estSales)), ...e('growth', P.growthQ, pc(s.growth), undefined, pct(s.growth))],
-    'proj-loans': [...e('tlRate', P.tlRate, pc(s.tlRate), undefined, pct(s.tlRate)), ...e('wcRate', P.wcRate, pc(s.wcRate), undefined, pct(s.wcRate)),
-      ...e('tlEmi', P.tlEmiShort, rs(s.tlEmi), undefined, amt(s.tlEmi))],
-    'proj-business': [...years.flatMap((c) => e(`intangibles-${c.id}`, P.intangiblesShort(c.fy), rs(s.intangibles[c.id]), undefined, amt(s.intangibles[c.id]))),
-      ...e('existing', P.existingShort, rs(s.existingLimit), undefined, amt(s.existingLimit)), ...e('quasi', P.quasiShort, s.quasi && P.yes),
-      ...e('collateral', P.collateralShort, rs(s.collateral), undefined, amt(s.collateral)), ...e('fresh', P.freshShort, s.limitCase === 'fresh' && P.yes),
+    growth: [...e('est', P.estShort, rs(s.estSales), undefined, amt(s.estSales, NAMED.estSales)), ...e('growth', P.growthQ, pc(s.growth), undefined, pct(s.growth, NAMED.growth))],
+    'proj-loans': [...e('tlRate', P.tlRate, pc(s.tlRate), undefined, pct(s.tlRate, NAMED.tlRate)), ...e('wcRate', P.wcRate, pc(s.wcRate), undefined, pct(s.wcRate, NAMED.wcRate)),
+      ...e('tlEmi', P.tlEmiShort, rs(s.tlEmi), undefined, amt(s.tlEmi, NAMED.tlEmi))],
+    'proj-business': [...years.flatMap((c) => e(`intangibles-${c.id}`, P.intangiblesShort(c.fy), rs(s.intangibles[c.id]), undefined, amt(s.intangibles[c.id], NAMED.intangibles))),
+      ...e('existing', P.existingShort, rs(s.existingLimit), undefined, amt(s.existingLimit, NAMED.existing)), ...e('quasi', P.quasiShort, s.quasi && P.yes),
+      ...e('collateral', P.collateralShort, rs(s.collateral), undefined, amt(s.collateral, NAMED.collateral)), ...e('fresh', P.freshShort, s.limitCase === 'fresh' && P.yes),
       // The plans used at the check, each marked with what it was (MEND1d), a tap to the changes in use.
       ...LEVER_ORDER.filter((id) => s.levers[id].trim()).map((id) => ({ key: `lever-${id}`, label: P.mend.rail[id], text: leverTyped(id, s.levers[id].trim()), go: box('proj-used'),
         ...(marks[id] !== undefined ? { was: marks[id] } : {}) }))],
@@ -580,7 +582,7 @@ function Download({ s, p, update }: { s: ProjState; p: ProjPreview; update: Upda
   const own = docNeeds(f), ready = !!p.view && !p.blocked;
   const field = (id: keyof ProjFacts, label: string, hint?: string) =>
     <TextField id={`fld-proj-${id}`} autoComplete={autofill(id)} label={label} hint={hint} value={f[id]} said={boxSaid(f[id])} invalid={!!boxSaid(f[id])} onCommit={(t) => set({ [id]: t })} />;
-  if (!ready) return <Folded id="download" title={P.download}><span data-testid="proj-doc-wait">{p.blocked ? 'No document while the two computations disagree.' : P.docWait}</span></Folded>;
+  if (!ready) return <Folded id="download" title={P.download}><span data-testid="proj-doc-wait">{p.blocked ? 'No document while the two ways of working this out do not agree.' : P.docWait}</span></Folded>;
   return <Section id="download" title={P.download}>
     <p class={`mt-2 ${HINT}`}>{SHARED.files}</p>
     <div class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{field('name', P.name)}{field('lender', P.lender, SHARED.lender)}{field('preparedBy', P.preparedBy, SHARED.preparedBy)}</div>

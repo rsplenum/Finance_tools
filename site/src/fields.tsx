@@ -1,5 +1,5 @@
 /** Form fields shared by the tool pages. A field keeps what is being typed to itself and hands it on only when it is left. */
-import { beyond, plain, SHARED } from './words';
+import { beyond, isFault, misread, plain, SHARED } from './words';
 import { sameValue } from './amount';
 import { ID_SAID, idIn, withoutIds } from './ids';
 import { senseAt, type SenseAt } from './sense';
@@ -116,8 +116,8 @@ export function TextField(p: TextProps) {
   // with the likely slip, and never blocks. Neither changes the figure (rule 14).
   const live = senseAt(p.id, d.value, p.sense, p.unit), liveWrong = live?.level === 'wrong' ? live.text : undefined;
   const id = words && idIn(p.value) ? ID_SAID : undefined, said = id ?? liveWrong ?? p.said;
-  // A read-back saying the text was not understood marks the field wrong too, for screen readers and the error count (UD1).
-  const bad = p.invalid || !!id || !!liveWrong || /^Not understood/.test(said ?? '');
+  // A line flagged as a fault (a misread text, COPY4) marks the field wrong too, for screen readers and the error count (UD1).
+  const bad = p.invalid || !!id || !!liveWrong || isFault(said);
   const check = live?.level === 'check' && !bad ? live.text : undefined, ask = p.ask || check;
   const tag = p.pro ? (mine ? PRO_TAG.mine : PRO_TAG.assumed) : changed ? 'changed' : fixed !== undefined ? 'assumed' : '';
   const pre = p.unit === '₹', after = [pre ? '' : p.unit, tag].filter(Boolean).join(' · ');
@@ -136,7 +136,7 @@ export function TextField(p: TextProps) {
     </div>
     {/* The read-back, or the error beside its field in the error colour (GOV.UK Error message), tied to the field for a screen reader. */}
     <div>
-    {said ? <p id={`${p.id}-said`} data-testid={`${p.id}-said`} data-sense={liveWrong && said === liveWrong ? 'wrong' : undefined} aria-live="polite" class={`mt-1 text-sm break-words ${bad ? 'text-bad' : 'text-ink-muted'}`}>{yearsIn(said)}{mine && !bad && <>{' '}{putBack}</>}</p>
+    {said ? <p id={`${p.id}-said`} data-testid={`${p.id}-said`} data-sense={liveWrong && said === liveWrong ? 'wrong' : undefined} data-fault={isFault(said) || undefined} aria-live="polite" class={`mt-1 text-sm break-words ${bad ? 'text-bad' : 'text-ink-muted'}`}>{yearsIn(said)}{mine && !bad && <>{' '}{putBack}</>}</p>
       : mine ? <p id={`${p.id}-default`} data-testid={`${p.id}-default`} class={HINT}>{fixed !== undefined && <>{PRO_TAG.ours}: {fixed}{p.unit && p.unit !== '₹' ? ` ${p.unit}` : ''}.{' '}</>}
         {putBack}</p>
       : changed ? <p id={`${p.id}-default`} data-testid={`${p.id}-default`} class={HINT}>Default {fixed}{p.unit && p.unit !== '₹' ? ` ${p.unit}` : ''}.{' '}
@@ -196,13 +196,13 @@ export function dateMask(now: string, was: string, form: 'date' | 'month'): stri
 /** A figure in the yearly table: labelled by its year, named for screen readers by its row and year. `month`: a month, like 2028-03. */
 /** A cell of a grid; `changed`, what the cell was before a plan wrote it, marks it until undone or kept. `decimal`: a rate or a
  * count, on the decimal pad; an amount cell takes none, since "1.5 L" needs the full keyboard (keypad, RC-1). `wrong`: why
- * an invalid cell is refused when it was understood (below nil), in place of "Not understood". */
+ * an invalid cell is refused when it was understood (below nil), in place of the misread line. */
 export function CellInput(p: { id: string; name: string; value: string; onCommit: (t: string) => void; tidy?: (t: string) => string; invalid?: boolean; wrong?: string; decimal?: boolean; month?: boolean; changed?: string; pencil?: boolean }) {
   const d = useDraft(p.value, p.onCommit, p.tidy);
   // EDGE2: the cell's kind says an impossible or absurd figure as it is typed (`site/src/sense.ts`), as a box does.
   const live = p.month ? undefined : senseAt(p.id, d.value), liveWrong = live?.level === 'wrong' ? live.text : undefined;
   const invalid = p.invalid || !!liveWrong;
-  const wrong = liveWrong ?? p.wrong ?? (p.month ? 'Not understood. Type 2028-03 or Mar 2028.' : 'Not understood. Type 1,50,000 or 1.5 L.');
+  const wrong = liveWrong ?? p.wrong ?? misread.cell(p.name, p.month);
   const check = !invalid && live?.level === 'check' ? live.text : undefined;
   // The error shows under the cell and is tied to it, not left in a tooltip (WCAG 3.3.1; docs/DESIGN.md, Field; UX1).
   return <>
@@ -211,7 +211,7 @@ export function CellInput(p: { id: string; name: string; value: string; onCommit
       title={invalid ? wrong : p.changed ?? (p.pencil ? 'In pencil, from your books’ own shape: type to change it.' : undefined)}
       data-changed={p.changed === undefined ? undefined : 'plan'} data-pencil={p.pencil || undefined}
       {...d} class={`${INPUT.replace('px-3', 'px-2')} ${invalid ? BAD : p.changed !== undefined ? CHANGED : BORDER} ${p.month ? '' : 'text-right num'} ${p.pencil ? 'italic text-ink-muted' : ''} min-w-28`} />
-    {invalid && <p id={`${p.id}-error`} data-sense={liveWrong ? 'wrong' : undefined} aria-live="polite" class="mt-1 text-sm text-bad">{wrong}</p>}
+    {invalid && <p id={`${p.id}-error`} data-sense={liveWrong ? 'wrong' : undefined} data-fault={isFault(wrong) || undefined} aria-live="polite" class="mt-1 text-sm text-bad">{wrong}</p>}
     {check && <p id={`${p.id}-sense`} data-sense="check" aria-live="polite" class="mt-1 max-w-56 text-sm text-warn text-pretty">{check}</p>}
   </>;
 }

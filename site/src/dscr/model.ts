@@ -1782,7 +1782,7 @@ function lenderView(s: State, proj: ProjectionYear[], loan: LoanInput, def: Defi
 
 /** The answer so far, in one line, for the bar that stays in view. */
 export function barText(p: Preview): string {
-  if (p.blocked) return 'No figures: the two computations disagree.';
+  if (p.blocked) return 'No figures: the two ways of working this out do not agree.';
   const parts: string[] = [];
   if (p.average) parts.push(`Average ${p.average}`, `lowest ${p.lowest} in ${p.lowestYear}`);
   if (p.verdict) parts.push(workWords(p.verdict.missed).toLowerCase());

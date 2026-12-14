@@ -10,7 +10,7 @@ import { DUES_LATER } from '../../engine/tax';
 import { inr } from '../../engine/util';
 import { duesWrong, type DuesText } from './dues-in';
 import { SelectField, TextField } from './fields';
-import { SHARED } from './words';
+import { misread, SHARED } from './words';
 
 const tidy = (t: string) => { const n = parseAmount(t); return n === undefined ? t : inr(n, Number.isInteger(n) ? 0 : 2); };
 
@@ -25,7 +25,7 @@ export function DuesBoxes(p: { id: string; value?: DuesText; years: string[]; on
     <p class="mt-1 text-sm text-ink-muted">{SHARED.duesHint}</p>
     <div class="mt-2 grid gap-x-4 sm:grid-cols-3">
       <TextField id={`${p.id}-amount`} label={SHARED.duesAmount} unit="₹" inputMode="decimal" value={v.amount ?? ''} tidy={tidy}
-        invalid={bad} said={bad ? 'Not understood. Type 2,00,000 or 2 L.' : undefined} onCommit={(amount) => p.onChange((x) => ({ ...x, amount }))} />
+        invalid={bad} said={bad ? misread.amount('the amount unpaid', '2,00,000 or 2 L') : undefined} onCommit={(amount) => p.onChange((x) => ({ ...x, amount }))} />
       <SelectField id={`${p.id}-owed`} label={SHARED.duesOwed} value={v.owed ?? ''} placeholder="Choose"
         options={p.years.map((fy) => ({ value: fy, label: fy }))} onChange={(owed) => p.onChange((x) => ({ ...x, owed }))} />
       <SelectField id={`${p.id}-paid`} label={SHARED.duesPaid} value={v.paid ?? ''} placeholder="Choose" invalid={paidBad}

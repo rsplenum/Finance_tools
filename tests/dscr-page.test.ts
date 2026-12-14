@@ -415,7 +415,7 @@ describe('who the borrower is, loans already running and the new asset (P1e)', (
     expect(p.assumed.map((a) => a.id)).not.toContain('drawings');
     const nought = preview({ ...s, drawings: '0' });
     expect([nought.average, line(nought, 'drawings'), nought.assumed.some((a) => a.id.startsWith('drawings'))]).toEqual(['1.41', undefined, false]);
-    // Not understood: asked again, never taken as none (rule 14).
+    // Misread: asked again, never taken as none (rule 14).
     expect(preview({ ...s, drawings: 'lots' }).needs.some((n) => n.startsWith('What you take from the business a month'))).toBe(true);
     // A firm or a company has no drawings here: what was typed is not counted (its partners' are asked apart).
     const firm = preview({ ...withBorrower(A2, 'firm'), drawings: '15,000' });

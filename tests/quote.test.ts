@@ -118,6 +118,6 @@ describe('the two computations', () => {
   it('block the check where they disagree', () => {
     const { ctx } = billLines(home());
     const r = quoteCheck([{ words: 'Vitrified floor tiles', unit: 'sqft', rate: 600 }], ctx, () => [{ family: 'floor', band: [140.25, 574.74], where: 'above', off: 5, flagged: false }]);
-    expect(r).toEqual({ blocked: 'The two computations disagree on the band of line 1, so the quotation is not checked. Please report this.' });
+    expect(r).toEqual({ blocked: 'The two ways of working this out do not agree on the band of line 1, so the quotation is not checked.' });
   });
 });

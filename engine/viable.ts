@@ -203,7 +203,7 @@ export function makeViable(x: ReportInput, lv?: Levels): Viability | Needs | Blo
       if (okO(m)) b = m; else a = m;
     }
     if ([1.25, 1.5, 2].some((p) => !okO(k0 + Math.ceil((b - k0) * p)))) out.ownNone = 'No single answer: some larger amounts miss again, because a weak year pulls the ratios around.';
-    else if (Math.abs(b - (k0 + closed)) > 1) out.ownNone = 'Not worked out: the two computations of the money needed disagree, so no figure is shown.';
+    else if (Math.abs(b - (k0 + closed)) > 1) out.ownNone = 'Not worked out: the two ways of working out the money needed do not agree, so no figure is shown.';
     else out.own = { now: k0, needed: b, ...outcome(missed, run(ownAt(b)) as Run, run(ownAt(b - 1)), tOwn) };
   }
 
