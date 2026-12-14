@@ -14,6 +14,7 @@
     "typecheck": "npm run -s worker:types > /dev/null && tsc --noEmit -p tsconfig.json && tsc --noEmit -p worker/tsconfig.json",
     "smoke": "node scripts/smoke.mjs",
     "walk": "node scripts/walk.mjs",
+    "paper-design": "PAPER_DESIGN=1 vitest run design/papers",
     "slop": "node scripts/slop.mjs",
     "thin": "node scripts/thin.mjs",
     "edge": "node scripts/edge.mjs",
