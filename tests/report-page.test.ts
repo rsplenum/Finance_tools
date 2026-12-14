@@ -145,7 +145,7 @@ describe('the project report to download', () => {
     expect(doc.mark).toBeUndefined();
     const at = (name: string) => docText({ ...doc, parts: doc.parts.filter((x) => x.name === name) }).split('\n');
     const glance = at('At a glance'), findings = at('Findings');
-    expect(glance).toContain('Who borrows');
+    expect(glance).toContain('The borrower');
     // The cost over the means of finance, one table of two columns (four split in the PDF's width).
     expect(glance.some((l) => l.startsWith('The project | Amount'))).toBe(true);
     expect(glance.filter((l) => /^(Cost of the project|Means of finance) \| $/.test(l))).toHaveLength(2);
@@ -218,7 +218,8 @@ describe('the PMEGP report to download', () => {
     expect(text).toContain('Sales by product');
     expect(text).toContain('3 months from the first draw of the loan to the first sale');
     expect(text).toContain('PMEGP: the rules used');
-    expect(text).toContain('The guideline of 2023: verified at its source on 20-10-2026.');
+    expect(text).toContain('The guideline of 2023.');
+    expect(text).not.toContain('verified at its source');
     expect(docStatus(P, p)).toBe('All questions answered');
   });
 });

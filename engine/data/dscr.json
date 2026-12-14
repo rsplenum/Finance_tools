@@ -192,7 +192,7 @@
     "items": {
       "books": {
         "what": "The figures",
-        "text": "The borrower’s own, on the basis of the borrower’s books and plans; this statement works from them and does not audit them"
+        "text": "The borrower’s own, from the borrower’s books and plans"
       },
       "tax": {
         "what": "Tax",
@@ -228,8 +228,8 @@
       },
       "borrower": {
         "what": "Who the borrower is",
-        "given": "The constitution entered above, which sets the tax. Its PAN, its CIN or registration and its registered office are the borrower’s to give the lender with this statement; this site keeps none",
-        "none": "Not entered: the tax rate entered stands for it. The constitution, PAN, CIN or registration and registered office are the borrower’s to give the lender with this statement; this site keeps none"
+        "given": "The constitution given, which sets the tax. Its PAN, its CIN or registration and its registered office go to the lender with this statement",
+        "none": "Not given: the tax rate given stands for it. The constitution, PAN, CIN or registration and registered office go to the lender with this statement"
       },
       "framework": {
         "what": "Accounting framework",
@@ -276,7 +276,7 @@
       { "id": "price", "pct": 5, "label": "Sales price 5% lower", "how": "Profit before interest, depreciation and tax less 5% of sales: the price falls and every cost stays as it was" },
       { "id": "costs", "pct": 10, "label": "Costs 10% higher", "how": "Profit before interest, depreciation and tax less 10% of costs, where costs are sales less that profit" }
     ],
-    "floor": { "value": 1, "why": "Below 1.00 the cash does not cover the debt service: arithmetic, not a norm" },
+    "floor": { "value": 1, "why": "Below 1.00 the cash does not cover the debt service" },
     "notStressed": "The new asset's extra income is not stressed: its sales are not asked",
     "promoters": {
       "assumed": "Money the owners lent the business (promoters' loans) stays in until this loan is repaid (subordinated)",
@@ -307,7 +307,7 @@
       "label": "Interest service cover (ISCR)",
       "short": "ISCR",
       "how": "Cash before interest (profit after tax, with depreciation, other non-cash charges and every interest charged added back, less any drawings) over every interest charged in the year: the term loans', new and running, any added to a loan in a holiday too, and working capital's. Worked for each year of the new loans' life with interest charged, the holiday's years too; the average is total cash over total interest, or the mean of the years where the method averages the years. An EMI typed as one sum is counted whole as interest, its interest not being known, so the cover errs low",
-      "level": "Lenders set their own level for it, so it is shown as a figure without a pass or fail",
+      "level": "It is shown as a figure, with no pass or fail",
       "source": "Row ISCR (Rahul, 14-12-2026; docs/SEO-PLAN.md tradeoff 4): the interest service coverage ratio as Indian term lending commonly reads it, interest alone against the cash before interest; our own reading beside the DSCR, not a lender's norm",
       "date": "2026-12-14",
       "sure": "illustrative"

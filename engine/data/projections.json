@@ -31,20 +31,20 @@
       "id": "growth",
       "what": "Growth",
       "brief": "Your rate, across the board",
-      "shown": "Every line that moves with the business grows at your rate each year: sales, other income, materials, wages and other direct costs, salaries, selling and admin costs, stock, debtors, creditors, and the other current assets and liabilities. With two unaudited years, a year growing faster than last year is flagged; audited books give one year, so there is no past growth to read your rate against",
+      "shown": "Every line that moves with the business grows at the rate given each year: sales, other income, materials, wages and other direct costs, salaries, selling and admin costs, stock, debtors, creditors, and the other current assets and liabilities. With two unaudited years, a year growing faster than last year is flagged; audited books give one year, so there is no past growth to read the rate against",
       "reason": "Your one rate, applied to every line that moves with sales, as asked; nothing else is guessed.",
       "cases": [
         {
           "when": {
             "audited": "yes"
           },
-          "shown": "Every line that moves with the business grows at your rate each year: sales, other income, materials, wages and other direct costs, salaries, selling and admin costs, stock, debtors, creditors, and the other current assets and liabilities. Audited books give one year, so there is no past growth to read your rate against"
+          "shown": "Every line that moves with the business grows at the rate given each year: sales, other income, materials, wages and other direct costs, salaries, selling and admin costs, stock, debtors, creditors, and the other current assets and liabilities. Audited books give one year, so there is no past growth to read the rate against"
         },
         {
           "when": {
             "audited": "no"
           },
-          "shown": "Every line that moves with the business grows at your rate each year: sales, other income, materials, wages and other direct costs, salaries, selling and admin costs, stock, debtors, creditors, and the other current assets and liabilities. With your two years' books, a year growing faster than last year did is flagged"
+          "shown": "Every line that moves with the business grows at the rate given each year: sales, other income, materials, wages and other direct costs, salaries, selling and admin costs, stock, debtors, creditors, and the other current assets and liabilities. With two years' books, a year growing faster than last year did is flagged"
         }
       ]
     },
@@ -52,7 +52,7 @@
       "id": "estimate",
       "what": "This year",
       "brief": "Your sales if given, else your rate",
-      "shown": "The year now running grows from last year as your expected sales say, every line in step; without them, at your growth rate. Half of it is over, so a change you pick for it (lower drawings) acts on the half still ahead",
+      "shown": "The year now running grows from last year as the expected sales given say, every line in step; without them, at the growth rate given. Half of it is over, so a change made for it (lower drawings) acts on the half still ahead",
       "reason": "Half the year is over: your own figure for it, when you have one, comes first."
     },
     {
@@ -86,7 +86,7 @@
           "when": {
             "audited": "no"
           },
-          "shown": "Each year repays what last year's books show due within 12 months, never more than is owed. Interest is at the books' rate on the average owed over the year: last year's interest over the average owed across your two years. A loan with nil interest in the books gives no rate, so it is asked for. With the monthly instalment under More options, the loans follow their own schedule month by month"
+          "shown": "Each year repays what last year's books show due within 12 months, never more than is owed. Interest is at the books' rate on the average owed over the year: last year's interest over the average owed across the two years. A loan with nil interest in the books gives no rate, so it is asked for. With the monthly instalment under More options, the loans follow their own schedule month by month"
         }
       ]
     },
@@ -94,26 +94,26 @@
       "id": "bank",
       "what": "Cash credit used",
       "brief": "At the limit worked out",
-      "shown": "This year borrows the limit you have now when you give it, else last year's bank borrowing; each year after borrows the limit the turnover method gives for it, never more. Interest at last year's rate on the average borrowed over the year, so borrowing raised in a year pays interest in it; the rate is read as for the term loans, so with one year's books it is on the year's end, and nil interest on a balance asks for it; the limit and its own interest are worked together until they agree to the rupee. Cash takes what is left over; where the business needs more than the limit, the shortfall shows as funds to find, never as more borrowing",
+      "shown": "This year borrows the existing limit when given, else last year's bank borrowing; each year after borrows the limit the turnover method gives for it, never more. Interest at last year's rate on the average borrowed over the year, so borrowing raised in a year pays interest in it; the rate is read as for the term loans, so with one year's books it is on the year's end, and nil interest on a balance asks for it; the limit and its own interest are worked together until they agree to the rupee. Cash takes what is left over; where the business needs more than the limit, the shortfall shows as funds to find, never as more borrowing",
       "reason": "A renewal is read on the limit it will get; a need beyond it is yours to fill.",
       "cases": [
         {
           "when": {
             "bank": "none"
           },
-          "shown": "This year borrows the limit you have now when you give it, else nothing, as your books show no bank borrowing; each year after borrows the limit the turnover method gives for it, never more. Interest at your rate under More options, as there is no borrowing in the books to read one from, on the average borrowed over the year, so borrowing raised in a year pays interest in it; the limit and its own interest are worked together until they agree to the rupee. Cash takes what is left over; where the business needs more than the limit, the shortfall shows as funds to find, never as more borrowing"
+          "shown": "This year borrows the existing limit when given, else nothing, as the books show no bank borrowing; each year after borrows the limit the turnover method gives for it, never more. Interest at the rate given, as there is no borrowing in the books to read one from, on the average borrowed over the year, so borrowing raised in a year pays interest in it; the limit and its own interest are worked together until they agree to the rupee. Cash takes what is left over; where the business needs more than the limit, the shortfall shows as funds to find, never as more borrowing"
         },
         {
           "when": {
             "audited": "yes"
           },
-          "shown": "This year borrows the limit you have now when you give it, else last year's bank borrowing; each year after borrows the limit the turnover method gives for it, never more. Interest at last year's rate on the average borrowed over the year, so borrowing raised in a year pays interest in it; the rate is last year's interest over the borrowing at its end, so it errs high where the borrowing fell over the year, and nil interest on a balance asks for it; the limit and its own interest are worked together until they agree to the rupee. Cash takes what is left over; where the business needs more than the limit, the shortfall shows as funds to find, never as more borrowing"
+          "shown": "This year borrows the existing limit when given, else last year's bank borrowing; each year after borrows the limit the turnover method gives for it, never more. Interest at last year's rate on the average borrowed over the year, so borrowing raised in a year pays interest in it; the rate is last year's interest over the borrowing at its end, so it errs high where the borrowing fell over the year, and nil interest on a balance asks for it; the limit and its own interest are worked together until they agree to the rupee. Cash takes what is left over; where the business needs more than the limit, the shortfall shows as funds to find, never as more borrowing"
         },
         {
           "when": {
             "audited": "no"
           },
-          "shown": "This year borrows the limit you have now when you give it, else last year's bank borrowing; each year after borrows the limit the turnover method gives for it, never more. Interest at last year's rate on the average borrowed over the year, so borrowing raised in a year pays interest in it; the rate is last year's interest over the average borrowing across your two years, and nil interest on a balance asks for it; the limit and its own interest are worked together until they agree to the rupee. Cash takes what is left over; where the business needs more than the limit, the shortfall shows as funds to find, never as more borrowing"
+          "shown": "This year borrows the existing limit when given, else last year's bank borrowing; each year after borrows the limit the turnover method gives for it, never more. Interest at last year's rate on the average borrowed over the year, so borrowing raised in a year pays interest in it; the rate is last year's interest over the average borrowing across the two years, and nil interest on a balance asks for it; the limit and its own interest are worked together until they agree to the rupee. Cash takes what is left over; where the business needs more than the limit, the shortfall shows as funds to find, never as more borrowing"
         }
       ]
     },
@@ -174,7 +174,7 @@
       "id": "held",
       "what": "Capital and the rest",
       "brief": "Held as last year",
-      "shown": "Capital, promoters' loans, investments and other non-current assets, and any intangibles you list, held at last year's figures",
+      "shown": "Capital, promoters' loans, investments and other non-current assets, and any intangibles listed, held at last year's figures",
       "reason": "Nothing new is assumed coming in or going out."
     }
   ],

@@ -241,7 +241,7 @@ export function repayPlan(w: Way, e: Eligibility, many: number): PlanStep[] {
       const flat = inner.every((r) => Math.abs(r.paid - first) < 0.5);
       const last = atEnd ? atEnd.before : paid(to);
       const ended = j === 0 && k > 0 && t.running < w.tiers[k - 1].running ? '; a running loan has ended' : '';
-      const allows = Math.abs(first - t.room) < 1 ? 'All your income allows' : `Your income allows up to ${rs(t.room)}`;
+      const allows = Math.abs(first - t.room) < 1 ? 'The whole income supports it' : `The income supports up to ${rs(t.room)}`;
       const lastWords = flat && last !== undefined && Math.abs(last - first) >= 0.5 ? ` The last EMI is ${rs(last)}.` : '';
       out.push({ kind: 'emi', from, to, tier: k, amount: first,
         pay: flat || last === undefined ? `${rs(first)} a month` : `${rs(first)} a month, ${last < first ? 'falling' : 'rising'} to ${rs(last)}`,
@@ -292,7 +292,7 @@ export function working(i: EligInput, e: Eligibility, loan: string): string[] {
   if (en) out.push(en);
   if (e.wanted) {
     const w = e.wanted;
-    out.push(`The loan you want, ${rs(w.amount)}, over ${w.months - e.hold} months at ${i.ratePct}%: an EMI of ${rs(w.emi)}${w.fits ? `; ${rs(w.amount)} ≤ ${rs(main!.largest)}, the most ${e.limit === 'property' ? 'the property allows' : 'the income supports'}` : `. EMIs = ${rs(w.emi)} + ${rs(w.running)} running in the month with the least to spare = ${rs(w.need)}. ${e.pension ? `The least pension before tax that leaves that after its tax and what is kept: ${rs(w.incomeNeeded)} a month ${w.more > 0 ? `− ${rs(w.income)}, yours, = ${rs(w.more)} more` : `≤ ${rs(w.income)}, yours`}` : `The least income that leaves that after what is kept: ${rs(w.incomeNeeded)} a month ${w.more > 0 ? `− ${rs(w.income)} counted then = ${rs(w.more)} more` : `≤ ${rs(w.income)} counted then`}`}`}.`);
+    out.push(`The loan asked for, ${rs(w.amount)}, over ${w.months - e.hold} months at ${i.ratePct}%: an EMI of ${rs(w.emi)}${w.fits ? `; ${rs(w.amount)} ≤ ${rs(main!.largest)}, the most ${e.limit === 'property' ? 'the property allows' : 'the income supports'}` : `. EMIs = ${rs(w.emi)} + ${rs(w.running)} running in the month with the least to spare = ${rs(w.need)}. ${e.pension ? `The least pension before tax that leaves that after its tax and what is kept: ${rs(w.incomeNeeded)} a month ${w.more > 0 ? `− ${rs(w.income)}, yours, = ${rs(w.more)} more` : `≤ ${rs(w.income)}, yours`}` : `The least income that leaves that after what is kept: ${rs(w.incomeNeeded)} a month ${w.more > 0 ? `− ${rs(w.income)} counted then = ${rs(w.more)} more` : `≤ ${rs(w.income)} counted then`}`}`}.`);
   }
   return out;
 }

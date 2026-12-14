@@ -211,7 +211,7 @@ function viewOfProj(p: Projection, x: ProjInput): ProjView {
   const formI: ViewTable = {
     id: 'form1', title: 'Form I. The working-capital limit', first: 'Limit', columns: ['Rupees'],
     rows: [
-      ...(x.existingLimit !== undefined ? [{ label: 'Limit you have today, from all banks', values: [inr(x.existingLimit)], n: [x.existingLimit] }] : []),
+      ...(x.existingLimit !== undefined ? [{ label: 'Existing working-capital limit, all banks', values: [inr(x.existingLimit)], n: [x.existingLimit] }] : []),
       { label: `Bank borrowing in the ${fy.p1} balance sheet`, values: [inr(p1.f.bankWc)], n: [p1.f.bankWc] },
       { label: `Assessed by the turnover method for ${fy.p1}`, values: [inr(p.limit)], n: [p.limit], kind: 'total' as const },
     ],
@@ -257,12 +257,12 @@ function viewOfProj(p: Projection, x: ProjInput): ProjView {
     limits: [
       { key: 'limit', label: `The limit by the turnover method, ${fy.p1}`, n: p.limit, text: rs(p.limit), main: true },
       ...(p1.f.bankWc < p.limit - 1 ? [{ key: 'proposed', label: `Bank borrowing in the projected balance sheet, ${fy.p1}`, n: p1.f.bankWc, text: rs(p1.f.bankWc) }] : []),
-      ...(x.existingLimit !== undefined ? [{ key: 'today', label: 'The limit you have today', n: x.existingLimit, text: rs(x.existingLimit) }] : []),
+      ...(x.existingLimit !== undefined ? [{ key: 'today', label: 'Existing working-capital limit', n: x.existingLimit, text: rs(x.existingLimit) }] : []),
     ],
     checks, misses, verdict, gap, ...(gap.length ? { cashRunsOut: gap[0].fy } : {}), fixes, cannot: (f?.cannot ?? []).map((id) => LEVER_NAMES[id]),
     ...(need ? { collateral: `Security cover: collateral with a market value of ${rs(need)} or more brings it to ${two(sc?.level ?? 0)}.` } : {}),
     used, ...(mend ? { mend } : {}),
-    rates: { tl: `${p.rates.tlFrom === 'books' ? 'From your books' : 'Yours'}: ${share(p.rates.tl)}%`, wc: p.rates.wcFrom === 'unused' ? 'Not needed: no year ahead borrows from the bank' : p.rates.wcFrom === 'missing' ? 'Still needed: your books show none to read' : `${p.rates.wcFrom === 'books' ? 'From your books' : 'Yours'}: ${share(p.rates.wc)}%` },
+    rates: { tl: `${p.rates.tlFrom === 'books' ? 'From the books' : 'As given'}: ${share(p.rates.tl)}%`, wc: p.rates.wcFrom === 'unused' ? 'Not needed: no year ahead borrows from the bank' : p.rates.wcFrom === 'missing' ? 'Still needed: your books show none to read' : `${p.rates.wcFrom === 'books' ? 'From the books' : 'As given'}: ${share(p.rates.wc)}%` },
     loans: p.loans.by === 'books' ? (p.loans.due > 0 ? `Blank: they repay ${rs(p.loans.due)} a year, as your books show due, until nothing is owed.` : 'Your books show no term loan owed.')
       : `They are repaid in ${p.loans.months} months at ${rs(p.loans.emi)} a month.`,
     taxBy: borrowerOf(p.borrower)?.label ?? '',
