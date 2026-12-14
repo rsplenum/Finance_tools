@@ -108,7 +108,7 @@ describe('PMFME, the building cap and the grant cap', () => {
     expect(exact.scheme!.subsidy).toBe(350000);
     expect(exact.finance.termLoan).toBe(800000 - 350000);
   });
-  it('the ODOP and PMFME pages say the scheme runs to 31-03-2027, and ODOP that the district list is not settled', () => {
+  it('the ODOP and PMFME pages say the scheme runs to 31-03-2027, and ODOP where each district’s product comes from', () => {
     for (const s of ['pmfme', 'odop']) expect(g[s].notes.join(' ')).toMatch(/31-03-2027.*O\.M\. of 30-09-2026/);
     expect(g.odop.notes.join(' ')).toMatch(/district/i);
   });

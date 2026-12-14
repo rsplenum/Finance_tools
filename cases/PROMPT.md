@@ -892,7 +892,7 @@ type Area = 'urban' | 'rural';
 
 type Activity = 'manufacturing' | 'service';
 
-interface PmfmeInput { id: 'pmfme'; district?: string; odopProduct?: string; odop?: boolean; confirmed?: boolean }
+interface PmfmeInput { id: 'pmfme'; state?: string; district?: string; odopProduct?: string; odop?: boolean; confirmed?: boolean }
 
 interface MudraInput { id: 'mudra'; tarunRepaid?: boolean }
 

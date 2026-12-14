@@ -15,6 +15,7 @@ import { GUARANTEES, cgtmseRate, guaranteeFee, type FeeYear, type GuaranteeId } 
 import { guaranteeFeeCheck, pmegpCheck, pmfmeCheck, reportCheck, workedLimitCheck } from './report-check';
 import { monthsCheck } from './dscr-check';
 import { soldBy } from './sold-by';
+import { odopOf } from './odop';
 import { borrowerOf, COMPANY_TAX, partnersNeeds, PROPRIETOR_TAX, TAXED_AS_BOOKED, type Dues, type LossesBefore, type Partners } from './tax';
 import { apart as readApart, castToTotal, inr } from './util';
 import RATIOS from './data/ratios.json';
@@ -52,10 +53,11 @@ export type Activity = keyof typeof PMEGP.ceiling;
 export type SchemeInput = PmegpInput | PmfmeInput | MudraInput;
 /** `confirmed`: the borrower confirms PMEGP's conditions (engine/data/report.json); unconfirmed, the report flags them. */
 export interface PmegpInput { id: 'pmegp'; category?: Category; area?: Area; activity?: Activity; confirmed?: boolean }
-/** PMFME's grant for a micro food-processing unit (ODOP1): `district` and `odopProduct`, the district's One District One
- * Product as typed (the list is the PMFME portal's); `odop`, the unit makes that product; `confirmed`, PMFME's conditions
+/** PMFME's grant for a micro food-processing unit (ODOP1): `state` and `district` pick the district's One District One
+ * Product from the ministry's list (ODOP1b, engine/odop.ts), which then wins over `odopProduct`; a district newer than the
+ * list gives no state and its product as typed; `odop`, the unit makes that product; `confirmed`, PMFME's conditions
  * (engine/data/report.json). None of them moves a figure: unsaid, the report flags them. */
-export interface PmfmeInput { id: 'pmfme'; district?: string; odopProduct?: string; odop?: boolean; confirmed?: boolean }
+export interface PmfmeInput { id: 'pmfme'; state?: string; district?: string; odopProduct?: string; odop?: boolean; confirmed?: boolean }
 /** `tarunRepaid`: the borrower has repaid a Tarun loan, which alone opens Tarun Plus, above ₹10 lakh. */
 export interface MudraInput { id: 'mudra'; tarunRepaid?: boolean }
 /** The guarantee on the loans: CGFMU's on a Mudra loan, always; on another loan CGTMSE's when ticked, with the number of
@@ -674,7 +676,7 @@ export function projectReport(x: ReportInput): Report | Needs | Blocked {
     sc.ownPct = sc.cost > 0 ? (own / sc.cost) * 100 : 0;
     sc.flags.push(PMFME.notice);
     if (!p.confirmed) sc.flags.push('PMFME\'s conditions are not yet confirmed: the grant comes only if each holds.');
-    if (!p.district?.trim() || !p.odopProduct?.trim()) sc.flags.push(`The district and its One District One Product are not yet said: ${PMFME.odop.list}`);
+    if (!p.district?.trim() || !(odopOf(p.state, p.district)?.product ?? p.odopProduct?.trim())) sc.flags.push(`The district and its One District One Product are not yet said: ${PMFME.odop.list}`);
     if (!p.odop && !expansion) sc.flags.push(`A new unit not making its district's One District One Product: ${PMFME.odop.newUnits}`);
     const civ = sc.civil as NonNullable<SchemeResult['civil']>;
     if (civ.building > civ.allowed + 0.005) sc.flags.push(`The building ₹${inr(civ.building)} is more than the civil work PMFME counts, under ${PMFME.civilMaxPct}% of the eligible cost: ₹${inr(civ.allowed)} with machinery of ₹${inr(civ.machinery)}. The grant is worked on ₹${inr(sc.base)}.`);

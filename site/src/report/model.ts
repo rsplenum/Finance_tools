@@ -87,9 +87,10 @@ export interface ReportState {
   confirmed?: string[];
   /** PMEGP's conditions confirmed; on Mudra, a Tarun loan repaid (only then Tarun Plus, above ₹10 lakh). */
   pmegpConfirmed?: boolean; tarunRepaid?: boolean;
-  /** ODOP1, under PMFME: the district and its One District One Product as the borrower types them (the ODOP list is not yet
-   * a data file), whether the unit makes that product, and PMFME's conditions confirmed. */
-  district?: string; odopProduct?: string; odop?: boolean; pmfmeConfirmed?: boolean;
+  /** ODOP1, under PMFME: the state and district picked from the ministry's ODOP list and the product it gives (ODOP1b),
+   * or, with no state, a district newer than the list and its product as typed; whether the unit makes that product; and
+   * PMFME's conditions confirmed. */
+  state?: string; district?: string; odopProduct?: string; odop?: boolean; pmfmeConfirmed?: boolean;
   /** CGTMSE's guarantee ticked, on a loan not under Mudra, and its concessions ticked (CGTMSE.groups, in order); a fee
    * rate typed from the sanction letter (% a year), over the scheme's, in expert mode. */
   cgtmse?: boolean; concessions?: boolean[]; feeRate: string;
@@ -578,7 +579,7 @@ function fieldsOf(s: ReportState): ReportInput {
       utilisationPct: s.utilisation.split(/[,\s]+/).filter(Boolean).map((t) => plainOf(t) ?? NaN),
     }),
     ...(s.scheme === 'pmegp' ? { scheme: { id: 'pmegp' as const, category: s.category, area: s.area, activity: activityOf(s), confirmed: !!s.pmegpConfirmed } }
-      : s.scheme === 'pmfme' ? { scheme: { id: 'pmfme' as const, ...(s.district?.trim() ? { district: s.district.trim() } : {}), ...(s.odopProduct?.trim() ? { odopProduct: s.odopProduct.trim() } : {}), odop: !!s.odop, confirmed: !!s.pmfmeConfirmed } }
+      : s.scheme === 'pmfme' ? { scheme: { id: 'pmfme' as const, ...(s.state ? { state: s.state } : {}), ...(s.district?.trim() ? { district: s.district.trim() } : {}), ...(s.odopProduct?.trim() ? { odopProduct: s.odopProduct.trim() } : {}), odop: !!s.odop, confirmed: !!s.pmfmeConfirmed } }
       : s.scheme === 'mudra' ? { scheme: { id: 'mudra' as const, tarunRepaid: !!s.tarunRepaid } } : {}),
     ...(guaranteeOf(s) ? { guarantee: { ...(guaranteeOf(s) === 'cgtmse' ? { cgtmse: true, concessions: (s.concessions ?? []).filter(Boolean).length } : {}),
       ...(s.feeRate.trim() ? { ratePct: plainOf(s.feeRate) ?? NaN } : {}) } } : {}), variablePct: plainOf(s.variablePct), fixedCosts: amountOf(s.fixed), fixedGrowthPct: plainOf(s.fixedGrowth),
