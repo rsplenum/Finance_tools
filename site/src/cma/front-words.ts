@@ -24,7 +24,7 @@ export const F = {
   wayQ: 'Where are your figures?',
   wayHint: 'The limit is worked from last year’s audited books. Without them, from your sales alone.',
   ways: [
-    { value: 'read', title: 'Read the audited statement', line: 'Your CA’s PDF, or the statements in Excel. Each figure shown where it was found, yours to tick.' },
+    { value: 'read', title: 'Read the audited statement', line: 'Your CA’s PDF, or the statements or their CMA in Excel. Each figure shown where it was found, yours to tick.' },
     { value: 'type', title: 'Type last year’s figures', line: 'From the audited profit and loss and balance sheet: 25 figures.' },
     { value: 'none', title: 'No audited books yet', line: 'A new business: the limit from your sales alone, marked as a first figure.' },
   ] as const,

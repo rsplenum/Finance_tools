@@ -260,7 +260,7 @@ function CmaOne({ example, onLoad, onClear }: { example: boolean; onLoad: () => 
       <div class="mt-4"><WayCards way={way} onPick={pickWay} /></div>
       {pro && <div class="mt-8 grid gap-6"><YearBox s={s} update={update} /><TaxByBox s={s} update={update} was={was} /><LossesBox s={s} update={update} /></div>}
     </>,
-    statement: () => <div class="mt-2"><ReadStatement s={s} update={update} title={F.readTitle} /></div>,
+    statement: () => <div class="mt-2"><ReadStatement s={s} update={update} title={F.readTitle} ahead /></div>,
     ...(Object.fromEntries(BOOK_IDS.map((b) => [b, () => <CmaLedger s={s} update={update} step={b} years={shownYears} fyOf={fyOf} gaps={gaps}
       foot={!pro && <div class="mt-4 -ml-1 flex flex-wrap items-center gap-2">
         {nYears < 3 && <button type="button" data-testid="cma-add-year" class={QUIET} onClick={addYear}>{F.addYear(fyOf(AUD[nYears]))}</button>}
