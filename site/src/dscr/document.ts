@@ -290,7 +290,7 @@ function typed(t: string | undefined, percent?: boolean): string {
   const text = t?.trim() ?? '';
   if (!text) return 'still needed';
   const n = percent ? numberOf(text) : amountOf(text);
-  return n === undefined ? `"${text}" (not understood)` : percent ? `${n}%` : `₹${tidyAmount(text)}`;
+  return n === undefined ? `"${text}" (${percent ? 'not read as a percentage' : 'not read as a figure'})` : percent ? `${n}%` : `₹${tidyAmount(text)}`;
 }
 
 /** The growth an estimate implies (REV7), in words: the engine's rate and the estimate it came from. */
@@ -304,7 +304,7 @@ function estimateWords(s: State): string {
 function howGiven(s: State, r: RowDef, mode: RowMode | undefined, years: string[]): string {
   const cells = s.cells[r.key] ?? [], first = typed(cells[0], r.percent), rateText = s.rates[r.key]?.trim() ?? '';
   const rate = r.key === 'pbdit' && s.ahead?.by === 'estimate' ? estimateWords(s)
-    : rateText ? (numberOf(rateText) === undefined ? `"${rateText}" (not understood)` : `${numberOf(rateText)}%`) : 'a rate still needed';
+    : rateText ? (numberOf(rateText) === undefined ? `"${rateText}" (not read as a percentage)` : `${numberOf(rateText)}%`) : 'a rate still needed';
   switch (mode) {
     case 'same': return `${first} every year`;
     case 'grow': return r.key === 'pbdit' ? W.paper.grows(first, years[0], rate) : `${first} in ${years[0]}, then growing ${rate} a year`;
@@ -320,7 +320,7 @@ function howGiven(s: State, r: RowDef, mode: RowMode | undefined, years: string[
     case 'terms': return runningTermsOf(s).map((t, i, all) => `${all.length > 1 ? `Loan ${i + 1}: ` : ''}${runningTermsWords(t)}`).join('; ');
     case 'from': {
       const from = parseMonth(s.asset.from);
-      return `${typed(s.asset.yearly)} a year from ${from ? monthText(from) : s.asset.from.trim() ? `"${s.asset.from.trim()}" (not understood)` : 'a month still needed'}`;
+      return `${typed(s.asset.yearly)} a year from ${from ? monthText(from) : s.asset.from.trim() ? `"${s.asset.from.trim()}" (not read as a month)` : 'a month still needed'}`;
     }
     case 'borrower': {
       const b = BORROWER_CHOICES.find((x) => x.id === s.borrower);
@@ -333,7 +333,7 @@ function howGiven(s: State, r: RowDef, mode: RowMode | undefined, years: string[
 /** Loans already running, as typed: each EMI a month, and when it ends; then which EMIs these are, by who the borrower is. */
 function emisGiven(s: State): string {
   const loans = s.running.map((t) => {
-    const l = runningLoan(t), last = l.last && /^\d{4}-\d{2}$/.test(l.last) ? `, the last in ${monthText(l.last)}` : l.last ? `, the last in "${l.last}" (not understood)` : ', running on';
+    const l = runningLoan(t), last = l.last && /^\d{4}-\d{2}$/.test(l.last) ? `, the last in ${monthText(l.last)}` : l.last ? `, the last in "${l.last}" (not read as a month)` : ', running on';
     return `${typed(t.emi)} a month${last}`;
   });
   const counts = BORROWER_CHOICES.find((b) => b.id === s.borrower)?.emis;

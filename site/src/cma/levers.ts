@@ -161,7 +161,7 @@ export function cmaPlanOf(s: CmaState, held: Partial<CmaLevers> = {}): CmaPlanVi
     x, c, lv, levers: q.levers, room, alone, fy: fyOf(s), ...(most !== undefined ? { most } : {}),
     ...(q.least ? { least: { months: q.least.months, line: fewestLine(q.least.months, rs(fig(withCmaLevers(x, { ...q.levers, months: q.least.months }), 'est').tlDue12)) } } : {}),
     cards: CMA_LEVER_IDS.filter((id) => show[id]).map((id) => ({ id, by: id === 'months' ? 'lender' : 'borrower', head: HEAD[id], ...(id === 'quasi' ? { toggle: true } : {}) })),
-    limits: `The limits kept: ${most !== undefined ? `the promoters bring at most ${rs(most)} of capital` : 'no more capital from the promoters, since the most they can bring is not typed'}; every term loan within ${LEVELS.term.longestMonths} months; ${interestLine(x)}; sales with no limit known, so a lender will test them against the market.`,
+    limits: `The limits kept: ${most !== undefined ? `the promoters bring at most ${rs(most)} of capital` : 'no more capital from the promoters, since their limit is not typed'}; every term loan within ${LEVELS.term.longestMonths} months; ${interestLine(x)}; sales with no limit known, so a lender will test them against the market.`,
     ...(q.atLimit.length ? { atLimit: `At the limit: ${listed(q.atLimit.map((id) => (id === 'capital' ? 'the promoters’ money' : 'the term')))}.` } : {}),
   };
 }
@@ -207,7 +207,7 @@ export function cmaBoardOf(q: CmaPlanView, l: CmaLevers, s: CmaState): CmaBoard 
       : `With these changes it meets every ${ratiosWord(q.lv).replace('ratios', 'ratio')}${checks.some((k) => k.verdict === 'wait') ? ' that can be read' : ''}.`,
     line: miss.length ? `Misses ${miss.length}: ${listed(miss.map((k) => inSentence(k.label)))}` : 'Meets every benchmark',
     ...(l.capital ? { promoters: `The promoters bring more as capital: ${rs(l.capital)}${q.most === undefined ? '' : over
-      ? ` > ${rs(q.most)}, the most they can: ${rs(Math.round(l.capital) - Math.round(q.most))} over` : ` ≤ ${rs(q.most)}, the most they can`}.` } : {}),
+      ? `, ${rs(Math.round(l.capital) - Math.round(q.most))} over their limit of ${rs(q.most)}` : `, within their limit of ${rs(q.most)}`}.` } : {}),
   };
 }
 export const sameCmaLevers = (a: CmaLevers, b: CmaLevers) => CMA_LEVER_IDS.every((id) => a[id] === b[id]);

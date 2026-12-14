@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 // @ts-expect-error a plain ES module with no types
-import { KNOWN, bundleViolations, slopViolations } from '../scripts/slop.mjs';
+import { KNOWN, bundleViolations, scriptStrings, slopViolations } from '../scripts/slop.mjs';
 
 const page = (path: string, main: string, head = '<title>Prices</title>') => ({ path, html: `<html><head>${head}</head><body><main id="main">${main}</main></body></html>` });
 const run = (path: string, main: string, head?: string): string[] => slopViolations([page(path, main, head)]);
@@ -36,6 +36,67 @@ describe('the slop check', () => {
     // Plain words, style classes, test ids, names and code are left alone.
     expect(js('a={x:"Get the statement",c:"paper bg-white p-4 sm:p-6",d:"client-papers-none",e:e.paper,k:"Kraft paper costs more"};')).toEqual([]);
     expect(js('s="&&typeof e.paper==";')).toEqual([]);
+  });
+  it('reads every string of a script with a real parser, where the quote-matching regex lost its place (COPY7)', () => {
+    const js = (s: string): string[] => bundleViolations([{ file: '_astro/x.js', js: s }]);
+    // An empty string, then an apostrophe: the old regex paired the wrong quotes and never reached the third string.
+    expect(js('a="",b="it\'s",c="a seamless way"')[0]).toMatch(/"seamless"/);
+    // A template literal holding an apostrophe, then a stock phrase (the audit's case in architect.*.js).
+    expect(js('a=`the guide\'s ${r} a sq ft`,b=`Unlock the estimate`;')[0]).toMatch(/"Unlock"/);
+    expect(js('a="",b="it\'s",c="a plain way"')).toEqual([]);
+    // Comments, names and regular expressions are not strings: never read.
+    expect(scriptStrings('/* a seamless way */ const seamless = /seamless way/; x = "plain words";')).toEqual(['plain words']);
+    // A data file inlined as JSON.parse(`…`) is read value by value, keys left out.
+    expect(scriptStrings('x=JSON.parse(`{"note":"Rs. 1,403 as listed","paper":{"a":"b c"}}`)')).toEqual(['Rs. 1,403 as listed', 'b c']);
+    expect(js('x=JSON.parse(\'{"note":"Rs. 1,403 as listed"}\')')[0]).toMatch(/"Rs\." in "Rs\. 1,403 as listed": write ₹/);
+    // A style class's value is not words, whatever it holds.
+    expect(js('f("div",{class:"sheet paper shadow-paper"}),g({className:`paper ${a}`})')).toEqual([]);
+    // Words in lower case with one hyphen are words, not classes: the old skip let this one by.
+    expect(js('s="Solid-surface counter with a seamless finish"')[0]).toMatch(/"seamless"/);
+  });
+  it('reads "Rs.", a dig at accountants and "Not understood" in the scripts, not only stock phrases (COPY7)', () => {
+    const js = (s: string): string[] => bundleViolations([{ file: '_astro/x.js', js: s }]);
+    expect(js('a="Rs. 1,403 including taxes"')[0]).toMatch(/"Rs\." in .*write ₹/);
+    expect(js('a=`From Rs. ${n} a sq ft`')[0]).toMatch(/"Rs\." in/);
+    // "Rs." in a comment, or naming what a box reads, before no figure, passes.
+    expect(js('// Rs. 1,403\na="₹1,403 including taxes",b="typed as ₹, Rs or INR"')).toEqual([]);
+    expect(js('a="Ready without a CA in minutes"')[0]).toMatch(/our users/);
+    expect(js('a="Made with the accountant who prepares it"')).toEqual([]);
+    expect(js('a=`"${t}" (not understood)`')[0]).toMatch(/"Not understood".*misread/);
+    expect(js('a="Type the rate as a percentage, for example 10.5."')).toEqual([]);
+  });
+  it('reads the words in attributes, the Open Graph fields, and the header and footer once a build (COPY7)', () => {
+    expect(run('/x/', '<a aria-label="Seamless download" href="/a">PDF</a>')[0]).toMatch(/"Seamless" in its labels/);
+    expect(run('/x/', '<p>Plain.</p><p>Plain.</p><img alt="Unlock your report" src="a.png">')[0]).toMatch(/"Unlock" in its labels/);
+    expect(run('/x/', '<p>Plain.</p><p>Plain.</p><input placeholder="Rs. 50,000">')[0]).toMatch(/"Rs\." in its labels/);
+    expect(run('/x/', '<button title="No need for a CA">Go</button>')[0]).toMatch(/our users/);
+    expect(run('/x/', '<a aria-label="Download the PDF" title="The DSCR statement" href="/a">PDF</a><img alt="The first page" src="a.png"><input placeholder="₹50,000">')).toEqual([]);
+    // A data-title is not a title.
+    expect(run('/x/', '<p data-title="seamless">Plain.</p>')).toEqual([]);
+    expect(run('/x/', '<p>Plain.</p>', '<title>Prices</title><meta property="og:description" content="Effortless loan reports">')[0]).toMatch(/"Effortless" in its Open Graph fields/);
+    expect(run('/x/', '<p>Plain.</p>', '<title>Prices</title><meta property="og:description" content="Loan reports a lender can check">')).toEqual([]);
+    const shell = (foot: string, main: string) => `<html><head><title>A</title></head><body><header><nav><a href="/">Tools</a></nav></header><main>${main}</main><footer>${foot}</footer></body></html>`;
+    const two = (foot: string) => slopViolations([{ path: '/a/', html: shell(foot, '<p>One.</p>') }, { path: '/b/', html: shell(foot, '<p>Two.</p>') }]);
+    // Said once for the build, on the first page that has it, not once a page.
+    expect(two('<p>Trusted by lenders</p>')).toEqual([expect.stringMatching(/^\/a\/: "Trusted by" in the header or footer/)]);
+    expect(two('<a aria-label="Seamless sign in" href="/s">Sign in</a>')).toEqual([expect.stringMatching(/"Seamless" in the header or footer/)]);
+    expect(two('<p>Arthaganit, loan reports</p>')).toEqual([]);
+    // A header inside <main> is the page's own text, read with it.
+    expect(run('/x/', '<header><h1>Plain</h1></header><p>Plain.</p>')).toEqual([]);
+  });
+  it('finds "Not understood" on a page, the error that names neither the box nor what to type (COPY4, COPY7)', () => {
+    expect(run('/x/', '<p>Not understood. Type a figure.</p>')[0]).toMatch(/"Not understood" in its text/);
+    expect(run('/x/', '<p>Type the interest rate as a percentage, for example 10.5.</p>')).toEqual([]);
+  });
+  it('passes the trade words and row names that share a stock word (COPY7)', () => {
+    const js = (s: string): string[] => bundleViolations([{ file: '_astro/x.js', js: s }]);
+    // A seamless joint is a builder's word; a seamless anything else is not.
+    expect(js('a="Solid-surface (Corian) counter with seamless joints, fabricated and fixed"')).toEqual([]);
+    expect(run('/x/', '<p>A counter with a seamless joint.</p>')).toEqual([]);
+    expect(run('/x/', '<p>A seamless experience.</p>')[0]).toMatch(/"seamless"/);
+    // A row's name holds the word but is not words.
+    expect(js('a="Claude, for PAPER1d (22-11-2026), the point"')).toEqual([]);
+    expect(js('a="Claude, for the paper (22-11-2026)"')[0]).toMatch(/"paper"/);
   });
   it('finds a comparison with, or a dig at, accountants and consultants (D-BIZ-56)', () => {
     expect(run('/x/', '<p>No need to pay someone and wait days.</p>')[0]).toMatch(/our users/);
