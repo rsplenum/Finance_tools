@@ -21,6 +21,9 @@ import { meStore, type Me } from './local';
 import { makePasskey, passkeysHere, usePasskey } from './passkey';
 import { syncState, wake, type SyncState } from './run';
 import { readRecoveryCode } from './seal';
+import { buyPlan, forgetPlan, notePlan, type PlanHeld, type PlanUses } from './plan';
+import { gateOn, loadCheckout } from '../pay';
+import { PLAN_IDS, planPriceOf, priceLine, type PlanId } from '../../../engine/price';
 
 const KINDS: RecordKind[] = ['client', 'project', 'paper', 'firm', 'file'];
 type Mixing = NonNullable<Deps['mix']>;
@@ -261,7 +264,7 @@ function SignedIn({ me, sync, busy, run, close }: { me: Me; sync: SyncState; bus
   const ids = (info?.passkeys ?? []).map((k) => k.id);
   const confirm = (key: string) => ask?.key === key && <Confirm what={ask.what} passkeys={ids} busy={busy} cancel={() => setAsk(undefined)}
     act={(f) => run(key, async () => { await ask.act(f); setAsk(undefined); })} />;
-  const load = async () => setInfo(await shown(await deps()));
+  const load = async () => { const i = await shown(await deps()); setInfo(i); if (i.plan !== undefined) notePlan(me.account, i.plan); };
   useEffect(() => { void load().catch(() => undefined); }, [sync.at]);
   const bytes = info?.bytes ?? me.bytes ?? 0, cap = info?.cap ?? me.cap ?? 0, share = cap ? Math.min(1, bytes / cap) : 0;
   const everything = run('zip', async () => {
@@ -270,6 +273,7 @@ function SignedIn({ me, sync, busy, run, close }: { me: Me; sync: SyncState; bus
     void noteExport(await deps());
   });
   return <div class="grid gap-6">
+    {info && <PlanPart held={info.plan ?? undefined} uses={info.uses} busy={busy} run={run} reload={load} />}
     <section aria-labelledby="account-space-h">
       <h3 id="account-space-h" class="font-medium text-ink">Space used</h3>
       <div class="mt-2 h-2.5 overflow-hidden rounded-full bg-ink/10" role="img" aria-label={cap ? `${mb(bytes)} of ${mb(cap)} used` : 'Not known yet'}>
@@ -297,7 +301,7 @@ function SignedIn({ me, sync, busy, run, close }: { me: Me; sync: SyncState; bus
           <span class="min-w-0"><span class="text-ink">{k.label}</span> <span class="text-sm text-ink-muted">{k.here ? '· signed in this device' : `· added ${dayOf(k.created)}`}</span></span>
           {ids.length > 1 && <button type="button" data-testid="account-passkey-remove" class={LINK_BUTTON} disabled={!!busy}
             onClick={() => setAsk({ key: `pk-${k.id}`, what: `to remove the passkey on ${k.label}; every device it signed in is signed out`,
-              act: async (f) => { const r = await removePasskey(await deps(), k.id, f); if (r.here) close(); else await load(); } })}>
+              act: async (f) => { const r = await removePasskey(await deps(), k.id, f); if (r.here) { forgetPlan(); close(); } else await load(); } })}>
             Remove<span class="sr-only"> the passkey on {k.label}</span></button>}
           <div class="w-full">{confirm(`pk-${k.id}`)}</div>
         </li>)}
@@ -324,7 +328,7 @@ function SignedIn({ me, sync, busy, run, close }: { me: Me; sync: SyncState; bus
     <section aria-labelledby="account-end-h" class="border-t border-line pt-4">
       <h3 id="account-end-h" class="sr-only">Sign out or delete</h3>
       <div class="flex flex-wrap items-center gap-x-5 gap-y-2">
-        <button type="button" data-testid="account-signout" class={BUTTON} disabled={!!busy} onClick={run('out', async () => { await signOut(await deps()); close(); })}>Sign out of this device</button>
+        <button type="button" data-testid="account-signout" class={BUTTON} disabled={!!busy} onClick={run('out', async () => { await signOut(await deps()); forgetPlan(); close(); })}>Sign out of this device</button>
         {!sure && <button type="button" data-testid="account-delete" class={`${LINK_BUTTON} text-bad`} onClick={() => setSure(true)}>Delete the account</button>}
       </div>
       <p class={HINT}>Signing out keeps your clients on this device.</p>
@@ -332,11 +336,50 @@ function SignedIn({ me, sync, busy, run, close }: { me: Me; sync: SyncState; bus
         <p class="text-sm text-ink text-pretty">Delete everything we hold, at once? Each device keeps its own copy, but stops keeping in step. This cannot be undone.</p>
         <div class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
           <button type="button" data-testid="account-delete-go" class="inline-flex min-h-11 items-center justify-center rounded-full bg-bad px-5 text-sm font-medium text-canvas hover:bg-bad/85" disabled={!!busy}
-            onClick={() => setAsk({ key: 'delete', what: 'to delete the account for good', act: async (f) => { await deleteAccount(await deps(), f); close(); } })}>{busy === 'delete' ? 'Deleting…' : 'Delete for good'}</button>
+            onClick={() => setAsk({ key: 'delete', what: 'to delete the account for good', act: async (f) => { await deleteAccount(await deps(), f); forgetPlan(); close(); } })}>{busy === 'delete' ? 'Deleting…' : 'Delete for good'}</button>
           <button type="button" data-testid="account-delete-no" class={LINK_BUTTON} onClick={() => { setSure(false); setAsk(undefined); }}>Keep it</button>
         </div>
         {confirm('delete')}
       </div>}
     </section>
   </div>;
+}
+
+/** D-BIZ-39: Renew shows in a plan's last 30 days. */
+const RENEW = 30 * 86_400_000;
+/**
+ * SUBS8: the plan, first in the sheet. Held: until when, what it opens, and the month's counts in one line each, a bar
+ * only for the AI reads, which are capped (SUBS1); Renew in its last 30 days. None: the two plans with their prices, to
+ * buy while payments are on (`?pay=on` on a preview, or live).
+ */
+function PlanPart({ held, uses, busy, run, reload }: { held?: PlanHeld; uses?: PlanUses; busy?: string; run: Run; reload: () => Promise<void> }) {
+  const [bought, setBought] = useState<string>();
+  const can = gateOn(), now = Date.now();
+  const buy = (id: PlanId) => run(`plan-${id}`, async () => { if (await buyPlan(id, loadCheckout)) { setBought(planPriceOf(id)?.what); await reload(); } });
+  const reads = held && uses ? Math.min(uses.read, held.reads) : 0, share = held ? reads / held.reads : 0;
+  const renew = held && planPriceOf(held.plan);
+  return <section aria-labelledby="account-plan-h" data-testid="account-plan">
+    <h3 id="account-plan-h" class="font-medium text-ink">{held ? `Your ${held.what} plan` : 'A plan for the year'}</h3>
+    {held ? <>
+      <p data-testid="account-plan-until" class="mt-1 text-sm text-ink">Until {dayOf(held.until)}: every document's PDF, Excel, Word and Print on the devices signed in here, without “Made with Arthaganit”, and no adverts.</p>
+      {uses && <>
+        <p data-testid="account-plan-reads" class="mt-3 text-sm text-ink">AI reads: {reads} of {held.reads} this month{held.people > 1 ? `, shared by ${held.people} people` : ''}</p>
+        <div class="mt-1 h-2.5 overflow-hidden rounded-full bg-ink/10" aria-hidden="true">
+          <div class={`h-full rounded-full ${share >= 1 ? 'bg-bad' : 'bg-accent'}`} style={{ width: `${Math.max(share * 100, reads ? 1.5 : 0)}%` }} /></div>
+        <p data-testid="account-plan-papers" class={HINT}>Documents this month: {uses.paper}. AI reads start again on the 1st.</p>
+      </>}
+      {can && renew && held.until - now < RENEW && <div class="mt-3"><button type="button" data-testid="account-plan-renew" class={BUTTON} disabled={!!busy} onClick={buy(renew.plan)}>
+        {busy === `plan-${renew.plan}` ? 'Opening the payment…' : `Renew for a year, ${priceLine(renew)}`}</button></div>}
+    </> : <>
+      <ul data-testid="account-plans" class="mt-2 divide-y divide-line border-y border-line">
+        {PLAN_IDS.map((id) => { const p = planPriceOf(id); return p && <li key={id} class="flex min-h-11 flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2">
+          <span class="min-w-0"><span class="text-ink">{p.what}</span> <span class="text-sm text-ink-muted">· {p.for} · {priceLine(p)} a year</span></span>
+          {can && <button type="button" data-testid={`account-plan-buy-${id}`} class={LINK_BUTTON} disabled={!!busy} onClick={buy(id)}>
+            {busy === `plan-${id}` ? 'Opening…' : <>Buy<span class="sr-only"> {p.what}</span></>}</button>}
+        </li>; })}
+      </ul>
+      <p class={HINT}>Every document's final copy without a payment each, {planPriceOf(PLAN_IDS[0])?.reads} AI reads a month for each person, no “Made with Arthaganit” and no adverts. Paid once a year; nothing renews by itself. {can ? '' : <a class={LINK} href="/pricing/">See the prices</a>}</p>
+    </>}
+    {bought && <p role="status" class={HINT}>Paid: your {bought} plan is on. Razorpay emails you the receipt.</p>}
+  </section>;
 }

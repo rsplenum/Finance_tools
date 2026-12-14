@@ -94,6 +94,14 @@ From #340: Orchestrator 22's SHOULDs and MINORs on 7ad23e5 (W3 ✕ on failing li
 
 Accounts database (D-TECH-128; 30-11-2026, at Rahul's word "We would need a database on cloudflare to save users info"): D1 `arthaganit-accounts`, id c3c663d3-d78d-45d1-96bc-e39bf30999a9, region APAC, empty. It is kept apart from `finance-tools` (events only). SUBS7 binds it to `finance-tools-api` as ACCOUNTS, with its own migrations. The sealed workspace records go in D1 as blobs while they are small. R2 is not needed yet, and the API token has no R2 access.
 
+### SUBS8, done (14-12-2026)
+
+- **Built:** Pro (₹4,999) and Enterprise (₹17,999) for a year, bought by Razorpay for a signed-in account, under Your account and on Prices (`site/src/PlanBuy.tsx`, `site/src/account/plan.ts`); gate as PAY1 (`?pay=on` on a preview, test keys). The sums from `price.json` `plans` through `engine/price.ts` `planPriceOf`, worked twice (`tests/plan-price.test.ts`). The Worker opens the order at that sum, checks the signature and the order's notes {plan, account} and amount, and keeps one row a payment (`worker/src/plan.ts`, migration `0004_plans.sql`); a renewal starts at the end of the plan it renews; another plan waits for the one held to end. With a plan: every paper opens unpaid (`locked`), no "Made with Arthaganit" at the foot (`unmarked` in `doc/firm.ts`, D-BIZ-40), no ad slot (`AdSlot.astro`), papers counted loosely and AI reads strictly by the month (30 a person; Enterprise's 90 shared), then the free daily caps as for anyone; the meter under Your account. Moving up a report level asks the difference (D-BIZ-45, `dueFor`, the Worker's `from`). Privacy, terms and refunds say it.
+- **Checked:** `worker/test/plan.test.ts` (the routes against the real migrations, Razorpay faked), `tests/plan-flow.test.ts` (the site's own code against the Worker in process: a dropped check paid once, the plan held, papers open and unmarked, the move up a level at the difference), `tests/privacy.test.ts`. The flow test caught the page sending plan-done without the plan: every plan payment would have been refused.
+- **Without migration 0004** the Worker works as before and says plans cannot be bought yet (tested). Apply it on Rahul's word (`docs/CLOUDFLARE.md` §4 step 9).
+- **Carried:** invoices are Razorpay's receipts (D-BIZ-39); a GST invoice waits on the registration (GST1). Seats for Enterprise's three people are SUBS10: today they share one account. The renewal reminder shows in the account's last 30 days and on Downloads in the last 15.
+- **For Rahul:** keep AdSense **Auto ads off**: Google would place them itself, past the slot a plan holder's pages drop. The open questions are D-BIZ-60's.
+
 ## Traps for the rows
 
 - **One store, one map**: the client's books are the CMA's heads; each tool reads them through one pure map with a test per tool. No tool gets its own client copy (TWINS; Rahul, 28-11-2026).

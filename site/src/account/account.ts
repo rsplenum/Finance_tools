@@ -12,6 +12,7 @@ import { NOTICE, deviceLabel } from '../../../engine/account';
 import type { Backend, RecordKind } from '../clients/store';
 import { AccountError, type Post } from './api';
 import type { Me, MeStore } from './local';
+import type { PlanHeld, PlanUses } from './plan';
 import type { MadePasskey, UsedPasskey } from './passkey';
 import { b64u, newRecoveryCode, newWorkspaceKey, recoveryHalves, unwrapByCode, unwrapByPasskey, wrapByCode, wrapByPasskey } from './seal';
 
@@ -34,6 +35,9 @@ export interface MeShown {
   created: number; bytes: number; cap: number; record: number; records: number;
   devices: { id: string; label: string; created: number; seen: number; me: boolean }[];
   passkeys: { id: string; label: string; created: number; used: number; here: boolean }[];
+  /** SUBS8: the plan running now, or null; this month's papers and AI reads, once the Worker counts them. */
+  plan?: PlanHeld | null;
+  uses?: PlanUses;
 }
 const deviceOf = (d: Deps) => d.device ?? deviceLabel(typeof navigator === 'undefined' ? '' : navigator.userAgent);
 const challenge = async (d: Deps) => (await d.post<{ challenge: string }>('challenge')).challenge;

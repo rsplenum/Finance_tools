@@ -56,7 +56,7 @@ describe('the privacy page against the code', () => {
   it('sets no cookie and keeps in the browser only the three choices and the answers it names', () => {
     for (const f of [...site, ...worker]) expect(read(f), f).not.toMatch(/document\.cookie|set-cookie/i);
     const stores = site.filter((f) => /localStorage\.setItem|sessionStorage|indexedDB/.test(read(f)));
-    expect(stores.sort()).toEqual(['site/src/account/local.ts', 'site/src/clients/ForClient.tsx', 'site/src/clients/store.ts', 'site/src/estimate/Drawn.tsx', 'site/src/fields.tsx', 'site/src/pay.ts', 'site/src/record.ts', 'site/src/report/Report.tsx', 'site/src/theme.ts', 'site/src/worked/ProFields.tsx', 'site/src/worked/Stack.tsx', 'site/src/worked/kept.ts']);
+    expect(stores.sort()).toEqual(['site/src/account/local.ts', 'site/src/account/plan.ts', 'site/src/clients/ForClient.tsx', 'site/src/clients/store.ts', 'site/src/estimate/Drawn.tsx', 'site/src/fields.tsx', 'site/src/pay.ts', 'site/src/record.ts', 'site/src/report/Report.tsx', 'site/src/theme.ts', 'site/src/worked/ProFields.tsx', 'site/src/worked/Stack.tsx', 'site/src/worked/kept.ts']);
     // STACK1: the report's pages gather once a device; the page says so.
     expect(text).toMatch(/seen the project report’s pages gather into a pile, so they do not do it again/);
     // SUBS2: the clients stay on the device (IndexedDB), and which one a tool is for, for the tab; the page says so.
@@ -86,7 +86,15 @@ describe('the privacy page against the code', () => {
     const calls = site.filter((f) => /\bfetch\)?\(|sendBeacon/.test(read(f)));
     expect(calls.sort()).toEqual(['site/src/account/api.ts', 'site/src/cma/Read.tsx', 'site/src/events.ts', 'site/src/pay.ts', 'site/src/report/Words.tsx']);
     // PAY1: a payment sends the tool's name, the report's level (PRICE2) and Razorpay's own numbers, never an answer.
-    expect(read('site/src/pay.ts').match(/post<[^>]+>\('[^']+', \{[^}]*\}/g)?.map((c) => c.replace(/^.*', /, ''))).toEqual(['{ tool, level: o.level, order: o.order, payment: o.payment, signature: o.signature }', '{ tool, level }']);
+    expect(read('site/src/pay.ts').match(/post<[^>]+>\('[^']+', \{[^}]*\}[^)]*\)/g)?.map((c) => c.replace(/^.*?', /, ''))).toEqual(['{ tool, level: o.level, order: o.order, payment: o.payment, signature: o.signature, ...(o.from ? { from: o.from } : {})', '{ tool, level, ...(from ? { from } : {})']);
+    // D-BIZ-45: moving a report up a level sends the lower level's pass too; the page says so.
+    expect(text).toMatch(/To move a project report up a level, your browser sends the pass for the level paid too/);
+    // SUBS8: a plan sends Razorpay the plan, its price and the account's random number; its own calls send the plan and Razorpay's numbers.
+    const plan = read('site/src/account/plan.ts');
+    expect(plan.match(/post<[^>]+>\('plan-[a-z]+', \{[^}]*\}/g)).toEqual(["post<{ plan?: PlanHeld | null }>('plan-done', { plan: o.plan, order: o.order, payment: o.payment, signature: o.signature }", "post<{ order: string; amount: number; currency: string; key: string }>('plan-order', { plan }"]);
+    expect(read('worker/src/plan.ts')).toMatch(/notes: \{ plan: price\.plan, account \}/);
+    expect(text).toMatch(/our server tells Razorpay only which plan it is, its price and the account’s random number, never a name/);
+    expect(text).toMatch(/two counts, never what they were\. All of it goes when you delete the account/);
     expect(text).toMatch(/our server tells Razorpay only which tool’s document it is \(for the project report, its level\) and its price/);
     expect(read('site/src/cma/Read.tsx')).toMatch(/JSON\.stringify\(\{ lines \}\)/);
     const keys = read('engine/narrative.ts').match(/export interface NarrativeInput \{([^}]+)\}/)?.[1].match(/\w+(?=:)/g);

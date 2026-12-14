@@ -1,10 +1,10 @@
 /**
  * The paid papers as the policy pages say them (PAY1): each from the engine (engine/price.ts), priced plus GST as Rahul
- * has it shown, with the sum it comes to; while no GST is charged (GST1, Rahul, 13-12-2026), the price alone. The Terms,
- * Refunds and Prices pages read these, never a price of their own.
+ * has it shown, with the sum it comes to; while no GST is charged (GST1, Rahul, 13-12-2026), the price alone; and the
+ * yearly plans (SUBS8, D-BIZ-39). The Terms, Refunds and Prices pages read these, never a price of their own.
  */
 import PRICE from '../../engine/data/price.json';
-import { GST_CHARGED, levelsOf, priceLine, priceOf, rupeesOf, type Gst, type PaperPrice } from '../../engine/price';
+import { GST_CHARGED, PLAN_IDS, levelsOf, planPriceOf, priceLine, priceOf, rupeesOf, type Gst, type PaperPrice, type PlanPrice } from '../../engine/price';
 
 export const LIVE = PRICE.live, DAYS = PRICE.days, GST_PCT = PRICE.gst.pct, GST_ON = GST_CHARGED;
 /** How every policy page says GST, in one sentence: added at its rate, or none charged until the registration (GST1). */
@@ -34,3 +34,11 @@ export const priceList = (papers: PaperPrice[]) => TOOLS.map((t) => {
   return ps[0].level ? `${head}, by its level: ${ps.map((p) => `${p.what.split(', ').pop()}, ${priced(p)}`).join(', ')}` : `${head}, ${priced(ps[0])}`;
 }).join('; ');
 export const PRICE_LIST = priceList(PAPERS);
+
+/** The yearly plans (SUBS8), cheapest first; GST as the file has it, or `tax`. */
+export const plansAt = (tax?: Gst) => PLAN_IDS.map((p) => planPriceOf(p, tax)).filter((p): p is PlanPrice => !!p);
+export const PLANS = plansAt();
+/** "Pro, for one person, ₹4,999 a year; Enterprise, for a firm of 3 people, ₹17,999 a year", with the sum in all once GST is charged. */
+export const planList = (plans: PlanPrice[]) => plans
+  .map((p) => `${p.what}, for ${lower(p.for)}, ${priceLine(p)} a year${p.charged ? ` (₹${rupeesOf(p.total)} in all)` : ''}`).join('; ');
+export const PLAN_LIST = planList(PLANS);

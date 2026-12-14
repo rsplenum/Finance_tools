@@ -29,7 +29,7 @@ Until `live` is true in `engine/data/price.json`, each page says every download 
 
 The pay-per-paper gate is built (PAY1, `worker/src/pay.ts`; `?pay=on` shows it on a preview).
 
-1. In Razorpay, make the **test** keys first. In Cloudflare, Worker `finance-tools-api`, add the secrets `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET`. Never put them in the repo (rule 19).
-2. A session pays once in test mode on the preview with `?pay=on` and checks the paper opens.
+1. ~~In Razorpay, make the **test** keys first. In Cloudflare, Worker `finance-tools-api`, add the secrets `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET`. Never put them in the repo (rule 19).~~ Done (RZP1, Rahul, 14-12-2026): the test keys are the Worker's secrets; checked 14-12-2026, a ₹199 DSCR order opens with a test key and a bad signature is turned away.
+2. ~~A session pays once in test mode on the preview with `?pay=on` and checks the paper opens.~~ Done (RZP1, 14-12-2026): Rahul paid in test mode on arthaganit.com/dscr/?pay=on, and the PDF opened.
 3. Before the first real charge: GST registration and the CA's word on the heading (PAY1's points 1 to 3). Then the live keys, and `live: true` in `price.json`, on Rahul's "go live".
 4. Then SUBS8, the yearly plans (`docs/rows/SUBS1.md`).

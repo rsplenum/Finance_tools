@@ -36,7 +36,8 @@
           "sure": "illustrative"
         }
       },
-      "up": "A payment opens the level paid for and the levels below it. A higher level is a payment of its own at its full price: whether moving up pays only the difference is Rahul's to say (asked 28-11-2026); until then nothing is charged, the gate being off."
+      "up": "A payment opens the level paid for and the levels below it. Moving up a level, for the same paper while its first payment still opens it (the file's days), costs only the difference: the higher level's sum less the lower's, worked twice (engine/price.ts upPriceOf), and the higher level opens until the first payment's end, never longer.",
+      "upSource": "Rahul, 05-12-2026, question 5 (D-BIZ-45): moving up a report level costs the difference, for the same project, within 30 days of the first payment"
     },
     "cma": {
       "what": "CMA data, Forms I to VI",
@@ -49,6 +50,29 @@
     "repayment"
   ],
   "freeWhy": "Rahul's file leans to the estimate staying free (homeowners will not buy a professional plan): free until he says. The eligibility and the repayment schedule are not in the file: free, with no paid paper.",
+  "plans": {
+    "pro": {
+      "what": "Pro",
+      "for": "One person",
+      "people": 1,
+      "rupees": 4999,
+      "days": 365,
+      "reads": 30,
+      "source": "Rahul, 30-11-2026 (D-BIZ-39; docs/rows/SUBS1.md, For Rahul 1 and 2): Pro Rs. 4,999 a year + GST for one person, every level of every paper; AI statement reads 30 a month a person",
+      "sure": "illustrative"
+    },
+    "enterprise": {
+      "what": "Enterprise",
+      "for": "A firm of 3 people",
+      "people": 3,
+      "rupees": 17999,
+      "days": 365,
+      "reads": 30,
+      "source": "Rahul, 30-11-2026 (D-BIZ-39; docs/rows/SUBS1.md, For Rahul 1 and 2): Enterprise Rs. 17,999 a year + GST for 3 people; AI statement reads 30 a month a person",
+      "sure": "illustrative"
+    }
+  },
+  "plansWhy": "SUBS8: a plan opens every paid paper clean (every level, every format), with no \"Made with Arthaganit\" line on it (D-BIZ-40) and no ads (D-BIZ-39 point 3), on every device the account signs in on, for its days from the payment, or from the end of the plan it extends. Paid once: nothing renews by itself (a reminder 15 days before the end, SUBS1 point 4). reads is the AI statement reads a month for each person, counted by the Worker, since each read costs money (SUBS1 point 2). An Enterprise plan holds one account until the firm seats are built (SUBS10). GST as for a paper (gst.charged). The Worker charges from this file, never from a browser.",
   "gst": {
     "charged": false,
     "chargedDate": "2026-12-13",

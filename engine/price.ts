@@ -51,14 +51,60 @@ export function priceOf(tool: string, level?: string, tax: Gst = GST): PaperPric
   if (!isPaid(tool)) return undefined;
   const paper = PAPERS[tool], charged = tax.charged === true, pct = charged ? tax.pct : 0, byLevel = !!paper.levels;
   if (byLevel !== (typeof level === 'string') || (byLevel && !Object.hasOwn(paper.levels!, level!))) return undefined;
-  const at = byLevel ? paper.levels![level!] : paper, rupees = at.rupees;
+  const at = byLevel ? paper.levels![level!] : paper, sum = summed(at.rupees, charged, pct);
+  return sum && { tool, what: at.what, ...(byLevel ? { level } : {}), ...sum };
+}
+
+type Sum = Pick<PaperPrice, 'price' | 'charged' | 'pct' | 'gst' | 'total'>;
+/** A price in whole rupees with its GST and the sum, in paise, worked twice; undefined for a price that is not one or when the two routes part. */
+function summed(rupees: unknown, charged: boolean, pct: number): Sum | undefined {
   if (typeof rupees !== 'number' || !Number.isInteger(rupees) || rupees <= 0 || !(pct >= 0 && pct < 100)) return undefined;
   const price = rupees * 100;
   // Route 1: the GST on the price in paise, to the nearest paisa, then added to the price.
   const gst = Math.round((price * pct) / 100), total = price + gst;
   // Route 2: the sum in one step: rupees times (100 + rate) is the sum in paise.
   const again = Math.round(rupees * (100 + pct));
-  return total === again ? { tool, what: at.what, ...(byLevel ? { level } : {}), price, charged, pct, gst, total } : undefined;
+  return total === again ? { price, charged, pct, gst, total } : undefined;
+}
+
+/**
+ * Moving up a report level (D-BIZ-45, Rahul, 05-12-2026): for the same paper, within the days of its first payment, the
+ * higher level costs the difference. Worked twice: the two levels' sums to pay, one less the other; and the difference in
+ * rupees taken as a price of its own, with its GST. Undefined unless `to` is above `from` and the two routes meet.
+ */
+export function upPriceOf(tool: string, from: string, to: string, tax: Gst = GST): PaperPrice | undefined {
+  const a = priceOf(tool, from, tax), b = priceOf(tool, to, tax), ls = levelsOf(tool);
+  if (!a || !b || ls.indexOf(to) <= ls.indexOf(from)) return undefined;
+  const levels = PAPERS[tool as PaidTool].levels!, sum = summed(levels[to].rupees - levels[from].rupees, a.charged, a.pct);
+  return sum && sum.total === b.total - a.total && sum.price === b.price - a.price ? { ...b, ...sum } : undefined;
+}
+
+/** A yearly plan (SUBS8, D-BIZ-39): Pro or Enterprise, from price.json `plans`. */
+export type PlanId = keyof typeof PRICE.plans;
+interface PlanFile { what: string; for: string; people: number; rupees: number; days: number; reads: number }
+const PLANS = PRICE.plans as Record<PlanId, PlanFile>;
+export interface PlanPrice extends Sum {
+  plan: PlanId;
+  /** Its name ("Pro") and who it is for ("One person"). */
+  what: string;
+  for: string;
+  people: number;
+  /** How long one payment runs, in days, and the AI statement reads a month for each person. */
+  days: number;
+  reads: number;
+  /** The AI reads a month the whole plan holds: each person's reads for every person it is for (Enterprise's are shared). */
+  monthReads: number;
+}
+export const isPlan = (plan: unknown): plan is PlanId => typeof plan === 'string' && Object.hasOwn(PRICE.plans, plan);
+/** The plans, cheapest first. */
+export const PLAN_IDS = (Object.keys(PLANS) as PlanId[]).sort((a, b) => PLANS[a].rupees - PLANS[b].rupees);
+/** What a plan costs, worked twice as a paper's price is; undefined for a plan the file does not name or when the routes part. */
+export function planPriceOf(plan: string, tax: Gst = GST): PlanPrice | undefined {
+  if (!isPlan(plan)) return undefined;
+  const p = PLANS[plan], charged = tax.charged === true, sum = summed(p.rupees, charged, charged ? tax.pct : 0);
+  const whole = (n: unknown) => typeof n === 'number' && Number.isInteger(n) && n > 0;
+  return sum && whole(p.days) && whole(p.people) && whole(p.reads)
+    ? { plan, what: p.what, for: p.for, people: p.people, days: p.days, reads: p.reads, monthReads: p.reads * p.people, ...sum } : undefined;
 }
 
 /** Whether a pass for `paid` opens `want`: the same level or one below it (price.json `up`); a paper with one price, always. */
@@ -76,11 +122,11 @@ export function rupeesOf(paise: number): string {
 }
 
 /** "₹199 + GST", the price as Rahul has it shown (never with GST in it); "₹199" while no GST is charged (GST1). */
-export const priceLine = (p: PaperPrice) => `₹${rupeesOf(p.price)}${p.charged ? ' + GST' : ''}`;
+export const priceLine = (p: Sum) => `₹${rupeesOf(p.price)}${p.charged ? ' + GST' : ''}`;
 /**
  * "₹199 + GST at 18%, ₹35.82 = ₹234.82": the whole sum, before the borrower pays it; "₹199" while no GST is
  * charged (GST1), the price being the sum.
  */
-export const sumLine = (p: PaperPrice) => (p.charged
+export const sumLine = (p: Sum) => (p.charged
   ? `₹${rupeesOf(p.price)} + GST at ${p.pct}%, ₹${rupeesOf(p.gst)} = ₹${rupeesOf(p.total)}`
   : `₹${rupeesOf(p.total)}`);
